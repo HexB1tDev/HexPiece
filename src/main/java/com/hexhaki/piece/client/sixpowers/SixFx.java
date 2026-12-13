@@ -19,6 +19,7 @@ import com.hexhaki.piece.client.PieceClient;
 import com.hexhaki.piece.client.PieceHooks;
 import com.hexhaki.piece.client.blackleg.LegFx;
 import com.hexhaki.piece.client.fx.PieceFx;
+import com.hexhaki.piece.client.npc.StylePoser;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.network.C2SStyleAction;
 import com.hexhaki.piece.network.PieceNetwork;
@@ -28,6 +29,7 @@ import com.hexhaki.piece.sixpowers.Geppo;
 import com.hexhaki.piece.sixpowers.Rankyaku;
 import com.hexhaki.piece.sixpowers.SixArt;
 import com.hexhaki.piece.style.FightingStyle;
+import com.hexhaki.piece.style.StyleRig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
@@ -192,6 +194,17 @@ public final class SixFx {
         if (BLADES.size() < 32) {
             int id = -(++localSeeds);
             BLADES.put(id, new Blade(from, d, Rankyaku.width(THROWN_CHARGE, false), false, clock, Rankyaku.flight(distance), id));
+        }
+    }
+
+    /**
+     * 6.0.2: the close Storm Leg (the string's kick, client/fx/AirFx): a small blade of the same cut air off the foot at {@code foot},
+     * flying along {@code facing} for {@code flight} ticks.
+     */
+    public static void small(Vec3 foot, Vec3 facing, double width, int flight) {
+        if (BLADES.size() < 32) {
+            int id = -(++localSeeds);
+            BLADES.put(id, new Blade(foot, unit(facing), width, false, clock, Math.max(1, flight) + (int) BLADE_FADE, id));
         }
     }
 
@@ -373,7 +386,12 @@ public final class SixFx {
             }
             Charge c = e.getValue();
             double held = clock - c.born() + partial;
-            SixArt.charge(SINK, p.f_82479_ - cx, p.f_82480_ - cy, p.f_82481_ - cz, Rankyaku.charge((long) held), held, c.haki(), c.seed());
+            // the wind goes round at the height the legs sweep at this moment of the routine
+            float[][] pose = StylePoser.sample(Rankyaku.CHARGE_CLIP, (float) held);
+            double legs = 0.5 * (StyleRig.limb(pose, StyleRig.RIGHT_LEG, 0.0, 1.0, 0.0)[1]
+                + StyleRig.limb(pose, StyleRig.LEFT_LEG, 0.0, 1.0, 0.0)[1]);
+            SixArt.charge(SINK, p.f_82479_ - cx, p.f_82480_ - cy, p.f_82481_ - cz, Rankyaku.charge((long) held), held, c.haki(), c.seed(),
+                legs);
         }
         for (Blade b : BLADES.values()) {
             double age = clock - b.born + partial;

@@ -31,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
  *   <li>Fishman Karate is water: droplets off every blow, a splash and mist where it lands, bullets of water that fly and burst, the
  *       counter's stance a ring of water turning round the body, the ground punch a wave;</li>
  *   <li>the Air Blade is a crescent of cut air flying the length of the shot, trailing streaks, bursting where it ends;</li>
- *   <li>the Flame Leg burns while it spins, Shave and the Shoulder Charge kick up dust as they go, Iron Body throws off steel sparks.</li>
+ *   <li>the Flame Leg burns while it spins, Shave and the Shoulder Charge kick up dust where they set off and pass in streaks of air, Iron Body throws off steel sparks.</li>
  * </ul>
  */
 public final class StyleFx {
@@ -74,7 +74,8 @@ public final class StyleFx {
                 com.hexhaki.piece.client.fx.StyleVfx.thrown(message.entity(), move);
                 com.hexhaki.piece.client.blackleg.LegFx.swing(message.entity(), move, new Vec3(message.x(), message.y(), message.z()),
                     flat(message.dx(), message.dz()), (int) Math.round(message.dy())); // Diable Jambe: fire along the kick
-                swing(move, new Vec3(message.x(), message.y(), message.z()), flat(message.dx(), message.dz()), (int) Math.round(message.dy()));
+                swing(message.entity(), move, new Vec3(message.x(), message.y(), message.z()), flat(message.dx(), message.dz()),
+                    (int) Math.round(message.dy()));
             }
             default -> {
             }
@@ -107,13 +108,13 @@ public final class StyleFx {
     // ------------------------------------------------------------------------------------------------------------- air
 
     /** A blow thrown ({@code code}: its weight 0..3, + 10 for a blow all round). */
-    static void swing(StyleMove move, Vec3 feet, Vec3 facing, int code) {
+    static void swing(int user, StyleMove move, Vec3 feet, Vec3 facing, int code) {
         int weight = Math.floorMod(code, 10);
         boolean round = code / 10 % 2 == 1;
         double h = height(move);
         if (move.style() == FightingStyle.SIX_POWERS) {
             // 2.4.1: Six Powers' air in 3D, faster (client/fx/AirFx)
-            com.hexhaki.piece.client.fx.AirFx.swing(move, feet, facing, h, weight, round);
+            com.hexhaki.piece.client.fx.AirFx.swing(user, move, feet, facing, h, weight, round);
             if (weight >= 2) {
                 dust(feet, round ? null : facing, 8 + weight * 3);
             }
@@ -279,11 +280,18 @@ public final class StyleFx {
             }
         }
         if (move.motion().kind() == Motion.Kind.DASH) {
+            // the dust is kicked up once, where the dash leaves the ground; on the way only streaks of air pass at the body's height,
+            // so a dash never leaves a row of dust along the floor
+            PieceFx.later(move.motion().tick(), () -> {
+                Entity user = level.m_6815_(id);
+                if (user != null) {
+                    dust(user.m_20182_(), null, 6);
+                }
+            });
             for (int t = move.motion().tick(); t <= move.motion().until(); t++) {
                 PieceFx.later(t, () -> {
                     Entity user = level.m_6815_(id);
                     if (user != null) {
-                        dust(user.m_20182_(), null, 4);
                         PieceFx.at(PieceFx.STREAK, false, 5, user.m_20182_().m_82520_(r(0.3), 0.9 + r(0.5), r(0.3)))
                             .velocity(facing.m_82490_(-0.2)).colors(0x90FFFFFF, 0x00FFFFFF).size(0.5, 0.1).bloom(0).spawn();
                     }

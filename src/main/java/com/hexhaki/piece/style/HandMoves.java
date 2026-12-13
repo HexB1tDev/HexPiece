@@ -172,24 +172,41 @@ public final class HandMoves {
     static final double[][] HAMMER = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.13, -0.03, 0.13, -11, -17, -15},
         {5, -0.2, 0.1, -0.44, 8, 14, 0}, {8, -0.19, 0.09, -0.42, 7, 12, 0}, {16, 0, 0, 0, 0, 0, 0}};
 
-    // the Six Powers: the left finger pistol pulls the right hand back to the chest; the palms and the Six King Gun drawn back and driven
-    // out; Storm Leg's kicks swing the arm for balance; Iron Body braced; Paper Art hanging limp; the breakdance's hand braced low
-    static final double[][] TUCK = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.06, -0.01, 0.07, -4, -8, -6}, {4, 0.06, -0.01, 0.07, -4, -8, -6},
+    /**
+     * Six Powers, on the beats of each clip (tools/style_anims.py six_powers): Finger Pistol: drawn back to the ribs (1), driven out at the
+     * crosshair (3), held in (4) and pulled out as fast (5). The left one: the right hand drawn back a little to the hip (2 to 5). Storm Leg: out to
+     * the right for balance as the leg sweeps across (5 to 7). Flying Finger Pistol: Plectrum: raised up by the left shoulder (3 to 5),
+     * strummed down and out across the view (7). Shave: drawn back through the dash (1 to 5), the finger pistol at 6. Iron Body: the fist
+     * clenched low, tensed on each flex (9, 17, 25, 33). Paper Art: low, swaying with the body (7 to 32). Six King Gun: drawn back to the hip (4 to 7), brought
+     * forward with the other (10 to 13), the force let go (14). The breakdance: braced low; its release: out for balance with the sweep.
+     */
+    static final double[][] SHIGAN = {{0, 0, 0, 0, 0, 0, 0}, {1, 0.06, -0.04, 0.1, -8, -6, -6}, {3, -0.16, 0.08, -0.3, 6, 10, 0},
+        {4, -0.17, 0.08, -0.32, 6, 10, 0}, {5, 0.02, 0.0, -0.04, 0, 2, 0}, {8, 0, 0, 0, 0, 0, 0}};
+    static final double[][] BEHIND = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.03, -0.04, 0.08, -4, -4, -6}, {5, 0.03, -0.04, 0.08, -4, -4, -6},
         {8, 0, 0, 0, 0, 0, 0}};
-    static final double[][] PALM = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.1, 0.02, 0.08, -6, -12, -10}, {7, -0.2, 0.1, -0.42, 8, 14, 0},
-        {10, -0.18, 0.09, -0.4, 7, 12, 0}, {14, 0, 0, 0, 0, 0, 0}};
-    static final double[][] SHAVE = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.08, 0.02, 0.06, -4, -10, -8}, {6, -0.18, 0.08, -0.38, 7, 12, 0},
-        {10, 0, 0, 0, 0, 0, 0}};
-    static final double[][] KING = {{0, 0, 0, 0, 0, 0, 0}, {8, 0.12, 0.03, 0.1, -6, -14, -12}, {14, -0.2, 0.1, -0.44, 8, 14, 0},
-        {18, -0.19, 0.09, -0.42, 7, 12, 0}, {24, 0, 0, 0, 0, 0, 0}};
+    static final double[][] STORM = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.1, 0.0, 0.04, -2, -14, -12}, {5, 0.2, 0.06, 0.02, 0, -26, -20},
+        {7, 0.2, 0.06, 0.02, 0, -26, -20}, {12, 0, 0, 0, 0, 0, 0}};
+    static final double[][] BACHI = {{0, 0, 0, 0, 0, 0, 0}, {3, -0.16, 0.16, 0.02, 24, 24, 16}, {5, -0.17, 0.17, 0.03, 26, 26, 18},
+        {7, 0.04, -0.02, -0.32, 0, -10, -8}, {8, 0.05, -0.03, -0.31, -1, -12, -9}, {11, 0.02, 0.0, -0.1, 0, -4, -2},
+        {14, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SHAVE = {{0, 0, 0, 0, 0, 0, 0}, {1, 0.06, -0.04, 0.1, -8, -6, -6}, {5, 0.06, -0.04, 0.1, -8, -6, -6},
+        {6, -0.16, 0.08, -0.3, 6, 10, 0}, {7, -0.17, 0.08, -0.32, 6, 10, 0}, {8, 0.02, 0.0, -0.04, 0, 2, 0}, {10, 0, 0, 0, 0, 0, 0}};
+    static final double[][] IRON = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.03, -0.06, 0.04, -6, -4, -6}, {9, 0.04, -0.08, 0.05, -7, -5, -8},
+        {12, 0.03, -0.06, 0.04, -6, -4, -6}, {17, 0.04, -0.08, 0.05, -7, -5, -8}, {20, 0.03, -0.06, 0.04, -6, -4, -6},
+        {25, 0.04, -0.08, 0.05, -7, -5, -8}, {28, 0.03, -0.06, 0.04, -6, -4, -6}, {33, 0.04, -0.08, 0.05, -7, -5, -8},
+        {36, 0.03, -0.06, 0.04, -6, -4, -6}, {40, 0, 0, 0, 0, 0, 0}};
+    static final double[][] PAPER = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.02, -0.05, 0.06, -5, -3, -4}, {7, -0.05, -0.05, 0.06, -5, -3, 6},
+        {12, 0.02, -0.02, 0.1, -1, -3, -2}, {17, 0.08, -0.05, 0.06, -5, -3, -10}, {22, 0.02, -0.08, -0.02, -8, -3, -4},
+        {27, -0.06, -0.05, 0.06, -5, -3, 7}, {32, 0.09, -0.05, 0.06, -5, -3, -11}, {36, 0.02, -0.05, 0.06, -5, -3, -4},
+        {40, 0, 0, 0, 0, 0, 0}};
+    static final double[][] KING = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.06, -0.03, 0.08, -4, -8, -8}, {7, 0.07, -0.04, 0.09, -5, -9, -9},
+        {10, -0.12, 0.0, -0.26, 2, 12, 0}, {13, -0.13, 0.0, -0.28, 2, 12, 0}, {14, -0.15, -0.01, -0.34, 2, 12, 0},
+        {18, -0.15, -0.01, -0.33, 2, 12, 0}, {24, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SWEEP_LEG = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.06, -0.04, 0.06, -6, -6, -6}, {4, 0.16, 0.04, 0.02, 0, -22, -16},
+        {6, 0.2, 0.06, 0.02, 0, -26, -20}, {16, 0, 0, 0, 0, 0, 0}};
+    /** Black Leg's ignition: out to the right with the turn (3), back across (7). */
     static final double[][] BALANCE = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.12, 0.0, 0.04, -2, -16, -14}, {7, -0.04, 0.02, -0.06, 0, 8, 6},
         {12, 0, 0, 0, 0, 0, 0}};
-    static final double[][] SWEEP_LEG = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.1, 0.02, 0.04, -4, -14, -12}, {6, -0.06, 0.03, -0.1, 2, 6, 4},
-        {16, 0, 0, 0, 0, 0, 0}};
-    static final double[][] BRACE = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.04, 0.05, 0.1, -2, -8, -10}, {36, 0.04, 0.05, 0.1, -2, -8, -10},
-        {40, 0, 0, 0, 0, 0, 0}};
-    static final double[][] LIMP = {{0, 0, 0, 0, 0, 0, 0}, {6, 0.08, -0.04, 0.04, -5, -6, -8}, {20, 0.02, -0.05, 0.06, -6, 6, 6},
-        {34, 0.08, -0.04, 0.04, -5, -6, -8}, {40, 0, 0, 0, 0, 0, 0}};
     static final double[][] LOW = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.06, -0.04, 0.03, -9, -4, -6}};
     /**
      * Black Leg, on the beats of each clip (tools/style_anims.py black_leg): the hands stay out of the fight, so the right hand only
@@ -272,13 +289,13 @@ public final class HandMoves {
             case "style_brawler_impact" -> new Move(GALAXY_LOOK, 0);
             case "style_brawler_impact_punch", "style_brawler_impact_snap" -> new Move(DOWN, 0);
             // the Six Powers
-            case "style_six_powers_finger_r" -> new Move(JAB, 0);
-            case "style_six_powers_finger_l" -> new Move(TUCK, 0);
-            case "style_six_powers_storm" -> new Move(BALANCE, 0);
-            case "style_six_powers_palm" -> new Move(PALM, 0);
+            case "style_six_powers_finger_r" -> new Move(SHIGAN, 0);
+            case "style_six_powers_finger_l" -> new Move(BEHIND, 0);
+            case "style_six_powers_storm" -> new Move(STORM, 0);
+            case "style_six_powers_bachi" -> new Move(BACHI, 0);
             case "style_six_powers_shave" -> new Move(SHAVE, 0);
-            case "style_six_powers_iron" -> new Move(BRACE, 0.3);
-            case "style_six_powers_paper" -> new Move(LIMP, 0);
+            case "style_six_powers_iron" -> new Move(IRON, 0);
+            case "style_six_powers_paper" -> new Move(PAPER, 0);
             case "style_six_powers_king" -> new Move(KING, 0);
             case "style_six_powers_spotted" -> new Move(SPOTTED, 0);
             case "style_six_powers_rankyaku_charge" -> new Move(LOW, 0);

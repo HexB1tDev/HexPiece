@@ -61,27 +61,32 @@ public enum StyleMove {
 
 
     // --- Six Powers: finger pistols, air blades, the vanishing step, the iron body ----------------------------------------------
-    SP_FINGER_R(FightingStyle.SIX_POWERS, Slot.M1_1, "Finger Pistol", "A finger driven in like a bullet.", 8, 5, 0, 0,
+    // 6.0.2: the techniques of the show. The string: Finger Pistol (Shigan) right and left, the other hand kept behind the back as the
+    // government's agents fight; a close Storm Leg (Rankyaku); Flying Finger Pistol: Plectrum (Tobu Shigan: Bachi), bullets of air
+    // strummed off the fingers. The heavy blow: Shave (Soru) into a Finger Pistol. The rest: Storm Leg charged on one hand, Iron Body
+    // (Tekkai), Spotted Finger Pistol (Shigan: Madara), Paper Art (Kami-e) and the Six King Gun (Rokuogan); Moon Walk (Geppo) is passive.
+    SP_FINGER_R(FightingStyle.SIX_POWERS, Slot.M1_1, "Finger Pistol", "A finger driven into them like a bullet and pulled out as fast.", 8,
+        5, 0, 0, Motion.lunge(1, 0.15), Effect.NONE, Hit.light(3, 3.4, 4.5F).wide(30).stunning(8)),
+    SP_FINGER_L(FightingStyle.SIX_POWERS, Slot.M1_2, "Finger Pistol", "The left hand's, the right taken behind the back.", 8, 5, 0, 0,
         Motion.lunge(1, 0.15), Effect.NONE, Hit.light(3, 3.4, 4.5F).wide(30).stunning(8)),
-    SP_FINGER_L(FightingStyle.SIX_POWERS, Slot.M1_2, "Finger Pistol", "The other hand, the other side.", 8, 5, 0, 0,
-        Motion.lunge(1, 0.15), Effect.NONE, Hit.light(3, 3.4, 4.5F).wide(30).stunning(8)),
-    SP_STORM(FightingStyle.SIX_POWERS, Slot.M1_3, "Storm Leg Slice", "A kick fast enough to cut the air in front of it.", 12, 9, 0, 0,
-        Motion.NONE, Effect.NONE, Hit.medium(6, 5.0, 5.5F).wide(60)),
-    SP_PALM(FightingStyle.SIX_POWERS, Slot.M1_4, "Iron Palm", "Both palms driven into the chest with the whole body behind them.", 14, 12,
-        0, 0, Motion.lunge(5, 0.4), Effect.NONE, Hit.finisher(7, 3.5, 8.0F).throwing(1.3, 0.25)),
-    SP_SHAVE(FightingStyle.SIX_POWERS, Slot.HEAVY, "Shave", "Kick the ground ten times in a blink: gone, and there, with a palm.", 10, 10,
-        60, 0, Motion.dash(1, 4, 2.0), Effect.VANISH, Hit.medium(6, 3.0, 6.0F).wide(70).throwing(0.6, 0.15)),
-    SP_BLADE(FightingStyle.SIX_POWERS, Slot.SPECIAL_A, "Storm Leg", "Held: a breakdance that grows the blade to come. Let go: one sweep of "
-        + "the leg throws a crescent of cut air that cuts through what it meets.", 16, 16, 120, 60,
-        Motion.NONE, Effect.NONE, Hit.line(7, 22.0, 1.2, 10.0F, Weight.HEAVY).throwing(0.6, 0.2)),
-    SP_IRON(FightingStyle.SIX_POWERS, Slot.SPECIAL_B, "Iron Body", "Every muscle locked: blows barely land, and those who strike are thrown "
-        + "back.", 40, 40, 240, 200, Motion.NONE, Effect.GUARD),
-    SP_SPOTTED(FightingStyle.SIX_POWERS, Slot.EXTRA_C, "Spotted Finger Pistol", "A storm of finger pistols too quick to count, and a last "
-        + "one driven in with the whole arm.", 28, 28, 160, 30, Motion.NONE, Effect.NONE, spotted()),
-    SP_PAPER(FightingStyle.SIX_POWERS, Slot.EXTRA_V, "Paper Art", "The body goes as limp as paper: for two seconds every blow aimed at you "
-        + "flutters past.", 40, 40, 200, 100, Motion.NONE, Effect.DODGE),
-    SP_KING(FightingStyle.SIX_POWERS, Slot.EXTRA_B, "Six King Gun", "Both fists pressed against them and the whole body's force let go "
-        + "at once: a shockwave through them.", 24, 24, 300, 250, Motion.lunge(8, 0.45), Effect.QUAKE,
+    SP_STORM(FightingStyle.SIX_POWERS, Slot.M1_3, "Storm Leg", "A kick whipped across the chest so fast that the air it passes is cut, and "
+        + "the cut flies on.", 12, 9, 0, 0, Motion.NONE, Effect.NONE, Hit.medium(6, 5.0, 5.5F).wide(60)),
+    SP_BACHI(FightingStyle.SIX_POWERS, Slot.M1_4, "Flying Finger Pistol: Plectrum", "The fingers strummed across the body like a plectrum: "
+        + "bullets of air fly out in a fan, and whatever stands close is thrown back.", 14, 12, 0, 0, Motion.NONE, Effect.NONE,
+        Hit.finisher(7, 3.4, 6.0F).wide(50).throwing(1.1, 0.2)),
+    SP_SHAVE(FightingStyle.SIX_POWERS, Slot.HEAVY, "Shave", "The ground kicked ten times in a blink: gone, and there, with a Finger Pistol.",
+        10, 10, 60, 0, Motion.dash(1, 4, 2.0), Effect.VANISH, Hit.heavy(6, 3.0, 7.0F).wide(60).throwing(0.6, 0.12).stunning(10)),
+    SP_BLADE(FightingStyle.SIX_POWERS, Slot.SPECIAL_A, "Storm Leg", "Held: spun upside down on one hand, the legs split and swept round, "
+        + "the blade to come growing. Let go: one sweep of the leg across the front throws a blade of cut air through what it meets.", 16,
+        16, 120, 60, Motion.NONE, Effect.NONE, Hit.line(7, 22.0, 1.2, 10.0F, Weight.HEAVY).throwing(0.6, 0.2)),
+    SP_IRON(FightingStyle.SIX_POWERS, Slot.SPECIAL_B, "Iron Body", "Every muscle tensed hard as iron: blows barely land, and those who strike "
+        + "are thrown back.", 40, 40, 240, 200, Motion.NONE, Effect.GUARD),
+    SP_SPOTTED(FightingStyle.SIX_POWERS, Slot.EXTRA_C, "Spotted Finger Pistol", "Finger pistols with both hands faster than the eye, each "
+        + "at another spot, and a last one driven in with the whole arm.", 28, 28, 160, 30, Motion.NONE, Effect.NONE, spotted()),
+    SP_PAPER(FightingStyle.SIX_POWERS, Slot.EXTRA_V, "Paper Art", "The body as light as a sheet of paper: for two seconds every blow aimed "
+        + "at it is carried past on its own wind.", 40, 40, 200, 100, Motion.NONE, Effect.DODGE),
+    SP_KING(FightingStyle.SIX_POWERS, Slot.EXTRA_B, "Six King Gun", "Both fists pressed together against them and the whole body's force "
+        + "let go at once: a shock that goes straight through them.", 24, 24, 300, 250, Motion.lunge(8, 0.45), Effect.QUAKE,
         Hit.finisher(14, 3.2, 14.0F).wide(35).throwing(2.2, 0.35).stunning(40));
 
     // 3.5.7: Fishman Karate is gone from the game (the owner: "Remove FIshman karate from the game entirely"); Iron Fist has no moves

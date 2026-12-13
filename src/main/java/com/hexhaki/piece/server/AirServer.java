@@ -77,16 +77,28 @@ public final class AirServer {
 
     /** {@code user} shoots a bullet of hardened air from its finger along its look ({@code mastery} scales its damage). */
     public static void shoot(LivingEntity user, int mastery, Predicate<LivingEntity> foe, DamageSource source) {
+        shoot(user, mastery, foe, source, 0.0, 1.0F, false);
+    }
+
+    /**
+     * 6.0.2: a bullet turned {@code turn} degrees off the look (to the user's left), {@code scale} of the damage; {@code plain}: of air
+     * alone, with no Haki in it (Flying Finger Pistol: Plectrum's), drawn clear instead of black.
+     */
+    public static void shoot(LivingEntity user, int mastery, Predicate<LivingEntity> foe, DamageSource source, double turn, float scale,
+                             boolean plain) {
         if (!(user.m_9236_() instanceof ServerLevel level)) {
             return;
         }
         Vec3 look = user.m_20154_();
+        double a = Math.toRadians(turn);
+        look = new Vec3(look.f_82479_ * Math.cos(a) + look.f_82481_ * Math.sin(a), look.f_82480_,
+            -look.f_82479_ * Math.sin(a) + look.f_82481_ * Math.cos(a));
         Vec3 from = user.m_146892_().m_82549_(look.m_82490_(0.7)).m_82520_(0.0, -0.2, 0.0);
         Vec3 velocity = look.m_82490_(SPEED);
-        Bullet bullet = new Bullet(user, level, ++next, DAMAGE * PieceRules.masteryDamage(mastery), foe, source, from, velocity);
+        Bullet bullet = new Bullet(user, level, ++next, DAMAGE * scale * PieceRules.masteryDamage(mastery), foe, source, from, velocity);
         FLYING.add(bullet);
-        PieceNetwork.around(user, new S2CWater(S2CWater.AIR_SHOT, bullet.id, user.m_19879_(), 0, -1, from.f_82479_, from.f_82480_, from.f_82481_,
-            (float) velocity.f_82479_, (float) velocity.f_82480_, (float) velocity.f_82481_));
+        PieceNetwork.around(user, new S2CWater(S2CWater.AIR_SHOT, bullet.id, user.m_19879_(), plain ? 1 : 0, -1, from.f_82479_, from.f_82480_,
+            from.f_82481_, (float) velocity.f_82479_, (float) velocity.f_82480_, (float) velocity.f_82481_));
         StyleCombat.sound(user, "fx.whoosh_light", 0.9F);
     }
 

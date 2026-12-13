@@ -98,14 +98,29 @@ public final class SixArt {
      * crescents of air whipped round the body at the height of the legs swept round overhead, more, wider and brighter as it charges,
      * and at a full charge a ring of air pulsing out at the hips.
      */
+    /** The lowest and highest the breakdance's wind is whipped round (blocks over the feet). */
+    public static final double WIND_LEAST = 0.5;
+    public static final double WIND_MOST = 1.3;
+
     public static void charge(FireMesh.Sink sink, double x, double y, double z, double charge, double time, boolean haki, int seed) {
+        charge(sink, x, y, z, charge, time, haki, seed, 0.9);
+    }
+
+    /**
+     * The same, the wind whipped round at {@code legs} blocks over the feet: where the legs sweep at that moment of the routine (high
+     * through the flares, low through the backspin and the hand glide), never lower than {@link #WIND_LEAST} so it stays in the air
+     * round the body and never runs along the floor.
+     */
+    public static void charge(FireMesh.Sink sink, double x, double y, double z, double charge, double time, boolean haki, int seed,
+                              double legs) {
         double c = clamp(charge);
+        double lift = Math.max(WIND_LEAST, Math.min(WIND_MOST, legs));
         int arcs = 2 + (int) Math.round(3.0 * c);
         double spin = time * 0.75;
         int body = haki ? STEEL : AIR;
         for (int k = 0; k < arcs; k++) {
             double r = 0.95 + 0.9 * c + 0.28 * k;
-            double h = y + 0.9 + 0.2 * (k - 1) + 0.08 * Math.sin(time * 0.4 + k);
+            double h = y + lift + 0.2 * (k - 1) + 0.08 * Math.sin(time * 0.4 + k);
             double start = -(spin + k * 2.1 + rnd(seed, k) * 0.6);
             double sweep = -(1.6 + 0.9 * c);
             double a = (0.3 + 0.35 * c) * (1.0 - 0.12 * k);
@@ -114,7 +129,7 @@ public final class SixArt {
         }
         if (c >= 0.999) {
             double pulse = (time % 10.0) / 10.0;
-            FireMesh.ring(sink, x, y + 0.9, z, 0, 1, 0, 1.4 + 2.2 * pulse, 0.3, 0.12, haki ? STEEL_HAZE : EDGE, 0.4 * (1.0 - pulse));
+            FireMesh.ring(sink, x, y + lift, z, 0, 1, 0, 1.4 + 2.2 * pulse, 0.3, 0.12, haki ? STEEL_HAZE : EDGE, 0.4 * (1.0 - pulse));
         }
     }
 

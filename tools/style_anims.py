@@ -29,6 +29,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from notice import JAVA_HEADER  # noqa: E402  (HexPiece's authorship and disclaimer notice)
 from anim_hand import arms, legs, pose, spine  # noqa: E402
+import style_rig  # noqa: E402  (the player's rig, to rest a pose on the ground)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "src/main/resources/assets/hexhaki/player_animation")
@@ -77,7 +78,7 @@ def p(*pieces, **parts):
 #   lowered (it would lift or sink the walking feet), its turn, lean and the arms carry the blow. Kicks, the knee, the ground punch
 #   and the shoulder charge keep their legs.
 # 3.5.7: Fishman Karate's clips were removed with the style, and Iron Fist's old ones with its old moves (it was remade from 3.5.8 on)
-PUNCHES = ("style_six_powers_finger_r", "style_six_powers_finger_l", "style_six_powers_palm",
+PUNCHES = ("style_six_powers_finger_r", "style_six_powers_finger_l", "style_six_powers_bachi",
            # Iron Fist's four-punch combo and the Fist of Love leave the legs to the game
            "style_brawler_m1_jab", "style_brawler_m1_straight", "style_brawler_m1_hook", "style_brawler_m1_hammer", "style_brawler_love")
 # 2.4.4: the Brick Fist eases in like a punch but plants its legs (it is stepped into, so it reads as strong)
@@ -90,7 +91,11 @@ def write(name, duration, beats, description, stop_extra=3):
     if name in EASE_IN:
         beats = [beat for beat in beats if beat[0] > 0]
         stop_extra = max(stop_extra, 5)
-    for tick, easing, q in beats:
+    for beat in beats:
+        tick, easing, q = beat[:3]
+        # a fourth item gives some channels their own easing ({(part, channel): easing}): a spin's turn unwound by a constant beat
+        # while the rest of the body moves on
+        own = beat[3] if len(beat) > 3 else {}
         q = spine(q)
         if name in FREE_LEGS:
             # the legs walk on their own, so nothing may tip the whole body over them: its height, pitch and roll would sink, lift or
@@ -104,7 +109,8 @@ def write(name, duration, beats, description, stop_extra=3):
                 continue
             values = q.get(part, {})
             for channel in channels:
-                moves.append({"tick": tick, "easing": easing, part: {channel: round(float(values.get(channel, 0.0)), 3)}})
+                moves.append({"tick": tick, "easing": own.get((part, channel), easing),
+                              part: {channel: round(float(values.get(channel, 0.0)), 3)}})
     moves.sort(key=lambda m: m["tick"])
     data = {"version": 3, "name": name, "author": "HexPiece 2.1.3" if name in EASE_IN else "HexPiece 2.1.1", "description": description,
             "emote": {"beginTick": 0, "endTick": duration, "stopTick": duration + stop_extra, "isLoop": False, "returnTick": 0,
@@ -424,100 +430,263 @@ SP = p(arms(right=arm(-8, 0, 6, -14), left=mirror(BACK_HAND)), legs(6, 2.5), bod
 SP_STANCE = p(arms(right=arm(-8, 0, 6, -14), left=mirror(BACK_HAND)))
 
 
+def squat(drop, spread=4.0, lead=0.0):
+    """Both legs bent so the feet stay flat on the ground under a body lowered by {drop} blocks: each thigh tipped forward and the
+    knee bent twice as far, so the shin comes back upright over the foot ({spread}: the feet apart, degrees; {lead}: the left foot
+    stepped forward and the right back, degrees of thigh)."""
+    import math
+    reach = max(0.2, (0.75 - drop) / (0.75 * math.cos(math.radians(spread))))
+    knee = math.degrees(math.acos(min(1.0, reach)))
+    return {"rightLeg": leg(-knee + lead, spread, 2 * knee), "leftLeg": leg(-knee - lead, -spread, 2 * knee)}
+
+
+# Storm Leg's breakdance (the charge of sixpowers/Rankyaku): the routine of a breaker on the floor, each pose solved on the player's
+# rig (tools/style_rig.py) and rested on the ground tick by tick, so that the hands, back or feet it lies on touch the floor without
+# sinking into it and the body turns round the point it rests on. No pose tips the body over sideways with its roll: the rig rolls the
+# body about the world's forward line after its turn, so a roll would tip a turned body the wrong way.
+# Down low: crouched on both hands, the feet under the hips.
+BD_GATHER = p(arms(right=arm(-66, 0, 13, -18), left=arm(-66, 0, -13, -18)), body={"pitch": -35, "bend": 30},
+              rightLeg=leg(-95, 5, 150), leftLeg=leg(-95, -5, 150), head={"pitch": -30})
+# a kick-out of the footwork: on the right hand and the right foot, the left leg shot out straight along the floor to the side
+BD_KICK = p(rightArm=arm(-54, 0, -10, 0), leftArm=arm(-30, 0, -80, -15), body={"pitch": -35, "bend": 30},
+            rightLeg=leg(-120, 0, 150), leftLeg=leg(-5, -83, 0), head={"pitch": -20, "yaw": 15})
+# the flare: leant back on both straight arms, the hips held up, the legs split in a wide V and swung round over the floor
+BD_FLARE = p(arms(right=arm(83, 0, 35, 0), left=arm(83, 0, -35, 0)), body={"pitch": 75, "bend": -20},
+             rightLeg=leg(-78, 52, 0), leftLeg=leg(-78, -52, 0), head={"pitch": 10})
+# the backspin: on the back, the knees hugged to the chest (fast), and opened out (slower)
+BD_BACK = p(arms(right=arm(-85, 0, 10, -80), left=arm(-85, 0, -10, -80)), body={"pitch": 80},
+            rightLeg=leg(-126, 8, 110), leftLeg=leg(-126, -8, 110), head={"pitch": 45})
+BD_BACK_OPEN = p(BD_BACK, arms(right=arm(-60, 0, 40, -30), left=arm(-60, 0, -40, -30)), rightLeg=leg(-110, 34, 40),
+                 leftLeg=leg(-110, -34, 40))
+# the hand glide (Kaku's spin on one hand): flat over the floor on the right hand, its elbow set in the hip, the left hand pushing
+# the turn along, the legs straight and clear of the ground, the head up
+BD_GLIDE = p(rightArm=arm(-53, 0, -2, -76), leftArm=arm(-109, 0, -57, -27), body={"pitch": -81},
+             rightLeg=leg(4, 18, 6), leftLeg=leg(4, -18, 6), head={"pitch": -30})
+
+
+def mirror_pose(q):
+    """A whole pose for the other side: right and left swapped, every turn to the side turned the other way."""
+    swap = {"rightArm": "leftArm", "leftArm": "rightArm", "rightLeg": "leftLeg", "leftLeg": "rightLeg"}
+    out = {}
+    for part, values in q.items():
+        v = dict(values)
+        for c in ("yaw", "roll", "x"):
+            if c in v:
+                v[c] = -v[c]
+        out[swap.get(part, part)] = v
+    return out
+
+
+def blend_pose(a, b, w):
+    """The pose w of the way from a to b (every channel straight across; a channel one of them leaves out counts as 0)."""
+    out = {}
+    for part in set(a) | set(b):
+        va, vb = a.get(part, {}), b.get(part, {})
+        out[part] = {c: va.get(c, 0.0) * (1.0 - w) + vb.get(c, 0.0) * w for c in set(va) | set(vb)}
+    return out
+
+
+BD_ANCHOR = {
+    "hips": lambda q: style_rig.torso(q, 0.0, 12.0, 0.0),
+    "back": lambda q: style_rig.torso(q, 0.0, 5.0, 0.0),
+    "hand": lambda q: style_rig.end(q, "rightArm"),
+}
+
+
+def breakdance_pose(q, anchor, yaw, weight=None, other=None):
+    """q turned by yaw and rested on the ground: its lowest point on the floor, its anchor (BD_ANCHOR's: the hips, the back, the
+    right hand; or a blend of two, weight of the way to other) over the spot it started from."""
+    q = p(q, body={"yaw": yaw})
+    if other is None:
+        point = BD_ANCHOR[anchor]
+    else:
+        point = lambda r: [u * (1.0 - weight) + v * weight for u, v in zip(BD_ANCHOR[anchor](r), BD_ANCHOR[other](r))]
+    return style_rig.grounded(q, point)
+
+
 def six_powers():
+    """6.0.2: Six Powers rebuilt on the techniques of the show. The string: Finger Pistol (Shigan) with the right hand, then the left (the
+    other hand kept behind the back, as the government's agents fight), a close Storm Leg (Rankyaku) kicked high across the body, and
+    Flying Finger Pistol: Plectrum (Tobu Shigan: Bachi), the fingers strummed across to fire bullets of air. The heavy blow is Shave
+    (Soru): the ground kicked ten times in a blink, gone, and a Finger Pistol from where they stand."""
     s = "style_six_powers_"
     for side, name in (("right", "finger_r"), ("left", "finger_l")):
         right = side == "right"
-        hand = "rightArm" if right else "leftArm"
-        other = "leftArm" if right else "rightArm"
         turn = 1 if right else -1
-        pulled = arm(22, 0, 8 * turn, -92)
-        thrust = arm(-90, -4 * turn, 2 * turn, -2)
-        rest_other = SP[other] if right else arm(-8, 0, -6, -14)
+        hand, other = ("rightArm", "leftArm") if right else ("leftArm", "rightArm")
+
+        def arm_of(a):
+            return a if right else mirror(a)
+        # the other hand goes (or stays) behind the back while this one fires
+        tucked = mirror(BACK_HAND) if right else BACK_HAND
+
+        def beat(a, body, head=None):
+            return p(SP, **{hand: arm_of(a), other: tucked}, body={k: v * (turn if k in ("yaw", "x") else 1) for k, v in body.items()},
+                     head={k: v * (turn if k in ("yaw", "roll") else 1) for k, v in (head or {}).items()})
         write(s + name, 8, [
             (0, "linear", SP),
-            (1, "outsine", p(SP, **{hand: pulled if right else mirror(pulled), other: rest_other}, body={"yaw": -14 * turn, "y": -0.03},
-                             rightLeg=leg(-2, 2, 14), leftLeg=leg(-10, -2, 18))),
-            (3, "outexpo", p(SP, **{hand: thrust, other: rest_other}, body={"yaw": 20 * turn, "z": -0.08, "y": -0.04, "bend": 4},
-                             rightLeg=leg(6, 2, 12), leftLeg=leg(-16, -2, 20), head={"yaw": -10 * turn})),
-            (4, "outback", p(SP, **{hand: arm(-93, -4 * turn, 2 * turn, 0), other: rest_other}, body={"yaw": 23 * turn, "z": -0.1, "y": -0.04, "bend": 5},
-                             rightLeg=leg(6, 2, 12), leftLeg=leg(-16, -2, 20), head={"yaw": -11 * turn})),
-            (6, "inoutsine", p(SP, **{hand: arm(-40, 0, 6 * turn, -60), other: rest_other}, body={"yaw": 6 * turn, "y": -0.02})),
+            # the hand drawn back beside the ribs, the shoulder turned away: a finger cocked like a hammer
+            (1, "outsine", beat(arm(34, 0, 12, -104), {"yaw": -18, "bend": 2}, {"yaw": 12})),
+            # driven straight in at the chest, the shoulder and hip turned through it
+            (3, "outexpo", beat(arm(-92, 6, 4, 0), {"yaw": 30, "bend": 3}, {"yaw": -16})),
+            (4, "linear", beat(arm(-94, 6, 4, 0), {"yaw": 33, "bend": 4}, {"yaw": -17})),
+            # pulled out as fast as it went in
+            (5, "outexpo", beat(arm(-36, 0, 10, -86), {"yaw": 8, "bend": 3}, {"yaw": -4})),
             (8, "inoutsine", SP),
-        ], "Six Powers: a finger driven in like a bullet.")
+        ], "Six Powers: Finger Pistol, a finger driven into them like a bullet and pulled out as fast.")
+
+    # Storm Leg, close: the weight onto the left leg, the right drawn back low, then whipped up and across the body at head height so
+    # fast the air it passes through is cut; the right arm out for balance, the left behind the back
+    planted = leg(-10, -4, 18)
     write(s + "storm", 12, [
         (0, "linear", SP),
-        (2, "inoutsine", p(SP, body={"yaw": 34, "y": -0.04}, rightLeg=leg(-42, 22, 92), leftLeg=leg(0, -2, 20))),
-        (6, "outexpo", p(SP, body={"yaw": -28, "roll": -10, "y": 0.0}, rightLeg=leg(-112, 40, 2), leftLeg=leg(4, -3, 10), head={"yaw": 18})),
-        (7, "outback", p(SP, body={"yaw": -36, "roll": -12, "y": 0.0}, rightLeg=leg(-116, 44, 0), leftLeg=leg(4, -3, 10), head={"yaw": 20})),
-        (9, "inoutsine", p(SP, body={"yaw": -10, "y": -0.03}, rightLeg=leg(-40, 14, 70), leftLeg=leg(0, -2, 16))),
+        (2, "insine", p(SP, rightArm=arm(-30, 0, 40, -30), body={"yaw": -30, "y": -0.04, "roll": 4},
+                        rightLeg=leg(30, 18, 50), leftLeg=planted, head={"yaw": 24})),
+        (5, "outexpo", p(SP, rightArm=arm(-20, 0, 64, -20), body={"yaw": -6, "roll": -14, "y": -0.04},
+                         rightLeg=leg(-138, -8, 0), leftLeg=leg(-4, -6, 10), head={"yaw": 6, "roll": 10})),
+        (6, "linear", p(SP, rightArm=arm(-18, 0, 70, -18), body={"yaw": 16, "roll": -16, "y": -0.05},
+                        rightLeg=leg(-132, 12, 0), leftLeg=leg(-4, -6, 10), head={"yaw": -12, "roll": 12})),
+        (7, "outsine", p(SP, rightArm=arm(-16, 0, 70, -18), body={"yaw": 32, "roll": -14, "y": -0.04},
+                         rightLeg=leg(-124, 40, 4), leftLeg=leg(-4, -6, 10), head={"yaw": -24, "roll": 10})),
+        (9, "inoutsine", p(SP, rightArm=arm(-20, 0, 30, -26), body={"yaw": 12, "y": -0.03},
+                           rightLeg=leg(-46, 4, 74), leftLeg=leg(-6, -4, 18), head={"yaw": -8})),
         (12, "inoutsine", SP),
-    ], "Six Powers: a kick fast enough to cut the air in front of it.")
-    write(s + "palm", 14, [
+    ], "Six Powers: Storm Leg, a kick whipped across at head height so fast it cuts the air.")
+
+    # Flying Finger Pistol: Plectrum: the right hand raised by the left shoulder like a hand on a plectrum, then strummed down and out
+    # across the body, the fingers flicked: bullets of air fly from them
+    write(s + "bachi", 14, [
         (0, "linear", SP),
-        (2, "inoutsine", p(SP, arms(right=arm(26, 0, 10, -100), left=arm(26, 0, -10, -100)), body={"y": -0.08},
-                           rightLeg=leg(8, 3, 24), leftLeg=leg(-20, -3, 28))),
-        (5, "insine", p(SP, arms(right=arm(18, 0, 10, -104), left=arm(18, 0, -10, -104)), body={"y": -0.08, "z": -0.14},
-                        rightLeg=leg(10, 3, 22), leftLeg=leg(-28, -3, 30))),
-        (7, "outexpo", p(SP, arms(right=arm(-88, -8, 2, -2), left=arm(-88, 8, -2, -2)), body={"y": -0.06, "z": -0.26, "bend": 8},
-                         rightLeg=leg(14, 3, 16), leftLeg=leg(-30, -3, 26), head={"pitch": -6})),
-        (8, "outback", p(SP, arms(right=arm(-92, -8, 2, 0), left=arm(-92, 8, -2, 0)), body={"y": -0.06, "z": -0.28, "bend": 10},
-                         rightLeg=leg(14, 3, 16), leftLeg=leg(-30, -3, 26), head={"pitch": -7})),
-        (11, "inoutsine", p(SP, arms(right=arm(-40, 0, 8, -50), left=arm(-40, 0, -8, -50)), body={"y": -0.03, "z": -0.1})),
+        (3, "outsine", p(SP, rightArm=arm(-84, 0, 56, -96), body={"yaw": 20, "bend": -2}, head={"yaw": -14})),
+        (5, "insine", p(SP, rightArm=arm(-88, 0, 62, -100), body={"yaw": 24, "bend": -3}, head={"yaw": -16})),
+        (7, "outexpo", p(SP, rightArm=arm(-78, -12, -8, -8), body={"yaw": -16, "bend": 4}, head={"yaw": 10})),
+        (8, "outback", p(SP, rightArm=arm(-76, -16, -10, -6), body={"yaw": -19, "bend": 5}, head={"yaw": 12})),
+        (11, "inoutsine", p(SP, rightArm=arm(-40, -6, 6, -50), body={"yaw": -6, "bend": 2})),
         (14, "inoutsine", SP),
-    ], "Six Powers: both palms driven into the chest with the whole body behind them.")
-    run_a = p(SP, arms(right=arm(48, 0, 12, -40), left=arm(48, 0, -12, -40)), body={"bend": 26, "y": -0.1},
-              rightLeg=leg(-52, 2, 60), leftLeg=leg(32, -2, 44), head={"pitch": -18})
+    ], "Six Powers: Flying Finger Pistol: Plectrum, the fingers strummed across the body, firing bullets of air.")
+
+    # Shave: crouched and gone, the ground kicked again and again faster than the eye, there again with the hand drawn back, and a
+    # Finger Pistol driven in from where they stand
+    run = p(SP, rightArm=arm(30, 0, 12, -100), body={"y": -0.12, "bend": 26}, head={"pitch": -20})
     write(s + "shave", 10, [
         (0, "linear", SP),
-        (1, "outexpo", p(run_a, body={"bend": 22, "y": -0.16}, rightLeg=leg(-20, 2, 70), leftLeg=leg(-10, -2, 70))),
-        (3, "linear", run_a),
-        (4, "linear", p(run_a, rightLeg=leg(30, 2, 44), leftLeg=leg(-52, -2, 60))),
-        (6, "outexpo", p(SP, arms(right=arm(-90, -6, 4, -4), left=arm(26, 0, -10, -90)), body={"bend": 10, "y": -0.06, "z": -0.1, "yaw": 22},
-                         rightLeg=leg(10, 3, 18), leftLeg=leg(-26, -3, 24))),
-        (7, "outback", p(SP, arms(right=arm(-93, -6, 4, -2), left=arm(26, 0, -10, -90)), body={"bend": 11, "y": -0.06, "z": -0.12, "yaw": 24},
-                         rightLeg=leg(10, 3, 18), leftLeg=leg(-26, -3, 24))),
+        (1, "outexpo", p(run, rightLeg=leg(36, 3, 20), leftLeg=leg(-60, -3, 96))),
+        (2, "linear", p(run, rightLeg=leg(-60, 3, 96), leftLeg=leg(36, -3, 20))),
+        (3, "linear", p(run, rightLeg=leg(36, 3, 20), leftLeg=leg(-60, -3, 96))),
+        (4, "linear", p(run, rightLeg=leg(-60, 3, 96), leftLeg=leg(36, -3, 20))),
+        (5, "outsine", p(SP, squat(0.08, 6, 4), rightArm=arm(34, 0, 12, -104), body={"y": -0.08, "yaw": -18, "bend": 4}, head={"yaw": 12})),
+        (6, "outexpo", p(SP, squat(0.07, 6, 4), rightArm=arm(-90, 6, 2, 0), body={"y": -0.07, "yaw": 26, "bend": 8}, head={"yaw": -14})),
+        (7, "linear", p(SP, squat(0.07, 6, 4), rightArm=arm(-92, 6, 2, 0), body={"y": -0.07, "yaw": 29, "bend": 9}, head={"yaw": -15})),
+        (8, "outexpo", p(SP, squat(0.04, 5, 2), rightArm=arm(-36, 0, 10, -86), body={"y": -0.04, "yaw": 8, "bend": 3})),
         (10, "inoutsine", SP),
-    ], "Six Powers: Shave, the ground kicked ten times in a blink: gone, and there, with a palm.")
-    write(s + "blade", 16, [
-        (0, "linear", SP),
-        (3, "inoutsine", p(SP, body={"yaw": -58, "y": -0.06}, rightLeg=leg(-30, 20, 96), leftLeg=leg(-4, -3, 26))),
-        (7, "outexpo", p(SP, body={"yaw": 40, "roll": -16, "y": 0.0}, rightLeg=leg(-124, 22, 0), leftLeg=leg(4, -3, 8), head={"yaw": -14})),
-        (8, "outback", p(SP, body={"yaw": 46, "roll": -18}, rightLeg=leg(-128, 24, 0), leftLeg=leg(4, -3, 8), head={"yaw": -15})),
-        (11, "inoutsine", p(SP, body={"yaw": 12, "y": -0.04}, rightLeg=leg(-40, 10, 70), leftLeg=leg(0, -2, 18))),
+    ], "Six Powers: Shave, the ground kicked ten times in a blink: gone, and there, with a Finger Pistol.")
+    # Storm Leg charged (sixpowers/Rankyaku), for as long as the key is held (to its longest, 200): down onto the hands like a breaker,
+    # then a routine on the floor, every move turning the body round faster: footwork (kick-outs, a leg shot out along the floor on each
+    # side in turn, the body turning round), flares (leant back on both hands, the legs split wide and swung round), a backspin (on the
+    # back, the knees hugged in, opened out, hugged in again), up through a crouch into the hand glide (flat over the floor on one hand,
+    # spun round it), footwork again and flares to the end. Every tick is rested on the ground (breakdance_pose). The turn is unwound by
+    # a whole turn with a constant beat each time it passes half a turn, so it is never more than half a turn from facing forward and the
+    # release's fade never spins it back round.
+    import math
+
+    def smooth(u):
+        u = max(0.0, min(1.0, u))
+        return u * u * (3.0 - 2.0 * u)
+    kick_r = mirror_pose(BD_KICK)
+
+    def footwork(t, yaw):
+        order = [BD_GATHER, BD_KICK, BD_GATHER, kick_r]
+        k = math.floor(t / 3.0)
+        return blend_pose(order[k % 4], order[(k + 1) % 4], smooth(t / 3.0 - k))
+
+    def flare(t, yaw):
+        a = math.radians(2.0 * yaw)
+        return p(BD_FLARE, body={"pitch": 75 + 5.0 * math.sin(a)}, rightLeg=leg(-78 + 6 * math.sin(a), 52 + 8 * math.cos(a), 0),
+                 leftLeg=leg(-78 - 6 * math.sin(a), -52 - 8 * math.cos(a), 0))
+
+    def backspin(t, yaw):
+        return blend_pose(BD_BACK, BD_BACK_OPEN, smooth((t - 6) / 5.0) - smooth((t - 17) / 5.0))
+
+    def glide(t, yaw):
+        a = t * 0.9
+        return p(BD_GLIDE, leftArm=arm(-109 + 14 * math.sin(a), 0, -57, -27), rightLeg=leg(4 + 6 * math.sin(a * 0.5), 18, 6),
+                 leftLeg=leg(4 - 6 * math.sin(a * 0.5), -18, 6))
+
+    def gathered(t, yaw):
+        return BD_GATHER
+    # (from, to, the pose a number of ticks into it, what it rests on, how fast it turns: degrees a tick); between two, one blends into
+    # the next
+    routine = [(5, 23, footwork, "hips", 12.0), (27, 62, flare, "hips", 40.0), (66, 92, backspin, "back", 48.0),
+               (96, 98, gathered, "hips", 10.0), (102, 138, glide, "hand", 36.0), (142, 160, footwork, "hips", 12.0),
+               (164, 204, flare, "hips", 40.0)]
+    crouch = p(SP, squat(0.3, 6), body={"bend": 34}, rightArm=arm(-60, 0, 10, -40), leftArm=arm(-30, 0, -20, -30), head={"pitch": 24})
+    beats = [(0, "linear", SP), (2, "insine", breakdance_pose(blend_pose(SP, crouch, 0.6), "hips", 0.0)),
+             (3, "outsine", breakdance_pose(crouch, "hips", 0.0))]
+    turned = 0.0
+    shown = 0.0
+    for t in range(5, 205):
+        now = [i for i, seg in enumerate(routine) if seg[0] <= t <= seg[1]]
+        if now:
+            start, _, move, rest, speed = routine[now[0]]
+            q = move(t - start, turned)
+        else:
+            k = max(i for i, seg in enumerate(routine) if seg[1] < t)
+            a, b = routine[k], routine[k + 1]
+            w = smooth((t - a[1]) / float(b[0] - a[1]))
+            qa, qb = a[2](t - a[0], turned), b[2](t - b[0], turned)
+            q = blend_pose(qa, qb, w)
+            # the chin kept tucked through the change as far as the more tucked of the two, so rolling down onto the back from the
+            # flares never lays the head on the floor
+            q["head"]["pitch"] = max(qa["head"].get("pitch", 0.0), qb["head"].get("pitch", 0.0))
+            speed = a[4] * (1.0 - w) + b[4] * w
+            rest = (a[3], b[3], w)
+        wrapped = (turned + 180.0) % 360.0 - 180.0
+        own = {("body", "yaw"): "constant"} if wrapped < shown else {}
+        shown = wrapped
+        if isinstance(rest, tuple):
+            q = breakdance_pose(q, rest[0], wrapped, rest[2], rest[1])
+        else:
+            q = breakdance_pose(q, rest, wrapped)
+        beats.append((t, "linear", q, own))
+        turned += speed
+    write(s + "rankyaku_charge", 204, beats, "Six Powers: Storm Leg charged, a breaker's routine on the floor: footwork, flares, a "
+          "backspin and the hand glide, the legs sweeping round faster and faster.")
+    # the release: from low on the hands, sprung up into a crouch with the right leg drawn low across to the left, then swept up and
+    # across the front to the right at chest height (the blade leaves it on Rankyaku.KICK, at Rankyaku.LAUNCH), the right arm out for
+    # balance; solved on the rig
+    balance = arm(-24, 0, 62, -20)
+    sweep = [
+        (2, "outsine", p(SP, rightArm=arm(-30, 0, 40, -30), body={"yaw": 40, "y": -0.1, "roll": 4}, rightLeg=leg(-106, 2, 80, -18),
+                         leftLeg=leg(-30, -4, 60), head={"yaw": -30})),
+        (3, "linear", p(SP, rightArm=balance, body={"yaw": 24, "roll": -10, "y": -0.02}, rightLeg=leg(-118, 46, 20), leftLeg=leg(-12, -4, 24),
+                        head={"yaw": -20, "roll": 8})),
+        (4, "outexpo", p(SP, rightArm=balance, body={"yaw": 0, "roll": -14, "y": -0.04}, rightLeg=leg(-134, 26, 0), leftLeg=leg(-2, -2, 12),
+                         head={"yaw": 0, "roll": 10})),
+        (5, "outsine", p(SP, rightArm=balance, body={"yaw": -28, "roll": -14, "y": -0.04}, rightLeg=leg(-138, 6, 0), leftLeg=leg(-2, -2, 12),
+                         head={"yaw": 22, "roll": 10})),
+        (6, "linear", p(SP, rightArm=balance, body={"yaw": -32, "roll": -13, "y": -0.04}, rightLeg=leg(-136, 4, 4), leftLeg=leg(-2, -2, 12),
+                        head={"yaw": 24, "roll": 9})),
+        (9, "inoutsine", p(SP, rightArm=arm(-20, 0, 30, -26), body={"yaw": -10, "y": -0.03}, rightLeg=leg(-40, 4, 70), leftLeg=leg(-4, -3, 16))),
         (16, "inoutsine", SP),
-    ], "Six Powers: a high kick that sends a crescent of cut air flying.")
-    # Storm Leg charged (sixpowers/Rankyaku): up onto the right hand, upside down and tilted, the left arm out for balance, spun round
-    # on it like a breakdancer, the legs split wide in the air and swept round with every turn, for as long as the key is held (to its
-    # longest, 200); then the release: sprung down out of the spin and one sweep of the right leg from low across the body up to high
-    # on the right, throwing the blade at its height (4).
-    down = p(arms(right=arm(-176, 0, 8, -4), left=arm(-118, 0, -72, -16)), body={"y": 0.46, "pitch": -164, "roll": 12},
-             head={"pitch": 18}, rightLeg=leg(-4, 60, 10), leftLeg=leg(-4, -60, 10))
-    beats = [(0, "linear", SP), (3, "inoutsine", p(SP, body={"y": -0.4, "bend": 34}, rightArm=arm(-60, 0, 10, -40), leftArm=arm(-30, 0, -20, -30),
-                                                   rightLeg=leg(-40, 6, 80), leftLeg=leg(-40, -6, 80), head={"pitch": 24}))]
-    t = 6
-    turn = 0
-    while t <= 204:
-        split = 58 + 6 * ((t // 2) % 2)
-        beats.append((t, "linear", p(down, body={"yaw": turn, "y": 0.46 + 0.03 * ((t // 4) % 2)},
-                                      rightLeg=leg(-4 - 6 * ((t // 2) % 2), split, 6), leftLeg=leg(-4 + 6 * ((t // 2) % 2), -split, 6))))
-        t += 2
-        turn += 90
-    write(s + "rankyaku_charge", 204, beats, "Six Powers: Storm Leg charged, spun low on one hand like a breakdancer, the legs swept round.")
+    ]
     write(s + "rankyaku", 16, [
-        (0, "linear", p(down, body={"yaw": 0})),
-        (2, "outsine", p(SP, body={"yaw": -56, "y": -0.12, "bend": 10}, rightLeg=leg(-26, 22, 70), leftLeg=leg(-6, -3, 30))),
-        (4, "outexpo", p(SP, body={"yaw": 44, "roll": -18, "y": 0.0}, rightLeg=leg(-128, 26, 0), leftLeg=leg(4, -3, 8), head={"yaw": -16})),
-        (5, "outback", p(SP, body={"yaw": 50, "roll": -20}, rightLeg=leg(-132, 28, 0), leftLeg=leg(4, -3, 8), head={"yaw": -17})),
-        (9, "inoutsine", p(SP, body={"yaw": 14, "y": -0.04}, rightLeg=leg(-40, 10, 70), leftLeg=leg(0, -2, 18))),
-        (16, "inoutsine", SP),
-    ], "Six Powers: Storm Leg let go, sprung up out of the spin into one sweep of the leg that throws the blade.")
-    brace = p(arms(right=arm(-78, -46, 10, -72), left=arm(-74, 46, -10, -72)), legs(36, 17), body={"y": -0.16, "bend": 6},
-              head={"pitch": 9})
-    write(s + "iron", 40, [(0, "linear", SP), (3, "outexpo", p(brace, body={"y": -0.2, "bend": 8})), (5, "outback", brace)]
-          + shake(brace, list(range(7, 36, 2)), 0.9, (("body", "roll"), ("head", "roll")))
-          + [(37, "inoutsine", brace), (40, "inoutsine", SP)],
-          "Six Powers: Iron Body, every muscle locked, arms crossed and legs planted, trembling with the strain.")
+        (0, "linear", breakdance_pose(BD_GATHER, "hips", 0.0)),
+        (1, "outsine", p(SP, arms(right=arm(-40, 0, 50, -20), left=arm(-40, 0, -50, -20)), body={"pitch": -50, "y": 0.25, "yaw": 20},
+                         rightLeg=leg(-60, 4, 90), leftLeg=leg(-60, -4, 90))),
+    ] + sweep, "Six Powers: Storm Leg let go, sprung up off the floor into one sweep of the leg across the front that throws the blade.")
+    # the same sweep thrown from standing (the marines who fight with Six Powers: StyleMove.SP_BLADE, its blade on tick 7)
+    write(s + "blade", 16, [(0, "linear", SP), (1, "insine", p(SP, body={"yaw": 16, "y": -0.04}, rightLeg=leg(-20, 2, 40)))]
+          + [(t + 3, e, q) for t, e, q in sweep if t + 3 < 16] + [(16, "inoutsine", SP)],
+          "Six Powers: Storm Leg, one sweep of the leg across the front that throws a blade of cut air.")
+    # Iron Body: every muscle tensed hard as iron, the user still as a statue: the feet set wide, both fists clenched down at the sides
+    # and held a little out from the body, the chest out and the chin down; a slow flex runs through it now and then, never a shiver
+    brace = p(squat(0.08, 14), arms(right=arm(6, 0, 20, -18), left=arm(6, 0, -20, -18)), body={"y": -0.08, "bend": -3}, head={"pitch": 7})
+    flex = p(brace, arms(right=arm(4, 0, 24, -24), left=arm(4, 0, -24, -24)), body={"y": -0.09, "bend": -4})
+    beats = [(0, "linear", SP), (3, "outexpo", p(brace, body={"y": -0.1, "bend": -5})), (5, "outback", brace)]
+    for t in (9, 17, 25, 33):
+        beats += [(t, "insine", flex), (t + 3, "outsine", brace)]
+    write(s + "iron", 40, beats + [(38, "inoutsine", brace), (40, "inoutsine", SP)],
+          "Six Powers: Iron Body, every muscle tensed hard as iron, the feet set wide and the fists clenched at the sides.")
 
 
 # ------------------------------------------------------------------------------------------------------------- Iron Fist (3.5.8)
@@ -732,6 +901,7 @@ EASINGS = ["linear", "constant", "insine", "outsine", "inoutsine", "inquad", "ou
            "inexpo", "outexpo", "inoutexpo", "inback", "outback", "inoutback"]
 POSE_PARTS = ["body", "head", "rightArm", "leftArm", "rightLeg", "leftLeg"]
 POSE_CHANNELS = ["x", "y", "z", "pitch", "yaw", "roll", "bend"]
+POSE_PIECE = 3000
 
 
 def java_poses(names=None, cls="StylePoses", tool="tools/style_anims.py", what="every fighting-style animation's keyframes, for NPCs"):
@@ -767,12 +937,33 @@ def java_poses(names=None, cls="StylePoses", tool="tools/style_anims.py", what="
             for tick in sorted(frames):
                 value, easing = frames[tick]
                 values += [tick, round(value, 3), EASINGS.index(easing) if easing in EASINGS else 0]
-        body = ", ".join(f"{v}F" if isinstance(v, float) else str(v) for v in values)
+        def literal(part):
+            return ", ".join(f"{v}F" if isinstance(v, float) else str(v) for v in part)
         out.append(f"    /** {name} ({WRITTEN[name]['emote']['endTick']} ticks) */")
+        # a long clip (Storm Leg's breakdance) is packed in pieces: one method's code may not pass 64 KB
+        pieces = [values[k:k + POSE_PIECE] for k in range(0, len(values), POSE_PIECE)] or [[]]
+        if len(pieces) == 1:
+            out.append(f"    private static float[] a{i}() {{")
+            out.append(f"        return new float[] {{{literal(pieces[0])}}};")
+            out.append("    }")
+            out.append("")
+            continue
         out.append(f"    private static float[] a{i}() {{")
-        out.append(f"        return new float[] {{{body}}};")
+        out.append(f"        float[][] pieces = {{" + ", ".join(f"a{i}p{k}()" for k in range(len(pieces))) + "};")
+        out.append(f"        float[] all = new float[{len(values)}];")
+        out.append("        int at = 0;")
+        out.append("        for (float[] piece : pieces) {")
+        out.append("            System.arraycopy(piece, 0, all, at, piece.length);")
+        out.append("            at += piece.length;")
+        out.append("        }")
+        out.append("        return all;")
         out.append("    }")
         out.append("")
+        for k, piece in enumerate(pieces):
+            out.append(f"    private static float[] a{i}p{k}() {{")
+            out.append(f"        return new float[] {{{literal(piece)}}};")
+            out.append("    }")
+            out.append("")
     out.append("}")
     path = os.path.join(ROOT, f"src/main/java/com/hexhaki/piece/client/npc/{cls}.java")
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -786,32 +977,31 @@ def java_poses(names=None, cls="StylePoses", tool="tools/style_anims.py", what="
 
 def extras():
     s = "style_six_powers_"
-    # Spotted Finger Pistol: square to the foe, knees bent, the hands driven in turn faster than the eye, the body twisting a little
-    # with each, then the right drawn back and driven in with the whole arm behind it
-    def jab(right, deep):
+    # Spotted Finger Pistol (Shigan: Madara): square to them, the feet set wide, both hands driving finger pistols in turn faster than
+    # the eye can follow, each at another spot (the chest, the stomach, the shoulder), the other hand drawn back to the ribs between;
+    # then the right drawn far back and driven in with the whole arm behind it. Each blow's hand solved on the rig.
+    stance = p(SP, squat(0.08, 12), body={"y": -0.08})
+    shots = {"chest": arm(-100, -6, 22, 0), "stomach": arm(-74, -6, -20, 0), "shoulder": arm(-114, 0, 30, 0)}
+    cocked = arm(30, 0, 12, -100)
+
+    def jab(right, spot):
         turn = 1 if right else -1
-        shot = arm(-90, -4 * turn, 2 * turn, -2)
-        back = arm(10, 0, 8 * turn, -96)
-        if right:
-            hands = {"rightArm": shot, "leftArm": mirror(back)}
-        else:
-            hands = {"leftArm": mirror(arm(-90, -4, 2, -2)), "rightArm": back}
-        return p(SP, **hands, body={"yaw": (10 + deep) * turn, "y": -0.06, "z": -0.04}, rightLeg=leg(4, 2, 16), leftLeg=leg(-18, -2, 24),
-                 head={"yaw": -6 * turn})
-    beats = [(0, "linear", SP), (2, "outsine", p(SP, arms(right=arm(10, 0, 8, -96), left=mirror(arm(10, 0, 8, -96))), body={"y": -0.06},
-                                                  rightLeg=leg(4, 2, 16), leftLeg=leg(-18, -2, 24)))]
+        shot = shots[spot]
+        hands = {"rightArm": shot, "leftArm": mirror(cocked)} if right else {"leftArm": mirror(shot), "rightArm": cocked}
+        return p(stance, hands, body={"yaw": 18 * turn, "bend": 4}, head={"yaw": -12 * turn})
+    beats = [(0, "linear", SP), (2, "outsine", p(stance, arms(right=cocked, left=mirror(cocked)), body={"bend": 3}))]
+    spots = ("chest", "stomach", "shoulder", "chest", "stomach", "chest", "shoulder", "stomach")
     for k, tick in enumerate(range(4, 19, 2)):
-        beats.append((tick, "outexpo", jab(k % 2 == 0, 0)))
+        beats.append((tick, "outexpo", jab(k % 2 == 0, spots[k])))
     beats += [
-        (20, "outsine", p(SP, arms(right=arm(26, 0, 10, -100), left=mirror(arm(-40, 0, 6, -60))), body={"yaw": -24, "y": -0.08},
-                          rightLeg=leg(4, 2, 18), leftLeg=leg(-20, -2, 26), head={"yaw": 14})),
-        (22, "outexpo", p(SP, arms(right=arm(-92, -6, 2, 0), left=mirror(arm(10, 0, 8, -96))), body={"yaw": 28, "z": -0.12, "y": -0.07,
-                          "bend": 6}, rightLeg=leg(8, 2, 12), leftLeg=leg(-26, -2, 26), head={"yaw": -14})),
-        (24, "outback", p(SP, arms(right=arm(-94, -6, 2, 0), left=mirror(arm(10, 0, 8, -96))), body={"yaw": 30, "z": -0.13, "y": -0.07,
-                          "bend": 6}, rightLeg=leg(8, 2, 12), leftLeg=leg(-26, -2, 26), head={"yaw": -15})),
+        (20, "outsine", p(stance, arms(right=arm(34, 0, 12, -104), left=mirror(arm(-40, 0, 6, -60))), body={"yaw": -24, "bend": 2},
+                          head={"yaw": 16})),
+        (22, "outexpo", p(stance, arms(right=arm(-100, -6, 22, 0), left=mirror(cocked)), body={"yaw": 30, "bend": 7}, head={"yaw": -18})),
+        (24, "outback", p(stance, arms(right=arm(-102, -6, 22, 0), left=mirror(cocked)), body={"yaw": 32, "bend": 8}, head={"yaw": -19})),
         (28, "inoutsine", SP),
     ]
-    write(s + "spotted", 28, beats, "Six Powers: Spotted Finger Pistol, a storm of finger pistols and a last one driven in with the whole arm.")
+    write(s + "spotted", 28, beats, "Six Powers: Spotted Finger Pistol, finger pistols with both hands faster than the eye, each at another "
+          "spot, and a last one driven in with the whole arm.")
     # Moon Walk as a passive (sixpowers/Geppo): the jump pressed again in the air, one leg stamped down and back against the air, the
     # other knee drawn up, the body tipped a little forward; legs and body only (the arms stay the player's own), alternating legs.
     for name, flip in (("geppo", False), ("geppo_l", True)):
@@ -824,28 +1014,33 @@ def extras():
             (3, "outsine", kick(leg(20, 3, 26), leg(-52, -3, 80), -3)),
             (7, "inoutsine", kick(leg(-10, 3, 30), leg(-18, -3, 36), 0)),
         ], "Six Powers: Moon Walk, a kick off the air itself in mid-flight.")
-    # Paper Art: limp as a sheet of paper, the body drifting and folding away from every blow, the arms loose
-    limp = p(arms(right=arm(-6, 0, 14, -22), left=arm(-6, 0, -14, -22)), legs(18, 6), body={"y": -0.05})
-    sway = [(0, "linear", SP), (3, "outsine", limp)]
-    side = 1
-    for k, tick in enumerate(range(7, 37, 5)):
-        side = -side
-        sway.append((tick, "inoutsine", p(limp, arms(right=arm(-14 - 6 * side, 0, 18 + 16 * side, -30), left=arm(-14 + 6 * side, 0, -18 + 16 * side, -30)),
-                                          body={"x": 0.18 * side, "roll": 16 * side, "yaw": 14 * side, "bend": 8 + 4 * (k % 2), "y": -0.06},
-                                          head={"roll": -8 * side, "yaw": -8 * side},
-                                          rightLeg=leg(-6, 4 + 6 * side, 22), leftLeg=leg(4, -4 + 6 * side, 22))))
-    sway += [(38, "inoutsine", limp), (40, "inoutsine", SP)]
-    write(s + "paper", 40, sway, "Six Powers: Paper Art, the body as limp as paper, drifting and folding away from every blow.")
-    # Six King Gun: both fists drawn to the hips, the stance sunk, then pressed together into them and the whole body's force let go
-    drawn = p(SP, arms(right=arm(24, 0, 10, -104), left=arm(24, 0, -10, -104)), legs(34, 16), body={"y": -0.14, "yaw": 0})
-    pressed = p(SP, arms(right=arm(-88, -16, 2, -10), left=arm(-88, 16, -2, -10)), legs(30, 14), body={"y": -0.12, "z": -0.26, "bend": 8, "yaw": 0},
-                head={"pitch": -4})
-    write(s + "king", 24, [(0, "linear", SP), (4, "inoutsine", drawn), (7, "insine", p(drawn, body={"y": -0.16, "bend": 4})),
-                           (10, "outsine", p(pressed, body={"z": -0.2})), (13, "insine", pressed),
-                           (14, "outexpo", p(pressed, arms(right=arm(-90, -16, 2, -2), left=arm(-90, 16, -2, -2)), body={"z": -0.3, "bend": 10}))]
-          + shake(p(pressed, arms(right=arm(-90, -16, 2, -2), left=arm(-90, 16, -2, -2)), body={"z": -0.3, "bend": 10}), [15, 16, 17, 18], 1.2,
-                  (("body", "roll"), ("head", "roll")))
-          + [(21, "inoutsine", p(SP, body={"y": -0.05})), (24, "inoutsine", SP)],
+    # Paper Art (Kami-e): the body as light as a sheet of paper, carried away by the very wind of each blow: both hands kept behind the
+    # back, it sways to one side, arches back, sways to the other, folds forward, every time the feet staying where they are (a sway is
+    # the body rolled over the legs rolled back, so the feet stay flat)
+    both = {"rightArm": BACK_HAND, "leftArm": mirror(BACK_HAND)}
+    limp = p(SP, both, squat(0.04, 6), body={"y": -0.04}, head={"pitch": 4})
+
+    def sway(roll, bend, shift):
+        legs_back = squat(0.05, 6)
+        legs_back["rightLeg"]["roll"] -= roll
+        legs_back["leftLeg"]["roll"] -= roll
+        return p(limp, legs_back, body={"roll": roll, "bend": bend, "x": shift, "y": -0.05}, head={"roll": -roll * 0.5, "pitch": -bend * 0.4})
+    paper = [(0, "linear", SP), (3, "outsine", limp), (7, "inoutsine", sway(14, 4, 0.08)), (12, "inoutsine", sway(0, -30, 0.0)),
+             (17, "inoutsine", sway(-14, 4, -0.08)), (22, "inoutsine", sway(0, 32, 0.0)), (27, "inoutsine", sway(16, -12, 0.09)),
+             (32, "inoutsine", sway(-16, 12, -0.09)), (36, "inoutsine", limp), (40, "inoutsine", SP)]
+    write(s + "paper", 40, paper, "Six Powers: Paper Art, the body as light as paper, swaying, arching and folding away on the wind of every blow.")
+    # Six King Gun (Rokuogan): the feet set wide and low, both fists drawn back to the hips; closing in, the fists brought together in
+    # front of the chest and pressed against them, knuckles side by side; then the whole body's force let go through both at once, a
+    # jolt that runs through the body, and the shock goes out of the fists (StyleShow.special)
+    gather = p(SP, squat(0.12, 14), arms(right=arm(30, 0, 12, -100), left=mirror(arm(30, 0, 12, -100))), body={"y": -0.12, "yaw": 0},
+               head={"pitch": 4})
+    together = arm(-74, -24, -20, -10)
+    pressed = p(SP, squat(0.14, 14), arms(right=together, left=mirror(together)), body={"y": -0.14, "bend": 6, "yaw": 0}, head={"pitch": 2})
+    let_go = p(pressed, arms(right=arm(-78, -24, -20, -4), left=mirror(arm(-78, -24, -20, -4))), body={"bend": 10, "y": -0.15})
+    write(s + "king", 24, [(0, "linear", SP), (4, "inoutsine", gather), (7, "insine", p(gather, squat(0.16, 14), body={"y": -0.16, "bend": 4})),
+                           (10, "outsine", p(pressed, body={"bend": 3})), (13, "insine", pressed), (14, "outexpo", let_go),
+                           (16, "outsine", p(let_go, body={"bend": 7})), (18, "inoutsine", let_go),
+                           (21, "inoutsine", p(SP, squat(0.04, 6), body={"y": -0.04})), (24, "inoutsine", SP)],
           "Six Powers: Six King Gun, both fists pressed against them and the whole body's force let go at once.")
 
 

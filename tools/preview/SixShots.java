@@ -40,7 +40,10 @@ public final class SixShots {
             case "scharge" -> {
                 double charge = move.length > 2 && !move[2].equals("h") ? Double.parseDouble(move[2]) : 0.5;
                 IronShots.user(sink, Rankyaku.CHARGE_CLIP, age, ex, ey, ez);
-                SixArt.charge(sink, -ex, -ey, -ez, charge, age, haki, 7);
+                float[][] pose = com.hexhaki.piece.client.npc.StylePoser.sample(Rankyaku.CHARGE_CLIP, (float) age);
+                double legs = 0.5 * (com.hexhaki.piece.style.StyleRig.limb(pose, 4, 0.0, 1.0, 0.0)[1]
+                    + com.hexhaki.piece.style.StyleRig.limb(pose, 5, 0.0, 1.0, 0.0)[1]);
+                SixArt.charge(sink, -ex, -ey, -ez, charge, age, haki, 7, legs);
             }
             case "srel" -> IronShots.user(sink, Rankyaku.RELEASE_CLIP, age, ex, ey, ez);
             case "sblade" -> {

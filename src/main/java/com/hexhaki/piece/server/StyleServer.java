@@ -232,6 +232,10 @@ public final class StyleServer {
         begin(player, state, move, now);
     }
 
+    /** 6.0.2: Flying Finger Pistol: Plectrum's bullets: their turns off the look (degrees) and each one's share of a bullet's damage. */
+    static final double[] BACHI_FAN = {9.0, 0.0, -9.0};
+    static final float BACHI_SCALE = 0.75F;
+
     static void begin(ServerPlayer player, State state, StyleMove move, long now) {
         if (move == null) {
             return;
@@ -311,6 +315,13 @@ public final class StyleServer {
                 if ((move == StyleMove.SP_FINGER_R || move == StyleMove.SP_FINGER_L) && armed(player)) {
                     // 2.4.1: with Armament Haki the finger pistol shoots a bullet of hardened air off the finger
                     AirServer.shoot(player, mastery, other -> FruitUtil.foe(player, other), StyleCombat.of(player));
+                }
+                if (move == StyleMove.SP_BACHI) {
+                    // 6.0.2: Flying Finger Pistol: Plectrum: the strummed fingers fire bullets of air in a fan, with or without Haki
+                    for (double turn : BACHI_FAN) {
+                        AirServer.shoot(player, mastery, other -> FruitUtil.foe(player, other), StyleCombat.of(player), turn, BACHI_SCALE,
+                            !armed(player));
+                    }
                 }
             }
         }

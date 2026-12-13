@@ -391,7 +391,7 @@ public final class StyleTests {
             "pika_yasakani_end", "pika_lunge", "pika_sword_1", "pika_sword_2", "pika_light_kick_charge", "pika_light_kick", "pika_z_kick",
             "pika_z_slam", "pika_clones", "pika_murakumo", "pika_yata", "style_brawler_m1_jab", "style_brawler_m1_straight",
             "style_brawler_m1_hook", "style_brawler_m1_hammer", "style_six_powers_finger_r", "style_six_powers_finger_l",
-            "style_six_powers_storm", "style_six_powers_palm", "style_six_powers_shave", "style_six_powers_iron", "style_six_powers_paper",
+            "style_six_powers_storm", "style_six_powers_bachi", "style_six_powers_shave", "style_six_powers_iron", "style_six_powers_paper",
             "style_six_powers_king", "style_six_powers_spotted", "style_six_powers_rankyaku_charge", "style_six_powers_rankyaku",
             "style_black_leg_poitrine", "style_black_leg_epaule", "style_black_leg_cotelette", "style_black_leg_mouton",
             "style_black_leg_collier", "style_black_leg_gigot", "style_black_leg_concasse", "style_black_leg_party", "style_black_leg_anti",
@@ -594,6 +594,26 @@ public final class StyleTests {
             com.hexhaki.piece.sixpowers.Geppo.CLIPS[0], com.hexhaki.piece.sixpowers.Geppo.CLIPS[1]}) {
             Check.that(java.nio.file.Files.exists(anims.resolve(clip + ".json")), clip + " is written");
         }
+        // 6.0.2: the charge is a breaker's routine on the floor: every tick of it rests on the ground (no limb sinks into it, and the
+        // body is never lifted off it), and its turn stays within half a turn of the front, so the release's fade never unwinds it
+        boolean rests = true;
+        boolean near = true;
+        for (int t = 5; t <= com.hexhaki.piece.sixpowers.Rankyaku.MOST; t++) {
+            float[][] pose = com.hexhaki.piece.client.npc.StylePoser.sample(com.hexhaki.piece.sixpowers.Rankyaku.CHARGE_CLIP, t + 0.5F);
+            double low = 9.0;
+            for (int part = com.hexhaki.piece.style.StyleRig.RIGHT_ARM; part <= com.hexhaki.piece.style.StyleRig.LEFT_LEG; part++) {
+                for (boolean lower : new boolean[] {false, true}) {
+                    double[] c = com.hexhaki.piece.style.StyleRig.half(pose, part, lower, 0.0);
+                    for (int k = 0; k < 8; k++) {
+                        low = Math.min(low, c[k * 3 + 1]);
+                    }
+                }
+            }
+            rests &= low > -0.12 && low < 0.15;
+            near &= Math.abs(pose[com.hexhaki.piece.style.StyleRig.BODY][4]) <= 180.5F;
+        }
+        Check.that(rests, "Storm Leg's breakdance rests on the floor all through");
+        Check.that(near, "Storm Leg's breakdance turns within half a turn of the front");
         Check.that(StyleMove.of(FightingStyle.SIX_POWERS, Slot.SPECIAL_A) == StyleMove.SP_BLADE
             && StyleMove.SP_BLADE.display().equals("Storm Leg"), "Z is the charged Storm Leg");
         Check.that(StyleMove.of(FightingStyle.SIX_POWERS, Slot.EXTRA_C) == StyleMove.SP_SPOTTED

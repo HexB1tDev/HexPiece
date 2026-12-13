@@ -12,7 +12,10 @@ package com.hexhaki.piece.client.fx;
 
 import com.hexhaki.piece.air.AirMesh;
 import com.hexhaki.piece.network.S2CWater;
+import com.hexhaki.piece.style.Hit;
 import com.hexhaki.piece.style.StyleMove;
+import com.hexhaki.piece.style.StyleRig;
+import com.hexhaki.piece.style.StyleShow;
 import com.hexhaki.piece.water.WaterMesh;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -76,12 +79,15 @@ public final class AirFx {
         Vec3 at;
         Vec3 last;
         final Vec3 velocity;
+        /** 6.0.2: a bullet of air alone (Flying Finger Pistol: Plectrum's without Haki), drawn clear. */
+        final boolean plain;
         int age;
 
-        Shot(Vec3 at, Vec3 velocity) {
+        Shot(Vec3 at, Vec3 velocity, boolean plain) {
             this.at = at;
             this.last = at;
             this.velocity = velocity;
+            this.plain = plain;
         }
     }
 
@@ -97,26 +103,73 @@ public final class AirFx {
         return level == null ? 0L : level.m_46467_();
     }
 
-    /** A Six Powers blow thrown (its weight, {@code round}: all round): its air cut or its ring, and fast streaks. */
-    public static void swing(StyleMove move, Vec3 feet, Vec3 facing, double height, int weight, boolean round) {
-        Vec3 point = feet.m_82549_(facing.m_82490_(1.2)).m_82520_(0.0, height, 0.0);
+    /** 6.0.2: which blow of its move each user threw last: {move ordinal, blow, clock} (the server sends one swing a blow, in order). */
+    private static final Map<Integer, long[]> BLOWS = new HashMap<>();
+
+    /**
+     * Where blow {@code blow} of {@code move} strikes, in the world: the striking hand's or foot's end on the clip at the blow's tick (the
+     * rig, x to the user's left and z ahead), turned to {@code facing} and set on {@code feet}; null if the move has no such blow.
+     */
+    static Vec3 tip(StyleMove move, int blow, Vec3 feet, Vec3 facing) {
+        Hit[] hits = move.hits();
+        if (blow < 0 || blow >= hits.length) {
+            return null;
+        }
+        StyleShow.Strike[] strikes = StyleShow.strikes(move, com.hexhaki.piece.client.npc.StylePoser::sample);
+        if (blow >= strikes.length) {
+            return null;
+        }
+        float[][] pose = com.hexhaki.piece.client.npc.StylePoser.sample(move.animation(), hits[blow].tick());
+        if (pose == null) {
+            return null;
+        }
+        double[] end = StyleRig.limb(pose, strikes[blow].limb(), 0.0, 1.0, 0.0);
+        double fx = facing.f_82479_;
+        double fz = facing.f_82481_;
+        return feet.m_82520_(end[0] * fz + end[2] * fx, end[1], end[2] * fz - end[0] * fx);
+    }
+
+    /**
+     * A Six Powers blow thrown by {@code user} (its weight, {@code round}: all round), at the very hand or foot that throws it: a finger
+     * pistol or a fist is a cone of air punched out ahead of it (two rings, the near one wider) and fast streaks; Storm Leg's kick cuts a
+     * small blade of air off the foot that flies on (client/sixpowers/SixFx, as the charged one's); a blow all round, a ring round the body.
+     */
+    public static void swing(int user, StyleMove move, Vec3 feet, Vec3 facing, double height, int weight, boolean round) {
+        long clock = now();
+        long[] last = BLOWS.get(user);
+        int blow = last != null && last[0] == move.ordinal() && clock - last[2] <= move.duration() ? (int) last[1] + 1 : 0;
+        BLOWS.put(user, new long[] {move.ordinal(), blow, clock});
+        if (BLOWS.size() > 64) {
+            BLOWS.clear();
+        }
+        Vec3 at = null;
+        try {
+            at = tip(move, blow, feet, facing);
+        } catch (RuntimeException failure) {
+            at = null; // a clip missing on this side: the blow's air is drawn where a blow lands
+        }
+        Vec3 point = at != null ? at : feet.m_82549_(facing.m_82490_(1.2)).m_82520_(0.0, height, 0.0);
         double[] side = {-facing.f_82481_, 0.0, facing.f_82479_};
         if (move == StyleMove.SP_STORM) {
-            // the leg swept up and across: its cut tilted that way, flying out to the blow's reach
-            CUTS.add(new Cut(point, facing, AirMesh.tilted(new double[] {facing.f_82479_, 0, facing.f_82481_}, side, -30), 1.0, 2.0, 2.6, now(), 1.0));
+            com.hexhaki.piece.client.sixpowers.SixFx.small(point, facing, STORM_WIDTH, STORM_FLIGHT);
         } else if (!round) {
-            RINGS.add(new Burst(point, facing, 0.12, 0.7 + 0.25 * weight, 5.0, now()));
+            RINGS.add(new Burst(point.m_82549_(facing.m_82490_(0.1)), facing, 0.08, 0.5 + 0.2 * weight, 4.0, clock));
+            RINGS.add(new Burst(point.m_82549_(facing.m_82490_(0.45)), facing, 0.04, 0.3 + 0.12 * weight, 3.0, clock));
         } else {
-            RINGS.add(new Burst(feet.m_82520_(0.0, height, 0.0), new Vec3(0, 1, 0), 0.6, 3.2 + 0.4 * weight, 6.0, now()));
+            RINGS.add(new Burst(feet.m_82520_(0.0, height, 0.0), new Vec3(0, 1, 0), 0.6, 3.2 + 0.4 * weight, 6.0, clock));
         }
         Vec3 sideways = new Vec3(side[0], 0.0, side[2]);
         int n = PieceFx.count(6 + weight * 3);
         for (int i = 0; i < n; i++) {
-            Vec3 velocity = facing.m_82490_((0.5 + RANDOM.nextDouble() * 0.45) * STREAK_SPEED).m_82549_(sideways.m_82490_(r(0.2)))
-                .m_82520_(0, r(0.12) + 0.02, 0);
-            streak(point.m_82520_(r(0.3), r(0.3), r(0.3)), velocity, 3 + RANDOM.nextInt(2), 0.42, 0.05);
+            Vec3 velocity = facing.m_82490_((0.5 + RANDOM.nextDouble() * 0.45) * STREAK_SPEED).m_82549_(sideways.m_82490_(r(0.15)))
+                .m_82520_(0, r(0.1) + 0.02, 0);
+            streak(point.m_82520_(r(0.15), r(0.15), r(0.15)), velocity, 3 + RANDOM.nextInt(2), 0.42, 0.04);
         }
     }
+
+    /** 6.0.2: the close Storm Leg's blade: how wide (blocks) and how many ticks it flies (its blow's reach, 5 blocks, at Rankyaku.SPEED). */
+    static final double STORM_WIDTH = 1.7;
+    static final int STORM_FLIGHT = 3;
 
     /** A streak of air from {@code at} at {@code velocity}, {@code life} ticks (at most 96 at once, the oldest given way). */
     static void streak(Vec3 at, Vec3 velocity, int life, double length, double width) {
@@ -153,7 +206,7 @@ public final class AirFx {
         Vec3 at = new Vec3(message.x(), message.y(), message.z());
         Vec3 dir = new Vec3(message.dx(), message.dy(), message.dz());
         if (message.kind() == S2CWater.AIR_SHOT) {
-            SHOTS.put(message.id(), new Shot(at, dir));
+            SHOTS.put(message.id(), new Shot(at, dir, message.index() == 1));
             Vec3 unit = dir.m_82556_() < 1.0E-9 ? new Vec3(0, 0, 1) : dir.m_82541_();
             RINGS.add(new Burst(at, unit, 0.06, 0.45, 4.0, now()));
         } else if (message.kind() == S2CWater.AIR_HIT) {
@@ -269,8 +322,9 @@ public final class AirFx {
         }
         for (Shot shot : SHOTS.values()) {
             Vec3 at = shot.last.m_82549_(shot.at.m_82546_(shot.last).m_82490_(partial)).m_82546_(cam);
-            WaterMesh.body(new WaterMesh.Body(at.f_82479_, at.f_82480_, at.f_82481_, 0.09, new double[] {shot.velocity.f_82479_,
-                shot.velocity.f_82480_, shot.velocity.f_82481_}, 3.0, 0.0, now, 7, 1.0), 6, 12, WaterMesh.HAKI, sink);
+            WaterMesh.body(new WaterMesh.Body(at.f_82479_, at.f_82480_, at.f_82481_, shot.plain ? 0.11 : 0.09,
+                new double[] {shot.velocity.f_82479_, shot.velocity.f_82480_, shot.velocity.f_82481_}, 3.0, 0.0, now, 7, 1.0), 6, 12,
+                shot.plain ? WaterMesh.AIR : WaterMesh.HAKI, sink);
         }
         buffers.m_109912_(type);
     }
@@ -280,6 +334,7 @@ public final class AirFx {
         RINGS.clear();
         SHOTS.clear();
         STREAKS.clear();
+        BLOWS.clear();
     }
 
     @SubscribeEvent
