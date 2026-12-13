@@ -17,9 +17,9 @@ Where things stand:
   Fist a pitcher's wind-up; the uppercuts driven straight up; every grounded Iron Fist beat resting on the floor.
 - The version after 6.0.3 is 6.0.4.
 
-HexB1tDev's standing request: ALL abilities redone, M1s and M2s rethought, from web references of ONE PIECE, never invented, done with
-care. Black Leg, Six Powers and Iron Fist are done. NEXT is Swordsman, the same way (next-ai-6.0.3.md section 3), then the fruits one
-per version. Use WebSearch for references (the fandom wiki is blocked by the network allowlist; never get round a blocked site). Solve
+HexB1tDev's standing request: every fighting style redone, M1s and M2s rethought, from web references of ONE PIECE, never invented,
+done with care. Black Leg, Six Powers and Iron Fist are done. The Swordsman is NOT part of it and is not to be touched (HexB1tDev: "The
+sword is fine ... It was just all the other styles, not the swords"). For any later move work: use WebSearch for references (the fandom wiki is blocked by the network allowlist; never get round a blocked site). Solve
 every blow onto its target with the rig (an arm solver over tools/style_rig.py, next-ai-6.0.3.md section 4), rest every pose that
 touches the floor on it with tools/style_rig.py (grounded, or style_anims' GROUNDED and rest), render from several sides with
 anim_preview and with StylePreview and FxPreview, judge, then ship one version per push. Diable Jambe's fire mode stays as it is. A
@@ -33,7 +33,7 @@ floor as a trail: moves are often thrown in midair); cutscenes stay in the third
 to control.
 
 NEXT (next-ai-6.0.3.md section 3):
-1. Swordsman redone from references as above (6.0.4), then the fruits, one per version.
+1. The Swordsman stays as it is; touch nothing under sword/ unless HexB1tDev asks.
 2. The questions still waiting on HexB1tDev (next-ai-5.9.4.md section 2.3, the salvage chest's timer first), and the sound generator
    question (next-ai-5.9.7.md section 3.6).
 3. Keep rewriting the request-quoting comments as neutral design notes as files are touched.

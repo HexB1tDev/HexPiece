@@ -22,7 +22,7 @@ The version after 6.0.3 is 6.0.4.
 Every ability redone, the M1s and M2s rethought, from references of ONE PIECE rather than invented (next-ai-6.0.1.md section 1). 6.0.1
 did Black Leg, 6.0.2 the Six Powers, 6.0.3 **Iron Fist**. HexB1tDev's own designed Iron Fist moves were kept (the punch chain, Fist of
 Love, Meteor Fist, Mountain Crusher, Blue Hole, Galaxy Divide, Infinitum, Galaxy Impact); their animations, hand moves and effects
-were redone. **Swordsman is next** (section 3).
+were redone. With it every fighting style but the Swordsman (which stays as it is) is redone.
 
 References (WebSearch only: the fandom wiki is outside the network allowlist; never get round a blocked site):
 - Garp fights with bare fists: straight power punches thrown with the whole body.
@@ -76,22 +76,13 @@ the blend between two keys and a box corner tilting (-0.04 to -0.09).
 
 ## 3. NEXT
 
-1. **Swordsman from references, the same way** (sword/SwordMove, server/SwordServer, clips from tools/sword_anims.py, five
-   weapon sets: katana, `_saber`, `_mace`, `_mace_haki`, `_napoleon`). A first look at 6.0.3 (tools/sword_zoom.py MOVE TICKS OUT
-   VIEWS renders a written move with HexB1tDev's katana meshes): the katana's kesa, makko, yoko, tsuki, kiriage, pivot cut, wheel and the iai
-   stance read well (wound up, cut through, the low lunge, the hand on the hilt in the iai). Found so far: **the Plunge's landing
-   crouch (ticks 9 to 12, body y -0.32 with LEGS_DEEP) puts the knees and feet 0.2 to 0.3 below the floor** (sword_anims has FLOOR
-   for the blade's point only; nothing rests the body). References gathered (WebSearch): Zoro's Ittoryu Iai Shishi Sonson (drawn,
-   a dash past the foe, the cut showing as the blade goes home: the mod's iai already follows it), Sanjuroku Pound Ho (air compressed
-   by the swing and launched), the flying slash (a swing fast and strong enough to throw a blade of air bigger than the sword; Mihawk
-   coats Yoru with Haki and swings it straight down before him, the wave cutting a sheet of ice at Marineford; Kokuto Kogetsu, a run
-   of smaller waves from quick swings). Judge every move of every set this way, rest every grounded beat on the floor, redo what
-   reads weak, check with tools/sword_check.py, ship as 6.0.4.
-2. **Then the fruits**, one per version, the same way: their moves, M1s and M2s from references of their users in ONE PIECE.
-3. **Questions still waiting on HexB1tDev** (next-ai-5.9.4.md section 2.3; the salvage chest's timer first) and the sound generator
+1. **The Swordsman is not part of the redo and is not to be touched.** HexB1tDev: "The sword is fine ... It was just all the other
+   styles, not the swords." The redo covered the fighting styles only, and all three are now done (Black Leg 6.0.1, Six Powers 6.0.2,
+   Iron Fist 6.0.3). Leave sword/, server/SwordServer, tools/sword_anims.py and the sword clips as they are unless HexB1tDev asks.
+2. **Questions still waiting on HexB1tDev** (next-ai-5.9.4.md section 2.3; the salvage chest's timer first) and the sound generator
    (next-ai-5.9.7.md section 3.6).
-4. **Request-quoting comments**: more remain (`grep -rn -i "the owner" src patch tools build.py`); rewrite them as files are touched.
-5. **The fleet**: keep testing crews and pets on every hull; check Moon Walk and Sky Walk on a deck (next-ai-6.0.0.md section 3.5).
+3. **Request-quoting comments**: more remain (`grep -rn -i "the owner" src patch tools build.py`); rewrite them as files are touched.
+4. **The fleet**: keep testing crews and pets on every hull; check Moon Walk and Sky Walk on a deck (next-ai-6.0.0.md section 3.5).
 
 ## 4. The tools
 
