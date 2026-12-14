@@ -19,7 +19,7 @@ package com.hexhaki.piece.fleet;
 public final class Sailing {
     /** Her way under which she is still (blocks a tick), and her full sail's (ShipMotion.SAIL_SPEED's last). */
     public static final double STILL = 0.004;
-    public static final double FULL = 0.36;
+    public static final double FULL = 0.12;
     /**
      * Its loudness once she moves at all, of all of it. 5.1.5: loud enough at a crawl:
      * 0.6 (was 0.35: a third of an already quiet loop at a crawl), the loop itself evened and raised (tools/owner_sounds.py SEA).

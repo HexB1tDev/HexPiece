@@ -118,6 +118,11 @@ public final class PieceEntities {
         "fleet_crate_hook", () -> EntityType.Builder.<com.hexhaki.piece.fleet.CrateHook>m_20704_(com.hexhaki.piece.fleet.CrateHook::new,
             MobCategory.MISC).m_20699_(0.25F, 0.25F).m_20702_(8).m_20717_(1).m_20719_().m_20712_(HexHaki.id("fleet_crate_hook").toString()));
 
+    /** 6.0.8: a whirlpool on the open sea (fleet/Whirlpool); seen from far off, its age sent once a second. */
+    public static final RegistryObject<EntityType<com.hexhaki.piece.fleet.Whirlpool>> WHIRLPOOL = ENTITIES.register("whirlpool",
+        () -> EntityType.Builder.<com.hexhaki.piece.fleet.Whirlpool>m_20704_(com.hexhaki.piece.fleet.Whirlpool::new, MobCategory.MISC)
+            .m_20699_(1.0F, 0.5F).m_20702_(12).m_20717_(20).m_20719_().m_20712_(HexHaki.id("whirlpool").toString()));
+
     /** 5.4.9: the boarding hook on its rope (fleet/BoardingHook). */
     public static final RegistryObject<EntityType<com.hexhaki.piece.fleet.BoardingHook>> FLEET_BOARDING_HOOK = ENTITIES.register(
         "fleet_boarding_hook", () -> EntityType.Builder.<com.hexhaki.piece.fleet.BoardingHook>m_20704_(com.hexhaki.piece.fleet.BoardingHook::new,

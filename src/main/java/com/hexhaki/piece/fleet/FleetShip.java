@@ -1397,6 +1397,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         this.motion.step(this.steer(level));
         Frame next = new Frame();
         this.motion.advance(this.frame, next);
+        com.hexhaki.piece.server.Whirlpools.carry(level, this, next); // 6.0.8: a whirlpool she is in carries her round, in and about
         boolean moving = next.x != this.frame.x || next.z != this.frame.z || next.yaw != this.frame.yaw;
         if (moving && this.type.worn().ice()) {
             this.breakIce(level, next); // 5.5.4: an armoured icebreaker's bow breaks the ice before her
@@ -2018,7 +2019,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         }
     }
 
-    /** 5.3.8: whether the sea is clear for her SeaShips.LOOK blocks along {@code heading}, and half of it. */
+    /** 5.3.8: whether the sea is clear for her SeaShips.LOOK blocks along {@code heading}, and half of it (6.0.8: and of whirlpools). */
     private boolean clearAhead(ServerLevel level, double heading) {
         Frame ahead = new Frame();
         for (double d : new double[] {SeaShips.LOOK * 0.5, SeaShips.LOOK}) {
@@ -2027,7 +2028,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 return false;
             }
         }
-        return true;
+        // 6.0.8: never into a whirlpool (one she is already in: only out of it)
+        double far = SeaShips.LOOK + this.radius();
+        return !com.hexhaki.piece.server.Whirlpools.across(level, this.frame.x, this.frame.z, this.frame.x - Math.sin(heading) * far,
+            this.frame.z + Math.cos(heading) * far, this.frame.y, this.radius() + 4.0);
     }
 
     /**

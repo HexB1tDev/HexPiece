@@ -184,7 +184,7 @@ public final class SeaShips {
     // ------------------------------------------------------------------------------------------------------------ how she sails
 
     /**
-     * Her sails while she cruises (1 to {@link ShipMotion#SAILS_MAX}). 5.4.2: the sea's ships cruise slowly: one sail (2.4 blocks a second, a slow walk's way), not two; in a fight SeaBattle's.
+     * Her sails while she cruises (1 to {@link ShipMotion#SAILS_MAX}). The sea's ships cruise slowly: one sail (about 1.7 blocks a second since 6.0.8's slower sails), not two; in a fight SeaBattle's.
      */
     public static final int CRUISE = 1;
     /** She keeps her heading this long (ticks) before she picks a new one, within {@link #VEER} degrees of it. */

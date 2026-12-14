@@ -208,6 +208,7 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
             event.registerEntityRenderer(PieceEntities.FLEET_CRATE.get(), CrateRenderer::new); // 5.4.3
             event.registerEntityRenderer(PieceEntities.FLEET_CRATE_HOOK.get(), CrateHookRenderer::new);
             event.registerEntityRenderer(PieceEntities.FLEET_BOARDING_HOOK.get(), BoardingHookRenderer::new); // 5.4.9
+            event.registerEntityRenderer(PieceEntities.WHIRLPOOL.get(), WhirlpoolRenderer::new); // 6.0.8
             event.registerEntityRenderer(PieceEntities.BURIED_CHEST.get(), com.hexhaki.piece.client.treasure.BuriedChestRenderer::new); // 5.4.4
         }
     }

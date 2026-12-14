@@ -145,8 +145,8 @@ public final class ShipPose {
             p[7] = 1.0;
             p[8] = 1.0;
         }
-        // her hull's sway, by her way: idle, under way, full sail
-        double w = Math.abs(way) / ShipMotion.SAIL_SPEED[2];
+        // her hull's sway, by her way: idle, under way (half her full sail's), full sail
+        double w = Math.abs(way) / (ShipMotion.SAIL_SPEED[ShipMotion.SAIL_SPEED.length - 1] * 0.5);
         double idle = Math.max(0.0, 1.0 - w);
         double full = Math.max(0.0, Math.min(1.0, w - 1.0));
         double slow = 1.0 - idle - full;

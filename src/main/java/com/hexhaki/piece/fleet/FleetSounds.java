@@ -53,8 +53,10 @@ public final class FleetSounds {
     public static final String SPEAR_BITE = "piece.fleet.spear_bite";
     public static final String SPEAR_REEL = "piece.fleet.spear_reel";
     public static final String CRATE_CATCH = "piece.fleet.crate_catch";
+    /** 6.0.8: a whirlpool's roar (Minecraft's own whirlpool and rain, pitched down), heard round it as it turns. */
+    public static final String WHIRLPOOL = "piece.fleet.whirlpool";
     public static final String[] ALL = {CANNON, STEP, SPLASH, SAILS, ANCHOR, HIT, SINK, REPAIR, SAILING, FILL_BOTTLE, FILL_BUCKET, LOAD, DRY,
-        LAMP_ON, LAMP_OUT, SPEAR_THROW, SPEAR_SPLASH, SPEAR_BITE, SPEAR_REEL, CRATE_CATCH};
+        LAMP_ON, LAMP_OUT, SPEAR_THROW, SPEAR_SPLASH, SPEAR_BITE, SPEAR_REEL, CRATE_CATCH, WHIRLPOOL};
 
     private FleetSounds() {
     }

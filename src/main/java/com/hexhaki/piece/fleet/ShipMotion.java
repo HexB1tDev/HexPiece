@@ -17,19 +17,25 @@ package com.hexhaki.piece.fleet;
  * frame people walk in (her rocking is drawn only, on her {@code visual} bone, docs/Coordinates.md).
  */
 public final class ShipMotion {
-    /** Her speed with each sail setting, -1 to 3 (blocks a tick; positive ahead). */
-    public static final double[] SAIL_SPEED = {-0.06, 0.0, 0.12, 0.24, 0.36};
+    /**
+     * Her speed with each sail setting, -1 to 3 (blocks a tick; positive ahead). 6.0.8: a ship under every sail makes the way one sail
+     * used to give (0.12, about 2.5 blocks a second for the working rig); her sails between come up to it in steps.
+     */
+    public static final double[] SAIL_SPEED = {-0.04, 0.0, 0.08, 0.10, 0.12};
     public static final int SAILS_MIN = -1;
     public static final int SAILS_MAX = 3;
-    /** Speed gathered and lost a tick (blocks a tick a tick); at anchor she is brought up hard. */
-    public static final double ACCEL = 0.0025;
-    public static final double DECEL = 0.004;
+    /**
+     * Speed gathered and lost a tick (blocks a tick a tick); at anchor she is brought up hard. 6.0.8: with her slower sails, full sail
+     * gathered in about three and a half seconds and lost in two.
+     */
+    public static final double ACCEL = 0.0018;
+    public static final double DECEL = 0.003;
     public static final double ANCHOR_DECEL = 0.02;
     /** Her fastest turn (radians a tick, at full speed or more) and the share of it she has at rest. */
     public static final double MAX_TURN = Math.toRadians(1.2);
     public static final double REST_TURN = 0.25;
-    /** The speed her full turn needs (blocks a tick). */
-    public static final double TURN_SPEED = 0.24;
+    /** The speed her full turn needs (blocks a tick): her full sail's. */
+    public static final double TURN_SPEED = 0.12;
     /** The rudder's travel a tick (of its full -1..1) and how fast her turn follows it. */
     public static final double RUDDER_RATE = 0.1;
     public static final double TURN_EASE = 0.15;

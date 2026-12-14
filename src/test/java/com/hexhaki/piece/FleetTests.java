@@ -25,6 +25,8 @@ import com.hexhaki.piece.fleet.ShipPose;
 import com.hexhaki.piece.fleet.ShipBlows;
 import com.hexhaki.piece.fleet.ShipType;
 import com.hexhaki.piece.fleet.ShipTypes;
+import com.hexhaki.piece.fleet.WhirlArt;
+import com.hexhaki.piece.fleet.WhirlRules;
 import com.hexhaki.piece.ui.ShipyardView;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -112,7 +114,154 @@ public final class FleetTests {
         upgradeKeepsAll();
         boarding();
         boardingUnderWay();
+        whirlpools();
+        storms();
         Check.done("FleetTests");
+    }
+
+    /**
+     * 6.0.8: a whirlpool (fleet/WhirlRules, fleet/WhirlArt): it gathers and dies away smoothly; it forms well ahead of the ship it is
+     * for, never under her; likelier in rain, likeliest in thunder; it carries a ship round, in and about, nothing beyond its reach;
+     * and getting out is hard but possible, sailed here with ShipMotion as the server sails her (a starter's rig under every sail, her
+     * helmsman steering out): straight in at WhirlRules.ESCAPE she still comes about and gets out, heading out from deeper she gets
+     * away, near the eye none does, and a ship lying with her sails furled is drawn to its eye. Its mesh is opaque (the game draws its
+     * sea after its entities), its edge under the sea's surface and its face over it.
+     */
+    static void whirlpools() {
+        Check.that(WhirlRules.strength(0) == 0.0 && WhirlRules.strength(WhirlRules.LIFE) == 0.0, "whirlpool: nothing before or after");
+        Check.near(WhirlRules.strength(WhirlRules.FORM + 10), 1.0, 1e-9, "whirlpool: full once formed");
+        for (int age = 1; age <= WhirlRules.LIFE; age++) {
+            double step = Math.abs(WhirlRules.strength(age) - WhirlRules.strength(age - 1));
+            Check.that(step < 0.02, "whirlpool: gathers and dies away smoothly (" + step + " at " + age + ")");
+        }
+        java.util.Random r = new java.util.Random(3);
+        for (int i = 0; i < 500; i++) {
+            double yaw = r.nextDouble() * Math.PI * 2.0;
+            double[] at = WhirlRules.ahead(100.0, -40.0, yaw, r.nextDouble(), r.nextDouble());
+            double dx = at[0] - 100.0;
+            double dz = at[1] + 40.0;
+            double along = -Math.sin(yaw) * dx + Math.cos(yaw) * dz;
+            Check.that(along >= WhirlRules.AHEAD - WhirlRules.AHEAD_SPREAD - 1e-9 && Math.hypot(dx, dz) - WhirlRules.RADIUS >= 40.0,
+                "whirlpool: forms ahead of her, never under her, her helmsman given room (" + along + ")");
+        }
+        Check.that(WhirlRules.chance(false, false) < WhirlRules.chance(true, false) && WhirlRules.chance(true, false)
+            < WhirlRules.chance(true, true) && WhirlRules.chance(true, true) <= 0.35, "whirlpool: likelier in rain, likeliest in thunder");
+        double[] out = new double[3];
+        WhirlRules.push(0.0, 0.0, 1, 1.0, 20.0, 0.0, out);
+        Check.that(out[0] < 0.0 && out[1] > 0.0 && out[2] > 0.0, "whirlpool: in toward its eye, round it and about the way it turns");
+        WhirlRules.push(0.0, 0.0, -1, 1.0, 20.0, 0.0, out);
+        Check.that(out[0] < 0.0 && out[1] < 0.0 && out[2] < 0.0, "whirlpool: turning the other way, the other way round");
+        WhirlRules.push(0.0, 0.0, 1, 1.0, WhirlRules.RADIUS + 0.5, 0.0, out);
+        Check.that(out[0] == 0.0 && out[1] == 0.0 && out[2] == 0.0, "whirlpool: nothing beyond its reach");
+        Check.that(WhirlRules.swirl(1.0) > ShipMotion.SAIL_SPEED[ShipMotion.SAIL_SPEED.length - 1] * 1.5
+            && WhirlRules.spin(1.0) > ShipMotion.MAX_TURN, "whirlpool: at its eye its current outruns her and its turn outturns her");
+        StringBuilder table = new StringBuilder();
+        for (double f = 0.1; f < 0.95; f += 0.1) {
+            table.append(String.format(java.util.Locale.ROOT, "%n  depth %.1f: in %s, across %s, out %s", f, sailOut(f, 180.0, true),
+                sailOut(f, 90.0, true), sailOut(f, 0.0, true)));
+        }
+        System.out.println("FleetTests.whirlpools: a starter under every sail, steering out (ticks; out +, eye -):" + table);
+        Check.that(sailOut(WhirlRules.ESCAPE, 180.0, true) > 0, "whirlpool: straight in at its ESCAPE depth she comes about and gets out");
+        Check.that(sailOut(0.6, 0.0, true) > 0, "whirlpool: heading out from 0.6 she gets away");
+        Check.that(sailOut(0.6, 180.0, true) < 0 && sailOut(0.9, 0.0, true) < 0, "whirlpool: deep in, heading in, or near its eye, none does");
+        Check.that(sailOut(0.15, 0.0, false) < 0, "whirlpool: a ship lying with her sails furled is drawn to its eye");
+        // its mesh: opaque, its edge under the sea, its face over it, within a budget
+        double[] reach = {WhirlRules.RADIUS};
+        int[] quads = {0};
+        double[] lowEdge = {99.0};
+        double[] lowFace = {99.0};
+        boolean[] opaque = {true};
+        WhirlArt.draw((xyz, argb) -> {
+            quads[0]++;
+            for (int k = 0; k < 4; k++) {
+                opaque[0] &= (argb[k] >>> 24) == 255;
+                double d = Math.hypot(xyz[k * 3], xyz[k * 3 + 2]);
+                if (d > reach[0] * 0.995) {
+                    lowEdge[0] = Math.min(lowEdge[0], -xyz[k * 3 + 1]);
+                } else if (d < reach[0] * 0.9) {
+                    lowFace[0] = Math.min(lowFace[0], xyz[k * 3 + 1]);
+                }
+            }
+        }, 0.0, 0.0, 0.0, 1.0, 600.0, 1, 77, 1.0);
+        Check.that(opaque[0], "whirlpool: every quad opaque");
+        Check.that(lowEdge[0] > 0.2 && lowFace[0] > 0.05, "whirlpool: its edge under the sea (" + -lowEdge[0] + "), its face over it ("
+            + lowFace[0] + ")");
+        Check.that(quads[0] > 1500 && quads[0] < 4500, "whirlpool: " + quads[0] + " quads");
+    }
+
+    /**
+     * A ship under every sail (a starter's rig) {@code f} deep in a whirlpool at full strength, heading {@code off} degrees from
+     * straight out, her helmsman steering out ({@code sailing}; else her sails furled and her helm let go): the ticks until she is out
+     * of it, negative when she reaches its eye, 0 if neither in four minutes.
+     */
+    static int sailOut(double f, double off, boolean sailing) {
+        double reach = WhirlRules.RADIUS;
+        double d0 = reach - (reach - WhirlRules.EYE) * f;
+        ShipMotion m = new ShipMotion();
+        m.rig(new double[] {1.16, 1.09, 0.96});
+        m.anchored = false;
+        if (sailing) {
+            m.setSails(ShipMotion.SAILS_MAX);
+            m.speed = ShipMotion.SAIL_SPEED[ShipMotion.SAIL_SPEED.length - 1] * m.speedFactor;
+        }
+        Frame at = new Frame(d0, 62.0, 0.0, -Math.PI / 2.0 + Math.toRadians(off));
+        Frame next = new Frame();
+        double[] push = new double[3];
+        for (int tick = 1; tick <= 4800; tick++) {
+            double d = Math.hypot(at.x, at.z);
+            if (d >= reach + 1.0) {
+                return tick;
+            }
+            if (d < WhirlRules.EYE * 0.6) {
+                return -tick;
+            }
+            int steer = 0;
+            if (sailing) {
+                double outward = Math.atan2(-at.x / d, at.z / d);
+                double err = Math.IEEEremainder(outward - at.yaw, Math.PI * 2.0);
+                steer = err > 0.05 ? 1 : err < -0.05 ? -1 : 0;
+            }
+            m.step(steer);
+            m.advance(at, next);
+            WhirlRules.push(0.0, 0.0, 1, 1.0, at.x, at.z, push);
+            next.x += push[0];
+            next.z += push[1];
+            next.yaw += push[2];
+            at.set(next);
+        }
+        return 0;
+    }
+
+    /**
+     * 6.0.8: a thunderstorm at sea (fleet/StormRules): bolts round her come down within NEAR to FAR, their blast felt less the farther;
+     * a ship sailed through it loses her hull at a pace she can outlast with mending (a few hundredths a minute), and the view aboard
+     * rolls more in thunder than in rain, more still in a whirlpool, never past their bounds.
+     */
+    static void storms() {
+        java.util.Random r = new java.util.Random(9);
+        for (int i = 0; i < 500; i++) {
+            double[] at = com.hexhaki.piece.fleet.StormRules.near(r.nextDouble(), r.nextDouble());
+            double d = Math.hypot(at[0], at[1]);
+            Check.that(d >= com.hexhaki.piece.fleet.StormRules.NEAR - 1e-9 && d <= com.hexhaki.piece.fleet.StormRules.FAR + 1e-9,
+                "storm: a bolt round her comes down near, never on top of her (" + d + ")");
+        }
+        Check.that(com.hexhaki.piece.fleet.StormRules.nearShake(12.0) > com.hexhaki.piece.fleet.StormRules.nearShake(30.0)
+            && com.hexhaki.piece.fleet.StormRules.nearShake(30.0) > 0.0
+            && com.hexhaki.piece.fleet.StormRules.nearShake(12.0) < com.hexhaki.piece.fleet.StormRules.HIT_SHAKE, "storm: blasts felt by distance");
+        double perMinute = 1200.0 / com.hexhaki.piece.fleet.StormRules.EVERY * com.hexhaki.piece.fleet.StormRules.BOLT
+            * com.hexhaki.piece.fleet.StormRules.HIT * com.hexhaki.piece.fleet.StormRules.HIT_HULL;
+        Check.that(perMinute >= 0.02 && perMinute <= 0.08, "storm: her hull struck away at " + perMinute + " a minute");
+        double rain = 0.0;
+        double thunder = 0.0;
+        double whirl = 0.0;
+        for (double t = 0.0; t < 2000.0; t += 0.5) {
+            rain = Math.max(rain, Math.abs(com.hexhaki.piece.fleet.StormRules.roll(t, 0.5, 1.0, 0.0)));
+            thunder = Math.max(thunder, Math.abs(com.hexhaki.piece.fleet.StormRules.roll(t, 1.0, 1.0, 0.0)));
+            whirl = Math.max(whirl, Math.abs(com.hexhaki.piece.fleet.StormRules.roll(t, 1.0, 1.0, 1.0)));
+            Check.that(com.hexhaki.piece.fleet.StormRules.roll(t, 0.0, 1.0, 0.0) == 0.0, "storm: fair weather, no roll");
+        }
+        Check.that(rain > 0.3 && rain < thunder && thunder < whirl && whirl < 6.0, "storm: the roll " + rain + " in rain, " + thunder
+            + " in thunder, " + whirl + " in a whirlpool");
     }
 
     /**
@@ -292,7 +441,7 @@ public final class FleetTests {
 
     /**
      * 5.8.0 (THE FLEET in multiplayer, its second part): the boarding hook bitten into a ship under way, faster than she can sail and
-     * turning harder than she can turn (her fastest is a topsail on her fastest hull: 0.36 x root 1.16 x 1.1, about 0.43 blocks a tick;
+     * turning harder than she can turn (her fastest is a topsail on her fastest hull: 0.12 x root 1.16 x 1.1 since 6.0.8, about 0.14 blocks a tick, and 0.45 here;
      * her hardest turn 1.2 degrees x 1.1 a tick), each way, and slowly astern. Its thrower is drawn in exactly as
      * client/fleet/BoardingClient draws them, once she has sailed and carried whoever is aboard (client/fleet/FleetClient's tick start):
      * fleet/Boarding.follow, on her, given up when no nearer for its STALLED ticks (a snag); their way through her own collision
@@ -494,8 +643,8 @@ public final class FleetTests {
         // (5.1.9: her seats her four thwarts and her two places for a chair or a stool; 5.2.4: her floors and their squares, hers to furnish)
         Check.that(f.length() == 18 && f.seats() == 4 && f.mounts() == 2 && f.floors() == 2 && f.squares() > 400 && f.side().equals("pirate")
             && f.tier() == 1, "the sloop's facts: " + f);
-        Check.that(f.sails().equals("Working rig, 1 mast") && f.handling().equals("7.2 blocks/s, turns 24\u00b0/s"), "her sails and handling: " + f);
-        Check.that(com.hexhaki.piece.fleet.Shipyard.facts(sloop, "topsail").handling().startsWith("7.8"), "the topsail sails faster: "
+        Check.that(f.sails().equals("Working rig, 1 mast") && f.handling().equals("2.4 blocks/s, turns 24\u00b0/s"), "her sails and handling: " + f);
+        Check.that(com.hexhaki.piece.fleet.Shipyard.facts(sloop, "topsail").handling().startsWith("2.6"), "the topsail sails faster: "
             + com.hexhaki.piece.fleet.Shipyard.facts(sloop, "topsail").handling());
         Check.that(com.hexhaki.piece.fleet.Shipyard.facts(load("vermilion_wyrm"), "working").sails().endsWith("3 masts"), "the flagship: 3 masts");
         for (String id : ShipTypes.IDS) {
@@ -2409,7 +2558,7 @@ public final class FleetTests {
         double lift = 0.0;
         double roll = 0.0;
         for (double s = 0.0; s < 6.0; s += 0.05) {
-            for (double way : new double[] {0.0, 0.12, 0.24, 0.36}) {
+            for (double way : new double[] {0.0, 0.04, 0.08, 0.12}) {
                 double[] v = pose.compute(s, way, 1.0, 0.0, 0.0, yaw, pitch, since).get("visual");
                 lift = Math.max(lift, Math.abs(v[0]) * length + Math.abs(v[2]) * width);
                 roll = Math.max(roll, Math.abs(v[2]));
@@ -2424,7 +2573,7 @@ public final class FleetTests {
         double[] after = pose.compute(0.0, 0.0, 1.0, 0.0, 0.0, yaw, pitch, since, 0.6, -1.0).get("visual");
         Check.near(after[2], calm[2], 1e-9, t.id + ": and settles after it");
         // sinking: the pack's sink clip on her visual bone, her sway faded out, held at its end
-        double[] down = pose.compute(5.0, 0.36, 1.0, 0.0, 0.0, yaw, pitch, since, 99.0, 12.0).get("visual");
+        double[] down = pose.compute(5.0, 0.12, 1.0, 0.0, 0.0, yaw, pitch, since, 99.0, 12.0).get("visual");
         Check.near(down[4], -165.0, 1e-6, t.id + ": sunk 165 pixels down at the clip's end");
         Check.near(down[0], Math.toRadians(15.0), 1e-6, t.id + ": her bow up 15 degrees (GeckoLib's x)");
         Check.near(down[2], Math.toRadians(19.0), 1e-6, t.id + ": heeled 19 degrees");

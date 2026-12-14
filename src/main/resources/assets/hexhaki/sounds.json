@@ -3250,6 +3250,32 @@
       }
     ]
   },
+  "piece.fleet.whirlpool": {
+    "subtitle": "subtitles.hexhaki.piece.fleet.whirlpool",
+    "sounds": [
+      {
+        "name": "minecraft:block.bubble_column.whirlpool_inside",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "minecraft:block.bubble_column.whirlpool_ambient",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.45,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "minecraft:weather.rain",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 64
+      }
+    ]
+  },
   "piece.conqueror.clash_open": {
     "subtitle": "subtitles.hexhaki.piece.conqueror.clash_open",
     "sounds": [

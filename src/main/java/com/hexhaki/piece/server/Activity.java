@@ -34,8 +34,8 @@ import net.minecraftforge.fml.common.Mod;
 public final class Activity {
     /** A player is idle once this long (ticks) without any input. */
     public static final long IDLE_AFTER = 1200L;
-    /** A ship makes way at this speed or more (blocks a tick, either way). */
-    public static final double UNDER_WAY = 0.05;
+    /** A ship makes way at this speed or more (blocks a tick, either way; a third of her full sail's since 6.0.8). */
+    public static final double UNDER_WAY = 0.04;
     /** How often the view and the place are looked at (ticks), and how much of a change counts (degrees, blocks). */
     static final int LOOK_EVERY = 10;
     static final double TURNED = 0.75;

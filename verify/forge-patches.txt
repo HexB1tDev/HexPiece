@@ -239,6 +239,9 @@ added net/minecraft/world/entity/EntityType setUpdateInterval EntityType.Builder
 scanned net/minecraft/world/entity/EquipmentSlot none
 scanned net/minecraft/world/entity/ExperienceOrb 5f3b54b445923558471386dccff3c6f57ff9153340dcd69304f45b3bc53e69cc
 scanned net/minecraft/world/entity/HumanoidArm none
+scanned net/minecraft/world/entity/LightningBolt 9ded5e2de58e4d37c232911135592654c4768cbd09152a38206740daa7f112ee
+added net/minecraft/world/entity/LightningBolt getDamage float getDamage()
+added net/minecraft/world/entity/LightningBolt setDamage void setDamage(float)
 scanned net/minecraft/world/entity/LivingEntity 73cadfb3d6b8efd4716887d56d3b5f8e0e751a82e7aed57a16b2729ea279c998
 added net/minecraft/world/entity/LivingEntity curePotionEffects boolean curePotionEffects(ItemStack)
 added net/minecraft/world/entity/LivingEntity getCapability net.minecraftforge.common.util.LazyOptional getCapability(net.minecraftforge.common.capabilities.Capability,Direction)
