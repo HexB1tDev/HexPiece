@@ -12,10 +12,7 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.npc.Civilian;
-import com.hexhaki.piece.npc.CivilianRules;
 import com.hexhaki.piece.npc.SeaFighter;
-import com.hexhaki.piece.npc.SeaRules;
-import com.hexhaki.piece.style.FightingStyle;
 import com.hexhaki.piece.world.IslandEvents;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,20 +25,30 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 4.3.0 (the owner: "random events in the island. If you're like a pirate, like a pirate or a marine can be like killing a pirate that
- * was like walking by"): now and then, near a player on land and in their sight, something happens (world/IslandEvents): Marines fall
- * on a pirate walking by, rival pirates fight, a pirate robs a townsperson, Marines chase a thief. Its people come as any of the sea's
- * people do (server/SeaSpawner, CivilianSpawner: they go when no one is near); the one who starts it shouts, the other answers, heard by
- * everyone near.
+ * 4.3.0: now and then, near a player on land, something happens (world/IslandEvents): Marines fall on a pirate walking by, rival pirates
+ * fight, a pirate robs a townsperson, Marines chase a thief. The one who starts it shouts, the other answers, heard by everyone near.
+ *
+ * <p>6.0.7: played by the people already there, never by people brought in for it. Its cast is found among the free pirates, Marines
+ * and townsfolk within IslandEvents.HEARD of the player (npc/SeaFighter.free): the one set upon first, then those who go after them,
+ * from within IslandEvents.PAIR of them. A kind with no one to play it gives way to one that has; none has, nothing happens. A village's
+ * own people (those that stay) are never the ones Marines fall on, and one of them set upon is beaten down, never killed
+ * ({@link #spare}): the event is over then, and the village keeps its people. Only round a player at the game (server/Activity).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class IslandEventServer {
     private static final Map<UUID, Long> LAST = new HashMap<>();
+    /** 6.0.7: those an event set upon and are not to die of it, by id: who set upon them, until when. */
+    private static final Map<UUID, Quarrel> SPARED = new HashMap<>();
+
+    record Quarrel(List<SeaFighter> attackers, long until) {
+    }
 
     private IslandEventServer() {
     }
@@ -62,13 +69,11 @@ public final class IslandEventServer {
         if ((now + player.m_19879_() * 31L) % IslandEvents.EVERY != 0) {
             return;
         }
-        Long last = LAST.get(player.m_20148_());
-        if (last != null && now - last < IslandEvents.APART || level.m_213780_().m_188501_() > IslandEvents.CHANCE) {
-            return;
+        if (now % (IslandEvents.EVERY * 4L) < IslandEvents.EVERY && !SPARED.isEmpty()) {
+            SPARED.values().removeIf(q -> now >= q.until());
         }
-        int crowd = level.m_6443_(LivingEntity.class, player.m_20191_().m_82400_(IslandEvents.FAR + 16.0),
-            b -> b instanceof SeaFighter || b instanceof Civilian).size();
-        if (crowd >= IslandEvents.CROWDED) {
+        Long last = LAST.get(player.m_20148_());
+        if (last != null && now - last < IslandEvents.APART || level.m_213780_().m_188501_() > IslandEvents.CHANCE || !Activity.active(player)) {
             return;
         }
         if (stage(level, player, IslandEvents.Kind.of(level.m_213780_().m_188500_()), now)) {
@@ -76,56 +81,88 @@ public final class IslandEventServer {
         }
     }
 
-    /** {@code kind} put on near {@code player} (in their sight); false if there was no room for it there. */
+    /**
+     * {@code kind} played near {@code player} by the people already there; if no one there can play it, another kind they can; false
+     * if none (nothing happens).
+     */
     public static boolean stage(ServerLevel level, ServerPlayer player, IslandEvents.Kind kind, long now) {
+        if (cast(level, player, kind, now)) {
+            return true;
+        }
+        for (IslandEvents.Kind other : IslandEvents.Kind.values()) {
+            if (other != kind && cast(level, player, other, now)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** {@code kind} played by the free people within IslandEvents.HEARD of {@code player}; false if they are not there for it. */
+    static boolean cast(ServerLevel level, ServerPlayer player, IslandEvents.Kind kind, long now) {
         RandomSource random = level.m_213780_();
-        double bearing = Math.toRadians(IslandEvents.bearing(player.m_146908_(), random.m_188500_()));
-        double distance = IslandEvents.NEAR + random.m_188500_() * (IslandEvents.FAR - IslandEvents.NEAR);
-        double x = player.m_20185_() - Math.sin(bearing) * distance;
-        double z = player.m_20189_() + Math.cos(bearing) * distance;
-        // the one set upon first, then those who go after them, a few blocks off
+        AABB area = player.m_20191_().m_82400_(IslandEvents.HEARD);
+        double reach = IslandEvents.HEARD * IslandEvents.HEARD;
+        List<SeaFighter> pirates = level.m_6443_(SeaFighter.class, area, f -> f.faction() == Faction.PIRATE && f.free()
+            && f.m_20280_(player) < reach);
+        List<SeaFighter> marines = level.m_6443_(SeaFighter.class, area, f -> f.faction() == Faction.MARINE && f.free()
+            && f.m_20280_(player) < reach);
         List<LivingEntity> victims = new ArrayList<>();
         List<SeaFighter> attackers = new ArrayList<>();
         switch (kind) {
             case MUGGING -> {
-                Civilian victim = CivilianSpawner.place(level, x, z, random.m_188503_(CivilianRules.LOOKS.length), false);
-                SeaFighter robber = fighter(level, Faction.PIRATE, x + 3.0, z + 1.0, 0, random);
-                add(victims, victim);
-                add(attackers, robber);
+                List<Civilian> folk = level.m_6443_(Civilian.class, area, c -> c.m_6084_() && !c.running() && !service(c)
+                    && c.m_20280_(player) < reach);
+                Civilian victim = folk.isEmpty() ? null : folk.get(random.m_188503_(folk.size()));
+                if (victim != null) {
+                    add(victims, victim);
+                    add(attackers, nearest(pirates, victim, null));
+                }
             }
             case RIVALS -> {
-                SeaFighter one = fighter(level, Faction.PIRATE, x, z, random.m_188503_(2), random);
-                SeaFighter other = fighter(level, Faction.PIRATE, x + 4.0, z + 2.0, random.m_188503_(2), random);
-                add(victims, one);
-                add(attackers, other);
-                if (one != null && other != null) {
-                    one.feud(other, now + IslandEvents.QUARREL);
+                SeaFighter one = pirates.isEmpty() ? null : pirates.get(random.m_188503_(pirates.size()));
+                if (one != null) {
+                    SeaFighter other = nearest(pirates, one, null);
+                    add(victims, one);
+                    add(attackers, other);
+                    if (other != null) {
+                        one.feud(other, now + IslandEvents.QUARREL);
+                    }
                 }
             }
             case CHASE -> {
-                SeaFighter thief = fighter(level, Faction.PIRATE, x, z, 0, random);
-                add(victims, thief);
-                add(attackers, fighter(level, Faction.MARINE, x + 6.0, z + 6.0, 1, random));
+                List<SeaFighter> roaming = pirates.stream().filter(f -> !stays(f)).toList();
+                SeaFighter thief = roaming.isEmpty() ? null : roaming.get(random.m_188503_(roaming.size()));
+                if (thief != null) {
+                    add(victims, thief);
+                    add(attackers, nearest(marines, thief, null));
+                }
             }
             default -> {
-                SeaFighter walker = fighter(level, Faction.PIRATE, x, z, random.m_188503_(2), random);
-                add(victims, walker);
-                add(attackers, fighter(level, Faction.MARINE, x + 5.0, z - 3.0, 0, random));
-                add(attackers, fighter(level, Faction.MARINE, x - 4.0, z + 5.0, 1, random));
+                List<SeaFighter> roaming = pirates.stream().filter(f -> !stays(f)).toList();
+                SeaFighter walker = roaming.isEmpty() ? null : roaming.get(random.m_188503_(roaming.size()));
+                if (walker != null) {
+                    add(victims, walker);
+                    SeaFighter first = nearest(marines, walker, null);
+                    add(attackers, first);
+                    if (first != null && random.m_188499_()) {
+                        add(attackers, nearest(marines, walker, first));
+                    }
+                }
             }
         }
         if (victims.isEmpty() || attackers.isEmpty()) {
-            for (LivingEntity body : victims) {
-                body.m_146870_();
-            }
-            for (SeaFighter body : attackers) {
-                body.m_146870_();
-            }
             return false;
         }
         LivingEntity victim = victims.get(0);
+        long until = now + IslandEvents.QUARREL;
         for (SeaFighter attacker : attackers) {
-            attacker.feud(victim, now + IslandEvents.QUARREL);
+            attacker.feud(victim, until);
+        }
+        if (stays(victim)) {
+            SPARED.put(victim.m_20148_(), new Quarrel(attackers, until));
+        }
+        if (kind == IslandEvents.Kind.RIVALS && stays(attackers.get(0)) && victim instanceof SeaFighter other) {
+            SPARED.put(attackers.get(0).m_20148_(), new Quarrel(List.of(other), until));
         }
         if (victim instanceof Civilian civilian) {
             civilian.run(attackers.get(0), now);
@@ -135,9 +172,74 @@ public final class IslandEventServer {
         return true;
     }
 
-    static SeaFighter fighter(ServerLevel level, Faction side, double x, double z, int rank, RandomSource random) {
-        FightingStyle[] styles = SeaRules.styles(side);
-        return SeaSpawner.place(level, side, x, z, SeaRules.look(rank, random.m_188503_(16)), styles[random.m_188503_(styles.length)], false);
+    /** The one of {@code among} nearest {@code to} within IslandEvents.PAIR, neither it nor {@code but}; null none. */
+    static SeaFighter nearest(List<SeaFighter> among, LivingEntity to, SeaFighter but) {
+        SeaFighter best = null;
+        double nearest = IslandEvents.PAIR * IslandEvents.PAIR;
+        for (SeaFighter one : among) {
+            double d = one.m_20280_(to);
+            if (one != to && one != but && d < nearest) {
+                nearest = d;
+                best = one;
+            }
+        }
+        return best;
+    }
+
+    /** True for one of a village's own people (they stay where they live). */
+    static boolean stays(LivingEntity body) {
+        return body.getPersistentData().m_128471_("HexPieceStays");
+    }
+
+    /** A townsperson a village cannot do without (its shipwright, innkeeper, cook, doctor): never one an event falls on. */
+    static boolean service(Civilian civilian) {
+        com.hexhaki.piece.npc.SeaTalk.Trade trade = civilian.trade();
+        return trade == com.hexhaki.piece.npc.SeaTalk.Trade.SHIPWRIGHT || trade == com.hexhaki.piece.npc.SeaTalk.Trade.INNKEEPER
+            || trade == com.hexhaki.piece.npc.SeaTalk.Trade.COOK || trade == com.hexhaki.piece.npc.SeaTalk.Trade.DOCTOR;
+    }
+
+    /**
+     * 6.0.7: one of a village's people an event set upon, struck by those who set upon them, is beaten down to IslandEvents.SPARED of
+     * their health at the worst, never killed: those who fell on them let them be, a townsperson runs, and the event is over.
+     */
+    @SubscribeEvent
+    public static void spare(LivingHurtEvent event) {
+        if (SPARED.isEmpty()) {
+            return;
+        }
+        LivingEntity body = event.getEntity();
+        if (!(body.m_9236_() instanceof ServerLevel level)) {
+            return;
+        }
+        Quarrel quarrel = SPARED.get(body.m_20148_());
+        if (quarrel == null) {
+            return;
+        }
+        long now = level.m_46467_();
+        if (now >= quarrel.until() || !body.m_6084_()) {
+            SPARED.remove(body.m_20148_());
+            return;
+        }
+        if (!(event.getSource().m_7639_() instanceof SeaFighter by) || !quarrel.attackers().contains(by)) {
+            return;
+        }
+        float floor = body.m_21233_() * IslandEvents.SPARED;
+        if (body.m_21223_() - event.getAmount() > floor) {
+            return;
+        }
+        event.setAmount(Math.max(0.0F, body.m_21223_() - floor));
+        SPARED.remove(body.m_20148_());
+        for (SeaFighter attacker : quarrel.attackers()) {
+            attacker.letBe(body);
+        }
+        if (body instanceof SeaFighter fighter) {
+            for (SeaFighter attacker : quarrel.attackers()) {
+                fighter.letBe(attacker);
+            }
+        }
+        if (body instanceof Civilian civilian) {
+            civilian.run(by, now);
+        }
     }
 
     static <T> void add(List<T> list, T body) {

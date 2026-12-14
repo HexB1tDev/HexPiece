@@ -26,9 +26,10 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 4.1.9 (the owner: "new civilian mob (like humans in hexghoul)"): townsfolk turn up around players in the overworld by day (npc/
- * CivilianRules: how often, how many at most), one to three together, placed as the patrols are (SeaSpawner): on solid ground at the
- * surface, out of any fluid, with room to stand.
+ * 4.1.9: townsfolk turn up around players in the overworld by day (npc/CivilianRules: how often, how many at most), one to three
+ * together, placed as the patrols are (SeaSpawner): on solid ground at the surface, out of any fluid, with room to stand. 6.0.7: never
+ * where a player sees them come: on a spot no player sees, CivilianRules.NEAR to FAR out (server/Arrivals), and only round a player at
+ * the game (server/Activity).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class CivilianSpawner {
@@ -50,21 +51,24 @@ public final class CivilianSpawner {
             return; // night: they are home
         }
         RandomSource random = level.m_213780_();
-        if (random.m_188501_() > CivilianRules.CHANCE) {
+        if (random.m_188501_() > CivilianRules.CHANCE || !Activity.active(player)) {
             return;
         }
         AABB around = player.m_20191_().m_82400_(CivilianRules.CROWD_RANGE);
         if (level.m_6443_(Civilian.class, around, civilian -> civilian.m_6084_()).size() >= CivilianRules.CROWD) {
             return;
         }
-        double angle = random.m_188500_() * Math.PI * 2;
-        double distance = CivilianRules.NEAR + random.m_188500_() * (CivilianRules.FAR - CivilianRules.NEAR);
-        double x = player.m_20185_() + Math.cos(angle) * distance;
-        double z = player.m_20189_() + Math.sin(angle) * distance;
+        double[] spot = Arrivals.hidden(level, player, CivilianRules.NEAR, CivilianRules.FAR, random);
+        if (spot == null) {
+            return;
+        }
         int count = 1 + random.m_188503_(3);
         for (int i = 0; i < count; i++) {
-            place(level, x + (random.m_188500_() - 0.5) * 6.0, z + (random.m_188500_() - 0.5) * 6.0,
-                random.m_188503_(CivilianRules.LOOKS.length), false);
+            double x = spot[0] + (random.m_188500_() - 0.5) * 6.0;
+            double z = spot[1] + (random.m_188500_() - 0.5) * 6.0;
+            if (Arrivals.unseen(level, x, z, CivilianRules.NEAR)) {
+                place(level, x, z, random.m_188503_(CivilianRules.LOOKS.length), false);
+            }
         }
     }
 

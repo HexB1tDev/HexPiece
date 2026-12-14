@@ -11,15 +11,17 @@
 package com.hexhaki.piece.world;
 
 /**
- * 4.3.0 (the owner: "random events in the island. If you're like a pirate, like a pirate or a marine can be like killing a pirate that
- * was like walking by"): what happens on the islands now and then, near a player and in their sight (pure; WorldTests). Each kind: who
- * comes, who goes after whom, and what they shout (heard by everyone near).
+ * 4.3.0: what happens on the islands now and then, near a player (pure; WorldTests): a pirate walking by set upon by Marines, rival
+ * pirates, a mugging, a thief chased. Each kind: who plays it, who goes after whom, and what they shout (heard by everyone near).
+ *
+ * <p>6.0.7: rarer ({@link #CHANCE}, {@link #APART}), and played by the people already there (server/IslandEventServer: the townsfolk and
+ * pirates of a village, Marines on their round), never by people brought in for it.
  */
 public final class IslandEvents {
     /** How often each player on land is a chance for one (ticks), the chance, the least time between two near one player (ticks). */
     public static final int EVERY = 1200;
-    public static final float CHANCE = 0.35F;
-    public static final int APART = 2400;
+    public static final float CHANCE = 0.25F;
+    public static final int APART = 6000;
     /** Where: this near to this far from the player, within SIDE degrees of the way they face (they see it), the shouts heard this far. */
     public static final double NEAR = 18.0;
     public static final double FAR = 32.0;
@@ -28,10 +30,16 @@ public final class IslandEvents {
     /** How long the quarrel lasts (ticks), and how many of the sea's people near already make it too crowded for one. */
     public static final int QUARREL = 1200;
     public static final int CROWDED = 8;
+    /**
+     * 6.0.7: who goes after the one set upon is found within PAIR blocks of them (near enough to give chase); and one of a village's
+     * people set upon is beaten down to SPARED of their health at the worst, never killed (the village keeps its people).
+     */
+    public static final double PAIR = 28.0;
+    public static final float SPARED = 0.3F;
 
     /** The kinds: who (pirates, marines, townsfolk) and who goes after whom. */
     public enum Kind {
-        /** Marines fall on a pirate walking by (the owner's own example). */
+        /** Marines fall on a pirate walking by. */
         AMBUSH(1, 2, 0, "Marines ambush a pirate"),
         /** Two rival pirates settle a feud. */
         RIVALS(2, 0, 0, "Rival pirates fight"),

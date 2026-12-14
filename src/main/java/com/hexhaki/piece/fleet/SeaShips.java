@@ -28,8 +28,10 @@ public final class SeaShips {
      * round for a new ship once a minute, and only near an island (land within {@link #ISLAND_NEAR} of them, at least {@link #LAND_SEEN}
      * of the columns looked at: server/SeaShipsServer.nearLand); then with {@link #chance} by the stars they have there (wanted/the
      * stars), Marines the likelier the more they have ({@link #marine}). (Before: every half minute, two in five, anywhere at sea.)
+     * 6.0.7: only while the player sails (server/SeaShipsServer), every minute and a half of sailing, about one ship in ten minutes under
+     * sail by an island with no stars.
      */
-    public static final int TRY_EVERY = 1200;
+    public static final int TRY_EVERY = 1800;
     public static final double ISLAND_NEAR = 160.0;
     public static final int LAND_SEEN = 3;
     /**
@@ -38,11 +40,25 @@ public final class SeaShips {
      * every four or five minutes by an island with no stars (it was one in ten minutes), and out on the open sea too, at
      * {@link #OPEN_SEA} of it (there were none, so a long crossing met no ship at all).
      */
-    public static final double BASE_CHANCE = 0.22;
+    public static final double BASE_CHANCE = 0.15;
     public static final double STAR_CHANCE = 0.12;
     public static final double MOST_CHANCE = 0.75;
     /** 5.5.1: out of sight of land, the chance is this share of it. */
     public static final double OPEN_SEA = 0.6;
+    /**
+     * 6.0.7: two of the sea's own ships of the two sides that meet fight in this share of meetings; the rest pass one another by. Decided
+     * once for the pair (by {@link #atWar}), so the two agree and it never changes while they are about.
+     */
+    public static final double AT_WAR = 0.25;
+
+    /** Whether the two of the sea's own ships whose ids are {@code a} and {@code b} (either order) are at war: AT_WAR of pairs. */
+    public static boolean atWar(long a, long b) {
+        long h = (a ^ b) * 0x9E3779B97F4A7C15L;
+        h ^= h >>> 31;
+        h *= 0xBF58476D1CE4E5B9L;
+        h ^= h >>> 29;
+        return Math.floorMod(h, 1000L) < Math.round(AT_WAR * 1000.0);
+    }
 
     /**
      * 5.5.1: not every ship hunts the player: some pass by on their way, and passenger ships carry townsfolk who can be robbed or sunk.
@@ -85,7 +101,7 @@ public final class SeaShips {
     public static final double FAR = 112.0;
     /** The sea's ships within {@link #AROUND} of a player: at most {@link #MOST_AROUND}; in a whole level at most {@link #MOST}. */
     public static final double AROUND = 192.0;
-    public static final int MOST_AROUND = 3;
+    public static final int MOST_AROUND = 2;
     public static final int MOST = 16;
     /** Never within this of the world's spawn (its harbour is for the players' own ships). */
     public static final double HOME = 320.0;

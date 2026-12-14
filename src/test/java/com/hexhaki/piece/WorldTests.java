@@ -212,6 +212,17 @@ public final class WorldTests {
             }
         }
         Check.that(com.hexhaki.piece.wanted.WantedRules.NEAR >= 24, "never right on top of them either");
+        // 6.0.7: newcomers come from out of sight, far enough to walk in, near enough to be kept (the game lets a mob go past 128 blocks)
+        Check.that(com.hexhaki.piece.wanted.WantedRules.NEAR >= 48 && com.hexhaki.piece.npc.SeaRules.PATROL_NEAR >= 48
+            && com.hexhaki.piece.npc.CivilianRules.NEAR >= 32 && com.hexhaki.piece.server.Arrivals.NEAR >= 48,
+            "newcomers: never placed where a player stands about");
+        Check.that(com.hexhaki.piece.wanted.WantedRules.FAR < 128 && com.hexhaki.piece.npc.SeaRules.PATROL_FAR < 128
+            && com.hexhaki.piece.npc.CivilianRules.FAR < 128 && com.hexhaki.piece.server.Arrivals.FAR < 128,
+            "newcomers: never so far the game lets them go before they arrive");
+        Check.that(com.hexhaki.piece.wanted.WantedRules.HUNTERS_RANGE >= com.hexhaki.piece.wanted.WantedRules.FAR,
+            "the Marines walking in count among those hunting the player");
+        Check.that(com.hexhaki.piece.server.Arrivals.VIEW >= 60.0 && com.hexhaki.piece.server.Arrivals.VIEW < 90.0,
+            "out of view: wider than the game's widest view, short of behind");
         for (int s = 1; s <= 5; s++) {
             Check.that(com.hexhaki.piece.wanted.WantedRules.squad(s) >= com.hexhaki.piece.wanted.WantedRules.squad(s - 1)
                 && com.hexhaki.piece.wanted.WantedRules.hunters(s) > com.hexhaki.piece.wanted.WantedRules.hunters(s - 1)

@@ -53,6 +53,9 @@ import net.minecraftforge.fml.common.Mod;
  * she cruises, turning away from land and other hulls), and no player may ever take her helm, her guns, her chests, her beds or her
  * fittings. She goes with her crew once no player has been near her a while, and neither she nor they are ever saved: the world
  * letting go of her waters, they are gone.
+ *
+ * <p>6.0.7: a ship comes only to a player sailing (server/Activity.sailing: aboard a ship under way and at the game), and the clock that
+ * brings her runs only while they sail: a ship at anchor, at rest or left by a player away from the game draws none.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class SeaShipsServer {
@@ -73,6 +76,10 @@ public final class SeaShipsServer {
         RandomSource random = level.m_213780_();
         for (ServerPlayer p : level.m_6907_()) {
             if (p.m_5833_()) {
+                continue;
+            }
+            if (!Activity.sailing(p)) {
+                NEXT.put(p.m_20148_(), now + SeaShips.TRY_EVERY); // 6.0.7: the clock runs only under sail: none comes to a ship at rest
                 continue;
             }
             Long next = NEXT.get(p.m_20148_());
@@ -420,6 +427,8 @@ public final class SeaShipsServer {
      * {@code other} for her foe on sight. Another of the sea's own: when they sail under the two sides. A player's: when its owner is
      * aboard or about her (within 32 blocks), not in creative or a spectator, and her side's foe as her crews judge one
      * (npc/SeaFighter.foe): a Marine ship hunts a pirate's ship and a ship whose owner is wanted where they are; a pirate ship a Marine's.
+     * 6.0.7: a player's ship only while its owner is at the game (server/Activity); and two of the sea's own ships of the two sides fight
+     * only now and then (SeaShips.atWar), an event's fleets always.
      */
     public static boolean hostile(FleetShip ship, FleetShip other) {
         if (!ship.natural || other == ship || other.type == null || ship.type == null) {
@@ -430,7 +439,12 @@ public final class SeaShipsServer {
         }
         boolean pirate = "pirate".equals(ship.type.side);
         if (other.natural) {
-            return pirate != "pirate".equals(other.type.side);
+            // 6.0.7: an event's fleets fight one another; two of the sea's own ships of the two sides only now and then (SeaShips.atWar)
+            if (pirate == "pirate".equals(other.type.side)) {
+                return false;
+            }
+            return ship.event >= 0 && ship.event == other.event || SeaShips.atWar(ship.m_20148_().getLeastSignificantBits()
+                ^ ship.m_20148_().getMostSignificantBits(), other.m_20148_().getLeastSignificantBits() ^ other.m_20148_().getMostSignificantBits());
         }
         if (ship.seaKind == SeaShips.PASSING) {
             return false; // 5.5.1: a warship passing by: only a ship that fires on her (FleetShip.provokedBy) is her foe
@@ -438,6 +452,9 @@ public final class SeaShipsServer {
         if (other.owner == null || !(ship.m_9236_().m_46003_(other.owner) instanceof ServerPlayer owner) || owner.m_5833_()
             || owner.m_7500_() || Math.hypot(owner.m_20185_() - other.frame.x, owner.m_20189_() - other.frame.z) > 32.0) {
             return false;
+        }
+        if (!Activity.active(owner)) {
+            return false; // 6.0.7: a ship whose owner is away from the game is no one's quarry (unless she fires: FleetShip.provokedBy)
         }
         Faction side = pirate ? Faction.PIRATE : Faction.MARINE;
         if (side == Faction.MARINE && WantedServer.hunted(owner)) {

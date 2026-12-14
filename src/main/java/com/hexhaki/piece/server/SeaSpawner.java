@@ -15,6 +15,7 @@ import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.npc.SeaFighter;
 import com.hexhaki.piece.npc.SeaRules;
 import com.hexhaki.piece.style.FightingStyle;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -32,6 +33,10 @@ import net.minecraftforge.fml.common.Mod;
  * 2.1.1: pirates and marines turn up in patrols around players in the overworld ({@link SeaRules}: how often, how many at most): two
  * or three grunts, sometimes led by an officer, now and then a captain's crew. A player under a flag meets the other side more often.
  * Placed as HexGhoul places its ghouls: on solid ground at the surface, out of any fluid, with room to stand.
+ *
+ * <p>6.0.7: rarer (SeaRules.PATROL_CHANCE), only round a player at the game (server/Activity), and never seen arriving: a patrol stands
+ * up on a spot no player sees (server/Arrivals, SeaRules.PATROL_NEAR to PATROL_FAR out) and marches through the player's ground from
+ * there (npc/SeaFighter.march), as a patrol on its round would.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class SeaSpawner {
@@ -49,7 +54,7 @@ public final class SeaSpawner {
             return;
         }
         RandomSource random = level.m_213780_();
-        if (random.m_188501_() > SeaRules.PATROL_CHANCE) {
+        if (random.m_188501_() > SeaRules.PATROL_CHANCE || !Activity.active(player)) {
             return;
         }
         AABB around = player.m_20191_().m_82400_(SeaRules.CROWD_RANGE);
@@ -58,22 +63,42 @@ public final class SeaSpawner {
         }
         Faction own = ProfileServer.of(player).faction();
         Faction side = own.choice() && random.m_188501_() < 0.6F ? own.enemy() : (random.m_188499_() ? Faction.PIRATE : Faction.MARINE);
-        double angle = random.m_188500_() * Math.PI * 2;
-        double distance = SeaRules.PATROL_NEAR + random.m_188500_() * (SeaRules.PATROL_FAR - SeaRules.PATROL_NEAR);
-        double x = player.m_20185_() + Math.cos(angle) * distance;
-        double z = player.m_20189_() + Math.sin(angle) * distance;
-        patrol(level, side, x, z, SeaRules.patrol(random.m_188500_(), random.m_188500_()), random);
+        double[] spot = Arrivals.hidden(level, player, SeaRules.PATROL_NEAR, SeaRules.PATROL_FAR, random);
+        if (spot == null) {
+            return;
+        }
+        // through the player's ground: to a spot a little way past them, on the far side from where the patrol stands up
+        double dx = player.m_20185_() - spot[0];
+        double dz = player.m_20189_() - spot[1];
+        double l = Math.max(1.0, Math.sqrt(dx * dx + dz * dz));
+        double past = SeaRules.PATROL_PAST * random.m_188500_();
+        double side2 = (random.m_188500_() - 0.5) * 2.0 * SeaRules.PATROL_WIDE;
+        double tx = player.m_20185_() + dx / l * past - dz / l * side2;
+        double tz = player.m_20189_() + dz / l * past + dx / l * side2;
+        long until = now + SeaRules.PATROL_MARCH;
+        for (SeaFighter made : stand(level, side, spot[0], spot[1], SeaRules.patrol(random.m_188500_(), random.m_188500_()), random)) {
+            made.march(tx + (random.m_188500_() - 0.5) * 4.0, tz + (random.m_188500_() - 0.5) * 4.0, until);
+        }
     }
 
     /** A patrol of {@code side} with these ranks around (x, z); how many stood up. */
     public static int patrol(ServerLevel level, Faction side, double x, double z, int[] ranks, RandomSource random) {
-        int placed = 0;
+        return stand(level, side, x, z, ranks, random).size();
+    }
+
+    /** 6.0.7: a patrol of {@code side} with these ranks around (x, z), each on a spot no player sees; those who stood up. */
+    static List<SeaFighter> stand(ServerLevel level, Faction side, double x, double z, int[] ranks, RandomSource random) {
+        List<SeaFighter> placed = new ArrayList<>();
         FightingStyle[] styles = SeaRules.styles(side);
         for (int i = 0; i < ranks.length; i++) {
             double px = x + (random.m_188500_() - 0.5) * 5.0;
             double pz = z + (random.m_188500_() - 0.5) * 5.0;
-            if (place(level, side, px, pz, SeaRules.look(ranks[i], random.m_188503_(16)), styles[random.m_188503_(styles.length)], false) != null) {
-                placed++;
+            if (!Arrivals.unseen(level, px, pz, SeaRules.PATROL_NEAR)) {
+                continue;
+            }
+            SeaFighter made = place(level, side, px, pz, SeaRules.look(ranks[i], random.m_188503_(16)), styles[random.m_188503_(styles.length)], false);
+            if (made != null) {
+                placed.add(made);
             }
         }
         return placed;

@@ -34,15 +34,18 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * 5.4.6: the giant sea beasts' place in the world (the Lord of the Coast's rules since 4.2.4, the owner: "only 1 spawns at a time"):
  * each kind at most {@link BeastKind#most} in the world at once (the Lord one), another joining past that (an old one in a chunk loaded
- * again) turned away; now and then near a player at sea one comes up, in deep water, {@link #NEAR} to {@link #FAR} blocks off, never
+ * again) turned away; now and then near a player under sail one comes up, in deep water, {@link #NEAR} to {@link #FAR} blocks off, never
  * while another is already about that player. Also the Haki's hold on them: a strong Conqueror's Haki spooks one ({@link #awed}),
  * nothing stuns one (server/HakiFalls, ConquerorRelease, ConquerorGust ask {@link #immune}).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class SeaBeastServer {
-    /** How often a player at sea is a chance for one (ticks), and the chance. */
-    static final int EVERY = 1200;
-    static final float CHANCE = 0.3F;
+    /**
+     * How often a player sailing is a chance for one (ticks), and the chance. 6.0.7: only a player sailing (server/Activity.sailing:
+     * aboard a ship under way and at the game), and half as often as before: about one in ten minutes under sail.
+     */
+    static final int EVERY = 2400;
+    static final float CHANCE = 0.2F;
     static final double NEAR = 96.0;
     static final double FAR = 160.0;
     /** No other beast within this far of the player: one at a time about each player. */
@@ -147,7 +150,7 @@ public final class SeaBeastServer {
             return;
         }
         RandomSource random = level.m_213780_();
-        if (random.m_188501_() > CHANCE) {
+        if (random.m_188501_() > CHANCE || !Activity.sailing(player)) {
             return;
         }
         for (SeaBeast b : about()) {

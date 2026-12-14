@@ -674,10 +674,13 @@ public final class WorldEvents {
         return n;
     }
 
-    /** A player able to see (x, z) come to life (within EventRules.SPAWN_NEAR), or null. */
+    /**
+     * A player able to see (x, z) come to life (within EventRules.SPAWN_NEAR), or null. 6.0.7: only a player at the game
+     * (server/Activity): nothing of an event comes up round one away from it.
+     */
     static ServerPlayer near(ServerLevel level, double x, double z) {
         for (ServerPlayer p : level.m_6907_()) {
-            if (!p.m_5833_() && Math.hypot(p.m_20185_() - x, p.m_20189_() - z) < EventRules.SPAWN_NEAR) {
+            if (!p.m_5833_() && Activity.active(p) && Math.hypot(p.m_20185_() - x, p.m_20189_() - z) < EventRules.SPAWN_NEAR) {
                 return p;
             }
         }
@@ -804,19 +807,28 @@ public final class WorldEvents {
         return false;
     }
 
-    /** The raid: raiders come round whoever is on the island, a few at a time, and go for its townsfolk. */
+    /**
+     * The raid: raiders come round whoever is on the island, a few at a time, and go for its townsfolk. 6.0.7: they come from a spot no
+     * player sees (server/Arrivals, RAID_NEAR to RAID_FAR out) and march on the town from there.
+     */
     static void raid(ServerLevel level, State s, RandomSource random, long now) {
         int up = Math.min(s.leftA, EventRules.atOnce(WorldEvent.RAID)) - alive(s, FOE);
         for (ServerPlayer p : level.m_6907_()) {
-            if (up <= 0 || !player(p) || !ashore(level, s, p)) {
+            if (up <= 0 || !player(p) || !ashore(level, s, p) || !Activity.active(p)) {
                 continue;
             }
-            for (int attempt = 0; attempt < 6 && up > 0; attempt++) {
-                double a = random.m_188500_() * Math.PI * 2.0;
-                double d = 18.0 + random.m_188500_() * 14.0;
+            double[] spot = Arrivals.hidden(level, p, RAID_NEAR, RAID_FAR, random);
+            for (int attempt = 0; spot != null && attempt < 6 && up > 0; attempt++) {
+                double x = spot[0] + (random.m_188500_() - 0.5) * 6.0;
+                double z = spot[1] + (random.m_188500_() - 0.5) * 6.0;
+                if (!Arrivals.unseen(level, x, z, RAID_NEAR)) {
+                    continue;
+                }
                 int rank = s.leftA - alive(s, FOE) <= 1 ? 2 : random.m_188501_() < 0.25F ? 1 : 0;
-                SeaFighter raider = fighter(level, Faction.PIRATE, p.m_20185_() + Math.cos(a) * d, p.m_20189_() + Math.sin(a) * d, rank, random);
+                SeaFighter raider = fighter(level, Faction.PIRATE, x, z, rank, random);
                 if (raider != null) {
+                    raider.march(p.m_20185_() + (random.m_188500_() - 0.5) * 12.0, p.m_20189_() + (random.m_188500_() - 0.5) * 12.0,
+                        now + 2L * EventRules.MINUTE);
                     track(s, raider, FOE);
                     up--;
                 }
@@ -841,6 +853,10 @@ public final class WorldEvents {
             }
         }
     }
+
+    /** 6.0.7: how near and how far out a raid's pirates and a wanted man's band come, on a spot no player sees (server/Arrivals). */
+    static final double RAID_NEAR = 48.0;
+    static final double RAID_FAR = 88.0;
 
     static SeaFighter fighter(ServerLevel level, Faction side, double x, double z, int rank, RandomSource random) {
         FightingStyle[] styles = SeaRules.styles(side);
@@ -871,19 +887,28 @@ public final class WorldEvents {
         }
     }
 
-    /** The manhunt: the wanted man and his guards near a hunter on the island; Marines after the pirates there. */
+    /**
+     * The manhunt: the wanted man and his guards near a hunter on the island; Marines after the pirates there. 6.0.7: the wanted man's
+     * band comes from a spot no player sees (server/Arrivals) and walks through the hunter's ground; the Marines after a pirate are
+     * those already about first, the rest walking in from out of sight (npc/SeaFighter.hunt).
+     */
     static void manhunt(ServerLevel level, State s, RandomSource random, long now) {
         if (!s.met && alive(s, TARGET) == 0) {
             for (ServerPlayer p : level.m_6907_()) {
-                if (!player(p) || !ashore(level, s, p)) {
+                if (!player(p) || !ashore(level, s, p) || !Activity.active(p)) {
                     continue;
                 }
-                double a = random.m_188500_() * Math.PI * 2.0;
-                double d = 26.0 + random.m_188500_() * 12.0;
-                double x = p.m_20185_() + Math.cos(a) * d;
-                double z = p.m_20189_() + Math.sin(a) * d;
+                double[] spot = Arrivals.hidden(level, p, RAID_NEAR, RAID_FAR, random);
+                if (spot == null) {
+                    break;
+                }
+                double x = spot[0];
+                double z = spot[1];
+                double tx = p.m_20185_() + (random.m_188500_() - 0.5) * 16.0;
+                double tz = p.m_20189_() + (random.m_188500_() - 0.5) * 16.0;
                 SeaFighter man = fighter(level, Faction.PIRATE, x, z, 2, random);
                 if (man != null) {
+                    man.march(tx, tz, now + 3L * EventRules.MINUTE);
                     FightingStyle style = man.style();
                     man.setup(man.look(), style, style.sword() ? SeaRules.katana(2, random.m_188503_(64)) : null, SeaRules.seaRank(2, 0.995));
                     man.m_21051_(Attributes.f_22276_).m_22100_(man.m_21233_() * Math.min(3.0, 1.5 + 0.25 * s.players));
@@ -891,8 +916,11 @@ public final class WorldEvents {
                     man.m_6593_(Component.m_237113_("§cWanted: §f" + man.title()));
                     track(s, man, TARGET);
                     for (int g = 0; g < s.leftA; g++) {
-                        SeaFighter guard = fighter(level, Faction.PIRATE, x + random.m_188500_() * 4.0 - 2.0, z + random.m_188500_() * 4.0 - 2.0, 1, random);
+                        double gx = x + random.m_188500_() * 4.0 - 2.0;
+                        double gz = z + random.m_188500_() * 4.0 - 2.0;
+                        SeaFighter guard = Arrivals.unseen(level, gx, gz, RAID_NEAR) ? fighter(level, Faction.PIRATE, gx, gz, 1, random) : null;
                         if (guard != null) {
+                            guard.march(tx + random.m_188500_() * 4.0 - 2.0, tz + random.m_188500_() * 4.0 - 2.0, now + 3L * EventRules.MINUTE);
                             track(s, guard, GUARD);
                         }
                     }
@@ -920,23 +948,26 @@ public final class WorldEvents {
                 continue;
             }
             Long last = s.hunted.get(p.m_20148_());
-            int after = 0;
-            for (Map.Entry<UUID, Integer> a : s.alive.entrySet()) {
-                if (a.getValue() == GUARD && level.m_8791_(a.getKey()) instanceof SeaFighter m && m.faction() == Faction.MARINE && m.m_20280_(p) < 48.0 * 48.0) {
-                    after++;
-                }
-            }
+            int after = level.m_6443_(SeaFighter.class, p.m_20191_().m_82400_(48.0), m -> m.m_6084_() && m.faction() == Faction.MARINE
+                && m.hunting(p) && m.m_20280_(p) < 48.0 * 48.0).size();
             if (after > 0) {
                 give(level, s, p, 0.5);
             }
-            if (after < 2 && (last == null || now - last >= 30L * EventRules.SECOND)) {
+            if (after < 2 && Activity.active(p) && (last == null || now - last >= 30L * EventRules.SECOND)) {
                 s.hunted.put(p.m_20148_(), now);
-                double a = random.m_188500_() * Math.PI * 2.0;
-                SeaFighter marine = fighter(level, Faction.MARINE, p.m_20185_() + Math.cos(a) * 24.0, p.m_20189_() + Math.sin(a) * 24.0,
-                    random.m_188501_() < 0.3F ? 1 : 0, random);
-                if (marine != null) {
-                    marine.feud(p, now + 2L * EventRules.MINUTE);
-                    track(s, marine, GUARD);
+                List<SeaFighter> free = level.m_6443_(SeaFighter.class, p.m_20191_().m_82400_(WantedRules.RECRUIT), m -> m.faction()
+                    == Faction.MARINE && m.free());
+                if (!free.isEmpty()) {
+                    free.sort(java.util.Comparator.comparingDouble(m -> m.m_20280_(p)));
+                    free.get(0).hunt(p, now + 2L * EventRules.MINUTE);
+                } else {
+                    double[] spot = Arrivals.hidden(level, p, WantedRules.NEAR, WantedRules.FAR, random);
+                    SeaFighter marine = spot == null ? null : fighter(level, Faction.MARINE, spot[0], spot[1], random.m_188501_() < 0.3F ? 1 : 0,
+                        random);
+                    if (marine != null) {
+                        marine.hunt(p, now + 2L * EventRules.MINUTE);
+                        track(s, marine, GUARD);
+                    }
                 }
             }
         }

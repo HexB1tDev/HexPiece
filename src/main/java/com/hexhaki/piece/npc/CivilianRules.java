@@ -26,8 +26,9 @@ public final class CivilianRules {
     public static final float CHANCE = 0.45F;
     public static final int CROWD = 8;
     public static final double CROWD_RANGE = 64.0;
-    public static final double NEAR = 22.0;
-    public static final double FAR = 38.0;
+    /** 6.0.7: they come this near to this far out, on a spot no player sees (server/Arrivals). */
+    public static final double NEAR = 40.0;
+    public static final double FAR = 80.0;
     /** How near a fight makes them run, and for how long they run (ticks); how fast. */
     public static final double FIGHT_NEAR = 12.0;
     public static final int RUN_TICKS = 120;

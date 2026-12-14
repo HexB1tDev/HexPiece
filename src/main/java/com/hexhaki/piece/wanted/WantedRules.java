@@ -11,13 +11,14 @@
 package com.hexhaki.piece.wanted;
 
 /**
- * 4.2.9 (the owner: "a wanted system like in GTA with like the stars, like somewhere in the menu, and like if you get away from the
- * island that you're currently hunted on, like leave for a while and then come back, it's fine. If not, the marine just appear, not
- * directly in front of the player, but like they just every time they see the player, they'll go hunt them"): the wanted level's rules
- * (pure; WorldTests). Crimes on an island ({@link Crime}: striking or killing a Marine, a townsperson, a child) heat that island for the
- * player, up to {@link #STARS} stars ({@link #PER_STAR} heat a star). On it, the stars stay and Marines keep coming ({@link #every},
- * {@link #squad}, never in front of the player: {@link #bearing}); every Marine that sees them hunts them. Away from it, the stars cool:
- * {@link #CLEARS_AFTER} away and they are gone; back sooner, they are as they were.
+ * 4.2.9: the wanted level's rules (pure; WorldTests), stars as in a crime game. Crimes on an island ({@link Crime}: striking or killing a
+ * Marine, a townsperson, a child) heat that island for the player, up to {@link #STARS} stars ({@link #PER_STAR} heat a star). On it, the
+ * stars stay and Marines keep coming ({@link #every}, {@link #squad}); every Marine that sees them hunts them. Away from it, the stars
+ * cool: {@link #CLEARS_AFTER} away and they are gone; back sooner, they are as they were.
+ *
+ * <p>6.0.7: no Marine appears out of nowhere. The free Marines already round the player (within {@link #RECRUIT}) are set on them first;
+ * only the rest of a squad is called in, and it comes from a spot no player sees ({@link #NEAR} to {@link #FAR} out, behind the player
+ * first: {@link #bearing}; server/Arrivals) and walks in (npc/SeaFighter.hunt).
  */
 public final class WantedRules {
     public static final int STARS = 5;
@@ -29,12 +30,18 @@ public final class WantedRules {
     public static final double CELL = 2800.0;
     public static final double REACH = 1.25;
     public static final double MARGIN = 200.0;
-    /** Where reinforcements come: this near to this far from the player, at least BEHIND degrees off the way they face. */
-    public static final double NEAR = 30.0;
-    public static final double FAR = 50.0;
+    /**
+     * Where reinforcements come: this near to this far from the player, behind them first (at least BEHIND degrees off the way they
+     * face), always on a spot no player sees (6.0.7: out of sight, far enough to walk in; server/Arrivals).
+     */
+    public static final double NEAR = 64.0;
+    public static final double FAR = 104.0;
     public static final double BEHIND = 110.0;
-    /** How near the Marines hunting a player are counted (blocks). */
-    public static final double HUNTERS_RANGE = 72.0;
+    /** How near the Marines hunting a player are counted (blocks): as far as those walking in from FAR. */
+    public static final double HUNTERS_RANGE = 112.0;
+    /** 6.0.7: how near the free Marines already about are set on a wanted player (blocks), and how long they hunt them (ticks). */
+    public static final double RECRUIT = 96.0;
+    public static final long HUNT = 2400L;
     /** How long a struck townsperson or Marine counts once (ticks): a flurry of blows is one crime. */
     public static final int STRUCK_ONCE = 60;
 

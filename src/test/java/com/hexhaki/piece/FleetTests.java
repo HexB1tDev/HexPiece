@@ -3902,8 +3902,20 @@ public final class FleetTests {
         }
         // the odds: a ship now and then near an island, likelier with stars, Marines likelier with stars
         // 5.5.1 (pirate ships more common, still not one every five minutes): one look a minute, a ship every four to five minutes by an island with no stars, fewer on the open sea
-        Check.that(SeaShips.TRY_EVERY >= 1200 && SeaShips.chance(0) >= 0.18 && SeaShips.chance(0) <= 0.25 && SeaShips.OPEN_SEA < 1.0,
-            "sea ships: more of a thing, not one every minute (" + SeaShips.chance(0) + " a minute)");
+        // 6.0.7: rarer again, and only under sail: a look every minute and a half of sailing, about one ship in ten minutes by an island
+        Check.that(SeaShips.TRY_EVERY >= 1800 && SeaShips.chance(0) >= 0.1 && SeaShips.chance(0) <= 0.2 && SeaShips.OPEN_SEA < 1.0,
+            "sea ships: now and then, never one after another (" + SeaShips.chance(0) + " a look)");
+        // 6.0.7: two of the sea's ships of the two sides fight in about AT_WAR of their meetings, the same either way round
+        int wars = 0;
+        java.util.Random pairs = new java.util.Random(11);
+        for (int i = 0; i < 4000; i++) {
+            long a = pairs.nextLong();
+            long b = pairs.nextLong();
+            Check.that(SeaShips.atWar(a, b) == SeaShips.atWar(b, a), "sea ships: at war or not, both agree");
+            wars += SeaShips.atWar(a, b) ? 1 : 0;
+        }
+        Check.that(Math.abs(wars / 4000.0 - SeaShips.AT_WAR) < 0.04, "sea ships: at war in about " + SeaShips.AT_WAR + " of meetings (" + wars
+            / 4000.0 + ")");
         // 5.5.1: what they are: civilians common with no stars and rare when hunted, warships often passing by; passengers by size
         int civilians = 0;
         int passing = 0;

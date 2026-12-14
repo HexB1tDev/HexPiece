@@ -28,11 +28,18 @@ public final class SeaRules {
     public static final int[] MASTERY = {150, 450, 800};
     /** Patrols: one is tried for each player every PATROL_EVERY ticks with PATROL_CHANCE, never past CROWD fighters within CROWD_RANGE. */
     public static final int PATROL_EVERY = 600;
-    public static final float PATROL_CHANCE = 0.22F;
+    public static final float PATROL_CHANCE = 0.12F;
     public static final int CROWD = 6;
     public static final double CROWD_RANGE = 64.0;
-    public static final double PATROL_NEAR = 26.0;
-    public static final double PATROL_FAR = 40.0;
+    /**
+     * 6.0.7: a patrol stands up this near to this far from the player, on a spot no player sees (server/Arrivals), and marches through
+     * their ground: to a spot up to PATROL_PAST beyond them and PATROL_WIDE to a side, for at most PATROL_MARCH ticks.
+     */
+    public static final double PATROL_NEAR = 64.0;
+    public static final double PATROL_FAR = 100.0;
+    public static final double PATROL_PAST = 24.0;
+    public static final double PATROL_WIDE = 16.0;
+    public static final long PATROL_MARCH = 1800L;
     /** How far a fighter sees a foe, and where it gives up the chase. */
     public static final double SIGHT = 18.0;
     public static final double CHASE = 32.0;

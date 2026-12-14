@@ -56,6 +56,7 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -137,6 +138,20 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
     private LivingEntity feud;
     private long feudUntil = -1;
     private long grudgeUntil = -1;
+    /**
+     * 6.0.7: called in from out of sight (server/Arrivals): the player it hunts ("" none) or the spot it marches to, until when; it
+     * walks there and takes them on once it sees them, and so never appears beside them.
+     */
+    private String huntFor = "";
+    private boolean marchTo;
+    private double marchX;
+    private double marchZ;
+    private long marchUntil = -1;
+    private long nextMarch;
+    /** 6.0.7: how far one leg of a march goes (blocks), how fast it walks, how near a spot it stops. */
+    static final double MARCH_LEG = 24.0;
+    static final double MARCH_SPEED = 1.1;
+    static final double MARCH_THERE = 4.0;
     static final String SAILS = "HexPieceSails";
 
     public SeaFighter(EntityType<? extends SeaFighter> type, Level level) {
@@ -616,6 +631,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
                 return;
             }
             this.talkWith = null;
+            if (this.marching(level, now)) {
+                return; // 6.0.7: called in from out of sight, on its way
+            }
             if (this.followLeader(level, now)) {
                 return;
             }
@@ -736,7 +754,106 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
 
     /** 4.2.9: whether it is after {@code who} (its foe, or a grudge against them). */
     public boolean hunting(LivingEntity who) {
-        return this.foe == who || this.grudged(who);
+        return this.foe == who || this.grudged(who) || who instanceof ServerPlayer player && this.called()
+            && this.huntFor.equals(player.m_20148_().toString());
+    }
+
+    /** 6.0.7: true while it is on its way somewhere (hunting a player down, marching on a spot): it is not to be called again. */
+    public boolean called() {
+        return this.marchUntil >= 0 && this.m_9236_() != null && this.m_9236_().m_46467_() < this.marchUntil;
+    }
+
+    /**
+     * 6.0.7: free to be called on (to hunt a wanted player, to play a part in an island's event): alive, sailing with no player, no
+     * ship's crew, neither fighting, running nor already on its way, and no event's own.
+     */
+    public boolean free() {
+        return this.m_6084_() && this.leader.isEmpty() && !this.busy() && !this.called()
+            && !this.getPersistentData().m_128441_(com.hexhaki.piece.server.SeaShipsServer.CREW)
+            && !this.getPersistentData().m_128441_(com.hexhaki.piece.server.WorldEvents.TAG);
+    }
+
+    /** 6.0.7: hunts {@code player} down until {@code until}: it walks toward them from wherever it is and fights them once it sees them. */
+    public void hunt(ServerPlayer player, long until) {
+        this.huntFor = player.m_20148_().toString();
+        this.marchTo = false;
+        this.marchUntil = until;
+        this.nextMarch = 0;
+    }
+
+    /** 6.0.7: marches on (x, z) until {@code until} or until it is there (a raid closing on a town). */
+    public void march(double x, double z, long until) {
+        this.huntFor = "";
+        this.marchTo = true;
+        this.marchX = x;
+        this.marchZ = z;
+        this.marchUntil = until;
+        this.nextMarch = 0;
+    }
+
+    void endMarch() {
+        this.huntFor = "";
+        this.marchTo = false;
+        this.marchUntil = -1;
+    }
+
+    /**
+     * 6.0.7: on its way, one leg at a time; true while it walks (and so does nothing else). A hunted player seen within SIGHT becomes its
+     * foe (it holds the grudge as long as the hunt was to last); one gone, in creative or watching ends the hunt.
+     */
+    boolean marching(ServerLevel level, long now) {
+        if (this.marchUntil < 0) {
+            return false;
+        }
+        if (now >= this.marchUntil) {
+            this.endMarch();
+            return false;
+        }
+        double tx;
+        double tz;
+        if (!this.huntFor.isEmpty()) {
+            ServerPlayer target = null;
+            for (ServerPlayer player : level.m_6907_()) {
+                if (this.huntFor.equals(player.m_20148_().toString())) {
+                    target = player;
+                }
+            }
+            if (target == null || !target.m_6084_() || target.m_5833_() || target.m_7500_()) {
+                this.endMarch();
+                return false;
+            }
+            if (target.m_20280_(this) < SeaRules.SIGHT * SeaRules.SIGHT) {
+                long until = this.marchUntil;
+                this.endMarch();
+                this.grudge(target, Math.max(until, now + 600L));
+                return false;
+            }
+            tx = target.m_20185_();
+            tz = target.m_20189_();
+        } else if (this.marchTo) {
+            tx = this.marchX;
+            tz = this.marchZ;
+        } else {
+            this.endMarch();
+            return false;
+        }
+        double dx = tx - this.m_20185_();
+        double dz = tz - this.m_20189_();
+        double l = Math.sqrt(dx * dx + dz * dz);
+        if (this.marchTo && l < MARCH_THERE) {
+            this.endMarch();
+            return false;
+        }
+        // a new leg every second, or sooner once the last one is walked (never every tick: a leg with no path ends at once)
+        if (now >= this.nextMarch || this.m_21573_().m_26571_() && now >= this.nextMarch - 15) {
+            this.nextMarch = now + 20;
+            double step = Math.min(l, MARCH_LEG);
+            double gx = this.m_20185_() + dx / Math.max(l, 1.0E-6) * step;
+            double gz = this.m_20189_() + dz / Math.max(l, 1.0E-6) * step;
+            int gy = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(gx), (int) Math.floor(gz));
+            this.m_21573_().m_26519_(gx, gy, gz, MARCH_SPEED);
+        }
+        return true;
     }
 
     /** 4.2.6: every grudge forgotten, its fight with whoever it fought over (the Love Kibble). */
@@ -766,6 +883,17 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         this.feud = target;
         this.feudUntil = until;
         this.foe = target;
+    }
+
+    /** 6.0.7: lets {@code other} be: an island event's quarrel with them is over (server/IslandEventServer.spare). */
+    public void letBe(LivingEntity other) {
+        if (this.feud == other) {
+            this.feud = null;
+            this.feudUntil = -1;
+        }
+        if (this.foe == other) {
+            this.foe = null;
+        }
     }
 
     /** True while it fights someone (civilians run from it). */
@@ -1053,6 +1181,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         if (this.foe == null) {
             if (this.drawn && this.sheathingUntil < 0 && now - this.idleSince >= 30) {
                 this.sheathingUntil = now + SwordRules.SHEATHE_TICKS;
+            }
+            if (this.marching(level, now)) {
+                return; // 6.0.7: called in from out of sight, on its way
             }
             if (!this.drawn && this.idle(now)) {
                 return;

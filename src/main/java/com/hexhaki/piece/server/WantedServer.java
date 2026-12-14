@@ -20,8 +20,10 @@ import com.hexhaki.piece.npc.SeaRules;
 import com.hexhaki.piece.style.FightingStyle;
 import com.hexhaki.piece.wanted.WantedRules;
 import com.hexhaki.piece.world.IslandField;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
@@ -36,19 +38,18 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 4.2.9 (the owner: "a wanted system like in GTA with like the stars ... if you get away from the island that you're currently hunted on,
- * like leave for a while and then come back, it's fine. If not, the marine just appear, not directly in front of the player, but like
- * they just every time they see the player, they'll go hunt them"): the wanted level, the server's half (wanted/WantedRules).
+ * 4.2.9: the wanted level, the server's half (wanted/WantedRules): stars for crimes, Marines that hunt the player while they stay on
+ * the island, the stars cooling once they leave it.
  * <ul>
  *   <li>A player who strikes or kills a Marine, a townsperson or a child commits a crime on the island they are on: its heat for them rises
  *       (a flurry of blows on one counts once); a star more is announced.</li>
- *   <li>On that island the stars stay: Marines keep coming (a squad every while, more and higher ranked the more stars), out of sight
- *       behind the player, each hunting them; and every Marine that sees them hunts them (npc/SeaFighter asks {@link #hunted}), whatever
- *       flag they fly.</li>
+ *   <li>On that island the stars stay: Marines keep coming (a squad every while, more and higher ranked the more stars), each hunting
+ *       them; and every Marine that sees them hunts them (npc/SeaFighter asks {@link #hunted}), whatever flag they fly. 6.0.7: the
+ *       Marines already about are set on them first, and the rest walk in from a spot no player sees ({@link #reinforce}).</li>
  *   <li>Away from it (off its shores, another island) the stars cool: WantedRules.CLEARS_AFTER away and they are gone; back sooner and
  *       they are as they were.</li>
  * </ul>
- * Kept while the player plays (a new session starts clean, as GTA's); the player's client is told (S2CWanted: the HUD's stars).
+ * Kept while the player plays (a new session starts clean); the player's client is told (S2CWanted: the HUD's stars).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class WantedServer {
@@ -237,7 +238,12 @@ public final class WantedServer {
         }
     }
 
-    /** A squad of Marines out of sight behind the player, every one hunting them (no more while enough are near). */
+    /**
+     * A squad of Marines for a wanted player (no more while enough are hunting them). 6.0.7: none appears near them. The free Marines
+     * already round them (WantedRules.RECRUIT) are set on them first, nearest first; the rest of the squad is placed together on one spot
+     * no player sees (WantedRules.NEAR to FAR out, behind the player first; server/Arrivals) and walks in. No hidden spot, none comes
+     * this time.
+     */
     static void reinforce(ServerLevel level, ServerPlayer player, int stars, long now) {
         int near = level.m_6443_(SeaFighter.class, player.m_20191_().m_82400_(WantedRules.HUNTERS_RANGE), f -> f.m_6084_() && f.faction()
             == Faction.MARINE && f.hunting(player)).size();
@@ -246,19 +252,38 @@ public final class WantedServer {
         if (squad <= 0) {
             return;
         }
+        long until = now + WantedRules.HUNT;
+        List<SeaFighter> free = level.m_6443_(SeaFighter.class, player.m_20191_().m_82400_(WantedRules.RECRUIT), f -> f.faction()
+            == Faction.MARINE && f.free());
+        free.sort(Comparator.comparingDouble(f -> f.m_20280_(player)));
+        int i = 0;
+        for (SeaFighter marine : free) {
+            if (i >= squad) {
+                break;
+            }
+            marine.hunt(player, until);
+            i++;
+        }
+        if (i >= squad) {
+            return;
+        }
         RandomSource random = level.m_213780_();
+        double[] spot = Arrivals.hidden(level, player, WantedRules.NEAR, WantedRules.FAR, random);
+        if (spot == null) {
+            return;
+        }
         FightingStyle[] styles = SeaRules.styles(Faction.MARINE);
-        double bearing = WantedRules.bearing(player.m_146908_(), random.m_188500_());
-        for (int i = 0, tries = 0; i < squad && tries < squad * 4; tries++) {
-            double b = Math.toRadians(bearing + (random.m_188500_() - 0.5) * 30.0);
-            double d = WantedRules.NEAR + random.m_188500_() * (WantedRules.FAR - WantedRules.NEAR);
-            double x = player.m_20185_() - Math.sin(b) * d;
-            double z = player.m_20189_() + Math.cos(b) * d;
+        for (int tries = 0; i < squad && tries < squad * 4; tries++) {
+            double x = spot[0] + (random.m_188500_() - 0.5) * 6.0;
+            double z = spot[1] + (random.m_188500_() - 0.5) * 6.0;
+            if (!Arrivals.unseen(level, x, z, WantedRules.NEAR)) {
+                continue;
+            }
             int rank = WantedRules.rank(stars, i);
             SeaFighter made = SeaSpawner.place(level, Faction.MARINE, x, z, SeaRules.look(rank, random.m_188503_(16)),
                 styles[random.m_188503_(styles.length)], false);
             if (made != null) {
-                made.grudge(player, now + 2400L);
+                made.hunt(player, until);
                 i++;
             }
         }
