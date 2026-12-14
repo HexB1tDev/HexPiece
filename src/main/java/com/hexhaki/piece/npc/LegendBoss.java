@@ -11,6 +11,7 @@
 package com.hexhaki.piece.npc;
 
 import com.hexhaki.piece.PieceSounds;
+import com.hexhaki.piece.boss.BossGuard;
 import com.hexhaki.piece.boss.BossPose;
 import com.hexhaki.piece.boss.BossRules;
 import java.util.HashSet;
@@ -23,10 +24,13 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.core.animatable.GeoAnimatable;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -386,6 +390,60 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable 
             this.m_21195_(MobEffects.f_19613_);
             this.getPersistentData().m_128473_("HexHakiForcedConquerorStunUntil");
         }
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the bosses' guard
+
+    /* No move moves, holds or stuns a boss (boss/BossGuard): only its own code changes its motion, place, mount, gravity or AI. */
+
+    @Override
+    public void m_20256_(Vec3 motion) {
+        if (!BossGuard.refused(this)) {
+            super.m_20256_(motion);
+        }
+    }
+
+    @Override
+    public void m_6034_(double x, double y, double z) {
+        if (!BossGuard.refused(this)) {
+            super.m_6034_(x, y, z);
+        }
+    }
+
+    @Override
+    public void m_7678_(double x, double y, double z, float yaw, float pitch) {
+        if (!BossGuard.refused(this)) {
+            super.m_7678_(x, y, z, yaw, pitch);
+        }
+    }
+
+    @Override
+    public boolean m_7998_(Entity vehicle, boolean force) {
+        return !BossGuard.refused(this) && super.m_7998_(vehicle, force);
+    }
+
+    @Override
+    public void m_20242_(boolean noGravity) {
+        if (!BossGuard.refused(this)) {
+            super.m_20242_(noGravity);
+        }
+    }
+
+    @Override
+    public void m_21557_(boolean noAi) {
+        if (!BossGuard.refused(this)) {
+            super.m_21557_(noAi);
+        }
+    }
+
+    @Override
+    public void m_147240_(double strength, double x, double z) {
+        // never knocked back
+    }
+
+    @Override
+    public boolean m_7301_(MobEffectInstance effect) {
+        return !BossGuard.stuns(effect.m_19544_()) && super.m_7301_(effect);
     }
 
     /** Everyone who hurt it (server/BossServer pays them). */

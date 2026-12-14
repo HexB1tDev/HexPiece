@@ -11,6 +11,7 @@
 package com.hexhaki.piece;
 
 import com.hexhaki.piece.beast.BeastRig;
+import com.hexhaki.piece.boss.BossGuard;
 import com.hexhaki.piece.boss.BossPose;
 import com.hexhaki.piece.boss.BossRules;
 import com.hexhaki.piece.boss.BossSounds;
@@ -18,7 +19,13 @@ import com.hexhaki.piece.fleet.ShipClips;
 import com.hexhaki.piece.ui.BossIntroView;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * 5.6.2: the owner's legendary bosses: their models and clips as the game plays them (boss/BossPose over the owner's GeckoLib packs:
@@ -37,6 +44,7 @@ public final class BossTests {
         intro();
         wiring();
         rework();
+        guard();
         Check.done("BossTests");
     }
 
@@ -375,5 +383,282 @@ public final class BossTests {
         double la = Math.sqrt(a[from] * a[from] + a[from + 1] * a[from + 1] + a[from + 2] * a[from + 2]);
         double lb = Math.sqrt(b[0] * b[0] + b[1] * b[1] + b[2] * b[2]);
         return Math.acos(Math.max(-1.0, Math.min(1.0, (a[from] * b[0] + a[from + 1] * b[1] + a[from + 2] * b[2]) / (la * lb))));
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the bosses' guard
+
+    static final String SRC = "src/main/java/com/hexhaki/piece/";
+
+    /**
+     * 6.1.2: no move moves, holds, freezes, grabs, slows to a standstill or stuns a boss (boss/BossGuard); every move still hurts it.
+     * Checked four ways: who may move a boss (its own code, decided from the stack); the bodies' own overrides of every method a body
+     * is moved through; the effects a boss refuses (every effect any code gives a body is sorted); and every source file that holds,
+     * locks, freezes, grabs, carries or stuns a body asks the guard, through a guarded hold, or is listed here with why it needs not.
+     */
+    static void guard() throws Exception {
+        guardStacks();
+        guardOverrides();
+        guardEffects();
+        guardHolds();
+        guardCallSites();
+    }
+
+    static List<String[]> stack(String... pairs) {
+        List<String[]> frames = new ArrayList<>();
+        for (int i = 0; i < pairs.length; i += 2) {
+            frames.add(new String[] {pairs[i], pairs[i + 1]});
+        }
+        return frames;
+    }
+
+    /** Who may move a boss: the nearest of the mod's frames decides; the guarded overrides and the guard itself pass. */
+    static void guardStacks() throws Exception {
+        String boss = "com.hexhaki.piece.npc.LegendBoss";
+        String mc = "net.minecraft.world.entity.LivingEntity";
+        Check.that(!BossGuard.refusedBy(stack(boss, "m_20256_", mc, "m_7023_", mc, "m_8107_", "com.hexhaki.piece.npc.Kraken", "m_8119_")),
+            "a boss's own tick (the game's physics under it) moves it");
+        Check.that(!BossGuard.refusedBy(stack(boss, "m_20256_", "com.hexhaki.piece.npc.RedDragon", "lambda$fly$3")),
+            "its own lambdas move it");
+        Check.that(!BossGuard.refusedBy(stack("com.hexhaki.piece.npc.SeaBeastPart", "m_6034_", "com.hexhaki.piece.npc.SeaBeast", "placeParts")),
+            "a sea beast lays its own parts");
+        Check.that(!BossGuard.refusedBy(stack("com.hexhaki.piece.npc.KrakenTentacle", "m_7678_", "com.hexhaki.piece.npc.Kraken$Rise", "run")),
+            "the Kraken places its tentacles (its nested classes are its own)");
+        Check.that(!BossGuard.refusedBy(stack(boss, "m_7678_", "com.hexhaki.piece.server.BossServer", "spawn")), "its server spawns it");
+        Check.that(!BossGuard.refusedBy(stack(boss, "m_20256_", "com.hexhaki.piece.fleet.Decks", "slide")), "the deck physics keep it out of a hull");
+        Check.that(!BossGuard.refusedBy(stack(boss, "m_7678_", "net.minecraft.world.entity.Entity", "m_6021_",
+            "net.minecraft.server.commands.TeleportCommand", "m_139014_")), "the game's own (a command, loading) moves it");
+        Check.that(BossGuard.refusedBy(stack(boss, "m_20256_", "net.minecraft.world.entity.Entity", "m_20334_",
+            "com.hexhaki.piece.server.GuraMoves", "quake")), "a fruit's move never moves it, whatever method it goes through");
+        Check.that(BossGuard.refusedBy(stack(boss, "m_7678_", "net.minecraft.world.entity.Entity", "m_6021_",
+            "com.hexhaki.piece.server.MochiMoves$Stuck", "tick")), "a hold never teleports it");
+        Check.that(BossGuard.refusedBy(stack(boss, "m_20256_", "com.hexhaki.patch.GiantGrab", "tick")), "the original's powers never move it");
+        Check.that(BossGuard.refusedBy(stack(boss, "m_20256_", "com.hexhaki.piece.boss.BossGuard", "refused",
+            "com.hexhaki.piece.npc.KrakenBubble", "m_8119_")), "the guard's own frames pass; a bubble is not its Kraken");
+        Check.that(BossGuard.refusedBy(stack(boss, "m_20256_", "com.hexhaki.piece.fleet.FleetShot", "hit")), "a cannonball never throws it");
+        Check.that(!BossGuard.refusedBy(stack(boss, "m_20256_", "com.hexhaki.piece.npc.RedDragon", "m_6469_",
+            "com.hexhaki.piece.server.PikaMoves", "beam")), "its own hurt, reacting to a blow, moves it");
+        Check.that(BossGuard.refusedBy(stack(boss, "m_21557_", "com.hexhaki.piece.server.Finishers", "start")), "a finisher never stills its AI");
+        Check.that(BossGuard.own("com.hexhaki.piece.boss.BossMotion") && !BossGuard.own("com.hexhaki.piece.boss.sub.Other")
+            && !BossGuard.own("com.hexhaki.piece.npc.KrakenBubble") && BossGuard.own("com.hexhaki.piece.npc.Kraken$Arm")
+            && !BossGuard.own("com.hexhaki.piece.npc.SeaFighter"), "the bosses' own code, exactly");
+        for (String own : BossGuard.OWN) {
+            Path file = Path.of(SRC + own.replace("com.hexhaki.piece.", "").replace('.', '/') + (own.endsWith(".") ? "" : ".java"));
+            Check.that(Files.exists(file), "the guard names code that exists: " + own);
+        }
+    }
+
+    /** Every method a body is moved through, overridden by each boss's body and guarded there; no boss class overrides one unguarded. */
+    static void guardOverrides() throws Exception {
+        Map<String, String> sig = new TreeMap<>(Map.of("m_20256_", "public void m_20256_(Vec3 motion)", "m_6034_",
+            "public void m_6034_(double x, double y, double z)", "m_7678_", "public void m_7678_(double x, double y, double z, float yaw, float pitch)",
+            "m_7998_", "public boolean m_7998_(Entity vehicle, boolean force)", "m_20242_", "public void m_20242_(boolean noGravity)",
+            "m_21557_", "public void m_21557_(boolean noAi)"));
+        Check.that(sig.keySet().equals(Set.copyOf(BossGuard.MOTION)), "every guarded method checked");
+        for (String body : new String[] {"npc/LegendBoss.java", "npc/SeaBeast.java", "npc/SeaBeastPart.java"}) {
+            String src = Files.readString(Path.of(SRC + body));
+            boolean part = body.endsWith("Part.java");
+            for (Map.Entry<String, String> m : sig.entrySet()) {
+                if (part && m.getKey().equals("m_21557_")) {
+                    continue; // a part has no AI
+                }
+                String b = method(src, m.getValue());
+                Check.that(b != null && b.contains("BossGuard.refused(this)") && b.contains("super." + m.getKey() + "("),
+                    body + ": " + m.getKey() + " guarded, else the game's own");
+            }
+            if (!part) {
+                String knock = method(src, "public void m_147240_(double strength, double x, double z)");
+                Check.that(knock != null && !knock.contains("super."), body + ": never knocked back");
+                String effects = method(src, "public boolean m_7301_(MobEffectInstance effect)");
+                Check.that(effects != null && effects.contains("BossGuard.stuns(effect.m_19544_())"), body + ": refuses what stuns");
+            }
+        }
+        // the subclasses inherit them and never undo them
+        try (var files = Files.walk(Path.of(SRC + "npc"))) {
+            for (Path f : (Iterable<Path>) files.filter(p -> p.toString().endsWith(".java"))::iterator) {
+                String src = Files.readString(f);
+                String name = f.getFileName().toString();
+                if (!Set.of("LegendBoss.java", "SeaBeast.java", "SeaBeastPart.java").contains(name)
+                    && (src.contains("extends LegendBoss") || src.contains("extends SeaBeast ") || src.contains("extends SeaBeast{"))) {
+                    for (String m : BossGuard.MOTION) {
+                        Check.that(!src.contains(" " + m + "("), f.getFileName() + " never overrides " + m + " past the guard");
+                    }
+                    Check.that(!src.contains(" m_147240_(") && !src.contains(" m_7301_("), f.getFileName() + " keeps the guard's knockback and effects");
+                }
+            }
+        }
+        // the bosses' bodies are the guard's: every class a boss is made of answers immovable
+        String guard = Files.readString(Path.of(SRC + "boss/BossGuard.java"));
+        for (String b : new String[] {"LegendBoss", "SeaBeast", "SeaBeastPart"}) {
+            Check.that(Pattern.compile("body instanceof com\\.hexhaki\\.piece\\.npc\\." + b + "\\b").matcher(guard).find(), "immovable: every " + b);
+        }
+        Check.that(Files.readString(Path.of(SRC + "npc/Kraken.java")).contains("extends LegendBoss")
+            && Files.readString(Path.of(SRC + "npc/KrakenTentacle.java")).contains("extends LegendBoss")
+            && Files.readString(Path.of(SRC + "npc/RedDragon.java")).contains("extends LegendBoss"), "the Kraken, its tentacles and Pyrrhax are legends");
+    }
+
+    /** A method's body in a source, from its exact signature to its closing brace at the same indent (null: not there). */
+    static String method(String src, String signature) {
+        int at = src.indexOf("    " + signature + " {\n");
+        if (at < 0) {
+            return null;
+        }
+        int end = src.indexOf("\n    }\n", at);
+        return end < 0 ? null : src.substring(at, end);
+    }
+
+    /** The effects a boss refuses (slows, blinds, stuns), and every effect any code gives a body sorted into stunning or not. */
+    static void guardEffects() throws Exception {
+        String guard = Files.readString(Path.of(SRC + "boss/BossGuard.java"));
+        Set<String> stuns = Set.of("f_19597_", "f_19613_", "f_19610_", "f_19604_", "f_19591_", "f_19609_", "f_19603_");
+        // speed, resistance, regeneration, poison, wither, glowing, hunger, night vision, strength, health boost: a boost or plain damage
+        Set<String> harmless = Set.of("f_19596_", "f_19606_", "f_19605_", "f_19614_", "f_19615_", "f_19619_", "f_19612_", "f_19611_",
+            "f_19600_", "f_19616_");
+        for (String s : stuns) {
+            Check.that(guard.contains("MobEffects." + s), "a boss refuses " + s);
+        }
+        Check.that(guard.contains("PieceEffects.GLOOM") && guard.contains("PieceEffects.BROKEN_BONES"), "a boss refuses the mod's slows");
+        Pattern given = Pattern.compile("MobEffects\\.(f_\\d+_)");
+        try (var files = Files.walk(Path.of(SRC))) {
+            for (Path f : (Iterable<Path>) files.filter(p -> p.toString().endsWith(".java"))::iterator) {
+                Matcher m = given.matcher(Files.readString(f));
+                while (m.find()) {
+                    Check.that(stuns.contains(m.group(1)) || harmless.contains(m.group(1)),
+                        f.getFileName() + ": the effect " + m.group(1) + " sorted (BossGuard.stuns refuses it, or it neither slows nor stuns)");
+                }
+            }
+        }
+        String effects = Files.readString(Path.of(SRC + "PieceEffects.java"));
+        Matcher m = Pattern.compile("EFFECTS\\.register\\(\"(\\w+)\"").matcher(effects);
+        while (m.find()) {
+            Check.that(Set.of("transformed", "gloom", "broken_bones").contains(m.group(1)), "the mod's effect " + m.group(1) + " sorted");
+        }
+    }
+
+    /** The holds every move goes through: each refuses a boss at its door. */
+    static final String[][] HOLDS = {
+        {"server/HieFreeze.java", "public static boolean freeze(", "frozen in ice"},
+        {"server/HieFreeze.java", "public static boolean frost(", "chilled"},
+        {"server/HakiFalls.java", "public static void knockDown(", "knocked down (the Conqueror's Haki, a slam)"},
+        {"server/ConquerorRelease.java", "static void hold(ServerLevel level, LivingEntity body", "stunned by a release"},
+        {"server/ConquerorRelease.java", "static boolean felled(", "taken by any Conqueror's Haki"},
+        {"server/ConquerorGust.java", "static void push(", "blown back by the Haki's gust"},
+        {"server/ConquerorClash.java", "static void launch(", "sent flying by a clash or a throw"},
+        {"server/ConquerorClash.java", "static void hurl(", "hurled (Thunder Bagua)"},
+        {"server/ConquerorClash.java", "static void wind(", "blasted out of a clash's bubble"},
+        {"server/Knockdowns.java", "public static void knocked(LivingEntity body, Vec3 launch, int delay)", "rag-dolled off its feet"},
+        {"server/Clashes.java", "static void stagger(", "staggered"},
+        {"server/Finishers.java", "static boolean eligible(", "held under a finisher"},
+        {"server/GiantHold.java", "public static void grabbed(", "held in the Giant's fist"},
+        {"server/WormBelly.java", "static LivingEntity swallow(", "swallowed"},
+        {"server/WormMoves.java", "static void stun(", "stunned by the worm"},
+        {"server/NoroSlow.java", "public static boolean slow(", "slowed by the Noro beam"},
+        {"server/PikaMoves.java", "public boolean tick(long now) {\n            if (!this.body.m_6084_() || this.body.m_9236_() != this.level ||",
+            "launched (Dawn Pistol, the Giant's throw, Dawn Whip, the Light fruit, Gura)"},
+        {"server/NikaPistol.java", "LIVE.add(new Pin(", "pinned by Dawn Pistol"},
+        {"server/MochiMoves.java", "static void stick(", "stuck in mochi"},
+        {"server/MochiMoves.java", "static void launch(", "juggled by the Lotus"},
+        {"server/MochiMoves.java", "LIVE.add(new Yank(", "lassoed in"},
+        {"server/PhoenixMoves.java", "static void pin(", "carried by the phoenix"},
+        {"server/PhoenixMoves.java", "this.seized = body;", "seized by Hawk Rush"},
+        {"server/ItoMoves.java", "static void parasite(", "puppeted by Parasite"},
+        {"server/ItoMoves.java", "caught = com.hexhaki.piece.boss.BossGuard", "lifted by the awakening's tentacles"},
+        {"server/ItsuGates.java", "void swallow()", "taken through a gate"},
+        {"server/ItsuMoves.java", "s.carried = best;", "carried off in the talons"},
+        {"server/ItsuMoves.java", "p.seized = p.target;", "seized in the plunge"},
+        {"server/IronFist.java", "static void uppercut(", "flown up by Blue Hole"},
+        {"server/BakoMoves.java", "void grasp(", "gripped by the hands of the dead"},
+        {"server/RubberChaos.java", "static void throwBody(", "flung by the rubber"},
+        {"server/HoroMoves.java", "static void despair(", "felled in despair"},
+        {"client/fx/BlowFx.java", "public static void felt(", "drawn reeling from a blow"},
+        {"client/gear/NikaBendClient.java", "public static boolean apply(", "drawn bent like rubber"},
+    };
+
+    static void guardHolds() throws Exception {
+        for (String[] h : HOLDS) {
+            String src = Files.readString(Path.of(SRC + h[0]));
+            int at = src.indexOf(h[1]);
+            Check.that(at >= 0, h[0] + ": its hold is where the test looks: " + h[1]);
+            // the guard within the hold's first lines (its door), or for a hold named by its taking, just before it
+            String door = src.substring(Math.max(0, at - 700), Math.min(src.length(), at + 1500));
+            Check.that(door.contains("BossGuard.immovable"), "a boss is never " + h[2] + " (" + h[0] + ")");
+        }
+    }
+
+    /**
+     * Every source file that stops a body's path or aim, locks a player's keys, freezes it, makes it ride, takes away its gravity or AI,
+     * or places it (a hold carries a body by placing it each tick) asks the guard, goes through a guarded hold, or is the bosses' own
+     * code or one of the files below, each with why.
+     */
+    static final Map<String, String> UNHELD = Map.ofEntries(
+        Map.entry("network/S2CLock.java", "the lock's own message"),
+        Map.entry("fleet/FleetShip.java", "a ship's crew, pets and those aboard (the deck physics: BossGuard.OWN)"),
+        Map.entry("fleet/BoardingHook.java", "its own hook"),
+        Map.entry("fleet/CrateHook.java", "its own hook"),
+        Map.entry("fleet/FloatingCrate.java", "its own crate"),
+        Map.entry("fleet/Whirlpool.java", "its own whirlpool"),
+        Map.entry("npc/Kraken.java", "a boss (its tentacles)"),
+        Map.entry("npc/SeaBeast.java", "a boss (its parts, its drops)"),
+        Map.entry("server/BossServer.java", "spawns the bosses"),
+        Map.entry("server/SeaBeastServer.java", "spawns the sea beasts"),
+        Map.entry("server/BlockHomieServer.java", "the user's own homies"),
+        Map.entry("server/BountyPosters.java", "its posters"),
+        Map.entry("server/CivilianSpawner.java", "spawns villagers"),
+        Map.entry("server/FamilyServer.java", "a child born"),
+        Map.entry("server/SeaShipsServer.java", "spawns a ship's crew"),
+        Map.entry("server/SeaSpawner.java", "spawns sea fighters"),
+        Map.entry("server/SeaStorms.java", "its lightning bolt"),
+        Map.entry("server/ShipyardServer.java", "those aboard a ship refitted"),
+        Map.entry("server/PieceCommands.java", "an operator's command"),
+        Map.entry("server/ShanksHaki.java", "Shanks himself"),
+        Map.entry("server/RomanceActs.java", "a partner"),
+        Map.entry("server/NoroMoves.java", "its own shots (bodies through NoroSlow.slow)"),
+        Map.entry("server/HieMoves.java", "freezes through HieFreeze.freeze"),
+        Map.entry("treasure/BuriedChest.java", "its chest"));
+
+    static void guardCallSites() throws Exception {
+        Pattern[] holds = {
+            Pattern.compile("(\\w+)\\.m_21573_\\(\\)\\.m_26573_\\(\\)"), // a mob's path stopped
+            Pattern.compile("(\\w+)\\.m_6710_\\(null\\)"), // its aim dropped
+            Pattern.compile("(\\w+)\\.m_21557_\\(true\\)"), // its AI stilled
+            Pattern.compile("(\\w+)\\.m_20242_\\(true\\)"), // its gravity taken
+            Pattern.compile("(\\w+)\\.(?:m_6021_|m_6034_|m_7678_|m_146884_)\\("), // placed
+            Pattern.compile("(\\w+)\\.m_7998_\\("), // made to ride
+            Pattern.compile("new (?:com\\.hexhaki\\.piece\\.network\\.)?S2C(?:Lock|Hold)\\(()"), // a player's keys held
+            Pattern.compile("HieFreeze\\.(?:freeze|frost)\\(()")}; // frozen
+        Set<String> self = Set.of("this", "super", "player", "self", "user", "owner", "caster", "p", "worm", "shooter", "attacker", "source",
+            "rider", "eater", "mount", "npc", "");
+        Set<String> guarded = new java.util.TreeSet<>();
+        try (var files = Files.walk(Path.of(SRC))) {
+            for (Path f : (Iterable<Path>) files.filter(p -> p.toString().endsWith(".java"))::iterator) {
+                String rel = Path.of(SRC).relativize(f).toString().replace('\\', '/');
+                if (rel.startsWith("client/")) {
+                    continue; // a client draws what its server says (the two client holds are in HOLDS)
+                }
+                String src = Files.readString(f);
+                List<String> found = new ArrayList<>();
+                for (Pattern p : holds) {
+                    Matcher m = p.matcher(src);
+                    while (m.find()) {
+                        if (!self.contains(m.group(1))) {
+                            found.add(m.group());
+                        }
+                    }
+                }
+                if (found.isEmpty()) {
+                    continue;
+                }
+                String cls = "com.hexhaki.piece." + rel.replace(".java", "").replace('/', '.');
+                boolean asks = src.contains("BossGuard.immovable") || src.contains("BossGuard.refused") || src.contains("BossGuard::immovable");
+                Check.that(asks || BossGuard.own(cls) || UNHELD.containsKey(rel),
+                    rel + " holds a body (" + found.get(0) + ") and never asks the bosses' guard: guard its door or list it in UNHELD with why");
+                if (asks) {
+                    guarded.add(rel);
+                }
+            }
+        }
+        for (String rel : UNHELD.keySet()) {
+            Check.that(Files.exists(Path.of(SRC + rel)), "UNHELD names a file that exists: " + rel);
+        }
+        Check.that(guarded.size() >= 15, "the holds that ask the guard: " + guarded);
     }
 }

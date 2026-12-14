@@ -109,8 +109,9 @@ public final class NoroSlow {
      * Returns whether it is newly slowed.
      */
     public static boolean slow(ServerPlayer user, Entity body) {
-        if (body == user || !body.m_6084_() || body instanceof Player p && (p.m_5833_() || p.m_7500_())) {
-            return false;
+        if (body == user || !body.m_6084_() || body instanceof Player p && (p.m_5833_() || p.m_7500_())
+            || com.hexhaki.piece.boss.BossGuard.immovable(body)) {
+            return false; // a boss is never slowed: every blow on it lands at once
         }
         ServerLevel level = (ServerLevel) user.m_9236_();
         long now = level.m_46467_();

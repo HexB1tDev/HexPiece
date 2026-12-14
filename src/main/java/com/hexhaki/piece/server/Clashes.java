@@ -313,6 +313,9 @@ public final class Clashes {
 
     /** {@code body} staggered for {@code ticks}: no blow meanwhile, and its legs slowed. */
     static void stagger(LivingEntity body, long now, int ticks) {
+        if (com.hexhaki.piece.boss.BossGuard.immovable(body)) {
+            return; // a boss is never staggered
+        }
         if (STAGGERED.size() > 128) {
             STAGGERED.values().removeIf(until -> until < now);
         }

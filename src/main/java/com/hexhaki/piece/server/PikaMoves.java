@@ -1186,8 +1186,8 @@ public final class PikaMoves {
 
         @Override
         public boolean tick(long now) {
-            if (!this.body.m_6084_() || this.body.m_9236_() != this.level) {
-                return true;
+            if (!this.body.m_6084_() || this.body.m_9236_() != this.level || com.hexhaki.piece.boss.BossGuard.immovable(this.body)) {
+                return true; // a boss is never launched (boss/BossGuard)
             }
             this.flown++;
             boolean line = this.flown <= this.straight;

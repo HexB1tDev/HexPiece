@@ -864,6 +864,9 @@ public final class WormMoves {
 
     /** Stunned {@code ticks}: no step of its own (slowed past walking), a creature's aim and path dropped, a player's keys held. */
     static void stun(LivingEntity body, int ticks) {
+        if (com.hexhaki.piece.boss.BossGuard.immovable(body)) {
+            return; // a boss is never stunned
+        }
         body.m_7292_(new MobEffectInstance(MobEffects.f_19597_, ticks, 9, false, false, false));
         if (body instanceof Mob mob) {
             mob.m_6710_(null);

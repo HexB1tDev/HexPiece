@@ -93,7 +93,8 @@ public final class ConquerorGust {
 
     /** Whom the gust may take at all: alive, not a spectator, not in a clash, a mob or a player, not the releaser's mount or rider. */
     static boolean takes(ServerPlayer player, LivingEntity body) {
-        return body.m_6084_() && !body.m_5833_() && !ConquerorClash.busy(body) && ConquerorRelease.felled(player, body);
+        // a sea beast is taken only to be spooked by a strong Haki (gustAt), never pushed; every other boss is passed by (ConquerorRelease.felled)
+        return body.m_6084_() && !body.m_5833_() && !ConquerorClash.busy(body) && (SeaBeastServer.immune(body) || ConquerorRelease.felled(player, body));
     }
 
     @SubscribeEvent
@@ -199,6 +200,9 @@ public final class ConquerorGust {
 
     /** {@code body} pushed straight back from {@code player} (a little up with it), its falls spared, felled as the push ends. */
     static void push(ServerPlayer player, ServerLevel level, LivingEntity body, int mastery) {
+        if (com.hexhaki.piece.boss.BossGuard.immovable(body)) {
+            return; // never a boss
+        }
         Vec3 away = body.m_20182_().m_82546_(player.m_20182_());
         away = new Vec3(away.f_82479_, 0.0, away.f_82481_);
         away = away.m_82556_() < 1.0E-6 ? new Vec3(player.m_20154_().f_82479_, 0.0, player.m_20154_().f_82481_) : away;

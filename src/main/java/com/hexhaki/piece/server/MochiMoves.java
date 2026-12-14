@@ -565,6 +565,9 @@ public final class MochiMoves {
                 return;
             }
             hit(player, aimed, LASSO_CATCH_HURT, Vec3.f_82478_);
+            if (com.hexhaki.piece.boss.BossGuard.immovable(aimed)) {
+                return; // a boss is lassoed and hurt, never pulled in
+            }
             long from = now(player) + (long) MochiV2.LASSO_HOLD;
             // the pull as long as the band is (from 100 blocks about 15 ticks)
             LIVE.add(new Yank((ServerLevel) player.m_9236_(), player, aimed, from, from + (long) (MochiV2.LASSO_PULL + dist / 12.0)));
@@ -1217,6 +1220,9 @@ public final class MochiMoves {
 
     /** 4.8.2: the Lotus combo from the punch: carried up, three blows in the air, driven down into the ground (mochi/LotusArm). */
     static void launch(ServerPlayer player, LivingEntity caught, Vec3 faced) {
+        if (com.hexhaki.piece.boss.BossGuard.immovable(caught)) {
+            return; // a boss takes the punch where it stands: never carried up nor driven down
+        }
         ServerLevel level = (ServerLevel) player.m_9236_();
         Vec3 ground = grounded(player, caught.m_20182_().m_82520_(0.0, 0.5, 0.0));
         LIVE.add(new Juggled(level, player, caught, ground, now(player) - LotusArm.PUNCH, faced.f_82479_, faced.f_82481_));
@@ -1518,6 +1524,9 @@ public final class MochiMoves {
             Vec3 front = this.owner.m_20182_().m_82549_(f.m_82490_(MochiDraw.BUZZ_WHEEL + 0.3));
             for (int k = 0; k < this.rolled.size(); k++) {
                 LivingEntity body = this.rolled.get(k);
+                if (com.hexhaki.piece.boss.BossGuard.immovable(body)) {
+                    continue; // a boss is rolled into and burnt, never pinned under the wheel
+                }
                 Vec3 side = new Vec3(-f.f_82481_, 0, f.f_82479_).m_82490_((k - (this.rolled.size() - 1) * 0.5) * 0.7);
                 body.m_20256_(Vec3.f_82478_);
                 body.f_19864_ = true;
@@ -1536,9 +1545,10 @@ public final class MochiMoves {
                 return false;
             }
             List<LivingEntity> caught = new ArrayList<>(this.rolled);
+            caught.removeIf(com.hexhaki.piece.boss.BossGuard::immovable);
             ShipStrikes.sphere(this.owner, at, SCORCH_NEAR, SCORCH_BLOW_HURT); // 5.4.0: the wheel into a hull
             for (LivingEntity body : ItoMoves.foes(this.owner, at, SCORCH_NEAR)) {
-                if (!caught.contains(body) && caught.size() < BUZZ_MOST) {
+                if (!caught.contains(body) && caught.size() < BUZZ_MOST && !com.hexhaki.piece.boss.BossGuard.immovable(body)) {
                     caught.add(body);
                 }
             }
@@ -1575,10 +1585,20 @@ public final class MochiMoves {
                     if (!caught.contains(met.get(0))) {
                         caught.add(0, met.get(0));
                     }
+                    for (LivingEntity body : caught) {
+                        if (com.hexhaki.piece.boss.BossGuard.immovable(body)) {
+                            hit(this.owner, body, BUZZ_BLOW_HURT, Vec3.f_82478_); // a boss is struck, never stuck to the ball
+                        }
+                    }
+                    caught.removeIf(com.hexhaki.piece.boss.BossGuard::immovable);
                     while (caught.size() > BUZZ_MOST) {
                         caught.remove(caught.size() - 1);
                     }
-                    catchThem(caught);
+                    if (caught.isEmpty()) {
+                        fx(this.owner, WHEEL, 0, this.owner.m_20182_(), Vec3.f_82478_, BUZZ_MISSED, 0, 0, 0);
+                    } else {
+                        catchThem(caught);
+                    }
                     return true;
                 }
             }
@@ -1734,7 +1754,7 @@ public final class MochiMoves {
                 // anything the whirling ball passes near is stuck to it too (the owner: "Anything caught while the mace is spinning gets
                 // attached to it as well")
                 for (LivingEntity body : ItoMoves.foes(this.owner, ball, MochiDraw.buzzBall(t) + 1.0)) {
-                    if (!this.caught.contains(body) && this.caught.size() < BUZZ_MOST) {
+                    if (!this.caught.contains(body) && this.caught.size() < BUZZ_MOST && !com.hexhaki.piece.boss.BossGuard.immovable(body)) {
                         this.caught.add(body);
                         fx(this.owner, WHEEL, body.m_19879_(), this.feet, Vec3.f_82478_, BUZZ_STUCK, 0, 0, 0);
                     }
@@ -1878,6 +1898,9 @@ public final class MochiMoves {
 
     /** As {@link #stick}; {@code shown} false: held without the glue of mochi drawn round them (Grilled Lance holds them in its fire). */
     static void stick(ServerPlayer player, LivingEntity body, int ticks, boolean shown) {
+        if (com.hexhaki.piece.boss.BossGuard.immovable(body)) {
+            return; // a boss is never stuck
+        }
         long now = now(player);
         Long until = STUCK_UNTIL.get(body.m_19879_());
         if (until != null && now < until) {

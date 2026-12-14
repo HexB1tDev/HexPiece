@@ -740,8 +740,8 @@ public final class ItoMoves {
             return;
         }
         LivingEntity target = PikaMoves.aimed(player, PARASITE_RANGE, 0.08);
-        if (target == null) {
-            sound(player, chest(player), ItoSounds.SWISH, 0.6F, 1.4F); // the threads find no one
+        if (target == null || com.hexhaki.piece.boss.BossGuard.immovable(target)) {
+            sound(player, chest(player), ItoSounds.SWISH, 0.6F, 1.4F); // the threads find no one (a boss is never puppeted)
             return;
         }
         cool(player, ItoKit.PARASITE, 300);
@@ -1407,7 +1407,7 @@ public final class ItoMoves {
             }
             if (age == ItoAwaken.RISE) {
                 // the Haki-black tip impales it
-                caught = body.m_20182_();
+                caught = com.hexhaki.piece.boss.BossGuard.immovable(body) ? null : body.m_20182_(); // a boss is impaled, never lifted
                 cut(user, body, ItoAwaken.TENTACLE_DAMAGE, Vec3.f_82478_);
                 com.hexhaki.gore.Gore.bleed(user, body, 4, 160);
                 sound(user, StyleCombat.middle(body), ItoSounds.SLICE, 1.6F, 0.6F);

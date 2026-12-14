@@ -75,9 +75,9 @@ public final class Finishers {
         return d != null && d.level() == entity.m_9236_();
     }
 
-    /** True if {@code body} can be finished: not a boss, nor anything a boss's size. */
+    /** True if {@code body} can be finished: not a boss (the game's or the mod's: boss/BossGuard), nor anything a boss's size. */
     static boolean eligible(LivingEntity body) {
-        return !(body instanceof WitherBoss) && body.m_20205_() <= 3.0F && body.m_20206_() <= 4.0F && body.m_9236_() instanceof ServerLevel;
+        return !(body instanceof WitherBoss) && !com.hexhaki.piece.boss.BossGuard.immovable(body) && body.m_20205_() <= 3.0F && body.m_20206_() <= 4.0F && body.m_9236_() instanceof ServerLevel;
     }
 
     /** The finisher begins on {@code victim}, the blade going {@code dir} (false if it cannot: it is simply hit). */

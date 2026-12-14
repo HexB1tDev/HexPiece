@@ -355,6 +355,9 @@ public final class HoroMoves {
      * blind, slow, its attacks missing 8 times in 10) for {@link #DESPAIR_TICKS} (the owner's choices).
      */
     static void despair(ServerPlayer user, LivingEntity body) {
+        if (com.hexhaki.piece.boss.BossGuard.immovable(body)) {
+            return; // a boss never falls into despair (boss/BossGuard)
+        }
         ServerLevel level = (ServerLevel) user.m_9236_();
         HakiFalls.knockDown(level, body, DOWN_TICKS, false);
         Gloom.put(body, DESPAIR_TICKS);

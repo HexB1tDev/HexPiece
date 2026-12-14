@@ -602,6 +602,15 @@ public final class IronFist {
             later(player, 1, () -> FruitUtil.animate(player, "__clear__", 4));
             return;
         }
+        if (com.hexhaki.piece.boss.BossGuard.immovable(aimed)) {
+            // a boss takes the uppercut where it stands: never flown up, held or slammed (boss/BossGuard)
+            fx(player, HOLE, ++seeds, at, new Vec3(0, 1, 0), 1, 0, ryou ? 1.0 : 0.8, 0);
+            sound(player, at, IronSounds.SMASH, 1.3F, 0.95F);
+            ConquerorAura.bolts(player, at, ryou ? 4.5 : 3.0, ryou ? 7 : 4, -1.2, 1.0);
+            cool(s, IronMove.BLUE_HOLE, now(player), IronMove.BLUE_HOLE.cooldown());
+            later(player, 1, () -> FruitUtil.animate(player, "__clear__", 4));
+            return;
+        }
         LivingEntity target = aimed;
         ServerLevel level = (ServerLevel) player.m_9236_();
         long now = now(player);

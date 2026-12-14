@@ -375,7 +375,8 @@ public final class ItsuGates {
         void swallow() {
             double reach = ItsuArt.GATE_RADIUS + 0.4;
             for (Entity e : this.level.m_6443_(Entity.class, UoMoves.box(this.from.m_82520_(-reach, -1.5, -reach),
-                this.from.m_82520_(reach, 2.5, reach)), e -> e.m_6084_() && !e.m_5833_() && !e.m_20159_())) {
+                this.from.m_82520_(reach, 2.5, reach)), e -> e.m_6084_() && !e.m_5833_() && !e.m_20159_()
+                && !com.hexhaki.piece.boss.BossGuard.immovable(e))) { // a boss is never taken through a gate
                 Vec3 at = e.m_20182_();
                 double dx = at.f_82479_ - this.from.f_82479_;
                 double dz = at.f_82481_ - this.from.f_82481_;

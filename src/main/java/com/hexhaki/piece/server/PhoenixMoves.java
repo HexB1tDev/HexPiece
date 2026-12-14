@@ -515,6 +515,9 @@ public final class PhoenixMoves {
 
     /** Holds {@code body} at {@code at} this tick (carried, seized). */
     static void pin(LivingEntity body, Vec3 at) {
+        if (com.hexhaki.piece.boss.BossGuard.immovable(body)) {
+            return; // a boss is struck, never carried nor seized
+        }
         body.m_20256_(Vec3.f_82478_);
         body.f_19864_ = true;
         body.m_6021_(at.f_82479_, at.f_82480_, at.f_82481_);
@@ -1006,6 +1009,13 @@ public final class PhoenixMoves {
                 Vec3 claws = this.user.m_20182_().m_82549_(look.m_82490_(1.2));
                 ShipStrikes.sphere(this.user, claws, HAWK_CATCH, HAWK_GRAB_HURT); // 5.4.0: the talons into a hull
                 for (LivingEntity body : ItoMoves.foes(this.user, claws, HAWK_CATCH)) {
+                    if (com.hexhaki.piece.boss.BossGuard.immovable(body)) {
+                        // a boss is raked by the talons and the rush ends on it: never seized, whirled or thrown
+                        hit(this.user, body, HAWK_GRAB_HURT, Vec3.f_82478_, KEY_C, 0);
+                        sound(this.user, claws, IronSounds.SLAM, 1.2F, 1.3F);
+                        stop();
+                        return true;
+                    }
                     this.seized = body;
                     this.grabbed = now;
                     hit(this.user, body, HAWK_GRAB_HURT, Vec3.f_82478_, KEY_C, 0);

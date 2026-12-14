@@ -291,8 +291,8 @@ public final class ItsuMoves {
         LivingEntity best = null;
         double bestD = Double.MAX_VALUE;
         for (LivingEntity body : player.m_9236_().m_6443_(LivingEntity.class, UoMoves.box(talons, talons).m_82400_(6.0),
-            e -> e != player && e.m_6084_() && !e.m_5833_() && !e.m_20159_())) {
-            double d = body.m_20182_().m_82554_(talons);
+            e -> e != player && e.m_6084_() && !e.m_5833_() && !e.m_20159_() && !com.hexhaki.piece.boss.BossGuard.immovable(e))) {
+            double d = body.m_20182_().m_82554_(talons); // a boss is never carried off
             if (d < bestD) {
                 bestD = d;
                 best = body;
@@ -503,6 +503,9 @@ public final class ItsuMoves {
                 ItoMoves.fx(player, BITE, 0, player.m_20182_(), player.m_20154_(), 0, 0, 0, BITE_TICKS);
                 ItoMoves.sound(player, mouth, com.hexhaki.piece.dragon.UoSounds.BITE, 2.8F, 0.6F);
                 ConquerorAura.mixed(player, mouth, 3.0, 6, -1.0); // POINT ONE
+                if (com.hexhaki.piece.boss.BossGuard.immovable(p.seized)) {
+                    s.plunge = null; // a boss is bitten, never carried off: the swoop ends at the bite
+                }
                 return;
             }
             Vec3 v = to.m_82541_().m_82490_(Math.min(PLUNGE_SPEED, to.m_82553_()));

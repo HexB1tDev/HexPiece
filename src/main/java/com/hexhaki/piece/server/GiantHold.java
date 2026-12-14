@@ -43,8 +43,16 @@ public final class GiantHold {
         return new Vec3(fist[0], fist[1] - held.m_20206_() * 0.5, fist[2]);
     }
 
-    /** GiantGrab.grab has just taken {@code held}: everyone near is told, the body flying in from where it stands. */
+    /**
+     * GiantGrab.grab has just taken {@code held}: everyone near is told, the body flying in from where it stands. A boss is never held
+     * (boss/BossGuard): the grab is let go at once, before anyone is told, and the giant's fist closes on nothing.
+     */
     public static void grabbed(ServerPlayer player, LivingEntity held) {
+        if (com.hexhaki.piece.boss.BossGuard.immovable(held)) {
+            GearData.integer(player, "grabHeld", 0);
+            GearData.integer(player, "grabTicks", 0);
+            return;
+        }
         tell(player, held, 0);
     }
 

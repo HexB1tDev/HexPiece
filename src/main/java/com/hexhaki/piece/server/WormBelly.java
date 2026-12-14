@@ -101,7 +101,7 @@ public final class WormBelly {
         LivingEntity best = null;
         double near = Double.MAX_VALUE;
         for (LivingEntity body : bodies) {
-            if (!body.m_6084_() || !fits(body) || swallowed(body) || body == worm) {
+            if (!body.m_6084_() || !fits(body) || swallowed(body) || body == worm || com.hexhaki.piece.boss.BossGuard.immovable(body)) {
                 continue;
             }
             double d = StyleCombat.middle(body).m_82557_(at);

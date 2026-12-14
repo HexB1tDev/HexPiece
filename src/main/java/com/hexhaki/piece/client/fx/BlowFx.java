@@ -63,7 +63,7 @@ public final class BlowFx {
         Hit.Weight weight = Hit.Weight.values()[Math.max(0, Math.min(Hit.Weight.values().length - 1, message.weight()))];
         Entity target = level.m_6815_(message.target());
         Entity user = level.m_6815_(message.user());
-        if (target instanceof LivingEntity living) {
+        if (target instanceof LivingEntity living && !com.hexhaki.piece.boss.BossGuard.immovable(living)) { // a boss never reels
             double reel = Math.min(1.0, 2.0 / Math.max(0.5, living.m_20206_()));
             STRUCK.put(message.target(), new Struck(message.dx(), message.dz(), weight, level.m_46467_(), reel));
         }

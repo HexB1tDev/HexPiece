@@ -10,11 +10,13 @@
  */
 package com.hexhaki.piece.npc;
 
+import com.hexhaki.piece.boss.BossGuard;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 5.4.6 (the owner, 4.9.2: "the sea beasts hitbox have to be the size of the entire body"): one bone of a sea beast's body as a box
@@ -56,6 +58,41 @@ public final class SeaBeastPart extends net.minecraftforge.entity.PartEntity<Sea
     @Override
     public boolean m_7306_(Entity other) {
         return this == other || this.getParent() == other;
+    }
+
+    /* No move moves a sea beast's box (boss/BossGuard): only its beast lays it. */
+
+    @Override
+    public void m_20256_(Vec3 motion) {
+        if (!BossGuard.refused(this)) {
+            super.m_20256_(motion);
+        }
+    }
+
+    @Override
+    public void m_6034_(double x, double y, double z) {
+        if (!BossGuard.refused(this)) {
+            super.m_6034_(x, y, z);
+        }
+    }
+
+    @Override
+    public void m_7678_(double x, double y, double z, float yaw, float pitch) {
+        if (!BossGuard.refused(this)) {
+            super.m_7678_(x, y, z, yaw, pitch);
+        }
+    }
+
+    @Override
+    public boolean m_7998_(Entity vehicle, boolean force) {
+        return !BossGuard.refused(this) && super.m_7998_(vehicle, force);
+    }
+
+    @Override
+    public void m_20242_(boolean noGravity) {
+        if (!BossGuard.refused(this)) {
+            super.m_20242_(noGravity);
+        }
     }
 
     @Override

@@ -131,6 +131,9 @@ public final class NikaPistol {
             carry = new Vec3(look.f_82479_, 0, look.f_82481_);
         }
         carry = carry.m_82553_() < 1.0E-4 ? new Vec3(0, 0, 1) : carry.m_82541_();
+        if (com.hexhaki.piece.boss.BossGuard.immovable(target)) {
+            return; // a boss takes the blow where it stands: never held nor launched
+        }
         LIVE.add(new Pin(level, player, target, target.m_20182_(), carry, level.m_46467_() + com.hexhaki.piece.gear.NikaSkin.PIN,
             LAUNCH_SPEED * (0.55 + 0.45 * share)));
     }

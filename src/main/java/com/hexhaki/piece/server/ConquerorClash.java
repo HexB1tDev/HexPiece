@@ -525,8 +525,9 @@ public final class ConquerorClash {
             clash.middle.f_82479_ + reach, clash.middle.f_82480_ + reach, clash.middle.f_82481_ + reach);
         List<Entity> caught = new ArrayList<>();
         for (Entity e : clash.level.m_45933_(null, box)) {
-            if (clash.has(e) || BLASTS.containsKey(e.m_19879_()) || e.m_5833_() || !e.m_6084_() || e.m_20159_() || busy(e)) {
-                continue;
+            if (clash.has(e) || BLASTS.containsKey(e.m_19879_()) || e.m_5833_() || !e.m_6084_() || e.m_20159_() || busy(e)
+                || com.hexhaki.piece.boss.BossGuard.immovable(e)) {
+                continue; // a boss stands in the clash's wind
             }
             if (ConquerorClashRules.caught(e.m_20182_().m_82554_(clash.middle), clash.radius)) {
                 caught.add(e);
@@ -556,6 +557,10 @@ public final class ConquerorClash {
      * clash's loser is, {@code landed} told where it comes down (or where it died on the way).
      */
     static void hurl(ServerLevel level, Entity body, LivingEntity owner, double dx, double dz, int down, java.util.function.Consumer<Vec3> landed) {
+        if (com.hexhaki.piece.boss.BossGuard.immovable(body)) {
+            landed.accept(body.m_20182_()); // a boss is never thrown: the landing's blast comes where it stands
+            return;
+        }
         throwThrough(level, body, owner, dx, dz, down);
         Blast blast = BLASTS.get(body.m_19879_());
         if (blast != null) {
@@ -574,6 +579,9 @@ public final class ConquerorClash {
 
     /** {@code body} sent flying level at ({@code dx}, {@code dz}) a tick for {@code ticks}, through everything; a body that lives falls ragdolled for {@code down}. */
     static void launch(ServerLevel level, Entity body, double dx, double dz, int ticks, int down) {
+        if (com.hexhaki.piece.boss.BossGuard.immovable(body)) {
+            return; // a boss is never sent flying (boss/BossGuard)
+        }
         BLASTS.put(body.m_19879_(), new Blast(body, level, dx, dz, ticks));
         body.m_20256_(new Vec3(dx, 0.0, dz));
         body.f_19864_ = true;

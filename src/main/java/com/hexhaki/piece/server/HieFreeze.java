@@ -124,8 +124,9 @@ public final class HieFreeze {
      * its place). A body already frozen is held longer (never shorter). Returns whether it froze.
      */
     public static boolean freeze(ServerPlayer owner, LivingEntity body, int ticks, boolean ball) {
-        if (!(body.m_9236_() instanceof ServerLevel level) || !body.m_6084_() || ticks <= 0) {
-            return false;
+        if (!(body.m_9236_() instanceof ServerLevel level) || !body.m_6084_() || ticks <= 0
+            || com.hexhaki.piece.boss.BossGuard.immovable(body)) {
+            return false; // a boss is never frozen (it still takes the blow)
         }
         long now = level.m_46467_();
         Hold old = HELD.get(body.m_19879_());
@@ -164,8 +165,9 @@ public final class HieFreeze {
      * of the last freezes it solid for {@link #FROST_FREEZE_TICKS}. Returns whether it froze.
      */
     public static boolean frost(ServerPlayer owner, LivingEntity body, int hits, boolean fromArm) {
-        if (!(body.m_9236_() instanceof ServerLevel level) || !body.m_6084_() || frozen(body) || hits <= 0) {
-            return false;
+        if (!(body.m_9236_() instanceof ServerLevel level) || !body.m_6084_() || frozen(body) || hits <= 0
+            || com.hexhaki.piece.boss.BossGuard.immovable(body)) {
+            return false; // a boss is never chilled nor frozen
         }
         long now = level.m_46467_();
         long[] cold = FROST.get(body.m_19879_());

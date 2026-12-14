@@ -50,6 +50,7 @@ public abstract class LivingEntity extends Entity {
     /** setItemSlot (4.0.0: an NPC's outfit and mask) */ public void m_8061_(EquipmentSlot slot, net.minecraft.world.item.ItemStack stack) { throw new UnsupportedOperationException(); }
     /** getOffhandItem */ public net.minecraft.world.item.ItemStack m_21206_() { throw new UnsupportedOperationException(); }
     /** knockback */ public void m_147240_(double strength, double x, double z) { throw new UnsupportedOperationException(); }
+    /** canBeAffected(effect) (6.1.2: a boss refuses the effects that slow or stun, boss/BossGuard) */ public boolean m_7301_(net.minecraft.world.effect.MobEffectInstance effect) { throw new UnsupportedOperationException(); }
     /** getAttributeValue */ public double m_21133_(net.minecraft.world.entity.ai.attributes.Attribute attribute) { throw new UnsupportedOperationException(); }
     /** getBrain (6.2.0) */ public net.minecraft.world.entity.ai.Brain<?> m_6274_() { throw new UnsupportedOperationException(); }
     /** getLastHurtByMob (6.2.0) */ public LivingEntity m_21188_() { throw new UnsupportedOperationException(); }

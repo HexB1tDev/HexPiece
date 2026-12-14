@@ -343,7 +343,8 @@ public final class BeastTests {
         Check.that(beast.contains("void avoided(ServerLevel level)") && beast.contains("void scares(ServerLevel level, long now)"),
             "mobs avoid it, the sea's people run from it");
         for (String file : new String[] {"server/HakiFalls.java", "server/ConquerorRelease.java"}) {
-            Check.that(src(main + file).contains("SeaBeastServer.immune(body)"), file + " never stuns a sea beast");
+            Check.that(src(main + file).contains("SeaBeastServer.immune(body)") || src(main + file).contains("BossGuard.immovable(body)"),
+                file + " never stuns a sea beast (6.1.2: the bosses' guard, boss/BossGuard, covers them)");
         }
         Check.that(src(main + "server/ConquerorGust.java").contains("SeaBeastServer.awed(player, body)"), "a strong gust spooks it");
         Check.that(src(main + "server/SeaTalkServer.java").contains("SeaBeastServer.about(npc)"), "the sea's talk is afraid near one");

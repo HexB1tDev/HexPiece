@@ -65,8 +65,8 @@ public final class Knockdowns {
      * held it and it is thrown). It is staggered from now; the clients are told when it goes.
      */
     public static void knocked(LivingEntity body, Vec3 launch, int delay) {
-        if (!(body.m_9236_() instanceof ServerLevel level)) {
-            return;
+        if (!(body.m_9236_() instanceof ServerLevel level) || com.hexhaki.piece.boss.BossGuard.immovable(body)) {
+            return; // a boss is never knocked off its feet
         }
         long now = level.m_46467_();
         Down down = new Down(level, now + Math.max(0, delay), launch);

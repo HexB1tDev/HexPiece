@@ -137,6 +137,9 @@ public final class RubberChaos {
 
     /** Flung by the rubber: up, out along (ox, oz), sideways at random; its path and aim lost. */
     static void throwBody(LivingEntity body, double ox, double oz, double s, RandomSource random) {
+        if (com.hexhaki.piece.boss.BossGuard.immovable(body)) {
+            return; // a boss is never flung, turned or dazed
+        }
         double side = RubberWave.tossSide(s) * (random.m_188500_() < 0.5 ? -1 : 1) * (0.5 + random.m_188500_());
         double out = RubberWave.tossOut(s) * (random.m_188500_() < RubberWave.BACK_CHANCE ? -RubberWave.BACK : 1);
         Vec3 v = body.m_20184_();

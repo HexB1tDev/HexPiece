@@ -69,7 +69,7 @@ public final class NikaBendClient {
     /** In place of RubberBendDeformer.applyBend: pushes the rubber shape round {@code entity}'s drawing and says so, or does nothing. */
     public static boolean apply(PoseStack pose, LivingEntity entity) {
         Hit hit = HITS.get(entity.m_19879_());
-        if (hit == null) {
+        if (hit == null || com.hexhaki.piece.boss.BossGuard.immovable(entity)) { // a boss is never bent
             return false;
         }
         double t = (System.currentTimeMillis() - hit.start) / 50.0;

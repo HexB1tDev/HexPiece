@@ -1,8 +1,8 @@
 # The yokai fruits reimagined (plan)
 
 HexB1tDev's request: the Itsumade, the Bakotsu and the Sand Worm are to be drastically reimagined (abilities, playability, looks): as
-Mythical fruits they should be among the most fun in the mod. One fruit a version: 6.1.1 the Sand Worm (done), 6.1.2 the Bakotsu,
-6.1.3 the Itsumade.
+Mythical fruits they should be among the most fun in the mod. One fruit a version: 6.1.1 the Sand Worm (done), 6.1.3 the Bakotsu
+(6.1.2 was the bosses' guard), 6.1.4 the Itsumade.
 
 ## What made them unfun (the audit)
 
@@ -34,7 +34,7 @@ enough to draw in giants, and he swallows Luffy whole.
   up to 28 blocks off and snaps shut 0.25 s later: 4.5 round, 12 damage, thrown up); V Abyss Teleport.
 - Cooldowns: 7, 8, 12, 6, 14, 30 s. Clips are entered past their slow openings with WormServer.clip(player, clip, from).
 
-## The Bakotsu (6.1.2): half done, parked in docs/handoff/bakotsu-6.1.2-wip.patch (next-ai-6.1.1.md section 2.9)
+## The Bakotsu (6.1.3): done
 
 Reference: Warrior God of Science and Defence Ethanbaron V. Nusjuro: a skeletal horse of incredible speed; he dashes past and cuts,
 freezing what he cuts (the Pacifista frozen), freezing air slashes, a sword that grows. Lines to follow:
@@ -44,7 +44,25 @@ freezing what he cuts (the Pacifista frozen), freezing air slashes, a sword that
   stands (server/HieFreeze already holds and shatters frozen bodies); freezing air slashes thrown in a line in the air.
 - Charges cut to under a second; cooldowns in Gura's range.
 
-## The Itsumade (6.1.3): to plan in full after
+## The Itsumade (6.1.4): the plan
 
-Reference: Warrior God of Environment Saint Marcus Mars: a vast serpent-bird with a human face, flight and great speed. Lines to
-follow: speed and flight first, the dives and sweeps answering at once, the Gorosei's beam, the cooldowns in Gura's range.
+Reference: Warrior God of Environment Saint Marcus Mars (Egghead): the Itsumade, a vast serpent-bodied bird with a human face; it flies
+freely and fast, pierces the Frontier Dome, breathes a beam from its mouth that cuts metal and sets fire to giants, burns the Elbaf
+warship with its breath, lets out the Conqueror's Haki and heals at once from any wound. Lines to follow:
+
+- **Flight first.** Today the form flies as creative flight at 0.06 (ItsuServer.FLY_SPEED): slow and floaty for a sky monster. Make it a
+  predator of the sky: a faster cruise, sprint a surge, a dive that builds speed and a climb that trades it back (the Phoenix's own
+  flying is reworked after the yokai fruits, so keep the two different: the Itsumade heavy and serpentine, sweeping in long arcs).
+- **Answer at once.** The Wind Gust (LMB) is "a slow move" today: a quick wing buffet instead, struck within half a second. Calamity
+  Sweep (V) and the human's Yokai Blast (V): a tap fires at once (a short burst), holding only makes it longer and hotter. Thy Death
+  (B) begins striking within a second.
+- **No ground tracers.** Calamity Sweep "carves a line of eruptions and black fire wherever it passes" and the beams leave fire where
+  they go in: the beam lives in the air on its own line; what it hits burns and bursts where it is hit, never a row along the floor.
+- **Cooldowns in Gura's range** (1 to 12 s, the heal and the storm longer): Wind Gust 2.5 s (kept), Ill Omen Swarm 15 s to 7 s, Death's
+  Plunge 11 s to 6 s, Calamity Sweep 12 s to 8 s, Rebirth 45 s to 30 s; Gorosei Stare 8 s (kept), Enormous Presence 30 s to 15 s,
+  Yokai Blast 10 s to 7 s, Thy Death 45 s to 20 s.
+- **The Gorosei's beam** is the fruit's signature: make it the best-looking beam in the mod (white-hot core, black and crimson flames
+  wrapped round it, the face's mouth glowing as it gathers), steerable, ships and bosses burnt where it crosses them (bosses are hurt,
+  never moved: boss/BossGuard).
+- Render and judge every form move from the game's own camera (a preview like tools/preview/BakoPreview for its model), one version per
+  push, under POINT ONE.

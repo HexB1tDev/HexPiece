@@ -901,6 +901,9 @@ public final class BakoMoves {
                 }
                 MaguMoves.hurt(this.user, body, GRASP_DAMAGE);
                 ItoMoves.sound(this.user, spot, BakoServer.BITE, 1.2F, 0.5F);
+                if (com.hexhaki.piece.boss.BossGuard.immovable(body)) {
+                    return; // a boss is crushed, never held
+                }
                 body.m_7292_(new MobEffectInstance(MobEffects.f_19597_, GRASP_HOLD, 9, false, true, true));
                 body.m_20256_(Vec3.f_82478_);
                 body.f_19864_ = true;

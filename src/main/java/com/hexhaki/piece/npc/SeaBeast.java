@@ -12,6 +12,7 @@ package com.hexhaki.piece.npc;
 
 import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.beast.BeastBody;
+import com.hexhaki.piece.boss.BossGuard;
 import com.hexhaki.piece.beast.BeastKind;
 import com.hexhaki.piece.beast.BeastPose;
 import com.hexhaki.piece.beast.BeastRules;
@@ -21,7 +22,9 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -279,6 +282,60 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable {
     }
 
     // ------------------------------------------------------------------------------------------------------ never stunned, never drowned
+
+    // ------------------------------------------------------------------------------------------------------ the bosses' guard
+
+    /* No move moves, holds or stuns a sea beast (boss/BossGuard): only its own code changes its motion, place, mount, gravity or AI. */
+
+    @Override
+    public void m_20256_(Vec3 motion) {
+        if (!BossGuard.refused(this)) {
+            super.m_20256_(motion);
+        }
+    }
+
+    @Override
+    public void m_6034_(double x, double y, double z) {
+        if (!BossGuard.refused(this)) {
+            super.m_6034_(x, y, z);
+        }
+    }
+
+    @Override
+    public void m_7678_(double x, double y, double z, float yaw, float pitch) {
+        if (!BossGuard.refused(this)) {
+            super.m_7678_(x, y, z, yaw, pitch);
+        }
+    }
+
+    @Override
+    public boolean m_7998_(Entity vehicle, boolean force) {
+        return !BossGuard.refused(this) && super.m_7998_(vehicle, force);
+    }
+
+    @Override
+    public void m_20242_(boolean noGravity) {
+        if (!BossGuard.refused(this)) {
+            super.m_20242_(noGravity);
+        }
+    }
+
+    @Override
+    public void m_21557_(boolean noAi) {
+        if (!BossGuard.refused(this)) {
+            super.m_21557_(noAi);
+        }
+    }
+
+    @Override
+    public void m_147240_(double strength, double x, double z) {
+        // never knocked back
+    }
+
+    @Override
+    public boolean m_7301_(MobEffectInstance effect) {
+        return !BossGuard.stuns(effect.m_19544_()) && super.m_7301_(effect);
+    }
 
     @Override
     public boolean m_6469_(DamageSource source, float amount) {
