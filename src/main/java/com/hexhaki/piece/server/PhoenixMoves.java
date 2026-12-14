@@ -169,8 +169,8 @@ public final class PhoenixMoves {
     public static final int INFERNO_STUN = 20;
     public static final int HAWK_STUN = 20;
     public static final int BLUE_STUN = 12;
-    /** After 4.8.2, the cooldowns a little shorter (were 160, 260, 200, 220, 300, 240). */
-    static final int FUJI_COOL = 140;
+    /** 6.1.5: the cooldowns in the Gura fruit's range (were 140, 240, 180, 200, 260, 220). */
+    static final int FUJI_COOL = 100;
     /** 3.7.5: the fire tornado (the owner: "X transformed becomes a massive tornado like the dragon fruit but bigger and made of beautiful
      * flames (blue and yellow), causes burn and damage + carry stun"): its pace, how far it runs, its burn every 10 ticks, how long a
      * body caught burns (seconds), its cooldown. After 4.8.2: quicker (0.55, was 0.5), steered after the look (at most
@@ -185,9 +185,9 @@ public final class PhoenixMoves {
     public static final float TORNADO_END_HURT = 8.0F;
     public static final double TORNADO_END_RADIUS = 4.5;
     static final int TORNADO_FIRE = 4;
-    static final int TORNADO_COOL = 240;
-    static final int TALON_COOL = 180;
-    static final int HAWK_COOL = 200;
+    static final int TORNADO_COOL = 160;
+    static final int TALON_COOL = 120;
+    static final int HAWK_COOL = 140;
     /** 3.7.3 (the reference's: Phoenix Inferno 12 ticks of 2.5 then 75, transformed 42 ticks of 0.9, 75 the leap, 75 the slam; Bluebird
      * 45, transformed 4 of 45). */
     /** After 4.8.2: the kicks growing harder (0.5 to 1.1, were 0.5 each), the last 16 (was 15). */
@@ -195,8 +195,8 @@ public final class PhoenixMoves {
     public static final float INFERNO_KICK_MOST = 1.1F;
     public static final float INFERNO_LAST_HURT = 16.0F;
     public static final float BLUE_HURT = 9.0F;
-    static final int INFERNO_COOL = 260;
-    static final int BLUE_COOL = 220;
+    static final int INFERNO_COOL = 180;
+    static final int BLUE_COOL = 160;
     /** After 4.8.2: Bluebird's sphere turns toward the one aimed at when it flew (degrees a tick), seen again every few ticks. */
     static final double BLUE_HOME = 3.5;
     static final int BLUE_TELL = 3;

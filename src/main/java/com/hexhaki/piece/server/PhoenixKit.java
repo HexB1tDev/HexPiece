@@ -26,8 +26,10 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class PhoenixKit extends FruitKit {
     public static final FruitMove FORM = new FruitMove("Phoenix Form", "[Z]", 0, null,
-        "Burst into blue flame and become the phoenix: a great bird of blue and gold fire. Fly as you fly in creative (jump to rise, sneak"
-            + " to sink, sprint for speed). Z again and the flames fold back into you. The sea takes it away.");
+        "Burst into blue flame and become the phoenix: a great bird of blue and gold fire and the fastest of every Zoan. Hold forward and"
+            + " it flaps along your look, banking into every turn; sprint to surge, dive to build speed, climb to spend it. Let go and it"
+            + " glides on its momentum (sneak flares the wings to brake); slow enough, it hangs in the air (jump to rise, sneak to sink)."
+            + " Z again and the flames fold back into you. The sea takes it away.");
     /*
      * After 4.8.2 (the owner: "give every move some love, same idea but better and more graceful, better to use and better for combo
      * potential / burst damage"): every move quicker to come out, every finisher holding its foe a moment for the next, and the Blue
