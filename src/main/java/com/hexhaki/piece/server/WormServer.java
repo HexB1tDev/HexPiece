@@ -34,11 +34,11 @@ import net.minecraftforge.fml.common.Mod;
  * The SandWorm's form on the server, as the Bakotsu's (server/BakoServer): Z turns the human into the SandWorm (WormForm.FORMING,
  * then WORM) and back (UNFORMING), each way inside the black bubble (FormBubble: the summoning circle under it, the film closing, its
  * burst); a press while it changes is ignored; after turning back no new form for {@link #REST}. It stands still while the bubble holds
- * it. In its form (its passives): the slowest of all the forms (15% under the player's own pace: "Colossal Body"), a block stepped
- * over, 90% of every knockback taken away and a hide as hard as armour ("Sand-Hardened Hide"); never left on the player (leaving,
- * death, a change of world, the server stopping: logging back in clears them). Under the ground (Subterranean Horror,
- * server/WormMoves) it runs at twice a player's pace. The sea turns it back. Every client is told its phase ({@link #PHASE}) and each
- * move's clip ({@link #CLIP}), again every {@link #RESEND} ticks for whoever comes near later.
+ * it. In its form (its passives): a little faster than the player's own pace, a block stepped over, 90% of every knockback taken away
+ * and a hide as hard as armour ("Sand-Hardened Hide"); never left on the player (leaving, death, a change of world, the server
+ * stopping: logging back in clears them). Under the ground (the Sand Dive, server/WormMoves) it runs at three times a player's pace.
+ * The sea turns it back. Every client is told its phase ({@link #PHASE}) and each move's clip ({@link #CLIP}), again every
+ * {@link #RESEND} ticks for whoever comes near later.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class WormServer {
@@ -54,15 +54,15 @@ public final class WormServer {
     static final UUID HIDE_ID = UUID.fromString("e5148b2f-73ad-4c09-b6e1-0f9d2c7a84b3");
     static final UUID DIG_ID = UUID.fromString("71c8d4e0-9a3f-4b52-8d6e-3b05f1a297c4");
     /**
-     * The slowest of the forms: 15% under the player's own speed (0.1), two blocks more to stride over for its size (1.6 more: 2.2),
-     * 90% of knockback resisted, 8 points of armour; under the ground, twice the player's own speed (0.085 + 0.115 = 0.2).
+     * 20% over the player's own speed (0.1), two blocks more to stride over for its size (1.6 more: 2.2), 90% of knockback resisted,
+     * 8 points of armour; under the ground, three times the player's own speed (0.12 + 0.18 = 0.3).
      */
-    public static final double SPEED = -0.015;
+    public static final double SPEED = 0.02;
     static final double STEP = 1.6;
     static final double HEAVY = 0.9;
     static final double HIDE = 8.0;
-    static final double DIG = 0.115;
-    /** Its roar, the ground breaking under it and its coming out of it, its bite, the suction, its shockwave, its slither, its tail, a rupture. */
+    static final double DIG = 0.18;
+    /** Its roar, the ground breaking under it and its coming out of it, its bite, the suction, its shockwave, its slither, its tail, the ground cracking. */
     public static final String ROAR = "piece.worm.roar";
     public static final String DIG_SOUND = "piece.worm.dig";
     public static final String EMERGE = "piece.worm.emerge";
@@ -174,7 +174,7 @@ public final class WormServer {
         }
     }
 
-    /** Its pace under the ground (Subterranean Horror) on or off. */
+    /** Its pace under the ground (the Sand Dive) on or off. */
     static void digging(ServerPlayer player, boolean on) {
         ProgressServer.modifier(player, Attributes.f_22279_, DIG_ID, "HexPiece SandWorm burrowing", on ? DIG : 0.0);
     }
@@ -185,12 +185,17 @@ public final class WormServer {
 
     /** One of its clips (WormForm.CLIPS) played on every client from now (its moves', server/WormMoves). */
     public static void clip(ServerPlayer player, int clip) {
+        clip(player, clip, 0);
+    }
+
+    /** As {@link #clip(ServerPlayer, int)}, started {@code from} ticks into it (a quicker wind-up: its slow opening skipped). */
+    public static void clip(ServerPlayer player, int clip, int from) {
         State state = STATES.get(player.m_20148_());
         if (state != null) {
             state.clip = clip;
-            state.clipStart = player.m_9236_().m_46467_();
+            state.clipStart = player.m_9236_().m_46467_() - from;
         }
-        ItoMoves.fx(player, CLIP, 0, player.m_20182_(), Vec3.f_82478_, clip, 0, 0, 0);
+        ItoMoves.fx(player, CLIP, 0, player.m_20182_(), Vec3.f_82478_, clip, 0, 0, from);
     }
 
     @SubscribeEvent

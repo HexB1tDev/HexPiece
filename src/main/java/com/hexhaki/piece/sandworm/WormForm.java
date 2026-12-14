@@ -86,7 +86,7 @@ public final class WormForm {
 
     /**
      * The ticks each move's clip strikes on (read off its clips: the jaws' and the tail's tips through their bones): the lunge's jaws
-     * shut, Abyssal Devourer's mouth slammed shut, Subterranean Horror's head under the ground and its head out of it, Cataclysmic Body
+     * shut, Abyssal Devourer's mouth slammed shut, the Sand Dive's head under the ground and its head out of it, Cataclysmic Body
      * Slam's charge (its coil and rise), the body down and the tail's sweep, a tail lash's sweep.
      */
     public static final int BITE_AT = 16;
@@ -219,9 +219,42 @@ public final class WormForm {
         int skull = m.bone("Skull");
         if (skull >= 0) {
             pose.bend(skull, side * 0.6F, 0.0F, 1.0F, 0.0F);
-            pose.bend(skull, -down * 0.6F, 1.0F, 0.0F, 0.0F);
+            pose.bend(skull, (-down * 0.6F + strike(mo.action, mo.actionTicks) * Math.max(0.0F, Math.min(1.0F, mo.actionWeight))), 1.0F,
+                0.0F, 0.0F);
         }
         pose.solve();
+    }
+
+    /**
+     * The skull's pitch a bite adds over its clip (degrees, up positive), {@code ticks} into it, so the strike reads from behind the
+     * SandWorm where its maw cannot be seen: the lunge bite rears the head up while the maw gapes and drives it down onto the bite;
+     * Abyssal Devourer's maw slams down as it shuts.
+     */
+    public static float strike(int clip, float ticks) {
+        if (clip == BITE) {
+            if (ticks < 6.0F) {
+                return 0.0F;
+            }
+            if (ticks < 13.0F) {
+                float u = (ticks - 6.0F) / 7.0F;
+                return 22.0F * u * u * (3.0F - 2.0F * u);
+            }
+            if (ticks < BITE_AT) {
+                float u = (ticks - 13.0F) / (BITE_AT - 13.0F);
+                return 22.0F - 40.0F * u * u;
+            }
+            float u = Math.min(1.0F, (ticks - BITE_AT) / 10.0F);
+            return -18.0F * (1.0F - u * u * (3.0F - 2.0F * u));
+        }
+        if (clip == DEVOUR_BITE) {
+            if (ticks < DEVOUR_AT) {
+                float u = ticks / DEVOUR_AT;
+                return -14.0F * u * u;
+            }
+            float u = Math.min(1.0F, (ticks - DEVOUR_AT) / 12.0F);
+            return -14.0F * (1.0F - u * u * (3.0F - 2.0F * u));
+        }
+        return 0.0F;
     }
 
     /**

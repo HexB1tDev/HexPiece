@@ -87,6 +87,9 @@ public final class HandMoves {
         {8, -0.04, -0.2, -0.24, -30, 0, 0}, {14, 0, 0, 0, 0, 0, 0}};
     static final double[][] DOWN = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.04, 0.28, -0.02, 45, 0, 0}, {4, -0.04, -0.22, -0.26, -34, 0, 0},
         {8, -0.04, -0.2, -0.24, -30, 0, 0}, {16, 0, 0, 0, 0, 0, 0}};
+    /** Sandworm Fangs': whipped up over 4 ticks, struck down on 6 (as tools/worm_anims.py's worm_fangs), held low, let back. */
+    static final double[][] FANGS = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.04, 0.3, -0.02, 48, 0, 0}, {6, -0.04, -0.22, -0.26, -34, 0, 0},
+        {11, -0.04, -0.2, -0.24, -30, 0, 0}, {20, 0, 0, 0, 0, 0, 0}};
     /** 3.5.5: Kaku Mochi's and the club's: the fist raised overhead from the hand's place, slammed down on 7 to 8, then let down. */
     /** 3.5.5: Amadare Mochi's and Mochi Ginkaku's: the fist raised to the sky, then brought down pointing at the place. */
     static final double[][] UP_DOWN = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.04, 0.3, -0.02, 45, 0, 0}, {7, 0.04, 0.32, -0.02, 48, 0, 0},
@@ -432,9 +435,9 @@ public final class HandMoves {
             case "bako_rupture" -> new Move(DOWN, 0);
             case "bako_pulse" -> new Move(SIDE, 1.0);
             // the SandWorm's moves as a human (tools/worm_anims.py): Abyssal Attraction (the right arm held out through the charge and
-            // the pull, then thrust), Subterranean Rupture (raised through the charge, then struck down)
+            // the pull, then thrust), Sandworm Fangs (whipped up, then struck down)
             case "worm_attract" -> new Move(PUSH, 1.0);
-            case "worm_rupture" -> new Move(DOWN, 0.6);
+            case "worm_fangs" -> new Move(FANGS, 0);
             // 5.2.8: the Soru fruit's (tools/soru_anims.py): Prometheus's fire (the hand swept across, then pointing where he burns,
             // trembling), Soul Pocus (thrust out onto the face, then the elbow giving as the soul comes, tugging); Zeus is held in the
             // left hand (the game draws no left hand in first person: he is drawn held out there)

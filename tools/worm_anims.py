@@ -8,12 +8,11 @@
 # See LICENSE, LEGAL.md and CREDITS.md.
 """The SandWorm's moves as a human (server/WormMoves), played as their server times them:
 
-  worm_attract   Abyssal Attraction: the right arm thrust out straight ahead, palm open, the body bowed a little over it (the head
-                 lowered with it) and the left arm braced back; held as the vortex charges (30 ticks), straining and trembling harder
-                 as it drags the cone in (to 60), then shoved forward with the repulsive blast (at 60), the body rocked back, let down
-  worm_rupture   Subterranean Rupture: the right arm raised high over the head, the body leaning back under it, held trembling as the
-                 dark red energy gathers (40 ticks), then struck down to the ground ahead (at 40) with the body bowed over it, held low,
-                 let back up
+  worm_attract   Abyssal Attraction: the right arm thrust out straight ahead, palm open, the body bowed a little over it and the left
+                 arm braced back; out at once as the vortex opens (8 ticks), straining and trembling as it drags the cone in (to 28),
+                 then shoved forward with the repulsive blast (at 28), the body rocked back, let down
+  worm_fangs     Sandworm Fangs: the right arm whipped up high over the head, the body leaning back under it (4 ticks), then struck down
+                 at the ground ahead (at 6) with the body bowed over it as the fangs burst out where it points, held low, let back up
 
 Only the body, the torso and the arms are keyed (no clip keys a leg or the head). Writes src/main/resources/assets/hexhaki/
 player_animation/worm_*.json.
@@ -38,30 +37,28 @@ def attract():
     strain = p(out, rightArm=arm(-88, -4, 6, -10), body={"yaw": 12, "bend": 16})
     shove = p(REST0, rightArm=arm(-96, -10, 2, 0), leftArm=arm(40, 12, -20, -30), body={"yaw": 16, "bend": -4},
               torso={"pitch": -6, "yaw": 0, "roll": 0})
-    beats = [(0, "linear", REST0), (5, "outexpo", out), (29, "linear", out), (32, "outsine", strain)]
-    beats += tremble(strain, 34, 57, 1, lambda b, s: p(b, rightArm={"pitch": -88 + 1.6 * s, "yaw": -4 + 1.2 * s},
+    beats = [(0, "linear", REST0), (3, "outexpo", out), (7, "linear", out), (9, "outsine", strain)]
+    beats += tremble(strain, 10, 25, 1, lambda b, s: p(b, rightArm={"pitch": -88 + 1.6 * s, "yaw": -4 + 1.2 * s},
                                                          body={"bend": 16 + 0.8 * s}))
-    beats += [(58, "linear", strain), (60, "outexpo", shove), (66, "linear", shove), (78, "inoutsine", REST0)]
-    write_parts("worm_attract", 78, beats, "SandWorm: Abyssal Attraction: the right arm thrust out ahead and held as the vortex charges"
-                " and drags the cone in, then shoved forward with the repulsive blast.", ARMS)
+    beats += [(26, "linear", strain), (28, "outexpo", shove), (33, "linear", shove), (42, "inoutsine", REST0)]
+    write_parts("worm_attract", 42, beats, "SandWorm: Abyssal Attraction: the right arm thrust out ahead as the vortex opens and drags"
+                " the cone in, then shoved forward with the repulsive blast.", ARMS)
 
 
-def rupture():
+def fangs():
     high = p(REST0, rightArm=arm(-170, 6, -6, -8), leftArm=arm(-14, 0, -22, -18), body={"yaw": -10, "bend": -12},
              torso={"pitch": -8, "yaw": 0, "roll": 0})
     down = p(REST0, rightArm=arm(-36, -6, 12, -4), leftArm=arm(18, 0, -24, -16), body={"yaw": 12, "bend": 30},
              torso={"pitch": 8, "yaw": 0, "roll": 0})
-    beats = [(0, "linear", REST0), (6, "outback", high)]
-    beats += tremble(high, 10, 35, 2, lambda b, s: p(b, rightArm={"pitch": -170 + 1.5 * s, "roll": -6 + 1.5 * s}))
-    beats += [(36, "linear", high), (39, "insine", p(high, rightArm={"pitch": -178}, body={"bend": -16})), (40, "outexpo", down),
-              (47, "linear", down), (58, "inoutsine", REST0)]
-    write_parts("worm_rupture", 58, beats, "SandWorm: Subterranean Rupture: the right arm raised high as the energy gathers, then struck"
-                " down to the ground ahead as the rupture runs out.", ARMS)
+    beats = [(0, "linear", REST0), (4, "outback", high), (5, "insine", p(high, rightArm={"pitch": -178}, body={"bend": -16})),
+             (6, "outexpo", down), (11, "linear", down), (13, "linear", p(down, body={"bend": 27})), (22, "inoutsine", REST0)]
+    write_parts("worm_fangs", 22, beats, "SandWorm: Sandworm Fangs: the right arm whipped up high, then struck down at the ground"
+                " ahead as the fangs burst out where it points.", ARMS)
 
 
 def main():
     attract()
-    rupture()
+    fangs()
     names = sorted(n for n in WRITTEN if n.startswith("worm_"))
     print(f"wrote {len(names)} SandWorm animations")
 

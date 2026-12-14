@@ -55,7 +55,7 @@ import org.joml.Vector3f;
  * The SandWorm on every client: its model (assets/hexhaki/sandworm/sandworm.sry, baked by tools/sandworm_bake.py) drawn over each player
  * who is the SandWorm, posed by sandworm/WormForm: its slither (idle, slow, fast) crossfaded and played as fast as it moves over the
  * ground, the clip of the move it makes over that, its skull turned toward where its rider looks; not drawn while it runs under the
- * ground (Subterranean Horror: its fractures are, client/sandworm/WormMoveFx). The human is hidden once the bubble closes over it
+ * ground (the Sand Dive: the bulge of sand over it is, client/sandworm/WormMoveFx). The human is hidden once the bubble closes over it
  * (FormBubble; client/FormBubbleFx draws the bubble), and the camera pulled back and up to see the long body whole.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
@@ -400,7 +400,7 @@ public final class WormFx {
         }
         boolean changing = entry.phase == WormForm.FORMING || entry.phase == WormForm.UNFORMING;
         if (entry.action == WormForm.HORROR_TRAVEL && !changing) {
-            return; // under the ground: only the fractures over it show
+            return; // under the ground: only the bulge of sand over it shows (WormMoveFx)
         }
         WormForm.Motion mo = NOW;
         for (int g = 0; g < 3; g++) {

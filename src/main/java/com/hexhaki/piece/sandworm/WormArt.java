@@ -16,8 +16,9 @@ import com.hexhaki.piece.dragon.FireMesh;
  * The SandWorm's drawn effects, in the house style (3D meshes cut into flat colour bands, alpha blended, depth tested): the abyss under
  * the ground. Its black maw, the blood crimson that bleeds white-hot through every fissure, its sand and earth and torn-up stone.
  * The suction vortex (a spiral funnel of wind and sand round a black throat, a sand whirlpool under the maw), the repulsive blast, the
- * rupture's fissures with slabs of earth heaved out of them, the ground breaking over the worm under it, the eruption's sand geyser,
- * the shockwaves with rings of stone thrust up as they pass, and the dark energy gathering on a raised hand. Pure: every point
+ * ring of stone fangs snapping shut, the ambush's sinking whirlpool, the bulge of sand over the worm swimming under it (where it is,
+ * never a trail), the eruption's sand geyser, the shockwaves with rings of stone thrust up as they pass, and the dark energy gathering
+ * on a raised hand. Pure: every point
  * relative to the eye (at the origin, as the game's level pass and tools/preview/FxPreview both have it), every quad into a
  * {@link FireMesh.Sink}.
  */
@@ -260,16 +261,6 @@ public final class WormArt {
         }
     }
 
-    /** A thin wisp of the dark red energy leaking up out of a fracture at ({@code x}, {@code y}, {@code z}). */
-    static void leak(FireMesh.Sink sink, double x, double y, double z, double height, double alpha, double time, int seed) {
-        if (alpha < 0.004) {
-            return;
-        }
-        double sway = Math.sin(time * 0.3 + seed) * 0.15;
-        FireMesh.streak(sink, x + sway, y + height * 0.5, z - sway, 0.0, 1.0, 0.0, height, 0.09, CRIMSON, 0.8 * alpha);
-        FireMesh.shell(sink, x, y + 0.15, z, 0.45, CRIMSON, 0.0, 0.4 * alpha);
-    }
-
     /** A flat band on the ground round ({@code x}, {@code y}, {@code z}) from {@code r0} to {@code r1}: {@code inner} alpha to {@code outer}. */
     static void disc(FireMesh.Sink sink, double x, double y, double z, double r0, double r1, int rgb, double inner, double outer) {
         if (Math.max(inner, outer) < 0.004 || r1 <= r0) {
@@ -373,31 +364,42 @@ public final class WormArt {
         }
         double[] b = new double[6];
         FireMesh.basis(ux, uy, uz, b);
-        double tan = Math.tan(Math.acos(Math.max(0.2, Math.min(0.999, wide))));
+        // the drawn funnel is narrower than the cone it pulls from, so it reads as a funnel out ahead and never wraps round its user
+        boolean maw = reach > 25.0;
+        double tan = (maw ? 0.8 : 0.55) * Math.tan(Math.acos(Math.max(0.2, Math.min(0.999, wide))));
         double gather = smooth(age / Math.max(1.0, charge));
         double suck = clamp((age - charge) / 6.0) * on;
         double big = reach / 20.0;
-        boolean maw = reach > 25.0;
-        // the throat: a black heart, a crimson disc of light turning round it, its lightning crackling
-        double core = (0.35 + 0.65 * gather) * (maw ? 1.6 : 0.75) * (0.92 + 0.08 * Math.sin(age * 0.9));
-        FireMesh.shell(sink, x, y, z, core, BLACK, 0.95 * on, 0.5 * on);
-        FireMesh.shell(sink, x, y, z, core * 2.2, CRIMSON, 0.35 * on, 0.0);
+        // the throat: a small black heart in the palm (in the maw, as wide as the mouth), a crimson glow and a thin hot disc turning
+        // round it facing out, its lightning crackling close round it
+        double core = (maw ? 0.7 + 0.5 * gather : 0.07 + 0.11 * gather) * (0.92 + 0.08 * Math.sin(age * 0.9));
+        double lead = maw ? 0.8 : 0.3; // the funnel starts this far out ahead of the throat
+        FireMesh.shell(sink, x, y, z, core, BLACK, 0.95 * on, 0.6 * on);
+        FireMesh.shell(sink, x, y, z, core * 2.1, CRIMSON, 0.4 * on, 0.0);
         for (int k = 0; k < 3; k++) {
-            FireMesh.ring(sink, x + ux * 0.1 * k, y + uy * 0.1 * k, z + uz * 0.1 * k, ux, uy, uz, core * (1.5 + 0.6 * k), core * (0.5 + 0.2 * k),
-                -0.2 * core, k == 0 ? HOT : k == 1 ? EMBER : CRIMSON, (0.75 - 0.2 * k) * on * Math.max(0.35, gather));
+            FireMesh.ring(sink, x + ux * 0.04 * k, y + uy * 0.04 * k, z + uz * 0.04 * k, ux, uy, uz, core * (1.5 + 0.55 * k), core * (0.3 + 0.12 * k),
+                -0.15 * core, k == 0 ? HOT : k == 1 ? EMBER : CRIMSON, (0.8 - 0.2 * k) * on * Math.max(0.35, gather));
+        }
+        if (maw && suck < 1.0) {
+            // while it gathers: rings of crimson closing on the maw from round the head, so the charge shows from behind it too
+            for (int k = 0; k < 3; k++) {
+                double ph = (age * 0.1 + k / 3.0) % 1.0;
+                FireMesh.ring(sink, x, y, z, ux, uy, uz, core * (5.5 - 4.0 * ph), core * 0.45, 0.3 * core, k % 2 == 0 ? CRIMSON : EMBER,
+                    0.6 * (1.0 - suck) * Math.sin(Math.PI * ph) * on);
+            }
         }
         int bolts = maw ? 4 : 3;
         for (int k = 0; k < bolts; k++) {
             int s = seed + 500 + k * 31 + (int) (age / 3.0) * 7;
             double a = r(s, 1) * 6.283;
-            double d = core * (2.0 + 2.5 * r(s, 2)) * (1.0 + gather);
-            double ex = x + (b[0] * Math.cos(a) + b[3] * Math.sin(a)) * d + ux * d * 0.4;
-            double ey = y + (b[1] * Math.cos(a) + b[4] * Math.sin(a)) * d + uy * d * 0.4;
-            double ez = z + (b[2] * Math.cos(a) + b[5] * Math.sin(a)) * d + uz * d * 0.4;
-            crackle(sink, x, y, z, ex, ey, ez, 5, d * 0.18, maw ? 0.09 : 0.05, (0.5 + 0.5 * gather) * on * (0.6 + 0.4 * r(s, 3)), s);
+            double d = core * (2.0 + 2.0 * r(s, 2)) * (1.0 + 0.5 * gather);
+            double ex = x + (b[0] * Math.cos(a) + b[3] * Math.sin(a)) * d + ux * d * 0.5;
+            double ey = y + (b[1] * Math.cos(a) + b[4] * Math.sin(a)) * d + uy * d * 0.5;
+            double ez = z + (b[2] * Math.cos(a) + b[5] * Math.sin(a)) * d + uz * d * 0.5;
+            crackle(sink, x, y, z, ex, ey, ez, 5, d * 0.18, maw ? 0.08 : 0.025, (0.5 + 0.5 * gather) * on * (0.6 + 0.4 * r(s, 3)), s);
         }
         // the spiral funnel: bands of wind and sand wound round the cone, turning inward
-        int bands = maw ? 5 : 4;
+        int bands = maw ? 6 : 4;
         double show = Math.max(suck, 0.45 * gather * on);
         double drawn = Math.max(0.25, suck); // while it charges, only the part near the mouth
         int steps = 26;
@@ -412,8 +414,8 @@ public final class WormArt {
             double prevIZ = 0;
             for (int i = 0; i <= steps; i++) {
                 double t = i / (double) steps * drawn;
-                double depth = reach * t;
-                double rad = Math.max(core * 1.2, depth * tan);
+                double depth = lead + (reach - lead) * t;
+                double rad = Math.max(core * 1.4, depth * tan);
                 double a = start + turns * 6.283 * t;
                 double cos = Math.cos(a);
                 double sin = Math.sin(a);
@@ -421,7 +423,7 @@ public final class WormArt {
                 double oy = b[1] * cos + b[4] * sin;
                 double oz = b[2] * cos + b[5] * sin;
                 // the band lies across the cone's skin (its width round the axis), so it shows from behind the mouth as from the side
-                double half = 0.15 + depth * (0.05 + 0.025 * big);
+                double half = (maw ? 0.35 : 0.04) + depth * (0.07 + 0.03 * big);
                 double tx = -b[0] * sin + b[3] * cos;
                 double ty = -b[1] * sin + b[4] * cos;
                 double tz = -b[2] * sin + b[5] * cos;
@@ -437,8 +439,9 @@ public final class WormArt {
                 if (i > 0) {
                     double tt = (i - 0.5) / steps;
                     double fade = Math.sin(Math.PI * clamp(tt)) * show;
-                    int c = FireMesh.argb((k % 2 == 0 ? 0.55 : 0.4) * fade, FireMesh.mix(BLOOD, k % 2 == 0 ? SAND : FireMesh.mix(SAND, AIR, 0.5),
-                        clamp(tt * 1.4)));
+                    // the maw's: sand and dark earth in turn, so the spiral stands out against the sky and the ground alike
+                    int far = maw ? (k % 2 == 0 ? FireMesh.mix(SAND, PALE, 0.4) : EARTH) : k % 2 == 0 ? SAND : FireMesh.mix(SAND, PALE, 0.5);
+                    int c = FireMesh.argb((maw ? 0.95 : k % 2 == 0 ? 0.85 : 0.7) * fade, FireMesh.mix(BLOOD, far, clamp(tt * 2.0)));
                     int e = FireMesh.argb(0.0, SAND);
                     FireMesh.quad(sink, prevIX, prevIY, prevIZ, e, prevX, prevY, prevZ, c, jx, jy, jz, c, ix, iy, iz, e);
                 }
@@ -465,8 +468,8 @@ public final class WormArt {
             double py = y + uy * depth + (b[1] * Math.cos(a) + b[4] * Math.sin(a)) * rad;
             double pz = z + uz * depth + (b[2] * Math.cos(a) + b[5] * Math.sin(a)) * rad;
             double strength = Math.sin(Math.PI * phase) * Math.max(suck, 0.5 * gather * on);
-            FireMesh.streak(sink, px, py, pz, x - px, y - py, z - pz, 2.0 + 2.2 * big, 0.07 + 0.05 * big, k % 3 == 0 ? SAND : AIR,
-                0.75 * strength);
+            FireMesh.streak(sink, px, py, pz, x - px, y - py, z - pz, 2.0 + 2.2 * big, 0.1 + 0.07 * big, k % 3 == 0 ? AIR : SAND,
+                0.9 * strength);
         }
         if (suck <= 0.0) {
             return;
@@ -475,12 +478,15 @@ public final class WormArt {
         for (int k = 0; k < 5; k++) {
             double phase = (age * 0.05 + k * 0.2) % 1.0;
             double depth = reach * 0.9 * (1.0 - phase);
-            double rad = Math.max(0.4, depth * tan * 0.85);
+            if (depth < lead + 1.0) {
+                continue; // they close out ahead, never round the user
+            }
+            double rad = depth * tan * 0.85;
             FireMesh.ring(sink, x + ux * depth, y + uy * depth, z + uz * depth, ux, uy, uz, rad, 0.35 + 0.35 * big, -0.5, k % 2 == 0 ? AIR : SAND,
                 0.22 * suck * Math.sin(Math.PI * phase));
         }
         // dust and rocks drawn in
-        int bits = maw ? 30 : 14;
+        int bits = maw ? 36 : 20;
         for (int k = 0; k < bits; k++) {
             double life = 22.0 + 10.0 * r(seed, 120 + k);
             double phase = ((age + r(seed, 130 + k) * life) % life) / life;
@@ -491,11 +497,13 @@ public final class WormArt {
             double py = y + uy * depth + (b[1] * Math.cos(a) + b[4] * Math.sin(a)) * rad - 0.6 * (1.0 - phase);
             double pz = z + uz * depth + (b[2] * Math.cos(a) + b[5] * Math.sin(a)) * rad;
             double s = suck * Math.sin(Math.PI * phase);
+            // what nears the throat shrinks into it, and no cloud hangs in front of its user's view
+            double near = clamp((depth - lead) / (maw ? 6.0 : 3.0));
             if (k % 2 == 0) {
-                FireMesh.shard(sink, px, py, pz, (0.25 + 0.4 * r(seed, 170 + k)) * (maw ? 1.6 : 1.0), age * 0.3 + k, seed + k,
+                FireMesh.shard(sink, px, py, pz, (0.25 + 0.4 * r(seed, 170 + k)) * (maw ? 1.6 : 1.0) * (0.2 + 0.8 * near), age * 0.3 + k, seed + k,
                     k % 4 == 0 ? ROCK : EARTH, s);
             } else {
-                dust(sink, px, py, pz, 0.5 + 0.6 * big * r(seed, 180 + k), 0.6, 0.5 * s, age, seed + k);
+                dust(sink, px, py, pz, 0.6 + 0.7 * big * r(seed, 180 + k), 0.6, 0.75 * s * near * near, age, seed + k);
             }
         }
         // sand streaming in over the ground under the cone
@@ -588,8 +596,8 @@ public final class WormArt {
             0.6 * (1.0 - u) * gone);
         for (int k = 0; k < 4; k++) {
             double d = reach * out * (0.35 + 0.42 * k);
-            FireMesh.ring(sink, x + fx * d, y, z + fz * d, fx, 0.0, fz, 0.9 + d * 0.6, 0.9 - 0.12 * k, 0.6, k % 2 == 0 ? CRIMSON : AIR,
-                (0.7 - 0.1 * k) * (1.0 - u) * gone);
+            FireMesh.ring(sink, x + fx * d, y, z + fz * d, fx, 0.0, fz, 0.9 + d * 0.6, 1.3 - 0.15 * k, 0.6, k % 2 == 0 ? CRIMSON : SAND,
+                (0.95 - 0.12 * k) * (1.0 - u) * gone);
         }
         double[] b = new double[6];
         FireMesh.basis(fx, 0.0, fz, b);
@@ -615,14 +623,16 @@ public final class WormArt {
                 crackle(sink, x, y, z, ex, ey, ez, 6, d * 0.12, 0.06, 1.0 - age / 10.0, s);
             }
         }
-        for (int k = 0; k < 6; k++) {
+        // a burst of sand blown out ahead in a cone
+        for (int k = 0; k < 14; k++) {
             double a = r(seed, k) * 6.283;
             double e = (r(seed, 20 + k) - 0.3) * 1.2;
-            double d = reach * out * (0.7 + 0.9 * r(seed, 40 + k));
-            double px = x + (fx * 0.8 + Math.cos(a) * 0.5) * d;
+            double d = reach * out * (0.35 + 1.1 * r(seed, 40 + k));
+            double px = x + (fx * 0.85 + Math.cos(a) * 0.45) * d;
             double py = y + e * d * 0.3;
-            double pz = z + (fz * 0.8 + Math.sin(a) * 0.5) * d;
-            dust(sink, px, py, pz, 0.45 + 0.4 * u, 0.6, 0.4 * gone * (1.0 - 0.6 * u), age, seed + k);
+            double pz = z + (fz * 0.85 + Math.sin(a) * 0.45) * d;
+            dust(sink, px, py, pz, 0.6 + 0.9 * u + 0.25 * r(seed, 50 + k), 0.55 + 0.3 * r(seed, 60 + k), 0.75 * gone * (1.0 - 0.55 * u), age,
+                seed + k);
         }
         for (int k = 0; k < 8; k++) {
             double a = (r(seed, 60 + k) - 0.5) * 1.6;
@@ -635,114 +645,664 @@ public final class WormArt {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------------------ the rupture
+    // ------------------------------------------------------------------------------------------------------------ the fangs
+
+    static final double[] HORN = new double[4 * 5 * 3 + 3];
+    static final double[] HORN_C = new double[4 * 3];
 
     /**
-     * One stretch of Subterranean Rupture: its middle ({@code x}, {@code y}, {@code z}) on the ground, its way ({@code wx}, {@code wz}),
-     * {@code length} along it and {@code width} across, {@code age} ticks into {@code life}: a fissure tearing open along it, white-hot
-     * at its heart, its light bleeding up out of it in a crimson sheet, branches splitting off it; slabs of earth heaved up and
-     * leaning out from its lips; sand blasted up in jets as it opens, stone thrown up and raining back, dust rolling, the dark red energy
-     * leaking out of it as it cools.
+     * A great fang of stone out of the ground at ({@code x}, {@code y}, {@code z}), leaning in along ({@code ox}, {@code oz}) (flat, unit)
+     * by {@code tilt} radians from upright and curling in another {@code curl} toward its tip: {@code length} long and {@code thick} round at
+     * its root, five-sided, {@code rise} (0 to 1) how much of it is out; earth at its root to bone-pale at its point, lit from above.
      */
-    public static void crack(FireMesh.Sink sink, double x, double y, double z, double wx, double wz, double length, double width, double age,
-                             double life, int seed) {
-        if (age < 0.0 || age > life) {
+    static void horn(FireMesh.Sink sink, double x, double y, double z, double ox, double oz, double tilt, double curl, double length,
+                     double thick, double rise, int seed, double alpha) {
+        if (alpha < 0.004 || rise <= 0.01) {
             return;
         }
-        double wl = Math.max(1.0E-4, Math.sqrt(wx * wx + wz * wz));
-        double fx = wx / wl;
-        double fz = wz / wl;
-        double sx = -fz;
-        double sz = fx;
-        double open = smooth(age / 4.0);
-        double alpha = clamp((life - age) / 16.0);
-        double glow = (0.45 + 0.55 * Math.max(0.0, 1.0 - age / 30.0)) * alpha;
-        double bleed = (1.0 + 2.6 * Math.max(0.0, 1.0 - age / 24.0)) * (0.85 + 0.15 * Math.sin(age * 0.7 + seed));
-        // the main fissure along the way (from its start a little before this stretch, so the stretches join), branches off it
-        fissure(sink, x - fx * length * 0.6, y, z - fz * length * 0.6, fx, fz, length * 1.2, width * 0.16, open, glow, bleed, alpha, seed);
-        for (int k = 0; k < 2; k++) {
-            double along = (r(seed, 10 + k) - 0.5) * length;
-            double side = k == 0 ? -1.0 : 1.0;
-            double a = Math.atan2(fz, fx) + side * (0.7 + 0.5 * r(seed, 30 + k));
-            fissure(sink, x + fx * along, y, z + fz * along, Math.cos(a), Math.sin(a), width * (0.4 + 0.25 * r(seed, 40 + k)), width * 0.07,
-                open, glow * 0.8, bleed * 0.4, alpha, seed + 50 * (k + 1));
+        double len = length * rise;
+        double cx = x;
+        double cy = y - 0.15;
+        double cz = z;
+        double sx = -oz;
+        double sz = ox;
+        int rings = 4;
+        for (int j = 0; j < rings; j++) {
+            double t = j / (double) rings;
+            double a = tilt + curl * t;
+            // the local way along the fang: up, leaning in by a
+            double ux = ox * Math.sin(a);
+            double uy = Math.cos(a);
+            double uz = oz * Math.sin(a);
+            // a frame square to it: the side (sx, 0, sz) and n = side x way
+            double nx = uy * sz;
+            double ny = uz * sx - ux * sz;
+            double nz = -uy * sx;
+            double rad = thick * Math.pow(1.0 - t, 0.85) * (0.9 + 0.2 * r(seed, j));
+            for (int i = 0; i < 5; i++) {
+                double q = i * 1.2566 + r(seed, 10 + i) * 0.2;
+                double c = Math.cos(q) * rad;
+                double s = Math.sin(q) * rad;
+                int k = (j * 5 + i) * 3;
+                HORN[k] = cx + sx * c + nx * s;
+                HORN[k + 1] = cy + ny * s;
+                HORN[k + 2] = cz + sz * c + nz * s;
+            }
+            HORN_C[j * 3] = cx;
+            HORN_C[j * 3 + 1] = cy;
+            HORN_C[j * 3 + 2] = cz;
+            cx += ux * len / rings;
+            cy += uy * len / rings;
+            cz += uz * len / rings;
         }
-        // slabs of earth heaved up from its lips, leaning out
-        double rise = ease(age / 5.0) * (1.0 - smooth((age - (life - 22.0)) / 20.0));
-        for (int k = 0; k < 2; k++) {
-            double side = (k == 0 ? -1.0 : 1.0);
-            double along = (r(seed, 60 + k) - 0.5) * length * 0.6;
-            double across = side * width * (0.28 + 0.1 * r(seed, 70 + k));
-            slab(sink, x + fx * along + sx * across, y, z + fz * along + sz * across, sx * side + fx * (r(seed, 75 + k) - 0.5) * 0.6,
-                sz * side + fz * (r(seed, 75 + k) - 0.5) * 0.6, length * (0.55 + 0.3 * r(seed, 80 + k)), 1.2 + 1.0 * r(seed, 85 + k),
-                0.45, 0.35 + 0.35 * r(seed, 90 + k), rise, seed + 95 + k, 1.0);
-        }
-        // sand blasted up as it opens (from every other stretch)
-        if (r(seed, 99) < 0.5) {
-                jet(sink, x + fx * (r(seed, 100) - 0.5) * length, y, z + fz * (r(seed, 100) - 0.5) * length, 3.5 + 2.0 * r(seed, 101), age, 26.0,
-                seed + 102);
-        }
-        // stone thrown up and raining back
-        for (int k = 0; k < 5; k++) {
-            double along = (r(seed, 110 + k) - 0.5) * length;
-            double across = (r(seed, 120 + k) - 0.5) * width * 0.5;
-            double up = 0.4 + 0.3 * r(seed, 130 + k);
-            double outward = (r(seed, 140 + k) - 0.5) * 0.18;
-            thrown(sink, x + fx * along + sx * across, y + 0.3, z + fz * along + sz * across, sx * outward, up, sz * outward,
-                0.3 + 0.4 * r(seed, 150 + k), age, seed + 160 + k, k % 3 == 0 ? ROCK : EARTH, 1.0);
-        }
-        // the dust rolling up off it
-        double dustAlpha = clamp((age - 4.0) / 6.0) * clamp((life - age) / 24.0);
-        double along0 = (r(seed, 170) - 0.5) * length;
-        double across0 = (r(seed, 180) < 0.5 ? -0.5 : 0.5) * width;
-        dust(sink, x + fx * along0 + sx * across0, y + 0.3 + Math.min(1.2, age * 0.03), z + fz * along0 + sz * across0, 0.5 + 0.02 * age,
-            0.3, 0.3 * dustAlpha, age, seed + 190);
-        // the dark red energy leaking up out of it as it cools
-        for (int k = 0; k < 2; k++) {
-            double along = (r(seed, 200 + k) - 0.5) * length;
-            leak(sink, x + fx * along, y, z + fz * along, 1.0 + 1.2 * r(seed, 210 + k), glow * open, age, seed + k);
+        int tip = rings * 5 * 3;
+        HORN[tip] = cx;
+        HORN[tip + 1] = cy;
+        HORN[tip + 2] = cz;
+        for (int j = 0; j < rings; j++) {
+            double t0 = j / (double) rings;
+            double t1 = (j + 1) / (double) rings;
+            int c0 = t0 < 0.25 ? FireMesh.mix(EARTH, ROCK, t0 * 4.0) : FireMesh.mix(ROCK, PALE, (t0 - 0.25) / 0.75);
+            int c1 = t1 < 0.25 ? FireMesh.mix(EARTH, ROCK, t1 * 4.0) : FireMesh.mix(ROCK, PALE, (t1 - 0.25) / 0.75);
+            for (int i = 0; i < 5; i++) {
+                int a0 = (j * 5 + i) * 3;
+                int a1 = (j * 5 + (i + 1) % 5) * 3;
+                boolean last = j == rings - 1;
+                int b0 = last ? tip : ((j + 1) * 5 + i) * 3;
+                int b1 = last ? tip : ((j + 1) * 5 + (i + 1) % 5) * 3;
+                // its facet's light: its normal (turned outward from the axis) against a light from above and a little ahead
+                double ex = HORN[a1] - HORN[a0];
+                double ey = HORN[a1 + 1] - HORN[a0 + 1];
+                double ez = HORN[a1 + 2] - HORN[a0 + 2];
+                double fx = HORN[b0] - HORN[a0];
+                double fy = HORN[b0 + 1] - HORN[a0 + 1];
+                double fz = HORN[b0 + 2] - HORN[a0 + 2];
+                double nx = ey * fz - ez * fy;
+                double ny = ez * fx - ex * fz;
+                double nz = ex * fy - ey * fx;
+                double ox2 = HORN[a0] - HORN_C[j * 3];
+                double oy2 = HORN[a0 + 1] - HORN_C[j * 3 + 1];
+                double oz2 = HORN[a0 + 2] - HORN_C[j * 3 + 2];
+                if (nx * ox2 + ny * oy2 + nz * oz2 < 0.0) {
+                    nx = -nx;
+                    ny = -ny;
+                    nz = -nz;
+                }
+                double nl = Math.max(1.0E-9, Math.sqrt(nx * nx + ny * ny + nz * nz));
+                double lit = 0.42 + 0.58 * Math.max(0.0, (nx * 0.35 + ny * 0.85 + nz * 0.4) / (nl * 1.0));
+                int ca = FireMesh.argb(alpha, FireMesh.mix(0, c0, lit));
+                int cb = FireMesh.argb(alpha, FireMesh.mix(0, c1, lit));
+                FireMesh.quad(sink, HORN[a0], HORN[a0 + 1], HORN[a0 + 2], ca, HORN[a1], HORN[a1 + 1], HORN[a1 + 2], ca, HORN[b1], HORN[b1 + 1],
+                    HORN[b1 + 2], cb, HORN[b0], HORN[b0 + 1], HORN[b0 + 2], cb);
+            }
         }
     }
 
     /**
-     * The ground breaking over the worm running under it at ({@code x}, {@code y}, {@code z}), its way ({@code wx}, {@code wz}),
-     * {@code size} across, {@code age} ticks into {@code life}: the ground heaving up in a ring of slabs and falling back, a star of
-     * glowing cracks under them, sand sprayed up and clods hopping out, a puff of dirt.
+     * Sandworm Fangs at ({@code x}, {@code y}, {@code z}) on the ground, {@code radius} round, {@code age} ticks into {@code life}: for
+     * its first ticks the ground darkens in a ring and the abyss's crimson wells up round it; then a ring of great stone fangs bursts out
+     * of it leaning outward like a gaping maw and, {@code snap} ticks in, slams shut over its middle (a white-hot flash where the points
+     * meet, a ring of shock, sand blasted up, stone thrown); they stand locked, then crumble back into the ground. All of it where it
+     * strikes: nothing runs to it over the ground.
      */
-    public static void fracture(FireMesh.Sink sink, double x, double y, double z, double wx, double wz, double size, double age, double life,
-                                int seed) {
+    public static void fangs(FireMesh.Sink sink, double x, double y, double z, double radius, double snap, double age, double life, int seed) {
         if (age < 0.0 || age > life) {
             return;
         }
-        double alpha = clamp((life - age) / 20.0);
-        double angle = Math.atan2(wz, wx);
-        double open = smooth(age / 3.0);
-        double glow = 0.4 + 0.6 * Math.max(0.0, 1.0 - age / 18.0);
-        disc(sink, x, y, z, 0.0, size * 0.5, BLOOD, 0.45 * glow * alpha, 0.0);
-        for (int k = 0; k < 5; k++) {
-            double a = angle + Math.PI + (k - 2) * 0.75 + (r(seed, k) - 0.5) * 0.5;
-            fissure(sink, x, y, z, Math.cos(a), Math.sin(a), size * (0.6 + 0.5 * r(seed, 10 + k)), 0.28, open, glow * alpha, 0.8 * glow, alpha,
-                seed + 40 * k);
+        double warn = smooth(age / 2.0);
+        double gone = clamp((life - age) / 12.0);
+        double glow = (0.5 + 0.5 * Math.max(0.0, 1.0 - Math.max(0.0, age - snap) / 18.0)) * gone;
+        // the ground giving way: a dark ring with the crimson welling up round it, the middle sinking black
+        disc(sink, x, y, z, 0.0, radius * 0.55, BLACK, 0.75 * warn * gone, 0.35 * warn * gone);
+        disc(sink, x, y + 0.004, z, radius * 0.5, radius * 1.15, BLOOD, 0.55 * warn * glow, 0.0);
+        disc(sink, x, y + 0.008, z, radius * 0.75, radius * 1.0, CRIMSON, 0.5 * warn * glow, 0.0);
+        int teeth = 9;
+        // out (leaning outward, open) from tick 1.5, then shut over the middle on the snap, sinking back as it fades
+        double out = ease((age - 1.5) / (snap - 1.5));
+        double shut = smooth((age - (snap - 1.2)) / 1.4);
+        double sink0 = 1.0 - smooth((age - (life - 12.0)) / 10.0);
+        double rise = out * sink0;
+        for (int k = 0; k < teeth; k++) {
+            double a = k * 6.283 / teeth + (r(seed, k) - 0.5) * 0.25;
+            double rr = radius * (0.95 + 0.1 * r(seed, 20 + k));
+            double bx = x + Math.cos(a) * rr;
+            double bz = z + Math.sin(a) * rr;
+            double length = radius * (1.05 + 0.3 * r(seed, 40 + k));
+            double tilt = -0.3 + (0.95 + 0.12 * r(seed, 60 + k)) * shut;
+            horn(sink, bx, y, bz, -Math.cos(a), -Math.sin(a), tilt, 0.35 + 0.25 * shut, length, radius * (0.17 + 0.05 * r(seed, 80 + k)), rise,
+                seed + 100 + k, 1.0);
+            // a heap of torn earth round each root
+            dust(sink, bx, y + 0.3, bz, 0.5 + 0.25 * radius * rise, 0.25, 0.45 * rise * gone, age, seed + 120 + k);
         }
-        double heave = Math.sin(Math.PI * clamp(age / 18.0));
-        for (int k = 0; k < 5; k++) {
-            double a = k * 1.2566 + r(seed, 60 + k) * 0.6;
-            double rr = size * (0.22 + 0.12 * r(seed, 70 + k));
-            slab(sink, x + Math.cos(a) * rr, y, z + Math.sin(a) * rr, Math.cos(a), Math.sin(a), size * (0.3 + 0.15 * r(seed, 80 + k)),
-                size * (0.2 + 0.12 * r(seed, 90 + k)), 0.3, 0.6 + 0.4 * r(seed, 95 + k), heave, seed + 100 + k, alpha);
+        // the snap: a white-hot flash where the points meet, a ring of shock out of it, the crimson flaring up out of the pit
+        double since = age - snap;
+        if (since >= 0.0 && since < 7.0) {
+            double f = 1.0 - since / 7.0;
+            double top = y + radius * 0.75;
+            FireMesh.shell(sink, x, top, z, 0.8 + since * 0.5, HOT, 0.85 * f, 0.0);
+            FireMesh.shell(sink, x, top, z, 1.8 + since * 1.1, CRIMSON, 0.45 * f, 0.0);
+            FireMesh.ring(sink, x, top, z, 0.0, 1.0, 0.0, radius * (0.4 + 0.25 * since), 0.5, 0.2, AIR, 0.6 * f);
+            wall(sink, x, y, z, radius * (1.0 + 0.3 * since), 2.2 * f + 0.2, SAND, 0.5 * f);
         }
-        jet(sink, x, y, z, size * 0.9, age, 18.0, seed + 120);
+        if (since >= 0.0) {
+            jet(sink, x, y, z, radius * 1.3, since, 24.0, seed + 300);
+            rocks(sink, x, y + 0.4, z, 0.8, 0.45, since, life - snap, 12, seed + 320);
+            // the abyss's light still welling up between the shut fangs
+            FireMesh.shell(sink, x, y + radius * 0.3, z, radius * 0.55, CRIMSON, 0.0, 0.3 * glow);
+            if (since < 10.0) {
+                for (int k = 0; k < 4; k++) {
+                    int s = seed + 400 + k * 13;
+                    double a = k * 1.571 + r(s, 1);
+                    double d = radius * (1.0 + 0.6 * r(s, 2));
+                    crackle(sink, x, y + radius * 0.7, z, x + Math.cos(a) * d, y + 0.3, z + Math.sin(a) * d, 6, 0.6, 0.07,
+                        1.0 - since / 10.0, s);
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------ the ambush's pit
+
+    /**
+     * The Abyssal Ambush's whirlpool at ({@code x}, {@code y}, {@code z}), {@code radius} round, {@code age} ticks into {@code life},
+     * pulling for {@code pull} ticks: the ground caves into a great turning pit of sand, arms of it spiralling into a black throat with the
+     * abyss's crimson burning at its bottom, a lip of sand heaved up round its edge, dust and stone drawn round and in, sand pouring over
+     * the rim; it closes over once the worm bursts out of it.
+     */
+    public static void pit(FireMesh.Sink sink, double x, double y, double z, double radius, double pull, double age, double life, int seed) {
+        if (age < 0.0 || age > life) {
+            return;
+        }
+        double open = ease(age / 6.0);
+        double on = open * clamp((life - age) / 10.0);
+        double r = radius * (0.35 + 0.65 * open);
+        // the bowl: churned sand, darker and darker in to the throat
+        disc(sink, x, y - 0.01, z, r * 0.3, r * 1.05, SAND, 0.0, 0.0);
+        disc(sink, x, y - 0.012, z, r * 0.6, r * 1.08, PALE, 0.8 * on, 0.0);
+        disc(sink, x, y - 0.008, z, r * 0.25, r * 0.65, SAND, 0.9 * on, 0.8 * on);
+        disc(sink, x, y - 0.004, z, 0.0, r * 0.3, EARTH, 0.95 * on, 0.9 * on);
+        whirlpool(sink, x, y, z, r, age * 1.4, on, seed);
+        whirlpool(sink, x, y + 0.01, z, r * 0.92, age * 1.4 + 9.0, 0.8 * on, seed + 1);
+        // the throat: black, the crimson burning at its bottom
+        FireMesh.shell(sink, x, y - 0.3, z, r * 0.2, BLACK, 0.9 * on, 0.6 * on);
+        FireMesh.shell(sink, x, y + 0.2, z, r * 0.35, CRIMSON, 0.3 * on, 0.0);
+        disc(sink, x, y + 0.01, z, r * 0.15, r * 0.45, BLOOD, 0.55 * on, 0.0);
+        // the lip of sand heaved up round its edge
+        wall(sink, x, y, z, r * 1.02, 1.2 + 0.6 * Math.sin(age * 0.4), SAND, 0.45 * on);
+        for (int k = 0; k < 12; k++) {
+            double a = k * 0.5236 + age * 0.05 + r(seed, 500 + k) * 0.3;
+            dust(sink, x + Math.cos(a) * r, y + 0.5, z + Math.sin(a) * r, 0.9 + 0.4 * r(seed, 510 + k), 0.6, 0.45 * on, age, seed + 520 + k);
+        }
+        // sand pouring in over the rim in spiralling streams
+        for (int k = 0; k < 28; k++) {
+            double lifeK = 14.0 + 6.0 * r(seed, 600 + k);
+            double phase = ((age + r(seed, 610 + k) * lifeK) % lifeK) / lifeK;
+            double a = r(seed, 620 + k) * 6.283 + phase * 3.2;
+            double rad = r * (1.05 - 0.9 * phase);
+            double px = x + Math.cos(a) * rad;
+            double pz = z + Math.sin(a) * rad;
+            double ta = a + 1.2;
+            FireMesh.streak(sink, px, y + 0.25 - 0.4 * phase, pz, Math.cos(ta) * rad - (px - x) * 0.6, -0.15, Math.sin(ta) * rad - (pz - z) * 0.6,
+                1.8 + 1.2 * (1.0 - phase), 0.12, k % 3 == 0 ? PALE : SAND, 0.8 * on * Math.sin(Math.PI * phase));
+        }
+        // stone drawn round and in, sinking
+        for (int k = 0; k < 10; k++) {
+            double lifeK = 18.0 + 8.0 * r(seed, 700 + k);
+            double phase = ((age + r(seed, 710 + k) * lifeK) % lifeK) / lifeK;
+            double a = r(seed, 720 + k) * 6.283 + phase * 4.0;
+            double rad = r * (0.95 - 0.8 * phase);
+            FireMesh.shard(sink, x + Math.cos(a) * rad, y + 0.3 - 0.8 * phase, z + Math.sin(a) * rad, 0.35 + 0.4 * r(seed, 730 + k),
+                age * 0.3 + k, seed + 740 + k, k % 3 == 0 ? ROCK : EARTH, on * Math.sin(Math.PI * phase));
+        }
+        // the abyss's lightning flickering in its throat while it pulls
+        if (age < pull) {
+            for (int k = 0; k < 2; k++) {
+                int s = seed + 800 + k * 7 + (int) (age / 3.0) * 11;
+                double a = r(s, 1) * 6.283;
+                double d = r * (0.3 + 0.4 * r(s, 2));
+                crackle(sink, x, y - 0.2, z, x + Math.cos(a) * d, y + 1.5 + 2.0 * r(s, 3), z + Math.sin(a) * d, 5, 0.5, 0.06, 0.8 * on, s);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------ the worm under the ground
+
+    /**
+     * Where the SandWorm swims under the ground, at ({@code x}, {@code y}, {@code z}) heading ({@code fx}, {@code fz}) (flat, unit), drawn
+     * where it is now and nothing behind it: the ground heaving in a long ridge over its back, the black crown of its skull cutting up
+     * through the sand like a fin with the crimson glowing at its roots, sand breaking in a bow wave ahead and sprayed off both flanks,
+     * stones tumbling on the ridge. {@code time} in ticks.
+     */
+    public static void mound(FireMesh.Sink sink, double x, double y, double z, double fx, double fz, double time, int seed) {
+        double fl = Math.max(1.0E-4, Math.sqrt(fx * fx + fz * fz));
+        fx /= fl;
+        fz /= fl;
+        double sx = -fz;
+        double sz = fx;
+        disc(sink, x - fx * 1.0, y, z - fz * 1.0, 0.0, 4.6, EARTH, 0.65, 0.0);
+        disc(sink, x, y + 0.005, z, 0.0, 2.0, BLOOD, 0.45, 0.0);
+        disc(sink, x + fx * 0.6, y + 0.01, z + fz * 0.6, 0.0, 3.0, SAND, 0.8, 0.0);
+        // the ridge: churning sand heaped over its back, highest over the skull
+        for (int k = 0; k < 10; k++) {
+            double along = 2.6 - k * 0.85;
+            double hump = 1.0 - Math.abs(along - 0.8) / 6.0;
+            double wob = Math.sin(time * 0.5 + k * 1.7) * 0.25;
+            double lift = 0.35 + 0.5 * hump + 0.12 * Math.sin(time * 0.6 + k);
+            dust(sink, x + fx * along + sx * wob, y + lift, z + fz * along + sz * wob, 0.75 + 0.75 * hump, 0.55 + 0.25 * hump, 0.7, time,
+                seed + k);
+        }
+        // the crown cutting up through the sand: black spines leaning back, crimson at their roots
+        FireMesh.shell(sink, x + fx * 0.4, y + 0.6, z + fz * 0.4, 2.2, CRIMSON, 0.22, 0.0);
         for (int k = 0; k < 5; k++) {
-            double a = r(seed, 20 + k) * 6.283;
-            thrown(sink, x, y + 0.2, z, Math.cos(a) * 0.08, 0.28 + 0.18 * r(seed, 30 + k), Math.sin(a) * 0.08, 0.2 + 0.2 * r(seed, 40 + k),
-                age, seed + k, EARTH, 1.0);
+            double along = 1.6 - k * 0.75;
+            double off = (k % 2 == 0 ? 0.0 : (k % 4 == 1 ? 0.7 : -0.7));
+            double tall = (4.8 - 0.6 * k) * (0.85 + 0.15 * Math.sin(time * 0.45 + k * 1.3));
+            double bx = x + fx * along + sx * off;
+            double bz = z + fz * along + sz * off;
+            double mx = bx - fx * tall * 0.25 + sx * off * 0.2;
+            double mz = bz - fz * tall * 0.25 + sz * off * 0.2;
+            double tx = bx - fx * tall * 0.65 + sx * off * 0.5;
+            double tz = bz - fz * tall * 0.65 + sz * off * 0.5;
+            FireMesh.tube(sink, bx, y - 0.2, bz, mx, y + tall * 0.55, mz, 0.6 - 0.05 * k, 0.34 - 0.03 * k, BLOOD, BLACK, CRIMSON, 0.35, 1.0,
+                0.12, time, seed + 40 + k);
+            FireMesh.tube(sink, mx, y + tall * 0.55, mz, tx, y + tall, tz, 0.34 - 0.03 * k, 0.03, BLACK, BLACK, BLOOD, 0.3, 1.0, 0.1, time,
+                seed + 50 + k);
+        }
+        // the sand breaking in a bow wave ahead of it
+        for (int k = 0; k < 11; k++) {
+            double a = (k - 5) * 0.24;
+            double px = x + fx * 3.4 * Math.cos(a) + sx * 3.4 * Math.sin(a);
+            double pz = z + fz * 3.4 * Math.cos(a) + sz * 3.4 * Math.sin(a);
+            double lift = 0.9 + 0.4 * Math.sin(time * 0.8 + k * 2.1);
+            FireMesh.streak(sink, px, y + lift * 0.5, pz, fx * Math.cos(a) + sx * Math.sin(a), 1.4, fz * Math.cos(a) + sz * Math.sin(a), lift + 0.8,
+                0.22, k % 2 == 0 ? PALE : SAND, 0.85);
+        }
+        for (int k = 0; k < 3; k++) {
+            double a = (k - 1) * 0.6;
+            dust(sink, x + fx * 3.0 * Math.cos(a) + sx * 3.0 * Math.sin(a), y + 0.7, z + fz * 3.0 * Math.cos(a) + sz * 3.0 * Math.sin(a), 0.9, 0.8,
+                0.55, time, seed + 70 + k);
+        }
+        // sand sprayed off both flanks as it ploughs through
+        for (int k = 0; k < 24; k++) {
+            double lifeK = 9.0 + 4.0 * r(seed, 60 + k);
+            double phase = ((time + r(seed, 90 + k) * lifeK) % lifeK) / lifeK;
+            double side = k % 2 == 0 ? 1.0 : -1.0;
+            double start = 2.4 - 3.0 * r(seed, 120 + k);
+            double px = x + fx * (start - phase * 1.2) + sx * side * (1.6 + 3.0 * phase);
+            double pz = z + fz * (start - phase * 1.2) + sz * side * (1.6 + 3.0 * phase);
+            double py = y + 0.4 + 2.4 * phase * (1.0 - phase) * 2.0;
+            FireMesh.streak(sink, px, py, pz, sx * side - fx * 0.3, 0.6 - 1.2 * phase, sz * side - fz * 0.3, 1.4, 0.13, k % 3 == 0 ? PALE : SAND,
+                0.8 * Math.sin(Math.PI * phase));
+        }
+        // stones tumbling on the ridge
+        for (int k = 0; k < 6; k++) {
+            double along = 2.0 - k * 1.0;
+            double bob = Math.abs(Math.sin(time * 0.35 + k * 1.9));
+            FireMesh.shard(sink, x + fx * along + sx * (r(seed, 150 + k) - 0.5) * 3.0, y + 0.6 + 0.9 * bob, z + fz * along + sz * (r(seed, 150 + k)
+                - 0.5) * 3.0, 0.3 + 0.2 * r(seed, 160 + k), time * 0.2 + k, seed + 170 + k, k % 2 == 0 ? ROCK : EARTH, 1.0);
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------ the form's blows
+
+    /**
+     * The jaws slamming shut at ({@code x}, {@code y}, {@code z}) facing ({@code fx}, {@code fy}, {@code fz}), {@code size} the maw's
+     * radius, {@code age} ticks into {@code life}: a white-hot flash in crimson round a black heart, the two rows of teeth thrown as
+     * crescents of shock closing on the middle, a ring of shock round the head racing out wider than it (so it shows from behind the
+     * SandWorm as from in front), sand and stone blown out of the bite, its lightning crackling off it.
+     */
+    public static void snap(FireMesh.Sink sink, double x, double y, double z, double fx, double fy, double fz, double size, double age,
+                            double life, int seed) {
+        if (age < 0.0 || age > life) {
+            return;
+        }
+        double fl = Math.max(1.0E-6, Math.sqrt(fx * fx + fy * fy + fz * fz));
+        fx /= fl;
+        fy /= fl;
+        fz /= fl;
+        // up across the facing, and the side
+        double ux = -fx * fy;
+        double uy = 1.0 - fy * fy;
+        double uz = -fz * fy;
+        double ul = Math.sqrt(ux * ux + uy * uy + uz * uz);
+        if (ul < 1.0E-4) {
+            ux = 1.0;
+            uy = 0.0;
+            uz = 0.0;
+        } else {
+            ux /= ul;
+            uy /= ul;
+            uz /= ul;
+        }
+        double sx = fy * uz - fz * uy;
+        double sy = fz * ux - fx * uz;
+        double sz = fx * uy - fy * ux;
+        double fade = clamp((life - age) / (life * 0.6));
+        if (age < 5.0) {
+            double f = 1.0 - age / 5.0;
+            FireMesh.shell(sink, x, y, z, size * (0.45 + 0.2 * age), HOT, 0.85 * f, 0.0);
+            FireMesh.shell(sink, x, y, z, size * (0.8 + 0.4 * age), CRIMSON, 0.4 * f, 0.0);
+            FireMesh.shell(sink, x, y, z, size * 0.3, BLACK, 0.85 * f, 0.4 * f);
+        }
+        // the teeth: two crescents of shock, above and below, closing on the middle in two ticks and flung out after
+        double shut = ease(age / 2.0);
+        double out = ease(clamp((age - 2.0) / (life - 2.0)));
+        for (int jaw = -1; jaw <= 1; jaw += 2) {
+            double off = jaw * size * 0.9 * (1.0 - shut);
+            double rad = size * (1.05 + 1.6 * out);
+            double cx = x + ux * off + fx * size * 0.5 * out;
+            double cy = y + uy * off + fy * size * 0.5 * out;
+            double cz = z + uz * off + fz * size * 0.5 * out;
+            crescent(sink, cx, cy, cz, fx, fy, fz, ux * jaw, uy * jaw, uz * jaw, sx, sy, sz, rad, size * (0.35 - 0.2 * out), 2.2, PALE,
+                0.9 * fade);
+            crescent(sink, cx, cy, cz, fx, fy, fz, ux * jaw, uy * jaw, uz * jaw, sx, sy, sz, rad * 1.08, size * 0.18, 2.0, CRIMSON, 0.7 * fade);
+        }
+        // the ring of shock round the head, racing out past it
+        double ring = size * (1.2 + 2.4 * ease(age / (life * 0.55)));
+        FireMesh.ring(sink, x, y, z, fx, fy, fz, ring, size * 0.5 * (1.0 - 0.5 * out), -size * 0.25, AIR, 0.55 * fade);
+        FireMesh.ring(sink, x, y, z, fx, fy, fz, ring * 0.9, size * 0.22, -size * 0.2, CRIMSON, 0.5 * fade);
+        // sand and stone blown out of the bite, forward and round
+        for (int k = 0; k < 18; k++) {
+            double a = r(seed, 900 + k) * 6.283;
+            double cos = Math.cos(a);
+            double sin = Math.sin(a);
+            double vx = fx * 0.5 + (ux * cos + sx * sin) * 0.8;
+            double vy = fy * 0.5 + (uy * cos + sy * sin) * 0.8;
+            double vz = fz * 0.5 + (uz * cos + sz * sin) * 0.8;
+            double v = size * (0.22 + 0.2 * r(seed, 920 + k));
+            double t = age;
+            double px = x + vx * v * t;
+            double py = y + vy * v * t - 0.5 * GRAVITY * t * t;
+            double pz = z + vz * v * t;
+            if (k % 3 == 0) {
+                FireMesh.shard(sink, px, py, pz, size * (0.1 + 0.08 * r(seed, 940 + k)), age * 0.3 + k, seed + k, k % 2 == 0 ? ROCK : EARTH,
+                    fade);
+            } else {
+                FireMesh.streak(sink, px, py, pz, vx, vy - GRAVITY * t / Math.max(0.1, v), vz, size * 0.6, size * 0.05, k % 2 == 0 ? PALE : SAND,
+                    0.85 * fade);
+            }
+        }
+        for (int k = 0; k < 5; k++) {
+            double a = k * 1.2566 + r(seed, 960 + k);
+            double d = size * (0.6 + 0.9 * ease(age / life));
+            dust(sink, x + (ux * Math.cos(a) + sx * Math.sin(a)) * d + fx * size * 0.3, y + (uy * Math.cos(a) + sy * Math.sin(a)) * d,
+                z + (uz * Math.cos(a) + sz * Math.sin(a)) * d + fz * size * 0.3, size * (0.35 + 0.25 * ease(age / life)), 0.6, 0.55 * fade,
+                age, seed + 970 + k);
+        }
+        if (age < 8.0) {
+            for (int k = 0; k < 4; k++) {
+                int s = seed + 980 + k * 17;
+                double a = k * 1.5708 + 0.6 * r(s, 1);
+                double d = size * (1.8 + 1.4 * r(s, 2));
+                crackle(sink, x, y, z, x + (ux * Math.cos(a) + sx * Math.sin(a)) * d + fx * d * 0.3, y + (uy * Math.cos(a) + sy * Math.sin(a)) * d,
+                    z + (uz * Math.cos(a) + sz * Math.sin(a)) * d + fz * d * 0.3, 6, size * 0.25, size * 0.05, 1.0 - age / 8.0, s);
+            }
+        }
+    }
+
+    /**
+     * A crescent round the axis ({@code ax}, {@code ay}, {@code az}) at ({@code x}, {@code y}, {@code z}): its middle toward ({@code ux},
+     * {@code uy}, {@code uz}), {@code sweep} radians end to end through ({@code sx}, {@code sy}, {@code sz}), {@code width} wide at its middle
+     * and nothing at its ends, its ends bent back {@code width} along the axis (a bite's row of teeth).
+     */
+    static void crescent(FireMesh.Sink sink, double x, double y, double z, double ax, double ay, double az, double ux, double uy, double uz,
+                         double sx, double sy, double sz, double radius, double width, double sweep, int rgb, double alpha) {
+        if (alpha < 0.004 || width < 0.01) {
+            return;
+        }
+        int steps = 18;
+        double pix = 0;
+        double piy = 0;
+        double piz = 0;
+        double pox = 0;
+        double poy = 0;
+        double poz = 0;
+        int c = FireMesh.argb(alpha, rgb);
+        int e = FireMesh.argb(0.0, rgb);
+        for (int i = 0; i <= steps; i++) {
+            double t = i / (double) steps;
+            double a = (t - 0.5) * sweep;
+            double cos = Math.cos(a);
+            double sin = Math.sin(a);
+            double ox = ux * cos + sx * sin;
+            double oy = uy * cos + sy * sin;
+            double oz = uz * cos + sz * sin;
+            double w = width * Math.sin(Math.PI * t);
+            double back = -width * (2.0 * t - 1.0) * (2.0 * t - 1.0);
+            double ix = x + ox * (radius - w * 0.5) + ax * back;
+            double iy = y + oy * (radius - w * 0.5) + ay * back;
+            double iz = z + oz * (radius - w * 0.5) + az * back;
+            double qx = x + ox * (radius + w * 0.5) + ax * back;
+            double qy = y + oy * (radius + w * 0.5) + ay * back;
+            double qz = z + oz * (radius + w * 0.5) + az * back;
+            if (i > 0) {
+                FireMesh.quad(sink, pix, piy, piz, e, pox, poy, poz, c, qx, qy, qz, c, ix, iy, iz, e);
+            }
+            pix = ix;
+            piy = iy;
+            piz = iz;
+            pox = qx;
+            poy = qy;
+            poz = qz;
+        }
+    }
+
+    /**
+     * The tail's sweep round ({@code x}, {@code y}, {@code z}) (the SandWorm's feet) facing ({@code fx}, {@code fz}) (flat), its tip passing
+     * {@code from} to {@code to} degrees from the facing (180 behind, more to the left) in the first four of {@code life} ticks: the swept
+     * smear of the tail in the air from {@code inner} to {@code outer} blocks out, brightest at its leading edge, a curtain of sand torn
+     * up along the tip's path and thrown on the way it swings, dust and stone flung off it. Nothing is left lying on the ground.
+     */
+    public static void sweep(FireMesh.Sink sink, double x, double y, double z, double fx, double fz, double inner, double outer, double from,
+                             double to, double age, double life, int seed) {
+        if (age < 0.0 || age > life) {
+            return;
+        }
+        double fl = Math.max(1.0E-6, Math.sqrt(fx * fx + fz * fz));
+        fx /= fl;
+        fz /= fl;
+        double lx = fz;
+        double lz = -fx;
+        double way = Math.signum(to - from);
+        double swing = ease(age / 4.0);
+        double lead = from + (to - from) * swing;
+        double fade = clamp((life - age) / (life - 4.0));
+        double tail = Math.min(Math.abs(to - from), 45.0); // how far back of the leading edge the smear reaches
+        int steps = 16;
+        for (int i = 0; i < steps; i++) {
+            double a0 = lead - way * tail * (1.0 - i / (double) steps);
+            double a1 = lead - way * tail * (1.0 - (i + 1) / (double) steps);
+            if ((a0 - from) * way < 0.0) {
+                continue; // not swept yet
+            }
+            double w0 = i / (double) steps;
+            double w1 = (i + 1) / (double) steps;
+            double c0 = Math.cos(Math.toRadians(a0));
+            double s0 = Math.sin(Math.toRadians(a0));
+            double c1 = Math.cos(Math.toRadians(a1));
+            double s1 = Math.sin(Math.toRadians(a1));
+            double d0x = fx * c0 + lx * s0;
+            double d0z = fz * c0 + lz * s0;
+            double d1x = fx * c1 + lx * s1;
+            double d1z = fz * c1 + lz * s1;
+            // the smear: a fan in the air at the tail's height
+            int ca = FireMesh.argb(0.4 * w0 * w0 * fade, FireMesh.mix(SAND, PALE, w0));
+            int cb = FireMesh.argb(0.4 * w1 * w1 * fade, FireMesh.mix(SAND, PALE, w1));
+            FireMesh.quad(sink, x + d0x * inner, y + 1.2, z + d0z * inner, FireMesh.argb(0.0, SAND), x + d0x * outer, y + 1.2, z + d0z * outer, ca,
+                x + d1x * outer, y + 1.2, z + d1z * outer, cb, x + d1x * inner, y + 1.2, z + d1z * inner, FireMesh.argb(0.0, SAND));
+            // the curtain of sand torn up along the tip's path
+            double rr = outer * 0.94;
+            double h0 = 7.5 * w0;
+            double h1 = 7.5 * w1;
+            int ka = FireMesh.argb(0.75 * w0 * fade, FireMesh.mix(EARTH, SAND, w0));
+            int kb = FireMesh.argb(0.75 * w1 * fade, FireMesh.mix(EARTH, SAND, w1));
+            FireMesh.quad(sink, x + d0x * rr, y + 0.4, z + d0z * rr, ka, x + d1x * rr, y + 0.4, z + d1z * rr, kb, x + d1x * (rr + 2.0), y + 0.4 + h1,
+                z + d1z * (rr + 2.0), FireMesh.argb(0.0, PALE), x + d0x * (rr + 2.0), y + 0.4 + h0, z + d0z * (rr + 2.0), FireMesh.argb(0.0, PALE));
+        }
+        // a white edge where the tail's tip is now
+        if (age < 6.0) {
+            double c = Math.cos(Math.toRadians(lead));
+            double s = Math.sin(Math.toRadians(lead));
+            double dx = fx * c + lx * s;
+            double dz = fz * c + lz * s;
+            ribbon(sink, x + dx * inner, y + 1.2, z + dz * inner, x + dx * outer * 1.02, y + 1.6, z + dz * outer * 1.02, 0.9, AIR,
+                0.7 * (1.0 - age / 6.0));
+        }
+        // sand, dust and stone thrown off the tip on the way it swings
+        for (int k = 0; k < 34; k++) {
+            double at = from + (to - from) * r(seed, 1000 + k);
+            double when = 4.0 * Math.sqrt(Math.max(0.0, (at - from) / (to - from))); // when the tip passed it
+            double t = age - when;
+            if (t < 0.0) {
+                continue;
+            }
+            double c = Math.cos(Math.toRadians(at));
+            double s = Math.sin(Math.toRadians(at));
+            double dx = fx * c + lx * s;
+            double dz = fz * c + lz * s;
+            // the swing's way at that point (square to the radius, toward the end of the sweep), and out
+            double tx = (-fx * s + lx * c) * way;
+            double tz = (-fz * s + lz * c) * way;
+            double rr = outer * (0.75 + 0.25 * r(seed, 1030 + k));
+            double v = 0.45 + 0.35 * r(seed, 1060 + k);
+            double vx = (tx * 0.8 + dx * 0.4) * v;
+            double vz = (tz * 0.8 + dz * 0.4) * v;
+            double vy = 0.6 + 0.55 * r(seed, 1090 + k); // thrown high: up into the rider's view over the body
+            double px = x + dx * rr + vx * t;
+            double py = y + 0.6 + vy * t - 0.5 * GRAVITY * t * t;
+            double pz = z + dz * rr + vz * t;
+            if (py < y) {
+                continue;
+            }
+            double show = fade * clamp(1.0 - t / 22.0);
+            if (k % 4 == 0) {
+                FireMesh.shard(sink, px, py, pz, 0.3 + 0.3 * r(seed, 1120 + k), age * 0.3 + k, seed + k, k % 8 == 0 ? ROCK : EARTH, show);
+            } else if (k % 4 == 1) {
+                dust(sink, px, py + 0.6, pz, 1.1 + 0.1 * t, 0.65, 0.6 * show, age, seed + 1150 + k);
+            } else {
+                FireMesh.streak(sink, px, py, pz, vx, vy - GRAVITY * t, vz, 2.4, 0.16, k % 3 == 0 ? PALE : SAND, 0.85 * show);
+            }
+        }
+    }
+
+    /**
+     * The tail lash round ({@code x}, {@code y}, {@code z}) (the SandWorm's feet) facing ({@code fx}, {@code fz}): the tail's tip whipping
+     * across behind it ({@link #sweep}) to the side it lashes toward ({@code side}: 1 its left, -1 its right), and as it cracks, a sheet
+     * of sand flung off the whole flank on that side ({@link #flank}), out where its rider sees it. {@code age} ticks into {@code life}.
+     */
+    public static void lash(FireMesh.Sink sink, double x, double y, double z, double fx, double fz, double side, double age, double life,
+                            int seed) {
+        double from = side < 0.0 ? 166.0 : 194.0;
+        double to = side < 0.0 ? 196.0 : 164.0;
+        sweep(sink, x, y, z, fx, fz, 10.0, 25.0, from, to, age, life, seed);
+        flank(sink, x, y, z, fx, fz, side, age - 3.0, life - 3.0, seed + 77);
+    }
+
+    /**
+     * A sheet of sand flung off the SandWorm's flank on its {@code side} (1 its left, -1 its right) from its feet at ({@code x}, {@code y},
+     * {@code z}) facing ({@code fx}, {@code fz}): three crescents of sand in the air along the body, from a little ahead of its skull to
+     * its tail, flying out and up from its side over the first seven of {@code life} ticks and coming apart, sand streaming off their
+     * edges, dust and stones thrown with them. Nothing lies along the ground.
+     */
+    public static void flank(FireMesh.Sink sink, double x, double y, double z, double fx, double fz, double side, double age, double life,
+                             int seed) {
+        if (age < 0.0 || age > life) {
+            return;
+        }
+        double fl = Math.max(1.0E-6, Math.sqrt(fx * fx + fz * fz));
+        fx /= fl;
+        fz /= fl;
+        double ox = fz * side;
+        double oz = -fx * side;
+        double u = ease(age / 7.0);
+        double fade = clamp((life - age) / (life * 0.55));
+        int segs = 16;
+        for (int layer = 0; layer < 3; layer++) {
+            double h = 0.9 + layer * 1.7 + u * (1.2 + 1.4 * layer);
+            double out = 2.2 + 10.5 * u * (1.0 - 0.12 * layer);
+            double w = (2.6 - 0.45 * layer) * (1.0 + 0.7 * u);
+            int mid = layer == 0 ? FireMesh.mix(EARTH, SAND, 0.5) : layer == 1 ? SAND : PALE;
+            double alpha = (0.92 - 0.1 * layer) * fade * (1.0 - 0.35 * u);
+            double px = 0;
+            double pz = 0;
+            double pa = 0;
+            for (int i = 0; i <= segs; i++) {
+                double t = i / (double) segs;
+                double along = 5.0 - 27.0 * t;
+                double bow = out * (0.7 + 0.3 * Math.sin(Math.PI * t)) + 0.5 * Math.sin(t * 9.0 + layer * 2.0 + age * 0.3);
+                double cx = x + fx * along + ox * bow;
+                double cz = z + fz * along + oz * bow;
+                double a = alpha * Math.sin(Math.PI * t);
+                if (i > 0) {
+                    int c0 = FireMesh.argb(pa, mid);
+                    int c1 = FireMesh.argb(a, mid);
+                    int e = FireMesh.argb(0.0, mid);
+                    // the band's lower and upper halves, clear at their edges
+                    FireMesh.quad(sink, px, y + h - w * 0.5, pz, e, cx, y + h - w * 0.5, cz, e, cx, y + h, cz, c1, px, y + h, pz, c0);
+                    FireMesh.quad(sink, px, y + h, pz, c0, cx, y + h, cz, c1, cx + ox * w * 0.4, y + h + w * 0.5, cz + oz * w * 0.4, e,
+                        px + ox * w * 0.4, y + h + w * 0.5, pz + oz * w * 0.4, e);
+                }
+                px = cx;
+                pz = cz;
+                pa = a;
+            }
+        }
+        // sand streaming off it, dust riding it, stones thrown with it
+        for (int k = 0; k < 40; k++) {
+            double along = 5.0 - 27.0 * r(seed, 1300 + k);
+            double v = 0.9 + 0.8 * r(seed, 1330 + k);
+            double vy = 0.25 + 0.45 * r(seed, 1360 + k);
+            double t = age;
+            double d = 2.0 + v * 10.0 * ease(t / 9.0);
+            double py = y + 0.8 + 3.0 * r(seed, 1390 + k) + vy * t - 0.5 * GRAVITY * t * t;
+            if (py < y) {
+                continue;
+            }
+            double px = x + fx * along + ox * d;
+            double pz = z + fz * along + oz * d;
+            double show = fade * clamp(1.0 - t / 20.0);
+            if (k % 5 == 0) {
+                FireMesh.shard(sink, px, py, pz, 0.35 + 0.35 * r(seed, 1420 + k), age * 0.3 + k, seed + 1450 + k, k % 2 == 0 ? ROCK : EARTH, show);
+            } else if (k % 5 == 1 || k % 5 == 3) {
+                dust(sink, px, py, pz, 1.1 + 0.12 * t, 0.65, 0.6 * show, age, seed + 1480 + k);
+            } else {
+                FireMesh.streak(sink, px, py, pz, ox, vy - GRAVITY * t, oz, 2.2, 0.15, k % 3 == 0 ? PALE : SAND, 0.85 * show);
+            }
+        }
+    }
+
+    /**
+     * The gust of the tail's sweep all round ({@code x}, {@code y}, {@code z}): a ring of wind and sand in the air racing out to
+     * {@code radius} over the first six of {@code life} ticks, sand streaming out off it.
+     */
+    public static void gust(FireMesh.Sink sink, double x, double y, double z, double radius, double age, double life, int seed) {
+        if (age < 0.0 || age > life) {
+            return;
+        }
+        double u = ease(age / 6.0);
+        double fade = clamp((life - age) / (life - 4.0));
+        double rad = radius * (0.25 + 0.75 * u);
+        FireMesh.ring(sink, x, y + 1.4, z, 0, 1, 0, rad, 1.8, 0.6, AIR, 0.45 * fade);
+        FireMesh.ring(sink, x, y + 1.1, z, 0, 1, 0, rad * 0.97, 1.0, 0.3, SAND, 0.55 * fade);
+        FireMesh.ring(sink, x, y + 2.3, z, 0, 1, 0, rad * 0.9, 0.6, 0.4, PALE, 0.35 * fade);
+        for (int k = 0; k < 28; k++) {
+            double a = k * 6.283 / 28 + r(seed, 1200 + k) * 0.2;
+            double rr = rad * (0.92 + 0.12 * r(seed, 1230 + k));
+            double px = x + Math.cos(a) * rr;
+            double pz = z + Math.sin(a) * rr;
+            double py = y + 0.8 + 1.6 * r(seed, 1260 + k);
+            if (k % 5 == 0) {
+                dust(sink, px, py, pz, 0.9 + 0.06 * age, 0.6, 0.45 * fade, age, seed + 1290 + k);
+            } else {
+                FireMesh.streak(sink, px, py, pz, Math.cos(a), 0.1, Math.sin(a), 1.8, 0.11, k % 2 == 0 ? PALE : SAND, 0.8 * fade);
+            }
         }
     }
 
     // ------------------------------------------------------------------------------------------------------------ the eruption
 
     /**
-     * Subterranean Horror's eruption at ({@code x}, {@code y}, {@code z}), {@code radius} round, {@code age} ticks into {@code life}: a
+     * The eruption out of the ground (the Sand Dive's breach, the Abyssal Ambush) at ({@code x}, {@code y}, {@code z}), {@code radius} round, {@code age} ticks into {@code life}: a
      * white-hot flash in a black burst, the ground split open in crimson fissures out to its edge round a black crater, a wall of shock
      * racing out, a ring of slabs thrust up and leaning out, a geyser of sand towering out of the crater and spreading at its top,
      * stone hurled up and raining back, its lightning thrown out.
@@ -779,20 +1339,37 @@ public final class WormArt {
             slab(sink, x + Math.cos(a) * rr, y, z + Math.sin(a) * rr, Math.cos(a), Math.sin(a), 2.2 + 1.4 * r(seed, 420 + k),
                 2.4 + 2.0 * r(seed, 430 + k), 0.7, 0.45 + 0.35 * r(seed, 440 + k), rise, seed + 450 + k, 1.0);
         }
-        // the geyser: a column of sand towering out of the crater, spreading at its top as it falls back
+        // the crown of sand flung up round what bursts out: petals of sand thrown up and out in a ring, hollow so that the SandWorm
+        // rising out of its middle is never hidden, spreading and falling back
         double column = ease(age / 9.0);
         double fall = clamp((age - 18.0) / (life - 18.0));
-        double tall = radius * 1.7 * column * (1.0 - 0.45 * fall);
+        double tall = radius * 1.35 * column * (1.0 - 0.45 * fall);
         double cs = 1.0 - smooth(fall * 1.3);
         if (tall > 0.3 && cs > 0.0) {
-            FireMesh.tube(sink, x, y, z, x, y + tall, z, radius * 0.34, radius * 0.2, EARTH, PALE, SAND, 0.5, 0.85 * cs, 0.35, age, seed + 500);
-            FireMesh.tube(sink, x, y, z, x, y + tall * 0.7, z, radius * 0.12, radius * 0.05, CRIMSON, EMBER, HOT, 0.6, 0.55 * cs * glow, 0.2,
-                age, seed + 501);
-            for (int k = 0; k < 6; k++) {
-                double a = k * 1.047 + r(seed, 510 + k);
-                double spread = radius * (0.2 + 0.5 * fall + 0.15 * column);
-                dust(sink, x + Math.cos(a) * spread, y + tall - 0.4 * fall * tall * r(seed, 520 + k), z + Math.sin(a) * spread,
-                    radius * (0.25 + 0.15 * column + 0.2 * fall), 0.7, 0.75 * cs, age, seed + 530 + k);
+            int petals = 16;
+            double foot = radius * 0.34;
+            double top = radius * (0.62 + 0.4 * fall + 0.1 * column);
+            for (int k = 0; k < petals; k++) {
+                double a0 = (k + 0.1 * r(seed, 500 + k)) * 6.283 / petals;
+                double a1 = a0 + 6.283 / petals * 0.85;
+                double h = tall * (0.75 + 0.35 * r(seed, 520 + k));
+                int low = FireMesh.argb(0.8 * cs, EARTH);
+                int mid = FireMesh.argb(0.65 * cs, SAND);
+                int high = FireMesh.argb(0.0, PALE);
+                double am = (a0 + a1) * 0.5;
+                double rm = (foot + top) * 0.5 + radius * 0.06;
+                FireMesh.quad(sink, x + Math.cos(a0) * foot, y, z + Math.sin(a0) * foot, low, x + Math.cos(a1) * foot, y, z + Math.sin(a1) * foot, low,
+                    x + Math.cos(a1) * rm, y + h * 0.55, z + Math.sin(a1) * rm, mid, x + Math.cos(a0) * rm, y + h * 0.55, z + Math.sin(a0) * rm, mid);
+                FireMesh.quad(sink, x + Math.cos(a0) * rm, y + h * 0.55, z + Math.sin(a0) * rm, mid, x + Math.cos(a1) * rm, y + h * 0.55,
+                    z + Math.sin(a1) * rm, mid, x + Math.cos(am + 0.05) * top, y + h, z + Math.sin(am + 0.05) * top, high, x + Math.cos(am - 0.05) * top,
+                    y + h, z + Math.sin(am - 0.05) * top, high);
+                FireMesh.streak(sink, x + Math.cos(am) * rm, y + h * (0.5 + 0.4 * column), z + Math.sin(am) * rm, Math.cos(am) * 0.4, 1.0 - fall * 1.6,
+                    Math.sin(am) * 0.4, radius * 0.35, radius * 0.025, k % 2 == 0 ? PALE : SAND, 0.8 * cs);
+            }
+            for (int k = 0; k < 8; k++) {
+                double a = k * 0.785 + r(seed, 540 + k);
+                dust(sink, x + Math.cos(a) * top, y + tall * (0.85 - 0.35 * fall), z + Math.sin(a) * top, radius * (0.13 + 0.08 * column + 0.12 * fall),
+                    0.7, 0.65 * cs, age, seed + 550 + k);
             }
         }
         rocks(sink, x, y + 0.5, z, 1.4, 0.5 + radius * 0.03, age, life, 22, seed + 600);

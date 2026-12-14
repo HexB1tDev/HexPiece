@@ -14,6 +14,7 @@ import com.hexhaki.piece.client.haki.HakiBolts;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.sandworm.WormArt;
+import com.hexhaki.piece.sandworm.WormForm;
 import com.hexhaki.piece.server.WormMoves;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
@@ -35,9 +36,10 @@ import org.joml.Matrix4f;
 
 /**
  * The SandWorm's moves on every client (server/WormMoves' messages, 642 to 649): each one kept for its life and drawn after the particles
- * as sandworm/WormArt builds it (the suction vortices from a hand or the maw, the repulsive blast, the rupture's cracks, the fractures over
- * the worm under the ground, the eruption, the shockwaves, the crimson gathering on a raised hand), and its lightning thrown as the
- * house's 3D bolts, black with a crimson edge: from the sky onto its marks, and thin about the arm that holds the vortex.
+ * as sandworm/WormArt builds it (the suction vortices from a hand or the maw, the repulsive blast, the ring of fangs, the ambush's
+ * whirlpool, the eruption, the shockwaves, the crimson gathering on a raised hand), and its lightning thrown as the house's 3D bolts,
+ * black with a crimson edge: from the sky onto its marks, and thin about the arm that holds the vortex. While a SandWorm swims under
+ * the ground (its HORROR_TRAVEL clip), the bulge of sand over it is drawn where it is that frame, nothing left behind it.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class WormMoveFx {
@@ -102,6 +104,22 @@ public final class WormMoveFx {
                 }
             }
             case WormMoves.GLOW -> GLOWS.put(m.user(), new Glow(now, Math.max(1, m.ticks())));
+            case WormMoves.SNAP -> {
+                // at the maw this client draws, where it has drawn one this frame; else where the server put the jaws
+                double x = m.x();
+                double y = m.y();
+                double z = m.z();
+                if (level.m_6815_(m.user()) instanceof Player player && WormFx.mouth(player, 1.0F, MOUTH)) {
+                    x = MOUTH[0];
+                    y = MOUTH[1];
+                    z = MOUTH[2];
+                }
+                if (EFFECTS.size() >= MOST) {
+                    EFFECTS.remove(0);
+                }
+                EFFECTS.add(new Effect(m.kind(), x, y, z, m.ax(), m.ay(), m.az(), m.bx(), m.by(), m.size(), now, Math.max(1, m.ticks()),
+                    m.id() * 31 + m.user()));
+            }
             default -> {
                 if (EFFECTS.size() >= MOST) {
                     EFFECTS.remove(0);
@@ -194,7 +212,8 @@ public final class WormMoveFx {
 
     @SubscribeEvent
     public static void effects(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || EFFECTS.isEmpty() && VORTICES.isEmpty() && GLOWS.isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || EFFECTS.isEmpty() && VORTICES.isEmpty() && GLOWS.isEmpty()
+            && !swimming()) {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
@@ -238,8 +257,9 @@ public final class WormMoveFx {
                     oy = hand.f_82480_;
                     oz = hand.f_82481_;
                 }
-                // along the look, kept near the level: the cone drags along the ground, not into the sky
-                double ly = Math.max(-0.35, Math.min(0.2, look.f_82480_));
+                // along the look, kept near the level: the cone drags along the ground, not into the sky; the maw's runs level from
+                // the jaws (its pull is a flat cone), so its lower edge sweeps the ground ahead and it shows past the skull from behind
+                double ly = v.form ? Math.max(-0.12, Math.min(0.05, look.f_82480_)) : Math.max(-0.35, Math.min(0.2, look.f_82480_));
                 double ll = Math.sqrt(look.f_82479_ * look.f_82479_ + ly * ly + look.f_82481_ * look.f_82481_);
                 double feet = player.f_19791_ + (player.m_20186_() - player.f_19791_) * partial;
                 WormArt.vortex(SINK, ox - cam.f_82479_, oy - cam.f_82480_, oz - cam.f_82481_, look.f_82479_ / ll, ly / ll, look.f_82481_ / ll,
@@ -258,6 +278,18 @@ public final class WormMoveFx {
                 WormArt.glow(SINK, hx - cam.f_82479_, eye.f_82480_ + 0.75 - cam.f_82480_, hz - cam.f_82481_, feet - cam.f_82480_,
                     now - e.getValue().start(), e.getValue().life(), e.getKey() * 104729);
             }
+            for (Map.Entry<Integer, WormFx.Entry> e : WormFx.ENTRIES.entrySet()) {
+                if (e.getValue().action != WormForm.HORROR_TRAVEL || e.getValue().phase != WormForm.WORM
+                    || !(level.m_6815_(e.getKey()) instanceof Player player)) {
+                    continue;
+                }
+                double px = player.f_19790_ + (player.m_20185_() - player.f_19790_) * partial;
+                double py = player.f_19791_ + (player.m_20186_() - player.f_19791_) * partial;
+                double pz = player.f_19792_ + (player.m_20189_() - player.f_19792_) * partial;
+                double yaw = Math.toRadians(player.m_146908_());
+                WormArt.mound(SINK, px - cam.f_82479_, py - cam.f_82480_, pz - cam.f_82481_, -Math.sin(yaw), Math.cos(yaw), now,
+                    e.getKey() * 7907);
+            }
         } catch (RuntimeException failure) {
             com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a SandWorm move could not be drawn", failure);
             clear();
@@ -266,6 +298,16 @@ public final class WormMoveFx {
             buffers.m_109912_(type);
         }
         SINK.buffer = null;
+    }
+
+    /** Whether a SandWorm is swimming under the ground now (its bulge drawn). */
+    static boolean swimming() {
+        for (WormFx.Entry entry : WormFx.ENTRIES.values()) {
+            if (entry.action == WormForm.HORROR_TRAVEL && entry.phase == WormForm.WORM) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static void draw(Effect e, float now, Vec3 cam) {
@@ -281,10 +323,14 @@ public final class WormMoveFx {
         }
         switch (e.kind()) {
             case WormMoves.BLAST -> WormArt.blast(SINK, x, y, z, e.ax(), e.az(), e.size(), age, e.life(), e.seed());
-            case WormMoves.CRACK -> WormArt.crack(SINK, x, y, z, e.ax(), e.az(), e.bx(), e.size(), age, e.life(), e.seed());
-            case WormMoves.FRACTURE -> WormArt.fracture(SINK, x, y, z, e.ax(), e.az(), e.size(), age, e.life(), e.seed());
+            case WormMoves.FANGS -> WormArt.fangs(SINK, x, y, z, e.size(), WormMoves.FANGS_SNAP, age, e.life(), e.seed());
+            case WormMoves.PIT -> WormArt.pit(SINK, x, y, z, e.size(), e.bx(), age, e.life(), e.seed());
             case WormMoves.ERUPTION -> WormArt.eruption(SINK, x, y, z, e.size(), age, e.life(), e.seed());
             case WormMoves.WAVE -> WormArt.wave(SINK, x, y, z, e.size(), Math.max(1.0, e.bx()), age, e.life(), e.by() > 0.5, e.seed());
+            // the jaws face the way the body faces, a little down onto what they bite
+            case WormMoves.SNAP -> WormArt.snap(SINK, x, y, z, e.ax(), -0.25, e.az(), e.size(), age, e.life(), e.seed());
+            case WormMoves.LASH -> WormArt.lash(SINK, x, y, z, e.ax(), e.az(), e.bx(), age, e.life(), e.seed());
+            case WormMoves.GUST -> WormArt.gust(SINK, x, y, z, e.size(), age, e.life(), e.seed());
             default -> {
             }
         }

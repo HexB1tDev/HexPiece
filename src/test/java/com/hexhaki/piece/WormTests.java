@@ -23,8 +23,9 @@ import java.util.zip.ZipFile;
  * The SandWorm. Its bubble keeps one body in sight at every tick and closes and bursts round the right one; its slithers always add
  * to one and play at a sane pace; the baked model carries every labelled clip at the length the form's table gives, every move's
  * strike inside its clip, every pose finite, lying on the ground and standing as tall as the camera and the effects assume. Its
- * moves keep the reach and the cooldowns of its design, and it is the slowest of the forms. Every human move's clip, hand move and
- * energy cost is there.
+ * moves keep the reach and the cooldowns of its design: quick to strike (every clip entered past its slow opening still strikes
+ * after it begins, within a second and a half of the key), short cooldowns, a pace over a player's own. Only what fits its maw is
+ * swallowed. Every human move's clip, hand move and energy cost is there.
  */
 public final class WormTests {
     private WormTests() {
@@ -43,10 +44,11 @@ public final class WormTests {
             Check.that(zip.getEntry("assets/hexhaki/textures/item/worm_worm_no_mi.png") != null
                 && zip.getEntry("assets/hexhaki/models/item/worm_worm_no_mi.json") != null
                 && zip.getEntry("assets/hexhaki/textures/piece/sandworm/sandworm.png") != null, "the SandWorm's icon, item model and atlas");
-            for (String clip : new String[] {"worm_attract", "worm_rupture"}) {
+            for (String clip : new String[] {"worm_attract", "worm_fangs"}) {
                 Check.that(zip.getEntry("assets/hexhaki/player_animation/" + clip + ".json") != null, clip + ": its player clip");
                 Check.that(com.hexhaki.piece.style.HandMoves.moves(clip), clip + ": its first-person hand move");
             }
+            Check.that(zip.getEntry("assets/hexhaki/player_animation/worm_rupture.json") == null, "the old Subterranean Rupture's clip is gone");
             try (InputStream in = zip.getInputStream(zip.getEntry("assets/hexhaki/sandworm/sandworm.sry"))) {
                 model(DragonModel.read(in));
             }
@@ -87,7 +89,7 @@ public final class WormTests {
             && !WormForm.shown(WormForm.HUMAN, 0.0F) && !WormForm.humanHidden(WormForm.HUMAN, 0.0F), "the SandWorm, or the human");
     }
 
-    /** The slithers' weights and pace over every speed it can go (under the ground at twice its pace the fastest). */
+    /** The slithers' weights and pace over every speed it can go (under the ground at three times a player's pace the fastest). */
     static void gaits() {
         float[] w = new float[3];
         for (float speed = 0.0F; speed <= 1.0F; speed += 0.0025F) {
@@ -108,24 +110,80 @@ public final class WormTests {
         WormForm.aimEye(0.0, 0.0, 0.0, 0.0F, eye);
         Check.that(eye[1] > WormForm.HEIGHT && eye[2] > 0.0 && Math.abs(eye[0]) < 1.0E-9,
             "the aim's eye over its skull, ahead along its facing (+z at yaw 0)");
-        Check.that(com.hexhaki.piece.server.WormServer.SPEED < 0.0
-            && com.hexhaki.piece.server.WormServer.SPEED < com.hexhaki.piece.server.BakoServer.SPEED,
-            "the slowest of the forms: under a player's own pace and the Bakotsu's");
+        Check.that(com.hexhaki.piece.server.WormServer.SPEED > 0.0, "a pace over a player's own on the ground");
     }
 
-    /** Its moves' reach and cooldowns as its design gives them. */
+    /** Its moves' reach, timing and cooldowns as its design gives them. */
     static void reach() {
         Check.that(WormMoves.ATTRACT_REACH == 20.0, "Abyssal Attraction: a 20-block cone");
-        Check.that(WormMoves.RUPTURE_STEPS * WormMoves.RUPTURE_STEP == 25.0 && WormMoves.RUPTURE_WIDE == 5.0,
-            "Subterranean Rupture: 25 blocks long, 5 wide");
-        Check.that(WormMoves.DEVOUR_REACH == 40.0 && WormMoves.DEVOUR_MOST == 120 && WormForm.TICKS[WormForm.DEVOUR_CHARGE] == 50,
-            "Abyssal Devourer: a 40-block cone, held up to 6 s after a 2.5 s charge");
-        Check.that(WormMoves.HORROR_MOST == 160 && WormMoves.HORROR_RADIUS == 8.0,
-            "Subterranean Horror: up to 8 s under the ground, an 8-block eruption");
-        Check.that(WormMoves.SLAM_RADIUS == 15.0 && WormMoves.SLAM_STUN == 40 && WormForm.SLAM_CHARGE == 70,
-            "Cataclysmic Body Slam: 15 blocks, a 2 s stun, after a 3.5 s charge");
-        Check.that(WormMoves.ATTRACT_COOL == 300 && WormMoves.RUPTURE_COOL == 400 && WormMoves.DEVOUR_COOL == 600
-            && WormMoves.HORROR_COOL == 500 && WormMoves.SLAM_COOL == 800, "the cooldowns: 15, 20, 30, 25 and 40 s");
+        Check.that(WormMoves.FANGS_RANGE == 28.0 && WormMoves.FANGS_RADIUS == 4.5, "Sandworm Fangs: up to 28 blocks off, 4.5 round");
+        Check.that(WormMoves.DEVOUR_REACH == 40.0 && WormMoves.DEVOUR_MOST == 100, "Abyssal Devourer: a 40-block cone, held up to 5 s");
+        Check.that(WormMoves.DIVE_MOST == 200 && WormMoves.BREACH_RADIUS == 8.0, "Sand Dive: up to 10 s under the ground, an 8-block breach");
+        Check.that(WormMoves.SLAM_RADIUS == 15.0 && WormMoves.SLAM_STUN == 40, "Cataclysmic Body Slam: 15 blocks, a 2 s stun");
+        Check.that(WormMoves.AMBUSH_RANGE == 32.0 && WormMoves.AMBUSH_RADIUS == 12.0 && WormMoves.AMBUSH_PULL == 30,
+            "Abyssal Ambush: up to 32 blocks off, a whirlpool 12 round pulling for 1.5 s");
+        Check.that(WormMoves.ATTRACT_COOL == 140 && WormMoves.FANGS_COOL == 160 && WormMoves.DEVOUR_COOL == 240
+            && WormMoves.DIVE_COOL == 120 && WormMoves.SLAM_COOL == 280 && WormMoves.AMBUSH_COOL == 600,
+            "the cooldowns: 7, 8, 12, 6, 14 and 30 s");
+        // every clip entered past its opening: the entry before the strike, and the strike within a second and a half of the key
+        int[][] entered = {{WormForm.BITE, WormMoves.BITE_FROM, WormForm.BITE_AT}, {WormForm.TAIL_LEFT, WormMoves.LASH_FROM, WormForm.LASH_AT},
+            {WormForm.DEVOUR_CHARGE, WormMoves.DEVOUR_FROM, WormForm.TICKS[WormForm.DEVOUR_CHARGE]},
+            {WormForm.HORROR_DIVE, WormMoves.DIVE_FROM, WormForm.UNDER_AT}, {WormForm.BODY_SLAM, WormMoves.SLAM_FROM, WormForm.SLAM_AT}};
+        for (int[] e : entered) {
+            Check.that(e[1] >= 0 && e[1] < e[2] && e[1] < WormForm.TICKS[e[0]], WormForm.CLIPS[e[0]] + ": entered before its strike");
+            Check.that(e[2] - e[1] <= 30, WormForm.CLIPS[e[0]] + ": strikes " + (e[2] - e[1]) + " ticks after the key");
+        }
+        Check.that(WormMoves.BITE_LOCK > WormForm.BITE_AT - WormMoves.BITE_FROM && WormMoves.LASH_LOCK > WormForm.LASH_AT - WormMoves.LASH_FROM,
+            "the bite and the lash hold the keys past their strikes");
+        Check.that(WormMoves.FANGS_SNAP > 0 && WormMoves.FANGS_SNAP < 10, "the fangs snap shut soon after they burst out");
+        Check.that(com.hexhaki.piece.server.WormBelly.HELD == 60 && com.hexhaki.piece.server.WormBelly.WIDE == 2.0
+            && com.hexhaki.piece.server.WormBelly.TALL == 3.5, "swallowed for 3 s; only what fits the maw");
+        // its messages: every kind its own, all inside the SandWorm's range (client/sandworm/WormFx takes 640 to 679)
+        int[] kinds = {com.hexhaki.piece.server.WormServer.PHASE, com.hexhaki.piece.server.WormServer.CLIP, WormMoves.VORTEX, WormMoves.BLAST,
+            WormMoves.FANGS, WormMoves.PIT, WormMoves.ERUPTION, WormMoves.WAVE, WormMoves.GLOW, WormMoves.BOLT, WormMoves.SNAP, WormMoves.LASH,
+            WormMoves.GUST};
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (int k : kinds) {
+            Check.that(k >= 640 && k < 680 && seen.add(k), "the SandWorm's message " + k + ": its own, inside 640 to 679");
+        }
+        Check.that(WormMoves.LASH_OUT >= 10.0, "the tail lash's sand reaches out " + WormMoves.LASH_OUT + " blocks along the flank");
+        // the bite's strike: the skull reared up as the maw gapes, driven down onto the bite, still before and after
+        Check.that(WormForm.strike(WormForm.BITE, 0.0F) == 0.0F && WormForm.strike(WormForm.BITE, 13.0F) > 15.0F
+            && WormForm.strike(WormForm.BITE, WormForm.BITE_AT) < -10.0F && Math.abs(WormForm.strike(WormForm.BITE, WormForm.BITE_AT + 10.0F)) < 0.5F
+            && WormForm.strike(WormForm.SLITHER, 10.0F) == 0.0F, "the lunge bite rears the skull and drives it down onto the bite");
+    }
+
+    /**
+     * Where the tail's tip lies across the body (model units, the model's own x: placed facing its way, the model's -x lies on its left)
+     * {@code ticks} into {@code clip}: the rest vertex furthest back, skinned.
+     */
+    static float tailSide(DragonModel m, int clip, float ticks) {
+        int bestPart = 0;
+        int bestVertex = 0;
+        float back = -Float.MAX_VALUE;
+        DragonPose rest = new DragonPose(m);
+        rest.rest();
+        rest.solve();
+        for (int p = 0; p < m.parts.length; p++) {
+            float[] pos = new float[m.parts[p].vertices() * 3];
+            rest.skin(m.parts[p], pos, new float[pos.length]);
+            for (int v = 0; v < m.parts[p].vertices(); v++) {
+                if (pos[v * 3 + 2] > back) {
+                    back = pos[v * 3 + 2];
+                    bestPart = p;
+                    bestVertex = v;
+                }
+            }
+        }
+        WormForm.Motion mo = new WormForm.Motion();
+        mo.action = clip;
+        mo.actionTicks = ticks;
+        mo.actionWeight = 1.0F;
+        DragonPose pose = new DragonPose(m);
+        WormForm.pose(m, pose, mo, ticks / 20.0F);
+        float[] pos = new float[m.parts[bestPart].vertices() * 3];
+        pose.skin(m.parts[bestPart], pos, new float[pos.length]);
+        return pos[bestVertex * 3];
     }
 
     /** The baked model: its clips, their lengths, the strikes inside them, and every pose lying on the ground. */
@@ -145,6 +203,12 @@ public final class WormTests {
             && WormForm.LASH_AT < WormForm.TICKS[WormForm.TAIL_LEFT] && WormForm.LASH_AT < WormForm.TICKS[WormForm.TAIL_RIGHT],
             "every move strikes inside its own clip");
         Check.that(m.bone("Skull") >= 0, "the skull the look turns");
+        // the lash throws its sand the way the tail whips (server/WormMoves.use): tail_left winds the tail up on the left and whips it
+        // across to the right, tail_right the other way
+        Check.that(tailSide(m, WormForm.TAIL_LEFT, WormForm.LASH_AT - 5) < -2.0F && tailSide(m, WormForm.TAIL_LEFT, WormForm.LASH_AT + 1) > 2.0F,
+            "tail_left whips the tail from the left across to the right");
+        Check.that(tailSide(m, WormForm.TAIL_RIGHT, WormForm.LASH_AT - 5) > 2.0F && tailSide(m, WormForm.TAIL_RIGHT, WormForm.LASH_AT + 1) < -2.0F,
+            "tail_right whips the tail from the right across to the left");
         DragonPose pose = new DragonPose(m);
         WormForm.Motion mo = new WormForm.Motion();
         double lowest = Double.MAX_VALUE;

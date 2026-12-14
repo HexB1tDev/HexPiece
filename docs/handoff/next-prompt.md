@@ -2,8 +2,8 @@ Continue HexPiece. Repo HexB1tDev/HexPiece, branch claude/nice-bell-gam7qf.
 
 Start:
 - Fetch first. Another session may be working too: take the newest branch by its last commit (git branch -a --sort=-committerdate).
-- Read that branch's newest handoff before anything. Today that is docs/handoff/next-ai-6.1.0.md (its sections 5 and 6 hold THE
-  CREDIT RULE and POINT ONE in full); then next-ai-6.0.9.md, next-ai-6.0.8.md, next-ai-6.0.7.md, next-ai-6.0.6.md, next-ai-6.0.5.md, next-ai-6.0.4.md, next-ai-6.0.3.md, next-ai-6.0.2.md, next-ai-6.0.1.md, next-ai-6.0.0.md,
+- Read that branch's newest handoff before anything. Today that is docs/handoff/next-ai-6.1.1.md (its sections 5 and 6 hold THE
+  CREDIT RULE and POINT ONE in full) and docs/handoff/yokai-plan.md; then next-ai-6.1.0.md, next-ai-6.0.9.md, next-ai-6.0.8.md, next-ai-6.0.7.md, next-ai-6.0.6.md, next-ai-6.0.5.md, next-ai-6.0.4.md, next-ai-6.0.3.md, next-ai-6.0.2.md, next-ai-6.0.1.md, next-ai-6.0.0.md,
   next-ai-5.9.9.md, next-ai-5.9.8.md, next-ai-5.9.7.md, next-ai-5.9.6.md, next-ai-5.9.5.md, next-ai-5.9.4.md, next-ai-5.9.3.md,
   next-ai-5.9.2.md, next-ai-5.8.6.md and the handoffs it lists (next-ai-5.7.2.md is the full one).
 - Follow CLAUDE.md to the letter. Answer HexB1tDev in English.
@@ -37,12 +37,29 @@ Where things stand:
   in ShipyardServer.refused, FleetShip.takeStation, FleetServer.sleep, ShipStrikes and FleetShot, and FleetShip.held (an owner-away
   ship with no player aboard lies at anchor, out of the whirlpools' reach). Immortality and logging back in aboard were already
   there (5.4.8) (next-ai-6.0.9.md sections 1 and 2).
-- 6.1.0 is pushed with its release notes and handoff: check that its Build and Release runs ended green; if not, fix that first.
-  HexB1tDev supplied the Grand Line Wardrobe (one Blockbench project, 48 outfits: hats, capes and cloaks, fur and feather coats,
+- 6.1.0 (Build and Release green, `24e16ba`): HexB1tDev supplied the Grand Line Wardrobe (one Blockbench project, 48 outfits: hats, capes and cloaks, fur and feather coats,
   jackets and vests, robes), kept unaltered in input/wardrobe/. tools/wardrobe_bake.py bakes it beside the first wardrobe (cubes and
   meshes, limb groups by side, slim sleeves for the Alex fit, normals found again); PieceArmor has the 48 pieces (creative tab only)
   (next-ai-6.1.0.md sections 1 and 2).
-- The version after 6.1.0 is 6.1.1.
+- 6.1.1 is pushed with its release notes and handoff: check that its Build and Release runs ended green; if not, fix that first.
+  HexB1tDev asked for the yokai fruits to be drastically reimagined (abilities, playability, looks: unfun, bad-looking and unused, when
+  as Mythical fruits they should be insanely fun). 6.1.1 rebuilt the SandWorm as an ambush predator: server/WormBelly swallows bodies
+  whole (held 3 s, spat out far), every clip entered past its slow opening (WormServer.clip(player, clip, from)), Sandworm Fangs (C) in
+  place of the ground-tracing Subterranean Rupture, Sand Dive (C in the form) with its breach, the new Abyssal Ambush (B), short
+  cooldowns, a pace over a player's, new WormArt fangs, pit and mound (next-ai-6.1.1.md section 2, docs/handoff/yokai-plan.md).
+  HexB1tDev rejected the first pass (the human vortex's throat as big as the player and beside them; the transformed worm's moves not
+  reworked visually), so 6.1.1 also redrew the form for the rider's own view: a palm-sized vortex throat, the maw's funnel level and
+  wider, the bite's skull strike and jaw snap, the tail lash flinging sand off the flank it whips toward, the dive's crown fin, the
+  breach's hollow crown of sand, the slam's gust. tools/preview/WormPreview renders the form from the game's own camera: judge every
+  form move there first (next-ai-6.1.1.md sections 2 and 4).
+- The Bakotsu (6.1.2) is half done and parked in docs/handoff/bakotsu-6.1.2-wip.patch (made on 6.1.1's commit; `git apply` it; it
+  compiles). Done in it: every ground tracer removed, Nusjuro's dash-and-freeze (Phantom Rush and the gallop's trample freeze, then
+  the cut lands and breaks the ice), Glacial Slash in place of Glacial Rupture (a freezing crescent thrown along the full look),
+  Death's Gallop running on the air with the look (no fall damage in the form), the form's clips entered past their openings, short
+  cooldowns, new texts and clips. Still to do: BakoArt.slash flying along the full look as a true 3D blade, BakoArt.cut and
+  BakoArt.chill and their cases in BakoMoveFx, renders of the human and of the form from the Bakotsu's own game camera, tests, release
+  notes, the full build (next-ai-6.1.1.md section 2.9 lists all of it).
+- The version after 6.1.1 is 6.1.2.
 
 HexB1tDev's standing request: every fighting style redone, M1s and M2s rethought, from web references of ONE PIECE, never invented,
 done with care. Black Leg, Six Powers and Iron Fist are done; HexB1tDev's next job is polishing those three styles. The Swordsman's
@@ -65,19 +82,39 @@ HexB1tDev's rules (CLAUDE.md, under POINT ONE): no black manga impact lines on a
 floor as a trail: moves are often thrown in midair); cutscenes stay in the third person. Storm Leg's blade flies belly first
 (next-ai-5.9.8.md section 1). The camera must stay easy to control.
 
-NEXT (next-ai-6.1.0.md section 3):
-1. The yokai fruits, reimagined (HexB1tDev's request, not started): the Itsumade, the Bakotsu and the Sand Worm are unfun to use and
-   look bad; as Mythical fruits they should be among the most fun in the mod. Audit each one's moves, form, controls and look; find
-   references (WebSearch); redesign each moveset under POINT ONE; render and judge every move; one version per push.
-2. Whatever HexB1tDev says of 6.1.0's outfits, of 6.0.9's crew ships (next-ai-6.0.9.md section 3), of 6.0.8's whirlpools, storms and
+BOSSES (HexB1tDev, a standing rule from now on): grab moves, stuns, the Conqueror's Haki and anything that pushes or moves a body do
+NOT affect the bosses: the Kraken (and its tentacles), the dragon and the sea beasts. They still take damage, but no move throws,
+pulls, carries, swallows, freezes, locks, holds, grabs, slows to a standstill or stuns them. Build one guard every move goes through
+(LegendBoss, the sea beasts) and a test that walks every call site that moves, holds, freezes or stuns a body, so no move, old or new,
+forgets it (next-ai-6.1.1.md section 1, item 2).
+
+NEXT (next-ai-6.1.1.md section 3):
+1. Check 6.1.1's Build and Release runs ended green; fix first if not.
+2. The bosses' guard above, before the Bakotsu ships.
+3. The yokai fruits, reimagined (HexB1tDev's request, in progress): the Sand Worm is done (6.1.1); finish the Bakotsu (6.1.2) from the
+   parked patch, then the Itsumade (6.1.3), on docs/handoff/yokai-plan.md's lines: every charge under a second, cooldowns in Gura's
+   range, speed first, no ground tracers; redesign under POINT ONE; render and judge every move from the game's own camera (as
+   tools/preview/WormPreview does for the worm); one version per push.
+4. ONLY AFTER the yokai fruits are judged fun and ready to play, and not before (HexB1tDev's order; next-ai-6.1.1.md section 1,
+   item 3):
+   - The Phoenix reworked once more: moves more fun; flying more fun and cooler, transformed and half-transformed: less like creative
+     flight, more like a fun elytra (momentum, diving builds speed, banking, climbing trades it back), not taken too literally.
+   - The Ice fruit (Hie Hie no Mi): moves more fun, better looking, more sought after. The Ice Saber is removed entirely and replaced
+     by another move. References: Aokiji, above all his fight with Garp (WebSearch).
+   - The Gura Gura no Mi: flashier moves; better, more realistic cracks in the air (like a shattered mirror, with a better fade out);
+     its Z (Shima Yurashi, held) keeps the player still while held. Then new flashier sounds for it, with reverb and heavy bass.
+   - The String fruit (Ito Ito no Mi): a better X (Overheat, the heated string); a more violent release: a more fiery string and a
+     ball of strings forming in front of the palm, with better effects.
+   One version per push, rendered and judged, under POINT ONE.
+5. Whatever HexB1tDev says of 6.1.1's SandWorm, of 6.1.0's outfits, of 6.0.9's crew ships (next-ai-6.0.9.md section 3), of 6.0.8's whirlpools, storms and
    slower ships (the knobs are in next-ai-6.0.8.md section 3), of 6.0.7's quieter world (next-ai-6.0.7.md section 2.4) and of 6.0.6's
    styles. The sounds are fine: do not change them unless asked. Anything drawn over the sea must be opaque (next-ai-6.0.8.md
    section 2.2).
-3. More polish on Black Leg, Six Powers and Iron Fist if asked (next-ai-6.0.6.md section 3 lists where to look first). Keep every
+6. More polish on Black Leg, Six Powers and Iron Fist if asked (next-ai-6.0.6.md section 3 lists where to look first). Keep every
    hit tick. Render and judge every change; one version per push.
-4. The questions still waiting on HexB1tDev (next-ai-5.9.4.md section 2, item 3).
-5. Keep rewriting the request-quoting comments as neutral design notes as files are touched.
-6. The fleet: keep testing crews and pets on every hull. Never let a body stand in her planks or float on her.
+7. The questions still waiting on HexB1tDev (next-ai-5.9.4.md section 2, item 3).
+8. Keep rewriting the request-quoting comments as neutral design notes as files are touched.
+9. The fleet: keep testing crews and pets on every hull. Never let a body stand in her planks or float on her.
 
 THE CREDIT RULE (CLAUDE.md; repeat it in every handoff and next prompt):
 - HexPiece is HexB1tDev's mod. Everything published (release notes, README, LEGAL.md, CREDITS.md, commits, mods.toml, in-game text)
