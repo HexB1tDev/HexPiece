@@ -809,13 +809,6 @@ public final class UoMoves {
             }
             Vec3 to = from.m_82549_(way.m_82490_(out));
             this.last = to;
-            if (this.sweep > 0.0F && this.age % ItsuMoves.SWEEP_FIRE_EVERY == 0) {
-                BlockHitResult ground = this.level.m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
-                    this.user));
-                if (ground.m_6662_() == HitResult.Type.BLOCK) {
-                    ItsuMoves.groundFire(this.user, ground.m_82450_()); // after 4.8.2: Calamity Sweep's black fire left where it strikes
-                }
-            }
             if (this.age % 4 == 0) {
                 Pierce.hurt(this.user, this.level, from, to, this.width * 0.9, this.damage, way, 0.5 * this.knock, 120,
                     com.hexhaki.piece.style.Hit.Weight.MEDIUM);
@@ -922,9 +915,6 @@ public final class UoMoves {
                 Impact.quake(this.level, to, radius * 4.0 + 10.0, (float) Math.min(1.0, 0.3 + this.width / 10.0), 12);
                 com.hexhaki.piece.PieceSounds.playAt(this.user, to.f_82479_, to.f_82480_, to.f_82481_, UoSounds.EXPLODE, 2.5F + this.charge,
                     0.85F);
-            }
-            if (this.sweep > 0.0F && hit && this.age % ItsuMoves.SWEEP_FIRE_EVERY == 0) {
-                ItsuMoves.groundFire(this.user, to); // after 4.8.2: Calamity Sweep's black fire left where it strikes
             }
             if (this.age % 4 != 0 && this.age % 6 != 0) {
                 return false;

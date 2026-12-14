@@ -208,14 +208,10 @@ public final class ItsuFx {
                 m.kind() == ItsuMoves.FIREBALL ? FIREBALL_LIFE : HIT_LIFE, m.user()});
             return;
         }
-        // after 4.8.2: the new moves' fire (itsumade/ItsuOmen): a burst leaping on, the black fire left on the ground, the eruption, the
-        // skin gathering (following its Itsumade) and the nova; the swept beam's new way
+        // the form's later moves' fire (itsumade/ItsuOmen): a burst leaping on, the eruption, the skin gathering (following its
+        // Itsumade) and the nova; the swept beam's new way
         if (m.kind() == ItsuMoves.EMBER_CHAIN) {
             OMENS.add(new double[] {1, m.x(), m.y(), m.z(), m.ax(), m.ay(), m.az(), clock, m.ticks(), m.id(), 0, m.user()});
-            return;
-        }
-        if (m.kind() == ItsuMoves.GROUND_FIRE) {
-            OMENS.add(new double[] {2, m.x(), m.y(), m.z(), 0, 0, 0, clock, m.ticks(), m.id() * 7 + m.user(), m.size(), m.user()});
             return;
         }
         if (m.kind() == ItsuMoves.PLUNGE) {
@@ -1212,7 +1208,6 @@ public final class ItsuFx {
         double z = f[3] - camera.f_82481_;
         switch ((int) f[0]) {
             case 1 -> com.hexhaki.piece.itsumade.ItsuOmen.chain(SINK, x, y, z, x + f[4], y + f[5], z + f[6], k, now, seed);
-            case 2 -> com.hexhaki.piece.itsumade.ItsuOmen.groundFire(SINK, x, y, z, f[10], k, now, seed);
             case 3 -> com.hexhaki.piece.itsumade.ItsuOmen.eruption(SINK, x, y, z, f[10], k, now, seed);
             case 4 -> {
                 // the skin gathering round its Itsumade's body (followed as it moves)

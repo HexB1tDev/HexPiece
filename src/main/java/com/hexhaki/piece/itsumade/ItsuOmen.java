@@ -28,7 +28,6 @@ public final class ItsuOmen {
     public static final double BURST_LIFE = 14.0;
     public static final double CHAIN_LIFE = 8.0;
     public static final double ERUPT_LIFE = 40.0;
-    public static final double GROUND_LIFE = 70.0;
     public static final int REBIRTH_GATHER = 12;
     public static final double NOVA_LIFE = 18.0;
 
@@ -160,30 +159,6 @@ public final class ItsuOmen {
     }
 
     // ------------------------------------------------------------------------------------------------------ V: Calamity Sweep
-
-    /**
-     * Black fire left burning on the ground at (x, y, z) where the swept beam passed, {@code k} 0 to 1 of {@link #GROUND_LIFE}: tongues of
-     * black flame licking up out of a glowing scorch, embers rising, dying down.
-     */
-    public static void groundFire(FireMesh.Sink sink, double x, double y, double z, double size, double k, double time, int seed) {
-        if (k >= 1.0) {
-            return;
-        }
-        double in = clamp(k * 8.0);
-        double fade = k < 0.6 ? 1.0 : 1.0 - (k - 0.6) / 0.4;
-        double a = in * fade;
-        ItsuArt.ring(sink, x, y + 0.05, z, 0.0, 1.0, 0.0, size * 1.1, size * 0.9, ORANGE, 0x26112E, 0.55 * a);
-        for (int i = 0; i < 3; i++) {
-            double life = 9.0 + 3.0 * FireMesh.rand(seed, i);
-            double t = ((time + life * FireMesh.rand(seed, i + 5)) % life) / life;
-            double ox = (FireMesh.rand(seed, i + 10) - 0.5) * size;
-            double oz = (FireMesh.rand(seed, i + 15) - 0.5) * size;
-            double r = size * 0.55 * (1.0 - 0.6 * t);
-            black(sink, x + ox, y + r * 0.5 + t * size * 1.8, z + oz, r * a, 0.0, 1.0, 0.0, 1.4, 0.9 * a, time * 1.3 + i, seed * 7 + i);
-        }
-        double t = (time * 0.07 + FireMesh.rand(seed, 30)) % 1.0;
-        FireMesh.streak(sink, x, y + 0.3 + t * size * 2.4, z, 0.0, 1.0, 0.0, 0.35, 0.04, EMBER, a * (1.0 - t));
-    }
 
     // ------------------------------------------------------------------------------------------------------ B: Ill Omen Rebirth
 

@@ -51,14 +51,13 @@ public final class ItsuMoves {
     public static final int EMBER = 467;
     public static final int EMBER_HIT = 468;
     /**
-     * After 4.8.2 (the owner, of its form: "create ability replacements like you did to Phoenix"; asked, they chose): Ill Omen Swarm's
-     * burst leaping to the next foe (x, y, z from, a to it); Calamity Sweep's beam turned (a its way now) and the black fire it leaves on
-     * the ground (x, y, z; ticks); Death's Plunge's eruption where the one it hurled comes down (size its radius); Ill Omen Rebirth (bx 0
-     * the skin gathering, ticks; 1 the nova, size its radius). Their fire: itsumade/ItsuOmen.
+     * The form's later moves' messages: Ill Omen Swarm's burst leaping to the next foe (x, y, z from, a to it); Calamity Sweep's beam
+     * turned (a its way now); Death's Plunge's eruption where the one it hurled comes down (size its radius); Ill Omen Rebirth (bx 0 the
+     * skin gathering, ticks; 1 the nova, size its radius). Their fire: itsumade/ItsuOmen. (471, the sweep's fire left on the ground, is
+     * retired: nothing is drawn along the ground.)
      */
     public static final int EMBER_CHAIN = 469;
     public static final int BEAM_AIM = 470;
-    public static final int GROUND_FIRE = 471;
     public static final int PLUNGE = 472;
     public static final int REBIRTH = 473;
 
@@ -91,7 +90,7 @@ public final class ItsuMoves {
     /** Ticks between two embers' hurts on one body (each one still sets it burning): about 15 a second at most, never the whole stream. */
     static final int EMBER_HURT_EVERY = 3;
     static final int EMBER_BURN = 4;
-    static final int EMBER_COOL = 300;
+    static final int EMBER_COOL = 140;
     /**
      * After 4.8.2, Ill Omen Swarm (the owner chose it for X: "Devil Embers made better: the jaws spit black-and-orange ember wisps that
      * curve and home in on foes in a swarm, each bursting in black flame, the bursts chaining between foes close together"): a wisp a
@@ -121,19 +120,12 @@ public final class ItsuMoves {
     static final float PLUNGE_HURT = 18.0F;
     public static final double PLUNGE_RADIUS = 5.0;
     static final int PLUNGE_WATCH = 40;
-    static final int PLUNGE_COOL = 220;
+    static final int PLUNGE_COOL = 120;
     /**
-     * After 4.8.2, Calamity Sweep (the owner chose it for V: "Yokai Beam made better: once it fires you can steer it (slowly) across the
-     * ground, carving a line of eruptions and black fire wherever it passes, ending in the great explosion"): how fast it may be turned
-     * (degrees a tick), the black fire it leaves (every {@link #SWEEP_FIRE_EVERY} ticks where it strikes: burning {@link #GROUND_LIFE}
-     * ticks, {@link #GROUND_HURT} every {@link #GROUND_EVERY} to whoever stands within {@link #GROUND_RADIUS}).
+     * Calamity Sweep: how fast the beam may be turned (degrees a tick). It lives in the air on its own line: what it strikes burns and
+     * bursts where it is struck, and nothing is left along the ground behind it.
      */
     public static final float SWEEP_TURN = 1.6F;
-    static final int SWEEP_FIRE_EVERY = 3;
-    static final int GROUND_LIFE = 70;
-    static final int GROUND_EVERY = 10;
-    static final double GROUND_RADIUS = 2.2;
-    static final float GROUND_HURT = 1.5F;
     /**
      * After 4.8.2, Ill Omen Rebirth (the owner chose it for B: "It sheds its burning skin in a nova of black fire that throws everyone
      * back, and regenerates its wounds (the Gorosei's regeneration)"): the skin gathering (ticks: the wings raised, as Wind Gust's),
@@ -145,11 +137,11 @@ public final class ItsuMoves {
     static final double REBIRTH_KNOCK = 3.0;
     static final float REBIRTH_HEAL = 0.35F;
     static final int REBIRTH_REGEN = 120;
-    static final int REBIRTH_COOL = 900;
+    static final int REBIRTH_COOL = 600;
     /** Yokai Beam: the charge (ticks for full, the least), and the beam's reach, width and life by the charge. */
     static final int BEAM_FULL = 80;
     static final int BEAM_LEAST = 8;
-    static final int BEAM_COOL = 240;
+    static final int BEAM_COOL = 160;
 
     static final class State {
         long gustAt = -1;
@@ -164,7 +156,6 @@ public final class ItsuMoves {
         final Map<Integer, Long> emberHurt = new HashMap<>();
         /** After 4.8.2: Death's Plunge under way (null: none); the black fire Calamity Sweep left burning; Ill Omen Rebirth's nova due. */
         Plunge plunge;
-        final java.util.List<double[]> fires = new java.util.ArrayList<>();
         long rebirthAt = -1;
     }
 
@@ -251,10 +242,11 @@ public final class ItsuMoves {
         long held = player.m_9236_().m_46467_() - s.chargeFrom;
         s.chargeFrom = -1;
         ItoMoves.fx(player, CHARGE, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0);
-        if (held < BEAM_LEAST || !form(player)) {
+        if (!form(player)) {
             return;
         }
-        float charge = (float) Math.min(1.0, held / (double) BEAM_FULL);
+        // a tap fires at once at the least charge; holding only makes it longer and hotter
+        float charge = (float) Math.min(1.0, Math.max(held, BEAM_LEAST) / (double) BEAM_FULL);
         cool(player, ItsuKit.YOKAI_BEAM, BEAM_COOL);
         yokaiBeam(player, charge);
     }
@@ -598,32 +590,6 @@ public final class ItsuMoves {
         ItoMoves.sound(player, heart, com.hexhaki.piece.dragon.UoSounds.BLAST, 3.0F, 0.6F);
     }
 
-    /** After 4.8.2: Calamity Sweep's black fire left on the ground at {@code at} (burning GROUND_LIFE ticks). */
-    static void groundFire(ServerPlayer player, Vec3 at) {
-        State s = state(player);
-        long now = player.m_9236_().m_46467_();
-        s.fires.add(new double[] {at.f_82479_, at.f_82480_, at.f_82481_, now + GROUND_LIFE});
-        ItoMoves.fx(player, GROUND_FIRE, s.fires.size(), at, Vec3.f_82478_, 0, 0, 1.4, GROUND_LIFE);
-    }
-
-    /** The black fire left burning: whoever stands in it burnt every GROUND_EVERY ticks; burnt out ones forgotten. */
-    static void fires(ServerPlayer player, ServerLevel level, State s, long now) {
-        s.fires.removeIf(f -> now >= f[3]);
-        if (now % GROUND_EVERY != 0) {
-            return;
-        }
-        for (double[] f : s.fires) {
-            Vec3 at = new Vec3(f[0], f[1], f[2]);
-            for (LivingEntity body : level.m_6443_(LivingEntity.class, UoMoves.box(at, at).m_82400_(GROUND_RADIUS + 1.0),
-                b -> b != player && b.m_6084_() && !b.m_5833_() && FruitUtil.foe(player, b))) {
-                if (body.m_20182_().m_82554_(at) <= GROUND_RADIUS + body.m_20205_() * 0.5) {
-                    MaguMoves.hurt(player, body, GROUND_HURT);
-                    body.m_20254_(3);
-                }
-            }
-        }
-    }
-
     /** C: Enormous Bite (after 4.8.2: Death's Plunge's snap when no one is aimed at). */
     static void bite(ServerPlayer player, long now) {
         State s = state(player);
@@ -732,9 +698,6 @@ public final class ItsuMoves {
         }
         if (s.plunge != null) {
             plungeTick(player, level, s, now);
-        }
-        if (!s.fires.isEmpty()) {
-            fires(player, level, s, now);
         }
         if (s.rebirthAt >= 0 && now >= s.rebirthAt) {
             s.rebirthAt = -1;

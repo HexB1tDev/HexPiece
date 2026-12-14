@@ -61,8 +61,8 @@ warship with its breath, lets out the Conqueror's Haki and heals at once from an
 - **Cooldowns in Gura's range** (1 to 12 s, the heal and the storm longer): Wind Gust 2.5 s (kept), Ill Omen Swarm 15 s to 7 s, Death's
   Plunge 11 s to 6 s, Calamity Sweep 12 s to 8 s, Rebirth 45 s to 30 s; Gorosei Stare 8 s (kept), Enormous Presence 30 s to 15 s,
   Yokai Blast 10 s to 7 s, Thy Death 45 s to 20 s.
-- **The Gorosei's beam** is the fruit's signature: make it the best-looking beam in the mod (white-hot core, black and crimson flames
-  wrapped round it, the face's mouth glowing as it gathers), steerable, ships and bosses burnt where it crosses them (bosses are hurt,
-  never moved: boss/BossGuard).
+- **The Gorosei's beam** is the fruit's signature. It stays ONLY FIRE (HexB1tDev, 5.8.4: "there should be no black [shapes] in the
+  beam ... its ONLY FIRE"): its white core, yellow sheath and orange flame as 5.8.4 made them; a tap fires it at once; steerable;
+  ships and bosses burnt where it crosses them (bosses are hurt, never moved: boss/BossGuard).
 - Render and judge every form move from the game's own camera (a preview like tools/preview/BakoPreview for its model), one version per
   push, under POINT ONE.

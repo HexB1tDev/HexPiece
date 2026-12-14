@@ -2,8 +2,9 @@ Continue HexPiece. Repo HexB1tDev/HexPiece, branch claude/nice-bell-gam7qf.
 
 Start:
 - Fetch first. Another session may be working too: take the newest branch by its last commit (git branch -a --sort=-committerdate).
-- Read that branch's newest handoff before anything. Today that is docs/handoff/next-ai-6.1.3.md (its sections 5 and 6 hold THE
-  CREDIT RULE and POINT ONE in full) and docs/handoff/yokai-plan.md; then next-ai-6.1.2.md, next-ai-6.1.1.md, next-ai-6.1.0.md, next-ai-6.0.9.md, next-ai-6.0.8.md, next-ai-6.0.7.md, next-ai-6.0.6.md, next-ai-6.0.5.md, next-ai-6.0.4.md, next-ai-6.0.3.md, next-ai-6.0.2.md, next-ai-6.0.1.md, next-ai-6.0.0.md,
+- Read that branch's newest handoff before anything. Today that is docs/handoff/next-ai-6.1.4.md (its sections 6 and 7 hold THE
+  CREDIT RULE and POINT ONE in full; section 1 is HexB1tDev's whole list in order) and docs/handoff/yokai-plan.md; then
+  next-ai-6.1.3.md, next-ai-6.1.2.md, next-ai-6.1.1.md, next-ai-6.1.0.md, next-ai-6.0.9.md, next-ai-6.0.8.md, next-ai-6.0.7.md, next-ai-6.0.6.md, next-ai-6.0.5.md, next-ai-6.0.4.md, next-ai-6.0.3.md, next-ai-6.0.2.md, next-ai-6.0.1.md, next-ai-6.0.0.md,
   next-ai-5.9.9.md, next-ai-5.9.8.md, next-ai-5.9.7.md, next-ai-5.9.6.md, next-ai-5.9.5.md, next-ai-5.9.4.md, next-ai-5.9.3.md,
   next-ai-5.9.2.md, next-ai-5.8.6.md and the handoffs it lists (next-ai-5.7.2.md is the full one).
 - Follow CLAUDE.md to the letter. Answer HexB1tDev in English.
@@ -51,12 +52,19 @@ Where things stand:
   refuse the effects that slow or stun; every hold (freeze, swallow, grab, carry, pin, launch, knockdown, stagger, finisher, puppet,
   gate, slow, despair, the Conqueror's Haki) asks BossGuard.immovable at its door; BossTests.guard walks every server source file that
   holds a body (next-ai-6.1.2.md section 2.1).
-- 6.1.3 is pushed with its release notes and handoff: check that 6.1.2's and 6.1.3's Build and Release runs ended green; if not, fix
-  that first. 6.1.3 rebuilt the Bakotsu around speed (Nusjuro): every ground tracer out, Phantom Rush and the gallop's trample freeze
-  what they pass and the cut lands a moment later, Glacial Slash (a 3D blade of ice thrown along the full look), Death's Gallop on the
-  air, every form clip entered past its opening, short cooldowns, the cut and the chill drawn, the bite and the hoof slam reading from
-  the rider's view; tools/preview/BakoShots and BakoPreview (the form from its game camera) (next-ai-6.1.3.md section 2).
-- The version after 6.1.3 is 6.1.4.
+- 6.1.3 (Build and Release green, `e01443a`) rebuilt the Bakotsu around speed (next-ai-6.1.3.md section 2).
+- 6.1.4 is pushed with its release notes and handoff: check its Build and Release runs ended green; if not, fix that first. 6.1.4: the
+  Itsumade flies as a sky predator (itsumade/ItsuFlight, client/itsumade/ItsuFlightClient: heading swinging toward the look, cruise,
+  surge, dives and climbs, coasting to a hover), its beams fire on a tap, Calamity Sweep's fire along the ground is gone, shorter
+  cooldowns (next-ai-6.1.4.md section 2).
+- 6.1.5, the Phoenix, is READY: docs/handoff/phoenix-6.1.5.patch (its elytra-like flight for the bird and the winged human, shorter
+  cooldowns, PhoenixTests, release notes): apply, VERSION "6.1.5", build, handoff, push once 6.1.4's Build is green.
+- 6.1.6, the Ice fruit, is STARTED: docs/handoff/ice-6.1.6-wip.patch (on 6.1.5): the Ice Saber gone, the Ice Glove in its place on the
+  server; still to do (next-ai-6.1.4.md section 4): the Glove's client and art, Ice Road as a held move, Ice Age reworked, proper
+  freezing wind particles, every placed ice melting back to the original blocks, the rest of the kit looked at, renders, tests, notes.
+- WORK WHILE A BUILD RUNS: never wait idle for a build (HexB1tDev's order); work on the next version in a separate git worktree
+  (next-ai-6.1.4.md, the paragraph at the top).
+- The version after 6.1.4 is 6.1.5.
 
 HexB1tDev's standing request: every fighting style redone, M1s and M2s rethought, from web references of ONE PIECE, never invented,
 done with care. Black Leg, Six Powers and Iron Fist are done; HexB1tDev's next job is polishing those three styles. The Swordsman's
@@ -84,39 +92,28 @@ the bosses: the Kraken (and its tentacles), the dragon and the sea beasts. They 
 carries, swallows, freezes, locks, holds, grabs, slows to a standstill or stuns them. 6.1.2 built the guard (boss/BossGuard) and its
 test (BossTests.guard): a new move that holds a body must ask BossGuard.immovable at its door (next-ai-6.1.2.md section 2.1).
 
-NEXT (next-ai-6.1.3.md section 3):
-1. Check 6.1.2's and 6.1.3's Build and Release runs ended green; fix first if not.
-2. (The Bakotsu shipped in 6.1.3.)
-3. The Itsumade (6.1.4), on docs/handoff/yokai-plan.md's plan: flight first (a faster, heavier sky predator: surge, dives that build
-   speed), every move answering at once, no ground tracers (Calamity Sweep's line of fire along the ground goes), cooldowns in Gura's
-   range, the Gorosei's beam the best-looking beam in the mod; redesign under POINT ONE; render and judge every move from the game's
-   own camera (a preview like tools/preview/BakoPreview); one version per push.
-4. ONLY AFTER the yokai fruits are judged fun and ready to play, and not before (HexB1tDev's order; next-ai-6.1.1.md section 1,
-   item 3):
-   - The Phoenix reworked once more: moves more fun; flying more fun and cooler, transformed and half-transformed: less like creative
-     flight, more like a fun elytra (momentum, diving builds speed, banking, climbing trades it back), not taken too literally.
-   - The Ice fruit (Hie Hie no Mi): moves more fun, better looking, more sought after. The Ice Saber is removed entirely and replaced
-     by another move. References: Aokiji, above all his fight with Garp (WebSearch).
-   - The Gura Gura no Mi: flashier moves; better, more realistic cracks in the air (like a shattered mirror, with a better fade out);
-     its Z (Shima Yurashi, held) keeps the player still while held. Then new flashier sounds for it, with reverb and heavy bass.
-   - The String fruit (Ito Ito no Mi): a better X (Overheat, the heated string); a more violent release: a more fiery string and a
-     ball of strings forming in front of the palm, with better effects.
-   One version per push, rendered and judged, under POINT ONE.
-4b. THEN, AND ONLY THEN, THE NEW ANIMALS (HexB1tDev: "fruits first, animals next, dont you dare skip all the reworks"): 41 creatures
-   from two Blockbench packs HexB1tDev supplied (HexPiece_Wildlife.zip, HexPiece_Giants.zip; next-ai-6.1.3.md section 1, item 4 lists
-   them all with their habitats and temperaments), spawning in every biome (vanilla and Terrablender / Biomes O' Plenty alike, by biome
-   tags), the spawns balanced so they never swarm a server or cause lag, each with sounds made with the sound-effect generator from
+NEXT, HexB1tDev's list in HexB1tDev's order (next-ai-6.1.4.md section 1; skip none):
+1. Check 6.1.4's Build and Release runs ended green; fix first if not.
+2. Ship the Phoenix (6.1.5) from docs/handoff/phoenix-6.1.5.patch.
+3. Finish the Ice fruit (6.1.6) from docs/handoff/ice-6.1.6-wip.patch: HexB1tDev: "Ice Road and Ice Age are equally as bad if not more
+   so, the moves should be better, proper freezing wind particles, the ice should melt after a bit (return blocks to the original), ice
+   road should be a held move, etc etc SO MANY POSSIBILITIES". The whole kit reworked (next-ai-6.1.4.md section 4).
+4. The Gura Gura no Mi: flashier moves; better, more realistic cracks in the air (like a shattered mirror, with a better fade out); its Z
+   (Shima Yurashi, held) keeps the player still while held; then new flashier sounds for it, with reverb and heavy bass.
+5. The String fruit (Ito Ito no Mi): a better X (Overheat, the heated string); a more violent release: a more fiery string and a ball of
+   strings forming in front of the palm, with better effects.
+6. The new animals: 41 creatures from input/animals/ (next-ai-6.1.3.md section 1 item 4), every biome (vanilla and Terrablender /
+   Biomes O' Plenty by biome tags), spawns balanced so they never swarm a server or cause lag, sounds made with the generator from
    well-written prompts (the key is on the "HexPiece" environment for api.elevenlabs.io; never ask for it in chat; never name the
    service in anything published).
-5. Whatever HexB1tDev says of 6.1.3's Bakotsu, 6.1.2's guard, 6.1.1's SandWorm, of 6.1.0's outfits, of 6.0.9's crew ships (next-ai-6.0.9.md section 3), of 6.0.8's whirlpools, storms and
-   slower ships (the knobs are in next-ai-6.0.8.md section 3), of 6.0.7's quieter world (next-ai-6.0.7.md section 2.4) and of 6.0.6's
-   styles. The sounds are fine: do not change them unless asked. Anything drawn over the sea must be opaque (next-ai-6.0.8.md
-   section 2.2).
-6. More polish on Black Leg, Six Powers and Iron Fist if asked (next-ai-6.0.6.md section 3 lists where to look first). Keep every
-   hit tick. Render and judge every change; one version per push.
-7. The questions still waiting on HexB1tDev (next-ai-5.9.4.md section 2, item 3).
-8. Keep rewriting the request-quoting comments as neutral design notes as files are touched.
-9. The fleet: keep testing crews and pets on every hull. Never let a body stand in her planks or float on her.
+7. Six Powers: the break dance an inverted spin in the air, legs spun faster and faster while the key is held (the GIF's frames:
+   docs/handoff/six-powers-spin-ref.png), never on the floor; the air slash shaped as Yoru's slash, horizontal and made of air
+   (next-ai-6.1.4.md section 1 item 3). The Swordsman's own moves stay untouched.
+8. LAST: the Ushi Ushi no Mi, Model: Giraffe (Kaku), an Uncommon Zoan, to HexB1tDev's spec word for word (next-ai-6.1.4.md section 5;
+   the model and icon in input/kaku/).
+9. Whatever HexB1tDev says of the shipped versions. The questions still waiting on HexB1tDev (next-ai-5.9.4.md section 2, item 3).
+   Request-quoting comments: rewrite as files are touched. The fleet: never let a body stand in her planks or float on her.
+One version per push, rendered and judged, under POINT ONE, the bosses' guard kept (BossGuard.immovable at every new hold's door).
 
 THE CREDIT RULE (CLAUDE.md; repeat it in every handoff and next prompt):
 - HexPiece is HexB1tDev's mod. Everything published (release notes, README, LEGAL.md, CREDITS.md, commits, mods.toml, in-game text)

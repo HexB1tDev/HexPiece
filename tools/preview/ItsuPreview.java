@@ -824,16 +824,10 @@ public final class ItsuPreview {
                 double[] w = {d[0] * Math.cos(turn) - d[2] * Math.sin(turn), d[1], d[0] * Math.sin(turn) + d[2] * Math.cos(turn)};
                 double reach = d[1] < -0.05 ? (y - 0.0) / -d[1] : 60.0;
                 com.hexhaki.piece.itsumade.ItsuArt.beam(sink, x - e[0], y - e[1], z - e[2], w, Math.min(60.0, reach), 4.0, 1.0, ticks, 7, 4.0, false);
-                for (int k = 3; k <= ticks; k += 3) {
-                    double a = Math.toRadians(Math.min(70.0, k * com.hexhaki.piece.server.ItsuMoves.SWEEP_TURN));
-                    double gx = x + (d[0] * Math.cos(a) - d[2] * Math.sin(a)) * reach;
-                    double gz = z + (d[0] * Math.sin(a) + d[2] * Math.cos(a)) * reach;
-                    double age = ticks - k;
-                    com.hexhaki.piece.itsumade.ItsuOmen.groundFire(sink, gx - e[0], -e[1], gz - e[2], 1.4, age / 70.0, ticks, k);
-                    if (k % 6 == 0 && age < 14) {
-                        com.hexhaki.piece.itsumade.ItsuArt.fireball(sink, gx - e[0], 0.5 - e[1], gz - e[2], 3.0, age / 14.0, ticks, k);
-                    }
-                }
+                // where it strikes now: its own fire bursting there (nothing is left along the ground behind it)
+                double sx = x + w[0] * reach;
+                double sz = z + w[2] * reach;
+                com.hexhaki.piece.itsumade.ItsuArt.fireball(sink, sx - e[0], 0.5 - e[1], sz - e[2], 3.0, (ticks % 6) / 14.0, ticks, 9);
             }
             case "rebirth" -> {
                 double gather = com.hexhaki.piece.server.ItsuMoves.REBIRTH_GATHER;

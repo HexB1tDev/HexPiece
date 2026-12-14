@@ -988,11 +988,8 @@ public final class DragonTests {
             }
             check(count[0] + ITSU_FACES, ITSU_FACES + 16000, finite[0], "the Itsumade's Ill Omen Swarm", t);
             count[0] = 0;
-            for (int g = 0; g < 20; g++) {
-                com.hexhaki.piece.itsumade.ItsuOmen.groundFire(sink, g * 1.5, -2, 20, 1.4, Math.min(0.99, (t + g * 3) / 70.0), t, g);
-            }
             com.hexhaki.piece.itsumade.ItsuOmen.eruption(sink, 0, -2, 30, 5.0, Math.min(0.99, t / 40.0), t, 5);
-            check(count[0] + ITSU_FACES, ITSU_FACES + 16000, finite[0], "the Itsumade's Calamity Sweep and Death's Plunge", t);
+            check(count[0] + ITSU_FACES, ITSU_FACES + 16000, finite[0], "the Itsumade's Death's Plunge", t);
             count[0] = 0;
             // (the gathering and the nova one after the other, never together)
             com.hexhaki.piece.itsumade.ItsuOmen.gather(sink, 0, 4, 8, 5.0, Math.min(0.99, t / 12.0), t, 5);

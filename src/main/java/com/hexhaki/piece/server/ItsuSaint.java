@@ -79,11 +79,11 @@ public final class ItsuSaint {
     static final double PRESENCE_BOLT_RANGE = 10.0;
     static final int PRESENCE_STUN = 40;
     static final float PRESENCE_DAMAGE = 3.0F;
-    static final int PRESENCE_COOL = 600;
+    static final int PRESENCE_COOL = 300;
     /** Yokai Blast: the charge (ticks for full, the least), the beam's life and how deep it bores by the charge, its speed and reach. */
     public static final int BLAST_FULL = 60;
     static final int BLAST_LEAST = 6;
-    static final int BLAST_COOL = 200;
+    static final int BLAST_COOL = 140;
     public static final double BLAST_SPEED = 8.0;
     /** Thy Death: how long the storm lasts (ticks), when the first bolt falls, how often, how far round the player, the blast's size. */
     public static final int DEATH_TICKS = 200;
@@ -96,7 +96,7 @@ public final class ItsuSaint {
     static final double DEATH_AIM = 48.0;
     static final float DEATH_DAMAGE = 10.0F;
     static final int DEATH_STUN = 50;
-    static final int DEATH_COOL = 900;
+    static final int DEATH_COOL = 400;
 
     /**
      * 4.0.0: the N key's ability number (client/FruitKeyN.ABILITY, as GuraUltimate.SLOT): N is a key of HexPiece's own, sent as 40, not
@@ -183,11 +183,12 @@ public final class ItsuSaint {
         long held = player.m_9236_().m_46467_() - s.chargeFrom;
         s.chargeFrom = -1;
         ItoMoves.fx(player, CHARGE, 0, hand(player), Vec3.f_82478_, 0, 0, 0, 0);
-        if (held < BLAST_LEAST || !human(player)) {
+        if (!human(player)) {
             ItoMoves.animate(player, "itsu_blast_end");
             return;
         }
-        float charge = (float) Math.min(1.0, held / (double) BLAST_FULL);
+        // a tap fires at once at the least charge; holding only makes it longer and hotter
+        float charge = (float) Math.min(1.0, Math.max(held, BLAST_LEAST) / (double) BLAST_FULL);
         cool(player, ItsuKit.BLAST, BLAST_COOL);
         blast(player, s, charge);
     }
