@@ -33,6 +33,7 @@ public final class BakoTests {
     public static void main(String[] args) throws Exception {
         bubble();
         gaits();
+        moves();
         Path jar;
         try (var files = Files.list(Path.of("build"))) {
             jar = files.filter(p -> p.getFileName().toString().matches("hexpiece-.*\\.jar"))
@@ -42,7 +43,7 @@ public final class BakoTests {
             Check.that(zip.getEntry("assets/hexhaki/textures/item/bako_bako_no_mi.png") != null
                 && zip.getEntry("assets/hexhaki/models/item/bako_bako_no_mi.json") != null
                 && zip.getEntry("assets/hexhaki/textures/piece/bakotsu/bakotsu.png") != null, "the Bakotsu's icon, item model and atlas");
-            for (String clip : new String[] {"bako_awaken", "bako_impact", "bako_rush", "bako_rush_end", "bako_rupture", "bako_pulse"}) {
+            for (String clip : new String[] {"bako_awaken", "bako_impact", "bako_rush", "bako_rush_end", "bako_slash", "bako_pulse"}) {
                 Check.that(zip.getEntry("assets/hexhaki/player_animation/" + clip + ".json") != null, clip + ": its player clip");
                 Check.that(com.hexhaki.piece.style.HandMoves.moves(clip), clip + ": its first-person hand move");
             }
@@ -55,6 +56,57 @@ public final class BakoTests {
         Check.that(com.hexhaki.piece.FruitLore.of("BAKO") != null, "the Bakotsu has its lore");
         Check.that(java.util.Arrays.asList(FormPain.SOUNDS).contains(FormPain.BAKOTSU), "the Bakotsu cries when hurt");
         Check.done("BakoTests");
+    }
+
+    /**
+     * 6.1.3, the Bakotsu reimagined: its effects' kinds each its own, in BakoMoves' block (600 and 601 are BakoServer's); none left
+     * for the ground tracers it lost (Glacial Rupture's row, Frozen Impact's fan, the gallop's hoofprints and trail, Absolute Zero's
+     * bloom); every form move entered past its slow opening and striking within a second of its key; Glacial Slash thrown at once and
+     * flying its whole reach in under a second; cooldowns in the Gura fruit's range.
+     */
+    static void moves() throws Exception {
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (String name : new String[] {"CIRCLE", "RUSH", "SLASH", "GATHER", "PULSE", "BEAM", "GALLOP", "CUT", "DOMAIN", "BOLT", "BLAST",
+            "STOMP", "GRASP", "BITE", "SLAM", "CHILL"}) {
+            int kind = com.hexhaki.piece.server.BakoMoves.class.getField(name).getInt(null);
+            Check.that(kind >= 602 && kind < 640 && seen.add(kind), name + ": its own effect kind in 602..639 (" + kind + ")");
+        }
+        for (String gone : new String[] {"PRINT", "TRAIL", "ERUPT", "BLOOM", "FAN", "CRACK"}) {
+            boolean there;
+            try {
+                com.hexhaki.piece.server.BakoMoves.class.getDeclaredField(gone);
+                there = true;
+            } catch (NoSuchFieldException none) {
+                there = false;
+            }
+            Check.that(!there, gone + ": the ground tracer is gone");
+        }
+        int[][] entered = {
+            {com.hexhaki.piece.server.BakoMoves.ZERO_ENTER, BakoForm.ZERO_FROM},
+            {com.hexhaki.piece.server.BakoMoves.GALLOP_ENTER, BakoForm.GALLOP_FROM},
+            {com.hexhaki.piece.server.BakoMoves.STOMP_ENTER, BakoForm.STOMP_AT},
+            {com.hexhaki.piece.server.BakoMoves.SLAM_ENTER, BakoForm.SLAM_AT}};
+        for (int[] e : entered) {
+            Check.that(e[0] > 0 && e[0] < e[1] && e[1] - e[0] <= 20, "a form move entered at " + e[0] + ", before its strike at " + e[1]
+                + ", which comes within a second");
+        }
+        Check.that(BakoForm.BITE_AT <= 12, "the bite within 0.6 s");
+        double flight = com.hexhaki.piece.server.BakoMoves.SLASH_RANGE / com.hexhaki.piece.server.BakoMoves.SLASH_SPEED;
+        Check.that(com.hexhaki.piece.server.BakoMoves.SLASH_AT <= 8 && flight <= 20.0,
+            "Glacial Slash thrown at once and its whole reach flown in under a second: " + flight + " ticks");
+        String src = Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/BakoMoves.java"));
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("static final int (\\w+)_COOL = (\\d+);").matcher(src);
+        int cools = 0;
+        while (m.find()) {
+            int ticks = Integer.parseInt(m.group(2));
+            cools++;
+            Check.that(ticks <= (m.group(1).equals("UNDERWORLD") ? 600 : 320), m.group(1) + ": its cooldown " + ticks / 20.0 + " s");
+        }
+        Check.that(cools >= 8, "every move's cooldown checked (" + cools + ")");
+        // the clip art of the moves that lost their tracers draws in the air or where struck: the slash flies along the full look
+        String art = Files.readString(Path.of("src/main/java/com/hexhaki/piece/client/bakotsu/BakoMoveFx.java"));
+        Check.that(art.contains("e.ax(), e.ay(), e.az(), e.size(), e.by()") && art.contains("case BakoMoves.CUT -> BakoArt.cut(")
+            && art.contains("case BakoMoves.CHILL -> BakoArt.chill("), "the slash, the cut and the chill drawn");
     }
 
     /** The bubble's beats, the Bakotsu's and the Itsumade's change on them. */

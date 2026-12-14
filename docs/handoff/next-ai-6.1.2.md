@@ -15,7 +15,7 @@ The version after 6.1.2 is 6.1.3.
 |---|---|---|
 | 6.1.1 | the SandWorm rebuilt as an ambush predator | Build and Release green (`c3a7812`) |
 | 6.1.2 | the bosses' guard: no move moves, holds, freezes, grabs, slows or stuns a boss | pushed with this handoff: check Build and Release |
-| 6.1.3 | the Bakotsu, nearly done | parked: docs/handoff/bakotsu-6.1.3-wip.patch (section 2.2) |
+| 6.1.3 | the Bakotsu | shipped in 6.1.3 (next-ai-6.1.3.md) |
 
 ## 1. HexB1tDev's requests
 

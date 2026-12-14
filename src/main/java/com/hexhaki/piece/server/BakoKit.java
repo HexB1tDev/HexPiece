@@ -26,55 +26,56 @@ public final class BakoKit extends FruitKit {
     public static final FruitMove FORM = new FruitMove("Bakotsu Awakening", "[Z]", 0, null,
         "A black summoning circle opens under you and a bubble of black ink closes over you; it bursts, and the Bakotsu stands there: a"
             + " giant skeletal horse of the underworld, ten blocks tall, far faster than any rider (+130%), striding over two blocks, hard"
-            + " to push back. The camera rides over its skull, so the crosshair is where its moves strike. Z again and the bubble takes it"
-            + " back. The sea takes it away.");
+            + " to push back, landing from any height unharmed. The camera rides over its skull, so the crosshair is where its moves"
+            + " strike. Z again and the bubble takes it back. The sea takes it away.");
     public static final FruitMove TELEPORT = new FruitMove("Abyss Teleport", "[X]", 0, "bako_gate",
         "The Itsumade's own: opens your three gates. Click an empty one to bind it where you stand; rename, move or clear a bound one. Click"
             + " a bound one and a pentagram forms under you and at the gate: ten seconds later everything standing on yours is swallowed by"
             + " black flames, blasted up into the sky and dropped onto the other. In its form, it arrives bigger.");
     public static final FruitMove IMPACT = new FruitMove("Frozen Impact", "[C]", 0, "bako_impact",
         "Draw your right arm back and dash 4 blocks, swinging it out: everyone right in front of it (5 ahead, 3 wide) frozen solid for 2.5"
-            + " seconds, and a fan of great ice crystals thrust up out of the ground across 70 degrees, 10 blocks out, hurting and slowing"
-            + " everyone it catches. The dash stops at a wall.");
+            + " seconds, and a blast of frost thrown out of the fist along your look, 10 blocks through the air, hurting and slowing everyone"
+            + " it catches. The dash stops at a wall. Cooldown 5 seconds.");
     public static final FruitMove RUSH = new FruitMove("Phantom Rush", "[V]", 0, "bako_rush",
-        "Arms swept back, you tear 18 blocks along your look in under half a second, ghosts of yourself left standing and soul fire"
-            + " burning out behind you; everyone within two blocks of your path is struck once and slowed. It stops at a wall.");
-    public static final FruitMove RUPTURE = new FruitMove("Glacial Rupture", "[B]", 0, "bako_rupture",
-        "Raise your right arm and bring it down: the ground ahead erupts in clusters of great ice crystals, one every 2 blocks, 24 blocks"
-            + " out, growing as they go; whoever they catch is thrown up and slowed. The ice breaks three seconds later, the ground as it"
-            + " was.");
+        "Arms swept back, you tear 18 blocks along your look in under half a second, straight through whoever stands there, ghosts of"
+            + " yourself left standing: everyone within two blocks of your path is struck and frozen where they stand, and a moment after"
+            + " you stop the cut lands on each of them, breaking the ice. It stops at a wall. Cooldown 5 seconds.");
+    public static final FruitMove SLASH = new FruitMove("Glacial Slash", "[B]", 0, "bako_slash",
+        "Sweep your right arm across and throw a freezing crescent along your look, up or down with it: it flies 34 blocks through the"
+            + " air in under a second, cutting through everyone it passes and freezing each solid, and breaks on the first wall in a burst"
+            + " of frost. Cooldown 7 seconds.");
     public static final FruitMove PULSE = new FruitMove("Underworld Pulse", "[N]", 0, "bako_pulse",
-        "Arms out, soul fire spirals in to you for a second as you gather the underworld's cold, then you let it go: a dome of white shock"
-            + " rolls out 14 blocks round you, ice and fissures in its wake and violet lightning falling; everyone it reaches is thrown back"
-            + " and frozen for 3 seconds.");
+        "Arms out, soul fire spirals in to you as you gather the underworld's cold, and almost at once you let it go: a dome of white"
+            + " shock rolls out 14 blocks round you, violet lightning falling; everyone it reaches is thrown back and frozen for 3 seconds."
+            + " Cooldown 16 seconds.");
     // in its form, each on its own clip: C Absolute Zero, V Death's Gallop, B Hell's Stomp, N Frozen Underworld
     public static final FruitMove ZERO = new FruitMove("Bakotsu: Absolute Zero", "[C]", 0, "bako_zero",
-        "In its form: the jaws open and fire a freezing beam onto whatever the crosshair is on, up to 48 blocks, for a second and a half;"
-            + " turn it with your look. Everyone on its line or where it strikes is hurt every few ticks and frozen solid after a moment,"
-            + " ice blooms where it strikes the ground, and at its end everything there bursts in a blast of frost and soul fire 9 blocks"
-            + " round.");
+        "In its form: the jaws open at once and fire a freezing beam onto whatever the crosshair is on, up to 48 blocks, for a second and"
+            + " a half; turn it with your look. Everyone on its line or where it strikes is hurt every few ticks and frozen solid after a"
+            + " moment, a star of ice bursting where it strikes, and at its end everything there bursts in a blast of frost and soul fire 9"
+            + " blocks round. Cooldown 10 seconds.");
     public static final FruitMove GALLOP = new FruitMove("Bakotsu: Death's Gallop", "[V]", 0, "bako_gallop",
-        "In its form: rear back and gallop 56 blocks in a second and a half, steered by your look, ghosts of the horse left behind it:"
-            + " everyone in its path (9 wide) trampled and thrown up and aside. Every few strides a hoofprint of soul fire burns into the"
-            + " ground, and once it has passed they detonate one after another, throwing up whoever stands on them.");
+        "In its form: rear back and gallop 56 blocks in a second and a half, steered by your look: up into the air and down again as"
+            + " you look, running on nothing, ghosts of the horse left behind it. Everyone in its path (9 wide) is trampled and frozen where"
+            + " they stand, and half a second later the cut lands on each, breaking the ice and throwing them up. Cooldown 6 seconds.");
     public static final FruitMove STOMP = new FruitMove("Bakotsu: Hell's Stomp", "[B]", 0, "bako_stomp",
-        "In its form: rear up on the hind legs and slam both front hooves down: the ground splits open in glowing fissures and a"
-            + " shockwave rolls out 22 blocks, rings of great ice crystals thrusting up behind it and violet lightning falling; everyone it"
-            + " reaches is thrown 10 up, slowed and frozen when they land. No block is broken.");
+        "In its form: rear up on the hind legs and slam both front hooves down within a second: a crater under them and a shockwave"
+            + " rolling out 22 blocks, violet lightning falling; everyone it reaches is thrown 10 up, slowed and frozen when they land."
+            + " No block is broken. Cooldown 12 seconds.");
     public static final FruitMove UNDERWORLD = new FruitMove("Bakotsu: Frozen Underworld", "[N]", 0, "bako_underworld",
         "In its form: raise the head and roar, and the underworld opens where you stand: a domain 30 blocks round for 12 seconds, a ring of"
             + " soul fire on its edge and pillars of ice round it. Inside it foes are hurt every second and slowed more and more; three"
             + " seconds in it and they freeze; every two seconds the hands of the dead come up under them and grip them fast. You are free"
-            + " in it.");
+            + " in it. Cooldown 30 seconds.");
     public static final FruitMove BITE = new FruitMove("Bakotsu: Bite", "[LMB]", 0, null,
         "In its form: lunge and snap the skull's jaws on whatever is in front of you; each bite chills them more (slowness that stacks).");
     public static final FruitMove SLAM = new FruitMove("Bakotsu: Hoof Slam", "[RMB]", 0, null,
-        "In its form: rear and bring both front hooves down ahead of you, ice thrust up out of the ground and frost bursting off them,"
+        "In its form: rear and bring both front hooves down ahead of you, ice thrust up where they strike and frost bursting off them,"
             + " shaking the ground (slowness that stacks).");
-    public static final List<FruitMove> MOVES = List.of(FORM, TELEPORT, IMPACT, RUSH, RUPTURE, PULSE, ZERO, GALLOP, STOMP, UNDERWORLD, BITE,
+    public static final List<FruitMove> MOVES = List.of(FORM, TELEPORT, IMPACT, RUSH, SLASH, PULSE, ZERO, GALLOP, STOMP, UNDERWORLD, BITE,
         SLAM);
     /** The panel shows the moves of the form the player is in (client/bakotsu/BakoClient), as the Itsumade's does. */
-    public static final List<FruitMove> HUMAN_MOVES = List.of(FORM, TELEPORT, IMPACT, RUSH, RUPTURE, PULSE);
+    public static final List<FruitMove> HUMAN_MOVES = List.of(FORM, TELEPORT, IMPACT, RUSH, SLASH, PULSE);
     public static final List<FruitMove> FORM_MOVES = List.of(FORM, TELEPORT, ZERO, GALLOP, STOMP, UNDERWORLD, BITE, SLAM);
 
     @Override

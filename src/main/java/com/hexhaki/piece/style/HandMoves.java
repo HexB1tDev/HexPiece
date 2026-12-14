@@ -96,6 +96,9 @@ public final class HandMoves {
         {10, -0.12, 0.06, -0.24, 6, 8, 0}, {14, -0.12, 0.06, -0.24, 6, 8, 0}, {18, 0, 0, 0, 0, 0, 0}};
     static final double[][] SWEEP = {{0, 0, 0, 0, 0, 0, 0}, {1, 0.22, 0.06, 0.0, 0, -30, 0}, {3, -0.4, 0.0, -0.18, 0, 40, 12},
         {8, 0, 0, 0, 0, 0, 0}};
+    /** Drawn across to the left over four ticks, swept out level to the right on the sixth (a crescent thrown), held, let down. */
+    static final double[][] SWEEP_LATE = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.3, 0.08, 0.02, 0, -40, -6}, {5, 0.32, 0.08, 0.03, 0, -44, -8},
+        {6, -0.42, 0.02, -0.2, 0, 44, 14}, {10, -0.44, 0.0, -0.2, 0, 48, 14}, {16, 0, 0, 0, 0, 0, 0}};
     static final double[][] SWEEP_BACK = {{0, 0, 0, 0, 0, 0, 0}, {1, -0.36, 0.04, -0.14, 0, 34, 10}, {3, 0.26, 0.0, -0.08, 0, -34, -6},
         {8, 0, 0, 0, 0, 0, 0}};
     static final double[][] POINT = {{0, 0, 0, 0, 0, 0, 0}, {2, -0.12, 0.06, -0.24, 6, 8, 0}};
@@ -426,13 +429,13 @@ public final class HandMoves {
             case "itsu_death" -> new Move(RAISED, 0);
             case "itsu_gate" -> new Move(PALM_DOWN, 0.5);
             // 5.8.8: the Bakotsu's moves as a human (tools/bako_anims.py): the awakening (the arms turned out, held), Frozen Impact (drawn
-            // back and swung through), Phantom Rush (held back through the dash, then swept forward), Glacial Rupture (raised, brought
-            // down), Underworld Pulse (the arms out to the sides, held while it gathers)
+            // back and swung through), Phantom Rush (held back through the dash, then swept forward), Glacial Slash (swept across),
+            // Underworld Pulse (the arms out to the sides, held while it gathers)
             case "bako_awaken" -> new Move(SIDE, 0.9);
             case "bako_impact" -> new Move(BIG, 0);
             case "bako_rush" -> new Move(PUSH, 0.4);
             case "bako_rush_end" -> new Move(SWEEP, 0);
-            case "bako_rupture" -> new Move(DOWN, 0);
+            case "bako_slash" -> new Move(SWEEP_LATE, 0);
             case "bako_pulse" -> new Move(SIDE, 1.0);
             // the SandWorm's moves as a human (tools/worm_anims.py): Abyssal Attraction (the right arm held out through the charge and
             // the pull, then thrust), Sandworm Fangs (whipped up, then struck down)

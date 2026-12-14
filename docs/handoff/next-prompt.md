@@ -2,8 +2,8 @@ Continue HexPiece. Repo HexB1tDev/HexPiece, branch claude/nice-bell-gam7qf.
 
 Start:
 - Fetch first. Another session may be working too: take the newest branch by its last commit (git branch -a --sort=-committerdate).
-- Read that branch's newest handoff before anything. Today that is docs/handoff/next-ai-6.1.2.md (its sections 5 and 6 hold THE
-  CREDIT RULE and POINT ONE in full) and docs/handoff/yokai-plan.md; then next-ai-6.1.1.md, next-ai-6.1.0.md, next-ai-6.0.9.md, next-ai-6.0.8.md, next-ai-6.0.7.md, next-ai-6.0.6.md, next-ai-6.0.5.md, next-ai-6.0.4.md, next-ai-6.0.3.md, next-ai-6.0.2.md, next-ai-6.0.1.md, next-ai-6.0.0.md,
+- Read that branch's newest handoff before anything. Today that is docs/handoff/next-ai-6.1.3.md (its sections 5 and 6 hold THE
+  CREDIT RULE and POINT ONE in full) and docs/handoff/yokai-plan.md; then next-ai-6.1.2.md, next-ai-6.1.1.md, next-ai-6.1.0.md, next-ai-6.0.9.md, next-ai-6.0.8.md, next-ai-6.0.7.md, next-ai-6.0.6.md, next-ai-6.0.5.md, next-ai-6.0.4.md, next-ai-6.0.3.md, next-ai-6.0.2.md, next-ai-6.0.1.md, next-ai-6.0.0.md,
   next-ai-5.9.9.md, next-ai-5.9.8.md, next-ai-5.9.7.md, next-ai-5.9.6.md, next-ai-5.9.5.md, next-ai-5.9.4.md, next-ai-5.9.3.md,
   next-ai-5.9.2.md, next-ai-5.8.6.md and the handoffs it lists (next-ai-5.7.2.md is the full one).
 - Follow CLAUDE.md to the letter. Answer HexB1tDev in English.
@@ -46,18 +46,17 @@ Where things stand:
   as an ambush predator: server/WormBelly swallows bodies whole, every clip entered past its slow opening, Sandworm Fangs, Sand Dive
   with its breach, Abyssal Ambush, short cooldowns, the form redrawn for the rider's own view; tools/preview/WormPreview renders the
   form from the game's own camera (next-ai-6.1.1.md sections 2 and 4, docs/handoff/yokai-plan.md).
-- 6.1.2 is pushed with its release notes and handoff: check that its Build and Release runs ended green; if not, fix that first.
-  6.1.2 is the bosses' guard (HexB1tDev's standing rule below): boss/BossGuard, LegendBoss, SeaBeast and SeaBeastPart refuse any
-  motion, place, mount, gravity or AI change their own code did not make (decided from the stack), take no knockback and refuse the
-  effects that slow or stun; every hold (freeze, swallow, grab, carry, pin, launch, knockdown, stagger, finisher, puppet, gate,
-  slow, despair, the Conqueror's Haki) asks BossGuard.immovable at its door; BossTests.guard walks every server source file that holds
-  a body (next-ai-6.1.2.md section 2.1).
-- The Bakotsu (6.1.3) is nearly done and parked in docs/handoff/bakotsu-6.1.3-wip.patch (made on 6.1.1's commit; `git apply -3` it on
-  6.1.2, keeping 6.1.2's guard in BakoMoves' grasp): everything of the 6.1.2 parked patch, plus the slash as a true 3D blade along
-  the full look, the cut and the chill drawn, the bite and the hoof slam reading from the rider's view, tools/preview/BakoShots and
-  BakoPreview, BakoTests.moves, the release notes, every move rendered and judged. Still to do: VERSION "6.1.3", the full build,
-  next-ai-6.1.3.md, push, the runs (next-ai-6.1.2.md section 2.2).
-- The version after 6.1.2 is 6.1.3.
+- 6.1.2 (`cd73f12`) is the bosses' guard (HexB1tDev's standing rule below): boss/BossGuard; LegendBoss, SeaBeast and SeaBeastPart
+  refuse any motion, place, mount, gravity or AI change their own code did not make (decided from the stack), take no knockback and
+  refuse the effects that slow or stun; every hold (freeze, swallow, grab, carry, pin, launch, knockdown, stagger, finisher, puppet,
+  gate, slow, despair, the Conqueror's Haki) asks BossGuard.immovable at its door; BossTests.guard walks every server source file that
+  holds a body (next-ai-6.1.2.md section 2.1).
+- 6.1.3 is pushed with its release notes and handoff: check that 6.1.2's and 6.1.3's Build and Release runs ended green; if not, fix
+  that first. 6.1.3 rebuilt the Bakotsu around speed (Nusjuro): every ground tracer out, Phantom Rush and the gallop's trample freeze
+  what they pass and the cut lands a moment later, Glacial Slash (a 3D blade of ice thrown along the full look), Death's Gallop on the
+  air, every form clip entered past its opening, short cooldowns, the cut and the chill drawn, the bite and the hoof slam reading from
+  the rider's view; tools/preview/BakoShots and BakoPreview (the form from its game camera) (next-ai-6.1.3.md section 2).
+- The version after 6.1.3 is 6.1.4.
 
 HexB1tDev's standing request: every fighting style redone, M1s and M2s rethought, from web references of ONE PIECE, never invented,
 done with care. Black Leg, Six Powers and Iron Fist are done; HexB1tDev's next job is polishing those three styles. The Swordsman's
@@ -85,9 +84,9 @@ the bosses: the Kraken (and its tentacles), the dragon and the sea beasts. They 
 carries, swallows, freezes, locks, holds, grabs, slows to a standstill or stuns them. 6.1.2 built the guard (boss/BossGuard) and its
 test (BossTests.guard): a new move that holds a body must ask BossGuard.immovable at its door (next-ai-6.1.2.md section 2.1).
 
-NEXT (next-ai-6.1.2.md section 3):
-1. Check 6.1.2's Build and Release runs ended green; fix first if not.
-2. Ship the Bakotsu (6.1.3) from docs/handoff/bakotsu-6.1.3-wip.patch.
+NEXT (next-ai-6.1.3.md section 3):
+1. Check 6.1.2's and 6.1.3's Build and Release runs ended green; fix first if not.
+2. (The Bakotsu shipped in 6.1.3.)
 3. The Itsumade (6.1.4), on docs/handoff/yokai-plan.md's plan: flight first (a faster, heavier sky predator: surge, dives that build
    speed), every move answering at once, no ground tracers (Calamity Sweep's line of fire along the ground goes), cooldowns in Gura's
    range, the Gorosei's beam the best-looking beam in the mod; redesign under POINT ONE; render and judge every move from the game's
@@ -103,7 +102,13 @@ NEXT (next-ai-6.1.2.md section 3):
    - The String fruit (Ito Ito no Mi): a better X (Overheat, the heated string); a more violent release: a more fiery string and a
      ball of strings forming in front of the palm, with better effects.
    One version per push, rendered and judged, under POINT ONE.
-5. Whatever HexB1tDev says of 6.1.2's guard, 6.1.1's SandWorm, of 6.1.0's outfits, of 6.0.9's crew ships (next-ai-6.0.9.md section 3), of 6.0.8's whirlpools, storms and
+4b. THEN, AND ONLY THEN, THE NEW ANIMALS (HexB1tDev: "fruits first, animals next, dont you dare skip all the reworks"): 41 creatures
+   from two Blockbench packs HexB1tDev supplied (HexPiece_Wildlife.zip, HexPiece_Giants.zip; next-ai-6.1.3.md section 1, item 4 lists
+   them all with their habitats and temperaments), spawning in every biome (vanilla and Terrablender / Biomes O' Plenty alike, by biome
+   tags), the spawns balanced so they never swarm a server or cause lag, each with sounds made with the sound-effect generator from
+   well-written prompts (the key is on the "HexPiece" environment for api.elevenlabs.io; never ask for it in chat; never name the
+   service in anything published).
+5. Whatever HexB1tDev says of 6.1.3's Bakotsu, 6.1.2's guard, 6.1.1's SandWorm, of 6.1.0's outfits, of 6.0.9's crew ships (next-ai-6.0.9.md section 3), of 6.0.8's whirlpools, storms and
    slower ships (the knobs are in next-ai-6.0.8.md section 3), of 6.0.7's quieter world (next-ai-6.0.7.md section 2.4) and of 6.0.6's
    styles. The sounds are fine: do not change them unless asked. Anything drawn over the sea must be opaque (next-ai-6.0.8.md
    section 2.2).

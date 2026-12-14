@@ -25,6 +25,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -35,7 +36,7 @@ import net.minecraftforge.fml.common.Mod;
  * then BAKO) and back (UNFORMING), each way inside the black bubble (FormBubble: the summoning circle under it, the film closing, its
  * burst); a press while it changes is ignored; after turning back no new form for {@link #REST}. It stands still while the bubble holds
  * it. In its form (its passives): +80% speed ("Supernatural Speed"), a block stepped over ("Mobility"), 75% of every knockback
- * taken away ("Heavy Body"); never left on the player (leaving, death, a change of world, the server stopping: logging back in clears
+ * taken away ("Heavy Body"), no fall damage (6.1.2: Death's Gallop runs through the air); never left on the player (leaving, death, a change of world, the server stopping: logging back in clears
  * them). The sea turns it back. Every client is told its phase ({@link #PHASE}) and each move's clip ({@link #CLIP}), again every
  * {@link #RESEND} ticks for whoever comes near later.
  */
@@ -167,12 +168,25 @@ public final class BakoServer {
 
     /** One of its clips (BakoForm.CLIPS) played on every client from now (its moves', server/BakoMoves). */
     public static void clip(ServerPlayer player, int clip) {
+        clip(player, clip, 0);
+    }
+
+    /** One of its clips played on every client from {@code from} ticks into it (a move entered past its slow opening). */
+    public static void clip(ServerPlayer player, int clip, int from) {
         State state = STATES.get(player.m_20148_());
         if (state != null) {
             state.clip = clip;
-            state.clipStart = player.m_9236_().m_46467_();
+            state.clipStart = player.m_9236_().m_46467_() - from;
         }
-        ItoMoves.fx(player, CLIP, 0, player.m_20182_(), Vec3.f_82478_, clip, 0, 0, 0);
+        ItoMoves.fx(player, CLIP, 0, player.m_20182_(), Vec3.f_82478_, clip, 0, 0, from);
+    }
+
+    /** No fall damage in its form: the giant lands from a gallop through the air on its own four hooves. */
+    @SubscribeEvent
+    public static void fall(LivingFallEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && inForm(player)) {
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent

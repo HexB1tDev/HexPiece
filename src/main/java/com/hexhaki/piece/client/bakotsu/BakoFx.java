@@ -107,6 +107,8 @@ public final class BakoFx {
     /** One's own Death's Gallop: until when it runs (client ticks; -1 none) and how fast (blocks a tick). */
     static long gallopUntil = -1;
     static double gallopSpeed;
+    /** How much of the gallop climbs or dives with the look (0 to 1): looking level it runs level, on the ground or on the air. */
+    static double gallopClimb;
 
     private BakoFx() {
     }
@@ -145,6 +147,7 @@ public final class BakoFx {
             if (minecraft.f_91074_ != null && minecraft.f_91074_.m_19879_() == m.user()) {
                 gallopUntil = clock + m.ticks();
                 gallopSpeed = m.bx();
+                gallopClimb = m.by();
             }
             return;
         }
@@ -233,7 +236,10 @@ public final class BakoFx {
         }
     }
 
-    /** One's own Death's Gallop: carried along the look, flat, at its speed, until it ends (or the form does). */
+    /**
+     * One's own Death's Gallop: carried along the look at its speed until it ends (or the form does), climbing or diving with the look
+     * up to {@link #gallopClimb} of it, and running level on the air when the look is level.
+     */
     static void gallop(LocalPlayer self) {
         if (gallopUntil < 0) {
             return;
@@ -247,8 +253,8 @@ public final class BakoFx {
         if (flat < 1.0E-4) {
             return;
         }
-        Vec3 was = self.m_20184_();
-        self.m_20334_(look.f_82479_ / flat * gallopSpeed, Math.min(was.f_82480_, 0.0), look.f_82481_ / flat * gallopSpeed);
+        double climb = Math.max(-gallopClimb, Math.min(gallopClimb, look.f_82480_)) * gallopSpeed;
+        self.m_20334_(look.f_82479_ / flat * gallopSpeed, climb, look.f_82481_ / flat * gallopSpeed);
         self.f_19789_ = 0.0F;
     }
 

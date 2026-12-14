@@ -14,9 +14,9 @@
                  front as the frost bursts off it (at 6), held a moment, let down
   bako_rush      Phantom Rush: the body pitched forward, both arms swept back behind it (the rush at 4), held through the rush
   bako_rush_end  its end: the right arm swung out ahead as the body straightens, let down
-  bako_rupture   Glacial Rupture: the right arm raised high over the head, the body leaning back under it, then brought down hard to the
-                 ground ahead (at 8) as the ice erupts, held low, let back up
-  bako_pulse     Underworld Pulse: both arms spread out from the sides, palms down, shaking harder as the cold gathers (20 ticks), then
+  bako_slash     Glacial Slash: the right arm drawn across the chest to the left shoulder with the body coiled after it, then swept
+                 out level to the right (at 6) as the crescent is thrown, held out, let down
+  bako_pulse     Underworld Pulse: both arms spread out from the sides, palms down, shaking harder as the cold gathers (8 ticks), then
                  thrown wide and up as it is let go, eased back
 
 Only the body, the torso and the arms are keyed (no clip keys a leg or the head). Writes src/main/resources/assets/hexhaki/
@@ -66,25 +66,24 @@ def rush():
     write_parts("bako_rush_end", 14, beats, "Bakotsu: Phantom Rush's end: the right arm swung out ahead as the body straightens.", ARMS)
 
 
-def rupture():
-    high = p(REST0, rightArm=arm(-168, 8, -6, -10), leftArm=arm(-10, 0, -20, -16), body={"yaw": -8, "bend": -10},
-             torso={"pitch": -8, "yaw": 0, "roll": 0})
-    down = p(REST0, rightArm=arm(-40, -6, 12, -4), leftArm=arm(16, 0, -22, -14), body={"yaw": 10, "bend": 26})
-    beats = [(0, "linear", REST0), (5, "outback", high), (7, "insine", p(high, rightArm={"pitch": -176})), (8, "outexpo", down),
-             (14, "linear", down), (24, "inoutsine", REST0)]
-    write_parts("bako_rupture", 24, beats, "Bakotsu: Glacial Rupture: the right arm raised high, then brought down hard to the ground"
-                " ahead as the ice erupts.", ARMS)
+def slash():
+    drawn = p(REST0, rightArm=arm(-86, -64, 8, -52), leftArm=arm(-20, 0, -18, -20), body={"yaw": 24, "bend": 6})
+    swept = p(REST0, rightArm=arm(-84, 46, -6, -4), leftArm=arm(18, 0, -16, -12), body={"yaw": -26, "bend": 10})
+    beats = [(0, "linear", REST0), (4, "outexpo", drawn), (5, "linear", p(drawn, rightArm={"yaw": -68})), (6, "outexpo", swept),
+             (10, "outsine", p(swept, rightArm={"yaw": 52})), (20, "inoutsine", REST0)]
+    write_parts("bako_slash", 20, beats, "Bakotsu: Glacial Slash: the right arm drawn across the chest, then swept out level as the"
+                " freezing crescent is thrown.", ARMS)
 
 
 def pulse():
     spread = p(REST0, rightArm=arm(-22, 0, 66, -6), leftArm=mirror(arm(-22, 0, 66, -6)), body={"bend": 6})
     flung = p(REST0, rightArm=arm(-70, 0, 96, -4), leftArm=mirror(arm(-70, 0, 96, -4)), body={"bend": -8},
               torso={"pitch": -14, "yaw": 0, "roll": 0})
-    beats = [(0, "linear", REST0), (4, "outexpo", spread)]
-    beats += tremble(spread, 6, 19, 1, lambda b, s: p(b, rightArm={"roll": 66 + 2.0 * s},
-                                                       leftArm={"roll": -66 - 2.0 * s}, body={"bend": 6 + 1.2 * s}))
-    beats += [(20, "linear", spread), (22, "outexpo", flung), (28, "linear", flung), (38, "inoutsine", REST0)]
-    write_parts("bako_pulse", 38, beats, "Bakotsu: Underworld Pulse: the arms spread out, shaking as the cold gathers, then thrown wide"
+    beats = [(0, "linear", REST0), (3, "outexpo", spread)]
+    beats += tremble(spread, 4, 7, 1, lambda b, s: p(b, rightArm={"roll": 66 + 2.0 * s},
+                                                      leftArm={"roll": -66 - 2.0 * s}, body={"bend": 6 + 1.2 * s}))
+    beats += [(8, "linear", spread), (10, "outexpo", flung), (16, "linear", flung), (26, "inoutsine", REST0)]
+    write_parts("bako_pulse", 26, beats, "Bakotsu: Underworld Pulse: the arms spread out, shaking as the cold gathers, then thrown wide"
                 " as it is let go.", ARMS)
 
 
@@ -92,7 +91,7 @@ def main():
     awaken()
     impact()
     rush()
-    rupture()
+    slash()
     pulse()
     names = sorted(n for n in WRITTEN if n.startswith("bako_"))
     print(f"wrote {len(names)} Bakotsu animations")

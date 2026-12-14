@@ -652,24 +652,6 @@ public final class BakoArt {
     }
 
     /**
-     * The ice Absolute Zero leaves where it strikes the ground at ({@code x}, {@code y}, {@code z}): a cluster {@code size} tall snapping
-     * up in a few ticks, held, then shattering at the end of its {@code life}.
-     */
-    public static void bloom(FireMesh.Sink sink, double x, double y, double z, double size, double age, double life, int seed) {
-        if (age < 0.0 || age > life + HieArt.SHATTER_LIFE) {
-            return;
-        }
-        if (age <= life) {
-            cluster(sink, x, y, z, r(seed, 7) - 0.5, r(seed, 8) - 0.5, size, age / 5.0, 1.0, seed);
-            if (age < 10.0) {
-                HieArt.mist(sink, x, y + size * 0.3, z, size * (0.5 + 0.06 * age), 0.4 * (1.0 - age / 10.0), age, seed + 9);
-            }
-        } else {
-            HieArt.shatter(sink, x, y + size * 0.4, z, size * 0.9, age - life, seed + 11);
-        }
-    }
-
-    /**
      * Absolute Zero's end at ({@code x}, {@code y}, {@code z}): everything it froze bursts. A white flash and a blast of soul fire, a
      * wall of frost racing out {@code size} blocks, great crystals thrown out of the ground in a ring and broken, ice and rubble flung
      * up, mist billowing after.
@@ -722,63 +704,13 @@ public final class BakoArt {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------------------ Death's Gallop
-
-    /**
-     * A hoofprint Death's Gallop burns into the ground at ({@code x}, {@code y}, {@code z}) ({@code size} across, the hoof facing
-     * {@code yaw}): frost cracking out from it and soul fire burning in it, until {@code blow} ticks in it detonates: a white flash, a
-     * ball of soul fire, ice crystals bursting out of it and broken, mist.
-     */
-    public static void print(FireMesh.Sink sink, double x, double y, double z, double yaw, double size, double age, double blow, int seed) {
-        if (age < 0.0 || age > blow + 24.0) {
-            return;
-        }
-        if (age < blow) {
-            double show = clamp(age / 3.0);
-            disc(sink, x, y, z, 0.0, size, FROST, 0.75 * show, 0.0);
-            disc(sink, x, y + 0.01, z, size * 0.3, size * 0.62, BLACK, 0.0, 0.7 * show);
-            for (int k = 0; k < 6; k++) {
-                double a = yaw + k * 1.047 + r(seed, 900 + k) * 0.5;
-                fissure(sink, x, y, z, Math.cos(a), Math.sin(a), size * (0.9 + 0.8 * r(seed, 910 + k)), size * 0.07, show, 0.65, show, seed + 920 + k);
-            }
-            for (int k = 0; k < 3; k++) {
-                double flick = (age * 0.11 + r(seed, 930 + k)) % 1.0;
-                double a = k * 2.094 + r(seed, 940 + k);
-                soul(sink, x + Math.cos(a) * size * 0.25, y + size * (0.25 + 0.9 * flick), z + Math.sin(a) * size * 0.25, size * 0.3 * (1.0 - 0.6 * flick),
-                    0, 1, 0, 0.9, 0.82 - 0.45 * flick, show * (1.0 - flick), age, seed + 950 + k);
-            }
-            return;
-        }
-        double t = age - blow;
-        double g = t / 24.0;
-        if (t < 5.0) {
-            FireMesh.shell(sink, x, y + size * 0.6, z, size * (1.0 + 0.5 * t), WHITE, 0.7 * (1.0 - t / 5.0), 0.0);
-        }
-        for (int k = 0; k < 4; k++) {
-            double a = k * 1.571 + r(seed, 960 + k);
-            double out = size * (0.2 + 0.8 * ease(g * 2.0));
-            flame(sink, x + Math.cos(a) * out, y, z + Math.sin(a) * out, size * (2.2 + 0.8 * r(seed, 965 + k)) * snap(t / 3.0) * (1.0 - 0.5 * g),
-                size * 0.32 * (1.0 - 0.4 * g), 0.95 - 0.6 * g, 1.0 - g * g, age, seed + 970 + k * 7);
-        }
-        if (t < 12.0) {
-            for (int k = 0; k < 5; k++) {
-                double a = k * 1.2566 + r(seed, 980 + k);
-                double tilt = 0.5 + 0.3 * r(seed, 985 + k);
-                crystal(sink, x, y, z, Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt), size * 2.2 * snap(t / 3.0),
-                    size * 0.28, 1.0);
-            }
-        } else {
-            HieArt.shatter(sink, x, y + size * 0.6, z, size * 1.1, t - 12.0, seed + 990);
-        }
-        HieArt.mist(sink, x, y + size * 0.4 + g, z, size * (0.8 + 1.2 * g), 0.4 * (1.0 - g), age, seed + 995);
-    }
-
     // ------------------------------------------------------------------------------------------------------------ Hell's Stomp
 
     /**
-     * Hell's Stomp where both hooves came down at ({@code x}, {@code y}, {@code z}): the ground broken open in glowing fissures out to
-     * {@code reach}, a wall of shock racing out over {@code spread} ticks, three rings of great ice crystals thrust up as it passes
-     * (held, then broken), rubble flung up out of the crater, a white flash and frost rolling after.
+     * Hell's Stomp where both hooves came down at ({@code x}, {@code y}, {@code z}): a crater under them ringed with ice thrust up
+     * where they struck (held, then broken), a wall of shock racing out to {@code reach} over {@code spread} ticks with a dome of shock
+     * over it, rubble flung up out of the crater, a white flash and frost rolling after. Nothing runs along the ground beyond the
+     * crater: what the shock reaches freezes where it is (HieFreeze), not the floor.
      */
     public static void stomp(FireMesh.Sink sink, double x, double y, double z, double reach, double spread, double age, double life, int seed) {
         if (age < 0.0 || age > life + HieArt.SHATTER_LIFE) {
@@ -791,40 +723,28 @@ public final class BakoArt {
             FireMesh.shell(sink, x, y + 1.0, z, 3.0 + age * 1.2, WHITE, 0.7 * f, 0.0);
             FireMesh.shell(sink, x, y + 1.0, z, 6.0 + age * 2.0, VIOLET, 0.25 * f, 0.0);
         }
-        disc(sink, x, y, z, 0.0, reach * 0.22, BLACK, 0.7 * show, 0.0);
-        int cracks = 14;
-        for (int k = 0; k < cracks; k++) {
-            double a = k * 6.283 / cracks + r(seed, 1000 + k) * 0.35;
-            double len = reach * (0.55 + 0.4 * r(seed, 1010 + k));
-            fissure(sink, x, y, z, Math.cos(a), Math.sin(a), len, 0.32 + 0.25 * r(seed, 1020 + k), ease(u * 1.15), 0.95 * show, show,
-                seed + 1030 + k);
-        }
+        double crater = reach * 0.2;
+        disc(sink, x, y, z, 0.0, crater, BLACK, 0.7 * show, 0.0);
+        disc(sink, x, y, z, crater * 0.7, crater * 1.15, VIOLET, 0.0, 0.5 * show);
         double front = reach * ease(u);
         double wv = 1.0 - clamp((age - spread) / 8.0);
         wall(sink, x, y, z, front, 4.5 * (1.0 - 0.6 * u), WHITE, 0.6 * wv);
         wall(sink, x, y, z, front * 0.94, 2.2, VIOLET, 0.35 * wv);
         disc(sink, x, y, z, Math.max(0.0, front - 2.0), front, FROST, 0.0, 0.65 * wv);
-        // the three rings of crystals, thrust up as the shock passes them
-        double[] rings = {0.32, 0.62, 0.92};
-        int[] counts = {7, 11, 15};
-        for (int ring = 0; ring < 3; ring++) {
-            for (int k = 0; k < counts[ring]; k++) {
-                double a = k * 6.283 / counts[ring] + r(seed, 1100 + ring * 20 + k) * 0.3 + ring * 0.4;
-                double rr = reach * rings[ring] * (0.92 + 0.16 * r(seed, 1150 + ring * 20 + k));
-                double at = spread * ease(rings[ring]) * 0.9;
-                double t = age - at;
-                if (t <= 0.0) {
-                    continue;
-                }
-                double cx = x + Math.cos(a) * rr;
-                double cz = z + Math.sin(a) * rr;
-                double tall = (5.5 - ring * 1.2) * (0.7 + 0.5 * r(seed, 1200 + ring * 20 + k));
-                double hold = life - at - 4.0;
-                if (t < hold) {
-                    cluster(sink, cx, y, cz, Math.cos(a), Math.sin(a), tall, t / 4.0, 1.0, seed + 1250 + ring * 20 + k);
-                } else {
-                    HieArt.shatter(sink, cx, y + tall * 0.35, cz, tall * 0.45, t - hold, seed + 1300 + ring * 20 + k);
-                }
+        FireMesh.shell(sink, x, y, z, front * 0.98, WHITE, 0.03 * wv, 0.4 * wv * (1.0 - u * 0.5));
+        // the crater's rim of ice, thrust up where the hooves struck
+        int spikes = 8;
+        for (int k = 0; k < spikes; k++) {
+            double a = k * 6.283 / spikes + r(seed, 1100 + k) * 0.4;
+            double rr = crater * (0.85 + 0.3 * r(seed, 1110 + k));
+            double cx = x + Math.cos(a) * rr;
+            double cz = z + Math.sin(a) * rr;
+            double tall = 3.4 * (0.75 + 0.5 * r(seed, 1120 + k));
+            double hold = life - 6.0;
+            if (age < hold) {
+                cluster(sink, cx, y, cz, Math.cos(a), Math.sin(a), tall, age / 3.0, 1.0, seed + 1250 + k);
+            } else {
+                HieArt.shatter(sink, cx, y + tall * 0.35, cz, tall * 0.45, age - hold, seed + 1300 + k);
             }
         }
         rocks(sink, x, y, z, 0.9, 0.55, age, life, 22, seed + 1400);
@@ -938,11 +858,20 @@ public final class BakoArt {
             HieArt.lump(sink, px, py, pz, size * 0.2 * (1.0 - u * 0.5), vx, vy, vz, 2.2, age * 0.3 + k, 1.0 - u, seed + 1980 + k);
         }
         HieArt.mist(sink, x + fx * size * 0.4, y, z + fz * size * 0.4, size * (0.6 + 0.8 * u), 0.45 * (1.0 - u), age, seed + 1995);
+        // two rings of shock racing out round the jaws, wider than the skull, so the bite reads from the rider's place behind it
+        double fl = Math.max(1.0E-6, Math.sqrt(fx * fx + fz * fz));
+        FireMesh.ring(sink, x, y, z, fx / fl, 0.0, fz / fl, size * (0.5 + 1.7 * ease(age / 6.0)), size * 0.25, size * 0.12, FROST,
+            0.85 * (1.0 - smooth(u * 1.3)));
+        if (age >= 1.5) {
+            double v = (age - 1.5) / life;
+            FireMesh.ring(sink, x + fx / fl * 0.4, y, z + fz / fl * 0.4, fx / fl, 0.0, fz / fl, size * (0.4 + 1.2 * ease(v * 2.4)), size * 0.18,
+                size * 0.1, VIOLET, 0.6 * (1.0 - smooth(v * 1.4)));
+        }
     }
 
     /**
      * The hoof slam's strike at ({@code x}, {@code y}, {@code z}) facing ({@code fx}, {@code fz}): a cluster of ice thrust up ahead of
-     * the hooves and broken, a ring of shock and frost, short fissures, rubble.
+     * the hooves and broken, a crater under them, a ring of shock and frost, rubble.
      */
     public static void slam(FireMesh.Sink sink, double x, double y, double z, double fx, double fz, double size, double age, int seed) {
         double life = 26.0;
@@ -955,63 +884,36 @@ public final class BakoArt {
         }
         double cx = x + fx * size * 0.5;
         double cz = z + fz * size * 0.5;
+        // the ice thrust up ahead of the hooves, and out on both sides of the body, where the rider's view behind it can see it
+        double sx = -fz;
+        double sz = fx;
         if (age < life) {
             cluster(sink, cx, y, cz, fx, fz, size * 1.1, age / 3.5, 1.0, seed);
+            for (int side = -1; side <= 1; side += 2) {
+                double ox = sx * side;
+                double oz = sz * side;
+                cluster(sink, x + ox * size * 1.45 + fx * size * 0.2, y, z + oz * size * 1.45 + fz * size * 0.2, ox * 0.6 + fx * 0.3,
+                    oz * 0.6 + fz * 0.3, size * 0.85, (age - 1.0) / 3.5, 1.0, seed + 7 * (side + 2));
+            }
         } else {
             HieArt.shatter(sink, cx, y + size * 0.4, cz, size * 0.9, age - life, seed + 1);
+            for (int side = -1; side <= 1; side += 2) {
+                HieArt.shatter(sink, x + sx * side * size * 1.45, y + size * 0.3, z + sz * side * size * 1.45, size * 0.7, age - life,
+                    seed + 5 + side);
+            }
         }
-        double front = size * 2.0 * ease(u * 3.0);
-        wall(sink, x, y, z, front, size * 0.8 * (1.0 - u), WHITE, 0.5 * (1.0 - clamp(u * 3.0)));
-        disc(sink, x, y, z, Math.max(0.0, front - 0.8), front, FROST, 0.0, 0.55 * (1.0 - clamp(u * 3.0)));
-        for (int k = 0; k < 6; k++) {
-            double a = k * 1.047 + r(seed, 2000 + k) * 0.5;
-            fissure(sink, x, y, z, Math.cos(a), Math.sin(a), size * (1.2 + 0.8 * r(seed, 2010 + k)), 0.18, ease(u * 4.0), 0.8, 1.0 - u * u,
-                seed + 2020 + k);
-        }
+        double front = size * 3.2 * ease(u * 3.0);
+        wall(sink, x, y, z, front, size * 1.0 * (1.0 - u), WHITE, 0.6 * (1.0 - clamp(u * 3.0)));
+        disc(sink, x, y, z, Math.max(0.0, front - 1.0), front, FROST, 0.0, 0.65 * (1.0 - clamp(u * 3.0)));
+        disc(sink, x, y, z, 0.0, size * 0.7, BLACK, 0.6 * (1.0 - u * u), 0.0);
         rocks(sink, x, y, z, 0.5, 0.3, age, life, 10, seed + 2030);
     }
 
     // ------------------------------------------------------------------------------------------------------------ the human's moves
 
     /**
-     * Frozen Impact's fan of ice from ({@code x}, {@code y}, {@code z}) along ({@code fx}, {@code fz}): five lines of crystals thrust up
-     * one after another across 70 degrees out to {@code reach}, growing as they go, held, then broken; frost at their feet.
-     */
-    public static void fan(FireMesh.Sink sink, double x, double y, double z, double fx, double fz, double reach, double age, double life, int seed) {
-        if (age < 0.0 || age > life + HieArt.SHATTER_LIFE) {
-            return;
-        }
-        for (int line = 0; line < 5; line++) {
-            double a = (line - 2) * 0.3 + (r(seed, 2100 + line) - 0.5) * 0.12;
-            double ca = Math.cos(a);
-            double sa = Math.sin(a);
-            double lx = fx * ca - fz * sa;
-            double lz = fx * sa + fz * ca;
-            for (int k = 0; k < 3; k++) {
-                double s = 0.32 + 0.32 * k;
-                double at = k * 1.5 + Math.abs(line - 2) * 0.5;
-                double t = age - at;
-                if (t <= 0.0) {
-                    continue;
-                }
-                double px = x + lx * reach * s;
-                double pz = z + lz * reach * s;
-                double size = (1.1 + 0.75 * k) * (0.85 + 0.3 * r(seed, 2110 + line * 3 + k));
-                if (t < life - at) {
-                    cluster(sink, px, y, pz, lx, lz, size, t / 3.0, 1.0, seed + 2130 + line * 3 + k);
-                    if (t < 8.0) {
-                        HieArt.mist(sink, px, y + 0.3, pz, size * 0.6, 0.4 * (1.0 - t / 8.0), age, seed + 2160 + line * 3 + k);
-                    }
-                } else {
-                    HieArt.shatter(sink, px, y + size * 0.35, pz, size * 0.5, t - (life - at), seed + 2190 + line * 3 + k);
-                }
-            }
-        }
-    }
-
-    /**
      * Phantom Rush from A to B, {@code age} ticks into the {@code ticks} it takes: three ghosts of the rusher left standing along its
-     * way, a trail of soul fire burning out behind it, white streaks of speed.
+     * way, a ring of shock where it tore off, white streaks of speed round the rusher. Nothing is left burning along the floor.
      */
     public static void rush(FireMesh.Sink sink, double ax, double ay, double az, double bx, double by, double bz, double age, double ticks,
                             int seed) {
@@ -1033,25 +935,10 @@ public final class BakoArt {
             double show = 1.0 - clamp(since / 14.0);
             figure(sink, ax + dx * s, ay + dy * s, az + dz * s, yaw, g == 3 ? LILAC : VIOLET, 0.42 * show);
         }
-        int puffs = Math.max(8, (int) (len * 0.9));
-        for (int i = 0; i < puffs; i++) {
-            double s = (i + 0.5) / puffs;
-            if (s > done) {
-                break;
-            }
-            double since = age - s * ticks;
-            double burn = 1.0 - clamp(since / 18.0);
-            if (burn <= 0.0) {
-                continue;
-            }
-            double px = ax + dx * s + (r(seed, i) - 0.5) * 0.7;
-            double py = ay + dy * s;
-            double pz = az + dz * s + (r(seed, 100 + i) - 0.5) * 0.7;
-            FireMesh.shell(sink, px, py + 1.0 + since * 0.05, pz, 0.9 + since * 0.05, VIOLET, 0.0, 0.3 * burn);
-            FireMesh.shell(sink, px, py + 1.0 + since * 0.05, pz, 0.6 + since * 0.04, BLACK, 0.35 * burn, 0.0);
-            if (i % 2 == 0) {
-                flame(sink, px, py, pz, 1.5 * burn, 0.28, 0.8, burn, age, seed + 150 + i * 7);
-            }
+        if (age < 8.0) {
+            double f = age / 8.0;
+            FireMesh.ring(sink, ax, ay + 1.0, az, dx / len, dy / len, dz / len, 0.8 + 2.6 * f, 0.5, 0.4, WHITE, 0.6 * (1.0 - f));
+            FireMesh.shell(sink, ax, ay + 1.0, az, 0.6 + 1.2 * f, VIOLET, 0.0, 0.35 * (1.0 - f));
         }
         for (int i = 0; i < 10; i++) {
             double s = done - 0.05 - r(seed, 300 + i) * 0.35;
@@ -1065,27 +952,371 @@ public final class BakoArt {
         }
     }
 
+    // ------------------------------------------------------------------------------------------------------------ the freezing slash
+
     /**
-     * One of Glacial Rupture's eruptions at ({@code x}, {@code y}, {@code z}), leaning along ({@code wx}, {@code wz}): a cluster
-     * {@code tall} high snapping up out of the ground with rubble and mist, held, then broken at the end of its {@code life}.
+     * A freezing air slash flying through the air: its leading edge at ({@code x}, {@code y}, {@code z}), flying along ({@code dx},
+     * {@code dy}, {@code dz}) (unit, the full look: up or down with it), {@code radius} round, rolled {@code roll} radians about its
+     * flight, {@code age} ticks into {@code life}. A crescent lying across its flight, its belly leading and its tips swept back, opening
+     * as it leaves the hand: a solid blade of ice with a white-hot keen edge (a chain of tubes) and a swollen body over and under it
+     * that thins to a pale lilac trailing edge, a layer of frost ribbons over each face, ice crystals growing out of its back edge, soul
+     * fire trailing off it and frost streaming off both tips and its trailing edge. It lives in the air on its own line: nothing of it
+     * touches or runs along the ground.
      */
-    public static void erupt(FireMesh.Sink sink, double x, double y, double z, double wx, double wz, double tall, double age, double life, int seed) {
-        if (age < 0.0 || age > life + HieArt.SHATTER_LIFE) {
+    public static void slash(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double radius, double roll,
+                             double age, double life, int seed) {
+        if (age < 0.0 || age > life) {
             return;
         }
-        if (age < life) {
-            cluster(sink, x, y, z, wx, wz, tall, age / 3.0, 1.0, seed);
-            if (age < 10.0) {
-                HieArt.mist(sink, x, y + 0.4, z, tall * 0.45 * (1.0 + age * 0.08), 0.45 * (1.0 - age / 10.0), age, seed + 5);
+        double show = fade(age, life, 1.0, 4.0);
+        double fl = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (show < 0.01 || fl < 1.0E-6) {
+            return;
+        }
+        dx /= fl;
+        dy /= fl;
+        dz /= fl;
+        // the span: level and square to the flight (any level way when thrown straight up or down), then the blade's up square to both
+        double sx = -dz;
+        double sz = dx;
+        double sl = Math.sqrt(sx * sx + sz * sz);
+        if (sl < 1.0E-3) {
+            sx = 1.0;
+            sz = 0.0;
+            sl = 1.0;
+        }
+        sx /= sl;
+        sz /= sl;
+        double sy = 0.0;
+        double ux = sy * dz - sz * dy;
+        double uy = sz * dx - sx * dz;
+        double uz = sx * dy - sy * dx;
+        // rolled about the flight
+        double cr = Math.cos(roll);
+        double sr = Math.sin(roll);
+        double ax = sx * cr + ux * sr;
+        double ay = sy * cr + uy * sr;
+        double az = sz * cr + uz * sr;
+        double nx = ux * cr - sx * sr;
+        double ny = uy * cr - sy * sr;
+        double nz = uz * cr - sz * sr;
+        double rr = radius * (0.55 + 0.45 * ease(age / 3.0));
+        double half = 1.2;
+        // the arc's middle behind the edge, so the crescent bows forward
+        double cx = x - dx * rr;
+        double cy = y - dy * rr;
+        double cz = z - dz * rr;
+        int steps = 24;
+        double[] prev = null;
+        double[] edge = new double[(steps + 1) * 3];
+        double[] back = new double[(steps + 1) * 3];
+        for (int i = 0; i <= steps; i++) {
+            double t = -1.0 + 2.0 * i / steps;
+            double a = half * t;
+            double rx = ax * Math.sin(a) + dx * Math.cos(a);
+            double ry = ay * Math.sin(a) + dy * Math.cos(a);
+            double rz = az * Math.sin(a) + dz * Math.cos(a);
+            double body = 1.0 - t * t;
+            double depth = rr * (0.1 + 0.42 * Math.pow(body, 0.7));
+            double thick = rr * 0.06 * body + 0.02;
+            double wake = depth + 0.6 + rr * 0.25 * body;
+            double ex = cx + rx * rr;
+            double ey = cy + ry * rr;
+            double ez = cz + rz * rr;
+            double mr = rr - depth * 0.38;
+            double tr = rr - depth;
+            double[] cur = {
+                ex, ey, ez,
+                cx + rx * mr + nx * thick, cy + ry * mr + ny * thick, cz + rz * mr + nz * thick,
+                cx + rx * mr - nx * thick, cy + ry * mr - ny * thick, cz + rz * mr - nz * thick,
+                cx + rx * tr, cy + ry * tr, cz + rz * tr,
+                cx + rx * (rr - wake) - dx * 0.5, cy + ry * (rr - wake) - dy * 0.5, cz + rz * (rr - wake) - dz * 0.5,
+                show * (1.0 - Math.abs(t) * 0.35)};
+            System.arraycopy(cur, 0, edge, i * 3, 3);
+            System.arraycopy(cur, 9, back, i * 3, 3);
+            if (prev != null) {
+                double ea = prev[15];
+                double eb = cur[15];
+                int edgeA = FireMesh.argb(0.97 * ea, WHITE);
+                int edgeB = FireMesh.argb(0.97 * eb, WHITE);
+                int bodyA = FireMesh.argb(0.92 * ea, FireMesh.mix(ICE, WHITE, 0.45));
+                int bodyB = FireMesh.argb(0.92 * eb, FireMesh.mix(ICE, WHITE, 0.45));
+                int tailA = FireMesh.argb(0.55 * ea, FireMesh.mix(ICE, LILAC, 0.6));
+                int tailB = FireMesh.argb(0.55 * eb, FireMesh.mix(ICE, LILAC, 0.6));
+                int mistA = FireMesh.argb(0.3 * ea, LILAC);
+                int mistB = FireMesh.argb(0.3 * eb, LILAC);
+                int clearA = FireMesh.argb(0.0, LILAC);
+                int clearB = FireMesh.argb(0.0, LILAC);
+                for (int side = 3; side <= 6; side += 3) {
+                    // over and under: from the keen white edge out to the swell of ice, then back to the violet trailing edge
+                    FireMesh.quad(sink, prev[0], prev[1], prev[2], edgeA, cur[0], cur[1], cur[2], edgeB, cur[side], cur[side + 1],
+                        cur[side + 2], bodyB, prev[side], prev[side + 1], prev[side + 2], bodyA);
+                    FireMesh.quad(sink, prev[side], prev[side + 1], prev[side + 2], bodyA, cur[side], cur[side + 1], cur[side + 2], bodyB,
+                        cur[9], cur[10], cur[11], tailB, prev[9], prev[10], prev[11], tailA);
+                }
+                // the frost streaming off the trailing edge
+                FireMesh.quad(sink, prev[9], prev[10], prev[11], mistA, cur[9], cur[10], cur[11], mistB, cur[12], cur[13], cur[14], clearB,
+                    prev[12], prev[13], prev[14], clearA);
             }
+            prev = cur;
+        }
+        // the keen edge: a chain of white-hot tubes along it, thickest in the middle
+        for (int i = 0; i < steps; i++) {
+            double t = -1.0 + 2.0 * (i + 0.5) / steps;
+            double w = rr * 0.035 * (1.0 - t * t) + 0.025;
+            FireMesh.tube(sink, edge[i * 3], edge[i * 3 + 1], edge[i * 3 + 2], edge[i * 3 + 3], edge[i * 3 + 4], edge[i * 3 + 5], w, w,
+                WHITE, WHITE, ICE, 0.45, show, 0.0, age, seed + i);
+        }
+        // a layer of frost ribbons over each face, pale lilac, set just off the blade
+        double[] b = new double[6];
+        FireMesh.basis(nx, ny, nz, b);
+        double forward = Math.atan2(dx * b[3] + dy * b[4] + dz * b[5], dx * b[0] + dy * b[1] + dz * b[2]);
+        for (int k = -1; k <= 1; k += 2) {
+            double off = k * (rr * 0.085 + 0.04);
+            FireMesh.arc(sink, cx + nx * off, cy + ny * off, cz + nz * off, nx, ny, nz, rr * 0.86, rr * 0.22, forward - half * 0.92,
+                half * 1.84, 0.0, FROST, 0.4 * show);
+        }
+        // ice crystals growing out of its back edge, pointing back and out of the cut
+        int n = 7;
+        for (int k = 0; k < n; k++) {
+            int i = (int) Math.round((k + 0.5) / n * steps);
+            double t = -1.0 + 2.0 * i / steps;
+            double body = 1.0 - t * t;
+            double grow = snap(age / 4.0 - k * 0.03);
+            double len = (0.3 + 0.4 * r(seed, 20 + k)) * (0.4 + 0.6 * body) * rr * 0.2 * grow;
+            double px = back[i * 3];
+            double py = back[i * 3 + 1];
+            double pz = back[i * 3 + 2];
+            double ox = px - cx;
+            double oy = py - cy;
+            double oz = pz - cz;
+            double ol = Math.max(1.0E-6, Math.sqrt(ox * ox + oy * oy + oz * oz));
+            double side = (r(seed, 40 + k) - 0.5) * 1.1;
+            double tx = -dx * 0.8 - ox / ol * 0.25 + nx * side;
+            double ty = -dy * 0.8 - oy / ol * 0.25 + ny * side;
+            double tz = -dz * 0.8 - oz / ol * 0.25 + nz * side;
+            double tl = Math.max(1.0E-6, Math.sqrt(tx * tx + ty * ty + tz * tz));
+            crystal(sink, px, py, pz, tx / tl, ty / tl, tz / tl, len, len * 0.2 + 0.03, 0.9 * show);
+        }
+        // thin wisps of soul fire trailing off its back edge
+        for (int k = 0; k < 4; k++) {
+            int i = (int) Math.round((k + 0.5) / 4.0 * steps);
+            double t = -1.0 + 2.0 * i / steps;
+            double body = 1.0 - t * t;
+            double trail = 0.5 + 0.3 * r(seed, 64 + k);
+            soul(sink, back[i * 3] - dx * trail, back[i * 3 + 1] - dy * trail, back[i * 3 + 2] - dz * trail, 0.08 + rr * 0.035 * body, -dx,
+                -dy, -dz, 2.6, 0.75, 0.6 * show * body, age, seed + 60 + k);
+        }
+        // frost streaming off both tips
+        for (int k = 0; k <= steps; k += steps) {
+            FireMesh.ray(sink, edge[k * 3], edge[k * 3 + 1], edge[k * 3 + 2], -dx, -dy, -dz, 1.2 + rr * 0.4, 0.06 + rr * 0.015, 0, 0.0,
+                WHITE, 0.6 * show);
+        }
+    }
+
+    /**
+     * The cut landing on a body a dash passed through: its middle at ({@code x}, {@code y}, {@code z}), the dash gone along ({@code wx},
+     * {@code wy}, {@code wz}) (unit), the body {@code size} tall, {@code age} ticks into {@code life}. A white-hot slash drawn across it
+     * from shoulder to hip in two ticks (a keen core in crossed blades of ice-blue light), a flash where it lands, two rings of shock
+     * racing round the dash's line, and the ice it was frozen in breaking into shards flung on along the dash.
+     */
+    public static void cut(FireMesh.Sink sink, double x, double y, double z, double wx, double wy, double wz, double size, double age,
+                           double life, int seed) {
+        if (age < 0.0 || age > life) {
+            return;
+        }
+        double wl = Math.sqrt(wx * wx + wy * wy + wz * wz);
+        if (wl < 1.0E-6) {
+            wx = 0.0;
+            wy = 0.0;
+            wz = 1.0;
         } else {
-            HieArt.shatter(sink, x, y + tall * 0.35, z, tall * 0.45, age - life, seed + 6);
+            wx /= wl;
+            wy /= wl;
+            wz /= wl;
         }
-        for (int k = 0; k < 3; k++) {
-            double a = k * 2.094 + r(seed, 2200 + k);
-            fissure(sink, x, y, z, Math.cos(a), Math.sin(a), tall * 0.8, 0.14, ease(age / 4.0), 0.7, clamp((life - age) / 10.0), seed + 2210 + k);
+        double u = age / life;
+        double show = 1.0 - smooth((age - 3.0) / Math.max(1.0, life - 3.0));
+        // the slash's way: square to the dash, from the shoulder down across to the hip
+        double sx = -wz;
+        double sz = wx;
+        double sl = Math.max(1.0E-6, Math.sqrt(sx * sx + sz * sz));
+        sx /= sl;
+        sz /= sl;
+        double kx = sx * 0.72;
+        double ky = 0.69;
+        double kz = sz * 0.72;
+        double kl = Math.sqrt(kx * kx + ky * ky + kz * kz);
+        kx /= kl;
+        ky /= kl;
+        kz /= kl;
+        double halfLen = Math.max(0.9, size * 0.85);
+        double drawn = ease(age / 2.0);
+        double ax = x + kx * halfLen;
+        double ay = y + ky * halfLen;
+        double az = z + kz * halfLen;
+        double len = 2.0 * halfLen * drawn;
+        double bx = ax - kx * len;
+        double by = ay - ky * len;
+        double bz = az - kz * len;
+        // the stroke bows out a little toward the eye's side of the dash (p, square to the slash and the dash): a curved cut, not a stick
+        double px = ky * wz - kz * wy;
+        double py = kz * wx - kx * wz;
+        double pz = kx * wy - ky * wx;
+        double bow = 0.22 * halfLen;
+        int steps = 12;
+        double[] pts = new double[(steps + 1) * 3];
+        for (int i = 0; i <= steps; i++) {
+            double t = i / (double) steps;
+            double b = bow * Math.sin(Math.PI * t);
+            pts[i * 3] = ax + (bx - ax) * t + px * b;
+            pts[i * 3 + 1] = ay + (by - ay) * t + py * b;
+            pts[i * 3 + 2] = az + (bz - az) * t + pz * b;
         }
-        rocks(sink, x, y, z, 0.35, 0.22, age, Math.min(life, 30.0), 6, seed + 2220);
+        // the white-hot core, thickest in the middle, and its crossed blades of ice-blue light (one in the dash's plane, one square to it)
+        for (int i = 0; i < steps; i++) {
+            double t = (i + 0.5) / steps;
+            double w = (0.03 + 0.05 * size * 0.5) * (0.35 + 0.65 * Math.sin(Math.PI * t));
+            FireMesh.tube(sink, pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2], pts[i * 3 + 3], pts[i * 3 + 4], pts[i * 3 + 5], w, w, WHITE, WHITE,
+                ICE, 0.35, show, 0.0, age, seed + i);
+        }
+        for (int side = 0; side < 2; side++) {
+            double ox = side == 0 ? wx : px;
+            double oy = side == 0 ? wy : py;
+            double oz = side == 0 ? wz : pz;
+            for (int i = 0; i < steps; i++) {
+                double t0 = i / (double) steps;
+                double t1 = (i + 1) / (double) steps;
+                double grow = 1.0 + 0.8 * u;
+                double w0 = (0.22 + 0.16 * size) * Math.sin(Math.PI * t0) * grow;
+                double w1 = (0.22 + 0.16 * size) * Math.sin(Math.PI * t1) * grow;
+                double p0x = pts[i * 3];
+                double p0y = pts[i * 3 + 1];
+                double p0z = pts[i * 3 + 2];
+                double p1x = pts[i * 3 + 3];
+                double p1y = pts[i * 3 + 4];
+                double p1z = pts[i * 3 + 5];
+                int core = FireMesh.argb(0.9 * show, FireMesh.mix(ICE, WHITE, 0.5));
+                int clear = FireMesh.argb(0.0, ICE);
+                FireMesh.quad(sink, p0x, p0y, p0z, core, p1x, p1y, p1z, core, p1x + ox * w1, p1y + oy * w1, p1z + oz * w1, clear,
+                    p0x + ox * w0, p0y + oy * w0, p0z + oz * w0, clear);
+                FireMesh.quad(sink, p0x, p0y, p0z, core, p0x - ox * w0, p0y - oy * w0, p0z - oz * w0, clear, p1x - ox * w1, p1y - oy * w1,
+                    p1z - oz * w1, clear, p1x, p1y, p1z, core);
+            }
+        }
+        // the flash where it lands
+        if (age < 3.0) {
+            double f = 1.0 - age / 3.0;
+            FireMesh.shell(sink, x, y, z, 0.35 + 0.22 * size * (0.5 + age * 0.3), WHITE, 0.8 * f, 0.0);
+        }
+        // two rings of shock racing round the dash's line, the second violet and a tick behind
+        FireMesh.ring(sink, x, y, z, wx, wy, wz, 0.4 + (1.2 + size) * ease(u * 1.6), 0.35, 0.3, FROST, 0.7 * (1.0 - smooth(u * 1.4)));
+        if (age >= 1.0) {
+            double v = (age - 1.0) / life;
+            FireMesh.ring(sink, x + wx * 0.3, y + wy * 0.3, z + wz * 0.3, wx, wy, wz, 0.3 + (0.8 + size * 0.8) * ease(v * 1.6), 0.28, 0.25,
+                VIOLET, 0.55 * (1.0 - smooth(v * 1.4)));
+        }
+        // the ice it was frozen in, broken into shards flung on along the dash and falling
+        for (int k = 0; k < 10; k++) {
+            double spread = 0.55;
+            double vx = wx * (0.25 + 0.2 * r(seed, k)) + (r(seed, 10 + k) - 0.5) * spread * 0.5;
+            double vy = 0.12 + 0.18 * r(seed, 20 + k);
+            double vz = wz * (0.25 + 0.2 * r(seed, k)) + (r(seed, 30 + k) - 0.5) * spread * 0.5;
+            double qx = x + (r(seed, 40 + k) - 0.5) * 0.6 + vx * age;
+            double qy = y + (r(seed, 50 + k) - 0.5) * size * 0.6 + vy * age - 0.02 * age * age;
+            double qz = z + (r(seed, 60 + k) - 0.5) * 0.6 + vz * age;
+            double ql = Math.max(1.0E-6, Math.sqrt(vx * vx + vy * vy + vz * vz));
+            double shard = 0.18 + 0.22 * r(seed, 70 + k);
+            crystal(sink, qx, qy, qz, vx / ql, vy / ql, vz / ql, shard, shard * 0.3, 0.9 * show);
+        }
+    }
+
+    /**
+     * Frozen Impact's blast of frost from the fist at ({@code x}, {@code y}, {@code z}) along ({@code lx}, {@code ly}, {@code lz})
+     * (unit, the look), {@code reach} long, {@code age} ticks into {@code life}: a ring of shock and a white flash at the fist, rings of
+     * frost racing out along the look and opening with the cone, a cone of ice shards flying out to its reach and dropping, soul fire
+     * torn off the fist, and streaks of frozen air racing through the cone. All of it in the air along the look: nothing runs along
+     * the ground.
+     */
+    public static void chill(FireMesh.Sink sink, double x, double y, double z, double lx, double ly, double lz, double reach, double age,
+                             double life, int seed) {
+        if (age < 0.0 || age > life) {
+            return;
+        }
+        double ll = Math.sqrt(lx * lx + ly * ly + lz * lz);
+        if (ll < 1.0E-6) {
+            return;
+        }
+        lx /= ll;
+        ly /= ll;
+        lz /= ll;
+        double cone = Math.tan(Math.toRadians(30.0));
+        double show = 1.0 - smooth((age - life * 0.55) / (life * 0.45));
+        // the burst at the fist
+        if (age < 4.0) {
+            double f = 1.0 - age / 4.0;
+            FireMesh.shell(sink, x, y, z, 0.3 + 0.2 * age, WHITE, 0.85 * f, 0.0);
+            FireMesh.ring(sink, x, y, z, lx, ly, lz, 0.3 + 1.1 * ease(age / 4.0), 0.3, 0.2, WHITE, 0.85 * f);
+        }
+        // rings of frost racing out along the look, opening with the cone
+        for (int k = 0; k < 5; k++) {
+            double a = age - k * 1.5;
+            if (a < 0.0) {
+                continue;
+            }
+            double p = ease(a / 7.0);
+            double d = 0.6 + reach * p;
+            double rr = 0.35 + d * cone * 0.9;
+            double alpha = 0.9 * (1.0 - smooth(a / Math.max(1.0, life - k * 1.5))) * (1.0 - 0.1 * k);
+            FireMesh.ring(sink, x + lx * d, y + ly * d, z + lz * d, lx, ly, lz, rr, 0.45 + 0.15 * rr, 0.4, k % 2 == 0 ? FROST : ICE, alpha);
+        }
+        // a cone of ice shards flying out to the reach, then dropping
+        double[] b = new double[6];
+        FireMesh.basis(lx, ly, lz, b);
+        for (int k = 0; k < 20; k++) {
+            double turn = r(seed, k) * Math.PI * 2.0;
+            double off = cone * Math.sqrt(r(seed, 20 + k));
+            double vx = lx + (b[0] * Math.cos(turn) + b[3] * Math.sin(turn)) * off;
+            double vy = ly + (b[1] * Math.cos(turn) + b[4] * Math.sin(turn)) * off;
+            double vz = lz + (b[2] * Math.cos(turn) + b[5] * Math.sin(turn)) * off;
+            double vl = Math.sqrt(vx * vx + vy * vy + vz * vz);
+            vx /= vl;
+            vy /= vl;
+            vz /= vl;
+            double far = reach * (0.55 + 0.5 * r(seed, 40 + k));
+            double flown = far * ease(age / (5.0 + 2.0 * r(seed, 60 + k)));
+            double fall = Math.max(0.0, age - 6.0);
+            double qx = x + vx * flown;
+            double qy = y + vy * flown - 0.015 * fall * fall;
+            double qz = z + vz * flown;
+            double len = 0.5 + 0.5 * r(seed, 80 + k);
+            crystal(sink, qx, qy, qz, vx, vy, vz, len, len * 0.22 + 0.04, 0.95 * show);
+        }
+        // soul fire torn off the fist
+        if (age < 10.0) {
+            double f = 1.0 - age / 10.0;
+            for (int k = 0; k < 4; k++) {
+                double d = 0.4 + age * 0.35 + k * 0.5;
+                soul(sink, x + lx * d, y + ly * d + 0.05 * k, z + lz * d, 0.12 + 0.04 * k, lx, ly, lz, 2.2, 0.85, 0.6 * f, age, seed + 100 + k);
+            }
+        }
+        // streaks of frozen air racing out through the cone
+        for (int k = 0; k < 16; k++) {
+            double turn = r(seed, 120 + k) * Math.PI * 2.0;
+            double off = cone * Math.sqrt(r(seed, 140 + k)) * 0.9;
+            double vx = lx + (b[0] * Math.cos(turn) + b[3] * Math.sin(turn)) * off;
+            double vy = ly + (b[1] * Math.cos(turn) + b[4] * Math.sin(turn)) * off;
+            double vz = lz + (b[2] * Math.cos(turn) + b[5] * Math.sin(turn)) * off;
+            double vl = Math.sqrt(vx * vx + vy * vy + vz * vz);
+            double start = r(seed, 160 + k) * 3.0;
+            double a = age - start;
+            if (a < 0.0 || a > 9.0) {
+                continue;
+            }
+            double d = 0.8 + reach * 1.1 * ease(a / 7.0);
+            FireMesh.streak(sink, x + vx / vl * d, y + vy / vl * d, z + vz / vl * d, vx / vl, vy / vl, vz / vl, 1.6 + 1.2 * r(seed, 180 + k),
+                0.05 + 0.03 * r(seed, 200 + k), k % 3 == 0 ? LILAC : FROST, 0.8 * (1.0 - smooth(a / 9.0)));
+        }
     }
 
     /**
@@ -1120,8 +1351,7 @@ public final class BakoArt {
 
     /**
      * Underworld Pulse let go at ({@code x}, {@code y}, {@code z}): a dome of white shock swelling out to {@code reach} over
-     * {@code spread} ticks, a wall of frost along the ground with it, a ring of crystals thrust up halfway out, fissures, a ring of
-     * soul fire thrown out and the flash.
+     * {@code spread} ticks, a wall of frost with it, a ring of soul fire thrown out on its front and the flash.
      */
     public static void pulse(FireMesh.Sink sink, double x, double y, double z, double reach, double spread, double age, double life, int seed) {
         if (age < 0.0 || age > life + HieArt.SHATTER_LIFE) {
@@ -1141,29 +1371,6 @@ public final class BakoArt {
             double out = front * (0.92 + 0.06 * r(seed, 2410 + k));
             flame(sink, x + Math.cos(a) * out, y, z + Math.sin(a) * out, 2.2 * wv * (0.7 + 0.5 * r(seed, 2415 + k)), 0.5, 0.85 - 0.3 * u, wv, age,
                 seed + 2420 + k * 7);
-        }
-        for (int k = 0; k < 10; k++) {
-            double a = k * 0.628 + r(seed, 2440 + k) * 0.4;
-            fissure(sink, x, y, z, Math.cos(a), Math.sin(a), reach * (0.5 + 0.35 * r(seed, 2450 + k)), 0.22, ease(u * 1.2),
-                0.85 * clamp((life - age) / 12.0), clamp((life - age) / 12.0), seed + 2460 + k);
-        }
-        int n = 9;
-        for (int k = 0; k < n; k++) {
-            double a = k * 6.283 / n + r(seed, 2480 + k) * 0.35;
-            double rr = reach * (0.5 + 0.12 * r(seed, 2490 + k));
-            double t = age - spread * 0.45;
-            if (t <= 0.0) {
-                continue;
-            }
-            double cx = x + Math.cos(a) * rr;
-            double cz = z + Math.sin(a) * rr;
-            double tall = 2.4 + 1.6 * r(seed, 2500 + k);
-            double hold = life - spread * 0.45 - 2.0;
-            if (t < hold) {
-                cluster(sink, cx, y, cz, Math.cos(a), Math.sin(a), tall, t / 3.5, 1.0, seed + 2510 + k);
-            } else {
-                HieArt.shatter(sink, cx, y + tall * 0.35, cz, tall * 0.45, t - hold, seed + 2520 + k);
-            }
         }
     }
 

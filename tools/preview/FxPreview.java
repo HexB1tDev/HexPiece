@@ -651,7 +651,9 @@ public final class FxPreview {
                                                         if (!SoruShots.shot(sink, eye, move)) { // 5.2.8: the Soru fruit's (tools/preview/SoruShots)
                                                             if (!SixShots.shot(sink, eye, move) && !LegShots.shot(sink, eye, move)) { // Six Powers', Black Leg's
                                                                 if (!KrakenShots.shot(sink, eye, move)) { // 5.6.7: the Kraken's (tools/preview/KrakenShots)
-                                                                    WormShots.shot(sink, eye, move); // 6.1.1: the SandWorm's (tools/preview/WormShots)
+                                                                    if (!WormShots.shot(sink, eye, move)) { // 6.1.1: the SandWorm's (tools/preview/WormShots)
+                                                                        BakoShots.shot(sink, eye, move); // 6.1.3: the Bakotsu's (tools/preview/BakoShots)
+                                                                    }
                                                                 }
                                                             }
                                                         }

@@ -40,16 +40,18 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The Bakotsu's moves (5.9.0 rework). Every dash, all damage and every collision here on the server, on the ticks the clips strike
- * (BakoForm's *_AT); the effects drawn by client/bakotsu/BakoMoveFx and bakotsu/BakoArt (soul fire, crystals of ice, glowing fissures,
- * the hands of the dead), the freezing the Ice fruit's own (HieFreeze). With the Conqueror's Haki and Ryou on, its lightning out of every
+ * The Bakotsu's moves (5.9.0, reworked in 6.1.2 around speed: dashes that pass through a foe and freeze it, the cut landing a moment
+ * later). Every dash, all damage and every collision here on the server, on the ticks the clips strike (BakoForm's *_AT; the form's
+ * clips are entered past their slow openings, *_ENTER); the effects drawn by client/bakotsu/BakoMoveFx and bakotsu/BakoArt (soul fire,
+ * crystals of ice, freezing crescents, the hands of the dead), the freezing the Ice fruit's own (HieFreeze). Ice forms on what is
+ * struck, never along the ground. With the Conqueror's Haki and Ryou on, its lightning out of every
  * strike, and outward from every explosion (ConquerorAura.mixed at the blast).
  *
  * <p>Sized to the giant (BakoForm.SCALE: about 10.5 blocks tall), and aimed where the crosshair is: its camera sits on the line through
  * BakoForm.aimEye along the look, and {@link #aimed} follows that same line, so whatever the crosshair is on is what Absolute Zero
  * strikes.
  *
- * <p>As a human: X the Itsumade's Abyss Teleport (server/ItsuGates), C Frozen Impact, V Phantom Rush, B Glacial Rupture, N Underworld
+ * <p>As a human: X the Itsumade's Abyss Teleport (server/ItsuGates), C Frozen Impact, V Phantom Rush, B Glacial Slash, N Underworld
  * Pulse. In its form: X the same gates, C Absolute Zero, V Death's Gallop, B Hell's Stomp, N Frozen Underworld, the bite (LMB) and the
  * hoof slam (RMB), both chilling more with each blow (slowness that stacks).
  */
@@ -60,24 +62,28 @@ public final class BakoMoves {
     public static final int CIRCLE = 602;
     /** Phantom Rush: x, y, z where it ends, a where it began, ticks how long it takes. */
     public static final int RUSH = 603;
-    /** One of Glacial Rupture's eruptions: x, y, z its foot, a its lean (flat), bx its height, ticks how long it stands. */
-    public static final int ERUPT = 604;
+    /**
+     * Glacial Slash: x, y, z where it is thrown from, a its way (unit, the look), bx its speed (blocks a tick), by its roll (radians),
+     * size its radius, ticks how long it flies before it breaks (on a wall, or at its reach).
+     */
+    public static final int SLASH = 604;
     /** Underworld Pulse gathering: x, y, z the feet, ticks how long. */
     public static final int GATHER = 605;
     /** Underworld Pulse let go: x, y, z its middle, size its reach, bx the ticks it spreads over, ticks its life. */
     public static final int PULSE = 606;
     /** Absolute Zero's beam: id 1 begun (ticks its life), 2 where it strikes now (x, y, z), 0 stopped. */
     public static final int BEAM = 607;
-    /** Death's Gallop begun: bx its speed (blocks a tick), ticks how long (the galloper's own client carries it). */
+    /**
+     * Death's Gallop begun: bx its speed (blocks a tick), by how much of it may climb or dive with the look (0 to 1), ticks how long
+     * (the galloper's own client carries it).
+     */
     public static final int GALLOP = 608;
-    /** A hoofprint of Death's Gallop: x, y, z, ax its facing (radians), size, bx the ticks till it detonates. */
-    public static final int PRINT = 609;
+    /** The cut landing on a body a dash passed through: x, y, z its middle, a the way the dash went (unit), size the body's height. */
+    public static final int CUT = 609;
     /** Frozen Underworld's domain: x, y, z its middle, size its radius, ticks its life. */
     public static final int DOMAIN = 610;
     /** The underworld's lightning: from x, y, z onto a. */
     public static final int BOLT = 611;
-    /** Ice Absolute Zero plants where it strikes the ground: x, y, z, size its height, ticks how long it stands. */
-    public static final int BLOOM = 612;
     /** Absolute Zero's end: x, y, z, size its reach, ticks its life. */
     public static final int BLAST = 613;
     /** Hell's Stomp: x, y, z where the hooves came down, size its reach, bx the ticks it spreads over, ticks its life. */
@@ -88,42 +94,54 @@ public final class BakoMoves {
     public static final int BITE = 616;
     /** The hoof slam: x, y, z the hooves, a the facing (flat), size. */
     public static final int SLAM = 617;
-    /** Frozen Impact's fan of ice: x, y, z its foot, a the facing (flat), size its reach, ticks its life. */
-    public static final int FAN = 618;
+    /** Frozen Impact's blast of frost: x, y, z the fist, a its way (unit, the look), size its reach, ticks its life. */
+    public static final int CHILL = 618;
     /** The underworld's violet for its lightning. */
     public static final int BOLT_COLOUR = 0x8A3FD8;
 
     // ---- the human's numbers
-    static final int IMPACT_COOL = 200;
+    static final int IMPACT_COOL = 100;
     static final int IMPACT_SWING = 4;
     static final double IMPACT_DASH = 4.0;
     static final int IMPACT_HOLD = 50;
     static final float IMPACT_DAMAGE = 9.0F;
-    static final double FAN_REACH = 10.0;
-    static final double FAN_HALF = Math.toRadians(36.0);
-    static final float FAN_DAMAGE = 6.0F;
-    static final int FAN_LIFE = 44;
-    static final int RUSH_COOL = 240;
+    /** Frozen Impact's blast of frost, in the air along the look: its reach, its half angle, its bite, how long it is drawn. */
+    static final double CHILL_REACH = 10.0;
+    static final double CHILL_HALF = Math.toRadians(32.0);
+    static final float CHILL_DAMAGE = 6.0F;
+    static final int CHILL_LIFE = 22;
+    static final int RUSH_COOL = 100;
     static final double RUSH_LENGTH = 18.0;
     static final int RUSH_TICKS = 8;
     static final int RUSH_FROM = 4;
     static final double RUSH_REACH = 1.8;
-    static final float RUSH_DAMAGE = 11.0F;
-    static final int RUPTURE_COOL = 400;
-    static final int RUPTURE_FROM = 8;
-    static final int RUPTURE_STEPS = 12;
-    static final double RUPTURE_GAP = 2.0;
-    static final int RUPTURE_ICE = 60;
-    static final float RUPTURE_DAMAGE = 8.0F;
-    static final int PULSE_COOL = 700;
-    static final int PULSE_GATHER = 20;
+    static final float RUSH_DAMAGE = 9.0F;
+    /** How long a body the rush passes through stays frozen, and when the cut lands on it after the rush ends (ticks). */
+    static final int RUSH_HOLD = 40;
+    public static final int CUT_AFTER = 6;
+    static final float CUT_DAMAGE = 6.0F;
+    /** Glacial Slash: its cooldown, the tick its clip throws it, how fast and far it flies, its radius, its bite and its freeze. */
+    static final int SLASH_COOL = 140;
+    public static final int SLASH_AT = 6;
+    public static final double SLASH_SPEED = 2.4;
+    public static final double SLASH_RANGE = 34.0;
+    public static final double SLASH_RADIUS = 3.4;
+    static final float SLASH_DAMAGE = 12.0F;
+    static final int SLASH_HOLD = 50;
+    static final int PULSE_COOL = 320;
+    public static final int PULSE_GATHER = 8;
     static final double PULSE_RADIUS = 14.0;
     static final int PULSE_SPREAD = 10;
     static final int PULSE_LIFE = 40;
     static final int PULSE_HOLD = 60;
     static final float PULSE_DAMAGE = 10.0F;
     // ---- the form's
-    static final int ZERO_COOL = 300;
+    static final int ZERO_COOL = 200;
+    /** Where each form move's clip is entered: past its slow opening, so it strikes within about a second of the key. */
+    public static final int ZERO_ENTER = 8;
+    public static final int GALLOP_ENTER = 16;
+    public static final int STOMP_ENTER = 20;
+    public static final int SLAM_ENTER = 10;
     /** How far Absolute Zero reaches (blocks). */
     public static final double ZERO_RANGE = 48.0;
     static final double ZERO_REACH = 2.2;
@@ -134,24 +152,22 @@ public final class BakoMoves {
     static final double BLAST_RADIUS = 9.0;
     static final float BLAST_DAMAGE = 16.0F;
     static final int BLAST_LIFE = 46;
-    static final int BLOOM_LIFE = 50;
-    static final int GALLOP_COOL = 240;
+    static final int GALLOP_COOL = 120;
     static final double GALLOP_LENGTH = 56.0;
     static final double GALLOP_SPEED = GALLOP_LENGTH / BakoForm.GALLOP_TICKS;
     static final double GALLOP_WIDE = 4.5;
-    static final float GALLOP_DAMAGE = 18.0F;
-    static final int PRINT_EVERY = 3;
-    static final double PRINT_SIZE = 1.7;
-    static final double PRINT_RADIUS = 3.5;
-    static final float PRINT_DAMAGE = 9.0F;
-    static final int TRAIL_LIFE = 80;
-    static final int STOMP_COOL = 440;
+    static final float GALLOP_DAMAGE = 14.0F;
+    /** How long a trampled body stays frozen before the cut lands on it (ticks after it is trampled) and how far the gallop climbs. */
+    static final int TRAMPLE_HOLD = 40;
+    static final int TRAMPLE_CUT = 10;
+    public static final double GALLOP_CLIMB = 0.55;
+    static final int STOMP_COOL = 240;
     static final double STOMP_RADIUS = 22.0;
     static final int STOMP_SPREAD = 14;
     static final int STOMP_LIFE = 70;
     static final int STOMP_HOLD = 60;
     static final float STOMP_DAMAGE = 16.0F;
-    static final int UNDERWORLD_COOL = 1200;
+    static final int UNDERWORLD_COOL = 600;
     static final double UNDERWORLD_RADIUS = 30.0;
     static final int UNDERWORLD_TICKS = 240;
     static final float UNDERWORLD_DAMAGE = 4.0F;
@@ -176,13 +192,10 @@ public final class BakoMoves {
         final Map<Integer, Integer> inStream = new HashMap<>();
         final Set<Integer> streamFrozen = new HashSet<>();
         long gallopFrom = -1;
-        int prints;
         final Set<Integer> trampled = new HashSet<>();
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
-    /** Its frost on the ground: x, z, y, until (the gallop's hoofprints, slowing who walks them till they detonate). */
-    private static final List<double[]> TRAIL = new ArrayList<>();
     private static final List<Domain> DOMAINS = new ArrayList<>();
     private static int seeds = 1 << 28;
 
@@ -236,11 +249,11 @@ public final class BakoMoves {
             } else {
                 phantomRush(player, s, now);
             }
-        } else if (slot == BakoKit.RUPTURE.slot()) {
+        } else if (slot == BakoKit.SLASH.slot()) {
             if (form) {
                 hellsStomp(player, s, now);
             } else {
-                glacialRupture(player, s, now);
+                glacialSlash(player, s, now);
             }
         } else if (slot == ItsuSaint.N_SLOT) {
             if (form) {
@@ -300,10 +313,10 @@ public final class BakoMoves {
         if (now < s.busyUntil) {
             return;
         }
-        s.busyUntil = now + BakoForm.TICKS[BakoForm.HOOF_SLAM] - 4;
-        BakoServer.clip(player, BakoForm.HOOF_SLAM);
-        BakoServer.hold(player, BakoForm.SLAM_AT + 4);
-        later(player, BakoForm.SLAM_AT, () -> {
+        s.busyUntil = now + BakoForm.TICKS[BakoForm.HOOF_SLAM] - 4 - SLAM_ENTER;
+        BakoServer.clip(player, BakoForm.HOOF_SLAM, SLAM_ENTER);
+        BakoServer.hold(player, BakoForm.SLAM_AT + 4 - SLAM_ENTER);
+        later(player, BakoForm.SLAM_AT - SLAM_ENTER, () -> {
             ServerLevel level = (ServerLevel) player.m_9236_();
             Vec3 guess = ahead(player, 3.9, 0.0);
             Vec3 g = MaguMoves.ground(level, guess.m_82520_(0, 1.5, 0), 1.0, 4.0);
@@ -335,8 +348,8 @@ public final class BakoMoves {
     // ------------------------------------------------------------------------------------------------------ C: Frozen Impact
 
     /**
-     * Right arm back, a 4-block dash, the swing: everyone 5 ahead and 3 wide frozen solid, and a fan of ice thrust up out of the
-     * ground across 70 degrees out to 10 blocks, everyone in it hurt and slowed.
+     * Right arm back, a 4-block dash, the swing: everyone 5 ahead and 3 wide frozen solid, and a blast of frost thrown out of the fist
+     * along the look (in the air, 10 blocks, 64 degrees across): everyone it catches hurt and slowed, the frost forming on them.
      */
     static void frozenImpact(ServerPlayer player, State s, long now) {
         if (!ready(player, BakoKit.IMPACT)) {
@@ -353,17 +366,15 @@ public final class BakoMoves {
             fx(player, HieMoves.SLIDE, -1, to, from, 4, 0, 0, 0, 2);
             ItoMoves.sound(player, from, "piece.uo.gust", 0.8F, 1.3F);
             later(player, 2, () -> {
-                ServerLevel level = (ServerLevel) player.m_9236_();
                 Vec3 at = player.m_20182_();
                 Vec3 f = MaguMoves.flat(player);
+                Vec3 look = player.m_20154_();
                 Vec3 hand = MaguMoves.fist(player).m_82549_(f.m_82490_(0.4));
-                Vec3 g = MaguMoves.ground(level, at.m_82520_(0, 0.5, 0), 0.5, 3.0);
-                Vec3 foot = g != null ? g : at;
-                fx(player, FAN, ++seeds, foot.m_82549_(f.m_82490_(0.6)), f, 0, 0, 0, FAN_REACH, FAN_LIFE);
+                fx(player, CHILL, ++seeds, hand, look, 0, 0, 0, CHILL_REACH, CHILL_LIFE);
                 HieMoves.burst(player, hand, 1.0, 0.6, 0);
                 ItoMoves.sound(player, hand, HieSounds.FREEZE, 1.4F, 0.9F);
                 ItoMoves.sound(player, hand, HieSounds.HIT, 1.0F, 0.8F);
-                ItoMoves.sound(player, foot, HieSounds.AGE, 1.4F, 1.2F);
+                ItoMoves.sound(player, hand.m_82549_(look.m_82490_(5.0)), HieSounds.FROST, 1.4F, 1.2F);
                 ShipStrikes.sphere(player, at.m_82549_(f.m_82490_(2.5)).m_82520_(0, 1.0, 0), 2.5, IMPACT_DAMAGE);
                 Set<Integer> frozen = new HashSet<>();
                 for (LivingEntity body : inBox(player, at, f, 0.0, 5.0, 1.5)) {
@@ -372,31 +383,36 @@ public final class BakoMoves {
                     HieMoves.fx(player, HieMoves.SHATTER, 0, StyleCombat.middle(body), Vec3.f_82478_, 0, 0, 0, 0.8, 0);
                     frozen.add(body.m_19879_());
                 }
-                // the fan: everyone across it hurt and slowed as its crystals reach them
-                for (LivingEntity body : PikaMoves.foes(player, at.m_82549_(f.m_82490_(FAN_REACH * 0.5)), FAN_REACH * 0.6)) {
-                    Vec3 d = body.m_20182_().m_82546_(at);
-                    double along = d.f_82479_ * f.f_82479_ + d.f_82481_ * f.f_82481_;
-                    double side = -d.f_82479_ * f.f_82481_ + d.f_82481_ * f.f_82479_;
-                    if (along < 0.5 || along > FAN_REACH + 1.0 || Math.abs(Math.atan2(side, along)) > FAN_HALF || frozen.contains(body.m_19879_())) {
+                // the blast: everyone in its cone hurt and slowed as it reaches them, the frost forming on each
+                for (LivingEntity body : PikaMoves.foes(player, hand.m_82549_(look.m_82490_(CHILL_REACH * 0.5)), CHILL_REACH * 0.6)) {
+                    Vec3 d = StyleCombat.middle(body).m_82546_(hand);
+                    double along = d.m_82526_(look);
+                    double off = d.m_82546_(look.m_82490_(along)).m_82553_();
+                    if (along < 0.3 || along > CHILL_REACH + 1.0 || Math.atan2(off, along) > CHILL_HALF || frozen.contains(body.m_19879_())) {
                         continue;
                     }
-                    int delay = (int) Math.round(along / FAN_REACH * 4.0);
+                    int delay = (int) Math.round(along / CHILL_REACH * 3.0);
                     later(player, delay, () -> {
-                        MaguMoves.hurt(player, body, FAN_DAMAGE);
-                        body.m_20256_(body.m_20184_().m_82520_(0, 0.5, 0));
+                        MaguMoves.hurt(player, body, CHILL_DAMAGE);
+                        body.m_20256_(body.m_20184_().m_82549_(look.m_82490_(0.5)).m_82520_(0, 0.2, 0));
                         body.f_19864_ = true;
                         body.m_7292_(new MobEffectInstance(MobEffects.f_19597_, 80, 2, false, true, true));
+                        HieMoves.fx(player, HieMoves.SHATTER, 0, StyleCombat.middle(body), Vec3.f_82478_, 0, 0, 0, 0.6, 0);
                     });
                 }
                 ConquerorAura.mixed(player, hand, 2.5, 8, -1.0);
-                later(player, 4, () -> ConquerorAura.mixed(player, foot.m_82549_(f.m_82490_(FAN_REACH * 0.7)).m_82520_(0, 1.0, 0), 3.0, 8, -0.2));
+                later(player, 3, () -> ConquerorAura.mixed(player, hand.m_82549_(look.m_82490_(CHILL_REACH * 0.7)), 3.0, 8, -1.0));
             });
         });
     }
 
     // ------------------------------------------------------------------------------------------------------ V: Phantom Rush
 
-    /** Arms swept back, 18 blocks along the look in 8 ticks: everyone within 1.8 of the path struck once; ghosts left behind. */
+    /**
+     * Arms swept back, 18 blocks along the look in 8 ticks, straight through whoever stands there: everyone within 1.8 of the path
+     * struck and frozen where they stand as it passes; ghosts left behind; and a moment after the rush ends the cut lands on every body
+     * it passed through, breaking the ice.
+     */
     static void phantomRush(ServerPlayer player, State s, long now) {
         if (!ready(player, BakoKit.RUSH)) {
             return;
@@ -414,6 +430,7 @@ public final class BakoMoves {
             ItoMoves.sound(player, from, "piece.uo.gust", 1.6F, 0.6F);
             ItoMoves.sound(player, from, ItsuServer.VANISH, 1.0F, 1.1F);
             player.f_19789_ = 0.0F;
+            List<LivingEntity> passed = new ArrayList<>();
             Set<Integer> struck = new HashSet<>();
             for (int k = 1; k <= ticks; k++) {
                 Vec3 at = from.m_82549_(to.m_82546_(from).m_82490_(k / (double) ticks)).m_82520_(0, 1.0, 0);
@@ -422,11 +439,10 @@ public final class BakoMoves {
                     for (LivingEntity body : PikaMoves.foes(player, at, RUSH_REACH)) {
                         if (struck.add(body.m_19879_())) {
                             MaguMoves.hurt(player, body, RUSH_DAMAGE);
-                            Vec3 out = flatAway(at, body);
-                            body.m_20256_(out.m_82490_(0.7).m_82549_(way.m_82490_(0.5)).m_82520_(0, 0.35, 0));
-                            body.f_19864_ = true;
-                            body.m_7292_(new MobEffectInstance(MobEffects.f_19597_, 40, 1, false, true, true));
-                            ConquerorAura.mixed(player, StyleCombat.middle(body), 1.8, 5, -1.0);
+                            HieFreeze.freeze(player, body, RUSH_HOLD, false);
+                            HieMoves.fx(player, HieMoves.SHATTER, 0, StyleCombat.middle(body), Vec3.f_82478_, 0, 0, 0, 0.7, 0);
+                            ItoMoves.sound(player, body.m_20182_(), HieSounds.FREEZE, 1.0F, 1.2F);
+                            passed.add(body);
                         }
                     }
                 });
@@ -437,54 +453,93 @@ public final class BakoMoves {
                 ItoMoves.sound(player, end, HieSounds.FROST, 1.0F, 0.9F);
                 ConquerorAura.mixed(player, end.m_82549_(way.m_82490_(0.8)), 2.2, 6, -1.0);
             });
+            later(player, ticks + CUT_AFTER, () -> {
+                for (LivingEntity body : passed) {
+                    cut(player, body, way, CUT_DAMAGE, 0.35);
+                }
+            });
         });
     }
 
-    // ------------------------------------------------------------------------------------------------------ B: Glacial Rupture
-
-    /** The arm raised and brought down: twelve eruptions of great crystals out along the ground, every 2 blocks, one every 2 ticks. */
-    static void glacialRupture(ServerPlayer player, State s, long now) {
-        if (!ready(player, BakoKit.RUPTURE)) {
+    /**
+     * The cut landing on {@code body} after a dash passed through it ({@code way} the dash's): a white slash across it, the blow, and
+     * the ice it was frozen in breaking (HieFreeze.smash); thrown on along the dash and {@code up}.
+     */
+    static void cut(ServerPlayer player, LivingEntity body, Vec3 way, float damage, double up) {
+        if (!body.m_6084_() || body.m_9236_() != player.m_9236_()) {
             return;
         }
-        cool(player, BakoKit.RUPTURE, RUPTURE_COOL);
-        s.busyUntil = now + RUPTURE_FROM + 12;
-        ItoMoves.animate(player, "bako_rupture");
-        later(player, RUPTURE_FROM, () -> {
+        Vec3 mid = StyleCombat.middle(body);
+        fx(player, CUT, ++seeds, mid, way, 0, 0, 0, Math.max(1.2, body.m_20206_()), 14);
+        ItoMoves.sound(player, mid, HieSounds.SHATTER, 1.3F, 1.1F);
+        ItoMoves.sound(player, mid, HieSounds.HIT, 1.2F, 0.7F);
+        boolean smashed = HieFreeze.smash(player, body);
+        MaguMoves.hurt(player, body, damage);
+        if (!smashed) {
+            body.m_20256_(body.m_20184_().m_82549_(way.m_82490_(0.5)).m_82520_(0, up, 0));
+            body.f_19864_ = true;
+        }
+        ConquerorAura.mixed(player, mid, 2.0, 6, -1.0);
+    }
+
+    // ------------------------------------------------------------------------------------------------------ B: Glacial Slash
+
+    /**
+     * The right arm swept across: a freezing crescent thrown along the look (up or down with it, in the air on its own line), flying
+     * 34 blocks in about half a second and cutting through everyone it passes, each hurt and frozen solid; it breaks on the first
+     * wall in a burst of frost.
+     */
+    static void glacialSlash(ServerPlayer player, State s, long now) {
+        if (!ready(player, BakoKit.SLASH)) {
+            return;
+        }
+        cool(player, BakoKit.SLASH, SLASH_COOL);
+        s.busyUntil = now + SLASH_AT + 8;
+        ItoMoves.animate(player, "bako_slash");
+        ItoMoves.sound(player, player.m_20182_(), HieSounds.FORM, 1.0F, 1.1F);
+        later(player, SLASH_AT, () -> {
             ServerLevel level = (ServerLevel) player.m_9236_();
-            Vec3 from = player.m_20182_();
-            Vec3 way = MaguMoves.flat(player);
+            Vec3 look = player.m_20154_();
+            Vec3 from = player.m_20299_(1.0F).m_82520_(0, -0.35, 0).m_82549_(look.m_82490_(1.2));
+            Vec3 far = from.m_82549_(look.m_82490_(SLASH_RANGE));
+            BlockHitResult wall = level.m_45547_(new ClipContext(from, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            boolean broke = wall.m_6662_() == HitResult.Type.BLOCK;
+            double reach = broke ? wall.m_82450_().m_82554_(from) : SLASH_RANGE;
+            int ticks = Math.max(1, (int) Math.ceil(reach / SLASH_SPEED));
+            double roll = 0.18;
+            fx(player, SLASH, ++seeds, from, look, SLASH_SPEED, roll, 0, SLASH_RADIUS, ticks);
+            ItoMoves.sound(player, from, "piece.uo.gust", 1.8F, 1.4F);
+            ItoMoves.sound(player, from, HieSounds.AGE, 1.4F, 1.3F);
+            ConquerorAura.mixed(player, from, 2.0, 6, -1.0);
             Set<Integer> struck = new HashSet<>();
-            ItoMoves.sound(player, from, HieSounds.AGE, 1.6F, 1.1F);
-            double y = from.f_82480_;
-            for (int k = 1; k <= RUPTURE_STEPS; k++) {
-                double out = RUPTURE_GAP * k;
-                int step = k;
-                later(player, (k - 1) * 2, () -> {
-                    Vec3 guess = new Vec3(from.f_82479_ + way.f_82479_ * out, y, from.f_82481_ + way.f_82481_ * out);
-                    Vec3 ground = MaguMoves.ground(level, guess, 3.0, 5.0);
-                    if (ground == null) {
-                        return; // over a drop: no ground to break
-                    }
-                    double tall = 2.6 + 0.12 * step + 1.2 * level.m_213780_().m_188500_();
-                    int seed = player.m_19879_() * 977 + step * 131 + (int) (now & 0xFFFF);
-                    fx(player, ERUPT, seed, ground, way, tall, 0, 0, 0, RUPTURE_ICE);
-                    if (step % 3 == 1) {
-                        ItoMoves.sound(player, ground, HieSounds.CRACK, 1.4F, 0.8F + 0.04F * step);
-                    }
-                    Vec3 mid = ground.m_82520_(0, 1.0, 0);
-                    ShipStrikes.sphere(player, mid, 2.2, RUPTURE_DAMAGE);
-                    for (LivingEntity body : PikaMoves.foes(player, mid, 2.2)) {
-                        if (struck.add(body.m_19879_())) {
-                            MaguMoves.hurt(player, body, RUPTURE_DAMAGE);
-                            body.m_20256_(new Vec3(body.m_20184_().f_82479_ * 0.3, 0.85, body.m_20184_().f_82481_ * 0.3));
-                            body.f_19864_ = true;
-                            body.m_7292_(new MobEffectInstance(MobEffects.f_19597_, 80, 2, false, true, true));
+            for (int k = 1; k <= ticks; k++) {
+                double out = Math.min(reach, SLASH_SPEED * k);
+                double back = Math.min(reach, SLASH_SPEED * (k - 1));
+                later(player, k, () -> {
+                    // the crescent's sweep this tick: every body within its radius of the stretch it crossed
+                    Vec3 a = from.m_82549_(look.m_82490_(back));
+                    Vec3 b = from.m_82549_(look.m_82490_(out));
+                    ShipStrikes.sphere(player, b, SLASH_RADIUS * 0.7, SLASH_DAMAGE);
+                    for (LivingEntity body : PikaMoves.foes(player, a.m_82549_(b).m_82490_(0.5), SLASH_RADIUS + SLASH_SPEED)) {
+                        Vec3 p = StyleCombat.middle(body);
+                        double along = Math.max(back, Math.min(out, p.m_82546_(from).m_82526_(look)));
+                        if (p.m_82554_(from.m_82549_(look.m_82490_(along))) > SLASH_RADIUS + body.m_20205_() * 0.5 || !struck.add(body.m_19879_())) {
+                            continue;
                         }
+                        MaguMoves.hurt(player, body, SLASH_DAMAGE);
+                        HieFreeze.freeze(player, body, SLASH_HOLD, false);
+                        fx(player, CUT, ++seeds, p, look, 0, 0, 0, Math.max(1.2, body.m_20206_()), 14);
+                        ItoMoves.sound(player, p, HieSounds.FREEZE, 1.3F, 1.0F);
+                        ConquerorAura.mixed(player, p, 2.2, 6, -1.0);
                     }
-                    if (step % 4 == 0 || step == RUPTURE_STEPS) {
-                        ConquerorAura.mixed(player, ground.m_82520_(0, tall * 0.6, 0), 2.4, 6, -0.2);
-                    }
+                });
+            }
+            if (broke) {
+                Vec3 end = from.m_82549_(look.m_82490_(Math.max(0.0, reach - 0.4)));
+                later(player, ticks, () -> {
+                    HieMoves.burst(player, end, 1.6, 0.8, 0);
+                    ItoMoves.sound(player, end, HieSounds.SHATTER, 1.6F, 0.9F);
+                    ConquerorAura.mixed(player, end, 3.0, 8, -0.2);
                 });
             }
         });
@@ -558,23 +613,24 @@ public final class BakoMoves {
 
     /**
      * The jaws open and a freezing beam shoots out of them onto whatever the crosshair is on (48 blocks at most), turned with the look,
-     * the body held where it stands: everyone on its line or in the ice blooming where it strikes hurt every 4 ticks and frozen solid
-     * after 8; ice planted where it strikes the ground; at its end everything there bursts.
+     * the body held where it stands: everyone on its line or round where it strikes hurt every 4 ticks and frozen solid after 8; at its
+     * end everything there bursts. Ice forms only where it strikes now (its star of ice, client/bakotsu/BakoMoveFx), never left along
+     * the ground it swept.
      */
     static void absoluteZero(ServerPlayer player, State s, long now) {
         if (!ready(player, BakoKit.ZERO)) {
             return;
         }
         cool(player, BakoKit.ZERO, ZERO_COOL);
-        s.busyUntil = now + BakoForm.TICKS[BakoForm.ABSOLUTE_ZERO] - 6;
-        s.zeroUntil = now + BakoForm.ZERO_FROM + BakoForm.ZERO_TICKS;
+        s.busyUntil = now + BakoForm.TICKS[BakoForm.ABSOLUTE_ZERO] - 6 - ZERO_ENTER;
+        s.zeroUntil = now + BakoForm.ZERO_FROM - ZERO_ENTER + BakoForm.ZERO_TICKS;
         s.zeroEnd = null;
         s.inStream.clear();
         s.streamFrozen.clear();
-        BakoServer.clip(player, BakoForm.ABSOLUTE_ZERO);
-        BakoServer.hold(player, BakoForm.TICKS[BakoForm.ABSOLUTE_ZERO] - 8);
+        BakoServer.clip(player, BakoForm.ABSOLUTE_ZERO, ZERO_ENTER);
+        BakoServer.hold(player, BakoForm.TICKS[BakoForm.ABSOLUTE_ZERO] - 8 - ZERO_ENTER);
         ItoMoves.sound(player, player.m_20182_(), HieSounds.FROST, 1.6F, 0.6F);
-        later(player, BakoForm.ZERO_FROM, () -> {
+        later(player, BakoForm.ZERO_FROM - ZERO_ENTER, () -> {
             fx(player, BEAM, 1, mouth(player), Vec3.f_82478_, 0, 0, 0, ZERO_RANGE, BakoForm.ZERO_TICKS);
             ItoMoves.sound(player, mouth(player), HieSounds.AGE, 2.4F, 0.7F);
             ItoMoves.sound(player, mouth(player), HieSounds.FREEZE, 2.0F, 0.5F);
@@ -616,15 +672,8 @@ public final class BakoMoves {
         if (hurts) {
             ShipStrikes.sphere(player, end, 3.0, ZERO_DAMAGE);
         }
-        // ice planted where it strikes the ground, every third tick
-        if (t % 3 == 0) {
-            Vec3 g = MaguMoves.ground(level, end.m_82520_(0, 1.0, 0), 1.5, 4.0);
-            if (g != null) {
-                fx(player, BLOOM, ++seeds, g, Vec3.f_82478_, 0, 0, 0, 2.6 + level.m_213780_().m_188500_() * 1.6, BLOOM_LIFE);
-                if (t % 6 == 0) {
-                    ItoMoves.sound(player, g, HieSounds.CRACK, 1.2F, 0.9F + level.m_213780_().m_188501_() * 0.3F);
-                }
-            }
+        if (t % 6 == 0) {
+            ItoMoves.sound(player, end, HieSounds.CRACK, 1.2F, 0.9F + level.m_213780_().m_188501_() * 0.3F);
         }
         if (t % 6 == 0) {
             ConquerorAura.mixed(player, end, 2.6, 5, -0.4);
@@ -657,25 +706,24 @@ public final class BakoMoves {
     // ------------------------------------------------------------------------------------------------------ V (form): Death's Gallop
 
     /**
-     * Rear back and gallop 56 blocks in a second and a half along the look (its own client carries it): whoever is in the way trampled
-     * and thrown up and aside, a hoofprint of soul fire burned into the ground every few strides, and once it has passed every print
-     * detonates in turn.
+     * Rear back and gallop 56 blocks in a second and a half along the look, up into the air and down with it as the look goes (its own
+     * client carries it; ghosts of the horse left behind, nothing on the ground): whoever is in the way trampled and frozen where they
+     * stand, and half a second later the cut lands on each, breaking the ice and throwing it up.
      */
     static void deathsGallop(ServerPlayer player, State s, long now) {
         if (!ready(player, BakoKit.GALLOP)) {
             return;
         }
         cool(player, BakoKit.GALLOP, GALLOP_COOL);
-        s.busyUntil = now + BakoForm.TICKS[BakoForm.DEATHS_GALLOP] - 4;
-        s.gallopFrom = now + BakoForm.GALLOP_FROM;
-        s.prints = 0;
+        s.busyUntil = now + BakoForm.TICKS[BakoForm.DEATHS_GALLOP] - 4 - GALLOP_ENTER;
+        s.gallopFrom = now + BakoForm.GALLOP_FROM - GALLOP_ENTER;
         s.trampled.clear();
-        BakoServer.clip(player, BakoForm.DEATHS_GALLOP);
-        BakoServer.hold(player, BakoForm.GALLOP_FROM);
+        BakoServer.clip(player, BakoForm.DEATHS_GALLOP, GALLOP_ENTER);
+        BakoServer.hold(player, BakoForm.GALLOP_FROM - GALLOP_ENTER);
         ItoMoves.sound(player, player.m_20182_(), BakoServer.ROAR, 2.0F, 1.1F);
-        later(player, BakoForm.GALLOP_FROM, () -> {
+        later(player, BakoForm.GALLOP_FROM - GALLOP_ENTER, () -> {
             player.m_21195_(MobEffects.f_19597_);
-            fx(player, GALLOP, 0, player.m_20182_(), Vec3.f_82478_, GALLOP_SPEED, 0, 0, 0, BakoForm.GALLOP_TICKS);
+            fx(player, GALLOP, 0, player.m_20182_(), Vec3.f_82478_, GALLOP_SPEED, GALLOP_CLIMB, 0, 0, BakoForm.GALLOP_TICKS);
             ItoMoves.sound(player, player.m_20182_(), "piece.uo.gust", 2.0F, 0.5F);
         });
     }
@@ -685,75 +733,43 @@ public final class BakoMoves {
         ServerLevel level = (ServerLevel) player.m_9236_();
         Vec3 at = player.m_20182_();
         Vec3 way = MaguMoves.flat(player);
-        if (t % PRINT_EVERY == 0) {
-            // the prints left and right of its line in turn, each detonating in order once the gallop is done
-            Vec3 side = new Vec3(-way.f_82481_, 0, way.f_82479_).m_82490_((s.prints % 2 == 0 ? 1.0 : -1.0) * 1.1);
-            Vec3 guess = at.m_82549_(side);
-            Vec3 g = MaguMoves.ground(level, guess.m_82520_(0, 1.0, 0), 1.0, 3.0);
-            if (g != null) {
-                int blow = (int) (BakoForm.GALLOP_TICKS - t) + 6 + s.prints * 2;
-                fx(player, PRINT, ++seeds, g, new Vec3(Math.atan2(way.f_82479_, way.f_82481_), 0, 0), blow, 0, 0, PRINT_SIZE, blow + 24);
-                TRAIL.add(new double[] {g.f_82479_, g.f_82481_, g.f_82480_, now + blow});
-                Vec3 spot = g;
-                later(player, blow, () -> printBlow(player, spot));
-                s.prints++;
-            }
-        }
+        player.f_19789_ = 0.0F; // a gallop through the air is no fall
         if (t % 4 == 0) {
             ItoMoves.sound(player, at, BakoServer.HOOF, 2.2F, 0.55F + 0.05F * (t % 3));
         }
-        if (t % 8 == 0) {
+        if (t % 8 == 0 && player.m_20096_()) {
             Impact.quake(level, at, 22.0, 0.25F, 6);
         }
         ShipStrikes.sphere(player, at.m_82520_(0, 2.0, 0), GALLOP_WIDE, GALLOP_DAMAGE);
         for (LivingEntity body : PikaMoves.foes(player, at.m_82520_(0, 2.0, 0), GALLOP_WIDE)) {
             if (s.trampled.add(body.m_19879_())) {
                 MaguMoves.hurt(player, body, GALLOP_DAMAGE);
-                Vec3 side = new Vec3(-way.f_82481_, 0, way.f_82479_);
-                Vec3 rel = body.m_20182_().m_82546_(at);
-                if (rel.m_82526_(side) < 0) {
-                    side = side.m_82490_(-1.0);
-                }
-                body.m_20256_(side.m_82490_(1.4).m_82549_(way.m_82490_(0.6)).m_82520_(0, 1.1, 0));
-                body.f_19864_ = true;
+                HieFreeze.freeze(player, body, TRAMPLE_HOLD, false);
+                HieMoves.fx(player, HieMoves.SHATTER, 0, StyleCombat.middle(body), Vec3.f_82478_, 0, 0, 0, 0.9, 0);
                 ItoMoves.sound(player, body.m_20182_(), HieSounds.HIT, 1.4F, 0.6F);
+                ItoMoves.sound(player, body.m_20182_(), HieSounds.FREEZE, 1.2F, 0.9F);
                 ConquerorAura.mixed(player, StyleCombat.middle(body), 2.4, 7, -1.0);
+                later(player, TRAMPLE_CUT, () -> cut(player, body, way, CUT_DAMAGE, 0.9));
             }
         }
-    }
-
-    /** One hoofprint detonating: soul fire and ice bursting out of it, everyone on it thrown up. */
-    static void printBlow(ServerPlayer player, Vec3 at) {
-        if (!player.m_6084_()) {
-            return;
-        }
-        ItoMoves.sound(player, at, HieSounds.SHATTER, 1.6F, 0.8F + player.m_9236_().m_213780_().m_188501_() * 0.3F);
-        ShipStrikes.sphere(player, at, PRINT_RADIUS, PRINT_DAMAGE);
-        for (LivingEntity body : PikaMoves.foes(player, at.m_82520_(0, 1.0, 0), PRINT_RADIUS)) {
-            MaguMoves.hurt(player, body, PRINT_DAMAGE);
-            body.m_20256_(body.m_20184_().m_82490_(0.3).m_82520_(0, 0.85, 0));
-            body.f_19864_ = true;
-            body.m_7292_(new MobEffectInstance(MobEffects.f_19597_, 60, 2, false, true, true));
-        }
-        ConquerorAura.mixed(player, at.m_82520_(0, 1.0, 0), 2.4, 5, -0.2);
     }
 
     // ------------------------------------------------------------------------------------------------------ B (form): Hell's Stomp
 
     /**
-     * Rear up and slam both front hooves down: the ground split open in fissures and a shockwave 22 round over 14 ticks, rings of great
-     * crystals thrust up behind it, everyone it reaches thrown 10 up, slowed and frozen where they land.
+     * Rear up and slam both front hooves down: a crater under them and a shockwave 22 round over 14 ticks, everyone it reaches thrown
+     * 10 up, slowed and frozen where they land (the ice forms on them, never along the ground).
      */
     static void hellsStomp(ServerPlayer player, State s, long now) {
         if (!ready(player, BakoKit.STOMP)) {
             return;
         }
         cool(player, BakoKit.STOMP, STOMP_COOL);
-        s.busyUntil = now + BakoForm.TICKS[BakoForm.HELLS_STOMP] - 4;
-        BakoServer.clip(player, BakoForm.HELLS_STOMP);
-        BakoServer.hold(player, BakoForm.TICKS[BakoForm.HELLS_STOMP] - 6);
-        later(player, BakoForm.STOMP_AT - 14, () -> ItoMoves.sound(player, player.m_20182_(), BakoServer.ROAR, 2.6F, 0.8F));
-        later(player, BakoForm.STOMP_AT, () -> {
+        s.busyUntil = now + BakoForm.TICKS[BakoForm.HELLS_STOMP] - 4 - STOMP_ENTER;
+        BakoServer.clip(player, BakoForm.HELLS_STOMP, STOMP_ENTER);
+        BakoServer.hold(player, BakoForm.TICKS[BakoForm.HELLS_STOMP] - 6 - STOMP_ENTER);
+        ItoMoves.sound(player, player.m_20182_(), BakoServer.ROAR, 2.6F, 0.8F);
+        later(player, BakoForm.STOMP_AT - STOMP_ENTER, () -> {
             ServerLevel level = (ServerLevel) player.m_9236_();
             Vec3 at = ahead(player, 3.2, 0.0);
             Vec3 g = MaguMoves.ground(level, at.m_82520_(0, 1.5, 0), 1.0, 4.0);
@@ -764,7 +780,7 @@ public final class BakoMoves {
             ItoMoves.sound(player, centre, BakoServer.HOOF, 3.0F, 0.45F);
             Impact.quake(level, centre, 64.0, 1.0F, 26);
             ConquerorAura.mixed(player, centre.m_82520_(0, 0.8, 0), 6.0, 14, -0.2);
-            // the underworld's lightning onto the rings of crystals as the shock passes them
+            // the underworld's lightning falling on the field as the shock passes
             for (int k = 0; k < 8; k++) {
                 double a = k * Math.PI * 2.0 / 8 + level.m_213780_().m_188500_() * 0.5;
                 double r = STOMP_RADIUS * (0.35 + 0.55 * level.m_213780_().m_188500_());
@@ -1056,23 +1072,14 @@ public final class BakoMoves {
         }
     }
 
-    /** The gallop's hoofprints slowing whoever walks them, and the domains, every tick. */
+    /** The domains, every tick. */
     @SubscribeEvent
     public static void levelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || TRAIL.isEmpty() && DOMAINS.isEmpty()) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || DOMAINS.isEmpty()) {
             return;
         }
         long now = level.m_46467_();
         DOMAINS.removeIf(d -> d.level == level && !d.tick(now));
-        if (!TRAIL.isEmpty() && now % 5 == 0) {
-            TRAIL.removeIf(p -> now >= p[3]);
-            for (double[] p : TRAIL) {
-                for (LivingEntity body : level.m_6443_(LivingEntity.class, UoMoves.box(new Vec3(p[0], p[2], p[1]), new Vec3(p[0], p[2], p[1]))
-                    .m_82400_(1.8), e -> e.m_6084_() && !(e instanceof ServerPlayer sp && BakoServer.inForm(sp)))) {
-                    body.m_7292_(new MobEffectInstance(MobEffects.f_19597_, 30, 1, false, true, true));
-                }
-            }
-        }
     }
 
     /** Its moves cut short (the form gone, the fruit taken, Z pressed). */
@@ -1086,7 +1093,6 @@ public final class BakoMoves {
     @SubscribeEvent
     public static void stopping(ServerStoppingEvent event) {
         STATES.clear();
-        TRAIL.clear();
         DOMAINS.clear();
     }
 }

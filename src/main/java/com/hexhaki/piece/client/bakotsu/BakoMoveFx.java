@@ -72,6 +72,8 @@ public final class BakoMoveFx {
     private static final int MOST = 200;
     private static final int MOST_GHOSTS = 6;
     static final double BEAM_WIDTH = 1.5;
+    /** How long a Glacial Slash is still drawn after it stops (ticks). */
+    static final int SLASH_FADE = 4;
     static long clock;
 
     private BakoMoveFx() {
@@ -98,7 +100,8 @@ public final class BakoMoveFx {
                     EFFECTS.remove(0);
                 }
                 int life = switch (m.kind()) {
-                    case BakoMoves.ERUPT, BakoMoves.BLOOM, BakoMoves.STOMP, BakoMoves.FAN, BakoMoves.PULSE -> m.ticks() + (int) HieArt.SHATTER_LIFE;
+                    case BakoMoves.STOMP, BakoMoves.PULSE -> m.ticks() + (int) HieArt.SHATTER_LIFE;
+                    case BakoMoves.SLASH -> m.ticks() + SLASH_FADE;
                     default -> Math.max(1, m.ticks());
                 };
                 double x = m.x();
@@ -330,18 +333,22 @@ public final class BakoMoveFx {
             case BakoMoves.CIRCLE -> BakoArt.circle(SINK, x, y, z, e.size(), age, e.life(), e.seed());
             case BakoMoves.RUSH -> BakoArt.rush(SINK, e.ax() - cam.f_82479_, e.ay() - cam.f_82480_, e.az() - cam.f_82481_, x, y, z, age,
                 Math.max(1, e.life()), e.seed());
-            case BakoMoves.ERUPT -> BakoArt.erupt(SINK, x, y, z, e.ax(), e.az(), e.bx(), age, e.life() - shatter, e.seed());
+            case BakoMoves.SLASH -> {
+                // the crescent where it has flown to: thrown from its point along its way at its speed, held where it broke
+                double flown = Math.min(age, e.life() - SLASH_FADE) * e.bx();
+                BakoArt.slash(SINK, x + e.ax() * flown, y + e.ay() * flown, z + e.az() * flown, e.ax(), e.ay(), e.az(), e.size(), e.by(),
+                    age, e.life(), e.seed());
+            }
             case BakoMoves.GATHER -> BakoArt.gather(SINK, x, y, z, age, e.life(), e.seed());
             case BakoMoves.PULSE -> BakoArt.pulse(SINK, x, y, z, e.size(), Math.max(1.0, e.bx()), age, e.life() - shatter, e.seed());
-            case BakoMoves.PRINT -> BakoArt.print(SINK, x, y, z, e.ax(), e.size(), age, e.bx(), e.seed());
             case BakoMoves.DOMAIN -> BakoArt.domain(SINK, x, y, z, e.size(), age, e.life(), e.seed());
-            case BakoMoves.BLOOM -> BakoArt.bloom(SINK, x, y, z, e.size(), age, e.life() - shatter, e.seed());
             case BakoMoves.BLAST -> BakoArt.blast(SINK, x, y, z, e.size(), age, e.life(), e.seed());
             case BakoMoves.STOMP -> BakoArt.stomp(SINK, x, y, z, e.size(), Math.max(1.0, e.bx()), age, e.life() - shatter, e.seed());
             case BakoMoves.GRASP -> BakoArt.grasp(SINK, x, y, z, e.ax(), e.size(), age, e.life(), e.seed());
             case BakoMoves.BITE -> BakoArt.bite(SINK, x, y, z, e.ax(), e.az(), e.size(), age, e.seed());
             case BakoMoves.SLAM -> BakoArt.slam(SINK, x, y, z, e.ax(), e.az(), e.size(), age, e.seed());
-            case BakoMoves.FAN -> BakoArt.fan(SINK, x, y, z, e.ax(), e.az(), e.size(), age, e.life() - shatter, e.seed());
+            case BakoMoves.CUT -> BakoArt.cut(SINK, x, y, z, e.ax(), e.ay(), e.az(), e.size(), age, e.life(), e.seed());
+            case BakoMoves.CHILL -> BakoArt.chill(SINK, x, y, z, e.ax(), e.ay(), e.az(), e.size(), age, e.life(), e.seed());
             default -> {
             }
         }
