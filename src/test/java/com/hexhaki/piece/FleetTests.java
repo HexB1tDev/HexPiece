@@ -3859,8 +3859,8 @@ public final class FleetTests {
         Check.that(ShipBlows.onPlayers(1000.0F, true, 480.0F) <= ShipBlows.onHull(ShipBlows.share(1000.0F, true), 480.0F) * 0.2F
             && ShipBlows.onPlayers(30.0F, false, 480.0F) < ShipBlows.onSea(30.0F, false, 480.0F) / 20.0F,
             "sea combat: a player's ship takes it massively cut");
-        Check.that(strikes.contains("ship.owner == null || !ship.owner.equals(this.user.m_20148_())"),
-            "sea combat: never the striker's own ship (a crewmate's spared in FleetShip.damage)");
+        Check.that(strikes.contains("!CrewServer.passes(ship, this.user.m_20148_())"),
+            "sea combat: never the striker's own ship nor a crewmate's (it passes through them: CrewServer.passes)");
         Check.that(strikes.contains("ship == this.aboard() && !ship.natural"), "sea combat: never the ship she stands on but the sea's own");
     }
 

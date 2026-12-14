@@ -407,6 +407,9 @@ public final class FleetServer {
         if (ship == null || !ship.solid() || p.m_20159_() || p.m_5803_() || bed < 0 || bed >= ship.type.beds().size()) {
             return;
         }
+        if (!com.hexhaki.piece.server.CrewServer.mayAboard(p, ship, com.hexhaki.piece.crew.CrewRules.Right.SLEEP)) {
+            return; // 6.0.9: a player's beds are her owner's and her crew's (crew/CrewRules.aboard)
+        }
         DeckState st = Decks.state(p);
         if (st.saidShip != ship.m_19879_() && Decks.aboard(p) != ship) {
             return;

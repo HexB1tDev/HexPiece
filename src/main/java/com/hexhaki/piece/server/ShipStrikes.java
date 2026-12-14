@@ -111,8 +111,8 @@ public final class ShipStrikes {
         boolean looked = false;
         double best = Double.MAX_VALUE;
         for (FleetShip ship : Decks.ships(user.m_9236_())) {
-            // (another player's ship still stops it, as a wall; its blow then spares her: Blow.may)
-            if (!ship.solid() || !ship.m_6084_() || !ship.near(box, 0.0) || user.m_20148_().equals(ship.owner)) {
+            // (an outsider's ship stops it, as a wall; her own crew's passes through her: CrewServer.passes, 6.0.9)
+            if (!ship.solid() || !ship.m_6084_() || !ship.near(box, 0.0) || CrewServer.passes(ship, user.m_20148_())) {
                 continue;
             }
             if (!looked) {
@@ -189,9 +189,9 @@ public final class ShipStrikes {
          * fruit's blow; the sea's take ShipBlows.share of it).
          */
         boolean may(FleetShip ship, AABB box) {
-            // 5.6.7 (the owner: "its only massively reduced against player owned ships"): another player's ship takes it, cut hard
-            // (ShipBlows.onPlayers); never her own, and never a crewmate's (FleetShip.damage: CrewServer.spares)
-            return ship.solid() && ship.m_6084_() && ship.near(box, 0.0) && (ship.owner == null || !ship.owner.equals(this.user.m_20148_()));
+            // 5.6.7: another player's ship takes it, cut hard (ShipBlows.onPlayers); never her owner's, never her owner's crew's: it
+            // passes through her (CrewServer.passes, 6.0.9)
+            return ship.solid() && ship.m_6084_() && ship.near(box, 0.0) && !CrewServer.passes(ship, this.user.m_20148_());
         }
 
         /** The ship she stands on (looked up once), or null. */

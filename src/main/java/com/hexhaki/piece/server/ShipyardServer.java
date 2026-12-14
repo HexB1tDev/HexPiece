@@ -160,8 +160,9 @@ public final class ShipyardServer {
         if (ship.natural) {
             return "She sails under her own flag: she is no one's to take"; // 5.3.8: the sea's own ship
         }
-        if (ship.owner != null && !ship.owner.equals(player.m_20148_()) && !player.m_20310_(2) && !CrewServer.mayWork(player, ship.owner)) {
-            return "She is not your ship"; // 5.5.5: a crewmate's is, for the crew's captain and officers (server/CrewServer.mayWork)
+        String crew = CrewServer.refusedAboard(player, ship, com.hexhaki.piece.crew.CrewRules.Right.BUILD);
+        if (crew != null) {
+            return crew; // 6.0.9: her owner's; on the crew captain's ship every member's; a member's own, the captain's and officers' too
         }
         if (ship.sinkTicks > 0 || ship.wreck) {
             return "She is past mending";

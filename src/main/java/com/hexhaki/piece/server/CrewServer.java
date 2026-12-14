@@ -47,8 +47,10 @@ import net.minecraftforge.fml.common.Mod;
  * distances).
  *
  * <p>What a crew does: crewmates never hurt one another ({@link #attacked}: a blow, a shot, a fruit's move), nor each other's ships
- * (FleetShip.damage, {@link #spares}), and the Conqueror's Haki passes them by (ConquerorRelease.felled); the captain and officers may
- * work on a crewmate's ship with the shipwright's hammer (ShipyardServer.refused, {@link #mayWork}); every ship a member owns carries
+ * (FleetShip.damage, {@link #spares}: their blows and balls pass through them, {@link #passes}), and the Conqueror's Haki passes them
+ * by (ConquerorRelease.felled); the captain's ship is the crew's official ship, where every member builds, sails, mans the guns and
+ * sleeps, and on a member's own ship the crew sails and the captain and officers build ({@link #refusedAboard}, crew/CrewRules.aboard,
+ * 6.0.9); anyone outside the crew may do none of it aboard, though they may fight her; every ship a member owns carries
  * the crew's name over her hull bar (FleetShip.crewName, {@link #crewName}); an officer sets the crew's banner, which any member may
  * fly (the hammer's Flag tab).</p>
  */
@@ -100,18 +102,50 @@ public final class CrewServer {
         return pa != null && pb != null && pa != pb && store(server(pa)).mates(pa.m_20148_(), pb.m_20148_());
     }
 
-    /** Whether ship {@code ship} is spared a blow of {@code by}'s: its owner is a crewmate of the player behind it. */
+    /** Whether ship {@code ship} is spared a blow of {@code by}'s: the player behind it is her owner or one of her owner's crew. */
     public static boolean spares(FleetShip ship, Entity by) {
         ServerPlayer p = player(by);
-        return p != null && ship.owner != null && store(server(p)).mates(p.m_20148_(), ship.owner);
+        return p != null && passes(ship, p.m_20148_());
     }
 
-    /** Whether {@code player} may work on {@code owner}'s ship with the hammer as a crewmate (the captain or an officer of theirs). */
-    public static boolean mayWork(ServerPlayer player, UUID owner) {
+    /**
+     * 6.0.9: whether the blows and balls of {@code who} pass through {@code ship} as through her owner's own: she is theirs, or her owner
+     * is one of their crew (the captain's official ship and every member's own alike). Anyone else's strike her (crew/CrewRules.aboard).
+     */
+    public static boolean passes(FleetShip ship, UUID who) {
+        if (who == null || ship.owner == null) {
+            return false;
+        }
+        if (who.equals(ship.owner)) {
+            return true;
+        }
+        return ship.m_9236_() instanceof ServerLevel level && store(level.m_7654_()).mates(who, ship.owner);
+    }
+
+    /**
+     * 6.0.9: why {@code player} may not do {@code right} aboard {@code ship} (null: they may), by crew/CrewRules.aboard: her owner and,
+     * on a crew captain's ship, every member of the crew do everything; an operator too. The sea's own ship has no owner and her own
+     * rules (FleetShip.takeStation, ShipyardServer.refused).
+     */
+    public static String refusedAboard(ServerPlayer player, FleetShip ship, CrewRules.Right right) {
+        if (ship.owner == null || player.m_20310_(2)) {
+            return null;
+        }
+        UUID me = player.m_20148_();
+        if (me.equals(ship.owner)) {
+            return null;
+        }
         CrewStore store = store(server(player));
-        CrewStore.Crew c = store.of(player.m_20148_());
-        return c != null && owner != null && store.mates(player.m_20148_(), owner)
-            && CrewRules.may(c.role(player.m_20148_()), CrewRules.Act.REFIT, null);
+        boolean mate = store.mates(me, ship.owner);
+        CrewStore.Crew c = mate ? store.of(me) : null;
+        CrewRules.Role mine = c == null ? null : c.role(me);
+        CrewRules.Role owners = c == null ? null : c.role(ship.owner);
+        return CrewRules.aboard(false, mine, owners, right) ? null : CrewRules.refusal(right, mate);
+    }
+
+    /** 6.0.9: whether {@code player} may do {@code right} aboard {@code ship} ({@link #refusedAboard}). */
+    public static boolean mayAboard(ServerPlayer player, FleetShip ship, CrewRules.Right right) {
+        return refusedAboard(player, ship, right) == null;
     }
 
     /** {@code player}'s crew's banner (null: no crew, or none set). */

@@ -62,7 +62,7 @@ public final class CrewRules {
     public enum Act {
         /** Rename the crew; promote or demote a member; hand over the captaincy; disband. */
         RENAME, PROMOTE, DEMOTE, CAPTAINCY, DISBAND,
-        /** Invite a player; set the crew's banner; work on a crewmate's ship with the shipwright's hammer. */
+        /** Invite a player; set the crew's banner; build on a crewmate's own ship (not the captain's: every member builds on hers). */
         INVITE, BANNER, REFIT,
         /** Put a member out of the crew. */
         KICK
@@ -108,6 +108,59 @@ public final class CrewRules {
             case CAPTAINCY -> role == Role.CAPTAIN && target != null && target != Role.CAPTAIN;
             case INVITE, BANNER, REFIT -> role == Role.CAPTAIN || role == Role.OFFICER;
             case KICK -> target != null && target != Role.CAPTAIN && (role == Role.CAPTAIN || role == Role.OFFICER && target == Role.HAND);
+        };
+    }
+
+    /** What one may do aboard a player's ship ({@link #aboard}). */
+    public enum Right {
+        /** Build on her: her furniture placed, turned or taken up, her parts, figurehead, hull and look at the shipwright's. */
+        BUILD,
+        /** Take her helm: sail and steer her, let go or weigh her anchor. */
+        HELM,
+        /** Man her guns. */
+        GUNS,
+        /** Sleep in her beds. */
+        SLEEP
+    }
+
+    /**
+     * 6.0.9: what one may do aboard a player's ship. {@code own}: she is theirs. {@code mine}: their place in her owner's crew (null: they
+     * are not in it). {@code owners}: her owner's place in that crew.
+     *
+     * <p>Her owner does everything. A crew captain's ship is the crew's official ship: every member of the crew, whatever their place,
+     * builds on her, takes her helm, mans her guns and sleeps aboard, as her owner does. A member's own ship stays theirs to build on
+     * (with the captain and the officers, {@link Act#REFIT}); the rest of the crew may sail her, man her guns and sleep aboard. Anyone
+     * outside the crew may do none of it. Fighting her is the other way round: no member of her owner's crew harms her (their blows
+     * and balls pass through her, as her owner's own do), while anyone outside it may.
+     */
+    public static boolean aboard(boolean own, Role mine, Role owners, Right right) {
+        if (own) {
+            return true;
+        }
+        if (mine == null || owners == null) {
+            return false;
+        }
+        if (owners == Role.CAPTAIN) {
+            return true;
+        }
+        return right != Right.BUILD || may(mine, Act.REFIT, null);
+    }
+
+    /** 6.0.9: whether a ship whose owner holds {@code owners} in their crew is the crew's official ship (the captain's). */
+    public static boolean official(Role owners) {
+        return owners == Role.CAPTAIN;
+    }
+
+    /** 6.0.9: why one may not do {@code right} aboard a player's ship ({@code crewmate}: one of her owner's crew, not its captain). */
+    public static String refusal(Right right, boolean crewmate) {
+        if (crewmate) {
+            return "She is her owner's own ship: only they, the captain and the officers build on her";
+        }
+        return switch (right) {
+            case BUILD -> "She is not your crew's ship to build on";
+            case HELM -> "Her helm is her own crew's";
+            case GUNS -> "Her guns are her own crew's";
+            case SLEEP -> "Her beds are her own crew's";
         };
     }
 

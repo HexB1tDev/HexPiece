@@ -122,7 +122,9 @@ public class FleetShot extends Entity {
             double y = from.f_82480_ + d.f_82480_ * u;
             double z = from.f_82481_ + d.f_82481_ * u;
             for (FleetShip s : Decks.ships(level)) {
-                if (!s.solid() || (s.m_19879_() == this.fromShip && this.age < 12)) {
+                if (!s.solid() || (s.m_19879_() == this.fromShip && this.age < 12)
+                    || com.hexhaki.piece.server.CrewServer.passes(s, this.owner)) {
+                    // 6.0.9: a ball passes through its gunner's own ship and every ship of the gunner's crew
                     continue;
                 }
                 s.frame.toLocal(x, y, z, l);

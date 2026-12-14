@@ -40,6 +40,7 @@ public final class CrewTests {
 
     public static void main(String[] args) throws Exception {
         rules();
+        aboard();
         names();
         store();
         invites();
@@ -93,6 +94,50 @@ public final class CrewTests {
             Check.that(Role.byName(r.name()) == r && Role.byOrdinal(r.ordinal()) == r, r + " saved and read again");
         }
         Check.that(Role.byName("BOSUN") == Role.HAND && Role.byOrdinal(9) == Role.HAND, "an unknown place reads as a deckhand");
+    }
+
+    /**
+     * 6.0.9: aboard a player's ship. Her owner does everything; on a crew captain's ship (the crew's official ship) every member does
+     * everything her owner does; on a member's own ship the crew sails, mans the guns and sleeps, and only the captain and officers
+     * build beside her owner; anyone outside the crew does nothing of it.
+     */
+    static void aboard() {
+        CrewRules.Right[] all = CrewRules.Right.values();
+        Check.that(all.length == 4, "four rights aboard: build, helm, guns, sleep");
+        for (CrewRules.Right r : all) {
+            Check.that(CrewRules.aboard(true, null, null, r), "her owner may " + r + " (in no crew)");
+            for (Role owners : Role.values()) {
+                Check.that(CrewRules.aboard(true, owners, owners, r), "her owner may " + r + " as " + owners);
+            }
+            Check.that(!CrewRules.aboard(false, null, null, r), "an outsider may not " + r);
+            Check.that(!CrewRules.aboard(false, null, Role.CAPTAIN, r), "an outsider may not " + r + " on a captain's ship");
+            for (Role mine : Role.values()) {
+                Check.that(CrewRules.aboard(false, mine, Role.CAPTAIN, r), "on the crew's official ship a " + mine + " may " + r);
+            }
+            if (r != CrewRules.Right.BUILD) {
+                for (Role mine : Role.values()) {
+                    for (Role owners : new Role[] {Role.OFFICER, Role.HAND}) {
+                        Check.that(CrewRules.aboard(false, mine, owners, r), "on a " + owners + "'s own ship a " + mine + " may " + r);
+                    }
+                }
+            }
+        }
+        for (Role owners : new Role[] {Role.OFFICER, Role.HAND}) {
+            Check.that(CrewRules.aboard(false, Role.CAPTAIN, owners, CrewRules.Right.BUILD),
+                "the captain builds on a " + owners + "'s ship");
+            Check.that(!CrewRules.aboard(false, Role.HAND, owners, CrewRules.Right.BUILD),
+                "a deckhand builds on no " + owners + "'s own ship");
+        }
+        Check.that(CrewRules.aboard(false, Role.OFFICER, Role.HAND, CrewRules.Right.BUILD), "an officer builds on a deckhand's ship");
+        Check.that(CrewRules.official(Role.CAPTAIN) && !CrewRules.official(Role.OFFICER) && !CrewRules.official(Role.HAND)
+            && !CrewRules.official(null), "the captain's ship alone is the crew's official ship");
+        java.util.Set<String> said = new java.util.HashSet<>();
+        for (CrewRules.Right r : all) {
+            String why = CrewRules.refusal(r, false);
+            Check.that(why != null && !why.isBlank() && said.add(why), r + ": its own refusal");
+            Check.that(!why.endsWith("."), r + ": said as the mod's other refusals are, no full stop");
+        }
+        Check.that(CrewRules.refusal(CrewRules.Right.BUILD, true).contains("captain"), "a crewmate is told who builds on a member's ship");
     }
 
     /** A crew's name: cleaned, at least three letters, unique (any case). */
@@ -300,10 +345,25 @@ public final class CrewTests {
             }
         }
         String ship = Files.readString(src.resolve("fleet/FleetShip.java"));
+        String server = Files.readString(src.resolve("server/CrewServer.java"));
         Check.that(ship.contains("CrewServer.spares(this, by)") && ship.contains("tag.m_128359_(\"crew\", this.crewName)"),
             "a crewmate's ball spares her; her crew's name rides in her outfit");
-        Check.that(Files.readString(src.resolve("server/ShipyardServer.java")).contains("CrewServer.mayWork(player, ship.owner)"),
-            "the crew's captain and officers work on a crewmate's ship");
+        Check.that(Files.readString(src.resolve("server/ShipyardServer.java")).contains("CrewServer.refusedAboard(player, ship, "
+            + "com.hexhaki.piece.crew.CrewRules.Right.BUILD)"), "building on a ship (furniture, parts, look) by the crew's rule");
+        Check.that(ship.contains("CrewServer.mayAboard(player, this,") && ship.contains("CrewRules.Right.HELM")
+            && ship.contains("CrewRules.Right.GUNS"), "her helm and guns by the crew's rule");
+        Check.that(Files.readString(src.resolve("fleet/FleetServer.java")).contains("CrewServer.mayAboard(p, ship, "
+            + "com.hexhaki.piece.crew.CrewRules.Right.SLEEP)"), "her beds by the crew's rule");
+        String strikes = Files.readString(src.resolve("server/ShipStrikes.java"));
+        Check.that(strikes.contains("CrewServer.passes(ship, user.m_20148_())")
+            && strikes.contains("!CrewServer.passes(ship, this.user.m_20148_())") && !strikes.contains("equals(ship.owner)"),
+            "a move passes through her owner's and her crew's ships, as a wall to anyone else's");
+        Check.that(Files.readString(src.resolve("fleet/FleetShot.java")).contains("CrewServer.passes(s, this.owner)"),
+            "a ball passes through its gunner's ship and the gunner's crew's");
+        Check.that(ship.contains("boolean held = this.held(level);")
+            && ship.contains("if (!held) {\n            com.hexhaki.piece.server.Whirlpools.carry"),
+            "her owner away and no player aboard: she lies at anchor, out of every whirlpool's reach");
+        Check.that(!server.contains("mayWork"), "one rule for working aboard (CrewRules.aboard)");
         Check.that(Files.readString(src.resolve("server/ConquerorRelease.java")).contains("!CrewServer.mates(source, body)"),
             "the Conqueror's Haki passes crewmates by");
         Check.that(Files.readString(src.resolve("client/fleet/HullBar.java")).contains("ship.barName()"), "her crew over her hull bar");
@@ -311,7 +371,6 @@ public final class CrewTests {
         java.util.regex.Matcher protocol = java.util.regex.Pattern.compile("PROTOCOL = \"(\\d+)\"").matcher(net);
         Check.that(net.contains("registerMessage(62, S2CCrew.class") && net.contains("registerMessage(63, C2SCrew.class")
             && protocol.find() && Integer.parseInt(protocol.group(1)) >= 52, "the crew's messages on the channel, its protocol moved on");
-        String server = Files.readString(src.resolve("server/CrewServer.java"));
         for (String op : new String[] {"FOUND", "RENAME", "INVITE", "ACCEPT", "DECLINE", "LEAVE", "KICK", "PROMOTE", "DEMOTE", "CAPTAINCY",
             "DISBAND", "BANNER", "REFRESH"}) {
             Check.that(server.contains("CrewRules.Op." + op), "the server answers " + op);

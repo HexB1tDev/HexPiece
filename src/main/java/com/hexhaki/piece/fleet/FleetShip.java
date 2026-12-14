@@ -968,7 +968,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             return;
         }
         if (com.hexhaki.piece.server.CrewServer.spares(this, by)) {
-            return; // 5.5.5: a crewmate's ball or blow never harms her
+            return; // 5.5.5: her owner's or a crewmate's ball or blow never harms her (6.0.9: it passes through her: CrewServer.passes)
         }
         com.hexhaki.piece.server.WorldEvents.shipHit(this, by, amount); // phase 6: an event's ship, its hand's points
         this.health = Math.max(0.0F, this.health - amount);
@@ -996,13 +996,35 @@ public final class FleetShip extends Entity implements GeoAnimatable {
 
     /**
      * 5.4.8 (a player's ship is their base, kept safe while they are away): a player's ship whose owner is not on the server takes no
-     * harm of any kind (no ball, blow, beast or foundering), so it is never lost while they are away.
+     * harm of any kind (no ball, blow, beast, lightning, whirlpool or foundering), so it is never lost while they are away; with no
+     * player aboard she is also held where she lies ({@link #held}, 6.0.9).
      */
     public boolean immortal() {
         if (this.owner == null || !(this.m_9236_() instanceof net.minecraft.server.level.ServerLevel level)) {
             return false;
         }
         return level.m_7654_().m_6846_().m_11259_(this.owner) == null;
+    }
+
+    /**
+     * 6.0.9: whether she is held where she lies: a player's ship whose owner is not on the server ({@link #immortal}) with no player
+     * aboard her (on her deck by their word, or at one of her stations). Nothing moves her then, no whirlpool, no wind in her sails.
+     */
+    boolean held(ServerLevel level) {
+        if (this.owner == null || this.natural || !this.immortal()) {
+            return false;
+        }
+        for (Entity e : this.aboard) {
+            if (e instanceof ServerPlayer) {
+                return false;
+            }
+        }
+        for (int id : this.stationRider) {
+            if (id >= 0 && level.m_6815_(id) instanceof ServerPlayer) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public DeckMover.Hull hull() {
@@ -1219,6 +1241,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (this.natural && !this.isSeat(station)) {
             return false; // 5.3.8: never a player's helm or gun on the sea's own ship (a seat is only a seat)
         }
+        if (!this.isSeat(station) && !com.hexhaki.piece.server.CrewServer.mayAboard(player, this,
+            station == 0 ? com.hexhaki.piece.crew.CrewRules.Right.HELM : com.hexhaki.piece.crew.CrewRules.Right.GUNS)) {
+            return false; // 6.0.9: a player's helm and guns are her owner's and her crew's (crew/CrewRules.aboard); a seat is anyone's
+        }
         this.stationRider[station] = player.m_19879_();
         DeckState st = Decks.state(player);
         st.saidShip = -1;
@@ -1392,12 +1418,21 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 this.stationRider[i] = -1;
             }
         }
+        boolean held = this.held(level);
+        if (held) {
+            // 6.0.9: her owner away and no player aboard her: she lies where she is, at anchor with her sails in (immortal() keeps
+            // every harm off her meanwhile); a crewmate who comes aboard may sail her on
+            this.motion.sails = 0;
+            this.motion.anchored = true;
+        }
         this.helm(level);
         this.furnitureTick(level); // 5.1.5: her stoves and brewing tables at work, what is kept for her owner given to them
         this.motion.step(this.steer(level));
         Frame next = new Frame();
         this.motion.advance(this.frame, next);
-        com.hexhaki.piece.server.Whirlpools.carry(level, this, next); // 6.0.8: a whirlpool she is in carries her round, in and about
+        if (!held) {
+            com.hexhaki.piece.server.Whirlpools.carry(level, this, next); // 6.0.8: a whirlpool she is in carries her round, in and about
+        }
         boolean moving = next.x != this.frame.x || next.z != this.frame.z || next.yaw != this.frame.yaw;
         if (moving && this.type.worn().ice()) {
             this.breakIce(level, next); // 5.5.4: an armoured icebreaker's bow breaks the ice before her
