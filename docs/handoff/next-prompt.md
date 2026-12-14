@@ -2,8 +2,8 @@ Continue HexPiece. Repo HexB1tDev/HexPiece, branch claude/nice-bell-gam7qf.
 
 Start:
 - Fetch first. Another session may be working too: take the newest branch by its last commit (git branch -a --sort=-committerdate).
-- Read that branch's newest handoff before anything. Today that is docs/handoff/next-ai-6.0.9.md (its sections 5 and 6 hold THE
-  CREDIT RULE and POINT ONE in full); then next-ai-6.0.8.md, next-ai-6.0.7.md, next-ai-6.0.6.md, next-ai-6.0.5.md, next-ai-6.0.4.md, next-ai-6.0.3.md, next-ai-6.0.2.md, next-ai-6.0.1.md, next-ai-6.0.0.md,
+- Read that branch's newest handoff before anything. Today that is docs/handoff/next-ai-6.1.0.md (its sections 5 and 6 hold THE
+  CREDIT RULE and POINT ONE in full); then next-ai-6.0.9.md, next-ai-6.0.8.md, next-ai-6.0.7.md, next-ai-6.0.6.md, next-ai-6.0.5.md, next-ai-6.0.4.md, next-ai-6.0.3.md, next-ai-6.0.2.md, next-ai-6.0.1.md, next-ai-6.0.0.md,
   next-ai-5.9.9.md, next-ai-5.9.8.md, next-ai-5.9.7.md, next-ai-5.9.6.md, next-ai-5.9.5.md, next-ai-5.9.4.md, next-ai-5.9.3.md,
   next-ai-5.9.2.md, next-ai-5.8.6.md and the handoffs it lists (next-ai-5.7.2.md is the full one).
 - Follow CLAUDE.md to the letter. Answer HexB1tDev in English.
@@ -30,15 +30,19 @@ Where things stand:
   hulls, drowning swimmers, NPC ships steering round), fleet/StormRules and server/SeaStorms (Minecraft's own lightning, visual only,
   on and round ships actively sailed in thunder), client/fleet/SeaSway (the view aboard rolled by rain, thunder and whirlpools)
   (next-ai-6.0.8.md sections 1 and 2).
-- 6.0.9 is pushed with its release notes and handoff: check that its Build and Release runs ended green; if not, fix that first.
-  HexB1tDev asked for ship permissions: the crew captain's ship is the crew's official ship, where every member builds, sails, mans
+- 6.0.9 (Build and Release green, `fdfb196`): HexB1tDev asked for ship permissions: the crew captain's ship is the crew's official ship, where every member builds, sails, mans
   the guns and sleeps as the owner does and the crew's attacks pass through; anyone outside the crew may damage a ship but not build
   on it, sail it or sleep aboard; a ship whose owner is offline is immortal and stays in place, and whoever logged off aboard logs
   back in aboard wherever she is. 6.0.9: crew/CrewRules.Right and aboard(), server/CrewServer.refusedAboard/mayAboard/passes, checks
   in ShipyardServer.refused, FleetShip.takeStation, FleetServer.sleep, ShipStrikes and FleetShot, and FleetShip.held (an owner-away
   ship with no player aboard lies at anchor, out of the whirlpools' reach). Immortality and logging back in aboard were already
   there (5.4.8) (next-ai-6.0.9.md sections 1 and 2).
-- The version after 6.0.9 is 6.1.0.
+- 6.1.0 is pushed with its release notes and handoff: check that its Build and Release runs ended green; if not, fix that first.
+  HexB1tDev supplied the Grand Line Wardrobe (one Blockbench project, 48 outfits: hats, capes and cloaks, fur and feather coats,
+  jackets and vests, robes), kept unaltered in input/wardrobe/. tools/wardrobe_bake.py bakes it beside the first wardrobe (cubes and
+  meshes, limb groups by side, slim sleeves for the Alex fit, normals found again); PieceArmor has the 48 pieces (creative tab only)
+  (next-ai-6.1.0.md sections 1 and 2).
+- The version after 6.1.0 is 6.1.1.
 
 HexB1tDev's standing request: every fighting style redone, M1s and M2s rethought, from web references of ONE PIECE, never invented,
 done with care. Black Leg, Six Powers and Iron Fist are done; HexB1tDev's next job is polishing those three styles. The Swordsman's
@@ -61,15 +65,19 @@ HexB1tDev's rules (CLAUDE.md, under POINT ONE): no black manga impact lines on a
 floor as a trail: moves are often thrown in midair); cutscenes stay in the third person. Storm Leg's blade flies belly first
 (next-ai-5.9.8.md section 1). The camera must stay easy to control.
 
-NEXT (next-ai-6.0.9.md section 3):
-1. Whatever HexB1tDev says of 6.0.9's crew ships (next-ai-6.0.9.md section 3), of 6.0.8's whirlpools, storms and slower ships
-   (the knobs are in next-ai-6.0.8.md section 3), of 6.0.7's quieter world (next-ai-6.0.7.md section 2.4) and of 6.0.6's styles. The sounds are fine: do not change them unless asked.
-   Anything drawn over the sea must be opaque (next-ai-6.0.8.md section 2.2).
-2. More polish on Black Leg, Six Powers and Iron Fist if asked (next-ai-6.0.6.md section 3 lists where to look first). Keep every
+NEXT (next-ai-6.1.0.md section 3):
+1. The yokai fruits, reimagined (HexB1tDev's request, not started): the Itsumade, the Bakotsu and the Sand Worm are unfun to use and
+   look bad; as Mythical fruits they should be among the most fun in the mod. Audit each one's moves, form, controls and look; find
+   references (WebSearch); redesign each moveset under POINT ONE; render and judge every move; one version per push.
+2. Whatever HexB1tDev says of 6.1.0's outfits, of 6.0.9's crew ships (next-ai-6.0.9.md section 3), of 6.0.8's whirlpools, storms and
+   slower ships (the knobs are in next-ai-6.0.8.md section 3), of 6.0.7's quieter world (next-ai-6.0.7.md section 2.4) and of 6.0.6's
+   styles. The sounds are fine: do not change them unless asked. Anything drawn over the sea must be opaque (next-ai-6.0.8.md
+   section 2.2).
+3. More polish on Black Leg, Six Powers and Iron Fist if asked (next-ai-6.0.6.md section 3 lists where to look first). Keep every
    hit tick. Render and judge every change; one version per push.
-3. The questions still waiting on HexB1tDev (next-ai-5.9.4.md section 2, item 3).
-4. Keep rewriting the request-quoting comments as neutral design notes as files are touched.
-5. The fleet: keep testing crews and pets on every hull. Never let a body stand in her planks or float on her.
+4. The questions still waiting on HexB1tDev (next-ai-5.9.4.md section 2, item 3).
+5. Keep rewriting the request-quoting comments as neutral design notes as files are touched.
+6. The fleet: keep testing crews and pets on every hull. Never let a body stand in her planks or float on her.
 
 THE CREDIT RULE (CLAUDE.md; repeat it in every handoff and next prompt):
 - HexPiece is HexB1tDev's mod. Everything published (release notes, README, LEGAL.md, CREDITS.md, commits, mods.toml, in-game text)

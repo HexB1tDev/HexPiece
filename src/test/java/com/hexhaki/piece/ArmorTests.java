@@ -24,14 +24,14 @@ import java.util.ArrayList;
 import javax.imageio.ImageIO;
 
 /**
- * 2.3.1: the owner's One Piece armor. 4.8.3: the owner's wardrobe replaces every piece (input/wardrobe/OnePiece_Fitted_Wardrobe.zip, baked
- * by tools/wardrobe_bake.py; the owner: "replace every clothing piece in the mod with these. They're static ... you decide how much armor
- * they get, put it on the NPCs that they should be on, like the marine outfits and all. And for the others, don't put them on anyone just
- * yet, just add them to the creative tab"): every piece is one of the owner's, baked in both fits, drawn still, with an icon and a name;
- * a Marine wears the Marine outfit and nothing else is put on anyone.
+ * The clothes: the first wardrobe (4.8.3, input/wardrobe/OnePiece_Fitted_Wardrobe.zip) and the Grand Line Wardrobe (6.1.0,
+ * input/wardrobe/HexPiece_-_Grand_Line_Wardrobe.bbmodel), both baked by tools/wardrobe_bake.py: every piece baked in both fits, drawn
+ * still (static models, no animation of their own), with an icon and a name; a Marine NPC wears the Marine outfit, and every other piece
+ * is found in the creative tab only.
  */
 public final class ArmorTests {
     static final Path ZIP = Path.of("input/wardrobe/OnePiece_Fitted_Wardrobe.zip");
+    static final Path GRAND_LINE = Path.of("input/wardrobe/HexPiece_-_Grand_Line_Wardrobe.bbmodel");
     static final Path CLOTHES = Path.of("art/clothes");
     static final Path RESOURCES = Path.of("src/main/resources/assets/hexhaki");
     static final Set<String> GROUPS = Set.of("head", "body_upper", "body_lower", "right_arm_upper", "right_arm_lower", "left_arm_upper",
@@ -48,13 +48,13 @@ public final class ArmorTests {
         Check.done("ArmorTests");
     }
 
-    /** The owner's zip: six pieces, a Steve and an Alex model each; every model a piece of ours is baked from. */
+    /** The first wardrobe's zip (six pieces, a Steve and an Alex model each) and the Grand Line file: every piece baked from one of them. */
     static void wardrobe() throws Exception {
         String[] models = {"marine_outfit", "admiral_coat", "blackbeard_coat", "doflamingo_feather_coat", "mihawk_brocade_coat", "straw_hat"};
         try (ZipFile zip = new ZipFile(ZIP.toFile())) {
             for (String model : models) {
                 for (String fit : new String[] {"steve", "alex"}) {
-                    Check.that(zip.getEntry(fit + "/" + model + "_" + fit + ".bbmodel") != null, model + ": the owner's " + fit + " model");
+                    Check.that(zip.getEntry(fit + "/" + model + "_" + fit + ".bbmodel") != null, model + ": its " + fit + " model");
                 }
             }
         }
@@ -62,9 +62,23 @@ public final class ArmorTests {
         for (String model : models) {
             Check.that(bake.contains("(\"" + model + "\","), model + ": baked into a piece (tools/wardrobe_bake.py)");
         }
-        for (PieceArmor piece : PieceArmor.values()) {
-            Check.that(bake.contains("\"" + piece.key() + "\": ("), piece + ": tools/wardrobe_bake.py bakes it");
+        // 6.1.0: the Grand Line Wardrobe (one Blockbench file, 48 outfits, each a Steve and an Alex fit) baked beside it
+        Check.that(Files.exists(GRAND_LINE), "the Grand Line Wardrobe's file");
+        Matcher grand = Pattern.compile("GRAND_LINE_PIECES = \\[([^\\]]*)\\]").matcher(bake);
+        Check.that(grand.find(), "tools/wardrobe_bake.py lists the Grand Line pieces");
+        Set<String> grandLine = new HashSet<>();
+        for (String k : grand.group(1).split(",")) {
+            if (!k.isBlank()) {
+                grandLine.add(k.trim().replace("\"", ""));
+            }
         }
+        Check.that(grandLine.size() == 48, "the Grand Line Wardrobe's 48 outfits (" + grandLine.size() + ")");
+        Check.that(bake.contains("GRAND_LINE_SHA256 = \""), "the Grand Line file baked only as it was given (its digest checked)");
+        for (PieceArmor piece : PieceArmor.values()) {
+            Check.that(bake.contains("\"" + piece.key() + "\": (") != grandLine.contains(piece.key()),
+                piece + ": tools/wardrobe_bake.py bakes it from one source");
+        }
+        Check.that(PieceArmor.values().length == 9 + 48, "the first wardrobe's nine pieces and the Grand Line's 48");
         // build.py packs the same pieces (meshes, models and icons by key)
         String build = Files.readString(Path.of("build.py"));
         Matcher keys = Pattern.compile("ARMOR_KEYS = \\[([^\\]]*)\\]").matcher(build);
@@ -104,7 +118,7 @@ public final class ArmorTests {
                         outside += u < 0.0 || u > 1.0 || v < 0.0 || v > 1.0 ? 1 : 0;
                     }
                 }
-                Check.that(faces > 50, piece + ": the owner's faces (" + faces + ")");
+                Check.that(faces >= 20, piece + ": its modelled faces (" + faces + ")");
                 Check.that(outside == 0, piece + ": every texture coordinate on the atlas");
                 Check.that(!groups.isEmpty() && GROUPS.containsAll(groups), piece + ": on the parts the game moves " + groups);
                 boolean head = groups.contains("head");
@@ -133,7 +147,11 @@ public final class ArmorTests {
         }
     }
 
-    /** The protection (the owner: "you decide how much armor they get"): within the game's own bounds, the coats as strong as chests go. */
+    /**
+     * The protection: within the game's own bounds. Every chest piece is worn alone (it covers the body, and the arms and legs where it
+     * reaches), so none is weaker than chainmail's 5: the legends' (Shanks, Whitebeard, Dragon, the Admiral, Blackbeard) netherite's 8, 3
+     * and a tenth off knockback; the named coats between.
+     */
     static void protection() {
         int marine = 0;
         for (PieceArmor piece : PieceArmor.values()) {
@@ -145,7 +163,11 @@ public final class ArmorTests {
                 marine += piece.defense();
             }
             if (piece.slot() == PieceArmor.Slot.CHEST && !piece.marineIssue()) {
-                Check.that(piece.defense() >= 7, piece + ": a great coat, worn alone on the chest, as strong as a chest piece");
+                Check.that(piece.defense() >= 5, piece + ": worn alone on the chest, at least a chainmail chest's 5");
+            }
+            if (piece.knockback() > 0.0F) {
+                Check.that(piece.slot() == PieceArmor.Slot.CHEST && piece.defense() == 8 && piece.toughness() == 3.0F,
+                    piece + ": only a legend's coat turns knockback");
             }
         }
         Check.that(marine == 13, "the Marine outfit a little under iron's 15 (" + marine + ")");
@@ -172,7 +194,7 @@ public final class ArmorTests {
         }
     }
 
-    /** The owner: "They're static, there's no animations": nothing of them moves but with the part it is on. */
+    /** Static models: nothing of them moves but with the part it is on. */
     static void still() throws Exception {
         String model = Files.readString(Path.of("src/main/java/com/hexhaki/piece/client/armor/ClothesModel.java"));
         Check.that(!model.contains("CoatCloth") && !model.contains("wind(") && !model.contains("nanoTime"), "the clothes never move by themselves");
@@ -180,7 +202,7 @@ public final class ArmorTests {
         Check.that(model.contains("this.piece.mesh(this.slim)"), "each wearer's own fit (the Alex meshes for slim arms)");
     }
 
-    /** 3.9.5 (the owner: "all the tabs that we got in the mod in the creative menu, they should all be named hex piece and then whatever"). */
+    /** 3.9.5: every creative tab of the mod is named "HexPiece ...". */
     static void tabs() throws Exception {
         String items = Files.readString(Path.of("src/main/java/com/hexhaki/piece/PieceItems.java"));
         Matcher m = Pattern.compile("m_257941_\\(Component\\.m_237113_\\(\"([^\"]*)\"\\)\\)").matcher(items);

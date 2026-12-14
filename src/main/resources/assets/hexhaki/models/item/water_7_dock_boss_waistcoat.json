@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "hexhaki:item/armor/water_7_dock_boss_waistcoat"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "hexhaki:item/armor/wano_night_watch_cloak"
+  }
+}

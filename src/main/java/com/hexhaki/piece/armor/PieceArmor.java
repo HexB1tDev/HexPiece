@@ -11,16 +11,17 @@
 package com.hexhaki.piece.armor;
 
 /**
- * 2.3.1: the owner's One Piece armor. 4.8.3: the owner's wardrobe replaces every piece before it (input/wardrobe/OnePiece_Fitted_Wardrobe.zip,
- * baked by tools/wardrobe_bake.py; the owner: "I want you to replace every clothing piece in the mod with these. They're static, there's no
- * animations ... Separate, like, custom armor, like, you decide how much armor they get, put it on the NPCs that they should be on, like the
- * marine outfits and all. And for the others, don't put them on anyone just yet, just add them to the creative tab"). Pure: the pieces,
- * their slots, their protection, and which a Marine NPC wears (the Marine outfit, head to feet; the rest only in the creative tab).
+ * The clothes, as armour pieces. Pure: the pieces, their slots, their protection, and which a Marine NPC wears. 4.8.3: the first wardrobe
+ * (input/wardrobe/OnePiece_Fitted_Wardrobe.zip) replaced every earlier piece; 6.1.0: the Grand Line Wardrobe
+ * (input/wardrobe/HexPiece_-_Grand_Line_Wardrobe.bbmodel) adds 48 outfits: 12 hats, 8 capes and cloaks, 8 fur and feather coats, 12
+ * jackets and vests, 8 robes. Both are baked by tools/wardrobe_bake.py into static meshes (no animation of their own) in a Steve and an
+ * Alex fit. A Marine NPC spawns in the Marine outfit; every other piece is found in the creative tab only.
  *
- * <p>The protection (the owner left it to us): the Marine outfit is the Navy's issue, a little under iron all told (13 against iron's 15);
- * the great coats are each worn alone on the chest, so each is as strong as a chest piece gets: the Admiral's and Blackbeard's (an Admiral's
- * and an Emperor's) netherite's 8 and 3 with a tenth off knockback, Mihawk's (the World's Strongest Swordsman's) 8 and 2, Doflamingo's
- * feathers 7 and 2; the Straw Hat a cap's 2 (Luffy's treasure, not his armour).
+ * <p>The protection: the Marine outfit is the Navy's issue, a little under iron all told (13 against iron's 15). Every chest piece is
+ * worn alone (it covers the body, and the arms and legs where it reaches), so each is at least chainmail's 5: the legends' coats (the
+ * Admiral's, Blackbeard's, Shanks', Whitebeard's and Dragon's) netherite's 8 and 3 with a tenth off knockback; Mihawk's 8 and 2; the
+ * great villains' (Doflamingo's, Crocodile's, Kid's, Corazon's) 7 and 2; the named crews' and fighters' 6 and 1; the heavy regional
+ * gear (furs, parkas, shield tunics) 6; the light regional wear 5. Hats are a cap's 2 (Roger's bicorne 3 and 1).
  */
 public enum PieceArmor {
     MARINE_CAP("marine_cap", "Marine Cap", Slot.HEAD, 2, 0.0F, 0.0F, 13, true),
@@ -31,7 +32,55 @@ public enum PieceArmor {
     BLACKBEARD_COAT("blackbeard_coat", "Blackbeard's Coat", Slot.CHEST, 8, 3.0F, 0.1F, 37, false),
     DOFLAMINGO_COAT("doflamingo_coat", "Doflamingo's Feather Coat", Slot.CHEST, 7, 2.0F, 0.0F, 33, false),
     MIHAWK_COAT("mihawk_coat", "Mihawk's Brocade Coat", Slot.CHEST, 8, 2.0F, 0.0F, 33, false),
-    STRAW_HAT("straw_hat", "Straw Hat", Slot.HEAD, 2, 0.0F, 0.0F, 25, false);
+    STRAW_HAT("straw_hat", "Straw Hat", Slot.HEAD, 2, 0.0F, 0.0F, 25, false),
+    ACES_FLAME_HAT("aces_flame_hat", "Ace's Flame Hat", Slot.HEAD, 2, 0.0F, 0.0F, 25, false),
+    SABOS_GOGGLE_TOP_HAT("sabos_goggle_top_hat", "Sabo's Goggle Top Hat", Slot.HEAD, 2, 0.0F, 0.0F, 25, false),
+    LAWS_SPOTTED_CAP("laws_spotted_cap", "Law's Spotted Cap", Slot.HEAD, 2, 0.0F, 0.0F, 25, false),
+    CHOPPERS_PINK_CROSS_HAT("choppers_pink_cross_hat", "Chopper's Pink Cross Hat", Slot.HEAD, 2, 0.0F, 0.0F, 25, false),
+    BUGGYS_CAPTAIN_HAT("buggys_captain_hat", "Buggy's Captain Hat", Slot.HEAD, 2, 0.0F, 0.0F, 25, false),
+    ROGERS_PIRATE_BICORNE("rogers_pirate_bicorne", "Roger's Pirate Bicorne", Slot.HEAD, 3, 1.0F, 0.0F, 33, false),
+    USOPPS_SNIPER_CAP("usopps_sniper_cap", "Usopp's Sniper Cap", Slot.HEAD, 2, 0.0F, 0.0F, 25, false),
+    KARASUS_CROW_MASK("karasus_crow_mask", "Karasu's Crow Mask", Slot.HEAD, 2, 0.0F, 0.0F, 25, false),
+    WANO_PILGRIM_KASA("wano_pilgrim_kasa", "Wano Pilgrim Kasa", Slot.HEAD, 2, 0.0F, 0.0F, 15, false),
+    SKY_ISLAND_PILOT_CAP("sky_island_pilot_cap", "Sky Island Pilot Cap", Slot.HEAD, 2, 0.0F, 0.0F, 15, false),
+    TWIN_CAPE_KEEPERS_SOUWESTER("twin_cape_keepers_souwester", "Twin Cape Keeper's Sou'wester", Slot.HEAD, 2, 0.0F, 0.0F, 15, false),
+    WATER_7_FOREMANS_CAP("water_7_foremans_cap", "Water 7 Foreman's Cap", Slot.HEAD, 2, 0.0F, 0.0F, 15, false),
+    SHANKS_BLACK_CAPTAIN_CAPE("shanks_black_captain_cape", "Shanks' Black Captain Cape", Slot.CHEST, 8, 3.0F, 0.1F, 37, false),
+    DRAGONS_HOODED_CLOAK("dragons_hooded_cloak", "Dragon's Hooded Cloak", Slot.CHEST, 8, 3.0F, 0.1F, 37, false),
+    WHITEBEARDS_CAPTAIN_MANTLE("whitebeards_captain_mantle", "Whitebeard's Captain Mantle", Slot.CHEST, 8, 3.0F, 0.1F, 37, false),
+    WANO_NIGHT_WATCH_CLOAK("wano_night_watch_cloak", "Wano Night Watch Cloak", Slot.CHEST, 6, 0.0F, 0.0F, 18, false),
+    ALABASTA_DUNE_CLOAK("alabasta_dune_cloak", "Alabasta Dune Cloak", Slot.CHEST, 5, 0.0F, 0.0F, 15, false),
+    KUJA_SERPENT_CAPE("kuja_serpent_cape", "Kuja Serpent Cape", Slot.CHEST, 5, 0.0F, 0.0F, 15, false),
+    DRESSROSA_MATADOR_CAPE("dressrosa_matador_cape", "Dressrosa Matador Cape", Slot.CHEST, 5, 0.0F, 0.0F, 15, false),
+    SKYPIEA_CLOUD_MANTLE("skypiea_cloud_mantle", "Skypiea Cloud Mantle", Slot.CHEST, 5, 0.0F, 0.0F, 15, false),
+    CROCODILES_FUR_COLLAR_OVERCOAT("crocodiles_fur_collar_overcoat", "Crocodile's Fur-Collar Overcoat", Slot.CHEST, 7, 2.0F, 0.0F, 33, false),
+    KIDS_CRIMSON_FUR_COAT("kids_crimson_fur_coat", "Kid's Crimson Fur Coat", Slot.CHEST, 7, 2.0F, 0.0F, 33, false),
+    CORAZONS_BLACK_FEATHER_COAT("corazons_black_feather_coat", "Corazon's Black Feather Coat", Slot.CHEST, 7, 2.0F, 0.0F, 33, false),
+    PEDROS_FOREST_CLOAK("pedros_forest_cloak", "Pedro's Forest Cloak", Slot.CHEST, 6, 1.0F, 0.0F, 25, false),
+    DRUM_ISLAND_SHEARLING("drum_island_shearling", "Drum Island Shearling", Slot.CHEST, 6, 0.0F, 0.0F, 18, false),
+    ZOU_SNOW_SCOUT_MANTLE("zou_snow_scout_mantle", "Zou Snow Scout Mantle", Slot.CHEST, 6, 0.0F, 0.0F, 18, false),
+    RED_HAIR_QUARTERMASTER_PELT("red_hair_quartermaster_pelt", "Red-Hair Quartermaster Pelt", Slot.CHEST, 6, 1.0F, 0.0F, 25, false),
+    ELBAF_WOLF_PELT_CLOAK("elbaf_wolf_pelt_cloak", "Elbaf Wolf-Pelt Cloak", Slot.CHEST, 6, 0.0F, 0.0F, 18, false),
+    SABOS_REVOLUTIONARY_TAILCOAT("sabos_revolutionary_tailcoat", "Sabo's Revolutionary Tailcoat", Slot.CHEST, 6, 1.0F, 0.0F, 25, false),
+    SANJIS_BLACK_DOUBLE_BREASTED_SUIT("sanjis_black_double_breasted_suit", "Sanji's Black Double-Breasted Suit", Slot.CHEST, 6, 1.0F, 0.0F, 25, false),
+    LUFFYS_RED_VEST_SASH("luffys_red_vest_sash", "Luffy's Red Vest & Sash", Slot.CHEST, 6, 1.0F, 0.0F, 25, false),
+    LAWS_HEART_PIRATE_HOODIE("laws_heart_pirate_hoodie", "Law's Heart Pirate Hoodie", Slot.CHEST, 6, 1.0F, 0.0F, 25, false),
+    BUGGYS_RINGMASTER_COAT("buggys_ringmaster_coat", "Buggy's Ringmaster Coat", Slot.CHEST, 6, 1.0F, 0.0F, 25, false),
+    BROOKS_CONCERT_FROCK_COAT("brooks_concert_frock_coat", "Brook's Concert Frock Coat", Slot.CHEST, 6, 1.0F, 0.0F, 25, false),
+    HEART_PIRATES_DECK_COVERALLS("heart_pirates_deck_coveralls", "Heart Pirates Deck Coveralls", Slot.CHEST, 5, 0.0F, 0.0F, 15, false),
+    GALLEY_LA_SHIPWRIGHT_JACKET("galley_la_shipwright_jacket", "Galley-La Shipwright Jacket", Slot.CHEST, 5, 0.0F, 0.0F, 15, false),
+    SABAODY_BUBBLE_MECHANIC_JACKET("sabaody_bubble_mechanic_jacket", "Sabaody Bubble Mechanic Jacket", Slot.CHEST, 5, 0.0F, 0.0F, 15, false),
+    REVOLUTIONARY_COURIER_BOLERO("revolutionary_courier_bolero", "Revolutionary Courier Bolero", Slot.CHEST, 5, 0.0F, 0.0F, 15, false),
+    WATER_7_DOCK_BOSS_WAISTCOAT("water_7_dock_boss_waistcoat", "Water 7 Dock Boss Waistcoat", Slot.CHEST, 5, 0.0F, 0.0F, 15, false),
+    PUNK_HAZARD_THERMAL_PARKA("punk_hazard_thermal_parka", "Punk Hazard Thermal Parka", Slot.CHEST, 6, 0.0F, 0.0F, 18, false),
+    ZOROS_GREEN_WANO_ROBE("zoros_green_wano_robe", "Zoro's Green Wano Robe", Slot.CHEST, 6, 1.0F, 0.0F, 25, false),
+    JINBES_WAVE_KIMONO("jinbes_wave_kimono", "Jinbe's Wave Kimono", Slot.CHEST, 6, 1.0F, 0.0F, 25, false),
+    HANCOCKS_KUJA_DRESS("hancocks_kuja_dress", "Hancock's Kuja Dress", Slot.CHEST, 6, 1.0F, 0.0F, 25, false),
+    ROBINS_ARCHAEOLOGIST_FIELD_SHIRT("robins_archaeologist_field_shirt", "Robin's Archaeologist Field Shirt", Slot.CHEST, 6, 1.0F, 0.0F, 25, false),
+    USOPPS_SNIPER_OVERALLS("usopps_sniper_overalls", "Usopp's Sniper Overalls", Slot.CHEST, 6, 1.0F, 0.0F, 25, false),
+    FISH_MAN_ISLAND_CORAL_TUNIC("fish_man_island_coral_tunic", "Fish-Man Island Coral Tunic", Slot.CHEST, 5, 0.0F, 0.0F, 15, false),
+    ALABASTA_OASIS_WRAP("alabasta_oasis_wrap", "Alabasta Oasis Wrap", Slot.CHEST, 5, 0.0F, 0.0F, 15, false),
+    ELBAF_SHIELDBEARER_TUNIC("elbaf_shieldbearer_tunic", "Elbaf Shieldbearer Tunic", Slot.CHEST, 6, 0.0F, 0.0F, 18, false);
 
     /** 3.8.9: the clothes' one atlas (4.8.3: the wardrobe's, tools/wardrobe_bake.py; build.py packs it), every piece's. */
     public static final String CLOTHES_TEXTURE = "hexhaki:textures/clothes/clothes.png";
@@ -103,7 +152,7 @@ public enum PieceArmor {
         return slim ? this.key + "_slim" : this.key;
     }
 
-    /** True for what a Marine NPC spawns wearing (the owner: the Marine outfit; the others in the creative tab only). */
+    /** True for what a Marine NPC spawns wearing (the Marine outfit; the others are in the creative tab only). */
     public boolean marineIssue() {
         return this.marine;
     }

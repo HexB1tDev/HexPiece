@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.0.9"
+VERSION = "6.1.0"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -49,8 +49,20 @@ MACE_KEYS = ["iron_mace"]
 SORU_KEYS = ["napoleon"]
 # 4.8.3: the owner's wardrobe (input/wardrobe/OnePiece_Fitted_Wardrobe.zip, baked by tools/wardrobe_bake.py into art/clothes and the
 # icons) replaces every clothing piece before it (the old pack, input/OnePiece_Armor_1.20.1.zip, and Clothes_Replacements.blend: unused)
-ARMOR_KEYS = ["marine_cap", "marine_shirt", "marine_trousers", "marine_boots", "admiral_coat", "blackbeard_coat", "doflamingo_coat",
-              "mihawk_coat", "straw_hat"]
+ARMOR_KEYS = ["marine_cap", "marine_shirt", "marine_trousers", "marine_boots", "admiral_coat", "blackbeard_coat",
+              "doflamingo_coat", "mihawk_coat", "straw_hat", "aces_flame_hat", "sabos_goggle_top_hat", "laws_spotted_cap",
+              "choppers_pink_cross_hat", "buggys_captain_hat", "rogers_pirate_bicorne", "usopps_sniper_cap", "karasus_crow_mask",
+              "wano_pilgrim_kasa", "sky_island_pilot_cap", "twin_cape_keepers_souwester", "water_7_foremans_cap",
+              "shanks_black_captain_cape", "dragons_hooded_cloak", "whitebeards_captain_mantle", "wano_night_watch_cloak",
+              "alabasta_dune_cloak", "kuja_serpent_cape", "dressrosa_matador_cape", "skypiea_cloud_mantle",
+              "crocodiles_fur_collar_overcoat", "kids_crimson_fur_coat", "corazons_black_feather_coat", "pedros_forest_cloak",
+              "drum_island_shearling", "zou_snow_scout_mantle", "red_hair_quartermaster_pelt", "elbaf_wolf_pelt_cloak",
+              "sabos_revolutionary_tailcoat", "sanjis_black_double_breasted_suit", "luffys_red_vest_sash",
+              "laws_heart_pirate_hoodie", "buggys_ringmaster_coat", "brooks_concert_frock_coat", "heart_pirates_deck_coveralls",
+              "galley_la_shipwright_jacket", "sabaody_bubble_mechanic_jacket", "revolutionary_courier_bolero",
+              "water_7_dock_boss_waistcoat", "punk_hazard_thermal_parka", "zoros_green_wano_robe", "jinbes_wave_kimono",
+              "hancocks_kuja_dress", "robins_archaeologist_field_shirt", "usopps_sniper_overalls", "fish_man_island_coral_tunic",
+              "alabasta_oasis_wrap", "elbaf_shieldbearer_tunic"]
 ARMOR_ICONS = "assets/hexhaki/textures/item/armor/"
 # 2.7.0: the owner's dragon for the Uo Uo no Mi (one FBX, its rig and takes, and its colour map), never altered: packed at build time
 # by tools/dragon_mesh.py (the file's own units, a block each in game) and cached under build/ by the zip's SHA-256.

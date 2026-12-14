@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "hexhaki:item/armor/galley_la_shipwright_jacket"
+  }
+}
