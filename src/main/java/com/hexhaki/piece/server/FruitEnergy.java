@@ -49,7 +49,7 @@ public final class FruitEnergy {
             {"gura_kaishin", "25"}, {"gura_shima", "30"}, {"gura_kabutowari", "25"}, {"gura_tsunami", "35"}, {"gura_gekishin", "30"},
             {"gura_split", "30"}, {"gura_ultimate", "70"},
             {"hie_partisan", "25"}, {"hie_ice_time", "20"}, {"hie_ice_ball", "30"}, {"hie_pheasant", "30"}, {"hie_ice_age", "40"},
-            {"hie_ice_road", "25"}, {"hie_saber", "20"},
+            {"hie_ice_road", "25"}, {"hie_glove", "20"},
             {"magu_dai_funka", "25"}, {"magu_meigo", "20"}, {"magu_ryusei", "35"}, {"magu_inugami", "30"}, {"magu_bakuretsu", "35"},
             {"magu_flow", "20"},
             {"noro_photon", "20"}, {"noro_spread", "25"}, {"noro_mirror", "25"}, {"noro_timesup", "20"}, {"noro_field", "40"},

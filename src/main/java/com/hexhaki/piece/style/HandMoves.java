@@ -34,6 +34,9 @@ public final class HandMoves {
     static final double[][] DEEP = {{0, 0, 0, 0, 0, 0, 0}, {6, 0.14, 0.04, 0.1, -6, -16, -14}};
     static final double[][] BIG = {{0, 0.1, 0.02, 0.08, -6, -12, -10}, {2, -0.2, 0.1, -0.42, 8, 14, 0}, {5, -0.18, 0.09, -0.4, 7, 12, 0},
         {12, 0, 0, 0, 0, 0, 0}};
+    /** 6.1.6, the Ice Glove: the fist drawn back while the gauntlet forms (to tick 4), driven forward to the blow (6), held, back. */
+    static final double[][] GLOVE = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.14, 0.04, 0.1, -7, -14, -12}, {6, -0.22, 0.1, -0.44, 8, 14, 0},
+        {10, -0.2, 0.09, -0.41, 7, 12, 0}, {18, 0, 0, 0, 0, 0, 0}};
     static final double[][] SIDE = {{0, 0, 0, 0, 0, 0, 0}, {2, -0.08, 0.03, -0.08, 0, 10, 0}, {4, 0.26, 0.06, -0.04, 0, -38, -24}};
     static final double[][] SIDE_QUICK = {{0, 0, 0, 0, 0, 0, 0}, {2, -0.08, 0.03, -0.08, 0, 10, 0}, {4, 0.28, 0.02, -0.04, -4, -40, -26},
         {8, 0.26, 0.02, -0.04, -4, -38, -24}, {16, 0, 0, 0, 0, 0, 0}};
@@ -377,11 +380,10 @@ public final class HandMoves {
             case "hie_grab_reach" -> new Move(POINT, 0.2);
             case "hie_grab", "hie_road_punch" -> new Move(BIG, 0);
             case "hie_ball_gather" -> new Move(DRAWN, 0.6);
-            case "hie_pheasant", "hie_saber_cut_1" -> new Move(SWEEP, 0);
-            case "hie_saber_cut_2" -> new Move(SWEEP_BACK, 0);
+            case "hie_pheasant" -> new Move(SWEEP, 0);
             case "hie_ice_age" -> new Move(DOWN, 0);
             case "hie_road_slide" -> new Move(COCKED, 0.3);
-            case "hie_saber_draw" -> new Move(SIDE_QUICK, 0);
+            case "hie_glove" -> new Move(GLOVE, 0.4);
             // 3.4.2: the String fruit's own clips (tools/ito_anims.py)
             case "ito_slash_1" -> new Move(SWEEP, 0);
             case "ito_slash_2" -> new Move(SWEEP_BACK, 0);

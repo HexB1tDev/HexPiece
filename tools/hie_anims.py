@@ -120,28 +120,19 @@ def road():
     ], "Hie Hie: the ice fist driven into them.", ARMS)
 
 
-def saber():
-    held = p(rightArm=arm(-40, -8, 12, -30))
-    write_parts("hie_saber_draw", 12, [(0, "linear", REST), (4, "outback", held), (12, "inoutsine", REST)],
-                "Hie Hie: Ice Saber: the sword of ice forming in the hand.", RIGHT)
-    wind = p(rightArm=arm(-80, 48, 30, -20), body={"yaw": -28})
-    cut = p(rightArm=arm(-84, -58, 8, -6), body={"yaw": 28})
-    write_parts("hie_saber_cut_1", 10, [
+def glove():
+    """6.1.6: the Ice Glove: the right arm drawn back to the hip while the gauntlet forms (5 ticks), driven straight on the blow (6),
+    held a moment, back: Aokiji's ice-sheathed fist traded against Garp's. Arms and body only."""
+    drawn = p(rightArm=arm(42, 10, 18, -112), leftArm=arm(-70, 14, -14, -16), body={"yaw": -36, "bend": 20})
+    punch = p(rightArm=arm(-94, 0, 2, 0), leftArm=arm(26, 0, -16, -42), body={"yaw": 30, "bend": 16})
+    write_parts("hie_glove", 18, [
         (0, "linear", REST),
-        (1, "insine", wind),
-        (2, "outexpo", cut),
-        (5, "outsine", p(cut, rightArm={"yaw": -62})),
-        (10, "inoutsine", REST),
-    ], "Hie Hie: Ice Saber: a level cut.", RIGHT)
-    high = p(rightArm=arm(-140, 16, 24, -20), body={"yaw": -16})
-    low = p(rightArm=arm(-42, -36, 6, -4), body={"yaw": 24, "bend": 10})
-    write_parts("hie_saber_cut_2", 10, [
-        (0, "linear", REST),
-        (1, "insine", high),
-        (2, "outexpo", low),
-        (5, "outsine", p(low, rightArm={"pitch": -38})),
-        (10, "inoutsine", REST),
-    ], "Hie Hie: Ice Saber: a cut down across.", RIGHT)
+        (4, "outsine", drawn),
+        (5, "constant", drawn),
+        (6, "outexpo", punch),
+        (10, "outsine", p(punch, rightArm={"pitch": -98}, body={"yaw": 32})),
+        (18, "inoutsine", REST),
+    ], "Hie Hie: Ice Glove: the fist drawn back as the gauntlet of ice forms, then driven straight into them.", ARMS)
 
 
 def main():
@@ -151,7 +142,7 @@ def main():
     pheasant()
     ice_age()
     road()
-    saber()
+    glove()
     names = sorted(n for n in WRITTEN if n.startswith("hie_"))
     java_poses(names, "HiePoses", "tools/hie_anims.py", "the Ice fruit's animations' keyframes, for the orb and the ice fist on the fist")
     print(f"wrote {len(names)} Ice animations and their poses")

@@ -18,13 +18,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 
 /**
- * 3.1.9 (the owner: "Can you do the same as we did with light and magma? Can you create the ice fruit, the Aokiji one? Design the models,
- * get the references, make sure this one is also equally as smooth. The ice is custom, not Minecraft ice shit. Like actually freeze them
- * and like blocks of ice"; "Find against GARP and all into that, to just make it as accurate as possible"): the Hie Hie no Mi, a Logia
- * the original never had (PiecePatch.uoFruit adds it to the original's fruits as HIE). Kuzan's ice as docs/handoff/hie-ref shows it,
- * against Garp at Hachinosu above all: Ice Block: Partisan's spears, Ice Time's freezing touch, the Ice Ball's prison, Ice Block:
- * Pheasant Beak, Ice Age, the ice road and the ice fist, the Ice Saber. Keys as for every fruit (Z X C V B N, the attack and use
- * buttons); the attack button is the game's own punch (client/hie/HieFx), or the saber's cut while it is out. The moves are
+ * The Hie Hie no Mi, a Logia the original never had (PiecePatch.uoFruit adds it to the original's fruits as HIE): Kuzan's ice as
+ * docs/handoff/hie-ref shows it, after his fight with Garp at Hachinosu above all: Ice Block: Partisan's spears, Ice Time's freezing
+ * touch, the Ice Ball's prison, Ice Block: Pheasant Beak, Ice Age, the ice road and the ice fist, and (6.1.6, in place of the Ice Saber)
+ * the Ice Glove, the gauntlet of ice he traded blows with. Real ice, its own, never the game's blocks drawn over. Keys as for every
+ * fruit (Z X C V B N, the attack and use buttons); the attack button is the game's own punch (client/hie/HieFx). The moves are
  * server/HieMoves; freezing is server/HieFreeze.
  */
 public final class HieKit extends FruitKit {
@@ -41,17 +39,19 @@ public final class HieKit extends FruitKit {
     public static final FruitMove ICE_AGE = new FruitMove("Ice Age", "[V]", 0, "hie_ice_age",
         "Your palm to the ground: a freezing wave runs out ahead of you in a wide cone, the ground and the sea frozen into a sheet of ice"
             + " with jagged ridges, and everyone it reaches frozen solid.");
-    public static final FruitMove ICE_ROAD = new FruitMove("Ice Road", "[B]", 0, "hie_ice_road",
-        "A road of jagged ice shoots along the ground at the one you look at and you slide along it, your fist coated in ice, and drive it"
-            + " into them.");
-    public static final FruitMove SABER = new FruitMove("Ice Saber", "[N]", 0, "hie_saber",
-        "A sword of ice forms in your hand for twenty seconds: your attacks cut with it, and every cut leaves the cold in what it strikes."
-            + " Press again to let it shatter.");
+    public static final FruitMove ICE_ROAD = new FruitMove("Ice Road", "[B] hold", 0, "hie_ice_road",
+        "Hold: you skate along your look on a road of real ice that freezes under you as you go (the sea too), freezing wind streaming off"
+            + " you, your fist coated in ice. Let go, or meet a foe, and you drive the fist into them. The ice melts back to the ground it"
+            + " was after a while. Cooldown 7 seconds.");
+    public static final FruitMove GLOVE = new FruitMove("Ice Glove", "[N]", 0, "hie_glove",
+        "Your right fist swells into a great gauntlet of ice as you draw it back, and you drive it forward: whoever is in front of it takes"
+            + " the blow and freezes solid, and a cone of freezing shock bursts out of the fist, frosting and throwing back everyone in it,"
+            + " as the gauntlet shatters. Cooldown 6 seconds.");
     public static final FruitMove BODY = new FruitMove("Ice Body", "passive", 0, null,
         "A Logia: blows and shots pass through you as ice, shattering and coming back together, unless they come coated in Armament Haki;"
             + " whoever strikes you bare-handed like that is frostbitten. The sea freezes under your feet as you walk on it (sneak to sink in),"
             + " and the cold cannot hurt you. The sea takes it all away.");
-    public static final List<FruitMove> MOVES = List.of(PARTISAN, ICE_TIME, ICE_BALL, PHEASANT, ICE_AGE, ICE_ROAD, SABER, BODY);
+    public static final List<FruitMove> MOVES = List.of(PARTISAN, ICE_TIME, ICE_BALL, PHEASANT, ICE_AGE, ICE_ROAD, GLOVE, BODY);
 
     @Override
     public Fruit fruit() {
@@ -69,7 +69,6 @@ public final class HieKit extends FruitKit {
         switch (kind) {
             case 0 -> HieMoves.press(player, ability);
             case 1 -> HieMoves.release(player, ability);
-            case 2 -> HieMoves.attack(player);
             case 3 -> HieMoves.use(player);
             case 4 -> HieMoves.useUp(player);
             default -> {

@@ -26,9 +26,9 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.nbt.CompoundTag;
 
 /**
- * 3.1.9: the Hie Hie no Mi on the client (client/hie/HieFx puts it in the original's ClientKits): its moves for the panel and the log, and
- * the Ice Saber in the right hand (third person through the arm's own pose, and in the game's own first-person hand), held by its grip as
- * the Light fruit's sword is (LightArt's grips). No stance at all (the owner took the Light fruit's away in 3.1.0).
+ * The Hie Hie no Mi on the client (client/hie/HieFx puts it in the original's ClientKits): its moves for the panel and the log, and the
+ * Ice Glove's gauntlet on the right fist while it forms and strikes (third person through the arm's own pose, and in the game's own
+ * first-person hand), in the grip frame the Light fruit's sword is held in (LightArt's grips). No stance.
  */
 final class HieClient implements ClientKit {
     @Override
@@ -49,24 +49,26 @@ final class HieClient implements ClientKit {
     @Override
     public void renderBody(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> model,
                            CompoundTag state, float partial, boolean inWorld) {
-        if (!HieFx.saber(player.m_19879_())) {
+        double grow = HieFx.glove(player.m_19879_(), partial);
+        if (grow < 0.0) {
             return;
         }
         pose.m_85836_();
         model.f_102811_.m_104299_(pose);
         apply(pose, LightArt.THIRD_PERSON_GRIP);
-        draw(pose, buffers, (player.f_19797_ + partial) * 0.02);
+        draw(pose, buffers, grow, (player.f_19797_ + partial) * 0.02);
         pose.m_85849_();
     }
 
     @Override
     public boolean firstPerson(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, float partial) {
-        if (!HieFx.saber(player.m_19879_())) {
+        double grow = HieFx.glove(player.m_19879_(), partial);
+        if (grow < 0.0) {
             return false;
         }
         pose.m_85836_();
         apply(pose, LightArt.FIRST_PERSON_GRIP);
-        draw(pose, buffers, (player.f_19797_ + partial) * 0.02);
+        draw(pose, buffers, grow, (player.f_19797_ + partial) * 0.02);
         pose.m_85849_();
         return false;
     }
@@ -83,11 +85,11 @@ final class HieClient implements ClientKit {
         }
     }
 
-    static void draw(PoseStack pose, MultiBufferSource buffers, double shimmer) {
+    static void draw(PoseStack pose, MultiBufferSource buffers, double grow, double shimmer) {
         HieFx.Writer writer = new HieFx.Writer();
         writer.buffer = buffers.m_6299_(RenderType.m_269166_());
         writer.matrix = pose.m_85850_().m_252922_();
-        HieArt.saber(writer, HieArt.SABER_LENGTH, shimmer % 1.0);
+        HieArt.glove(writer, grow, shimmer % 1.0);
         if (buffers instanceof MultiBufferSource.BufferSource source) {
             source.m_109912_(RenderType.m_269166_());
         }

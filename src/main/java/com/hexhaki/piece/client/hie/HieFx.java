@@ -86,8 +86,6 @@ public final class HieFx {
     }
 
     /** The ice road shooting along: from, to, how long it grows. */
-    record Road(Vec3 from, Vec3 to, int ticks, long born, int seed) {
-    }
 
     static final int MOST_SPOTS = 96;
     /**
@@ -105,14 +103,16 @@ public final class HieFx {
     private static final List<Spot> SPOTS = new ArrayList<>();
     private static final List<Ball> BALLS = new ArrayList<>();
     private static final List<Sheet> SHEETS = new ArrayList<>();
-    private static final List<Road> ROADS = new ArrayList<>();
+    /** Everyone skating the Ice Road: since when (client ticks), until when at most. */
+    static final Map<Integer, long[]> SKATERS = new HashMap<>();
     static final Map<Integer, Frozen> FROZEN = new HashMap<>();
     static final Map<Integer, Frost> FROSTS = new HashMap<>();
     /** Partisan's spears formed round each user: the tick each slot's spear took shape (-1: none). */
     static final Map<Integer, long[]> FORMS = new HashMap<>();
     static final Map<Integer, Long> GATHERS = new HashMap<>();
     static final Map<Integer, Long> COATS = new HashMap<>();
-    static final Map<Integer, Long> SABERS = new HashMap<>();
+    /** The Ice Glove's gauntlet on each user's fist: {since when (client ticks), until when}. */
+    static final Map<Integer, long[]> GLOVES = new HashMap<>();
     static final double[] ROW = new double[SHEET_ACROSS * 3];
 
     private HieFx() {
@@ -132,10 +132,13 @@ public final class HieFx {
         return self(id) && Minecraft.m_91087_().f_91066_.m_92176_() == net.minecraft.client.CameraType.FIRST_PERSON;
     }
 
-    /** Whether {@code id} holds the Ice Saber now (client/hie/HieClient draws it in the hand). */
-    public static boolean saber(int id) {
-        Long until = SABERS.get(id);
-        return until != null && clock <= until;
+    /** How far {@code id}'s Ice Glove has formed on its fist (0 to 1; -1 none): client/hie/HieClient draws it in the hand. */
+    public static double glove(int id, float partial) {
+        long[] g = GLOVES.get(id);
+        if (g == null || clock > g[1]) {
+            return -1.0;
+        }
+        return Math.max(0.0, Math.min(1.0, (clock + partial - g[0]) / 4.0));
     }
 
     /** client/HandPass: whether {@code id} has the Ice Ball's orb or the ice fist to draw on the first-person fist. */
@@ -241,15 +244,21 @@ public final class HieFx {
                 BALLS.add(new Ball(at, m.size(), clock, m.ticks(), m.id()));
             }
             case HieMoves.SHATTER -> {
-                // the Ice Ball's crystal shattering, or glassy ice where no crystal was (the saber let go)
+                // the Ice Ball's crystal shattering, or glassy ice where no crystal was
                 boolean ball = BALLS.removeIf(b2 -> b2.seed == m.id());
                 add(new Spot(ball ? CRYSTAL : m.kind(), m.id(), m.user(), at, a, b, m.size(),
                     (int) (ball ? HieArt.CRYSTAL_SHATTER_LIFE : HieArt.SHATTER_LIFE), clock));
             }
-            case HieMoves.PHEASANT, HieMoves.SLASH, HieMoves.SCATTER -> add(new Spot(m.kind(), m.id(), m.user(), at, a, b, m.size(), m.ticks(), clock));
+            case HieMoves.PHEASANT, HieMoves.GLOVE_HIT, HieMoves.SCATTER -> add(new Spot(m.kind(), m.id(), m.user(), at, a, b, m.size(), m.ticks(), clock));
             case HieMoves.SHEET -> SHEETS.add(new Sheet(at, a.f_82479_, a.f_82481_, m.bx(), m.size(), sheetHeights(at, a.f_82479_, a.f_82481_, m.bx(),
                 m.size()), clock, m.id()));
-            case HieMoves.ROAD -> ROADS.add(new Road(at, a, Math.max(1, m.ticks()), clock, m.id()));
+            case HieMoves.ROAD -> {
+                if (m.id() == 1) {
+                    SKATERS.put(m.user(), new long[] {clock, clock + Math.max(1, m.ticks()) + 10});
+                } else {
+                    SKATERS.remove(m.user());
+                }
+            }
             case HieMoves.SLIDE -> {
                 if (self(m.user())) {
                     move = Move.dash(at, m.id(), m.ticks(), (int) m.bx());
@@ -257,8 +266,8 @@ public final class HieFx {
             }
             case HieMoves.COAT_ON -> COATS.put(m.user(), clock);
             case HieMoves.COAT_OFF -> COATS.remove(m.user());
-            case HieMoves.SABER_ON -> SABERS.put(m.user(), clock + m.ticks());
-            case HieMoves.SABER_OFF -> SABERS.remove(m.user());
+            case HieMoves.GLOVE_ON -> GLOVES.put(m.user(), new long[] {clock, clock + m.ticks()});
+            case HieMoves.GLOVE_OFF -> GLOVES.remove(m.user());
             default -> {
             }
         }
@@ -313,16 +322,36 @@ public final class HieFx {
         SPOTS.removeIf(s -> clock - s.born > life(s) + 1);
         BALLS.removeIf(b -> clock > b.born + b.life + 3);
         SHEETS.removeIf(s -> (clock - s.born) * HieArt.SHEET_SPEED > s.reach + 12.0);
-        ROADS.removeIf(r -> clock - r.born > r.ticks + 16);
+        SKATERS.entrySet().removeIf(e -> clock > e.getValue()[1] || entity(e.getKey()) == null);
         FROZEN.values().removeIf(f -> clock > f.until());
         FROSTS.entrySet().removeIf(e -> clock > e.getValue().until || entity(e.getKey()) == null);
         FORMS.keySet().removeIf(id -> entity(id) == null);
         GATHERS.entrySet().removeIf(e -> clock - e.getValue() > HieMoves.GATHER_TICKS + 6 || entity(e.getKey()) == null);
         COATS.entrySet().removeIf(e -> clock - e.getValue() > 80 || entity(e.getKey()) == null);
-        SABERS.entrySet().removeIf(e -> clock > e.getValue() || entity(e.getKey()) == null);
+        GLOVES.entrySet().removeIf(e -> clock > e.getValue()[1] || entity(e.getKey()) == null);
         if (move != null) {
             move(minecraft.f_91074_, level);
+        } else {
+            skate(minecraft.f_91074_);
         }
+    }
+
+    /**
+     * One's own Ice Road skate: carried along the look, level, at HieMoves.SKATE_SPEED (gravity kept, so it follows the ground and the
+     * ice formed under it), its fall forgotten, until the server says it is over.
+     */
+    static void skate(net.minecraft.client.player.LocalPlayer self) {
+        if (self == null || !SKATERS.containsKey(self.m_19879_()) || self.m_20159_()) {
+            return;
+        }
+        Vec3 look = self.m_20154_();
+        double l = Math.sqrt(look.f_82479_ * look.f_82479_ + look.f_82481_ * look.f_82481_);
+        if (l < 1.0E-4) {
+            return;
+        }
+        double v = HieMoves.SKATE_SPEED;
+        self.m_20334_(look.f_82479_ / l * v, self.m_20184_().f_82480_, look.f_82481_ / l * v);
+        self.f_19789_ = 0.0F;
     }
 
     static double life(Spot s) {
@@ -331,7 +360,7 @@ public final class HieFx {
             case HieMoves.BURST -> HieArt.burstLife(s.size);
             case HieMoves.SHATTER -> HieArt.SHATTER_LIFE;
             case CRYSTAL -> HieArt.CRYSTAL_SHATTER_LIFE;
-            case HieMoves.SLASH -> HieArt.SLASH_LIFE;
+            case HieMoves.GLOVE_HIT -> HieArt.GLOVE_LIFE;
             case HieMoves.SCATTER -> HieArt.SCATTER_LIFE;
             default -> s.ticks;
         };
@@ -407,7 +436,8 @@ public final class HieFx {
 
     @SubscribeEvent
     public static void steady(net.minecraftforge.client.event.MovementInputUpdateEvent event) {
-        if (move == null || event.getEntity() != Minecraft.m_91087_().f_91074_) {
+        net.minecraft.client.player.LocalPlayer self = Minecraft.m_91087_().f_91074_;
+        if (move == null && (self == null || !SKATERS.containsKey(self.m_19879_())) || event.getEntity() != self) {
             return;
         }
         net.minecraft.client.player.Input input = event.getInput();
@@ -418,8 +448,8 @@ public final class HieFx {
     }
 
     /**
-     * The attack button the game's own punch with the Ice fruit (not while the orb gathers, the fist is iced or one's own slide goes; with
-     * the saber out the original's own message carries it to the server as the saber's cut).
+     * The attack button the game's own punch with the Ice fruit (not while the orb gathers, the fist is iced, the Ice Glove forms or one's
+     * own slide goes).
      */
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST, receiveCanceled = true)
     public static void punch(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered event) {
@@ -427,7 +457,7 @@ public final class HieFx {
             return;
         }
         net.minecraft.client.player.LocalPlayer self = Minecraft.m_91087_().f_91074_;
-        if (self == null || move != null || saber(self.m_19879_()) || GATHERS.containsKey(self.m_19879_()) || COATS.containsKey(self.m_19879_())
+        if (self == null || move != null || glove(self.m_19879_(), 0.0F) >= 0.0 || GATHERS.containsKey(self.m_19879_()) || COATS.containsKey(self.m_19879_())
             || !com.hexhaki.fruit.client.FruitClient.active() || com.hexhaki.fruit.client.FruitClient.fruit(self.m_19879_()) != Fruit.HIE
             || !self.m_21205_().m_41619_()) {
             return;
@@ -455,7 +485,7 @@ public final class HieFx {
     static final Writer SINK = new Writer();
 
     static boolean idle() {
-        return SPOTS.isEmpty() && BALLS.isEmpty() && SHEETS.isEmpty() && ROADS.isEmpty() && FROZEN.isEmpty() && FROSTS.isEmpty() && FORMS.isEmpty()
+        return SPOTS.isEmpty() && BALLS.isEmpty() && SHEETS.isEmpty() && SKATERS.isEmpty() && FROZEN.isEmpty() && FROSTS.isEmpty() && FORMS.isEmpty()
             && GATHERS.isEmpty() && COATS.isEmpty();
     }
 
@@ -517,18 +547,19 @@ public final class HieFx {
                 ROW[i * 3 + 2] = s.at.f_82481_ + Math.sin(ang) * front - cz;
             }
             HieArt.mistRow(SINK, ROW, SHEET_ACROSS, 1.2 + front * 0.04, 0.5 * (1.0 - front / (s.reach + 2.0)) + 0.1, age, s.seed);
+            HieArt.ageWind(SINK, ROW, SHEET_ACROSS, base, s.half, 1.0 - front / (s.reach + 2.0), age, s.seed);
         }
-        // the road's growing end: mist and a cold streak shooting on
-        for (Road r : ROADS) {
-            double age = clock - r.born + partial;
-            if (age > r.ticks + 2 || far(r.from, cam)) {
+        // every skater's freezing wind and the ice spray off its skates, where it is now (never left behind)
+        for (Map.Entry<Integer, long[]> e : SKATERS.entrySet()) {
+            Entity skater = entity(e.getKey());
+            if (skater == null || far(skater.m_20182_(), cam)) {
                 continue;
             }
-            double t = Math.min(1.0, age / r.ticks);
-            Vec3 end = r.from.m_82549_(r.to.m_82546_(r.from).m_82490_(t));
-            Vec3 v = r.to.m_82546_(r.from).m_82490_(1.0 / r.ticks);
-            HieArt.mist(SINK, end.f_82479_ - cx, end.f_82480_ + 0.6 - cy, end.f_82481_ - cz, 1.0, 0.45, age, r.seed);
-            HieArt.trail(SINK, end.f_82479_ - cx, end.f_82480_ + 0.3 - cy, end.f_82481_ - cz, v.f_82479_, v.f_82480_, v.f_82481_, 0.4, age, r.seed);
+            Vec3 p = skater.m_20318_(partial);
+            double vx = skater.m_20185_() - skater.f_19790_;
+            double vz = skater.m_20189_() - skater.f_19792_;
+            HieArt.skate(SINK, p.f_82479_ - cx, p.f_82480_ - cy, p.f_82481_ - cz, vx, vz, skater.m_20206_(), clock - e.getValue()[0] + partial,
+                e.getKey());
         }
         // every Ice Ball's crystal prison (cracking over its last ticks)
         for (Ball b : BALLS) {
@@ -655,18 +686,7 @@ public final class HieFx {
                             0.4 * fade, age, s.id + k);
                     }
                 }
-                case HieMoves.SLASH -> {
-                    // the crescent's middle out along the look, round the cut's own axis
-                    double ax = s.dir.f_82479_;
-                    double ay = s.dir.f_82480_;
-                    double az = s.dir.f_82481_;
-                    FireMesh.basis(ax, ay, az, BASIS);
-                    double lx = s.b.f_82479_;
-                    double ly = s.b.f_82480_;
-                    double lz = s.b.f_82481_;
-                    double start = Math.atan2(lx * BASIS[3] + ly * BASIS[4] + lz * BASIS[5], lx * BASIS[0] + ly * BASIS[1] + lz * BASIS[2]) - 1.1;
-                    HieArt.slash(SINK, x, y, z, ax, ay, az, start, s.size, age, s.id);
-                }
+                case HieMoves.GLOVE_HIT -> HieArt.gloveHit(SINK, x, y, z, s.dir.f_82479_, s.dir.f_82480_, s.dir.f_82481_, s.size, age, s.id);
                 default -> {
                 }
             }
@@ -708,13 +728,13 @@ public final class HieFx {
         SPOTS.clear();
         BALLS.clear();
         SHEETS.clear();
-        ROADS.clear();
+        SKATERS.clear();
         FROZEN.clear();
         FROSTS.clear();
         FORMS.clear();
         GATHERS.clear();
         COATS.clear();
-        SABERS.clear();
+        GLOVES.clear();
         move = null;
     }
 

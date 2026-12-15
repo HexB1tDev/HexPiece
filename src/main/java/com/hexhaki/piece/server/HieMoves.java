@@ -73,21 +73,21 @@ public final class HieMoves {
     public static final int PHEASANT = 129;
     /** Ice Age: x, y, z where it started on the ground, a its way (level), size its reach, bx its half width (radians), ticks its life, id. */
     public static final int SHEET = 130;
-    /** The ice road: x, y, z from, a to (both on the ground), ticks it takes to grow, bx its life, id its seed. */
+    /** The Ice Road's skate: id 1 begun (x, y, z the feet, a the way, ticks the most it lasts), 0 over. */
     public static final int ROAD = 131;
     /** The user sliding (its own client carries it): x, y, z where the feet arrive, a where they left, id whom it follows, ticks, bx the hold. */
     public static final int SLIDE = 132;
     /** The user's fist coated in ice, and the ice gone. */
     public static final int COAT_ON = 133;
     public static final int COAT_OFF = 134;
-    /** The Ice Saber in the user's hand for ticks, and gone. */
-    public static final int SABER_ON = 135;
-    public static final int SABER_OFF = 136;
-    /** A cut of the saber: x, y, z its middle, a its turning axis, bx by bz the look, size its radius, id its seed. */
-    public static final int SLASH = 137;
+    /** The Ice Glove's gauntlet on the user's right fist for ticks, and gone. */
+    public static final int GLOVE_ON = 135;
+    public static final int GLOVE_OFF = 136;
+    /** The Ice Glove's blow: x, y, z the fist, a the look, size the cone's reach, ticks its life, id its seed. */
+    public static final int GLOVE_HIT = 137;
     /** The Logia dodge: the user's body of ice shattering and coming back: x, y, z its middle, size its height. */
     public static final int SCATTER = 138;
-    /** Ice shattering where no body is (the Ice Ball's end, the saber let go): x, y, z, size. */
+    /** Ice shattering where no body is (the Ice Ball's end): x, y, z, size. */
     public static final int SHATTER = 139;
     /**
      * 3.2.2: the frost on a body (id: the body, user: whose cold): x, y, z its feet, bx 1 from the arm (an attacker's own blow), by its
@@ -102,7 +102,7 @@ public final class HieMoves {
     /** Partisan: a tap shorter than this (ticks); the first spear formed this many ticks in, then one every so many, at most so many. */
     static final int TAP = 6;
     public static final int FORM_FIRST = 4;
-    public static final int FORM_EVERY = 5;
+    public static final int FORM_EVERY = 3;
     public static final int SPEARS_MOST = 8;
     static final int PARTISAN_HOLD_MOST = 140;
     static final double SPEAR_SPEED = 2.4;
@@ -113,14 +113,14 @@ public final class HieMoves {
     /** 3.2.2 (the owner: Ice Time "meant to be one of the most satisfying abilities"): held 3.5 s, then it shatters. */
     static final int TIME_HOLD = 70;
     /** Ice Ball: the gathering (ticks), the orb's speed and reach, the prison's radius and how long it holds. */
-    public static final int GATHER_TICKS = 10;
-    static final double ORB_SPEED = 1.6;
+    public static final int GATHER_TICKS = 7;
+    static final double ORB_SPEED = 2.2;
     static final double ORB_RANGE = 36.0;
-    public static final double ORB_RADIUS = 0.35;
+    public static final double ORB_RADIUS = 0.5;
     public static final double BALL_RADIUS = 2.6;
     public static final int BALL_HOLD = 80;
     /** Pheasant Beak: its speed (blocks a tick), size and life (ticks). */
-    public static final double PHEASANT_SPEED = 1.6;
+    public static final double PHEASANT_SPEED = 2.0;
     public static final double PHEASANT_SCALE = 2.4;
     public static final int PHEASANT_LIFE = 30;
     /** Ice Age: its reach, half its width (radians), how long the ice lies there, how long it holds those it freezes. */
@@ -129,12 +129,13 @@ public final class HieMoves {
     public static final int AGE_LIFE = 240;
     static final int AGE_HOLD = 80;
     /** The ice road: reach, the slide's speed (blocks a tick), how long the road lies there. */
-    static final double ROAD_RANGE = 22.0;
-    static final double ROAD_SPEED = 1.8;
-    public static final int ROAD_LIFE = 160;
+    /** Ice Road held: the most it lasts (ticks), its speed (blocks a tick), how near ahead a foe meets the fist. */
+    public static final int SKATE_MOST = 70;
+    public static final double SKATE_SPEED = 1.1;
+    static final double SKATE_MEET = 2.4;
     /**
-     * 3.1.9 (the owner, asked: "Real ice ground"): how long the frozen ground (Ice Age's, the road's) stays before it is put back (ticks).
-     * 3.2.2 (the owner: "Ice World is lasting way too long"): 8 s, was 20.
+     * How long the real ice (Ice Age's ground, the Ice Road's) stays before every block is put back as it was (ticks): 8 s, a field
+     * that lasts long enough to fight on and never too long (it was 20 s, found too long).
      */
     public static final int GROUND_BACK = 160;
     /**
@@ -145,10 +146,18 @@ public final class HieMoves {
     static final int AGE_FIELD_HOLD = 60;
     /** Ice Age's ridges of ice: along this many lines out from where it started (and here and there). */
     static final int RIDGES = 5;
-    /** The Ice Saber: how long it lasts (ticks), a cut at most this often, its reach. */
-    public static final int SABER_TIME = 400;
-    static final int CUT_EVERY = 9;
-    static final double CUT_REACH = 4.2;
+    /**
+     * The Ice Glove: when the blow lands after the key (ticks), how far the fist reaches the one it strikes, the cone of freezing shock
+     * out of it (its reach, degrees each side), the blows, how long the one struck stays frozen, its cooldown.
+     */
+    public static final int GLOVE_AT = 6;
+    public static final double GLOVE_REACH = 4.6;
+    public static final double GLOVE_BLAST = 9.0;
+    static final double GLOVE_HALF = Math.toRadians(32.0);
+    static final float GLOVE_DAMAGE = 14.0F;
+    static final float GLOVE_SPLASH = 7.0F;
+    static final int GLOVE_HOLD = 60;
+    static final int GLOVE_COOL = 120;
 
     /** Each player's state of the kit. */
     static final class State {
@@ -156,10 +165,9 @@ public final class HieMoves {
         long chargeSince = -1;
         int formed;
         long moveUntil;
-        long saberUntil = -1;
-        long cutNext;
-        int cuts;
         long scatterNext;
+        /** The Ice Road's skate: since when (-1: not skating). */
+        long skateFrom = -1;
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -218,12 +226,6 @@ public final class HieMoves {
         }));
     }
 
-    /** Whether {@code player} holds the Ice Saber now (its left click cuts, it does not punch). */
-    static boolean saberOut(ServerPlayer player) {
-        State s = STATES.get(player.m_20148_());
-        return s != null && s.saberUntil >= 0;
-    }
-
     /** A blow on purpose on {@code body}: a body {@code player} froze is smashed; any other is frosted {@code hits}. */
     static void cold(ServerPlayer player, LivingEntity body, int hits) {
         if (!HieFreeze.smash(player, body)) {
@@ -271,15 +273,11 @@ public final class HieMoves {
     static void press(ServerPlayer player, int slot) {
         State s = state(player);
         long now = now(player);
-        if (slot == N_SLOT && s.saberUntil >= 0) {
-            saberOff(player, s, true); // the saber let go of, whatever else is going on
-            return;
-        }
         if (busy(s, now) || player.m_20159_()) {
             return;
         }
         if (slot == N_SLOT) {
-            saber(player, s, now);
+            glove(player, s, now);
             return;
         }
         if (slot == HieKit.ICE_TIME.slot()) {
@@ -296,18 +294,15 @@ public final class HieMoves {
     }
 
     static void release(ServerPlayer player, int slot) {
-        // no held quick key: only the use button is held (Partisan)
+        State s = STATES.get(player.m_20148_());
+        if (s != null && slot == HieKit.ICE_ROAD.slot() && s.skateFrom >= 0) {
+            skateEnd(player, s); // B let go: the skate ends in the punch
+        }
     }
 
-    /** A move began: a drawn saber goes first (it would sit in the fist through the other moves). */
+    /** A move began (ready: off its cooldown, with the energy for it). */
     static boolean begin(ServerPlayer player, State s, FruitMove move) {
-        if (!ready(player, move)) {
-            return false;
-        }
-        if (s.saberUntil >= 0) {
-            saberOff(player, s, true);
-        }
-        return true;
+        return ready(player, move);
     }
 
     // ------------------------------------------------------------------------------------------------------ RMB: Ice Block: Partisan
@@ -452,7 +447,7 @@ public final class HieMoves {
         if (!begin(player, s, HieKit.ICE_TIME)) {
             return;
         }
-        cool(player, HieKit.ICE_TIME, 160);
+        cool(player, HieKit.ICE_TIME, 120);
         LivingEntity target = PikaMoves.aimed(player, TIME_RANGE, 0.06);
         Vec3 from = player.m_20182_();
         Vec3 way;
@@ -509,7 +504,7 @@ public final class HieMoves {
         if (!begin(player, s, HieKit.ICE_BALL)) {
             return;
         }
-        cool(player, HieKit.ICE_BALL, 220);
+        cool(player, HieKit.ICE_BALL, 160);
         s.busyUntil = now + GATHER_TICKS + 8;
         animate(player, "hie_ball_gather");
         fx(player, GATHER, 0, Vec3.f_82478_, Vec3.f_82478_, 0, 0, 0, ORB_RADIUS, GATHER_TICKS);
@@ -642,7 +637,7 @@ public final class HieMoves {
         if (!begin(player, s, HieKit.PHEASANT)) {
             return;
         }
-        cool(player, HieKit.PHEASANT, 180);
+        cool(player, HieKit.PHEASANT, 140);
         s.busyUntil = now + 10;
         animate(player, "hie_pheasant");
         later(player, 3, () -> {
@@ -717,7 +712,7 @@ public final class HieMoves {
         if (!begin(player, s, HieKit.ICE_AGE)) {
             return;
         }
-        cool(player, HieKit.ICE_AGE, 260);
+        cool(player, HieKit.ICE_AGE, 200);
         s.busyUntil = now + 16;
         animate(player, "hie_ice_age");
         later(player, 5, () -> {
@@ -822,48 +817,71 @@ public final class HieMoves {
     // ------------------------------------------------------------------------------------------------------ B: Ice Road and the ice fist
 
     /**
-     * The ice road and the ice fist (refs 01, 15, 38: the Garp fight): a road of jagged ice shoots along the ground at the one looked at (or
-     * 18 blocks ahead) and he slides along it ({@link #ROAD_SPEED} blocks a tick, his own client carrying him), his fist coated in ice, and
-     * drives it into them: an impact frame, thrown back, the cold left in them, a burst of ice (the Conqueror's lightning out of it with
-     * Haki).
+     * B held, the Ice Road (refs 01, 15, 38; Kuzan freezing his road across the sea as he rides it): the user skates along the look at
+     * {@link #SKATE_SPEED} blocks a tick (its own client carries it, steered by the look) for as long as B is held (at most
+     * {@link #SKATE_MOST} ticks), on real ice that freezes under the skates as they go (packed ice three blocks wide, the sea frozen to walk
+     * on; every block put back {@link #GROUND_BACK} ticks later, server/Scars), freezing wind streaming off the body (every client draws it:
+     * hie/HieArt.skate). Let go, the time out, or a foe met ahead, and the ice-coated fist is driven in (an impact frame, thrown back, the
+     * cold left in them, a burst of ice; the Conqueror's lightning out of it with Haki). Nothing is drawn shooting out along the ground.
      */
     static void iceRoad(ServerPlayer player, State s, long now) {
         if (!begin(player, s, HieKit.ICE_ROAD)) {
             return;
         }
-        ServerLevel level = (ServerLevel) player.m_9236_();
-        LivingEntity target = PikaMoves.aimed(player, ROAD_RANGE, 0.06);
-        Vec3 from = player.m_20182_();
-        Vec3 way;
-        Vec3 aimAt;
-        if (target != null) {
-            Vec3 t = target.m_20182_();
-            way = new Vec3(t.f_82479_ - from.f_82479_, 0, t.f_82481_ - from.f_82481_);
-            way = way.m_82556_() < 1.0E-6 ? flat(player) : way.m_82541_();
-            aimAt = t.m_82546_(way.m_82490_(target.m_20205_() * 0.5 + 0.9));
-        } else {
-            way = flat(player);
-            aimAt = from.m_82549_(way.m_82490_(18.0));
-        }
-        Vec3 g = MaguMoves.ground(level, aimAt.m_82520_(0, 1.5, 0), 3.0, 8.0);
-        Vec3 to = PikaMoves.room(player, from, g != null ? g : aimAt);
-        cool(player, HieKit.ICE_ROAD, 200);
-        int ticks = Math.max(3, (int) Math.ceil(to.m_82554_(from) / ROAD_SPEED));
-        int hold = 6;
-        s.moveUntil = now + ticks + hold;
-        s.busyUntil = now + ticks + hold + 2;
+        s.skateFrom = now;
+        s.moveUntil = now + SKATE_MOST + 8;
         player.f_19789_ = 0.0F;
-        int seed = ++seeds;
-        fx(player, ROAD, seed, from, to, ROAD_LIFE, 0, 0, 0, ticks);
-        road(player, level, from, to, ticks);
-        fx(player, SLIDE, target != null ? target.m_19879_() : -1, to, from, hold, 0, 0, 0, ticks);
+        fx(player, ROAD, 1, player.m_20182_(), flat(player), 0, 0, 0, 0, SKATE_MOST);
         fx(player, COAT_ON, 0);
         animate(player, "hie_road_slide");
-        sound(player, from, HieSounds.FORM, 1.5F, 0.85F);
-        Vec3 aim = way;
-        later(player, ticks - 1, () -> animate(player, "hie_road_punch"));
-        later(player, ticks, () -> {
-            if (target != null && target.m_6084_() && target.m_20182_().m_82554_(player.m_20182_()) < 4.0) {
+        sound(player, player.m_20182_(), HieSounds.FORM, 1.5F, 0.85F);
+    }
+
+    /** One tick of the skate: the ice under the skates, a foe met ahead or the time out ends it with the punch. */
+    static void skateTick(ServerPlayer player, State s, long now) {
+        long t = now - s.skateFrom;
+        ServerLevel level = (ServerLevel) player.m_9236_();
+        Vec3 feet = player.m_20182_();
+        Vec3 f = flat(player);
+        Vec3 side = new Vec3(-f.f_82481_, 0, f.f_82479_);
+        player.f_19789_ = 0.0F;
+        if (level.m_46469_().m_46207_(net.minecraft.world.level.GameRules.f_46132_)) {
+            Scars scars = Scars.of(level);
+            for (int w = -1; w <= 1; w++) {
+                for (double ahead : new double[] {0.0, 1.0}) {
+                    Vec3 q = feet.m_82549_(side.m_82490_(w)).m_82549_(f.m_82490_(ahead));
+                    freezeColumn(player, level, scars, (int) Math.floor(q.f_82479_), feet.f_82480_, (int) Math.floor(q.f_82481_), 0, GROUND_BACK);
+                }
+            }
+        }
+        if (t % 5 == 0) {
+            sound(player, feet, HieSounds.FROST, 0.7F, 1.3F + 0.05F * (t % 3));
+        }
+        boolean met = !PikaMoves.foes(player, feet.m_82549_(f.m_82490_(1.6)).m_82520_(0, 1.0, 0), SKATE_MEET).isEmpty();
+        if (met || t >= SKATE_MOST) {
+            skateEnd(player, s);
+        }
+    }
+
+    /** The skate over (let go, the time out, a foe met): the ice-coated fist driven into the one ahead, or into the air before the user. */
+    static void skateEnd(ServerPlayer player, State s) {
+        long now = now(player);
+        s.skateFrom = -1;
+        s.moveUntil = now + 6;
+        s.busyUntil = now + 8;
+        fx(player, ROAD, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0, 0);
+        cool(player, HieKit.ICE_ROAD, 140);
+        animate(player, "hie_road_punch");
+        ServerLevel level = (ServerLevel) player.m_9236_();
+        Vec3 aim = flat(player);
+        LivingEntity aimed = PikaMoves.aimed(player, 4.0, 0.2);
+        if (aimed == null) {
+            java.util.List<LivingEntity> near = PikaMoves.foes(player, player.m_20182_().m_82549_(aim.m_82490_(1.8)).m_82520_(0, 1.0, 0), 2.6);
+            aimed = near.isEmpty() ? null : near.get(0);
+        }
+        LivingEntity target = aimed;
+        later(player, 1, () -> {
+            if (target != null && target.m_6084_() && target.m_20182_().m_82554_(player.m_20182_()) < 4.5) {
                 Vec3 struck = StyleCombat.middle(target);
                 if (PikaMoves.hit(player, target, 12.0F, aim.m_82490_(2.2).m_82520_(0, 0.5, 0), true)) {
                     PieceNetwork.around(player, new S2CClash(++frames, struck.f_82479_, struck.f_82480_, struck.f_82481_, (float) aim.f_82479_,
@@ -878,7 +896,7 @@ public final class HieMoves {
             } else {
                 Vec3 hand = fist(player).m_82549_(aim.m_82490_(0.8));
                 burst(player, hand, 1.2, 0.4, 0);
-                ShipStrikes.sphere(player, hand, 2.0, 8.0F); // 5.4.0: the punch on a hull
+                ShipStrikes.sphere(player, hand, 2.0, 8.0F); // the punch on a hull
                 for (LivingEntity body : PikaMoves.foes(player, hand, 2.0)) {
                     PikaMoves.hit(player, body, 8.0F, aim.m_82490_(1.2).m_82520_(0, 0.3, 0), true);
                     HieFreeze.frost(player, body, 1, false);
@@ -886,133 +904,64 @@ public final class HieMoves {
                 sound(player, hand, HieSounds.HIT, 1.2F, 0.9F);
             }
         });
-        later(player, ticks + 6, () -> fx(player, COAT_OFF, 0));
+        later(player, 7, () -> fx(player, COAT_OFF, 0));
     }
+
+    // ------------------------------------------------------------------------------------------------------ N: Ice Glove
 
     /**
-     * The road's real ice (the owner, asked: "Real ice ground"): the ground along the way from {@code from} to {@code to}, three blocks wide,
-     * frozen to packed ice as the road shoots on over {@code ticks} ticks, a jagged block or two of ice by both sides of it every other
-     * block; all put back after {@link #GROUND_BACK} ticks.
+     * N: the Ice Glove, from Aokiji's fight with Garp at Hachinosu, where the two traded blows and his fist came sheathed in ice. The right
+     * fist swells into a great gauntlet of ice as it is drawn back, and {@link #GLOVE_AT} ticks after the key it is driven along the look:
+     * the one in front of it (within {@link #GLOVE_REACH}) takes the blow and freezes solid for {@link #GLOVE_HOLD} ticks, and a cone of
+     * freezing shock bursts out of the fist ({@link #GLOVE_BLAST} blocks, {@link #GLOVE_HALF} each side), frosting and throwing back
+     * everyone in it, as the gauntlet bursts into shards. With the Conqueror's Haki and Ryou on, its lightning out of the blow.
      */
-    static void road(ServerPlayer player, ServerLevel level, Vec3 from, Vec3 to, int ticks) {
-        if (!level.m_46469_().m_46207_(net.minecraft.world.level.GameRules.f_46132_)) {
+    static void glove(ServerPlayer player, State s, long now) {
+        if (!begin(player, s, HieKit.GLOVE)) {
             return;
         }
-        Vec3 way = new Vec3(to.f_82479_ - from.f_82479_, 0, to.f_82481_ - from.f_82481_);
-        double length = way.m_82553_();
-        if (length < 1.0) {
-            return;
-        }
-        Vec3 unit = way.m_82490_(1.0 / length);
-        Vec3 side = new Vec3(-unit.f_82481_, 0, unit.f_82479_);
-        int steps = (int) Math.ceil(length) + 1;
-        double perTick = steps / (double) Math.max(1, ticks);
-        Scars scars = Scars.of(level);
-        double[] y = {from.f_82480_};
-        int[] k = {0};
-        LIVE.add(new UoMoves.Live() {
-            int age;
-
-            @Override
-            public boolean tick(long t) {
-                this.age++;
-                int upTo = Math.min(steps, (int) Math.ceil(this.age * perTick) + 1);
-                while (k[0] < upTo && scars.room()) {
-                    int i = k[0]++;
-                    Vec3 p = from.m_82549_(unit.m_82490_(i));
-                    for (int w = -1; w <= 1; w++) {
-                        Vec3 q = p.m_82549_(side.m_82490_(w));
-                        double top = freezeColumn(player, level, scars, (int) Math.floor(q.f_82479_), y[0], (int) Math.floor(q.f_82481_), 0, GROUND_BACK);
-                        if (w == 0 && !Double.isNaN(top)) {
-                            y[0] = top;
-                        }
-                    }
-                    if (i % 2 == 1 && i > 1 && i < steps - 2) {
-                        for (int w = -2; w <= 2; w += 4) {
-                            Vec3 q = p.m_82549_(side.m_82490_(w));
-                            int high = 1 + ((i * 31 + w) & 1);
-                            freezeColumn(player, level, scars, (int) Math.floor(q.f_82479_), y[0], (int) Math.floor(q.f_82481_), high, GROUND_BACK);
-                        }
-                    }
-                }
-                return k[0] >= steps || this.age > ticks + 20;
-            }
-
-            @Override
-            public ServerLevel level() {
-                return level;
-            }
-        });
-    }
-
-    // ------------------------------------------------------------------------------------------------------ N: Ice Saber
-
-    /** The Ice Saber: a sword of ice in the hand for {@link #SABER_TIME} ticks; the attack button cuts with it while it is out. */
-    static void saber(ServerPlayer player, State s, long now) {
-        if (!ready(player, HieKit.SABER)) {
-            return;
-        }
-        s.saberUntil = now + SABER_TIME;
-        s.cuts = 0;
-        FruitEnergy.spend(player, HieKit.SABER, SABER_TIME); // 3.2.0: spent as it forms (its cooldown starts when it goes)
-        s.cutNext = now + 6;
-        fx(player, SABER_ON, 0, Vec3.f_82478_, Vec3.f_82478_, 0, 0, 0, 0, SABER_TIME);
-        animate(player, "hie_saber_draw");
-        sound(player, fist(player), HieSounds.FORM, 1.0F, 1.35F);
-    }
-
-    /** The saber goes ({@code shatter}: it shatters in the hand); its cooldown starts. */
-    static void saberOff(ServerPlayer player, State s, boolean shatter) {
-        s.saberUntil = -1;
-        fx(player, SABER_OFF, 0);
-        if (shatter) {
-            Vec3 hand = fist(player);
-            fx(player, SHATTER, ++seeds, hand, Vec3.f_82478_, 0, 0, 0, 0.7, 0);
-            sound(player, hand, HieSounds.SHATTER, 0.8F, 1.3F);
-        }
-        FruitData.cooldown(player, HieKit.SABER.cooldown(), 200);
-        FruitServer.sync(player);
-    }
-
-    /** The attack button: with the saber out, a cut (two cuts by turns, a cold crescent; three cuts on one body freeze it). */
-    static void attack(ServerPlayer player) {
-        State s = STATES.get(player.m_20148_());
-        if (s == null || s.saberUntil < 0) {
-            return;
-        }
-        long now = now(player);
-        if (now < s.cutNext || busy(s, now)) {
-            return;
-        }
-        s.cutNext = now + CUT_EVERY;
-        s.cuts++;
-        boolean second = s.cuts % 2 == 0;
-        animate(player, second ? "hie_saber_cut_2" : "hie_saber_cut_1");
-        later(player, 2, () -> {
-            Vec3 eye = player.m_146892_();
+        cool(player, HieKit.GLOVE, GLOVE_COOL);
+        s.busyUntil = now + GLOVE_AT + 6;
+        fx(player, GLOVE_ON, 0, Vec3.f_82478_, Vec3.f_82478_, 0, 0, 0, 0, GLOVE_AT + 4);
+        animate(player, "hie_glove");
+        sound(player, fist(player), HieSounds.FORM, 1.3F, 0.75F);
+        later(player, GLOVE_AT, () -> {
+            ServerLevel level = (ServerLevel) player.m_9236_();
             Vec3 look = player.m_20154_();
-            Vec3 f = flat(player);
-            Vec3 right = new Vec3(-f.f_82481_, 0, f.f_82479_);
-            double tilt = Math.toRadians(50.0);
-            Vec3 axis = second ? new Vec3(0, Math.cos(tilt), 0).m_82549_(right.m_82490_(Math.sin(tilt))) : new Vec3(0, 1, 0);
-            Vec3 middle = eye.m_82520_(0, -0.35, 0);
-            fx(player, SLASH, ++seeds, middle, axis, look.f_82479_, look.f_82480_, look.f_82481_, 2.4, 0);
-            double cos = Math.cos(Math.toRadians(75.0));
-            boolean sparked = false;
-            ShipStrikes.ahead(player, CUT_REACH, 75.0, 6.0F); // 5.4.0: the cut on a hull
-            for (LivingEntity body : PikaMoves.foes(player, eye.m_82549_(look.m_82490_(CUT_REACH * 0.5)), CUT_REACH)) {
-                Vec3 rel = StyleCombat.middle(body).m_82546_(eye);
-                double d = rel.m_82553_();
-                if (d > CUT_REACH + body.m_20205_() * 0.5 || d > 1.0E-6 && rel.m_82526_(look) / d < cos) {
+            Vec3 hand = fist(player).m_82549_(flat(player).m_82490_(0.6));
+            fx(player, GLOVE_HIT, ++seeds, hand, look, 0, 0, 0, GLOVE_BLAST, (int) HieArt.GLOVE_LIFE);
+            fx(player, GLOVE_OFF, 0);
+            sound(player, hand, HieSounds.HIT, 1.8F, 0.6F);
+            sound(player, hand, HieSounds.SHATTER, 1.4F, 0.8F);
+            sound(player, hand.m_82549_(look.m_82490_(4.0)), HieSounds.FROST, 1.4F, 1.1F);
+            Impact.quake(level, hand, 20.0, 0.5F, 10);
+            ShipStrikes.ahead(player, GLOVE_REACH, 40.0, GLOVE_DAMAGE); // the blow on a hull
+            LivingEntity struck = PikaMoves.aimed(player, GLOVE_REACH, 0.25);
+            if (struck != null) {
+                Vec3 mid = StyleCombat.middle(struck);
+                if (PikaMoves.hit(player, struck, GLOVE_DAMAGE, look.m_82490_(1.6).m_82520_(0, 0.4, 0), true)) {
+                    PieceNetwork.around(player, new S2CClash(++frames, mid.f_82479_, mid.f_82480_, mid.f_82481_, (float) look.f_82479_,
+                        (float) look.f_82481_, 2.0F, 0, 0, player.m_19879_(), struck.m_19879_(), 0));
+                }
+                HieFreeze.freeze(player, struck, GLOVE_HOLD, false);
+                burst(player, mid, 1.8, 1.0, 0);
+            }
+            // the cone of freezing shock out of the fist
+            for (LivingEntity body : PikaMoves.foes(player, hand.m_82549_(look.m_82490_(GLOVE_BLAST * 0.5)), GLOVE_BLAST * 0.6)) {
+                if (body == struck) {
                     continue;
                 }
-                cold(player, body, 1);
-                PikaMoves.hit(player, body, 6.0F, look.m_82490_(0.5).m_82520_(0, 0.2, 0), false);
-                if (!sparked) {
-                    sparked = ConquerorAura.mixed(player, StyleCombat.middle(body), 1.6, 5, -1.0);
+                Vec3 d = StyleCombat.middle(body).m_82546_(hand);
+                double along = d.m_82526_(look);
+                double off = d.m_82546_(look.m_82490_(along)).m_82553_();
+                if (along < 0.2 || along > GLOVE_BLAST + 1.0 || Math.atan2(off, along) > GLOVE_HALF) {
+                    continue;
                 }
+                PikaMoves.hit(player, body, GLOVE_SPLASH, look.m_82490_(1.0).m_82520_(0, 0.3, 0), false);
+                HieFreeze.frost(player, body, 2, false);
             }
-            sound(player, middle, HieSounds.HIT, 0.9F, 1.3F + (second ? 0.1F : 0.0F));
+            ConquerorAura.mixed(player, hand, 2.6, 8, -1.0);
+            later(player, 2, () -> ConquerorAura.mixed(player, hand.m_82549_(look.m_82490_(GLOVE_BLAST * 0.6)), 3.0, 8, -1.0));
         });
     }
 
@@ -1057,8 +1006,8 @@ public final class HieMoves {
         if (s.chargeSince >= 0) {
             partisanTick(player, s, now);
         }
-        if (s.saberUntil >= 0 && now >= s.saberUntil) {
-            saberOff(player, s, true);
+        if (s.skateFrom >= 0) {
+            skateTick(player, s, now);
         }
     }
 
@@ -1115,8 +1064,8 @@ public final class HieMoves {
         if (s.chargeSince >= 0) {
             fx(player, FORM_OFF, 0);
         }
-        if (s.saberUntil >= 0) {
-            fx(player, SABER_OFF, 0);
+        if (s.skateFrom >= 0) {
+            fx(player, ROAD, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0, 0);
         }
         fx(player, COAT_OFF, 0);
     }

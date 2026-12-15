@@ -17,7 +17,7 @@ import com.hexhaki.piece.hie.HieArt;
  * 3.2.2 the frozen bodies are drawn crystal ({@code |hblock}, {@code |hlblock} lite, {@code |hcshatter}, {@code |hlcshatter}, {@code |hfrost},
  * {@code |harm} the frost from the arm, {@code |hprison}). Shots after the camera: {@code |hshatter:age}, {@code |hburst:age:radius}, {@code |hspear:grow}, {@code |hspears:age}
  * (Partisan's spears in the air round the body), {@code |hflight:age}, {@code |horb:age}, {@code |hgather:age},
- * {@code |hpheasant:age[:scale]}, {@code |hcoat:age}, {@code |hsaber}, {@code |hslash:age}, {@code |hscatter:age}, {@code |hmist:age}.
+ * {@code |hpheasant:age[:scale]}, {@code |hcoat:age}, {@code |hglove:grow}, {@code |hglovehit:age}, {@code |hscatter:age}, {@code |hmist:age}.
  */
 public final class HieShots {
     private HieShots() {
@@ -106,16 +106,22 @@ public final class HieShots {
                 HieArt.spear(sink, -ex, 1.6 - ey, z - ez, 0, 0, 1, HieArt.SPEAR_LENGTH, 1.0, 1.0, 9);
                 HieArt.trail(sink, -ex, 1.6 - ey, z - 1.2 - ez, 0, 0, 2.4, 0.18, a, 9);
             }
-            case "horb" -> HieArt.orb(sink, -ex, 1.4 - ey, 2.5 - ez, 0.35, a, 10);
-            case "hgather" -> HieArt.gather(sink, -ex, 1.25 - ey, 0.6 - ez, 0.35, a, 11);
-            case "hpheasant" -> HieArt.pheasant(sink, -ex, 2.6 - ey, 6.0 + a * 0.5 - ez, 0, 0, 1,
-                move.length > 2 ? Double.parseDouble(move[2]) : 2.4, a, 13);
+            case "horb" -> {
+                HieArt.orb(sink, -ex, 1.4 - ey, 2.5 - ez, 0.5, a, 10);
+                HieArt.trail(sink, -ex, 1.4 - ey, 2.5 - ez, 0, 0, 2.2, 0.5, a, 10);
+            }
+            case "hgather" -> HieArt.gather(sink, -ex, 1.25 - ey, 0.6 - ez, 0.5, a, 11);
+            case "hpheasant" -> {
+                double size = move.length > 2 ? Double.parseDouble(move[2]) : 2.4;
+                HieArt.pheasant(sink, -ex, 2.6 - ey, 6.0 + a * 0.5 - ez, 0, 0, 1, size, a, 13);
+                HieArt.trail(sink, -ex, 2.6 - ey, 6.0 + a * 0.5 - ez, 0, 0, 2.0, size * 0.6, a, 13);
+            }
             case "hcoat" -> {
                 body(sink, -ex, -ey, -ez);
                 HieArt.coat(sink, -0.35 - ex, 1.3 - ey, 0.7 - ez, 0, 0, 1, 1.0, a, 16);
             }
-            case "hsaber" -> {
-                // the saber held out level ahead of the body's right hand: its grip frame's -y onto +z
+            case "hglove" -> {
+                // the Ice Glove's gauntlet on the body's right hand, its grip frame's -y onto +z (a: how far it has formed, 0 to 1)
                 body(sink, -ex, -ey, -ez);
                 FireMesh.Sink turned = (xyz, argb) -> {
                     double[] q = new double[12];
@@ -126,9 +132,34 @@ public final class HieShots {
                     }
                     sink.quad(q, argb);
                 };
-                HieArt.saber(turned, HieArt.SABER_LENGTH, 0.5);
+                HieArt.glove(turned, Math.min(1.0, a), 0.5);
             }
-            case "hslash" -> HieArt.slash(sink, -ex, 1.2 - ey, 0.6 - ez, 0, 1, 0, Math.PI * 0.2, 2.4, a, 17);
+            case "hskate" -> {
+                // the Ice Road's skate: the body skating along +z at its speed, the wind and spray where it is
+                body(sink, -ex, -ey, -ez);
+                HieArt.skate(sink, -ex, -ey, -ez, 0, com.hexhaki.piece.server.HieMoves.SKATE_SPEED, 1.8, a, 23);
+            }
+            case "hagewind" -> {
+                // Ice Age's front a ticks out: the freezing wind and the mist row along it (the palm at the origin, the cone along +z)
+                body(sink, -ex, -ey, -ez);
+                double half = Math.toRadians(40.0);
+                double front = a * 1.4;
+                int n = 9;
+                double[] row = new double[n * 3];
+                double base = Math.PI / 2.0;
+                for (int i = 0; i < n; i++) {
+                    double ang = base - half + 2.0 * half * i / (n - 1);
+                    row[i * 3] = Math.cos(ang) * front - ex;
+                    row[i * 3 + 1] = 0.7 - ey;
+                    row[i * 3 + 2] = Math.sin(ang) * front + 1.0 - ez;
+                }
+                HieArt.mistRow(sink, row, n, 1.2 + front * 0.04, 0.5 * (1.0 - front / 24.0) + 0.1, a, 31);
+                HieArt.ageWind(sink, row, n, base, half, 1.0 - front / 24.0, a, 31);
+            }
+            case "hglovehit" -> {
+                body(sink, -ex, -ey, -ez);
+                HieArt.gloveHit(sink, -0.35 - ex, 1.3 - ey, 1.1 - ez, 0, 0, 1, com.hexhaki.piece.server.HieMoves.GLOVE_BLAST, a, 17);
+            }
             case "hscatter" -> HieArt.scatter(sink, -ex, 0.95 - ey, -ez, 1.8, a, 19);
             case "hmist" -> {
                 double[] pts = new double[9 * 3];

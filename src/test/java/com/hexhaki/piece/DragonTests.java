@@ -330,7 +330,8 @@ public final class DragonTests {
     /**
      * 3.1.9: the Ice fruit's drawn ice (hie/HieArt, the smooth glassy look) fits a phone's budget at every moment: Partisan's eight spears
      * round the eye and eight flying with their trails and bursts; the pheasant close by with its big burst; the Ice Ball's orb, its mist
-     * and its breaking; Ice Age's mist row; a saber cut, the ice fist and the body of ice scattering; every vertex finite.
+     * and its breaking; Ice Age's mist row; the Ice Glove's gauntlet and blow, the ice fist and the body of ice scattering; every vertex
+     * finite.
      */
     /**
      * 3.3.4: the Noro fruit's photons at their busiest stay within a phone's budget: the beam its whole length off the mirror, a fan of
@@ -655,11 +656,12 @@ public final class DragonTests {
             com.hexhaki.piece.hie.HieArt.mistRow(sink, row, 9, 1.6, 0.5, age, 19);
             check(count[0], finite[0], "Ice Ball and Ice Age", age);
             count[0] = 0;
-            com.hexhaki.piece.hie.HieArt.slash(sink, 0, -0.35, 0, 0, 1, 0, 0.5, 2.4, age % 13, 20);
+            com.hexhaki.piece.hie.HieArt.gloveHit(sink, 0, -0.35, 0.8, 0, 0, 1, com.hexhaki.piece.server.HieMoves.GLOVE_BLAST, age % 21, 20);
+            com.hexhaki.piece.hie.HieArt.glove(sink, Math.min(1.0, age / 4.0), 0.5);
             com.hexhaki.piece.hie.HieArt.coat(sink, 0.4, -0.3, 0.8, 0, 0, 1, 1.0, age, 21);
             com.hexhaki.piece.hie.HieArt.scatter(sink, 0, -0.7, 3.0, 1.8, age % 15, 22);
             com.hexhaki.piece.hie.HieArt.burst(sink, 0, -0.4, 3.0, 2.4, 1.0, age, 23);
-            check(count[0], finite[0], "the saber, the ice fist and the ice body", age);
+            check(count[0], finite[0], "the Ice Glove, the ice fist and the ice body", age);
             // 3.2.2: a crowd frozen in crystal by Ice Age (client/hie/HieFx: FULL_FROZEN in full, the rest lite), shattering (FULL_SHATTERS
             // in full), with the Ice Ball's prison breaking beside them
             count[0] = 0;

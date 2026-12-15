@@ -307,7 +307,7 @@ public final class HieFreeze {
     @SubscribeEvent
     public static void punch(AttackEntityEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getTarget() instanceof LivingEntity body) || !body.m_6084_()
-            || FruitData.fruit(player) != Fruit.HIE || !FruitData.active(player) || !player.m_21205_().m_41619_() || HieMoves.saberOut(player)) {
+            || FruitData.fruit(player) != Fruit.HIE || !FruitData.active(player) || !player.m_21205_().m_41619_()) {
             return;
         }
         if (HELD.containsKey(body.m_19879_())) {

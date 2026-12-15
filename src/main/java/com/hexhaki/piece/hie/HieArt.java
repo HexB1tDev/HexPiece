@@ -389,14 +389,15 @@ public final class HieArt {
     // ------------------------------------------------------------------------------------------------------ Ice Block: Partisan
 
     /** A partisan's length (blocks). */
-    public static final double SPEAR_LENGTH = 2.4;
+    public static final double SPEAR_LENGTH = 3.0;
     /** A spear's outline from its back to its point: a slim shaft, a broad leaf of a head. */
     static final double[] SPEAR = {0.0, 0.26, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.42, 0.78, 1.0, 0.9, 0.74, 0.56, 0.38, 0.2, 0.0};
 
     /**
      * A spear of ice (ref 62, "Ice Block: Partisan"): its middle at ({@code x}, {@code y}, {@code z}), pointing along ({@code ux}, {@code uy},
-     * {@code uz}) (unit), {@code length} long: a smooth slim shaft and a broad leaf of a head, in glass's colours; {@code grow} 0 to 1 as it
-     * takes shape in the air.
+     * {@code uz}) (unit), {@code length} long: a smooth slim shaft and a broad leaf of a head, in glass's colours, a cut crystal point
+     * driven through the head, two barbs of cut ice swept back from the head's foot, a collar of rime where head meets shaft and a
+     * cold glow on the head; {@code grow} 0 to 1 as it takes shape in the air.
      */
     public static void spear(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double length, double grow,
                              double alpha, int seed) {
@@ -405,7 +406,33 @@ public final class HieArt {
         }
         double l = length * snap(grow);
         double k = l / SPEAR_LENGTH;
-        lathe(sink, x - ux * l * 0.5, y - uy * l * 0.5, z - uz * l * 0.5, ux, uy, uz, l, 0.22 * k, SPEAR, 0.45, 8, alpha, null);
+        double bx = x - ux * l * 0.5;
+        double by = y - uy * l * 0.5;
+        double bz = z - uz * l * 0.5;
+        lathe(sink, bx, by, bz, ux, uy, uz, l, 0.26 * k, SPEAR, 0.45, 8, alpha, null);
+        // the head: its foot 0.47 along, its widest 0.62 along
+        double hx = bx + ux * l * 0.47;
+        double hy = by + uy * l * 0.47;
+        double hz = bz + uz * l * 0.47;
+        crystal(sink, bx + ux * l * 0.58, by + uy * l * 0.58, bz + uz * l * 0.58, ux, uy, uz, l * 0.46, 0.11 * k, 0.55, 4, 0.55, 0.1, alpha,
+            true, seed + 3);
+        FireMesh.basis(ux, uy, uz, KB);
+        double sideX = KB[0];
+        double sideY = KB[1];
+        double sideZ = KB[2];
+        for (int side = -1; side <= 1; side += 2) {
+            double ox = sideX * side;
+            double oy = sideY * side;
+            double oz = sideZ * side;
+            double dx = ox * 0.75 - ux * 0.66;
+            double dy = oy * 0.75 - uy * 0.66;
+            double dz = oz * 0.75 - uz * 0.66;
+            double dl = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            crystal(sink, hx + ox * 0.06 * k, hy + oy * 0.06 * k, hz + oz * 0.06 * k, dx / dl, dy / dl, dz / dl, 0.42 * k, 0.07 * k, 0.5, 4, 0.6,
+                0.0, alpha, true, seed + 5 + side);
+        }
+        FireMesh.ring(sink, hx, hy, hz, ux, uy, uz, 0.13 * k, 0.07 * k, 0.04 * k, RIM, 0.8 * alpha);
+        FireMesh.shell(sink, bx + ux * l * 0.66, by + uy * l * 0.66, bz + uz * l * 0.66, 0.42 * k, GLOW, 0.2 * alpha, 0.0);
     }
 
     /**
@@ -418,52 +445,131 @@ public final class HieArt {
         return new double[] {side * (0.9 + 0.55 * rank), 2.2 + 0.45 * (rank % 2) + 0.25 * rank, 0.35 + 0.15 * rank};
     }
 
-    /** A frosty trail behind something flying along ({@code vx}, {@code vy}, {@code vz}): mist puffs and a pale streak. */
+    /**
+     * The freezing wind in the wake of something of ice flying along ({@code vx}, {@code vy}, {@code vz}) a tick, {@code radius} round:
+     * three streaks of wind winding round its path, pale and cyan, snow and slivers of ice shed off it tumbling behind, frost mist
+     * rolling off it, a ring of cold air slipping back along it.
+     */
     public static void trail(FireMesh.Sink sink, double x, double y, double z, double vx, double vy, double vz, double radius, double age, int seed) {
         double vl = Math.sqrt(vx * vx + vy * vy + vz * vz);
         if (vl < 1.0E-6) {
             return;
         }
-        for (int k = 0; k < 4; k++) {
-            double back = radius * (1.4 + 1.3 * k);
-            mist(sink, x - vx / vl * back, y - vy / vl * back, z - vz / vl * back, radius * (0.6 + 0.25 * k), 0.38 - 0.08 * k, age, seed + 200 + k);
+        double fx = vx / vl;
+        double fy = vy / vl;
+        double fz = vz / vl;
+        FireMesh.basis(fx, fy, fz, KB);
+        double ax = KB[0];
+        double ay = KB[1];
+        double az = KB[2];
+        double bx = KB[3];
+        double by = KB[4];
+        double bz = KB[5];
+        double wake = Math.max(1.6, radius * 9.0);
+        // the wind winding round the path
+        for (int k = 0; k < 9; k++) {
+            int strand = k % 3;
+            double t = (k / 3 + ((age * 0.35) % 1.0)) / 3.0;
+            double turn = age * 0.9 + strand * 2.094 - t * 5.0;
+            double r = radius * (1.1 + 1.6 * t);
+            double ox = ax * Math.cos(turn) + bx * Math.sin(turn);
+            double oy = ay * Math.cos(turn) + by * Math.sin(turn);
+            double oz = az * Math.cos(turn) + bz * Math.sin(turn);
+            double back = wake * t;
+            FireMesh.streak(sink, x - fx * back + ox * r, y - fy * back + oy * r, z - fz * back + oz * r, -fx, -fy, -fz, wake * 0.38,
+                Math.max(0.025, radius * 0.16) * (1.0 - 0.5 * t), strand == 0 ? CYAN : GLOW, 0.8 * (1.0 - t));
         }
-        FireMesh.streak(sink, x, y, z, vx, vy, vz, radius * 5.0, radius * 0.25, GLOW, 0.55);
+        // snow and slivers of ice shed off it
+        for (int k = 0; k < 5; k++) {
+            double life = 8.0;
+            double t = ((age + FireMesh.rand(seed, 230 + k) * life) % life) / life;
+            double turn = 6.283 * FireMesh.rand(seed, 240 + k);
+            double r = radius * (0.8 + 2.2 * t);
+            double ox = ax * Math.cos(turn) + bx * Math.sin(turn);
+            double oy = ay * Math.cos(turn) + by * Math.sin(turn) - 0.6 * t * t;
+            double oz = az * Math.cos(turn) + bz * Math.sin(turn);
+            double back = wake * (0.15 + 0.8 * t);
+            double len = Math.max(0.08, radius * 0.5) * (0.7 + 0.6 * FireMesh.rand(seed, 250 + k));
+            double tx = fx + Math.sin(age * 0.6 + k);
+            double ty = fy + Math.cos(age * 0.5 + k);
+            double tz = fz + Math.sin(age * 0.4 + 2 * k);
+            double tl = Math.max(1.0E-6, Math.sqrt(tx * tx + ty * ty + tz * tz));
+            crystal(sink, x - fx * back + ox * r, y - fy * back + oy * r, z - fz * back + oz * r, tx / tl, ty / tl, tz / tl, len, len * 0.32,
+                0.8, 5, 0.5, 0.3, 0.85 * (1.0 - t), true, seed + 260 + k);
+        }
+        // frost mist rolling off it
+        for (int k = 0; k < 3; k++) {
+            double back = wake * (0.2 + 0.3 * k);
+            mist(sink, x - fx * back, y - fy * back, z - fz * back, radius * (0.9 + 0.5 * k), 0.3 - 0.07 * k, age, seed + 200 + k);
+        }
+        // a ring of cold air slipping back along it
+        double rt = (age * 0.2) % 1.0;
+        FireMesh.ring(sink, x - fx * wake * 0.5 * rt, y - fy * wake * 0.5 * rt, z - fz * wake * 0.5 * rt, fx, fy, fz, radius * (1.2 + 1.8 * rt),
+            radius * 0.5, 0.03, GLOW, 0.45 * (1.0 - rt));
+        FireMesh.streak(sink, x, y, z, vx, vy, vz, wake * 0.6, radius * 0.25, GLOW, 0.5);
     }
 
     // ------------------------------------------------------------------------------------------------------ Ice Ball
 
     /**
-     * The Ice Ball's orb (ref 76, "Ice... Ball!"): a smooth ball of ice {@code radius} round, a cold glow round it and cyan streaks winding
-     * round it.
+     * The Ice Ball's orb (ref 76, "Ice... Ball!"): a smooth ball of ice {@code radius} round with a white core of cold, spikes of cut
+     * ice standing out of it and turning with it, a cold glow round it and cyan streaks winding round it.
      */
     public static void orb(FireMesh.Sink sink, double x, double y, double z, double radius, double age, int seed) {
         lump(sink, x, y, z, radius, 0, 1, 0, 1.0, age * 0.15, 0.95, seed);
+        FireMesh.shell(sink, x, y, z, radius * 0.55, 0xFFFFFF, 0.55, 0.0);
         FireMesh.shell(sink, x, y, z, radius * 1.9, GLOW, 0.24, 0.0);
+        for (int k = 0; k < 8; k++) {
+            double a = k * 2.399 + age * 0.12;
+            double yv = 1.0 - (k + 0.5) / 4.0;
+            double c = Math.sqrt(Math.max(0.0, 1.0 - yv * yv));
+            double dx = Math.cos(a) * c;
+            double dz = Math.sin(a) * c;
+            double len = radius * (0.55 + 0.35 * FireMesh.rand(seed, 300 + k));
+            crystal(sink, x + dx * radius * 0.7, y + yv * radius * 0.7, z + dz * radius * 0.7, dx, yv, dz, len, radius * 0.16, 0.6, 4, 0.6,
+                0.0, 0.95, true, seed + 310 + k);
+        }
         for (int k = 0; k < 3; k++) {
             double ax = Math.cos(k * 2.1 + 0.3);
             double ay = 0.55;
             double az = Math.sin(k * 2.1 + 0.3);
             double al = Math.sqrt(ax * ax + ay * ay + az * az);
-            FireMesh.arc(sink, x, y, z, ax / al, ay / al, az / al, radius * (1.35 + 0.15 * k), radius * 0.16, age * 0.45 + k * 2.1, 2.4, 0.0,
+            FireMesh.arc(sink, x, y, z, ax / al, ay / al, az / al, radius * (1.6 + 0.2 * k), radius * 0.13, age * 0.45 + k * 2.1, 2.4, 0.0,
                 k == 0 ? RIM : CYAN, 0.85);
         }
     }
 
-    /** The orb gathering between the hands (ref 76): cyan streaks drawn in to it, the orb growing out of nothing. */
+    /**
+     * The orb gathering between the hands (ref 76): freezing wind spiralling in to it from all round, slivers of ice drawn in with it,
+     * rings of frost closing on it, the orb growing out of nothing.
+     */
     public static void gather(FireMesh.Sink sink, double x, double y, double z, double radius, double age, int seed) {
-        double g = clamp(age / 10.0);
+        double g = clamp(age / 7.0);
         orb(sink, x, y, z, radius * (0.2 + 0.8 * g), age, seed);
-        for (int k = 0; k < 8; k++) {
-            double a = 6.283 * FireMesh.rand(seed, 700 + k);
+        for (int k = 0; k < 12; k++) {
+            double a = 6.283 * FireMesh.rand(seed, 700 + k) + age * 0.25;
             double b = (FireMesh.rand(seed, 710 + k) - 0.5) * 2.0;
-            double ph = (age * 0.12 + FireMesh.rand(seed, 720 + k)) % 1.0;
-            double d = radius * (3.2 * (1.0 - ph) + 0.6);
+            double ph = (age * 0.16 + FireMesh.rand(seed, 720 + k)) % 1.0;
+            double d = radius * (5.0 * (1.0 - ph) + 0.9);
             double c = Math.sqrt(1 - b * b * 0.5);
             double dx = Math.cos(a) * c;
             double dz = Math.sin(a) * c;
             double dy = b * 0.7;
-            FireMesh.streak(sink, x + dx * d, y + dy * d, z + dz * d, -dx, -dy, -dz, radius * 1.2, radius * 0.06, CYAN, 0.8 * ph);
+            // in and round: the wind curls as it is drawn in
+            double tx = -dx - dz * 0.7;
+            double tz = -dz + dx * 0.7;
+            double tl = Math.sqrt(tx * tx + dy * dy + tz * tz);
+            FireMesh.streak(sink, x + dx * d, y + dy * d, z + dz * d, tx / tl, -dy / tl, tz / tl, radius * 2.0, radius * 0.08,
+                k % 3 == 0 ? GLOW : CYAN, 0.85 * ph);
+            if (k % 3 == 1) {
+                crystal(sink, x + dx * d * 0.8, y + dy * d * 0.8, z + dz * d * 0.8, -dx, -dy, -dz, radius * 0.35, radius * 0.1, 0.7, 4, 0.5,
+                    0.3, 0.9 * ph, true, seed + 730 + k);
+            }
+        }
+        for (int k = 0; k < 2; k++) {
+            double ph = (age * 0.14 + k * 0.5) % 1.0;
+            FireMesh.ring(sink, x, y, z, k == 0 ? 0 : 1, k == 0 ? 1 : 0, 0, radius * (3.4 * (1.0 - ph) + 0.6), radius * 0.4, radius * 0.05,
+                GLOW, 0.5 * ph);
         }
     }
 
@@ -574,51 +680,220 @@ public final class HieArt {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------------ Ice Saber
+    // ------------------------------------------------------------------------------------------------------ Ice Glove
 
-    /** The Ice Saber's blade length (blocks, from the guard). */
-    public static final double SABER_LENGTH = 1.7;
-    static final double[] BLADE = {1.0, 1.0, 0.97, 0.93, 0.87, 0.78, 0.62, 0.36, 0.0};
-    static final double[] GUARD = {0.0, 0.75, 1.0, 1.0, 0.75, 0.0};
-    static final double[] GRIP = {0.9, 1.0, 1.0, 1.0, 1.0, 1.15, 0.0};
+    /** How long the Ice Glove's blow is drawn (ticks). */
+    public static final double GLOVE_LIFE = 20.0;
+    /** The gauntlet's block of ice round the fist and wrist, from the wrist down to the knuckles. */
+    static final double[] FIST = {0.5, 0.85, 0.98, 1.0, 1.0, 0.96, 0.82, 0.5};
     static final double[] HELD_VIEW = new double[3];
 
     /**
-     * The Ice Saber (in a hand's grip frame, as LightArt.blade: the blade from the guard at the origin down -y, the grip up +y): a long
-     * smooth flat blade of ice, a rounded guard across it at the hand, a grip of ice; its highlight moving with {@code shimmer} (0 to 1).
+     * The Ice Glove's gauntlet in a hand's grip frame (the frame the held weapons are drawn in: the fist at the origin, the forearm up
+     * +y), {@code grow} 0 to 1 as it forms over the wind-up: a great rounded block of glassy ice sheathing the fist and wrist, a crown of
+     * cut crystals bristling out of the knuckles and the back of the hand, a few more up the forearm, its highlight moving with
+     * {@code shimmer} (0 to 1).
      */
-    public static void saber(FireMesh.Sink sink, double length, double shimmer) {
+    public static void glove(FireMesh.Sink sink, double grow, double shimmer) {
+        double g = snap(grow);
+        if (g < 0.02) {
+            return;
+        }
         HELD_VIEW[0] = Math.sin(shimmer * 6.283) * 0.35;
         HELD_VIEW[1] = 0.0;
         HELD_VIEW[2] = 0.94;
-        lathe(sink, 0, -0.02, 0, 0, -1, 0, length, 0.095, BLADE, 0.3, 10, 0.92, HELD_VIEW);
-        lathe(sink, -0.2, 0.0, 0, 1, 0, 0, 0.4, 0.06, GUARD, 0.55, 8, 0.95, HELD_VIEW);
-        lathe(sink, 0, 0.0, 0, 0, 1, 0, 0.3, 0.038, GRIP, 1.0, 8, 0.95, HELD_VIEW);
+        lathe(sink, 0, 0.42, 0, 0, -1, 0, 0.86 * g, 0.42 * g, FIST, 1.0, 10, 0.9, HELD_VIEW);
+        // the crown of crystals: round the knuckles' end, splayed out and down, longest at the front
+        for (int k = 0; k < 9; k++) {
+            double a = k * 6.283 / 9.0 + 0.3;
+            double out = 0.55 + 0.25 * FireMesh.rand(41, k);
+            double ux = Math.cos(a) * out;
+            double uz = Math.sin(a) * out;
+            double uy = -1.0;
+            double l = Math.sqrt(ux * ux + uy * uy + uz * uz);
+            double len = (0.32 + 0.22 * FireMesh.rand(42, k)) * snap(grow * 1.3 - k * 0.04);
+            crystal(sink, Math.cos(a) * 0.26 * g, -0.34 * g, Math.sin(a) * 0.26 * g, ux / l, uy / l, uz / l, len, len * 0.3 + 0.01, 0.8, 6, 0.5,
+                0.0, 0.95, true, 40 + k);
+        }
+        // a few up the forearm
+        for (int k = 0; k < 4; k++) {
+            double a = k * 6.283 / 4.0 + 0.8;
+            double len = (0.22 + 0.12 * FireMesh.rand(43, k)) * snap(grow * 1.2 - 0.2);
+            crystal(sink, Math.cos(a) * 0.36 * g, (0.18 + 0.08 * k) * g, Math.sin(a) * 0.36 * g, Math.cos(a), 0.35, Math.sin(a), len, len * 0.3 + 0.01,
+                0.8, 5, 0.5, 0.0, 0.9, true, 50 + k);
+        }
     }
 
-    /** How long a cut's crescent lasts (ticks). */
-    public static final double SLASH_LIFE = 12.0;
-
-    /** One cut of the Ice Saber: a crescent of frost round ({@code ax}, {@code ay}, {@code az}) (unit: the cut's turning axis), {@code radius}. */
-    public static void slash(FireMesh.Sink sink, double x, double y, double z, double ax, double ay, double az, double start, double radius, double age,
-                             int seed) {
-        if (age < 0.0 || age > SLASH_LIFE) {
+    /**
+     * The Ice Glove's blow from the fist at ({@code x}, {@code y}, {@code z}) along ({@code lx}, {@code ly}, {@code lz}) (unit, the look),
+     * its cone of freezing shock {@code reach} long, {@code age} ticks in: a white flash at the fist, the gauntlet bursting into cut shards
+     * flung out along the cone and falling, rings of frost racing out along the look and opening with the cone, streaks of freezing wind
+     * through it and mist left hanging in it. All of it in the air along the look.
+     */
+    public static void gloveHit(FireMesh.Sink sink, double x, double y, double z, double lx, double ly, double lz, double reach, double age,
+                                int seed) {
+        if (age < 0.0 || age > GLOVE_LIFE) {
             return;
         }
-        double u = age / SLASH_LIFE;
-        double a = 1.0 - u * u;
-        FireMesh.arc(sink, x, y, z, ax, ay, az, radius, radius * 0.2, start, 2.2, 0.0, RIM, 0.9 * a);
-        FireMesh.arc(sink, x, y, z, ax, ay, az, radius * 1.06, radius * 0.34, start - 0.1, 2.4, 0.0, CYAN, 0.4 * a);
-        FireMesh.basis(ax, ay, az, B);
-        for (int k = 0; k < 5; k++) {
-            double t = start + 2.2 * (k + 0.5) / 5.0;
-            double ox = B[0] * Math.cos(t) + B[3] * Math.sin(t);
-            double oy = B[1] * Math.cos(t) + B[4] * Math.sin(t);
-            double oz = B[2] * Math.cos(t) + B[5] * Math.sin(t);
-            double out = radius * (1.0 + 0.25 * u);
-            lump(sink, x + ox * out, y + oy * out - 0.004 * age * age, z + oz * out, radius * 0.06 * (1.0 - u), ox, oy, oz, 1.4, age * 0.4 + k, 0.9 * a,
-                seed + k);
+        double ll = Math.sqrt(lx * lx + ly * ly + lz * lz);
+        if (ll < 1.0E-6) {
+            return;
         }
+        lx /= ll;
+        ly /= ll;
+        lz /= ll;
+        double u = age / GLOVE_LIFE;
+        double show = 1.0 - clamp((u - 0.55) / 0.45);
+        double cone = Math.tan(Math.toRadians(30.0));
+        FireMesh.basis(lx, ly, lz, B);
+        double b0 = B[0], b1 = B[1], b2 = B[2], b3 = B[3], b4 = B[4], b5 = B[5];
+        if (age < 4.0) {
+            double f = 1.0 - age / 4.0;
+            FireMesh.shell(sink, x, y, z, 0.4 + 0.3 * age, RIM, 0.9 * f, 0.0);
+            FireMesh.ring(sink, x, y, z, lx, ly, lz, 0.3 + 1.3 * ease(age / 4.0), 0.35, 0.2, RIM, 0.9 * f);
+        }
+        // rings of frost racing out, opening with the cone
+        for (int k = 0; k < 4; k++) {
+            double a = age - k * 1.5;
+            if (a < 0.0) {
+                continue;
+            }
+            double d = 0.6 + reach * ease(a / 8.0);
+            double rr = 0.35 + d * cone * 0.85;
+            FireMesh.ring(sink, x + lx * d, y + ly * d, z + lz * d, lx, ly, lz, rr, 0.4 + 0.15 * rr, 0.4, k % 2 == 0 ? GLOW : CYAN,
+                0.85 * (1.0 - clamp(a / (GLOVE_LIFE - k * 1.5))) * (1.0 - 0.12 * k));
+        }
+        // the gauntlet's shards flung out along the cone, falling
+        for (int k = 0; k < 16; k++) {
+            double turn = FireMesh.rand(seed, k) * 6.283;
+            double off = cone * Math.sqrt(FireMesh.rand(seed, 20 + k));
+            double vx = lx + (b0 * Math.cos(turn) + b3 * Math.sin(turn)) * off;
+            double vy = ly + (b1 * Math.cos(turn) + b4 * Math.sin(turn)) * off;
+            double vz = lz + (b2 * Math.cos(turn) + b5 * Math.sin(turn)) * off;
+            double vl = Math.sqrt(vx * vx + vy * vy + vz * vz);
+            vx /= vl;
+            vy /= vl;
+            vz /= vl;
+            double far = reach * (0.35 + 0.55 * FireMesh.rand(seed, 40 + k));
+            double flown = far * ease(age / (5.0 + 3.0 * FireMesh.rand(seed, 60 + k)));
+            double fall = Math.max(0.0, age - 5.0);
+            double len = 0.22 + 0.3 * FireMesh.rand(seed, 80 + k);
+            crystal(sink, x + vx * flown, y + vy * flown - 0.02 * fall * fall, z + vz * flown, vx, vy, vz, len, len * 0.3, 0.8, 5, 0.5, 0.3,
+                0.95 * show, true, seed + k);
+        }
+        // streaks of freezing wind through the cone
+        for (int k = 0; k < 18; k++) {
+            double turn = FireMesh.rand(seed, 100 + k) * 6.283;
+            double off = cone * Math.sqrt(FireMesh.rand(seed, 120 + k)) * 0.9;
+            double vx = lx + (b0 * Math.cos(turn) + b3 * Math.sin(turn)) * off;
+            double vy = ly + (b1 * Math.cos(turn) + b4 * Math.sin(turn)) * off;
+            double vz = lz + (b2 * Math.cos(turn) + b5 * Math.sin(turn)) * off;
+            double vl = Math.sqrt(vx * vx + vy * vy + vz * vz);
+            double a = age - FireMesh.rand(seed, 140 + k) * 3.0;
+            if (a < 0.0 || a > 10.0) {
+                continue;
+            }
+            double d = 0.6 + reach * 1.1 * ease(a / 7.0);
+            FireMesh.streak(sink, x + vx / vl * d, y + vy / vl * d, z + vz / vl * d, vx / vl, vy / vl, vz / vl, 1.4 + 1.2 * FireMesh.rand(seed, 160 + k),
+                0.05 + 0.03 * FireMesh.rand(seed, 180 + k), k % 3 == 0 ? CYAN : GLOW, 0.85 * (1.0 - clamp(a / 10.0)));
+        }
+        // mist left hanging in the cone, small and soft
+        for (int k = 0; k < 5; k++) {
+            double d = reach * (k + 0.8) / 6.0 * ease(age / 8.0);
+            mist(sink, x + lx * d, y + ly * d, z + lz * d, 0.3 + d * cone * 0.35, 0.18 * show, age, seed + 200 + k);
+        }
+    }
+
+    /**
+     * Ice Age's freezing wind at its front: {@code count} points along the front ({@code points}, eye-relative, 0.7 over the ground),
+     * the front's lanes fanned from {@code base} - {@code half} to {@code base} + {@code half} (radians, level), {@code strength} 0 to 1
+     * (1 as it leaves the palm, less as it spreads): streaks of freezing wind racing out ahead of each lane at several heights, snow
+     * and shards of ice tumbling in it, a low ring of frost rolling with it.
+     */
+    public static void ageWind(FireMesh.Sink sink, double[] points, int count, double base, double half, double strength, double age, int seed) {
+        double st = clamp(strength);
+        if (st < 0.02) {
+            return;
+        }
+        for (int i = 0; i < count; i++) {
+            double ang = base - half + 2.0 * half * i / Math.max(1, count - 1);
+            double ux = Math.cos(ang);
+            double uz = Math.sin(ang);
+            double px = points[i * 3];
+            double py = points[i * 3 + 1];
+            double pz = points[i * 3 + 2];
+            for (int k = 0; k < 3; k++) {
+                double h = -0.5 + 0.9 * k + 0.4 * FireMesh.rand(seed + i, k);
+                double lead = 0.4 + 1.2 * FireMesh.rand(seed + i, 10 + k);
+                FireMesh.streak(sink, px + ux * lead, py + h, pz + uz * lead, ux, 0.05, uz, 1.8 + 1.6 * st, 0.05 + 0.04 * st,
+                    k == 1 ? CYAN : GLOW, 0.85 * st);
+            }
+            // snow and shards tumbling in the wind just behind the front
+            for (int k = 0; k < 2; k++) {
+                double back = 0.4 + 1.4 * FireMesh.rand(seed + i, 20 + k);
+                double h = -0.4 + 1.6 * FireMesh.rand(seed + i, 30 + k) + 0.3 * Math.sin(age * 0.7 + i + k);
+                double tx = ux + 0.4 * Math.sin(age * 0.5 + k);
+                double ty = 0.4 * Math.cos(age * 0.6 + i);
+                double tz = uz + 0.4 * Math.cos(age * 0.5 + k);
+                double tl = Math.sqrt(tx * tx + ty * ty + tz * tz);
+                double len = 0.14 + 0.12 * FireMesh.rand(seed + i, 40 + k);
+                crystal(sink, px - ux * back, py + h, pz - uz * back, tx / tl, ty / tl, tz / tl, len, len * 0.32, 0.8, 5, 0.5, 0.3, 0.9 * st,
+                    true, seed + i * 7 + k);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the Ice Road's skate
+
+    /**
+     * Freezing wind round a body skating the Ice Road, drawn where it is each frame (never left behind): its feet at ({@code x}, {@code y},
+     * {@code z}), moving ({@code vx}, {@code vz}) a tick, {@code height} tall, {@code age} ticks into the skate. Streaks of freezing wind
+     * streaming back off the legs and the body, mist rolling off the skates, cut shards of ice sprayed up behind them and a ring of
+     * frost at the feet.
+     */
+    public static void skate(FireMesh.Sink sink, double x, double y, double z, double vx, double vz, double height, double age, int seed) {
+        double sp = Math.sqrt(vx * vx + vz * vz);
+        double fx = sp > 1.0E-3 ? vx / sp : 0.0;
+        double fz = sp > 1.0E-3 ? vz / sp : 1.0;
+        double in = clamp(age / 3.0);
+        double pace = clamp(sp / 1.1);
+        double sx = -fz;
+        double sz = fx;
+        // the wind streaming back off the body
+        for (int k = 0; k < 12; k++) {
+            double life = 6.0;
+            double t = ((age + FireMesh.rand(seed, k) * life) % life) / life;
+            double h = height * (0.1 + 0.8 * FireMesh.rand(seed, 20 + k));
+            double side = (FireMesh.rand(seed, 40 + k) - 0.5) * 1.1;
+            double back = 0.3 + 2.6 * t;
+            FireMesh.streak(sink, x - fx * back + sx * side, y + h, z - fz * back + sz * side, -fx, 0.0, -fz, 1.2 + 1.4 * pace,
+                0.04 + 0.025 * FireMesh.rand(seed, 60 + k), k % 3 == 0 ? CYAN : GLOW, 0.8 * in * (1.0 - t) * (0.4 + 0.6 * pace));
+        }
+        // mist rolling off the skates
+        for (int k = 0; k < 3; k++) {
+            double life = 10.0;
+            double t = ((age + k * life / 3.0) % life) / life;
+            double back = 0.6 + 2.4 * t;
+            mist(sink, x - fx * back + sx * (k - 1) * 0.5, y + 0.25 + 0.4 * t, z - fz * back + sz * (k - 1) * 0.5, 0.45 + 0.5 * t,
+                0.28 * in * (1.0 - t), age, seed + 80 + k);
+        }
+        // shards of ice sprayed up behind the skates
+        for (int k = 0; k < 8; k++) {
+            double life = 7.0;
+            double t = ((age + FireMesh.rand(seed, 100 + k) * life) % life) / life;
+            double side = (k % 2 == 0 ? -1.0 : 1.0) * (0.2 + 0.25 * FireMesh.rand(seed, 110 + k));
+            double up = 0.9 * t - 1.2 * t * t;
+            double back = 0.4 + 1.6 * t;
+            double ux = -fx * 0.6 + sx * side;
+            double uy = 0.8;
+            double uz = -fz * 0.6 + sz * side;
+            double ul = Math.sqrt(ux * ux + uy * uy + uz * uz);
+            double len = 0.12 + 0.12 * FireMesh.rand(seed, 120 + k);
+            crystal(sink, x - fx * back + sx * side, y + 0.05 + Math.max(0.0, up), z - fz * back + sz * side, ux / ul, uy / ul, uz / ul, len,
+                len * 0.32, 0.8, 5, 0.5, 0.3, 0.9 * in * (1.0 - t), true, seed + 130 + k);
+        }
+        // a ring of frost at the feet
+        FireMesh.ring(sink, x, y + 0.06, z, 0, 1, 0, 0.7 + 0.1 * Math.sin(age * 0.9), 0.35, 0.05, GLOW, 0.5 * in);
     }
 
     // ------------------------------------------------------------------------------------------------------ the body of ice
