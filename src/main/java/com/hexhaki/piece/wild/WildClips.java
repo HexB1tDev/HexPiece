@@ -39,9 +39,22 @@ public final class WildClips {
         return clips;
     }
 
-    /** How long {@code clip} of {@code kind} lasts (seconds; 0 when it has none). */
+    /**
+     * How long {@code clip} of {@code kind} lasts (seconds; 0 when it has none): a chain of clips ("rise+upright_swipe+lower": played
+     * one after another, as a bear stands to strike and drops back on its paws) lasts them all.
+     */
     public static double length(WildKind kind, String clip) {
-        ShipClips.Clip c = clip == null ? null : get(kind).get(clip);
-        return c == null ? 0.0 : c.length();
+        if (clip == null) {
+            return 0.0;
+        }
+        double total = 0.0;
+        for (String part : clip.split("\\+")) {
+            ShipClips.Clip c = get(kind).get(part);
+            if (c == null) {
+                return 0.0;
+            }
+            total += c.length();
+        }
+        return total;
     }
 }

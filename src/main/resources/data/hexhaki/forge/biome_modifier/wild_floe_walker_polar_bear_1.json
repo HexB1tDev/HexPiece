@@ -1,0 +1,10 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#forge:is_snowy",
+  "spawners": {
+    "type": "hexhaki:floe_walker_polar_bear",
+    "weight": 3,
+    "minCount": 1,
+    "maxCount": 1
+  }
+}

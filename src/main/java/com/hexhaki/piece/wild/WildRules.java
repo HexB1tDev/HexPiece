@@ -57,6 +57,13 @@ public final class WildRules {
         return same >= SAME_NEAR || all >= ALL_NEAR;
     }
 
+    /** A giant (its body {@link #GIANT_WIDTH} wide and more) spawns only where none of its species is near. */
+    public static final float GIANT_WIDTH = 2.4F;
+
+    public static boolean crowded(WildKind kind, int same, int all) {
+        return kind.width >= GIANT_WIDTH ? same >= 1 || all >= ALL_NEAR : crowded(same, all);
+    }
+
     /** {@code degrees} brought within -180 to 180. */
     public static double wrap(double degrees) {
         double d = degrees % 360.0;

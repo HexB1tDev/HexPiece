@@ -2,7 +2,7 @@ Continue HexPiece. Repo HexB1tDev/HexPiece, branch claude/nice-bell-gam7qf.
 
 Start:
 - Fetch first. Another session may be working too: take the newest branch by its last commit (git branch -a --sort=-committerdate).
-- Read that branch's newest handoff before anything. Today that is docs/handoff/next-ai-6.1.9.md (its sections 6 and 7 hold THE
+- Read that branch's newest handoff before anything. Today that is docs/handoff/next-ai-6.2.0.md (its sections 6 and 7 hold THE
   CREDIT RULE and POINT ONE in full; section 1 is HexB1tDev's whole list in order) and docs/handoff/yokai-plan.md and docs/handoff/animals-plan.md; then
   next-ai-6.1.8.md, next-ai-6.1.7.md, next-ai-6.1.6.md, next-ai-6.1.5.md, next-ai-6.1.4.md, next-ai-6.1.3.md, next-ai-6.1.2.md, next-ai-6.1.1.md, next-ai-6.1.0.md, next-ai-6.0.9.md, next-ai-6.0.8.md, next-ai-6.0.7.md, next-ai-6.0.6.md, next-ai-6.0.5.md, next-ai-6.0.4.md, next-ai-6.0.3.md, next-ai-6.0.2.md, next-ai-6.0.1.md, next-ai-6.0.0.md,
   next-ai-5.9.9.md, next-ai-5.9.8.md, next-ai-5.9.7.md, next-ai-5.9.6.md, next-ai-5.9.5.md, next-ai-5.9.4.md, next-ai-5.9.3.md,
@@ -58,7 +58,7 @@ Where things stand:
 - 6.1.6 (Build and Release green, `907bc54`): the Ice fruit reworked whole (next-ai-6.1.6.md section 2).
 - 6.1.7 (Build and Release green, `cd15cd6`): the Gura Gura no Mi made flashier (next-ai-6.1.7.md section 2).
 - 6.1.8 (Build and Release green, `31a68dd`): the String fruit's Overheat (next-ai-6.1.8.md section 4).
-- 6.1.9 is pushed with its release notes and handoff: check its Build and Release runs ended green; if not, fix that first. 6.1.9:
+- 6.1.9 (Build and Release green, `8735b73`) and 6.2.0 (pushed with its handoff: check its runs). 6.1.9:
   HexPiece's wildlife, the framework and the first ten animals (next-ai-6.1.9.md section 3; docs/handoff/animals-plan.md); their spawn
   eggs in the food tab (HexB1tDev: "wild life goes to the food tab").
 - READY, each its own version, in this order: 6.2.0 the giant bears and island animals (docs/handoff/wild-6.2.0.patch); 6.2.1 the giant
@@ -66,7 +66,7 @@ Where things stand:
   with -3, VERSION, the full build, a handoff, push once the last Build is green.
 - WORK WHILE A BUILD RUNS: never wait idle for a build (HexB1tDev's order); work on the next version in a separate git worktree
   (next-ai-6.1.4.md, the paragraph at the top).
-- The version after 6.1.9 is 6.2.0.
+- The version after 6.2.0 is 6.2.1.
 
 HexB1tDev's standing request: every fighting style redone, M1s and M2s rethought, from web references of ONE PIECE, never invented,
 done with care. Black Leg, Six Powers and Iron Fist are done; HexB1tDev's next job is polishing those three styles. The Swordsman's
@@ -94,18 +94,17 @@ the bosses: the Kraken (and its tentacles), the dragon and the sea beasts. They 
 carries, swallows, freezes, locks, holds, grabs, slows to a standstill or stuns them. 6.1.2 built the guard (boss/BossGuard) and its
 test (BossTests.guard): a new move that holds a body must ask BossGuard.immovable at its door (next-ai-6.1.2.md section 2.1).
 
-NEXT, HexB1tDev's list in HexB1tDev's order (next-ai-6.1.9.md section 1; skip none):
-1. Check 6.1.9's Build and Release runs ended green; fix first if not.
-2. Ship the rest of the animals: 6.2.0 and 6.2.1 from docs/handoff/wild-*.patch (docs/handoff/animals-plan.md; next-ai-6.1.9.md
-   section 3).
-   Later polish for the giant fish: parts, so a blow on the tail lands (npc/SeaBeastPart's way).
-3. Ship Six Powers (6.2.2) from docs/handoff/six-6.2.2.patch (next-ai-6.1.9.md section 5a): the Storm Leg spun upside down in the air,
-   faster while held; its blade in Yoru's shape, horizontal and made of air.
-4. LAST: the Ushi Ushi no Mi, Model: Giraffe (Kaku), an Uncommon Zoan, to HexB1tDev's spec word for word (next-ai-6.1.9.md section 5;
-   the model and icon in input/kaku/; docs/handoff/kaku-notes.md, with the fix for the model's extra side eyes HexB1tDev spotted).
-5. Whatever HexB1tDev says of the shipped versions. The questions still waiting on HexB1tDev (next-ai-5.9.4.md section 2, item 3).
-   Request-quoting comments: rewrite as files are touched. The fleet: never let a body stand in her planks or float on her.
-One version per push, rendered and judged, under POINT ONE, the bosses' guard kept (BossGuard.immovable at every new hold's door).
+NEXT, HexB1tDev's list in HexB1tDev's order (next-ai-6.2.0.md section 1; skip none). HexB1tDev: "you'll start working on the
+reworks i gave you, we are kind of on a tight schedule so you'll have to speed things up from now on. after that come the fruits.
+First: Ushi Ushi / NEW Neko Neko No Mi (Legendary)".
+1. Check the last pushed version's Build and Release runs ended green; fix first if not.
+2. Ship what is ready, one version per push: 6.2.1 the giant fish (docs/handoff/wild-6.2.1.patch), 6.2.2 Six Powers
+   (docs/handoff/six-6.2.2.patch; next-ai-6.2.0.md section 5a).
+3. THE REWORKS: the Will questionnaire expansion (docs/handoff/will-questionnaire-spec.md, word for word: more Wills, the Will of
+   Control on the old yokai palette, every fruit override of the Haki colour removed) and THE WILL OF BATTLE
+   (docs/handoff/will-of-battle-spec.md, word for word: stages 1 to 8).
+4. THEN THE FRUITS: the Ushi Ushi no Mi (Kaku; next-ai-6.2.0.md section 5, docs/handoff/kaku-notes.md), then the NEW Neko Neko no
+   Mi (Legendary) from HexB1tDev's FULL_NEKO_FILES.zip.
 
 THE CREDIT RULE (CLAUDE.md; repeat it in every handoff and next prompt):
 - HexPiece is HexB1tDev's mod. Everything published (release notes, README, LEGAL.md, CREDITS.md, commits, mods.toml, in-game text)

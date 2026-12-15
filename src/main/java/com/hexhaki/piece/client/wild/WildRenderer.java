@@ -72,6 +72,11 @@ public class WildRenderer<T extends PathfinderMob & GeoAnimatable & WildBrain.Bo
                 pose.m_252781_(Axis.f_252403_.m_252977_(Math.min(180.0F, (body.f_20919_ + partial) * 9.0F)));
             }
         }
+        if (!this.kind.sea && this.kind.death == null && body.f_20919_ > 0) {
+            // no death clip of its own: it falls on its side, as the game's own animals do
+            float fall = Math.min(1.0F, (body.f_20919_ + partial - 1.0F) / 20.0F * 1.6F);
+            pose.m_252781_(Axis.f_252403_.m_252977_((float) Math.sqrt(Math.max(0.0F, fall)) * 90.0F));
+        }
         pose.m_85837_(-0.5, -0.01, -0.5);
         this.geo.render(pose, body, buffers, null, null, light);
         pose.m_85849_();

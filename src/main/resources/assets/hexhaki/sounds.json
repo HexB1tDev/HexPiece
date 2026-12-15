@@ -5158,5 +5158,627 @@
         "attenuation_distance": 16
       }
     ]
+  },
+  "piece.wild.honeypeak_grizzly.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.honeypeak_grizzly.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/honeypeak_grizzly_ambient_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/wild/honeypeak_grizzly_ambient_2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.wild.honeypeak_grizzly.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.honeypeak_grizzly.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/honeypeak_grizzly_hurt",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.honeypeak_grizzly.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.honeypeak_grizzly.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/honeypeak_grizzly_death",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.honeypeak_grizzly.attack": {
+    "subtitle": "subtitles.hexhaki.piece.wild.honeypeak_grizzly.attack",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/honeypeak_grizzly_attack",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.honeypeak_grizzly.warn": {
+    "subtitle": "subtitles.hexhaki.piece.wild.honeypeak_grizzly.warn",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/honeypeak_grizzly_warn",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "piece.wild.floe_walker_polar_bear.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.floe_walker_polar_bear.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/floe_walker_polar_bear_ambient_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/wild/floe_walker_polar_bear_ambient_2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.wild.floe_walker_polar_bear.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.floe_walker_polar_bear.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/floe_walker_polar_bear_hurt",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.floe_walker_polar_bear.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.floe_walker_polar_bear.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/floe_walker_polar_bear_death",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.floe_walker_polar_bear.attack": {
+    "subtitle": "subtitles.hexhaki.piece.wild.floe_walker_polar_bear.attack",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/floe_walker_polar_bear_attack",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.floe_walker_polar_bear.warn": {
+    "subtitle": "subtitles.hexhaki.piece.wild.floe_walker_polar_bear.warn",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/floe_walker_polar_bear_warn",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "piece.wild.bamboo_valley_panda.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.bamboo_valley_panda.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/bamboo_valley_panda_ambient_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/wild/bamboo_valley_panda_ambient_2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.wild.bamboo_valley_panda.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.bamboo_valley_panda.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/bamboo_valley_panda_hurt",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.bamboo_valley_panda.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.bamboo_valley_panda.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/bamboo_valley_panda_death",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.crescent_chest_moon_bear.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.crescent_chest_moon_bear.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/crescent_chest_moon_bear_ambient_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/wild/crescent_chest_moon_bear_ambient_2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.wild.crescent_chest_moon_bear.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.crescent_chest_moon_bear.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/crescent_chest_moon_bear_hurt",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.crescent_chest_moon_bear.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.crescent_chest_moon_bear.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/crescent_chest_moon_bear_death",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.crescent_chest_moon_bear.attack": {
+    "subtitle": "subtitles.hexhaki.piece.wild.crescent_chest_moon_bear.attack",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/crescent_chest_moon_bear_attack",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.crescent_chest_moon_bear.warn": {
+    "subtitle": "subtitles.hexhaki.piece.wild.crescent_chest_moon_bear.warn",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/crescent_chest_moon_bear_warn",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "piece.wild.emberback_cave_bear.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.emberback_cave_bear.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/emberback_cave_bear_ambient_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/wild/emberback_cave_bear_ambient_2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.wild.emberback_cave_bear.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.emberback_cave_bear.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/emberback_cave_bear_hurt",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.emberback_cave_bear.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.emberback_cave_bear.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/emberback_cave_bear_death",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.emberback_cave_bear.attack": {
+    "subtitle": "subtitles.hexhaki.piece.wild.emberback_cave_bear.attack",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/emberback_cave_bear_attack",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.emberback_cave_bear.warn": {
+    "subtitle": "subtitles.hexhaki.piece.wild.emberback_cave_bear.warn",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/emberback_cave_bear_warn",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "piece.wild.basalt_horn_rhino.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.basalt_horn_rhino.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/basalt_horn_rhino_ambient",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.wild.basalt_horn_rhino.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.basalt_horn_rhino.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/basalt_horn_rhino_hurt",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.basalt_horn_rhino.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.basalt_horn_rhino.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/basalt_horn_rhino_death",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.basalt_horn_rhino.attack": {
+    "subtitle": "subtitles.hexhaki.piece.wild.basalt_horn_rhino.attack",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/basalt_horn_rhino_attack",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.lotus_river_hippo.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.lotus_river_hippo.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/lotus_river_hippo_ambient",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.wild.lotus_river_hippo.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.lotus_river_hippo.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/lotus_river_hippo_hurt",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.lotus_river_hippo.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.lotus_river_hippo.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/lotus_river_hippo_death",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.lotus_river_hippo.attack": {
+    "subtitle": "subtitles.hexhaki.piece.wild.lotus_river_hippo.attack",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/lotus_river_hippo_attack",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.amber_tusk_mammoth.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.amber_tusk_mammoth.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/amber_tusk_mammoth_ambient_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/wild/amber_tusk_mammoth_ambient_2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.wild.amber_tusk_mammoth.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.amber_tusk_mammoth.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/amber_tusk_mammoth_hurt",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.amber_tusk_mammoth.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.amber_tusk_mammoth.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/amber_tusk_mammoth_death",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.amber_tusk_mammoth.attack": {
+    "subtitle": "subtitles.hexhaki.piece.wild.amber_tusk_mammoth.attack",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/amber_tusk_mammoth_attack",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.cinder_plains_bison.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.cinder_plains_bison.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/cinder_plains_bison_ambient",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.wild.cinder_plains_bison.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.cinder_plains_bison.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/cinder_plains_bison_hurt",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.cinder_plains_bison.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.cinder_plains_bison.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/cinder_plains_bison_death",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.cinder_plains_bison.attack": {
+    "subtitle": "subtitles.hexhaki.piece.wild.cinder_plains_bison.attack",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/cinder_plains_bison_attack",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.duskcap_tapir.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.duskcap_tapir.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/duskcap_tapir_ambient",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.wild.duskcap_tapir.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.duskcap_tapir.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/duskcap_tapir_hurt",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.duskcap_tapir.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.duskcap_tapir.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/duskcap_tapir_death",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.longbrush_anteater.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.longbrush_anteater.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/longbrush_anteater_ambient",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.wild.longbrush_anteater.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.longbrush_anteater.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/longbrush_anteater_hurt",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.longbrush_anteater.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.longbrush_anteater.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/longbrush_anteater_death",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.copperplate_pangolin.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.copperplate_pangolin.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/copperplate_pangolin_ambient",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.wild.copperplate_pangolin.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.copperplate_pangolin.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/copperplate_pangolin_hurt",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.copperplate_pangolin.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.copperplate_pangolin.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/copperplate_pangolin_death",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.canopy_island_tortoise.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.canopy_island_tortoise.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/canopy_island_tortoise_ambient",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.wild.canopy_island_tortoise.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.canopy_island_tortoise.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/canopy_island_tortoise_hurt",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.canopy_island_tortoise.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.canopy_island_tortoise.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/canopy_island_tortoise_death",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.mangrove_crown_crocodile.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.mangrove_crown_crocodile.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/mangrove_crown_crocodile_ambient",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.wild.mangrove_crown_crocodile.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.mangrove_crown_crocodile.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/mangrove_crown_crocodile_hurt",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.mangrove_crown_crocodile.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.mangrove_crown_crocodile.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/mangrove_crown_crocodile_death",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.mangrove_crown_crocodile.attack": {
+    "subtitle": "subtitles.hexhaki.piece.wild.mangrove_crown_crocodile.attack",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/mangrove_crown_crocodile_attack",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.reedcrown_moose.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.reedcrown_moose.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/reedcrown_moose_ambient",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.wild.reedcrown_moose.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.reedcrown_moose.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/reedcrown_moose_hurt",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.reedcrown_moose.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.reedcrown_moose.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/reedcrown_moose_death",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.reedcrown_moose.attack": {
+    "subtitle": "subtitles.hexhaki.piece.wild.reedcrown_moose.attack",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/reedcrown_moose_attack",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.laughing_dune_hyena.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.laughing_dune_hyena.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/laughing_dune_hyena_ambient_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/wild/laughing_dune_hyena_ambient_2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.wild.laughing_dune_hyena.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.laughing_dune_hyena.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/laughing_dune_hyena_hurt",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.laughing_dune_hyena.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.laughing_dune_hyena.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/laughing_dune_hyena_death",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.laughing_dune_hyena.attack": {
+    "subtitle": "subtitles.hexhaki.piece.wild.laughing_dune_hyena.attack",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/laughing_dune_hyena_attack",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.redleaf_giant_red_panda.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.redleaf_giant_red_panda.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/redleaf_giant_red_panda_ambient",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.wild.redleaf_giant_red_panda.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.redleaf_giant_red_panda.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/redleaf_giant_red_panda_hurt",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.wild.redleaf_giant_red_panda.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.redleaf_giant_red_panda.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/redleaf_giant_red_panda_death",
+        "attenuation_distance": 24
+      }
+    ]
   }
 }

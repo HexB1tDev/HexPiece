@@ -37,7 +37,45 @@ public enum WildKind {
     GROUPER("grouper", "Old Reef Grouper", true, Temper.DEFENSIVE, 48, 8, 0.11, 2.8, 2.6,
         "idle_glide", "swim_slow", "swim_fast", "warning_gulp", 1.02, null, "feed", null, 4),
     MANTA("manta", "Cloudback Manta", true, Temper.PASSIVE, 38, 0, 0.13, 4.0, 1.3,
-        "idle_glide", "swim_slow", "swim_fast", "evasive_roll", 0.0, null, "filter_feed", null, 4);
+        "idle_glide", "swim_slow", "swim_fast", "evasive_roll", 0.0, null, "filter_feed", null, 4),
+    // 6.2.0: the giants of the land (HexB1tDev's Giants pack): the bears stand to strike and to roar (a chain of clips,
+    // WildClips#length: rising takes 1.65 s, the swipe lands 0.6 s into its own clip)
+    HONEYPEAK_GRIZZLY("honeypeak_grizzly", "Honeypeak Grizzly", false, Temper.DEFENSIVE, 90, 13, 0.13, 2.6, 3.6,
+        "idle", "walk", "run", "rise+upright_swipe+lower", 2.25, "rise+upright_roar+lower", "forage", null, 3),
+    FLOE_WALKER_POLAR_BEAR("floe_walker_polar_bear", "Floe Walker Polar Bear", false, Temper.DEFENSIVE, 100, 14, 0.13, 2.8, 3.8,
+        "idle", "walk", "run", "rise+upright_swipe+lower", 2.25, "rise+upright_roar+lower", "forage", null, 3),
+    BAMBOO_VALLEY_PANDA("bamboo_valley_panda", "Bamboo Valley Panda", false, Temper.PASSIVE, 70, 0, 0.11, 2.4, 3.2,
+        "idle", "walk", "run", "look_around", 0.0, null, "forage", null, 3),
+    CRESCENT_CHEST_MOON_BEAR("crescent_chest_moon_bear", "Crescent Chest Moon Bear", false, Temper.DEFENSIVE, 80, 12, 0.13, 2.4, 3.4,
+        "idle", "walk", "run", "rise+upright_swipe+lower", 2.25, "rise+upright_roar+lower", "forage", null, 3),
+    EMBERBACK_CAVE_BEAR("emberback_cave_bear", "Emberback Cave Bear", false, Temper.HOSTILE, 120, 16, 0.13, 3.4, 4.8,
+        "idle", "walk", "run", "rise+upright_swipe+lower", 2.25, "rise+upright_roar+lower", "forage", null, 2),
+    // the island animals
+    BASALT_HORN_RHINO("basalt_horn_rhino", "Basalt Horn Rhino", false, Temper.DEFENSIVE, 110, 15, 0.13, 2.8, 3.4,
+        "idle", "walk", "run", "horn_toss", 0.85, null, "forage", null, 3),
+    LOTUS_RIVER_HIPPO("lotus_river_hippo", "Lotus River Hippo", false, Temper.DEFENSIVE, 110, 15, 0.11, 3.0, 3.0,
+        "idle", "walk", "run", "wide_yawn", 1.1, null, "forage", null, 3),
+    AMBER_TUSK_MAMMOTH("amber_tusk_mammoth", "Amber Tusk Mammoth", false, Temper.DEFENSIVE, 180, 18, 0.11, 4.2, 6.0,
+        "idle", "walk", "run", "trumpet", 0.85, null, "forage", null, 2),
+    CINDER_PLAINS_BISON("cinder_plains_bison", "Cinder Plains Bison", false, Temper.DEFENSIVE, 100, 13, 0.13, 3.2, 4.6,
+        "idle", "walk", "run", "headbutt", 0.85, null, "forage", null, 3),
+    DUSKCAP_TAPIR("duskcap_tapir", "Duskcap Tapir", false, Temper.PASSIVE, 44, 0, 0.12, 1.6, 2.4,
+        "idle", "walk", "run", "look_around", 0.0, null, "snout_probe", null, 4),
+    LONGBRUSH_ANTEATER("longbrush_anteater", "Longbrush Anteater", false, Temper.PASSIVE, 44, 0, 0.12, 1.4, 2.2,
+        "idle", "walk", "run", "look_around", 0.0, null, "nest_probe", null, 4),
+    COPPERPLATE_PANGOLIN("copperplate_pangolin", "Copperplate Pangolin", false, Temper.PASSIVE, 60, 0, 0.1, 1.6, 1.8,
+        "idle", "walk", "scuttle", "hunker", 0.0, null, "forage", null, 4),
+    CANOPY_ISLAND_TORTOISE("canopy_island_tortoise", "Canopy Island Tortoise", false, Temper.PASSIVE, 160, 0, 0.06, 5.0, 4.6,
+        "idle", "walk", "scuttle", "shelter", 0.0, null, "forage", null, 2),
+    MANGROVE_CROWN_CROCODILE("mangrove_crown_crocodile", "Mangrove Crown Crocodile", false, Temper.HOSTILE, 110, 16, 0.11, 2.6, 2.0,
+        "idle", "walk", "scuttle", "snap", 0.85, null, "forage", null, 2),
+    REEDCROWN_MOOSE("reedcrown_moose", "Reedcrown Moose", false, Temper.DEFENSIVE, 100, 13, 0.13, 3.0, 5.2,
+        "idle", "walk", "run", "antler_sweep", 0.85, null, "forage", null, 3),
+    LAUGHING_DUNE_HYENA("laughing_dune_hyena", "Laughing Dune Hyena", false, Temper.HOSTILE, 44, 8, 0.15, 1.5, 2.8,
+        "idle", "walk", "run", "cackle", 0.85, null, "forage", null, 4),
+    REDLEAF_GIANT_RED_PANDA("redleaf_giant_red_panda", "Redleaf Giant Red Panda", false, Temper.PASSIVE, 44, 0, 0.13, 1.4, 2.0,
+        "idle", "walk", "run", "look_around", 0.0, null, "tail_fan", null, 4);
+
 
     /** How it meets a player: leaves them be and flees when hurt; fights back what hurts it (and warns them off first); hunts them. */
     public enum Temper {
@@ -105,6 +143,23 @@ public enum WildKind {
             case BLUEFIN -> 0x2E5C9A;
             case GROUPER -> 0x6B5E3E;
             case MANTA -> 0x2F4B66;
+            case HONEYPEAK_GRIZZLY -> 0x6B4A30;
+            case FLOE_WALKER_POLAR_BEAR -> 0xE8E6DF;
+            case BAMBOO_VALLEY_PANDA -> 0xF0F0EC;
+            case CRESCENT_CHEST_MOON_BEAR -> 0x2B2724;
+            case EMBERBACK_CAVE_BEAR -> 0x4A2E22;
+            case BASALT_HORN_RHINO -> 0x5A5A5E;
+            case LOTUS_RIVER_HIPPO -> 0x7E6A78;
+            case AMBER_TUSK_MAMMOTH -> 0x7A4E2C;
+            case CINDER_PLAINS_BISON -> 0x4A3428;
+            case DUSKCAP_TAPIR -> 0x3A3A44;
+            case LONGBRUSH_ANTEATER -> 0x6E5A44;
+            case COPPERPLATE_PANGOLIN -> 0xB0703A;
+            case CANOPY_ISLAND_TORTOISE -> 0x5E6A3A;
+            case MANGROVE_CROWN_CROCODILE -> 0x3E5A34;
+            case REEDCROWN_MOOSE -> 0x4E3A2A;
+            case LAUGHING_DUNE_HYENA -> 0xB89A6A;
+            case REDLEAF_GIANT_RED_PANDA -> 0xB8502A;
         };
     }
 
@@ -120,6 +175,23 @@ public enum WildKind {
             case BLUEFIN -> 0xC9D6E0;
             case GROUPER -> 0xC7A764;
             case MANTA -> 0xEDEFF2;
+            case HONEYPEAK_GRIZZLY -> 0xC9A06A;
+            case FLOE_WALKER_POLAR_BEAR -> 0x9AA3A8;
+            case BAMBOO_VALLEY_PANDA -> 0x2A2A2A;
+            case CRESCENT_CHEST_MOON_BEAR -> 0xE6E0C8;
+            case EMBERBACK_CAVE_BEAR -> 0xD2602A;
+            case BASALT_HORN_RHINO -> 0x9A9EA2;
+            case LOTUS_RIVER_HIPPO -> 0xD99AA8;
+            case AMBER_TUSK_MAMMOTH -> 0xE8C890;
+            case CINDER_PLAINS_BISON -> 0xA0522D;
+            case DUSKCAP_TAPIR -> 0xD8D8D8;
+            case LONGBRUSH_ANTEATER -> 0xE8E0D0;
+            case COPPERPLATE_PANGOLIN -> 0x6E4428;
+            case CANOPY_ISLAND_TORTOISE -> 0x8A6A40;
+            case MANGROVE_CROWN_CROCODILE -> 0xB8B070;
+            case REEDCROWN_MOOSE -> 0xC8B48A;
+            case LAUGHING_DUNE_HYENA -> 0x5A4A3A;
+            case REDLEAF_GIANT_RED_PANDA -> 0xF0E6D8;
         };
     }
 

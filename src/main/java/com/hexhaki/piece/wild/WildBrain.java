@@ -398,6 +398,6 @@ public final class WildBrain {
                 same++;
             }
         }
-        return WildRules.crowded(same, near.size());
+        return WildRules.crowded(kind, same, near.size());
     }
 }

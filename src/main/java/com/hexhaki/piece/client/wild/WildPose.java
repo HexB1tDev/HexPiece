@@ -96,10 +96,19 @@ public final class WildPose {
         }
         if (s.action != WildBrain.NONE) {
             String clip = s.action == WildBrain.ATTACK ? this.kind.attack : s.action == WildBrain.WARN ? this.kind.warn : this.kind.rest;
-            ShipClips.Clip c = clip == null ? null : this.clips.get(clip);
-            if (c != null && s.actionSeconds < c.length()) {
-                double w = Math.min(smooth(0.0, 0.12, s.actionSeconds), 1.0 - smooth(c.length() - 0.18, c.length(), s.actionSeconds));
-                this.replace(clip, s.actionSeconds, w);
+            double total = WildClips.length(this.kind, clip);
+            if (total > 0.0 && s.actionSeconds < total) {
+                double w = Math.min(smooth(0.0, 0.12, s.actionSeconds), 1.0 - smooth(total - 0.18, total, s.actionSeconds));
+                // a chain: the part under way at its own time
+                double t = s.actionSeconds;
+                for (String part : clip.split("\\+")) {
+                    double len = this.clips.get(part).length();
+                    if (t < len) {
+                        this.replace(part, t, w);
+                        break;
+                    }
+                    t -= len;
+                }
             }
         }
         if (s.hurtSeconds >= 0.0 && s.deathSeconds < 0.0) {

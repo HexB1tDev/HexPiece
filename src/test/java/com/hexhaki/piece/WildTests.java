@@ -55,11 +55,17 @@ public final class WildTests {
                 Check.that(anim != null, kind.id + ": its clips in the jar");
                 Map<String, ShipClips.Clip> clips = ShipClips.parse(new String(zip.getInputStream(anim).readAllBytes(), StandardCharsets.UTF_8));
                 for (String clip : new String[] {kind.idle, kind.walk, kind.run, kind.attack, kind.warn, kind.rest, kind.death, kind.hurt()}) {
-                    Check.that(clip == null || clips.containsKey(clip), kind.id + ": its clip " + clip);
+                    // (a chain of clips: each of them)
+                    for (String part : clip == null ? new String[0] : clip.split("\\+")) {
+                        Check.that(clips.containsKey(part), kind.id + ": its clip " + part);
+                    }
                 }
                 Check.that(clips.get(kind.idle).loop() && clips.get(kind.walk).loop() && clips.get(kind.run).loop(), kind.id + ": its gaits loop");
                 if (kind.fights()) {
-                    double length = clips.get(kind.attack).length();
+                    double length = 0.0;
+                    for (String part : kind.attack.split("\\+")) {
+                        length += clips.get(part).length();
+                    }
                     Check.that(kind.strikeAt > 0.2 && kind.strikeAt < length, kind.id + ": its blow lands inside its attack (" + kind.strikeAt
                         + " of " + length + " s)");
                 }

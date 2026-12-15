@@ -25,6 +25,9 @@ ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki")
 DATA = os.path.join(ROOT, "src", "main", "resources", "data", "hexhaki")
 WILD = os.path.join(ASSETS, "sounds", "piece", "wild")
 
+# a bear's uses and subtitles
+BEAR = {"ambient": "Bear grumbles", "hurt": "Bear roars in pain", "death": "Bear dies", "attack": "Bear swipes", "warn": "Bear roars"}
+
 # id: (name, sea, uses with their subtitles, biome tags, weight, (least, most) in a group, drops [(item, least, most)])
 SPECIES = {
     "frostfang": ("Frostfang Direwolf", False,
@@ -59,6 +62,51 @@ SPECIES = {
     "manta": ("Cloudback Manta", True,
               {"ambient": "Manta glides", "hurt": "Manta thrashes", "death": "Manta dies"},
               ["#minecraft:has_structure/ocean_ruin_warm"], 4, (1, 2), [("minecraft:cod", 1, 2)]),
+    # 6.2.0: the giants of the land
+    "honeypeak_grizzly": ("Honeypeak Grizzly", False, BEAR, ["#minecraft:is_forest", "#minecraft:is_taiga"], 3, (1, 1),
+                          [("minecraft:beef", 2, 4), ("minecraft:leather", 1, 3)]),
+    "floe_walker_polar_bear": ("Floe Walker Polar Bear", False, BEAR, ["#forge:is_snowy"], 3, (1, 1),
+                               [("minecraft:beef", 2, 4), ("minecraft:leather", 1, 3)]),
+    "bamboo_valley_panda": ("Bamboo Valley Panda", False, {"ambient": "Panda munches", "hurt": "Panda squeals", "death": "Panda dies"},
+                            ["#minecraft:is_jungle"], 3, (1, 2), [("minecraft:bamboo", 2, 6), ("minecraft:leather", 0, 2)]),
+    "crescent_chest_moon_bear": ("Crescent Chest Moon Bear", False, BEAR, ["#minecraft:is_mountain"], 3, (1, 1),
+                                 [("minecraft:beef", 2, 4), ("minecraft:leather", 1, 3)]),
+    "emberback_cave_bear": ("Emberback Cave Bear", False, BEAR, ["#minecraft:is_mountain", "#minecraft:is_taiga"], 2, (1, 1),
+                            [("minecraft:beef", 3, 5), ("minecraft:leather", 2, 4)]),
+    "basalt_horn_rhino": ("Basalt Horn Rhino", False, {"ambient": "Rhino snorts", "hurt": "Rhino bellows", "death": "Rhino dies",
+                                                     "attack": "Rhino charges"},
+                          ["#minecraft:is_savanna"], 3, (1, 1), [("minecraft:beef", 2, 4), ("minecraft:leather", 2, 4)]),
+    "lotus_river_hippo": ("Lotus River Hippo", False, {"ambient": "Hippo grunts", "hurt": "Hippo roars", "death": "Hippo dies",
+                                                     "attack": "Hippo bites"},
+                          ["#minecraft:is_river", "#forge:is_swamp"], 3, (1, 2), [("minecraft:porkchop", 2, 5), ("minecraft:leather", 1, 3)]),
+    "amber_tusk_mammoth": ("Amber Tusk Mammoth", False, {"ambient": "Mammoth rumbles", "hurt": "Mammoth trumpets", "death": "Mammoth dies",
+                                                       "attack": "Mammoth trumpets and stomps"},
+                           ["#forge:is_snowy"], 2, (1, 1), [("minecraft:beef", 3, 6), ("minecraft:leather", 3, 6)]),
+    "cinder_plains_bison": ("Cinder Plains Bison", False, {"ambient": "Bison grunts", "hurt": "Bison bellows", "death": "Bison dies",
+                                                         "attack": "Bison headbutts"},
+                            ["#forge:is_plains"], 3, (1, 2), [("minecraft:beef", 2, 4), ("minecraft:leather", 1, 3)]),
+    "duskcap_tapir": ("Duskcap Tapir", False, {"ambient": "Tapir whistles", "hurt": "Tapir squeals", "death": "Tapir dies"},
+                      ["#minecraft:is_jungle"], 4, (1, 2), [("minecraft:porkchop", 1, 3)]),
+    "longbrush_anteater": ("Longbrush Anteater", False, {"ambient": "Anteater snuffles", "hurt": "Anteater hisses", "death": "Anteater dies"},
+                           ["#minecraft:is_savanna", "#minecraft:is_jungle"], 4, (1, 1), [("minecraft:leather", 1, 2)]),
+    "copperplate_pangolin": ("Copperplate Pangolin", False, {"ambient": "Pangolin snuffles", "hurt": "Pangolin hisses",
+                                                           "death": "Pangolin dies"},
+                             ["#minecraft:is_savanna", "#minecraft:is_badlands"], 4, (1, 1), [("minecraft:scute", 0, 2)]),
+    "canopy_island_tortoise": ("Canopy Island Tortoise", False, {"ambient": "Tortoise breathes", "hurt": "Tortoise hisses",
+                                                               "death": "Tortoise dies"},
+                               ["#minecraft:is_beach", "#minecraft:is_jungle"], 2, (1, 1), [("minecraft:scute", 1, 3)]),
+    "mangrove_crown_crocodile": ("Mangrove Crown Crocodile", False, {"ambient": "Crocodile bellows", "hurt": "Crocodile hisses",
+                                                                   "death": "Crocodile dies", "attack": "Crocodile snaps"},
+                                 ["#forge:is_swamp", "#minecraft:is_river"], 2, (1, 1), [("minecraft:leather", 2, 4)]),
+    "reedcrown_moose": ("Reedcrown Moose", False, {"ambient": "Moose calls", "hurt": "Moose grunts", "death": "Moose dies",
+                                                  "attack": "Moose swings its antlers"},
+                        ["#minecraft:is_taiga", "#forge:is_swamp"], 3, (1, 1), [("minecraft:beef", 2, 4), ("minecraft:leather", 1, 3)]),
+    "laughing_dune_hyena": ("Laughing Dune Hyena", False, {"ambient": "Hyena cackles", "hurt": "Hyena yelps", "death": "Hyena dies",
+                                                         "attack": "Hyena bites"},
+                            ["#minecraft:is_savanna", "#forge:is_desert"], 4, (1, 3), [("minecraft:bone", 1, 2), ("minecraft:leather", 0, 1)]),
+    "redleaf_giant_red_panda": ("Redleaf Giant Red Panda", False, {"ambient": "Red panda chirps", "hurt": "Red panda squeals",
+                                                                 "death": "Red panda dies"},
+                                ["#minecraft:is_jungle", "#minecraft:is_forest"], 4, (1, 2), [("minecraft:leather", 0, 2)]),
 }
 
 # how far each use carries (blocks): calls far, cries less, the sea's sounds near
