@@ -155,14 +155,6 @@ public final class UoFx {
             com.hexhaki.piece.client.lesser.LesserFx.accept(m); // 5.0.8: the lesser fruits' (480 to 499)
             return;
         }
-        if (m.kind() >= 600 && m.kind() < 640) {
-            com.hexhaki.piece.client.bakotsu.BakoFx.accept(m); // 5.8.8: the Bakotsu's (600 to 639)
-            return;
-        }
-        if (m.kind() >= 640 && m.kind() < 680) {
-            com.hexhaki.piece.client.sandworm.WormFx.accept(m); // the SandWorm's (640 to 679)
-            return;
-        }
         if (m.kind() >= 700 && m.kind() < 720) {
             com.hexhaki.piece.client.blackleg.LegFx.accept(m); // Black Leg's Diable Jambe (700 to 719)
             return;
@@ -171,8 +163,8 @@ public final class UoFx {
             com.hexhaki.piece.client.sixpowers.SixFx.accept(m); // the Six Powers' own (680 to 699)
             return;
         }
-        if (m.kind() >= 440 && m.kind() < 480) {
-            com.hexhaki.piece.client.itsumade.ItsuFx.accept(m); // 3.9.4: the Itsumade's (440 to 479)
+        if (m.kind() >= 460 && m.kind() < 465) {
+            com.hexhaki.piece.client.haki.GateFx.accept(m); // the Gates of Control (460 to 464)
             return;
         }
         if (m.kind() >= 320 && m.kind() < 340) {

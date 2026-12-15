@@ -35,7 +35,7 @@ public final class PieceNetwork {
      * ordinals changed, S2CWater keeps only the knock-down and the air bullets. 19 (3.5.9): C2SPowers (23), R held: every power off
      * or on. 20 (3.6.0): C2SCreate carries the Haki colour, S2COpenCreation the colour page alone. 21 (3.8.2): the Conqueror's
      * clash, S2CConquerorClash (24), C2SConquerorTap (25). 22 (3.8.8): the guns, S2CGun (26), S2CGunShot (27), C2SGun (28).
-     * 23 (3.9.9): the Itsumade's Hellish Teleport, S2CGates (29), C2SGate (30). 24 (4.1.9): talking with pirates, marines and civilians,
+     * 23 (3.9.9): the gates (since 6.2.3 the Will of Control's), S2CGates (29), C2SGate (30). 24 (4.1.9): talking with pirates, marines and civilians,
      * S2CSeaTalk (31), C2SSeaTalk (32); (4.1.1's C2SCreate lost its Haki colour: its shape changed too). 26 to 30 (4.3.8 to 4.4.4): the old block-built ships' messages
      * (36 to 40; gone in 4.9.5). 31 (4.4.6): S2CConquerorClash the alignments. 32 (4.4.8): no Ryou colour on the start menu. 33 (4.4.9):
      * the Conqueror's will: S2COpenWill (41), C2SWill (42), S2CConquerorClash carries the two wills. 34 (4.5.0): S2CHold (43), the
@@ -105,7 +105,7 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(26, S2CGun.class, S2CGun::encode, S2CGun::decode, S2CGun::handle);
         CHANNEL.registerMessage(27, S2CGunShot.class, S2CGunShot::encode, S2CGunShot::decode, S2CGunShot::handle);
         CHANNEL.registerMessage(28, C2SGun.class, C2SGun::encode, C2SGun::decode, C2SGun::handle);
-        // 3.9.9: the Itsumade's Hellish Teleport (server/ItsuGates, client/itsumade/GateScreen)
+        // the Gates of Control (server/WillGates, client/GateScreen)
         CHANNEL.registerMessage(29, S2CGates.class, S2CGates::encode, S2CGates::decode, S2CGates::handle);
         CHANNEL.registerMessage(30, C2SGate.class, C2SGate::encode, C2SGate::decode, C2SGate::handle);
         // 4.1.9: talking with pirates, marines and civilians (server/SeaTalkServer, client/npc/SeaTalkScreen)

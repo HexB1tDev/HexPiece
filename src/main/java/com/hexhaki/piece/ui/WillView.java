@@ -16,12 +16,11 @@ import com.hexhaki.piece.haki.RyouColour;
 import com.hexhaki.piece.haki.WillQuiz;
 
 /**
- * 4.4.9: the Conqueror's will's questions (the owner: "as soon as you unlock it a Menu will pop on the screen with a few choices and a
- * series of questions that determine the type of person and the color of Conqueror the player will be"), drawn (pure, previewed by
- * tools/preview/UiPreview "will", run by client/WillScreen). The start menu's parchment over a storm-dark sea: an opening page, the
- * sitting's {@link WillQuiz#ASKED} questions (three answers each, in the sitting's order; a click picks one and turns the page; Back goes
- * back to change it) and the will they decide: its name in its colours, its Haki (a sphere in its core, rim and glow), its Ryou (a coated
- * fist in its glow) and what drives it. The will is revealed once: from its page there is no going back to the answers.
+ * The Conqueror's will's questions, drawn (pure, previewed by tools/preview/UiPreview "will", run by client/WillScreen). The start menu's
+ * parchment over a storm-dark sea: an opening page, the sitting's {@link WillQuiz#ASKED} questions ({@link WillQuiz#ANSWERS} answers
+ * each, in the sitting's order; a click picks one and turns the page; Back goes back to change it) and the will they decide: its name in
+ * its colours, its Haki (a sphere in its core, rim and glow), its Ryou (a coated fist in its glow) and what drives it. The will is
+ * revealed once: from its page there is no going back to the answers.
  */
 public final class WillView {
     private WillView() {
@@ -65,7 +64,11 @@ public final class WillView {
             }
             int[] order = WillQuiz.order(this.seed, index);
             WillQuiz.Answer[] all = WillQuiz.QUESTIONS[index].answers();
-            return new WillQuiz.Answer[] {all[order[0]], all[order[1]], all[order[2]]};
+            WillQuiz.Answer[] out = new WillQuiz.Answer[order.length];
+            for (int i = 0; i < order.length; i++) {
+                out[i] = all[order[i]];
+            }
+            return out;
         }
     }
 
@@ -73,10 +76,11 @@ public final class WillView {
     static int[][] answerCards(CreationView.Layout l) {
         int top = l.y0() + 78;
         int bottom = l.contentBottom() + 2;
-        int gap = 6;
-        int h = (bottom - top - gap * 2) / 3;
-        int[][] cards = new int[3][];
-        for (int i = 0; i < 3; i++) {
+        int n = WillQuiz.ANSWERS;
+        int gap = 5;
+        int h = (bottom - top - gap * (n - 1)) / n;
+        int[][] cards = new int[n][];
+        for (int i = 0; i < n; i++) {
             int y = top + i * (h + gap);
             cards[i] = new int[] {l.x0() + 18, y, l.x1() - 18, y + h};
         }
@@ -129,7 +133,7 @@ public final class WillView {
             return NOTHING;
         }
         if (what.startsWith("pick:") && state.question() >= 0) {
-            int index = Math.max(0, Math.min(2, Integer.parseInt(what.substring(5))));
+            int index = Math.max(0, Math.min(WillQuiz.ANSWERS - 1, Integer.parseInt(what.substring(5))));
             state.shown[state.step - 1] = index;
             if (state.step < WillQuiz.ASKED) {
                 state.step++; // a click answers and turns the page (the last one waits for "Reveal my will")
@@ -183,34 +187,43 @@ public final class WillView {
         c.centered(c.fit(foot, next[0] - back[2] - 10), (back[2] + next[0]) / 2, l.y1() - 20, PirateUi.INK_SOFT, false);
     }
 
-    /** The opening page: what has happened, what the questions decide, the three wills they can give. */
+    /** The opening page: what has happened, what the questions decide, the wills they can give (four over three). */
     static void intro(UiCanvas c, CreationView.Layout l, double time) {
         int cx = (l.x0() + l.x1()) / 2;
         c.bigCentered("Your Conqueror's Haki has awakened.", cx, l.y0() + 12, PirateUi.INK, false, 1.35F);
         c.fill(l.x0() + 40, l.y0() + 30, l.x1() - 40, l.y0() + 31, PirateUi.PARCHMENT_DARK);
         int y = centeredWrap(c, "Only one in millions is born with the will to bend others to their own, and no two such wills are alike. "
-            + "Answer " + WillQuiz.ASKED + " questions honestly: your answers decide yours, its colours and what drives it.", cx,
+            + "Answer " + WillQuiz.ASKED + " questions honestly: the answers decide the will, its colours and what drives it.", cx,
             l.y0() + 37, l.x1() - l.x0() - 48, PirateUi.INK_SOFT, 10, 4);
-        int top = y + 6;
+        int top = y + 5;
         int bottom = l.contentBottom() - 2;
-        int gap = 8;
-        int w = (l.x1() - l.x0() - 28 - gap * 2) / 3;
-        for (int i = 0; i < ConquerorWill.CHOSEN.length; i++) {
-            ConquerorWill will = ConquerorWill.CHOSEN[i];
-            int x0 = l.x0() + 14 + i * (w + gap);
+        int gap = 5;
+        int rowH = (bottom - top - gap) / 2;
+        int w = (l.x1() - l.x0() - 28 - gap * 3) / 4;
+        ConquerorWill[] wills = ConquerorWill.CHOSEN;
+        for (int i = 0; i < wills.length; i++) {
+            ConquerorWill will = wills[i];
+            int row = i < 4 ? 0 : 1;
+            int inRow = row == 0 ? 4 : wills.length - 4;
+            int col = row == 0 ? i : i - 4;
+            int left = (l.x0() + l.x1()) / 2 - (inRow * w + (inRow - 1) * gap) / 2;
+            int x0 = left + col * (w + gap);
             int x1 = x0 + w;
+            int y0 = top + row * (rowH + gap);
+            int y1 = y0 + rowH;
             int mid = (x0 + x1) / 2;
-            c.fill(x0 + 2, top + 3, x1 + 2, bottom + 3, 0x40000000);
-            c.gradient(x0, top, x1, bottom, 0xFF151820, 0xFF242833);
-            PirateUi.border(c, x0, top, x1, bottom, 0xFFB59A68);
-            int textTop = bottom - 24;
-            sphere(c, mid, (top + textTop) / 2 + 1, Math.min(w * 0.17F, (textTop - top) * 0.24F), will.haki, time + i * 1.7);
-            c.centered(c.fit(will.title, w - 6), mid, textTop, titleColour(will, true), false);
-            c.centered(c.fit(will.haki.display, w - 6), mid, textTop + 11, 0xFFB8AE9C, false);
+            c.fill(x0 + 2, y0 + 3, x1 + 2, y1 + 3, 0x40000000);
+            c.gradient(x0, y0, x1, y1, 0xFF151820, 0xFF242833);
+            PirateUi.border(c, x0, y0, x1, y1, 0xFFB59A68);
+            int textTop = y1 - 21;
+            sphere(c, mid, (y0 + textTop) / 2 + 1, Math.min(w * 0.13F, (textTop - y0) * 0.22F), will.haki, time + i * 1.7);
+            // the will's own word (Protector, Strength, ...): the whole name is on its page once found
+            c.centered(c.fit(will.title.replaceFirst("^The Will of (a )?", ""), w - 6), mid, textTop, titleColour(will, true), false);
+            c.centered(c.fit(will.haki.display, w - 6), mid, textTop + 10, 0xFFB8AE9C, false);
         }
     }
 
-    /** A question page: the progress along the rope, the question, its three answers. */
+    /** A question page: the progress along the rope, the question, its answers. */
     static void question(UiCanvas c, CreationView.Layout l, State state, String hover) {
         int k = state.step - 1;
         int stepsY = l.y0() + 9;
@@ -304,6 +317,11 @@ public final class WillView {
             c.text("In a clash:", tx, y, PirateUi.INK_SOFT, false);
             c.wrap("\"" + will.lines[0] + "\"", tx, y + 10, tw, titleColour(will, false), 10, 2);
         }
+        if (will == ConquerorWill.CONTROL && y + 52 <= top + row) {
+            // the Will of Control's own power (server/WillGates)
+            c.text("Its own power:", tx, y + 32, PirateUi.INK_SOFT, false);
+            c.wrap("The Gates of Control (the gate key, K by default)", tx, y + 42, tw, titleColour(will, false), 10, 2);
+        }
         y = top + row + 7;
         c.text("What drives it:", px, y, PirateUi.INK_SOFT, false);
         y += 11;
@@ -322,7 +340,10 @@ public final class WillView {
         return switch (will) {
             case STRENGTH -> dark ? 0xFFFF6FD2 : 0xFF7A22B8;
             case KING -> dark ? 0xFFFFE04A : 0xFFA8720A;
-            case ITSUMADE -> dark ? 0xFF4C7CFF : 0xFF1F46C8;
+            case CONTROL -> dark ? 0xFF5C8CFF : 0xFF1F46C8;
+            case FREEDOM -> dark ? 0xFFE8F0FF : 0xFF4A6A9A;
+            case FURY -> dark ? 0xFFFF7A2A : 0xFFB8400A;
+            case AMBITION -> dark ? 0xFFA66CFF : 0xFF4A1A9A;
             default -> dark ? 0xFFFF4250 : 0xFFB0121E;
         };
     }
@@ -338,7 +359,9 @@ public final class WillView {
         for (int k = 0; k < 7; k++) {
             float reach = 2.2F - k * 0.15F;
             int alpha = 0x0E + k * 0x07;
-            PirateUi.circle(c, cx, cy, r * reach * breathe, alpha << 24 | glow);
+            // the Will of Control's glow fades from its blue into teal-green toward its edge (haki/HakiColour.fades)
+            int tone = HakiColour.fades(rim) && k < 3 ? HakiColour.CONTROL_FADE : glow;
+            PirateUi.circle(c, cx, cy, r * reach * breathe, alpha << 24 | tone);
         }
         PirateUi.circle(c, cx, cy, r * 1.16F, 0xFF000000 | rim);
         PirateUi.circle(c, cx, cy, r * 1.07F, 0xFF000000 | hot(rim));

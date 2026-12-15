@@ -29,7 +29,7 @@ import net.minecraftforge.fml.common.Mod;
  * client is asked of {@link LightningGate}; ONE Haki sound plays at a time. The one playing is held here and the sound engine is asked
  * whether it still plays (SoundManager.isActive): until it has finished, every Haki sound of its rank or below is not played, and a
  * greater one stops it and plays in its place. One place for every source: the server's (the release, the clash, Thunder Bagua), the
- * original's client zaps and the expansion's (HakiBolts' storms and landings, HakiDraw, the Itsumade's and the sparks' zaps).
+ * original's client zaps and the expansion's (HakiBolts' storms and landings, HakiDraw and the sparks' zaps).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class LightningSounds {

@@ -176,7 +176,7 @@ public final class StanceLayer {
         return player.m_9236_().m_46467_() - playing.since() + partial;
     }
 
-    /** 5.8.5: the player with this entity id is in combat mode (the server's word; client/itsumade/ItsuSashFx). */
+    /** 5.8.5: the player with this entity id is in combat mode (the server's word). */
     public static boolean combat(int entity) {
         return HELD.containsKey(entity);
     }

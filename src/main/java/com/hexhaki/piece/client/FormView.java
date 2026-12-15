@@ -22,7 +22,7 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * 5.8.5 (the owner: "All transformations in the game now have a new rule, ALL FRUITS transformed force the player into third person,
  * and the camera adapts to it"): while one's own form is out (the dragon, client/dragon/DragonClient; Gear 5, GearClientState; the
- * phoenix, client/phoenix/PhoenixFx; the Itsumade, client/itsumade/ItsuFx) the view is third person, from behind: first person is
+ * phoenix, client/phoenix/PhoenixFx) the view is third person, from behind: first person is
  * turned back to it every tick (F5 cannot take it there), and comes back when the form is gone if that is where it was. The camera
  * each form already takes in third person is its own (client/dragon/DragonCamera: pulled back to see the whole of it), and its aim
  * shown where the look really falls (client/FormAim). Not while knocked down: the owner's ragdoll is first person (client/BodyLock),
@@ -39,8 +39,7 @@ public final class FormView {
     /** Whether one's own form is out now. */
     public static boolean transformed() {
         return com.hexhaki.piece.client.dragon.DragonClient.selfOut() || com.hexhaki.piece.client.phoenix.PhoenixFx.selfOut()
-            || com.hexhaki.piece.client.itsumade.ItsuFx.selfOut() || com.hexhaki.piece.client.bakotsu.BakoFx.selfOut()
-            || com.hexhaki.piece.client.sandworm.WormFx.selfOut() || GearClientState.hasFruit && GearClientState.gearFive;
+            || GearClientState.hasFruit && GearClientState.gearFive;
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)

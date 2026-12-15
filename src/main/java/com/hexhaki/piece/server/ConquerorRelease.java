@@ -361,8 +361,7 @@ public final class ConquerorRelease {
             return; // never: a tap returned above
         }
         dust(player, level, radius, power, r.seed);
-        // 5.5.3 (the owner: "G Hold- No longer kills, none of it, better hit registering, no damage ... NO DAMAGE that includes the
-        // itsumade"): nothing is hurt (hurt below, and no more blows on ships, halving by an evil release or the Itsumade's kills);
+        // 5.5.3: nothing is hurt (hurt below, and no more blows on ships or halving by an evil release);
         // every mob and player in its radius is felled for its stun, and whatever its lightning struck beyond it
         // 4.2.4: a sea beast in the release's reach: spooked by a strong one, never stunned
         for (com.hexhaki.piece.npc.SeaBeast lord : level.m_6443_(com.hexhaki.piece.npc.SeaBeast.class,
@@ -545,8 +544,8 @@ public final class ConquerorRelease {
     }
 
     /**
-     * 2.4.9: the release's damage ({@code LivingEntity.hurt} in the original's {@code applyConqueror}). 5.5.3 (the owner: "G Hold- No
-     * longer kills, none of it ... no damage ... NO DAMAGE that includes the itsumade"): it hurts nothing, whoever lets it out.
+     * 2.4.9: the release's damage ({@code LivingEntity.hurt} in the original's {@code applyConqueror}). 5.5.3: it hurts nothing,
+     * whoever lets it out.
      */
     public static boolean hurt(LivingEntity body, DamageSource source, float amount) {
         return false;

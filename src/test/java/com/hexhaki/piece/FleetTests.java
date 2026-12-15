@@ -3835,7 +3835,7 @@ public final class FleetTests {
     /** 5.4.0: every fruit's, blade's and Haki's move lands on ships as on bodies (the files that strike bodies call server/ShipStrikes). */
     static void seaCombatSites() throws Exception {
         String[] files = {"UoMoves", "PikaMoves", "GuraMoves", "GuraUltimate", "PhoenixMoves", "MaguMoves", "HieMoves", "HoroMoves",
-            "SupaMoves", "ItoMoves", "MochiMoves", "SoruMoves", "ItsuMoves", "ItsuSaint", "IronFist", "NikaWhip", "BaneKit", "BeriKit",
+            "SupaMoves", "ItoMoves", "MochiMoves", "SoruMoves", "IronFist", "NikaWhip", "BaneKit", "BeriKit",
             "BomuKit", "KiroKit", "ShariKit", "SubeKit", "StyleCombat", "SwordServer", "HakiSlashes", "IkokuServer",
             "ConquestServer", "MaserServer", "AirServer", "GunShots", "ConquerorAura"};
         for (String f : files) {

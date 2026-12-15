@@ -53,21 +53,24 @@ Every fruit has its own moves, 3D effects, animations and sounds. Each fruit has
 
 | Rank | Fruits |
 | --- | --- |
-| ★★★★★ **Mythical** | Hito Hito no Mi, Model: Nika · Uo Uo no Mi, Model: Seiryu · Tori Tori no Mi, Model: Phoenix · Itsumade |
+| ★★★★★ **Mythical** | Hito Hito no Mi, Model: Nika · Uo Uo no Mi, Model: Seiryu · Tori Tori no Mi, Model: Phoenix |
 | ★★★★☆ **Legendary** | Gura Gura no Mi · Pika Pika no Mi · Mochi Mochi no Mi · Soru Soru no Mi |
 | ★★★☆☆ **Rare** | Hie Hie no Mi · Magu Magu no Mi · Ito Ito no Mi |
 | ★★☆☆☆ **Uncommon** | Supa Supa no Mi · Bane Bane no Mi · Bomu Bomu no Mi |
 | ★☆☆☆☆ **Common** | Noro Noro no Mi · Horo Horo no Mi · Kiro Kiro no Mi · Sube Sube no Mi · Shari Shari no Mi · Beri Beri no Mi · Kuku Kuku no Mi · Fuku Fuku no Mi |
 
-Zoan transformations (the Azure Dragon, the Phoenix, the Itsumade) put you in full 3D creature form, with a third-person camera
+Zoan transformations (the Azure Dragon, the Phoenix) put you in full 3D creature form, with a third-person camera
 built for aiming.
 
 ### Haki
 
 - **Armament Haki**: coats your fists and blade, with Ryou for advanced users.
 - **Observation Haki**: senses foes and dodges, up to Future Sight.
-- **Conqueror's Haki**: unlocked through quests. When it awakens, a series of questions reveals your **Will**: the Protector
-  (red), Strength (purple) or the King (gold). Your will sets the colour of your Conqueror's lightning, drawn as true 3D bolts.
+- **Conqueror's Haki**: unlocked through quests. When it awakens, a series of questions reveals your **Will**, one of seven: the
+  Protector (red), Strength (purple), the King (gold), Control (blue fading into teal-green), Freedom (white and silver), Fury
+  (crimson and orange) or Ambition (violet and black). Your will sets the colour of your Conqueror's lightning and your Ryou, drawn
+  as true 3D bolts; no Devil Fruit changes it, and every will is equal in power. The Will of Control also commands the Gates of
+  Control: three gates of its own, bound anywhere and opened as a seal that carries everyone standing on it across the world.
   With Conqueror's Haki and Ryou active, every move you make throws your Conqueror's lightning.
 - **Haki clashes**: two Conqueror's Haki users can clash head to head, with cut-ins and impact frames.
 
@@ -108,7 +111,7 @@ Players walk on deck normally while she sails.
     <td width="50%"><img src="docs/showcase/kraken.png" alt="The Kraken"><br><sub><b>The Kraken</b></sub></td>
   </tr>
   <tr>
-    <td><img src="docs/showcase/itsumade-beam.png" alt="The Itsumade's beam"><br><sub><b>The Itsumade's beam of fire</b></sub></td>
+    <td><img src="docs/showcase/will-intro.png" alt="The seven Conqueror's wills"><br><sub><b>The seven Conqueror's wills</b></sub></td>
     <td><img src="docs/images/passenger-ships-5.5.1.png" alt="Ships of the fleet"><br><sub><b>Ships of the fleet</b></sub></td>
   </tr>
   <tr>

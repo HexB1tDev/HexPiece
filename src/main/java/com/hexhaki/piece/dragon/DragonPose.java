@@ -43,7 +43,7 @@ public final class DragonPose {
         return this.model.parts[i];
     }
 
-    /** 4.0.5: each bone's parent (-1 for a root), for poses that walk the chain (itsumade/ItsuForm). */
+    /** 4.0.5: each bone's parent (-1 for a root), for poses that walk the chain. */
     public int[] parents() {
         return this.model.parent;
     }

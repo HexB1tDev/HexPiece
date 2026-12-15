@@ -28,29 +28,24 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 4.4.9: the Conqueror's will on the server (the owner: "Conquerors Haki from now on will be randomized upon unlocking Conqueror's Haki,
- * as soon as you unlock it a Menu will pop on the screen with a few choices and a series of questions that determine the type of person
- * and the color of Conqueror the player will be"). The will (haki/ConquerorWill) is kept for good in the player's HexPiece data
- * ({@link #WILL}); it decides their Haki's and Ryou's colours (server/RyouServer.color and aura) and their lines in a clash
- * (haki/ClashFinale.line). 5.7.7: no longer what earns their Conqueror's mastery (4.4.9's server/WillDeeds, gone): since 5.7.0 that is
- * their Conqueror's points alone (server/OnePower).
+ * The Conqueror's will on the server. The will (haki/ConquerorWill) is kept for good in the player's HexPiece data ({@link #WILL}, its
+ * ordinal: the codes never change); it decides their Haki's and Ryou's colours (server/RyouServer.color and aura), their lines in a
+ * clash (haki/ClashFinale.line) and, for the Will of Control, the Gates of Control (server/WillGates). It never decides a number: every
+ * will is equal in power. What earns Conqueror's mastery is the Conqueror's points (server/OnePower).
  * <ul>
  *   <li>A player whose Conqueror's Haki has awakened and who has no will is asked the questions ({@link S2COpenWill}: a seed kept in
  *       {@link #SEED} draws the sitting on both sides), as soon as they have set sail; closed unanswered, they are asked again a minute
- *       later ({@link #AGAIN}). Players who awakened it before this update are asked at their next check.</li>
+ *       later ({@link #AGAIN}).</li>
  *   <li>The answers ({@code C2SWill}) are checked here (the seed the one given, every answer a card) and the will worked out here
  *       (haki/WillQuiz.result), never taken from the client.</li>
- *   <li>The owner: "Etsumade fruit: The user's will is enslavement and domination, while this fruit is active ... (Ryou and haki stays
- *       how it is) (if the fruit is removed they get to repick the haki color in the same question menu)": while the Itsumade is eaten
- *       the will is {@link ConquerorWill#ITSUMADE} and no question is asked; with the fruit gone the will they had is cleared and the
- *       questions come again.</li>
+ *   <li>No Devil Fruit decides, changes or clears the will: a player whose colours once came from a fruit and who never answered the
+ *       questions has no will and is asked them like everyone else.</li>
  * </ul>
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class WillServer {
-    /** The will's code (haki/ConquerorWill ordinal; 0 none), the Itsumade eaten at the last check, the sitting's seed (0 none). */
+    /** The will's code (haki/ConquerorWill ordinal; 0 none), the sitting's seed (0 none). */
     static final String WILL = "Will";
-    static final String ITSU = "WillItsu";
     static final String SEED = "WillSeed";
     /** Ticks before questions closed unanswered are asked again. */
     static final long AGAIN = 1200L;
@@ -62,9 +57,9 @@ public final class WillServer {
     private WillServer() {
     }
 
-    /** {@code player}'s will: the Itsumade's while it is eaten, else the one the questions gave (NONE if not yet). */
+    /** {@code player}'s will: the one the questions gave (NONE if not yet). */
     public static ConquerorWill will(ServerPlayer player) {
-        return RyouServer.itsumade(player) ? ConquerorWill.ITSUMADE : stored(player);
+        return stored(player);
     }
 
     /** The will the questions gave (NONE if not yet), whatever fruit is eaten. */
@@ -81,25 +76,8 @@ public final class WillServer {
         }
     }
 
-    /** Every 40 ticks (server/RyouServer.playerTick, before its colours are checked): the Itsumade eaten or lost, the questions due. */
+    /** Every 40 ticks (server/RyouServer.playerTick, before its colours are checked): the questions due. */
     static void check(ServerPlayer player) {
-        CompoundTag root = ProfileServer.root(player);
-        if (RyouServer.itsumade(player)) {
-            if (!root.m_128471_(ITSU)) {
-                root.m_128379_(ITSU, true);
-            }
-            return;
-        }
-        if (root.m_128471_(ITSU)) {
-            // the owner: "if the fruit is removed they get to repick the haki color in the same question menu"
-            root.m_128473_(ITSU);
-            root.m_128473_(SEED);
-            NEXT.remove(player.m_20148_());
-            if (stored(player) != ConquerorWill.NONE) {
-                root.m_128405_(WILL, 0);
-                player.m_5661_(Component.m_237113_("The Itsumade's will has left you. Your own will is yours to find again."), false);
-            }
-        }
         if (stored(player) == ConquerorWill.NONE && awakened(player) && ProfileServer.of(player).chosen()) {
             long now = player.m_9236_().m_46467_();
             Long next = NEXT.get(player.m_20148_());
@@ -125,19 +103,19 @@ public final class WillServer {
     /** C2SWill: the answers of the sitting {@code seed}, checked and the will worked out from them. */
     public static void answered(ServerPlayer player, int seed, int[] shown) {
         CompoundTag root = ProfileServer.root(player);
-        if (seed == 0 || root.m_128451_(SEED) != seed || RyouServer.itsumade(player) || stored(player) != ConquerorWill.NONE
+        if (seed == 0 || root.m_128451_(SEED) != seed || stored(player) != ConquerorWill.NONE
             || shown.length != WillQuiz.ASKED || !(awakened(player) || FORCED.contains(player.m_20148_()))) {
             return;
         }
         for (int s : shown) {
-            if (s < 0 || s > 2) {
+            if (s < 0 || s >= WillQuiz.ANSWERS) {
                 return;
             }
         }
         set(player, WillQuiz.result(seed, shown));
     }
 
-    /** {@code will} kept as {@code player}'s (GOOD, STRENGTH or KING), its colours told to everyone, the player told. */
+    /** {@code will} kept as {@code player}'s (one of ConquerorWill.CHOSEN), its colours told to everyone, the player told. */
     static void set(ServerPlayer player, ConquerorWill will) {
         CompoundTag root = ProfileServer.root(player);
         root.m_128405_(WILL, will.ordinal());
@@ -148,8 +126,8 @@ public final class WillServer {
         RyouServer.retell(player);
         player.m_5661_(Component.m_237113_("Your Conqueror's will: " + will.title + "."), false);
         player.m_5661_(Component.m_237113_("What drives it: " + String.join("; ", will.deeds) + "."), false);
-        if (RyouServer.itsumade(player)) {
-            player.m_5661_(Component.m_237113_("While the Itsumade is yours, its will rules yours."), false);
+        if (will == ConquerorWill.CONTROL) {
+            player.m_5661_(Component.m_237113_("The Will of Control commands the Gates of Control (the gate key, K by default)."), false);
         }
     }
 
@@ -165,14 +143,10 @@ public final class WillServer {
     }
 
     /** /hp will: the will cleared and the questions asked now (awakened or not: an operator's test). */
-    static boolean open(ServerPlayer player) {
-        if (RyouServer.itsumade(player)) {
-            return false;
-        }
+    static void open(ServerPlayer player) {
         reset(player);
         FORCED.add(player.m_20148_());
         ask(player);
-        return true;
     }
 
     /** /hp will set: {@code will} given without the questions. */

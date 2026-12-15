@@ -16,7 +16,7 @@ import net.minecraft.world.entity.LivingEntity;
  * 4.6.3 (the owner: fruit users in their full forms "don't, like, show signs of taking damage ... Especially the Dragon, Phoenix, the
  * new Etsumade fruit"): the red flash Minecraft lays over a body it has just hurt (and while it dies), for the full forms drawn by our
  * own meshes. Minecraft's renderer takes it from the body's hurt time (LivingEntityRenderer.getOverlayCoords: OverlayTexture v 3 hurt, 10
- * not); the Dragon, Phoenix and Itsumade forms always drew v 10 (no flash). Each form sets whose body it draws ({@link #of}) and lays
+ * not); the Dragon and Phoenix forms always drew v 10 (no flash). Each form sets whose body it draws ({@link #of}) and lays
  * {@link #overlay} on its vertices.
  */
 public final class FormHurt {

@@ -17,7 +17,7 @@ import java.util.Set;
 
 /** 2.1.3: Ryou's glow colours (bright and saturated, any random number gives one) and the bent arm its rim is drawn on. */
 public final class RyouTests {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         palette();
         bend();
         tint();
@@ -31,14 +31,14 @@ public final class RyouTests {
     }
 
     /**
-     * 4.1.1 (the owner: "from now on the conqueror haki color picking is removed and from now on EVERY conqueror haki but the Itsumade
-     * will be red with the core pure black (tubes still)"): one set, red (4.4.9: and the Strength and King wills'), its lightning's body black, found by its rim; its bolts' core
-     * pure black at any brightness; the Itsumade's (and nothing else) not black-cored.
+     * The Conqueror's Haki sets: one per will (haki/HakiColour; never chosen as colours: the will's questions give them), the red first;
+     * the red's lightning body black and its bolts' core pure black at any brightness, no other set black-cored; every set found by its
+     * rim; only the Will of Control's glow fades (its vivid blue into teal-green), and its Ryou glows that teal-green. No fruit gives a
+     * colour of its own any more (server/RyouServer.color reads the will alone).
      */
-    static void hakiColours() {
+    static void hakiColours() throws Exception {
         com.hexhaki.piece.haki.HakiColour[] all = com.hexhaki.piece.haki.HakiColour.values();
-        // 4.4.9 (the owner's Conqueror's wills): the red and the wills' two (never chosen as colours: the will's questions give them)
-        Check.that(all.length == 3 && all[0] == com.hexhaki.piece.haki.HakiColour.RED, "the red and the two other wills' sets");
+        Check.that(all.length == 7 && all[0] == com.hexhaki.piece.haki.HakiColour.RED, "the red and the six other wills' sets");
         com.hexhaki.piece.haki.HakiColour red = com.hexhaki.piece.haki.HakiColour.RED;
         int rr = (red.rim >> 16) & 255;
         int rg = (red.rim >> 8) & 255;
@@ -50,29 +50,27 @@ public final class RyouTests {
         Check.that(Math.max((body >> 16) & 255, Math.max((body >> 8) & 255, body & 255)) <= 40, "the lightning's body black");
         Check.that(com.hexhaki.piece.haki.HakiColour.blackCore(red.rim) && com.hexhaki.piece.haki.HakiColour.blackCore(body)
             && com.hexhaki.piece.haki.HakiColour.blackCore(0xFF000000 | red.rim), "its core pure black (its dark body too)");
-        Check.that(!com.hexhaki.piece.haki.HakiColour.blackCore(com.hexhaki.piece.haki.HakiColour.ITSU_RIM)
-            && !com.hexhaki.piece.haki.HakiColour.blackCore(0xFFE438) && !com.hexhaki.piece.haki.HakiColour.blackCore(0),
-            "the Itsumade's (and no other colour) not black-cored");
-        Check.that(com.hexhaki.piece.haki.HakiColour.glowFor(red.rim) == red.rim, "it glows red");
-        for (String who : new String[] {"Luffy", "Roger", "Kaido", "Zoro", "Shanks", "Whitebeard"}) {
-            Check.that(!red.display.contains(who), red.display + ": no character's name");
-        }
-        // 4.0.4 (the owner: "vivid blue with like green parts to it ... way brighter ... like a fade"): the Itsumade's Haki is its own,
-        // a vivid electric blue at full brightness whose glow fades into teal-green; no set of the menu fades
-        int itsu = com.hexhaki.piece.server.RyouServer.ITSU_COLOR;
-        Check.that(com.hexhaki.piece.haki.HakiColour.fades(itsu) && com.hexhaki.piece.haki.HakiColour.byRim(itsu) == null,
-            "the Itsumade's Haki is its own, fading");
         for (com.hexhaki.piece.haki.HakiColour c : all) {
-            Check.that(!com.hexhaki.piece.haki.HakiColour.fades(c.rim), c.display + ": no fade");
+            Check.that(com.hexhaki.piece.haki.HakiColour.byRim(c.rim) == c, c.display + ": found by its rim");
+            Check.that(c == red || !com.hexhaki.piece.haki.HakiColour.blackCore(c.rim), c.display + ": not black-cored");
+            Check.that(com.hexhaki.piece.haki.HakiColour.fades(c.rim) == (c == com.hexhaki.piece.haki.HakiColour.CONTROL),
+                c.display + ": only the Will of Control's fades");
+            for (String who : new String[] {"Luffy", "Roger", "Kaido", "Zoro", "Shanks", "Whitebeard", "Garp", "Teach", "Kid"}) {
+                Check.that(!c.display.contains(who), c.display + ": no character's name");
+            }
         }
-        int r = (itsu >> 16) & 255;
-        int g = (itsu >> 8) & 255;
-        int b = itsu & 255;
-        Check.that(b == 255 && b > 2 * g && g > r, "the Itsumade's rim a vivid blue at full brightness");
-        int fade = com.hexhaki.piece.haki.HakiColour.ITSU_FADE;
+        Check.that(com.hexhaki.piece.haki.HakiColour.glowFor(red.rim) == red.rim, "it glows red");
+        int control = com.hexhaki.piece.haki.HakiColour.CONTROL.rim;
+        int r = (control >> 16) & 255;
+        int g = (control >> 8) & 255;
+        int b = control & 255;
+        Check.that(b == 255 && b > 2 * g && g > r, "the Will of Control's rim a vivid blue at full brightness");
+        int fade = com.hexhaki.piece.haki.HakiColour.CONTROL_FADE;
         Check.that(((fade >> 8) & 255) > 200 && ((fade >> 8) & 255) > (fade & 255) && (fade & 255) > ((fade >> 16) & 255),
             "it fades into a bright teal-green");
-        Check.that((com.hexhaki.piece.server.RyouServer.ITSU_AURA & 0xFFFFFF) == fade, "its Ryou glow that teal-green");
+        Check.that(com.hexhaki.piece.haki.RyouColour.TEAL_BLUE.band == fade, "its Ryou glow that teal-green");
+        String ryou = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/RyouServer.java"));
+        Check.that(!ryou.contains("Fruit") && !ryou.contains("fruit("), "no fruit decides a player's Haki colours");
     }
 
     /**
@@ -93,8 +91,9 @@ public final class RyouTests {
         com.hexhaki.piece.ui.CreationView.click(state, "pick:0");
         Check.that(state.style.choice() && com.hexhaki.piece.ui.CreationView.click(state, "next"), "the style picked: Set Sail");
         com.hexhaki.piece.haki.RyouColour[] ryous = com.hexhaki.piece.haki.RyouColour.values();
-        String[] names = {"Red & Orange", "Purple & Black", "Green", "Pink", "Red & Yellow", "Blue", "Gold & Yellow", "Pink & Purple"};
-        Check.that(ryous.length == 8, "the owner's seven Ryou colours and the Will of Strength's (4.4.9)");
+        String[] names = {"Red & Orange", "Purple & Black", "Green", "Pink", "Red & Yellow", "Blue", "Gold & Yellow", "Pink & Purple",
+            "Teal & Blue", "White & Silver"};
+        Check.that(ryous.length == 10, "the seven first Ryou colours, the Will of Strength's (4.4.9), Control's and Freedom's (6.2.3)");
         java.util.Set<Integer> bands = new java.util.HashSet<>();
         for (int i = 0; i < ryous.length; i++) {
             Check.that(ryous[i].display.equals(names[i]) && bands.add(ryous[i].band), "named by its colours, its band its own: " + names[i]);

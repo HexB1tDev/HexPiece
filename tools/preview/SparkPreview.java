@@ -30,8 +30,8 @@ public final class SparkPreview {
     }
 
     public static void main(String[] args) throws Exception {
-        if (args.length > 1 && args[1].equals("itsu")) {
-            itsu(new File(args[0]));
+        if (args.length > 1 && args[1].equals("control")) {
+            control(new File(args[0]));
             return;
         }
         if (args.length > 1 && args[1].equals("bagua")) {
@@ -148,31 +148,32 @@ public final class SparkPreview {
         return out;
     }
 
-    /** 3.9.8: a camera of its own (eye, target) when set: the Itsumade's storm seen whole. */
+    /** A camera of its own (eye, target) when set: a storm seen whole. */
     static double[] eyeAt;
     static double[] targetAt;
     /** 4.5.0: each bolt drawn at its own age (the effect's minus its delay), as the game does: the release's waves strike in turn. */
     static boolean ownDelay;
 
     /**
-     * 3.9.8: Thy Death (itsumade/ItsuArt.skyStroke) as the game lets it go: five bolts out of the clouds 34 blocks up onto the ground round
-     * the figure, struck 3 ticks apart, their rims in the Itsumade's Haki (server/RyouServer.ITSU_COLOR); and Enormous Presence's bolts
-     * off the body (ConquerorSparks.wifi, 0.8) onto foes 3 to 8 blocks off.
+     * The Will of Control's lightning judged: five bolts out of the clouds 34 blocks up onto the ground round the figure
+     * (haki/ConquerorStorm.strike), struck 3 ticks apart, their rims in the will's blue fading into teal-green (haki/HakiColour.CONTROL);
+     * and the release's bolts off the body onto foes 3 to 8 blocks off.
      */
-    static void itsu(File out) throws Exception {
+    static void control(File out) throws Exception {
         double[][] spots = {{-6, 0, 12}, {5, 0, 18}, {-14, 0, 22}, {10, 0, 9}, {1, 0, 26}};
         List<Bolt> storm = new ArrayList<>();
         for (int i = 0; i < spots.length; i++) {
             double sx = spots[i][0] + (i % 2 == 0 ? 2.0 : -2.5);
             double sz = spots[i][2] + (i % 3 == 0 ? -1.5 : 2.0);
-            for (Bolt b : com.hexhaki.piece.itsumade.ItsuArt.skyStroke(spots[i][0] - sx, -34.0, spots[i][2] - sz, 100L + i)) {
+            for (Bolt b : com.hexhaki.piece.haki.ConquerorStorm.strike(new double[] {0, 0, 0},
+                new double[] {spots[i][0] - sx, -34.0, spots[i][2] - sz}, 1.0, 0.0F, 100L + i)) {
                 double[] q = b.points.clone();
                 for (int k = 0; k < q.length; k += 3) {
                     q[k] += sx;
                     q[k + 1] += 34.0;
                     q[k + 2] += sz;
                 }
-                storm.add(new Bolt(q, b.widths, com.hexhaki.piece.haki.HakiColour.ITSU_RIM, b.kind, b.delay + i * 3.0F, b.duration, b.crawl, b.seed, b.dance));
+                storm.add(new Bolt(q, b.widths, com.hexhaki.piece.haki.HakiColour.CONTROL_RIM, b.kind, b.delay + i * 3.0F, b.duration, b.crawl, b.seed, b.dance));
             }
         }
         List<Bolt> presence = new ArrayList<>();
@@ -187,7 +188,7 @@ public final class SparkPreview {
                     q[k + 1] += from[1];
                     q[k + 2] += from[2];
                 }
-                presence.add(new Bolt(q, b.widths, com.hexhaki.piece.haki.HakiColour.ITSU_RIM, b.kind, b.delay + i * 4.0F, b.duration, b.crawl, b.seed, b.dance));
+                presence.add(new Bolt(q, b.widths, com.hexhaki.piece.haki.HakiColour.CONTROL_RIM, b.kind, b.delay + i * 4.0F, b.duration, b.crawl, b.seed, b.dance));
             }
         }
         double[] ages = {1, 2.5, 4, 7, 10, 14};

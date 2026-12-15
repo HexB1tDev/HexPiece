@@ -9,8 +9,7 @@
 # See LICENSE, LEGAL.md and CREDITS.md.
 """3.9.6 (the owner: "from now on all devil fruits are now gonna have minecraft sounds, (except explosions and haki related things)"):
 every devil fruit's sound event plays one of Minecraft's own sound events (sounds.json: {"name": "minecraft:...", "type": "event"},
-with a pitch and a volume of its own), never a recording of ours: the Uo (the dragon; the Itsumade borrows its roar and the Gura's
-crack), Pika, Gura, Magu, Hie, Nika (gear and the original's gear5 events), Noro, Supa, Horo, Ito and Mochi fruits. Kept as they
+with a pitch and a volume of its own), never a recording of ours: the Uo (the dragon), Pika, Gura, Magu, Hie, Nika (gear and the original's gear5 events), Noro, Supa, Horo, Ito and Mochi fruits. Kept as they
 are: the explosions (KEEP) and everything not a fruit's (Haki, the Conqueror, the swords, the guns, Iron Fist, the clashes). The
 recordings no event plays any more are deleted (their credits stay in each folder's SOURCES.txt).
 
@@ -31,7 +30,7 @@ KEEP = {"piece.uo.explode", "piece.uo.blast", "piece.uo.form", "piece.pika.explo
 
 # event -> [(minecraft event, volume, pitch), ...] (more than one: the game picks one each time)
 VANILLA = {
-    # the Uo Uo no Mi (the dragon; the Itsumade's scream)
+    # the Uo Uo no Mi (the dragon)
     "piece.uo.roar": [("entity.ender_dragon.growl", 1.0, 0.85)],
     "piece.uo.whoosh": [("entity.ender_dragon.flap", 1.0, 0.9), ("entity.ender_dragon.flap", 1.0, 0.75)],
     "piece.uo.unform": [("entity.illusioner.mirror_move", 1.0, 0.7)],
@@ -167,7 +166,6 @@ MACE = {
 }
 
 
-# 3.9.6: the Itsumade's bones cracking as it changes (it borrowed the Gura's crack: that is breaking glass now)
 # 4.2.4: the Lord of the Coast (5.4.6: npc/SeaBeast): a sea king's voice from the game's own deep ones, pitched down
 LORD = {
     "piece.lord.ambient": [("entity.elder_guardian.ambient", 1.0, 0.55), ("entity.elder_guardian.ambient_land", 1.0, 0.5)],
@@ -211,56 +209,24 @@ KIBBLE = {
     "piece.kibble.love": [("entity.player.levelup", 0.6, 1.6), ("entity.villager.celebrate", 1.0, 1.0)],
 }
 
-ITSU = {
-    # piece.itsu.crack: recorded cracks since (tools/itsumade_sounds.py)
-    # 3.9.7: the passive: it vanishes in black smoke and stands again ten blocks away
-    "piece.itsu.vanish": [("entity.illusioner.mirror_move", 1.0, 0.6), ("entity.enderman.teleport", 1.0, 0.5)],
-    # 3.9.8: Gorosei Stare: the glare fixing on its target (the elder guardian's curse, low), and the target thrown (the warden's boom)
-    "piece.itsu.stare": [("entity.elder_guardian.curse", 1.0, 0.7)],
-    "piece.itsu.thrown": [("entity.warden.sonic_boom", 1.0, 0.85)],
-    # 3.9.9: Hellish Teleport: the menu opened, a gate bound, cleared; the pentagrams forming, humming; the blast up; the landing
-    "piece.itsu.gate_menu": [("block.respawn_anchor.set_spawn", 1.0, 0.7)],
-    "piece.itsu.gate_bind": [("block.respawn_anchor.charge", 1.0, 0.8)],
-    "piece.itsu.gate_clear": [("block.respawn_anchor.deplete", 1.0, 0.8)],
-    "piece.itsu.gate_form": [("block.portal.trigger", 1.0, 0.6)],
-    "piece.itsu.gate_hum": [("block.portal.ambient", 1.0, 0.5)],
-    "piece.itsu.gate_go": [("block.end_portal.spawn", 1.0, 0.7)],
-    "piece.itsu.gate_land": [("block.end_portal.spawn", 1.0, 0.9), ("block.respawn_anchor.deplete", 1.0, 0.6)],
+# 6.2.3: the Gates of Control (server/WillGates): the menu opened, a gate bound, cleared; the seals forming, humming; the blast up; the
+# landing
+GATES = {
+    "piece.will.gate_menu": [("block.respawn_anchor.set_spawn", 1.0, 0.7)],
+    "piece.will.gate_bind": [("block.respawn_anchor.charge", 1.0, 0.8)],
+    "piece.will.gate_clear": [("block.respawn_anchor.deplete", 1.0, 0.8)],
+    "piece.will.gate_form": [("block.portal.trigger", 1.0, 0.6)],
+    "piece.will.gate_hum": [("block.portal.ambient", 1.0, 0.5)],
+    "piece.will.gate_go": [("block.end_portal.spawn", 1.0, 0.7)],
+    "piece.will.gate_land": [("block.end_portal.spawn", 1.0, 0.9), ("block.respawn_anchor.deplete", 1.0, 0.6)],
 }
 
 
-# 4.6.7: the full forms' cries when hurt (FormPain: the owner, item 18, "They don't really demonstrate pain"), in place of a person's
-# grunt (client/FormPainSounds): Kaido's dragon the Ender Dragon's; the Phoenix a screech and a great bird's cry (a parrot's, low);
-# the Itsumade a beast's growl and a low screech
+# 4.6.7: the full forms' cries when hurt (FormPain), in place of a person's grunt (client/FormPainSounds): the dragon the Ender
+# Dragon's; the Phoenix a screech and a great bird's cry (a parrot's, low)
 FORMS = {
     "piece.form.pain_dragon": [("entity.ender_dragon.hurt", 1.0, 0.9)],
     "piece.form.pain_phoenix": [("entity.phantom.hurt", 1.0, 1.1), ("entity.parrot.hurt", 1.0, 0.55)],
-    "piece.form.pain_itsumade": [("entity.ravager.hurt", 1.0, 0.8), ("entity.phantom.hurt", 1.0, 0.6)],
-}
-
-# 5.8.8: the Bakotsu (server/BakoServer): its hooves (a skeleton horse's step, heavy and low), its bite (the evoker's fangs), and the
-# change's black bubble (shared with the Itsumade: FormBubble) welling up and bursting; its cry when hurt (FormPain.BAKOTSU)
-BAKO = {
-    "piece.bako.hoof": [("entity.skeleton_horse.step_water", 1.0, 0.6), ("block.bone_block.step", 1.0, 0.5)],
-    "piece.bako.bite": [("entity.evoker_fangs.attack", 1.0, 0.8), ("entity.skeleton_horse.hurt", 0.6, 0.6)],
-    "piece.form.bubble": [("block.honey_block.slide", 1.0, 0.5), ("entity.slime.squish", 1.0, 0.4)],
-    "piece.form.burst": [("block.amethyst_cluster.break", 1.0, 0.5), ("entity.slime.death", 1.0, 0.45)],
-    "piece.form.pain_bakotsu": [("entity.skeleton_horse.hurt", 1.0, 0.6), ("entity.ravager.hurt", 0.7, 0.7)],
-}
-
-# The SandWorm (server/WormServer): the Warden's own roar, digging, emerging and sonic boom, deep and slow for a colossal worm; sand
-# and gravel for its slither, its ruptures and its tail; its cry when hurt (FormPain.SANDWORM)
-WORM = {
-    "piece.worm.roar": [("entity.warden.roar", 1.0, 0.6), ("entity.ravager.roar", 0.8, 0.5)],
-    "piece.worm.dig": [("entity.warden.dig", 1.0, 0.7), ("block.gravel.break", 1.0, 0.5)],
-    "piece.worm.emerge": [("entity.warden.emerge", 1.0, 0.7), ("entity.generic.explode", 0.8, 0.55)],
-    "piece.worm.bite": [("entity.evoker_fangs.attack", 1.0, 0.55), ("entity.ravager.attack", 1.0, 0.6)],
-    "piece.worm.suck": [("entity.warden.sonic_charge", 1.0, 0.6), ("block.sand.fall", 1.0, 0.5)],
-    "piece.worm.boom": [("entity.warden.sonic_boom", 1.0, 0.6), ("entity.generic.explode", 0.8, 0.6)],
-    "piece.worm.slither": [("block.sand.step", 1.0, 0.5), ("entity.silverfish.step", 0.8, 0.4)],
-    "piece.worm.lash": [("entity.player.attack.sweep", 1.0, 0.5), ("block.sand.break", 1.0, 0.6)],
-    "piece.worm.crack": [("block.basalt.break", 1.0, 0.6), ("block.gravel.break", 1.0, 0.5)],
-    "piece.form.pain_sandworm": [("entity.warden.hurt", 1.0, 0.7), ("entity.silverfish.hurt", 0.6, 0.4)],
 }
 
 
@@ -286,13 +252,13 @@ def main():
     with open(SOUNDS, encoding="utf-8") as h:
         data = json.load(h)
     mine = owned()
-    for name, sounds in (list(VANILLA.items()) + list(MACE.items()) + list(ITSU.items()) + list(LORD.items()) + list(KIBBLE.items())
-                         + list(FORMS.items()) + list(BAKO.items()) + list(WORM.items())):
+    for name, sounds in (list(VANILLA.items()) + list(MACE.items()) + list(GATES.items()) + list(LORD.items()) + list(KIBBLE.items())
+                         + list(FORMS.items())):
         if name in mine:
             continue  # 5.0.2: the owner's own recording now
         old = data.get(name)
-        if old is None and name not in MACE and name not in ITSU and name not in LORD and name not in KIBBLE \
-                and name not in FORMS and name not in BAKO and name not in WORM:
+        if old is None and name not in MACE and name not in GATES and name not in LORD and name not in KIBBLE \
+                and name not in FORMS:
             raise SystemExit("not an event of ours: " + name)
         distance = None
         if old:
@@ -300,8 +266,8 @@ def main():
                 if isinstance(s, dict) and "attenuation_distance" in s:
                     distance = s["attenuation_distance"]
         data[name] = entry(sounds, (old or {}).get("subtitle", "subtitles.hexhaki." + name),
-                           distance or (24 if name in MACE else 48 if name in ITSU else 64 if name in LORD else 16 if name in KIBBLE
-                                       else 32 if name in FORMS or name in BAKO else 48 if name in WORM else None))
+                           distance or (24 if name in MACE else 48 if name in GATES else 64 if name in LORD else 16 if name in KIBBLE
+                                       else 32 if name in FORMS else None))
     # every fruit event either Minecraft's now, or an explosion kept
     for name in data:
         folder = name.split(".")[1] if name.startswith("piece.") else ("nika" if name.startswith("gear5_") else None)

@@ -70,15 +70,6 @@ public final class FruitRanks {
         if (fruit == Fruit.TORI) {
             return Rank.MYTHICAL; // 3.6.9 (the owner: "Mythical Fruit: Tori Tori no Mi, Model: Phoenix")
         }
-        if (fruit == Fruit.ITSU) {
-            return Rank.MYTHICAL; // 3.9.4 (the owner: "New Fruit: Name: ???? Rarity: Mythical Type: Zoan", renamed "Itsumade")
-        }
-        if (fruit == Fruit.BAKO) {
-            return Rank.MYTHICAL; // 5.8.8: the Bakotsu, a Mythical Zoan
-        }
-        if (fruit == Fruit.WORM) {
-            return Rank.MYTHICAL; // the SandWorm, a Mythical Zoan
-        }
         if (fruit == Fruit.SORU) {
             return Rank.LEGENDARY; // 5.2.8 (the owner's input/soru: "Paramecia, Legendary")
         }

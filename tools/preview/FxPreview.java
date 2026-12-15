@@ -273,42 +273,6 @@ public final class FxPreview {
                 UoFire.fireBeam(sink, aim, Double.parseDouble(move[1]), 30 + 40 * c, 2.5 + 11.5 * c, 60 + 100 * c, 7);
             }
             case "hbeam" -> UoFire.fireBeam(sink, aim, Double.parseDouble(move[1]), 30, 1.4, 50, 7);
-            // 3.9.8: the Itsumade's (itsumade/ItsuArt), round the point the shot looks at: iball:radius:time (the hand's ball),
-            // ibeam:age:reach:width (a beam from the hand at 0, 1.38, 0 along +z), iring:radius:width:alpha (flat on the ground),
-            // iwave:k (Gorosei Stare's shockwave rings, the way +z), iclouds:grow (Thy Death's roof at 34 over a 25 block circle),
-            // iburst:k (a bolt's burst on the ground)
-            case "iball" -> com.hexhaki.piece.itsumade.ItsuArt.ball(sink, 0.36 - eye[0], 1.38 - eye[1], 0.8 - eye[2], Double.parseDouble(move[1]),
-                Double.parseDouble(move[2]), 7);
-            case "ibeam" -> com.hexhaki.piece.itsumade.ItsuArt.beam(sink, 0.36 - eye[0], 1.38 - eye[1], 0.8 - eye[2], new double[] {0, 0, 1},
-                Double.parseDouble(move[2]), Double.parseDouble(move[3]), 1.0, Double.parseDouble(move[1]), 7, 2.0);
-            // 5.8.4: ibeamx:age:reach:width:d1,d2,... the beam boring through the ground at those distances along it
-            case "ibeamx" -> {
-                String[] cs = move[4].split(",");
-                double[] cross = new double[cs.length];
-                for (int i = 0; i < cs.length; i++) {
-                    cross[i] = Double.parseDouble(cs[i]);
-                }
-                com.hexhaki.piece.itsumade.ItsuArt.beam(sink, 0.36 - eye[0], 1.38 - eye[1], 0.8 - eye[2], new double[] {0, 0, 1},
-                    Double.parseDouble(move[2]), Double.parseDouble(move[3]), 1.0, Double.parseDouble(move[1]), 7, 2.0, false, cross);
-            }
-            // 5.8.5: isash:presence:flow[:clip[:tick[:dx:dy:dz[:lean:swim]]]] the Itsumade eater's black flame ribbon in fruit mode
-            // (itsumade/ItsuSash) round a body at the middle facing +z, posed by a clip (as NikaShots' nsmoke poses it)
-            case "isash" -> {
-                float presence = Float.parseFloat(move[1]);
-                float flow = Float.parseFloat(move[2]);
-                String clip = move.length > 3 ? move[3] : "gear5_stance";
-                float tick = move.length > 4 ? Float.parseFloat(move[4]) : 10.0F;
-                double[] drift = move.length > 7 ? new double[] {Double.parseDouble(move[5]), Double.parseDouble(move[6]),
-                    Double.parseDouble(move[7])} : new double[3];
-                float lean = move.length > 8 ? Float.parseFloat(move[8]) : 0.0F;
-                boolean swim = move.length > 9 && move[9].equals("1");
-                if (lean == 0.0F) {
-                    float[][] pose = com.hexhaki.piece.client.npc.StylePoser.sample(clip, tick);
-                    com.hexhaki.piece.style.StyleShow.Place place = new com.hexhaki.piece.style.StyleShow.Place(-eye[0], -eye[1], -eye[2], 0.0);
-                    com.hexhaki.piece.horo.AstralArt.left(NikaShots.skin(sink), pose, place);
-                }
-                com.hexhaki.piece.itsumade.ItsuSash.draw(sink, -eye[0], -eye[1], -eye[2], 0.0F, presence, flow, drift, 1.0, lean, swim, false, 3);
-            }
             // 5.8.6: the Bane Bane and Shari Shari limbs (lesser/LimbArt) on a body facing +z, its own limbs hidden:
             // lspring:length[:arm] spring legs hip to sole `length` (the body let down to them), `arm` blocks of spring punch;
             // lwheel:spin:blur[:arm] wheel legs (the Wheel Drive), `arm` 1 for the Wheel Strike's arm; lwball:spin:blur the Wheel Charge
@@ -400,33 +364,11 @@ public final class FxPreview {
                 com.hexhaki.piece.lesser.LesserBursts.draw(out, style, -eye[0], by - eye[1], ahead - eye[2], w[0], w[1], w[2], size, 0xC9D3DD, age, life,
                     w[0] * walked - eye[0], -eye[1], w[2] * walked - eye[2], 7);
             }
-            case "iring" -> com.hexhaki.piece.itsumade.ItsuArt.ring(sink, -eye[0], 0.15 - eye[1], -eye[2], 0, 1, 0, Double.parseDouble(move[1]),
-                Double.parseDouble(move[2]), com.hexhaki.piece.itsumade.ItsuArt.NIGHT, com.hexhaki.piece.itsumade.ItsuArt.INDIGO,
-                Double.parseDouble(move[3]));
-            case "iwave" -> {
-                double k = Double.parseDouble(move[1]);
-                for (int i = 0; i < 3; i++) {
-                    double kk = Math.max(0.0, k - i * 0.12);
-                    if (kk > 0.0) {
-                        com.hexhaki.piece.itsumade.ItsuArt.ring(sink, -eye[0], 1.0 - eye[1], 8.0 + i * 0.7 - eye[2], 0, 0, 1,
-                            0.6 + 4.5 * Math.sqrt(kk), 0.35 * (1.0 - kk) + 0.05, com.hexhaki.piece.itsumade.ItsuArt.INDIGO,
-                            com.hexhaki.piece.itsumade.ItsuArt.GREEN, (1.0 - kk) * 0.8);
-                    }
-                }
-            }
-            case "iclouds" -> com.hexhaki.piece.itsumade.ItsuArt.clouds(sink, -eye[0], 34.0 - eye[1], -eye[2], 31.0, Double.parseDouble(move[1]),
-                0.85 * Double.parseDouble(move[1]), 40.0, 7);
-            case "iburst" -> com.hexhaki.piece.itsumade.ItsuArt.burst(sink, -eye[0], -eye[1], -eye[2], 1.5, Double.parseDouble(move[1]), 20.0, 7);
-            // 4.0.2: ifireball:k:radius (the Yokai Beam's end, on the ground at the point), iball2:radius (the charge, its halo facing +z)
-            case "ifireball" -> com.hexhaki.piece.itsumade.ItsuArt.fireball(sink, -eye[0], 1.0 - eye[1], -eye[2], Double.parseDouble(move[2]),
-                Double.parseDouble(move[1]), 30.0, 7);
-            case "iball2" -> com.hexhaki.piece.itsumade.ItsuArt.ball(sink, 0.36 - eye[0], 1.38 - eye[1], 0.8 - eye[2], Double.parseDouble(move[1]),
-                12.0, 7, 0, 0, 1);
-            // 3.9.9: Hellish Teleport: ipenta:age[:rough] (the pentagram forming on flat or stepped ground round the point),
-            // ipillar:age:down (the black-flame pillar 40 high), iengulf:k (a body swallowed and drawn to the middle 2 off)
-            case "ipenta" -> {
+            // the Gates of Control (haki/GateArt): gseal:age[:rough] (the seal forming on flat or stepped ground round the point),
+            // gpillar:age:down (the pillar of flames 40 high), gengulf:k (a body taken and drawn to the middle 2 off)
+            case "gseal" -> {
                 boolean rough = move.length > 2 && move[2].equals("1");
-                com.hexhaki.piece.itsumade.ItsuArt.Ground ground = (gx, gz) -> {
+                com.hexhaki.piece.haki.GateArt.Ground ground = (gx, gz) -> {
                     if (!rough) {
                         return -eye[1];
                     }
@@ -445,30 +387,29 @@ public final class FxPreview {
                         }
                     }
                 }
-                com.hexhaki.piece.itsumade.ItsuArt.pentagram(sink, ground, -eye[0], -eye[2], Double.parseDouble(move[1]), 1.0, 7);
+                com.hexhaki.piece.haki.GateArt.seal(sink, ground, -eye[0], -eye[2], Double.parseDouble(move[1]), 1.0, 7);
             }
-            case "ipillar" -> com.hexhaki.piece.itsumade.ItsuArt.pillar(sink, -eye[0], -eye[1], 40.0 - eye[1], -eye[2], 1.4,
+            case "gpillar" -> com.hexhaki.piece.haki.GateArt.pillar(sink, -eye[0], -eye[1], 40.0 - eye[1], -eye[2], 1.4,
                 Double.parseDouble(move[1]), 1.0, move.length > 2 && move[2].equals("1"), 7);
-            // 4.0.2: itrip:t:falling (Hellish Teleport's trip t 0..1: up the near pillar, or down the far beam; the body in its flames,
-            // the circle under it)
-            case "itrip" -> {
+            // gtrip:t:falling (a gate's trip t 0..1: up the near pillar, or down the far beam; the body in its flames, the seal under it)
+            case "gtrip" -> {
                 double t = Double.parseDouble(move[1]);
                 boolean falling = move.length > 2 && move[2].equals("1");
                 double ease = t * t * (3.0 - 2.0 * t);
-                double sky = com.hexhaki.piece.server.ItsuGates.SKY;
-                com.hexhaki.piece.itsumade.ItsuArt.Ground flat = (gx, gz) -> -eye[1];
-                com.hexhaki.piece.itsumade.ItsuArt.pentagram(sink, flat, -eye[0], -eye[2], 220.0, 1.0, 7);
+                double sky = com.hexhaki.piece.server.WillGates.SKY;
+                com.hexhaki.piece.haki.GateArt.Ground flat = (gx, gz) -> -eye[1];
+                com.hexhaki.piece.haki.GateArt.seal(sink, flat, -eye[0], -eye[2], 220.0, 1.0, 7);
                 double bodyY = falling ? sky * (1.0 - ease) : sky * ease;
                 if (falling) {
-                    com.hexhaki.piece.itsumade.ItsuArt.pillar(sink, -eye[0], Math.max(0.0, bodyY - 6.0) - eye[1], sky - eye[1], -eye[2], 1.5, t * 50.0,
+                    com.hexhaki.piece.haki.GateArt.pillar(sink, -eye[0], Math.max(0.0, bodyY - 6.0) - eye[1], sky - eye[1], -eye[2], 1.5, t * 50.0,
                         1.0, true, 7);
                 } else {
-                    com.hexhaki.piece.itsumade.ItsuArt.pillar(sink, -eye[0], -eye[1], sky - eye[1], -eye[2], 1.5, t * 50.0, 1.0, false, 7);
+                    com.hexhaki.piece.haki.GateArt.pillar(sink, -eye[0], -eye[1], sky - eye[1], -eye[2], 1.5, t * 50.0, 1.0, false, 7);
                 }
                 com.hexhaki.piece.pika.LightArt.figure(sink, -eye[0], bodyY - eye[1], -eye[2], 0.0, 0.0, 0.0, 1.0, 0);
-                com.hexhaki.piece.itsumade.ItsuArt.engulf(sink, -eye[0], bodyY - eye[1], -eye[2], 1.8, 0.34, null, t * 50.0, 3);
+                com.hexhaki.piece.haki.GateArt.engulf(sink, -eye[0], bodyY - eye[1], -eye[2], 1.8, 0.34, null, t * 50.0, 3);
             }
-            case "iengulf" -> com.hexhaki.piece.itsumade.ItsuArt.engulf(sink, 2.0 - eye[0], -eye[1], -eye[2], 1.8, Double.parseDouble(move[1]),
+            case "gengulf" -> com.hexhaki.piece.haki.GateArt.engulf(sink, 2.0 - eye[0], -eye[1], -eye[2], 1.8, Double.parseDouble(move[1]),
                 new double[] {-eye[0], 0.5 - eye[1], -eye[2]}, 20.0, 7);
             case "blast", "bolt" -> {
                 // a fireball out of the mouth along the look, {age} ticks after it left (3.6 / 3.2 blocks a tick, as UoMoves throws them)
@@ -650,11 +591,7 @@ public final class FxPreview {
                                                     if (!IronShots.shot(sink, eye, move)) { // 3.5.8: Iron Fist's (tools/preview/IronShots)
                                                         if (!SoruShots.shot(sink, eye, move)) { // 5.2.8: the Soru fruit's (tools/preview/SoruShots)
                                                             if (!SixShots.shot(sink, eye, move) && !LegShots.shot(sink, eye, move)) { // Six Powers', Black Leg's
-                                                                if (!KrakenShots.shot(sink, eye, move)) { // 5.6.7: the Kraken's (tools/preview/KrakenShots)
-                                                                    if (!WormShots.shot(sink, eye, move)) { // 6.1.1: the SandWorm's (tools/preview/WormShots)
-                                                                        BakoShots.shot(sink, eye, move); // 6.1.3: the Bakotsu's (tools/preview/BakoShots)
-                                                                    }
-                                                                }
+                                                                KrakenShots.shot(sink, eye, move); // 5.6.7: the Kraken's (tools/preview/KrakenShots)
                                                             }
                                                         }
                                                     }

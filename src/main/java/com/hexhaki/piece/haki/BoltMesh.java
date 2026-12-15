@@ -433,7 +433,7 @@ public final class BoltMesh {
                     double body = Math.max(w[i] * 0.5 * BODY * scale, 1.3 * pixel * dist[i] * fade * tip[i]);
                     rim[i] = body * 1.07 + 1.2 * pixel * dist[i] * fade * tip[i];
                     ink[i] = rim[i] + outline(rim[i], pixel, dist[i], fade) * tip[i];
-                    // 4.0.4 the Itsumade's, 4.1.1 the Conqueror's red (the owner's picture: a thick vivid red glow): wide
+                    // every will's glow thick and wide (the Conqueror's red, the Will of Control's fade): wide
                     // 4.4.9: every will's (the Strength's pink, the King's yellow) as thick as the red's
                     halo[i] = HakiColour.fades(color) || HakiColour.thick(color) ? body * 4.2 + 0.2 * tip[i] : body * 2.3 + 0.12 * tip[i];
                     inkLift[i] = -push(1.0, dist[i]);
@@ -441,11 +441,11 @@ public final class BoltMesh {
                 // 3.6.0: the Haki colour's own glow (Green, Cyan and Black: cyan round a green rim)
                 int glowColor = scale(0xFF000000 | HakiColour.glowFor(color), (0.6 * bright * fade + 0.35 * flash) * shine);
                 if (HakiColour.fades(color)) {
-                    // 4.0.4: the Itsumade's: brighter, its blue fading into teal-green
+                    // the Will of Control's: brighter, its blue fading into teal-green
                     double k = Math.min(1.0, (bright * fade + 0.35 * flash) * Math.max(shine, 0.9));
                     glowFade(p, count, side, ink, halo, scale(0xFF000000 | HakiColour.glowFor(color), k), k, sink);
                 } else if (HakiColour.thick(color)) {
-                    // 4.1.1: the Conqueror's red glow as bright as the Itsumade's (never dimmed under the sky); 4.4.9: every will's
+                    // every will's glow as bright (never dimmed under the sky)
                     double k = Math.min(1.0, (bright * fade + 0.35 * flash) * Math.max(shine, 0.9));
                     glowBand(p, count, side, ink, halo, scale(0xFF000000 | HakiColour.glowFor(color), k), sink);
                 } else {
@@ -492,9 +492,9 @@ public final class BoltMesh {
                 double corePx = core[middleAt] / (pixel * dist[middleAt]);
                 if (halo[middleAt] / (pixel * dist[middleAt]) >= 2.0) {
                     if (fades) {
-                        // 4.0.4: the Itsumade's blue fading into teal-green toward the end
+                        // the Will of Control's blue fading into teal-green toward the end
                         double k = Math.min(1.0, (bright * fade + 0.3 * flash) * Math.max(shine, 0.9));
-                        glowFade(p, count, side, null, halo, scale(0xFF000000 | HakiColour.ITSU_GLOW, k), k, sink);
+                        glowFade(p, count, side, null, halo, scale(0xFF000000 | HakiColour.CONTROL_GLOW, k), k, sink);
                     } else {
                         glow(p, count, side, halo, glowColor, sink);
                     }
@@ -685,8 +685,7 @@ public final class BoltMesh {
     }
 
     /**
-     * 4.1.1 (the owner: "EVERY conqueror haki but the Itsumade will be red with the core pure black (tubes still)"; their picture: black
-     * bolts in a thick vivid red glow): the round tube pure black wherever it faces the eye (no sheen of the colour on its lit side, no
+     * The Conqueror's red (black bolts in a thick vivid red glow): the round tube pure black wherever it faces the eye (no sheen of the colour on its lit side, no
      * glossy highlight on it), the red wrapping its silhouette only, deepest red at the very edge (never toward white); the red glow
      * beyond is the stroke's own.
      */
@@ -1252,9 +1251,8 @@ public final class BoltMesh {
     }
 
     /**
-     * 4.0.4 (the owner: "vivid blue with like green parts to it ... with the greenish tint to it as well, like a fade sort of"): the
-     * Itsumade's glow from {@code inner} (null: the path itself) out to {@code outer}: {@code blue} for the first part of the bolt,
-     * fading into {@link HakiColour#ITSU_FADE} along it toward its end; there, past the blue, a fringe of the teal-green half as wide
+     * The Will of Control's glow from {@code inner} (null: the path itself) out to {@code outer}: {@code blue} for the first part of the bolt,
+     * fading into {@link HakiColour#CONTROL_FADE} along it toward its end; there, past the blue, a fringe of the teal-green half as wide
      * again, so the green comes in as a fade, outward and along, never an outline the whole way. {@code strength} (0 to 1) is the blue's
      * brightness, as the sky lets it show (never under 0.9 of it: "way brighter").
      */
@@ -1266,14 +1264,14 @@ public final class BoltMesh {
         int[] c = S.i(4);
         int none = blue & 0xFF000000;
         double[] m = mitres(p, count, side);
-        int green = scale(0xFF000000 | HakiColour.ITSU_FADE, strength);
+        int green = scale(0xFF000000 | HakiColour.CONTROL_FADE, strength);
         for (int i = 0; i + 1 < count; i++) {
             // along the bolt: blue for its first part, then fading toward the teal-green (most of the way at its end)
             double a0 = smooth(0.4, 1.0, i / (double) (count - 1));
             double a1 = smooth(0.4, 1.0, (i + 1) / (double) (count - 1));
             int c0 = mix(blue, green, 0.85 * a0);
             int c1 = mix(blue, green, 0.85 * a1);
-            int fringe = scale(0xFF000000 | HakiColour.ITSU_FADE, 0.6 * strength * Math.max(a0, a1));
+            int fringe = scale(0xFF000000 | HakiColour.CONTROL_FADE, 0.6 * strength * Math.max(a0, a1));
             for (int s = -1; s <= 1; s += 2) {
                 double in0 = inner == null ? 0.0 : inner[i];
                 double in1 = inner == null ? 0.0 : inner[i + 1];

@@ -11,9 +11,7 @@
 package com.hexhaki.piece;
 
 /**
- * 4.6.7 (the owner, item 18: fruit users in their full forms "don't, like, show signs of taking damage. At least there's no hit markers
- * or anything ... They don't really demonstrate pain right now. Especially the Dragon, Phoenix, the new [Itsumade]"), pure: what a full
- * form does when it is hurt, past 4.6.3's red flash (client/FormHurt). It flinches: rears back at the blow and shakes, easing out over
+ * Pure: what a full form does when it is hurt, past 4.6.3's red flash (client/FormHurt). It flinches: rears back at the blow and shakes, easing out over
  * the hurt time ({@link #flinch}, {@link #shake}); and it cries as the creature it is, not as a person: the human hurt grunt swapped
  * for the form's own (Minecraft's sounds, tools/vanilla_sounds.py FORMS: client/FormPainSounds).
  */
@@ -27,12 +25,7 @@ public final class FormPain {
     /** The forms' cries (sounds.json: Minecraft's own creatures' hurt sounds). */
     public static final String DRAGON = "piece.form.pain_dragon";
     public static final String PHOENIX = "piece.form.pain_phoenix";
-    public static final String ITSUMADE = "piece.form.pain_itsumade";
-    /** 5.8.8: the Bakotsu's. */
-    public static final String BAKOTSU = "piece.form.pain_bakotsu";
-    /** The SandWorm's. */
-    public static final String SANDWORM = "piece.form.pain_sandworm";
-    public static final String[] SOUNDS = {DRAGON, PHOENIX, ITSUMADE, BAKOTSU, SANDWORM};
+    public static final String[] SOUNDS = {DRAGON, PHOENIX};
 
     private FormPain() {
     }

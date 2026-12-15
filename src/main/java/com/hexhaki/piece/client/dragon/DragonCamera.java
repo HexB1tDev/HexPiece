@@ -53,21 +53,6 @@ public final class DragonCamera {
             if (phoenix != null) {
                 return phoenix;
             }
-            // 3.9.4: the Itsumade seen whole (client/itsumade/ItsuFx)
-            Vec3 itsu = com.hexhaki.piece.client.itsumade.ItsuFx.camera(entity, partial);
-            if (itsu != null) {
-                return itsu;
-            }
-            // 5.8.8: the Bakotsu seen whole (client/bakotsu/BakoFx)
-            Vec3 bako = com.hexhaki.piece.client.bakotsu.BakoFx.camera(entity, partial);
-            if (bako != null) {
-                return bako;
-            }
-            // the SandWorm, on its aim's line (client/sandworm/WormFx)
-            Vec3 worm = com.hexhaki.piece.client.sandworm.WormFx.camera(entity, partial);
-            if (worm != null) {
-                return worm;
-            }
             // 3.6.7: Buzz Cut Mochi's camera rising with the lift (client/mochi/MochiFx)
             Vec3 mochi = com.hexhaki.piece.client.mochi.MochiFx.camera(entity, partial);
             if (mochi != null) {

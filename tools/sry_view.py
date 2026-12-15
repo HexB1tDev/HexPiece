@@ -8,7 +8,7 @@
 # NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 # See LICENSE, LEGAL.md and CREDITS.md.
 """4.0.4: a dragon-format model (dragon/DragonModel: versions 1 to 3) drawn at rest from a few sides, flat-lit, its colours and atlas as
-the game gives them, to judge a bake (tools/itsumade_rig_bake.py) before anything poses it.
+the game gives them, to judge a bake before anything poses it.
 
 Usage: python3 tools/sry_view.py model.sry atlas.png out.png [--views front,side,back,top,three] [--size 520]
 """
@@ -83,7 +83,7 @@ VIEWS = {"front": (0.0, 0.0), "three": (35.0, 10.0), "side": (90.0, 0.0), "back"
 def render(parts, atlas, yaw, pitch, size, ss=2):
     """4.0.5: drawn as the game draws it: every quad whole (both its triangles: the tubes' quads are true quads), hidden by a depth
     buffer (not painted back to front: that showed the rows of feathers through each other), each corner its own colour times the
-    atlas, shaded as client/itsumade/ItsuFx shades it (the body by its normal against the light, the fire and the ribbon unshaded),
+    atlas, shaded as the game shades such a body (by its normal against the light, its fire unshaded),
     drawn {ss} times finer and averaged."""
     ay, ap = math.radians(yaw), math.radians(pitch)
     cy, sy, cp, sp = math.cos(ay), math.sin(ay), math.cos(ap), math.sin(ap)

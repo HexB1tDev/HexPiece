@@ -37,7 +37,7 @@ import net.minecraftforge.fml.common.Mod;
  * {@code haki unlock [power]} (its quest chain done: phase 4's gates), {@code op on|off}, {@code style <0-1000>}, {@code alignment};</li>
  * <li>fruit: {@code fruit give <fruit>} (only a fruit the world still has free: ONE OF EACH DEVIL FRUIT PER WORLD), {@code remove},
  * {@code mastery}, {@code respec}, {@code list} (where each fruit is), {@code free <fruit>} (one freed by hand if ever stuck);</li>
- * <li>will: {@code will} (the questions now), {@code will set <good|strength|king>}, {@code will reset};</li>
+ * <li>will: {@code will} (the questions now), {@code will set <good|strength|king|control|freedom|fury|ambition>}, {@code will reset};</li>
  * <li>bounty and honor: {@code bounty <millions>} (pirates), {@code honor <millions>} (Marines), {@code max} (the top of the side, the
  * style mastered), {@code wanted <0-5>}, {@code reset} (the start menu again: gender, flag, style);</li>
  * <li>what nothing else gives: {@code event} (a timed world event), {@code kraken}, {@code dragon} (the legendary bosses), {@code shanks}
@@ -144,7 +144,11 @@ public final class PieceCommands {
             .then(Commands.m_82127_("set")
                 .then(Commands.m_82127_("good").executes(context -> willSet(context, com.hexhaki.piece.haki.ConquerorWill.GOOD)))
                 .then(Commands.m_82127_("strength").executes(context -> willSet(context, com.hexhaki.piece.haki.ConquerorWill.STRENGTH)))
-                .then(Commands.m_82127_("king").executes(context -> willSet(context, com.hexhaki.piece.haki.ConquerorWill.KING))))
+                .then(Commands.m_82127_("king").executes(context -> willSet(context, com.hexhaki.piece.haki.ConquerorWill.KING)))
+                .then(Commands.m_82127_("control").executes(context -> willSet(context, com.hexhaki.piece.haki.ConquerorWill.CONTROL)))
+                .then(Commands.m_82127_("freedom").executes(context -> willSet(context, com.hexhaki.piece.haki.ConquerorWill.FREEDOM)))
+                .then(Commands.m_82127_("fury").executes(context -> willSet(context, com.hexhaki.piece.haki.ConquerorWill.FURY)))
+                .then(Commands.m_82127_("ambition").executes(context -> willSet(context, com.hexhaki.piece.haki.ConquerorWill.AMBITION))))
             .then(Commands.m_82127_("reset").executes(PieceCommands::willReset)));
         // bounty and honor (in millions), the top of the side, the wanted stars, the start menu again
         hp.then(Commands.m_82127_("bounty").requires(OPERATOR).then(Commands.m_82129_("millions", IntegerArgumentType.integer(0, 1_000_000))
@@ -200,7 +204,7 @@ public final class PieceCommands {
         "§f/hp op on|off§7: op mode: no cooldowns, no energy spent, every move and Haki open",
         "§f/hp alignment [-100..100]§7: good or evil",
         "§f/hp fruit give <fruit>§7 (only one the world has free), §fremove§7, §flist§7, §ffree <fruit>",
-        "§f/hp will§7 (the questions now), §f/hp will set good|strength|king§7, §f/hp will reset",
+        "§f/hp will§7 (the questions now), §f/hp will set good|strength|king|control|freedom|fury|ambition§7, §f/hp will reset",
         "§f/hp bounty <millions>§7 (pirates), §f/hp honor <millions>§7 (Marines), §f/hp max§7, §f/hp wanted <0-5>§7, §f/hp reset§7 (the start menu)",
         "§f/hp event [name|stop]§7, §f/hp kraken§7, §f/hp dragon§7, §f/hp shanks§7, §f/hp kibble [count]§7, §f/hp ship forget <player>"};
 
@@ -286,14 +290,11 @@ public final class PieceCommands {
     /** 4.4.9: {@code /hp will}: the will cleared and the questions asked now (awakened or not). */
     static int willAsk(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().m_81375_();
-        if (!WillServer.open(player)) {
-            player.m_5661_(Component.m_237113_("While the Itsumade is yours, its will rules yours: no questions."), false);
-            return 0;
-        }
+        WillServer.open(player);
         return 1;
     }
 
-    /** 4.4.9: {@code /hp will set <good|strength|king>}: that will, without the questions. */
+    /** {@code /hp will set <will>}: that will, without the questions. */
     static int willSet(CommandContext<CommandSourceStack> context, com.hexhaki.piece.haki.ConquerorWill will) throws CommandSyntaxException {
         WillServer.force(context.getSource().m_81375_(), will);
         return 1;

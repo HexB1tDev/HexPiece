@@ -15,7 +15,7 @@ import net.minecraft.world.entity.player.Abilities;
 
 /**
  * 5.3.3 (the owner: "After you ... disable the Thundercloud rider on B ... the player even in survival keeps flying ... instead of
- * stopping the flying, just dropping to the floor"): how a fruit's flight (Zeus ridden, the Phoenix, the Dragon, the Itsumade) is
+ * stopping the flying, just dropping to the floor"): how a fruit's flight (Zeus ridden, the Phoenix, the Dragon) is
  * given back. Until 5.3.2 each remembered whether the player could fly when it began and kept the flight on after it if so: a flight
  * begun in creative (or after another such flight) and ended in survival left the player flying, and the flying itself was never turned
  * off. Now only a flight of the player's own in survival (another mod's) is remembered; creative and spectator keep theirs by their game

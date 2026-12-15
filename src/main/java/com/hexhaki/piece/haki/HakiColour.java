@@ -11,22 +11,30 @@
 package com.hexhaki.piece.haki;
 
 /**
- * The Conqueror's Haki colour. 4.4.9: by the player's will (haki/ConquerorWill: the owner's Good red and black, Strength purple and
- * pink, King gold and yellow; the Itsumade's its own), the rest of this note is history. 3.6.0 let a player choose one of seven on the
- * start menu; 4.1.1 (the owner: "from now on the conqueror
- * haki color picking is removed and from now on EVERY conqueror haki but the Itsumade will be red with the core pure black (tubes
- * still)"; their picture: the anime's clash, black bolts in a thick vivid red glow) leaves one: {@link #RED}, every player's whatever
- * they once chose (server/RyouServer.color), the Itsumade eater's alone its own ({@link #ITSU_RIM}). Three colours: the lightning's body
- * ({@link #body}: 0, black), its rim ({@link #rim}: the player's Ryou colour everywhere it was used: the fists' outline, the slashes,
- * the tinted particles) and its glow ({@link #glow}); its bolts' core pure black ({@link #blackCore}: haki/BoltMesh).
+ * The Conqueror's Haki colour: one set per Conqueror's will (haki/ConquerorWill), decided by the questions (haki/WillQuiz) and never by a
+ * fruit. Three colours: the lightning's body ({@link #body}: 0, black edge-lit in the rim's hue), its rim ({@link #rim}: the player's
+ * Haki colour everywhere it is drawn: the fists' outline, the slashes, the tinted particles) and its glow ({@link #glow}). The red's bolts
+ * have a pure black core ({@link #blackCore}: haki/BoltMesh); the Will of Control's glow fades from blue into teal-green along the bolt
+ * ({@link #fades}). Every set is drawn with the same thick glow and none changes what the Haki does: the wills are equal in power.
  */
 public enum HakiColour {
-    /** Red, the core pure black: every Conqueror's Haki but the Itsumade's (4.4.9: the Will of a Protector's, and before a will). */
+    /** Red, the core pure black: the Will of a Protector's, and every player's before a will is found. */
     RED("Red and Black", 0, 0xFF1A2E, 0xFF1A2E),
-    /** 4.4.9: the Will of Strength's (the owner: "Purple core with pink glow"): a purple core, a hot pink rim and glow. */
+    /** 4.4.9: the Will of Strength's: a purple core, a hot pink rim and glow. */
     STRENGTH("Purple and Pink", 0x5A1AA8, 0xFF4FC8, 0xFF4FC8),
-    /** 4.4.9: the Will of a King's (the owner: "Gold core / Yellow glow"): 3.6.0's Gold and Yellow. */
-    KING("Gold and Yellow", 0xC08410, 0xFFE438, 0xFFE438);
+    /** 4.4.9: the Will of a King's: a gold core, a yellow rim and glow. */
+    KING("Gold and Yellow", 0xC08410, 0xFFE438, 0xFFE438),
+    /**
+     * 6.2.3: the Will of Control's: the vivid electric blue whose glow fades into teal-green ({@link #CONTROL_RIM}, {@link #CONTROL_GLOW},
+     * {@link #CONTROL_FADE}), the body black edge-lit in the blue.
+     */
+    CONTROL("Blue and Teal", 0, 0x3D62FF, 0x4C7CFF),
+    /** 6.2.3: the Will of Freedom's: a white core in a pale silver rim and a cool sky glow, the colour of an awakened, laughing storm. */
+    FREEDOM("White and Silver", 0xF4F7FF, 0xDCE6FF, 0x9EC4FF),
+    /** 6.2.3: the Will of Fury's: a deep crimson core in a blazing orange rim and a red-orange glow, the colour of a fist thrown in anger. */
+    FURY("Crimson & Orange", 0x7A0C02, 0xFF6A1A, 0xFF3C12),
+    /** 6.2.3: the Will of Ambition's: a near-black violet core in a violet rim and a deep indigo glow, the colour of an endless dream. */
+    AMBITION("Violet and Black", 0x16031F, 0x8A3CFF, 0x5B1FD6);
 
     public final String display;
     public final int body;
@@ -40,10 +48,10 @@ public enum HakiColour {
         this.glow = glow;
     }
 
-    /** 4.1.1: every player's Haki colour (ARGB) but an Itsumade eater's. */
+    /** The red as ARGB: the Haki colour of a player with no will yet. */
     public static final int CONQUEROR = 0xFF000000 | 0xFF1A2E;
 
-    /** The set whose rim is {@code rgb} (any alpha), or null (an old random Ryou colour, the Itsumade's). */
+    /** The set whose rim is {@code rgb} (any alpha), or null (an old random Ryou colour). */
     public static HakiColour byRim(int rgb) {
         int c = rgb & 0xFFFFFF;
         for (HakiColour colour : values()) {
@@ -55,8 +63,8 @@ public enum HakiColour {
     }
 
     /**
-     * 4.1.1: whether a bolt of colour {@code rgb} has the pure black core: the Conqueror's red, at any brightness (a body stroke carries
-     * it very dark): its hue brought up to full matches {@link #RED}'s rim (every Conqueror's Haki but the Itsumade's).
+     * Whether a bolt of colour {@code rgb} has the pure black core: the Conqueror's red, at any brightness (a body stroke carries it very
+     * dark): its hue brought up to full matches {@link #RED}'s rim.
      */
     public static boolean blackCore(int rgb) {
         int r = (rgb >> 16) & 255;
@@ -103,18 +111,17 @@ public enum HakiColour {
     }
 
     /**
-     * 4.0.4 (the owner, of the Itsumade's Haki: "clearly vivid blue with like green parts to it ... brighter, like way brighter, and like
-     * with the greenish tint to it as well, like a fade sort of. Like it's that tone of green that I want"): the Itsumade eater's Haki,
-     * no set of the menu's: its rim a vivid electric blue, its glow a brighter blue that fades into a teal-green along the bolt toward
-     * its end and past the blue at its edge ({@link #fades}; haki/BoltMesh).
+     * The Will of Control's colours ({@link #CONTROL}): the rim a vivid electric blue, the glow a brighter blue that fades into a
+     * teal-green along the bolt toward its end and past the blue at its edge ({@link #fades}; haki/BoltMesh), the Ryou glow that
+     * teal-green (haki/RyouColour.TEAL_BLUE).
      */
-    public static final int ITSU_RIM = 0x3D62FF;
-    public static final int ITSU_GLOW = 0x4C7CFF;
-    public static final int ITSU_FADE = 0x2BF0A8;
+    public static final int CONTROL_RIM = 0x3D62FF;
+    public static final int CONTROL_GLOW = 0x4C7CFF;
+    public static final int CONTROL_FADE = 0x2BF0A8;
 
-    /** 4.0.4: whether a rim of {@code rgb} is the Itsumade's (its glow fading into {@link #ITSU_FADE}). */
+    /** Whether a rim of {@code rgb} is the Will of Control's (its glow fading into {@link #CONTROL_FADE}). */
     public static boolean fades(int rgb) {
-        return (rgb & 0xFFFFFF) == ITSU_RIM;
+        return (rgb & 0xFFFFFF) == CONTROL_RIM;
     }
 
     /** The lightning's body colour (RGB) for a rim of {@code rgb}: the set's own, else 0 (black, edge-lit in the rim's hue). */
@@ -126,7 +133,7 @@ public enum HakiColour {
     /** The lightning's glow colour (RGB) for a rim of {@code rgb}: the set's own, else the rim's. */
     public static int glowFor(int rgb) {
         if (fades(rgb)) {
-            return ITSU_GLOW;
+            return CONTROL_GLOW;
         }
         HakiColour colour = byRim(rgb);
         return colour == null ? rgb & 0xFFFFFF : colour.glow;

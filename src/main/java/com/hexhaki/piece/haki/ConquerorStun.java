@@ -14,8 +14,7 @@ import com.hexhaki.piece.Alignment;
 
 /**
  * 2.4.9: who the Conqueror's release fells and for how long, by the releaser's alignment (pure, tested in {@code LightningTests}).
- * 5.5.3 (the owner: "G Hold- No longer kills, none of it, better hit registering, no damage ... NO DAMAGE that includes the itsumade"):
- * no release hurts anyone any more, and every release fells every mob and player in its radius whatever the alignment
+ * 5.5.3: no release hurts anyone any more, and every release fells every mob and player in its radius whatever the alignment
  * (server/ConquerorRelease); the alignment still sets how long. What the owner asked before, kept for the record: The owner: "every mob hit with the lightning from the Conqueror's release is to be fucking felled", then,
  * asked:
  * <ul>

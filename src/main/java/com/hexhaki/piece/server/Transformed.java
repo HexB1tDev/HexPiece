@@ -52,8 +52,7 @@ public final class Transformed {
      * etc)"): whether {@code player} is in a Zoan form (the dragon, Gear 5, the phoenix: from the change to the way back).
      */
     public static boolean zoan(ServerPlayer player) {
-        return transformed(player) || PhoenixServer.phase(player) != com.hexhaki.piece.phoenix.PhoenixForm.HUMAN
-            || ItsuServer.phase(player) != com.hexhaki.piece.itsumade.ItsuForm.HUMAN;
+        return transformed(player) || PhoenixServer.phase(player) != com.hexhaki.piece.phoenix.PhoenixForm.HUMAN;
     }
 
     /**

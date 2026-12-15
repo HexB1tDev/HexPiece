@@ -52,10 +52,10 @@ public final class DragonModel {
         public final byte[] bone;
         public final float[] weight;
         public final int[] quads;
-        /** 3.9.3 (version 2 files: the Itsumade's): each vertex's own colour (r, g, b, 0 to 1), or null (version 1). */
+        /** Version 2 files: each vertex's own colour (r, g, b, 0 to 1), or null (version 1). */
         public final float[] col;
         /**
-         * 4.0.4 (version 3 files: the owner's rigged Itsumade, over a thousand bones): each vertex's four bones as 16-bit ids (read these,
+         * Version 3 files (rigged models of over a thousand bones): each vertex's four bones as 16-bit ids (read these,
          * not {@link #bone}, when they are there; {@link #bone} holds only their low bytes); null for versions 1 and 2.
          */
         public short[] bone16;
@@ -145,7 +145,7 @@ public final class DragonModel {
         if (magic[0] != 'S' || magic[1] != 'R' || magic[2] != 'Y' || magic[3] != '1') {
             throw new IOException("not a dragon model");
         }
-        // 3.9.3: version 2 (tools/itsumade_bake.py) adds a colour to every vertex (three bytes after its weights)
+        // version 2 adds a colour to every vertex (three bytes after its weights)
         int version = in.readInt();
         if (version < 1 || version > 3) {
             throw new IOException("not a dragon model (version " + version + ")");

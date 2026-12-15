@@ -255,7 +255,7 @@ public final class BossTests {
         // 5.8.7 (the owner's labelled sounds and themes): the roars are the owner's own files, levelled, never made up; the themes loop
         // streamed while their boss lives (client/boss/BossTheme)
         for (String[] roar : new String[][] {{"piece.kraken.roar", "boss/kraken_roar"}, {"piece.dragon.roar", "boss/pyrrhax_roar_1"},
-            {"piece.dragon.roar", "boss/pyrrhax_roar_2"}, {"piece.itsu.roar", "boss/itsumade_roar"}}) {
+            {"piece.dragon.roar", "boss/pyrrhax_roar_2"}}) {
             Check.that(sounds.contains("\"" + roar[0] + "\"") && sounds.contains("\"hexhaki:piece/" + roar[1] + "\""), "the owner's roar: " + roar[1]);
             Check.that(Files.size(Path.of("src/main/resources/assets/hexhaki/sounds/piece/" + roar[1] + ".ogg")) > 10_000, "its file: " + roar[1]);
         }
@@ -549,8 +549,6 @@ public final class BossTests {
         {"server/Clashes.java", "static void stagger(", "staggered"},
         {"server/Finishers.java", "static boolean eligible(", "held under a finisher"},
         {"server/GiantHold.java", "public static void grabbed(", "held in the Giant's fist"},
-        {"server/WormBelly.java", "static LivingEntity swallow(", "swallowed"},
-        {"server/WormMoves.java", "static void stun(", "stunned by the worm"},
         {"server/NoroSlow.java", "public static boolean slow(", "slowed by the Noro beam"},
         {"server/PikaMoves.java", "public boolean tick(long now) {\n            if (!this.body.m_6084_() || this.body.m_9236_() != this.level ||",
             "launched (Dawn Pistol, the Giant's throw, Dawn Whip, the Light fruit, Gura)"},
@@ -562,11 +560,8 @@ public final class BossTests {
         {"server/PhoenixMoves.java", "this.seized = body;", "seized by Hawk Rush"},
         {"server/ItoMoves.java", "static void parasite(", "puppeted by Parasite"},
         {"server/ItoMoves.java", "caught = com.hexhaki.piece.boss.BossGuard", "lifted by the awakening's tentacles"},
-        {"server/ItsuGates.java", "void swallow()", "taken through a gate"},
-        {"server/ItsuMoves.java", "s.carried = best;", "carried off in the talons"},
-        {"server/ItsuMoves.java", "p.seized = p.target;", "seized in the plunge"},
+        {"server/WillGates.java", "void swallow()", "taken through a gate"},
         {"server/IronFist.java", "static void uppercut(", "flown up by Blue Hole"},
-        {"server/BakoMoves.java", "void grasp(", "gripped by the hands of the dead"},
         {"server/RubberChaos.java", "static void throwBody(", "flung by the rubber"},
         {"server/HoroMoves.java", "static void despair(", "felled in despair"},
         {"client/fx/BlowFx.java", "public static void felt(", "drawn reeling from a blow"},
@@ -625,7 +620,7 @@ public final class BossTests {
             Pattern.compile("(\\w+)\\.m_7998_\\("), // made to ride
             Pattern.compile("new (?:com\\.hexhaki\\.piece\\.network\\.)?S2C(?:Lock|Hold)\\(()"), // a player's keys held
             Pattern.compile("HieFreeze\\.(?:freeze|frost)\\(()")}; // frozen
-        Set<String> self = Set.of("this", "super", "player", "self", "user", "owner", "caster", "p", "worm", "shooter", "attacker", "source",
+        Set<String> self = Set.of("this", "super", "player", "self", "user", "owner", "caster", "p", "shooter", "attacker", "source",
             "rider", "eater", "mount", "npc", "");
         Set<String> guarded = new java.util.TreeSet<>();
         try (var files = Files.walk(Path.of(SRC))) {
@@ -659,6 +654,7 @@ public final class BossTests {
         for (String rel : UNHELD.keySet()) {
             Check.that(Files.exists(Path.of(SRC + rel)), "UNHELD names a file that exists: " + rel);
         }
-        Check.that(guarded.size() >= 15, "the holds that ask the guard: " + guarded);
+        // 6.2.3: fourteen since the yokai fruits went (their swallow, stun, gates, talons and grasp)
+        Check.that(guarded.size() >= 13, "the holds that ask the guard: " + guarded);
     }
 }

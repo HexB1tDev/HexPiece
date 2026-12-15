@@ -2117,106 +2117,8 @@
       }
     ]
   },
-  "piece.itsu.crack": {
-    "subtitle": "subtitles.hexhaki.piece.itsu.crack",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/itsu/crack_1",
-        "attenuation_distance": 48
-      },
-      {
-        "name": "hexhaki:piece/itsu/crack_2",
-        "attenuation_distance": 48
-      },
-      {
-        "name": "hexhaki:piece/itsu/crack_3",
-        "attenuation_distance": 48
-      },
-      {
-        "name": "hexhaki:piece/itsu/crack_4",
-        "attenuation_distance": 48
-      },
-      {
-        "name": "hexhaki:piece/itsu/crack_5",
-        "attenuation_distance": 48
-      },
-      {
-        "name": "hexhaki:piece/itsu/crack_6",
-        "attenuation_distance": 48
-      },
-      {
-        "name": "hexhaki:piece/itsu/crack_7",
-        "attenuation_distance": 48
-      },
-      {
-        "name": "hexhaki:piece/itsu/crack_8",
-        "attenuation_distance": 48
-      }
-    ]
-  },
-  "piece.itsu.ignite": {
-    "subtitle": "subtitles.hexhaki.piece.itsu.ignite",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/itsu/ignite",
-        "attenuation_distance": 64
-      }
-    ]
-  },
-  "piece.itsu.douse": {
-    "subtitle": "subtitles.hexhaki.piece.itsu.douse",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/itsu/douse",
-        "attenuation_distance": 48
-      }
-    ]
-  },
-  "piece.itsu.vanish": {
-    "subtitle": "subtitles.hexhaki.piece.itsu.vanish",
-    "sounds": [
-      {
-        "name": "minecraft:entity.illusioner.mirror_move",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
-        "attenuation_distance": 48
-      },
-      {
-        "name": "minecraft:entity.enderman.teleport",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5,
-        "attenuation_distance": 48
-      }
-    ]
-  },
-  "piece.itsu.stare": {
-    "subtitle": "subtitles.hexhaki.piece.itsu.stare",
-    "sounds": [
-      {
-        "name": "minecraft:entity.elder_guardian.curse",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "attenuation_distance": 48
-      }
-    ]
-  },
-  "piece.itsu.thrown": {
-    "subtitle": "subtitles.hexhaki.piece.itsu.thrown",
-    "sounds": [
-      {
-        "name": "minecraft:entity.warden.sonic_boom",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.85,
-        "attenuation_distance": 48
-      }
-    ]
-  },
-  "piece.itsu.gate_menu": {
-    "subtitle": "subtitles.hexhaki.piece.itsu.gate_menu",
+  "piece.will.gate_menu": {
+    "subtitle": "subtitles.hexhaki.piece.will.gate_menu",
     "sounds": [
       {
         "name": "minecraft:block.respawn_anchor.set_spawn",
@@ -2227,8 +2129,8 @@
       }
     ]
   },
-  "piece.itsu.gate_bind": {
-    "subtitle": "subtitles.hexhaki.piece.itsu.gate_bind",
+  "piece.will.gate_bind": {
+    "subtitle": "subtitles.hexhaki.piece.will.gate_bind",
     "sounds": [
       {
         "name": "minecraft:block.respawn_anchor.charge",
@@ -2239,8 +2141,8 @@
       }
     ]
   },
-  "piece.itsu.gate_clear": {
-    "subtitle": "subtitles.hexhaki.piece.itsu.gate_clear",
+  "piece.will.gate_clear": {
+    "subtitle": "subtitles.hexhaki.piece.will.gate_clear",
     "sounds": [
       {
         "name": "minecraft:block.respawn_anchor.deplete",
@@ -2251,8 +2153,8 @@
       }
     ]
   },
-  "piece.itsu.gate_form": {
-    "subtitle": "subtitles.hexhaki.piece.itsu.gate_form",
+  "piece.will.gate_form": {
+    "subtitle": "subtitles.hexhaki.piece.will.gate_form",
     "sounds": [
       {
         "name": "minecraft:block.portal.trigger",
@@ -2263,8 +2165,8 @@
       }
     ]
   },
-  "piece.itsu.gate_hum": {
-    "subtitle": "subtitles.hexhaki.piece.itsu.gate_hum",
+  "piece.will.gate_hum": {
+    "subtitle": "subtitles.hexhaki.piece.will.gate_hum",
     "sounds": [
       {
         "name": "minecraft:block.portal.ambient",
@@ -2275,8 +2177,8 @@
       }
     ]
   },
-  "piece.itsu.gate_go": {
-    "subtitle": "subtitles.hexhaki.piece.itsu.gate_go",
+  "piece.will.gate_go": {
+    "subtitle": "subtitles.hexhaki.piece.will.gate_go",
     "sounds": [
       {
         "name": "minecraft:block.end_portal.spawn",
@@ -2287,8 +2189,8 @@
       }
     ]
   },
-  "piece.itsu.gate_land": {
-    "subtitle": "subtitles.hexhaki.piece.itsu.gate_land",
+  "piece.will.gate_land": {
+    "subtitle": "subtitles.hexhaki.piece.will.gate_land",
     "sounds": [
       {
         "name": "minecraft:block.end_portal.spawn",
@@ -2528,25 +2430,6 @@
         "type": "event",
         "volume": 1.0,
         "pitch": 0.55,
-        "attenuation_distance": 32
-      }
-    ]
-  },
-  "piece.form.pain_itsumade": {
-    "subtitle": "subtitles.hexhaki.piece.form.pain_itsumade",
-    "sounds": [
-      {
-        "name": "minecraft:entity.ravager.hurt",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.8,
-        "attenuation_distance": 32
-      },
-      {
-        "name": "minecraft:entity.phantom.hurt",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
         "attenuation_distance": 32
       }
     ]
@@ -4094,15 +3977,6 @@
       }
     ]
   },
-  "piece.itsu.roar": {
-    "subtitle": "subtitles.hexhaki.piece.itsu.roar",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/boss/itsumade_roar",
-        "attenuation_distance": 64
-      }
-    ]
-  },
   "piece.boss.theme_pyrrhax": {
     "subtitle": "subtitles.hexhaki.piece.boss.theme_pyrrhax",
     "sounds": [
@@ -4118,300 +3992,6 @@
       {
         "name": "hexhaki:piece/theme/kraken",
         "stream": true
-      }
-    ]
-  },
-  "piece.bako.hoof": {
-    "subtitle": "subtitles.hexhaki.piece.bako.hoof",
-    "sounds": [
-      {
-        "name": "minecraft:entity.skeleton_horse.step_water",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
-        "attenuation_distance": 32
-      },
-      {
-        "name": "minecraft:block.bone_block.step",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5,
-        "attenuation_distance": 32
-      }
-    ]
-  },
-  "piece.bako.bite": {
-    "subtitle": "subtitles.hexhaki.piece.bako.bite",
-    "sounds": [
-      {
-        "name": "minecraft:entity.evoker_fangs.attack",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.8,
-        "attenuation_distance": 32
-      },
-      {
-        "name": "minecraft:entity.skeleton_horse.hurt",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 0.6,
-        "attenuation_distance": 32
-      }
-    ]
-  },
-  "piece.form.bubble": {
-    "subtitle": "subtitles.hexhaki.piece.form.bubble",
-    "sounds": [
-      {
-        "name": "minecraft:block.honey_block.slide",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5,
-        "attenuation_distance": 32
-      },
-      {
-        "name": "minecraft:entity.slime.squish",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.4,
-        "attenuation_distance": 32
-      }
-    ]
-  },
-  "piece.form.burst": {
-    "subtitle": "subtitles.hexhaki.piece.form.burst",
-    "sounds": [
-      {
-        "name": "minecraft:block.amethyst_cluster.break",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5,
-        "attenuation_distance": 32
-      },
-      {
-        "name": "minecraft:entity.slime.death",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.45,
-        "attenuation_distance": 32
-      }
-    ]
-  },
-  "piece.form.pain_bakotsu": {
-    "subtitle": "subtitles.hexhaki.piece.form.pain_bakotsu",
-    "sounds": [
-      {
-        "name": "minecraft:entity.skeleton_horse.hurt",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
-        "attenuation_distance": 32
-      },
-      {
-        "name": "minecraft:entity.ravager.hurt",
-        "type": "event",
-        "volume": 0.7,
-        "pitch": 0.7,
-        "attenuation_distance": 32
-      }
-    ]
-  },
-  "piece.bako.roar": {
-    "subtitle": "subtitles.hexhaki.piece.bako.roar",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/boss/bakotsu_roar",
-        "attenuation_distance": 64
-      }
-    ]
-  },
-  "piece.worm.roar": {
-    "subtitle": "subtitles.hexhaki.piece.worm.roar",
-    "sounds": [
-      {
-        "name": "minecraft:entity.warden.roar",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
-        "attenuation_distance": 48
-      },
-      {
-        "name": "minecraft:entity.ravager.roar",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 0.5,
-        "attenuation_distance": 48
-      }
-    ]
-  },
-  "piece.worm.dig": {
-    "subtitle": "subtitles.hexhaki.piece.worm.dig",
-    "sounds": [
-      {
-        "name": "minecraft:entity.warden.dig",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "attenuation_distance": 48
-      },
-      {
-        "name": "minecraft:block.gravel.break",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5,
-        "attenuation_distance": 48
-      }
-    ]
-  },
-  "piece.worm.emerge": {
-    "subtitle": "subtitles.hexhaki.piece.worm.emerge",
-    "sounds": [
-      {
-        "name": "minecraft:entity.warden.emerge",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "attenuation_distance": 48
-      },
-      {
-        "name": "minecraft:entity.generic.explode",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 0.55,
-        "attenuation_distance": 48
-      }
-    ]
-  },
-  "piece.worm.bite": {
-    "subtitle": "subtitles.hexhaki.piece.worm.bite",
-    "sounds": [
-      {
-        "name": "minecraft:entity.evoker_fangs.attack",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.55,
-        "attenuation_distance": 48
-      },
-      {
-        "name": "minecraft:entity.ravager.attack",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
-        "attenuation_distance": 48
-      }
-    ]
-  },
-  "piece.worm.suck": {
-    "subtitle": "subtitles.hexhaki.piece.worm.suck",
-    "sounds": [
-      {
-        "name": "minecraft:entity.warden.sonic_charge",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
-        "attenuation_distance": 48
-      },
-      {
-        "name": "minecraft:block.sand.fall",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5,
-        "attenuation_distance": 48
-      }
-    ]
-  },
-  "piece.worm.boom": {
-    "subtitle": "subtitles.hexhaki.piece.worm.boom",
-    "sounds": [
-      {
-        "name": "minecraft:entity.warden.sonic_boom",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
-        "attenuation_distance": 48
-      },
-      {
-        "name": "minecraft:entity.generic.explode",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 0.6,
-        "attenuation_distance": 48
-      }
-    ]
-  },
-  "piece.worm.slither": {
-    "subtitle": "subtitles.hexhaki.piece.worm.slither",
-    "sounds": [
-      {
-        "name": "minecraft:block.sand.step",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5,
-        "attenuation_distance": 48
-      },
-      {
-        "name": "minecraft:entity.silverfish.step",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 0.4,
-        "attenuation_distance": 48
-      }
-    ]
-  },
-  "piece.worm.lash": {
-    "subtitle": "subtitles.hexhaki.piece.worm.lash",
-    "sounds": [
-      {
-        "name": "minecraft:entity.player.attack.sweep",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5,
-        "attenuation_distance": 48
-      },
-      {
-        "name": "minecraft:block.sand.break",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
-        "attenuation_distance": 48
-      }
-    ]
-  },
-  "piece.worm.crack": {
-    "subtitle": "subtitles.hexhaki.piece.worm.crack",
-    "sounds": [
-      {
-        "name": "minecraft:block.basalt.break",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
-        "attenuation_distance": 48
-      },
-      {
-        "name": "minecraft:block.gravel.break",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5,
-        "attenuation_distance": 48
-      }
-    ]
-  },
-  "piece.form.pain_sandworm": {
-    "subtitle": "subtitles.hexhaki.piece.form.pain_sandworm",
-    "sounds": [
-      {
-        "name": "minecraft:entity.warden.hurt",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "attenuation_distance": 48
-      },
-      {
-        "name": "minecraft:entity.silverfish.hurt",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 0.4,
-        "attenuation_distance": 48
       }
     ]
   },

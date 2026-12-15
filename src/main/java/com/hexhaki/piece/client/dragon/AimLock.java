@@ -37,8 +37,8 @@ public final class AimLock {
     private static float pitch;
     private static int left;
     /**
-     * After 4.8.2 (the Itsumade's Calamity Sweep: "once it fires you can steer it (slowly)"): how far the held view may follow the mouse
-     * each tick (degrees; 0: held fast, every other beam), and where the mouse would have it.
+     * How far the held view may follow the mouse each tick (degrees; 0: held fast, as every beam is now), and where the mouse would have
+     * it.
      */
     private static float rate;
     private static float wantYaw;
@@ -61,18 +61,6 @@ public final class AimLock {
         wantYaw = aimYaw;
         wantPitch = aimPitch;
         hold(self);
-    }
-
-    /**
-     * After 4.8.2: as {@link #beam}, but the view follows the mouse at most {@code degreesPerTick} (the body still held): the server's beam
-     * turns after the look as slowly (server/UoMoves.Beam.sweep).
-     */
-    public static void sweep(int user, float aimYaw, float aimPitch, int ticks, float degreesPerTick) {
-        beam(user, aimYaw, aimPitch, ticks);
-        LocalPlayer self = Minecraft.m_91087_().f_91074_;
-        if (self != null && self.m_19879_() == user) {
-            rate = degreesPerTick;
-        }
     }
 
     /** {@code user}'s beam ended early (the server's FIRE_BEAM_OFF). */

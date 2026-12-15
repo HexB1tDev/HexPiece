@@ -19,7 +19,7 @@ import net.minecraft.world.entity.Entity;
  * never while they only wade or swim on top. Every place the sea's weakness is decided asks here:
  * <ul>
  * <li>the original's FruitServer.inSea (PiecePatch's VIRTUAL_REDIRECTS: server/PikaMoves.inWater), and with it everything that asks it:
- * the original's sinking, slowness and weakness and its moves cancelled, and HexPiece's own fruits (the Phoenix, the Itsumade and the
+ * the original's sinking, slowness and weakness and its moves cancelled, and HexPiece's own fruits (the Phoenix and the
  * Dragon forms taken by the sea, Soru, Napoleon, Ikoku, the Block Homie);</li>
  * <li>the fruits' own movement that refused water: the Ito Sky Road (its start and its end, server/ItoMoves and client/FruitKeyN), the
  * Phoenix taking wing (client/FruitKeyN) and Gear Five's air jumps (client/gear/NikaJumpClient).</li>

@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.2.2"
+VERSION = "6.2.3"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -199,15 +199,8 @@ NEW_PREFIXES = (
     "assets/hexhaki/dragon/",
     # 3.6.8: the owner's phoenix (tools/phoenix_bake.py: input/marco_phoenix.zip baked)
     "assets/hexhaki/phoenix/",
-    "assets/hexhaki/itsumade/",
-    # 5.8.8: the Bakotsu (tools/bakotsu_bake.py: input/bakotsu baked; its icon tools/bako_icon.py)
-    "assets/hexhaki/bakotsu/",
-    "assets/hexhaki/models/item/bako_bako_no_mi.json", "assets/hexhaki/textures/item/bako_bako_no_mi.png",
-    # the SandWorm (tools/sandworm_bake.py: input/sandworm baked; its icon tools/worm_icon.py)
-    "assets/hexhaki/sandworm/",
     # 6.1.9: HexB1tDev's wildlife (tools/animals_bake.py: input/animals baked into GeckoLib's own files)
     "assets/hexhaki/geo/wild/", "assets/hexhaki/animations/wild/", "assets/hexhaki/textures/entity/wild/",
-    "assets/hexhaki/models/item/worm_worm_no_mi.json", "assets/hexhaki/textures/item/worm_worm_no_mi.png",
     # 4.9.5: the owner's fleet (input/fleet/HexPiece_Modular_Fleet.zip, packed by fleet_pack()): the ships' GeckoLib models, clips and
     # atlases, their definitions, the spawn items' models, and HexPiece's own Mixin config (com/hexhaki/piece/mixin)
     "assets/hexpiece/",
@@ -280,9 +273,6 @@ NEW_PREFIXES = (
     # 4.2.6: the Love Kibble (tools/kibble_icon.py)
     "assets/hexhaki/models/item/love_kibble.json",
     "assets/hexhaki/textures/item/love_kibble.png",
-    # 3.9.4: the Itsumade's item
-    "assets/hexhaki/models/item/itsu_itsu_no_mi.json",
-    "assets/hexhaki/textures/item/itsu_itsu_no_mi.png",
     KATANA_MESHES,
     KATANA_TEXTURES,
     KATANA_MODELS,
@@ -616,7 +606,6 @@ OWNER_LOGOS = {
     "Hito_Hito_No_Mi.png": "assets/hexhaki/textures/item/nika_fruit.png",
     "magu_magu_no_mi.png": "assets/hexhaki/textures/item/magu_magu_no_mi.png",
     "pika_pika_no_mi.png": "assets/hexhaki/textures/item/pika_pika_no_mi.png",
-    "Itsumade.png": "assets/hexhaki/textures/item/itsu_itsu_no_mi.png",
     "ito_ito_no_mi.png": "assets/hexhaki/textures/item/ito_ito_no_mi.png",
     "mochi_mochi_no_mi.png": "assets/hexhaki/textures/item/mochi_mochi_no_mi.png",
     "noro_noro_no_mi.png": "assets/hexhaki/textures/item/noro_noro_no_mi.png",
@@ -1648,6 +1637,27 @@ def check_imu():
         raise RuntimeError(f"The Imu fruit is still named in the jar ({len(found)}): {found[:20]}")
 
 
+# 6.2.3: the yokai fruits (the Itsumade, the Bakotsu and the SandWorm) are gone for good: their fruits, forms, moves, models, textures,
+# clips, sounds, items and names were all removed, and nothing in the jar may name them again. Their gate teleport lives on as the Will
+# of Control's Gates of Control (server/WillGates), named for the will.
+YOKAI = re.compile(rb"(?i)itsumade|itsu_|itsu\.|bakotsu|bako_|bako\.|sandworm|sand worm|worm_worm|yokai|\b(Itsu|Bako|Worm)[A-Z][A-Za-z]*")
+
+
+def check_yokai():
+    found = []
+    with zipfile.ZipFile(OUTPUT) as jar:
+        for name in jar.namelist():
+            if YOKAI.search(name.encode("utf-8")):
+                found.append(f"{name} (its name)")
+            if name.endswith((".png", ".ogg", ".hkm", ".sry")):
+                continue  # binary
+            hit = YOKAI.search(jar.read(name))
+            if hit:
+                found.append(f"{name}: {hit.group(0).decode('utf-8', 'replace')}")
+    if found:
+        raise RuntimeError(f"The yokai fruits are still in the jar ({len(found)}): {found[:20]}")
+
+
 # The owner, on the originals' broken frames: "dont you ever pass shit like this". Every packed animation is linted (tools/anim.py, which
 # reproduces PlayerAnimator + bendy-lib as verified in HexGhoul): no head off the neck, torso off the hips, arm off the shoulder or forearm
 # through the head. The only exceptions are listed with why.
@@ -1923,6 +1933,7 @@ def main():
     check_impact_fields()
     check_imu()
     check_leopard()
+    check_yokai()
     check_old_ships()
     check_old_lord()
     check_animations()

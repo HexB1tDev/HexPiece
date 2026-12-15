@@ -191,13 +191,6 @@ public final class PiecePatch implements Opcodes {
         "A Mythical Zoan that makes its eater a phoenix: a great bird made of blue fire, whose flames heal its every wound. Marco the"
             + " Phoenix's fruit."};
     /**
-     * 3.9.4: the Itsumade (the owner: "New Fruit: Name: ???? Rarity: Mythical Type: Zoan", then "Fruit "????" Renamed to "Itsumade""):
-     * a Mythical Zoan, Saint Marcus Mars'.
-     */
-    static final String[] ITSU = {"itsu", "Itsumade", "Itsumade", "8A2BE2",
-        "A Mythical Zoan that makes its eater the Itsumade: a monstrous bird of the old tales with a long serpent's tail, its fire alive"
-            + " and a ribbon of black flame about it. Saint Marcus Mars' fruit."};
-    /**
      * 5.0.7 (the owner's rework file: "Add the following common and uncommon Devil Fruits to introduce more variety ... considerably
      * weaker than legendary fruits"): the Kiro Kiro, Sube Sube, Bane Bane and Bomu Bomu no Mi, Paramecia all (their kits server/KiroKit,
      * SubeKit, BaneKit, BomuKit; their passives server/Lesser).
@@ -232,14 +225,6 @@ public final class PiecePatch implements Opcodes {
     static final String[] SORU = {"soru", "Soru Soru no Mi", "Soul", "7A2BC9",
         "A Paramecia that lets its eater reach into others and tear out their souls, and give souls to things to make Homies of them: a"
             + " sun of fire, a thundercloud and a hat that becomes a sword. Charlotte Linlin's fruit, Big Mom's."};
-    /** 5.8.8: the Bakotsu, a Mythical Zoan (server/BakoKit, bakotsu/BakoForm, client/bakotsu/BakoFx). */
-    static final String[] BAKO = {"bako", "Bakotsu", "Bakotsu", "8A3FD8",
-        "A Mythical Zoan that makes its eater the Bakotsu: a skeletal horse of the frozen underworld, wreathed in black spirit-smoke,"
-            + " its hooves leaving frost and its breath the cold of the grave. Saint Ethanbaron V. Nusjuro's fruit."};
-    /** The SandWorm, a Mythical Zoan (server/WormKit, sandworm/WormForm, client/sandworm/WormFx). */
-    static final String[] WORM = {"worm", "SandWorm", "SandWorm", "C8963E",
-        "A Mythical Zoan that makes its eater the SandWorm: a colossal worm of the abyss that swims through the ground as through water,"
-            + " its maw a vortex that swallows all in front of it and its coming up out of the earth a cataclysm."};
     /** 3.3.5: the Supa Supa no Mi (the owner: "Supa Supa No Mi (UnCommon)"): a Paramecia, Daz Bones' (Mr. 1). */
     static final String[] SUPA = {"supa", "Supa Supa no Mi", "Blade", "8FB3DA",
         "A Paramecia that turns any part of its eater's body into steel blades: arms, fingers, feet, the whole body, hard enough that no"
@@ -1078,18 +1063,16 @@ public final class PiecePatch implements Opcodes {
         // 3.1.9 (the owner: "Can you create the ice fruit, the Aokiji one?"): the Hie Hie no Mi joins after it (ordinal 5); 3.3.4: the
         // Noro Noro no Mi (ordinal 6); 3.3.5: the Supa Supa no Mi (ordinal 7); 3.3.6: the Horo Horo no Mi (ordinal 8); 3.3.7: the Ito Ito
         // no Mi (ordinal 9); 3.5.5: the Mochi Mochi no Mi (ordinal 10)
-        // 3.6.9: the Tori Tori no Mi, Model: Phoenix (ordinal 11); 3.9.4: the Itsumade (ordinal 12, free since the Leopard is gone: a
-        // saved Leopard was read by its id, "neko", which no fruit has now)
+        // 3.6.9: the Tori Tori no Mi, Model: Phoenix (ordinal 11). A fruit is saved by its id (Fruit.byId), never its ordinal: a removed
+        // fruit's id reads as no fruit, and the ones after it may move up
         // 5.0.7: the Kiro Kiro, Sube Sube, Bane Bane and Bomu Bomu no Mi (ordinals 13 to 16)
         // 5.0.8: the Shari Shari, Beri Beri and Kuku Kuku no Mi (ordinals 17 to 19)
-        // 5.0.9: the Fuku Fuku no Mi (ordinal 20); 5.2.8: the Soru Soru no Mi (ordinal 21); 5.8.8: the Bakotsu (ordinal 22); the
-        // SandWorm (ordinal 23)
-        String[][] extra = {UO, HIE, NORO, SUPA, HORO, ITO, MOCHI, TORI, ITSU, KIRO, SUBE, BANE, BOMU, SHARI, BERI, KUKU, FUKU, SORU,
-            BAKO, WORM};
-        String[] names = {"UO", "HIE", "NORO", "SUPA", "HORO", "ITO", "MOCHI", "TORI", "ITSU", "KIRO", "SUBE", "BANE", "BOMU", "SHARI",
-            "BERI", "KUKU", "FUKU", "SORU", "BAKO", "WORM"};
+        // 5.0.9: the Fuku Fuku no Mi; 5.2.8: the Soru Soru no Mi
+        String[][] extra = {UO, HIE, NORO, SUPA, HORO, ITO, MOCHI, TORI, KIRO, SUBE, BANE, BOMU, SHARI, BERI, KUKU, FUKU, SORU};
+        String[] names = {"UO", "HIE", "NORO", "SUPA", "HORO", "ITO", "MOCHI", "TORI", "KIRO", "SUBE", "BANE", "BOMU", "SHARI", "BERI",
+            "KUKU", "FUKU", "SORU"};
         boolean[] logia = {false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
-            false, false, false, false};
+            false};
         String type = "L" + FRUIT + ";";
         for (String name : names) {
             node.fields.add(new FieldNode(ACC_PUBLIC | ACC_STATIC | ACC_FINAL | ACC_ENUM, name, type, null, null));

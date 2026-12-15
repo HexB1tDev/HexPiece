@@ -82,7 +82,7 @@ public final class ClashFinale {
 
     /**
      * 4.4.9 (the owner: "each color will have their own lines during clash"): the winner's line by their Conqueror's will
-     * (haki/ConquerorWill.lines: the Protector's, Strength's, a King's, the Itsumade's), by their alignment only while they have no will.
+     * (haki/ConquerorWill.lines: each will's own), by their alignment only while they have no will.
      */
     public static String line(ConquerorWill will, int alignment, int clash) {
         if (will == null || will.lines.length == 0) {

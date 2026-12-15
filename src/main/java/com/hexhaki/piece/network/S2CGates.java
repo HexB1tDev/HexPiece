@@ -17,8 +17,8 @@ import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 /**
- * 3.9.9: an Itsumade eater's three Hellish Teleport gates (server/ItsuGates) told to their own client, and the menu opened
- * ({@code open}) or kept up to date (client/itsumade/GateScreen): each gate's name, whether it is bound, where (block x, y, z) and in
+ * The three Gates of Control of a player whose will is Control (server/WillGates) told to their own client, and the menu opened
+ * ({@code open}) or kept up to date (client/GateScreen): each gate's name, whether it is bound, where (block x, y, z) and in
  * which world; the world the player is in now; how many ticks are left before a gate opens again.
  */
 public record S2CGates(boolean open, boolean[] set, String[] names, int[] xs, int[] ys, int[] zs, String[] worlds, String here, int cooldown) {
@@ -78,7 +78,7 @@ public record S2CGates(boolean open, boolean[] set, String[] names, int[] xs, in
 
     public static void handle(S2CGates message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.itsumade.GateScreen.told(message)));
+        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.GateScreen.told(message)));
         context.setPacketHandled(true);
     }
 }

@@ -440,8 +440,7 @@ public final class ConquerorStorm {
     }
 
     /**
-     * 4.0.2 (the owner: "I want the one from Conqueror. The Conqueror with the the model with the tubes that creates the real 3D
-     * lightning", after the Itsumade's moves drew thin single strokes): the release's very bolt from {@code a} to {@code b} (blocks, any
+     * The release's very bolt (real 3D tubes, never thin single strokes) from {@code a} to {@code b} (blocks, any
      * frame): straight runs of about {@link #STEP} kinked {@link #ZIG_LEAST} to {@link #ZIG_MOST} degrees off its line, now one side, now
      * the other, pulled back when it strays, each run kinked again inside; a branch now and then; its width the release's along its
      * length at {@code size} (thin out of where it leaves, full by a third, tapering far out), burning as long as a release bolt; drawn as
@@ -528,8 +527,7 @@ public final class ConquerorStorm {
     }
 
     /**
-     * After 4.8.2 (the owner, of the Itsumade eater's Thy Death: "The lightning doesn't look right. It doesn't look very accurate"): a
-     * bolt out of the clouds onto the ground, the release's own tubes drawn as lightning falls. {@link #between} (made for arcs a few
+     * A bolt out of the clouds onto the ground, the release's own tubes drawn as lightning falls. {@link #between} (made for arcs a few
      * blocks long) stretched over 34 blocks of fall wandered up to 4 blocks off its line, its kinks thrown every way (it hooked and
      * looped back up like a bent wire) and its last run snapped back onto the target in one straight spike. Here: every run falls (never
      * a loop), turned 15 to 40 degrees off the straight, its wander held inside a funnel that opens below the clouds and closes onto the

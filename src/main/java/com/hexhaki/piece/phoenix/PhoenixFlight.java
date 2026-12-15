@@ -15,8 +15,7 @@ package com.hexhaki.piece.phoenix;
  * look (it banks into the turn, client/phoenix/PhoenixFx), flapping (forward held) driving it up to its cruise and the sprint to its
  * surge, a dive building speed and a climb spending it. Let go of forward and it glides on what it has, slowly bleeding speed, and
  * the sneak key flares the wings into an air brake; slow enough, it hangs in the air as before (the game's flight) to aim its moves.
- * The winged human (the half-form, PhoenixMoves.fly) flies the same way at {@link #HALF} of the bird's speeds. The fastest Zoan: quicker
- * and lighter than the Itsumade's (itsumade/ItsuFlight). Pure: client/phoenix/PhoenixWingsClient applies it.
+ * The winged human (the half-form, PhoenixMoves.fly) flies the same way at {@link #HALF} of the bird's speeds. The fastest Zoan. Pure: client/phoenix/PhoenixWingsClient applies it.
  */
 public final class PhoenixFlight {
     /** Blocks a tick (the bird's): flapping, the sprint's surge, the most a dive reaches, the least it keeps while flown. */

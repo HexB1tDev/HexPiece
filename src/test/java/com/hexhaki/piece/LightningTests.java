@@ -1084,7 +1084,7 @@ public final class LightningTests {
         }
         // 5.5.3 (the owner: "G tap- ... a strong gust of wind (3d wind) that blows in a cone infront of the player, mobs/npcs/players with
         // weaker conqueror than the player are stunned for 2 seconds and pushed back"; "reduced cooldowns"; "bigger mastery = bigger
-        // range"; "no damage ... that includes the itsumade"): the gust's numbers, the shorter cooldowns, and nothing hurt anywhere
+        // range"; no damage): the gust's numbers, the shorter cooldowns, and nothing hurt anywhere
         Check.that(com.hexhaki.piece.haki.GustRules.AT == 8, "the wind at the lean's jolt (tools/conqueror_anims.py TAP_AT)");
         Check.that(com.hexhaki.piece.haki.GustRules.STUN == 40, "the weaker felled for 2 seconds");
         Check.that(com.hexhaki.piece.haki.GustRules.range(0) == com.hexhaki.piece.haki.GustRules.RANGE_LEAST
@@ -1119,7 +1119,6 @@ public final class LightningTests {
             }
             Check.that(release.contains("public static boolean hurt(LivingEntity body, DamageSource source, float amount) {\n        return false;"),
                 "the original's release damage (applyConqueror's hurt) answered with nothing");
-            Check.that(!release.contains("itsumade("), "the Itsumade's release kills no more");
             Check.that(clash.contains("public static void fell(LivingFallEvent event)") && gust.contains("ConquerorClash.spare("),
                 "falls after its throws and pushes spared");
             Check.that(!gust.contains("S2CUoFx(ConquerorAura.SKY") && !gust.contains("ConquerorAura.bolts(") && !gust.contains("HakiBolts"),

@@ -27,7 +27,7 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * 4.6.7 (the owner, item 18: the full forms "don't really demonstrate pain"): a player hurt in a full form cries as the creature it is,
  * not as a person. Minecraft plays the hurt grunt the moment the body's hurt time is set (LivingEntity.handleDamageEvent: hurtTime =
- * hurtDuration, then playHurtSound); so a person's grunt heard while a Dragon, Phoenix or Itsumade player's hurt time is at its full
+ * hurtDuration, then playHurtSound); so a person's grunt heard while a Dragon or Phoenix player's hurt time is at its full
  * {@link FormPain#HURT} is that player's: it is not played, and their form's cry is, at them (FormPain's sounds: Minecraft's own).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
@@ -72,15 +72,6 @@ public final class FormPainSounds {
         }
         if (com.hexhaki.piece.client.phoenix.PhoenixFx.inForm(id)) {
             return FormPain.PHOENIX;
-        }
-        if (com.hexhaki.piece.client.itsumade.ItsuFx.inForm(id)) {
-            return FormPain.ITSUMADE;
-        }
-        if (com.hexhaki.piece.client.bakotsu.BakoFx.inForm(id)) {
-            return FormPain.BAKOTSU;
-        }
-        if (com.hexhaki.piece.client.sandworm.WormFx.inForm(id)) {
-            return FormPain.SANDWORM;
         }
         return null;
     }

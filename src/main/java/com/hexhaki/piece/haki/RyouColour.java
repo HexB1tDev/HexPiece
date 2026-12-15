@@ -11,8 +11,8 @@
 package com.hexhaki.piece.haki;
 
 /**
- * 3.6.0 (the owner: "also add a menu to pick the Ryou color"): the seven colours of Ryou's glow round the coated arms, chosen on the
- * start menu beside the Haki colour (pure, tested in {@code RyouTests}). Named by their colours alone. Each is the glow's band (its
+ * The colours of Ryou's glow round the coated arms (pure, tested in {@code RyouTests}). Since 4.4.9 each is a Conqueror's will's
+ * (haki/ConquerorWill.ryou); the first seven were once chosen on the start menu. Named by their colours alone. Each is the glow's band (its
  * main colour, {@link #band}) and its haze ({@link #haze}): Red & Orange a red band in an orange haze, Purple & Black purple in a black
  * smoke, and so on; the hot rim at the black edge is the band most of the way to white. The arms' glow draws them
  * (haki/FistAura.colours through {@link #byBand}); the lightning keeps the Haki colour (haki/HakiColour).
@@ -27,7 +27,13 @@ public enum RyouColour {
     /** 4.4.9: named as the owner names the Will of a King's ("Gold/Yellow ryou"). */
     GOLD("Gold & Yellow", 0xFFC22F, 0xFFE68C),
     /** 4.4.9: the Will of Strength's (the owner: "Pink/purple ryou"): a hot pink band in a purple haze (last: the codes stay). */
-    PINK_PURPLE("Pink & Purple", 0xFF4FC8, 0x9B3BFF);
+    PINK_PURPLE("Pink & Purple", 0xFF4FC8, 0x9B3BFF),
+    /**
+     * 6.2.3: the Will of Control's: a teal-green band (haki/HakiColour.CONTROL_FADE) in a paler green haze. Appended: the codes stay.
+     */
+    TEAL_BLUE("Teal & Blue", HakiColour.CONTROL_FADE, 0x6CFFA2),
+    /** 6.2.3: the Will of Freedom's: a white band in a cool sky-blue haze. */
+    WHITE_SILVER("White & Silver", 0xF2F6FF, 0x9EC4FF);
 
     public final String display;
     public final int band;

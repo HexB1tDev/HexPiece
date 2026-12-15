@@ -48,35 +48,10 @@ public final class RyouServer {
     }
 
     /**
-     * 3.9.7 (the owner's Itsumade: "changes color to the exact color scheme of the reference I attached in the ZIP called Haki_color. This
-     * changes every color of the user's haki including ryou to be a greeish/blueish scary tone"): an Itsumade eater's Haki wears the
-     * reference's colours (its lightning a deep blue-indigo, its glow a sick green) whatever they chose; their own choice comes back with
-     * the fruit gone. 4.0.4 (the owner: "clearly vivid blue with like green parts to it ... way brighter ... with the greenish tint to
-     * it as well, like a fade sort of"): its lightning a vivid electric blue whose glow fades into teal-green (haki/HakiColour.ITSU_RIM,
-     * ITSU_FADE), its Ryou glow that teal-green.
-     */
-    public static final int ITSU_COLOR = 0xFF000000 | com.hexhaki.piece.haki.HakiColour.ITSU_RIM;
-    public static final int ITSU_AURA = 0xFF000000 | com.hexhaki.piece.haki.HakiColour.ITSU_FADE;
-
-    static boolean itsumade(ServerPlayer player) {
-        try {
-            return com.hexhaki.fruit.FruitData.fruit(player) == com.hexhaki.fruit.Fruit.ITSU;
-        } catch (RuntimeException failure) {
-            return false;
-        }
-    }
-
-    /**
-     * The player's Haki (and Ryou rim) colour (ARGB). 4.4.9: their Conqueror's will's (server/WillServer), the rest is history. 4.1.1 (the owner: "from now on the conqueror haki color picking is removed and from
-     * now on EVERY conqueror haki but the Itsumade will be red with the core pure black (tubes still)"): the Conqueror's red
-     * (haki/HakiColour.CONQUEROR) for every player, whatever they once chose or were given; the Itsumade's for its eater (3.9.7).
+     * The player's Haki (and Ryou rim) colour (ARGB): their Conqueror's will's (server/WillServer; haki/ConquerorWill), the red before a
+     * will is found. No fruit changes it.
      */
     public static int color(ServerPlayer player) {
-        if (itsumade(player)) {
-            return ITSU_COLOR;
-        }
-        // 4.4.9: the will's (haki/ConquerorWill: the Protector's red, Strength's purple and pink, a King's gold and yellow; no will yet:
-        // the red)
         com.hexhaki.piece.haki.HakiColour haki = WillServer.stored(player).haki;
         return 0xFF000000 | (haki == null ? com.hexhaki.piece.haki.HakiColour.RED : haki).rim;
     }
@@ -88,9 +63,7 @@ public final class RyouServer {
      * given once and kept for good.
      */
     static int ensure(ServerPlayer player) {
-        // 4.1.1: the Conqueror's red for everyone (the colour once chosen on the start menu or given at random, kept in their data,
-        // replaced once: every client told)
-        // 4.4.9: the will's colour (the red before a will is found), the Itsumade's while it is eaten
+        // the will's colour (the red before a will is found): every client told when it changes
         CompoundTag root = ProfileServer.root(player);
         int color = color(player);
         if (root.m_128451_(COLOR) != color) {
@@ -102,11 +75,7 @@ public final class RyouServer {
 
     /** 3.6.0: {@code player}'s Ryou glow colour (the band of their chosen Ryou colour), or 0 (drawn in their Haki colour). */
     public static int aura(ServerPlayer player) {
-        if (itsumade(player)) {
-            return ITSU_AURA; // 3.9.7: the Itsumade's glow
-        }
-        // 4.4.9: the will's Ryou (the owner: Good "red/yellow ryou", Strength "Pink/purple ryou", King "Gold/Yellow ryou"); before a will,
-        // none (drawn in the Haki colour)
+        // the will's Ryou; before a will, none (drawn in the Haki colour)
         com.hexhaki.piece.haki.RyouColour will = WillServer.stored(player).ryou;
         return will == null ? 0 : 0xFF000000 | will.band;
     }
@@ -155,12 +124,12 @@ public final class RyouServer {
     @SubscribeEvent
     public static void playerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player && player.f_19797_ % CHECK_EVERY == 0) {
-            WillServer.check(player); // 4.4.9: the Itsumade eaten or lost, the will's questions due
+            WillServer.check(player); // the will's questions due
             ensure(player);
         }
     }
 
-    /** 3.9.7: every client told {@code player}'s colours again (the Itsumade eaten or lost). */
+    /** Every client told {@code player}'s colours again (the will found or reset). */
     public static void retell(ServerPlayer player) {
         tell(player);
     }

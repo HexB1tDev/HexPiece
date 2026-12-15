@@ -13,8 +13,8 @@ package com.hexhaki.piece.lesser;
 import com.hexhaki.piece.dragon.FireMesh;
 
 /**
- * 5.9.3: the lesser fruits' moves as real 3D geometry, built the way the big fruits' are (dragon/FireMesh, as magu/MaguArt and
- * sandworm/WormArt build theirs): banded puffs of fire, smoke, dust and steam, rings and shells of shock, rays and streaks, thrown
+ * 5.9.3: the lesser fruits' moves as real 3D geometry, built the way the big fruits' are (dragon/FireMesh, as magu/MaguArt builds
+ * its own): banded puffs of fire, smoke, dust and steam, rings and shells of shock, rays and streaks, thrown
  * rocks, ribbons and coils. One message kind ({@link #KIND}) carries every burst: its style in the message's id, its place, its way,
  * its size, a tint and its life. Pure: every point relative to the eye (at the origin, as the game's level pass and
  * tools/preview/FxPreview both have it), every quad into a {@link FireMesh.Sink}; client/lesser/LesserFx keeps the bursts and draws them.

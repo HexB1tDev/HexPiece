@@ -11,97 +11,122 @@
 package com.hexhaki.piece.haki;
 
 /**
- * 4.4.9: the Conqueror's will (the owner: "Conquerors Haki from now on will be randomized upon unlocking Conqueror's Haki, as soon as you
- * unlock it a Menu will pop on the screen with a few choices and a series of questions that determine the type of person and the color
- * of Conqueror the player will be"). Pure. Each will is its Haki's colours (haki/HakiColour: its lightning's core, rim and glow), its
- * Ryou's (haki/RyouColour), what drives it (its deeds, in words) and its lines in a clash (haki/ClashFinale). Chosen by
- * the questions (haki/WillQuiz), kept for good; the Itsumade's is its fruit's while it is eaten, and with the fruit gone the questions
- * come again.
+ * The Conqueror's will: the kind of person the player is, found by the questions (haki/WillQuiz) when the Conqueror's Haki awakens and
+ * kept for good. Pure. Each will is its Haki's colours (haki/HakiColour: its lightning's core, rim and glow), its Ryou's
+ * (haki/RyouColour), what drives it (its deeds, in words) and its lines in a clash (haki/ClashFinale). A Devil Fruit never decides or
+ * changes it: eating, losing or transforming with any fruit leaves the will as it is. Every will is equal in power: the will decides how
+ * the Haki looks and sounds in words, never its damage, mastery, pressure or any other number.
+ * <p>
+ * Saved and sent as its ordinal: the order of the constants never changes, and new wills are appended.
  */
 public enum ConquerorWill {
-    /** Not chosen yet (the Conqueror's Haki not unlocked, or the questions not answered): the red, as before. */
-    NONE("No will yet", HakiColour.RED, null, "", new String[0], new String[0]),
-    /**
-     * The owner: "Good Person: Current color, black and red, the player gains conqueror mastery points through doing good deeds,
-     * protecting his friends, helping people. (red/yellow ryou)".
-     */
+    /** Not found yet (the Conqueror's Haki not awakened, or the questions not answered): the red. */
+    NONE("No will yet", HakiColour.RED, null, "", new String[0], new String[0], new String[0]),
     GOOD("The Will of a Protector", HakiColour.RED, RyouColour.RED_YELLOW,
-        "You would stand in front of anyone you love. Your Haki: a pure black core in a red glow.",
-        new String[] {"Protecting your friends: felling what attacks a player, your crew, your child or a pet",
-            "Good deeds: felling what attacks a villager or a townsperson", "Helping people: trading with villagers"},
+        "A will that would stand in front of anyone it loves. Its Haki: a pure black core in a red glow.",
+        new String[] {"Loyalty", "Compassion", "Courage on another's behalf"},
+        new String[] {"Protecting friends and crew", "Helping people who cannot help themselves", "Never abandoning anyone"},
         new String[] {"I will protect my friends!", "My friends are my strength!", "I won't let you hurt anyone!",
             "Get up. We're done fighting.", "Everyone I love stands with me!"}),
-    /**
-     * The owner: "Purple core with pink glow (Pink/purple ryou): The user craves strength above all, killing hostiles, killing strong
-     * foes, quests from npcs, killing players gives them mastery."
-     */
     STRENGTH("The Will of Strength", HakiColour.STRENGTH, RyouColour.PINK_PURPLE,
-        "You crave strength above all. Your Haki: a purple core in a pink glow.",
-        new String[] {"Killing hostile monsters and fighters", "Killing strong foes (the stronger, the more)", "Killing players"},
+        "A will that craves strength above all. Its Haki: a purple core in a pink glow.",
+        new String[] {"Hunger for battle", "Pride", "Relentless self-improvement"},
+        new String[] {"Defeating strong foes", "Surpassing every limit", "Proving its power in battle"},
         new String[] {"Only the strong survive.", "Is that all your strength?", "Come back when you're worth my time.",
             "Strength is everything.", "I need someone stronger."}),
-    /**
-     * The owner: "Gold core / Yellow glow: The user is determined to be king, the supreme king of all, finding meaning in the world,
-     * exploring, building, helping people, fighting other players (without killing) gives them mastery. (Gold/Yellow ryou)".
-     */
     KING("The Will of a King", HakiColour.KING, RyouColour.GOLD,
-        "You are determined to be the supreme king of all. Your Haki: a gold core in a yellow glow.",
-        new String[] {"Finding meaning in the world: advancements, new biomes, new lands", "Building", "Helping people: trading with "
-            + "villagers", "Fighting other players without killing them"},
+        "A will determined to be the supreme king of all. Its Haki: a gold core in a yellow glow.",
+        new String[] {"Leadership", "Vision", "The need to leave a mark on the world"},
+        new String[] {"Finding meaning in the world", "Building something that lasts", "Gathering people under one flag"},
         new String[] {"I am the king of this sea.", "Kings don't kneel.", "A king answers to no one.",
             "Every road leads to my crown.", "Bow. Then rise as my ally."}),
     /**
-     * The owner: "Etsumade fruit: The user's will is enslavement and domination, while this fruit is active, the user gains mastery for
-     * killing, subjugating people and towns, killing pirates and destroying ships. (Ryou and haki stays how it is)".
+     * Retired: the ordinal a fruit-given will once had while a fruit decided it. Never given and never kept (WillServer.stored
+     * reads it as no will); the constant stays so the codes after it keep their meaning.
      */
-    ITSUMADE("The Will of Domination", null, null,
-        "The Itsumade's will: enslavement and domination. Your Haki: its vivid blue fading into teal-green.",
-        new String[] {"Killing", "Subjugating people and towns: striking down townspeople and Marines", "Killing pirates",
-            "Destroying ships: breaking their blocks, hitting them with cannonballs"},
-        new String[] {"Kneel before me.", "You belong to me now.", "Every will bends to mine.", "Your town is mine. Your will is mine.",
-            "Submit."}),
-    /**
-     * 4.6.5: Shanks's (npc/Shanks; the owner: "his little card that shows if he wins ... text that he said"): never a player's (the
-     * questions choose only GOOD, STRENGTH, KING; WillServer.stored keeps only those). The red with the pure black core (the owner:
-     * "Hockey color is ... red with the black core"), the Protector's Ryou; his own lines, short and original, in his manner: calm, a
-     * warning, a laugh.
-     */
+    RETIRED("No will yet", HakiColour.RED, null, "", new String[0], new String[0], new String[0]),
+    /** Shanks's (npc/Shanks): never a player's (not in {@link #CHOSEN}); the red with the pure black core, the Protector's Ryou. */
     SHANKS("The Will of the Red-Haired", HakiColour.RED, RyouColour.RED_YELLOW,
         "An Emperor's will: calm until his friends are threatened.",
+        new String[] {"Calm", "Generosity", "Unshakable resolve"},
         new String[] {"Protecting his crew and his friends", "Ending fights before they begin", "Sparing the ones he beats"},
         new String[] {"That's enough. Go home.", "I came to end this fight.", "Ha! You've got guts, kid.", "Don't make me get serious.",
-            "Nobody dies today.", "Put it away. Drinks are on me."});
+            "Nobody dies today.", "Put it away. Drinks are on me."}),
+    /**
+     * 6.2.3: discipline, authority, calculation, strategy and emotional restraint: the will to control one's circumstances. Its colours
+     * are the vivid blue fading into teal-green (haki/HakiColour.CONTROL, RyouColour.TEAL_BLUE).
+     */
+    CONTROL("The Will of Control", HakiColour.CONTROL, RyouColour.TEAL_BLUE,
+        "A will that commands itself before it commands anyone else. Its Haki: a vivid blue fading into teal-green.",
+        new String[] {"Discipline", "Calculation", "Emotional restraint"},
+        new String[] {"Mastering every circumstance", "Winning before the fight begins", "Order where there was chaos"},
+        new String[] {"Everything went as I planned.", "You moved exactly where I wanted.", "Composure wins wars.",
+            "Your anger was your weakness.", "Checkmate."}),
+    /** 6.2.3: freedom, laughter and spontaneity: the will that no chain, rule or ruler can hold. */
+    FREEDOM("The Will of Freedom", HakiColour.FREEDOM, RyouColour.WHITE_SILVER,
+        "A will that no chain can hold and no ruler can command. Its Haki: a white core in a silver glow.",
+        new String[] {"Joy", "Spontaneity", "Defiance of every chain"},
+        new String[] {"Freeing the ones who are bound", "Going wherever the wind blows", "Laughing in the face of despair"},
+        new String[] {"Nobody gets to cage me!", "Ha! That was fun!", "The sea belongs to everyone!",
+            "You can't hold me down.", "Now everyone's free!"}),
+    /** 6.2.3: passion, wrath against injustice and an unbending refusal to bow: the will that burns. */
+    FURY("The Will of Fury", HakiColour.FURY, RyouColour.RED_ORANGE,
+        "A will that burns hotter with every injustice it sees. Its Haki: a crimson core in a blazing orange glow.",
+        new String[] {"Passion", "Righteous anger", "A refusal to ever bow"},
+        new String[] {"Answering every wrong", "Fighting back against the powerful", "Never forgiving cruelty"},
+        new String[] {"I'll never forgive you!", "That's for everyone you hurt!", "Burn it all down!",
+            "You picked the wrong fight.", "I don't bow. Ever."}),
+    /** 6.2.3: desire without end, greed for the world's treasures and dreams that never stop growing. */
+    AMBITION("The Will of Ambition", HakiColour.AMBITION, RyouColour.PURPLE_BLACK,
+        "A will whose dreams never end. Its Haki: a near-black violet core in a deep indigo glow.",
+        new String[] {"Desire", "Patience", "Dreams that only grow"},
+        new String[] {"Taking what it wants", "Chasing treasure, power and legend", "Turning every setback into a step up"},
+        new String[] {"People's dreams never end!", "Everything you have is mine now.", "This is only the beginning.",
+            "I've waited a long time for this.", "Your treasure, your name, your sea: mine."});
 
     public final String title;
-    /** Its Haki's colours (null: the Itsumade's own, haki/HakiColour.ITSU_*). */
+    /** Its Haki's colours. */
     public final HakiColour haki;
-    /** Its Ryou's colour (null: none of its own: the Itsumade's teal-green, or none chosen). */
+    /** Its Ryou's colour (null: none of its own: no will yet). */
     public final RyouColour ryou;
     public final String blurb;
-    /** What drives it, in words (its page and the chat as it is found; 5.7.7: no longer what earns mastery: Conqueror's points do). */
+    /** The traits it is made of, in words (its page). */
+    public final String[] traits;
+    /** What drives it, in words (its page and the chat as it is found; what earns Conqueror's mastery is the Conqueror's points). */
     public final String[] deeds;
     /** Its lines when it wins a clash (haki/ClashFinale.line). */
     public final String[] lines;
 
-    ConquerorWill(String title, HakiColour haki, RyouColour ryou, String blurb, String[] deeds, String[] lines) {
+    ConquerorWill(String title, HakiColour haki, RyouColour ryou, String blurb, String[] traits, String[] deeds, String[] lines) {
         this.title = title;
         this.haki = haki;
         this.ryou = ryou;
         this.blurb = blurb;
+        this.traits = traits;
         this.deeds = deeds;
         this.lines = lines;
     }
 
-    /** The wills the questions decide between. */
-    public static final ConquerorWill[] CHOSEN = {GOOD, STRENGTH, KING};
+    /** The wills the questions decide between (the index of each is its place in an answer's points: haki/WillQuiz). */
+    public static final ConquerorWill[] CHOSEN = {GOOD, STRENGTH, KING, CONTROL, FREEDOM, FURY, AMBITION};
 
     /** Saved and sent as its ordinal (0: none). */
     public static ConquerorWill byCode(int code) {
         return code >= 0 && code < values().length ? values()[code] : NONE;
     }
 
-    /** One of the three the questions choose (GOOD, STRENGTH, KING). */
+    /** Its place in {@link #CHOSEN}, or -1 (none, the retired code, Shanks's). */
+    public int index() {
+        for (int i = 0; i < CHOSEN.length; i++) {
+            if (CHOSEN[i] == this) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** One of the wills the questions give. */
     public boolean chosen() {
-        return this == GOOD || this == STRENGTH || this == KING;
+        return this.index() >= 0;
     }
 }

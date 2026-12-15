@@ -49,9 +49,6 @@ public final class FruitLore {
             "A body of sticky rice cake: stretch, bind and pound foes, and turn the ground itself to mochi.")),
         Map.entry("TORI", new Lore("§b", "Mythical Zoan", "Bird-Bird Fruit, Model: Phoenix",
             "Become the phoenix: wings of blue flame that mend every wound and never tire of the sky.")),
-        Map.entry("ITSU", new Lore("§3", "Mythical Zoan", "Itsumade",
-            "The bird of ill omen from the old tales: take its form, spread its spectral wings and fill the sky with its cry.")),
-        // 5.0.7: the lesser fruits
         Map.entry("KIRO", new Lore("§6", "Paramecia", "Kilo-Kilo Fruit",
             "Change your weight at will: drift light as a feather, or drop as ten thousand kilos on whoever is below.")),
         Map.entry("SUBE", new Lore("§d", "Paramecia", "Smooth-Smooth Fruit",
@@ -71,10 +68,6 @@ public final class FruitLore {
             "Make clothes out of nothing: reinforced garb, plain disguises, and quick changes into anything you look at.")),
         Map.entry("SORU", new Lore("§5", "Paramecia", "Soul-Soul Fruit",
             "Tear the souls out of others and give souls to things: Prometheus the sun and Zeus the thundercloud float at your side.")),
-        Map.entry("BAKO", new Lore("§5", "Mythical Zoan", "Bakotsu",
-            "A skeletal horse of the frozen underworld: black spirit-smoke, frost under every hoof and the cold of the grave on its breath.")),
-        Map.entry("WORM", new Lore("§6", "Mythical Zoan", "SandWorm",
-            "A colossal worm of the abyss: it swims through the ground as through water, and its maw is a vortex that swallows all.")),
         Map.entry("NIKA", new Lore("§f", "Mythical Zoan", "Human-Human Fruit, Model: Nika",
             "The Sun God's fruit: a body of rubber and the freedom to fight any way you can imagine.")));
 

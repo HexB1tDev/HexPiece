@@ -50,7 +50,6 @@ public final class HexPiece {
         com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.ITO, com.hexhaki.piece.server.ItoKit::new); // 3.3.7
         com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.MOCHI, com.hexhaki.piece.server.MochiKit::new); // 3.5.5
         com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.TORI, com.hexhaki.piece.server.PhoenixKit::new); // 3.6.9
-        com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.ITSU, com.hexhaki.piece.server.ItsuKit::new); // 3.9.4
         // 5.0.7: the lesser fruits of the owner's rework file (PiecePatch.uoFruit adds them to the enum)
         com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.KIRO, com.hexhaki.piece.server.KiroKit::new);
         com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.SUBE, com.hexhaki.piece.server.SubeKit::new);
@@ -61,8 +60,6 @@ public final class HexPiece {
         com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.KUKU, com.hexhaki.piece.server.KukuKit::new);
         com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.FUKU, com.hexhaki.piece.server.FukuKit::new); // 5.0.9
         com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.SORU, com.hexhaki.piece.server.SoruKit::new); // 5.2.8
-        com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.BAKO, com.hexhaki.piece.server.BakoKit::new); // 5.8.8
-        com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.WORM, com.hexhaki.piece.server.WormKit::new);
         LOGGER.info("HexPiece expansion started: profiles, the start menu, fighting styles, the katanas, pirates and marines, the Uo Uo no Mi");
     }
 }

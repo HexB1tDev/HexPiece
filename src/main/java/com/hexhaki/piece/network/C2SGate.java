@@ -10,21 +10,21 @@
  */
 package com.hexhaki.piece.network;
 
-import com.hexhaki.piece.server.ItsuGates;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 
 /**
- * 3.9.9: one click in the Hellish Teleport menu (client/itsumade/GateScreen -> server/ItsuGates.act): {@code action} BIND (this place
- * into the gate), CLEAR, RENAME (to {@code text}) or GO (open the gate) on gate {@code slot}.
+ * One click in the Gates of Control's menu (client/GateScreen -> server/WillGates.act): {@code action} BIND (this place into the gate),
+ * CLEAR, RENAME (to {@code text}) or GO (open the gate) on gate {@code slot}; or MENU, the gate key pressed (the menu asked for).
  */
 public record C2SGate(int action, int slot, String text) {
     public static final int BIND = 0;
     public static final int CLEAR = 1;
     public static final int RENAME = 2;
     public static final int GO = 3;
+    public static final int MENU = 4;
 
     public static void encode(C2SGate m, FriendlyByteBuf buffer) {
         buffer.writeByte(m.action);
@@ -40,7 +40,7 @@ public record C2SGate(int action, int slot, String text) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> ItsuGates.act(sender, message.action, message.slot, message.text));
+            context.enqueueWork(() -> com.hexhaki.piece.server.WillGates.act(sender, message.action, message.slot, message.text));
         }
         context.setPacketHandled(true);
     }

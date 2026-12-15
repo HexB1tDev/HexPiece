@@ -90,9 +90,6 @@ public final class HandMoves {
         {8, -0.04, -0.2, -0.24, -30, 0, 0}, {14, 0, 0, 0, 0, 0, 0}};
     static final double[][] DOWN = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.04, 0.28, -0.02, 45, 0, 0}, {4, -0.04, -0.22, -0.26, -34, 0, 0},
         {8, -0.04, -0.2, -0.24, -30, 0, 0}, {16, 0, 0, 0, 0, 0, 0}};
-    /** Sandworm Fangs': whipped up over 4 ticks, struck down on 6 (as tools/worm_anims.py's worm_fangs), held low, let back. */
-    static final double[][] FANGS = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.04, 0.3, -0.02, 48, 0, 0}, {6, -0.04, -0.22, -0.26, -34, 0, 0},
-        {11, -0.04, -0.2, -0.24, -30, 0, 0}, {20, 0, 0, 0, 0, 0, 0}};
     /** 3.5.5: Kaku Mochi's and the club's: the fist raised overhead from the hand's place, slammed down on 7 to 8, then let down. */
     /** 3.5.5: Amadare Mochi's and Mochi Ginkaku's: the fist raised to the sky, then brought down pointing at the place. */
     static final double[][] UP_DOWN = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.04, 0.3, -0.02, 45, 0, 0}, {7, 0.04, 0.32, -0.02, 48, 0, 0},
@@ -110,15 +107,10 @@ public final class HandMoves {
     static final double[][] RECOIL = {{0, -0.12, 0.06, -0.24, 6, 8, 0}, {1, -0.1, 0.16, -0.1, 25, 8, 0}, {3, -0.12, 0.1, -0.18, 12, 8, 0},
         {10, 0, 0, 0, 0, 0, 0}};
     static final double[][] POINT_END = {{0, -0.12, 0.06, -0.24, 6, 8, 0}, {6, 0, 0, 0, 0, 0, 0}};
-    /** 3.9.8: Gorosei Stare: the fist clenched and drawn in, shaking as the glare fixes (to 8), jolted out as the target flies. */
-    static final double[][] GLARE = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.07, -0.05, 0.1, -9, -5, -6}, {5, 0.075, -0.045, 0.1, -8, -6, -7},
-        {7, 0.07, -0.05, 0.1, -9, -5, -6}, {9, -0.06, 0.03, -0.12, 4, 6, 0}, {12, -0.05, 0.02, -0.1, 3, 5, 0}, {20, 0, 0, 0, 0, 0, 0}};
-    /** 3.9.8: Yokai Blast let go: the pointed hand kicked up by the beam leaving it, then held out pointing while it pours. */
-    static final double[][] POINT_HELD = {{0, -0.12, 0.06, -0.24, 6, 8, 0}, {1, -0.1, 0.13, -0.14, 20, 8, 0}, {4, -0.12, 0.07, -0.22, 8, 8, 0}};
-    /** 3.9.8: Thy Death: the hand raised to the sky (3), held while the clouds gather (to 26), let down. */
+    /** The hand raised to the sky (3), held (to 26), let down. */
     static final double[][] RAISED = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.04, 0.3, -0.02, 45, 0, 0}, {26, 0.04, 0.31, -0.02, 46, 0, 0},
         {36, 0, 0, 0, 0, 0, 0}};
-    /** 3.9.9: Hellish Teleport: the hand thrust down before the view, palm to the ground (4), held while the pentagram forms. */
+    /** The Gates of Control: the hand thrust down before the view, palm to the ground (4), held while the seal forms. */
     static final double[][] PALM_DOWN = {{0, 0, 0, 0, 0, 0, 0}, {4, -0.06, -0.12, -0.2, -30, 6, 0}, {40, -0.05, -0.13, -0.2, -32, 4, 0},
         {52, 0, 0, 0, 0, 0, 0}};
     static final double[][] PUSH = {{0, 0, 0, 0, 0, 0, 0}, {6, -0.1, -0.04, -0.28, -22, 8, 0}};
@@ -420,29 +412,8 @@ public final class HandMoves {
             case "phoenix_inferno" -> new Move(PHOENIX_INFERNO, 0);
             case "phoenix_bluebird" -> new Move(DEEP, 1.2);
             case "phoenix_bluebird_throw" -> new Move(PUSH, 0.4);
-            // 3.9.8: the Itsumade's moves as a human (tools/itsu_anims.py): the glare (the fist clenched and drawn in, trembling, then
-            // jolted out as the target is thrown), the presence (the arms thrown open), Yokai Blast (pointed, trembling as it gathers;
-            // held out against the beam's push; let down), Thy Death (raised to the sky, held, let down)
-            case "itsu_stare" -> new Move(GLARE, 0);
-            case "itsu_presence" -> new Move(SIDE_QUICK, 0);
-            case "itsu_blast_charge" -> new Move(POINT, 0.5);
-            case "itsu_blast_fire" -> new Move(POINT_HELD, 0.35);
-            case "itsu_blast_end" -> new Move(POINT_END, 0);
-            case "itsu_death" -> new Move(RAISED, 0);
-            case "itsu_gate" -> new Move(PALM_DOWN, 0.5);
-            // 5.8.8: the Bakotsu's moves as a human (tools/bako_anims.py): the awakening (the arms turned out, held), Frozen Impact (drawn
-            // back and swung through), Phantom Rush (held back through the dash, then swept forward), Glacial Slash (swept across),
-            // Underworld Pulse (the arms out to the sides, held while it gathers)
-            case "bako_awaken" -> new Move(SIDE, 0.9);
-            case "bako_impact" -> new Move(BIG, 0);
-            case "bako_rush" -> new Move(PUSH, 0.4);
-            case "bako_rush_end" -> new Move(SWEEP, 0);
-            case "bako_slash" -> new Move(SWEEP_LATE, 0);
-            case "bako_pulse" -> new Move(SIDE, 1.0);
-            // the SandWorm's moves as a human (tools/worm_anims.py): Abyssal Attraction (the right arm held out through the charge and
-            // the pull, then thrust), Sandworm Fangs (whipped up, then struck down)
-            case "worm_attract" -> new Move(PUSH, 1.0);
-            case "worm_fangs" -> new Move(FANGS, 0);
+            // the Gates of Control (server/WillGates): the hand thrust down, palm to the ground, held while the seal forms
+            case "will_gate" -> new Move(PALM_DOWN, 0.5);
             // 5.2.8: the Soru fruit's (tools/soru_anims.py): Prometheus's fire (the hand swept across, then pointing where he burns,
             // trembling), Soul Pocus (thrust out onto the face, then the elbow giving as the soul comes, tugging); Zeus is held in the
             // left hand (the game draws no left hand in first person: he is drawn held out there)

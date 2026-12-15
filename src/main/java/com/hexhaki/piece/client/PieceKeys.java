@@ -47,6 +47,12 @@ public final class PieceKeys {
     /** 5.5.2: J, Armament Haki (and Ryou with it), in the Haki keys' category (the original's {@code key.categories.hexhaki}). */
     public static final KeyMapping ARMAMENT = new KeyMapping("key.hexpiece.armament", InputConstants.Type.KEYSYM, 74, "key.categories.hexhaki");
 
+    /**
+     * The Gates of Control (server/WillGates): the menu of a player whose Conqueror's will is Control. K by default (no key of the game's
+     * own), in the Haki keys' category; rebound in the Controls menu like any other.
+     */
+    public static final KeyMapping WILL_GATES = new KeyMapping("key.hexpiece.will_gates", InputConstants.Type.KEYSYM, 75, "key.categories.hexhaki");
+
     private PieceKeys() {
     }
 
@@ -60,5 +66,6 @@ public final class PieceKeys {
         event.register(FRUIT_N);
         event.register(FRUIT_M);
         event.register(ARMAMENT);
+        event.register(WILL_GATES);
     }
 }

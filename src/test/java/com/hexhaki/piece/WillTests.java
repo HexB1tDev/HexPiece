@@ -19,15 +19,20 @@ public final class WillTests {
     private WillTests() {
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         wills();
         quiz();
         view();
         lines();
+        gates();
         Check.done("WillTests");
     }
 
-    /** The owner's colours: Good red and black (its Ryou red and yellow), Strength purple and pink, King gold and yellow. */
+    /**
+     * The wills: Protector red and black (its Ryou red and yellow), Strength purple and pink, King gold and yellow, and since 6.2.3
+     * Control (the blue fading into teal-green), Freedom (white and silver), Fury (crimson and orange) and Ambition (violet and black).
+     * Every one the questions give has its own Haki set, its own Ryou and its own words; the saved codes of the first ones never move.
+     */
     static void wills() {
         Check.that(ConquerorWill.GOOD.haki == HakiColour.RED && ConquerorWill.GOOD.ryou == com.hexhaki.piece.haki.RyouColour.RED_YELLOW,
             "Good: the red and black, a red and yellow Ryou");
@@ -42,80 +47,129 @@ public final class WillTests {
         Check.that(((gold >> 16) & 255) > ((gold >> 8) & 255) && ((gold >> 8) & 255) > (gold & 255), "King: a gold core");
         Check.that(((yellow >> 16) & 255) == 255 && ((yellow >> 8) & 255) > 200 && (yellow & 255) < 100, "King: a yellow glow");
         Check.that(ConquerorWill.KING.ryou == com.hexhaki.piece.haki.RyouColour.GOLD, "King: a gold and yellow Ryou");
-        Check.that(ConquerorWill.ITSUMADE.haki == null && ConquerorWill.ITSUMADE.ryou == null, "the Itsumade's stays its own");
+        // the saved codes: the first wills keep theirs (a player's will is kept as its ordinal)
+        Check.that(ConquerorWill.NONE.ordinal() == 0 && ConquerorWill.GOOD.ordinal() == 1 && ConquerorWill.STRENGTH.ordinal() == 2
+            && ConquerorWill.KING.ordinal() == 3 && ConquerorWill.SHANKS.ordinal() == 5, "the saved codes of the first wills never move");
+        Check.that(!ConquerorWill.RETIRED.chosen() && !ConquerorWill.SHANKS.chosen() && !ConquerorWill.NONE.chosen(),
+            "the retired code, Shanks's and none are never a player's");
+        // Control takes the blue fading into teal-green as it was, its Ryou that teal-green
+        Check.that(ConquerorWill.CONTROL.haki == HakiColour.CONTROL && HakiColour.CONTROL.rim == HakiColour.CONTROL_RIM
+            && HakiColour.CONTROL.glow == HakiColour.CONTROL_GLOW && HakiColour.CONTROL.body == 0
+            && HakiColour.CONTROL_RIM == 0x3D62FF && HakiColour.CONTROL_GLOW == 0x4C7CFF && HakiColour.CONTROL_FADE == 0x2BF0A8
+            && HakiColour.fades(HakiColour.CONTROL.rim), "Control: the vivid blue fading into teal-green, as it was");
+        Check.that(ConquerorWill.CONTROL.ryou == com.hexhaki.piece.haki.RyouColour.TEAL_BLUE
+            && com.hexhaki.piece.haki.RyouColour.TEAL_BLUE.band == HakiColour.CONTROL_FADE, "Control: its Ryou that teal-green");
+        Check.that(ConquerorWill.CHOSEN.length == 7, "seven wills the questions give");
+        java.util.Set<HakiColour> sets = new java.util.HashSet<>();
+        java.util.Set<com.hexhaki.piece.haki.RyouColour> ryous = new java.util.HashSet<>();
+        for (ConquerorWill will : ConquerorWill.CHOSEN) {
+            Check.that(will.chosen() && will.index() >= 0 && ConquerorWill.CHOSEN[will.index()] == will, will + ": one the questions give");
+            Check.that(will.haki != null && will.ryou != null && sets.add(will.haki) && ryous.add(will.ryou),
+                will + ": a Haki set and a Ryou of its own");
+            Check.that(will.title.startsWith("The Will of") && !will.blurb.isEmpty() && will.traits.length >= 3 && will.deeds.length >= 3
+                && will.lines.length >= 4, will + ": its name, its words, its traits, what drives it and its clash lines");
+            Check.that(!will.blurb.contains("you") && !will.blurb.contains("You"), will + ": its words never address the player");
+        }
         for (ConquerorWill will : ConquerorWill.values()) {
             Check.that(ConquerorWill.byCode(will.ordinal()) == will, will + " saved and found again");
-            if (will != ConquerorWill.NONE) {
-                Check.that(will.lines.length >= 4 && will.deeds.length >= 3, will + ": its own clash lines and deeds");
-            }
         }
         for (HakiColour colour : HakiColour.values()) {
             Check.that(HakiColour.thick(colour.rim) && HakiColour.thick((colour.rim >> 1) & 0x7F7F7F), colour + ": the thick glow, at any brightness");
         }
-        Check.that(!HakiColour.thick(0x3C8CFF) && !HakiColour.thick(HakiColour.ITSU_RIM), "a blue is no will's");
+        Check.that(!HakiColour.thick(0x3C8CFF), "a plain blue is no will's");
         Check.that(HakiColour.blackCore(HakiColour.RED.rim) && !HakiColour.blackCore(HakiColour.STRENGTH.rim)
             && !HakiColour.blackCore(HakiColour.KING.rim), "only the red's core is pure black");
     }
 
-    /** The questions: tons of them, ten a sitting, the answers shuffled, every will reachable, the server's tally the client's. */
+    /**
+     * The questions: 42 of them, twelve a sitting, four answers each, shuffled; each answer leans one way (3) and sometimes a little a
+     * second (1); every question offers four different wills; answering as one kind of person gives that will in almost every sitting;
+     * random answers give every will about as often (none under a tenth, none over a fifth); the server's tally the client's.
+     */
     static void quiz() {
-        Check.that(WillQuiz.POOL >= 30 && WillQuiz.ASKED == 10, "thirty questions, ten a sitting");
+        Check.that(WillQuiz.POOL >= 40 && WillQuiz.ASKED == 12 && WillQuiz.ANSWERS == 4, "over forty questions, twelve a sitting, four answers");
         java.util.Set<String> texts = new java.util.HashSet<>();
+        int[] leans = new int[ConquerorWill.CHOSEN.length];
         for (WillQuiz.Question q : WillQuiz.QUESTIONS) {
-            Check.that(texts.add(q.text()) && q.answers().length == 3, "each question once, three answers: " + q.text());
-            int[] lean = new int[3];
+            Check.that(texts.add(q.text()) && q.answers().length == WillQuiz.ANSWERS, "each question once, four answers: " + q.text());
+            java.util.Set<Integer> mains = new java.util.HashSet<>();
             for (WillQuiz.Answer a : q.answers()) {
-                lean[0] += a.good();
-                lean[1] += a.strength();
-                lean[2] += a.king();
                 Check.that(a.text().length() <= 60, "an answer fits its card: " + a.text());
+                int main = -1;
+                int total = 0;
+                for (int i = 0; i < a.weights().length; i++) {
+                    total += a.weights()[i];
+                    if (a.weights()[i] == 3) {
+                        main = i;
+                    }
+                }
+                Check.that(main >= 0 && total <= 4, "each answer leans one way, at most a little another: " + a.text());
+                mains.add(main);
+                leans[main]++;
+                String lower = a.text().toLowerCase();
+                for (String word : new String[] {"red", "purple", "yellow", "blue", "teal", "white", "silver", "orange", "violet", "colour"}) {
+                    Check.that(!lower.matches(".*\\b" + word + "\\b.*"), "no answer names a colour: " + a.text());
+                }
             }
-            Check.that(lean[0] > 0 && lean[1] > 0 && lean[2] > 0, "every question has an answer for each will: " + q.text());
+            Check.that(mains.size() == WillQuiz.ANSWERS, "four different wills offered: " + q.text());
+        }
+        for (int i = 0; i < leans.length; i++) {
+            Check.that(leans[i] >= 21 && leans[i] <= 27, ConquerorWill.CHOSEN[i] + ": as many answers as the others (" + leans[i] + ")");
         }
         java.util.Map<ConquerorWill, Integer> seen = new java.util.EnumMap<>(ConquerorWill.class);
+        java.util.Map<ConquerorWill, Integer> reached = new java.util.EnumMap<>(ConquerorWill.class);
         java.util.Set<Integer> firsts = new java.util.HashSet<>();
-        for (long seed = 1; seed <= 300; seed++) {
+        int sittings = 2000;
+        for (long seed = 1; seed <= sittings; seed++) {
             int[] drawn = WillQuiz.draw(seed);
             Check.that(java.util.Arrays.stream(drawn).distinct().count() == WillQuiz.ASKED, "no question twice in a sitting");
             firsts.add(drawn[0]);
-            // a player who always picks the answer that leans furthest one way gets that will
+            // a player who always picks the answer that leans furthest one way
             for (ConquerorWill will : ConquerorWill.CHOSEN) {
                 int[] shown = new int[WillQuiz.ASKED];
                 for (int k = 0; k < WillQuiz.ASKED; k++) {
                     int best = 0;
-                    for (int c = 0; c < 3; c++) {
-                        if (pointsFor(WillQuiz.picked(seed, k, c), will) > pointsFor(WillQuiz.picked(seed, k, best), will)) {
+                    for (int c = 0; c < WillQuiz.ANSWERS; c++) {
+                        if (WillQuiz.picked(seed, k, c).points(will) > WillQuiz.picked(seed, k, best).points(will)) {
                             best = c;
                         }
                     }
                     shown[k] = best;
                 }
-                Check.that(WillQuiz.result(seed, shown) == will, "answering as " + will + " gives " + will + " (seed " + seed + ")");
+                if (WillQuiz.result(seed, shown) == will) {
+                    reached.merge(will, 1, Integer::sum);
+                }
             }
-            // random answers: every will comes from someone
             java.util.SplittableRandom r = new java.util.SplittableRandom(seed);
             int[] shown = new int[WillQuiz.ASKED];
             for (int k = 0; k < shown.length; k++) {
-                shown[k] = r.nextInt(3);
+                shown[k] = r.nextInt(WillQuiz.ANSWERS);
             }
-            seen.merge(WillQuiz.result(seed, shown), 1, Integer::sum);
+            ConquerorWill got = WillQuiz.result(seed, shown);
+            Check.that(got.chosen(), "random answers give one of the wills");
+            seen.merge(got, 1, Integer::sum);
         }
-        Check.that(firsts.size() > 15, "sittings begin with different questions");
+        Check.that(firsts.size() > 30, "sittings begin with different questions");
         for (ConquerorWill will : ConquerorWill.CHOSEN) {
-            Check.that(seen.getOrDefault(will, 0) > 40, will + " comes of random answers too (" + seen.getOrDefault(will, 0) + " of 300)");
+            int s = seen.getOrDefault(will, 0);
+            Check.that(s > sittings / 10 && s < sittings / 5, will + " comes of random answers about as often as the others (" + s + " of "
+                + sittings + ")");
+            int got = reached.getOrDefault(will, 0);
+            Check.that(got > sittings * 85 / 100, "answering as " + will + " gives " + will + " (" + got + " of " + sittings + ")");
         }
         // the answers are shuffled: the first card is not always the same will's
-        int goodFirst = 0;
-        for (long seed = 1; seed <= 200; seed++) {
-            if (WillQuiz.picked(seed, 0, 0).good() == 3) {
-                goodFirst++;
+        int[] first = new int[ConquerorWill.CHOSEN.length];
+        for (long seed = 1; seed <= 400; seed++) {
+            WillQuiz.Answer a = WillQuiz.picked(seed, 0, 0);
+            for (int i = 0; i < first.length; i++) {
+                if (a.weights()[i] == 3) {
+                    first[i]++;
+                }
             }
         }
-        Check.that(goodFirst > 40 && goodFirst < 110, "the first card is Good's about a third of the time (" + goodFirst + ")");
-    }
-
-    static int pointsFor(WillQuiz.Answer a, ConquerorWill will) {
-        return will == ConquerorWill.GOOD ? a.good() : will == ConquerorWill.STRENGTH ? a.strength() : a.king();
+        for (int i = 0; i < first.length; i++) {
+            Check.that(first[i] > 20 && first[i] < 110, ConquerorWill.CHOSEN[i] + ": the first card is its now and then (" + first[i] + ")");
+        }
     }
 
     /** The questions' pages (ui/WillView): the flow a player clicks through, the will revealed once, no going back from it. */
@@ -131,13 +185,13 @@ public final class WillTests {
             Check.that(s.step == 1 && !s.pageDone(), "Begin: the first question, unanswered");
             Check.that(com.hexhaki.piece.ui.WillView.click(s, "next") == com.hexhaki.piece.ui.WillView.NOTHING && s.step == 1,
                 "no next page without an answer");
-            Check.that(s.answers().length == 3 && s.question() == WillQuiz.draw(seed)[0], "the sitting's first question, three answers");
-            int[] cards = {0, 0, 0};
+            Check.that(s.answers().length == WillQuiz.ANSWERS && s.question() == WillQuiz.draw(seed)[0], "the sitting's first question, four answers");
+            int[] cards = new int[WillQuiz.ANSWERS];
             String hit = com.hexhaki.piece.ui.WillView.at(l, s, (l.x0() + l.x1()) / 2.0, l.y0() + 100);
             Check.that("pick:0".equals(hit), "the first answer card under the mouse: " + hit);
             int[] picks = new int[WillQuiz.ASKED];
             for (int k = 0; k < WillQuiz.ASKED; k++) {
-                picks[k] = Math.floorMod(seed * 31 + k * 7, 3);
+                picks[k] = Math.floorMod(seed * 31 + k * 7, WillQuiz.ANSWERS);
                 cards[picks[k]]++;
                 com.hexhaki.piece.ui.WillView.click(s, "pick:" + picks[k]);
                 if (k < WillQuiz.ASKED - 1) {
@@ -160,22 +214,22 @@ public final class WillTests {
         }
     }
 
-    /** The owner: "each color will have their own lines during clash": the winner's line is their will's (no will: their alignment's). */
+    /** Each will has its own lines in a clash: the winner's line is their will's (no will: their alignment's). */
     static void lines() {
         java.util.Set<String> all = new java.util.HashSet<>();
         for (ConquerorWill will : ConquerorWill.values()) {
             for (int id = 0; id < 12; id++) {
                 String line = com.hexhaki.piece.haki.ClashFinale.line(will, 80, id);
-                if (will == ConquerorWill.NONE) {
+                if (will.lines.length == 0) {
                     Check.that(line.equals(com.hexhaki.piece.haki.ClashFinale.line(80, id)), "no will: the alignment's line");
                 } else {
                     Check.that(java.util.Arrays.asList(will.lines).contains(line), will + ": its own line, " + line);
                     all.add(will + line);
                 }
             }
-            if (will != ConquerorWill.NONE) {
+            if (will.lines.length > 0) {
                 for (ConquerorWill other : ConquerorWill.values()) {
-                    if (other != will && other != ConquerorWill.NONE) {
+                    if (other != will && other.lines.length > 0) {
                         for (String line : will.lines) {
                             Check.that(!java.util.Arrays.asList(other.lines).contains(line), will + " and " + other + " never share a line");
                         }
@@ -184,5 +238,47 @@ public final class WillTests {
             }
         }
         Check.that(all.size() >= 12, "several lines of each will come up");
+    }
+
+    /**
+     * The Gates of Control: the Will of Control's alone, whatever fruit is eaten (server/WillGates holds only a player whose will is
+     * Control; no fruit is named there or in the will's server); the gate key bound to K in the Haki keys; the seal, the pillar and the
+     * flames finite and light at every age (haki/GateArt); a boss is never taken through a gate (BossTests walks it).
+     */
+    static void gates() throws Exception {
+        String gates = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/WillGates.java"));
+        String will = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/WillServer.java"));
+        Check.that(gates.contains("return WillServer.stored(player) == ConquerorWill.CONTROL;") && gates.contains("if (!holds(player)")
+            && !gates.contains("Fruit"), "the gates held by the Will of Control alone, never by a fruit");
+        Check.that(!will.contains("FruitData") && !will.contains("Fruit.") && !will.contains("fruit("), "no fruit decides, changes or clears the will");
+        String keys = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/PieceKeys.java"));
+        Check.that(keys.contains("\"key.hexpiece.will_gates\", InputConstants.Type.KEYSYM, 75") && keys.contains("event.register(WILL_GATES);"),
+            "the gate key K, registered (rebound in the Controls menu)");
+        String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
+        Check.that(lang.contains("\"key.hexpiece.will_gates\": \"Gates of Control\""), "the gate key named");
+        for (String sound : com.hexhaki.piece.server.WillGates.SOUNDS) {
+            Check.that(lang.contains("\"subtitles.hexhaki." + sound + "\""), sound + ": its subtitle");
+        }
+        int[] count = new int[1];
+        boolean[] finite = {true};
+        com.hexhaki.piece.dragon.FireMesh.Sink sink = (xyz, argb) -> {
+            count[0]++;
+            for (double v : xyz) {
+                finite[0] &= Double.isFinite(v);
+            }
+        };
+        com.hexhaki.piece.haki.GateArt.Ground flat = (x, z) -> 0.0;
+        for (int age = 0; age <= com.hexhaki.piece.haki.GateArt.GATE_FORM + 20; age += 10) {
+            count[0] = 0;
+            com.hexhaki.piece.haki.GateArt.seal(sink, flat, 0, 0, age, 1.0, 7);
+            Check.that(finite[0] && count[0] < 10000, "a seal drawn finite and light at age " + age + " (" + count[0] + " quads)");
+            count[0] = 0;
+            com.hexhaki.piece.haki.GateArt.pillar(sink, 0, 0, com.hexhaki.piece.server.WillGates.SKY, 0, 1.5, age, 1.0, age % 20 == 0, 7);
+            Check.that(finite[0] && count[0] > 0 && count[0] < 10000, "a pillar into the sky finite and light at age " + age + " ("
+                + count[0] + " quads)");
+            count[0] = 0;
+            com.hexhaki.piece.haki.GateArt.engulf(sink, 1, 0, 1, 1.8, Math.min(0.99, age / 40.0), null, age, 3);
+            Check.that(finite[0] && count[0] < 4000, "the flames on a body finite and light at age " + age + " (" + count[0] + " quads)");
+        }
     }
 }

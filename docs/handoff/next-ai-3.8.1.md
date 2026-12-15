@@ -1147,8 +1147,8 @@ brighter, and like with the greenish tint to it as well, like a fade sort of. Li
   spark: a fade along it). Only the colour changes; the bolts' shape stays the release's.
 
 ## 52. 4.0.4 (released): the Itsumade's Haki colour (51)
-- haki/HakiColour: ITSU_RIM 0x3D62FF (vivid electric blue, full brightness), ITSU_GLOW 0x4C7CFF, ITSU_FADE 0x2BF0A8 (the teal-green),
-  fades(rgb). Not a set of the menu (the owner's seven stay seven). server/RyouServer.ITSU_COLOR = ITSU_RIM, ITSU_AURA = ITSU_FADE.
+- haki/HakiColour: CONTROL_RIM 0x3D62FF (vivid electric blue, full brightness), CONTROL_GLOW 0x4C7CFF, CONTROL_FADE 0x2BF0A8 (the teal-green),
+  fades(rgb). Not a set of the menu (the owner's seven stay seven). server/RyouServer.ITSU_COLOR = CONTROL_RIM, ITSU_AURA = CONTROL_FADE.
 - haki/BoltMesh: for a fading rim, the EDGE bolt's halo is wider (body x4.2) and never dimmer than 0.9 of full under the sky; its glow is
   glowFade(): blue for the first 40% of the bolt, then fading toward the teal-green (85% of the way at its end), and where it has gone
   green a teal-green fringe past the blue (so the green is a fade, never an outline the whole way). The CORE glow the same.

@@ -983,7 +983,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             this.sinkTicks = 1;
             com.hexhaki.piece.server.Wreck.sunk(this); // 5.6.7: her crew wrecked: no word, no swimming
             com.hexhaki.piece.server.WorldEvents.shipSunk(this, by); // phase 6: one of an event's ships gone down
-            // a really destructive blow (a dragon's, the Itsumade's, the Gura fruit's): she blows up as she goes
+            // a really destructive blow (a dragon's, the Gura fruit's): she blows up as she goes
             this.blownUp = amount >= BLOWN_UP;
             this.sinkFromY = this.frame.y;
             this.m_20153_();

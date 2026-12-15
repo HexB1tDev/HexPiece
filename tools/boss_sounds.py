@@ -10,10 +10,9 @@
 """5.8.7: the labelled roars and the bosses' themes (input/sounds/labeled/New_Labeled_Sounds.zip and input/boss_themes/Themes_bosses.zip,
 kept verbatim) cut, faded and levelled into the jar the way tools/owner_sounds.py makes HexPiece's other recordings:
 
-- the roars (sounds/piece/boss, mono 44.1 kHz Ogg Vorbis, heard where the creature is): the Kraken's, Pyrrhax's two, the Itsumade's and
-  (5.8.8) the Bakotsu's, each from its first sound to its tail's end, levelled at owner_sounds.BLAST (they are as big as the
-  explosions), into the roar events boss/BossSounds keeps for them, the Itsumade's (server/ItsuServer.ROAR) and the Bakotsu's
-  (server/BakoServer.ROAR);
+- the roars (sounds/piece/boss, mono 44.1 kHz Ogg Vorbis, heard where the creature is): the Kraken's and Pyrrhax's two, each from its
+  first sound to its tail's end, levelled at owner_sounds.BLAST (they are as big as the explosions), into the roar events
+  boss/BossSounds keeps for them;
 - the themes (sounds/piece/theme, stereo 44.1 kHz Ogg Vorbis, streamed: music, heard the same everywhere): each from its first sound to
   where its own fade-out dies, that fade laid over its start (equal power), so played round and round it goes on without a seam or a gap;
   levelled to THEME's integrated loudness (music under the fight, never over it), its peaks under the ceiling.
@@ -52,8 +51,6 @@ ROARS = {
     "kraken_roar": ("KrakenRoar.mp3", 0.0, 7.3, 0.02, 1.4),
     "pyrrhax_roar_1": ("PyrrhaxRoar#1.mp3", 0.0, 4.6, 0.01, 0.9),
     "pyrrhax_roar_2": ("PyrrhaxRoar#2.mp3", 0.08, 4.7, 0.02, 0.9),
-    "itsumade_roar": ("ItsumadeRoar.mp3", 0.06, 2.8, 0.01, 0.7),
-    "bakotsu_roar": ("Bakotsu#1.mp3", 0.5, 4.4, 0.02, 0.9),
 }
 # theme -> the source file
 THEMES = {
@@ -64,8 +61,6 @@ THEMES = {
 EVENTS = {
     "piece.kraken.roar": (["boss/kraken_roar"], 160, "The Kraken roars"),
     "piece.dragon.roar": (["boss/pyrrhax_roar_1", "boss/pyrrhax_roar_2"], 160, "Pyrrhax roars"),
-    "piece.itsu.roar": (["boss/itsumade_roar"], 64, "The Itsumade roars"),
-    "piece.bako.roar": (["boss/bakotsu_roar"], 64, "The Bakotsu roars"),
     "piece.boss.theme_pyrrhax": (["theme/pyrrhax"], None, "Pyrrhax's theme plays"),
     "piece.boss.theme_kraken": (["theme/kraken"], None, "The Kraken's theme plays"),
 }

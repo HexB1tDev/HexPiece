@@ -10,7 +10,6 @@
  */
 package com.hexhaki.piece;
 
-import com.hexhaki.piece.itsumade.ItsuFlight;
 import com.hexhaki.piece.phoenix.PhoenixFlight;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -75,9 +74,6 @@ public final class PhoenixTests {
         }
         Check.that(stop <= 16, "the sneak's air brake brings a surge to a hang in under a second: " + stop + " ticks");
         Check.that(PhoenixFlight.MOST * PhoenixFlight.HALF < PhoenixFlight.MOST && PhoenixFlight.HALF >= 0.6, "the winged human a share of it");
-        // the fastest and quickest of the flying Zoans
-        Check.that(PhoenixFlight.CRUISE > ItsuFlight.CRUISE && PhoenixFlight.SURGE > ItsuFlight.SURGE && PhoenixFlight.TURN > ItsuFlight.TURN,
-            "faster and more agile than the Itsumade");
         Check.that(PhoenixFlight.MOST <= 2.3, "its top speed held for chunk loading");
         double[] h = {0.0, 0.0, 1.0};
         int turn = 0;
