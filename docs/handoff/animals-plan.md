@@ -59,7 +59,7 @@ anteater 7, pangolin 6.4, tortoise 11.5, crocodile 13.5, moose 8.4 (8.7 tall), h
   its clip's moment; land by path finding, sea by steering), WildAnimal (PathfinderMob, CREATURE) and WildFish (WaterAnimal,
   WATER_CREATURE), WildClips (reads the baked clips on either side), WildSounds; client/wild/WildPose (the clips blended by speed, the
   action, hurt and death over them) and WildRenderer (GeckoLib's object renderer posed by hand, as SeaBeastRenderer); PieceEntities
-  WILD / WILD_FISH, PieceItems WILD_EGGS (Forge's own spawn egg) and the "HexPiece Wildlife" tab; PieceSounds registers
+  WILD / WILD_FISH, PieceItems WILD_EGGS (Forge's own spawn egg) in the food tab, "HexPiece Seafood" (HexB1tDev: "wild life goes to the food tab"); PieceSounds registers
   WildSounds.events(); build.py wild_assets() (the packs pinned by SHA-256); tools/wild_data.py writes sounds.json, the lang entries,
   the egg models, the biome modifiers and the loot tables; 48 generated clips in sounds/piece/wild (SwordTests.ownSounds "wild");
   WildTests; release notes. New references proven: Mob.m_5545_ checkSpawnRules, LevelAccessor.m_46791_ getDifficulty,

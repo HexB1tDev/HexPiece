@@ -231,6 +231,21 @@ public final class PieceItems {
         .m_257652_());
 
     /** 5.4.7: the owner's seafood, the cookbook first, then chapter by chapter as the cookbook has them. */
+    /**
+     * 6.1.9: a spawn egg for each of HexPiece's wildlife (Forge's own spawn egg, tinted by Forge from the two colours; its model the
+     * game's egg template): in the food tab (HexPiece Seafood), after the food.
+     */
+    public static final Map<com.hexhaki.piece.wild.WildKind, RegistryObject<Item>> WILD_EGGS =
+        new java.util.EnumMap<>(com.hexhaki.piece.wild.WildKind.class);
+
+    static {
+        for (com.hexhaki.piece.wild.WildKind kind : com.hexhaki.piece.wild.WildKind.values()) {
+            WILD_EGGS.put(kind, ITEMS.register(kind.id + "_spawn_egg", () -> new net.minecraftforge.common.ForgeSpawnEggItem(
+                () -> kind.sea ? PieceEntities.WILD_FISH.get(kind).get() : PieceEntities.WILD.get(kind).get(), kind.shell(), kind.spots(),
+                new Item.Properties())));
+        }
+    }
+
     public static final RegistryObject<CreativeModeTab> SEAFOOD_TAB = TABS.register("seafood", () -> CreativeModeTab.builder()
         .m_257941_(Component.m_237113_("HexPiece Seafood"))
         .m_257737_(() -> new ItemStack(SEAFOOD.getOrDefault("salmon_onigiri", SEAFOOD.values().iterator().next()).get(), 1))
@@ -238,6 +253,9 @@ public final class PieceItems {
             output.m_246342_(new ItemStack(COOKBOOK.get(), 1));
             for (RegistryObject<Item> food : SEAFOOD.values()) {
                 output.m_246342_(new ItemStack(food.get(), 1));
+            }
+            for (RegistryObject<Item> egg : WILD_EGGS.values()) {
+                output.m_246342_(new ItemStack(egg.get(), 1));
             }
         })
         .m_257652_());

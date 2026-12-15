@@ -75,6 +75,10 @@ KINDS = {
               "acompressor=threshold=-18dB:ratio=3:attack=1:release=80:makeup=3", 1.1, 0.2, 0.6, -1.5, 0.5),
     "ring": ("highpass=f=70:p=2,bass=g=2:f=150:w=0.7,equalizer=f=5500:t=q:w=1.0:g=1,"
              "acompressor=threshold=-20dB:ratio=2.5:attack=2:release=150:makeup=2", 1.6, 0.25, 0.65, -1.5, 1.0),
+    "voice": ("highpass=f=40:p=2|"
+              "acompressor=threshold=-20dB:ratio=2.5:attack=5:release=160:makeup=2", 0.8, 0.1, 0.45, -1.5, 0.6),
+    "water": ("highpass=f=35:p=2,lowpass=f=9000|"
+              "acompressor=threshold=-20dB:ratio=2.5:attack=4:release=140:makeup=2", 0.7, 0.12, 0.35, -2.0, 0.5),
     "hum": ("highpass=f=35:p=2,highpass=f=30,bass=g=5:f=85:w=0.8,acompressor=threshold=-20dB:ratio=3:attack=10:release=200:makeup=3",
             1.4, 0.22, 0.3, -2.0, 0.8),
 }
@@ -89,11 +93,14 @@ KIND = {
     "draw": "blade", "sheathe": "blade", "click": "blade", "draw_ring": "ring",
     # 6.1.7: the Gura Gura no Mi's quakes (sounds/piece/quake): the air shattering, the ground quaking, deep and reverberant
     "quake": "boom", "crumble": "boom", "wave": "boom", "crack": "ring", "hit": "impact",
+    # 6.1.9: the wildlife's voices (sounds/piece/wild): calls and cries kept natural, a little room; the sea's sounds underwater
+    "voice": "voice", "voice_loud": "voice", "water": "water", "water_hit": "water",
 }
 
 
 # the highest momentary loudness (LUFS) of each clip, matched to the mod's present sounds
-TARGET = {"impact": -14.0, "boom": -11.5, "flame": -14.0, "air": -15.0, "blade": -15.0, "ring": -12.0, "hum": -16.0}
+TARGET = {"impact": -14.0, "boom": -11.5, "flame": -14.0, "air": -15.0, "blade": -15.0, "ring": -12.0, "hum": -16.0, "voice": -15.0,
+          "water": -17.0}
 TARGET_NAME = {"punch_heavy": -13.0, "kick_heavy": -13.0, "haki_hit": -13.0, "flame_kick": -13.5, "whoosh": -16.5,
                "rumble": -14.0, "catch": -16.0, "air_step": -16.0, "click": -21.0, "sheathe": -17.0,
                "draw": -16.0, "draw_ring": -14.0, "flame_ignite": -14.5,
@@ -117,7 +124,7 @@ def limit(y):
 
 
 # the most soft-clipping drive (dB) a kind takes on its way to its loudness: impacts take some crunch, blades and rings none
-DRIVE = {"impact": 7.0, "boom": 6.0, "flame": 4.0, "air": 3.0, "blade": 0.0, "ring": 0.0, "hum": 3.0}
+DRIVE = {"impact": 7.0, "boom": 6.0, "flame": 4.0, "air": 3.0, "blade": 0.0, "ring": 0.0, "hum": 3.0, "voice": 2.0, "water": 2.0}
 LIMIT_MOST = 4.0
 
 

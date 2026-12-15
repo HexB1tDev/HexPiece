@@ -1,0 +1,195 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece.client.wild;
+
+import com.hexhaki.piece.PieceEntities;
+import com.hexhaki.piece.wild.WildBrain;
+import com.hexhaki.piece.wild.WildKind;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.cache.object.GeoQuad;
+import software.bernie.geckolib.cache.object.GeoVertex;
+import software.bernie.geckolib.core.animatable.GeoAnimatable;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.model.GeoModel;
+import software.bernie.geckolib.renderer.GeoObjectRenderer;
+
+/**
+ * 6.1.9: a wild animal drawn as the sea beasts are (client/npc/SeaBeastRenderer): its GeckoLib model (assets/hexhaki/geo/wild) turned
+ * to its body's heading, a sea body pitched along its swim, laid by hand every frame from its state (WildPose), with the body's red
+ * hurt flash; dead, a sea body rolls over as it sinks.
+ */
+public class WildRenderer<T extends PathfinderMob & GeoAnimatable & WildBrain.Body> extends EntityRenderer<T> {
+    private final Geo<T> geo;
+    private final ResourceLocation texture;
+    private final WildKind kind;
+
+    public WildRenderer(EntityRendererProvider.Context context, WildKind kind) {
+        super(context);
+        this.kind = kind;
+        this.geo = new Geo<>(new Model<>(kind));
+        this.texture = new ResourceLocation("hexhaki", "textures/entity/wild/" + kind.id + ".png");
+        this.f_114477_ = kind.width * 0.45F;
+    }
+
+    @Override
+    public void m_7392_(T body, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        body.partial(partial);
+        com.hexhaki.piece.client.FormHurt.of(body);
+        float heading = body.f_20884_ + (float) wrap(body.f_20883_ - body.f_20884_) * partial;
+        pose.m_85836_();
+        pose.m_252781_(Axis.f_252436_.m_252977_(180.0F - heading));
+        if (this.kind.sea) {
+            // along its swim: nosing up or down as it rises or sinks
+            double vy = body.m_20184_().f_82480_;
+            double vh = Math.sqrt(body.m_20184_().f_82479_ * body.m_20184_().f_82479_ + body.m_20184_().f_82481_ * body.m_20184_().f_82481_);
+            float pitch = (float) Math.toDegrees(Math.atan2(vy, Math.max(0.05, vh))) * 0.6F;
+            pose.m_252781_(Axis.f_252529_.m_252977_(Math.max(-35.0F, Math.min(35.0F, pitch))));
+            if (body.f_20919_ > 0) {
+                pose.m_252781_(Axis.f_252403_.m_252977_(Math.min(180.0F, (body.f_20919_ + partial) * 9.0F)));
+            }
+        }
+        pose.m_85837_(-0.5, -0.01, -0.5);
+        this.geo.render(pose, body, buffers, null, null, light);
+        pose.m_85849_();
+    }
+
+    static double wrap(double degrees) {
+        return com.hexhaki.piece.wild.WildRules.wrap(degrees);
+    }
+
+    @Override
+    public ResourceLocation m_5478_(T body) {
+        return this.texture;
+    }
+
+    /** Its model: the species' geo, texture and clips, its bones laid by WildPose from the body's state this frame. */
+    static final class Model<T extends PathfinderMob & GeoAnimatable & WildBrain.Body> extends GeoModel<T> {
+        private final ResourceLocation model;
+        private final ResourceLocation texture;
+        private final ResourceLocation animations;
+        private final WildPose pose;
+        private final WildPose.State state = new WildPose.State();
+        private GeoBone[] bones;
+
+        Model(WildKind kind) {
+            this.model = new ResourceLocation("hexhaki", "geo/wild/" + kind.id + ".geo.json");
+            this.texture = new ResourceLocation("hexhaki", "textures/entity/wild/" + kind.id + ".png");
+            this.animations = new ResourceLocation("hexhaki", "animations/wild/" + kind.id + ".animation.json");
+            this.pose = new WildPose(kind);
+        }
+
+        @Override
+        public ResourceLocation getModelResource(T body) {
+            return this.model;
+        }
+
+        @Override
+        public ResourceLocation getTextureResource(T body) {
+            return this.texture;
+        }
+
+        @Override
+        public ResourceLocation getAnimationResource(T body) {
+            return this.animations;
+        }
+
+        @Override
+        public void setCustomAnimations(T body, long instanceId, AnimationState<T> animationState) {
+            float partial = body.renderPartial();
+            WildPose.State s = this.state;
+            s.seconds = (body.f_19797_ + partial) / 20.0;
+            double dx = body.m_20185_() - body.f_19790_;
+            double dz = body.m_20189_() - body.f_19792_;
+            s.speed = Math.sqrt(dx * dx + dz * dz);
+            s.turn = wrap(body.f_20883_ - body.f_20884_);
+            s.action = body.action();
+            long now = body.m_9236_().m_46467_();
+            s.actionSeconds = (((now & 0x3FFFFFFF) - body.actionStart()) & 0x3FFFFFFF) / 20.0 + partial / 20.0;
+            s.hurtSeconds = body.f_20916_ > 0 ? (10 - body.f_20916_ + partial) / 20.0 : -1.0;
+            s.deathSeconds = body.f_20919_ > 0 ? (body.f_20919_ + partial) / 20.0 : -1.0;
+            Map<String, double[]> laid = this.pose.pose(s);
+            List<String> names = this.pose.bones();
+            if (this.bones == null) {
+                this.bones = new GeoBone[names.size()];
+                for (int i = 0; i < names.size(); i++) {
+                    this.bones[i] = this.getBone(names.get(i)).orElse(null);
+                }
+            }
+            for (int i = 0; i < names.size(); i++) {
+                GeoBone bone = this.bones[i];
+                if (bone == null) {
+                    continue;
+                }
+                double[] p = laid.get(names.get(i));
+                bone.setRotX((float) p[0]);
+                bone.setRotY((float) p[1]);
+                bone.setRotZ((float) p[2]);
+                bone.setPosX((float) p[3]);
+                bone.setPosY((float) p[4]);
+                bone.setPosZ((float) p[5]);
+            }
+        }
+    }
+
+    /** GeckoLib's object renderer with the body's red hurt flash on every vertex (it draws none of its own). */
+    static final class Geo<T extends PathfinderMob & GeoAnimatable & WildBrain.Body> extends GeoObjectRenderer<T> {
+        private final Vector3f point = new Vector3f();
+
+        Geo(Model<T> model) {
+            super(model);
+        }
+
+        @Override
+        public void createVerticesOfQuad(GeoQuad quad, Matrix4f pose, Vector3f normal, VertexConsumer buffer, int packedLight, int packedOverlay,
+                                         float red, float green, float blue, float alpha) {
+            int overlay = com.hexhaki.piece.client.FormHurt.overlay();
+            for (GeoVertex vertex : quad.vertices()) {
+                Vector3f v = vertex.position();
+                Vector3f q = pose.transformPosition(this.point.set(v.x, v.y, v.z));
+                buffer.m_5954_(q.x, q.y, q.z, red, green, blue, alpha, vertex.texU(), vertex.texV(), overlay, packedLight, normal.x, normal.y,
+                    normal.z);
+            }
+        }
+    }
+
+    @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+    public static final class Registration {
+        private Registration() {
+        }
+
+        @SubscribeEvent
+        public static void wildRenderers(EntityRenderersEvent.RegisterRenderers event) {
+            for (WildKind kind : WildKind.values()) {
+                if (kind.sea) {
+                    event.registerEntityRenderer(PieceEntities.WILD_FISH.get(kind).get(), c -> new WildRenderer<>(c, kind));
+                } else {
+                    event.registerEntityRenderer(PieceEntities.WILD.get(kind).get(), c -> new WildRenderer<>(c, kind));
+                }
+            }
+        }
+    }
+}

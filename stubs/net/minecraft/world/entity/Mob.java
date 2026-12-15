@@ -2,6 +2,7 @@
 package net.minecraft.world.entity;
 
 public abstract class Mob extends LivingEntity {
+    /** checkSpawnRules (6.1.9: a wild animal's own natural spawn) */ public boolean m_5545_(net.minecraft.world.level.LevelAccessor level, MobSpawnType reason) { throw new UnsupportedOperationException(); }
     /** isNoAi (2.1.4) */ public boolean m_21525_() { throw new UnsupportedOperationException(); }
     /** setNoAi (2.1.4) */ public void m_21557_(boolean noAi) { throw new UnsupportedOperationException(); }
     /** setDropChance (4.0.0: each piece of an NPC's outfit its own small chance) */ public void m_21409_(EquipmentSlot slot, float chance) { throw new UnsupportedOperationException(); }

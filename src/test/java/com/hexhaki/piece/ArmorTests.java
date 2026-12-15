@@ -211,7 +211,8 @@ public final class ArmorTests {
             tabs++;
             Check.that(m.group(1).startsWith("HexPiece "), "the creative tab \"" + m.group(1) + "\" is named HexPiece ...");
         }
-        // 4.9.5: the fleet's own tab (HexPiece Fleet) makes four; 5.4.7: the seafood's (HexPiece Seafood) five
+        // 4.9.5: the fleet's own tab (HexPiece Fleet) makes four; 5.4.7: the seafood's (HexPiece Seafood) five (6.1.9: the wildlife's
+        // spawn eggs are in it, after the food)
         Check.that(tabs == 5 && items.split("CreativeModeTab.builder\\(\\)").length - 1 == tabs, "every creative tab is named (" + tabs + ")");
         Matcher lang = Pattern.compile("\"itemGroup\\.[^\"]*\": \"([^\"]*)\"").matcher(Files.readString(RESOURCES.resolve("lang/en_us.json")));
         while (lang.find()) {

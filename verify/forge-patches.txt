@@ -181,9 +181,8 @@ scanned net/minecraft/tags/ItemTags c934cbf56583fddafd5e7c12db7b0d46024ab139d9ed
 added net/minecraft/tags/ItemTags create TagKey create(ResourceLocation)
 scanned net/minecraft/util/KeyDispatchDataCodec none
 scanned net/minecraft/util/RandomSource none
-scanned net/minecraft/world/Container d0136576c344657c8b6829e83e9ce608394eb2f0bf1c2066d9120076f63a9192
-added net/minecraft/world/Container stillValidBlockEntity boolean stillValidBlockEntity(BlockEntity,Player,double)
 scanned net/minecraft/world/ContainerHelper none
+scanned net/minecraft/world/Difficulty none
 scanned net/minecraft/world/InteractionHand none
 scanned net/minecraft/world/InteractionResult none
 scanned net/minecraft/world/InteractionResultHolder none
@@ -276,6 +275,7 @@ scanned net/minecraft/world/entity/ai/control/MoveControl e7185133ce5ce048bda11b
 scanned net/minecraft/world/entity/ai/goal/GoalSelector none
 scanned net/minecraft/world/entity/ai/navigation/PathNavigation d82bf70148606c45eefa5e2f1d2f8293b1c9ea03f9d9cdc04c77c1c57a86fe6d
 scanned net/minecraft/world/entity/animal/Animal 9363f2995b67ab54504879538a9cb51565a9d2d0f92aa7c64d4bc95550b6ad04
+scanned net/minecraft/world/entity/animal/WaterAnimal none
 scanned net/minecraft/world/entity/decoration/HangingEntity fe8d27d2b8d3562f905709cd7a59954fbc7d35d2311693a2de2bbbfd393a12e3
 scanned net/minecraft/world/entity/item/ItemEntity 86aade10de5ba97b10ef98d16467770574e729dd05ab7eb4e975b64e55e9ebb2
 removed net/minecraft/world/entity/item/ItemEntity m_5489_ Entity m_5489_(ServerLevel)
@@ -387,7 +387,6 @@ scanned net/minecraft/world/level/block/state/BlockBehaviour 502ea6dd01ee4169ab4
 added net/minecraft/world/level/block/state/BlockBehaviour isAir boolean isAir(BlockState)
 added net/minecraft/world/level/block/state/BlockBehaviour lootFrom BlockBehaviour.Properties lootFrom(java.util.function.Supplier)
 scanned net/minecraft/world/level/block/state/BlockState 001acd132f6f62756d286710bd43266e2e9f66a976cf57e09b058c1ab5beed52
-scanned net/minecraft/world/level/block/state/properties/BlockStateProperties none
 scanned net/minecraft/world/level/levelgen/DensityFunction none
 scanned net/minecraft/world/level/levelgen/Heightmap none
 scanned net/minecraft/world/level/levelgen/structure/Structure 23ebe956943821420e5255f7aa13f2e1030f5aa9ab9565686539dfb17a87f83c

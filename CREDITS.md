@@ -38,9 +38,9 @@ HexPiece includes the openly licensed works below. Their licences are kept insid
   unfa, V-ktor, velcronator, Vrymaa, wubitog, wwstudioswastaken, xkeril, Za-Games and zapsplat.com.
 - **Minecraft's own sounds.** Some moves play Minecraft's built-in sound events. They are played by reference from the game
   and are not included in the mod.
-- **HexPiece's own sound effects.** The fighting styles' sounds, the Swordsman's blade sounds and the Gura Gura no Mi's sounds
-  (`assets/hexhaki/sounds/piece/fight`, `assets/hexhaki/sounds/piece/blade` and `assets/hexhaki/sounds/piece/quake`) were created for
-  HexPiece by HexB1tDev and are HexB1tDev's own work, not third-party content.
+- **HexPiece's own sound effects.** The fighting styles' sounds, the Swordsman's blade sounds and the Gura Gura no Mi's sounds and
+  the wildlife's voices (`assets/hexhaki/sounds/piece/fight`, `assets/hexhaki/sounds/piece/blade`, `assets/hexhaki/sounds/piece/quake` and
+  `assets/hexhaki/sounds/piece/wild`) were created for HexPiece by HexB1tDev and are HexB1tDev's own work, not third-party content.
 
 ### Structures
 

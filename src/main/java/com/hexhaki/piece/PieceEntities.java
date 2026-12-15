@@ -136,6 +136,29 @@ public final class PieceEntities {
     private PieceEntities() {
     }
 
+    /**
+     * 6.1.9: HexPiece's wildlife (wild/WildKind): the land's (wild/WildAnimal, creatures) and the sea's (wild/WildFish, water
+     * creatures), each its own type and id; spawned by the world where their biomes are (data/hexhaki/forge/biome_modifier/wild_*).
+     */
+    public static final java.util.Map<com.hexhaki.piece.wild.WildKind, RegistryObject<EntityType<com.hexhaki.piece.wild.WildAnimal>>> WILD =
+        new java.util.EnumMap<>(com.hexhaki.piece.wild.WildKind.class);
+    public static final java.util.Map<com.hexhaki.piece.wild.WildKind, RegistryObject<EntityType<com.hexhaki.piece.wild.WildFish>>> WILD_FISH =
+        new java.util.EnumMap<>(com.hexhaki.piece.wild.WildKind.class);
+
+    static {
+        for (com.hexhaki.piece.wild.WildKind kind : com.hexhaki.piece.wild.WildKind.values()) {
+            if (kind.sea) {
+                WILD_FISH.put(kind, ENTITIES.register(kind.id, () -> EntityType.Builder.<com.hexhaki.piece.wild.WildFish>m_20704_(
+                    (type, level) -> new com.hexhaki.piece.wild.WildFish(type, level, kind), MobCategory.WATER_CREATURE)
+                    .m_20699_(kind.width, kind.height).m_20702_(10).m_20717_(2).m_20712_(HexHaki.id(kind.id).toString())));
+            } else {
+                WILD.put(kind, ENTITIES.register(kind.id, () -> EntityType.Builder.<com.hexhaki.piece.wild.WildAnimal>m_20704_(
+                    (type, level) -> new com.hexhaki.piece.wild.WildAnimal(type, level, kind), MobCategory.CREATURE)
+                    .m_20699_(kind.width, kind.height).m_20702_(10).m_20717_(2).m_20712_(HexHaki.id(kind.id).toString())));
+            }
+        }
+    }
+
     static void register(IEventBus modBus) {
         ENTITIES.register(modBus);
     }
@@ -162,6 +185,9 @@ public final class PieceEntities {
             event.put(KRAKEN.get(), com.hexhaki.piece.npc.Kraken.attributes().m_22265_());
             event.put(KRAKEN_TENTACLE.get(), com.hexhaki.piece.npc.KrakenTentacle.attributes().m_22265_());
             event.put(RED_DRAGON.get(), com.hexhaki.piece.npc.RedDragon.attributes().m_22265_());
+            for (com.hexhaki.piece.wild.WildKind kind : com.hexhaki.piece.wild.WildKind.values()) {
+                event.put(kind.sea ? WILD_FISH.get(kind).get() : WILD.get(kind).get(), com.hexhaki.piece.wild.WildAnimal.attributes(kind).m_22265_());
+            }
         }
     }
 }

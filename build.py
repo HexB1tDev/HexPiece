@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.1.8"
+VERSION = "6.1.9"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -205,6 +205,8 @@ NEW_PREFIXES = (
     "assets/hexhaki/models/item/bako_bako_no_mi.json", "assets/hexhaki/textures/item/bako_bako_no_mi.png",
     # the SandWorm (tools/sandworm_bake.py: input/sandworm baked; its icon tools/worm_icon.py)
     "assets/hexhaki/sandworm/",
+    # 6.1.9: HexB1tDev's wildlife (tools/animals_bake.py: input/animals baked into GeckoLib's own files)
+    "assets/hexhaki/geo/wild/", "assets/hexhaki/animations/wild/", "assets/hexhaki/textures/entity/wild/",
     "assets/hexhaki/models/item/worm_worm_no_mi.json", "assets/hexhaki/textures/item/worm_worm_no_mi.png",
     # 4.9.5: the owner's fleet (input/fleet/HexPiece_Modular_Fleet.zip, packed by fleet_pack()): the ships' GeckoLib models, clips and
     # atlases, their definitions, the spawn items' models, and HexPiece's own Mixin config (com/hexhaki/piece/mixin)
@@ -525,6 +527,12 @@ def dragon_assets():
 FLEET_ZIP = ROOT / "input" / "fleet" / "HexPiece_Modular_Fleet.zip"
 # 5.4.6: the owner's giant sea beasts (the Lord of the Coast, the Sea Cow, the Sea Lion, the Sea Zebra): GeckoLib 4 models, textures and
 # clips under assets/hexpiece/, packed as they came (beast_assets()); the old Lord of the Coast is gone for good (check_old_lord())
+# 6.1.9: HexB1tDev's wildlife (input/animals/, kept unaltered): every Blockbench project in them baked into GeckoLib's own files under
+# assets/hexhaki/ by tools/animals_bake.py (wild_assets()); each pack pinned to the one inspected
+ANIMAL_ZIPS = {
+    ROOT / "input" / "animals" / "HexPiece_Wildlife.zip": "448b74168057afdb6287350c0111d1c49835389444fb7b97104742d4a741fd52",
+    ROOT / "input" / "animals" / "HexPiece_Giants.zip": "63654b403f6173e153891d3e42f2863383cbc34ae756f8fcecc2ef78865b13d3",
+}
 BEASTS_ZIP = ROOT / "input" / "seabeasts" / "HexPiece_Giant_Sea_Beasts.zip"
 BEASTS = ("lord_of_the_coast", "sea_cow", "sea_lion", "sea_zebra")
 # 5.6.2: the owner's legendary bosses (2026-12-10): the Kraken and its tentacle, Pyrrhax the Red Dragon and its flame, packed as they came
@@ -691,6 +699,17 @@ def fleet_ships(pack):
                 raise RuntimeError(f"Fleet ship id {ship!r}: only a-z, 0-9 and _ (it names her entity and her deed)")
             found.append(ship)
     return sorted(found, key=lambda s: (FLEET_FIRST.index(s) if s in FLEET_FIRST else len(FLEET_FIRST), s))
+
+
+def wild_assets():
+    """6.1.9: {jar entry: bytes} for HexB1tDev's wildlife (tools/animals_bake.py), its packs checked against their pinned hashes."""
+    for path, want in ANIMAL_ZIPS.items():
+        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        if actual != want:
+            raise RuntimeError(f"{path.name} differs from the one inspected: {actual}")
+    sys.path.insert(0, str(ROOT / "tools"))
+    import animals_bake
+    return animals_bake.assets()
 
 
 def beast_assets():
@@ -1456,6 +1475,10 @@ def assemble():
         if name in entries:
             raise RuntimeError(f"A sea beast asset would overwrite an entry: {name}")
         entries[name] = data
+    for name, data in wild_assets().items():
+        if name in entries:
+            raise RuntimeError(f"A wildlife asset would overwrite an entry: {name}")
+        entries[name] = data
     for name, data in boss_assets().items():
         if name in entries:
             raise RuntimeError(f"A legendary boss's asset would overwrite an entry: {name}")
@@ -1539,7 +1562,10 @@ def check_archive_scope():
             "data/hexpiece/dockyard/", "assets/hexhaki/textures/item/furniture/",
             # 5.2.6: the figureheads' catalogue and icons (their models are under assets/hexpiece/, their recipes data/hexhaki/)
             "data/hexpiece/figureheads.json", "assets/hexhaki/textures/item/figurehead/")
-        stray = sorted(n for n in added if not n.startswith(NEW_PREFIXES + furniture + SEAFOOD_PREFIXES + seafood_models()))
+        # 6.1.9: the wildlife's spawn eggs' models (tools/wild_data.py writes them)
+        eggs = tuple(f"assets/hexhaki/models/item/{p.name}" for p in (ROOT / "src" / "main" / "resources" / "assets" / "hexhaki" / "models"
+                                                                      / "item").glob("*_spawn_egg.json"))
+        stray = sorted(n for n in added if not n.startswith(NEW_PREFIXES + furniture + SEAFOOD_PREFIXES + seafood_models() + eggs))
         if stray:
             raise RuntimeError(f"Unexpected new entries (stubs must never be packaged): {stray}")
         return len(added), len([n for n in changed if n.startswith(ANIMATIONS)])

@@ -575,6 +575,7 @@ m_46471_ ()Z
 m_46472_ ()Lacp;
 m_46749_ (Lgu;)Z
 m_46758_ (Lgu;)Z
+m_46791_ ()Lbdu;
 m_46796_ (ILgu;I)V
 m_46805_ (Lgu;)Z
 m_49803_ (I)Ldcb;
@@ -679,6 +680,7 @@ m_5478_ (Lfiv;)Lacq;
 m_5496_ (Lamg;FF)V
 m_5524_ ()Ljava/lang/String;
 m_5534_ (CI)Z
+m_5545_ (Lcmn;Lbgd;)Z
 m_5592_ ()Lamg;
 m_5616_ (F)V
 m_5624_ (Lbfj;D)Z

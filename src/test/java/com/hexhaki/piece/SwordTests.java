@@ -799,7 +799,8 @@ public final class SwordTests {
                 || event.group(1).equals(com.hexhaki.piece.haki.GustRules.SOUND) // 5.5.3: the Conqueror's gust
                 || event.group(1).equals(com.hexhaki.piece.haki.GustRules.SOUND_BODY)
                 || event.group(1).equals(com.hexhaki.piece.progress.ProgressRules.SOUND) // 5.5.7: a level gained
-                || java.util.Arrays.stream(com.hexhaki.piece.boss.BossSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))), // 5.6.2
+                || java.util.Arrays.stream(com.hexhaki.piece.boss.BossSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // 5.6.2
+                || com.hexhaki.piece.wild.WildSounds.events().contains(event.group(1)), // 6.1.9: the wildlife's
                 event.group(1) + ": registered");
         }
         // 6.0.5: the blades' and the fighting styles' own sound effects (tools/fight_sounds.py): the old sword folder is gone
@@ -808,6 +809,7 @@ public final class SwordTests {
         ownSounds("blade", json, 20);
         ownSounds("fight", json, 50);
         ownSounds("quake", json, 15); // 6.1.7: the Gura Gura no Mi's
+        ownSounds("wild", json, 40); // 6.1.9: the wildlife's (tools/wild_data.py)
         List<String[]> own = new ArrayList<>(Arrays.asList(com.hexhaki.piece.style.FightSounds.EVENTS));
         own.addAll(Arrays.asList(com.hexhaki.piece.ironfist.IronSounds.EVENTS));
         for (String[] mine : own) {
