@@ -67,6 +67,10 @@ public final class Rankyaku {
     public static final long REGROW = 400L;
     /** The clips: the breakdance held, and the sweep of the leg. */
     public static final String CHARGE_CLIP = "style_six_powers_rankyaku_charge";
+    /** The spin's spring off the ground (blocks a tick up), how long it rises before it hangs (ticks), how fast it sinks at most. */
+    public static final double SPRING = 0.62;
+    public static final int SPRING_TICKS = 7;
+    public static final double SINK = 0.02;
     public static final String RELEASE_CLIP = "style_six_powers_rankyaku";
 
     static double clamp(double v) {

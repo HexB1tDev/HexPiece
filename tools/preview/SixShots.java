@@ -39,11 +39,13 @@ public final class SixShots {
             }
             case "scharge" -> {
                 double charge = move.length > 2 && !move[2].equals("h") ? Double.parseDouble(move[2]) : 0.5;
-                IronShots.user(sink, Rankyaku.CHARGE_CLIP, age, ex, ey, ez);
+                // 6.2.2: spun in the air, the feet held about two blocks up
+                double up = 2.0;
+                IronShots.user(sink, Rankyaku.CHARGE_CLIP, age, ex, ey - up, ez);
                 float[][] pose = com.hexhaki.piece.client.npc.StylePoser.sample(Rankyaku.CHARGE_CLIP, (float) age);
                 double legs = 0.5 * (com.hexhaki.piece.style.StyleRig.limb(pose, 4, 0.0, 1.0, 0.0)[1]
                     + com.hexhaki.piece.style.StyleRig.limb(pose, 5, 0.0, 1.0, 0.0)[1]);
-                SixArt.charge(sink, -ex, -ey, -ez, charge, age, haki, 7, legs);
+                SixArt.charge(sink, -ex, up - ey, -ez, charge, age, haki, 7, legs);
             }
             case "srel" -> IronShots.user(sink, Rankyaku.RELEASE_CLIP, age, ex, ey, ez);
             case "sblade" -> {
@@ -56,6 +58,13 @@ public final class SixShots {
                 double ax = -Math.cos(tilt);
                 double ay = Math.sin(tilt);
                 SixArt.blade(sink, -ex, Rankyaku.LAUNCH - ey, z - ez, 0, 0, 1, ax, ay, 0, width, age, 0.0, haki, 5);
+            }
+            case "syoru" -> {
+                // 6.2.2: the blade in Yoru's shape, laid flat and made of air
+                double charge = move.length > 2 && !move[2].equals("h") ? Double.parseDouble(move[2]) : 1.0;
+                double width = Rankyaku.width(charge, haki);
+                double z = 1.0 + age * Rankyaku.SPEED;
+                SixArt.yoru(sink, -ex, Rankyaku.LAUNCH - ey, z - ez, 0, 0, 1, -1, 0, 0, width, age, 0.0, haki, 5);
             }
             case "scut" -> {
                 HieShots.body(sink, -ex, -ey, 2.5 - ez);

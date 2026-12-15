@@ -94,13 +94,13 @@ public final class SixArt {
     // ------------------------------------------------------------------------------------------------------ Storm Leg's charge
 
     /**
-     * The wind round the breakdance at the feet (x, y, z) while Storm Leg is charged ({@code charge} 0 to 1), {@code time} in ticks:
-     * crescents of air whipped round the body at the height of the legs swept round overhead, more, wider and brighter as it charges,
-     * and at a full charge a ring of air pulsing out at the hips.
+     * The wind round the spin in the air, the feet at (x, y, z), while Storm Leg is charged ({@code charge} 0 to 1), {@code time} in
+     * ticks: crescents of air whipped round the body at the height of the spinning legs, turning with them, more, wider and brighter as
+     * it charges; blades of air flung off them, flying out and fading; the blur of the legs; at a full charge a ring of air pulsing out.
      */
     /** The lowest and highest the breakdance's wind is whipped round (blocks over the feet). */
     public static final double WIND_LEAST = 0.5;
-    public static final double WIND_MOST = 1.3;
+    public static final double WIND_MOST = 2.4;
 
     public static void charge(FireMesh.Sink sink, double x, double y, double z, double charge, double time, boolean haki, int seed) {
         charge(sink, x, y, z, charge, time, haki, seed, 0.9);
@@ -116,7 +116,9 @@ public final class SixArt {
         double c = clamp(charge);
         double lift = Math.max(WIND_LEAST, Math.min(WIND_MOST, legs));
         int arcs = 2 + (int) Math.round(3.0 * c);
-        double spin = time * 0.75;
+        // turning with the legs: the clip's own turn (16 degrees a tick, up to 66 at the end of the hold)
+        double t = Math.max(0.0, time - 7.0);
+        double spin = Math.toRadians(16.0 * t + 50.0 * t * t * t / (3.0 * 197.0 * 197.0));
         int body = haki ? STEEL : AIR;
         for (int k = 0; k < arcs; k++) {
             double r = 0.95 + 0.9 * c + 0.28 * k;
@@ -127,6 +129,17 @@ public final class SixArt {
             FireMesh.arc(sink, x, h, z, 0, 1, 0, r, 0.16 + 0.22 * c, start, sweep, 0.12, EDGE, a);
             FireMesh.arc(sink, x, h - 0.03, z, 0, 1, 0, r - 0.05, 0.36 + 0.4 * c, start + 0.12, sweep * 0.9, 0.1, body, a * 0.55);
         }
+        // blades of air flung off the spinning legs, flying out and fading
+        int flung = 1 + (int) Math.round(3.0 * c);
+        for (int k = 0; k < flung; k++) {
+            double ph = ((time * (0.08 + 0.06 * c) + k / (double) flung) % 1.0);
+            double r = 1.0 + 4.5 * ph;
+            double start = -(spin * 0.5 + k * 2.4 + rnd(seed, 20 + k));
+            FireMesh.arc(sink, x, y + lift + 0.15 * (k % 2 == 0 ? 1 : -1), z, 0, 1, 0, r, 0.12 + 0.12 * c, start, -0.9, 0.05, EDGE,
+                (0.55 + 0.3 * c) * (1.0 - ph));
+        }
+        // the blur of the legs: a pale disc of moving air where they turn, denser as they speed up
+        FireMesh.ring(sink, x, y + lift, z, 0, 1, 0, 0.55 + 0.35 * c, 0.9, 0.0, haki ? STEEL_HAZE : HAZE, 0.12 + 0.25 * c);
         if (c >= 0.999) {
             double pulse = (time % 10.0) / 10.0;
             FireMesh.ring(sink, x, y + lift, z, 0, 1, 0, 1.4 + 2.2 * pulse, 0.3, 0.12, haki ? STEEL_HAZE : EDGE, 0.4 * (1.0 - pulse));
@@ -134,6 +147,102 @@ public final class SixArt {
     }
 
     // ------------------------------------------------------------------------------------------------------ Storm Leg's blade
+
+    /** The air's colour Storm Leg's blade is drawn in (pale, almost white), and with Armament Haki. */
+    public static final int YORU_AIR = 0xCFEAFF;
+    public static final int YORU_STEEL = 0x9AB0E8;
+    /** How many rows each half of the blade's outline is cut into. */
+    static final int YORU_ROWS = 14;
+
+    /**
+     * Storm Leg's blade in the shape of the Swordsman's Yoru wave (sword/SlashMesh.Frame's own outline: its leading edge
+     * {@code front(v)}, its back edge {@code back(v)} and its thickness {@code across(v)} from its trench to its tip) laid flat and made
+     * of air: its centre at (x, y, z) (from the eye), flying along (dx, dy, dz) (unit) with its span along (ax, ay, az) (unit, level,
+     * square to the flight), {@code width} across, {@code age} ticks in flight, {@code fade} 0 to 1 as it dies. Two halves lie back to
+     * back on the wave's trench, one each way along the span, so the whole is Yoru's crescent on its side, thickest and furthest ahead
+     * at its middle, its tips swept back. Air, not energy: a pale body thinning to clear toward its back, a white cutting edge, streaks of
+     * wind racing back off the edge and curls of air off its tips.
+     */
+    public static void yoru(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double ax, double ay, double az,
+                            double width, double age, double fade, boolean haki, int seed) {
+        double live = 1.0 - clamp(fade);
+        double half = width * 0.5 * Rankyaku.open(age);
+        if (live < 0.02 || half < 0.05) {
+            return;
+        }
+        com.hexhaki.piece.sword.SlashMesh.Frame frame = new com.hexhaki.piece.sword.SlashMesh.Frame(new double[3], new double[] {1, 0, 0},
+            new double[] {0, 0, 1}, half, Math.min(1.0, 0.35 + age / 5.0));
+        // the side square to the blade's plane (up, for a blade thrown level)
+        double ux = ay * dz - az * dy;
+        double uy = az * dx - ax * dz;
+        double uz = ax * dy - ay * dx;
+        int body = haki ? YORU_STEEL : YORU_AIR;
+        double[][] edge = new double[2 * YORU_ROWS + 1][];
+        double[][] back = new double[2 * YORU_ROWS + 1][];
+        double[] thick = new double[2 * YORU_ROWS + 1];
+        double[] lit = new double[2 * YORU_ROWS + 1];
+        for (int i = 0; i <= 2 * YORU_ROWS; i++) {
+            double sv = (i - YORU_ROWS) / (double) YORU_ROWS;
+            double v = Math.abs(sv);
+            double along = sv * half;
+            double f = frame.front(v);
+            double b = frame.back(v);
+            edge[i] = new double[] {x + ax * along + dx * f, y + ay * along + dy * f, z + az * along + dz * f};
+            back[i] = new double[] {x + ax * along + dx * b, y + ay * along + dy * b, z + az * along + dz * b};
+            thick[i] = frame.across(v) * 0.6;
+            lit[i] = live * (1.0 - 0.55 * v * v);
+        }
+        for (int i = 0; i < 2 * YORU_ROWS; i++) {
+            int j = i + 1;
+            // the body: two thin sheets either side of its middle plane, pale at the edge and clear at the back
+            for (int side = -1; side <= 1; side += 2) {
+                double ta = thick[i] * side;
+                double tb = thick[j] * side;
+                FireMesh.quad(sink, edge[i][0], edge[i][1], edge[i][2], FireMesh.argb(0.55 * lit[i], body),
+                    edge[j][0], edge[j][1], edge[j][2], FireMesh.argb(0.55 * lit[j], body),
+                    back[j][0] + ux * tb, back[j][1] + uy * tb, back[j][2] + uz * tb, FireMesh.argb(0.0, body),
+                    back[i][0] + ux * ta, back[i][1] + uy * ta, back[i][2] + uz * ta, FireMesh.argb(0.0, body));
+            }
+            // a core of brighter air just behind the edge, in its middle plane
+            double ca = Math.max(0.12, ((edge[i][0] - back[i][0]) * dx + (edge[i][1] - back[i][1]) * dy + (edge[i][2] - back[i][2]) * dz) * 0.3);
+            double cb = Math.max(0.12, ((edge[j][0] - back[j][0]) * dx + (edge[j][1] - back[j][1]) * dy + (edge[j][2] - back[j][2]) * dz) * 0.3);
+            FireMesh.quad(sink, edge[i][0], edge[i][1], edge[i][2], FireMesh.argb(0.6 * lit[i], EDGE),
+                edge[j][0], edge[j][1], edge[j][2], FireMesh.argb(0.6 * lit[j], EDGE),
+                edge[j][0] - dx * cb, edge[j][1] - dy * cb, edge[j][2] - dz * cb, FireMesh.argb(0.0, body),
+                edge[i][0] - dx * ca, edge[i][1] - dy * ca, edge[i][2] - dz * ca, FireMesh.argb(0.0, body));
+            // the cutting edge: a keen white ribbon along its front, standing a little over and under its plane
+            double w = 0.05 + 0.006 * half;
+            FireMesh.quad(sink, edge[i][0] + ux * w, edge[i][1] + uy * w, edge[i][2] + uz * w, FireMesh.argb(0.95 * lit[i], EDGE),
+                edge[j][0] + ux * w, edge[j][1] + uy * w, edge[j][2] + uz * w, FireMesh.argb(0.95 * lit[j], EDGE),
+                edge[j][0] - ux * w, edge[j][1] - uy * w, edge[j][2] - uz * w, FireMesh.argb(0.95 * lit[j], EDGE),
+                edge[i][0] - ux * w, edge[i][1] - uy * w, edge[i][2] - uz * w, FireMesh.argb(0.95 * lit[i], EDGE));
+        }
+        // streaks of wind racing back off the edge, and curls of air off the tips
+        int streaks = 10 + (int) Math.round(half * 1.6);
+        for (int k = 0; k < streaks; k++) {
+            double ph = (age * 0.35 + rnd(seed, 40 + k)) % 1.0;
+            int i = (int) Math.round(rnd(seed, 60 + k) * 2 * YORU_ROWS);
+            double depth = (edge[i][0] - back[i][0]) * dx + (edge[i][1] - back[i][1]) * dy + (edge[i][2] - back[i][2]) * dz;
+            double off = depth * (0.1 + 0.9 * ph);
+            double t = (rnd(seed, 80 + k) - 0.5) * thick[i] * 1.6;
+            FireMesh.streak(sink, edge[i][0] - dx * off + ux * t, edge[i][1] - dy * off + uy * t, edge[i][2] - dz * off + uz * t, -dx, -dy, -dz,
+                0.6 + 0.4 * half * 0.3, 0.03 + 0.004 * half, k % 3 == 0 ? body : EDGE, 0.7 * lit[i] * (1.0 - ph));
+        }
+        for (int tip = 0; tip <= 1; tip++) {
+            double[] e = edge[tip == 0 ? 0 : 2 * YORU_ROWS];
+            double sgn = tip == 0 ? -1.0 : 1.0;
+            for (int k = 0; k < 3; k++) {
+                double ph = (age * 0.25 + k / 3.0) % 1.0;
+                FireMesh.arc(sink, e[0] - dx * (0.4 + 1.6 * ph) + ax * sgn * 0.3 * ph, e[1] - dy * (0.4 + 1.6 * ph),
+                    e[2] - dz * (0.4 + 1.6 * ph) + az * sgn * 0.3 * ph, ux, uy, uz, 0.25 + 0.5 * ph, 0.06, age * 0.4 + k * 2.1, 2.2, 0.0, EDGE,
+                    0.55 * live * (1.0 - ph));
+            }
+        }
+    }
+
+    static double sq(double a) {
+        return a * a;
+    }
 
     /**
      * Storm Leg's blade with its centre at (x, y, z), flying along (dx, dy, dz) (unit) with its span along (ax, ay, az) (unit, square to

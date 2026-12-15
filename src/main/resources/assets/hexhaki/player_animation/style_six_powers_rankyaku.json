@@ -2,7 +2,7 @@
  "version": 3,
  "name": "style_six_powers_rankyaku",
  "author": "HexPiece 2.1.1",
- "description": "Six Powers: Storm Leg let go, sprung up off the floor into one sweep of the leg across the front that throws the blade.",
+ "description": "Six Powers: Storm Leg let go, turned upright out of the spin into one sweep of the leg across the front that throws the blade.",
  "emote": {
   "beginTick": 0,
   "endTick": 16,
@@ -23,28 +23,28 @@
     "tick": 0,
     "easing": "linear",
     "body": {
-     "y": -0.402
+     "y": 0.0
     }
    },
    {
     "tick": 0,
     "easing": "linear",
     "body": {
-     "z": 0.002
+     "z": 0.0
     }
    },
    {
     "tick": 0,
     "easing": "linear",
     "body": {
-     "pitch": -35.0
+     "pitch": 180.0
     }
    },
    {
     "tick": 0,
     "easing": "linear",
     "body": {
-     "yaw": 0.0
+     "yaw": -6.0
     }
    },
    {
@@ -58,7 +58,7 @@
     "tick": 0,
     "easing": "linear",
     "body": {
-     "bend": 30.0
+     "bend": 0.0
     }
    },
    {
@@ -93,14 +93,14 @@
     "tick": 0,
     "easing": "linear",
     "head": {
-     "pitch": -30.0
+     "pitch": 30.0
     }
    },
    {
     "tick": 0,
     "easing": "linear",
     "head": {
-     "yaw": -0.0
+     "yaw": 0.0
     }
    },
    {
@@ -114,7 +114,7 @@
     "tick": 0,
     "easing": "linear",
     "rightArm": {
-     "pitch": -66.0
+     "pitch": -12.0
     }
    },
    {
@@ -128,21 +128,21 @@
     "tick": 0,
     "easing": "linear",
     "rightArm": {
-     "roll": 13.0
+     "roll": 82.0
     }
    },
    {
     "tick": 0,
     "easing": "linear",
     "rightArm": {
-     "bend": -18.0
+     "bend": -16.0
     }
    },
    {
     "tick": 0,
     "easing": "linear",
     "leftArm": {
-     "pitch": -66.0
+     "pitch": -12.0
     }
    },
    {
@@ -156,21 +156,21 @@
     "tick": 0,
     "easing": "linear",
     "leftArm": {
-     "roll": -13.0
+     "roll": -82.0
     }
    },
    {
     "tick": 0,
     "easing": "linear",
     "leftArm": {
-     "bend": -18.0
+     "bend": -16.0
     }
    },
    {
     "tick": 0,
     "easing": "linear",
     "rightLeg": {
-     "pitch": -95.0
+     "pitch": 0.0
     }
    },
    {
@@ -184,21 +184,21 @@
     "tick": 0,
     "easing": "linear",
     "rightLeg": {
-     "roll": 5.0
+     "roll": 58.0
     }
    },
    {
     "tick": 0,
     "easing": "linear",
     "rightLeg": {
-     "bend": 150.0
+     "bend": 0.0
     }
    },
    {
     "tick": 0,
     "easing": "linear",
     "leftLeg": {
-     "pitch": -95.0
+     "pitch": 0.0
     }
    },
    {
@@ -212,14 +212,14 @@
     "tick": 0,
     "easing": "linear",
     "leftLeg": {
-     "roll": -5.0
+     "roll": -58.0
     }
    },
    {
     "tick": 0,
     "easing": "linear",
     "leftLeg": {
-     "bend": 150.0
+     "bend": 0.0
     }
    },
    {

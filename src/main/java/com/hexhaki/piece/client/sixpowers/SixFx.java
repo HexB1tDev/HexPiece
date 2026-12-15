@@ -457,7 +457,7 @@ public final class SixFx {
                 continue;
             }
             double[] f = b.frame;
-            SixArt.blade(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, b.d.f_82479_, b.d.f_82480_, b.d.f_82481_, f[0], f[1], f[2],
+            SixArt.yoru(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, b.d.f_82479_, b.d.f_82480_, b.d.f_82481_, f[0], f[1], f[2],
                 b.width, age, Math.max(0.0, fade), b.haki, b.seed);
         }
         for (Cut c : CUTS) {
@@ -487,6 +487,14 @@ public final class SixFx {
         CHARGES.entrySet().removeIf(e -> clock - e.getValue().born() > Rankyaku.MOST + 40 || minecraft.f_91073_.m_6815_(e.getKey()) == null);
         if (charging && !CHARGES.containsKey(self())) {
             charging = false;
+        }
+        // one's own Storm Leg spin: past its spring it hangs in the air (its own client moves its body), sinking slowly at most
+        Charge own = CHARGES.get(self());
+        LocalPlayer me = minecraft.f_91074_;
+        if (own != null && me != null && clock - own.born() >= Rankyaku.SPRING_TICKS && !me.m_20069_()) {
+            net.minecraft.world.phys.Vec3 v = me.m_20184_();
+            me.m_20334_(v.f_82479_ * 0.5, Math.max(-Rankyaku.SINK, Math.min(0.0, v.f_82480_)), v.f_82481_ * 0.5);
+            me.f_19789_ = 0.0F;
         }
     }
 

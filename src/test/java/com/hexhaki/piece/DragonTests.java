@@ -2025,7 +2025,7 @@ public final class DragonTests {
                 double dy = -0.3 * k;
                 double l = Math.sqrt(1.0 + dy * dy);
                 double[] f = com.hexhaki.piece.sixpowers.Rankyaku.frame(0, dy / l, 1.0 / l);
-                com.hexhaki.piece.sixpowers.SixArt.blade(sink, 0, 1.15, age * 2.2, 0, dy / l, 1.0 / l, f[0], f[1], f[2], widest, age + k,
+                com.hexhaki.piece.sixpowers.SixArt.yoru(sink, 0, 1.15, age * 2.2, 0, dy / l, 1.0 / l, f[0], f[1], f[2], widest, age + k,
                     Math.max(0.0, (age - 13) / 3.0), true, 7 + k);
                 com.hexhaki.piece.sixpowers.SixArt.cut(sink, k, 1.1, 8, 0, dy / l, 1.0 / l, f[0], f[1], f[2], age % 9, true, 3 + k);
             }

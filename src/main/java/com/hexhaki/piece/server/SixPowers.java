@@ -36,7 +36,8 @@ import net.minecraftforge.fml.common.Mod;
  * The Six Powers' own moves on the server. Moon Walk (Geppo) is a passive: a fighter of the Six Powers presses jump in the air and kicks
  * off the air itself, up to {@link Geppo#STEPS} times before touching the ground again (the client moves the body, as it moves every
  * jump; the server keeps count, clears the fall and shows the step to everyone). Storm Leg (Rankyaku) is charged on its key: held, the
- * fighter breakdances and the blade to come grows; let go, one sweep of the leg throws it. The blade flies straight along the look, cuts
+ * fighter springs into the air and hangs there upside down, the legs split and spun round faster and faster, the blade to come growing;
+ * let go, one sweep of the leg throws it. The blade flies straight along the look, cuts
  * away the blocks it passes through (each grows back in time, server/Scars) and cuts every body it meets once. The other Six Powers moves
  * stay on StyleServer's shared path. Effects go out as S2CUoFx kinds 680 to 684 (client/sixpowers/SixFx draws them).
  */
@@ -103,11 +104,15 @@ public final class SixPowers {
         if (s.chargeSince >= 0 || now < s.busyUntil || player.m_20159_() || now < s.ready && !OpMode.on(player)) {
             return;
         }
-        if (!player.m_20096_()) {
-            throwBlade(player, s, now, 0.0); // in the air there is no ground to spin on: the leg swept at once
+        if (player.m_20069_()) {
+            throwBlade(player, s, now, 0.0); // in the water there is no spinning: the leg swept at once
             return;
         }
         s.chargeSince = now;
+        // sprung up off the ground (or caught where it is in the air) to spin upside down: held up there while the key is (tick())
+        Vec3 v = player.m_20184_();
+        player.m_20334_(v.f_82479_ * 0.3, player.m_20096_() ? Rankyaku.SPRING : Math.max(v.f_82480_, 0.25), v.f_82481_ * 0.3);
+        player.f_19864_ = true;
         FruitUtil.animate(player, Rankyaku.CHARGE_CLIP, 2);
         Vec3 feet = player.m_20182_();
         ItoMoves.fx(player, CHARGE, 0, feet, Vec3.f_82478_, 1, 0, 0, Rankyaku.MOST);
@@ -346,16 +351,20 @@ public final class SixPowers {
             return;
         }
         long now = now(player);
-        if (!player.m_6084_() || player.m_20159_() || !player.m_20096_()) {
-            forget(player); // knocked off the ground, mounted or dead: the spin is cut short
-        } else if (now - s.chargeSince >= Rankyaku.MOST) {
+        if (!player.m_6084_() || player.m_20159_() || player.m_20069_()) {
+            forget(player); // mounted, in the water or dead: the spin is cut short
+            return;
+        }
+        // held up in the air while it spins (its own client hangs the body there, client/sixpowers/SixFx): no fall counted
+        player.f_19789_ = 0.0F;
+        if (now - s.chargeSince >= Rankyaku.MOST) {
             release(player); // held its longest: it goes by itself
         } else if ((now - s.chargeSince) % 8 == 7) {
             ItoMoves.sound(player, player.m_20182_(), "piece.supa.spin", 0.5F, 1.1F + 0.3F * (float) Rankyaku.charge(now - s.chargeSince));
         }
     }
 
-    /** The breakdance cut short (combat mode off, the powers taken away, knocked off the ground): nothing is thrown. */
+    /** The spin cut short (combat mode off, the powers taken away, mounted or in the water): nothing is thrown. */
     public static void forget(ServerPlayer player) {
         State s = STATES.get(player.m_20148_());
         if (s == null || s.chargeSince < 0) {

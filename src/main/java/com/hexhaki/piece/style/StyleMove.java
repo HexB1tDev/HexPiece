@@ -76,8 +76,9 @@ public enum StyleMove {
         Hit.finisher(7, 3.4, 6.0F).wide(50).throwing(1.1, 0.2)),
     SP_SHAVE(FightingStyle.SIX_POWERS, Slot.HEAVY, "Shave", "The ground kicked ten times in a blink: gone, and there, with a Finger Pistol.",
         10, 10, 60, 0, Motion.dash(1, 4, 2.0), Effect.VANISH, Hit.heavy(6, 3.0, 7.0F).wide(60).throwing(0.6, 0.12).stunning(10)),
-    SP_BLADE(FightingStyle.SIX_POWERS, Slot.SPECIAL_A, "Storm Leg", "Held: spun upside down on one hand, the legs split and swept round, "
-        + "the blade to come growing. Let go: one sweep of the leg across the front throws a blade of cut air through what it meets.", 16,
+    SP_BLADE(FightingStyle.SIX_POWERS, Slot.SPECIAL_A, "Storm Leg", "Held: sprung into the air and spun upside down, the legs split and "
+        + "swept round faster and faster, blades of air flying off them. Let go: turned upright, one sweep of the leg across the front throws "
+        + "a blade of cut air through what it meets.", 16,
         16, 120, 60, Motion.NONE, Effect.NONE, Hit.line(7, 22.0, 1.2, 10.0F, Weight.HEAVY).throwing(0.6, 0.2)),
     SP_IRON(FightingStyle.SIX_POWERS, Slot.SPECIAL_B, "Iron Body", "Every muscle tensed hard as iron: blows barely land, and those who strike "
         + "are thrown back.", 40, 40, 240, 200, Motion.NONE, Effect.GUARD),

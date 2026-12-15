@@ -768,26 +768,22 @@ public final class StyleTests {
             com.hexhaki.piece.sixpowers.Geppo.CLIPS[0], com.hexhaki.piece.sixpowers.Geppo.CLIPS[1]}) {
             Check.that(java.nio.file.Files.exists(anims.resolve(clip + ".json")), clip + " is written");
         }
-        // 6.0.2: the charge is a breaker's routine on the floor: every tick of it rests on the ground (no limb sinks into it, and the
-        // body is never lifted off it), and its turn stays within half a turn of the front, so the release's fade never unwinds it
-        boolean rests = true;
+        // 6.2.2: the charge is a spin in the air: once turned over, upside down (the body's pitch a half turn), its turn stays within half
+        // a turn of the front (so the release's fade never unwinds it) and turns faster the longer it is held; the server and the
+        // fighter's own client hold it up off the ground (server/SixPowers, client/sixpowers/SixFx)
+        boolean upside = true;
         boolean near = true;
-        for (int t = 5; t <= com.hexhaki.piece.sixpowers.Rankyaku.MOST; t++) {
+        for (int t = 8; t <= com.hexhaki.piece.sixpowers.Rankyaku.MOST; t++) {
             float[][] pose = com.hexhaki.piece.client.npc.StylePoser.sample(com.hexhaki.piece.sixpowers.Rankyaku.CHARGE_CLIP, t + 0.5F);
-            double low = 9.0;
-            for (int part = com.hexhaki.piece.style.StyleRig.RIGHT_ARM; part <= com.hexhaki.piece.style.StyleRig.LEFT_LEG; part++) {
-                for (boolean lower : new boolean[] {false, true}) {
-                    double[] c = com.hexhaki.piece.style.StyleRig.half(pose, part, lower, 0.0);
-                    for (int k = 0; k < 8; k++) {
-                        low = Math.min(low, c[k * 3 + 1]);
-                    }
-                }
-            }
-            rests &= low > -0.12 && low < 0.15;
+            upside &= Math.abs(Math.abs(pose[com.hexhaki.piece.style.StyleRig.BODY][3]) - 180.0F) < 1.0F
+                || Math.abs(Math.abs(pose[com.hexhaki.piece.style.StyleRig.BODY][3]) - (float) Math.PI) < 0.02F;
             near &= Math.abs(pose[com.hexhaki.piece.style.StyleRig.BODY][4]) <= 180.5F;
         }
-        Check.that(rests, "Storm Leg's breakdance rests on the floor all through");
-        Check.that(near, "Storm Leg's breakdance turns within half a turn of the front");
+        Check.that(upside, "Storm Leg's spin is upside down all through");
+        Check.that(near, "Storm Leg's spin turns within half a turn of the front");
+        String six = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/SixPowers.java"));
+        Check.that(six.contains("Rankyaku.SPRING") && !six.contains("!player.m_20096_()) {\n            forget"),
+            "Storm Leg springs into the air and is not cut short off the ground");
         Check.that(StyleMove.of(FightingStyle.SIX_POWERS, Slot.SPECIAL_A) == StyleMove.SP_BLADE
             && StyleMove.SP_BLADE.display().equals("Storm Leg"), "Z is the charged Storm Leg");
         Check.that(StyleMove.of(FightingStyle.SIX_POWERS, Slot.EXTRA_C) == StyleMove.SP_SPOTTED

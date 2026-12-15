@@ -730,8 +730,30 @@ def six_powers():
             q = breakdance_pose(q, rest, wrapped)
         beats.append((t, "linear", q, own))
         turned += speed
-    write(s + "rankyaku_charge", 204, beats, "Six Powers: Storm Leg charged, a breaker's routine on the floor: footwork, flares, a "
-          "backspin and the hand glide, the legs sweeping round faster and faster.")
+    # 6.2.2: Storm Leg charged in the air (the reference: the fighter upside down off the ground, the legs split and spun round the
+    # body's own axis like a propeller, faster and faster): sprung up and turned over (ticks 0 to 6), then held upside down, the legs
+    # split wide and the arms out, the whole body turning round its own axis from a slow turn to a blur over the hold (the server holds
+    # the body up off the ground: server/SixPowers). The turn is unwound by a whole turn whenever it passes half a turn, as the floor
+    # routine's is.
+    up = p(SP, arms(right=arm(-150, 0, 20, -20), left=arm(-150, 0, -20, -20)), body={"pitch": -30, "y": 0.2},
+           rightLeg=leg(-40, 4, 70), leftLeg=leg(-40, -4, 70))
+    inverted = p(SP, arms(right=arm(-12, 0, 82, -16), left=arm(-12, 0, -82, -16)), body={"pitch": 180, "y": 0.0},
+                 rightLeg=leg(0, 58, 0), leftLeg=leg(0, -58, 0), head={"pitch": 30})
+    beats = [(0, "linear", SP), (3, "outsine", up), (6, "outsine", inverted)]
+    turned = 0.0
+    shown = 0.0
+    for t in range(7, 205):
+        u = (t - 7) / 197.0
+        speed = 16.0 + 50.0 * u * u
+        wrapped = (turned + 180.0) % 360.0 - 180.0
+        own = {("body", "yaw"): "constant"} if wrapped < shown else {}
+        shown = wrapped
+        split = 58 + 8 * u
+        q = p(inverted, body={"pitch": 180, "yaw": wrapped}, rightLeg=leg(0, split, 0), leftLeg=leg(0, -split, 0))
+        beats.append((t, "linear", q, own))
+        turned += speed
+    write(s + "rankyaku_charge", 204, beats, "Six Powers: Storm Leg charged in the air: upside down, the legs split and spun round "
+          "faster and faster, blades of air flying off them.")
     # the release: from low on the hands, sprung up into a crouch with the right leg drawn low across to the left, then swept up and
     # across the front to the right at chest height (the blade leaves it on Rankyaku.KICK, at Rankyaku.LAUNCH), the right arm out for
     # balance; solved on the rig
@@ -751,10 +773,10 @@ def six_powers():
         (16, "inoutsine", SP),
     ]
     write(s + "rankyaku", 16, [
-        (0, "linear", breakdance_pose(BD_GATHER, "hips", 0.0)),
+        (0, "linear", inverted),
         (1, "outsine", p(SP, arms(right=arm(-40, 0, 50, -20), left=arm(-40, 0, -50, -20)), body={"pitch": -50, "y": 0.25, "yaw": 20},
                          rightLeg=leg(-60, 4, 90), leftLeg=leg(-60, -4, 90))),
-    ] + sweep, "Six Powers: Storm Leg let go, sprung up off the floor into one sweep of the leg across the front that throws the blade.")
+    ] + sweep, "Six Powers: Storm Leg let go, turned upright out of the spin into one sweep of the leg across the front that throws the blade.")
     # the same sweep thrown from standing (the marines who fight with Six Powers: StyleMove.SP_BLADE, its blade on tick 7)
     write(s + "blade", 16, [(0, "linear", SP), (1, "insine", p(SP, body={"yaw": 16, "y": -0.04}, rightLeg=leg(-20, 2, 40)))]
           + [(t + 3, e, q) for t, e, q in sweep if t + 3 < 16] + [(16, "inoutsine", SP)],
