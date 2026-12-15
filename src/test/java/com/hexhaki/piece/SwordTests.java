@@ -807,6 +807,7 @@ public final class SwordTests {
             "the old sword clips are gone, none played");
         ownSounds("blade", json, 20);
         ownSounds("fight", json, 50);
+        ownSounds("quake", json, 15); // 6.1.7: the Gura Gura no Mi's
         List<String[]> own = new ArrayList<>(Arrays.asList(com.hexhaki.piece.style.FightSounds.EVENTS));
         own.addAll(Arrays.asList(com.hexhaki.piece.ironfist.IronSounds.EVENTS));
         for (String[] mine : own) {
@@ -1021,14 +1022,18 @@ public final class SwordTests {
      * whether {@code event}'s sounds.json entry plays Minecraft's own sound events (tools/vanilla_sounds.py): then every sound of it names
      * one ({"name": "minecraft:...", "type": "event"}) and it plays no recording of ours.
      */
-    /** 5.0.2: whether {@code event} plays the owner's own recordings (tools/owner_sounds.py: checked by ownerSounds). */
+    /**
+     * 5.0.2: whether {@code event} plays the owner's own recordings (tools/owner_sounds.py: checked by ownerSounds) or, since 6.1.7, the
+     * Gura Gura no Mi's own sound effects (sounds/piece/quake, tools/fight_sounds.py: checked by ownSounds).
+     */
     static boolean owned(String json, String event) {
         int at = json.indexOf("\"" + event + "\": {");
         if (at < 0) {
             return false;
         }
         int end = json.indexOf("\n  }", at);
-        return json.substring(at, end < 0 ? json.length() : end).contains("\"hexhaki:piece/owner/");
+        String entry = json.substring(at, end < 0 ? json.length() : end);
+        return entry.contains("\"hexhaki:piece/owner/") || entry.contains("\"hexhaki:piece/quake/");
     }
 
     static boolean vanilla(String json, String event) {

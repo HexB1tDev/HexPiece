@@ -14,7 +14,7 @@ for client/npc/GuraPoses (StylePoser samples them: the bubble on the fist sits w
 references in docs/handoff/gura-ref show it: heavy, wide, every blow thrown from the whole body; the fist drawn back with the bubble on
 it and driven out into the air (Kaishin), both arms thrown out to the sides and the air gripped (Shima Yurashi), the leap with the fist
 cocked over the head and brought down (Kabutowari, Blackbeard onto Law), both fists driven out (the tsunami), both fists into the ground
-(the Ground Splitter). Every strike lands on the tick server/GuraMoves lands it (the tap's punch on 2, the charged punch on 1, the
+(the Splitter). Every strike lands on the tick server/GuraMoves lands it (the tap's punch on 2, the charged punch on 1, the
 shake's cracks on 4, the slam on 3, the tsunami on 4, Gekishin on 1, the split on 4). PlayerAnimator freezes every part a clip keys, so
 each keys only the parts its move uses, never the head (the look is always the player's own); no stance (the owner removed the Light
 fruit's: between moves the body is the game's own).
@@ -186,20 +186,21 @@ def gekishin():
     ], "Gura Gura: Gekishin: the quake driven point-blank into them, lunging.", ALL)
 
 
-# ------------------------------------------------------------------------------------------------------ B: the Ground Splitter
+# ------------------------------------------------------------------------------------------------------ B: the Splitter
 
 def split():
-    up = p(rightArm=arm(-170, 0, 16, -30), leftArm=mirror(arm(-170, 0, 16, -30)), rightLeg=leg(-6, 2, 10), leftLeg=leg(-6, -2, 10),
-           body={"bend": -10})
-    down = p(rightArm=arm(-82, 0, 6, -6), leftArm=mirror(arm(-82, 0, 6, -6)), rightLeg=leg(-42, 4, 72), leftLeg=leg(-36, -4, 66),
-             body={"bend": 52, "y": -0.32})
-    write_parts("gura_split", 16, [
+    # both fists raised together over the head, then chopped straight down in front (on tick 4, server/GuraMoves.SPLIT_AT, the blade
+    # of shattered air is let go along the look), the upper body leaning into the chop; arms and body only, so it reads the same in
+    # the air
+    up = p(rightArm=arm(-168, 4, 14, -34), leftArm=mirror(arm(-168, 4, 14, -34)), body={"bend": -12})
+    chop = p(rightArm=arm(-62, -10, 8, -4), leftArm=mirror(arm(-62, -10, 8, -4)), body={"bend": 26})
+    write_parts("gura_split", 14, [
         (0, "linear", REST),
         (2, "insine", up),
-        (4, "outexpo", down),
-        (8, "outsine", p(down, body={"bend": 50})),
-        (16, "inoutsine", REST),
-    ], "Gura Gura: both fists driven down into the ground, the ground splitting ahead.", ALL)
+        (4, "outexpo", chop),
+        (7, "outsine", p(chop, rightArm={"pitch": -56}, leftArm={"pitch": -56}, body={"bend": 22})),
+        (14, "inoutsine", REST),
+    ], "Gura Gura: the Splitter: both fists raised and chopped down, a blade of shattered air sent ahead.", ARMS)
 
 
 # ------------------------------------------------------------------------------------------------------ End: the ultimate (3.1.6)

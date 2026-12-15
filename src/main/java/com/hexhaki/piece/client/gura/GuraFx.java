@@ -156,7 +156,18 @@ public final class GuraFx {
         Vec3 at = new Vec3(m.x(), m.y(), m.z());
         Vec3 a = new Vec3(m.ax(), m.ay(), m.az());
         switch (m.kind()) {
-            case GuraMoves.CRACK, GuraMoves.SHOCK -> add(new Spot(m.kind(), m.id(), m.user(), at, a, m.size(), m.bx(), m.by(), clock, m.ticks()));
+            case GuraMoves.CRACK, GuraMoves.SHOCK, GuraMoves.SPLIT -> add(new Spot(m.kind(), m.id(), m.user(), at, a, m.size(), m.bx(), m.by(),
+                clock, m.ticks()));
+            case GuraMoves.SPLIT_END -> {
+                // the blade cut short where it met the ground or a wall: it ends there (and shatters), the glass of the air bursting
+                for (int i = 0; i < SPOTS.size(); i++) {
+                    Spot s = SPOTS.get(i);
+                    if (s.kind == GuraMoves.SPLIT && s.seed == m.id()) {
+                        SPOTS.set(i, new Spot(s.kind, s.id, s.user, s.at, s.dir, Math.min(s.size, at.m_82554_(s.at)), s.bx, s.by, s.born, s.seed));
+                    }
+                }
+                add(new Spot(GuraMoves.CRACK, 0, m.user(), at.m_82549_(a.m_82490_(-0.4)), a, m.size() * 1.1, 0, 0, clock, m.id() + 7));
+            }
             case GuraMoves.QUAKE, GuraMoves.TREMOR -> {
                 // on the ground under it, or not at all
                 Vec3 g = ground(at, 0.6, GROUND_DOWN);
@@ -173,6 +184,9 @@ public final class GuraFx {
                 com.hexhaki.piece.client.LoopSound.play(GuraSounds.CHARGE, entity(m.user()), m.id() == 3 ? 1.0F : 0.8F,
                     m.id() == 3 ? 0.72F : m.id() == 1 ? 0.9F : 1.0F, true, true, 1.2,
                     () -> BUBBLES.get(m.user()) == bubble);
+                // the deep layer under the hum
+                com.hexhaki.piece.client.LoopSound.play(GuraSounds.DEEP_CHARGE, entity(m.user()), m.id() == 3 ? 0.9F : 0.6F,
+                    m.id() == 3 ? 0.6F : 0.75F, true, true, 1.2, () -> BUBBLES.get(m.user()) == bubble);
             }
             case GuraMoves.BUBBLE_OFF -> {
                 Bubble b = BUBBLES.get(m.user());
@@ -185,6 +199,8 @@ public final class GuraFx {
                 Shake shake = new Shake(clock, ground(at.m_82520_(0, -0.9, 0), 0.6, GROUND_DOWN), m.size());
                 SHAKES.put(m.user(), shake);
                 com.hexhaki.piece.client.LoopSound.play(GuraSounds.RUMBLE, entity(m.user()), 1.6F, 0.85F, true, true, 0.5,
+                    () -> SHAKES.get(m.user()) == shake);
+                com.hexhaki.piece.client.LoopSound.play(GuraSounds.DEEP_CHARGE, entity(m.user()), 1.1F, 0.65F, true, true, 0.5,
                     () -> SHAKES.get(m.user()) == shake);
             }
             case GuraMoves.SHAKE_OFF -> {
@@ -312,6 +328,7 @@ public final class GuraFx {
         return switch (s.kind) {
             case GuraMoves.CRACK -> s.id == 2 ? GuraMoves.SHAKE_MAX + GuraArt.CRACK_LIFE + 40.0 : GuraArt.CRACK_LIFE;
             case GuraMoves.SHOCK -> GuraArt.shockLife(s.size, GuraMoves.SHOCK_SPEED);
+            case GuraMoves.SPLIT -> s.size / GuraMoves.SPLIT_SPEED + GuraArt.SPLIT_FADE + 1.0;
             case GuraMoves.QUAKE -> GuraArt.QUAKE_LIFE;
             case GuraMoves.TREMOR -> GuraArt.TREMOR_LIFE;
             case GuraMoves.SHAKE_OFF -> GuraArt.tiltLife(s.size, GuraMoves.SHOCK_SPEED);
@@ -480,10 +497,14 @@ public final class GuraFx {
         self.f_20886_ = yaw;
     }
 
-    /** While one's own leap or dash flies, no movement key moves the body. */
+    /**
+     * While one's own leap or dash flies, or one's own Shima Yurashi is held (the user plants their feet and holds the island), no
+     * movement key moves the body.
+     */
     @SubscribeEvent
     public static void steady(net.minecraftforge.client.event.MovementInputUpdateEvent event) {
-        if (move == null || event.getEntity() != Minecraft.m_91087_().f_91074_) {
+        net.minecraft.client.player.LocalPlayer self = Minecraft.m_91087_().f_91074_;
+        if (self == null || event.getEntity() != self || move == null && !SHAKES.containsKey(self.m_19879_())) {
             return;
         }
         net.minecraft.client.player.Input input = event.getInput();
@@ -665,6 +686,8 @@ public final class GuraFx {
                 }
                 case GuraMoves.SHOCK -> GuraArt.shock(SINK, x, y, z, s.dir.f_82479_, s.dir.f_82480_, s.dir.f_82481_, s.size, s.bx, s.by,
                     GuraMoves.SHOCK_SPEED, age, s.seed);
+                case GuraMoves.SPLIT -> GuraArt.splitter(SINK, x, y, z, s.dir.f_82479_, s.dir.f_82480_, s.dir.f_82481_, s.size, s.bx,
+                    GuraMoves.SPLIT_SPEED, age, s.seed);
                 default -> {
                 }
             }

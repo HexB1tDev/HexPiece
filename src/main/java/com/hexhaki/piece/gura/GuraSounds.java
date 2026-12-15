@@ -42,9 +42,29 @@ public final class GuraSounds {
     /** A blow landing hard. */
     public static final String HIT = "piece.gura.hit";
 
-    /** Every event and its clips (assets/hexhaki/sounds/piece/gura/{clip}.ogg). */
+    /**
+     * The deep layer played under the quakes (HexB1tDev's own quake recordings, slowed): under every boom and earthquake, under the air
+     * cracking, under rock falling, and under the gathering's hum, for weight and bass.
+     */
+    public static final String DEEP = "piece.gura.deep";
+    public static final String DEEP_CRACK = "piece.gura.deep_crack";
+    public static final String DEEP_TAIL = "piece.gura.deep_tail";
+    public static final String DEEP_CHARGE = "piece.gura.deep_charge";
+
+    /** Every event and its clips (assets/hexhaki/sounds/piece/quake/{clip}.ogg; the deep layer: piece/owner, tools/owner_sounds.py). */
     public static final String[][] EVENTS = {
-        {BOOM, "boom1", "boom2"}, {CRACK, "crack1", "crack2"}, {RUMBLE, "rumble"}, {CHARGE, "charge"}, {QUAKE, "quake1"}, {CRUMBLE, "crumble1", "crumble2"},
-        {WAVE, "wave1"}, {WHOOSH, "whoosh1"}, {HIT, "hit1"},
+        {BOOM, "boom1", "boom2"}, {CRACK, "crack1", "crack2"}, {RUMBLE, "rumble1"}, {CHARGE, "charge1"}, {QUAKE, "quake1", "quake2"},
+        {CRUMBLE, "crumble1", "crumble2"}, {WAVE, "wave1", "wave2"}, {WHOOSH, "whoosh1", "whoosh2"}, {HIT, "hit1", "hit2"},
+        {DEEP, "quake_unleash"}, {DEEP_CRACK, "quake_crack"}, {DEEP_TAIL, "quake_tail"}, {DEEP_CHARGE, "quake_charge"},
     };
+
+    /** The deep layer under {@code event} (null: none). */
+    public static String deep(String event) {
+        return switch (event) {
+            case BOOM, QUAKE -> DEEP;
+            case CRACK -> DEEP_CRACK;
+            case CRUMBLE -> DEEP_TAIL;
+            default -> null;
+        };
+    }
 }

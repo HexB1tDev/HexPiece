@@ -204,8 +204,11 @@ EVENTS = {
     "piece.magu.roar": ([owner("magma_flowing")], 40, None, False),
     "piece.magu.boom": ([owner("explosion")], 80, None, False),
     "piece.uo.explode": ([owner("explosion"), owner("explosion", 1.0, 0.9)], 80, None, False),
-    "piece.gura.charge": ([owner("quake_charge")], 32, None, True),
-    "piece.gura.boom": ([owner("quake_unleash"), owner("quake_unleash", 1.0, 0.92)], 80, None, False),
+    # 6.1.7: the Gura Gura no Mi's deep layer, played under its new quakes (gura/GuraSounds.deep)
+    "piece.gura.deep": ([owner("quake_unleash", 1.0, 0.72)], 96, "Quake roars", False),
+    "piece.gura.deep_crack": ([owner("quake_crack", 1.0, 0.9)], 48, "Air shatters", False),
+    "piece.gura.deep_tail": ([owner("quake_tail", 1.0, 0.8)], 48, "Rock groans", False),
+    "piece.gura.deep_charge": ([owner("quake_charge")], 32, "Quake gathers", True),
     # 5.0.3: every move of the fruits the owner recorded for on their recordings (adapted where no file was labelled for it)
     "piece.pika.charge": ([owner("glint_charge")], 32, None, False),
     "piece.pika.charge_hold": ([owner("glint_flight", 1.0, 1.15)], 32, None, True),
@@ -233,13 +236,6 @@ EVENTS = {
     "piece.magu.bubble": ([owner("magma_bubble", 1.0, 0.75)], 24, None, True),
     "piece.magu.burst": ([owner("magma_burst", 1.0, 1.1), owner("magma_burst", 1.0, 1.0)], 64, None, False),
     "piece.magu.sizzle": ([owner("magma_sizzle", 1.0, 1.35)], 16, None, False),
-    "piece.gura.crack": ([owner("quake_crack", 1.0, 1.25)], 48, None, False),
-    "piece.gura.rumble": ([owner("quake_charge", 1.0, 0.65)], 48, None, True),
-    "piece.gura.quake": ([owner("quake_unleash", 1.0, 0.85)], 96, None, False),
-    "piece.gura.crumble": ([owner("quake_tail", 1.0, 0.9)], 48, None, False),
-    "piece.gura.wave": ([owner("explosion", 1.0, 0.7)], 64, None, False),
-    "piece.gura.whoosh": ([owner("miss", 1.0, 0.75)], 24, None, False),
-    "piece.gura.hit": ([owner("punch_hit", 1.0, 0.8)], 24, None, False),
     # every other fruit's explosion on the owner's (the Phoenix's and the dragon's blasts, the ghost's and the mochi's booms)
     "piece.uo.blast": ([owner("explosion", 1.0, 1.1)], 128, None, False),
     "piece.uo.form": ([owner("explosion", 1.0, 0.85)], 64, None, False),

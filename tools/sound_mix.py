@@ -87,6 +87,8 @@ KIND = {
     "throw": "air", "dash": "impact", "catch": "impact",
     "swing": "blade", "swing_heavy": "blade", "cut": "blade", "clash": "ring", "shing": "ring",
     "draw": "blade", "sheathe": "blade", "click": "blade", "draw_ring": "ring",
+    # 6.1.7: the Gura Gura no Mi's quakes (sounds/piece/quake): the air shattering, the ground quaking, deep and reverberant
+    "quake": "boom", "crumble": "boom", "wave": "boom", "crack": "ring", "hit": "impact",
 }
 
 

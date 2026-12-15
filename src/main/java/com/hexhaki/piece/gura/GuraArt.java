@@ -117,6 +117,8 @@ public final class GuraArt {
      * {@link #CRACK_GROW} ticks in little jumps, as glass gives, hold, and it shatters away from {@link #CRACK_HOLD}.
      */
     public static final double CRACK_LIFE = 44.0;
+    /** How long a crack's opening burst lasts (ticks): over before Shima Yurashi's held cracks stop growing. */
+    public static final double BURST_LIFE = 7.0;
     public static final double CRACK_HOLD = 26.0;
     public static final double CRACK_GROW = 12.0;
     static final int SPOKES = 11;
@@ -179,14 +181,34 @@ public final class GuraArt {
         double alpha = 1.0 - broken * broken;
         double core = Math.max(0.012, radius * 0.011);
         double glow = core * 3.2;
-        // a small flash where the fist struck
-        if (age < 3.0) {
-            double f = 1.0 - age / 3.0;
-            FireMesh.shell(sink, x, y, z, radius * 0.1, CORE, 0.75 * f, 0.0);
-            FireMesh.shell(sink, x, y, z, radius * 0.25, GLOW, 0.2 * f, 0.0);
+        // the strike's flash: a white-hot heart, the air's bubble bursting outward round it, rings of shock in the glass's plane and
+        // glass flung out of the heart
+        if (age < BURST_LIFE) {
+            double f = clamp(1.0 - age / BURST_LIFE);
+            double hot = clamp(1.0 - age / 3.0);
+            double burst = ease(age / 5.0);
+            FireMesh.shell(sink, x, y, z, radius * 0.24, CORE, 0.95 * hot, 0.25 * hot);
+            FireMesh.shell(sink, x, y, z, radius * (0.3 + 0.95 * burst), AIR, 0.0, 0.5 * f * f);
+            FireMesh.ring(sink, x, y, z, nx, ny, nz, radius * (0.25 + 1.15 * burst), radius * 0.1, radius * 0.06, CORE, 0.75 * f);
+            FireMesh.ring(sink, x, y, z, nx, ny, nz, radius * (0.15 + 0.8 * burst), radius * 0.22, 0.0, GLOW, 0.4 * f);
+            for (int i = 0; i < 6; i++) {
+                double a = Math.PI * 2.0 * FireMesh.rand(seed, 1500 + i);
+                double out = radius * (0.15 + (0.8 + 0.6 * FireMesh.rand(seed, 1520 + i)) * burst);
+                double along = radius * (0.1 + 0.5 * FireMesh.rand(seed, 1540 + i)) * burst;
+                double ox = B[0] * Math.cos(a) * out + B[3] * Math.sin(a) * out + nx * along;
+                double oy = B[1] * Math.cos(a) * out + B[4] * Math.sin(a) * out + ny * along - burst * burst * radius * 0.2;
+                double oz = B[2] * Math.cos(a) * out + B[5] * Math.sin(a) * out + nz * along;
+                FireMesh.shard(sink, x + ox, y + oy, z + oz, radius * (0.045 + 0.035 * FireMesh.rand(seed, 1560 + i)), age * 1.3 + i, seed + 50 + i,
+                    0xF0FCFF, 0.9 * f);
+            }
         }
         double drift = broken * radius * 0.25;
         double push = broken * radius * 0.2;
+        // the glass itself, as a shattered mirror's: a pane in every cell of the web (a small crack, a fist's, has too little glass
+        // to show its panes)
+        if (radius >= PANE_LEAST) {
+            panes(sink, x, y, z, radius, broken, seed);
+        }
         // the cracks, and the side cracks off them
         for (int i = 0; i < SPOKES; i++) {
             double reach = REACH[i];
@@ -262,6 +284,97 @@ public final class GuraArt {
         }
     }
 
+    /** The smallest crack whose glass is drawn as panes (blocks across). */
+    public static final double PANE_LEAST = 2.0;
+    /** The web's rings for its panes: from the heart out to the spokes' ends. */
+    static final double[] PANE_RINGS = {0.0, 0.3, 0.55, 0.8, 1.0};
+    static final double[] PANE = new double[12];
+
+    /**
+     * The air's glass between the cracks, as a shattered mirror's: a pane in every cell of the web (between two cracks and two of its
+     * rings; a few already fallen out), growing in as the cracks pass round it, each a little tilted on its own so it catches the light
+     * on its own (now white, now pale blue). From {@code broken} on (0 to 1) every pane flashes as it comes free, then drifts apart from
+     * the others, turns over, falls and fades away.
+     */
+    static void panes(FireMesh.Sink sink, double x, double y, double z, double radius, double broken, int seed) {
+        double nx = B[1] * B[5] - B[2] * B[4];
+        double ny = B[2] * B[3] - B[0] * B[5];
+        double nz = B[0] * B[4] - B[1] * B[3];
+        double fade = Math.pow(1.0 - broken, 1.4);
+        for (int i = 0; i < SPOKES; i++) {
+            int n = (i + 1) % SPOKES;
+            double endI = SPOKE_R[i * (STEPS + 1) + STEPS];
+            double endN = SPOKE_R[n * (STEPS + 1) + STEPS];
+            double reached = Math.min(REACH[i], REACH[n]);
+            for (int b = 0; b < PANE_RINGS.length - 1; b++) {
+                int id = i * 7 + b;
+                if (FireMesh.rand(seed, 1000 + id) < 0.12) {
+                    continue; // fallen out already
+                }
+                double f0 = PANE_RINGS[b] * Math.min(endI, endN);
+                double f1 = PANE_RINGS[b + 1] * Math.min(endI, endN);
+                double grown = clamp((reached - f1) / 0.12);
+                if (grown <= 0.0) {
+                    continue;
+                }
+                double ai0 = spokeAngle(i, f0);
+                double ai1 = spokeAngle(i, f1);
+                double an0 = spokeAngle(n, f0);
+                double an1 = spokeAngle(n, f1);
+                if (an0 < ai0) {
+                    an0 += Math.PI * 2.0;
+                }
+                if (an1 < ai1) {
+                    an1 += Math.PI * 2.0;
+                }
+                double[] a = {ai0, an0, an1, ai1};
+                double[] r = {f0, f0, f1, f1};
+                double cx = 0.0;
+                double cy = 0.0;
+                double cz = 0.0;
+                for (int k = 0; k < 4; k++) {
+                    double ca = Math.cos(a[k]);
+                    double sa = Math.sin(a[k]);
+                    PANE[k * 3] = (B[0] * ca + B[3] * sa) * r[k] * radius;
+                    PANE[k * 3 + 1] = (B[1] * ca + B[4] * sa) * r[k] * radius;
+                    PANE[k * 3 + 2] = (B[2] * ca + B[5] * sa) * r[k] * radius;
+                    cx += PANE[k * 3] * 0.25;
+                    cy += PANE[k * 3 + 1] * 0.25;
+                    cz += PANE[k * 3 + 2] * 0.25;
+                }
+                double cl = Math.max(1.0E-6, Math.sqrt(cx * cx + cy * cy + cz * cz));
+                // coming free: drifting out from the heart, pushed along the blow, falling, shrinking a little, turning over
+                double r1 = FireMesh.rand(seed, 1100 + id);
+                double r2 = FireMesh.rand(seed, 1200 + id);
+                double out = broken * radius * (0.25 + 0.4 * r1);
+                double along = broken * radius * 0.3 * r2;
+                double fall = broken * broken * radius * (0.8 + 1.0 * r2);
+                double gap = 0.93 - 0.15 * broken;
+                double tilt = radius * (0.04 + 0.5 * broken) * (r1 - 0.5);
+                double ox = x + cx / cl * out + nx * along;
+                double oy = y + cy / cl * out + ny * along - fall;
+                double oz = z + cz / cl * out + nz * along;
+                // its own glint: how it catches the light, by its own tilt (and turning as it falls)
+                double light = 0.5 + 0.5 * Math.sin(r2 * 6.283 + broken * 9.0 + i);
+                double flash = broken > 0.0 && broken < 0.15 ? 0.45 * (1.0 - broken / 0.15) : 0.0;
+                double alpha = (0.07 + 0.2 * light * light + flash) * grown * fade;
+                if (alpha < 0.004) {
+                    continue;
+                }
+                int bright = FireMesh.argb(Math.min(1.0, alpha * 1.3), FireMesh.mix(GLOW, CORE, light));
+                int dim = FireMesh.argb(alpha * 0.6, GLOW);
+                double[] q = new double[12];
+                for (int k = 0; k < 4; k++) {
+                    double t = (k == 0 || k == 2) ? tilt : -tilt;
+                    q[k * 3] = ox + cx + (PANE[k * 3] - cx) * gap + nx * t;
+                    q[k * 3 + 1] = oy + cy + (PANE[k * 3 + 1] - cy) * gap + ny * t;
+                    q[k * 3 + 2] = oz + cz + (PANE[k * 3 + 2] - cz) * gap + nz * t;
+                }
+                FireMesh.quad(sink, q[0], q[1], q[2], dim, q[3], q[4], q[5], bright, q[6], q[7], q[8], bright, q[9], q[10], q[11], dim);
+            }
+        }
+    }
+
     /** One piece of the web from (angle, radius fraction) a to b, pushed out by {@code out} in its plane and {@code push} along it. */
     static void segment(FireMesh.Sink sink, double x, double y, double z, double radius, double a0, double r0, double a1, double r1, double out,
                         double push, double core, double glow, double alpha) {
@@ -287,6 +400,183 @@ public final class GuraArt {
         double bz = z + oz + (B[2] * cb + B[5] * sb) * r1 * radius;
         line(sink, ax, ay, az, bx, by, bz, glow, GLOW, 0.35 * alpha, true);
         line(sink, ax, ay, az, bx, by, bz, core, CORE, alpha, false);
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the Splitter
+
+    /** How long the Splitter's blade takes to shatter and fade where it ends (ticks). */
+    public static final double SPLIT_FADE = 12.0;
+
+    /**
+     * The Splitter's blade: from ({@code x}, {@code y}, {@code z}) along ({@code dx}, {@code dy}, {@code dz}) (unit) at {@code speed}
+     * blocks a tick, ending {@code length} along, {@code half} over and under its middle, {@code age} ticks old: a sheet of shattered
+     * air standing upright on its line. Its leading edge a jagged crack of white light the blade's whole height, flickering; behind it
+     * a short wake of glass panes, each tilted on its own and catching the light, coming free as the blade passes, drifting apart to
+     * either side and falling; rings of shock round its edge; a white glow along it. Where it ends it shatters: every pane flung out
+     * and fading over {@link #SPLIT_FADE} ticks. Nothing of it on the ground: it lives in the air on its own line.
+     */
+    public static void splitter(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double length, double half,
+                                double speed, double age, int seed) {
+        if (age < 0.0) {
+            return;
+        }
+        double t = age * speed;
+        double head = Math.min(t, length);
+        double over = Math.max(0.0, (t - length) / speed);
+        double broken = clamp(over / SPLIT_FADE);
+        if (broken >= 1.0) {
+            return;
+        }
+        double fade = 1.0 - broken;
+        // its frame: f along, s square to its face (level), u up its height
+        double sx = dy * 0.0 - dz * 1.0;
+        double sz = dx * 1.0 - dy * 0.0;
+        double sy = 0.0;
+        double sl = Math.sqrt(sx * sx + sz * sz);
+        if (sl < 1.0E-6) {
+            sx = 1.0;
+            sz = 0.0;
+        } else {
+            sx /= sl;
+            sz /= sl;
+        }
+        double ux = sy * dz - sz * dy;
+        double uy = sz * dx - sx * dz;
+        double uz = sx * dy - sy * dx;
+        double px = x + dx * head;
+        double py = y + dy * head;
+        double pz = z + dz * head;
+        double grow = clamp(age / 2.0);
+        double h = half * (0.4 + 0.6 * grow);
+        // the leading edge: a jagged crack of light from foot to crown, its kinks shifting as it flickers
+        int n = 12;
+        double flick = Math.floor(age * 3.0);
+        double lx = 0;
+        double ly = 0;
+        double lz = 0;
+        for (int i = 0; i <= n; i++) {
+            double v = -1.0 + 2.0 * i / n;
+            double jag = (i == 0 || i == n) ? 0.0 : (FireMesh.rand(seed + (int) flick, i) - 0.5) * 0.5;
+            double side = (FireMesh.rand(seed + (int) flick, 40 + i) - 0.5) * 0.18;
+            double ex = px + ux * v * h + dx * jag + sx * side;
+            double ey = py + uy * v * h + dy * jag + sy * side;
+            double ez = pz + uz * v * h + dz * jag + sz * side;
+            if (i > 0) {
+                double a = fade * (1.0 - 0.3 * Math.abs(v));
+                line(sink, lx, ly, lz, ex, ey, ez, 0.9, GLOW, 0.5 * a, true);
+                line(sink, lx, ly, lz, ex, ey, ez, 0.32, CORE, 0.7 * a, true);
+                line(sink, lx, ly, lz, ex, ey, ez, 0.12, CORE, a, false);
+            }
+            lx = ex;
+            ly = ey;
+            lz = ez;
+        }
+        // a sheet of light along the edge, bright at the edge and clear behind it, and a flash at its heart
+        double sheet = Math.min(head, 2.2);
+        int lit = FireMesh.argb(0.55 * fade, CORE);
+        int clear = FireMesh.argb(0.0, GLOW);
+        FireMesh.quad(sink, px + ux * h, py + uy * h, pz + uz * h, lit, px - dx * sheet + ux * h * 0.9, py - dy * sheet + uy * h * 0.9,
+            pz - dz * sheet + uz * h * 0.9, clear, px - dx * sheet - ux * h * 0.9, py - dy * sheet - uy * h * 0.9, pz - dz * sheet - uz * h * 0.9,
+            clear, px - ux * h, py - uy * h, pz - uz * h, lit);
+        FireMesh.shell(sink, px, py, pz, h * 0.55, CORE, 0.45 * fade, 0.0);
+        FireMesh.shell(sink, px, py, pz, h * 1.2, GLOW, 0.2 * fade, 0.0);
+        // rings of shock round the edge, slipping back along its line
+        for (int k = 0; k < 2; k++) {
+            double ph = ((age * 0.35 + k * 0.5) % 1.0);
+            double back = ph * Math.min(head, 3.0);
+            FireMesh.ring(sink, px - dx * back, py - dy * back, pz - dz * back, dx, dy, dz, h * (0.8 + 0.6 * ph), 0.35, 0.12, AIR,
+                0.4 * (1.0 - ph) * fade);
+        }
+        // the wake of glass: rows up its height, columns back along its line, freed as the blade passes and drifting apart
+        int rows = 7;
+        int cols = 6;
+        double cell = 0.85;
+        for (int c = 0; c < cols; c++) {
+            double back0 = c * cell;
+            if (back0 > head) {
+                break;
+            }
+            // how long ago the blade passed this column (ticks), and how far it has come apart
+            double since = back0 / speed + over;
+            double apart = clamp(since / 7.0);
+            for (int r = 0; r < rows; r++) {
+                int id = c * rows + r;
+                if (FireMesh.rand(seed, 2000 + id) < 0.15) {
+                    continue;
+                }
+                double r1 = FireMesh.rand(seed, 2100 + id);
+                double r2 = FireMesh.rand(seed, 2200 + id);
+                double side = (r1 < 0.5 ? -1.0 : 1.0) * apart * (0.4 + 1.2 * r2) + broken * (r1 - 0.5) * 3.0;
+                double fall = apart * apart * (0.3 + 0.8 * r1) + broken * broken * 1.5;
+                double tilt = (0.08 + 0.4 * apart) * (r2 - 0.5);
+                double light = 0.5 + 0.5 * Math.sin(r2 * 6.283 + age * 0.6 + c);
+                double alpha = (0.16 + 0.3 * light * light) * fade * (1.0 - 0.75 * apart) * (1.0 - c / (double) cols * 0.5);
+                if (alpha < 0.004) {
+                    continue;
+                }
+                // its corners on a crack network: the grid's points shaken off their places (shared with the neighbours, so the
+                // cracks run on unbroken), the cell split along one diagonal or the other, each half tilted on its own
+                double[] q = new double[12];
+                for (int k = 0; k < 4; k++) {
+                    int cc = c + (k == 1 || k == 2 ? 1 : 0);
+                    int rr = r + (k >= 2 ? 1 : 0);
+                    double jb = (FireMesh.rand(seed, 3000 + cc * 17 + rr) - 0.5) * 0.6 * cell;
+                    double jv = rr == 0 || rr == rows ? 0.0 : (FireMesh.rand(seed, 3400 + cc * 17 + rr) - 0.5) * 0.7 * (2.0 * h / rows);
+                    double bk = cc * cell + (cc == 0 ? 0.0 : jb);
+                    double vk = (-1.0 + 2.0 * rr / rows) * h + jv;
+                    q[k * 3] = px - dx * bk + ux * vk;
+                    q[k * 3 + 1] = py - dy * bk + uy * vk;
+                    q[k * 3 + 2] = pz - dz * bk + uz * vk;
+                }
+                // drawn a little inside its cracks (the gap the light comes through)
+                double mx = (q[0] + q[3] + q[6] + q[9]) * 0.25;
+                double my = (q[1] + q[4] + q[7] + q[10]) * 0.25;
+                double mz = (q[2] + q[5] + q[8] + q[11]) * 0.25;
+                for (int k = 0; k < 4; k++) {
+                    q[k * 3] = mx + (q[k * 3] - mx) * 0.9;
+                    q[k * 3 + 1] = my + (q[k * 3 + 1] - my) * 0.9;
+                    q[k * 3 + 2] = mz + (q[k * 3 + 2] - mz) * 0.9;
+                }
+                boolean flip = FireMesh.rand(seed, 3800 + id) < 0.5;
+                int[][] halves = flip ? new int[][] {{0, 1, 2}, {0, 2, 3}} : new int[][] {{0, 1, 3}, {1, 2, 3}};
+                for (int hlf = 0; hlf < 2; hlf++) {
+                    int[] tri = halves[hlf];
+                    double tk = tilt * (hlf == 0 ? 1.0 : -0.7);
+                    double sd = side * (hlf == 0 ? 1.0 : 1.12);
+                    double fl = fall * (hlf == 0 ? 1.0 : 1.2);
+                    double[] w = new double[9];
+                    for (int k = 0; k < 3; k++) {
+                        int v = tri[k];
+                        double lean = k == 1 ? tk : -tk;
+                        w[k * 3] = q[v * 3] + sx * (sd + lean);
+                        w[k * 3 + 1] = q[v * 3 + 1] - fl + sy * (sd + lean);
+                        w[k * 3 + 2] = q[v * 3 + 2] + sz * (sd + lean);
+                    }
+                    double glint = 0.5 + 0.5 * Math.sin(r2 * 6.283 + age * 0.6 + c + hlf * 2.1);
+                    double ah = alpha * (0.7 + 0.5 * glint);
+                    int bright = FireMesh.argb(Math.min(1.0, ah * 1.3), FireMesh.mix(GLOW, CORE, glint));
+                    int dim = FireMesh.argb(ah * 0.6, GLOW);
+                    FireMesh.quad(sink, w[0], w[1], w[2], dim, w[3], w[4], w[5], bright, w[6], w[7], w[8], bright, w[6], w[7], w[8], bright);
+                    // its broken edges: hair-thin white lines round it, as a shattered mirror's
+                    double ea = Math.min(1.0, ah * 2.2);
+                    for (int k = 0; k < 3; k++) {
+                        int m = (k + 1) % 3;
+                        line(sink, w[k * 3], w[k * 3 + 1], w[k * 3 + 2], w[m * 3], w[m * 3 + 1], w[m * 3 + 2], 0.035, CORE, ea, false);
+                    }
+                }
+            }
+        }
+        // shards spun off it
+        for (int i = 0; i < 10; i++) {
+            double life = 6.0;
+            double ph = ((age + FireMesh.rand(seed, 2300 + i) * life) % life) / life;
+            double v = (FireMesh.rand(seed, 2310 + i) - 0.5) * 2.0;
+            double side = (FireMesh.rand(seed, 2320 + i) < 0.5 ? -1.0 : 1.0) * (0.3 + 1.6 * ph);
+            double back = 0.4 + 2.5 * ph;
+            FireMesh.shard(sink, px - dx * back + ux * v * h + sx * side, py - dy * back + uy * v * h - ph * ph + sy * side,
+                pz - dz * back + uz * v * h + sz * side, 0.08 + 0.06 * FireMesh.rand(seed, 2330 + i), ph * 8.0 + i, seed + i, 0xE6FAFF,
+                0.85 * (1.0 - ph) * fade);
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------ the quake bubble

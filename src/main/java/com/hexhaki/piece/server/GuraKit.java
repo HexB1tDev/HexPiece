@@ -47,9 +47,10 @@ public final class GuraKit extends FruitKit {
         "Violent Quake. Gather the bubble on the drawn-back fist; let go and you are on the one you look at, the quake driven point-blank"
             + " into them: the shock bursts out of their back, cracking the air behind them, and they are sent flying through walls. Held"
             + " longer, it hits harder.");
-    public static final FruitMove SPLITTER = new FruitMove("Ground Splitter", "[B]", 0, "gura_split",
-        "Both fists into the ground: a rift tears open ahead of you, block by block, and everyone along it is thrown into the air. The"
-            + " ground grows back.");
+    public static final FruitMove SPLITTER = new FruitMove("Splitter", "[B]", 0, "gura_split",
+        "Both fists raised over the head and chopped down: the quake flies out ahead as an upright blade of shattered air, level, up or"
+            + " down wherever aimed. It splits everyone it passes, throwing each to their own side, and bursts into a crater where it meets"
+            + " the ground or a wall.");
     /** 3.1.6: the ultimate (server/GuraUltimate); 3.1.7: on N, one more fruit move key (client/FruitKeyN, ability {@link GuraUltimate#SLOT}). */
     public static final FruitMove ULTIMATE = new FruitMove("Island Breaker", "[N] hold", 0, "gura_ultimate",
         "The ultimate. Cock the right fist back beside your head and hold: the quake bubble swells round it, bigger and bigger, the ground"

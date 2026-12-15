@@ -185,8 +185,13 @@ public final class GuraShots {
                 com.hexhaki.piece.server.GuraMoves.SHOCK_SPEED, a, 6);
             case "grift" -> {
                 double[] heights = new double[40];
-                GuraArt.rift(sink, 0.0 - ex, -ey, 1.4 - ez, 0, 1, com.hexhaki.piece.server.GuraMoves.RIFT_LENGTH,
-                    com.hexhaki.piece.server.GuraMoves.RIFT_STEP, heights, a, 8);
+                GuraArt.rift(sink, 0.0 - ex, -ey, 1.4 - ez, 0, 1, 36.0, com.hexhaki.piece.server.GuraMoves.RIFT_STEP, heights, a, 8);
+            }
+            case "gsplit" -> {
+                // the Splitter's blade fired level along +z from the chest (cut short at move[2] blocks when given)
+                double length = move.length > 2 ? Double.parseDouble(move[2]) : com.hexhaki.piece.server.GuraMoves.SPLIT_LENGTH;
+                GuraArt.splitter(sink, 0.3 - ex, 1.07 - ey, 1.3 - ez, 0, 0, 1, length, com.hexhaki.piece.server.GuraMoves.SPLIT_HALF,
+                    com.hexhaki.piece.server.GuraMoves.SPLIT_SPEED, a, 8);
             }
             case "gwave" -> {
                 // 3.1.2: the two walls, left and right of the player (at the origin, looking along +z), rising, then rolling in
@@ -204,9 +209,6 @@ public final class GuraShots {
                 double speed = com.hexhaki.piece.server.GuraMoves.SHOCK_SPEED;
                 GuraArt.crack(sink, 0.3 - ex, 1.45 - ey, 1.7 - ez, 0, 0, 1, 2.0 + 3.0 * charge, a, 7);
                 GuraArt.shock(sink, 0.3 - ex, 1.45 - ey, 1.0 - ez, 0, 0, 1, reach, 0.36 + 0.12 * charge, 0.5 + 0.5 * charge, speed, a, 5);
-                for (double d = 5.0; d < reach; d += 7.0) {
-                    GuraArt.quake(sink, 0.3 - ex, -ey, 1.0 + d - ez, (1.2 + 1.3 * charge) * 1.8, 0.4 + 0.4 * charge, a - d / speed, 20 + (int) d);
-                }
             }
             case "gult" -> ultimate(sink, ex, ey, ez, a, move.length > 2 ? Double.parseDouble(move[2]) : 1.0);
             case "gbend" -> bent(sink, ex, ey, ez, a, move.length > 2 ? Double.parseDouble(move[2]) : 1.0);

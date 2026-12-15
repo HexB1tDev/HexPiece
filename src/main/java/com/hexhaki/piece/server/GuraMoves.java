@@ -76,6 +76,13 @@ public final class GuraMoves {
      * by how fast the wave goes (blocks a tick), size its reach, ticks its seed.
      */
     public static final int HEAVE = 72;
+    /**
+     * The Splitter's blade: x, y, z its start, a its way (unit), size its length, bx its half height, by 1 with Ryou, id (and ticks)
+     * its seed.
+     */
+    public static final int SPLIT = 73;
+    /** The Splitter's blade broken where it met the ground or a wall: x, y, z there, size the burst's radius, id the blade's seed. */
+    public static final int SPLIT_END = 74;
 
     // ---- numbers
     /** How fast every drawn shock goes out (blocks a tick): a body is struck as it reaches them. */
@@ -117,10 +124,14 @@ public final class GuraMoves {
     static final double GEKISHIN_RANGE = 16.0;
     static final double GEKISHIN_DASH = 3.0;
     static final double GEKISHIN_SPEED = 4.6;
-    /** The Ground Splitter: its length (blocks), how far it opens a tick, and the blocks it may tear out in all. */
-    public static final double RIFT_LENGTH = 36.0;
+    /** The ultimate's fissures (GuraUltimate): how far they open a tick, and the blocks one may tear out in all. */
     public static final double RIFT_STEP = 2.0;
     static final int RIFT_MOST_BLOCKS = 220;
+    /** The Splitter: the tick of the clip it is let go on, its blade's speed (blocks a tick), its reach, its half height (blocks). */
+    public static final int SPLIT_AT = 4;
+    public static final double SPLIT_SPEED = 2.6;
+    public static final double SPLIT_LENGTH = 34.0;
+    public static final double SPLIT_HALF = 2.4;
     /** The landing quake: the least fall (blocks) that quakes, and how often it may (ticks). */
     static final float TREMOR_FALL = 4.0F;
     static final int TREMOR_EVERY = 10;
@@ -206,6 +217,12 @@ public final class GuraMoves {
             HEARD.values().removeIf(t -> now - t > SOUND_GAP);
         }
         player.m_9236_().m_6263_(null, at.f_82479_, at.f_82480_, at.f_82481_, event, SoundSource.PLAYERS, volume, pitch);
+        // the deep layer under it: the same blow's weight in the bass
+        String under = GuraSounds.deep(name);
+        SoundEvent deep = under == null ? null : com.hexhaki.piece.PieceSounds.event(under);
+        if (deep != null) {
+            player.m_9236_().m_6263_(null, at.f_82479_, at.f_82480_, at.f_82481_, deep, SoundSource.PLAYERS, volume * 0.8F, pitch);
+        }
     }
 
     static boolean ready(ServerPlayer player, FruitMove move) {
@@ -431,8 +448,8 @@ public final class GuraMoves {
 
     /**
      * Kaishin held (refs 00, 02, 52): the quake gathered on the drawn-back fist ({@code charge} 0 to 1), let go: the air shatters, the
-     * shock goes {@link #KAISHIN_REACH} to 40 blocks, everyone in it thrown far (knocked down from half a charge), the ground under its
-     * way torn into craters as it passes (from a third of a charge), an impact frame at a full charge.
+     * shock goes {@link #KAISHIN_REACH} to 40 blocks, everyone in it thrown far (knocked down from half a charge), the ground or wall it
+     * meets along the look torn into a crater (from a third of a charge), an impact frame at a full charge.
      */
     static void kaishin(ServerPlayer player, State s, float charge) {
         cool(player, GuraKit.KAISHIN, 40 + (int) (60 * charge));
@@ -458,25 +475,22 @@ public final class GuraMoves {
                     player.m_19879_(), first.m_19879_(), 0)));
             }
             if (charge >= 0.3F) {
-                // the ground under the shock's way torn up as it passes (self-repairing craters)
-                Vec3 flat = flat(player);
-                int craters = 0;
-                for (double d = 5.0; d < reach && craters < (b > 1.0 ? 9 : 5); d += b > 1.0 ? 6.0 : 7.0) {
-                    Vec3 over = fist.m_82549_(look.m_82490_(d));
-                    Vec3 g = ground(level, over, 1.0, 4.0);
-                    if (g == null) {
-                        continue;
-                    }
-                    craters++;
-                    double radius = (1.2 + 1.3 * charge) * (b > 1.0 ? 1.4 : 1.0);
+                // where the shock meets the ground or a wall along the look: torn into a crater there (self-repairing), never a row of
+                // craters along the floor under its way
+                BlockHitResult met = level.m_45547_(new ClipContext(fist, fist.m_82549_(look.m_82490_(reach)), ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, player));
+                if (met.m_6662_() == HitResult.Type.BLOCK) {
+                    Vec3 g = met.m_82450_();
+                    double d = g.m_82554_(fist);
+                    double radius = (1.6 + 1.8 * charge) * (b > 1.0 ? 1.4 : 1.0);
                     int seed = ++seeds;
-                    boolean bolts = craters <= 2;
+                    Vec3 flat = flat(player);
                     later(player, (int) (d / SHOCK_SPEED), () -> {
                         Craters.open(level, player, g, radius);
-                        fx(player, QUAKE, 0, g, flat, 0.4 + 0.4 * charge, 0, 0, radius * 1.8, seed);
-                        if (bolts) {
-                            ConquerorAura.mixed(player, g.m_82520_(0, 0.4, 0), 2.5, 4, -0.4);
-                        }
+                        fx(player, QUAKE, 0, g, flat, 0.5 + 0.5 * charge, 0, 0, radius * 2.0, seed);
+                        fx(player, CRACK, 0, g.m_82549_(look.m_82490_(-0.6)), look, 0, 0, 0, radius * 0.9, ++seeds);
+                        ConquerorAura.exploded(player, level, g.m_82520_(0, 0.4, 0), radius);
+                        sound(player, g, GuraSounds.CRUMBLE, 1.6F, 0.85F);
                     });
                 }
             }
@@ -490,7 +504,7 @@ public final class GuraMoves {
     /**
      * Shima Yurashi (refs 47, 48): both arms thrown out to the sides, the air cracking at both fists, and he takes hold of the air;
      * while held (up to {@link #SHAKE_MAX} ticks) the ground quakes {@link #SHAKE_RADIUS} blocks round: every view shakes and tilts
-     * (client/gura/GuraFx), foes stagger every {@link #SHAKE_EVERY} ticks; the player walks slowly.
+     * (client/gura/GuraFx), foes stagger every {@link #SHAKE_EVERY} ticks; the player is held still, feet planted, while it is held.
      */
     static void shake(ServerPlayer player, State s, long now) {
         if (!ready(player, GuraKit.SHIMA)) {
@@ -518,8 +532,12 @@ public final class GuraMoves {
 
     static void shakeTick(ServerPlayer player, State s, long now) {
         long held = now - s.shakeSince;
+        // held still: the feet planted while the island is held (its own client takes away the movement keys, client/gura/GuraFx)
         Vec3 v = player.m_20184_();
-        player.m_20334_(v.f_82479_ * 0.5, v.f_82480_, v.f_82481_ * 0.5);
+        if (v.f_82479_ * v.f_82479_ + v.f_82481_ * v.f_82481_ > 1.0E-4) {
+            player.m_20334_(0.0, Math.min(0.0, v.f_82480_), 0.0);
+            player.f_19864_ = true;
+        }
         if (held >= SHAKE_MAX) {
             shakeOff(player, s);
             return;
@@ -1005,38 +1023,119 @@ public final class GuraMoves {
         LIVE.add(launch);
     }
 
-    // ------------------------------------------------------------------------------------------------------ B: the Ground Splitter
+    // ------------------------------------------------------------------------------------------------------ B: the Splitter
 
     /**
-     * The Ground Splitter (refs 28, 37, 41, 55): both fists into the ground, and a rift runs out ahead {@link #RIFT_LENGTH} blocks,
-     * opening {@link #RIFT_STEP} blocks a tick along the ground's own lie (torn out through the self-repairing Scars, back in 15 to 25 s,
-     * never dropped), everyone along it thrown into the air and knocked down.
+     * The Splitter: both fists raised over the head and chopped down, the quake released as a blade of shattered air standing upright
+     * ({@link #SPLIT_HALF} blocks over and under its middle) that flies along the look, {@link #SPLIT_SPEED} blocks a tick for
+     * {@link #SPLIT_LENGTH} blocks, in the air on its own line (fired level, up or down as aimed). It splits what it meets: everyone it
+     * passes is struck once and thrown apart to the side of the blade they stood on, up and knocked down; the ground or wall it meets
+     * bursts into a crater (self-repairing) and the blade breaks there. With Ryou, farther, taller and harder.
      */
     static void split(ServerPlayer player, State s, long now) {
         if (!ready(player, GuraKit.SPLITTER)) {
             return;
         }
-        cool(player, GuraKit.SPLITTER, 180);
-        s.busyUntil = now + 16;
+        cool(player, GuraKit.SPLITTER, 140);
+        s.busyUntil = now + 10;
         animate(player, "gura_split");
-        later(player, 4, () -> {
+        later(player, SPLIT_AT, () -> {
             ServerLevel level = (ServerLevel) player.m_9236_();
-            Vec3 flat = flat(player);
-            Vec3 start = player.m_20182_().m_82549_(flat.m_82490_(1.4));
-            Vec3 g = ground(level, start, 2.0, 6.0);
-            if (g != null) {
-                start = g;
-            }
+            Vec3 look = player.m_20154_();
+            Vec3 start = player.m_146892_().m_82520_(0, -0.55, 0).m_82549_(look.m_82490_(1.3));
             double b = boost(player);
-            double length = RIFT_LENGTH * b;
-            int ticks = (int) Math.ceil(length / RIFT_STEP);
-            fx(player, RIFT, ++seeds, start, flat, b > 1.0 ? 1.0 : 0.0, 0, 0, length, ticks);
-            fx(player, QUAKE, 3, start, flat, 0.6, 0, 0, 3.5, ++seeds);
-            Impact.quake(level, start, 30.0, 0.8F, 14);
-            ConquerorAura.mixed(player, start.m_82520_(0, 0.3, 0), 3.5, 8, -0.3);
-            sound(player, start, GuraSounds.QUAKE, 2.0F, 1.0F);
-            LIVE.add(new Rift(level, player, start, flat, length, b > 1.0));
+            double length = SPLIT_LENGTH * b;
+            double half = SPLIT_HALF * (b > 1.0 ? 1.3 : 1.0);
+            int seed = ++seeds;
+            fx(player, SPLIT, seed, start, look, half, b > 1.0 ? 1.0 : 0.0, 0, length, seed);
+            fx(player, CRACK, 0, start, look, 0, 0, 0, 2.2, ++seeds);
+            ConquerorAura.mixed(player, start, 3.5, 8, -1.0);
+            Impact.quake(level, start, 24.0, 0.6F, 10);
+            sound(player, start, GuraSounds.QUAKE, 2.0F, 1.05F);
+            LIVE.add(new Split(level, player, start, look, length, half, b > 1.0, seed));
         });
+    }
+
+    /** The Splitter's blade flying along its line. */
+    static final class Split implements UoMoves.Live {
+        final ServerLevel level;
+        final ServerPlayer owner;
+        final Vec3 start;
+        final Vec3 dir;
+        /** Square to the blade's face: the side of it a body stands on. */
+        final Vec3 side;
+        final double length;
+        final double half;
+        final boolean wide;
+        final int seed;
+        final Set<Integer> struck = new HashSet<>();
+        double went;
+
+        Split(ServerLevel level, ServerPlayer owner, Vec3 start, Vec3 dir, double length, double half, boolean wide, int seed) {
+            this.level = level;
+            this.owner = owner;
+            this.start = start;
+            this.dir = dir;
+            Vec3 side = dir.m_82537_(new Vec3(0, 1, 0));
+            this.side = side.m_82556_() < 1.0E-6 ? new Vec3(1, 0, 0) : side.m_82541_();
+            this.length = length;
+            this.half = half;
+            this.wide = wide;
+            this.seed = seed;
+        }
+
+        @Override
+        public ServerLevel level() {
+            return this.level;
+        }
+
+        @Override
+        public boolean tick(long now) {
+            if (!this.owner.m_6084_()) {
+                return true;
+            }
+            Vec3 from = this.start.m_82549_(this.dir.m_82490_(this.went));
+            double d1 = Math.min(this.length, this.went + SPLIT_SPEED);
+            Vec3 to = this.start.m_82549_(this.dir.m_82490_(d1));
+            BlockHitResult wall = this.level.m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.owner));
+            Vec3 end = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_() : to;
+            Vec3 hull = ShipStrikes.hull(this.owner, from, end, 1.0);
+            if (hull != null) {
+                end = hull;
+            }
+            // everyone the blade passes, all along its height: split apart, each to their own side
+            for (LivingEntity body : PikaMoves.crossed(this.owner, from, end, this.half * 0.75)) {
+                if (!this.struck.add(body.m_19879_())) {
+                    continue;
+                }
+                Vec3 at = StyleCombat.middle(body);
+                double which = at.m_82546_(end).m_82526_(this.side) >= 0 ? 1.0 : -1.0;
+                Vec3 thrown = this.side.m_82490_(0.95 * which).m_82549_(this.dir.m_82490_(0.25)).m_82520_(0, 0.6, 0);
+                if (PikaMoves.hit(this.owner, body, this.wide ? 12.0F : 9.0F, thrown, true)) {
+                    downOnLanding(this.level, body, STUN);
+                }
+                fx(this.owner, CRACK, 0, at, this.dir, 0, 0, 0, 1.4, ++seeds);
+                ConquerorAura.exploded(this.owner, this.level, at, 1.4);
+                sound(this.owner, at, GuraSounds.HIT, 1.2F, 0.9F);
+            }
+            this.went = end.m_82554_(this.start);
+            if (wall.m_6662_() == HitResult.Type.BLOCK || hull != null) {
+                // it meets the ground or a wall: it bursts there
+                double radius = this.wide ? 3.2 : 2.4;
+                if (hull != null) {
+                    ShipStrikes.sphere(this.owner, end, radius, this.wide ? 12.0F : 9.0F);
+                } else {
+                    Craters.open(this.level, this.owner, end, radius);
+                }
+                fx(this.owner, SPLIT_END, this.seed, end, this.dir, 0, 0, 0, radius, this.seed);
+                fx(this.owner, QUAKE, 0, end, this.dir, 0.8, 0, 0, radius * 2.2, ++seeds);
+                ConquerorAura.exploded(this.owner, this.level, end, radius * 1.2);
+                Impact.quake(this.level, end, 26.0, 0.7F, 12);
+                sound(this.owner, end, GuraSounds.BOOM, 2.0F, 0.9F);
+                return true;
+            }
+            return d1 >= this.length;
+        }
     }
 
     /** The rift opening along the ground, a few blocks a tick. */

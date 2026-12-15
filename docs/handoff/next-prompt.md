@@ -2,9 +2,9 @@ Continue HexPiece. Repo HexB1tDev/HexPiece, branch claude/nice-bell-gam7qf.
 
 Start:
 - Fetch first. Another session may be working too: take the newest branch by its last commit (git branch -a --sort=-committerdate).
-- Read that branch's newest handoff before anything. Today that is docs/handoff/next-ai-6.1.6.md (its sections 6 and 7 hold THE
+- Read that branch's newest handoff before anything. Today that is docs/handoff/next-ai-6.1.7.md (its sections 6 and 7 hold THE
   CREDIT RULE and POINT ONE in full; section 1 is HexB1tDev's whole list in order) and docs/handoff/yokai-plan.md and docs/handoff/animals-plan.md; then
-  next-ai-6.1.5.md, next-ai-6.1.4.md, next-ai-6.1.3.md, next-ai-6.1.2.md, next-ai-6.1.1.md, next-ai-6.1.0.md, next-ai-6.0.9.md, next-ai-6.0.8.md, next-ai-6.0.7.md, next-ai-6.0.6.md, next-ai-6.0.5.md, next-ai-6.0.4.md, next-ai-6.0.3.md, next-ai-6.0.2.md, next-ai-6.0.1.md, next-ai-6.0.0.md,
+  next-ai-6.1.6.md, next-ai-6.1.5.md, next-ai-6.1.4.md, next-ai-6.1.3.md, next-ai-6.1.2.md, next-ai-6.1.1.md, next-ai-6.1.0.md, next-ai-6.0.9.md, next-ai-6.0.8.md, next-ai-6.0.7.md, next-ai-6.0.6.md, next-ai-6.0.5.md, next-ai-6.0.4.md, next-ai-6.0.3.md, next-ai-6.0.2.md, next-ai-6.0.1.md, next-ai-6.0.0.md,
   next-ai-5.9.9.md, next-ai-5.9.8.md, next-ai-5.9.7.md, next-ai-5.9.6.md, next-ai-5.9.5.md, next-ai-5.9.4.md, next-ai-5.9.3.md,
   next-ai-5.9.2.md, next-ai-5.8.6.md and the handoffs it lists (next-ai-5.7.2.md is the full one).
 - Follow CLAUDE.md to the letter. Answer HexB1tDev in English.
@@ -55,17 +55,18 @@ Where things stand:
 - 6.1.3 (Build and Release green, `e01443a`) rebuilt the Bakotsu around speed (next-ai-6.1.3.md section 2).
 - 6.1.4 (Build and Release green, `07ff2cd`): the Itsumade's sky-predator flight, taps that fire, no ground fire (next-ai-6.1.4.md).
 - 6.1.5 (Build and Release green, `7d80a49`): the Phoenix's elytra-like flight, shorter cooldowns (next-ai-6.1.5.md section 2).
-- 6.1.6 is pushed with its release notes and handoff: check its Build and Release runs ended green; if not, fix that first. 6.1.6: the
-  Ice fruit reworked whole: the Ice Glove in place of the Ice Saber, Ice Road held (skating on real ice that melts back), Ice Age's
-  freezing wind, Partisan / Ice Ball / Pheasant Beak larger, faster and in wakes of freezing wind (next-ai-6.1.6.md section 2).
-- 6.1.7, the Gura Gura no Mi, is READY: docs/handoff/gura-6.1.7.patch (next-ai-6.1.6.md section 3): apply on 6.1.6, VERSION "6.1.7",
-  build, handoff, push once 6.1.6's Build is green.
-- 6.1.8, the String fruit's Overheat, is READY: docs/handoff/ito-6.1.8.patch (next-ai-6.1.6.md section 4): apply after the Gura's.
-- 6.1.9, the new animals, is STARTED: docs/handoff/animals-plan.md (the plan and what is proven: the bake, the keyframes' sense);
-  docs/handoff/animals/animals_bake.py goes to tools/ with it.
+- 6.1.6 (`907bc54`): the Ice fruit reworked whole (next-ai-6.1.6.md section 2). Check its runs ended green.
+- 6.1.7 is pushed with its release notes and handoff: check its Build and Release runs ended green; if not, fix that first. 6.1.7: the
+  Gura Gura no Mi made flashier (shattered-mirror cracks, a burst opening every crack, the Splitter's blade of shattered air in place
+  of the rift along the floor, Shima Yurashi holding its user still, new sounds over HexB1tDev's own quake recordings)
+  (next-ai-6.1.7.md section 2).
+- READY, each its own version, in this order (next-ai-6.1.7.md sections 3 and 4): 6.1.8 the String fruit's Overheat
+  (docs/handoff/ito-6.1.8.patch); 6.1.9 the wildlife's framework and first ten (docs/handoff/wild-6.1.9.patch); 6.2.0 the giant bears
+  and island animals (wild-6.2.0.patch); 6.2.1 the giant fish (wild-6.2.1.patch). Apply each in turn, VERSION, the full build, a
+  handoff, push once the last Build is green.
 - WORK WHILE A BUILD RUNS: never wait idle for a build (HexB1tDev's order); work on the next version in a separate git worktree
   (next-ai-6.1.4.md, the paragraph at the top).
-- The version after 6.1.6 is 6.1.7.
+- The version after 6.1.7 is 6.1.8.
 
 HexB1tDev's standing request: every fighting style redone, M1s and M2s rethought, from web references of ONE PIECE, never invented,
 done with care. Black Leg, Six Powers and Iron Fist are done; HexB1tDev's next job is polishing those three styles. The Swordsman's
@@ -93,20 +94,17 @@ the bosses: the Kraken (and its tentacles), the dragon and the sea beasts. They 
 carries, swallows, freezes, locks, holds, grabs, slows to a standstill or stuns them. 6.1.2 built the guard (boss/BossGuard) and its
 test (BossTests.guard): a new move that holds a body must ask BossGuard.immovable at its door (next-ai-6.1.2.md section 2.1).
 
-NEXT, HexB1tDev's list in HexB1tDev's order (next-ai-6.1.6.md section 1; skip none):
-1. Check 6.1.6's Build and Release runs ended green; fix first if not.
-2. Ship the Gura Gura no Mi (6.1.7) from docs/handoff/gura-6.1.7.patch (next-ai-6.1.6.md section 3).
-3. Ship the String fruit (6.1.8) from docs/handoff/ito-6.1.8.patch (next-ai-6.1.6.md section 4).
-4. The new animals: 41 creatures from input/animals/ (docs/handoff/animals-plan.md: the plan, the bake, the versions), every biome (vanilla and Terrablender /
-   Biomes O' Plenty by biome tags), spawns balanced so they never swarm a server or cause lag, sounds made with the generator from
-   well-written prompts (the key is on the "HexPiece" environment for api.elevenlabs.io; never ask for it in chat; never name the
-   service in anything published).
-5. Six Powers: the break dance an inverted spin in the air, legs spun faster and faster while the key is held (the GIF's frames:
+NEXT, HexB1tDev's list in HexB1tDev's order (next-ai-6.1.7.md section 1; skip none):
+1. Check 6.1.6's and 6.1.7's Build and Release runs ended green; fix first if not.
+2. Ship the String fruit (6.1.8) from docs/handoff/ito-6.1.8.patch.
+3. Ship the animals: 6.1.9, 6.2.0 and 6.2.1 from docs/handoff/wild-*.patch (docs/handoff/animals-plan.md; next-ai-6.1.7.md section 3).
+   Later polish for the giant fish: parts, so a blow on the tail lands (npc/SeaBeastPart's way).
+4. Six Powers: the break dance an inverted spin in the air, legs spun faster and faster while the key is held (the GIF's frames:
    docs/handoff/six-powers-spin-ref.png), never on the floor; the air slash shaped as Yoru's slash, horizontal and made of air
-   (next-ai-6.1.4.md section 1 item 3). The Swordsman's own moves stay untouched.
-6. LAST: the Ushi Ushi no Mi, Model: Giraffe (Kaku), an Uncommon Zoan, to HexB1tDev's spec word for word (next-ai-6.1.6.md section 5;
+   (next-ai-6.1.7.md section 1 item 3 names the files). The Swordsman's own moves stay untouched.
+5. LAST: the Ushi Ushi no Mi, Model: Giraffe (Kaku), an Uncommon Zoan, to HexB1tDev's spec word for word (next-ai-6.1.7.md section 5;
    the model and icon in input/kaku/).
-7. Whatever HexB1tDev says of the shipped versions. The questions still waiting on HexB1tDev (next-ai-5.9.4.md section 2, item 3).
+6. Whatever HexB1tDev says of the shipped versions. The questions still waiting on HexB1tDev (next-ai-5.9.4.md section 2, item 3).
    Request-quoting comments: rewrite as files are touched. The fleet: never let a body stand in her planks or float on her.
 One version per push, rendered and judged, under POINT ONE, the bosses' guard kept (BossGuard.immovable at every new hold's door).
 
