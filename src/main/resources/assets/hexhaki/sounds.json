@@ -5780,5 +5780,446 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "piece.wild.starwake_whale_shark.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.starwake_whale_shark.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/starwake_whale_shark_ambient",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.starwake_whale_shark.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.starwake_whale_shark.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/starwake_whale_shark_hurt",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.starwake_whale_shark.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.starwake_whale_shark.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/starwake_whale_shark_death",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.ribboncrest_oarfish.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.ribboncrest_oarfish.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/ribboncrest_oarfish_ambient",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.ribboncrest_oarfish.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.ribboncrest_oarfish.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/ribboncrest_oarfish_hurt",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.ribboncrest_oarfish.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.ribboncrest_oarfish.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/ribboncrest_oarfish_death",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.breakwater_hammerhead.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.breakwater_hammerhead.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/breakwater_hammerhead_ambient",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.breakwater_hammerhead.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.breakwater_hammerhead.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/breakwater_hammerhead_hurt",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.breakwater_hammerhead.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.breakwater_hammerhead.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/breakwater_hammerhead_death",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.breakwater_hammerhead.attack": {
+    "subtitle": "subtitles.hexhaki.piece.wild.breakwater_hammerhead.attack",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/breakwater_hammerhead_attack",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.sunwheel_mola.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.sunwheel_mola.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/sunwheel_mola_ambient",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.sunwheel_mola.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.sunwheel_mola.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/sunwheel_mola_hurt",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.sunwheel_mola.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.sunwheel_mola.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/sunwheel_mola_death",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.lanternjaw_angler.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.lanternjaw_angler.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/lanternjaw_angler_ambient",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.lanternjaw_angler.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.lanternjaw_angler.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/lanternjaw_angler_hurt",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.lanternjaw_angler.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.lanternjaw_angler.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/lanternjaw_angler_death",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.lanternjaw_angler.attack": {
+    "subtitle": "subtitles.hexhaki.piece.wild.lanternjaw_angler.attack",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/lanternjaw_angler_attack",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.azure_sailfish.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.azure_sailfish.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/azure_sailfish_ambient",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.azure_sailfish.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.azure_sailfish.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/azure_sailfish_hurt",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.azure_sailfish.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.azure_sailfish.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/azure_sailfish_death",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.azure_sailfish.attack": {
+    "subtitle": "subtitles.hexhaki.piece.wild.azure_sailfish.attack",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/azure_sailfish_attack",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.gilded_arowana.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.gilded_arowana.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/gilded_arowana_ambient",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.gilded_arowana.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.gilded_arowana.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/gilded_arowana_hurt",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.gilded_arowana.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.gilded_arowana.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/gilded_arowana_death",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.ironridge_sturgeon.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.ironridge_sturgeon.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/ironridge_sturgeon_ambient",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.ironridge_sturgeon.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.ironridge_sturgeon.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/ironridge_sturgeon_hurt",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.ironridge_sturgeon.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.ironridge_sturgeon.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/ironridge_sturgeon_death",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.festival_giant_koi.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.festival_giant_koi.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/festival_giant_koi_ambient",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.festival_giant_koi.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.festival_giant_koi.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/festival_giant_koi_hurt",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.festival_giant_koi.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.festival_giant_koi.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/festival_giant_koi_death",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.rivergate_alligator_gar.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.rivergate_alligator_gar.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/rivergate_alligator_gar_ambient",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.rivergate_alligator_gar.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.rivergate_alligator_gar.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/rivergate_alligator_gar_hurt",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.rivergate_alligator_gar.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.rivergate_alligator_gar.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/rivergate_alligator_gar_death",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.rivergate_alligator_gar.attack": {
+    "subtitle": "subtitles.hexhaki.piece.wild.rivergate_alligator_gar.attack",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/rivergate_alligator_gar_attack",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.honeycomb_moray.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.honeycomb_moray.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/honeycomb_moray_ambient",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.honeycomb_moray.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.honeycomb_moray.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/honeycomb_moray_hurt",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.honeycomb_moray.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.honeycomb_moray.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/honeycomb_moray_death",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.honeycomb_moray.attack": {
+    "subtitle": "subtitles.hexhaki.piece.wild.honeycomb_moray.attack",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/honeycomb_moray_attack",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.crownfin_lionfish.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.crownfin_lionfish.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/crownfin_lionfish_ambient",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.crownfin_lionfish.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.crownfin_lionfish.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/crownfin_lionfish_hurt",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.crownfin_lionfish.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.crownfin_lionfish.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/crownfin_lionfish_death",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.crownfin_lionfish.attack": {
+    "subtitle": "subtitles.hexhaki.piece.wild.crownfin_lionfish.attack",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/crownfin_lionfish_attack",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.midnight_coelacanth.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.midnight_coelacanth.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/midnight_coelacanth_ambient",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.midnight_coelacanth.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.midnight_coelacanth.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/midnight_coelacanth_hurt",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.midnight_coelacanth.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.midnight_coelacanth.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/midnight_coelacanth_death",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.siltking_catfish.ambient": {
+    "subtitle": "subtitles.hexhaki.piece.wild.siltking_catfish.ambient",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/siltking_catfish_ambient",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.siltking_catfish.hurt": {
+    "subtitle": "subtitles.hexhaki.piece.wild.siltking_catfish.hurt",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/siltking_catfish_hurt",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.siltking_catfish.death": {
+    "subtitle": "subtitles.hexhaki.piece.wild.siltking_catfish.death",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/siltking_catfish_death",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.wild.siltking_catfish.attack": {
+    "subtitle": "subtitles.hexhaki.piece.wild.siltking_catfish.attack",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/wild/siltking_catfish_attack",
+        "attenuation_distance": 16
+      }
+    ]
   }
 }

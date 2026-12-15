@@ -74,7 +74,36 @@ public enum WildKind {
     LAUGHING_DUNE_HYENA("laughing_dune_hyena", "Laughing Dune Hyena", false, Temper.HOSTILE, 44, 8, 0.15, 1.5, 2.8,
         "idle", "walk", "run", "cackle", 0.85, null, "forage", null, 4),
     REDLEAF_GIANT_RED_PANDA("redleaf_giant_red_panda", "Redleaf Giant Red Panda", false, Temper.PASSIVE, 44, 0, 0.13, 1.4, 2.0,
-        "idle", "walk", "run", "look_around", 0.0, null, "tail_fan", null, 4);
+        "idle", "walk", "run", "look_around", 0.0, null, "tail_fan", null, 4),
+    // 6.2.1: the giant fish (HexB1tDev's Giants pack): deep oceans only, one at a time
+    STARWAKE_WHALE_SHARK("starwake_whale_shark", "Starwake Whale Shark", true, Temper.PASSIVE, 320, 0, 0.1, 8.0, 6.0,
+        "hover", "cruise", "fast_swim", null, 0.0, null, "filter_gulp", null, 1),
+    RIBBONCREST_OARFISH("ribboncrest_oarfish", "Ribboncrest Oarfish", true, Temper.PASSIVE, 200, 0, 0.11, 4.0, 4.0,
+        "hover", "cruise", "fast_swim", null, 0.0, null, "ribbon_display", null, 1),
+    BREAKWATER_HAMMERHEAD("breakwater_hammerhead", "Breakwater Hammerhead", true, Temper.HOSTILE, 220, 18, 0.13, 5.0, 4.5,
+        "hover", "cruise", "fast_swim", "hammer_sweep", 0.9, null, "feed", null, 1),
+    SUNWHEEL_MOLA("sunwheel_mola", "Sunwheel Mola", true, Temper.PASSIVE, 200, 0, 0.07, 5.0, 8.0,
+        "hover", "cruise", "fast_swim", null, 0.0, null, "sun_bask", null, 1),
+    LANTERNJAW_ANGLER("lanternjaw_angler", "Lanternjaw Angler", true, Temper.HOSTILE, 200, 18, 0.09, 6.0, 6.0,
+        "hover", "cruise", "fast_swim", "feed", 0.9, null, "lantern_bob", null, 1),
+    AZURE_SAILFISH("azure_sailfish", "Azure Sailfish", true, Temper.DEFENSIVE, 160, 16, 0.16, 4.0, 5.0,
+        "hover", "cruise", "fast_swim", "bill_thrust", 0.9, null, "feed", null, 1),
+    GILDED_AROWANA("gilded_arowana", "Gilded Arowana", true, Temper.PASSIVE, 160, 0, 0.12, 4.0, 4.0,
+        "hover", "cruise", "fast_swim", null, 0.0, null, "surface_strike", null, 1),
+    IRONRIDGE_STURGEON("ironridge_sturgeon", "Ironridge Sturgeon", true, Temper.PASSIVE, 200, 0, 0.1, 4.0, 3.5,
+        "hover", "cruise", "fast_swim", null, 0.0, null, "bed_probe", null, 1),
+    FESTIVAL_GIANT_KOI("festival_giant_koi", "Festival Giant Koi", true, Temper.PASSIVE, 140, 0, 0.11, 4.0, 4.0,
+        "hover", "cruise", "fast_swim", null, 0.0, null, "surface_gulp", null, 1),
+    RIVERGATE_ALLIGATOR_GAR("rivergate_alligator_gar", "Rivergate Alligator Gar", true, Temper.HOSTILE, 180, 16, 0.12, 3.5, 3.0,
+        "hover", "cruise", "fast_swim", "side_snap", 0.9, null, "feed", null, 1),
+    HONEYCOMB_MORAY("honeycomb_moray", "Honeycomb Moray", true, Temper.HOSTILE, 180, 17, 0.11, 3.0, 3.0,
+        "hover", "cruise", "fast_swim", "ambush_snap", 0.9, null, "feed", null, 1),
+    CROWNFIN_LIONFISH("crownfin_lionfish", "Crownfin Lionfish", true, Temper.DEFENSIVE, 140, 14, 0.09, 5.0, 5.0,
+        "hover", "cruise", "fast_swim", "spine_display", 0.9, null, "feed", null, 1),
+    MIDNIGHT_COELACANTH("midnight_coelacanth", "Midnight Coelacanth", true, Temper.PASSIVE, 160, 0, 0.09, 4.0, 4.0,
+        "hover", "cruise", "fast_swim", null, 0.0, null, "fin_display", null, 1),
+    SILTKING_CATFISH("siltking_catfish", "Siltking Catfish", true, Temper.DEFENSIVE, 220, 16, 0.09, 6.0, 4.0,
+        "hover", "cruise", "fast_swim", "feed", 0.9, null, "bottom_sift", null, 1);
 
 
     /** How it meets a player: leaves them be and flees when hurt; fights back what hurts it (and warns them off first); hunts them. */
@@ -160,6 +189,20 @@ public enum WildKind {
             case REEDCROWN_MOOSE -> 0x4E3A2A;
             case LAUGHING_DUNE_HYENA -> 0xB89A6A;
             case REDLEAF_GIANT_RED_PANDA -> 0xB8502A;
+            case STARWAKE_WHALE_SHARK -> 0x2E4A5E;
+            case RIBBONCREST_OARFISH -> 0xC8CCD4;
+            case BREAKWATER_HAMMERHEAD -> 0x6A7A86;
+            case SUNWHEEL_MOLA -> 0x9AA4A8;
+            case LANTERNJAW_ANGLER -> 0x3A2E3A;
+            case AZURE_SAILFISH -> 0x2A5A9A;
+            case GILDED_AROWANA -> 0xC8A040;
+            case IRONRIDGE_STURGEON -> 0x5A5E62;
+            case FESTIVAL_GIANT_KOI -> 0xF0F0EA;
+            case RIVERGATE_ALLIGATOR_GAR -> 0x5A6A44;
+            case HONEYCOMB_MORAY -> 0x3A3020;
+            case CROWNFIN_LIONFISH -> 0xD05030;
+            case MIDNIGHT_COELACANTH -> 0x1E2A4A;
+            case SILTKING_CATFISH -> 0x4A4030;
         };
     }
 
@@ -192,6 +235,20 @@ public enum WildKind {
             case REEDCROWN_MOOSE -> 0xC8B48A;
             case LAUGHING_DUNE_HYENA -> 0x5A4A3A;
             case REDLEAF_GIANT_RED_PANDA -> 0xF0E6D8;
+            case STARWAKE_WHALE_SHARK -> 0xE8E2C8;
+            case RIBBONCREST_OARFISH -> 0xD23A3A;
+            case BREAKWATER_HAMMERHEAD -> 0xE4E8EA;
+            case SUNWHEEL_MOLA -> 0xE8D27A;
+            case LANTERNJAW_ANGLER -> 0x9AE8E0;
+            case AZURE_SAILFISH -> 0x9AC8F0;
+            case GILDED_AROWANA -> 0xF0E0A0;
+            case IRONRIDGE_STURGEON -> 0xB0B4B8;
+            case FESTIVAL_GIANT_KOI -> 0xE0502A;
+            case RIVERGATE_ALLIGATOR_GAR -> 0xC8C08A;
+            case HONEYCOMB_MORAY -> 0xE0C050;
+            case CROWNFIN_LIONFISH -> 0xF0E8E0;
+            case MIDNIGHT_COELACANTH -> 0xA0B0D0;
+            case SILTKING_CATFISH -> 0xA09070;
         };
     }
 

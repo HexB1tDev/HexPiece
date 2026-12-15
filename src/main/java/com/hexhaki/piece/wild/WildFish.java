@@ -51,6 +51,8 @@ public class WildFish extends net.minecraft.world.entity.animal.WaterAnimal impl
         super(type, level);
         this.kind = kind;
         this.brain = new WildBrain(this);
+        // a giant's body reaches far past its box: drawn whatever its box shows (as the sea beasts are)
+        this.f_19811_ = kind.width >= 3.0F;
     }
 
     public static AttributeSupplier.Builder attributes(WildKind kind) {
