@@ -170,7 +170,9 @@ public final class ItoMoves {
      * into every direction (The charging should be one arm pointed forward and the strings gathering infront of the fist"): full in
      * {@link #HEAT_FULL} ticks, let go by itself at {@link #HEAT_MOST}; the beam's speed, its reach at no charge and at full, the blast.
      */
-    public static final int HEAT_FULL = 40;
+    public static final int HEAT_FULL = 30;
+    /** How hard the release kicks the user back at a full charge (blocks a tick). */
+    static final double HEAT_KICK = 0.45;
     public static final int HEAT_MOST = 96;
     public static final double HEAT_SPEED = 5.0;
     public static final double HEAT_REACH_LEAST = 18.0;
@@ -693,7 +695,7 @@ public final class ItoMoves {
         double c = heatCharge(now - s.heatSince);
         int seed = s.heatSeed;
         s.heatSince = -1;
-        cool(player, ItoKit.OVERHEAT, (int) (100 + 80 * c));
+        cool(player, ItoKit.OVERHEAT, (int) (80 + 60 * c));
         s.busyUntil = now + 8;
         animate(player, "ito_heat_fire");
         Vec3 look = player.m_20154_();
@@ -722,6 +724,14 @@ public final class ItoMoves {
         int flight = Math.max(1, (int) Math.ceil(length / HEAT_SPEED));
         fx(player, OVERHEAT, seed, from, look.m_82490_(HEAT_SPEED), HEAT_FIRE, c, length, flight);
         sound(player, from, ItoSounds.BURN, 1.4F, 1.1F - 0.2F * (float) c);
+        // the ball torn open: the release kicks the user back a step and shakes the ground round them, the Conqueror's lightning out of
+        // the palm
+        Vec3 v = player.m_20184_();
+        double kick = HEAT_KICK * c;
+        player.m_20334_(v.f_82479_ - look.f_82479_ * kick, v.f_82480_ + Math.max(0.0, -look.f_82480_) * kick * 0.5, v.f_82481_ - look.f_82481_ * kick);
+        player.f_19864_ = true;
+        Impact.quake(level, from, 12.0 + 10.0 * c, 0.25F + 0.25F * (float) c, 6);
+        lightning(player, from);
         Vec3 at = end;
         later(player, flight, () -> {
             double radius = 2.2 + 2.6 * c;

@@ -81,7 +81,8 @@ public final class ItoShots {
                 double kz = fp ? 0.9 : 0.95;
                 ItoArt.knot(sink, HX - ex, (fp ? 1.32 : 1.38) - ey, kz - ez, 0, 0, 1, charge, age, coat, 7);
             }
-            case "ibeam" -> {
+            case "ibeam", "iheat" -> {
+                // (FxPreview's own "ibeam" is the Itsumade's: "iheat" reaches this one)
                 double charge = move.length > 3 ? Double.parseDouble(move[3]) : 1.0;
                 double length = 24.0;
                 double flight = Math.ceil(length / ItoMoves.HEAT_SPEED);

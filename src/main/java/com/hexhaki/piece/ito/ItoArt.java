@@ -650,50 +650,89 @@ public final class ItoArt {
         double ky = y + fy * KNOT_AHEAD * scale;
         double kz = z + fz * KNOT_AHEAD * scale;
         double nearK = near(kx, ky, kz, 1.2) * scale;
-        double kr = (0.08 + 0.17 * charge) * nearK;
+        double kr = (0.12 + 0.26 * charge) * nearK;
         int[] bands = coat ? COAT_HEAT : HEAT;
         double grow = ease(age / 4.0);
+        // the strings spooled in out of the air round the palm, spiralling onto the ball's skin, hot where they reach it
         tint = HOT;
         for (int k = 0; k < 6; k++) {
             double a0 = 2 * Math.PI * k / 6 + FireMesh.rand(seed, k) * 0.6;
-            double reach = (0.42 + 0.25 * FireMesh.rand(seed, k + 9)) * (0.85 + 0.2 * Math.sin(age * 0.25 + k)) * nearK * grow;
+            double reach = (0.5 + 0.35 * FireMesh.rand(seed, k + 9)) * (0.85 + 0.2 * Math.sin(age * 0.3 + k)) * nearK * grow;
             begin();
-            for (int j = 0; j <= 9; j++) {
-                double f = j / 9.0;
-                double ang = a0 + f * 5.2 + age * 0.32;
-                double r = kr * 1.05 + reach * Math.pow(1.0 - f, 1.2);
-                double back = -0.45 * (1.0 - f) * nearK;
+            for (int j = 0; j <= 10; j++) {
+                double f = j / 10.0;
+                double ang = a0 + f * 5.6 + age * (0.4 + 0.3 * charge);
+                double r = kr * 1.02 + reach * Math.pow(1.0 - f, 1.3);
+                double back = -0.55 * (1.0 - f) * nearK;
                 point(kx + (b[0] * Math.cos(ang) + b[3] * Math.sin(ang)) * r + fx * back,
                     ky + (b[1] * Math.cos(ang) + b[4] * Math.sin(ang)) * r + fy * back,
-                    kz + (b[2] * Math.cos(ang) + b[5] * Math.sin(ang)) * r + fz * back, 0.3 + 0.7 * f);
+                    kz + (b[2] * Math.cos(ang) + b[5] * Math.sin(ang)) * r + fz * back, 0.2 + 0.8 * f);
             }
-            strand(sink, 0.07 * scale, coat, 0.95);
+            strand(sink, 0.06 * scale, coat, 0.95);
         }
         tint = null;
         if (kr < 0.01) {
             return;
         }
-        FireMesh.shell(sink, kx, ky, kz, kr * 3.4, coat ? COAT_HEAT_GLOW : HEAT_GLOW, 0.26, 0.0);
-        FireMesh.shell(sink, kx, ky, kz, kr * 1.1, bands[2], 0.85, 0.35);
-        FireMesh.shell(sink, kx, ky, kz, kr * 0.75, bands[1], 0.95, 0.6);
+        // the heart: banded white-hot through the windings, a heat glow round it
+        FireMesh.shell(sink, kx, ky, kz, kr * 3.2, coat ? COAT_HEAT_GLOW : HEAT_GLOW, 0.3 + 0.1 * charge, 0.0);
+        FireMesh.shell(sink, kx, ky, kz, kr * 0.95, bands[2], 0.7, 0.25);
+        FireMesh.shell(sink, kx, ky, kz, kr * 0.7, bands[1], 0.9, 0.5);
         FireMesh.shell(sink, kx, ky, kz, kr * 0.45, bands[0], 1.0, 0.9);
-        // two strands wound round the knot, turning: a ball of rope
+        // the ball of string: loops of red-hot string wound round it at every tilt, each turning on its own, faster as it fills
         tint = HOT;
-        for (int h = 0; h < 2; h++) {
+        int loops = 4 + (int) Math.round(4 * charge);
+        for (int h = 0; h < loops; h++) {
             begin();
-            double tilt = h * 1.1 + age * 0.15;
-            for (int j = 0; j <= 16; j++) {
-                double a = 2 * Math.PI * j / 16 + age * 0.5 * (h == 0 ? 1 : -1);
-                double cx = Math.cos(a) * kr * 1.15;
-                double cy = Math.sin(a) * kr * 1.15;
-                double ux = b[0] * Math.cos(tilt) + fx * Math.sin(tilt);
-                double uy = b[1] * Math.cos(tilt) + fy * Math.sin(tilt);
-                double uz = b[2] * Math.cos(tilt) + fz * Math.sin(tilt);
-                point(kx + ux * cx + b[3] * cy, ky + uy * cx + b[4] * cy, kz + uz * cx + b[5] * cy, 1.0);
+            double tilt = FireMesh.rand(seed, 60 + h) * Math.PI;
+            double turn = FireMesh.rand(seed, 70 + h) * Math.PI * 2.0 + age * (0.12 + 0.1 * charge) * (h % 2 == 0 ? 1 : -1);
+            double ct = Math.cos(tilt);
+            double st = Math.sin(tilt);
+            double rr = kr * (1.0 + 0.12 * FireMesh.rand(seed, 80 + h));
+            for (int j = 0; j <= 18; j++) {
+                double a = 2 * Math.PI * j / 18 + age * (0.5 + 0.5 * charge) * (h % 2 == 0 ? 1 : -1);
+                // a circle in the plane tilted by tilt about b[0..2], turned by turn about the look
+                double cx = Math.cos(a) * rr;
+                double cy = Math.sin(a) * rr * ct;
+                double cz = Math.sin(a) * rr * st;
+                double rx = cx * Math.cos(turn) - cy * Math.sin(turn);
+                double ry = cx * Math.sin(turn) + cy * Math.cos(turn);
+                point(kx + b[0] * rx + b[3] * ry + fx * cz, ky + b[1] * rx + b[4] * ry + fy * cz, kz + b[2] * rx + b[5] * ry + fz * cz, 1.0);
             }
-            ring(sink, 0.045 * scale, coat, 1.0);
+            // (thin: the halo and the core, no wide glow under each: the heart's glow is the ball's)
+            round = true;
+            thinStrand(sink, 0.045 * scale, coat, 1.0);
+            round = false;
         }
         tint = null;
+        // fire licking off it, drawn back off the palm and rising, and embers thrown off its skin
+        // (none right by the eye: one's own in first person, where each would cost as much as the whole ball)
+        double away = Math.sqrt(kx * kx + ky * ky + kz * kz);
+        if (!coat && away > 2.5) {
+            for (int k = 0; k < 3; k++) {
+                double life = 7.0;
+                double ph = ((age + FireMesh.rand(seed, 90 + k) * life) % life) / life;
+                double a = 2 * Math.PI * FireMesh.rand(seed, 100 + k) + age * 0.2;
+                double ox = (b[0] * Math.cos(a) + b[3] * Math.sin(a)) * kr * (0.9 + 0.6 * ph);
+                double oy = (b[1] * Math.cos(a) + b[4] * Math.sin(a)) * kr * (0.9 + 0.6 * ph) + kr * 1.4 * ph;
+                double oz = (b[2] * Math.cos(a) + b[5] * Math.sin(a)) * kr * (0.9 + 0.6 * ph);
+                FireMesh.puff(sink, kx + ox - fx * kr * ph, ky + oy - fy * kr * ph, kz + oz - fz * kr * ph, kr * (0.55 - 0.3 * ph) * (0.6 + 0.6 * charge),
+                    -fx * 0.5, 0.8, -fz * 0.5, 0.6, 0.6, 0.85 - 0.4 * ph, 0.55, false, 0.9 * (1.0 - ph), age, seed + 110 + k);
+            }
+        }
+        for (int k = 0; k < 8; k++) {
+            double life = 6.0;
+            double ph = ((age + FireMesh.rand(seed, 120 + k) * life) % life) / life;
+            double a = 2 * Math.PI * FireMesh.rand(seed, 130 + k);
+            double e = (FireMesh.rand(seed, 140 + k) - 0.5) * 1.6;
+            double dx = b[0] * Math.cos(a) + b[3] * Math.sin(a) + fx * e;
+            double dy = b[1] * Math.cos(a) + b[4] * Math.sin(a) + fy * e + 0.4;
+            double dz = b[2] * Math.cos(a) + b[5] * Math.sin(a) + fz * e;
+            double dl = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            double out = kr * (1.0 + 3.0 * ph) * nearK;
+            FireMesh.streak(sink, kx + dx / dl * out, ky + dy / dl * out, kz + dz / dl * out, dx / dl, dy / dl, dz / dl, 0.18 * nearK,
+                0.022 * nearK, coat ? COAT_HEAT[3] : HOT[k % 2], 0.9 * (1.0 - ph) * charge);
+        }
     }
 
     static final double[] K_BASIS = new double[6];
@@ -721,6 +760,7 @@ public final class ItoArt {
         if (age < 0 || age > flight + BREAK_LIFE) {
             return;
         }
+        muzzle(sink, hx, hy, hz, ux, uy, uz, charge, age, coat, seed, ribbon ? 0.32 : 1.0);
         if (ribbon && age <= flight) {
             double head = length * clamp(age / Math.max(1.0, flight));
             tint = HOT;
@@ -757,6 +797,44 @@ public final class ItoArt {
                 HX[j * 3 + 2] = hz + uz * head * t + b[2] * wave;
             }
             rope(sink, n, r0, r0 * 0.75, bands, glow, 1.0, age);
+            FireMesh.basis(ux, uy, uz, b); // (the rope left its last point's frame in it)
+            if (!coat) {
+                // fire along the string: flames licking back off it, flickering, and embers shed behind
+                for (int k = 0; k < 10; k++) {
+                    double t = (k + 0.5 + 0.4 * Math.sin(age * 1.3 + k)) / 10.0;
+                    if (t * head < 0.8) {
+                        continue;
+                    }
+                    int j = Math.min(n - 1, (int) (t * (n - 1)));
+                    double flick = 0.7 + 0.3 * Math.sin(age * 2.1 + k * 1.7);
+                    double px = HX[j * 3];
+                    double py = HX[j * 3 + 1] + r0 * 0.5;
+                    double pz = HX[j * 3 + 2];
+                    if (k == 4) {
+                        // one full flame along it
+                        FireMesh.puff(sink, px - ux * 0.2, py + r0 * 0.4, pz - uz * 0.2, (0.24 + 0.14 * charge) * flick, -ux, 0.9, -uz, 1.7, 0.9,
+                            0.62, 0.62, false, 0.9, age + k, seed + 300 + k);
+                    } else {
+                        // tongues of fire licking up and back off the string: red, orange, a yellow heart
+                        double tl = (0.6 + 0.45 * charge) * flick;
+                        FireMesh.streak(sink, px - ux * tl * 0.3, py + tl * 0.35, pz - uz * tl * 0.3, -ux * 0.6, 0.8, -uz * 0.6, tl, 0.22 * flick,
+                            0xF0521E, 0.85);
+                        FireMesh.streak(sink, px - ux * tl * 0.15, py + tl * 0.2, pz - uz * tl * 0.15, -ux * 0.6, 0.8, -uz * 0.6, tl * 0.55,
+                            0.09 * flick, 0xFFD25A, 1.0);
+                    }
+                }
+                for (int k = 0; k < (head > 2.0 ? 7 : 0); k++) {
+                    double life = 5.0;
+                    double ph = ((age + FireMesh.rand(seed, 320 + k) * life) % life) / life;
+                    double t = FireMesh.rand(seed, 330 + k);
+                    double a = 2 * Math.PI * FireMesh.rand(seed, 340 + k);
+                    double ox = (b[0] * Math.cos(a) + b[3] * Math.sin(a)) * (r0 + 0.6 * ph);
+                    double oy = (b[1] * Math.cos(a) + b[4] * Math.sin(a)) * (r0 + 0.6 * ph) + 0.5 * ph;
+                    double oz = (b[2] * Math.cos(a) + b[5] * Math.sin(a)) * (r0 + 0.6 * ph);
+                    FireMesh.streak(sink, hx + ux * head * t + ox, hy + uy * head * t + oy, hz + uz * head * t + oz, -ux, -uy + 0.3, -uz, 0.3,
+                        0.03, HOT[k % 2], 0.9 * (1.0 - ph));
+                }
+            }
             double tx = HX[(n - 1) * 3];
             double ty = HX[(n - 1) * 3 + 1];
             double tz = HX[(n - 1) * 3 + 2];
@@ -789,6 +867,75 @@ public final class ItoArt {
             rope(sink, n, r0 * (1.0 - 0.4 * u), r0 * 0.5 * (1.0 - 0.4 * u), used, glow, (1.0 - u) * (1.0 - u * 0.5), age + k);
         }
     }
+
+    /** How long Overheat's release bursts at the palm (ticks). */
+    public static final double MUZZLE_LIFE = 8.0;
+
+    /**
+     * Overheat let go, at the palm ({@code hx}, {@code hy}, {@code hz}), firing along ({@code ux}, {@code uy}, {@code uz}): the ball of
+     * string tearing open as the rope leaves it. A white-hot flash, a ring of fire thrown out round the rope's root, red-hot strings
+     * lashing out of the ball in a cone round the shot and whipping back, fire bursting off the palm; {@code scale} its size (one's own
+     * in first person smaller); gone in {@link #MUZZLE_LIFE}.
+     */
+    public static void muzzle(FireMesh.Sink sink, double hx, double hy, double hz, double ux, double uy, double uz, double charge, double age, boolean coat,
+                       int seed, double scale) {
+        if (age < 0.0 || age > MUZZLE_LIFE) {
+            return;
+        }
+        double u = age / MUZZLE_LIFE;
+        double f = 1.0 - u;
+        double s = scale * (0.7 + 0.5 * charge);
+        int[] bands = coat ? COAT_HEAT : HEAT;
+        int glow = coat ? COAT_HEAT_GLOW : HEAT_GLOW;
+        double[] b = M_BASIS;
+        FireMesh.basis(ux, uy, uz, b);
+        // right by the eye (one's own, close): the ring and the strings only (the shot's own glare is at the palm already)
+        boolean close = Math.sqrt(hx * hx + hy * hy + hz * hz) < 2.5;
+        double hot = clamp(1.0 - age / 3.0);
+        double out = ease(age / 5.0);
+        if (!close) {
+            FireMesh.shell(sink, hx, hy, hz, 0.45 * s, bands[0], 1.0 * hot, 0.6 * hot);
+            FireMesh.shell(sink, hx, hy, hz, 1.3 * s, glow, 0.4 * f, 0.0);
+            FireMesh.ring(sink, hx, hy, hz, ux, uy, uz, s * (0.2 + 1.0 * out), 0.4 * s, 0.0, glow, 0.5 * f);
+        }
+        FireMesh.ring(sink, hx + ux * 0.3 * s, hy + uy * 0.3 * s, hz + uz * 0.3 * s, ux, uy, uz, s * (0.3 + 1.5 * out), 0.25 * s, -0.25 * s,
+            bands[1], 0.85 * f);
+        // strings lashing out of the torn ball in a cone round the shot, whipping out and curling back as they cool
+        tint = u < 0.5 ? HOT : COOLING;
+        int lashes = close ? 2 : 5;
+        for (int k = 0; k < lashes; k++) {
+            double a = 2 * Math.PI * k / lashes + FireMesh.rand(seed, 400 + k) * 0.7;
+            double spread = 0.55 + 0.4 * FireMesh.rand(seed, 410 + k);
+            double len = s * (1.2 + 1.4 * FireMesh.rand(seed, 420 + k)) * Math.min(1.0, age / 2.0 + 0.2);
+            double curl = 1.2 * u * (FireMesh.rand(seed, 430 + k) < 0.5 ? 1 : -1);
+            begin();
+            for (int j = 0; j <= 8; j++) {
+                double t = j / 8.0;
+                double ang = a + curl * t;
+                double rad = spread * t;
+                double dx = ux * (1.0 - 0.3 * t) + (b[0] * Math.cos(ang) + b[3] * Math.sin(ang)) * rad;
+                double dy = uy * (1.0 - 0.3 * t) + (b[1] * Math.cos(ang) + b[4] * Math.sin(ang)) * rad - 0.4 * u * t;
+                double dz = uz * (1.0 - 0.3 * t) + (b[2] * Math.cos(ang) + b[5] * Math.sin(ang)) * rad;
+                point(hx + dx * len * t, hy + dy * len * t, hz + dz * len * t, 1.0 - 0.5 * t);
+            }
+            thinStrand(sink, 0.08 * scale, coat, f);
+        }
+        tint = null;
+        // fire bursting off the palm (not in one's own first-person view, where it would hide the aim, nor right by the eye)
+        if (!coat && scale >= 0.5 && !close) {
+            for (int k = 0; k < 6; k++) {
+                double a = 2 * Math.PI * k / 6 + FireMesh.rand(seed, 440 + k);
+                double d = s * (0.3 + 1.1 * out);
+                double ox = (b[0] * Math.cos(a) + b[3] * Math.sin(a)) * d;
+                double oy = (b[1] * Math.cos(a) + b[4] * Math.sin(a)) * d + 0.3 * out * s;
+                double oz = (b[2] * Math.cos(a) + b[5] * Math.sin(a)) * d;
+                FireMesh.puff(sink, hx + ox + ux * 0.7 * s, hy + oy + uy * 0.7 * s, hz + oz + uz * 0.7 * s, s * (0.34 - 0.16 * u), ox, oy + 0.3, oz,
+                    0.7, 0.7, 0.9 - 0.5 * u, 0.55, false, f, age, seed + 450 + k);
+            }
+        }
+    }
+
+    static final double[] M_BASIS = new double[6];
 
     /** How long a burst of strings flies. */
     public static final double SCATTER_LIFE = 18;

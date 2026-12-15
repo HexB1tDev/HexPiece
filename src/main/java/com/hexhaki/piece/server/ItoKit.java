@@ -32,8 +32,10 @@ public final class ItoKit extends FruitKit {
         "Five strings hang from your raised fingers, then rake down over everything in front of you (whoever you aim at in the middle"
             + " of it): a long strip of ground cut in five lines, everyone on it cut.");
     public static final FruitMove OVERHEAT = new FruitMove("Overheat", "[X] hold", 0, "ito_overheat",
-        "Hold to wind a red-hot rope of string in front of your pointed fist; let go to fire it as a beam that never comes back: it"
-            + " explodes where it lands and its burning strings scatter in every direction. The longer you hold, the further and harder.");
+        "Held: a ball of red-hot string winds itself in front of the pointed palm, strings spooling into it out of the air, fire"
+            + " licking off it. Let go: the ball tears open and a burning rope of string fires out of it as a beam that never comes back,"
+            + " strings lashing out round it, the blast throwing its user back a step. It explodes where it lands and its burning strings"
+            + " scatter in every direction. The longer it is held, the bigger the ball and the further and harder the shot.");
     public static final FruitMove PARASITE = new FruitMove("Parasite", "[C]", 0, "ito_parasite",
         "Threads sink into the one you look at: for five seconds they cannot move on their own, and you drag them wherever you look."
             + " Press again to let go.");
