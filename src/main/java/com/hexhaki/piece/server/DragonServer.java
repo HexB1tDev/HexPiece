@@ -14,7 +14,6 @@ import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.FruitData;
 import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fruit.Fruits;
-import com.hexhaki.piece.dragon.DragonColours;
 import com.hexhaki.piece.dragon.DragonForm;
 import com.hexhaki.piece.dragon.UoSounds;
 import com.hexhaki.piece.network.PieceNetwork;
@@ -66,8 +65,6 @@ public final class DragonServer {
         long start;
         boolean hadMayfly;
         float oldSpeed = 0.05F;
-        /** 2.7.1 (the owner: "Dragons can come in different colors, other than blue. (always random)"): this dragon's palette. */
-        int colour;
         /** 2.8.6: when the flying dragon's next gust of wind may sound (game ticks). */
         long nextGust;
     }
@@ -99,7 +96,6 @@ public final class DragonServer {
                 return;
             }
             State fresh = new State();
-            fresh.colour = colour(player);
             Abilities abilities = player.m_150110_();
             fresh.hadMayfly = FlightBack.own(player); // 5.3.3: only a survival flight of their own
             fresh.oldSpeed = abilities.m_35942_();
@@ -115,23 +111,6 @@ public final class DragonServer {
         }
     }
 
-    /** The fruit's data's key for its dragon's colour. */
-    static final String COLOUR = "uo_colour";
-
-    /**
-     * 2.7.5 (the owner: "Dragon keeps changing color, the color should be attributed one time only when eating the fruit"): the dragon's
-     * colour lives with the fruit (the original's fruit data, which goes when the fruit goes and is kept through death and leaving):
-     * chosen at random when it is eaten ({@link UoKit#granted}), the same for every transformation after; a fruit eaten before 2.7.5
-     * gets its colour at its first transformation and keeps it.
-     */
-    public static int colour(ServerPlayer player) {
-        net.minecraft.nbt.CompoundTag data = com.hexhaki.fruit.FruitData.get(player);
-        if (!data.m_128441_(COLOUR)) {
-            data.m_128405_(COLOUR, java.util.concurrent.ThreadLocalRandom.current().nextInt(DragonColours.PALETTES.length));
-        }
-        return Math.floorMod(data.m_128451_(COLOUR), DragonColours.PALETTES.length);
-    }
-
     /** The sea (or the fruit taken away while the dragon is out): the dragon goes back as it does on Z. */
     public static void revert(ServerPlayer player) {
         State state = STATES.get(player.m_20148_());
@@ -145,7 +124,7 @@ public final class DragonServer {
         State state = STATES.remove(player.m_20148_());
         if (state != null) {
             giveBack(player, state);
-            PieceNetwork.around(player, new S2CDragon(player.m_19879_(), DragonForm.HUMAN, 0, 0));
+            PieceNetwork.around(player, new S2CDragon(player.m_19879_(), DragonForm.HUMAN, 0));
         } else if (player.getPersistentData().m_128471_(MARK)) {
             giveBack(player, new State());
         }
@@ -154,7 +133,7 @@ public final class DragonServer {
     static void enter(ServerPlayer player, State state, int phase, long now) {
         state.phase = phase;
         state.start = now;
-        PieceNetwork.around(player, new S2CDragon(player.m_19879_(), phase, 0, state.colour));
+        PieceNetwork.around(player, new S2CDragon(player.m_19879_(), phase, 0));
     }
 
     /** The dragon's flight: allowed, on, at its speed. */
@@ -237,7 +216,7 @@ public final class DragonServer {
             if (ticks >= DragonForm.UNFORM_TICKS) {
                 STATES.remove(player.m_20148_());
                 giveBack(player, state);
-                PieceNetwork.around(player, new S2CDragon(player.m_19879_(), DragonForm.HUMAN, 0, 0));
+                PieceNetwork.around(player, new S2CDragon(player.m_19879_(), DragonForm.HUMAN, 0));
             }
         }
     }
@@ -294,7 +273,7 @@ public final class DragonServer {
             State state = STATES.get(target.m_20148_());
             if (state != null) {
                 int ticks = (int) Math.min(Integer.MAX_VALUE, target.m_9236_().m_46467_() - state.start);
-                PieceNetwork.sendTo(viewer, new S2CDragon(target.m_19879_(), state.phase, ticks, state.colour));
+                PieceNetwork.sendTo(viewer, new S2CDragon(target.m_19879_(), state.phase, ticks));
             }
         }
     }

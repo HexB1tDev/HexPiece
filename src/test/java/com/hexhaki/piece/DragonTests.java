@@ -1825,8 +1825,11 @@ public final class DragonTests {
         ironArt();
         sixArt();
         legFire();
-        Check.that(model.parts.length == 6 && model.bones() >= 92, "every mesh and bone of the model");
-        for (String clip : new String[] {"idle", "form", "unform"}) {
+        // 6.2.4: HexB1tDev's Azure Dragon (tools/azure_bake.py): its 63 bones, a part for each bone with cubes, its twelve clips
+        Check.that(model.bones() == 63 && model.parts.length >= 56 && model.parts.length <= 63, "every bone and part of the Azure Dragon ("
+            + model.bones() + " bones, " + model.parts.length + " parts)");
+        for (String clip : new String[] {"idle", "form", "unform", "long_flight", "jaw_display", "blast_charge", "coiled_hover", "stun",
+            "down", "snap_bite", "blast_release", "sky_hover"}) {
             Check.that(model.clips.get(clip) != null, "the take " + clip);
         }
         Check.near(model.clips.get("form").seconds(), DragonForm.FORM_TICKS / 20.0, 0.051, "the transformation is its take's length");
@@ -1835,7 +1838,8 @@ public final class DragonTests {
         for (DragonModel.Part part : model.parts) {
             glow += part.kind == DragonModel.GLOW ? 1 : 0;
         }
-        Check.that(glow == 2, "the two flames are drawn as fire");
+        Check.that(glow == 0, "the dragon in its own colours only, nothing drawn as fire on it");
+        Check.that(!new java.io.File("src/main/java/com/hexhaki/piece/dragon/DragonColours.java").exists(), "no other palette: one dragon");
 
         // the hover over the player: at least six players tall, the claws at the feet, the head over the player's
         float[] lo = {1e9F, 1e9F, 1e9F};
@@ -1852,8 +1856,28 @@ public final class DragonTests {
             }
         }
         Check.that(hi[1] - lo[1] >= 6.0F * 1.8F, "the hover is at least six players tall (" + (hi[1] - lo[1]) + " blocks)");
-        Check.that(lo[1] >= -0.35F, "the claws never hang under the player's feet (" + lo[1] + ")");
         Check.that(hi[2] - lo[2] >= 20.0F, "and long (" + (hi[2] - lo[2]) + " blocks)");
+        // 6.2.4: never under the ground, whatever it does: every point of it over flat ground at the feet in the transformation, the
+        // hover, the flight (blended in and full), the way back
+        float under = Float.MAX_VALUE;
+        String where = "";
+        for (int phase : new int[] {DragonForm.FORMING, DragonForm.DRAGON, DragonForm.UNFORMING}) {
+            float length = phase == DragonForm.DRAGON ? model.clips.get("idle").seconds() : DragonForm.length(phase) / 20.0F;
+            for (float t = 0.0F; t <= length; t += 0.1F) {
+                for (float fly : new float[] {0.0F, 0.5F, 1.0F}) {
+                    float[][] p = placed(phase, phase == DragonForm.DRAGON ? 0.0F : t, phase == DragonForm.DRAGON ? t : 1.0F, fly, t);
+                    for (float[] part : p) {
+                        for (int v = 1; v < part.length; v += 3) {
+                            if (part[v] < under) {
+                                under = part[v];
+                                where = "phase " + phase + ", " + t + " s, flight " + fly;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Check.that(under >= -0.05F, "the dragon never goes under the ground (" + under + " at " + where + ")");
 
         // no jumps: the transformation's end is the hover's start; the hover's start is the way back's
         Check.that(gap(placed(DragonForm.FORMING, model.clips.get("form").seconds(), 0.0F, 0.0F, 0.0F),
@@ -1873,63 +1897,24 @@ public final class DragonTests {
             float[][] before = placed(phase, 0.0F, 1.0F, 0.0F, 0.0F);
             for (float t = 0.025F; t <= length; t += 0.025F) {
                 float[][] now = placed(phase, t, 1.0F, 0.0F, 0.0F);
-                Check.that(gap(before, now) < 4.5F, "phase " + phase + " moves smoothly at " + t + " s");
+                // 6.2.4: the Azure Dragon's takes are quick (its tail sweeps up to about 4.6 blocks a frame as it rises, the ground lift
+                // carrying it clear): no frame beyond 5
+                Check.that(gap(before, now) < 5.0F, "phase " + phase + " moves smoothly at " + t + " s (" + gap(before, now) + ")");
                 before = now;
             }
         }
-        // the flight uncoils the 65-block body: its tail's tip sweeps about 60 blocks over the whole blend, a few each twentieth, and
+        // the flight uncoils the body: its tail's tip sweeps far over the whole blend, a few blocks each twentieth, and
         // never jumps (a step far out of line with the one before would be a rotation taking the long way round)
         float[][] before = placed(DragonForm.DRAGON, 0.0F, 1.0F, 0.0F, 1.0F);
         float last = -1.0F;
         for (float fly = 0.05F; fly <= 1.0001F; fly += 0.05F) {
             float[][] now = placed(DragonForm.DRAGON, 0.0F, 1.0F, fly, 1.0F);
             float step = gap(before, now);
-            Check.that(step < 5.0F, "the flight blends in smoothly at " + fly + " (" + step + ")");
+            // 6.2.4: the Azure Dragon's hover is a ring round the player: uncoiling it sweeps the tail further (under 7 a twentieth)
+            Check.that(step < 7.0F, "the flight blends in smoothly at " + fly + " (" + step + ")");
             Check.that(last < 0.0F || step < last * 1.6F + 0.3F, "and evenly at " + fly + " (" + step + " after " + last + ")");
             last = step;
             before = now;
-        }
-
-        // 2.7.0 (the body never clips through the cape): in flight the mantle never enters the body's tube
-        // (its radius the body mesh's half height about the straight bind's spine), at any moment of the wave, blended in or full
-        int coat = -1;
-        int bodyPart = -1;
-        for (int i = 0; i < model.parts.length; i++) {
-            coat = model.parts[i].name.equals("coat") ? i : coat;
-            bodyPart = model.parts[i].name.equals("body") ? i : bodyPart;
-        }
-        DragonModel.Part body = model.parts[bodyPart];
-        float radius = 0.0F;
-        for (int v = 0; v < body.vertices(); v++) {
-            if (Math.abs(body.pos[v * 3]) < 1.2F) {
-                radius = Math.max(radius, Math.abs(body.pos[v * 3 + 1]));
-            }
-        }
-        String[] spine = new String[25];
-        spine[0] = "Body_Chest";
-        spine[1] = "Body_Pelvis";
-        for (int i = 1; i <= 23; i++) {
-            spine[i + 1] = String.format("Body_%02d", i);
-        }
-        for (float fly : new float[] {0.5F, 0.75F, 1.0F}) {
-            for (float age = 0.0F; age < 1.6F; age += 0.1F) {
-                DragonPose pose = new DragonPose(model);
-                DragonForm.pose(model, shape, pose, DragonForm.DRAGON, 0.0F, 1.0F, fly, age, new float[3]);
-                float[][] points = new float[spine.length][3];
-                for (int i = 0; i < spine.length; i++) {
-                    pose.origin(model.bone(spine[i]), points[i]);
-                }
-                DragonModel.Part mantle = model.parts[coat];
-                float[] pos = new float[mantle.vertices() * 3];
-                pose.skin(mantle, pos, new float[pos.length]);
-                float nearest = Float.MAX_VALUE;
-                for (int v = 0; v < pos.length; v += 3) {
-                    for (int i = 0; i + 1 < spine.length; i++) {
-                        nearest = Math.min(nearest, segment(pos, v, points[i], points[i + 1]));
-                    }
-                }
-                Check.that(nearest >= radius, "the mantle stays out of the body (flight " + fly + ", " + age + " s: " + nearest + " < " + radius + ")");
-            }
         }
 
         // 2.7.2: the jaw and the bite: the jaw opens (the mouth moves), the bite never jumps and ends back on the hover exactly
@@ -2093,6 +2078,8 @@ public final class DragonTests {
         DragonForm.shift(shape, phase, seconds, shift);
         float[] place = new float[12];
         DragonForm.placement(anchor, shift, DragonForm.grow(phase, seconds), 0.0F, 0.0F, 0.0F, place);
+        // lifted over flat ground at the feet, as the game lifts it over the ground under it
+        place[7] += DragonForm.lift(pose, place, DragonForm.grow(phase, seconds), (gx, gz) -> 0.0F);
         float[][] out = new float[model.parts.length][];
         for (int i = 0; i < model.parts.length; i++) {
             DragonModel.Part part = model.parts[i];

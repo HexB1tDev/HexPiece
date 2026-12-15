@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.2.3"
+VERSION = "6.2.4"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -64,10 +64,11 @@ ARMOR_KEYS = ["marine_cap", "marine_shirt", "marine_trousers", "marine_boots", "
               "hancocks_kuja_dress", "robins_archaeologist_field_shirt", "usopps_sniper_overalls", "fish_man_island_coral_tunic",
               "alabasta_oasis_wrap", "elbaf_shieldbearer_tunic"]
 ARMOR_ICONS = "assets/hexhaki/textures/item/armor/"
-# 2.7.0: the owner's dragon for the Uo Uo no Mi (one FBX, its rig and takes, and its colour map), never altered: packed at build time
-# by tools/dragon_mesh.py (the file's own units, a block each in game) and cached under build/ by the zip's SHA-256.
-DRAGON_ZIP = ROOT / "input" / "kaido_dragon_form.zip"
-EXPECTED_DRAGON_SHA256 = "dff98bd5271eb11a0494b01d9e37a87338560b7c737fb4a39a514e5ba1d4f6d0"
+# 6.2.4: HexB1tDev's Azure Dragon for the Uo Uo no Mi (one Blockbench project: its 1,244 cubes on a 63-bone rig, its twelve clips and its
+# atlas; input/dragon/NewDragon.zip holds its maker's renders of each clip), never altered: packed at build time by tools/azure_bake.py
+# (the project's pixels scaled to blocks) and cached under build/ by the file's SHA-256. The one and only dragon: the old model is gone.
+DRAGON_FILE = ROOT / "input" / "dragon" / "Azure_Dragon.bbmodel"
+EXPECTED_DRAGON_SHA256 = "035ffcb56c17ece80872b6397edf2a058d664d7c0affce546e0b44fe86c7a009"
 DRAGON_MODEL = "assets/hexhaki/dragon/seiryu.sry"
 DRAGON_TEXTURE = "assets/hexhaki/textures/piece/dragon/seiryu.png"
 # 2.1.4: the owner's katana collection ("Hex Katana Atelier": 25 katanas, 25 saya, 25 atlases), never altered.
@@ -495,20 +496,20 @@ def clothes_assets():
 
 
 def dragon_assets():
-    """2.7.0: {jar entry: bytes} for the Uo Uo no Mi's dragon: the owner's model whole (tools/dragon_mesh.py: every mesh, the rig, the
-    takes it uses) and its colour map. Packing takes a few seconds; cached under build/ by the zip's SHA-256."""
-    actual = hashlib.sha256(DRAGON_ZIP.read_bytes()).hexdigest()
+    """{jar entry: bytes} for the Uo Uo no Mi's dragon: HexB1tDev's Azure Dragon whole (tools/azure_bake.py: every cube, the rig, its
+    clips) and its atlas. Cached under build/ by the file's SHA-256 and the tool's."""
+    actual = hashlib.sha256(DRAGON_FILE.read_bytes()).hexdigest()
     if actual != EXPECTED_DRAGON_SHA256:
-        raise RuntimeError(f"The dragon zip differs from the one inspected: {actual}")
-    tool = hashlib.sha256((ROOT / "tools" / "dragon_mesh.py").read_bytes()).hexdigest()[:12]
+        raise RuntimeError(f"The dragon's project differs from the one inspected: {actual}")
+    tool = hashlib.sha256((ROOT / "tools" / "azure_bake.py").read_bytes()).hexdigest()[:12]
     cache = BUILD / "dragon-cache" / (actual[:16] + "-" + tool)
     if not (cache / "done").exists():
         sys.path.insert(0, str(ROOT / "tools"))
-        import dragon_mesh
+        import azure_bake
         if cache.exists():
             shutil.rmtree(cache)
         cache.mkdir(parents=True)
-        for name, data in dragon_mesh.pack(DRAGON_ZIP).items():
+        for name, data in azure_bake.pack(DRAGON_FILE).items():
             (cache / name).write_bytes(data)
         (cache / "done").write_text(actual, encoding="utf-8")
     return {DRAGON_MODEL: (cache / "seiryu.sry").read_bytes(), DRAGON_TEXTURE: (cache / "seiryu.png").read_bytes()}

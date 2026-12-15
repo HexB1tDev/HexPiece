@@ -78,7 +78,6 @@ public final class DragonClient {
         double y;
         double z;
         boolean placed;
-        int colour;
         /**
          * 2.7.2: where the renderer last drew its mouth (world), and when (UoFx's clock; -1 never). 2.7.6: the inside of the gape, then
          * the mouth's own way out (unit).
@@ -115,7 +114,6 @@ public final class DragonClient {
         }
         entry.phase = message.phase();
         entry.start = clock - message.ticks();
-        entry.colour = message.colour();
         if (message.phase() == DragonForm.DRAGON) {
             entry.hoverStart = entry.start;
         }
@@ -216,6 +214,16 @@ public final class DragonClient {
 
     static float seconds(Entry entry, float partial) {
         return (clock - entry.start + partial) / 20.0F;
+    }
+
+    /**
+     * The ground under a dragon whose player's feet are at ({@code x, y, z}): the top of the world's surface (the game's own height map:
+     * blocks, leaves and water included) under a point, from the feet (dragon/DragonForm.lift).
+     */
+    static com.hexhaki.piece.dragon.DragonForm.Ground ground(ClientLevel level, double x, double y, double z) {
+        net.minecraft.world.level.Level world = level;
+        return (gx, gz) -> world.m_6924_(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, (int) Math.floor(x + gx),
+            (int) Math.floor(z + gz)) - (float) y;
     }
 
     @SubscribeEvent
@@ -406,9 +414,9 @@ public final class DragonClient {
             // on the ground half as far (its long tail swings down as it rears: kept out of the ground), in the air all of it
             pitch -= com.hexhaki.piece.FormPain.REAR * flinch * (0.5F + 0.5F * flight);
             bank += com.hexhaki.piece.FormPain.SHAKE * flinch * com.hexhaki.piece.client.FormHurt.shake(partial);
-            DragonRenderer.draw(e.getKey(), DragonTextures.of(entry.colour), stack, buffers, x - camera.f_82479_, y - camera.f_82480_,
+            DragonRenderer.draw(e.getKey(), DragonRenderer.TEXTURE, stack, buffers, x - camera.f_82479_, y - camera.f_82480_,
                 z - camera.f_82481_, entry.phase, s, hover, flight, age, yaw, pitch, bank, light, overlay, UoFx.mouth(e.getKey(), partial),
-                UoFx.bite(e.getKey(), partial), entry.mouthOut);
+                UoFx.bite(e.getKey(), partial), entry.mouthOut, ground(level, x, y, z));
             entry.mouth[0] = x + entry.mouthOut[0];
             entry.mouth[1] = y + entry.mouthOut[1];
             entry.mouth[2] = z + entry.mouthOut[2];

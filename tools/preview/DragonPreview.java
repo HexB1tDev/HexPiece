@@ -52,17 +52,6 @@ public final class DragonPreview {
                 mouth = Float.parseFloat(args[i].substring(8));
             } else if (args[i].startsWith("--bite=")) {
                 bite = Float.parseFloat(args[i].substring(7));
-            } else if (args[i].startsWith("--colour=")) {
-                // 2.7.1: the texture recoloured to a palette, as the game recolours it (dragon/DragonColours)
-                com.hexhaki.piece.dragon.DragonColours.Palette palette = com.hexhaki.piece.dragon.DragonColours.palette(
-                    Integer.parseInt(args[i].substring(9)));
-                int tw = texture.getWidth();
-                int th = texture.getHeight();
-                int[] argb = texture.getRGB(0, 0, tw, th, null, 0, tw);
-                com.hexhaki.piece.dragon.DragonColours.recolour(argb, tw, th, palette);
-                BufferedImage recoloured = new BufferedImage(tw, th, BufferedImage.TYPE_INT_ARGB);
-                recoloured.setRGB(0, 0, tw, th, argb, 0, tw);
-                texture = recoloured;
             } else if (args[i].startsWith("--rear=")) {
                 // 4.6.7: a hurt dragon's flinch (FormPain: DragonClient takes REAR x flinch off its pitch)
                 rear = Float.parseFloat(args[i].substring(7));
@@ -164,6 +153,8 @@ public final class DragonPreview {
         float[] shift = new float[3];
         DragonForm.shift(shape, phase, seconds, shift);
         DragonForm.placement(anchor, shift, DragonForm.grow(phase, seconds), 0.0F, look * flight - rear, bank, place);
+        // never under the ground (the flat ground of the shots at the feet), as the game lifts it
+        place[7] += DragonForm.lift(pose, place, DragonForm.grow(phase, seconds), (gx, gz) -> 0.0F);
         lastMouth = null;
         float[] in = new float[6];
         if (DragonForm.mouth(shape, pose, DragonForm.jawAngle(mouth, bite), in)) {

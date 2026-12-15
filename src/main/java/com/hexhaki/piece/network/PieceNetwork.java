@@ -55,8 +55,8 @@ public final class PieceNetwork {
      * owner's Progression list, levels and attributes (S2CProgress, 64; C2SProgress, 65). 54 (5.5.8): its quests
      * (S2CQuests, 66; C2SQuest, 67). 55 (5.6.0): the faction quests' week and the titles in S2CQuests. 56 (5.6.1): the timed world
      * events (S2CEvent, 68). 57 (5.6.2): the legendary bosses' intros and screen shakes (S2CBossIntro, 69; S2CBossShake, 70). 58
-     * (6.0.6): a fighting style's blow felt (S2CBlow, 71). */
-    private static final String PROTOCOL = "58";
+     * (6.0.6): a fighting style's blow felt (S2CBlow, 71). 59 (6.2.4): S2CDragon without a colour (the one dragon). */
+    private static final String PROTOCOL = "59";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

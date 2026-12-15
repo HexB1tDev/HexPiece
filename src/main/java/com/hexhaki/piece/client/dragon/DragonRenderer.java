@@ -96,7 +96,7 @@ final class DragonRenderer {
     static void draw(int id, ResourceLocation texture, PoseStack stack, MultiBufferSource.BufferSource buffers, double dx, double dy, double dz,
                      int phase, float seconds,
                      float hover, float flight, float age, float yaw, float pitch, float bank, int light, int overlay, float mouth, float bite,
-                     float[] mouthOut) {
+                     float[] mouthOut, DragonForm.Ground ground) {
         DragonModel m = model();
         if (m == null) {
             return;
@@ -105,6 +105,8 @@ final class DragonRenderer {
         DragonForm.pose(m, shape, skin.pose, phase, seconds, hover, flight, age, mouth, bite, skin.anchor);
         DragonForm.shift(shape, phase, seconds, skin.shift);
         DragonForm.placement(skin.anchor, skin.shift, DragonForm.grow(phase, seconds), yaw, pitch, bank, skin.place);
+        // never under the ground: the whole dragon lifted as far as its lowest part needs to clear the ground under it
+        skin.place[7] += DragonForm.lift(skin.pose, skin.place, DragonForm.grow(phase, seconds), ground);
         // 2.7.6 (the owner: the fire "coming from inside the mouth not from anywhere else"): the inside of the gape and the mouth's own
         // way out (DragonForm.mouth), placed: where the breath, the charged ball and the blast come from
         if (mouthOut != null && DragonForm.mouth(shape, skin.pose, DragonForm.jawAngle(mouth, bite), skin.mouth)) {

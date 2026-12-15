@@ -1,0 +1,619 @@
+diff --git a/src/main/java/com/hexhaki/piece/client/AbilityHud.java b/src/main/java/com/hexhaki/piece/client/AbilityHud.java
+index 5058165a..ca0e9a4f 100644
+--- a/src/main/java/com/hexhaki/piece/client/AbilityHud.java
++++ b/src/main/java/com/hexhaki/piece/client/AbilityHud.java
+@@ -116,7 +116,9 @@ public final class AbilityHud {
+     /** What the panel shows for {@code player} now. */
+     static AbilityPanel.Input input(LocalPlayer player) {
+         FightingStyle style = PieceClient.self().style();
+-        boolean combat = CombatMode.on();
++        // 6.2.5: the preset the keys reach now: R's, turned over while the secondary-preset key is held (client/SecondaryPreset), so
++        // the panel shows the other preset's moves, recharges and locks for as long as it is held, and R's again the moment it is let go
++        boolean combat = SecondaryPreset.styleNow();
+         // 5.7.0: R alone switches the panel between the Fruit and Style cards; the
+         // katana not selected only dims the Style card's lines, it never keeps the Fruit card up
+         boolean stylePreset = combat;
+diff --git a/src/main/java/com/hexhaki/piece/client/CombatMode.java b/src/main/java/com/hexhaki/piece/client/CombatMode.java
+index 0e17b714..a21f1580 100644
+--- a/src/main/java/com/hexhaki/piece/client/CombatMode.java
++++ b/src/main/java/com/hexhaki/piece/client/CombatMode.java
+@@ -89,15 +89,24 @@ public final class CombatMode {
+         return on;
+     }
+ 
++    /** The server not yet told the style's preset was left: a key the style owns is still held (its charge stays the style's). */
++    private static boolean leaving;
++
+     static void set(boolean value) {
+         if (on != value) {
+             on = value;
+-            PieceNetwork.toServer(new C2SCombat(value));
++            if (!value && SecondaryPreset.styleHolds()) {
++                leaving = true; // 6.2.5: told once the style's held keys are let go (client/SecondaryPreset)
++            } else {
++                leaving = false;
++                PieceNetwork.toServer(new C2SCombat(value));
++            }
+         }
+     }
+ 
+     static void reset() {
+         on = false;
++        leaving = false;
+         switchingUntil = 0;
+         pressedAt = -1;
+         fired = false;
+@@ -156,6 +165,12 @@ public final class CombatMode {
+             return;
+         }
+         handOver(minecraft);
++        if (leaving && (on || !SecondaryPreset.styleHolds())) {
++            leaving = false;
++            if (!on) {
++                PieceNetwork.toServer(new C2SCombat(false));
++            }
++        }
+         if (!styled()) {
+             if (on) {
+                 set(false); // no style any more (a reset): only the fruit's preset
+diff --git a/src/main/java/com/hexhaki/piece/client/FruitKeyN.java b/src/main/java/com/hexhaki/piece/client/FruitKeyN.java
+index d8a6a2e3..c163c898 100644
+--- a/src/main/java/com/hexhaki/piece/client/FruitKeyN.java
++++ b/src/main/java/com/hexhaki/piece/client/FruitKeyN.java
+@@ -79,7 +79,8 @@ public final class FruitKeyN {
+             return;
+         }
+         Minecraft minecraft = Minecraft.m_91087_();
+-        boolean can = minecraft.f_91074_ != null && minecraft.f_91080_ == null && PieceHooks.fruitKeysActive() && hasN(minecraft);
++        boolean can = minecraft.f_91074_ != null && minecraft.f_91080_ == null && PieceHooks.fruitKeysActive() && hasN(minecraft)
++            && SecondaryPreset.owner(SecondaryPreset.N) == SecondaryPreset.FRUIT;
+         boolean held = can && PieceKeys.FRUIT_N.m_90857_();
+         while (PieceKeys.FRUIT_N.m_90859_()) {
+             // the clicks are counted by the key itself: only whether it is held matters here
+@@ -94,7 +95,8 @@ public final class FruitKeyN {
+             }
+         }
+         // 3.3.7: M, as N, for a fruit with a move on it (the Ito fruit's Awakening)
+-        boolean canM = minecraft.f_91074_ != null && minecraft.f_91080_ == null && PieceHooks.fruitKeysActive() && has(minecraft, "[M]");
++        boolean canM = minecraft.f_91074_ != null && minecraft.f_91080_ == null && PieceHooks.fruitKeysActive() && has(minecraft, "[M]")
++            && SecondaryPreset.owner(SecondaryPreset.M) == SecondaryPreset.FRUIT;
+         boolean heldM = canM && PieceKeys.FRUIT_M.m_90857_();
+         if (canM) {
+             while (PieceKeys.FRUIT_M.m_90859_()) {
+diff --git a/src/main/java/com/hexhaki/piece/client/PieceHooks.java b/src/main/java/com/hexhaki/piece/client/PieceHooks.java
+index 2d00c169..dfbb5cba 100644
+--- a/src/main/java/com/hexhaki/piece/client/PieceHooks.java
++++ b/src/main/java/com/hexhaki/piece/client/PieceHooks.java
+@@ -53,8 +53,12 @@ public final class PieceHooks {
+         }
+     }
+ 
++    /**
++     * The fruit's keys are live: the Fruit preset, or the Style preset with the secondary-preset key held, or a key the fruit owns still
++     * held (client/SecondaryPreset: a charge started on the fruit's preset stays its own until let go).
++     */
+     public static boolean fruitKeysActive() {
+-        return FruitClient.active() && !CombatMode.on();
++        return FruitClient.active() && (!SecondaryPreset.styleNow() || SecondaryPreset.fruitHolds());
+     }
+ 
+     /**
+diff --git a/src/main/java/com/hexhaki/piece/client/PieceKeys.java b/src/main/java/com/hexhaki/piece/client/PieceKeys.java
+index 6f647633..145b2578 100644
+--- a/src/main/java/com/hexhaki/piece/client/PieceKeys.java
++++ b/src/main/java/com/hexhaki/piece/client/PieceKeys.java
+@@ -47,6 +47,11 @@ public final class PieceKeys {
+     /** 5.5.2: J, Armament Haki (and Ryou with it), in the Haki keys' category (the original's {@code key.categories.hexhaki}). */
+     public static final KeyMapping ARMAMENT = new KeyMapping("key.hexpiece.armament", InputConstants.Type.KEYSYM, 74, "key.categories.hexhaki");
+ 
++    /**
++     * The secondary preset (client/SecondaryPreset): held, the move keys reach the other preset (the fruit's from the Style preset, the
++     * style's from the Fruit one) without changing it. Left Alt by default (no key of the game's own); any key or mouse button in Controls.
++     */
++    public static final KeyMapping SECONDARY = new KeyMapping("key.hexpiece.secondary", InputConstants.Type.KEYSYM, 342, CATEGORY);
+     /**
+      * The Gates of Control (server/WillGates): the menu of a player whose Conqueror's will is Control. K by default (no key of the game's
+      * own), in the Haki keys' category; rebound in the Controls menu like any other.
+@@ -67,5 +72,6 @@ public final class PieceKeys {
+         event.register(FRUIT_M);
+         event.register(ARMAMENT);
+         event.register(WILL_GATES);
++        event.register(SECONDARY);
+     }
+ }
+diff --git a/src/main/java/com/hexhaki/piece/client/SecondaryPreset.java b/src/main/java/com/hexhaki/piece/client/SecondaryPreset.java
+new file mode 100644
+index 00000000..35975557
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/client/SecondaryPreset.java
+@@ -0,0 +1,170 @@
++package com.hexhaki.piece.client;
++
++import com.hexhaki.piece.network.C2SSecondary;
++import com.hexhaki.piece.network.PieceNetwork;
++import net.minecraft.client.KeyMapping;
++import net.minecraft.client.Minecraft;
++import net.minecraftforge.api.distmarker.Dist;
++import net.minecraftforge.event.TickEvent;
++import net.minecraftforge.eventbus.api.EventPriority;
++import net.minecraftforge.eventbus.api.SubscribeEvent;
++import net.minecraftforge.fml.common.Mod;
++
++/**
++ * The secondary preset: while the secondary-preset key is held (client/PieceKeys.SECONDARY: Left Alt by default, any key or mouse button
++ * in Controls), the move keys reach the other preset (the fruit's from the Style preset, the style's from the Fruit preset) without
++ * changing the primary one (R). Pure input routing: the server checks every move as before (server/StyleServer.secondary for the
++ * style's), and no cooldown, energy or recovery is shared or reset by it.
++ * <p>
++ * Each key is owned from the moment it is pressed until it is let go ({@link #owner}): a charge started on the other preset stays the
++ * other preset's while the key is held, whatever the modifier and R do meanwhile, and its release goes to the move that started it. A
++ * key owned by the style is kept from the fruit's own key handling (the original's slot on the same letter sees neither its press nor
++ * its hold), and the style's handling skips a key owned by the fruit, so one press is never both.
++ * <p>
++ * The secondary preset is there only for a player with both a fighting style and a fruit whose moves are on these keys, outside a Zoan
++ * form, with the powers on and no screen open; the Gomu fruit's Devil Fruit mode is a mode of the server's (its keys are its own) and
++ * keeps R.
++ */
++@Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
++public final class SecondaryPreset {
++    /** The keys a preset reads: Z, X, C, V, B, N, M, then the attack and use buttons. */
++    public static final int Z = 0;
++    public static final int X = 1;
++    public static final int C = 2;
++    public static final int V = 3;
++    public static final int B = 4;
++    public static final int N = 5;
++    public static final int M = 6;
++    public static final int ATTACK = 7;
++    public static final int USE = 8;
++    public static final int KEYS = 9;
++
++    /** Who a key belongs to while it is held. */
++    public static final int NONE = 0;
++    public static final int STYLE = 1;
++    public static final int FRUIT = 2;
++
++    static final int[] OWNERS = new int[KEYS];
++    /** The modifier held (and the secondary preset there to reach), as last told to the server. */
++    static boolean held;
++    static boolean told;
++
++    private SecondaryPreset() {
++    }
++
++    static KeyMapping key(Minecraft minecraft, int k) {
++        return switch (k) {
++            case Z -> PieceKeys.SPECIAL_A;
++            case X -> PieceKeys.SPECIAL_B;
++            case C -> PieceKeys.EXTRA_C;
++            case V -> PieceKeys.EXTRA_V;
++            case B -> PieceKeys.EXTRA_B;
++            case N -> PieceKeys.FRUIT_N;
++            case M -> PieceKeys.FRUIT_M;
++            case ATTACK -> minecraft.f_91066_.f_92096_;
++            default -> minecraft.f_91066_.f_92095_;
++        };
++    }
++
++    /** The original's fruit slot on the same letter (it follows the move key: client/KeyLayout), or null (N, M and the buttons). */
++    static KeyMapping twin(int k) {
++        return switch (k) {
++            case Z -> HakiKeys.SLOT_6;
++            case X -> HakiKeys.MODE;
++            case C -> HakiKeys.SLOT_7;
++            case V -> HakiKeys.SLOT_8;
++            case B -> HakiKeys.STAR_GUN;
++            default -> null;
++        };
++    }
++
++    /** Whether the secondary preset is there to reach: a style with moves and a fruit with keys, outside a Zoan form, powers on. */
++    static boolean available(Minecraft minecraft) {
++        return minecraft.f_91074_ != null && minecraft.f_91080_ == null && CombatMode.styled()
++            && com.hexhaki.fruit.client.FruitClient.owned() && !GearClientState.hasFruit && !CombatMode.zoan() && !CombatMode.powersOff();
++    }
++
++    /** Whether the modifier is held now (and the secondary preset there to reach). */
++    public static boolean held() {
++        return held;
++    }
++
++    /** Whether new presses go to the style now: the primary preset, turned over while the modifier is held. */
++    public static boolean styleNow() {
++        return CombatMode.on() != held;
++    }
++
++    /** Who key {@code k} belongs to: its owner while held, else the preset a press would reach now. */
++    public static int owner(int k) {
++        int own = OWNERS[k];
++        return own != NONE ? own : styleNow() ? STYLE : FRUIT;
++    }
++
++    /** Whether the style reads key {@code k} now. */
++    public static boolean style(int k) {
++        return owner(k) == STYLE;
++    }
++
++    /** Whether any held key belongs to the fruit (its keys stay live for it whatever the preset now is). */
++    public static boolean fruitHolds() {
++        for (int own : OWNERS) {
++            if (own == FRUIT) {
++                return true;
++            }
++        }
++        return false;
++    }
++
++    /** Whether any held key belongs to the style (R's change waits on the server until it is let go: client/CombatMode). */
++    public static boolean styleHolds() {
++        for (int own : OWNERS) {
++            if (own == STYLE) {
++                return true;
++            }
++        }
++        return false;
++    }
++
++    /**
++     * First thing every tick, before any key is read: the modifier read; each key that went down owned by the preset it reaches, each key
++     * let go freed; a key the style owns kept from the original's slot on its letter.
++     */
++    @SubscribeEvent(priority = EventPriority.HIGHEST)
++    public static void tick(TickEvent.ClientTickEvent event) {
++        if (event.phase != TickEvent.Phase.START) {
++            return;
++        }
++        Minecraft minecraft = Minecraft.m_91087_();
++        if (minecraft.f_91074_ == null) {
++            java.util.Arrays.fill(OWNERS, NONE);
++            held = false;
++            told = false;
++            return;
++        }
++        boolean now = available(minecraft) && PieceKeys.SECONDARY.m_90857_();
++        if (now != held) {
++            held = now;
++        }
++        if (told != held) {
++            told = held;
++            PieceNetwork.toServer(new C2SSecondary(held));
++        }
++        for (int k = 0; k < KEYS; k++) {
++            KeyMapping key = key(minecraft, k);
++            boolean down = key.m_90857_() && minecraft.f_91080_ == null;
++            if (!down) {
++                OWNERS[k] = NONE;
++            } else if (OWNERS[k] == NONE) {
++                OWNERS[k] = styleNow() ? STYLE : FRUIT;
++            }
++            KeyMapping twin = twin(k);
++            if (twin != null && owner(k) == STYLE && com.hexhaki.fruit.client.FruitClient.active()) {
++                // the style's: the original's fruit slot on this letter never sees it (neither the press nor the hold)
++                while (twin.m_90859_()) {
++                    // drained
++                }
++                twin.m_7249_(false);
++            }
++        }
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/client/StyleInput.java b/src/main/java/com/hexhaki/piece/client/StyleInput.java
+index a90b9e27..0c76973f 100644
+--- a/src/main/java/com/hexhaki/piece/client/StyleInput.java
++++ b/src/main/java/com/hexhaki/piece/client/StyleInput.java
+@@ -32,7 +32,9 @@ import net.minecraftforge.fml.common.Mod;
+  * 2.1.1: a fighting style's inputs. 2.1.2: only in combat mode (R, {@link CombatMode}), with an empty main hand, outside Devil Fruit
+  * mode (2.1.3: a kit fruit's M1 steps aside in combat mode, {@link PieceHooks#fruitKeysActive}): M1 throws the string (at a block too: to mine, leave combat
+  * mode), the right click the signature (not at a block: doors and chests still open), Z and X the specials (2.7.1; Y and U before), C, V and
+- * B the show's own moves (2.8.4). The server decides what each press does.
++ * B the show's own moves (2.8.4). The server decides what each press does. 6.2.5: a key is the style's when the preset it reaches is
++ * the style's (R's preset, turned over while the secondary-preset key is held) or when the style owns it while it is held
++ * (client/SecondaryPreset).
+  */
+ @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
+ public final class StyleInput {
+@@ -45,6 +47,12 @@ public final class StyleInput {
+     /** 2.1.4: the Swordsman's right button is held (a charge asked for, its release not yet sent). */
+     private static boolean charging;
+ 
++    /** The style reads key {@code k} now (client/SecondaryPreset: the preset it reaches, or the one that owns it while held). */
++    static boolean ready(Minecraft minecraft, int k) {
++        return ready(minecraft) && SecondaryPreset.style(k);
++    }
++
++    /** The style's moves can be thrown at all (whichever preset the keys reach). */
+     static boolean ready(Minecraft minecraft) {
+         LocalPlayer player = minecraft.f_91074_;
+         if (player == null || minecraft.f_91080_ != null) {
+@@ -54,7 +62,7 @@ public final class StyleInput {
+         // 4.2.2: a Swordsman's moves only with the katana selected (without it the game's own defaults apply); the other styles' with
+         // the hand empty
+         boolean hand = self.style().sword() ? KatanaItem.of(player.m_21205_()) != null : player.m_21205_().m_41619_();
+-        return hand && CombatMode.on() && self.chosen() && self.style().choice() && self.style().armed() && !GearClientState.devilFruitMode();
++        return hand && self.chosen() && self.style().choice() && self.style().armed() && !GearClientState.devilFruitMode();
+     }
+ 
+     static boolean swordsman() {
+@@ -90,7 +98,8 @@ public final class StyleInput {
+     @SubscribeEvent(priority = EventPriority.LOW)
+     public static void interact(InputEvent.InteractionKeyMappingTriggered event) {
+         Minecraft minecraft = Minecraft.m_91087_();
+-        if (maceInHand(minecraft) && !(ready(minecraft) && swordsman())) {
++        int k = event.isAttack() ? SecondaryPreset.ATTACK : SecondaryPreset.USE;
++        if (maceInHand(minecraft) && !(ready(minecraft, k) && swordsman())) {
+             HitResult aimed = minecraft.f_91077_;
+             if (event.isAttack()) {
+                 event.setCanceled(true);
+@@ -106,8 +115,8 @@ public final class StyleInput {
+             }
+             return;
+         }
+-        if (!ready(minecraft) || swordless(minecraft)) {
+-            return; // the game's own punch and use
++        if (!ready(minecraft, k) || swordless(minecraft)) {
++            return; // the game's own punch and use (or the fruit's, when it owns the button)
+         }
+         HitResult aimed = minecraft.f_91077_;
+         boolean atBlock = aimed != null && aimed.m_6662_() == HitResult.Type.BLOCK;
+@@ -148,6 +157,12 @@ public final class StyleInput {
+         }
+         Minecraft minecraft = Minecraft.m_91087_();
+         boolean ready = ready(minecraft);
++        boolean readyZ = ready && SecondaryPreset.style(SecondaryPreset.Z);
++        boolean readyX = ready && SecondaryPreset.style(SecondaryPreset.X);
++        boolean readyC = ready && SecondaryPreset.style(SecondaryPreset.C);
++        boolean readyV = ready && SecondaryPreset.style(SecondaryPreset.V);
++        boolean readyB = ready && SecondaryPreset.style(SecondaryPreset.B);
++        boolean readyN = ready && SecondaryPreset.style(SecondaryPreset.N);
+         if (charging) {
+             if (minecraft.f_91080_ != null || minecraft.f_91074_ == null) {
+                 charging = false; // a screen opened: the charge is given up, never released by itself
+@@ -161,7 +176,7 @@ public final class StyleInput {
+         boolean iron = ready && PieceClient.self().style() == com.hexhaki.piece.style.FightingStyle.BRAWLER;
+         // the Six Powers' Z (Storm Leg) is held as well: charged while held, thrown when let go
+         boolean six = ready && PieceClient.self().style() == com.hexhaki.piece.style.FightingStyle.SIX_POWERS;
+-        boolean zHeld = (iron || six) && PieceKeys.SPECIAL_A.m_90857_();
++        boolean zHeld = (iron || six) && readyZ && PieceKeys.SPECIAL_A.m_90857_();
+         if (zHeld != ironZ) {
+             if (zHeld) {
+                 PieceNetwork.toServer(new C2SStyleAction(Slot.SPECIAL_A.ordinal()));
+@@ -172,14 +187,14 @@ public final class StyleInput {
+         }
+         // Black Leg's N lights the leg (Diable Jambe) and puts it out again
+         boolean leg = ready && PieceClient.self().style() == com.hexhaki.piece.style.FightingStyle.BLACK_LEG;
+-        boolean nHeld = (iron || leg) && PieceKeys.FRUIT_N.m_90857_();
++        boolean nHeld = (iron || leg) && readyN && PieceKeys.FRUIT_N.m_90857_();
+         if (nHeld && !ironN) {
+             PieceNetwork.toServer(new C2SStyleAction(com.hexhaki.piece.server.IronFist.N_KEY));
+         }
+         ironN = nHeld;
+         // 5.5.2: the Swordsman's N in the Style preset is WiFi Haki (held: its pull; let go: the strike), off the quick slots whose K, L
+         // and H keys are gone (the options menu keeps only its own keys)
+-        boolean wifiHeld = minecraft.f_91074_ != null && minecraft.f_91080_ == null && swordsman() && CombatMode.on()
++        boolean wifiHeld = minecraft.f_91074_ != null && minecraft.f_91080_ == null && swordsman() && SecondaryPreset.style(SecondaryPreset.N)
+             && !GearClientState.devilFruitMode() && PieceKeys.FRUIT_N.m_90857_();
+         if (wifiHeld != wifiN) {
+             if (wifiHeld) {
+@@ -190,29 +205,29 @@ public final class StyleInput {
+             wifiN = wifiHeld;
+         }
+         while (PieceKeys.SPECIAL_A.m_90859_()) {
+-            if (ready && !iron && !six) {
++            if (readyZ && !iron && !six) {
+                 PieceNetwork.toServer(new C2SStyleAction(Slot.SPECIAL_A.ordinal()));
+             }
+         }
+         while (PieceKeys.SPECIAL_B.m_90859_()) {
+-            if (ready) {
++            if (readyX) {
+                 PieceNetwork.toServer(new C2SStyleAction(Slot.SPECIAL_B.ordinal()));
+             }
+         }
+         // 2.8.4: the show's own moves of each style on C, V and B (the Swordsman's keys stay the sword's)
+         boolean extras = ready && !swordsman();
+         while (PieceKeys.EXTRA_C.m_90859_()) {
+-            if (extras) {
++            if (extras && readyC) {
+                 PieceNetwork.toServer(new C2SStyleAction(Slot.EXTRA_C.ordinal()));
+             }
+         }
+         while (PieceKeys.EXTRA_V.m_90859_()) {
+-            if (extras) {
++            if (extras && readyV) {
+                 PieceNetwork.toServer(new C2SStyleAction(Slot.EXTRA_V.ordinal()));
+             }
+         }
+         while (PieceKeys.EXTRA_B.m_90859_()) {
+-            if (extras) {
++            if (extras && readyB) {
+                 PieceNetwork.toServer(new C2SStyleAction(Slot.EXTRA_B.ordinal()));
+             }
+         }
+diff --git a/src/main/java/com/hexhaki/piece/network/C2SSecondary.java b/src/main/java/com/hexhaki/piece/network/C2SSecondary.java
+new file mode 100644
+index 00000000..85ea36b0
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/network/C2SSecondary.java
+@@ -0,0 +1,30 @@
++package com.hexhaki.piece.network;
++
++import com.hexhaki.piece.server.StyleServer;
++import java.util.function.Supplier;
++import net.minecraft.network.FriendlyByteBuf;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraftforge.network.NetworkEvent;
++
++/**
++ * The secondary-preset key held or let go (client/SecondaryPreset): while it is held the server takes the style's moves from a player
++ * in the Fruit preset (server/StyleServer.secondary checks that the style is theirs to reach). Never more than a press and a release.
++ */
++public record C2SSecondary(boolean held) {
++    public static void encode(C2SSecondary message, FriendlyByteBuf buffer) {
++        buffer.writeBoolean(message.held);
++    }
++
++    public static C2SSecondary decode(FriendlyByteBuf buffer) {
++        return new C2SSecondary(buffer.readBoolean());
++    }
++
++    public static void handle(C2SSecondary message, Supplier<NetworkEvent.Context> supplier) {
++        NetworkEvent.Context context = supplier.get();
++        ServerPlayer sender = context.getSender();
++        if (sender != null) {
++            context.enqueueWork(() -> StyleServer.secondary(sender, message.held));
++        }
++        context.setPacketHandled(true);
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/network/PieceNetwork.java b/src/main/java/com/hexhaki/piece/network/PieceNetwork.java
+index d28b2329..aabbb873 100644
+--- a/src/main/java/com/hexhaki/piece/network/PieceNetwork.java
++++ b/src/main/java/com/hexhaki/piece/network/PieceNetwork.java
+@@ -55,8 +55,9 @@ public final class PieceNetwork {
+      * owner's Progression list, levels and attributes (S2CProgress, 64; C2SProgress, 65). 54 (5.5.8): its quests
+      * (S2CQuests, 66; C2SQuest, 67). 55 (5.6.0): the faction quests' week and the titles in S2CQuests. 56 (5.6.1): the timed world
+      * events (S2CEvent, 68). 57 (5.6.2): the legendary bosses' intros and screen shakes (S2CBossIntro, 69; S2CBossShake, 70). 58
+-     * (6.0.6): a fighting style's blow felt (S2CBlow, 71). */
+-    private static final String PROTOCOL = "58";
++     * (6.0.6): a fighting style's blow felt (S2CBlow, 71). 59 (6.2.4): S2CDragon without a colour (the one dragon). 60 (6.2.5): the
++     * secondary preset held (C2SSecondary, 72). */
++    private static final String PROTOCOL = "60";
+     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
+         PROTOCOL::equals);
+     private static boolean initialized;
+@@ -160,6 +161,7 @@ public final class PieceNetwork {
+         CHANNEL.registerMessage(70, S2CBossShake.class, S2CBossShake::encode, S2CBossShake::decode, S2CBossShake::handle);
+         // 6.0.6: a fighting style's blow felt (the striker's clip held, the struck body thrown back)
+         CHANNEL.registerMessage(71, S2CBlow.class, S2CBlow::encode, S2CBlow::decode, S2CBlow::handle);
++        CHANNEL.registerMessage(72, C2SSecondary.class, C2SSecondary::encode, C2SSecondary::decode, C2SSecondary::handle);
+     }
+ 
+     public static void sendTo(ServerPlayer receiver, Object message) {
+diff --git a/src/main/java/com/hexhaki/piece/server/BlackLeg.java b/src/main/java/com/hexhaki/piece/server/BlackLeg.java
+index 1f7818b5..fac7d721 100644
+--- a/src/main/java/com/hexhaki/piece/server/BlackLeg.java
++++ b/src/main/java/com/hexhaki/piece/server/BlackLeg.java
+@@ -96,6 +96,7 @@ public final class BlackLeg {
+             out(player, s, now);
+         } else if (!player.m_20069_()) {
+             s.lit = true;
++            s.secondary = !StyleServer.inCombat(player); // 6.2.5: lit from the Fruit preset (the secondary key): it burns on until put out
+             s.blue = IronFist.armament(player);
+             s.since = now;
+             s.beat = now;
+@@ -150,8 +151,9 @@ public final class BlackLeg {
+         }
+         long now = now(player);
+         PieceProfile profile = ProfileServer.of(player);
+-        if (!player.m_6084_() || player.m_20069_() || profile.style() != FightingStyle.BLACK_LEG || !StyleServer.inCombat(player)) {
+-            out(player, s, now); // water, another style, combat mode off or dead: the fire dies
++        if (!player.m_6084_() || player.m_20069_() || profile.style() != FightingStyle.BLACK_LEG
++            || !StyleServer.inCombat(player) && !s.secondary) {
++            out(player, s, now); // water, another style, combat mode off (not lit from the Fruit preset) or dead: the fire dies
+             return;
+         }
+         if ((now - s.since) % CRACKLE == 0) {
+diff --git a/src/main/java/com/hexhaki/piece/server/StyleServer.java b/src/main/java/com/hexhaki/piece/server/StyleServer.java
+index a9ad6184..ece6deb4 100644
+--- a/src/main/java/com/hexhaki/piece/server/StyleServer.java
++++ b/src/main/java/com/hexhaki/piece/server/StyleServer.java
+@@ -65,6 +65,11 @@ public final class StyleServer {
+         long queuedMoveAt = -1;
+         /** 2.1.2: combat mode (R): the style's moves only come out while it is on; its stance is held meanwhile. */
+         boolean combat;
++        /**
++         * 6.2.5: the secondary-preset key held in the Fruit preset (client/SecondaryPreset; checked here, {@link #secondary}): the style's
++         * moves come out too while it is, never the stance, and letting it go cancels nothing already thrown.
++         */
++        boolean secondary;
+         final Map<StyleMove, Long> ready = new EnumMap<>(StyleMove.class);
+         final Set<Integer> struck = new HashSet<>();
+         /** 6.0.6: the tick of the blow the user is stepping into (server/Blows.close), stopped as it lands; -1 none. */
+@@ -90,6 +95,24 @@ public final class StyleServer {
+         return state != null && state.combat;
+     }
+ 
++    /**
++     * 6.2.5: the secondary-preset key held or let go: held, the style's moves reach a player in the Fruit preset, if the style is theirs
++     * to reach (set sail with a style that has moves, outside a Zoan form, the powers on). Nothing thrown is cancelled when it is let go:
++     * a held move's release, a queued blow and the Swordsman's charge still come.
++     */
++    public static void secondary(ServerPlayer player, boolean held) {
++        PieceProfile profile = ProfileServer.of(player);
++        State state = state(player);
++        state.secondary = held && profile.chosen() && profile.style().choice() && profile.style().armed() && !Transformed.zoan(player)
++            && !Powers.off(player) && player.m_6084_();
++    }
++
++    /** 6.2.5: whether the style's moves reach {@code player} now: the Style preset, or the Fruit preset with the secondary key held. */
++    public static boolean reached(ServerPlayer player) {
++        State state = STATES.get(player.m_20148_());
++        return state != null && (state.combat || state.secondary);
++    }
++
+     /** True while {@code player} is in a style move (the client's M1 does nothing else then). */
+     public static boolean busy(ServerPlayer player) {
+         State state = STATES.get(player.m_20148_());
+@@ -145,7 +168,7 @@ public final class StyleServer {
+         if (profile.style() == FightingStyle.BLACK_LEG) {
+             if (code >= SixPowers.GEPPO_KEY) {
+                 SixPowers.stride(player, code - SixPowers.GEPPO_KEY); // Sky Walk's strides up the air (in or out of combat mode)
+-            } else if (code == IronFist.N_KEY && inCombat(player)) {
++            } else if (code == IronFist.N_KEY && reached(player)) {
+                 BlackLeg.toggle(player); // Diable Jambe: the leg set alight, or put out
+             }
+             return;
+@@ -154,7 +177,7 @@ public final class StyleServer {
+             return;
+         }
+         State state = state(player);
+-        if (!state.combat && code < IronFist.RELEASE) {
++        if (!state.combat && !state.secondary && code < IronFist.RELEASE) {
+             return;
+         }
+         IronFist.press(player, code);
+@@ -176,7 +199,7 @@ public final class StyleServer {
+             return;
+         }
+         State state = state(player);
+-        if (!state.combat) {
++        if (!state.combat && !state.secondary) {
+             return;
+         }
+         long now = now(player);
+@@ -280,7 +303,9 @@ public final class StyleServer {
+             state.queuedMove = null;
+             PieceProfile profile = ProfileServer.of(player);
+             Long ready = state.ready.get(queued);
+-            if (state.combat && profile.style() == queued.style() && !interrupted(player) && !Clashes.staggered(player, now)
++            // 6.2.5: a blow queued while the style was reached is thrown, whatever the secondary key does meanwhile (leaving the
++            // Style preset by R clears the queue: interrupt)
++            if (profile.style() == queued.style() && !interrupted(player) && !Clashes.staggered(player, now)
+                 && (ready == null || now >= ready || OpMode.on(player))) {
+                 begin(player, state, queued, now);
+             }
+diff --git a/src/main/java/com/hexhaki/piece/server/SwordServer.java b/src/main/java/com/hexhaki/piece/server/SwordServer.java
+index d28a4690..a2b75971 100644
+--- a/src/main/java/com/hexhaki/piece/server/SwordServer.java
++++ b/src/main/java/com/hexhaki/piece/server/SwordServer.java
+@@ -287,7 +287,7 @@ public final class SwordServer {
+     /** A Swordsman in combat mode. */
+     static boolean swordsman(ServerPlayer player) {
+         PieceProfile profile = ProfileServer.of(player);
+-        return profile.chosen() && profile.style().sword() && StyleServer.inCombat(player);
++        return profile.chosen() && profile.style().sword() && StyleServer.reached(player);
+     }
+ 
+     /**
+diff --git a/verify/api-allowlist.txt b/verify/api-allowlist.txt
+index 1de270b8..e8d90fd9 100644
+--- a/verify/api-allowlist.txt
++++ b/verify/api-allowlist.txt
+@@ -166,6 +166,7 @@ M com/mojang/blaze3d/platform/NativeImage m_85058_ (Ljava/io/InputStream;)Lcom/m
+ M net/minecraft/client/KeyMapping m_90848_ (Lcom/mojang/blaze3d/platform/InputConstants$Key;)V   # [srg] setKey: joined.tsrg enl b (Lehe$a;)V m_90848_ (enl = KeyMapping: g ()Z m_90859_ consumeClick, m ()Ljava/lang/String; m_90865_ saveString as used)
+ M net/minecraft/client/KeyMapping m_90854_ ()V                                       # [srg] resetMapping (static, the key map rebuilt): joined.tsrg enl d ()V m_90854_
+ M net/minecraft/client/KeyMapping m_90861_ ()Lcom/mojang/blaze3d/platform/InputConstants$Key;  # [srg] getDefaultKey: joined.tsrg enl i ()Lehe$a; m_90861_ = intermediary method_1429 = yarn KeyBinding.getDefaultKey
++M net/minecraft/client/KeyMapping m_7249_ (Z)V                                     # [srg] setDown: joined.tsrg enl (KeyMapping) "a (Z)V m_7249_ 7249"; client/SecondaryPreset keeps a key owned by the style from the original's fruit slot on its letter
+ M net/minecraft/client/Options m_92169_ ()V                                          # [srg] save: joined.tsrg enr aq ()V m_92169_ (enr = Options: m_92176_ getCameraType as used)
+ M com/mojang/blaze3d/platform/InputConstants$Type m_84895_ (I)Lcom/mojang/blaze3d/platform/InputConstants$Key;   # [srg] getOrCreate: joined.tsrg ehe$b a (I)Lehe$a; m_84895_ (ehe$b = InputConstants.Type, KEYSYM as used)
+ C com/mojang/blaze3d/platform/InputConstants$Key                                    # [srg] joined.tsrg ehe$a (InputConstants.Key: b ()I m_84873_ getValue)

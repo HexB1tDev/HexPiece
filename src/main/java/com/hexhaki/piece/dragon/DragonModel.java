@@ -79,6 +79,23 @@ public final class DragonModel {
         public int vertices() {
             return this.pos.length / 3;
         }
+
+        private float[] box;
+
+        /** Its rest positions' box: min x, y, z, max x, y, z (model units; found once). */
+        public float[] box() {
+            if (this.box == null) {
+                float[] b = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+                for (int v = 0; v < this.pos.length; v += 3) {
+                    for (int k = 0; k < 3; k++) {
+                        b[k] = Math.min(b[k], this.pos[v + k]);
+                        b[3 + k] = Math.max(b[3 + k], this.pos[v + k]);
+                    }
+                }
+                this.box = b;
+            }
+            return this.box;
+        }
     }
 
     /** A take: channels of one bone each (rotation, translation or scale), sampled at {@link #fps}. */

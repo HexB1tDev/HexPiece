@@ -11,21 +11,19 @@
 package com.hexhaki.piece.dragon;
 
 /**
- * 2.7.0 (the owner: "Add a new fruit called Uo Uo No Mi, make Z a button to transform into the model I sent, animate the model, add a
- * transformation animation, flying animation and de-transform animation"; "it should be at least 6 times bigger than the player";
- * "cant you just reapply the whole model and just resize it?"): the dragon form's timing, poses and placement. Pure: the game draws
- * what this poses, tools/preview/DragonPreview renders the same, DragonTests checks it.
+ * The Uo Uo no Mi's dragon form: its timing, poses and placement. Pure: the game draws what this poses, tools/preview/DragonPreview
+ * renders the same, DragonTests checks it.
  * <ul>
- *   <li>The model is the owner's, untouched, one block a unit ({@link #SCALE}): the hover 14 blocks tall (12.3 measured from the
- *       claws), 6.8 times a player, 25 long; its head {@link #HEAD_HEIGHT} above the player's feet, so the claws hang to them.</li>
- *   <li>Transformation ({@link #FORMING}): the model's own take (metamorphosis_a, 2.2 s): the dragon bursts head first out of the
- *       ground behind the player in a long rising line, arcs over and coils down into its hover where the player stands.</li>
- *   <li>The hover: the model's idle take, looped from the moment the transformation ends (no seam).</li>
+ *   <li>The model is HexB1tDev's Azure Dragon (input/dragon/Azure_Dragon.bbmodel, baked by tools/azure_bake.py), one block a unit
+ *       ({@link #SCALE}), in its own colours only: its head {@link #HEAD_HEIGHT} above the player's feet in the hover.</li>
+ *   <li>Transformation ({@link #FORMING}): the model's own take (source_form, 2.2 s), grown out of the player's chest.</li>
+ *   <li>The hover: the model's coiled hover, looped from the moment the transformation ends (no seam).</li>
  *   <li>Flight: blended in by the player's speed: the spine laid out straight behind the head (the model's bind is a dragon flying
- *       straight ahead), a travelling wave down it, the limbs and mane as in the hover; the whole body pitched with the look and
+ *       straight ahead), a travelling wave down it, the limbs and beard as in the hover; the whole body pitched with the look and
  *       banked into turns.</li>
- *   <li>The way back ({@link #UNFORMING}): the model's own take (metamorphosis_b, 1.5 s): uncoiling, it dives head first into the
- *       ground and the human stands where it went in.</li>
+ *   <li>The way back ({@link #UNFORMING}): the model's own take (source_unform, 1.5 s), shrunk into the player.</li>
+ *   <li>Never under the ground: every frame the whole dragon is lifted as far as its lowest part needs to clear the ground under it
+ *       ({@link #lift}).</li>
  * </ul>
  */
 public final class DragonForm {
@@ -35,8 +33,8 @@ public final class DragonForm {
     public static final int UNFORMING = 3;
     /** Blocks a model unit. */
     public static final float SCALE = 1.0F;
-    /** The hover's head above the player's feet (blocks): the claws, 6 units under it, at the feet. */
-    public static final float HEAD_HEIGHT = 6.0F;
+    /** The hover's head above the player's feet (blocks): the ring of its coiled body (the source idle) a block over the ground. */
+    public static final float HEAD_HEIGHT = 8.0F;
     /** The transformation and the way back: their takes' lengths (ticks). */
     public static final int FORM_TICKS = 44;
     public static final int UNFORM_TICKS = 30;
@@ -470,6 +468,44 @@ public final class DragonForm {
      * (down positive) and banked by {@code bank} (degrees, right wing down positive), at {@link #SCALE}, then {@code grow} times its
      * size about the chest.
      */
+    /** The ground's height (blocks, from the player's feet) under a point ({@code x, z} blocks from the player's feet). */
+    public interface Ground {
+        float at(float x, float z);
+    }
+
+    /**
+     * How far the placed dragon must be lifted (blocks, 0 or more) so that no part of it is under the ground: the corners of every
+     * part's box (each part moves rigidly with its bone: its box's corners, skinned and placed by {@code place} as {@link #placement}
+     * writes it, bound every point of it), measured against the ground under each corner. The game adds it to the placement every
+     * frame, whatever the phase: a dragon never goes into the ground.
+     */
+    public static float lift(DragonPose pose, float[] place, float grow, Ground ground) {
+        float need = 0.0F;
+        DragonModel model = pose.model;
+        float[] s = pose.skin;
+        for (DragonModel.Part part : model.parts) {
+            float[] box = part.box();
+            int b = part.bone[0] & 255;
+            if (part.bone16 != null) {
+                b = part.bone16[0];
+            }
+            int o = b * 12;
+            for (int c = 0; c < 8; c++) {
+                float px = box[(c & 1) == 0 ? 0 : 3];
+                float py = box[(c & 2) == 0 ? 1 : 4];
+                float pz = box[(c & 4) == 0 ? 2 : 5];
+                float mx = s[o] * px + s[o + 1] * py + s[o + 2] * pz + s[o + 3];
+                float my = s[o + 4] * px + s[o + 5] * py + s[o + 6] * pz + s[o + 7];
+                float mz = s[o + 8] * px + s[o + 9] * py + s[o + 10] * pz + s[o + 11];
+                float x = place[0] * mx + place[1] * my + place[2] * mz + place[3];
+                float y = place[4] * mx + place[5] * my + place[6] * mz + place[7];
+                float z = place[8] * mx + place[9] * my + place[10] * mz + place[11];
+                need = Math.max(need, ground.at(x, z) - y);
+            }
+        }
+        return need;
+    }
+
     public static void placement(float[] anchor, float[] shift, float grow, float yaw, float pitch, float bank, float[] out) {
         double y = Math.toRadians(-yaw);
         double p = Math.toRadians(pitch);
