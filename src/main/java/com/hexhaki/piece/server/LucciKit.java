@@ -18,14 +18,19 @@ import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * The Neko Neko no Mi, Model: Leopard (Rob Lucci's, Legendary): Z the forms (human, hybrid, awakened), and each form its own six moves
+ * The Neko Neko no Mi, Model: Leopard (Rob Lucci's, Legendary): Z the forms (a tap the hybrid or back, held the Awakening, the last
+ * thing the fruit's leveling unlocks), and each form its own six moves
  * on X, C, V, B, N and M (server/LucciMoves; the numbers lucci/LucciRules). The panel lists the form's own (client/lucci/LucciClient).
  * N and M reach the server as their own ability numbers (SoruKit.N_SLOT, M_SLOT); every other key by its quick slot.
  */
 public final class LucciKit extends FruitKit {
-    public static final FruitMove FORM = new FruitMove("Leopard Forms", "[Z]", 0, null,
-        "The leopard: Z swells the body into Rob Lucci's hybrid of man and great cat; Z again awakens it into a beast wreathed in black"
-            + " flame (sneaking, back to the human); Z in the awakened form returns to the human. The sea takes every form away.");
+    public static final FruitMove FORM = new FruitMove("Leopard Hybrid", "[Z]", 0, null,
+        "A tap of Z swells the body into Rob Lucci's hybrid of man and great cat; another tap returns it to the human. The sea takes"
+            + " every form away.");
+    /** The Awakening: Z held; the last thing the fruit's leveling unlocks (progress/ProgressConfig: an awakening needs the most). */
+    public static final FruitMove AWAKEN = new FruitMove("Awakening", "[Z] hold", 0, null,
+        "Z held awakens the leopard into a beast wreathed in black flame, from the human or the hybrid; a tap of Z returns it to the"
+            + " human. The last power the fruit unlocks.");
     // ------------------------------------------------------------------------------------------------------ the human
     public static final FruitMove SHIGAN = new FruitMove("Shigan", "[X]", 0, "lucci_shigan",
         "A finger snapped forward like a bullet into the first foe within 3 blocks: it breaks a wind-up without throwing them.");
@@ -70,16 +75,16 @@ public final class LucciKit extends FruitKit {
         "Awakened: a short brace and a 10-block lunge; the one caught takes the twelve-punch barrage and a point-blank Rokuogan whose"
             + " shockwave runs on through whoever stands behind.");
 
-    public static final List<FruitMove> HUMAN = List.of(FORM, SHIGAN, RANKYAKU, SORU, TEKKAI, KAMIE, CROSS);
-    public static final List<FruitMove> HYBRID = List.of(FORM, BARRAGE, RAKE, POUNCE, WHEEL, GUARD, ROKUOGAN);
+    public static final List<FruitMove> HUMAN = List.of(FORM, SHIGAN, RANKYAKU, SORU, TEKKAI, KAMIE, CROSS, AWAKEN);
+    public static final List<FruitMove> HYBRID = List.of(FORM, BARRAGE, RAKE, POUNCE, WHEEL, GUARD, ROKUOGAN, AWAKEN);
     public static final List<FruitMove> AWAKENED = List.of(FORM, RUSH, FANGS, HUNT, BREAKER, REVERSAL, APEX);
     public static final List<FruitMove> MOVES = List.of(FORM, SHIGAN, RANKYAKU, SORU, TEKKAI, KAMIE, CROSS, BARRAGE, RAKE, POUNCE, WHEEL,
-        GUARD, ROKUOGAN, RUSH, FANGS, HUNT, BREAKER, REVERSAL, APEX);
+        GUARD, ROKUOGAN, RUSH, FANGS, HUNT, BREAKER, REVERSAL, APEX, AWAKEN);
 
     /** The six keys' moves of a form, in key order (X, C, V, B, N, M). */
     public static List<FruitMove> of(int phase) {
         List<FruitMove> list = LucciForm.awakened(phase) ? AWAKENED : LucciForm.hybrid(phase) ? HYBRID : HUMAN;
-        return list.subList(1, list.size());
+        return list.subList(1, 7);
     }
 
     /** Which of the six keys (0 X to 5 M; -1 none) an ability number is. */
@@ -111,8 +116,8 @@ public final class LucciKit extends FruitKit {
     /** {@code kind}: 0 a quick key down, 1 up, 2 the attack button, 3 and 4 the use button. */
     @Override
     public void action(ServerPlayer player, int kind, int ability, int flags) {
-        if (kind == 0 && ability == FORM.slot()) {
-            LucciServer.form(player);
+        if (ability == FORM.slot() && (kind == 0 || kind == 1)) {
+            LucciServer.formKey(player, kind == 0); // a tap changes the form, held it awakens (server/LucciServer)
         } else if (kind == 0) {
             LucciMoves.press(player, key(ability));
         } else if (kind == 1) {

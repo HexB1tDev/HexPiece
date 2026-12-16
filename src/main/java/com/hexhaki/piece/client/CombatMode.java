@@ -32,31 +32,16 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 2.1.2 (the owner: "same as HexGhoul tap R to enable combat"): combat mode, as HexGhoul's R puts a ghoul into ghoul mode; R was the
- * original's Armament Haki key, so Armament moved to Ctrl + R. 2.1.3 (the owner: "tapping R switches from Combat style and fruit (if
- * any is eaten)"): with a fruit eaten, R swaps between the fighting style and the fruit.
- * <ul>
- *   <li>No fruit: R toggles combat mode.</li>
- *   <li>The Gomu fruit (Devil Fruit mode, {@code GearKeys}): R leaves combat mode for Devil Fruit mode and back ({@code
- *       GearKeys.switchMode}, the original's X key does the same). Devil Fruit mode had Gear 5 on R: Ctrl + R until 3.2.2, Z since 3.2.3
- *       (client/gear/NikaKeys); Ctrl + R is Armament in every mode.</li>
- *   <li>A kit fruit (the Pika fruit, binds on): R swaps M1 and the right click between the style (combat mode) and the kit ({@link
- *       PieceHooks#fruitKeysActive}); the kit's bound abilities keep their keys. (The original's "powers off" is not used: it turns
- *       Haki off too.)</li>
- * </ul>
- * 4.2.2 (the owner: "why is there a mode? Like when you press R enough times, it says combat off. I don't need this. There's already
- * control, like holding R toggles the powers"): no "combat off" any more. Combat mode is simply on for a styled player whenever the
- * fruit does not have the keys ({@link #keys} turns it back on by itself: with no fruit always, with the Gomu fruit outside Devil
- * Fruit mode); a tap of R only swaps between the style and an eaten fruit (2.1.3); holding R still turns every power off and on.
- * A player who has not set sail with a style keeps R as the original had it. The presses are taken before the original's key handling
- * (a higher priority on the same tick, both use consumeClick), so it never sees the ones that were R's here. While combat mode is on,
- * the fighting style throws its moves ({@link StyleInput}), a relaxed stance may be held ({@link StanceLayer}) and a badge sits over
- * the hotbar.
- * <p>5.5.2 (the owner: "Change Preset key: R Toggle powers: hold R", "j- Armement / Ryou"; the bug: "When eating a fruit sometimes, you
- * cant use abilities till you disable your powers and reenable them or switch tabs multiple times"): R is every player's (a tap changes
- * the preset, Fruit or Style; held it turns the powers off or on), Armament and Ryou are J ({@link PieceKeys#ARMAMENT}; Ctrl + R is gone),
- * and a fruit that arrives (eaten, or its state come in at login) takes the keys at once ({@link #handOver}): before, combat mode stayed
- * on, so the fruit's keys stayed silent ({@link PieceHooks#fruitKeysActive}) until the preset was changed by hand.
+ * Combat mode: the Style preset, where the fighting style has the move keys ({@link StyleInput}, the stance {@link StanceLayer}, the
+ * badge over the hotbar). With no fruit eaten it is always on. With a kit fruit eaten the fruit is the primary preset and always has
+ * the keys: the style is reached only while the secondary-preset key is held (client/SecondaryPreset, Left Alt by default), so a tap of
+ * R no longer changes the preset, and a player found in the Style preset with a kit fruit is handed back to the fruit. The Gomu fruit
+ * is the one exception: its Devil Fruit mode is a mode of the original's server controller (entered and left with a transition of its
+ * own), which the secondary preset cannot reach for one key press, so for it a tap of R still switches between the style and Devil
+ * Fruit mode ({@code GearKeys.switchMode}). Holding R ({@link #HOLD} ticks) turns every power off or back on, for every player; a fruit
+ * that arrives (eaten, or its state come in at login) takes the keys at once ({@link #handOver}). Armament and Ryou are J
+ * ({@link PieceKeys#ARMAMENT}). R's presses are taken before the original's key handling (a higher priority on the same tick, both use
+ * consumeClick), so it never sees them.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class CombatMode {
@@ -185,6 +170,9 @@ public final class CombatMode {
             if (on && zoan()) {
                 set(false); // 3.7.7: transformed: only the fruit
             }
+            if (on && FruitClient.owned() && !GearClientState.hasFruit) {
+                set(false); // 6.2.9: a kit fruit is the primary preset; the style only while the secondary-preset key is held
+            }
             // 4.2.2: never "combat mode off": on again by itself whenever the fruit does not have the keys and the powers are on
             if (!on && !powersOff() && !zoan() && !GearClientState.devilFruitMode() && now(minecraft) > switchingUntil
                 && (!FruitClient.owned() || GearClientState.hasFruit)) {
@@ -262,7 +250,10 @@ public final class CombatMode {
         }
     }
 
-    /** R tapped: the preset changes (Fruit or Style); nothing but a reminder while every power is off. */
+    /**
+     * R tapped: nothing for a kit fruit (6.2.9: the style is reached by holding the secondary-preset key, the fruit stays the primary
+     * preset); for the Gomu fruit, from the style to Devil Fruit mode and back (the secondary preset cannot reach its mode).
+     */
     static void tap(Minecraft minecraft) {
         if (com.hexhaki.piece.client.dragon.DragonClient.selfOut()) {
             return; // 2.7.3: the dragon keeps the fruit's preset
@@ -273,12 +264,12 @@ public final class CombatMode {
         if (powersOff()) {
             return;
         }
-        if (styled()) {
+        if (styled() && GearClientState.hasFruit) {
             swap(minecraft);
         }
     }
 
-    /** R: with a fruit eaten, from the style to the fruit and back (4.2.2: with no fruit, nothing: the style is always on). */
+    /** R with the Gomu fruit: from the style to Devil Fruit mode and back (with no fruit, nothing: the style is always on). */
     static void swap(Minecraft minecraft) {
         boolean gear = GearClientState.hasFruit;
         if (!gear && !FruitClient.owned()) {

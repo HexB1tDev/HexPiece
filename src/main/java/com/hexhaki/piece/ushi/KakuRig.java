@@ -125,6 +125,9 @@ public final class KakuRig {
     public static final class State {
         public double seconds;
         public double speed;
+        /** The walking and running clips' times (seconds), carried on by its gait (anim/Gait); negative: from {@link #seconds}. */
+        public double walkTime = -1.0;
+        public double runTime = -1.0;
         public String action;
         public double actionTime;
         public double actionWeight;
@@ -152,8 +155,8 @@ public final class KakuRig {
         double walk = smooth(0.015, 0.06, s.speed) * (1.0 - run);
         double idle = Math.max(0.0, 1.0 - walk - run);
         add(out, UshiRules.IDLE, s.seconds, idle);
-        add(out, UshiRules.WALK, s.seconds * Math.max(0.6, Math.min(1.5, s.speed / WALK_SPEED)), walk);
-        add(out, UshiRules.RUN, s.seconds * Math.max(0.8, Math.min(1.4, s.speed / RUN_SPEED)), run);
+        add(out, UshiRules.WALK, s.walkTime >= 0.0 ? s.walkTime : s.seconds, walk);
+        add(out, UshiRules.RUN, s.runTime >= 0.0 ? s.runTime : s.seconds, run);
         if (s.action != null && s.actionWeight > 1.0E-4) {
             replace(out, s.action, s.actionTime, s.actionWeight);
         }

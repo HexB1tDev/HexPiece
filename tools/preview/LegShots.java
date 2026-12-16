@@ -36,11 +36,11 @@ public final class LegShots {
             return true;
         }
         if (move[0].equals("bstride")) {
-            // Sky Walk's stride of a burning leg: bstride:age[:h] (the user in the stride clip, the fire under the sole at the feet)
+            // a burning leg's kick off the air (Moon Walk): bstride:age[:h] (the user in the kick clip, the fire under the sole at the feet)
             double age = Double.parseDouble(move[1]);
             boolean blue = move[move.length - 1].equals("h");
             double lift = 2.0; // in midair, as it is thrown
-            IronShots.user(sink, com.hexhaki.piece.blackleg.SkyWalk.CLIPS[0], age, eye[0], eye[1] - lift, eye[2]);
+            IronShots.user(sink, com.hexhaki.piece.sixpowers.Geppo.CLIPS[0], age, eye[0], eye[1] - lift, eye[2]);
             LegFire.stride(sink, -eye[0], lift - eye[1], -eye[2], age, 1, blue, 13);
             return true;
         }

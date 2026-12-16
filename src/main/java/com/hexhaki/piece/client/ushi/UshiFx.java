@@ -77,6 +77,8 @@ public final class UshiFx {
         double inFrom;
         double lastWeight;
         final KakuRenderer.Body body = new KakuRenderer.Body();
+        /** Its walking and running cycles, carried on tick by tick (a change of pace never jumps them). */
+        final com.hexhaki.piece.anim.Gait gait = new com.hexhaki.piece.anim.Gait();
     }
 
     record Puff(Vec3 at, double radius, long born, int seed) {
@@ -329,7 +331,10 @@ public final class UshiFx {
         s.seconds = (player.f_19797_ + partial) / 20.0;
         double dx = player.m_20185_() - player.f_19790_;
         double dz = player.m_20189_() - player.f_19792_;
-        s.speed = Math.sqrt(dx * dx + dz * dz);
+        e.gait.advance(player.f_19797_, Math.sqrt(dx * dx + dz * dz), KakuRig.WALK_SPEED, 0.6, 1.5, KakuRig.RUN_SPEED, 0.8, 1.4);
+        s.speed = e.gait.speed(partial);
+        s.walkTime = e.gait.walk(partial);
+        s.runTime = e.gait.run(partial);
         double[] act = action(e, rig, partial);
         if (act != null) {
             s.action = UshiRules.CLIPS[e.clip];

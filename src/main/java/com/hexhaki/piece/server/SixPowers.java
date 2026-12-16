@@ -11,7 +11,6 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.fruit.FruitUtil;
-import com.hexhaki.piece.blackleg.SkyWalk;
 import com.hexhaki.piece.sixpowers.Geppo;
 import com.hexhaki.piece.sixpowers.Rankyaku;
 import com.hexhaki.piece.style.FightSounds;
@@ -33,8 +32,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The Six Powers' own moves on the server. Moon Walk (Geppo) is a passive: a fighter of the Six Powers presses jump in the air and kicks
- * off the air itself, up to {@link Geppo#STEPS} times before touching the ground again (the client moves the body, as it moves every
+ * The Six Powers' own moves on the server. Moon Walk (Geppo), the air step Black Leg shares: with the style the active preset (never
+ * passively), a fighter presses jump in the air and kicks off the air itself, up to {@link Geppo#STEPS} times before touching the ground again (the client moves the body, as it moves every
  * jump; the server keeps count, clears the fall and shows the step to everyone). Storm Leg (Rankyaku) is charged on its key: held, the
  * fighter springs into the air and hangs there upside down, the legs split and spun round faster and faster, the blade to come growing;
  * let go, one sweep of the leg throws it. The blade flies straight along the look, cuts
@@ -174,22 +173,22 @@ public final class SixPowers {
         geppo(player, step, false);
     }
 
-    /** Black Leg's Sky Walk: a stride up the air, counted, shown and its fall forgiven as Moon Walk's kicks are (server/StyleServer). */
-    public static void stride(ServerPlayer player, int step) {
-        geppo(player, step, true);
+    /**
+     * Black Leg's kick off the air: the Six Powers' own Moon Walk (6.2.9: one air step for both styles), its burning leg leaving fire
+     * under the sole (server/StyleServer).
+     */
+    public static void blackLeg(ServerPlayer player, int step) {
+        geppo(player, step, BlackLeg.burning(player));
     }
 
-    /**
-     * A kick off the air ({@code sky}: Black Leg's Sky Walk stride). The message's a.x says which (1 Sky Walk), b.y whether the burning
-     * leg kicked it (fire under the sole instead of air).
-     */
-    static void geppo(ServerPlayer player, int step, boolean sky) {
+    /** A kick off the air, counted, shown and its fall forgiven; the message's b.y whether a burning leg kicked it (fire, not air). */
+    static void geppo(ServerPlayer player, int step, boolean fire) {
         if (player.m_20159_() || player.m_20069_() || player.m_21255_() || player.m_20096_()) {
             return;
         }
         State s = state(player);
         long now = now(player);
-        int most = sky ? SkyWalk.STEPS : Geppo.STEPS;
+        int most = Geppo.STEPS;
         // two ticks short of the client's own gap: the two clocks need not agree to the tick, and packets can arrive bunched
         if (s.steps >= most || now - s.stepAt < Geppo.GAP - 2) {
             return;
@@ -199,10 +198,8 @@ public final class SixPowers {
         player.f_19789_ = 0.0F;
         s.forgiven = 0.0F;
         Vec3 feet = player.m_20182_();
-        boolean fire = sky && BlackLeg.burning(player);
-        ItoMoves.fx(player, GEPPO, 0, feet, sky ? new Vec3(1.0, 0.0, 0.0) : Vec3.f_82478_, Math.max(0, Math.min(most, step)), fire ? 1 : 0, 0,
-            Geppo.LIFE);
-        ItoMoves.sound(player, feet, FightSounds.AIR_STEP, 0.9F, (sky ? 0.95F : 1.05F) + 0.04F * s.steps);
+        ItoMoves.fx(player, GEPPO, 0, feet, Vec3.f_82478_, Math.max(0, Math.min(most, step)), fire ? 1 : 0, 0, Geppo.LIFE);
+        ItoMoves.sound(player, feet, FightSounds.AIR_STEP, 0.9F, 1.05F + 0.04F * s.steps);
         if (fire) {
             ItoMoves.sound(player, feet, FightSounds.FLAME_WHOOSH, 0.5F, 1.1F + 0.04F * s.steps);
         }

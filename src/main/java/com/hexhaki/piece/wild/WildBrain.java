@@ -52,6 +52,9 @@ public final class WildBrain {
         void partial(float partial);
 
         float renderPartial();
+
+        /** Its walking and running cycles as its clients draw them (anim/Gait; pure, kept on the body). */
+        com.hexhaki.piece.anim.Gait gait();
     }
 
     final Body body;

@@ -212,16 +212,12 @@ public final class HandMoves {
         {12, 0, 0, 0, 0, 0, 0}};
     static final double[][] LOW = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.06, -0.04, 0.03, -9, -4, -6}};
     /**
-     * The air steps (tools/style_anims.py air_step): Moon Walk's arms swung down (1) then thrown up overhead with the stamp (3), held
-     * through it and brought down into the float (14); Sky Walk's right arm driven forward with the right leg's stamp (3) or back with
-     * the left's, then carried with the run.
+     * The air step (tools/style_anims.py air_step, the Six Powers' and Black Leg's): Moon Walk's arms swung down (1) then thrown up
+     * overhead with the stamp (3), held through it and brought down into the float (14).
      */
     static final double[][] MOON = {{0, 0, 0, 0, 0, 0, 0}, {1, 0.02, -0.05, 0.04, -6, 0, 0}, {3, 0.04, 0.26, -0.02, 42, 0, 0},
         {6, 0.04, 0.28, -0.02, 44, 0, 0}, {14, 0.06, -0.02, 0.04, -4, -8, -6}};
-    static final double[][] SKY = {{0, 0, 0, 0, 0, 0, 0}, {1, 0.03, -0.05, 0.05, -6, 0, 0}, {3, -0.06, 0.1, -0.22, 14, 6, 0},
-        {6, -0.06, 0.09, -0.2, 12, 6, 0}, {14, -0.03, 0.04, -0.1, 6, 3, 0}};
-    static final double[][] SKY_L = {{0, 0, 0, 0, 0, 0, 0}, {1, -0.04, 0.06, -0.14, 10, 4, 0}, {3, 0.04, -0.07, 0.05, -8, 0, 0},
-        {6, 0.04, -0.065, 0.045, -7.5, 0, 0}, {14, 0.02, -0.03, 0.02, -4, 0, 0}};
+
     /**
      * Black Leg, on the beats of each clip (tools/style_anims.py black_leg): the hands stay out of the fight, so the right hand only
      * answers the body. Poitrine: drawn in against the body as the sole goes out (4). Epaule: out to the right on the wind (2), raised with
@@ -341,8 +337,6 @@ public final class HandMoves {
             case "style_six_powers_rankyaku_charge" -> new Move(LOW, 0);
             case "style_six_powers_rankyaku" -> new Move(SWEEP_LEG, 0);
             case "style_six_powers_geppo", "style_six_powers_geppo_l" -> new Move(MOON, 0);
-            case "style_black_leg_skywalk" -> new Move(SKY, 0);
-            case "style_black_leg_skywalk_l" -> new Move(SKY_L, 0);
             // Black Leg (its tracks above)
             case "style_black_leg_poitrine" -> new Move(POITRINE, 0);
             case "style_black_leg_epaule" -> new Move(EPAULE, 0);

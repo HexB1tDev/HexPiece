@@ -241,7 +241,7 @@ BL = p(BL_HANDS, rightLeg=leg(4, 2, 8), leftLeg=leg(-6, -2, 12), body={"y": -0.0
 BL_STANCE = p(BL_HANDS)
 
 
-# The air steps, Six Powers' Moon Walk (sixpowers/Geppo) and Black Leg's Sky Walk (blackleg/SkyWalk): a kick off the air is a whole-body
+# The air step, Moon Walk (sixpowers/Geppo), shared by the Six Powers and Black Leg since 6.2.9: a kick off the air is a whole-body
 # effort, the arms driven as hard as the legs, never the legs alone. After the kick the body holds its float until the feet land
 # (client/sixpowers/SixFx ends the clip then), so it never drops back into a standing pose in mid-air.
 AIR_HOLD = 100
@@ -485,23 +485,6 @@ def black_leg():
         (12, "inoutsine", p(BL, body={"y": -0.04, "pitch": 4}, rightLeg=leg(-52, 6, 80), leftLeg=leg(-2, -3, 14), head={"pitch": 12})),
         (16, "inoutsine", BL),
     ], "Black Leg: Diable Jambe, a quick turn on the standing foot that sets the leg alight, the burning leg drawn up to show it.")
-    # Sky Walk as a passive (blackleg/SkyWalk): the jump pressed again in the air, a sprinter's stride up the air itself. Gathered with
-    # the knee up and the other arm forward, then the stamping leg driven down and far back while the other knee is driven high and the
-    # arms switch hard (the arm on the stamping side punched forward to the face, the other driven back), the body leaning into the
-    # run; then the run held in the air until the feet land. Alternating legs.
-    sw_gather = p(rightArm=arm(42, 0, 8, -34), leftArm=mirror(arm(-56, 0, 14, -70)), rightLeg=leg(-70, 3, 96), leftLeg=leg(30, -3, 34),
-                  body={"pitch": -14, "y": 0.02}, head={"pitch": -10})
-    sw_stamp = p(rightArm=arm(-68, 0, 14, -72), leftArm=mirror(arm(56, 0, 8, -40)), rightLeg=leg(24, 3, 6), leftLeg=leg(-94, -3, 110),
-                 body={"pitch": -22, "y": 0.06}, head={"pitch": -16})
-    sw_follow = p(rightArm=arm(-74, 0, 14, -70), leftArm=mirror(arm(62, 0, 8, -36)), rightLeg=leg(32, 3, 22), leftLeg=leg(-86, -3, 104),
-                  body={"pitch": -20, "y": 0.06}, head={"pitch": -15})
-    sw_float = [p(rightArm=arm(-50, 0, 12, -66), leftArm=mirror(arm(30, 0, 8, -48)), rightLeg=leg(24, 3, 48), leftLeg=leg(-58, -3, 84),
-                  body={"pitch": -14, "y": 0.04}, head={"pitch": -10}),
-                p(rightArm=arm(-42, 0, 12, -62), leftArm=mirror(arm(22, 0, 8, -44)), rightLeg=leg(30, 3, 56), leftLeg=leg(-48, -3, 76),
-                  body={"pitch": -12, "y": 0.04}, head={"pitch": -9})]
-    for name, flip in (("skywalk", False), ("skywalk_l", True)):
-        air_step(s + name, flip, sw_gather, sw_stamp, sw_follow, sw_float,
-                 "Black Leg: Sky Walk, a sprinter's stride up the air itself, the arms driving the run.")
 
 
 # ------------------------------------------------------------------------------------------------------------- Six Powers

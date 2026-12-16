@@ -78,9 +78,12 @@ public final class ProgressConfig {
         return Math.max(1, this.caps[a.ordinal()]);
     }
 
-    /** Fruit points a move needs by its key (Z X C V B N M; M is a fruit's Awakening), and by a fruit's move's own name. */
+    /**
+     * Fruit points a move needs by its key (Z X C V B N M), and by a fruit's move's own name. A fruit's Awakening is the last thing its
+     * leveling unlocks: it needs {@link #awakening}, and never less than ten points over the most any key needs (6.2.9).
+     */
     public final Map<String, Integer> keys = new LinkedHashMap<>(Map.of("Z", 0, "X", 5, "C", 10, "V", 20, "B", 30, "N", 40, "M", 50));
-    public int awakening = 50;
+    public int awakening = 60;
     public final Map<String, Integer> moves = new HashMap<>();
 
     /** The XP each deed is worth (server/ProgressServer and, later, the quests). */
@@ -153,7 +156,11 @@ public final class ProgressConfig {
             return Math.max(0, own);
         }
         if (name != null && name.toLowerCase(Locale.ROOT).contains("awaken")) {
-            return this.awakening;
+            int last = 0;
+            for (int points : this.keys.values()) {
+                last = Math.max(last, points);
+            }
+            return Math.max(this.awakening, last + 10); // the last unlock of all
         }
         String key = key(rawKey);
         return key == null ? 0 : Math.max(0, this.keys.getOrDefault(key, 0));

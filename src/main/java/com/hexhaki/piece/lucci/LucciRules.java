@@ -224,16 +224,21 @@ public final class LucciRules {
     public static final int TO_HYBRID = 1;
     public static final int TO_AWAKENED = 2;
     public static final int TO_HUMAN = 3;
+    /** Z held this long (ticks) is the Awakening; a shorter press is a tap. */
+    public static final int AWAKEN_HOLD = 12;
 
     /**
-     * Z in {@code phase} ({@code sneaking}: the way straight back to the human; {@code awakening}: the Awakening unlocked): the human
-     * becomes the hybrid, the hybrid the awakened form (or the human, sneaking or not yet awakened), the awakened form the human.
+     * Z in {@code phase}: a tap ({@code held} false) turns the human into the hybrid and the hybrid or the awakened form back into the
+     * human; held ({@link #AWAKEN_HOLD} ticks), it awakens the human or the hybrid, once the Awakening is unlocked ({@code awakening}:
+     * the last thing the fruit's leveling unlocks).
      */
-    public static int form(int phase, boolean sneaking, boolean awakening) {
+    public static int form(int phase, boolean held, boolean awakening) {
+        if (held) {
+            return awakening && (phase == LucciForm.HUMAN || phase == LucciForm.HYBRID) ? TO_AWAKENED : STAY;
+        }
         return switch (phase) {
             case LucciForm.HUMAN -> TO_HYBRID;
-            case LucciForm.HYBRID -> sneaking || !awakening ? TO_HUMAN : TO_AWAKENED;
-            case LucciForm.AWAKENED -> TO_HUMAN;
+            case LucciForm.HYBRID, LucciForm.AWAKENED -> TO_HUMAN;
             default -> STAY;
         };
     }

@@ -96,6 +96,13 @@ public class WildFish extends net.minecraft.world.entity.animal.WaterAnimal impl
         return this.renderPartial;
     }
 
+    private final com.hexhaki.piece.anim.Gait gait = new com.hexhaki.piece.anim.Gait();
+
+    @Override
+    public com.hexhaki.piece.anim.Gait gait() {
+        return this.gait;
+    }
+
     @Override
     public int action() {
         return this.f_19804_.m_135370_(ACTION);

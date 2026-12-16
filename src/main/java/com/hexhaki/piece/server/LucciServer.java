@@ -37,8 +37,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The Neko Neko no Mi's forms on the server: Z turns the human into the hybrid, the hybrid into the awakened form (sneaking: back to the
- * human), the awakened form back into the human, each change timed by lucci/LucciForm (the swell, HexB1tDev's transformation, the way
+ * The Neko Neko no Mi's forms on the server: a tap of Z turns the human into the hybrid and the hybrid or the awakened form back into
+ * the human; Z held ({@code LucciRules.AWAKEN_HOLD}) awakens the human or the hybrid, the last thing the fruit's leveling unlocks; each change timed by lucci/LucciForm (the swell, HexB1tDev's transformation, the way
  * back). The body takes the form's size and stride from the change on; the sea, death, leaving, sleep or a mount end it at once. Every
  * client near is told each phase as it begins (S2CUoFx {@link #FORM}: id the phase, ticks into it) and draws it (client/lucci/LucciFx).
  */
@@ -52,10 +52,14 @@ public final class LucciServer {
     static final class State {
         int phase;
         long since;
+        /** Held into the Awakening from the human: the swell runs on into the transformation. */
+        boolean awakenNext;
     }
 
     private static final Map<UUID, State> FORMS = new HashMap<>();
     private static final Map<UUID, Long> RESTING = new HashMap<>();
+    /** When Z went down (its hold timed here: a tap acts as it is let go, a hold of AWAKEN_HOLD awakens); fired once it has acted. */
+    private static final Map<UUID, long[]> Z_DOWN = new HashMap<>();
 
     private LucciServer() {
     }
@@ -81,15 +85,58 @@ public final class LucciServer {
         return s == null ? 0 : now(player) - s.since;
     }
 
-    /** Z: the next form, as lucci/LucciRules.form decides it (never in the middle of a change, never twice within FORM_REST). */
-    public static void form(ServerPlayer player) {
+    /** Z down ({@code down}) or let go: timed, so a tap changes the form as it is let go and a hold awakens (see {@link #tick}). */
+    public static void formKey(ServerPlayer player, boolean down) {
+        long now = now(player);
+        if (down) {
+            Z_DOWN.put(player.m_20148_(), new long[] {now, 0});
+            return;
+        }
+        long[] z = Z_DOWN.remove(player.m_20148_());
+        if (z != null && z[1] == 0) {
+            form(player, false);
+        }
+    }
+
+    /** Z held long enough: the Awakening, once. */
+    static void held(ServerPlayer player) {
+        long[] z = Z_DOWN.get(player.m_20148_());
+        if (z != null && z[1] == 0 && now(player) - z[0] >= LucciRules.AWAKEN_HOLD) {
+            z[1] = 1;
+            form(player, true);
+        }
+    }
+
+    /**
+     * Z: the next form, as lucci/LucciRules.form decides it ({@code held}: the Awakening, the last thing the fruit's leveling unlocks;
+     * never in the middle of a change, never twice within FORM_REST).
+     */
+    public static void form(ServerPlayer player, boolean held) {
         long now = now(player);
         Long rest = RESTING.get(player.m_20148_());
         if (rest != null && now < rest || player.m_5833_()) {
             return;
         }
         int phase = phase(player);
-        int to = LucciRules.form(phase, player.m_6047_(), true);
+        boolean unlocked = FruitData.unlocked(player, LucciKit.AWAKEN);
+        if (held && !unlocked && (phase == LucciForm.HUMAN || phase == LucciForm.HYBRID)) {
+            player.m_5661_(net.minecraft.network.chat.Component.m_237113_("§7The Awakening is the last power the fruit unlocks."), true);
+            return;
+        }
+        int to = LucciRules.form(phase, held, unlocked);
+        if (to == LucciRules.TO_AWAKENED && phase == LucciForm.HUMAN) {
+            // from the human: the swell into the hybrid first, running on into the transformation
+            if (player.m_5803_() || player.m_20159_() || FruitServer.inSea(player) || !room(player, true)) {
+                if (!room(player, true)) {
+                    player.m_5661_(net.minecraft.network.chat.Component.m_237113_("§7There is no room here for the awakened leopard."), true);
+                }
+                return;
+            }
+            enter(player, LucciForm.SHIFT, true);
+            FORMS.get(player.m_20148_()).awakenNext = true;
+            RESTING.put(player.m_20148_(), now + LucciRules.FORM_REST);
+            return;
+        }
         switch (to) {
             case LucciRules.TO_HYBRID -> {
                 if (player.m_5803_() || player.m_20159_() || FruitServer.inSea(player)) {
@@ -189,6 +236,7 @@ public final class LucciServer {
         }
         State s = FORMS.get(player.m_20148_());
         if (s == null) {
+            held(player);
             LucciMoves.tick(player);
             return;
         }
@@ -206,8 +254,15 @@ public final class LucciServer {
             if (next == LucciForm.HUMAN) {
                 RESTING.put(player.m_20148_(), now(player) + LucciRules.FORM_REST);
             }
-            enter(player, next, false);
+            boolean awaken = s.phase == LucciForm.SHIFT && s.awakenNext;
+            s.awakenNext = false;
+            if (awaken && room(player, true)) {
+                enter(player, LucciForm.AWAKENING, true); // held from the human: the swell runs on into the transformation
+            } else {
+                enter(player, next, false);
+            }
         }
+        held(player);
         LucciMoves.tick(player);
     }
 
@@ -223,6 +278,7 @@ public final class LucciServer {
         if (event.getEntity() instanceof ServerPlayer player) {
             restore(player, false);
             RESTING.remove(player.m_20148_());
+            Z_DOWN.remove(player.m_20148_());
             LucciMoves.gone(player);
         }
     }
@@ -250,5 +306,6 @@ public final class LucciServer {
     public static void stopping(ServerStoppingEvent event) {
         FORMS.clear();
         RESTING.clear();
+        Z_DOWN.clear();
     }
 }

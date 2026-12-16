@@ -32,6 +32,9 @@ public final class WildPose {
         public double seconds;
         public double speed;
         public double turn;
+        /** The walking and running clips' times (seconds), carried on by its gait (anim/Gait); negative: from {@link #seconds}. */
+        public double walkTime = -1.0;
+        public double runTime = -1.0;
         /** Its action and the seconds since it began; its hurt's seconds (negative: not hurt); its death's seconds (negative: alive). */
         public int action;
         public double actionSeconds;
@@ -84,8 +87,8 @@ public final class WildPose {
         double walk = smooth(0.08, 0.45, r) * (1.0 - run);
         double idle = Math.max(0.0, 1.0 - walk - run);
         this.add(this.kind.idle, s.seconds, idle);
-        this.add(this.kind.walk, s.seconds * Math.max(0.7, Math.min(1.4, r)), walk);
-        this.add(this.kind.run, s.seconds * Math.max(0.8, Math.min(1.3, r / 2.1)), run);
+        this.add(this.kind.walk, s.walkTime >= 0.0 ? s.walkTime : s.seconds, walk);
+        this.add(this.kind.run, s.runTime >= 0.0 ? s.runTime : s.seconds, run);
         if (this.kind.sea && Math.abs(s.turn) > 0.5) {
             // banked into its turn: the bank's full lean (its middle) by how hard it turns
             String bank = s.turn > 0 ? "bank_right" : "bank_left";

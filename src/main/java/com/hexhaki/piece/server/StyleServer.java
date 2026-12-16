@@ -103,8 +103,14 @@ public final class StyleServer {
     public static void secondary(ServerPlayer player, boolean held) {
         PieceProfile profile = ProfileServer.of(player);
         State state = state(player);
+        boolean before = state.combat || state.secondary;
         state.secondary = held && profile.chosen() && profile.style().choice() && profile.style().armed() && !Transformed.zoan(player)
             && !Powers.off(player) && player.m_6084_();
+        boolean after = state.combat || state.secondary;
+        if (before != after) {
+            // 6.2.9: the style's stance only while the style is the active preset: taken with the secondary-preset key, dropped with it
+            PieceNetwork.around(player, stance(player, after ? profile.style() : null));
+        }
     }
 
     /** 6.2.5: whether the style's moves reach {@code player} now: the Style preset, or the Fruit preset with the secondary key held. */
@@ -172,7 +178,7 @@ public final class StyleServer {
             interrupt(player, state);
             SwordServer.stop(player);
         }
-        PieceNetwork.around(player, stance(player, on ? profile.style() : null));
+        PieceNetwork.around(player, stance(player, on || state.secondary ? profile.style() : null));
         // 4.2.2: no word here (combat mode now comes on by itself at every login and respawn: client/CombatMode says it on R's swap)
     }
 
@@ -183,12 +189,17 @@ public final class StyleServer {
             return;
         }
         if (profile.style() == FightingStyle.SIX_POWERS) {
-            SixPowers.input(player, code); // Moon Walk's steps (in or out of combat mode) and Storm Leg's key let go
+            // Moon Walk's kicks only while the style is the active preset (6.2.9: never passively), and Storm Leg's key let go
+            if (code < SixPowers.GEPPO_KEY || reached(player)) {
+                SixPowers.input(player, code);
+            }
             return;
         }
         if (profile.style() == FightingStyle.BLACK_LEG) {
             if (code >= SixPowers.GEPPO_KEY) {
-                SixPowers.stride(player, code - SixPowers.GEPPO_KEY); // Sky Walk's strides up the air (in or out of combat mode)
+                if (reached(player)) {
+                    SixPowers.blackLeg(player, code - SixPowers.GEPPO_KEY); // 6.2.9: Black Leg kicks off the air as the Six Powers do
+                }
             } else if (code == IronFist.N_KEY && reached(player)) {
                 BlackLeg.toggle(player); // Diable Jambe: the leg set alight, or put out
             }
@@ -597,7 +608,7 @@ public final class StyleServer {
     public static void startTracking(PlayerEvent.StartTracking event) {
         if (event.getEntity() instanceof ServerPlayer viewer && event.getTarget() instanceof ServerPlayer subject) {
             State state = STATES.get(subject.m_20148_());
-            if (state != null && state.combat) {
+            if (state != null && (state.combat || state.secondary)) {
                 PieceNetwork.sendTo(viewer, stance(subject, ProfileServer.of(subject).style()));
             }
         }
@@ -607,7 +618,7 @@ public final class StyleServer {
     public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         State gone = STATES.remove(event.getEntity().m_20148_());
         HELPED.remove(event.getEntity().m_20148_()); // the full review: per-player tables let go at logout
-        if (gone != null && gone.combat && event.getEntity() instanceof ServerPlayer player) {
+        if (gone != null && (gone.combat || gone.secondary) && event.getEntity() instanceof ServerPlayer player) {
             PieceNetwork.around(player, stance(player, null));
         }
     }

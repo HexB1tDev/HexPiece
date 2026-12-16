@@ -129,7 +129,13 @@ public class WildRenderer<T extends PathfinderMob & GeoAnimatable & WildBrain.Bo
             s.seconds = (body.f_19797_ + partial) / 20.0;
             double dx = body.m_20185_() - body.f_19790_;
             double dz = body.m_20189_() - body.f_19792_;
-            s.speed = Math.sqrt(dx * dx + dz * dz);
+            // its cycles carried on tick by tick: a change of pace never throws its stride to another place in its clip
+            com.hexhaki.piece.anim.Gait gait = body.gait();
+            double pace = Math.max(1.0E-3, body.kind().pace);
+            gait.advance(body.f_19797_, Math.sqrt(dx * dx + dz * dz), pace, 0.7, 1.4, pace * 2.1, 0.8, 1.3);
+            s.speed = gait.speed(partial);
+            s.walkTime = gait.walk(partial);
+            s.runTime = gait.run(partial);
             s.turn = wrap(body.f_20883_ - body.f_20884_);
             s.action = body.action();
             long now = body.m_9236_().m_46467_();

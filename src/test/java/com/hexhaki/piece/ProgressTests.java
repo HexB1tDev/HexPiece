@@ -119,7 +119,7 @@ public final class ProgressTests {
             "no file, or a broken one: the defaults");
     }
 
-    /** The owner's defaults: Z 0, X 5, C 10, V 20, B 30 (N 40), the Awakening (M) 50, by the key a move sits on. */
+    /** The defaults: Z 0, X 5, C 10, V 20, B 30, N 40, M 50 by the key a move sits on; an Awakening last of all (60). */
     static void fruitKeys() {
         ProgressConfig c = new ProgressConfig();
         String[][] cases = {{"Z", "0"}, {"X", "5"}, {"C", "10"}, {"V", "20"}, {"B", "30"}, {"[N]", "40"}, {"[M]", "50"}, {"LMB hold", "0"},
@@ -127,8 +127,11 @@ public final class ProgressTests {
         for (String[] k : cases) {
             Check.that(c.fruitPoints("PIKA", "A Move", k[0]) == Integer.parseInt(k[1]), "key " + k[0] + " needs " + k[1]);
         }
-        Check.that(c.fruitPoints("ITO", "Awakening", "[M]") == 50 && c.fruitPoints("MOCHI", "Mochi Awakening", "Z") == 50,
-            "an Awakening needs 50 wherever it sits");
+        // 6.2.9: an Awakening is the last thing a fruit's leveling unlocks: ten over the most any key needs (M 50), wherever it sits
+        Check.that(c.fruitPoints("ITO", "Awakening", "[M]") == 60 && c.fruitPoints("MOCHI", "Mochi Awakening", "Z") == 60,
+            "an Awakening needs 60 wherever it sits: after every key's moves");
+        c.awakening = 50;
+        Check.that(c.fruitPoints("ITO", "Awakening", "[M]") == 60, "an older setting of 50 still leaves it last");
         Check.that("Z".equals(ProgressConfig.key("z")) && ProgressConfig.key("Ctrl+B") == null && ProgressConfig.key("Zoom") == null,
             "a key letter read alone, never a word's first letter");
     }

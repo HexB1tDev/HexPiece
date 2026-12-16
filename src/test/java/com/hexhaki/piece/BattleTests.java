@@ -28,6 +28,7 @@ public final class BattleTests {
     static final String SRC = "src/main/java/com/hexhaki/piece/";
 
     public static void main(String[] args) throws Exception {
+        presetKey();
         presets();
         ownership();
         wiring();
@@ -373,5 +374,22 @@ public final class BattleTests {
             "only a player held by a player (or by a move whose maker is unknown) climbs the ladder: PvE untouched");
         Check.that(cc.contains("if (ticks <= 0 || !pvp(body, by)) {\n            return ticks;"), "anything else keeps its full length");
         Check.that(ProgressConfig.get().cap(Attribute.VITALITY) == 5000, "the level 5,000 progression is kept");
+    }
+
+    /**
+     * R no longer changes the preset for a kit fruit: the fruit is the primary preset and the style is reached by holding the
+     * secondary-preset key; only the Gomu fruit's Devil Fruit mode (which that key cannot reach) still switches on a tap; holding R
+     * still turns the powers off and on.
+     */
+    static void presetKey() throws Exception {
+        String mode = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/CombatMode.java"));
+        Check.that(mode.contains("if (styled() && GearClientState.hasFruit) {\n            swap(minecraft);"),
+            "a tap of R switches the preset only for the Gomu fruit");
+        Check.that(mode.contains("if (on && FruitClient.owned() && !GearClientState.hasFruit) {\n                set(false);"),
+            "a kit fruit is always the primary preset: a player found in the Style preset is handed back to it");
+        Check.that(mode.contains("new C2SPowers(off)"), "holding R still turns the powers off and on");
+        String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
+        Check.that(!lang.contains("Change preset: Fruit / Style") && lang.contains("\"key.hexpiece.secondary\""),
+            "the controls name R for the powers, the secondary-preset key for the other preset");
     }
 }

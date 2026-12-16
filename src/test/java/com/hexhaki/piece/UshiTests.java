@@ -46,6 +46,7 @@ public final class UshiTests {
         chain();
         hitboxes();
         effects();
+        gait();
         wiring();
         Check.done("UshiTests");
     }
@@ -350,6 +351,39 @@ public final class UshiTests {
         Check.that(UshiArt.tint(0x6E8F3A).length == 8, "the axe kick's dust in eight bands of the ground's colour");
     }
 
+    /**
+     * The walk never glitches: with the body's speed wobbling from tick to tick as a moving body's does, the walking clip's time only
+     * ever moves on, by about a tick's worth (a clip played at its lifetime times its pace jumped seconds at every wobble), and the
+     * smoothed speed keeps the walk's weight steady.
+     */
+    static void gait() {
+        com.hexhaki.piece.anim.Gait g = new com.hexhaki.piece.anim.Gait();
+        java.util.Random random = new java.util.Random(7);
+        double was = 0.0;
+        double worst = 0.0;
+        double low = Double.MAX_VALUE;
+        double high = 0.0;
+        for (int tick = 0; tick < 400; tick++) {
+            double raw = KakuRig.WALK_SPEED * (0.75 + 0.5 * random.nextDouble()) * (tick % 7 == 0 ? 0.3 : 1.0);
+            g.advance(10_000 + tick, raw, KakuRig.WALK_SPEED, 0.6, 1.5, KakuRig.RUN_SPEED, 0.8, 1.4);
+            for (float partial = 0.0F; partial < 1.0F; partial += 0.25F) {
+                double t = g.walk(partial);
+                worst = Math.max(worst, Math.abs(t - was));
+                Check.that(t >= was - 1.0E-9, "the walk's time never goes back");
+                was = t;
+            }
+            if (tick > 40) {
+                low = Math.min(low, g.speed(0.0F));
+                high = Math.max(high, g.speed(0.0F));
+            }
+        }
+        Check.that(worst <= 0.05 * 1.5 / 4 + 1.0E-9, "the walk's time moves on by at most a frame's worth: " + worst);
+        Check.that(low > 0.12 && high < 0.3, "the smoothed speed stays a walk's (" + low + " to " + high + "): the pose never flickers to idle");
+        g.advance(10_400, 0.0, KakuRig.WALK_SPEED, 0.6, 1.5, KakuRig.RUN_SPEED, 0.8, 1.4);
+        g.advance(10_400, 5.0, KakuRig.WALK_SPEED, 0.6, 1.5, KakuRig.RUN_SPEED, 0.8, 1.4);
+        Check.that(g.speed(1.0F) < 0.3, "drawn twice in one tick, it moves on once");
+    }
+
     /** Where it plugs in: the moves' messages, the bosses' guard, the crowd control, server safety, the form's lock. */
     static void wiring() throws Exception {
         String moves = Files.readString(SRC.resolve("server/UshiMoves.java"));
@@ -360,6 +394,9 @@ public final class UshiTests {
             "the Conqueror's lightning with every move, out of the axe kick's landing");
         String fx = Files.readString(SRC.resolve("client/ushi/UshiFx.java"));
         Check.that(fx.contains("SixArt.yoru(") && !fx.contains("SixArt.blade("), "its blades are the Six Powers' current Yoru blade, never the old crescent");
+        Check.that(fx.contains("e.gait.advance(") && fx.contains("s.walkTime = e.gait.walk(partial)"), "the hybrid's walk carried on by its gait");
+        Check.that(Files.readString(SRC.resolve("client/wild/WildRenderer.java")).contains("gait.advance("),
+            "the wildlife's walk carried on by its gait too");
         String server = Files.readString(SRC.resolve("server/UshiServer.java"));
         Check.that(!server.contains("client."), "the server's size event names no client class (ushi/UshiBodies holds the client's list)");
         Check.that(Files.readString(SRC.resolve("server/Transformed.java")).contains("UshiServer.hybrid(player)"),

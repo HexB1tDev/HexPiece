@@ -84,8 +84,22 @@ public final class LucciTests {
     }
 
     static void kit() throws Exception {
-        Check.that(LucciKit.HUMAN.size() == 7 && LucciKit.HYBRID.size() == 7 && LucciKit.AWAKENED.size() == 7 && LucciKit.MOVES.size() == 19,
-            "the kit: Z and six keys in each of the three forms");
+        Check.that(LucciKit.HUMAN.size() == 8 && LucciKit.HYBRID.size() == 8 && LucciKit.AWAKENED.size() == 7 && LucciKit.MOVES.size() == 20,
+            "the kit: Z and six keys in each of the three forms, the Awakening (Z held) listed where it can be held from");
+        // the Awakening is the last thing the fruit's leveling unlocks: it needs more Fruit points than every other move
+        com.hexhaki.piece.progress.ProgressConfig config = new com.hexhaki.piece.progress.ProgressConfig();
+        int awaken = config.fruitPoints("NEKO", LucciKit.AWAKEN.name(), LucciKit.AWAKEN.key());
+        for (FruitMove move : LucciKit.MOVES) {
+            int needs = config.fruitPoints("NEKO", move.name(), move.key());
+            if (LucciKit.AWAKENED.contains(move) && move != LucciKit.FORM) {
+                Check.that(needs == awaken, "the awakened form's " + move.name() + " comes with the Awakening, never before it");
+            } else if (move != LucciKit.AWAKEN) {
+                Check.that(needs < awaken, "the Awakening unlocks after " + move.name());
+            }
+        }
+        config.awakening = 10;
+        Check.that(config.fruitPoints("NEKO", LucciKit.AWAKEN.name(), LucciKit.AWAKEN.key()) > config.keys.get("M"),
+            "a lower Awakening setting never brings it before any other move");
         String[] keys = {"[Z]", "[X]", "[C]", "[V]", "[B]", "[N]", "[M]"};
         for (List<FruitMove> form : List.of(LucciKit.HUMAN, LucciKit.HYBRID, LucciKit.AWAKENED)) {
             for (int i = 0; i < keys.length; i++) {
@@ -114,12 +128,17 @@ public final class LucciTests {
             .contains("hexhaki:item/neko_neko_no_mi"), "its item model");
     }
 
-    /** Z: human, hybrid, awakened, human; sneaking back from the hybrid; the bodies and the phases' times. */
+    /** Z: a tap the hybrid and back, held the Awakening (once unlocked); the bodies and the phases' times. */
     static void forms() {
         Check.that(LucciRules.form(LucciForm.HUMAN, false, true) == LucciRules.TO_HYBRID
-            && LucciRules.form(LucciForm.HYBRID, false, true) == LucciRules.TO_AWAKENED
-            && LucciRules.form(LucciForm.HYBRID, true, true) == LucciRules.TO_HUMAN
-            && LucciRules.form(LucciForm.AWAKENED, false, true) == LucciRules.TO_HUMAN, "Z cycles the forms; sneaking goes straight back");
+            && LucciRules.form(LucciForm.HYBRID, false, true) == LucciRules.TO_HUMAN
+            && LucciRules.form(LucciForm.AWAKENED, false, true) == LucciRules.TO_HUMAN, "a tap of Z: the hybrid, and back to the human");
+        Check.that(LucciRules.form(LucciForm.HUMAN, true, true) == LucciRules.TO_AWAKENED
+            && LucciRules.form(LucciForm.HYBRID, true, true) == LucciRules.TO_AWAKENED
+            && LucciRules.form(LucciForm.AWAKENED, true, true) == LucciRules.STAY, "Z held: the Awakening, from the human or the hybrid");
+        Check.that(LucciRules.form(LucciForm.HUMAN, true, false) == LucciRules.STAY && LucciRules.form(LucciForm.HYBRID, true, false)
+            == LucciRules.STAY, "never held into the Awakening before it is unlocked");
+        Check.that(LucciRules.AWAKEN_HOLD >= 8 && LucciRules.AWAKEN_HOLD <= 20, "a hold is plainly a hold, never a tap");
         for (int phase : new int[] {LucciForm.SHIFT, LucciForm.AWAKENING, LucciForm.REVERT_HYBRID, LucciForm.REVERT_AWAKENED}) {
             Check.that(LucciRules.form(phase, false, true) == LucciRules.STAY, "no change in the middle of a change: " + phase);
             Check.that(LucciForm.length(phase) > 0 && LucciForm.next(phase) != phase, "each change ends: " + phase);
