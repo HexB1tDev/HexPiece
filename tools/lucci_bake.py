@@ -45,6 +45,7 @@ import bbmodel_unpack  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PACK = os.path.join(ROOT, "input", "neko_v2", "FULL_NEKO_FILES.zip")
+AWAKENED_V3 = os.path.join(ROOT, "input", "neko_v3", "Awakened_Lucci_-_Heavens_Demise_Sky_Walk.bbmodel")
 SCALE = 1.0 / 16.0
 FPS = 40.0
 EXTENT = 128.0
@@ -77,6 +78,13 @@ def pack_files():
             ribbon = bbmodel_unpack.lzutf8_decompress(bbmodel_unpack.binary_string_decode(ribbon[4:])).decode("utf-8")
         out["awakened"] = json.loads(ribbon)
         out["icon"] = z.read(next(n for n in names if n.lower().endswith(".png") and "logo" in n.lower()))
+    # 6.3.0: HexB1tDev's reworked awakened form (its ribbon fitted clear of the body) and the awakened moves' clips, Heaven's Demise
+    # included: the awakened model from here, its idle, gait and older clips from the Idle_Ribbon project above (the same rig)
+    with open(AWAKENED_V3, encoding="utf-8") as h:
+        text = h.read()
+    if text.startswith("<lz>"):
+        text = bbmodel_unpack.lzutf8_decompress(bbmodel_unpack.binary_string_decode(text[4:])).decode("utf-8")
+    out["awakened_v3"] = json.loads(text)
     return out
 
 
@@ -168,8 +176,9 @@ def loop(points):
     return (0, 1, 2, 3)
 
 
-def bake(project, clips_extra=None, rename=None):
-    """The .sry bytes (gzip) of a project, its atlas and its swatch (or None)."""
+def bake(project, clips_extra=None, rename=None, more=()):
+    """The .sry bytes (gzip) of a project, its atlas and its swatch (or None); {more}: other projects of the same rig whose clips are
+    taken too (bone by bone by name, each sampled with its own project's signs), where the project has no clip of that name."""
     bones = rig(project)
     by_uuid = {b["uuid"]: i for i, b in enumerate(bones)}
     textures = project["textures"]
@@ -265,6 +274,16 @@ def bake(project, clips_extra=None, rename=None):
         if rename:
             name = rename.get(name, name)
         clips.append((name, sampled(animation, bones, by_uuid, rest_t, sx, sy)))
+    have = {name for name, _ in clips}
+    index = {b["name"]: i for i, b in enumerate(bones)}
+    for other in more:
+        osx, osy = az.clip_signs(other)
+        by_name = {b["uuid"]: index[b["name"]] for b in rig(other) if b["name"] in index}
+        for animation in other.get("animations", []):
+            name = animation["name"].split(".")[-1]
+            if name not in have:
+                have.add(name)
+                clips.append((name, sampled(animation, bones, by_name, rest_t, osx, osy)))
     for name, keyed in (clips_extra or {}).items():
         clips.append((name, authored(keyed, bones, rest_t)))
     return write(bones, rest_t, rest_q, parts, clips), textures
@@ -504,7 +523,7 @@ def assets():
     """{jar entry: bytes}."""
     files = pack_files()
     hybrid, _ = bake(files["hybrid"], _hybrid_clips())
-    awakened, textures = bake(files["awakened"], _awakened_clips())
+    awakened, textures = bake(files["awakened_v3"], _awakened_clips(), more=[files["awakened"]])
     awaken, _ = bake(files["awaken"])
     return {
         MODELS + "hybrid.sry": hybrid,

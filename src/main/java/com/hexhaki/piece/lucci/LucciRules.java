@@ -19,10 +19,8 @@ package com.hexhaki.piece.lucci;
  * stops it into a Shigan), B Tekkai Breaker (a stomp staggering all within 3), N Kami-e Counter (one melee blow slipped and answered),
  * M Rankyaku: Cross Cut (two crossing blades 22 blocks). The hybrid: X Leopard Barrage (twelve punches, 4 blocks), C Rankyaku: Rake (a
  * broad blade 16 blocks), V Predatory Pounce (a rush of 9 blocks into a grab and slam), B Fang Wheel (six kicks over a 5-block arc),
- * N Iron Guard (a frontal guard answered by a Shigan), M Rokuogan (a shockwave through a 6-block cone). The awakened form: X Black Mane
- * Rush, C Rankyaku: Six Fangs (six blades in a shallow fan, 20 blocks), V Apex Hunt (a steerable 12-block rush, a seize and a throw),
- * B Black Mane Breaker (a 7-block burst), N Afterimage Reversal (a slip to the attacker's side and two Shigan), M Apex Rokuogan (a
- * 10-block lunge into the barrage and a point-blank Rokuogan).
+ * N Iron Guard (a frontal guard answered by a Shigan), M Rokuogan (a shockwave through a 6-block cone). The awakened form's own kit
+ * (HexB1tDev's: Six Styles, Finger Pistol, Sonic Kick, Infinity Drive, Heaven's Demise) is lucci/AwakenedRules'.
  */
 public final class LucciRules {
     private LucciRules() {
@@ -42,12 +40,6 @@ public final class LucciRules {
     public static final int WHEEL_COOL = 220;
     public static final int GUARD_COOL = 280;
     public static final int ROKUOGAN_COOL = 960;
-    public static final int RUSH_COOL = 140;
-    public static final int FANGS_COOL = 220;
-    public static final int HUNT_COOL = 300;
-    public static final int BREAKER_COOL = 300;
-    public static final int REVERSAL_COOL = 320;
-    public static final int APEX_COOL = 1200;
     /** After the form changes, how long before Z is heard again. */
     public static final int FORM_REST = 10;
 
@@ -125,35 +117,6 @@ public final class LucciRules {
     public static final double ROKU_FAR = 0.45;
     public static final double ROKU_THROW = 3.0;
 
-    // ------------------------------------------------------------------------------------------------------ the awakened form
-
-    /** Black Mane Rush: the step in over the first ticks, the punches it tracks the look through before its facing locks. */
-    public static final double RUSH_STEP = 1.5;
-    public static final int RUSH_STEP_TICKS = 4;
-    public static final int RUSH_TRACKED = 4;
-    public static final double RUSH_THROW = 3.0;
-    /** Rankyaku: Six Fangs: three pairs of blades in a shallow fan (degrees off the aim, by kick), 20 blocks. */
-    public static final double FANGS_RANGE = 20.0;
-    public static final double FANGS_WIDTH = 3.5;
-    public static final double[] FANGS_FAN = {-4.0, 4.0, -10.0, 10.0, -16.0, 16.0};
-    /** Apex Hunt: a 12-block rush steered by the look, the seize held in front of the body, the throw. */
-    public static final double HUNT_RANGE = 12.0;
-    public static final double HUNT_SPEED = 1.0;
-    public static final double HUNT_HOLD = 1.5;
-    public static final double HUNT_THROW = 6.0;
-    /** Black Mane Breaker: planted, the snarl's warning, then a burst all round. */
-    public static final double BREAKER_RADIUS = 7.0;
-    public static final double BREAKER_THROW = 3.5;
-    /** Afterimage Reversal: the window, how far to the attacker's side the slip ends. */
-    public static final int REVERSAL_WINDOW = 10;
-    public static final double REVERSAL_SIDE = 1.6;
-    public static final int REVERSAL_WHIFF = 10;
-    /** Apex Rokuogan: the brace (raise_guard), the lunge (10 blocks), the shockwave behind the one caught. */
-    public static final int APEX_BRACE = 14;
-    public static final double APEX_RANGE = 10.0;
-    public static final double APEX_SPEED = 1.1;
-    public static final double APEX_BEHIND = 8.0;
-
     /** A blade's speed (blocks a tick): faster than Storm Leg's 2.2. */
     public static final double BLADE_SPEED = 3.0;
     /** How thick a blade's cut is across its span, besides the body's own half-width. */
@@ -179,18 +142,6 @@ public final class LucciRules {
     public static final float WHEEL_FINAL = 5.0F;
     public static final float GUARD_SHIGAN = 9.0F;
     public static final float ROKU_DAMAGE = 22.0F;
-    public static final float RUSH_PULSE = 3.0F;
-    public static final float RUSH_FINAL = 8.0F;
-    public static final float FANG_DAMAGE = 6.0F;
-    /** Six Fangs never deals more than this to one body, however many of its blades meet it. */
-    public static final float FANGS_CAP = 15.0F;
-    public static final float HUNT_DAMAGE = 14.0F;
-    public static final float BREAKER_DAMAGE = 9.0F;
-    public static final float REVERSAL_DAMAGE = 7.0F;
-    public static final float APEX_PULSE = 2.5F;
-    public static final float APEX_FINAL = 5.0F;
-    public static final float APEX_ROKU = 20.0F;
-    public static final float APEX_WAVE = 14.0F;
     public static final float HAKI = 1.2F;
 
     // ------------------------------------------------------------------------------------------------------ the forms' bodies
@@ -300,11 +251,6 @@ public final class LucciRules {
             return false;
         }
         return off <= Math.max(0.0, distance) * Math.tan(Math.toRadians(half)) + 0.8 + r;
-    }
-
-    /** What one more of Six Fangs' blades deals to a body already dealt {@code dealt}: never past {@link #FANGS_CAP}. */
-    public static float capped(float dealt, float blade) {
-        return Math.max(0.0F, Math.min(blade, FANGS_CAP - dealt));
     }
 
     /** The ticks a blade takes to fly {@code range}. */

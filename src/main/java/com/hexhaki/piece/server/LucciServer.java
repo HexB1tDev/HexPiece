@@ -48,6 +48,8 @@ public final class LucciServer {
     public static final int FORM = 780;
     /** The stride's own modifier on Forge's step height. */
     static final UUID STRIDE = UUID.fromString("8a3c51e6-2f97-4d0b-b1c4-6e0f5d29a713");
+    /** The forms' own modifier on the movement speed. */
+    static final UUID SPEED = UUID.fromString("3e6b9f12-7c4a-4d58-9a21-c5f0e8b37d64");
 
     static final class State {
         int phase;
@@ -207,6 +209,19 @@ public final class LucciServer {
     static void refresh(ServerPlayer player, int phase) {
         ProgressServer.modifier(player, net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), STRIDE, "Neko Neko stride",
             phase == LucciForm.HUMAN ? 0.0 : LucciRules.STEP);
+        // the forms run far faster than the human: the hybrid by 60 percent, the awakened form twice as fast
+        double fast = LucciForm.awakened(phase) || phase == LucciForm.AWAKENING ? com.hexhaki.piece.lucci.AwakenedRules.AWAKENED_SPEED
+            : LucciForm.hybrid(phase) || phase == LucciForm.SHIFT ? com.hexhaki.piece.lucci.AwakenedRules.HYBRID_SPEED : 0.0;
+        net.minecraft.world.entity.ai.attributes.AttributeInstance speed = player.m_21051_(net.minecraft.world.entity.ai.attributes.Attributes.f_22279_);
+        if (speed != null) {
+            if (speed.m_22111_(SPEED) != null) {
+                speed.m_22120_(SPEED);
+            }
+            if (fast > 0.0) {
+                speed.m_22118_(new net.minecraft.world.entity.ai.attributes.AttributeModifier(SPEED, "Neko Neko speed", fast,
+                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.MULTIPLY_TOTAL));
+            }
+        }
         ((Entity) player).m_6210_();
     }
 

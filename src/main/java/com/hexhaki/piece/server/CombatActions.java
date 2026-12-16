@@ -93,6 +93,9 @@ public final class CombatActions {
 
     /** Whether a fruit move may start now: the style's move past its transition point, no style key held. */
     public static boolean fruitMay(ServerPlayer player, long now) {
+        if (Pins.pinned(player, now)) {
+            return false; // held in another's cutscene (server/Pins)
+        }
         long handover = StyleServer.handover(player);
         boolean charging = IronFist.committed(player, now) || SixPowers.busy(player) || SwordServer.committed(player);
         return ActionGate.fruitMay(now, handover < 0 ? -1 : handover, 0, charging);
@@ -102,6 +105,9 @@ public final class CombatActions {
     public static boolean styleMay(ServerPlayer player) {
         if (OpMode.on(player)) {
             return true;
+        }
+        if (Pins.pinned(player, now(player))) {
+            return false; // held in another's cutscene (server/Pins)
         }
         Fruit f = FRUIT.get(player.m_20148_());
         return f == null || ActionGate.styleMay(now(player), f.pressed, f.oldestHold());

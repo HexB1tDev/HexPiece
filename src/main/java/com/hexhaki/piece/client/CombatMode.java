@@ -104,7 +104,8 @@ public final class CombatMode {
      */
     static boolean zoan() {
         return com.hexhaki.piece.client.dragon.DragonClient.selfOut() || com.hexhaki.piece.client.phoenix.PhoenixFx.selfOut()
-            || GearClientState.gearFive;
+            || GearClientState.gearFive || com.hexhaki.piece.client.ushi.UshiFx.selfHybrid()
+            || com.hexhaki.piece.client.lucci.LucciFx.selfPhase() != com.hexhaki.piece.lucci.LucciForm.HUMAN; // any fruit's form: no style
     }
 
     /** 3.5.9: is every power off (the original's bit, server/Powers)? */

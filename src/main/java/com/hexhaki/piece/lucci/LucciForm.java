@@ -135,7 +135,11 @@ public final class LucciForm {
     /** The clips by the names the bake gives them, in the order of their numbers here. */
     public static final String[] CLIPS = {"idle", "walk", "run", "look_around", "raise_guard", "guard_idle", "rankyaku_kick",
         "hit_recoil", "rokuogan", "snarl", "finger_pistol_l", "finger_pistol_r", "finger_pistol_combo", "punch_barrage", "kick_barrage",
-        "pounce_grab_slam", "skid", "hunt_grab_throw", "sidestep"};
+        "pounce_grab_slam", "skid", "hunt_grab_throw", "sidestep",
+        // 6.3.0: HexB1tDev's awakened moves (input/neko_v3): the M1 chain, the held finger barrage, the finger pistol, Infinity Drive and
+        // the ultimate, Heaven's Demise
+        "m1_1_rising_r", "m1_2_cross_l", "m1_3_sweep_r", "m1_4_falling_l", "m1_5_launcher", "x_start", "x_hold", "x_release",
+        "c_finger_pistol", "v_infinity_drive", "b_heavens_demise"};
     public static final int IDLE = 0;
     public static final int WALK = 1;
     public static final int RUN = 2;
@@ -156,12 +160,21 @@ public final class LucciForm {
     public static final int SKID = 16;
     public static final int HUNT_GRAB_THROW = 17;
     public static final int SIDESTEP = 18;
+    /** 6.3.0: the awakened form's own move clips (HexB1tDev's). */
+    public static final int M1_1 = 19;
+    public static final int M1_5 = 23;
+    public static final int X_START = 24;
+    public static final int X_HOLD = 25;
+    public static final int X_RELEASE = 26;
+    public static final int C_FINGER = 27;
+    public static final int INFINITY = 28;
+    public static final int DEMISE = 29;
 
     /** Each clip's length in seconds, the hybrid's and the awakened form's (0: the form has none). */
     static final float[] HYBRID_SECONDS = {3.6F, 1.1F, 0.54F, 2.4F, 0.7F, 2.3F, 1.04F, 0.62F, 1.13F, 1.65F, 0.49F, 0.49F, 0.94F, 1.41F,
-        1.54F, 0.75F, 0.6F, 0.0F, 0.0F};
+        1.54F, 0.75F, 0.6F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F};
     static final float[] AWAKENED_SECONDS = {3.6F, 1.1F, 0.5F, 2.4F, 0.7F, 2.3F, 0.92F, 0.62F, 1.02F, 1.65F, 0.42F, 0.42F, 0.8F, 1.269F,
-        1.386F, 0.0F, 0.6F, 0.9F, 0.35F};
+        1.386F, 0.0F, 0.6F, 0.9F, 0.35F, 0.45F, 0.45F, 0.5F, 0.55F, 0.7F, 0.45F, 0.6F, 0.7F, 4.5F, 3.9F, 14.06F};
 
     /** {@code clip}'s length in ticks in the hybrid ({@code awakened} false) or the awakened form. */
     public static int ticks(int clip, boolean awakened) {
@@ -199,7 +212,7 @@ public final class LucciForm {
     /**
      * The moments the other clips strike on (ticks from their start: read off their poses, tools/preview/LucciPreview --beats): the
      * finger at full reach, the kicking leg's snap across the body, both fists driven forward in the Six King Gun, the snarl's peak
-     * (the warning before Black Mane Breaker), the combo's two fingers, the pounce's paws down, the throw's let go, the slip's end.
+     * (a warning before a burst), the combo's two fingers, the pounce's paws down, the throw's let go, the slip's end.
      */
     public static int fingerAt(boolean awakened) {
         return awakened ? 4 : 5;
@@ -244,7 +257,7 @@ public final class LucciForm {
         /** Where its user looks against the body: down (the game's pitch) and to the left of its facing (degrees). */
         public float look;
         public float turn;
-        /** How much of the idle ribbon is out (0 to 1). */
+        /** How much of the black flame ribbon is out (0 to 1). */
         public float ribbon;
     }
 
@@ -268,12 +281,12 @@ public final class LucciForm {
         }
         if (speed < RUN_FROM - 0.04F) {
             out[1] = 1.0F;
-            return Math.max(0.7F, Math.min(1.6F, speed / WALK_NATURAL));
+            return Math.max(0.7F, Math.min(2.0F, speed / WALK_NATURAL));
         }
         float u = Math.min(1.0F, (speed - (RUN_FROM - 0.04F)) / 0.08F);
         out[1] = 1.0F - u;
         out[2] = u;
-        return u < 0.5F ? Math.max(0.7F, Math.min(1.6F, speed / WALK_NATURAL)) : Math.max(0.75F, Math.min(1.5F, speed / RUN_NATURAL));
+        return u < 0.5F ? Math.max(0.7F, Math.min(2.0F, speed / WALK_NATURAL)) : Math.max(0.75F, Math.min(2.4F, speed / RUN_NATURAL));
     }
 
     /** How much of a move's clip shows {@code ticks} into it: in over 2 ticks, out over its last 4. */
@@ -336,97 +349,14 @@ public final class LucciForm {
         pose.solve();
     }
 
-    // ------------------------------------------------------------------------------------------------------ the head's black flame
-
-    /** The ribbon round the awakened head: its plane this far up the head from the head's joint (model units), its least radius, its
-     * clearance from anything of the body, and how thick a slice of the body is measured round its plane. */
-    public static final float HALO_LIFT = 0.45F;
-    public static final float HALO_LEAST = 0.75F;
-    public static final float HALO_CLEAR = 0.15F;
-    public static final float HALO_BAND = 0.22F;
-
     /**
-     * The radius (model units) the head's ribbon needs to touch nothing of the body: the farthest of the skinned vertices ({@code pos},
-     * model space, the parts' own order) within {@link #HALO_BAND} of the ring's plane through {@code centre} square to {@code up}
-     * (unit), plus {@link #HALO_CLEAR}, never under {@link #HALO_LEAST}. The idle ribbon's parts ("ribbon:") are not body.
+     * The black flame ribbon's presence a tick on (HexB1tDev's ribbon, modelled with the awakened form: always part of it): it unrolls
+     * over {@link #RIBBON_GROW} as the awakened form stands, and goes over {@link #RIBBON_FADE} as it leaves.
      */
-    public static float haloRadius(DragonModel m, float[][] pos, float[] centre, float[] up) {
-        float best = 0.0F;
-        for (int i = 0; i < m.parts.length; i++) {
-            if (pos[i] == null || m.parts[i].name.startsWith("ribbon:")) {
-                continue;
-            }
-            float[] p = pos[i];
-            for (int v = 0; v + 2 < p.length; v += 3) {
-                float dx = p[v] - centre[0];
-                float dy = p[v + 1] - centre[1];
-                float dz = p[v + 2] - centre[2];
-                float h = dx * up[0] + dy * up[1] + dz * up[2];
-                if (h > HALO_BAND || h < -HALO_BAND) {
-                    continue;
-                }
-                float rx = dx - up[0] * h;
-                float ry = dy - up[1] * h;
-                float rz = dz - up[2] * h;
-                best = Math.max(best, rx * rx + ry * ry + rz * rz);
-            }
-        }
-        return Math.max(HALO_LEAST, (float) Math.sqrt(best) + HALO_CLEAR);
-    }
-
-    /**
-     * The ribbon's presence for the radius it needs: whole up to {@link #HALO_MOST}, gone by {@link #HALO_GONE}. When the body itself
-     * fills the ribbon's plane (on all fours the back lies level with the head) it fades away rather than becoming a hoop round the body,
-     * so it never touches it either way.
-     */
-    public static final float HALO_MOST = 1.6F;
-    public static final float HALO_GONE = 2.0F;
-
-    public static float haloAlpha(float radius) {
-        return Math.max(0.0F, Math.min(1.0F, (HALO_GONE - radius) / (HALO_GONE - HALO_MOST)));
-    }
-
-    /** The ribbon's centre and up (model space) from the pose: up the head's own axis from its joint. */
-    public static void haloPlace(DragonModel m, DragonPose pose, float[] centre, float[] up) {
-        int h = m.bone("head");
-        if (h < 0) {
-            centre[0] = 0.0F;
-            centre[1] = 5.8F;
-            centre[2] = 0.0F;
-            up[0] = 0.0F;
-            up[1] = 1.0F;
-            up[2] = 0.0F;
-            return;
-        }
-        float[] g = pose.global;
-        float ux = g[h * 12 + 1];
-        float uy = g[h * 12 + 5];
-        float uz = g[h * 12 + 9];
-        float l = (float) Math.sqrt(ux * ux + uy * uy + uz * uz);
-        if (l < 1.0E-6F) {
-            ux = 0.0F;
-            uy = 1.0F;
-            uz = 0.0F;
-            l = 1.0F;
-        }
-        up[0] = ux / l;
-        up[1] = uy / l;
-        up[2] = uz / l;
-        centre[0] = g[h * 12 + 3] + up[0] * HALO_LIFT;
-        centre[1] = g[h * 12 + 7] + up[1] * HALO_LIFT;
-        centre[2] = g[h * 12 + 11] + up[2] * HALO_LIFT;
-    }
-
-    /**
-     * The idle ribbon's presence a tick on: it comes out once the form has stood idle {@link #RIBBON_AFTER} ticks (6 seconds: within
-     * the five to ten the move list gives), unrolling over {@link #RIBBON_GROW}, and goes over {@link #RIBBON_FADE} once it moves or
-     * fights again.
-     */
-    public static final int RIBBON_AFTER = 120;
-    public static final float RIBBON_GROW = 40.0F;
+    public static final float RIBBON_GROW = 10.0F;
     public static final float RIBBON_FADE = 8.0F;
 
-    public static float ribbon(float presence, int idleTicks) {
-        return idleTicks >= RIBBON_AFTER ? Math.min(1.0F, presence + 1.0F / RIBBON_GROW) : Math.max(0.0F, presence - 1.0F / RIBBON_FADE);
+    public static float ribbon(float presence, boolean awakened) {
+        return awakened ? Math.min(1.0F, presence + 1.0F / RIBBON_GROW) : Math.max(0.0F, presence - 1.0F / RIBBON_FADE);
     }
 }

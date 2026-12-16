@@ -14,6 +14,8 @@ import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.piece.dragon.DragonModel;
 import com.hexhaki.piece.dragon.DragonPose;
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.lucci.AwakenedArt;
+import com.hexhaki.piece.lucci.AwakenedRules;
 import com.hexhaki.piece.lucci.LucciArt;
 import com.hexhaki.piece.lucci.LucciBodies;
 import com.hexhaki.piece.lucci.LucciForm;
@@ -30,8 +32,8 @@ import java.util.Map;
 /**
  * The Neko Neko no Mi, Model: Leopard (Rob Lucci's): the move list's numbers, its kit and names, the forms' changes and bodies, the
  * baked models and their clips' moments (read from the jar just built, as the game reads them), the human's player clips and
- * first-person hands, the blades' and the shockwave's geometry, Six Fangs' cap, the black flame round the awakened head never touching
- * the body, and its effects finite and within the draw budget.
+ * first-person hands, the blades' and the shockwave's geometry, HexB1tDev's ribbon always on the awakened form, the awakened form's own
+ * kit (its chain, holds, cutscene beats and the ultimate's path), and its effects finite and within the draw budget.
  */
 public final class LucciTests {
     static final Path SRC = Path.of("src/main/java/com/hexhaki/piece/");
@@ -48,7 +50,8 @@ public final class LucciTests {
         playerClips();
         hands();
         geometry();
-        halo();
+        ribbon();
+        awakened();
         effects();
         wiring();
         Check.done("LucciTests");
@@ -59,8 +62,7 @@ public final class LucciTests {
         int[][] cools = {{LucciRules.SHIGAN_COOL, 4}, {LucciRules.RANKYAKU_COOL, 7}, {LucciRules.SORU_COOL, 8}, {LucciRules.TEKKAI_COOL, 11},
             {LucciRules.KAMIE_COOL, 13}, {LucciRules.CROSS_COOL, 42}, {LucciRules.BARRAGE_COOL, 8}, {LucciRules.RAKE_COOL, 9},
             {LucciRules.POUNCE_COOL, 14}, {LucciRules.WHEEL_COOL, 11}, {LucciRules.GUARD_COOL, 14}, {LucciRules.ROKUOGAN_COOL, 48},
-            {LucciRules.RUSH_COOL, 7}, {LucciRules.FANGS_COOL, 11}, {LucciRules.HUNT_COOL, 15}, {LucciRules.BREAKER_COOL, 15},
-            {LucciRules.REVERSAL_COOL, 16}, {LucciRules.APEX_COOL, 60}};
+            {AwakenedRules.PISTOL_COOL, 12}, {AwakenedRules.SONIC_COOL, 9}, {AwakenedRules.DRIVE_COOL, 30}, {AwakenedRules.DEMISE_COOL, 120}};
         for (int[] c : cools) {
             Check.that(c[0] == c[1] * 20, "a cooldown of " + c[1] + " s");
         }
@@ -68,24 +70,24 @@ public final class LucciTests {
             && LucciRules.SORU_CANCEL == 8 && LucciRules.TEKKAI_RADIUS == 3.0 && LucciRules.CROSS_RANGE == 22.0, "the human's ranges");
         Check.that(LucciRules.BARRAGE_REACH == 4.0 && LucciRules.RAKE_RANGE == 16.0 && LucciRules.POUNCE_RANGE == 9.0
             && LucciRules.WHEEL_REACH == 5.0 && LucciRules.GUARD_HOLD == 20 && LucciRules.ROKU_REACH == 6.0, "the hybrid's ranges");
-        Check.that(LucciRules.FANGS_RANGE == 20.0 && LucciRules.HUNT_RANGE == 12.0 && LucciRules.BREAKER_RADIUS == 7.0
-            && LucciRules.APEX_RANGE == 10.0, "the awakened form's ranges");
-        Check.that(LucciRules.FANGS_FAN.length == 6 && LucciRules.FANGS_FAN[0] == -LucciRules.FANGS_FAN[1]
-            && LucciRules.FANGS_FAN[2] == -LucciRules.FANGS_FAN[3] && LucciRules.FANGS_FAN[4] == -LucciRules.FANGS_FAN[5]
-            && Math.abs(LucciRules.FANGS_FAN[5]) <= 20.0, "Six Fangs: three pairs in a shallow fan");
+        Check.that(AwakenedRules.SONIC_RANGE >= 30.0 && AwakenedRules.DRIVE_RANGE >= 20.0 && AwakenedRules.DEMISE_RANGE >= 20.0
+            && AwakenedRules.SIX_REACH > LucciRules.MELEE * 0.8, "the awakened form's ranges");
         // the leopard's blades far bigger and faster than the Six Powers' Storm Leg
         Check.that(LucciRules.RANKYAKU_WIDTH >= Rankyaku.WIDTH_LEAST * 1.6 && LucciRules.CROSS_WIDTH >= Rankyaku.WIDTH_LEAST * 2.5
-            && LucciRules.RAKE_WIDTH >= Rankyaku.WIDTH_MOST && LucciRules.FANGS_WIDTH > Rankyaku.WIDTH_LEAST
+            && LucciRules.RAKE_WIDTH >= Rankyaku.WIDTH_MOST
             && LucciRules.BLADE_SPEED > Rankyaku.SPEED, "the leopard's blades bigger and faster than Storm Leg's");
-        Check.that(LucciRules.APEX_COOL > LucciRules.ROKUOGAN_COOL && LucciRules.ROKU_DAMAGE >= LucciRules.BREAKER_DAMAGE * 2,
-            "the ultimates the strongest and slowest to come back; Black Mane Breaker a get-off-me, not the hardest blow");
-        Check.that(LucciRules.BARRAGE_PULSE * 3 + LucciRules.BARRAGE_FINAL <= 16.0F && LucciRules.RUSH_PULSE * 3 + LucciRules.RUSH_FINAL <= 18.0F,
-            "the barrages' budget is their pulses and final together");
+        Check.that(AwakenedRules.DEMISE_COOL > LucciRules.ROKUOGAN_COOL && AwakenedRules.DEMISE_COOL > AwakenedRules.DRIVE_COOL * 3
+            && AwakenedRules.demiseTotal() > AwakenedRules.driveTotal() && AwakenedRules.demiseTotal() > LucciRules.ROKU_DAMAGE * 2,
+            "Heaven's Demise the ultimate: the strongest of all and the slowest to come back by far");
+        Check.that(LucciRules.BARRAGE_PULSE * 3 + LucciRules.BARRAGE_FINAL <= 16.0F, "the barrage's budget is its pulses and final together");
+        Check.that(AwakenedRules.HYBRID_SPEED >= 0.5 && AwakenedRules.AWAKENED_SPEED > AwakenedRules.HYBRID_SPEED,
+            "both forms run far faster than the human, the awakened form fastest");
     }
 
     static void kit() throws Exception {
-        Check.that(LucciKit.HUMAN.size() == 8 && LucciKit.HYBRID.size() == 8 && LucciKit.AWAKENED.size() == 7 && LucciKit.MOVES.size() == 20,
-            "the kit: Z and six keys in each of the three forms, the Awakening (Z held) listed where it can be held from");
+        Check.that(LucciKit.HUMAN.size() == 8 && LucciKit.HYBRID.size() == 8 && LucciKit.AWAKENED.size() == 6 && LucciKit.MOVES.size() == 19,
+            "the kit: Z and six keys in the human and the hybrid, the Awakening (Z held) listed where it can be held from; the awakened"
+                + " form's own five");
         // the Awakening is the last thing the fruit's leveling unlocks: it needs more Fruit points than every other move
         com.hexhaki.piece.progress.ProgressConfig config = new com.hexhaki.piece.progress.ProgressConfig();
         int awaken = config.fruitPoints("NEKO", LucciKit.AWAKEN.name(), LucciKit.AWAKEN.key());
@@ -101,11 +103,18 @@ public final class LucciTests {
         Check.that(config.fruitPoints("NEKO", LucciKit.AWAKEN.name(), LucciKit.AWAKEN.key()) > config.keys.get("M"),
             "a lower Awakening setting never brings it before any other move");
         String[] keys = {"[Z]", "[X]", "[C]", "[V]", "[B]", "[N]", "[M]"};
-        for (List<FruitMove> form : List.of(LucciKit.HUMAN, LucciKit.HYBRID, LucciKit.AWAKENED)) {
+        for (List<FruitMove> form : List.of(LucciKit.HUMAN, LucciKit.HYBRID)) {
             for (int i = 0; i < keys.length; i++) {
                 Check.that(form.get(i).key().equals(keys[i]), "each form's keys in order: " + form.get(i).name() + " on " + keys[i]);
             }
         }
+        String[] awake = {"[Z]", "[LMB]", "[X] hold", "[C]", "[V]", "[B]"};
+        for (int i = 0; i < awake.length; i++) {
+            Check.that(LucciKit.AWAKENED.get(i).key().equals(awake[i]), "the awakened form's keys (HexB1tDev's): " + LucciKit.AWAKENED.get(i)
+                .name() + " on " + awake[i]);
+        }
+        Check.that(LucciKit.PISTOL.hold() && LucciKit.key(LucciKit.PISTOL.slot()) == 0 && LucciKit.key(LucciKit.DEMISE.slot()) == 3,
+            "Finger Pistol held on X, Heaven's Demise on B");
         Check.that(LucciKit.key(com.hexhaki.piece.server.SoruKit.N_SLOT) == 4 && LucciKit.key(com.hexhaki.piece.server.SoruKit.M_SLOT) == 5
             && LucciKit.key(LucciKit.SHIGAN.slot()) == 0 && LucciKit.key(LucciKit.TEKKAI.slot()) == 3, "the six keys read off their abilities");
         java.util.Set<String> ids = new java.util.HashSet<>();
@@ -315,12 +324,6 @@ public final class LucciTests {
             && LucciRules.falloff(3.0, 6.0) < 1.0, "Rokuogan: all of it point-blank, less further out");
         Check.that(LucciRules.inCone(3.0, 1.0, 6.0, 30.0, 0.3) && !LucciRules.inCone(3.0, 4.0, 6.0, 30.0, 0.3)
             && !LucciRules.inCone(7.5, 0.0, 6.0, 30.0, 0.3) && !LucciRules.inCone(-1.0, 0.0, 6.0, 30.0, 0.3), "the cone, and nothing behind it");
-        float dealt = 0.0F;
-        for (int i = 0; i < 6; i++) {
-            dealt += LucciRules.capped(dealt, LucciRules.FANG_DAMAGE);
-        }
-        Check.that(dealt <= LucciRules.FANGS_CAP + 1.0E-4F && dealt > LucciRules.FANG_DAMAGE * 2.0F,
-            "Six Fangs: point-blank, six blades never deal more than the cap: " + dealt);
         Check.that(LucciRules.front(0, 1, 0, 0, 0.2, 3.0) && !LucciRules.front(0, 1, 0, 0, 0.0, -3.0), "Iron Guard: the front, not behind");
         Check.that(LucciRules.inArc(LucciRules.bearing(1.0, 3.0, 0.0, 1.0), 3.0, 5.0, 65.0)
             && !LucciRules.inArc(LucciRules.bearing(0.0, -3.0, 0.0, 1.0), 3.0, 5.0, 65.0), "Fang Wheel: in front, never behind");
@@ -328,61 +331,118 @@ public final class LucciTests {
             && LucciRules.flight(LucciRules.CROSS_RANGE) * LucciRules.BLADE_SPEED >= LucciRules.CROSS_RANGE, "the rushes and blades go the whole way");
     }
 
-    /** The black flame round the awakened head never touches the body: every vertex in its plane's band inside it, by a margin. */
-    static void halo() throws Exception {
+    /**
+     * HexB1tDev's black flame ribbon (modelled with the awakened form, looping from the back of the head round over it and down the
+     * shoulder): always part of the awakened form, never an idle extra, and no ring of flame laid round the head in its place.
+     */
+    static void ribbon() throws Exception {
         DragonModel m = read("awakened");
-        float[] centre = new float[3];
-        float[] up = new float[3];
-        int[] clips = {LucciForm.IDLE, LucciForm.RUN, LucciForm.PUNCH_BARRAGE, LucciForm.ROKUOGAN, LucciForm.SNARL, LucciForm.KICK_BARRAGE,
-            LucciForm.HUNT_GRAB_THROW, LucciForm.RAISE_GUARD};
-        for (int clip : clips) {
-            for (float at : new float[] {2.0F, 8.0F, 14.0F}) {
-                DragonPose pose = new DragonPose(m);
-                LucciForm.Motion mo = new LucciForm.Motion();
-                if (clip == LucciForm.RUN) {
-                    mo.gaits[0] = 0.0F;
-                    mo.gaits[2] = 1.0F;
-                    mo.cycle = at / 20.0F;
-                } else if (clip != LucciForm.IDLE) {
-                    mo.action = clip;
-                    mo.actionTicks = at;
-                    mo.actionWeight = 1.0F;
-                }
-                LucciForm.pose(m, pose, mo, at / 20.0F);
-                float[][] pos = new float[m.parts.length][];
-                for (int i = 0; i < m.parts.length; i++) {
-                    pos[i] = new float[m.parts[i].vertices() * 3];
-                    pose.skin(m.parts[i], pos[i], new float[m.parts[i].vertices() * 3]);
-                }
-                LucciForm.haloPlace(m, pose, centre, up);
-                float r = LucciForm.haloRadius(m, pos, centre, up);
-                double closest = Double.MAX_VALUE;
-                for (int i = 0; i < m.parts.length; i++) {
-                    if (m.parts[i].name.startsWith("ribbon:")) {
-                        continue;
-                    }
-                    for (int v = 0; v + 2 < pos[i].length; v += 3) {
-                        float dx = pos[i][v] - centre[0];
-                        float dy = pos[i][v + 1] - centre[1];
-                        float dz = pos[i][v + 2] - centre[2];
-                        float h = dx * up[0] + dy * up[1] + dz * up[2];
-                        if (Math.abs(h) > LucciForm.HALO_BAND) {
-                            continue;
-                        }
-                        double rr = Math.sqrt(Math.max(0.0, dx * dx + dy * dy + dz * dz - h * h));
-                        closest = Math.min(closest, r - rr);
-                    }
-                }
-                Check.that(closest >= LucciForm.HALO_CLEAR - 1.0E-4, "the head's black flame clears the body (" + LucciForm.CLIPS[clip] + " at "
-                    + at + "): " + closest);
-                Check.that(r <= LucciForm.HALO_MOST || LucciForm.haloAlpha(r) < 1.0F, "a ribbon round the head, never a hoop round the body: "
-                    + LucciForm.CLIPS[clip] + " " + r);
-                Check.that(LucciForm.haloAlpha(r) == 0.0F || r < LucciForm.HALO_GONE, "past its widest it is not drawn at all");
-                if (clip == LucciForm.IDLE || clip == LucciForm.SNARL) {
-                    Check.that(LucciForm.haloAlpha(r) == 1.0F, "standing, the ribbon is whole round the head: " + r);
+        int parts = 0;
+        for (DragonModel.Part part : m.parts) {
+            parts += part.name.startsWith("ribbon:") ? 1 : 0;
+        }
+        Check.that(parts >= 20, "the awakened form carries its ribbon: " + parts + " parts");
+        float r = 0.0F;
+        for (int t = 0; t < 12; t++) {
+            r = LucciForm.ribbon(r, true);
+        }
+        Check.that(r == 1.0F, "the ribbon whole within moments of the awakened form, idle or fighting");
+        for (int t = 0; t < 12; t++) {
+            r = LucciForm.ribbon(r, false);
+        }
+        Check.that(r == 0.0F, "and gone with it");
+        String art = Files.readString(SRC.resolve("lucci/LucciArt.java"));
+        String form = Files.readString(SRC.resolve("lucci/LucciForm.java"));
+        String fx = Files.readString(SRC.resolve("client/lucci/LucciFx.java"));
+        Check.that(!art.contains("static void halo(") && !form.contains("HALO_") && !fx.contains("halo"), "no ring of flame round the head");
+        Check.that(fx.contains("LucciForm.ribbon(e.ribbon, e.phase == LucciForm.AWAKENED)"), "the ribbon follows the awakened form alone");
+        DragonPose pose = new DragonPose(m);
+        LucciForm.Motion mo = new LucciForm.Motion();
+        mo.ribbon = 1.0F;
+        LucciForm.pose(m, pose, mo, 0.5F);
+        float top = -1.0E9F;
+        float[] o = new float[3];
+        pose.origin(m.bone("head"), o);
+        float head = o[1];
+        for (DragonModel.Part part : m.parts) {
+            if (part.name.startsWith("ribbon:")) {
+                float[] pos = new float[part.vertices() * 3];
+                pose.skin(part, pos, new float[part.vertices() * 3]);
+                for (int v = 1; v < pos.length; v += 3) {
+                    top = Math.max(top, pos[v]);
                 }
             }
         }
+        Check.that(top > head, "the ribbon loops up over the head: " + top + " over " + head);
+    }
+
+    /** A bone's place (model units) {@code ticks} into {@code clip} of the awakened form. */
+    static float[] at(DragonModel m, int clip, float ticks, String bone) {
+        DragonPose pose = new DragonPose(m);
+        LucciForm.Motion mo = new LucciForm.Motion();
+        mo.action = clip;
+        mo.actionTicks = ticks;
+        mo.actionWeight = 1.0F;
+        LucciForm.pose(m, pose, mo, 0.0F);
+        float[] o = new float[3];
+        pose.origin(m.bone(bone), o);
+        return o;
+    }
+
+    /** HexB1tDev's awakened kit: the chain, the holds, the cutscenes' beats inside their clips, the ultimate's path. */
+    static void awakened() throws Exception {
+        Check.that(AwakenedRules.click(-1, 0) == AwakenedRules.SIX_START && AwakenedRules.click(0, 2) == AwakenedRules.SIX_QUEUE
+            && AwakenedRules.click(0, AwakenedRules.SIX_END[0] + 2) == AwakenedRules.SIX_NEXT
+            && AwakenedRules.click(0, AwakenedRules.SIX_END[0] + AwakenedRules.SIX_WINDOW + 5) == AwakenedRules.SIX_START
+            && AwakenedRules.click(4, AwakenedRules.SIX_END[4]) == AwakenedRules.SIX_NONE
+            && AwakenedRules.click(4, AwakenedRules.SIX_END[4] + AwakenedRules.SIX_REST) == AwakenedRules.SIX_START, "Six Styles' chain");
+        DragonModel m = read("awakened");
+        for (int i = 0; i < 5; i++) {
+            int clip = LucciForm.M1_1 + i;
+            Check.that(AwakenedRules.SIX_AT[i] < AwakenedRules.SIX_END[i] && AwakenedRules.SIX_END[i] <= LucciForm.ticks(clip, true),
+                "each blow lands within its clip: " + LucciForm.CLIPS[clip]);
+            String hand = i % 2 == 0 ? "hand_r" : "hand_l";
+            float[] rest = at(m, clip, 0.0F, hand);
+            float[] hit = at(m, clip, AwakenedRules.SIX_AT[i], hand);
+            float s = LucciForm.SCALE;
+            Check.that(Math.abs(hit[2] - rest[2]) * s > 0.4F || (hit[1] - rest[1]) * s > 0.6F, "the " + LucciForm.CLIPS[clip]
+                + " hand is thrown out at the hit: " + (hit[2] - rest[2]) * s + ", " + (hit[1] - rest[1]) * s);
+        }
+        Check.that(AwakenedRules.PISTOL_OPEN == LucciForm.ticks(LucciForm.X_START, true) && AwakenedRules.PISTOL_RELEASE == LucciForm.ticks(
+            LucciForm.X_RELEASE, true) && AwakenedRules.PISTOL_FINAL_AT < AwakenedRules.PISTOL_RELEASE, "Finger Pistol's opening, loop and thrust");
+        Check.that(AwakenedRules.DRIVE_LENGTH == LucciForm.ticks(LucciForm.INFINITY, true) && AwakenedRules.DEMISE_LENGTH == LucciForm.ticks(
+            LucciForm.DEMISE, true), "the cutscenes as long as HexB1tDev's clips");
+        int last = AwakenedRules.DRIVE_DASH;
+        for (int[] beats : new int[][] {AwakenedRules.DRIVE_JABS, AwakenedRules.DRIVE_SIDES, {AwakenedRules.DRIVE_SLAM}}) {
+            for (int b : beats) {
+                Check.that(b > last && b < AwakenedRules.DRIVE_LENGTH, "Infinity Drive's beats in order within its clip: " + b);
+                last = b;
+            }
+        }
+        last = AwakenedRules.DEMISE_LAUNCH;
+        for (int b : AwakenedRules.DEMISE_STRIKES) {
+            Check.that(b > last && b < AwakenedRules.DEMISE_TOP, "the Sky Walk's blows in order before the top: " + b);
+            float[] root = at(m, LucciForm.DEMISE, b, "root");
+            Check.that(root[1] * LucciForm.SCALE > 1.2F, "the Sky Walk's blow at " + b + " is thrown in the air: " + root[1] * LucciForm.SCALE);
+            last = b;
+        }
+        Check.that(AwakenedRules.DEMISE_TOP < AwakenedRules.DEMISE_DIVE && AwakenedRules.DEMISE_DIVE < AwakenedRules.DEMISE_IMPACT
+            && AwakenedRules.DEMISE_IMPACT < AwakenedRules.DEMISE_HELD && AwakenedRules.DEMISE_HELD < AwakenedRules.DEMISE_LENGTH, "the ultimate's acts");
+        float[] top = at(m, LucciForm.DEMISE, AwakenedRules.DEMISE_TOP + 20, "root");
+        float[] down = at(m, LucciForm.DEMISE, AwakenedRules.DEMISE_IMPACT + 2, "root");
+        Check.that(top[1] * LucciForm.SCALE > 6.0F && Math.abs(down[1] * LucciForm.SCALE) < 0.3F, "the clip hangs high at the top and is down"
+            + " by the impact: " + top[1] * LucciForm.SCALE + ", " + down[1] * LucciForm.SCALE);
+        double[] prev = AwakenedRules.demiseHold(0);
+        for (int t = 1; t <= AwakenedRules.DEMISE_LENGTH; t++) {
+            double[] h = AwakenedRules.demiseHold(t);
+            double step = Math.hypot(h[0] - prev[0], h[1] - prev[1]);
+            Check.that(step < 0.8, "the one caught moves smoothly at tick " + t + ": " + step);
+            prev = h;
+        }
+        double[] hang = AwakenedRules.demiseHold(AwakenedRules.DEMISE_TOP + 20);
+        Check.that(hang[1] + 1.8 < top[1] * LucciForm.SCALE + 0.6 && hang[1] > 5.0, "hung just under the user at the top of the sky");
+        Check.that(AwakenedRules.demiseHold(AwakenedRules.DEMISE_IMPACT)[1] == 0.0 && AwakenedRules.demiseHold(0)[0] == AwakenedRules.STAND,
+            "taken where it stands, driven into the ground");
     }
 
     static void effects() {
@@ -401,18 +461,51 @@ public final class LucciTests {
             LucciArt.fang(sink, 0, 1.5, 4 + age, 0, 0, 1, -1, 0, 0, LucciRules.RAKE_WIDTH, age, 0.0, false, true, 3);
             LucciArt.fang(sink, 0, 1.5, 4 + age, 0, 0, 1, -0.8, 0.6, 0, LucciRules.CROSS_WIDTH, age, 0.0, true, false, 4);
             LucciArt.cone(sink, 0, 2, 1, 0, 0, 1, LucciRules.ROKU_REACH, LucciRules.ROKU_HALF, age, true, 5);
-            LucciArt.burst(sink, 0, 0, 0, LucciRules.BREAKER_RADIUS, age, 6);
             LucciArt.afterimage(sink, 1, 0, 0, LucciRules.AWAKENED_HEIGHT, 1, 0, age, 7);
-            LucciArt.halo(sink, 0, 3, 0, 0, 1, 0, 0.6, age / 20.0, 1.0, 8);
             peak = Math.max(peak, count[0]);
         }
+        // the awakened kit: each effect within the budget on its own, and the busiest moment of the ultimate (the ground struck, the
+        // pillar burning away, the last of the Sky Walk's crescents) together
+        long most = 0;
+        long ult = 0;
+        for (int k = 0; k < 9; k++) {
+            for (double age = 0.0; age <= 80.0; age += 0.5) {
+                count[0] = 0;
+                switch (k) {
+                    case 0 -> AwakenedArt.six(sink, 0, 1.6, 6, 0, 0, 1, 4, age, 1);
+                    case 1 -> AwakenedArt.jab(sink, 0, 1.6, 6, 0, 0, 1, age, 2);
+                    case 2 -> AwakenedArt.thrust(sink, 0, 1.6, 6, 0, 0, 1, age, 3);
+                    case 3 -> AwakenedArt.blast(sink, 0, 1.4, 6, AwakenedRules.SONIC_RADIUS, age, 4);
+                    case 4 -> AwakenedArt.bolt(sink, 0, 1.6, 6, 0, 0, 1, age, 0.0, 5);
+                    case 5 -> AwakenedArt.starburst(sink, 0, 1.2, 6, age, 6);
+                    case 6 -> AwakenedArt.orb(sink, 0, 1.2, 6, age, 7);
+                    case 7 -> AwakenedArt.demise(sink, 0, 0, 8, age, 9);
+                    default -> {
+                        AwakenedArt.demise(sink, 0, 0, 8, age, 9);
+                        AwakenedArt.pillar(sink, 0, 9, 8, 0, 0, 8, age + 20.0, age, 8);
+                        AwakenedArt.strike(sink, 0, 5, 7, 0.7, 0, 0.7, age, 7);
+                    }
+                }
+                if (k < 8) {
+                    most = Math.max(most, count[0]);
+                } else {
+                    ult = Math.max(ult, count[0]);
+                }
+            }
+        }
+        Check.that(most > 500 && most < 9000, "each of the awakened kit's effects within the budget: " + most + " quads at most");
+        Check.that(ult < 14000, "the ultimate's busiest moment within the budget: " + ult + " quads");
         FireMesh.palette(FireMesh.BAND);
         Check.that(finite[0], "every effect's geometry finite");
         Check.that(peak > 100 && peak < 12000, "the leopard's effects at once within the budget: " + peak + " quads");
         count[0] = 0;
         LucciArt.cone(sink, 0, 0, 0, 0, 0, 1, 6, 30, LucciArt.CONE_LIFE + 1, false, 1);
-        LucciArt.burst(sink, 0, 0, 0, 7, LucciArt.BURST_LIFE + 1, 1);
         LucciArt.fang(sink, 0, 0, 0, 0, 0, 1, -1, 0, 0, 4, 3, 1.0, false, true, 1);
+        AwakenedArt.six(sink, 0, 0, 0, 0, 0, 1, 4, AwakenedArt.TUNNEL_LIFE + 1, 1);
+        AwakenedArt.blast(sink, 0, 0, 0, 3, AwakenedArt.BOLT_BURST_LIFE + 1, 1);
+        AwakenedArt.starburst(sink, 0, 0, 0, AwakenedArt.STAR_LIFE + 1, 1);
+        AwakenedArt.demise(sink, 0, 0, 0, AwakenedArt.BLAST_LIFE + 1, 1);
+        AwakenedArt.pillar(sink, 0, 9, 0, 0, 0, 0, 40, AwakenedArt.PILLAR_LIFE + 1, 1);
         Check.that(count[0] == 0, "nothing drawn past an effect's life");
     }
 
@@ -433,6 +526,22 @@ public final class LucciTests {
         Check.that(com.hexhaki.piece.server.LucciServer.FORM == 780 && com.hexhaki.piece.server.LucciMoves.LAUNCH < 800, "its messages within 780 to 799");
         String fx = Files.readString(SRC.resolve("client/lucci/LucciFx.java"));
         Check.that(fx.contains("LucciArt.fang(") && !fx.contains("SixArt.blade("), "its blades are its own, never the old crescent");
+        String awake = Files.readString(SRC.resolve("server/AwakenedMoves.java"));
+        Check.that(awake.contains("BossGuard.immovable(body)") && awake.contains("CrowdControl.allow(") && awake.contains("Pins.pin(")
+            && awake.contains("ConquerorAura.exploded(") && awake.contains("ItoMoves.lightning(") && !awake.contains("piece.client."),
+            "the awakened kit: the guard at every hold, the one caught pinned, the Conqueror's lightning, no client class");
+        Check.that(awake.contains("No target in range"), "Infinity Drive and Heaven's Demise need a foe in sight");
+        String gate = Files.readString(SRC.resolve("server/CombatActions.java"));
+        Check.that(gate.contains("Pins.pinned(player, now)") && gate.contains("Pins.pinned(player, now(player))"),
+            "one caught in a cutscene uses no power and no style");
+        Check.that(com.hexhaki.piece.server.AwakenedMoves.AWAKE >= 793 && com.hexhaki.piece.server.AwakenedMoves.SCENE < 800,
+            "the awakened kit's messages within 780 to 799");
+        String afx = Files.readString(SRC.resolve("client/lucci/AwakenedFx.java"));
+        Check.that(afx.contains("AwakenedArt.trail(") && afx.contains("CameraType.THIRD_PERSON_BACK") && fx.contains("AwakenedFx.accept("),
+            "the cutscenes filmed in the third person, their trails drawn off the clip");
+        String mode = Files.readString(SRC.resolve("client/CombatMode.java"));
+        Check.that(mode.contains("LucciFx.selfPhase() != com.hexhaki.piece.lucci.LucciForm.HUMAN") && mode.contains("UshiFx.selfHybrid()"),
+            "in any fruit's form the style tab is locked");
         String build = Files.readString(Path.of("build.py"));
         Check.that(build.contains("EXPECTED_NEKO_SHA256") && build.contains("LucciForm") == false && build.contains("NekoKit|NekoMoves")
             == false && build.contains("Neko(Kit|Moves|Server|Fx|Client)"), "the build bans only the old Leopard's remains");

@@ -134,7 +134,12 @@ public final class LucciPreview {
         DragonPreview.Raster r = new DragonPreview.Raster(DragonPreview.W * DragonPreview.SS, DragonPreview.H * DragonPreview.SS, eye, target);
         DragonPreview.texture = atlas;
         r.ground(0.0);
-        r.figure(2.6, 0.0, 0.0);
+        if (halves.length > 2) {
+            String[] t = halves[2].split(",");
+            r.figure(0.0, Double.parseDouble(t[1]), Double.parseDouble(t[0])); // the one caught: forward, up
+        } else {
+            r.figure(2.6, 0.0, 0.0);
+        }
         boolean noForm = halves.length > 1 && halves[1].startsWith("human");
         for (int i = 0; i < m.parts.length && !noForm; i++) {
             DragonModel.Part part = m.parts[i];

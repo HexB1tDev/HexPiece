@@ -73,8 +73,8 @@ public final class FruitEnergy {
             // 6.2.8: the Neko Neko no Mi's (the human's, the hybrid's, the awakened form's)
             {"lucci_shigan", "15"}, {"lucci_rankyaku", "25"}, {"lucci_soru", "15"}, {"lucci_tekkai", "25"}, {"lucci_kamie", "25"},
             {"lucci_cross", "50"}, {"lucci_barrage", "25"}, {"lucci_rake", "30"}, {"lucci_pounce", "35"}, {"lucci_wheel", "30"},
-            {"lucci_guard", "25"}, {"lucci_rokuogan", "55"}, {"lucci_rush", "25"}, {"lucci_fangs", "35"}, {"lucci_hunt", "40"},
-            {"lucci_breaker", "40"}, {"lucci_reversal", "30"}, {"lucci_apex", "65"},
+            {"lucci_guard", "25"}, {"lucci_rokuogan", "55"}, {"lucci_pistol", "35"}, {"lucci_sonic", "35"}, {"lucci_drive", "55"},
+            {"lucci_demise", "90"},
             {"soru_beam", "10"}, {"soru_barrage", "25"}, {"soru_pocus", "40"}, {"soru_heavenly", "35"}, {"soru_ride", "8"}, {"soru_ride_storm", "30"}, {"soru_blitz", "40"}, {"soru_napoleon", "0"}, {"soru_ikoku", "30"}, {"soru_maser", "50"},
         };
         for (String[] c : costs) {

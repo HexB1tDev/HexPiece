@@ -1,0 +1,201 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece.lucci;
+
+/**
+ * The awakened leopard's own kit (6.3.0, HexB1tDev's clips in input/neko_v3), pure numbers and paths for server/LucciMoves and the
+ * tests. M1 Six Styles: a chain of five blows (the last one launching); X Finger Pistol held: a barrage of finger jabs that drags
+ * whoever it catches along, let go into a heavy finishing thrust; C Sonic Kick: one kick throws a bolt of compressed air that bursts on
+ * the first body or wall it meets; V Infinity Drive: on a foe in sight, a dash in, a barrage, blows from every side and a slam that
+ * throws it away; B Heaven's Demise (the ultimate): on a foe in sight, the foe thrown up, struck from every side by a Sky Walk climbing
+ * round it, then driven down into the ground from the top of the sky. Through Infinity Drive and Heaven's Demise the one caught can
+ * neither move nor use a power (server/Pins). Every timing below is a tick of HexB1tDev's own clips (LucciForm's AWAKENED_SECONDS).
+ */
+public final class AwakenedRules {
+    private AwakenedRules() {
+    }
+
+    // ------------------------------------------------------------------------------------------------------ cooldowns (ticks)
+
+    public static final int PISTOL_COOL = 240;
+    public static final int SONIC_COOL = 180;
+    public static final int DRIVE_COOL = 600;
+    /** The ultimate's: two minutes. */
+    public static final int DEMISE_COOL = 2400;
+    /** The rest after the chain's fifth blow before a new chain. */
+    public static final int SIX_REST = 12;
+
+    // ------------------------------------------------------------------------------------------------------ M1: Six Styles
+
+    /** The chain's five clips (LucciForm.M1_1 on) land at these ticks of each and end at these. */
+    public static final int[] SIX_AT = {4, 5, 5, 6, 7};
+    public static final int[] SIX_END = {9, 9, 10, 11, 14};
+    /** A click this long after a blow's end still carries the chain on; later, it begins again. */
+    public static final int SIX_WINDOW = 10;
+    public static final double SIX_REACH = 4.5;
+    public static final double SIX_ARC = 60.0;
+    public static final float[] SIX_DAMAGE = {4.5F, 4.5F, 5.0F, 5.5F, 8.0F};
+    /** The fifth blow's launch: up and back (blocks a tick). */
+    public static final double SIX_LIFT = 0.95;
+    public static final double SIX_BACK = 0.75;
+
+    /** What a click does. */
+    public static final int SIX_START = 0;
+    public static final int SIX_NEXT = 1;
+    public static final int SIX_QUEUE = 2;
+    public static final int SIX_NONE = 3;
+
+    /**
+     * A click {@code elapsed} ticks into the chain's {@code step} (0 to 4; -1: no chain): queued while a blow is still being thrown, the
+     * next blow once it has landed and within its window, the chain begun again after, nothing while the fifth one's rest runs.
+     */
+    public static int click(int step, long elapsed) {
+        if (step < 0) {
+            return SIX_START;
+        }
+        int end = SIX_END[step];
+        if (step == SIX_END.length - 1) {
+            return elapsed < end + SIX_REST ? SIX_NONE : SIX_START;
+        }
+        if (elapsed < end) {
+            return SIX_QUEUE;
+        }
+        return elapsed <= end + SIX_WINDOW ? SIX_NEXT : SIX_START;
+    }
+
+    // ------------------------------------------------------------------------------------------------------ X: Finger Pistol
+
+    /** Held up to this long (ticks) after its opening (x_start), then let go on its own. */
+    public static final int PISTOL_MOST = 70;
+    /** x_start's length, then x_hold loops; x_release's finishing thrust lands at this tick of it. */
+    public static final int PISTOL_OPEN = 9;
+    public static final int PISTOL_FINAL_AT = 4;
+    public static final int PISTOL_RELEASE = 14;
+    /** A jab every this many ticks while held (x_hold throws a finger every two). */
+    public static final int PISTOL_EVERY = 2;
+    public static final double PISTOL_REACH = 3.6;
+    public static final double PISTOL_HALF = 1.3;
+    /** Where the ones caught are held (blocks in front of the chest) and how fast the user walks them along (blocks a tick). */
+    public static final double PISTOL_HOLD = 1.7;
+    public static final double PISTOL_STEP = 0.16;
+    public static final float PISTOL_JAB = 0.7F;
+    public static final float PISTOL_FINAL = 13.0F;
+    public static final double PISTOL_THROW = 9.0;
+
+    // ------------------------------------------------------------------------------------------------------ C: Sonic Kick
+
+    public static final double SONIC_RANGE = 34.0;
+    public static final double SONIC_SPEED = 2.4;
+    /** The bolt's reach round its line, the burst's radius. */
+    public static final double SONIC_HALF = 0.9;
+    public static final double SONIC_RADIUS = 3.6;
+    public static final float SONIC_DAMAGE = 12.0F;
+    public static final float SONIC_BLAST = 9.0F;
+    public static final double SONIC_THROW = 6.0;
+    /** The kick lands (the bolt leaves) at this tick of the kick's clip. */
+    public static final int SONIC_AT = 7;
+
+    /** The ticks a bolt takes to fly {@code range}. */
+    public static int sonicFlight(double range) {
+        return Math.max(1, (int) Math.ceil(range / SONIC_SPEED));
+    }
+
+    // ------------------------------------------------------------------------------------------------------ V: Infinity Drive
+
+    /** A foe must be this near along the look to be taken. */
+    public static final double DRIVE_RANGE = 26.0;
+    /** Where the user stands before the one caught (its middle this far ahead of the user's feet). */
+    public static final double STAND = 2.0;
+    /** The dash in at this tick of the clip, the barrage's jabs, the blows from every side, the slam. */
+    public static final int DRIVE_DASH = 13;
+    public static final int[] DRIVE_JABS = {18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42};
+    public static final int[] DRIVE_SIDES = {45, 48, 51, 54};
+    public static final int DRIVE_SLAM = 59;
+    public static final int DRIVE_LENGTH = 78;
+    public static final float DRIVE_JAB = 1.0F;
+    public static final float DRIVE_SIDE = 2.0F;
+    public static final float DRIVE_FINAL = 14.0F;
+    public static final double DRIVE_THROW = 8.0;
+
+    // ------------------------------------------------------------------------------------------------------ B: Heaven's Demise
+
+    public static final double DEMISE_RANGE = 26.0;
+    public static final int DEMISE_DASH = 13;
+    /** The opening blow, the uppercut that throws the foe up, the leap after it. */
+    public static final int DEMISE_OPEN = 18;
+    public static final int DEMISE_LAUNCH = 24;
+    public static final int DEMISE_LEAP = 50;
+    /** The Sky Walk's blows: each where the climb turns in the air (the clip's own turns). */
+    public static final int[] DEMISE_STRIKES = {57, 68, 73, 76, 81, 84, 91, 96, 99, 104, 107, 112, 115, 120, 127, 132};
+    /** The top of the sky (hands raised), the dive and the ground struck. */
+    public static final int DEMISE_TOP = 160;
+    public static final int DEMISE_DIVE = 212;
+    public static final int DEMISE_IMPACT = 232;
+    /** The one caught is held down until here, then let go. */
+    public static final int DEMISE_HELD = 264;
+    public static final int DEMISE_LENGTH = 281;
+    public static final float DEMISE_OPEN_DAMAGE = 3.0F;
+    public static final float DEMISE_LAUNCH_DAMAGE = 4.0F;
+    public static final float DEMISE_STRIKE = 1.5F;
+    public static final float DEMISE_IMPACT_DAMAGE = 26.0F;
+    /** The impact's blast round the one driven down: everyone else within it. */
+    public static final double DEMISE_RADIUS = 6.0;
+    public static final float DEMISE_BLAST = 12.0F;
+
+    static double smooth(double u) {
+        double t = Math.max(0.0, Math.min(1.0, u));
+        return t * t * (3.0 - 2.0 * t);
+    }
+
+    /**
+     * Where the one caught is held {@code tick} into Heaven's Demise, from the user's own feet as it stood when the dash ended: {forward,
+     * up} (blocks; its feet). On the ground before the uppercut, thrown up to the middle of the climb, lifted on through it as the Sky
+     * Walk circles it, hung just under the user's feet at the top of the sky, driven down with the dive and held on the ground after.
+     */
+    public static double[] demiseHold(double tick) {
+        if (tick < DEMISE_LAUNCH) {
+            return new double[] {STAND, 0.0};
+        }
+        if (tick < 56) {
+            double u = smooth((tick - DEMISE_LAUNCH) / (56.0 - DEMISE_LAUNCH));
+            double rise = 1.0 - (1.0 - u) * (1.0 - u);
+            return new double[] {STAND + (0.6 - STAND) * u, 3.6 * rise};
+        }
+        if (tick < DEMISE_TOP) {
+            double u = (tick - 56.0) / (DEMISE_TOP - 56.0);
+            return new double[] {0.6 - 0.25 * u, 3.6 + 2.9 * smooth(u)};
+        }
+        if (tick < DEMISE_DIVE) {
+            double u = (tick - DEMISE_TOP) / (double) (DEMISE_DIVE - DEMISE_TOP);
+            return new double[] {0.35, 6.5 + 0.15 * Math.sin(u * Math.PI)};
+        }
+        if (tick < DEMISE_IMPACT) {
+            double u = (tick - DEMISE_DIVE) / (double) (DEMISE_IMPACT - DEMISE_DIVE);
+            return new double[] {0.35 + 0.8 * u, 6.5 * (1.0 - u * u)};
+        }
+        return new double[] {1.15, 0.0};
+    }
+
+    /** The cutscene's damage, all of it: what the ultimate is worth to one caught whole. */
+    public static float demiseTotal() {
+        return DEMISE_OPEN_DAMAGE + DEMISE_LAUNCH_DAMAGE + DEMISE_STRIKE * DEMISE_STRIKES.length + DEMISE_IMPACT_DAMAGE;
+    }
+
+    public static float driveTotal() {
+        return DRIVE_JAB * DRIVE_JABS.length + DRIVE_SIDE * DRIVE_SIDES.length + DRIVE_FINAL;
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the forms' speed
+
+    /** How much faster than the human the forms run (Minecraft's movement speed, multiplied). */
+    public static final double HYBRID_SPEED = 0.6;
+    public static final double AWAKENED_SPEED = 1.0;
+}

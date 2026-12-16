@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.2.9"
+VERSION = "6.3.0"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -540,6 +540,9 @@ EXPECTED_KAKU_SHA256 = "b54e1c84f1836d999ca7bd7fb31e267471810894ffa55929f34fb8b5
 # ribbon and the icon, baked by tools/lucci_bake.py and pinned to the pack inspected
 NEKO_PACK = ROOT / "input" / "neko_v2" / "FULL_NEKO_FILES.zip"
 EXPECTED_NEKO_SHA256 = "60e3851b1b82621e73a766ed003daa95cfef074444b2902ce454ee1119ae68bd"
+# 6.3.0: HexB1tDev's reworked awakened form with every awakened move's clip, Heaven's Demise included (input/neko_v3, kept unaltered)
+NEKO_AWAKENED = ROOT / "input" / "neko_v3" / "Awakened_Lucci_-_Heavens_Demise_Sky_Walk.bbmodel"
+EXPECTED_NEKO_AWAKENED_SHA256 = "74c5ce0fd72d30943cddf94a5051e04d8ae7babb338c90cb12e934812c440164"
 BEASTS_ZIP = ROOT / "input" / "seabeasts" / "HexPiece_Giant_Sea_Beasts.zip"
 BEASTS = ("lord_of_the_coast", "sea_cow", "sea_lion", "sea_zebra")
 # 5.6.2: the owner's legendary bosses (2026-12-10): the Kraken and its tentacle, Pyrrhax the Red Dragon and its flame, packed as they came
@@ -733,6 +736,9 @@ def lucci_assets():
     actual = hashlib.sha256(NEKO_PACK.read_bytes()).hexdigest()
     if actual != EXPECTED_NEKO_SHA256:
         raise RuntimeError(f"{NEKO_PACK.name} differs from the one inspected: {actual}")
+    actual = hashlib.sha256(NEKO_AWAKENED.read_bytes()).hexdigest()
+    if actual != EXPECTED_NEKO_AWAKENED_SHA256:
+        raise RuntimeError(f"{NEKO_AWAKENED.name} differs from the one inspected: {actual}")
     sys.path.insert(0, str(ROOT / "tools"))
     import lucci_bake
     return lucci_bake.assets()

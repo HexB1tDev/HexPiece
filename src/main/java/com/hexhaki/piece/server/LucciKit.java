@@ -19,8 +19,9 @@ import net.minecraft.server.level.ServerPlayer;
 
 /**
  * The Neko Neko no Mi, Model: Leopard (Rob Lucci's, Legendary): Z the forms (a tap the hybrid or back, held the Awakening, the last
- * thing the fruit's leveling unlocks), and each form its own six moves
- * on X, C, V, B, N and M (server/LucciMoves; the numbers lucci/LucciRules). The panel lists the form's own (client/lucci/LucciClient).
+ * thing the fruit's leveling unlocks); the human and the hybrid each their own six moves on X, C, V, B, N and M, the awakened form
+ * HexB1tDev's own kit (lucci/AwakenedRules): Six Styles on the attack button, Finger Pistol held on X, Sonic Kick, Infinity Drive and
+ * the ultimate, Heaven's Demise (server/LucciMoves; the numbers lucci/LucciRules). The panel lists the form's own (client/lucci/LucciClient).
  * N and M reach the server as their own ability numbers (SoruKit.N_SLOT, M_SLOT); every other key by its quick slot.
  */
 public final class LucciKit extends FruitKit {
@@ -61,31 +62,28 @@ public final class LucciKit extends FruitKit {
     public static final FruitMove ROKUOGAN = new FruitMove("Hybrid: Rokuogan", "[M]", 0, "lucci_rokuogan",
         "As the hybrid: both fists driven forward together send a shockwave through a cone 6 blocks long, hardest point-blank.");
     // ------------------------------------------------------------------------------------------------------ the awakened form
-    public static final FruitMove RUSH = new FruitMove("Awakened: Black Mane Rush", "[X]", 0, "lucci_rush",
-        "Awakened: a short step in and twelve faster punches, the last one heavier; its aim follows the first few, then holds.");
-    public static final FruitMove FANGS = new FruitMove("Awakened: Rankyaku: Six Fangs", "[C]", 0, "lucci_fangs",
-        "Awakened: six kicks fire three pairs of black-edged blades of air in a shallow fan 20 blocks out; no one body takes them all.");
-    public static final FruitMove HUNT = new FruitMove("Awakened: Apex Hunt", "[V]", 0, "lucci_hunt",
-        "Awakened: a 12-block rush on all fours, steered by the look; the one caught is seized and thrown on ahead.");
-    public static final FruitMove BREAKER = new FruitMove("Awakened: Black Mane Breaker", "[B]", 0, "lucci_breaker",
-        "Awakened: planted with a snarl, the body snaps and tears a burst of pressure through everything within 7 blocks.");
-    public static final FruitMove REVERSAL = new FruitMove("Awakened: Afterimage Reversal", "[N]", 0, "lucci_reversal",
-        "Awakened: one melee blow slipped, an afterimage left behind, and the attacker answered from its side with two Shigan.");
-    public static final FruitMove APEX = new FruitMove("Awakened: Apex Rokuogan", "[M]", 0, "lucci_apex",
-        "Awakened: a short brace and a 10-block lunge; the one caught takes the twelve-punch barrage and a point-blank Rokuogan whose"
-            + " shockwave runs on through whoever stands behind.");
+    public static final FruitMove SIX = new FruitMove("Awakened: Six Styles", "[LMB]", 0, null,
+        "Awakened: five blows on the attack button, each bursting in violet flame; the fifth drives a tunnel of violet lightning through"
+            + " the foe and launches it up and away.");
+    public static final FruitMove PISTOL = new FruitMove("Awakened: Finger Pistol Barrage", "[X] hold", 0, "lucci_pistol",
+        "Awakened, held: a storm of finger jabs that drags whoever it catches along for up to 3.5 seconds; let go, a heavy thrust throws"
+            + " them away.");
+    public static final FruitMove SONIC = new FruitMove("Awakened: Sonic Kick", "[C]", 0, "lucci_sonic",
+        "Awakened: one kick throws a bolt of compressed air 34 blocks; it bursts on the first body or wall it meets, through any guard,"
+            + " throwing everyone near.");
+    public static final FruitMove DRIVE = new FruitMove("Awakened: Infinity Drive", "[V]", 0, "lucci_drive",
+        "Awakened, on a foe in sight within 26 blocks: a dash in, a barrage, blows from every side and a slam that throws it away. The"
+            + " one caught can neither move nor use a power until it ends.");
+    public static final FruitMove DEMISE = new FruitMove("Awakened: Heaven's Demise", "[B]", 0, "lucci_demise",
+        "The ultimate. Awakened, on a foe in sight within 26 blocks: it is thrown up, struck from every side by a Sky Walk climbing round"
+            + " it and driven down into the ground from the top of the sky. The one caught is stunned throughout. A two-minute cooldown.");
 
     public static final List<FruitMove> HUMAN = List.of(FORM, SHIGAN, RANKYAKU, SORU, TEKKAI, KAMIE, CROSS, AWAKEN);
     public static final List<FruitMove> HYBRID = List.of(FORM, BARRAGE, RAKE, POUNCE, WHEEL, GUARD, ROKUOGAN, AWAKEN);
-    public static final List<FruitMove> AWAKENED = List.of(FORM, RUSH, FANGS, HUNT, BREAKER, REVERSAL, APEX);
+    /** The awakened form's: Z, the attack button and X, C, V and B (HexB1tDev's own kit for it: nothing on N and M). */
+    public static final List<FruitMove> AWAKENED = List.of(FORM, SIX, PISTOL, SONIC, DRIVE, DEMISE);
     public static final List<FruitMove> MOVES = List.of(FORM, SHIGAN, RANKYAKU, SORU, TEKKAI, KAMIE, CROSS, BARRAGE, RAKE, POUNCE, WHEEL,
-        GUARD, ROKUOGAN, RUSH, FANGS, HUNT, BREAKER, REVERSAL, APEX, AWAKEN);
-
-    /** The six keys' moves of a form, in key order (X, C, V, B, N, M). */
-    public static List<FruitMove> of(int phase) {
-        List<FruitMove> list = LucciForm.awakened(phase) ? AWAKENED : LucciForm.hybrid(phase) ? HYBRID : HUMAN;
-        return list.subList(1, 7);
-    }
+        GUARD, ROKUOGAN, SIX, PISTOL, SONIC, DRIVE, DEMISE, AWAKEN);
 
     /** Which of the six keys (0 X to 5 M; -1 none) an ability number is. */
     public static int key(int ability) {
@@ -122,6 +120,8 @@ public final class LucciKit extends FruitKit {
             LucciMoves.press(player, key(ability));
         } else if (kind == 1) {
             LucciMoves.release(player, key(ability));
+        } else if (kind == 2) {
+            LucciMoves.click(player); // the awakened form's Six Styles
         }
     }
 

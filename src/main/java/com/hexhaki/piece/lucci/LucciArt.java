@@ -16,8 +16,8 @@ import com.hexhaki.piece.dragon.FireMesh;
  * The Neko Neko no Mi's effects as 3D geometry (FireMesh's quads, as the Light, Gura and Magma fruits' are drawn), positions relative to
  * the camera, ages in ticks; pure, so the tests count what each draws. Its hits, its Soru dust and the Tekkai stomp's dust are ushi/
  * UshiArt's (the same Six Powers). Here: its blades (the Six Powers' Yoru blade made far bigger and wilder), Rokuogan's shockwave
- * through its cone, Black Mane Breaker's burst, the afterimage a slip leaves, and the black flame ribbon round the awakened form's head. Nothing is laid along the ground as a
- * trail.
+ * through its cone and the afterimage a slip leaves; the awakened form's own moves are lucci/AwakenedArt's. Nothing is laid along the
+ * ground as a trail.
  */
 public final class LucciArt {
     private LucciArt() {
@@ -33,7 +33,6 @@ public final class LucciArt {
     public static final int GOLD = 0xFFE3A0;
 
     public static final double CONE_LIFE = 12.0;
-    public static final double BURST_LIFE = 16.0;
     public static final double AFTER_LIFE = 10.0;
 
     static double clamp(double v) {
@@ -46,7 +45,7 @@ public final class LucciArt {
     }
 
     /**
-     * The leopard's blade of air (Rankyaku, Cross Cut, Rake, Six Fangs): the Six Powers' Yoru blade (sixpowers/SixArt.yoru) made the
+     * The leopard's blade of air (Rankyaku, Cross Cut, Rake): the Six Powers' Yoru blade (sixpowers/SixArt.yoru) made the
      * leopard's own, far bigger and wilder than Storm Leg's: its centre at ({@code x}, {@code y}, {@code z}) flying along ({@code dx},
      * {@code dy}, {@code dz}) (unit), its span along ({@code ax}, {@code ay}, {@code az}) (unit, square to the flight, tilted as thrown),
      * {@code width} across, {@code age} ticks in flight, {@code fade} 0 to 1 as it dies. Two echoes of it tear along behind, each a little
@@ -173,37 +172,6 @@ public final class LucciArt {
     }
 
     /**
-     * Black Mane Breaker's burst round the body at ({@code x}, {@code y}, {@code z}) (its feet): a ring of pressure torn outward to
-     * {@code radius} at the chest, a second low over the ground, tongues of black flame thrown out between them, and a shell of shock
-     * at its heart.
-     */
-    public static void burst(FireMesh.Sink sink, double x, double y, double z, double radius, double age, int seed) {
-        if (age < 0.0 || age > BURST_LIFE) {
-            return;
-        }
-        double u = age / BURST_LIFE;
-        double fade = 1.0 - u * u;
-        double r = radius * (0.12 + 0.88 * ease(u * 1.5));
-        FireMesh.ring(sink, x, y + 1.6, z, 0, 1, 0, r, 0.45 + 0.08 * r, 0.25, WHITE, 0.85 * fade);
-        FireMesh.ring(sink, x, y + 1.6, z, 0, 1, 0, r * 0.97, 0.16 + 0.03 * r, 0.2, VIOLET, 0.9 * fade);
-        FireMesh.ring(sink, x, y + 0.12, z, 0, 1, 0, r * 0.9, 0.5 + 0.06 * r, 0.35, SHOCK, 0.6 * fade);
-        if (age < 5.0) {
-            double f = 1.0 - age / 5.0;
-            FireMesh.shell(sink, x, y + 1.6, z, 0.8 + 1.6 * age / 5.0, SHOCK, 0.15 * f, 0.7 * f);
-        }
-        int n = (int) Math.max(8, 16 * FireMesh.quality);
-        for (int i = 0; i < n; i++) {
-            double a = Math.PI * 2.0 * (i + FireMesh.rand(seed, i)) / n;
-            double cos = Math.cos(a);
-            double sin = Math.sin(a);
-            double h = 0.5 + 1.6 * FireMesh.rand(seed, i + 30);
-            double out = r * (0.7 + 0.25 * FireMesh.rand(seed, i + 60));
-            FireMesh.streak(sink, x + cos * out, y + h, z + sin * out, cos, 0.15, sin, 0.9 + 0.6 * FireMesh.rand(seed, i + 90), 0.07,
-                i % 2 == 0 ? BLACK : VIOLET, 0.85 * fade);
-        }
-    }
-
-    /**
      * What a slip leaves where the body stood ({@code x}, {@code y}, {@code z}: its feet; {@code height} the body's), besides the fading
      * ghost of the form itself (client/lucci/LucciFx): a few thin wisps of torn air drawn out toward where it went ({@code sx},
      * {@code sz}) at its shoulders, hips and knees, and a ring of shock at its feet.
@@ -225,67 +193,6 @@ public final class LucciArt {
         }
         if (age < 5.0) {
             FireMesh.ring(sink, x, y + 0.06, z, 0, 1, 0, 0.5 + 0.7 * age / 5.0, 0.2, 0.1, SHOCK, 0.5 * (1.0 - age / 5.0));
-        }
-    }
-
-    /**
-     * The awakened form's black flame ribbon round its head: a ring well clear of the head and the mane ({@code radius} from the head's
-     * middle at ({@code x}, {@code y}, {@code z}), square to ({@code ux}, {@code uy}, {@code uz}), the head's up), very slim, its edge
-     * licked by short tongues of black flame that rise and die along it as {@code seconds} run; {@code alpha} its presence (it comes and
-     * goes with the form).
-     */
-    public static void halo(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double radius, double seconds,
-                            double alpha, int seed) {
-        if (alpha < 0.004 || radius < 0.05) {
-            return;
-        }
-        double[] b = new double[6];
-        FireMesh.basis(ux, uy, uz, b);
-        int steps = 40;
-        double thin = 0.022;
-        double spin = seconds * 0.9;
-        double[] prev = null;
-        for (int i = 0; i <= steps; i++) {
-            double a = Math.PI * 2.0 * i / steps + spin;
-            double cos = Math.cos(a);
-            double sin = Math.sin(a);
-            // the ribbon breathes along the head's up and in and out a little: never in toward the head
-            double wave = 0.035 * Math.sin(a * 3.0 + seconds * 4.0) + 0.02 * FireMesh.noise(cos * 2.0, sin * 2.0, seconds * 1.5, seed);
-            double rr = radius + Math.abs(0.03 * Math.sin(a * 5.0 - seconds * 3.0));
-            double ox = b[0] * cos + b[3] * sin;
-            double oy = b[1] * cos + b[4] * sin;
-            double oz = b[2] * cos + b[5] * sin;
-            double px = x + ox * rr + ux * wave;
-            double py = y + oy * rr + uy * wave;
-            double pz = z + oz * rr + uz * wave;
-            double[] cur = {px - ux * thin, py - uy * thin, pz - uz * thin, px + ux * thin, py + uy * thin, pz + uz * thin, ox, oy, oz};
-            if (prev != null) {
-                int c = FireMesh.argb(0.95 * alpha, BLACK);
-                int e = FireMesh.argb(0.7 * alpha, VIOLET);
-                FireMesh.quad(sink, prev[0], prev[1], prev[2], e, cur[0], cur[1], cur[2], e, cur[3], cur[4], cur[5], c, prev[3], prev[4], prev[5], c);
-                // the same band seen edge-on: a second one turned out from the head
-                double t = thin * 1.2;
-                FireMesh.quad(sink, prev[0] + prev[6] * -t + ux * thin, prev[1] + prev[7] * -t + uy * thin, prev[2] + prev[8] * -t + uz * thin, c,
-                    cur[0] + cur[6] * -t + ux * thin, cur[1] + cur[7] * -t + uy * thin, cur[2] + cur[8] * -t + uz * thin, c,
-                    cur[0] + cur[6] * t + ux * thin, cur[1] + cur[7] * t + uy * thin, cur[2] + cur[8] * t + uz * thin, e,
-                    prev[0] + prev[6] * t + ux * thin, prev[1] + prev[7] * t + uy * thin, prev[2] + prev[8] * t + uz * thin, e);
-            }
-            prev = cur;
-        }
-        // short tongues licking up off the ribbon, each living its own moment
-        int tongues = (int) Math.max(5, 9 * FireMesh.quality);
-        for (int k = 0; k < tongues; k++) {
-            double life = (seconds * (1.4 + 0.5 * FireMesh.rand(seed, k)) + FireMesh.rand(seed, k + 20)) % 1.0;
-            double a = Math.PI * 2.0 * FireMesh.rand(seed, k + 40) + spin;
-            double cos = Math.cos(a);
-            double sin = Math.sin(a);
-            double ox = b[0] * cos + b[3] * sin;
-            double oy = b[1] * cos + b[4] * sin;
-            double oz = b[2] * cos + b[5] * sin;
-            double rise = 0.05 + 0.18 * life;
-            double len = 0.12 * Math.sin(Math.PI * life);
-            FireMesh.streak(sink, x + ox * (radius + 0.01) + ux * rise, y + oy * (radius + 0.01) + uy * rise, z + oz * (radius + 0.01) + uz * rise,
-                ux + ox * 0.3, uy + oy * 0.3, uz + oz * 0.3, len, 0.025, k % 2 == 0 ? BLACK : VIOLET, alpha * 0.8 * Math.sin(Math.PI * life));
         }
     }
 }

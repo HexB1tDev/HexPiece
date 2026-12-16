@@ -101,15 +101,9 @@ public final class LucciFx {
         float speed;
         int hurtWas;
         long nextLook = 60;
-        /** The head ribbon's radius (model units), grown at once and eased back. */
-        float halo;
         final DragonPose[] poses = new DragonPose[3];
         final float[][][] pos = new float[3][][];
         final float[][][] nrm = new float[3][][];
-        /** Where the head ribbon is this frame (world, from the camera) and its size (blocks), for the effects' pass. */
-        final double[] haloAt = new double[7];
-        boolean haloShown;
-        float haloAlpha;
         /** The form's last place (world, absolute), for a ghost left where it slips from. */
         float[] lastPlace;
     }
@@ -172,7 +166,6 @@ public final class LucciFx {
     static final List<Ring> CUTS = new ArrayList<>();
     static final List<Ring> SLIPS = new ArrayList<>();
     static final List<Burst> CONES = new ArrayList<>();
-    static final List<Burst> BURSTS = new ArrayList<>();
     static final List<Slam> STOMPS = new ArrayList<>();
     static final List<Ghost> GHOSTS = new ArrayList<>();
     static final Map<Integer, Blade> BLADES = new HashMap<>();
@@ -253,7 +246,6 @@ public final class LucciFx {
             case LucciMoves.CUT -> add(CUTS, new Ring(at, unit(a), 0, clock, m.id()));
             case LucciMoves.SLIP -> slip(m, at, unit(a));
             case LucciMoves.CONE -> add(CONES, new Burst(at, unit(a), m.size(), m.bx(), m.by() > 0.5F, clock, m.id()));
-            case LucciMoves.BURST -> add(BURSTS, new Burst(at, a, m.size(), 0, true, clock, m.id()));
             case LucciMoves.STOMP -> add(STOMPS, new Slam(at, m.size(), ground(at), clock, m.id()));
             case LucciMoves.BLADE -> {
                 if (BLADES.size() < MOST) {
@@ -267,8 +259,7 @@ public final class LucciFx {
                     b.ended = clock;
                 }
             }
-            default -> {
-            }
+            default -> AwakenedFx.accept(m, e); // the awakened kit's (793 to 796)
         }
     }
 
@@ -333,7 +324,12 @@ public final class LucciFx {
     /** A slip: wisps where the body stood and, for a form, a ghost of its body there as it was. */
     static void slip(S2CUoFx m, Vec3 at, Vec3 d) {
         add(SLIPS, new Ring(at, d, m.size(), clock, m.id()));
-        Entry e = ENTRIES.get(m.user());
+        ghost(m.user(), d, m.size(), at, m.id());
+    }
+
+    /** A fading ghost of {@code user}'s form as it is drawn now, drifting along {@code d}. */
+    static void ghost(int user, Vec3 d, double height, Vec3 at, int seed) {
+        Entry e = ENTRIES.get(user);
         if (e == null || e.lastPlace == null) {
             return;
         }
@@ -346,7 +342,7 @@ public final class LucciFx {
         for (int i = 0; i < copy.length; i++) {
             copy[i] = e.pos[which][i] == null ? null : e.pos[which][i].clone();
         }
-        add(GHOSTS, new Ghost(model, copy, e.lastPlace.clone(), d, m.size(), at, clock, m.id()));
+        add(GHOSTS, new Ghost(model, copy, e.lastPlace.clone(), d, height, at, clock, seed));
     }
 
     // ------------------------------------------------------------------------------------------------------ the ticks
@@ -390,6 +386,7 @@ public final class LucciFx {
             }
             motion(e, player);
         }
+        AwakenedFx.tick();
         PUFFS.removeIf(p -> clock - p.born() > UshiArt.PUFF_LIFE);
         RINGS.removeIf(p -> clock - p.born() > UshiArt.RING_LIFE);
         LAUNCHES.removeIf(p -> clock - p.born() > UshiArt.PRESSURE_LIFE);
@@ -398,7 +395,6 @@ public final class LucciFx {
         SLIPS.removeIf(p -> clock - p.born() > LucciArt.AFTER_LIFE);
         GHOSTS.removeIf(p -> clock - p.born() > GHOST_LIFE);
         CONES.removeIf(p -> clock - p.born() > LucciArt.CONE_LIFE);
-        BURSTS.removeIf(p -> clock - p.born() > LucciArt.BURST_LIFE);
         STOMPS.removeIf(p -> clock - p.born() > UshiArt.SLAM_LIFE);
         BLADES.values().removeIf(b -> b.ended >= 0 && clock - b.ended > 5 || clock - b.born > 60);
     }
@@ -425,7 +421,7 @@ public final class LucciFx {
         boolean busy = e.action >= 0 && clock - e.actionStart < LucciForm.ticks(e.action, awakened) || e.hold >= 0;
         e.idle = e.speed < 0.01F && !busy ? e.idle + 1 : 0;
         e.ribbonO = e.ribbon;
-        e.ribbon = awakened && e.phase == LucciForm.AWAKENED ? LucciForm.ribbon(e.ribbon, e.idle) : Math.max(0.0F, e.ribbon - 1.0F / 8.0F);
+        e.ribbon = LucciForm.ribbon(e.ribbon, e.phase == LucciForm.AWAKENED); // HexB1tDev's ribbon: always part of the awakened form
         if (e.idle == 0) {
             e.nextLook = 60;
         } else if (e.idle >= e.nextLook && !busy && (e.phase == LucciForm.HYBRID || e.phase == LucciForm.AWAKENED)) {
@@ -487,8 +483,6 @@ public final class LucciFx {
     }
 
     private static final LucciForm.Motion NOW = new LucciForm.Motion();
-    private static final float[] CENTRE = new float[3];
-    private static final float[] UP = new float[3];
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void render(RenderLevelStageEvent event) {
@@ -508,7 +502,6 @@ public final class LucciFx {
         try {
             for (Map.Entry<Integer, Entry> en : ENTRIES.entrySet()) {
                 Entry e = en.getValue();
-                e.haloShown = false;
                 if (!(level.m_6815_(en.getKey()) instanceof Player player)) {
                     continue;
                 }
@@ -617,25 +610,8 @@ public final class LucciFx {
             }
             buffers.m_109912_(RenderType.m_110458_(RIBBON));
         }
-        // the black flame round the awakened head: sized to touch nothing of the body this frame, grown at once, eased back
-        if (awakened || e.phase == LucciForm.AWAKENING && t > LucciForm.AWAKEN_TICKS * 0.7F) {
-            LucciForm.haloPlace(m, pose, CENTRE, UP);
-            float need = LucciForm.haloRadius(m, e.pos[which], CENTRE, UP);
-            e.halo = need > e.halo ? need : Math.max(need, e.halo - 0.02F);
-            e.halo = Math.min(e.halo, LucciForm.HALO_GONE + 0.5F);
-            double[] c = apply(place, CENTRE[0], CENTRE[1], CENTRE[2]);
-            double[] u = turn(place, UP[0], UP[1], UP[2]);
-            e.haloAt[0] = c[0];
-            e.haloAt[1] = c[1];
-            e.haloAt[2] = c[2];
-            e.haloAt[3] = u[0];
-            e.haloAt[4] = u[1];
-            e.haloAt[5] = u[2];
-            e.haloAt[6] = e.halo * s;
-            // on all fours the back fills the ribbon's plane: it fades away rather than ring the body
-            float want = LucciForm.haloAlpha(e.halo);
-            e.haloAlpha = want < e.haloAlpha ? want : Math.min(want, e.haloAlpha + 0.08F);
-            e.haloShown = e.haloAlpha > 0.004F;
+        if (awakened) {
+            AwakenedFx.sample(player.m_19879_(), m, pose, e.lastPlace); // the limbs' places, for the cutscenes' trails and rings
         }
     }
 
@@ -750,6 +726,16 @@ public final class LucciFx {
      * line, gliding out as the body swells, stopping short of any block between; null otherwise.
      */
     public static Vec3 camera(Entity entity, float partial) {
+        Vec3 own = ownCamera(entity, partial);
+        if (own == null) {
+            return null;
+        }
+        Vec3 scene = AwakenedFx.camera(entity, partial, own);
+        return scene != null ? scene : own; // Infinity Drive's or Heaven's Demise's cutscene first
+    }
+
+    /** One's own form camera, the cutscene aside (null: not in a form, or the first person). */
+    static Vec3 ownCamera(Entity entity, float partial) {
         Minecraft minecraft = Minecraft.m_91087_();
         if (ENTRIES.isEmpty() || entity == null || entity != minecraft.f_91074_) {
             return null;
@@ -784,7 +770,7 @@ public final class LucciFx {
         SLIPS.clear();
         GHOSTS.clear();
         CONES.clear();
-        BURSTS.clear();
+        AwakenedFx.clear();
         STOMPS.clear();
         BLADES.clear();
         fromFirstPerson = false;
@@ -810,15 +796,10 @@ public final class LucciFx {
 
     static boolean empty() {
         if (!(PUFFS.isEmpty() && RINGS.isEmpty() && LAUNCHES.isEmpty() && DUSTS.isEmpty() && CUTS.isEmpty() && SLIPS.isEmpty()
-            && CONES.isEmpty() && BURSTS.isEmpty() && STOMPS.isEmpty() && BLADES.isEmpty())) {
+            && CONES.isEmpty() && STOMPS.isEmpty() && BLADES.isEmpty())) {
             return false;
         }
-        for (Entry e : ENTRIES.values()) {
-            if (e.haloShown) {
-                return false;
-            }
-        }
-        return true;
+        return AwakenedFx.empty();
     }
 
     @SubscribeEvent
@@ -898,11 +879,6 @@ public final class LucciFx {
                     b.size(), b.half(), clock - b.born() + partial, b.dark(), b.seed());
             }
         }
-        for (Burst b : BURSTS) {
-            if (!far(b.at(), cam)) {
-                LucciArt.burst(SINK, b.at().f_82479_ - cx, b.at().f_82480_ - cy, b.at().f_82481_ - cz, b.size(), clock - b.born() + partial, b.seed());
-            }
-        }
         for (Slam s : STOMPS) {
             if (!far(s.at(), cam)) {
                 UshiArt.slam(SINK, s.at().f_82479_ - cx, s.at().f_82480_ - cy, s.at().f_82481_ - cz, s.radius(), s.rgb(), clock - s.born() + partial,
@@ -920,13 +896,6 @@ public final class LucciFx {
             LucciArt.fang(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, b.d.f_82479_, b.d.f_82480_, b.d.f_82481_, b.span[0],
                 b.span[1], b.span[2], b.width, age, Math.max(0.0, Math.min(1.0, fade)), b.haki, b.dark, b.seed);
         }
-        double seconds = (clock + partial) / 20.0;
-        for (Map.Entry<Integer, Entry> en : ENTRIES.entrySet()) {
-            Entry e = en.getValue();
-            if (e.haloShown) {
-                double[] h = e.haloAt;
-                LucciArt.halo(SINK, h[0], h[1], h[2], h[3], h[4], h[5], h[6], seconds, e.haloAlpha, en.getKey());
-            }
-        }
+        AwakenedFx.draw(SINK, cam, partial);
     }
 }
