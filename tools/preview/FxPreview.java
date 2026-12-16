@@ -592,7 +592,9 @@ public final class FxPreview {
                                                         if (!SoruShots.shot(sink, eye, move)) { // 5.2.8: the Soru fruit's (tools/preview/SoruShots)
                                                             if (!SixShots.shot(sink, eye, move) && !LegShots.shot(sink, eye, move)) { // Six Powers', Black Leg's
                                                                 if (!KrakenShots.shot(sink, eye, move)) { // 5.6.7: the Kraken's (tools/preview/KrakenShots)
-                                                                    ClashShots.shot(sink, eye, move); // 6.2.6: the clashes' (tools/preview/ClashShots)
+                                                                    if (!ClashShots.shot(sink, eye, move)) { // 6.2.6: the clashes' (tools/preview/ClashShots)
+                                                                        UshiShots.shot(sink, eye, move); // 6.2.7: the Ushi fruit's (tools/preview/UshiShots)
+                                                                    }
                                                                 }
                                                             }
                                                         }

@@ -82,7 +82,7 @@ def main():
                 methods.setdefault(parts[2], set()).add(parts[1])
             elif len(parts) == 3 and parts[1].startswith("f_"):
                 fields.add(parts[1])
-    refs = references(os.path.join(ROOT, "build", "classes"))
+    refs = references(os.environ.get("HEXPIECE_CLASSES", os.path.join(ROOT, "build", "classes")))  # or a fast compile's own
     lines = []
     wrong = []
     for name in sorted({n for n, _ in refs}):

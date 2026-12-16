@@ -286,6 +286,18 @@ public final class HandMoves {
         return rows.toArray(new double[0][]);
     }
 
+    /**
+     * 6.2.7, the Ushi Ushi no Mi's human moves (tools/ushi_anims.py): Rankyaku's standing kick, the hand out for balance as the leg sweeps
+     * across (5 to 9); Soru, the hand thrown back low through the dash (1 to 5); Heavy One-Two, the right kept up while the left jabs
+     * (1 to 4.5), then cocked and driven out with the cross (7).
+     */
+    static final double[][] USHI_KICK = {{0, 0, 0, 0, 0, 0, 0}, {5, 0.06, -0.04, 0.06, -6, -6, -6}, {7, 0.16, 0.04, 0.02, 0, -22, -16},
+        {9, 0.2, 0.06, 0.02, 0, -26, -20}, {19, 0, 0, 0, 0, 0, 0}};
+    static final double[][] USHI_SORU = {{0, 0, 0, 0, 0, 0, 0}, {1, 0.06, -0.03, 0.12, -10, -6, -6}, {5, 0.06, -0.03, 0.12, -10, -6, -6},
+        {10, 0, 0, 0, 0, 0, 0}};
+    static final double[][] USHI_ONE_TWO = {{0, 0, 0, 0, 0, 0, 0}, {1, -0.04, 0.06, -0.04, 6, 4, 0}, {4.5, -0.04, 0.06, -0.04, 6, 4, 0},
+        {5.5, 0.06, 0.01, 0.06, -6, -10, -8}, {7, -0.2, 0.1, -0.42, 8, 14, 0}, {9, -0.18, 0.09, -0.4, 7, 12, 0}, {14, 0, 0, 0, 0, 0, 0}};
+
     /** A clip's track and how hard the hand trembles once it has got there (0 not at all). */
     record Move(double[][] track, double tremble) {
     }
@@ -432,6 +444,11 @@ public final class HandMoves {
             case "bane_cannon", "bomu_propel" -> new Move(THRUST, 0);
             case "shari_drive" -> new Move(COCKED, 0.25);
             case "beri_scatter" -> new Move(SIDE_QUICK, 0);
+            // 6.2.7: the Ushi Ushi no Mi's human moves (tools/ushi_anims.py)
+            case "ushi_shigan" -> new Move(SHIGAN, 0);
+            case "ushi_rankyaku" -> new Move(USHI_KICK, 0);
+            case "ushi_soru" -> new Move(USHI_SORU, 0);
+            case "ushi_one_two" -> new Move(USHI_ONE_TWO, 0);
             default -> null;
         };
     }

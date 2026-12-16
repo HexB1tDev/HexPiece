@@ -67,6 +67,9 @@ public final class FruitEnergy {
             {"uo_air", "15"}, {"uo_breath", "30"}, {"uo_wind", "25"}, {"uo_embers", "20"}, {"uo_flame", "15"}, {"uo_blast", "40"},
             {"uo_bite", "20"},
             // 5.2.8: the Soru fruit's (its fire pours more out as it is held: FruitEnergy.drain)
+            // 6.2.7: the Ushi Ushi no Mi's (the hybrid's M1 punches cost nothing, as any M1)
+            {"ushi_shigan", "15"}, {"ushi_rankyaku", "20"}, {"ushi_soru", "15"}, {"ushi_one_two", "20"}, {"ushi_bigan", "25"},
+            {"ushi_sweep", "30"}, {"ushi_sky", "30"}, {"ushi_axe", "35"},
             {"soru_beam", "10"}, {"soru_barrage", "25"}, {"soru_pocus", "40"}, {"soru_heavenly", "35"}, {"soru_ride", "8"}, {"soru_ride_storm", "30"}, {"soru_blitz", "40"}, {"soru_napoleon", "0"}, {"soru_ikoku", "30"}, {"soru_maser", "50"},
         };
         for (String[] c : costs) {

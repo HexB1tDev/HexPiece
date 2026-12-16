@@ -80,9 +80,9 @@ def _round(v):
     return 0.0 if r == 0 else r
 
 
-def geo(data, species):
-    """Its geometry as Blockbench's Bedrock export writes it."""
-    cubes = {e["uuid"]: e for e in data["elements"] if e.get("type", "cube") == "cube"}
+def geo(data, species, leave_out=()):
+    """Its geometry as Blockbench's Bedrock export writes it; cubes named in {leave_out} are not written."""
+    cubes = {e["uuid"]: e for e in data["elements"] if e.get("type", "cube") == "cube" and e.get("name") not in leave_out}
     bones = []
 
     def group(node, parent):
@@ -243,9 +243,33 @@ def assets():
     return out
 
 
+# 6.2.7: HexB1tDev's Kaku hybrid for the Ushi Ushi no Mi, Model: Giraffe (input/kaku, kept unaltered), baked as the wildlife are. The
+# two "Side eye corner" cubes are left out: their dark outer faces read as a third and fourth eye from the side.
+KAKU = os.path.join(ROOT, "input", "kaku", "HexPiece_Kaku_Unarmed_Heavy_Combat.bbmodel")
+KAKU_LEAVE_OUT = ("Side eye corner",)
+
+
+def kaku_project():
+    with open(KAKU, encoding="utf-8") as h:
+        text = h.read()
+    if text.startswith("<lz>"):
+        text = bbmodel_unpack.lzutf8_decompress(bbmodel_unpack.binary_string_decode(text[4:])).decode("utf-8")
+    return json.loads(text)
+
+
+def kaku_assets():
+    """{jar entry: bytes} for the Kaku hybrid: assets/hexhaki/{geo,animations,textures/entity}/ushi/kaku.*"""
+    data = kaku_project()
+    return {
+        "assets/hexhaki/geo/ushi/kaku.geo.json": json.dumps(geo(data, "kaku", KAKU_LEAVE_OUT), separators=(",", ":")).encode("utf-8"),
+        "assets/hexhaki/animations/ushi/kaku.animation.json": json.dumps(animations(data, "kaku"), separators=(",", ":")).encode("utf-8"),
+        "assets/hexhaki/textures/entity/ushi/kaku.png": texture(data),
+    }
+
+
 def main():
     target = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "build", "animals")
-    for name, data in assets().items():
+    for name, data in list(assets().items()) + list(kaku_assets().items()):
         path = os.path.join(target, name)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "wb") as h:

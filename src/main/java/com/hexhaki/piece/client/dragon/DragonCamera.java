@@ -53,6 +53,11 @@ public final class DragonCamera {
             if (phoenix != null) {
                 return phoenix;
             }
+            // 6.2.7: the giraffe hybrid seen whole (client/ushi/UshiFx)
+            Vec3 giraffe = com.hexhaki.piece.client.ushi.UshiFx.camera(entity, partial);
+            if (giraffe != null) {
+                return giraffe;
+            }
             // 3.6.7: Buzz Cut Mochi's camera rising with the lift (client/mochi/MochiFx)
             Vec3 mochi = com.hexhaki.piece.client.mochi.MochiFx.camera(entity, partial);
             if (mochi != null) {

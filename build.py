@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.2.6"
+VERSION = "6.2.7"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -202,6 +202,8 @@ NEW_PREFIXES = (
     "assets/hexhaki/phoenix/",
     # 6.1.9: HexB1tDev's wildlife (tools/animals_bake.py: input/animals baked into GeckoLib's own files)
     "assets/hexhaki/geo/wild/", "assets/hexhaki/animations/wild/", "assets/hexhaki/textures/entity/wild/",
+    # 6.2.7: HexB1tDev's Kaku hybrid for the Ushi Ushi no Mi (tools/animals_bake.py kaku_assets: input/kaku baked as the wildlife are)
+    "assets/hexhaki/geo/ushi/", "assets/hexhaki/animations/ushi/", "assets/hexhaki/textures/entity/ushi/",
     # 4.9.5: the owner's fleet (input/fleet/HexPiece_Modular_Fleet.zip, packed by fleet_pack()): the ships' GeckoLib models, clips and
     # atlases, their definitions, the spawn items' models, and HexPiece's own Mixin config (com/hexhaki/piece/mixin)
     "assets/hexpiece/",
@@ -231,6 +233,8 @@ NEW_PREFIXES = (
     "assets/hexhaki/models/item/fuku_fuku_no_mi.json", "assets/hexhaki/textures/item/fuku_fuku_no_mi.png",
     # 5.2.8: the Soru Soru no Mi: its item (its icon tools/soru_icon.py from the owner's next.png), the owner's homies (tools/soru_bake.py)
     "assets/hexhaki/models/item/soru_soru_no_mi.json", "assets/hexhaki/textures/item/soru_soru_no_mi.png", "assets/hexhaki/soru/",
+    # 6.2.7: the Ushi Ushi no Mi, Model: Giraffe: its item, its icon HexB1tDev's logo (input/kaku/logo.zip, giraffe_fruit_64x64.png)
+    "assets/hexhaki/models/item/ushi_ushi_no_mi.json", "assets/hexhaki/textures/item/ushi_ushi_no_mi.png",
     "assets/hexhaki/models/item/napoleon.json",  # 5.3.2: Napoleon, the Soru fruit's living hat (drawn by his own renderer)
     "hexpiece.mixins.json",
     # 4.6.4: Shanks's skin (the owner's: input/shanks/shanks-skin.zip)
@@ -524,6 +528,10 @@ ANIMAL_ZIPS = {
     ROOT / "input" / "animals" / "HexPiece_Wildlife.zip": "448b74168057afdb6287350c0111d1c49835389444fb7b97104742d4a741fd52",
     ROOT / "input" / "animals" / "HexPiece_Giants.zip": "63654b403f6173e153891d3e42f2863383cbc34ae756f8fcecc2ef78865b13d3",
 }
+# 6.2.7: HexB1tDev's Kaku hybrid (input/kaku, kept unaltered) for the Ushi Ushi no Mi, Model: Giraffe, baked by tools/animals_bake.py
+# (kaku_assets(): its two side eye corners left out) and pinned to the file inspected
+KAKU_FILE = ROOT / "input" / "kaku" / "HexPiece_Kaku_Unarmed_Heavy_Combat.bbmodel"
+EXPECTED_KAKU_SHA256 = "b54e1c84f1836d999ca7bd7fb31e267471810894ffa55929f34fb8b5544a8256"
 BEASTS_ZIP = ROOT / "input" / "seabeasts" / "HexPiece_Giant_Sea_Beasts.zip"
 BEASTS = ("lord_of_the_coast", "sea_cow", "sea_lion", "sea_zebra")
 # 5.6.2: the owner's legendary bosses (2026-12-10): the Kraken and its tentacle, Pyrrhax the Red Dragon and its flame, packed as they came
@@ -700,6 +708,16 @@ def wild_assets():
     sys.path.insert(0, str(ROOT / "tools"))
     import animals_bake
     return animals_bake.assets()
+
+
+def ushi_assets():
+    """6.2.7: {jar entry: bytes} for the Kaku hybrid (tools/animals_bake.py kaku_assets), its project checked against its pinned hash."""
+    actual = hashlib.sha256(KAKU_FILE.read_bytes()).hexdigest()
+    if actual != EXPECTED_KAKU_SHA256:
+        raise RuntimeError(f"{KAKU_FILE.name} differs from the one inspected: {actual}")
+    sys.path.insert(0, str(ROOT / "tools"))
+    import animals_bake
+    return animals_bake.kaku_assets()
 
 
 def beast_assets():
@@ -1468,6 +1486,10 @@ def assemble():
     for name, data in wild_assets().items():
         if name in entries:
             raise RuntimeError(f"A wildlife asset would overwrite an entry: {name}")
+        entries[name] = data
+    for name, data in ushi_assets().items():
+        if name in entries:
+            raise RuntimeError(f"A Kaku hybrid asset would overwrite an entry: {name}")
         entries[name] = data
     for name, data in boss_assets().items():
         if name in entries:

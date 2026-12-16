@@ -76,6 +76,9 @@ public final class FruitRanks {
         if (fruit == Fruit.MOCHI) {
             return Rank.LEGENDARY; // 3.5.5 (the owner: "research katakuris mochi fruit and add it ... Legendary fruit")
         }
+        if (fruit == Fruit.USHI) {
+            return Rank.UNCOMMON; // 6.2.7: the Ushi Ushi no Mi, Model: Giraffe, an Uncommon Zoan
+        }
         if (fruit == Fruit.SUPA) {
             return Rank.UNCOMMON; // 3.3.5 (the owner: "Supa Supa No Mi (UnCommon)")
         }

@@ -127,6 +127,10 @@ public final class UoFx {
     }
 
     public static void accept(S2CUoFx m) {
+        if (m.kind() >= 760 && m.kind() < 780) {
+            com.hexhaki.piece.client.ushi.UshiFx.accept(m); // 6.2.7: the Ushi Ushi no Mi's (760 to 779)
+            return;
+        }
         if (m.kind() >= 120 && m.kind() < 160) {
             com.hexhaki.piece.client.hie.HieFx.accept(m); // 3.1.9: the Ice fruit's moves (120 to 159 since 3.2.2)
             return;
