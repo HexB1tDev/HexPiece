@@ -51,6 +51,11 @@ public class FleetShot extends Entity {
     /** 5.7.0: the body its flight met, if a body was what it met. */
     private Entity hitBody;
 
+    /** The player who fired it (null: none, or a ship of the sea's own): its blast is theirs in PvP (server/PvpDamage). */
+    public UUID gunner() {
+        return this.owner;
+    }
+
     public FleetShot(EntityType<? extends FleetShot> type, Level level) {
         super(type, level);
     }

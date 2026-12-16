@@ -282,11 +282,19 @@ public final class ProgressServer {
         }
     }
 
-    /** The damage a player deals and takes, by their attributes (after every other change to it). */
+    /**
+     * The damage a player deals and takes, by their attributes (after every other change to it). A PvP hit (server/PvpDamage resolved
+     * it: its offense, Haki and scale already counted once) takes the PvP layer's defenses instead: one diminishing divisor for Vitality's
+     * toughness, Endurance and Armament's guard, and health with diminishing returns. Everything else (PvE) is as it always was.
+     */
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void hurt(LivingHurtEvent event) {
         float amount = event.getAmount();
         if (amount <= 0.0F) {
+            return;
+        }
+        if (PvpDamage.resolved(event) && event.getEntity() instanceof ServerPlayer target) {
+            event.setAmount(PvpDamage.defend(event, target, amount));
             return;
         }
         if (event.getSource().m_7639_() instanceof ServerPlayer by && by != event.getEntity()) {

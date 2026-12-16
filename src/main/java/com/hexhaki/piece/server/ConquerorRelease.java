@@ -505,11 +505,19 @@ public final class ConquerorRelease {
         if (!body.m_6084_() || com.hexhaki.piece.boss.BossGuard.immovable(body)) {
             return; // never a boss (a strong Haki spooks a sea beast instead: SeaBeastServer.awed)
         }
+        int asked = ticks;
+        ticks = CrowdControl.hard(body, null, ticks); // a player stunned by a player: the shared hard-control ladder's share
+        if (ticks < asked) {
+            HakiFalls.clamp(level, body, ticks); // the original's forced stun of a full charge no longer than that
+        }
+        if (ticks <= 0) {
+            return;
+        }
         body.m_21195_(MobEffects.f_19597_);
         body.m_21195_(MobEffects.f_19613_);
         body.m_7292_(new MobEffectInstance(MobEffects.f_19597_, ticks, 10, false, false));
         body.m_7292_(new MobEffectInstance(MobEffects.f_19613_, ticks, 6, false, false));
-        HakiFalls.knockDown(level, body, ticks, false);
+        HakiFalls.knockDown(level, body, ticks, false, null, true);
     }
 
     /**

@@ -243,7 +243,7 @@ public final class GunShots {
         other.f_19802_ = 0;
         Vec3 dir = ball.velocity.m_82541_();
         boolean heavy = ball.gun.twoHanded();
-        net.minecraft.world.damagesource.DamageSource source = ball.owner instanceof ServerPlayer player ? StyleCombat.of(player)
+        net.minecraft.world.damagesource.DamageSource source = ball.owner instanceof ServerPlayer player ? StyleCombat.style(player)
             : ball.owner.m_269291_().m_269333_(ball.owner);
         if (other.m_6469_(source, GunRules.damage(ball.gun, ball.haki))) {
             Impact.hit(ball.owner, other, StyleCombat.spec(ball.haki || heavy ? Hit.Weight.MEDIUM : Hit.Weight.LIGHT,

@@ -134,6 +134,9 @@ public final class NikaPistol {
         if (com.hexhaki.piece.boss.BossGuard.immovable(target)) {
             return; // a boss takes the blow where it stands: never held nor launched
         }
+        if (!CrowdControl.allow(target, player, com.hexhaki.piece.gear.NikaSkin.PIN + 20)) {
+            return; // a player held again and again by players (the shared hard-control ladder): it takes the blow where it stands
+        }
         LIVE.add(new Pin(level, player, target, target.m_20182_(), carry, level.m_46467_() + com.hexhaki.piece.gear.NikaSkin.PIN,
             LAUNCH_SPEED * (0.55 + 0.45 * share)));
     }

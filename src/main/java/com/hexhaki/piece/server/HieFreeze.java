@@ -133,6 +133,10 @@ public final class HieFreeze {
         if (old != null && old.until >= now + ticks) {
             return false;
         }
+        ticks = CrowdControl.hard(body, owner, ticks); // a player frozen by a player: the shared hard-control ladder's share
+        if (ticks <= 0 || old != null && old.until >= now + ticks) {
+            return false; // immune for now (or no longer than the ice it is already in)
+        }
         if (old == null && HELD.size() >= MOST) {
             Hold oldest = null;
             for (Hold h : HELD.values()) {

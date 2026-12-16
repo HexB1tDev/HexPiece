@@ -287,7 +287,7 @@ public final class SwordServer {
     /** A Swordsman in combat mode. */
     static boolean swordsman(ServerPlayer player) {
         PieceProfile profile = ProfileServer.of(player);
-        return profile.chosen() && profile.style().sword() && StyleServer.inCombat(player);
+        return profile.chosen() && profile.style().sword() && StyleServer.reached(player);
     }
 
     /**
@@ -315,6 +315,12 @@ public final class SwordServer {
 
     /** 5.3.2: whether {@code player}'s blade is mid-blow (a cut, a hold, a release, a quick draw): Napoleon is not put away then. */
     static boolean fighting(ServerPlayer player) {
+        State state = STATES.get(player.m_20148_());
+        return state != null && (state.move != null || state.chargeStart >= 0 || state.releaseStart >= 0 || state.quickStart >= 0);
+    }
+
+    /** Whether {@code player} is in a blade's move or holds a charge (the fruit waits: server/CombatActions). */
+    static boolean committed(ServerPlayer player) {
         State state = STATES.get(player.m_20148_());
         return state != null && (state.move != null || state.chargeStart >= 0 || state.releaseStart >= 0 || state.quickStart >= 0);
     }
@@ -439,8 +445,17 @@ public final class SwordServer {
         if (action != C2SSword.RELEASE && SoruMoves.ikoku(player)) {
             return; // 5.3.5: Ikoku Sovereignty's swing is Napoleon's blade's until it ends
         }
+        if ((action == C2SSword.PRESS || action == C2SSword.CHARGE || action == C2SSword.QUICK_DRAW) && !CombatActions.styleMay(player)) {
+            return; // the fruit's move has not handed over yet, or a fruit key is held (style/ActionGate)
+        }
         if (!ready(player, state)) {
-            if (state.katana == null && swordsman(player) && action != C2SSword.RELEASE) {
+            if (action == C2SSword.RELEASE && state.chargeStart >= 0) {
+                // a charge that can no longer be thrown (the blade lost, the Style preset no longer reached) is given up, never left held
+                state.chargeStart = -1;
+                state.iai = false;
+                state.drawCharge = false;
+                state.idleSince = now;
+                sync(player, state);
             }
             return;
         }
@@ -839,7 +854,7 @@ public final class SwordServer {
             return;
         }
         float damage = iaiDamage(state.iaiCharge) * edge(state) * PieceRules.masteryDamage(mastery(player)) * (state.iaiHaki ? IAI_HAKI : 1.0F);
-        DamageSource source = StyleCombat.of(player);
+        DamageSource source = StyleCombat.style(player);
         Vec3 way = state.iaiWay;
         // 5.4.0: the line run is cut through the ships on it too
         Vec3 runFrom = state.iaiFrom.m_82520_(0.0, 1.0, 0.0);
@@ -1112,7 +1127,7 @@ public final class SwordServer {
             if (tick >= cut.from() && tick <= cut.to()) {
                 float damage = cut.damage() * edge(state) * PieceRules.masteryDamage(mastery(player));
                 int landed = sweep(player, SwordAnims.name(SwordAnims.of(move), state.katana), tick, SwordRules.EXTEND + reach(state), state.struck.get(i), damage, cut.weight(), cut.back(),
-                    cut.up(), cut.stun(), other -> FruitUtil.foe(player, other), StyleCombat.of(player));
+                    cut.up(), cut.stun(), other -> FruitUtil.foe(player, other), StyleCombat.style(player));
             }
         }
     }
@@ -1160,7 +1175,7 @@ public final class SwordServer {
                     * edge(state) * PieceRules.masteryDamage(mastery(player));
                 Vec3 from = player.m_146892_().m_82549_(state.aim.m_82490_(0.6));
                 HakiSlashes.launch(player, from, state.aim, height, range, speed, (float) damage, state.releaseColor, state.releaseRyou,
-                    PieceConfig.get(PieceConfig.TERRAIN, true), StyleCombat.of(player), other -> FruitUtil.foe(player, other));
+                    PieceConfig.get(PieceConfig.TERRAIN, true), StyleCombat.style(player), other -> FruitUtil.foe(player, other));
                 // 2.2.9: the wave rushing off the blade, louder (and heard farther) the more it was charged
                 PieceSounds.play(player, SwordSounds.of(SwordSounds.SLASH, state.katana), (float) (0.8 + 0.6 * charge), SwordSounds.pitch(state.katana));
             }
@@ -1182,7 +1197,7 @@ public final class SwordServer {
                 PieceConfig.get(PieceConfig.CUT_DAMAGE_MAX, SwordRules.CUT_DAMAGE_MAX), charge) * edge(state)
                 * PieceRules.masteryDamage(mastery(player));
             int landed = sweep(player, SwordAnims.name(SwordAnims.RELEASE, state.katana), tick, extend, state.releaseStruck, damage, Hit.Weight.FINISHER, 1.1, 0.25, 16,
-                other -> FruitUtil.foe(player, other), StyleCombat.of(player));
+                other -> FruitUtil.foe(player, other), StyleCombat.style(player));
         }
     }
 
@@ -1217,7 +1232,7 @@ public final class SwordServer {
             Vec3 from = state.quickLast == null ? player.m_20182_() : state.quickLast;
             Vec3 to = player.m_20182_();
             float damage = QUICK_DAMAGE * edge(state) * PieceRules.masteryDamage(mastery(player));
-            int landed = along(player, from, to, 1.7 + reach(state), state.quickStruck, damage, other -> FruitUtil.foe(player, other), StyleCombat.of(player));
+            int landed = along(player, from, to, 1.7 + reach(state), state.quickStruck, damage, other -> FruitUtil.foe(player, other), StyleCombat.style(player));
         }
         state.quickLast = player.m_20182_();
     }
@@ -1483,7 +1498,7 @@ public final class SwordServer {
             * PieceRules.masteryDamage(mastery(player)));
         double throwSpeed = com.hexhaki.piece.haki.ConquerorClashRules.THROW_SPEED
             * (BAGUA_THROW_LEAST + (BAGUA_THROW_MOST - BAGUA_THROW_LEAST) * Math.pow(charge, BAGUA_THROW_CURVE));
-        DamageSource source = StyleCombat.of(player);
+        DamageSource source = StyleCombat.style(player);
         ShipStrikes.sphere(player, ahead, BAGUA_REACH, damage); // 5.4.0: the club's head on a hull
         int landed = 0;
         for (LivingEntity body : ItoMoves.foes(player, ahead, BAGUA_REACH)) {
@@ -1624,7 +1639,7 @@ public final class SwordServer {
         float damage = (float) (SwordRules.lerp(PieceConfig.get(PieceConfig.CUT_DAMAGE_MIN, SwordRules.CUT_DAMAGE_MIN),
             PieceConfig.get(PieceConfig.CUT_DAMAGE_MAX, SwordRules.CUT_DAMAGE_MAX), charge) * edge(state)
             * PieceRules.masteryDamage(mastery(player)) * (haki ? 1.35 : 1.0));
-        DamageSource source = StyleCombat.of(player);
+        DamageSource source = StyleCombat.style(player);
         ShipStrikes.sphere(player, ground, radius + 0.5, damage); // 5.4.0: the mace brought down on a deck
         int landed = 0;
         for (LivingEntity body : ItoMoves.foes(player, ground, radius + 1.0)) {

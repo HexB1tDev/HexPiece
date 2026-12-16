@@ -425,6 +425,11 @@ public final class PiecePatch implements Opcodes {
      * ({@code ConquerorRelease.hurt}: a good player's hurts no one, an evil player's only what its lightning struck).
      */
     static final Object[][] VIRTUAL_REDIRECTS = {
+        // the shared combat-action state (server/CombatActions, style/ActionGate): every fruit action the original hands to a kit
+        // passes HexPiece first, so a fruit move never starts while a fighting-style move of the same player is short of its
+        // transition point or a style key is held (the secondary preset reaches both presets; releases always pass)
+        {"com/hexhaki/fruit/FruitServer", "action", "com/hexhaki/fruit/FruitKit", "action", "(Lnet/minecraft/server/level/ServerPlayer;III)V",
+            "com/hexhaki/piece/server/CombatActions", "fruitAction", 1},
         // 5.4.9 (the owner: "check WHY armament haki (tested with only ryou) causes a ton of lag whenever it's turned on + Ryou no longer
         // will give a speed boost"): the original re-adds its Haki effects every tick (Ryou: speed, resistance, jump, fire resistance;
         // Armament: speed, resistance), each re-add re-applying its attribute and sending its packet; through RyouServer.hakiEffect,

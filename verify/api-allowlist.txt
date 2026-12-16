@@ -114,6 +114,7 @@ M com/mojang/blaze3d/pipeline/RenderTarget m_83947_ (Z)V                        
 M com/mojang/blaze3d/pipeline/RenderTarget m_83975_ ()I                          # [srg] getColorTextureId: joined.tsrg egv f ()I m_83975_; intermediary METHOD egv ()I f method_30277 (yarn getColorAttachment)
 M com/mojang/blaze3d/pipeline/RenderTarget m_83941_ (IIZ)V                       # [srg] resize: joined.tsrg egv a (IIZ)V m_83941_; intermediary METHOD egv (IIZ)V a method_1234 (yarn resize)
 M net/minecraft/client/Minecraft m_91385_ ()Lcom/mojang/blaze3d/pipeline/RenderTarget;   # [srg] getMainRenderTarget: joined.tsrg enn f ()Legv; m_91385_; intermediary METHOD enn ()Legv; f method_1522 (yarn getFramebuffer)
+M net/minecraft/client/Minecraft m_91302_ ()Z   # [srg] isWindowActive: joined.tsrg enn "aB ()Z m_91302_"; intermediary METHOD enn ()Z aB method_1569 (yarn isWindowFocused): client/SecondaryPreset lets every key go while the window has lost its focus
 F net/minecraft/client/Minecraft f_91002_ Z                                      # [srg] ON_OSX: joined.tsrg enn a f_91002_; intermediary FIELD enn Z a field_1703 (yarn IS_SYSTEM_MAC)
 M net/minecraft/client/renderer/texture/AbstractTexture m_6704_ (Lnet/minecraft/server/packs/resources/ResourceManager;)V   # [srg] load (overridden): joined.tsrg fug a (Lakx;)V m_6704_; intermediary METHOD fug (Lakx;)V a method_4625 (yarn load(ResourceManager))
 M net/minecraft/client/renderer/texture/AbstractTexture <init> ()V                # [srg] joined.tsrg fug <init> ()V (a subclass's constructor calls it)
@@ -166,6 +167,7 @@ M com/mojang/blaze3d/platform/NativeImage m_85058_ (Ljava/io/InputStream;)Lcom/m
 M net/minecraft/client/KeyMapping m_90848_ (Lcom/mojang/blaze3d/platform/InputConstants$Key;)V   # [srg] setKey: joined.tsrg enl b (Lehe$a;)V m_90848_ (enl = KeyMapping: g ()Z m_90859_ consumeClick, m ()Ljava/lang/String; m_90865_ saveString as used)
 M net/minecraft/client/KeyMapping m_90854_ ()V                                       # [srg] resetMapping (static, the key map rebuilt): joined.tsrg enl d ()V m_90854_
 M net/minecraft/client/KeyMapping m_90861_ ()Lcom/mojang/blaze3d/platform/InputConstants$Key;  # [srg] getDefaultKey: joined.tsrg enl i ()Lehe$a; m_90861_ = intermediary method_1429 = yarn KeyBinding.getDefaultKey
+M net/minecraft/client/KeyMapping m_7249_ (Z)V                                     # [srg] setDown: joined.tsrg enl (KeyMapping) "a (Z)V m_7249_ 7249"; client/SecondaryPreset keeps a key owned by the style from the original's fruit slot on its letter
 M net/minecraft/client/Options m_92169_ ()V                                          # [srg] save: joined.tsrg enr aq ()V m_92169_ (enr = Options: m_92176_ getCameraType as used)
 M com/mojang/blaze3d/platform/InputConstants$Type m_84895_ (I)Lcom/mojang/blaze3d/platform/InputConstants$Key;   # [srg] getOrCreate: joined.tsrg ehe$b a (I)Lehe$a; m_84895_ (ehe$b = InputConstants.Type, KEYSYM as used)
 C com/mojang/blaze3d/platform/InputConstants$Key                                    # [srg] joined.tsrg ehe$a (InputConstants.Key: b ()I m_84873_ getValue)
@@ -209,6 +211,7 @@ M net/minecraft/client/renderer/block/BlockRenderDispatcher m_110912_ (Lnet/mine
 
 # --- 3.1.9: the Ice fruit's body takes no cold (server/HieKit.immune) ---------------------------------------------------------------
 F net/minecraft/tags/DamageTypeTags f_268419_ Lnet/minecraft/tags/TagKey;   # [order] IS_FREEZING: joined.tsrg amy C_268400_ (DamageTypeTags: i f_268745_ IS_FIRE, which the original reads) o f_268419_ 268419: the 15th field in 1.20.1's declaration order DAMAGES_HELMET a, BYPASSES_ARMOR b, BYPASSES_SHIELD c, BYPASSES_INVULNERABILITY d, BYPASSES_COOLDOWN e, BYPASSES_EFFECTS f, BYPASSES_RESISTANCE g, BYPASSES_ENCHANTMENTS h, IS_FIRE i, IS_PROJECTILE j, WITCH_RESISTANT_TO k, IS_EXPLOSION l, IS_FALL m, IS_DROWNING n, IS_FREEZING o
+F net/minecraft/tags/DamageTypeTags f_268415_ Lnet/minecraft/tags/TagKey;   # [order] IS_EXPLOSION: joined.tsrg amy C_268400_ (DamageTypeTags) l f_268415_ 268415: the 12th field in 1.20.1's declaration order (see IS_FREEZING's line: ... IS_FIRE i, IS_PROJECTILE j, WITCH_RESISTANT_TO k, IS_EXPLOSION l); server/StyleServer's guard never turns a blast aside entirely
 
 # --- 3.1.9: the Ice fruit freezes bodies and the ground into real ice blocks (server/HieMoves, server/HieFreeze, through server/Scars) --
 # The owner, shown the first drawn ice: "The ground can also turn into like actual ice blocks, bro. I'm not stopping you from using

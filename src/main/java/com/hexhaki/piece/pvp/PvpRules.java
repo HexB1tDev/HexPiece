@@ -1,0 +1,160 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece.pvp;
+
+/**
+ * The PvP damage layer's math (pure; server/PvpDamage applies it, PieceConfig's "pvp" section sets its curves). Damage one player deals
+ * another, however it is dealt (a blow, a move, a projectile, a beam, an explosion, a summon, a burn), is resolved once, in this order:
+ * <ol>
+ *   <li>the base: the attack's own damage, with the original's generic Armament add and Armament guard taken back out
+ *       ({@link #undoOriginal}) and a style's mastery factor taken back out (the Combat attribute counts once, below);</li>
+ *   <li>offensive progression: the attacker's Combat points for a style, sword or weapon hit, Fruit points for a fruit hit, both on one
+ *       shared diminishing curve ({@link #offense}): equal investment, equal PvP gain, whichever is invested in;</li>
+ *   <li>active Haki: ONE multiplier for the highest Haki on ({@link #haki}): 120% Armament, 135% Ryou, 150% Ryou with the Conqueror's
+ *       infusion at comparable mastery, never multiplied together;</li>
+ *   <li>the PvP scale ({@link Curves#scale});</li>
+ *   <li>the target's defenses: the fruits' and styles' own (logia bodies, Iron Body, rubber, ...) as they are; Vitality's toughness,
+ *       Endurance and Armament's guard as ONE divisor on a diminishing curve ({@link #defense}); health counted with diminishing returns
+ *       ({@link #health}); armour as the game applies it, never below {@link Curves#armorFloor} of what reaches it ({@link #armorFloor});</li>
+ *   <li>the final damage.</li>
+ * </ol>
+ * Damage dealt to a mob, a boss, an NPC or wildlife never comes here: PvE keeps every multiplier as it was.
+ */
+public final class PvpRules {
+    /** The highest offensive Haki on for a hit. */
+    public enum Haki {
+        NONE, ARMAMENT, RYOU, CONQUEROR
+    }
+
+    /**
+     * Where a hit came from, for its offensive progression: a fighting style, sword or weapon (Combat), a fruit (Fruit), a summon or
+     * construct of a fruit (Fruit, no Haki: the body that struck is not coated), a burn or chill left by a player (no progression, no Haki).
+     */
+    public enum Kind {
+        STYLE, FRUIT, SUMMON, DOT
+    }
+
+    /**
+     * The curves (all configurable). {@code armament}, {@code ryou}, {@code conqueror}: each Haki's damage at full mastery;
+     * {@code hakiFloor}: the share of that bonus at no mastery; {@code hakiFull}: the attribute points of full mastery (the original's
+     * 1000); {@code offenseTop}: the most offensive progression adds in PvP (1.5: at most 2.5 times); {@code defenseTop}: the most the
+     * progression defenses divide by (1.5: at most 2.5 times); {@code bend}: how early the returns diminish (0: a straight line);
+     * {@code healthExponent}: how much health past {@code baseHealth} counts in PvP (1: all of it, 0: none); {@code armorFloor}: the least
+     * share of a PvP hit armour lets through; {@code scale}: every PvP hit's damage multiplied by this.
+     */
+    public record Curves(double armament, double ryou, double conqueror, double hakiFloor, int hakiFull, double offenseTop,
+                         double defenseTop, double bend, double healthExponent, double baseHealth, double armorFloor, double scale) {
+        public static final Curves DEFAULT = new Curves(1.20, 1.35, 1.50, 0.5, 1000, 1.5, 1.5, 3.0, 0.5, 20.0, 0.4, 1.0);
+    }
+
+    private PvpRules() {
+    }
+
+    /** Diminishing returns over a share (0 to 1): 0 at 0, 1 at 1, rising quickest first ({@code bend} 0: a straight line). */
+    public static double returns(double share, double bend) {
+        double s = Math.max(0.0, Math.min(1.0, share));
+        if (bend <= 1.0E-6) {
+            return s;
+        }
+        return (1.0 - Math.exp(-bend * s)) / (1.0 - Math.exp(-bend));
+    }
+
+    /**
+     * The attack's base damage: {@code amount} as the original's Haki handler left it (its flat Armament add {@code flat} first, then the
+     * coated target's guard {@code reduction}), taken back to the attack's own; never below 0.
+     */
+    public static float undoOriginal(float amount, float flat, float reduction) {
+        float before = reduction > 0.0F && reduction < 1.0F ? amount / (1.0F - reduction) : amount;
+        return Math.max(0.0F, before - Math.max(0.0F, flat));
+    }
+
+    /** Offensive progression in PvP: {@code points} of an attribute capped at {@code cap}, on the shared curve. */
+    public static double offense(Curves c, int points, int cap) {
+        double share = cap <= 0 ? 0.0 : (double) Math.max(0, points) / cap;
+        return 1.0 + c.offenseTop() * returns(share, c.bend());
+    }
+
+    /**
+     * The one Haki multiplier of a hit: the highest Haki on, its bonus grown from {@code hakiFloor} of it at no mastery to all of it at
+     * {@code hakiFull} points ({@code armamentPoints}: Armament's attribute, which Ryou's mastery reads too); the Conqueror's infusion
+     * grows from Ryou's to its own with the Conqueror's points. Never more than one of them.
+     */
+    public static double haki(Curves c, Haki tier, int armamentPoints, int conquerorPoints) {
+        if (tier == null || tier == Haki.NONE) {
+            return 1.0;
+        }
+        double full = Math.max(1, c.hakiFull());
+        double m = c.hakiFloor() + (1.0 - c.hakiFloor()) * Math.min(1.0, Math.max(0, armamentPoints) / full);
+        double armament = 1.0 + (c.armament() - 1.0) * m;
+        double ryou = 1.0 + (c.ryou() - 1.0) * m;
+        return switch (tier) {
+            case ARMAMENT -> armament;
+            case RYOU -> ryou;
+            case CONQUEROR -> ryou + (c.conqueror() - c.ryou()) * Math.min(1.0, Math.max(0, conquerorPoints) / full);
+            default -> 1.0;
+        };
+    }
+
+    /** The highest Haki on: Ryou over Armament, the Conqueror's infusion over Ryou (Conqueror's points opened). */
+    public static Haki tier(boolean armament, boolean ryou, int conquerorPoints) {
+        if (!armament) {
+            return Haki.NONE;
+        }
+        if (!ryou) {
+            return Haki.ARMAMENT;
+        }
+        return conquerorPoints > 0 ? Haki.CONQUEROR : Haki.RYOU;
+    }
+
+    /**
+     * The progression defenses as one PvP divisor: {@code raw} is what Vitality's toughness, Endurance and Armament's guard divide a
+     * hit by in PvE (their product), {@code rawTop} the same at every cap; the share of the possible stack held (on a log scale, so each
+     * defense counts by its own weight) goes on the shared curve, up to {@code 1 + defenseTop}.
+     */
+    public static double defense(Curves c, double raw, double rawTop) {
+        if (raw <= 1.0 || rawTop <= 1.0) {
+            return 1.0;
+        }
+        double share = Math.log(raw) / Math.log(rawTop);
+        return 1.0 + c.defenseTop() * returns(share, c.bend());
+    }
+
+    /**
+     * Health in PvP: a PvP hit is multiplied by this, so a target of {@code maxHealth} has an effective {@code baseHealth * (maxHealth /
+     * baseHealth)^(1 - healthExponent)}: more health always lasts longer, with diminishing returns.
+     */
+    public static double health(Curves c, double maxHealth) {
+        double ratio = Math.max(1.0, maxHealth / Math.max(1.0, c.baseHealth()));
+        return Math.pow(ratio, Math.max(0.0, Math.min(1.0, c.healthExponent())));
+    }
+
+    /** Steps 1 to 4: the attack's base through offensive progression, Haki and the PvP scale. */
+    public static double strike(Curves c, double base, double offense, double haki) {
+        return Math.max(0.0, base) * offense * haki * c.scale();
+    }
+
+    /** Step 5 (the progression defenses and health): what reaches armour. */
+    public static double defend(double amount, double defense, double health) {
+        return Math.max(0.0, amount) / Math.max(1.0, defense) * health;
+    }
+
+    /** Armour's share capped: what armour (and absorption) let through, {@code after}, never below {@code armorFloor * before}. */
+    public static float armorFloor(Curves c, float before, float after) {
+        return Math.max(after, (float) (before * Math.max(0.0, Math.min(1.0, c.armorFloor()))));
+    }
+
+    /** A PvP hit's whole resolution, steps 1 to 5 (for the tests and the balance report). */
+    public static double resolve(Curves c, double base, int offensePoints, int offenseCap, Haki tier, int armamentPoints,
+                                 int conquerorPoints, double rawDefense, double rawDefenseTop, double maxHealth) {
+        double hit = strike(c, base, offense(c, offensePoints, offenseCap), haki(c, tier, armamentPoints, conquerorPoints));
+        return defend(hit, defense(c, rawDefense, rawDefenseTop), health(c, maxHealth));
+    }
+}

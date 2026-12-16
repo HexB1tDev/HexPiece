@@ -47,8 +47,12 @@ public final class GiantHold {
      * GiantGrab.grab has just taken {@code held}: everyone near is told, the body flying in from where it stands. A boss is never held
      * (boss/BossGuard): the grab is let go at once, before anyone is told, and the giant's fist closes on nothing.
      */
+    /** About how long the Giant's fist holds a body (ticks), as the shared hard-control ladder counts it. */
+    static final int GRAB_COUNTED = 60;
+
     public static void grabbed(ServerPlayer player, LivingEntity held) {
-        if (com.hexhaki.piece.boss.BossGuard.immovable(held)) {
+        // a player grabbed again and again by players (the shared hard-control ladder, server/CrowdControl) slips the fist as a boss does
+        if (com.hexhaki.piece.boss.BossGuard.immovable(held) || !CrowdControl.allow(held, player, GRAB_COUNTED)) {
             GearData.integer(player, "grabHeld", 0);
             GearData.integer(player, "grabTicks", 0);
             return;

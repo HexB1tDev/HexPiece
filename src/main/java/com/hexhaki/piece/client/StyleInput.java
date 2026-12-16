@@ -32,7 +32,9 @@ import net.minecraftforge.fml.common.Mod;
  * 2.1.1: a fighting style's inputs. 2.1.2: only in combat mode (R, {@link CombatMode}), with an empty main hand, outside Devil Fruit
  * mode (2.1.3: a kit fruit's M1 steps aside in combat mode, {@link PieceHooks#fruitKeysActive}): M1 throws the string (at a block too: to mine, leave combat
  * mode), the right click the signature (not at a block: doors and chests still open), Z and X the specials (2.7.1; Y and U before), C, V and
- * B the show's own moves (2.8.4). The server decides what each press does.
+ * B the show's own moves (2.8.4). The server decides what each press does. 6.2.5: a key is the style's when the preset it reaches is
+ * the style's (R's preset, turned over while the secondary-preset key is held) or when the style owns it while it is held
+ * (client/SecondaryPreset).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class StyleInput {
@@ -45,6 +47,12 @@ public final class StyleInput {
     /** 2.1.4: the Swordsman's right button is held (a charge asked for, its release not yet sent). */
     private static boolean charging;
 
+    /** The style reads key {@code k} now (client/SecondaryPreset: the preset it reaches, or the one that owns it while held). */
+    static boolean ready(Minecraft minecraft, int k) {
+        return ready(minecraft) && SecondaryPreset.style(k);
+    }
+
+    /** The style's moves can be thrown at all (whichever preset the keys reach). */
     static boolean ready(Minecraft minecraft) {
         LocalPlayer player = minecraft.f_91074_;
         if (player == null || minecraft.f_91080_ != null) {
@@ -54,7 +62,7 @@ public final class StyleInput {
         // 4.2.2: a Swordsman's moves only with the katana selected (without it the game's own defaults apply); the other styles' with
         // the hand empty
         boolean hand = self.style().sword() ? KatanaItem.of(player.m_21205_()) != null : player.m_21205_().m_41619_();
-        return hand && CombatMode.on() && self.chosen() && self.style().choice() && self.style().armed() && !GearClientState.devilFruitMode();
+        return hand && self.chosen() && self.style().choice() && self.style().armed() && !GearClientState.devilFruitMode();
     }
 
     static boolean swordsman() {
@@ -90,7 +98,8 @@ public final class StyleInput {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void interact(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft minecraft = Minecraft.m_91087_();
-        if (maceInHand(minecraft) && !(ready(minecraft) && swordsman())) {
+        int k = event.isAttack() ? SecondaryPreset.ATTACK : SecondaryPreset.USE;
+        if (maceInHand(minecraft) && !(ready(minecraft, k) && swordsman())) {
             HitResult aimed = minecraft.f_91077_;
             if (event.isAttack()) {
                 event.setCanceled(true);
@@ -106,8 +115,8 @@ public final class StyleInput {
             }
             return;
         }
-        if (!ready(minecraft) || swordless(minecraft)) {
-            return; // the game's own punch and use
+        if (!ready(minecraft, k) || swordless(minecraft)) {
+            return; // the game's own punch and use (or the fruit's, when it owns the button)
         }
         HitResult aimed = minecraft.f_91077_;
         boolean atBlock = aimed != null && aimed.m_6662_() == HitResult.Type.BLOCK;
@@ -148,6 +157,12 @@ public final class StyleInput {
         }
         Minecraft minecraft = Minecraft.m_91087_();
         boolean ready = ready(minecraft);
+        boolean readyZ = ready && SecondaryPreset.style(SecondaryPreset.Z);
+        boolean readyX = ready && SecondaryPreset.style(SecondaryPreset.X);
+        boolean readyC = ready && SecondaryPreset.style(SecondaryPreset.C);
+        boolean readyV = ready && SecondaryPreset.style(SecondaryPreset.V);
+        boolean readyB = ready && SecondaryPreset.style(SecondaryPreset.B);
+        boolean readyN = ready && SecondaryPreset.style(SecondaryPreset.N);
         if (charging) {
             if (minecraft.f_91080_ != null || minecraft.f_91074_ == null) {
                 charging = false; // a screen opened: the charge is given up, never released by itself
@@ -161,7 +176,7 @@ public final class StyleInput {
         boolean iron = ready && PieceClient.self().style() == com.hexhaki.piece.style.FightingStyle.BRAWLER;
         // the Six Powers' Z (Storm Leg) is held as well: charged while held, thrown when let go
         boolean six = ready && PieceClient.self().style() == com.hexhaki.piece.style.FightingStyle.SIX_POWERS;
-        boolean zHeld = (iron || six) && PieceKeys.SPECIAL_A.m_90857_();
+        boolean zHeld = (iron || six) && readyZ && PieceKeys.SPECIAL_A.m_90857_();
         if (zHeld != ironZ) {
             if (zHeld) {
                 PieceNetwork.toServer(new C2SStyleAction(Slot.SPECIAL_A.ordinal()));
@@ -172,14 +187,14 @@ public final class StyleInput {
         }
         // Black Leg's N lights the leg (Diable Jambe) and puts it out again
         boolean leg = ready && PieceClient.self().style() == com.hexhaki.piece.style.FightingStyle.BLACK_LEG;
-        boolean nHeld = (iron || leg) && PieceKeys.FRUIT_N.m_90857_();
+        boolean nHeld = (iron || leg) && readyN && PieceKeys.FRUIT_N.m_90857_();
         if (nHeld && !ironN) {
             PieceNetwork.toServer(new C2SStyleAction(com.hexhaki.piece.server.IronFist.N_KEY));
         }
         ironN = nHeld;
         // 5.5.2: the Swordsman's N in the Style preset is WiFi Haki (held: its pull; let go: the strike), off the quick slots whose K, L
         // and H keys are gone (the options menu keeps only its own keys)
-        boolean wifiHeld = minecraft.f_91074_ != null && minecraft.f_91080_ == null && swordsman() && CombatMode.on()
+        boolean wifiHeld = minecraft.f_91074_ != null && minecraft.f_91080_ == null && swordsman() && SecondaryPreset.style(SecondaryPreset.N)
             && !GearClientState.devilFruitMode() && PieceKeys.FRUIT_N.m_90857_();
         if (wifiHeld != wifiN) {
             if (wifiHeld) {
@@ -190,29 +205,29 @@ public final class StyleInput {
             wifiN = wifiHeld;
         }
         while (PieceKeys.SPECIAL_A.m_90859_()) {
-            if (ready && !iron && !six) {
+            if (readyZ && !iron && !six) {
                 PieceNetwork.toServer(new C2SStyleAction(Slot.SPECIAL_A.ordinal()));
             }
         }
         while (PieceKeys.SPECIAL_B.m_90859_()) {
-            if (ready) {
+            if (readyX) {
                 PieceNetwork.toServer(new C2SStyleAction(Slot.SPECIAL_B.ordinal()));
             }
         }
         // 2.8.4: the show's own moves of each style on C, V and B (the Swordsman's keys stay the sword's)
         boolean extras = ready && !swordsman();
         while (PieceKeys.EXTRA_C.m_90859_()) {
-            if (extras) {
+            if (extras && readyC) {
                 PieceNetwork.toServer(new C2SStyleAction(Slot.EXTRA_C.ordinal()));
             }
         }
         while (PieceKeys.EXTRA_V.m_90859_()) {
-            if (extras) {
+            if (extras && readyV) {
                 PieceNetwork.toServer(new C2SStyleAction(Slot.EXTRA_V.ordinal()));
             }
         }
         while (PieceKeys.EXTRA_B.m_90859_()) {
-            if (extras) {
+            if (extras && readyB) {
                 PieceNetwork.toServer(new C2SStyleAction(Slot.EXTRA_B.ordinal()));
             }
         }

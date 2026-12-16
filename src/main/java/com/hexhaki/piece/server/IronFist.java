@@ -109,6 +109,12 @@ public final class IronFist {
     private IronFist() {
     }
 
+    /** Whether {@code player} is in an Iron Fist move, holds Meteor Fist's charge or is in Galaxy Impact (the fruit waits). */
+    static boolean committed(ServerPlayer player, long now) {
+        State s = STATES.get(player.m_20148_());
+        return s != null && (now < s.busyUntil || s.meteorSince >= 0 || s.impactBegun >= 0);
+    }
+
     static State state(ServerPlayer player) {
         return STATES.computeIfAbsent(player.m_20148_(), k -> new State());
     }
@@ -183,8 +189,9 @@ public final class IronFist {
      * the body thrown back, a finisher's knock-down).
      */
     static boolean hit(ServerPlayer player, LivingEntity body, float damage, Vec3 push, int stun, com.hexhaki.piece.style.Hit.Weight weight) {
-        if (!MaguMoves.hurt(player, body, damage)) {
-            return false;
+        body.f_19802_ = 0;
+        if (!body.m_6469_(StyleCombat.style(player), damage)) {
+            return false; // a style's blow (the PvP layer counts it by the Combat attribute, whatever preset the player is in)
         }
         if (weight == null) {
             StyleCombat.push(body, body.m_20184_().m_82490_(0.2).m_82549_(push));

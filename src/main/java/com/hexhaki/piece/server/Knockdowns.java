@@ -68,6 +68,10 @@ public final class Knockdowns {
         if (!(body.m_9236_() instanceof ServerLevel level) || com.hexhaki.piece.boss.BossGuard.immovable(body)) {
             return; // a boss is never knocked off its feet
         }
+        if (!DOWN.containsKey(body.m_19879_())
+            && !CrowdControl.allow(body, null, 20 + Tumble.DOWN_TICKS + Tumble.GETUP_TICKS)) {
+            return; // a player rag-dolled again and again by players: past the ladder's middle (or immune) it is only thrown
+        }
         long now = level.m_46467_();
         Down down = new Down(level, now + Math.max(0, delay), launch);
         DOWN.put(body.m_19879_(), down);

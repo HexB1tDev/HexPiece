@@ -48,6 +48,28 @@ public final class PieceConfig {
      */
     public static final Supplier<Double> SHIPYARD_BRIG;
     public static final Supplier<Double> SHIPYARD_FLAGSHIP;
+    /** The Will of Battle: the PvP damage layer's curves (pvp/PvpRules.Curves; server/PvpDamage). PvE never reads them. */
+    public static final Supplier<Boolean> PVP_LAYER;
+    public static final Supplier<Double> PVP_ARMAMENT;
+    public static final Supplier<Double> PVP_RYOU;
+    public static final Supplier<Double> PVP_CONQUEROR;
+    public static final Supplier<Double> PVP_HAKI_FLOOR;
+    public static final Supplier<Double> PVP_HAKI_FULL;
+    public static final Supplier<Double> PVP_OFFENSE_TOP;
+    public static final Supplier<Double> PVP_DEFENSE_TOP;
+    public static final Supplier<Double> PVP_BEND;
+    public static final Supplier<Double> PVP_HEALTH_EXPONENT;
+    public static final Supplier<Double> PVP_ARMOR_FLOOR;
+    public static final Supplier<Double> PVP_SCALE;
+    public static final Supplier<Double> PVP_DOT_WINDOW;
+    /** The Will of Battle: the shared hard-control resistance (pvp/CrowdRules.Config; server/CrowdControl). */
+    public static final Supplier<Boolean> CC_ON;
+    public static final Supplier<Double> CC_SECOND;
+    public static final Supplier<Double> CC_THIRD;
+    public static final Supplier<Double> CC_FOURTH;
+    public static final Supplier<Double> CC_RECOVER;
+    public static final Supplier<Double> CC_IMMUNITY;
+    public static final Supplier<Double> CC_LONGEST;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -93,6 +115,44 @@ public final class PieceConfig {
             .defineInRange("brigStanding", com.hexhaki.piece.fleet.Shipyard.BRIG_STANDING, 0, 5);
         SHIPYARD_FLAGSHIP = b.comment("The standing a flagship asks (2 is a Super-Nova's 100,000,000 bounty or a Captain's honor).")
             .defineInRange("flagshipStanding", com.hexhaki.piece.fleet.Shipyard.FLAGSHIP_STANDING, 0, 5);
+        b.pop();
+        b.push("pvp");
+        com.hexhaki.piece.pvp.PvpRules.Curves pc = com.hexhaki.piece.pvp.PvpRules.Curves.DEFAULT;
+        PVP_LAYER = b.comment("Whether damage one player deals another goes through the PvP layer (Haki as one multiplier, progression with"
+            + " diminishing returns). Damage to mobs, bosses, NPCs and wildlife is never changed by it.").define("layer", true);
+        PVP_ARMAMENT = b.comment("A hit's damage with Armament Haki on, at full Armament mastery (1.2 = 120%).")
+            .defineInRange("armament", pc.armament(), 1, 5);
+        PVP_RYOU = b.comment("... with Ryou on.").defineInRange("ryou", pc.ryou(), 1, 5);
+        PVP_CONQUEROR = b.comment("... with Ryou and the Conqueror's infusion (Conqueror's points opened), at full Conqueror's mastery.")
+            .defineInRange("conquerorInfusion", pc.conqueror(), 1, 5);
+        PVP_HAKI_FLOOR = b.comment("The share of a Haki's bonus at no mastery (it grows to all of it at full mastery).")
+            .defineInRange("hakiAtNoMastery", pc.hakiFloor(), 0, 1);
+        PVP_HAKI_FULL = b.comment("The attribute points of full Haki mastery.").defineInRange("hakiFullPoints", (double) pc.hakiFull(), 1, 5000);
+        PVP_OFFENSE_TOP = b.comment("The most offensive progression (Combat or Fruit points) adds to a PvP hit (1.5: at most 2.5 times).")
+            .defineInRange("offenseTop", pc.offenseTop(), 0, 50);
+        PVP_DEFENSE_TOP = b.comment("The most the progression defenses (Vitality's toughness, Endurance, Armament's guard together) divide a"
+            + " PvP hit by, minus one (1.5: at most 2.5 times).").defineInRange("defenseTop", pc.defenseTop(), 0, 50);
+        PVP_BEND = b.comment("How early the progression returns diminish (0: a straight line; 3: half the points give about 80%).")
+            .defineInRange("returnsBend", pc.bend(), 0, 20);
+        PVP_HEALTH_EXPONENT = b.comment("How much health past 20 is discounted in PvP (0: all of it counts, 1: none of it).")
+            .defineInRange("healthDiscount", pc.healthExponent(), 0, 1);
+        PVP_ARMOR_FLOOR = b.comment("The least share of a PvP hit armour lets through.").defineInRange("armorFloor", pc.armorFloor(), 0, 1);
+        PVP_SCALE = b.comment("Every PvP hit's damage multiplied by this.").defineInRange("scale", pc.scale(), 0.05, 10);
+        PVP_DOT_WINDOW = b.comment("Ticks after a player's hit during which a burn or chill on the target is still that player's.")
+            .defineInRange("burnWindowTicks", 160.0, 0, 1200);
+        b.pop();
+        b.push("crowdControl");
+        com.hexhaki.piece.pvp.CrowdRules.Config cc = com.hexhaki.piece.pvp.CrowdRules.Config.DEFAULT;
+        CC_ON = b.comment("Whether repeated hard control (stuns, freezes, grabs, knock-downs) from players diminishes on a player.")
+            .define("diminishing", true);
+        CC_SECOND = b.comment("The second hard control in a chain lasts this share.").defineInRange("second", cc.ladder()[1], 0, 1);
+        CC_THIRD = b.comment("... the third.").defineInRange("third", cc.ladder()[2], 0, 1);
+        CC_FOURTH = b.comment("... the fourth (the fifth starts an immunity).").defineInRange("fourth", cc.ladder()[3], 0, 1);
+        CC_RECOVER = b.comment("Ticks free of hard control after which the chain starts over (20 a second).")
+            .defineInRange("recoverTicks", (double) cc.recover(), 20, 1200);
+        CC_IMMUNITY = b.comment("Ticks of immunity after the fourth.").defineInRange("immunityTicks", (double) cc.immunity(), 0, 1200);
+        CC_LONGEST = b.comment("The longest a single hard control from a player lasts on a player (ticks; 0: no limit).")
+            .defineInRange("longestTicks", (double) cc.longest(), 0, 1200);
         b.pop();
         SPEC = b.build();
     }

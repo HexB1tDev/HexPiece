@@ -65,6 +65,11 @@ public final class StyleServer {
         long queuedMoveAt = -1;
         /** 2.1.2: combat mode (R): the style's moves only come out while it is on; its stance is held meanwhile. */
         boolean combat;
+        /**
+         * 6.2.5: the secondary-preset key held in the Fruit preset (client/SecondaryPreset; checked here, {@link #secondary}): the style's
+         * moves come out too while it is, never the stance, and letting it go cancels nothing already thrown.
+         */
+        boolean secondary;
         final Map<StyleMove, Long> ready = new EnumMap<>(StyleMove.class);
         final Set<Integer> struck = new HashSet<>();
         /** 6.0.6: the tick of the blow the user is stepping into (server/Blows.close), stopped as it lands; -1 none. */
@@ -88,6 +93,45 @@ public final class StyleServer {
     public static boolean inCombat(ServerPlayer player) {
         State state = STATES.get(player.m_20148_());
         return state != null && state.combat;
+    }
+
+    /**
+     * 6.2.5: the secondary-preset key held or let go: held, the style's moves reach a player in the Fruit preset, if the style is theirs
+     * to reach (set sail with a style that has moves, outside a Zoan form, the powers on). Nothing thrown is cancelled when it is let go:
+     * a held move's release, a queued blow and the Swordsman's charge still come.
+     */
+    public static void secondary(ServerPlayer player, boolean held) {
+        PieceProfile profile = ProfileServer.of(player);
+        State state = state(player);
+        state.secondary = held && profile.chosen() && profile.style().choice() && profile.style().armed() && !Transformed.zoan(player)
+            && !Powers.off(player) && player.m_6084_();
+    }
+
+    /** 6.2.5: whether the style's moves reach {@code player} now: the Style preset, or the Fruit preset with the secondary key held. */
+    public static boolean reached(ServerPlayer player) {
+        State state = STATES.get(player.m_20148_());
+        return state != null && (state.combat || state.secondary);
+    }
+
+    /**
+     * The tick at which {@code player}'s current style move lets the other preset act (style/ActionGate.transition: its last blow's active
+     * frames and that blow's recovery, never before its cancel point nor past its end), or -1 with no move under way.
+     */
+    public static long handover(ServerPlayer player) {
+        State state = STATES.get(player.m_20148_());
+        if (state == null || state.move == null) {
+            return -1;
+        }
+        StyleMove move = state.move;
+        int last = 0;
+        int weight = 0;
+        for (com.hexhaki.piece.style.Hit hit : move.hits()) {
+            if (hit.tick() >= last) {
+                last = hit.tick();
+                weight = hit.weight().ordinal();
+            }
+        }
+        return state.start + com.hexhaki.piece.style.ActionGate.transition(move.duration(), move.cancel(), last, weight);
     }
 
     /** True while {@code player} is in a style move (the client's M1 does nothing else then). */
@@ -145,7 +189,7 @@ public final class StyleServer {
         if (profile.style() == FightingStyle.BLACK_LEG) {
             if (code >= SixPowers.GEPPO_KEY) {
                 SixPowers.stride(player, code - SixPowers.GEPPO_KEY); // Sky Walk's strides up the air (in or out of combat mode)
-            } else if (code == IronFist.N_KEY && inCombat(player)) {
+            } else if (code == IronFist.N_KEY && reached(player)) {
                 BlackLeg.toggle(player); // Diable Jambe: the leg set alight, or put out
             }
             return;
@@ -154,8 +198,11 @@ public final class StyleServer {
             return;
         }
         State state = state(player);
-        if (!state.combat && code < IronFist.RELEASE) {
+        if (!state.combat && !state.secondary && code < IronFist.RELEASE) {
             return;
+        }
+        if ((code < IronFist.RELEASE || code == IronFist.N_KEY) && !CombatActions.styleMay(player)) {
+            return; // the fruit's move has not handed over (style/ActionGate); a key let go always passes
         }
         IronFist.press(player, code);
     }
@@ -176,12 +223,15 @@ public final class StyleServer {
             return;
         }
         State state = state(player);
-        if (!state.combat) {
+        if (!state.combat && !state.secondary) {
             return;
         }
         long now = now(player);
         if (Clashes.staggered(player, now)) {
             return; // 2.3.6: knocked back by a clash, nothing thrown until it has passed
+        }
+        if (!CombatActions.styleMay(player)) {
+            return; // the fruit's move has not handed over yet, or a fruit key is held (style/ActionGate)
         }
         if (style == FightingStyle.BRAWLER) {
             IronFist.press(player, slot.ordinal()); // 3.5.8: Garp's Iron Fist is its own (server/IronFist)
@@ -280,7 +330,9 @@ public final class StyleServer {
             state.queuedMove = null;
             PieceProfile profile = ProfileServer.of(player);
             Long ready = state.ready.get(queued);
-            if (state.combat && profile.style() == queued.style() && !interrupted(player) && !Clashes.staggered(player, now)
+            // 6.2.5: a blow queued while the style was reached is thrown, whatever the secondary key does meanwhile (leaving the
+            // Style preset by R clears the queue: interrupt)
+            if (profile.style() == queued.style() && !interrupted(player) && !Clashes.staggered(player, now)
                 && (ready == null || now >= ready || OpMode.on(player))) {
                 begin(player, state, queued, now);
             }
@@ -328,15 +380,15 @@ public final class StyleServer {
                 }
                 int mastery = profile.mastery(move.style());
                 int landed = StyleCombat.land(player, move, hit, mastery, other -> FruitUtil.foe(player, other), state.struck,
-                    StyleCombat.of(player));
+                    StyleCombat.style(player));
                 if ((move == StyleMove.SP_FINGER_R || move == StyleMove.SP_FINGER_L) && armed(player)) {
                     // 2.4.1: with Armament Haki the finger pistol shoots a bullet of hardened air off the finger
-                    AirServer.shoot(player, mastery, other -> FruitUtil.foe(player, other), StyleCombat.of(player));
+                    AirServer.shoot(player, mastery, other -> FruitUtil.foe(player, other), StyleCombat.style(player));
                 }
                 if (move == StyleMove.SP_BACHI) {
                     // 6.0.2: Flying Finger Pistol: Plectrum: the strummed fingers fire bullets of air in a fan, with or without Haki
                     for (double turn : BACHI_FAN) {
-                        AirServer.shoot(player, mastery, other -> FruitUtil.foe(player, other), StyleCombat.of(player), turn, BACHI_SCALE,
+                        AirServer.shoot(player, mastery, other -> FruitUtil.foe(player, other), StyleCombat.style(player), turn, BACHI_SCALE,
                             !armed(player));
                     }
                 }
@@ -434,7 +486,11 @@ public final class StyleServer {
         }
     }
 
-    /** Iron Body: blows taken while it holds barely land, and whoever struck is thrown back. */
+    /**
+     * Iron Body: blows taken while it holds barely land, and whoever struck is thrown back. Against another player the guard faces one
+     * way (pvp/GuardRules): best at its front, less at its flanks, little behind, and its first ticks a perfect guard that turns a close
+     * blow from the front aside entirely; a mob's blows are kept out as they always were.
+     */
     @SubscribeEvent
     public static void hurt(LivingHurtEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
@@ -444,13 +500,28 @@ public final class StyleServer {
         if (state == null || state.move == null || state.move.effect() != StyleMove.Effect.GUARD) {
             return;
         }
-        event.setAmount(event.getAmount() * 0.2F);
+        event.setAmount(event.getAmount() * guard(player, state, event.getSource()));
         if (event.getSource().m_7639_() instanceof LivingEntity attacker && attacker != player && attacker.m_20280_(player) < 25.0) {
             Vec3 away = attacker.m_20182_().m_82546_(player.m_20182_());
             double length = Math.max(0.01, Math.sqrt(away.f_82479_ * away.f_82479_ + away.f_82481_ * away.f_82481_));
             Impact.hit(player, attacker, Impact.Spec.medium(new Vec3(away.f_82479_ / length * 0.9, 0.25, away.f_82481_ / length * 0.9)));
             com.hexhaki.piece.PieceSounds.play(player, com.hexhaki.piece.style.FightSounds.HAKI_HIT, 0.8F, 1.1F); // a blow off iron
         }
+    }
+
+    /** The share of a hit that lands through Iron Body (the PvP guard's facing and perfect window; PvE: a fifth from anywhere). */
+    static float guard(ServerPlayer player, State state, net.minecraft.world.damagesource.DamageSource source) {
+        net.minecraft.world.entity.Entity from = source.m_7640_() != null ? source.m_7640_() : source.m_7639_();
+        if (from == null || from == player || PvpDamage.attacker(source, player) == null) {
+            return com.hexhaki.piece.pvp.GuardRules.FRONT;
+        }
+        Vec3 look = StyleCombat.facing(player);
+        double dx = from.m_20185_() - player.m_20185_();
+        double dz = from.m_20189_() - player.m_20189_();
+        double flat = Math.sqrt(dx * dx + dz * dz);
+        double cos = flat < 1.0E-3 ? 1.0 : (dx * look.f_82479_ + dz * look.f_82481_) / flat;
+        boolean blast = source.m_269533_(net.minecraft.tags.DamageTypeTags.f_268415_);
+        return com.hexhaki.piece.pvp.GuardRules.kept(cos, now(player) - state.start, Math.sqrt(from.m_20280_(player)), blast);
     }
 
     /**

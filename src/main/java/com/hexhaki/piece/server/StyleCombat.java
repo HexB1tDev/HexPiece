@@ -163,6 +163,10 @@ public final class StyleCombat {
                 from.f_82479_, from.f_82480_, from.f_82481_));
         }
         float damage = hit.damage() * PieceRules.masteryDamage(mastery);
+        if (user instanceof net.minecraft.server.level.ServerPlayer) {
+            // the style's mastery reads the Combat attribute, which the PvP layer counts once on its own: it is taken back out there
+            PvpDamage.style(source, PieceRules.masteryDamage(mastery));
+        }
         // Diable Jambe: a Black Leg blow of a burning leg hurts harder and sets what it strikes alight (server/BlackLeg)
         boolean burning = move.style() == com.hexhaki.piece.style.FightingStyle.BLACK_LEG && BlackLeg.burning(user);
         if (burning) {
@@ -256,6 +260,14 @@ public final class StyleCombat {
         String name = !landed ? com.hexhaki.piece.OwnerSounds.FIST_MISS
             : haki ? com.hexhaki.piece.OwnerSounds.FIST_HAKI_HIT : com.hexhaki.piece.OwnerSounds.FIST_HIT;
         com.hexhaki.piece.PieceSounds.play(user, name, landed ? (heavy ? 1.0F : 0.85F) : 0.7F, pitch);
+    }
+
+    /**
+     * A fighting style's, a sword's or a weapon's damage source for {@code player}: the player's own, marked so the PvP layer counts its
+     * hits by the Combat attribute (server/PvpDamage.style).
+     */
+    public static DamageSource style(ServerPlayer player) {
+        return PvpDamage.style(of(player), 1.0F);
     }
 
     /** A player's damage source. */

@@ -77,8 +77,27 @@ public final class HakiFalls {
      * there stunned. Called again while it is down, it only stays down longer.
      */
     public static void knockDown(ServerLevel level, LivingEntity body, int ticks, boolean lastStand) {
+        knockDown(level, body, ticks, lastStand, null, false);
+    }
+
+    /**
+     * The same by {@code by} (null: not known). A player knocked down by a player takes the shared hard-control ladder's share of
+     * {@code ticks} (server/CrowdControl; none while immune), unless {@code counted} (the caller asked the ladder already).
+     */
+    public static void knockDown(ServerLevel level, LivingEntity body, int ticks, boolean lastStand, net.minecraft.world.entity.Entity by,
+                                 boolean counted) {
         if (level == null || body == null || !body.m_6084_() || body.m_213877_() || com.hexhaki.piece.boss.BossGuard.immovable(body)) {
             return; // a boss (a legend or a sea beast) never falls
+        }
+        if (!counted) {
+            int asked = ticks;
+            ticks = CrowdControl.hard(body, by, ticks);
+            if (ticks < asked) {
+                clamp(level, body, ticks); // the original's forced stun, set before it calls here, no longer than the ladder's share
+            }
+            if (ticks <= 0) {
+                return; // immune for now: the knock-down does not land
+            }
         }
         long now = level.m_46467_();
         int down = StunFall.down(ticks);
@@ -111,6 +130,23 @@ public final class HakiFalls {
         Down fall = new Down(level, now, now + down, (float) way[0], (float) way[1], seed);
         DOWN.put(id, fall);
         PieceNetwork.around(body, new S2CFall(id, fall.dx(), fall.dz(), down, seed));
+    }
+
+    /**
+     * The original's forced stun on {@code body} (its full charge sets it before it knocks down) cut to end {@code ticks} from now at the
+     * latest, its long slows with it (server/CrowdControl gave a player a shorter hard control than the original asked for).
+     */
+    static void clamp(ServerLevel level, LivingEntity body, int ticks) {
+        long now = level.m_46467_();
+        CompoundTag data = body.getPersistentData();
+        long until = now + Math.max(0, ticks);
+        if (data.m_128454_(STUN) > until) {
+            data.m_128356_(STUN, until);
+        }
+        if (ticks <= 0) {
+            body.m_21195_(MobEffects.f_19597_);
+            body.m_21195_(MobEffects.f_19613_);
+        }
     }
 
     /** The way away from whoever knocked {@code body} down (x, z; zero: not known). */

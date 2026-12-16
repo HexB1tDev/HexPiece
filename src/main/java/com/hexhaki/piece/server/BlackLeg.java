@@ -56,6 +56,8 @@ public final class BlackLeg {
         boolean blue;
         long since;
         long beat;
+        /** Lit from the Fruit preset through the secondary-preset key: it burns on until put out, whatever the preset. */
+        boolean secondary;
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -96,6 +98,7 @@ public final class BlackLeg {
             out(player, s, now);
         } else if (!player.m_20069_()) {
             s.lit = true;
+            s.secondary = !StyleServer.inCombat(player); // 6.2.5: lit from the Fruit preset (the secondary key): it burns on until put out
             s.blue = IronFist.armament(player);
             s.since = now;
             s.beat = now;
@@ -150,8 +153,9 @@ public final class BlackLeg {
         }
         long now = now(player);
         PieceProfile profile = ProfileServer.of(player);
-        if (!player.m_6084_() || player.m_20069_() || profile.style() != FightingStyle.BLACK_LEG || !StyleServer.inCombat(player)) {
-            out(player, s, now); // water, another style, combat mode off or dead: the fire dies
+        if (!player.m_6084_() || player.m_20069_() || profile.style() != FightingStyle.BLACK_LEG
+            || !StyleServer.inCombat(player) && !s.secondary) {
+            out(player, s, now); // water, another style, combat mode off (not lit from the Fruit preset) or dead: the fire dies
             return;
         }
         if ((now - s.since) % CRACKLE == 0) {

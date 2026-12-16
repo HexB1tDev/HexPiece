@@ -48,6 +48,11 @@ public final class PieceKeys {
     public static final KeyMapping ARMAMENT = new KeyMapping("key.hexpiece.armament", InputConstants.Type.KEYSYM, 74, "key.categories.hexhaki");
 
     /**
+     * The secondary preset (client/SecondaryPreset): held, the move keys reach the other preset (the fruit's from the Style preset, the
+     * style's from the Fruit one) without changing it. Left Alt by default (no key of the game's own); any key or mouse button in Controls.
+     */
+    public static final KeyMapping SECONDARY = new KeyMapping("key.hexpiece.secondary", InputConstants.Type.KEYSYM, 342, CATEGORY);
+    /**
      * The Gates of Control (server/WillGates): the menu of a player whose Conqueror's will is Control. K by default (no key of the game's
      * own), in the Haki keys' category; rebound in the Controls menu like any other.
      */
@@ -67,5 +72,6 @@ public final class PieceKeys {
         event.register(FRUIT_M);
         event.register(ARMAMENT);
         event.register(WILL_GATES);
+        event.register(SECONDARY);
     }
 }

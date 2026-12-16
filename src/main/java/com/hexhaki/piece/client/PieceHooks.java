@@ -53,8 +53,13 @@ public final class PieceHooks {
         }
     }
 
+    /**
+     * The fruit's keys are live: the Fruit preset, or the Style preset with the secondary-preset key held, or a key the fruit owns still
+     * held (client/SecondaryPreset: a charge started on the fruit's preset stays its own until let go); inside an M1 or M2 interaction,
+     * only when the fruit owns that button.
+     */
     public static boolean fruitKeysActive() {
-        return FruitClient.active() && !CombatMode.on();
+        return FruitClient.active() && SecondaryPreset.fruitLive();
     }
 
     /**

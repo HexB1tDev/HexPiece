@@ -79,7 +79,8 @@ public final class FruitKeyN {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
-        boolean can = minecraft.f_91074_ != null && minecraft.f_91080_ == null && PieceHooks.fruitKeysActive() && hasN(minecraft);
+        boolean can = minecraft.f_91074_ != null && minecraft.f_91080_ == null && PieceHooks.fruitKeysActive() && hasN(minecraft)
+            && SecondaryPreset.owner(SecondaryPreset.N) == SecondaryPreset.FRUIT;
         boolean held = can && PieceKeys.FRUIT_N.m_90857_();
         while (PieceKeys.FRUIT_N.m_90859_()) {
             // the clicks are counted by the key itself: only whether it is held matters here
@@ -94,7 +95,8 @@ public final class FruitKeyN {
             }
         }
         // 3.3.7: M, as N, for a fruit with a move on it (the Ito fruit's Awakening)
-        boolean canM = minecraft.f_91074_ != null && minecraft.f_91080_ == null && PieceHooks.fruitKeysActive() && has(minecraft, "[M]");
+        boolean canM = minecraft.f_91074_ != null && minecraft.f_91080_ == null && PieceHooks.fruitKeysActive() && has(minecraft, "[M]")
+            && SecondaryPreset.owner(SecondaryPreset.M) == SecondaryPreset.FRUIT;
         boolean heldM = canM && PieceKeys.FRUIT_M.m_90857_();
         if (canM) {
             while (PieceKeys.FRUIT_M.m_90859_()) {

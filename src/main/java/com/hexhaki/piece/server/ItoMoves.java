@@ -754,6 +754,10 @@ public final class ItoMoves {
             sound(player, chest(player), ItoSounds.SWISH, 0.6F, 1.4F); // the threads find no one (a boss is never puppeted)
             return;
         }
+        if (!CrowdControl.allow(target, player, PARASITE_TICKS)) {
+            sound(player, chest(player), ItoSounds.SWISH, 0.6F, 1.4F); // a player puppeted again and again: the threads slip off
+            return;
+        }
         cool(player, ItoKit.PARASITE, 300);
         s.busyUntil = now(player) + 8;
         s.held = target;
@@ -1417,7 +1421,9 @@ public final class ItoMoves {
             }
             if (age == ItoAwaken.RISE) {
                 // the Haki-black tip impales it
-                caught = com.hexhaki.piece.boss.BossGuard.immovable(body) ? null : body.m_20182_(); // a boss is impaled, never lifted
+                // a boss (or a player lifted again and again by players: the shared hard-control ladder) is impaled, never lifted
+                caught = com.hexhaki.piece.boss.BossGuard.immovable(body) || !CrowdControl.allow(body, user, ItoAwaken.LIFT) ? null
+                    : body.m_20182_();
                 cut(user, body, ItoAwaken.TENTACLE_DAMAGE, Vec3.f_82478_);
                 com.hexhaki.gore.Gore.bleed(user, body, 4, 160);
                 sound(user, StyleCombat.middle(body), ItoSounds.SLICE, 1.6F, 0.6F);

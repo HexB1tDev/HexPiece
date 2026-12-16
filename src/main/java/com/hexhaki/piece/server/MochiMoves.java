@@ -565,8 +565,9 @@ public final class MochiMoves {
                 return;
             }
             hit(player, aimed, LASSO_CATCH_HURT, Vec3.f_82478_);
-            if (com.hexhaki.piece.boss.BossGuard.immovable(aimed)) {
-                return; // a boss is lassoed and hurt, never pulled in
+            if (com.hexhaki.piece.boss.BossGuard.immovable(aimed)
+                || !CrowdControl.allow(aimed, player, (int) (MochiV2.LASSO_HOLD + MochiV2.LASSO_PULL))) {
+                return; // a boss (or a player pulled in again and again by players: the shared hard-control ladder) is hurt, not pulled
             }
             long from = now(player) + (long) MochiV2.LASSO_HOLD;
             // the pull as long as the band is (from 100 blocks about 15 ticks)
@@ -1904,6 +1905,10 @@ public final class MochiMoves {
         long now = now(player);
         Long until = STUCK_UNTIL.get(body.m_19879_());
         if (until != null && now < until) {
+            return;
+        }
+        ticks = CrowdControl.hard(body, player, ticks); // a player stuck by a player: the shared hard-control ladder's share
+        if (ticks <= 0) {
             return;
         }
         STUCK_UNTIL.put(body.m_19879_(), now + ticks);

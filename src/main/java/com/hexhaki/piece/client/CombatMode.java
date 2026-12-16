@@ -89,15 +89,24 @@ public final class CombatMode {
         return on;
     }
 
+    /** The server not yet told the style's preset was left: a key the style owns is still held (its charge stays the style's). */
+    private static boolean leaving;
+
     static void set(boolean value) {
         if (on != value) {
             on = value;
-            PieceNetwork.toServer(new C2SCombat(value));
+            if (!value && SecondaryPreset.styleHolds()) {
+                leaving = true; // 6.2.5: told once the style's held keys are let go (client/SecondaryPreset)
+            } else {
+                leaving = false;
+                PieceNetwork.toServer(new C2SCombat(value));
+            }
         }
     }
 
     static void reset() {
         on = false;
+        leaving = false;
         switchingUntil = 0;
         pressedAt = -1;
         fired = false;
@@ -156,6 +165,12 @@ public final class CombatMode {
             return;
         }
         handOver(minecraft);
+        if (leaving && (on || !SecondaryPreset.styleHolds())) {
+            leaving = false;
+            if (!on) {
+                PieceNetwork.toServer(new C2SCombat(false));
+            }
+        }
         if (!styled()) {
             if (on) {
                 set(false); // no style any more (a reset): only the fruit's preset

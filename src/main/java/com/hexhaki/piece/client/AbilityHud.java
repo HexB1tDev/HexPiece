@@ -116,7 +116,9 @@ public final class AbilityHud {
     /** What the panel shows for {@code player} now. */
     static AbilityPanel.Input input(LocalPlayer player) {
         FightingStyle style = PieceClient.self().style();
-        boolean combat = CombatMode.on();
+        // 6.2.5: the preset the keys reach now: R's, turned over while the secondary-preset key is held (client/SecondaryPreset), so
+        // the panel shows the other preset's moves, recharges and locks for as long as it is held, and R's again the moment it is let go
+        boolean combat = SecondaryPreset.styleNow();
         // 5.7.0: R alone switches the panel between the Fruit and Style cards; the
         // katana not selected only dims the Style card's lines, it never keeps the Fruit card up
         boolean stylePreset = combat;

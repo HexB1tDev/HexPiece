@@ -146,6 +146,8 @@ public final class PhoenixMoves {
     public static final float TALON_LEAP_HURT = 1.5F;
     public static final float TALON_SLAM_HURT = 15.0F;
     public static final float HAWK_GRAB_HURT = 5.0F;
+    /** About how long Hawk Rush holds what it seized (ticks), as the shared hard-control ladder counts it. */
+    static final int HAWK_HOLD = 40;
     public static final float HAWK_THROW_HURT = 14.0F;
     public static final float HAWK_CRASH_HURT = 6.0F;
     /**
@@ -1009,8 +1011,9 @@ public final class PhoenixMoves {
                 Vec3 claws = this.user.m_20182_().m_82549_(look.m_82490_(1.2));
                 ShipStrikes.sphere(this.user, claws, HAWK_CATCH, HAWK_GRAB_HURT); // 5.4.0: the talons into a hull
                 for (LivingEntity body : ItoMoves.foes(this.user, claws, HAWK_CATCH)) {
-                    if (com.hexhaki.piece.boss.BossGuard.immovable(body)) {
-                        // a boss is raked by the talons and the rush ends on it: never seized, whirled or thrown
+                    if (com.hexhaki.piece.boss.BossGuard.immovable(body) || !CrowdControl.allow(body, this.user, HAWK_HOLD)) {
+                        // a boss (or a player seized again and again by players: the shared hard-control ladder) is raked by the
+                        // talons and the rush ends on it: never seized, whirled or thrown
                         hit(this.user, body, HAWK_GRAB_HURT, Vec3.f_82478_, KEY_C, 0);
                         sound(this.user, claws, IronSounds.SLAM, 1.2F, 1.3F);
                         stop();

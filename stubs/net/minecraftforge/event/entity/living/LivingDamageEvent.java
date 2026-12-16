@@ -4,4 +4,5 @@ package net.minecraftforge.event.entity.living;
 public class LivingDamageEvent extends LivingEvent {
     public net.minecraft.world.damagesource.DamageSource getSource() { throw new UnsupportedOperationException(); }
     public float getAmount() { throw new UnsupportedOperationException(); }
+    public void setAmount(float amount) { throw new UnsupportedOperationException(); }
 }
