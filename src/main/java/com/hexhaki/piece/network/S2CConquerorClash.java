@@ -21,15 +21,20 @@ import net.minecraftforge.network.NetworkEvent;
  * collision, {@link #TUG} the bar, {@link #WON} the bar at a side, {@link #END} the loser thrown, {@link #GONE} cut short), the two
  * players (A let the release out, B was charging), where each stands, the bubble's radius, the bar ({@code v}: 1 A's side won, -1
  * B's), their Ryou colours, its age (ticks), (4.4.6) their alignments (the winner's picture) and (4.4.9) their Conqueror's wills
- * (haki/ConquerorWill codes: the winner's line). 5.7.6: no longer their masteries (the server's tug reads them, the client never did).
+ * (haki/ConquerorWill codes: the winner's line). 6.2.6 (the Battle of Wills, haki/BattleOfWills): {@link #DRAW} an even contest; the
+ * contest's seed (every client draws the same timing regions from it), both Conqueror's masteries (each side's timing windows) and both
+ * sides' grades so far ({@code BattleOfWills.Contest.bits}).
  */
 public record S2CConquerorClash(int id, int phase, int a, int b, double ax, double ay, double az, double bx, double by, double bz,
-                                float radius, float v, int colorA, int colorB, int age, int alignA, int alignB, int willA, int willB) {
+                                float radius, float v, int colorA, int colorB, int age, int alignA, int alignB, int willA, int willB,
+                                long seed, short masteryA, short masteryB, int results) {
     public static final int START = 0;
     public static final int TUG = 1;
     public static final int WON = 2;
     public static final int END = 3;
     public static final int GONE = 4;
+    /** 6.2.6: the Battle of Wills ended even: no winner, both thrown apart at END. */
+    public static final int DRAW = 5;
 
     public static void encode(S2CConquerorClash m, FriendlyByteBuf buffer) {
         buffer.writeInt(m.id);
@@ -51,13 +56,17 @@ public record S2CConquerorClash(int id, int phase, int a, int b, double ax, doub
         buffer.writeByte(m.alignB);
         buffer.writeByte(m.willA);
         buffer.writeByte(m.willB);
+        buffer.writeLong(m.seed);
+        buffer.writeShort(m.masteryA);
+        buffer.writeShort(m.masteryB);
+        buffer.writeInt(m.results);
     }
 
     public static S2CConquerorClash decode(FriendlyByteBuf buffer) {
         return new S2CConquerorClash(buffer.readInt(), buffer.readByte(), buffer.readInt(), buffer.readInt(), buffer.readDouble(),
             buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readFloat(),
             buffer.readFloat(), buffer.readInt(), buffer.readInt(), buffer.readShort(), buffer.readByte(), buffer.readByte(), buffer.readByte(),
-            buffer.readByte());
+            buffer.readByte(), buffer.readLong(), buffer.readShort(), buffer.readShort(), buffer.readInt());
     }
 
     public static void handle(S2CConquerorClash message, Supplier<NetworkEvent.Context> supplier) {

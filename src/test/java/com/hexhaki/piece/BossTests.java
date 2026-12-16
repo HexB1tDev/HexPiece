@@ -547,6 +547,7 @@ public final class BossTests {
         {"server/ConquerorClash.java", "static void wind(", "blasted out of a clash's bubble"},
         {"server/Knockdowns.java", "public static void knocked(LivingEntity body, Vec3 launch, int delay)", "rag-dolled off its feet"},
         {"server/Clashes.java", "static void stagger(", "staggered"},
+        {"server/Clashes.java", "static void apply(", "pushed or launched by a clash's outcome"},
         {"server/Finishers.java", "static boolean eligible(", "held under a finisher"},
         {"server/GiantHold.java", "public static void grabbed(", "held in the Giant's fist"},
         {"server/NoroSlow.java", "public static boolean slow(", "slowed by the Noro beam"},

@@ -246,24 +246,20 @@ public final class NpcTests {
         // 4.6.5 (the owner: "shanks is a man btw!"): his look a man's of the captains' tier, whatever SeaFighter reads from it
         Check.that(!SeaRules.female(com.hexhaki.piece.npc.Shanks.LOOK) && SeaRules.rankOf(com.hexhaki.piece.npc.Shanks.LOOK) == 2,
             "Shanks's look: a man, a captain's sword mastery");
-        // 4.6.9 (the owner, maxed: "it should be just a little easier"; "Shanks is fucking unbeatable"): easier, still not for a fresh one
-        Check.that(clash(1000, 0.2) > 0, "a maxed Conqueror beats him clicking 4 a second");
-        Check.that(clash(1000, 0.1) < 0, "a maxed Conqueror who clicks twice a second loses");
-        Check.that(clash(700, 0.3) > 0, "at 700, 6 a second wins");
-        Check.that(clash(500, 0.35) > 0 && clash(500, 0.2) < 0, "at 500: 7 a second wins, 4 loses");
-        Check.that(clash(300, 0.55) > 0 && clash(300, 0.35) < 0, "at 300: 11 a second wins, 7 loses");
-        Check.that(clash(0, 1.0) < 0, "a fresh Conqueror never beats him, even clicking every tick");
-        // his rate: steady, harder as he loses, never past the clash's one tap a tick
-        Check.that(com.hexhaki.piece.npc.ShanksRules.rate(-1.0) > com.hexhaki.piece.npc.ShanksRules.rate(0.0)
-            && com.hexhaki.piece.npc.ShanksRules.rate(0.0) > com.hexhaki.piece.npc.ShanksRules.rate(1.0), "he presses harder when losing");
-        double[] carry = {0.0};
-        int taps = 0;
-        for (int t = 0; t < 200; t++) {
-            int n = com.hexhaki.piece.npc.ShanksRules.taps(carry, com.hexhaki.piece.npc.ShanksRules.rate(0.0));
-            Check.that(n >= 0 && n <= 1, "at most one tap a tick");
-            taps += n;
+        // 6.2.6 (the Battle of Wills): his timing an Emperor's, half Perfect, never a miss; beating him asks for real progress and timing
+        Check.that(clash(1000, 3) > 0 && clash(1000, 2) < 0, "a maxed Conqueror beats him landing half Perfects, not a third");
+        Check.that(clash(500, 4) > 0 && clash(500, 3) < 0, "at 500: two thirds Perfect wins, half loses");
+        Check.that(clash(300, 5) > 0 && clash(300, 4) < 0, "at 300: five Perfects of six");
+        Check.that(clash(0, 6) > 0 && clash(0, 5) < 0, "a fresh Conqueror only with a flawless contest");
+        int perfects = 0;
+        for (int k = 0; k < com.hexhaki.piece.haki.BattleOfWills.OPPORTUNITIES; k++) {
+            com.hexhaki.piece.haki.BattleOfWills.Grade g = com.hexhaki.piece.npc.ShanksRules.grade(42L, k);
+            Check.that(g != com.hexhaki.piece.haki.BattleOfWills.Grade.MISSED && g != com.hexhaki.piece.haki.BattleOfWills.Grade.NONE,
+                "he never misses");
+            perfects += g == com.hexhaki.piece.haki.BattleOfWills.Grade.PERFECT ? 1 : 0;
+            Check.that(g == com.hexhaki.piece.npc.ShanksRules.grade(42L, k), "the same clash, the same contest");
         }
-        Check.that(Math.abs(taps - 200 * com.hexhaki.piece.npc.ShanksRules.TAPS) <= 1.0, "his taps keep his rate: " + taps);
+        Check.that(perfects == com.hexhaki.piece.npc.ShanksRules.PERFECTS, "his Perfects: " + perfects);
         // his charge: a player's, full in about 55 ticks at his mastery; it reaches a clash's two seconds well charged
         Check.that(com.hexhaki.piece.npc.ShanksRules.charge(0) == 0 && com.hexhaki.piece.npc.ShanksRules.charge(1000) == 100,
             "his charge 0 to 100");
@@ -344,22 +340,21 @@ public final class NpcTests {
         Check.that(com.hexhaki.piece.haki.ClashFinale.line(will, com.hexhaki.piece.npc.ShanksRules.ALIGNMENT, 7).length() > 0, "his card's line");
     }
 
-    /** A clash of a player (A, {@code mastery}, {@code rate} taps a tick) against Shanks (B), as the server steps it: 1 the player wins. */
-    static int clash(int mastery, double rate) {
-        double v = 0.0;
-        double[] mine = {0.0};
-        double[] his = {0.0};
-        int m = com.hexhaki.piece.npc.ShanksRules.MASTERY;
-        for (int t = 0; t < com.hexhaki.piece.haki.ConquerorClashRules.GAME_MOST; t++) {
-            int a = com.hexhaki.piece.npc.ShanksRules.taps(mine, rate);
-            int b = com.hexhaki.piece.npc.ShanksRules.taps(his, com.hexhaki.piece.npc.ShanksRules.rate(-v));
-            v = com.hexhaki.piece.haki.ConquerorClashRules.step(v, a, b, mastery, m);
-            boolean over = t == com.hexhaki.piece.haki.ConquerorClashRules.GAME_MOST - 1;
-            int won = com.hexhaki.piece.haki.ConquerorClashRules.winner(v, over, mastery, m);
-            if (won != 0) {
-                return won;
-            }
+    /**
+     * A Battle of Wills of a player (A, {@code mastery}, landing {@code perfects} Perfects and the rest Good) against Shanks (B, by his own
+     * rule), as the server decides it: 1 the player wins.
+     */
+    static int clash(int mastery, int perfects) {
+        int n = com.hexhaki.piece.haki.BattleOfWills.OPPORTUNITIES;
+        com.hexhaki.piece.haki.BattleOfWills.Contest c = new com.hexhaki.piece.haki.BattleOfWills.Contest(0, 99L, mastery,
+            com.hexhaki.piece.npc.ShanksRules.MASTERY);
+        for (int k = 0; k < n; k++) {
+            boolean perfect = k < perfects;
+            c.npc(0, k, perfect ? com.hexhaki.piece.haki.BattleOfWills.Grade.PERFECT : com.hexhaki.piece.haki.BattleOfWills.Grade.GOOD,
+                perfect ? 0.5 : 2.0);
+            com.hexhaki.piece.haki.BattleOfWills.Grade his = com.hexhaki.piece.npc.ShanksRules.grade(99L, k);
+            c.npc(1, k, his, his == com.hexhaki.piece.haki.BattleOfWills.Grade.PERFECT ? 0.5 : com.hexhaki.piece.npc.ShanksRules.GOOD_OFF);
         }
-        return com.hexhaki.piece.haki.ConquerorClashRules.winner(v, true, mastery, m);
+        return c.winner();
     }
 }

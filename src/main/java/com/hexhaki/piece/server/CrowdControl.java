@@ -78,6 +78,9 @@ public final class CrowdControl {
         if (ticks <= 0 || !pvp(body, by)) {
             return ticks;
         }
+        if (by instanceof LivingEntity winner && com.hexhaki.piece.clash.ClashHooks.shielded(body, winner)) {
+            return 0; // a clash's loser, briefly protected from that clash's winner (server/ClashGuard)
+        }
         return CrowdRules.apply(config(), TRACKS.computeIfAbsent(body.m_20148_(), id -> new CrowdRules.Track()), now(body), ticks);
     }
 
@@ -88,6 +91,9 @@ public final class CrowdControl {
     public static boolean allow(LivingEntity body, Entity by, int ticks) {
         if (!pvp(body, by)) {
             return true;
+        }
+        if (by instanceof LivingEntity winner && com.hexhaki.piece.clash.ClashHooks.shielded(body, winner)) {
+            return false; // a clash's loser, briefly protected from that clash's winner (server/ClashGuard)
         }
         return CrowdRules.allow(config(), TRACKS.computeIfAbsent(body.m_20148_(), id -> new CrowdRules.Track()), now(body), ticks);
     }

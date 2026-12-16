@@ -12,45 +12,32 @@ package com.hexhaki.piece.haki;
 
 /**
  * 3.8.2: the Conqueror's Haki clash's rules, pure (the server's {@code server/ConquerorClash} and the clients follow them; tested in
- * LightningTests). The owner, verbatim: "Conqueror's Haki Clash from now on whenever 2 players release conqueror's Haki (charged G for at
- * least 2 seconds within eachother's Haki release range) they collide creating a massive pressure wave between the 2 players lightning
- * of both parties flying outwards a massive impact in the precise point of collision like the gif shows (that ring on the point of
- * impact), Then a mini game begins, Whoever has more Conqueror's Haki Mastery has way more ease in this game, a bar appears on the
- * middle of the screen "TAP M1" whoever manages to get their bar color to the enemy's side wins, the bar has to be really well made and
- * decorated. Note: During the clash wind is blowing outwards from both players like they're in 1 single massive spherical bubble
- * anything or anyone going close to this perimeter is blasted away in a ragdoll in a very violent way (go through blocks as well in a
- * horizotal tragectory), at the end whoever wins sends the other player flying also in a horizontal tragectory, ragdoll and stunned
- * for double the winner's max stun of the conqueror."
+ * LightningTests). Two players (or a player and Shanks) who let out and charge a Conqueror's release held 2 seconds or more within each
+ * other's release range collide: a massive pressure wave between them, both colours' lightning flying out of the precise point of
+ * collision, the two held in one spherical bubble whose wind blasts away anything coming near its skin, then a contest of wills; the
+ * winner sends the loser flying.
  *
- * <p>The tug: {@code v} from -1 (B's colour all the way to A: B wins) to 1 (A's to B: A wins), 0 at the start. Each of A's taps pushes it
- * {@link #TAP} times A's {@link #weight}, each of B's back by B's; and the stronger Haki presses on its own each tick ({@link #drift}).
+ * <p>6.2.6 (THE WILL OF BATTLE, stage 6): the contest is no longer M1 tapping (it rewarded clicking speed, autoclickers and hardware) but
+ * the Battle of Wills, a timing contest ({@link BattleOfWills}): {@link BattleOfWills#OPPORTUNITIES} timing opportunities after the
+ * {@link #INTRO}, one attempt each, server-timed. Hostile parties only ({@link #begins}); the aftermath bounded in PvP
+ * ({@link #loserStun}: the loser is up within {@link #PVP_STUN} ticks, then protected from the winner's follow-ups {@link #PROTECT}
+ * ticks); a draw throws both apart ({@link #DRAW_SPEED}) and fells neither.
  */
 public final class ConquerorClashRules {
     /** Ticks G must have been held (2 seconds) for a release, and the other's charge, to clash. */
     public static final int HOLD_LEAST = 40;
-    /** The collision: the impact, the pressure wave, the bar filling in, before the taps count. */
+    /** The collision: the impact, the pressure wave, the bar and the lane filling in, before the contest begins. */
     public static final int INTRO = 30;
-    /** The longest the taps go on (15 s): then whoever is ahead wins (even: the greater mastery, then A). */
-    public static final int GAME_MOST = 300;
-    /** How far a tap at weight 1 pushes the bar (of 1 from the middle to a side). */
-    public static final double TAP = 0.045;
-    /** The least ticks between two taps that count (no more than 20 a second, whatever clicks faster). */
-    public static final int TAP_GAP = 1;
-    /**
-     * 4.7.0: "no tap yet" (a tick far in the past, never Long.MIN_VALUE: now minus that overflows to a huge negative, and from 3.8.2 to
-     * 4.6.9 every player's tap was dropped for it: the owner, maxed, "No matter how fast I click M1, I cannot win").
-     */
-    public static final long NEVER = Long.MIN_VALUE / 4;
+    /** The contest itself, the latency bound included: then it is decided. */
+    public static final int GAME_MOST = BattleOfWills.LENGTH + BattleOfWills.LATENCY_MOST;
+    /** In PvP the loser is down no longer than this (ticks), then free; the winner's follow-ups are softened this long after. */
+    public static final int PVP_STUN = 60;
+    public static final int PROTECT = 40;
+    /** A draw: both thrown apart this fast (blocks a tick, level, through nothing) for this long, down this long. */
+    public static final double DRAW_SPEED = 1.6;
+    public static final int DRAW_TICKS = 8;
+    public static final int DRAW_DOWN = 20;
 
-    /** Whether a tap at {@code now} counts after the last that did at {@code last} (NEVER: none yet). */
-    public static boolean counts(long now, long last) {
-        return now - last >= TAP_GAP;
-    }
-
-    /** The stronger Haki's own press a tick, at the weights' whole difference. */
-    public static final double DRIFT = 0.004;
-    /** Mastery added to both sides in the weight (a fresh Conqueror still has some say against a master). */
-    public static final double FLOOR = 150.0;
     /** The bubble: half the gap between them and this much more, at least {@link #BUBBLE_LEAST}. */
     public static final double BUBBLE_MARGIN = 5.0;
     public static final double BUBBLE_LEAST = 8.0;
@@ -64,8 +51,7 @@ public final class ConquerorClashRules {
     /** The loser, sent flying: speed and flight. */
     public static final double THROW_SPEED = 3.2;
     /**
-     * 4.8.1 (the owner, item 28: "the blocks should be destroyed, like directly, like where they're flying towards ... only stop when their
-     * momentum stops ... they just lay in the crater that they made"): a thrown body ploughs level through the blocks in its way: its
+     * 4.8.1: a thrown body ploughs level through the blocks in its way: its
      * speed (blocks a tick) is kept by {@link #PLOUGH_DRAG} a tick and loses {@link #breakCost} for each block it smashes; at
      * {@link #PLOUGH_STOP} it is down, in its crater (server/ConquerorClash.plough). At most {@link #PLOUGH_MOST} ticks.
      */
@@ -107,45 +93,18 @@ public final class ConquerorClashRules {
         return releaseHeld >= HOLD_LEAST && chargeHeld >= HOLD_LEAST && distance <= Math.min(releaseRadius, chargeRadius);
     }
 
-    /** A side's weight in the tug (about 0.3 to 1.7; both 1 at even masteries, 0..1000). */
-    public static double weight(int mine, int theirs) {
-        double m = clamp(mine, 0, 1000) + FLOOR;
-        double t = clamp(theirs, 0, 1000) + FLOOR;
-        return 2.0 * m / (m + t);
-    }
-
-    /** The stronger Haki's press a tick toward its own side (A's positive). */
-    public static double drift(int masteryA, int masteryB) {
-        return DRIFT * (weight(masteryA, masteryB) - weight(masteryB, masteryA));
-    }
-
-    /** The bar after a tick of the game: {@code tapsA} and {@code tapsB} counted taps, the press of the stronger; within -1..1. */
-    public static double step(double v, int tapsA, int tapsB, int masteryA, int masteryB) {
-        double next = v + TAP * (tapsA * weight(masteryA, masteryB) - tapsB * weight(masteryB, masteryA)) + drift(masteryA, masteryB);
-        return clamp(next, -1.0, 1.0);
-    }
-
-    /** The winner when the bar stands at {@code v}: 1 A, -1 B, 0 none yet ({@code over}: time is up, someone wins). */
-    public static int winner(double v, boolean over, int masteryA, int masteryB) {
-        if (v >= 1.0) {
-            return 1;
-        }
-        if (v <= -1.0) {
-            return -1;
-        }
-        if (!over) {
-            return 0;
-        }
-        if (v != 0.0) {
-            return v > 0.0 ? 1 : -1;
-        }
-        return masteryB > masteryA ? -1 : 1;
+    /**
+     * Whether a release and a charge begin a clash: {@link #clashes}, the two hostile to each other (crewmates and allies never clash
+     * their wills), neither already in a clash.
+     */
+    public static boolean begins(long releaseHeld, long chargeHeld, double distance, double releaseRadius, double chargeRadius,
+                                 boolean hostile, boolean eitherBusy) {
+        return hostile && !eitherBusy && clashes(releaseHeld, chargeHeld, distance, releaseRadius, chargeRadius);
     }
 
     /**
-     * Where the two Haki meet along A to B (0 at A, 1 at B). 4.7.1 (the owner: "regardless of how the player and the entity are
-     * standing, it should be always in the center of them ... pretty much exactly in the middle"): always the middle (it slid toward the
-     * one losing; the bar shows who is winning). {@code v} is kept for the callers.
+     * Where the two Haki meet along A to B (0 at A, 1 at B). 4.7.1: always the middle, however the two stand (it slid toward the one
+     * losing; the bar shows who is winning). {@code v} is kept for the callers.
      */
     public static double meeting(double v) {
         return 0.5;
@@ -162,8 +121,7 @@ public final class ConquerorClashRules {
     }
 
     /**
-     * 4.6.9 (the owner: "Instead of making the stun doubled on the Conqueror clash, just increase the stun by a little bit more than the
-     * total of what it would be, plus make it deal damage as well"): the loser's stun is a quarter more than the most a Conqueror's
+     * 4.6.9: the loser's stun is a quarter more than the most a Conqueror's
      * release of the winner's alignment fells for (it was double), and the blow takes {@link #LOSER_DAMAGE} of their health.
      */
     public static final double LOSER_STUN = 1.25;
@@ -172,6 +130,15 @@ public final class ConquerorClashRules {
 
     public static int loserStun(int winnerAlignment) {
         return (int) Math.round(LOSER_STUN * ConquerorStun.most(winnerAlignment));
+    }
+
+    /**
+     * 6.2.6: the loser's stun, by the winner's alignment; between two players no more than {@link #PVP_STUN} (one won clash is never an
+     * automatic victory: the loser gets up and fights on).
+     */
+    public static int loserStun(int winnerAlignment, boolean pvp) {
+        int most = loserStun(winnerAlignment);
+        return pvp ? Math.min(PVP_STUN, most) : most;
     }
 
     /** The winner's blow on a loser of {@code maxHealth} with {@code health} left: a share of their most, never below half a heart left. */

@@ -19,7 +19,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * 3.8.4 (the owner: "I want a proper clashing system like our other mod has HexGhoul"): HexGhoul's clash board (its KaguneClash). Every
+ * 3.8.4: the clash board (as HexGhoul's KaguneClash keeps one). Every
  * blow that is not a fighting style's or a sword's (those say so themselves: StyleServer.blow, SwordServer.blow) says here when it sets
  * out ({@link #swing}: when it lands, how far it reaches, how hard, what it strikes with) and when it is done ({@link #landed}); its move
  * asks {@link Clashes#landing} the moment it lands, as a style's does. So a fruit's blow meets a style's, a sword's, another fruit's or
@@ -28,7 +28,14 @@ import net.minecraft.world.entity.LivingEntity;
  */
 public final class ClashBoard {
     /** A blow on its way: whose, the blow, whether it is still that blow, how its move is cut off. */
-    record Swing(LivingEntity who, ClashRules.Blow blow, BooleanSupplier live, Runnable stop) {
+    record Swing(LivingEntity who, ClashRules.Blow blow, BooleanSupplier live, Runnable stop, Meta meta) {
+    }
+
+    /**
+     * 6.2.6 (THE WILL OF BATTLE): what a fruit's blow is beyond its numbers, for its clash ({@code clash/Attack}): its role in its kit
+     * (null: read off its damage), its charge (0 to 1) and whose power it is (null: plain, or steel for a blade).
+     */
+    public record Meta(com.hexhaki.piece.clash.Attack.Weight weight, double charge, com.hexhaki.piece.clash.Attack.Look look) {
     }
 
     private static final Map<UUID, Swing> SWINGS = new HashMap<>();
@@ -44,11 +51,17 @@ public final class ClashBoard {
      */
     public static void swing(ServerPlayer player, long now, long lands, double reach, double hit, ClashRules.Kind kind, BooleanSupplier live,
                              Runnable stop) {
+        swing(player, now, lands, reach, hit, kind, live, stop, null);
+    }
+
+    /** 6.2.6: as above, with what the blow is ({@link Meta}) for its clash. */
+    public static void swing(ServerPlayer player, long now, long lands, double reach, double hit, ClashRules.Kind kind, BooleanSupplier live,
+                             Runnable stop, Meta meta) {
         if (SWINGS.size() > 64) {
             SWINGS.values().removeIf(old -> now > old.blow().lands() + FORGET || old.who().m_213877_());
         }
         ClashRules.Blow blow = new ClashRules.Blow(kind, now, lands, reach, hit, StyleServer.armed(player), StyleServer.ryou(player));
-        SWINGS.put(player.m_20148_(), new Swing(player, blow, live, stop));
+        SWINGS.put(player.m_20148_(), new Swing(player, blow, live, stop, meta));
     }
 
     /**
@@ -75,6 +88,19 @@ public final class ClashBoard {
         boolean[] cut = {false};
         swing(player, now, lands, reach, hit, kind, () -> !cut[0], () -> cut[0] = true);
         return cut;
+    }
+
+    /** 6.2.6: as {@link #swing(ServerPlayer, long, long, double, double, ClashRules.Kind)}, with what the blow is for its clash. */
+    public static boolean[] swing(ServerPlayer player, long now, long lands, double reach, double hit, ClashRules.Kind kind, Meta meta) {
+        boolean[] cut = {false};
+        swing(player, now, lands, reach, hit, kind, () -> !cut[0], () -> cut[0] = true, meta);
+        return cut;
+    }
+
+    /** 6.2.6: what {@code who}'s blow on the board is ({@link Meta}), or null. */
+    static Meta meta(LivingEntity who) {
+        Swing swing = SWINGS.get(who.m_20148_());
+        return swing == null ? null : swing.meta();
     }
 
     /** {@code who}'s blow has landed (or missed, or ended): no longer on its way. */

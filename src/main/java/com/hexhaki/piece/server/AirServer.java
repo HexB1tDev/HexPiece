@@ -55,6 +55,9 @@ public final class AirServer {
         final Vec3 velocity;
         Vec3 at;
         double flown;
+        /** 6.2.6: its clash (server/ClashFlights), and what is left of it after one it won. */
+        ClashFlights.Flight flight;
+        double left = 1.0;
 
         Bullet(LivingEntity user, ServerLevel level, int id, float damage, Predicate<LivingEntity> foe, DamageSource source, Vec3 at,
                Vec3 velocity) {
@@ -96,11 +99,35 @@ public final class AirServer {
         Vec3 from = user.m_146892_().m_82549_(look.m_82490_(0.7)).m_82520_(0.0, -0.2, 0.0);
         Vec3 velocity = look.m_82490_(SPEED);
         Bullet bullet = new Bullet(user, level, ++next, DAMAGE * scale * PieceRules.masteryDamage(mastery), foe, source, from, velocity);
+        bullet.flight = ClashFlights.open(user, attack(user, bullet, plain), foe, from, velocity, 0.0);
         FLYING.add(bullet);
         PieceNetwork.around(user, new S2CWater(S2CWater.AIR_SHOT, bullet.id, user.m_19879_(), plain ? 1 : 0, -1, from.f_82479_, from.f_82480_,
             from.f_82481_, (float) velocity.f_82479_, (float) velocity.f_82480_, (float) velocity.f_82481_));
         // the crack of air off the finger (a fan's side bullets under its middle one: one shot heard, not three)
         com.hexhaki.piece.PieceSounds.play(user, com.hexhaki.piece.style.FightSounds.AIR_SHOT, turn == 0.0 ? 0.7F : 0.3F, 1.0F);
+    }
+
+    /**
+     * 6.2.6 (THE WILL OF BATTLE): a bullet of air as its clash sees it: a quick projectile of the style, hardened by Armament unless it is
+     * plain air (then a blade's flight comes through it), with the shooter's style mastery and Combat points; it never goes on through
+     * what it meets.
+     */
+    static com.hexhaki.piece.clash.Attack attack(LivingEntity user, Bullet bullet, boolean plain) {
+        double mastery = 0.0;
+        int points = 0;
+        if (user instanceof net.minecraft.server.level.ServerPlayer player) {
+            try {
+                mastery = ProfileServer.of(player).mastery(ProfileServer.of(player).style()) / 1000.0;
+                points = ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.COMBAT);
+            } catch (RuntimeException failure) {
+                mastery = 0.0;
+            }
+        }
+        Vec3 dir = bullet.velocity.m_82541_();
+        return com.hexhaki.piece.clash.Attack.flight(false, com.hexhaki.piece.clash.Attack.Weight.QUICK,
+            com.hexhaki.piece.clash.ClashRules.Kind.FIST, com.hexhaki.piece.clash.Attack.Look.AIR, bullet.level.m_46467_(), RANGE, STRIKES + 0.2,
+            dir.f_82479_, dir.f_82480_, dir.f_82481_, 0.0, mastery, points, plain ? com.hexhaki.piece.clash.Attack.Haki.NONE
+            : com.hexhaki.piece.clash.Attack.Haki.ARMAMENT, 0, bullet.damage, false);
     }
 
     @SubscribeEvent
@@ -127,6 +154,15 @@ public final class AirServer {
     static boolean fly(Bullet bullet) {
         Vec3 from = bullet.at;
         Vec3 to = from.m_82549_(bullet.velocity);
+        // 6.2.6: what it meets on the way (a slash, another bullet, a coated blow), before it strikes anything past that
+        ClashFlights.Met met = ClashFlights.sweep(bullet.flight, from, to);
+        if (met != null && met.stopped()) {
+            hit(bullet, met.at(), bullet.velocity.m_82541_());
+            return true;
+        }
+        if (met != null) {
+            bullet.left = met.left();
+        }
         LivingEntity struck = null;
         double first = Double.MAX_VALUE;
         AABB around = new AABB(Math.min(from.f_82479_, to.f_82479_), Math.min(from.f_82480_, to.f_82480_), Math.min(from.f_82481_, to.f_82481_),
@@ -157,7 +193,7 @@ public final class AirServer {
         if (struck != null && first <= wallAt) {
             Vec3 at = from.m_82549_(to.m_82546_(from).m_82490_(first));
             struck.f_19802_ = 0;
-            if (struck.m_6469_(bullet.source, bullet.damage)) {
+            if (struck.m_6469_(bullet.source, (float) (bullet.damage * bullet.left))) {
                 Vec3 launch = new Vec3(dir.f_82479_ * 0.3, 0.06, dir.f_82481_ * 0.3);
                 Impact.hit(bullet.user, struck, StyleCombat.spec(Hit.Weight.LIGHT, launch));
                 Blows.felt(bullet.user, struck, Hit.Weight.LIGHT, dir, launch); // 6.0.6: the body flinches from the shot
@@ -179,6 +215,7 @@ public final class AirServer {
     }
 
     static void hit(Bullet bullet, Vec3 at, Vec3 dir) {
+        ClashFlights.close(bullet.flight);
         PieceNetwork.around(bullet.user, new S2CWater(S2CWater.AIR_HIT, bullet.id, bullet.user.m_19879_(), 0, -1, at.f_82479_, at.f_82480_,
             at.f_82481_, (float) dir.f_82479_, (float) dir.f_82480_, (float) dir.f_82481_));
         com.hexhaki.piece.PieceSounds.playAt(bullet.user, at.f_82479_, at.f_82480_, at.f_82481_, com.hexhaki.piece.style.FightSounds.PUNCH,

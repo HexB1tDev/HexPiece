@@ -11,14 +11,18 @@
 package com.hexhaki.piece.ui;
 
 /**
- * 3.8.2: the Conqueror's Haki clash's bar (the owner: "a bar appears on the middle of the screen "TAP M1" whoever manages to get their
- * bar color to the enemy's side wins, the bar has to be really well made and decorated"), drawn on any {@link UiCanvas} (the game's
- * GuiCanvas, the UiPreview renders). One's own colour fills from the left, the foe's from the right; where they meet a white-hot
- * jagged seam throws sparks. A black iron frame with a gold inlay, spiked ends, a crown of spikes over the middle; "TAP M1" over it
- * pulsing with each tap; the time left under it; at the end VICTORY or DEFEATED. Pure: everything from {@link State}.
- * 4.4.6 (the owner: "at the end of the clash the bar shatters in a cool way"): the bar at a side, it cracks from the seam where the
- * winner's colour struck the loser's end, flares white and bursts: its pieces (the iron frame, the gold, the colour inside, the gems,
- * the crowned medallion) flung out spinning and falling, glinting, gone in a second ({@link #shatter}).
+ * 3.8.2: the Conqueror's Haki clash's bar, drawn on any {@link UiCanvas} (the game's GuiCanvas, the UiPreview renders): one's own colour
+ * fills from the left, the foe's from the right; where they meet a white-hot jagged seam throws sparks. A black iron frame with a gold
+ * inlay, spiked ends, a crown of spikes over the middle; at the end VICTORY or DEFEATED. Pure: everything from {@link State}. 4.4.6: the
+ * bar at a side, it cracks from the seam where the winner's colour struck the loser's end, flares white and bursts: its pieces (the
+ * iron frame, the gold, the colour inside, the gems, the crowned medallion) flung out spinning and falling, glinting, gone in a second
+ * ({@link #shatter}).
+ *
+ * <p>6.2.6 (THE WILL OF BATTLE, stage 6): the Battle of Wills ({@code haki/BattleOfWills}) under the bar: a lane in the same iron and
+ * gold, its timing region a band of one's own colour round a white-gold Perfect core, the indicator a white-hot needle crossing it with
+ * a short glow behind; one's press marked where it fell (at once, as one sees it; coloured by its grade when the server's comes); the
+ * grade rising over the lane (PERFECT, GOOD, MISSED); each side's six results as gems at the lane's ends, one's own on the left; "M1 ON
+ * THE MARK" over the bar. The bar itself shows the pressure each side has built. An even contest ends in a DRAW.
  */
 public final class ClashBarView {
     /** What the bar shows. */
@@ -41,6 +45,28 @@ public final class ClashBarView {
         public int won;
         /** 4.4.6: ticks since the bar reached a side (with the partial tick; below 0 not yet): it shatters (haki/ClashFinale). */
         public double since = -1.0;
+        /** 6.2.6: the Battle of Wills' lane is shown (the contest has begun). */
+        public boolean lane;
+        /** The indicator's place in the lane (0 to 1), the timing region's middle, its Perfect and Good half widths (shares of the lane). */
+        public double indicator;
+        public double target = 0.6;
+        public double perfect = 0.075;
+        public double good = 0.175;
+        /** The opportunity now (0 to 5), and how many there are. */
+        public int opportunity;
+        public int opportunities = 6;
+        /** Each side's grades so far (codes: 0 none, 1 missed, 2 good, 3 perfect). */
+        public int[] myGrades = new int[6];
+        public int[] foeGrades = new int[6];
+        /** Where in the lane one pressed this opportunity (below 0: not yet), and its grade once the server's has come (0: waiting). */
+        public double pressedAt = -1.0;
+        public int pressedGrade;
+        /** The last grade one was given (code) and ticks since (the word rising over the lane), and where it was (lane share). */
+        public int popGrade;
+        public double popSince = -1.0;
+        public double popAt = 0.5;
+        /** The contest ended even. */
+        public boolean draw;
     }
 
     static final int INK = 0xFF07050A;
@@ -89,25 +115,141 @@ public final class ClashBarView {
             medallion(c, cx, top, s.age, s.tap);
         });
         // the words: TAP M1 over it (or how it ended), the time left and the two names under it
-        if (s.won == 0) {
+        if (s.draw) {
+            outlined(c, "DRAW", cx, top - 38, withAlpha(0xFFE8E0D0, alpha), 2.0F);
+        } else if (s.won == 0) {
             float pulse = (float) (1.0 + 0.16 * s.tap + 0.04 * Math.sin(s.age * 0.5));
             int glow = mix(GOLD, WHITE, 0.55 * s.tap);
             int y = top - 36;
-            outlined(c, "TAP M1", cx, y, withAlpha(glow, alpha), 1.6F * pulse);
-            int reach = (int) (c.width("TAP M1") * 0.8F * pulse) + 8;
+            String words = s.lane ? "M1 ON THE MARK" : "BATTLE OF WILLS";
+            outlined(c, words, cx, y, withAlpha(glow, alpha), 1.4F * pulse);
+            int reach = (int) (c.width(words) * 0.7F * pulse) + 8;
             double bob = 2.0 * Math.sin(s.age * 0.6);
-            chevrons(c, (int) (cx - reach - bob), y + 6, 1, withAlpha(GOLD, alpha));
-            chevrons(c, (int) (cx + reach + bob), y + 6, -1, withAlpha(GOLD, alpha));
-            String time = s.left + "s";
-            c.centered(time, cx, bottom + 8, withAlpha(0xFFD8D0C0, alpha), true);
+            chevrons(c, (int) (cx - reach - bob), y + 5, 1, withAlpha(GOLD, alpha));
+            chevrons(c, (int) (cx + reach + bob), y + 5, -1, withAlpha(GOLD, alpha));
         } else {
             boolean won = s.won > 0;
             outlined(c, won ? "VICTORY" : "DEFEATED", cx, top - 38, withAlpha(won ? GOLD : 0xFFB8B0C0, alpha), 2.0F);
         }
+        if (s.lane && s.won == 0 && !s.draw) {
+            lane(c, cx, bottom + LANE_GAP, half, s, alpha);
+        }
         String mine = c.fit(s.myName, half - 16);
         String foe = c.fit(s.foeName, half - 16);
-        c.text(mine, left + 6, bottom + 8, withAlpha(mix(s.myColor, WHITE, 0.45), alpha), true);
-        c.text(foe, right - 6 - c.width(foe), bottom + 8, withAlpha(mix(s.foeColor, WHITE, 0.45), alpha), true);
+        // with the lane, the names go under it (the space between the bar and the lane is the grades')
+        boolean laneOn = s.lane && s.won == 0 && !s.draw;
+        int names = laneOn ? bottom + LANE_GAP + LANE_H + 8 : bottom + 8;
+        c.text(mine, left + 6, names, withAlpha(mix(s.myColor, WHITE, 0.45), alpha), true);
+        c.text(foe, right - 6 - c.width(foe), names, withAlpha(mix(s.foeColor, WHITE, 0.45), alpha), true);
+    }
+
+    /** The lane's height and how much narrower than the bar it is. */
+    static final int LANE_H = 9;
+    static final int LANE_GAP = 26;
+    static final double LANE_SHARE = 0.86;
+
+    /**
+     * 6.2.6: the Battle of Wills' lane, its top at {@code top}: the iron frame, the timing region (one's colour round a white-gold Perfect
+     * core), the indicator, one's press, the grade rising, both sides' results at its ends.
+     */
+    static void lane(UiCanvas c, int cx, int top, int barHalf, State s, int alpha) {
+        int half = (int) Math.round(barHalf * LANE_SHARE);
+        int left = cx - half;
+        int right = cx + half;
+        int bottom = top + LANE_H;
+        int span = right - left;
+        double ind = clamp(s.indicator, 0.0, 1.0);
+        c.batch(() -> {
+            // the frame: a dark iron rail, a gold hairline above and below, rivets
+            c.fill(left - 4, top - 3, right + 4, bottom + 3, withAlpha(0xD0000000, alpha));
+            c.fill(left - 3, top - 2, right + 3, bottom + 2, withAlpha(IRON, alpha));
+            c.fill(left - 2, top - 1, right + 2, top, withAlpha(GOLD_DEEP, alpha));
+            c.fill(left - 2, bottom, right + 2, bottom + 1, withAlpha(GOLD_DEEP, alpha));
+            c.fill(left, top, right, bottom, withAlpha(INK, alpha));
+            // the timing region: the Good band in one's colour, the Perfect core white-gold, gilt edges
+            int g0 = (int) Math.round(left + span * clamp(s.target - s.good, 0.0, 1.0));
+            int g1 = (int) Math.round(left + span * clamp(s.target + s.good, 0.0, 1.0));
+            int p0 = (int) Math.round(left + span * clamp(s.target - s.perfect, 0.0, 1.0));
+            int p1 = (int) Math.round(left + span * clamp(s.target + s.perfect, 0.0, 1.0));
+            double breathe = 0.85 + 0.15 * Math.sin(s.age * 0.45);
+            c.gradient(g0, top + 1, g1, bottom - 1, withAlpha(mix(s.myColor, WHITE, 0.15), (int) (alpha * 0.85)),
+                withAlpha(scale(s.myColor, 0.55), (int) (alpha * 0.85)));
+            c.gradient(p0, top, p1, bottom, withAlpha(mix(GOLD, WHITE, 0.55 * breathe), alpha), withAlpha(GOLD, alpha));
+            c.fill(p0 - 1, top - 2, p0, bottom + 2, withAlpha(GOLD, alpha));
+            c.fill(p1, top - 2, p1 + 1, bottom + 2, withAlpha(GOLD, alpha));
+            c.fill(g0, top - 1, g0 + 1, bottom + 1, withAlpha(mix(s.myColor, WHITE, 0.4), alpha));
+            c.fill(g1 - 1, top - 1, g1, bottom + 1, withAlpha(mix(s.myColor, WHITE, 0.4), alpha));
+            // ticks along the rail
+            for (int k = 1; k < 10; k++) {
+                int x = left + span * k / 10;
+                if (x < g0 || x > g1) {
+                    c.fill(x, bottom - 2, x + 1, bottom, withAlpha(IRON_HI, alpha));
+                }
+            }
+            // one's press, where it fell: white while the server's grade is on its way, then the grade's colour
+            if (s.pressedAt >= 0.0) {
+                float px = (float) (left + span * clamp(s.pressedAt, 0.0, 1.0));
+                int col = s.pressedGrade == 0 ? WHITE : gradeColor(s.pressedGrade, s.myColor);
+                float my = (top + bottom) / 2.0F;
+                c.shape(new float[] {px - 4, px, px + 4, px}, new float[] {my, top - 5, my, bottom + 5}, withAlpha(INK, alpha));
+                c.shape(new float[] {px - 2.5F, px, px + 2.5F, px}, new float[] {my, top - 3.5F, my, bottom + 3.5F}, withAlpha(col, alpha));
+            }
+            // the indicator: a short glow behind it, a white-hot needle over an ink outline
+            float ix = (float) (left + span * ind);
+            for (int k = 0; k < 6; k++) {
+                float tx = ix - k * 3;
+                if (tx > left) {
+                    c.fill((int) tx - 3, top + 2, (int) tx, bottom - 2, withAlpha(mix(GOLD, WHITE, 0.75), (int) (alpha * 0.3 * (1.0 - k / 6.0))));
+                }
+            }
+            c.shape(new float[] {ix - 2.5F, ix + 2.5F, ix + 2.5F, ix - 2.5F}, new float[] {top - 5, top - 5, bottom + 5, bottom + 5},
+                withAlpha(INK, alpha));
+            c.shape(new float[] {ix - 1.2F, ix + 1.2F, ix + 1.2F, ix - 1.2F}, new float[] {top - 4, top - 4, bottom + 4, bottom + 4},
+                withAlpha(WHITE, alpha));
+            c.shape(new float[] {ix - 3.5F, ix + 3.5F, ix}, new float[] {top - 8, top - 8, top - 3}, withAlpha(WHITE, alpha));
+            c.shape(new float[] {ix - 3.5F, ix, ix + 3.5F}, new float[] {bottom + 8, bottom + 3, bottom + 8}, withAlpha(WHITE, alpha));
+            // both sides' results: one's own gems from the left end, the foe's from the right; the one now ringed
+            for (int k = 0; k < s.opportunities; k++) {
+                pip(c, left - 14 - (s.opportunities - 1 - k) * 9, (top + bottom) / 2, s.myGrades[k], s.myColor, k == s.opportunity, alpha);
+                pip(c, right + 14 + k * 9, (top + bottom) / 2, s.foeGrades[k], s.foeColor, false, alpha);
+            }
+        });
+        // the grade, rising over the lane where it was pressed, fading
+        if (s.popSince >= 0.0 && s.popSince < POP && s.popGrade > 0) {
+            double u = s.popSince / POP;
+            int a = (int) (alpha * (u < 0.7 ? 1.0 : 1.0 - (u - 0.7) / 0.3));
+            float grow = (float) (s.popSince < 2.0 ? 0.8 + 0.4 * s.popSince / 2.0 : 1.2 - 0.1 * Math.min(1.0, (s.popSince - 2.0) / 4.0));
+            int x = (int) Math.round(left + span * clamp(s.popAt, 0.15, 0.85));
+            int y = (int) (top - 17 - 4 * u);
+            String word = s.popGrade == 3 ? "PERFECT" : s.popGrade == 2 ? "GOOD" : "MISSED";
+            outlined(c, word, x, y, withAlpha(gradeColor(s.popGrade, s.myColor), a), (s.popGrade == 3 ? 1.15F : 1.0F) * grow);
+        }
+        String count = Math.min(s.opportunity + 1, s.opportunities) + " / " + s.opportunities;
+        c.centered(count, cx, bottom + 10, withAlpha(0xFFD8D0C0, alpha), true);
+    }
+
+    /** Ticks a grade's word rises over the lane. */
+    static final double POP = 16.0;
+
+    /** A grade's colour: Perfect white-gold, Good one's own colour lit, Missed ash. */
+    static int gradeColor(int grade, int color) {
+        return grade == 3 ? mix(GOLD, WHITE, 0.45) : grade == 2 ? mix(color, WHITE, 0.45) : 0xFF9A929E;
+    }
+
+    /** One result gem: empty iron before its opportunity, ash for a miss, the side's colour for Good, white-gold for Perfect. */
+    static void pip(UiCanvas c, int x, int y, int grade, int color, boolean now, int alpha) {
+        c.shape(new float[] {x - 4.5F, x, x + 4.5F, x}, new float[] {y, y - 4.5F, y, y + 4.5F}, withAlpha(INK, alpha));
+        int fill = grade == 0 ? IRON_HI : gradeColor(grade, color);
+        if (grade == 2) {
+            fill = mix(color, WHITE, 0.2);
+        }
+        c.shape(new float[] {x - 3, x, x + 3, x}, new float[] {y, y - 3, y, y + 3}, withAlpha(fill, alpha));
+        if (grade == 3) {
+            c.shape(new float[] {x - 1.2F, x, x + 1.2F, x}, new float[] {y, y - 1.2F, y, y + 1.2F}, withAlpha(WHITE, alpha));
+        }
+        if (now && grade == 0) {
+            c.shape(new float[] {x - 1.5F, x, x + 1.5F, x}, new float[] {y, y - 1.5F, y, y + 1.5F}, withAlpha(GOLD, alpha));
+        }
     }
 
     /** Ticks the bar cracks before it bursts; how long its pieces fly. */

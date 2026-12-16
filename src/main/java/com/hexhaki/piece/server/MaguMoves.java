@@ -340,9 +340,18 @@ public final class MaguMoves {
             int seed = ++seeds;
             fx(player, FIST, seed, from, step, 0, 0, 0, size, flight);
             sound(player, from, MaguSounds.WHOOSH, giant ? 1.6F : 1.0F, giant ? 0.75F : 1.1F);
+            // 6.2.6 (THE WILL OF BATTLE): the fist of magma is clashable: it meets other projectiles, beams and coated blows where they
+            // touch (server/ClashFlights); the giant one, a heavy charged move, may go on through a much weaker one
+            ClashFlights.Flight clash = ClashFlights.open(player, com.hexhaki.piece.clash.Attack.flight(false, giant
+                ? com.hexhaki.piece.clash.Attack.Weight.HEAVY : com.hexhaki.piece.clash.Attack.Weight.QUICK,
+                com.hexhaki.piece.clash.ClashRules.Kind.FIST, com.hexhaki.piece.clash.Attack.Look.MAGMA, level.m_46467_(), FUNKA_RANGE, size,
+                look.f_82479_, look.f_82480_, look.f_82481_, charge, ClashFlights.fruitMastery(player), ClashFlights.fruitPoints(player),
+                com.hexhaki.piece.clash.Attack.Haki.NONE, 0, giant ? 6.0 + 8.0 * charge : 6.0, giant), other -> com.hexhaki.fruit.FruitUtil.foe(player, other),
+                from, step, 0.0);
             LIVE.add(new UoMoves.Live() {
                 int age;
                 Vec3 at = from;
+                double left = 1.0;
 
                 @Override
                 public boolean tick(long now) {
@@ -351,6 +360,16 @@ public final class MaguMoves {
                         return true;
                     }
                     Vec3 to = this.at.m_82549_(step);
+                    ClashFlights.Met met = ClashFlights.sweep(clash, this.at, to);
+                    if (met != null && met.stopped()) {
+                        // met and spent in the clash: it bursts where they met, harming no one (the clash's residual is the clash's)
+                        fx(player, BURST, ++seeds, met.at(), look, 0.35, seed, 0, giant ? 1.6 + charge : 1.0, 0);
+                        ConquerorAura.exploded(player, level, met.at(), giant ? 2.5 + charge : 1.5);
+                        return true;
+                    }
+                    if (met != null) {
+                        this.left = met.left();
+                    }
                     BlockHitResult wall = level.m_45547_(new ClipContext(this.at, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
                     Vec3 end = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_() : to;
                     Vec3 hull = ShipStrikes.hull(player, this.at, end, size * 0.5); // 5.4.0: it bursts on a hull as on a wall
@@ -371,10 +390,12 @@ public final class MaguMoves {
                     if (!done) {
                         return false;
                     }
+                    ClashFlights.close(clash);
                     if (giant) {
                         double radius = 3.0 + 5.0 * charge;
                         if (first != null) {
-                            burn(player, first, 6.0F + 8.0F * charge, look.m_82490_(1.4 + 1.6 * charge).m_82520_(0, 0.5, 0), true, 8);
+                            burn(player, first, (float) ((6.0F + 8.0F * charge) * this.left), look.m_82490_(1.4 + 1.6 * charge).m_82520_(0, 0.5, 0),
+                                true, 8);
                             if (charge >= 0.99F) {
                                 Vec3 flat = flat(player);
                                 PieceNetwork.around(player, new com.hexhaki.piece.network.S2CClash(++frames, this.at.f_82479_, this.at.f_82480_,
@@ -395,7 +416,7 @@ public final class MaguMoves {
                         sound(player, this.at, MaguSounds.BOOM, 2.2F, 0.95F - 0.2F * charge);
                     } else {
                         if (first != null) {
-                            burn(player, first, 6.0F, look.m_82490_(0.7).m_82520_(0, 0.3, 0), false, 5);
+                            burn(player, first, (float) (6.0F * this.left), look.m_82490_(0.7).m_82520_(0, 0.3, 0), false, 5);
                         }
                         erupt(player, this.at, look, 2.4, 4.0F, 4, 0.8, 1.4, 70, seed);
                         sound(player, this.at, MaguSounds.BURST, 1.3F, 1.1F);

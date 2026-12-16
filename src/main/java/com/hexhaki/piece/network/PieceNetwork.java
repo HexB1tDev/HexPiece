@@ -56,8 +56,9 @@ public final class PieceNetwork {
      * (S2CQuests, 66; C2SQuest, 67). 55 (5.6.0): the faction quests' week and the titles in S2CQuests. 56 (5.6.1): the timed world
      * events (S2CEvent, 68). 57 (5.6.2): the legendary bosses' intros and screen shakes (S2CBossIntro, 69; S2CBossShake, 70). 58
      * (6.0.6): a fighting style's blow felt (S2CBlow, 71). 59 (6.2.4): S2CDragon without a colour (the one dragon). 60 (6.2.5): the
-     * secondary preset held (C2SSecondary, 72). */
-    private static final String PROTOCOL = "60";
+     * secondary preset held (C2SSecondary, 72). 61 (6.2.6, the Will of Battle's clashes): S2CClash with its outcome, 3D line, Armament
+     * and looks; S2CConquerorClash with the Battle of Wills' seed, masteries and grades; C2SConquerorTap numbered. */
+    private static final String PROTOCOL = "61";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

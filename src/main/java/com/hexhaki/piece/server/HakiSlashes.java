@@ -91,6 +91,9 @@ public final class HakiSlashes {
         double thick;
         double centre;
         float damage;
+        /** 6.2.6: its damage as it set out (what is left of it after a clash is a share of this), and its clash ({@link ClashFlights}). */
+        float whole;
+        ClashFlights.Flight flight;
         int color;
         boolean finisher;
         boolean terrain;
@@ -132,6 +135,9 @@ public final class HakiSlashes {
         slash.source = source;
         slash.foe = foe;
         slash.blocked = new boolean[Math.max(1, (int) Math.ceil(height))];
+        slash.whole = damage;
+        slash.flight = ClashFlights.open(owner, attack(owner, slash), foe, from.m_82520_(0.0, slash.centre, 0.0), slash.dir.m_82490_(slash.speed),
+            height / 2.0);
         ACTIVE.add(slash);
         PieceNetwork.around(owner, message(slash, slash.range));
     }
@@ -149,7 +155,6 @@ public final class HakiSlashes {
         }
         int[] budget = {SwordRules.CUT_CHECKS_PER_TICK * 4, 4 * (int) Math.round(PieceConfig.get(PieceConfig.CUT_BREAKS,
             SwordRules.CUT_BREAKS_PER_TICK)) * 4};
-        meet();
         Iterator<Slash> it = ACTIVE.iterator();
         while (it.hasNext()) {
             Slash slash = it.next();
@@ -166,38 +171,30 @@ public final class HakiSlashes {
     }
 
     /**
-     * 2.4.2: two slashes still flying, from foes, coming at each other head on: where their fronts meet (or would pass this tick) at
-     * heights that overlap, both stop there and clash ({@code Clashes.slashesMeet}).
+     * 6.2.6 (THE WILL OF BATTLE): a flying slash as its clash sees it ({@code clash/Attack}): a blade's projectile standing up, as heavy
+     * as its damage makes it, with the thrower's sword mastery and Combat points, Armament in it (Ryou for the finisher), its charge
+     * read off its damage, able to go on through a much weaker one. Replaces 2.4.2's head-on test: slashes now meet any clashable
+     * projectile, beam or coated blow where they actually touch, swept through the tick ({@code server/ClashFlights}).
      */
-    static void meet() {
-        for (int i = 0; i < ACTIVE.size(); i++) {
-            Slash a = ACTIVE.get(i);
-            if (a.travelled >= a.range) {
-                continue;
+    static com.hexhaki.piece.clash.Attack attack(LivingEntity owner, Slash slash) {
+        double mastery = 0.0;
+        int points = 0;
+        if (owner instanceof ServerPlayer player) {
+            try {
+                mastery = SwordServer.mastery(player) / 1000.0;
+                points = ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.COMBAT);
+            } catch (RuntimeException failure) {
+                mastery = 0.0;
             }
-            for (int j = i + 1; j < ACTIVE.size(); j++) {
-                Slash b = ACTIVE.get(j);
-                if (b.travelled >= b.range || b.level != a.level || b.owner == a.owner || !a.foe.test(b.owner)) {
-                    continue;
-                }
-                double head = a.dir.f_82479_ * b.dir.f_82479_ + a.dir.f_82480_ * b.dir.f_82480_ + a.dir.f_82481_ * b.dir.f_82481_;
-                if (head > -0.3) {
-                    continue; // not coming at each other
-                }
-                Vec3 fa = a.start.m_82549_(a.dir.m_82490_(a.travelled)).m_82520_(0.0, a.centre, 0.0);
-                Vec3 fb = b.start.m_82549_(b.dir.m_82490_(b.travelled)).m_82520_(0.0, b.centre, 0.0);
-                double across = Math.hypot(fa.f_82479_ - fb.f_82479_, fa.f_82481_ - fb.f_82481_);
-                double upDown = Math.abs(fa.f_82480_ - fb.f_82480_);
-                if (across > a.speed + b.speed + 1.0 || upDown > (a.height + b.height) * 0.5) {
-                    continue;
-                }
-                Vec3 at = fa.m_82549_(fb).m_82490_(0.5);
-                stopAt(a, at.m_82520_(0.0, -a.centre, 0.0));
-                stopAt(b, at.m_82520_(0.0, -b.centre, 0.0));
-                Clashes.slashesMeet(a.owner, b.owner, at, a.dir, a.damage, b.damage, a.finisher ? a.color | 0xFF000000 : 0,
-                    b.finisher ? b.color | 0xFF000000 : 0);
-            }
+        } else if (owner instanceof com.hexhaki.piece.npc.SeaFighter fighter) {
+            int rank = Math.max(0, Math.min(com.hexhaki.piece.npc.SeaRules.MASTERY.length - 1, fighter.rank()));
+            mastery = com.hexhaki.piece.npc.SeaRules.MASTERY[rank] / 1000.0;
         }
+        double charge = (slash.damage - SwordRules.SLASH_DAMAGE_MIN) / (SwordRules.SLASH_DAMAGE_MAX - SwordRules.SLASH_DAMAGE_MIN);
+        return com.hexhaki.piece.clash.Attack.flight(false, null, com.hexhaki.piece.clash.ClashRules.Kind.BLADE,
+            com.hexhaki.piece.clash.Attack.Look.STEEL, slash.level.m_46467_(), slash.range, slash.thick / 2.0 + 0.3, slash.dir.f_82479_,
+            slash.dir.f_82480_, slash.dir.f_82481_, charge, mastery, points, slash.finisher ? com.hexhaki.piece.clash.Attack.Haki.RYOU
+            : com.hexhaki.piece.clash.Attack.Haki.ARMAMENT, slash.finisher ? slash.color | 0xFF000000 : 0, slash.damage, true);
     }
 
     /** 2.4.2: a slash stops flying where it reaches {@code point} (on its line): every client near draws it no further. */
@@ -219,6 +216,22 @@ public final class HakiSlashes {
             slash.travelled = Math.min(slash.range, before + slash.speed);
             Vec3 a = slash.start.m_82549_(slash.dir.m_82490_(before));
             Vec3 b = slash.start.m_82549_(slash.dir.m_82490_(slash.travelled));
+            // 6.2.6: what it meets on the way (another slash, a projectile, a coated blow), before it cuts anyone past that point
+            ClashFlights.Met met = ClashFlights.sweep(slash.flight, a.m_82520_(0.0, slash.centre, 0.0), b.m_82520_(0.0, slash.centre, 0.0));
+            if (met != null) {
+                if (met.stopped()) {
+                    // it ends where it met the other (on its own line), cutting only what lay before that
+                    double along = Math.max(before, Math.min(slash.travelled, met.at().m_82546_(slash.start).m_82526_(slash.dir)));
+                    b = slash.start.m_82549_(slash.dir.m_82490_(along));
+                    hitBodies(slash, a, b);
+                    if (slash.terrain) {
+                        queueCells(slash, a, b);
+                    }
+                    stopAt(slash, b);
+                    return false;
+                }
+                slash.damage = (float) (slash.whole * met.left());
+            }
             hitBodies(slash, a, b);
             if (slash.terrain) {
                 queueCells(slash, a, b);
@@ -228,6 +241,9 @@ public final class HakiSlashes {
             cut(slash, budget);
         }
         boolean flown = slash.travelled >= slash.range;
+        if (flown) {
+            ClashFlights.close(slash.flight);
+        }
         return flown && (slash.pending.isEmpty() || slash.age > slash.range / slash.speed + LINGER);
     }
 
@@ -258,11 +274,6 @@ public final class HakiSlashes {
             }
             slash.hit.add(other.m_19879_());
             Vec3 middle = StyleCombat.middle(other);
-            if (Clashes.slashMeets(slash.owner, other, slash.dir, slash.damage, slash.finisher ? slash.color | 0xFF000000 : 0, middle)) {
-                // 2.4.2: a blow coming back at it met it there: it flies no further
-                stopAt(slash, slash.start.m_82549_(slash.dir.m_82490_(Math.max(0.0, middle.m_82546_(slash.start).m_82526_(slash.dir)))));
-                return;
-            }
             if (slash.finisher && other.m_21223_() <= slash.damage && Finishers.start(slash.owner, other, slash.dir, slash.damage,
                 slash.source)) {
                 continue; // the Ryou finisher takes it from here

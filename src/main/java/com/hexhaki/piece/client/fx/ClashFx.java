@@ -11,6 +11,15 @@
 package com.hexhaki.piece.client.fx;
 
 import com.hexhaki.HexHaki;
+import com.hexhaki.piece.clash.Attack;
+import com.hexhaki.piece.clash.ClashMesh;
+import com.hexhaki.piece.clash.ClashOutcome;
+import com.hexhaki.piece.dragon.FireMesh;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import com.hexhaki.piece.clash.ClashRules;
 import com.hexhaki.piece.clash.ImpactFrame;
 import com.hexhaki.piece.clash.ImpactSprite;
@@ -48,12 +57,13 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * 2.3.6: a clash seen ({@code server/Clashes} sends {@link S2CClash}). Where the blows met: a white-hot flash and a ring of shock,
- * sparks fanned out square to the line they met on (steel throws orange sparks, bare blows a burst of light and dust), the ground's dust
- * blown out when it shakes; two Ryou users' colours tearing out in a sphere of lightning ({@link HakiBolts#clash}). On the screen of
- * everyone near enough ({@link ClashRules#frameReach}): the impact frame ({@link ImpactFrame}: the view's negative, the black frame, the
- * release), drawn under the HUD. Its negative is the view itself turned over (one minus its colour, by blending) and its contrast pushed
- * (a copy of the view multiplied over itself, as {@code ScreenSplit} copies it), so it stays right whatever the device draws.
+ * 2.3.6: a clash seen ({@code server/Clashes}, {@code server/ClashFlights} send {@link S2CClash}). 6.2.6 (THE WILL OF BATTLE): where the
+ * attacks met, the clash in 3D ({@link ClashMesh}, drawn after the particles for its life): the flash, the pressure rings standing on the
+ * line they met on (pushed toward the loser of a dominant or overwhelming one), sparks, dust and stones under a hard one, Armament's
+ * denser impact and distortion, each power's own burst on its side; two Ryou users' colours tearing out in a sphere of lightning
+ * ({@link HakiBolts#clash}). A hit's burst that is no clash keeps its particles ({@link #burst}). On the screens of the two who clashed:
+ * HexPiece's impact frame ({@link ImpactSprite}; the Gura ultimate's classic {@link ImpactFrame}), drawn under the HUD, its veil and size
+ * times the player's own camera setting ({@link ClashCamera}; at 0 it is not drawn).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class ClashFx {
@@ -72,8 +82,7 @@ public final class ClashFx {
     }
 
     /**
-     * 3.6.3 (the owner's Buzz Cut Mochi: "a violent black-and-white impact frame ... accompanied by red Haki lightning"): THE OWNER'S
-     * impact frame (3.5.8's sprite: the owner, "use my imapct frame", next-ai-3.6.3.md N 12; never the classic one here) at {@code at}
+     * 3.6.3 (the Mochi fruit's Buzz Cut): HexPiece's own impact frame (3.5.8's sprite; never the classic one here) at {@code at}
      * on this screen, {@code power} 0 to 3, in {@code color} (RGB).
      */
     public static void frame(Vec3 at, float power, int color, long seed) {
@@ -84,7 +93,7 @@ public final class ClashFx {
         shown = new Shown(at.f_82479_, at.f_82480_, at.f_82481_, power, color, color, seed, level.m_46467_(), false);
     }
 
-    /** 3.5.8: the owner's impact frame (clash/ImpactSprite, tools/impact_texture.py). */
+    /** 3.5.8: HexPiece's own impact frame (clash/ImpactSprite, tools/impact_texture.py). */
     static final ResourceLocation SPRITE = HexHaki.id("textures/piece/impact/impact_frame.png");
 
     private ClashFx() {
@@ -104,7 +113,12 @@ public final class ClashFx {
         Vec3 line = new Vec3(message.dx(), 0.0, message.dz());
         long seed = message.id() * 0x9E3779B97F4A7C15L ^ level.m_46467_();
         try {
-            burst(at, line, message.power(), message.steel());
+            if (message.clash()) {
+                // 6.2.6: the clash in 3D at the point they met (clash/ClashMesh): flash, pressure rings, sparks, debris, each power's own
+                mesh(level, message, seed);
+            } else {
+                burst(at, line, message.power(), message.steel());
+            }
             if (message.ryouA() != 0 && message.ryouB() != 0) {
                 HakiBolts.clash(level, at.f_82479_, at.f_82480_, at.f_82481_, floor(level, message), message.power(), message.ryouA() & 0xFFFFFF,
                     message.ryouB() & 0xFFFFFF, seed);
@@ -116,6 +130,9 @@ public final class ClashFx {
         int self = minecraft.f_91074_ == null ? -1 : minecraft.f_91074_.m_19879_();
         if (!message.framed(self)) {
             return;
+        }
+        if (ClashCamera.intensity() <= 0.0 && !message.classic()) {
+            return; // 6.2.6: the player's own camera setting turns the clash's impact frame off
         }
         Camera camera = minecraft.f_91063_ == null ? null : minecraft.f_91063_.m_109153_();
         if (!message.classic() || camera == null || camera.m_90583_().m_82554_(at) <= ClashRules.frameReach(message.power())) {
@@ -170,6 +187,89 @@ public final class ClashFx {
                     .drag(0.86).spawn();
             }
         }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------- the clash in 3D
+
+    /** A clash drawn in the world: its geometry's description and when it began (client level ticks). */
+    record Mesh(ClashMesh.Clash clash, double x, double y, double z, long start) {
+    }
+
+    private static final java.util.List<Mesh> MESHES = new java.util.ArrayList<>();
+    /** Clashes further than this (blocks) are not drawn; at most this many at once. */
+    static final double FAR = 96.0;
+    static final int MOST = 24;
+
+    /** 6.2.6: a clash to draw in 3D where it happened (clash/ClashMesh). */
+    static void mesh(ClientLevel level, S2CClash m, long seed) {
+        if (MESHES.size() >= MOST) {
+            MESHES.remove(0);
+        }
+        ClashOutcome.Kind kind = ClashOutcome.Kind.values()[Math.max(0, Math.min(2, m.outcome()))];
+        ClashMesh.Clash clash = new ClashMesh.Clash(0.0, 0.0, 0.0, m.dx(), m.dy(), m.dz(), m.power(), kind, m.winner(), m.armedA(),
+            m.armedB(), m.steel(), m.ryouA(), m.ryouB(), Attack.Look.byCode(m.lookA()), Attack.Look.byCode(m.lookB()), floor(level, m),
+            (int) (seed ^ seed >>> 32));
+        MESHES.add(new Mesh(clash, m.x(), m.y(), m.z(), level.m_46467_()));
+    }
+
+    /** Writes FireMesh's quads straight into the game's buffer, through the view. */
+    static final class Writer implements FireMesh.Sink {
+        VertexConsumer buffer;
+        Matrix4f matrix;
+
+        @Override
+        public void quad(double[] xyz, int[] argb) {
+            for (int k = 0; k < 4; k++) {
+                int c = argb[k];
+                this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])
+                    .m_85950_(((c >>> 16) & 255) / 255.0F, ((c >>> 8) & 255) / 255.0F, (c & 255) / 255.0F, ((c >>> 24) & 255) / 255.0F).m_5752_();
+            }
+        }
+    }
+
+    static final Writer SINK = new Writer();
+
+    @SubscribeEvent
+    public static void clashStage(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || MESHES.isEmpty()) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.m_91087_();
+        ClientLevel level = minecraft.f_91073_;
+        if (level == null) {
+            MESHES.clear();
+            return;
+        }
+        long now = level.m_46467_();
+        MESHES.removeIf(m -> now - m.start() > ClashMesh.life(m.clash()) + 1);
+        if (MESHES.isEmpty()) {
+            return;
+        }
+        PoseStack pose = event.getPoseStack();
+        MultiBufferSource.BufferSource buffers = minecraft.m_91269_().m_110104_();
+        RenderType type = RenderType.m_269166_();
+        SINK.buffer = buffers.m_6299_(type);
+        SINK.matrix = pose.m_85850_().m_252922_();
+        FireMesh.quality = Math.max(0.35, PieceFx.density());
+        Vec3 cam = event.getCamera().m_90583_();
+        float partial = event.getPartialTick();
+        try {
+            for (Mesh m : MESHES) {
+                if (cam.m_82557_(new Vec3(m.x(), m.y(), m.z())) > FAR * FAR) {
+                    continue;
+                }
+                ClashMesh.Clash c = m.clash();
+                ClashMesh.Clash here = new ClashMesh.Clash(m.x() - cam.f_82479_, m.y() - cam.f_82480_, m.z() - cam.f_82481_, c.lx(), c.ly(),
+                    c.lz(), c.power(), c.outcome(), c.winner(), c.armedA(), c.armedB(), c.steel(), c.ryouA(), c.ryouB(), c.lookA(), c.lookB(),
+                    c.floor(), c.seed());
+                ClashMesh.draw(SINK, here, now - m.start() + partial);
+            }
+        } catch (RuntimeException failure) {
+            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a clash could not be drawn", failure);
+            MESHES.clear(); // a look never stops the game
+        }
+        buffers.m_109912_(type);
+        SINK.buffer = null;
     }
 
     // ------------------------------------------------------------------------------------------------------------- the impact frame
@@ -251,7 +351,7 @@ public final class ClashFx {
     }
 
     /**
-     * 3.5.8: the owner's impact frame: a dark veil falling over the view with the flash and lifting again, the burst drawn over it at
+     * 3.5.8: HexPiece's own impact frame: a dark veil falling over the view with the flash and lifting again, the burst drawn over it at
      * the art's own pixels (alpha blended: its black is clear), centred where the blow landed, bigger for a harder one.
      */
     static void sprite(GuiGraphics graphics, int width, int height, Shown clash, double age, double[] point) {
@@ -263,11 +363,12 @@ public final class ClashFx {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         try {
-            double veil = ImpactSprite.veil(age, clash.power());
+            double intensity = Math.min(1.0, ClashCamera.intensity());
+            double veil = ImpactSprite.veil(age, clash.power()) * intensity;
             if (veil > 0.01) {
                 graphics.m_280509_(0, 0, width, height, (int) Math.round(veil * 255) << 24 | 0x02030A);
             }
-            int side = ImpactSprite.side(clash.power(), width, height);
+            int side = (int) Math.round(ImpactSprite.side(clash.power(), width, height) * (0.6 + 0.4 * intensity));
             double px = Math.max(0.0, Math.min(width, point[0]));
             double py = Math.max(0.0, Math.min(height, point[1]));
             graphics.m_280411_(SPRITE, (int) Math.round(px - side / 2.0), (int) Math.round(py - side / 2.0), side, side, ImpactSprite.u(f),
@@ -323,6 +424,7 @@ public final class ClashFx {
     @SubscribeEvent
     public static void clashLoggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
         shown = null;
+        MESHES.clear();
         SEEN.clear();
     }
 

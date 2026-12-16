@@ -12,10 +12,17 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.fx.Impact;
 import com.hexhaki.piece.PieceSounds;
+import com.hexhaki.piece.clash.Attack;
+import com.hexhaki.piece.clash.ClashHooks;
+import com.hexhaki.piece.clash.ClashLedger;
+import com.hexhaki.piece.clash.ClashOutcome;
 import com.hexhaki.piece.clash.ClashRules;
+import com.hexhaki.piece.clash.ClashStrength;
+import com.hexhaki.piece.clash.ClashSweep;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CClash;
 import com.hexhaki.piece.npc.SeaFighter;
+import com.hexhaki.piece.progress.Attribute;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -24,44 +31,60 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 2.3.6: blows meeting in the world ({@link ClashRules}; the owner: "every move is clashable ... I want a impact frame whenever a clash
- * happens", "to clash with swords man, any form of armament haki HAS TO BE ON, otherwise the sword cant be clashed and since it has
- * more range, will come up on top", "When 2 ryou hakis clash, both lightning colors explode outwards from the clash area in a sphere").
+ * 2.3.6, reworked in 6.2.6 (THE WILL OF BATTLE, stage 5): blows meeting in the world, on one set of rules for every source.
  *
- * <p>The moment a blow lands (a style move's hit, every tick of a cut's window, the charged cut, the quick draw's run; a player's or a
- * sea fighter's), {@link #landing} looks for a foe within reach, both facing each other, whose own blow is coming at it in its last
- * ticks ({@link ClashRules#onItsWay}). Found, the two meet instead of landing: both moves stop and play their recoil, both are staggered
- * (no blow for a moment, their legs slowed), both are held a few ticks where they stand (the original's hit-stop) and thrown apart, the
- * weaker further, a hard enough clash shakes the ground, everyone near hears it ({@link ClashRules#SOUND}, and steel on steel when a
- * blade is in it) and sees it: the impact frame and the burst ({@code client/fx/ClashFx}), both Ryou colours tearing out in a sphere when
- * two Ryou users meet. A bare blow without Armament that a blade is coming at is lost, cut off where it is; the blade lands as it would.
+ * <p>The moment a blow lands (a style move's hit, a cut's window, the charged cut, the quick draw's run, a fruit's blow on the
+ * {@link ClashBoard}; a player's or a sea fighter's), {@link #landing} looks for a foe whose own blow is coming back at it in its strike
+ * ({@link ClashRules#onItsWay}) and resolves the meeting once:
+ * <ul>
+ *   <li>both are described as {@link Attack}s (what strikes, its role, the user's mastery and attribute, the Haki truly in it, its
+ *       3D direction);</li>
+ *   <li>they meet only where their strike lines actually come together in 3D ({@link ClashSweep#strikes}: both facing each other along
+ *       their full look, pitch kept, so aerial fights clash as ground ones do), and only when no wall stands between either fighter and
+ *       that point;</li>
+ *   <li>a bare fist or kick meets a blade only with Armament on ({@link ClashRules#clashable}); without it the blade comes through;</li>
+ *   <li>an attack that has landed is spent and never clashes afterwards, so a clash never cancels damage already dealt; an attack in a
+ *       clash is spent too, so the third fighter of three finds nothing to meet ({@link ClashLedger});</li>
+ *   <li>the two {@link ClashStrength}s decide an equal, dominant or overwhelming outcome ({@link ClashOutcome}): recoil along the line
+ *       they met on, recovery, bounded non-lethal residual damage through {@link ClashHooks}, the overwhelmed launched and briefly
+ *       protected from its winner; everyone near hears and sees it at the true meeting point ({@code client/fx/ClashFx}).</li>
+ * </ul>
+ * Projectiles and beams meet in {@link ClashFlights}, on the same rules.
  */
 public final class Clashes {
-    /** Who is staggered by a clash, by entity id: until which game tick. */
+    /** Who is recovering from a clash, by entity id: until which game tick (no new blow meanwhile). */
     private static final Map<Integer, Long> STAGGERED = new HashMap<>();
+    /** Every attack that has landed or clashed, every pair that met: each interaction resolved once. */
+    static final ClashLedger LEDGER = new ClashLedger();
     /** How far past the blow's own reach others are looked for (the longest blow one could be throwing back). */
     static final double LOOK = 4.5;
-    /** Bodies this far from where the blows met (blocks) are held and thrown by it; farther (a shooter far off) their move just stops. */
-    static final double NEAR = 4.5;
-    /** Most height between the two (blocks) for their blows to meet. */
-    static final double HEIGHT = 2.6;
+    /** Ticks an attack stays spent, a pair resolved (past any blow's window). */
+    static final long REMEMBER = 40L;
     private static int next;
 
     private Clashes() {
     }
 
-    /** True while {@code body} is staggered by a clash: no blow, no new move. */
+    /** True while {@code body} recovers from a clash: no blow, no new move. */
     public static boolean staggered(LivingEntity body, long now) {
         Long until = STAGGERED.get(body.m_19879_());
         return until != null && now < until;
     }
 
+    /** A clash's number for the clients (a viewer sent it twice plays it once). */
+    static int nextId() {
+        return ++next;
+    }
+
     /**
      * {@code user}'s blow lands {@code now} (its hit, or its cut sweeping this tick); {@code foe} is who it may hurt. True if it met a
-     * foe's blow coming back at it instead (the clash played): the caller lands nothing. A bare blow without Armament meeting a blade
+     * foe's blow coming back at it instead (the clash played: the caller lands nothing). A bare blow without Armament meeting a blade
      * coming at it is lost: true too, the bare move cut off. A blade meeting such a bare blow cuts that move off and lands (false).
      */
     public static boolean landing(LivingEntity user, long now, Predicate<LivingEntity> foe) {
@@ -72,161 +95,110 @@ public final class Clashes {
         if (mine == null || !ClashRules.onItsWay(mine, now)) {
             return false;
         }
-        Vec3 look = StyleCombat.facing(user);
+        long myKey = ClashLedger.key(user.m_19879_(), mine.lands());
+        if (LEDGER.spent(myKey, now)) {
+            return false; // already landed (or met): it lands as it is
+        }
+        double[] chest = chest(user);
+        double[] look = look(user);
         LivingEntity met = null;
         ClashRules.Blow theirs = null;
+        ClashSweep.Contact contact = null;
         double nearest = Double.MAX_VALUE;
         for (LivingEntity other : level.m_6443_(LivingEntity.class, user.m_20191_().m_82400_(mine.reach() + LOOK + ClashRules.SLACK),
             e -> e != user && e.m_6084_() && !e.m_5833_() && foe.test(e))) {
             ClashRules.Blow blow = blowOf(other, now);
-            if (blow == null) {
+            if (blow == null || !ClashRules.onItsWay(blow, now) || LEDGER.spent(ClashLedger.key(other.m_19879_(), blow.lands()), now)) {
                 continue;
             }
-            double dx = other.m_20185_() - user.m_20185_();
-            double dz = other.m_20189_() - user.m_20189_();
-            double distance = Math.sqrt(dx * dx + dz * dz);
-            if (Math.abs(other.m_20186_() - user.m_20186_()) > HEIGHT || distance >= nearest) {
+            double[] theirChest = chest(other);
+            ClashSweep.Contact at = ClashSweep.strikes(chest, look, mine.reach(), radius(mine), theirChest, look(other), blow.reach(),
+                radius(blow));
+            if (at == null) {
                 continue;
             }
-            Vec3 back = StyleCombat.facing(other);
-            boolean facing = ClashRules.faces(look.f_82479_, look.f_82481_, dx, dz) && ClashRules.faces(back.f_82479_, back.f_82481_, -dx, -dz);
-            if (!facing || !ClashRules.onItsWay(blow, now) || !ClashRules.reaches(mine, blow, distance)) {
+            double distance = dist(chest, at.point());
+            if (distance >= nearest || walled(level, user, chest, at) || walled(level, other, theirChest, at)) {
                 continue;
             }
             if (ClashRules.bladeWins(mine, blow)) {
-                // the owner: without Armament the blade cannot be clashed, and with its reach it comes up on top
+                // without Armament a blade cannot be clashed, and with its reach it comes up on top
                 if (mine.blade()) {
                     stop(other, now, false);
+                    LEDGER.spend(ClashLedger.key(other.m_19879_(), blow.lands()), now, now + REMEMBER);
                     continue;
                 }
                 stop(user, now, false);
+                LEDGER.spend(myKey, now, now + REMEMBER);
                 return true;
             }
             met = other;
             theirs = blow;
+            contact = at;
             nearest = distance;
         }
         if (met == null) {
+            LEDGER.spend(myKey, now, now + REMEMBER); // it lands now: never clashed afterwards
             return false;
         }
-        collide(level, user, mine, met, theirs, now);
+        collide(level, user, mine, met, theirs, contact, now);
         return true;
     }
 
-    /**
-     * 2.4.2: the flying Haki slash of {@code owner} (along {@code dir}, {@code damage} hard, {@code ryou} its Ryou colour or 0) reaches
-     * {@code body} at {@code at}: true if a blow of {@code body}'s coming back at it (facing it) meets it there. A slash is a blade's:
-     * a bare blow meets it only with Armament on. Met: the slash stops there (the caller's), the body's move stops, it is staggered,
-     * held and thrown back the way the slash flew (the harder the slash was than its blow, the further), heard and seen.
-     */
-    public static boolean slashMeets(LivingEntity owner, LivingEntity body, Vec3 dir, float damage, int ryou, Vec3 at) {
-        if (!(body.m_9236_() instanceof ServerLevel level)) {
-            return false;
-        }
-        long now = level.m_46467_();
-        ClashRules.Blow theirs = blowOf(body, now);
-        if (theirs == null || !ClashRules.onItsWay(theirs, now)) {
-            return false;
-        }
-        Vec3 look = StyleCombat.facing(body);
-        if (!ClashRules.faces(look.f_82479_, look.f_82481_, -dir.f_82479_, -dir.f_82481_)) {
-            return false;
-        }
-        ClashRules.Blow slash = new ClashRules.Blow(ClashRules.Kind.BLADE, now, now, 0.0, damage, true, ryou);
-        if (!ClashRules.clashable(slash, theirs)) {
-            return false;
-        }
-        float power = ClashRules.power(damage, theirs.hit());
-        double ratio = ClashRules.ratio(theirs.hit(), damage);
-        stop(body, now, true);
-        stagger(body, now, ClashRules.stagger(ratio));
-        double flat = Math.max(1.0E-4, Math.hypot(dir.f_82479_, dir.f_82481_));
-        Impact.hit(owner, body, spec(power, ClashRules.frameTicks(power) + 2, dir.f_82479_ / flat, dir.f_82481_ / flat,
-            ClashRules.thrown(power, ratio), ClashRules.lifted(ratio)));
-        heard(body, at, power, true);
-        PieceNetwork.around(body, new S2CClash(++next, at.f_82479_, at.f_82480_, at.f_82481_, (float) (dir.f_82479_ / flat),
-            (float) (dir.f_82481_ / flat), power, ryou, theirs.ryou(), owner.m_19879_(), body.m_19879_(),
-            S2CClash.CLASH | S2CClash.BLADE_A | (theirs.blade() ? S2CClash.BLADE_B : 0) | (ClashRules.overwhelmed(ratio) ? S2CClash.OVERWHELMED : 0)));
-        return true;
-    }
-
-    /**
-     * 2.4.2: two flying Haki slashes met head on at {@code at} ({@code a}'s flying along {@code dir}): both stopped there (the caller's);
-     * the clash heard and seen by everyone near either thrower, both Ryou colours bursting out if both were Ryou slashes.
-     */
-    public static void slashesMeet(LivingEntity a, LivingEntity b, Vec3 at, Vec3 dir, float hitA, float hitB, int ryouA, int ryouB) {
-        if (!(a.m_9236_() instanceof ServerLevel level)) {
-            return;
-        }
-        float power = ClashRules.power(hitA, hitB);
-        heard(a, at, power, true);
-        if (ClashRules.quakes(power)) {
-            Impact.quake(level, new Vec3(at.f_82479_, at.f_82480_ - 1.0, at.f_82481_), 4.0 + 2.5 * power, Math.min(1.0F, 0.35F + 0.25F * power), 10);
-        }
-        double flat = Math.max(1.0E-4, Math.hypot(dir.f_82479_, dir.f_82481_));
-        S2CClash message = new S2CClash(++next, at.f_82479_, at.f_82480_, at.f_82481_, (float) (dir.f_82479_ / flat), (float) (dir.f_82481_ / flat),
-            power, ryouA, ryouB, a.m_19879_(), b.m_19879_(), S2CClash.CLASH | S2CClash.BLADE_A | S2CClash.BLADE_B);
-        PieceNetwork.around(a, message);
-        PieceNetwork.around(b, message);
-    }
-
-    /** A clash heard at {@code at}: the blows meeting, and steel when a blade is in it. */
-    static void heard(LivingEntity near, Vec3 at, float power, boolean steel) {
-        PieceSounds.playAt(near, at.f_82479_, at.f_82480_, at.f_82481_, ClashRules.SOUND, ClashRules.volume(power), ClashRules.pitch(power));
-        if (steel) {
-            PieceSounds.playAt(near, at.f_82479_, at.f_82480_, at.f_82481_, com.hexhaki.piece.sword.SwordSounds.CLASH, 0.9F + 0.2F * power, 0.9F);
-        }
-    }
-
-    /** What {@code body} is throwing now (a player's style move or sword, a sea fighter's), or null. */
+    /** What {@code body} is throwing now (a player's style move or sword, a fruit's blow on the board, a sea fighter's), or null. */
     static ClashRules.Blow blowOf(LivingEntity body, long now) {
         if (body instanceof ServerPlayer player) {
             ClashRules.Blow blow = StyleServer.blow(player, now);
             blow = blow != null ? blow : SwordServer.blow(player, now);
-            return blow != null ? blow : ClashBoard.blow(player, now); // 3.8.4: a fruit's blow on the board (HexGhoul's)
+            return blow != null ? blow : ClashBoard.blow(player, now);
         }
         return body instanceof SeaFighter fighter ? fighter.blow(now) : null;
     }
 
-    /**
-     * 3.8.4 (the owner: "I want a proper clashing system like our other mod has HexGhoul"): how far {@code body} has come, as HexGhoul's
-     * ClashPower counts it (clash/ClashPower): a player by the mastery of what strikes (the sword for a blade; the fruit for a fruit's
-     * blow on the board; else their style), their Armament and their Conqueror's; a sea fighter by its rank's mastery.
-     */
-    static double progress(LivingEntity body, ClashRules.Blow blow, boolean board) {
-        if (body instanceof ServerPlayer player) {
-            int discipline;
-            if (blow.blade()) {
-                discipline = SwordServer.mastery(player);
-            } else if (board) {
-                discipline = Math.max(com.hexhaki.fruit.FruitData.mastery(player), ProfileServer.of(player).mastery(ProfileServer.of(player).style()));
-            } else {
-                discipline = ProfileServer.of(player).mastery(ProfileServer.of(player).style());
-            }
-            return com.hexhaki.piece.clash.ClashPower.progress(discipline,
-                com.hexhaki.data.HakiData.mastery(player, com.hexhaki.data.HakiType.ARMAMENT),
-                com.hexhaki.data.HakiData.mastery(player, com.hexhaki.data.HakiType.CONQUEROR));
-        }
-        if (body instanceof SeaFighter fighter) {
-            int m = com.hexhaki.piece.npc.SeaRules.MASTERY[Math.max(0, Math.min(com.hexhaki.piece.npc.SeaRules.MASTERY.length - 1, fighter.rank()))];
-            return com.hexhaki.piece.clash.ClashPower.progress(m, m, m / 2);
-        }
-        return 0.0;
-    }
-
-    /** 3.8.4: {@code body}'s blow as it counts in a clash: its heft times who swings it (clash/ClashPower). */
-    static double strength(LivingEntity body, ClashRules.Blow blow, long now) {
-        boolean board = body instanceof ServerPlayer player && StyleServer.blow(player, now) == null && SwordServer.blow(player, now) == null;
+    /** {@code body}'s blow as an {@link Attack}: its role, the user's mastery and attribute, the Haki in it, its 3D direction. */
+    static Attack attackOf(LivingEntity body, ClashRules.Blow blow, long now) {
+        double[] dir = look(body);
+        Attack.Weight weight = null;
+        double charge = 0.0;
+        Attack.Look look = null;
+        double mastery = 0.0;
+        int attribute = 0;
+        boolean infused = false;
         try {
-            return com.hexhaki.piece.clash.ClashPower.blow(progress(body, blow, board), blow.hit(), blow.armed());
+            if (body instanceof ServerPlayer player) {
+                boolean board = StyleServer.blow(player, now) == null && SwordServer.blow(player, now) == null;
+                ClashBoard.Meta meta = board ? ClashBoard.meta(player) : null;
+                if (meta != null) {
+                    weight = meta.weight();
+                    charge = meta.charge();
+                    look = meta.look();
+                }
+                int discipline;
+                if (blow.blade() && !board) {
+                    discipline = SwordServer.mastery(player);
+                } else if (board) {
+                    discipline = Math.max(com.hexhaki.fruit.FruitData.mastery(player), ProfileServer.of(player).mastery(ProfileServer.of(player).style()));
+                } else {
+                    discipline = ProfileServer.of(player).mastery(ProfileServer.of(player).style());
+                }
+                mastery = discipline / 1000.0;
+                attribute = ProgressServer.points(player, board ? Attribute.FRUIT : Attribute.COMBAT);
+                infused = ClashHooks.conquerorInfused(player);
+            } else if (body instanceof SeaFighter fighter) {
+                int rank = Math.max(0, Math.min(com.hexhaki.piece.npc.SeaRules.MASTERY.length - 1, fighter.rank()));
+                mastery = com.hexhaki.piece.npc.SeaRules.MASTERY[rank] / 1000.0;
+                attribute = 600 * (rank + 1);
+            }
         } catch (RuntimeException failure) {
-            return com.hexhaki.piece.clash.ClashPower.blow(0.0, blow.hit(), blow.armed());
+            mastery = 0.0; // a fighter whose numbers cannot be read clashes as a fresh one
         }
+        return Attack.melee(blow, weight, charge, mastery, attribute, Attack.Haki.of(blow.armed(), blow.ryou() != 0, infused), look, dir[0],
+            dir[1], dir[2]);
     }
 
     /** {@code body}'s move cut off where it is; {@code recoil}: knocked back in a clash (its recoil plays), else simply dropped. */
     static void stop(LivingEntity body, long now, boolean recoil) {
-        ClashBoard.stop(body); // 3.8.4: a fruit's blow on the board cut off too
+        ClashBoard.stop(body);
         if (body instanceof ServerPlayer player) {
             StyleServer.clashed(player, recoil);
             SwordServer.clashed(player, now, recoil);
@@ -235,91 +207,153 @@ public final class Clashes {
         }
     }
 
-    /** {@code a} and {@code b} meet: both stopped and staggered, held, thrown apart, the ground shaken, heard and seen. */
-    static void collide(ServerLevel level, LivingEntity a, ClashRules.Blow blowA, LivingEntity b, ClashRules.Blow blowB, long now) {
-        float power = ClashRules.power(blowA.hit(), blowB.hit());
-        // 3.8.4 (HexGhoul's): who is thrown is by the gap between the two as they count (the blow's heft times who swings it), not the
-        // blows' damage alone: a master stands its ground against a beginner's heavy move, the weaker is the one sent flying
-        double strengthA = strength(a, blowA, now);
-        double strengthB = strength(b, blowB, now);
-        double ratioA = ClashRules.ratio(strengthA, strengthB);
-        double ratioB = ClashRules.ratio(strengthB, strengthA);
-        Vec3 chestA = a.m_20182_().m_82520_(0.0, a.m_20206_() * 0.6, 0.0);
-        Vec3 chestB = b.m_20182_().m_82520_(0.0, b.m_20206_() * 0.6, 0.0);
-        Vec3 line = chestB.m_82546_(chestA);
-        double flat = Math.sqrt(line.f_82479_ * line.f_82479_ + line.f_82481_ * line.f_82481_);
-        double dx = flat < 1.0E-4 ? StyleCombat.facing(a).f_82479_ : line.f_82479_ / flat;
-        double dz = flat < 1.0E-4 ? StyleCombat.facing(a).f_82481_ : line.f_82481_ / flat;
-        double along = ClashRules.meeting(blowA, blowB, flat);
-        double share = flat < 1.0E-4 ? 0.5 : along / flat;
-        Vec3 at = chestA.m_82549_(line.m_82490_(share));
+    /**
+     * {@code a} and {@code b} meet at {@code contact}: both attacks resolved by the clash (both moves stopped, both spent), each side
+     * recoiling and recovering by the outcome, the loser of a dominant or overwhelming one taking its residual damage, the overwhelmed
+     * launched and protected; heard and seen where they met.
+     */
+    static void collide(ServerLevel level, LivingEntity a, ClashRules.Blow blowA, LivingEntity b, ClashRules.Blow blowB,
+                        ClashSweep.Contact contact, long now) {
+        Attack attackA = attackOf(a, blowA, now);
+        Attack attackB = attackOf(b, blowB, now);
+        double strengthA = ClashStrength.of(attackA, now);
+        double strengthB = ClashStrength.of(attackB, now);
+        double ratio = ClashOutcome.ratio(strengthA, strengthB);
+        ClashOutcome.Kind kind = ClashOutcome.classify(ratio);
+        int winner = ClashOutcome.winner(strengthA, strengthB);
+        LEDGER.spend(ClashLedger.key(a.m_19879_(), blowA.lands()), now, now + REMEMBER);
+        LEDGER.spend(ClashLedger.key(b.m_19879_(), blowB.lands()), now, now + REMEMBER);
+        LEDGER.resolve(a.m_19879_(), b.m_19879_(), now, now + 1);
+        Vec3 at = new Vec3(contact.x(), contact.y(), contact.z());
+        double[] ca = chest(a);
+        double[] cb = chest(b);
+        double[] line = unit(cb[0] - ca[0], cb[1] - ca[1], cb[2] - ca[2], look(a));
+        float power = ClashOutcome.power(attackA.hit(), attackB.hit(), kind);
         stop(a, now, true);
         stop(b, now, true);
-        stagger(a, now, ClashRules.stagger(ratioA));
-        stagger(b, now, ClashRules.stagger(ratioB));
-        int hold = ClashRules.frameTicks(power) + 2;
-        if (a.m_20182_().m_82554_(at) <= NEAR) {
-            thrown(level, b, a, power, hold, -dx, -dz, ratioA);
+        apply(level, b, a, attackB, kind, winner >= 0, power, -line[0], -line[1], -line[2], now);
+        apply(level, a, b, attackA, kind, winner <= 0, power, line[0], line[1], line[2], now);
+        if (winner != 0) {
+            LivingEntity won = winner > 0 ? a : b;
+            LivingEntity lost = winner > 0 ? b : a;
+            Attack wonWith = winner > 0 ? attackA : attackB;
+            ClashHooks.residual(won, lost, (float) ClashOutcome.residualDamage(wonWith, ratio));
         }
-        if (b.m_20182_().m_82554_(at) <= NEAR) {
-            thrown(level, a, b, power, hold, dx, dz, ratioB);
-        }
-        if (ClashRules.quakes(power)) {
+        if (ClashRules.quakes(power) && kind != ClashOutcome.Kind.EQUAL) {
             Vec3 ground = new Vec3(at.f_82479_, Math.min(a.m_20186_(), b.m_20186_()), at.f_82481_);
-            Impact.quake(level, ground, 4.0 + 2.5 * power, Math.min(1.0F, 0.35F + 0.25F * power), 10);
+            Impact.quake(level, ground, 4.0 + 2.5 * power, Math.min(1.0F, 0.3F + 0.2F * power), 8);
         }
-        boolean steel = blowA.blade() || blowB.blade();
-        PieceSounds.playAt(a, at.f_82479_, at.f_82480_, at.f_82481_, ClashRules.SOUND, ClashRules.volume(power), ClashRules.pitch(power));
-        if (steel) {
-            PieceSounds.playAt(a, at.f_82479_, at.f_82480_, at.f_82481_, com.hexhaki.piece.sword.SwordSounds.CLASH,
-                0.9F + 0.2F * power, blowA.blade() && blowB.blade() ? 1.0F : 0.8F);
-        }
+        heard(a, at, power, blowA.blade() || blowB.blade(), attackA.armed() && attackB.armed(), kind);
         int flags = S2CClash.CLASH | (blowA.blade() ? S2CClash.BLADE_A : 0) | (blowB.blade() ? S2CClash.BLADE_B : 0)
-            | (ClashRules.overwhelmed(ratioA) || ClashRules.overwhelmed(ratioB) ? S2CClash.OVERWHELMED : 0);
-        S2CClash message = new S2CClash(++next, at.f_82479_, at.f_82480_, at.f_82481_, (float) dx, (float) dz, power, blowA.ryou(),
-            blowB.ryou(), a.m_19879_(), b.m_19879_(), flags);
+            | (attackA.armed() ? S2CClash.ARMED_A : 0) | (attackB.armed() ? S2CClash.ARMED_B : 0)
+            | (kind == ClashOutcome.Kind.OVERWHELMING ? S2CClash.OVERWHELMED : 0)
+            | (winner > 0 ? S2CClash.A_WINS : winner < 0 ? S2CClash.B_WINS : 0);
+        S2CClash message = new S2CClash(nextId(), at.f_82479_, at.f_82480_, at.f_82481_, (float) line[0], (float) line[2], power,
+            attackA.ryou(), attackB.ryou(), a.m_19879_(), b.m_19879_(), flags, (float) line[1], kind.ordinal(), attackA.look().ordinal(),
+            attackB.look().ordinal());
         PieceNetwork.around(a, message);
         PieceNetwork.around(b, message); // a viewer seeing both is sent it twice: the client plays one clash per id
     }
 
     /**
-     * 3.8.4: how far and fast an overwhelmed body is flung (HexGhoul's: "pretty much the same effect entirely of the kick without the
-     * animation, send them through blocks"): level, through whatever is in the way, for this many ticks, then down for {@link #FLUNG_DOWN}.
+     * One side's share of a clash of {@code kind}: {@code who} ({@code stronger}: the winner, or either of an equal one) recoils along
+     * ({@code x}, {@code y}, {@code z}) away from the meeting, recovers, and, overwhelmed, is launched, knocked down and protected.
      */
-    static final double FLUNG_SPEED = 1.7;
-    static final int FLUNG_TICKS = 11;
-    static final int FLUNG_DOWN = 50;
-
-    /**
-     * {@code who} (out-hit {@code ratio} times by {@code by}) thrown from the clash along (x, z): held and thrown back as before, the
-     * weaker further; 3.8.4: overwhelmed ({@link ClashRules#overwhelmed}), flung level through everything in its way and knocked down
-     * (ragdolled, stunned till it is up), as HexGhoul flings the overwhelmed.
-     */
-    static void thrown(ServerLevel level, LivingEntity by, LivingEntity who, float power, int hold, double x, double z, double ratio) {
-        if (!ClashRules.overwhelmed(ratio)) {
-            Impact.hit(by, who, spec(power, hold, x, z, ClashRules.thrown(power, ratio), ClashRules.lifted(ratio)));
+    static void apply(ServerLevel level, LivingEntity by, LivingEntity who, Attack attack, ClashOutcome.Kind kind, boolean stronger,
+                      float power, double x, double y, double z, long now) {
+        if (com.hexhaki.piece.boss.BossGuard.immovable(who)) {
+            return; // a boss is never pushed, launched or staggered by a clash: only its blow is stopped
+        }
+        stagger(who, now, ClashOutcome.recovery(kind, stronger));
+        int hold = ClashRules.frameTicks(power) + 2;
+        double flat = Math.max(1.0E-4, Math.hypot(x, z));
+        if (!ClashOutcome.launched(kind, stronger)) {
+            double push = ClashOutcome.push(kind, stronger);
+            Impact.hit(by, who, spec(power, hold, x * push, Math.max(0.0, y * push) + ClashOutcome.lift(kind, stronger), z * push));
             return;
         }
-        Impact.hit(by, who, spec(power, 2, x, z, 0.0, 0.0));
-        ConquerorClash.launch(level, who, x * FLUNG_SPEED, z * FLUNG_SPEED, FLUNG_TICKS, FLUNG_DOWN);
-        PieceSounds.playAt(who, who.m_20185_(), who.m_20186_() + 1.0, who.m_20189_(), "piece.iron.boom", 1.2F, 0.9F);
+        int down = ClashHooks.control(by, who, ClashOutcome.DOWN);
+        Impact.hit(by, who, spec(power, 2, 0.0, 0.0, 0.0));
+        if (down > 0) {
+            ConquerorClash.launch(level, who, x / flat * ClashOutcome.LAUNCH_SPEED, z / flat * ClashOutcome.LAUNCH_SPEED,
+                ClashOutcome.LAUNCH_TICKS, down);
+            ConquerorClash.spare(who, ConquerorClash.SPARE_AFTER);
+            ClashHooks.protect(who, by, ClashOutcome.LAUNCH_TICKS + down + ClashOutcome.PROTECT);
+        }
+        PieceSounds.playAt(who, who.m_20185_(), who.m_20186_() + 1.0, who.m_20189_(), "piece.iron.boom", 1.1F, 0.9F);
     }
 
-    /** The impact a clash gives one of the two: held {@code hold} ticks, then thrown {@code push} along (x, z) and {@code lift} up. */
-    static Impact.Spec spec(float power, int hold, double x, double z, double push, double lift) {
-        Vec3 launch = new Vec3(x * push, lift, z * push);
-        return new Impact.Spec(hold, 0.55F + 0.25F * power, 0.5F + 0.15F * power, Impact.FLASH_NONE, 0.06F + 0.03F * power, launch);
+    /**
+     * A clash heard at {@code at}: the blows meeting (louder and deeper the harder), steel ringing when a blade is in it, and two
+     * Armament-coated attacks a deeper collision under it.
+     */
+    static void heard(LivingEntity near, Vec3 at, float power, boolean steel, boolean armament, ClashOutcome.Kind kind) {
+        float pitch = ClashRules.pitch(power) * (armament ? 0.8F : 1.0F);
+        PieceSounds.playAt(near, at.f_82479_, at.f_82480_, at.f_82481_, ClashRules.SOUND, ClashRules.volume(power), pitch);
+        if (steel) {
+            PieceSounds.playAt(near, at.f_82479_, at.f_82480_, at.f_82481_, com.hexhaki.piece.sword.SwordSounds.CLASH, 0.9F + 0.2F * power,
+                armament ? 0.75F : 0.95F);
+        }
+        if (armament || kind == ClashOutcome.Kind.OVERWHELMING) {
+            PieceSounds.playAt(near, at.f_82479_, at.f_82480_, at.f_82481_, ClashRules.SOUND, ClashRules.volume(power) * 0.8F, 0.6F);
+        }
     }
 
-    /** {@code body} staggered for {@code ticks}: no blow meanwhile, and its legs slowed. */
+    /** The impact a clash gives one of the two: held {@code hold} ticks, then thrown by ({@code x}, {@code y}, {@code z}). */
+    static Impact.Spec spec(float power, int hold, double x, double y, double z) {
+        return new Impact.Spec(hold, 0.55F + 0.25F * power, 0.5F + 0.15F * power, Impact.FLASH_NONE, 0.06F + 0.03F * power, new Vec3(x, y, z));
+    }
+
+    /** {@code body} recovering for {@code ticks}: no blow meanwhile, its legs slowed. */
     static void stagger(LivingEntity body, long now, int ticks) {
-        if (com.hexhaki.piece.boss.BossGuard.immovable(body)) {
+        if (ticks <= 0 || com.hexhaki.piece.boss.BossGuard.immovable(body)) {
             return; // a boss is never staggered
         }
         if (STAGGERED.size() > 128) {
             STAGGERED.values().removeIf(until -> until < now);
         }
-        STAGGERED.put(body.m_19879_(), now + ticks);
+        STAGGERED.merge(body.m_19879_(), now + ticks, Math::max);
         body.m_7292_(new MobEffectInstance(MobEffects.f_19597_, ticks, 2, false, false, false));
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------- geometry
+
+    /** A body's chest (world). */
+    static double[] chest(LivingEntity body) {
+        return new double[] {body.m_20185_(), body.m_20186_() + body.m_20206_() * 0.6, body.m_20189_()};
+    }
+
+    /** A body's full 3D look (pitch kept). */
+    static double[] look(LivingEntity body) {
+        Vec3 v = body.m_20154_();
+        return new double[] {v.f_82479_, v.f_82480_, v.f_82481_};
+    }
+
+    static double radius(ClashRules.Blow blow) {
+        return blow.blade() ? Attack.BLADE_RADIUS : Attack.FIST_RADIUS;
+    }
+
+    /** Whether a wall stands between {@code body}'s {@code chest} and the meeting point. */
+    static boolean walled(ServerLevel level, LivingEntity body, double[] chest, ClashSweep.Contact at) {
+        Vec3 from = new Vec3(chest[0], chest[1], chest[2]);
+        Vec3 to = new Vec3(at.x(), at.y(), at.z());
+        if (from.m_82557_(to) < 0.04) {
+            return false;
+        }
+        BlockHitResult hit = level.m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, body));
+        return hit != null && hit.m_6662_() == HitResult.Type.BLOCK;
+    }
+
+    static double dist(double[] a, double[] b) {
+        double dx = a[0] - b[0];
+        double dy = a[1] - b[1];
+        double dz = a[2] - b[2];
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    /** ({@code x}, {@code y}, {@code z}) made unit, or {@code fallback} when it has no length. */
+    static double[] unit(double x, double y, double z, double[] fallback) {
+        double l = Math.sqrt(x * x + y * y + z * z);
+        return l < 1.0E-6 ? fallback : new double[] {x / l, y / l, z / l};
     }
 }

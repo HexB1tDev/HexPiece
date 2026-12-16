@@ -13,6 +13,7 @@ package com.hexhaki.piece.server;
 import com.hexhaki.data.HakiData;
 import com.hexhaki.data.HakiType;
 import com.hexhaki.gameplay.ConquerorLightningPath;
+import com.hexhaki.piece.haki.BattleOfWills;
 import com.hexhaki.piece.haki.ClashFinale;
 import com.hexhaki.piece.haki.ConquerorClashRules;
 import com.hexhaki.piece.haki.ConquerorMix;
@@ -40,23 +41,24 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 3.8.2: the Conqueror's Haki clash ({@link ConquerorClashRules}: the owner's words). Two players: one lets out a release held 2 seconds
- * or more ({@link ConquerorRelease#visual}) while the other has been charging 2 seconds or more, each within the other's release
- * radius. Neither release goes off as a release: they collide. Both are held where they stand, facing each other; the impact and
- * its ring at the meeting point, the pressure wave, both colours' lightning flying out (the clients, {@link S2CConquerorClash}); then
- * the tug of "TAP M1" (each one's taps, {@link #tap}; the stronger Haki presses on its own), the meeting point sliding toward the one
- * losing. All the while a wind blows out of the bubble round them: any body (not the two) that comes inside it or near its skin is
- * blasted out level through everything in its way and falls ragdolled ({@link Blast}). The bar at a side (or the time up): the winner's
- * blow sends the loser flying level through everything, ragdolled, stunned for double the winner's longest Conqueror's stun (4.6.9: a
- * quarter more than it, and the blow hurts: ConquerorClashRules.loserStun, loserDamage).
- * 4.4.6 (the owner: "posed while clashing"; "the bar shatters ... a picture of the player ... after that is when the massive bubble of
- * haki explodes stunning the player who lost"): both pushing their will (conqueror_clash), no other clip of theirs played over it
- * (ConquerorRelease.animate refuses them while in a clash); the bar at a side: the winner shows their will (their clip by their look),
- * the loser is overwhelmed, the bar shatters and the winner's cut-in plays on the clients (haki/ClashFinale), the bubble swelling; at
- * ClashFinale.EXPLODE it explodes (the sound, the shake) and the loser is blown away, stunned.
- * 4.6.5 (the owner: Shanks "can use Conqueror's [Haki], so you can clash with him like you would with a player"): a party is a player
- * or Shanks (npc/Shanks charging in answer: server/ShanksHaki); his mastery, colour, alignment and will his own (npc/ShanksRules,
- * haki/ConquerorWill.SHANKS), his taps by his rule, his clips on his model; winning, he spares the one he beat.
+ * 3.8.2: the Conqueror's Haki clash ({@link ConquerorClashRules}). Two hostile parties: one lets out a release held 2 seconds or more
+ * ({@link ConquerorRelease#visual}) while the other has been charging 2 seconds or more, each within the other's release radius.
+ * Neither release goes off as a release: they collide. Both are held where they stand, facing each other; the impact and its ring at
+ * the meeting point, the pressure wave, both colours' lightning flying out (the clients, {@link S2CConquerorClash}). All the while a
+ * wind blows out of the bubble round them: any body (not the two) that comes inside it or near its skin is blasted out level through
+ * everything in its way and falls ragdolled ({@link Blast}).
+ *
+ * <p>6.2.6 (THE WILL OF BATTLE, stage 6): the contest between them is the Battle of Wills ({@code haki/BattleOfWills}): timing
+ * opportunities after the introduction, each press timed here ({@link #tap}: by the tick it arrived and the player's measured round
+ * trip, once per opportunity), an NPC side by its own rule; decided by the server alone, a draw when even. 4.4.6: both pose pushing their
+ * will (conqueror_clash), no other clip of theirs over it; once decided the winner shows their will (their clip by their look), the loser
+ * is overwhelmed, the bar shatters and the winner's cut-in plays on the clients (haki/ClashFinale), the bubble swells; at
+ * ClashFinale.EXPLODE it bursts and the loser is thrown level, ploughing through what it may break (server/Scars: grown back later),
+ * felled no longer than ConquerorClashRules.PVP_STUN between players and then protected a moment from the winner's follow-ups
+ * (clash/ClashHooks). A draw throws both apart and fells neither ({@link #drawn}); a party gone (death, logout, another dimension, a
+ * spectator) ends the clash at once and lets the other go ({@link #release}).
+ * 4.6.5: a party is a player or Shanks (npc/Shanks charging in answer: server/ShanksHaki); his mastery, colour, alignment and will his
+ * own (npc/ShanksRules, haki/ConquerorWill.SHANKS), his attempts by his rule, his clips on his model; winning, he spares the one he beat.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class ConquerorClash {
@@ -83,16 +85,13 @@ public final class ConquerorClash {
         final int willA;
         final int willB;
         double v;
-        int tapsA;
-        int tapsB;
-        long lastTapA = ConquerorClashRules.NEVER;
-        long lastTapB = ConquerorClashRules.NEVER;
-        /** 4.6.5: an NPC side's taps not yet whole (npc/ShanksRules.taps). */
-        final double[] carryA = {0.0};
-        final double[] carryB = {0.0};
+        /** 6.2.6: the Battle of Wills (haki/BattleOfWills), from the end of the introduction. */
+        final BattleOfWills.Contest contest;
         /** 1 A won, -1 B won, 0 still on. */
         int won;
         long wonAt;
+        /** 6.2.6: the contest ended even: no winner, both thrown apart. */
+        boolean draw;
 
         Clash(int id, ServerLevel level, LivingEntity a, LivingEntity b) {
             this.id = id;
@@ -101,7 +100,7 @@ public final class ConquerorClash {
             this.b = b;
             this.atA = a.m_20182_();
             this.atB = b.m_20182_();
-            // 4.7.1: the bubble's heart the middle of the line between their eyes (as the clients draw it: the owner, "exactly in the middle")
+            // 4.7.1: the bubble's heart the middle of the line between their eyes (as the clients draw it)
             this.middle = this.atA.m_82549_(this.atB).m_82490_(0.5).m_82520_(0.0,
                 ((a.m_146892_().f_82480_ - a.m_20186_()) + (b.m_146892_().f_82480_ - b.m_20186_())) / 2.0, 0.0);
             this.radius = ConquerorClashRules.bubble(this.atA.m_82554_(this.atB));
@@ -114,6 +113,8 @@ public final class ConquerorClash {
             this.alignB = alignment(b);
             this.willA = will(a);
             this.willB = will(b);
+            long seed = (long) id * 0x9E3779B97F4A7C15L ^ this.start * 0xC2B2AE3D27D4EB4FL;
+            this.contest = new BattleOfWills.Contest(this.start + ConquerorClashRules.INTRO, seed, this.masteryA, this.masteryB);
         }
 
         long age() {
@@ -127,7 +128,8 @@ public final class ConquerorClash {
         S2CConquerorClash message(int phase) {
             return new S2CConquerorClash(this.id, phase, this.a.m_19879_(), this.b.m_19879_(), this.atA.f_82479_, this.atA.f_82480_,
                 this.atA.f_82481_, this.atB.f_82479_, this.atB.f_82480_, this.atB.f_82481_, (float) this.radius, (float) this.v,
-                this.colorA, this.colorB, (int) this.age(), this.alignA, this.alignB, this.willA, this.willB);
+                this.colorA, this.colorB, (int) this.age(), this.alignA, this.alignB, this.willA, this.willB, this.contest.seed(),
+                (short) this.masteryA, (short) this.masteryB, this.contest.bits());
         }
     }
 
@@ -155,7 +157,7 @@ public final class ConquerorClash {
         }
     }
 
-    /** 4.8.1: where a ploughing body came down: dust lingering there a while (the owner: "dust particles ... that linger for a bit"). */
+    /** 4.8.1: where a ploughing body came down: dust lingering there a while. */
     record Dust(ServerLevel level, double x, double y, double z, long until) {
     }
 
@@ -224,7 +226,7 @@ public final class ConquerorClash {
     /** 4.6.5: a clip of the clash's on a party (a player's through the original's animations; Shanks's on his model). */
     static void clip(LivingEntity party, String name, int fade) {
         if (party instanceof ServerPlayer player) {
-            // the owner (after 4.8.2): with a weapon (anything) in hand the clash moves the body and the legs only, the arms left to the
+            // after 4.8.2: with a weapon (anything) in hand the clash moves the body and the legs only, the arms left to the
             // blade's own animations (the clips' _armed copies: tools/clash_armed_clips.py)
             ConquerorRelease.clashClip(player, player.m_21205_().m_41619_() ? name : name + "_armed", fade);
         } else if (party instanceof com.hexhaki.piece.npc.Shanks shanks) {
@@ -249,8 +251,9 @@ public final class ConquerorClash {
         LivingEntity best = null;
         double bestDistance = Double.MAX_VALUE;
         for (ServerPlayer other : level.m_6907_()) {
-            if (other == player || !other.m_6084_() || other.m_5833_() || busy(other) || !HakiData.flag(other, "conquerorCharging")) {
-                continue;
+            if (other == player || !other.m_6084_() || other.m_5833_() || busy(other) || !HakiData.flag(other, "conquerorCharging")
+                || !hostile(player, other)) {
+                continue; // 6.2.6: crewmates and allies never clash their wills
             }
             double distance = other.m_20182_().m_82554_(player.m_20182_());
             float charge = Math.max(0.04F, Math.min(1.0F, HakiData.integer(other, "conquerorCharge") / 100.0F));
@@ -297,8 +300,8 @@ public final class ConquerorClash {
         clip(clash.a, "conqueror_clash", 4);
         clip(clash.b, "conqueror_clash", 4);
         Vec3 meet = meeting(clash);
-        // 5.0.3 (the owner: "put the new ones in ... remove the old ones"): the wills colliding heard as the owner's own clash, alone.
-        // 5.1.8: played by each client that sees the clash begin (client/haki/ConquerorClashFx: the owner's new opening, then this
+        // 5.0.3: the wills colliding heard as HexPiece's own clash recording, alone. 5.1.8: played by each client that sees the clash
+        // begin (client/haki/ConquerorClashFx: the opening recording, then this
         // first collision and the struggle if it goes on long enough), not from here
         send(clash, S2CConquerorClash.START);
         try {
@@ -331,19 +334,42 @@ public final class ConquerorClash {
         return eyeA.m_82549_(eyeB.m_82546_(eyeA).m_82490_(t));
     }
 
-    /** M1 tapped by {@code player} (C2SConquerorTap). */
-    public static void tap(ServerPlayer player) {
+    /** 6.2.6: whether {@code a} and {@code b} are foes (their wills clash only then: no friendly fire, no clash with one's crew). */
+    static boolean hostile(ServerPlayer a, ServerPlayer b) {
+        try {
+            return com.hexhaki.fruit.FruitUtil.foe(a, b) && com.hexhaki.fruit.FruitUtil.foe(b, a);
+        } catch (RuntimeException failure) {
+            return true;
+        }
+    }
+
+    /**
+     * 6.2.6 (THE WILL OF BATTLE): M1 pressed by {@code player} in their clash's Battle of Wills (C2SConquerorTap, packet {@code seq}):
+     * timed here, by the tick it arrived and the player's own measured round trip (haki/BattleOfWills.pressedAt), taken once per timing
+     * opportunity, a duplicate, a spam press or one outside the contest rejected. Nothing the client says about timing or grade is used.
+     */
+    public static void tap(ServerPlayer player, int seq) {
         Clash clash = BY_PLAYER.get(player.m_20148_());
-        if (clash == null || clash.won != 0 || clash.age() < ConquerorClashRules.INTRO) {
+        if (clash == null || clash.won != 0 || clash.draw) {
             return;
         }
-        long now = clash.level.m_46467_();
-        if (player == clash.a && ConquerorClashRules.counts(now, clash.lastTapA)) {
-            clash.lastTapA = now;
-            clash.tapsA++;
-        } else if (player == clash.b && ConquerorClashRules.counts(now, clash.lastTapB)) {
-            clash.lastTapB = now;
-            clash.tapsB++;
+        int side = player == clash.a ? 0 : player == clash.b ? 1 : -1;
+        if (side < 0) {
+            return;
+        }
+        BattleOfWills.Press press = clash.contest.press(side, clash.level.m_46467_(), latency(player), seq);
+        if (press.taken()) {
+            clash.v = clash.contest.bar();
+            send(clash, S2CConquerorClash.TUG); // the grade seen at once
+        }
+    }
+
+    /** A player's measured round trip (ms), 0 if it cannot be read. */
+    static int latency(ServerPlayer player) {
+        try {
+            return Math.max(0, player.f_8943_);
+        } catch (RuntimeException failure) {
+            return 0;
         }
     }
 
@@ -390,7 +416,7 @@ public final class ConquerorClash {
     static final Map<Integer, Long> SPARED = new HashMap<>();
 
     /**
-     * 5.5.3 (the owner: "no damage ... this applies for all of it"): {@code body}, thrown or pushed by a Conqueror's Haki, takes no fall
+     * 5.5.3: {@code body}, thrown or pushed by a Conqueror's Haki (which never deals damage itself), takes no fall
      * damage for {@code ticks} (a throw let down off a ledge, a gust that pushed it off a cliff).
      */
     public static void spare(Entity body, int ticks) {
@@ -421,35 +447,50 @@ public final class ConquerorClash {
         boolean aHere = here(clash, clash.a);
         boolean bHere = here(clash, clash.b);
         if (!aHere || !bHere) {
+            release(clash);
             send(clash, S2CConquerorClash.GONE);
             return true;
         }
         long age = clash.age();
+        if (clash.draw) {
+            return drawn(clash, age);
+        }
         if (clash.won == 0) {
             hold(clash.a, clash.atA);
             hold(clash.b, clash.atB);
             if (age >= ConquerorClashRules.INTRO) {
-                // 4.6.5: an NPC side (Shanks) taps by its own rule, harder as the bar comes against it (npc/ShanksRules)
-                if (!(clash.a instanceof ServerPlayer)) {
-                    clash.tapsA += com.hexhaki.piece.npc.ShanksRules.taps(clash.carryA, com.hexhaki.piece.npc.ShanksRules.rate(clash.v));
+                long now = clash.level.m_46467_();
+                double t = now - clash.contest.start();
+                // 4.6.5, 6.2.6: an NPC side (Shanks) makes its attempt as each region's middle comes, by its own rule (npc/ShanksRules)
+                for (int side = 0; side < 2; side++) {
+                    LivingEntity party = side == 0 ? clash.a : clash.b;
+                    if (party instanceof ServerPlayer) {
+                        continue;
+                    }
+                    for (int k = 0; k < BattleOfWills.OPPORTUNITIES; k++) {
+                        if (t >= BattleOfWills.middle(clash.contest.seed(), k) && clash.contest.grade(side, k) == BattleOfWills.Grade.NONE) {
+                            BattleOfWills.Grade g = com.hexhaki.piece.npc.ShanksRules.grade(clash.contest.seed(), k);
+                            clash.contest.npc(side, k, g, g == BattleOfWills.Grade.PERFECT ? 0.5 : com.hexhaki.piece.npc.ShanksRules.GOOD_OFF);
+                        }
+                    }
                 }
-                if (!(clash.b instanceof ServerPlayer)) {
-                    clash.tapsB += com.hexhaki.piece.npc.ShanksRules.taps(clash.carryB, com.hexhaki.piece.npc.ShanksRules.rate(-clash.v));
-                }
-                clash.v = ConquerorClashRules.step(clash.v, clash.tapsA, clash.tapsB, clash.masteryA, clash.masteryB);
-                clash.tapsA = 0;
-                clash.tapsB = 0;
-                boolean over = age >= ConquerorClashRules.INTRO + ConquerorClashRules.GAME_MOST;
-                clash.won = ConquerorClashRules.winner(clash.v, over, clash.masteryA, clash.masteryB);
-                if (clash.won != 0) {
+                clash.v = clash.contest.bar();
+                if (clash.contest.over(now)) {
+                    clash.won = clash.contest.winner();
                     clash.wonAt = age;
+                    if (clash.won == 0) {
+                        // 6.2.6: an even contest: a draw, never decided by who is A
+                        clash.draw = true;
+                        clash.v = 0.0;
+                        send(clash, S2CConquerorClash.DRAW);
+                        return false;
+                    }
                     clash.v = clash.won;
                     LivingEntity winner = clash.won > 0 ? clash.a : clash.b;
                     LivingEntity loser = clash.won > 0 ? clash.b : clash.a;
                     // 4.4.6: the winner shows their will (their cut-in shows them so: haki/ClashFinale), the loser is overwhelmed
                     clip(winner, ClashFinale.winClip(ClashFinale.look(clash.won > 0 ? clash.alignA : clash.alignB)), 3);
                     clip(loser, ClashFinale.LOSE_CLIP, 2);
-                    Vec3 meet = meeting(clash);
                     send(clash, S2CConquerorClash.WON);
                 } else if (age % 2 == 0) {
                     send(clash, S2CConquerorClash.TUG);
@@ -468,12 +509,12 @@ public final class ConquerorClash {
         if (since < ClashFinale.EXPLODE) {
             hold(loser, clash.won > 0 ? clash.atB : clash.atA);
             wind(clash);
-            // 5.0.3: the owner's own clash alone (the Gura fruit's crack and rumble borrowed here are gone)
+            // 5.0.3: the clash's own recording alone (the Gura fruit's crack and rumble borrowed here are gone)
             return false;
         }
         Vec3 meet = loser.m_20182_().m_82520_(0.0, 1.2, 0.0);
         Vec3 mid = clash.middle;
-        // 5.0.3: the bubble bursting heard as one of the owner's own Conqueror's recordings, alone (two old blasts, two quakes and the
+        // 5.0.3: the bubble bursting heard as one of HexPiece's own Conqueror's recordings, alone (two old blasts, two quakes and the
         // impact were five at once); sent at the explosion's SCALE: heard as far, at its own loudness
         com.hexhaki.piece.PieceSounds.playAt(winner, mid.f_82479_, mid.f_82480_, mid.f_82481_, ConquerorMix.EXPLOSION, ConquerorMix.SCALE, 0.9F);
         try {
@@ -484,13 +525,22 @@ public final class ConquerorClash {
         double dx = loser.m_20185_() - winner.m_20185_();
         double dz = loser.m_20189_() - winner.m_20189_();
         double l = Math.max(1.0E-6, Math.hypot(dx, dz));
-        int stun = ConquerorClashRules.loserStun(alignment(winner));
-        // 5.5.3 (the owner, the Conqueror's Haki rework: "No longer kills, none of it ... no damage ... this applies for all of it"): the
-        // winner's blow no longer hurts the loser (4.6.9 had it hurt, never to death); the loser is thrown, felled and spared as before
+        // 6.2.6 (THE WILL OF BATTLE): between two players the loser is down no longer than ConquerorClashRules.PVP_STUN (ConquerorRelease.hold
+        // is where the shared crowd-control ladder applies to it), then briefly protected from the winner's follow-ups; Shanks's as before
+        boolean pvp = winner instanceof ServerPlayer && loser instanceof ServerPlayer;
+        int stun = com.hexhaki.piece.boss.BossGuard.immovable(loser) ? 0 : ConquerorClashRules.loserStun(alignment(winner), pvp);
+        // 5.5.3: the winner's blow does not hurt the loser; the loser is thrown, felled and spared its fall
         BY_PLAYER.remove(loser.m_20148_(), clash);
-        // 4.8.1 (the owner, item 28): ploughing through the blocks in its way until its momentum is spent, down in its crater
-        throwThrough(clash.level, loser, winner, dx / l * ConquerorClashRules.THROW_SPEED, dz / l * ConquerorClashRules.THROW_SPEED, stun);
-        ConquerorRelease.hold(clash.level, loser, stun);
+        // 4.8.1: ploughing through the blocks in its way until its momentum is spent, down in its crater (torn out through server/Scars:
+        // nothing dropped, protected and claimed blocks left, the mobGriefing rule obeyed, everything grown back later: no lasting damage)
+        throwThrough(clash.level, loser, winner, dx / l * ConquerorClashRules.THROW_SPEED, dz / l * ConquerorClashRules.THROW_SPEED,
+            Math.max(1, stun));
+        if (stun > 0) {
+            ConquerorRelease.hold(clash.level, loser, stun);
+        }
+        if (pvp) {
+            com.hexhaki.piece.clash.ClashHooks.protect(loser, winner, ConquerorClashRules.PLOUGH_MOST + stun + ConquerorClashRules.PROTECT);
+        }
         send(clash, S2CConquerorClash.END);
         if (winner instanceof com.hexhaki.piece.npc.Shanks shanks) {
             ShanksHaki.won(shanks, loser); // 4.6.5: he spares the one he beat
@@ -499,6 +549,66 @@ public final class ConquerorClash {
             ShanksHaki.lost(shanks); // 4.6.9: he takes it well
         }
         return true;
+    }
+
+    /**
+     * 6.2.6: a drawn Battle of Wills: the bar shatters at its middle, the bubble swells in both colours and bursts, and both are thrown
+     * apart level (through nothing), briefly down, neither stunned nor protected; both released.
+     */
+    static boolean drawn(Clash clash, long age) {
+        long since = age - clash.wonAt;
+        hold(clash.a, clash.atA);
+        hold(clash.b, clash.atB);
+        if (since < ClashFinale.EXPLODE) {
+            wind(clash);
+            return false;
+        }
+        Vec3 mid = clash.middle;
+        com.hexhaki.piece.PieceSounds.playAt(clash.a, mid.f_82479_, mid.f_82480_, mid.f_82481_, ConquerorMix.EXPLOSION, ConquerorMix.SCALE, 1.0F);
+        try {
+            com.hexhaki.fx.Impact.quake(clash.level, mid, clash.radius * 2.5, 1.1F, 28);
+        } catch (RuntimeException failure) {
+            // the shake is the original's
+        }
+        double dx = clash.b.m_20185_() - clash.a.m_20185_();
+        double dz = clash.b.m_20189_() - clash.a.m_20189_();
+        double l = Math.max(1.0E-6, Math.hypot(dx, dz));
+        BY_PLAYER.remove(clash.a.m_20148_(), clash);
+        BY_PLAYER.remove(clash.b.m_20148_(), clash);
+        int downA = com.hexhaki.piece.clash.ClashHooks.control(clash.b, clash.a, ConquerorClashRules.DRAW_DOWN);
+        int downB = com.hexhaki.piece.clash.ClashHooks.control(clash.a, clash.b, ConquerorClashRules.DRAW_DOWN);
+        launch(clash.level, clash.a, -dx / l * ConquerorClashRules.DRAW_SPEED, -dz / l * ConquerorClashRules.DRAW_SPEED,
+            ConquerorClashRules.DRAW_TICKS, Math.max(1, downA));
+        launch(clash.level, clash.b, dx / l * ConquerorClashRules.DRAW_SPEED, dz / l * ConquerorClashRules.DRAW_SPEED,
+            ConquerorClashRules.DRAW_TICKS, Math.max(1, downB));
+        spare(clash.a, SPARE_AFTER);
+        spare(clash.b, SPARE_AFTER);
+        send(clash, S2CConquerorClash.END);
+        for (LivingEntity party : new LivingEntity[] {clash.a, clash.b}) {
+            if (party instanceof com.hexhaki.piece.npc.Shanks shanks) {
+                ShanksHaki.lost(shanks);
+            }
+        }
+        return true;
+    }
+
+    /**
+     * 6.2.6: a clash ended early (a party died, left, changed dimension or became a spectator): whoever is still here is let go at
+     * once, their clash pose cleared; nothing else follows.
+     */
+    static void release(Clash clash) {
+        for (LivingEntity party : new LivingEntity[] {clash.a, clash.b}) {
+            BY_PLAYER.remove(party.m_20148_(), clash);
+            if (party instanceof ServerPlayer player && player.m_6084_() && !player.m_213877_()) {
+                try {
+                    ConquerorRelease.clashClip(player, "__clear__", 3);
+                } catch (RuntimeException failure) {
+                    // the pose is the original's
+                }
+            } else if (party instanceof com.hexhaki.piece.npc.Shanks shanks && shanks.m_6084_()) {
+                ShanksHaki.lost(shanks);
+            }
+        }
     }
 
     /** {@code player} still in the clash's world, alive, here. */
@@ -549,7 +659,7 @@ public final class ConquerorClash {
     }
 
     /**
-     * 4.8.1 (the owner, item 28): {@code body} thrown by {@code owner} level at ({@code dx}, {@code dz}) a tick, ploughing through the blocks
+     * 4.8.1: {@code body} thrown by {@code owner} level at ({@code dx}, {@code dz}) a tick, ploughing through the blocks
      * in its way until its momentum is spent ({@link #plough}), felled for {@code down}.
      */
     /**
@@ -620,9 +730,7 @@ public final class ConquerorClash {
     }
 
     /**
-     * 4.8.1 (the owner, item 28: "the blocks should be destroyed ... where they're flying towards ... only stop when their momentum stops.
-     * When they actually stop, the blocks no longer get destroyed and they just lay in the crater that they made. And make sure that is a
-     * small explosion where they landed, like just a dust explosion"): one tick of a thrown body's flight, half a block at a time: every
+     * 4.8.1: one tick of a thrown body's flight, half a block at a time: every
      * block its body would be in bursts (its own break, seen and heard) and is torn out as a crater's are (server/Scars: nothing dropped,
      * protected and claimed blocks and block entities left, grown back {@link Craters#REPAIR} later, the mobGriefing rule obeyed; with
      * none of that allowed it flies through as before), each taking its hardness's share of the speed (ConquerorClashRules.breakCost);
@@ -748,6 +856,12 @@ public final class ConquerorClash {
     @SubscribeEvent
     public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         CHARGING_SINCE.remove(event.getEntity().m_20148_());
+        // 6.2.6: a party leaving ends its clash at once, the other released (the tick would find it gone; this is sooner and certain)
+        Clash clash = BY_PLAYER.get(event.getEntity().m_20148_());
+        if (clash != null && CLASHES.remove(clash.id, clash)) {
+            release(clash);
+            send(clash, S2CConquerorClash.GONE);
+        }
     }
 
     @SubscribeEvent

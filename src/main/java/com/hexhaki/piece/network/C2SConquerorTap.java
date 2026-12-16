@@ -16,20 +16,24 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 
-/** 3.8.2: M1 tapped in a Conqueror's Haki clash (client/haki/ConquerorClashFx -> server/ConquerorClash.tap). */
-public record C2SConquerorTap() {
+/**
+ * 3.8.2: M1 pressed in a Conqueror's Haki clash (client/haki/ConquerorClashFx -> server/ConquerorClash.tap). 6.2.6: a press of the Battle
+ * of Wills, numbered ({@code seq}, rising) so a packet seen twice is rejected; no timing or grade of the client's is ever sent or read.
+ */
+public record C2SConquerorTap(int seq) {
     public static void encode(C2SConquerorTap m, FriendlyByteBuf buffer) {
+        buffer.writeInt(m.seq);
     }
 
     public static C2SConquerorTap decode(FriendlyByteBuf buffer) {
-        return new C2SConquerorTap();
+        return new C2SConquerorTap(buffer.readInt());
     }
 
     public static void handle(C2SConquerorTap message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer player = context.getSender();
         if (player != null) {
-            context.enqueueWork(() -> ConquerorClash.tap(player));
+            context.enqueueWork(() -> ConquerorClash.tap(player, message.seq()));
         }
         context.setPacketHandled(true);
     }

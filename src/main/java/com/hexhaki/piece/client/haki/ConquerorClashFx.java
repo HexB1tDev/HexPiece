@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.client.haki;
 
+import com.hexhaki.piece.haki.BattleOfWills;
 import com.hexhaki.piece.haki.BoltMesh;
 import com.hexhaki.piece.haki.ClashArt;
 import com.hexhaki.piece.haki.ClashFinale;
@@ -36,12 +37,13 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 3.8.2: the Conqueror's Haki clash on the clients (server/ConquerorClash, haki/ConquerorClashRules: the owner's words). The collision:
+ * 3.8.2: the Conqueror's Haki clash on the clients (server/ConquerorClash, haki/ConquerorClashRules). The collision:
  * the impact frame on the two who clashed (as every clash: client/fx/ClashFx), both colours' lightning tearing out of the meeting point
  * (the one Haki lightning: HakiBolts.clash, again and again while it holds), the pressure wave; then at the meeting point the white-hot
  * impact ringed in black, each half flaring in its fighter's colour ({@link ClashArt#impact}), each fighter's Haki pouring into it
  * ({@link ClashArt#stream}), the bubble's wind ({@link ClashArt#bubble}), all drawn with the lightning (HakiBolts.draw calls
- * {@link #draw}). For the two: the bar (ui/ClashBarView) and M1 taps sent instead of attacks.
+ * {@link #draw}). For the two: the bar (ui/ClashBarView) and, 6.2.6, the Battle of Wills' lane under it (haki/BattleOfWills): M1 a
+ * numbered press sent instead of an attack ({@link #tap}), one's grades as the server's messages bring them ({@link #grades}).
  * 4.4.6 (haki/ClashFinale): the bar at a side, it shatters (for the two), the winner's cut-in plays for everyone who sees the clash
  * (ui/ClashCutInView, their picture: {@link ClashPortrait}), the winner's Haki swallows the bubble, which swells in their colour
  * ({@link ClashArt#swollen}); the server's END is its explosion ({@link ClashArt#explosion}), the winner's lightning thrown out of it.
@@ -60,6 +62,17 @@ public final class ConquerorClashFx {
         long lastBurst = -100;
         /** 4.4.6: when the struggle's next lightning bang cracks (client game tick). */
         long nextBang = Long.MAX_VALUE;
+        /** 6.2.6: the Battle of Wills here: the next press's number, the opportunities pressed (and where in the lane), the grades seen. */
+        int seq;
+        final boolean[] pressed = new boolean[BattleOfWills.OPPORTUNITIES];
+        final double[] pressedLane = new double[BattleOfWills.OPPORTUNITIES];
+        int bits;
+        /** The last grade of one's own that came (code), when (client tick) and where in the lane. */
+        int popGrade;
+        long popAt = -100;
+        double popLane = 0.5;
+        /** The contest ended even. */
+        boolean draw;
     }
 
     static final Map<Integer, Entry> ENTRIES = new HashMap<>();
@@ -99,11 +112,9 @@ public final class ConquerorClashFx {
                 Vec3 heart = middle(m);
                 java.util.function.BooleanSupplier on = () -> ENTRIES.get(id) == held && held.endAt < 0;
                 if (m.phase() == S2CConquerorClash.START) {
-                    // 5.1.8 (the owner: "The sound is to be played exactly at the same time as the clash between wheels happens ...
-                    // as soon as the fucking thing starts, is to play. And if it goes on for long enough, then the current one that is
-                    // already in place is the one that plays after. If not, then this is the final one"): the owner's clash recording
-                    // the moment the wills collide; once it has finished, if they still clash, the clash's sound as it was (its first
-                    // collision, then the struggle going round); if the clash ends first, it was the only one (haki/LightningGate)
+                    // 5.1.8: the clash recording plays the moment the wills collide; once it has finished, if they still clash, the
+                    // clash's sound as it was (its first collision, then the struggle going round); if the clash ends first, it was the
+                    // only one (haki/LightningGate)
                     Vec3 meet = meeting(m, 0.0);
                     ClashStormSound.once(com.hexhaki.piece.haki.ConquerorMix.CLASH_OPEN, meet.f_82479_, meet.f_82480_, meet.f_82481_,
                         com.hexhaki.piece.haki.ConquerorMix.CLASH_OPEN_VOLUME);
@@ -114,18 +125,33 @@ public final class ConquerorClashFx {
                     ? ClashFinale.swell(minecraft.f_91073_.m_46467_() - held.wonAt) : 0.0;
                 ClashStormSound.play(com.hexhaki.piece.haki.ConquerorMix.CLASH_WIND, heart.f_82479_, heart.f_82480_, heart.f_82481_, 2.2F, on,
                     swell);
-                // 5.0.3: the owner's own clash alone (its two recordings, one into the other): no old crackle under it
+                // 5.0.3: the clash's own two recordings alone, one into the other: no old crackle under it
                 entry.nextBang = now + 12;
             }
         }
         entry.last = m;
         entry.v = m.v();
+        grades(entry, m, now);
+        if (m.phase() == S2CConquerorClash.DRAW && !entry.draw) {
+            // 6.2.6: an even contest: both colours tear out of the meeting point, the bubble swells in both and bursts at END
+            entry.draw = true;
+            entry.wonAt = now;
+            Vec3 meet = meeting(m, 0.0);
+            HakiBolts.clash(level, meet.f_82479_, meet.f_82480_, meet.f_82481_, 1.3, 3.0F, m.colorA() & 0xFFFFFF, m.colorB() & 0xFFFFFF,
+                m.id() * 37L + now);
+        }
         if (m.phase() == S2CConquerorClash.WON && entry.won == 0) {
             entry.won = m.v() >= 0 ? 1 : -1;
             entry.wonAt = now;
             Vec3 meet = meeting(m, m.v());
             HakiBolts.clash(level, meet.f_82479_, meet.f_82480_, meet.f_82481_, 1.3, 3.0F, m.colorA() & 0xFFFFFF, m.colorB() & 0xFFFFFF,
                 m.id() * 31L + now);
+        }
+        if (m.phase() == S2CConquerorClash.END && entry.endAt < 0 && entry.draw) {
+            entry.endAt = now;
+            Vec3 heart = middle(m);
+            HakiBolts.clash(level, heart.f_82479_, heart.f_82480_, heart.f_82481_, 2.0, 3.0F, m.colorA() & 0xFFFFFF, m.colorB() & 0xFFFFFF,
+                m.id() * 29L + now);
         }
         if (m.phase() == S2CConquerorClash.END && entry.endAt < 0) {
             entry.endAt = now;
@@ -160,8 +186,7 @@ public final class ConquerorClashFx {
 
     /** The bubble's heart (world): between the two, a block up. */
     static Vec3 middle(S2CConquerorClash m) {
-        // 4.7.1 (the owner: "it should be always in the center of them ... from their point of view of their heads ... exactly in the
-        // middle"): the midpoint of the line between their eyes
+        // 4.7.1: always the midpoint of the line between their eyes, however they stand
         return new Vec3((m.ax() + m.bx()) / 2.0, (eyeY(m, true) + eyeY(m, false)) / 2.0, (m.az() + m.bz()) / 2.0);
     }
 
@@ -226,18 +251,15 @@ public final class ConquerorClashFx {
                 int cb = e.won == 0 ? m.colorB() & 0xFFFFFF : winnerColor(e);
                 HakiBolts.clash(level, meet.f_82479_, meet.f_82480_, meet.f_82481_, 1.3, 2.0F, ca, cb, m.id() * 131L + now);
             }
-            // 5.0.3 (the owner: "remove the fucking old ones"): no more lightning bangs through the struggle: the owner's clash alone
-            // 4.7.1 (the owner: "When the clash ends, there's multiple explosions happening ... not meant to be there"): no more
-            // bursts out of the bubble's skin after its heart's: the centre's explosion and the one on the loser only
+            // 5.0.3: no lightning bangs through the struggle (the clash's own recordings alone); 4.7.1: no bursts out of the bubble's
+            // skin after its heart's: the centre's explosion and the one on the loser only
         }
     }
 
-    // ------------------------------------------------------------------------------------------------------ after 4.8.2 (the owner's list)
+    // ------------------------------------------------------------------------------------------------------------------- after 4.8.2
 
     /**
-     * The owner: "the player in the entity or other player that are clashing ... their bodies should be rotated towards the sphere that is
-     * forming, so that they shouldn't be able to move their body. They can look around, but their head does not move, and the body
-     * neither": while a clash holds, both of its bodies (players and NPCs) are drawn turned to the bubble's heart, their heads with them,
+     * While a clash holds, its two bodies cannot turn: both (players and NPCs) are drawn turned to the bubble's heart, their heads with them,
      * level, whatever they look at; only this frame's drawing (put back as soon as the body is drawn: the look itself is untouched).
      */
     private static final java.util.Map<LivingEntity, float[]> TURNED = new java.util.IdentityHashMap<>();
@@ -285,12 +307,10 @@ public final class ConquerorClashFx {
     }
 
     /**
-     * The owner: "during a clash of wills ... the screen should lightly shake, but for the both users that are clashing, it should like
-     * shake quite a bit, but just enough so that like you can feel it, so that you can show power. For anyone nearby, like it shakes a bit
-     * more than the users ... Make sure that none of that moves ... not the bar of the M1 spam thing": the view itself turned a little
-     * (ViewportEvent's roll and pitch: the world drawn shaken, the HUD and the clash's bar never), for the two {@link #SHAKE_PARTY}
-     * degrees, for anyone near {@link #SHAKE_NEAR} fading out by {@link #SHAKE_REACH} blocks; harder as the bubble swells and in the
-     * moment it explodes.
+     * The clash of wills is felt: the view itself turned a little, lightly for the two in it, a little more for anyone near; never the HUD
+     * or the clash's bar (ViewportEvent's roll and pitch: the world drawn shaken): for the two {@link #SHAKE_PARTY} degrees, for anyone near
+     * {@link #SHAKE_NEAR} fading out by {@link #SHAKE_REACH} blocks; harder as the bubble swells and in the moment it explodes; all of it
+     * times the player's own camera setting (client/fx/ClashCamera).
      */
     @SubscribeEvent
     public static void shake(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event) {
@@ -331,6 +351,7 @@ public final class ConquerorClashFx {
             }
             amp = Math.max(amp, a);
         }
+        amp *= com.hexhaki.piece.client.fx.ClashCamera.intensity(); // 6.2.6: the player's own camera setting
         if (amp > 0.0) {
             double roll = amp * (Math.sin(t * 2.9) + 0.5 * Math.sin(t * 6.7 + 1.1));
             double pitch = amp * 0.55 * (Math.sin(t * 3.7 + 0.4) + 0.4 * Math.sin(t * 8.3));
@@ -365,22 +386,59 @@ public final class ConquerorClashFx {
     }
 
     /**
-     * M1 in a clash is a tap of the tug, never an attack. 4.6.9: client/BodyLock takes every M1 click first (at the tick's start, before
-     * Minecraft or the original's fruit M1 sees it: the original's FruitKeys cancelled the click with a fruit active, so the taps never
-     * came and Shanks was "unbeatable no matter what") and sends each here.
+     * 6.2.6 (THE WILL OF BATTLE): one's own grades as the server's messages bring them: a grade newly come rises over the lane
+     * ({@code ui/ClashBarView}) where it was pressed.
+     */
+    static void grades(Entry e, S2CConquerorClash m, long now) {
+        Minecraft minecraft = Minecraft.m_91087_();
+        if (minecraft.f_91074_ == null || m.results() == e.bits) {
+            e.bits = m.results();
+            return;
+        }
+        int self = minecraft.f_91074_.m_19879_();
+        int side = m.a() == self ? 0 : m.b() == self ? 1 : -1;
+        if (side >= 0) {
+            for (int k = 0; k < BattleOfWills.OPPORTUNITIES; k++) {
+                BattleOfWills.Grade before = BattleOfWills.unpack(e.bits, side, k);
+                BattleOfWills.Grade after = BattleOfWills.unpack(m.results(), side, k);
+                if (before == BattleOfWills.Grade.NONE && after != BattleOfWills.Grade.NONE) {
+                    e.popGrade = after.ordinal();
+                    e.popAt = now;
+                    e.popLane = e.pressed[k] ? e.pressedLane[k] : BattleOfWills.target(m.seed(), k);
+                }
+            }
+        }
+        e.bits = m.results();
+    }
+
+    /** The contest time (ticks from its start) of a clash this client began seeing at {@code e.started}, at {@code now}. */
+    static double contestTime(Entry e, double now) {
+        return now - e.started - ConquerorClashRules.INTRO;
+    }
+
+    /**
+     * M1 in a clash is a press of the Battle of Wills, never an attack. 4.6.9: client/BodyLock takes every M1 click first (at the tick's
+     * start, before Minecraft or the original's fruit M1 sees it) and sends each here. 6.2.6: one press an opportunity is sent (the
+     * server takes only the first anyway); it carries nothing but its number: the server times it.
      */
     public static void tap() {
         Entry e = ENTRIES.isEmpty() ? null : mine();
-        if (e == null) {
+        if (e == null || e.won != 0 || e.draw) {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
-        long now = minecraft.f_91073_ == null ? 0 : minecraft.f_91073_.m_46467_();
-        if (e.won == 0 && now - e.started >= ConquerorClashRules.INTRO) {
-            PieceNetwork.toServer(new C2SConquerorTap());
-            tapLight = 1.0;
-            // 5.0.3: no old click under the owner's clash as one taps
+        if (minecraft.f_91073_ == null) {
+            return;
         }
+        double t = contestTime(e, minecraft.f_91073_.m_46467_() + minecraft.m_91296_());
+        int k = BattleOfWills.opportunity(t);
+        if (k < 0 || e.pressed[k]) {
+            return;
+        }
+        e.pressed[k] = true;
+        e.pressedLane[k] = BattleOfWills.indicator(t);
+        PieceNetwork.toServer(new C2SConquerorTap(++e.seq));
+        tapLight = 1.0;
     }
 
     /**
@@ -397,10 +455,16 @@ public final class ConquerorClashFx {
             double[] middle = {(m.ax() + m.bx()) / 2.0 - cam.f_82479_, (eyeA + eyeB) / 2.0 - cam.f_82480_,
                 (m.az() + m.bz()) / 2.0 - cam.f_82481_};
             if (e.endAt >= 0) {
+                if (e.draw) {
+                    // 6.2.6: a draw bursts in both colours, neither replacing the other
+                    ClashArt.explosion(middle, m.radius() * 0.8, now - e.endAt + partial, m.colorA() & 0xFFFFFF, shine, sink);
+                    ClashArt.explosion(middle, m.radius() * 0.8, now - e.endAt + partial + 1.5, m.colorB() & 0xFFFFFF, shine, sink);
+                    continue;
+                }
                 ClashArt.explosion(middle, m.radius(), now - e.endAt + partial, winnerColor(e), shine, sink);
                 continue;
             }
-            double since = e.won != 0 && e.wonAt >= 0 ? now - e.wonAt + partial : -1.0;
+            double since = (e.won != 0 || e.draw) && e.wonAt >= 0 ? now - e.wonAt + partial : -1.0;
             double swell = since >= 0 ? ClashFinale.swell(since) : 0.0;
             double gone = since >= 0 ? Math.min(1.0, since / 10.0) : 0.0;
             int colorA = m.colorA();
@@ -502,6 +566,29 @@ public final class ConquerorClashFx {
         s.left = (int) Math.max(0, Math.ceil((ConquerorClashRules.INTRO + ConquerorClashRules.GAME_MOST - age) / 20.0));
         s.won = show.won == 0 ? 0 : (show.won > 0) == meA ? 1 : -1;
         s.since = show.won != 0 && show.wonAt >= 0 ? now - show.wonAt + partial : -1.0;
+        s.draw = show.draw;
+        // 6.2.6: the Battle of Wills' lane, from the contest's own schedule (haki/BattleOfWills) and the server's grades
+        double t = contestTime(show, now + partial);
+        int k = BattleOfWills.opportunity(t);
+        if (t >= 0.0 && show.won == 0 && !show.draw) {
+            int k0 = k < 0 ? BattleOfWills.OPPORTUNITIES - 1 : k;
+            int mastery = meA ? m.masteryA() : m.masteryB();
+            s.lane = true;
+            s.indicator = k < 0 ? 1.0 : BattleOfWills.indicator(t);
+            s.opportunity = k0;
+            s.target = BattleOfWills.target(m.seed(), k0);
+            s.perfect = BattleOfWills.perfect(mastery) / BattleOfWills.SWEEP;
+            s.good = BattleOfWills.good(mastery) / BattleOfWills.SWEEP;
+            for (int i = 0; i < BattleOfWills.OPPORTUNITIES; i++) {
+                s.myGrades[i] = BattleOfWills.unpack(show.bits, meA ? 0 : 1, i).ordinal();
+                s.foeGrades[i] = BattleOfWills.unpack(show.bits, meA ? 1 : 0, i).ordinal();
+            }
+            s.pressedAt = show.pressed[k0] ? show.pressedLane[k0] : -1.0;
+            s.pressedGrade = s.myGrades[k0];
+            s.popGrade = show.popGrade;
+            s.popSince = now - show.popAt + partial;
+            s.popAt = show.popLane;
+        }
         ClashBarView.draw(canvas, width, height, s);
     }
 

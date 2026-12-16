@@ -33,6 +33,12 @@ public final class ClashTests {
         burst();
         recoils();
         power();
+        outcomes();
+        strength();
+        sweeps();
+        strikes();
+        ledger();
+        mesh();
         Check.done("ClashTests");
     }
 
@@ -64,6 +70,281 @@ public final class ClashTests {
         Check.that(com.hexhaki.piece.clash.ClashPower.blow(0.5, 5.0, true) > even, "Armament makes the blow count for more");
         Check.that(com.hexhaki.piece.clash.ClashPower.heft(50.0) <= Math.sqrt(3.0) + 1e-9 && com.hexhaki.piece.clash.ClashPower.heft(0.0)
             >= Math.sqrt(0.3) - 1e-9, "a blow's weight counts within its bounds");
+    }
+
+    // ------------------------------------------------------------------------------------------------ 6.2.6: THE WILL OF BATTLE, stage 5
+
+    /** An attack for the tests: a melee one of {@code weight} at {@code mastery} and {@code points}, with {@code haki}, charged {@code charge}. */
+    static com.hexhaki.piece.clash.Attack attack(com.hexhaki.piece.clash.Attack.Weight weight, double hit, double mastery, int points,
+                                                 com.hexhaki.piece.clash.Attack.Haki haki, double charge) {
+        return com.hexhaki.piece.clash.Attack.melee(new Blow(Kind.FIST, 0, 5, 3.3, hit, haki.armed(), 0), weight, charge, mastery, points, haki,
+            null, 0, 0, 1);
+    }
+
+    /** The three outcomes, by the ratio of the two strengths; recoil, recovery and residual damage as the outcome says. */
+    static void outcomes() {
+        com.hexhaki.piece.clash.ClashOutcome.Kind equal = com.hexhaki.piece.clash.ClashOutcome.Kind.EQUAL;
+        com.hexhaki.piece.clash.ClashOutcome.Kind dominant = com.hexhaki.piece.clash.ClashOutcome.Kind.DOMINANT;
+        com.hexhaki.piece.clash.ClashOutcome.Kind overwhelming = com.hexhaki.piece.clash.ClashOutcome.Kind.OVERWHELMING;
+        Check.that(com.hexhaki.piece.clash.ClashOutcome.classify(1.0) == equal && com.hexhaki.piece.clash.ClashOutcome.classify(1.14) == equal,
+            "up to about 1.15: equal");
+        Check.that(com.hexhaki.piece.clash.ClashOutcome.classify(1.15) == dominant && com.hexhaki.piece.clash.ClashOutcome.classify(1.74) == dominant,
+            "1.15 to 1.75: dominant");
+        Check.that(com.hexhaki.piece.clash.ClashOutcome.classify(1.75) == overwhelming && com.hexhaki.piece.clash.ClashOutcome.classify(9.0)
+            == overwhelming, "beyond 1.75: overwhelming");
+        Check.near(com.hexhaki.piece.clash.ClashOutcome.ratio(2.0, 4.0), 2.0, 1e-9, "the ratio is the stronger's over the weaker's");
+        Check.that(com.hexhaki.piece.clash.ClashOutcome.ratio(3.0, 0.0) < Double.POSITIVE_INFINITY, "always finite");
+        Check.that(com.hexhaki.piece.clash.ClashOutcome.winner(5.0, 5.2) == 0 && com.hexhaki.piece.clash.ClashOutcome.winner(6.0, 5.0) == 1
+            && com.hexhaki.piece.clash.ClashOutcome.winner(5.0, 9.0) == -1, "an equal clash has no winner");
+        // equal: both cancelled, no damage, both recoil a little and recover in 4 to 8 ticks
+        int equalRecovery = com.hexhaki.piece.clash.ClashOutcome.recovery(equal, true);
+        Check.that(equalRecovery >= 4 && equalRecovery <= 8 && equalRecovery == com.hexhaki.piece.clash.ClashOutcome.recovery(equal, false),
+            "an equal clash: both recover in 4 to 8 ticks");
+        Check.that(com.hexhaki.piece.clash.ClashOutcome.residual(1.1) == 0.0, "an equal clash: no one takes the other's damage");
+        Check.that(com.hexhaki.piece.clash.ClashOutcome.push(equal, true) == com.hexhaki.piece.clash.ClashOutcome.push(equal, false)
+            && com.hexhaki.piece.clash.ClashOutcome.push(equal, true) > 0.0 && com.hexhaki.piece.clash.ClashOutcome.push(equal, true) < 0.5,
+            "both recoil slightly, alike");
+        // dominant: the stronger recoils less and recovers sooner, the weaker takes 10 to 25%
+        Check.that(com.hexhaki.piece.clash.ClashOutcome.push(dominant, true) < com.hexhaki.piece.clash.ClashOutcome.push(dominant, false)
+            && com.hexhaki.piece.clash.ClashOutcome.recovery(dominant, true) < com.hexhaki.piece.clash.ClashOutcome.recovery(dominant, false),
+            "dominant: the stronger recoils less and is free sooner");
+        Check.near(com.hexhaki.piece.clash.ClashOutcome.residual(1.15), 0.10, 1e-9, "dominant at its least: 10%");
+        Check.that(com.hexhaki.piece.clash.ClashOutcome.residual(1.749) <= 0.25 && com.hexhaki.piece.clash.ClashOutcome.residual(1.749) > 0.24,
+            "dominant at its most: 25%");
+        // overwhelming: launched, bounded residual, never an endless sequence: up after DOWN, protected briefly
+        Check.that(com.hexhaki.piece.clash.ClashOutcome.launched(overwhelming, false) && !com.hexhaki.piece.clash.ClashOutcome.launched(overwhelming,
+            true) && !com.hexhaki.piece.clash.ClashOutcome.launched(dominant, false), "only the overwhelmed is launched");
+        Check.that(com.hexhaki.piece.clash.ClashOutcome.residual(1.75) >= 0.3 && com.hexhaki.piece.clash.ClashOutcome.residual(50.0) <= 0.45,
+            "overwhelming: more, but bounded (30 to 45%)");
+        Check.that(com.hexhaki.piece.clash.ClashOutcome.DOWN <= 30 && com.hexhaki.piece.clash.ClashOutcome.PROTECT > 0,
+            "the overwhelmed gets up within a second and a half, briefly protected");
+        com.hexhaki.piece.clash.Attack heavy = attack(com.hexhaki.piece.clash.Attack.Weight.HEAVY, 20.0, 0.5, 0,
+            com.hexhaki.piece.clash.Attack.Haki.NONE, 1.0);
+        Check.that(com.hexhaki.piece.clash.ClashOutcome.residualDamage(heavy, 3.0) < heavy.hit() * 0.5
+            && com.hexhaki.piece.clash.ClashOutcome.residualDamage(heavy, 1.3) < heavy.hit() * 0.25,
+            "residual damage well under the attack's own (never the original's full damage)");
+        // projectiles: comparable dissipate together; much stronger goes on only if it may, weaker, never more than it was
+        Check.that(com.hexhaki.piece.clash.ClashOutcome.remaining(1.1, true) == 0.0, "comparable projectiles both dissipate");
+        Check.that(com.hexhaki.piece.clash.ClashOutcome.remaining(3.0, false) == 0.0, "a projectile that may not go on, does not");
+        double left = com.hexhaki.piece.clash.ClashOutcome.remaining(3.0, true);
+        Check.that(left > 0.3 && left < 1.0, "a much stronger penetrating one goes on, weaker (" + left + ")");
+        Check.that(com.hexhaki.piece.clash.ClashOutcome.remaining(1.2, true) == 0.0, "a little stronger: not enough left to go on");
+        // beams: a struggle only for two that may, close in strength; the stronger presses in
+        Check.that(com.hexhaki.piece.clash.ClashOutcome.struggle(1.0, true) == com.hexhaki.piece.clash.ClashOutcome.STRUGGLE_MOST
+            && com.hexhaki.piece.clash.ClashOutcome.struggle(1.6, true) < com.hexhaki.piece.clash.ClashOutcome.STRUGGLE_MOST
+            && com.hexhaki.piece.clash.ClashOutcome.struggle(1.8, true) == 0 && com.hexhaki.piece.clash.ClashOutcome.struggle(1.0, false) == 0,
+            "beams struggle a moment when close; not when one overwhelms, never for others");
+        Check.that(com.hexhaki.piece.clash.ClashOutcome.press(1.0, 1.0) == 0.0 && com.hexhaki.piece.clash.ClashOutcome.press(1.5, 1.0) > 0.1,
+            "an even struggle holds still; the stronger presses in");
+        Check.that(com.hexhaki.piece.clash.ClashOutcome.power(5, 5, overwhelming) > com.hexhaki.piece.clash.ClashOutcome.power(5, 5, equal)
+            && com.hexhaki.piece.clash.ClashOutcome.power(500, 500, overwhelming) <= ClashRules.MOST, "an overwhelming clash looks bigger, bounded");
+    }
+
+    /** Clash strength: bounded, diminishing, never raw damage alone; Haki counted once; no chance. */
+    static void strength() {
+        com.hexhaki.piece.clash.Attack.Haki none = com.hexhaki.piece.clash.Attack.Haki.NONE;
+        com.hexhaki.piece.clash.Attack.Haki armament = com.hexhaki.piece.clash.Attack.Haki.ARMAMENT;
+        com.hexhaki.piece.clash.Attack.Weight m1 = com.hexhaki.piece.clash.Attack.Weight.LIGHT;
+        com.hexhaki.piece.clash.Attack.Weight heavyWeight = com.hexhaki.piece.clash.Attack.Weight.HEAVY;
+        // a veteran's ordinary punch contests a beginner's heavy charged move
+        double veteran = com.hexhaki.piece.clash.ClashStrength.of(attack(m1, 8.0, 1.0, 5000, none, 0.0), 1.0);
+        double beginner = com.hexhaki.piece.clash.ClashStrength.of(attack(heavyWeight, 20.0, 0.0, 0, none, 1.0), 1.0);
+        Check.that(com.hexhaki.piece.clash.ClashOutcome.of(veteran, beginner) == com.hexhaki.piece.clash.ClashOutcome.Kind.EQUAL,
+            "a veteran's plain punch meets a beginner's heavy charged move evenly (" + veteran + " vs " + beginner + ")");
+        double veteranArmed = com.hexhaki.piece.clash.ClashStrength.of(attack(m1, 8.0, 1.0, 5000, armament, 0.0), 1.0);
+        Check.that(veteranArmed > beginner && com.hexhaki.piece.clash.ClashOutcome.of(veteranArmed, beginner)
+            != com.hexhaki.piece.clash.ClashOutcome.Kind.OVERWHELMING, "with Armament the veteran edges it, without overwhelming it");
+        // an equally progressed fighter's well-timed full charge has a meaningful advantage over a plain M1
+        double charged = com.hexhaki.piece.clash.ClashStrength.of(attack(heavyWeight, 18.0, 0.5, 2000, none, 1.0), 1.0);
+        double plain = com.hexhaki.piece.clash.ClashStrength.of(attack(m1, 5.0, 0.5, 2000, none, 0.0), 0.0);
+        Check.that(com.hexhaki.piece.clash.ClashOutcome.of(charged, plain) == com.hexhaki.piece.clash.ClashOutcome.Kind.OVERWHELMING,
+            "a well-timed full charge overwhelms a plain M1 (" + charged + " vs " + plain + ")");
+        double quick = com.hexhaki.piece.clash.ClashStrength.of(attack(com.hexhaki.piece.clash.Attack.Weight.QUICK, 8.0, 0.5, 2000, none, 0.0), 1.0);
+        Check.that(com.hexhaki.piece.clash.ClashOutcome.of(quick, plain) == com.hexhaki.piece.clash.ClashOutcome.Kind.DOMINANT,
+            "a quick ability dominates a plain M1");
+        // bounded, diminishing contributions
+        Check.that(com.hexhaki.piece.clash.ClashStrength.mastery(1.0) == com.hexhaki.piece.clash.ClashStrength.MASTERY_MOST
+            && com.hexhaki.piece.clash.ClashStrength.mastery(0.5) > 0.6 * com.hexhaki.piece.clash.ClashStrength.MASTERY_MOST
+            && com.hexhaki.piece.clash.ClashStrength.mastery(2.0) == com.hexhaki.piece.clash.ClashStrength.MASTERY_MOST,
+            "mastery: most of it by half, never past its bound");
+        Check.that(com.hexhaki.piece.clash.ClashStrength.attribute(5000) <= com.hexhaki.piece.clash.ClashStrength.ATTRIBUTE_MOST + 1e-12
+            && com.hexhaki.piece.clash.ClashStrength.attribute(99999) == com.hexhaki.piece.clash.ClashStrength.attribute(5000)
+            && com.hexhaki.piece.clash.ClashStrength.attribute(2500) - com.hexhaki.piece.clash.ClashStrength.attribute(0)
+            > com.hexhaki.piece.clash.ClashStrength.attribute(5000) - com.hexhaki.piece.clash.ClashStrength.attribute(2500),
+            "attributes: diminishing, capped");
+        Check.that(com.hexhaki.piece.clash.ClashStrength.damage(1000.0) == Math.pow(com.hexhaki.piece.clash.ClashStrength.DAMAGE_MOST,
+            com.hexhaki.piece.clash.ClashStrength.DAMAGE_CURVE) && com.hexhaki.piece.clash.ClashStrength.damage(10.0)
+            < 10.0 / com.hexhaki.piece.clash.ClashStrength.ORDINARY, "damage counts, far less than in a hit, and only so far");
+        Check.that(com.hexhaki.piece.clash.ClashStrength.most() / com.hexhaki.piece.clash.ClashStrength.least() < 20.0,
+            "the strongest attack of all is a bounded number of times the weakest");
+        // Haki counted once: the attack's own damage is taken before Haki, the clash adds its bonus a single time
+        double bare = com.hexhaki.piece.clash.ClashStrength.of(attack(m1, 5.0, 0.5, 0, none, 0.0), 1.0);
+        double coated = com.hexhaki.piece.clash.ClashStrength.of(attack(m1, 5.0, 0.5, 0, armament, 0.0), 1.0);
+        double ryou = com.hexhaki.piece.clash.ClashStrength.of(attack(m1, 5.0, 0.5, 0, com.hexhaki.piece.clash.Attack.Haki.RYOU, 0.0), 1.0);
+        Check.near(coated / bare, 1.15, 1e-9, "Armament adds its share once");
+        Check.near(ryou / bare, 1.25, 1e-9, "Ryou improves on Armament, once (never Armament's and Ryou's both)");
+        Check.that(!com.hexhaki.piece.clash.ClashHooks.conquerorInfused(null), "the visual Conqueror's lightning alone is no infusion");
+        // timing: met on its strike counts a little more; deterministic
+        com.hexhaki.piece.clash.Attack jab = attack(m1, 5.0, 0.5, 0, none, 0.0);
+        Check.that(com.hexhaki.piece.clash.ClashStrength.timing(jab, 5) == 1.0 && com.hexhaki.piece.clash.ClashStrength.timing(jab, 2) < 1.0,
+            "met right on its strike: the best interception");
+        Check.that(com.hexhaki.piece.clash.ClashStrength.of(jab, 5L) == com.hexhaki.piece.clash.ClashStrength.of(jab, 5L),
+            "the same two attacks always weigh the same");
+        Check.that(com.hexhaki.piece.clash.Attack.Weight.of(2.5) == m1 && com.hexhaki.piece.clash.Attack.Weight.of(11.0)
+            == com.hexhaki.piece.clash.Attack.Weight.SIGNATURE && com.hexhaki.piece.clash.Attack.Weight.of(30.0)
+            == com.hexhaki.piece.clash.Attack.Weight.ULTIMATE, "a move's role read off its damage by the budgets");
+        Check.that(!com.hexhaki.piece.clash.Attack.Category.UTILITY.clashes() && !com.hexhaki.piece.clash.Attack.Category.AREA.clashes()
+            && com.hexhaki.piece.clash.Attack.Category.BEAM.clashes(), "healing, movement and blasts never clash; beams do");
+    }
+
+    /** Swept collision: fast projectiles never pass through each other between ticks; the clash at the true meeting point. */
+    static void sweeps() {
+        // two bullets 4 blocks a tick, head on, crossing between two ticks (never within reach of each other at a tick's end)
+        double[] a0 = {0, 1.5, 0};
+        double[] a1 = {0, 1.5, 4};
+        double[] b0 = {0, 1.5, 3};
+        double[] b1 = {0, 1.5, -1};
+        Check.that(Math.abs(a1[2] - b1[2]) > 1.0 && Math.abs(a0[2] - b0[2]) > 1.0, "(they are apart at both ends of the tick)");
+        com.hexhaki.piece.clash.ClashSweep.Contact c = com.hexhaki.piece.clash.ClashSweep.spheres(a0, a1, 0.3, b0, b1, 0.3);
+        Check.that(c != null, "fast projectiles crossing between ticks are caught");
+        Check.near(c.z(), 1.5, 1e-6, "they meet where they actually touch (the middle of their paths here)");
+        Check.near(c.t(), (3.0 - 0.6) / 8.0, 1e-6, "at the moment their surfaces touch");
+        // unequal speeds: the meeting point is where they are, not halfway between their owners
+        com.hexhaki.piece.clash.ClashSweep.Contact uneven = com.hexhaki.piece.clash.ClashSweep.spheres(new double[] {0, 1, 0}, new double[] {0, 1, 6},
+            0.25, new double[] {0, 1, 7}, new double[] {0, 1, 6}, 0.25);
+        Check.that(uneven != null && uneven.z() > 5.5, "a fast shot meets a slow one near the slow one (" + (uneven == null ? -1 : uneven.z()) + ")");
+        // passing side by side: no clash; diverging: none
+        Check.that(com.hexhaki.piece.clash.ClashSweep.spheres(a0, a1, 0.3, new double[] {2, 1.5, 3}, new double[] {2, 1.5, -1}, 0.3) == null,
+            "passing two blocks apart: no clash");
+        Check.that(com.hexhaki.piece.clash.ClashSweep.spheres(new double[] {0, 0, 0}, new double[] {0, 0, -3}, 0.3, new double[] {0, 0, 2},
+            new double[] {0, 0, 5}, 0.3) == null, "flying apart: no clash");
+        // in 3D: one shot from above, one from below, meeting in the air
+        com.hexhaki.piece.clash.ClashSweep.Contact air = com.hexhaki.piece.clash.ClashSweep.spheres(new double[] {0, 20, 0},
+            new double[] {0, 14, 0}, 0.3, new double[] {0, 10, 0}, new double[] {0, 16, 0}, 0.3);
+        Check.that(air != null && air.y() > 14.0 && air.y() < 16.0, "aerial: shots meeting straight up and down");
+        // a beam held still and a shot flying into it
+        com.hexhaki.piece.clash.ClashSweep.Contact beam = com.hexhaki.piece.clash.ClashSweep.sphereCapsule(new double[] {3, 1, 5},
+            new double[] {-3, 1, 5}, 0.3, new double[] {0, 1, 0}, new double[] {0, 1, 20}, 0.5);
+        Check.that(beam != null && Math.abs(beam.z() - 5.0) < 1e-6 && beam.x() > 0.0 && beam.x() < 0.9, "a shot meets a beam at its edge");
+        Check.that(com.hexhaki.piece.clash.ClashSweep.sphereCapsule(new double[] {3, 1, 25}, new double[] {-3, 1, 25}, 0.3,
+            new double[] {0, 1, 0}, new double[] {0, 1, 20}, 0.5) == null, "past the beam's tip: nothing");
+        // two beams head on: they meet between their tips' overlap
+        com.hexhaki.piece.clash.ClashSweep.Contact beams = com.hexhaki.piece.clash.ClashSweep.capsules(new double[] {0, 1, 0},
+            new double[] {0, 1, 12}, 0.5, new double[] {0, 1, 20}, new double[] {0, 1, 8}, 0.5);
+        Check.that(beams != null && beams.z() > 8.0 && beams.z() < 12.0, "two beams head on meet where they overlap (" + (beams == null ? -1
+            : beams.z()) + ")");
+        // standing slashes (columns): heights that overlap meet, one over the other's head does not
+        Check.that(com.hexhaki.piece.clash.ClashSweep.columns(new double[] {0, 3, 0}, new double[] {0, 3, 4}, 0.5, 3.0, new double[] {0, 3, 6},
+            new double[] {0, 3, 2}, 0.5, 3.0) != null, "two standing slashes meet");
+        Check.that(com.hexhaki.piece.clash.ClashSweep.columns(new double[] {0, 3, 0}, new double[] {0, 3, 4}, 0.5, 1.0, new double[] {0, 12, 6},
+            new double[] {0, 12, 2}, 0.5, 1.0) == null, "one passing high over the other does not");
+    }
+
+    /** Physical clashes in 3D: facing with the full look, actual collision of the strikes, aerial and level alike. */
+    static void strikes() {
+        double[] a = {0, 1.2, 0};
+        double[] b = {0, 1.2, 4};
+        double[] toB = {0, 0, 1};
+        double[] toA = {0, 0, -1};
+        Check.that(com.hexhaki.piece.clash.ClashSweep.strikes(a, toB, 3.3, 0.45, b, toA, 3.3, 0.45) != null, "fist meets fist 4 blocks apart");
+        com.hexhaki.piece.clash.ClashSweep.Contact mid = com.hexhaki.piece.clash.ClashSweep.strikes(a, toB, 3.3, 0.45, b, toA, 3.3, 0.45);
+        Check.near(mid.z(), 2.0, 0.3, "between them");
+        Check.that(com.hexhaki.piece.clash.ClashSweep.strikes(a, toB, 3.3, 0.45, b, new double[] {1, 0, 0}, 3.3, 0.45) == null,
+            "one looking away: no clash (two near each other pressing attack is not enough)");
+        Check.that(com.hexhaki.piece.clash.ClashSweep.strikes(a, toB, 2.0, 0.45, new double[] {0, 1.2, 7}, toA, 2.0, 0.45) == null,
+            "out of reach: no clash");
+        // aerial: one diving from above, looking down at the other looking up
+        double[] high = {0, 6, 2};
+        double[] down = {0, -4.8, 2};
+        double[] up = {0, 4.8, 2};
+        Check.that(com.hexhaki.piece.clash.ClashSweep.strikes(high, down, 4.5, 0.45, new double[] {0, 1.2, 0}, up, 4.5, 0.45) != null,
+            "aerial: a diving strike meets one thrown up at it");
+        // flat facing alone would say yes here: one far above, both looking level
+        Check.that(com.hexhaki.piece.clash.ClashSweep.strikes(new double[] {0, 9, 0}, toB, 3.3, 0.45, new double[] {0, 1.2, 3}, toA, 3.3, 0.45)
+            == null, "one high over the other, both looking level: their strikes never meet");
+        Check.that(com.hexhaki.piece.clash.ClashSweep.faces(new double[] {0, -1, 1}, new double[] {0, 5, 0}, new double[] {0, 1, 4}),
+            "facing is judged with the look's pitch");
+        // the meeting of a fist and a longer blade, by their reaches
+        com.hexhaki.piece.clash.ClashSweep.Contact uneven = com.hexhaki.piece.clash.ClashSweep.strikes(a, toB, 2.2, 0.45,
+            new double[] {0, 1.2, 5}, toA, 4.6, 0.4);
+        Check.that(uneven != null && uneven.z() < 2.5, "the fist meets the longer blade near the fist (" + (uneven == null ? -1 : uneven.z()) + ")");
+    }
+
+    /** Each interaction resolved once; landed attacks never clash afterwards; three fighters; bounded. */
+    static void ledger() {
+        com.hexhaki.piece.clash.ClashLedger l = new com.hexhaki.piece.clash.ClashLedger();
+        long jab = com.hexhaki.piece.clash.ClashLedger.key(7, 105);
+        Check.that(!l.spent(jab, 100), "a blow on its way is not spent");
+        l.spend(jab, 105, 140);
+        Check.that(l.spent(jab, 106) && !l.spent(jab, 141), "a blow that landed is spent: it never clashes afterwards (no damage undone)");
+        Check.that(l.resolve(7, 9, 100, 101) && !l.resolve(9, 7, 100, 101), "a pair meets once, either way round");
+        Check.that(l.resolved(7, 9, 101) && !l.resolved(7, 9, 102), "and is forgotten after");
+        // three fighters: A and B clash; C's blow finds both spent
+        long a = com.hexhaki.piece.clash.ClashLedger.key(1, 50);
+        long b = com.hexhaki.piece.clash.ClashLedger.key(2, 50);
+        l.spend(a, 50, 90);
+        l.spend(b, 50, 90);
+        Check.that(l.spent(a, 50) && l.spent(b, 50) && !l.spent(com.hexhaki.piece.clash.ClashLedger.key(3, 50), 50),
+            "three at once: the third finds the first two's blows already resolved");
+        Check.that(com.hexhaki.piece.clash.ClashLedger.key(1, 50) != com.hexhaki.piece.clash.ClashLedger.key(1, 51)
+            && com.hexhaki.piece.clash.ClashLedger.key(1, 50) != com.hexhaki.piece.clash.ClashLedger.key(2, 50), "every blow its own key");
+        for (int i = 0; i < 5000; i++) {
+            l.spend(i, 0, i);
+            l.resolve(i, i + 1, 0, i);
+        }
+        Check.that(l.size() <= 2 * com.hexhaki.piece.clash.ClashLedger.MOST, "bounded (" + l.size() + ")");
+        // friendly fire: the clash sites take the foe test (FruitUtil.foe) before anything; a blade's rule unchanged
+        Check.that(ClashRules.bladeWins(fist(false, 0), blade(false, 0)) && !ClashRules.bladeWins(fist(true, 0), blade(false, 0)),
+            "a bare fist still needs Armament to meet a blade");
+    }
+
+    /** The clash's 3D look: finite, in budget, over in its life, both Ryou colours kept, each power's own. */
+    static void mesh() {
+        int[][] looks = {{0, 0}, {1, 1}, {3, 4}, {5, 6}, {7, 2}};
+        for (com.hexhaki.piece.clash.ClashOutcome.Kind kind : com.hexhaki.piece.clash.ClashOutcome.Kind.values()) {
+            for (int[] look : looks) {
+                for (boolean ryou : new boolean[] {false, true}) {
+                    com.hexhaki.piece.clash.ClashMesh.Clash c = new com.hexhaki.piece.clash.ClashMesh.Clash(0, 1.2, 6, 0.6, 0.2, 0.77, 2.2F, kind, 1,
+                        true, true, look[0] == 1, ryou ? 0xFFE0242C : 0, ryou ? 0xFF2A7BFF : 0, com.hexhaki.piece.clash.Attack.Look.byCode(look[0]),
+                        com.hexhaki.piece.clash.Attack.Look.byCode(look[1]), 1.2, 17);
+                    int most = 0;
+                    boolean red = false;
+                    boolean blue = false;
+                    for (double age = 0; age <= com.hexhaki.piece.clash.ClashMesh.life(c); age += 0.5) {
+                        int[] n = {0};
+                        boolean[] seen = {false, false};
+                        boolean[] finite = {true};
+                        com.hexhaki.piece.clash.ClashMesh.draw((xyz, argb) -> {
+                            n[0]++;
+                            for (double v : xyz) {
+                                finite[0] &= Double.isFinite(v);
+                            }
+                            for (int col : argb) {
+                                int rgb = col & 0xFFFFFF;
+                                seen[0] |= rgb == 0xE0242C;
+                                seen[1] |= rgb == 0x2A7BFF;
+                            }
+                        }, c, age);
+                        Check.that(finite[0], "finite geometry");
+                        most = Math.max(most, n[0]);
+                        red |= seen[0];
+                        blue |= seen[1];
+                    }
+                    Check.that(most > 50 && most < 9000, kind + " " + look[0] + "/" + look[1] + ": a clash in budget (" + most + " quads)");
+                    if (ryou && look[0] == 0) {
+                        Check.that(red && blue, kind + ": two Ryou users' colours both kept");
+                    }
+                    int[] after = {0};
+                    com.hexhaki.piece.clash.ClashMesh.draw((xyz, argb) -> after[0]++, c, com.hexhaki.piece.clash.ClashMesh.life(c) + 0.5);
+                    Check.that(after[0] == 0, "over once its life is past");
+                }
+            }
+        }
+        Check.that(com.hexhaki.piece.clash.ClashMesh.ringReach(3.0F, com.hexhaki.piece.clash.ClashOutcome.Kind.OVERWHELMING)
+            > com.hexhaki.piece.clash.ClashMesh.ringReach(1.2F, com.hexhaki.piece.clash.ClashOutcome.Kind.EQUAL), "the shockwave grows with the clash");
+        Check.that(com.hexhaki.piece.client.fx.ClashCamera.parse("0.5") == 0.5 && com.hexhaki.piece.client.fx.ClashCamera.parse("9") == 1.5
+            && com.hexhaki.piece.client.fx.ClashCamera.parse("-1") == 0.0 && com.hexhaki.piece.client.fx.ClashCamera.parse("x") == 1.0,
+            "the camera intensity setting, bounded, its default when unreadable");
     }
 
     static Blow fist(boolean armed, int ryou) {

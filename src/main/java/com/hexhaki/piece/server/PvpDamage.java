@@ -251,6 +251,11 @@ public final class PvpDamage {
         return PvpRules.haki(curves(), tier(player), spent[Attribute.ARMAMENT.ordinal()], spent[Attribute.CONQUEROR.ordinal()]);
     }
 
+    /** Whether {@code player}'s hits now carry the Conqueror's infusion (the highest Haki tier; the clashes' strength counts it once). */
+    public static boolean conquerorInfused(ServerPlayer player) {
+        return tier(player) == PvpRules.Haki.CONQUEROR;
+    }
+
     /** The highest offensive Haki {@code player} has on. */
     static PvpRules.Haki tier(ServerPlayer player) {
         boolean armament = HakiData.enabled(player) && HakiData.flag(player, "armamentOn");
