@@ -8,7 +8,7 @@ You work on HexPiece, HexB1tDev's Minecraft Forge 1.20.1 mod (a One Piece fan mo
   `src/main/java/com/hexhaki/piece/`; compile-only API stubs in `stubs/`. Minecraft names are SRG (m_12345_, f_12345_).
 - Every new Minecraft/Forge member a class references must be proven in `verify/api-allowlist.txt` (one line with [srg] or [forge]
   evidence, see the existing lines) and `verify/srg-shapes.txt` (sorted "m_X (obfdesc)" lines). The mappings to prove them:
-  /tmp/claude-0/s/128135592413/scratchpad/maps/joined.tsrg (MCP's joined.tsrg; `lookup.py` beside it). Prefer members the code
+  /tmp/claude-0/s/093592692837/scratchpad/maps/joined.tsrg (MCP's joined.tsrg; `lookup.py` beside it). Prefer members the code
   already uses (grep the source) over new ones.
 - Client-only code lives in a `client` package; a class elsewhere must never name a client class outside a lambda; a client event
   subscriber is registered with `value = Dist.CLIENT`.
@@ -16,10 +16,10 @@ You work on HexPiece, HexB1tDev's Minecraft Forge 1.20.1 mod (a One Piece fan mo
 - Tests: `src/test/java/com/hexhaki/piece/*Tests.java` (plain mains using `Check`). Add tests for what you build.
 
 ## Compiling fast (do NOT run `python3 build.py`: the lead runs the full builds; it takes 25 minutes and the machine is shared)
-- A patched base jar and compiled stubs exist: /tmp/claude-0/s/128135592413/scratchpad/wc/base.jar and .../scratchpad/wc/stubs.
+- A patched base jar and compiled stubs exist: /tmp/claude-0/s/093592692837/scratchpad/wc/base.jar and .../scratchpad/wc/stubs.
   If you change `stubs/`, compile your own copy of them.
 - Compile your tree into your own scratch dir, e.g.
-  `javac --release 17 -nowarn -encoding UTF-8 -d <yourdir>/classes -cp /tmp/claude-0/s/128135592413/scratchpad/wc/base.jar:/tmp/claude-0/s/128135592413/scratchpad/wc/stubs $(find src/main/java -name "*.java")`
+  `javac --release 17 -nowarn -encoding UTF-8 -d <yourdir>/classes -cp /tmp/claude-0/s/093592692837/scratchpad/wc/base.jar:/tmp/claude-0/s/093592692837/scratchpad/wc/stubs $(find src/main/java -name "*.java")`
   then the tests into <yourdir>/tests and run the suites you touched with
   `java -cp <yourdir>/tests:<yourdir>/classes:<base.jar>:<stubs> com.hexhaki.piece.<Suite>` from your worktree's root.
   NOTE: base.jar was patched by the CURRENT PiecePatch; if you add a fruit to the patched Fruit enum, the enum in base.jar does not
