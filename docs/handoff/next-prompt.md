@@ -58,12 +58,15 @@ Where things stand:
 - 6.1.6 (Build and Release green, `907bc54`): the Ice fruit reworked whole (next-ai-6.1.6.md section 2).
 - 6.1.7 (Build and Release green, `cd15cd6`): the Gura Gura no Mi made flashier (next-ai-6.1.7.md section 2).
 - 6.1.8 (Build and Release green, `31a68dd`): the String fruit's Overheat (next-ai-6.1.8.md section 4).
-- 6.1.9 (`8735b73`) and 6.2.0 (`c9ab87f`) green; 6.2.1 (the giant fish) pushed with its handoff: check its runs. 6.1.9:
-  HexPiece's wildlife, the framework and the first ten animals (next-ai-6.1.9.md section 3; docs/handoff/animals-plan.md); their spawn
-  eggs in the food tab (HexB1tDev: "wild life goes to the food tab").
-- READY: 6.2.2 Six Powers. Done before it: 6.2.0 the giant bears and island animals; 6.2.1 the giant
-  fish (wild-6.2.1.patch); 6.2.2 Six Powers' Storm Leg spun in the air with its blade in Yoru's shape (six-6.2.2.patch). Apply each
-  with -3, VERSION, the full build, a handoff, push once the last Build is green.
+- 6.1.9 to 6.2.1 (HexPiece's wildlife: 41 animals, generated voices, eggs in the food tab) green.
+- 6.2.2 (Six Powers' Storm Leg spun upside down in the air, its blade in Yoru's shape) green (`09d1661`).
+- 6.2.3 (seven Conqueror's wills from a longer questionnaire, the Will of Control's Gates of Control, the yokai fruits deleted whole)
+  green (`6ca720b`).
+- 6.2.4 (HexB1tDev's remade Azure Dragon, one dragon in its own colours, never under the ground) green (`24229f8`).
+- 6.2.5 and 6.2.6 (THE WILL OF BATTLE stages 1-6: the secondary preset on Left Alt, the PvP damage layer, crowd-control resistance, one
+  clash system, the Battle of Wills timing contest) green (`7d9de9c`, `4d7e98b`).
+- PARKED (next-ai-6.2.6.md section 0): docs/handoff/ushi-wip.patch (the Ushi Ushi no Mi, about two thirds done) and
+  docs/handoff/neko-wip.patch (the new Neko Neko no Mi, started). `git apply -3` each on the branch.
 - WORK WHILE A BUILD RUNS: never wait idle for a build (HexB1tDev's order); work on the next version in a separate git worktree
   (next-ai-6.1.4.md, the paragraph at the top).
 - The version after 6.2.6 is 6.2.7.
@@ -98,7 +101,8 @@ NEXT, HexB1tDev's list in HexB1tDev's order (next-ai-6.2.6.md section 1; skip no
 "No, honestly, 2 agents max"), each in its own git worktree, the shared rules in docs/handoff/agent-rules.md; the lead reviews, merges
 each as its own version, builds and pushes in order.
 1. Check the last pushed version's Build and Release runs ended green; fix first if not.
-2. Ship 6.2.6 (the Will of Battle stages 5-6) once 6.2.5's Build is green (6.2.2 to 6.2.4 are green; 6.2.5 pushed).
+2. 6.2.2 to 6.2.6 are all green. Finish the parked work (next-ai-6.2.6.md section 0): the Ushi Ushi no Mi from
+   docs/handoff/ushi-wip.patch (6.2.7), then the Neko Neko no Mi from docs/handoff/neko-wip.patch (6.2.8); `git apply -3` on the branch.
 3. The agents' work, each its own version once reviewed: the new phoenix (full and semi form; the old deleted), the new clothing (every
    old piece deleted; the female chest and every animation), the Ushi Ushi no Mi (Kaku), the NEW Neko Neko no Mi (Lucci, Legendary),
    THE WILL OF BATTLE stages 7-8 (stages 1-6 are 6.2.5 and 6.2.6) (balance of every fruit and style, the

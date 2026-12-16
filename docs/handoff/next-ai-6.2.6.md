@@ -23,13 +23,28 @@ scratchpad worktrees b622, b624).
 | 6.2.2 | Six Powers' Storm Leg spun in the air | Build and Release green (`09d1661`) |
 | 6.2.3 | seven Conqueror's wills, the Gates of Control, the yokai fruits removed | Build and Release green (`6ca720b`) |
 | 6.2.4 | the Azure Dragon (HexB1tDev's remade model), one dragon, never under the ground | Build and Release green (`24229f8`) |
-| 6.2.5 | the Will of Battle stages 1-4: the secondary preset (Left Alt), the PvP damage layer, crowd-control resistance | pushed (`7d9de9c`): check runs |
-| 6.2.6 | the Will of Battle stages 5-6: one clash system, the Battle of Wills timing contest | committed: build, push |
+| 6.2.5 | the Will of Battle stages 1-4: the secondary preset (Left Alt), the PvP damage layer, crowd-control resistance | Build and Release green (`7d9de9c`) |
+| 6.2.6 | the Will of Battle stages 5-6: one clash system, the Battle of Wills timing contest | Build and Release green (`4d7e98b`) |
+
+**STOPPED at HexB1tDev's word ("stop, handoff and prompt now").** Unfinished work parked as patches (made on 6.2.6's commit
+`4d7e98b`; `git apply -3` each, both apply cleanly):
+- **docs/handoff/ushi-wip.patch: the Ushi Ushi no Mi (Kaku), about two thirds done.** In it: PiecePatch's "USHI" (appended after SORU),
+  ushi/UshiRules (the spec's numbers), ushi/KakuRig (the model's rig and clips: tools/animals_bake.py bakes input/kaku's model, the
+  "Side eye corner" cubes left out), ushi/UshiBodies, ushi/UshiArt (3D air blades, dust, rings), server/UshiKit, UshiMoves, UshiServer,
+  client/ushi/KakuRenderer, UshiClient, UshiFx, the human clips (tools/ushi_anims.py: ushi_shigan, ushi_rankyaku, ushi_soru,
+  ushi_one_two), HandMoves, FruitRanks (Uncommon), FruitLore, FruitEnergy, the icon and item model, lang, UshiTests. Left: finish the
+  client effects and the hybrid's drawing over the player (it stopped there), compile, UshiTests, render and judge every move and the
+  form from the game's camera, release notes, the full build. Its notes were not written yet: read the code against section 5's spec.
+- **docs/handoff/neko-wip.patch: the NEW Neko Neko no Mi (Lucci, Legendary), started.** In it: input/neko_v2/FULL_NEKO_FILES.zip
+  (HexB1tDev's files, unaltered; Moves.txt is the spec), PiecePatch's "NEKO", lucci/LucciForm (pure: the forms and their clips),
+  tools/lucci_bake.py, tools/preview/LucciPreview, LucciShots. Left: everything else (the kit and every move of Moves.txt, the hybrid and
+  awakened forms drawn, the idle ribbon, the awakened head ribbon of its own, check_leopard and CLAUDE.md's Leopard rule rewritten to ban
+  only the old Leopard's remains, tests, renders, notes). When both are applied, PiecePatch.uoFruit's arrays take USHI then NEKO.
 
 ## 1. HexB1tDev's requests, in order (do every one; skip none)
 
-1. Ship 6.2.6 once 6.2.5's Build is green.
-2. In parallel, by agents (two at most) (each in its own worktree; notes in docs/handoff/<task>-notes.md when done):
+1. Finish the parked Ushi Ushi no Mi (6.2.7) and the parked Neko Neko no Mi (6.2.8), each built and pushed in turn.
+2. Then, by agents (two at most), each its own version (each in its own worktree; notes in docs/handoff/<task>-notes.md when done):
    - **The new phoenix** (input from /root/.claude/uploads/.../697ae30d-Marco-HexPiece.zip, a GeckoLib model, clips, texture, glow
      mask): "replace both the model and the semi form with this one, for the semi form use the wings of the form and the tails. (make
      sure they're big). Old Tori Tori No mi, fully deleted."
