@@ -3,8 +3,8 @@ Continue HexPiece. Repo HexB1tDev/HexPiece, branch claude/nice-bell-gam7qf.
 Start:
 - Fetch first. Another session may be working too: take the newest branch by its last commit (git branch -a --sort=-committerdate).
 - Read that branch's newest handoff before anything. Today that is docs/handoff/next-ai-6.2.6.md (its sections 6 and 7 hold THE
-  CREDIT RULE and POINT ONE in full; section 1 is HexB1tDev's whole list in order) and docs/handoff/yokai-plan.md and docs/handoff/animals-plan.md; then
-  next-ai-6.1.8.md, next-ai-6.1.7.md, next-ai-6.1.6.md, next-ai-6.1.5.md, next-ai-6.1.4.md, next-ai-6.1.3.md, next-ai-6.1.2.md, next-ai-6.1.1.md, next-ai-6.1.0.md, next-ai-6.0.9.md, next-ai-6.0.8.md, next-ai-6.0.7.md, next-ai-6.0.6.md, next-ai-6.0.5.md, next-ai-6.0.4.md, next-ai-6.0.3.md, next-ai-6.0.2.md, next-ai-6.0.1.md, next-ai-6.0.0.md,
+  CREDIT RULE and POINT ONE in full; section 1 is HexB1tDev's whole list in order) and docs/handoff/animals-plan.md; then next-ai-6.2.4.md,
+  next-ai-6.2.1.md, next-ai-6.2.0.md, next-ai-6.1.9.md, next-ai-6.1.8.md, next-ai-6.1.7.md, next-ai-6.1.6.md, next-ai-6.1.5.md, next-ai-6.1.4.md, next-ai-6.1.3.md, next-ai-6.1.2.md, next-ai-6.1.1.md, next-ai-6.1.0.md, next-ai-6.0.9.md, next-ai-6.0.8.md, next-ai-6.0.7.md, next-ai-6.0.6.md, next-ai-6.0.5.md, next-ai-6.0.4.md, next-ai-6.0.3.md, next-ai-6.0.2.md, next-ai-6.0.1.md, next-ai-6.0.0.md,
   next-ai-5.9.9.md, next-ai-5.9.8.md, next-ai-5.9.7.md, next-ai-5.9.6.md, next-ai-5.9.5.md, next-ai-5.9.4.md, next-ai-5.9.3.md,
   next-ai-5.9.2.md, next-ai-5.8.6.md and the handoffs it lists (next-ai-5.7.2.md is the full one).
 - Follow CLAUDE.md to the letter. Answer HexB1tDev in English.
@@ -133,6 +133,7 @@ Other rules:
 - Render and judge every visual change; never claim in-game testing.
 - One version per push (x.y.9 is followed by x.(y+1).0).
 - A push is done only when GitHub's runs are green.
-- Imu and Leopard are gone for good.
+- Imu, the old Leopard and the yokai fruits (Itsumade, Bakotsu, SandWorm) are gone for good (check_imu, check_leopard,
+  check_yokai); the NEW Neko Neko no Mi is HexB1tDev's explicit new fruit (check_leopard to ban only the old one's remains).
 - At 99% of the weekly usage, or when HexB1tDev says stop: write the handoff and the next prompt, park unfinished work as a patch in
   docs/handoff/, commit, push, and paste the whole next prompt in the chat.
