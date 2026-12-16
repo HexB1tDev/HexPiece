@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.2.7"
+VERSION = "6.2.8"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -233,6 +233,10 @@ NEW_PREFIXES = (
     "assets/hexhaki/models/item/fuku_fuku_no_mi.json", "assets/hexhaki/textures/item/fuku_fuku_no_mi.png",
     # 5.2.8: the Soru Soru no Mi: its item (its icon tools/soru_icon.py from the owner's next.png), the owner's homies (tools/soru_bake.py)
     "assets/hexhaki/models/item/soru_soru_no_mi.json", "assets/hexhaki/textures/item/soru_soru_no_mi.png", "assets/hexhaki/soru/",
+    # 6.2.8: the Neko Neko no Mi, Model: Leopard (Rob Lucci's): its forms, atlas and ribbon swatch (tools/lucci_bake.py, from HexB1tDev's
+    # input/neko_v2/FULL_NEKO_FILES.zip), its item and its icon (the pack's Logo/neko_neko_no_mi_leopard_64x64.png)
+    "assets/hexhaki/lucci/", "assets/hexhaki/textures/piece/lucci/",
+    "assets/hexhaki/models/item/neko_neko_no_mi.json", "assets/hexhaki/textures/item/neko_neko_no_mi.png",
     # 6.2.7: the Ushi Ushi no Mi, Model: Giraffe: its item, its icon HexB1tDev's logo (input/kaku/logo.zip, giraffe_fruit_64x64.png)
     "assets/hexhaki/models/item/ushi_ushi_no_mi.json", "assets/hexhaki/textures/item/ushi_ushi_no_mi.png",
     "assets/hexhaki/models/item/napoleon.json",  # 5.3.2: Napoleon, the Soru fruit's living hat (drawn by his own renderer)
@@ -532,6 +536,10 @@ ANIMAL_ZIPS = {
 # (kaku_assets(): its two side eye corners left out) and pinned to the file inspected
 KAKU_FILE = ROOT / "input" / "kaku" / "HexPiece_Kaku_Unarmed_Heavy_Combat.bbmodel"
 EXPECTED_KAKU_SHA256 = "b54e1c84f1836d999ca7bd7fb31e267471810894ffa55929f34fb8b5544a8256"
+# 6.2.8: HexB1tDev's Neko Neko no Mi pack (input/neko_v2, kept unaltered): the hybrid, the awakened form, the transformation, the idle
+# ribbon and the icon, baked by tools/lucci_bake.py and pinned to the pack inspected
+NEKO_PACK = ROOT / "input" / "neko_v2" / "FULL_NEKO_FILES.zip"
+EXPECTED_NEKO_SHA256 = "60e3851b1b82621e73a766ed003daa95cfef074444b2902ce454ee1119ae68bd"
 BEASTS_ZIP = ROOT / "input" / "seabeasts" / "HexPiece_Giant_Sea_Beasts.zip"
 BEASTS = ("lord_of_the_coast", "sea_cow", "sea_lion", "sea_zebra")
 # 5.6.2: the owner's legendary bosses (2026-12-10): the Kraken and its tentacle, Pyrrhax the Red Dragon and its flame, packed as they came
@@ -718,6 +726,16 @@ def ushi_assets():
     sys.path.insert(0, str(ROOT / "tools"))
     import animals_bake
     return animals_bake.kaku_assets()
+
+
+def lucci_assets():
+    """6.2.8: {jar entry: bytes} for the Neko Neko no Mi (tools/lucci_bake.py), the pack checked against its pinned hash."""
+    actual = hashlib.sha256(NEKO_PACK.read_bytes()).hexdigest()
+    if actual != EXPECTED_NEKO_SHA256:
+        raise RuntimeError(f"{NEKO_PACK.name} differs from the one inspected: {actual}")
+    sys.path.insert(0, str(ROOT / "tools"))
+    import lucci_bake
+    return lucci_bake.assets()
 
 
 def beast_assets():
@@ -1491,6 +1509,10 @@ def assemble():
         if name in entries:
             raise RuntimeError(f"A Kaku hybrid asset would overwrite an entry: {name}")
         entries[name] = data
+    for name, data in lucci_assets().items():
+        if name in entries:
+            raise RuntimeError(f"A Neko Neko no Mi asset would overwrite an entry: {name}")
+        entries[name] = data
     for name, data in boss_assets().items():
         if name in entries:
             raise RuntimeError(f"A legendary boss's asset would overwrite an entry: {name}")
@@ -1583,9 +1605,14 @@ def check_archive_scope():
         return len(added), len([n for n in changed if n.startswith(ANIMATIONS)])
 
 
-# 3.9.2 (the owner: "I said and will say it again Leopard is to fully disappear, entirely, gone"): the Neko Neko no Mi, Model: Leopard is
-# gone for good, assets and all: nothing in the jar may name it, by file or by text
-LEOPARD = re.compile(rb"(?i)leopard|neko|lucci")
+# The Leopard removed in 3.9.2 is gone for good: none of its classes, assets, clips or tools may come back, by file or by text. 6.2.8's
+# Neko Neko no Mi (Rob Lucci's, from HexB1tDev's new pack: lucci/, client/lucci/, Lucci* classes, assets/hexhaki/lucci/) is a new fruit
+# of its own, so only the old one's remains are named here: its packages (piece/neko, client/neko), its classes (LeopardArt,
+# LeopardForm, LeopardPreview, NekoKit, NekoMoves, NekoServer, NekoFx, NekoClient), its model and atlas (assets/hexhaki/neko/,
+# textures/piece/neko/), its player clips (neko_form, neko_unform, neko_m1_*) and its tools (leopard_bake, neko_anims, neko_icon).
+LEOPARD = re.compile(rb"piece[./](client[./])?neko[./]|hexhaki[./]neko[./]|textures[./]piece[./]neko[./]"
+                     rb"|(?<![A-Za-z])(Leopard(Art|Form|Preview)|Neko(Kit|Moves|Server|Fx|Client))(?![A-Za-z])"
+                     rb"|neko_(form|unform|m1_\d)|leopard_bake|neko_anims|neko_icon")
 
 
 def check_leopard():

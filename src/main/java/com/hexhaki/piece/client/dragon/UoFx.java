@@ -127,6 +127,10 @@ public final class UoFx {
     }
 
     public static void accept(S2CUoFx m) {
+        if (m.kind() >= 780 && m.kind() < 800) {
+            com.hexhaki.piece.client.lucci.LucciFx.accept(m); // 6.2.8: the Neko Neko no Mi's (780 to 799)
+            return;
+        }
         if (m.kind() >= 760 && m.kind() < 780) {
             com.hexhaki.piece.client.ushi.UshiFx.accept(m); // 6.2.7: the Ushi Ushi no Mi's (760 to 779)
             return;

@@ -298,6 +298,19 @@ public final class HandMoves {
     static final double[][] USHI_ONE_TWO = {{0, 0, 0, 0, 0, 0, 0}, {1, -0.04, 0.06, -0.04, 6, 4, 0}, {4.5, -0.04, 0.06, -0.04, 6, 4, 0},
         {5.5, 0.06, 0.01, 0.06, -6, -10, -8}, {7, -0.2, 0.1, -0.42, 8, 14, 0}, {9, -0.18, 0.09, -0.4, 7, 12, 0}, {14, 0, 0, 0, 0, 0, 0}};
 
+    /**
+     * 6.2.8, the Neko Neko no Mi's human moves (tools/lucci_anims.py): Tekkai Breaker, the hand tucked in to the chest and jolted down
+     * with the stomp (8); Kami-e Counter, the hand swept aside with the slip (2) and the finger driven out (4); Cross Cut, the hand out
+     * for balance one way with the first kick (7), the other way with the second (16), then down with the landing (21).
+     */
+    static final double[][] LUCCI_TEKKAI = {{0, 0, 0, 0, 0, 0, 0}, {3, -0.1, 0.05, 0.08, -8, 10, 4}, {6, -0.12, 0.08, 0.06, -10, 12, 6},
+        {8, -0.1, -0.06, 0.06, -4, 10, 4}, {10, -0.1, -0.02, 0.06, -6, 10, 4}, {14, 0, 0, 0, 0, 0, 0}};
+    static final double[][] LUCCI_KAMIE = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.14, 0.02, 0.06, -6, -10, -8}, {3, 0.1, 0.04, 0.1, -8, -6, -6},
+        {4, -0.12, 0.06, -0.4, 6, 10, 0}, {6, -0.12, 0.06, -0.38, 6, 10, 0}, {12, 0, 0, 0, 0, 0, 0}};
+    static final double[][] LUCCI_CROSS = {{0, 0, 0, 0, 0, 0, 0}, {5, 0.06, -0.04, 0.06, -6, -6, -6}, {7, 0.16, 0.04, 0.02, 0, -22, -16},
+        {10, 0.08, 0, 0.04, -4, -10, -8}, {14, -0.1, 0.04, 0.02, 0, 18, 14}, {16, -0.16, 0.06, 0.02, 0, 24, 18},
+        {21, 0.02, -0.08, 0.04, -6, 0, 0}, {25, 0.02, -0.06, 0.04, -4, 0, 0}, {30, 0, 0, 0, 0, 0, 0}};
+
     /** A clip's track and how hard the hand trembles once it has got there (0 not at all). */
     record Move(double[][] track, double tremble) {
     }
@@ -449,6 +462,13 @@ public final class HandMoves {
             case "ushi_rankyaku" -> new Move(USHI_KICK, 0);
             case "ushi_soru" -> new Move(USHI_SORU, 0);
             case "ushi_one_two" -> new Move(USHI_ONE_TWO, 0);
+            // 6.2.8: the Neko Neko no Mi's human moves (tools/lucci_anims.py)
+            case "lucci_shigan" -> new Move(SHIGAN, 0);
+            case "lucci_rankyaku" -> new Move(USHI_KICK, 0);
+            case "lucci_soru" -> new Move(USHI_SORU, 0);
+            case "lucci_tekkai" -> new Move(LUCCI_TEKKAI, 0.2);
+            case "lucci_kamie" -> new Move(LUCCI_KAMIE, 0);
+            case "lucci_cross_cut" -> new Move(LUCCI_CROSS, 0);
             default -> null;
         };
     }

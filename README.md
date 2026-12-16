@@ -54,12 +54,12 @@ Every fruit has its own moves, 3D effects, animations and sounds. Each fruit has
 | Rank | Fruits |
 | --- | --- |
 | ★★★★★ **Mythical** | Hito Hito no Mi, Model: Nika · Uo Uo no Mi, Model: Seiryu · Tori Tori no Mi, Model: Phoenix |
-| ★★★★☆ **Legendary** | Gura Gura no Mi · Pika Pika no Mi · Mochi Mochi no Mi · Soru Soru no Mi |
+| ★★★★☆ **Legendary** | Gura Gura no Mi · Pika Pika no Mi · Mochi Mochi no Mi · Soru Soru no Mi · Neko Neko no Mi, Model: Leopard |
 | ★★★☆☆ **Rare** | Hie Hie no Mi · Magu Magu no Mi · Ito Ito no Mi |
 | ★★☆☆☆ **Uncommon** | Supa Supa no Mi · Bane Bane no Mi · Bomu Bomu no Mi · Ushi Ushi no Mi, Model: Giraffe |
 | ★☆☆☆☆ **Common** | Noro Noro no Mi · Horo Horo no Mi · Kiro Kiro no Mi · Sube Sube no Mi · Shari Shari no Mi · Beri Beri no Mi · Kuku Kuku no Mi · Fuku Fuku no Mi |
 
-Zoan transformations (the Azure Dragon, the Phoenix, Kaku's giraffe hybrid) turn the player into a full 3D creature form,
+Zoan transformations (the Azure Dragon, the Phoenix, Kaku's giraffe hybrid, Rob Lucci's leopard) turn the player into a full 3D creature form,
 with a third-person camera built for aiming.
 
 ### Haki

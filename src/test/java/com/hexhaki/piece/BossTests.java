@@ -555,6 +555,7 @@ public final class BossTests {
             "launched (Dawn Pistol, the Giant's throw, Dawn Whip, the Light fruit, Gura)"},
         {"server/NikaPistol.java", "LIVE.add(new Pin(", "pinned by Dawn Pistol"},
         {"server/MochiMoves.java", "static void stick(", "stuck in mochi"},
+        {"server/LucciMoves.java", "static boolean seize(", "seized by the leopard (Predatory Pounce, Apex Hunt, Apex Rokuogan)"},
         {"server/MochiMoves.java", "static void launch(", "juggled by the Lotus"},
         {"server/MochiMoves.java", "LIVE.add(new Yank(", "lassoed in"},
         {"server/PhoenixMoves.java", "static void pin(", "carried by the phoenix"},

@@ -74,9 +74,13 @@ RULE: the Imu fruit (the Devil Devil fruit) is gone for good. The owner: "Get ri
 but keep it's assets, for future use on other things." Its assets (`textures/item/black_soul.png`, `models/item/black_soul.json`, the
 "Black Soul" name) stay in the jar, unregistered; `build.py` (`check_imu`) fails if any code, text or file name names it again.
 
-RULE: the Leopard (the Neko Neko no Mi, Model: Leopard) is gone for good. The owner: "I said and will say it again Leopard is to fully
-disappear, entirely, gone". Its fruit, moves, forms, model, textures, animations, tools and names are all removed (3.9.2); `build.py`
-(`check_leopard`) fails if anything in the jar names it again. Never plan or add "the Leopard's other moves".
+RULE: the OLD Leopard (the first Neko Neko no Mi, 3.7.9 to 3.9.1) is gone for good. The owner: "I said and will say it again Leopard is
+to fully disappear, entirely, gone". Its fruit, moves, forms, model, textures, animations, tools and names were all removed (3.9.2);
+`build.py` (`check_leopard`) fails if any of its remains come back (its packages piece/neko and client/neko, its LeopardArt/LeopardForm/
+NekoKit/NekoMoves/NekoServer/NekoFx/NekoClient classes, its assets/hexhaki/neko model, its neko_form/neko_unform/neko_m1 clips, its
+tools). Never plan or add the old Leopard's other moves. The NEW Neko Neko no Mi, Model: Leopard (Rob Lucci's, Legendary, 6.2.8) is
+HexB1tDev's explicit new fruit from input/neko_v2 (Moves.txt is its spec): it lives in lucci/, client/lucci/, the Lucci* classes and
+assets/hexhaki/lucci/, it is not the old Leopard, and it stays.
 
 RULE: judge your own renders (the owner's rule from HexGhoul: "the animations always have to be top tier, no excuses whatsoever"). Every
 animation, pose, menu or texture you change, render it (`tools/anim_preview.py`, `tools/ui_preview.py`, `tools/lightning_preview.py`),

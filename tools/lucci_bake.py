@@ -1,0 +1,549 @@
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
+"""The Neko Neko no Mi, Model: Leopard: HexB1tDev's files (input/neko_v2/FULL_NEKO_FILES.zip, kept unaltered) packed for the game.
+
+The pack holds Model_and_Animations.zip (the hybrid, the awakened and the transformation between them, Blockbench 4.10 Bedrock
+projects), Idle_Ribbon.bbmodel (the awakened form again, as a Blockbench 5 project, with the black flame ribbon added: 27 meshes
+skinned to an armature fitted to its torso, moved by every clip) and Logo/ (the fruit's icon). Out of it come the model files
+dragon/DragonModel reads, one atlas, the ribbon's swatch and the icon:
+
+    assets/hexhaki/lucci/hybrid.sry     the hybrid, its 15 clips and the clips authored here (AUTHORED)
+    assets/hexhaki/lucci/awakened.sry   the awakened form with its ribbon (parts named "ribbon:", kind RIBBON), its clips and AUTHORED
+    assets/hexhaki/lucci/awaken.sry     the transformation (its one clip, "awaken")
+    assets/hexhaki/textures/piece/lucci/atlas.png, ribbon.png
+    assets/hexhaki/textures/item/neko_neko_no_mi.png
+
+The models are drawn as Blockbench draws them (tools/azure_bake.py's math): every cube's corners turned about its pivot, every
+group's own rest rotation turning what it holds about its pivot (the cubes are kept in the unturned frame, so each bone binds at its
+pivot alone), the clips sampled at FPS frames a second and added to each bone's rest (a Blockbench 4 project's x and y the other way,
+a Blockbench 5 project's as stored: the two files of the awakened form agree this way). The ribbon's armature sits at its group's
+pivot; its bones and its meshes' vertices are kept relative to it; each vertex follows up to three of its bones by their weights and
+the armature with the rest. One unit of a file is one block at the project's own size (pixels / 16): the game scales the forms
+(lucci/LucciForm.SCALE).
+
+Usage: python3 tools/lucci_bake.py OUT_DIR   (writes the files there, and prints each model's size and clips)
+"""
+import base64
+import gzip
+import io
+import json
+import math
+import os
+import struct
+import sys
+import zipfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import azure_bake as az  # noqa: E402
+import bbmodel_unpack  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PACK = os.path.join(ROOT, "input", "neko_v2", "FULL_NEKO_FILES.zip")
+SCALE = 1.0 / 16.0
+FPS = 40.0
+EXTENT = 128.0
+CUTOUT = 1
+RIBBON = 3
+
+MODELS = "assets/hexhaki/lucci/"
+TEXTURES = "assets/hexhaki/textures/piece/lucci/"
+ICON = "assets/hexhaki/textures/item/neko_neko_no_mi.png"
+
+# ------------------------------------------------------------------------------------------------------------------ the pack
+
+
+def pack_files():
+    """{name: bytes or project} read from the pack: the three Bedrock projects, the ribbon's project and the icon."""
+    out = {}
+    with zipfile.ZipFile(PACK) as z:
+        names = z.namelist()
+        inner = next(n for n in names if n.endswith("Model_and_Animations.zip"))
+        with zipfile.ZipFile(io.BytesIO(z.read(inner))) as m:
+            for n in m.namelist():
+                if n.endswith("Hybrid_Rapid_Barrages.bbmodel"):
+                    out["hybrid"] = json.loads(m.read(n).decode("utf-8"))
+                elif n.endswith("Awakened_Rapid_Barrages.bbmodel"):
+                    out["awakened_plain"] = json.loads(m.read(n).decode("utf-8"))
+                elif n.endswith("Transformation.bbmodel"):
+                    out["awaken"] = json.loads(m.read(n).decode("utf-8"))
+        ribbon = z.read(next(n for n in names if n.endswith("Idle_Ribbon.bbmodel"))).decode("utf-8")
+        if ribbon.startswith("<lz>"):
+            ribbon = bbmodel_unpack.lzutf8_decompress(bbmodel_unpack.binary_string_decode(ribbon[4:])).decode("utf-8")
+        out["awakened"] = json.loads(ribbon)
+        out["icon"] = z.read(next(n for n in names if n.lower().endswith(".png") and "logo" in n.lower()))
+    return out
+
+
+# ------------------------------------------------------------------------------------------------------------------ the rig
+
+
+def rig(project):
+    """The bones, every parent before its children: name, uuid, parent index, pivot (pixels, the unturned frame), rest rotation
+    (degrees), the cubes and meshes each holds. A group keeps its pivot in the model's frame; an armature sits at its group's pivot
+    and its bones' origins are each relative to the bone (or armature) above."""
+    elements = {e["uuid"]: e for e in project["elements"]}
+    groups = {g["uuid"]: g for g in project.get("groups", []) if isinstance(g, dict)}
+    bones = []
+
+    def walk(nodes, parent, base):
+        for node in nodes:
+            if not isinstance(node, dict):
+                continue
+            el = elements.get(node["uuid"])
+            kind = el.get("type") if el else "group"
+            if kind == "armature":
+                name, origin, rotation = "armature", list(base), [0.0, 0.0, 0.0]
+            elif kind == "armature_bone":
+                name = el["name"]
+                origin = [base[k] + az.num(el["origin"][k]) for k in range(3)]
+                rotation = [az.num(v) for v in el.get("rotation", [0, 0, 0])]
+            else:
+                group = dict(groups.get(node["uuid"], {}))
+                group.update({k: v for k, v in node.items() if k != "children"})
+                name = group["name"]
+                origin = [az.num(v) for v in group.get("origin", [0, 0, 0])]
+                rotation = [az.num(v) for v in group.get("rotation", [0, 0, 0])]
+            index = len(bones)
+            cubes = []
+            meshes = []
+            for c in node.get("children", []):
+                if isinstance(c, str) and c in elements:
+                    t = elements[c].get("type", "cube")
+                    if t == "cube":
+                        cubes.append(c)
+                    elif t == "mesh":
+                        meshes.append(c)
+            bones.append({"name": name, "uuid": node["uuid"], "parent": parent, "origin": origin, "rotation": rotation, "kind": kind,
+                          "cubes": cubes, "meshes": meshes})
+            walk(node.get("children", []), index, origin)
+
+    walk(project.get("outliner", []), -1, [0.0, 0.0, 0.0])
+    return bones
+
+
+def weights(project, bones):
+    """{(mesh uuid's first six characters, vertex key): [(bone index, weight)]} from the armature bones' vertex weights."""
+    import ast
+    out = {}
+    by_uuid = {b["uuid"]: i for i, b in enumerate(bones)}
+    for e in project["elements"]:
+        if e.get("type") != "armature_bone":
+            continue
+        w = e.get("vertex_weights") or {}
+        if isinstance(w, str):
+            w = ast.literal_eval(w)
+        bi = by_uuid.get(e["uuid"])
+        if bi is None:
+            continue
+        for key, value in w.items():
+            mesh, vertex = key.split(":", 1)
+            if float(value) > 0.0:
+                out.setdefault((mesh, vertex), []).append((bi, float(value)))
+    return out
+
+
+def loop(points):
+    """The order of a quad's four corners that runs round it (Blockbench keeps a mesh face's corners in any order)."""
+    def side(o, a, b, n):
+        u = [a[k] - o[k] for k in range(3)]
+        v = [b[k] - o[k] for k in range(3)]
+        c = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+        return c[0] * n[0] + c[1] * n[1] + c[2] * n[2]
+
+    a, b, c, d = points
+    u = [c[k] - a[k] for k in range(3)]
+    v = [d[k] - b[k] for k in range(3)]
+    n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+    for order in ((0, 1, 2, 3), (0, 2, 1, 3), (0, 1, 3, 2)):
+        p = [points[i] for i in order]
+        # a loop: its diagonals cross (each one's ends on either side of the other)
+        if side(p[0], p[2], p[1], n) * side(p[0], p[2], p[3], n) <= 0 and side(p[1], p[3], p[0], n) * side(p[1], p[3], p[2], n) <= 0:
+            return order
+    return (0, 1, 2, 3)
+
+
+def bake(project, clips_extra=None, rename=None):
+    """The .sry bytes (gzip) of a project, its atlas and its swatch (or None)."""
+    bones = rig(project)
+    by_uuid = {b["uuid"]: i for i, b in enumerate(bones)}
+    textures = project["textures"]
+    sizes = [(az.num(t.get("uv_width", project["resolution"]["width"])), az.num(t.get("uv_height", project["resolution"]["height"])))
+             for t in textures]
+    elements = {e["uuid"]: e for e in project["elements"]}
+    rest_t, rest_q = [], []
+    for b in bones:
+        r = b["rotation"]
+        rest_q.append(az.euler_zyx(math.radians(r[0]), math.radians(r[1]), math.radians(r[2])))
+        o = [v * SCALE for v in b["origin"]]
+        if b["parent"] < 0:
+            rest_t.append(o)
+        else:
+            po = [v * SCALE for v in bones[b["parent"]]["origin"]]
+            rest_t.append([o[k] - po[k] for k in range(3)])
+    skin = weights(project, bones)
+    parts = []
+    for bi, b in enumerate(bones):
+        verts, quads = [], []
+        for cid in b["cubes"]:
+            e = elements[cid]
+            if e.get("visibility") is False or e.get("export") is False:
+                continue
+            inflate = az.num(e.get("inflate", 0))
+            f = [az.num(v) - inflate for v in e["from"]]
+            t = [az.num(v) + inflate for v in e["to"]]
+            pivot = [az.num(v) for v in e.get("origin", [0, 0, 0])]
+            r = [az.num(v) for v in e.get("rotation", [0, 0, 0])]
+            cq = az.euler_zyx(math.radians(r[0]), math.radians(r[1]), math.radians(r[2]))
+            for name, (corners, normal) in az.faces(f[0], f[1], f[2], t[0], t[1], t[2]).items():
+                face = e.get("faces", {}).get(name)
+                if not face or face.get("texture") is None or face.get("texture") is False:
+                    continue
+                tw, th = sizes[int(face["texture"])]
+                u1, v1, u2, v2 = [az.num(v) for v in face["uv"]]
+                uvs = [(u1, v1), (u2, v1), (u2, v2), (u1, v2)]
+                turn = int(az.num(face.get("rotation", 0))) // 90 % 4
+                n = az.qrot(cq, normal)
+                base = len(verts)
+                for k, corner in enumerate(corners):
+                    rr = az.qrot(cq, [corner[a] - pivot[a] for a in range(3)])
+                    u, v = uvs[(k - turn) % 4]
+                    verts.append(([(rr[a] + pivot[a]) * SCALE for a in range(3)], (u / tw, v / th), n, [(bi, 1.0)]))
+                quads.append((base, base + 1, base + 2, base + 3))
+        if quads:
+            parts.append((b["name"], CUTOUT, verts, quads))
+        for mid in b["meshes"]:
+            m = elements[mid]
+            if m.get("visibility") is False or m.get("export") is False:
+                continue
+            mo = [az.num(v) for v in m.get("origin", [0, 0, 0])]
+            mr = [az.num(v) for v in m.get("rotation", [0, 0, 0])]
+            mq = az.euler_zyx(math.radians(mr[0]), math.radians(mr[1]), math.radians(mr[2]))
+            at = b["origin"]
+            vx = {}
+            for key, p in m["vertices"].items():
+                rp = az.qrot(mq, [az.num(c) for c in p])
+                vx[key] = [at[k] + mo[k] + rp[k] for k in range(3)]
+            verts, quads = [], []
+            for face in m["faces"].values():
+                keys = list(face["vertices"])
+                if len(keys) < 3 or face.get("texture") is None:
+                    continue
+                tw, th = sizes[int(face["texture"])]
+                if len(keys) == 4:
+                    keys = [keys[i] for i in loop([vx[k] for k in keys])]
+                p0, p1, p2 = vx[keys[0]], vx[keys[1]], vx[keys[2]]
+                u = [p1[k] - p0[k] for k in range(3)]
+                v = [p2[k] - p0[k] for k in range(3)]
+                n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+                ln = math.sqrt(sum(c * c for c in n)) or 1.0
+                n = [c / ln for c in n]
+                base = len(verts)
+                for key in keys:
+                    uv = face["uv"][key]
+                    ws = sorted(skin.get((mid[:6], key), []), key=lambda w: -w[1])[:3]
+                    total = sum(w for _, w in ws)
+                    if total > 1.0:
+                        ws = [(i, w / total) for i, w in ws]
+                        total = 1.0
+                    if total < 1.0:
+                        ws.append((bi, 1.0 - total))  # the rest of it stays with the armature
+                    verts.append(([c * SCALE for c in vx[key]], (az.num(uv[0]) / tw, az.num(uv[1]) / th), n, ws))
+                quads.append((base, base + 1, base + 2, base + 3 if len(keys) == 4 else base + 2))
+            if quads:
+                parts.append(("ribbon:" + m["name"], RIBBON, verts, quads))
+
+    sx, sy = az.clip_signs(project)
+    clips = []
+    for animation in project.get("animations", []):
+        name = animation["name"].split(".")[-1]
+        if rename:
+            name = rename.get(name, name)
+        clips.append((name, sampled(animation, bones, by_uuid, rest_t, sx, sy)))
+    for name, keyed in (clips_extra or {}).items():
+        clips.append((name, authored(keyed, bones, rest_t)))
+    return write(bones, rest_t, rest_q, parts, clips), textures
+
+
+def sampled(animation, bones, by_uuid, rest_t, sx, sy):
+    length = az.num(animation.get("length", 0))
+    frames = max(2, int(round(length * FPS)) + 1)
+    channels = []
+    for uuid, animator in (animation.get("animators") or {}).items():
+        bi = by_uuid.get(uuid)
+        if bi is None:
+            continue
+        keys = {"rotation": [], "position": [], "scale": []}
+        for k in animator.get("keyframes", []):
+            if k["channel"] in keys:
+                point = k["data_points"][0]
+                keys[k["channel"]].append((az.num(k["time"]), [az.num(point.get(a, 0)) for a in "xyz"], k.get("interpolation", "linear")))
+        for channel in keys.values():
+            channel.sort(key=lambda kf: kf[0])
+        r0 = bones[bi]["rotation"]
+        if keys["rotation"]:
+            values = []
+            for i in range(frames):
+                a = az.sample(keys["rotation"], i / FPS)
+                values.append(az.euler_zyx(math.radians(r0[0] + sx * a[0]), math.radians(r0[1] + sy * a[1]), math.radians(r0[2] + a[2])))
+            channels.append((bi, 0, values))
+        if keys["position"]:
+            values = []
+            for i in range(frames):
+                a = az.sample(keys["position"], i / FPS)
+                values.append([rest_t[bi][0] + sx * a[0] * SCALE, rest_t[bi][1] + a[1] * SCALE, rest_t[bi][2] + a[2] * SCALE])
+            channels.append((bi, 1, values))
+        if keys["scale"]:
+            channels.append((bi, 2, [az.sample(keys["scale"], i / FPS, default=1.0) for i in range(frames)]))
+    return frames, channels
+
+
+def authored(keyed, bones, rest_t, sx=-1.0, sy=-1.0):
+    """A clip authored here: {"length": seconds, bone: {"rotation": [(t, [x, y, z])], "position": [...]}}, on every form in the one sense
+    HexB1tDev's Blockbench 4 projects store their keyframes (the hybrid's and the transformation's: x and y turned over, as clip_signs
+    gives them for a Blockbench 4 project), whichever Blockbench the form's own project comes from (the awakened form's is a Blockbench
+    5 project, stored the other way): degrees added to the bone's rest rotation, pixels to its rest place. HexB1tDev's clips are the
+    measure: the torso pitched forward by a positive x, the arms raised forward and the elbows bent by a negative x, a thigh forward by
+    a negative x and its shin bent by a positive one, the jaw opened by a positive x."""
+    length = keyed["length"]
+    frames = max(2, int(round(length * FPS)) + 1)
+    names = {b["name"]: i for i, b in enumerate(bones)}
+    channels = []
+    for bone, chans in keyed.items():
+        if bone == "length" or bone not in names:
+            continue
+        bi = names[bone]
+        r0 = bones[bi]["rotation"]
+        if "rotation" in chans:
+            keys = [(t, v, "linear") for t, v in chans["rotation"]]
+            values = []
+            for i in range(frames):
+                a = smooth_sample(keys, i / FPS)
+                values.append(az.euler_zyx(math.radians(r0[0] + sx * a[0]), math.radians(r0[1] + sy * a[1]), math.radians(r0[2] + a[2])))
+            channels.append((bi, 0, values))
+        if "position" in chans:
+            keys = [(t, v, "linear") for t, v in chans["position"]]
+            values = []
+            for i in range(frames):
+                a = smooth_sample(keys, i / FPS)
+                values.append([rest_t[bi][0] + sx * a[0] * SCALE, rest_t[bi][1] + a[1] * SCALE, rest_t[bi][2] + a[2] * SCALE])
+            channels.append((bi, 1, values))
+    return frames, channels
+
+
+def smooth_sample(keys, t):
+    """An authored channel eased between its keys (smoothstep), held past its ends."""
+    if t <= keys[0][0]:
+        return list(keys[0][1])
+    for i in range(1, len(keys)):
+        if t <= keys[i][0]:
+            t0, a, _ = keys[i - 1]
+            t1, b, _ = keys[i]
+            u = (t - t0) / max(1e-9, t1 - t0)
+            u = u * u * (3.0 - 2.0 * u)
+            return [a[k] + (b[k] - a[k]) * u for k in range(3)]
+    return list(keys[-1][1])
+
+
+def write(bones, rest_t, rest_q, parts, clips):
+    out = io.BytesIO()
+    w = out.write
+    w(b"SRY1")
+    w(struct.pack(">i", 1))
+    w(struct.pack(">i", len(bones)))
+    if len(bones) > 255:
+        raise SystemExit("too many bones for a version 1 model")
+    for i, b in enumerate(bones):
+        az.utf(w, b["name"])
+        w(struct.pack(">h", b["parent"]))
+        w(struct.pack(">3f", *rest_t[i]))
+        w(struct.pack(">4f", *rest_q[i]))
+        w(struct.pack(">3f", 1.0, 1.0, 1.0))
+        # bound at its pivot alone: the cubes are kept in the unturned frame
+        w(struct.pack(">12f", *az.inverse((0.0, 0.0, 0.0, 1.0), [v * SCALE for v in b["origin"]])))
+    w(struct.pack(">i", len(parts)))
+    for name, kind, verts, quads in parts:
+        az.utf(w, name)
+        w(struct.pack(">b", kind))
+        w(struct.pack(">i", len(verts)))
+        w(struct.pack(">i", len(quads)))
+        for p, uv, n, ws in verts:
+            for c in p:
+                if abs(c) > EXTENT:
+                    raise SystemExit(f"{name}: a corner {c:.1f} blocks out")
+                w(struct.pack(">h", int(round(c / EXTENT * 32767))))
+            w(struct.pack(">HH", az.clamp16(uv[0]), az.clamp16(uv[1])))
+            w(struct.pack(">3b", *[max(-127, min(127, int(round(c * 127)))) for c in n]))
+            ids = [i for i, _ in ws][:4] + [0] * (4 - min(4, len(ws)))
+            bytes_ = [int(round(wt * 255)) for _, wt in ws][:4]
+            if bytes_:
+                bytes_[0] += 255 - sum(bytes_)  # the weights add up to the whole
+            bytes_ += [0] * (4 - len(bytes_))
+            w(struct.pack(">4B", *ids))
+            w(struct.pack(">4B", *bytes_))
+        for q in quads:
+            w(struct.pack(">4H", *q))
+    w(struct.pack(">i", len(clips)))
+    for name, (frames, channels) in clips:
+        az.utf(w, name)
+        w(struct.pack(">f", FPS))
+        w(struct.pack(">i", frames))
+        w(struct.pack(">i", len(channels)))
+        for bi, kind, values in channels:
+            w(struct.pack(">h", bi))
+            w(struct.pack(">b", kind))
+            for v in values:
+                if kind == 0:
+                    w(struct.pack(">4h", *[int(round(max(-1.0, min(1.0, c)) * 32767)) for c in v]))
+                else:
+                    w(struct.pack(">3f", *v))
+    return gzip.compress(out.getvalue(), mtime=0)
+
+
+def texture(project, index):
+    return base64.b64decode(project["textures"][index]["source"].split(",", 1)[1])
+
+
+# ------------------------------------------------------------------------------------------------------------------ the new clips
+# The clips the move list marks as new, keyed here on the forms' own rigs (degrees added to each bone's rest as Blockbench shows a
+# rotation: +x swings a hanging arm forward and up, +y turns to the model's left, +z rolls toward its right; positions in pixels).
+# The legs are keyed only where the move needs them.
+
+def skid(drop):
+    """A skid on a miss, its legs solved on the rig (two bones, the thigh and the shin, as long as the form's) so both soles stay on the
+    ground: leant back, the hips {drop} pixels down, the front leg braced out ahead (its foot 0.65 blocks forward), the back knee bent
+    (its foot 0.6 back), the arms thrown out for balance."""
+    return {
+        "length": 0.6,
+        "hips": {"rotation": [(0.0, [-4, 0, 0]), (0.2, [-8, 0, 0]), (0.4, [-6, 0, 0]), (0.6, [0, 0, 0])],
+                 "position": [(0.0, [0, -drop * 0.55, 0]), (0.2, [0, -drop, 1]), (0.4, [0, -drop * 0.7, 0]), (0.6, [0, 0, 0])]},
+        "torso": {"rotation": [(0.0, [-4, 0, 0]), (0.2, [-10, 0, 0]), (0.6, [0, 0, 0])]},
+        "arm_r": {"rotation": [(0.0, [10, 0, 30]), (0.2, [0, 0, 44]), (0.6, [0, 0, 0])]},
+        "arm_l": {"rotation": [(0.0, [10, 0, -30]), (0.2, [0, 0, -44]), (0.6, [0, 0, 0])]},
+        "thigh_r": {"rotation": [(0.0, [-28, 0, 0]), (0.2, [-41.8, 0, 0]), (0.4, [-33, 0, 0]), (0.6, [0, 0, 0])]},
+        "shin_r": {"rotation": [(0.0, [26, 0, 0]), (0.2, [33.4, 0, 0]), (0.4, [28, 0, 0]), (0.6, [0, 0, 0])]},
+        "thigh_l": {"rotation": [(0.0, [12, 0, 0]), (0.2, [20.5, 0, 0]), (0.4, [15, 0, 0]), (0.6, [0, 0, 0])]},
+        "shin_l": {"rotation": [(0.0, [30, 0, 0]), (0.2, [41.4, 0, 0]), (0.4, [33, 0, 0]), (0.6, [0, 0, 0])]},
+    }
+
+
+def _hybrid_clips():
+    return {
+        # Predatory Pounce's contact and release: the forepaws thrown up high and forward over the one caught, then slammed down onto it,
+        # the body pitched low over it, the jaw open, and let go
+        "pounce_grab_slam": {
+            "length": 0.75,
+            "hips": {"rotation": [(0.0, [10, 0, 0]), (0.12, [18, 0, 0]), (0.3, [34, 0, 0]), (0.55, [28, 0, 0]), (0.75, [0, 0, 0])],
+                     "position": [(0.0, [0, -2, -2]), (0.12, [0, -3, -4]), (0.3, [0, -9, -8]), (0.55, [0, -8, -7]), (0.75, [0, 0, 0])]},
+            "torso": {"rotation": [(0.0, [10, 0, 0]), (0.12, [14, 0, 0]), (0.3, [28, 0, 0]), (0.55, [20, 0, 0]), (0.75, [0, 0, 0])]},
+            "neck": {"rotation": [(0.0, [-6, 0, 0]), (0.3, [-20, 0, 0]), (0.75, [0, 0, 0])]},
+            "head": {"rotation": [(0.0, [-8, 0, 0]), (0.3, [-14, 0, 0]), (0.55, [-6, 0, 0]), (0.75, [0, 0, 0])]},
+            "jaw": {"rotation": [(0.0, [0, 0, 0]), (0.12, [22, 0, 0]), (0.3, [6, 0, 0]), (0.75, [0, 0, 0])]},
+            "arm_r": {"rotation": [(0.0, [-80, 0, 8]), (0.12, [-135, 0, 12]), (0.3, [-70, 0, 6]), (0.55, [-60, 0, 6]), (0.75, [0, 0, 0])]},
+            "elbow_r": {"rotation": [(0.0, [-20, 0, 0]), (0.12, [-10, 0, 0]), (0.3, [-35, 0, 0]), (0.55, [-25, 0, 0]), (0.75, [0, 0, 0])]},
+            "arm_l": {"rotation": [(0.0, [-80, 0, -8]), (0.12, [-135, 0, -12]), (0.3, [-70, 0, -6]), (0.55, [-60, 0, -6]), (0.75, [0, 0, 0])]},
+            "elbow_l": {"rotation": [(0.0, [-20, 0, 0]), (0.12, [-10, 0, 0]), (0.3, [-35, 0, 0]), (0.55, [-25, 0, 0]), (0.75, [0, 0, 0])]},
+            "thigh_r": {"rotation": [(0.0, [-30, 0, 0]), (0.3, [-55, 0, 4]), (0.55, [-50, 0, 4]), (0.75, [0, 0, 0])]},
+            "shin_r": {"rotation": [(0.0, [30, 0, 0]), (0.3, [70, 0, 0]), (0.55, [62, 0, 0]), (0.75, [0, 0, 0])]},
+            "thigh_l": {"rotation": [(0.0, [10, 0, 0]), (0.3, [-20, 0, -4]), (0.55, [-18, 0, -4]), (0.75, [0, 0, 0])]},
+            "shin_l": {"rotation": [(0.0, [20, 0, 0]), (0.3, [55, 0, 0]), (0.55, [48, 0, 0]), (0.75, [0, 0, 0])]},
+            "tail_0": {"rotation": [(0.0, [10, 0, 0]), (0.3, [28, 0, 0]), (0.75, [0, 0, 0])]},
+            "tail_1": {"rotation": [(0.0, [6, 0, 0]), (0.3, [16, 6, 0]), (0.75, [0, 0, 0])]},
+        },
+        "skid": skid(7.3),
+    }
+
+
+def _awakened_clips():
+    clips = _hybrid_clips()
+    clips.pop("pounce_grab_slam")
+    clips["skid"] = skid(7.9)  # the awakened form's legs are longer: the hips drop further for the same braced stance
+    # Apex Hunt's catch: seized in both hands, the body wound a quarter turn to the side, then the arms flung forward and the body
+    # twisted through to throw it on ahead
+    clips["hunt_grab_throw"] = {
+        "length": 0.9,
+        "hips": {"rotation": [(0.0, [12, 0, 0]), (0.15, [14, 10, 0]), (0.45, [8, -40, 0]), (0.62, [18, 25, 0]), (0.9, [0, 0, 0])],
+                 "position": [(0.0, [0, -4, -3]), (0.15, [0, -5, -2]), (0.45, [0, -3, 0]), (0.62, [0, -2, -4]), (0.9, [0, 0, 0])]},
+        "torso": {"rotation": [(0.0, [10, 0, 0]), (0.15, [12, 10, 0]), (0.45, [4, -30, 0]), (0.62, [20, 30, 0]), (0.9, [0, 0, 0])]},
+        "head": {"rotation": [(0.0, [-8, 0, 0]), (0.45, [-4, 20, 0]), (0.62, [-6, -20, 0]), (0.9, [0, 0, 0])]},
+        "jaw": {"rotation": [(0.0, [0, 0, 0]), (0.1, [16, 0, 0]), (0.62, [20, 0, 0]), (0.9, [0, 0, 0])]},
+        "arm_r": {"rotation": [(0.0, [-80, 0, 10]), (0.15, [-70, 0, 4]), (0.45, [-50, 20, 30]), (0.62, [-105, -10, 10]), (0.9, [0, 0, 0])]},
+        "elbow_r": {"rotation": [(0.0, [-10, 0, 0]), (0.15, [-40, 0, 0]), (0.45, [-50, 0, 0]), (0.62, [-4, 0, 0]), (0.9, [0, 0, 0])]},
+        "arm_l": {"rotation": [(0.0, [-80, 0, -10]), (0.15, [-70, 0, -4]), (0.45, [-70, 30, -10]), (0.62, [-100, 10, -10]), (0.9, [0, 0, 0])]},
+        "elbow_l": {"rotation": [(0.0, [-10, 0, 0]), (0.15, [-40, 0, 0]), (0.45, [-46, 0, 0]), (0.62, [-6, 0, 0]), (0.9, [0, 0, 0])]},
+        "thigh_r": {"rotation": [(0.0, [-20, 0, 0]), (0.45, [-10, 0, 6]), (0.62, [14, 0, 0]), (0.9, [0, 0, 0])]},
+        "shin_r": {"rotation": [(0.0, [24, 0, 0]), (0.45, [20, 0, 0]), (0.62, [8, 0, 0]), (0.9, [0, 0, 0])]},
+        "thigh_l": {"rotation": [(0.0, [10, 0, 0]), (0.45, [4, 0, -6]), (0.62, [-30, 0, 0]), (0.9, [0, 0, 0])]},
+        "shin_l": {"rotation": [(0.0, [16, 0, 0]), (0.45, [20, 0, 0]), (0.62, [34, 0, 0]), (0.9, [0, 0, 0])]},
+        "tail_0": {"rotation": [(0.0, [8, 0, 0]), (0.45, [8, 30, 0]), (0.62, [10, -30, 0]), (0.9, [0, 0, 0])]},
+    }
+    # Afterimage Reversal's slip: a low step out to the side, the guard up, the body turned square to the one it slipped
+    clips["sidestep"] = {
+        "length": 0.35,
+        "hips": {"rotation": [(0.0, [0, 0, 0]), (0.12, [6, 20, -10]), (0.24, [4, 30, -4]), (0.35, [0, 0, 0])],
+                 "position": [(0.0, [0, 0, 0]), (0.12, [-7, -5, 0]), (0.24, [-4, -3, 0]), (0.35, [0, 0, 0])]},
+        "torso": {"rotation": [(0.0, [0, 0, 0]), (0.12, [8, 0, 12]), (0.24, [4, -10, 4]), (0.35, [0, 0, 0])]},
+        "arm_r": {"rotation": [(0.0, [0, 0, 0]), (0.12, [-40, 0, 30]), (0.24, [-50, 0, 10]), (0.35, [0, 0, 0])]},
+        "elbow_r": {"rotation": [(0.0, [0, 0, 0]), (0.12, [-60, 0, 0]), (0.24, [-50, 0, 0]), (0.35, [0, 0, 0])]},
+        "arm_l": {"rotation": [(0.0, [0, 0, 0]), (0.12, [-20, 0, -40]), (0.24, [-30, 0, -20]), (0.35, [0, 0, 0])]},
+        "elbow_l": {"rotation": [(0.0, [0, 0, 0]), (0.12, [-50, 0, 0]), (0.24, [-40, 0, 0]), (0.35, [0, 0, 0])]},
+        "thigh_r": {"rotation": [(0.0, [0, 0, 0]), (0.12, [-10, 0, 24]), (0.24, [-6, 0, 10]), (0.35, [0, 0, 0])]},
+        "shin_r": {"rotation": [(0.0, [0, 0, 0]), (0.12, [24, 0, 0]), (0.35, [0, 0, 0])]},
+        "thigh_l": {"rotation": [(0.0, [0, 0, 0]), (0.12, [-20, 0, 6]), (0.24, [-10, 0, 0]), (0.35, [0, 0, 0])]},
+        "shin_l": {"rotation": [(0.0, [0, 0, 0]), (0.12, [36, 0, 0]), (0.35, [0, 0, 0])]},
+    }
+    return clips
+
+
+def assets():
+    """{jar entry: bytes}."""
+    files = pack_files()
+    hybrid, _ = bake(files["hybrid"], _hybrid_clips())
+    awakened, textures = bake(files["awakened"], _awakened_clips())
+    awaken, _ = bake(files["awaken"])
+    return {
+        MODELS + "hybrid.sry": hybrid,
+        MODELS + "awakened.sry": awakened,
+        MODELS + "awaken.sry": awaken,
+        TEXTURES + "atlas.png": texture(files["hybrid"], 0),
+        TEXTURES + "ribbon.png": texture(files["awakened"], 1),
+        ICON: files["icon"],
+    }
+
+
+def summary():
+    files = pack_files()
+    for key in ("hybrid", "awakened", "awaken"):
+        p = files[key]
+        lo = [1e9] * 3
+        hi = [-1e9] * 3
+        for e in p["elements"]:
+            if e.get("type", "cube") == "cube":
+                for k in range(3):
+                    lo[k] = min(lo[k], az.num(e["from"][k]))
+                    hi[k] = max(hi[k], az.num(e["to"][k]))
+        clips = [(a["name"].split(".")[-1], a.get("length")) for a in p.get("animations", [])]
+        print(f"{key}: {len(rig(p))} bones, {(hi[1] - lo[1]) / 16:.2f} tall, {(hi[0] - lo[0]) / 16:.2f} wide, {(hi[2] - lo[2]) / 16:.2f}"
+              f" deep (blocks at 1/16); clips {clips}")
+
+
+def main():
+    if len(sys.argv) < 2:
+        raise SystemExit(__doc__)
+    out = sys.argv[1]
+    for name, data in assets().items():
+        path = os.path.join(out, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as h:
+            h.write(data)
+        print(name, len(data))
+    summary()
+
+
+if __name__ == "__main__":
+    main()

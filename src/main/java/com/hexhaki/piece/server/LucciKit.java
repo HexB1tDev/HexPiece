@@ -1,0 +1,138 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece.server;
+
+import com.hexhaki.fruit.Fruit;
+import com.hexhaki.fruit.FruitKit;
+import com.hexhaki.fruit.FruitMove;
+import com.hexhaki.piece.lucci.LucciForm;
+import java.util.List;
+import net.minecraft.server.level.ServerPlayer;
+
+/**
+ * The Neko Neko no Mi, Model: Leopard (Rob Lucci's, Legendary): Z the forms (human, hybrid, awakened), and each form its own six moves
+ * on X, C, V, B, N and M (server/LucciMoves; the numbers lucci/LucciRules). The panel lists the form's own (client/lucci/LucciClient).
+ * N and M reach the server as their own ability numbers (SoruKit.N_SLOT, M_SLOT); every other key by its quick slot.
+ */
+public final class LucciKit extends FruitKit {
+    public static final FruitMove FORM = new FruitMove("Leopard Forms", "[Z]", 0, null,
+        "The leopard: Z swells the body into Rob Lucci's hybrid of man and great cat; Z again awakens it into a beast wreathed in black"
+            + " flame (sneaking, back to the human); Z in the awakened form returns to the human. The sea takes every form away.");
+    // ------------------------------------------------------------------------------------------------------ the human
+    public static final FruitMove SHIGAN = new FruitMove("Shigan", "[X]", 0, "lucci_shigan",
+        "A finger snapped forward like a bullet into the first foe within 3 blocks: it breaks a wind-up without throwing them.");
+    public static final FruitMove RANKYAKU = new FruitMove("Rankyaku", "[C]", 0, "lucci_rankyaku",
+        "One sharp kick across the body throws a great blade of air 18 blocks ahead, far wider and wilder than any Storm Leg.");
+    public static final FruitMove SORU = new FruitMove("Soru", "[V]", 0, "lucci_soru",
+        "A low launch and a dash of 8 blocks; X within the next 0.4 seconds stops it short into a Shigan.");
+    public static final FruitMove TEKKAI = new FruitMove("Tekkai Breaker", "[B]", 0, "lucci_tekkai",
+        "The body braced like iron and one foot stomped down: every foe within 3 blocks is staggered.");
+    public static final FruitMove KAMIE = new FruitMove("Kami-e Counter", "[N]", 0, "lucci_kamie",
+        "A brief window against one melee blow: it is slipped like paper in the wind and answered with a Shigan. A miss leaves a moment"
+            + " open.");
+    public static final FruitMove CROSS = new FruitMove("Rankyaku: Cross Cut", "[M]", 0, "lucci_cross",
+        "Two sweeping kicks throw two vast blades of air that cross in an X down one lane 22 blocks long; where they cross, both cut.");
+    // ------------------------------------------------------------------------------------------------------ the hybrid
+    public static final FruitMove BARRAGE = new FruitMove("Hybrid: Leopard Barrage", "[X]", 0, "lucci_barrage",
+        "As the hybrid: twelve quick punches reaching 4 blocks that keep a foe close, the last one throwing it back.");
+    public static final FruitMove RAKE = new FruitMove("Hybrid: Rankyaku: Rake", "[C]", 0, "lucci_rake",
+        "As the hybrid: one broad blade of air raked out at the leg's snap, 16 blocks down a lane, cutting everyone in it.");
+    public static final FruitMove POUNCE = new FruitMove("Hybrid: Predatory Pounce", "[V]", 0, "lucci_pounce",
+        "As the hybrid: a rush of up to 9 blocks on all fours; the first foe caught at its end is seized, driven into the ground and let"
+            + " go.");
+    public static final FruitMove WHEEL = new FruitMove("Hybrid: Fang Wheel", "[B]", 0, "lucci_wheel",
+        "As the hybrid: six rapid kicks through a wide arc 5 blocks out in front, the last one clearing space.");
+    public static final FruitMove GUARD = new FruitMove("Hybrid: Iron Guard", "[N]", 0, "lucci_guard",
+        "As the hybrid: braced for up to a second against blows from the front; a melee blow stopped opens a moment for X to answer with"
+            + " a Shigan.");
+    public static final FruitMove ROKUOGAN = new FruitMove("Hybrid: Rokuogan", "[M]", 0, "lucci_rokuogan",
+        "As the hybrid: both fists driven forward together send a shockwave through a cone 6 blocks long, hardest point-blank.");
+    // ------------------------------------------------------------------------------------------------------ the awakened form
+    public static final FruitMove RUSH = new FruitMove("Awakened: Black Mane Rush", "[X]", 0, "lucci_rush",
+        "Awakened: a short step in and twelve faster punches, the last one heavier; its aim follows the first few, then holds.");
+    public static final FruitMove FANGS = new FruitMove("Awakened: Rankyaku: Six Fangs", "[C]", 0, "lucci_fangs",
+        "Awakened: six kicks fire three pairs of black-edged blades of air in a shallow fan 20 blocks out; no one body takes them all.");
+    public static final FruitMove HUNT = new FruitMove("Awakened: Apex Hunt", "[V]", 0, "lucci_hunt",
+        "Awakened: a 12-block rush on all fours, steered by the look; the one caught is seized and thrown on ahead.");
+    public static final FruitMove BREAKER = new FruitMove("Awakened: Black Mane Breaker", "[B]", 0, "lucci_breaker",
+        "Awakened: planted with a snarl, the body snaps and tears a burst of pressure through everything within 7 blocks.");
+    public static final FruitMove REVERSAL = new FruitMove("Awakened: Afterimage Reversal", "[N]", 0, "lucci_reversal",
+        "Awakened: one melee blow slipped, an afterimage left behind, and the attacker answered from its side with two Shigan.");
+    public static final FruitMove APEX = new FruitMove("Awakened: Apex Rokuogan", "[M]", 0, "lucci_apex",
+        "Awakened: a short brace and a 10-block lunge; the one caught takes the twelve-punch barrage and a point-blank Rokuogan whose"
+            + " shockwave runs on through whoever stands behind.");
+
+    public static final List<FruitMove> HUMAN = List.of(FORM, SHIGAN, RANKYAKU, SORU, TEKKAI, KAMIE, CROSS);
+    public static final List<FruitMove> HYBRID = List.of(FORM, BARRAGE, RAKE, POUNCE, WHEEL, GUARD, ROKUOGAN);
+    public static final List<FruitMove> AWAKENED = List.of(FORM, RUSH, FANGS, HUNT, BREAKER, REVERSAL, APEX);
+    public static final List<FruitMove> MOVES = List.of(FORM, SHIGAN, RANKYAKU, SORU, TEKKAI, KAMIE, CROSS, BARRAGE, RAKE, POUNCE, WHEEL,
+        GUARD, ROKUOGAN, RUSH, FANGS, HUNT, BREAKER, REVERSAL, APEX);
+
+    /** The six keys' moves of a form, in key order (X, C, V, B, N, M). */
+    public static List<FruitMove> of(int phase) {
+        List<FruitMove> list = LucciForm.awakened(phase) ? AWAKENED : LucciForm.hybrid(phase) ? HYBRID : HUMAN;
+        return list.subList(1, list.size());
+    }
+
+    /** Which of the six keys (0 X to 5 M; -1 none) an ability number is. */
+    public static int key(int ability) {
+        if (ability == SoruKit.N_SLOT) {
+            return 4;
+        }
+        if (ability == SoruKit.M_SLOT) {
+            return 5;
+        }
+        for (int i = 0; i < 4; i++) {
+            if (HUMAN.get(i + 1).slot() == ability) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    @Override
+    public Fruit fruit() {
+        return Fruit.NEKO;
+    }
+
+    @Override
+    public List<FruitMove> moves() {
+        return MOVES;
+    }
+
+    /** {@code kind}: 0 a quick key down, 1 up, 2 the attack button, 3 and 4 the use button. */
+    @Override
+    public void action(ServerPlayer player, int kind, int ability, int flags) {
+        if (kind == 0 && ability == FORM.slot()) {
+            LucciServer.form(player);
+        } else if (kind == 0) {
+            LucciMoves.press(player, key(ability));
+        } else if (kind == 1) {
+            LucciMoves.release(player, key(ability));
+        }
+    }
+
+    @Override
+    public void cancel(ServerPlayer player) {
+        LucciMoves.forget(player);
+        LucciServer.restore(player, true);
+    }
+
+    @Override
+    public void removed(ServerPlayer player) {
+        LucciServer.restore(player, false);
+    }
+
+    @Override
+    public void reset() {
+        LucciMoves.clear();
+    }
+}

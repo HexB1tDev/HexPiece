@@ -76,6 +76,9 @@ public final class FruitRanks {
         if (fruit == Fruit.MOCHI) {
             return Rank.LEGENDARY; // 3.5.5 (the owner: "research katakuris mochi fruit and add it ... Legendary fruit")
         }
+        if (fruit == Fruit.NEKO) {
+            return Rank.LEGENDARY; // 6.2.8: the Neko Neko no Mi, Model: Leopard, a Legendary Zoan (Rob Lucci's)
+        }
         if (fruit == Fruit.USHI) {
             return Rank.UNCOMMON; // 6.2.7: the Ushi Ushi no Mi, Model: Giraffe, an Uncommon Zoan
         }

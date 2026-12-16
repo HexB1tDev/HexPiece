@@ -53,6 +53,11 @@ public final class DragonCamera {
             if (phoenix != null) {
                 return phoenix;
             }
+            // 6.2.8: the leopard's forms seen whole (client/lucci/LucciFx)
+            Vec3 leopard = com.hexhaki.piece.client.lucci.LucciFx.camera(entity, partial);
+            if (leopard != null) {
+                return leopard;
+            }
             // 6.2.7: the giraffe hybrid seen whole (client/ushi/UshiFx)
             Vec3 giraffe = com.hexhaki.piece.client.ushi.UshiFx.camera(entity, partial);
             if (giraffe != null) {

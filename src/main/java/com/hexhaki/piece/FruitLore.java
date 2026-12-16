@@ -68,6 +68,9 @@ public final class FruitLore {
             "Make clothes out of nothing: reinforced garb, plain disguises, and quick changes into anything you look at.")),
         Map.entry("SORU", new Lore("§5", "Paramecia", "Soul-Soul Fruit",
             "Tear the souls out of others and give souls to things: Prometheus the sun and Zeus the thundercloud float at your side.")),
+        Map.entry("NEKO", new Lore("§e", "Zoan", "Cat-Cat Fruit, Model: Leopard",
+            "Become a leopard: a hybrid of man and great cat built for killing, the Six Powers in its limbs and, awakened, a mane of black"
+                + " flame.")),
         Map.entry("USHI", new Lore("§6", "Zoan", "Ox-Ox Fruit, Model: Giraffe",
             "Become a giraffe hybrid: a towering body, a neck swung like a club, a nose fired like a pistol and kicks that cut the air.")),
         Map.entry("NIKA", new Lore("§f", "Mythical Zoan", "Human-Human Fruit, Model: Nika",

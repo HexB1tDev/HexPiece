@@ -1,0 +1,254 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece.server;
+
+import com.hexhaki.fruit.Fruit;
+import com.hexhaki.fruit.FruitData;
+import com.hexhaki.fruit.FruitServer;
+import com.hexhaki.piece.lucci.LucciBodies;
+import com.hexhaki.piece.lucci.LucciForm;
+import com.hexhaki.piece.lucci.LucciRules;
+import com.hexhaki.piece.network.PieceNetwork;
+import com.hexhaki.piece.network.S2CUoFx;
+import com.hexhaki.piece.style.FightSounds;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * The Neko Neko no Mi's forms on the server: Z turns the human into the hybrid, the hybrid into the awakened form (sneaking: back to the
+ * human), the awakened form back into the human, each change timed by lucci/LucciForm (the swell, HexB1tDev's transformation, the way
+ * back). The body takes the form's size and stride from the change on; the sea, death, leaving, sleep or a mount end it at once. Every
+ * client near is told each phase as it begins (S2CUoFx {@link #FORM}: id the phase, ticks into it) and draws it (client/lucci/LucciFx).
+ */
+@Mod.EventBusSubscriber(modid = "hexhaki")
+public final class LucciServer {
+    /** S2CUoFx: a form's phase (id) begun {@code ticks} ago, at the feet (x, y, z); bx 1: with the dust and the sound of the change. */
+    public static final int FORM = 780;
+    /** The stride's own modifier on Forge's step height. */
+    static final UUID STRIDE = UUID.fromString("8a3c51e6-2f97-4d0b-b1c4-6e0f5d29a713");
+
+    static final class State {
+        int phase;
+        long since;
+    }
+
+    private static final Map<UUID, State> FORMS = new HashMap<>();
+    private static final Map<UUID, Long> RESTING = new HashMap<>();
+
+    private LucciServer() {
+    }
+
+    /** The phase {@code player} is in (server side; {@link LucciForm#HUMAN} when none). */
+    public static int phase(Player player) {
+        State s = player == null ? null : FORMS.get(player.m_20148_());
+        return s == null ? LucciForm.HUMAN : s.phase;
+    }
+
+    /** Whether {@code player} is in a form (the change into it and the way back included). */
+    public static boolean out(Player player) {
+        return phase(player) != LucciForm.HUMAN;
+    }
+
+    static long now(ServerPlayer player) {
+        return player.m_9236_().m_46467_();
+    }
+
+    /** Ticks into the phase {@code player} is in. */
+    static long ticks(ServerPlayer player) {
+        State s = FORMS.get(player.m_20148_());
+        return s == null ? 0 : now(player) - s.since;
+    }
+
+    /** Z: the next form, as lucci/LucciRules.form decides it (never in the middle of a change, never twice within FORM_REST). */
+    public static void form(ServerPlayer player) {
+        long now = now(player);
+        Long rest = RESTING.get(player.m_20148_());
+        if (rest != null && now < rest || player.m_5833_()) {
+            return;
+        }
+        int phase = phase(player);
+        int to = LucciRules.form(phase, player.m_6047_(), true);
+        switch (to) {
+            case LucciRules.TO_HYBRID -> {
+                if (player.m_5803_() || player.m_20159_() || FruitServer.inSea(player)) {
+                    return;
+                }
+                if (!room(player, false)) {
+                    player.m_5661_(net.minecraft.network.chat.Component.m_237113_("§7There is no room here for the leopard's body."), true);
+                    return;
+                }
+                enter(player, LucciForm.SHIFT, true);
+            }
+            case LucciRules.TO_AWAKENED -> {
+                if (!room(player, true)) {
+                    player.m_5661_(net.minecraft.network.chat.Component.m_237113_("§7There is no room here for the awakened leopard."), true);
+                    return;
+                }
+                enter(player, LucciForm.AWAKENING, true);
+            }
+            case LucciRules.TO_HUMAN -> enter(player, phase == LucciForm.AWAKENED ? LucciForm.REVERT_AWAKENED : LucciForm.REVERT_HYBRID, true);
+            default -> {
+                return;
+            }
+        }
+        RESTING.put(player.m_20148_(), now + LucciRules.FORM_REST);
+    }
+
+    /** Whether the form's body fits where the player stands. */
+    static boolean room(ServerPlayer player, boolean awakened) {
+        Vec3 feet = player.m_20182_();
+        double half = LucciRules.width(awakened) * 0.5;
+        AABB body = new AABB(feet.f_82479_ - half, feet.f_82480_, feet.f_82481_ - half, feet.f_82479_ + half,
+            feet.f_82480_ + LucciRules.height(awakened), feet.f_82481_ + half);
+        return player.m_9236_().m_45756_(player, body.m_82400_(-1.0E-3));
+    }
+
+    /** {@code player} into {@code phase} now: the moves under way dropped, the body resized, every client told. */
+    static void enter(ServerPlayer player, int phase, boolean change) {
+        LucciMoves.forget(player);
+        if (phase == LucciForm.HUMAN) {
+            FORMS.remove(player.m_20148_());
+        } else {
+            State s = FORMS.computeIfAbsent(player.m_20148_(), k -> new State());
+            s.phase = phase;
+            s.since = now(player);
+        }
+        refresh(player, phase);
+        Vec3 feet = player.m_20182_();
+        PieceNetwork.around(player, new S2CUoFx(FORM, phase, player.m_19879_(), feet.f_82479_, feet.f_82480_, feet.f_82481_, 0, 0, 0,
+            change ? 1 : 0, 0, 0, 0, 0));
+        if (change) {
+            boolean going = phase == LucciForm.SHIFT || phase == LucciForm.AWAKENING;
+            ItoMoves.sound(player, feet, FightSounds.SHAVE, 0.9F, going ? 0.75F : 1.1F);
+            ItoMoves.sound(player, feet, FightSounds.WHOOSH_HEAVY, 0.8F, phase == LucciForm.AWAKENING ? 0.55F : 0.8F);
+            ItoMoves.lightning(player, feet.m_82520_(0.0, 1.5, 0.0)); // the Conqueror's lightning off the change (Haki, Ryou)
+        }
+    }
+
+    /** Back to the human at once (the fruit gone, death, the sea, leaving); {@code puff}: seen and heard. */
+    public static void restore(ServerPlayer player, boolean puff) {
+        if (!FORMS.containsKey(player.m_20148_())) {
+            return;
+        }
+        RESTING.put(player.m_20148_(), now(player) + LucciRules.FORM_REST);
+        enter(player, LucciForm.HUMAN, puff);
+    }
+
+    /** The body's size and stride made the phase's (the server's own list first: the size event reads it). */
+    static void refresh(ServerPlayer player, int phase) {
+        ProgressServer.modifier(player, net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), STRIDE, "Neko Neko stride",
+            phase == LucciForm.HUMAN ? 0.0 : LucciRules.STEP);
+        ((Entity) player).m_6210_();
+    }
+
+    /** The size of a player in a form (both sides: the server's list here, a client's in lucci/LucciBodies). Sleeping keeps the bed's. */
+    @SubscribeEvent
+    public static void size(EntityEvent.Size event) {
+        try {
+            Entity entity = event.getEntity();
+            if (!(entity instanceof Player player) || player.m_9236_() == null || player.m_5803_()) {
+                return;
+            }
+            int phase = player.m_9236_().f_46443_ ? LucciBodies.client(player.m_19879_()) : phase(player);
+            float[] size = LucciBodies.size(phase);
+            if (size[0] > 0.0F) {
+                event.setNewSize(EntityDimensions.m_20395_(size[0], size[1]), false);
+                event.setNewEyeHeight(size[2]);
+            }
+        } catch (RuntimeException failure) {
+            // a body is never left without a size: the game's own
+        }
+    }
+
+    @SubscribeEvent
+    public static void tick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
+            return;
+        }
+        State s = FORMS.get(player.m_20148_());
+        if (s == null) {
+            LucciMoves.tick(player);
+            return;
+        }
+        if (!player.m_6084_() || FruitData.fruit(player) != Fruit.NEKO || player.m_5803_() || player.m_20159_()) {
+            restore(player, player.m_6084_());
+            return;
+        }
+        if (FruitServer.inSea(player)) {
+            restore(player, true); // the sea takes the fruit's power, and the form with it
+            return;
+        }
+        int length = LucciForm.length(s.phase);
+        if (length > 0 && now(player) - s.since >= length) {
+            int next = LucciForm.next(s.phase);
+            if (next == LucciForm.HUMAN) {
+                RESTING.put(player.m_20148_(), now(player) + LucciRules.FORM_REST);
+            }
+            enter(player, next, false);
+        }
+        LucciMoves.tick(player);
+    }
+
+    @SubscribeEvent
+    public static void died(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            restore(player, false);
+        }
+    }
+
+    @SubscribeEvent
+    public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            restore(player, false);
+            RESTING.remove(player.m_20148_());
+            LucciMoves.gone(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void changedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            restore(player, false);
+        }
+    }
+
+    /** A player who starts seeing someone in a form sees it (and sizes it) too, as far into its phase as it is. */
+    @SubscribeEvent
+    public static void startTracking(PlayerEvent.StartTracking event) {
+        if (event.getTarget() instanceof ServerPlayer target && event.getEntity() instanceof ServerPlayer viewer) {
+            State s = FORMS.get(target.m_20148_());
+            if (s != null) {
+                int ticks = (int) Math.min(Integer.MAX_VALUE, now(target) - s.since);
+                PieceNetwork.sendTo(viewer, new S2CUoFx(FORM, s.phase, target.m_19879_(), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ticks));
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void stopping(ServerStoppingEvent event) {
+        FORMS.clear();
+        RESTING.clear();
+    }
+}

@@ -53,7 +53,8 @@ public final class Transformed {
      */
     public static boolean zoan(ServerPlayer player) {
         return transformed(player) || PhoenixServer.phase(player) != com.hexhaki.piece.phoenix.PhoenixForm.HUMAN
-            || UshiServer.hybrid(player); // 6.2.7: the giraffe hybrid
+            || UshiServer.hybrid(player) // 6.2.7: the giraffe hybrid
+            || LucciServer.out(player); // 6.2.8: the leopard's forms
     }
 
     /**
