@@ -1,0 +1,153 @@
+# kit	move	key	category	damage	hits	cooldown_s	range	crowd_control	clash	note
+# damage: what one target takes from one use at full strength (all hits; a charge at full); 0: no direct damage. category: M1 QUICK SIG HEAVY ULT UTIL.
+Gura	Kaishin (tap)	RMB	QUICK	5	1	0.8	14 cone	knockback	-	a shock cone thrown on a tap
+Gura	Kaishin (charged)	RMB hold	SIG	16	1	5	24 cone	knockdown at full charge	-	reach and the ground torn up grow with the charge
+Gura	Shima Yurashi	Z hold	HEAVY	22	11	7	24 round	stagger each second, knockdown at the end	-	slow to build; everyone near stays in it
+Gura	Kabutowari	X	SIG	12	1	6	leap to target	slam, crater throws others	melee	a leap the target can step out of
+Gura	Tsunami	C	HEAVY	12	3	12	wide waves	carried, slammed	-	only near open water
+Gura	Gekishin	V hold	HEAVY	22	1	9	lunge	thrown through walls	melee	point-blank; a charge to read
+Gura	Splitter	B	SIG	12	1	7	long line	split aside	-	a vertical blade along the aim
+Gura	Island Breaker	N hold	ULT	18	1	300	huge cone	knockdown (stun with Ryou)	-	only fires fully charged
+Hie	Partisan	RMB	QUICK	6	1	0.7	projectile	-	flight	spears of ice
+Hie	Ice Time	Z	SIG	9	2	6	short	freeze	-	the freeze goes through the crowd-control ladder
+Hie	Ice Ball	X	SIG	6	1	8	projectile	encased	-	-
+Hie	Pheasant Beak	C	SIG	15	2	7	projectile	-	-	a bird of ice that bursts
+Hie	Ice Age	V	HEAVY	6	1	10	12 round	freeze field	-	control over damage
+Hie	Ice Road	B hold	SIG	12	1	7	skate line	launch	melee	the skate ends in a blow
+Hie	Ice Glove	N	SIG	14	1	12	melee	-	melee	+7 to those beside the target
+Magu	Dai Funka (tap)	RMB	QUICK	6	1	0.7	projectile	burning	flight	-
+Magu	Dai Funka (giant)	RMB hold	SIG	14	1	7	projectile	burning	flight	-
+Magu	Meigo	Z	SIG	13	1	7	lunge	burning	melee	+5 to +7 splash
+Magu	Ryusei Kazan	X hold	HEAVY	24	4	4	rain area	burning	-	a rain of magma fists; about four land on one target
+Magu	Inugami Guren	C	SIG	12	4	10	hound path	burning	-	a hound that bites and burns
+Magu	Bakuretsu Kazan	V	HEAVY	20	10	12	eruption round	burning, launched	-	the ground erupts round the user
+Magu	Magma Flow	B	QUICK	6	1	8	flow line	burning	-	-
+Pika	Laser (tap)	RMB	QUICK	4	1	0.5	70 line	-	-	-
+Pika	Laser (charged)	RMB hold	SIG	26	2	4	90 line	-	-	beam and its burst at full charge
+Pika	Yata no Kagami	Z hold	SIG	9	1	4	light travel	ragdolled 5 s (crowd-control ladder)	-	teleport kick
+Pika	Yasakani no Magatama	X hold	HEAVY	22	11	6.8	cone volley	-	-	a volley of light beads
+Pika	Ama no Murakumo	C	SIG	12	2	4	26 lunge	-	melee	-
+Pika	Speed of Light Kick	V hold	HEAVY	16	1	8	45 dash	thrown	melee	-
+Pika	Yasakani: Clones	B	HEAVY	17.5	7	15	clones	-	-	seven clones strike
+Uo	Air Pressure	X	QUICK	8	1	3	projectile	knockback	-	-
+Uo	Blast Breath	C	SIG	12	4	5	beam	burning	-	the human form's beam
+Uo	Wind Force	V	UTIL	0	0	10	gust	pushed	-	-
+Uo	Dragon Embers	B	HEAVY	21	3	12	rain area	burning	-	-
+Uo	Dragon: Fire Breath	LMB hold	SIG	16	4	4	cone	burning	-	-
+Uo	Dragon: Charged Blast	X hold	ULT	470	30	8	160 beam	burning, knockback	-	PROBLEM: hits every 4 ticks for 3.5 s, bursts every 6
+Uo	Dragon: Gigantic Bite	-	HEAVY	20	1	5	melee	-	melee	-
+Noro	Noroma Photon	RMB	UTIL	0	0	0.8	beam	slowed (ladder)	-	control only
+Noro	Noroma Spread	Z hold	UTIL	0	0	3	cone	slowed	-	control only
+Noro	Noroma Mirror	X	UTIL	0	0	12	reflect	reflected beams slow	-	-
+Noro	Time's Up	C	UTIL	0	0	5	-	slowed bodies released	-	-
+Noro	Slow Field	V	UTIL	0	0	20	field	slowed	-	-
+Supa	Flying Slash	RMB	QUICK	4	1	0.8	projectile	-	flight	charged: up to 3.5 s cooldown
+Supa	Atomic Spar	Z	SIG	10	1	6	projectile	-	flight	-
+Supa	Spiral Hollow	X	SIG	12	3	8	drill	-	melee	-
+Supa	Atomic Spurt	C	SIG	10	2	11	dash	-	melee	-
+Supa	Spider	V	UTIL	3	1	18	blocks	hardened body	-	a defence
+Supa	Sparkling Daisy	B	SIG	14	1	9	lunge	-	melee	-
+Supa	Spar Break	N	HEAVY	15	3	11	round	thrown	-	-
+Horo	Negative Hollow	RMB	UTIL	0	0	1.2	ghosts	despair (ladder)	-	control only
+Horo	Mini Hollow	Z	SIG	12	2	10	ghosts	-	-	about two of the ghosts reach one target
+Horo	Toku Hollow	X	HEAVY	14	1	15	6 burst	-	-	-
+Horo	Astral Projection	C	UTIL	0	0	20	-	-	-	scouting
+Horo	Ghost Network	V	UTIL	0	0	45	-	-	-	-
+Ito	Tamaito	RMB	QUICK	8	2	0.9	projectile	-	flight	-
+Ito	Goshikito	Z	SIG	12	1	8	5 lines	-	-	-
+Ito	Overheat	X hold	SIG	14	3	7	whip	burning	-	-
+Ito	Parasite	C	UTIL	0	0	15	puppet	puppeted 5 s (ladder)	-	control only
+Ito	Spider's Web	V	UTIL	0	0	12	web	held (ladder)	-	-
+Ito	Black Knight	B	HEAVY	40	8	36	summon	-	-	a knight that fights for 30 s; summon hits carry no Haki
+Ito	Birdcage	N hold	ULT	34	5	60	cage	caged	-	the cage closes over 45 s
+Ito	Awakening	M	ULT	40	8	30	field	-	-	spikes and tentacles over the field's life
+Mochi	Grilled Mochi	Z hold	SIG	10	1	8	projectile	-	flight	-
+Mochi	Mochi Muddle	X	SIG	7	1	12	round	stuck	-	-
+Mochi	Lotus Mochi Combo	C	HEAVY	21	3	12	grab	grabbed (ladder)	-	-
+Mochi	Chestnut Mochi	V	SIG	11	10	13	trap	-	-	-
+Mochi	Mochi Anemone	B hold	SIG	11	5	7	spikes	-	-	-
+Mochi	Buzz Cut Mochi	N	ULT	28	2	300	ball	carried	-	-
+Mochi	Awakening	M	UTIL	0	0	2	-	-	-	the awakened kit
+Mochi	Grilled Lance	Z hold	HEAVY	26	3	11	projectile	-	flight	-
+Mochi	Elastic Lasso	X	SIG	9.5	2	10	lasso	pulled (ladder)	-	-
+Mochi	Oblivion	C	HEAVY	18	2	13	grab	grabbed (ladder)	-	-
+Mochi	Power Mochi	V	UTIL	6	1	30	melee	-	melee	a strength buff
+Mochi	Blazing Storm	B	HEAVY	26	12	20	storm	-	-	-
+Mochi	Scorching Buzz Cut	N hold	ULT	55	8	300	ball	carried	-	PROBLEM: 26 slam and a 16 blast over the ball's blows
+Soru	Fire Breath	LMB hold	SIG	15	5	3	cone	burning	-	-
+Soru	Thunder Barrage	RMB	SIG	16	4	5	bolts	-	-	-
+Soru	Soul Pocus	Z	UTIL	1	1	15	-	lifespan taken	-	-
+Soru	Heavenly Fire	V	HEAVY	54	18	20	7 burst, 6 burning ground	burning	-	PROBLEM: 20 and a burning ground for 8.5 s
+Soru	Heavenly Feuer Blitz	N	HEAVY	23	5	18	bolts	-	-	-
+Soru	Thundercloud Rider	B	UTIL	5	1	1.5	ride	-	-	-
+Soru	Napoleon	X	SIG	12	2	7	blade	-	melee	the sword's own cuts
+Soru	Ikoku Sovereignty	C	SIG	16	1	7	thrust	-	melee	-
+Soru	Maser Cannon	M	ULT	190	16	45	64 beam	burning	-	PROBLEM: 9 every 4 ticks, a 50 impact, splashes
+Phoenix	Phoenix Bullets	X	QUICK	6	6	7	cone	burning	-	-
+Phoenix	Blue Flames	C	SIG	14	10	12	15 vortex	dragged	-	-
+Phoenix	Majestic Kick	X	HEAVY	15	1	15	24 lock-on	knockdown 2.5 s (ladder)	-	cutscene
+Phoenix	Flame Rush	LMB	M1	3	1	0.3	5 dash	-	melee	-
+Phoenix	Blue Tornado	X hold	HEAVY	16	10	20	tornado	lifted	-	-
+Phoenix	Morning Sun	C hold	ULT	28	1	25	burst	burning ground	-	-
+Phoenix	Majestic Kick (full)	V	HEAVY	22	1	17	24 lock-on	knockdown (ladder)	-	cutscene
+Lucci	Shigan	X	QUICK	6.5	1	4	melee	-	melee	-
+Lucci	Rankyaku	C	SIG	9	1	7	projectile	-	flight	-
+Lucci	Soru	V	UTIL	0	0	8	dash	-	-	-
+Lucci	Tekkai Breaker	B	SIG	7	1	11	round	-	-	-
+Lucci	Kami-e Counter	N	SIG	8	1	13	counter	-	melee	-
+Lucci	Rankyaku: Cross Cut	M	HEAVY	24	2	42	projectile	-	flight	-
+Lucci	Leopard Barrage	X	SIG	16	5	8	melee	-	melee	-
+Lucci	Rankyaku: Rake	C	SIG	10	1	9	projectile	-	flight	-
+Lucci	Predatory Pounce	V	HEAVY	11	1	14	leap	pinned (ladder)	melee	-
+Lucci	Fang Wheel	B	SIG	14	6	11	melee	-	melee	-
+Lucci	Iron Guard	N	UTIL	0	0	14	-	-	-	a defence
+Lucci	Rokuogan	M	ULT	22	1	48	cone	thrown	-	-
+Lucci	Six Styles	LMB	M1	2.5	1	0.4	melee	-	melee	five-blow chain
+Lucci	Finger Pistol Barrage	X hold	HEAVY	26	20	12	melee	dragged	melee	-
+Lucci	Sonic Kick	C	SIG	12	1	9	34 projectile	thrown	flight	+9 burst to others
+Lucci	Infinity Drive	V	HEAVY	35	18	30	26 lock-on	held (cutscene)	-	-
+Lucci	Heaven's Demise	B	ULT	58.5	30	120	26 lock-on	held, ragdolled	-	the cutscene's whole damage
+Ushi	Shigan	X	QUICK	6	1	4	melee	-	melee	-
+Ushi	Rankyaku	C	SIG	8	1	7	projectile	-	flight	-
+Ushi	Soru	V	UTIL	0	0	6	dash	-	-	-
+Ushi	One-Two	X	SIG	11	2	8	melee	-	melee	-
+Ushi	Bigan	C	SIG	12	1	6	melee	thrown	melee	-
+Ushi	Sweep	V	HEAVY	10	1	9	round	thrown	melee	-
+Ushi	Sky Slicer	B	HEAVY	11	1	10	projectile	-	flight	-
+Ushi	Axe	N	HEAVY	15	1	13	melee	-	melee	-
+Bane	Spring Punch	Z	SIG	7	1	5	melee	thrown	melee	-
+Bane	Spring Jump	X	UTIL	0	0	7	-	-	-	mobility
+Bane	Spring Hopper	C	SIG	12	3	13	hops	-	-	-
+Bane	Spring Cannon	V	HEAVY	10	1	15	dash	thrown	melee	-
+Beri	Body Separation	Z	UTIL	0	0	20	-	-	-	-
+Beri	Scatter Dodge	X	UTIL	0	0	6	-	-	-	-
+Beri	Sphere Strike	C	SIG	6	1	8	spheres	-	-	-
+Bomu	Explosive Punch	Z	SIG	8	2	6	melee	-	melee	-
+Bomu	Bomb Shot	X	SIG	7	1	7	projectile	-	-	-
+Bomu	Explosive Propulsion	C	UTIL	0	0	8	-	-	-	mobility
+Bomu	Full Body Detonation	V	HEAVY	12	1	20	round	-	-	-
+Fuku	Protective Clothing	Z	UTIL	0	0	30	-	-	-	-
+Fuku	Disguise	X	UTIL	0	0	45	-	-	-	-
+Fuku	Quick Change	C	UTIL	0	0	5	-	-	-	-
+Kiro	Lightweight	Z	UTIL	0	0	20	-	-	-	-
+Kiro	Heavy Body	X	UTIL	0	0	25	-	-	-	-
+Kiro	10,000 Kilo Press	C	SIG	8	1	12	drop	-	-	-
+Kuku	Food Conversion	Z	UTIL	0	0	3	-	-	-	-
+Kuku	Emergency Meal	X	UTIL	0	0	30	-	-	-	healing
+Kuku	Quick Feast	C	UTIL	0	0	45	-	-	-	healing
+Shari	Wheel Drive	Z	UTIL	0	0	18	-	-	-	mobility
+Shari	Wheel Strike	X	SIG	6	1	5	projectile	-	-	-
+Shari	Wheel Charge	C	SIG	7	1	10	dash	thrown	melee	-
+Sube	Slipstream	Z	UTIL	0	0	6	-	-	-	mobility
+Sube	Slippery Defense	X	UTIL	0	0	20	-	-	-	defence
+Sube	Sliding Kick	C	SIG	6	1	8	slide	thrown	melee	-
+Nika	Gomu blows	LMB	M1	2.5	1	0.4	melee	-	melee	-
+Nika	Dawn Whip	-	HEAVY	16	1	10	sweep	carried	melee	-
+Black Leg	Kicks	LMB	M1	3.3	1	0.5	melee	burning	melee	x1.3 blows, burning
+Six Powers	Storm Leg	-	SIG	9	1	7	projectile	-	flight	-
+Iron Fist	Love Fist	-	SIG	8	1	8	melee	-	melee	6.5 without Armament
+Iron Fist	Crusher	-	HEAVY	26	1	14	melee	launched	melee	20 without Ryou
+Iron Fist	Blue Hole	-	HEAVY	36	2	16	melee	stunned 4 s (ladder)	melee	uppercut and slam
+Iron Fist	Galaxy Divide	-	ULT	26	1	40	beam	split	melee	-
+Iron Fist	Galaxy Infinitum	-	ULT	46	11	45	melee	held	melee	ten blows and a finish
+Swordsman	Iai	-	HEAVY	26	1	8	slash	stunned 1.2 s	melee	10 to 26 with the hold

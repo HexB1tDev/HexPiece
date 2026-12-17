@@ -44,6 +44,7 @@ public final class BattleTests {
         guard();
         doors();
         observation();
+        burst();
         Check.done("BattleTests");
     }
 
@@ -420,5 +421,83 @@ public final class BattleTests {
         String obs = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/ObservationServer.java"));
         Check.that(obs.contains("PvpRules.dodge(") && obs.contains("PvpRules.dodgePaid(") && obs.contains("SAME_BLOW"),
             "the dodge reads the cap and the cost; one blow's other hits in the same moment cost nothing more");
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the burst limit
+
+    /** A timeline of {tick, damage} hits from one attacker on one target of {@code health}: what counts in all. */
+    static double dealt(PvpRules.Burst b, double health, double[][] hits) {
+        double pool = 0.0;
+        double last = 0.0;
+        double total = 0.0;
+        for (double[] h : hits) {
+            pool = PvpRules.drain(b, pool, h[0] - last);
+            last = h[0];
+            double[] r = PvpRules.burst(b, pool, h[1], health);
+            total += r[0];
+            pool = r[1];
+        }
+        return total;
+    }
+
+    /** Section 11: no persistent beam, explosion chain or stack of ultimates fells a player in a moment; an ordinary exchange is untouched. */
+    static void burst() throws Exception {
+        PvpRules.Burst b = PvpRules.Burst.DEFAULT;
+        double health = 45.0;
+        // an ordinary exchange: a five-blow combo and two skills over six seconds, every point of it counted
+        double[][] duel = {{0, 1}, {6, 1}, {12, 1}, {18, 1}, {24, 1.5}, {60, 4}, {120, 4.5}};
+        Check.near(dealt(b, health, duel), 14.0, 1e-9, "an ordinary exchange is not limited at all");
+        // an ultimate worth 30% of the target and a combo after it: kept almost whole
+        double[][] ult = {{0, 13.5}, {10, 1}, {16, 1}, {22, 1}, {28, 1}, {34, 1.5}};
+        Check.that(dealt(b, health, ult) > 0.97 * 19.0, "an ultimate and a combo after it count in full: " + dealt(b, health, ult));
+        // Maser Cannon's raw timeline (9 every 4 ticks for 40 ticks, 10 every 8, the 50 of its impact at the end) on one target
+        java.util.List<double[]> maser = new java.util.ArrayList<>();
+        for (int t = 0; t < 40; t += 4) {
+            maser.add(new double[] {t, 9});
+        }
+        for (int t = 0; t < 40; t += 8) {
+            maser.add(new double[] {t + 0.5, 10});
+        }
+        maser.add(new double[] {40, 50});
+        maser.sort((x, y) -> Double.compare(x[0], y[0]));
+        double m = dealt(b, health, maser.toArray(new double[0][]));
+        Check.that(m < health && m > 0.6 * health, "a full Maser Cannon (190 raw) is devastating but never a one-shot from full health: " + m);
+        // the dragon's charged beam held on a target: 12 every 4 ticks for 70 ticks and the explosions at its end
+        java.util.List<double[]> beam = new java.util.ArrayList<>();
+        for (int t = 0; t < 70; t += 4) {
+            beam.add(new double[] {t, 12});
+        }
+        for (int t = 0; t < 70; t += 6) {
+            beam.add(new double[] {t + 0.5, 14.4});
+        }
+        beam.add(new double[] {70, 48});
+        beam.sort((x, y) -> Double.compare(x[0], y[0]));
+        double[][] whole = beam.toArray(new double[0][]);
+        double[][] first = java.util.Arrays.stream(whole).filter(h -> h[0] < 30).toArray(double[][]::new);
+        double d = dealt(b, health, first);
+        Check.that(d < 0.9 * health, "the dragon's full beam (about 470 raw) leaves a player at full health standing after its first 1.5 seconds,"
+            + " time to get out of it: " + d);
+        Check.that(dealt(b, health, whole) < 1.2 * health, "and needs nearly all of it held on the target to fell one from full: "
+            + dealt(b, health, whole));
+        // a long fair duel: 2.5 a second for 40 seconds, all but a sliver of it counted
+        double[][] fair = new double[40][];
+        for (int i = 0; i < 40; i++) {
+            fair[i] = new double[] {i * 20, 2.5};
+        }
+        Check.that(dealt(b, health, fair) > 0.98 * 100.0, "a long fair duel is untouched: " + dealt(b, health, fair));
+        // staying in it still kills: the same beam kept up for ten seconds
+        java.util.List<double[]> held = new java.util.ArrayList<>();
+        for (int t = 0; t < 200; t += 4) {
+            held.add(new double[] {t, 12});
+        }
+        Check.that(dealt(b, health, held.toArray(new double[0][])) > health, "a target that stays in a beam still falls");
+        // the pool drains: the same ultimate four drain times later counts in full again
+        double[] r = PvpRules.burst(b, 0.0, 40.0, health);
+        double later = PvpRules.drain(b, r[1], b.tau() * 4.0);
+        Check.near(PvpRules.burst(b, later, 5.0, health)[0], 5.0, 1e-9, "the pool drains back to nothing between fights");
+        Check.that(PvpRules.burstShare(b, b.hard() + 1.0) == b.floor() && PvpRules.burstShare(b, 0.0) == 1.0, "the share runs from all to its floor");
+        String pvp = Files.readString(Path.of(SRC + "server/PvpDamage.java"));
+        Check.that(pvp.contains("event.setAmount(burst(p.attacker(), target, event.getAmount()));"),
+            "the limit is laid on a PvP hit's final damage only (after armour), never on PvE");
     }
 }

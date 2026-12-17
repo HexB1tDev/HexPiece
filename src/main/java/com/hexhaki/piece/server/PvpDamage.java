@@ -65,8 +65,12 @@ public final class PvpDamage {
     record Resolved(ServerPlayer attacker, PvpRules.Kind kind) {
     }
 
-    /** A PvP hit on its way to armour: its source, what reached armour, the absorption the target had. */
-    record Pending(DamageSource source, float reached, float absorption) {
+    /** A PvP hit on its way to armour: its source, its attacker, what reached armour, the absorption the target had. */
+    record Pending(DamageSource source, ServerPlayer attacker, float reached, float absorption) {
+    }
+
+    /** One attacker's burst pool on one target: how full it was (health points) and when. */
+    record Pool(double damage, long at) {
     }
 
     /** The hurt events being resolved now (an event is resolved once). */
@@ -75,6 +79,8 @@ public final class PvpDamage {
     private static final Map<Integer, Pending> PENDING = new HashMap<>();
     /** The damage sources of fighting styles, swords and weapons, and the mastery factor already in their damage. */
     private static final Map<DamageSource, Float> STYLE = new WeakHashMap<>();
+    /** The burst pools (pvp/PvpRules.burst), by attacker and target. */
+    private static final Map<UUID, Map<UUID, Pool>> POOLS = new HashMap<>();
     /** Each player's last PvP hit taken: by whom and when (a burn or chill after it is that player's). */
     private static final Map<UUID, Object[]> LAST = new HashMap<>();
 
@@ -291,7 +297,7 @@ public final class PvpDamage {
             return;
         }
         LivingEntity target = event.getEntity();
-        PENDING.put(target.m_19879_(), new Pending(event.getSource(), event.getAmount(), target.m_6103_()));
+        PENDING.put(target.m_19879_(), new Pending(event.getSource(), r.attacker(), event.getAmount(), target.m_6103_()));
     }
 
     /** Armour's share capped for a PvP hit (before the original's rubber body and last stand). */
@@ -311,6 +317,33 @@ public final class PvpDamage {
         if (least > through) {
             event.setAmount(event.getAmount() + (least - through));
         }
+        event.setAmount(burst(p.attacker(), target, event.getAmount()));
+    }
+
+    static PvpRules.Burst burstCurve() {
+        PvpRules.Burst d = PvpRules.Burst.DEFAULT;
+        return new PvpRules.Burst(PieceConfig.get(PieceConfig.PVP_BURST_SOFT, d.soft()), PieceConfig.get(PieceConfig.PVP_BURST_HARD, d.hard()),
+            PieceConfig.get(PieceConfig.PVP_BURST_FLOOR, d.floor()), PieceConfig.get(PieceConfig.PVP_BURST_TICKS, d.tau()));
+    }
+
+    /**
+     * The burst limit on a PvP hit's final damage {@code amount} (pvp/PvpRules.burst): counted into {@code attacker}'s pool on
+     * {@code target}, drained by the time since its last hit. Returns what is dealt.
+     */
+    static float burst(ServerPlayer attacker, LivingEntity target, float amount) {
+        PvpRules.Burst b = burstCurve();
+        if (attacker == null || amount <= 0.0F || b.tau() <= 0.0) {
+            return amount;
+        }
+        long now = target.m_9236_().m_46467_();
+        Map<UUID, Pool> mine = POOLS.computeIfAbsent(attacker.m_20148_(), k -> new HashMap<>());
+        Pool was = mine.get(target.m_20148_());
+        double pool = was == null ? 0.0 : PvpRules.drain(b, was.damage(), now - was.at());
+        double[] r = PvpRules.burst(b, pool, amount, target.m_21233_());
+        double keep = Math.max(200.0, b.tau() * 8.0);
+        mine.values().removeIf(old -> now - old.at() > keep); // a pool untouched for many drain times is empty
+        mine.put(target.m_20148_(), new Pool(r[1], now));
+        return (float) r[0];
     }
 
     /** A hit cancelled after it was resolved, or one that never reached its damage: nothing kept past the tick. */
@@ -324,6 +357,11 @@ public final class PvpDamage {
 
     @SubscribeEvent
     public static void pvpLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        LAST.remove(event.getEntity().m_20148_());
+        UUID id = event.getEntity().m_20148_();
+        LAST.remove(id);
+        POOLS.remove(id);
+        for (Map<UUID, Pool> mine : POOLS.values()) {
+            mine.remove(id);
+        }
     }
 }

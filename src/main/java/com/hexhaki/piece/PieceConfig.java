@@ -62,6 +62,10 @@ public final class PieceConfig {
     public static final Supplier<Double> PVP_ARMOR_FLOOR;
     public static final Supplier<Double> PVP_SCALE;
     public static final Supplier<Double> PVP_DOT_WINDOW;
+    public static final Supplier<Double> PVP_BURST_SOFT;
+    public static final Supplier<Double> PVP_BURST_HARD;
+    public static final Supplier<Double> PVP_BURST_FLOOR;
+    public static final Supplier<Double> PVP_BURST_TICKS;
     /** The Will of Battle: the shared hard-control resistance (pvp/CrowdRules.Config; server/CrowdControl). */
     public static final Supplier<Boolean> CC_ON;
     public static final Supplier<Double> CC_SECOND;
@@ -140,6 +144,13 @@ public final class PieceConfig {
         PVP_SCALE = b.comment("Every PvP hit's damage multiplied by this.").defineInRange("scale", pc.scale(), 0.05, 10);
         PVP_DOT_WINDOW = b.comment("Ticks after a player's hit during which a burn or chill on the target is still that player's.")
             .defineInRange("burnWindowTicks", 160.0, 0, 1200);
+        com.hexhaki.piece.pvp.PvpRules.Burst pb = com.hexhaki.piece.pvp.PvpRules.Burst.DEFAULT;
+        PVP_BURST_SOFT = b.comment("The burst limit: what one player deals another in a short time counts in full up to this share of the"
+            + " target's maximum health ...").defineInRange("burstSoft", pb.soft(), 0, 10);
+        PVP_BURST_HARD = b.comment("... less and less from there to this share ...").defineInRange("burstHard", pb.hard(), 0, 10);
+        PVP_BURST_FLOOR = b.comment("... and only this share of it past that.").defineInRange("burstFloor", pb.floor(), 0, 1);
+        PVP_BURST_TICKS = b.comment("Ticks for the burst pool to drain to about a third (0: no burst limit).")
+            .defineInRange("burstDrainTicks", pb.tau(), 0, 2400);
         b.pop();
         b.push("crowdControl");
         com.hexhaki.piece.pvp.CrowdRules.Config cc = com.hexhaki.piece.pvp.CrowdRules.Config.DEFAULT;

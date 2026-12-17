@@ -103,6 +103,57 @@ public final class PvpRules {
         };
     }
 
+    // ------------------------------------------------------------------------------------------------------ the burst limit
+
+    /**
+     * The burst limit (THE WILL OF BATTLE, section 11): what one player deals another is kept in a pool that drains away with time
+     * ({@code tau} ticks: the time it takes to drain to about a third). Damage counts in full while that pool is under {@code soft} of
+     * the target's maximum health, less and less from there to {@code hard}, and only {@code floor} of it past that. Nothing changes for
+     * an ordinary exchange of blows; a persistent beam, a chain of explosions or a stack of ultimates can no longer take a player from
+     * full health in a moment, yet a target that stays in it still falls. Only PvP hits enter it.
+     */
+    public record Burst(double soft, double hard, double floor, double tau) {
+        public static final Burst DEFAULT = new Burst(0.45, 0.7, 0.04, 160.0);
+    }
+
+    /** What is left of a burst pool {@code pool} after {@code ticks}. */
+    public static double drain(Burst b, double pool, double ticks) {
+        return ticks <= 0.0 || b.tau() <= 0.0 ? pool : pool * Math.exp(-ticks / b.tau());
+    }
+
+    /** The share of damage that counts with the pool at {@code pool} (a share of the target's maximum health). */
+    public static double burstShare(Burst b, double pool) {
+        if (pool <= b.soft()) {
+            return 1.0;
+        }
+        if (pool >= b.hard() || b.hard() <= b.soft()) {
+            return b.floor();
+        }
+        double u = (pool - b.soft()) / (b.hard() - b.soft());
+        return 1.0 + (b.floor() - 1.0) * u;
+    }
+
+    /**
+     * What counts of {@code amount} dealt into a pool already at {@code pool} (both in health points), on a target of {@code maxHealth}:
+     * the share applied a little at a time as the pool fills ({0: the damage counted, 1: the pool after it}).
+     */
+    public static double[] burst(Burst b, double pool, double amount, double maxHealth) {
+        double health = Math.max(1.0, maxHealth);
+        double p = Math.max(0.0, pool);
+        double left = Math.max(0.0, amount);
+        double dealt = 0.0;
+        int steps = 24;
+        double step = left / steps;
+        for (int i = 0; i < steps && left > 1.0E-9; i++) {
+            double part = Math.min(step, left);
+            double counted = part * burstShare(b, p / health);
+            dealt += counted;
+            p += counted;
+            left -= part;
+        }
+        return new double[] {dealt, p};
+    }
+
     // ------------------------------------------------------------------------------------------------------ Observation in PvP
 
     /**
