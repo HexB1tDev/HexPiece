@@ -17,19 +17,62 @@ package com.hexhaki.piece.haki;
  * collision, the two held in one spherical bubble whose wind blasts away anything coming near its skin, then a contest of wills; the
  * winner sends the loser flying.
  *
- * <p>6.2.6 (THE WILL OF BATTLE, stage 6): the contest is no longer M1 tapping (it rewarded clicking speed, autoclickers and hardware) but
- * the Battle of Wills, a timing contest ({@link BattleOfWills}): {@link BattleOfWills#OPPORTUNITIES} timing opportunities after the
- * {@link #INTRO}, one attempt each, server-timed. Hostile parties only ({@link #begins}); the aftermath bounded in PvP
- * ({@link #loserStun}: the loser is up within {@link #PVP_STUN} ticks, then protected from the winner's follow-ups {@link #PROTECT}
- * ticks); a draw throws both apart ({@link #DRAW_SPEED}) and fells neither.
+ * <p>The contest is a tug of M1 taps: {@code v} from -1 (B's colour all the way to A: B wins) to 1 (A's to B: A wins), 0 at the start.
+ * Each of A's taps pushes it {@link #TAP} times A's {@link #weight}, each of B's back by B's, at most one a tick each; and the stronger
+ * Haki presses on its own each tick ({@link #drift}). The bar at a side wins; time up, the side ahead wins; dead even, a draw.
  */
 public final class ConquerorClashRules {
     /** Ticks G must have been held (2 seconds) for a release, and the other's charge, to clash. */
     public static final int HOLD_LEAST = 40;
-    /** The collision: the impact, the pressure wave, the bar and the lane filling in, before the contest begins. */
+    /** The collision: the impact, the pressure wave, the bar filling in, before the taps count. */
     public static final int INTRO = 30;
-    /** The contest itself, the latency bound included: then it is decided. */
-    public static final int GAME_MOST = BattleOfWills.LENGTH + BattleOfWills.LATENCY_MOST;
+    /** The longest the taps go on (15 s): then whoever is ahead wins (even all through: a draw). */
+    public static final int GAME_MOST = 300;
+    /** How far a tap at weight 1 pushes the bar (of 1 from the middle to a side). */
+    public static final double TAP = 0.045;
+    /** The least ticks between two taps that count (no more than 20 a second, whatever clicks faster). */
+    public static final int TAP_GAP = 1;
+    /** "No tap yet": a tick far in the past (never Long.MIN_VALUE: now minus that overflows and would drop every tap). */
+    public static final long NEVER = Long.MIN_VALUE / 4;
+    /** The stronger Haki's own press a tick, at the weights' whole difference. */
+    public static final double DRIFT = 0.004;
+    /** Mastery added to both sides in the weight (a fresh Conqueror still has some say against a master). */
+    public static final double FLOOR = 150.0;
+
+    /** Whether a tap at {@code now} counts after the last that did at {@code last} (NEVER: none yet). */
+    public static boolean counts(long now, long last) {
+        return now - last >= TAP_GAP;
+    }
+
+    /** A side's weight in the tug (about 0.3 to 1.7; both 1 at even masteries, 0..1000). */
+    public static double weight(int mine, int theirs) {
+        double m = Math.max(0, Math.min(1000, mine)) + FLOOR;
+        double t = Math.max(0, Math.min(1000, theirs)) + FLOOR;
+        return 2.0 * m / (m + t);
+    }
+
+    /** The stronger Haki's press a tick toward its own side (A's positive). */
+    public static double drift(int masteryA, int masteryB) {
+        return DRIFT * (weight(masteryA, masteryB) - weight(masteryB, masteryA));
+    }
+
+    /** The bar after a tick of the game: {@code tapsA} and {@code tapsB} counted taps, the press of the stronger; within -1..1. */
+    public static double step(double v, int tapsA, int tapsB, int masteryA, int masteryB) {
+        double next = v + TAP * (tapsA * weight(masteryA, masteryB) - tapsB * weight(masteryB, masteryA)) + drift(masteryA, masteryB);
+        return Math.max(-1.0, Math.min(1.0, next));
+    }
+
+    /** The winner when the bar stands at {@code v}: 1 A, -1 B, 0 none yet or, time up with the bar dead even, a draw. */
+    public static int winner(double v, boolean over) {
+        if (v >= 1.0) {
+            return 1;
+        }
+        if (v <= -1.0) {
+            return -1;
+        }
+        return over && v != 0.0 ? (v > 0.0 ? 1 : -1) : 0;
+    }
+
     /** In PvP the loser is down no longer than this (ticks), then free; the winner's follow-ups are softened this long after. */
     public static final int PVP_STUN = 60;
     public static final int PROTECT = 40;

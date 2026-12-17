@@ -10,7 +10,6 @@
  */
 package com.hexhaki.piece;
 
-import com.hexhaki.piece.haki.BattleOfWills;
 import com.hexhaki.piece.haki.ConquerorClashRules;
 
 import com.hexhaki.piece.haki.Bolt;
@@ -475,117 +474,41 @@ public final class LightningTests {
     }
 
     /**
-     * 6.2.6 (THE WILL OF BATTLE, stage 6): the Battle of Wills (haki/BattleOfWills): its length, Perfect / Good / Missed, one attempt an
-     * opportunity (spam and duplicate packets rejected), presses outside the contest rejected, latency within its bound and no
-     * advantage from faking it, mastery's bounded advantage, fair ties, its schedule shared by the server and every client.
+     * The Conqueror's clash's tug of M1 taps (haki/ConquerorClashRules): weights by mastery, the stronger Haki's own press, equal taps
+     * holding the bar, tapping winning, at most one tap a tick, time up to whoever is ahead and a draw only when dead even.
      */
-    static void battleOfWills() {
-        Check.that(BattleOfWills.LENGTH >= 80 && BattleOfWills.LENGTH <= 140, "the contest lasts 4 to 7 seconds (" + BattleOfWills.LENGTH + ")");
-        Check.that(BattleOfWills.OPPORTUNITIES >= 4 && BattleOfWills.OPPORTUNITIES <= 8, "a few meaningful opportunities, not dozens of taps");
-        long seed = 0xC1A5L;
-        for (int k = 0; k < BattleOfWills.OPPORTUNITIES; k++) {
-            double target = BattleOfWills.target(seed, k);
-            Check.that(target - BattleOfWills.good(1000) / BattleOfWills.SWEEP > 0.0
-                && target + BattleOfWills.good(1000) / BattleOfWills.SWEEP < 1.0, "the whole region inside the lane, opportunity " + k);
-            Check.that(target == BattleOfWills.target(seed, k), "the same seed, the same region on every client");
+    static void tug() {
+        Check.near(com.hexhaki.piece.haki.ConquerorClashRules.weight(500, 500), 1.0, 1e-9, "even masteries weigh the same");
+        double strong = com.hexhaki.piece.haki.ConquerorClashRules.weight(1000, 0);
+        double weak = com.hexhaki.piece.haki.ConquerorClashRules.weight(0, 1000);
+        Check.that(strong / weak > 5.0 && Math.abs(strong + weak - 2.0) < 1e-9, "a master's tap pushes far more than a novice's");
+        Check.that(com.hexhaki.piece.haki.ConquerorClashRules.drift(1000, 0) > 0 && com.hexhaki.piece.haki.ConquerorClashRules.drift(0, 1000) < 0
+            && com.hexhaki.piece.haki.ConquerorClashRules.drift(300, 300) == 0, "the stronger Haki presses on its own, even ones not at all");
+        double v = 0;
+        for (int t = 0; t < 100; t++) {
+            v = com.hexhaki.piece.haki.ConquerorClashRules.step(v, t % 3 == 0 ? 1 : 0, t % 3 == 0 ? 1 : 0, 400, 400);
         }
-        Check.that(BattleOfWills.target(seed, 0) != BattleOfWills.target(seed + 1, 0), "another clash, another schedule");
-        // grades
-        Check.that(BattleOfWills.grade(0.0, 0) == BattleOfWills.Grade.PERFECT && BattleOfWills.grade(1.4, 0) == BattleOfWills.Grade.PERFECT
-            && BattleOfWills.grade(-2.5, 0) == BattleOfWills.Grade.GOOD && BattleOfWills.grade(3.6, 0) == BattleOfWills.Grade.MISSED,
-            "Perfect at the middle, Good near it, Missed beyond");
-        Check.that(BattleOfWills.grade(1.8, 1000) == BattleOfWills.Grade.PERFECT && BattleOfWills.grade(1.8, 0) == BattleOfWills.Grade.GOOD
-            && BattleOfWills.grade(4.1, 1000) == BattleOfWills.Grade.GOOD && BattleOfWills.grade(4.1, 0) == BattleOfWills.Grade.MISSED,
-            "mastery slightly widens the windows");
-        Check.that(BattleOfWills.perfect(1000) - BattleOfWills.perfect(0) < 0.5 && BattleOfWills.good(1000) - BattleOfWills.good(0) < 1.0,
-            "and only slightly (under half a tick, under a tick)");
-        Check.that(BattleOfWills.Grade.PERFECT.pressure() > 1.5 * BattleOfWills.Grade.GOOD.pressure()
-            && BattleOfWills.Grade.MISSED.pressure() < 0.0 && BattleOfWills.Grade.MISSED.pressure() > -0.2,
-            "a Perfect is worth far more than a Good; a miss a small disadvantage");
-        // one valid attempt an opportunity; spam and duplicates rejected; outside the contest rejected
-        long start = 1000;
-        BattleOfWills.Contest c = new BattleOfWills.Contest(start, seed, 500, 500);
-        long at = start + Math.round(BattleOfWills.middle(seed, 0) + 0.5);
-        BattleOfWills.Press first = c.press(0, at, 0, 1);
-        Check.that(first.taken() && first.opportunity() == 0 && first.grade() == BattleOfWills.Grade.PERFECT, "a press on the mark: Perfect");
-        Check.that(c.press(0, at, 0, 1).why() == BattleOfWills.Rejection.DUPLICATE, "the same packet twice: rejected");
-        Check.that(c.press(0, at + 1, 0, 2).why() == BattleOfWills.Rejection.ALREADY && c.grade(0, 0) == BattleOfWills.Grade.PERFECT,
-            "a second press in the same opportunity adds nothing");
-        Check.that(c.press(1, start - 5, 0, 1).why() == BattleOfWills.Rejection.EARLY, "a press before the contest: rejected");
-        Check.that(c.press(1, start + BattleOfWills.LENGTH + 2, 0, 2).why() == BattleOfWills.Rejection.LATE, "after it: rejected");
-        double scoreBefore = c.score(0);
-        BattleOfWills.Contest spam = new BattleOfWills.Contest(start, seed, 500, 500);
-        int seq = 0;
-        for (long t = start; t < start + BattleOfWills.LENGTH; t++) {
-            spam.press(0, t, 0, ++seq); // M1 held down: a press every tick
+        Check.near(v, 0.0, 1e-9, "equal taps at even masteries hold the bar");
+        v = 0;
+        int won = 0;
+        int ticks = 0;
+        while (won == 0 && ticks < 300) {
+            v = com.hexhaki.piece.haki.ConquerorClashRules.step(v, ticks % 5 < 2 ? 1 : 0, 0, 400, 400);
+            won = com.hexhaki.piece.haki.ConquerorClashRules.winner(v, false);
+            ticks++;
         }
-        Check.that(spam.score(0) < 6 * BattleOfWills.Grade.PERFECT.pressure() * BattleOfWills.weight(500) * 0.5,
-            "M1 spam gains nothing: its first press each opportunity is early (" + spam.score(0) + ")");
-        for (int k = 0; k < BattleOfWills.OPPORTUNITIES; k++) {
-            Check.that(spam.grade(0, k) == BattleOfWills.Grade.MISSED, "spam's attempt is the first press, a miss, opportunity " + k);
-        }
-        Check.that(scoreBefore == c.score(0), "rejected presses change nothing");
-        // latency: a press seen on the mark arrives a round trip later and is still on the mark; bounded
-        for (int ms : new int[] {0, 30, 60, 100, 150, 200, 300}) {
-            BattleOfWills.Contest lag = new BattleOfWills.Contest(start, seed, 500, 500);
-            double mark = start + BattleOfWills.middle(seed, 1);
-            long received = (long) Math.ceil(mark + ms / 50.0);
-            BattleOfWills.Press p = lag.press(0, received, ms, 1);
-            Check.that(p.taken() && p.opportunity() == 1 && p.grade() != BattleOfWills.Grade.MISSED,
-                "pressed on the mark at " + ms + " ms: graded as pressed (" + p.grade() + ", " + p.offset() + ")");
-        }
-        Check.near(BattleOfWills.pressedAt(500, 0, 5000), 500 - 0.5 - BattleOfWills.LATENCY_MOST, 1e-9, "the latency counted is bounded");
-        {
-            // faking a huge latency buys nothing: the late press is moved back by at most the bound, so pressing late stays late
-            BattleOfWills.Contest fake = new BattleOfWills.Contest(start, seed, 500, 500);
-            double mark = start + BattleOfWills.middle(seed, 2);
-            long late = (long) Math.ceil(mark + BattleOfWills.LATENCY_MOST + BattleOfWills.GOOD + 2);
-            Check.that(fake.press(0, late, 99999, 1).grade() == BattleOfWills.Grade.MISSED, "a fake latency cannot pull a late press back");
-        }
-        // mastery: equal performances go to the greater mastery; better timing beats a reasonable gap; an extreme gap still counts
-        Check.that(contest(new int[] {3, 2, 2, 3, 2, 2}, 900, new int[] {3, 2, 2, 3, 2, 2}, 300) == 1, "equal timing: the greater mastery");
-        Check.that(contest(new int[] {3, 3, 3, 2, 2, 2}, 300, new int[] {3, 2, 2, 2, 2, 2}, 900) == 1, "better timing beats a reasonable gap");
-        Check.that(contest(new int[] {3, 3, 2, 2, 2, 2}, 0, new int[] {3, 3, 2, 2, 2, 2}, 1000) == -1
-            && contest(new int[] {3, 3, 3, 2, 2, 2}, 0, new int[] {3, 3, 2, 2, 2, 2}, 1000) == -1,
-            "an extreme gap stays meaningful: a fresh will needs clearly better timing");
-        Check.that(contest(new int[] {3, 3, 3, 3, 3, 2}, 0, new int[] {3, 3, 2, 2, 2, 2}, 1000) == 1, "and clearly better timing does it");
-        Check.that(BattleOfWills.weight(1000) <= 1.0 + BattleOfWills.WEIGHT_MOST && BattleOfWills.weight(0) == 1.0, "mastery's weight bounded");
-        // ties: never by who is A
-        Check.that(contest(new int[] {3, 2, 3, 2, 3, 2}, 500, new int[] {3, 2, 3, 2, 3, 2}, 500) == 0, "the very same contest: a draw");
-        Check.that(contest(new int[] {3, 2, 3, 2, 3, 2}, 500, new int[] {2, 3, 2, 3, 2, 3}, 500) == 0, "the same grades in another order: a draw");
-        {
-            BattleOfWills.Contest a = new BattleOfWills.Contest(0, seed, 500, 500);
-            BattleOfWills.Contest b = new BattleOfWills.Contest(0, seed, 500, 500);
-            for (int k = 0; k < BattleOfWills.OPPORTUNITIES; k++) {
-                a.npc(0, k, BattleOfWills.Grade.GOOD, 2.0);
-                a.npc(1, k, BattleOfWills.Grade.GOOD, 3.0);
-                b.npc(1, k, BattleOfWills.Grade.GOOD, 2.0);
-                b.npc(0, k, BattleOfWills.Grade.GOOD, 3.0);
-            }
-            Check.that(a.winner() == 1 && b.winner() == -1, "even grades: the closer timing wins, whichever side it is on");
-        }
-        // timeout: decided once its last opportunity and the latency bound are past
-        Check.that(!c.over(c.end() - 1) && c.over(c.end()) && c.end() - start == ConquerorClashRules.GAME_MOST, "the contest times out");
-        // the bar and the wire
-        BattleOfWills.Contest w = new BattleOfWills.Contest(0, seed, 500, 500);
-        w.npc(0, 0, BattleOfWills.Grade.PERFECT, 0.0);
-        w.npc(1, 3, BattleOfWills.Grade.MISSED, 5.0);
-        Check.that(w.bar() > 0.0 && w.bar() <= 1.0, "the bar leans to the side ahead");
-        Check.that(BattleOfWills.unpack(w.bits(), 0, 0) == BattleOfWills.Grade.PERFECT && BattleOfWills.unpack(w.bits(), 1, 3)
-            == BattleOfWills.Grade.MISSED && BattleOfWills.unpack(w.bits(), 1, 0) == BattleOfWills.Grade.NONE, "the grades packed for the clients");
-        Check.that(BattleOfWills.indicator(BattleOfWills.SWEEP * 2.5) == 0.5 && BattleOfWills.opportunity(BattleOfWills.SWEEP * 2.5) == 2
-            && BattleOfWills.opportunity(-1) == -1 && BattleOfWills.opportunity(BattleOfWills.LENGTH) == -1, "the indicator crosses each sweep");
+        Check.that(won == 1 && ticks <= 80, "tapping alone wins within 4 seconds (" + ticks + " ticks)");
+        Check.that(com.hexhaki.piece.haki.ConquerorClashRules.counts(10, com.hexhaki.piece.haki.ConquerorClashRules.NEVER)
+            && !com.hexhaki.piece.haki.ConquerorClashRules.counts(10, 10) && com.hexhaki.piece.haki.ConquerorClashRules.counts(11, 10),
+            "the first tap counts; at most one a tick");
+        Check.that(com.hexhaki.piece.haki.ConquerorClashRules.winner(0.2, true) == 1 && com.hexhaki.piece.haki.ConquerorClashRules.winner(-0.1, true) == -1
+            && com.hexhaki.piece.haki.ConquerorClashRules.winner(0.0, true) == 0 && com.hexhaki.piece.haki.ConquerorClashRules.winner(0.5, false) == 0,
+            "time up: whoever is ahead; dead even, a draw");
+        Check.that(com.hexhaki.piece.haki.ConquerorClashRules.GAME_MOST == 300, "the taps go on at most 15 seconds");
+        String fx = java.nio.file.Files.exists(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/haki/BattleOfWills.java")) ? "x" : "";
+        Check.that(fx.isEmpty(), "the timing contest is gone: the clash is the tug of taps again");
     }
 
-    /** A contest of A's grades at {@code ma} against B's at {@code mb} (codes, each opportunity), as the server decides it. */
-    static int contest(int[] a, int ma, int[] b, int mb) {
-        BattleOfWills.Contest c = new BattleOfWills.Contest(0, 7L, ma, mb);
-        for (int k = 0; k < BattleOfWills.OPPORTUNITIES; k++) {
-            c.npc(0, k, BattleOfWills.Grade.byCode(a[k]), a[k] == 3 ? 0.5 : 2.0);
-            c.npc(1, k, BattleOfWills.Grade.byCode(b[k]), b[k] == 3 ? 0.5 : 2.0);
-        }
-        return c.winner();
-    }
 
     /** 3.8.2: the Conqueror's Haki clash's rules and art (haki/ConquerorClashRules, haki/ClashArt). */
     static void conquerorClash() {
@@ -598,7 +521,7 @@ public final class LightningTests {
         Check.that(!com.hexhaki.piece.haki.ConquerorClashRules.begins(40, 40, 10, 20, 15, false, false), "crewmates never clash their wills");
         Check.that(!com.hexhaki.piece.haki.ConquerorClashRules.begins(40, 40, 10, 20, 15, true, true), "one already in a clash: no second one");
         Check.that(!com.hexhaki.piece.haki.ConquerorClashRules.begins(39, 40, 10, 20, 15, true, false), "not charged long enough: no clash");
-        battleOfWills();
+        tug();
         Check.near(com.hexhaki.piece.haki.ConquerorClashRules.meeting(0), 0.5, 1e-9, "they meet in the middle at the start");
         Check.that(com.hexhaki.piece.haki.ConquerorClashRules.meeting(0.0) == 0.5 && com.hexhaki.piece.haki.ConquerorClashRules.meeting(0.9) == 0.5
             && com.hexhaki.piece.haki.ConquerorClashRules.meeting(-0.9) == 0.5, "4.7.1: the meeting point always the middle (the owner)");

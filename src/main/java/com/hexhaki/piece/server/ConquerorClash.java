@@ -13,7 +13,6 @@ package com.hexhaki.piece.server;
 import com.hexhaki.data.HakiData;
 import com.hexhaki.data.HakiType;
 import com.hexhaki.gameplay.ConquerorLightningPath;
-import com.hexhaki.piece.haki.BattleOfWills;
 import com.hexhaki.piece.haki.ClashFinale;
 import com.hexhaki.piece.haki.ConquerorClashRules;
 import com.hexhaki.piece.haki.ConquerorMix;
@@ -48,17 +47,8 @@ import net.minecraftforge.fml.common.Mod;
  * wind blows out of the bubble round them: any body (not the two) that comes inside it or near its skin is blasted out level through
  * everything in its way and falls ragdolled ({@link Blast}).
  *
- * <p>6.2.6 (THE WILL OF BATTLE, stage 6): the contest between them is the Battle of Wills ({@code haki/BattleOfWills}): timing
- * opportunities after the introduction, each press timed here ({@link #tap}: by the tick it arrived and the player's measured round
- * trip, once per opportunity), an NPC side by its own rule; decided by the server alone, a draw when even. 4.4.6: both pose pushing their
- * will (conqueror_clash), no other clip of theirs over it; once decided the winner shows their will (their clip by their look), the loser
- * is overwhelmed, the bar shatters and the winner's cut-in plays on the clients (haki/ClashFinale), the bubble swells; at
- * ClashFinale.EXPLODE it bursts and the loser is thrown level, ploughing through what it may break (server/Scars: grown back later),
- * felled no longer than ConquerorClashRules.PVP_STUN between players and then protected a moment from the winner's follow-ups
- * (clash/ClashHooks). A draw throws both apart and fells neither ({@link #drawn}); a party gone (death, logout, another dimension, a
- * spectator) ends the clash at once and lets the other go ({@link #release}).
- * 4.6.5: a party is a player or Shanks (npc/Shanks charging in answer: server/ShanksHaki); his mastery, colour, alignment and will his
- * own (npc/ShanksRules, haki/ConquerorWill.SHANKS), his attempts by his rule, his clips on his model; winning, he spares the one he beat.
+ * <p>The contest between them is the tug of M1 taps (haki/ConquerorClashRules): each tap counted here ({@link #tap}, at most one a
+ * tick), an NPC side tapping by its own rule; decided by the server alone, a draw only when dead even at the end.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class ConquerorClash {
@@ -85,8 +75,13 @@ public final class ConquerorClash {
         final int willA;
         final int willB;
         double v;
-        /** 6.2.6: the Battle of Wills (haki/BattleOfWills), from the end of the introduction. */
-        final BattleOfWills.Contest contest;
+        /** The tug: each side's counted taps this tick and the tick of its last that counted; an NPC side's taps not yet whole. */
+        int tapsA;
+        int tapsB;
+        long lastTapA = ConquerorClashRules.NEVER;
+        long lastTapB = ConquerorClashRules.NEVER;
+        final double[] carryA = {0.0};
+        final double[] carryB = {0.0};
         /** 1 A won, -1 B won, 0 still on. */
         int won;
         long wonAt;
@@ -113,8 +108,6 @@ public final class ConquerorClash {
             this.alignB = alignment(b);
             this.willA = will(a);
             this.willB = will(b);
-            long seed = (long) id * 0x9E3779B97F4A7C15L ^ this.start * 0xC2B2AE3D27D4EB4FL;
-            this.contest = new BattleOfWills.Contest(this.start + ConquerorClashRules.INTRO, seed, this.masteryA, this.masteryB);
         }
 
         long age() {
@@ -128,8 +121,8 @@ public final class ConquerorClash {
         S2CConquerorClash message(int phase) {
             return new S2CConquerorClash(this.id, phase, this.a.m_19879_(), this.b.m_19879_(), this.atA.f_82479_, this.atA.f_82480_,
                 this.atA.f_82481_, this.atB.f_82479_, this.atB.f_82480_, this.atB.f_82481_, (float) this.radius, (float) this.v,
-                this.colorA, this.colorB, (int) this.age(), this.alignA, this.alignB, this.willA, this.willB, this.contest.seed(),
-                (short) this.masteryA, (short) this.masteryB, this.contest.bits());
+                this.colorA, this.colorB, (int) this.age(), this.alignA, this.alignB, this.willA, this.willB, 0L,
+                (short) this.masteryA, (short) this.masteryB, 0);
         }
     }
 
@@ -344,32 +337,22 @@ public final class ConquerorClash {
     }
 
     /**
-     * 6.2.6 (THE WILL OF BATTLE): M1 pressed by {@code player} in their clash's Battle of Wills (C2SConquerorTap, packet {@code seq}):
-     * timed here, by the tick it arrived and the player's own measured round trip (haki/BattleOfWills.pressedAt), taken once per timing
-     * opportunity, a duplicate, a spam press or one outside the contest rejected. Nothing the client says about timing or grade is used.
+     * M1 tapped by {@code player} in their clash (C2SConquerorTap): whoever taps the faster pushes the bar to the other side. A tap counts
+     * from the end of the collision's introduction, at most one a tick (twenty a second, whatever clicks faster); {@code seq} is kept for
+     * the message's shape only.
      */
     public static void tap(ServerPlayer player, int seq) {
         Clash clash = BY_PLAYER.get(player.m_20148_());
-        if (clash == null || clash.won != 0 || clash.draw) {
+        if (clash == null || clash.won != 0 || clash.draw || clash.age() < ConquerorClashRules.INTRO) {
             return;
         }
-        int side = player == clash.a ? 0 : player == clash.b ? 1 : -1;
-        if (side < 0) {
-            return;
-        }
-        BattleOfWills.Press press = clash.contest.press(side, clash.level.m_46467_(), latency(player), seq);
-        if (press.taken()) {
-            clash.v = clash.contest.bar();
-            send(clash, S2CConquerorClash.TUG); // the grade seen at once
-        }
-    }
-
-    /** A player's measured round trip (ms), 0 if it cannot be read. */
-    static int latency(ServerPlayer player) {
-        try {
-            return Math.max(0, player.f_8943_);
-        } catch (RuntimeException failure) {
-            return 0;
+        long now = clash.level.m_46467_();
+        if (player == clash.a && ConquerorClashRules.counts(now, clash.lastTapA)) {
+            clash.lastTapA = now;
+            clash.tapsA++;
+        } else if (player == clash.b && ConquerorClashRules.counts(now, clash.lastTapB)) {
+            clash.lastTapB = now;
+            clash.tapsB++;
         }
     }
 
@@ -459,24 +442,20 @@ public final class ConquerorClash {
             hold(clash.a, clash.atA);
             hold(clash.b, clash.atB);
             if (age >= ConquerorClashRules.INTRO) {
-                long now = clash.level.m_46467_();
-                double t = now - clash.contest.start();
-                // 4.6.5, 6.2.6: an NPC side (Shanks) makes its attempt as each region's middle comes, by its own rule (npc/ShanksRules)
-                for (int side = 0; side < 2; side++) {
-                    LivingEntity party = side == 0 ? clash.a : clash.b;
-                    if (party instanceof ServerPlayer) {
-                        continue;
-                    }
-                    for (int k = 0; k < BattleOfWills.OPPORTUNITIES; k++) {
-                        if (t >= BattleOfWills.middle(clash.contest.seed(), k) && clash.contest.grade(side, k) == BattleOfWills.Grade.NONE) {
-                            BattleOfWills.Grade g = com.hexhaki.piece.npc.ShanksRules.grade(clash.contest.seed(), k);
-                            clash.contest.npc(side, k, g, g == BattleOfWills.Grade.PERFECT ? 0.5 : com.hexhaki.piece.npc.ShanksRules.GOOD_OFF);
-                        }
-                    }
+                // an NPC side (Shanks) taps at his own rate, harder as the bar comes against him (npc/ShanksRules)
+                if (!(clash.a instanceof ServerPlayer)) {
+                    clash.tapsA += com.hexhaki.piece.npc.ShanksRules.taps(clash.carryA, com.hexhaki.piece.npc.ShanksRules.rate(clash.v));
                 }
-                clash.v = clash.contest.bar();
-                if (clash.contest.over(now)) {
-                    clash.won = clash.contest.winner();
+                if (!(clash.b instanceof ServerPlayer)) {
+                    clash.tapsB += com.hexhaki.piece.npc.ShanksRules.taps(clash.carryB, com.hexhaki.piece.npc.ShanksRules.rate(-clash.v));
+                }
+                clash.v = ConquerorClashRules.step(clash.v, clash.tapsA, clash.tapsB, clash.masteryA, clash.masteryB);
+                clash.tapsA = 0;
+                clash.tapsB = 0;
+                boolean over = age >= ConquerorClashRules.INTRO + ConquerorClashRules.GAME_MOST;
+                int decided = ConquerorClashRules.winner(clash.v, over);
+                if (decided != 0 || over) {
+                    clash.won = decided;
                     clash.wonAt = age;
                     if (clash.won == 0) {
                         // 6.2.6: an even contest: a draw, never decided by who is A

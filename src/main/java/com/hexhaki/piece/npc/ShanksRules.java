@@ -15,10 +15,8 @@ package com.hexhaki.piece.npc;
  * Conqueror's release near him he answers with his own charge and lets it go when they do, as a player would; his Haki is an Emperor's,
  * so beating him in a clash asks for real Conqueror's progress.
  *
- * <p>6.2.6 (THE WILL OF BATTLE): his side of a clash's Battle of Wills (haki/BattleOfWills) is a player's with {@link #MASTERY} of the
- * 1000 whose timing is an Emperor's: in each opportunity he lands {@link #grade} (half Perfect, half Good, in an order drawn from the
- * clash's seed), never missing. A maxed Conqueror beats him landing half Perfects; near 500, two thirds; a fresh one only with a flawless
- * contest (NpcTests.shanks runs the contest's own rules).
+ * <p>His side of a clash (server/ConquerorClash, haki/ConquerorClashRules) is a player's with {@link #MASTERY} of the 1000, tapping
+ * {@link #rate} times a tick: steady, harder when the bar comes against him, easier when he is ahead.
  */
 public final class ShanksRules {
     /**
@@ -31,9 +29,16 @@ public final class ShanksRules {
     public static final double REACH = 24.0;
     /** He lets his charge go when the one he answers is this far (blocks). */
     public static final double LETS_GO = 40.0;
-    /** How many of the Battle of Wills' opportunities he lands Perfect (the rest Good), and how far off his Good ones are (ticks). */
-    public static final int PERFECTS = 3;
-    public static final double GOOD_OFF = 2.0;
+    /**
+     * His taps a tick in a clash (about 6 a second), and how much the bar's place moves it, within LEAST..MOST: steady, harder when the
+     * bar comes against him, easier when he is ahead. A maxed Conqueror (1000) beats him clicking about 4 times a second, at 700 about
+     * 6.5, at 500 about 8.5, at 300 about 13; one with little progress cannot, however fast they click (NpcTests.shanks runs the clash's
+     * own rules).
+     */
+    public static final double TAPS = 0.30;
+    public static final double PRESS = 0.06;
+    public static final double LEAST = 0.26;
+    public static final double MOST = 0.36;
     /** His alignment (Alignment: -100..100): good (the loser's stun and the cut-in's friendly look by it). */
     public static final int ALIGNMENT = 80;
 
@@ -121,29 +126,17 @@ public final class ShanksRules {
         };
     }
 
-    /**
-     * His grade in opportunity {@code k} of a clash with {@code seed}: {@link #PERFECTS} Perfects and the rest Good, their order drawn from
-     * the seed (the same clash, the same contest).
-     */
-    public static com.hexhaki.piece.haki.BattleOfWills.Grade grade(long seed, int k) {
-        int n = com.hexhaki.piece.haki.BattleOfWills.OPPORTUNITIES;
-        int[] order = new int[n];
-        for (int i = 0; i < n; i++) {
-            order[i] = i;
-        }
-        java.util.SplittableRandom r = new java.util.SplittableRandom(seed ^ 0x5348414E4B53L);
-        for (int i = n - 1; i > 0; i--) {
-            int j = r.nextInt(i + 1);
-            int t = order[i];
-            order[i] = order[j];
-            order[j] = t;
-        }
-        for (int i = 0; i < Math.min(PERFECTS, n); i++) {
-            if (order[i] == k) {
-                return com.hexhaki.piece.haki.BattleOfWills.Grade.PERFECT;
-            }
-        }
-        return com.hexhaki.piece.haki.BattleOfWills.Grade.GOOD;
+    /** His tap rate a tick with the bar at {@code barHis} (1: at his foe's side, he is winning; -1: at his own, he is losing). */
+    public static double rate(double barHis) {
+        return Math.max(LEAST, Math.min(MOST, TAPS - PRESS * barHis));
+    }
+
+    /** {@code carry} (his taps not yet whole, 0..1) plus a tick at {@code rate}: the whole taps this tick and the new carry. */
+    public static int taps(double[] carry, double rate) {
+        carry[0] += Math.max(0.0, Math.min(1.0, rate));
+        int whole = (int) Math.floor(carry[0]);
+        carry[0] -= whole;
+        return whole;
     }
 
     /** His charge a tick (of 100): a player's, the original's 0.625 times his mastery's speed (server/ConquerorAura.speed). */

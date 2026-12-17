@@ -10,7 +10,6 @@
  */
 package com.hexhaki.piece.client.haki;
 
-import com.hexhaki.piece.haki.BattleOfWills;
 import com.hexhaki.piece.haki.BoltMesh;
 import com.hexhaki.piece.haki.ClashArt;
 import com.hexhaki.piece.haki.ClashFinale;
@@ -42,8 +41,8 @@ import net.minecraftforge.fml.common.Mod;
  * (the one Haki lightning: HakiBolts.clash, again and again while it holds), the pressure wave; then at the meeting point the white-hot
  * impact ringed in black, each half flaring in its fighter's colour ({@link ClashArt#impact}), each fighter's Haki pouring into it
  * ({@link ClashArt#stream}), the bubble's wind ({@link ClashArt#bubble}), all drawn with the lightning (HakiBolts.draw calls
- * {@link #draw}). For the two: the bar (ui/ClashBarView) and, 6.2.6, the Battle of Wills' lane under it (haki/BattleOfWills): M1 a
- * numbered press sent instead of an attack ({@link #tap}), one's grades as the server's messages bring them ({@link #grades}).
+ * {@link #draw}). For the two: the bar (ui/ClashBarView), "TAP M1": every M1 a tap
+ * sent instead of an attack ({@link #tap}), the bar's place as the server's messages bring it.
  * 4.4.6 (haki/ClashFinale): the bar at a side, it shatters (for the two), the winner's cut-in plays for everyone who sees the clash
  * (ui/ClashCutInView, their picture: {@link ClashPortrait}), the winner's Haki swallows the bubble, which swells in their colour
  * ({@link ClashArt#swollen}); the server's END is its explosion ({@link ClashArt#explosion}), the winner's lightning thrown out of it.
@@ -62,15 +61,8 @@ public final class ConquerorClashFx {
         long lastBurst = -100;
         /** 4.4.6: when the struggle's next lightning bang cracks (client game tick). */
         long nextBang = Long.MAX_VALUE;
-        /** 6.2.6: the Battle of Wills here: the next press's number, the opportunities pressed (and where in the lane), the grades seen. */
+        /** The next tap's number (C2SConquerorTap). */
         int seq;
-        final boolean[] pressed = new boolean[BattleOfWills.OPPORTUNITIES];
-        final double[] pressedLane = new double[BattleOfWills.OPPORTUNITIES];
-        int bits;
-        /** The last grade of one's own that came (code), when (client tick) and where in the lane. */
-        int popGrade;
-        long popAt = -100;
-        double popLane = 0.5;
         /** The contest ended even. */
         boolean draw;
     }
@@ -131,7 +123,6 @@ public final class ConquerorClashFx {
         }
         entry.last = m;
         entry.v = m.v();
-        grades(entry, m, now);
         if (m.phase() == S2CConquerorClash.DRAW && !entry.draw) {
             // 6.2.6: an even contest: both colours tear out of the meeting point, the bubble swells in both and bursts at END
             entry.draw = true;
@@ -385,41 +376,12 @@ public final class ConquerorClashFx {
         return !ENTRIES.isEmpty() && mine() != null;
     }
 
-    /**
-     * 6.2.6 (THE WILL OF BATTLE): one's own grades as the server's messages bring them: a grade newly come rises over the lane
-     * ({@code ui/ClashBarView}) where it was pressed.
-     */
-    static void grades(Entry e, S2CConquerorClash m, long now) {
-        Minecraft minecraft = Minecraft.m_91087_();
-        if (minecraft.f_91074_ == null || m.results() == e.bits) {
-            e.bits = m.results();
-            return;
-        }
-        int self = minecraft.f_91074_.m_19879_();
-        int side = m.a() == self ? 0 : m.b() == self ? 1 : -1;
-        if (side >= 0) {
-            for (int k = 0; k < BattleOfWills.OPPORTUNITIES; k++) {
-                BattleOfWills.Grade before = BattleOfWills.unpack(e.bits, side, k);
-                BattleOfWills.Grade after = BattleOfWills.unpack(m.results(), side, k);
-                if (before == BattleOfWills.Grade.NONE && after != BattleOfWills.Grade.NONE) {
-                    e.popGrade = after.ordinal();
-                    e.popAt = now;
-                    e.popLane = e.pressed[k] ? e.pressedLane[k] : BattleOfWills.target(m.seed(), k);
-                }
-            }
-        }
-        e.bits = m.results();
-    }
 
-    /** The contest time (ticks from its start) of a clash this client began seeing at {@code e.started}, at {@code now}. */
-    static double contestTime(Entry e, double now) {
-        return now - e.started - ConquerorClashRules.INTRO;
-    }
 
     /**
-     * M1 in a clash is a press of the Battle of Wills, never an attack. 4.6.9: client/BodyLock takes every M1 click first (at the tick's
-     * start, before Minecraft or the original's fruit M1 sees it) and sends each here. 6.2.6: one press an opportunity is sent (the
-     * server takes only the first anyway); it carries nothing but its number: the server times it.
+     * M1 in a clash is a tap of the tug, never an attack: client/BodyLock takes every M1 click first (at the tick's start, before Minecraft
+     * or the original's fruit M1 sees it) and sends each here, and each is sent on (the server counts at most one a tick): whoever taps
+     * the faster pushes the bar to the other side.
      */
     public static void tap() {
         Entry e = ENTRIES.isEmpty() ? null : mine();
@@ -427,16 +389,9 @@ public final class ConquerorClashFx {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
-        if (minecraft.f_91073_ == null) {
+        if (minecraft.f_91073_ == null || minecraft.f_91073_.m_46467_() - e.started < ConquerorClashRules.INTRO) {
             return;
         }
-        double t = contestTime(e, minecraft.f_91073_.m_46467_() + minecraft.m_91296_());
-        int k = BattleOfWills.opportunity(t);
-        if (k < 0 || e.pressed[k]) {
-            return;
-        }
-        e.pressed[k] = true;
-        e.pressedLane[k] = BattleOfWills.indicator(t);
         PieceNetwork.toServer(new C2SConquerorTap(++e.seq));
         tapLight = 1.0;
     }
@@ -567,28 +522,6 @@ public final class ConquerorClashFx {
         s.won = show.won == 0 ? 0 : (show.won > 0) == meA ? 1 : -1;
         s.since = show.won != 0 && show.wonAt >= 0 ? now - show.wonAt + partial : -1.0;
         s.draw = show.draw;
-        // 6.2.6: the Battle of Wills' lane, from the contest's own schedule (haki/BattleOfWills) and the server's grades
-        double t = contestTime(show, now + partial);
-        int k = BattleOfWills.opportunity(t);
-        if (t >= 0.0 && show.won == 0 && !show.draw) {
-            int k0 = k < 0 ? BattleOfWills.OPPORTUNITIES - 1 : k;
-            int mastery = meA ? m.masteryA() : m.masteryB();
-            s.lane = true;
-            s.indicator = k < 0 ? 1.0 : BattleOfWills.indicator(t);
-            s.opportunity = k0;
-            s.target = BattleOfWills.target(m.seed(), k0);
-            s.perfect = BattleOfWills.perfect(mastery) / BattleOfWills.SWEEP;
-            s.good = BattleOfWills.good(mastery) / BattleOfWills.SWEEP;
-            for (int i = 0; i < BattleOfWills.OPPORTUNITIES; i++) {
-                s.myGrades[i] = BattleOfWills.unpack(show.bits, meA ? 0 : 1, i).ordinal();
-                s.foeGrades[i] = BattleOfWills.unpack(show.bits, meA ? 1 : 0, i).ordinal();
-            }
-            s.pressedAt = show.pressed[k0] ? show.pressedLane[k0] : -1.0;
-            s.pressedGrade = s.myGrades[k0];
-            s.popGrade = show.popGrade;
-            s.popSince = now - show.popAt + partial;
-            s.popAt = show.popLane;
-        }
         ClashBarView.draw(canvas, width, height, s);
     }
 

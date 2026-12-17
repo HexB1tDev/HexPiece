@@ -18,11 +18,8 @@ package com.hexhaki.piece.ui;
  * iron frame, the gold, the colour inside, the gems, the crowned medallion) flung out spinning and falling, glinting, gone in a second
  * ({@link #shatter}).
  *
- * <p>6.2.6 (THE WILL OF BATTLE, stage 6): the Battle of Wills ({@code haki/BattleOfWills}) under the bar: a lane in the same iron and
- * gold, its timing region a band of one's own colour round a white-gold Perfect core, the indicator a white-hot needle crossing it with
- * a short glow behind; one's press marked where it fell (at once, as one sees it; coloured by its grade when the server's comes); the
- * grade rising over the lane (PERFECT, GOOD, MISSED); each side's six results as gems at the lane's ends, one's own on the left; "M1 ON
- * THE MARK" over the bar. The bar itself shows the pressure each side has built. An even contest ends in a DRAW.
+ * <p>"TAP M1" over the bar, pulsing with each tap, the seconds left under it; an even contest ends in a DRAW. (The lane drawn by
+ * {@code lane} is no longer shown: the contest is the tug of taps.)
  */
 public final class ClashBarView {
     /** What the bar shows. */
@@ -121,12 +118,13 @@ public final class ClashBarView {
             float pulse = (float) (1.0 + 0.16 * s.tap + 0.04 * Math.sin(s.age * 0.5));
             int glow = mix(GOLD, WHITE, 0.55 * s.tap);
             int y = top - 36;
-            String words = s.lane ? "M1 ON THE MARK" : "BATTLE OF WILLS";
-            outlined(c, words, cx, y, withAlpha(glow, alpha), 1.4F * pulse);
-            int reach = (int) (c.width(words) * 0.7F * pulse) + 8;
+            String words = "TAP M1";
+            outlined(c, words, cx, y, withAlpha(glow, alpha), 1.6F * pulse);
+            int reach = (int) (c.width(words) * 0.8F * pulse) + 8;
             double bob = 2.0 * Math.sin(s.age * 0.6);
             chevrons(c, (int) (cx - reach - bob), y + 5, 1, withAlpha(GOLD, alpha));
             chevrons(c, (int) (cx + reach + bob), y + 5, -1, withAlpha(GOLD, alpha));
+            c.centered(s.left + "s", cx, bottom + 8, withAlpha(0xFFD8D0C0, alpha), true);
         } else {
             boolean won = s.won > 0;
             outlined(c, won ? "VICTORY" : "DEFEATED", cx, top - 38, withAlpha(won ? GOLD : 0xFFB8B0C0, alpha), 2.0F);

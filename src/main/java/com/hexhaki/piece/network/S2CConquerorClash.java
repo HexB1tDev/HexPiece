@@ -21,9 +21,9 @@ import net.minecraftforge.network.NetworkEvent;
  * collision, {@link #TUG} the bar, {@link #WON} the bar at a side, {@link #END} the loser thrown, {@link #GONE} cut short), the two
  * players (A let the release out, B was charging), where each stands, the bubble's radius, the bar ({@code v}: 1 A's side won, -1
  * B's), their Ryou colours, its age (ticks), (4.4.6) their alignments (the winner's picture) and (4.4.9) their Conqueror's wills
- * (haki/ConquerorWill codes: the winner's line). 6.2.6 (the Battle of Wills, haki/BattleOfWills): {@link #DRAW} an even contest; the
+ * (haki/ConquerorWill codes: the winner's line). 6.2.6: {@link #DRAW} an even contest; the
  * contest's seed (every client draws the same timing regions from it), both Conqueror's masteries (each side's timing windows) and both
- * sides' grades so far ({@code BattleOfWills.Contest.bits}).
+ * sides' grades so far (sent as 0: the contest is the tug of taps, the bar's place all there is to show).
  */
 public record S2CConquerorClash(int id, int phase, int a, int b, double ax, double ay, double az, double bx, double by, double bz,
                                 float radius, float v, int colorA, int colorB, int age, int alignA, int alignB, int willA, int willB,
