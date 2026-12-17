@@ -12,207 +12,311 @@ package com.hexhaki.piece.client.phoenix;
 
 import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.client.ClientKits;
-import com.hexhaki.piece.HexPiece;
-import com.hexhaki.piece.dragon.DragonModel;
-import com.hexhaki.piece.dragon.DragonPose;
+import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.network.S2CUoFx;
-import com.hexhaki.piece.phoenix.PhoenixFire;
-import com.hexhaki.piece.phoenix.PhoenixClips;
-import com.hexhaki.piece.phoenix.PhoenixForm;
-import com.hexhaki.piece.phoenix.PhoenixLook;
+import com.hexhaki.piece.phoenix.PhoenixArt;
+import com.hexhaki.piece.phoenix.PhoenixRig;
+import com.hexhaki.piece.phoenix.PhoenixRules;
+import com.hexhaki.piece.server.PhoenixMoves;
 import com.hexhaki.piece.server.PhoenixServer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.io.InputStream;
+import com.mojang.math.Axis;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Abilities;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
+import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * 3.6.9 (the owner: "Tori Tori no Mi, Model: Phoenix ... I made the model ... animate it so it looks good, good flying animations";
- * "its a burning phoenix ... moving flames"; "the animations have to be top tier"): the owner's phoenix drawn over a player in its form
- * (server/PhoenixServer), as the dragon is (client/dragon/DragonRenderer's way: the model skinned on the CPU each frame, written
- * straight into the game's own entity buffers, drawn both sides): coloured as the owner's file colours it (phoenix/PhoenixLook's cel
- * ramp per vertex, full bright: it is fire), its fire flowing (PhoenixForm.flame) and tongues of flame streaming off it
- * (phoenix/PhoenixFire, the house's alpha-blended quads after the particles). Its pose follows how the player moves (PhoenixForm.pose:
- * hovering, flying, gliding, diving, standing on its claws); 3.7.0 it opens out of the human turned to fire limb by limb (its arms
- * rising as wings) and closes back into it as it goes (PhoenixForm's timeline, PhoenixFire.change). The human is hidden while it is
- * out; one's own camera pulls back to see it whole.
+ * The Tori Tori no Mi on every client. The full phoenix (HexB1tDev's GeckoLib model, client/phoenix/PhoenixRenderer, posed by
+ * phoenix/PhoenixRig: its idle and walk on the ground, its hover, flight, fast flight and glide in the air, the move's own clip over
+ * them, leaning into its climbs and dives) is drawn in place of each player who is it, opening out of a body of blue fire as it comes and
+ * closing back into it as it goes; one's own camera pulled back to see the whole bird ({@link #camera}) and the hands hidden. The half
+ * form wears the model's own wings and tails on the player's back (client/phoenix/PhoenixClient.renderBody, {@link #wings}), and its
+ * player never stands: its flight is kept on. Majestic Kick films its own kicker in the third person ({@link #shot}: the camera closes
+ * on the leg as it turns to fire, pulls out to follow the dash onto the target and widens as the kick lands), then hands the camera
+ * back. Every move's effects (server/PhoenixMoves, S2CUoFx 400 to 419) are drawn as 3D fire (phoenix/PhoenixArt).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class PhoenixFx {
-    static final ResourceLocation TEXTURE = ResourceLocation.m_214293_("hexhaki", "textures/piece/phoenix/marco.png");
-    /** After 4.8.2: the atlas taken to the fire's blue for the arms' wings (PhoenixLook.armBlue, tools/phoenix_arms_texture.py). */
-    static final ResourceLocation ARM_TEXTURE = ResourceLocation.m_214293_("hexhaki", "textures/piece/phoenix/marco_arms.png");
-    static long clock;
-    private static boolean kitAdded;
-    private static DragonModel model;
-    private static PhoenixForm.Shape shape;
-    private static boolean failed;
-    /**
-     * 5.6.4 (the owner: "This is the Tori No Me, the new Phoenix model ... Simply replace a full form with this one ... Do not touch the
-     * half transformed version"): the full bird is the owner's new model (assets/hexhaki/phoenix/marco_full.sry, its own atlas:
-     * tools/phoenix_full_bake.py); the half form's wings on the arms keep the old one ({@link #model}, untouched).
-     */
-    static final ResourceLocation FULL_TEXTURE = ResourceLocation.m_214293_("hexhaki", "textures/piece/phoenix/marco_full.png");
-    private static DragonModel fullModel;
-    private static PhoenixForm.Shape fullShape;
-    private static boolean fullFailed;
+    /** One's own camera behind the full phoenix's eyes (blocks), on the look's own line so the crosshair stays true. */
+    static final double BACK = 9.0;
+    /** Effects farther than this from the camera are not drawn (blocks). */
+    static final double FAR = 96.0;
+    /** A move's clip of the full phoenix blended in and out over these (seconds). */
+    static final double BLEND_IN = 0.1;
+    static final double BLEND_OUT = 0.2;
 
-    /** One player's phoenix on this client. */
+    /** A player in a form, as this client sees it. */
     static final class Entry {
-        /** 4.9.2: each arm's elevation last frame (degrees), how fast it rises (degrees a tick, eased), when; its wing's fold now. */
-        final float[] lastE = new float[2];
-        final float[] rise = new float[2];
-        final float[] folded = new float[2];
-        float lastAt = Float.NaN;
         int phase;
-        long start;
-        final PhoenixForm.Motion motion = new PhoenixForm.Motion();
-        final PhoenixForm.Motion was = new PhoenixForm.Motion();
-        float beat;
-        float beatO;
-        /** 3.7.1: its stride's phase walking, and when its claws last touched down (the clock), whether it stood on the ground. */
-        float stride;
-        float strideO;
-        long landed = -100;
-        boolean grounded;
-        /** 5.6.5 (the owner's clips): when it last left the ground and was last hurt (the clock), its hurt time last tick. */
-        long lifted = -100;
-        long hurtAt = -100;
-        int hurtLast;
+        long since;
+        int clip = -1;
+        double from;
+        double to;
+        int mode;
+        long clipStart;
+        double inFrom;
+        double lastWeight;
+        double air;
+        double airO;
+        final PhoenixRenderer.Body body = new PhoenixRenderer.Body();
+        final PhoenixRenderer.Body wings = new PhoenixRenderer.Body();
+        /** Its walking cycle, carried on tick by tick (a change of pace never jumps it). */
+        final com.hexhaki.piece.anim.Gait gait = new com.hexhaki.piece.anim.Gait();
+        /** What the last frame drew: the bird's bone matrices, its feet, yaw, size and lean (its effects are placed by them). */
+        double[][] matrices;
+        Vec3 feet = Vec3.f_82478_;
         float yaw;
-        float yawO;
-        boolean turned;
-        float bank;
-        float bankO;
-        double x;
-        double y;
-        double z;
-        double vx;
-        double vy;
-        double vz;
-        boolean placed;
-        /** Its fall last tick (blocks a tick, down negative): a touchdown is a fall ending on the ground. */
-        double fell;
-        DragonPose pose;
-        float[][] pos;
-        float[][] nrm;
-        /** The fire points this frame (world, camera-relative), for the tongues. */
-        double[] points;
-        /** Its glow's points this frame (camera-relative), and how big it was drawn (blocks a model unit). */
-        double[] glow;
-        float drawnScale;
-        /**
-         * 3.7.0: whether it was drawn this frame (its points are this frame's). Was: its points dropped (null) in first person and
-         * never made again, so the next frame in third person threw, every phoenix was wiped and the human showed until the server
-         * told it again (the owner: "whenever the player goes into third person it reverts to human and then back to phoenix").
-         */
-        boolean shown;
+        double scale;
+        double tilt;
+        long rushStart = -1;
+        Vec3 rushWay = new Vec3(0, 0, 1);
+        long gatherStart = -1;
+        long twisterUp = -1;
+        long twisterOver = -1;
+        Vec3 twisterFoot = Vec3.f_82478_;
+        long sunStart = -1;
+
+        Entry() {
+            this.wings.semi = true;
+        }
+    }
+
+    /** Majestic Kick as this client sees it. */
+    static final class Kick {
+        final int user;
+        final int target;
+        final boolean full;
+        final long start;
+
+        Kick(int user, int target, boolean full, long start) {
+            this.user = user;
+            this.target = target;
+            this.full = full;
+            this.start = start;
+        }
+    }
+
+    record Shot(Vec3 from, Vec3 v, long born, int life, double charge, int seed) {
+    }
+
+    record Burst(Vec3 at, Vec3 way, double size, long born, int seed) {
+    }
+
+    record Vortex(Vec3 at, Vec3 way, Vec3 u, Vec3 v, long born, int seed) {
+    }
+
+    record Boom(Vec3 at, double radius, long born, int seed) {
+    }
+
+    record Mend(Vec3 at, double height, long born, int seed) {
+    }
+
+    record Regen(int user, long born, int life) {
+    }
+
+    record Change(int user, long born, boolean full) {
     }
 
     static final Map<Integer, Entry> ENTRIES = new HashMap<>();
+    static final Map<Integer, Kick> KICKS = new HashMap<>();
+    static final Map<Integer, Shot> BULLETS = new HashMap<>();
+    static final Map<Integer, Shot> SUNS = new HashMap<>();
+    static final List<Burst> BURSTS = new ArrayList<>();
+    static final List<Burst> KICK_HITS = new ArrayList<>();
+    static final List<Vortex> VORTICES = new ArrayList<>();
+    static final List<Boom> BOOMS = new ArrayList<>();
+    static final List<Boom> POOLS = new ArrayList<>();
+    static final List<Mend> MENDS = new ArrayList<>();
+    static final List<Regen> REGENS = new ArrayList<>();
+    static final List<Change> CHANGES = new ArrayList<>();
+    static final int MOST = 64;
+    static long clock;
+    private static boolean kitAdded;
+    private static int seeds;
 
     private PhoenixFx() {
     }
 
-    static DragonModel model() {
-        if (model == null && !failed) {
-            try (InputStream in = PhoenixFx.class.getResourceAsStream("/assets/hexhaki/phoenix/marco.sry")) {
-                if (in == null) {
-                    throw new java.io.IOException("assets/hexhaki/phoenix/marco.sry is missing");
-                }
-                model = DragonModel.read(in);
-                shape = new PhoenixForm.Shape(model);
-            } catch (java.io.IOException | RuntimeException e) {
-                failed = true;
-                HexPiece.LOGGER.error("HexPiece: the phoenix's model could not be read", e);
-            }
+    static <T> void add(List<T> list, T item) {
+        if (list.size() >= MOST) {
+            list.remove(0);
         }
-        return model;
+        list.add(item);
     }
 
-    /** 5.6.4: the full bird's model (the owner's new one; the old one if it cannot be read). */
-    static DragonModel fullModel() {
-        if (fullModel == null && !fullFailed) {
-            try (InputStream in = PhoenixFx.class.getResourceAsStream("/assets/hexhaki/phoenix/marco_full.sry")) {
-                if (in == null) {
-                    throw new java.io.IOException("assets/hexhaki/phoenix/marco_full.sry is missing");
-                }
-                fullModel = DragonModel.read(in);
-                fullShape = new PhoenixForm.Shape(fullModel);
-            } catch (java.io.IOException | RuntimeException e) {
-                fullFailed = true;
-                HexPiece.LOGGER.error("HexPiece: the full phoenix's model could not be read (the old one drawn instead)", e);
-            }
-        }
-        return fullModel != null ? fullModel : model();
+    /** One's own form now (PhoenixRules.HUMAN when none): the panel and the style's lock ask. */
+    public static int selfPhase() {
+        Player self = Minecraft.m_91087_().f_91074_;
+        Entry e = self == null || ENTRIES.isEmpty() ? null : ENTRIES.get(self.m_19879_());
+        return e == null ? PhoenixRules.HUMAN : e.phase;
     }
 
-    /** The full bird's shape (its model's). */
-    static PhoenixForm.Shape birdShape() {
-        return fullModel() == fullModel && fullShape != null ? fullShape : shape;
+    /** Whether one's own player is in a form, half or full (from the change to the way back): client/CombatMode.zoan and FormView ask. */
+    public static boolean selfOut() {
+        return selfPhase() != PhoenixRules.HUMAN;
     }
 
-    /** client/dragon/UoFx hands on the phoenix's messages (server/PhoenixServer: 400 to 419). */
+    /** Whether {@code id} is drawn as the full phoenix now (the human hidden: client/FormPainSounds asks). */
+    public static boolean inForm(int id) {
+        Entry e = ENTRIES.isEmpty() ? null : ENTRIES.get(id);
+        return e != null && PhoenixRules.humanHidden(e.phase, clock - e.since);
+    }
+
+    static Vec3 unit(Vec3 v) {
+        return v.m_82556_() < 1.0E-6 ? new Vec3(0.0, 0.0, 1.0) : v.m_82541_();
+    }
+
+    /** client/dragon/UoFx hands on the Phoenix fruit's messages (400 to 419). */
     public static void accept(S2CUoFx m) {
-        if (m.kind() != PhoenixServer.PHASE) {
-            // 3.7.2: the moves' messages (server/PhoenixMoves: 401 to 405)
-            PhoenixMoveFx.accept(m);
+        Vec3 at = new Vec3(m.x(), m.y(), m.z());
+        Vec3 a = new Vec3(m.ax(), m.ay(), m.az());
+        Entry e = ENTRIES.get(m.user());
+        switch (m.kind()) {
+            case PhoenixServer.FORM -> form(m);
+            case PhoenixServer.REGEN -> add(REGENS, new Regen(m.user(), clock, m.ticks()));
+            case PhoenixMoves.CLIP -> {
+                if (e != null) {
+                    if (m.id() < 0) {
+                        if (e.clip >= 0) {
+                            // let go: held where it is and blended out from there
+                            double t = clipTime(e, 0.0F);
+                            e.from = t;
+                            e.to = t;
+                            e.mode = 0;
+                            e.inFrom = e.lastWeight;
+                            e.clipStart = clock;
+                        }
+                    } else {
+                        e.inFrom = e.clip >= 0 ? e.lastWeight : 0.0;
+                        e.clip = m.id();
+                        e.from = m.bx();
+                        e.to = m.by();
+                        e.mode = Math.round(m.size());
+                        e.clipStart = clock;
+                    }
+                }
+            }
+            case PhoenixMoves.BULLET -> {
+                if (BULLETS.size() < MOST * 2) {
+                    BULLETS.put(m.id(), new Shot(at, a, clock, m.ticks(), 0.0, m.id()));
+                }
+            }
+            case PhoenixMoves.BULLET_END -> {
+                BULLETS.remove(m.id());
+                add(BURSTS, new Burst(at, unit(a), 0.45, clock, ++seeds));
+            }
+            case PhoenixMoves.BURN -> add(BURSTS, new Burst(at, unit(a), m.size(), clock, ++seeds));
+            case PhoenixMoves.FLAMES -> {
+                Vec3 way = unit(a);
+                Vec3 u = Math.abs(way.f_82480_) > 0.95 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0).m_82537_(way).m_82541_();
+                add(VORTICES, new Vortex(at, way, u, way.m_82537_(u).m_82541_(), clock, m.id()));
+            }
+            case PhoenixMoves.KICK -> {
+                if (m.id() < 0) {
+                    KICKS.remove(m.user());
+                } else {
+                    KICKS.put(m.user(), new Kick(m.user(), m.id(), m.bx() > 0.5F, clock));
+                }
+            }
+            case PhoenixMoves.KICK_HIT -> add(KICK_HITS, new Burst(at, unit(a), m.bx() > 0.5F ? 1.0 : 0.0, clock, m.id()));
+            case PhoenixMoves.RUSH -> {
+                if (e != null) {
+                    e.rushStart = clock;
+                    e.rushWay = unit(a);
+                }
+            }
+            case PhoenixMoves.TWISTER -> {
+                if (e != null) {
+                    if (m.id() == 0) {
+                        e.gatherStart = clock;
+                        e.twisterUp = -1;
+                        e.twisterOver = -1;
+                    } else if (m.id() == 1) {
+                        e.gatherStart = -1;
+                        e.twisterUp = clock;
+                        e.twisterOver = -1;
+                        e.twisterFoot = at;
+                    } else {
+                        e.gatherStart = -1;
+                        if (e.twisterUp >= 0) {
+                            e.twisterOver = clock;
+                        }
+                    }
+                }
+            }
+            case PhoenixMoves.SUN -> {
+                if (e != null) {
+                    e.sunStart = m.id() == 1 ? clock : -1;
+                }
+            }
+            case PhoenixMoves.SUN_SHOT -> {
+                if (SUNS.size() < MOST) {
+                    SUNS.put(m.id(), new Shot(at, a, clock, m.ticks(), m.size(), m.id()));
+                }
+            }
+            case PhoenixMoves.SUN_BOOM -> {
+                SUNS.remove(m.id());
+                add(BOOMS, new Boom(at, m.size(), clock, m.id()));
+                if (m.bx() > 0.0F) {
+                    add(POOLS, new Boom(at.m_82520_(0.0, -m.by(), 0.0), m.bx(), clock, m.id() + 1));
+                }
+            }
+            case PhoenixMoves.MEND -> add(MENDS, new Mend(at, m.size(), clock, ++seeds));
+            default -> {
+            }
+        }
+    }
+
+    /** A form's phase begun (or told again): the form seen, its change's fire, one's own flight kept. */
+    static void form(S2CUoFx m) {
+        int phase = m.id();
+        Entry e = ENTRIES.get(m.user());
+        if (phase == PhoenixRules.HUMAN) {
+            ENTRIES.remove(m.user());
+            KICKS.remove(m.user());
             return;
         }
-        int phase = Math.round(m.bx());
-        Entry entry = ENTRIES.get(m.user());
-        if (phase == PhoenixForm.HUMAN) {
-            if (entry != null) {
-                ENTRIES.remove(m.user());
-            }
-            return; // 5.8.5: one's own view comes back with client/FormView
+        if (e == null) {
+            e = new Entry();
+            ENTRIES.put(m.user(), e);
         }
-        long start = clock - m.ticks();
-        if (entry == null) {
-            entry = new Entry();
-            ENTRIES.put(m.user(), entry);
-        } else if (entry.phase == phase && Math.abs(entry.start - start) <= 2) {
-            return; // told again (for whoever came near): nothing new
+        boolean changed = e.phase != phase;
+        e.phase = phase;
+        e.since = clock - m.ticks();
+        if (changed && m.bx() > 0.5F && (phase == PhoenixRules.SEMI_IN || phase == PhoenixRules.FULL_IN)) {
+            add(CHANGES, new Change(m.user(), clock, phase == PhoenixRules.FULL_IN));
         }
-        entry.phase = phase;
-        entry.start = start;
-    }
-
-    static float ticks(Entry entry, float partial) {
-        return clock - entry.start + partial;
-    }
-
-    /** How far the player is the phoenix now (0 to 1): its camera pulls back as it forms. */
-    static float presence(Entry entry, float partial) {
-        return Math.max(0.0F, Math.min(1.0F, PhoenixForm.grow(entry.phase, ticks(entry, partial))));
+        if (!PhoenixRules.full(phase)) {
+            e.clip = -1;
+        }
     }
 
     @SubscribeEvent
@@ -221,946 +325,307 @@ public final class PhoenixFx {
             return;
         }
         clock++;
-        PhoenixMoveFx.tick();
-        Minecraft mc = Minecraft.m_91087_();
-        PhoenixBreath.tick(mc.f_91073_);
-        flame(mc);
         if (!kitAdded) {
             kitAdded = true;
             ClientKits.KITS.put(Fruit.TORI, new PhoenixClient());
         }
         Minecraft minecraft = Minecraft.m_91087_();
         ClientLevel level = minecraft.f_91073_;
-        if (level == null || ENTRIES.isEmpty()) {
+        if (level == null) {
             return;
         }
-        Iterator<Map.Entry<Integer, Entry>> it = ENTRIES.entrySet().iterator();
-        while (it.hasNext()) {
-            Map.Entry<Integer, Entry> e = it.next();
-            if (!(level.m_6815_(e.getKey()) instanceof Player player)) {
+        for (Iterator<Map.Entry<Integer, Entry>> it = ENTRIES.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<Integer, Entry> en = it.next();
+            if (!(level.m_6815_(en.getKey()) instanceof Player player)) {
                 it.remove();
                 continue;
             }
-            follow(e.getValue(), player);
+            Entry e = en.getValue();
+            e.airO = e.air;
+            boolean aloft = player.m_150110_().f_35935_ || !player.m_20096_();
+            e.air += ((aloft ? 1.0 : 0.0) - e.air) * 0.25;
         }
+        keepAloft(minecraft);
+        KICKS.values().removeIf(k -> clock - k.start > PhoenixRules.kickEnd(k.full) + 20);
+        BULLETS.values().removeIf(b -> clock - b.born() > b.life());
+        SUNS.values().removeIf(b -> clock - b.born() > b.life() + 2);
+        BURSTS.removeIf(b -> clock - b.born() > PhoenixArt.BURST_LIFE);
+        KICK_HITS.removeIf(b -> clock - b.born() > PhoenixArt.KICK_LIFE);
+        VORTICES.removeIf(v -> clock - v.born() > PhoenixRules.FLAMES_LIFE);
+        BOOMS.removeIf(b -> clock - b.born() > PhoenixArt.BOOM_LIFE);
+        POOLS.removeIf(b -> clock - b.born() > PhoenixRules.POOL_LIFE);
+        MENDS.removeIf(b -> clock - b.born() > PhoenixArt.MEND_LIFE);
+        REGENS.removeIf(r -> clock - r.born() > r.life());
+        CHANGES.removeIf(c -> clock - c.born() > PhoenixRules.FULL_IN_TICKS + 8);
     }
 
     /**
-     * Its flight from how the player moves this tick (PhoenixForm.Motion, each eased): its speed, gliding when fast and level,
-     * diving when dropping fast, standing when on the ground; its wingbeat run on at the beat's own rate; its facing turned toward
-     * the look and banked into the turn.
+     * The half form never stands: one's own flight is kept on while it is out (the game lets a flier land and stop flying), lifted off
+     * the ground if it touched it, the server told as the game tells it.
      */
-    static void follow(Entry entry, Player player) {
-        double px = player.m_20185_();
-        double py = player.m_20186_();
-        double pz = player.m_20189_();
-        if (entry.placed) {
-            entry.vx = px - entry.x;
-            entry.vy = py - entry.y;
-            entry.vz = pz - entry.z;
+    static void keepAloft(Minecraft minecraft) {
+        LocalPlayer self = minecraft.f_91074_;
+        if (self == null || ENTRIES.isEmpty()) {
+            return;
         }
-        entry.x = px;
-        entry.y = py;
-        entry.z = pz;
-        entry.placed = true;
-        PhoenixForm.Motion mo = entry.motion;
-        PhoenixForm.Motion was = entry.was;
-        was.speed = mo.speed;
-        was.glide = mo.glide;
-        was.dive = mo.dive;
-        was.perch = mo.perch;
-        was.walk = mo.walk;
-        was.flare = mo.flare;
-        was.land = mo.land;
-        double flat = Math.sqrt(entry.vx * entry.vx + entry.vz * entry.vz);
-        // 3.7.1 (the owner: "I also want a landing animation and being on ground/walk animation, not just flying"): on the ground it
-        // stands and walks on its claws (wings folded), in the air it flies; dropping close over the ground it brakes, wings flared,
-        // and the touchdown dips it
-        boolean ground = player.m_20096_();
-        float speed = ground ? 0.0F : (float) Math.min(1.0, flat / 0.9);
-        float dive = ground ? 0.0F : (float) Math.max(0.0, Math.min(1.0, (-entry.vy - 0.35) / 0.45));
-        float glide = !ground && speed > 0.7F && entry.vy < 0.05 && entry.vy > -0.35 ? 1.0F : 0.0F;
-        float perch = ground ? 1.0F : 0.0F;
-        float walk = ground ? (float) Math.min(1.0, flat / 0.2) : 0.0F;
-        // 5.6.5: how high over the ground (the owner's landing comes in by it), when it left the ground (their takeoff), when it was hit
-        double below = ground ? 0.0 : groundBelow(player);
-        was.height = mo.height;
-        mo.height = (float) below;
-        float flare = !ground && entry.vy < -0.05 && below < FLARE_HEIGHT ? 1.0F : 0.0F;
-        if (ground && !entry.grounded && entry.fell < -0.12) {
-            entry.landed = clock;
+        Entry e = ENTRIES.get(self.m_19879_());
+        if (e == null || e.phase != PhoenixRules.SEMI_IN && e.phase != PhoenixRules.SEMI) {
+            return;
         }
-        if (!ground && entry.grounded) {
-            entry.lifted = clock;
+        Abilities abilities = self.m_150110_();
+        if (!abilities.f_35936_) {
+            return; // the server has not given the flight yet
         }
-        int hurtTime = player.f_20916_;
-        if (hurtTime > entry.hurtLast) {
-            entry.hurtAt = clock;
+        if (!abilities.f_35935_) {
+            abilities.f_35935_ = true;
+            ((Player) self).m_6885_();
         }
-        entry.hurtLast = hurtTime;
-        entry.grounded = ground;
-        entry.fell = entry.vy;
-        mo.speed += (speed - mo.speed) * 0.15F;
-        mo.dive += (dive - mo.dive) * 0.12F;
-        // a glide sets in slowly (a few beats at speed first) and breaks off quickly
-        mo.glide += (glide - mo.glide) * (glide > mo.glide ? 0.025F : 0.12F);
-        mo.perch += (perch - mo.perch) * (perch > mo.perch ? 0.3F : 0.2F);
-        mo.walk += (walk - mo.walk) * 0.3F;
-        mo.flare += (flare - mo.flare) * 0.25F;
-        mo.land = PhoenixForm.landing(clock - entry.landed);
-        entry.strideO = entry.stride;
-        if (ground) {
-            PhoenixForm.Shape bird = birdShape();
-            float stride = bird == null ? 1.8F : bird.clips ? PhoenixClips.STRIDE : PhoenixForm.stride(bird);
-            entry.stride += (float) (flat / stride * 2.0 * Math.PI);
-            if (entry.stride > 2000.0F * Math.PI) {
-                entry.stride -= (float) (2000.0 * Math.PI);
-                entry.strideO -= (float) (2000.0 * Math.PI);
+        if (self.m_20096_()) {
+            Vec3 v = self.m_20184_();
+            self.m_20256_(new Vec3(v.f_82479_, Math.max(v.f_82480_, 0.16), v.f_82481_));
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the full phoenix drawn
+
+    static double smooth(double x) {
+        double u = Math.max(0.0, Math.min(1.0, x));
+        return u * u * (3.0 - 2.0 * u);
+    }
+
+    static double ticks(Entry e, float partial) {
+        return clock - e.since + partial;
+    }
+
+    /** The time into its clip {@code e}'s move is now (seconds). */
+    static double clipTime(Entry e, float partial) {
+        double elapsed = (clock - e.clipStart + partial) / 20.0;
+        if (e.mode == 1 && e.to > e.from) {
+            return e.from + elapsed % (e.to - e.from);
+        }
+        return Math.min(e.to, e.from + elapsed);
+    }
+
+    /** {@code e}'s move now: {clip time, weight}, or null; the kick's own choreography first. */
+    static double[] action(Entry e, int id, float partial, String[] clip) {
+        Kick k = KICKS.get(id);
+        if (k != null && k.full) {
+            double t = (clock - k.start + partial);
+            int ignite = PhoenixRules.kickIgnite(true);
+            int hit = PhoenixRules.kickHit(true);
+            double w = Math.min(smooth(t / 3.0), 1.0 - smooth((t - PhoenixRules.kickEnd(true)) / 6.0));
+            if (t < ignite) {
+                // rearing up on beating wings as the talon catches fire
+                clip[0] = PhoenixRig.BEAT;
+                return new double[] {0.84 * t / ignite, w};
+            }
+            clip[0] = PhoenixRig.TALON;
+            if (t < hit) {
+                return new double[] {0.28 + 0.56 * PhoenixRules.kickDash(true, t), w};
+            }
+            return new double[] {Math.min(1.4, 0.84 + (t - hit) / 20.0), w};
+        }
+        if (e.clip < 0 || e.clip >= PhoenixRig.CLIPS.size()) {
+            return null;
+        }
+        double elapsed = (clock - e.clipStart + partial) / 20.0;
+        double t = clipTime(e, partial);
+        double over = e.mode == 0 ? e.from + elapsed - e.to : -1.0;
+        double in = e.inFrom + (1.0 - e.inFrom) * smooth(elapsed / BLEND_IN);
+        double out = over <= 0.0 ? 1.0 : 1.0 - smooth(over / BLEND_OUT);
+        double w = Math.min(in, out);
+        if (w <= 0.0) {
+            e.clip = -1;
+            e.lastWeight = 0.0;
+            return null;
+        }
+        e.lastWeight = w;
+        clip[0] = PhoenixRig.CLIPS.get(e.clip);
+        return new double[] {t, w};
+    }
+
+    static float yaw(Player player, float partial) {
+        return player.f_20886_ + (float) wrap(player.f_20885_ - player.f_20886_) * partial;
+    }
+
+    static double wrap(double degrees) {
+        double d = degrees % 360.0;
+        return d >= 180.0 ? d - 360.0 : d < -180.0 ? d + 360.0 : d;
+    }
+
+    /** The way the bird faces: the look's, or the kick's target's while it kicks. */
+    static float facing(Player player, float partial) {
+        Kick k = KICKS.get(player.m_19879_());
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        Entity target = k == null || level == null ? null : level.m_6815_(k.target);
+        if (k != null && target != null && clock - k.start + partial < PhoenixRules.kickHit(k.full) + 6) {
+            Vec3 to = target.m_20318_(partial).m_82546_(player.m_20318_(partial));
+            if (to.f_82479_ * to.f_82479_ + to.f_82481_ * to.f_82481_ > 1.0E-4) {
+                return (float) Math.toDegrees(Math.atan2(-to.f_82479_, to.f_82481_));
             }
         }
-        entry.beatO = entry.beat;
-        DragonModel full = fullModel();
-        entry.beat += (PhoenixClips.drives(full) ? PhoenixClips.rate(full, mo) : PhoenixForm.beatRate(mo)) / 20.0F;
-        if (entry.phase == PhoenixForm.FORMING && !PhoenixClips.drives(full)) {
-            // still as it opens out of the figure of fire, then its first stroke down as it takes its own shape
-            float t = clock - entry.start;
-            entry.beat = (float) (-Math.PI * 0.5 + Math.max(0.0F, t - PhoenixForm.HUMAN_GONE) / 16.0F * Math.PI);
-            entry.beatO = (float) (-Math.PI * 0.5 + Math.max(0.0F, t - 1.0F - PhoenixForm.HUMAN_GONE) / 16.0F * Math.PI);
-        }
-        if (entry.beat > 2000.0F * Math.PI) {
-            entry.beat -= (float) (2000.0 * Math.PI);
-            entry.beatO -= (float) (2000.0 * Math.PI);
-        }
-        float look = player.m_146908_();
-        entry.yawO = entry.yaw;
-        if (!entry.turned) {
-            entry.yaw = look;
-            entry.yawO = look;
-            entry.turned = true;
-        }
-        float turn = wrap(look - entry.yaw);
-        entry.yaw += turn * 0.4F;
-        entry.bankO = entry.bank;
-        float bankTarget = Math.max(-40.0F, Math.min(40.0F, -turn * 0.4F * 2.4F * (0.3F + 0.7F * mo.speed) * (1.0F - mo.perch)));
-        entry.bank += (bankTarget - entry.bank) * 0.2F;
+        return yaw(player, partial);
     }
 
-    /** 3.7.7: whether the local player's flamethrower is on (as last sent). */
-    private static boolean flameSent;
-
-    /** The local player the phoenix now (out: not forming or going). */
-    static boolean selfPhoenix() {
-        Minecraft minecraft = Minecraft.m_91087_();
-        Entry entry = minecraft.f_91074_ == null ? null : ENTRIES.get(minecraft.f_91074_.m_19879_());
-        return entry != null && entry.phase == PhoenixForm.PHOENIX;
-    }
-
-    /**
-     * 3.7.7 (the owner: "Transformed M1, shall make the bird open it's beak and act as a flamethrower"): as the phoenix, M1 held is its
-     * flamethrower (sent as the dragon's breath is: network/C2SDragon, server/PhoenixMoves.flame), never a punch or a block broken
-     * under it: while the phoenix is out the game's attack is taken here.
-     */
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void phoenixAttack(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered event) {
-        Minecraft minecraft = Minecraft.m_91087_();
-        if (!ENTRIES.isEmpty() && minecraft.f_91074_ != null && ENTRIES.containsKey(minecraft.f_91074_.m_19879_()) && event.isAttack()) {
-            event.setCanceled(true);
-            event.setSwingHand(false);
+    /** {@code e}'s full phoenix pose this frame. */
+    static Map<String, double[]> pose(Entry e, PhoenixRig rig, Player player, float partial, boolean semi) {
+        PhoenixRig.State s = new PhoenixRig.State();
+        s.seconds = (player.f_19797_ + partial) / 20.0 + (player.m_19879_() % 13) * 0.17;
+        double dx = player.m_20185_() - player.f_19790_;
+        double dy = player.m_20186_() - player.f_19791_;
+        double dz = player.m_20189_() - player.f_19792_;
+        e.gait.advance(player.f_19797_, Math.sqrt(dx * dx + dz * dz), PhoenixRig.WALK_SPEED, 0.6, 1.6, PhoenixRig.FAST_SPEED, 0.8, 1.2);
+        s.speed = e.gait.speed(partial);
+        s.walkTime = e.gait.walk(partial);
+        s.climb = dy;
+        s.air = semi ? 1.0 : e.airO + (e.air - e.airO) * partial;
+        if (!semi) {
+            String[] clip = new String[1];
+            double[] act = action(e, player.m_19879_(), partial, clip);
+            if (act != null) {
+                s.action = clip[0];
+                s.actionTime = act[0];
+                s.actionWeight = act[1];
+            }
+            if (e.phase == PhoenixRules.FULL_IN && s.action == null) {
+                // opening out of the fire: one great beat of the wings
+                s.action = PhoenixRig.BEAT;
+                s.actionTime = Math.min(1.4, ticks(e, partial) / 20.0);
+                s.actionWeight = smooth(ticks(e, partial) / 6.0);
+            }
+            return rig.pose(s);
         }
+        Map<String, double[]> pose = rig.semi(s);
+        PhoenixRules.semiTails(pose);
+        return pose;
     }
 
-    /** Each tick: the flame follows M1 (held, no screen open, the phoenix out). */
-    static void flame(Minecraft minecraft) {
-        boolean want = minecraft.f_91074_ != null && selfPhoenix() && minecraft.f_91080_ == null && minecraft.f_91066_.f_92096_.m_90857_();
-        if (want != flameSent) {
-            flameSent = want;
-            com.hexhaki.piece.network.PieceNetwork.toServer(new com.hexhaki.piece.network.C2SDragon(want));
-        }
-    }
-
-    static float wrap(float degrees) {
-        float d = degrees % 360.0F;
-        if (d >= 180.0F) {
-            d -= 360.0F;
-        }
-        if (d < -180.0F) {
-            d += 360.0F;
-        }
-        return d;
-    }
-
-    /** 4.6.7: whether {@code id} is a phoenix now (the human hidden: client/FormPainSounds). */
-    public static boolean inForm(int id) {
-        Entry entry = ENTRIES.isEmpty() ? null : ENTRIES.get(id);
-        return entry != null && PhoenixForm.humanHidden(entry.phase, ticks(entry, 0.0F));
-    }
-
+    /** A player in the full phoenix: drawn as the bird (in the world, and small in the inventory's portrait), never as the human. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void hideHuman(RenderPlayerEvent.Pre event) {
-        // 3.7.6 (the owner: "the arms of the player SHOULD become the wings"): while a move's wings are out, the arms are the wings
-        // (armWings lays one along each): the arms themselves hidden
-        PhoenixMoveFx.Wings w = PhoenixMoveFx.WINGS.isEmpty() ? null : PhoenixMoveFx.WINGS.get(event.getEntity().m_19879_());
-        if (w != null && !ENTRIES.containsKey(event.getEntity().m_19879_())
-            && PhoenixForm.armHidden(clock + event.getPartialTick() - w.start, w.ticks) && event.getRenderer().m_7200_() instanceof PlayerModel<?> arms) {
-            arms.f_102811_.f_104207_ = false;
-            arms.f_102812_.f_104207_ = false;
-            arms.f_103375_.f_104207_ = false;
-            arms.f_103374_.f_104207_ = false;
-        }
         if (ENTRIES.isEmpty()) {
             return;
         }
-        Entry entry = ENTRIES.get(event.getEntity().m_19879_());
-        if (entry == null) {
-            return;
-        }
-        float t = ticks(entry, event.getPartialTick());
-        if (PhoenixForm.humanHidden(entry.phase, t)) {
-            event.setCanceled(true);
-            return;
-        }
-        // 3.7.0 (the owner: "the players body slowly becomes the phoenix"): each limb the fire has taken is fire only (PhoenixFire's
-        // figure of fire drawn there): the arms once it has run up them, the body, the head, then the legs. The renderer shows every
-        // part again before each frame (PlayerRenderer.setModelProperties runs before this event), so nothing is put back.
-        if ((entry.phase == PhoenixForm.FORMING || entry.phase == PhoenixForm.UNFORMING)
-            && event.getRenderer().m_7200_() instanceof PlayerModel<?> model) {
-            PhoenixForm.burning(entry.phase, t, BURNT);
-            if (BURNT[2] < 0.5F) {
-                return;
-            }
-            boolean arms = BURNT[0] > PhoenixForm.ARMS_TAKEN;
-            boolean body = BURNT[1] > PhoenixForm.BODY_TAKEN;
-            boolean head = BURNT[1] > PhoenixForm.HEAD_TAKEN;
-            boolean legs = BURNT[1] > PhoenixForm.LEGS_TAKEN;
-            model.f_102811_.f_104207_ &= !arms;
-            model.f_102812_.f_104207_ &= !arms;
-            model.f_103375_.f_104207_ &= !arms;
-            model.f_103374_.f_104207_ &= !arms;
-            model.f_102810_.f_104207_ &= !body;
-            model.f_103378_.f_104207_ &= !body;
-            model.f_102808_.f_104207_ &= !head;
-            model.f_102809_.f_104207_ &= !head;
-            model.f_102813_.f_104207_ &= !legs;
-            model.f_102814_.f_104207_ &= !legs;
-            model.f_103377_.f_104207_ &= !legs;
-            model.f_103376_.f_104207_ &= !legs;
-        }
-    }
-
-    private static final float[] BURNT = new float[3];
-
-    @SubscribeEvent
-    public static void hideHands(RenderHandEvent event) {
-        Minecraft minecraft = Minecraft.m_91087_();
-        Entry entry = minecraft.f_91074_ == null || ENTRIES.isEmpty() ? null : ENTRIES.get(minecraft.f_91074_.m_19879_());
-        if (entry != null && PhoenixForm.humanHidden(entry.phase, ticks(entry, event.getPartialTick()))) {
-            event.setCanceled(true);
-        }
-    }
-
-    /** Scratch (the render thread only): a move's bank. */
-    private static final float[] BANK = new float[1];
-
-    /** Scratch (the render thread only). */
-    private static final float[] TINT = new float[3];
-    private static final float[] PLACE = new float[12];
-    private static final double[] GAPE = new double[6];
-    private static final double[] GAPE_PLACED = new double[6];
-    private static final PhoenixForm.Motion NOW = new PhoenixForm.Motion();
-
-    /** The phoenixes, after the entities. */
-    @SubscribeEvent(priority = EventPriority.LOW)
-    public static void render(RenderLevelStageEvent event) {
-        // (3.7.6: the human's temporary wings are drawn on their arms, in the player's own layer: PhoenixClient.renderBody, armWings)
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || ENTRIES.isEmpty()) {
-            return;
-        }
-        Minecraft minecraft = Minecraft.m_91087_();
-        ClientLevel level = minecraft.f_91073_;
-        DragonModel m = fullModel();
-        if (level == null || m == null) {
+        Player player = event.getEntity();
+        Entry e = ENTRIES.get(player.m_19879_());
+        PhoenixRig rig = PhoenixRig.get();
+        if (e == null || rig == null || !PhoenixRules.full(e.phase)) {
             return;
         }
         float partial = event.getPartialTick();
-        Vec3 camera = event.getCamera().m_90583_();
-        PoseStack stack = event.getPoseStack();
-        MultiBufferSource.BufferSource buffers = minecraft.m_91269_().m_110104_();
-        boolean firstPerson = minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON;
+        double t = ticks(e, partial);
+        if (!PhoenixRules.humanHidden(e.phase, t)) {
+            return;
+        }
+        event.setCanceled(true);
+        PoseStack pose = event.getPoseStack();
+        boolean world = com.hexhaki.fx.client.FxDraw.world(pose, 0.0F, 0.0F, 0.0F).m_82554_(player.m_20318_(partial)
+            .m_82546_(com.hexhaki.fx.client.FxDraw.camera().m_90583_())) < 8.0;
         try {
-            RenderType body = RenderType.m_110458_(m == fullModel ? FULL_TEXTURE : TEXTURE);
-            VertexConsumer out = buffers.m_6299_(body);
-            for (Map.Entry<Integer, Entry> e : ENTRIES.entrySet()) {
-                Entry entry = e.getValue();
-                if (!(level.m_6815_(e.getKey()) instanceof Player player)) {
-                    continue;
-                }
-                com.hexhaki.piece.client.FormHurt.of(player);
-                entry.shown = false;
-                if (player == minecraft.f_91074_ && firstPerson) {
-                    continue; // the eye is inside the phoenix: only the world is seen
-                }
-                draw(m, entry, player, stack, out, camera, partial, e.getKey());
-            }
-            buffers.m_109912_(body);
-        } catch (RuntimeException failure) {
-            HexPiece.LOGGER.error("HexPiece: a phoenix could not be drawn", failure);
-            ENTRIES.clear();
-        }
-    }
-
-    static void draw(DragonModel m, Entry entry, Player player, PoseStack stack, VertexConsumer out, Vec3 camera, float partial, int id) {
-        PhoenixForm.Shape shape = m == fullModel && fullShape != null ? fullShape : PhoenixFx.shape; // 5.6.4: the full bird's own
-        float t = ticks(entry, partial);
-        float grow = PhoenixForm.grow(entry.phase, t);
-        if (grow < 0.02F) {
-            return;
-        }
-        if (entry.pose == null) {
-            entry.pose = new DragonPose(m);
-            entry.pos = new float[m.parts.length][];
-            entry.nrm = new float[m.parts.length][];
-            for (int i = 0; i < m.parts.length; i++) {
-                entry.pos[i] = new float[m.parts[i].vertices() * 3];
-                entry.nrm[i] = new float[m.parts[i].vertices() * 3];
-            }
-            entry.points = new double[shape.anchors.length / 2 * 3];
-            entry.glow = new double[GLOW_BONES * 3];
-        }
-        PhoenixForm.Motion mo = NOW;
-        PhoenixForm.Motion a = entry.was;
-        PhoenixForm.Motion b = entry.motion;
-        mo.speed = a.speed + (b.speed - a.speed) * partial;
-        mo.glide = a.glide + (b.glide - a.glide) * partial;
-        mo.dive = a.dive + (b.dive - a.dive) * partial;
-        mo.perch = a.perch + (b.perch - a.perch) * partial;
-        mo.walk = a.walk + (b.walk - a.walk) * partial;
-        mo.flare = a.flare + (b.flare - a.flare) * partial;
-        mo.land = PhoenixForm.landing(clock + partial - entry.landed);
-        mo.stride = entry.strideO + (entry.stride - entry.strideO) * partial;
-        float shaped = PhoenixForm.shaped(entry.phase, t);
-        mo.form = shaped;
-        // 5.6.5 (the owner's clips): its height, its takeoff and touchdown, its turn, its hurt, its change (seconds)
-        float now = clock + partial;
-        mo.height = a.height + (b.height - a.height) * partial;
-        mo.aloft = Math.min(99.0F, (now - entry.lifted) / 20.0F);
-        mo.down = Math.min(99.0F, (now - entry.landed) / 20.0F);
-        mo.turn = (entry.bankO + (entry.bank - entry.bankO) * partial) / 30.0F;
-        mo.hurt = Math.min(99.0F, (now - entry.hurtAt) / 20.0F);
-        int formedAt = (int) PhoenixForm.HUMAN_GONE + 16;
-        mo.formed = entry.phase == PhoenixForm.FORMING ? (t - formedAt) / 20.0F
-            : entry.phase == PhoenixForm.PHOENIX ? Math.min(99.0F, (PhoenixForm.FORM_TICKS - formedAt + t) / 20.0F) : 99.0F;
-        // 3.7.2: a move's pose (server/PhoenixMoves' acts): swept, ramming, seizing; the whirl turns it, the glide round banks it
-        float whirl = PhoenixMoveFx.act(id, now, mo, BANK, m);
-        // 3.7.7: its flamethrower: the beak open, the head aimed down the look
-        PhoenixBreath.pose(id, clock + partial, mo, player.f_19860_ + (player.m_146909_() - player.f_19860_) * partial);
-        float seconds = (clock + partial) / 20.0F + (id % 17) * 0.31F;
-        mo.blink = com.hexhaki.piece.phoenix.PhoenixEye.blink(seconds, id); // 5.7.0: its own eyes' blink (PhoenixEye)
-        float beat = entry.beatO + (entry.beat - entry.beatO) * partial;
-        if (shape.clips) {
-            PhoenixClips.pose(m, shape, entry.pose, mo, beat, seconds);
-        } else {
-            PhoenixForm.pose(m, shape, entry.pose, mo, beat, seconds);
-        }
-        double x = player.f_19790_ + (player.m_20185_() - player.f_19790_) * partial;
-        double y = player.f_19791_ + (player.m_20186_() - player.f_19791_) * partial;
-        double z = player.f_19792_ + (player.m_20189_() - player.f_19792_) * partial;
-        float yaw = entry.yawO + wrap(entry.yaw - entry.yawO) * partial + whirl;
-        float bank = entry.bankO + (entry.bank - entry.bankO) * partial + BANK[0];
-        float lookPitch = player.f_19860_ + (player.m_146909_() - player.f_19860_) * partial;
-        // climbing and dropping tilt it with the look, at speed
-        float tilt = -lookPitch * 0.45F * mo.speed * (1.0F - mo.perch);
-        float s = PhoenixLook.SCALE * grow;
-        float anchor;
-        float rise;
-        if (shape.clips) {
-            // 5.6.5: the owner's clips hold its ground at the model's y = 0, its banks, its recoil and its moves' pitch in themselves:
-            // placed by its feet (turned about its chest), no bank or flinch of the place's own, the look's climb only in free flight
-            bank = 0.0F;
-            tilt *= mo.move > 0 ? 0.0F : 1.0F;
-            anchor = shape.flightChest;
-            rise = shape.flightChest * s;
-            anchor = shape.humanShoulder + (anchor - shape.humanShoulder) * shaped;
-        } else {
-            // 4.6.7: it flinches when hurt: rears back and shakes (FormPain; FormHurt set to this player by the caller)
-            float flinch = com.hexhaki.piece.client.FormHurt.flinch(partial);
-            tilt += com.hexhaki.piece.FormPain.REAR * flinch * com.hexhaki.piece.FormPain.rear(mo.perch);
-            bank += com.hexhaki.piece.FormPain.SHAKE * flinch * com.hexhaki.piece.client.FormHurt.shake(partial);
-            // in flight its chest held at the player's middle; standing, its claws on the ground; 3.7.0: shaped as the human (the
-            // change), its wings' roots where the shoulders are, so the wings open out of the arms
-            anchor = shape.chest + (shape.feetStand - shape.chest) * mo.perch;
-            rise = 0.9F * (1.0F - mo.perch);
-            anchor = shape.shoulder + (anchor - shape.shoulder) * shaped;
-        }
-        rise = SHOULDER + (rise - SHOULDER) * shaped;
-        tilt *= shaped;
-        bank *= shaped;
-        placement(x - camera.f_82479_, y + rise - camera.f_82480_, z - camera.f_82481_, yaw, tilt, bank, s, anchor, PLACE);
-        // the view times the place: one 3 x 4 for the points
-        Matrix4f view = stack.m_85850_().m_252922_();
-        Vector3f o = view.transformPosition(new Vector3f(0.0F, 0.0F, 0.0F));
-        Vector3f ax = view.transformDirection(new Vector3f(1.0F, 0.0F, 0.0F));
-        Vector3f ay = view.transformDirection(new Vector3f(0.0F, 1.0F, 0.0F));
-        Vector3f az = view.transformDirection(new Vector3f(0.0F, 0.0F, 1.0F));
-        float[] v = {ax.x, ay.x, az.x, o.x, ax.y, ay.y, az.y, o.y, ax.z, ay.z, az.z, o.z};
-        float[] mat = mul(v, PLACE);
-        Matrix3f turn = stack.m_85850_().m_252943_();
-        Vector3f ny = turn.transform(new Vector3f(0.0F, 1.0F, 0.0F));
-        // 3.7.0 (the owner: "the wings should not get shadows"; "it should also glow"): every normal sent as straight up in the world,
-        // so the game's two lights light every side of it fully (no side in shade); the fire's own heat drawn over it
-        float upX = ny.x;
-        float upY = ny.y;
-        float upZ = ny.z;
-        for (int i = 0; i < m.parts.length; i++) {
-            DragonModel.Part part = m.parts[i];
-            PhoenixForm.skin(shape, entry.pose, i, part, entry.pos[i], entry.nrm[i], mo, seconds);
-            PhoenixForm.flame(shape, i, part, entry.pos[i], entry.nrm[i], seconds);
-            emit(out, shape, i, part, entry.pos[i], entry.nrm[i], mat, upX, upY, upZ, seconds);
-        }
-        // the glow's points: the chest, the neck, along each wing, the tail's root
-        float[] g = entry.pose.global;
-        for (int k = 0; k < GLOW_BONES; k++) {
-            int bone = glowBone(shape, k);
-            float px = bone < 0 ? 0.0F : g[bone * 12 + 3];
-            float py = bone < 0 ? 0.0F : g[bone * 12 + 7];
-            float pz = bone < 0 ? 0.0F : g[bone * 12 + 11];
-            for (int r = 0; r < 3; r++) {
-                entry.glow[k * 3 + r] = PLACE[r * 4] * px + PLACE[r * 4 + 1] * py + PLACE[r * 4 + 2] * pz + PLACE[r * 4 + 3];
-            }
-        }
-        entry.drawnScale = s;
-        // 3.7.7: where its open beak is this frame (camera-relative), for its flame
-        if (mo.beak > 0.0F && (shape.bill >= 0 && PhoenixForm.gape(shape, entry.pos[shape.bill], entry.pos[shape.corners[0]],
-            entry.pos[shape.corners[2]], GAPE) || shape.bill < 0 && shape.beakPart >= 0
-            && PhoenixForm.mouth(shape, entry.pose, entry.pos[shape.beakPart], GAPE))) { // 5.6.4: the new phoenix's own jaw
-            double gx = GAPE[0];
-            double gy = GAPE[1];
-            double gz = GAPE[2];
-            double wx = GAPE[3];
-            double wy = GAPE[4];
-            double wz = GAPE[5];
-            for (int r = 0; r < 3; r++) {
-                GAPE_PLACED[r] = PLACE[r * 4] * gx + PLACE[r * 4 + 1] * gy + PLACE[r * 4 + 2] * gz + PLACE[r * 4 + 3];
-                GAPE_PLACED[r + 3] = PLACE[r * 4] * wx + PLACE[r * 4 + 1] * wy + PLACE[r * 4 + 2] * wz;
-            }
-            double wl = Math.sqrt(GAPE_PLACED[3] * GAPE_PLACED[3] + GAPE_PLACED[4] * GAPE_PLACED[4] + GAPE_PLACED[5] * GAPE_PLACED[5]);
-            if (wl > 1.0E-6) {
-                GAPE_PLACED[3] /= wl;
-                GAPE_PLACED[4] /= wl;
-                GAPE_PLACED[5] /= wl;
-                PhoenixBreath.drawn(id, GAPE_PLACED, camera);
-            }
-        }
-        // the fire points, placed (camera-relative) for the tongues drawn after the particles
-        int[] an = shape.anchors;
-        for (int k = 0; k < an.length / 2; k++) {
-            float[] p = entry.pos[an[k * 2]];
-            int vtx = an[k * 2 + 1];
-            float px = p[vtx * 3];
-            float py = p[vtx * 3 + 1];
-            float pz = p[vtx * 3 + 2];
-            for (int r = 0; r < 3; r++) {
-                entry.points[k * 3 + r] = PLACE[r * 4] * px + PLACE[r * 4 + 1] * py + PLACE[r * 4 + 2] * pz + PLACE[r * 4 + 3];
-            }
-        }
-        entry.shown = true;
-    }
-
-    /** How high over the ground (blocks) it starts to brake to land when dropping. */
-    static final double FLARE_HEIGHT = 3.5;
-
-    /** How far below the player's feet the ground is (blocks; more than 8: none near). */
-    static double groundBelow(Player player) {
-        Vec3 from = player.m_20182_();
-        Vec3 to = from.m_82520_(0.0, -8.0, 0.0);
-        BlockHitResult hit = player.m_9236_().m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player));
-        return hit.m_6662_() == HitResult.Type.BLOCK ? from.f_82480_ - hit.m_82450_().f_82480_ : 9.0;
-    }
-
-    /** Its glow's size round each point (model units: the blocks it covers grow with it). */
-    static final float GLOW_SIZE = 3.2F;
-    /** Where its wings' roots are held while it is shaped as the human: the shoulders' height (blocks over the feet). */
-    static final float SHOULDER = 1.4F;
-    /** The glow's points (bones): the chest, the neck, the tail's root, each wing's elbow, outer joint and hand. */
-    static final int GLOW_BONES = 9;
-
-    static int glowBone(PhoenixForm.Shape sh, int k) {
-        return switch (k) {
-            case 0 -> sh.body;
-            case 1 -> sh.neck;
-            case 2 -> sh.tailRoot;
-            default -> sh.wing[(k - 3) / 3][1 + (k - 3) % 3];
-        };
-    }
-
-    /**
-     * 3.7.6, every move of the human's (the owner: "the arms of the player SHOULD become the wings not create a layer behind them bro",
-     * "and I mean that for every move literally"): the phoenix's own wings (Shape.wingSide), shaped as the human (straight out), one laid
-     * along each arm from the shoulder down past the hand (PhoenixForm.armWing), turning with the arm as the move's clip moves it, the
-     * arm itself hidden in it (hideHuman). They come and go as the whole change does, never grown or shrunk (PhoenixForm.armFire,
-     * armHidden, wingShown): the arms catch fire from the hands up and burn into the wings, which take shape out of the fire from the
-     * shoulder to the tip; going, the wings burn away from the tips back, the arms come back burning and the fire dies off them. Drawn in
-     * the player's own layer ({@code pose} the player model's frame: PhoenixClient.renderBody).
-     */
-    static void armWings(PoseStack pose, MultiBufferSource buffers, Player player, PlayerModel<?> body, float partial) {
-        int id = player.m_19879_();
-        PhoenixMoveFx.Wings w = PhoenixMoveFx.WINGS.isEmpty() ? null : PhoenixMoveFx.WINGS.get(id);
-        DragonModel m = w == null || ENTRIES.containsKey(id) ? null : model();
-        if (m == null || shape == null) {
-            return;
-        }
-        float t = clock + partial - w.start;
-        float fire = PhoenixForm.armFire(t, w.ticks);
-        float shown = PhoenixForm.wingShown(t, w.ticks);
-        if (fire < 0.01F && shown < 0.01F) {
-            return;
-        }
-        Entry entry = WING_POSES.computeIfAbsent(id, k -> new Entry());
-        if (entry.pose == null) {
-            entry.pose = new DragonPose(m);
-            entry.pos = new float[m.parts.length][];
-            entry.nrm = new float[m.parts.length][];
-            for (int i = 0; i < m.parts.length; i++) {
-                entry.pos[i] = new float[m.parts[i].vertices() * 3];
-                entry.nrm[i] = new float[m.parts[i].vertices() * 3];
-            }
-        }
-        PhoenixForm.Motion mo = NOW;
-        mo.speed = 0.0F;
-        mo.glide = 0.0F;
-        mo.dive = 0.0F;
-        mo.perch = 0.0F;
-        mo.walk = 0.0F;
-        mo.flare = 0.0F;
-        mo.land = 0.0F;
-        mo.sweep = 0.0F;
-        mo.reach = 0.0F;
-        mo.ram = 0.0F;
-        mo.spread = 0.0F;
-        // 4.8.4 (the owner: "the wings feel like they're upside down ... they feel like sheets of paper"): the wings in the phoenix's own
-        // soaring spread (its "soar" take: long and straight out, the feathers fanned behind), never its human-shaped pose (form 0: the
-        // wing let down level with its hand and primaries hanging, an arch over the arm like an umbrella)
-        mo.form = 1.0F;
-        mo.glide = 1.0F;
-        float seconds = (clock + partial) / 20.0F + (id % 13) * 0.27F;
-        PhoenixForm.pose(m, shape, entry.pose, mo, seconds * PhoenixForm.beatRate(mo), seconds);
-        VertexConsumer out = buffers.m_6299_(RenderType.m_110458_(TEXTURE));
-        // every normal the world's up (the game's lights shade no side of it): the model frame's up is its -y
-        Vector3f ny = pose.m_85850_().m_252943_().transform(new Vector3f(0.0F, -1.0F, 0.0F));
-        // the world's down (the model frame's +y) in the view, to droop the feathers by
-        Vector3f down = pose.m_85850_().m_252922_().transformDirection(new Vector3f(0.0F, 1.0F, 0.0F));
-        boolean hidden = PhoenixForm.armHidden(t, w.ticks);
-        // 4.9.2: the body's light for the wings (the model frame: y down, the front at -z), into the view
-        Vector3f lightView = pose.m_85850_().m_252943_().transform(new Vector3f(PhoenixLook.ARM_LIGHT[0], -PhoenixLook.ARM_LIGHT[1],
-            PhoenixLook.ARM_LIGHT[2]));
-        float lvl = (float) Math.sqrt(lightView.x * lightView.x + lightView.y * lightView.y + lightView.z * lightView.z);
-        ARM_LIGHT_VIEW[0] = lvl > 1.0E-6F ? lightView.x / lvl : 0.0F;
-        ARM_LIGHT_VIEW[1] = lvl > 1.0E-6F ? lightView.y / lvl : 1.0F;
-        ARM_LIGHT_VIEW[2] = lvl > 1.0E-6F ? lightView.z / lvl : 0.0F;
-        // 4.9.2: the body's tail in the view (down it, toward its feet, and a little of its back): where the folding wing goes
-        Vector3f backView = pose.m_85850_().m_252922_().transformDirection(new Vector3f(0.0F, 0.0F, 1.0F));
-        float[] tailBy = PhoenixForm.tail(PhoenixFlightClient.lean(id));
-        float tailX = down.x * tailBy[0] + backView.x * tailBy[1];
-        float tailY = down.y * tailBy[0] + backView.y * tailBy[1];
-        float tailZ = down.z * tailBy[0] + backView.z * tailBy[1];
-        float nowAt = clock + partial;
-        float dt = Float.isNaN(entry.lastAt) ? 0.0F : nowAt - entry.lastAt;
-        for (int side = 0; side < 2; side++) {
+            e.body.pose = pose(e, rig, player, partial, false);
+            e.body.overlay = com.hexhaki.piece.client.FormHurt.of(player);
+            e.body.tick = player.f_19797_ + partial;
+            double grow = PhoenixRules.fullGrow(e.phase, t);
+            float scale = (float) (PhoenixRules.FULL_SCALE * (world ? grow : 0.3));
+            float yaw = world ? facing(player, partial) : player.f_20883_;
+            double air = e.airO + (e.air - e.airO) * partial;
+            Vec3 motion = player.m_20318_(partial).m_82546_(player.m_20318_(partial - 1.0F));
+            double flat = Math.sqrt(motion.f_82479_ * motion.f_82479_ + motion.f_82481_ * motion.f_82481_);
+            double tilt = world ? Math.max(-40.0, Math.min(30.0, Math.toDegrees(Math.atan2(motion.f_82480_, Math.max(0.15, flat))))) * air
+                * smooth((flat + Math.abs(motion.f_82480_)) / 0.3) : 0.0;
+            e.matrices = rig.matrices(e.body.pose);
+            e.feet = player.m_20318_(partial);
+            e.yaw = yaw;
+            e.scale = scale;
+            e.tilt = tilt;
             pose.m_85836_();
-            (side == 0 ? body.f_102812_ : body.f_102811_).m_104299_(pose);
-            Matrix4f arm = pose.m_85850_().m_252922_();
-            // 4.9.2: how fast the arm rises (its way out against the body's down): the wing folds on the upstroke, opens on the down
-            Vector3f along = arm.transformDirection(new Vector3f(0.0F, 1.0F, 0.0F));
-            float al = (float) Math.sqrt(along.x * along.x + along.y * along.y + along.z * along.z);
-            float dl = (float) Math.sqrt(down.x * down.x + down.y * down.y + down.z * down.z);
-            float elevation = al < 1.0E-6F || dl < 1.0E-6F ? 0.0F
-                : (float) -Math.toDegrees(Math.asin(Math.max(-1.0F, Math.min(1.0F, (along.x * down.x + along.y * down.y + along.z * down.z) / (al * dl)))));
-            if (dt > 0.01F && dt < 5.0F) {
-                float rate = (elevation - entry.lastE[side]) / dt;
-                float ease = Math.min(1.0F, dt * 0.6F);
-                entry.rise[side] += (rate - entry.rise[side]) * ease;
-                entry.folded[side] += (PhoenixForm.foldFor(entry.rise[side]) - entry.folded[side]) * Math.min(1.0F, dt * 0.5F);
-            } else if (dt >= 5.0F || Float.isNaN(entry.lastAt)) {
-                entry.rise[side] = 0.0F;
-                entry.folded[side] = 0.0F;
+            pose.m_252781_(Axis.f_252436_.m_252977_(180.0F - yaw));
+            if (Math.abs(tilt) > 0.01) {
+                double pivot = PhoenixRig.CHEST[1] / 16.0 * scale - PhoenixRig.FLIGHT_LIFT / 16.0 * scale * air;
+                pose.m_85837_(0.0, pivot, 0.0);
+                pose.m_252781_(Axis.f_252529_.m_252977_((float) tilt));
+                pose.m_85837_(0.0, -pivot, 0.0);
             }
-            entry.lastE[side] = elevation;
-            Vector3f local = new Matrix4f(arm).invert().transformDirection(new Vector3f(down.x, down.y, down.z));
-            float ll = (float) Math.sqrt(local.x * local.x + local.y * local.y + local.z * local.z);
-            if (ll > 1.0E-6F) {
-                local.x /= ll;
-                local.z /= ll;
-            }
-            // the arm burning (as the whole change's arms): from the hand up while it turns, from the shoulder down to the hand coming back
-            float across = side == 0 ? 0.0625F : -0.0625F;
-            float wingAt = shown;
-            ARM_SINK.matrix = arm;
-            ARM_SINK.buffer = buffers.m_6299_(RenderType.m_269166_());
-            if (fire > 0.01F && (!hidden || shown < 0.6F)) {
-                PhoenixFire.arm(ARM_SINK, across, 0.625, 0.0, across, -0.125, 0.0, fire, clock + partial, id * 2 + side);
-            }
-            Vector3f o = arm.transformPosition(new Vector3f(0.0F, 0.0F, 0.0F));
-            Vector3f ax = arm.transformDirection(new Vector3f(1.0F, 0.0F, 0.0F));
-            Vector3f ay = arm.transformDirection(new Vector3f(0.0F, 1.0F, 0.0F));
-            Vector3f az = arm.transformDirection(new Vector3f(0.0F, 0.0F, 1.0F));
-            float[] v = {ax.x, ay.x, az.x, o.x, ax.y, ay.y, az.y, o.y, ax.z, ay.z, az.z, o.z};
-            // 4.8.4: flying, the feathers trail behind the arm (a little down), never hang under it like a sheet
-            float droop = w.pose == com.hexhaki.piece.server.PhoenixMoves.WINGS_FLIGHT ? PhoenixForm.FLIGHT_DROOP : PhoenixForm.DROOP;
-            PhoenixForm.armWing(entry.pose, shape, side, WINGS_SCALE, local.x, local.z, droop, ARM);
-            float[] mat = mul(v, ARM);
-            // the wing taken shape so far, from the shoulder (its root) out along its span; its burning edge where it ends
-            int root = shape.wing[side][0];
-            int tip = shape.wing[side][4];
-            float rootX = root < 0 ? 0.0F : entry.pose.global[root * 12 + 3];
-            float rootY = root < 0 ? shape.shoulder : entry.pose.global[root * 12 + 7];
-            float rootZ = root < 0 ? 0.0F : entry.pose.global[root * 12 + 11];
-            float span = side == 0 ? -1.0F : 1.0F;
-            float length = Math.max(1.0F, Math.abs((tip < 0 ? rootX + span * 8.0F : entry.pose.global[tip * 12 + 3]) - rootX) * 1.25F);
-            float rise = tip < 0 ? 0.0F : PhoenixForm.rise(rootX, rootY, entry.pose.global[tip * 12 + 3], entry.pose.global[tip * 12 + 7]);
-            if (wingAt > 0.01F) {
-                // after 4.8.2: the wing from the blue atlas (fetched here: the arm's fire took the shared buffer just above)
-                VertexConsumer arms = buffers.m_6299_(RenderType.m_110458_(ARM_TEXTURE));
-                for (int i = 0; i < m.parts.length; i++) {
-                    if (shape.wingSide[i] != side || shape.wristCurl[i]) {
-                        continue; // 4.8.4: the wrist's curl stands up off a human's arm like a horn
-                    }
-                    DragonModel.Part part = m.parts[i];
-                    PhoenixForm.skin(shape, entry.pose, i, part, entry.pos[i], entry.nrm[i], mo, seconds);
-                    PhoenixForm.flame(shape, i, part, entry.pos[i], entry.nrm[i], seconds);
-                    PhoenixForm.level(entry.pos[i], entry.nrm[i], part.vertices(), rootX, rootY, span, rise);
-                    // the tail's way in the wing's own frame (the wing's matrix turned back: its transpose, its scale aside)
-                    float ty = mat[1] * tailX + mat[5] * tailY + mat[9] * tailZ;
-                    float tz = mat[2] * tailX + mat[6] * tailY + mat[10] * tailZ;
-                    PhoenixForm.fold(entry.pos[i], entry.nrm[i], part.vertices(), rootX, rootY, rootZ, span, length, entry.folded[side], ty, tz);
-                    heatShare = 0.12F;
-                    blueArms = true;
-                    emit(arms, shape, i, part, entry.pos[i], entry.nrm[i], mat, ny.x, ny.y, ny.z, seconds, 0, rootX, span, length, wingAt);
-                    blueArms = false;
-                    heatShare = 1.0F;
-                }
-            }
-            if (wingAt > 0.01F && wingAt < 0.99F) {
-                // after 4.8.2 (the owner's crash, "Not filled all elements of the vertex"): fetched again, the wing's atlas took the
-                // shared buffer just above; the fire's position and colour went into the wing's buffer, short of its uv, light and normal
-                ARM_SINK.buffer = buffers.m_6299_(RenderType.m_269166_());
-                for (int k = 0; k < 2; k++) {
-                    float mx = rootX + span * wingAt * length * 0.85F;
-                    float mz = rootZ + 0.6F + 1.6F * k;
-                    float lx = ARM[0] * mx + ARM[1] * rootY + ARM[2] * mz + ARM[3];
-                    float ly = ARM[4] * mx + ARM[5] * rootY + ARM[6] * mz + ARM[7];
-                    float lz = ARM[8] * mx + ARM[9] * rootY + ARM[10] * mz + ARM[11];
-                    PhoenixFire.front(ARM_SINK, lx, ly, lz, 0.2 - 0.05 * k, clock + partial, id * 4 + side * 2 + k);
-                }
-            }
+            pose.m_85841_(scale, scale, scale);
+            PhoenixRenderer.draw(pose, e.body, event.getMultiBufferSource(), event.getPackedLight());
             pose.m_85849_();
-        }
-        entry.lastAt = nowAt;
-        if (w.tail >= 0) {
-            tail(pose, buffers, player, body, partial, w, m, entry, mo, seconds, out, ny);
+        } catch (RuntimeException failure) {
+            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the phoenix could not be drawn", failure);
         }
     }
 
+    /** A point of the full phoenix's model where the last frame drew it (world), or null. */
+    static Vec3 bird(Entry e, String bone, double[] px) {
+        PhoenixRig rig = PhoenixRig.get();
+        if (rig == null || e.matrices == null) {
+            return null;
+        }
+        double[] p = rig.point(e.matrices, bone, px);
+        double air = e.air;
+        double pivot = PhoenixRig.CHEST[1] / 16.0 - PhoenixRig.FLIGHT_LIFT / 16.0 * air;
+        // the lean, about the chest's height, as the renderer turns the model
+        double a = Math.toRadians(e.tilt);
+        double y = p[1] - pivot;
+        double z = p[2];
+        double ty = y * Math.cos(a) - z * Math.sin(a) + pivot;
+        double tz = y * Math.sin(a) + z * Math.cos(a);
+        double[] w = PhoenixRig.place(new double[] {p[0], ty, tz}, e.yaw, e.scale);
+        return e.feet.m_82520_(w[0], w[1], w[2]);
+    }
+
+    /** In first person the full phoenix's own wings are not the player's hands: none drawn. */
+    @SubscribeEvent
+    public static void hideHands(RenderHandEvent event) {
+        Player self = Minecraft.m_91087_().f_91074_;
+        if (self != null && inForm(self.m_19879_())) {
+            event.setCanceled(true);
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the half form drawn
+
     /**
-     * The owner ("Do the wings and the tail of the phoenix. That's enough."): a human flying on the phoenix's wings grows its tail too,
-     * on the small of the back (PhoenixForm.humanTail), coming and going with the wings (since the flight began: Wings.tail): it takes
-     * shape out of the fire from its root down and burns away from its tips back; its streamers hang behind as they slow and stream
-     * straight back at speed (swung back up to {@link #TAIL_SWING} degrees as the player moves). Drawn in the player's own layer.
+     * The half form's wings and tails on {@code player}'s back (PhoenixClient.renderBody: the player's own model frame, y down, the front
+     * at -z): the model's own bones, big, their roots at the shoulder blades and the lower back, beating with the flight's loops; grown out
+     * of the back as the form comes and folded away as it goes. Majestic Kick's leg of flame is drawn here too, on the leg the game poses.
      */
-    static void tail(PoseStack pose, MultiBufferSource buffers, Player player, PlayerModel<?> body, float partial, PhoenixMoveFx.Wings w, DragonModel m,
-                     Entry entry, PhoenixForm.Motion mo, float seconds, VertexConsumer out, Vector3f ny) {
-        float t = clock + partial - w.tail;
-        float held = w.start + w.ticks - w.tail;
-        float shown = PhoenixForm.wingShown(t, held);
-        if (shown < 0.01F || shape.tailRoot < 0) {
+    static void wings(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> model,
+                      float partial, double size) {
+        if (ENTRIES.isEmpty()) {
             return;
         }
-        double dx = player.m_20185_() - player.f_19854_;
-        double dy = player.m_20186_() - player.f_19855_;
-        double dz = player.m_20189_() - player.f_19856_;
-        // 4.8.4 (the owner: "the tails ... when it's starting to fly, they're freaking out, like, they're jittering nonstop"): the swing
-        // followed each tick's own step, which jumps tick to tick as the flight starts (the take-off's bounce, the server's corrections);
-        // now it eases toward it (TAIL_EASE a second), so the streamers sweep back and hang down smoothly
-        float speed = tailSpeed(player.m_19879_(), (float) Math.min(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz) / TAIL_FAST), clock + partial);
-        pose.m_85836_();
-        body.f_102810_.m_104299_(pose);
-        Matrix4f frame = pose.m_85850_().m_252922_();
-        Vector3f o = frame.transformPosition(new Vector3f(0.0F, 0.0F, 0.0F));
-        Vector3f ax = frame.transformDirection(new Vector3f(1.0F, 0.0F, 0.0F));
-        Vector3f ay = frame.transformDirection(new Vector3f(0.0F, 1.0F, 0.0F));
-        Vector3f az = frame.transformDirection(new Vector3f(0.0F, 0.0F, 1.0F));
-        float[] v = {ax.x, ay.x, az.x, o.x, ax.y, ay.y, az.y, o.y, ax.z, ay.z, az.z, o.z};
-        PhoenixForm.humanTail(entry.pose, shape, WINGS_SCALE, TAIL_HANG + (TAIL_SWING - TAIL_HANG) * speed, ARM);
-        float[] mat = mul(v, ARM);
-        float rootY = entry.pose.global[shape.tailRoot * 12 + 7];
-        float lowest = rootY;
-        for (int i = 0; i < m.parts.length; i++) {
-            if (!PhoenixForm.tailPart(shape, i)) {
-                continue;
-            }
-            DragonModel.Part part = m.parts[i];
-            PhoenixForm.skin(shape, entry.pose, i, part, entry.pos[i], entry.nrm[i], mo, seconds);
-            PhoenixForm.flame(shape, i, part, entry.pos[i], entry.nrm[i], seconds);
-            float[] p = entry.pos[i];
-            for (int k = 0; k < part.vertices(); k++) {
-                lowest = Math.min(lowest, p[k * 3 + 1]);
-            }
+        Entry e = ENTRIES.get(player.m_19879_());
+        PhoenixRig rig = PhoenixRig.get();
+        if (e == null || rig == null || !PhoenixRules.semi(e.phase)) {
+            return;
         }
-        float length = Math.max(1.0F, (rootY - lowest) * 1.05F);
-        out = buffers.m_6299_(RenderType.m_110458_(TEXTURE)); // fetched again: the arms' fire may have taken the shared buffer since
-        for (int i = 0; i < m.parts.length; i++) {
-            if (!PhoenixForm.tailPart(shape, i)) {
-                continue;
-            }
-            // 4.8.4 (the owner: "they should glow more"): the links burn hotter (was 0.28)
-            heatShare = shape.link[i] ? TAIL_LINK_HEAT : 0.28F;
-            emit(out, shape, i, m.parts[i], entry.pos[i], entry.nrm[i], mat, ny.x, ny.y, ny.z, seconds, 1, rootY, -1.0F, length, shown);
-            heatShare = 1.0F;
+        double grow = PhoenixRules.semiGrow(e.phase, ticks(e, partial));
+        if (grow < 0.02) {
+            return;
         }
-        // 4.8.4: and a soft gold glow round every other link, as far as the tail has taken shape
-        ARM_SINK.matrix = frame;
-        ARM_SINK.buffer = buffers.m_6299_(RenderType.m_269166_());
-        int glows = 0;
-        for (int i = 0; i < m.parts.length && glows < LINK_GLOWS.length / 3; i++) {
-            if (!shape.link[i] || shape.linkIndex[i] % 2 != 0) {
-                continue;
+        try {
+            e.wings.pose = pose(e, rig, player, partial, true);
+            e.wings.overlay = com.hexhaki.piece.client.FormHurt.of(player);
+            e.wings.tick = player.f_19797_ + partial;
+            float s = (float) (PhoenixRules.SEMI_SCALE * grow * size);
+            pose.m_85836_();
+            model.f_102810_.m_104299_(pose);
+            pose.m_85837_(0.0, PhoenixRules.SEMI_DOWN / 16.0, PhoenixRules.SEMI_BACK / 16.0);
+            pose.m_85841_(-1.0F, -1.0F, 1.0F);
+            pose.m_85841_(s, s, s);
+            pose.m_85837_(-PhoenixRig.WING_ROOT[0] / 16.0, -PhoenixRig.WING_ROOT[1] / 16.0, -PhoenixRig.WING_ROOT[2] / 16.0);
+            PhoenixRenderer.draw(pose, e.wings, buffers, light);
+            pose.m_85849_();
+            Kick k = KICKS.get(player.m_19879_());
+            if (k != null && !k.full && size >= 1.0) {
+                talonLeg(pose, buffers, model, k, partial);
             }
-            float[] p = entry.pos[i];
-            int n = m.parts[i].vertices();
-            float cx = 0.0F;
-            float cy = 0.0F;
-            float cz = 0.0F;
-            for (int k = 0; k < n; k++) {
-                cx += p[k * 3];
-                cy += p[k * 3 + 1];
-                cz += p[k * 3 + 2];
-            }
-            cx /= n;
-            cy /= n;
-            cz /= n;
-            if ((rootY - cy) / length > shown) {
-                continue;
-            }
-            LINK_GLOWS[glows * 3] = ARM[0] * cx + ARM[1] * cy + ARM[2] * cz + ARM[3];
-            LINK_GLOWS[glows * 3 + 1] = ARM[4] * cx + ARM[5] * cy + ARM[6] * cz + ARM[7];
-            LINK_GLOWS[glows * 3 + 2] = ARM[8] * cx + ARM[9] * cy + ARM[10] * cz + ARM[11];
-            glows++;
-        }
-        PhoenixFire.links(ARM_SINK, LINK_GLOWS, glows, LINK_GLOW * WINGS_SCALE, clock + partial);
-        if (shown < 0.99F) {
-            // the burning edge where it has taken shape so far
-            float my = rootY - shown * length;
-            float lx = ARM[1] * my + ARM[2] * 0.7F + ARM[3];
-            float ly = ARM[5] * my + ARM[6] * 0.7F + ARM[7];
-            float lz = ARM[9] * my + ARM[10] * 0.7F + ARM[11];
-            ARM_SINK.matrix = frame;
-            ARM_SINK.buffer = buffers.m_6299_(RenderType.m_269166_());
-            PhoenixFire.front(ARM_SINK, lx, ly, lz, 0.2, clock + partial, player.m_19879_() * 4 + 3);
-        }
-        pose.m_85849_();
-    }
-
-    /** 4.8.4: how hot the tail's links burn (the heat's share: the wings' 0.12, the rest of the tail 0.28). */
-    static final float TAIL_LINK_HEAT = 0.75F;
-    /** 4.8.4: each link's glow (model units: a halo a little wider than the link). */
-    static final float LINK_GLOW = 0.5F;
-    static final double[] LINK_GLOWS = new double[96 * 3];
-    /** 4.8.4: how fast the tail's swing follows the flier's speed (of the way a second). */
-    static final float TAIL_EASE = 3.0F;
-    /** Each flier's eased speed for its tail and the clock it was last eased at (ticks). */
-    static final Map<Integer, float[]> TAIL_SPEED = new HashMap<>();
-
-    /** {@code id}'s tail speed eased toward {@code want} (0 to 1) by the time since the last frame. */
-    static float tailSpeed(int id, float want, float now) {
-        float[] s = TAIL_SPEED.get(id);
-        if (s == null) {
-            if (TAIL_SPEED.size() > 64) {
-                TAIL_SPEED.clear();
-            }
-            TAIL_SPEED.put(id, new float[] {want, now});
-            return want;
-        }
-        float dt = Math.max(0.0F, Math.min(10.0F, now - s[1])) / 20.0F;
-        s[1] = now;
-        s[0] += (want - s[0]) * (1.0F - (float) Math.exp(-TAIL_EASE * dt));
-        return s[0];
-    }
-
-    /** The tail swung back from hanging (degrees about its root) to streaming straight out behind, and the speed it streams at (blocks a tick). */
-    static final float TAIL_HANG = 12.0F;
-    static final float TAIL_SWING = 70.0F;
-    static final double TAIL_FAST = 0.45;
-
-    /**
-     * 4.8.2 (the owner: "the wings, whenever using an ability that is like outside of transformation, they're appearing as white instead
-     * of like the fiery blue"): the arms' wings are nearly all far out from the body, where the heat's white runs hottest: their heat
-     * drawn at this share, so they burn blue with only streaks of white (the whole phoenix's at 1).
-     */
-    static float heatShare = 1.0F;
-    /** After 4.8.2: the arms' wings being drawn (from the blue atlas, ARM_TEXTURE; painted feathers by PhoenixLook.armBlue). */
-    static boolean blueArms;
-    static final float[] PAINT = new float[3];
-    /** 4.9.2: the arms' wings' light in the view's frame (PhoenixLook.ARM_LIGHT carried by the body's pose), set before they are drawn. */
-    static final float[] ARM_LIGHT_VIEW = new float[3];
-
-    private static final float[] ARM = new float[12];
-    /** The arms' fire, in an arm's own frame (armWings). */
-    private static final Writer ARM_SINK = new Writer();
-
-    /** Each human's temporary wings' pose (by entity id) and skinned arrays. */
-    static final Map<Integer, Entry> WING_POSES = new HashMap<>();
-    /** The temporary wings' size (blocks a model unit: each about 1.6 blocks long, from the shoulder past the hand). */
-    static final float WINGS_SCALE = 0.27F; // 4.8.2 (the owner: "they should be bigger"): 1.5 times (was 0.18, about 1.6 blocks)
-
-    /**
-     * The model's place (3 x 4 row-major, blocks, camera-relative): its point {@code anchor} high (model units) at (x, y, z), facing the
-     * game's {@code yaw} (the model faces -Z: turned by 180 - yaw), tilted nose up by {@code tilt} degrees, banked by {@code bank},
-     * scaled by {@code s}.
-     */
-    static void placement(double x, double y, double z, float yaw, float tilt, float bank, float s, float anchor, float[] out) {
-        double ty = Math.toRadians(180.0 - yaw);
-        double tx = Math.toRadians(tilt);
-        double tz = Math.toRadians(bank);
-        double cy = Math.cos(ty);
-        double sy = Math.sin(ty);
-        double cx = Math.cos(tx);
-        double sx = Math.sin(tx);
-        double cz = Math.cos(tz);
-        double sz = Math.sin(tz);
-        // R = Ry * Rx * Rz
-        double[] ry = {cy, 0, sy, 0, 1, 0, -sy, 0, cy};
-        double[] rx = {1, 0, 0, 0, cx, -sx, 0, sx, cx};
-        double[] rz = {cz, -sz, 0, sz, cz, 0, 0, 0, 1};
-        double[] r = mul3(ry, mul3(rx, rz));
-        for (int i = 0; i < 3; i++) {
-            out[i * 4] = (float) (r[i * 3] * s);
-            out[i * 4 + 1] = (float) (r[i * 3 + 1] * s);
-            out[i * 4 + 2] = (float) (r[i * 3 + 2] * s);
-        }
-        // the anchor point (0, anchor, 0) lands on (x, y, z)
-        out[3] = (float) (x - r[1] * s * anchor);
-        out[7] = (float) (y - r[4] * s * anchor);
-        out[11] = (float) (z - r[7] * s * anchor);
-    }
-
-    static double[] mul3(double[] a, double[] b) {
-        double[] o = new double[9];
-        for (int i = 0; i < 3; i++) {
-            for (int j = 0; j < 3; j++) {
-                o[i * 3 + j] = a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j];
-            }
-        }
-        return o;
-    }
-
-    /** a x b, both 3 x 4 affine row-major. */
-    static float[] mul(float[] a, float[] b) {
-        float[] o = new float[12];
-        for (int r = 0; r < 3; r++) {
-            for (int c = 0; c < 4; c++) {
-                o[r * 4 + c] = a[r * 4] * b[c] + a[r * 4 + 1] * b[4 + c] + a[r * 4 + 2] * b[8 + c] + (c == 3 ? a[r * 4 + 3] : 0.0F);
-            }
-        }
-        return o;
-    }
-
-    /**
-     * A part's corners: the fire parts all at the ramp's lit end (PhoenixLook.glowing: no shadow on them), the rest by the file's cel
-     * ramp of its model-space normal; full bright (it is fire), every normal the world's up (the game's lights shade no side of it);
-     * 3.7.0 the fire's heat flowing over its skin (PhoenixForm.heat) drawn through the game's own overlay, its white rows (as a
-     * creeper's flash): the brighter bands running out along it to the tips.
-     */
-    static void emit(VertexConsumer out, PhoenixForm.Shape sh, int index, DragonModel.Part part, float[] pos, float[] nrm, float[] m, float upX,
-                     float upY, float upZ, float seconds) {
-        emit(out, sh, index, part, pos, nrm, m, upX, upY, upZ, seconds, 0, 0.0F, 0.0F, 1.0F, 2.0F);
-    }
-
-    /**
-     * As above, 3.7.6 only the quads within {@code shown} of the way out along the span (the model's x from {@code rootX} by {@code span},
-     * over {@code length}): a wing taking shape out of the fire, or burning away. The flight's tail measures its way along the model's y
-     * ({@code axis} 1: from its root down) instead of x (0).
-     */
-    static void emit(VertexConsumer out, PhoenixForm.Shape sh, int index, DragonModel.Part part, float[] pos, float[] nrm, float[] m, float upX,
-                     float upY, float upZ, float seconds, int axis, float rootX, float span, float length, float shown) {
-        int[] q = part.quads;
-        float[] uv = part.uv;
-        float[] light = PhoenixLook.LIGHT;
-        boolean fire = sh.fire[index];
-        float[] reach = sh.reach[index];
-        // after 4.8.2: a part painted by its own vertices (the owner's new feathers) takes their colours (multiplied in)
-        float[] col = sh.painted[index] ? part.col : null;
-        if (fire) {
-            PhoenixLook.glowing(part.kind, TINT);
-        }
-        for (int i = 0; i < q.length; i++) {
-            int k = q[i];
-            if (shown < 1.0F && i % 4 == 0) {
-                float far = -Float.MAX_VALUE;
-                for (int j = 0; j < 4; j++) {
-                    far = Math.max(far, (pos[q[i + j] * 3 + axis] - rootX) * span / length);
-                }
-                if (far > shown) {
-                    i += 3;
-                    continue;
-                }
-            }
-            float x = pos[k * 3];
-            float y = pos[k * 3 + 1];
-            float z = pos[k * 3 + 2];
-            int overlay = com.hexhaki.piece.client.FormHurt.overlay(); // 4.6.3: red when hurt
-            if (fire) {
-                float heat = PhoenixForm.heat(index, reach[k], x, z, seconds) * PhoenixForm.heatShare(sh, index);
-                overlay = Math.round(15.0F * Math.min(1.0F, heat * heatShare * PhoenixLook.HEAT / PhoenixLook.WHITEST)) | com.hexhaki.piece.client.FormHurt.v << 16;
-            } else {
-                PhoenixLook.tint(part.kind, nrm[k * 3], nrm[k * 3 + 1], nrm[k * 3 + 2], light, TINT);
-            }
-            float r = TINT[0];
-            float g = TINT[1];
-            float b = TINT[2];
-            if (col != null) {
-                float pr = col[k * 3];
-                float pg = col[k * 3 + 1];
-                float pb = col[k * 3 + 2];
-                float lum = PhoenixLook.lum(pr, pg, pb);
-                if (blueArms) {
-                    // after 4.8.2: on the arms' wings (the blue atlas) the feathers' paint taken to the same blue
-                    PhoenixLook.armBlue(pr, pg, pb, PAINT);
-                    pr = PAINT[0];
-                    pg = PAINT[1];
-                    pb = PAINT[2];
-                }
-                // after 4.8.2 (the owner: "the phoenix should have yellow flames as well"): gold flames rising through the feathers
-                float gold = PhoenixForm.gold(sh, index, reach[k], seconds);
-                if (gold > 0.0F) {
-                    PhoenixLook.goldFlame(pr, pg, pb, lum, gold, PAINT);
-                    pr = PAINT[0];
-                    pg = PAINT[1];
-                    pb = PAINT[2];
-                }
-                r *= pr;
-                g *= pg;
-                b *= pb;
-            }
-            float vx = m[0] * x + m[1] * y + m[2] * z + m[3];
-            float vy = m[4] * x + m[5] * y + m[6] * z + m[7];
-            float vz = m[8] * x + m[9] * y + m[10] * z + m[11];
-            if (blueArms) {
-                // 4.9.2: shaded as a solid wing (its face toward the eye lit by the body's light), no longer one flat glow
-                float nx = m[0] * nrm[k * 3] + m[1] * nrm[k * 3 + 1] + m[2] * nrm[k * 3 + 2];
-                float ny = m[4] * nrm[k * 3] + m[5] * nrm[k * 3 + 1] + m[6] * nrm[k * 3 + 2];
-                float nz = m[8] * nrm[k * 3] + m[9] * nrm[k * 3 + 1] + m[10] * nrm[k * 3 + 2];
-                float nl = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
-                float el = (float) Math.sqrt(vx * vx + vy * vy + vz * vz);
-                if (nl > 1.0E-6F && el > 1.0E-6F) {
-                    float shade = PhoenixLook.armShade(nx / nl, ny / nl, nz / nl, -vx / el, -vy / el, -vz / el, ARM_LIGHT_VIEW);
-                    r *= shade;
-                    g *= shade;
-                    b *= shade;
-                }
-            }
-            out.m_5954_(vx, vy, vz, r, g, b, 1.0F, uv[k * 2], uv[k * 2 + 1], overlay, 0xF000F0, upX, upY, upZ);
+        } catch (RuntimeException failure) {
+            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the phoenix's wings could not be drawn", failure);
         }
     }
 
-    /** The house's fire quads (alpha blended, depth tested), camera-relative, through the game's own debugQuads type. */
+    /** A sink that writes quads as they are given (view space, the identity matrix). */
     static final class Writer implements FireMesh.Sink {
         VertexConsumer buffer;
         Matrix4f matrix;
@@ -1176,12 +641,204 @@ public final class PhoenixFx {
     }
 
     static final Writer SINK = new Writer();
+    static final Writer LEG = new Writer();
 
-    /** The tongues of flame streaming off every phoenix, and its forming and going, after the particles. */
+    /**
+     * Majestic Kick's leg turned into a talon of blue flame on the leg the game draws (the player's clip poses it): its knee, foot and
+     * toes carried into the view by the leg's own transform, the fire drawn there (view space: FireMesh's eye is the view's origin).
+     */
+    static void talonLeg(PoseStack pose, MultiBufferSource buffers, PlayerModel<AbstractClientPlayer> model, Kick k, float partial) {
+        double t = clock - k.start + partial;
+        double power = smooth(t / PhoenixRules.KICK_IGNITE) * (1.0 - smooth((t - PhoenixRules.KICK_END + 6.0) / 6.0));
+        if (power < 0.02) {
+            return;
+        }
+        pose.m_85836_();
+        model.f_102813_.m_104299_(pose);
+        Matrix4f m = pose.m_85850_().m_252922_();
+        Vector3f knee = m.transformPosition(new Vector3f(0.0F, 6.0F / 16.0F, 0.0F));
+        Vector3f foot = m.transformPosition(new Vector3f(0.0F, 12.0F / 16.0F, -0.5F / 16.0F));
+        Vector3f toe = m.transformPosition(new Vector3f(0.0F, 12.0F / 16.0F, -6.0F / 16.0F));
+        pose.m_85849_();
+        FireMesh.quality = Math.max(0.35, PieceFx.density());
+        LEG.buffer = buffers.m_6299_(RenderType.m_269166_());
+        LEG.matrix = new Matrix4f();
+        PhoenixArt.talonLeg(LEG, knee.x, knee.y, knee.z, foot.x, foot.y, foot.z, toe.x - foot.x, toe.y - foot.y, toe.z - foot.z, 0.0, 0.0, 0.0,
+            power, clock + partial, k.user * 31 + 7);
+        LEG.buffer = null;
+    }
+
+    // ------------------------------------------------------------------------------------------------------ one's own camera
+
+    /**
+     * One's own third-person camera (client/dragon/DragonCamera.position asks): Majestic Kick's shot while it is filmed; as the full
+     * phoenix, {@link #BACK} blocks behind its eyes along the look's own line, gliding out as the bird grows and stopping short of any
+     * block between; null otherwise.
+     */
+    public static Vec3 camera(Entity entity, float partial) {
+        Minecraft minecraft = Minecraft.m_91087_();
+        if (ENTRIES.isEmpty() || entity == null || entity != minecraft.f_91074_) {
+            return null;
+        }
+        Entry e = ENTRIES.get(entity.m_19879_());
+        CameraType type = minecraft.f_91066_.m_92176_();
+        if (e == null || type == CameraType.FIRST_PERSON) {
+            return null;
+        }
+        Vec3[] shot = shot(entity, partial);
+        if (shot != null) {
+            return com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, shot[1], shot[0]);
+        }
+        if (!PhoenixRules.full(e.phase)) {
+            return null;
+        }
+        double grown = PhoenixRules.fullGrow(e.phase, ticks(e, partial));
+        Vec3 eye = entity.m_20299_(partial);
+        Vec3 look = entity.m_20252_(partial);
+        if (type == CameraType.THIRD_PERSON_FRONT) {
+            look = look.m_82490_(-1.0);
+        }
+        double back = 4.0 + (BACK - 4.0) * Math.max(0.0, Math.min(1.0, grown));
+        Vec3 from = eye.m_82520_(0.0, 0.6 * grown, 0.0);
+        return com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, from, from.m_82520_(-look.f_82479_ * back, -look.f_82480_ * back,
+            -look.f_82481_ * back));
+    }
+
+    static Vec3 lerp(Vec3 a, Vec3 b, double t) {
+        return a.m_82549_(b.m_82546_(a).m_82490_(t));
+    }
+
+    /**
+     * Majestic Kick filmed for its own kicker, in the third person: {camera, what it looks at}, or null when it is not filmed. The leg (or
+     * the talon) close up from the front and side as it catches fire; pulled out behind and beside the kicker to follow the dash with the
+     * target in view; wide on the target as the kick lands; then eased back to the player's own camera.
+     */
+    static Vec3[] shot(Entity self, float partial) {
+        Kick k = KICKS.get(self.m_19879_());
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        Entity target = k == null || level == null ? null : level.m_6815_(k.target);
+        if (target == null) {
+            return null;
+        }
+        double t = clock - k.start + partial;
+        int ignite = PhoenixRules.kickIgnite(k.full);
+        int hit = PhoenixRules.kickHit(k.full);
+        int end = PhoenixRules.kickEnd(k.full);
+        double size = k.full ? 2.4 : 1.0;
+        Vec3 body = self.m_20318_(partial);
+        Vec3 foe = target.m_20318_(partial).m_82520_(0.0, target.m_20206_() * 0.5, 0.0);
+        Vec3 to = foe.m_82546_(body);
+        Vec3 flat = new Vec3(to.f_82479_, 0.0, to.f_82481_);
+        Vec3 f = flat.m_82556_() < 1.0E-6 ? self.m_20252_(partial) : flat.m_82541_();
+        Vec3 right = new Vec3(-f.f_82481_, 0.0, f.f_82479_);
+        Vec3 leg = body.m_82520_(0.0, 0.55 * size, 0.0).m_82549_(f.m_82490_(0.35 * size));
+        Vec3[] close = {leg.m_82549_(f.m_82490_(1.6 * size)).m_82549_(right.m_82490_(1.5 * size)).m_82520_(0.0, 0.35 * size, 0.0), leg};
+        Vec3[] follow = {body.m_82549_(f.m_82490_(-4.0 * size)).m_82549_(right.m_82490_(2.6 * size)).m_82520_(0.0, 1.8 * size, 0.0),
+            lerp(body.m_82520_(0.0, size, 0.0), foe, 0.6)};
+        Vec3[] wide = {foe.m_82549_(f.m_82490_(-7.0 - 3.0 * size)).m_82549_(right.m_82490_(5.0 + size)).m_82520_(0.0, 2.6 + size, 0.0), foe};
+        if (t < ignite) {
+            double in = smooth(t / 4.0);
+            Vec3[] plain = plain(self, partial);
+            return new Vec3[] {lerp(plain[0], close[0], in), lerp(plain[1], close[1], in)};
+        }
+        if (t < hit) {
+            double u = smooth((t - ignite) / 4.0);
+            return new Vec3[] {lerp(close[0], follow[0], u), lerp(close[1], follow[1], u)};
+        }
+        if (t < end - 6) {
+            double u = smooth((t - hit) / 5.0);
+            return new Vec3[] {lerp(follow[0], wide[0], u), lerp(follow[1], wide[1], u)};
+        }
+        double back = smooth((t - (end - 6)) / 10.0);
+        if (back >= 1.0) {
+            return null;
+        }
+        Vec3[] plain = plain(self, partial);
+        return new Vec3[] {lerp(wide[0], plain[0], back), lerp(wide[1], plain[1], back)};
+    }
+
+    /** The player's own camera as it would be (its own third-person place, the point it looks at). */
+    static Vec3[] plain(Entity self, float partial) {
+        Vec3 eye = self.m_20299_(partial);
+        Vec3 look = self.m_20252_(partial);
+        Entry e = ENTRIES.get(self.m_19879_());
+        double back = e != null && PhoenixRules.full(e.phase) ? BACK : 4.0;
+        return new Vec3[] {eye.m_82520_(-look.f_82479_ * back, -look.f_82480_ * back, -look.f_82481_ * back), eye.m_82549_(look.m_82490_(8.0))};
+    }
+
+    /** The kick's shot looks where it is aimed. */
     @SubscribeEvent
-    public static void fire(RenderLevelStageEvent event) {
-        // 3.7.5: the moves' fire is drawn whoever is the phoenix or not (this returned whenever nobody was: no human move showed anything)
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ENTRIES.isEmpty() && PhoenixMoveFx.FX.isEmpty() && PhoenixBreath.BREATHS.isEmpty()) {
+    public static void angles(ViewportEvent.ComputeCameraAngles event) {
+        Minecraft minecraft = Minecraft.m_91087_();
+        if (KICKS.isEmpty() || minecraft.f_91074_ == null || minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON) {
+            return;
+        }
+        float partial = (float) event.getPartialTick();
+        Vec3[] s = shot(minecraft.f_91074_, partial);
+        if (s == null) {
+            return;
+        }
+        Vec3 cam = com.hexhaki.piece.client.dragon.DragonCamera.clip(minecraft.f_91074_, s[1], s[0]);
+        Vec3 to = s[1].m_82546_(cam);
+        double flat = Math.sqrt(to.f_82479_ * to.f_82479_ + to.f_82481_ * to.f_82481_);
+        if (flat < 1.0E-4 && Math.abs(to.f_82480_) < 1.0E-4) {
+            return;
+        }
+        event.setYaw((float) Math.toDegrees(Math.atan2(-to.f_82479_, to.f_82481_)));
+        event.setPitch((float) Math.max(-89.0, Math.min(89.0, -Math.toDegrees(Math.atan2(to.f_82480_, flat)))));
+    }
+
+    /** The view widens as the kick lands, and narrows a little on the leg as it catches fire. */
+    @SubscribeEvent
+    public static void fov(ViewportEvent.ComputeFov event) {
+        Minecraft minecraft = Minecraft.m_91087_();
+        Kick k = minecraft.f_91074_ == null || KICKS.isEmpty() ? null : KICKS.get(minecraft.f_91074_.m_19879_());
+        if (k == null || !event.usedConfiguredFov()) {
+            return;
+        }
+        double t = clock - k.start + event.getPartialTick();
+        int hit = PhoenixRules.kickHit(k.full);
+        double kick = t < PhoenixRules.kickIgnite(k.full) ? -8.0 * smooth(t / 5.0) : t < hit ? -8.0 * (1.0 - smooth((t - hit + 6.0) / 6.0))
+            : 18.0 * Math.sin(Math.PI * Math.min(1.0, (t - hit) / 14.0)) * (1.0 - smooth((t - hit) / 20.0));
+        if (Math.abs(kick) > 0.01) {
+            event.setFOV(event.getFOV() + kick);
+        }
+    }
+
+    @SubscribeEvent
+    public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        ENTRIES.clear();
+        KICKS.clear();
+        BULLETS.clear();
+        SUNS.clear();
+        BURSTS.clear();
+        KICK_HITS.clear();
+        VORTICES.clear();
+        BOOMS.clear();
+        POOLS.clear();
+        MENDS.clear();
+        REGENS.clear();
+        CHANGES.clear();
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the effects drawn
+
+    static boolean empty() {
+        if (!(KICKS.isEmpty() && BULLETS.isEmpty() && SUNS.isEmpty() && BURSTS.isEmpty() && KICK_HITS.isEmpty() && VORTICES.isEmpty()
+            && BOOMS.isEmpty() && POOLS.isEmpty() && MENDS.isEmpty() && REGENS.isEmpty() && CHANGES.isEmpty())) {
+            return false;
+        }
+        for (Entry e : ENTRIES.values()) {
+            if (e.rushStart >= 0 || e.gatherStart >= 0 || e.twisterUp >= 0 || e.sunStart >= 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    @SubscribeEvent
+    public static void stage(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || empty()) {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
@@ -1193,89 +850,152 @@ public final class PhoenixFx {
         MultiBufferSource.BufferSource buffers = minecraft.m_91269_().m_110104_();
         RenderType type = RenderType.m_269166_();
         SINK.matrix = pose.m_85850_().m_252922_();
-        float partial = event.getPartialTick();
+        FireMesh.quality = Math.max(0.35, PieceFx.density());
         Vec3 cam = event.getCamera().m_90583_();
-        boolean firstPerson = minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON;
+        float partial = event.getPartialTick();
         try {
             SINK.buffer = buffers.m_6299_(type);
-            // 3.7.2: the moves' fire (client/phoenix/PhoenixMoveFx)
-            PhoenixMoveFx.draw(SINK, level, cam, partial);
-            for (Map.Entry<Integer, Entry> e : ENTRIES.entrySet()) {
-                Entry entry = e.getValue();
-                if (!(level.m_6815_(e.getKey()) instanceof Player player)) {
-                    continue;
-                }
-                com.hexhaki.piece.client.FormHurt.of(player);
-                float t = ticks(entry, partial);
-                float grow = Math.max(0.0F, PhoenixForm.grow(entry.phase, t));
-                PhoenixForm.Shape bird = birdShape();
-                if (entry.shown && grow > 0.05F && bird != null) {
-                    // the wind of its own flight streams them back
-                    PhoenixFire.burn(SINK, entry.points, bird.anchorSize, entry.points.length / 3, clock + partial, -entry.vx * 0.5, -entry.vy * 0.3,
-                        -entry.vz * 0.5, Math.min(1.0, grow), e.getKey());
-                    PhoenixFire.glow(SINK, entry.glow, GLOW_BONES, GLOW_SIZE * entry.drawnScale, clock + partial);
-                }
-                double fx = player.f_19790_ + (player.m_20185_() - player.f_19790_) * partial - cam.f_82479_;
-                double fy = player.f_19791_ + (player.m_20186_() - player.f_19791_) * partial - cam.f_82480_;
-                double fz = player.f_19792_ + (player.m_20189_() - player.f_19792_) * partial - cam.f_82481_;
-                // 3.7.1: the touchdown's fire spreading over the ground round its claws
-                if (entry.phase == PhoenixForm.PHOENIX) {
-                    PhoenixFire.touchdown(SINK, fx, fy, fz, clock + partial - entry.landed, e.getKey());
-                }
-                if (player == minecraft.f_91074_ && firstPerson) {
-                    continue; // the eye would be inside the figure of fire
-                }
-                // the human turned to fire, the phoenix opening out of it (forming) and closing back into it (going)
-                float bodyYaw = player.f_20884_ + wrap(player.f_20883_ - player.f_20884_) * partial;
-                PhoenixFire.change(SINK, fx, fy, fz, bodyYaw, entry.phase, t, e.getKey());
-            }
+            draw(level, cam, partial);
         } catch (RuntimeException failure) {
-            HexPiece.LOGGER.error("HexPiece: a phoenix's fire could not be drawn", failure);
+            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a Phoenix fruit move could not be drawn", failure);
         }
+        FireMesh.palette(FireMesh.BAND);
         if (SINK.buffer != null) {
             buffers.m_109912_(type);
         }
         SINK.buffer = null;
     }
 
-    /**
-     * client/dragon/DragonCamera asks: one's own camera, in third person (back) while the phoenix is out, pulled back and up so it is
-     * seen whole (the vanilla 4 blocks would be inside its wings), easing out as it forms and in as it goes; null otherwise.
-     */
-    public static Vec3 camera(Entity entity, float partial) {
-        Minecraft minecraft = Minecraft.m_91087_();
-        if (ENTRIES.isEmpty() || entity != minecraft.f_91074_ || minecraft.f_91066_.m_92176_() != CameraType.THIRD_PERSON_BACK) {
-            return null;
-        }
-        Entry entry = ENTRIES.get(entity.m_19879_());
-        if (entry == null) {
-            return null;
-        }
-        float out = presence(entry, partial);
-        if (out <= 0.0F) {
-            return null;
-        }
-        Vec3 eye = entity.m_20299_(partial);
-        Vec3 look = entity.m_20252_(partial);
-        // 3.7.0: the phoenix bigger (PhoenixLook.SCALE 0.55), the camera further back
-        double back = 4.0 + 7.5 * out;
-        double up = 2.2 * out;
-        Vec3 raised = com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, eye, eye.m_82520_(0.0, up, 0.0));
-        return com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, raised, raised.m_82520_(-look.f_82479_ * back, -look.f_82480_ * back,
-            -look.f_82481_ * back));
+    static boolean far(Vec3 at, Vec3 cam) {
+        return at.m_82557_(cam) > FAR * FAR;
     }
 
-    /** Whether one's own player is the phoenix (the panel shows its moves; 3.7.7 client/CombatMode: no Style while it is). */
-    public static boolean selfOut() {
-        Minecraft minecraft = Minecraft.m_91087_();
-        return minecraft.f_91074_ != null && ENTRIES.containsKey(minecraft.f_91074_.m_19879_());
+    static void draw(ClientLevel level, Vec3 cam, float partial) {
+        double cx = cam.f_82479_;
+        double cy = cam.f_82480_;
+        double cz = cam.f_82481_;
+        double now = clock + partial;
+        for (Shot b : BULLETS.values()) {
+            double age = now - b.born();
+            Vec3 at = b.from().m_82549_(b.v().m_82490_(age));
+            if (!far(at, cam)) {
+                PhoenixArt.bullet(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, b.v().f_82479_, b.v().f_82480_, b.v().f_82481_, age,
+                    b.seed());
+            }
+        }
+        for (Burst b : BURSTS) {
+            if (!far(b.at(), cam)) {
+                PhoenixArt.burst(SINK, b.at().f_82479_ - cx, b.at().f_82480_ - cy, b.at().f_82481_ - cz, b.way().f_82479_, b.way().f_82480_,
+                    b.way().f_82481_, b.size(), now - b.born(), b.seed());
+            }
+        }
+        for (Vortex v : VORTICES) {
+            if (!far(v.at(), cam)) {
+                PhoenixArt.vortex(SINK, v.at().f_82479_ - cx, v.at().f_82480_ - cy, v.at().f_82481_ - cz, v.way().f_82479_, v.way().f_82480_,
+                    v.way().f_82481_, v.u().f_82479_, v.u().f_82480_, v.u().f_82481_, v.v().f_82479_, v.v().f_82480_, v.v().f_82481_,
+                    now - v.born(), v.seed());
+            }
+        }
+        for (Burst b : KICK_HITS) {
+            if (!far(b.at(), cam)) {
+                PhoenixArt.kickBurst(SINK, b.at().f_82479_ - cx, b.at().f_82480_ - cy, b.at().f_82481_ - cz, b.way().f_82479_, b.way().f_82480_,
+                    b.way().f_82481_, b.size() > 0.5, now - b.born(), b.seed());
+            }
+        }
+        for (Shot s : SUNS.values()) {
+            double age = now - s.born();
+            Vec3 at = s.from().m_82549_(s.v().m_82490_(age));
+            if (!far(at, cam)) {
+                PhoenixArt.sunFlight(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, s.v().f_82479_, s.v().f_82480_, s.v().f_82481_,
+                    PhoenixRules.sunBall(s.charge()), age, s.seed());
+            }
+        }
+        for (Boom b : BOOMS) {
+            if (!far(b.at(), cam)) {
+                PhoenixArt.boom(SINK, b.at().f_82479_ - cx, b.at().f_82480_ - cy, b.at().f_82481_ - cz, b.radius(), now - b.born(), b.seed());
+            }
+        }
+        for (Boom p : POOLS) {
+            if (!far(p.at(), cam)) {
+                PhoenixArt.pool(SINK, p.at().f_82479_ - cx, p.at().f_82480_ - cy, p.at().f_82481_ - cz, p.radius(), now - p.born(), p.seed());
+            }
+        }
+        for (Mend m : MENDS) {
+            if (!far(m.at(), cam)) {
+                PhoenixArt.mend(SINK, m.at().f_82479_ - cx, m.at().f_82480_ - cy, m.at().f_82481_ - cz, m.height(), now - m.born(), m.seed());
+            }
+        }
+        for (Regen r : REGENS) {
+            if (level.m_6815_(r.user()) instanceof Player p && !far(p.m_20318_(partial), cam)) {
+                Vec3 feet = p.m_20318_(partial);
+                Entry e = ENTRIES.get(r.user());
+                double height = e != null && PhoenixRules.full(e.phase) ? 1.6 : p.m_20206_();
+                PhoenixArt.regen(SINK, feet.f_82479_ - cx, feet.f_82480_ - cy, feet.f_82481_ - cz, height, now - r.born(), r.life(), r.user() * 7);
+            }
+        }
+        for (Change c : CHANGES) {
+            if (level.m_6815_(c.user()) instanceof Player p && !far(p.m_20318_(partial), cam)) {
+                Vec3 feet = p.m_20318_(partial);
+                PhoenixArt.change(SINK, feet.f_82479_ - cx, feet.f_82480_ - cy, feet.f_82481_ - cz, 1.8, now - c.born(), c.full(), c.user() * 11);
+            }
+        }
+        for (Map.Entry<Integer, Entry> en : ENTRIES.entrySet()) {
+            if (level.m_6815_(en.getKey()) instanceof Player p && !far(p.m_20318_(partial), cam)) {
+                moves(en.getKey(), en.getValue(), p, cx, cy, cz, now, partial);
+            }
+        }
     }
 
-    @SubscribeEvent
-    public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        ENTRIES.clear();
-        PhoenixMoveFx.clear();
-        WING_POSES.clear();
-        flameSent = false;
+    /** What one player's own moves put round its body: the rush's blaze, the tornado, Morning Sun in the beak, the full form's lit talon. */
+    static void moves(int id, Entry e, Player p, double cx, double cy, double cz, double now, float partial) {
+        Vec3 feet = p.m_20318_(partial);
+        if (e.rushStart >= 0) {
+            double age = now - e.rushStart;
+            if (age > PhoenixArt.RUSH_LIFE) {
+                e.rushStart = -1;
+            } else {
+                Vec3 chest = bird(e, "torso", PhoenixRig.CHEST);
+                Vec3 at = chest != null ? chest : feet.m_82520_(0.0, 0.9, 0.0);
+                PhoenixArt.rush(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, e.rushWay.f_82479_, e.rushWay.f_82480_, e.rushWay.f_82481_,
+                    PhoenixRules.FULL_SCALE * 1.8, age, id * 3);
+            }
+        }
+        if (e.gatherStart >= 0) {
+            PhoenixArt.gathering(SINK, feet.f_82479_ - cx, feet.f_82480_ - cy, feet.f_82481_ - cz, now - e.gatherStart, id * 5);
+        }
+        if (e.twisterUp >= 0) {
+            double up = now - e.twisterUp;
+            double over = e.twisterOver >= 0 ? now - e.twisterOver : -1.0;
+            if (over > PhoenixRules.TWISTER_FALL_TICKS || up > PhoenixRules.TWISTER_MOST + PhoenixRules.TWISTER_FALL_TICKS + 20) {
+                e.twisterUp = -1;
+            } else {
+                Vec3 foot = e.twisterFoot.m_82549_(feet.m_82546_(e.twisterFoot).m_82490_(0.5)).m_82520_(0.0, -1.5, 0.0);
+                PhoenixArt.twister(SINK, foot.f_82479_ - cx, foot.f_82480_ - cy, foot.f_82481_ - cz, up, over, id * 7);
+            }
+        }
+        if (e.sunStart >= 0 && PhoenixRules.full(e.phase)) {
+            double held = now - e.sunStart;
+            Vec3 mouth = bird(e, "head", PhoenixRig.MOUTH);
+            if (mouth != null) {
+                PhoenixArt.sunBall(SINK, mouth.f_82479_ - cx, mouth.f_82480_ - cy, mouth.f_82481_ - cz,
+                    PhoenixRules.sunBall(PhoenixRules.sunCharge(held)) * smooth(held / 4.0), held, id * 9);
+            }
+        }
+        Kick k = KICKS.get(id);
+        if (k != null && k.full && PhoenixRules.full(e.phase)) {
+            double t = now - k.start;
+            double power = smooth(t / 8.0) * (1.0 - smooth((t - PhoenixRules.KICK_END_FULL + 6.0) / 6.0));
+            Vec3 shin = bird(e, "R_shank", PhoenixRig.SHIN_R);
+            Vec3 foot = bird(e, "R_foot", PhoenixRig.FOOT_R);
+            Vec3 toe = bird(e, "R_toe_1", PhoenixRig.TALON_R);
+            if (power > 0.02 && shin != null && foot != null && toe != null) {
+                // the full phoenix's talon simply lit: Diable Jambe's fire up its shank, its claws ablaze
+                PhoenixArt.leg(SINK, shin.f_82479_ - cx, shin.f_82480_ - cy, shin.f_82481_ - cz, foot.f_82479_ - cx, foot.f_82480_ - cy,
+                    foot.f_82481_ - cz, 0.0, 0.0, 0.0, power, now, id * 13);
+                Vec3 up = shin.m_82546_(foot);
+                PhoenixArt.claws(SINK, foot.f_82479_ - cx, foot.f_82480_ - cy, foot.f_82481_ - cz, toe.f_82479_ - foot.f_82479_,
+                    toe.f_82480_ - foot.f_82480_, toe.f_82481_ - foot.f_82481_, up.f_82479_, up.f_82480_, up.f_82481_, 1.3, power, now, id * 17);
+            }
+        }
     }
 }

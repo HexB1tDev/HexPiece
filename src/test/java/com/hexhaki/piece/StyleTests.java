@@ -518,7 +518,9 @@ public final class StyleTests {
             "style_six_powers_geppo", "style_six_powers_geppo_l",
             "style_black_leg_poitrine", "style_black_leg_epaule", "style_black_leg_cotelette", "style_black_leg_mouton",
             "style_black_leg_collier", "style_black_leg_gigot", "style_black_leg_concasse", "style_black_leg_party", "style_black_leg_anti",
-            "style_black_leg_hachis", "style_black_leg_ignite"}) {
+            "style_black_leg_hachis", "style_black_leg_ignite",
+            // the Tori Tori no Mi's human and half-form moves (tools/phoenix_anims.py)
+            "phoenix_bullets", "phoenix_blue_flames", "phoenix_majestic"}) {
             clips.add(light);
         }
         Check.that(!HandMoves.moves("pika_walk") && !HandMoves.moves("pika_idle") && !HandMoves.moves(null),

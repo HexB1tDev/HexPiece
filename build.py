@@ -198,8 +198,6 @@ NEW_PREFIXES = (
     # 3.8.3: the archipelago world generation (tools/archipelago_data.py): the overworld's terrain inputs replaced
     "data/minecraft/worldgen/density_function/overworld/",
     "assets/hexhaki/dragon/",
-    # 3.6.8: the owner's phoenix (tools/phoenix_bake.py: input/marco_phoenix.zip baked)
-    "assets/hexhaki/phoenix/",
     # 6.1.9: HexB1tDev's wildlife (tools/animals_bake.py: input/animals baked into GeckoLib's own files)
     "assets/hexhaki/geo/wild/", "assets/hexhaki/animations/wild/", "assets/hexhaki/textures/entity/wild/",
     # 6.2.7: HexB1tDev's Kaku hybrid for the Ushi Ushi no Mi (tools/animals_bake.py kaku_assets: input/kaku baked as the wildlife are)
@@ -543,6 +541,10 @@ EXPECTED_NEKO_SHA256 = "60e3851b1b82621e73a766ed003daa95cfef074444b2902ce454ee11
 # 6.3.0: HexB1tDev's reworked awakened form with every awakened move's clip, Heaven's Demise included (input/neko_v3, kept unaltered)
 NEKO_AWAKENED = ROOT / "input" / "neko_v3" / "Awakened_Lucci_-_Heavens_Demise_Sky_Walk.bbmodel"
 EXPECTED_NEKO_AWAKENED_SHA256 = "74c5ce0fd72d30943cddf94a5051e04d8ae7babb338c90cb12e934812c440164"
+# HexB1tDev's Marco phoenix (input/marco_v3, kept unaltered) for the Tori Tori no Mi, Model: Phoenix: its GeckoLib model, clips, texture and
+# full-bright mask packed as they came under assets/hexpiece/ by tools/phoenix_pack.py (phoenix_assets()), pinned to the pack inspected
+MARCO_PACK = ROOT / "input" / "marco_v3" / "Marco-HexPiece.zip"
+EXPECTED_MARCO_SHA256 = "2c56c31329f1845996831a18a7889a7c15dd81b657788b988e9c88fc6cd70d5c"
 BEASTS_ZIP = ROOT / "input" / "seabeasts" / "HexPiece_Giant_Sea_Beasts.zip"
 BEASTS = ("lord_of_the_coast", "sea_cow", "sea_lion", "sea_zebra")
 # 5.6.2: the owner's legendary bosses (2026-12-10): the Kraken and its tentacle, Pyrrhax the Red Dragon and its flame, packed as they came
@@ -729,6 +731,16 @@ def ushi_assets():
     sys.path.insert(0, str(ROOT / "tools"))
     import animals_bake
     return animals_bake.kaku_assets()
+
+
+def phoenix_assets():
+    """{jar entry: bytes} for the Tori Tori no Mi's phoenix (tools/phoenix_pack.py), the pack checked against its pinned hash."""
+    actual = hashlib.sha256(MARCO_PACK.read_bytes()).hexdigest()
+    if actual != EXPECTED_MARCO_SHA256:
+        raise RuntimeError(f"{MARCO_PACK.name} differs from the one inspected: {actual}")
+    sys.path.insert(0, str(ROOT / "tools"))
+    import phoenix_pack
+    return phoenix_pack.assets()
 
 
 def lucci_assets():
@@ -1515,6 +1527,10 @@ def assemble():
         if name in entries:
             raise RuntimeError(f"A Kaku hybrid asset would overwrite an entry: {name}")
         entries[name] = data
+    for name, data in phoenix_assets().items():
+        if name in entries:
+            raise RuntimeError(f"A phoenix asset would overwrite an entry: {name}")
+        entries[name] = data
     for name, data in lucci_assets().items():
         if name in entries:
             raise RuntimeError(f"A Neko Neko no Mi asset would overwrite an entry: {name}")
@@ -1634,6 +1650,38 @@ def check_leopard():
                 found.append(f"{name}: {hit.group(0).decode('utf-8', 'replace')}")
     if found:
         raise RuntimeError(f"The Leopard is still in the jar ({len(found)}): {found[:20]}")
+
+
+# The old Tori Tori no Mi (its Blender-baked phoenix, its half form of arms turned to wings, its moves, clips and art) is gone for good:
+# the fruit is HexB1tDev's GeckoLib phoenix (input/marco_v3) and its own new moves. None of the old one's classes, tools, assets, clips
+# or move names may come back.
+OLD_PHOENIX = re.compile(rb"Phoenix(Form|Eye|Blast|Strike|MoveArt|Look|Clips|Fire|FlightClient|WingsClient|Breath|MoveFx|Preview)"
+                         rb"(?![A-Za-z])|HeadAhead|hexhaki[./]phoenix[./]|textures[./]piece[./]phoenix[./]|marco_full|marco\.sry"
+                         rb"|phoenix_(bake|full_bake|arms_texture|flight_frames|fuji|talon|inferno|bluebird|fly_|form|unform|glide)"
+                         rb"|Fujiazami|Hawk Rush|Phoenix Inferno|Phoenix Brand|Phoenix Cannon|Phoenix: Flamethrower|Phoenix: Fire Tornado")
+
+
+def check_old_phoenix():
+    found = []
+    with zipfile.ZipFile(OUTPUT) as jar:
+        for name in jar.namelist():
+            if OLD_PHOENIX.search(name.encode("utf-8")):
+                found.append(f"{name} (its name)")
+            if name.endswith((".png", ".ogg", ".hkm", ".sry")):
+                continue  # binary
+            hit = OLD_PHOENIX.search(jar.read(name))
+            if hit:
+                found.append(f"{name}: {hit.group(0).decode('utf-8', 'replace')}")
+    # the code and the tools (PhoenixTests names the old files only to check they are gone)
+    for path in list((ROOT / "src" / "main").rglob("*.java")) + list((ROOT / "tools").rglob("*.py")) + list((ROOT / "tools").rglob("*.java")):
+        hit = OLD_PHOENIX.search(path.read_bytes())
+        if hit:
+            found.append(f"{path.relative_to(ROOT)}: {hit.group(0).decode('utf-8', 'replace')}")
+    for old in ("phoenix", "marco_phoenix.zip", "marco_phoenix_v2"):
+        if (ROOT / "input" / old).exists():
+            found.append(f"input/{old}")
+    if found:
+        raise RuntimeError(f"The old phoenix is still here ({len(found)}): {found[:20]}")
 
 
 # 4.9.5 (the owner: "This is going to replace the ships we got in the game entirely. I mean, all of it. No traces are to be left of the
@@ -1989,6 +2037,7 @@ def main():
     check_impact_fields()
     check_imu()
     check_leopard()
+    check_old_phoenix()
     check_yokai()
     check_old_ships()
     check_old_lord()

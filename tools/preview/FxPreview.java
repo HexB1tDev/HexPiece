@@ -593,7 +593,9 @@ public final class FxPreview {
                                                             if (!SixShots.shot(sink, eye, move) && !LegShots.shot(sink, eye, move)) { // Six Powers', Black Leg's
                                                                 if (!KrakenShots.shot(sink, eye, move)) { // 5.6.7: the Kraken's (tools/preview/KrakenShots)
                                                                     if (!ClashShots.shot(sink, eye, move)) { // 6.2.6: the clashes' (tools/preview/ClashShots)
-                                                                        UshiShots.shot(sink, eye, move); // 6.2.7: the Ushi fruit's (tools/preview/UshiShots)
+                                                                        if (!UshiShots.shot(sink, eye, move)) { // 6.2.7: the Ushi fruit's (tools/preview/UshiShots)
+                                                                            PhoenixShots.shot(sink, eye, move); // the Phoenix fruit's (tools/preview/PhoenixShots)
+                                                                        }
                                                                     }
                                                                 }
                                                             }

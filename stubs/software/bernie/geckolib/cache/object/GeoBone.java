@@ -7,6 +7,8 @@ public class GeoBone implements software.bernie.geckolib.core.animatable.model.C
 
     @Override public float getRotX() { throw new UnsupportedOperationException(); }
     /** 5.0.4 */ @Override public void setHidden(boolean hidden) { throw new UnsupportedOperationException(); }
+    /** GeoBone.java:209 (the phoenix's half form: the torso's cubes hidden, its wings and tails drawn) */
+    public void setChildrenHidden(boolean hideChildren) { throw new UnsupportedOperationException(); }
     @Override public float getScaleX() { throw new UnsupportedOperationException(); }
     @Override public float getScaleY() { throw new UnsupportedOperationException(); }
     @Override public float getScaleZ() { throw new UnsupportedOperationException(); }

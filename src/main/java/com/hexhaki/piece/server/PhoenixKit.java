@@ -13,74 +13,80 @@ package com.hexhaki.piece.server;
 import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.FruitKit;
 import com.hexhaki.fruit.FruitMove;
+import com.hexhaki.piece.phoenix.PhoenixRules;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * 3.6.9 (the owner: "Mythical Fruit: Tori Tori no Mi, Model: Phoenix. Zoan Type. I made the model and sent it in the zip, first of all
- * animate it so it looks good, good flying animations, etc. Z (transforms/detransforms)"): Marco's fruit. Z turns the player into the
- * owner's phoenix and back (server/PhoenixServer). 3.7.2 (the owner: "Proceed"): the reference's moves (docs/handoff/next-ai-3.6.3.md
- * AD), each in both forms (server/PhoenixMoves): X Fujiazami, C Talon Slam (as the phoenix: Hawk Rush, held), 3.7.3 V Phoenix Inferno,
- * B Bluebird (held). The panel shows the form's own list (client/phoenix/PhoenixClient). 3.7.7: M1 held as the phoenix, the flamethrower
- * (server/PhoenixMoves.flame, from network/C2SDragon).
+ * The Tori Tori no Mi, Model: Phoenix (Marco's, Mythical): HexB1tDev's GeckoLib phoenix as its full form and the model's own wings and
+ * tails, big, on the player as its half form. Z tapped the half form or back; Z held the full phoenix, the Awakening, the last thing the
+ * fruit's leveling unlocks; a tap of Z in the full form back to the human (server/PhoenixServer). Each form its own moves on the same keys
+ * (server/PhoenixMoves; the numbers phoenix/PhoenixRules); the panel lists the form's own (client/phoenix/PhoenixClient). Two passives in
+ * every form: the regeneration and the healing flames on a crew.
  */
 public final class PhoenixKit extends FruitKit {
-    public static final FruitMove FORM = new FruitMove("Phoenix Form", "[Z]", 0, null,
-        "Burst into blue flame and become the phoenix: a great bird of blue and gold fire and the fastest of every Zoan. Hold forward and"
-            + " it flaps along your look, banking into every turn; sprint to surge, dive to build speed, climb to spend it. Let go and it"
-            + " glides on its momentum (sneak flares the wings to brake); slow enough, it hangs in the air (jump to rise, sneak to sink)."
-            + " Z again and the flames fold back into you. The sea takes it away.");
-    /*
-     * After 4.8.2 (the owner: "give every move some love, same idea but better and more graceful, better to use and better for combo
-     * potential / burst damage"): every move quicker to come out, every finisher holding its foe a moment for the next, and the Blue
-     * Flame Brand (server/PhoenixMoves.brand) on every blow: each other key's move on it hits harder, the third bursts it.
-     */
-    public static final FruitMove FUJIAZAMI = new FruitMove("Fujiazami", "[X]", 0, "phoenix_fuji",
-        "Blue fire gathers at your feet and you dash forward in a burst of it; whoever you meet is burnt and carried along, then thrown up"
-            + " in front of you and held a moment (dash them into a wall to crush them, harder and longer). Every Phoenix blow marks its foe"
-            + " with blue flame: each other move on the mark hits 20% harder, and the third different move bursts it.");
-    public static final FruitMove TALON_SLAM = new FruitMove("Talon Slam", "[C]", 0, "phoenix_talon",
-        "You leap high on beating wings, lifting and holding whoever is near; at the top your right leg lights with blue fire and you"
-            + " smash down on the one you aim at (or the one you lifted) in an explosion of blue flame that sets them alight and pops them up.");
-    public static final FruitMove FUJIAZAMI_PHOENIX = new FruitMove("Phoenix: Fire Tornado", "[X]", 0, "phoenix_fuji",
-        "As the phoenix: your wings sweep forward and beat, and a huge tornado of blue and gold flame rises in front of you and runs on,"
-            + " turning after where you look: whoever it takes is carried round and up in it, burnt and set alight, and at its end it bursts"
-            + " and flings them up. With the Conqueror's Haki and Ryou on it is bigger still and throws lightning.");
-    public static final FruitMove HAWK_RUSH = new FruitMove("Phoenix: Hawk Rush", "[C] hold", 0, "phoenix_talon",
-        "As the phoenix: wings wrapped forward, you rush ahead, steering where you look, for as long as you hold (up to five seconds);"
-            + " the first one you meet is seized in your claws and thrown the way you look (down into the ground too), crashing in a burst"
-            + " of fire where they land.");
-    /** 3.7.3: V and B. */
-    public static final FruitMove INFERNO = new FruitMove("Phoenix Inferno", "[V]", 0, "phoenix_inferno",
-        "Phoenix wings and a tail of fire burst out of your back and you rain fourteen burning kicks, each harder than the last, on whoever"
-            + " is in front of you, drawing them in and holding them there; the last kick throws them high and holds them, you backflip away"
-            + " and the wings scatter in a burst of flame.");
-    public static final FruitMove BLUEBIRD = new FruitMove("Bluebird", "[B] hold", 0, "phoenix_bluebird",
-        "Hold: phoenix wings spread at your back and a sphere of yellow and blue flames grows in front of you, bigger the longer you hold"
-            + " (two seconds to full); let go and it flies fast, curving toward the one you aimed at, and blows up in a great explosion that"
-            + " sets them alight and holds them a moment.");
-    /*
-     * After 4.8.2 (the owner, of the phoenix's V and B: "lame very lame, in every way"; asked, they chose these): the Phoenix Brand and
-     * the Phoenix Cannon (server/PhoenixMoves.Dive and Cannon).
-     */
-    public static final FruitMove INFERNO_PHOENIX = new FruitMove("Phoenix: Phoenix Brand", "[V]", 0, "phoenix_inferno",
-        "As the phoenix: you soar high on beating wings, flare at the top and lock onto where you look, then dive on it as a blazing blue"
-            + " and gold meteor, talons first, dragging down whoever you meet; the impact throws out shock rings and a great blast and leaves"
-            + " a towering pillar of blue fire that burns whoever is in it.");
-    public static final FruitMove BLUEBIRD_PHOENIX = new FruitMove("Phoenix: Phoenix Cannon", "[B] hold", 0, "phoenix_bluebird",
-        "As the phoenix, hold: your beak opens and a white-hot orb charges in it (full in a second and a half); let go and it fires at your"
-            + " crosshair very fast, the recoil throwing you back, piercing everyone on its line and bursting in a huge blast where it"
-            + " ends.");
-    /** 3.7.7 (the owner: "Transformed M1, shall make the bird open it's beak and act as a flamethrower"): M1 held as the phoenix. */
-    public static final FruitMove FLAMETHROWER = new FruitMove("Phoenix: Flamethrower", "[LMB] hold", 0, "phoenix_flame",
-        "As the phoenix, hold M1: your beak opens and a stream of blue and gold flame pours out of it at whatever you aim at, burning and"
-            + " setting alight everyone in it, for as long as you hold (up to five seconds).");
-    /** The human's moves and the phoenix's, in the same keys (the panel shows the form's). */
-    public static final List<FruitMove> HUMAN = List.of(FORM, FUJIAZAMI, TALON_SLAM, INFERNO, BLUEBIRD);
-    public static final List<FruitMove> PHOENIX = List.of(FORM, FUJIAZAMI_PHOENIX, HAWK_RUSH, INFERNO_PHOENIX, BLUEBIRD_PHOENIX, FLAMETHROWER);
-    /** Every move (the energy list, the tests). */
-    public static final List<FruitMove> MOVES = List.of(FORM, FUJIAZAMI, TALON_SLAM, INFERNO, BLUEBIRD, FUJIAZAMI_PHOENIX, HAWK_RUSH,
-        INFERNO_PHOENIX, BLUEBIRD_PHOENIX, FLAMETHROWER);
+    public static final FruitMove FORM = new FruitMove("Phoenix Half Form", "[Z]", 0, null,
+        "A tap of Z bursts the phoenix's great wings and tails of blue and yellow flame out of the back: the half form no longer walks, it"
+            + " only flies. Another tap folds them away. The sea takes every form away.");
+    /** The Awakening: Z held; the last thing the fruit's leveling unlocks (progress/ProgressConfig: an awakening needs the most). */
+    public static final FruitMove AWAKEN = new FruitMove("Awakening: Full Phoenix", "[Z] hold", 0, null,
+        "Z held swallows the body in blue fire and the whole phoenix opens out of it, from the human or the half form; a tap of Z returns"
+            + " it to the human. The last power the fruit unlocks.");
+    // ------------------------------------------------------------------------------------------------------ the passives
+    public static final FruitMove REGEN = new FruitMove("Regeneration", "passive", 0, null,
+        "After 20 seconds without taking any damage the body burns with blue and yellow flames and all of its health is restored at"
+            + " once.");
+    public static final FruitMove MENDING = new FruitMove("Flames of Restoration", "passive", 0, null,
+        "A crewmate struck by any of the fruit's moves regenerates a small portion of health instead of taking damage (grab moves do not"
+            + " heal).");
+    // ------------------------------------------------------------------------------------------------------ the human
+    public static final FruitMove BULLETS = new FruitMove("Phoenix Bullets", "[X]", 0, "phoenix_bullets",
+        "One arm pointed forward: small blue and yellow fire bullets scatter at random through a cone ahead, travelling slowly and"
+            + " setting alight whatever they strike.");
+    public static final FruitMove FLAMES = new FruitMove("Blue Flames", "[C]", 0, "phoenix_flames",
+        "The arm swung round in a circle forms a hollow vortex of blue and yellow flame lying on its side, about 15 blocks long: it drags"
+            + " everything it catches along with it to its end.");
+    // ------------------------------------------------------------------------------------------------------ the half form
+    public static final FruitMove KICK = new FruitMove("Majestic Kick", "[X]", 0, "phoenix_kick",
+        "Half form: locks onto the foe pointed at (\"No target in range\" when there is none) and holds it in place while the leg turns"
+            + " into a talon of blue flame, then dashes in and delivers a gigantic talon kick that sends the foe flying through blocks.");
+    // ------------------------------------------------------------------------------------------------------ the full phoenix
+    public static final FruitMove RUSH = new FruitMove("Phoenix: Flame Rush", "[LMB]", 0, "phoenix_rush",
+        "Full phoenix: it burns brighter and dashes about 5 blocks where it is pointed, burning everything in its way.");
+    public static final FruitMove TWISTER = new FruitMove("Phoenix: Blue Tornado", "[X] hold", 0, "phoenix_twister",
+        "Full phoenix, held: the wings beat until it is charged, then keep beating a great tornado of blue and yellow flame up round the"
+            + " phoenix for as long as the key is held, stunning everything it takes and spiralling it up round its walls.");
+    public static final FruitMove SUN = new FruitMove("Phoenix: Morning Sun", "[C] hold", 0, "phoenix_sun",
+        "Full phoenix, held: it looks up and opens its beak, gathering a ball of blue and yellow flame that grows the longer it is held;"
+            + " let go, the ball flies where it is aimed and bursts in a great explosion that leaves the floor burning.");
+    public static final FruitMove KICK_FULL = new FruitMove("Phoenix: Majestic Kick", "[V]", 0, "phoenix_kick_full",
+        "Full phoenix: as the half form's, rearing up on beating wings as its talon catches fire, then a harder talon kick that sends the"
+            + " foe flying through blocks.");
+
+    public static final List<FruitMove> HUMAN = List.of(FORM, BULLETS, FLAMES, AWAKEN, REGEN, MENDING);
+    public static final List<FruitMove> SEMI = List.of(FORM, KICK, AWAKEN, REGEN, MENDING);
+    public static final List<FruitMove> FULL = List.of(AWAKEN, RUSH, TWISTER, SUN, KICK_FULL, REGEN, MENDING);
+    /** Every move (the energy list, the unlocks, the tests). */
+    public static final List<FruitMove> MOVES = List.of(FORM, BULLETS, FLAMES, KICK, RUSH, TWISTER, SUN, KICK_FULL, AWAKEN, REGEN, MENDING);
+
+    /** The moves of the form {@code phase} is (its coming and going are the form's). */
+    public static List<FruitMove> of(int phase) {
+        return PhoenixRules.full(phase) ? FULL : PhoenixRules.semi(phase) ? SEMI : HUMAN;
+    }
+
+    /** Which key an ability number is: 0 X, 1 C, 2 V, -1 none of them. */
+    public static int key(int ability) {
+        if (ability == BULLETS.slot()) {
+            return 0;
+        }
+        if (ability == FLAMES.slot()) {
+            return 1;
+        }
+        if (ability == KICK_FULL.slot()) {
+            return 2;
+        }
+        return -1;
+    }
 
     @Override
     public Fruit fruit() {
@@ -92,31 +98,30 @@ public final class PhoenixKit extends FruitKit {
         return MOVES;
     }
 
-    /** {@code kind} 0 a key going down, 1 coming up. */
+    /** {@code kind}: 0 a quick key down, 1 up, 2 the attack button (each click), 3 and 4 the use button. */
     @Override
     public void action(ServerPlayer player, int kind, int ability, int flags) {
-        if (kind == 0 && ability == FORM.slot()) {
-            PhoenixMoves.forget(player);
-            PhoenixServer.toggle(player);
-        } else if (kind == 0 && ability == PhoenixMoves.FLY_ABILITY) {
-            PhoenixMoves.flight(player); // 4.8.2: jump twice: the arms into wings, flying
+        if (ability == FORM.slot() && (kind == 0 || kind == 1)) {
+            PhoenixServer.formKey(player, kind == 0); // a tap changes the form, held the full phoenix (server/PhoenixServer)
         } else if (kind == 0) {
-            PhoenixMoves.press(player, ability);
+            PhoenixMoves.press(player, key(ability));
         } else if (kind == 1) {
-            PhoenixMoves.release(player, ability);
+            PhoenixMoves.release(player, key(ability));
+        } else if (kind == 2) {
+            PhoenixMoves.click(player);
         }
     }
 
     @Override
     public void cancel(ServerPlayer player) {
         PhoenixMoves.forget(player);
-        PhoenixServer.revert(player);
+        PhoenixServer.restore(player, true);
     }
 
     @Override
     public void removed(ServerPlayer player) {
         PhoenixMoves.forget(player);
-        PhoenixServer.restore(player);
+        PhoenixServer.restore(player, false);
     }
 
     @Override

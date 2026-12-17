@@ -531,7 +531,7 @@ F net/minecraft/world/item/ArmorMaterials LEATHER Lnet/minecraft/world/item/Armo
 M net/minecraft/world/item/ArmorMaterial m_6230_ ()Lnet/minecraft/world/item/crafting/Ingredient;   # [srg] joined.tsrg cdk "d ()Lciz; m_6230_" (cdk = C_1315_ ArmorMaterial); intermediary method_7695, yarn ArmorMaterial.getRepairIngredient (yarn 1.20.1 mappings/net/minecraft/item/ArmorMaterial.mapping)
 M net/minecraft/world/item/ArmorMaterial m_7344_ ()Lnet/minecraft/sounds/SoundEvent;   # [srg] joined.tsrg cdk "b ()Lamg; m_7344_" (amg = C_123_ SoundEvent); intermediary method_7698, yarn ArmorMaterial.getEquipSound. PieceMaterial also implements a (Lcdj$a;)I m_266425_ (yarn method_48402 getDurability), b (Lcdj$a;)I m_7366_ (method_48403 getProtection), a ()I m_6646_ (method_7699 getEnchantability), e m_6082_ (getName), f m_6651_ (getToughness), g m_6649_ (getKnockbackResistance)
 
-# --- 4.8.4: the human's flight looks ahead (client/phoenix/HeadAhead wraps the flight clip, tipping the head up by the body's lean) ------
+# --- the phoenix's half form looks ahead in flight (client/phoenix/PhoenixFlight.LookAhead wraps the flight clip, tipping the head up) ---
 M dev/kosmx/playerAnim/api/layered/IAnimation tick ()V   # [lib] playerAnimator 1.20 coreLib api/layered/IAnimation.java (github KosmX/minecraftPlayerAnimator, branch 1.20, line 19): default void tick(){}
 M dev/kosmx/playerAnim/api/layered/IAnimation isActive ()Z   # [lib] same file, line 26: boolean isActive();
 M dev/kosmx/playerAnim/api/layered/IAnimation get3DTransform (Ljava/lang/String;Ldev/kosmx/playerAnim/api/TransformType;FLdev/kosmx/playerAnim/core/util/Vec3f;)Ldev/kosmx/playerAnim/core/util/Vec3f;   # [lib] same file, line 36: @NotNull Vec3f get3DTransform(String modelName, TransformType type, float tickDelta, Vec3f value0);
@@ -597,6 +597,7 @@ M net/minecraft/network/FriendlyByteBuf m_130077_ (Ljava/util/UUID;)Lnet/minecra
 M net/minecraft/network/FriendlyByteBuf m_130259_ ()Ljava/util/UUID;   # [srg] readUUID: joined.tsrg sf "o ()Ljava/util/UUID; m_130259_"; intermediary METHOD sf ()Ljava/util/UUID; method_10790 (yarn PacketByteBuf.readUuid)
 M net/minecraft/world/level/Level m_7106_ (Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V   # [srg] addParticle: joined.tsrg cmm (Level) "a (Lit;DDDDDD)V m_7106_"; intermediary METHOD cmm (Lit;DDDDDD)V b method_8494 (yarn World.addParticle); the original calls it on ClientLevel (few), which overrides it: the shot's smoke trail, client side only
 M software/bernie/geckolib/cache/object/GeoBone setHidden (Z)V   # [geckolib] GeoBone.java:202 public void setHidden(boolean hidden) (5.0.4: a ship's fittings shown when installed)
+M software/bernie/geckolib/cache/object/GeoBone setChildrenHidden (Z)V   # [geckolib] GeoBone.java:209 public void setChildrenHidden(boolean hideChildren) { this.childrenHidden = hideChildren; } (setHidden at 202 hides the children too; the phoenix's half form shows them again)
 M software/bernie/geckolib/cache/object/GeoBone setRotY (F)V   # [geckolib] Forge/.../cache/object/GeoBone.java:141 public void setRotY(float value)
 M software/bernie/geckolib/cache/object/GeoBone setRotZ (F)V   # [geckolib] GeoBone.java:148 public void setRotZ(float value)
 M software/bernie/geckolib/cache/object/GeoBone setPosX (F)V   # [geckolib] GeoBone.java:155 public void setPosX(float value)

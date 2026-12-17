@@ -100,7 +100,8 @@ public final class CombatMode {
     }
 
     /**
-     * 3.7.7: one's own player in a Zoan form (the dragon, the phoenix: from the change to the way back; Gear 5): the fruit's mode only.
+     * One's own player transformed by any fruit (the dragon; the phoenix's half form and its full form; the giraffe hybrid; the leopard's
+     * forms; Gear 5; from the change to the way back): the fruit's mode only, the fighting style locked away.
      */
     static boolean zoan() {
         return com.hexhaki.piece.client.dragon.DragonClient.selfOut() || com.hexhaki.piece.client.phoenix.PhoenixFx.selfOut()

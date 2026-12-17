@@ -1,0 +1,444 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece.phoenix;
+
+import java.util.Map;
+
+/**
+ * The Tori Tori no Mi, Model: Phoenix's numbers and pure rules (both sides read them: server/PhoenixServer and server/PhoenixMoves act on
+ * them, client/phoenix/PhoenixFx draws by them, PhoenixTests checks them).
+ * <ul>
+ *   <li>The forms: a tap of Z the half form (the player with the phoenix's own wings and tails, big; it cannot walk, only fly) or back;
+ *       Z held ({@link #Z_HOLD}) the full phoenix, the Awakening, the last thing the fruit's leveling unlocks; a tap of Z in the full
+ *       form back to the human. Each change takes its own ticks ({@link #length}).</li>
+ *   <li>The passives: twenty seconds without a wound and the body burns with blue and yellow flame and is whole again
+ *       ({@link #REGEN_AFTER}); a crewmate struck by any of the fruit's moves but a grab is mended a little instead of hurt
+ *       ({@link #CREW_SHARE}).</li>
+ *   <li>The moves' reaches, timings, damage and cooldowns, each blow within the ability budgets against an ordinary 20-health body (an M1
+ *       2 to 3, a quick ability 5 to 8, a signature 9 to 13, a heavy one 15 to 22, an ultimate 22 to 30; a Mythical fruit at the top of
+ *       each band; a move of many blows budgets its total).</li>
+ * </ul>
+ */
+public final class PhoenixRules {
+    private PhoenixRules() {
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the forms
+
+    public static final int HUMAN = 0;
+    /** The half form coming (the wings and tails burst out of the back), there, and going. */
+    public static final int SEMI_IN = 1;
+    public static final int SEMI = 2;
+    /** The full phoenix coming (blue fire swallows the body and the bird opens out of it), there, and going back into the human. */
+    public static final int FULL_IN = 3;
+    public static final int FULL = 4;
+    public static final int SEMI_OUT = 5;
+    public static final int FULL_OUT = 6;
+
+    public static final int SEMI_IN_TICKS = 10;
+    public static final int SEMI_OUT_TICKS = 10;
+    public static final int FULL_IN_TICKS = 24;
+    public static final int FULL_OUT_TICKS = 16;
+    /** Z held this long (ticks) is the full transformation; let go sooner, a tap. */
+    public static final int Z_HOLD = 12;
+    /** No new change for this long after one (ticks). */
+    public static final int FORM_REST = 10;
+
+    /** How long a phase lasts (ticks; 0: until it is changed). */
+    public static int length(int phase) {
+        return switch (phase) {
+            case SEMI_IN -> SEMI_IN_TICKS;
+            case SEMI_OUT -> SEMI_OUT_TICKS;
+            case FULL_IN -> FULL_IN_TICKS;
+            case FULL_OUT -> FULL_OUT_TICKS;
+            default -> 0;
+        };
+    }
+
+    /** The phase a timed one runs on into. */
+    public static int next(int phase) {
+        return switch (phase) {
+            case SEMI_IN -> SEMI;
+            case FULL_IN -> FULL;
+            default -> HUMAN;
+        };
+    }
+
+    /** Whether {@code phase} wears the half form's wings and tails (coming, there or going). */
+    public static boolean semi(int phase) {
+        return phase == SEMI_IN || phase == SEMI || phase == SEMI_OUT;
+    }
+
+    /** Whether {@code phase} is the full phoenix (coming, there or going). */
+    public static boolean full(int phase) {
+        return phase == FULL_IN || phase == FULL || phase == FULL_OUT;
+    }
+
+    /** Whether {@code phase} is a settled form the moves are thrown from. */
+    public static boolean settled(int phase) {
+        return phase == HUMAN || phase == SEMI || phase == FULL;
+    }
+
+    /** What a Z does: nothing, the half form, the full phoenix, back to the human. */
+    public static final int TO_NONE = -1;
+    public static final int TO_SEMI = 1;
+    public static final int TO_FULL = 2;
+    public static final int TO_HUMAN = 3;
+    /** The full phoenix asked for while the Awakening is still locked. */
+    public static final int TO_LOCKED = 4;
+
+    /** What Z does in {@code phase}: {@code held} past {@link #Z_HOLD}, {@code unlocked} the Awakening. Never in the middle of a change. */
+    public static int form(int phase, boolean held, boolean unlocked) {
+        return switch (phase) {
+            case HUMAN, SEMI -> held ? unlocked ? TO_FULL : TO_LOCKED : phase == HUMAN ? TO_SEMI : TO_HUMAN;
+            case FULL -> TO_HUMAN;
+            default -> TO_NONE;
+        };
+    }
+
+    /** The full phoenix's size (the model's own blocks times this) and the half form's wings' and tails'. */
+    public static final double FULL_SCALE = 0.55;
+    public static final double SEMI_SCALE = 0.45;
+
+    static double clamp(double x) {
+        return Math.max(0.0, Math.min(1.0, x));
+    }
+
+    static double smooth(double x) {
+        double u = clamp(x);
+        return u * u * (3.0 - 2.0 * u);
+    }
+
+    /** Ticks into {@link #FULL_IN} the bird starts to open out of the fire (before it, the human burns). */
+    public static final double BIRD_FROM = 6.0;
+
+    /**
+     * How grown the full phoenix is {@code t} ticks into {@code phase} (0 to 1): nothing while the human catches fire, then opening out
+     * of it with a little overshoot; going, shrinking back into the human.
+     */
+    public static double fullGrow(int phase, double t) {
+        return switch (phase) {
+            case FULL_IN -> {
+                double u = clamp((t - BIRD_FROM) / (FULL_IN_TICKS - BIRD_FROM));
+                yield u <= 0.0 ? 0.0 : Math.min(1.06, smooth(u) + 0.25 * Math.sin(Math.PI * u) * u);
+            }
+            case FULL -> 1.0;
+            case FULL_OUT -> 1.0 - smooth(t / (FULL_OUT_TICKS - 3.0));
+            default -> 0.0;
+        };
+    }
+
+    /** Whether the human is hidden {@code t} ticks into {@code phase} (the bird drawn in its place). */
+    public static boolean humanHidden(int phase, double t) {
+        return switch (phase) {
+            case FULL_IN -> t >= BIRD_FROM;
+            case FULL -> true;
+            case FULL_OUT -> t < FULL_OUT_TICKS - 3.0;
+            default -> false;
+        };
+    }
+
+    /** How far out the half form's wings and tails are {@code t} ticks into {@code phase} (0 to 1). */
+    public static double semiGrow(int phase, double t) {
+        return switch (phase) {
+            case SEMI_IN -> {
+                double u = clamp(t / SEMI_IN_TICKS);
+                yield smooth(u) + 0.18 * Math.sin(Math.PI * u);
+            }
+            case SEMI -> 1.0;
+            case SEMI_OUT -> 1.0 - smooth(t / SEMI_OUT_TICKS);
+            default -> 0.0;
+        };
+    }
+
+    /**
+     * The half form's tails moved from the phoenix's rump to the player's lower back (pixels of the model, the three tails' first
+     * bones): down and forward, the wings' roots staying at the shoulder blades.
+     */
+    public static final double[] SEMI_TAIL_SHIFT = {0.0, -13.0, -14.5};
+
+    /** The half form's tails placed on the lower back (in {@code pose}, as PhoenixRig.semi gives it). */
+    public static void semiTails(Map<String, double[]> pose) {
+        for (String tail : new String[] {"tail_middle_1", "tail_right_1", "tail_left_1"}) {
+            double[] p = pose.get(tail);
+            if (p != null) {
+                p[3] += SEMI_TAIL_SHIFT[0];
+                p[4] += SEMI_TAIL_SHIFT[1];
+                p[5] += SEMI_TAIL_SHIFT[2];
+            }
+        }
+    }
+
+    /** Where the half form's wings meet the body (the player's model, pixels: below the neck, behind the back's middle). */
+    public static final double SEMI_DOWN = 4.5;
+    public static final double SEMI_BACK = 2.4;
+
+    /** The flight's speed (the game's creative flight is 0.05): the half form a little quicker, the full phoenix the fastest Zoan. */
+    public static final float SEMI_FLY = 0.06F;
+    public static final float FULL_FLY = 0.08F;
+    /** No fall counted for this long after a form is gone (ticks). */
+    public static final int SOFT_LANDING = 200;
+
+    // ------------------------------------------------------------------------------------------------------ the passives
+
+    /** Twenty seconds without a wound (ticks): the body burns blue and yellow and every bit of health comes back at once. */
+    public static final int REGEN_AFTER = 400;
+    /** How long the body burns as it heals (ticks). */
+    public static final int REGEN_BURN = 40;
+    /** A crewmate struck by a move mends this share of its most health instead (once a move, at most every {@link #CREW_GAP}). */
+    public static final float CREW_SHARE = 0.06F;
+    public static final int CREW_GAP = 10;
+
+    /** Whether the regeneration is due: {@code now} at least {@link #REGEN_AFTER} after the last wound, the body hurt, not yet healed. */
+    public static boolean regenDue(long now, long hurtAt, float health, float most, boolean healed) {
+        return !healed && health < most - 0.01F && now - hurtAt >= REGEN_AFTER;
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the human: X, C
+
+    /** Phoenix Bullets: the arm pointed out on {@link #BULLETS_AT}, then a bullet every tick, {@link #BULLETS} of them. */
+    public static final int BULLETS_AT = 4;
+    public static final int BULLETS = 16;
+    public static final int BULLETS_LENGTH = 28;
+    /** Their cone (degrees off the look, at most), speed (blocks a tick: slow) and life (ticks). */
+    public static final double BULLET_CONE = 26.0;
+    public static final double BULLET_SPEED = 0.55;
+    public static final int BULLET_LIFE = 36;
+    /** How near a body a bullet bursts on it (blocks, beyond its own half width). */
+    public static final double BULLET_HIT = 0.35;
+    /** Each bullet's hurt, and the most one body takes of a volley (a quick ability's budget), and its burn (seconds). */
+    public static final float BULLET_DAMAGE = 1.1F;
+    public static final float BULLETS_CAP = 8.0F;
+    public static final int BULLET_FIRE = 3;
+    public static final int BULLETS_COOL = 140;
+
+    /**
+     * Bullet {@code k} of the volley {@code seed}: its turn off the look, {yaw, pitch} in degrees, scattered at random over the cone
+     * (evenly over its disc) and its speed's share (0.8 to 1.2), into {@code out} (3).
+     */
+    public static void bullet(int seed, int k, double[] out) {
+        double r = BULLET_CONE * Math.sqrt(rand(seed, k * 3));
+        double a = rand(seed, k * 3 + 1) * Math.PI * 2.0;
+        out[0] = r * Math.cos(a);
+        out[1] = r * Math.sin(a) * 0.75;
+        out[2] = 0.8 + 0.4 * rand(seed, k * 3 + 2);
+    }
+
+    /** A number 0..1 for {@code i} under {@code seed}, the same on every side. */
+    public static double rand(int seed, int i) {
+        int h = seed * 0x9E3779B1 + i * 0x85EBCA77;
+        h ^= h >>> 15;
+        h *= 0x2C1B3C6D;
+        h ^= h >>> 12;
+        h *= 0x297A2D39;
+        h ^= h >>> 15;
+        return (h & 0xFFFFFF) / (double) 0x1000000;
+    }
+
+    /** Blue Flames: the arm swung round in a circle (to {@link #FLAMES_AT}), the vortex flung out along the look. */
+    public static final int FLAMES_AT = 9;
+    public static final int FLAMES_LENGTH = 30;
+    /** It reaches 15 blocks, its mouth {@link #FLAMES_MOUTH} round, its end {@link #FLAMES_END}, running out over {@link #FLAMES_GROW}. */
+    public static final double FLAMES_REACH = 15.0;
+    public static final double FLAMES_MOUTH = 1.15;
+    public static final double FLAMES_END = 1.75;
+    public static final int FLAMES_GROW = 7;
+    /** Ticks it lasts from its launch, and its last ticks unwinding. */
+    public static final int FLAMES_LIFE = 40;
+    public static final int FLAMES_FADE = 8;
+    /** Everything in it is carried along it to its end (blocks a tick), wound round it as it goes (radians a tick). */
+    public static final double FLAMES_DRAG = 0.8;
+    public static final double FLAMES_SPIN = 0.45;
+    /** Its pitch kept within this of level (degrees): a vortex lying on its side. */
+    public static final double FLAMES_PITCH = 35.0;
+    public static final float FLAMES_HURT = 1.4F;
+    public static final int FLAMES_EVERY = 5;
+    /** The most one body takes of it (a signature move's budget). */
+    public static final float FLAMES_CAP = 12.5F;
+    public static final int FLAMES_FIRE = 4;
+    public static final int FLAMES_COOL = 240;
+
+    /** How far the vortex reaches {@code age} ticks after its launch (blocks). */
+    public static double flamesLength(double age) {
+        return FLAMES_REACH * smooth(age / FLAMES_GROW);
+    }
+
+    /** Its radius {@code along} blocks from its mouth. */
+    public static double flamesRadius(double along) {
+        return FLAMES_MOUTH + (FLAMES_END - FLAMES_MOUTH) * clamp(along / FLAMES_REACH);
+    }
+
+    /** Whether it is still there {@code age} ticks after its launch. */
+    public static boolean flamesLive(double age) {
+        return age >= 0.0 && age < FLAMES_LIFE;
+    }
+
+    // ------------------------------------------------------------------------------------------------------ Majestic Kick (both forms)
+
+    /** The lock: the first foe along the look within this (blocks), within {@link #KICK_AIM} of the line. */
+    public static final double KICK_RANGE = 24.0;
+    public static final double KICK_AIM = 1.25;
+    /** The half form: the leg set alight as the camera closes on it, the dash, the blow, the end (ticks from the lock). */
+    public static final int KICK_IGNITE = 12;
+    public static final int KICK_DASH = 10;
+    public static final int KICK_HIT = KICK_IGNITE + KICK_DASH;
+    public static final int KICK_END = KICK_HIT + 16;
+    /** The full phoenix: rearing up on beating wings first, its talon catching fire, then the same dash and blow. */
+    public static final int KICK_IGNITE_FULL = 16;
+    public static final int KICK_HIT_FULL = KICK_IGNITE_FULL + KICK_DASH;
+    public static final int KICK_END_FULL = KICK_HIT_FULL + 18;
+    /** The kick lands this far short of the target's middle (blocks). */
+    public static final double KICK_SHORT = 1.4;
+    public static final float KICK_DAMAGE = 15.0F;
+    public static final float KICK_DAMAGE_FULL = 22.0F;
+    /** The throw, as Thunder Bagua throws its foe (times the Conqueror's clash's speed), and how long the one thrown stays down. */
+    public static final double KICK_THROW = 1.3;
+    public static final double KICK_THROW_FULL = 1.9;
+    public static final int KICK_DOWN = 50;
+    public static final int KICK_COOL = 300;
+    public static final int KICK_COOL_FULL = 340;
+
+    public static int kickIgnite(boolean full) {
+        return full ? KICK_IGNITE_FULL : KICK_IGNITE;
+    }
+
+    public static int kickHit(boolean full) {
+        return full ? KICK_HIT_FULL : KICK_HIT;
+    }
+
+    public static int kickEnd(boolean full) {
+        return full ? KICK_END_FULL : KICK_END;
+    }
+
+    /** How far along the dash the kicker is {@code t} ticks after the lock (0 before it, 1 at the blow): quick out, quicker in. */
+    public static double kickDash(boolean full, double t) {
+        double u = clamp((t - kickIgnite(full)) / KICK_DASH);
+        return u * u * (0.6 + 0.4 * u);
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the full phoenix: M1, X, C
+
+    /** Flame Rush: a dash of about five blocks along the look, burning whoever it meets; again after {@link #RUSH_GAP}. */
+    public static final double RUSH_DASH = 5.0;
+    public static final int RUSH_TICKS = 5;
+    public static final double RUSH_WIDTH = 1.5;
+    public static final float RUSH_DAMAGE = 3.0F;
+    public static final int RUSH_FIRE = 2;
+    public static final int RUSH_GAP = 14;
+
+    /** The tornado: wings beaten while X is held ({@link #TWISTER_CHARGE} to charge, it takes a while), then it rises round the bird. */
+    public static final int TWISTER_CHARGE = 30;
+    /** Held after it is charged, at most (ticks), then it ends by itself. */
+    public static final int TWISTER_MOST = 100;
+    public static final double TWISTER_RADIUS = 5.0;
+    public static final double TWISTER_HEIGHT = 10.0;
+    /** How fast those it takes rise round it (blocks a tick) and turn (radians a tick), and how far they stay out from its heart. */
+    public static final double TWISTER_RISE = 0.24;
+    public static final double TWISTER_SPIN = 0.3;
+    public static final double TWISTER_HOLD_OUT = 2.6;
+    public static final float TWISTER_HURT = 1.6F;
+    public static final int TWISTER_EVERY = 6;
+    /** The most one body takes of it (a heavy move's budget). */
+    public static final float TWISTER_CAP = 20.0F;
+    public static final int TWISTER_FIRE = 3;
+    /** The stun those in it are under, renewed while they are in it (ticks). */
+    public static final int TWISTER_STUN = 12;
+    public static final int TWISTER_COOL = 400;
+    /** Let go before it is charged: a short rest. */
+    public static final int TWISTER_COOL_EARLY = 40;
+    /** It grows to its size over this many ticks once charged, and falls apart over this many when it ends. */
+    public static final int TWISTER_RISE_TICKS = 10;
+    public static final int TWISTER_FALL_TICKS = 14;
+
+    /** How tall the tornado stands {@code t} ticks after it formed, {@code over} ticks after it ended (-1: not yet). */
+    public static double twisterShare(double t, double over) {
+        double up = smooth(t / TWISTER_RISE_TICKS);
+        return over < 0.0 ? up : up * (1.0 - smooth(over / TWISTER_FALL_TICKS));
+    }
+
+    /** The tornado's radius {@code h} blocks up it (a funnel, wider at its top). */
+    public static double twisterRadius(double h) {
+        double u = clamp(h / TWISTER_HEIGHT);
+        return TWISTER_RADIUS * (0.55 + 0.45 * u * u + 0.12 * u);
+    }
+
+    /** Morning Sun: the least hold, the hold to its full size, the longest (it is let go by itself). */
+    public static final int SUN_LEAST = 10;
+    public static final int SUN_FULL = 60;
+    public static final int SUN_MOST = 100;
+    /** Its flight when let go: blocks a tick, and the farthest it goes. */
+    public static final double SUN_SPEED = 1.6;
+    public static final double SUN_RANGE = 40.0;
+    public static final float SUN_LEAST_DAMAGE = 10.0F;
+    /** An ultimate's budget at its full size, a Mythical fruit's top. */
+    public static final float SUN_DAMAGE = 28.0F;
+    public static final int SUN_COOL = 500;
+    /** The flames it leaves on the floor where it burst: their life (ticks), how often they burn (ticks), each burn, the most. */
+    public static final int POOL_LIFE = 120;
+    public static final int POOL_EVERY = 10;
+    public static final float POOL_HURT = 1.0F;
+    public static final float POOL_CAP = 6.0F;
+    /** How far below the burst the floor may lie for the flames to catch on it (blocks). */
+    public static final double POOL_DROP = 6.0;
+
+    /** How charged Morning Sun is after {@code held} ticks (0 to 1). */
+    public static double sunCharge(double held) {
+        return clamp((held - SUN_LEAST * 0.5) / (SUN_FULL - SUN_LEAST * 0.5));
+    }
+
+    /** The ball's radius at the beak at {@code charge} (blocks of the world). */
+    public static double sunBall(double charge) {
+        return 0.35 + 1.45 * charge;
+    }
+
+    /** The explosion's radius at {@code charge}. */
+    public static double sunBlast(double charge) {
+        return 3.5 + 4.0 * charge;
+    }
+
+    /** Its damage at {@code charge}, at the heart of the burst. */
+    public static float sunDamage(double charge) {
+        return (float) (SUN_LEAST_DAMAGE + (SUN_DAMAGE - SUN_LEAST_DAMAGE) * clamp(charge));
+    }
+
+    /** The lingering flames' radius for a burst of {@code blast}. */
+    public static double poolRadius(double blast) {
+        return blast * 0.6;
+    }
+
+    // ------------------------------------------------------------------------------------------------------ geometry
+
+    /**
+     * How far along a line from {@code o} along {@code d} (unit), {@code length} long and {@code half} round, a ball at {@code c} of
+     * radius {@code r} lies (-1: not in it).
+     */
+    public static double along(double[] o, double[] d, double length, double half, double[] c, double r) {
+        double rx = c[0] - o[0];
+        double ry = c[1] - o[1];
+        double rz = c[2] - o[2];
+        double a = rx * d[0] + ry * d[1] + rz * d[2];
+        if (a < -r || a > length + r) {
+            return -1.0;
+        }
+        double t = Math.max(0.0, Math.min(length, a));
+        double px = o[0] + d[0] * t - c[0];
+        double py = o[1] + d[1] * t - c[1];
+        double pz = o[2] + d[2] * t - c[2];
+        return Math.sqrt(px * px + py * py + pz * pz) <= half + r ? Math.max(0.0, a) : -1.0;
+    }
+
+    /** The look's pitch kept within {@code most} degrees of level: the direction for {@code yaw} and that pitch (Minecraft's degrees). */
+    public static double[] level(double yaw, double pitch, double most) {
+        double p = Math.toRadians(Math.max(-most, Math.min(most, pitch)));
+        double y = Math.toRadians(yaw);
+        return new double[] {-Math.sin(y) * Math.cos(p), -Math.sin(p), Math.cos(y) * Math.cos(p)};
+    }
+}

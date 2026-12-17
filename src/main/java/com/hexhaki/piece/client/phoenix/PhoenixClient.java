@@ -22,8 +22,9 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.nbt.CompoundTag;
 
 /**
- * 3.6.9: the Tori Tori no Mi, Model: Phoenix on the client (the original's ClientKits, put there by client/phoenix/PhoenixFx). 3.7.2: the
- * panel lists the form's own moves (the human's, or the phoenix's in the same keys), as the Mochi fruit's Awakening does.
+ * The Tori Tori no Mi on the client (the original's ClientKits, put there by client/phoenix/PhoenixFx): the panel lists the form's own
+ * moves (the human's, the half form's or the full phoenix's, on the same keys), and the half form's wings and tails are drawn on the
+ * player's own body, in its own frame, so they follow its every turn and lean.
  */
 final class PhoenixClient implements ClientKit {
     @Override
@@ -33,13 +34,12 @@ final class PhoenixClient implements ClientKit {
 
     @Override
     public List<FruitMove> moves() {
-        return PhoenixFx.selfOut() ? PhoenixKit.PHOENIX : PhoenixKit.HUMAN;
+        return PhoenixKit.of(PhoenixFx.selfPhase());
     }
 
-    /** 3.7.6: the human's moves turn the arms into the phoenix's wings (PhoenixFx.armWings), in the player's own frame. */
     @Override
     public void renderBody(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> model,
                            CompoundTag state, float partial, boolean inWorld) {
-        PhoenixFx.armWings(pose, buffers, player, model, partial);
+        PhoenixFx.wings(pose, buffers, light, player, model, partial, inWorld ? 1.0 : 0.4); // folded small in the inventory's portrait
     }
 }

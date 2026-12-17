@@ -48,11 +48,11 @@ public final class Transformed {
     }
 
     /**
-     * 3.7.7 (the owner: "In no ZOAN transformed state can you switch to Style or any other mode aside from fruit. (Tori, gear 5, dragon,
-     * etc)"): whether {@code player} is in a Zoan form (the dragon, Gear 5, the phoenix: from the change to the way back).
+     * Whether {@code player} is in a Zoan form (the dragon, Gear 5, the phoenix's half form and its full form, the giraffe hybrid, the
+     * leopard's forms: from the change to the way back): no fighting style, no mode but the fruit's, while it lasts.
      */
     public static boolean zoan(ServerPlayer player) {
-        return transformed(player) || PhoenixServer.phase(player) != com.hexhaki.piece.phoenix.PhoenixForm.HUMAN
+        return transformed(player) || PhoenixServer.out(player)
             || UshiServer.hybrid(player) // 6.2.7: the giraffe hybrid
             || LucciServer.out(player); // 6.2.8: the leopard's forms
     }

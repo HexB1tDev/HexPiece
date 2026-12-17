@@ -11,7 +11,8 @@
 package com.hexhaki.piece.client.phoenix;
 
 import com.hexhaki.HexHaki;
-import com.hexhaki.piece.server.PhoenixMoves;
+import com.hexhaki.piece.phoenix.PhoenixRules;
+import dev.kosmx.playerAnim.api.TransformType;
 import dev.kosmx.playerAnim.api.firstPerson.FirstPersonMode;
 import dev.kosmx.playerAnim.api.layered.IAnimation;
 import dev.kosmx.playerAnim.api.layered.KeyframeAnimationPlayer;
@@ -19,6 +20,7 @@ import dev.kosmx.playerAnim.api.layered.ModifierLayer;
 import dev.kosmx.playerAnim.api.layered.modifier.AbstractFadeModifier;
 import dev.kosmx.playerAnim.core.data.KeyframeAnimation;
 import dev.kosmx.playerAnim.core.util.Ease;
+import dev.kosmx.playerAnim.core.util.Vec3f;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry;
 import java.util.HashMap;
@@ -37,29 +39,29 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * After 4.8.2 (the owner: "we need better flying animations for the SEMI-Transformed state"): a human flying on the phoenix's wings
- * (server/PhoenixMoves.fly; known here by its wings held in the flight's pose, PhoenixMoveFx.WINGS) flies as it moves, on a layer of
- * its own over the fruits' (1100): hanging in the air it hovers (phoenix_fly_hover), flying on it cruises (phoenix_fly_cruise),
- * sprinting it streaks all but flat (phoenix_fly_fast), coming down it glides (phoenix_fly_glide); tools/phoenix_anims.py flight. A
- * new way of flying is taken only once it has held {@link #SETTLE} ticks (no flicker between two), faded in over {@link #FADE}; the
- * flight over, the layer fades out. Every client picks the same from the same movement.
+ * The half form flies as it moves, on a layer of its own under the moves' clips (its clips tools/phoenix_anims.py): hanging in the air it
+ * hovers (phoenix_semi_hover), flying on it cruises leaning into the flight (phoenix_semi_fly), sprinting it streaks all but flat
+ * (phoenix_semi_fast), coming down it glides (phoenix_semi_glide); never the walk's swinging legs, since the half form does not walk. A
+ * new way of flying is taken only once it has held {@link #SETTLE} ticks (no flicker between two), faded in over {@link #FADE}; the form
+ * gone, the layer fades out. Every client picks the same from the same movement.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
-public final class PhoenixFlightClient {
+public final class PhoenixFlight {
     static final ResourceLocation LAYER = HexHaki.id("piece_phoenix_flight");
-    static final int PRIORITY = 1150;
+    /** Under the moves' own clips (900: Majestic Kick's kick shows over the flight), over the fighting stance (850). */
+    static final int PRIORITY = 870;
     static final int FADE = 6;
     static final int SETTLE = 4;
     /** Blocks a tick: under this the flier hangs (hovers); a sprint over {@link #FAST} streaks; falling faster than {@link #FALL} glides. */
-    static final double STILL = 0.12;
-    static final double FAST = 0.6;
+    static final double STILL = 0.1;
+    static final double FAST = 0.55;
     static final double FALL = -0.2;
 
     private static final Map<Integer, String> PLAYING = new HashMap<>();
     private static final Map<Integer, String> WANTED = new HashMap<>();
     private static final Map<Integer, Integer> HELD = new HashMap<>();
 
-    private PhoenixFlightClient() {
+    private PhoenixFlight() {
     }
 
     @SubscribeEvent
@@ -74,16 +76,13 @@ public final class PhoenixFlightClient {
             HELD.clear();
             return;
         }
-        if (PhoenixMoveFx.WINGS.isEmpty() && PLAYING.isEmpty()) {
+        if (PhoenixFx.ENTRIES.isEmpty() && PLAYING.isEmpty()) {
             return;
         }
         Set<Integer> flying = new HashSet<>();
-        for (Map.Entry<Integer, PhoenixMoveFx.Wings> e : PhoenixMoveFx.WINGS.entrySet()) {
-            PhoenixMoveFx.Wings w = e.getValue();
-            if (w.pose != PhoenixMoves.WINGS_FLIGHT || PhoenixFx.clock - w.start >= w.ticks) {
-                continue;
-            }
-            if (!(level.m_6815_(e.getKey()) instanceof AbstractClientPlayer player)) {
+        for (Map.Entry<Integer, PhoenixFx.Entry> e : PhoenixFx.ENTRIES.entrySet()) {
+            int phase = e.getValue().phase;
+            if (phase != PhoenixRules.SEMI_IN && phase != PhoenixRules.SEMI || !(level.m_6815_(e.getKey()) instanceof AbstractClientPlayer player)) {
                 continue;
             }
             int id = e.getKey();
@@ -115,39 +114,21 @@ public final class PhoenixFlightClient {
     }
 
     /** How {@code player} flies now, by its last tick's movement and whether it sprints. */
-    /**
-     * 4.9.2: how far over (degrees, forward) the body leans in the flight clip {@code id} plays now (tools/phoenix_anims.py flight: hover
-     * 4, cruise 40, fast 66, glide 36; 0 none): the arms' wings fold toward its tail by it (client/phoenix/PhoenixFx.armWings).
-     */
-    public static float lean(int id) {
-        String name = PLAYING.get(id);
-        if (name == null) {
-            return 0.0F;
-        }
-        return switch (name) {
-            case "phoenix_fly_hover" -> 4.0F;
-            case "phoenix_fly_cruise" -> 40.0F;
-            case "phoenix_fly_fast" -> 66.0F;
-            case "phoenix_fly_glide" -> 36.0F;
-            default -> 0.0F;
-        };
-    }
-
     static String choose(AbstractClientPlayer player) {
         double dx = player.m_20185_() - player.f_19790_;
         double dy = player.m_20186_() - player.f_19791_;
         double dz = player.m_20189_() - player.f_19792_;
         double h = Math.sqrt(dx * dx + dz * dz);
         if (player.m_20142_() && h > FAST) {
-            return "phoenix_fly_fast";
+            return "phoenix_semi_fast";
         }
         if (h < STILL) {
-            return "phoenix_fly_hover";
+            return "phoenix_semi_hover";
         }
         if (dy < FALL) {
-            return "phoenix_fly_glide";
+            return "phoenix_semi_glide";
         }
-        return "phoenix_fly_cruise";
+        return "phoenix_semi_fly";
     }
 
     static void play(AbstractClientPlayer player, String name) {
@@ -155,9 +136,46 @@ public final class PhoenixFlightClient {
         if (data == null) {
             return;
         }
-        // 4.8.4: the head tipped back up by the clip's lean (client/phoenix/HeadAhead): it looks ahead, not at the floor
         layer(player).replaceAnimationWithFade(AbstractFadeModifier.standardFadeIn(FADE, Ease.INOUTQUAD),
-            new HeadAhead(new KeyframeAnimationPlayer(data).setFirstPersonMode(FirstPersonMode.NONE)));
+            new LookAhead(new KeyframeAnimationPlayer(data).setFirstPersonMode(FirstPersonMode.NONE)));
+    }
+
+    /**
+     * A flight clip leans the whole body over (phoenix_semi_fly 38 degrees, phoenix_semi_fast 64), and the head, never keyed (the player's
+     * own look), would go over with it and look at the floor: this plays the clip as it is and tips the head back up by the body's own
+     * pitch at that moment (added to the look, never replacing it), so a level look looks ahead.
+     */
+    static final class LookAhead implements IAnimation {
+        private final IAnimation clip;
+
+        LookAhead(IAnimation clip) {
+            this.clip = clip;
+        }
+
+        @Override
+        public void tick() {
+            this.clip.tick();
+        }
+
+        @Override
+        public boolean isActive() {
+            return this.clip.isActive();
+        }
+
+        @Override
+        public Vec3f get3DTransform(String modelName, TransformType type, float tickDelta, Vec3f value0) {
+            Vec3f value = this.clip.get3DTransform(modelName, type, tickDelta, value0);
+            if (type != TransformType.ROTATION || !"head".equals(modelName)) {
+                return value;
+            }
+            Vec3f body = this.clip.get3DTransform("body", TransformType.ROTATION, tickDelta, Vec3f.ZERO);
+            return new Vec3f(value.getX() + body.getX(), value.getY(), value.getZ());
+        }
+
+        @Override
+        public void setupAnim(float tickDelta) {
+            this.clip.setupAnim(tickDelta);
+        }
     }
 
     /** The player's flight layer, made once per player. */
