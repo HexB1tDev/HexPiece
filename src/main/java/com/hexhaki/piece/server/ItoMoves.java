@@ -388,7 +388,7 @@ public final class ItoMoves {
     /** Strings cut {@code body}: damage (more with Armament), a push, the Conqueror's lightning at the strike. */
     static void cut(ServerPlayer player, LivingEntity body, float damage, Vec3 push) {
         Vec3 at = StyleCombat.middle(body);
-        if (MaguMoves.hurt(player, body, coated(player) ? damage * 1.25F : damage)) {
+        if (MaguMoves.hurt(player, body, PvpDamage.ownCoat(player, damage))) {
             StyleCombat.push(body, body.m_20184_().m_82490_(0.3).m_82549_(push));
         }
         Vec3 way = push.m_82556_() < 1.0E-6 ? Vec3.f_82478_ : push.m_82541_();

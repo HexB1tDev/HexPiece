@@ -410,7 +410,7 @@ public final class SoruMoves {
             }
             double off = rel.m_82546_(way.m_82490_(along)).m_82553_();
             if (off <= SoruRules.BEAM_WIDTH + body.m_20205_() * 0.5) {
-                if (MaguMoves.hurt(player, body, ItoMoves.coated(player) ? SoruRules.BEAM_HURT * 1.25F : SoruRules.BEAM_HURT)) {
+                if (MaguMoves.hurt(player, body, PvpDamage.ownCoat(player, SoruRules.BEAM_HURT))) {
                     body.m_20254_(SoruRules.BEAM_FIRE);
                 }
                 ItoMoves.lightning(player, StyleCombat.middle(body)); // POINT ONE
@@ -515,7 +515,7 @@ public final class SoruMoves {
             LivingEntity body = foes.get(random.m_188503_(foes.size()));
             Vec3 at = StyleCombat.middle(body);
             fx(player, BARRAGE, body.m_19879_(), at, from, BARRAGE_RIDE_BOLT, 1.0, 0);
-            MaguMoves.hurt(player, body, ItoMoves.coated(player) ? SoruRules.STORM_HURT * 1.25F : SoruRules.STORM_HURT);
+            MaguMoves.hurt(player, body, PvpDamage.ownCoat(player, SoruRules.STORM_HURT));
             ItoMoves.lightning(player, at); // POINT ONE
             ItoMoves.sounds(player, at, SoruSounds.BOLT, 1.0F, 0.85F + 0.3F * random.m_188501_(), 2, 3);
             return;
@@ -629,7 +629,7 @@ public final class SoruMoves {
         LivingEntity body = foes.get(k % foes.size());
         Vec3 at = StyleCombat.middle(body);
         fx(player, BARRAGE, body.m_19879_(), at, from, BARRAGE_BOLT, 1.0, 0);
-        if (MaguMoves.hurt(player, body, ItoMoves.coated(player) ? SoruRules.BOLT_HURT * 1.25F : SoruRules.BOLT_HURT)
+        if (MaguMoves.hurt(player, body, PvpDamage.ownCoat(player, SoruRules.BOLT_HURT))
             && !barrage.stunned.contains(body)) {
             barrage.stunned.add(body);
             PhoenixMoves.stun(body, SoruRules.BOLT_STUN);
@@ -929,7 +929,7 @@ public final class SoruMoves {
         end(player, s);
         rage(player, s, true, false);
         s.homeUntil = now(player) + SoruRules.HEAVEN_HOME;
-        float hurt = ItoMoves.coated(player) ? SoruRules.HEAVEN_HURT * 1.25F : SoruRules.HEAVEN_HURT;
+        float hurt = PvpDamage.ownCoat(player, SoruRules.HEAVEN_HURT);
         UoMoves.explode(player, level, at, new Vec3(0, 1, 0), SoruRules.HEAVEN_RADIUS, hurt, SoruRules.HEAVEN_FIRE, 1.8);
         Craters.open(level, player, at, SoruRules.HEAVEN_CRATER);
         com.hexhaki.fx.Impact.quake(level, at, SoruRules.HEAVEN_RADIUS * 5.0 + 16.0, 0.85F, 30);

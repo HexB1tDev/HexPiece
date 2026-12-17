@@ -112,7 +112,7 @@ public final class UshiMoves {
     }
 
     static float haki(ServerPlayer player, float damage) {
-        return IronFist.armament(player) ? damage * UshiRules.HAKI : damage;
+        return PvpDamage.ownHaki(player, damage, UshiRules.HAKI, IronFist.armament(player));
     }
 
     // ------------------------------------------------------------------------------------------------------ the keys

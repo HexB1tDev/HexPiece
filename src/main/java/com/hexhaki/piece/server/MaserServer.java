@@ -211,7 +211,7 @@ final class MaserServer {
             // every client draws it from the point it is told, along the way it is told, as far as it strikes
             SoruMoves.fx(player, SoruMoves.MASER, move.id, from, dir, SoruMoves.MASER_BEAM, move.reach, (int) f);
         }
-        float coat = ItoMoves.coated(player) ? 1.25F : 1.0F;
+        float coat = PvpDamage.ownCoat(player, 1.0F);
         if (f % MaserRules.HURT_EVERY == 0) {
             // it pierces: everyone along it, hurt and set alight
             AABB box = UoMoves.box(from, end).m_82400_(MaserRules.REACH + 1.0);

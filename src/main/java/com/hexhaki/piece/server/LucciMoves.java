@@ -145,7 +145,7 @@ public final class LucciMoves {
     }
 
     static float haki(ServerPlayer player, float damage) {
-        return IronFist.armament(player) ? damage * LucciRules.HAKI : damage;
+        return PvpDamage.ownHaki(player, damage, LucciRules.HAKI, IronFist.armament(player));
     }
 
     static int phase(ServerPlayer player) {

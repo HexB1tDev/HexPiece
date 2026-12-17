@@ -32,7 +32,10 @@ so none can be chained; Heaven's Demise and Infinity Drive hold their foe only f
 ### 4. Haki
 
 Haki is one multiplier in PvP (120 percent Armament, 135 percent Ryou, 150 percent the Conqueror's infusion, at full mastery), never
-stacked; the Conqueror's lightning that accompanies every fruit move is visual and adds no damage. Observation's dodge is capped at 45
+stacked; the Conqueror's lightning that accompanies every fruit move is visual and adds no damage. **Corrected (6.4.0):** the Ito, Mochi
+and Soru fruits, the leopard, the giraffe and the Swordsman's iai added a bonus of their own for Armament on top of it (25 percent, or
+their own factor), so Haki counted twice against players; every such bonus now goes through one helper (PvpDamage.ownHaki) and is taken
+back out of a player hit, while mobs and bosses still take it. BattleTests guards that no move adds one outside it. Observation's dodge is capped at 45
 percent (60 with Future Sight) and paid for per dodge (6.3.4).
 
 ### 5. Fighting styles

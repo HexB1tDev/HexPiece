@@ -853,7 +853,8 @@ public final class SwordServer {
             state.iaiMarked.clear();
             return;
         }
-        float damage = iaiDamage(state.iaiCharge) * edge(state) * PieceRules.masteryDamage(mastery(player)) * (state.iaiHaki ? IAI_HAKI : 1.0F);
+        float damage = PvpDamage.ownHaki(player, iaiDamage(state.iaiCharge) * edge(state) * PieceRules.masteryDamage(mastery(player)), IAI_HAKI,
+            state.iaiHaki);
         DamageSource source = StyleCombat.style(player);
         Vec3 way = state.iaiWay;
         // 5.4.0: the line run is cut through the ships on it too

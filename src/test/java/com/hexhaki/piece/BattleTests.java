@@ -499,5 +499,17 @@ public final class BattleTests {
         String pvp = Files.readString(Path.of(SRC + "server/PvpDamage.java"));
         Check.that(pvp.contains("event.setAmount(burst(p.attacker(), target, event.getAmount()));"),
             "the limit is laid on a PvP hit's final damage only (after armour), never on PvE");
+        // a move's own bonus for Haki counts once in PvP: every such bonus goes through PvpDamage.ownHaki, taken back out of a PvP hit
+        Check.that(pvp.contains("base /= own[1];"), "the move's own Haki bonus taken back out of a PvP hit");
+        try (java.util.stream.Stream<Path> files = Files.walk(Path.of(SRC + "server"))) {
+            for (Path f : (Iterable<Path>) files.filter(x -> x.toString().endsWith(".java"))::iterator) {
+                String src = Files.readString(f);
+                Check.that(!java.util.regex.Pattern.compile("coated\\([^)]*\\) \\? [^:;]*\\* 1\\.25F|coat \\? 1\\.25F").matcher(src).find(),
+                    f.getFileName() + ": no Armament bonus of a move's own outside PvpDamage.ownHaki");
+            }
+        }
+        for (String f : new String[] {"server/LucciMoves.java", "server/UshiMoves.java", "server/SwordServer.java"}) {
+            Check.that(Files.readString(Path.of(SRC + f)).contains("PvpDamage.ownHaki("), f + ": its Haki bonus counted once in PvP");
+        }
     }
 }

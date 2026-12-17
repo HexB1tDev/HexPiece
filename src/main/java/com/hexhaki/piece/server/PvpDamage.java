@@ -79,6 +79,26 @@ public final class PvpDamage {
     private static final Map<Integer, Pending> PENDING = new HashMap<>();
     /** The damage sources of fighting styles, swords and weapons, and the mastery factor already in their damage. */
     private static final Map<DamageSource, Float> STYLE = new WeakHashMap<>();
+    /** A move's own Armament bonus this tick, by its user: {the tick, the factor} (taken back out of a PvP hit, see {@link #ownHaki}). */
+    private static final Map<UUID, float[]> OWN_HAKI = new HashMap<>();
+
+    /**
+     * A move's own bonus for its user's Haki ({@code factor} when {@code on}): what it deals, the bonus noted for this tick, so a PvP hit
+     * from it has the bonus taken back out and counts Haki once, as the PvP layer's one multiplier (PvE keeps the bonus whole).
+     */
+    public static float ownHaki(ServerPlayer player, float damage, float factor, boolean on) {
+        if (!on || player == null) {
+            return damage;
+        }
+        OWN_HAKI.put(player.m_20148_(), new float[] {(float) player.m_9236_().m_46467_(), factor});
+        return damage * factor;
+    }
+
+    /** A move's own 25 percent for Armament Haki (the Ito, Mochi and Soru fruits'), as {@link #ownHaki}. */
+    public static float ownCoat(ServerPlayer player, float damage) {
+        return ownHaki(player, damage, 1.25F, ItoMoves.coated(player));
+    }
+
     /** The burst pools (pvp/PvpRules.burst), by attacker and target. */
     private static final Map<UUID, Map<UUID, Pool>> POOLS = new HashMap<>();
     /** Each player's last PvP hit taken: by whom and when (a burn or chill after it is that player's). */
@@ -210,6 +230,10 @@ public final class PvpDamage {
         Float mastery = STYLE.get(source);
         if (mastery != null) {
             base /= mastery; // the style's mastery factor is the Combat attribute again: it counts once, below
+        }
+        float[] own = OWN_HAKI.get(attacker.m_20148_());
+        if (own != null && (long) own[0] == attacker.m_9236_().m_46467_() && (k == PvpRules.Kind.STYLE || k == PvpRules.Kind.FRUIT)) {
+            base /= own[1]; // the move's own Armament bonus taken back out: in PvP, Haki is the one multiplier below
         }
         // 2. offensive progression, 3. Haki (struck or shot by the player itself), 4. the scale
         int[] spent = ProgressServer.spent(attacker);
@@ -352,6 +376,7 @@ public final class PvpDamage {
         if (event.phase == TickEvent.Phase.END) {
             RESOLVING.clear();
             PENDING.clear();
+            OWN_HAKI.clear();
         }
     }
 
