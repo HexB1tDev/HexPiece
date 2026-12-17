@@ -28,11 +28,23 @@ import net.minecraft.world.phys.Vec3;
  * as its action and the tick it began (the body's synced data), so each plays the same clip from the same moment.
  */
 public final class WildBrain {
-    /** The actions it shows (synced): none, its attack, its warning, its rest. */
+    /** The actions it shows (synced): none, its attack, its warning, its rest, its species' display. */
     public static final int NONE = 0;
     public static final int ATTACK = 1;
     public static final int WARN = 2;
     public static final int REST = 3;
+    public static final int DISPLAY = 4;
+
+    /** The clip {@code action} plays for {@code kind} (null: none). */
+    public static String clip(WildKind kind, int action) {
+        return switch (action) {
+            case ATTACK -> kind.attack;
+            case WARN -> kind.warn;
+            case REST -> kind.rest;
+            case DISPLAY -> kind.display;
+            default -> null;
+        };
+    }
 
     /** The body it drives: the land's or the sea's. */
     public interface Body {
@@ -284,9 +296,12 @@ public final class WildBrain {
             return;
         }
         this.nextRoam = now + WildRules.ROAM_EVERY + self.m_217043_().m_188503_(WildRules.ROAM_SPREAD);
-        if (self.m_217043_().m_188500_() < WildRules.REST_CHANCE && this.kind.rest != null && this.body.action() == NONE) {
-            this.start(REST);
-            return;
+        if (self.m_217043_().m_188500_() < WildRules.REST_CHANCE && this.body.action() == NONE) {
+            boolean show = this.kind.display != null && (this.kind.rest == null || self.m_217043_().m_188500_() < WildRules.DISPLAY_SHARE);
+            if (show || this.kind.rest != null) {
+                this.start(show ? DISPLAY : REST);
+                return;
+            }
         }
         double a = self.m_217043_().m_188500_() * Math.PI * 2.0;
         double r = WildRules.ROAM_FAR * (0.4 + 0.6 * self.m_217043_().m_188500_());
@@ -357,7 +372,10 @@ public final class WildBrain {
     /** Begins {@code action}: shown on every client from now, lasting its clip. */
     void start(int action) {
         long now = this.now();
-        String clip = action == ATTACK ? this.kind.attack : action == WARN ? this.kind.warn : this.kind.rest;
+        String clip = clip(this.kind, action);
+        if (clip == null) {
+            return;
+        }
         double seconds = WildClips.length(this.kind, clip);
         if (seconds <= 0.0) {
             return;
@@ -371,6 +389,8 @@ public final class WildBrain {
         this.body.act(action, now);
         if (action == WARN) {
             WildSounds.play(this.self(), this.kind, WildSounds.WARN);
+        } else if (action == DISPLAY) {
+            WildSounds.play(this.self(), this.kind, WildSounds.AMBIENT);
         }
     }
 

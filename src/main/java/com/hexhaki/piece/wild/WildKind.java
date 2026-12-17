@@ -131,6 +131,13 @@ public enum WildKind {
     public final String rest;
     public final String death;
     public final int weight;
+    /**
+     * 6.4.1: how much larger its Wildlife Crown model is than the model its numbers were first set for (Wildlife.csv's scale, measured
+     * from the two editions' walk clips): its hitbox grows by it and its walking and running cycles play slower by it, so a longer
+     * stride covers the same ground; and its own display clip (the last in its list), played now and then while it is left alone.
+     */
+    public final double stride;
+    public final String display;
 
     WildKind(String id, String title, boolean sea, Temper temper, double health, double damage, double pace, double width, double height,
              String idle, String walk, String run, String attack, double strikeAt, String warn, String rest, String death, int weight) {
@@ -141,8 +148,10 @@ public enum WildKind {
         this.health = health;
         this.damage = (float) damage;
         this.pace = pace;
-        this.width = (float) width;
-        this.height = (float) height;
+        this.stride = crown(id);
+        this.width = (float) (width * (id.equals("mangrove_crown_crocodile") ? 1.4 : this.stride));
+        this.height = (float) (height * (id.equals("mangrove_crown_crocodile") ? 1.0 : this.stride));
+        this.display = display(id);
         this.idle = idle;
         this.walk = walk;
         this.run = run;
@@ -152,6 +161,79 @@ public enum WildKind {
         this.rest = rest;
         this.death = death;
         this.weight = weight;
+    }
+
+    /** The Crown edition's scale for {@code id} (Wildlife.csv; the crocodile's, its new rig's length against the earlier one's). */
+    static double crown(String id) {
+        return switch (id) {
+            case "frostfang" -> 1.35;
+            case "sunmane" -> 1.36;
+            case "ironhorn" -> 1.34;
+            case "riptide" -> 1.39;
+            case "manta" -> 1.36;
+            case "bluefin" -> 1.26;
+            case "grouper" -> 1.23;
+            case "honeypeak_grizzly" -> 1.29;
+            case "emberback_cave_bear" -> 1.33;
+            case "bamboo_valley_panda" -> 1.17;
+            case "amber_tusk_mammoth" -> 1.31;
+            case "laughing_dune_hyena" -> 1.24;
+            case "redleaf_giant_red_panda" -> 1.14;
+            case "canopy_island_tortoise" -> 1.21;
+            case "mangrove_crown_crocodile" -> 1.46;
+            case "starwake_whale_shark", "ribboncrest_oarfish", "breakwater_hammerhead", "sunwheel_mola", "lanternjaw_angler",
+                 "azure_sailfish", "gilded_arowana", "ironridge_sturgeon", "festival_giant_koi", "rivergate_alligator_gar",
+                 "honeycomb_moray", "crownfin_lionfish", "midnight_coelacanth", "siltking_catfish" -> 1.12;
+            default -> 1.25;
+        };
+    }
+
+    /** The Crown edition's display clip for {@code id} (the last clip of its list, Wildlife.csv's signature animation). */
+    static String display(String id) {
+        return switch (id) {
+            case "frostfang" -> "pack_howl";
+            case "sunmane" -> "mane_shake";
+            case "ironhorn" -> "warning_toss";
+            case "cragram" -> "horn_feint";
+            case "mossback" -> "snort";
+            case "crownstag" -> "bugle";
+            case "riptide" -> "bite_turn";
+            case "bluefin" -> "dash_turn";
+            case "grouper" -> "gill_flare";
+            case "manta" -> "wing_flare";
+            case "starwake_whale_shark" -> "surface_filter";
+            case "ribboncrest_oarfish" -> "vertical_drift";
+            case "breakwater_hammerhead" -> "bottom_scan";
+            case "sunwheel_mola" -> "side_float";
+            case "lanternjaw_angler" -> "lure_strike";
+            case "azure_sailfish" -> "sail_raise";
+            case "gilded_arowana" -> "rise_and_dive";
+            case "ironridge_sturgeon" -> "snout_sweep";
+            case "festival_giant_koi" -> "surface_sip";
+            case "rivergate_alligator_gar" -> "ambush_bite";
+            case "honeycomb_moray" -> "coil_bite";
+            case "crownfin_lionfish" -> "fan_flare";
+            case "midnight_coelacanth" -> "fin_walk";
+            case "siltking_catfish" -> "whisker_sweep";
+            case "honeypeak_grizzly" -> "scent_air";
+            case "floe_walker_polar_bear" -> "wind_check";
+            case "bamboo_valley_panda" -> "chew";
+            case "crescent_chest_moon_bear" -> "ruff_shake";
+            case "emberback_cave_bear" -> "snarl";
+            case "basalt_horn_rhino" -> "bluff_charge";
+            case "lotus_river_hippo" -> "jaw_clap";
+            case "amber_tusk_mammoth" -> "trunk_reach";
+            case "cinder_plains_bison" -> "warning_shake";
+            case "duskcap_tapir" -> "snout_lift";
+            case "longbrush_anteater" -> "scent_sweep";
+            case "copperplate_pangolin" -> "tail_guard";
+            case "canopy_island_tortoise" -> "neck_survey";
+            case "mangrove_crown_crocodile" -> "threat";
+            case "reedcrown_moose" -> "antler_tilt";
+            case "laughing_dune_hyena" -> "yip";
+            case "redleaf_giant_red_panda" -> "balance";
+            default -> null;
+        };
     }
 
     /** Its hurt clip (every species has its recoil). */

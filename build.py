@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.4.0"
+VERSION = "6.4.1"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -558,11 +558,10 @@ def dragon_assets():
 FLEET_ZIP = ROOT / "input" / "fleet" / "HexPiece_Modular_Fleet.zip"
 # 5.4.6: the owner's giant sea beasts (the Lord of the Coast, the Sea Cow, the Sea Lion, the Sea Zebra): GeckoLib 4 models, textures and
 # clips under assets/hexpiece/, packed as they came (beast_assets()); the old Lord of the Coast is gone for good (check_old_lord())
-# 6.1.9: HexB1tDev's wildlife (input/animals/, kept unaltered): every Blockbench project in them baked into GeckoLib's own files under
-# assets/hexhaki/ by tools/animals_bake.py (wild_assets()); each pack pinned to the one inspected
+# HexB1tDev's wildlife (6.4.1: the Wildlife Crown edition, input/wildlife_crown, kept unaltered): every Blockbench project in it baked
+# into GeckoLib's own files under assets/hexhaki/ by tools/animals_bake.py (wild_assets()); the pack pinned to the one inspected
 ANIMAL_ZIPS = {
-    ROOT / "input" / "animals" / "HexPiece_Wildlife.zip": "448b74168057afdb6287350c0111d1c49835389444fb7b97104742d4a741fd52",
-    ROOT / "input" / "animals" / "HexPiece_Giants.zip": "63654b403f6173e153891d3e42f2863383cbc34ae756f8fcecc2ef78865b13d3",
+    ROOT / "input" / "wildlife_crown" / "Wildlife-Crown-Blockbench.zip": "32f9188a4da4562ff1d415fd1b37adabd21fd9e5e69e80d7ef94a27fcdb1adb3",
 }
 # 6.2.7: HexB1tDev's Kaku hybrid (input/kaku, kept unaltered) for the Ushi Ushi no Mi, Model: Giraffe, baked by tools/animals_bake.py
 # (kaku_assets(): its two side eye corners left out) and pinned to the file inspected

@@ -54,7 +54,11 @@ public final class WildTests {
                 var anim = zip.getEntry("assets/hexhaki/animations/wild/" + kind.id + ".animation.json");
                 Check.that(anim != null, kind.id + ": its clips in the jar");
                 Map<String, ShipClips.Clip> clips = ShipClips.parse(new String(zip.getInputStream(anim).readAllBytes(), StandardCharsets.UTF_8));
-                for (String clip : new String[] {kind.idle, kind.walk, kind.run, kind.attack, kind.warn, kind.rest, kind.death, kind.hurt()}) {
+                Check.that(kind.display != null && clips.containsKey(kind.display) && !clips.get(kind.display).loop(),
+                    kind.id + ": its Crown display clip, played once");
+                Check.that(kind.stride >= 1.1 && kind.stride <= 1.5, kind.id + ": its Crown scale (" + kind.stride + ")");
+                for (String clip : new String[] {kind.idle, kind.walk, kind.run, kind.attack, kind.warn, kind.rest, kind.death, kind.hurt(),
+                    kind.display}) {
                     // (a chain of clips: each of them)
                     for (String part : clip == null ? new String[0] : clip.split("\\+")) {
                         Check.that(clips.containsKey(part), kind.id + ": its clip " + part);

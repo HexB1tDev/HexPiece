@@ -6,7 +6,7 @@
 # material and claims no rights to it.
 # NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 # See LICENSE, LEGAL.md and CREDITS.md.
-"""6.1.9: HexB1tDev's wildlife (input/animals/HexPiece_Wildlife.zip and HexPiece_Giants.zip, kept unaltered) baked into GeckoLib's own
+"""HexB1tDev's wildlife (6.4.1: the Wildlife Crown edition, input/wildlife_crown, kept unaltered) baked into GeckoLib's own
 files: every Blockbench project (Bedrock format, cubes only, its texture embedded) written out as Blockbench's own Bedrock export writes
 its geometry (js/formats/bedrock/bedrock.js compileCube and compileGroup: a cube's origin and every pivot mirrored on X, the X and Y of
 every rotation turned the other way, the up and down faces' UVs read from their far corner), which is what GeckoLib reads. Their clips'
@@ -31,33 +31,32 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bbmodel_unpack  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WILDLIFE = os.path.join(ROOT, "input", "animals", "HexPiece_Wildlife.zip")
-GIANTS = os.path.join(ROOT, "input", "animals", "HexPiece_Giants.zip")
+# 6.4.1: HexB1tDev's Wildlife Crown edition (input/wildlife_crown/Wildlife-Crown-Blockbench.zip) replaces every earlier model. Its
+# projects keep the earlier model identifiers' bones and clip names; each adds the species' own display clip (WildKind.display), and its
+# size (1.1 to 1.4 times the earlier model's, Wildlife.csv) is baked into its cubes, pivots and position tracks, never applied again.
+CROWN = os.path.join(ROOT, "input", "wildlife_crown", "Wildlife-Crown-Blockbench.zip")
 
-# id -> (pack, its project in the pack)
-SPECIES = {
-    "frostfang": (WILDLIFE, "models/frostfang.bbmodel"),
-    "ironhorn": (WILDLIFE, "models/ironhorn.bbmodel"),
-    "crownstag": (WILDLIFE, "models/crownstag.bbmodel"),
-    "mossback": (WILDLIFE, "models/mossback.bbmodel"),
-    "sunmane": (WILDLIFE, "models/sunmane.bbmodel"),
-    "cragram": (WILDLIFE, "models/cragram.bbmodel"),
-    "riptide": (WILDLIFE, "models/riptide.bbmodel"),
-    "bluefin": (WILDLIFE, "models/bluefin.bbmodel"),
-    "grouper": (WILDLIFE, "models/grouper.bbmodel"),
-    "manta": (WILDLIFE, "models/manta.bbmodel"),
+# the game's species id: (its folder in the pack, the pack's own id)
+_CROWN_FILES = {
+    "frostfang": ("Normal", "frostfang"), "ironhorn": ("Normal", "ironhorn"), "crownstag": ("Normal", "crownstag"),
+    "mossback": ("Normal", "mossback"), "sunmane": ("Normal", "sunmane"), "cragram": ("Normal", "cragram"),
+    "riptide": ("Normal", "riptide"), "bluefin": ("Normal", "bluefin"), "grouper": ("Normal", "grouper"), "manta": ("Normal", "manta"),
+    "starwake_whale_shark": ("Giant fish", "whale"), "ribboncrest_oarfish": ("Giant fish", "oar"),
+    "breakwater_hammerhead": ("Giant fish", "hammer"), "sunwheel_mola": ("Giant fish", "sun"), "lanternjaw_angler": ("Giant fish", "angler"),
+    "azure_sailfish": ("Giant fish", "sail"), "gilded_arowana": ("Giant fish", "arowana"), "ironridge_sturgeon": ("Giant fish", "sturgeon"),
+    "festival_giant_koi": ("Giant fish", "koi"), "rivergate_alligator_gar": ("Giant fish", "gar"), "honeycomb_moray": ("Giant fish", "moray"),
+    "crownfin_lionfish": ("Giant fish", "lionfish"), "midnight_coelacanth": ("Giant fish", "coel"), "siltking_catfish": ("Giant fish", "cat"),
+    "honeypeak_grizzly": ("Giant bears", "grizzly"), "floe_walker_polar_bear": ("Giant bears", "polar"),
+    "bamboo_valley_panda": ("Giant bears", "panda"), "crescent_chest_moon_bear": ("Giant bears", "moon"),
+    "emberback_cave_bear": ("Giant bears", "ember"),
+    "basalt_horn_rhino": ("Island animals", "rhino"), "lotus_river_hippo": ("Island animals", "hippo"),
+    "amber_tusk_mammoth": ("Island animals", "mammoth"), "cinder_plains_bison": ("Island animals", "bison"),
+    "duskcap_tapir": ("Island animals", "tapir"), "longbrush_anteater": ("Island animals", "anteater"),
+    "copperplate_pangolin": ("Island animals", "pangolin"), "canopy_island_tortoise": ("Island animals", "tortoise"),
+    "mangrove_crown_crocodile": ("Island animals", "croc"), "reedcrown_moose": ("Island animals", "moose"),
+    "laughing_dune_hyena": ("Island animals", "hyena"), "redleaf_giant_red_panda": ("Island animals", "redpanda"),
 }
-for _folder, _names in {
-    "Giant fish": ["Starwake Whale Shark", "Ribboncrest Oarfish", "Breakwater Hammerhead", "Sunwheel Mola", "Lanternjaw Angler",
-                   "Azure Sailfish", "Gilded Arowana", "Ironridge Sturgeon", "Festival Giant Koi", "Rivergate Alligator Gar",
-                   "Honeycomb Moray", "Crownfin Lionfish", "Midnight Coelacanth", "Siltking Catfish"],
-    "Giant bears": ["Honeypeak Grizzly", "Floe Walker Polar Bear", "Bamboo Valley Panda", "Crescent Chest Moon Bear", "Emberback Cave Bear"],
-    "Island animals": ["Basalt Horn Rhino", "Lotus River Hippo", "Amber Tusk Mammoth", "Cinder Plains Bison", "Duskcap Tapir",
-                       "Longbrush Anteater", "Copperplate Pangolin", "Canopy Island Tortoise", "Mangrove Crown Crocodile", "Reedcrown Moose",
-                       "Laughing Dune Hyena", "Redleaf Giant Red Panda"],
-}.items():
-    for _name in _names:
-        SPECIES[re.sub(r"[^a-z0-9]+", "_", _name.lower()).strip("_")] = (GIANTS, f"{_folder}/{_name}.bbmodel")
+SPECIES = {species: (CROWN, f"{folder}/{pack_id}.bbmodel") for species, (folder, pack_id) in _CROWN_FILES.items()}
 
 
 def project(species):

@@ -98,9 +98,9 @@ public final class WildPose {
             }
         }
         if (s.action != WildBrain.NONE) {
-            String clip = s.action == WildBrain.ATTACK ? this.kind.attack : s.action == WildBrain.WARN ? this.kind.warn : this.kind.rest;
+            String clip = WildBrain.clip(this.kind, s.action);
             double total = WildClips.length(this.kind, clip);
-            if (total > 0.0 && s.actionSeconds < total) {
+            if (clip != null && total > 0.0 && s.actionSeconds < total) {
                 double w = Math.min(smooth(0.0, 0.12, s.actionSeconds), 1.0 - smooth(total - 0.18, total, s.actionSeconds));
                 // a chain: the part under way at its own time
                 double t = s.actionSeconds;

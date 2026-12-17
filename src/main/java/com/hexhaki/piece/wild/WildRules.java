@@ -40,6 +40,8 @@ public final class WildRules {
     public static final int ROAM_EVERY = 120;
     public static final int ROAM_SPREAD = 200;
     public static final double REST_CHANCE = 0.35;
+    /** Of those pauses, the share given to its species' display (the rest to its resting clip). */
+    public static final double DISPLAY_SHARE = 0.4;
     /** After a strike's clip, the least before the next (ticks); a warning at most this often. */
     public static final int STRIKE_GAP = 16;
     public static final int WARN_EVERY = 160;
