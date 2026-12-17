@@ -130,7 +130,12 @@ public final class BalanceReport {
             out.append(String.format(Locale.ROOT, "\nEvery move used on cooldown, without Haki: %.1f%% of the target's health a second (a ceiling, never"
                 + " reached in a real fight).\n\n", 100.0 * pvpSustained / health));
         }
-        out.append("## Over budget\n\n");
+        out.append("## Findings and corrections\n\n");
+        out.append(Files.readString(Path.of(args[0]).resolveSibling("findings.md"), StandardCharsets.UTF_8).trim()).append("\n\n");
+        out.append("## Over budget in an even midgame duel (before the burst limit)\n\n");
+        out.append("Each is a move whose one use, without Haki, takes more than one and a half times its role's budget of an even opponent's\n"
+            + "health. The burst limit (section 11 above) caps what any of them can take in one go; the PvP scale (see the findings) is the\n"
+            + "lever for the whole table.\n\n");
         for (String p : problems) {
             out.append("- ").append(p).append("\n");
         }
