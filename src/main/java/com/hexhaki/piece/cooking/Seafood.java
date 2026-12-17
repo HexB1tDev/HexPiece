@@ -269,6 +269,10 @@ public final class Seafood {
             if (own != null && !own.name().isEmpty()) {
                 return own.name();
             }
+            String piece = SeaBook.name(bare);
+            if (piece != null) {
+                return piece;
+            }
         }
         StringBuilder out = new StringBuilder();
         for (String word : bare.split("_")) {

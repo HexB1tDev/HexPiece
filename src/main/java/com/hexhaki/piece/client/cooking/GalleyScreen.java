@@ -77,6 +77,10 @@ public final class GalleyScreen extends Screen {
             Minecraft.m_91087_().m_91152_(null);
             return true;
         }
+        if ("book".equals(at)) {
+            CookbookScreen.open(GalleyView.picked(this.state)); // Sea Living, open at the dish picked
+            return true;
+        }
         if (at.startsWith("buy:")) {
             int times = Integer.parseInt(at.substring(4));
             if (GalleyView.blocked(this.state, times).isEmpty()) {

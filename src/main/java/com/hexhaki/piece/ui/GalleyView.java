@@ -151,6 +151,9 @@ public final class GalleyView {
         }
         if (!state.menu.isEmpty()) {
             String pickedId = picked(state);
+            if (pickedId != null && Seafood.of(pickedId) != null && in(picture(layout), x, y)) {
+                return "book"; // the dish's picture: read it in Sea Living
+            }
             boolean book = pickedId != null && Galley.times(pickedId, MANY) == 1; // one at a time (as drawn)
             if (in(layout.button(false, book), x, y)) {
                 return "buy:1";
@@ -160,6 +163,14 @@ public final class GalleyView {
             }
         }
         return null;
+    }
+
+    /** The picked dish's picture {x0, y0, x1, y1} (as drawPicked lays it). */
+    public static int[] picture(Layout layout) {
+        int[] r = layout.right();
+        int cx = (r[0] + r[2]) / 2;
+        int big = layout.compact() ? 28 : 48;
+        return new int[] {cx - big / 2, r[1] + 2, cx + big / 2, r[1] + 2 + big};
     }
 
     /** The dish picked (its id), or null. */
@@ -315,7 +326,15 @@ public final class GalleyView {
         boolean compact = layout.compact();
         int big = compact ? 28 : 48;
         int y = r[1] + 2;
+        if ("book".equals(hover)) {
+            c.fill(cx - big / 2 - 2, y - 2, cx + big / 2 + 2, y + big + 2, 0x40F2D27A);
+        }
         c.item(icon(id), cx - big / 2, y, big);
+        if ("book".equals(hover)) {
+            String read = "Read it in Sea Living";
+            c.fill(cx - c.width(read) / 2 - 3, y + big - 10, cx + c.width(read) / 2 + 3, y + big + 1, 0xE0100A08);
+            c.centered(read, cx, y + big - 8, CHALK, false);
+        }
         y += big + 4;
         c.centered(c.fit(name(id), width), cx, y, CHALK, false);
         y += 11;

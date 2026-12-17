@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.4.4"
+VERSION = "6.4.5"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -844,7 +844,7 @@ def boss_assets():
 # 6.4.3: Sea Living, HexB1tDev's kitchen and tailoring pack (input/sea_living/Sea-Living.zip, read by tools/sea_living.py; pinned with
 # the Grand Fleet's, grand_fleet_catalog): its items' icons and models (the Grand Fleet's come with its clothing), the cookbook's table and
 # cover, its recipes, the cookbook's recipe and the fish tag. It replaces the 500 seafood foods (tools/cooking_data.py, no longer used).
-SEA_LIVING_PREFIXES = ("assets/hexhaki/cooking/", "data/hexhaki/recipes/sea_living/", "data/hexhaki/recipes/seafood/cookbook.json",
+SEA_LIVING_PREFIXES = ("assets/hexhaki/cooking/", "data/hexhaki/recipes/sea_living/", "data/hexhaki/advancements/recipes/sea_living/", "data/hexhaki/recipes/seafood/cookbook.json",
                        "data/hexhaki/tags/items/seafood/fish.json", "assets/hexhaki/models/item/cookbook.json",
                        "assets/hexhaki/textures/item/cookbook.png")
 

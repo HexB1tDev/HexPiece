@@ -462,7 +462,26 @@ public class UiPreview {
         java.util.Map.entry("emerald", 0xFF3AD06A), java.util.Map.entry("cod", 0xFFC8A878), java.util.Map.entry("salmon", 0xFFC85A4A),
         java.util.Map.entry("cooked_cod", 0xFFD8B888), java.util.Map.entry("cooked_salmon", 0xFFD8846A),
         java.util.Map.entry("beetroot_seeds", 0xFFC8B87A), java.util.Map.entry("melon_seeds", 0xFF3A2A1A),
-        java.util.Map.entry("book_and_quill", 0xFF8A4A2A));
+        java.util.Map.entry("book_and_quill", 0xFF8A4A2A), java.util.Map.entry("string", 0xFFEDEDED),
+        java.util.Map.entry("leather", 0xFF8A4E2A), java.util.Map.entry("flint", 0xFF4A4A4A), java.util.Map.entry("gold_nugget", 0xFFF2CE2A),
+        java.util.Map.entry("blue_dye", 0xFF2F45B8), java.util.Map.entry("red_dye", 0xFFB02E26), java.util.Map.entry("bread", 0xFFC8963A));
+
+    static BufferedImage egg(int shell, int spots) {
+        BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+        int dark = 0xFF000000 | ((shell >> 1) & 0x7F7F7F);
+        for (int py = 1; py < 15; py++) {
+            for (int px = 2; px < 14; px++) {
+                double dx = (px - 7.5) / 5.5;
+                double dy = (py - 8.5) / 6.5 * (py < 8 ? 1.15 : 1.0);
+                double d = dx * dx + dy * dy;
+                if (d < 1.0) {
+                    boolean spot = (px * 7 + py * 13) % 11 < 3;
+                    img.setRGB(px, py, d > 0.72 ? dark : spot ? 0xFF000000 | spots : shell);
+                }
+            }
+        }
+        return img;
+    }
 
     static BufferedImage icon(String id) {
         int colon = id.indexOf(':');
@@ -470,10 +489,28 @@ public class UiPreview {
         String path = id.substring(colon + 1);
         try {
             if (ns.equals("hexhaki")) {
-                for (String f : new String[] {"build/cooking/assets/hexhaki/textures/item/seafood/" + path + ".png",
+                for (String f : new String[] {"build/sea_living/assets/hexhaki/textures/item/sea_living/" + path + ".png",
+                    "build/sea_living/assets/hexhaki/textures/item/" + path + ".png",
                     "src/main/resources/assets/hexhaki/textures/item/" + path + ".png"}) {
                     if (new File(f).isFile()) {
                         return ImageIO.read(new File(f));
+                    }
+                }
+            }
+            if (ns.equals("hexhaki")) {
+                // a Sea Living icon the build packs with the Grand Fleet's clothing: from HexB1tDev's pack itself
+                try (java.util.zip.ZipFile pack = new java.util.zip.ZipFile("input/sea_living/Sea-Living.zip")) {
+                    java.util.zip.ZipEntry e = pack.getEntry("Sea-Living/resources/assets/hexhaki/textures/item/sea_living/" + path + ".png");
+                    if (e != null) {
+                        return ImageIO.read(pack.getInputStream(e));
+                    }
+                }
+            }
+            if (path.endsWith("_spawn_egg")) {
+                // Forge's spawn egg, tinted by the species' two colours
+                for (com.hexhaki.piece.wild.WildKind kind : com.hexhaki.piece.wild.WildKind.values()) {
+                    if ((kind.id + "_spawn_egg").equals(path)) {
+                        return egg(0xFF000000 | kind.shell(), 0xFF000000 | kind.spots());
                     }
                 }
             }
@@ -1461,8 +1498,12 @@ public class UiPreview {
             }
             return;
         }
+        if (args.length > 1 && args[1].equals("sealiving")) {
+            seaLiving(dir);
+            return;
+        }
         if (args.length > 1 && args[1].equals("cookbook")) {
-            cookbook(dir);
+            seaLiving(dir);
             galley(dir);
             return;
         }
@@ -1625,28 +1666,64 @@ public class UiPreview {
     }
 
     /**
-     * 5.4.7: the cookbook (ui/CookbookView): the catch with a fish picked, sushi on its second page, a dish of five ingredients (a group
-     * among them), a cooked dish, a bowl, a poisonous fish, the mouse on a ribbon and on an ingredient; and a small screen.
+     * Sea Living (ui/SeaLivingView): the opening spread, an animal of the Field Guide, a roasted cut (its furnace and campfire as tabs),
+     * a Grand Fleet top's shaped grid, a shapeless dish, an outfit's spread, a plan, a search, the Cooking tab's chapters, and a small screen.
      */
-    static void cookbook(String dir) throws Exception {
+    static void seaLiving(String dir) throws Exception {
+        java.util.Map<String, Integer> held = java.util.Map.of("sl_marine_recruit_cloth", 6, "minecraft:string", 3, "sl_raw_wolf_haunch", 2,
+            "minecraft:wheat", 4);
         Object[][] shots = {
-            {"cookbook-catch", 480, 270, "pufferfish", null},
-            {"cookbook-sushi", 480, 270, "salmon_avocado_roll", "dish:3"},
-            {"cookbook-fried", 480, 270, "fish_and_chips_with_tartar_sauce", "ingredient:0"},
-            {"cookbook-grilled", 480, 270, "grilled_fish", "chapter:6"},
-            {"cookbook-bowl", 480, 270, "mixed_fish_and_avocado_poke", null},
-            {"cookbook-cut", 480, 270, "salmon_steak", "next"},
-            {"cookbook-small", 427, 240, "spicy_naruto_ramen", null},
-            {"cookbook-tiny", 320, 200, "tempura_don", null}};
+            {"sea-open", 480, 270, null, -1, null, null, 0, false},
+            {"sea-animal", 480, 270, "animal:frostfang", 0, "open:item:sl_frostfang_pelt", null, 0, false},
+            {"sea-roast", 480, 270, "item:sl_cooked_wolf_haunch", 2, "alt:1", null, 1, false},
+            {"sea-top", 480, 270, "item:sl_marine_recruit_chest", 4, null, null, 0, false},
+            {"sea-dish", 480, 270, "item:sl_wolf_haunch_noodle_soup", 2, null, null, 0, false},
+            {"sea-outfit", 480, 270, "outfit:marine_recruit", 4, null, null, 0, false},
+            {"sea-plan", 480, 270, "outfit:marine_recruit", 4, null, null, 0, true},
+            {"sea-search", 480, 270, "item:sl_raw_wolf_haunch", 0, "row:2", "wolf", 0, false},
+            {"sea-cooking", 480, 270, "item:sl_frostwatch_lodge_platter", 2, "chip:2", null, 0, false},
+            {"sea-small-list", 320, 200, null, 2, "row:1", null, 0, false},
+            {"sea-small-item", 320, 200, "item:sl_marine_recruit_cloth", 3, null, null, 0, false},
+            {"sea-mid", 427, 240, "animal:starwake_whale_shark", 0, null, null, 0, false},
+            {"sea-filter", 480, 270, "item:sl_rice", 1, "filter:1", null, 0, false}};
         for (Object[] shot : shots) {
             int w = (Integer) shot[1];
             int h = (Integer) shot[2];
-            com.hexhaki.piece.ui.CookbookView.Layout layout = com.hexhaki.piece.ui.CookbookView.Layout.of(w, h);
-            com.hexhaki.piece.ui.CookbookView.State state = new com.hexhaki.piece.ui.CookbookView.State();
-            state.open((String) shot[3], layout);
+            com.hexhaki.piece.ui.SeaLivingView.Layout layout = com.hexhaki.piece.ui.SeaLivingView.Layout.of(w, h);
+            com.hexhaki.piece.ui.SeaLivingView.State state = new com.hexhaki.piece.ui.SeaLivingView.State();
+            state.inventory = held;
+            if ((Integer) shot[4] >= 0) {
+                state.tab = (Integer) shot[4];
+            }
+            if (shot[6] != null) {
+                state.query = (String) shot[6];
+            }
+            if (shot[3] != null) {
+                state.open("animal:frostfang");
+                state.open((String) shot[3]);
+            }
+            if (((String) shot[0]).equals("sea-filter")) {
+                state.filter = 1; // the Pantry's "Missing one", with wheat held
+            }
+            state.recipe = (Integer) shot[7];
+            state.planning = (Boolean) shot[8];
+            String hover = (String) shot[5];
+            // a first frame lays out the regions; the mouse is put on the one asked for, then the frame is drawn again
+            int[] mouse = {-50, -50};
             save(dir, (String) shot[0], w, h, c -> {
                 c.fill(0, 0, w, h, 0xFF2A2A30);
-                com.hexhaki.piece.ui.CookbookView.draw(c, layout, state, (String) shot[4], 1.2);
+                com.hexhaki.piece.ui.SeaLivingView.draw(c, layout, state, -50, -50, 1.2);
+                if (hover != null) {
+                    for (int i = 0; i < state.boxesForPreview().size(); i++) {
+                        if (state.keysForPreview().get(i).equals(hover)) {
+                            int[] b = state.boxesForPreview().get(i);
+                            mouse[0] = (b[0] + b[2]) / 2;
+                            mouse[1] = (b[1] + b[3]) / 2;
+                        }
+                    }
+                }
+                c.fill(0, 0, w, h, 0xFF2A2A30);
+                com.hexhaki.piece.ui.SeaLivingView.draw(c, layout, state, mouse[0], mouse[1], 1.2);
             });
         }
     }

@@ -15,7 +15,8 @@ outputs. Here:
   (assets/hexhaki/cooking/sea_living.tsv, read by cooking/Seafood): its chapter (the catalog's group), how it is had (a drop, crafted,
   cooked or smoked), from what, what it fills (an item with no hunger is no food), a cook's price, its source animal or outfit;
 - every item's icon and inventory model (the pack's own; the cookbook's cover is tools/cookbook_icon.py's);
-- the recipes, exactly as the pack writes them (data/hexhaki/recipes/sea_living/), but for the 57 legacy outputs' recipes: their
+- the recipes, exactly as the pack writes them (data/hexhaki/recipes/sea_living/), each with the recipe book's unlock (learnt with one
+  of its ingredients in hand, data/hexhaki/advancements/recipes/sea_living/), but for the 57 legacy outputs' recipes: their
   items, the clothing before the Grand Fleet, were removed in 6.3.2, so nothing could make them (LEGACY_LEFT_OUT, counted in report());
 - the language file's names (the pack's integration/en_us.merge.json) and the chapters' names;
 - drops(): the 41 animals' drops for tools/wild_data.py, which writes their loot tables (one pool a drop, no Looting bonus).
@@ -199,6 +200,70 @@ def collisions(cat=None, path=PACK):
     return out
 
 
+def unlock(rid, recipe, cat):
+    """The recipe book's unlock for {rid}, as Minecraft's own recipes have theirs: the recipe learnt as soon as the player holds one of
+    its own ingredients (its Sea Living ones first, at most three; Minecraft's when it takes none of ours), or already knows it."""
+    ours = [i for i in dict.fromkeys(recipe["inputs"]) if not i.startswith("minecraft:")]
+    keys = (ours or list(dict.fromkeys(recipe["inputs"])))[:3]
+    criteria = {f"has_{bare(i)}": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": [i]}]}} for i in keys}
+    criteria["has_the_recipe"] = {"trigger": "minecraft:recipe_unlocked", "conditions": {"recipe": rid}}
+    return {"parent": "minecraft:recipes/root", "criteria": criteria, "requirements": [list(criteria)], "rewards": {"recipes": [rid]}}
+
+
+# the biome tags the wildlife spawns by (tools/wild_data.py), as the book names them
+HABITATS = {"#forge:is_desert": "Deserts", "#forge:is_plains": "Plains", "#forge:is_snowy": "Snowy lands", "#forge:is_swamp": "Swamps",
+            "#minecraft:has_structure/ocean_ruin_warm": "Warm seas by ocean ruins", "#minecraft:is_badlands": "Badlands",
+            "#minecraft:is_beach": "Beaches", "#minecraft:is_deep_ocean": "Deep oceans", "#minecraft:is_forest": "Forests",
+            "#minecraft:is_hill": "Hills", "#minecraft:is_jungle": "Jungles", "#minecraft:is_mountain": "Mountains",
+            "#minecraft:is_ocean": "Oceans", "#minecraft:is_river": "Rivers", "#minecraft:is_savanna": "Savannas",
+            "#minecraft:is_taiga": "Taigas"}
+
+
+def _short(item):
+    """An item as the book's table writes it: ours bare (sl_...), Minecraft's whole."""
+    return item if item.startswith("minecraft:") else bare(item)
+
+
+def book_rows(cat=None, path=PACK):
+    """The book's own table (assets/hexhaki/cooking/book.tsv, read by cooking/SeaBook), tab-separated:
+    R recipe, makes, count, station, ticks, grid (shaped: rows split by '/', cells by ',', an empty cell empty) or '-', things (shapeless);
+    M animal (entity id), name, temper, sea (1/0), drops (item:min:max:chance;...), habitats (','), group (min-max), spawn weight;
+    O outfit, name, cloth, insignia, chest, legs, feet, mantle (1/0);
+    N item, name: the names of the items outside the cookbook's table (the Grand Fleet's pieces)."""
+    cat = cat or catalog(path)
+    import wild_data
+    skip = set(legacy_left_out(cat))
+    out = []
+    with zipfile.ZipFile(path) as z:
+        for rid, r in cat["recipes"].items():
+            if rid in skip:
+                continue
+            j = json.loads(z.read(BASE + "resources/data/" + NS + "/recipes/" + bare(rid) + ".json"))
+            grid, things = "-", ""
+            if j["type"] == "minecraft:crafting_shaped":
+                keys = {k: _short(v["item"]) for k, v in j["key"].items()}
+                grid = "/".join(",".join(keys.get(ch, "") if ch != " " else "" for ch in row) for row in j["pattern"])
+            elif j["type"] == "minecraft:crafting_shapeless":
+                things = ",".join(_short(i["item"]) for i in j["ingredients"])
+            else:
+                things = _short(j["ingredient"]["item"])
+            ticks = j.get("cookingtime", 0)
+            out.append("\t".join(["R", bare(rid), _short(r["output"]), str(r["count"]), r["station"], str(ticks), grid, things]))
+    for key, m in cat["mobs"].items():
+        sid = bare(m["entity"])
+        name, sea, _, tags, weight, group = wild_data.SPECIES[sid]
+        drops = ";".join(f"{_short(d['item'])}:{d['min']}:{d['max']}:{d['chance']}" for d in m["drops"])
+        out.append("\t".join(["M", sid, m["name"], m["temper"], "1" if sea else "0", drops, ",".join(HABITATS[t] for t in tags),
+                               f"{group[0]}-{group[1]}", str(weight)]))
+    for key, o in cat["outfits"].items():
+        out.append("\t".join(["O", key, o["name"], _short(o["cloth"]), _short(o["pin"]), _short(o["slots"]["chest"]),
+                               _short(o["slots"]["legs"]), _short(o["slots"]["feet"]), "1" if o["mantle"] else "0"]))
+    for item, v in cat["items"].items():
+        if v["group"] == CLOTHING:
+            out.append("\t".join(["N", bare(item), v["name"]]))
+    return out
+
+
 def generate(path=PACK):
     """{jar entry: bytes}: the table, the icons and models (the Grand Fleet's come with its clothing), the recipes, the fish tag."""
     cat = catalog(path)
@@ -208,6 +273,7 @@ def generate(path=PACK):
     out = {f"assets/{NS}/cooking/sea_living.tsv": ("\n".join(rows(cat)) + "\n").encode("utf-8"),
            # every ingredient is one item: no groups of any of several (cooking/Seafood still reads the file)
            f"assets/{NS}/cooking/groups.tsv": b"",
+           f"assets/{NS}/cooking/book.tsv": ("\n".join(book_rows(cat, path)) + "\n").encode("utf-8"),
            f"data/{NS}/recipes/seafood/cookbook.json": (json.dumps(COOKBOOK_RECIPE, indent=2) + "\n").encode("utf-8"),
            f"data/{NS}/tags/items/seafood/fish.json": (json.dumps(fish_tag(cat), indent=2) + "\n").encode("utf-8")}
     skip = set(legacy_left_out(cat))
@@ -229,6 +295,8 @@ def generate(path=PACK):
             if entry not in names:
                 raise RuntimeError(f"Sea Living: the recipe {rid} is not in the pack")
             out[f"data/{NS}/recipes/{bare(rid)}.json"] = z.read(entry)
+            unlocked = unlock(rid, cat["recipes"][rid], cat)
+            out[f"data/{NS}/advancements/recipes/{bare(rid)}.json"] = json.dumps(unlocked, separators=(",", ":")).encode("utf-8")
     return out
 
 

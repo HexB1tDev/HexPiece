@@ -57,8 +57,9 @@ public final class PieceNetwork {
      * events (S2CEvent, 68). 57 (5.6.2): the legendary bosses' intros and screen shakes (S2CBossIntro, 69; S2CBossShake, 70). 58
      * (6.0.6): a fighting style's blow felt (S2CBlow, 71). 59 (6.2.4): S2CDragon without a colour (the one dragon). 60 (6.2.5): the
      * secondary preset held (C2SSecondary, 72). 61 (6.2.6, the Will of Battle's clashes): S2CClash with its outcome, 3D line, Armament
-     * and looks; S2CConquerorClash with the Battle of Wills' seed, masteries and grades; C2SConquerorTap numbered. */
-    private static final String PROTOCOL = "61";
+     * and looks; S2CConquerorClash with the Battle of Wills' seed, masteries and grades; C2SConquerorTap numbered. 62 (6.4.5): Sea Living's
+     * bookmarks and recent pages (C2SSeaBook, 73; S2CSeaBook, 74). */
+    private static final String PROTOCOL = "62";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -163,6 +164,8 @@ public final class PieceNetwork {
         // 6.0.6: a fighting style's blow felt (the striker's clip held, the struck body thrown back)
         CHANNEL.registerMessage(71, S2CBlow.class, S2CBlow::encode, S2CBlow::decode, S2CBlow::handle);
         CHANNEL.registerMessage(72, C2SSecondary.class, C2SSecondary::encode, C2SSecondary::decode, C2SSecondary::handle);
+        CHANNEL.registerMessage(73, C2SSeaBook.class, C2SSeaBook::encode, C2SSeaBook::decode, C2SSeaBook::handle);
+        CHANNEL.registerMessage(74, S2CSeaBook.class, S2CSeaBook::encode, S2CSeaBook::decode, S2CSeaBook::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

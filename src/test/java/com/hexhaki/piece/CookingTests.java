@@ -12,7 +12,7 @@ package com.hexhaki.piece;
 
 import com.hexhaki.piece.cooking.Galley;
 import com.hexhaki.piece.cooking.Seafood;
-import com.hexhaki.piece.ui.CookbookView;
+import com.hexhaki.piece.ui.SeaLivingView;
 import com.hexhaki.piece.ui.GalleyView;
 import com.hexhaki.piece.ui.UiCanvas;
 import java.io.InputStream;
@@ -179,6 +179,10 @@ public final class CookingTests {
             Map<String, Integer> makes = new HashMap<>();
             for (String r : recipes) {
                 String json = built(r);
+                String name = r.substring("data/hexhaki/recipes/".length(), r.length() - 5);
+                String unlock = built("data/hexhaki/advancements/recipes/" + name + ".json");
+                Check.that(unlock.contains("\"minecraft:inventory_changed\"") && unlock.contains("\"recipes\":[\"hexhaki:" + name + "\"]"),
+                    r + " is learnt in the recipe book with one of its ingredients in hand");
                 java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"result\":\\{?\"(?:item\":\")?hexhaki:(sl_[a-z0-9_]+)\"")
                     .matcher(json.replaceAll("\\s+", ""));
                 Check.that(m.find(), r + " makes a Sea Living item");
@@ -324,45 +328,151 @@ public final class CookingTests {
 
     static final int[][] SIZES = {{320, 200}, {427, 240}, {480, 270}, {640, 360}, {960, 540}};
 
+    /** Every page of Sea Living at every screen size: no line over another, none outside the book; and the way it is used. */
     static void cookbookScreen() {
-        for (Seafood.Food f : Seafood.all()) {
-            Check.that(CookbookView.lines(f).size() <= 6, f.id() + "'s recipe fits the page's six lines");
+        java.util.List<String> pages = new ArrayList<>();
+        for (com.hexhaki.piece.cooking.SeaBook.Animal a : com.hexhaki.piece.cooking.SeaBook.animals()) {
+            pages.add("animal:" + a.id());
         }
+        for (Seafood.Food f : Seafood.all()) {
+            pages.add("item:" + f.id());
+        }
+        for (com.hexhaki.piece.cooking.SeaBook.Outfit o : com.hexhaki.piece.cooking.SeaBook.outfits()) {
+            pages.add("outfit:" + o.id());
+            pages.add("item:" + o.chest());
+        }
+        Check.that(com.hexhaki.piece.cooking.SeaBook.animals().size() == 41 && com.hexhaki.piece.cooking.SeaBook.outfits().size() == 30
+            && com.hexhaki.piece.cooking.SeaBook.recipes().size() == 803, "the book knows the 41 animals, the 30 outfits and the 803 recipes");
+        Map<String, Integer> held = Map.of("sl_marine_recruit_cloth", 6, "minecraft:string", 3);
         for (int[] size : SIZES) {
-            CookbookView.Layout layout = CookbookView.Layout.of(size[0], size[1]);
-            Check.that(layout.x0() >= 0 && layout.y0() >= 0 && layout.y1() <= size[1] && layout.x1() + 22 <= size[0],
-                "the book and its ribbons fit a " + size[0] + "x" + size[1] + " screen");
+            SeaLivingView.Layout layout = SeaLivingView.Layout.of(size[0], size[1]);
+            Check.that(layout.x0() >= 0 && layout.y0() - 15 >= 0 && layout.y1() + 6 <= size[1] && layout.x1() + 12 <= size[0],
+                "the book, its tabs and its clasp fit a " + size[0] + "x" + size[1] + " screen");
             int bad = 0;
             String first = null;
-            for (Seafood.Food f : Seafood.all()) {
-                CookbookView.State state = new CookbookView.State();
-                state.open(f.id(), layout);
-                Check.that(CookbookView.picked(state) == f, f.id() + " opens at its own page");
-                Lines lines = new Lines();
-                CookbookView.draw(lines, layout, state, null, 0.0);
-                String why = lines.overlap();
-                if (why == null) {
-                    why = lines.outside(layout.x0(), layout.y0(), layout.x1(), layout.y1());
-                }
-                if (why != null) {
-                    bad++;
-                    first = first == null ? f.id() + ": " + why : first;
+            for (String page : pages) {
+                for (boolean planning : new boolean[] {false, true}) {
+                    if (planning && page.startsWith("animal:")) {
+                        continue;
+                    }
+                    SeaLivingView.State state = new SeaLivingView.State();
+                    state.inventory = held;
+                    state.open(page);
+                    state.planning = planning;
+                    Lines lines = new Lines();
+                    SeaLivingView.draw(lines, layout, state, -50, -50, 0.0);
+                    String why = lines.overlap();
+                    if (why == null) {
+                        why = lines.outside(layout.x0(), layout.y0() - 15, layout.x1(), layout.y1());
+                    }
+                    if (why != null) {
+                        bad++;
+                        first = first == null ? page + (planning ? " (plan)" : "") + ": " + why : first;
+                    }
                 }
             }
             Check.that(bad == 0, "at " + size[0] + "x" + size[1] + " every page reads clear (" + bad + " not; first " + first + ")");
+            for (int tab = 0; tab < SeaLivingView.TABS.length; tab++) {
+                SeaLivingView.State state = new SeaLivingView.State();
+                state.tab = tab;
+                Lines lines = new Lines();
+                SeaLivingView.draw(lines, layout, state, -50, -50, 0.0);
+                Check.that(lines.overlap() == null && lines.outside(layout.x0(), layout.y0() - 15, layout.x1(), layout.y1()) == null,
+                    SeaLivingView.TABS[tab] + "'s list at " + size[0] + "x" + size[1] + " reads clear: " + lines.overlap());
+            }
         }
-        // a click on a dish picks it; on a ribbon opens its chapter; an ingredient of the book opens its page
-        CookbookView.Layout layout = CookbookView.Layout.of(480, 270);
-        CookbookView.State state = new CookbookView.State();
-        Check.that(CookbookView.click(layout, state, "chapter:2") && state.chapter == 2 && state.page == 0, "a ribbon opens its chapter");
-        Check.that(CookbookView.click(layout, state, "dish:3") && state.picked == 3, "a dish clicked is picked");
-        Seafood.Food steak = Seafood.of("sl_cooked_wolf_haunch");
-        Check.that(steak != null, "a roasted cut is in the book");
-        state.open("sl_cooked_wolf_haunch", layout);
-        Check.that(CookbookView.picked(state) == steak, "the cookbook opens at a dish");
+        // the way it is used: tabs, a page opened from a list, a link followed, Back to exactly where it was, the search, Escape
+        SeaLivingView.Layout layout = SeaLivingView.Layout.of(480, 270);
+        SeaLivingView.State state = new SeaLivingView.State();
+        Lines lines = new Lines();
+        SeaLivingView.draw(lines, layout, state, -50, -50, 0.0);
+        Check.that("acted".equals(SeaLivingView.click(layout, state, "tab:2", 0)) && state.tab == SeaLivingView.COOKING, "a tab opens");
+        Check.that("acted".equals(SeaLivingView.click(layout, state, "chip:3", 0)) && state.chapter == 3
+            && SeaLivingView.entries(state).size() == Seafood.chapter("galley").size(), "the Cooking tab's chapters: the Galley");
+        SeaLivingView.click(layout, state, "row:4", 0);
+        String opened = state.entry;
+        Check.that(opened != null && opened.startsWith("item:"), "a line of the list opens its page");
+        state.scroll = 2;
+        SeaLivingView.click(layout, state, "open:animal:frostfang", 0);
+        Check.that("animal:frostfang".equals(state.entry), "a link opens its page");
+        Check.that(state.back() && opened.equals(state.entry) && state.tab == SeaLivingView.COOKING && state.chapter == 3 && state.scroll == 2,
+            "Back returns to exactly the tab, chapter, page and scroll it came from");
+        Check.that("back".equals(SeaLivingView.click(layout, state, null, 1)), "a right click goes back too");
+        for (char ch : "rice".toCharArray()) {
+            SeaLivingView.typed(state, ch);
+        }
+        java.util.List<SeaLivingView.Entry> found = SeaLivingView.entries(state);
+        Check.that(!found.isEmpty() && found.stream().anyMatch(e -> e.key().equals("item:sl_rice")), "the search finds Rice: " + found.size());
+        state.query = "frostfang";
+        Check.that(SeaLivingView.entries(state).stream().anyMatch(e -> e.key().equals("item:sl_frostfang_pelt"))
+            && SeaLivingView.entries(state).stream().anyMatch(e -> e.key().equals("animal:frostfang")), "an animal's name finds it and its drops");
+        state.query = "marine recruit";
+        Check.that(SeaLivingView.entries(state).stream().anyMatch(e -> e.key().equals("outfit:marine_recruit")), "an outfit is found by its name");
+        state.query = "zzzz";
+        Check.that(SeaLivingView.entries(state).isEmpty(), "nothing found, the book says so");
+        Check.that("acted".equals(SeaLivingView.key(layout, state, 256)) && state.query.isEmpty(), "Escape clears the search first");
+        SeaLivingView.State fresh = new SeaLivingView.State();
+        Check.that("close".equals(SeaLivingView.key(layout, fresh, 256)), "with nowhere to go back to, Escape closes the book");
+        fresh.at("hexhaki:sl_cooked_wolf_haunch");
+        Check.that("item:sl_cooked_wolf_haunch".equals(fresh.entry) && fresh.tab == SeaLivingView.COOKING
+            && SeaLivingView.entries(fresh).get(fresh.cursor).key().equals(fresh.entry), "the book opens at a dish, on its own line");
+        SeaLivingView.click(layout, fresh, "mark", 0);
+        Check.that(fresh.marks.contains("item:sl_cooked_wolf_haunch"), "the ribbon marks the page");
+        fresh.tab = SeaLivingView.MARKS;
+        fresh.query = "";
+        Check.that(SeaLivingView.entries(fresh).size() == 1, "the Bookmarks tab lists it");
+        // the filters: the sea's animals, what can be made now and what lacks one thing, a slot of the Wardrobe; each draws clear
+        SeaLivingView.State f = new SeaLivingView.State();
+        f.tab = SeaLivingView.GUIDE;
+        SeaLivingView.click(layout, f, "filter:1", 0);
+        Check.that(SeaLivingView.entries(f).size() == 18, "the Field Guide's water filter: the 18 animals of the sea");
+        f.tab = SeaLivingView.PANTRY;
+        f.filter = 0;
+        f.inventory = Map.of("minecraft:wheat", 4, "minecraft:wheat_seeds", 2);
+        Check.that(SeaLivingView.entries(f).stream().anyMatch(e -> e.key().equals("item:sl_rice")), "with wheat and seeds, rice is ready now");
+        f.inventory = Map.of("minecraft:wheat", 4);
+        Check.that(SeaLivingView.entries(f).stream().noneMatch(e -> e.key().equals("item:sl_rice")), "without seeds, not");
+        f.filter = 1;
+        Check.that(SeaLivingView.entries(f).stream().anyMatch(e -> e.key().equals("item:sl_rice")), "rice is missing one thing");
+        f.tab = SeaLivingView.WARDROBE;
+        f.filter = 0;
+        Check.that(SeaLivingView.entries(f).size() == 30 && SeaLivingView.entries(f).stream().allMatch(e -> e.key().endsWith("_chest")),
+            "the Wardrobe's Tops: the thirty tops");
+        for (int[] size : SIZES) {
+            SeaLivingView.Layout fl = SeaLivingView.Layout.of(size[0], size[1]);
+            for (int tab = 0; tab < SeaLivingView.TABS.length; tab++) {
+                for (int k = 0; k < 4; k++) {
+                    f.tab = tab;
+                    f.filter = k;
+                    f.chapter = tab == SeaLivingView.COOKING ? 2 : -1;
+                    Lines ls = new Lines();
+                    SeaLivingView.draw(ls, fl, f, -50, -50, 0.0);
+                    Check.that(ls.overlap() == null && ls.outside(fl.x0(), fl.y0() - 15, fl.x1(), fl.y1()) == null,
+                        SeaLivingView.TABS[tab] + " with its filter " + k + " at " + size[0] + "x" + size[1] + " reads clear: " + ls.overlap());
+                }
+            }
+        }
+        // the planner: the Marine Recruit from nothing, then with some of it held
+        com.hexhaki.piece.cooking.SeaPlan.Plan p = com.hexhaki.piece.cooking.SeaPlan.outfit(
+            com.hexhaki.piece.cooking.SeaBook.outfit("marine_recruit"), Map.of());
+        Check.that(p.steps().get(0).recipe().output().equals("sl_marine_recruit_cloth") && p.steps().get(0).batches() == 5
+            && p.steps().get(0).makes() == 15 && p.spare().get("sl_marine_recruit_cloth") == 2,
+            "a whole Marine Recruit needs thirteen cloth: five batches make fifteen, two kept");
+        Check.that(p.gather().get("minecraft:string") == 8 && p.gather().get("sl_cobalt_tuna_skin") == 5 && p.gather().get("sl_elk_sinew") == 1
+            && p.gather().get("minecraft:leather") == 2 && p.gather().get("sl_reef_grouper_skin") == 2, "and what is still to be found: " + p.gather());
+        com.hexhaki.piece.cooking.SeaPlan.Plan q = com.hexhaki.piece.cooking.SeaPlan.outfit(
+            com.hexhaki.piece.cooking.SeaBook.outfit("marine_recruit"), held);
+        Check.that(q.steps().get(0).batches() == 3 && q.held().get("sl_marine_recruit_cloth") == 6 && q.gather().get("minecraft:string") == 3,
+            "six cloth and three string in hand: three batches, three string still to find");
+        for (com.hexhaki.piece.cooking.SeaBook.Animal a : com.hexhaki.piece.cooking.SeaBook.animals()) {
+            String rare = a.drops().get(4).item();
+            Check.that(com.hexhaki.piece.cooking.SeaPlan.route(rare) == null && !com.hexhaki.piece.cooking.SeaBook.making(rare).isEmpty(),
+                a.name() + "'s rare part: hunted or crafted, the player's choice, never both asked for");
+            Check.that(a.drops().get(0).sure() && a.drops().get(2).sure() && a.drops().get(4).chance() == 25, a.name() + "'s drops' odds");
+        }
     }
 
-    static void galleyScreen() {
+    static void galleyScreen() throws Exception {
         List<String> menu = Galley.menu(7, 9);
         for (int[] size : SIZES) {
             GalleyView.Layout layout = GalleyView.Layout.of(size[0], size[1]);
@@ -394,6 +504,12 @@ public final class CookingTests {
         Check.that(GalleyView.blocked(state, GalleyView.MANY).isEmpty(), "a creative player buys anything");
         state.fill("Marta the Cook", menu, 64);
         Check.that(GalleyView.blocked(state, 1).isEmpty(), "with emeralds enough, it can");
+        GalleyView.Layout counter = GalleyView.Layout.of(480, 270);
+        int[] pic = GalleyView.picture(counter);
+        Check.that("book".equals(GalleyView.at(counter, state, (pic[0] + pic[2]) / 2.0, (pic[1] + pic[3]) / 2.0)),
+            "a dish's picture at the counter opens Sea Living at that dish");
+        Check.that(src("src/main/java/com/hexhaki/piece/client/cooking/GalleyScreen.java").contains("CookbookScreen.open(GalleyView.picked(this.state))"),
+            "the counter's screen opens the book there");
     }
 
     static String src(String path) throws Exception {
@@ -423,5 +539,16 @@ public final class CookingTests {
         java.util.regex.Matcher protocol = java.util.regex.Pattern.compile("PROTOCOL = \"(\\d+)\"").matcher(src(main + "network/PieceNetwork.java"));
         Check.that(protocol.find() && Integer.parseInt(protocol.group(1)) >= 51, "the protocol moved on for the menu's messages (51 or later)");
         Check.that(src(main + "cooking/CookbookItem.java").contains("DistExecutor.unsafeRunWhenOn(Dist.CLIENT"), "the book opens on the client only");
+        // the bookmarks and recent pages: kept by the server with the player, every key checked, back at login
+        Check.that(com.hexhaki.piece.server.SeaBookServer.page("item:sl_rice") && com.hexhaki.piece.server.SeaBookServer.page("animal:frostfang")
+            && !com.hexhaki.piece.server.SeaBookServer.page("item:<b>") && !com.hexhaki.piece.server.SeaBookServer.page("cmd:/op x"),
+            "only the book's own pages are kept");
+        String keeper = src(main + "server/SeaBookServer.java");
+        Check.that(keeper.contains("ProfileServer.root(player)") && keeper.contains("PlayerLoggedInEvent") && keeper.contains("new S2CSeaBook("),
+            "kept in the player's saved data (death keeps it) and sent back at login");
+        String screen = src(main + "client/cooking/CookbookScreen.java");
+        Check.that(screen.contains("static void close() {\n        keep();") && screen.contains("new com.hexhaki.piece.network.C2SSeaBook(")
+            && screen.contains("} else if (\"mark\".equals(at) && did != null) {\n            keep();"),
+            "the book hands them to the server on a bookmark's change and as it closes");
     }
 }
