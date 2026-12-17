@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "hexhaki:item/armor/zoros_green_wano_robe"
-  }
-}

@@ -47,23 +47,6 @@ MACE_KEYS = ["iron_mace"]
 # 5.3.2: Napoleon's blade (sword/Katana.NAPOLEON): no katana model of his own, the Soru Soru no Mi's living hat (sword/NapoleonItem,
 # hexhaki:napoleon, its model under src/main/resources, drawn by client/sword/NapoleonItemRenderer from soru/homies.hom)
 SORU_KEYS = ["napoleon"]
-# 4.8.3: the owner's wardrobe (input/wardrobe/OnePiece_Fitted_Wardrobe.zip, baked by tools/wardrobe_bake.py into art/clothes and the
-# icons) replaces every clothing piece before it (the old pack, input/OnePiece_Armor_1.20.1.zip, and Clothes_Replacements.blend: unused)
-ARMOR_KEYS = ["marine_cap", "marine_shirt", "marine_trousers", "marine_boots", "admiral_coat", "blackbeard_coat",
-              "doflamingo_coat", "mihawk_coat", "straw_hat", "aces_flame_hat", "sabos_goggle_top_hat", "laws_spotted_cap",
-              "choppers_pink_cross_hat", "buggys_captain_hat", "rogers_pirate_bicorne", "usopps_sniper_cap", "karasus_crow_mask",
-              "wano_pilgrim_kasa", "sky_island_pilot_cap", "twin_cape_keepers_souwester", "water_7_foremans_cap",
-              "shanks_black_captain_cape", "dragons_hooded_cloak", "whitebeards_captain_mantle", "wano_night_watch_cloak",
-              "alabasta_dune_cloak", "kuja_serpent_cape", "dressrosa_matador_cape", "skypiea_cloud_mantle",
-              "crocodiles_fur_collar_overcoat", "kids_crimson_fur_coat", "corazons_black_feather_coat", "pedros_forest_cloak",
-              "drum_island_shearling", "zou_snow_scout_mantle", "red_hair_quartermaster_pelt", "elbaf_wolf_pelt_cloak",
-              "sabos_revolutionary_tailcoat", "sanjis_black_double_breasted_suit", "luffys_red_vest_sash",
-              "laws_heart_pirate_hoodie", "buggys_ringmaster_coat", "brooks_concert_frock_coat", "heart_pirates_deck_coveralls",
-              "galley_la_shipwright_jacket", "sabaody_bubble_mechanic_jacket", "revolutionary_courier_bolero",
-              "water_7_dock_boss_waistcoat", "punk_hazard_thermal_parka", "zoros_green_wano_robe", "jinbes_wave_kimono",
-              "hancocks_kuja_dress", "robins_archaeologist_field_shirt", "usopps_sniper_overalls", "fish_man_island_coral_tunic",
-              "alabasta_oasis_wrap", "elbaf_shieldbearer_tunic"]
-ARMOR_ICONS = "assets/hexhaki/textures/item/armor/"
 # 6.2.4: HexB1tDev's Azure Dragon for the Uo Uo no Mi (one Blockbench project: its 1,244 cubes on a 63-bone rig, its twelve clips and its
 # atlas; input/dragon/NewDragon.zip holds its maker's renders of each clip), never altered: packed at build time by tools/azure_bake.py
 # (the project's pixels scaled to blocks) and cached under build/ by the file's SHA-256. The one and only dragon: the old model is gone.
@@ -83,9 +66,6 @@ GUN_TEXTURES = "assets/hexhaki/textures/gun/"
 GUN_MODELS = "assets/hexhaki/models/item/gun_"
 GUN_ICONS = "assets/hexhaki/textures/item/gun/"
 GUN_KEYS = ["flintlock", "longarm"]
-# 3.8.9: the owner's clothes (art/clothes; 4.8.3: the wardrobe, baked by tools/wardrobe_bake.py): every armor piece's meshes and their atlas
-CLOTHES_MESHES = "assets/hexhaki/clothes/"
-CLOTHES_TEXTURE = "assets/hexhaki/textures/clothes/clothes.png"
 # 2.2.6: the katanas' inventory icons, where the item atlas finds them (textures/item/...)
 KATANA_ICONS = "assets/hexhaki/textures/item/katana/"
 ICONS = "src/main/resources/" + KATANA_ICONS
@@ -290,10 +270,7 @@ NEW_PREFIXES = (
     GUN_TEXTURES,
     GUN_MODELS,
     GUN_ICONS,
-    CLOTHES_MESHES,
-    CLOTHES_TEXTURE,
-    ARMOR_ICONS,
-) + tuple(f"assets/hexhaki/models/item/{key}.json" for key in ARMOR_KEYS)
+)
 # Original lang keys the expansion may change (renamed controls).
 RENAMED = {LANG: {"key.categories.hexhaki", "key.hexhaki.mastery", "key.hexhaki.armament", "key.hexhaki.acoc",
                   # 5.5.2 (the owner: "Haki: g- Conqueror h- Visual j- Armement / Ryou"): the Haki keys as Controls names them now
@@ -488,18 +465,6 @@ def gun_assets():
             "perspectives": {"gui": {"parent": "minecraft:item/generated", "textures": {"layer0": icon}}},
         }
         entries[f"{GUN_MODELS}{key}.json"] = (json.dumps(model, indent=2) + "\n").encode("utf-8")
-    return entries
-
-
-def clothes_assets():
-    """4.8.3: {jar entry: bytes} for the owner's wardrobe (input/wardrobe, baked by tools/wardrobe_bake.py into art/clothes): every
-    armor piece's mesh, its Steve and its Alex fit (_slim), its groups (the body parts) kept, and their one atlas."""
-    sys.path.insert(0, str(ROOT / "tools"))
-    import katana_mesh
-    if [n for n in katana_mesh.CLOTHES if not n.endswith("_slim")] != ARMOR_KEYS:
-        raise RuntimeError(f"tools/katana_mesh.py CLOTHES {katana_mesh.CLOTHES} differ from build.py ARMOR_KEYS {ARMOR_KEYS}")
-    entries = {f"{CLOTHES_MESHES}{name}.hkm": data for name, data in katana_mesh.pack_clothes().items()}
-    entries[CLOTHES_TEXTURE] = katana_mesh.clothes_texture()
     return entries
 
 
@@ -1575,10 +1540,6 @@ def assemble():
     for name, data in gun_assets().items():
         if name in entries:
             raise RuntimeError(f"A gun asset would overwrite an entry: {name}")
-        entries[name] = data
-    for name, data in clothes_assets().items():
-        if name in entries:
-            raise RuntimeError(f"A clothes asset would overwrite an entry: {name}")
         entries[name] = data
     for name, data in grand_fleet_assets().items():
         if name in entries:

@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "hexhaki:item/armor/punk_hazard_thermal_parka"
-  }
-}

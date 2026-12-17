@@ -10,7 +10,6 @@
  */
 package com.hexhaki.piece.client.armor;
 
-import com.hexhaki.piece.armor.PieceArmorItem;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
@@ -37,7 +36,7 @@ public final class ClothesUnder {
      * toward the body, a trouser leg's inner side), where the skin's outer layer would show through it.
      */
     static boolean clothes(net.minecraft.world.item.Item item) {
-        return item instanceof PieceArmorItem || item instanceof com.hexhaki.piece.armor.GrandFleetItem;
+        return item instanceof com.hexhaki.piece.armor.GrandFleetItem;
     }
 
     @SubscribeEvent
@@ -54,9 +53,6 @@ public final class ClothesUnder {
         if (clothes(player.m_6844_(EquipmentSlot.LEGS).m_41720_())) {
             model.f_103377_.f_104207_ = false;
             model.f_103376_.f_104207_ = false;
-        }
-        if (player.m_6844_(EquipmentSlot.HEAD).m_41720_() instanceof PieceArmorItem) {
-            model.f_102809_.f_104207_ = false;
         }
     }
 }

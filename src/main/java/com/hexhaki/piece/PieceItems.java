@@ -10,8 +10,6 @@
  */
 package com.hexhaki.piece;
 
-import com.hexhaki.piece.armor.PieceArmor;
-import com.hexhaki.piece.armor.PieceArmorItem;
 import com.hexhaki.piece.sword.Katana;
 import com.hexhaki.piece.sword.KatanaItem;
 import java.util.EnumMap;
@@ -28,14 +26,13 @@ import net.minecraftforge.registries.RegistryObject;
 
 /**
  * 2.1.4: HexPiece's items: the owner's 25 katanas ({@code hexhaki:katana_<key>}, in the poster's order) and their own creative tab,
- * "HexPiece Katanas", the grades from the lowest to the Supreme. 2.3.1: the owner's One Piece armor ({@code hexhaki:<key>}) and its own
- * tab, "One Piece Armor" (the owner: "create a custom tab in creative as well").
+ * "HexPiece Katanas", the grades from the lowest to the Supreme. The clothing (HexB1tDev's Grand Fleet) in its own tab, "HexPiece
+ * Armor".
  */
 public final class PieceItems {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, HexPiece.MODID);
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.f_279569_, HexPiece.MODID);
     public static final Map<Katana, RegistryObject<Item>> KATANAS = new EnumMap<>(Katana.class);
-    public static final Map<PieceArmor, RegistryObject<Item>> ARMOR = new EnumMap<>(PieceArmor.class);
     /**
      * HexB1tDev's Grand Fleet: 30 outfits, each a chest, legs and feet piece ({@code hexhaki:sl_<outfit>_<slot>}, armor/GrandFleet), in the
      * pack's order, outfit by outfit.
@@ -146,9 +143,6 @@ public final class PieceItems {
             }
             KATANAS.put(katana, ITEMS.register("katana_" + katana.key(), () -> new KatanaItem(katana)));
         }
-        for (PieceArmor piece : PieceArmor.values()) {
-            ARMOR.put(piece, ITEMS.register(piece.key(), () -> new PieceArmorItem(piece)));
-        }
         for (com.hexhaki.piece.armor.GrandFleet.Piece piece : com.hexhaki.piece.armor.GrandFleet.pieces()) {
             GRAND_FLEET.put(piece.itemId(), ITEMS.register(piece.itemId(), () -> new com.hexhaki.piece.armor.GrandFleetItem(piece)));
         }
@@ -178,15 +172,11 @@ public final class PieceItems {
         })
         .m_257652_());
 
-    /** 2.3.1: the owner's armor, the Marine outfit head to feet first. */
+    /** HexPiece's clothing: HexB1tDev's Grand Fleet, outfit by outfit (top, legwear, footwear), the Marine Recruit's top its icon. */
     public static final RegistryObject<CreativeModeTab> ARMOR_TAB = TABS.register("armor", () -> CreativeModeTab.builder()
         .m_257941_(Component.m_237113_("HexPiece Armor"))
-        .m_257737_(() -> stack(PieceArmor.STRAW_HAT))
+        .m_257737_(() -> new ItemStack(GRAND_FLEET.values().iterator().next().get(), 1))
         .m_257501_((parameters, output) -> {
-            for (PieceArmor piece : PieceArmor.values()) {
-                output.m_246342_(stack(piece));
-            }
-            // HexB1tDev's Grand Fleet, outfit by outfit (chest, legs, feet)
             for (RegistryObject<Item> piece : GRAND_FLEET.values()) {
                 output.m_246342_(new ItemStack(piece.get(), 1));
             }
@@ -275,9 +265,9 @@ public final class PieceItems {
     private PieceItems() {
     }
 
-    /** One armor piece, as a stack. */
-    public static ItemStack stack(PieceArmor piece) {
-        return new ItemStack(ARMOR.get(piece).get(), 1);
+    /** One Grand Fleet piece, as a stack. */
+    public static ItemStack stack(com.hexhaki.piece.armor.GrandFleet.Piece piece) {
+        return new ItemStack(GRAND_FLEET.get(piece.itemId()).get(), 1);
     }
 
     /** One katana, as a stack. */

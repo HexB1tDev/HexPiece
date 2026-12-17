@@ -452,49 +452,6 @@ def pack_guns():
     return out
 
 
-# 3.8.9: the owner's clothes (4.8.3: the wardrobe, baked by tools/wardrobe_bake.py) in art/clothes/: one mesh an armor piece a fit, its
-# faces grouped by the body part that carries them (each in that part's frame), all on one atlas
-CLOTHES_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "art", "clothes")
-# 4.8.3: the owner's wardrobe (tools/wardrobe_bake.py): each piece's Steve fit and its Alex fit (_slim)
-WARDROBE = ("marine_cap", "marine_shirt", "marine_trousers", "marine_boots", "admiral_coat", "blackbeard_coat",
-            "doflamingo_coat", "mihawk_coat", "straw_hat", "aces_flame_hat", "sabos_goggle_top_hat", "laws_spotted_cap",
-            "choppers_pink_cross_hat", "buggys_captain_hat", "rogers_pirate_bicorne", "usopps_sniper_cap", "karasus_crow_mask",
-            "wano_pilgrim_kasa", "sky_island_pilot_cap", "twin_cape_keepers_souwester", "water_7_foremans_cap",
-            "shanks_black_captain_cape", "dragons_hooded_cloak", "whitebeards_captain_mantle", "wano_night_watch_cloak",
-            "alabasta_dune_cloak", "kuja_serpent_cape", "dressrosa_matador_cape", "skypiea_cloud_mantle",
-            "crocodiles_fur_collar_overcoat", "kids_crimson_fur_coat", "corazons_black_feather_coat", "pedros_forest_cloak",
-            "drum_island_shearling", "zou_snow_scout_mantle", "red_hair_quartermaster_pelt", "elbaf_wolf_pelt_cloak",
-            "sabos_revolutionary_tailcoat", "sanjis_black_double_breasted_suit", "luffys_red_vest_sash",
-            "laws_heart_pirate_hoodie", "buggys_ringmaster_coat", "brooks_concert_frock_coat", "heart_pirates_deck_coveralls",
-            "galley_la_shipwright_jacket", "sabaody_bubble_mechanic_jacket", "revolutionary_courier_bolero",
-            "water_7_dock_boss_waistcoat", "punk_hazard_thermal_parka", "zoros_green_wano_robe", "jinbes_wave_kimono",
-            "hancocks_kuja_dress", "robins_archaeologist_field_shirt", "usopps_sniper_overalls", "fish_man_island_coral_tunic",
-            "alabasta_oasis_wrap", "elbaf_shieldbearer_tunic")
-CLOTHES = tuple(name + fit for name in WARDROBE for fit in ("", "_slim"))
-
-
-def clothes_meshes():
-    """{piece: (vertices, quads, groups)} of the clothes."""
-    out = {}
-    for name in CLOTHES:
-        with open(os.path.join(CLOTHES_DIR, name + ".obj"), encoding="utf-8") as h:
-            out[name] = parse(h.read())
-    return out
-
-
-def clothes_texture():
-    """The clothes' atlas (png bytes)."""
-    with open(os.path.join(CLOTHES_DIR, "clothes.png"), "rb") as h:
-        return h.read()
-
-
-def pack_clothes():
-    """{model name: packed mesh bytes} for every piece. 3.9.3: no levels of detail (simplify averages the texture coordinates of the
-    vertices it merges; the clothes' atlas is made of separate patches, so a merged face sampled other patches: the owner's "The coat's
-    textures are completely fucked")."""
-    return {name: encode(*mesh) for name, mesh in clothes_meshes().items()}
-
-
 if __name__ == "__main__":
     out = sys.argv[2]
     os.makedirs(out, exist_ok=True)

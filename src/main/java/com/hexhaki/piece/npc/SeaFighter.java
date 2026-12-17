@@ -15,7 +15,7 @@ import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.PieceRules;
 import com.hexhaki.piece.PieceItems;
 import com.hexhaki.piece.PieceSounds;
-import com.hexhaki.piece.armor.PieceArmor;
+import com.hexhaki.piece.armor.GrandFleet;
 import com.hexhaki.piece.server.ProfileServer;
 import com.hexhaki.piece.server.StyleCombat;
 import com.hexhaki.piece.style.FightingStyle;
@@ -356,13 +356,13 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
             this.m_8061_(EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(PieceItems.GUNS.get(gun).get()));
         }
         this.getPersistentData().m_128365_(SAVED, saved);
-        // 2.3.1 (the owner: "NPCS for now only spawn with the Marine Armor"): a Marine in the Marine outfit, head to feet (not again
-        // after a load: it keeps what it wears)
+        // A Marine wears the Navy's issue, the Grand Fleet's Marine Recruit (top, legwear, footwear), whenever its chest is bare (a fresh
+        // Marine, or one loaded from a save whose clothing is gone): one it is already dressed in is kept
         if (this.faction() == Faction.MARINE && this.m_6844_(EquipmentSlot.CHEST).m_41619_()) {
-            EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-            PieceArmor[] outfit = PieceArmor.marineOutfit();
+            EquipmentSlot[] slots = {EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+            GrandFleet.Slot[] pieces = {GrandFleet.Slot.CHEST, GrandFleet.Slot.LEGS, GrandFleet.Slot.FEET};
             for (int i = 0; i < slots.length; i++) {
-                this.m_8061_(slots[i], PieceItems.stack(outfit[i]));
+                this.m_8061_(slots[i], PieceItems.stack(new GrandFleet.Piece(GrandFleet.Outfit.MARINE_RECRUIT, pieces[i])));
             }
         }
         this.ready = true;

@@ -29,7 +29,8 @@ import javax.imageio.ImageIO;
  * HexB1tDev's Grand Fleet (armor/GrandFleet, ClothGeo, ClothDrape, MantleDrive): the 30 outfits with the Sea Living catalog's ids, names
  * and mantles, every fit's geometry and atlas packed, the fit chosen from the skin model, the pieces bound to the parts the game moves,
  * laid exactly on the pose (the rest pose leaves them as the pack authored them; the bends fold them as bendy-lib folds the skin), cut to
- * a woman's bust and belly, the mantle driven from the pose alone, and the protection by rank.
+ * a woman's bust and belly, the mantle driven from the pose alone, and the protection by rank. Every piece of clothing before it (the
+ * first wardrobe, the Grand Line Wardrobe, the old pack) is gone: its items, names, models, icons, meshes, atlas, code and tools.
  */
 public final class GrandFleetTests {
     static final Path SEA_LIVING = Path.of("input/sea_living/Sea-Living.zip");
@@ -46,6 +47,8 @@ public final class GrandFleetTests {
         mantle();
         protection();
         wiring();
+        nothingOld();
+        tabs();
         Check.done("GrandFleetTests");
     }
 
@@ -453,5 +456,66 @@ public final class GrandFleetTests {
         Check.that(fighters.contains("instanceof com.hexhaki.piece.armor.GrandFleetItem"), "a sea fighter's skin bust not drawn through her top");
         List<String> lines = Files.readAllLines(LANG);
         Check.that(lines.stream().filter(l -> l.contains("\"item.hexhaki.sl_")).count() == 90, "90 names in the language file");
+    }
+
+    /** The 57 pieces of the clothing before the Grand Fleet (the first wardrobe and the Grand Line Wardrobe), by their item ids. */
+    static final String[] OLD = {"marine_cap", "marine_shirt", "marine_trousers", "marine_boots", "admiral_coat", "blackbeard_coat",
+        "doflamingo_coat", "mihawk_coat", "straw_hat", "aces_flame_hat", "sabos_goggle_top_hat", "laws_spotted_cap",
+        "choppers_pink_cross_hat", "buggys_captain_hat", "rogers_pirate_bicorne", "usopps_sniper_cap", "karasus_crow_mask",
+        "wano_pilgrim_kasa", "sky_island_pilot_cap", "twin_cape_keepers_souwester", "water_7_foremans_cap", "shanks_black_captain_cape",
+        "dragons_hooded_cloak", "whitebeards_captain_mantle", "wano_night_watch_cloak", "alabasta_dune_cloak", "kuja_serpent_cape",
+        "dressrosa_matador_cape", "skypiea_cloud_mantle", "crocodiles_fur_collar_overcoat", "kids_crimson_fur_coat",
+        "corazons_black_feather_coat", "pedros_forest_cloak", "drum_island_shearling", "zou_snow_scout_mantle",
+        "red_hair_quartermaster_pelt", "elbaf_wolf_pelt_cloak", "sabos_revolutionary_tailcoat", "sanjis_black_double_breasted_suit",
+        "luffys_red_vest_sash", "laws_heart_pirate_hoodie", "buggys_ringmaster_coat", "brooks_concert_frock_coat",
+        "heart_pirates_deck_coveralls", "galley_la_shipwright_jacket", "sabaody_bubble_mechanic_jacket", "revolutionary_courier_bolero",
+        "water_7_dock_boss_waistcoat", "punk_hazard_thermal_parka", "zoros_green_wano_robe", "jinbes_wave_kimono", "hancocks_kuja_dress",
+        "robins_archaeologist_field_shirt", "usopps_sniper_overalls", "fish_man_island_coral_tunic", "alabasta_oasis_wrap",
+        "elbaf_shieldbearer_tunic"};
+
+    /** Nothing of the old clothing is left: no item, name, model, icon, mesh, atlas, class or tool; Marines wear the Marine Recruit. */
+    static void nothingOld() throws Exception {
+        Map<String, Object> lang = castMap(MiniJson.parse(Files.readString(LANG)));
+        Path resources = Path.of("src/main/resources/assets/hexhaki");
+        for (String key : OLD) {
+            Check.that(!lang.containsKey("item.hexhaki." + key), key + ": no name");
+            Check.that(!Files.exists(resources.resolve("models/item/" + key + ".json")), key + ": no item model");
+            Check.that(resource("/assets/hexhaki/models/item/" + key + ".json") == null, key + ": no item model in the jar");
+        }
+        Check.that(!Files.exists(resources.resolve("textures/item/armor")), "no old icons");
+        Check.that(resource("/assets/hexhaki/textures/clothes/clothes.png") == null, "no old atlas in the jar");
+        Check.that(resource("/assets/hexhaki/clothes/marine_shirt.hkm") == null, "no old meshes in the jar");
+        for (String gone : new String[] {"armor/PieceArmor.java", "armor/PieceArmorItem.java", "armor/PieceMaterial.java",
+            "client/armor/ArmorClient.java", "client/armor/ClothesModel.java"}) {
+            Check.that(!Files.exists(SRC.resolve(gone)), gone + ": gone");
+        }
+        Check.that(!Files.exists(Path.of("art/clothes")) && !Files.exists(Path.of("tools/wardrobe_bake.py"))
+            && !Files.exists(Path.of("tools/clothes_view.py")), "the old meshes and their tools gone");
+        String build = Files.readString(Path.of("build.py"));
+        Check.that(!build.contains("clothes_assets") && !build.contains("ARMOR_KEYS") && !build.contains("CLOTHES_TEXTURE"),
+            "build.py packs no old clothing");
+        Check.that(!Files.readString(Path.of("tools/katana_mesh.py")).contains("WARDROBE"), "tools/katana_mesh.py bakes no old clothing");
+        String items = Files.readString(SRC.resolve("PieceItems.java"));
+        Check.that(!items.contains("PieceArmor"), "the clothing tab holds the Grand Fleet alone");
+        String fighter = Files.readString(SRC.resolve("npc/SeaFighter.java"));
+        Check.that(fighter.contains("GrandFleet.Outfit.MARINE_RECRUIT") && !fighter.contains("PieceArmor"),
+            "a Marine wears the Marine Recruit (re-dressed on load when its old clothing is gone)");
+    }
+
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> castMap(Object o) {
+        return (Map<String, Object>) o;
+    }
+
+    /** Every creative tab of the mod is named "HexPiece ...". */
+    static void tabs() throws Exception {
+        String items = Files.readString(SRC.resolve("PieceItems.java"));
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("m_257941_\\(Component\\.m_237113_\\(\"([^\"]*)\"\\)\\)").matcher(items);
+        int tabs = 0;
+        while (m.find()) {
+            tabs++;
+            Check.that(m.group(1).startsWith("HexPiece "), "the creative tab \"" + m.group(1) + "\" is named HexPiece ...");
+        }
+        Check.that(tabs == 5 && items.split("CreativeModeTab.builder\\(\\)").length - 1 == tabs, "every creative tab is named (" + tabs + ")");
     }
 }
