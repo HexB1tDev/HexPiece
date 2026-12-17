@@ -363,6 +363,16 @@ public final class LucciTests {
             }
         }
         Check.that(early > pieces / 6 && early < pieces / 2, "pieces all over the ribbon flare up early, not from one end: " + early + " of " + pieces);
+        // its fire burns along the whole ribbon: points spread over every piece, not gathered on the first ones
+        int[] fire = LucciForm.ribbonFire(m);
+        java.util.Set<Integer> burning = new java.util.HashSet<>();
+        for (int s = 0; s + 1 < fire.length; s += 2) {
+            Check.that(m.parts[fire[s]].name.startsWith("ribbon:") && fire[s + 1] >= 0 && fire[s + 1] < m.parts[fire[s]].quads.length / 4,
+                "the fire burns on the ribbon itself");
+            burning.add(fire[s]);
+        }
+        Check.that(fire.length / 2 == LucciForm.RIBBON_FIRE_POINTS && burning.size() >= Math.min(parts, LucciForm.RIBBON_FIRE_POINTS) * 3 / 4,
+            "the ribbon burns along its whole length: " + burning.size() + " of " + parts + " pieces alight");
         String forms = Files.readString(SRC.resolve("lucci/LucciForm.java"));
         Check.that(!forms.contains("pose.s[armature"), "the ribbon is never scaled in");
         for (int phase : new int[] {LucciForm.SHIFT, LucciForm.REVERT_HYBRID, LucciForm.REVERT_AWAKENED}) {

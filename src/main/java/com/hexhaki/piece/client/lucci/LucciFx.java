@@ -119,7 +119,7 @@ public final class LucciFx {
     static final String[] MANE = {"swept_mane", "crown_center_flare", "crown_left_flare", "crown_right_flare", "nape_flame", "nape_left",
         "nape_right", "spine_flame", "mid_tongue", "shoulder_tongue", "rising_tongue"};
     /** The most points along the ribbon its black fire burns at. */
-    static final int FRONT = 26;
+    static final int FRONT = LucciForm.RIBBON_FIRE_POINTS;
     /** The awakening's roar: the tick of the transformation the mane bursts into black fire at (its black mane coming in). */
     static final float ROAR = 26.0F;
     static final List<Puff> CLOUDS = new ArrayList<>();
@@ -633,16 +633,16 @@ public final class LucciFx {
         if (ribbon > 0.001F) {
             // the ribbon is fire: it flares up along its whole shape out of nowhere and takes form inside the flames, burning on after
             float[][] reveal = LucciForm.ribbonReveal(m);
-            e.frontPower = ribbon < 0.999F ? Math.min(1.0F, ribbon * 4.0F) : 0.6F;
+            e.frontPower = ribbon < 0.999F ? Math.min(1.0F, ribbon * 4.0F) : 0.75F;
             VertexConsumer rib = buffers.m_6299_(RenderType.m_110458_(RIBBON));
             for (int i = 0; i < m.parts.length; i++) {
                 DragonModel.Part part = m.parts[i];
                 if (part.name.startsWith("ribbon:")) {
                     pose.skin(part, e.pos[which][i], e.nrm[which][i]);
                     emitUpTo(rib, part, e.pos[which][i], e.nrm[which][i], mat, nm, light, overlay, reveal[i], ribbon);
-                    front(e, part, e.pos[which][i]);
                 }
             }
+            front(e, m, e.pos[which]);
             buffers.m_109912_(RenderType.m_110458_(RIBBON));
         }
         mane(e, m, pose, which, t);
@@ -714,22 +714,24 @@ public final class LucciFx {
     }
 
     /** Points spread along the ribbon (a few of each part's quads' middles, world) for the black fire burning along it. */
-    static void front(Entry e, DragonModel.Part part, float[] pos) {
+    /** The ribbon's burning points this frame (LucciForm.ribbonFire: spread over its whole length), from its parts as just skinned. */
+    static void front(Entry e, DragonModel m, float[][] pos) {
         if (e.lastPlace == null) {
             return;
         }
-        int[] q = part.quads;
-        int quads = q.length / 4;
-        int every = Math.max(1, quads / 4);
-        for (int n = every / 2; n < quads && e.frontCount < FRONT; n += every) {
+        int[] at = LucciForm.ribbonFire(m);
+        for (int s = 0; s + 1 < at.length && e.frontCount < FRONT; s += 2) {
+            DragonModel.Part part = m.parts[at[s]];
+            float[] p = pos[at[s]];
+            int n = at[s + 1];
             float x = 0.0F;
             float y = 0.0F;
             float z = 0.0F;
             for (int c = 0; c < 4; c++) {
-                int k = q[n * 4 + c];
-                x += pos[k * 3] * 0.25F;
-                y += pos[k * 3 + 1] * 0.25F;
-                z += pos[k * 3 + 2] * 0.25F;
+                int k = part.quads[n * 4 + c];
+                x += p[k * 3] * 0.25F;
+                y += p[k * 3 + 1] * 0.25F;
+                z += p[k * 3 + 2] * 0.25F;
             }
             double[] w = apply(e.lastPlace, x, y, z);
             e.front[e.frontCount * 3] = w[0];
@@ -992,7 +994,7 @@ public final class LucciFx {
                     clock + partial, com.hexhaki.piece.blackleg.LegFire.BLACK, 0.35, 0xA27CF2, en.getKey());
             }
             if (e.frontCount > 0 && e.frontPower > 0.02F) {
-                com.hexhaki.piece.blackleg.LegFire.flames(SINK, relative(e.front, e.frontCount, cx, cy, cz), e.frontCount, 0.15, e.frontPower,
+                com.hexhaki.piece.blackleg.LegFire.flames(SINK, relative(e.front, e.frontCount, cx, cy, cz), e.frontCount, 0.1, e.frontPower,
                     clock + partial, com.hexhaki.piece.blackleg.LegFire.BLACK, 0.35, 0xA27CF2, en.getKey() + 7);
             }
         }

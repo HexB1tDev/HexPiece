@@ -364,6 +364,48 @@ public final class LucciForm {
     /** The ribbon's quads in the order it burns into being, by model and part. */
     private static final java.util.Map<DragonModel, float[][]> REVEAL = new java.util.IdentityHashMap<>();
 
+    /** How many points the ribbon's fire burns at, spread evenly over its whole length. */
+    public static final int RIBBON_FIRE_POINTS = 48;
+    private static final java.util.Map<DragonModel, int[]> SAMPLES = new java.util.IdentityHashMap<>();
+
+    /**
+     * The quads the ribbon's fire burns at (part index, quad index, in pairs): {@link #RIBBON_FIRE_POINTS} of them spread evenly over every
+     * ribbon part together, so the fire runs the ribbon's whole length rather than gathering on its first pieces.
+     */
+    public static synchronized int[] ribbonFire(DragonModel m) {
+        int[] out = SAMPLES.get(m);
+        if (out != null) {
+            return out;
+        }
+        int total = 0;
+        for (DragonModel.Part part : m.parts) {
+            if (part.name.startsWith("ribbon:")) {
+                total += part.quads.length / 4;
+            }
+        }
+        int count = Math.min(RIBBON_FIRE_POINTS, total);
+        out = new int[count * 2];
+        double step = total / (double) Math.max(1, count);
+        int k = 0;
+        int seen = 0;
+        for (int i = 0; i < m.parts.length && k < count; i++) {
+            DragonModel.Part part = m.parts[i];
+            if (!part.name.startsWith("ribbon:")) {
+                continue;
+            }
+            int quads = part.quads.length / 4;
+            while (k < count && (int) ((k + 0.5) * step) < seen + quads) {
+                out[k * 2] = i;
+                out[k * 2 + 1] = (int) ((k + 0.5) * step) - seen;
+                k++;
+            }
+            seen += quads;
+        }
+        out = java.util.Arrays.copyOf(out, k * 2);
+        SAMPLES.put(m, out);
+        return out;
+    }
+
     /**
      * When each ribbon quad takes shape as the ribbon manifests (0 to 1), by part (null for a part that is not the ribbon's): the ribbon is
      * fire, not cloth, so it never grows out of anywhere; it flares up along its whole shape at once and its pieces take form inside the

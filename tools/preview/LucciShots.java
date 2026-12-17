@@ -97,38 +97,32 @@ public final class LucciShots {
             case "smoke" -> com.hexhaki.piece.lucci.LeopardInk.smoke(sink, -ex, -ey, -ez, move.length > 2 ? Double.parseDouble(move[2]) : 3.1,
                 age, 7);
             case "ribbonfire" -> {
-                // the black fire along the ribbon, at points spread over it as client/lucci/LucciFx.front takes them
+                // the black fire along the ribbon, at the points client/lucci/LucciFx.front burns it at (LucciForm.ribbonFire)
                 com.hexhaki.piece.dragon.DragonModel m = LucciPreview.lastModel;
-                double[] pts = new double[26 * 3];
+                int[] at = com.hexhaki.piece.lucci.LucciForm.ribbonFire(m);
+                double[] pts = new double[at.length / 2 * 3];
                 int n = 0;
-                for (int i = 0; i < m.parts.length && n < 26; i++) {
-                    com.hexhaki.piece.dragon.DragonModel.Part part = m.parts[i];
-                    if (!part.name.startsWith("ribbon:")) {
-                        continue;
-                    }
+                for (int s = 0; s + 1 < at.length; s += 2) {
+                    com.hexhaki.piece.dragon.DragonModel.Part part = m.parts[at[s]];
                     float[] pos = new float[part.vertices() * 3];
                     float[] nrm = new float[part.vertices() * 3];
                     LucciPreview.lastPose.skin(part, pos, nrm);
-                    int quads = part.quads.length / 4;
-                    int every = Math.max(1, quads / 4);
-                    for (int q = every / 2; q < quads && n < 26; q += every) {
-                        float x = 0;
-                        float y = 0;
-                        float z = 0;
-                        for (int c = 0; c < 4; c++) {
-                            int k = part.quads[q * 4 + c];
-                            x += pos[k * 3] * 0.25F;
-                            y += pos[k * 3 + 1] * 0.25F;
-                            z += pos[k * 3 + 2] * 0.25F;
-                        }
-                        double[] w = LucciPreview.place(x, y, z);
-                        pts[n * 3] = w[0] - ex;
-                        pts[n * 3 + 1] = w[1] - ey;
-                        pts[n * 3 + 2] = w[2] - ez;
-                        n++;
+                    float x = 0;
+                    float y = 0;
+                    float z = 0;
+                    for (int c = 0; c < 4; c++) {
+                        int k = part.quads[at[s + 1] * 4 + c];
+                        x += pos[k * 3] * 0.25F;
+                        y += pos[k * 3 + 1] * 0.25F;
+                        z += pos[k * 3 + 2] * 0.25F;
                     }
+                    double[] w = LucciPreview.place(x, y, z);
+                    pts[n * 3] = w[0] - ex;
+                    pts[n * 3 + 1] = w[1] - ey;
+                    pts[n * 3 + 2] = w[2] - ez;
+                    n++;
                 }
-                com.hexhaki.piece.blackleg.LegFire.flames(sink, pts, n, 0.2, age, seconds * 20.0, com.hexhaki.piece.blackleg.LegFire.BLACK, 0.45,
+                com.hexhaki.piece.blackleg.LegFire.flames(sink, pts, n, 0.1, age, seconds * 20.0, com.hexhaki.piece.blackleg.LegFire.BLACK, 0.35,
                     0xA27CF2, 12);
             }
             case "flametest" -> {
