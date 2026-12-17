@@ -153,6 +153,35 @@ public final class LucciPreview {
             if (rib && ribbon <= 0.001F) {
                 continue;
             }
+            if (rib && ribbon < 0.999F) {
+                // the ribbon burning into being: only its quads at or under the presence (client/lucci/LucciFx.emitUpTo)
+                float[] reveal = LucciForm.ribbonReveal(m)[i];
+                java.util.List<Integer> kept = new java.util.ArrayList<>();
+                for (int q = 0; q + 3 < part.quads.length; q += 4) {
+                    if (reveal == null || reveal[q / 4] <= ribbon) {
+                        for (int c = 0; c < 4; c++) {
+                            kept.add(part.quads[q + c]);
+                        }
+                    }
+                }
+                int[] was = part.quads;
+                int[] now = kept.stream().mapToInt(Integer::intValue).toArray();
+                m.replace(i, part.pos, part.uv, part.nrm, part.bone, part.weight, now);
+                DragonModel.Part cut = m.parts[i];
+                pose.skin(cut, pos, nrm);
+                for (int v = 0; v < cut.vertices(); v++) {
+                    double[] q = place(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]);
+                    pos[v * 3] = (float) q[0];
+                    pos[v * 3 + 1] = (float) q[1];
+                    pos[v * 3 + 2] = (float) q[2];
+                    nrm[v * 3] = -nrm[v * 3];
+                    nrm[v * 3 + 2] = -nrm[v * 3 + 2];
+                }
+                DragonPreview.texture = swatch;
+                r.mesh(cut, pos, nrm);
+                m.replace(i, part.pos, part.uv, part.nrm, part.bone, part.weight, was);
+                continue;
+            }
             for (int v = 0; v < part.vertices(); v++) {
                 double[] q = place(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]);
                 pos[v * 3] = (float) q[0];

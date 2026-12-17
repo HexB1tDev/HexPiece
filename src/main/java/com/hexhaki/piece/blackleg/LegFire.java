@@ -35,6 +35,53 @@ public final class LegFire {
     /** Ifrit Jambe's blue: deep navy through blue and cyan to white, cut into bands as the red fire is. */
     public static final int[] IFRIT = {0x0A1046, 0x14237E, 0x1F3FB8, 0x2C6FE6, 0x45A8FF, 0x86D4FF, 0xC6EEFF, 0xF6FDFF};
 
+    /** Black fire (the awakened leopard's): black at its heart, deep violet bands out to a violet rim. */
+    public static final int[] BLACK = {0x000000, 0x050309, 0x0C0718, 0x170D2C, 0x2A1650, 0x4A2990, 0x7E4FE0, 0xC6A8FF};
+
+    /**
+     * Diable Jambe's fire on any body: tongues of fire licking up off each of the {@code count} anchors in {@code pts} (eye-relative x, y,
+     * z each), {@code size} the tongues' scale, burning at {@code power} (0 to 1), {@code time} ticks running, in {@code palette}'s bands
+     * (FireMesh.BAND for the ordinary fire, {@link #IFRIT} blue, {@link #BLACK}), its heart at {@code heat} (0.8 bright, 0.25 dark), with
+     * embers of {@code spark}. The one fire every flame in HexPiece is drawn with.
+     */
+    public static void flames(FireMesh.Sink sink, double[] pts, int count, double size, double power, double time, int[] palette, double heat,
+                              int spark, int seed) {
+        if (power < 0.02 || count <= 0) {
+            return;
+        }
+        FireMesh.palette(palette);
+        try {
+            for (int i = 0; i < count; i++) {
+                double ax = pts[i * 3];
+                double ay = pts[i * 3 + 1];
+                double az = pts[i * 3 + 2];
+                for (int k = 0; k < 2; k++) {
+                    double phase = frac(time / CYCLE + rnd(seed, i * 7 + k));
+                    double turn = rnd(seed, i * 7 + k + 40) * Math.PI * 2.0;
+                    double off = size * (0.3 + 0.4 * rnd(seed, i * 7 + k + 80));
+                    double px = ax + Math.cos(turn) * off;
+                    double py = ay + phase * size * (2.0 + 1.2 * rnd(seed, i * 7 + k + 120));
+                    double pz = az + Math.sin(turn) * off;
+                    double radius = size * (0.7 + 0.5 * rnd(seed, i * 7 + k + 160)) * (1.0 - 0.5 * phase) * (0.6 + 0.4 * power);
+                    double alpha = power * smooth(phase / 0.15) * (1.0 - smooth((phase - 0.55) / 0.45));
+                    // a tongue drawn up into a tear, torn at its outline, as Diable Jambe's are
+                    FireMesh.puff(sink, px, py, pz, radius * 0.85, 0.0, 1.0, 0.0, 1.5, 0.9, heat - 0.42 * phase * (heat > 0.5 ? 1.0 : 0.3), 0.45,
+                        true, alpha, time, seed + i * 31 + k * 13);
+                }
+            }
+        } finally {
+            FireMesh.palette(FireMesh.BAND);
+        }
+        for (int e = 0; e < Math.min(8, count); e++) {
+            int i = (int) (rnd(seed, e + 200) * count) % count;
+            double phase = frac(time / (CYCLE * 1.6) + rnd(seed, e + 220));
+            double turn = rnd(seed, e + 240) * Math.PI * 2.0;
+            FireMesh.streak(sink, pts[i * 3] + Math.cos(turn) * size * phase, pts[i * 3 + 1] + phase * size * 4.0, pts[i * 3 + 2]
+                + Math.sin(turn) * size * phase, Math.cos(turn) * 0.2, 1.0, Math.sin(turn) * 0.2, size * 0.6, size * 0.09, spark,
+                power * (1.0 - phase) * 0.9);
+        }
+    }
+
     static double frac(double v) {
         return v - Math.floor(v);
     }

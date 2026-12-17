@@ -704,4 +704,87 @@ public final class LeopardInk {
             }
         }
     }
+
+    /** Ticks a change's cloud of smoke lasts. */
+    public static final double SMOKE_LIFE = 18.0;
+
+    /**
+     * The cloud of white smoke a form changes inside ({@code x}, {@code y}, {@code z}: the feet; {@code height} the taller body's): it bursts
+     * out dense enough to hide the body whole for the first ticks (the change made inside it), billows out and thins away.
+     */
+    public static void smoke(FireMesh.Sink sink, double x, double y, double z, double height, double age, int seed) {
+        if (age < 0.0 || age > SMOKE_LIFE) {
+            return;
+        }
+        double u = age / SMOKE_LIFE;
+        double burst = 1.0 - (1.0 - Math.min(1.0, age / 3.0)) * (1.0 - Math.min(1.0, age / 3.0));
+        double shrink = u < 0.45 ? 1.0 : 1.0 - (u - 0.45) / 0.55;
+        int n = 22;
+        for (int i = 0; i < n; i++) {
+            double a = Math.PI * 2.0 * (i + r(seed, i)) / n;
+            double h = height * (0.08 + 0.92 * r(seed, i + 10));
+            double out = (0.35 + 0.55 * r(seed, i + 20)) * (0.6 + 0.4 * burst) + 0.9 * u;
+            double size = (0.75 + 0.55 * r(seed, i + 30)) * (0.55 + 0.45 * burst) * shrink * (0.8 + 0.25 * height / 3.0);
+            lobe(sink, x + Math.cos(a) * out, y + h + 0.4 * u, z + Math.sin(a) * out, size, 0.97, seed * 29 + i, SMOKE[0], SMOKE[1], SMOKE[2],
+                SMOKE[3]);
+        }
+        // a heart of smoke over the body's middle, so nothing shows through while the change is made
+        if (age < 9.0) {
+            double f = 1.0 - age / 9.0;
+            for (int k = 0; k < 3; k++) {
+                lobe(sink, x + (r(seed, k + 50) - 0.5) * 0.4, y + height * (0.25 + 0.3 * k), z + (r(seed, k + 60) - 0.5) * 0.4,
+                    (0.9 + 0.3 * k * 0.5) * (0.6 + 0.4 * f), 0.97, seed * 37 + k, SMOKE[0], SMOKE[1], SMOKE[2], SMOKE[3]);
+            }
+        }
+    }
+
+    /**
+     * A claw scratch of purple flame torn from A to B ({@code ux}, ... the side its licks of flame rise to): it rips across in its first two
+     * ticks, a deep violet glow round a violet stroke with a pale heart, pointed at both ends and widest near its start, licks of flame
+     * curling off its edge and embers drifting from it; it burns down and thins away over {@code life}.
+     */
+    public static void scratch(FireMesh.Sink sink, double ax, double ay, double az, double bx, double by, double bz, double ux, double uy,
+                               double uz, double width, double age, double life, int seed) {
+        if (age < 0.0 || age > life) {
+            return;
+        }
+        double drawn = Math.min(1.0, age / 2.0);
+        double u = age / life;
+        double fade = u < 0.45 ? 1.0 : 1.0 - (u - 0.45) / 0.55;
+        double ex = ax + (bx - ax) * drawn;
+        double ey = ay + (by - ay) * drawn;
+        double ez = az + (bz - az) * drawn;
+        double w = width * (0.55 + 0.45 * fade);
+        DemiseArt.line(sink, ax, ay, az, ex, ey, ez, ux, uy, uz, 0.06, w * 3.2, DEEP, NIGHT, 0.55 * fade);
+        DemiseArt.line(sink, ax, ay, az, ex, ey, ez, ux, uy, uz, 0.06, w * 1.7, VIOLET, DEEP, 0.97 * fade);
+        DemiseArt.line(sink, ax, ay, az, ex, ey, ez, ux, uy, uz, 0.06, w * 0.7, PALE, LAVENDER, fade);
+        double dx = ex - ax;
+        double dy = ey - ay;
+        double dz = ez - az;
+        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (len < 0.05) {
+            return;
+        }
+        // licks of flame off its edge, flickering up and dying as their cycle runs
+        for (int k = 0; k < 4; k++) {
+            double t = 0.15 + 0.7 * (k + r(seed, k)) / 4.0;
+            double phase = ((age * 0.35 + r(seed, k + 10)) % 1.0);
+            double lift = 0.45 * 4.0 * t * (1.0 - t) * 0.06 * len;
+            double px = ax + dx * t + ux * (w * 0.6 + lift);
+            double py = ay + dy * t + uy * (w * 0.6 + lift);
+            double pz = az + dz * t + uz * (w * 0.6 + lift);
+            double h = (0.18 + 0.2 * r(seed, k + 20)) * (1.0 - phase) * fade;
+            if (h < 0.02) {
+                continue;
+            }
+            spike(sink, px, py, pz, px + ux * h + dx / len * h * 0.4, py + uy * h + dy / len * h * 0.4, pz + uz * h + dz / len * h * 0.4,
+                w * 0.9, k % 2 == 0 ? VIOLET : LAVENDER, DEEP, 0.9 * fade);
+        }
+        for (int k = 0; k < 5; k++) {
+            double t = r(seed, k + 30);
+            double rise = (age * 0.05 + r(seed, k + 40)) % 0.6;
+            FireMesh.streak(sink, ax + dx * t + ux * (0.1 + rise), ay + dy * t + uy * (0.1 + rise) + rise * 0.4, az + dz * t + uz * (0.1 + rise),
+                ux, uy + 0.5, uz, 0.12, 0.025, k % 2 == 0 ? LAVENDER : PALE, 0.85 * fade * (1.0 - rise / 0.6));
+        }
+    }
 }

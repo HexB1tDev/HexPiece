@@ -64,6 +64,8 @@ public final class AwakenedMoves {
     public static final int DEMISE = 11;
     /** Heaven's Demise's last flare: the blast at the foot of the beam. */
     public static final int FINALE = 12;
+    /** One of Infinity Drive's blows: claw scratches and black fire (the leopard's own, never a cartoon star). */
+    public static final int CLAW = 13;
 
     public static final int SCENE_DRIVE = 1;
     public static final int SCENE_DEMISE = 2;
@@ -574,11 +576,11 @@ public final class AwakenedMoves {
 
     static void driveBeats(ServerPlayer player) {
         for (int at : AwakenedRules.DRIVE_JABS) {
-            LucciMoves.later(player, at, () -> blow(player, AwakenedRules.DRIVE_JAB, Vec3.f_82478_, null, FLASH, 1.0, false));
+            LucciMoves.later(player, at, () -> blow(player, AwakenedRules.DRIVE_JAB, Vec3.f_82478_, null, CLAW, 1.0, false));
         }
         for (int at : AwakenedRules.DRIVE_SIDES) {
             LucciMoves.later(player, at, () -> {
-                blow(player, AwakenedRules.DRIVE_SIDE, Vec3.f_82478_, null, FLASH, 1.6, false);
+                blow(player, AwakenedRules.DRIVE_SIDE, Vec3.f_82478_, null, CLAW, 1.6, false);
                 ItoMoves.sound(player, LucciMoves.chest(player, 0.0), FightSounds.SHAVE, 0.7F, 1.3F);
             });
         }

@@ -54,6 +54,8 @@ public final class DemiseArt {
     public static final double FINALE_LIFE = 72.0;
     /** The beam's radius at the scene's scale 1 (blocks), where it is full: the column as thick as HexB1tDev marked it. */
     public static final double BEAM = 3.3;
+    /** The beam's spin over the scene's own turn (radians a tick). */
+    public static final double BEAM_SPIN = 0.45;
     /** How far in front of the fists the beam starts (blocks), and how much of its radius it has there. */
     public static final double BEAM_GAP = 1.3;
     static final double BEAM_NECK = 0.3;
@@ -408,8 +410,8 @@ public final class DemiseArt {
         // the tornado: bands of white wind wound round it, turning fast and pouring down it, a few touched with the rainbow
         int bands = many(Math.max(4.0, h / 1.1));
         for (int i = 0; i < bands; i++) {
-            double along = ((i + r(seed, i + 40)) / bands + time * 0.022) % 1.0;
-            double turn = time * 0.5 + Math.PI * 2.0 * r(seed, i + 50);
+            double along = ((i + r(seed, i + 40)) / bands + time * 0.06) % 1.0;
+            double turn = time * 1.2 + Math.PI * 2.0 * r(seed, i + 50);
             double out = radius * (0.95 + 0.4 * r(seed, i + 60)) * profile(along);
             vortex(sink, tx, ty, tz, dx, dy, dz, b, along, out, radius * (0.3 + 0.2 * r(seed, i + 65)) * profile(along), turn, 3.4 + 1.2 * r(seed,
                 i + 66),
@@ -418,10 +420,9 @@ public final class DemiseArt {
         // thin bright lines of wind round the outside, faster
         int winds = many(Math.max(2.0, h / 4.0));
         for (int i = 0; i < winds; i++) {
-            double along = ((i + r(seed, i + 300)) / winds + time * 0.035) % 1.0;
-            vortex(sink, tx, ty, tz, dx, dy, dz, b, along, radius * (1.3 + 0.25 * r(seed, i + 310)) * profile(along), radius * 0.05, time * 0.8
-                + 6.0 * r(seed,
-                i + 320), 2.6, WHITE, 0.9 * alpha * Math.sin(Math.PI * along));
+            double along = ((i + r(seed, i + 300)) / winds + time * 0.09) % 1.0;
+            vortex(sink, tx, ty, tz, dx, dy, dz, b, along, radius * (1.3 + 0.25 * r(seed, i + 310)) * profile(along), radius * 0.05, time * 1.6
+                + 6.0 * r(seed, i + 320), 2.6, WHITE, 0.9 * alpha * Math.sin(Math.PI * along));
         }
         // the red cracks running down it, new every few ticks
         int beat = (int) (time / 3.0);
@@ -439,12 +440,12 @@ public final class DemiseArt {
         int fall = many(12);
         for (int i = 0; i < fall; i++) {
             double a = Math.PI * 2.0 * r(seed, i + 100);
-            double s = (r(seed, i + 120) + time * 0.05) % 1.0;
+            double s = (r(seed, i + 120) + time * 0.18) % 1.0;
             double rad = radius * (0.4 + 0.6 * r(seed, i + 110)) * profile(s);
             double ox = (b[0] * Math.cos(a) + b[3] * Math.sin(a)) * rad;
             double oy = (b[1] * Math.cos(a) + b[4] * Math.sin(a)) * rad;
             double oz = (b[2] * Math.cos(a) + b[5] * Math.sin(a)) * rad;
-            FireMesh.streak(sink, tx + dx * s + ox, ty + dy * s + oy, tz + dz * s + oz, ax, ay, az, 1.4 + 1.0 * r(seed, i + 130), 0.07,
+            FireMesh.streak(sink, tx + dx * s + ox, ty + dy * s + oy, tz + dz * s + oz, ax, ay, az, 3.0 + 2.0 * r(seed, i + 130), 0.08,
                 RAINBOW[i % RAINBOW.length], 0.9 * alpha);
         }
         // its foot: a white flare, a ring of light and sparks of colour dancing out
@@ -696,7 +697,8 @@ public final class DemiseArt {
                 foot = new double[] {top[0] + d[0] * reach, top[1] + d[1] * reach, top[2] + d[2] * reach};
             }
             double[] across = way(stage, place, beam, 1.0, 0.0, 0.0);
-            double spin = Math.atan2(across[2], across[0]);
+            // the scene's own turn and a fast constant spin over it: the beam's energy never still
+            double spin = Math.atan2(across[2], across[0]) + t * BEAM_SPIN;
             double alpha = Math.min(1.0, bx * 2.0);
             beam(sink, top[0], top[1], top[2], foot[0], foot[1], foot[2], BEAM * bx, spin, alpha, t, seed);
             int foe = m.bone("hd_target");

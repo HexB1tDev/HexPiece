@@ -344,10 +344,33 @@ public final class LucciTests {
         }
         Check.that(parts >= 20, "the awakened form carries its ribbon: " + parts + " parts");
         float r = 0.0F;
-        for (int t = 0; t < 12; t++) {
+        for (int t = 0; t < (int) LucciForm.RIBBON_GROW + 2; t++) {
             r = LucciForm.ribbon(r, true);
         }
-        Check.that(r == 1.0F, "the ribbon whole within moments of the awakened form, idle or fighting");
+        Check.that(r == 1.0F && LucciForm.RIBBON_GROW >= 20.0F, "the ribbon takes form out of black fire over a second and more, then whole");
+        // the ribbon is fire, never cloth unrolled or a model scaled: its pieces take form in no order along it, every one of them by the end
+        float[][] reveal = LucciForm.ribbonReveal(m);
+        int pieces = 0;
+        int early = 0;
+        for (int i = 0; i < m.parts.length; i++) {
+            if (m.parts[i].name.startsWith("ribbon:")) {
+                Check.that(reveal[i] != null && reveal[i].length == m.parts[i].quads.length / 4, "every ribbon quad has its moment");
+                for (float v : reveal[i]) {
+                    Check.that(v > 0.0F && v < 1.0F, "each takes form before the ribbon is whole");
+                    pieces++;
+                    early += v < 0.3F ? 1 : 0;
+                }
+            }
+        }
+        Check.that(early > pieces / 6 && early < pieces / 2, "pieces all over the ribbon flare up early, not from one end: " + early + " of " + pieces);
+        String forms = Files.readString(SRC.resolve("lucci/LucciForm.java"));
+        Check.that(!forms.contains("pose.s[armature"), "the ribbon is never scaled in");
+        for (int phase : new int[] {LucciForm.SHIFT, LucciForm.REVERT_HYBRID, LucciForm.REVERT_AWAKENED}) {
+            for (float t = 0.0F; t <= 12.0F; t += 0.25F) {
+                float g = LucciForm.grow(phase, t);
+                Check.that(g == 0.0F || g == 1.0F, "a form never swells or shrinks: it is swapped at once inside the smoke");
+            }
+        }
         for (int t = 0; t < 12; t++) {
             r = LucciForm.ribbon(r, false);
         }
@@ -491,7 +514,8 @@ public final class LucciTests {
                     case 1 -> AwakenedArt.jab(sink, 0, 1.6, 6, 0, 0, 1, age, 2);
                     case 2 -> AwakenedArt.thrust(sink, 0, 1.6, 6, 0, 0, 1, age, 3);
                     case 3 -> AwakenedArt.blast(sink, 0, 1.4, 6, AwakenedRules.SONIC_RADIUS, age, 4);
-                    case 4 -> AwakenedArt.bolt(sink, 0, 1.6, 6, 0, 0, 1, age, 0.0, 5);
+                    case 4 -> com.hexhaki.piece.sixpowers.SixArt.yoru(sink, 0, 1.6, 6, 0, 0, 1, 1, 0, 0, AwakenedRules.SONIC_WIDTH, age, 0.0, false,
+                        5);
                     case 5 -> AwakenedArt.starburst(sink, 0, 1.2, 6, age, 6);
                     case 6 -> DemiseArt.launch(sink, 0, 1.2, 6, age, 7);
                     case 7 -> DemiseArt.finale(sink, 0, 0, 8, age, 9);

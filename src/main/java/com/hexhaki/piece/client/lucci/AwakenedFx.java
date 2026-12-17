@@ -47,8 +47,6 @@ import net.minecraftforge.fml.common.Mod;
 public final class AwakenedFx {
     /** The client's own effects (besides the server's {@link AwakenedMoves} ones): a Sky Walk's step on the air. */
     static final int STEP = 100;
-    /** A white puff a Sonic Kick bolt leaves in the air where it flew. */
-    static final int PUFF = 102;
     /** The limbs kept for the trails: the hands, the feet, the hips. */
     static final String[] LIMBS = {"hand_r", "hand_l", "foot_r", "foot_l", "hips"};
     static final int TRAIL = 8;
@@ -234,8 +232,8 @@ public final class AwakenedFx {
             case AwakenedMoves.STRIKE -> DemiseArt.HIT_LIFE;
             case AwakenedMoves.DEMISE -> DemiseArt.IMPACT_LIFE;
             case AwakenedMoves.FINALE -> DemiseArt.FINALE_LIFE;
+            case AwakenedMoves.CLAW -> AwakenedArt.CLAW_LIFE;
             case STEP -> DemiseArt.STEP_LIFE;
-            case PUFF -> 14.0;
             default -> 1.0;
         };
     }
@@ -247,13 +245,6 @@ public final class AwakenedFx {
         FX.removeIf(f -> now - f.born() > life(f.type()));
         BOLTS.values().removeIf(b -> b.ended >= 0 && now - b.ended > 5
             || now - b.born > AwakenedRules.sonicFlight(b.reach) + 20);
-        for (Bolt b : BOLTS.values()) {
-            if (b.ended < 0) {
-                // the bolt leaves a puff of white smoke in the air where it is (the recording's row of puffs)
-                double run = Math.min(b.reach, AwakenedRules.SONIC_SPEED * (now - b.born));
-                add(new Fx(PUFF, b.from.m_82549_(b.d.m_82490_(run)), b.d, 0, 0, now, ++seeds));
-            }
-        }
         Iterator<Map.Entry<Integer, Scene>> it = SCENES.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<Integer, Scene> en = it.next();
@@ -327,8 +318,8 @@ public final class AwakenedFx {
                 case AwakenedMoves.STRIKE -> DemiseArt.hit(sink, x, y, z, u.f_82479_, u.f_82480_, u.f_82481_, age, f.seed());
                 case AwakenedMoves.DEMISE -> DemiseArt.impact(sink, x, y, z, age, f.seed());
                 case AwakenedMoves.FINALE -> DemiseArt.finale(sink, x, y, z, age, f.seed());
+                case AwakenedMoves.CLAW -> AwakenedArt.claw(sink, x, y, z, u.f_82479_, u.f_82480_, u.f_82481_, f.size(), age, f.seed());
                 case STEP -> DemiseArt.step(sink, x, y, z, age, f.seed());
-                case PUFF -> AwakenedArt.puff(sink, x, y, z, age, f.seed());
                 default -> {
                 }
             }
@@ -342,8 +333,10 @@ public final class AwakenedFx {
                 continue;
             }
             double fade = b.ended >= 0 ? (now - b.ended + partial) / 3.0 : 0.0;
-            AwakenedArt.bolt(sink, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, b.d.f_82479_, b.d.f_82480_, b.d.f_82481_, age,
-                Math.max(0.0, Math.min(1.0, fade)), en.getKey());
+            // Storm Leg's blade of air, bigger: it bursts where it ends (the server's BLAST there)
+            double[] f = com.hexhaki.piece.sixpowers.Rankyaku.frame(b.d.f_82479_, b.d.f_82480_, b.d.f_82481_);
+            com.hexhaki.piece.sixpowers.SixArt.yoru(sink, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, b.d.f_82479_, b.d.f_82480_,
+                b.d.f_82481_, f[0], f[1], f[2], AwakenedRules.SONIC_WIDTH, age, Math.max(0.0, Math.min(1.0, fade)), false, en.getKey());
         }
         for (Map.Entry<Integer, Scene> en : SCENES.entrySet()) {
             Scene s = en.getValue();
@@ -529,6 +522,67 @@ public final class AwakenedFx {
         }
         event.setYaw((float) Math.toDegrees(Math.atan2(-to.f_82479_, to.f_82481_)));
         event.setPitch((float) Math.max(-89.0, Math.min(89.0, -Math.toDegrees(Math.atan2(to.f_82480_, flat)))));
+    }
+
+    /** How far from Heaven's Demise's beam (blocks) the ground shakes under anyone near, and its strongest shake (degrees). */
+    static final double SHAKE_REACH = 35.0;
+    static final double SHAKE_MOST = 1.6;
+
+    /**
+     * Heaven's Demise's beam shaking the view of everyone within {@link #SHAKE_REACH} of it while it fires (the user, the one caught and
+     * anyone watching), strongest beside it and gone at the edge, a restless shake that never settles.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void shake(ViewportEvent.ComputeCameraAngles event) {
+        Minecraft minecraft = Minecraft.m_91087_();
+        if (SCENES.isEmpty() || minecraft.f_91074_ == null) {
+            return;
+        }
+        double partial = event.getPartialTick();
+        Vec3 eye = minecraft.f_91074_.m_20299_((float) partial);
+        double most = 0.0;
+        for (Scene s : SCENES.values()) {
+            double t = clock() - s.start + partial;
+            if (s.kind != AwakenedMoves.SCENE_DEMISE || s.feet == null || t < AwakenedRules.DEMISE_DIVE || t > AwakenedRules.DEMISE_BEAM_END) {
+                continue;
+            }
+            double[] at = AwakenedRules.demiseHold(AwakenedRules.DEMISE_IMPACT);
+            Vec3 d = ahead(s.yaw);
+            Vec3 ground = new Vec3(s.feet.f_82479_ + d.f_82479_ * at[0] - d.f_82481_ * at[2], s.feet.f_82480_, s.feet.f_82481_ + d.f_82481_
+                * at[0] + d.f_82479_ * at[2]);
+            double far = Math.sqrt(Math.pow(eye.f_82479_ - ground.f_82479_, 2) + Math.pow(eye.f_82481_ - ground.f_82481_, 2));
+            double ramp = Math.min(1.0, (t - AwakenedRules.DEMISE_DIVE) / 4.0) * Math.min(1.0, (AwakenedRules.DEMISE_BEAM_END - t) / 4.0);
+            most = Math.max(most, SHAKE_MOST * Math.max(0.0, 1.0 - far / SHAKE_REACH) * ramp);
+        }
+        if (most < 0.01) {
+            return;
+        }
+        double time = clock() + partial;
+        // two uneven waves and a flicker on each axis: never a steady wobble
+        double yaw = Math.sin(time * 2.3) * 0.6 + Math.sin(time * 5.7 + 1.3) * 0.4 + (FireMeshNoise.of(time * 3.1) - 0.5) * 0.6;
+        double pitch = Math.cos(time * 2.9 + 0.7) * 0.6 + Math.sin(time * 6.3) * 0.4 + (FireMeshNoise.of(time * 3.7 + 9.0) - 0.5) * 0.6;
+        event.setYaw((float) (event.getYaw() + yaw * most));
+        event.setPitch((float) (event.getPitch() + pitch * most));
+    }
+
+    /** A smooth noise in [0, 1] from a running value (a hash of its whole part eased into the next). */
+    static final class FireMeshNoise {
+        static double of(double v) {
+            long i = (long) Math.floor(v);
+            double f = v - i;
+            double a = hash(i);
+            double b = hash(i + 1);
+            double u = f * f * (3.0 - 2.0 * f);
+            return a + (b - a) * u;
+        }
+
+        static double hash(long i) {
+            long h = i * 0x9E3779B97F4A7C15L;
+            h ^= h >>> 31;
+            h *= 0xBF58476D1CE4E5B9L;
+            h ^= h >>> 29;
+            return (h >>> 11) / (double) (1L << 53);
+        }
     }
 
     /** One's own body held still through one's own cutscene (the look is the camera's). */

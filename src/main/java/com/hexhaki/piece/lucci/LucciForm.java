@@ -16,8 +16,9 @@ import com.hexhaki.piece.dragon.DragonPose;
 /**
  * The Neko Neko no Mi, Model: Leopard: its forms, the same on the server (server/LucciServer, LucciMoves) and on every client
  * (client/lucci/LucciFx). Three forms on one key: the human, the hybrid (assets/hexhaki/lucci/hybrid.sry) and the awakened form
- * (awakened.sry, the black flame ribbon of HexB1tDev's Idle_Ribbon project skinned to it); the change into the hybrid swells the body
- * out of the human, the awakening plays HexB1tDev's own transformation (awaken.sry), the way back shrinks the form into the human.
+ * (awakened.sry, the black flame ribbon of HexB1tDev's Idle_Ribbon project skinned to it). The change into the hybrid and the way back
+ * are made at once inside a cloud of white smoke that hides the body, never by swelling or shrinking it; the awakening plays HexB1tDev's
+ * own transformation (awaken.sry), the mane bursting into black fire as it roars, and the ribbon burns into being after it.
  * Here: the phases and their times, the scale, the clips by name with their lengths and the moments their blows land (read off the
  * clips' pose beats, not their ends: tools/lucci_bake.py and LucciTests check them against the models), and the pose: the gait
  * (idle, walk, run) crossfaded by speed and played as fast as the body goes, a move's clip laid over it, the head turned to the look.
@@ -101,15 +102,27 @@ public final class LucciForm {
     /** The form's height to its shoulders (blocks): where the chest is for the moves. */
     public static final double CHEST = 2.1;
 
+    /** The tick of a change its swap is made at: inside the cloud of smoke, once it hides the body whole. */
+    public static final float SWAP = 3.0F;
+
     /**
-     * How big the form is drawn {@code ticks} into {@code phase} (of {@link #SCALE}): swelling out of the human's size, eased, over the
-     * change, and shrinking back to it on the way back.
+     * Whether the form is drawn {@code ticks} into {@code phase}, 1 or 0: a form never swells or shrinks; it is swapped for the human (and
+     * back) at once, at {@link #SWAP}, inside the cloud of smoke the change bursts in.
      */
     public static float grow(int phase, float ticks) {
-        float human = 0.32F;
         return switch (phase) {
-            case SHIFT -> human + (1.0F - human) * ease(ticks / SHIFT_TICKS);
-            case REVERT_HYBRID, REVERT_AWAKENED -> 1.0F - (1.0F - human) * ease(ticks / REVERT_TICKS);
+            case SHIFT -> ticks >= SWAP ? 1.0F : 0.0F;
+            case REVERT_HYBRID, REVERT_AWAKENED -> ticks < SWAP ? 1.0F : 0.0F;
+            case HUMAN -> 0.0F;
+            default -> 1.0F;
+        };
+    }
+
+    /** How far the camera has drawn back for the form {@code ticks} into {@code phase} (0 the human's, 1 the form's): eased, never a jump. */
+    public static float camera(int phase, float ticks) {
+        return switch (phase) {
+            case SHIFT -> ease(ticks / SHIFT_TICKS);
+            case REVERT_HYBRID, REVERT_AWAKENED -> 1.0F - ease(ticks / REVERT_TICKS);
             case HUMAN -> 0.0F;
             default -> 1.0F;
         };
@@ -117,12 +130,7 @@ public final class LucciForm {
 
     /** Whether the human is hidden {@code ticks} into {@code phase} (the form drawn instead). */
     public static boolean humanHidden(int phase, float ticks) {
-        return switch (phase) {
-            case SHIFT -> ticks >= 2.0F;
-            case REVERT_HYBRID, REVERT_AWAKENED -> ticks < REVERT_TICKS - 2.0F;
-            case HUMAN -> false;
-            default -> true;
-        };
+        return grow(phase, ticks) > 0.5F;
     }
 
     static float ease(float u) {
@@ -338,25 +346,51 @@ public final class LucciForm {
         pose.bend(neck, down * 0.35F, 1.0F, 0.0F, 0.0F);
         pose.bend(head, side * 0.45F, 0.0F, 1.0F, 0.0F);
         pose.bend(head, down * 0.5F, 1.0F, 0.0F, 0.0F);
-        int armature = m.bone(ARMATURE);
-        if (armature >= 0) {
-            float r = Math.max(0.0F, Math.min(1.0F, mo.ribbon));
-            float s = r < 0.001F ? 0.0F : ease(r);
-            pose.s[armature * 3] = s;
-            pose.s[armature * 3 + 1] = s;
-            pose.s[armature * 3 + 2] = s;
-        }
-        pose.solve();
+        pose.solve(); // the ribbon is never scaled: client/lucci/LucciFx reveals it along its length as it manifests (Motion.ribbon)
     }
 
     /**
-     * The black flame ribbon's presence a tick on (HexB1tDev's ribbon, modelled with the awakened form: always part of it): it unrolls
-     * over {@link #RIBBON_GROW} as the awakened form stands, and goes over {@link #RIBBON_FADE} as it leaves.
+     * The black flame ribbon's presence a tick on (HexB1tDev's ribbon, modelled with the awakened form: always part of it): it flares up
+     * out of nowhere as black fire along its whole shape and takes form inside the flames over {@link #RIBBON_GROW} as the awakened form
+     * stands, burning on after like the mane, and goes over {@link #RIBBON_FADE} as it leaves.
      */
-    public static final float RIBBON_GROW = 10.0F;
+    public static final float RIBBON_GROW = 30.0F;
     public static final float RIBBON_FADE = 8.0F;
 
     public static float ribbon(float presence, boolean awakened) {
         return awakened ? Math.min(1.0F, presence + 1.0F / RIBBON_GROW) : Math.max(0.0F, presence - 1.0F / RIBBON_FADE);
+    }
+
+    /** The ribbon's quads in the order it burns into being, by model and part. */
+    private static final java.util.Map<DragonModel, float[][]> REVEAL = new java.util.IdentityHashMap<>();
+
+    /**
+     * When each ribbon quad takes shape as the ribbon manifests (0 to 1), by part (null for a part that is not the ribbon's): the ribbon is
+     * fire, not cloth, so it never grows out of anywhere; it flares up along its whole shape at once and its pieces take form inside the
+     * flames in no order, each drawn once the ribbon's presence passes its own moment.
+     */
+    public static synchronized float[][] ribbonReveal(DragonModel m) {
+        float[][] r = REVEAL.get(m);
+        if (r != null) {
+            return r;
+        }
+        r = new float[m.parts.length][];
+        for (int i = 0; i < m.parts.length; i++) {
+            DragonModel.Part part = m.parts[i];
+            if (!part.name.startsWith("ribbon:")) {
+                continue;
+            }
+            int quads = part.quads.length / 4;
+            r[i] = new float[quads];
+            for (int q = 0; q < quads; q++) {
+                int h = (i * 7919 + q * 104729) * 0x9E3779B1;
+                h ^= h >>> 15;
+                h *= 0x2C1B3C6D;
+                h ^= h >>> 12;
+                r[i][q] = 0.05F + 0.9F * ((h & 0xFFFFFF) / (float) 0x1000000);
+            }
+        }
+        REVEAL.put(m, r);
+        return r;
     }
 }

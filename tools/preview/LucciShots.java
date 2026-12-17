@@ -76,16 +76,15 @@ public final class LucciShots {
             case "wall" -> AwakenedArt.wall(sink, -ex, 1.0 - ey, 3.0 - ez, age, 23);
             case "kick" -> AwakenedArt.kick(sink, -ex, 1.4 - ey, 1.2 - ez, 0, 0, 1, age, 24);
             case "bolt" -> {
+                // Sonic Kick: Storm Leg's blade of air, bigger, {@code age} ticks into its flight
                 double z = 1.5 + AwakenedRules.SONIC_SPEED * age;
-                AwakenedArt.bolt(sink, -ex, 1.6 - ey, z - ez, 0, 0, 1, age, 0.0, 25);
-                for (int k = 0; k <= (int) age; k++) {
-                    AwakenedArt.puff(sink, -ex, 1.6 - ey, 1.5 + AwakenedRules.SONIC_SPEED * k - ez, age - k, 60 + k);
-                }
+                com.hexhaki.piece.sixpowers.SixArt.yoru(sink, -ex, 1.4 - ey, z - ez, 0, 0, 1, 1, 0, 0, AwakenedRules.SONIC_WIDTH, age, 0.0, false, 25);
             }
             case "blast" -> AwakenedArt.blast(sink, -ex, 1.4 - ey, 3.0 - ez, AwakenedRules.SONIC_RADIUS, age, 26);
             case "dash" -> AwakenedArt.dash(sink, -ex, 1.6 - ey, -9.0 - ez, -ex, 1.6 - ey, -0.5 - ez, age, 27);
             case "flash" -> AwakenedArt.flash(sink, -ex, 1.5 - ey, 1.7 - ez, 0, 0, 1, 1.4, age, 28);
             case "star" -> AwakenedArt.starburst(sink, -ex, 1.2 - ey, 2.0 - ez, age, 29);
+            case "claw" -> AwakenedArt.claw(sink, -ex, 1.4 - ey, 2.0 - ez, 0, 0, 1, move.length > 2 ? Double.parseDouble(move[2]) : 1.0, age, 31);
             case "launch" -> DemiseArt.launch(sink, -ex, 1.4 - ey, 2.0 - ez, age, 30);
             case "hit" -> DemiseArt.hit(sink, -ex, 1.2 - ey, -ez, 0.7, 0, 0.7, age, 31 + (int) (move.length > 2 ? Double.parseDouble(move[2]) : 0));
             case "step" -> {
@@ -95,6 +94,80 @@ public final class LucciShots {
             case "impact" -> DemiseArt.impact(sink, -ex, -ey, 2.0 - ez, age, 34);
             case "finale" -> DemiseArt.finale(sink, -ex, -ey, 2.0 - ez, age, 35);
             case "scene" -> scene(sink, ex, ey, ez, seconds * 20.0);
+            case "smoke" -> com.hexhaki.piece.lucci.LeopardInk.smoke(sink, -ex, -ey, -ez, move.length > 2 ? Double.parseDouble(move[2]) : 3.1,
+                age, 7);
+            case "ribbonfire" -> {
+                // the black fire along the ribbon, at points spread over it as client/lucci/LucciFx.front takes them
+                com.hexhaki.piece.dragon.DragonModel m = LucciPreview.lastModel;
+                double[] pts = new double[26 * 3];
+                int n = 0;
+                for (int i = 0; i < m.parts.length && n < 26; i++) {
+                    com.hexhaki.piece.dragon.DragonModel.Part part = m.parts[i];
+                    if (!part.name.startsWith("ribbon:")) {
+                        continue;
+                    }
+                    float[] pos = new float[part.vertices() * 3];
+                    float[] nrm = new float[part.vertices() * 3];
+                    LucciPreview.lastPose.skin(part, pos, nrm);
+                    int quads = part.quads.length / 4;
+                    int every = Math.max(1, quads / 4);
+                    for (int q = every / 2; q < quads && n < 26; q += every) {
+                        float x = 0;
+                        float y = 0;
+                        float z = 0;
+                        for (int c = 0; c < 4; c++) {
+                            int k = part.quads[q * 4 + c];
+                            x += pos[k * 3] * 0.25F;
+                            y += pos[k * 3 + 1] * 0.25F;
+                            z += pos[k * 3 + 2] * 0.25F;
+                        }
+                        double[] w = LucciPreview.place(x, y, z);
+                        pts[n * 3] = w[0] - ex;
+                        pts[n * 3 + 1] = w[1] - ey;
+                        pts[n * 3 + 2] = w[2] - ez;
+                        n++;
+                    }
+                }
+                com.hexhaki.piece.blackleg.LegFire.flames(sink, pts, n, 0.2, age, seconds * 20.0, com.hexhaki.piece.blackleg.LegFire.BLACK, 0.45,
+                    0xA27CF2, 12);
+            }
+            case "flametest" -> {
+                // the fire on a ring of anchors: {@code age} the heat, the third part 0 red (Diable Jambe), 1 black, 2 blue
+                int kind = move.length > 2 ? Integer.parseInt(move[2]) : 0;
+                double[] pts = new double[8 * 3];
+                for (int i = 0; i < 8; i++) {
+                    pts[i * 3] = Math.cos(i * 0.785) * 0.6 - ex;
+                    pts[i * 3 + 1] = 1.0 + (i % 3) * 0.3 - ey;
+                    pts[i * 3 + 2] = 2.0 + Math.sin(i * 0.785) * 0.6 - ez;
+                }
+                int[] pal = kind == 1 ? com.hexhaki.piece.blackleg.LegFire.BLACK : kind == 2 ? com.hexhaki.piece.blackleg.LegFire.IFRIT
+                    : com.hexhaki.piece.dragon.FireMesh.BAND;
+                com.hexhaki.piece.blackleg.LegFire.flames(sink, pts, 8, 0.28, 1.0, seconds * 20.0, pal, age, 0xA27CF2, 3);
+            }
+            case "legfire" -> {
+                com.hexhaki.piece.blackleg.LegFire.leg(sink, -ex, 1.2 - ey, 2.0 - ez, -ex, 0.2 - ey, 2.3 - ez, 0, 0, 0, 1.0, seconds * 20.0,
+                    false, 3);
+            }
+            case "mane" -> {
+                // the black fire on the mane at {@code age} power (the transformation's bones carry "aw_")
+                String[] mane = {"swept_mane", "crown_center_flare", "crown_left_flare", "crown_right_flare", "nape_flame", "nape_left",
+                    "nape_right", "spine_flame", "mid_tongue", "shoulder_tongue", "rising_tongue"};
+                String prefix = LucciPreview.lastModel.bone("aw_head") >= 0 ? "aw_" : "";
+                double[] pts = new double[mane.length * 3];
+                int n = 0;
+                for (String b : mane) {
+                    if (LucciPreview.lastModel.bone(prefix + b) < 0) {
+                        continue;
+                    }
+                    double[] o = LucciPreview.bone(prefix + b);
+                    pts[n * 3] = o[0] - ex;
+                    pts[n * 3 + 1] = o[1] - ey;
+                    pts[n * 3 + 2] = o[2] - ez;
+                    n++;
+                }
+                com.hexhaki.piece.blackleg.LegFire.flames(sink, pts, n, 0.28, age, seconds * 20.0, com.hexhaki.piece.blackleg.LegFire.BLACK, 0.45,
+                    0xA27CF2, 5);
+            }
             case "trail" -> {
                 // the limbs' last ticks, as client/lucci/LucciFx keeps them
                 String clip = move.length > 2 ? move[2] : "b_heavens_demise";

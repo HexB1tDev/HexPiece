@@ -192,6 +192,10 @@ public final class LucciServer {
             boolean going = phase == LucciForm.SHIFT || phase == LucciForm.AWAKENING;
             ItoMoves.sound(player, feet, FightSounds.SHAVE, 0.9F, going ? 0.75F : 1.1F);
             ItoMoves.sound(player, feet, FightSounds.WHOOSH_HEAVY, 0.8F, phase == LucciForm.AWAKENING ? 0.55F : 0.8F);
+            if (phase == LucciForm.AWAKENING) {
+                // the awakening's roar, the black mane bursting into fire with it (client/lucci/LucciFx)
+                ItoMoves.sound(player, feet.m_82520_(0.0, 2.5, 0.0), "piece.wild.sunmane.warn", 2.0F, 0.72F);
+            }
             ItoMoves.lightning(player, feet.m_82520_(0.0, 1.5, 0.0)); // the Conqueror's lightning off the change (Haki, Ryou)
         }
     }

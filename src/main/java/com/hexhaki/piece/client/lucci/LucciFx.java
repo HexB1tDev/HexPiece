@@ -106,7 +106,23 @@ public final class LucciFx {
         final float[][][] nrm = new float[3][][];
         /** The form's last place (world, absolute), for a ghost left where it slips from. */
         float[] lastPlace;
+        /** The black fire on the mane and along the ribbon (world points, how many, how strong). */
+        final double[] mane = new double[MANE.length * 3];
+        int maneCount;
+        float manePower;
+        final double[] front = new double[FRONT * 3];
+        int frontCount;
+        float frontPower;
     }
+
+    /** The mane's bones (the awakened form's; the transformation's own carry "aw_" before them), where the black fire burns. */
+    static final String[] MANE = {"swept_mane", "crown_center_flare", "crown_left_flare", "crown_right_flare", "nape_flame", "nape_left",
+        "nape_right", "spine_flame", "mid_tongue", "shoulder_tongue", "rising_tongue"};
+    /** The most points along the ribbon its black fire burns at. */
+    static final int FRONT = 26;
+    /** The awakening's roar: the tick of the transformation the mane bursts into black fire at (its black mane coming in). */
+    static final float ROAR = 26.0F;
+    static final List<Puff> CLOUDS = new ArrayList<>();
 
     record Puff(Vec3 at, double radius, long born, int seed) {
     }
@@ -306,7 +322,13 @@ public final class LucciFx {
             entity.m_6210_();
         }
         if (m.bx() > 0.5F) {
-            add(PUFFS, new Puff(at, phase == LucciForm.AWAKENING ? 1.9 : 1.4, clock, ++seeds));
+            if (phase == LucciForm.AWAKENING) {
+                add(PUFFS, new Puff(at, 1.9, clock, ++seeds));
+            } else {
+                // the change made inside a cloud of white smoke that hides the body whole (never a body swelling or shrinking)
+                boolean big = phase == LucciForm.REVERT_AWAKENED;
+                add(CLOUDS, new Puff(at, big ? LucciRules.AWAKENED_HEIGHT : 3.1, clock, ++seeds));
+            }
         }
         if (self) {
             if (phase == LucciForm.SHIFT && m.ticks() == 0 && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON) {
@@ -361,6 +383,11 @@ public final class LucciFx {
         if (level == null) {
             return;
         }
+        Minecraft minecraft = Minecraft.m_91087_();
+        if (selfPhase() != LucciForm.HUMAN && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON) {
+            // the forms are only ever seen from outside: the view key skips first person while one is out
+            minecraft.f_91066_.m_92157_(CameraType.THIRD_PERSON_BACK);
+        }
         Iterator<Map.Entry<Integer, Entry>> it = ENTRIES.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<Integer, Entry> en = it.next();
@@ -388,6 +415,7 @@ public final class LucciFx {
         }
         AwakenedFx.tick();
         PUFFS.removeIf(p -> clock - p.born() > UshiArt.PUFF_LIFE);
+        CLOUDS.removeIf(p -> clock - p.born() > com.hexhaki.piece.lucci.LeopardInk.SMOKE_LIFE);
         RINGS.removeIf(p -> clock - p.born() > UshiArt.RING_LIFE);
         LAUNCHES.removeIf(p -> clock - p.born() > UshiArt.PRESSURE_LIFE);
         DUSTS.removeIf(p -> clock - p.born() > UshiArt.DASH_LIFE);
@@ -525,6 +553,8 @@ public final class LucciFx {
         DragonModel m = model(which);
         float grow = LucciForm.grow(e.phase, t);
         if (m == null || grow < 0.02F) {
+            e.manePower = 0.0F;
+            e.frontCount = 0;
             return;
         }
         if (e.poses[which] == null) {
@@ -599,19 +629,113 @@ public final class LucciFx {
                 1.0F, 1.0F);
         }
         buffers.m_109912_(RenderType.m_110458_(ATLAS));
+        e.frontCount = 0;
         if (ribbon > 0.001F) {
+            // the ribbon is fire: it flares up along its whole shape out of nowhere and takes form inside the flames, burning on after
+            float[][] reveal = LucciForm.ribbonReveal(m);
+            e.frontPower = ribbon < 0.999F ? Math.min(1.0F, ribbon * 4.0F) : 0.6F;
             VertexConsumer rib = buffers.m_6299_(RenderType.m_110458_(RIBBON));
             for (int i = 0; i < m.parts.length; i++) {
                 DragonModel.Part part = m.parts[i];
                 if (part.name.startsWith("ribbon:")) {
                     pose.skin(part, e.pos[which][i], e.nrm[which][i]);
-                    emit(rib, part, e.pos[which][i], e.nrm[which][i], mat, nm, light, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
+                    emitUpTo(rib, part, e.pos[which][i], e.nrm[which][i], mat, nm, light, overlay, reveal[i], ribbon);
+                    front(e, part, e.pos[which][i]);
                 }
             }
             buffers.m_109912_(RenderType.m_110458_(RIBBON));
         }
+        mane(e, m, pose, which, t);
         if (awakened) {
             AwakenedFx.sample(player.m_19879_(), m, pose, e.lastPlace); // the limbs' places, for the cutscenes' trails and rings
+        }
+    }
+
+    /**
+     * The black fire on the mane {@code t} ticks into the phase: none until the awakening's roar, bursting at once to its full height at
+     * {@link #ROAR}, settling into a lower burn that stays with the awakened form; the mane's bones' places kept for the effects pass.
+     */
+    static void mane(Entry e, DragonModel m, DragonPose pose, int which, float t) {
+        float power = 0.0F;
+        if (e.phase == LucciForm.AWAKENING) {
+            power = t < ROAR ? 0.0F : Math.min(1.0F, (t - ROAR) / 2.0F);
+        } else if (e.phase == LucciForm.AWAKENED) {
+            power = 1.0F - 0.6F * Math.min(1.0F, t / 40.0F);
+        } else if (e.phase == LucciForm.REVERT_AWAKENED) {
+            power = Math.max(0.0F, 0.4F * (1.0F - t / LucciForm.SWAP));
+        }
+        e.manePower = power;
+        e.maneCount = 0;
+        if (power <= 0.02F || e.lastPlace == null) {
+            return;
+        }
+        String prefix = which == LucciForm.MODEL_AWAKEN ? "aw_" : "";
+        float[] o = new float[3];
+        for (String name : MANE) {
+            int b = m.bone(prefix + name);
+            if (b < 0) {
+                continue;
+            }
+            pose.origin(b, o);
+            double[] w = apply(e.lastPlace, o[0], o[1], o[2]);
+            e.mane[e.maneCount * 3] = w[0];
+            e.mane[e.maneCount * 3 + 1] = w[1];
+            e.mane[e.maneCount * 3 + 2] = w[2];
+            e.maneCount++;
+        }
+    }
+
+    /** A part's quads that have manifested ({@code reveal} at or under {@code upTo}), drawn as {@link #emit} draws them all. */
+    static void emitUpTo(VertexConsumer out, DragonModel.Part part, float[] pos, float[] nrm, float[] m, float[] n, int light, int overlay,
+                         float[] reveal, float upTo) {
+        if (reveal == null || upTo >= 0.999F) {
+            emit(out, part, pos, nrm, m, n, light, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
+            return;
+        }
+        int[] q = part.quads;
+        float[] uv = part.uv;
+        for (int i = 0; i + 3 < q.length; i += 4) {
+            if (reveal[i / 4] > upTo) {
+                continue;
+            }
+            for (int c = 0; c < 4; c++) {
+                int k = q[i + c];
+                float x = pos[k * 3];
+                float y = pos[k * 3 + 1];
+                float z = pos[k * 3 + 2];
+                float nx = nrm == null ? 0.0F : nrm[k * 3];
+                float ny = nrm == null ? 1.0F : nrm[k * 3 + 1];
+                float nz = nrm == null ? 0.0F : nrm[k * 3 + 2];
+                out.m_5954_(m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7], m[8] * x + m[9] * y + m[10] * z
+                    + m[11], 1.0F, 1.0F, 1.0F, 1.0F, uv[k * 2], uv[k * 2 + 1], overlay, light, n[0] * nx + n[1] * ny + n[2] * nz, n[3] * nx
+                    + n[4] * ny + n[5] * nz, n[6] * nx + n[7] * ny + n[8] * nz);
+            }
+        }
+    }
+
+    /** Points spread along the ribbon (a few of each part's quads' middles, world) for the black fire burning along it. */
+    static void front(Entry e, DragonModel.Part part, float[] pos) {
+        if (e.lastPlace == null) {
+            return;
+        }
+        int[] q = part.quads;
+        int quads = q.length / 4;
+        int every = Math.max(1, quads / 4);
+        for (int n = every / 2; n < quads && e.frontCount < FRONT; n += every) {
+            float x = 0.0F;
+            float y = 0.0F;
+            float z = 0.0F;
+            for (int c = 0; c < 4; c++) {
+                int k = q[n * 4 + c];
+                x += pos[k * 3] * 0.25F;
+                y += pos[k * 3 + 1] * 0.25F;
+                z += pos[k * 3 + 2] * 0.25F;
+            }
+            double[] w = apply(e.lastPlace, x, y, z);
+            e.front[e.frontCount * 3] = w[0];
+            e.front[e.frontCount * 3 + 1] = w[1];
+            e.front[e.frontCount * 3 + 2] = w[2];
+            e.frontCount++;
         }
     }
 
@@ -745,7 +869,7 @@ public final class LucciFx {
         if (e == null || type == CameraType.FIRST_PERSON) {
             return null;
         }
-        float grown = Math.max(0.0F, Math.min(1.0F, (LucciForm.grow(e.phase, ticks(e, partial)) - 0.32F) / 0.68F));
+        float grown = LucciForm.camera(e.phase, ticks(e, partial));
         double most = LucciForm.awakened(e.phase) || e.phase == LucciForm.AWAKENING || e.phase == LucciForm.REVERT_AWAKENED ? BACK_AWAKENED
             : BACK_HYBRID;
         Vec3 eye = entity.m_20299_(partial);
@@ -763,6 +887,7 @@ public final class LucciFx {
         ENTRIES.clear();
         LucciBodies.clear();
         PUFFS.clear();
+        CLOUDS.clear();
         RINGS.clear();
         LAUNCHES.clear();
         DUSTS.clear();
@@ -795,7 +920,7 @@ public final class LucciFx {
     static final Writer SINK = new Writer();
 
     static boolean empty() {
-        if (!(PUFFS.isEmpty() && RINGS.isEmpty() && LAUNCHES.isEmpty() && DUSTS.isEmpty() && CUTS.isEmpty() && SLIPS.isEmpty()
+        if (!(PUFFS.isEmpty() && CLOUDS.isEmpty() && RINGS.isEmpty() && LAUNCHES.isEmpty() && DUSTS.isEmpty() && CUTS.isEmpty() && SLIPS.isEmpty()
             && CONES.isEmpty() && STOMPS.isEmpty() && BLADES.isEmpty())) {
             return false;
         }
@@ -829,6 +954,17 @@ public final class LucciFx {
         SINK.buffer = null;
     }
 
+    /** World points (x, y, z each) made eye-relative. */
+    static double[] relative(double[] world, int count, double cx, double cy, double cz) {
+        double[] out = new double[count * 3];
+        for (int i = 0; i < count; i++) {
+            out[i * 3] = world[i * 3] - cx;
+            out[i * 3 + 1] = world[i * 3 + 1] - cy;
+            out[i * 3 + 2] = world[i * 3 + 2] - cz;
+        }
+        return out;
+    }
+
     static boolean far(Vec3 at, Vec3 cam) {
         return at.m_82557_(cam) > FAR * FAR;
     }
@@ -840,6 +976,24 @@ public final class LucciFx {
         for (Puff p : PUFFS) {
             if (!far(p.at(), cam)) {
                 UshiArt.puff(SINK, p.at().f_82479_ - cx, p.at().f_82480_ - cy, p.at().f_82481_ - cz, p.radius(), clock - p.born() + partial, p.seed());
+            }
+        }
+        for (Puff p : CLOUDS) {
+            if (!far(p.at(), cam)) {
+                com.hexhaki.piece.lucci.LeopardInk.smoke(SINK, p.at().f_82479_ - cx, p.at().f_82480_ - cy, p.at().f_82481_ - cz, p.radius(),
+                    clock - p.born() + partial, p.seed());
+            }
+        }
+        // the black fire on the awakened mane, and at the ribbon's edge as it burns into being (Diable Jambe's fire, in black)
+        for (Map.Entry<Integer, Entry> en : ENTRIES.entrySet()) {
+            Entry e = en.getValue();
+            if (e.manePower > 0.02F && e.maneCount > 0) {
+                com.hexhaki.piece.blackleg.LegFire.flames(SINK, relative(e.mane, e.maneCount, cx, cy, cz), e.maneCount, 0.2, e.manePower,
+                    clock + partial, com.hexhaki.piece.blackleg.LegFire.BLACK, 0.35, 0xA27CF2, en.getKey());
+            }
+            if (e.frontCount > 0 && e.frontPower > 0.02F) {
+                com.hexhaki.piece.blackleg.LegFire.flames(SINK, relative(e.front, e.frontCount, cx, cy, cz), e.frontCount, 0.15, e.frontPower,
+                    clock + partial, com.hexhaki.piece.blackleg.LegFire.BLACK, 0.35, 0xA27CF2, en.getKey() + 7);
             }
         }
         for (Ring r : RINGS) {
