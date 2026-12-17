@@ -393,6 +393,9 @@ public final class SupaMoves {
         final double scale;
         final float damage;
         final Set<Integer> struck = new HashSet<>();
+        /** Its flight in the clashes (THE WILL OF BATTLE): a flying blade meets other projectiles and coated blows where they touch. */
+        final ClashFlights.Flight clash;
+        float power = 1.0F;
 
         Slash(ServerPlayer user, ServerLevel level, Vec3 at, Vec3 step, int left, int seed, double scale, float damage) {
             this.user = user;
@@ -403,6 +406,8 @@ public final class SupaMoves {
             this.seed = seed;
             this.scale = scale;
             this.damage = damage;
+            this.clash = ClashFlights.shot(user, false, null, com.hexhaki.piece.clash.ClashRules.Kind.BLADE, com.hexhaki.piece.clash.Attack.Look.STEEL,
+                step.m_82553_() * left, SLASH_REACH * scale, 0.0, damage, scale > 1.2, at, step, 0.6 * scale);
         }
 
         @Override
@@ -414,18 +419,32 @@ public final class SupaMoves {
         public boolean tick(long now) {
             if (left-- <= 0 || !user.m_6084_()) {
                 fx(user, SLASH_END, seed, at, step, 0, scale, 0);
+                ClashFlights.close(clash);
                 return true;
             }
             Vec3 to = at.m_82549_(step);
+            ClashFlights.Met met = ClashFlights.sweep(clash, at, to);
+            if (met != null && met.stopped()) {
+                // met and spent in the clash: it breaks where they met, harming no one
+                fx(user, SLASH_END, seed, met.at(), step, 1, scale, 0);
+                fx(user, SPARK, ++seeds, met.at(), step.m_82490_(-1.0).m_82541_(), 1.0, 0, 0);
+                ConquerorAura.exploded(user, level, met.at(), 1.2);
+                ClashFlights.close(clash);
+                return true;
+            }
+            if (met != null) {
+                power = (float) met.left();
+            }
             BlockHitResult block = level.m_45547_(new ClipContext(at, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user));
             Vec3 end = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : to;
             ShipStrikes.line(user, at, end, SLASH_REACH * scale, damage); // 5.4.0: the flying blade through a hull
             for (LivingEntity body : PikaMoves.crossed(user, at, end, SLASH_REACH * scale)) {
                 if (struck.add(body.m_19879_())) {
-                    cut(user, body, damage, step.m_82541_().m_82490_(0.5 + 0.2 * scale).m_82520_(0, 0.15, 0));
+                    cut(user, body, damage * power, step.m_82541_().m_82490_(0.5 + 0.2 * scale).m_82520_(0, 0.15, 0));
                 }
             }
             if (end != to) {
+                ClashFlights.close(clash);
                 fx(user, SLASH_END, seed, end, step, 1, scale, 0);
                 fx(user, SPARK, ++seeds, end, step.m_82490_(-1.0).m_82541_(), 1.0, 0, 0);
                 sounds(user, end, SupaSounds.RIP, 0.9F, 1.0F, 1, 4);

@@ -425,6 +425,8 @@ public final class IronFist {
         final double charge;
         final long until;
         final int seed;
+        /** Its flight in the clashes (THE WILL OF BATTLE): the cannonball fist meets other projectiles and coated blows where they touch. */
+        final ClashFlights.Flight clash;
 
         Ball(ServerLevel level, ServerPlayer owner, Vec3 at, Vec3 step, double charge, long until, int seed) {
             this.level = level;
@@ -434,6 +436,10 @@ public final class IronFist {
             this.charge = charge;
             this.until = until;
             this.seed = seed;
+            this.clash = ClashFlights.shot(owner, true, charge > 0.6 ? com.hexhaki.piece.clash.Attack.Weight.HEAVY
+                : com.hexhaki.piece.clash.Attack.Weight.SIGNATURE, com.hexhaki.piece.clash.ClashRules.Kind.FIST,
+                com.hexhaki.piece.clash.Attack.Look.PLAIN, step.m_82553_() * Math.max(1L, until - level.m_46467_()), IronMove.METEOR_RADIUS, charge,
+                10.0 + 12.0 * charge, charge > 0.6, at, step, 0.0);
         }
 
         @Override
@@ -444,9 +450,18 @@ public final class IronFist {
         @Override
         public boolean tick(long now) {
             if (!this.owner.m_6084_()) {
+                ClashFlights.close(this.clash);
                 return true;
             }
             Vec3 next = this.at.m_82549_(this.step);
+            ClashFlights.Met met = ClashFlights.sweep(this.clash, this.at, next);
+            if (met != null && met.stopped()) {
+                // met and spent in the clash: it breaks up where they met, harming no one
+                fx(this.owner, BALL_END, this.seed, met.at(), this.step.m_82541_(), 0, this.charge * 0.4, 1.0, 0);
+                ConquerorAura.exploded(this.owner, this.level, met.at(), 1.5);
+                ClashFlights.close(this.clash);
+                return true;
+            }
             double r = IronMove.METEOR_RADIUS;
             Vec3 u = this.step.m_82541_();
             double len = this.step.m_82553_();
@@ -473,6 +488,7 @@ public final class IronFist {
         }
 
         void burst(Vec3 where) {
+            ClashFlights.close(this.clash);
             double blast = IronMove.meteorBlast(this.charge);
             ServerPlayer player = this.owner;
             fx(player, BALL_END, this.seed, where, this.step.m_82541_(), 0, this.charge, blast, 0);

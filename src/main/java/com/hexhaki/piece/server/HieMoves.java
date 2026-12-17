@@ -381,17 +381,34 @@ public final class HieMoves {
         int seed = ++seeds;
         fx(player, SPEAR, seed, from, step, 0, 0, slot, HieArt.SPEAR_LENGTH, flight);
         Vec3 dir = way;
+        // a clashable spear (THE WILL OF BATTLE): it meets other projectiles and coated blows where they touch (server/ClashFlights)
+        ClashFlights.Flight clash = ClashFlights.shot(player, false, com.hexhaki.piece.clash.Attack.Weight.QUICK,
+            com.hexhaki.piece.clash.ClashRules.Kind.BLADE, com.hexhaki.piece.clash.Attack.Look.ICE, SPEAR_RANGE, 0.5, 0.0, damage, false, from,
+            step, 0.0);
         LIVE.add(new UoMoves.Live() {
             int age;
             Vec3 at = from;
+            float left = 1.0F;
 
             @Override
             public boolean tick(long now) {
                 this.age++;
                 if (!player.m_6084_() || this.age > flight) {
+                    ClashFlights.close(clash);
                     return true;
                 }
                 Vec3 to = this.at.m_82549_(step);
+                ClashFlights.Met met = ClashFlights.sweep(clash, this.at, to);
+                if (met != null && met.stopped()) {
+                    // met and spent in the clash: it shatters where they met, harming no one
+                    burst(player, met.at(), 0.8, 0.2, seed);
+                    ConquerorAura.exploded(player, level, met.at(), 1.0);
+                    ClashFlights.close(clash);
+                    return true;
+                }
+                if (met != null) {
+                    this.left = (float) met.left();
+                }
                 BlockHitResult wall = level.m_45547_(new ClipContext(this.at, to.m_82549_(dir.m_82490_(HieArt.SPEAR_LENGTH * 0.5)),
                     ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
                 Vec3 end = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_() : to;
@@ -409,9 +426,10 @@ public final class HieMoves {
                     }
                 }
                 if (first != null) {
+                    ClashFlights.close(clash);
                     Vec3 struck = StyleCombat.middle(first);
                     cold(player, first, 1);
-                    PikaMoves.hit(player, first, damage, dir.m_82490_(0.4).m_82520_(0, 0.15, 0), false);
+                    PikaMoves.hit(player, first, damage * this.left, dir.m_82490_(0.4).m_82520_(0, 0.15, 0), false);
                     burst(player, struck, 0.9, 0.3, seed);
                     ConquerorAura.exploded(player, level, struck, 1.2);
                     sound(player, struck, HieSounds.HIT, 0.9F, 1.0F + level.m_213780_().m_188501_() * 0.2F);
@@ -421,6 +439,7 @@ public final class HieMoves {
                     ShipStrikes.sphere(player, end, 0.9, damage);
                 }
                 if (wall.m_6662_() == HitResult.Type.BLOCK || hull != null) {
+                    ClashFlights.close(clash);
                     burst(player, end, 0.8, 0.2, seed);
                     sound(player, end, HieSounds.HIT, 0.6F, 1.2F);
                     return true;

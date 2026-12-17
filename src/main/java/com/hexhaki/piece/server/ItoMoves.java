@@ -569,6 +569,9 @@ public final class ItoMoves {
         int left;
         final int seed;
         final Set<Integer> struck = new HashSet<>();
+        /** Its flight in the clashes (THE WILL OF BATTLE): a string bullet meets other projectiles and coated blows where they touch. */
+        final ClashFlights.Flight clash;
+        float power = 1.0F;
 
         Bullet(ServerPlayer user, ServerLevel level, Vec3 at, Vec3 step, int left, int seed) {
             this.user = user;
@@ -577,6 +580,8 @@ public final class ItoMoves {
             this.step = step;
             this.left = left;
             this.seed = seed;
+            this.clash = ClashFlights.shot(user, false, com.hexhaki.piece.clash.Attack.Weight.QUICK, com.hexhaki.piece.clash.ClashRules.Kind.BLADE,
+                com.hexhaki.piece.clash.Attack.Look.STRING, BULLET_RANGE, BULLET_REACH + 0.1, 0.0, 4.0, false, at, step, 0.0);
         }
 
         @Override
@@ -587,9 +592,21 @@ public final class ItoMoves {
         @Override
         public boolean tick(long now) {
             if (left-- <= 0 || !user.m_6084_()) {
+                ClashFlights.close(clash);
                 return true;
             }
             Vec3 to = at.m_82549_(step);
+            ClashFlights.Met met = ClashFlights.sweep(clash, at, to);
+            if (met != null && met.stopped()) {
+                // met and spent in the clash: it snaps where they met, harming no one
+                fx(user, HIT, seed, met.at(), step.m_82541_().m_82490_(-1.0), HIT_STRING, 1, 0.6, 0);
+                ConquerorAura.exploded(user, level, met.at(), 1.0);
+                ClashFlights.close(clash);
+                return true;
+            }
+            if (met != null) {
+                power = (float) met.left();
+            }
             BlockHitResult block = level.m_45547_(new ClipContext(at, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user));
             Vec3 end = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : to;
             Vec3 hull = ShipStrikes.hull(user, at, end, BULLET_REACH); // 5.4.0: it stops in a hull as in a wall
@@ -599,11 +616,12 @@ public final class ItoMoves {
             }
             for (LivingEntity body : PikaMoves.crossed(user, at, end, BULLET_REACH)) {
                 if (struck.add(body.m_19879_())) {
-                    cut(user, body, 4.0F, step.m_82541_().m_82490_(0.35).m_82520_(0, 0.05, 0));
+                    cut(user, body, 4.0F * power, step.m_82541_().m_82490_(0.35).m_82520_(0, 0.05, 0));
                 }
             }
             if (end != to) {
                 fx(user, HIT, seed, end, step.m_82541_().m_82490_(-1.0), HIT_STRING, 1, 0.6, 0);
+                ClashFlights.close(clash);
                 return true;
             }
             at = to;

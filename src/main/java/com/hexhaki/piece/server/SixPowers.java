@@ -222,6 +222,9 @@ public final class SixPowers {
         final Set<Integer> struck = new HashSet<>();
         final Set<Long> cut = new HashSet<>();
         int cuts;
+        /** Its flight in the clashes (THE WILL OF BATTLE): a flying slash of air that meets other projectiles and coated blows. */
+        final ClashFlights.Flight clash;
+        float left = 1.0F;
 
         Blade(ServerLevel level, ServerPlayer owner, Vec3 from, Vec3 d, double width, float damage, int flight, int cuts, int seed, long born) {
             this.level = level;
@@ -235,6 +238,9 @@ public final class SixPowers {
             this.cuts = cuts;
             this.seed = seed;
             this.born = born;
+            this.clash = ClashFlights.shot(owner, true, null, com.hexhaki.piece.clash.ClashRules.Kind.BLADE,
+                com.hexhaki.piece.clash.Attack.Look.AIR, Rankyaku.SPEED * flight, Math.min(1.8, 0.35 * width), 0.0, damage, false, from,
+                d.m_82490_(Rankyaku.SPEED), 0.0);
         }
 
         @Override
@@ -245,18 +251,35 @@ public final class SixPowers {
         @Override
         public boolean tick(long now) {
             if (!this.owner.m_6084_() || this.owner.m_213877_()) {
+                ClashFlights.close(this.clash);
                 return true;
             }
             long age = now - this.born;
             Vec3 at = this.from.m_82549_(this.d.m_82490_(Rankyaku.SPEED * age));
             double w = this.width * Rankyaku.open(age + 0.5);
+            ClashFlights.Met met = ClashFlights.sweep(this.clash, at, at.m_82549_(this.d.m_82490_(Rankyaku.SPEED)));
+            if (met != null && met.stopped()) {
+                // met and spent in the clash: it breaks up where they met, harming no one
+                ItoMoves.fx(this.owner, BLADE_END, this.seed, met.at(), this.d, 0, 0, 0, 0);
+                ConquerorAura.exploded(this.owner, this.level, met.at(), 1.2);
+                ClashFlights.close(this.clash);
+                return true;
+            }
+            if (met != null) {
+                this.left = (float) met.left();
+            }
             boolean spent = cutBlocks(at, w);
             strike(at, w);
             if (spent) {
                 ItoMoves.fx(this.owner, BLADE_END, this.seed, at, this.d, 0, 0, 0, 0);
+                ClashFlights.close(this.clash);
                 return true;
             }
-            return age >= this.flight;
+            if (age >= this.flight) {
+                ClashFlights.close(this.clash);
+                return true;
+            }
+            return false;
         }
 
         /** Cuts the blocks the blade's body sweeps through this tick (from {@code at} one tick's flight on); true once it is spent. */
@@ -317,7 +340,7 @@ public final class SixPowers {
                     continue;
                 }
                 this.struck.add(body.m_19879_());
-                if (IronFist.hit(this.owner, body, this.damage, this.d.m_82490_(0.9).m_82520_(0, 0.25, 0), 0)) {
+                if (IronFist.hit(this.owner, body, this.damage * this.left, this.d.m_82490_(0.9).m_82520_(0, 0.25, 0), 0)) {
                     ItoMoves.fx(this.owner, CUT, this.seed, m, this.d, 0, 0, 0, 0);
                     ItoMoves.sound(this.owner, m, "piece.supa.cut", 1.0F, 0.9F);
                     ItoMoves.lightning(this.owner, m);

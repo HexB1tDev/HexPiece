@@ -453,6 +453,8 @@ public final class MochiMoves {
         final Vec3 step;
         final long until;
         final int seed;
+        /** Its flight in the clashes (THE WILL OF BATTLE): it meets other projectiles and coated blows where they touch. */
+        final ClashFlights.Flight clash;
 
         Lance(ServerLevel level, ServerPlayer owner, Vec3 at, Vec3 step, long until, int seed) {
             this.level = level;
@@ -461,6 +463,9 @@ public final class MochiMoves {
             this.step = step;
             this.until = until;
             this.seed = seed;
+            this.clash = ClashFlights.shot(owner, false, com.hexhaki.piece.clash.Attack.Weight.SIGNATURE, com.hexhaki.piece.clash.ClashRules.Kind.FIST,
+                com.hexhaki.piece.clash.Attack.Look.MOCHI, step.m_82553_() * Math.max(1L, until - level.m_46467_()), MochiV2.LANCE_BALL + 0.4, 0.0,
+                LANCE_STRIKE_HURT + LANCE_BOOM_HURT, false, at, step, 0.0);
         }
 
         @Override
@@ -471,9 +476,18 @@ public final class MochiMoves {
         @Override
         public boolean tick(long now) {
             if (!this.owner.m_6084_()) {
+                ClashFlights.close(this.clash);
                 return true;
             }
             Vec3 next = this.at.m_82549_(this.step);
+            ClashFlights.Met met = ClashFlights.sweep(this.clash, this.at, next);
+            if (met != null && met.stopped()) {
+                // met and spent in the clash: the dough bursts where they met, harming no one
+                fx(this.owner, BOOM, this.seed, met.at(), Vec3.f_82478_, 0, 0, 1.0, 0);
+                ConquerorAura.exploded(this.owner, this.level, met.at(), 1.5);
+                ClashFlights.close(this.clash);
+                return true;
+            }
             BlockHitResult block = this.level.m_45547_(new ClipContext(this.at, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
             Vec3 end = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : next;
             Vec3 u = this.step.m_82541_();
@@ -486,11 +500,13 @@ public final class MochiMoves {
                     hit(this.owner, body, LANCE_STRIKE_HURT, Vec3.f_82478_);
                     stick(this.owner, body, (int) MochiV2.LANCE_BOOM2 + 2, false);
                     body.m_20254_(3);
+                    ClashFlights.close(this.clash);
                     strike(StyleCombat.middle(body));
                     return true;
                 }
             }
             if (block.m_6662_() == HitResult.Type.BLOCK || now >= this.until) {
+                ClashFlights.close(this.clash);
                 strike(end);
                 return true;
             }
@@ -908,6 +924,8 @@ public final class MochiMoves {
         final double charge;
         LivingEntity carried;
         long carryUntil;
+        /** Its flight in the clashes (THE WILL OF BATTLE): it meets other projectiles and coated blows where they touch. */
+        final ClashFlights.Flight clash;
 
         Fist(ServerLevel level, ServerPlayer owner, Vec3 at, Vec3 step, long until, int seed, double charge) {
             this.level = level;
@@ -917,6 +935,10 @@ public final class MochiMoves {
             this.until = until;
             this.seed = seed;
             this.charge = charge;
+            this.clash = ClashFlights.shot(owner, false, charge > 0.6 ? com.hexhaki.piece.clash.Attack.Weight.HEAVY
+                : com.hexhaki.piece.clash.Attack.Weight.SIGNATURE, com.hexhaki.piece.clash.ClashRules.Kind.FIST,
+                com.hexhaki.piece.clash.Attack.Look.MOCHI, step.m_82553_() * Math.max(1L, until - level.m_46467_()), 1.3, charge,
+                9.0 + 11.0 * charge, charge > 0.6, at, step, 0.0);
         }
 
         @Override
@@ -927,9 +949,20 @@ public final class MochiMoves {
         @Override
         public boolean tick(long now) {
             if (!this.owner.m_6084_()) {
+                ClashFlights.close(this.clash);
                 return true;
             }
             Vec3 next = this.at.m_82549_(this.step);
+            if (this.carried == null) {
+                ClashFlights.Met met = ClashFlights.sweep(this.clash, this.at, next);
+                if (met != null && met.stopped()) {
+                    // met and spent in the clash: it bursts where they met, harming no one
+                    fx(this.owner, BOOM, this.seed, met.at(), Vec3.f_82478_, 0, 0, 1.2, 0);
+                    ConquerorAura.exploded(this.owner, this.level, met.at(), 1.5 + this.charge);
+                    ClashFlights.close(this.clash);
+                    return true;
+                }
+            }
             BlockHitResult block = this.level.m_45547_(new ClipContext(this.at, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
             Vec3 end = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : next;
             if (this.carried == null) {
@@ -943,6 +976,7 @@ public final class MochiMoves {
                         // the projectile"): struck, then carried on the fist until it explodes
                         this.carried = body;
                         this.carryUntil = now + GRILLED_CARRY;
+                        ClashFlights.close(this.clash); // it struck: it clashes with nothing more
                         hit(this.owner, body, (float) (3.0 + 3.0 * this.charge), this.step.m_82490_(0.4));
                         break;
                     }
@@ -958,6 +992,7 @@ public final class MochiMoves {
                 this.carried.f_19789_ = 0.0F;
             }
             if (block.m_6662_() == HitResult.Type.BLOCK || now >= this.until) {
+                ClashFlights.close(this.clash);
                 boom(end);
                 return true;
             }

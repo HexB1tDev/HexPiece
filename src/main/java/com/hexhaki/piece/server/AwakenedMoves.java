@@ -385,6 +385,11 @@ public final class AwakenedMoves {
         ItoMoves.fx(player, BOLT, seed, from, d, 0, 0, reach, flight);
         ItoMoves.sound(player, from, FightSounds.AIR_SHOT, 1.2F, 1.1F);
         ItoMoves.lightning(player, from);
+        // a clashable bolt (THE WILL OF BATTLE): it meets other projectiles and coated blows where they touch (server/ClashFlights) and,
+        // much the stronger, goes on through a weaker one
+        ClashFlights.Flight clash = ClashFlights.shot(player, false, com.hexhaki.piece.clash.Attack.Weight.HEAVY,
+            com.hexhaki.piece.clash.ClashRules.Kind.KICK, com.hexhaki.piece.clash.Attack.Look.AIR, AwakenedRules.SONIC_RANGE,
+            AwakenedRules.SONIC_HALF, 0.0, AwakenedRules.SONIC_DAMAGE, true, from, d.m_82490_(AwakenedRules.SONIC_SPEED), 0.0);
         boolean[] done = {false};
         for (int t = 1; t <= flight; t++) {
             int tick = t;
@@ -394,12 +399,24 @@ public final class AwakenedMoves {
                 }
                 double a = Math.min(reach, AwakenedRules.SONIC_SPEED * (tick - 1));
                 double b = Math.min(reach, AwakenedRules.SONIC_SPEED * tick);
+                ClashFlights.Met met = ClashFlights.sweep(clash, from.m_82549_(d.m_82490_(a)), from.m_82549_(d.m_82490_(b)));
+                if (met != null && met.stopped()) {
+                    // met and spent in the clash: it bursts where they met, harming no one (the clash's residual is the clash's)
+                    done[0] = true;
+                    ClashFlights.close(clash);
+                    ItoMoves.fx(player, BOLT_END, seed, met.at(), d, 0, 0, 0, 0);
+                    fx(player, BLAST, met.at(), d, 0, AwakenedRules.SONIC_RADIUS * 0.6);
+                    ConquerorAura.exploded(player, level, met.at(), AwakenedRules.SONIC_RADIUS * 0.6);
+                    return;
+                }
                 LivingEntity body = LucciMoves.first(player, from.m_82549_(d.m_82490_(a)), d, b - a, AwakenedRules.SONIC_HALF);
                 if (body != null) {
                     done[0] = true;
+                    ClashFlights.close(clash);
                     burst(player, seed, StyleCombat.middle(body), d, body);
                 } else if (tick == flight) {
                     done[0] = true;
+                    ClashFlights.close(clash);
                     burst(player, seed, from.m_82549_(d.m_82490_(reach)), d, null);
                 }
             });

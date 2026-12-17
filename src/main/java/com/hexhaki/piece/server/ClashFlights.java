@@ -165,6 +165,41 @@ public final class ClashFlights {
         return flight;
     }
 
+    /**
+     * A clashable projectile of {@code player}'s set out from {@code at}, moving {@code step} a tick: a fruit's (its strength from the
+     * eater's fruit mastery and Fruit points) or, {@code style}, a fighting style's (the style's mastery and Combat points), with the
+     * Haki truly on it (server/PvpDamage's tier, counted once), {@code hit} its damage; {@code tall} half its height if it stands up.
+     * Null when it may never clash.
+     */
+    public static Flight shot(net.minecraft.server.level.ServerPlayer player, boolean style, Attack.Weight weight,
+                              com.hexhaki.piece.clash.ClashRules.Kind kind, Attack.Look look, double reach, double radius, double charge,
+                              double hit, boolean penetrates, Vec3 at, Vec3 step, double tall) {
+        double mastery;
+        int points;
+        if (style) {
+            try {
+                mastery = ProfileServer.of(player).mastery(ProfileServer.of(player).style()) / 1000.0;
+                points = ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.COMBAT);
+            } catch (RuntimeException failure) {
+                mastery = 0.0;
+                points = 0;
+            }
+        } else {
+            mastery = fruitMastery(player);
+            points = fruitPoints(player);
+        }
+        Attack.Haki haki = switch (PvpDamage.tier(player)) {
+            case ARMAMENT -> Attack.Haki.ARMAMENT;
+            case RYOU -> Attack.Haki.RYOU;
+            case CONQUEROR -> Attack.Haki.CONQUEROR;
+            default -> Attack.Haki.NONE;
+        };
+        Vec3 dir = step.m_82556_() < 1.0E-9 ? new Vec3(0.0, 0.0, 1.0) : step.m_82541_();
+        Attack attack = Attack.flight(false, weight, kind, look, player.m_9236_().m_46467_(), reach, radius, dir.f_82479_, dir.f_82480_,
+            dir.f_82481_, charge, mastery, points, haki, 0, hit, penetrates);
+        return open(player, attack, other -> com.hexhaki.fruit.FruitUtil.foe(player, other), at, step, tall);
+    }
+
     /** A fruit's flights' mastery (0 to 1): the eater's fruit mastery. */
     public static double fruitMastery(net.minecraft.server.level.ServerPlayer player) {
         try {

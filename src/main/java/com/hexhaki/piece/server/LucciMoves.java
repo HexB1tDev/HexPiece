@@ -865,14 +865,38 @@ public final class LucciMoves {
         ItoMoves.lightning(player, from);
         ShipStrikes.line(player, from, from.m_82549_(d.m_82490_(reach)), width * 0.5, damage);
         Set<Integer> struck = new HashSet<>();
+        // a clashable flying slash of air (THE WILL OF BATTLE): it meets other projectiles and coated blows where they touch
+        // (server/ClashFlights); the vast ones (Cross Cut, Rake) may go on through a much weaker one, weaker
+        ClashFlights.Flight clash = ClashFlights.shot(player, false, null, com.hexhaki.piece.clash.ClashRules.Kind.BLADE,
+            com.hexhaki.piece.clash.Attack.Look.AIR, range, Math.min(2.2, 0.3 * width), 0.0, damage, width > 6.0, from,
+            d.m_82490_(LucciRules.BLADE_SPEED), 0.0);
+        boolean[] spent = {false};
+        float[] left = {1.0F};
         for (int t = 1; t <= flight; t++) {
             int tick = t;
             later(player, t, () -> {
+                if (spent[0]) {
+                    return;
+                }
                 double a = Math.min(reach, LucciRules.BLADE_SPEED * (tick - 1));
                 double b = Math.min(reach, LucciRules.BLADE_SPEED * tick);
-                bladeTick(player, from.m_82549_(d.m_82490_(a)), d, b - a, width, tilt, damage, struck, dealt, seed);
+                ClashFlights.Met met = ClashFlights.sweep(clash, from.m_82549_(d.m_82490_(a)), from.m_82549_(d.m_82490_(b)));
+                if (met != null && met.stopped()) {
+                    // met and spent in the clash: it breaks up where they met, harming no one
+                    spent[0] = true;
+                    ItoMoves.fx(player, BLADE_END, seed, met.at(), d, 0, 0, 0, 0);
+                    ItoMoves.fx(player, RING, ++seeds, met.at(), d, 1, 0, 1.3, 0);
+                    ConquerorAura.exploded(player, level, met.at(), 1.5);
+                    ClashFlights.close(clash);
+                    return;
+                }
+                if (met != null) {
+                    left[0] = (float) met.left();
+                }
+                bladeTick(player, from.m_82549_(d.m_82490_(a)), d, b - a, width, tilt, damage * left[0], struck, dealt, seed);
                 if (tick == flight) {
                     ItoMoves.fx(player, BLADE_END, seed, from.m_82549_(d.m_82490_(reach)), d, 0, 0, 0, 0);
+                    ClashFlights.close(clash);
                 }
             });
         }

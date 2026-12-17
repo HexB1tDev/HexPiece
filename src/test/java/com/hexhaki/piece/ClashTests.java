@@ -39,6 +39,7 @@ public final class ClashTests {
         strikes();
         ledger();
         mesh();
+        flights();
         Check.done("ClashTests");
     }
 
@@ -591,5 +592,25 @@ public final class ClashTests {
             Check.that(data.length > 4 && data[0] == 'O' && data[1] == 'g' && data[2] == 'g' && data[3] == 'S', file.getFileName() + ": Ogg");
             Check.that(sources.contains("impact" + i + ".ogg: "), file.getFileName() + ": credited");
         }
+    }
+    /**
+     * THE WILL OF BATTLE, stage 7: every clashable projectile in the game joins the clashes (server/ClashFlights): it opens its flight as
+     * it sets out, sweeps every step before it hurts anything, stops where it lost a clash harming no one (its burst only, the
+     * Conqueror's lightning out of it) and closes its flight when it ends; what is left of it after going on through a weaker one is what
+     * it deals.
+     */
+    static void flights() throws Exception {
+        String[] files = {"LucciMoves", "AwakenedMoves", "UshiMoves", "SixPowers", "ItoMoves", "SupaMoves", "MochiMoves", "IronFist",
+            "HieMoves", "MaguMoves", "AirServer", "HakiSlashes"};
+        for (String name : files) {
+            String src = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/" + name + ".java"));
+            Check.that(src.contains("ClashFlights.shot(") || src.contains("ClashFlights.open("), name + ": its projectile opens a flight");
+            Check.that(src.contains("ClashFlights.sweep("), name + ": every step swept before it hurts anything");
+            Check.that(src.contains("ClashFlights.close("), name + ": its flight closed when it ends");
+            Check.that(src.contains("met.stopped()") && src.contains("met.at()"), name + ": stopped where it met");
+        }
+        String flights = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/ClashFlights.java"));
+        Check.that(flights.contains("public static Flight shot(") && flights.contains("PvpDamage.tier(player)"),
+            "one helper for every fruit's and style's shot: mastery, points and the Haki truly on it, counted once");
     }
 }
