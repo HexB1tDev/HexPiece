@@ -172,6 +172,33 @@ public final class DragonCamera {
     }
 
     /** {@code to}, or short of the first block between {@code from} and it. */
+    /**
+     * A cutscene's camera at {@code cam}, looking at {@code look}, kept out of the ground and every wall: the line back from what it looks
+     * at is drawn from open air (a target driven into the ground or through a wall looks from the nearest air above it, never from inside
+     * the rock, where no block would stop the camera), and a camera that would still stand in a block is lifted out of it.
+     */
+    public static Vec3 shot(Entity entity, Vec3 look, Vec3 cam) {
+        return air(entity, clip(entity, air(entity, look), cam));
+    }
+
+    /** {@code p}, or the nearest open air above it (a quarter of a block at a time, up to ten blocks; past that, the entity's eyes). */
+    static Vec3 air(Entity entity, Vec3 p) {
+        net.minecraft.world.level.Level level = entity.m_9236_();
+        for (int k = 0; k <= 40; k++) {
+            Vec3 q = p.m_82520_(0.0, k * 0.25, 0.0);
+            if (!solid(level, q) && !solid(level, q.m_82520_(0.0, 0.2, 0.0))) {
+                return q;
+            }
+        }
+        return entity.m_146892_();
+    }
+
+    static boolean solid(net.minecraft.world.level.Level level, Vec3 at) {
+        net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.m_274561_(at.f_82479_, at.f_82480_, at.f_82481_);
+        net.minecraft.world.level.block.state.BlockState state = level.m_8055_(pos);
+        return !state.m_60795_() && !state.m_60812_(level, pos).m_83281_();
+    }
+
     public static Vec3 clip(Entity entity, Vec3 from, Vec3 to) {
         HitResult hit = entity.m_9236_().m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity));
         if (hit.m_6662_() == HitResult.Type.MISS) {

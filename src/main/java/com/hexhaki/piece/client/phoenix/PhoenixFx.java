@@ -820,7 +820,7 @@ public final class PhoenixFx {
         }
         Vec3[] shot = shot(entity, partial);
         if (shot != null) {
-            return com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, shot[1], shot[0]);
+            return com.hexhaki.piece.client.dragon.DragonCamera.shot(entity, shot[1], shot[0]);
         }
         if (!PhoenixRules.full(e.phase)) {
             return null;
@@ -911,7 +911,7 @@ public final class PhoenixFx {
         if (s == null) {
             return;
         }
-        Vec3 cam = com.hexhaki.piece.client.dragon.DragonCamera.clip(minecraft.f_91074_, s[1], s[0]);
+        Vec3 cam = com.hexhaki.piece.client.dragon.DragonCamera.shot(minecraft.f_91074_, s[1], s[0]);
         Vec3 to = s[1].m_82546_(cam);
         double flat = Math.sqrt(to.f_82479_ * to.f_82479_ + to.f_82481_ * to.f_82481_);
         if (flat < 1.0E-4 && Math.abs(to.f_82480_) < 1.0E-4) {

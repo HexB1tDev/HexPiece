@@ -55,6 +55,7 @@ public final class LucciTests {
         awakened();
         effects();
         wiring();
+        cutsceneCameras();
         Check.done("LucciTests");
     }
 
@@ -599,5 +600,20 @@ public final class LucciTests {
         String build = Files.readString(Path.of("build.py"));
         Check.that(build.contains("EXPECTED_NEKO_SHA256") && build.contains("LucciForm") == false && build.contains("NekoKit|NekoMoves")
             == false && build.contains("Neko(Kit|Moves|Server|Fx|Client)"), "the build bans only the old Leopard's remains");
+    }
+
+    /**
+     * Every cutscene's camera (the leopard's Infinity Drive and Heaven's Demise, the phoenix's Majestic Kick in both forms, Galaxy Impact)
+     * placed by DragonCamera.shot: its line back drawn from open air above what it looks at, and lifted out of any block it would stand in,
+     * so a target driven into the ground never takes the camera under it.
+     */
+    static void cutsceneCameras() throws Exception {
+        String cam = Files.readString(SRC.resolve("client/dragon/DragonCamera.java"));
+        Check.that(cam.contains("return air(entity, clip(entity, air(entity, look), cam));"), "the shot's line drawn from open air, the camera lifted out");
+        for (String file : new String[] {"client/lucci/AwakenedFx.java", "client/phoenix/PhoenixFx.java", "client/ironfist/GalaxyFx.java"}) {
+            String src = Files.readString(SRC.resolve(file));
+            Check.that(src.contains("DragonCamera.shot(") && !src.matches("(?s).*DragonCamera\\.clip\\([a-zA-Z_.0-9]+, (f|s|shot)\\[1\\].*"),
+                file + ": its cutscene camera kept out of the ground");
+        }
     }
 }

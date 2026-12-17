@@ -494,7 +494,7 @@ public final class AwakenedFx {
     static Vec3 camera(Entity entity, float partial, Vec3 own) {
         Vec3 eye = entity.m_20299_(partial);
         Vec3[] f = film(entity, partial, own, eye, entity.m_20252_(partial));
-        return f == null ? null : com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, f[1], f[0]);
+        return f == null ? null : com.hexhaki.piece.client.dragon.DragonCamera.shot(entity, f[1], f[0]);
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
@@ -514,7 +514,7 @@ public final class AwakenedFx {
         if (f == null) {
             return;
         }
-        Vec3 cam = com.hexhaki.piece.client.dragon.DragonCamera.clip(self, f[1], f[0]);
+        Vec3 cam = com.hexhaki.piece.client.dragon.DragonCamera.shot(self, f[1], f[0]);
         Vec3 to = f[1].m_82546_(cam);
         double flat = Math.sqrt(to.f_82479_ * to.f_82479_ + to.f_82481_ * to.f_82481_);
         if (flat < 1.0E-4 && Math.abs(to.f_82480_) < 1.0E-4) {
