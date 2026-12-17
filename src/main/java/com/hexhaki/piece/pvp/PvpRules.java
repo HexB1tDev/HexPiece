@@ -103,6 +103,29 @@ public final class PvpRules {
         };
     }
 
+    // ------------------------------------------------------------------------------------------------------ Observation in PvP
+
+    /**
+     * Observation's dodge against another player (THE WILL OF BATTLE, section 21): never more than {@link #DODGE_CAP} of the blows
+     * ({@link #DODGE_CAP_FUTURE} with Future Sight), so a full Observation build is a strong defence, never immunity; and each dodge
+     * spends {@link #DODGE_COST} of the same Haki energy holding it drains (no second resource), so it rewards picking the moment.
+     * Against everything else (PvE) the dodge is as it always was.
+     */
+    public static final double DODGE_CAP = 0.45;
+    public static final double DODGE_CAP_FUTURE = 0.6;
+    public static final float DODGE_COST = 6.0F;
+
+    /** The dodge chance against a blow: {@code chance} as progression gives it, capped when a player strikes ({@code pvp}). */
+    public static double dodge(double chance, boolean future, boolean pvp) {
+        double c = Math.max(0.0, Math.min(1.0, chance));
+        return pvp ? Math.min(c, future ? DODGE_CAP_FUTURE : DODGE_CAP) : c;
+    }
+
+    /** Whether one more dodge against a player can be paid for out of {@code energy} ({@code unlimited}: always). */
+    public static boolean dodgePaid(float energy, boolean unlimited) {
+        return unlimited || energy >= DODGE_COST + 1.0F;
+    }
+
     /** The highest Haki on: Ryou over Armament, the Conqueror's infusion over Ryou (Conqueror's points opened). */
     public static Haki tier(boolean armament, boolean ryou, int conquerorPoints) {
         if (!armament) {

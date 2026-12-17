@@ -239,8 +239,20 @@ public final class ObservationServer {
             event.setCanceled(true);
             return;
         }
-        if (player.m_217043_().m_188501_() >= chance(player)) {
+        // against another player: the chance capped and every dodge paid for out of the Haki energy (pvp/PvpRules.dodge); one blow's
+        // other hits in the same moment are dodged with it above at no further cost
+        boolean pvp = CrowdControl.pvp(player, by != null ? by : direct);
+        boolean unlimited = HakiData.unlimitedEnergy(player);
+        if (pvp && !com.hexhaki.piece.pvp.PvpRules.dodgePaid(HakiData.energy(player), unlimited)) {
             return;
+        }
+        double odds = com.hexhaki.piece.pvp.PvpRules.dodge(chance(player), HakiGates.open(player, com.hexhaki.piece.quest.QuestBook.FUTURE_SIGHT),
+            pvp);
+        if (player.m_217043_().m_188501_() >= odds) {
+            return;
+        }
+        if (pvp && !unlimited) {
+            HakiData.energy(player, Math.max(0.0F, HakiData.energy(player) - com.hexhaki.piece.pvp.PvpRules.DODGE_COST));
         }
         event.setCanceled(true);
         DODGED.put(player.m_20148_(), now);

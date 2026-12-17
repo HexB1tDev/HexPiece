@@ -43,6 +43,7 @@ public final class BattleTests {
         recovery();
         guard();
         doors();
+        observation();
         Check.done("BattleTests");
     }
 
@@ -392,5 +393,32 @@ public final class BattleTests {
         String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
         Check.that(!lang.contains("Change preset: Fruit / Style") && lang.contains("\"key.hexpiece.secondary\""),
             "the controls name R for the powers, the secondary-preset key for the other preset");
+    }
+    /**
+     * Section 21: Observation against another player is a strong defence, never immunity: its chance capped (higher with Future Sight),
+     * each dodge paid for out of the Haki energy it already drains; against everything else as it always was.
+     */
+    static void observation() throws Exception {
+        Check.that(com.hexhaki.piece.pvp.PvpRules.dodge(1.0, false, true) == com.hexhaki.piece.pvp.PvpRules.DODGE_CAP
+            && com.hexhaki.piece.pvp.PvpRules.dodge(1.1, true, true) == com.hexhaki.piece.pvp.PvpRules.DODGE_CAP_FUTURE,
+            "a full Observation build dodges at most its cap of a player's blows");
+        Check.that(com.hexhaki.piece.pvp.PvpRules.dodge(0.2, false, true) == 0.2 && com.hexhaki.piece.pvp.PvpRules.dodge(1.0, false, false) == 1.0,
+            "under the cap and in PvE: as progression gives it");
+        Check.that(com.hexhaki.piece.pvp.PvpRules.DODGE_CAP < com.hexhaki.piece.pvp.PvpRules.DODGE_CAP_FUTURE
+            && com.hexhaki.piece.pvp.PvpRules.DODGE_CAP_FUTURE < 0.75, "Future Sight a real advantage, never certainty");
+        Check.that(!com.hexhaki.piece.pvp.PvpRules.dodgePaid(com.hexhaki.piece.pvp.PvpRules.DODGE_COST, false)
+            && com.hexhaki.piece.pvp.PvpRules.dodgePaid(com.hexhaki.piece.pvp.PvpRules.DODGE_COST + 2.0F, false)
+            && com.hexhaki.piece.pvp.PvpRules.dodgePaid(0.0F, true), "each dodge paid for, the same energy, no second resource");
+        // a full bar of energy holds a limited number of dodges: picking the moment matters
+        int dodges = 0;
+        float energy = 100.0F;
+        while (com.hexhaki.piece.pvp.PvpRules.dodgePaid(energy, false)) {
+            energy -= com.hexhaki.piece.pvp.PvpRules.DODGE_COST;
+            dodges++;
+        }
+        Check.that(dodges >= 8 && dodges <= 20, "a full bar pays for a handful of dodges: " + dodges);
+        String obs = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/ObservationServer.java"));
+        Check.that(obs.contains("PvpRules.dodge(") && obs.contains("PvpRules.dodgePaid(") && obs.contains("SAME_BLOW"),
+            "the dodge reads the cap and the cost; one blow's other hits in the same moment cost nothing more");
     }
 }
