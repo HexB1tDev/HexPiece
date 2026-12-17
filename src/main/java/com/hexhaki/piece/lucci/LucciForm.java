@@ -356,6 +356,16 @@ public final class LucciForm {
      */
     public static final float RIBBON_GROW = 30.0F;
     public static final float RIBBON_FADE = 8.0F;
+    /**
+     * The ribbon burns only round a leopard at rest: once the awakened form has stood still this long (ticks: over five seconds), never
+     * moving, attacking, holding a move or being struck (its idle look round does not count against it); any of those and it goes.
+     */
+    public static final int RIBBON_STILL = 101;
+
+    /** Whether the ribbon is due: the awakened form, still for {@code still} ticks. */
+    public static boolean ribbonDue(int phase, int still) {
+        return phase == AWAKENED && still >= RIBBON_STILL;
+    }
 
     public static float ribbon(float presence, boolean awakened) {
         return awakened ? Math.min(1.0F, presence + 1.0F / RIBBON_GROW) : Math.max(0.0F, presence - 1.0F / RIBBON_FADE);

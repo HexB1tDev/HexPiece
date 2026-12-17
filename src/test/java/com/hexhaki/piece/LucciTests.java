@@ -364,6 +364,14 @@ public final class LucciTests {
             }
         }
         Check.that(early > pieces / 6 && early < pieces / 2, "pieces all over the ribbon flare up early, not from one end: " + early + " of " + pieces);
+        // the ribbon only round a leopard at rest: after more than five seconds still, never right after an attack, gone when it moves
+        Check.that(!LucciForm.ribbonDue(LucciForm.AWAKENED, 0) && !LucciForm.ribbonDue(LucciForm.AWAKENED, 100)
+            && LucciForm.ribbonDue(LucciForm.AWAKENED, 101) && !LucciForm.ribbonDue(LucciForm.HYBRID, 500),
+            "the ribbon is due only after five seconds at rest in the awakened form");
+        String restFx = Files.readString(SRC.resolve("client/lucci/LucciFx.java"));
+        Check.that(restFx.contains("e.ribbon = LucciForm.ribbon(e.ribbon, LucciForm.ribbonDue(e.phase, e.still));")
+            && restFx.contains("e.still = e.speed < 0.01F && Math.abs(dy) < 0.01 && !acting ? e.still + 1 : 0;")
+            && restFx.contains("e.action != LucciForm.LOOK_AROUND"), "its clock: still, no attack, no held move, not struck (the idle look round is rest)");
         // its fire burns along the whole ribbon: points spread over every piece, not gathered on the first ones
         int[] fire = LucciForm.ribbonFire(m);
         java.util.Set<Integer> burning = new java.util.HashSet<>();
@@ -390,7 +398,8 @@ public final class LucciTests {
         String form = Files.readString(SRC.resolve("lucci/LucciForm.java"));
         String fx = Files.readString(SRC.resolve("client/lucci/LucciFx.java"));
         Check.that(!art.contains("static void halo(") && !form.contains("HALO_") && !fx.contains("halo"), "no ring of flame round the head");
-        Check.that(fx.contains("LucciForm.ribbon(e.ribbon, e.phase == LucciForm.AWAKENED)"), "the ribbon follows the awakened form alone");
+        Check.that(fx.contains("LucciForm.ribbon(e.ribbon, LucciForm.ribbonDue(e.phase, e.still))"),
+            "the ribbon follows the awakened form alone, and only at rest");
         DragonPose pose = new DragonPose(m);
         LucciForm.Motion mo = new LucciForm.Motion();
         mo.ribbon = 1.0F;

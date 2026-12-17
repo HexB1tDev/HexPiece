@@ -94,6 +94,8 @@ public final class LucciFx {
         float faceYaw;
         long faceUntil = -1;
         int idle;
+        /** Ticks the form has stood at rest (no step, no jump, no attack, no held move, not struck): the ribbon's clock. */
+        int still;
         float ribbon;
         float ribbonO;
         float cycle;
@@ -448,8 +450,13 @@ public final class LucciFx {
         e.holdWeight = e.hold >= 0 ? Math.min(1.0F, e.holdWeight + 0.25F) : Math.max(0.0F, e.holdWeight - 0.2F);
         boolean busy = e.action >= 0 && clock - e.actionStart < LucciForm.ticks(e.action, awakened) || e.hold >= 0;
         e.idle = e.speed < 0.01F && !busy ? e.idle + 1 : 0;
+        // the ribbon only round a leopard at rest: still (no step, no jump), no attack, no held move, not struck; its idle look round is rest
+        double dy = player.m_20186_() - player.f_19791_;
+        boolean acting = e.action >= 0 && e.action != LucciForm.LOOK_AROUND && clock - e.actionStart < LucciForm.ticks(e.action, awakened)
+            || e.hold >= 0 || player.f_20916_ > 0;
+        e.still = e.speed < 0.01F && Math.abs(dy) < 0.01 && !acting ? e.still + 1 : 0;
         e.ribbonO = e.ribbon;
-        e.ribbon = LucciForm.ribbon(e.ribbon, e.phase == LucciForm.AWAKENED); // HexB1tDev's ribbon: always part of the awakened form
+        e.ribbon = LucciForm.ribbon(e.ribbon, LucciForm.ribbonDue(e.phase, e.still));
         if (e.idle == 0) {
             e.nextLook = 60;
         } else if (e.idle >= e.nextLook && !busy && (e.phase == LucciForm.HYBRID || e.phase == LucciForm.AWAKENED)) {
