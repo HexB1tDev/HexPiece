@@ -490,6 +490,12 @@ public final class AwakenedFx {
         return new Vec3[] {own.m_82549_(cam.m_82546_(own).m_82490_(w)), ownLook.m_82549_(look.m_82546_(ownLook).m_82490_(w))};
     }
 
+    /** Whether a cutscene is filming one's own body now (it frames its own shot). */
+    public static boolean filming(Entity self) {
+        Scene s = SCENES.isEmpty() ? null : SCENES.get(self.m_19879_());
+        return s != null && s.feet != null;
+    }
+
     /** client/lucci/LucciFx.camera: one's own cutscene camera, or null. */
     static Vec3 camera(Entity entity, float partial, Vec3 own) {
         Vec3 eye = entity.m_20299_(partial);

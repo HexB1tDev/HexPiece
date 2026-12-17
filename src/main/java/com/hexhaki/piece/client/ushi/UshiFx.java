@@ -409,8 +409,7 @@ public final class UshiFx {
             look = look.m_82490_(-1.0);
         }
         double back = 4.0 + (BACK - 4.0) * Math.max(0.0, Math.min(1.0, grown));
-        return com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, eye, eye.m_82520_(-look.f_82479_ * back, -look.f_82480_ * back,
-            -look.f_82481_ * back));
+        return com.hexhaki.piece.client.dragon.DragonCamera.shoulder(entity, eye, look, back, type == CameraType.THIRD_PERSON_FRONT);
     }
 
     @SubscribeEvent

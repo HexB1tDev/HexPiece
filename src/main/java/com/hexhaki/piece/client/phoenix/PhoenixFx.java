@@ -804,9 +804,9 @@ public final class PhoenixFx {
     // ------------------------------------------------------------------------------------------------------ one's own camera
 
     /**
-     * One's own third-person camera (client/dragon/DragonCamera.position asks): Majestic Kick's shot while it is filmed; as the full
-     * phoenix, {@link #BACK} blocks behind its eyes along the look's own line, gliding out as the bird grows and stopping short of any
-     * block between; null otherwise.
+     * One's own third-person camera (client/dragon/DragonCamera.position asks): Majestic Kick's shot while it is filmed; in the half form
+     * and as the full phoenix, over its right shoulder (DragonCamera.shoulder: {@link #SEMI_BACK} and {@link #BACK} blocks behind its
+     * eyes, the bird's gliding out as it grows), stopping short of any block between; null otherwise.
      */
     public static Vec3 camera(Entity entity, float partial) {
         Minecraft minecraft = Minecraft.m_91087_();
@@ -822,19 +822,31 @@ public final class PhoenixFx {
         if (shot != null) {
             return com.hexhaki.piece.client.dragon.DragonCamera.shot(entity, shot[1], shot[0]);
         }
+        boolean front = type == CameraType.THIRD_PERSON_FRONT;
+        Vec3 eye = entity.m_20299_(partial);
+        Vec3 look = entity.m_20252_(partial);
+        if (front) {
+            look = look.m_82490_(-1.0);
+        }
+        if (PhoenixRules.semi(e.phase)) {
+            // the half form: a player's size, over its right shoulder
+            return com.hexhaki.piece.client.dragon.DragonCamera.shoulder(entity, eye, look, SEMI_BACK, front);
+        }
         if (!PhoenixRules.full(e.phase)) {
             return null;
         }
         double grown = PhoenixRules.fullCamera(e.phase, ticks(e, partial));
-        Vec3 eye = entity.m_20299_(partial);
-        Vec3 look = entity.m_20252_(partial);
-        if (type == CameraType.THIRD_PERSON_FRONT) {
-            look = look.m_82490_(-1.0);
-        }
         double back = 4.0 + (BACK - 4.0) * Math.max(0.0, Math.min(1.0, grown));
         Vec3 from = eye.m_82520_(0.0, 0.6 * grown, 0.0);
-        return com.hexhaki.piece.client.dragon.DragonCamera.clip(entity, from, from.m_82520_(-look.f_82479_ * back, -look.f_82480_ * back,
-            -look.f_82481_ * back));
+        return com.hexhaki.piece.client.dragon.DragonCamera.shoulder(entity, from, look, back, front);
+    }
+
+    /** The half form's camera, behind its eyes (blocks). */
+    static final double SEMI_BACK = 4.5;
+
+    /** Whether Majestic Kick is filming one's own body now (its cutscene frames its own shot). */
+    public static boolean filming(Entity self, float partial) {
+        return !ENTRIES.isEmpty() && shot(self, partial) != null;
     }
 
     static Vec3 lerp(Vec3 a, Vec3 b, double t) {

@@ -38,9 +38,6 @@ public final class DragonCamera {
     /** How far along the dragon's look its aim is found (blocks), and the nearest it is taken to be. */
     static final double AIM_REACH = 96.0;
     static final double AIM_NEAREST = 14.0;
-    /** How far the camera has gone over to its aiming place (0 to 1, eased each frame), and when it was last eased. */
-    private static double aiming;
-    private static long aimedAt = -1L;
     /** Kept off a wall it would go into (blocks). */
     static final double MARGIN = 0.4;
 
@@ -111,11 +108,26 @@ public final class DragonCamera {
         if (type == CameraType.THIRD_PERSON_FRONT) {
             look = look.m_82490_(-1.0);
         }
-        double aim = aiming(entity);
-        double back = (4.0 + (BACK - 4.0) * out) + (AIM_BACK - BACK) * aim * out;
-        double up = (UP + (AIM_UP - UP) * aim) * out;
-        double side = AIM_SIDE * aim * out;
-        // the right of the look, level
+        // always over its right shoulder, the place its breath and charge are aimed from (the shoulder camera of every Zoan form)
+        double back = 4.0 + (AIM_BACK - 4.0) * out;
+        double up = AIM_UP * out;
+        double side = type == CameraType.THIRD_PERSON_FRONT ? 0.0 : AIM_SIDE * out;
+        return over(entity, eye, look, back, up, side);
+    }
+
+    /** Every Zoan form's own camera over its right shoulder: this share of how far behind it is, to the side, and this share up. */
+    public static final double SHOULDER = 0.36;
+    public static final double SHOULDER_UP = 0.18;
+
+    /**
+     * A Zoan form's camera ({@code back} blocks behind {@code eye} along {@code look}) over its right shoulder ({@link #SHOULDER} of that
+     * to the right, level, and {@link #SHOULDER_UP} of it up; straight back for the front view), kept off every wall.
+     */
+    public static Vec3 shoulder(Entity entity, Vec3 eye, Vec3 look, double back, boolean front) {
+        return over(entity, eye, look, back, front ? 0.0 : back * SHOULDER_UP, front ? 0.0 : back * SHOULDER);
+    }
+
+    static Vec3 over(Entity entity, Vec3 eye, Vec3 look, double back, double up, double side) {
         double fx = look.f_82479_;
         double fz = look.f_82481_;
         double fl = Math.max(1.0E-6, Math.sqrt(fx * fx + fz * fz));
@@ -124,45 +136,46 @@ public final class DragonCamera {
         return clip(entity, raised, raised.m_82520_(-look.f_82479_ * back, -look.f_82480_ * back, -look.f_82481_ * back));
     }
 
-    /** How far over to its aiming place the camera is for {@code entity} now (0 to 1): eased over a few frames as a breath or a charge starts and ends. */
-    static double aiming(Entity entity) {
-        boolean want = UoFx.FLAMES.containsKey(entity.m_19879_()) || UoFx.CHARGES.containsKey(entity.m_19879_());
-        long now = System.nanoTime() / 1_000_000L;
-        double dt = aimedAt < 0 ? 0.0 : Math.min(0.1, (now - aimedAt) / 1000.0);
-        aimedAt = now;
-        aiming += ((want ? 1.0 : 0.0) - aiming) * Math.min(1.0, dt * 6.0);
-        return aiming * aiming * (3.0 - 2.0 * aiming);
-    }
-
     /**
      * Where the dragon aims: the first block along its own look from its eye (its breath and its blast go there), or {@link #AIM_REACH}
      * blocks out; never nearer than {@link #AIM_NEAREST}.
      */
     static Vec3 aim(Entity entity, float partial) {
+        return aim(entity, partial, AIM_NEAREST);
+    }
+
+    /** Where a form aims: the first block along its own look from its eye, or {@link #AIM_REACH} blocks out; never nearer than {@code nearest}. */
+    static Vec3 aim(Entity entity, float partial, double nearest) {
         Vec3 eye = entity.m_20299_(partial);
         Vec3 look = entity.m_20252_(partial);
         Vec3 far = eye.m_82549_(look.m_82490_(AIM_REACH));
         HitResult hit = entity.m_9236_().m_45547_(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity));
         double d = hit.m_6662_() == HitResult.Type.MISS ? AIM_REACH : hit.m_82450_().m_82554_(eye);
-        return eye.m_82549_(look.m_82490_(Math.max(AIM_NEAREST, d)));
+        return eye.m_82549_(look.m_82490_(Math.max(nearest, d)));
     }
 
+    /** How near a smaller form's aim may come (blocks): close enough for a blow, far enough that the camera never swings round wildly. */
+    static final double FORM_NEAREST = 5.0;
+
     /**
-     * The dragon's camera turned to look at where the dragon aims: raised and behind (and over the shoulder while it breathes or
-     * charges), a camera along the look's own line would leave the crosshair far above what the dragon hits; turned to the aim, the
-     * crosshair is on it.
+     * Every Zoan form's camera turned to look at where the form aims: over its right shoulder and behind, a camera along the look's own
+     * line would leave the crosshair off what the form hits; turned to the aim, the crosshair is on it. Never while a cutscene films the
+     * form (it frames its own shot).
      */
-    @net.minecraftforge.eventbus.api.SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOW)
+    @net.minecraftforge.eventbus.api.SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void aimView(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event) {
         Minecraft minecraft = Minecraft.m_91087_();
         Entity self = minecraft.f_91074_;
-        if (self == null || DragonClient.ENTRIES.isEmpty() || DragonClient.entry(self) == null
-            || minecraft.f_91066_.m_92176_() != CameraType.THIRD_PERSON_BACK) {
+        if (self == null || minecraft.f_91066_.m_92176_() != CameraType.THIRD_PERSON_BACK || !com.hexhaki.piece.client.FormView.transformed()) {
             return;
         }
         float partial = (float) event.getPartialTick();
+        if (com.hexhaki.piece.client.phoenix.PhoenixFx.filming(self, partial) || com.hexhaki.piece.client.lucci.AwakenedFx.filming(self)) {
+            return;
+        }
+        boolean dragon = !DragonClient.ENTRIES.isEmpty() && DragonClient.entry(self) != null;
         Vec3 cam = event.getCamera().m_90583_();
-        Vec3 to = aim(self, partial).m_82546_(cam);
+        Vec3 to = aim(self, partial, dragon ? AIM_NEAREST : FORM_NEAREST).m_82546_(cam);
         double flat = Math.sqrt(to.f_82479_ * to.f_82479_ + to.f_82481_ * to.f_82481_);
         if (flat < 1.0E-4) {
             return;

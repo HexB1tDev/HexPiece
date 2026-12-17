@@ -642,6 +642,18 @@ public final class PhoenixTests {
             "client: the style tab locked and the view third person in both forms");
         String fx = Files.readString(SRC.resolve("client/phoenix/PhoenixFx.java"));
         Check.that(fx.contains("return selfPhase() != PhoenixRules.HUMAN;"), "the half form counts as transformed");
+        // every Zoan form's camera over its right shoulder, turned onto its aim; the Hito Hito no Mi's Gear 5 keeps the first person
+        Check.that(view.contains("LucciFx.selfPhase() != com.hexhaki.piece.lucci.LucciForm.HUMAN") && view.contains("UshiFx.selfHybrid()")
+            && !view.contains("gearFive"), "the leopard's and the giraffe's forms third person too; Gear 5 never forced out of the first person");
+        String cam = Files.readString(SRC.resolve("client/dragon/DragonCamera.java"));
+        Check.that(cam.contains("public static Vec3 shoulder(Entity entity, Vec3 eye, Vec3 look, double back, boolean front)")
+            && cam.contains("double side = type == CameraType.THIRD_PERSON_FRONT ? 0.0 : AIM_SIDE * out;") && !cam.contains("static double aiming("),
+            "the dragon always over its shoulder, as it was aiming");
+        Check.that(cam.contains("!com.hexhaki.piece.client.FormView.transformed()") && cam.contains("PhoenixFx.filming(self, partial)")
+            && cam.contains("AwakenedFx.filming(self)"), "every form's camera turned onto its aim, never over a cutscene's own shot");
+        for (String form : new String[] {"client/phoenix/PhoenixFx.java", "client/lucci/LucciFx.java", "client/ushi/UshiFx.java"}) {
+            Check.that(Files.readString(SRC.resolve(form)).contains("DragonCamera.shoulder("), form + ": over the right shoulder");
+        }
         String uo = Files.readString(SRC.resolve("client/dragon/UoFx.java"));
         Check.that(uo.contains("m.kind() >= 400 && m.kind() < 420") && uo.contains("PhoenixFx.accept(m)"), "its messages reach it (400 to 419)");
         int[] kinds = {com.hexhaki.piece.server.PhoenixServer.FORM, com.hexhaki.piece.server.PhoenixServer.REGEN,
