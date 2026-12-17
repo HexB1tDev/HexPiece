@@ -69,11 +69,10 @@ public enum BeastKind {
     public final int weight;
 
     /**
-     * 5.4.8 (the owner: "I want [sea beasts] to be bigger. They feel a bit too small as it is"): every beast is drawn and stands this many
-     * times the pack's size: its model (client/npc/SeaBeastRenderer), its body's boxes (npc/SeaBeast.placeParts), its length, its
-     * waterline and its box all alike.
+     * Every beast is drawn and stands this many times the pack's size: its model (client/npc/SeaBeastRenderer), its body's boxes
+     * (npc/SeaBeast.placeParts), its length, its waterline and its box all alike (5.4.8: 1.4; 6.4.8: a little bigger again).
      */
-    public static final double SIZE = 1.4;
+    public static final double SIZE = 1.55;
     /**
      * 5.4.8 (the owner: "the sea beasts are like a bit too fast swimming. Since they're gonna be even bigger than they are now, they should
      * swim way slower"): the speeds below, roaming, hunting and fleeing, are taken at this share.

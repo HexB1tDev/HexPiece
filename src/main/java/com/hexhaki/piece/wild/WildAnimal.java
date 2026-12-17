@@ -164,7 +164,7 @@ public class WildAnimal extends PathfinderMob implements GeoAnimatable, WildBrai
         if (l.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.m_123341_(), at.m_123343_()) > at.m_123342_() + 1) {
             return false;
         }
-        return !WildBrain.crowded(l, this.kind, this.m_20182_());
+        return WildRules.comes(this.kind, this.m_217043_().m_188500_()) && !WildBrain.crowded(l, this.kind, this.m_20182_());
     }
 
     // ------------------------------------------------------------------------------------------------------ GeckoLib

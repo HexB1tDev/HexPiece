@@ -166,7 +166,7 @@ public class WildFish extends net.minecraft.world.entity.animal.WaterAnimal impl
                 return false;
             }
         }
-        return !WildBrain.crowded(l, this.kind, this.m_20182_());
+        return WildRules.comes(this.kind, this.m_217043_().m_188500_()) && !WildBrain.crowded(l, this.kind, this.m_20182_());
     }
 
     // ------------------------------------------------------------------------------------------------------ GeckoLib

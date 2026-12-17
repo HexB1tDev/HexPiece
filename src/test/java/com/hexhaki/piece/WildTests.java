@@ -35,6 +35,7 @@ public final class WildTests {
         jar();
         data();
         spawns();
+        giants();
         Check.done("WildTests");
     }
 
@@ -119,6 +120,18 @@ public final class WildTests {
             }
             Check.that(spawns >= 1, kind.id + ": spawns somewhere");
         }
+    }
+
+    /** The rarest giants a little rarer still: only a share of the spawns their biomes give them come. */
+    static void giants() {
+        for (WildKind kind : WildKind.values()) {
+            boolean giant = kind.weight <= WildRules.GIANT_WEIGHT;
+            Check.that(WildRules.comes(kind, 0.1) && WildRules.comes(kind, 0.7) == !giant,
+                kind.id + (giant ? ": a giant, only some of its spawns come" : ": every spawn comes"));
+        }
+        Check.that(WildRules.GIANT_SPAWN > 0.5 && WildRules.GIANT_SPAWN < 0.8, "a little rarer, not much");
+        Check.that(!WildRules.comes(WildKind.LANTERNJAW_ANGLER, 0.7) && WildRules.comes(WildKind.FROSTFANG, 0.99),
+            "the Lanternjaw Angler is among them; the Frostfang is not");
     }
 
     /** The crowd rule and leaving when no player is near. */

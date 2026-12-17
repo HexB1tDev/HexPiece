@@ -59,6 +59,18 @@ public final class WildRules {
         return same >= SAME_NEAR || all >= ALL_NEAR;
     }
 
+    /**
+     * The rarest giants (a spawn weight of {@link #GIANT_WEIGHT} or less: the giant fish, the mammoth, the cave bear, the island tortoise,
+     * the crown crocodile): only this share of the spawns the biome would give them come, so the largest are a little rarer still.
+     */
+    public static final int GIANT_WEIGHT = 2;
+    public static final double GIANT_SPAWN = 0.65;
+
+    /** Whether a natural spawn of {@code kind} comes, given a roll in [0, 1). */
+    public static boolean comes(WildKind kind, double roll) {
+        return kind.weight > GIANT_WEIGHT || roll < GIANT_SPAWN;
+    }
+
     /** A giant (its body {@link #GIANT_WIDTH} wide and more) spawns only where none of its species is near. */
     public static final float GIANT_WIDTH = 2.4F;
 

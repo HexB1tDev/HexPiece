@@ -52,7 +52,7 @@ public final class BeastTests {
         Check.that(lord.spooks(600) && !lord.spooks(599), "a strong Conqueror's Haki (600) spooks the Lord, a weaker one does not");
         // Integration.txt: sizes and contacts
         // 5.4.8 (the owner: "I want [sea beasts] to be bigger"): the pack's sizes, times BeastKind.SIZE; and slower ("way slower")
-        Check.that(BeastKind.SIZE >= 1.3 && BeastKind.PACE <= 0.6, "bigger (" + BeastKind.SIZE + ") and slower (" + BeastKind.PACE + ")");
+        Check.that(BeastKind.SIZE >= 1.5 && BeastKind.PACE <= 0.6, "bigger (" + BeastKind.SIZE + ") and slower (" + BeastKind.PACE + ")");
         Check.near(lord.length, 34.7 * BeastKind.SIZE, 1e-9, "the Lord is 34.7 blocks, grown");
         Check.near(BeastKind.SEA_COW.length, 23.4 * BeastKind.SIZE, 1e-9, "the Sea Cow is 23.4 blocks, grown");
         Check.near(BeastKind.SEA_LION.length, 23.4 * BeastKind.SIZE, 1e-9, "the Sea Lion is 23.4 blocks, grown");
