@@ -27,9 +27,20 @@ import net.minecraft.world.phys.Vec3;
  * blocks would be inside its coils). It glides out as the dragon forms and in as it goes, follows the view smoothly (the player's own
  * eye and look, interpolated), and stops short of any block between the eye and it. First person is the game's own.
  */
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = "hexhaki", value = net.minecraftforge.api.distmarker.Dist.CLIENT)
 public final class DragonCamera {
     static final double BACK = 26.0;
     static final double UP = 11.0;
+    /** While the dragon breathes fire or charges its blast: closer, lower and over its right shoulder, the head and the target in view. */
+    static final double AIM_BACK = 15.0;
+    static final double AIM_UP = 5.0;
+    static final double AIM_SIDE = 6.0;
+    /** How far along the dragon's look its aim is found (blocks), and the nearest it is taken to be. */
+    static final double AIM_REACH = 96.0;
+    static final double AIM_NEAREST = 14.0;
+    /** How far the camera has gone over to its aiming place (0 to 1, eased each frame), and when it was last eased. */
+    private static double aiming;
+    private static long aimedAt = -1L;
     /** Kept off a wall it would go into (blocks). */
     static final double MARGIN = 0.4;
 
@@ -100,10 +111,64 @@ public final class DragonCamera {
         if (type == CameraType.THIRD_PERSON_FRONT) {
             look = look.m_82490_(-1.0);
         }
-        double back = 4.0 + (BACK - 4.0) * out;
-        double up = UP * out;
-        Vec3 raised = clip(entity, eye, eye.m_82520_(0.0, up, 0.0));
+        double aim = aiming(entity);
+        double back = (4.0 + (BACK - 4.0) * out) + (AIM_BACK - BACK) * aim * out;
+        double up = (UP + (AIM_UP - UP) * aim) * out;
+        double side = AIM_SIDE * aim * out;
+        // the right of the look, level
+        double fx = look.f_82479_;
+        double fz = look.f_82481_;
+        double fl = Math.max(1.0E-6, Math.sqrt(fx * fx + fz * fz));
+        Vec3 right = new Vec3(-fz / fl, 0.0, fx / fl);
+        Vec3 raised = clip(entity, eye, eye.m_82520_(right.f_82479_ * side, up, right.f_82481_ * side));
         return clip(entity, raised, raised.m_82520_(-look.f_82479_ * back, -look.f_82480_ * back, -look.f_82481_ * back));
+    }
+
+    /** How far over to its aiming place the camera is for {@code entity} now (0 to 1): eased over a few frames as a breath or a charge starts and ends. */
+    static double aiming(Entity entity) {
+        boolean want = UoFx.FLAMES.containsKey(entity.m_19879_()) || UoFx.CHARGES.containsKey(entity.m_19879_());
+        long now = System.nanoTime() / 1_000_000L;
+        double dt = aimedAt < 0 ? 0.0 : Math.min(0.1, (now - aimedAt) / 1000.0);
+        aimedAt = now;
+        aiming += ((want ? 1.0 : 0.0) - aiming) * Math.min(1.0, dt * 6.0);
+        return aiming * aiming * (3.0 - 2.0 * aiming);
+    }
+
+    /**
+     * Where the dragon aims: the first block along its own look from its eye (its breath and its blast go there), or {@link #AIM_REACH}
+     * blocks out; never nearer than {@link #AIM_NEAREST}.
+     */
+    static Vec3 aim(Entity entity, float partial) {
+        Vec3 eye = entity.m_20299_(partial);
+        Vec3 look = entity.m_20252_(partial);
+        Vec3 far = eye.m_82549_(look.m_82490_(AIM_REACH));
+        HitResult hit = entity.m_9236_().m_45547_(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity));
+        double d = hit.m_6662_() == HitResult.Type.MISS ? AIM_REACH : hit.m_82450_().m_82554_(eye);
+        return eye.m_82549_(look.m_82490_(Math.max(AIM_NEAREST, d)));
+    }
+
+    /**
+     * The dragon's camera turned to look at where the dragon aims: raised and behind (and over the shoulder while it breathes or
+     * charges), a camera along the look's own line would leave the crosshair far above what the dragon hits; turned to the aim, the
+     * crosshair is on it.
+     */
+    @net.minecraftforge.eventbus.api.SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOW)
+    public static void aimView(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event) {
+        Minecraft minecraft = Minecraft.m_91087_();
+        Entity self = minecraft.f_91074_;
+        if (self == null || DragonClient.ENTRIES.isEmpty() || DragonClient.entry(self) == null
+            || minecraft.f_91066_.m_92176_() != CameraType.THIRD_PERSON_BACK) {
+            return;
+        }
+        float partial = (float) event.getPartialTick();
+        Vec3 cam = event.getCamera().m_90583_();
+        Vec3 to = aim(self, partial).m_82546_(cam);
+        double flat = Math.sqrt(to.f_82479_ * to.f_82479_ + to.f_82481_ * to.f_82481_);
+        if (flat < 1.0E-4) {
+            return;
+        }
+        event.setYaw((float) Math.toDegrees(Math.atan2(-to.f_82479_, to.f_82481_)));
+        event.setPitch((float) Math.max(-89.0, Math.min(89.0, -Math.toDegrees(Math.atan2(to.f_82480_, flat)))));
     }
 
     /** {@code to}, or short of the first block between {@code from} and it. */
