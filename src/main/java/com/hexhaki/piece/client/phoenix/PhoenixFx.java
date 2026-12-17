@@ -58,7 +58,7 @@ import org.joml.Vector3f;
  * phoenix/PhoenixRig: its idle and walk on the ground, its hover, flight, fast flight and glide in the air, the move's own clip over
  * them, leaning into its climbs and dives) is drawn in place of each player who is it, opening out of a body of blue fire as it comes and
  * closing back into it as it goes; one's own camera pulled back to see the whole bird ({@link #camera}) and the hands hidden. The half
- * form wears the model's own wings and tails on the player's back (client/phoenix/PhoenixClient.renderBody, {@link #wings}), and its
+ * form's arms are the model's own wings and its tails ride on the lower back (client/phoenix/PhoenixClient.renderBody, {@link #wings}), and its
  * player never stands: its flight is kept on. Majestic Kick films its own kicker in the third person ({@link #shot}: the camera closes
  * on the leg as it turns to fire, pulls out to follow the dash onto the target and widens as the kick lands), then hands the camera
  * back. Every move's effects (server/PhoenixMoves, S2CUoFx 400 to 419) are drawn as 3D fire (phoenix/PhoenixArt).
@@ -500,6 +500,41 @@ public final class PhoenixFx {
         return pose;
     }
 
+    /** The arms (and their sleeves) not drawn for this frame's body while they are the half form's wings (restored after it). */
+    private static net.minecraft.client.model.geom.ModelPart[] armsHidden;
+
+    /** In the half form the arms are the wings: the player's own arms are not drawn once the wings have grown out of them. */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void hideArms(RenderPlayerEvent.Pre event) {
+        if (ENTRIES.isEmpty() || event.isCanceled() || !(event.getRenderer().m_7200_() instanceof net.minecraft.client.model.PlayerModel<?> model)) {
+            return;
+        }
+        Entry e = ENTRIES.get(event.getEntity().m_19879_());
+        if (e == null || !PhoenixRules.semi(e.phase) || PhoenixRules.semiGrow(e.phase, ticks(e, event.getPartialTick())) < 0.5) {
+            return;
+        }
+        armsHidden = new net.minecraft.client.model.geom.ModelPart[] {model.f_102811_, model.f_103375_, model.f_102812_, model.f_103374_};
+        for (int k = 0; k < armsHidden.length; k++) {
+            if (armsHidden[k].f_104207_) {
+                armsHidden[k].f_104207_ = false;
+            } else {
+                armsHidden[k] = null;
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void showArms(RenderPlayerEvent.Post event) {
+        if (armsHidden != null) {
+            for (net.minecraft.client.model.geom.ModelPart part : armsHidden) {
+                if (part != null) {
+                    part.f_104207_ = true;
+                }
+            }
+            armsHidden = null;
+        }
+    }
+
     /** A player in the full phoenix: drawn as the bird (in the world, and small in the inventory's portrait), never as the human. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void hideHuman(RenderPlayerEvent.Pre event) {
@@ -585,9 +620,9 @@ public final class PhoenixFx {
     // ------------------------------------------------------------------------------------------------------ the half form drawn
 
     /**
-     * The half form's wings and tails on {@code player}'s back (PhoenixClient.renderBody: the player's own model frame, y down, the front
-     * at -z): the model's own bones, big, their roots at the shoulder blades and the lower back, beating with the flight's loops; grown out
-     * of the back as the form comes and folded away as it goes. Majestic Kick's leg of flame is drawn here too, on the leg the game poses.
+     * The half form on {@code player} (PhoenixClient.renderBody: the player's own model frame, y down, the front at -z): its arms turned
+     * into the model's own wings, each laid down its arm from the shoulder and moved by it (the half form's flight clips beat the arms),
+     * and the tails on the lower back, swaying with the flight's loops; grown out as the form comes and folded away as it goes. Majestic Kick's leg of flame is drawn here too, on the leg the game poses.
      */
     static void wings(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> model,
                       float partial, double size) {
@@ -604,10 +639,15 @@ public final class PhoenixFx {
             return;
         }
         try {
-            e.wings.pose = pose(e, rig, player, partial, true);
+            Map<String, double[]> p = pose(e, rig, player, partial, true);
+            rig.still(p, PhoenixRig.RIGHT_WING); // the arms are the wings: the arm's own motion beats each one
+            rig.still(p, PhoenixRig.LEFT_WING);
+            e.wings.pose = p;
             e.wings.overlay = com.hexhaki.piece.client.FormHurt.of(player);
             e.wings.tick = player.f_19797_ + partial;
             float s = (float) (PhoenixRules.SEMI_SCALE * grow * size);
+            // the tails on the lower back
+            e.wings.part = PhoenixRenderer.TAILS;
             pose.m_85836_();
             model.f_102810_.m_104299_(pose);
             pose.m_85837_(0.0, PhoenixRules.SEMI_DOWN / 16.0, PhoenixRules.SEMI_BACK / 16.0);
@@ -616,6 +656,22 @@ public final class PhoenixFx {
             pose.m_85837_(-PhoenixRig.WING_ROOT[0] / 16.0, -PhoenixRig.WING_ROOT[1] / 16.0, -PhoenixRig.WING_ROOT[2] / 16.0);
             PhoenixRenderer.draw(pose, e.wings, buffers, light);
             pose.m_85849_();
+            // each arm turned into its wing: the wing's root at the shoulder, its line laid down the arm, its feathers trailing behind
+            float turn = (float) PhoenixRig.armWingTurn();
+            for (int side = 0; side < 2; side++) {
+                boolean right = side == 0;
+                e.wings.part = right ? PhoenixRenderer.RIGHT : PhoenixRenderer.LEFT;
+                pose.m_85836_();
+                (right ? model.f_102811_ : model.f_102812_).m_104299_(pose);
+                pose.m_85837_((right ? -PhoenixRules.ARM_WING_OUT : PhoenixRules.ARM_WING_OUT) / 16.0, PhoenixRules.ARM_WING_DOWN / 16.0, 0.0);
+                pose.m_85841_(-1.0F, -1.0F, 1.0F);
+                pose.m_252781_(com.mojang.math.Axis.f_252403_.m_252977_(right ? -turn : turn));
+                pose.m_85841_(s, s, s);
+                pose.m_85837_((right ? -PhoenixRig.ARM_WING_ROOT[0] : PhoenixRig.ARM_WING_ROOT[0]) / 16.0, -PhoenixRig.ARM_WING_ROOT[1] / 16.0,
+                    -PhoenixRig.ARM_WING_ROOT[2] / 16.0);
+                PhoenixRenderer.draw(pose, e.wings, buffers, light);
+                pose.m_85849_();
+            }
             Kick k = KICKS.get(player.m_19879_());
             if (k != null && !k.full && size >= 1.0) {
                 talonLeg(pose, buffers, model, k, partial);

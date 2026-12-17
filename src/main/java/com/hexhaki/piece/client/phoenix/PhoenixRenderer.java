@@ -36,7 +36,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * HexB1tDev's phoenix drawn with GeckoLib's object renderer (its model, clips and texture as the pack has them: assets/hexpiece/geo,
  * animations and textures/entity, marco_phoenix), posed by hand every frame from phoenix/PhoenixRig's pose, each player its own stand-in
  * ({@link Body}) so GeckoLib keeps their bones apart. The full phoenix draws every bone; the half form only the wings and the tails
- * (PhoenixRig.SEMI_ROOTS: every other bone hidden, the root and the torso keeping their children). The pack's full-bright mask is laid over
+ * (one part at a time, PhoenixRig.RIGHT_WING, LEFT_WING or TAILS: every other bone hidden, the bones holding it keeping their children). The pack's full-bright mask is laid over
  * it as a second pass at full light, so its fire, crest and tail beads glow in the dark. The player's hurt flash is laid on every vertex.
  */
 final class PhoenixRenderer {
@@ -56,6 +56,8 @@ final class PhoenixRenderer {
     static final class Body implements GeoAnimatable {
         Map<String, double[]> pose;
         boolean semi;
+        /** In the half form, which part is drawn: {@link #RIGHT}, {@link #LEFT} or {@link #TAILS}. */
+        int part;
         int overlay;
         double tick;
         private AnimatableInstanceCache cache;
@@ -79,6 +81,11 @@ final class PhoenixRenderer {
         }
     }
 
+    /** The half form's parts: the right wing on the right arm, the left on the left arm, the tails on the lower back. */
+    static final int RIGHT = 0;
+    static final int LEFT = 1;
+    static final int TAILS = 2;
+
     /** {@code body} drawn at the pose's origin (its feet), turned already, then its glow; GeoObjectRenderer's centring on a block undone. */
     static void draw(PoseStack pose, Body body, MultiBufferSource buffers, int light) {
         if (renderer == null) {
@@ -94,8 +101,11 @@ final class PhoenixRenderer {
     static final class Model extends GeoModel<Body> {
         private GeoBone[] bones;
         private List<String> names;
-        /** Per bone: 0 drawn in the half form, 1 hidden but its children drawn (the root, the torso), 2 hidden with all under it. */
-        private int[] semiMode;
+        /**
+         * Per half-form part, per bone: 0 drawn, 1 hidden but its children drawn (the root, the torso, holding the part), 2 hidden with all
+         * under it.
+         */
+        private int[][] semiMode;
 
         @Override
         public ResourceLocation getModelResource(Body body) {
@@ -121,18 +131,23 @@ final class PhoenixRenderer {
             if (this.bones == null) {
                 this.names = rig.boneNames();
                 this.bones = new GeoBone[this.names.size()];
-                this.semiMode = new int[this.names.size()];
-                Set<String> drawn = rig.drawn(PhoenixRig.SEMI_ROOTS);
                 for (int i = 0; i < this.names.size(); i++) {
-                    String name = this.names.get(i);
-                    this.bones[i] = this.getBone(name).orElse(null);
-                    boolean holds = false;
-                    for (String d : drawn) {
-                        for (String p = rig.parent(d); p != null; p = rig.parent(p)) {
-                            holds |= p.equals(name);
+                    this.bones[i] = this.getBone(this.names.get(i)).orElse(null);
+                }
+                List<List<String>> parts = List.of(PhoenixRig.RIGHT_WING, PhoenixRig.LEFT_WING, PhoenixRig.TAILS);
+                this.semiMode = new int[parts.size()][this.names.size()];
+                for (int k = 0; k < parts.size(); k++) {
+                    Set<String> drawn = rig.drawn(parts.get(k));
+                    for (int i = 0; i < this.names.size(); i++) {
+                        String name = this.names.get(i);
+                        boolean holds = false;
+                        for (String d : drawn) {
+                            for (String q = rig.parent(d); q != null; q = rig.parent(q)) {
+                                holds |= q.equals(name);
+                            }
                         }
+                        this.semiMode[k][i] = drawn.contains(name) ? 0 : holds ? 1 : 2;
                     }
-                    this.semiMode[i] = drawn.contains(name) ? 0 : holds ? 1 : 2;
                 }
             }
             for (int i = 0; i < this.names.size(); i++) {
@@ -141,7 +156,7 @@ final class PhoenixRenderer {
                     continue;
                 }
                 // the bones are the model's, shared by every stand-in: shown or hidden again on every draw
-                int mode = body.semi ? this.semiMode[i] : 0;
+                int mode = body.semi ? this.semiMode[Math.max(0, Math.min(this.semiMode.length - 1, body.part))][i] : 0;
                 bone.setHidden(mode != 0);
                 if (mode == 1) {
                     bone.setChildrenHidden(false);

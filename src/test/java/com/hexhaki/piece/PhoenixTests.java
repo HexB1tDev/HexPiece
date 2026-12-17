@@ -48,6 +48,7 @@ public final class PhoenixTests {
         kick();
         model();
         semi();
+        armWings();
         clips();
         playerClips();
         hands();
@@ -330,6 +331,60 @@ public final class PhoenixTests {
     }
 
     /** The half form: only the model's wings and tails, big, at the shoulder blades and the lower back, beating, the body held still. */
+    /**
+     * The half form's arms ARE the wings (Marco's hybrid): the player's arms and sleeves are not drawn, each wing of the model is laid down
+     * its own arm from the shoulder and moved by it, the wings' own beat stilled, and the half form's flight clips spread and beat the
+     * arms as wings.
+     */
+    @SuppressWarnings("unchecked")
+    static void armWings() throws Exception {
+        PhoenixRig rig = rig();
+        double turn = PhoenixRig.armWingTurn();
+        Check.that(turn > 100.0 && turn < 130.0, "the turn that lays the wing down the arm: " + turn);
+        // the wing's line from root to hand, turned by it (about Z, the GeckoLib frame), runs straight down the arm
+        double dx = PhoenixRig.ARM_WING_HAND[0] - PhoenixRig.ARM_WING_ROOT[0];
+        double dy = PhoenixRig.ARM_WING_HAND[1] - PhoenixRig.ARM_WING_ROOT[1];
+        double a = Math.toRadians(-turn);
+        double rx = dx * Math.cos(a) - dy * Math.sin(a);
+        double ry = dx * Math.sin(a) + dy * Math.cos(a);
+        Check.that(Math.abs(rx) < 1.0E-6 && ry < 0.0, "the right wing runs down the right arm: " + rx + ", " + ry);
+        double[][] rest = rig.matrices(new java.util.HashMap<>());
+        double[] root = rig.point(rest, "R_arm", PhoenixRig.ARM_WING_ROOT);
+        Check.that(Math.abs(root[0] * 16.0 - PhoenixRig.ARM_WING_ROOT[0]) < 0.5 && Math.abs(root[1] * 16.0 - PhoenixRig.ARM_WING_ROOT[1]) < 0.5,
+            "the wing's root is the R_arm bone's own pivot");
+        PhoenixRig.State s = new PhoenixRig.State();
+        s.air = 1.0;
+        s.seconds = 0.6;
+        Map<String, double[]> pose = rig.semi(s);
+        rig.still(pose, PhoenixRig.RIGHT_WING);
+        rig.still(pose, PhoenixRig.LEFT_WING);
+        for (String bone : rig.drawn(List.of("R_arm", "L_arm"))) {
+            Check.that(isZero(pose.get(bone)), "the arm beats the wing, never the wing's own loop: " + bone);
+        }
+        Check.that(rig.drawn(PhoenixRig.RIGHT_WING).size() + rig.drawn(PhoenixRig.LEFT_WING).size() + rig.drawn(PhoenixRig.TAILS).size()
+            == rig.drawn(PhoenixRig.SEMI_ROOTS).size(), "the wings and the tails are the whole half form");
+        String fx = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/phoenix/PhoenixFx.java"));
+        Check.that(fx.contains("model.f_102811_, model.f_103375_, model.f_102812_, model.f_103374_") && fx.contains("hideArms(RenderPlayerEvent.Pre"),
+            "the player's arms and sleeves are not drawn in the half form");
+        Check.that(fx.contains("(right ? model.f_102811_ : model.f_102812_).m_104299_(pose)"), "each wing drawn on its own arm");
+        // the flight clips spread the arms out as wings: never hanging at the sides
+        for (String clip : new String[] {"phoenix_semi_hover", "phoenix_semi_fly", "phoenix_semi_fast", "phoenix_semi_glide"}) {
+            String json = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/player_animation/" + clip
+                + ".json"));
+            Map<String, Object> emote = (Map<String, Object>) ((Map<String, Object>) com.hexhaki.piece.fleet.MiniJson.parse(json)).get("emote");
+            int rolls = 0;
+            for (Object o : (List<Object>) emote.get("moves")) {
+                Map<String, Object> move = (Map<String, Object>) o;
+                Object arm = move.get("rightArm");
+                if (arm instanceof Map<?, ?> part && part.get("roll") instanceof Number roll) {
+                    Check.that(roll.doubleValue() >= 45.0, clip + ": the right arm spread out as a wing (roll " + roll + ")");
+                    rolls++;
+                }
+            }
+            Check.that(rolls >= 3, clip + ": its wings keyed");
+        }
+    }
+
     static void semi() {
         PhoenixRig rig = rig();
         Set<String> drawn = rig.drawn(PhoenixRig.SEMI_ROOTS);

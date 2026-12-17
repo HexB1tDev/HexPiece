@@ -178,6 +178,9 @@ public final class PhoenixRules {
     }
 
     /** Where the half form's wings meet the body (the player's model, pixels: below the neck, behind the back's middle). */
+    /** Where each wing's root sits on its arm (pixels in the arm's own frame: out from the shoulder's middle, down from its pivot). */
+    public static final double ARM_WING_OUT = 1.0;
+    public static final double ARM_WING_DOWN = -1.0;
     public static final double SEMI_DOWN = 4.5;
     public static final double SEMI_BACK = 2.4;
 

@@ -74,6 +74,32 @@ public final class PhoenixRig {
 
     /** The bones the half form wears on the player: both wings and the three tails, every bone under them too. */
     public static final List<String> SEMI_ROOTS = List.of("R_arm", "L_arm", "tail_middle_1", "tail_right_1", "tail_left_1");
+    /** The half form's parts, each drawn on its own: the player's arms become the wings, the tails ride on the lower back. */
+    public static final List<String> RIGHT_WING = List.of("R_arm");
+    public static final List<String> LEFT_WING = List.of("L_arm");
+    public static final List<String> TAILS = List.of("tail_middle_1", "tail_right_1", "tail_left_1");
+    /** The right wing's root (bone R_arm) and its hand (bone R_hand) as GeckoLib draws them (pixels, the geo's X mirrored). */
+    public static final double[] ARM_WING_ROOT = {5.4, 32.0, -5.7};
+    public static final double[] ARM_WING_HAND = {53.1, 54.1, -5.7};
+
+    /**
+     * The turn (degrees, about the model's Z) that lays the right wing along the player's right arm: its line from root to hand (out to
+     * the side and rising) turned to run down the arm, the feathers left trailing behind it; the left wing turns the other way.
+     */
+    public static double armWingTurn() {
+        double dx = ARM_WING_HAND[0] - ARM_WING_ROOT[0];
+        double dy = ARM_WING_HAND[1] - ARM_WING_ROOT[1];
+        return Math.toDegrees(Math.atan2(dy, dx)) + 90.0;
+    }
+
+    /** Every bone under {@code roots} set back to its rest in {@code pose} (the arm drives the wing: its own beat would double it). */
+    public void still(Map<String, double[]> pose, List<String> roots) {
+        for (Map.Entry<String, double[]> e : pose.entrySet()) {
+            if (under(e.getKey(), roots)) {
+                java.util.Arrays.fill(e.getValue(), 0.0);
+            }
+        }
+    }
 
     /** How high the flight clips lift the root (pixels): taken back out as the bird flies. */
     public static final double FLIGHT_LIFT = 27.0;

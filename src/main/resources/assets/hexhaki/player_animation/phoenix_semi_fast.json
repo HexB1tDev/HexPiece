@@ -2,7 +2,7 @@
  "version": 3,
  "name": "phoenix_semi_fast",
  "author": "HexPiece",
- "description": "Tori Tori, Model: Phoenix: the half form sprinting through the air, all but flat, the legs streaming behind.",
+ "description": "Tori Tori, Model: Phoenix: the half form sprinting through the air, all but flat, its wings swept back.",
  "emote": {
   "beginTick": 0,
   "endTick": 36,
@@ -107,14 +107,14 @@
     "tick": 0,
     "easing": "inoutsine",
     "rightArm": {
-     "roll": 10.0
+     "roll": 74.0
     }
    },
    {
     "tick": 0,
     "easing": "inoutsine",
     "rightArm": {
-     "bend": -4.0
+     "bend": -6.0
     }
    },
    {
@@ -135,14 +135,14 @@
     "tick": 0,
     "easing": "inoutsine",
     "leftArm": {
-     "roll": -10.0
+     "roll": -74.0
     }
    },
    {
     "tick": 0,
     "easing": "inoutsine",
     "leftArm": {
-     "bend": -4.0
+     "bend": -6.0
     }
    },
    {
@@ -296,14 +296,14 @@
     "tick": 12,
     "easing": "inquad",
     "rightArm": {
-     "roll": 14.0
+     "roll": 62.0
     }
    },
    {
     "tick": 12,
     "easing": "inquad",
     "rightArm": {
-     "bend": -6.0
+     "bend": -4.0
     }
    },
    {
@@ -324,206 +324,206 @@
     "tick": 12,
     "easing": "inquad",
     "leftArm": {
-     "roll": -14.0
+     "roll": -62.0
     }
    },
    {
     "tick": 12,
     "easing": "inquad",
+    "leftArm": {
+     "bend": -4.0
+    }
+   },
+   {
+    "tick": 12,
+    "easing": "inquad",
+    "rightLeg": {
+     "pitch": 8.0
+    }
+   },
+   {
+    "tick": 12,
+    "easing": "inquad",
+    "rightLeg": {
+     "yaw": 0.0
+    }
+   },
+   {
+    "tick": 12,
+    "easing": "inquad",
+    "rightLeg": {
+     "roll": 2.0
+    }
+   },
+   {
+    "tick": 12,
+    "easing": "inquad",
+    "rightLeg": {
+     "bend": 2.0
+    }
+   },
+   {
+    "tick": 12,
+    "easing": "inquad",
+    "leftLeg": {
+     "pitch": 12.0
+    }
+   },
+   {
+    "tick": 12,
+    "easing": "inquad",
+    "leftLeg": {
+     "yaw": 0.0
+    }
+   },
+   {
+    "tick": 12,
+    "easing": "inquad",
+    "leftLeg": {
+     "roll": -2.0
+    }
+   },
+   {
+    "tick": 12,
+    "easing": "inquad",
+    "leftLeg": {
+     "bend": 4.0
+    }
+   },
+   {
+    "tick": 24,
+    "easing": "outsine",
+    "body": {
+     "x": 0.0
+    }
+   },
+   {
+    "tick": 24,
+    "easing": "outsine",
+    "body": {
+     "y": 0.0
+    }
+   },
+   {
+    "tick": 24,
+    "easing": "outsine",
+    "body": {
+     "z": 0.0
+    }
+   },
+   {
+    "tick": 24,
+    "easing": "outsine",
+    "body": {
+     "pitch": -64.0
+    }
+   },
+   {
+    "tick": 24,
+    "easing": "outsine",
+    "body": {
+     "yaw": 0.0
+    }
+   },
+   {
+    "tick": 24,
+    "easing": "outsine",
+    "body": {
+     "roll": 0.0
+    }
+   },
+   {
+    "tick": 24,
+    "easing": "outsine",
+    "body": {
+     "bend": 0.0
+    }
+   },
+   {
+    "tick": 24,
+    "easing": "outsine",
+    "torso": {
+     "pitch": 0.0
+    }
+   },
+   {
+    "tick": 24,
+    "easing": "outsine",
+    "torso": {
+     "yaw": 0.0
+    }
+   },
+   {
+    "tick": 24,
+    "easing": "outsine",
+    "torso": {
+     "roll": 0.0
+    }
+   },
+   {
+    "tick": 24,
+    "easing": "outsine",
+    "torso": {
+     "bend": 0.0
+    }
+   },
+   {
+    "tick": 24,
+    "easing": "outsine",
+    "rightArm": {
+     "pitch": 52.0
+    }
+   },
+   {
+    "tick": 24,
+    "easing": "outsine",
+    "rightArm": {
+     "yaw": 0.0
+    }
+   },
+   {
+    "tick": 24,
+    "easing": "outsine",
+    "rightArm": {
+     "roll": 74.0
+    }
+   },
+   {
+    "tick": 24,
+    "easing": "outsine",
+    "rightArm": {
+     "bend": -6.0
+    }
+   },
+   {
+    "tick": 24,
+    "easing": "outsine",
+    "leftArm": {
+     "pitch": 52.0
+    }
+   },
+   {
+    "tick": 24,
+    "easing": "outsine",
+    "leftArm": {
+     "yaw": 0.0
+    }
+   },
+   {
+    "tick": 24,
+    "easing": "outsine",
+    "leftArm": {
+     "roll": -74.0
+    }
+   },
+   {
+    "tick": 24,
+    "easing": "outsine",
     "leftArm": {
      "bend": -6.0
     }
    },
    {
-    "tick": 12,
-    "easing": "inquad",
-    "rightLeg": {
-     "pitch": 8.0
-    }
-   },
-   {
-    "tick": 12,
-    "easing": "inquad",
-    "rightLeg": {
-     "yaw": 0.0
-    }
-   },
-   {
-    "tick": 12,
-    "easing": "inquad",
-    "rightLeg": {
-     "roll": 2.0
-    }
-   },
-   {
-    "tick": 12,
-    "easing": "inquad",
-    "rightLeg": {
-     "bend": 2.0
-    }
-   },
-   {
-    "tick": 12,
-    "easing": "inquad",
-    "leftLeg": {
-     "pitch": 12.0
-    }
-   },
-   {
-    "tick": 12,
-    "easing": "inquad",
-    "leftLeg": {
-     "yaw": 0.0
-    }
-   },
-   {
-    "tick": 12,
-    "easing": "inquad",
-    "leftLeg": {
-     "roll": -2.0
-    }
-   },
-   {
-    "tick": 12,
-    "easing": "inquad",
-    "leftLeg": {
-     "bend": 4.0
-    }
-   },
-   {
-    "tick": 24,
-    "easing": "outsine",
-    "body": {
-     "x": 0.0
-    }
-   },
-   {
-    "tick": 24,
-    "easing": "outsine",
-    "body": {
-     "y": 0.0
-    }
-   },
-   {
-    "tick": 24,
-    "easing": "outsine",
-    "body": {
-     "z": 0.0
-    }
-   },
-   {
-    "tick": 24,
-    "easing": "outsine",
-    "body": {
-     "pitch": -64.0
-    }
-   },
-   {
-    "tick": 24,
-    "easing": "outsine",
-    "body": {
-     "yaw": 0.0
-    }
-   },
-   {
-    "tick": 24,
-    "easing": "outsine",
-    "body": {
-     "roll": 0.0
-    }
-   },
-   {
-    "tick": 24,
-    "easing": "outsine",
-    "body": {
-     "bend": 0.0
-    }
-   },
-   {
-    "tick": 24,
-    "easing": "outsine",
-    "torso": {
-     "pitch": 0.0
-    }
-   },
-   {
-    "tick": 24,
-    "easing": "outsine",
-    "torso": {
-     "yaw": 0.0
-    }
-   },
-   {
-    "tick": 24,
-    "easing": "outsine",
-    "torso": {
-     "roll": 0.0
-    }
-   },
-   {
-    "tick": 24,
-    "easing": "outsine",
-    "torso": {
-     "bend": 0.0
-    }
-   },
-   {
-    "tick": 24,
-    "easing": "outsine",
-    "rightArm": {
-     "pitch": 52.0
-    }
-   },
-   {
-    "tick": 24,
-    "easing": "outsine",
-    "rightArm": {
-     "yaw": 0.0
-    }
-   },
-   {
-    "tick": 24,
-    "easing": "outsine",
-    "rightArm": {
-     "roll": 10.0
-    }
-   },
-   {
-    "tick": 24,
-    "easing": "outsine",
-    "rightArm": {
-     "bend": -4.0
-    }
-   },
-   {
-    "tick": 24,
-    "easing": "outsine",
-    "leftArm": {
-     "pitch": 52.0
-    }
-   },
-   {
-    "tick": 24,
-    "easing": "outsine",
-    "leftArm": {
-     "yaw": 0.0
-    }
-   },
-   {
-    "tick": 24,
-    "easing": "outsine",
-    "leftArm": {
-     "roll": -10.0
-    }
-   },
-   {
-    "tick": 24,
-    "easing": "outsine",
-    "leftArm": {
-     "bend": -4.0
-    }
-   },
-   {
     "tick": 24,
     "easing": "outsine",
     "rightLeg": {
@@ -674,14 +674,14 @@
     "tick": 36,
     "easing": "inoutsine",
     "rightArm": {
-     "roll": 10.0
+     "roll": 74.0
     }
    },
    {
     "tick": 36,
     "easing": "inoutsine",
     "rightArm": {
-     "bend": -4.0
+     "bend": -6.0
     }
    },
    {
@@ -702,14 +702,14 @@
     "tick": 36,
     "easing": "inoutsine",
     "leftArm": {
-     "roll": -10.0
+     "roll": -74.0
     }
    },
    {
     "tick": 36,
     "easing": "inoutsine",
     "leftArm": {
-     "bend": -4.0
+     "bend": -6.0
     }
    },
    {
