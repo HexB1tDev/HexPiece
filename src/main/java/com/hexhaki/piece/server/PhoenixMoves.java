@@ -245,6 +245,9 @@ public final class PhoenixMoves {
         s.volleyFrom = -1;
         if (s.kick != null) {
             ItoMoves.fx(player, KICK, -1, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0);
+            if (s.kick.holding && !s.kick.landed) {
+                Pins.unpin(s.kick.target);
+            }
         }
         s.kick = null;
         s.rushFrom = -1;
@@ -764,6 +767,9 @@ public final class PhoenixMoves {
         cool(player, move, full ? PhoenixRules.KICK_COOL_FULL : PhoenixRules.KICK_COOL);
         s.busyUntil = now + PhoenixRules.kickEnd(full);
         boolean holding = lock(player, target, PhoenixRules.kickHit(full) + 2);
+        if (holding) {
+            Pins.pin(target, now + PhoenixRules.kickHit(full) + 2); // held in the kick's cutscene: no power of its own meanwhile
+        }
         s.kick = new Kick(target, full, now, player.m_20182_(), holding);
         ItoMoves.fx(player, KICK, target.m_19879_(), player.m_20182_(), Vec3.f_82478_, full ? 1 : 0, 0, 0, 0);
         if (!full) {
@@ -791,6 +797,9 @@ public final class PhoenixMoves {
         long t = now - k.start;
         LivingEntity target = k.target;
         if (!target.m_6084_() || target.m_9236_() != level || t > PhoenixRules.kickEnd(k.full)) {
+            if (k.holding && !k.landed) {
+                Pins.unpin(target);
+            }
             s.kick = null;
             return;
         }
@@ -820,6 +829,7 @@ public final class PhoenixMoves {
         }
         if (!k.landed) {
             k.landed = true;
+            Pins.unpin(target);
             land(player, level, k, way);
             player.m_20256_(way.m_82490_(-0.15).m_82520_(0.0, 0.1, 0.0));
             player.f_19864_ = true;
