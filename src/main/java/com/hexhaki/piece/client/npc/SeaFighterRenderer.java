@@ -543,8 +543,9 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
         @Override
         public void m_6494_(PoseStack pose, MultiBufferSource buffers, int light, SeaFighter fighter, float limbSwing, float limbSwingAmount,
                             float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
-            if (!fighter.female() || fighter.m_20145_() || fighter instanceof com.hexhaki.piece.npc.Shanks) {
-                return;
+            if (!fighter.female() || fighter.m_20145_() || fighter instanceof com.hexhaki.piece.npc.Shanks
+                || fighter.m_6844_(net.minecraft.world.entity.EquipmentSlot.CHEST).m_41720_() instanceof com.hexhaki.piece.armor.GrandFleetItem) {
+                return; // a Grand Fleet top is cut to her bust and belly (armor/ClothDrape): the skin's are not drawn through it
             }
             try {
                 double y = fighter.f_19791_ + (fighter.m_20186_() - fighter.f_19791_) * partialTick;

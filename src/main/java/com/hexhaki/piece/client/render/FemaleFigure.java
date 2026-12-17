@@ -139,7 +139,7 @@ public final class FemaleFigure {
     }
 
     /** HexGhoul's belly profile: down the torso (model pixels from the shoulders), how far out (of its fullest). */
-    public static final float[][] BELLY_PROFILE = {{5.4F, 0.0F}, {7.0F, 0.8F}, {8.8F, 1.0F}, {10.5F, 0.78F}, {11.8F, 0.0F}};
+    public static final float[][] BELLY_PROFILE = FemaleBody.BELLY_PROFILE;
 
     private static void quad(VertexConsumer consumer, Matrix4f m, Matrix3f n, int light, float v0, float[][] corners, float nx, float ny,
                              float nz) {

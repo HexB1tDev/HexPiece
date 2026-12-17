@@ -26,6 +26,11 @@ public final class FemaleBody {
     public static final double JIGGLE_STIFF = 0.9;
     public static final double JIGGLE_DAMP = 0.35;
     public static final double JIGGLE_MOST = 0.075;
+    /**
+     * HexGhoul's belly profile (a woman who is carrying): down the torso (model pixels from the shoulders), how far out (of its fullest,
+     * family/Pregnancy.BELLY_OUT). client/render/FemaleFigure draws the skin's belly from it, armor/ClothDrape carries the clothes over it.
+     */
+    public static final float[][] BELLY_PROFILE = {{5.4F, 0.0F}, {7.0F, 0.8F}, {8.8F, 1.0F}, {10.5F, 0.78F}, {11.8F, 0.0F}};
 
     private FemaleBody() {
     }

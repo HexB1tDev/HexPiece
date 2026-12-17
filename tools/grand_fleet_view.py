@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
+"""The Grand Fleet worn, as the game draws it: each outfit laid on a pose by the game's own classes (armor/ClothDrape, MantleDrive and
+ClothGeo, run by tools/preview/GrandFleetDump.java), on the player's skin boxes folded by the same code, the whole body moved as
+PlayerAnimator moves it (tools/sword_rig.py body_to_entity), in a contact sheet: one row a case, one column a view.
+
+Poses: stand, walk (vanilla's limb swing at a walk, the right leg back), walk2 (the other foot), sprint, sneak, sneakwalk, stop (the
+stride eased out, the mantle settling), or clip:NAME@TICK (a PlayerAnimator clip of assets/hexhaki/player_animation, sampled by
+tools/anim.py as PlayerAnimator plays it; parts it does not key stay at rest).
+
+Usage: python3 tools/grand_fleet_view.py OUT.png --outfits=loguetown_officer,marine_recruit --fits=steve,alex --female=0,1
+       --poses=stand,walk,clip:style_six_powers_rankyaku@12 [--views=front,three,side,threeback,back] [--slots=chest,legs,feet]
+       [--size=220x300] [--scale=125] [--classes=DIR]   (DIR: the game's compiled classes, default build/classes)
+"""
+import json
+import math
+import os
+import subprocess
+import sys
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import anim  # noqa: E402
+import sword_rig as rig  # noqa: E402
+import sword_view as sv  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CLIPS = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki", "player_animation")
+SKIN = {0: (214, 176, 140), 1: (226, 186, 150), 2: (205, 165, 130), 3: (220, 180, 145), 4: (190, 152, 120), 5: (204, 166, 132),
+        6: (232, 192, 156)}
+VIEWS = {"front": 0, "three": 35, "side": 90, "threeback": 145, "back": 180, "left": -90}
+LIGHT = sv.LIGHT
+
+
+def resources():
+    """The Grand Fleet's packed resources (build.py grand_fleet_assets) where the game's classes look for them (/assets/...)."""
+    sys.path.insert(0, ROOT)
+    import build  # noqa: E402
+    out = os.path.join(ROOT, "build", "preview", "grand-fleet-res")
+    for name, data in build.grand_fleet_assets().items():
+        path = os.path.join(out, name)
+        if not os.path.exists(path) or os.path.getsize(path) != len(data):
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as h:
+                h.write(data)
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ poses, as the game's parts hold them
+
+def rest(slim):
+    arm_y = 2.5 if slim else 2.0
+    return {"body": [0, 0, 0, 0, 0, 0, 1, 1, 1], "rightArm": [-5, arm_y, 0, 0, 0, 0, 1, 1, 1], "leftArm": [5, arm_y, 0, 0, 0, 0, 1, 1, 1],
+            "rightLeg": [-1.9, 12, 0, 0, 0, 0, 1, 1, 1], "leftLeg": [1.9, 12, 0, 0, 0, 0, 1, 1, 1], "head": [0, 0, 0, 0, 0, 0, 1, 1, 1],
+            "bend": {}, "walkAmount": 0.0}
+
+
+def swing(p, phase, amount):
+    """Vanilla HumanoidModel.setupAnim's limb swing (limbSwing phase in radians of its cosine, limbSwingAmount)."""
+    p["rightArm"][3] += math.cos(phase + math.pi) * amount
+    p["leftArm"][3] += math.cos(phase) * amount
+    p["rightLeg"][3] += math.cos(phase) * 1.4 * amount
+    p["leftLeg"][3] += math.cos(phase + math.pi) * 1.4 * amount
+    p["walkAmount"] = amount
+
+
+def crouch(p):
+    """Vanilla's crouch: the body leant 0.5, the arms 0.4 forward and lower, the legs back, the head down."""
+    p["body"][3] = 0.5
+    p["body"][1] = 3.2
+    for arm in ("rightArm", "leftArm"):
+        p[arm][3] += 0.4
+        p[arm][1] = 5.2
+    for leg in ("rightLeg", "leftLeg"):
+        p[leg][2] = 4.0
+        p[leg][1] = 12.2
+    p["head"][1] = 4.2
+
+
+def pose_of(name, slim):
+    """(job pose, PlayerAnimator whole-body channels) for a pose name."""
+    p = rest(slim)
+    whole = {}
+    if name == "walk":
+        swing(p, 0.0, 0.86)
+    elif name == "walk2":
+        swing(p, math.pi, 0.86)
+    elif name == "walkmid":
+        swing(p, math.pi / 2, 0.86)
+    elif name == "sprint":
+        swing(p, 0.0, 1.0)
+    elif name == "stop":
+        swing(p, 0.0, 0.15)
+    elif name == "sneak":
+        crouch(p)
+    elif name == "sneakwalk":
+        crouch(p)
+        swing(p, 0.0, 0.4)
+    elif name.startswith("clip:"):
+        clip, tick = name[5:].split("@")
+        a = anim.load(os.path.join(CLIPS, clip + ".json")).pose(float(tick))
+        for part in ("rightArm", "leftArm", "rightLeg", "leftLeg"):
+            c = a[part]
+            q = p[part]
+            p[part] = [q[0] + c["x"], q[1] + c["y"], q[2] + c["z"], math.radians(c["pitch"]), math.radians(c["yaw"]),
+                       math.radians(c["roll"]), 1, 1, 1]
+            p["bend"][part] = [0.0, math.radians(c["bend"])]
+        t = a["torso"]
+        p["body"] = [t["x"], t["y"], t["z"], math.radians(t["pitch"]), math.radians(t["yaw"]), math.radians(t["roll"]), 1, 1, 1]
+        h = a["head"]
+        p["head"] = [h["x"], h["y"], h["z"], math.radians(h["pitch"]), math.radians(h["yaw"]), math.radians(h["roll"]), 1, 1, 1]
+        b = a["body"]
+        p["bend"]["body"] = [math.radians(b.get("axis", 0.0)), math.radians(b.get("bend", 0.0))]
+        p["bend"]["torso"] = [0.0, math.radians(t.get("bend", 0.0))]
+        whole = {"body": {k: b[k] for k in ("x", "y", "z", "pitch", "yaw", "roll")}}
+    elif name != "stand":
+        raise SystemExit(f"unknown pose {name}")
+    return p, whole
+
+
+# ------------------------------------------------------------------------------------------------ the game's code, run
+
+def dump(frames, classes):
+    preview = os.path.join(ROOT, "build", "preview", "grand-fleet")
+    os.makedirs(preview, exist_ok=True)
+    src = os.path.join(ROOT, "tools", "preview", "GrandFleetDump.java")
+    target = os.path.join(preview, "GrandFleetDump.class")
+    if not os.path.exists(target) or os.path.getmtime(target) < os.path.getmtime(src):
+        subprocess.run(["javac", "-nowarn", "-cp", classes, "-d", preview, src], check=True, stderr=subprocess.DEVNULL)
+    job = os.path.join(preview, "job.json")
+    with open(job, "w", encoding="utf-8") as h:
+        json.dump({"frames": frames}, h)
+    out = subprocess.run(["java", "-cp", os.pathsep.join((preview, classes, resources())), "GrandFleetDump", job], check=True,
+                         capture_output=True, text=True, cwd=ROOT).stdout
+    cloth = {i: [] for i in range(len(frames))}
+    skin = {i: [] for i in range(len(frames))}
+    mantle = {}
+    for line in out.splitlines():
+        t = line.split()
+        if t[0] == "C":
+            v = list(map(float, t[3:]))
+            cloth[int(t[1])].append((int(t[2]), np.array(v[0:15]).reshape(3, 5), np.array(v[15:18])))
+        elif t[0] == "F":
+            v = list(map(float, t[3:]))
+            skin[int(t[1])].append((int(t[2]), np.array(v[0:9]).reshape(3, 3), np.array(v[9:12])))
+        elif t[0] == "M":
+            mantle[int(t[1])] = tuple(map(float, t[2:5]))
+    return cloth, skin, mantle
+
+
+class Canvas(sv.Canvas):
+    """sword_view's canvas, its texels picked as the game picks them (nearest: floor(u * width)), cut out where they are clear."""
+
+    def tri(self, s, color=None, uv=None, tex=None, shade=1.0, extra=None):
+        (x0, y0, d0), (x1, y1, d1), (x2, y2, d2) = s
+        area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+        if abs(area) < 1e-9:
+            return
+        minx, maxx = max(int(min(x0, x1, x2)), 0), min(int(max(x0, x1, x2)) + 1, self.w - 1)
+        miny, maxy = max(int(min(y0, y1, y2)), 0), min(int(max(y0, y1, y2)) + 1, self.h - 1)
+        if minx > maxx or miny > maxy:
+            return
+        xs, ys = np.meshgrid(np.arange(minx, maxx + 1) + 0.5, np.arange(miny, maxy + 1) + 0.5)
+        w0 = ((x1 - xs) * (y2 - ys) - (x2 - xs) * (y1 - ys)) / area
+        w1 = ((x2 - xs) * (y0 - ys) - (x0 - xs) * (y2 - ys)) / area
+        w2 = 1 - w0 - w1
+        inside = (w0 >= -1e-4) & (w1 >= -1e-4) & (w2 >= -1e-4)
+        d = w0 * d0 + w1 * d1 + w2 * d2
+        region = (slice(miny, maxy + 1), slice(minx, maxx + 1))
+        vis = inside & (d < self.z[region])
+        if not vis.any():
+            return
+        if tex is not None:
+            th, tw = tex.shape[:2]
+            u = (w0 * uv[0][0] + w1 * uv[1][0] + w2 * uv[2][0]) * tw
+            v = (w0 * uv[0][1] + w1 * uv[1][1] + w2 * uv[2][1]) * th
+            texel = tex[np.clip(np.floor(v).astype(int), 0, th - 1), np.clip(np.floor(u).astype(int), 0, tw - 1)]
+            vis &= texel[..., 3] > 0.1
+            out = texel[..., :3] * shade
+        else:
+            out = np.broadcast_to(np.array(color, float) / 255.0 * shade, xs.shape + (3,))
+        self.rgb[region] = np.where(vis[..., None], out, self.rgb[region])
+        self.z[region] = np.where(vis, d, self.z[region])
+
+
+_TEX = {}
+
+
+def texture(outfit, fit, res):
+    key = (outfit, fit)
+    if key not in _TEX:
+        path = os.path.join(res, "assets", "hexpiece", "textures", "grand_fleet", outfit, fit, "cloth.png")
+        _TEX[key] = np.asarray(Image.open(path).convert("RGBA"), float) / 255.0
+    return _TEX[key]
+
+
+def draw(canvas, cam, to_e, cloth, skin, tex, skin_only=False):
+    rot = to_e[:3, :3]
+
+    def shade_of(n):
+        n = rot @ n
+        ln = np.linalg.norm(n)
+        if ln < 1e-9:
+            return 1.0
+        n = n / ln
+        return 0.55 + 0.45 * abs(float(n @ LIGHT))
+
+    for part, pts, n in skin:
+        e = np.c_[pts, np.ones(3)] @ to_e.T
+        canvas.tri(cam.project(e[:, :3]), SKIN.get(part, (200, 160, 130)), shade=shade_of(n))
+    if skin_only:
+        return
+    for slot, verts, n in cloth:
+        e = np.c_[verts[:, :3], np.ones(3)] @ to_e.T
+        canvas.tri(cam.project(e[:, :3]), uv=verts[:, 3:5], tex=tex, shade=shade_of(n))
+
+
+def main():
+    args = {}
+    out = None
+    for a in sys.argv[1:]:
+        if a.startswith("--"):
+            k, _, v = a[2:].partition("=")
+            args[k] = v
+        else:
+            out = a
+    outfits = args.get("outfits", "loguetown_officer").split(",")
+    fits = args.get("fits", "steve").split(",")
+    females = [v == "1" for v in args.get("female", "0").split(",")]
+    poses = args.get("poses", "stand").split(",")
+    views = args.get("views", "front,three,side,back").split(",")
+    slots = args.get("slots", "chest,legs,feet").split(",")
+    w, h = map(int, args.get("size", "220x300").split("x"))
+    scale = float(args.get("scale", "125"))
+    pitch = float(args.get("pitch", "8"))
+    classes = args.get("classes", os.path.join(ROOT, "build", "classes"))
+    cases = [(o, f, fe, p) for o in outfits for f in fits for fe in females for p in poses]
+    frames = []
+    wholes = []
+    for outfit, fit, female, pose in cases:
+        p, whole = pose_of(pose, fit == "alex")
+        p["female"] = female
+        p["bounce"] = 0.0
+        frames.append({"outfit": outfit, "fit": fit, "slots": slots, "pose": p})
+        wholes.append(whole)
+    cloth, skin, mantle = dump(frames, classes)
+    res = resources()
+    img = Image.new("RGB", (w * len(views), h * len(cases)), (246, 244, 238))
+    for r, (outfit, fit, female, pose) in enumerate(cases):
+        to_e = rig.body_to_entity(wholes[r])
+        tex = texture(outfit, fit, res)
+        for c, view in enumerate(views):
+            cam = sv.Camera(VIEWS[view], pitch, scale, w / 2, h * 0.93)
+            cv = Canvas(w, h)
+            draw(cv, cam, to_e, cloth[r], skin[r], tex)
+            tile = cv.image()
+            label = f"{outfit} {fit}{' F' if female else ''} {pose.replace('clip:', '')} {view}"
+            if r in mantle:
+                label += f"  m{mantle[r][0]:.0f}"
+            ImageDraw.Draw(tile).text((4, 3), label, fill=(40, 40, 40))
+            img.paste(tile, (c * w, r * h))
+    img.save(out)
+    print(out, len(cases), "cases")
+
+
+if __name__ == "__main__":
+    main()

@@ -237,6 +237,8 @@ NEW_PREFIXES = (
     "assets/hexhaki/models/item/neko_neko_no_mi.json", "assets/hexhaki/textures/item/neko_neko_no_mi.png",
     # 6.2.7: the Ushi Ushi no Mi, Model: Giraffe: its item, its icon HexB1tDev's logo (input/kaku/logo.zip, giraffe_fruit_64x64.png)
     "assets/hexhaki/models/item/ushi_ushi_no_mi.json", "assets/hexhaki/textures/item/ushi_ushi_no_mi.png",
+    # the Grand Fleet's icons and item models (the Sea Living pack's, grand_fleet_assets)
+    "assets/hexhaki/textures/item/sea_living/sl_", "assets/hexhaki/models/item/sl_",
     "assets/hexhaki/models/item/napoleon.json",  # 5.3.2: Napoleon, the Soru fruit's living hat (drawn by his own renderer)
     "hexpiece.mixins.json",
     # 4.6.4: Shanks's skin (the owner's: input/shanks/shanks-skin.zip)
@@ -498,6 +500,73 @@ def clothes_assets():
         raise RuntimeError(f"tools/katana_mesh.py CLOTHES {katana_mesh.CLOTHES} differ from build.py ARMOR_KEYS {ARMOR_KEYS}")
     entries = {f"{CLOTHES_MESHES}{name}.hkm": data for name, data in katana_mesh.pack_clothes().items()}
     entries[CLOTHES_TEXTURE] = katana_mesh.clothes_texture()
+    return entries
+
+
+# HexB1tDev's Grand Fleet (input/grand_fleet/GrandFleet-Full.tar.xz, as it is): 30 outfits of chest, legs and feet in a Steve and an Alex
+# fit, their Bedrock geometry and atlases packed under their own namespace (assets/hexpiece/geo|textures/grand_fleet/); the items' ids,
+# names and icons are the ones HexB1tDev's Sea Living pack (input/sea_living/Sea-Living.zip) fixes for them (hexhaki:sl_<outfit>_<slot>).
+GRAND_FLEET_PACK = ROOT / "input" / "grand_fleet" / "GrandFleet-Full.tar.xz"
+EXPECTED_GRAND_FLEET_SHA256 = "11ce19edfdafb8efb989e106b87032e83c4360c89a79fb8a14767a78f962d67f"
+SEA_LIVING_PACK = ROOT / "input" / "sea_living" / "Sea-Living.zip"
+EXPECTED_SEA_LIVING_SHA256 = "ffa5ce4c0643ce7e97e83c6ff8dd0b0db04ffc388954083b8e6e2dbb8a6e2dfc"
+GRAND_FLEET_SLOTS = ("chest", "legs", "feet")
+GRAND_FLEET_ICONS = "assets/hexhaki/textures/item/sea_living/"
+_GRAND_FLEET = {}
+
+
+def grand_fleet_catalog():
+    """The Sea Living catalog's 30 outfits ({outfit: entry}, in the pack's order), both packs checked against their pinned hashes."""
+    for pack, expected in ((GRAND_FLEET_PACK, EXPECTED_GRAND_FLEET_SHA256), (SEA_LIVING_PACK, EXPECTED_SEA_LIVING_SHA256)):
+        actual = hashlib.sha256(pack.read_bytes()).hexdigest()
+        if actual != expected:
+            raise RuntimeError(f"{pack.name} differs from the one inspected: {actual}")
+    with zipfile.ZipFile(SEA_LIVING_PACK) as z:
+        return json.loads(z.read("Sea-Living/catalog.json"))["outfits"]
+
+
+def grand_fleet_assets():
+    """{jar entry: bytes} for the Grand Fleet: every outfit's geometry (chest, legs, feet) and atlas in both fits from the pack's
+    Resources (its optional mantle clip left out: the mantle is driven from the pose, armor/MantleDrive), each piece's icon and item
+    model from the Sea Living pack. The pack's manifest is checked against the catalog: the same 30 outfits in the same order, the
+    same mantles, the same geometry for each slot and fit."""
+    if _GRAND_FLEET:
+        return dict(_GRAND_FLEET)
+    import tarfile
+    catalog = grand_fleet_catalog()
+    entries = {}
+    with tarfile.open(GRAND_FLEET_PACK, "r:xz") as tar:
+        files = {m.name: m for m in tar.getmembers() if m.isfile()}
+        manifest = json.loads(tar.extractfile(files["GrandFleet/manifest.json"]).read())
+        order = []
+        for variant in manifest:
+            key = variant["texture"].split("/")[-3]
+            if key not in order:
+                order.append(key)
+            fit = variant["fit"]
+            outfit = catalog.get(key)
+            if outfit is None or outfit["name"] != variant["name"] or outfit["mantle"] != variant["mantle"]:
+                raise RuntimeError(f"The Grand Fleet's {variant['name']} ({fit}) differs from the Sea Living catalog's {key}")
+            if list(outfit["fits"][fit]["models"].values()) != variant["models"] or variant["slots"] != list(GRAND_FLEET_SLOTS):
+                raise RuntimeError(f"The Grand Fleet's {key} {fit} geometry differs from the Sea Living catalog's")
+            for location in variant["models"] + [variant["texture"]]:
+                namespace, path = location.split(":", 1)
+                name = f"assets/{namespace}/{path}"
+                member = files.get("GrandFleet/Resources/" + name)
+                if member is None:
+                    raise RuntimeError(f"The Grand Fleet pack has no {name}")
+                entries[name] = tar.extractfile(member).read()
+        if order != list(catalog):
+            raise RuntimeError(f"The Grand Fleet's outfits {order} are not the Sea Living catalog's {list(catalog)}")
+    with zipfile.ZipFile(SEA_LIVING_PACK) as z:
+        for key, outfit in catalog.items():
+            for slot in GRAND_FLEET_SLOTS:
+                item = outfit["slots"][slot].split(":", 1)[1]
+                if item != f"sl_{key}_{slot}":
+                    raise RuntimeError(f"The Sea Living catalog names the {key} {slot} {item}")
+                entries[f"{GRAND_FLEET_ICONS}{item}.png"] = z.read(f"Sea-Living/resources/{GRAND_FLEET_ICONS}{item}.png")
+                entries[f"assets/hexhaki/models/item/{item}.json"] = z.read(f"Sea-Living/resources/assets/hexhaki/models/item/{item}.json")
+    _GRAND_FLEET.update(entries)
     return entries
 
 
@@ -1510,6 +1579,10 @@ def assemble():
     for name, data in clothes_assets().items():
         if name in entries:
             raise RuntimeError(f"A clothes asset would overwrite an entry: {name}")
+        entries[name] = data
+    for name, data in grand_fleet_assets().items():
+        if name in entries:
+            raise RuntimeError(f"A Grand Fleet asset would overwrite an entry: {name}")
         entries[name] = data
     for name, data in dragon_assets().items():
         if name in entries:

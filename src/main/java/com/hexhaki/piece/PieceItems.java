@@ -36,6 +36,11 @@ public final class PieceItems {
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.f_279569_, HexPiece.MODID);
     public static final Map<Katana, RegistryObject<Item>> KATANAS = new EnumMap<>(Katana.class);
     public static final Map<PieceArmor, RegistryObject<Item>> ARMOR = new EnumMap<>(PieceArmor.class);
+    /**
+     * HexB1tDev's Grand Fleet: 30 outfits, each a chest, legs and feet piece ({@code hexhaki:sl_<outfit>_<slot>}, armor/GrandFleet), in the
+     * pack's order, outfit by outfit.
+     */
+    public static final Map<String, RegistryObject<Item>> GRAND_FLEET = new java.util.LinkedHashMap<>();
     /** 4.2.6: the Love Kibble ({@code hexhaki:love_kibble}): admin only, in no creative tab (family/KibbleRules). */
     public static final RegistryObject<Item> LOVE_KIBBLE = ITEMS.register(com.hexhaki.piece.family.KibbleRules.ITEM,
         com.hexhaki.piece.family.KibbleItem::new);
@@ -144,6 +149,9 @@ public final class PieceItems {
         for (PieceArmor piece : PieceArmor.values()) {
             ARMOR.put(piece, ITEMS.register(piece.key(), () -> new PieceArmorItem(piece)));
         }
+        for (com.hexhaki.piece.armor.GrandFleet.Piece piece : com.hexhaki.piece.armor.GrandFleet.pieces()) {
+            GRAND_FLEET.put(piece.itemId(), ITEMS.register(piece.itemId(), () -> new com.hexhaki.piece.armor.GrandFleetItem(piece)));
+        }
         for (com.hexhaki.piece.gun.Gun gun : com.hexhaki.piece.gun.Gun.values()) {
             GUNS.put(gun, ITEMS.register("gun_" + gun.key(), () -> new com.hexhaki.piece.gun.GunItem(gun)));
         }
@@ -177,6 +185,10 @@ public final class PieceItems {
         .m_257501_((parameters, output) -> {
             for (PieceArmor piece : PieceArmor.values()) {
                 output.m_246342_(stack(piece));
+            }
+            // HexB1tDev's Grand Fleet, outfit by outfit (chest, legs, feet)
+            for (RegistryObject<Item> piece : GRAND_FLEET.values()) {
+                output.m_246342_(new ItemStack(piece.get(), 1));
             }
         })
         .m_257652_());

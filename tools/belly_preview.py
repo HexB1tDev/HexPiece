@@ -33,7 +33,7 @@ def java_float(path, name):
 
 
 def belly_profile():
-    text = (SRC / "client" / "render" / "FemaleFigure.java").read_text()
+    text = (SRC / "FemaleBody.java").read_text()
     body = re.search(r"BELLY_PROFILE = \{(.*?)\};", text, re.S).group(1)
     return [(float(a), float(b)) for a, b in re.findall(r"\{(-?[\d.]+)F, (-?[\d.]+)F\}", body)]
 

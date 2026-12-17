@@ -1,0 +1,457 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece;
+
+import com.hexhaki.piece.armor.ClothDrape;
+import com.hexhaki.piece.armor.ClothGeo;
+import com.hexhaki.piece.armor.GrandFleet;
+import com.hexhaki.piece.armor.MantleDrive;
+import com.hexhaki.piece.fleet.MiniJson;
+import java.awt.image.BufferedImage;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.zip.ZipFile;
+import javax.imageio.ImageIO;
+
+/**
+ * HexB1tDev's Grand Fleet (armor/GrandFleet, ClothGeo, ClothDrape, MantleDrive): the 30 outfits with the Sea Living catalog's ids, names
+ * and mantles, every fit's geometry and atlas packed, the fit chosen from the skin model, the pieces bound to the parts the game moves,
+ * laid exactly on the pose (the rest pose leaves them as the pack authored them; the bends fold them as bendy-lib folds the skin), cut to
+ * a woman's bust and belly, the mantle driven from the pose alone, and the protection by rank.
+ */
+public final class GrandFleetTests {
+    static final Path SEA_LIVING = Path.of("input/sea_living/Sea-Living.zip");
+    static final Path SRC = Path.of("src/main/java/com/hexhaki/piece/");
+    static final Path LANG = Path.of("src/main/resources/assets/hexhaki/lang/en_us.json");
+
+    public static void main(String[] args) throws Exception {
+        catalog();
+        resources();
+        fits();
+        geometry();
+        drape();
+        bust();
+        mantle();
+        protection();
+        wiring();
+        Check.done("GrandFleetTests");
+    }
+
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> json(ZipFile zip, String entry) throws Exception {
+        try (InputStream in = zip.getInputStream(zip.getEntry(entry))) {
+            return (Map<String, Object>) MiniJson.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        }
+    }
+
+    /** The Sea Living catalog's 30 outfits, in order: each one's three slot items, its name, its mantle, its geometry per fit. */
+    @SuppressWarnings("unchecked")
+    static void catalog() throws Exception {
+        try (ZipFile zip = new ZipFile(SEA_LIVING.toFile())) {
+            Map<String, Object> outfits = (Map<String, Object>) json(zip, "Sea-Living/catalog.json").get("outfits");
+            Map<String, Object> names = json(zip, "Sea-Living/integration/en_us.merge.json");
+            Map<String, Object> lang = (Map<String, Object>) MiniJson.parse(Files.readString(LANG));
+            GrandFleet.Outfit[] ours = GrandFleet.Outfit.values();
+            Check.that(ours.length == 30 && outfits.size() == 30, "the 30 outfits");
+            int i = 0;
+            for (Map.Entry<String, Object> e : outfits.entrySet()) {
+                GrandFleet.Outfit outfit = ours[i++];
+                Map<String, Object> entry = (Map<String, Object>) e.getValue();
+                Check.that(outfit.key().equals(e.getKey()), outfit + ": the catalog's outfit in its place (" + e.getKey() + ")");
+                Check.that(outfit.display().equals(entry.get("name")), outfit + ": its name");
+                Check.that(outfit.mantle() == Boolean.TRUE.equals(entry.get("mantle")), outfit + ": a mantle as the catalog says");
+                Map<String, Object> slots = (Map<String, Object>) entry.get("slots");
+                Map<String, Object> fits = (Map<String, Object>) entry.get("fits");
+                for (GrandFleet.Slot slot : GrandFleet.Slot.values()) {
+                    String id = "hexhaki:" + outfit.itemId(slot);
+                    Check.that(id.equals(slots.get(slot.key())), outfit + " " + slot + ": the catalog's id " + slots.get(slot.key()));
+                    String key = "item.hexhaki." + outfit.itemId(slot);
+                    Check.that(outfit.pieceName(slot).equals(names.get(key)), key + ": the Sea Living name");
+                    Check.that(outfit.pieceName(slot).equals(lang.get(key)), key + ": named in HexPiece's language file");
+                    for (GrandFleet.Fit fit : GrandFleet.Fit.values()) {
+                        Map<String, Object> f = (Map<String, Object>) fits.get(fit == GrandFleet.Fit.STEVE ? "Steve" : "Alex");
+                        Map<String, Object> models = (Map<String, Object>) f.get("models");
+                        Check.that(outfit.geo(slot, fit).equals(models.get(slot.key())), outfit + " " + slot + " " + fit + ": the catalog's geometry");
+                    }
+                }
+            }
+            Check.that(GrandFleet.pieces().length == 90, "90 pieces");
+        }
+    }
+
+    static byte[] resource(String classpath) throws Exception {
+        try (InputStream in = GrandFleetTests.class.getResourceAsStream(classpath)) {
+            return in == null ? null : in.readAllBytes();
+        }
+    }
+
+    /** Every piece's geometry for both fits, every outfit's atlas for both fits, every icon and item model, packed; no mantle clip. */
+    static void resources() throws Exception {
+        for (GrandFleet.Outfit outfit : GrandFleet.Outfit.values()) {
+            for (GrandFleet.Fit fit : GrandFleet.Fit.values()) {
+                byte[] png = resource(GrandFleet.path(outfit.texture(fit)));
+                Check.that(png != null, outfit + " " + fit + ": its atlas " + outfit.texture(fit));
+                BufferedImage atlas = ImageIO.read(new java.io.ByteArrayInputStream(png));
+                Check.that(atlas.getColorModel().hasAlpha(), outfit + " " + fit + ": an atlas with its cut-out");
+                for (GrandFleet.Slot slot : GrandFleet.Slot.values()) {
+                    GrandFleet.Piece piece = new GrandFleet.Piece(outfit, slot);
+                    Check.that(resource(piece.geoPath(fit)) != null, piece.itemId() + " " + fit + ": its geometry");
+                    ClothGeo geo = ClothGeo.load(piece.geoPath(fit));
+                    Check.that(geo.textureWidth == atlas.getWidth() && geo.textureHeight == atlas.getHeight(),
+                        piece.itemId() + " " + fit + ": laid out on its fit's atlas (" + atlas.getWidth() + " px)");
+                }
+            }
+            for (GrandFleet.Slot slot : GrandFleet.Slot.values()) {
+                String id = outfit.itemId(slot);
+                byte[] model = resource("/assets/hexhaki/models/item/" + id + ".json");
+                Check.that(model != null && new String(model, StandardCharsets.UTF_8).contains("\"hexhaki:item/sea_living/" + id + "\""),
+                    id + ": its item model, its icon in the item atlas");
+                byte[] icon = resource("/assets/hexhaki/textures/item/sea_living/" + id + ".png");
+                Check.that(icon != null && ImageIO.read(new java.io.ByteArrayInputStream(icon)).getWidth() == 64, id + ": its 64 px icon");
+            }
+        }
+        Check.that(resource("/assets/hexpiece/animations/grand_fleet.animation.json") == null,
+            "one mantle driver: the pose's (the pack's optional mantle clip is not packed)");
+    }
+
+    /** The skin model picks the fit: a slim skin wears Alex's, any other Steve's. */
+    static void fits() throws Exception {
+        Check.that(GrandFleet.Fit.of("slim") == GrandFleet.Fit.ALEX, "a slim skin wears the Alex fit");
+        Check.that(GrandFleet.Fit.of("default") == GrandFleet.Fit.STEVE, "a wide skin wears the Steve fit");
+        Check.that(GrandFleet.Fit.of(null) == GrandFleet.Fit.STEVE, "no skin model: the Steve fit");
+        String client = Files.readString(SRC.resolve("client/armor/GrandFleetClient.java"));
+        Check.that(client.contains("GrandFleet.Fit.of(player.m_108564_())"), "a player's fit from the skin model the game draws them with");
+        String item = Files.readString(SRC.resolve("armor/GrandFleetItem.java"));
+        Check.that(item.contains("this.piece.outfit().texture(") && item.contains("fitOf.apply(entity)"), "the atlas of the wearer's fit");
+        Check.that(!item.contains("import net.minecraft.client"), "the item names no client class (server safety)");
+    }
+
+    /** Each piece on the parts it belongs to, its texture corners on its atlas, the Alex arms on the lower shoulder. */
+    static void geometry() throws Exception {
+        for (GrandFleet.Piece piece : GrandFleet.pieces()) {
+            for (GrandFleet.Fit fit : GrandFleet.Fit.values()) {
+                ClothGeo geo = ClothGeo.load(piece.geoPath(fit));
+                Check.that(geo != null && geo.quads() >= 12, piece.itemId() + " " + fit + ": read (" + (geo == null ? 0 : geo.quads()) + " faces)");
+                boolean[] parts = new boolean[5];
+                boolean uvInside = true;
+                for (int q = 0; q < geo.quads(); q++) {
+                    parts[geo.part[q]] = true;
+                    for (int k = 0; k < 8; k++) {
+                        uvInside &= geo.uv[q * 8 + k] >= -1.0E-4F && geo.uv[q * 8 + k] <= 1.0001F;
+                    }
+                }
+                Check.that(uvInside, piece.itemId() + " " + fit + ": every texture corner on the atlas");
+                switch (piece.slot()) {
+                    case CHEST -> {
+                        Check.that(parts[ClothGeo.BODY] && parts[ClothGeo.RIGHT_ARM] && parts[ClothGeo.LEFT_ARM] && !parts[ClothGeo.RIGHT_LEG]
+                            && !parts[ClothGeo.LEFT_LEG], piece.itemId() + " " + fit + ": the torso and both arms");
+                        Check.that(geo.hasMantle() == piece.outfit().mantle(), piece.itemId() + " " + fit + ": a mantle only on a coat or cape");
+                        if (geo.hasMantle()) {
+                            Check.near(geo.mantleRest, 11.0, 1.0E-4, piece.itemId() + ": the mantle's authored rest");
+                            Check.that(geo.mantlePivot[2] > 2.0F, piece.itemId() + ": the mantle hangs behind the shoulders");
+                        }
+                        // the sleeves (or cuffs) on the arm's own box, from its pivot: never above the shoulder, never past the hand, whichever
+                        // fit (Alex's pivot half a pixel lower)
+                        float top = Float.MAX_VALUE;
+                        float low = -Float.MAX_VALUE;
+                        for (int q = 0; q < geo.quads(); q++) {
+                            if (geo.part[q] == ClothGeo.RIGHT_ARM || geo.part[q] == ClothGeo.LEFT_ARM) {
+                                for (int k = 0; k < 4; k++) {
+                                    top = Math.min(top, geo.pos[q * 12 + k * 3 + 1]);
+                                    low = Math.max(low, geo.pos[q * 12 + k * 3 + 1]);
+                                }
+                            }
+                        }
+                        Check.that(top > -3.0F && low < 10.6F, piece.itemId() + " " + fit + ": the sleeves on the arms (" + top + " to " + low + ")");
+                    }
+                    case LEGS, FEET -> Check.that(!parts[ClothGeo.BODY] && !parts[ClothGeo.RIGHT_ARM] && !parts[ClothGeo.LEFT_ARM]
+                        && parts[ClothGeo.RIGHT_LEG] && parts[ClothGeo.LEFT_LEG], piece.itemId() + " " + fit + ": on both legs only");
+                }
+            }
+        }
+        // an Alex sleeve is a pixel narrower than a Steve one
+        ClothGeo steve = ClothGeo.load(new GrandFleet.Piece(GrandFleet.Outfit.MARINE_RECRUIT, GrandFleet.Slot.CHEST).geoPath(GrandFleet.Fit.STEVE));
+        ClothGeo alex = ClothGeo.load(new GrandFleet.Piece(GrandFleet.Outfit.MARINE_RECRUIT, GrandFleet.Slot.CHEST).geoPath(GrandFleet.Fit.ALEX));
+        Check.near(width(steve, ClothGeo.RIGHT_ARM) - width(alex, ClothGeo.RIGHT_ARM), 1.0, 0.05, "the Alex sleeve a pixel narrower");
+    }
+
+    static float width(ClothGeo geo, int part) {
+        float lo = Float.MAX_VALUE;
+        float hi = -Float.MAX_VALUE;
+        for (int q = 0; q < geo.quads(); q++) {
+            if (geo.part[q] == part) {
+                for (int k = 0; k < 4; k++) {
+                    lo = Math.min(lo, geo.pos[q * 12 + k * 3]);
+                    hi = Math.max(hi, geo.pos[q * 12 + k * 3]);
+                }
+            }
+        }
+        return hi - lo;
+    }
+
+    static ClothGeo geo(GrandFleet.Outfit outfit, GrandFleet.Slot slot, GrandFleet.Fit fit) {
+        return ClothGeo.load(new GrandFleet.Piece(outfit, slot).geoPath(fit));
+    }
+
+    /** The rest pose leaves the cloth where the pack put it; a part moved, turned or bent carries its cloth as the skin under it. */
+    static void drape() {
+        ClothGeo legs = geo(GrandFleet.Outfit.LOGUETOWN_OFFICER, GrandFleet.Slot.LEGS, GrandFleet.Fit.STEVE);
+        ClothDrape.Out out = new ClothDrape.Out();
+        ClothDrape.Pose pose = new ClothDrape.Pose().rest(false);
+        ClothDrape.build(legs, pose, out);
+        int faces = 0;
+        for (int q = 0; q < legs.quads(); q++) {
+            faces += legs.winding[q] != 0 ? 1 : 0;
+        }
+        Check.that(out.corners == faces * 4, "every face drawn once (" + out.corners / 4 + " of " + faces + ")");
+        // at rest, a corner of the right trouser leg is its geometry plus the leg's pivot
+        int q0 = -1;
+        for (int q = 0; q < legs.quads() && q0 < 0; q++) {
+            if (legs.part[q] == ClothGeo.RIGHT_LEG && legs.winding[q] != 0) {
+                q0 = q;
+            }
+        }
+        int emitted = 0;
+        for (int q = 0; q < q0; q++) {
+            emitted += legs.winding[q] != 0 ? 1 : 0;
+        }
+        float[] d = out.data;
+        int at = emitted * 4 * ClothDrape.STRIDE;
+        Check.near(d[at], legs.pos[q0 * 12] - 1.9F, 1.0E-4, "the leg's cloth on its pivot (x)");
+        Check.near(d[at + 1], legs.pos[q0 * 12 + 1] + 12.0F, 1.0E-4, "the leg's cloth on its pivot (y)");
+        Check.near(d[at + 3], legs.uv[q0 * 8], 1.0E-6, "its texture corner kept");
+        // the part turned: the cloth turned with it, as ModelPart turns (xRot +: the foot swings back, toward +z)
+        float[] p = {0.0F, 12.0F, 0.0F};
+        pose.part[ClothGeo.RIGHT_LEG][3] = (float) Math.toRadians(90.0);
+        ClothDrape.carry(p, ClothGeo.RIGHT_LEG, pose);
+        Check.near(p[1], 12.0, 1.0E-4, "a leg swung back level: its foot at the hip's height");
+        Check.near(p[2], 12.0, 1.0E-4, "and twelve pixels behind");
+        // bendy-lib's fold: the knee bent 90 degrees folds the shin, the thigh stays; the two halves meet at the knee
+        pose.rest(false);
+        pose.limb[2][1] = (float) Math.toRadians(90.0);
+        float[] foot = {0.0F, 12.0F, 0.0F};
+        ClothDrape.carry(foot, ClothGeo.RIGHT_LEG, pose);
+        Check.near(foot[1], 12.0 + 6.0, 1.0E-3, "the shin folded level at the knee");
+        Check.near(Math.abs(foot[2]), 6.0, 1.0E-3, "six pixels out");
+        float[] thigh = {0.0F, 3.0F, 2.0F};
+        ClothDrape.carry(thigh, ClothGeo.RIGHT_LEG, pose);
+        Check.near(thigh[2], 2.0, 1.0E-4, "the thigh unmoved by the knee");
+        float[] above = {0.0F, 5.999F, 2.0F};
+        float[] below = {0.0F, 6.001F, 2.0F};
+        ClothDrape.carry(above, ClothGeo.RIGHT_LEG, pose);
+        ClothDrape.carry(below, ClothGeo.RIGHT_LEG, pose);
+        Check.that(dist(above, below) < 0.01, "the fold's two halves meet (a mitre, no gap)");
+        // the body's bend turns an arm about the mid-torso (PlayerAnimator turns the skin's arms so), never a leg
+        pose.rest(false);
+        pose.bodyBend = (float) Math.toRadians(30.0);
+        float[] shoulder = {0.0F, 0.0F, 0.0F};
+        ClothDrape.carry(shoulder, ClothGeo.RIGHT_ARM, pose);
+        float[] hip = {0.0F, 0.0F, 0.0F};
+        ClothDrape.carry(hip, ClothGeo.RIGHT_LEG, pose);
+        Check.that(Math.abs(shoulder[2]) > 1.5F, "the arm carried by the body's bend (" + shoulder[2] + ")");
+        Check.near(hip[2], 0.0, 1.0E-5, "the leg left out of it");
+        // the torso's own cloth folds with it: its top turned, its waist kept
+        float[] neck = {0.0F, 0.0F, -2.2F};
+        float[] waist = {0.0F, 12.0F, -2.2F};
+        ClothDrape.carry(neck, ClothGeo.BODY, pose);
+        ClothDrape.carry(waist, ClothGeo.BODY, pose);
+        Check.that(Math.abs(neck[2] + 2.2F) > 1.5F, "the torso's top folded with the bend");
+        Check.near(waist[1], 12.0, 1.0E-4, "its waist where it was");
+        // the sleeve and the skin's arm go together: the arm's own pivot follows its box under any turn
+        float[] a = {-1.0F, 4.0F, 0.0F};
+        ClothDrape.carry(a, ClothGeo.RIGHT_ARM, pose);
+        float[] b = {-1.0F, 4.0F, 0.0F};
+        ClothDrape.place(b, pose.part[ClothGeo.RIGHT_ARM]);
+        float y = b[1] - 6.0F;
+        float z = b[2];
+        float c = (float) Math.cos(pose.bodyBend);
+        float s = (float) Math.sin(pose.bodyBend);
+        Check.near(a[1], y * c - z * s + 6.0F, 1.0E-4, "the arm turned about the mid-torso as rotateMatrixStack turns it");
+    }
+
+    static double dist(float[] a, float[] b) {
+        return Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
+    }
+
+    /** A woman's top takes her bust (its tip bouncing with her), her belly while she carries; a man's is as authored. */
+    static void bust() {
+        Check.near(ClothDrape.bust(FemaleBody.BUST_TIP, 0.0F), FemaleBody.BUST_FRONT - FemaleBody.BUST_OUT, 1.0E-5, "the tip as far out as hers");
+        Check.near(ClothDrape.bust(FemaleBody.BUST_TOP, 0.0F), 0.0, 1.0E-6, "nothing above it");
+        Check.near(ClothDrape.bust(FemaleBody.BUST_BOTTOM, 0.0F), 0.0, 1.0E-6, "nothing below it");
+        Check.near(ClothDrape.bust(FemaleBody.BUST_TIP - 0.5F, 0.5F), 1.6, 1.0E-5, "the tip bounces with hers");
+        ClothDrape.Pose pose = new ClothDrape.Pose().rest(true);
+        pose.female = true;
+        Check.near(ClothDrape.swellAt(0.0F, FemaleBody.BUST_TIP, -2.3F, pose), 1.6, 1.0E-5, "the shirt's front over the tip");
+        Check.near(ClothDrape.swellAt(0.0F, FemaleBody.BUST_TIP, 2.3F, pose), 0.0, 1.0E-6, "the back untouched");
+        Check.near(ClothDrape.swellAt(9.0F, FemaleBody.BUST_TIP, -2.3F, pose), 0.0, 1.0E-6, "nothing past the torso's sides");
+        Check.near(ClothDrape.swellAt(0.0F, 8.8F, -2.3F, pose), 0.0, 1.0E-6, "no belly unless she carries");
+        pose.swell = 1.0F;
+        Check.near(ClothDrape.swellAt(0.0F, 8.8F, -2.3F, pose), com.hexhaki.piece.family.Pregnancy.BELLY_OUT, 1.0E-5, "her belly at its fullest");
+        for (GrandFleet.Outfit outfit : new GrandFleet.Outfit[] {GrandFleet.Outfit.MARINE_RECRUIT, GrandFleet.Outfit.STORM_EMPRESS,
+            GrandFleet.Outfit.LOGUETOWN_OFFICER}) {
+            for (GrandFleet.Fit fit : GrandFleet.Fit.values()) {
+                ClothGeo top = geo(outfit, GrandFleet.Slot.CHEST, fit);
+                ClothDrape.Pose man = new ClothDrape.Pose().rest(fit == GrandFleet.Fit.ALEX);
+                ClothDrape.Pose woman = new ClothDrape.Pose().rest(fit == GrandFleet.Fit.ALEX);
+                woman.female = true;
+                ClothDrape.Out a = new ClothDrape.Out();
+                ClothDrape.Out b = new ClothDrape.Out();
+                ClothDrape.build(top, man, a);
+                ClothDrape.build(top, woman, b);
+                float frontMan = Float.MAX_VALUE;
+                float frontWoman = Float.MAX_VALUE;
+                for (int c = 0; c < a.corners; c++) {
+                    float y = a.data[c * ClothDrape.STRIDE + 1];
+                    if (Math.abs(a.data[c * ClothDrape.STRIDE]) < 3.0F && y > 3.5F && y < 5.0F) {
+                        frontMan = Math.min(frontMan, a.data[c * ClothDrape.STRIDE + 2]);
+                    }
+                }
+                for (int c = 0; c < b.corners; c++) {
+                    float y = b.data[c * ClothDrape.STRIDE + 1];
+                    if (Math.abs(b.data[c * ClothDrape.STRIDE]) < 3.0F && y > 3.5F && y < 5.0F) {
+                        frontWoman = Math.min(frontWoman, b.data[c * ClothDrape.STRIDE + 2]);
+                    }
+                }
+                Check.that(frontWoman < frontMan - 1.0F, outfit + " " + fit + ": her top stands out over her bust (" + frontMan + " -> "
+                    + frontWoman + ")");
+                Check.that(frontWoman > frontMan - 1.7F, outfit + " " + fit + ": by her bust's depth, no more");
+                Check.that(b.corners > a.corners, outfit + " " + fit + ": its front cut at the bust's folds");
+            }
+        }
+    }
+
+    /** One driver: the pack's walk pitch from the pose, raised clear of every limb, eased when the wearer stops. */
+    static void mantle() {
+        Check.near(MantleDrive.walk(0.0, 0.0, 0.0, 0.0, 0.0), 11.0, 1.0E-9, "11 degrees back at rest");
+        Check.near(MantleDrive.walk(1.0, Math.toRadians(38), -Math.toRadians(38), -Math.toRadians(51), Math.toRadians(51)), 37.0, 1.0E-9,
+            "37 at the pack's fullest stride");
+        Check.near(MantleDrive.walk(1.0, 0.0, 0.0, 0.0, 0.0), 31.0, 1.0E-9, "31 walking");
+        Check.near(MantleDrive.walk(0.0, -Math.toRadians(90), -Math.toRadians(90), 0.0, 0.0), 11.0, 1.0E-9,
+            "a guard held out in front does not lift it");
+        for (GrandFleet.Outfit outfit : GrandFleet.Outfit.values()) {
+            if (!outfit.mantle()) {
+                continue;
+            }
+            for (GrandFleet.Fit fit : GrandFleet.Fit.values()) {
+                ClothGeo top = geo(outfit, GrandFleet.Slot.CHEST, fit);
+                ClothDrape.Pose pose = new ClothDrape.Pose().rest(fit == GrandFleet.Fit.ALEX);
+                Check.that(MantleDrive.clearance(top, pose) <= 11.0, outfit + " " + fit + ": at rest, its authored hang clears the wearer ("
+                    + MantleDrive.clearance(top, pose) + ")");
+                // a kick thrown back: the mantle raised clear of the whole leg
+                pose.part[ClothGeo.RIGHT_LEG][3] = (float) Math.toRadians(75.0);
+                double pitch = MantleDrive.pitch(top, pose, 0.0, new MantleDrive.State(), 0.0);
+                pose.mantlePitch = (float) pitch;
+                Check.that(pitch > 20.0, outfit + " " + fit + ": raised for a leg kicked back (" + pitch + ")");
+                Check.that(clearOf(top, pose, ClothGeo.RIGHT_LEG), outfit + " " + fit + ": its mantle behind the kicking leg");
+            }
+        }
+        // eased: quick up, slow down, never jumping
+        MantleDrive.State state = new MantleDrive.State();
+        MantleDrive.ease(state, 11.0, 0.0);
+        double up = MantleDrive.ease(state, 37.0, 1.0);
+        Check.that(up > 20.0 && up < 37.0, "rises quickly (" + up + ")");
+        double settled = MantleDrive.ease(state, 11.0, 2.0);
+        Check.that(settled < up && up - settled < (up - 11.0) * 0.25, "settles slowly when the wearer stops (" + up + " -> " + settled + ")");
+        // a woman's top in a coat: the mantle is never carried over the bust (it hangs behind)
+        ClothGeo coat = geo(GrandFleet.Outfit.FLEET_SOVEREIGN, GrandFleet.Slot.CHEST, GrandFleet.Fit.ALEX);
+        for (int q = 0; q < coat.quads(); q++) {
+            if (coat.mantle[q]) {
+                for (int k = 0; k < 4; k++) {
+                    Check.that(coat.pos[q * 12 + k * 3 + 2] > ClothDrape.FRONT_START, "the mantle behind the bust's reach");
+                }
+            }
+        }
+    }
+
+    /** Is every corner of the limb's box (as the clearance reads it) behind the mantle's inner face, the mantle at the pose's pitch? */
+    static boolean clearOf(ClothGeo top, ClothDrape.Pose pose, int limb) {
+        float[] pivot = top.mantlePivot;
+        double angle = Math.toRadians(pose.mantlePitch);
+        // the mantle's faces across the leg, their nearest corner, turned to the pitch
+        for (float y : new float[] {6.0F, 9.0F, 12.0F}) {
+            for (float x : new float[] {-2.0F, 2.0F}) {
+                float[] p = {x, y, 2.0F};
+                ClothDrape.carry(p, limb, pose);
+                ClothDrape.unplace(p, pose.part[ClothGeo.BODY]);
+                double dy = p[1] - pivot[1];
+                double dz = p[2] - pivot[2];
+                double r = Math.sqrt(dy * dy + dz * dz);
+                for (int q = 0; q < top.quads(); q++) {
+                    if (!top.mantle[q]) {
+                        continue;
+                    }
+                    for (int k = 0; k < 4; k++) {
+                        float mx = top.pos[q * 12 + k * 3];
+                        double my = top.pos[q * 12 + k * 3 + 1] - pivot[1];
+                        double mz = top.pos[q * 12 + k * 3 + 2] - pivot[2];
+                        double reach = Math.sqrt(my * my + mz * mz);
+                        if (Math.abs(mx - p[0]) > 0.5 || my < 4.0 || r > reach) {
+                            continue;
+                        }
+                        // the point's distance off the mantle's line (inward -), against the corner's own
+                        double off = -dy * Math.sin(angle) + dz * Math.cos(angle);
+                        if (off > mz - 0.05) {
+                            return false;
+                        }
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    /** By rank, within the game's own armour, as HexPiece's clothing is: cloth, no chest piece under chainmail's. */
+    static void protection() {
+        int[] recruit = {0};
+        for (GrandFleet.Piece piece : GrandFleet.pieces()) {
+            Check.that(piece.defense() >= 2 && piece.defense() <= 8, piece.itemId() + ": armour within the game's");
+            Check.that(piece.toughness() >= 0.0F && piece.toughness() <= 3.0F, piece.itemId() + ": toughness within netherite's");
+            Check.that(piece.durability() > 0, piece.itemId() + ": wears out at last");
+            if (piece.slot() == GrandFleet.Slot.CHEST) {
+                Check.that(piece.defense() >= 5, piece.itemId() + ": a chest piece at least chainmail's 5");
+            }
+            if (piece.knockback() > 0.0F) {
+                Check.that(piece.slot() == GrandFleet.Slot.CHEST && piece.outfit().tier() == GrandFleet.Tier.LEGEND,
+                    piece.itemId() + ": only a legend's coat turns knockback");
+            }
+            if (piece.outfit() == GrandFleet.Outfit.MARINE_RECRUIT) {
+                recruit[0] += piece.defense();
+            }
+        }
+        Check.that(recruit[0] == 11, "the recruit's issue the Marine uniform's 5, 4 and 2 (" + recruit[0] + ")");
+        Check.that(GrandFleet.Outfit.FLEET_SOVEREIGN.tier() == GrandFleet.Tier.LEGEND, "the Fleet Admiral's coat a legend's");
+    }
+
+    /** The items registered, in the clothing's creative tab, drawn by the shared code; the skin's layers hidden under them. */
+    static void wiring() throws Exception {
+        String items = Files.readString(SRC.resolve("PieceItems.java"));
+        Check.that(items.contains("GrandFleet.pieces()") && items.contains("ITEMS.register(piece.itemId(), () -> new com.hexhaki.piece.armor.GrandFleetItem(piece))"),
+            "every piece registered under its id");
+        int tab = items.indexOf("ARMOR_TAB");
+        Check.that(tab > 0 && items.indexOf("GRAND_FLEET.values()", tab) > tab, "in the clothing's creative tab (HexPiece Armor)");
+        String model = Files.readString(SRC.resolve("client/armor/GrandFleetModel.java"));
+        Check.that(model.contains("ClothDrape.build(geo, this.pose, this.out)") && model.contains("MantleDrive.pitch("),
+            "the game draws what the previews and these tests check");
+        Check.that(model.contains("SwordLayer.bend(player, \"body\")") && model.contains("SwordLayer.bend(player, \"torso\")"),
+            "PlayerAnimator's bends read every frame");
+        Check.that(model.contains("p.shapeFemale(") && model.contains("FemaleFigure.jiggle("), "her build and her bounce");
+        String under = Files.readString(SRC.resolve("client/armor/ClothesUnder.java"));
+        Check.that(under.contains("GrandFleetItem"), "the skin's jacket, sleeves and trouser layers hidden under the cloth");
+        String fighters = Files.readString(SRC.resolve("client/npc/SeaFighterRenderer.java"));
+        Check.that(fighters.contains("instanceof com.hexhaki.piece.armor.GrandFleetItem"), "a sea fighter's skin bust not drawn through her top");
+        List<String> lines = Files.readAllLines(LANG);
+        Check.that(lines.stream().filter(l -> l.contains("\"item.hexhaki.sl_")).count() == 90, "90 names in the language file");
+    }
+}

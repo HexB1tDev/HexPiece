@@ -32,18 +32,26 @@ public final class ClothesUnder {
     private ClothesUnder() {
     }
 
+    /**
+     * A piece of HexPiece's clothing: its cloth lies within a quarter pixel of the skin on its inner faces (a Grand Fleet sleeve's side
+     * toward the body, a trouser leg's inner side), where the skin's outer layer would show through it.
+     */
+    static boolean clothes(net.minecraft.world.item.Item item) {
+        return item instanceof PieceArmorItem || item instanceof com.hexhaki.piece.armor.GrandFleetItem;
+    }
+
     @SubscribeEvent
     public static void hide(RenderPlayerEvent.Pre event) {
         Player player = event.getEntity();
         if (!(event.getRenderer().m_7200_() instanceof PlayerModel<?> model)) {
             return;
         }
-        if (player.m_6844_(EquipmentSlot.CHEST).m_41720_() instanceof PieceArmorItem) {
+        if (clothes(player.m_6844_(EquipmentSlot.CHEST).m_41720_())) {
             model.f_103378_.f_104207_ = false;
             model.f_103375_.f_104207_ = false;
             model.f_103374_.f_104207_ = false;
         }
-        if (player.m_6844_(EquipmentSlot.LEGS).m_41720_() instanceof PieceArmorItem) {
+        if (clothes(player.m_6844_(EquipmentSlot.LEGS).m_41720_())) {
             model.f_103377_.f_104207_ = false;
             model.f_103376_.f_104207_ = false;
         }
