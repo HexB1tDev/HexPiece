@@ -148,6 +148,14 @@ public final class LucciShots {
                 com.hexhaki.piece.blackleg.LegFire.leg(sink, -ex, 1.2 - ey, 2.0 - ez, -ex, 0.2 - ey, 2.3 - ez, 0, 0, 0, 1.0, seconds * 20.0,
                     false, 3);
             }
+            case "human_phx" -> {
+                // a phoenix change's fire at its power {@code age}: on the human's shape (0) or the arms and wings (1)
+                boolean wings = move.length > 2 && Double.parseDouble(move[2]) > 0.5;
+                double[] pts = wings ? com.hexhaki.piece.phoenix.PhoenixArt.wingShape(-ex, -ey, -ez, 0.0F)
+                    : com.hexhaki.piece.phoenix.PhoenixArt.humanShape(-ex, -ey, -ez, 0.0F, 1.8);
+                com.hexhaki.piece.blackleg.LegFire.flames(sink, pts, pts.length / 3, wings ? 0.2 : 0.22, age, seconds * 20.0,
+                    com.hexhaki.piece.phoenix.PhoenixArt.BANDS, 0.8, com.hexhaki.piece.phoenix.PhoenixArt.GOLD, 11);
+            }
             case "mane" -> {
                 // the black fire on the mane at {@code age} power (the transformation's bones carry "aw_")
                 String[] mane = {"swept_mane", "crown_center_flare", "crown_left_flare", "crown_right_flare", "nape_flame", "nape_left",

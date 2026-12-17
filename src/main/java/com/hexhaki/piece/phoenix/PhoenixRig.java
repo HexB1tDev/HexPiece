@@ -390,6 +390,16 @@ public final class PhoenixRig {
      * A model-space point placed in the world for a body at its feet facing {@code yaw} (Minecraft's degrees), drawn at {@code scale}:
      * turned by 180 - yaw about up, as the renderer turns the model. Returns world offsets from the feet.
      */
+    /** A bone's pivot at rest in the point frame ({@link #point}: Blockbench's, +X the bird's right), or null for no such bone. */
+    public double[] pivot(String bone) {
+        Integer i = this.index.get(bone);
+        if (i == null) {
+            return null;
+        }
+        double[] p = this.bones.get(i).pivot();
+        return new double[] {-p[0], p[1], p[2]};
+    }
+
     public static double[] place(double[] model, double yaw, double scale) {
         double a = Math.toRadians(180.0 - yaw);
         double c = Math.cos(a);

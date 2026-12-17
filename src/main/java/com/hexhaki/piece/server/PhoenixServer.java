@@ -158,6 +158,7 @@ public final class PhoenixServer {
             if (s != null) {
                 giveBack(player, s);
             }
+            chestBack(player);
         } else {
             if (s == null) {
                 s = new State();
@@ -226,6 +227,45 @@ public final class PhoenixServer {
         SOFT.put(player.m_20148_(), now(player) + PhoenixRules.SOFT_LANDING);
     }
 
+    /** Where the chestplate the half form took off is kept (the player's saved data: never lost to a crash or a logout). */
+    static final String CHEST = "hexpiece.phoenix_chest";
+
+    /**
+     * The half form wears no chestplate (the arms are the wings): the one on is taken off and kept for the player, and one put on while
+     * the form is out goes to the inventory (or the ground) instead.
+     */
+    static void chestOff(ServerPlayer player) {
+        net.minecraft.world.item.ItemStack worn = player.m_6844_(net.minecraft.world.entity.EquipmentSlot.CHEST);
+        if (worn.m_41619_()) {
+            return;
+        }
+        CompoundTag data = player.getPersistentData();
+        player.m_8061_(net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.item.ItemStack.f_41583_);
+        if (!data.m_128441_(CHEST)) {
+            data.m_128365_(CHEST, worn.m_41739_(new CompoundTag()));
+        } else if (!player.m_150109_().m_36054_(worn)) {
+            player.m_36176_(worn, false);
+        }
+    }
+
+    /** The chestplate kept back on when the half form is over (into the inventory, or the ground, if another is on by then). */
+    static void chestBack(ServerPlayer player) {
+        CompoundTag data = player.getPersistentData();
+        if (!data.m_128441_(CHEST)) {
+            return;
+        }
+        net.minecraft.world.item.ItemStack kept = net.minecraft.world.item.ItemStack.m_41712_(data.m_128469_(CHEST));
+        data.m_128473_(CHEST);
+        if (kept.m_41619_()) {
+            return;
+        }
+        if (player.m_6844_(net.minecraft.world.entity.EquipmentSlot.CHEST).m_41619_()) {
+            player.m_8061_(net.minecraft.world.entity.EquipmentSlot.CHEST, kept);
+        } else if (!player.m_150109_().m_36054_(kept)) {
+            player.m_36176_(kept, false);
+        }
+    }
+
     @SubscribeEvent
     public static void tick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
@@ -248,6 +288,9 @@ public final class PhoenixServer {
             return;
         }
         player.f_19789_ = 0.0F;
+        if (PhoenixRules.semi(s.phase) && s.phase != PhoenixRules.SEMI_OUT) {
+            chestOff(player); // the arms are the wings: no chestplate on them
+        }
         long ticks = now(player) - s.since;
         int length = PhoenixRules.length(s.phase);
         if (length > 0 && ticks >= length) {
@@ -332,6 +375,8 @@ public final class PhoenixServer {
             if (data.m_128471_(MARK)) {
                 restore(player, false); // the server stopped with a form out (a crash): its flight is not the player's
             }
+            chestBack(player); // a chestplate the half form kept when the server stopped
+
         }
     }
 

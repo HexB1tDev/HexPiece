@@ -12,6 +12,7 @@ package com.hexhaki.piece.client.phoenix;
 
 import com.hexhaki.HexHaki;
 import com.hexhaki.piece.phoenix.PhoenixRules;
+import com.hexhaki.piece.phoenix.SemiFlight;
 import dev.kosmx.playerAnim.api.TransformType;
 import dev.kosmx.playerAnim.api.firstPerson.FirstPersonMode;
 import dev.kosmx.playerAnim.api.layered.IAnimation;
@@ -34,7 +35,9 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -62,6 +65,71 @@ public final class PhoenixFlight {
     private static final Map<Integer, Integer> HELD = new HashMap<>();
 
     private PhoenixFlight() {
+    }
+
+    /** One's own half form's flight: where it was last tick (its travel since then is its speed), and the wings' rest between beats. */
+    private static double[] last;
+    private static int beatRest;
+    /** The camera's bank into a turn (degrees), eased. */
+    private static float bank;
+    private static float lastYaw;
+
+    /**
+     * One's own half form flies as a bird does (phoenix/SemiFlight), not as a creative flier hovers: the movement keys are read as the
+     * wings' controls and taken from the game's own flight, and the body is given its velocity each tick from what it really travelled
+     * (a wall has stopped it already).
+     */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void steer(MovementInputUpdateEvent event) {
+        Minecraft minecraft = Minecraft.m_91087_();
+        net.minecraft.client.player.LocalPlayer self = minecraft.f_91074_;
+        if (self == null || event.getEntity() != self) {
+            return;
+        }
+        PhoenixFx.Entry e = PhoenixFx.ENTRIES.get(self.m_19879_());
+        if (e == null || e.phase != PhoenixRules.SEMI && e.phase != PhoenixRules.SEMI_IN || self.m_20159_() || !self.m_150110_().f_35935_) {
+            last = null;
+            return;
+        }
+        net.minecraft.client.player.Input in = event.getInput();
+        boolean sprint = minecraft.f_91066_.f_92091_.m_90857_() || self.m_20142_();
+        SemiFlight.Controls c = new SemiFlight.Controls(in.f_108567_, in.f_108566_, in.f_108572_, in.f_108573_, sprint);
+        in.f_108567_ = 0.0F;
+        in.f_108566_ = 0.0F;
+        in.f_108572_ = false;
+        in.f_108573_ = false;
+        double[] here = {self.m_20185_(), self.m_20186_(), self.m_20189_()};
+        double[] went = last == null ? new double[] {self.m_20184_().f_82479_, self.m_20184_().f_82480_, self.m_20184_().f_82481_}
+            : new double[] {here[0] - last[0], here[1] - last[1], here[2] - last[2]};
+        last = here;
+        net.minecraft.world.phys.Vec3 look = self.m_20154_();
+        boolean beat = beatRest <= 0;
+        double[] v = SemiFlight.step(went, look.f_82479_, look.f_82480_, look.f_82481_, c, beat);
+        if (c.jump() && beat) {
+            beatRest = SemiFlight.BEAT_REST;
+        }
+        beatRest--;
+        self.m_20334_(v[0], v[1], v[2]);
+    }
+
+    /** The camera banks a little into the half form's turns, the faster the turn the more (never past a few degrees), and levels out. */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void bank(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event) {
+        Minecraft minecraft = Minecraft.m_91087_();
+        net.minecraft.client.player.LocalPlayer self = minecraft.f_91074_;
+        PhoenixFx.Entry e = self == null ? null : PhoenixFx.ENTRIES.get(self.m_19879_());
+        float want = 0.0F;
+        if (e != null && (e.phase == PhoenixRules.SEMI || e.phase == PhoenixRules.SEMI_IN) && last != null) {
+            float yaw = self.m_146908_();
+            float turn = yaw - lastYaw;
+            turn = turn - 360.0F * Math.round(turn / 360.0F); // the shorter way round
+            lastYaw = yaw;
+            want = Math.max(-9.0F, Math.min(9.0F, turn * 0.9F));
+        }
+        bank += (want - bank) * 0.12F;
+        if (Math.abs(bank) > 0.05F) {
+            event.setRoll(event.getRoll() + bank);
+        }
     }
 
     @SubscribeEvent

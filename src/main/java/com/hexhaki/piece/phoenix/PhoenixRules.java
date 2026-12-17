@@ -117,46 +117,85 @@ public final class PhoenixRules {
         return u * u * (3.0 - 2.0 * u);
     }
 
-    /** Ticks into {@link #FULL_IN} the bird starts to open out of the fire (before it, the human burns). */
-    public static final double BIRD_FROM = 6.0;
-
     /**
-     * How grown the full phoenix is {@code t} ticks into {@code phase} (0 to 1): nothing while the human catches fire, then opening out
-     * of it with a little overshoot; going, shrinking back into the human.
+     * The changes never swell or shrink a body (a form appears or goes at once, inside its fire): {@link #FULL_IN} burns the human
+     * until {@link #HUMAN_OUT}, then only fire in the bird's shape burns until {@link #BIRD_IN}, when the bird stands whole in it; {@link
+     * #FULL_OUT} burns the bird until {@link #BIRD_OUT}, then fire in the human's shape until {@link #HUMAN_IN}; the half form's changes
+     * burn along the arms and swap the arms and the wings at {@link #WINGS_SWAP}.
      */
+    public static final double HUMAN_OUT = 8.0;
+    public static final double BIRD_IN = 14.0;
+    public static final double BIRD_OUT = 6.0;
+    public static final double HUMAN_IN = 10.0;
+    public static final double WINGS_SWAP = 5.0;
+
+    /** Whether the full phoenix is drawn {@code t} ticks into {@code phase} (1) or not (0). */
     public static double fullGrow(int phase, double t) {
         return switch (phase) {
-            case FULL_IN -> {
-                double u = clamp((t - BIRD_FROM) / (FULL_IN_TICKS - BIRD_FROM));
-                yield u <= 0.0 ? 0.0 : Math.min(1.06, smooth(u) + 0.25 * Math.sin(Math.PI * u) * u);
-            }
+            case FULL_IN -> t >= BIRD_IN ? 1.0 : 0.0;
             case FULL -> 1.0;
-            case FULL_OUT -> 1.0 - smooth(t / (FULL_OUT_TICKS - 3.0));
+            case FULL_OUT -> t < BIRD_OUT ? 1.0 : 0.0;
             default -> 0.0;
         };
     }
 
-    /** Whether the human is hidden {@code t} ticks into {@code phase} (the bird drawn in its place). */
+    /** How far the camera has drawn back for the full phoenix (0 to 1): eased through the change, never a jump. */
+    public static double fullCamera(int phase, double t) {
+        return switch (phase) {
+            case FULL_IN -> smooth(t / FULL_IN_TICKS);
+            case FULL -> 1.0;
+            case FULL_OUT -> 1.0 - smooth(t / FULL_OUT_TICKS);
+            default -> 0.0;
+        };
+    }
+
+    /** Whether the human is hidden {@code t} ticks into {@code phase} (inside its fire, or the bird drawn in its place). */
     public static boolean humanHidden(int phase, double t) {
         return switch (phase) {
-            case FULL_IN -> t >= BIRD_FROM;
+            case FULL_IN -> t >= HUMAN_OUT;
             case FULL -> true;
-            case FULL_OUT -> t < FULL_OUT_TICKS - 3.0;
+            case FULL_OUT -> t < HUMAN_IN;
             default -> false;
         };
     }
 
-    /** How far out the half form's wings and tails are {@code t} ticks into {@code phase} (0 to 1). */
+    /** Whether the half form's wings and tails are drawn {@code t} ticks into {@code phase} (1) or not (0). */
     public static double semiGrow(int phase, double t) {
         return switch (phase) {
-            case SEMI_IN -> {
-                double u = clamp(t / SEMI_IN_TICKS);
-                yield smooth(u) + 0.18 * Math.sin(Math.PI * u);
-            }
+            case SEMI_IN -> t >= WINGS_SWAP ? 1.0 : 0.0;
             case SEMI -> 1.0;
-            case SEMI_OUT -> 1.0 - smooth(t / SEMI_OUT_TICKS);
+            case SEMI_OUT -> t < WINGS_SWAP ? 1.0 : 0.0;
             default -> 0.0;
         };
+    }
+
+    /** What a change's fire burns on {@code t} ticks into {@code phase}: 0 none, 1 the human, 2 the bird, 3 the arms and wings. */
+    public static final int FIRE_NONE = 0;
+    public static final int FIRE_HUMAN = 1;
+    public static final int FIRE_BIRD = 2;
+    public static final int FIRE_WINGS = 3;
+
+    public static int fireShape(int phase, double t) {
+        return switch (phase) {
+            case FULL_IN -> t < HUMAN_OUT ? FIRE_HUMAN : FIRE_BIRD;
+            case FULL_OUT -> t < BIRD_OUT ? FIRE_BIRD : FIRE_HUMAN;
+            case SEMI_IN, SEMI_OUT -> FIRE_WINGS;
+            default -> FIRE_NONE;
+        };
+    }
+
+    /** How strong a change's fire is {@code t} ticks into {@code phase} (0 to 1): catching, burning through the swap, dying away. */
+    public static double firePower(int phase, double t) {
+        double swap = switch (phase) {
+            case FULL_IN -> BIRD_IN;
+            case FULL_OUT -> HUMAN_IN;
+            case SEMI_IN, SEMI_OUT -> WINGS_SWAP;
+            default -> -1.0;
+        };
+        if (swap < 0.0) {
+            return 0.0;
+        }
+        return smooth(t / 3.0) * (1.0 - smooth((t - swap - 2.0) / 8.0));
     }
 
     /**

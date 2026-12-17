@@ -707,59 +707,65 @@ public final class PhoenixArt {
         double caught = smooth(age / 6.0);
         double out = 1.0 - smooth((age - (life - 12.0)) / 12.0);
         double power = caught * out;
-        int n = 16;
-        for (int k = 0; k < n; k++) {
-            double up = (k + 0.5) / n;
+        // Diable Jambe's fire over the whole body, catching from the feet up: rings of anchors climbing as it takes
+        int rings = 3;
+        int round = 3;
+        double[] pts = new double[rings * round * 3];
+        int n = 0;
+        for (int k = 0; k < rings; k++) {
+            double up = (k + 0.3) / rings;
             if (up > caught + 0.1) {
                 continue;
             }
-            double phase = frac(age / 7.0 + rnd(seed, k));
-            double turn = rnd(seed, k + 40) * Math.PI * 2.0 + age * 0.05;
-            double off = 0.3 + 0.06 * rnd(seed, k + 80);
-            double px = x + Math.cos(turn) * off;
-            double py = y + height * up + phase * 0.5;
-            double pz = z + Math.sin(turn) * off;
-            double size = (0.18 + 0.1 * rnd(seed, k + 160)) * (1.0 - 0.5 * phase) * (0.7 + 0.3 * power);
-            double alpha = power * smooth(phase / 0.15) * (1.0 - smooth((phase - 0.55) / 0.45));
-            flame(sink, px, py, pz, size, 0.0, 1.0, 0.0, 1.1, 0.82 - 0.42 * phase, alpha, age, seed + k * 13);
+            for (int j = 0; j < round; j++) {
+                double turn = Math.PI * 2.0 * (j + 0.5 * (k % 2)) / round + age * 0.03;
+                pts[n * 3] = x + Math.cos(turn) * 0.28;
+                pts[n * 3 + 1] = y + height * up;
+                pts[n * 3 + 2] = z + Math.sin(turn) * 0.28;
+                n++;
+            }
         }
-        for (int e = 0; e < 6; e++) {
-            double cyc = frac(age / 12.0 + rnd(seed, e + 200));
-            double turn = rnd(seed, e + 220) * Math.PI * 2.0;
-            FireMesh.streak(sink, x + Math.cos(turn) * (0.3 + 0.3 * cyc), y + height * (0.2 + 0.9 * cyc), z + Math.sin(turn) * (0.3 + 0.3 * cyc),
-                0.0, 1.0, 0.0, 0.18, 0.02, e % 2 == 0 ? GOLD : SPARK, power * (1.0 - cyc));
-        }
-        glow(sink, x, y + height * 0.5, z, height * 0.9, GLOW, 0.22 * power);
+        com.hexhaki.piece.blackleg.LegFire.flames(sink, pts, n, 0.2, power, age, BANDS, 0.8, GOLD, seed);
     }
 
     /**
-     * A change of form at the feet (x, y, z), {@code height} the body's, {@code t} ticks into it ({@code full}: the full phoenix's, the
-     * whole body swallowed in fire; else the half form's, fire bursting out of the back where the wings come): a column of blue and yellow
-     * fire licking up round the body and a burst of feathers of flame flung out, and its light.
+     * The human's shape as a change's fire burns on it (world points): head, chest, shoulders, elbows, hands, hips, knees and feet of a
+     * body {@code height} tall standing at (x, y, z) turned to {@code yaw}.
      */
-    public static void change(FireMesh.Sink sink, double x, double y, double z, double height, double t, boolean full, int seed) {
-        double life = full ? PhoenixRules.FULL_IN_TICKS + 6.0 : PhoenixRules.SEMI_IN_TICKS + 6.0;
-        if (t < 0.0 || t > life) {
-            return;
+    public static double[] humanShape(double x, double y, double z, float yaw, double height) {
+        double h = height / 1.8;
+        double[][] body = {{0, 1.62}, {0, 1.25}, {0.36, 1.38}, {-0.36, 1.38}, {0.42, 1.05}, {-0.42, 1.05}, {0.42, 0.75}, {-0.42, 0.75},
+            {0.13, 0.78}, {-0.13, 0.78}, {0.13, 0.42}, {-0.13, 0.42}, {0.13, 0.06}, {-0.13, 0.06}};
+        return shape(x, y, z, yaw, body, h, 0.0);
+    }
+
+    /** The arms and the wings they become (world points): from each shoulder out along the wing to its tip, and the tails at the back. */
+    public static double[] wingShape(double x, double y, double z, float yaw) {
+        double[][] wings = {{0.38, 1.4}, {0.75, 1.48}, {1.1, 1.56}, {1.45, 1.62}, {1.8, 1.66}, {-0.38, 1.4}, {-0.75, 1.48}, {-1.1, 1.56},
+            {-1.45, 1.62}, {-1.8, 1.66}, {0.0, 0.85}, {0.0, 0.55}};
+        double[] out = shape(x, y, z, yaw, wings, 1.0, 0.0);
+        // the tails trail behind the lower back
+        double a = Math.toRadians(yaw);
+        for (int k = 10; k < 12; k++) {
+            out[k * 3] += Math.sin(a) * 0.35;
+            out[k * 3 + 2] -= Math.cos(a) * 0.35;
         }
-        double out = 1.0 - smooth((t - (life - 8.0)) / 8.0);
-        if (full) {
-            regen(sink, x, y, z, height * 1.1, t, life, seed);
-            double swell = smooth(t / PhoenixRules.BIRD_FROM);
-            flame(sink, x, y + height * 0.55, z, (0.6 + 0.5 * swell) * out, 0.0, 1.0, 0.0, 0.6, 0.9, 0.85 * out * (1.0 - smooth((t - 10.0) / 8.0)),
-                t, seed + 3);
+        return out;
+    }
+
+    static double[] shape(double x, double y, double z, float yaw, double[][] points, double h, double ahead) {
+        double a = Math.toRadians(yaw);
+        double rx = -Math.cos(a);
+        double rz = -Math.sin(a);
+        double fx = -Math.sin(a);
+        double fz = Math.cos(a);
+        double[] out = new double[points.length * 3];
+        for (int i = 0; i < points.length; i++) {
+            out[i * 3] = x + rx * points[i][0] + fx * ahead;
+            out[i * 3 + 1] = y + points[i][1] * h;
+            out[i * 3 + 2] = z + rz * points[i][0] + fz * ahead;
         }
-        double back = full ? 0.0 : 0.25;
-        int n = full ? 10 : 7;
-        for (int k = 0; k < n; k++) {
-            double a = (k + rnd(seed, k + 500) * 0.6) / n * Math.PI * 2.0;
-            double u = clamp(t / 9.0);
-            double d = (0.3 + 2.2 * smooth(u)) * (0.8 + 0.4 * rnd(seed, k + 520));
-            double lift = height * (full ? 0.5 : 0.72) + 0.6 * u;
-            flame(sink, x + Math.cos(a) * d, y + lift + 0.4 * Math.sin(a * 2.0) * u, z + Math.sin(a) * d + back, 0.28 * (1.0 - 0.6 * u),
-                Math.cos(a), 0.3, Math.sin(a), 1.6, 0.9 - 0.5 * u, out * (1.0 - u * 0.8), t, seed + k * 11);
-        }
-        glow(sink, x, y + height * 0.6, z, height * 1.6, GLOW, 0.4 * out * (1.0 - smooth(t / life)));
+        return out;
     }
 
     /** A crewmate mended by the phoenix's flames, its middle at (x, y, z), {@code height} tall, {@code age} ticks ago: soft rings of

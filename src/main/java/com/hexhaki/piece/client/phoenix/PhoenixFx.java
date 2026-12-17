@@ -142,7 +142,7 @@ public final class PhoenixFx {
     record Regen(int user, long born, int life) {
     }
 
-    record Change(int user, long born, boolean full) {
+    record Change(int user, long born, int phase) {
     }
 
     static final Map<Integer, Entry> ENTRIES = new HashMap<>();
@@ -311,8 +311,11 @@ public final class PhoenixFx {
         boolean changed = e.phase != phase;
         e.phase = phase;
         e.since = clock - m.ticks();
-        if (changed && m.bx() > 0.5F && (phase == PhoenixRules.SEMI_IN || phase == PhoenixRules.FULL_IN)) {
-            add(CHANGES, new Change(m.user(), clock, phase == PhoenixRules.FULL_IN));
+        if (changed && (phase == PhoenixRules.SEMI_IN || phase == PhoenixRules.FULL_IN || phase == PhoenixRules.SEMI_OUT
+            || phase == PhoenixRules.FULL_OUT)) {
+            // every change burns: the fire takes the shape of the form to come before it stands there (never a body scaled)
+            CHANGES.removeIf(c -> c.user() == m.user());
+            add(CHANGES, new Change(m.user(), clock - m.ticks(), phase));
         }
         if (!PhoenixRules.full(phase)) {
             e.clip = -1;
@@ -356,7 +359,7 @@ public final class PhoenixFx {
         POOLS.removeIf(b -> clock - b.born() > PhoenixRules.POOL_LIFE);
         MENDS.removeIf(b -> clock - b.born() > PhoenixArt.MEND_LIFE);
         REGENS.removeIf(r -> clock - r.born() > r.life());
-        CHANGES.removeIf(c -> clock - c.born() > PhoenixRules.FULL_IN_TICKS + 8);
+        CHANGES.removeIf(c -> clock - c.born() > PhoenixRules.length(c.phase()) + 14);
     }
 
     /**
@@ -589,6 +592,80 @@ public final class PhoenixFx {
         }
     }
 
+    /** The bones the full phoenix's fire burns on as it takes the bird's shape: its body, neck, head and crest, wings, legs and tails. */
+    static final String[] BIRD_SHAPE = {"torso", "neck_2", "neck_4", "head", "crest_wave", "crest_tip", "R_arm", "R_arm_fire", "R_forearm",
+        "R_forearm_fire", "R_hand", "R_hand_fire", "L_arm", "L_arm_fire", "L_forearm", "L_forearm_fire", "L_hand", "L_hand_fire", "R_shin",
+        "R_foot", "L_shin", "L_foot", "tail_middle_2", "tail_middle_4", "tail_middle_6", "tail_middle_7", "tail_right_3", "tail_right_5",
+        "tail_right_6", "tail_left_3", "tail_left_5", "tail_left_6"};
+
+    /**
+     * A change's fire {@code now}: Diable Jambe's fire in the phoenix's blue and yellow, burning in the shape of the body it is on and of
+     * the form to come (the human, the bird as it will stand, or the arms and the wings they become), strongest as the form is swapped in
+     * it, dying away after.
+     */
+    static void change(Change c, Player p, float partial, double now, double cx, double cy, double cz) {
+        double t = now - c.born();
+        double power = PhoenixRules.firePower(c.phase(), t);
+        if (power < 0.02) {
+            return;
+        }
+        Vec3 feet = p.m_20318_(partial);
+        float yaw = p.f_20884_ + (p.f_20883_ - p.f_20884_) * partial;
+        double[] pts;
+        double size;
+        switch (PhoenixRules.fireShape(c.phase(), t)) {
+            case PhoenixRules.FIRE_BIRD -> {
+                pts = birdShape(p, partial);
+                size = 0.3;
+            }
+            case PhoenixRules.FIRE_WINGS -> {
+                pts = PhoenixArt.wingShape(feet.f_82479_, feet.f_82480_, feet.f_82481_, yaw);
+                size = 0.2;
+            }
+            default -> {
+                pts = PhoenixArt.humanShape(feet.f_82479_, feet.f_82480_, feet.f_82481_, yaw, p.m_20206_());
+                size = 0.22;
+            }
+        }
+        if (pts == null) {
+            return;
+        }
+        int n = pts.length / 3;
+        for (int i = 0; i < n; i++) {
+            pts[i * 3] -= cx;
+            pts[i * 3 + 1] -= cy;
+            pts[i * 3 + 2] -= cz;
+        }
+        com.hexhaki.piece.blackleg.LegFire.flames(SINK, pts, n, size, power, now, PhoenixArt.BANDS, 0.8, PhoenixArt.GOLD, c.user() * 11);
+    }
+
+    /** The bird's shape where it will stand (world points): its bones posed as the full phoenix would be drawn now. */
+    static double[] birdShape(Player p, float partial) {
+        PhoenixRig rig = PhoenixRig.get();
+        Entry e = ENTRIES.get(p.m_19879_());
+        if (rig == null || e == null) {
+            return null;
+        }
+        double[][] m = rig.matrices(pose(e, rig, p, partial, false));
+        float yaw = facing(p, partial);
+        Vec3 feet = p.m_20318_(partial);
+        double[] out = new double[BIRD_SHAPE.length * 3];
+        int n = 0;
+        for (String bone : BIRD_SHAPE) {
+            double[] pivot = rig.pivot(bone);
+            if (pivot == null) {
+                continue;
+            }
+            double[] at = rig.point(m, bone, pivot);
+            double[] w = PhoenixRig.place(at, yaw, PhoenixRules.FULL_SCALE);
+            out[n * 3] = feet.f_82479_ + w[0];
+            out[n * 3 + 1] = feet.f_82480_ + w[1];
+            out[n * 3 + 2] = feet.f_82481_ + w[2];
+            n++;
+        }
+        return java.util.Arrays.copyOf(out, n * 3);
+    }
+
     /** A point of the full phoenix's model where the last frame drew it (world), or null. */
     static Vec3 bird(Entry e, String bone, double[] px) {
         PhoenixRig rig = PhoenixRig.get();
@@ -748,7 +825,7 @@ public final class PhoenixFx {
         if (!PhoenixRules.full(e.phase)) {
             return null;
         }
-        double grown = PhoenixRules.fullGrow(e.phase, ticks(e, partial));
+        double grown = PhoenixRules.fullCamera(e.phase, ticks(e, partial));
         Vec3 eye = entity.m_20299_(partial);
         Vec3 look = entity.m_20252_(partial);
         if (type == CameraType.THIRD_PERSON_FRONT) {
@@ -991,8 +1068,7 @@ public final class PhoenixFx {
         }
         for (Change c : CHANGES) {
             if (level.m_6815_(c.user()) instanceof Player p && !far(p.m_20318_(partial), cam)) {
-                Vec3 feet = p.m_20318_(partial);
-                PhoenixArt.change(SINK, feet.f_82479_ - cx, feet.f_82480_ - cy, feet.f_82481_ - cz, 1.8, now - c.born(), c.full(), c.user() * 11);
+                change(c, p, partial, now, cx, cy, cz);
             }
         }
         for (Map.Entry<Integer, Entry> en : ENTRIES.entrySet()) {

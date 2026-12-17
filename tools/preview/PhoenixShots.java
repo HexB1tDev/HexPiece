@@ -102,7 +102,11 @@ public final class PhoenixShots {
             }
             case "pchange" -> {
                 figure(sink, eye);
-                PhoenixArt.change(sink, -ex, -ey, -ez, 1.8, age, num(move, 2, 0) > 0.5, 22);
+                // a change's fire on the human's shape (0) or on the arms and wings (1), as client/phoenix/PhoenixFx.change burns it
+                double[] pts = num(move, 2, 0) > 0.5 ? PhoenixArt.wingShape(-ex, -ey, -ez, 180.0F) : PhoenixArt.humanShape(-ex, -ey, -ez, 180.0F,
+                    1.8);
+                com.hexhaki.piece.blackleg.LegFire.flames(sink, pts, pts.length / 3, 0.22, PhoenixRules.firePower(PhoenixRules.FULL_IN, age), age,
+                    PhoenixArt.BANDS, 0.8, PhoenixArt.GOLD, 22);
             }
             case "pmend" -> {
                 figure(sink, eye);

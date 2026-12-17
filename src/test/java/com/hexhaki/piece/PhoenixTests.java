@@ -55,6 +55,7 @@ public final class PhoenixTests {
         effects();
         wiring();
         gone();
+        flight();
         Check.done("PhoenixTests");
     }
 
@@ -170,19 +171,26 @@ public final class PhoenixTests {
             && PhoenixRules.next(PhoenixRules.SEMI_OUT) == PhoenixRules.HUMAN && PhoenixRules.next(PhoenixRules.FULL_OUT) == PhoenixRules.HUMAN,
             "each change runs on into its form, or back to the human");
         Check.that(PhoenixRules.fullGrow(PhoenixRules.FULL_IN, 0) == 0.0 && PhoenixRules.fullGrow(PhoenixRules.FULL_IN, PhoenixRules.FULL_IN_TICKS)
-            > 0.95 && PhoenixRules.fullGrow(PhoenixRules.FULL_OUT, PhoenixRules.FULL_OUT_TICKS) < 0.02
+            == 1.0 && PhoenixRules.fullGrow(PhoenixRules.FULL_OUT, PhoenixRules.FULL_OUT_TICKS) == 0.0
             && !PhoenixRules.humanHidden(PhoenixRules.FULL_IN, 0) && PhoenixRules.humanHidden(PhoenixRules.FULL, 0)
-            && !PhoenixRules.humanHidden(PhoenixRules.FULL_OUT, PhoenixRules.FULL_OUT_TICKS), "the bird opens out of the human and closes back");
-        double last = -1.0;
-        boolean grows = true;
-        for (double t = 0; t <= PhoenixRules.FULL_IN_TICKS; t += 0.5) {
-            double g = PhoenixRules.fullGrow(PhoenixRules.FULL_IN, t);
-            grows &= g >= last - 0.06 && g <= 1.07;
-            last = g;
+            && !PhoenixRules.humanHidden(PhoenixRules.FULL_OUT, PhoenixRules.FULL_OUT_TICKS), "the bird comes out of the human's fire and goes back");
+        // never a body swelling or shrinking: each form is there whole or not at all, swapped inside its fire
+        for (int phase : new int[] {PhoenixRules.FULL_IN, PhoenixRules.FULL_OUT, PhoenixRules.SEMI_IN, PhoenixRules.SEMI_OUT}) {
+            for (double t = 0; t <= 24.0; t += 0.25) {
+                double g = PhoenixRules.semi(phase) ? PhoenixRules.semiGrow(phase, t) : PhoenixRules.fullGrow(phase, t);
+                Check.that(g == 0.0 || g == 1.0, "a form is swapped whole, never scaled: " + phase + " at " + t);
+            }
         }
-        Check.that(grows, "it grows without jumping back");
-        Check.that(PhoenixRules.semiGrow(PhoenixRules.SEMI_IN, 0) < 0.02 && PhoenixRules.semiGrow(PhoenixRules.SEMI, 0) == 1.0
-            && PhoenixRules.semiGrow(PhoenixRules.SEMI_OUT, PhoenixRules.SEMI_OUT_TICKS) < 0.02, "the wings and tails burst out and fold away");
+        // the fire burns in the shape of the form to come before it is there, strongest at the swap
+        Check.that(PhoenixRules.fireShape(PhoenixRules.FULL_IN, 1) == PhoenixRules.FIRE_HUMAN
+            && PhoenixRules.fireShape(PhoenixRules.FULL_IN, PhoenixRules.BIRD_IN - 1) == PhoenixRules.FIRE_BIRD
+            && PhoenixRules.fullGrow(PhoenixRules.FULL_IN, PhoenixRules.BIRD_IN - 1) == 0.0
+            && PhoenixRules.humanHidden(PhoenixRules.FULL_IN, PhoenixRules.BIRD_IN - 1), "between the two: only the fire in the bird's shape");
+        Check.that(PhoenixRules.firePower(PhoenixRules.FULL_IN, PhoenixRules.BIRD_IN) > 0.95
+            && PhoenixRules.firePower(PhoenixRules.SEMI_IN, PhoenixRules.WINGS_SWAP) > 0.9
+            && PhoenixRules.firePower(PhoenixRules.FULL_IN, PhoenixRules.BIRD_IN + 12) < 0.02, "the fire peaks at the swap and dies after it");
+        Check.that(PhoenixRules.semiGrow(PhoenixRules.SEMI_IN, 0) == 0.0 && PhoenixRules.semiGrow(PhoenixRules.SEMI, 0) == 1.0
+            && PhoenixRules.semiGrow(PhoenixRules.SEMI_OUT, PhoenixRules.SEMI_OUT_TICKS) == 0.0, "the wings come and go whole");
         Check.that(PhoenixRules.semi(PhoenixRules.SEMI_IN) && !PhoenixRules.semi(PhoenixRules.FULL) && PhoenixRules.full(PhoenixRules.FULL_OUT)
             && !PhoenixRules.full(PhoenixRules.SEMI), "half and full told apart");
         Check.that(PhoenixRules.FULL_FLY > PhoenixRules.SEMI_FLY && PhoenixRules.SEMI_FLY >= 0.05F, "both forms fly; the full phoenix faster");
@@ -600,7 +608,8 @@ public final class PhoenixTests {
             case 10 -> PhoenixArt.boom(sink, 0, 1.0, 14, PhoenixRules.sunBlast(1.0), age, 5);
             case 11 -> PhoenixArt.pool(sink, 0, -1.5, 8, PhoenixRules.poolRadius(PhoenixRules.sunBlast(1.0)), age, 5);
             case 12 -> PhoenixArt.regen(sink, 0, -1.6, 3, 1.8, age, PhoenixRules.REGEN_BURN, 5);
-            case 13 -> PhoenixArt.change(sink, 0, -1.6, 4, 1.8, age, true, 5);
+            case 13 -> com.hexhaki.piece.blackleg.LegFire.flames(sink, PhoenixArt.humanShape(0, -1.6, 4, 0.0F, 1.8), 14, 0.22,
+                PhoenixRules.firePower(PhoenixRules.FULL_IN, age), age, PhoenixArt.BANDS, 0.8, PhoenixArt.GOLD, 5);
             default -> PhoenixArt.mend(sink, 0, -0.6, 3, 1.8, age, 5);
         }
     }
@@ -664,5 +673,54 @@ public final class PhoenixTests {
             Check.that(!Files.exists(Path.of(old)), "the old phoenix is gone: " + old);
         }
         Check.that(Files.exists(Path.of("input/marco_v3/Marco-HexPiece.zip")), "HexB1tDev's new pack is kept as it came");
+    }
+
+    /** {@code ticks} of the half form's flight from {@code v} on a fixed look and controls: the velocity after, and the height gained. */
+    static double[] fly(double[] v, double lx, double ly, double lz, com.hexhaki.piece.phoenix.SemiFlight.Controls c, int ticks) {
+        double height = 0.0;
+        int rest = 0;
+        for (int t = 0; t < ticks; t++) {
+            v = com.hexhaki.piece.phoenix.SemiFlight.step(v, lx, ly, lz, c, rest <= 0);
+            if (c.jump() && rest <= 0) {
+                rest = com.hexhaki.piece.phoenix.SemiFlight.BEAT_REST;
+            }
+            rest--;
+            height += v[1];
+        }
+        return new double[] {v[0], v[1], v[2], height};
+    }
+
+    /** The half form flies as a bird: speed built and carried, held up by its speed and its beats, diving fast, hovering slowly down. */
+    static void flight() throws Exception {
+        com.hexhaki.piece.phoenix.SemiFlight.Controls none = new com.hexhaki.piece.phoenix.SemiFlight.Controls(0, 0, false, false, false);
+        com.hexhaki.piece.phoenix.SemiFlight.Controls on = new com.hexhaki.piece.phoenix.SemiFlight.Controls(1, 0, false, false, false);
+        com.hexhaki.piece.phoenix.SemiFlight.Controls fast = new com.hexhaki.piece.phoenix.SemiFlight.Controls(1, 0, false, false, true);
+        // flapping on, level: it builds speed over seconds (never at once) and holds its height
+        double[] early = fly(new double[3], 0, 0, 1, on, 10);
+        double[] settled = fly(new double[3], 0, 0, 1, on, 200);
+        Check.that(early[2] < settled[2] * 0.6, "speed builds over time, never at once: " + early[2] + " then " + settled[2]);
+        double[] cruise = fly(new double[] {0, 0, settled[2]}, 0, 0, 1, on, 60);
+        Check.that(Math.abs(cruise[3]) < 1.5 && cruise[2] > com.hexhaki.piece.phoenix.SemiFlight.CRUISE, "a flapping cruise holds its height: "
+            + cruise[3] + " over 3 s at " + cruise[2]);
+        Check.that(fly(new double[3], 0, 0, 1, fast, 200)[2] > settled[2] * 1.15, "sprinting flaps harder and flies faster");
+        // let go: it glides on, slowing and sinking gently, never dropping like a stone
+        double[] glide = fly(new double[] {0, 0, settled[2]}, 0, 0, 1, none, 100);
+        Check.that(glide[2] < settled[2] && glide[2] > 0.2 && glide[1] < 0.0 && glide[1] > -0.35, "it glides on: " + glide[2] + " sinking "
+            + glide[1]);
+        // a dive gains speed past what flapping reaches, up to its fastest
+        double down = -Math.sqrt(0.5);
+        double[] dive = fly(new double[] {0, 0, settled[2]}, 0, down, -down, none, 60);
+        double diveSpeed = Math.sqrt(dive[0] * dive[0] + dive[1] * dive[1] + dive[2] * dive[2]);
+        Check.that(diveSpeed > settled[2] * 1.3 && diveSpeed <= com.hexhaki.piece.phoenix.SemiFlight.FASTEST + 1e-9, "a dive is fast: " + diveSpeed);
+        // hanging on its wings with nothing pressed: a slow sink; a jump beats the wings up
+        double[] hover = fly(new double[3], 0, 0, 1, none, 40);
+        Check.that(hover[1] < 0.0 && hover[1] > -0.06, "it hovers, sinking slowly: " + hover[1]);
+        double[] beat = fly(new double[3], 0, 0, 1, new com.hexhaki.piece.phoenix.SemiFlight.Controls(0, 0, true, false, false), 1);
+        Check.that(beat[1] > 0.25, "a wing-beat lifts it");
+        // back brakes it to a hover; a turn sweeps round, never snaps
+        double[] brake = fly(new double[] {0, 0, settled[2]}, 0, 0, 1, new com.hexhaki.piece.phoenix.SemiFlight.Controls(-1, 0, false, false, false), 15);
+        Check.that(brake[2] < settled[2] * 0.25, "back brakes: " + brake[2]);
+        double[] turned = com.hexhaki.piece.phoenix.SemiFlight.step(new double[] {0, 0, settled[2]}, 1, 0, 0, none, false);
+        Check.that(turned[0] > 0.0 && turned[2] > turned[0], "a turn sweeps round, the way swinging a little each tick");
     }
 }
