@@ -361,6 +361,8 @@ public final class ClothDrape {
             }
             if (part == ClothGeo.BODY && shaped && reaches(poly, n, cuts)) {
                 emitShaped(poly, geo.winding[q], pose, cuts, out);
+            } else if (part != ClothGeo.BODY && Math.abs(pose.limb[part - 1][1]) > 1.0E-4F && spans(poly, n, kneeLine(part, pose))) {
+                emitFolded(poly, n, part, geo.winding[q], pose, kneeLine(part, pose), out);
             } else {
                 emit(poly, n, part, geo.winding[q], pose, out, false);
             }
@@ -413,6 +415,42 @@ public final class ClothDrape {
             minZ = Math.min(minZ, poly[k][2]);
         }
         return minZ < FRONT_START && maxY > yLo && minY < yHi && maxX > -SIDE_END && minX < SIDE_END;
+    }
+
+    /** Where a sleeve or a trouser leg folds (its part's frame, pixels down): the elbow or the knee, the middle of the limb's box. */
+    static float kneeLine(int part, Pose pose) {
+        return part == ClothGeo.RIGHT_ARM || part == ClothGeo.LEFT_ARM ? arm(part == ClothGeo.RIGHT_ARM, pose.slim).cy() : LEG.cy();
+    }
+
+    /** Whether a face reaches across height {@code y} (some corner above it, some below). */
+    static boolean spans(float[][] poly, int n, float y) {
+        boolean above = false;
+        boolean below = false;
+        for (int k = 0; k < n; k++) {
+            above |= poly[k][1] < y - 1.0E-4F;
+            below |= poly[k][1] > y + 1.0E-4F;
+        }
+        return above && below;
+    }
+
+    /**
+     * A sleeve's or a trouser leg's face that reaches across the elbow or the knee, cut there into the piece above and the piece below
+     * before it is folded: folded at its corners alone, a face from the hip to the ankle would stay a straight slab while the skin under
+     * it bends at the knee (the leg showing through); cut, each half follows its own half of the limb, as the skin's box does.
+     */
+    static void emitFolded(float[][] quad, int n, int part, int winding, Pose pose, float line, Out out) {
+        float[][] face = new float[n][];
+        for (int k = 0; k < n; k++) {
+            face[k] = quad[k].clone();
+        }
+        java.util.List<float[][]> pieces = new java.util.ArrayList<>();
+        split(face, 1, line, pieces);
+        for (float[][] piece : pieces) {
+            for (int k = 1; k + 1 < piece.length; k++) {
+                float[][] tri = {piece[0], piece[k], piece[k + 1], piece[k + 1]};
+                emit(tri, 4, part, winding, pose, out, true);
+            }
+        }
     }
 
     /** A torso face cut at every fold of the swell, each piece carried forward, then laid on the pose. */
