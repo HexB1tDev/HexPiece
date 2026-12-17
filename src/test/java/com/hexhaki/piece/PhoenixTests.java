@@ -376,7 +376,7 @@ public final class PhoenixTests {
             "the player's arms and sleeves are not drawn in the half form");
         Check.that(fx.contains("(right ? model.f_102811_ : model.f_102812_).m_104299_(pose)"), "each wing drawn on its own arm");
         // the flight clips spread the arms out as wings: never hanging at the sides
-        for (String clip : new String[] {"phoenix_semi_hover", "phoenix_semi_fly", "phoenix_semi_fast", "phoenix_semi_glide"}) {
+        for (String clip : new String[] {"phoenix_semi_hover", "phoenix_semi_fly", "phoenix_semi_quick", "phoenix_semi_fast"}) {
             String json = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/player_animation/" + clip
                 + ".json"));
             Map<String, Object> emote = (Map<String, Object>) ((Map<String, Object>) com.hexhaki.piece.fleet.MiniJson.parse(json)).get("emote");
@@ -508,15 +508,32 @@ public final class PhoenixTests {
             "Majestic Kick: the knee drawn up as the leg is lit, kicked out as it lands");
         Check.that(((Number) kick.get("endTick")).intValue() == PhoenixRules.KICK_END, "Majestic Kick's clip as long as the move");
         for (String name : new String[] {"phoenix_bullets", "phoenix_blue_flames", "phoenix_majestic", "phoenix_semi_hover", "phoenix_semi_fly",
-            "phoenix_semi_fast", "phoenix_semi_glide"}) {
+            "phoenix_semi_quick", "phoenix_semi_fast"}) {
             Map<String, Object> e = emote(name);
             Check.that(!anyKey(e, "head"), name + ": no clip of the fruit keys the head");
         }
         Check.that(!anyKey(bullets, "rightLeg") && !anyKey(flames, "leftLeg") && anyKey(kick, "rightLeg"), "only the kick of the moves keys the legs");
-        for (String name : new String[] {"phoenix_semi_hover", "phoenix_semi_fly", "phoenix_semi_fast", "phoenix_semi_glide"}) {
+        int lastLength = Integer.MAX_VALUE;
+        for (String name : new String[] {"phoenix_semi_hover", "phoenix_semi_fly", "phoenix_semi_quick", "phoenix_semi_fast"}) {
             Map<String, Object> e = emote(name);
             Check.that(Boolean.TRUE.equals(e.get("isLoop")) && anyKey(e, "rightLeg"), name + ": a loop, its legs never the walk's");
+            int length = ((Number) e.get("endTick")).intValue();
+            Check.that(length < lastLength, name + ": the wings beat faster the faster it flies (" + length + " ticks a beat)");
+            lastLength = length;
         }
+        Check.that(!Files.exists(Path.of("src/main/resources/assets/hexhaki/player_animation/phoenix_semi_glide.json")),
+            "no still glide: the wings always beat");
+        // the clip by speed, and the body laid along its flight as an elytra's flier: upright hanging, flat at speed, head first diving
+        Check.that(com.hexhaki.piece.phoenix.SemiFlight.clip(0.02).equals("phoenix_semi_hover")
+            && com.hexhaki.piece.phoenix.SemiFlight.clip(0.3).equals("phoenix_semi_fly")
+            && com.hexhaki.piece.phoenix.SemiFlight.clip(0.7).equals("phoenix_semi_quick")
+            && com.hexhaki.piece.phoenix.SemiFlight.clip(1.2).equals("phoenix_semi_fast"), "its wings quicken with its speed");
+        Check.near(com.hexhaki.piece.phoenix.SemiFlight.lean(0, 0, 0), 0.0, 1e-9, "hanging in the air: upright");
+        Check.near(com.hexhaki.piece.phoenix.SemiFlight.lean(0, 0, 1.0), 90.0, 1e-6, "flying level at speed: flat");
+        Check.that(com.hexhaki.piece.phoenix.SemiFlight.lean(0, -0.8, 0.8) > 120.0
+            && com.hexhaki.piece.phoenix.SemiFlight.lean(0, 0.8, 0.8) < 60.0, "a dive head first, a climb more upright");
+        Check.that(com.hexhaki.piece.phoenix.SemiFlight.lean(0, 0, 0.3) > 20.0
+            && com.hexhaki.piece.phoenix.SemiFlight.lean(0, 0, 0.3) < 70.0, "slower, part of the way");
         String flight = Files.readString(SRC.resolve("client/phoenix/PhoenixFlight.java"));
         Check.that(flight.contains("PRIORITY = 870"), "the half form's flight under the moves' clips (900), so Majestic Kick shows over it");
     }
@@ -678,49 +695,46 @@ public final class PhoenixTests {
     /** {@code ticks} of the half form's flight from {@code v} on a fixed look and controls: the velocity after, and the height gained. */
     static double[] fly(double[] v, double lx, double ly, double lz, com.hexhaki.piece.phoenix.SemiFlight.Controls c, int ticks) {
         double height = 0.0;
-        int rest = 0;
+        double l = Math.sqrt(lx * lx + ly * ly + lz * lz);
         for (int t = 0; t < ticks; t++) {
-            v = com.hexhaki.piece.phoenix.SemiFlight.step(v, lx, ly, lz, c, rest <= 0);
-            if (c.jump() && rest <= 0) {
-                rest = com.hexhaki.piece.phoenix.SemiFlight.BEAT_REST;
-            }
-            rest--;
+            v = com.hexhaki.piece.phoenix.SemiFlight.step(v, lx / l, ly / l, lz / l, c);
             height += v[1];
         }
         return new double[] {v[0], v[1], v[2], height};
     }
 
-    /** The half form flies as a bird: speed built and carried, held up by its speed and its beats, diving fast, hovering slowly down. */
+    /** The half form flies as an elytra does: where the player looks, at its pace, diving faster, climbing, hovering when let go. */
     static void flight() throws Exception {
         com.hexhaki.piece.phoenix.SemiFlight.Controls none = new com.hexhaki.piece.phoenix.SemiFlight.Controls(0, 0, false, false, false);
         com.hexhaki.piece.phoenix.SemiFlight.Controls on = new com.hexhaki.piece.phoenix.SemiFlight.Controls(1, 0, false, false, false);
         com.hexhaki.piece.phoenix.SemiFlight.Controls fast = new com.hexhaki.piece.phoenix.SemiFlight.Controls(1, 0, false, false, true);
-        // flapping on, level: it builds speed over seconds (never at once) and holds its height
-        double[] early = fly(new double[3], 0, 0, 1, on, 10);
-        double[] settled = fly(new double[3], 0, 0, 1, on, 200);
-        Check.that(early[2] < settled[2] * 0.6, "speed builds over time, never at once: " + early[2] + " then " + settled[2]);
-        double[] cruise = fly(new double[] {0, 0, settled[2]}, 0, 0, 1, on, 60);
-        Check.that(Math.abs(cruise[3]) < 1.5 && cruise[2] > com.hexhaki.piece.phoenix.SemiFlight.CRUISE, "a flapping cruise holds its height: "
-            + cruise[3] + " over 3 s at " + cruise[2]);
-        Check.that(fly(new double[3], 0, 0, 1, fast, 200)[2] > settled[2] * 1.15, "sprinting flaps harder and flies faster");
-        // let go: it glides on, slowing and sinking gently, never dropping like a stone
-        double[] glide = fly(new double[] {0, 0, settled[2]}, 0, 0, 1, none, 100);
-        Check.that(glide[2] < settled[2] && glide[2] > 0.2 && glide[1] < 0.0 && glide[1] > -0.35, "it glides on: " + glide[2] + " sinking "
-            + glide[1]);
-        // a dive gains speed past what flapping reaches, up to its fastest
+        // flapping on, level: it takes its pace within a second, smoothly, and holds its height
+        double[] early = fly(new double[3], 0, 0, 1, on, 3);
+        double[] settled = fly(new double[3], 0, 0, 1, on, 30);
+        Check.that(early[2] > 0.2 && early[2] < settled[2] * 0.75, "the pace is taken smoothly: " + early[2] + " then " + settled[2]);
+        Check.near(settled[2], com.hexhaki.piece.phoenix.SemiFlight.CRUISE, 0.02, "flapping on, at its pace");
+        Check.that(Math.abs(settled[3]) < 0.1, "level flight holds its height: " + settled[3]);
+        Check.that(fly(new double[3], 0, 0, 1, fast, 30)[2] > settled[2] * 1.6, "sprinting flies far faster");
+        // it goes where the player looks, as an elytra does: a turn taken in a few ticks, a look down dives faster, a look up climbs
+        double[] turned = fly(new double[] {0, 0, settled[2]}, 1, 0, 0, on, 10);
+        Check.that(turned[0] > 0.6 && Math.abs(turned[2]) < 0.15, "a look to the side: the flight is there within half a second: " + turned[0]
+            + ", " + turned[2]);
         double down = -Math.sqrt(0.5);
-        double[] dive = fly(new double[] {0, 0, settled[2]}, 0, down, -down, none, 60);
+        double[] dive = fly(new double[] {0, 0, settled[2]}, 0, down, -down, on, 30);
         double diveSpeed = Math.sqrt(dive[0] * dive[0] + dive[1] * dive[1] + dive[2] * dive[2]);
-        Check.that(diveSpeed > settled[2] * 1.3 && diveSpeed <= com.hexhaki.piece.phoenix.SemiFlight.FASTEST + 1e-9, "a dive is fast: " + diveSpeed);
-        // hanging on its wings with nothing pressed: a slow sink; a jump beats the wings up
-        double[] hover = fly(new double[3], 0, 0, 1, none, 40);
-        Check.that(hover[1] < 0.0 && hover[1] > -0.06, "it hovers, sinking slowly: " + hover[1]);
-        double[] beat = fly(new double[3], 0, 0, 1, new com.hexhaki.piece.phoenix.SemiFlight.Controls(0, 0, true, false, false), 1);
-        Check.that(beat[1] > 0.25, "a wing-beat lifts it");
-        // back brakes it to a hover; a turn sweeps round, never snaps
-        double[] brake = fly(new double[] {0, 0, settled[2]}, 0, 0, 1, new com.hexhaki.piece.phoenix.SemiFlight.Controls(-1, 0, false, false, false), 15);
-        Check.that(brake[2] < settled[2] * 0.25, "back brakes: " + brake[2]);
-        double[] turned = com.hexhaki.piece.phoenix.SemiFlight.step(new double[] {0, 0, settled[2]}, 1, 0, 0, none, false);
-        Check.that(turned[0] > 0.0 && turned[2] > turned[0], "a turn sweeps round, the way swinging a little each tick");
+        Check.that(diveSpeed > settled[2] * 1.25 && dive[1] < -0.5, "a look down dives, faster: " + diveSpeed);
+        double[] climb = fly(new double[] {0, 0, settled[2]}, 0, -down, -down, on, 30);
+        Check.that(climb[1] > 0.4 && climb[3] > 5.0, "a look up climbs: " + climb[1]);
+        // let go: it slows into a hover, sinking only a little, never dropping
+        double[] hover = fly(new double[] {0, 0, settled[2]}, 0, 0, 1, none, 40);
+        Check.that(hover[2] < 0.02 && hover[1] < 0.0 && hover[1] > -0.05, "let go, it hovers, sinking slowly: " + hover[2] + ", " + hover[1]);
+        // jump climbs and sneak comes down while held; back brakes harder than letting go
+        double[] up = fly(new double[3], 0, 0, 1, new com.hexhaki.piece.phoenix.SemiFlight.Controls(0, 0, true, false, false), 10);
+        Check.that(up[1] > 0.25, "jump climbs: " + up[1]);
+        double[] sunk = fly(new double[3], 0, 0, 1, new com.hexhaki.piece.phoenix.SemiFlight.Controls(0, 0, false, true, false), 10);
+        Check.that(sunk[1] < -0.3, "sneak comes down: " + sunk[1]);
+        double[] brake = fly(new double[] {0, 0, settled[2]}, 0, 0, 1, new com.hexhaki.piece.phoenix.SemiFlight.Controls(-1, 0, false, false, false), 10);
+        double[] coast = fly(new double[] {0, 0, settled[2]}, 0, 0, 1, none, 10);
+        Check.that(brake[2] < coast[2] * 0.4, "back brakes: " + brake[2] + " against " + coast[2]);
     }
 }

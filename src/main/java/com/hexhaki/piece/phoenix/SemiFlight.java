@@ -11,35 +11,57 @@
 package com.hexhaki.piece.phoenix;
 
 /**
- * The half form's flight (pure; client/phoenix/PhoenixFlight steers the player with it): a bird's, not a hovering creative flight. Its
- * speed builds and carries; its way swings round to the look the faster it goes, so turns are swept arcs; it is held up by its speed
- * (slowing, it sinks into a glide) and by its wing-beats; looking down it dives and gains speed, looking up it climbs and loses it.
- * Forward flaps it on (sprinting harder), back brakes it into a hover, jump beats the wings for height, sneak folds them into a dive.
- * Blocks and ticks throughout; y is up.
+ * The half form's flight (pure; client/phoenix/PhoenixFlight steers the player with it), flown as an elytra is: the flight goes where the
+ * player looks, at once and smoothly (a look down dives and gains speed, a look up climbs), forward sets the pace (sprinting faster),
+ * strafing slips sideways, jump climbs and sneak comes down while they are held, back brakes; let go, it slows into a hover on its wings,
+ * sinking only a little. Nothing in it fights the player: no stall, no drop, no glide to fall into. Blocks and ticks throughout; y is up.
  */
 public final class SemiFlight {
-    /** The pull down (blocks a tick, each tick), lighter than a stone's: a bird glides. */
-    public static final double GRAVITY = 0.035;
-    /** The speed at which its wings hold it level with no beat (blocks a tick). */
-    public static final double CRUISE = 0.62;
-    /** A wing-beat forward's push, and sprinting's. */
-    public static final double THRUST = 0.042;
-    public static final double SPRINT_THRUST = 0.07;
-    /** Air's drag kept each tick, and its harder drag past {@link #FASTEST_FLAP} (only a dive goes past it). */
-    public static final double DRAG = 0.988;
-    public static final double FASTEST_FLAP = 1.25;
-    public static final double FASTEST = 2.4;
-    /** How quickly the way swings round to the look (at full speed). */
-    public static final double TURN = 0.16;
-    /** Under this speed it hovers on its wings when nothing is pressed (sinking a little), and back brakes it there. */
-    public static final double HOVER = 0.22;
-    public static final double HOVER_SINK = -0.025;
-    public static final double BRAKE = 0.86;
-    /** A jump's wing-beat: the lift it gives and the ticks before the next. */
-    public static final double BEAT = 0.34;
-    public static final int BEAT_REST = 7;
+    /** Its pace flapping on, and sprinting (blocks a tick). */
+    public static final double CRUISE = 0.7;
+    public static final double SPRINT = 1.3;
+    /** How much faster a dive goes, straight down (as a share of the pace). */
+    public static final double DIVE = 0.5;
+    /** How quickly the flight takes the look's way and the pace (a share of the difference each tick). */
+    public static final double RESPONSE = 0.2;
+    /** Climbing on jump and coming down on sneak (blocks a tick, approached as the pace is). */
+    public static final double RISE = 0.32;
+    public static final double SINK = 0.4;
+    /** Let go, the hover it slows into: its slowing each tick, back's harder braking, and its slow sink. */
+    public static final double SLOW = 0.9;
+    public static final double BRAKE = 0.8;
+    public static final double HOVER_SINK = -0.02;
+    /** Never past this. */
+    public static final double FASTEST = 2.0;
+
+    /** Blocks a tick: under {@link #STILL} it hangs (hovers); over {@link #QUICK} its wings beat quicker, over {@link #FAST_BEAT} fast. */
+    public static final double STILL = 0.1;
+    public static final double QUICK = 0.5;
+    public static final double FAST_BEAT = 0.95;
+    /** The body's lean along its flight: from this speed (blocks a tick) up to {@link #FLAT} it goes from upright to lying along it. */
+    public static final double LEAN_FROM = 0.12;
+    public static final double FLAT = 0.6;
 
     private SemiFlight() {
+    }
+
+    /** The flight clip for a speed (blocks a tick): hanging, flying on, quicker, fast (tools/phoenix_anims.py's, each beat shorter). */
+    public static String clip(double speed) {
+        return speed < STILL ? "phoenix_semi_hover" : speed < QUICK ? "phoenix_semi_fly" : speed < FAST_BEAT ? "phoenix_semi_quick"
+            : "phoenix_semi_fast";
+    }
+
+    /**
+     * How far the body leans from upright along its flight (degrees: 0 upright, 90 flat, more head first), for its velocity: lying along its
+     * flight (level 90, a dive past it, a climb short of it) by how fast it goes, upright when it hangs in the air, as an elytra's flier.
+     */
+    public static double lean(double vx, double vy, double vz) {
+        double h = Math.sqrt(vx * vx + vz * vz);
+        double speed = Math.sqrt(h * h + vy * vy);
+        double t = clamp((speed - LEAN_FROM) / (FLAT - LEAN_FROM), 0.0, 1.0);
+        t = t * t * (3.0 - 2.0 * t);
+        double along = 90.0 + Math.toDegrees(Math.atan2(-vy, Math.max(1.0E-6, h)));
+        return t * clamp(along, 0.0, 160.0);
     }
 
     /** One tick's controls: forward and strafe (-1 to 1), jump, sneak, sprint. */
@@ -52,80 +74,47 @@ public final class SemiFlight {
 
     /**
      * The velocity a tick on from {@code v} (blocks a tick: last tick's actual travel, so walls have already stopped it), the look
-     * ({@code lx}, {@code ly}, {@code lz}, unit) and {@code c}; {@code beat} true if the wings may beat for height now (its rest over).
+     * ({@code lx}, {@code ly}, {@code lz}, unit) and {@code c}.
      */
-    public static double[] step(double[] v, double lx, double ly, double lz, Controls c, boolean beat) {
+    public static double[] step(double[] v, double lx, double ly, double lz, Controls c) {
         double vx = v[0];
         double vy = v[1];
         double vz = v[2];
-        double speed = Math.sqrt(vx * vx + vy * vy + vz * vz);
-        // the way swings round to the look, the more the faster it flies (a slow bird turns on the spot, a fast one sweeps)
-        if (speed > 1.0E-3 && !c.sneak()) {
-            double turn = TURN * clamp(speed / CRUISE, 0.35, 1.0);
-            double ax = lx * speed;
-            double ay = ly * speed;
-            double az = lz * speed;
-            vx += (ax - vx) * turn;
-            vy += (ay - vy) * turn;
-            vz += (az - vz) * turn;
-        }
-        // gravity along the way: diving gains speed, climbing gives it up
-        if (!c.sneak() && speed > HOVER) {
-            double along = -GRAVITY * ly * 1.3;
-            vx += lx * along;
-            vy += ly * along;
-            vz += lz * along;
-        }
-        // the beats forward, and a little sideways slip on strafe
+        // sideways, flat: the look's right hand
+        double sx = -lz;
+        double sz = lx;
+        double sl = Math.max(1.0E-6, Math.sqrt(sx * sx + sz * sz));
+        sx /= sl;
+        sz /= sl;
         if (c.forward() > 0.01) {
-            double push = (c.sprint() ? SPRINT_THRUST : THRUST) * c.forward();
-            vx += lx * push;
-            vy += ly * push;
-            vz += lz * push;
-        }
-        if (Math.abs(c.strafe()) > 0.01) {
-            double sx = lz;
-            double sz = -lx;
-            double sl = Math.max(1.0E-6, Math.sqrt(sx * sx + sz * sz));
-            vx += sx / sl * 0.02 * c.strafe();
-            vz += sz / sl * 0.02 * c.strafe();
-        }
-        double flat = Math.sqrt(vx * vx + vz * vz);
-        if (c.forward() < -0.01) {
-            // back: the wings thrown wide, braking to a hover
-            vx *= BRAKE;
-            vz *= BRAKE;
-            vy *= BRAKE;
-        }
-        if (c.sneak()) {
-            // wings folded: no lift, falling into a dive
-            vy -= GRAVITY * 1.6;
-        } else if (flat < HOVER && c.forward() <= 0.01) {
-            // hanging on its wings: a slow sink, the beats holding it
-            vy += (HOVER_SINK - vy) * 0.25;
+            // on the look's way at the pace: a look down dives faster, as an elytra's flight does
+            double pace = (c.sprint() ? SPRINT : CRUISE) * c.forward() * (1.0 + DIVE * Math.max(0.0, -ly));
+            double tx = lx * pace + sx * c.strafe() * pace * 0.35;
+            double ty = ly * pace;
+            double tz = lz * pace + sz * c.strafe() * pace * 0.35;
+            vx += (tx - vx) * RESPONSE;
+            vy += (ty - vy) * RESPONSE;
+            vz += (tz - vz) * RESPONSE;
         } else {
-            // held up by its speed: level at cruise, sinking slower than it falls below it
-            double lift = GRAVITY * Math.min(1.06, (flat / CRUISE) * (flat / CRUISE));
-            vy += lift - GRAVITY;
+            // let go (or braking): slowing into a hover, a little sideways slip on strafe, a slow sink
+            double k = c.forward() < -0.01 ? BRAKE : SLOW;
+            vx = vx * k + sx * c.strafe() * 0.03;
+            vz = vz * k + sz * c.strafe() * 0.03;
+            if (!c.jump() && !c.sneak()) {
+                vy += (HOVER_SINK - vy) * (1.0 - k + 0.1);
+            }
         }
-        if (c.jump() && beat) {
-            vy = Math.max(vy, 0.0) + BEAT;
+        if (c.jump()) {
+            vy += (Math.max(RISE, vy) - vy) * 0.35;
+        } else if (c.sneak()) {
+            vy += (-SINK - vy) * 0.35;
         }
-        // drag, harder past what beats alone reach (only a dive gets past it), and never past the fastest
-        double drag = DRAG;
-        double s2 = Math.sqrt(vx * vx + vy * vy + vz * vz);
-        if (s2 > FASTEST_FLAP && ly > -0.3) {
-            drag *= 0.97;
-        }
-        vx *= drag;
-        vy *= drag;
-        vz *= drag;
-        s2 = Math.sqrt(vx * vx + vy * vy + vz * vz);
-        if (s2 > FASTEST) {
-            double k = FASTEST / s2;
-            vx *= k;
-            vy *= k;
-            vz *= k;
+        double s = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        if (s > FASTEST) {
+            double f = FASTEST / s;
+            vx *= f;
+            vy *= f;
+            vz *= f;
         }
         return new double[] {vx, vy, vz};
     }

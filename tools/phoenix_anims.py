@@ -17,9 +17,9 @@ Writes src/main/resources/assets/hexhaki/player_animation/phoenix_<name>.json, e
   vortex leaves it, held while it runs, let down;
 - phoenix_majestic (X, the half form): the right knee drawn up and the arms flung back as the leg turns to flame (to 12), the leg driven
   down and forward as a talon through the dash, straight out at the kick (22), then drawn back into the flight;
-- phoenix_semi_hover, phoenix_semi_fly, phoenix_semi_fast, phoenix_semi_glide: the half form's flight (client/phoenix/PhoenixFlight picks
-  them by how it moves): it never walks, so the legs hang or stream behind and the body leans into the flight; the arms are the
-  wings (the model's own wings laid down the arms), spread and beating.
+- phoenix_semi_hover, phoenix_semi_fly, phoenix_semi_quick, phoenix_semi_fast: the half form's flight (client/phoenix/PhoenixFlight
+  picks them by its speed and lays the whole body along its flight): it never walks, so the legs hang or trail behind; the arms are
+  the wings (the model's own wings laid down the arms), spread and beating faster the faster it flies.
 No clip keys the head; only the kick and the flight key the legs (the half form cannot walk: its legs are never the walk's).
 
 Usage: python3 tools/phoenix_anims.py
@@ -141,56 +141,44 @@ def majestic():
 
 def flight():
     """The half form's four loops. The arms ARE the wings (client/phoenix/PhoenixFx lays each wing of the model down its arm), so the arms
-    beat as wings do: hovering upright, a quick downstroke from high over the shoulders to just under them and a slower stroke back up,
-    the legs hanging and drawn up with each beat; flying on, leant into the flight, the wings spread wide and swept a little back,
-    beating shallower; sprinting all but flat, the wings swept back and half closed; gliding, the wings held out wide and still, the
-    body swaying slowly. Each lasts as long as the model's own loop it goes with (hover 1.8 s, flight 1.6 s, fast flight 1.8 s, glide
-    3.2 s), so the tails' sway keeps time with the wings."""
+    beat as wings do, faster the faster it flies; the body is never leant by a clip: client/phoenix/PhoenixFlight turns the whole body
+    along its flight as an elytra's flier lies (upright hanging, flat at speed, head first in a dive), so here the body stays straight and
+    the legs trail along it. Hovering, the wings beat around just under level (never drooping, never thrown high); flying on, spread
+    wide in a fuller stroke; quicker, a shorter faster stroke; at full speed, swept back and beating fast and shallow. The beat's length:
+    hover 1.5 s, flight 1.1 s, quick 0.75 s, fast 0.5 s."""
     def wings(pitch, roll, bend=-4.0):
         return {"rightArm": arm(pitch, 0, roll, bend), "leftArm": mirror(arm(pitch, 0, roll, bend))}
-    up = {"body": {"pitch": -6, "bend": 2, "y": 0.0, "roll": 0, "yaw": 0}}
-    lifted = {"body": {"pitch": -9, "bend": 4, "y": 0.08, "roll": 0, "yaw": 0}}
-    drawn = {"rightLeg": leg(-2, 2, 18), "leftLeg": leg(4, -2, 22)}
-    high = p(wings(-8, 128, -6), HANG, up)
-    pika_anims.write_loop("phoenix_semi_hover", 36, [
+    up = {"body": {"pitch": -4, "bend": 2, "y": 0.0, "roll": 0, "yaw": 0}}
+    lifted = {"body": {"pitch": -5, "bend": 3, "y": 0.04, "roll": 0, "yaw": 0}}
+    drawn = {"rightLeg": leg(-2, 2, 14), "leftLeg": leg(4, -2, 18)}
+    high = p(wings(-4, 100, -6), HANG, up)
+    pika_anims.write_loop("phoenix_semi_hover", 30, [
         (0, "inquad", high),
-        (10, "outquad", p(wings(18, 52, -2), drawn, lifted)),
-        (22, "inoutsine", p(wings(10, 92, -10), HANG, up)),
-        (36, "inquad", high),
-    ], "Tori Tori, Model: Phoenix: the half form hovering, upright, its arms the wings beating, the legs drawn up with each stroke.",
-        FLY_PARTS)
-    lean = {"body": {"pitch": -38, "bend": 2, "y": 0.0, "roll": 0, "yaw": 0}}
-    lean_lift = {"body": {"pitch": -41, "bend": 5, "y": 0.05, "roll": 0, "yaw": 0}}
-    trail = {"rightLeg": leg(16, 2, 8), "leftLeg": leg(22, -2, 12)}
-    trail_b = {"rightLeg": leg(10, 2, 4), "leftLeg": leg(16, -2, 8)}
-    a = p(wings(22, 108), trail, lean)
-    pika_anims.write_loop("phoenix_semi_fly", 32, [
-        (0, "inquad", a),
-        (10, "outquad", p(wings(30, 70, -2), trail_b, lean_lift)),
-        (22, "inoutsine", p(wings(24, 96, -8), trail, lean)),
-        (32, "inquad", a),
-    ], "Tori Tori, Model: Phoenix: the half form flying on, leant into the flight, its wings spread wide and beating.", FLY_PARTS)
-    flat = {"body": {"pitch": -64, "bend": 0, "y": 0.0, "roll": 0, "yaw": 0}}
-    flat_lift = {"body": {"pitch": -66, "bend": 3, "y": 0.04, "roll": 0, "yaw": 0}}
-    stream = {"rightLeg": leg(8, 2, 2), "leftLeg": leg(12, -2, 4)}
-    a = p(wings(52, 74, -6), stream, flat)
-    pika_anims.write_loop("phoenix_semi_fast", 36, [
-        (0, "inoutsine", a),
-        (12, "inquad", p(wings(58, 62, -4), stream, flat_lift)),
-        (24, "outsine", p(wings(52, 74, -6), stream, flat)),
-        (36, "inoutsine", a),
-    ], "Tori Tori, Model: Phoenix: the half form sprinting through the air, all but flat, its wings swept back.", FLY_PARTS)
-    sway_l = {"body": {"pitch": -32, "bend": 2, "y": 0.0, "roll": -6, "yaw": 0}}
-    sway_r = {"body": {"pitch": -32, "bend": 2, "y": 0.0, "roll": 6, "yaw": 0}}
-    glide_legs = {"rightLeg": leg(12, 2, 8), "leftLeg": leg(16, -2, 12)}
-    a = p(wings(14, 94, -2), glide_legs, sway_l)
-    pika_anims.write_loop("phoenix_semi_glide", 64, [
-        (0, "inoutsine", a),
-        (32, "inoutsine", p(wings(14, 90, -2), glide_legs, sway_r)),
-        (64, "inoutsine", a),
-    ], "Tori Tori, Model: Phoenix: the half form gliding down on its wings held wide and still, swaying slowly from side to side.",
-        FLY_PARTS)
-    for name in ("phoenix_semi_hover", "phoenix_semi_fly", "phoenix_semi_fast", "phoenix_semi_glide"):
+        (9, "outquad", p(wings(12, 62, -2), drawn, lifted)),
+        (20, "inoutsine", p(wings(6, 84, -8), HANG, up)),
+        (30, "inquad", high),
+    ], "Tori Tori, Model: Phoenix: the half form hovering, upright, its arms the wings beating around just under level, the legs drawn "
+       "up with each stroke.", FLY_PARTS)
+    straight = {"body": {"pitch": 0, "bend": 1, "y": 0.0, "roll": 0, "yaw": 0}}
+    straight_lift = {"body": {"pitch": -2, "bend": 3, "y": 0.03, "roll": 0, "yaw": 0}}
+    trail = {"rightLeg": leg(6, 2, 4), "leftLeg": leg(10, -2, 6)}
+    trail_b = {"rightLeg": leg(2, 2, 2), "leftLeg": leg(6, -2, 4)}
+
+    def beating(name, length, top, bottom, back, about):
+        a = p(wings(back, top), trail, straight)
+        pika_anims.write_loop(name, length, [
+            (0, "inquad", a),
+            (round(length * 0.32), "outquad", p(wings(back + 8, bottom, -2), trail_b, straight_lift)),
+            (round(length * 0.7), "inoutsine", p(wings(back + 2, (top + bottom) / 2 + 6, -8), trail, straight)),
+            (length, "inquad", a),
+        ], about, FLY_PARTS)
+    beating("phoenix_semi_fly", 22, 104, 64, 16,
+            "Tori Tori, Model: Phoenix: the half form flying on, its body along its flight, its wings spread wide in a full stroke.")
+    beating("phoenix_semi_quick", 15, 98, 66, 26,
+            "Tori Tori, Model: Phoenix: the half form flying faster, its wings beating quicker in a shorter stroke.")
+    beating("phoenix_semi_fast", 10, 84, 64, 46,
+            "Tori Tori, Model: Phoenix: the half form at full speed, flat along its flight, its wings swept back and beating fast.")
+    for name in ("phoenix_semi_hover", "phoenix_semi_fly", "phoenix_semi_quick", "phoenix_semi_fast"):
         save(name, source(name), WRITTEN[name]["description"])
 
 

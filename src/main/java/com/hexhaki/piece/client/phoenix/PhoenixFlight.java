@@ -43,10 +43,11 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * The half form flies as it moves, on a layer of its own under the moves' clips (its clips tools/phoenix_anims.py): hanging in the air it
- * hovers (phoenix_semi_hover), flying on it cruises leaning into the flight (phoenix_semi_fly), sprinting it streaks all but flat
- * (phoenix_semi_fast), coming down it glides (phoenix_semi_glide); never the walk's swinging legs, since the half form does not walk. A
- * new way of flying is taken only once it has held {@link #SETTLE} ticks (no flicker between two), faded in over {@link #FADE}; the form
- * gone, the layer fades out. Every client picks the same from the same movement.
+ * hovers (phoenix_semi_hover), and flying on its wings beat faster the faster it goes (phoenix_semi_fly, phoenix_semi_quick,
+ * phoenix_semi_fast); never a still glide, never the walk's swinging legs. The whole body lies along its flight as an elytra's flier does
+ * ({@link #lean}, SemiFlight.lean): upright hanging in the air, flat at speed, head first in a dive, banked into its turns. A new clip is taken only once it
+ * has held {@link #SETTLE} ticks (no flicker between two), faded in over {@link #FADE}; the form gone, the layer fades out. Every client
+ * picks and leans the same from the same movement.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class PhoenixFlight {
@@ -55,10 +56,9 @@ public final class PhoenixFlight {
     static final int PRIORITY = 870;
     static final int FADE = 6;
     static final int SETTLE = 4;
-    /** Blocks a tick: under this the flier hangs (hovers); a sprint over {@link #FAST} streaks; falling faster than {@link #FALL} glides. */
-    static final double STILL = 0.1;
-    static final double FAST = 0.55;
-    static final double FALL = -0.2;
+    /** The point it leans about (blocks over the feet: the middle of the body), and the most it banks into a turn (degrees). */
+    static final double PIVOT = 0.9;
+    static final double MOST_BANK = 30.0;
 
     private static final Map<Integer, String> PLAYING = new HashMap<>();
     private static final Map<Integer, String> WANTED = new HashMap<>();
@@ -67,9 +67,8 @@ public final class PhoenixFlight {
     private PhoenixFlight() {
     }
 
-    /** One's own half form's flight: where it was last tick (its travel since then is its speed), and the wings' rest between beats. */
+    /** One's own half form's flight: where it was last tick (its travel since then is its speed). */
     private static double[] last;
-    private static int beatRest;
     /** The camera's bank into a turn (degrees), eased. */
     private static float bank;
     private static float lastYaw;
@@ -103,12 +102,7 @@ public final class PhoenixFlight {
             : new double[] {here[0] - last[0], here[1] - last[1], here[2] - last[2]};
         last = here;
         net.minecraft.world.phys.Vec3 look = self.m_20154_();
-        boolean beat = beatRest <= 0;
-        double[] v = SemiFlight.step(went, look.f_82479_, look.f_82480_, look.f_82481_, c, beat);
-        if (c.jump() && beat) {
-            beatRest = SemiFlight.BEAT_REST;
-        }
-        beatRest--;
+        double[] v = SemiFlight.step(went, look.f_82479_, look.f_82480_, look.f_82481_, c);
         self.m_20334_(v[0], v[1], v[2]);
     }
 
@@ -142,6 +136,7 @@ public final class PhoenixFlight {
             PLAYING.clear();
             WANTED.clear();
             HELD.clear();
+            LEANS.clear();
             return;
         }
         if (PhoenixFx.ENTRIES.isEmpty() && PLAYING.isEmpty()) {
@@ -155,6 +150,7 @@ public final class PhoenixFlight {
             }
             int id = e.getKey();
             flying.add(id);
+            leanTick(player);
             String want = choose(player);
             if (!want.equals(WANTED.get(id))) {
                 WANTED.put(id, want);
@@ -168,6 +164,7 @@ public final class PhoenixFlight {
                 PLAYING.put(id, want);
             }
         }
+        LEANS.keySet().retainAll(flying);
         for (Iterator<Map.Entry<Integer, String>> it = PLAYING.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Integer, String> e = it.next();
             if (!flying.contains(e.getKey())) {
@@ -181,22 +178,70 @@ public final class PhoenixFlight {
         }
     }
 
-    /** How {@code player} flies now, by its last tick's movement and whether it sprints. */
+    /** How {@code player} flies now, by its last tick's speed: hanging, flying on, quicker, fast. */
     static String choose(AbstractClientPlayer player) {
         double dx = player.m_20185_() - player.f_19790_;
         double dy = player.m_20186_() - player.f_19791_;
         double dz = player.m_20189_() - player.f_19792_;
-        double h = Math.sqrt(dx * dx + dz * dz);
-        if (player.m_20142_() && h > FAST) {
-            return "phoenix_semi_fast";
+        return clip(Math.sqrt(dx * dx + dy * dy + dz * dz));
+    }
+
+    /** The clip for a speed (blocks a tick): phoenix/SemiFlight's. */
+    public static String clip(double speed) {
+        return SemiFlight.clip(speed);
+    }
+
+    /** Each flier's lean and bank (degrees, now and a tick ago), eased tick by tick from its movement. */
+    static final Map<Integer, double[]> LEANS = new HashMap<>();
+
+    static void leanTick(AbstractClientPlayer player) {
+        double dx = player.m_20185_() - player.f_19790_;
+        double dy = player.m_20186_() - player.f_19791_;
+        double dz = player.m_20189_() - player.f_19792_;
+        double[] l = LEANS.computeIfAbsent(player.m_19879_(), k -> new double[5]);
+        l[1] = l[0];
+        l[3] = l[2];
+        l[0] += (SemiFlight.lean(dx, dy, dz) - l[0]) * 0.25;
+        float turn = player.f_20883_ - (float) l[4];
+        turn -= 360.0F * Math.round(turn / 360.0F);
+        l[4] = player.f_20883_;
+        double fast = Math.min(1.0, l[0] / 90.0);
+        l[2] += (Math.max(-MOST_BANK, Math.min(MOST_BANK, turn * 2.5)) * fast - l[2]) * 0.2;
+    }
+
+    /** The whole body laid along its flight and banked into its turns, about the middle of the body; undone after it is drawn. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void lean(net.minecraftforge.client.event.RenderPlayerEvent.Pre event) {
+        double[] l = LEANS.isEmpty() || event.isCanceled() ? null : LEANS.get(event.getEntity().m_19879_());
+        if (l == null) {
+            return;
         }
-        if (h < STILL) {
-            return "phoenix_semi_hover";
+        float partial = event.getPartialTick();
+        double pitch = l[1] + (l[0] - l[1]) * partial;
+        double roll = l[3] + (l[2] - l[3]) * partial;
+        if (pitch < 0.2 && Math.abs(roll) < 0.2) {
+            return;
         }
-        if (dy < FALL) {
-            return "phoenix_semi_glide";
+        AbstractClientPlayer body = (AbstractClientPlayer) event.getEntity();
+        float yaw = body.f_20884_ + (body.f_20883_ - body.f_20884_) * partial;
+        com.mojang.blaze3d.vertex.PoseStack pose = event.getPoseStack();
+        pose.m_85836_();
+        pose.m_252880_(0.0F, (float) PIVOT, 0.0F);
+        pose.m_252781_(com.mojang.math.Axis.f_252436_.m_252977_(-yaw));
+        pose.m_252781_(com.mojang.math.Axis.f_252529_.m_252977_((float) pitch));
+        pose.m_252781_(com.mojang.math.Axis.f_252403_.m_252977_((float) roll));
+        pose.m_252781_(com.mojang.math.Axis.f_252436_.m_252977_(yaw));
+        pose.m_252880_(0.0F, (float) -PIVOT, 0.0F);
+        LEANT.add(body.m_19879_());
+    }
+
+    static final Set<Integer> LEANT = new HashSet<>();
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void unlean(net.minecraftforge.client.event.RenderPlayerEvent.Post event) {
+        if (!LEANT.isEmpty() && LEANT.remove(event.getEntity().m_19879_())) {
+            event.getPoseStack().m_85849_();
         }
-        return "phoenix_semi_fly";
     }
 
     static void play(AbstractClientPlayer player, String name) {
@@ -205,19 +250,21 @@ public final class PhoenixFlight {
             return;
         }
         layer(player).replaceAnimationWithFade(AbstractFadeModifier.standardFadeIn(FADE, Ease.INOUTQUAD),
-            new LookAhead(new KeyframeAnimationPlayer(data).setFirstPersonMode(FirstPersonMode.NONE)));
+            new LookAhead(new KeyframeAnimationPlayer(data).setFirstPersonMode(FirstPersonMode.NONE), player.m_19879_()));
     }
 
     /**
-     * A flight clip leans the whole body over (phoenix_semi_fly 38 degrees, phoenix_semi_fast 64), and the head, never keyed (the player's
-     * own look), would go over with it and look at the floor: this plays the clip as it is and tips the head back up by the body's own
-     * pitch at that moment (added to the look, never replacing it), so a level look looks ahead.
+     * The whole body laid along its flight ({@link #lean}) would take the head, never keyed (the player's own look), over with it to look
+     * at the floor: this plays the clip as it is and tips the head back up by the lean at that moment and the clip's own body pitch (added
+     * to the look, never replacing it, and never past what a neck turns), so a level look looks ahead.
      */
     static final class LookAhead implements IAnimation {
         private final IAnimation clip;
+        private final int id;
 
-        LookAhead(IAnimation clip) {
+        LookAhead(IAnimation clip, int id) {
             this.clip = clip;
+            this.id = id;
         }
 
         @Override
@@ -237,7 +284,9 @@ public final class PhoenixFlight {
                 return value;
             }
             Vec3f body = this.clip.get3DTransform("body", TransformType.ROTATION, tickDelta, Vec3f.ZERO);
-            return new Vec3f(value.getX() + body.getX(), value.getY(), value.getZ());
+            double[] l = LEANS.get(this.id);
+            float lean = l == null ? 0.0F : (float) Math.toRadians(Math.min(100.0, l[1] + (l[0] - l[1]) * tickDelta));
+            return new Vec3f(value.getX() + body.getX() - lean, value.getY(), value.getZ());
         }
 
         @Override
