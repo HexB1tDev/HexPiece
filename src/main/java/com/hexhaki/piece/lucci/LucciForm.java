@@ -174,7 +174,7 @@ public final class LucciForm {
     static final float[] HYBRID_SECONDS = {3.6F, 1.1F, 0.54F, 2.4F, 0.7F, 2.3F, 1.04F, 0.62F, 1.13F, 1.65F, 0.49F, 0.49F, 0.94F, 1.41F,
         1.54F, 0.75F, 0.6F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F};
     static final float[] AWAKENED_SECONDS = {3.6F, 1.1F, 0.5F, 2.4F, 0.7F, 2.3F, 0.92F, 0.62F, 1.02F, 1.65F, 0.42F, 0.42F, 0.8F, 1.269F,
-        1.386F, 0.0F, 0.6F, 0.9F, 0.35F, 0.45F, 0.45F, 0.5F, 0.55F, 0.7F, 0.45F, 0.6F, 0.7F, 4.5F, 3.9F, 14.06F};
+        1.386F, 0.0F, 0.6F, 0.9F, 0.35F, 0.45F, 0.45F, 0.5F, 0.55F, 0.7F, 0.45F, 0.6F, 0.7F, 4.5F, 3.9F, 9.4F};
 
     /** {@code clip}'s length in ticks in the hybrid ({@code awakened} false) or the awakened form. */
     public static int ticks(int clip, boolean awakened) {

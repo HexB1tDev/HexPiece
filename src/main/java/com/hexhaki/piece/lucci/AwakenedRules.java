@@ -128,27 +128,45 @@ public final class AwakenedRules {
     // ------------------------------------------------------------------------------------------------------ B: Heaven's Demise
 
     public static final double DEMISE_RANGE = 26.0;
-    public static final int DEMISE_DASH = 13;
-    /** The opening blow, the uppercut that throws the foe up, the leap after it. */
-    public static final int DEMISE_OPEN = 18;
-    public static final int DEMISE_LAUNCH = 24;
-    public static final int DEMISE_LEAP = 50;
-    /** The Sky Walk's blows: each where the climb turns in the air (the clip's own turns). */
-    public static final int[] DEMISE_STRIKES = {57, 68, 73, 76, 81, 84, 91, 96, 99, 104, 107, 112, 115, 120, 127, 132};
-    /** The top of the sky (hands raised), the dive and the ground struck. */
-    public static final int DEMISE_TOP = 160;
-    public static final int DEMISE_DIVE = 212;
-    public static final int DEMISE_IMPACT = 232;
-    /** The one caught is held down until here, then let go. */
-    public static final int DEMISE_HELD = 264;
-    public static final int DEMISE_LENGTH = 281;
+    /**
+     * The acts of HexB1tDev's scene (input/neko_v4, lucci/DemiseScene), a tick each: the step in at the foe (the dash closes the rest of
+     * the way), the opening blow, the uppercut that throws it into the sky and the leap after it.
+     */
+    public static final int DEMISE_DASH = 4;
+    public static final int DEMISE_OPEN = 5;
+    public static final int DEMISE_LAUNCH = 7;
+    public static final int DEMISE_LEAP = 13;
+    /** The Sky Walk's blows: each where one of the scene's strike streaks crosses the foe. */
+    public static final int[] DEMISE_STRIKES = {20, 25, 30, 33, 36, 39, 41, 44, 47, 49, 52, 54, 57, 59, 61, 63, 65, 67};
+    /** Over the foe at the top of the sky; the beam is gathered there before it fires. */
+    public static final int DEMISE_TOP = 69;
+    public static final int DEMISE_CHARGE = 76;
+    /** The beam fired down (the foe driven to the ground in front of it) and the ground struck. */
+    public static final int DEMISE_DIVE = 88;
+    public static final int DEMISE_IMPACT = 93;
+    /** The beam's shocks on the ground after the first: each a blow to the one under it and a wave round it. */
+    public static final int[] DEMISE_SHOCKS = {102, 111, 120, 129, 138, 148, 157};
+    /** The beam's last flare (the blast) and its end. */
+    public static final int DEMISE_FLARE = 160;
+    public static final int DEMISE_BEAM_END = 162;
+    /** The foe thrown back out of the crater and let go; the user lands. */
+    public static final int DEMISE_THROW = 161;
+    public static final int DEMISE_HELD = 176;
+    /** Let go, the foe lies ragdolled on the ground this long (ticks). */
+    public static final int DEMISE_DOWN = 30;
+    public static final int DEMISE_LAND = 179;
+    public static final int DEMISE_LENGTH = 188;
     public static final float DEMISE_OPEN_DAMAGE = 3.0F;
     public static final float DEMISE_LAUNCH_DAMAGE = 4.0F;
-    public static final float DEMISE_STRIKE = 1.5F;
-    public static final float DEMISE_IMPACT_DAMAGE = 26.0F;
-    /** The impact's blast round the one driven down: everyone else within it. */
+    public static final float DEMISE_STRIKE = 1.0F;
+    public static final float DEMISE_IMPACT_DAMAGE = 10.0F;
+    public static final float DEMISE_SHOCK = 2.5F;
+    public static final float DEMISE_FLARE_DAMAGE = 6.0F;
+    /** The impact's and the flare's blast round the one driven down: everyone else within it; the shocks' smaller wave. */
     public static final double DEMISE_RADIUS = 6.0;
     public static final float DEMISE_BLAST = 12.0F;
+    public static final double DEMISE_SHOCK_RADIUS = 4.0;
+    public static final float DEMISE_SHOCK_BLAST = 3.0F;
 
     static double smooth(double u) {
         double t = Math.max(0.0, Math.min(1.0, u));
@@ -157,36 +175,17 @@ public final class AwakenedRules {
 
     /**
      * Where the one caught is held {@code tick} into Heaven's Demise, from the user's own feet as it stood when the dash ended: {forward,
-     * up} (blocks; its feet). On the ground before the uppercut, thrown up to the middle of the climb, lifted on through it as the Sky
-     * Walk circles it, hung just under the user's feet at the top of the sky, driven down with the dive and held on the ground after.
+     * up, to the right} (blocks; its feet), on the track of the scene's stand-in (lucci/DemiseScene): on the ground before the uppercut,
+     * thrown high into the sky, shaken by each blow of the Sky Walk, driven down to the ground with the beam, thrown back out after it.
      */
     public static double[] demiseHold(double tick) {
-        if (tick < DEMISE_LAUNCH) {
-            return new double[] {STAND, 0.0};
-        }
-        if (tick < 56) {
-            double u = smooth((tick - DEMISE_LAUNCH) / (56.0 - DEMISE_LAUNCH));
-            double rise = 1.0 - (1.0 - u) * (1.0 - u);
-            return new double[] {STAND + (0.6 - STAND) * u, 3.6 * rise};
-        }
-        if (tick < DEMISE_TOP) {
-            double u = (tick - 56.0) / (DEMISE_TOP - 56.0);
-            return new double[] {0.6 - 0.25 * u, 3.6 + 2.9 * smooth(u)};
-        }
-        if (tick < DEMISE_DIVE) {
-            double u = (tick - DEMISE_TOP) / (double) (DEMISE_DIVE - DEMISE_TOP);
-            return new double[] {0.35, 6.5 + 0.15 * Math.sin(u * Math.PI)};
-        }
-        if (tick < DEMISE_IMPACT) {
-            double u = (tick - DEMISE_DIVE) / (double) (DEMISE_IMPACT - DEMISE_DIVE);
-            return new double[] {0.35 + 0.8 * u, 6.5 * (1.0 - u * u)};
-        }
-        return new double[] {1.15, 0.0};
+        return DemiseScene.foe(tick);
     }
 
     /** The cutscene's damage, all of it: what the ultimate is worth to one caught whole. */
     public static float demiseTotal() {
-        return DEMISE_OPEN_DAMAGE + DEMISE_LAUNCH_DAMAGE + DEMISE_STRIKE * DEMISE_STRIKES.length + DEMISE_IMPACT_DAMAGE;
+        return DEMISE_OPEN_DAMAGE + DEMISE_LAUNCH_DAMAGE + DEMISE_STRIKE * DEMISE_STRIKES.length + DEMISE_IMPACT_DAMAGE
+            + DEMISE_SHOCK * DEMISE_SHOCKS.length + DEMISE_FLARE_DAMAGE;
     }
 
     public static float driveTotal() {

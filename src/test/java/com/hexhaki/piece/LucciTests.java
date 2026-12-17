@@ -16,6 +16,7 @@ import com.hexhaki.piece.dragon.DragonPose;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.lucci.AwakenedArt;
 import com.hexhaki.piece.lucci.AwakenedRules;
+import com.hexhaki.piece.lucci.DemiseArt;
 import com.hexhaki.piece.lucci.LucciArt;
 import com.hexhaki.piece.lucci.LucciBodies;
 import com.hexhaki.piece.lucci.LucciForm;
@@ -428,21 +429,35 @@ public final class LucciTests {
         }
         Check.that(AwakenedRules.DEMISE_TOP < AwakenedRules.DEMISE_DIVE && AwakenedRules.DEMISE_DIVE < AwakenedRules.DEMISE_IMPACT
             && AwakenedRules.DEMISE_IMPACT < AwakenedRules.DEMISE_HELD && AwakenedRules.DEMISE_HELD < AwakenedRules.DEMISE_LENGTH, "the ultimate's acts");
-        float[] top = at(m, LucciForm.DEMISE, AwakenedRules.DEMISE_TOP + 20, "root");
-        float[] down = at(m, LucciForm.DEMISE, AwakenedRules.DEMISE_IMPACT + 2, "root");
-        Check.that(top[1] * LucciForm.SCALE > 6.0F && Math.abs(down[1] * LucciForm.SCALE) < 0.3F, "the clip hangs high at the top and is down"
-            + " by the impact: " + top[1] * LucciForm.SCALE + ", " + down[1] * LucciForm.SCALE);
+        Check.that(AwakenedRules.DEMISE_IMPACT < AwakenedRules.DEMISE_SHOCKS[0] && AwakenedRules.DEMISE_SHOCKS[AwakenedRules.DEMISE_SHOCKS.length
+            - 1] < AwakenedRules.DEMISE_FLARE && AwakenedRules.DEMISE_FLARE <= AwakenedRules.DEMISE_BEAM_END && AwakenedRules.DEMISE_THROW
+            < AwakenedRules.DEMISE_HELD && AwakenedRules.DEMISE_HELD < AwakenedRules.DEMISE_LAND, "the beam's shocks, its flare, the throw and the landing");
+        // HexB1tDev's scene: the user high over the foe while the beam holds it, down again by the landing
+        for (int t = AwakenedRules.DEMISE_DIVE; t <= AwakenedRules.DEMISE_FLARE; t += 4) {
+            float[] root = at(m, LucciForm.DEMISE, t, "root");
+            Check.that(root[1] * LucciForm.SCALE > 20.0F, "the user high in the sky as the beam fires at " + t + ": " + root[1] * LucciForm.SCALE);
+        }
+        float[] land = at(m, LucciForm.DEMISE, AwakenedRules.DEMISE_LAND + 2, "root");
+        Check.that(Math.abs(land[1] * LucciForm.SCALE) < 0.3F, "down on the ground by the landing: " + land[1] * LucciForm.SCALE);
+        // the one caught on the scene's track: taken where it stands, thrown high, shaken by each blow, driven into the ground in
+        // front of the beam, thrown back after it; a cutscene's teleports, at most six blocks a tick (driven down by the beam)
         double[] prev = AwakenedRules.demiseHold(0);
         for (int t = 1; t <= AwakenedRules.DEMISE_LENGTH; t++) {
             double[] h = AwakenedRules.demiseHold(t);
-            double step = Math.hypot(h[0] - prev[0], h[1] - prev[1]);
-            Check.that(step < 0.8, "the one caught moves smoothly at tick " + t + ": " + step);
+            double step = Math.sqrt((h[0] - prev[0]) * (h[0] - prev[0]) + (h[1] - prev[1]) * (h[1] - prev[1]) + (h[2] - prev[2]) * (h[2] - prev[2]));
+            Check.that(step < 6.5, "the one caught follows the scene at tick " + t + ": " + step);
             prev = h;
         }
-        double[] hang = AwakenedRules.demiseHold(AwakenedRules.DEMISE_TOP + 20);
-        Check.that(hang[1] + 1.8 < top[1] * LucciForm.SCALE + 0.6 && hang[1] > 5.0, "hung just under the user at the top of the sky");
-        Check.that(AwakenedRules.demiseHold(AwakenedRules.DEMISE_IMPACT)[1] == 0.0 && AwakenedRules.demiseHold(0)[0] == AwakenedRules.STAND,
-            "taken where it stands, driven into the ground");
+        for (int b : AwakenedRules.DEMISE_STRIKES) {
+            double[] h = AwakenedRules.demiseHold(b);
+            float[] root = at(m, LucciForm.DEMISE, b, "root");
+            Check.that(h[1] > 15.0 && Math.abs(root[1] * LucciForm.SCALE - (h[1] + 1.0)) < 8.0, "the foe high in the sky by the user for the blow at "
+                + b + ": " + h[1] + ", " + root[1] * LucciForm.SCALE);
+        }
+        Check.that(AwakenedRules.demiseHold(AwakenedRules.DEMISE_IMPACT)[1] == 0.0 && Math.abs(AwakenedRules.demiseHold(0)[0] - AwakenedRules.STAND)
+            < 0.05 && Math.abs(AwakenedRules.demiseHold(0)[1]) < 0.05, "taken where it stands, driven into the ground: " + AwakenedRules.demiseHold(0)[0]);
+        double[] thrown = AwakenedRules.demiseHold(AwakenedRules.DEMISE_HELD);
+        Check.that(thrown[0] > AwakenedRules.STAND + 2.5 && thrown[1] < 0.3, "thrown back out of the crater: " + thrown[0] + ", " + thrown[1]);
     }
 
     static void effects() {
@@ -464,8 +479,8 @@ public final class LucciTests {
             LucciArt.afterimage(sink, 1, 0, 0, LucciRules.AWAKENED_HEIGHT, 1, 0, age, 7);
             peak = Math.max(peak, count[0]);
         }
-        // the awakened kit: each effect within the budget on its own, and the busiest moment of the ultimate (the ground struck, the
-        // pillar burning away, the last of the Sky Walk's crescents) together
+        // the awakened kit: each effect within the budget on its own, and the busiest moment of the ultimate (the beam over the ground
+        // it has struck and a shock running out from it) together
         long most = 0;
         long ult = 0;
         for (int k = 0; k < 9; k++) {
@@ -478,12 +493,14 @@ public final class LucciTests {
                     case 3 -> AwakenedArt.blast(sink, 0, 1.4, 6, AwakenedRules.SONIC_RADIUS, age, 4);
                     case 4 -> AwakenedArt.bolt(sink, 0, 1.6, 6, 0, 0, 1, age, 0.0, 5);
                     case 5 -> AwakenedArt.starburst(sink, 0, 1.2, 6, age, 6);
-                    case 6 -> AwakenedArt.orb(sink, 0, 1.2, 6, age, 7);
-                    case 7 -> AwakenedArt.demise(sink, 0, 0, 8, age, 9);
+                    case 6 -> DemiseArt.launch(sink, 0, 1.2, 6, age, 7);
+                    case 7 -> DemiseArt.finale(sink, 0, 0, 8, age, 9);
                     default -> {
-                        AwakenedArt.demise(sink, 0, 0, 8, age, 9);
-                        AwakenedArt.pillar(sink, 0, 9, 8, 0, 0, 8, age + 20.0, age, 8);
-                        AwakenedArt.strike(sink, 0, 5, 7, 0.7, 0, 0.7, age, 7);
+                        // the beam's busiest: the beam itself, its foot struck, a shock running out
+                        DemiseArt.beam(sink, 0, 28, 8, 0, 0, 8, DemiseArt.BEAM * 1.4, age * 0.1, 1.0, age, 9);
+                        DemiseArt.impact(sink, 0, 0, 8, age, 9);
+                        DemiseArt.shock(sink, 0, 0.1, 8, 1.0 + age * 0.05, 0.08, 1.0, 9);
+                        DemiseArt.flare(sink, 0, 1, 8, 3.6, DemiseArt.RED, 0.9);
                     }
                 }
                 if (k < 8) {
@@ -504,8 +521,11 @@ public final class LucciTests {
         AwakenedArt.six(sink, 0, 0, 0, 0, 0, 1, 4, AwakenedArt.TUNNEL_LIFE + 1, 1);
         AwakenedArt.blast(sink, 0, 0, 0, 3, AwakenedArt.BOLT_BURST_LIFE + 1, 1);
         AwakenedArt.starburst(sink, 0, 0, 0, AwakenedArt.STAR_LIFE + 1, 1);
-        AwakenedArt.demise(sink, 0, 0, 0, AwakenedArt.BLAST_LIFE + 1, 1);
-        AwakenedArt.pillar(sink, 0, 9, 0, 0, 0, 0, 40, AwakenedArt.PILLAR_LIFE + 1, 1);
+        DemiseArt.finale(sink, 0, 0, 0, DemiseArt.FINALE_LIFE + 1, 1);
+        DemiseArt.impact(sink, 0, 0, 0, DemiseArt.IMPACT_LIFE + 1, 1);
+        DemiseArt.launch(sink, 0, 0, 0, DemiseArt.LAUNCH_LIFE + 1, 1);
+        DemiseArt.hit(sink, 0, 0, 0, 0, 0, 1, DemiseArt.HIT_LIFE + 1, 1);
+        DemiseArt.step(sink, 0, 0, 0, DemiseArt.STEP_LIFE + 1, 1);
         Check.that(count[0] == 0, "nothing drawn past an effect's life");
     }
 

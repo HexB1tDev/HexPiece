@@ -14,14 +14,13 @@ import com.hexhaki.piece.dragon.FireMesh;
 
 /**
  * The awakened leopard's moves as 3D geometry (FireMesh's quads, as every fruit's effects are drawn), positions relative to the camera,
- * ages in ticks; pure, so the tests count what each draws. Matched to HexB1tDev's recordings of the moves: Six Styles' blows burst in
- * billowing violet flame with long blades of light across them and violet sparks crackling off, the fifth driving a tunnel of violet
- * lightning on through; Finger Pistol's jabs flash white and throw red splinters, its finishing thrust a golden crescent; Sonic Kick's
- * bolt a white-cyan streak wound with red lightning that bursts in a pink flash, white smoke, red lightning and cyan shards; Infinity
- * Drive's blur, red flashes, a golden starburst and a dome of violet flame; Heaven's Demise's violet orb, orange crescents round the one
- * caught in the air, the Sky Walk's rings, a gold crown at the top of the sky, the dive's pillar and the ground's white blast with its
- * splashes of fire, red lightning and confetti of sparks. Everything lives in the air where it happens: nothing is laid along the ground
- * as a trail, and no black ink lines are drawn round a hit.
+ * ages in ticks; pure, so the tests count what each draws. Matched to HexB1tDev's recordings of the moves, in the cel shapes of
+ * lucci/LeopardInk: Six Styles' blows throw sheets of light bands, two-tone clouds and paint droplets, the fifth driving a tunnel of
+ * violet lightning on through; Finger Pistol's jabs fire violet bullets with dark streaks and red curls, its finishing thrust a dark
+ * blot with red splatter and gold crescents; Sonic Kick swings a red ring round the kicking leg and flies a white-cyan needle that
+ * leaves white puffs and bursts in pink petals, white smoke, red zigzags and a cyan bubble; Infinity Drive's dust, red-yellow hit stars
+ * and the lavender dome with gold needles. Heaven's Demise is lucci/DemiseArt's. Everything lives in the air where it happens: nothing
+ * is laid along the ground as a trail.
  */
 public final class AwakenedArt {
     private AwakenedArt() {
@@ -50,12 +49,6 @@ public final class AwakenedArt {
     public static final double DASH_LIFE = 7.0;
     public static final double FLASH_LIFE = 8.0;
     public static final double STAR_LIFE = 32.0;
-    public static final double ORB_LIFE = 18.0;
-    public static final double STRIKE_LIFE = 10.0;
-    public static final double STEP_LIFE = 9.0;
-    public static final double CROWN_LIFE = 22.0;
-    public static final double PILLAR_LIFE = 20.0;
-    public static final double BLAST_LIFE = 80.0;
 
     static final double[] B = new double[6];
 
@@ -202,9 +195,11 @@ public final class AwakenedArt {
     // ------------------------------------------------------------------------------------------------------ M1: Six Styles
 
     /**
-     * One of Six Styles' blows landing at ({@code x}, {@code y}, {@code z}), thrown along ({@code dx}, {@code dy}, {@code dz}) (unit),
-     * {@code step} 0 to 4 (each its own angle of slash): violet flame billowing out ahead of the blow, long blades of light across it,
-     * violet sparks crackling off and a ring of shock; the fifth ({@code step} 4) drives a tunnel of violet lightning on through.
+     * One of Six Styles' blows landing at ({@code x}, {@code y}, {@code z}) (the body struck), thrown along ({@code dx}, {@code dy},
+     * {@code dz}) (unit), {@code step} 0 to 4, as HexB1tDev's recordings show them: the body struck flashing white; the rising blow a
+     * sheet of thorned bands of light shot up and through it; the cross a burst of anime cloud billowing on; the sweep a level tunnel of
+     * black flame filled with violet lightning driven through it; the falling blow a sheet of bands driven down through it; the launcher
+     * a rising tunnel, a sheet and a great cloud, paint thrown everywhere.
      */
     public static void six(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, int step, double age, int seed) {
         boolean last = step >= 4;
@@ -212,159 +207,125 @@ public final class AwakenedArt {
         if (age < 0.0 || age > life) {
             return;
         }
-        double u = age / life;
-        double fade = (1.0 - u) * (1.0 - u * 0.5);
         double[] b = new double[6];
         FireMesh.basis(dx, dy, dz, b);
-        // the slash's own angle round the blow: rising, crossing back, sweeping level, falling, then straight through
-        double[] angles = {35.0, -35.0, 0.0, 60.0, 90.0};
-        double ang = Math.toRadians(angles[Math.max(0, Math.min(4, step))]);
-        double sx = b[0] * Math.cos(ang) + b[3] * Math.sin(ang);
-        double sy = b[1] * Math.cos(ang) + b[4] * Math.sin(ang);
-        double sz = b[2] * Math.cos(ang) + b[5] * Math.sin(ang);
-        // billowing violet flame (Black Leg's flame, violet: many tongued puffs cooling from lavender to deep violet as they age),
-        // pushed on ahead of the blow and spread along the slash
-        int clouds = many(last ? 26 : 16);
-        for (int i = 0; i < clouds; i++) {
-            double ahead = (0.25 + 2.2 * ease(age / 9.0) * (0.25 + 0.75 * r(seed, i))) * (last ? 1.5 : 1.0);
-            double side = (r(seed, i + 20) - 0.5) * (last ? 2.4 : 1.9);
-            double lift = (r(seed, i + 40) - 0.45) * (last ? 1.4 : 0.9);
-            double px = x + dx * ahead + sx * side + b[3] * lift;
-            double py = y + dy * ahead + sy * side + b[4] * lift + 0.35 * u * u;
-            double pz = z + dz * ahead + sz * side + b[5] * lift;
-            double grow = 0.55 + 0.75 * ease(age / 5.0);
-            double size = (0.17 + 0.26 * r(seed, i + 60)) * grow * (last ? 1.35 : 1.0) * (1.0 - 0.45 * u);
-            double heat = 0.88 - 0.5 * u - 0.15 * r(seed, i + 80);
-            violet(sink, px, py, pz, size, dx + sx * side * 0.3, dy + 0.25, dz + sz * side * 0.3, 1.5, heat,
-                0.95 * (1.0 - ease((u - 0.45) / 0.55)), age * 1.5, seed * 13 + i);
-        }
-        // droplets of it flung further out, like a splash
-        int drops = many(last ? 10 : 6);
-        for (int i = 0; i < drops; i++) {
-            double ahead = (1.2 + 2.6 * ease(age / 7.0) * (0.5 + 0.5 * r(seed, i + 500))) * (last ? 1.4 : 1.0);
-            double side = (r(seed, i + 510) - 0.5) * 3.0;
-            double lift = (r(seed, i + 520) - 0.3) * 1.4 - 0.5 * u * u;
-            violet(sink, x + dx * ahead + sx * side + b[3] * lift, y + dy * ahead + sy * side + b[4] * lift, z + dz * ahead + sz * side + b[5] * lift,
-                0.07 + 0.1 * r(seed, i + 530), dx, dy, dz, 1.4, 0.4 + 0.4 * r(seed, i + 540), 0.95 * fade, age, seed * 17 + i);
-        }
-        // long blades of light across the blow, sliding along their slash
-        if (age < 7.0) {
-            double f = 1.0 - age / 7.0;
-            int blades = many(last ? 6 : 4);
-            for (int i = 0; i < blades; i++) {
-                double off = (r(seed, i + 100) - 0.5) * 0.9;
-                double lead = (r(seed, i + 110) - 0.5) * 0.8;
-                double len = (3.8 + 2.4 * r(seed, i + 120)) * (last ? 1.3 : 1.0);
-                double slide = 0.9 * age;
-                double cx = x + dx * lead + b[3] * off * Math.cos(ang) - b[0] * off * Math.sin(ang) + sx * slide;
-                double cy = y + dy * lead + b[4] * off * Math.cos(ang) - b[1] * off * Math.sin(ang) + sy * slide;
-                double cz = z + dz * lead + b[5] * off * Math.cos(ang) - b[2] * off * Math.sin(ang) + sz * slide;
-                FireMesh.streak(sink, cx, cy, cz, sx, sy, sz, len, 0.07 + 0.05 * r(seed, i + 130), i % 2 == 0 ? LILAC : VIOLET, 0.95 * f);
-                FireMesh.streak(sink, cx + b[3] * 0.08, cy + b[4] * 0.08, cz + b[5] * 0.08, sx, sy, sz, len * 0.8, 0.03, DEEP, 0.7 * f);
+        // the side across the blow, and the world's up across it, for the sheets' slant
+        double sx = -dz;
+        double sz = dx;
+        double sl = Math.max(1.0E-6, Math.sqrt(sx * sx + sz * sz));
+        sx /= sl;
+        sz /= sl;
+        LeopardInk.flash(sink, x, y, z, 0.85, age, seed);
+        switch (Math.max(0, Math.min(4, step))) {
+            case 0, 3 -> {
+                double slant = step == 0 ? 0.75 : -0.75;
+                double ux = sx * Math.cos(slant);
+                double uy = Math.sin(slant);
+                double uz = sz * Math.cos(slant);
+                // the bands race along the blow tipped up (the rising blow) or down (the falling one) through the body
+                double tx = dx;
+                double ty = dy + (step == 0 ? 0.35 : -0.35);
+                double tz = dz;
+                double tl = Math.sqrt(tx * tx + ty * ty + tz * tz);
+                LeopardInk.sheet(sink, x, y, z, tx / tl, ty / tl, tz / tl, ux, uy, uz, 7, 0.32, 4.2, 0.3, age, life, true, seed);
+                LeopardInk.cloud(sink, x - dx * 0.2, y, z - dz * 0.2, dx, dy + 0.2, dz, 4, 0.55, 1.4, age, life, seed + 3);
+                LeopardInk.droplets(sink, x, y, z, dx, dy + 0.25, dz, 10, 0.13, 3.2, age, life, seed + 5);
             }
-        }
-        // violet sparks crackling off it
-        if (age < 6.0) {
-            double f = 1.0 - age / 6.0;
-            int n = many(last ? 5 : 3);
-            for (int i = 0; i < n; i++) {
-                double a = Math.PI * 2.0 * r(seed, i + 150);
-                double ox = b[0] * Math.cos(a) + b[3] * Math.sin(a);
-                double oy = b[1] * Math.cos(a) + b[4] * Math.sin(a);
-                double oz = b[2] * Math.cos(a) + b[5] * Math.sin(a);
-                double len = 1.0 + 0.9 * r(seed, i + 160);
-                double vx = ox * 0.7 + dx * 0.7;
-                double vy = oy * 0.7 + dy * 0.7;
-                double vz = oz * 0.7 + dz * 0.7;
-                crackle(sink, x + ox * 0.3, y + oy * 0.3, z + oz * 0.3, x + vx * len, y + vy * len, z + vz * len, 4, 0.5, 0.035, WHITE, VIOLET,
-                    0.95 * f, seed * 3 + i + (int) age * 31);
+            case 1 -> {
+                LeopardInk.cloud(sink, x, y, z, dx, dy + 0.1, dz, 9, 0.95, 2.8, age, life, seed + 3);
+                LeopardInk.droplets(sink, x, y, z, dx, dy + 0.3, dz, 12, 0.14, 3.6, age, life, seed + 5);
+                LeopardInk.sheet(sink, x, y - 0.2, z, dx, dy, dz, sx, 0.0, sz, 3, 0.5, 2.4, 0.12, age, life * 0.6, false, seed + 7);
             }
-        }
-        // a ring of shock round the blow
-        if (age < 7.0) {
-            double f = 1.0 - age / 7.0;
-            FireMesh.ring(sink, x, y, z, dx, dy, dz, 0.35 + 1.4 * ease(age / 7.0) * (last ? 1.5 : 1.0), 0.16, -0.2, LILAC, 0.7 * f);
-            if (age < 3.0) {
-                FireMesh.shell(sink, x, y, z, 0.3 + 0.25 * age, WHITE, 0.35 * (1.0 - age / 3.0), 0.9 * (1.0 - age / 3.0));
+            case 2 -> {
+                LeopardInk.tunnel(sink, x - dx * 1.2, y, z - dz * 1.2, dx, dy, dz, 5.0, 0.95, age, life, seed);
+                LeopardInk.cloud(sink, x - dx * 1.0, y - 0.3, z - dz * 1.0, -dx, 0.3, -dz, 4, 0.5, 1.0, age, life, seed + 3);
             }
-        }
-        if (!last) {
-            return;
-        }
-        // the fifth: a tunnel of violet lightning driven on through, wider as it goes, with rings of shock along it
-        if (age < 11.0) {
-            double f = 1.0 - age / 11.0;
-            int bolts = many(16);
-            double run = 1.5 + 6.0 * ease(age / 6.0);
-            for (int i = 0; i < bolts; i++) {
-                double a = Math.PI * 2.0 * (i + r(seed, i + 200)) / bolts;
-                double rad = 0.5 + 0.8 * r(seed, i + 210);
-                double ox = (b[0] * Math.cos(a) + b[3] * Math.sin(a)) * rad;
-                double oy = (b[1] * Math.cos(a) + b[4] * Math.sin(a)) * rad;
-                double oz = (b[2] * Math.cos(a) + b[5] * Math.sin(a)) * rad;
-                double from = run * 0.25 * r(seed, i + 220);
-                double to = run * (0.7 + 0.3 * r(seed, i + 230));
-                crackle(sink, x + ox + dx * from, y + oy + dy * from, z + oz + dz * from, x + ox * 1.4 + dx * to, y + oy * 1.4 + dy * to,
-                    z + oz * 1.4 + dz * to, 9, 0.45, 0.07, i % 3 == 0 ? WHITE : LILAC, i % 2 == 0 ? VIOLET : DEEP, 0.95 * f,
-                    seed * 5 + i + (int) age * 17);
-                FireMesh.streak(sink, x + ox * 1.2 + dx * to * 0.8, y + oy * 1.2 + dy * to * 0.8, z + oz * 1.2 + dz * to * 0.8, dx, dy, dz,
-                    run * 0.7, 0.05, i % 2 == 0 ? LILAC : DEEP, 0.85 * f);
-            }
-            for (int k = 0; k < 3; k++) {
-                double at = run * (0.35 + 0.3 * k);
-                FireMesh.ring(sink, x + dx * at, y + dy * at, z + dz * at, dx, dy, dz, 0.8 + 0.35 * k + 0.2 * age, 0.2, -0.3, k == 1 ? WHITE : LILAC,
-                    0.65 * f);
+            default -> {
+                // the launcher: a tunnel driven up and through, a sheet with it and a great cloud
+                double tx = dx;
+                double ty = dy + 0.55;
+                double tz = dz;
+                double tl = Math.sqrt(tx * tx + ty * ty + tz * tz);
+                tx /= tl;
+                ty /= tl;
+                tz /= tl;
+                LeopardInk.tunnel(sink, x - tx * 1.4, y - ty * 1.4, z - tz * 1.4, tx, ty, tz, 6.5, 1.25, age, life, seed);
+                LeopardInk.sheet(sink, x, y, z, tx, ty, tz, sx, 0.0, sz, 6, 0.38, 4.6, 0.32, age, life * 0.8, true, seed + 2);
+                LeopardInk.cloud(sink, x, y - 0.3, z, dx, 0.25, dz, 10, 1.05, 3.0, age, life, seed + 3);
+                LeopardInk.droplets(sink, x, y, z, tx, ty, tz, 16, 0.16, 4.5, age, life, seed + 5);
             }
         }
     }
 
     // ------------------------------------------------------------------------------------------------------ X: Finger Pistol
 
-    /** One of Finger Pistol's jabs landing at ({@code x}, {@code y}, {@code z}) along ({@code dx}, ...): a violet streak, a white sparkle, red splinters. */
+    /**
+     * One of Finger Pistol's jabs at ({@code x}, {@code y}, {@code z}) (the body struck, or the air ahead) along ({@code dx}, ...), as
+     * the recording shows them: violet bullets of air shot through it in a narrow cone, long dark streaks racing with them, a white
+     * glint where it lands and red curls of flame thrown off.
+     */
     public static void jab(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double age, int seed) {
         if (age < 0.0 || age > JAB_LIFE) {
             return;
         }
         double u = age / JAB_LIFE;
         double fade = 1.0 - u;
-        FireMesh.streak(sink, x + dx * 0.4, y + dy * 0.4, z + dz * 0.4, dx, dy, dz, 2.6 * (1.0 - 0.4 * u), 0.13, DEEP, 0.95 * fade);
-        FireMesh.streak(sink, x - dx * 0.3 + 0.12, y - dy * 0.3 + 0.08, z - dz * 0.3, dx, dy, dz, 1.8, 0.07, VIOLET, 0.9 * fade);
-        FireMesh.streak(sink, x - dx * 0.2 - 0.1, y - dy * 0.2 - 0.1, z - dz * 0.2, dx, dy, dz, 1.4, 0.05, LILAC, 0.85 * fade);
-        if (age < 4.0) {
-            sparkle(sink, x, y, z, dx, dy, dz, 0.45 * (1.0 - age / 4.0) + 0.15, 0.95 * (1.0 - age / 4.0));
+        double[] b = new double[6];
+        FireMesh.basis(dx, dy, dz, b);
+        for (int k = 0; k < 7; k++) {
+            double a = Math.PI * 2.0 * r(seed, k);
+            double off = 0.85 * Math.sqrt(r(seed, k + 10));
+            double ox = (b[0] * Math.cos(a) + b[3] * Math.sin(a)) * off;
+            double oy = (b[1] * Math.cos(a) + b[4] * Math.sin(a)) * off;
+            double oz = (b[2] * Math.cos(a) + b[5] * Math.sin(a)) * off;
+            double run = -2.4 + 4.2 * u + r(seed, k + 20) * 0.9;
+            double len = 0.7 + 0.5 * r(seed, k + 30);
+            double px = x + ox + dx * run;
+            double py = y + oy + dy * run;
+            double pz = z + oz + dz * run;
+            // a violet bullet: pointed ahead, its tail fat
+            LeopardInk.spike(sink, px + dx * len, py + dy * len, pz + dz * len, px, py, pz, 0.11, LeopardInk.PALE, LeopardInk.VIOLET, fade);
+            // a long dark streak racing with it
+            double sl = 1.6 + 1.2 * r(seed, k + 40);
+            LeopardInk.spike(sink, px + dx * 0.4 - ox * 0.5, py + dy * 0.4 - oy * 0.5, pz + dz * 0.4 - oz * 0.5, px - dx * sl, py - dy * sl,
+                pz - dz * sl, 0.05, LeopardInk.NIGHT, LeopardInk.INK, 0.85 * fade);
         }
-        splinters(sink, x, y, z, 3, 1.1, age, JAB_LIFE * 0.8, 0.65, seed);
-        if (age < 5.0) {
-            violet(sink, x + dx * 0.2, y, z + dz * 0.2, 0.18 + 0.1 * age / 5.0, dx, dy, dz, 0.6, 0.45, 0.8 * (1.0 - age / 5.0), age, seed);
+        if (age < 4.0) {
+            LeopardInk.flash(sink, x, y, z, 0.35, age * 1.25, seed);
+        }
+        LeopardInk.curl(sink, x, y, z, -dx + (r(seed, 60) - 0.5), 0.6, -dz + (r(seed, 61) - 0.5), 0.55, age, JAB_LIFE, seed + 3);
+        if (r(seed, 62) < 0.5) {
+            LeopardInk.curl(sink, x, y + 0.3, z, dx, 0.4, dz, 0.45, age, JAB_LIFE, seed + 9);
         }
     }
 
     /**
-     * Finger Pistol's finishing thrust at ({@code x}, {@code y}, {@code z}) along ({@code dx}, ...): a golden crescent swung up across
-     * it inside an orange one, red splinters and a white flash.
+     * Finger Pistol's finishing thrust at ({@code x}, {@code y}, {@code z}) along ({@code dx}, ...): a blot of black flame bursts over
+     * the body with red spikes thrust out of it, red splatter flung everywhere, then golden crescents swung up through it and a white
+     * flash.
      */
     public static void thrust(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double age, int seed) {
         if (age < 0.0 || age > FINAL_LIFE) {
             return;
         }
+        LeopardInk.blot(sink, x, y, z, 1.3, age, 7.0, seed);
+        LeopardInk.splatter(sink, x, y, z, 18, 0.2, 2.4, age - 2.0, 12.0, seed + 1);
         double u = age / FINAL_LIFE;
         double fade = 1.0 - u * u;
-        // the crescent stands across the thrust: round the side axis, swung up through it
         double sx = -dz;
         double sz = dx;
         double sl = Math.max(1.0E-6, Math.sqrt(sx * sx + sz * sz));
         sx /= sl;
         sz /= sl;
-        double swing = -1.2 + 2.6 * ease(age / 6.0);
-        FireMesh.arc(sink, x, y, z, sx, 0.0, sz, 1.5 + 0.3 * u, 0.42, swing, 2.4, 0.15, GOLD, 0.95 * fade);
-        FireMesh.arc(sink, x, y, z, sx, 0.0, sz, 1.75 + 0.35 * u, 0.22, swing - 0.2, 2.6, 0.2, ORANGE, 0.85 * fade);
-        FireMesh.arc(sink, x, y, z, sx, 0.0, sz, 1.32 + 0.25 * u, 0.1, swing + 0.15, 2.2, 0.1, WHITE, 0.9 * fade);
-        splinters(sink, x, y, z, many(6), 1.8, age, FINAL_LIFE * 0.75, 0.7, seed);
-        if (age < 4.0) {
-            double f = 1.0 - age / 4.0;
-            FireMesh.shell(sink, x, y, z, 0.35 + 0.3 * age, WHITE, 0.3 * f, 0.85 * f);
-            sparkle(sink, x, y, z, dx, dy, dz, 1.2 * f + 0.3, f);
+        if (age >= 3.0) {
+            double t = age - 3.0;
+            double swing = -1.2 + 2.6 * ease(t / 5.0);
+            FireMesh.arc(sink, x, y, z, sx, 0.0, sz, 1.5 + 0.3 * u, 0.42, swing, 2.4, 0.15, GOLD, 0.95 * fade);
+            FireMesh.arc(sink, x, y, z, sx, 0.0, sz, 1.75 + 0.35 * u, 0.22, swing - 0.2, 2.6, 0.2, ORANGE, 0.85 * fade);
+            FireMesh.arc(sink, x, y, z, sx, 0.0, sz, 1.32 + 0.25 * u, 0.1, swing + 0.15, 2.2, 0.1, WHITE, 0.9 * fade);
+            FireMesh.arc(sink, x, y, z, dx, 0.0, dz, 1.9 + 0.5 * u, 0.16, swing * 1.3, 2.0, 0.2, GOLD, 0.7 * fade);
         }
+        LeopardInk.flash(sink, x, y, z, 0.9, age - 2.0, seed + 5);
     }
 
     /** Where a body thrown by a heavy blow meets a wall or the ground: a white sphere of shock, rings and debris. */
@@ -390,123 +351,150 @@ public final class AwakenedArt {
 
     // ------------------------------------------------------------------------------------------------------ C: Sonic Kick
 
-    /** The kick that throws the bolt: a red crescent swept through the kick at the foot ({@code x}, ...) facing ({@code dx}, ...). */
+    /**
+     * The kick that throws the bolt, at the foot ({@code x}, ...) facing ({@code dx}, ...): a great swirl of red flame swept round the
+     * body with a white edge inside it, as the recording shows.
+     */
     public static void kick(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double age, int seed) {
-        if (age < 0.0 || age > KICK_LIFE) {
+        if (age < 0.0 || age > KICK_LIFE * 1.6) {
             return;
         }
-        double u = age / KICK_LIFE;
-        double sx = -dz;
-        double sz = dx;
-        double sl = Math.max(1.0E-6, Math.sqrt(sx * sx + sz * sz));
-        FireMesh.arc(sink, x, y, z, sx / sl, 0.0, sz / sl, 1.3, 0.3, -0.6 + 1.8 * ease(u * 1.5), 2.2, 0.1, RED, 0.95 * (1.0 - u));
-        FireMesh.arc(sink, x, y, z, sx / sl, 0.0, sz / sl, 1.15, 0.1, -0.5 + 1.8 * ease(u * 1.5), 2.0, 0.1, WHITE, 0.9 * (1.0 - u));
-        FireMesh.ring(sink, x + dx * 0.6, y + dy * 0.6, z + dz * 0.6, dx, dy, dz, 0.4 + 1.2 * u, 0.15, -0.2, CYAN, 0.7 * (1.0 - u));
+        double u = age / (KICK_LIFE * 1.6);
+        double fade = 1.0 - u * u;
+        double sweep = 5.2 * ease(age / 4.0);
+        double cx = x - dx * 1.2;
+        double cy = y - 0.1;
+        double cz = z - dz * 1.2;
+        double a0 = Math.atan2(dz, dx) + Math.PI;
+        // a great ring of red flame swept round the body, outlined in black flame, a white edge inside it, a second ring tipped across it
+        FireMesh.arc(sink, cx, cy, cz, 0.0, 1.0, 0.0, 2.3, 0.9, a0, sweep, 0.35, LeopardInk.RED, 0.95 * fade);
+        FireMesh.arc(sink, cx, cy - 0.05, cz, 0.0, 1.0, 0.0, 2.85, 0.22, a0 + 0.1, sweep * 0.95, 0.4, LeopardInk.INK, 0.9 * fade);
+        FireMesh.arc(sink, cx, cy + 0.05, cz, 0.0, 1.0, 0.0, 1.8, 0.14, a0 + 0.2, sweep * 0.9, 0.3, WHITE, 0.95 * fade);
+        FireMesh.arc(sink, cx, cy + 0.4, cz, -dz * 0.4, 1.0, dx * 0.4, 2.0, 0.5, a0 + 1.0, sweep * 0.8, 0.3, LeopardInk.CRIMSON, 0.8 * fade);
+        for (int k = 0; k < 6; k++) {
+            LeopardInk.curl(sink, cx + (r(seed, k) - 0.5) * 4.0, cy + r(seed, k + 5), cz + (r(seed, k + 9) - 0.5) * 4.0, dx, 0.4, dz, 1.0, age,
+                KICK_LIFE * 1.6, seed + k);
+        }
     }
 
     /**
-     * Sonic Kick's bolt, its head at ({@code x}, {@code y}, {@code z}) flying along ({@code dx}, ...): a white-cyan core drawn out behind,
-     * red lightning winding round it (new every tick), a short wake of white smoke close behind it in the air and cyan streaks racing back.
+     * Sonic Kick's bolt, its head at ({@code x}, {@code y}, {@code z}) flying along ({@code dx}, ...): a thin needle of white-cyan light,
+     * red lightning outlined in black flame winding round it (new every tick); the white puffs it leaves are the client's (each one
+     * {@link #puff}).
      */
     public static void bolt(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double age, double fade, int seed) {
         double live = 1.0 - clamp(fade);
         if (live < 0.02) {
             return;
         }
-        smoke(sink, x, y, z, 0.62, dx, dy, dz, 0.92, live, age * 2.0, seed);
-        FireMesh.streak(sink, x, y, z, dx, dy, dz, 4.2, 0.34, CYAN, 0.9 * live);
-        FireMesh.streak(sink, x, y, z, dx, dy, dz, 2.8, 0.16, WHITE, live);
+        LeopardInk.spike(sink, x + dx * 0.4, y + dy * 0.4, z + dz * 0.4, x - dx * 3.6, y - dy * 3.6, z - dz * 3.6, 0.16, LeopardInk.ICE,
+            LeopardInk.CYAN, live);
+        LeopardInk.spike(sink, x + dx * 0.5, y + dy * 0.5, z + dz * 0.5, x - dx * 1.6, y - dy * 1.6, z - dz * 1.6, 0.07, WHITE, LeopardInk.ICE,
+            live);
         int tick = (int) age;
         double[] b = new double[6];
         FireMesh.basis(dx, dy, dz, b);
-        for (int k = 0; k < 3; k++) {
-            double a0 = Math.PI * 2.0 * (k / 3.0) + age * 0.9;
-            double rad = 0.45 + 0.2 * r(seed, k + tick * 5);
+        for (int k = 0; k < 2; k++) {
+            double a0 = Math.PI * (k + r(seed, tick * 3 + k));
+            double rad = 0.35;
             double ox = (b[0] * Math.cos(a0) + b[3] * Math.sin(a0)) * rad;
             double oy = (b[1] * Math.cos(a0) + b[4] * Math.sin(a0)) * rad;
             double oz = (b[2] * Math.cos(a0) + b[5] * Math.sin(a0)) * rad;
-            double back = 2.4 + 0.8 * r(seed, k + 60);
-            crackle(sink, x + dx * 0.3 + ox * 0.5, y + dy * 0.3 + oy * 0.5, z + dz * 0.3 + oz * 0.5, x - dx * back + ox, y - dy * back + oy,
-                z - dz * back + oz, 6, 0.55, 0.065, RED, DEEP_RED, 0.95 * live, seed * 11 + k + tick * 7);
-        }
-        // the wake: a few puffs of white smoke close behind, each dying fast (in the air, along the bolt's own line)
-        for (int k = 1; k <= 4; k++) {
-            double back = 0.9 * k;
-            double size = 0.5 - 0.08 * k;
-            smoke(sink, x - dx * back + (r(seed, k + tick) - 0.5) * 0.3, y - dy * back + (r(seed, k + 9 + tick) - 0.5) * 0.3,
-                z - dz * back, size, dx, dy, dz, 0.75, live * (1.0 - k * 0.2), age * 2.0, seed + k + tick);
+            LeopardInk.zigzag(sink, x + ox * 0.3, y + oy * 0.3, z + oz * 0.3, x - dx * 2.2 + ox, y - dy * 2.2 + oy, z - dz * 2.2 + oz, 0.05,
+                live, seed * 11 + k + tick * 7);
         }
     }
 
-    /** Sonic Kick's burst at ({@code x}, ...): a pink flash, white smoke thrown out, red lightning, cyan shards and violet streaks. */
+    /** One white puff the bolt leaves in the air where it flew ({@code age} since): a small cloud of white smoke swelling and thinning. */
+    public static void puff(FireMesh.Sink sink, double x, double y, double z, double age, int seed) {
+        if (age < 0.0 || age > 14.0) {
+            return;
+        }
+        double u = age / 14.0;
+        double size = 0.32 + 0.3 * Math.min(1.0, age / 5.0);
+        int[] c = LeopardInk.SMOKE;
+        for (int k = 0; k < 2; k++) {
+            LeopardInk.lobe(sink, x + (r(seed, k) - 0.5) * 0.5, y + 0.25 * u + r(seed, k + 3) * 0.2, z + (r(seed, k + 6) - 0.5) * 0.5,
+                size * (0.7 + 0.3 * r(seed, k + 9)) * (1.0 - 0.5 * u), 0.95 * (1.0 - u * u), seed + k, c[0], c[1], c[2], c[3]);
+        }
+    }
+
+    /**
+     * Sonic Kick's burst at ({@code x}, ...), as the recording shows it: a great pink flower of light flashed open, thick red lightning
+     * outlined in black flame thrown out, white smoke billowing, violet slivers flung, then a bubble of cyan light full of white shards
+     * that swells and bursts.
+     */
     public static void blast(FireMesh.Sink sink, double x, double y, double z, double radius, double age, int seed) {
         if (age < 0.0 || age > BOLT_BURST_LIFE) {
             return;
         }
         double u = age / BOLT_BURST_LIFE;
-        double fade = 1.0 - u * u;
-        if (age < 5.0) {
-            double f = 1.0 - age / 5.0;
-            FireMesh.shell(sink, x, y, z, 0.6 + radius * 0.8 * ease(age / 3.0), PINK, 0.22 * f, 0.8 * f);
-            FireMesh.shell(sink, x, y, z, 0.4 + radius * 0.4 * ease(age / 3.0), WHITE, 0.5 * f, 0.3 * f);
+        LeopardInk.petals(sink, x, y + 0.3, z, radius * 0.9, age, seed);
+        int[] c = LeopardInk.SMOKE;
+        int lobes = 9;
+        double grow = Math.min(1.0, age / 6.0);
+        for (int i = 0; i < lobes; i++) {
+            double a = Math.PI * 2.0 * (i + r(seed, i)) / lobes;
+            double out = radius * (0.2 + 0.55 * grow) * (0.6 + 0.5 * r(seed, i + 10));
+            double h = -0.4 + 0.8 * r(seed, i + 20) + 0.3 * u;
+            LeopardInk.lobe(sink, x + Math.cos(a) * out, y + h, z + Math.sin(a) * out, radius * (0.22 + 0.12 * r(seed, i + 30)) * (0.6 + 0.6 * grow)
+                * (u < 0.6 ? 1.0 : 1.0 - (u - 0.6) / 0.4), 0.97, seed * 7 + i, c[0], c[1], c[2], c[3]);
         }
-        int puffs = many(12);
-        for (int i = 0; i < puffs; i++) {
-            double a = Math.PI * 2.0 * (i + r(seed, i)) / puffs;
-            double e = (r(seed, i + 20) - 0.3) * 1.3;
-            double vx = Math.cos(a) * Math.cos(e);
-            double vy = Math.sin(e);
-            double vz = Math.sin(a) * Math.cos(e);
-            double out = radius * (0.25 + 0.75 * ease(u * 2.0)) * (0.6 + 0.5 * r(seed, i + 30));
-            double size = (0.45 + 0.5 * r(seed, i + 40)) * (0.6 + 0.6 * ease(u * 2.0));
-            smoke(sink, x + vx * out, y + vy * out + 0.6 * u, z + vz * out, size, vx, vy, vz, 0.8 - 0.25 * u, 0.95 * fade * (1.0 - u * 0.5),
-                age * 1.5, seed * 19 + i);
-        }
-        if (age < 12.0) {
-            double f = 1.0 - age / 12.0;
-            int bolts = many(7);
-            for (int i = 0; i < bolts; i++) {
-                double a = Math.PI * 2.0 * (i + r(seed, i + 50)) / bolts;
-                double e = (r(seed, i + 60) - 0.4) * 1.4;
+        if (age >= 1.0 && age < 16.0) {
+            double f = 1.0 - (age - 1.0) / 15.0;
+            int beat = (int) (age / 3.0);
+            for (int i = 0; i < 5; i++) {
+                double a = Math.PI * 2.0 * r(seed, i + 40 + beat * 9);
+                double e = (r(seed, i + 50) - 0.3) * 1.2;
+                double len = radius * (0.7 + 0.5 * r(seed, i + 60));
                 double vx = Math.cos(a) * Math.cos(e);
                 double vy = Math.sin(e);
                 double vz = Math.sin(a) * Math.cos(e);
-                double len = radius * (0.6 + 0.5 * r(seed, i + 70)) * (0.5 + 0.5 * ease(age / 4.0));
-                crackle(sink, x + vx * 0.4, y + vy * 0.4, z + vz * 0.4, x + vx * len, y + vy * len, z + vz * len, 6, 0.6, 0.1, RED, DEEP_RED,
-                    0.95 * f, seed * 23 + i + (int) age * 13);
+                LeopardInk.zigzag(sink, x + vx * 0.5, y + vy * 0.5, z + vz * 0.5, x + vx * len, y + vy * len, z + vz * len, 0.13, f,
+                    seed * 23 + i + beat * 31);
             }
         }
-        int shards = many(10);
-        for (int i = 0; i < shards; i++) {
-            double a = Math.PI * 2.0 * r(seed, i + 80);
-            double e = r(seed, i + 90) * 1.2 - 0.1;
-            double out = radius * 1.3 * ease(u * 1.6) * (0.5 + 0.6 * r(seed, i + 100));
-            FireMesh.shard(sink, x + Math.cos(a) * Math.cos(e) * out, y + Math.sin(e) * out - 2.0 * u * u, z + Math.sin(a) * Math.cos(e) * out,
-                0.14 + 0.12 * r(seed, i + 110), age * 0.5, seed + i, CYAN, 0.95 * fade);
-        }
-        if (age < 9.0) {
-            double f = 1.0 - age / 9.0;
-            int n = many(8);
-            for (int i = 0; i < n; i++) {
-                double a = Math.PI * 2.0 * r(seed, i + 120);
-                double e = (r(seed, i + 130) - 0.4);
+        if (age < 10.0) {
+            double f = 1.0 - age / 10.0;
+            for (int i = 0; i < 10; i++) {
+                double a = Math.PI * 2.0 * r(seed, i + 70);
+                double e = (r(seed, i + 80) - 0.4) * 1.2;
                 double vx = Math.cos(a) * Math.cos(e);
                 double vy = Math.sin(e);
                 double vz = Math.sin(a) * Math.cos(e);
-                double out = 0.5 + radius * 1.2 * ease(age / 9.0);
-                FireMesh.streak(sink, x + vx * out, y + vy * out, z + vz * out, vx, vy, vz, 1.3, 0.05, i % 2 == 0 ? VIOLET : LILAC, 0.9 * f);
+                double out = 0.6 + radius * 1.3 * ease(age / 8.0);
+                LeopardInk.spike(sink, x + vx * (out + 0.5), y + vy * (out + 0.5), z + vz * (out + 0.5), x + vx * out, y + vy * out, z + vz * out,
+                    0.06, LeopardInk.LAVENDER, LeopardInk.VIOLET, f);
+            }
+        }
+        // the bubble of cyan light, full of white shards
+        if (age >= 4.0) {
+            double t = (age - 4.0) / (BOLT_BURST_LIFE - 4.0);
+            double rr = radius * (0.5 + 0.6 * ease(t * 1.6));
+            double f = 1.0 - t * t;
+            FireMesh.shell(sink, x, y, z, rr, LeopardInk.CYAN, 0.22 * f, 0.7 * f);
+            for (int i = 0; i < 12; i++) {
+                double a = Math.PI * 2.0 * r(seed, i + 90);
+                double e = (r(seed, i + 100) - 0.5) * 2.0;
+                double d = rr * (0.3 + 0.6 * r(seed, i + 110));
+                double px = x + Math.cos(a) * Math.cos(e) * d;
+                double py = y + Math.sin(e) * d;
+                double pz = z + Math.sin(a) * Math.cos(e) * d;
+                LeopardInk.spike(sink, px, py, pz, px + Math.cos(a) * 0.5, py + 0.3, pz + Math.sin(a) * 0.5, 0.09, WHITE, LeopardInk.ICE, f);
             }
         }
     }
 
     // ------------------------------------------------------------------------------------------------------ V: Infinity Drive
 
-    /** The dash in from A to B at the body's height: a white and violet blur along it, gone in a moment. */
+    /**
+     * The dash in from A to B (at the body's height), as the recording shows it: a puff of white dust where it left, a few violet bits
+     * kicked up, a streak of the body's passing.
+     */
     public static void dash(FireMesh.Sink sink, double ax, double ay, double az, double bx, double by, double bz, double age, int seed) {
-        if (age < 0.0 || age > DASH_LIFE) {
+        if (age < 0.0 || age > DASH_LIFE * 2.0) {
             return;
         }
-        double fade = 1.0 - age / DASH_LIFE;
         double dx = bx - ax;
         double dy = by - ay;
         double dz = bz - az;
@@ -517,348 +505,58 @@ public final class AwakenedArt {
         double ux = dx / len;
         double uy = dy / len;
         double uz = dz / len;
-        int n = many(9);
-        for (int i = 0; i < n; i++) {
-            double t = r(seed, i);
-            double h = (r(seed, i + 10) - 0.5) * 1.6;
-            double s = (r(seed, i + 20) - 0.5) * 0.9;
-            double px = ax + dx * t - uz * s;
-            double py = ay + dy * t + h;
-            double pz = az + dz * t + ux * s;
-            FireMesh.streak(sink, px, py, pz, ux, uy, uz, Math.min(len, 2.5 + 2.0 * r(seed, i + 30)), 0.06, i % 3 == 0 ? VIOLET : 0xEAF4FF,
-                0.85 * fade);
+        int[] c = LeopardInk.SMOKE;
+        double u = age / (DASH_LIFE * 2.0);
+        for (int k = 0; k < 4; k++) {
+            double t = 0.12 * k;
+            LeopardInk.lobe(sink, ax + dx * t + (r(seed, k) - 0.5) * 0.6, ay - 1.0 + 0.3 * r(seed, k + 3) + 0.3 * u, az + dz * t
+                + (r(seed, k + 6) - 0.5) * 0.6, (0.55 - 0.08 * k) * (0.7 + 0.5 * Math.min(1.0, age / 4.0)) * (1.0 - 0.6 * u), 0.95 * (1.0 - u * u),
+                seed + k, c[0], c[1], c[2], c[3]);
         }
-        violet(sink, ax, ay, az, 0.5 + 0.3 * age / DASH_LIFE, -ux, -uy, -uz, 0.8, 0.5, 0.8 * fade, age, seed);
+        LeopardInk.droplets(sink, ax, ay - 0.8, az, -ux, 0.5, -uz, 6, 0.1, 1.4, age, DASH_LIFE * 2.0, seed + 9);
+        if (age < DASH_LIFE) {
+            double f = 1.0 - age / DASH_LIFE;
+            LeopardInk.spike(sink, bx - ux * 0.5, by, bz - uz * 0.5, ax, ay, az, 0.45 * f, LeopardInk.ICE, 0x9FB3D9, 0.6 * f);
+        }
     }
 
-    /** A red flash where a blow lands: a star of red spikes, a white sparkle, a little violet flame. */
+    /**
+     * A blow of Infinity Drive landing at ({@code x}, ...) (the body struck): a red star of flame with a yellow heart; the blows from
+     * every side ({@code size} over 1.5) a red cross and a dark smudge of the body that threw it.
+     */
     public static void flash(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double size, double age, int seed) {
         if (age < 0.0 || age > FLASH_LIFE) {
             return;
         }
-        double u = age / FLASH_LIFE;
-        double fade = 1.0 - u;
-        int n = many(7);
-        for (int i = 0; i < n; i++) {
-            double a = Math.PI * 2.0 * (i + r(seed, i)) / n;
-            double e = (r(seed, i + 10) - 0.5) * 1.8;
-            double vx = Math.cos(a) * Math.cos(e);
-            double vy = Math.sin(e);
-            double vz = Math.sin(a) * Math.cos(e);
-            double len = size * (0.7 + 0.8 * r(seed, i + 20)) * (0.5 + 0.5 * ease(u * 3.0));
-            FireMesh.ray(sink, x, y, z, vx, vy, vz, len, 0.09 * size, 0, 0, i % 2 == 0 ? RED : 0xFF5A3C, 0.95 * fade);
+        LeopardInk.star(sink, x, y, z, 0.8 * size, 12, LeopardInk.RED, LeopardInk.CRIMSON, LeopardInk.YELLOW, age, FLASH_LIFE, seed);
+        if (size > 1.5) {
+            LeopardInk.cross(sink, x + (r(seed, 1) - 0.5) * 0.6, y + 0.4, z + (r(seed, 2) - 0.5) * 0.6, 0.5, age, seed);
+            LeopardInk.smudge(sink, x - dx * 1.2, y, z - dz * 1.2, -dz, 0.0, dx, 1.6, age, FLASH_LIFE, seed + 3);
         }
-        if (age < 4.0) {
-            sparkle(sink, x, y, z, dx, dy, dz, 0.6 * size, 1.0 - age / 4.0);
-        }
-        violet(sink, x - dx * 0.2, y, z - dz * 0.2, 0.25 * size + 0.15 * u, dx, dy, dz, 0.5, 0.5, 0.8 * fade, age, seed);
+        LeopardInk.splatter(sink, x, y, z, 6, 0.1, 1.2, age, FLASH_LIFE, seed + 5);
     }
 
     /**
-     * Infinity Drive's last blow at ({@code x}, ...): a golden starburst, dark violet arcs of shock swung round it, then a dome of violet
-     * flame with golden needles rising in it and red splashes thrown off.
+     * Infinity Drive's last blow at ({@code x}, ...), as the recording shows it: a yellow starburst ringed by grey arcs of the blow's
+     * swing, a red jagged burst with yellow flame through it, then a great arching splash of lavender with golden needles rising in it.
      */
     public static void starburst(FireMesh.Sink sink, double x, double y, double z, double age, int seed) {
         if (age < 0.0 || age > STAR_LIFE) {
             return;
         }
-        double u = age / STAR_LIFE;
-        if (age < 11.0) {
-            double f = 1.0 - age / 11.0;
-            int n = many(16);
-            for (int i = 0; i < n; i++) {
-                double a = Math.PI * 2.0 * (i + r(seed, i)) / n;
-                double e = (r(seed, i + 10) - 0.5) * 2.2;
-                double vx = Math.cos(a) * Math.cos(e);
-                double vy = Math.sin(e);
-                double vz = Math.sin(a) * Math.cos(e);
-                double len = (3.0 + 2.6 * r(seed, i + 20)) * (0.45 + 0.55 * ease(age / 3.0));
-                FireMesh.ray(sink, x, y, z, vx, vy, vz, len, 0.34, 0, 0, i % 3 == 0 ? WHITE : GOLD, 0.95 * f);
-                FireMesh.ray(sink, x, y, z, vx, vy, vz, len * 0.6, 0.18, 0, 0, ORANGE, 0.8 * f);
-            }
-            FireMesh.palette(FireMesh.LIGHT);
-            FireMesh.puff(sink, x, y, z, 0.5 + 0.4 * ease(age / 4.0), 0, 1, 0, 0.0, 0.9, 0.8 - 0.3 * age / 11.0, 0.3, true, f, age, seed);
-            FireMesh.palette(FireMesh.BAND);
-            double sw = ease(age / 8.0);
+        LeopardInk.star(sink, x, y, z, 2.2, 18, LeopardInk.YELLOW, LeopardInk.AMBER, LeopardInk.SUN, age, 8.0, seed);
+        if (age < 9.0) {
+            double f = 1.0 - age / 9.0;
+            double sw = ease(age / 7.0);
             for (int k = 0; k < 3; k++) {
                 double a = k * 2.1;
-                FireMesh.arc(sink, x, y, z, Math.cos(a) * 0.4, 1.0, Math.sin(a) * 0.4, 2.6 + 0.5 * k, 0.32, a + sw * 3.0, 2.0, 0.4, DEEP, 0.4 * f);
+                FireMesh.arc(sink, x, y, z, Math.cos(a) * 0.5, 1.0, Math.sin(a) * 0.5, 2.4 + 0.5 * k, 0.22, a + sw * 3.0, 2.0, 0.3,
+                    LeopardInk.SMEAR, 0.55 * f);
             }
         }
-        if (age >= 4.0) {
-            double t = (age - 4.0) / (STAR_LIFE - 4.0);
-            double fade = 1.0 - t * t;
-            int puffs = many(18);
-            for (int i = 0; i < puffs; i++) {
-                double a = Math.PI * 2.0 * (i + r(seed, i + 40)) / puffs;
-                double e = r(seed, i + 50) * 1.3;
-                double rad = 2.4 * (0.4 + 0.6 * ease(t * 2.0)) * (0.8 + 0.3 * r(seed, i + 60));
-                double vx = Math.cos(a) * Math.cos(e);
-                double vy = Math.sin(e);
-                double vz = Math.sin(a) * Math.cos(e);
-                violet(sink, x + vx * rad, y - 0.6 + vy * rad, z + vz * rad, (0.45 + 0.35 * r(seed, i + 70)) * (0.7 + 0.5 * t), vx, vy + 0.3, vz,
-                    0.9, 0.55 + 0.3 * r(seed, i + 80), 0.9 * fade, age * 1.4, seed * 29 + i);
-            }
-            if (t < 0.6) {
-                int needles = many(10);
-                for (int i = 0; i < needles; i++) {
-                    double a = Math.PI * 2.0 * r(seed, i + 90);
-                    double rad = 1.6 * r(seed, i + 100);
-                    double h = -0.8 + 3.0 * ease(t * 1.7) * (0.5 + 0.5 * r(seed, i + 110));
-                    FireMesh.streak(sink, x + Math.cos(a) * rad, y + h, z + Math.sin(a) * rad, (r(seed, i + 120) - 0.5) * 0.3, 1, 0, 1.4, 0.06, GOLD,
-                        0.95 * (1.0 - t / 0.6));
-                }
-            }
-        }
-        splinters(sink, x, y, z, many(8), 2.6, age - 3.0, 12.0, 0.9, seed + 5);
-    }
-
-    // ------------------------------------------------------------------------------------------------------ B: Heaven's Demise
-
-    /** The uppercut that throws the one caught up: an orb of violet flame round it at ({@code x}, ...), streaks rising and red splinters. */
-    public static void orb(FireMesh.Sink sink, double x, double y, double z, double age, int seed) {
-        if (age < 0.0 || age > ORB_LIFE) {
-            return;
-        }
-        double u = age / ORB_LIFE;
-        double fade = 1.0 - u * u;
-        int n = many(16);
-        for (int i = 0; i < n; i++) {
-            double a = Math.PI * 2.0 * (i + r(seed, i)) / n + age * 0.25;
-            double e = (r(seed, i + 10) - 0.5) * 2.6;
-            double rad = 1.0 + 0.6 * ease(u * 2.0);
-            double vx = Math.cos(a) * Math.cos(e);
-            double vy = Math.sin(e);
-            double vz = Math.sin(a) * Math.cos(e);
-            violet(sink, x + vx * rad, y + vy * rad, z + vz * rad, 0.42 + 0.25 * r(seed, i + 20), -vz, 0.4, vx, 0.7, 0.55 + 0.3 * r(seed, i + 30),
-                0.9 * fade, age * 1.5, seed * 37 + i);
-        }
-        if (age < 8.0) {
-            double f = 1.0 - age / 8.0;
-            int s = many(8);
-            for (int i = 0; i < s; i++) {
-                double a = Math.PI * 2.0 * r(seed, i + 40);
-                double rad = 0.4 + 0.9 * r(seed, i + 50);
-                FireMesh.streak(sink, x + Math.cos(a) * rad, y - 1.0 + 3.0 * ease(age / 8.0), z + Math.sin(a) * rad, 0, 1, 0, 1.8, 0.06,
-                    i % 2 == 0 ? LILAC : WHITE, 0.9 * f);
-            }
-            FireMesh.shell(sink, x, y, z, 0.8 + 0.8 * age / 8.0, LILAC, 0.25 * f, 0.8 * f);
-        }
-        splinters(sink, x, y, z, many(5), 1.6, age, 10.0, 0.7, seed + 3);
-    }
-
-    /**
-     * One of the Sky Walk's blows on the one caught at ({@code x}, ...), struck from ({@code fx}, ...) (unit, from the user toward it):
-     * an orange crescent slashed round it at its own angle, a red one inside it, red splinters and a white spark.
-     */
-    public static void strike(FireMesh.Sink sink, double x, double y, double z, double fx, double fy, double fz, double age, int seed) {
-        if (age < 0.0 || age > STRIKE_LIFE) {
-            return;
-        }
-        double u = age / STRIKE_LIFE;
-        double fade = 1.0 - u * u;
-        // the crescent's axis: square to the blow, turned its own way round it
-        double[] b = new double[6];
-        FireMesh.basis(fx, fy, fz, b);
-        double t = Math.PI * 2.0 * r(seed, 1);
-        double ax = b[0] * Math.cos(t) + b[3] * Math.sin(t);
-        double ay = b[1] * Math.cos(t) + b[4] * Math.sin(t);
-        double az = b[2] * Math.cos(t) + b[5] * Math.sin(t);
-        double start = Math.PI * 2.0 * r(seed, 2);
-        double sweep = 2.3 + 0.8 * ease(age / 4.0);
-        FireMesh.arc(sink, x, y, z, ax, ay, az, 1.5 + 0.3 * u, 0.55, start, sweep, 0.2, ORANGE, 0.95 * fade);
-        FireMesh.arc(sink, x, y, z, ax, ay, az, 1.25 + 0.25 * u, 0.26, start + 0.2, sweep * 0.9, 0.15, RED, 0.9 * fade);
-        FireMesh.arc(sink, x, y, z, ax, ay, az, 1.8 + 0.35 * u, 0.12, start - 0.1, sweep * 0.8, 0.25, GOLD, 0.9 * fade);
-        splinters(sink, x, y, z, 3, 1.2, age, STRIKE_LIFE * 0.8, 0.55, seed);
-        if (age < 3.0) {
-            sparkle(sink, x, y, z, fx, fy, fz, 0.7, 1.0 - age / 3.0);
-        }
-    }
-
-    /** A Sky Walk step on the air under the foot at ({@code x}, ...): a translucent violet ring of pressure with a thin white one in it. */
-    public static void step(FireMesh.Sink sink, double x, double y, double z, double age) {
-        if (age < 0.0 || age > STEP_LIFE) {
-            return;
-        }
-        double u = age / STEP_LIFE;
-        double fade = 1.0 - u;
-        FireMesh.ring(sink, x, y, z, 0, 1, 0, 0.5 + 1.3 * ease(u * 1.3), 0.4, -0.12, DEEP, 0.45 * fade);
-        FireMesh.ring(sink, x, y - 0.05, z, 0, 1, 0, 0.4 + 1.1 * ease(u * 1.3), 0.1, -0.1, WHITE, 0.6 * fade);
-    }
-
-    /** The top of the sky: a gold crown of light flashed out round the user at ({@code x}, ...), level and standing. */
-    public static void crown(FireMesh.Sink sink, double x, double y, double z, double fx, double fz, double age) {
-        if (age < 0.0 || age > CROWN_LIFE) {
-            return;
-        }
-        double u = age / CROWN_LIFE;
-        double fade = 1.0 - u * u;
-        double rad = 0.8 + 2.4 * ease(u * 1.5);
-        FireMesh.ring(sink, x, y, z, 0, 1, 0, rad, 0.3, 0.1, GOLD, 0.9 * fade);
-        FireMesh.ring(sink, x, y, z, fx, 0, fz, rad * 0.85, 0.22, 0.05, GOLD, 0.8 * fade);
-        FireMesh.ring(sink, x, y, z, 0, 1, 0, rad * 0.9, 0.08, 0.05, WHITE, 0.9 * fade);
-        if (age < 5.0) {
-            FireMesh.shell(sink, x, y, z, 0.6 + 0.5 * age, 0xFFF4C2, 0.3 * (1.0 - age / 5.0), 0.8 * (1.0 - age / 5.0));
-        }
-    }
-
-    /** Violet flame gathering on the raised hands at ({@code x}, ...) through the hang at the top of the sky ({@code charge} 0 to 1). */
-    public static void gather(FireMesh.Sink sink, double x, double y, double z, double charge, double time, int seed) {
-        double c = clamp(charge);
-        if (c < 0.01) {
-            return;
-        }
-        int n = many(10);
-        for (int i = 0; i < n; i++) {
-            double a = Math.PI * 2.0 * (i + r(seed, i)) / n + time * 0.18;
-            double e = (r(seed, i + 10) - 0.5) * 2.4;
-            double rad = 0.4 + 0.9 * c * (0.7 + 0.3 * Math.sin(time * 0.3 + i));
-            double vx = Math.cos(a) * Math.cos(e);
-            double vy = Math.sin(e);
-            double vz = Math.sin(a) * Math.cos(e);
-            violet(sink, x + vx * rad, y + vy * rad, z + vz * rad, (0.22 + 0.2 * r(seed, i + 20)) * (0.5 + 0.8 * c), -vx, -vy, -vz, 0.6,
-                0.6 + 0.25 * r(seed, i + 30), 0.9, time * 1.2, seed * 41 + i);
-        }
-        FireMesh.shell(sink, x, y, z, 0.3 + 0.7 * c, LILAC, 0.35 * c, 0.6 * c);
-        int bolts = many(3);
-        for (int i = 0; i < bolts; i++) {
-            double a = Math.PI * 2.0 * r(seed, i + (int) time * 3);
-            double len = 0.8 + 1.2 * c;
-            crackle(sink, x, y, z, x + Math.cos(a) * len, y + (r(seed, i + 50) - 0.3) * len, z + Math.sin(a) * len, 4, 0.5, 0.035, WHITE, VIOLET,
-                0.8 * c, seed + i + (int) time * 7);
-        }
-    }
-
-    /**
-     * The dive's pillar from the top of the sky ({@code tx}, ...) down to the ground ({@code gx}, ...), {@code age} ticks since the dive
-     * began and {@code after} since the ground was struck (negative: not yet): a white-hot core in a violet sheath edged in gold, deep
-     * violet streaks falling down it; it burns away after the impact.
-     */
-    public static void pillar(FireMesh.Sink sink, double tx, double ty, double tz, double gx, double gy, double gz, double age, double after,
-                              int seed) {
-        if (age < 0.0 || after > PILLAR_LIFE) {
-            return;
-        }
-        double fade = after < 0.0 ? Math.min(1.0, age / 3.0) : 1.0 - after / PILLAR_LIFE;
-        double grow = after < 0.0 ? 0.6 + 0.4 * ease(age / 20.0) : 1.0 + 0.5 * ease(after / 6.0);
-        FireMesh.tube(sink, tx, ty, tz, gx, gy, gz, 0.28 * grow, 0.4 * grow, WHITE, WHITE, 0xFFF4C2, 0.5, 0.95 * fade, 0.1, age, seed);
-        FireMesh.tube(sink, tx, ty, tz, gx, gy, gz, 0.75 * grow, 1.0 * grow, VIOLET, LILAC, DEEP, 0.7, 0.55 * fade, 0.15, age, seed + 1);
-        FireMesh.tube(sink, tx + 0.55 * grow, ty, tz, gx + 0.8 * grow, gy, gz, 0.07, 0.09, GOLD, GOLD, ORANGE, 0.5, 0.85 * fade, 0.0, age, seed + 2);
-        FireMesh.tube(sink, tx - 0.55 * grow, ty, tz, gx - 0.8 * grow, gy, gz, 0.07, 0.09, GOLD, GOLD, ORANGE, 0.5, 0.85 * fade, 0.0, age, seed + 3);
-        double h = ty - gy;
-        int n = many(10);
-        for (int i = 0; i < n; i++) {
-            double a = Math.PI * 2.0 * r(seed, i + 10);
-            double rad = (1.0 + 0.6 * r(seed, i + 20)) * grow;
-            double fall = ((age * 0.9 + r(seed, i + 30) * h) % Math.max(1.0, h));
-            FireMesh.streak(sink, gx + Math.cos(a) * rad, ty - fall, gz + Math.sin(a) * rad, 0, -1, 0, 1.8 + 1.2 * r(seed, i + 40), 0.07,
-                i % 2 == 0 ? DEEP : VIOLET, 0.8 * fade);
-        }
-    }
-
-    /**
-     * Heaven's Demise striking the ground at ({@code x}, {@code y}, {@code z}) (the ground): a white flash, a mushroom of white smoke rising
-     * on its stem, splashes of gold, red and violet fire thrown out, rings of shock, cyan shards, red lightning rising round it and a
-     * confetti of violet, gold, cyan and red sparks drifting down after.
-     */
-    public static void demise(FireMesh.Sink sink, double x, double y, double z, double age, int seed) {
-        if (age < 0.0 || age > BLAST_LIFE) {
-            return;
-        }
-        double u = age / BLAST_LIFE;
-        double late = age < 40.0 ? 1.0 : 1.0 - (age - 40.0) / (BLAST_LIFE - 40.0);
-        if (age < 7.0) {
-            double f = 1.0 - age / 7.0;
-            FireMesh.shell(sink, x, y + 1.5, z, 2.0 + 7.0 * ease(age / 5.0), WHITE, 0.75 * f, 0.95 * f);
-            FireMesh.shell(sink, x, y + 1.0, z, 1.2 + 4.0 * ease(age / 4.0), 0xFFF4C2, 0.6 * f, 0.4 * f);
-        }
-        // the stem and the cap of the mushroom
-        double rise = ease(age / 30.0);
-        int stem = many(7);
-        for (int i = 0; i < stem; i++) {
-            double t = (i + 0.5) / stem;
-            double h = 0.5 + 6.5 * rise * t;
-            double size = (0.9 + 0.4 * r(seed, i)) * (1.0 - 0.3 * t) * (0.5 + 0.5 * rise);
-            smoke(sink, x + (r(seed, i + 10) - 0.5) * 0.6, y + h, z + (r(seed, i + 20) - 0.5) * 0.6, size, 0, 1, 0, 0.9 - 0.2 * u, 0.95 * late,
-                age, seed * 43 + i);
-        }
-        int cap = many(12);
-        for (int i = 0; i < cap; i++) {
-            double a = Math.PI * 2.0 * (i + r(seed, i + 30)) / cap;
-            double out = (1.2 + 2.6 * ease(age / 34.0)) * (0.7 + 0.4 * r(seed, i + 40));
-            double h = 0.8 + 7.0 * rise + (r(seed, i + 50) - 0.5) * 1.0 - 0.6 * Math.abs(Math.cos(a * 2.0)) * ease(age / 34.0);
-            double size = (1.2 + 0.9 * r(seed, i + 60)) * (0.4 + 0.6 * rise);
-            smoke(sink, x + Math.cos(a) * out, y + h, z + Math.sin(a) * out, size, Math.cos(a), 0.3, Math.sin(a), 0.92 - 0.25 * u, 0.95 * late,
-                age, seed * 47 + i);
-        }
-        // splashes of fire thrown out low round the impact (a burst, never a trail)
-        if (age < 22.0) {
-            double f = 1.0 - age / 22.0;
-            int n = many(14);
-            for (int i = 0; i < n; i++) {
-                double a = Math.PI * 2.0 * (i + r(seed, i + 70)) / n;
-                double out = (1.0 + 4.0 * ease(age / 10.0)) * (0.6 + 0.5 * r(seed, i + 80));
-                double h = 0.3 + 1.6 * Math.sin(Math.PI * Math.min(1.0, age / 14.0)) * r(seed, i + 90);
-                double size = (0.45 + 0.4 * r(seed, i + 100)) * (0.6 + 0.6 * f);
-                if (i % 3 == 2) {
-                    violet(sink, x + Math.cos(a) * out, y + h, z + Math.sin(a) * out, size, Math.cos(a), 0.2, Math.sin(a), 1.0, 0.6, 0.95 * f, age,
-                        seed + i);
-                } else {
-                    FireMesh.puff(sink, x + Math.cos(a) * out, y + h, z + Math.sin(a) * out, size, Math.cos(a), 0.2, Math.sin(a), 1.0, 0.4,
-                        i % 3 == 0 ? 0.78 : 0.4, 0.3, false, 0.95 * f, age, seed + i);
-                }
-            }
-        }
-        // rings of shock
-        if (age < 16.0) {
-            double f = 1.0 - age / 16.0;
-            FireMesh.ring(sink, x, y + 0.2, z, 0, 1, 0, 1.0 + 9.0 * ease(age / 12.0), 0.5, 0.4, WHITE, 0.7 * f);
-            FireMesh.ring(sink, x, y + 0.6, z, 0, 1, 0, 0.8 + 6.0 * ease(age / 10.0), 0.3, 0.6, LILAC, 0.6 * f);
-        }
-        // cyan shards
-        int shards = many(16);
-        for (int i = 0; i < shards; i++) {
-            double a = Math.PI * 2.0 * r(seed, i + 110);
-            double e = 0.2 + r(seed, i + 120) * 1.1;
-            double out = 6.0 * ease(u * 3.0) * (0.4 + 0.6 * r(seed, i + 130));
-            double fall = 0.012 * age * age;
-            FireMesh.shard(sink, x + Math.cos(a) * Math.cos(e) * out, Math.max(y + 0.1, y + 0.5 + Math.sin(e) * out - fall),
-                z + Math.sin(a) * Math.cos(e) * out, 0.16 + 0.16 * r(seed, i + 140), age * 0.4, seed + i, i % 4 == 0 ? 0x9A9590 : CYAN,
-                Math.max(0.0, 1.0 - u * 1.6));
-        }
-        // red lightning rising round it, new every few ticks
-        if (age >= 3.0 && age < 46.0) {
-            double f = 1.0 - (age - 3.0) / 43.0;
-            int bolts = many(7);
-            int beat = (int) (age / 3.0);
-            for (int i = 0; i < bolts; i++) {
-                double a = Math.PI * 2.0 * r(seed, i + 150 + beat * 11);
-                double rad = 1.5 + 3.5 * r(seed, i + 160 + beat * 11);
-                double bx = x + Math.cos(a) * rad;
-                double bz = z + Math.sin(a) * rad;
-                double h = 2.0 + 3.0 * r(seed, i + 170 + beat * 11);
-                crackle(sink, bx, y + 0.6, bz, bx + (r(seed, i + 180) - 0.5) * 1.5, y + 0.6 + h, bz + (r(seed, i + 190) - 0.5) * 1.5, 7, 0.6, 0.09,
-                    RED, DEEP_RED, 0.9 * f, seed * 53 + i + beat * 97);
-            }
-        }
-        // the confetti of sparks, thrown out and drifting down
-        int sparks = many(36);
-        int[] colours = {VIOLET, GOLD, CYAN, RED, LILAC, WHITE};
-        for (int i = 0; i < sparks; i++) {
-            double a = Math.PI * 2.0 * r(seed, i + 200);
-            double e = 0.2 + r(seed, i + 210) * 1.2;
-            double speed = 5.0 + 6.0 * r(seed, i + 220);
-            double out = speed * ease(age / 18.0);
-            double h = 0.8 + Math.sin(e) * out * 0.9 - 0.0025 * age * age * (0.5 + r(seed, i + 230));
-            if (h < 0.1) {
-                continue;
-            }
-            double px = x + Math.cos(a) * Math.cos(e) * out;
-            double pz = z + Math.sin(a) * Math.cos(e) * out;
-            double vy = age < 14.0 ? Math.sin(e) : -0.6;
-            FireMesh.streak(sink, px, y + h, pz, Math.cos(a) * Math.cos(e), vy, Math.sin(a) * Math.cos(e), 0.6 + 0.4 * r(seed, i + 240), 0.06,
-                colours[i % colours.length], 0.95 * Math.max(0.0, 1.0 - u * 1.1));
-        }
+        LeopardInk.star(sink, x, y, z, 2.0, 14, LeopardInk.RED, LeopardInk.INK, LeopardInk.YELLOW, age - 4.0, 9.0, seed + 7);
+        LeopardInk.splatter(sink, x, y, z, 16, 0.22, 2.8, age - 4.0, 12.0, seed + 9);
+        LeopardInk.dome(sink, x, y - 1.0, z, 2.8, age - 8.0, STAR_LIFE - 8.0, seed + 11);
     }
 
     /**

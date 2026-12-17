@@ -128,13 +128,16 @@ public final class LucciPreview {
         DragonPose pose = posed(model, p[1], seconds, ribbon);
         lastPose = pose;
         lastModel = m;
-        double[] target = {0, 1.6, 0};
+        double[] target = {0, p.length > 7 ? Double.parseDouble(p[7]) : 1.6, p.length > 8 ? Double.parseDouble(p[8]) : 0};
         double[] eye = {target[0] + dist * Math.cos(pitch) * Math.sin(yaw), target[1] + dist * Math.sin(pitch),
             target[2] + dist * Math.cos(pitch) * Math.cos(yaw)};
         DragonPreview.Raster r = new DragonPreview.Raster(DragonPreview.W * DragonPreview.SS, DragonPreview.H * DragonPreview.SS, eye, target);
         DragonPreview.texture = atlas;
         r.ground(0.0);
-        if (halves.length > 2) {
+        if (halves.length > 1 && halves[1].startsWith("scene")) {
+            double[] f = LucciShots.foe(seconds * 20.0);
+            r.figure(f[0], f[1], f[2]); // the one caught, on the scene's track
+        } else if (halves.length > 2) {
             String[] t = halves[2].split(",");
             r.figure(0.0, Double.parseDouble(t[1]), Double.parseDouble(t[0])); // the one caught: forward, up
         } else {

@@ -46,6 +46,8 @@ import bbmodel_unpack  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PACK = os.path.join(ROOT, "input", "neko_v2", "FULL_NEKO_FILES.zip")
 AWAKENED_V3 = os.path.join(ROOT, "input", "neko_v3", "Awakened_Lucci_-_Heavens_Demise_Sky_Walk.bbmodel")
+# 6.3.5: HexB1tDev's remade Heaven's Demise, a scene of the same rig: the clip, the foe's track and the cutscene's effects as groups
+DEMISE_SCENE = os.path.join(ROOT, "input", "neko_v4", "Heavens-Demise-Scene.bbmodel")
 SCALE = 1.0 / 16.0
 FPS = 40.0
 EXTENT = 128.0
@@ -85,7 +87,28 @@ def pack_files():
     if text.startswith("<lz>"):
         text = bbmodel_unpack.lzutf8_decompress(bbmodel_unpack.binary_string_decode(text[4:])).decode("utf-8")
     out["awakened_v3"] = json.loads(text)
+    with open(DEMISE_SCENE, encoding="utf-8") as h:
+        text = h.read()
+    if text.startswith("<lz>"):
+        text = bbmodel_unpack.lzutf8_decompress(bbmodel_unpack.binary_string_decode(text[4:])).decode("utf-8")
+    out["demise"] = json.loads(text)
     return out
+
+
+def scene_only(project):
+    """The Heaven's Demise scene's own groups (hd_*: the foe's stand-in, the strike streaks, the beam, the charge and shock rings) as a
+    rig of their own, shapes left out: the client draws each group's effect where the clip puts it and the server holds the foe on
+    hd_target's track."""
+    copy = dict(project)
+    copy["outliner"] = [n for n in project["outliner"] if isinstance(n, dict) and str(n.get("name", "")).startswith("hd_")]
+    return copy
+
+
+def without(project, clip):
+    """A project with one of its clips left out (the clip is taken from a newer project of the same rig)."""
+    copy = dict(project)
+    copy["animations"] = [a for a in project.get("animations", []) if a["name"].split(".")[-1] != clip]
+    return copy
 
 
 # ------------------------------------------------------------------------------------------------------------------ the rig
@@ -176,7 +199,7 @@ def loop(points):
     return (0, 1, 2, 3)
 
 
-def bake(project, clips_extra=None, rename=None, more=()):
+def bake(project, clips_extra=None, rename=None, more=(), shapes=True):
     """The .sry bytes (gzip) of a project, its atlas and its swatch (or None); {more}: other projects of the same rig whose clips are
     taken too (bone by bone by name, each sampled with its own project's signs), where the project has no clip of that name."""
     bones = rig(project)
@@ -197,7 +220,7 @@ def bake(project, clips_extra=None, rename=None, more=()):
             rest_t.append([o[k] - po[k] for k in range(3)])
     skin = weights(project, bones)
     parts = []
-    for bi, b in enumerate(bones):
+    for bi, b in enumerate(bones if shapes else []):
         verts, quads = [], []
         for cid in b["cubes"]:
             e = elements[cid]
@@ -523,12 +546,15 @@ def assets():
     """{jar entry: bytes}."""
     files = pack_files()
     hybrid, _ = bake(files["hybrid"], _hybrid_clips())
-    awakened, textures = bake(files["awakened_v3"], _awakened_clips(), more=[files["awakened"]])
+    awakened, textures = bake(without(files["awakened_v3"], "b_heavens_demise"), _awakened_clips(),
+                              more=[files["demise"], files["awakened"]])
+    demise, _ = bake(scene_only(files["demise"]), rename={"b_heavens_demise": "demise"}, shapes=False)
     awaken, _ = bake(files["awaken"])
     return {
         MODELS + "hybrid.sry": hybrid,
         MODELS + "awakened.sry": awakened,
         MODELS + "awaken.sry": awaken,
+        MODELS + "demise.sry": demise,
         TEXTURES + "atlas.png": texture(files["hybrid"], 0),
         TEXTURES + "ribbon.png": texture(files["awakened"], 1),
         ICON: files["icon"],

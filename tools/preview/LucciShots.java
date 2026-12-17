@@ -11,6 +11,8 @@
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.lucci.AwakenedArt;
 import com.hexhaki.piece.lucci.AwakenedRules;
+import com.hexhaki.piece.lucci.DemiseArt;
+import com.hexhaki.piece.lucci.DemiseScene;
 import com.hexhaki.piece.lucci.LucciArt;
 import com.hexhaki.piece.lucci.LucciForm;
 import com.hexhaki.piece.lucci.LucciRules;
@@ -64,38 +66,35 @@ public final class LucciShots {
                 AwakenedArt.six(sink, h[0] - ex, h[1] - ey, h[2] + 0.4 - ez, 0, 0, 1, step, age, 20 + step);
             }
             case "jab" -> AwakenedArt.jab(sink, 0.2 - ex, 1.6 - ey, 1.9 - ez, 0, 0, 1, age, 21);
+            case "jabs" -> {
+                // the hold: a jab every two ticks, five alive at once
+                for (int k = 0; k < 5; k++) {
+                    AwakenedArt.jab(sink, 0.2 - ex, 1.6 - ey, 1.9 - ez, 0, 0, 1, age + 2.0 * k, 21 + k * 7);
+                }
+            }
             case "thrust" -> AwakenedArt.thrust(sink, -ex, 1.5 - ey, 2.0 - ez, 0, 0, 1, age, 22);
             case "wall" -> AwakenedArt.wall(sink, -ex, 1.0 - ey, 3.0 - ez, age, 23);
             case "kick" -> AwakenedArt.kick(sink, -ex, 1.4 - ey, 1.2 - ez, 0, 0, 1, age, 24);
             case "bolt" -> {
                 double z = 1.5 + AwakenedRules.SONIC_SPEED * age;
                 AwakenedArt.bolt(sink, -ex, 1.6 - ey, z - ez, 0, 0, 1, age, 0.0, 25);
+                for (int k = 0; k <= (int) age; k++) {
+                    AwakenedArt.puff(sink, -ex, 1.6 - ey, 1.5 + AwakenedRules.SONIC_SPEED * k - ez, age - k, 60 + k);
+                }
             }
             case "blast" -> AwakenedArt.blast(sink, -ex, 1.4 - ey, 3.0 - ez, AwakenedRules.SONIC_RADIUS, age, 26);
             case "dash" -> AwakenedArt.dash(sink, -ex, 1.6 - ey, -9.0 - ez, -ex, 1.6 - ey, -0.5 - ez, age, 27);
             case "flash" -> AwakenedArt.flash(sink, -ex, 1.5 - ey, 1.7 - ez, 0, 0, 1, 1.4, age, 28);
             case "star" -> AwakenedArt.starburst(sink, -ex, 1.2 - ey, 2.0 - ez, age, 29);
-            case "orb" -> AwakenedArt.orb(sink, -ex, 1.4 - ey, 2.0 - ez, age, 30);
-            case "strike" -> AwakenedArt.strike(sink, -ex, 1.2 - ey, -ez, 0.7, 0, 0.7, age, 31 + (int) (move.length > 2 ? Double.parseDouble(move[2]) : 0));
+            case "launch" -> DemiseArt.launch(sink, -ex, 1.4 - ey, 2.0 - ez, age, 30);
+            case "hit" -> DemiseArt.hit(sink, -ex, 1.2 - ey, -ez, 0.7, 0, 0.7, age, 31 + (int) (move.length > 2 ? Double.parseDouble(move[2]) : 0));
             case "step" -> {
                 double[] f = LucciPreview.bone("foot_r");
-                AwakenedArt.step(sink, f[0] - ex, f[1] - 0.1 - ey, f[2] - ez, age);
+                DemiseArt.step(sink, f[0] - ex, f[1] - 0.1 - ey, f[2] - ez, age, 32);
             }
-            case "crown" -> {
-                double[] c = LucciPreview.bone("hips");
-                AwakenedArt.crown(sink, c[0] - ex, c[1] + 0.6 - ey, c[2] - ez, 0, 1, age);
-            }
-            case "gather" -> {
-                double[] a = LucciPreview.bone("hand_r");
-                double[] b = LucciPreview.bone("hand_l");
-                AwakenedArt.gather(sink, (a[0] + b[0]) * 0.5 - ex, (a[1] + b[1]) * 0.5 + 0.3 - ey, (a[2] + b[2]) * 0.5 - ez, age, seconds * 20.0, 32);
-            }
-            case "pillar" -> {
-                double after = move.length > 2 ? Double.parseDouble(move[2]) : -1.0;
-                double[] c = LucciPreview.bone("hips");
-                AwakenedArt.pillar(sink, c[0] - ex, 9.0 - ey, c[2] - ez, c[0] - ex, -ey, c[2] + 1.1 - ez, age, after, 33);
-            }
-            case "demise" -> AwakenedArt.demise(sink, -ex, -ey, 1.15 - ez, age, 34);
+            case "impact" -> DemiseArt.impact(sink, -ex, -ey, 2.0 - ez, age, 34);
+            case "finale" -> DemiseArt.finale(sink, -ex, -ey, 2.0 - ez, age, 35);
+            case "scene" -> scene(sink, ex, ey, ez, seconds * 20.0);
             case "trail" -> {
                 // the limbs' last ticks, as client/lucci/LucciFx keeps them
                 String clip = move.length > 2 ? move[2] : "b_heavens_demise";
@@ -120,5 +119,48 @@ public final class LucciShots {
             }
         }
         return true;
+    }
+
+    /**
+     * Heaven's Demise {@code t} ticks in as the game draws it: HexB1tDev's scene (lucci/DemiseArt.scene) round the form's feet, and the
+     * server's effects still alive then, each where the game puts it (client/lucci/AwakenedFx).
+     */
+    static void scene(FireMesh.Sink sink, double ex, double ey, double ez, double t) {
+        com.hexhaki.piece.dragon.DragonModel sm = DemiseScene.model();
+        com.hexhaki.piece.dragon.DragonPose st = new com.hexhaki.piece.dragon.DragonPose(sm);
+        DemiseScene.pose(st, t);
+        float s = LucciForm.SCALE;
+        float[] place = {-s, 0, 0, (float) -ex, 0, s, 0, (float) -ey, 0, 0, -s, (float) -ez};
+        double[] hr = LucciShots.at("b_heavens_demise", (float) (t / 20.0), "hand_r");
+        double[] hl = LucciShots.at("b_heavens_demise", (float) (t / 20.0), "hand_l");
+        DemiseArt.scene(sink, sm, st, place, t, 40, new double[] {(hr[0] + hl[0]) * 0.5 - ex, (hr[1] + hl[1]) * 0.5 - ey, (hr[2] + hl[2]) * 0.5 - ez});
+        for (int k = 0; k < AwakenedRules.DEMISE_STRIKES.length; k++) {
+            int at = AwakenedRules.DEMISE_STRIKES[k];
+            double age = t - at;
+            if (age >= 0.0 && age <= DemiseArt.HIT_LIFE) {
+                double[] f = foe(at);
+                DemiseArt.hit(sink, f[0] - ex, f[1] + 0.9 - ey, f[2] - ez, 0.7, 0, 0.7, age, 50 + k);
+            }
+            if (age >= 0.0 && age <= DemiseArt.STEP_LIFE) {
+                double[] foot = LucciShots.at("b_heavens_demise", at / 20.0F, "foot_r");
+                DemiseArt.step(sink, foot[0] - ex, foot[1] - 0.1 - ey, foot[2] - ez, age, 70 + k);
+            }
+        }
+        double[] up = foe(AwakenedRules.DEMISE_LAUNCH);
+        DemiseArt.launch(sink, up[0] - ex, up[1] + 0.9 - ey, up[2] - ez, t - AwakenedRules.DEMISE_LAUNCH, 30);
+        double[] ground = foe(AwakenedRules.DEMISE_IMPACT);
+        DemiseArt.impact(sink, ground[0] - ex, -ey, ground[2] - ez, t - AwakenedRules.DEMISE_IMPACT, 34);
+        DemiseArt.finale(sink, ground[0] - ex, -ey, ground[2] - ez, t - AwakenedRules.DEMISE_FLARE, 35);
+        for (int at : AwakenedRules.DEMISE_SHOCKS) {
+            double[] f = foe(at);
+            AwakenedArt.flash(sink, f[0] - ex, f[1] + 0.9 - ey, f[2] - ez, 0, 0, 1, 1.2, t - at, 36 + at);
+        }
+        LucciShots.at("b_heavens_demise", (float) (t / 20.0), "hips");
+    }
+
+    /** The one caught's feet {@code tick} into Heaven's Demise, placed as the preview places the form (facing +z; its right is -x). */
+    static double[] foe(double tick) {
+        double[] h = AwakenedRules.demiseHold(tick);
+        return new double[] {-h[2], h[1], h[0]};
     }
 }

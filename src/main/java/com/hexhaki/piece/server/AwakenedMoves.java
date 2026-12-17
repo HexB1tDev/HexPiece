@@ -62,6 +62,8 @@ public final class AwakenedMoves {
     public static final int ORB = 9;
     public static final int STRIKE = 10;
     public static final int DEMISE = 11;
+    /** Heaven's Demise's last flare: the blast at the foot of the beam. */
+    public static final int FINALE = 12;
 
     public static final int SCENE_DRIVE = 1;
     public static final int SCENE_DEMISE = 2;
@@ -610,37 +612,88 @@ public final class AwakenedMoves {
         for (int at : AwakenedRules.DEMISE_STRIKES) {
             LucciMoves.later(player, at, () -> {
                 blow(player, AwakenedRules.DEMISE_STRIKE, Vec3.f_82478_, null, STRIKE, 0, false);
-                ItoMoves.sounds(player, LucciMoves.chest(player, 0.0).m_82520_(0.0, 4.0, 0.0), FightSounds.AIR_STEP, 0.8F, 1.1F, 1, 2);
+                State s = state(player);
+                if (s.target != null) {
+                    ItoMoves.sounds(player, StyleCombat.middle(s.target), FightSounds.AIR_STEP, 0.8F, 1.1F, 1, 2);
+                }
             });
         }
-        LucciMoves.later(player, AwakenedRules.DEMISE_DIVE, () -> ItoMoves.sound(player, player.m_20182_().m_82520_(0.0, 6.0, 0.0),
+        LucciMoves.later(player, AwakenedRules.DEMISE_CHARGE, () -> ItoMoves.sound(player, ground(player).m_82520_(0.0, 20.0, 0.0),
             FightSounds.WHOOSH_HEAVY, 1.4F, 0.4F));
+        LucciMoves.later(player, AwakenedRules.DEMISE_DIVE, () -> ItoMoves.sound(player, ground(player).m_82520_(0.0, 8.0, 0.0),
+            FightSounds.AIR_SHOT, 2.0F, 0.5F));
         LucciMoves.later(player, AwakenedRules.DEMISE_IMPACT, () -> {
-            State s = state(player);
-            Vec3 d = ahead(s);
-            Vec3 ground = s.feet.m_82549_(d.m_82490_(AwakenedRules.demiseHold(AwakenedRules.DEMISE_IMPACT)[0]));
-            LivingEntity body = s.target;
+            Vec3 ground = ground(player);
             blow(player, AwakenedRules.DEMISE_IMPACT_DAMAGE, new Vec3(0.0, -0.4, 0.0), Hit.Weight.HEAVY, WALL, 0, true);
-            fx(player, DEMISE, ground, d, 0, AwakenedRules.DEMISE_RADIUS);
+            fx(player, DEMISE, ground, ahead(state(player)), 0, AwakenedRules.DEMISE_RADIUS);
             ItoMoves.sound(player, ground, "piece.iron.slam", 2.0F, 0.45F);
             ItoMoves.sound(player, ground, FightSounds.AIR_SHOT, 2.0F, 0.4F);
             ServerLevel level = (ServerLevel) player.m_9236_();
             ConquerorAura.exploded(player, level, ground.m_82520_(0.0, 1.0, 0.0), AwakenedRules.DEMISE_RADIUS);
             ShipStrikes.sphere(player, ground, AwakenedRules.DEMISE_RADIUS, AwakenedRules.DEMISE_BLAST);
-            for (LivingEntity other : ItoMoves.foes(player, ground, AwakenedRules.DEMISE_RADIUS + 1.0)) {
-                if (other == body || other.m_20182_().m_82554_(ground) > AwakenedRules.DEMISE_RADIUS + other.m_20205_() * 0.5) {
-                    continue;
-                }
-                Vec3 out = LucciMoves.way(player, ground, StyleCombat.middle(other));
-                LucciMoves.strike(player, other, AwakenedRules.DEMISE_BLAST, LucciMoves.thrown(out, 4.0).m_82520_(0.0, 0.3, 0.0), Hit.Weight.HEAVY,
-                    out, true, FightSounds.PUNCH_HEAVY);
+            wave(player, ground, AwakenedRules.DEMISE_RADIUS, AwakenedRules.DEMISE_BLAST, 4.0);
+        });
+        for (int at : AwakenedRules.DEMISE_SHOCKS) {
+            LucciMoves.later(player, at, () -> {
+                Vec3 ground = ground(player);
+                blow(player, AwakenedRules.DEMISE_SHOCK, Vec3.f_82478_, null, FLASH, 1.2, false);
+                ItoMoves.sound(player, ground, FightSounds.AIR_SHOT, 1.2F, 0.6F);
+                wave(player, ground, AwakenedRules.DEMISE_SHOCK_RADIUS, AwakenedRules.DEMISE_SHOCK_BLAST, 1.5);
+            });
+        }
+        LucciMoves.later(player, AwakenedRules.DEMISE_FLARE, () -> {
+            Vec3 ground = ground(player);
+            blow(player, AwakenedRules.DEMISE_FLARE_DAMAGE, Vec3.f_82478_, Hit.Weight.HEAVY, FLASH, 2.0, true);
+            fx(player, FINALE, ground, ahead(state(player)), 0, AwakenedRules.DEMISE_RADIUS);
+            ItoMoves.sound(player, ground, "piece.iron.slam", 2.0F, 0.4F);
+            ItoMoves.sound(player, ground, FightSounds.AIR_SHOT, 2.0F, 0.35F);
+            ServerLevel level = (ServerLevel) player.m_9236_();
+            // the move ends in an explosion: the Conqueror's lightning is thrown out of it
+            ConquerorAura.exploded(player, level, ground.m_82520_(0.0, 1.0, 0.0), AwakenedRules.DEMISE_RADIUS);
+            ShipStrikes.sphere(player, ground, AwakenedRules.DEMISE_RADIUS, AwakenedRules.DEMISE_BLAST);
+            wave(player, ground, AwakenedRules.DEMISE_RADIUS, AwakenedRules.DEMISE_BLAST, 4.0);
+        });
+        LucciMoves.later(player, AwakenedRules.DEMISE_THROW, () -> {
+            State s = state(player);
+            if (s.target != null) {
+                ItoMoves.sound(player, StyleCombat.middle(s.target), FightSounds.WHOOSH_HEAVY, 1.0F, 0.7F);
             }
         });
         LucciMoves.later(player, AwakenedRules.DEMISE_HELD, () -> {
             State s = state(player);
-            Pins.unpin(s.target);
+            LivingEntity body = s.target;
+            Pins.unpin(body);
+            if (body != null && body.m_6084_() && !com.hexhaki.piece.boss.BossGuard.immovable(body)) {
+                // let go as the scene throws it, still going back and out, and left lying there, ragdolled, for a moment: part of the
+                // ultimate's own hold (its crowd control was counted when the scene took it)
+                StyleCombat.push(body, LucciMoves.thrown(ahead(s), 1.0).m_82520_(0.0, 0.15, 0.0));
+                HakiFalls.knockDown((ServerLevel) player.m_9236_(), body, AwakenedRules.DEMISE_DOWN, false, player, true);
+            }
             s.target = null;
         });
+        LucciMoves.later(player, AwakenedRules.DEMISE_LAND, () -> ItoMoves.sound(player, player.m_20182_(), "piece.iron.slam", 1.0F, 0.9F));
+    }
+
+    /** Where Heaven's Demise strikes the ground: under the one caught, where the scene drives it down. */
+    static Vec3 ground(ServerPlayer player) {
+        State s = state(player);
+        Vec3 feet = s.feet == null ? player.m_20182_() : s.feet;
+        double[] at = AwakenedRules.demiseHold(AwakenedRules.DEMISE_IMPACT);
+        Vec3 d = ahead(s);
+        return new Vec3(feet.f_82479_ + d.f_82479_ * at[0] - d.f_82481_ * at[2], feet.f_82480_, feet.f_82481_ + d.f_82481_ * at[0] + d.f_82479_ * at[2]);
+    }
+
+    /** A wave out of {@code at}: everyone else within {@code radius} struck and thrown out ({@code out} blocks). */
+    static void wave(ServerPlayer player, Vec3 at, double radius, float damage, double out) {
+        LivingEntity body = state(player).target;
+        for (LivingEntity other : ItoMoves.foes(player, at, radius + 1.0)) {
+            if (other == body || other.m_20182_().m_82554_(at) > radius + other.m_20205_() * 0.5) {
+                continue;
+            }
+            Vec3 way = LucciMoves.way(player, at, StyleCombat.middle(other));
+            LucciMoves.strike(player, other, damage, LucciMoves.thrown(way, out).m_82520_(0.0, 0.3, 0.0), Hit.Weight.HEAVY, way, true,
+                FightSounds.PUNCH_HEAVY);
+        }
     }
 
     /** Each tick of a cutscene: the user kept where it stands, the one caught where the clip puts it; its end. */
@@ -666,9 +719,14 @@ public final class AwakenedMoves {
             place(player, body, s.targetFeet); // held where it stood
             return;
         }
+        if (t > AwakenedRules.DEMISE_HELD) {
+            return; // let go
+        }
         double[] at = AwakenedRules.demiseHold(t);
         Vec3 d = ahead(s);
-        place(player, body, new Vec3(s.feet.f_82479_ + d.f_82479_ * at[0], s.feet.f_82480_ + at[1], s.feet.f_82481_ + d.f_82481_ * at[0]));
+        // forward along the facing, up, and to the right of it ((-dz, dx) is the right of (dx, dz) in Minecraft's frame)
+        place(player, body, new Vec3(s.feet.f_82479_ + d.f_82479_ * at[0] - d.f_82481_ * at[2], s.feet.f_82480_ + at[1],
+            s.feet.f_82481_ + d.f_82481_ * at[0] + d.f_82479_ * at[2]));
     }
 
     static void endScene(ServerPlayer player, State s) {

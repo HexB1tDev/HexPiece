@@ -15,6 +15,9 @@ import com.hexhaki.piece.dragon.DragonPose;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.lucci.AwakenedArt;
 import com.hexhaki.piece.lucci.AwakenedRules;
+import com.hexhaki.piece.lucci.DemiseArt;
+import com.hexhaki.piece.lucci.DemiseScene;
+import com.hexhaki.piece.lucci.LucciForm;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.server.AwakenedMoves;
 import java.util.ArrayList;
@@ -42,9 +45,10 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class AwakenedFx {
-    /** The client's own effects (besides the server's {@link AwakenedMoves} ones): a Sky Walk's ring, the crown at the top of the sky. */
+    /** The client's own effects (besides the server's {@link AwakenedMoves} ones): a Sky Walk's step on the air. */
     static final int STEP = 100;
-    static final int CROWN = 101;
+    /** A white puff a Sonic Kick bolt leaves in the air where it flew. */
+    static final int PUFF = 102;
     /** The limbs kept for the trails: the hands, the feet, the hips. */
     static final String[] LIMBS = {"hand_r", "hand_l", "foot_r", "foot_l", "hips"};
     static final int TRAIL = 8;
@@ -77,7 +81,6 @@ public final class AwakenedFx {
         long start;
         /** The last tick of it whose own effects were made. */
         long done = -1;
-        Vec3 top;
     }
 
     /** One form's limbs: where each is now (world) and its last {@link #TRAIL} ticks, newest first. */
@@ -227,11 +230,12 @@ public final class AwakenedFx {
             case AwakenedMoves.DASH -> AwakenedArt.DASH_LIFE;
             case AwakenedMoves.FLASH -> AwakenedArt.FLASH_LIFE;
             case AwakenedMoves.STAR -> AwakenedArt.STAR_LIFE;
-            case AwakenedMoves.ORB -> AwakenedArt.ORB_LIFE;
-            case AwakenedMoves.STRIKE -> AwakenedArt.STRIKE_LIFE;
-            case AwakenedMoves.DEMISE -> AwakenedArt.BLAST_LIFE;
-            case STEP -> AwakenedArt.STEP_LIFE;
-            case CROWN -> AwakenedArt.CROWN_LIFE;
+            case AwakenedMoves.ORB -> DemiseArt.LAUNCH_LIFE;
+            case AwakenedMoves.STRIKE -> DemiseArt.HIT_LIFE;
+            case AwakenedMoves.DEMISE -> DemiseArt.IMPACT_LIFE;
+            case AwakenedMoves.FINALE -> DemiseArt.FINALE_LIFE;
+            case STEP -> DemiseArt.STEP_LIFE;
+            case PUFF -> 14.0;
             default -> 1.0;
         };
     }
@@ -243,6 +247,13 @@ public final class AwakenedFx {
         FX.removeIf(f -> now - f.born() > life(f.type()));
         BOLTS.values().removeIf(b -> b.ended >= 0 && now - b.ended > 5
             || now - b.born > AwakenedRules.sonicFlight(b.reach) + 20);
+        for (Bolt b : BOLTS.values()) {
+            if (b.ended < 0) {
+                // the bolt leaves a puff of white smoke in the air where it is (the recording's row of puffs)
+                double run = Math.min(b.reach, AwakenedRules.SONIC_SPEED * (now - b.born));
+                add(new Fx(PUFF, b.from.m_82549_(b.d.m_82490_(run)), b.d, 0, 0, now, ++seeds));
+            }
+        }
         Iterator<Map.Entry<Integer, Scene>> it = SCENES.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<Integer, Scene> en = it.next();
@@ -275,12 +286,6 @@ public final class AwakenedFx {
                     int foot = l.now[2 * 3 + 1] < l.now[3 * 3 + 1] ? 2 : 3;
                     add(new Fx(STEP, new Vec3(l.now[foot * 3], l.now[foot * 3 + 1] - 0.1, l.now[foot * 3 + 2]), d, 0, 0, clock(), ++seeds));
                 }
-            }
-            if (t == AwakenedRules.DEMISE_TOP) {
-                add(new Fx(CROWN, new Vec3(l.now[12], l.now[13] + 0.6, l.now[14]), d, 0, 0, clock(), ++seeds));
-            }
-            if (t == AwakenedRules.DEMISE_DIVE) {
-                s.top = new Vec3(l.now[12], l.now[13], l.now[14]);
             }
         } else {
             for (int at : AwakenedRules.DRIVE_SIDES) {
@@ -318,11 +323,12 @@ public final class AwakenedFx {
                 case AwakenedMoves.DASH -> AwakenedArt.dash(sink, x, y, z, x + f.a().f_82479_, y + f.a().f_82480_, z + f.a().f_82481_, age, f.seed());
                 case AwakenedMoves.FLASH -> AwakenedArt.flash(sink, x, y, z, u.f_82479_, u.f_82480_, u.f_82481_, f.size(), age, f.seed());
                 case AwakenedMoves.STAR -> AwakenedArt.starburst(sink, x, y, z, age, f.seed());
-                case AwakenedMoves.ORB -> AwakenedArt.orb(sink, x, y, z, age, f.seed());
-                case AwakenedMoves.STRIKE -> AwakenedArt.strike(sink, x, y, z, u.f_82479_, u.f_82480_, u.f_82481_, age, f.seed());
-                case AwakenedMoves.DEMISE -> AwakenedArt.demise(sink, x, y, z, age, f.seed());
-                case STEP -> AwakenedArt.step(sink, x, y, z, age);
-                case CROWN -> AwakenedArt.crown(sink, x, y, z, u.f_82479_, u.f_82481_, age);
+                case AwakenedMoves.ORB -> DemiseArt.launch(sink, x, y, z, age, f.seed());
+                case AwakenedMoves.STRIKE -> DemiseArt.hit(sink, x, y, z, u.f_82479_, u.f_82480_, u.f_82481_, age, f.seed());
+                case AwakenedMoves.DEMISE -> DemiseArt.impact(sink, x, y, z, age, f.seed());
+                case AwakenedMoves.FINALE -> DemiseArt.finale(sink, x, y, z, age, f.seed());
+                case STEP -> DemiseArt.step(sink, x, y, z, age, f.seed());
+                case PUFF -> AwakenedArt.puff(sink, x, y, z, age, f.seed());
                 default -> {
                 }
             }
@@ -347,7 +353,8 @@ public final class AwakenedFx {
                 continue;
             }
             boolean demise = s.kind == AwakenedMoves.SCENE_DEMISE;
-            boolean flying = demise ? t >= AwakenedRules.DEMISE_LEAP && t <= AwakenedRules.DEMISE_DIVE + 22
+            boolean flying = demise ? t >= AwakenedRules.DEMISE_LEAP && t <= AwakenedRules.DEMISE_TOP + 6
+                || t >= AwakenedRules.DEMISE_THROW && t <= AwakenedRules.DEMISE_LAND
                 : t >= AwakenedRules.DRIVE_DASH + 2 && t <= AwakenedRules.DRIVE_SLAM + 2;
             if (flying && l != null && l.seen && l.count >= 2) {
                 double[] pts = new double[(TRAIL + 1) * 3];
@@ -366,21 +373,28 @@ public final class AwakenedFx {
             if (!demise) {
                 continue;
             }
-            if (t >= AwakenedRules.DEMISE_TOP && t < AwakenedRules.DEMISE_DIVE && l != null && l.seen) {
-                double hx = (l.now[0] + l.now[3]) * 0.5 - cx;
-                double hy = (l.now[1] + l.now[4]) * 0.5 + 0.3 - cy;
-                double hz = (l.now[2] + l.now[5]) * 0.5 - cz;
-                AwakenedArt.gather(sink, hx, hy, hz, (t - AwakenedRules.DEMISE_TOP) / 40.0, t, en.getKey());
-            }
-            if (t >= AwakenedRules.DEMISE_DIVE && t <= AwakenedRules.DEMISE_IMPACT + AwakenedArt.PILLAR_LIFE) {
-                Vec3 d = ahead(s.yaw);
-                double f = AwakenedRules.demiseHold(AwakenedRules.DEMISE_IMPACT)[0];
-                Vec3 ground = s.feet.m_82549_(d.m_82490_(f));
-                Vec3 top = s.top != null ? s.top : ground.m_82520_(0.0, 9.0, 0.0);
-                AwakenedArt.pillar(sink, top.f_82479_ - cx, top.f_82480_ + 1.0 - cy, top.f_82481_ - cz, ground.f_82479_ - cx, ground.f_82480_ - cy,
-                    ground.f_82481_ - cz, t - AwakenedRules.DEMISE_DIVE, t - AwakenedRules.DEMISE_IMPACT, en.getKey());
-            }
+            staged(sink, s, t, cx, cy, cz, en.getKey());
         }
+    }
+
+    /** The scene's pose, kept for drawing (client thread). */
+    private static DragonPose stage;
+
+    /** HexB1tDev's scene {@code t} ticks in, drawn round the user's feet along its facing (lucci/DemiseArt.scene). */
+    static void staged(FireMesh.Sink sink, Scene s, double t, double cx, double cy, double cz, int seed) {
+        DragonModel m = DemiseScene.model();
+        if (m == null) {
+            return;
+        }
+        if (stage == null) {
+            stage = new DragonPose(m);
+        }
+        DemiseScene.pose(stage, t);
+        float[] place = LucciFx.placement(s.feet.f_82479_ - cx, s.feet.f_82480_ - cy, s.feet.f_82481_ - cz, s.yaw, LucciForm.SCALE);
+        Limbs l = BODIES.get(seed);
+        double[] fists = l == null || !l.seen ? null : new double[] {(l.now[0] + l.now[3]) * 0.5 - cx, (l.now[1] + l.now[4]) * 0.5 - cy,
+            (l.now[2] + l.now[5]) * 0.5 - cz};
+        DemiseArt.scene(sink, m, stage, place, t, seed, fists);
     }
 
     // ------------------------------------------------------------------------------------------------------ one's own cutscene
@@ -388,8 +402,9 @@ public final class AwakenedFx {
     /**
      * The shots (ticks; the camera's and the look's place, each as {ahead, to the side, up} from the user's feet along its facing). Infinity
      * Drive: from behind the shoulder, round to the side for the barrage, low for the leap, close on the slam. Heaven's Demise: behind the
-     * shoulder, the side for the opening blow, low under the one thrown up, wide and circling the Sky Walk, low under the top of the sky,
-     * down with the dive and wide on the blast.
+     * shoulder, the side for the uppercut, low under the one thrown up, up in the air circling the Sky Walk, under the top of the sky for
+     * the beam gathering, wide enough for the whole beam from the sky to the ground, low and close on the last blast, behind for the
+     * landing.
      */
     static final double[][] DRIVE_SHOTS = {
         {0, -5, 2.5, 2.8, 1, 0, 2.0},
@@ -402,20 +417,26 @@ public final class AwakenedFx {
         {78, -3, 5.5, 2.4, 2.5, 0, 1.4}};
     static final double[][] DEMISE_SHOTS = {
         {0, -5, 2.5, 2.6, 1, 0, 2.0},
-        {12, -4, 3.0, 2.2, 1.5, 0, 1.8},
-        {18, 0.5, 6.0, 2.0, 1.0, 0, 1.6},
-        {26, 0.5, 6.0, 1.0, 1.0, 0, 2.4},
-        {48, -1, 7.0, 0.8, 0.8, 0, 4.5},
-        {58, -6, 7.0, 4.0, 0.6, 0, 4.8},
-        {100, -7, -5.0, 6.0, 0.5, 0, 5.4},
-        {140, 4, -7.0, 5.5, 0.4, 0, 6.4},
-        {160, 3, -6.0, 3.0, 0.0, 0, 8.8},
-        {205, 4, -6.5, 2.5, 0.0, 0, 9.2},
-        {214, 6, -8.0, 1.5, 0.4, 0, 7.0},
-        {230, 7, -9.0, 2.0, 1.0, 0, 1.2},
-        {238, 9, -11.0, 3.5, 1.0, 0, 2.6},
-        {262, 10, -12.0, 5.0, 1.0, 0, 4.0},
-        {281, 10, -12.0, 5.0, 1.0, 0, 4.0}};
+        {4, -4, 3.0, 2.2, 1.5, 0, 1.6},
+        {7, 0.5, 6.0, 1.2, 1.8, 0, 2.2},
+        {13, -3, 8.0, 0.8, 2.0, 0, 6.5},
+        {20, -7, 8.0, 15.0, 2.0, 0, 20.5},
+        {36, 6, 9.0, 17.0, 2.0, 0, 20.8},
+        {52, 10, -4.0, 18.0, 2.0, 0, 21.0},
+        {66, 0, -9.5, 18.5, 2.0, 0, 21.0},
+        {74, -6, -8.0, 22.0, 1.0, 0, 24.5},
+        {86, -10, 8.0, 23.0, 1.5, 0, 26.0},
+        {92, -18, 26.0, 10.0, 2.0, 0, 16.0},
+        {100, -16, 28.0, 10.0, 2.0, 0, 16.0},
+        {120, 6, 32.0, 10.0, 2.0, 0, 16.0},
+        {140, 24, 22.0, 10.0, 2.0, 0, 16.0},
+        {155, 29, 9.0, 10.0, 2.0, 0, 15.5},
+        {161, 14, -8.0, 4.0, 2.0, 0, 3.5},
+        {168, 13, -11.0, 4.5, 3.0, 0, 3.5},
+        {173, 10, -14.0, 5.5, 2.0, 0, 6.0},
+        {178, 0, -15.0, 4.5, 1.0, 0, 2.5},
+        {182, -8, -10.0, 3.5, 1.0, 0, 1.6},
+        {188, -8, -7.0, 3.0, 1.0, 0, 1.8}};
 
     static double cr(double p0, double p1, double p2, double p3, double u) {
         return 0.5 * (2.0 * p1 + (-p0 + p2) * u + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * u * u + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * u * u * u);
@@ -463,8 +484,10 @@ public final class AwakenedFx {
         Vec3 side = new Vec3(f.f_82481_, 0.0, -f.f_82479_);
         Vec3 cam = s.feet.m_82549_(f.m_82490_(k[0])).m_82549_(side.m_82490_(k[1])).m_82520_(0.0, k[2], 0.0);
         Vec3 look = s.feet.m_82549_(f.m_82490_(k[3])).m_82549_(side.m_82490_(k[4])).m_82520_(0.0, k[5], 0.0);
-        if (demise && t >= AwakenedRules.DEMISE_IMPACT && t < AwakenedRules.DEMISE_IMPACT + 12) {
-            double shake = 0.35 * (1.0 - (t - AwakenedRules.DEMISE_IMPACT) / 12.0);
+        double since = demise ? Math.min(t - AwakenedRules.DEMISE_IMPACT < 0 ? 99 : t - AwakenedRules.DEMISE_IMPACT,
+            t - AwakenedRules.DEMISE_FLARE < 0 ? 99 : t - AwakenedRules.DEMISE_FLARE) : 99;
+        if (since < 12.0) {
+            double shake = 0.35 * (1.0 - since / 12.0);
             cam = cam.m_82520_(Math.sin(t * 2.7) * shake, Math.cos(t * 3.1) * shake, Math.sin(t * 1.9 + 1.0) * shake);
         }
         Vec3 ownLook = eye.m_82549_(lookDir.m_82490_(8.0));

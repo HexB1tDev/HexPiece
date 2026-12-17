@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.3.4"
+VERSION = "6.3.5"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -575,6 +575,10 @@ EXPECTED_NEKO_SHA256 = "60e3851b1b82621e73a766ed003daa95cfef074444b2902ce454ee11
 # 6.3.0: HexB1tDev's reworked awakened form with every awakened move's clip, Heaven's Demise included (input/neko_v3, kept unaltered)
 NEKO_AWAKENED = ROOT / "input" / "neko_v3" / "Awakened_Lucci_-_Heavens_Demise_Sky_Walk.bbmodel"
 EXPECTED_NEKO_AWAKENED_SHA256 = "74c5ce0fd72d30943cddf94a5051e04d8ae7babb338c90cb12e934812c440164"
+# 6.3.5: HexB1tDev's remade Heaven's Demise (input/neko_v4, kept unaltered): its clip on the awakened rig and the scene's own groups (the
+# foe's track, the strike streaks, the rings of light, the beam and its shocks), baked by tools/lucci_bake.py
+NEKO_DEMISE = ROOT / "input" / "neko_v4" / "Heavens-Demise-Scene.bbmodel"
+EXPECTED_NEKO_DEMISE_SHA256 = "7196f07e4f67b595c5c5299526048848134fadf8ea3c9902845229e5d7ee8c81"
 # HexB1tDev's Marco phoenix (input/marco_v3, kept unaltered) for the Tori Tori no Mi, Model: Phoenix: its GeckoLib model, clips, texture and
 # full-bright mask packed as they came under assets/hexpiece/ by tools/phoenix_pack.py (phoenix_assets()), pinned to the pack inspected
 MARCO_PACK = ROOT / "input" / "marco_v3" / "Marco-HexPiece.zip"
@@ -785,6 +789,9 @@ def lucci_assets():
     actual = hashlib.sha256(NEKO_AWAKENED.read_bytes()).hexdigest()
     if actual != EXPECTED_NEKO_AWAKENED_SHA256:
         raise RuntimeError(f"{NEKO_AWAKENED.name} differs from the one inspected: {actual}")
+    actual = hashlib.sha256(NEKO_DEMISE.read_bytes()).hexdigest()
+    if actual != EXPECTED_NEKO_DEMISE_SHA256:
+        raise RuntimeError(f"{NEKO_DEMISE.name} differs from the one inspected: {actual}")
     sys.path.insert(0, str(ROOT / "tools"))
     import lucci_bake
     return lucci_bake.assets()
