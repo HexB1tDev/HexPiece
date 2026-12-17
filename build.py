@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.4.2"
+VERSION = "6.4.3"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -841,27 +841,26 @@ def boss_assets():
     return out
 
 
-# 5.4.7: Cooking in the World Living: the owner's seafood pack (input/food/Hex_Seafood_500_Named_Textures.zip, read by
-# tools/cooking_data.py): its 500 foods' icons and item models, their recipes and tags, the fish table they bite on, the cookbook's table
-SEAFOOD_PREFIXES = ("assets/hexhaki/textures/item/seafood/", "assets/hexhaki/cooking/",
-                    "data/minecraft/loot_tables/gameplay/fishing/fish.json",
-                    "assets/hexhaki/models/item/cookbook.json", "assets/hexhaki/textures/item/cookbook.png")
+# 6.4.3: Sea Living, HexB1tDev's kitchen and tailoring pack (input/sea_living/Sea-Living.zip, read by tools/sea_living.py; pinned with
+# the Grand Fleet's, grand_fleet_catalog): its items' icons and models (the Grand Fleet's come with its clothing), the cookbook's table and
+# cover, its recipes, the cookbook's recipe and the fish tag. It replaces the 500 seafood foods (tools/cooking_data.py, no longer used).
+SEA_LIVING_PREFIXES = ("assets/hexhaki/cooking/", "data/hexhaki/recipes/sea_living/", "data/hexhaki/recipes/seafood/cookbook.json",
+                       "data/hexhaki/tags/items/seafood/fish.json", "assets/hexhaki/models/item/cookbook.json",
+                       "assets/hexhaki/textures/item/cookbook.png")
 
 
-def seafood_tool():
+def sea_living_tool():
     sys.path.insert(0, str(ROOT / "tools"))
-    import cooking_data
-    return cooking_data
+    import sea_living
+    return sea_living
 
 
-def seafood_assets():
-    """5.4.7: {jar entry: bytes} for the owner's 500 seafood foods (tools/cooking_data.py generate())."""
-    return seafood_tool().generate()
-
-
-def seafood_models():
-    """5.4.7: the 500 foods' item models (assets/hexhaki/models/item/<id>.json), the only new entries they make there."""
-    return tuple(f"assets/hexhaki/models/item/{dish}.json" for dish, _, _, _ in seafood_tool().manifest())
+def sea_living_assets():
+    """6.4.3: {jar entry: bytes} for Sea Living (tools/sea_living.py generate()), its pack checked against its pinned hash."""
+    actual = hashlib.sha256(SEA_LIVING_PACK.read_bytes()).hexdigest()
+    if actual != EXPECTED_SEA_LIVING_SHA256:
+        raise RuntimeError(f"{SEA_LIVING_PACK.name} differs from the one inspected: {actual}")
+    return sea_living_tool().generate(str(SEA_LIVING_PACK))
 
 
 def check_old_lord():
@@ -1579,9 +1578,9 @@ def assemble():
         if name in entries:
             raise RuntimeError(f"A legendary boss's asset would overwrite an entry: {name}")
         entries[name] = data
-    for name, data in seafood_assets().items():
+    for name, data in sea_living_assets().items():
         if name in entries:
-            raise RuntimeError(f"A seafood asset would overwrite an entry: {name}")
+            raise RuntimeError(f"A Sea Living asset would overwrite an entry: {name}")
         entries[name] = data
     fleet = fleet_assets()
     for name, data in fleet.items():
@@ -1593,9 +1592,9 @@ def assemble():
         if key in lang:
             raise RuntimeError(f"The fleet's name {key} is already in the language file (the index names her now)")
         lang[key] = value
-    for key, value in seafood_tool().names().items():
-        if key in lang:
-            raise RuntimeError(f"The seafood's name {key} is already in the language file")
+    for key, value in sea_living_tool().names(str(SEA_LIVING_PACK)).items():
+        if key in lang and lang[key] != value:
+            raise RuntimeError(f"Sea Living's name {key} differs from the language file's ({lang[key]} / {value})")
         lang[key] = value
     entries[LANG] = json.dumps(lang, indent=2, ensure_ascii=False).encode("utf-8")
     for name, data in owner_logos().items():
@@ -1661,7 +1660,7 @@ def check_archive_scope():
         # 6.1.9: the wildlife's spawn eggs' models (tools/wild_data.py writes them)
         eggs = tuple(f"assets/hexhaki/models/item/{p.name}" for p in (ROOT / "src" / "main" / "resources" / "assets" / "hexhaki" / "models"
                                                                       / "item").glob("*_spawn_egg.json"))
-        stray = sorted(n for n in added if not n.startswith(NEW_PREFIXES + furniture + SEAFOOD_PREFIXES + seafood_models() + eggs))
+        stray = sorted(n for n in added if not n.startswith(NEW_PREFIXES + furniture + SEA_LIVING_PREFIXES + eggs))
         if stray:
             raise RuntimeError(f"Unexpected new entries (stubs must never be packaged): {stray}")
         return len(added), len([n for n in changed if n.startswith(ANIMATIONS)])

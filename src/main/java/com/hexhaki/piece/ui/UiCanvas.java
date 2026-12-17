@@ -42,7 +42,7 @@ public interface UiCanvas {
     default void texture(String id, int x, int y, int w, int h, int u, int v, int uw, int vh, int texW, int texH) {
     }
 
-    /** 5.4.7: an item's icon ({@code id} "minecraft:wheat_seeds", "hexhaki:salmon_nigiri") drawn {@code size} square at (x, y). */
+    /** 5.4.7: an item's icon ({@code id} "minecraft:wheat_seeds", "hexhaki:sl_rice") drawn {@code size} square at (x, y). */
     default void item(String id, int x, int y, int size) {
     }
 

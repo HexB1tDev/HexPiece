@@ -26,8 +26,8 @@ public final class Galley {
     public static final int COOKBOOK_COST = 3;
     /** How near the cook one must stand to buy (blocks). */
     public static final double REACH = 8.0;
-    /** A day's menu: how many from each chapter (Seafood.CHAPTERS' order). */
-    static final int[] PER_CHAPTER = {2, 1, 3, 2, 2, 2, 2, 2, 1, 2, 1};
+    /** A day's menu: how many from each chapter (Seafood.CHAPTERS' order: no raw cuts or materials, the dishes and the pantry). */
+    static final int[] PER_CHAPTER = {0, 2, 1, 2, 3, 3, 1, 0, 0};
     /** The emerald's id. */
     public static final String EMERALD = "minecraft:emerald";
     /** A word at the counter (network/C2SGalley): buy, the counter closed; how many lots one buys at a word, at most. */
@@ -113,10 +113,12 @@ public final class Galley {
         for (int k = 0; k < 2 && !furniture.isEmpty(); k++) {
             out.add(WARE + "hexhaki:" + furniture.remove(random.nextInt(furniture.size())));
         }
-        String[][] chapters = {{"whole_fish", "3"}, {"international_meals", "2"}, {"soups_stews", "1"}};
-        for (String[] c : chapters) {
-            List<Seafood.Food> pool = new ArrayList<>(Seafood.chapter(c[0]));
-            for (int k = 0; k < Integer.parseInt(c[1]) && !pool.isEmpty(); k++) {
+        // the sea's harvest, then a few of the captain's table and the galley
+        List<List<Seafood.Food>> pools = List.of(Seafood.seaHarvest(), Seafood.chapter("captains_table"), Seafood.chapter("galley"));
+        int[] counts = {3, 2, 1};
+        for (int c = 0; c < pools.size(); c++) {
+            List<Seafood.Food> pool = new ArrayList<>(pools.get(c));
+            for (int k = 0; k < counts[c] && !pool.isEmpty(); k++) {
                 out.add(pool.remove(random.nextInt(pool.size())).id());
             }
         }
@@ -153,7 +155,7 @@ public final class Galley {
     /** The word at the counter after a sale ("2 Salmon Nigiri: 1 emerald"; a creative player's "on the house"). */
     public static String receipt(String id, int lot, int cost) {
         Ware ware = ware(id);
-        String name = COOKBOOK.equals(id) ? "Cookbook" : ware != null ? ware.name() : Seafood.title(id);
+        String name = COOKBOOK.equals(id) ? "Sea Living" : ware != null ? ware.name() : Seafood.title(id);
         return (lot > 1 ? lot + " " : "") + name + ": " + (cost <= 0 ? "on the house" : cost + (cost == 1 ? " emerald" : " emeralds"));
     }
 }

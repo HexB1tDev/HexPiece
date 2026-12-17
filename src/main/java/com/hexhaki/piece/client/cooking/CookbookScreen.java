@@ -30,7 +30,7 @@ public final class CookbookScreen extends Screen {
     private String at;
 
     CookbookScreen() {
-        super(Component.m_237113_("Cookbook"));
+        super(Component.m_237113_("Sea Living"));
     }
 
     /** Opens the book (at {@code id}'s page, if one is given). */

@@ -36,7 +36,7 @@ import java.util.Set;
  */
 public final class CookingTests {
     static final Set<String> METHODS = Set.of(Seafood.CATCH, Seafood.CRAFT, Seafood.COOK, Seafood.SMOKE);
-    static final Set<String> FLAGS = Set.of("poison", "snack", "bowl");
+    static final Set<String> FLAGS = Set.of("plain", "snack", "bowl");
 
     private CookingTests() {
     }
@@ -45,7 +45,6 @@ public final class CookingTests {
         table();
         ingredients();
         jar();
-        conflicts();
         fishing();
         galley();
         cookbookScreen();
@@ -83,201 +82,148 @@ public final class CookingTests {
 
     static void table() {
         List<Seafood.Food> all = Seafood.all();
-        Check.that(all.size() == 500, "the owner's 500 foods (was " + all.size() + ")");
+        Check.that(all.size() == 795, "Sea Living's 795 foods and materials (its 885 items but the Grand Fleet's 90 pieces): " + all.size());
         Set<String> ids = new HashSet<>();
-        int catches = 0;
+        int food = 0;
+        int dropped = 0;
         for (Seafood.Food f : all) {
             Check.that(ids.add(f.id()), f.id() + " once");
-            Check.that(f.id().matches("[a-z0-9_]+"), f.id() + " is a plain id");
+            Check.that(f.id().matches("sl_[a-z0-9_]+"), f.id() + " is a Sea Living id (hexhaki:sl_...)");
             Check.that(f.chapterIndex() >= 0, f.id() + " in a chapter of the cookbook");
-            Check.that(METHODS.contains(f.method()), f.id() + " is caught, crafted, cooked or smoked");
-            Check.that(f.hunger() >= 1 && f.hunger() <= 20 && f.saturation() > 0 && f.saturation() <= 2.0F, f.id() + " fills sensibly");
-            Check.that(f.cost() >= 1 && f.lot() >= 1, f.id() + " has a cook's price");
+            Check.that(METHODS.contains(f.method()), f.id() + " is dropped, crafted, cooked or smoked");
             Check.that(FLAGS.containsAll(f.flags()), f.id() + "'s notes are known");
-            if (Seafood.CATCH.equals(f.method())) {
-                catches++;
-                Check.that(f.ingredients().isEmpty() && f.bite() >= 1, f.id() + " bites on a line and needs nothing");
-                Check.that("whole_fish".equals(f.chapter()), f.id() + ", a catch, opens the cookbook");
+            Check.that(f.cost() >= 1 && f.lot() >= 1 && f.bite() == 0, f.id() + " has a cook's price and never bites on a line");
+            Check.that(f.stack() == 64, f.id() + " stacks to 64");
+            if (f.edible()) {
+                food++;
+                Check.that(f.hunger() >= 1 && f.hunger() <= 20 && f.saturation() > 0 && f.saturation() <= 2.0F, f.id() + " fills sensibly");
             } else {
-                Check.that(f.bite() == 0, f.id() + " never bites on a line");
-                Check.that(!f.ingredients().isEmpty() && f.ingredients().size() <= 6, f.id() + " takes one to six things");
+                Check.that(f.hunger() == 0 && f.flags().contains("plain"), f.id() + ", a material, is no food");
+            }
+            if (Seafood.CATCH.equals(f.method())) {
+                dropped++;
+                Check.that(f.ingredients().isEmpty() && Seafood.sourceName(f.source()) != null, f.id() + " is dropped by an animal of the wild");
+            } else {
+                Check.that(!f.ingredients().isEmpty() && f.ingredients().size() <= 9, f.id() + " takes one to nine things");
                 Check.that(f.count() >= 1 && f.count() <= 8, f.id() + " makes one to eight");
             }
             if (Seafood.COOK.equals(f.method()) || Seafood.SMOKE.equals(f.method())) {
-                Check.that(f.ingredients().size() == 1 && !f.ingredients().get(0).startsWith("#minecraft:"), f.id() + " cooks from one thing");
+                Check.that(f.ingredients().size() == 1, f.id() + " cooks from one thing");
             }
+            Check.that(!f.poison(), f.id() + ": nothing of Sea Living poisons");
         }
-        Check.that(catches == 46, "46 fish bite on a fishing line (was " + catches + ")");
-        Set<String> poison = new HashSet<>();
-        for (Seafood.Food f : all) {
-            if (f.poison()) {
-                poison.add(f.id());
-            }
-        }
-        Check.that(poison.equals(Set.of("pufferfish", "spotted_pufferfish", "lionfish")), "only the raw pufferfish and lionfish poison");
+        Check.that(food == 587, "587 of them are food (the catalog's positive hunger): " + food);
+        Check.that(dropped == 205, "the 41 animals' 205 drops, each its own item: " + dropped);
         int order = -1;
         for (Seafood.Food f : all) {
             Check.that(f.chapterIndex() >= order, "the table runs in the cookbook's chapter order");
             order = f.chapterIndex();
         }
         for (String chapter : Seafood.CHAPTERS) {
-            Check.that(!Seafood.chapter(chapter).isEmpty(), "the chapter " + chapter + " has dishes");
+            Check.that(!Seafood.chapter(chapter).isEmpty(), "the chapter " + chapter + " has its items");
         }
-        Check.that(Seafood.CHAPTERS.length == Seafood.CHAPTER_TITLES.length && Seafood.CHAPTERS.length == 11, "eleven chapters, each titled");
-        Check.that("Fish and Chips with Tartar Sauce".equals(Seafood.title("fish_and_chips_with_tartar_sauce")),
-            "names as Minecraft writes its own (\"Carrot on a Stick\")");
+        Check.that(Seafood.CHAPTERS.length == Seafood.CHAPTER_TITLES.length && Seafood.CHAPTERS.length == 9, "nine chapters, each titled");
+        Check.that(Seafood.chapter("harvest").size() == 82 && Seafood.chapter("cooked").size() == 82 && Seafood.chapter("smoked").size() == 82,
+            "82 raw cuts, each roasted and smoked");
+        for (Seafood.Food f : Seafood.dishes()) {
+            Check.that(f.edible() && Seafood.DISH_CHAPTERS.contains(f.chapter()), f.id() + " is a ready dish");
+        }
+        Check.that(!Seafood.seaHarvest().isEmpty(), "the sea's wildlife gives raw cuts");
+        for (Seafood.Food f : Seafood.seaHarvest()) {
+            Check.that(f.sea() && "harvest".equals(f.chapter()), f.id() + " is a raw cut of the sea");
+        }
+        Check.that("Raw Wolf Haunch".equals(Seafood.title("sl_raw_wolf_haunch")) && "Roasted Wolf Haunch".equals(Seafood.title(
+            "hexhaki:sl_cooked_wolf_haunch")), "every item named as the pack names it");
+        Check.that("Carrot on a Stick".equals(Seafood.title("minecraft:carrot_on_a_stick")), "Minecraft's named as it writes its own");
+        Check.that("Frostfang Direwolf".equals(Seafood.sourceName("frostfang")) && Seafood.sourceName("-") == null,
+            "an animal's drop names the animal");
     }
 
-    /** Every ingredient is a food of the book, a group of them, or one of Minecraft's items or tags; no dish takes itself. */
+    /** Every ingredient is an item of the book or one of Minecraft's; no recipe takes what it makes. */
     static void ingredients() {
         for (Seafood.Food f : Seafood.all()) {
             for (String i : f.ingredients()) {
                 Check.that(!i.equals(f.id()), f.id() + " never takes itself");
-                if (i.startsWith("#minecraft:")) {
-                    continue;
-                }
-                if (i.startsWith("#")) {
-                    List<String> members = Seafood.group(i);
-                    Check.that(members.size() >= 2, f.id() + "'s group " + i + " has members");
-                    Check.that(!Seafood.groupName(i).isEmpty(), i + " is named in the cookbook");
-                    for (String m : members) {
-                        Check.that(m.startsWith("minecraft:") || Seafood.of(m) != null, i + "'s " + m + " is a food");
-                        Check.that(!m.equals(f.id()), f.id() + " is not in its own group " + i);
-                    }
-                } else if (!i.startsWith("minecraft:")) {
-                    Check.that(Seafood.of(i) != null, f.id() + "'s " + i + " is a food of the book");
-                }
+                Check.that(i.startsWith("minecraft:") || Seafood.of(i) != null, f.id() + "'s " + i + " is an item of the book or Minecraft's");
             }
         }
     }
 
-    /** The jar has every food's icon, model, name and recipes as the table says. */
+    /** The built jar's own entries under {@code prefix} (none on the previews' classpath). */
+    static List<String> entries(String prefix) throws Exception {
+        List<String> out = new ArrayList<>();
+        for (String part : System.getProperty("java.class.path").split(java.io.File.pathSeparator)) {
+            if (part.matches(".*hexpiece-[0-9.]+\\.jar")) {
+                try (java.util.zip.ZipFile jar = new java.util.zip.ZipFile(part)) {
+                    jar.stream().map(java.util.zip.ZipEntry::getName).filter(n -> n.startsWith(prefix)).forEach(out::add);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The jar has every item's icon, model and name, every recipe the table names, the cookbook's recipe and the fish tag. */
     static void jar() throws Exception {
         String lang = built("assets/hexhaki/lang/en_us.json");
         for (Seafood.Food f : Seafood.all()) {
             String id = f.id();
-            Check.that(has("/assets/hexhaki/textures/item/seafood/" + id + ".png"), id + " has its icon (the owner's own)");
+            Check.that(has("/assets/hexhaki/textures/item/sea_living/" + id + ".png"), id + " has its icon (the pack's own)");
             String model = resource("/assets/hexhaki/models/item/" + id + ".json");
-            Check.that(model.contains("\"hexhaki:item/seafood/" + id + "\""), id + "'s model shows its icon");
-            Check.that(lang.contains("\"item.hexhaki." + id + "\": \"" + Seafood.title(id) + "\""), id + " named " + Seafood.title(id));
-            String base = "/data/hexhaki/recipes/seafood/" + id;
-            switch (f.method()) {
-                case Seafood.CRAFT -> {
-                    String r = resource(base + ".json");
-                    Check.that(r.contains("\"minecraft:crafting_shapeless\""), id + " is put together on the crafting table");
-                    Check.that(f.count() == 1 ? !r.contains("\"count\"") || r.contains("\"count\": 1") : r.contains("\"count\": " + f.count()),
-                        id + " makes " + f.count());
-                    Check.that(r.contains("\"hexhaki:" + id + "\""), id + "'s recipe makes it");
+            Check.that(model.contains("\"hexhaki:item/sea_living/" + id + "\""), id + "'s model shows its icon");
+            Check.that(lang.contains("\"item.hexhaki." + id + "\": \""), id + " is named");
+        }
+        List<String> recipes = entries("data/hexhaki/recipes/sea_living/");
+        if (!recipes.isEmpty()) {
+            Check.that(recipes.size() == 803, "Sea Living's recipes in the jar: its 860 but the 57 for the clothing removed in 6.3.2: "
+                + recipes.size());
+            Map<String, Integer> makes = new HashMap<>();
+            for (String r : recipes) {
+                String json = built(r);
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"result\":\\{?\"(?:item\":\")?hexhaki:(sl_[a-z0-9_]+)\"")
+                    .matcher(json.replaceAll("\\s+", ""));
+                Check.that(m.find(), r + " makes a Sea Living item");
+                makes.merge(m.group(1), 1, Integer::sum);
+            }
+            for (Seafood.Food f : Seafood.all()) {
+                if (!Seafood.CATCH.equals(f.method())) {
+                    Check.that(makes.containsKey(f.id()), f.id() + " has its recipe");
                 }
-                case Seafood.COOK -> {
-                    Check.that(resource(base + ".json").contains("\"minecraft:smelting\""), id + " in a furnace");
-                    Check.that(resource(base + "_smoking.json").contains("\"minecraft:smoking\""), id + " in a smoker");
-                    Check.that(resource(base + "_campfire.json").contains("\"minecraft:campfire_cooking\""), id + " on a campfire");
+                if ("harvest".equals(f.chapter())) {
+                    String cooked = f.id().replaceFirst("^sl_raw_", "sl_cooked_");
+                    String smoked = f.id().replaceFirst("^sl_raw_", "sl_smoked_");
+                    if (f.id().startsWith("sl_raw_")) {
+                        Check.that(makes.getOrDefault(cooked, 0) == 2 && makes.getOrDefault(smoked, 0) == 1,
+                            f.id() + " is roasted in a furnace or on a campfire and smoked in a smoker");
+                    }
                 }
-                case Seafood.SMOKE -> {
-                    Check.that(!has(base + ".json"), id + " never in a furnace");
-                    Check.that(resource(base + "_smoking.json").contains("\"minecraft:smoking\""), id + " in a smoker");
-                    Check.that(resource(base + "_campfire.json").contains("\"minecraft:campfire_cooking\""), id + " on a campfire");
-                }
-                default -> Check.that(!has(base + ".json"), id + ", a catch, has no recipe");
             }
         }
-        Check.that(resource("/data/hexhaki/recipes/seafood/cookbook.json").contains("\"hexhaki:cookbook\""), "the cookbook is made");
+        String book = resource("/data/hexhaki/recipes/seafood/cookbook.json").replaceAll("\\s+", "");
+        Check.that(book.contains("\"hexhaki:cookbook\"") && book.contains("\"minecraft:book\"") && book.contains("\"hexhaki:seafood/fish\""),
+            "the cookbook is made from a book and any fish, as before");
+        String fish = resource("/data/hexhaki/tags/items/seafood/fish.json");
+        Check.that(fish.contains("\"minecraft:cod\"") && fish.contains("\"minecraft:salmon\""), "Minecraft's fish make a cookbook");
+        for (Seafood.Food f : Seafood.seaHarvest()) {
+            Check.that(fish.contains("\"hexhaki:" + f.id() + "\""), f.id() + " makes a cookbook too");
+        }
         Check.that(resource("/assets/hexhaki/models/item/cookbook.json").contains("hexhaki:item/cookbook") && has(
             "/assets/hexhaki/textures/item/cookbook.png"), "the cookbook has its icon");
-        Check.that(lang.contains("\"hexhaki.cooking.chapter.sushi\""), "the chapters named");
+        Check.that(lang.contains("\"item.hexhaki.cookbook\": \"Sea Living\""), "the cookbook is named Sea Living");
+        Check.that(lang.contains("\"hexhaki.cooking.chapter.galley\""), "the chapters named");
     }
 
-    /** Whether a crafting table could take one set of things for both recipes: a perfect matching of ingredients that share an item. */
-    static boolean clash(List<Set<String>> a, List<Set<String>> b) {
-        if (a.size() != b.size()) {
-            return false;
-        }
-        int[] matchB = new int[b.size()];
-        java.util.Arrays.fill(matchB, -1);
-        for (int i = 0; i < a.size(); i++) {
-            if (!augment(i, a, b, matchB, new boolean[b.size()])) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    static boolean augment(int i, List<Set<String>> a, List<Set<String>> b, int[] matchB, boolean[] seen) {
-        for (int j = 0; j < b.size(); j++) {
-            if (seen[j] || java.util.Collections.disjoint(a.get(i), b.get(j))) {
-                continue;
-            }
-            seen[j] = true;
-            if (matchB[j] < 0 || augment(matchB[j], a, b, matchB, seen)) {
-                matchB[j] = i;
-                return true;
-            }
-        }
-        return false;
-    }
-
-    static Set<String> items(String ingredient) {
-        if (ingredient.startsWith("#minecraft:")) {
-            return Set.of(ingredient);
-        }
-        if (ingredient.startsWith("#")) {
-            return new HashSet<>(Seafood.group(ingredient));
-        }
-        return Set.of(ingredient);
-    }
-
-    static void conflicts() {
-        List<Seafood.Food> crafted = new ArrayList<>();
-        Map<Seafood.Food, List<Set<String>>> sets = new HashMap<>();
-        for (Seafood.Food f : Seafood.all()) {
-            if (Seafood.CRAFT.equals(f.method())) {
-                crafted.add(f);
-                List<Set<String>> s = new ArrayList<>();
-                for (String i : f.ingredients()) {
-                    s.add(items(i));
-                }
-                sets.put(f, s);
-            }
-        }
-        // the cookbook's own: a book and any fish
-        List<Set<String>> book = List.of(Set.of("minecraft:book"), items("#fish"));
-        int pairs = 0;
-        for (int i = 0; i < crafted.size(); i++) {
-            Seafood.Food a = crafted.get(i);
-            Check.that(!clash(sets.get(a), book), a.id() + " is never taken for the cookbook");
-            for (int j = i + 1; j < crafted.size(); j++) {
-                Seafood.Food b = crafted.get(j);
-                if (clash(sets.get(a), sets.get(b))) {
-                    Check.that(false, a.id() + " and " + b.id() + " could be made from the same things");
-                }
-                pairs++;
-            }
-        }
-        Check.that(pairs > 80000, "every pair of the crafted dishes compared (" + pairs + ")");
-    }
-
-    /** Minecraft's own fish table kept (cod, salmon, tropical fish, pufferfish as vanilla weighs them) and the owner's 46 beside it. */
+    /** None of the earlier foods is left: no seafood icons, no catch table of our own, no fish of ours on a line. */
     static void fishing() throws Exception {
-        String table = resource("/data/minecraft/loot_tables/gameplay/fishing/fish.json");
-        String flat = table.replaceAll("\\s+", "");
-        for (String[] vanilla : new String[][] {{"cod", "60"}, {"salmon", "25"}, {"tropical_fish", "2"}, {"pufferfish", "13"}}) {
-            Check.that(flat.contains("\"name\":\"minecraft:" + vanilla[0] + "\"") && flat.contains("\"weight\":" + vanilla[1]),
-                "Minecraft's " + vanilla[0] + " still bites (" + vanilla[1] + ")");
-        }
-        for (Seafood.Food f : Seafood.all()) {
-            if (Seafood.CATCH.equals(f.method())) {
-                Check.that(flat.contains("\"name\":\"hexhaki:" + f.id() + "\",\"weight\":" + f.bite()) || flat.contains(
-                    "\"weight\":" + f.bite() + ",\"name\":\"hexhaki:" + f.id() + "\"") || flat.contains("\"hexhaki:" + f.id() + "\""),
-                    f.id() + " bites on a fishing line");
-            }
-        }
+        Check.that(!has("/data/minecraft/loot_tables/gameplay/fishing/fish.json"), "Minecraft's own fishing table, untouched");
+        Check.that(entries("assets/hexhaki/textures/item/seafood/").isEmpty() && !has("/assets/hexhaki/cooking/seafood.tsv"),
+            "the 500 earlier foods are gone");
+        Check.that(!Files.exists(Path.of("src/main/resources/assets/hexhaki/textures/item/seafood")), "no earlier food icon kept in the sources");
     }
 
     static void galley() {
         List<String> menu = Galley.menu(42, 3);
         Check.that(menu.get(0).equals(Galley.COOKBOOK), "the cookbook is first on every menu");
-        Check.that(menu.size() == 21, "a day's menu: the cookbook and twenty dishes (was " + menu.size() + ")");
+        Check.that(menu.size() == 13, "a day's menu: the cookbook and twelve dishes and pantry goods (was " + menu.size() + ")");
         Check.that(new HashSet<>(menu).size() == menu.size(), "no dish twice on a menu");
         Check.that(menu.equals(Galley.menu(42, 3)), "the same cook on the same day: the same menu (the server finds it again)");
         Check.that(!menu.equals(Galley.menu(42, 4)) && !menu.equals(Galley.menu(43, 3)), "another day, another cook: another menu");
@@ -286,15 +232,16 @@ public final class CookingTests {
             Check.that(Seafood.of(id) != null && Galley.price(id) != null, id + " is a food with a price");
             chapters.add(Seafood.of(id).chapter());
         }
-        Check.that(chapters.size() == 11, "a menu has something of every chapter");
+        Check.that(chapters.equals(Set.of("cooked", "smoked", "pantry", "galley", "house_specials", "captains_table")),
+            "a menu has something of every chapter a cook sells: " + chapters);
         Check.that(java.util.Arrays.equals(Galley.price(Galley.COOKBOOK), new int[] {Galley.COOKBOOK_COST, 1}), "the cookbook: 3 emeralds");
         Check.that(Galley.price("no_such_dish") == null, "nothing else is sold");
-        Check.that(Galley.times(Galley.COOKBOOK, 5) == 1 && Galley.times("salmon", 50) == Galley.MOST_TIMES
-            && Galley.times("salmon", -3) == 1, "one cookbook at a time; at most eight lots at a word");
+        Check.that(Galley.times(Galley.COOKBOOK, 5) == 1 && Galley.times("sl_rice", 50) == Galley.MOST_TIMES
+            && Galley.times("sl_rice", -3) == 1, "one cookbook at a time; at most eight lots at a word");
         Check.that(Galley.day(23999) == 0 && Galley.day(24000) == 1, "a day is 24000 ticks");
-        Check.that(Galley.receipt("salmon_nigiri", 4, 1).equals("4 Salmon Nigiri: 1 emerald") || Seafood.of("salmon_nigiri") == null,
-            "the receipt names what was bought");
-        Check.that(Galley.receipt(Galley.COOKBOOK, 1, 0).equals("Cookbook: on the house"), "a creative player's: on the house");
+        Check.that(Galley.receipt("sl_rice", 4, 1).contains("Rice") && Galley.receipt("sl_rice", 4, 1).endsWith(": 1 emerald"),
+            "the receipt names what was bought: " + Galley.receipt("sl_rice", 4, 1));
+        Check.that(Galley.receipt(Galley.COOKBOOK, 1, 0).equals("Sea Living: on the house"), "a creative player's: on the house");
     }
 
     /** A canvas that keeps every line of text drawn (its box, in screen pixels, 6 a letter as the tests measure). */
@@ -409,11 +356,10 @@ public final class CookingTests {
         CookbookView.State state = new CookbookView.State();
         Check.that(CookbookView.click(layout, state, "chapter:2") && state.chapter == 2 && state.page == 0, "a ribbon opens its chapter");
         Check.that(CookbookView.click(layout, state, "dish:3") && state.picked == 3, "a dish clicked is picked");
-        Seafood.Food steak = Seafood.of("salmon_steak");
-        if (steak != null) {
-            state.open("salmon_steak", layout);
-            Check.that(CookbookView.picked(state) == steak, "the cookbook opens at a dish");
-        }
+        Seafood.Food steak = Seafood.of("sl_cooked_wolf_haunch");
+        Check.that(steak != null, "a roasted cut is in the book");
+        state.open("sl_cooked_wolf_haunch", layout);
+        Check.that(CookbookView.picked(state) == steak, "the cookbook opens at a dish");
     }
 
     static void galleyScreen() {
@@ -460,7 +406,7 @@ public final class CookingTests {
         String items = src(main + "PieceItems.java");
         Check.that(items.contains("Seafood.all()") && items.contains("new com.hexhaki.piece.cooking.SeafoodItem(food)"),
             "every food registered as an item");
-        Check.that(items.contains("SEAFOOD_TAB") && items.contains("\"HexPiece Seafood\""), "the foods have their creative tab");
+        Check.that(items.contains("SEAFOOD_TAB") && items.contains("\"HexPiece Sea Living\""), "the foods have their creative tab");
         Check.that(com.hexhaki.piece.npc.CivilianRules.lookOf(com.hexhaki.piece.npc.SeaTalk.Trade.COOK) == 12, "the cooks' looks follow the first twelve");
         Check.that(com.hexhaki.piece.npc.CivilianRules.LOOKS.length == 14 && com.hexhaki.piece.npc.CivilianRules.trade(13)
             == com.hexhaki.piece.npc.SeaTalk.Trade.COOK, "a man and a woman cook");

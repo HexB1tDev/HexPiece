@@ -214,7 +214,7 @@ public final class GalleyView {
 
     static String name(String id) {
         Galley.Ware ware = Galley.ware(id);
-        return Galley.COOKBOOK.equals(id) ? "Cookbook" : ware != null ? ware.name() : Seafood.title(id);
+        return Galley.COOKBOOK.equals(id) ? "Sea Living" : ware != null ? ware.name() : Seafood.title(id);
     }
 
     /** The price as the menu chalks it ("4 for 1 emerald", "3 emeralds"). */
@@ -325,8 +325,10 @@ public final class GalleyView {
         c.centered(c.fit(about, width), cx, y, FADED, false);
         y += 11;
         if (food != null && !compact) {
-            String made = Seafood.CATCH.equals(food.method()) ? "Caught on a fishing line" : "Made at the " + (Seafood.CRAFT.equals(
-                food.method()) ? "crafting table" : Seafood.COOK.equals(food.method()) ? "furnace or campfire" : "smoker or campfire");
+            String from = Seafood.sourceName(food.source());
+            String made = Seafood.CATCH.equals(food.method()) ? (from == null ? "Hunted in the wild" : "Dropped by the " + from)
+                : "Made at the " + (Seafood.CRAFT.equals(food.method()) ? "crafting table" : Seafood.COOK.equals(food.method())
+                ? "furnace or campfire" : "smoker");
             c.centered(c.fit(made, width), cx, y, FADED, false);
             y += 11;
         }

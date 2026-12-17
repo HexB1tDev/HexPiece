@@ -15,12 +15,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
-import java.util.Set;
 
 /**
  * 5.9.3: what the Kuku Kuku no Mi cooks up (server/KukuKit's Food Conversion and Quick Feast): always a random dish, Minecraft's own or
- * one of HexPiece's seafood dishes (cooking/Seafood) at even odds, so both kitchens turn up. Only ready food: nothing poisonous, nothing
- * only caught or cut raw, no golden apple, no devil fruit. Pure: the ids only, the kit makes the items.
+ * one of HexPiece's Sea Living dishes (cooking/Seafood: cooked and smoked cuts, the galley's dishes, the house specials, the captain's
+ * table) at even odds, so both kitchens turn up. Only ready food: nothing raw, no golden apple, no devil fruit. Pure: the ids only, the kit
+ * makes the items.
  */
 public final class KukuMenu {
     private KukuMenu() {
@@ -32,17 +32,15 @@ public final class KukuMenu {
         "minecraft:cooked_salmon", "minecraft:apple", "minecraft:carrot", "minecraft:golden_carrot", "minecraft:melon_slice",
         "minecraft:sweet_berries", "minecraft:glow_berries", "minecraft:cookie", "minecraft:pumpkin_pie", "minecraft:mushroom_stew",
         "minecraft:beetroot_soup", "minecraft:rabbit_stew", "minecraft:beetroot", "minecraft:dried_kelp", "minecraft:honey_bottle");
-    /** The cookbook's chapters left out: what is only caught or cut, raw. */
-    public static final Set<String> RAW = Set.of("whole_fish", "raw_cuts");
 
     private static List<String> ours;
 
-    /** HexPiece's own dishes (hexhaki:&lt;id&gt;): every seafood food that is ready to eat and does not poison. */
+    /** HexPiece's own dishes (hexhaki:&lt;id&gt;): every Sea Living dish that is ready to eat (cooking/Seafood#dish). */
     public static synchronized List<String> ours() {
         if (ours == null) {
             List<String> list = new ArrayList<>();
             for (Seafood.Food f : Seafood.all()) {
-                if (!f.poison() && !RAW.contains(f.chapter())) {
+                if (f.dish()) {
                     list.add("hexhaki:" + f.id());
                 }
             }

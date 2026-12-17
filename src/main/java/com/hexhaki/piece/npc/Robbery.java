@@ -165,12 +165,11 @@ public final class Robbery {
         out.add(new Take(item, least + roll.applyAsInt(most - least + 1)));
     }
 
-    /** {@code least} to {@code most} of the owner's seafood: chapter 0 (the catch) or any dish chapter. */
+    /** {@code least} to {@code most} of HexPiece's food: the sea's harvest ({@code chapter} 0, a fisher's catch) or any ready dish. */
     static void seafood(List<Take> out, int chapter, int least, int most, IntUnaryOperator roll) {
         int n = least + roll.applyAsInt(most - least + 1);
+        List<Seafood.Food> pool = chapter == 0 ? Seafood.seaHarvest() : Seafood.dishes();
         for (int i = 0; i < n; i++) {
-            int c = chapter == 0 ? 0 : 1 + roll.applyAsInt(Seafood.CHAPTERS.length - 1);
-            List<Seafood.Food> pool = Seafood.chapter(Seafood.CHAPTERS[c]);
             if (!pool.isEmpty()) {
                 out.add(new Take("hexhaki:" + pool.get(roll.applyAsInt(pool.size())).id(), 1));
             }

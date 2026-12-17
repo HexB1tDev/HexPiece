@@ -70,7 +70,8 @@ public final class BeastTests {
         Check.that(lords.size() == 2 * (com.hexhaki.piece.npc.BeastSpoils.FISH + com.hexhaki.piece.npc.BeastSpoils.FISH_MORE
             + com.hexhaki.piece.npc.BeastSpoils.DISHES + com.hexhaki.piece.npc.BeastSpoils.DISHES_MORE), "the Lord twice: " + lords.size());
         for (String id : spoils) {
-            Check.that(com.hexhaki.piece.cooking.Seafood.of(id) != null, "a food of the owner's: " + id);
+            com.hexhaki.piece.cooking.Seafood.Food f = com.hexhaki.piece.cooking.Seafood.of(id);
+            Check.that(f != null && f.edible() && (f.dish() || f.sea()), "a Sea Living food, a sea cut or a dish: " + id);
         }
         Check.near(lord.biteAt, 0.83, 1e-9, "the Lord's bite lands at 0.83 s");
         Check.near(lord.lungeAt, 1.15, 1e-9, "the Lord's lunge lands at 1.15 s");

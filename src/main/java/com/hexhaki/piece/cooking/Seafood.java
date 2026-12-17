@@ -21,37 +21,56 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 5.4.7: Cooking in the World Living (the owner: "Your first task is going to be to simply add these foods all to the world. They are
- * different fish that can be gathered from normal Minecraft fishing, and yeah, all the other foods are going to be needing a recipe and a
- * cookbook ... They're going to be able to be bought from a cook in a village"): the owner's 500 seafood foods
- * (input/food/Hex_Seafood_500_Named_Textures.zip) as the game knows them, read from the table tools/cooking_data.py writes
- * (/assets/hexhaki/cooking/seafood.tsv and groups.tsv): each food's chapter of the cookbook, how it is had (caught, cut or put together on
- * the crafting table, cooked in a furnace, smoker or campfire), from what, what it fills, what a cook asks for it. Pure: the items
+ * HexPiece's foods and kitchen materials, read from the table tools/sea_living.py writes from HexB1tDev's Sea Living pack
+ * (/assets/hexhaki/cooking/sea_living.tsv; 6.4.3: it replaces every earlier food): each item's chapter of the cookbook (the pack's
+ * groups: the harvest the wildlife gives, cooked and smoked cuts, the pantry, the galley's dishes, the house specials, the captain's
+ * table, the materials and the tailoring), how it is had (dropped by an animal, crafted, cooked, smoked), from what, what it fills (an item
+ * with no hunger is no food), what a cook asks for it, the animal or outfit it comes from, how many stack. Pure: the items
  * (cooking/SeafoodItem), the cookbook (ui/CookbookView) and the cook's counter (cooking/Galley) all read it.
  */
 public final class Seafood {
-    /** The cookbook's chapters, in its order. */
-    public static final String[] CHAPTERS = {"whole_fish", "raw_cuts", "sushi", "sashimi_salads", "fried_snacks", "grilled_baked",
-        "rice_bowls", "soups_stews", "sandwiches_wraps", "international_meals", "preserved_and_other"};
+    /** The cookbook's chapters, in its order (tools/sea_living.py CHAPTERS). */
+    public static final String[] CHAPTERS = {"harvest", "cooked", "smoked", "pantry", "galley", "house_specials", "captains_table",
+        "materials", "tailoring"};
     /** Each chapter's title (the language file has them too: hexhaki.cooking.chapter.&lt;chapter&gt;). */
-    public static final String[] CHAPTER_TITLES = {"The Catch", "Cuts", "Sushi", "Sashimi & Salads", "Fried", "Grilled & Baked",
-        "Rice Bowls", "Soups & Stews", "Sandwiches & Wraps", "From Every Sea", "Preserved"};
-    /** How a food is had. */
+    public static final String[] CHAPTER_TITLES = {"Harvest", "Cooked", "Smoked", "Pantry", "Galley", "House Specials",
+        "Captain's Table", "Materials", "Tailoring"};
+    /** The chapter of raw cuts the wildlife gives, and the chapters of ready dishes. */
+    public static final String HARVEST = "harvest";
+    public static final java.util.Set<String> DISH_CHAPTERS = java.util.Set.of("cooked", "smoked", "galley", "house_specials",
+        "captains_table");
+    /** How an item is had: dropped by an animal (the wildlife's harvest and materials), crafted, cooked, smoked. */
     public static final String CATCH = "catch";
     public static final String CRAFT = "craft";
     public static final String COOK = "cook";
     public static final String SMOKE = "smoke";
-    static final String TABLE = "/assets/hexhaki/cooking/seafood.tsv";
+    static final String TABLE = "/assets/hexhaki/cooking/sea_living.tsv";
     static final String GROUPS = "/assets/hexhaki/cooking/groups.tsv";
 
     /**
-     * One food: its item id (hexhaki:&lt;id&gt;), chapter, way ({@link #CATCH}, {@link #CRAFT}, {@link #COOK}, {@link #SMOKE}), how many a
+     * One item: its id (hexhaki:&lt;id&gt;), chapter, way ({@link #CATCH}, {@link #CRAFT}, {@link #COOK}, {@link #SMOKE}), how many a
      * recipe makes, its ingredients (an item id, "minecraft:..." for Minecraft's own and a bare id for ours, or "#group": any of the
-     * group's; "#minecraft:leaves", Minecraft's tag), the hunger and saturation it gives, a cook's price ({@code cost} emeralds for
-     * {@code lot}), how often it bites on a hook (0: never), and its flags (poison, snack, bowl).
+     * group's), the hunger and saturation it gives, a cook's price ({@code cost} emeralds for {@code lot}), how often it bites on a hook
+     * (0: never), its flags (plain: no food; snack, bowl, poison), the animal (its entity id) or outfit it comes from ("-": none), how
+     * many stack, and its name (the pack's, as the language file has it).
      */
     public record Food(String id, String chapter, String method, int count, List<String> ingredients, int hunger, float saturation,
-                       int cost, int lot, int bite, List<String> flags) {
+                       int cost, int lot, int bite, List<String> flags, String source, int stack, String name) {
+        /** Something to eat (an item with no hunger is a kitchen or tailoring material). */
+        public boolean edible() {
+            return this.hunger > 0 && !this.flags.contains("plain");
+        }
+
+        /** A ready dish: food, not a raw cut and nothing that poisons. */
+        public boolean dish() {
+            return this.edible() && !this.poison() && DISH_CHAPTERS.contains(this.chapter);
+        }
+
+        /** Had from a creature of the sea (its source a sea animal of the wildlife). */
+        public boolean sea() {
+            return SEA_SOURCES.contains(this.source);
+        }
+
         public boolean poison() {
             return this.flags.contains("poison");
         }
@@ -70,6 +89,12 @@ public final class Seafood {
             return Seafood.chapterIndex(this.chapter);
         }
     }
+
+    /** The wildlife of the sea (wild/WildKind's sea species), whose harvest a fisher, a sea beast or a merchant fleet has. */
+    static final java.util.Set<String> SEA_SOURCES = java.util.Set.of("riptide", "bluefin", "grouper", "manta", "starwake_whale_shark",
+        "ribboncrest_oarfish", "breakwater_hammerhead", "sunwheel_mola", "lanternjaw_angler", "azure_sailfish", "gilded_arowana",
+        "ironridge_sturgeon", "festival_giant_koi", "rivergate_alligator_gar", "honeycomb_moray", "crownfin_lionfish", "midnight_coelacanth",
+        "siltking_catfish");
 
     private static List<Food> foods;
     private static Map<String, Food> byId;
@@ -124,6 +149,44 @@ public final class Seafood {
         return out;
     }
 
+    /**
+     * The name of where an item comes from: an animal's (its entity id, wild/WildKind's title), an outfit's ("marine_recruit": Marine
+     * Recruit outfit); null for none.
+     */
+    public static String sourceName(String source) {
+        if (source == null || source.isEmpty() || source.equals("-")) {
+            return null;
+        }
+        for (com.hexhaki.piece.wild.WildKind kind : com.hexhaki.piece.wild.WildKind.values()) {
+            if (kind.id.equals(source)) {
+                return kind.title;
+            }
+        }
+        return title(source) + " outfit";
+    }
+
+    /** Every ready dish (cooked, smoked, the galley's, the house specials, the captain's table), in the cookbook's order. */
+    public static List<Food> dishes() {
+        List<Food> out = new ArrayList<>();
+        for (Food f : all()) {
+            if (f.dish()) {
+                out.add(f);
+            }
+        }
+        return out;
+    }
+
+    /** The raw cuts the sea's wildlife gives (a fisher's catch, what a sea beast had swallowed). */
+    public static List<Food> seaHarvest() {
+        List<Food> out = new ArrayList<>();
+        for (Food f : chapter(HARVEST)) {
+            if (f.sea() && f.edible()) {
+                out.add(f);
+            }
+        }
+        return out;
+    }
+
     public static int chapterIndex(String chapter) {
         return Arrays.asList(CHAPTERS).indexOf(chapter);
     }
@@ -169,13 +232,13 @@ public final class Seafood {
                 continue;
             }
             String[] p = line.split("\t", -1);
-            if (p.length < 11) {
-                throw new IllegalArgumentException("HexPiece: a seafood row of " + p.length + " columns: " + line);
+            if (p.length < 14) {
+                throw new IllegalArgumentException("HexPiece: a food row of " + p.length + " columns: " + line);
             }
             List<String> ingredients = p[4].isEmpty() ? List.of() : List.of(p[4].split(","));
             List<String> flags = p[10].equals("-") || p[10].isEmpty() ? List.of() : List.of(p[10].split(","));
             out.add(new Food(p[0], p[1], p[2], Integer.parseInt(p[3]), ingredients, Integer.parseInt(p[5]), Float.parseFloat(p[6]),
-                Integer.parseInt(p[7]), Integer.parseInt(p[8]), Integer.parseInt(p[9]), flags));
+                Integer.parseInt(p[7]), Integer.parseInt(p[8]), Integer.parseInt(p[9]), flags, p[11], Integer.parseInt(p[12]), p[13]));
         }
         return out;
     }
@@ -191,16 +254,22 @@ public final class Seafood {
         }
     }
 
-    /** The small words Minecraft's own names keep in lower case after the first ("Carrot on a Stick"; tools/cooking_data.py the same). */
+    /** The small words Minecraft's own names keep in lower case after the first ("Carrot on a Stick"). */
     static final java.util.Set<String> SMALL_WORDS = java.util.Set.of("a", "an", "and", "as", "at", "in", "of", "on", "or", "the", "to",
         "with");
 
     /**
-     * A food's name as the pack gives it, from its id, its small words in lower case as Minecraft writes its own (the language file has
-     * the same: item.hexhaki.&lt;id&gt;).
+     * An item's name: one of the book's, the pack's own (the language file has the same: item.hexhaki.&lt;id&gt;); any other from its id,
+     * its small words in lower case as Minecraft writes its own.
      */
     public static String title(String id) {
         String bare = id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
+        if (!id.startsWith("minecraft:")) {
+            Food own = of(bare);
+            if (own != null && !own.name().isEmpty()) {
+                return own.name();
+            }
+        }
         StringBuilder out = new StringBuilder();
         for (String word : bare.split("_")) {
             if (word.isEmpty()) {

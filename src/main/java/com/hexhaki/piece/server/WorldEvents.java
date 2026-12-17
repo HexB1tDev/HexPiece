@@ -540,7 +540,7 @@ public final class WorldEvents {
         if (e == WorldEvent.COOKING) {
             List<com.hexhaki.piece.cooking.Seafood.Food> pool = new ArrayList<>();
             for (com.hexhaki.piece.cooking.Seafood.Food f : com.hexhaki.piece.cooking.Seafood.all()) {
-                if (!com.hexhaki.piece.cooking.Seafood.CATCH.equals(f.method()) && !f.poison()) {
+                if (f.dish()) {
                     pool.add(f);
                 }
             }

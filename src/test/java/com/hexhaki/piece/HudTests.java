@@ -1073,7 +1073,7 @@ public final class HudTests {
     }
 
     /**
-     * 5.9.3: the Kuku Kuku no Mi's dishes (lesser/KukuMenu): always random, Minecraft's own and HexPiece's seafood at even odds, a feast
+     * 5.9.3: the Kuku Kuku no Mi's dishes (lesser/KukuMenu): always random, Minecraft's own and HexPiece's Sea Living dishes at even odds, a feast
      * always with both kitchens on it; only ready food (nothing poisonous, nothing raw, no golden apple, no devil fruit).
      */
     static void kukuMenu() throws Exception {
@@ -1088,8 +1088,7 @@ public final class HudTests {
         Check.that(ours.size() > 100, "kuku: HexPiece's own dishes on the menu (" + ours.size() + ")");
         for (String id : ours) {
             com.hexhaki.piece.cooking.Seafood.Food f = com.hexhaki.piece.cooking.Seafood.of(id);
-            Check.that(id.startsWith("hexhaki:") && f != null && !f.poison() && !com.hexhaki.piece.lesser.KukuMenu.RAW.contains(f.chapter()),
-                "kuku: " + id + " one of HexPiece's ready dishes");
+            Check.that(id.startsWith("hexhaki:sl_") && f != null && f.dish(), "kuku: " + id + " one of HexPiece's ready Sea Living dishes");
         }
         java.util.Random random = new java.util.Random(593);
         int minecraft = 0;

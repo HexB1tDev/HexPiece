@@ -24,10 +24,10 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * 5.4.7: one of the owner's seafood foods (hexhaki:&lt;id&gt;, its texture the pack's own: textures/item/seafood/&lt;id&gt;.png), eaten as its
- * table says (cooking/Seafood: the hunger and saturation of its chapter; a piece of sushi eaten quickly, as dried kelp is; a raw
- * pufferfish's or lionfish's poison and hunger, as Minecraft's own pufferfish). A soup's or a rice bowl's bowl comes back when it is eaten,
- * as a stew's does; those stack to {@link #BOWLS}.
+ * One of HexPiece's Sea Living items (hexhaki:sl_&lt;id&gt;, its icon the pack's own: textures/item/sea_living/sl_&lt;id&gt;.png), as its table
+ * says (cooking/Seafood): a food eaten for its hunger and saturation (a rice ball or a piece of sushi eaten quickly, as dried kelp is;
+ * a bowl's dish gives its bowl back, as a stew does, and stacks to {@link #BOWLS}), or a kitchen or tailoring material that is no food.
+ * Its tooltip names its chapter and where it comes from.
  */
 public final class SeafoodItem extends Item {
     /** How many bowl foods stack (Minecraft's stews: one; a sixteen saves the inventory and still gives every bowl back). */
@@ -46,6 +46,9 @@ public final class SeafoodItem extends Item {
     }
 
     static Item.Properties properties(Seafood.Food food) {
+        if (!food.edible()) {
+            return new Item.Properties().m_41487_(Math.max(1, Math.min(64, food.stack())));
+        }
         FoodProperties.Builder builder = new FoodProperties.Builder().m_38760_(food.hunger()).m_38758_(food.saturation());
         if (food.snack()) {
             builder = builder.m_38766_();
@@ -55,7 +58,7 @@ public final class SeafoodItem extends Item {
                 .m_38762_(new MobEffectInstance(MobEffects.f_19612_, HUNGER_TICKS, HUNGER_LEVEL, false, true, true), 1.0F);
         }
         Item.Properties properties = new Item.Properties().m_41489_(builder.m_38767_());
-        return food.bowl() ? properties.m_41487_(BOWLS) : properties;
+        return properties.m_41487_(food.bowl() ? BOWLS : Math.max(1, Math.min(64, food.stack())));
     }
 
     /** Eaten: as any food; a bowl food's bowl back in the hand (the last one) or the inventory (dropped if it is full). */
@@ -88,8 +91,9 @@ public final class SeafoodItem extends Item {
         if (chapter >= 0) {
             lines.add(Component.m_237113_("§7" + Seafood.CHAPTER_TITLES[chapter]));
         }
-        if (Seafood.CATCH.equals(this.food.method())) {
-            lines.add(Component.m_237113_("§8Bites on a fishing line"));
+        String from = Seafood.sourceName(this.food.source());
+        if (from != null) {
+            lines.add(Component.m_237113_("§8" + (Seafood.CATCH.equals(this.food.method()) ? "Dropped by the " : "For the ") + from));
         }
         if (this.food.poison()) {
             lines.add(Component.m_237113_("§cPoisonous raw"));

@@ -39,20 +39,12 @@ public final class CookbookView {
     /** A cell of the dish grid (GUI pixels), and the icon in it. */
     static final int CELL = 22;
     static final int ICON = 18;
-    /** The most lines a recipe's ingredients take (tools/cooking_data.py: six ingredients at most, a repeat one line), the right page made to hold them. */
+    /** The most lines a recipe's ingredients take (six at most, a repeat one line), the right page made to hold them. */
     static final int MOST_LINES = 6;
     /** Minecraft's own foods as the book names them: what each one stands in for. */
-    static final Map<String, String> STANDS_FOR = Map.ofEntries(
-        Map.entry("minecraft:wheat_seeds", "rice"), Map.entry("minecraft:dried_kelp", "nori"), Map.entry("minecraft:kelp", "greens"),
-        Map.entry("minecraft:seagrass", "herbs"), Map.entry("minecraft:apple", "avocado"), Map.entry("minecraft:melon_slice", "mango"),
-        Map.entry("minecraft:glow_berries", "lemon"), Map.entry("minecraft:beetroot", "tomato, chili"),
-        Map.entry("minecraft:brown_mushroom", "miso, soy"), Map.entry("minecraft:honey_bottle", "a glaze"),
-        Map.entry("minecraft:milk_bucket", "cream, cheese"), Map.entry("minecraft:wheat", "flour"), Map.entry("minecraft:sea_pickle", "pickles"),
-        Map.entry("minecraft:sweet_berries", "a sauce"), Map.entry("minecraft:sugar", "the cure"),
-        Map.entry("minecraft:pumpkin_seeds", "sesame"), Map.entry("minecraft:cocoa_beans", "curry spice"),
-        Map.entry("minecraft:iron_nugget", "tin, foil"), Map.entry("minecraft:glass_bottle", "the jar"),
-        Map.entry("minecraft:sunflower", "olive oil"), Map.entry("minecraft:stick", "a skewer"));
-    static final String[] WAYS = {"Caught with a fishing rod", "Crafting table", "Furnace, smoker or campfire", "Smoker or campfire"};
+    /** Minecraft's items a recipe takes as they are (Sea Living's recipes take each item for itself: no stand-ins to explain). */
+    static final Map<String, String> STANDS_FOR = Map.of();
+    static final String[] WAYS = {"Dropped by wildlife", "Crafting table", "Furnace or campfire", "Smoker"};
 
     private CookbookView() {
     }
@@ -454,10 +446,13 @@ public final class CookbookView {
         int icon = f.icon();
         int textDown = (icon - 8) / 2;
         if (Seafood.CATCH.equals(food.method())) {
+            // the animal that drops it: its spawn egg and its name
             int[] line = layout.ingredient(0);
-            c.item("minecraft:fishing_rod", line[0], line[1], icon);
-            c.text(c.fit(catchWord(food.bite()), width - icon - 4), line[0] + icon + 4, line[1] + textDown, INK, false);
-            c.text(c.fit("in any water", width - icon - 4), line[0] + icon + 4, line[1] + textDown + 11, FADED, false);
+            String from = Seafood.sourceName(food.source());
+            c.item(from == null ? "minecraft:bone" : "hexhaki:" + food.source() + "_spawn_egg", line[0], line[1], icon);
+            c.text(c.fit(from == null ? "Hunted in the wild" : "The " + from, width - icon - 4), line[0] + icon + 4, line[1] + textDown, INK,
+                false);
+            c.text(c.fit("drops it when hunted", width - icon - 4), line[0] + icon + 4, line[1] + textDown + 11, FADED, false);
         } else {
             List<Line> lines = lines(food);
             for (int i = 0; i < lines.size(); i++) {
