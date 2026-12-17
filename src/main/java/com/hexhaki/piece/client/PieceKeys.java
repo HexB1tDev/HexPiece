@@ -53,10 +53,11 @@ public final class PieceKeys {
      */
     public static final KeyMapping SECONDARY = new KeyMapping("key.hexpiece.secondary", InputConstants.Type.KEYSYM, 342, CATEGORY);
     /**
-     * The Gates of Control (server/WillGates): the menu of a player whose Conqueror's will is Control. K by default (no key of the game's
-     * own), in the Haki keys' category; rebound in the Controls menu like any other.
+     * The Gates of Control (server/WillGates): the menu of a player whose Conqueror's will is Control. U by default (no key of the game's
+     * own nor of the original's: its Conqueror's Dominion holds K, and two keys on one letter share its presses), in the Haki keys'
+     * category; rebound in the Controls menu like any other (client/KeyLayout moves a K left from before once).
      */
-    public static final KeyMapping WILL_GATES = new KeyMapping("key.hexpiece.will_gates", InputConstants.Type.KEYSYM, 75, "key.categories.hexhaki");
+    public static final KeyMapping WILL_GATES = new KeyMapping("key.hexpiece.will_gates", InputConstants.Type.KEYSYM, 85, "key.categories.hexhaki");
 
     private PieceKeys() {
     }

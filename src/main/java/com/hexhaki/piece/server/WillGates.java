@@ -31,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The Gates of Control: the Will of Control's own power (haki/ConquerorWill.CONTROL), given to every player whose Conqueror's will the
  * questions found to be Control, whatever fruit they ate or never ate. Three gates live in the player's persisted data (kept through
- * death); the gate key (client/PieceKeys.WILL_GATES, K by default) opens the menu (client/GateScreen), its clicks come back as C2SGate
+ * death); the gate key (client/PieceKeys.WILL_GATES, U by default) opens the menu (client/GateScreen), its clicks come back as C2SGate
  * ({@link #act}). Opening one: both seals form at once over {@link GateArt#GATE_FORM} ticks (every client near either end draws its
  * own, client/haki/GateFx, S2CUoFx kinds 460 to 464); then whatever stands on the near one is taken by deep blue flames drawn to its
  * middle, a pillar of them blasts up into the sky, a beam of them falls out of the sky onto the far one, and everything taken stands

@@ -31,6 +31,8 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class KeyLayout {
     static final String MARK = "hexpiece-keys-5.5.2.txt";
+    /** 6.4.9: the gate key moved off K (the original's Conqueror's Dominion's) once per game folder. */
+    static final String GATES_MARK = "hexpiece-keys-6.4.9.txt";
     private static boolean reset;
 
     private KeyLayout() {
@@ -58,8 +60,31 @@ public final class KeyLayout {
         if (!reset) {
             reset = true;
             once(minecraft);
+            gatesOnce(minecraft);
         }
         follow();
+    }
+
+    /**
+     * The gate key on K (its first default, shared with the original's Conqueror's Dominion, which took its presses) moved to its own
+     * default once per game folder; a key chosen by hand is left as it is.
+     */
+    static void gatesOnce(Minecraft minecraft) {
+        try {
+            File mark = new File(minecraft.f_91069_, GATES_MARK);
+            if (mark.exists()) {
+                return;
+            }
+            KeyMapping gates = PieceKeys.WILL_GATES;
+            if ("key.keyboard.k".equals(gates.m_90865_())) {
+                gates.setKeyModifierAndCode(gates.getDefaultKeyModifier(), gates.m_90861_());
+                KeyMapping.m_90854_();
+                minecraft.f_91066_.m_92169_();
+            }
+            Files.writeString(mark.toPath(), "HexPiece 6.4.9 moved the gate key off K once (to U).\n", StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the gate key could not be moved", e);
+        }
     }
 
     /** Every listed key to its default, once per game folder. */

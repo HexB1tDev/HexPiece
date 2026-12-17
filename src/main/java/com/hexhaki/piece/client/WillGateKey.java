@@ -25,6 +25,8 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class WillGateKey {
+    private static boolean wasDown;
+
     private WillGateKey() {
     }
 
@@ -38,6 +40,10 @@ public final class WillGateKey {
         while (PieceKeys.WILL_GATES.m_90859_()) {
             asked = true;
         }
+        // its press read from its held state too: a key shared with another (the original's Dominion on K) gets every hold, not every press
+        boolean down = PieceKeys.WILL_GATES.m_90857_();
+        asked |= down && !wasDown;
+        wasDown = down;
         if (asked && minecraft.f_91074_ != null && minecraft.f_91080_ == null) {
             PieceNetwork.toServer(new C2SGate(C2SGate.MENU, 0, ""));
         }

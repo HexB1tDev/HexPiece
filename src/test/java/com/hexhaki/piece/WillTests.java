@@ -252,8 +252,14 @@ public final class WillTests {
             && !gates.contains("Fruit"), "the gates held by the Will of Control alone, never by a fruit");
         Check.that(!will.contains("FruitData") && !will.contains("Fruit.") && !will.contains("fruit("), "no fruit decides, changes or clears the will");
         String keys = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/PieceKeys.java"));
-        Check.that(keys.contains("\"key.hexpiece.will_gates\", InputConstants.Type.KEYSYM, 75") && keys.contains("event.register(WILL_GATES);"),
-            "the gate key K, registered (rebound in the Controls menu)");
+        Check.that(keys.contains("\"key.hexpiece.will_gates\", InputConstants.Type.KEYSYM, 85") && keys.contains("event.register(WILL_GATES);"),
+            "the gate key U, registered (rebound in the Controls menu): never K, the original's Conqueror's Dominion's, which took its presses");
+        String layout = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/KeyLayout.java"));
+        Check.that(layout.contains("if (\"key.keyboard.k\".equals(gates.m_90865_())) {") && layout.contains("gatesOnce(minecraft);"),
+            "a gate key left on K from before is moved to U once");
+        String press = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/WillGateKey.java"));
+        Check.that(press.contains("asked |= down && !wasDown;"), "its press read from its held state too, so a shared key still opens the gates");
+        Check.that(will.contains("(the gate key, U by default)"), "the Will of Control told its key");
         String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
         Check.that(lang.contains("\"key.hexpiece.will_gates\": \"Gates of Control\""), "the gate key named");
         for (String sound : com.hexhaki.piece.server.WillGates.SOUNDS) {

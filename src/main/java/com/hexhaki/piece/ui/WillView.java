@@ -320,7 +320,7 @@ public final class WillView {
         if (will == ConquerorWill.CONTROL && y + 52 <= top + row) {
             // the Will of Control's own power (server/WillGates)
             c.text("Its own power:", tx, y + 32, PirateUi.INK_SOFT, false);
-            c.wrap("The Gates of Control (the gate key, K by default)", tx, y + 42, tw, titleColour(will, false), 10, 2);
+            c.wrap("The Gates of Control (the gate key, U by default)", tx, y + 42, tw, titleColour(will, false), 10, 2);
         }
         y = top + row + 7;
         c.text("What drives it:", px, y, PirateUi.INK_SOFT, false);

@@ -127,7 +127,7 @@ public final class WillServer {
         player.m_5661_(Component.m_237113_("Your Conqueror's will: " + will.title + "."), false);
         player.m_5661_(Component.m_237113_("What drives it: " + String.join("; ", will.deeds) + "."), false);
         if (will == ConquerorWill.CONTROL) {
-            player.m_5661_(Component.m_237113_("The Will of Control commands the Gates of Control (the gate key, K by default)."), false);
+            player.m_5661_(Component.m_237113_("The Will of Control commands the Gates of Control (the gate key, U by default)."), false);
         }
     }
 
