@@ -25,8 +25,9 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * The secondary preset: while the secondary-preset key is held (client/PieceKeys.SECONDARY: Left Alt by default, any key or mouse button
- * in Controls), the move keys reach the fighting style's moves from the Fruit preset without changing the primary one. With a kit fruit eaten the fruit is always the primary preset (client/CombatMode: R no longer
- * changes it), so this key is the one way to the fighting style. Pure input routing over the shared state style/PresetKeys: the server checks every move as before
+ * in Controls), the move keys reach the kit fruit's moves from the Style preset without changing the primary one. The fighting style is
+ * always the primary preset, whatever fruit is eaten (client/CombatMode: R never changes it), so this key is the one way to a kit
+ * fruit's moves, and letting it go hands the keys back to the style. Pure input routing over the shared state style/PresetKeys: the server checks every move as before
  * (server/StyleServer.secondary for the style's; server/CombatActions for the shared recovery), and no cooldown, energy or recovery is
  * reset by it.
  * <p>

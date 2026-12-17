@@ -380,16 +380,23 @@ public final class BattleTests {
     }
 
     /**
-     * R no longer changes the preset for a kit fruit: the fruit is the primary preset and the style is reached by holding the
-     * secondary-preset key; only the Gomu fruit's Devil Fruit mode (which that key cannot reach) still switches on a tap; holding R
-     * still turns the powers off and on.
+     * The fighting style is always the primary preset, whatever fruit is eaten: a kit fruit's moves are reached by holding the
+     * secondary-preset key and let go back to the style; only the Gomu fruit's Devil Fruit mode (which that key cannot reach) still
+     * switches on a tap of R; holding R still turns the powers off and on.
      */
     static void presetKey() throws Exception {
         String mode = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/CombatMode.java"));
         Check.that(mode.contains("if (styled() && GearClientState.hasFruit) {\n            swap(minecraft);"),
             "a tap of R switches the preset only for the Gomu fruit");
-        Check.that(mode.contains("if (on && FruitClient.owned() && !GearClientState.hasFruit) {\n                set(false);"),
-            "a kit fruit is always the primary preset: a player found in the Style preset is handed back to it");
+        Check.that(!mode.contains("if (on && FruitClient.owned() && !GearClientState.hasFruit) {"),
+            "a kit fruit never takes the primary preset from the style");
+        Check.that(mode.contains("if (!on && !powersOff() && !zoan() && !GearClientState.devilFruitMode() && now(minecraft) > switchingUntil) {\n"
+            + "                set(true);"), "the style is on again by itself, a kit fruit eaten or not");
+        String hand = mode.substring(mode.indexOf("static void handOver("), mode.indexOf("static void armament("));
+        Check.that(!hand.contains("set(false)") && !hand.contains("switchMode"), "a fruit that arrives leaves the style the primary preset");
+        String preset = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/SecondaryPreset.java"));
+        Check.that(preset.contains("return CombatMode.on() != STATE.modifier();") && preset.contains("return !styleNow() || fruitHolds();"),
+            "the secondary-preset key held in the Style preset reaches the fruit; let go, the style again");
         Check.that(mode.contains("new C2SPowers(off)"), "holding R still turns the powers off and on");
         String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
         Check.that(!lang.contains("Change preset: Fruit / Style") && lang.contains("\"key.hexpiece.secondary\""),
