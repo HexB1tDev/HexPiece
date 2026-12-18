@@ -341,6 +341,24 @@ public final class CookingTests {
             pages.add("outfit:" + o.id());
             pages.add("item:" + o.chest());
         }
+        // every animal's five drops on its page at every size (none cut off), its plate where the screen draws the animal, fitted to it
+        for (int[] size : SIZES) {
+            SeaLivingView.Layout al = SeaLivingView.Layout.of(size[0], size[1]);
+            for (com.hexhaki.piece.cooking.SeaBook.Animal a : com.hexhaki.piece.cooking.SeaBook.animals()) {
+                SeaLivingView.State st = new SeaLivingView.State();
+                st.open("animal:" + a.id());
+                Lines ls = new Lines();
+                SeaLivingView.draw(ls, al, st, -50, -50, 0.0);
+                for (com.hexhaki.piece.cooking.SeaBook.Drop d : a.drops()) {
+                    Check.that(st.keysForPreview().contains("open:item:" + d.item()), a.id() + " at " + size[0] + "x" + size[1] + ": its drop "
+                        + d.item() + " on its page");
+                }
+                int[] p = st.plate;
+                Check.that(p != null && p[2] - p[0] >= 20 && p[3] - p[1] >= 30, a.id() + ": its plate for the animal");
+                int scale = a.fit(p[2] - p[0], p[3] - p[1]);
+                Check.that(scale >= 1 && (scale == 1 || a.height() * scale <= (p[3] - p[1]) * 0.83 + 1), a.id() + ": fitted to its plate (" + scale + ")");
+            }
+        }
         Check.that(com.hexhaki.piece.cooking.SeaBook.animals().size() == 41 && com.hexhaki.piece.cooking.SeaBook.outfits().size() == 30
             && com.hexhaki.piece.cooking.SeaBook.recipes().size() == 803, "the book knows the 41 animals, the 30 outfits and the 803 recipes");
         Map<String, Integer> held = Map.of("sl_marine_recruit_cloth", 6, "minecraft:string", 3);

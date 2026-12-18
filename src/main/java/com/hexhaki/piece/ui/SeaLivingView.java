@@ -96,6 +96,10 @@ public final class SeaLivingView {
         public final ArrayDeque<Object[]> history = new ArrayDeque<>();
         public final LinkedHashSet<String> marks = new LinkedHashSet<>();
         public final ArrayDeque<String> recent = new ArrayDeque<>();
+        /** Whether the screen draws the animal itself on its page's plate (the game; the preview tool draws its spawn egg). */
+        public boolean live;
+        /** The animal page's plate this frame ({x0, y0, x1, y1}), or null: where the screen draws the animal. */
+        public int[] plate;
         /** The last frame's clickable regions ({x0, y0, x1, y1} and what each does), for the mouse. */
         final List<int[]> boxes = new ArrayList<>();
         final List<String> keys = new ArrayList<>();
@@ -447,6 +451,7 @@ public final class SeaLivingView {
         String hover = at(s, mx, my);
         s.boxes.clear();
         s.keys.clear();
+        s.plate = null;
         Ctx x = new Ctx(c, s, mx, my, hover, seconds);
         cover(x, l);
         tabs(x, l);
@@ -764,41 +769,62 @@ public final class SeaLivingView {
             return;
         }
         UiCanvas c = x.c();
-        // its picture: its spawn egg in a framed plate
-        int pw = 30;
-        c.fill(r[2] - pw, r[1], r[2], r[1] + pw, PAPER_SHADE);
-        frame(c, r[2] - pw, r[1], r[2], r[1] + pw, GOLD_DARK);
-        c.item("hexhaki:" + a.id() + "_spawn_egg", r[2] - pw + 3, r[1] + 3, 24);
+        // its picture on a framed plate: the animal itself in the game (the screen draws it there), its spawn egg otherwise
+        int pw = Math.min(64, (r[2] - r[0]) / 3);
+        int ph = Math.max(30, Math.min(44, (r[3] - r[1]) / 4));
+        c.fill(r[2] - pw, r[1], r[2], r[1] + ph, PAPER_SHADE);
+        c.gradient(r[2] - pw + 1, r[1] + ph * 2 / 3, r[2] - 1, r[1] + ph - 1, PAPER_SHADE, PAPER_LINE);
+        frame(c, r[2] - pw, r[1], r[2], r[1] + ph, GOLD_DARK);
+        x.s().plate = new int[] {r[2] - pw + 2, r[1] + 2, r[2] - 2, r[1] + ph - 2};
+        if (!x.s().live) {
+            c.item("hexhaki:" + a.id() + "_spawn_egg", r[2] - pw / 2 - 12, r[1] + ph / 2 - 12, 24);
+        }
         int[] t = {r[0], r[1], r[2] - pw - 4, r[3]};
         int y = c.wrap(a.name(), t[0], r[1], t[2] - t[0], COVER, 10, 2);
-        c.text(c.fit(a.temperWords(), t[2] - t[0]), t[0], y, a.temper().equals("hostile") ? RED : FADED, false);
-        y = Math.max(y + 12, r[1] + pw + 3);
+        y = c.wrap(a.temperWords(), t[0], y, t[2] - t[0], a.temper().equals("hostile") ? RED : FADED, 10, 2);
+        y = Math.max(y + 2, r[1] + ph + 3);
         c.fill(r[0], y, r[2], y + 1, GOLD);
         y += 4;
-        y = c.wrap("Lives in " + String.join(", ", a.habitats()).toLowerCase(Locale.ROOT) + (a.sea() ? ", in the water" : "") + ".",
-            r[0], y, r[2] - r[0], INK, 10, 2);
-        String group = a.groupMin() == a.groupMax() ? (a.groupMin() == 1 ? "Seen alone." : "Seen in groups of " + a.groupMin() + ".")
-            : "Seen in groups of " + a.groupMin() + " to " + a.groupMax() + ".";
-        c.text(c.fit(group, r[2] - r[0]), r[0], y, INK, false);
-        y += 14;
+        String group = a.groupMin() == a.groupMax() ? (a.groupMin() == 1 ? "seen alone" : "in groups of " + a.groupMin())
+            : "in groups of " + a.groupMin() + " to " + a.groupMax();
+        y = c.wrap("Lives in " + String.join(", ", a.habitats()).toLowerCase(Locale.ROOT) + (a.sea() ? ", in the water" : "") + "; " + group
+            + ".", r[0], y, r[2] - r[0], INK, 10, 2) + 3;
         c.text("Drops when hunted", r[0], y, RED, false);
         y += 11;
+        // two lines a drop where the page has room for all five, else one line each (the odds at its right), so none is ever cut off
+        boolean roomy = y + a.drops().size() * 19 <= r[3] - 9;
         for (SeaBook.Drop d : a.drops()) {
-            if (y + 18 > r[3] - 9) {
-                break;
-            }
             String key = "item:" + d.item();
             boolean over = x.over("open:" + key);
-            if (over) {
-                c.fill(r[0] - 1, y - 1, r[2], y + 17, HOVER);
+            if (roomy) {
+                if (over) {
+                    c.fill(r[0] - 1, y - 1, r[2], y + 17, HOVER);
+                }
+                c.item("hexhaki:" + d.item(), r[0], y, 16);
+                c.text(c.fit(Seafood.title(d.item()), r[2] - r[0] - 20), r[0] + 19, y, INK, false);
+                c.text(c.fit(d.words(), r[2] - r[0] - 20), r[0] + 19, y + 9, d.sure() ? GREEN : FADED, false);
+                x.hit("open:" + key, r[0] - 1, y - 1, r[2], y + 17);
+                y += 19;
+            } else {
+                if (y + 10 > r[3] - 9) {
+                    break;
+                }
+                if (over) {
+                    c.fill(r[0] - 1, y - 1, r[2], y + 10, HOVER);
+                }
+                String odds = (d.min() == d.max() ? Integer.toString(d.min()) : d.min() + "-" + d.max()) + ", "
+                    + (d.sure() ? "always" : d.chance() + "%");
+                int ow = c.width(odds);
+                c.item("hexhaki:" + d.item(), r[0], y, 9);
+                c.text(c.fit(Seafood.title(d.item()), r[2] - r[0] - 16 - ow), r[0] + 12, y + 1, INK, false);
+                c.text(odds, r[2] - ow, y + 1, d.sure() ? GREEN : FADED, false);
+                x.hit("open:" + key, r[0] - 1, y - 1, r[2], y + 10);
+                y += 11;
             }
-            c.item("hexhaki:" + d.item(), r[0], y, 16);
-            c.text(c.fit(Seafood.title(d.item()), r[2] - r[0] - 20), r[0] + 19, y, INK, false);
-            c.text(c.fit(d.words(), r[2] - r[0] - 20), r[0] + 19, y + 9, d.sure() ? GREEN : FADED, false);
-            x.hit("open:" + key, r[0] - 1, y - 1, r[2], y + 17);
-            y += 19;
         }
-        c.text(c.fit("Looting does not change these rates.", r[2] - r[0]), r[0], r[3] - 8, FADED, false);
+        if (y + 10 <= r[3]) {
+            c.text(c.fit("Looting does not change these rates.", r[2] - r[0]), r[0], r[3] - 8, FADED, false);
+        }
     }
 
     static int have(State s, String item) {

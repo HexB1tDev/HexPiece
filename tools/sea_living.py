@@ -227,11 +227,13 @@ def _short(item):
 def book_rows(cat=None, path=PACK):
     """The book's own table (assets/hexhaki/cooking/book.tsv, read by cooking/SeaBook), tab-separated:
     R recipe, makes, count, station, ticks, grid (shaped: rows split by '/', cells by ',', an empty cell empty) or '-', things (shapeless);
-    M animal (entity id), name, temper, sea (1/0), drops (item:min:max:chance;...), habitats (','), group (min-max), spawn weight;
+    M animal (entity id), name, temper, sea (1/0), drops (item:min:max:chance;...), habitats (','), group (min-max), spawn weight, its
+      model's size (width,height,length in blocks: the book's plate fits the animal to it);
     O outfit, name, cloth, insignia, chest, legs, feet, mantle (1/0);
     N item, name: the names of the items outside the cookbook's table (the Grand Fleet's pieces)."""
     cat = cat or catalog(path)
     import wild_data
+    import animals_bake
     skip = set(legacy_left_out(cat))
     out = []
     with zipfile.ZipFile(path) as z:
@@ -253,8 +255,10 @@ def book_rows(cat=None, path=PACK):
         sid = bare(m["entity"])
         name, sea, _, tags, weight, group = wild_data.SPECIES[sid]
         drops = ";".join(f"{_short(d['item'])}:{d['min']}:{d['max']}:{d['chance']}" for d in m["drops"])
+        lo, hi = animals_bake.bounds(animals_bake.project(sid))
+        size = ",".join(f"{hi[i] - lo[i]:.2f}" for i in range(3))
         out.append("\t".join(["M", sid, m["name"], m["temper"], "1" if sea else "0", drops, ",".join(HABITATS[t] for t in tags),
-                               f"{group[0]}-{group[1]}", str(weight)]))
+                               f"{group[0]}-{group[1]}", str(weight), size]))
     for key, o in cat["outfits"].items():
         out.append("\t".join(["O", key, o["name"], _short(o["cloth"]), _short(o["pin"]), _short(o["slots"]["chest"]),
                                _short(o["slots"]["legs"]), _short(o["slots"]["feet"]), "1" if o["mantle"] else "0"]))

@@ -100,7 +100,62 @@ public final class CookbookScreen extends Screen {
             LEFT.inventory = held(player);
         }
         graphics.m_280509_(0, 0, this.f_96543_, this.f_96544_, 0x90000000);
+        LEFT.live = true;
         SeaLivingView.draw(canvas, this.layout(), LEFT, mouseX, mouseY, (now - this.openedAt) / 1000.0);
+        animal(graphics, canvas, mouseX, mouseY);
+    }
+
+    /** The Field Guide's animal itself on its page's plate, fitted to it, turning after the mouse (its spawn egg if it cannot be drawn). */
+    private void animal(GuiGraphics graphics, GuiCanvas canvas, int mouseX, int mouseY) {
+        int[] p = LEFT.plate;
+        if (p == null || LEFT.entry == null || !LEFT.entry.startsWith("animal:") || LEFT.planning) {
+            return;
+        }
+        com.hexhaki.piece.cooking.SeaBook.Animal a = com.hexhaki.piece.cooking.SeaBook.animal(LEFT.entry.substring(7));
+        if (a == null) {
+            return;
+        }
+        int cx = (p[0] + p[2]) / 2;
+        net.minecraft.world.entity.LivingEntity body = model(a.id());
+        if (body == null) {
+            canvas.item("hexhaki:" + a.id() + "_spawn_egg", cx - 12, (p[1] + p[3]) / 2 - 12, 24);
+            return;
+        }
+        int scale = a.fit(p[2] - p[0], p[3] - p[1]);
+        int feet = p[3] - 3;
+        try {
+            net.minecraft.client.gui.screens.inventory.InventoryScreen.m_274545_(graphics, cx, feet, scale,
+                Math.max(-60.0F, Math.min(60.0F, cx - mouseX)), Math.max(-30.0F, Math.min(30.0F, (p[1] + p[3]) / 2.0F - mouseY)), body);
+        } catch (RuntimeException failure) {
+            MODELS.put(a.id(), null); // drawn as its spawn egg from the next frame on
+        }
+    }
+
+    /** One body of each animal, made once for the book in the world it was made in (never added to it). */
+    private static final Map<String, net.minecraft.world.entity.LivingEntity> MODELS = new HashMap<>();
+    private static Object modelsWorld;
+
+    static net.minecraft.world.entity.LivingEntity model(String id) {
+        Minecraft minecraft = Minecraft.m_91087_();
+        if (modelsWorld != minecraft.f_91073_) {
+            MODELS.clear(); // a new world: no body made for the last one is kept
+            modelsWorld = minecraft.f_91073_;
+        }
+        if (MODELS.containsKey(id)) {
+            return MODELS.get(id);
+        }
+        net.minecraft.world.entity.LivingEntity made = null;
+        if (minecraft.f_91073_ != null) {
+            for (com.hexhaki.piece.wild.WildKind kind : com.hexhaki.piece.wild.WildKind.values()) {
+                if (kind.id.equals(id)) {
+                    net.minecraft.world.entity.Entity e = kind.sea ? com.hexhaki.piece.PieceEntities.WILD_FISH.get(kind).get().m_20615_(minecraft.f_91073_)
+                        : com.hexhaki.piece.PieceEntities.WILD.get(kind).get().m_20615_(minecraft.f_91073_);
+                    made = e instanceof net.minecraft.world.entity.LivingEntity l ? l : null;
+                }
+            }
+        }
+        MODELS.put(id, made);
+        return made;
     }
 
     @Override

@@ -97,7 +97,13 @@ public final class SeaBook {
 
     /** An animal of the wild: its entity id, name, temper (hostile, defensive, passive), whether it lives in the sea, its drops, where it lives. */
     public record Animal(String id, String name, String temper, boolean sea, List<Drop> drops, List<String> habitats, int groupMin, int groupMax,
-                         int weight) {
+                         int weight, double width, double height, double length) {
+        /** How many GUI pixels a block is drawn at for its model to fit a {@code w} by {@code h} plate, seen turned a little from the front. */
+        public int fit(int w, int h) {
+            double across = Math.max(this.width, this.length * 0.45);
+            return (int) Math.max(1.0, Math.min(w * 0.82 / Math.max(0.1, across), h * 0.82 / Math.max(0.1, this.height)));
+        }
+
         /** "Hunts on sight", "Fights back when crowded or hurt", "Flees when hurt". */
         public String temperWords() {
             return switch (this.temper) {
@@ -201,8 +207,10 @@ public final class SeaBook {
             drops.add(new Drop(item, Integer.parseInt(q[n - 3]), Integer.parseInt(q[n - 2]), Integer.parseInt(q[n - 1])));
         }
         String[] group = p[7].split("-");
+        String[] size = p.length > 9 ? p[9].split(",") : new String[] {"1", "1", "1"};
         return new Animal(p[1], p[2], p[3], "1".equals(p[4]), List.copyOf(drops), List.of(p[6].split(",")), Integer.parseInt(group[0]),
-            Integer.parseInt(group[1]), Integer.parseInt(p[8]));
+            Integer.parseInt(group[1]), Integer.parseInt(p[8]), Double.parseDouble(size[0]), Double.parseDouble(size[1]),
+            Double.parseDouble(size[2]));
     }
 
     public static List<Recipe> recipes() {
