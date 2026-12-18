@@ -710,10 +710,12 @@ public final class StyleTests {
         w = com.hexhaki.piece.sixpowers.Geppo.way(1.0, 0.0, 90.0);
         Check.near(w[0], -1.0, 1.0E-9, "forward at yaw 90 is -x");
 
-        Check.near(com.hexhaki.piece.sixpowers.Rankyaku.charge(0), 0.0, 1.0E-9, "no charge at once");
+        Check.near(com.hexhaki.piece.sixpowers.Rankyaku.charge(com.hexhaki.piece.sixpowers.Rankyaku.FLIP), 0.0, 1.0E-9,
+            "no charge through the backflip");
         Check.near(com.hexhaki.piece.sixpowers.Rankyaku.charge(com.hexhaki.piece.sixpowers.Rankyaku.FULL), 1.0, 1.0E-9, "full at FULL");
         double before = -1.0;
-        for (int held = 0; held <= com.hexhaki.piece.sixpowers.Rankyaku.FULL; held += 5) {
+        // nothing through the backflip, then wider and wider from the landing on the hand
+        for (int held = com.hexhaki.piece.sixpowers.Rankyaku.FLIP; held <= com.hexhaki.piece.sixpowers.Rankyaku.FULL; held += 5) {
             double width = com.hexhaki.piece.sixpowers.Rankyaku.width(com.hexhaki.piece.sixpowers.Rankyaku.charge(held), false);
             Check.that(width > before, "the blade grows wider the longer it is held");
             before = width;
@@ -746,22 +748,89 @@ public final class StyleTests {
             com.hexhaki.piece.sixpowers.Geppo.CLIPS[0], com.hexhaki.piece.sixpowers.Geppo.CLIPS[1]}) {
             Check.that(java.nio.file.Files.exists(anims.resolve(clip + ".json")), clip + " is written");
         }
-        // 6.2.2: the charge is a spin in the air: once turned over, upside down (the body's pitch a half turn), its turn stays within half
-        // a turn of the front (so the release's fade never unwinds it) and turns faster the longer it is held; the server and the
-        // fighter's own client hold it up off the ground (server/SixPowers, client/sixpowers/SixFx)
-        boolean upside = true;
-        boolean near = true;
-        for (int t = 8; t <= com.hexhaki.piece.sixpowers.Rankyaku.MOST; t++) {
-            float[][] pose = com.hexhaki.piece.client.npc.StylePoser.sample(com.hexhaki.piece.sixpowers.Rankyaku.CHARGE_CLIP, t + 0.5F);
-            upside &= Math.abs(Math.abs(pose[com.hexhaki.piece.style.StyleRig.BODY][3]) - 180.0F) < 1.0F
-                || Math.abs(Math.abs(pose[com.hexhaki.piece.style.StyleRig.BODY][3]) - (float) Math.PI) < 0.02F;
-            near &= Math.abs(pose[com.hexhaki.piece.style.StyleRig.BODY][4]) <= 180.5F;
+        // 6.6.1: the charge is a backflip onto one hand and a spin on it. Halfway over, the head is behind the hips (a backflip, not a
+        // front flip); from the landing (Rankyaku.FLIP) the right hand stays on its spot on the floor, the lowest of the body with the
+        // head clear of the floor; the body's channels stay within half a turn (so the release's fade never unwinds a pile of turns);
+        // the body's front stays level and comes round as Rankyaku.spin says, faster and faster to a full charge
+        {
+            float[][] mid = com.hexhaki.piece.client.npc.StylePoser.sample(com.hexhaki.piece.sixpowers.Rankyaku.CHARGE_CLIP, 7.0F);
+            Check.that(com.hexhaki.piece.style.StyleRig.head(mid, 0, -4, 0)[2] < com.hexhaki.piece.style.StyleRig.torso(mid, 0, 12, 0)[2] - 0.3,
+                "Storm Leg's charge flips backward: halfway over, the head is behind the hips");
         }
-        Check.that(upside, "Storm Leg's spin is upside down all through");
-        Check.that(near, "Storm Leg's spin turns within half a turn of the front");
+        double[] spot = null;
+        boolean onHand = true;
+        boolean headClear = true;
+        boolean within = true;
+        boolean upright = true;
+        boolean asSpun = true;
+        double heading = Double.NaN;
+        for (int t = com.hexhaki.piece.sixpowers.Rankyaku.FLIP; t <= com.hexhaki.piece.sixpowers.Rankyaku.MOST; t++) {
+            float[][] pose = com.hexhaki.piece.client.npc.StylePoser.sample(com.hexhaki.piece.sixpowers.Rankyaku.CHARGE_CLIP, t);
+            double[] hand = com.hexhaki.piece.style.StyleRig.limb(pose, com.hexhaki.piece.style.StyleRig.RIGHT_ARM, 0.0, 1.0, 0.0);
+            if (spot == null) {
+                spot = hand;
+            }
+            onHand &= Math.hypot(hand[0] - spot[0], hand[2] - spot[2]) < 0.03 && Math.abs(hand[1]) < 0.1;
+            double head = Double.MAX_VALUE;
+            for (int x = -4; x <= 4; x += 8) {
+                for (int y = -8; y <= 0; y += 8) {
+                    for (int z = -4; z <= 4; z += 8) {
+                        head = Math.min(head, com.hexhaki.piece.style.StyleRig.head(pose, x, y, z)[1]);
+                    }
+                }
+            }
+            headClear &= head - hand[1] > 0.05;
+            for (int c = 3; c <= 5; c++) {
+                within &= Math.abs(pose[com.hexhaki.piece.style.StyleRig.BODY][c]) <= 180.5F;
+            }
+            double[] back = com.hexhaki.piece.style.StyleRig.torso(pose, 0, 6, 0);
+            double[] front = com.hexhaki.piece.style.StyleRig.torso(pose, 0, 6, -4);
+            double fx = front[0] - back[0];
+            double fy = front[1] - back[1];
+            double fz = front[2] - back[2];
+            upright &= Math.abs(fy) < 0.03 * Math.sqrt(fx * fx + fy * fy + fz * fz);
+            double now = Math.toDegrees(Math.atan2(fx, fz));
+            if (!Double.isNaN(heading)) {
+                double turned = Math.abs(((now - heading) % 360.0 + 540.0) % 360.0 - 180.0);
+                double want = com.hexhaki.piece.sixpowers.Rankyaku.spin(t) - com.hexhaki.piece.sixpowers.Rankyaku.spin(t - 1);
+                asSpun &= Math.abs(turned - want) < 1.0;
+            }
+            heading = now;
+        }
+        Check.that(onHand, "Storm Leg's spin stays on one hand, on its spot on the floor");
+        Check.that(headClear, "Storm Leg's spin keeps the head off the floor (the hand is the lowest of the body)");
+        Check.that(within, "Storm Leg's spin keeps the body's turn within half a turn of upright");
+        Check.that(upright, "Storm Leg's spin turns the body round the upright (its front stays level)");
+        Check.that(asSpun, "Storm Leg's spin comes round as Rankyaku.spin says, tick by tick");
+        double speedWas = -1.0;
+        boolean faster = true;
+        for (int t = com.hexhaki.piece.sixpowers.Rankyaku.FLIP; t <= com.hexhaki.piece.sixpowers.Rankyaku.MOST; t++) {
+            double speed = com.hexhaki.piece.sixpowers.Rankyaku.spinSpeed(t);
+            faster &= speed >= speedWas;
+            speedWas = speed;
+        }
+        Check.that(faster && com.hexhaki.piece.sixpowers.Rankyaku.spinSpeed(com.hexhaki.piece.sixpowers.Rankyaku.FULL)
+            == com.hexhaki.piece.sixpowers.Rankyaku.SPIN_MOST, "the spin never slows, a blur at a full charge");
+        Check.that(com.hexhaki.piece.sixpowers.Rankyaku.FULL >= 130 && com.hexhaki.piece.sixpowers.Rankyaku.FULL <= 150,
+            "a full charge takes about seven seconds");
+        Check.near(com.hexhaki.piece.sixpowers.Rankyaku.tornado(com.hexhaki.piece.sixpowers.Rankyaku.TORNADO_FROM), 0.0, 1.0E-9,
+            "no tornado before it closes");
+        Check.near(com.hexhaki.piece.sixpowers.Rankyaku.tornado(1.0), 1.0, 1.0E-9, "the whole tornado at a full charge");
+        Check.that(com.hexhaki.piece.sixpowers.Rankyaku.speed(1.0) > com.hexhaki.piece.sixpowers.Rankyaku.speed(0.0)
+            && com.hexhaki.piece.sixpowers.Rankyaku.flight(com.hexhaki.piece.sixpowers.Rankyaku.RANGE, com.hexhaki.piece.sixpowers.Rankyaku.speed(1.0))
+            < com.hexhaki.piece.sixpowers.Rankyaku.flight(com.hexhaki.piece.sixpowers.Rankyaku.RANGE, com.hexhaki.piece.sixpowers.Rankyaku.speed(0.0)),
+            "the blade flies faster the longer it was charged");
+        int wholeTurns = 0;
+        for (long held = 0; held <= com.hexhaki.piece.sixpowers.Rankyaku.MOST; held++) {
+            wholeTurns += com.hexhaki.piece.sixpowers.Rankyaku.turned(held) ? 1 : 0;
+        }
+        Check.that(wholeTurns == (int) (com.hexhaki.piece.sixpowers.Rankyaku.spin(com.hexhaki.piece.sixpowers.Rankyaku.MOST) / 360.0),
+            "a whoosh for each whole turn on the hand");
         String six = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/SixPowers.java"));
-        Check.that(six.contains("Rankyaku.SPRING") && !six.contains("!player.m_20096_()) {\n            forget"),
-            "Storm Leg springs into the air and is not cut short off the ground");
+        Check.that(six.contains("player.m_20096_() ? Math.min(v.f_82480_, 0.0)") && !six.contains("!player.m_20096_()) {\n            forget"),
+            "Storm Leg stays where it stands on the ground (no spring) and is not cut short off the ground");
+        Check.that(six.contains("BlockTags.f_144282_") && six.contains("if (!soft(state, this.level, pos))"),
+            "Storm Leg's blade cuts soft blocks only: a block a pickaxe is the tool for (stone, ores) stops it");
         Check.that(StyleMove.of(FightingStyle.SIX_POWERS, Slot.SPECIAL_A) == StyleMove.SP_BLADE
             && StyleMove.SP_BLADE.display().equals("Storm Leg"), "Z is the charged Storm Leg");
         Check.that(StyleMove.of(FightingStyle.SIX_POWERS, Slot.EXTRA_C) == StyleMove.SP_SPOTTED

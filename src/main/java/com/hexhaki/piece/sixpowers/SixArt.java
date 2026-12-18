@@ -93,14 +93,20 @@ public final class SixArt {
 
     // ------------------------------------------------------------------------------------------------------ Storm Leg's charge
 
-    /**
-     * The wind round the spin in the air, the feet at (x, y, z), while Storm Leg is charged ({@code charge} 0 to 1), {@code time} in
-     * ticks: crescents of air whipped round the body at the height of the spinning legs, turning with them, more, wider and brighter as
-     * it charges; blades of air flung off them, flying out and fading; the blur of the legs; at a full charge a ring of air pulsing out.
-     */
-    /** The lowest and highest the breakdance's wind is whipped round (blocks over the feet). */
+    /** The lowest and highest the spin's wind is whipped round (blocks over the feet). */
     public static final double WIND_LEAST = 0.5;
     public static final double WIND_MOST = 2.4;
+    /** The white tornado, whole: how tall it stands over the hand, and how wide it is round at its foot and at its top (blocks). */
+    public static final double TWISTER_TALL = 3.1;
+    public static final double TWISTER_LOW = 0.3;
+    public static final double TWISTER_HIGH = 1.35;
+
+    /**
+     * The wind round Storm Leg's spin, the feet at (x, y, z), while it is charged ({@code charge} 0 to 1), {@code time} in ticks:
+     * crescents of air whipped round the body at the height of the spinning legs, turning with them, more, wider and brighter as it
+     * charges; blades of air flung off them, flying out and fading; the blur of the legs; from seven tenths of the charge the wind
+     * closes round the body into a small white tornado ({@link #tornado}), whole at a full charge, with a ring of air pulsing out.
+     */
 
     public static void charge(FireMesh.Sink sink, double x, double y, double z, double charge, double time, boolean haki, int seed) {
         charge(sink, x, y, z, charge, time, haki, seed, 0.9);
@@ -116,16 +122,19 @@ public final class SixArt {
         double c = clamp(charge);
         double lift = Math.max(WIND_LEAST, Math.min(WIND_MOST, legs));
         int arcs = 2 + (int) Math.round(3.0 * c);
-        // turning with the legs: the clip's own turn (16 degrees a tick, up to 66 at the end of the hold)
-        double t = Math.max(0.0, time - 7.0);
-        double spin = Math.toRadians(16.0 * t + 50.0 * t * t * t / (3.0 * 197.0 * 197.0));
+        // turning with the legs: the clip's own turn on the hand (Rankyaku.spin)
+        double spin = Math.toRadians(Rankyaku.spin(time));
+        double twister = Rankyaku.tornado(c);
+        tornado(sink, x, y, z, twister, time, spin, haki, seed);
+        // the loose wind gives way to the tornado as it closes
+        double loose = 1.0 - 0.9 * twister;
         int body = haki ? STEEL : AIR;
         for (int k = 0; k < arcs; k++) {
             double r = 0.95 + 0.9 * c + 0.28 * k;
             double h = y + lift + 0.2 * (k - 1) + 0.08 * Math.sin(time * 0.4 + k);
             double start = -(spin + k * 2.1 + rnd(seed, k) * 0.6);
             double sweep = -(1.6 + 0.9 * c);
-            double a = (0.3 + 0.35 * c) * (1.0 - 0.12 * k);
+            double a = (0.3 + 0.35 * c) * (1.0 - 0.12 * k) * loose;
             FireMesh.arc(sink, x, h, z, 0, 1, 0, r, 0.16 + 0.22 * c, start, sweep, 0.12, EDGE, a);
             FireMesh.arc(sink, x, h - 0.03, z, 0, 1, 0, r - 0.05, 0.36 + 0.4 * c, start + 0.12, sweep * 0.9, 0.1, body, a * 0.55);
         }
@@ -139,11 +148,130 @@ public final class SixArt {
                 (0.55 + 0.3 * c) * (1.0 - ph));
         }
         // the blur of the legs: a pale disc of moving air where they turn, denser as they speed up
-        FireMesh.ring(sink, x, y + lift, z, 0, 1, 0, 0.55 + 0.35 * c, 0.9, 0.0, haki ? STEEL_HAZE : HAZE, 0.12 + 0.25 * c);
+        FireMesh.ring(sink, x, y + lift, z, 0, 1, 0, 0.55 + 0.35 * c, 0.9, 0.0, haki ? STEEL_HAZE : HAZE, (0.12 + 0.25 * c) * loose);
         if (c >= 0.999) {
             double pulse = (time % 10.0) / 10.0;
-            FireMesh.ring(sink, x, y + lift, z, 0, 1, 0, 1.4 + 2.2 * pulse, 0.3, 0.12, haki ? STEEL_HAZE : EDGE, 0.4 * (1.0 - pulse));
+            // a ring of air pulsing out of the tornado's middle
+            FireMesh.ring(sink, x, y + TWISTER_TALL * 0.45, z, 0, 1, 0, twisterRadius(0.45, 1.0) + 2.0 * pulse, 0.3, 0.12,
+                haki ? STEEL_HAZE : EDGE, 0.35 * (1.0 - pulse));
         }
+    }
+
+    /**
+     * 6.6.1: Storm Leg spun to its height, the user a small white tornado on its hand: its foot at (x, y, z), {@code amount} of it
+     * (Rankyaku.tornado: 0 none, 1 whole), {@code time} ticks into the charge, the body turned {@code spin} radians. A funnel of pale
+     * wind, narrow at the hand and wide over the legs, its top swaying round; a soft white body of air inside it that all but hides
+     * the spinning user when whole; white bands wound up it turning with the body; streaks whipped round it; dust lifted off its foot
+     * and carried round. With Armament Haki on the air is tinged steel.
+     */
+    public static void tornado(FireMesh.Sink sink, double x, double y, double z, double amount, double time, double spin, boolean haki,
+                               int seed) {
+        double k = clamp(amount);
+        if (k <= 0.0) {
+            return;
+        }
+        double tall = TWISTER_TALL * (0.6 + 0.4 * k);
+        double sway = 0.16 * k;
+        int air = haki ? STEEL_HAZE : AIR;
+        int haze = haki ? STEEL_HAZE : HAZE;
+        // the funnel in short stacked rings of air, each a little wider and swung a little further round than the one below it, soft
+        // at its foot and thinning away to nothing at its top (no hard rim)
+        int rings = 10;
+        double px = x;
+        double py = y;
+        double pz = z;
+        double pr = twisterRadius(0.0, k);
+        for (int i = 1; i <= rings; i++) {
+            double f = i / (double) rings;
+            double cx = x + sway * f * f * Math.cos(time * 0.23 + seed);
+            double cz = z + sway * f * f * Math.sin(time * 0.19 + seed);
+            double cy = y + tall * f;
+            double cr = twisterRadius(f, k);
+            double body = Math.pow(Math.sin(Math.PI * Math.pow(f - 0.5 / rings, 0.75)), 0.7);
+            FireMesh.tube(sink, px, py, pz, cx, cy, cz, pr * 0.78, cr * 0.78, air, EDGE, EDGE, 0.35, (0.08 + 0.32 * k * k) * body, 0.3,
+                time * 1.4, seed + i);
+            FireMesh.tube(sink, px, py, pz, cx, cy, cz, pr * 1.02, cr * 1.02, haze, air, EDGE, 0.3, (0.05 + 0.08 * k) * body, 0.4,
+                time * 1.8, seed + 20 + i);
+            px = cx;
+            py = cy;
+            pz = cz;
+            pr = cr;
+        }
+        // soft puffs of wind wound round it and carried up it, turning with the body: the blur of the air spun round
+        int puffs = 5 + (int) Math.round(6.0 * k);
+        for (int i = 0; i < puffs; i++) {
+            double f = (i * 0.6180339 + time * 0.03) % 1.0;
+            double a = -spin * 0.9 - f * 7.0 - i * 2.39;
+            double r = twisterRadius(f, k) * (0.85 + 0.2 * rnd(seed, 80 + i));
+            double cx = x + sway * f * f * Math.cos(time * 0.23 + seed);
+            double cz = z + sway * f * f * Math.sin(time * 0.19 + seed);
+            double fade = Math.sin(Math.PI * f);
+            FireMesh.shell(sink, cx + Math.cos(a) * r, y + tall * f, cz + Math.sin(a) * r, (0.3 + 0.5 * f) * (0.7 + 0.3 * k), air,
+                (0.1 + 0.14 * k) * k * fade, 0.05 * k * fade);
+        }
+        // white bands wound up the funnel, turning with the body
+        int bands = 6;
+        int steps = 20;
+        for (int b = 0; b < bands; b++) {
+            double pix = 0;
+            double piy = 0;
+            double piz = 0;
+            double pox = 0;
+            double poy = 0;
+            double poz = 0;
+            for (int i = 0; i <= steps; i++) {
+                double f = i / (double) steps;
+                double h = tall * f;
+                double a = -spin - h * 1.5 - b * Math.PI * 2.0 / bands;
+                double r = twisterRadius(f, k) * (1.0 + 0.06 * Math.sin(time * 0.5 + b));
+                double cx = x + sway * f * f * Math.cos(time * 0.23 + seed);
+                double cz = z + sway * f * f * Math.sin(time * 0.19 + seed);
+                double band = 0.2 + 0.35 * f;
+                double ix = cx + Math.cos(a) * r;
+                double iy = y + h;
+                double iz = cz + Math.sin(a) * r;
+                double ox = cx + Math.cos(a + 0.3) * r * 1.03;
+                double oy = y + h + band;
+                double oz = cz + Math.sin(a + 0.3) * r * 1.03;
+                if (i > 0) {
+                    double fade = Math.sin(Math.PI * f);
+                    int edge = FireMesh.argb(0.0, EDGE);
+                    int mid = FireMesh.argb((0.35 + 0.4 * k) * k * fade, b % 2 == 0 ? EDGE : air);
+                    FireMesh.quad(sink, pix, piy, piz, mid, pox, poy, poz, edge, ox, oy, oz, edge, ix, iy, iz, mid);
+                }
+                pix = ix;
+                piy = iy;
+                piz = iz;
+                pox = ox;
+                poy = oy;
+                poz = oz;
+            }
+        }
+        // thin crescents of wind whipped round it, hugging the funnel
+        int streaks = 5 + (int) Math.round(9.0 * k);
+        for (int i = 0; i < streaks; i++) {
+            double f = 0.1 + 0.82 * ((i * 0.6180339 + time * 0.05) % 1.0);
+            double a = -spin * 1.1 - i * 2.4 - f * 4.0;
+            double r = twisterRadius(f, k) * (1.1 + 0.1 * rnd(seed, 40 + i));
+            double cx = x + sway * f * f * Math.cos(time * 0.23 + seed);
+            double cz = z + sway * f * f * Math.sin(time * 0.19 + seed);
+            FireMesh.arc(sink, cx, y + tall * f, cz, 0, 1, 0, r, 0.05 + 0.04 * k, a, -(0.9 + 0.6 * k), 0.12, EDGE,
+                (0.4 + 0.35 * k) * k * Math.sin(Math.PI * f));
+        }
+        // dust lifted off its foot and carried round and up it, held close round the hand
+        for (int i = 0; i < 4; i++) {
+            double f = (time * 0.035 + i / 4.0) % 1.0;
+            double a = -spin * 0.8 - i * 2.1;
+            double r = TWISTER_LOW + 0.55 * f + 0.15 * rnd(seed, 60 + i);
+            FireMesh.shell(sink, x + Math.cos(a) * r, y + 0.1 + 0.9 * f, z + Math.sin(a) * r, (0.16 + 0.2 * (1.0 - f)) * (0.6 + 0.4 * k),
+                0xD8D2C4, 0.28 * k * (1.0 - f), 0.12 * k * (1.0 - f));
+        }
+        FireMesh.ring(sink, x, y + 0.04, z, 0, 1, 0, 0.45 + 0.35 * k, 0.55, 0.16, 0xE4DED2, 0.22 * k);
+    }
+
+    /** The white tornado's radius {@code f} of the way up it, at {@code amount} of it: narrow at the hand, opening out over the legs. */
+    static double twisterRadius(double f, double amount) {
+        return (TWISTER_LOW + (TWISTER_HIGH - TWISTER_LOW) * Math.pow(clamp(f), 1.4)) * (0.6 + 0.4 * clamp(amount));
     }
 
     // ------------------------------------------------------------------------------------------------------ Storm Leg's blade

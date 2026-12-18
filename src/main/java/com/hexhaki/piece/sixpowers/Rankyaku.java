@@ -14,25 +14,38 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Six Powers' Storm Leg (Rankyaku), charged: while its key is held the user breakdances, spinning low on the hands with the legs swept
- * round, and the blade of cut air to come grows wider the longer it is held ({@link #charge}); let go, one sweep of the leg throws it.
- * With Armament Haki on it is bigger and harder ({@link #HAKI}). It flies straight along the look and cuts through what it meets:
- * blocks along its path are cut away and grow back in time, bodies are cut and thrown. Pure numbers (server/SixPowers flies it,
- * sixpowers/SixArt draws it).
+ * Six Powers' Storm Leg (Rankyaku), charged. 6.6.1: while its key is held the user backflips and lands upside down on one arm, the
+ * whole body lifted on that hand, and spins round on it, gaining speed all the while ({@link #spin}); held {@link #FULL} ticks (seven
+ * seconds), the spin is a blur and the user a small white tornado ({@link #tornado}). The blade of cut air to come grows wider and
+ * harder the longer it is held ({@link #charge}); let go, one sweep of the leg throws it, and it flies the faster the longer it was
+ * charged ({@link #speed}). With Armament Haki on it is bigger and harder ({@link #HAKI}). It flies straight along the look and cuts
+ * through soft blocks only (wood, dirt, gravel, grass, sand, leaves: whatever a pickaxe is not the tool for), which grow back in time;
+ * stone and ores stop it. Bodies are cut and thrown. Pure numbers (server/SixPowers flies it, sixpowers/SixArt draws it).
  */
 public final class Rankyaku {
     private Rankyaku() {
     }
 
-    /** Ticks to a full charge, and the longest it can be held (then it goes by itself). */
-    public static final int FULL = 60;
-    public static final int MOST = 200;
+    /**
+     * Ticks the backflip takes to land on the hand, ticks to a full charge (the tornado), and the longest it can be held (then it goes
+     * by itself).
+     */
+    public static final int FLIP = 12;
+    public static final int FULL = 140;
+    public static final int MOST = 240;
+    /** The spin's speed on the hand (degrees a tick): slow as it lands, a blur at a full charge. */
+    public static final double SPIN_LEAST = 8.0;
+    public static final double SPIN_MOST = 72.0;
+    /** The share of the charge past which the wind closes round the body into the tornado. */
+    public static final double TORNADO_FROM = 0.7;
     /** The blade's span across, uncharged and fully charged (blocks), and the share it grows by with Armament Haki on. */
     public static final double WIDTH_LEAST = 2.5;
     public static final double WIDTH_MOST = 9.0;
     public static final double HAKI = 1.5;
-    /** How fast it flies (blocks a tick) and how far. */
+    /** How fast it flies (blocks a tick), uncharged and fully charged, and how far. */
     public static final double SPEED = 2.2;
+    public static final double SPEED_LEAST = 1.6;
+    public static final double SPEED_MOST = 4.4;
     public static final double RANGE = 36.0;
     /** Its damage, uncharged and fully charged; with Armament Haki on, this much more. */
     public static final float DAMAGE_LEAST = 8.0F;
@@ -65,10 +78,12 @@ public final class Rankyaku {
     public static final double OPEN = 4.0;
     /** Ticks after it is cut that a block grows back (server/Craters' own wait plus this). */
     public static final long REGROW = 400L;
-    /** The clips: the breakdance held, and the sweep of the leg. */
+    /** The clips: the backflip and the spin on one hand held, and the sweep of the leg. */
     public static final String CHARGE_CLIP = "style_six_powers_rankyaku_charge";
-    /** The spin's spring off the ground (blocks a tick up), how long it rises before it hangs (ticks), how fast it sinks at most. */
-    public static final double SPRING = 0.62;
+    /**
+     * Charged in the air (no ground under the hand): how long (ticks) before its own client holds it on the air, its hand set on the air
+     * itself, and how fast it sinks there at most (blocks a tick).
+     */
     public static final int SPRING_TICKS = 7;
     public static final double SINK = 0.02;
     public static final String RELEASE_CLIP = "style_six_powers_rankyaku";
@@ -77,10 +92,41 @@ public final class Rankyaku {
         return v < 0.0 ? 0.0 : v > 1.0 ? 1.0 : v;
     }
 
-    /** How charged it is after being held {@code held} ticks (0 to 1, easing out: quick at first). */
+    /** How charged it is after being held {@code held} ticks (0 to 1): nothing through the backflip, then steadily to a full charge. */
     public static double charge(long held) {
-        double u = clamp(held / (double) FULL);
-        return 1.0 - (1.0 - u) * (1.0 - u);
+        return clamp((held - FLIP) / (double) (FULL - FLIP));
+    }
+
+    /** How fast the body spins on its hand {@code held} ticks in (degrees a tick): faster and faster to a full charge. */
+    public static double spinSpeed(double held) {
+        double u = clamp((held - FLIP) / (FULL - FLIP));
+        return SPIN_LEAST + (SPIN_MOST - SPIN_LEAST) * u * u;
+    }
+
+    /** How far the body has turned on its hand {@code held} ticks in (degrees): the spin's speed summed from its landing. */
+    public static double spin(double held) {
+        double t = Math.max(0.0, held - FLIP);
+        double span = FULL - FLIP;
+        if (t <= span) {
+            return SPIN_LEAST * t + (SPIN_MOST - SPIN_LEAST) * t * t * t / (3.0 * span * span);
+        }
+        return SPIN_LEAST * span + (SPIN_MOST - SPIN_LEAST) * span / 3.0 + SPIN_MOST * (t - span);
+    }
+
+    /** Whether the body comes round a whole turn on its hand on the tick {@code held} ticks in (a whoosh of air each time). */
+    public static boolean turned(long held) {
+        return held > FLIP && (int) (spin(held) / 360.0) > (int) (spin(held - 1) / 360.0);
+    }
+
+    /** How much of the tornado there is at a charge (0 to 1): none until {@link #TORNADO_FROM}, whole at a full charge. */
+    public static double tornado(double charge) {
+        double u = clamp((charge - TORNADO_FROM) / (1.0 - TORNADO_FROM));
+        return u * u * (3.0 - 2.0 * u);
+    }
+
+    /** How fast a blade thrown at {@code charge} flies (blocks a tick). */
+    public static double speed(double charge) {
+        return SPEED_LEAST + (SPEED_MOST - SPEED_LEAST) * clamp(charge);
     }
 
     /** The blade's span across. */
@@ -93,9 +139,14 @@ public final class Rankyaku {
         return haki ? d * HAKI_DAMAGE : d;
     }
 
-    /** The ticks it flies to reach {@code distance}. */
+    /** The ticks it flies to reach {@code distance} at {@code SPEED}. */
     public static int flight(double distance) {
-        return Math.max(1, (int) Math.ceil(distance / SPEED));
+        return flight(distance, SPEED);
+    }
+
+    /** The ticks it flies to reach {@code distance} at {@code speed} blocks a tick. */
+    public static int flight(double distance, double speed) {
+        return Math.max(1, (int) Math.ceil(distance / speed));
     }
 
     public static int cooldown(double charge) {

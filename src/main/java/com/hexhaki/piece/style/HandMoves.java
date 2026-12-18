@@ -214,6 +214,12 @@ public final class HandMoves {
         {12, 0, 0, 0, 0, 0, 0}};
     static final double[][] LOW = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.06, -0.04, 0.03, -9, -4, -6}};
     /**
+     * 6.6.1, Storm Leg charged: the hand dipped with the crouch (3), flung up overhead with the backflip (6), brought over (9) and
+     * thrust down to the ground to take the body's weight (11), held there trembling under it while the body spins.
+     */
+    static final double[][] STORM_HAND = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.04, -0.06, 0.06, -10, 0, 0}, {6, 0.04, 0.3, -0.02, 45, 0, 0},
+        {9, 0.06, 0.12, -0.04, 15, -4, -4}, {11, 0.05, -0.1, 0.0, -17, -6, -8}, {14, 0.05, -0.09, 0.0, -16, -6, -8}};
+    /**
      * The air step (tools/style_anims.py air_step, the Six Powers' and Black Leg's): Moon Walk's arms swung down (1) then thrown up
      * overhead with the stamp (3), held through it and brought down into the float (14).
      */
@@ -336,7 +342,7 @@ public final class HandMoves {
             case "style_six_powers_paper" -> new Move(PAPER, 0);
             case "style_six_powers_king" -> new Move(KING, 0);
             case "style_six_powers_spotted" -> new Move(SPOTTED, 0);
-            case "style_six_powers_rankyaku_charge" -> new Move(LOW, 0);
+            case "style_six_powers_rankyaku_charge" -> new Move(STORM_HAND, 0.9);
             case "style_six_powers_rankyaku" -> new Move(SWEEP_LEG, 0);
             case "style_six_powers_geppo", "style_six_powers_geppo_l" -> new Move(MOON, 0);
             // Black Leg (its tracks above)

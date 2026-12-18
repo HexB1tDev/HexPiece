@@ -44,7 +44,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class SixPowers {
     /** A step off the air: x, y, z the feet, bx the step (0 the first). */
     public static final int GEPPO = 680;
-    /** The breakdance: bx 1 begun (x, y, z the feet, ticks its longest), 0 ended (by the charge reached, -1 cut short). */
+    /** Storm Leg's charge: bx 1 begun (x, y, z the feet, ticks its longest), 0 ended (by the charge reached, -1 cut short). */
     public static final int CHARGE = 681;
     /** The blade thrown: id its seed, x, y, z where it leaves, a its flight (unit), bx its charge, size its span, ticks its flight. */
     public static final int BLADE = 682;
@@ -88,7 +88,7 @@ public final class SixPowers {
         return player.m_9236_().m_46467_();
     }
 
-    /** True while the fighter breakdances or sweeps the leg: no other move of the style starts then. */
+    /** True while the fighter spins on Storm Leg's charge or sweeps the leg: no other move of the style starts then. */
     public static boolean busy(ServerPlayer player) {
         State s = STATES.get(player.m_20148_());
         return s != null && (s.chargeSince >= 0 || now(player) < s.busyUntil);
@@ -108,9 +108,10 @@ public final class SixPowers {
             return;
         }
         s.chargeSince = now;
-        // sprung up off the ground (or caught where it is in the air) to spin upside down: held up there while the key is (tick())
+        // 6.6.1: on the ground it backflips onto one hand where it stands (its clip lifts the body; the body itself stays put); in the
+        // air it is caught where it is, its hand on the air, and held up there while the key is (tick(), client/sixpowers/SixFx)
         Vec3 v = player.m_20184_();
-        player.m_20334_(v.f_82479_ * 0.3, player.m_20096_() ? Rankyaku.SPRING : Math.max(v.f_82480_, 0.25), v.f_82481_ * 0.3);
+        player.m_20334_(v.f_82479_ * 0.3, player.m_20096_() ? Math.min(v.f_82480_, 0.0) : Math.max(v.f_82480_, 0.25), v.f_82481_ * 0.3);
         player.f_19864_ = true;
         FruitUtil.animate(player, Rankyaku.CHARGE_CLIP, 2);
         Vec3 feet = player.m_20182_();
@@ -158,13 +159,14 @@ public final class SixPowers {
         Vec3 look = player.m_20154_();
         Vec3 from = player.m_20182_().m_82520_(0, Rankyaku.LAUNCH, 0).m_82549_(look.m_82490_(1.0));
         double width = Rankyaku.width(charge, haki);
-        int flight = Rankyaku.flight(Rankyaku.RANGE);
+        double speed = Rankyaku.speed(charge);
+        int flight = Rankyaku.flight(Rankyaku.RANGE, speed);
         int seed = ++seeds;
         ItoMoves.fx(player, BLADE, seed, from, look, charge, 0, width, flight);
         ItoMoves.sound(player, from, FightSounds.AIR_BLADE, 0.9F + 0.5F * (float) charge, 1.05F - 0.15F * (float) charge);
         ItoMoves.lightning(player, from); // the Conqueror's lightning off the sweeping leg (Conqueror's Haki and Ryou on)
         int cuts = (int) Math.round(CUTS_LEAST + CUTS_MORE * charge);
-        LIVE.add(new Blade(level, player, from, look, width, Rankyaku.damage(charge, haki), flight, cuts, seed, now(player)));
+        LIVE.add(new Blade(level, player, from, look, width, Rankyaku.damage(charge, haki), speed, flight, cuts, seed, now(player)));
     }
 
     // ------------------------------------------------------------------------------------------------------ Moon Walk
@@ -219,6 +221,8 @@ public final class SixPowers {
         final int flight;
         final int seed;
         final long born;
+        /** How fast it flies (blocks a tick: the longer the charge, the faster: Rankyaku.speed). */
+        final double speed;
         final Set<Integer> struck = new HashSet<>();
         final Set<Long> cut = new HashSet<>();
         int cuts;
@@ -226,8 +230,10 @@ public final class SixPowers {
         final ClashFlights.Flight clash;
         float left = 1.0F;
 
-        Blade(ServerLevel level, ServerPlayer owner, Vec3 from, Vec3 d, double width, float damage, int flight, int cuts, int seed, long born) {
+        Blade(ServerLevel level, ServerPlayer owner, Vec3 from, Vec3 d, double width, float damage, double speed, int flight, int cuts, int seed,
+              long born) {
             this.level = level;
+            this.speed = speed;
             this.owner = owner;
             this.from = from;
             this.d = d;
@@ -239,8 +245,8 @@ public final class SixPowers {
             this.seed = seed;
             this.born = born;
             this.clash = ClashFlights.shot(owner, true, null, com.hexhaki.piece.clash.ClashRules.Kind.BLADE,
-                com.hexhaki.piece.clash.Attack.Look.AIR, Rankyaku.SPEED * flight, Math.min(1.8, 0.35 * width), 0.0, damage, false, from,
-                d.m_82490_(Rankyaku.SPEED), 0.0);
+                com.hexhaki.piece.clash.Attack.Look.AIR, speed * flight, Math.min(1.8, 0.35 * width), 0.0, damage, false, from,
+                d.m_82490_(speed), 0.0);
         }
 
         @Override
@@ -255,9 +261,9 @@ public final class SixPowers {
                 return true;
             }
             long age = now - this.born;
-            Vec3 at = this.from.m_82549_(this.d.m_82490_(Rankyaku.SPEED * age));
+            Vec3 at = this.from.m_82549_(this.d.m_82490_(this.speed * age));
             double w = this.width * Rankyaku.open(age + 0.5);
-            ClashFlights.Met met = ClashFlights.sweep(this.clash, at, at.m_82549_(this.d.m_82490_(Rankyaku.SPEED)));
+            ClashFlights.Met met = ClashFlights.sweep(this.clash, at, at.m_82549_(this.d.m_82490_(this.speed)));
             if (met != null && met.stopped()) {
                 // met and spent in the clash: it breaks up where they met, harming no one
                 ItoMoves.fx(this.owner, BLADE_END, this.seed, met.at(), this.d, 0, 0, 0, 0);
@@ -282,17 +288,20 @@ public final class SixPowers {
             return false;
         }
 
-        /** Cuts the blocks the blade's body sweeps through this tick (from {@code at} one tick's flight on); true once it is spent. */
+        /**
+         * Cuts the soft blocks the blade's body sweeps through this tick (from {@code at} one tick's flight on): wood, dirt, gravel,
+         * grass and the like ({@link #soft}). Stone, ores and whatever else a pickaxe is the tool for stop it where it meets them, as
+         * does a block nothing breaks. True once it is spent.
+         */
         boolean cutBlocks(Vec3 at, double w) {
-            if (!IronFist.griefing(this.level)) {
-                return false;
-            }
             double[] f = this.frame;
             List<double[]> body = Rankyaku.body(w, 0.6);
-            int sub = (int) Math.ceil(Rankyaku.SPEED / 0.5);
+            int sub = (int) Math.ceil(this.speed / 0.5);
             List<int[]> cells = new ArrayList<>();
-            for (int k = 0; k < sub && cells.size() < this.cuts; k++) {
-                double run = Rankyaku.SPEED * k / sub;
+            boolean griefing = IronFist.griefing(this.level);
+            boolean stopped = false;
+            for (int k = 0; k < sub && cells.size() < this.cuts && !stopped; k++) {
+                double run = this.speed * k / sub;
                 double cx = at.f_82479_ + this.d.f_82479_ * run;
                 double cy = at.f_82480_ + this.d.f_82480_ * run;
                 double cz = at.f_82481_ + this.d.f_82481_ * run;
@@ -303,7 +312,16 @@ public final class SixPowers {
                     if (!this.cut.add(((long) x & 0x3FFFFFFL) << 38 | ((long) y & 0xFFFL) << 26 | (long) z & 0x3FFFFFFL)) {
                         continue;
                     }
-                    if (!this.level.m_8055_(new BlockPos(x, y, z)).m_60795_()) {
+                    BlockPos pos = new BlockPos(x, y, z);
+                    net.minecraft.world.level.block.state.BlockState state = this.level.m_8055_(pos);
+                    if (state.m_60795_() || state.m_60812_(this.level, pos).m_83281_()) {
+                        continue; // air, and what has nothing to meet (grass, flowers, water): flown through
+                    }
+                    if (!soft(state, this.level, pos)) {
+                        stopped = true; // stone or ore: it breaks up on it
+                        break;
+                    }
+                    if (griefing) {
                         cells.add(new int[] {x, y, z, 0});
                         if (cells.size() >= this.cuts) {
                             break;
@@ -315,7 +333,7 @@ public final class SixPowers {
                 this.cuts -= cells.size();
                 IronFist.dig(this.level, this.owner, cells, 0.0, Craters.REPAIR + Rankyaku.REGROW, 6);
             }
-            return this.cuts <= 0;
+            return stopped || this.cuts <= 0;
         }
 
         /** Cuts every body whose middle the blade's face passes this tick (each once). */
@@ -324,8 +342,8 @@ public final class SixPowers {
             double nx = f[1] * this.d.f_82481_ - f[2] * this.d.f_82480_;
             double ny = f[2] * this.d.f_82479_ - f[0] * this.d.f_82481_;
             double nz = f[0] * this.d.f_82480_ - f[1] * this.d.f_82479_;
-            Vec3 mid = at.m_82549_(this.d.m_82490_(Rankyaku.SPEED * 0.5));
-            for (LivingEntity body : PikaMoves.foes(this.owner, mid, w * 0.5 + Rankyaku.SPEED + 2.0)) {
+            Vec3 mid = at.m_82549_(this.d.m_82490_(this.speed * 0.5));
+            for (LivingEntity body : PikaMoves.foes(this.owner, mid, w * 0.5 + this.speed + 2.0)) {
                 if (this.struck.contains(body.m_19879_())) {
                     continue;
                 }
@@ -335,7 +353,7 @@ public final class SixPowers {
                 double across = Math.abs(rel.f_82479_ * f[0] + rel.f_82480_ * f[1] + rel.f_82481_ * f[2]);
                 double off = Math.abs(rel.f_82479_ * nx + rel.f_82480_ * ny + rel.f_82481_ * nz);
                 double reach = body.m_20205_() * 0.5;
-                if (along < -Rankyaku.moon(0, w) - REACH_EDGE || along > Rankyaku.SPEED + Rankyaku.lead(0, w) + REACH_EDGE
+                if (along < -Rankyaku.moon(0, w) - REACH_EDGE || along > this.speed + Rankyaku.lead(0, w) + REACH_EDGE
                     || across > w * 0.5 + reach + REACH_EDGE || off > body.m_20206_() * 0.5 + REACH_FACE) {
                     continue;
                 }
@@ -347,6 +365,14 @@ public final class SixPowers {
                 }
             }
         }
+    }
+
+    /**
+     * 6.6.1: whether Storm Leg's blade cuts through a block: wood, dirt, gravel, grass, sand, leaves and the like; never what a pickaxe
+     * is the tool for (stone, ores, bricks, metal) or what nothing breaks.
+     */
+    static boolean soft(net.minecraft.world.level.block.state.BlockState state, ServerLevel level, BlockPos pos) {
+        return !state.m_204336_(net.minecraft.tags.BlockTags.f_144282_) && state.m_60800_(level, pos) >= 0.0F;
     }
 
     // ------------------------------------------------------------------------------------------------------ the tick
@@ -379,8 +405,20 @@ public final class SixPowers {
         player.f_19789_ = 0.0F;
         if (now - s.chargeSince >= Rankyaku.MOST) {
             release(player); // held its longest: it goes by itself
-        } else if ((now - s.chargeSince) % 8 == 7) {
-            ItoMoves.sound(player, player.m_20182_(), "piece.supa.spin", 0.5F, 1.1F + 0.3F * (float) Rankyaku.charge(now - s.chargeSince));
+        } else {
+            long held = now - s.chargeSince;
+            float charge = (float) Rankyaku.charge(held);
+            if (held == Rankyaku.FLIP) {
+                ItoMoves.sound(player, player.m_20182_(), FightSounds.PUNCH, 0.6F, 0.7F); // the hand slapped down on the ground
+            }
+            if (Rankyaku.turned(held)) {
+                // a whoosh each whole turn, coming quicker and higher as the spin gathers speed
+                ItoMoves.sound(player, player.m_20182_(), FightSounds.WHOOSH, 0.35F + 0.35F * charge, 0.8F + 0.6F * charge);
+            }
+            if (Rankyaku.tornado(charge) > 0.0 && held % 8 == 0) {
+                // the tornado's own roar once it closes round the body
+                ItoMoves.sound(player, player.m_20182_(), "piece.supa.spin", 0.3F + 0.4F * (float) Rankyaku.tornado(charge), 0.9F + 0.3F * charge);
+            }
         }
     }
 

@@ -175,6 +175,8 @@ scanned net/minecraft/sounds/SoundEvent none
 scanned net/minecraft/sounds/SoundEvents none
 scanned net/minecraft/sounds/SoundSource none
 scanned net/minecraft/stats/RecipeBook none
+scanned net/minecraft/tags/BlockTags 5ce34e588628e9876cd0d00b2c7231e38d4d3c04f3e39c47d7960aab436014d7
+added net/minecraft/tags/BlockTags create TagKey create(ResourceLocation)
 scanned net/minecraft/tags/DamageTypeTags none
 scanned net/minecraft/tags/FluidTags 30ea69be491e25e5324585f79303dcf83813bc56c3632047ee5001b441f94677
 added net/minecraft/tags/FluidTags create TagKey create(ResourceLocation)

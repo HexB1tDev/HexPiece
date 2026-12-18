@@ -39,8 +39,8 @@ public final class SixShots {
             }
             case "scharge" -> {
                 double charge = move.length > 2 && !move[2].equals("h") ? Double.parseDouble(move[2]) : 0.5;
-                // 6.2.2: spun in the air, the feet held about two blocks up
-                double up = 2.0;
+                // 6.6.1: spun upside down on one hand where it stands
+                double up = 0.0;
                 IronShots.user(sink, Rankyaku.CHARGE_CLIP, age, ex, ey - up, ez);
                 float[][] pose = com.hexhaki.piece.client.npc.StylePoser.sample(Rankyaku.CHARGE_CLIP, (float) age);
                 double legs = 0.5 * (com.hexhaki.piece.style.StyleRig.limb(pose, 4, 0.0, 1.0, 0.0)[1]

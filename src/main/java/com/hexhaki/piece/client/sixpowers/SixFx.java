@@ -59,7 +59,7 @@ import org.joml.Matrix4f;
  * is pressed in the air (the body is the client's to move, as every jump is): the kick, its clip, its ring of air, then a word to the
  * server, which counts the steps, clears the fall and shows the step to everyone else. The float after an air step is held until that
  * player's feet land, then ended ({@link #land}), for every player in view. While one's own Storm Leg is charged the body
- * holds still on its spot (the breakdance turns it, not the keys).
+ * holds still on its spot (the spin on its hand turns it, not the keys).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class SixFx {
@@ -82,9 +82,16 @@ public final class SixFx {
         final long born;
         final int flight;
         final int seed;
+        /** How fast it flies (blocks a tick: a charged Storm Leg's by its charge, Rankyaku.speed). */
+        final double speed;
         long endAt = -1;
 
         Blade(Vec3 from, Vec3 d, double width, boolean haki, long born, int flight, int seed) {
+            this(from, d, width, haki, born, flight, seed, Rankyaku.SPEED);
+        }
+
+        Blade(Vec3 from, Vec3 d, double width, boolean haki, long born, int flight, int seed, double speed) {
+            this.speed = speed;
             this.from = from;
             this.d = d;
             this.frame = Rankyaku.frame(d.f_82479_, d.f_82480_, d.f_82481_);
@@ -168,7 +175,7 @@ public final class SixFx {
                 }
                 if (BLADES.size() < 32) {
                     BLADES.put(m.id(), new Blade(at, unit(new Vec3(m.ax(), m.ay(), m.az())), m.size(), haki, clock, Math.max(1, m.ticks()),
-                        m.id()));
+                        m.id(), Rankyaku.speed(m.bx())));
                 }
             }
             case SixPowers.BLADE_END -> {
@@ -262,7 +269,7 @@ public final class SixFx {
         }
         net.minecraft.client.player.Input input = event.getInput();
         if (charging || clock < stillUntil) {
-            // the breakdance and the sweep turn the body on its spot: the keys do not walk it away
+            // the spin on the hand and the sweep turn the body on its spot: the keys do not walk it away
             input.f_108566_ = 0.0F;
             input.f_108567_ = 0.0F;
             input.f_108572_ = false;
@@ -451,7 +458,7 @@ public final class SixFx {
         }
         for (Blade b : BLADES.values()) {
             double age = clock - b.born + partial;
-            Vec3 at = b.from.m_82549_(b.d.m_82490_(Rankyaku.SPEED * age));
+            Vec3 at = b.from.m_82549_(b.d.m_82490_(b.speed * age));
             double fade = b.endAt >= 0 ? (clock - b.endAt + partial) / BLADE_FADE : (age - (b.flight - BLADE_FADE)) / BLADE_FADE;
             if (fade >= 1.0 || far(at, cam)) {
                 continue;
@@ -488,7 +495,8 @@ public final class SixFx {
         if (charging && !CHARGES.containsKey(self())) {
             charging = false;
         }
-        // one's own Storm Leg spin: past its spring it hangs in the air (its own client moves its body), sinking slowly at most
+        // one's own Storm Leg spin: it stays where it spins on its hand (its own client moves its body); caught in the air, its hand
+        // is set on the air itself and it sinks slowly at most
         Charge own = CHARGES.get(self());
         LocalPlayer me = minecraft.f_91074_;
         if (own != null && me != null && clock - own.born() >= Rankyaku.SPRING_TICKS && !me.m_20069_()) {
