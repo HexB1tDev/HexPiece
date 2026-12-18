@@ -19,6 +19,7 @@ Usage: python3 tools/fleet_view.py OUT.png SHIP [seconds way sail anchor rudder 
        [--shell=ID] (5.5.4: a hull shape of the hull collection's: standard, deep_v, round_bilge, icebreaker, twin_keel)
        [--fit=all|socket,socket] [--rig=topsail] [--options=slot=choice;..] (5.0.4: from the built jar's merged geo; bare by default)
        [--atlas=painted.png] (5.0.5: her texture painted, as UiPreview "shipyard" writes it) [--fine=4] (5.1.7: sails and flags textured)
+       [--backs=sail_leather.png [--backtiles=x0,y0,x1,y1;..]] (with --fine: a flagship's banner sails' backs in leather, fleet/SailBacks)
        [--furniture=showroom|place=piece,..|piece@x,y,z[,turn],..] (5.1.6, 5.2.4: her furniture on her grid; --still=1: not moved by
        her hull's sway, as before 5.2.4) [--aim=piece@ex,ey,ez,lx,ly,lz[,turn]] (5.2.5: the hand's placing squares and ghost, held
        from that eye along that look, as client/fleet/FurnitureAim draws them) [--cuty=Y] [--cutx=X] [--cutsx=X] [--cutz=Z] (cutaways) [--centre=x,y,z --span=S]
@@ -283,8 +284,10 @@ def textured(pts, idx, uv, tex, step, normal, out):
             out.append((quad, colour, normal))
 
 
-def triangles(geo, tex, pose, hidden=(), fine=0):
-    """Every face of every cube in her frame (blocks): [(4 corners, colour, normal)]."""
+def triangles(geo, tex, pose, hidden=(), fine=0, backs=None):
+    """Every face of every cube in her frame (blocks): [(4 corners, colour, normal)]. {@code backs} (--backs=leather.png, with
+    --fine): a flagship's banner sails' backs (fleet/SailBacks: a sail's south face whose uv lies in a flag tile) drawn in that
+    leather, the face's place in its tile its place on the leather, as client/fleet/LitGeo draws them."""
     bones = {b["name"]: b for b in geo["bones"]}
     mats = {}
 
@@ -338,6 +341,17 @@ def triangles(geo, tex, pose, hidden=(), fine=0):
                 ln = np.linalg.norm(normal)
                 if ln < 1e-9:
                     continue
+                if fine and backs is not None and face == "south" and name.startswith("sail"):
+                    leather, tiles = backs
+                    cu, cv = uv["uv"][0] + uv["uv_size"][0] / 2.0, uv["uv"][1] + uv["uv_size"][1] / 2.0
+                    tile = next((tl for tl in tiles if tl[0] <= cu <= tl[2] and tl[1] <= cv <= tl[3]), None)
+                    if tile is not None:
+                        lh, lw = leather.shape[:2]
+                        ku, kv = lw / (tile[2] - tile[0]), lh / (tile[3] - tile[1])
+                        laid = {"uv": [(uv["uv"][0] - tile[0]) * ku, (uv["uv"][1] - tile[1]) * kv],
+                                "uv_size": [uv["uv_size"][0] * ku, uv["uv_size"][1] * kv]}
+                        textured(pts, BAKED[face], laid, leather, fine * ku, normal / ln, out)
+                        continue
                 if fine and name.startswith(("sail", "flag")):
                     textured(pts, BAKED[face], uv, tex, fine, normal / ln, out)
                     continue
@@ -501,7 +515,11 @@ def main():
             print("aim:", a[1], a[3], a[4])
     geo, hidden = carved(geo, hidden, ship, opts.get("figurehead", ""))  # 5.2.6: her figurehead carving
     hidden = shell_hidden(ship, hidden, opts.get("shell", "standard"))  # 5.5.4: her hull's shape
-    faces = triangles(geo, tex, bones, hidden, float(opts.get("fine", "0")))
+    backs = None
+    if "backs" in opts:  # the flagships' leather sail backs (fleet/SailBacks), over her flag tiles (default: her atlas's lower half)
+        tiles = [tuple(int(x) for x in tl.split(",")) for tl in opts.get("backtiles", "0,256,256,512;256,256,512,512").split(";")]
+        backs = (np.asarray(Image.open(opts["backs"]).convert("RGBA")).astype(np.float32) / 255.0, tiles)
+    faces = triangles(geo, tex, bones, hidden, float(opts.get("fine", "0")), backs)
     # 5.1.6: cutaways to see into her rooms: her own faces above --cuty (blocks) or wholly to port of --cutx left out
     if "cuty" in opts:
         faces = [f for f in faces if f[0][:, 1].min() < float(opts["cuty"])]

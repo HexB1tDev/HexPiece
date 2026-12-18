@@ -43,12 +43,16 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
 
     private final LitGeo<FleetShip> geo;
     private final ResourceLocation texture;
+    /** Her hull's id: a flagship's banner sails are backed in leather (fleet/SailBacks). */
+    private final String id;
+    static final ResourceLocation SAIL_LEATHER = new ResourceLocation("hexhaki", "textures/piece/fleet/sail_leather.png");
     /** Her waterline's inside, a quad strip along her length: z, half width (once, from her type). */
     private double[] mask;
 
     public FleetRenderer(EntityRendererProvider.Context context, String id) {
         super(context);
         this.geo = new LitGeo<>(new FleetModel(id));
+        this.id = id;
         this.texture = new ResourceLocation("hexpiece", "textures/entity/ship/" + id + ".png");
     }
 
@@ -74,11 +78,13 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         pose.m_85836_();
         pose.m_85837_(-0.5, -0.51, -0.5);
         this.geo.light(lights, frame);
+        this.backs(ship);
         try {
             this.geo.render(pose, ship, buffers, null, null, light);
         } finally {
             this.geo.light(null, null);
         }
+        this.geo.putBacks(buffers, SAIL_LEATHER);
         pose.m_85849_();
         // 5.1.6: her furniture, in her frame; 5.2.4: after her model, rocking with her hull as her model does (its bone as just drawn)
         pose.m_85836_();
@@ -89,6 +95,17 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         Carving.draw(ship, pose, buffers, light, lights, frame, ShipTextures.of(ship, this.texture)); // 5.2.6: her figurehead carving
         pose.m_85849_();
         pose.m_85849_();
+    }
+
+    /** Her banner sails' backs in leather if she is a flagship (fleet/SailBacks): her flag tiles and her atlas's size; else none. */
+    void backs(FleetShip ship) {
+        if (!com.hexhaki.piece.fleet.SailBacks.backed(this.id) || ship.type == null) {
+            this.geo.backs(null, 0, 0);
+            return;
+        }
+        ShipTextures.base(this.id);
+        int[] size = ShipTextures.size(this.id);
+        this.geo.backs(ship.type.flagTiles, size == null ? 512 : size[0], size == null ? 512 : size[1]);
     }
 
     /** 5.5.2: how far the viewer (this client's player) is off her hull (blocks: from her origin, less her reach; 0 aboard). */
@@ -131,7 +148,9 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         pose.m_85836_();
         pose.m_85836_();
         pose.m_85837_(-0.5, -0.51, -0.5);
+        this.backs(ship);
         this.geo.render(pose, ship, buffers, null, null, light);
+        this.geo.putBacks(buffers, SAIL_LEATHER);
         pose.m_85849_();
         hull(pose, ship.hullShown); // 5.2.4: her furniture rocks with her hull
         Furnishing.draw(ship, pose, buffers, light, null, null);

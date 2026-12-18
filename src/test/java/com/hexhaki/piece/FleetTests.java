@@ -95,6 +95,7 @@ public final class FleetTests {
         seats();
         furnitureMenu();
         workshop();
+        sailBacks();
         lights();
         chartTables();
         hullSway();
@@ -1483,6 +1484,93 @@ public final class FleetTests {
      * The workshop's clock: a piece takes longer the more it is made of, within its kind's bounds; the time left reads m:ss; what it
      * makes is the catalogue's own item; a piece the catalogue does not know is never started.
      */
+    /**
+     * The flagships' banner sails backed in leather (fleet/SailBacks, client/fleet/LitGeo): only the two flagships, only a face of the
+     * backed side whose middle is in one of her flag tiles, laid across the leather by its place in that tile; every vertex of the
+     * ship's model goes through the one path that keeps them aside, and they are put down after her model in their own texture.
+     */
+    static void sailBacks() throws Exception {
+        Check.that(com.hexhaki.piece.fleet.SailBacks.backed("vermilion_wyrm") && com.hexhaki.piece.fleet.SailBacks.backed("g8_breakwater"),
+            "both flagships backed");
+        for (String small : new String[] {"cinderfin_sloop", "tern_patrol_cutter", "pirate_brig", "marine_patrol_brig", null}) {
+            Check.that(!com.hexhaki.piece.fleet.SailBacks.backed(small), "no other ship backed: " + small);
+        }
+        Check.that(com.hexhaki.piece.fleet.SailBacks.BACK_Z == 1, "the face toward her stern (the sail's hollow) is the leather");
+        java.util.List<int[]> tiles = java.util.List.of(new int[] {0, 256, 256, 512}, new int[] {256, 256, 512, 512});
+        Check.that(com.hexhaki.piece.fleet.SailBacks.tile(tiles, 25.6, 288.0) == 0 && com.hexhaki.piece.fleet.SailBacks.tile(tiles, 486.4, 480.0) == 1,
+            "a face in the heraldic tile or the plain cloth's");
+        Check.that(com.hexhaki.piece.fleet.SailBacks.tile(tiles, 100.0, 128.0) == -1 && com.hexhaki.piece.fleet.SailBacks.tile(tiles, 100.0, 255.0) == -1,
+            "a face of her hull's tiles is never backed");
+        Check.near(com.hexhaki.piece.fleet.SailBacks.across(256.0, 256, 512), 0.0, 1e-6, "a tile's start is the leather's edge");
+        Check.near(com.hexhaki.piece.fleet.SailBacks.across(512.0, 256, 512), 1.0, 1e-6, "its end the leather's other edge");
+        Check.near(com.hexhaki.piece.fleet.SailBacks.across(307.2, 256, 512), 0.2, 1e-6, "a fifth across the tile, a fifth across the leather");
+        Check.near(com.hexhaki.piece.fleet.SailBacks.across(600.0, 256, 512), 1.0, 1e-6, "never off the leather");
+        // the sails of both flagships, as the pack builds them: every backed face is a sail's, and every sail has its back
+        for (String ship : new String[] {"vermilion_wyrm", "g8_breakwater"}) {
+            java.util.Map<String, Object> geo;
+            try (java.io.InputStream in = FleetTests.class.getResourceAsStream("/assets/hexpiece/geo/" + ship + ".geo.json")) {
+                if (in == null) {
+                    continue; // (the fleet pack is in the built jar only)
+                }
+                geo = obj(com.hexhaki.piece.fleet.MiniJson.parse(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)));
+            }
+            java.util.Map<String, Object> model = obj(((java.util.List<?>) geo.get("minecraft:geometry")).get(0));
+            int backed = 0;
+            int sails = 0;
+            for (Object b : (java.util.List<?>) model.get("bones")) {
+                java.util.Map<String, Object> bone = obj(b);
+                String name = (String) bone.get("name");
+                for (Object c : bone.get("cubes") instanceof java.util.List<?> l ? l : java.util.List.of()) {
+                    java.util.Map<String, Object> cube = obj(c);
+                    if (!(cube.get("uv") instanceof java.util.Map<?, ?> uv) || !(uv.get("south") instanceof java.util.Map<?, ?> south)) {
+                        continue;
+                    }
+                    java.util.List<?> at = (java.util.List<?>) south.get("uv");
+                    java.util.List<?> size = (java.util.List<?>) south.get("uv_size");
+                    double cu = ((Number) at.get(0)).doubleValue() + ((Number) size.get(0)).doubleValue() / 2.0;
+                    double cv = ((Number) at.get(1)).doubleValue() + ((Number) size.get(1)).doubleValue() / 2.0;
+                    if (com.hexhaki.piece.fleet.SailBacks.tile(tiles, cu, cv) >= 0) {
+                        backed++;
+                        Check.that(name.startsWith("sail_"), ship + ": only a sail is backed (" + name + ")");
+                    }
+                    sails += name.startsWith("sail_") ? 1 : 0;
+                }
+            }
+            Check.that(backed == sails && backed >= 100, ship + ": every sail's back in leather (" + backed + " of " + sails + ")");
+        }
+        java.awt.image.BufferedImage leather = javax.imageio.ImageIO.read(
+            java.nio.file.Path.of("src/main/resources/assets/hexhaki/textures/piece/fleet/sail_leather.png").toFile());
+        Check.that(leather.getWidth() == 256 && leather.getHeight() == 256, "the leather a sail's tile's size");
+        boolean opaque = true;
+        long warm = 0;
+        for (int y = 0; y < 256; y++) {
+            for (int x = 0; x < 256; x++) {
+                int p = leather.getRGB(x, y);
+                opaque &= (p >>> 24) == 255;
+                int r = p >> 16 & 255;
+                int g = p >> 8 & 255;
+                int b = p & 255;
+                warm += r > g && g > b && r < 200 ? 1 : 0;
+            }
+        }
+        Check.that(opaque, "the leather has no holes");
+        Check.that(warm > 256L * 256L * 9 / 10, "and is a warm brown (red over green over blue, not light)");
+        String lit = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/fleet/LitGeo.java"));
+        String fleet = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/fleet/FleetRenderer.java"));
+        Check.that(lit.split("buffer\\.m_5954_\\(", -1).length == 2, "every vertex of the model goes through put (one write to her buffer)");
+        Check.that(lit.contains("RenderType.m_110458_(leather)"), "the leather drawn cut out, both sides, as her own model is");
+        for (String drawn : new String[] {"this.geo.render(pose, ship, buffers, null, null, light);\n        } finally {\n            this.geo.light(null, null);\n        }\n        this.geo.putBacks(buffers, SAIL_LEATHER);",
+            "this.geo.render(pose, ship, buffers, null, null, light);\n        this.geo.putBacks(buffers, SAIL_LEATHER);"}) {
+            Check.that(fleet.contains(drawn), "the backs put down after her model, at sea and in the shipwright's stage");
+        }
+        Check.that(fleet.split("this\\.backs\\(ship\\);", -1).length == 3, "and chosen before each");
+    }
+
+    @SuppressWarnings("unchecked")
+    static java.util.Map<String, Object> obj(Object o) {
+        return (java.util.Map<String, Object>) o;
+    }
+
     static void workshop() throws Exception {
         java.util.List<com.hexhaki.piece.fleet.Shipwright.Part> none = java.util.List.of();
         java.util.List<com.hexhaki.piece.fleet.Shipwright.Part> heaps = java.util.List.of(new com.hexhaki.piece.fleet.Shipwright.Part("minecraft:iron_ingot", 200));

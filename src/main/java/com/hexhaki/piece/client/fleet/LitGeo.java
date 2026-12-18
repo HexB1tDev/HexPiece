@@ -11,13 +11,18 @@
 package com.hexhaki.piece.client.fleet;
 
 import com.hexhaki.piece.fleet.LightCover;
+import com.hexhaki.piece.fleet.SailBacks;
 import com.hexhaki.piece.fleet.ShipLight;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.List;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.cache.object.GeoQuad;
 import software.bernie.geckolib.cache.object.GeoVertex;
 import software.bernie.geckolib.core.animatable.GeoAnimatable;
@@ -35,6 +40,10 @@ import software.bernie.geckolib.renderer.GeoObjectRenderer;
  * a slope of light across many squares is one quad), and a face's cut kept ({@link Lit}) while her lights, the light about her and the
  * face's place in her frame stay as they were: her hull, decks and furniture are cut once, not every frame (a sail that moves is cut
  * again as it moves).</p>
+ *
+ * <p>On a flagship the back face of each banner sail (fleet/SailBacks) is kept aside as it is drawn, lit as any face, and put down
+ * after her model in its leather ({@link #putBacks}): the leather is its own texture, and a second buffer is only asked for once hers
+ * is done.</p>
  */
 class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
     /** A lit face's squares: about this wide (blocks), at most this many along a side. */
@@ -97,15 +106,103 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
         }
     }
 
+    /** A leather face's vertex as kept: position, colour, the leather's u and v, overlay and light (their bits), normal. */
+    static final int BACK_FLOATS = 14;
+    /** The flag tiles of the ship drawn now (fleet/SailBacks) and her atlas's size, or none (null): no face is backed. */
+    private List<int[]> backTiles;
+    private float atlasW;
+    private float atlasH;
+    /** The flag tile of the face being drawn if it is a backed one, else -1. */
+    private int backTile = -1;
+    /** The backed faces' vertices kept while her model is drawn, put down after it ({@link #putBacks}): another texture. */
+    private float[] backs = new float[BACK_FLOATS * 256];
+    private int backCount;
+
+    /** The backs of {@code tiles} (her flag tiles; null: none) drawn in leather in what is drawn next; her atlas {@code w} x {@code h}. */
+    void backs(List<int[]> tiles, int w, int h) {
+        this.backTiles = tiles == null || tiles.isEmpty() ? null : tiles;
+        this.atlasW = w;
+        this.atlasH = h;
+        this.backCount = 0;
+        this.backTile = -1;
+    }
+
+    /** The flag tile {@code quad} lies in if it is a sail's backed face (its back side, its middle in a flag tile), else -1. */
+    int backTile(GeoQuad quad) {
+        if (this.backTiles == null || quad.direction() == null || quad.direction().m_122431_() != SailBacks.BACK_Z) {
+            return -1;
+        }
+        GeoVertex[] v = quad.vertices();
+        if (v.length == 0) {
+            return -1;
+        }
+        float u = 0.0F;
+        float w = 0.0F;
+        for (GeoVertex vertex : v) {
+            u += vertex.texU();
+            w += vertex.texV();
+        }
+        return SailBacks.tile(this.backTiles, u / v.length * this.atlasW, w / v.length * this.atlasH);
+    }
+
+    /** One vertex: into {@code buffer}, or kept for the leather if the face being drawn is backed (its uv laid across the leather). */
+    void put(VertexConsumer buffer, float x, float y, float z, float red, float green, float blue, float alpha, float u, float v,
+             int overlay, int light, float nx, float ny, float nz) {
+        if (this.backTile < 0) {
+            buffer.m_5954_(x, y, z, red, green, blue, alpha, u, v, overlay, light, nx, ny, nz);
+            return;
+        }
+        int[] tile = this.backTiles.get(this.backTile);
+        int o = this.backCount * BACK_FLOATS;
+        if (o + BACK_FLOATS > this.backs.length) {
+            this.backs = java.util.Arrays.copyOf(this.backs, this.backs.length * 2);
+        }
+        float[] f = this.backs;
+        f[o] = x;
+        f[o + 1] = y;
+        f[o + 2] = z;
+        f[o + 3] = red;
+        f[o + 4] = green;
+        f[o + 5] = blue;
+        f[o + 6] = alpha;
+        f[o + 7] = SailBacks.across(u * this.atlasW, tile[0], tile[2]);
+        f[o + 8] = SailBacks.across(v * this.atlasH, tile[1], tile[3]);
+        f[o + 9] = Float.intBitsToFloat(overlay);
+        f[o + 10] = Float.intBitsToFloat(light);
+        f[o + 11] = nx;
+        f[o + 12] = ny;
+        f[o + 13] = nz;
+        this.backCount++;
+    }
+
+    /** The backed faces kept while her model was drawn, put down in {@code leather}; none kept after. */
+    void putBacks(MultiBufferSource buffers, ResourceLocation leather) {
+        int n = this.backCount;
+        this.backCount = 0;
+        this.backTiles = null;
+        this.backTile = -1;
+        if (n == 0) {
+            return;
+        }
+        VertexConsumer out = buffers.m_6299_(RenderType.m_110458_(leather));
+        float[] f = this.backs;
+        for (int i = 0; i < n; i++) {
+            int o = i * BACK_FLOATS;
+            out.m_5954_(f[o], f[o + 1], f[o + 2], f[o + 3], f[o + 4], f[o + 5], f[o + 6], f[o + 7], f[o + 8], Float.floatToRawIntBits(f[o + 9]),
+                Float.floatToRawIntBits(f[o + 10]), f[o + 11], f[o + 12], f[o + 13]);
+        }
+    }
+
     @Override
     public void createVerticesOfQuad(GeoQuad quad, Matrix4f pose, Vector3f normal, VertexConsumer buffer, int packedLight, int packedOverlay,
                                      float red, float green, float blue, float alpha) {
         GeoVertex[] v = quad.vertices();
+        this.backTile = this.backTiles == null ? -1 : this.backTile(quad);
         ShipLight f = this.field;
         if (f == null || v.length != 4) {
             for (GeoVertex vertex : v) {
                 Vector3f q = pose.transformPosition(this.load(vertex.position()));
-                buffer.m_5954_(q.x, q.y, q.z, red, green, blue, alpha, vertex.texU(), vertex.texV(), packedOverlay, packedLight, normal.x, normal.y,
+                this.put(buffer, q.x, q.y, q.z, red, green, blue, alpha, vertex.texU(), vertex.texV(), packedOverlay, packedLight, normal.x, normal.y,
                     normal.z);
             }
             return;
@@ -147,7 +244,7 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
         }
         if (lit.whole) {
             for (int c = 0; c < 4; c++) {
-                buffer.m_5954_(cam[c * 3], cam[c * 3 + 1], cam[c * 3 + 2], red, green, blue, alpha, v[c].texU(), v[c].texV(), packedOverlay,
+                this.put(buffer, cam[c * 3], cam[c * 3 + 1], cam[c * 3 + 2], red, green, blue, alpha, v[c].texU(), v[c].texV(), packedOverlay,
                     packedLight, normal.x, normal.y, normal.z);
             }
             return;
@@ -170,7 +267,7 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
                 lerpF(cam, s, t, q);
                 float u = (float) bilerp(uv[0], uv[2], uv[4], uv[6], s, t);
                 float vv = (float) bilerp(uv[1], uv[3], uv[5], uv[7], s, t);
-                buffer.m_5954_((float) q[0], (float) q[1], (float) q[2], red, green, blue, alpha, u, vv, packedOverlay, sky | d[o + 4 + c],
+                this.put(buffer, (float) q[0], (float) q[1], (float) q[2], red, green, blue, alpha, u, vv, packedOverlay, sky | d[o + 4 + c],
                     normal.x, normal.y, normal.z);
             }
         }

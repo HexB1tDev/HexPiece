@@ -732,6 +732,7 @@ M software/bernie/geckolib/cache/object/GeoQuad vertices ()[Lsoftware/bernie/gec
 M software/bernie/geckolib/cache/object/GeoVertex position ()Lorg/joml/Vector3f;   # [geckolib] GeoVertex.java:11, the record's accessor (GeoRenderer.java:324 vertex.position())
 M software/bernie/geckolib/cache/object/GeoVertex texU ()F   # [geckolib] GeoVertex.java:11, the record's accessor (GeoRenderer.java:327 vertex.texU())
 M software/bernie/geckolib/cache/object/GeoVertex texV ()F   # [geckolib] GeoVertex.java:11, the record's accessor (GeoRenderer.java:328 vertex.texV())
+M software/bernie/geckolib/cache/object/GeoQuad direction ()Lnet/minecraft/core/Direction;   # [geckolib] GeoQuad.java:11 public record GeoQuad(GeoVertex[] vertices, Vector3f normal, Direction direction), the record's own accessor (the face's side: client/fleet/LitGeo backs a flagship's banner sails, fleet/SailBacks)
 # LitGeo overrides GeoRenderer.java:322 "default void createVerticesOfQuad(GeoQuad quad, Matrix4f poseState, Vector3f normal, VertexConsumer
 # buffer, int packedLight, int packedOverlay, float red, float green, float blue, float alpha)" (an override, not a reference: same shape)
 # mixin/client/ShipLightMixin injects at the return of EntityRenderer.getBlockLightLevel m_6086_ (Lnet/minecraft/world/entity/Entity;
