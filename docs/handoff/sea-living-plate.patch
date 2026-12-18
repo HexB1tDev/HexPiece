@@ -1,0 +1,259 @@
+diff --git a/src/main/java/com/hexhaki/piece/client/cooking/CookbookScreen.java b/src/main/java/com/hexhaki/piece/client/cooking/CookbookScreen.java
+index 28e13262..dfae01a6 100644
+--- a/src/main/java/com/hexhaki/piece/client/cooking/CookbookScreen.java
++++ b/src/main/java/com/hexhaki/piece/client/cooking/CookbookScreen.java
+@@ -100,7 +100,53 @@ public final class CookbookScreen extends Screen {
+             LEFT.inventory = held(player);
+         }
+         graphics.m_280509_(0, 0, this.f_96543_, this.f_96544_, 0x90000000);
++        LEFT.live = true;
+         SeaLivingView.draw(canvas, this.layout(), LEFT, mouseX, mouseY, (now - this.openedAt) / 1000.0);
++        animal(graphics, mouseX, mouseY);
++    }
++
++    /** The Field Guide's animal itself on its page's plate, fitted to it, turning after the mouse. */
++    private void animal(GuiGraphics graphics, int mouseX, int mouseY) {
++        int[] p = LEFT.plate;
++        if (p == null || LEFT.entry == null || !LEFT.entry.startsWith("animal:") || LEFT.planning) {
++            return;
++        }
++        com.hexhaki.piece.cooking.SeaBook.Animal a = com.hexhaki.piece.cooking.SeaBook.animal(LEFT.entry.substring(7));
++        net.minecraft.world.entity.LivingEntity body = a == null ? null : model(a.id());
++        if (body == null) {
++            return;
++        }
++        int scale = a.fit(p[2] - p[0], p[3] - p[1]);
++        int cx = (p[0] + p[2]) / 2;
++        int feet = p[3] - 3;
++        try {
++            net.minecraft.client.gui.screens.inventory.InventoryScreen.m_274545_(graphics, cx, feet, scale,
++                Math.max(-60.0F, Math.min(60.0F, cx - mouseX)), Math.max(-30.0F, Math.min(30.0F, (p[1] + p[3]) / 2.0F - mouseY)), body);
++        } catch (RuntimeException failure) {
++            MODELS.put(a.id(), null); // drawn as its spawn egg from here on
++        }
++    }
++
++    /** One body of each animal, made once for the book (never added to the world). */
++    private static final Map<String, net.minecraft.world.entity.LivingEntity> MODELS = new HashMap<>();
++
++    static net.minecraft.world.entity.LivingEntity model(String id) {
++        if (MODELS.containsKey(id)) {
++            return MODELS.get(id);
++        }
++        net.minecraft.world.entity.LivingEntity made = null;
++        Minecraft minecraft = Minecraft.m_91087_();
++        if (minecraft.f_91073_ != null) {
++            for (com.hexhaki.piece.wild.WildKind kind : com.hexhaki.piece.wild.WildKind.values()) {
++                if (kind.id.equals(id)) {
++                    net.minecraft.world.entity.Entity e = kind.sea ? com.hexhaki.piece.PieceEntities.WILD_FISH.get(kind).get().m_20615_(minecraft.f_91073_)
++                        : com.hexhaki.piece.PieceEntities.WILD.get(kind).get().m_20615_(minecraft.f_91073_);
++                    made = e instanceof net.minecraft.world.entity.LivingEntity l ? l : null;
++                }
++            }
++        }
++        MODELS.put(id, made);
++        return made;
+     }
+ 
+     @Override
+diff --git a/src/main/java/com/hexhaki/piece/cooking/SeaBook.java b/src/main/java/com/hexhaki/piece/cooking/SeaBook.java
+index 869aba4d..3347310c 100644
+--- a/src/main/java/com/hexhaki/piece/cooking/SeaBook.java
++++ b/src/main/java/com/hexhaki/piece/cooking/SeaBook.java
+@@ -97,7 +97,13 @@ public final class SeaBook {
+ 
+     /** An animal of the wild: its entity id, name, temper (hostile, defensive, passive), whether it lives in the sea, its drops, where it lives. */
+     public record Animal(String id, String name, String temper, boolean sea, List<Drop> drops, List<String> habitats, int groupMin, int groupMax,
+-                         int weight) {
++                         int weight, double width, double height, double length) {
++        /** How many GUI pixels a block is drawn at for its model to fit a {@code w} by {@code h} plate, seen turned a little from the front. */
++        public int fit(int w, int h) {
++            double across = Math.max(this.width, this.length * 0.45);
++            return (int) Math.max(1.0, Math.min(w * 0.82 / Math.max(0.1, across), h * 0.82 / Math.max(0.1, this.height)));
++        }
++
+         /** "Hunts on sight", "Fights back when crowded or hurt", "Flees when hurt". */
+         public String temperWords() {
+             return switch (this.temper) {
+@@ -201,8 +207,10 @@ public final class SeaBook {
+             drops.add(new Drop(item, Integer.parseInt(q[n - 3]), Integer.parseInt(q[n - 2]), Integer.parseInt(q[n - 1])));
+         }
+         String[] group = p[7].split("-");
++        String[] size = p.length > 9 ? p[9].split(",") : new String[] {"1", "1", "1"};
+         return new Animal(p[1], p[2], p[3], "1".equals(p[4]), List.copyOf(drops), List.of(p[6].split(",")), Integer.parseInt(group[0]),
+-            Integer.parseInt(group[1]), Integer.parseInt(p[8]));
++            Integer.parseInt(group[1]), Integer.parseInt(p[8]), Double.parseDouble(size[0]), Double.parseDouble(size[1]),
++            Double.parseDouble(size[2]));
+     }
+ 
+     public static List<Recipe> recipes() {
+diff --git a/src/main/java/com/hexhaki/piece/ui/SeaLivingView.java b/src/main/java/com/hexhaki/piece/ui/SeaLivingView.java
+index 8742aebd..f8995f18 100644
+--- a/src/main/java/com/hexhaki/piece/ui/SeaLivingView.java
++++ b/src/main/java/com/hexhaki/piece/ui/SeaLivingView.java
+@@ -96,6 +96,10 @@ public final class SeaLivingView {
+         public final ArrayDeque<Object[]> history = new ArrayDeque<>();
+         public final LinkedHashSet<String> marks = new LinkedHashSet<>();
+         public final ArrayDeque<String> recent = new ArrayDeque<>();
++        /** Whether the screen draws the animal itself on its page's plate (the game; the preview tool draws its spawn egg). */
++        public boolean live;
++        /** The animal page's plate this frame ({x0, y0, x1, y1}), or null: where the screen draws the animal. */
++        public int[] plate;
+         /** The last frame's clickable regions ({x0, y0, x1, y1} and what each does), for the mouse. */
+         final List<int[]> boxes = new ArrayList<>();
+         final List<String> keys = new ArrayList<>();
+@@ -447,6 +451,7 @@ public final class SeaLivingView {
+         String hover = at(s, mx, my);
+         s.boxes.clear();
+         s.keys.clear();
++        s.plate = null;
+         Ctx x = new Ctx(c, s, mx, my, hover, seconds);
+         cover(x, l);
+         tabs(x, l);
+@@ -764,41 +769,62 @@ public final class SeaLivingView {
+             return;
+         }
+         UiCanvas c = x.c();
+-        // its picture: its spawn egg in a framed plate
+-        int pw = 30;
+-        c.fill(r[2] - pw, r[1], r[2], r[1] + pw, PAPER_SHADE);
+-        frame(c, r[2] - pw, r[1], r[2], r[1] + pw, GOLD_DARK);
+-        c.item("hexhaki:" + a.id() + "_spawn_egg", r[2] - pw + 3, r[1] + 3, 24);
++        // its picture on a framed plate: the animal itself in the game (the screen draws it there), its spawn egg otherwise
++        int pw = Math.min(64, (r[2] - r[0]) / 3);
++        int ph = Math.max(30, Math.min(44, (r[3] - r[1]) / 4));
++        c.fill(r[2] - pw, r[1], r[2], r[1] + ph, PAPER_SHADE);
++        c.gradient(r[2] - pw + 1, r[1] + ph * 2 / 3, r[2] - 1, r[1] + ph - 1, PAPER_SHADE, PAPER_LINE);
++        frame(c, r[2] - pw, r[1], r[2], r[1] + ph, GOLD_DARK);
++        x.s().plate = new int[] {r[2] - pw + 2, r[1] + 2, r[2] - 2, r[1] + ph - 2};
++        if (!x.s().live) {
++            c.item("hexhaki:" + a.id() + "_spawn_egg", r[2] - pw / 2 - 12, r[1] + ph / 2 - 12, 24);
++        }
+         int[] t = {r[0], r[1], r[2] - pw - 4, r[3]};
+         int y = c.wrap(a.name(), t[0], r[1], t[2] - t[0], COVER, 10, 2);
+-        c.text(c.fit(a.temperWords(), t[2] - t[0]), t[0], y, a.temper().equals("hostile") ? RED : FADED, false);
+-        y = Math.max(y + 12, r[1] + pw + 3);
++        y = c.wrap(a.temperWords(), t[0], y, t[2] - t[0], a.temper().equals("hostile") ? RED : FADED, 10, 2);
++        y = Math.max(y + 2, r[1] + ph + 3);
+         c.fill(r[0], y, r[2], y + 1, GOLD);
+         y += 4;
+-        y = c.wrap("Lives in " + String.join(", ", a.habitats()).toLowerCase(Locale.ROOT) + (a.sea() ? ", in the water" : "") + ".",
+-            r[0], y, r[2] - r[0], INK, 10, 2);
+-        String group = a.groupMin() == a.groupMax() ? (a.groupMin() == 1 ? "Seen alone." : "Seen in groups of " + a.groupMin() + ".")
+-            : "Seen in groups of " + a.groupMin() + " to " + a.groupMax() + ".";
+-        c.text(c.fit(group, r[2] - r[0]), r[0], y, INK, false);
+-        y += 14;
++        String group = a.groupMin() == a.groupMax() ? (a.groupMin() == 1 ? "seen alone" : "in groups of " + a.groupMin())
++            : "in groups of " + a.groupMin() + " to " + a.groupMax();
++        y = c.wrap("Lives in " + String.join(", ", a.habitats()).toLowerCase(Locale.ROOT) + (a.sea() ? ", in the water" : "") + "; " + group
++            + ".", r[0], y, r[2] - r[0], INK, 10, 2) + 3;
+         c.text("Drops when hunted", r[0], y, RED, false);
+         y += 11;
++        // two lines a drop where the page has room for all five, else one line each (the odds at its right), so none is ever cut off
++        boolean roomy = y + a.drops().size() * 19 <= r[3] - 9;
+         for (SeaBook.Drop d : a.drops()) {
+-            if (y + 18 > r[3] - 9) {
+-                break;
+-            }
+             String key = "item:" + d.item();
+             boolean over = x.over("open:" + key);
+-            if (over) {
+-                c.fill(r[0] - 1, y - 1, r[2], y + 17, HOVER);
++            if (roomy) {
++                if (over) {
++                    c.fill(r[0] - 1, y - 1, r[2], y + 17, HOVER);
++                }
++                c.item("hexhaki:" + d.item(), r[0], y, 16);
++                c.text(c.fit(Seafood.title(d.item()), r[2] - r[0] - 20), r[0] + 19, y, INK, false);
++                c.text(c.fit(d.words(), r[2] - r[0] - 20), r[0] + 19, y + 9, d.sure() ? GREEN : FADED, false);
++                x.hit("open:" + key, r[0] - 1, y - 1, r[2], y + 17);
++                y += 19;
++            } else {
++                if (y + 10 > r[3] - 9) {
++                    break;
++                }
++                if (over) {
++                    c.fill(r[0] - 1, y - 1, r[2], y + 10, HOVER);
++                }
++                String odds = (d.min() == d.max() ? Integer.toString(d.min()) : d.min() + "-" + d.max()) + ", "
++                    + (d.sure() ? "always" : d.chance() + "%");
++                int ow = c.width(odds);
++                c.item("hexhaki:" + d.item(), r[0], y, 9);
++                c.text(c.fit(Seafood.title(d.item()), r[2] - r[0] - 16 - ow), r[0] + 12, y + 1, INK, false);
++                c.text(odds, r[2] - ow, y + 1, d.sure() ? GREEN : FADED, false);
++                x.hit("open:" + key, r[0] - 1, y - 1, r[2], y + 10);
++                y += 11;
+             }
+-            c.item("hexhaki:" + d.item(), r[0], y, 16);
+-            c.text(c.fit(Seafood.title(d.item()), r[2] - r[0] - 20), r[0] + 19, y, INK, false);
+-            c.text(c.fit(d.words(), r[2] - r[0] - 20), r[0] + 19, y + 9, d.sure() ? GREEN : FADED, false);
+-            x.hit("open:" + key, r[0] - 1, y - 1, r[2], y + 17);
+-            y += 19;
+         }
+-        c.text(c.fit("Looting does not change these rates.", r[2] - r[0]), r[0], r[3] - 8, FADED, false);
++        if (y + 10 <= r[3]) {
++            c.text(c.fit("Looting does not change these rates.", r[2] - r[0]), r[0], r[3] - 8, FADED, false);
++        }
+     }
+ 
+     static int have(State s, String item) {
+diff --git a/src/test/java/com/hexhaki/piece/CookingTests.java b/src/test/java/com/hexhaki/piece/CookingTests.java
+index b525d420..43bd2f2c 100644
+--- a/src/test/java/com/hexhaki/piece/CookingTests.java
++++ b/src/test/java/com/hexhaki/piece/CookingTests.java
+@@ -341,6 +341,24 @@ public final class CookingTests {
+             pages.add("outfit:" + o.id());
+             pages.add("item:" + o.chest());
+         }
++        // every animal's five drops on its page at every size (none cut off), its plate where the screen draws the animal, fitted to it
++        for (int[] size : SIZES) {
++            SeaLivingView.Layout al = SeaLivingView.Layout.of(size[0], size[1]);
++            for (com.hexhaki.piece.cooking.SeaBook.Animal a : com.hexhaki.piece.cooking.SeaBook.animals()) {
++                SeaLivingView.State st = new SeaLivingView.State();
++                st.open("animal:" + a.id());
++                Lines ls = new Lines();
++                SeaLivingView.draw(ls, al, st, -50, -50, 0.0);
++                for (com.hexhaki.piece.cooking.SeaBook.Drop d : a.drops()) {
++                    Check.that(st.keysForPreview().contains("open:item:" + d.item()), a.id() + " at " + size[0] + "x" + size[1] + ": its drop "
++                        + d.item() + " on its page");
++                }
++                int[] p = st.plate;
++                Check.that(p != null && p[2] - p[0] >= 20 && p[3] - p[1] >= 30, a.id() + ": its plate for the animal");
++                int scale = a.fit(p[2] - p[0], p[3] - p[1]);
++                Check.that(scale >= 1 && (scale == 1 || a.height() * scale <= (p[3] - p[1]) * 0.83 + 1), a.id() + ": fitted to its plate (" + scale + ")");
++            }
++        }
+         Check.that(com.hexhaki.piece.cooking.SeaBook.animals().size() == 41 && com.hexhaki.piece.cooking.SeaBook.outfits().size() == 30
+             && com.hexhaki.piece.cooking.SeaBook.recipes().size() == 803, "the book knows the 41 animals, the 30 outfits and the 803 recipes");
+         Map<String, Integer> held = Map.of("sl_marine_recruit_cloth", 6, "minecraft:string", 3);
+diff --git a/tools/sea_living.py b/tools/sea_living.py
+index e497c4b4..db8a1543 100644
+--- a/tools/sea_living.py
++++ b/tools/sea_living.py
+@@ -227,11 +227,13 @@ def _short(item):
+ def book_rows(cat=None, path=PACK):
+     """The book's own table (assets/hexhaki/cooking/book.tsv, read by cooking/SeaBook), tab-separated:
+     R recipe, makes, count, station, ticks, grid (shaped: rows split by '/', cells by ',', an empty cell empty) or '-', things (shapeless);
+-    M animal (entity id), name, temper, sea (1/0), drops (item:min:max:chance;...), habitats (','), group (min-max), spawn weight;
++    M animal (entity id), name, temper, sea (1/0), drops (item:min:max:chance;...), habitats (','), group (min-max), spawn weight, its
++      model's size (width,height,length in blocks: the book's plate fits the animal to it);
+     O outfit, name, cloth, insignia, chest, legs, feet, mantle (1/0);
+     N item, name: the names of the items outside the cookbook's table (the Grand Fleet's pieces)."""
+     cat = cat or catalog(path)
+     import wild_data
++    import animals_bake
+     skip = set(legacy_left_out(cat))
+     out = []
+     with zipfile.ZipFile(path) as z:
+@@ -253,8 +255,10 @@ def book_rows(cat=None, path=PACK):
+         sid = bare(m["entity"])
+         name, sea, _, tags, weight, group = wild_data.SPECIES[sid]
+         drops = ";".join(f"{_short(d['item'])}:{d['min']}:{d['max']}:{d['chance']}" for d in m["drops"])
++        lo, hi = animals_bake.bounds(animals_bake.project(sid))
++        size = ",".join(f"{hi[i] - lo[i]:.2f}" for i in range(3))
+         out.append("\t".join(["M", sid, m["name"], m["temper"], "1" if sea else "0", drops, ",".join(HABITATS[t] for t in tags),
+-                               f"{group[0]}-{group[1]}", str(weight)]))
++                               f"{group[0]}-{group[1]}", str(weight), size]))
+     for key, o in cat["outfits"].items():
+         out.append("\t".join(["O", key, o["name"], _short(o["cloth"]), _short(o["pin"]), _short(o["slots"]["chest"]),
+                                _short(o["slots"]["legs"]), _short(o["slots"]["feet"]), "1" if o["mantle"] else "0"]))
