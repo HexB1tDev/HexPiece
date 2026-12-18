@@ -1685,7 +1685,12 @@ public class UiPreview {
             {"sea-small-list", 320, 200, null, 2, "row:1", null, 0, false},
             {"sea-small-item", 320, 200, "item:sl_marine_recruit_cloth", 3, null, null, 0, false},
             {"sea-mid", 427, 240, "animal:starwake_whale_shark", 0, null, null, 0, false},
-            {"sea-filter", 480, 270, "item:sl_rice", 1, "filter:1", null, 0, false}};
+            {"sea-filter", 480, 270, "item:sl_rice", 1, "filter:1", null, 0, false},
+            // 6.5.4: a page turning (a third and two thirds through), on a small screen, and the two settings off with the mouse on one
+            {"sea-turn", 480, 270, "item:sl_cooked_wolf_haunch", 2, null, null, 0, false},
+            {"sea-turn-late", 480, 270, "item:sl_cooked_wolf_haunch", 2, null, null, 0, false},
+            {"sea-small-turn", 320, 200, "item:sl_marine_recruit_cloth", 3, null, null, 0, false},
+            {"sea-settings-off", 480, 270, "animal:frostfang", 0, "toggle:motion", null, 0, false}};
         for (Object[] shot : shots) {
             int w = (Integer) shot[1];
             int h = (Integer) shot[2];
@@ -1707,6 +1712,12 @@ public class UiPreview {
             }
             state.recipe = (Integer) shot[7];
             state.planning = (Boolean) shot[8];
+            String name = (String) shot[0];
+            if (name.equals("sea-settings-off")) {
+                state.sound = false;
+                state.motion = false;
+            }
+            double turn = name.equals("sea-turn") ? 0.3 : name.equals("sea-turn-late") ? 0.65 : name.equals("sea-small-turn") ? 0.4 : -1.0;
             String hover = (String) shot[5];
             // a first frame lays out the regions; the mouse is put on the one asked for, then the frame is drawn again
             int[] mouse = {-50, -50};
@@ -1721,6 +1732,9 @@ public class UiPreview {
                             mouse[1] = (b[1] + b[3]) / 2;
                         }
                     }
+                }
+                if (turn >= 0) {
+                    state.turnedAt = 1.2 - turn * 0.24;
                 }
                 c.fill(0, 0, w, h, 0xFF2A2A30);
                 com.hexhaki.piece.ui.SeaLivingView.draw(c, layout, state, mouse[0], mouse[1], 1.2);

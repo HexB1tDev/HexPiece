@@ -100,6 +100,15 @@ public final class SeaLivingView {
         public boolean live;
         /** The animal page's plate this frame ({x0, y0, x1, y1}), or null: where the screen draws the animal. */
         public int[] plate;
+        /** The quiet paper sound on each page turned, and the short page turn drawn (off: reduced motion); the screen keeps both. */
+        public boolean sound = true;
+        public boolean motion = true;
+        /** Set by a frame that turned a page or a tab: the screen plays the paper sound for it and clears it. */
+        public boolean chime;
+        /** When the shown page last turned (the frame's seconds; negative: no turn under way), and what was shown. */
+        public double turnedAt = -1.0;
+        String shown;
+        int shownTab = -1;
         /** The last frame's clickable regions ({x0, y0, x1, y1} and what each does), for the mouse. */
         final List<int[]> boxes = new ArrayList<>();
         final List<String> keys = new ArrayList<>();
@@ -453,6 +462,8 @@ public final class SeaLivingView {
         s.keys.clear();
         s.plate = null;
         Ctx x = new Ctx(c, s, mx, my, hover, seconds);
+        turned(s, l, seconds);
+        toggles(x, l);
         cover(x, l);
         tabs(x, l);
         if (l.spread()) {
@@ -463,7 +474,117 @@ public final class SeaLivingView {
         } else {
             page(x, l, l.right());
         }
+        sweep(x, l);
         tooltip(x, l);
+    }
+
+    /** How long the page turn lasts, in seconds. */
+    static final double TURN = 0.24;
+
+    /** Notes a page turned (the shown page changed) or a tab turned to: the paper sound is due, and the turn drawn for a page. */
+    static void turned(State s, Layout l, double seconds) {
+        String shown = (s.planning ? "plan " : "") + s.entry + (l.spread() ? "" : s.entry == null ? " list" : " page");
+        if (s.shown != null && !shown.equals(s.shown)) {
+            s.chime = true;
+            s.turnedAt = seconds;
+        } else if (s.shownTab >= 0 && s.shownTab != s.tab && s.query.isEmpty()) {
+            s.chime = true;
+        }
+        s.shown = shown;
+        s.shownTab = s.query.isEmpty() ? s.tab : s.shownTab;
+    }
+
+    /**
+     * The page turn: the old leaf lifts from the right edge and sweeps over to the spine (on a small screen, to the page's left edge),
+     * its curl shaded and its shadow cast on the new page it uncovers. Nothing is drawn with reduced motion.
+     */
+    static void sweep(Ctx x, Layout l) {
+        State s = x.s();
+        double t = s.turnedAt < 0 ? 1.0 : (x.seconds() - s.turnedAt) / TURN;
+        if (!s.motion || t < 0.0 || t >= 1.0) {
+            return;
+        }
+        UiCanvas c = x.c();
+        double e = 1.0 - (1.0 - t) * (1.0 - t);
+        int px1 = l.x1() - 7;
+        int spine = l.spread() ? l.mid() + 1 : l.x0() + 7;
+        int py0 = l.y0() + 6;
+        int py1 = l.y1() - 6;
+        int edge = (int) Math.round(spine + (px1 - spine) * (1.0 - e));
+        if (edge <= spine + 1) {
+            return;
+        }
+        // the shadow the lifted leaf casts on the page it uncovers, deepest at its edge
+        for (int k = 0; k < 7 && edge + k < px1; k++) {
+            c.fill(edge + k, py0, edge + k + 1, py1, (0x2A - k * 6) << 24);
+        }
+        // the leaf's back, lifted at its outer edge: higher there than at the spine
+        int lift = (int) Math.round(3 * Math.sin(Math.PI * e));
+        c.polygon(new float[] {spine, edge, edge, spine}, new float[] {py0, py0 - lift, py1 + lift, py1}, PAPER);
+        // the writing on its other side, faint through the paper and mirrored: lines that end at the same margin
+        int right = edge - 9;
+        for (int row = 0, ly = py0 + 16; ly < py1 - 12; row++, ly += 10) {
+            int len = (int) ((edge - spine) * (0.45 + 0.4 * (((row * 37) % 11) / 10.0)));
+            int from = Math.max(spine + 7, right - len);
+            if (edge - spine > 34 && right - from > 4 && row % 7 != 3) {
+                c.fill(from, ly, right, ly + 1, 0x16000000);
+            }
+        }
+        // where it bends into the gutter, and darker the more it stands on edge
+        c.fill(spine, py0, Math.min(edge, spine + 3), py1, 0x1C000000);
+        c.fill(Math.min(edge, spine + 3), py0, Math.min(edge, spine + 6), py1, 0x10000000);
+        int dusk = (int) (0x26 * e);
+        if (dusk > 0) {
+            c.polygon(new float[] {spine, edge, edge, spine}, new float[] {py0, py0 - lift, py1 + lift, py1}, dusk << 24);
+        }
+        // its curl: a bright crest at the edge, shaded behind it
+        int curl = Math.min(6, edge - spine - 1);
+        for (int k = 0; k < curl; k++) {
+            int shade = k == 0 ? 0xFFFBF6EA : k < 3 ? PAPER_LINE : PAPER_SHADE;
+            c.fill(edge - 1 - k, py0 - lift + 1, edge - k, py1 + lift - 1, shade);
+        }
+        c.fill(edge, py0 - lift, edge + 1, py1 + lift, GOLD_DARK & 0x66FFFFFF);
+    }
+
+    /**
+     * The book's two settings, as leather tabs tucked under the cover's left edge: the page sound and the page turn (reduced motion).
+     * Each is drawn struck through while off, so it never rests on colour alone.
+     */
+    static void toggles(Ctx x, Layout l) {
+        UiCanvas c = x.c();
+        State s = x.s();
+        for (int k = 0; k < 2; k++) {
+            boolean on = k == 0 ? s.sound : s.motion;
+            String key = k == 0 ? "toggle:sound" : "toggle:motion";
+            boolean over = x.over(key);
+            int ty = l.y0() + 16 + k * 17;
+            int tx = l.x0() - 12;
+            c.fill(tx, ty, l.x0() + 2, ty + 15, COVER_EDGE);
+            c.fill(tx + 1, ty + 1, l.x0() + 2, ty + 14, over ? COVER_LIGHT : on ? COVER : shade(COVER, 0.7));
+            int ink = on ? PAPER : 0xFF9A9080;
+            int ix = tx + 2;
+            int iy = ty + 3;
+            if (k == 0) {
+                // a speaker and its waves
+                c.fill(ix, iy + 3, ix + 2, iy + 6, ink);
+                c.polygon(new float[] {ix + 2, ix + 5, ix + 5, ix + 2}, new float[] {iy + 3, iy, iy + 9, iy + 6}, ink);
+                if (on) {
+                    c.fill(ix + 6, iy + 3, ix + 7, iy + 6, ink);
+                    c.fill(ix + 8, iy + 1, ix + 9, iy + 8, ink);
+                }
+            } else {
+                // a leaf with its corner turning
+                c.fill(ix + 1, iy, ix + 6, iy + 9, ink);
+                c.polygon(new float[] {ix + 6, ix + 9, ix + 6}, new float[] {iy, iy + 3, iy + 3}, ink);
+                c.fill(ix + 6, iy + 3, ix + 9, iy + 9, ink);
+                c.fill(ix + 2, iy + 3, ix + 7, iy + 4, on ? COVER : shade(COVER, 0.7));
+                c.fill(ix + 2, iy + 5, ix + 7, iy + 6, on ? COVER : shade(COVER, 0.7));
+            }
+            if (!on) {
+                c.polygon(new float[] {ix - 1, ix, ix + 10, ix + 9}, new float[] {iy + 10, iy + 10, iy - 1, iy - 1}, RED);
+            }
+            x.hit(key, tx, ty, l.x0() + 2, ty + 15);
+        }
     }
 
     static void cover(Ctx x, Layout l) {
@@ -561,7 +682,7 @@ public final class SeaLivingView {
         c.fill(r[0], y, r[2], y + 14, PAPER_SHADE);
         frame(c, r[0], y, r[2], y + 14, x.over("search") ? GOLD_DARK : PAPER_LINE);
         String shown = typing ? s.query : "Search the book";
-        boolean caret = ((int) (x.seconds() * 2.0)) % 2 == 0;
+        boolean caret = !s.motion || ((int) (x.seconds() * 2.0)) % 2 == 0;
         c.text(c.fit(shown, r[2] - r[0] - 22) + (typing && caret ? "_" : ""), r[0] + 4, y + 3, typing ? INK : FADED, false);
         if (typing) {
             c.text("x", r[2] - 9, y + 3, x.over("clear") ? RED : FADED, false);
@@ -1160,6 +1281,10 @@ public final class SeaLivingView {
             name = e == null ? null : e.name();
         } else if (h.startsWith("name:")) {
             name = Seafood.title(h.substring(5));
+        } else if (h.equals("toggle:sound")) {
+            name = x.s().sound ? "Page sound: on" : "Page sound: off";
+        } else if (h.equals("toggle:motion")) {
+            name = x.s().motion ? "Page turning: on" : "Page turning: off (reduced motion)";
         }
         if (name == null) {
             return;
@@ -1188,6 +1313,11 @@ public final class SeaLivingView {
         }
         if (at.equals("back")) {
             s.back();
+        } else if (at.equals("toggle:sound")) {
+            s.sound = !s.sound;
+        } else if (at.equals("toggle:motion")) {
+            s.motion = !s.motion;
+            s.turnedAt = -1.0;
         } else if (at.equals("clear")) {
             if (s.query.isEmpty()) {
                 s.filter = -1;

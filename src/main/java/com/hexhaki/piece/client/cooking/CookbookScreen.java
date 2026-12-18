@@ -40,11 +40,63 @@ public final class CookbookScreen extends Screen {
         super(Component.m_237113_("Sea Living"));
     }
 
-    /** Opens the book (at {@code id}'s page, if one is given). */
+    /** Opens the book (at {@code id}'s page, if one is given), with the paper sound of its opening. */
     public static void open(String id) {
         CookbookScreen screen = new CookbookScreen();
         screen.at = id;
+        settings();
+        LEFT.turnedAt = -1.0;
+        LEFT.chime = true;
         Minecraft.m_91087_().m_91152_(screen);
+    }
+
+    /** The book's two settings (its page sound and its page turn), kept in the game folder for every world. */
+    static final String SETTINGS = "hexpiece-book.txt";
+    private static boolean settingsRead;
+    private static long chimed;
+
+    static void settings() {
+        if (settingsRead) {
+            return;
+        }
+        settingsRead = true;
+        try {
+            java.io.File file = new java.io.File(Minecraft.m_91087_().f_91069_, SETTINGS);
+            if (file.exists()) {
+                for (String line : java.nio.file.Files.readAllLines(file.toPath(), java.nio.charset.StandardCharsets.UTF_8)) {
+                    String[] kv = line.trim().split("=", 2);
+                    if (kv.length == 2 && kv[0].equals("sound")) {
+                        LEFT.sound = !kv[1].trim().equals("off");
+                    } else if (kv.length == 2 && kv[0].equals("page_turn")) {
+                        LEFT.motion = !kv[1].trim().equals("off");
+                    }
+                }
+            }
+        } catch (Exception e) {
+            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the Sea Living book's settings could not be read", e);
+        }
+    }
+
+    static void saveSettings() {
+        try {
+            java.io.File file = new java.io.File(Minecraft.m_91087_().f_91069_, SETTINGS);
+            java.nio.file.Files.writeString(file.toPath(), "# HexPiece: the Sea Living book's settings (on or off)\nsound=" + (LEFT.sound ? "on" : "off")
+                + "\npage_turn=" + (LEFT.motion ? "on" : "off") + "\n", java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the Sea Living book's settings could not be saved", e);
+        }
+    }
+
+    /** The quiet paper sound of a page turned (Minecraft's own book page), at most one at a time. */
+    static void chime(Minecraft minecraft) {
+        long now = System.currentTimeMillis();
+        if (!LEFT.sound || minecraft.f_91074_ == null || now - chimed < 90) {
+            return;
+        }
+        chimed = now;
+        float pitch = 0.92F + (float) Math.random() * 0.16F;
+        minecraft.f_91074_.m_5496_(net.minecraft.sounds.SoundEvent.m_262824_(new net.minecraft.resources.ResourceLocation("minecraft",
+            "item.book.page_turn")), 0.45F, pitch);
     }
 
     /** The bookmarks and recent pages the server keeps for this player in this world, at login (network/S2CSeaBook). */
@@ -103,6 +155,10 @@ public final class CookbookScreen extends Screen {
         LEFT.live = true;
         SeaLivingView.draw(canvas, this.layout(), LEFT, mouseX, mouseY, (now - this.openedAt) / 1000.0);
         animal(graphics, canvas, mouseX, mouseY);
+        if (LEFT.chime) {
+            LEFT.chime = false;
+            chime(minecraft);
+        }
     }
 
     /** The Field Guide's animal itself on its page's plate, fitted to it, turning after the mouse (its spawn egg if it cannot be drawn). */
@@ -166,6 +222,8 @@ public final class CookbookScreen extends Screen {
             close();
         } else if ("mark".equals(at) && did != null) {
             keep();
+        } else if (at != null && at.startsWith("toggle:") && did != null) {
+            saveSettings();
         }
         return did != null || button == 1;
     }
