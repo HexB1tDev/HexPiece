@@ -36,9 +36,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The owner's legendary bosses at large (the Kraken, npc/Kraken; Pyrrhax the Red Dragon, npc/RedDragon): rare (the owner: "It's a bit
- * rare, just a little bit. I'm not saying it's impossible to find"): now and then, near a player out at open sea, the Kraken may rise
- * (never as a sea beast's spawn); near a player on an island's ground, Pyrrhax may land (the owner: "Only on islands"); never two of a
+ * The legendary bosses at large (the Kraken, npc/Kraken; Pyrrhax the Red Dragon, npc/RedDragon): a little rare, never impossible to
+ * find: now and then, near a player out at open sea, the Kraken may rise
+ * (never as a sea beast's spawn); near a player on an island's ground, Pyrrhax may land (only on islands); never two of a
  * kind at once, and after one is beaten or gone, none of that kind for a long while ({@link BossRules#REST}). Operators call them with
  * /hp kraken and /hp dragon. Their introductions and screen shakes go to everyone near; beaten, each leaves a mythical chest (great ores
  * and foods, a mythical fruit scroll: a mythical treasure map) and pays everyone who hurt it (its one-time quest, a great deal of XP).
@@ -137,49 +137,66 @@ public final class BossServer {
     }
 
     /**
-     * Pyrrhax coming down on dry ground before {@code p}; null if no ground there takes it. 5.8.7 (the owner: "he always spawns flying
-     * and then crash landing on the floor by the player and roar (cutscene) even with the command"): however it comes (found or called),
-     * it comes in from far off and high up beyond where it lands (npc/RedDragon.enter).
+     * Pyrrhax coming down on dry ground before {@code p}, facing them; null if no ground there takes it. However it comes (found or
+     * called), its entrance flies it in from far off and high up beyond where it lands (npc/RedDragon.enter: its spawn clip), so the
+     * ground is chosen where its flight in clears the land behind it when it can.
      */
     public static RedDragon dragon(ServerLevel level, ServerPlayer p, boolean ordered) {
         double look = Math.toRadians(p.m_146908_());
-        for (double d = BossRules.ENTER_NEAR; d <= 45.0; d += 5.0) {
-            for (double aside : new double[] {0.0, 35.0, -35.0, 70.0, -70.0}) {
-                double a = look + Math.toRadians(aside);
-                int x = (int) Math.floor(p.m_20185_() - Math.sin(a) * d);
-                int z = (int) Math.floor(p.m_20189_() + Math.cos(a) * d);
-                BlockPos column = BlockPos.m_274561_(x, level.m_5736_(), z);
-                if (!level.m_46749_(column)) {
-                    continue;
+        for (int pass = 0; pass < 2; pass++) {
+            for (double d = BossRules.ENTER_NEAR; d <= BossRules.ENTER_FAR; d += 5.0) {
+                for (double aside : new double[] {0.0, 35.0, -35.0, 70.0, -70.0}) {
+                    double a = look + Math.toRadians(aside);
+                    int x = (int) Math.floor(p.m_20185_() - Math.sin(a) * d);
+                    int z = (int) Math.floor(p.m_20189_() + Math.cos(a) * d);
+                    BlockPos column = BlockPos.m_274561_(x, level.m_5736_(), z);
+                    if (!level.m_46749_(column)) {
+                        continue;
+                    }
+                    int y = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    if (y <= level.m_5736_() || !level.m_6425_(BlockPos.m_274561_(x, y - 1, z)).m_76178_()) {
+                        continue; // dry ground only
+                    }
+                    if (pass == 0 && !clearBehind(level, x + 0.5, y, z + 0.5, a)) {
+                        continue;
+                    }
+                    RedDragon dragon = PieceEntities.RED_DRAGON.get().m_20615_(level);
+                    if (dragon == null) {
+                        return null;
+                    }
+                    dragon.m_7678_(x + 0.5, y, z + 0.5, (float) Math.toDegrees(a) + 180.0F, 0.0F);
+                    dragon.f_20883_ = (float) Math.toDegrees(a) + 180.0F;
+                    dragon.f_20885_ = dragon.f_20883_;
+                    dragon.setup(BossRules.toughness(near(level, x, z, 96.0)));
+                    dragon.enter();
+                    level.m_7967_(dragon);
+                    LIVE.put("dragon", dragon.m_20148_());
+                    tellNear(level, x, z, "A shadow passes over the island... §7wings like sails, and the smell of smoke.");
+                    return dragon;
                 }
-                int y = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-                if (y <= level.m_5736_() || !level.m_6425_(BlockPos.m_274561_(x, y - 1, z)).m_76178_()) {
-                    continue; // dry ground only
-                }
-                RedDragon dragon = PieceEntities.RED_DRAGON.get().m_20615_(level);
-                if (dragon == null) {
-                    return null;
-                }
-                // it comes in from beyond where it lands, high up, toward its foe (closer in where the world is not loaded so far)
-                double back = BossRules.ENTER_BACK;
-                double sx = x + 0.5 - Math.sin(a) * back;
-                double sz = z + 0.5 + Math.cos(a) * back;
-                while (back > 16.0 && !level.m_46749_(BlockPos.m_274561_(sx, y, sz))) {
-                    back -= 8.0;
-                    sx = x + 0.5 - Math.sin(a) * back;
-                    sz = z + 0.5 + Math.cos(a) * back;
-                }
-                double sy = Math.min(level.m_151558_() - 8.0, y + BossRules.ENTER_UP * Math.max(0.5, back / BossRules.ENTER_BACK));
-                dragon.m_7678_(sx, sy, sz, (float) Math.toDegrees(a) + 180.0F, 0.0F);
-                dragon.setup(BossRules.toughness(near(level, x, z, 96.0)));
-                dragon.enter(new net.minecraft.world.phys.Vec3(x + 0.5, y, z + 0.5));
-                level.m_7967_(dragon);
-                LIVE.put("dragon", dragon.m_20148_());
-                tellNear(level, x, z, "A shadow passes over the island... §7wings like sails, and the smell of smoke.");
-                return dragon;
             }
         }
         return null;
+    }
+
+    /**
+     * Whether its flight in (npc/RedDragon's spawn clip: from {@link com.hexhaki.piece.boss.BossMotion#SPAWN_BEHIND} beyond where it
+     * lands and {@link com.hexhaki.piece.boss.BossMotion#SPAWN_UP} up, down to the ground) passes over the land behind (x, y, z), which
+     * lies away from its foe along {@code a} (radians, the way from its foe to it).
+     */
+    static boolean clearBehind(ServerLevel level, double x, int y, double z, double a) {
+        for (double back = 12.0; back <= com.hexhaki.piece.boss.BossMotion.SPAWN_BEHIND; back += 12.0) {
+            int bx = (int) Math.floor(x - Math.sin(a) * back);
+            int bz = (int) Math.floor(z + Math.cos(a) * back);
+            if (!level.m_46749_(BlockPos.m_274561_(bx, level.m_5736_(), bz))) {
+                continue; // not loaded: nothing there to pass through as drawn
+            }
+            double over = y + com.hexhaki.piece.boss.BossMotion.SPAWN_UP * back / com.hexhaki.piece.boss.BossMotion.SPAWN_BEHIND;
+            if (level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz) > over) {
+                return false;
+            }
+        }
+        return true;
     }
 
     static void tellNear(ServerLevel level, double x, double z, String text) {

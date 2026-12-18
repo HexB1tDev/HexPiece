@@ -86,6 +86,9 @@ public final class BossFx {
             if (boss != null) {
                 Vec3 eye = mc.f_91074_.m_146892_();
                 Vec3 at = new Vec3(boss.m_20185_(), boss.m_20186_() + boss.m_20206_() * 0.6, boss.m_20189_());
+                if (boss instanceof RedDragon dragon && "spawn".equals(dragon.clip())) {
+                    at = dragon.bonesWorldNow((float) event.getPartialTick(), "chest")[0]; // its flight in, followed as it comes
+                }
                 Vec3 d = at.m_82546_(eye);
                 float yaw = (float) Math.toDegrees(Math.atan2(-d.f_82479_, d.f_82481_));
                 float pitch = (float) -Math.toDegrees(Math.atan2(d.f_82480_, Math.hypot(d.f_82479_, d.f_82481_)));

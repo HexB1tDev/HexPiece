@@ -15,18 +15,15 @@ import com.hexhaki.piece.fleet.ShipClips;
 import java.util.Map;
 
 /**
- * The owner's legendary bosses (the Kraken, its tentacles, the Red Dragon and its flame): a model's clips (the owner's GeckoLib packs,
+ * The legendary bosses (the Kraken, its tentacles, Pyrrhax): a model's clips (its GeckoLib pack,
  * assets/hexpiece/animations/&lt;model&gt;.animation.json) laid on its bones (assets/hexpiece/geo/&lt;model&gt;.geo.json) by hand, as the sea
- * beasts' are (beast/BeastPose): the clip playing now at its own time, faded in over {@link #FADE} seconds from the one before, and a
- * wing slap of the dragon's own (its pack has no clip for it: its wings swept down and forward, then back). Rotations in GeckoLib's signs
- * (x and y mirrored), positions in model pixels, scales as keyed. The same on the server (where its bite and its breath land) and on
- * every client. Pure.
+ * beasts' are (beast/BeastPose): the clip playing now at its own time (a held clip by its rounds: boss/BossMotion.Hold), faded in over
+ * {@link #FADE} seconds from the one before. Rotations in GeckoLib's signs (x and y mirrored), positions in model pixels, scales as
+ * keyed. The same on the server (where its blows land) and on every client. Pure.
  */
 public final class BossPose {
     /** Seconds a clip fades in from the one before. */
     public static final double FADE = 0.25;
-    /** The dragon's wing slap, seconds. */
-    public static final double SLAP = 0.9;
 
     private final String model;
     private final BeastRig rig;
@@ -35,9 +32,10 @@ public final class BossPose {
     public final BossMotion.Life life = new BossMotion.Life();
     private final double[][] pose;
     private final double[][] other;
-    /** 5.8.7: a third pose, for a clip made of two of the pack's (its paw slam's spring fading into its fall). */
+    /** A third pose, for a clip made of two of the pack's (its paw slam's spring fading into its fall) and a held clip's seam. */
     private final double[][] made;
     private final double[] v = new double[3];
+    private final double[] when = new double[3];
 
     public BossPose(String model) {
         this(model, BeastRig.get(model), ShipClips.get(model));
@@ -56,14 +54,14 @@ public final class BossPose {
         return this.rig;
     }
 
-    /** A clip's length (seconds; 0 if the model has no such clip). */
+    /** A clip's length (seconds, a held clip's rounds counted; 0 if the model has no such clip). */
     public double length(String clip) {
         double made = BossMotion.length(this.model, clip);
         if (made > 0.0) {
             return made;
         }
         ShipClips.Clip c = this.clips.get(clip);
-        return c == null ? 0.0 : c.length();
+        return c == null ? 0.0 : c.length() + BossMotion.extra(this.model, clip);
     }
 
     public boolean has(String clip) {
@@ -72,12 +70,12 @@ public final class BossPose {
 
     /**
      * The bones' pose with {@code clip} played {@code seconds}, faded in from {@code before} (played {@code beforeSeconds} when this one
-     * began; null none); {@code slap} seconds into the dragon's wing slap (negative: none). One 9-array a bone, in the rig's order.
+     * began; null none). One 9-array a bone, in the rig's order.
      */
-    public double[][] compute(String clip, double seconds, String before, double beforeSeconds, double slap) {
+    public double[][] compute(String clip, double seconds, String before, double beforeSeconds) {
         clear(this.pose);
         full(clip, seconds, this.pose);
-        double fade = seconds / FADE;
+        double fade = seconds / BossMotion.fade(this.model, clip, FADE);
         if (before != null && fade < 1.0 && this.has(before)) {
             clear(this.other);
             full(before, beforeSeconds + seconds, this.other);
@@ -88,9 +86,6 @@ public final class BossPose {
                 }
             }
         }
-        if (slap >= 0.0 && slap < SLAP) {
-            wingSlap(slap / SLAP);
-        }
         this.look(clip, seconds);
         BossMotion.life(this.model, clip, this.life, this.rig, this.pose);
         return this.pose;
@@ -98,22 +93,26 @@ public final class BossPose {
 
     // ------------------------------------------------------------------------------------------------------------ its look
 
-    /** The owner's look clips (Pyrrhax's rework): each holds at its end, its neck and head turned (left, right, up, down). */
-    static final String[] LOOKS = {"look_left", "look_right", "look_up", "look_down"};
+    /** Its look's four ways: to one side, to the other, up, down (Pyrrhax's look_around turns its head to either side). */
+    static final int LOOKS = 4;
+    /** The clip its look is read from: its head turned slowly to one side, down, then over to the other side and back. */
+    static final String LOOK_AROUND = "look_around";
+    /** The bones its look turns: its neck and its head, nothing else. */
+    static final String[] LOOK_BONES = {"neck_01", "neck_02", "neck_03", "head"};
 
-    /** Its look, made once (null: the model has no look clips). */
+    /** Its look, made once (null: the model has no look clip). */
     private Look looks;
     private boolean looked;
 
     /**
-     * 5.8.7 (the owner, with Pyrrhax's rework: "make him look at the player when they're near"): each look clip's last frame less its first
-     * (its neck and head alone turn in them), bone by bone; how far each turns its snout (radians: across for left and right, up and down
-     * for the others; signed as {@link #look} measures); where its neck starts and its head turns from, at rest.
+     * Its look (Pyrrhax looks at whoever is near): its look_around's two furthest turns to either side, each less its first frame, its
+     * neck and head alone, bone by bone; how far each turns its snout (radians across; signed as {@link #look} measures; the up and
+     * down ways none: its look_around has no clean turn up or down); where its neck starts and its head turns from, at rest.
      */
     public record Look(double[][][] turn, double[] reach, double[] neck, double[] head, double rest) {
     }
 
-    /** Its look, made the first time (null when the model has none of the look clips). */
+    /** Its look, made the first time (null when the model has no look clip). */
     public Look looks() {
         if (this.looked) {
             return this.looks;
@@ -122,42 +121,64 @@ public final class BossPose {
         int neck = this.rig.index("neck_01");
         int head = this.rig.index("head");
         int mouth = this.rig.index("fire_socket");
-        if (neck < 0 || head < 0 || mouth < 0) {
+        ShipClips.Clip around = this.clips.get(LOOK_AROUND);
+        if (neck < 0 || head < 0 || mouth < 0 || around == null) {
             return null;
         }
-        double[][][] turn = new double[LOOKS.length][][];
-        double[][] start = new double[this.rig.size()][9];
-        double[][] end = new double[this.rig.size()][9];
-        for (int k = 0; k < LOOKS.length; k++) {
-            ShipClips.Clip c = this.clips.get(LOOKS[k]);
-            if (c == null) {
-                return null;
-            }
-            clear(start);
-            clear(end);
-            this.sample(LOOKS[k], 0.0, start);
-            this.sample(LOOKS[k], c.length(), end);
-            turn[k] = new double[this.rig.size()][3];
-            for (int i = 0; i < turn[k].length; i++) {
-                for (int j = 0; j < 3; j++) {
-                    turn[k][i][j] = end[i][j] - start[i][j];
-                }
-            }
-        }
-        // how far each turns the snout: its head to its mouth, at rest and with each look laid on a still body
         double[] n = this.rig.pivot[neck];
         double[] h = this.rig.pivot[head];
         double[][] still = new double[this.rig.size()][9];
         double[][] mats = new double[this.rig.size()][12];
         double[] at = new double[3];
-        double[] from = new double[3];
+        double[][] start = new double[this.rig.size()][9];
+        clear(start);
+        this.sample(LOOK_AROUND, 0.0, start);
+        // its furthest turn to either side through its look_around
+        double most = 0.0;
+        double least = 0.0;
+        double mostAt = 0.0;
+        double leastAt = 0.0;
+        double yaw0 = Double.NaN;
+        for (double t = 0.0; t <= around.length(); t += 0.02) {
+            clear(still);
+            this.sample(LOOK_AROUND, t, still);
+            this.rig.solve(still, mats);
+            BeastRig.apply(mats[mouth], this.rig.pivot[mouth][0], this.rig.pivot[mouth][1], this.rig.pivot[mouth][2], at);
+            double yaw = across(at[0] - n[0], at[2] - n[2]);
+            if (Double.isNaN(yaw0)) {
+                yaw0 = yaw;
+            }
+            if (yaw - yaw0 > most) {
+                most = yaw - yaw0;
+                mostAt = t;
+            }
+            if (yaw - yaw0 < least) {
+                least = yaw - yaw0;
+                leastAt = t;
+            }
+        }
+        double[][][] turn = new double[LOOKS][this.rig.size()][3];
+        double[] times = {mostAt, leastAt};
+        for (int k = 0; k < 2; k++) {
+            clear(still);
+            this.sample(LOOK_AROUND, times[k], still);
+            for (String bone : LOOK_BONES) {
+                int i = this.rig.index(bone);
+                if (i >= 0) {
+                    for (int j = 0; j < 3; j++) {
+                        turn[k][i][j] = still[i][j] - start[i][j];
+                    }
+                }
+            }
+        }
+        // how far each turns the snout: its head to its mouth, at rest and with each look laid on a still body
         clear(still);
         this.rig.solve(still, mats);
         BeastRig.apply(mats[mouth], this.rig.pivot[mouth][0], this.rig.pivot[mouth][1], this.rig.pivot[mouth][2], at);
-        double yaw0 = across(at[0] - n[0], at[2] - n[2]);
         double rest = upward(at[0] - h[0], at[1] - h[1], at[2] - h[2]);
-        double[] reach = new double[LOOKS.length];
-        for (int k = 0; k < LOOKS.length; k++) {
+        double still0 = across(at[0] - n[0], at[2] - n[2]);
+        double[] reach = new double[LOOKS];
+        for (int k = 0; k < 2; k++) {
             clear(still);
             for (int i = 0; i < still.length; i++) {
                 for (int j = 0; j < 3; j++) {
@@ -166,8 +187,7 @@ public final class BossPose {
             }
             this.rig.solve(still, mats);
             BeastRig.apply(mats[mouth], this.rig.pivot[mouth][0], this.rig.pivot[mouth][1], this.rig.pivot[mouth][2], at);
-            BeastRig.apply(mats[head], h[0], h[1], h[2], from);
-            reach[k] = k < 2 ? across(at[0] - n[0], at[2] - n[2]) - yaw0 : upward(at[0] - from[0], at[1] - from[1], at[2] - from[2]) - rest;
+            reach[k] = across(at[0] - n[0], at[2] - n[2]) - still0;
         }
         this.looks = new Look(turn, reach, n.clone(), h.clone(), rest);
         return this.looks;
@@ -184,13 +204,15 @@ public final class BossPose {
     }
 
     /**
-     * How far it looks round toward its mark (0 to 1 a look clip's whole turn: the owner's own reach, never past it) in {@code clip}: it
-     * lets its look go as its bite lunges (its jaws close where its clip and its lunge put them) and half of it while it breathes fire.
+     * How far it looks round toward its mark (0 to 1 its look's whole turn, never past it) in {@code clip}: all of it as it stands, walks
+     * and bites (its jaws close toward its mark), half of it while it breathes fire (its clip sweeps its flame across), none in the clips
+     * that turn its head their own way (its look around, its claws and tail, its roar, its entrance, its charge and its stun).
      */
     static double lookShare(String clip, double seconds) {
         return switch (clip) {
-            case "bite" -> 1.0 - BossMotion.lungeAt(seconds) / BossMotion.LUNGE_DEPTH;
-            case "fire_breath" -> 0.5;
+            case "fire_breath", "air_fire_breath" -> 0.5;
+            case "look_around", "claw_slap_l", "claw_slap_r", "tail_sweep", "roar", "spawn", "charged_fireball", "charge_interrupted",
+                "paw_slam", "takeoff", "land" -> 0.0;
             default -> 1.0;
         };
     }
@@ -233,7 +255,7 @@ public final class BossPose {
             return;
         }
         double[] w = this.lookWeights(look, this.life.markX, this.life.markY, this.life.markZ);
-        for (int k = 0; k < LOOKS.length; k++) {
+        for (int k = 0; k < LOOKS; k++) {
             double s = w[k] * share;
             if (s <= 0.0) {
                 continue;
@@ -252,12 +274,9 @@ public final class BossPose {
             this.pawSlam(seconds, out);
             return;
         }
-        if ("red_dragon".equals(this.model) && "roar".equals(clip)) {
-            this.roar(seconds, out);
-            return;
-        }
-        if ("red_dragon".equals(this.model) && "hover_breath".equals(clip)) {
-            this.hoverBreath(seconds, out);
+        BossMotion.Hold hold = BossMotion.hold(this.model, clip);
+        if (hold != null) {
+            this.held(clip, hold, seconds, out);
             return;
         }
         String base = BossMotion.base(this.model, clip);
@@ -265,112 +284,36 @@ public final class BossPose {
         BossMotion.clip(this.model, clip, seconds, this.rig, out);
     }
 
+    /** A held clip {@code t} seconds in: its round now, the round before fading out under it at each seam (boss/BossMotion.held). */
+    void held(String clip, BossMotion.Hold hold, double t, double[][] out) {
+        BossMotion.held(hold, t, this.when);
+        this.sample(clip, this.when[0], out);
+        if (this.when[2] < 1.0) {
+            clear(this.made);
+            this.sample(clip, this.when[1], this.made);
+            blend(this.made, out, this.when[2]);
+        }
+    }
+
     // ------------------------------------------------------------------------------------------------------------ Pyrrhax's own
 
     /**
-     * 5.8.7 (the owner, with Pyrrhax's rework: "he can also slam his front paws on the ground to make an earthquake"): its paw slam, made
-     * of its own two clips and nothing else: its takeoff played to {@link BossMotion#SLAM_SPRING} (it crouches and springs, its forelegs
-     * folding up), then its landing from {@link BossMotion#SLAM_FALL} (it comes down on its forepaws, its legs unfolding under it), the
-     * one fading into the other over {@link BossMotion#SLAM_BLEND}. Its forepaws strike at {@link BossMotion#SLAM_HIT}.
+     * Pyrrhax's paw slam, made of its own two clips and nothing else: its takeoff played to {@link BossMotion#SLAM_SPRING} (it crouches
+     * and springs, its forelegs folding up), then its land from {@link BossMotion#SLAM_FALL} (it comes down on its forepaws, its legs
+     * unfolding under it), the one fading into the other over {@link BossMotion#SLAM_BLEND}. Its forepaws strike at
+     * {@link BossMotion#SLAM_HIT}.
      */
     void pawSlam(double t, double[][] out) {
         if (t < BossMotion.SLAM_SPRING) {
             this.sample("takeoff", t, out);
             return;
         }
-        this.sample("landing", BossMotion.SLAM_FALL + (t - BossMotion.SLAM_SPRING), out);
+        this.sample("land", BossMotion.SLAM_FALL + (t - BossMotion.SLAM_SPRING), out);
         double w = (t - BossMotion.SLAM_SPRING) / BossMotion.SLAM_BLEND;
         if (w < 1.0) {
             clear(this.made);
             this.sample("takeoff", t, this.made);
             blend(this.made, out, smooth(w));
-        }
-    }
-
-    /** How far its roar has risen at {@code t} (0 to 1): up over its first half second, held, then let down. */
-    public static double roarRise(double t) {
-        return smooth(t / 0.45) * (1.0 - smooth((t - (BossMotion.ROAR_LENGTH - 0.7)) / 0.6));
-    }
-
-    /** How wide its jaws are open in its roar at {@code t} (0 to 1). */
-    public static double roarOpen(double t) {
-        return smooth((t - 0.2) / 0.3) * (1.0 - smooth((t - (BossMotion.ROAR_LENGTH - 0.85)) / 0.5));
-    }
-
-    /** Its jaws' widest in its fire breath (its jaw bone's turn, as posed), found once; NaN: no such clip. */
-    private double jawWide = Double.NaN;
-
-    public double jawWide() {
-        if (Double.isNaN(this.jawWide)) {
-            int jaw = this.rig.index("jaw");
-            ShipClips.Clip c = this.clips.get("fire_breath");
-            if (jaw < 0 || c == null) {
-                return 0.0;
-            }
-            double rest = 0.0;
-            double wide = 0.0;
-            for (double t = 0.0; t <= c.length(); t += 0.05) {
-                clear(this.made);
-                this.sample("fire_breath", t, this.made);
-                if (t == 0.0) {
-                    rest = this.made[jaw][0];
-                    wide = rest;
-                } else if (Math.abs(this.made[jaw][0] - rest) > Math.abs(wide - rest)) {
-                    wide = this.made[jaw][0];
-                }
-            }
-            this.jawWide = wide;
-        }
-        return this.jawWide;
-    }
-
-    /**
-     * 5.8.7 (the owner: "crash landing on the floor by the player and roar"): its roar, made of its own clips: it stands as in its idle,
-     * throws its head up as far as its look_up turns it, opens its jaws as wide as its fire breath opens them and lifts its wings toward
-     * the spread it lands with ({@link BossMotion#ROAR_WINGS} of the way), then lets all of it down again.
-     */
-    void roar(double t, double[][] out) {
-        this.sample("ground_idle", t, out);
-        double rise = roarRise(t);
-        Look look = this.looks();
-        if (look != null && rise > 0.0) {
-            for (int i = 0; i < out.length; i++) {
-                for (int j = 0; j < 3; j++) {
-                    out[i][j] += look.turn()[2][i][j] * rise;
-                }
-            }
-        }
-        int jaw = this.rig.index("jaw");
-        if (jaw >= 0) {
-            out[jaw][0] += (this.jawWide() - out[jaw][0]) * roarOpen(t);
-        }
-        if (rise > 0.0 && this.clips.containsKey("landing")) {
-            clear(this.made);
-            this.sample("landing", 0.0, this.made);
-            double w = rise * BossMotion.ROAR_WINGS;
-            for (String wing : new String[] {"wing_l", "wing_l_mid", "wing_l_tip", "wing_r", "wing_r_mid", "wing_r_tip"}) {
-                int b = this.rig.index(wing);
-                if (b >= 0) {
-                    for (int k = 0; k < 9; k++) {
-                        out[b][k] += (this.made[b][k] - out[b][k]) * w;
-                    }
-                }
-            }
-        }
-    }
-
-    /** How wide its jaws are open in its breath from the air at {@code t} (0 to 1): wide while its flame pours. */
-    public static double hoverOpen(double t) {
-        double pours = BossMotion.AIR_BREATH_FROM + BossMotion.AIR_BREATH / 20.0;
-        return smooth((t - (BossMotion.AIR_BREATH_FROM - 0.25)) / 0.25) * (1.0 - smooth((t - pours) / 0.4));
-    }
-
-    /** 5.8.7: its breath from the air: its hover, its jaws open as wide as its fire breath opens them while its flame pours. */
-    void hoverBreath(double t, double[][] out) {
-        this.sample("hover", t, out);
-        int jaw = this.rig.index("jaw");
-        if (jaw >= 0) {
-            out[jaw][0] += (this.jawWide() - out[jaw][0]) * hoverOpen(t);
         }
     }
 
@@ -413,21 +356,6 @@ public final class BossPose {
                 p[6] = this.v[0];
                 p[7] = this.v[1];
                 p[8] = this.v[2];
-            }
-        }
-    }
-
-    /** The wing slap at {@code u} (0 to 1): both wings swept down and forward hard, then back. */
-    void wingSlap(double u) {
-        double swing = u < 0.35 ? -smooth(u / 0.35) * 0.4 : u < 0.55 ? -0.4 + smooth((u - 0.35) / 0.2) * 1.5 : 1.1 * (1.0 - smooth((u - 0.55) / 0.45));
-        String[][] wings = {{"wing_l", "1"}, {"wing_r", "-1"}, {"wing_l_mid", "1"}, {"wing_r_mid", "-1"}};
-        for (String[] w : wings) {
-            int b = this.rig.index(w[0]);
-            if (b >= 0) {
-                double side = Double.parseDouble(w[1]);
-                double share = w[0].endsWith("mid") ? 0.6 : 1.0;
-                this.pose[b][2] += side * swing * share;
-                this.pose[b][1] += side * swing * 0.5 * share;
             }
         }
     }

@@ -73,6 +73,10 @@ public final class PieceEntities {
     public static final RegistryObject<EntityType<com.hexhaki.piece.npc.RedDragon>> RED_DRAGON = ENTITIES.register("red_dragon",
         () -> EntityType.Builder.<com.hexhaki.piece.npc.RedDragon>m_20704_(com.hexhaki.piece.npc.RedDragon::new, MobCategory.MISC)
             .m_20699_(8.0F, 7.0F).m_20702_(16).m_20717_(1).m_20719_().m_20712_(HexHaki.id("red_dragon").toString()));
+    /** 6.5.9: Pyrrhax's charged fireball as a body to strike (npc/ChargedFireball): as big as the fireball, never spawned by the world. */
+    public static final RegistryObject<EntityType<com.hexhaki.piece.npc.ChargedFireball>> CHARGED_FIREBALL = ENTITIES.register(
+        "charged_fireball", () -> EntityType.Builder.<com.hexhaki.piece.npc.ChargedFireball>m_20704_(com.hexhaki.piece.npc.ChargedFireball::new,
+            MobCategory.MISC).m_20699_(1.2F, 1.2F).m_20702_(10).m_20717_(1).m_20719_().m_20712_(HexHaki.id("charged_fireball").toString()));
 
     static RegistryObject<EntityType<com.hexhaki.piece.npc.SeaBeast>> beast(com.hexhaki.piece.beast.BeastKind kind) {
         return ENTITIES.register(kind.id, () -> EntityType.Builder.<com.hexhaki.piece.npc.SeaBeast>m_20704_(
@@ -185,6 +189,7 @@ public final class PieceEntities {
             event.put(KRAKEN.get(), com.hexhaki.piece.npc.Kraken.attributes().m_22265_());
             event.put(KRAKEN_TENTACLE.get(), com.hexhaki.piece.npc.KrakenTentacle.attributes().m_22265_());
             event.put(RED_DRAGON.get(), com.hexhaki.piece.npc.RedDragon.attributes().m_22265_());
+            event.put(CHARGED_FIREBALL.get(), com.hexhaki.piece.npc.ChargedFireball.attributes().m_22265_());
             for (com.hexhaki.piece.wild.WildKind kind : com.hexhaki.piece.wild.WildKind.values()) {
                 event.put(kind.sea ? WILD_FISH.get(kind).get() : WILD.get(kind).get(), com.hexhaki.piece.wild.WildAnimal.attributes(kind).m_22265_());
             }

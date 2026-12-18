@@ -14,11 +14,16 @@ import com.hexhaki.piece.boss.BossMotion;
 import com.hexhaki.piece.boss.BossRules;
 import com.hexhaki.piece.boss.BossSounds;
 import com.hexhaki.piece.dragon.UoSounds;
+import com.hexhaki.piece.mera.MeraSounds;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
+import com.hexhaki.piece.server.MeraMoves;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -28,67 +33,64 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Pyrrhax, the Crimson Tyrant: the Red Dragon (the owner, 2026-12-10: "another legendary creature that spawns on the islands. Only on
- * islands ... Breath of fire, Bite, Flies and breaths fire, Bite, Wing slap, Jumps away if the enemy gets too close"): the owner's
- * red_dragon model on an island's ground. It walks at its foe and bites (its jaws close at {@link #BITE_AT}), breathes fire in a cone (from
- * its jaws while they are open: {@link #BREATH_FROM} to {@link #BREATH_TO}), sweeps whoever is at its side with its wings, leaps back from
- * anyone too close. Beaten, it falls; server/BossServer drops its mythical chest.
- * <p>5.6.7, 5.6.8: its neck reaches for its foe (its jaws closing where its foe is; its fire aimed from its fire socket at whoever it
- * burns); in the water it takes wing at once for the nearest dry land. It moves by the owner's clips alone (boss/BossPose, BossMotion).
- * <p>5.8.7, the owner's rework (a new, more detailed model with its own clips: hover, fast_flight, dive, takeoff, landing, look_*; the
- * owner: "make him look at the player when they're near, he always spawns flying and then crash landing on the floor by the player and
- * roar (cutscene) even with the command, he looks at players, bites, flies to gain distance and then shoots a bunch of fire balls (slow
- * that can be dodged ...) or a breath of fire. he can also slam his front paws on the ground to make an earthquake (shakes the player (s)
- * cameras a ton)"):
+ * Pyrrhax, the Crimson Tyrant: the Red Dragon of the islands, moved by its own GeckoLib clips alone (boss/BossPose, BossMotion).
  * <ul>
- * <li>its entrance ({@link #enter}): it comes in from far off and high up, dives, crashes down by its foe (its landing clip, the ground
- * quaking) and roars (its roar: boss/BossPose.roar), everyone near watching (the intro's letterbox, the view turned on it), however it
- * came (found on an island or called by /hp dragon);</li>
- * <li>its look: its neck and head turn to whoever is nearest by the owner's look clips (boss/BossPose.look), never further;</li>
- * <li>its flight ({@link #SKY}): it takes off (its takeoff clip), flies off to gain distance, hovers facing its foe and either looses a
- * volley of slow fireballs at everyone near (each aimed where its mark stands as it flies: a step aside and it misses) or breathes a
- * long cone of fire from the air, then dives down in front of its foe and bites;</li>
- * <li>its paw slam: it crouches, springs and comes down on its forepaws (boss/BossPose.pawSlam); the ground quakes round it (whoever
- * stands on it within BossRules.QUAKE_REACH is hurt and thrown; whoever is in the air is missed) and everyone's view shakes hard.</li>
+ * <li>Its entrance ({@link #enter}): however it comes (found on an island or called by /hp dragon), it flies in from far behind where it
+ * lands, brakes, touches down by its foe with the ground quaking and roars, its whole flight in its spawn clip (the body anchored where
+ * it lands, its box drawn round the flight), everyone near watching (the intro's letterbox, the view turned on it).</li>
+ * <li>Its look: its neck and head turn to whoever is nearest, as far as its look_around turns them and never further.</li>
+ * <li>On its feet: it walks at its foe and bites (its jaws close at {@link #BITE_AT}), breathes a cone of fire (from {@link #BREATH_FROM}
+ * to {@link #BREATH_TO}), throws a single fireball at a foe beyond its breath, slams its forepaws so the ground quakes, swipes with a
+ * claw at whatever living comes too near its forepaws, sweeps its tail at whoever is behind it, and leaps away from anyone under it.</li>
+ * <li>Its charged fireball, its strongest move ({@link #charge}): it rears and gathers a fireball of the Mera Mera no Mi's fire in front
+ * of its open jaws for ten seconds. Struck enough by anything a fighter throws or fires (a fighting style's projectile, cannon fire, a
+ * fruit's move, an arrow, a bullet), the fireball bursts in its face and stuns it for five seconds; otherwise it is thrown at its foe
+ * and bursts in a great explosion (npc/ChargedFireball is the fireball to strike).</li>
+ * <li>In the air: it takes off, flies off to gain distance and either looses a volley of slow fireballs (each a step aside misses) or
+ * sweeps its fire from the air, then glides down in front of its foe and bites; in the water it takes wing at once for dry land.</li>
  * </ul>
+ * Beaten, it falls on its side; server/BossServer drops its mythical chest.
  */
 public final class RedDragon extends LegendBoss {
     static final String[] CLIPS = BossMotion.PYRRHAX_CLIPS;
+    static final String MODEL = "red_dragon";
     public static final double BITE_AT = 0.75;
     public static final double BREATH_FROM = 1.1;
     public static final double BREATH_TO = 3.0;
-    /** The breath from the air: when it begins pouring in its hover_breath (seconds) and how long it pours (ticks). */
+    /** The breath from the air: when it begins pouring in its air_fire_breath (seconds) and how long it pours (ticks). */
     public static final double AIR_BREATH_FROM = BossMotion.AIR_BREATH_FROM;
     public static final int AIR_BREATH = BossMotion.AIR_BREATH;
-    /** When its flame began pouring from the air (its own age; the renderer draws it), and the wing slap's blow (ticks in). */
+    /** When its flame began pouring from the air (its own age; the renderer draws it). */
     static final EntityDataAccessor<Integer> FLAME_START = SynchedEntityData.m_135353_(RedDragon.class, EntityDataSerializers.f_135028_);
-    static final int SLAP_HIT = 9;
     /** Its fireballs' ids (client/dragon/UoFx: S2CUoFx.PYRE), apart from the dragon fruit's own shots. */
     static final int SHOT_IDS = 0x40000000;
+    /** Its charged fireball's ids (client/mera/MeraFx: a float carries the one a burst ends, so kept under 2^24). */
+    static final int SUN_IDS = 0x00E00000;
     private static int shots;
+    private static int suns;
     /** Its paw slam's spring (seconds into it): it leaves the ground. */
-    public static final double SLAM_LEAVE = 0.55;
-    /** Its landing clip played from here as it crashes down (seconds: its legs part unfolded); its landing's feet touch at TOUCH. */
-    public static final double CRASH_FROM = 0.85;
+    public static final double SLAM_LEAVE = 0.75;
 
     static final int GROUND = 0;
     static final int AIR = 1;
     static final int LEAP = 2;
     static final int ENTER = 3;
     static final int SKY = 4;
-    /** Its entrance's steps: coming in, crashed down, roaring. */
-    static final int IN = 0;
-    static final int DOWN = 1;
-    static final int ROARING = 2;
     /** Its flight's steps: rising, away to gain distance, hovering, its volley, its breath. */
     static final int RISE = 0;
     static final int AWAY = 1;
@@ -102,16 +104,17 @@ public final class RedDragon extends LegendBoss {
     private boolean met;
     private boolean struck;
     private int nextMove;
-    private int nextSlap;
+    private int nextClaw;
+    private int nextTail;
     private int nextLeap;
     private int nextSlam;
-    private int slapAt = -1000;
+    private int nextCharge = 300;
     private int alone;
     private int stuck;
     private double lastDistance = Double.MAX_VALUE;
     /** Dry land it makes for (out of the water), or null. */
     private BlockPos land;
-    /** Where it comes down in its entrance, and where it hovers in its flight; null none. */
+    /** Where it hovers in its flight; null none. */
     private Vec3 aimed;
     private int volleyLeft;
     private int nextShot;
@@ -121,11 +124,19 @@ public final class RedDragon extends LegendBoss {
     private double slamFrom;
     /** Its fireballs in flight (the server's own; each one drawn by every client near: S2CUoFx.PYRE). */
     private final List<Fire> fires = new ArrayList<>();
-    /** 5.6.7: when a client last saw one breathe fire (client/dragon/UoFx draws its fire then). */
+    /** Its charged fireball: the body to strike while it gathers, whom it is for, its hits, each hand's last counted hit (its tick). */
+    private ChargedFireball fireball;
+    private UUID chargeFor;
+    private int chargeHits;
+    private final Map<Integer, Integer> chargeLast = new HashMap<>();
+    private boolean thrown;
+    /** Its charged fireball thrown and in flight, or null. */
+    private Sun sun;
+    /** When a client last saw one breathe fire (client/dragon/UoFx draws its fire then). */
     public static volatile long clientBreathAt;
 
     public RedDragon(EntityType<? extends RedDragon> type, Level level) {
-        super(type, level, "red_dragon");
+        super(type, level, MODEL);
     }
 
     public static AttributeSupplier.Builder attributes() {
@@ -168,18 +179,16 @@ public final class RedDragon extends LegendBoss {
     }
 
     /**
-     * 5.8.7: its entrance, from where it is (far off and high up: server/BossServer.dragon) down onto {@code at} (dry ground by its foe):
-     * it flies in fast, dives, crashes down and roars, all of it its intro (nothing struck, nothing taken).
+     * Its entrance, landing where it stands now (by its foe, facing it: server/BossServer.dragon): its spawn clip flies it in from far
+     * behind and high up, sets it down and roars, all of it its intro (nothing struck, nothing taken).
      */
-    public void enter(Vec3 at) {
+    public void enter() {
         this.mode = ENTER;
-        this.step = IN;
         this.modeAt = this.f_19797_;
-        this.stepAt = this.f_19797_;
-        this.aimed = at;
         this.met = true;
-        this.m_20242_(true);
-        this.play("fast_flight");
+        this.struck = false;
+        this.sprang = false;
+        this.play("spawn");
     }
 
     /**
@@ -215,7 +224,7 @@ public final class RedDragon extends LegendBoss {
 
     /** Whether it is breathing fire now (on the ground, or from the air). */
     boolean breathing() {
-        return "fire_breath".equals(this.clip()) || "hover_breath".equals(this.clip());
+        return "fire_breath".equals(this.clip()) || "air_fire_breath".equals(this.clip());
     }
 
     @Override
@@ -234,7 +243,7 @@ public final class RedDragon extends LegendBoss {
         }
         this.aim(foe);
         if (this.mode == ENTER) {
-            this.entering(level, foe);
+            this.entering(level);
             return;
         }
         if (!this.met && foe != null) {
@@ -243,36 +252,71 @@ public final class RedDragon extends LegendBoss {
             this.intro(BossRules.DRAGON, BossRules.DRAGON_TITLE);
             this.roarShow();
         }
-        if (this.m_20069_() && this.mode != AIR && this.mode != SKY && !"bite".equals(this.clip())) {
+        String clip = this.clip();
+        if (this.m_20069_() && this.mode != AIR && this.mode != SKY && !"bite".equals(clip) && !"charged_fireball".equals(clip)) {
             this.outOfWater(level);
         }
         this.breathing(level);
-        if (this.f_19797_ - this.slapAt == SLAP_HIT) {
-            this.slapLands(level);
-        }
-        String clip = this.clip();
-        if ("bite".equals(clip)) {
-            if (!this.struck && this.clipSeconds(0.0F) >= BITE_AT) {
-                this.struck = true;
-                this.biteLands(level);
+        switch (clip) {
+            case "bite" -> {
+                if (!this.struck && this.clipSeconds(0.0F) >= BITE_AT) {
+                    this.struck = true;
+                    this.biteLands(level);
+                }
+                this.idleWhenDone();
+                return;
             }
-            if (this.clipDone()) {
-                this.play("ground_idle");
+            case "claw_slap_l", "claw_slap_r" -> {
+                this.still();
+                if (!this.struck && this.clipSeconds(0.0F) >= BossMotion.CLAW_AT) {
+                    this.struck = true;
+                    this.clawLands(level, clip);
+                }
+                this.idleWhenDone();
+                return;
             }
-            return;
-        }
-        if ("fire_breath".equals(clip) || "roar".equals(clip) || "landing".equals(clip)) {
-            if (foe != null && !"landing".equals(clip)) {
-                this.face(foe.m_20182_(), 4.0F);
+            case "tail_sweep" -> {
+                this.still();
+                if (!this.struck && this.clipSeconds(0.0F) >= BossMotion.TAIL_AT) {
+                    this.struck = true;
+                    this.tailLands(level);
+                }
+                this.idleWhenDone();
+                return;
             }
-            if (this.clipDone()) {
-                this.play("ground_idle");
+            case "fireball" -> {
+                this.still();
+                if (foe != null && this.clipSeconds(0.0F) < BossMotion.FIREBALL_AT) {
+                    this.face(foe.m_20182_(), 4.0F);
+                }
+                if (!this.struck && this.clipSeconds(0.0F) >= BossMotion.FIREBALL_AT && foe != null) {
+                    this.struck = true;
+                    this.shoot(level, foe);
+                }
+                this.idleWhenDone();
+                return;
             }
-            return;
-        }
-        if ("paw_slam".equals(clip)) {
-            this.slamming(level, foe);
-            return;
+            case "charged_fireball" -> {
+                this.charging(level, foe);
+                return;
+            }
+            case "charge_interrupted" -> {
+                this.stunned(level);
+                return;
+            }
+            case "fire_breath", "roar", "land" -> {
+                if (foe != null && !"land".equals(clip)) {
+                    this.face(foe.m_20182_(), 4.0F);
+                }
+                this.idleWhenDone();
+                return;
+            }
+            case "paw_slam" -> {
+                this.slamming(level, foe);
+                return;
+            }
+            default -> {
+            }
         }
         if (this.quiet()) {
             this.m_20256_(new Vec3(0.0, this.m_20184_().f_82480_, 0.0));
@@ -291,6 +335,18 @@ public final class RedDragon extends LegendBoss {
         }
     }
 
+    /** Standing where it is (its clip alone moves it). */
+    void still() {
+        this.m_20256_(new Vec3(0.0, this.m_20184_().f_82480_, 0.0));
+    }
+
+    /** Back to standing once the clip playing has played out. */
+    void idleWhenDone() {
+        if (this.clipDone()) {
+            this.play("ground_idle");
+        }
+    }
+
     ServerPlayer foe(ServerLevel level) {
         ServerPlayer best = null;
         double bestD = 48.0 * 48.0;
@@ -305,14 +361,13 @@ public final class RedDragon extends LegendBoss {
     }
 
     /**
-     * Where it looks and where its fire goes: its mark on its foe (5.8.7: its neck and head turned to it by the owner's look clips,
-     * boss/BossPose.look), followed closely while it breathes (its flame turned from its fire socket toward it: client/dragon/UoFx and
-     * {@link #breathing}); with no one near, straight ahead at its own height.
+     * Where it looks and where its fire goes: its mark on its foe (its neck and head turned to it: boss/BossPose.look), followed closely
+     * while it breathes (its flame turned from its fire socket toward it: client/dragon/UoFx and {@link #breathing}); with no one near,
+     * straight ahead at its own height.
      */
     void aim(ServerPlayer foe) {
         if (foe == null) {
             double yaw = Math.toRadians(this.m_146908_());
-            // along its snout as its clips hold it (about 13 degrees down from its head): no look laid on
             this.aimAt(this.m_20182_().m_82520_(-Math.sin(yaw) * 30.0, 2.0, Math.cos(yaw) * 30.0), 0.0, 0.06);
             return;
         }
@@ -337,81 +392,31 @@ public final class RedDragon extends LegendBoss {
 
     // ------------------------------------------------------------------------------------------------------------ its entrance
 
-    /** Its entrance: in fast, down in a dive, crashed down on its feet (the ground quaking), then its roar. */
-    void entering(ServerLevel level, ServerPlayer foe) {
-        int t = this.f_19797_ - this.stepAt;
-        if (this.aimed == null || this.f_19797_ - this.modeAt > BossRules.ENTER_MOST + 60) {
-            this.settle(); // never left hanging: down where it is
-            return;
+    /** Its entrance under way: its spawn clip flies it in; it touches down (the ground quaking), roars, then stands to fight. */
+    void entering(ServerLevel level) {
+        double t = this.clipSeconds(0.0F);
+        this.m_20256_(new Vec3(0.0, Math.min(0.0, this.m_20184_().f_82480_), 0.0)); // anchored where it lands: its clip flies it in
+        int age = this.f_19797_ - this.modeAt;
+        if (age == 1) {
+            this.intro(BossRules.DRAGON, BossRules.DRAGON_TITLE, BossRules.ENTER_MOST);
         }
-        switch (this.step) {
-            case IN -> {
-                Vec3 to = this.aimed;
-                Vec3 want = to.m_82546_(this.m_20182_());
-                double far = Math.hypot(want.f_82479_, want.f_82481_);
-                if (this.f_19797_ == this.modeAt + 1) {
-                    this.intro(BossRules.DRAGON, BossRules.DRAGON_TITLE, Math.min(BossRules.ENTER_MOST, this.enterTicks()));
-                    this.sound(BossSounds.WINGS, 6.0F, 0.6F);
-                }
-                if (far < 28.0 && !"dive".equals(this.clip())) {
-                    this.play("dive");
-                    this.sound(BossSounds.WINGS, 6.0F, 0.5F);
-                }
-                double speed = BossRules.ENTER_SPEED * (far < 12.0 ? 0.75 : 1.0);
-                Vec3 v = want.m_82556_() < 1.0E-6 ? Vec3.f_82478_ : want.m_82541_().m_82490_(speed);
-                this.m_20256_(this.m_20184_().m_82490_(0.6).m_82549_(v.m_82490_(0.4)));
-                this.face(to, 12.0F);
-                double above = this.m_20186_() - to.f_82480_;
-                if (above < 3.5 && far < 4.0 || this.m_20096_() || this.f_19862_ && far < 10.0) {
-                    // the last of it: its landing clip from its legs unfolding, falling hard
-                    this.step = DOWN;
-                    this.stepAt = this.f_19797_;
-                    this.playFrom("landing", CRASH_FROM);
-                    this.m_20242_(false);
-                    this.m_20256_(new Vec3(this.m_20184_().f_82479_ * 0.3, -0.8, this.m_20184_().f_82481_ * 0.3));
-                }
-            }
-            case DOWN -> {
-                if (this.m_20096_() || t > 20) {
-                    if (t <= 20 || this.m_20096_()) {
-                        this.crash(level);
-                    }
-                    this.step = ROARING;
-                    this.stepAt = this.f_19797_;
-                    this.m_20256_(Vec3.f_82478_);
-                }
-            }
-            default -> {
-                if (foe != null) {
-                    this.face(foe.m_20182_(), 3.0F);
-                }
-                if ("landing".equals(this.clip()) && this.clipDone()) {
-                    this.roarShow();
-                }
-                if ("roar".equals(this.clip()) && this.clipDone() || t > 140) {
-                    this.mode = GROUND;
-                    this.modeAt = this.f_19797_;
-                    this.aimed = null;
-                    this.play("ground_idle");
-                    this.nextMove = this.f_19797_ + 10;
-                }
-            }
+        if (age == 1 || age == 20) {
+            this.sound(BossSounds.WINGS, 6.0F, 0.6F); // its two wingbeats as it comes in
         }
-    }
-
-    /** About how long its entrance takes from now (ticks): its flight in, its landing, its roar. */
-    int enterTicks() {
-        double far = this.aimed == null ? 0.0 : this.aimed.m_82554_(this.m_20182_());
-        return (int) Math.ceil(far / BossRules.ENTER_SPEED) + 22 + (int) Math.ceil(BossMotion.ROAR_LENGTH * 20.0) + 10;
-    }
-
-    /** Its entrance cut short (stuck, or loaded mid-way): down where it is, ready. */
-    void settle() {
-        this.mode = GROUND;
-        this.modeAt = this.f_19797_;
-        this.aimed = null;
-        this.m_20242_(false);
-        this.play("ground_idle");
+        if (!this.struck && t >= BossMotion.SPAWN_TOUCH) {
+            this.struck = true;
+            this.crash(level);
+        }
+        if (!this.sprang && t >= BossMotion.SPAWN_ROAR) {
+            this.sprang = true;
+            this.roar();
+        }
+        if (this.clipDone() || age > BossRules.ENTER_MOST + 40) {
+            this.mode = GROUND;
+            this.modeAt = this.f_19797_;
+            this.play("ground_idle");
+            this.nextMove = this.f_19797_ + 10;
+        }
     }
 
     /** It hits the ground: the quake (no blow: its entrance is a show), its dust, the shake. */
@@ -438,10 +443,17 @@ public final class RedDragon extends LegendBoss {
             this.f_19797_ * 31 + this.m_19879_()));
     }
 
-    /** Its roar: the owner's roar heard far off, the view of everyone near shaken, its head thrown up and its jaws wide (its roar clip). */
+    /** Its roar: its roar heard far off, the view of everyone near shaken, its head thrown up and its jaws wide (its roar clip). */
     void roarShow() {
         this.play("roar");
         this.roar();
+    }
+
+    /** While it flies in, its box is drawn round its whole flight (its clip carries it far from where it stands). */
+    @Override
+    public AABB m_6921_() {
+        AABB box = super.m_6921_();
+        return "spawn".equals(this.clip()) ? box.m_82400_(BossMotion.SPAWN_BEHIND + 16.0) : box;
     }
 
     // ------------------------------------------------------------------------------------------------------------ the water
@@ -502,27 +514,46 @@ public final class RedDragon extends LegendBoss {
         this.f_20885_ = yaw;
     }
 
+    /** How far round from straight ahead {@code at} is (degrees, 0 to 180). */
+    double off(Vec3 at) {
+        return Math.abs(wrap(Math.toDegrees(Math.atan2(-(at.f_82479_ - this.m_20185_()), at.f_82481_ - this.m_20189_())) - this.m_146908_()));
+    }
+
     // ------------------------------------------------------------------------------------------------------------ on the ground
 
-    /** On the ground: walk at its foe; bite, breathe, slam, slap or leap by how near it is; take off now and then. */
+    /**
+     * On the ground: a claw for whatever comes too near its forepaws, its tail for whoever is behind it, a leap away from anyone under
+     * it; then, by how far its foe is: a bite, its paw slam, its charged fireball, its breath, a single fireball; it walks at its foe and
+     * takes off now and then.
+     */
     void ground(ServerLevel level, ServerPlayer foe) {
         this.m_20242_(false);
+        LivingEntity near = this.clawable(level);
+        if (near != null && this.f_19797_ >= this.nextClaw) {
+            this.claw(near);
+            return;
+        }
         if (foe == null) {
-            if (!"ground_idle".equals(this.clip())) {
+            if (!"ground_idle".equals(this.clip()) && !"look_around".equals(this.clip())) {
                 this.play("ground_idle");
             }
+            if ("ground_idle".equals(this.clip()) && this.m_217043_().m_188501_() < 0.004F) {
+                this.play("look_around"); // no one near: it looks about
+            }
+            this.idleLooked();
             return;
         }
         double d = Math.sqrt(foe.m_20280_(this));
+        double rel = this.off(foe.m_20182_());
+        if (rel > 110.0 && d < BossRules.TAIL_REACH && this.f_19797_ >= this.nextTail) {
+            this.tail();
+            return;
+        }
         this.face(foe.m_20182_(), 9.0F);
-        // too close for its jaws (5.7.0: under its neck): it sweeps them off with its wings, or leaps back, then bites
-        if (d < Math.max(BossRules.TOO_CLOSE + 3.0, this.biteAhead() - BossRules.BITE_SLACK) && this.f_19797_ >= this.nextLeap) {
-            if (this.m_217043_().m_188501_() < 0.65F && this.f_19797_ >= this.nextSlap) {
-                this.slap();
-                this.slapAt = this.f_19797_;
-                this.sound(BossSounds.WINGS, 3.0F, 0.9F);
-                this.nextSlap = this.f_19797_ + 60;
-            } else {
+        // under it, too close for its jaws or its claws: it leaps away now and then
+        if (d < BossRules.TOO_CLOSE + 3.0 && this.f_19797_ >= this.nextLeap) {
+            this.nextLeap = this.f_19797_ + 70;
+            if (this.m_217043_().m_188501_() < 0.5F) {
                 Vec3 back = this.m_20182_().m_82546_(foe.m_20182_()).m_82541_();
                 this.m_20256_(new Vec3(back.f_82479_ * 1.4, 0.9, back.f_82481_ * 1.4));
                 this.f_19864_ = true;
@@ -530,10 +561,9 @@ public final class RedDragon extends LegendBoss {
                 this.sound(BossSounds.WINGS, 3.0F, 1.0F);
                 this.mode = LEAP;
                 this.modeAt = this.f_19797_;
+                this.nextMove = Math.min(this.nextMove, this.f_19797_ + 20);
+                return;
             }
-            this.nextLeap = this.f_19797_ + 70;
-            this.nextMove = Math.min(this.nextMove, this.f_19797_ + 20);
-            return;
         }
         if (this.f_19797_ >= this.nextRoar && this.f_19797_ >= this.nextMove && this.m_217043_().m_188501_() < 0.015F) {
             this.roarShow();
@@ -541,8 +571,6 @@ public final class RedDragon extends LegendBoss {
             this.nextMove = this.f_19797_ + 70;
             return;
         }
-        double rel = Math.abs(wrap(Math.toDegrees(Math.atan2(-(foe.m_20185_() - this.m_20185_()), foe.m_20189_() - this.m_20189_()))
-            - this.m_146908_()));
         if (this.f_19797_ >= this.nextMove) {
             if (Math.abs(d - this.biteAhead()) <= BossRules.BITE_SLACK && rel < 30.0) {
                 this.struck = false;
@@ -551,11 +579,17 @@ public final class RedDragon extends LegendBoss {
                 this.nextMove = this.f_19797_ + 40;
                 return;
             }
-            // 5.8.7: its paw slam, for a foe on its feet within its quake (more likely with more of them near)
-            int near = this.near(level, BossRules.QUAKE_REACH);
+            // its paw slam, for a foe on its feet within its quake (more likely with more of them near)
+            int near2 = this.near(level, BossRules.QUAKE_REACH);
             if (d <= BossRules.QUAKE_REACH && this.f_19797_ >= this.nextSlam && rel < 70.0
-                && this.m_217043_().m_188501_() < (near > 1 ? 0.5F : 0.3F)) {
+                && this.m_217043_().m_188501_() < (near2 > 1 ? 0.5F : 0.3F)) {
                 this.slam();
+                return;
+            }
+            // its charged fireball, now and then, at a foe out of its jaws' reach
+            if (d >= BossRules.CHARGE_NEAR && d <= BossRules.CHARGE_FAR && rel < 40.0 && this.f_19797_ >= this.nextCharge
+                && this.m_20096_() && !this.m_20069_() && this.m_217043_().m_188501_() < BossRules.CHARGE_CHANCE) {
+                this.charge(foe);
                 return;
             }
             if (d <= BossRules.BREATH_LENGTH && rel < 45.0 && this.m_217043_().m_188501_() < 0.5F) {
@@ -563,13 +597,20 @@ public final class RedDragon extends LegendBoss {
                 this.nextMove = this.f_19797_ + 90;
                 return;
             }
-            // 5.7.0: it keeps to its feet (the owner: "not flying over and over"): up only for a foe far off, on the water or out of its
-            // reach, or now and then after a while on the ground (5.8.7: to strike from afar, "flies to gain distance")
+            if (d > BossRules.BREATH_LENGTH && d <= BossRules.GROUND_SHOT_FAR && rel < 30.0
+                && this.m_217043_().m_188501_() < BossRules.GROUND_SHOT) {
+                this.struck = false;
+                this.play("fireball");
+                this.nextMove = this.f_19797_ + 50;
+                return;
+            }
+            // it keeps to its feet: up only for a foe far off, on the water or out of its reach, or now and then after a while on the
+            // ground (to strike from afar)
             boolean sea = !this.dryUnder(level, foe.m_20185_(), foe.m_20189_());
             boolean rested = this.f_19797_ - this.modeAt > BossRules.GROUNDED;
-            if (d > BossRules.BREATH_LENGTH + 10.0 || this.stuck > 100 || sea && d > this.biteAhead() + BossRules.BITE_SLACK
+            if (d > BossRules.GROUND_SHOT_FAR + 6.0 || this.stuck > 100 || sea && d > this.biteAhead() + BossRules.BITE_SLACK
                 || rested && this.m_217043_().m_188501_() < BossRules.TAKE_OFF) {
-                this.takeOff(foe);
+                this.takeOff();
                 return;
             }
             this.nextMove = this.f_19797_ + 20;
@@ -600,6 +641,13 @@ public final class RedDragon extends LegendBoss {
         }
     }
 
+    /** Its look about played out: it stands again. */
+    void idleLooked() {
+        if ("look_around".equals(this.clip()) && this.clipDone()) {
+            this.play("ground_idle");
+        }
+    }
+
     /** How many players (not watching) are within {@code reach} of it. */
     int near(ServerLevel level, double reach) {
         int n = 0;
@@ -609,6 +657,105 @@ public final class RedDragon extends LegendBoss {
             }
         }
         return n;
+    }
+
+    /** Whether {@code body} is one its blows may strike: alive, not itself, its fireball, another legend, nor a player watching. */
+    boolean strikable(LivingEntity body) {
+        return body != this && body.m_6084_() && !(body instanceof ChargedFireball) && !(body instanceof LegendBoss)
+            && !(body instanceof Player p && (p.m_5833_() || p.m_7500_()));
+    }
+
+    /** Every living body it may strike within {@code reach} of {@code at}. */
+    List<LivingEntity> bodies(ServerLevel level, Vec3 at, double reach) {
+        return level.m_6443_(LivingEntity.class, new AABB(at.f_82479_ - reach, at.f_82480_ - reach, at.f_82481_ - reach,
+            at.f_82479_ + reach, at.f_82480_ + reach, at.f_82481_ + reach), this::strikable);
+    }
+
+    // ------------------------------------------------------------------------------------------------------------ its claws and tail
+
+    /** The nearest living body within {@link BossRules#CLAW_NEAR} of its forepaws, ahead of it; null none. */
+    LivingEntity clawable(ServerLevel level) {
+        double yaw = Math.toRadians(this.m_146908_());
+        // its forepaws stand some four blocks ahead of its middle
+        Vec3 paws = this.m_20182_().m_82520_(-Math.sin(yaw) * 4.5, 1.0, Math.cos(yaw) * 4.5);
+        LivingEntity best = null;
+        double bestD = BossRules.CLAW_NEAR * BossRules.CLAW_NEAR;
+        for (LivingEntity body : this.bodies(level, paws, BossRules.CLAW_NEAR)) {
+            double d = body.m_20238_(paws);
+            if (d < bestD && this.off(body.m_20182_()) < 80.0 && Math.abs(body.m_20186_() - this.m_20186_()) < 5.0) {
+                bestD = d;
+                best = body;
+            }
+        }
+        return best;
+    }
+
+    /** A claw at {@code body}: the forepaw on its side swipes across in front of its chest. */
+    void claw(LivingEntity body) {
+        Vec3[] paws = this.bonesAt("ground_idle", 0.0, "foot_front_l", "foot_front_r");
+        Vec3 left = paws[0];
+        Vec3 right = paws[1];
+        // the paw whose side the body is on (its sweep starts out on that side and crosses in)
+        boolean useLeft = body.m_20238_(left) <= body.m_20238_(right);
+        this.struck = false;
+        this.play(useLeft ? "claw_slap_l" : "claw_slap_r");
+        this.face(body.m_20182_(), 20.0F);
+        this.nextClaw = this.f_19797_ + BossRules.CLAW_EVERY;
+        this.nextMove = Math.max(this.nextMove, this.f_19797_ + 24);
+        this.sound(BossSounds.WINGS, 3.0F, 1.35F);
+    }
+
+    /** Its claw strikes: whoever is in its paw's sweep is hurt and thrown aside, the way it swept. */
+    void clawLands(ServerLevel level, String clip) {
+        String paw = "claw_slap_l".equals(clip) ? "foot_front_l" : "foot_front_r";
+        Vec3 from = this.boneAt(paw, clip, BossMotion.CLAW_AT - 0.15);
+        Vec3 to = this.boneAt(paw, clip, BossMotion.CLAW_AT + 0.05);
+        Vec3 way = to.m_82546_(from);
+        way = way.m_82556_() < 1.0E-6 ? Vec3.f_82478_ : new Vec3(way.f_82479_, 0.0, way.f_82481_).m_82541_();
+        this.shake(0.8, 10, 32.0);
+        level.m_8767_(ParticleTypes.f_123796_, to.f_82479_, to.f_82480_, to.f_82481_, 20, 1.2, 0.5, 1.2, 0.06);
+        Vec3 mid = from.m_82549_(to).m_82490_(0.5);
+        for (LivingEntity body : this.bodies(level, mid, BossRules.CLAW_HIT + 6.0)) {
+            Vec3 c = body.m_20182_().m_82520_(0.0, body.m_20206_() * 0.5, 0.0);
+            if (across(c, from, to) > BossRules.CLAW_HIT + body.m_20205_() * 0.5) {
+                continue;
+            }
+            body.m_6469_(this.m_269291_().m_269333_(this), BossRules.CLAW_DAMAGE);
+            body.m_20256_(body.m_20184_().m_82520_(way.f_82479_ * 1.4, 0.45, way.f_82481_ * 1.4));
+            body.f_19864_ = true;
+        }
+    }
+
+    /** Its tail at whoever is behind it. */
+    void tail() {
+        this.struck = false;
+        this.play("tail_sweep");
+        this.nextTail = this.f_19797_ + BossRules.TAIL_EVERY;
+        this.nextMove = Math.max(this.nextMove, this.f_19797_ + 30);
+        this.sound(BossSounds.WINGS, 3.5F, 0.8F);
+    }
+
+    /** Its tail strikes as it sweeps across behind it: whoever its last length crosses is hurt and thrown. */
+    void tailLands(ServerLevel level) {
+        this.shake(0.8, 10, 32.0);
+        List<LivingEntity> hit = new ArrayList<>();
+        for (double t = BossMotion.TAIL_AT - 0.15; t <= BossMotion.TAIL_AT + 0.25; t += 0.1) {
+            Vec3 a = this.boneAt("tail_05", "tail_sweep", t);
+            Vec3 b = this.boneAt("tail_07", "tail_sweep", t);
+            for (LivingEntity body : this.bodies(level, b, BossRules.TAIL_HIT + 8.0)) {
+                Vec3 c = body.m_20182_().m_82520_(0.0, body.m_20206_() * 0.5, 0.0);
+                if (!hit.contains(body) && across(c, a, b) < BossRules.TAIL_HIT + body.m_20205_() * 0.5) {
+                    hit.add(body);
+                }
+            }
+        }
+        for (LivingEntity body : hit) {
+            body.m_6469_(this.m_269291_().m_269333_(this), BossRules.TAIL_DAMAGE);
+            Vec3 away = body.m_20182_().m_82546_(this.m_20182_());
+            away = away.m_82556_() < 1.0E-6 ? Vec3.f_82478_ : new Vec3(away.f_82479_, 0.0, away.f_82481_).m_82541_();
+            body.m_20256_(body.m_20184_().m_82520_(away.f_82479_ * 1.6, 0.6, away.f_82481_ * 1.6));
+            body.f_19864_ = true;
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------------ its paw slam
@@ -655,9 +802,7 @@ public final class RedDragon extends LegendBoss {
             this.m_20256_(new Vec3(0.0, -0.6, 0.0));
             this.quake(level);
         }
-        if (this.clipDone()) {
-            this.play("ground_idle");
-        }
+        this.idleWhenDone();
     }
 
     /** Its forepaws strike: the ground quakes (whoever is on it near is hurt and thrown, the rest missed), everyone's view shakes hard. */
@@ -683,9 +828,280 @@ public final class RedDragon extends LegendBoss {
         }
     }
 
+    // ------------------------------------------------------------------------------------------------------------ its charged fireball
+
+    /** Its charged fireball begun at {@code foe}: it crouches, rears and opens its jaws; the fireball gathers from its clip's opening. */
+    void charge(ServerPlayer foe) {
+        this.play("charged_fireball");
+        this.chargeFor = foe.m_20148_();
+        this.chargeHits = 0;
+        this.chargeLast.clear();
+        this.thrown = false;
+        this.nextCharge = this.f_19797_ + BossRules.CHARGE_EVERY + this.m_217043_().m_188503_(400);
+        this.nextMove = this.f_19797_ + 20;
+        this.sound(BossSounds.DRAGON_ROAR, 5.0F, 0.8F);
+    }
+
+    /** Whom its charged fireball is for: its foe when it began (while near), else its foe now. */
+    ServerPlayer chargeMark(ServerLevel level, ServerPlayer foe) {
+        if (this.chargeFor != null && level.m_46003_(this.chargeFor) instanceof ServerPlayer p && p.m_6084_() && !p.m_5833_()
+            && p.m_20280_(this) < 64.0 * 64.0) {
+            return p;
+        }
+        return foe;
+    }
+
+    /** Its charged fireball's middle in the world {@code t} seconds into its clip (in front of its jaws, never touching them). */
+    Vec3 chargeCentre(double t) {
+        Vec3[] at = this.bonesAt("charged_fireball", t, "fire_socket", "head");
+        double r = BossRules.chargeRadius(t - BossMotion.CHARGE_OPEN);
+        double[] c = new double[3];
+        BossRules.chargeCentre(new double[] {at[0].f_82479_, at[0].f_82480_, at[0].f_82481_},
+            new double[] {at[1].f_82479_, at[1].f_82480_, at[1].f_82481_}, r, c);
+        return new Vec3(c[0], c[1], c[2]);
+    }
+
+    /** Whether {@code ball} is the fireball it is gathering now (npc/ChargedFireball lives only while it is). */
+    boolean gathering(ChargedFireball ball) {
+        return ball == this.fireball && "charged_fireball".equals(this.clip()) && !this.thrown;
+    }
+
+    /**
+     * Its charge under way: it turns slowly with its mark while the fireball gathers (laid each tick where its clip holds its jaws, as big
+     * as it has grown), throws it at the clip's release, and stands again at the clip's end.
+     */
+    void charging(ServerLevel level, ServerPlayer foe) {
+        double t = this.clipSeconds(0.0F);
+        this.still();
+        double commit = BossMotion.real(MODEL, "charged_fireball", BossMotion.CHARGE_COMMIT);
+        double release = BossMotion.real(MODEL, "charged_fireball", BossMotion.CHARGE_RELEASE);
+        ServerPlayer mark = this.chargeMark(level, foe);
+        if (mark != null && t < commit) {
+            this.face(mark.m_20182_(), 1.5F);
+        }
+        if (t >= BossMotion.CHARGE_OPEN && !this.thrown) {
+            if (this.fireball == null || this.fireball.m_213877_() || !this.fireball.m_6084_()) {
+                this.fireball = com.hexhaki.piece.PieceEntities.CHARGED_FIREBALL.get().m_20615_(level);
+                if (this.fireball != null) {
+                    this.fireball.of(this);
+                    this.fireball.lay(this.chargeCentre(t), BossRules.chargeRadius(t - BossMotion.CHARGE_OPEN));
+                    level.m_7967_(this.fireball);
+                    this.sound(MeraSounds.IGNITE, 4.0F, 0.6F);
+                }
+            } else {
+                this.fireball.lay(this.chargeCentre(t), BossRules.chargeRadius(t - BossMotion.CHARGE_OPEN));
+            }
+            int age = (int) Math.round((t - BossMotion.CHARGE_OPEN) * 20.0);
+            if (age % 30 == 0) {
+                // its roar of gathering fire, louder and deeper as it grows
+                float grown = (float) Math.min(1.0, (t - BossMotion.CHARGE_OPEN) / BossMotion.CHARGE_SECONDS);
+                Vec3 at = this.fireball != null ? this.fireball.m_20182_() : this.m_20182_();
+                com.hexhaki.piece.PieceSounds.playAt(this, at.f_82479_, at.f_82480_, at.f_82481_, MeraSounds.ROAR, 2.5F + 3.0F * grown,
+                    0.9F - 0.35F * grown);
+            }
+        }
+        if (!this.thrown && t >= release) {
+            this.thrown = true;
+            this.throwFireball(level, mark, t);
+        }
+        if (this.clipDone()) {
+            this.play("ground_idle");
+            this.nextMove = this.f_19797_ + 10;
+        }
+    }
+
+    /**
+     * A blow on its fireball (npc/ChargedFireball): counted while it gathers and before it commits to the throw (one hand's blows once
+     * each BossRules.CHARGE_HIT_EVERY ticks; each cannonball by itself, counted twice); enough of them and it bursts in its face.
+     */
+    boolean fireballStruck(ChargedFireball ball, DamageSource source) {
+        if (!(this.m_9236_() instanceof ServerLevel level) || !this.gathering(ball)) {
+            return false;
+        }
+        double t = this.clipSeconds(0.0F);
+        if (t >= BossMotion.real(MODEL, "charged_fireball", BossMotion.CHARGE_COMMIT)) {
+            return false;
+        }
+        Entity direct = source.m_7640_();
+        Entity by = source.m_7639_() != null ? source.m_7639_() : direct;
+        if (by == null || by == this || by == ball || by instanceof LegendBoss) {
+            return false; // its own fire, the world's harm
+        }
+        boolean cannon = direct instanceof com.hexhaki.piece.fleet.FleetShot;
+        int hand = cannon ? direct.m_19879_() : by.m_19879_();
+        Integer last = this.chargeLast.get(hand);
+        if (!cannon && last != null && this.f_19797_ - last < BossRules.CHARGE_HIT_EVERY) {
+            return true; // the same hand's blow a moment ago: taken, not counted again
+        }
+        this.chargeLast.put(hand, this.f_19797_);
+        this.chargeHits += cannon ? BossRules.CHARGE_CANNON_HITS : 1;
+        if (by instanceof ServerPlayer p) {
+            this.hurtBy.add(p.m_20148_());
+        }
+        // a flare where it was struck, on its side toward the blow
+        Vec3 centre = ball.m_20182_().m_82520_(0.0, ball.radius(), 0.0);
+        Vec3 from = (direct != null ? direct : by).m_20182_();
+        Vec3 toward = from.m_82546_(centre);
+        Vec3 at = toward.m_82556_() < 1.0E-6 ? centre : centre.m_82549_(toward.m_82541_().m_82490_(ball.radius() * 0.9));
+        PieceNetwork.around(this, new S2CUoFx(MeraMoves.BURST, nextSun(), this.m_19879_(), at.f_82479_, at.f_82480_, at.f_82481_, 0.0F, 1.0F,
+            0.0F, 0.0F, 0.0F, 0.0F, 1.1F, 0));
+        com.hexhaki.piece.PieceSounds.playAt(this, at.f_82479_, at.f_82480_, at.f_82481_, MeraSounds.HISS, 3.0F, 0.8F + this.chargeHits * 0.05F);
+        if (this.chargeHits >= BossRules.chargeHits(Math.max(1, this.near(level, 48.0)))) {
+            this.chargeBroken(level);
+        }
+        return true;
+    }
+
+    /**
+     * Its fireball broken before it could throw it: it bursts in its face (a share of its health lost, whoever is near the burst hurt and
+     * set alight) and it reels, stunned (its charge_interrupted, held for BossMotion.STUN_SECONDS).
+     */
+    void chargeBroken(ServerLevel level) {
+        ChargedFireball ball = this.fireball;
+        this.fireball = null;
+        this.thrown = true;
+        if (ball == null) {
+            return;
+        }
+        double r = ball.radius();
+        Vec3 at = ball.m_20182_().m_82520_(0.0, r, 0.0);
+        ball.m_146870_();
+        PieceNetwork.around(this, new S2CUoFx(MeraMoves.NOVA, nextSun(), this.m_19879_(), at.f_82479_, at.f_82480_, at.f_82481_, 0.0F, 1.0F, 0.0F,
+            0.0F, 0.0F, 0.0F, (float) Math.max(5.0, r * 2.4), 0));
+        com.hexhaki.piece.PieceSounds.playAt(this, at.f_82479_, at.f_82480_, at.f_82481_, com.hexhaki.piece.magu.MaguSounds.BOOM, 5.0F, 0.7F);
+        this.sound(BossSounds.DRAGON_ROAR, 6.0F, 1.3F);
+        this.shake(3.0, 40, 80.0);
+        float lost = (float) (this.m_21233_() * BossRules.CHARGE_BREAK_SHARE);
+        this.m_21153_(Math.max(1.0F, this.m_21223_() - lost));
+        for (LivingEntity body : this.bodies(level, at, BossRules.CHARGE_BREAK_REACH)) {
+            if (body.m_20182_().m_82520_(0.0, body.m_20206_() * 0.5, 0.0).m_82554_(at) <= BossRules.CHARGE_BREAK_REACH) {
+                body.m_6469_(this.m_269291_().m_269333_(this), BossRules.CHARGE_BREAK_DAMAGE);
+                body.m_20254_(4);
+            }
+        }
+        this.play("charge_interrupted");
+        this.nextMove = this.f_19797_ + 10;
+    }
+
+    /** Stunned: it reels and sways, smoke curling from its singed jaws, until its stun clip has played out. */
+    void stunned(ServerLevel level) {
+        this.still();
+        double t = this.clipSeconds(0.0F);
+        double from = BossMotion.STUN_FROM;
+        double to = BossMotion.real(MODEL, "charge_interrupted", BossMotion.STUN_TO);
+        if (t >= from && t < to && this.f_19797_ % 4 == 0) {
+            Vec3 head = this.boneAt("head", "charge_interrupted", t);
+            level.m_8767_(ParticleTypes.f_123755_, head.f_82479_, head.f_82480_ + 1.0, head.f_82481_, 4, 1.2, 0.6, 1.2, 0.02);
+        }
+        if (this.clipDone()) {
+            this.play("ground_idle");
+            this.nextMove = this.f_19797_ + 6;
+        }
+    }
+
+    /** Its charged fireball in flight: its id, where it is, its step (blocks a tick), its radius, its age (ticks). */
+    static final class Sun {
+        final int id;
+        Vec3 at;
+        final Vec3 step;
+        final double radius;
+        int age;
+
+        Sun(int id, Vec3 at, Vec3 step, double radius) {
+            this.id = id;
+            this.at = at;
+            this.step = step;
+            this.radius = radius;
+        }
+    }
+
+    static int nextSun() {
+        suns = (suns + 1) & 0xFFFFF;
+        return SUN_IDS + suns;
+    }
+
+    /** Its fireball thrown at {@code mark} (where it stands now: a dash aside may yet carry one to the edge of the blast). */
+    void throwFireball(ServerLevel level, ServerPlayer mark, double t) {
+        ChargedFireball ball = this.fireball;
+        this.fireball = null;
+        double r = BossRules.chargeRadius(t - BossMotion.CHARGE_OPEN);
+        Vec3 from = ball != null ? ball.m_20182_().m_82520_(0.0, ball.radius(), 0.0) : this.chargeCentre(t);
+        if (ball != null) {
+            r = ball.radius();
+            ball.m_146870_();
+        }
+        Vec3 to;
+        if (mark != null) {
+            to = mark.m_20182_().m_82520_(0.0, 0.9, 0.0);
+        } else {
+            double yaw = Math.toRadians(this.m_146908_());
+            to = this.m_20182_().m_82520_(-Math.sin(yaw) * 30.0, 0.0, Math.cos(yaw) * 30.0);
+        }
+        Vec3 way = to.m_82546_(from);
+        way = way.m_82556_() < 1.0E-6 ? new Vec3(0.0, -1.0, 0.0) : way.m_82541_();
+        Vec3 step = way.m_82490_(BossRules.CHARGE_SPEED);
+        this.sun = new Sun(nextSun(), from, step, r);
+        PieceNetwork.around(this, new S2CUoFx(MeraMoves.SUN, this.sun.id, this.m_19879_(), from.f_82479_, from.f_82480_, from.f_82481_,
+            (float) step.f_82479_, (float) step.f_82480_, (float) step.f_82481_, 0.0F, 0.0F, 0.0F, (float) r, BossRules.CHARGE_LIFE));
+        com.hexhaki.piece.PieceSounds.playAt(this, from.f_82479_, from.f_82480_, from.f_82481_, MeraSounds.SHOOT, 5.0F, 0.45F);
+        this.roar();
+    }
+
+    /** Its thrown fireball flies on and bursts on the first body, block or water it touches, or at the end of its flight. */
+    void sunFlies(ServerLevel level) {
+        Sun s = this.sun;
+        if (s == null) {
+            return;
+        }
+        s.age++;
+        Vec3 to = s.at.m_82549_(s.step);
+        Vec3 way = s.step.m_82541_();
+        Vec3 front = to.m_82549_(way.m_82490_(s.radius * 0.8));
+        HitResult wall = level.m_45547_(new ClipContext(s.at, front, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this));
+        boolean body = false;
+        for (LivingEntity b : this.bodies(level, to, s.radius + 2.0)) {
+            if (b.m_20191_().m_82400_(s.radius * 0.9).m_82390_(to)) {
+                body = true;
+                break;
+            }
+        }
+        boolean blocked = wall.m_6662_() != HitResult.Type.MISS;
+        s.at = blocked ? wall.m_82450_().m_82546_(way.m_82490_(s.radius * 0.4)) : to;
+        if (blocked || body || s.age >= BossRules.CHARGE_LIFE) {
+            this.sun = null;
+            this.sunBursts(level, s);
+        }
+    }
+
+    /** Its thrown fireball bursts: a great explosion of fire, everyone within its blast hurt (most at its heart) and set alight. */
+    void sunBursts(ServerLevel level, Sun s) {
+        Vec3 at = s.at;
+        Vec3 way = s.step.m_82541_();
+        PieceNetwork.around(this, new S2CUoFx(MeraMoves.NOVA, nextSun(), this.m_19879_(), at.f_82479_, at.f_82480_, at.f_82481_,
+            (float) way.f_82479_, (float) way.f_82480_, (float) way.f_82481_, 0.0F, (float) s.id, 0.0F, (float) BossRules.CHARGE_BLAST, 0));
+        com.hexhaki.piece.PieceSounds.playAt(this, at.f_82479_, at.f_82480_, at.f_82481_, com.hexhaki.piece.magu.MaguSounds.BOOM, 6.0F, 0.5F);
+        com.hexhaki.piece.PieceSounds.playAt(this, at.f_82479_, at.f_82480_, at.f_82481_, MeraSounds.SCORCH, 5.0F, 0.6F);
+        com.hexhaki.piece.server.BossServer.shake(level, at.f_82479_, at.f_82480_, at.f_82481_, 5.0, 50, 96.0);
+        for (LivingEntity body : this.bodies(level, at, BossRules.CHARGE_BLAST + 2.0)) {
+            Vec3 c = body.m_20182_().m_82520_(0.0, body.m_20206_() * 0.5, 0.0);
+            double d = c.m_82554_(at);
+            if (d > BossRules.CHARGE_BLAST) {
+                continue;
+            }
+            body.m_6469_(this.m_269291_().m_269333_(this), (float) (BossRules.CHARGE_DAMAGE * (1.0 - 2.0 / 3.0 * d / BossRules.CHARGE_BLAST)));
+            body.m_20254_(BossRules.CHARGE_FIRE);
+            Vec3 away = c.m_82546_(at);
+            away = away.m_82556_() < 1.0E-6 ? new Vec3(0.0, 1.0, 0.0) : away.m_82541_();
+            double push = 1.6 * (1.0 - d / BossRules.CHARGE_BLAST) + 0.4;
+            body.m_20256_(body.m_20184_().m_82520_(away.f_82479_ * push, 0.5 + 0.4 * push, away.f_82481_ * push));
+            body.f_19864_ = true;
+        }
+        level.m_8767_(ParticleTypes.f_123755_, at.f_82479_, at.f_82480_ + 1.0, at.f_82481_, 60, 4.0, 2.0, 4.0, 0.05);
+    }
+
     // ------------------------------------------------------------------------------------------------------------ in the air
 
-    void takeOff(ServerPlayer foe) {
+    void takeOff() {
         this.mode = SKY;
         this.step = RISE;
         this.modeAt = this.f_19797_;
@@ -697,9 +1113,8 @@ public final class RedDragon extends LegendBoss {
     }
 
     /**
-     * 5.8.7 (the owner: "flies to gain distance and then shoots a bunch of fire balls (slow that can be dodged a the player(s)) or a
-     * breath of fire"): up off the ground (its takeoff clip), away from its foe to {@link BossRules#SKY_FAR} off and
-     * {@link BossRules#SKY_HEIGHT} up (fast), round to hover facing it, then its volley or its breath, then down in its dive to bite.
+     * Its flight to strike from afar: up off the ground (its takeoff clip), away from its foe to {@link BossRules#SKY_FAR} off and
+     * {@link BossRules#SKY_HEIGHT} up (fast), round to hover facing it, then its volley or its breath, then down in a glide to bite.
      */
     void sky(ServerLevel level, ServerPlayer foe) {
         this.m_20242_(true);
@@ -713,7 +1128,7 @@ public final class RedDragon extends LegendBoss {
                 double s = this.clipSeconds(0.0F);
                 Vec3 away = this.m_20182_().m_82546_(foe.m_20182_());
                 away = Math.hypot(away.f_82479_, away.f_82481_) < 1.0E-3 ? new Vec3(1.0, 0.0, 0.0) : new Vec3(away.f_82479_, 0.0, away.f_82481_).m_82541_();
-                if (s < 0.5) {
+                if (s < 0.65) {
                     this.m_20256_(new Vec3(0.0, 0.0, 0.0)); // its crouch
                 } else {
                     this.m_20256_(new Vec3(away.f_82479_ * 0.2, 0.55, away.f_82481_ * 0.2));
@@ -723,7 +1138,7 @@ public final class RedDragon extends LegendBoss {
                     this.aimed = this.perch(level, foe, away);
                     this.step = AWAY;
                     this.stepAt = this.f_19797_;
-                    this.play("fast_flight");
+                    this.play("fly_fast");
                     this.sound(BossSounds.WINGS, 4.0F, 0.8F);
                 }
             }
@@ -732,7 +1147,7 @@ public final class RedDragon extends LegendBoss {
                 if (want.m_82553_() < 5.0 || t > BossRules.SKY_AWAY_MOST) {
                     this.step = HOVER;
                     this.stepAt = this.f_19797_;
-                    this.play("hover");
+                    this.play("fly");
                     return;
                 }
                 Vec3 v = this.m_20184_().m_82490_(0.85).m_82549_(want.m_82541_().m_82490_(0.16));
@@ -748,13 +1163,13 @@ public final class RedDragon extends LegendBoss {
                     this.stepAt = this.f_19797_;
                     if (d <= BossRules.SKY_BREATH_LENGTH - 2.0 && this.m_217043_().m_188501_() < 0.45F) {
                         this.step = BREATH;
-                        this.play("hover_breath");
+                        this.play("air_fire_breath");
                         this.f_19804_.m_135381_(FLAME_START, this.f_19797_ + (int) Math.round(AIR_BREATH_FROM * 20.0));
                         this.sound(BossSounds.BREATH, 5.0F, 0.55F);
                     } else {
                         this.step = VOLLEY;
                         this.volleyLeft = Math.min(BossRules.VOLLEY_MOST, BossRules.VOLLEY + this.near(level, 48.0) - 1);
-                        this.nextShot = this.f_19797_ + 4;
+                        this.nextShot = this.f_19797_ + 2;
                     }
                 }
             }
@@ -762,21 +1177,30 @@ public final class RedDragon extends LegendBoss {
                 this.keep();
                 this.face(foe.m_20182_(), 7.0F);
                 if (this.volleyLeft > 0 && this.f_19797_ >= this.nextShot) {
+                    // each shot its own air_fireball: its head drawn back, then thrown forward as its jaws snap open
                     this.volleyLeft--;
                     this.nextShot = this.f_19797_ + BossRules.VOLLEY_EVERY;
+                    this.struck = false;
+                    this.play("air_fireball");
+                }
+                if ("air_fireball".equals(this.clip()) && !this.struck && this.clipSeconds(0.0F) >= BossMotion.AIR_FIREBALL_AT) {
+                    this.struck = true;
                     this.shoot(level, this.target(level, foe));
                 }
-                if (this.volleyLeft <= 0 && this.f_19797_ >= this.nextShot + 12) {
+                if ("air_fireball".equals(this.clip()) && this.clipDone()) {
+                    this.play("fly");
+                }
+                if (this.volleyLeft <= 0 && this.struck && this.f_19797_ >= this.nextShot) {
                     this.toDive();
                 }
             }
             default -> {
                 this.keep();
                 this.face(foe.m_20182_(), 5.0F);
-                if ("hover_breath".equals(this.clip()) && this.clipDone()) {
-                    this.play("hover");
+                if ("air_fire_breath".equals(this.clip()) && this.clipDone()) {
+                    this.play("fly");
                 }
-                if (t > AIR_BREATH + (int) Math.round(AIR_BREATH_FROM * 20.0) + 14) {
+                if (t > AIR_BREATH + (int) Math.round(AIR_BREATH_FROM * 20.0) + 24) {
                     this.toDive();
                 }
             }
@@ -801,12 +1225,12 @@ public final class RedDragon extends LegendBoss {
         this.m_20256_(v);
     }
 
-    /** Its flight ended in its dive (in front of its foe, to bite: {@link #dive}). */
+    /** Its flight ended in a dive (in front of its foe, to bite: {@link #dive}). */
     void toDive() {
         this.mode = AIR;
         this.modeAt = this.f_19797_ - BossRules.FLY_TIME - 1;
         this.aimed = null;
-        this.play("dive");
+        this.play("glide");
     }
 
     /** Its flight ended where it is: it glides down. */
@@ -857,8 +1281,8 @@ public final class RedDragon extends LegendBoss {
         }
         if (foe != null && t <= BossRules.FLY_TIME) {
             // out of the water with no dry land near: it hovers, facing its foe, before it dives
-            if (!"hover".equals(this.clip())) {
-                this.play("hover");
+            if (!"fly".equals(this.clip())) {
+                this.play("fly");
             }
             this.m_20256_(this.m_20184_().m_82490_(0.8));
             this.face(foe.m_20182_(), 6.0F);
@@ -874,20 +1298,19 @@ public final class RedDragon extends LegendBoss {
         }
     }
 
-    /** Down on its feet from the air (its landing clip's last of it), facing on. */
+    /** Down on its feet from the air (its land clip from its feet touching), facing on. */
     void touchDown(boolean hard) {
         this.mode = GROUND;
         this.modeAt = this.f_19797_;
         this.m_20242_(false);
-        this.playFrom("landing", BossMotion.TOUCH - 0.1);
+        this.playFrom("land", BossMotion.TOUCH - 0.1);
         this.shake(hard ? 1.2 : 0.8, 14, 48.0);
         this.nextMove = this.f_19797_ + 6;
     }
 
     /**
-     * 5.7.0: its flight's end (the owner: "comes down, lowers its head and bites the player"): it dives at the ground in front of its foe,
-     * its jaws' reach from them, lands with a quake facing them and bites at once. False when there is no dry ground there (it glides
-     * down where it is).
+     * Its flight's end: it comes down in front of its foe, its jaws' reach from them, lands with a quake facing them and bites at once.
+     * False when there is no dry ground there (it glides down where it is).
      */
     boolean dive(ServerLevel level, ServerPlayer foe) {
         double ax = this.m_20185_() - foe.m_20185_();
@@ -910,8 +1333,8 @@ public final class RedDragon extends LegendBoss {
             this.nextMove = this.f_19797_ + 8; // and it bites at once
             return true;
         }
-        if (!"dive".equals(this.clip())) {
-            this.play("dive");
+        if (!"glide".equals(this.clip())) {
+            this.play("glide");
         }
         this.m_20242_(true);
         Vec3 want = new Vec3(lx - this.m_20185_(), ground - this.m_20186_(), lz - this.m_20189_());
@@ -934,10 +1357,10 @@ public final class RedDragon extends LegendBoss {
             this.sound(BossSounds.BREATH, 4.0F, 0.55F);
         }
         boolean air = !"fire_breath".equals(this.clip());
-        String clip = air ? "hover_breath" : "fire_breath";
+        String clip = air ? "air_fire_breath" : "fire_breath";
         double at = air ? AIR_BREATH_FROM + flame : BREATH_FROM + flame;
         Vec3 mouth = this.boneAt("fire_socket", clip, at);
-        // 5.6.8: from its fire socket where its clip holds its head, toward its foe (the flame drawn the same way: client/dragon/UoFx)
+        // from its fire socket where its clip holds its head, toward its foe (the flame drawn the same way: client/dragon/UoFx)
         Vec3 way = this.reach() > 0.0 ? this.markWorld(0.0F).m_82546_(mouth) : mouth.m_82546_(this.boneAt("head", clip, at));
         way = way.m_82556_() < 1.0E-6 ? new Vec3(-Math.sin(Math.toRadians(this.m_146908_())), 0.0, Math.cos(Math.toRadians(this.m_146908_())))
             : way.m_82541_();
@@ -985,8 +1408,9 @@ public final class RedDragon extends LegendBoss {
         this.sound(UoSounds.FIREBALL, 4.0F, 0.75F + this.m_217043_().m_188501_() * 0.15F);
     }
 
-    /** Its fireballs fly on: each bursts on whoever it comes upon, on the ground (or the sea), or at the end of its flight. */
+    /** Its fireballs (and its thrown charged fireball) fly on: each bursts on whoever it comes upon, on the ground, or at its end. */
     void fly(ServerLevel level) {
+        this.sunFlies(level);
         for (Iterator<Fire> it = this.fires.iterator(); it.hasNext(); ) {
             Fire fire = it.next();
             Vec3 from = fire.at;
@@ -1043,14 +1467,14 @@ public final class RedDragon extends LegendBoss {
         level.m_8767_(ParticleTypes.f_123755_, at.f_82479_, at.f_82480_, at.f_82481_, 12, 1.0, 0.6, 1.0, 0.04);
     }
 
-    // ------------------------------------------------------------------------------------------------------------ its blows
+    // ------------------------------------------------------------------------------------------------------------ its bite
 
     void biteLands(ServerLevel level) {
         Vec3 jaw = this.boneAt("jaw", "bite", BITE_AT);
         this.shake(1.0, 10, 32.0);
         level.m_8767_(ParticleTypes.f_123796_, jaw.f_82479_, jaw.f_82480_, jaw.f_82481_, 18, 1.0, 0.6, 1.0, 0.05);
         for (ServerPlayer p : level.m_6907_()) {
-            // 5.6.8: its jaws close where its own clip puts them, over whoever stands under them (it is far taller than a man)
+            // its jaws close where its own clip puts them, over whoever stands under them (it is far taller than a man)
             double across = Math.hypot(p.m_20185_() - jaw.f_82479_, p.m_20189_() - jaw.f_82481_);
             if (!p.m_5833_() && !p.m_7500_() && across < BossRules.BITE_HIT && p.m_20186_() > jaw.f_82480_ - 7.0 && p.m_20186_() < jaw.f_82480_ + 1.0) {
                 p.m_6469_(this.m_269291_().m_269333_(this), BossRules.BITE_DAMAGE);
@@ -1058,20 +1482,7 @@ public final class RedDragon extends LegendBoss {
         }
     }
 
-    void slapLands(ServerLevel level) {
-        this.shake(1.0, 12, 32.0);
-        for (ServerPlayer p : level.m_6907_()) {
-            if (p.m_5833_() || p.m_7500_() || p.m_20280_(this) > (BossRules.SLAP_REACH + 3.0) * (BossRules.SLAP_REACH + 3.0)) {
-                continue;
-            }
-            p.m_6469_(this.m_269291_().m_269333_(this), BossRules.SLAP_DAMAGE);
-            Vec3 away = p.m_20182_().m_82546_(this.m_20182_()).m_82541_();
-            p.m_20256_(p.m_20184_().m_82520_(away.f_82479_ * 2.0, 0.7, away.f_82481_ * 2.0));
-            p.f_19864_ = true;
-        }
-    }
-
-    /** The owner's roar (5.8.7: theirs at last), and the view of everyone near shaken. */
+    /** Its roar heard far off, and the view of everyone near shaken. */
     void roar() {
         this.sound(BossSounds.DRAGON_ROAR, 6.0F, 1.0F);
         this.shake(2.0, 50, 110.0);
@@ -1093,6 +1504,11 @@ public final class RedDragon extends LegendBoss {
         this.play("glide");
         this.roar();
         this.fires.clear();
+        this.sun = null;
+        if (this.fireball != null) {
+            this.fireball.m_146870_();
+            this.fireball = null;
+        }
         if (this.m_9236_() instanceof ServerLevel level) {
             com.hexhaki.piece.server.BossServer.fallen(level, this);
         }

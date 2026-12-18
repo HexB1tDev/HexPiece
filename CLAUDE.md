@@ -12,12 +12,20 @@ RULE: versions. The owner: "whatever reaches 9 switches to the upper number". A 
 x.(y+1).0, after x.9.9 comes (x+1).0.0 (`tools/next_version.py`; `VersionTests` and `build.py` fail otherwise). One version per push that
 the owner should test. `build.py`'s `VERSION` names the jar `hexpiece-<version>.jar`.
 
-RULE: releases. Every push to a `claude/**` branch publishes the jar as the development build `dev-<branch without its first
-part>` (titled "HexPiece <version> (development build)"). Adding or changing
+RULE: one branch, `main` (the owner, 2026-12-18: "is it possible to delete all the branches and just have a MAIN ? theres tons of
+branches that make people confused", then "do that yourself"). `main` is the repository's only branch and its default; every version is
+pushed to `main`. A session that the platform starts on its own `claude/...` branch pushes its work to `main` instead
+(`git push origin HEAD:main`, fast-forward only: fetch and merge `origin/main` first, never force), and deletes its own branch from GitHub
+when it is done (`gh api -X DELETE repos/HexB1tDev/HexPiece/git/refs/heads/<branch>`) and the development build that branch made
+(`gh api -X DELETE repos/HexB1tDev/HexPiece/git/refs/tags/dev-<branch without its first part>` after deleting its release). Never leave
+another branch on GitHub.
+
+RULE: releases. Every push to `main` publishes the jar as the development build `dev-main` (a push to a `claude/**` branch would publish
+`dev-<branch without its first part>`; see the rule above) (titled "HexPiece <version> (development build)"). Adding or changing
 `.github/release-notes-<version>.md` publishes `v<version>` as the latest release; after it, only the 5 newest releases and the 5 newest
 workflow runs are kept (the owner: keep 5 versions, delete the older ones).
 
-RULE: a push is done only when GitHub says so. After every push, check the branch's "Build HexPiece" run (and "Release HexPiece" when release
+RULE: a push is done only when GitHub says so. After every push, check `main`'s "Build HexPiece" run (and "Release HexPiece" when release
 notes changed) ends green. A local `python3 build.py` EXIT 0 is not enough on its own.
 
 RULE: credit, voice, no trace of AI, disclaimers (HexB1tDev, 5.8.7: "From now on, I also need you to start giving me credit for the

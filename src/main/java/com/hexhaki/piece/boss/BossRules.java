@@ -13,15 +13,14 @@ package com.hexhaki.piece.boss;
 import java.util.List;
 
 /**
- * The owner's legendary bosses (2026-12-10): the Kraken ("each tentacle is gonna emerge first out of the water ... slap around, and can
- * destroy ships. Although it requires a lot of like slaps ... it takes more damage from cannon fire ... the tentacles can be destroyed
- * with devil fruit powers, like explosions, sword slashes, punches. Kicks ... once all 8 tentacles are destroyed, it emerges out of the
- * water in its full form, and it has a final health bar") and the Red Dragon, Pyrrhax ("spawns on the islands. Only on islands ...
- * Breath of fire, Bite, Flies and breaths fire, Wing slap, Jumps away if the enemy gets too close"); each, beaten, drops a mythical
- * chest of great ores and foods with a mythical fruit scroll (a mythical treasure map). Their numbers, pure.
+ * The legendary bosses: the Kraken (its eight tentacles rise from the sea one at a time, slap about and wreck ships, though a ship takes
+ * many slaps; cannon fire hurts them most, and fruit moves, explosions, blades, fists and kicks fell them too; with all eight down it
+ * rises in its full form with a last health bar) and the Red Dragon, Pyrrhax (found only on islands: its fire breath, bite, flight and
+ * fire from the air, claws, tail, paw slam, charged fireball, a leap away from anyone too close); each, beaten, drops a mythical chest of
+ * great ores and foods with a mythical fruit scroll (a mythical treasure map). Their numbers, pure.
  */
 public final class BossRules {
-    /** Their names on the intro's letterbox (the owner: "the yellow legendary text ... and then at the bottom Kraken"). */
+    /** Their names on the intro's letterbox (the gold "LEGENDARY" over the boss's name). */
     public static final String LEGENDARY = "LEGENDARY";
     public static final String KRAKEN = "KRAKEN";
     public static final String KRAKEN_TITLE = "Terror of the Deep";
@@ -39,12 +38,10 @@ public final class BossRules {
     /** A tentacle's reach from its root to where its slam lands (blocks), the slam's blow, its radius. */
     public static final double SLAM_RADIUS = 4.5;
     public static final float SLAM_DAMAGE = 14.0F;
-    /** A slam on a ship: this share of her hull (the owner: "it requires a lot of like slaps"). */
+    /** A slam on a ship: this share of her hull (a ship takes many of them). */
     public static final double SLAM_HULL = 0.025;
     /**
-     * 5.7.0 (the owner: "Cannon balls should deal damage to kraken and other bosses/entities each tentacle on the first phase should
-     * require 3 Canon balls to take down each. Less damage to the main body but still relevant"): a ship's cannonball on a boss is its
-     * own blow (fleet/FleetShot, npc/LegendBoss.cannon; the game's blast reaches only a body's feet, never a tall tentacle hit high):
+     * 5.7.0: a ship's cannonball on a boss is its own blow (three fell a tentacle; the Kraken's body loses less, still a real share) (fleet/FleetShot, npc/LegendBoss.cannon; the game's blast reaches only a body's feet, never a tall tentacle hit high):
      * {@link #TENTACLE_BALLS} fell a tentacle; the Kraken's body (and any other boss: Pyrrhax) loses {@link #BODY_BALL} of its health
      * to one; a sea beast hit {@link #BEAST_BALL} of its own. A ball bursting within {@link #CANNON_REACH} of a boss's box hits it.
      */
@@ -69,7 +66,7 @@ public final class BossRules {
     public static final double ARMS_HULL = 0.04;
 
     /**
-     * 5.6.7 (the owner: "spawn tentacles 1 by 1 not all at the same time in a circle"): one tentacle up at a time, the next rising this
+     * 5.6.7: one tentacle up at a time (never all at once in a ring), the next rising this
      * long after the last went down (ticks), out of the sea this far from whoever it rises for (blocks), never under a ship.
      */
     public static final int NEXT_TENTACLE = 50;
@@ -88,7 +85,7 @@ public final class BossRules {
     public static final double BUBBLE_SPEED = 0.42;
     /** While it is hidden: bubbles up out of the deep at whoever fights its tentacles, this often (ticks, and a random share more). */
     public static final int DEEP_BUBBLES = 200;
-    /** Its ink beam (the owner: "shooting a ink beam out of the beak"): its reach, width, a blow every few ticks, the blindness. */
+    /** Its ink beam (out of its beak): its reach, width, a blow every few ticks, the blindness. */
     public static final double INK_REACH = 46.0;
     public static final double INK_WIDTH = 1.8;
     public static final int INK_EVERY = 3;
@@ -112,13 +109,24 @@ public final class BossRules {
     public static final int BREATH_EVERY = 5;
     public static final float BREATH_DAMAGE = 4.0F;
     public static final int BREATH_FIRE = 5;
-    /** Its wing slap's reach and blow; who comes within {@link #TOO_CLOSE} sends it leaping away. */
-    public static final double SLAP_REACH = 6.5;
-    public static final float SLAP_DAMAGE = 12.0F;
+    /**
+     * 6.5.9: whatever living comes within {@link #CLAW_NEAR} of its forepaws in front of it is swiped by a claw (its clips claw_slap_l and
+     * claw_slap_r): each body within {@link #CLAW_HIT} of the paw's sweep takes {@link #CLAW_DAMAGE} and is thrown aside. Whoever is
+     * behind it within {@link #TAIL_REACH} is swept by its tail ({@link #TAIL_DAMAGE}); who comes within {@link #TOO_CLOSE} under it may
+     * send it leaping away.
+     */
+    public static final double CLAW_NEAR = 7.5;
+    public static final double CLAW_HIT = 3.2;
+    public static final float CLAW_DAMAGE = 14.0F;
+    public static final int CLAW_EVERY = 36;
+    public static final double TAIL_REACH = 15.0;
+    public static final double TAIL_HIT = 3.0;
+    public static final float TAIL_DAMAGE = 12.0F;
+    public static final int TAIL_EVERY = 80;
     public static final double TOO_CLOSE = 3.5;
     /**
-     * Its flight: how high above the ground, round its foe how wide (blocks), how long (ticks). 5.7.0 (the owner: "comes down, lowers
-     * its head and bites the player, not flying over and over"): shorter, ended by a dive to the ground in front of its foe and a bite;
+     * Its flight: how high above the ground, round its foe how wide (blocks), how long (ticks). 5.7.0: it comes down, lowers its head and
+     * bites rather than flying round and round: shorter, ended by a dive to the ground in front of its foe and a bite;
      * it takes off only when its foe is far, on the water or out of its reach, or now and then ({@link #TAKE_OFF}) after
      * {@link #GROUNDED} ticks on its feet.
      */
@@ -132,26 +140,28 @@ public final class BossRules {
     public static final int DIVE_TIME = 90;
 
     /**
-     * 5.8.7 (the owner, with Pyrrhax's rework: "he always spawns flying and then crash landing on the floor by the player and roar
-     * (cutscene) even with the command ... flies to gain distance and then shoots a bunch of fire balls (slow that can be dodged ...) or a
-     * breath of fire ... slam his front paws on the ground to make an earthquake (shakes the player (s) cameras a ton)").
-     * Its entrance: it comes in from {@link #ENTER_BACK} blocks beyond where it lands and {@link #ENTER_UP} up, at {@link #ENTER_SPEED}
-     * blocks a tick, by {@link #ENTER_NEAR} blocks of its foe; everyone near watches (the intro's letterbox, the view turned on it).
+     * Its entrance (6.5.9: its pack's spawn, its whole flight in baked into the clip): it lands {@link #ENTER_NEAR} to
+     * {@link #ENTER_FAR} blocks from its foe, facing it (clear ground before its long neck), and everyone near watches (the intro's
+     * letterbox, the view turned on it as it flies in).
      */
-    public static final double ENTER_BACK = 56.0;
-    public static final double ENTER_UP = 36.0;
-    public static final double ENTER_SPEED = 1.15;
-    public static final double ENTER_NEAR = 15.0;
-    /** The intro's letterbox while it comes in, lands and roars: as long as its flight, its landing and its roar (ticks, at most). */
-    public static final int ENTER_MOST = 260;
+    public static final double ENTER_NEAR = 24.0;
+    public static final double ENTER_FAR = 50.0;
+    /** The intro's letterbox while it comes in, lands and roars: its whole spawn clip and a little more (ticks). */
+    public static final int ENTER_MOST = 170;
     /** Its flight off to strike from afar: how far from its foe it hovers, how high over the ground (blocks), how long it may take (ticks). */
     public static final double SKY_FAR = 26.0;
     public static final double SKY_HEIGHT = 11.0;
     public static final int SKY_AWAY_MOST = 160;
-    /** Its fireballs: how many (and one more a foe beyond the first, at most VOLLEY_MOST), one every VOLLEY_EVERY ticks. */
+    /**
+     * Its fireballs from the air: how many (and one more a foe beyond the first, at most VOLLEY_MOST), one every VOLLEY_EVERY ticks
+     * (each its air_fireball clip, thrown as its jaws snap open); on the ground, one at a time (its fireball clip) at a foe beyond its
+     * breath, now and then.
+     */
     public static final int VOLLEY = 5;
-    public static final int VOLLEY_MOST = 9;
-    public static final int VOLLEY_EVERY = 9;
+    public static final int VOLLEY_MOST = 8;
+    public static final int VOLLEY_EVERY = 20;
+    public static final double GROUND_SHOT_FAR = 40.0;
+    public static final double GROUND_SHOT = 0.35;
     /** A fireball: blocks a tick (slow: one sees it come and steps aside), how near it burns a body, its burst's reach, its blows. */
     public static final double FIREBALL_SPEED = 0.6;
     public static final double FIREBALL_SIZE = 1.8;
@@ -175,7 +185,79 @@ public final class BossRules {
     public static final double SLAM_HOP = 2.4;
     public static final int PAW_SLAM_EVERY = 200;
 
-    /** How rare (the owner: "a bit rare, just a little bit"): a chance each look, a look every so often (ticks), never two at once. */
+    /**
+     * 6.5.9: its charged fireball, its strongest move. On its feet, now and then ({@link #CHARGE_EVERY} ticks apart at the least, a
+     * {@link #CHARGE_CHANCE} chance each time it chooses) at a foe {@link #CHARGE_NEAR} to {@link #CHARGE_FAR} away, it rears and
+     * gathers a fireball of the Mera Mera no Mi's fire in front of its jaws (boss/BossMotion: ten seconds, {@link #CHARGE_SMALL} to
+     * {@link #CHARGE_BIG} blocks of radius, {@link #CHARGE_GAP} clear of its jaws). Struck {@link #CHARGE_HITS} times before it commits
+     * ({@link #CHARGE_HITS_MORE} more for each other fighter near, {@link #CHARGE_HITS_MOST} at most; one hand's blows count once each
+     * {@link #CHARGE_HIT_EVERY} ticks; a cannonball counts {@link #CHARGE_CANNON_HITS}), the fireball bursts in its face: it loses
+     * {@link #CHARGE_BREAK_SHARE} of its health, whoever is within {@link #CHARGE_BREAK_REACH} of the burst takes
+     * {@link #CHARGE_BREAK_DAMAGE}, and it is stunned (boss/BossMotion.STUN_SECONDS). Not broken, it is thrown at its foe at
+     * {@link #CHARGE_SPEED} blocks a tick and bursts on the first body, block or water it touches (at the most after
+     * {@link #CHARGE_LIFE} ticks): {@link #CHARGE_DAMAGE} at its heart, a third of it at {@link #CHARGE_BLAST}, everyone in it set
+     * alight for {@link #CHARGE_FIRE} seconds.
+     */
+    public static final int CHARGE_EVERY = 900;
+    public static final double CHARGE_CHANCE = 0.35;
+    public static final double CHARGE_NEAR = 12.0;
+    public static final double CHARGE_FAR = 44.0;
+    public static final double CHARGE_SMALL = 0.6;
+    public static final double CHARGE_BIG = 3.6;
+    public static final double CHARGE_GAP = 1.0;
+    public static final double CHARGE_FLAMES = 1.2;
+    public static final int CHARGE_HITS = 6;
+    public static final int CHARGE_HITS_MORE = 3;
+    public static final int CHARGE_HITS_MOST = 15;
+    public static final int CHARGE_HIT_EVERY = 4;
+    public static final int CHARGE_CANNON_HITS = 2;
+    public static final double CHARGE_BREAK_SHARE = 0.05;
+    public static final double CHARGE_BREAK_REACH = 7.0;
+    public static final float CHARGE_BREAK_DAMAGE = 8.0F;
+    public static final double CHARGE_SPEED = 1.1;
+    public static final int CHARGE_LIFE = 90;
+    public static final double CHARGE_BLAST = 14.0;
+    public static final float CHARGE_DAMAGE = 60.0F;
+    public static final int CHARGE_FIRE = 10;
+
+    /** The charged fireball's radius {@code seconds} after it began to gather (0 before; growing to {@link #CHARGE_BIG} at the end). */
+    public static double chargeRadius(double seconds) {
+        if (seconds <= 0.0) {
+            return 0.0;
+        }
+        double u = Math.min(1.0, seconds / com.hexhaki.piece.boss.BossMotion.CHARGE_SECONDS);
+        double born = Math.min(1.0, seconds / 0.4); // it flares up out of nothing
+        return (CHARGE_SMALL + (CHARGE_BIG - CHARGE_SMALL) * Math.pow(u, 0.7)) * born * (2.0 - born);
+    }
+
+    /**
+     * Where the charged fireball's middle is: out of its fire socket along its snout (its head to its socket), the reach of its fire
+     * ({@link #CHARGE_FLAMES} times its radius: its tongues of flame, mera/MeraArt.sun) and {@link #CHARGE_GAP} beyond the socket, so it
+     * never touches its jaws. {@code socket} and {@code head} in any one frame; out in it.
+     */
+    public static void chargeCentre(double[] socket, double[] head, double radius, double[] out) {
+        double x = socket[0] - head[0];
+        double y = socket[1] - head[1];
+        double z = socket[2] - head[2];
+        double l = Math.sqrt(x * x + y * y + z * z);
+        if (l < 1.0E-6) {
+            x = 0.0;
+            y = 0.0;
+            z = -1.0;
+            l = 1.0;
+        }
+        double ahead = radius * CHARGE_FLAMES + CHARGE_GAP;
+        out[0] = socket[0] + x / l * ahead;
+        out[1] = socket[1] + y / l * ahead;
+        out[2] = socket[2] + z / l * ahead;
+    }
+
+    /** How many hits break the charged fireball with {@code fighters} fighting it. */
+    public static int chargeHits(int fighters) {
+        return Math.min(CHARGE_HITS_MOST, CHARGE_HITS + CHARGE_HITS_MORE * Math.max(0, fighters - 1));
+    }
+
+    /** How rare (a little rare, never impossible to find): a chance each look, a look every so often (ticks), never two at once. */
     public static final double KRAKEN_CHANCE = 0.012;
     public static final double DRAGON_CHANCE = 0.015;
     public static final int LOOK_EVERY = 2400;
@@ -183,7 +265,7 @@ public final class BossRules {
     public static final long REST = 72_000L;
 
     /**
-     * The owner: "their health has to be astronomical, like at least 1700 HP each". Minecraft holds a creature's health at most 1024, so
+     * Their health is astronomical, at least 1700 each. Minecraft holds a creature's health at most 1024, so
      * a boss keeps at most {@link #REAL_MOST} of its own and takes every blow divided by its health's share over that ({@link #scale}):
      * the health fought through is the whole of it, as its bar shows.
      */

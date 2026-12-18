@@ -95,6 +95,8 @@ public final class MeraFx {
     static final Map<Integer, Long> ARMS = new HashMap<>();
     /** Who gathers the Sun over their hand, from when. */
     static final Map<Integer, Long> SUNS = new HashMap<>();
+    /** Pyrrhax near this player gathering its charged fireball (npc/RedDragon's charge): their entity ids, found every few ticks. */
+    static final java.util.List<Integer> DRAGONS = new java.util.ArrayList<>();
     static final double FAR = 200.0;
 
     private MeraFx() {
@@ -230,6 +232,13 @@ public final class MeraFx {
         SPOTS.removeIf(s -> clock - s.born > life(s) + 1);
         ARMS.entrySet().removeIf(e -> clock - e.getValue() > MeraMoves.FIST_CHARGE + 40 || entity(e.getKey()) == null);
         SUNS.entrySet().removeIf(e -> clock - e.getValue() > 260 || entity(e.getKey()) == null);
+        if (clock % 5 == 0 && minecraft.f_91074_ != null) {
+            DRAGONS.clear();
+            for (com.hexhaki.piece.npc.RedDragon d : level.m_6443_(com.hexhaki.piece.npc.RedDragon.class,
+                minecraft.f_91074_.m_20191_().m_82400_(128.0), d -> "charged_fireball".equals(d.clip()))) {
+                DRAGONS.add(d.m_19879_());
+            }
+        }
         STUCK.removeIf(s -> clock > s.until + 60 || entity(s.body) == null);
         FLIES.values().removeIf(f -> clock - f.born > MeraMoves.FLY_LIT + MeraMoves.FLY_LIFE + 20);
         for (Fly f : FLIES.values()) {
@@ -285,7 +294,7 @@ public final class MeraFx {
     @SubscribeEvent
     public static void stage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SPOTS.isEmpty() && FLIES.isEmpty() && STUCK.isEmpty()
-            && ARMS.isEmpty() && SUNS.isEmpty()) {
+            && ARMS.isEmpty() && SUNS.isEmpty() && DRAGONS.isEmpty()) {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
@@ -439,6 +448,34 @@ public final class MeraFx {
                 arm(player, cam, partial, 0.6 * Math.min(1.0, 0.25 + age / 10.0), 0.0, time);
             }
         }
+        for (int id : DRAGONS) {
+            if (level.m_6815_(id) instanceof com.hexhaki.piece.npc.RedDragon dragon) {
+                dragonSun(dragon, cam, partial, time);
+            }
+        }
+    }
+
+    /**
+     * Pyrrhax's charged fireball while it gathers: the Sun, as big as it has grown, in front of its open jaws where its clip holds them
+     * (boss/BossRules.chargeCentre: never touching its face), from its jaws' opening until it throws it (then the thrown one flies).
+     */
+    static void dragonSun(com.hexhaki.piece.npc.RedDragon dragon, Vec3 cam, float partial, double time) {
+        if (!"charged_fireball".equals(dragon.clip()) || !dragon.m_6084_()) {
+            return;
+        }
+        double t = dragon.clipSeconds(partial);
+        double release = com.hexhaki.piece.boss.BossMotion.real("red_dragon", "charged_fireball", com.hexhaki.piece.boss.BossMotion.CHARGE_RELEASE);
+        if (t < com.hexhaki.piece.boss.BossMotion.CHARGE_OPEN || t >= release) {
+            return;
+        }
+        Vec3[] at = dragon.bonesWorldNow(partial, "fire_socket", "head");
+        double radius = com.hexhaki.piece.boss.BossRules.chargeRadius(t - com.hexhaki.piece.boss.BossMotion.CHARGE_OPEN);
+        double[] c = new double[3];
+        com.hexhaki.piece.boss.BossRules.chargeCentre(new double[] {at[0].f_82479_, at[0].f_82480_, at[0].f_82481_},
+            new double[] {at[1].f_82479_, at[1].f_82480_, at[1].f_82481_}, radius, c);
+        if (!far(new Vec3(c[0], c[1], c[2]), cam)) {
+            MeraArt.sun(SINK, c[0] - cam.f_82479_, c[1] - cam.f_82480_, c[2] - cam.f_82481_, radius, time, dragon.m_19879_());
+        }
     }
 
     /** {@code player}'s right arm alight, from the shoulder to the fist, as its clip poses it (or held ahead when it plays none). */
@@ -468,6 +505,7 @@ public final class MeraFx {
         STUCK.clear();
         ARMS.clear();
         SUNS.clear();
+        DRAGONS.clear();
     }
 
     @SubscribeEvent

@@ -7,12 +7,14 @@
 # material and claims no rights to it.
 # NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 # See LICENSE, LEGAL.md and CREDITS.md.
-"""5.6.2: a legendary boss drawn as the game draws it: the owner's GeckoLib geo and texture (input/kraken, input/dragon), its bones laid by
-the game's own boss/BossPose (run by tools/preview/BossDump.java), moved by GeckoLib's bone math (tools/beast_view.faces_of). Model
-frame: blocks, +Y up, the head toward -Z, its feet at the origin; the red dot is the mark bone (where a blow lands).
+"""5.6.2: a legendary boss drawn as the game draws it: its GeckoLib geo and texture (the packs build.py BOSS_PACKS packs), its bones laid
+by the game's own boss/BossPose (run by tools/preview/BossDump.java), moved by GeckoLib's bone math (tools/beast_view.faces_of). Model
+frame: blocks, +Y up, the head toward -Z, its feet at the origin; the red dot is the mark bone (where a blow lands). 6.5.9: Pyrrhax's
+charged fireball, while it gathers, is drawn as a ball (its core, boss/BossRules.chargeRadius) where the game lays it.
 
-Usage: python3 tools/boss_view.py OUT.png MODEL CLIP SECONDS [MARK] [SLAP] [--views=a,b] [--water=W] [--fine=2] [--classes=DIR]
-MODEL: kraken, kraken_tentacle, red_dragon, red_dragon_flame.
+Usage: python3 tools/boss_view.py OUT.png MODEL CLIP SECONDS [MARK] [--views=a,b] [--water=W] [--fine=2] [--classes=DIR] [--label=0]
+       [--measure=1]  (--label=0: no caption; --measure=1: the charged fireball's clearance alone)
+MODEL: kraken, kraken_tentacle, red_dragon.
 """
 import io
 import json
@@ -29,28 +31,31 @@ import beast_view  # noqa: E402
 import fleet_view  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PACKS = {"kraken": ("kraken", "kraken"), "kraken_tentacle": ("kraken", "kraken"), "red_dragon": ("dragon", "red_dragon"),
-         "red_dragon_flame": ("dragon", "red_dragon")}
+PACKS = {"kraken": "kraken", "kraken_tentacle": "kraken", "red_dragon": "red_dragon"}
+# as build.py BOSS_PACKS: a zip, or a zip and the zip inside it
+ZIPS = {"kraken": (os.path.join(ROOT, "input", "kraken", "HexPiece_-_Kraken_-_GeckoLib_Rotation_Fix.zip"), None),
+        "red_dragon": (os.path.join(ROOT, "input", "bosses", "Bosses-Rework.zip"), "Pyrax-HexPiece-v5.zip")}
 
 
-ZIPS = {"kraken": "HexPiece_-_Kraken_-_GeckoLib_Rotation_Fix.zip", "dragon": "HexPiece_-_Pyrrhax_Rework.zip"}
-
-
-def zip_of(model):
-    """The pack the game packs (build.py BOSS_PACKS): the owner's GeckoLib rotation fixes, 2026-12-10."""
-    return os.path.join(ROOT, "input", PACKS[model][0], ZIPS[PACKS[model][0]])
+def open_pack(model):
+    """The pack the game packs for {@code model} (build.py BOSS_PACKS), opened."""
+    outer, inner = ZIPS[PACKS[model]]
+    if inner is None:
+        return zipfile.ZipFile(outer)
+    with zipfile.ZipFile(outer) as z:
+        return zipfile.ZipFile(io.BytesIO(z.read(inner)))
 
 
 def pack(model):
-    with zipfile.ZipFile(zip_of(model)) as z:
+    with open_pack(model) as z:
         geo = json.loads(z.read(f"assets/hexpiece/geo/{model}.geo.json"))
-        tex = Image.open(io.BytesIO(z.read(f"assets/hexpiece/textures/entity/{PACKS[model][1]}.png"))).convert("RGBA")
+        tex = Image.open(io.BytesIO(z.read(f"assets/hexpiece/textures/entity/{PACKS[model]}.png"))).convert("RGBA")
     return geo["minecraft:geometry"][0], np.asarray(tex).astype(np.float32) / 255.0
 
 
 def resources(model):
     out = os.path.join(ROOT, "build", "preview", "boss-res")
-    with zipfile.ZipFile(zip_of(model)) as z:
+    with open_pack(model) as z:
         for name in z.namelist():
             if name.startswith("assets/hexpiece/") and name.endswith(".json"):
                 path = os.path.join(out, name)
@@ -68,14 +73,37 @@ def dump(model, args, classes):
                        check=True, stderr=subprocess.DEVNULL)
     out = subprocess.run(["java", "-cp", os.pathsep.join((preview, classes, resources(model))), "BossDump", model] + args,
                          check=True, capture_output=True, text=True, cwd=ROOT).stdout
-    bones, mark = {}, None
+    bones, mark, ball = {}, None, None
     for line in out.splitlines():
         p = line.split()
         if p[0] == "B":
             bones[p[1]] = [float(x) for x in p[2:]]
         elif p[0] == "M":
             mark = np.array([float(x) for x in p[1:4]])
-    return bones, mark
+        elif p[0] == "S":
+            ball = [float(x) for x in p[1:5]]
+    return bones, mark, ball
+
+
+BALL_REACH = 1.2  # boss/BossRules.CHARGE_FLAMES
+
+
+def sphere(centre, radius, out, rows=14, cols=24):
+    """A ball of fire (its core) as quads: hot yellow facing up, deep orange below."""
+    c = np.array(centre)
+    for i in range(rows):
+        t0, t1 = np.pi * i / rows, np.pi * (i + 1) / rows
+        for j in range(cols):
+            p0, p1 = 2 * np.pi * j / cols, 2 * np.pi * (j + 1) / cols
+
+            def at(t, p):
+                return c + radius * np.array([np.sin(t) * np.cos(p), np.cos(t), np.sin(t) * np.sin(p)])
+
+            quad = np.array([at(t0, p0), at(t0, p1), at(t1, p1), at(t1, p0)])
+            n = quad.mean(axis=0) - c
+            n = n / max(1e-9, np.linalg.norm(n))
+            k = 0.5 + 0.5 * n[1]
+            out.append((quad, np.array([1.0, 0.45 + 0.45 * k, 0.08 + 0.3 * k]), n))
 
 
 def turn(x, y, z, order):
@@ -142,8 +170,16 @@ def main():
     classes = opts.get("classes", os.path.join(ROOT, "build", "classes"))
     views = opts.get("views", "port,three").split(",")
     geo, tex = pack(model)
-    bones, mark = dump(model, args[2:], classes)
+    bones, mark, ball = dump(model, args[2:], classes)
     faces = faces_ordered(geo, tex, bones, float(opts.get("fine", "2")), opts.get("order", "zyx"))
+    if ball is not None:
+        # its clearance: from the fire's reach (its tongues of flame, about 1.2 times its core: mera/MeraArt.sun) to the nearest of the body
+        pts = np.concatenate([q for q, _, _ in faces])
+        clear = np.linalg.norm(pts - np.array(ball[:3]), axis=1).min() - ball[3] * BALL_REACH
+        print(f"ball radius {ball[3]:.2f}, clearance {clear:.2f}")
+        if opts.get("measure") == "1":
+            return
+        sphere(ball[:3], ball[3] * BALL_REACH, faces)
     water = float(opts["water"]) if "water" in opts else None
     if water is not None:
         faces = [(q - np.array([0.0, water, 0.0]), c, n) for q, c, n in faces]
@@ -155,7 +191,8 @@ def main():
     tw, th = tiles[0].size
     sheet = Image.new("RGB", (tw * cols, th * rows), (255, 255, 255))
     for i, t in enumerate(tiles):
-        ImageDraw.Draw(t).text((8, 6), f"{model} {views[i]}  {' '.join(args[2:])}", fill=(0, 0, 0))
+        if opts.get("label", "1") != "0":
+            ImageDraw.Draw(t).text((8, 6), f"{model} {views[i]}  {' '.join(args[2:])}", fill=(0, 0, 0))
         sheet.paste(t, ((i % cols) * tw, (i // cols) * th))
     sheet.save(out)
     print(out)

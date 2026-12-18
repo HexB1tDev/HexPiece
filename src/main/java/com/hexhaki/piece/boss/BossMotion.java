@@ -15,23 +15,15 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 5.6.7 (the owner: "the kraken is far too stiff, give him more tentacle movement, more attacks ... ink beam out of the beak (opening
- * beak animations) and bubbles", "the dragons movement is also super stiff, the neck should angle down to bite the player, the body
- * should react more ... these 2 bossses are meant to be intimidating, rn they look like 2 hunks of rock"): the life laid over the owner's
- * clips (boss/BossPose), the same on the server (where a blow lands) and on every client.
+ * The life laid over the legendary bosses' own clips (boss/BossPose), the same on the server (where a blow lands) and on every client.
  * <ul>
- * <li>Clips made here over one of the pack's: the Kraken's ink beam, bubble volley and roar, a tentacle's sweep.</li>
- * <li>Its life: the tentacles writhe (a wave running up each arm), the Kraken's arms curl; each flinches when hurt.</li>
+ * <li>Clips made here over one of the pack's: the Kraken's ink beam, bubble volley and roar, a tentacle's sweep; Pyrrhax's paw slam.</li>
+ * <li>The Kraken's life: its tentacles writhe (a wave running up each arm), its arms curl; each flinches when hurt.</li>
+ * <li>Pyrrhax's held clips ({@link Hold}): its charged fireball and its stun, as long as the fight needs them, by rounds of the clips'
+ * own steady stretches.</li>
  * </ul>
- * 5.6.8 (the owner, on 5.6.7's Pyrrhax: "You fucked the entire positioning. Look, there's spikes floating. Like, look at the wings"):
- * nothing here moves Pyrrhax any more. Its chest, belly and pelvis are separate bones off its root, so a turn or a scale of one alone
- * pulls its body apart; turns laid on its folded wings fan them into strips; a neck bent past its own clips' bends opens its plates.
- * It moves by the owner's clips alone (boss/BossPose).
- * <p>5.7.0 (the owner: "Pyrrhax ... comes down, lowers its head and bites the player, not flying over and over ... intimidating"): its
- * bite lunges (see {@link #lunge}): its clip closed its jaws some 4.7 blocks over the ground, over its foe's head. Its whole body leans
- * into the strike and its neck curls down, each bone no further than the owner's own clips ever turn it, its legs bending so its feet
- * stay where they stood: its jaws close about 2.6 blocks up (the jaw alone over two blocks tall: round its foe's chest and head), never
- * into the ground.
+ * Nothing here turns or moves one of Pyrrhax's bones: its chest, belly and pelvis are separate bones off its root (a turn of one alone
+ * pulls its body apart), and a neck bent past its own clips' bends opens its plates. It moves by its own clips alone.
  * Model frame: blocks, baked as GeckoLib bakes (+Y up, the head toward -Z, x mirrored); turns in radians as BeastRig lays them (x then y
  * then z inside: a bone's +x lifts what lies ahead of it, +y turns it toward baked -x). Pure.
  */
@@ -75,39 +67,51 @@ public final class BossMotion {
         MADE.put("kraken:roar", new Made("exposed_idle", 2.8));
         MADE.put("kraken_tentacle:sweep", new Made("idle", 2.1));
         MADE.put("red_dragon:paw_slam", new Made("takeoff", BossMotion.SLAM_SPRING + BossMotion.LANDED - BossMotion.SLAM_FALL));
-        MADE.put("red_dragon:roar", new Made("ground_idle", BossMotion.ROAR_LENGTH));
-        MADE.put("red_dragon:hover_breath", new Made("hover", BossMotion.HOVER_BREATH));
     }
 
     /**
-     * 5.8.7: Pyrrhax's breath from the air (boss/BossPose.hoverBreath: its hover, its jaws open as wide as its fire breath opens them):
-     * its flame pours from {@link #AIR_BREATH_FROM} seconds for {@link #AIR_BREATH} ticks; {@link #HOVER_BREATH} seconds in all.
+     * 6.5.9: Pyrrhax's breath from the air (its pack's air_fire_breath: it hovers on beating wings and sweeps its flame across): its flame
+     * pours from {@link #AIR_BREATH_FROM} seconds for {@link #AIR_BREATH} ticks, while its jaws are open wide.
      */
-    public static final double AIR_BREATH_FROM = 0.3;
-    public static final int AIR_BREATH = 38;
-    public static final double HOVER_BREATH = AIR_BREATH_FROM + AIR_BREATH / 20.0 + 0.7;
+    public static final double AIR_BREATH_FROM = 1.1;
+    public static final int AIR_BREATH = 44;
+    /** Its single fireball on the ground (fireball) and each of its volley from the air (air_fireball) leaves its jaws here (seconds). */
+    public static final double FIREBALL_AT = 0.95;
+    public static final double AIR_FIREBALL_AT = 0.8;
+    /** A claw swipe (claw_slap_l, claw_slap_r) strikes across in front of its chest here; its tail sweep crosses behind it here (seconds). */
+    public static final double CLAW_AT = 0.75;
+    public static final double TAIL_AT = 1.05;
 
     /**
-     * 5.8.7: Pyrrhax's paw slam (boss/BossPose.pawSlam), made of its own takeoff (to {@link #SLAM_SPRING} seconds: it crouches and
-     * springs) and landing (from {@link #SLAM_FALL}: it comes down on its forepaws), the one fading into the other over
-     * {@link #SLAM_BLEND}; its forepaws strike the ground at {@link #SLAM_HIT}. Its landing ends at {@link #LANDED}, its feet down
-     * at {@link #TOUCH}.
+     * Pyrrhax's paw slam (boss/BossPose.pawSlam), made of its own takeoff (to {@link #SLAM_SPRING} seconds: it crouches and springs, its
+     * forelegs folding) and land (from {@link #SLAM_FALL}: it comes down on its forepaws), the one fading into the other over
+     * {@link #SLAM_BLEND}; its forepaws strike the ground at {@link #SLAM_HIT}. Its land ends at {@link #LANDED}, its feet down at
+     * {@link #TOUCH}.
      */
-    public static final double SLAM_SPRING = 0.92;
-    public static final double SLAM_FALL = 0.67;
+    public static final double SLAM_SPRING = 1.1;
+    public static final double SLAM_FALL = 0.45;
     public static final double SLAM_BLEND = 0.15;
-    public static final double LANDED = 1.45;
-    public static final double TOUCH = 1.27;
+    public static final double LANDED = 1.8;
+    public static final double TOUCH = 0.95;
     public static final double SLAM_HIT = SLAM_SPRING + TOUCH - SLAM_FALL;
-    /** Its roar (boss/BossPose.roar): how long, and how far its wings lift toward their spread as it lands (0 to 1). */
-    public static final double ROAR_LENGTH = 3.2;
-    public static final double ROAR_WINGS = 0.6;
+
+    /**
+     * 6.5.9: its entrance, its pack's spawn (its whole flight in baked into its root: from 96 blocks behind where it lands and 27 up, two
+     * wingbeats, a glide, its legs thrown forward to brake): it touches down at {@link #SPAWN_TOUCH}, its skid ends at
+     * {@link #SPAWN_SETTLED}, it throws its head up and roars from {@link #SPAWN_ROAR}.
+     */
+    public static final double SPAWN_TOUCH = 3.65;
+    public static final double SPAWN_SETTLED = 4.15;
+    public static final double SPAWN_ROAR = 4.9;
+    /** How far from where it lands its entrance flies in (blocks, its own frame: behind, up), for its culling box. */
+    public static final double SPAWN_BEHIND = 96.0;
+    public static final double SPAWN_UP = 27.25;
 
     /** The Kraken's ink beam pours from its open beak from {@link #INK_FROM} to {@link #INK_TO} seconds. */
     public static final double INK_FROM = 0.75;
     public static final double INK_TO = 3.0;
     /**
-     * 5.6.9 (the owner, on 5.6.7: "spikes floating ... look at the wings"): the Kraken's mantle and eyes are never moved here (its mantle
+     * 5.6.9: the Kraken's mantle and eyes are never moved here (its mantle
      * and its arms are separate bones off its root: a turn or a swell of the mantle alone pulls it off its arms; its clips alone move
      * them), and its beak opens no wider than its own clips open it (beak_lunge: the upper 25 degrees, the lower 40), its arms bend no
      * more at a joint than its clips bend them.
@@ -148,7 +152,6 @@ public final class BossMotion {
             case "kraken:roar" -> krakenRoar(t, rig, pose);
             case "kraken_tentacle:sweep" -> sweep(t, rig, pose);
             case "kraken_tentacle:slam" -> slamWhip(t, rig, pose);
-            case "red_dragon:bite" -> lunge(rig, pose, lungeAt(t));
             default -> {
             }
         }
@@ -222,148 +225,107 @@ public final class BossMotion {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------------------ Pyrrhax's lunge
+    // ------------------------------------------------------------------------------------------------------------ Pyrrhax's clips
+
+    /** Pyrrhax's clips, in the order its entity numbers them (npc/RedDragon.CLIPS): its pack's own, and its paw slam made of two. */
+    public static final String[] PYRRHAX_CLIPS = {"ground_idle", "walk", "fly", "glide", "bite", "fire_breath", "fly_fast", "takeoff", "land",
+        "paw_slam", "roar", "air_fire_breath", "look_around", "claw_slap_l", "claw_slap_r", "fireball", "tail_sweep", "air_fireball", "spawn",
+        "charged_fireball", "charge_interrupted"};
 
     /**
-     * The deepest each bone of Pyrrhax's is turned forward and down in any of the owner's clips (GeckoLib degrees about x; its root's
-     * height in pixels): its chest and head in its bite, its neck and its body's lean in its flight. Its lunge never goes past them.
+     * 6.5.9: Pyrrhax's charged fireball (its pack's charged_fireball, 6.4 seconds): it crouches and draws back, raises its neck and opens
+     * its jaws ({@link #CHARGE_OPEN}); the fireball gathers in front of its jaws from then until it lets it go at the clip's
+     * {@link #CHARGE_RELEASE}, {@link #CHARGE_SECONDS} later. Meanwhile it holds its jaws open, swaying as its clip sways between
+     * {@link #CHARGE_LOOP_FROM} and {@link #CHARGE_LOOP_TO}, round after round (see {@link Hold}); at the clip's {@link #CHARGE_COMMIT}
+     * it commits to the throw and the fireball can no longer be broken.
      */
-    /** Pyrrhax's clips, in the order its entity numbers them (npc/RedDragon.CLIPS). */
-    public static final String[] PYRRHAX_CLIPS = {"ground_idle", "walk", "fly", "glide", "bite", "fire_breath", "hover", "fast_flight", "dive",
-        "takeoff", "landing", "paw_slam", "roar", "hover_breath"};
-
-    static final String[] LUNGE_BONES = {"chest", "neck_01", "neck_02", "neck_03", "head", "root"};
-    static final double[] LUNGE_DEEPEST = {5.8, 8.45, 7.95, 4.25, 0.95, 6.0};
-    static final double LUNGE_SINK = -2.84;
-    static final String[] LEGS = {"front_l", "front_r", "hind_l", "hind_r"};
-
-    /** How far into its lunge its bite is at {@code t} (0 to 1): it rears back by its clip, then strikes down at its jaws' close. */
-    public static double lungeAt(double t) {
-        return LUNGE_DEPTH * smooth((t - 0.45) / 0.3) * (1.0 - smooth((t - 1.0) / 0.5));
-    }
-
+    public static final double CHARGE_OPEN = 1.65;
+    public static final double CHARGE_LOOP_FROM = 1.9;
+    public static final double CHARGE_LOOP_TO = 3.5;
+    public static final double CHARGE_COMMIT = 4.5;
+    public static final double CHARGE_RELEASE = 5.1;
+    public static final double CHARGE_SECONDS = 10.0;
     /**
-     * How deep its lunge goes (a share of the deepest its clips allow): its jaws stop just over the ground (their lowest corner about 0.15
-     * blocks up), closing about 2.6 blocks up, round a man's chest and head.
+     * Its charge broken (its pack's charge_interrupted, 5.4 seconds): its head snaps back, drops low and it is stunned from the clip's
+     * {@link #STUN_FROM} to {@link #STUN_TO}, held for {@link #STUN_SECONDS} in all by rounds of its clip from {@link #STUN_LOOP_FROM}
+     * to {@link #STUN_LOOP_TO}; then it shakes itself and stands.
      */
-    public static final double LUNGE_DEPTH = 0.65;
+    public static final double STUN_FROM = 0.8;
+    public static final double STUN_TO = 3.8;
+    public static final double STUN_LOOP_FROM = 1.4;
+    public static final double STUN_LOOP_TO = 3.35;
+    public static final double STUN_SECONDS = 5.0;
+    /** A held clip's seam: the round before runs on past its end, fading into the next over this long (seconds). */
+    public static final double LOOP_FADE = 0.4;
+    /** The stun's own blend in (its head snaps back as the fireball bursts: a tick's blend, not a fade). */
+    public static final double SNAP = 0.06;
 
-    /**
-     * Pyrrhax's lunge, {@code c} of the way (0 to 1): its body leans (its root, about its middle) and sinks, its chest, neck and head
-     * curl down, each toward the deepest the owner's clips turn it; each leg then bends so its foot stays where it stood (the front at
-     * the shoulder and elbow, the hind at the hip and hock, its knee held; the paw kept as it was to the ground).
-     */
-    public static void lunge(BeastRig rig, double[][] pose, double c) {
-        int root = rig.index("root");
-        if (c <= 0.0 || root < 0) {
-            return;
-        }
-        double th0 = pose[root][0];
-        double[][] stood = new double[LEGS.length][];
-        for (int i = 0; i < LEGS.length; i++) {
-            stood[i] = legEnd(rig, pose, LEGS[i], th0, pose[root][4] / 16.0, pose[root][5] / 16.0);
-        }
-        for (int i = 0; i < LUNGE_BONES.length; i++) {
-            int b = rig.index(LUNGE_BONES[i]);
-            if (b >= 0) {
-                pose[b][0] += (Math.toRadians(-LUNGE_DEEPEST[i]) - pose[b][0]) * c;
-            }
-        }
-        pose[root][4] += (LUNGE_SINK - pose[root][4]) * c;
-        for (int i = 0; i < LEGS.length; i++) {
-            if (stood[i] != null) {
-                plant(rig, pose, LEGS[i], stood[i], pose[root][0], pose[root][4] / 16.0, pose[root][5] / 16.0);
-            }
-        }
-    }
-
-    /** A leg's bones, shoulder (hip) to paw. */
-    static int[] leg(BeastRig rig, String leg) {
-        int[] b = {rig.index("leg_" + leg + "_1"), rig.index("leg_" + leg + "_2"), rig.index("leg_" + leg + "_3"), rig.index("foot_" + leg)};
-        for (int i : b) {
-            if (i < 0) {
-                return null;
-            }
-        }
-        return b;
-    }
-
-    /** Its second bending joint (the front leg's elbow, the hind leg's hock). */
-    static int bend(String leg) {
-        return leg.startsWith("front") ? 1 : 2;
+    /** How long {@code clip} fades in from the clip before (seconds): {@code fade}, the stun {@link #SNAP}. */
+    public static double fade(String model, String clip, double fade) {
+        return "red_dragon".equals(model) && "charge_interrupted".equals(clip) ? SNAP : fade;
     }
 
     /**
-     * Where a leg's end (the pivot of the bone after its second bending joint) is (y, z: blocks, its body turned {@code th} and moved
-     * {@code ty}, {@code tz}) and that bone's turn to the ground, or null when the model has no such leg. A leg turns about x alone.
+     * A clip held longer than its own length: played to {@code to}, then its stretch from {@code from} to {@code to} played again for
+     * {@code extra} seconds more, in whole rounds (each eased to fit, a few hundredths of its speed at most), then on from {@code to}
+     * to its end. Each round begins where the last ran on past {@code to}, fading into it ({@link #LOOP_FADE}), and the last round ends
+     * exactly where the clip goes on: no seam shows.
      */
-    static double[] legEnd(BeastRig rig, double[][] pose, String name, double th, double ty, double tz) {
-        int[] b = leg(rig, name);
-        if (b == null) {
-            return null;
+    public record Hold(double from, double to, double extra) {
+        public int rounds() {
+            return Math.max(1, (int) Math.round(this.extra / (this.to - this.from)));
         }
-        int end = bend(name) + 1;
-        double y = rig.pivot[b[0]][1];
-        double z = rig.pivot[b[0]][2];
-        double turn = 0.0;
-        for (int i = 1; i <= end; i++) {
-            turn += pose[b[i - 1]][0];
-            double[] r = turn(rig.pivot[b[i]][1] - rig.pivot[b[i - 1]][1], rig.pivot[b[i]][2] - rig.pivot[b[i - 1]][2], turn);
-            y += r[0];
-            z += r[1];
-        }
-        double[] w = turn(y, z, th);
-        return new double[] {w[0] + ty, w[1] + tz, th + turn + pose[b[end]][0]};
     }
 
-    /** A leg bent (two joints, the bend kept to its side) so its end is back at {@code stood}, its paw turned as it was. */
-    static void plant(BeastRig rig, double[][] pose, String name, double[] stood, double th, double ty, double tz) {
-        int[] b = leg(rig, name);
-        int k = bend(name);
-        int end = k + 1;
-        double[] t = turn(stood[0] - ty, stood[1] - tz, -th);
-        double uy = 0.0;
-        double uz = 0.0;
-        double held = 0.0;
-        for (int i = 1; i <= k; i++) {
-            if (i > 1) {
-                held += pose[b[i - 1]][0];
-            }
-            double[] r = turn(rig.pivot[b[i]][1] - rig.pivot[b[i - 1]][1], rig.pivot[b[i]][2] - rig.pivot[b[i - 1]][2], held);
-            uy += r[0];
-            uz += r[1];
-        }
-        double[] v = turn(rig.pivot[b[end]][1] - rig.pivot[b[k]][1], rig.pivot[b[end]][2] - rig.pivot[b[k]][2], held);
-        double l1 = Math.hypot(uy, uz);
-        double l2 = Math.hypot(v[0], v[1]);
-        double dy = t[0] - rig.pivot[b[0]][1];
-        double dz = t[1] - rig.pivot[b[0]][2];
-        double d = Math.max(Math.abs(l1 - l2) + 1.0E-4, Math.min(l1 + l2 - 1.0E-4, Math.hypot(dy, dz)));
-        double rest = Math.atan2(v[1], v[0]) - Math.atan2(uz, uy);
-        double side = wrap(rest + pose[b[k]][0]) < 0.0 ? -1.0 : 1.0;
-        double cos = (d * d - l1 * l1 - l2 * l2) / (2.0 * l1 * l2);
-        double second = wrap(side * Math.acos(Math.max(-1.0, Math.min(1.0, cos))) - rest);
-        double[] vv = turn(v[0], v[1], second);
-        double first = wrap(Math.atan2(dz, dy) - Math.atan2(uz + vv[1], uy + vv[0]));
-        pose[b[0]][0] = first;
-        pose[b[k]][0] = second;
-        double sum = 0.0;
-        for (int i = 0; i < end; i++) {
-            sum += pose[b[i]][0];
-        }
-        pose[b[end]][0] = stood[2] - th - sum;
+    static final Map<String, Hold> HOLDS = new HashMap<>();
+
+    static {
+        HOLDS.put("red_dragon:charged_fireball", new Hold(CHARGE_LOOP_FROM, CHARGE_LOOP_TO, CHARGE_SECONDS - (CHARGE_RELEASE - CHARGE_OPEN)));
+        HOLDS.put("red_dragon:charge_interrupted", new Hold(STUN_LOOP_FROM, STUN_LOOP_TO, STUN_SECONDS - (STUN_TO - STUN_FROM)));
     }
 
-    /** (y, z) turned by {@code a} about x, as BeastRig turns a bone. */
-    static double[] turn(double y, double z, double a) {
-        double c = Math.cos(a);
-        double s = Math.sin(a);
-        return new double[] {y * c - z * s, y * s + z * c};
+    /** How {@code clip} is held (null: played as it is). */
+    public static Hold hold(String model, String clip) {
+        return HOLDS.get(model + ":" + clip);
     }
 
-    /** {@code a} brought within -pi to pi. */
-    static double wrap(double a) {
-        return Math.IEEEremainder(a, Math.PI * 2.0);
+    /** The seconds more a held clip plays than its own length (0 when it is not held). */
+    public static double extra(String model, String clip) {
+        Hold h = hold(model, clip);
+        return h == null ? 0.0 : h.extra();
+    }
+
+    /**
+     * When the clip's own {@code clipSeconds} (at or after its hold's end, or before its hold) comes in real time: the clip's own moments
+     * (its release, its stun's end) told as the seconds since it began playing.
+     */
+    public static double real(String model, String clip, double clipSeconds) {
+        Hold h = hold(model, clip);
+        return h == null || clipSeconds < h.to() ? clipSeconds : clipSeconds + h.extra();
+    }
+
+    /**
+     * Where a held clip is {@code t} seconds after it began: {the clip's seconds, the seconds of the round before running on, how much of
+     * the first is laid on (1: it alone)}.
+     */
+    public static void held(Hold h, double t, double[] out) {
+        double c = t;
+        double before = t;
+        double w = 1.0;
+        if (t >= h.to() + h.extra()) {
+            c = t - h.extra();
+            before = c;
+        } else if (t >= h.to()) {
+            double span = h.to() - h.from();
+            double each = h.extra() / h.rounds();
+            double u = (t - h.to()) % each;
+            c = h.from() + u * span / each;
+            before = h.to() + u * span / each;
+            w = u < LOOP_FADE ? smooth(u / LOOP_FADE) : 1.0;
+        }
+        out[0] = c;
+        out[1] = before;
+        out[2] = w;
     }
 
     // ------------------------------------------------------------------------------------------------------------ its life

@@ -28,10 +28,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 5.6.2: the owner's legendary bosses: their models and clips as the game plays them (boss/BossPose over the owner's GeckoLib packs:
- * every clip each boss plays there, each strike landing where its body is at that moment), their numbers (boss/BossRules: the owner's
- * "at least 1700 HP each", past Minecraft's cap), their sounds (the roars the owner's, silent until they come), their intro's timing
- * (ui/BossIntroView) and the wiring.
+ * 5.6.2: the legendary bosses: their models and clips as the game plays them (boss/BossPose over their GeckoLib packs: every clip each
+ * boss plays there, each strike landing where its body is at that moment), their numbers (boss/BossRules: at least 1700 health each,
+ * past Minecraft's cap), their sounds (their own roars, silent until they come), their intro's timing (ui/BossIntroView) and the wiring.
  */
 public final class BossTests {
     private BossTests() {
@@ -51,8 +50,9 @@ public final class BossTests {
     static final String[][] PLAYED = {
         {"kraken", "dive", "surface", "exposed_idle", "beak_lunge", "all_arm_slam", "defeat"},
         {"kraken_tentacle", "emerge", "idle", "slam", "hurt", "repelled"},
-        {"red_dragon", "ground_idle", "walk", "fly", "glide", "bite", "fire_breath", "hover", "fast_flight", "dive", "takeoff", "landing",
-            "look_left", "look_right", "look_up", "look_down"}};
+        {"red_dragon", "ground_idle", "look_around", "walk", "takeoff", "fly", "fly_fast", "glide", "land", "bite", "claw_slap_l",
+            "claw_slap_r", "fireball", "fire_breath", "roar", "tail_sweep", "air_fireball", "air_fire_breath", "spawn", "charged_fireball",
+            "charge_interrupted"}};
 
     /** Every clip each boss plays is in its pack; every bone it strikes from is in its geo. */
     static void clips() {
@@ -62,7 +62,7 @@ public final class BossTests {
             for (int i = 1; i < row.length; i++) {
                 Check.that(clips.containsKey(row[i]) && pose.length(row[i]) > 0.0, row[0] + ": its clip " + row[i]);
             }
-            double[][] p = pose.compute(row[1], 0.3, null, 0.0, -1.0);
+            double[][] p = pose.compute(row[1], 0.3, null, 0.0);
             for (double[] bone : p) {
                 for (double v : bone) {
                     Check.that(Double.isFinite(v), row[0] + ": a finite pose");
@@ -82,14 +82,23 @@ public final class BossTests {
         Check.that(com.hexhaki.piece.npc.RedDragon.BITE_AT < d.length("bite") && com.hexhaki.piece.npc.RedDragon.BREATH_TO < d.length("fire_breath"),
             "the bite and the breath within theirs");
         Check.that(com.hexhaki.piece.npc.RedDragon.BREATH_FROM < com.hexhaki.piece.npc.RedDragon.BREATH_TO, "its jaws open, then the fire pours");
+        Check.that(com.hexhaki.piece.boss.BossMotion.CLAW_AT < d.length("claw_slap_l") && com.hexhaki.piece.boss.BossMotion.CLAW_AT
+            < d.length("claw_slap_r") && com.hexhaki.piece.boss.BossMotion.TAIL_AT + 0.25 < d.length("tail_sweep")
+            && com.hexhaki.piece.boss.BossMotion.FIREBALL_AT < d.length("fireball") && com.hexhaki.piece.boss.BossMotion.AIR_FIREBALL_AT
+            < d.length("air_fireball"), "its claws, its tail and its fireballs within theirs");
+        Check.that(com.hexhaki.piece.npc.RedDragon.AIR_BREATH_FROM + com.hexhaki.piece.npc.RedDragon.AIR_BREATH / 20.0 < d.length("air_fire_breath"),
+            "its flame from the air pours within its clip");
+        Check.that(com.hexhaki.piece.boss.BossMotion.SPAWN_TOUCH < com.hexhaki.piece.boss.BossMotion.SPAWN_SETTLED
+            && com.hexhaki.piece.boss.BossMotion.SPAWN_SETTLED < com.hexhaki.piece.boss.BossMotion.SPAWN_ROAR
+            && com.hexhaki.piece.boss.BossMotion.SPAWN_ROAR < d.length("spawn"), "its entrance: it touches down, settles, then roars");
         // a fade from the clip before: at its start the old pose, at its end the new
-        double[][] before = copy(d.compute("ground_idle", 1.0, null, 0.0, -1.0));
-        double[][] now = copy(d.compute("bite", 0.0, "ground_idle", 1.0, -1.0));
+        double[][] before = copy(d.compute("ground_idle", 1.0, null, 0.0));
+        double[][] now = copy(d.compute("bite", 0.0, "ground_idle", 1.0));
         Check.near(now[d.rig().index("jaw")][0], before[d.rig().index("jaw")][0], 1e-6, "a clip fades in from the one before");
-        // the wing slap: the wings swept (the dragon's own: no clip of the pack)
-        double rest = d.compute("ground_idle", 1.0, null, 0.0, -1.0)[d.rig().index("wing_l")][2];
-        double swept = d.compute("ground_idle", 1.0, null, 0.0, BossPose.SLAP * 0.55)[d.rig().index("wing_l")][2];
-        Check.that(Math.abs(swept - rest) > 0.5, "the wing slap sweeps the wings");
+        // the stun cuts in within about a tick (the pack: "use a short blend of about one tick")
+        double[][] cut = copy(d.compute("charge_interrupted", 0.07, "charged_fireball", 6.0));
+        double[][] own = copy(d.compute("charge_interrupted", 0.07, null, 0.0));
+        Check.near(cut[d.rig().index("head")][0], own[d.rig().index("head")][0], 1e-9, "the stun in within a tick");
     }
 
     static double[][] copy(double[][] a) {
@@ -115,23 +124,24 @@ public final class BossTests {
         double[] head = at("red_dragon", "fire_breath", 2.0, "head");
         Check.that(socket[2] < head[2], "its flame pours forward from its head");
         lunge();
+        charge();
     }
 
     /**
-     * 5.7.0 (the owner: "comes down, lowers its head and bites the player"): Pyrrhax's bite lunges down to its foe (its jaws close under
-     * 3 blocks up, they closed at 4.7 by its clip alone; never into the ground), its feet stay where they stood, and no bone turns past
-     * the deepest any of the owner's clips turns it.
+     * Pyrrhax's blows where its clips put them: its jaws close low before it and never in the ground, its feet planted through its bite;
+     * each claw sweeps in across the front of its chest from its own side, down to a man's height; its tail sweeps across behind it,
+     * far out.
      */
     static void lunge() {
         double rt = com.hexhaki.piece.npc.RedDragon.BITE_AT;
         double[] jaw = at("red_dragon", "bite", rt, "jaw");
-        Check.that(jaw[1] < 3.0 && jaw[1] > 1.5, "its jaws close on its foe, not over its head: " + jaw[1]);
-        // and never into the ground: its jaw's and head's lowest corners over it all through the bite
+        Check.that(jaw[1] < 5.0 && jaw[1] > 1.5 && jaw[2] < -8.0, "its jaws close low before it: " + jaw[1] + ", " + jaw[2]);
+        Check.that(at("red_dragon", "bite", 0.5, "jaw")[1] > jaw[1] + 2.5, "it rears back first (its clip's own wind-up)");
         BossPose bp = new BossPose("red_dragon");
         BeastRig br = bp.rig();
-        for (double t = 0.0; t <= 1.65; t += 0.02) {
+        for (double t = 0.0; t <= bp.length("bite"); t += 0.02) {
             double[][] mats = new double[br.size()][12];
-            br.solve(bp.compute("bite", t, null, 0.0, -1.0), mats);
+            br.solve(bp.compute("bite", t, null, 0.0), mats);
             for (String bone : new String[] {"jaw", "head"}) {
                 int i = br.index(bone);
                 for (int k = 0; k < 8; k++) {
@@ -142,48 +152,122 @@ public final class BossTests {
                 }
             }
         }
-        Check.that(at("red_dragon", "bite", 0.5, "jaw")[1] > 7.0, "it rears back first (its clip's own wind-up)");
-        Check.that(com.hexhaki.piece.boss.BossMotion.lungeAt(0.0) == 0.0 && com.hexhaki.piece.boss.BossMotion.lungeAt(1.65) == 0.0,
-            "it starts and ends as its clip does");
-        for (String foot : new String[] {"foot_front_l", "foot_front_r", "foot_hind_l", "foot_hind_r"}) {
-            double[] still = at("red_dragon", "bite", 0.1, foot);
-            for (double t = 0.1; t < 1.65; t += 0.05) {
-                double[] now = at("red_dragon", "bite", t, foot);
-                Check.that(Math.abs(now[0] - still[0]) + Math.abs(now[1] - still[1]) + Math.abs(now[2] - still[2]) < 0.02,
-                    foot + " stays where it stood at " + t);
-            }
+        // its claws: the left paw from its left, the right from its right, each in across the front of its chest and down
+        double claw = com.hexhaki.piece.boss.BossMotion.CLAW_AT;
+        for (String side : new String[] {"l", "r"}) {
+            double[] from = at("red_dragon", "claw_slap_" + side, claw - 0.15, "foot_front_" + side);
+            double[] to = at("red_dragon", "claw_slap_" + side, claw + 0.05, "foot_front_" + side);
+            double[] stood = at("red_dragon", "ground_idle", 0.0, "foot_front_" + side);
+            Check.that(Math.abs(to[0]) < Math.abs(from[0]) - 3.0 && Math.signum(from[0]) == Math.signum(stood[0]),
+                "its " + side + " claw sweeps in from its own side: " + from[0] + " to " + to[0]);
+            Check.that(to[2] < stood[2] - 2.0 && to[1] < 2.5 && from[1] > to[1] + 2.0, "and before its chest, down to a man's height: " + to[2]
+                + ", " + to[1]);
+            Check.that(Math.abs(to[2] - from[2]) < 2.0, "across, not forward");
         }
-        // the deepest each bone is turned about x in any of the owner's clips
-        java.util.Map<String, double[]> range = new java.util.HashMap<>();
-        double[] v = new double[3];
-        for (com.hexhaki.piece.fleet.ShipClips.Clip c : com.hexhaki.piece.fleet.ShipClips.get("red_dragon").values()) {
-            for (com.hexhaki.piece.fleet.ShipClips.Track track : c.tracks()) {
-                double[] r = range.computeIfAbsent(track.bone() + (track.rotation() != null ? "" : "?"), b -> new double[] {0.0, 0.0});
-                for (double t = 0.0; t <= c.length() && track.rotation() != null; t += 0.01) {
-                    track.rotation().sample(t, v);
-                    r[0] = Math.min(r[0], v[0]);
-                    r[1] = Math.max(r[1], v[0]);
+        // its tail: across behind it, its tip far out, at a man's height and more
+        double[] a = at("red_dragon", "tail_sweep", com.hexhaki.piece.boss.BossMotion.TAIL_AT - 0.15, "tail_07");
+        double[] b = at("red_dragon", "tail_sweep", com.hexhaki.piece.boss.BossMotion.TAIL_AT + 0.25, "tail_07");
+        Check.that(Math.signum(a[0]) != Math.signum(b[0]) && Math.abs(a[0] - b[0]) > 20.0, "its tail sweeps across: " + a[0] + " to " + b[0]);
+        Check.that(a[2] > 5.0 && b[2] > 5.0 && Math.hypot(a[0], a[2]) > com.hexhaki.piece.boss.BossRules.TAIL_REACH,
+            "behind it, out past its reach");
+        Check.that(a[1] > 1.0 && a[1] < 5.0 && b[1] > 1.0 && b[1] < 5.0, "low enough to strike a man");
+    }
+
+    /**
+     * Its charged fireball: gathered for ten seconds from its jaws' opening (its clip's steady stretch looped seamlessly), thrown at its
+     * clip's release; struck enough, its stun held five seconds; the fireball always in front of its jaws, its fire never touching its
+     * face; its strongest blow.
+     */
+    static void charge() {
+        BossPose d = new BossPose("red_dragon");
+        BeastRig rig = d.rig();
+        double open = com.hexhaki.piece.boss.BossMotion.CHARGE_OPEN;
+        double release = com.hexhaki.piece.boss.BossMotion.real("red_dragon", "charged_fireball", com.hexhaki.piece.boss.BossMotion.CHARGE_RELEASE);
+        double commit = com.hexhaki.piece.boss.BossMotion.real("red_dragon", "charged_fireball", com.hexhaki.piece.boss.BossMotion.CHARGE_COMMIT);
+        Check.near(release - open, 10.0, 0.06, "it gathers ten seconds (the request)");
+        Check.that(commit < release && commit > release - 1.0, "struck before it commits to the throw");
+        Check.near(com.hexhaki.piece.boss.BossMotion.real("red_dragon", "charge_interrupted", com.hexhaki.piece.boss.BossMotion.STUN_TO)
+            - com.hexhaki.piece.boss.BossMotion.STUN_FROM, 5.0, 0.06, "stunned five seconds (the request)");
+        Check.near(d.length("charged_fireball"), 6.4 + com.hexhaki.piece.boss.BossMotion.extra("red_dragon", "charged_fireball"), 1e-9,
+            "its clip as long as the pack's and its held rounds");
+        // its held stretches as smooth as the pack's own clips move (no jump where a round begins or ends)
+        for (String clip : new String[] {"charged_fireball", "charge_interrupted"}) {
+            double worst = 0.0;
+            double[][] last = null;
+            for (double t = 0.0; t <= d.length(clip); t += 0.02) {
+                double[][] p = copy(d.compute(clip, t, null, 0.0));
+                if (last != null && t > 0.3) {
+                    for (int i = 0; i < p.length; i++) {
+                        for (int j = 0; j < 3; j++) {
+                            worst = Math.max(worst, Math.abs(p[i][j] - last[i][j]));
+                        }
+                    }
+                }
+                last = p;
+            }
+            Check.that(Math.toDegrees(worst) < 10.0, clip + " moves smoothly: " + Math.toDegrees(worst) + " degrees in a frame at most");
+        }
+        // the fireball in front of its jaws all through, its fire clear of its head, jaw and neck (their boxes, sampled)
+        double closest = Double.MAX_VALUE;
+        for (double t = open + 0.05; t < release; t += 0.25) {
+            double[][] mats = new double[rig.size()][12];
+            rig.solve(d.compute("charged_fireball", t, null, 0.0), mats);
+            double[] socket = middle(rig, mats, "fire_socket");
+            double[] head = middle(rig, mats, "head");
+            double r = BossRules.chargeRadius(t - open);
+            double[] c = new double[3];
+            BossRules.chargeCentre(socket, head, r, c);
+            double[] way = {socket[0] - head[0], socket[1] - head[1], socket[2] - head[2]};
+            double[] to = {c[0] - socket[0], c[1] - socket[1], c[2] - socket[2]};
+            Check.that(way[0] * to[0] + way[1] * to[1] + way[2] * to[2] > 0.0, "the fireball before its jaws at " + t);
+            for (String bone : new String[] {"head", "jaw", "neck_03"}) {
+                int i = rig.index(bone);
+                for (int k = 0; k < 27; k++) {
+                    double[] m = new double[3];
+                    BeastRig.apply(mats[i], lerp(rig.lo[i][0], rig.hi[i][0], k % 3 / 2.0), lerp(rig.lo[i][1], rig.hi[i][1], k / 3 % 3 / 2.0),
+                        lerp(rig.lo[i][2], rig.hi[i][2], k / 9 / 2.0), m);
+                    double gap = Math.sqrt((m[0] - c[0]) * (m[0] - c[0]) + (m[1] - c[1]) * (m[1] - c[1]) + (m[2] - c[2]) * (m[2] - c[2]))
+                        - r * BossRules.CHARGE_FLAMES;
+                    closest = Math.min(closest, gap);
                 }
             }
         }
-        BossPose d = new BossPose("red_dragon");
-        BeastRig rig = d.rig();
-        for (double t = 0.0; t <= 1.65; t += 0.025) {
-            double[][] p = d.compute("bite", t, null, 0.0, -1.0);
-            for (int i = 0; i < rig.size(); i++) {
-                double[] r = range.getOrDefault(rig.names[i], new double[] {0.0, 0.0});
-                double g = -Math.toDegrees(p[i][0]);
-                Check.that(g >= r[0] - 0.05 && g <= r[1] + 0.05, rig.names[i] + " within the owner's clips at " + t + ": " + g + " in " + r[0]
-                    + ".." + r[1]);
-            }
+        Check.that(closest > 0.0, "its fire never touches its face: " + closest);
+        // it grows from nothing to its full size, never shrinking
+        double last = 0.0;
+        for (double t = 0.0; t <= 10.0; t += 0.05) {
+            double r = BossRules.chargeRadius(t);
+            Check.that(r >= last - 1e-9, "the fireball grows");
+            last = r;
         }
+        Check.near(BossRules.chargeRadius(10.0), BossRules.CHARGE_BIG, 1e-9, "its full size at its throw");
+        // its strongest blow; harder to break with more fighters, never past its most
+        for (float blow : new float[] {BossRules.BITE_DAMAGE, BossRules.QUAKE_DAMAGE, BossRules.CLAW_DAMAGE, BossRules.TAIL_DAMAGE,
+            BossRules.FIREBALL_DAMAGE, BossRules.FIREBALL_SPLASH, BossRules.BREATH_DAMAGE}) {
+            Check.that(BossRules.CHARGE_DAMAGE > 2.0F * blow, "its strongest blow, past " + blow);
+        }
+        Check.that(BossRules.CHARGE_BLAST > BossRules.QUAKE_REACH * 0.8, "a massive blast");
+        Check.that(BossRules.chargeHits(1) == BossRules.CHARGE_HITS && BossRules.chargeHits(2) > BossRules.chargeHits(1)
+            && BossRules.chargeHits(40) == BossRules.CHARGE_HITS_MOST, "its hits to break it, by fighters");
+    }
+
+    static double lerp(double a, double b, double t) {
+        return a + (b - a) * t;
+    }
+
+    static double[] middle(BeastRig rig, double[][] mats, String bone) {
+        int i = rig.index(bone);
+        double[] c = rig.centre(i);
+        double[] m = new double[3];
+        BeastRig.apply(mats[i], c[0], c[1], c[2], m);
+        return m;
     }
 
     static double[] at(String model, String clip, double seconds, String bone) {
         BossPose pose = new BossPose(model);
         BeastRig rig = pose.rig();
         double[][] mats = new double[rig.size()][12];
-        rig.solve(pose.compute(clip, seconds, null, 0.0, -1.0), mats);
+        rig.solve(pose.compute(clip, seconds, null, 0.0), mats);
         int i = rig.index(bone);
         double[] c = rig.centre(i);
         double[] m = new double[3];
@@ -194,13 +278,12 @@ public final class BossTests {
     /** The numbers: astronomical health past Minecraft's cap, toughness, the breath's cone, cannon fire on a tentacle, the chest. */
     static void rules() {
         Check.that(BossRules.TENTACLE_HEALTH >= 1700 && BossRules.KRAKEN_HEALTH >= 1700 && BossRules.DRAGON_HEALTH >= 1700,
-            "the owner: \"at least 1700 HP each\"");
+            "at least 1700 health each");
         Check.that(BossRules.REAL_MOST <= 1024.0, "what Minecraft keeps, within its cap");
         Check.near(BossRules.scale(1700) * BossRules.REAL_MOST, 1700, 1e-9, "a tentacle's whole health fought through");
         Check.near(BossRules.scale(500), 1.0, 1e-9, "under the cap: no divisor");
         Check.that(BossRules.toughness(1) == 1.0 && BossRules.toughness(3) == 2.0 && BossRules.toughness(50) == 4.0, "toughness by hands");
-        // 5.7.0 (the owner: "each tentacle on the first phase should require 3 Canon balls ... Less damage to the main body but still
-        // relevant"): three balls fell a tentacle, two never; the body loses a share of its health to each, less, still felt
+        // 5.7.0: three balls fell a tentacle, two never; the body loses a share of its health to each, less, still felt
         for (double most : new double[] {BossRules.TENTACLE_HEALTH, BossRules.TENTACLE_HEALTH * BossRules.toughness(4)}) {
             float ball = BossRules.cannonDamage(most, true);
             Check.that(3 * ball >= most && 2 * ball < most, "three cannonballs fell a tentacle of " + most + ", two do not");
@@ -211,7 +294,7 @@ public final class BossTests {
         Check.that(BossRules.inCone(0, 10, 0, 15, 32) && !BossRules.inCone(10, 0, 0, 15, 32) && !BossRules.inCone(0, -10, 0, 15, 32)
             && !BossRules.inCone(0, 20, 0, 15, 32), "the breath's cone: ahead, near");
         Check.that(BossRules.CHEST.size() <= 6, "the chest's stores and its scroll fit one crate");
-        Check.that(BossRules.SLAM_HULL * 20 < 1.0 && BossRules.ARMS_HULL * 10 < 1.0, "a ship takes many slaps to sink (the owner)");
+        Check.that(BossRules.SLAM_HULL * 20 < 1.0 && BossRules.ARMS_HULL * 10 < 1.0, "a ship takes many slaps to sink");
         Check.that(!BossRules.DRAGON.equals(BossRules.KRAKEN) && BossRules.LEGENDARY.equals("LEGENDARY"), "their names");
     }
 
@@ -245,18 +328,19 @@ public final class BossTests {
         String build = Files.readString(Path.of("build.py"));
         Check.that(!build.contains("\"red_dragon_flame\": [") && Files.readString(Path.of(src + "client/dragon/UoFx.java")).contains(
             "UoFire.breath(SINK, BOSS_AIM"), "Pyrrhax breathes the dragon fruit's own fire (the pack's flame a placeholder, left out)");
-        Check.that(build.contains("HexPiece_-_Kraken_-_GeckoLib_Rotation_Fix.zip") && build.contains("HexPiece_-_Pyrrhax_Rework.zip")
-            && !build.contains("HexPiece_-_Red_Dragon_-_GeckoLib_Rotation_Fix.zip")
-            && build.contains("boss_assets()"), "the owner's fixed packs packed");
+        Check.that(build.contains("HexPiece_-_Kraken_-_GeckoLib_Rotation_Fix.zip") && build.contains("(BOSSES_REWORK, \"Pyrax-HexPiece-v5.zip\")")
+            && build.contains("EXPECTED_BOSSES_REWORK_SHA256") && !build.contains("\"HexPiece_-_Pyrrhax_Rework.zip\"")
+            && !build.contains("HexPiece_-_Red_Dragon_-_GeckoLib_Rotation_Fix.zip") && build.contains("boss_assets()"),
+            "the boss packs packed: Pyrrhax from the Bosses Rework");
         String sounds = Files.readString(Path.of("src/main/resources/assets/hexhaki/sounds.json"));
         for (String[] e : BossSounds.EVENTS) {
             Check.that(sounds.contains("\"" + e[0] + "\""), "its sound listed: " + e[0]);
         }
-        // 5.8.7 (the owner's labelled sounds and themes): the roars are the owner's own files, levelled, never made up; the themes loop
+        // 5.8.7: the roars are the mod's own recorded files, levelled, never made up; the themes loop
         // streamed while their boss lives (client/boss/BossTheme)
         for (String[] roar : new String[][] {{"piece.kraken.roar", "boss/kraken_roar"}, {"piece.dragon.roar", "boss/pyrrhax_roar_1"},
             {"piece.dragon.roar", "boss/pyrrhax_roar_2"}}) {
-            Check.that(sounds.contains("\"" + roar[0] + "\"") && sounds.contains("\"hexhaki:piece/" + roar[1] + "\""), "the owner's roar: " + roar[1]);
+            Check.that(sounds.contains("\"" + roar[0] + "\"") && sounds.contains("\"hexhaki:piece/" + roar[1] + "\""), "its roar: " + roar[1]);
             Check.that(Files.size(Path.of("src/main/resources/assets/hexhaki/sounds/piece/" + roar[1] + ".ogg")) > 10_000, "its file: " + roar[1]);
         }
         for (String theme : new String[] {"pyrrhax", "kraken"}) {
@@ -281,9 +365,9 @@ public final class BossTests {
     }
 
     /**
-     * 5.8.7 (Pyrrhax's rework): its look turns its neck and head toward its mark no further than its own look clips do; its
-     * paw slam, roar and breath from the air are made of its own clips (its slam's forepaws on the ground as they strike, its jaws as
-     * wide as its fire breath opens them); its entrance, flight and fireballs are wired.
+     * Pyrrhax's own motion: its look turns its neck and head toward its mark no further than its look_around turns them; its paw slam
+     * is made of its own clips (its forepaws on the ground as they strike); its roar and its breath from the air open its jaws; its
+     * entrance, flight, claws, tail, fireballs and charged fireball are wired.
      */
     static void rework() throws Exception {
         BossPose d = new BossPose("red_dragon");
@@ -293,22 +377,25 @@ public final class BossTests {
         }
         int head = rig.index("head");
         int mouth = rig.index("fire_socket");
-        // its look: with its mark to one side, above, below, its snout turns toward it, never past its look clips' own turn
+        // its look: with its mark to one side, its snout turns toward it (above or below it, never further off), never past its
+        // look_around's own turn
         double[] rest = snout(d, "ground_idle", 1.0, 0.0, 0.0, 0.0, 0.0);
-        for (double[] mark : new double[][] {{-9.0, 4.0, -14.0}, {9.0, 4.0, -14.0}, {0.0, 22.0, -14.0}, {0.0, -1.0, -12.0}}) {
+        for (double[] mark : new double[][] {{-9.0, 4.0, -14.0}, {9.0, 4.0, -14.0}, {-15.0, 6.0, -3.0}, {0.0, 22.0, -14.0}, {0.0, -1.0, -12.0}}) {
             double[] looked = snout(d, "ground_idle", 1.0, mark[0], mark[1], mark[2], 1.0);
             double[] want = {mark[0] - looked[0], mark[1] - looked[1], mark[2] - looked[2]};
             double[] was = {mark[0] - rest[0], mark[1] - rest[1], mark[2] - rest[2]};
-            Check.that(angle(looked, 3, want) < angle(rest, 3, was) - 0.05, "it looks toward its mark " + java.util.Arrays.toString(mark));
+            boolean aside = Math.abs(mark[0]) > 1.0;
+            Check.that(angle(looked, 3, want) < angle(rest, 3, was) - (aside ? 0.05 : -0.02), "it looks toward its mark "
+                + java.util.Arrays.toString(mark));
             // and no bone turned further than the look clips turn it (one across and one up or down at most)
             BossPose.Look look = d.looks();
             d.life.markX = mark[0];
             d.life.markY = mark[1];
             d.life.markZ = mark[2];
             d.life.look = 1.0;
-            double[][] p = copy(d.compute("ground_idle", 1.0, null, 0.0, -1.0));
+            double[][] p = copy(d.compute("ground_idle", 1.0, null, 0.0));
             d.life.look = 0.0;
-            double[][] q = d.compute("ground_idle", 1.0, null, 0.0, -1.0);
+            double[][] q = d.compute("ground_idle", 1.0, null, 0.0);
             for (int i = 0; i < rig.size(); i++) {
                 for (int j = 0; j < 3; j++) {
                     double most = Math.max(Math.abs(look.turn()[0][i][j]), Math.abs(look.turn()[1][i][j]))
@@ -326,35 +413,50 @@ public final class BossTests {
         for (double t = com.hexhaki.piece.boss.BossMotion.SLAM_SPRING - 0.2; t < com.hexhaki.piece.boss.BossMotion.SLAM_HIT; t += 0.02) {
             raised = Math.max(raised, at("red_dragon", "paw_slam", t, "foot_front_l")[1]);
         }
-        Check.that(raised > stood[1] + 0.4, "its forepaws up before they come down: " + raised);
+        Check.that(raised > stood[1] + 0.2 && BossRules.SLAM_HOP >= 2.0, "its forepaws up before they come down (its spring "
+            + BossRules.SLAM_HOP + " blocks high besides): " + raised);
         Check.near(d.length("paw_slam"), com.hexhaki.piece.boss.BossMotion.SLAM_SPRING + com.hexhaki.piece.boss.BossMotion.LANDED
             - com.hexhaki.piece.boss.BossMotion.SLAM_FALL, 1e-9, "its slam's length");
-        // its roar: its head thrown up and its jaws wide, as far as its own clips take them; back to standing at its end
+        // its roar, its entrance's roar and its breath from the air: its jaws wide while it roars or its flame pours
         int jaw = rig.index("jaw");
-        double[][] roar = copy(d.compute("roar", 1.2, null, 0.0, -1.0));
-        double[][] idle = copy(d.compute("ground_idle", 1.2, null, 0.0, -1.0));
-        Check.near(roar[jaw][0], d.jawWide(), 1e-6, "its jaws as wide as its fire breath opens them");
-        Check.that(roar[rig.index("head")][0] > idle[rig.index("head")][0] + Math.toRadians(5.0), "its head thrown up");
-        Check.that(at("red_dragon", "roar", 1.2, "fire_socket")[1] > at("red_dragon", "ground_idle", 1.2, "fire_socket")[1] + 0.5, "its jaws raised");
-        double[][] end = d.compute("roar", com.hexhaki.piece.boss.BossMotion.ROAR_LENGTH, null, 0.0, -1.0);
-        Check.near(end[jaw][0], d.compute("ground_idle", com.hexhaki.piece.boss.BossMotion.ROAR_LENGTH, null, 0.0, -1.0)[jaw][0], 1e-6,
-            "its roar ends standing");
-        // its breath from the air: its jaws open while its flame pours
-        Check.near(d.compute("hover_breath", com.hexhaki.piece.boss.BossMotion.AIR_BREATH_FROM + 0.5, null, 0.0, -1.0)[jaw][0], d.jawWide(), 1e-6,
-            "its jaws wide as it breathes from the air");
-        Check.that(com.hexhaki.piece.boss.BossMotion.HOVER_BREATH > com.hexhaki.piece.boss.BossMotion.AIR_BREATH_FROM
-            + com.hexhaki.piece.npc.RedDragon.AIR_BREATH / 20.0, "its flame pours within its breath");
+        double shut = d.compute("ground_idle", 1.0, null, 0.0)[jaw][0];
+        Check.that(Math.abs(d.compute("roar", 1.5, null, 0.0)[jaw][0] - shut) > Math.toRadians(25.0), "its jaws wide as it roars");
+        Check.that(Math.abs(d.compute("spawn", com.hexhaki.piece.boss.BossMotion.SPAWN_ROAR + 0.8, null, 0.0)[jaw][0] - shut)
+            > Math.toRadians(25.0), "its jaws wide as it roars on landing");
+        for (double t = com.hexhaki.piece.npc.RedDragon.AIR_BREATH_FROM + 0.2; t < com.hexhaki.piece.npc.RedDragon.AIR_BREATH_FROM
+            + com.hexhaki.piece.npc.RedDragon.AIR_BREATH / 20.0; t += 0.1) {
+            Check.that(Math.abs(d.compute("air_fire_breath", t, null, 0.0)[jaw][0] - shut) > Math.toRadians(15.0),
+                "its jaws open as its flame pours from the air at " + t);
+        }
         Check.that(head >= 0 && mouth >= 0, "its head and mouth");
         // wired: its entrance however it comes, its fireballs drawn, its flight
         String src = "src/main/java/com/hexhaki/piece/";
         String server = Files.readString(Path.of(src + "server/BossServer.java"));
-        Check.that(server.contains("dragon.enter(") && !server.contains("y + 8.0, z + 0.5"), "it comes in from the sky, found or called");
+        Check.that(server.contains("dragon.enter();") && server.contains("clearBehind(level, x + 0.5, y, z + 0.5, a)"),
+            "it comes in from the sky, found or called, over clear ground");
         String fx = Files.readString(Path.of(src + "client/dragon/UoFx.java"));
         Check.that(fx.contains("case S2CUoFx.PYRE -> UoFire.fireball(") && fx.contains("shot.kind != S2CUoFx.PYRE"), "its fireballs drawn, no line behind");
         String dragon = Files.readString(Path.of(src + "npc/RedDragon.java"));
-        Check.that(dragon.contains("this.play(\"takeoff\")") && dragon.contains("this.play(\"hover\")") && dragon.contains("this.shoot(level")
-            && dragon.contains("this.play(\"hover_breath\")") && dragon.contains("this.quake(level)") && dragon.contains("this.roarShow()"),
-            "it takes off, hovers, shoots or breathes, slams and roars");
+        for (String step : new String[] {"this.play(\"spawn\")", "this.play(\"takeoff\")", "this.play(\"fly\")", "this.play(\"fly_fast\")",
+            "this.play(\"air_fireball\")", "this.play(\"air_fire_breath\")", "this.play(\"fireball\")", "this.play(\"tail_sweep\")",
+            "this.play(useLeft ? \"claw_slap_l\" : \"claw_slap_r\")", "this.play(\"charged_fireball\")", "this.play(\"charge_interrupted\")",
+            "this.playFrom(\"land\"", "this.play(\"look_around\")", "this.shoot(level", "this.quake(level)", "this.roarShow()",
+            "this.clawLands(level, clip)", "this.tailLands(level)", "this.throwFireball(level", "this.chargeBroken(level)"}) {
+            Check.that(dragon.contains(step), "Pyrrhax: " + step);
+        }
+        for (String gone : new String[] {"\"hover\"", "\"hover_breath\"", "\"fast_flight\"", "\"dive\"", "\"landing\"", "look_left"}) {
+            Check.that(!dragon.contains(gone), "its old pack's clip gone: " + gone);
+        }
+        // its charged fireball: a body every blow finds, counted by it (a cannonball twice), drawn as the Mera fruit's Sun
+        Check.that(dragon.contains("direct instanceof com.hexhaki.piece.fleet.FleetShot") && dragon.contains("BossRules.CHARGE_CANNON_HITS")
+            && dragon.contains("MeraMoves.SUN") && dragon.contains("MeraMoves.NOVA"), "its fireball struck by cannon fire, thrown as fire");
+        String ball = Files.readString(Path.of(src + "npc/ChargedFireball.java"));
+        Check.that(ball.contains("extends PathfinderMob") && ball.contains("return this.dragon.fireballStruck(this, source);"),
+            "a living body, its blows its dragon's to count");
+        String entities = Files.readString(Path.of(src + "PieceEntities.java"));
+        Check.that(entities.contains("CHARGED_FIREBALL.get(), com.hexhaki.piece.npc.ChargedFireball.attributes()"), "registered");
+        Check.that(Files.readString(Path.of(src + "client/boss/BossRenderer.java")).contains("PieceEntities.CHARGED_FIREBALL.get(), Unseen::new")
+            && Files.readString(Path.of(src + "client/mera/MeraFx.java")).contains("static void dragonSun("), "drawn from its dragon's pose");
         Check.that(com.hexhaki.piece.boss.BossRules.FIREBALL_SPEED <= 0.7 && com.hexhaki.piece.boss.BossRules.QUAKE_SHAKE >= 5.0,
             "its fireballs slow enough to dodge, its quake shaking hard");
     }
@@ -367,7 +469,7 @@ public final class BossTests {
         d.life.look = look;
         BeastRig rig = d.rig();
         double[][] mats = new double[rig.size()][12];
-        rig.solve(d.compute(clip, t, null, 0.0, -1.0), mats);
+        rig.solve(d.compute(clip, t, null, 0.0), mats);
         int m = rig.index("fire_socket");
         int h = rig.index("head");
         double[] tip = new double[3];

@@ -137,7 +137,7 @@ Each fighting style has a combo string, a signature move and special moves, and 
 Two Conqueror's Haki users can **clash** head to head. Out at sea, ships trade cannon fire and board each other with hooks. And
 when you are ready, the bosses wait:
 
-- **Pyrrhax, the Crimson Tyrant**: a dragon that crash-lands with a roar, breathes fire and splits the ground.
+- **Pyrrhax, the Crimson Tyrant**: a dragon that flies in and crash-lands with a roar, breathes fire, splits the ground, swipes with its claws and tail, and gathers a great fireball that must be broken before it is thrown.
 - **The Kraken**: a colossal sea monster you fight one tentacle at a time.
 - **Sea Kings**: the Lord of the Coast, Sea Cows, Sea Lions and Sea Zebras.
 - **Shanks**: an Emperor of the Sea, sword in hand.
@@ -148,12 +148,8 @@ Every boss has its own battle theme.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/showcase/pyrrhax.png" alt="Pyrrhax, the Crimson Tyrant"><br><sub><b>Pyrrhax, the Crimson Tyrant</b></sub></td>
-    <td width="50%"><img src="docs/showcase/kraken.png" alt="The Kraken"><br><sub><b>The Kraken</b></sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/showcase/will-intro.png" alt="The seven Conqueror's Wills"><br><sub><b>The seven Conqueror's Wills</b></sub></td>
-    <td><img src="docs/images/passenger-ships-5.5.1.png" alt="Ships of the fleet"><br><sub><b>Ships of the fleet</b></sub></td>
+    <td width="50%"><img src="docs/showcase/will-intro.png" alt="The seven Conqueror's Wills"><br><sub><b>The seven Conqueror's Wills</b></sub></td>
+    <td width="50%"><img src="docs/images/passenger-ships-5.5.1.png" alt="Ships of the fleet"><br><sub><b>Ships of the fleet</b></sub></td>
   </tr>
   <tr>
     <td><img src="docs/images/start-menu-3-style.png" alt="The start menu"><br><sub><b>Set sail: choose your fighting style</b></sub></td>
@@ -306,24 +302,6 @@ strongly discouraged.** HexPiece is an unlicensed fan work: earning money from i
 be a commercial use of *One Piece* that its rights holders have never allowed. HexPiece is also not built or supported for large
 public servers. Servers must follow the [Minecraft EULA](https://www.minecraft.net/eula) and Mojang's
 [Usage Guidelines](https://www.minecraft.net/usage-guidelines) in every case.
-
-### What the research found
-
-This summary is **not legal advice**. For a definite answer, ask a lawyer in your country.
-
-- **Minecraft.** The Minecraft EULA allows players to make and share mods, as long as a mod does not contain a substantial part of
-  Mojang's code or content and is not a modified copy of the game. Mojang's Usage Guidelines ask that fan creations never look
-  official or approved, and ask for the notice "NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR
-  MICROSOFT". Mojang can change or withdraw these permissions at any time.
-- ***One Piece*.** Shueisha has no published policy that allows fan games or fan mods. In Japan, non-commercial fan works are
-  generally tolerated rather than allowed, and publishers can act against them at any time. Shueisha has sent copyright takedowns
-  for *One Piece* fan content, and has said it will act strictly against anything it judges to infringe its works, whether AI was
-  used or not. Eiichiro Oda's 2020 waiver for fan-made LINE stamps was a one-time, limited permission, not a general licence.
-- **What keeps a fan project on the safe side:** staying free and non-commercial, using no official artwork, music, logos or voice
-  clips, using an original name, saying clearly that it is unofficial, crediting every borrowed file, and answering any request
-  from the rights holders at once.
-
-Full details and sources: [LEGAL.md](LEGAL.md).
 
 ### Rights holders
 

@@ -37,19 +37,18 @@ import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * The owner's legendary bosses' common body (npc/Kraken, npc/KrakenTentacle, npc/RedDragon): the owner's GeckoLib model, its clips
- * played by name and synced to every client (the clip, when it began, the one before for the fade: boss/BossPose lays them on its bones
- * on the server and on each client alike), its introduction (the owner: "black bars, one at the top of the screen, one at the bottom,
- * like a movie ... without them actually attacking you while the cutscene is playing": network/S2CBossIntro to everyone near, no blow
- * struck while it plays), the screen shaking at its roars and slams (network/S2CBossShake), never drowned, choked or stunned, never let
- * go by distance, and everyone who hurt it remembered (each is paid its one-time quest when it falls: server/BossServer).
+ * The legendary bosses' common body (npc/Kraken, npc/KrakenTentacle, npc/RedDragon): a GeckoLib model, its clips played by name and
+ * synced to every client (the clip, when it began, the one before for the fade: boss/BossPose lays them on its bones on the server and
+ * on each client alike), its introduction (network/S2CBossIntro to everyone near: black bars at the top and bottom of the screen like a
+ * film, no blow struck while it plays), the screen shaking at its roars and slams (network/S2CBossShake), never drowned, choked or
+ * stunned, never let go by distance, and everyone who hurt it remembered (each is paid its one-time quest when it falls:
+ * server/BossServer).
  */
 public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable {
     static final EntityDataAccessor<Integer> CLIP = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> CLIP_START = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> BEFORE = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> BEFORE_START = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
-    static final EntityDataAccessor<Integer> SLAP_START = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
     /** Its health's share over what Minecraft keeps, in hundredths (BossRules.scale: its bar shows the whole). */
     static final EntityDataAccessor<Integer> SCALE = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
     /** 5.6.7: its mark in its own frame (hundredths of a block, baked: boss/BossMotion) and how far it reaches for it (thousandths). */
@@ -90,7 +89,6 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable 
         this.f_19804_.m_135372_(CLIP_START, 0);
         this.f_19804_.m_135372_(BEFORE, -1);
         this.f_19804_.m_135372_(BEFORE_START, 0);
-        this.f_19804_.m_135372_(SLAP_START, -1000);
         this.f_19804_.m_135372_(SCALE, 100);
         this.f_19804_.m_135372_(MARK_X, 0);
         this.f_19804_.m_135372_(MARK_Y, 0);
@@ -228,40 +226,44 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable 
         return this.clipSeconds(0.0F) >= this.pose.length(this.clip());
     }
 
-    /** The dragon's wing slap from now. */
-    protected void slap() {
-        this.f_19804_.m_135381_(SLAP_START, this.f_19797_);
-    }
-
     /** Its bones' pose now (with the frame's share of a tick). */
     public double[][] posed(float partial) {
         String[] names = this.clips();
         int before = this.f_19804_.m_135370_(BEFORE);
         double since = this.clipSeconds(partial);
         double beforeSeconds = (this.f_19804_.m_135370_(CLIP_START) - this.f_19804_.m_135370_(BEFORE_START)) / 20.0;
-        double slap = (this.f_19797_ - this.f_19804_.m_135370_(SLAP_START) + partial) / 20.0;
         this.lifeNow(partial, this.pose.life);
-        return this.pose.compute(this.clip(), since, before >= 0 && before < names.length ? names[before] : null, beforeSeconds, slap);
+        return this.pose.compute(this.clip(), since, before >= 0 && before < names.length ? names[before] : null, beforeSeconds);
     }
 
     /** Where bone {@code bone}'s middle is in the world at {@code seconds} into {@code clip} (its body as drawn then, turned to its heading). */
     public net.minecraft.world.phys.Vec3 boneAt(String bone, String clip, double seconds) {
+        return this.bonesAt(clip, seconds, bone)[0];
+    }
+
+    /** Where each of {@code bones}' middles is in the world at {@code seconds} into {@code clip}, its pose solved once for them all. */
+    public net.minecraft.world.phys.Vec3[] bonesAt(String clip, double seconds, String... bones) {
         com.hexhaki.piece.beast.BeastRig rig = this.pose.rig();
-        int i = rig.index(bone);
-        if (i < 0) {
-            return this.m_20182_();
-        }
+        net.minecraft.world.phys.Vec3[] out = new net.minecraft.world.phys.Vec3[bones.length];
         double[][] mats = new double[rig.size()][12];
         this.lifeNow(0.0F, this.pose.life);
         this.pose.life.age = -1.0; // where a blow lands: its clip and its reach, not its writhing
         this.pose.life.hurt = 0.0;
-        rig.solve(this.pose.compute(clip, seconds, null, 0.0, -1.0), mats);
-        double[] c = rig.centre(i);
-        double[] m = new double[3];
-        com.hexhaki.piece.beast.BeastRig.apply(mats[i], c[0], c[1], c[2], m);
-        double[] w = new double[3];
-        com.hexhaki.piece.beast.BeastBody.world(m[0], m[1], m[2], this.m_146908_(), 0.0, w);
-        return new net.minecraft.world.phys.Vec3(this.m_20185_() + w[0], this.m_20186_() + w[1], this.m_20189_() + w[2]);
+        rig.solve(this.pose.compute(clip, seconds, null, 0.0), mats);
+        for (int k = 0; k < bones.length; k++) {
+            int i = rig.index(bones[k]);
+            if (i < 0) {
+                out[k] = this.m_20182_();
+                continue;
+            }
+            double[] c = rig.centre(i);
+            double[] m = new double[3];
+            com.hexhaki.piece.beast.BeastRig.apply(mats[i], c[0], c[1], c[2], m);
+            double[] w = new double[3];
+            com.hexhaki.piece.beast.BeastBody.world(m[0], m[1], m[2], this.m_146908_(), 0.0, w);
+            out[k] = new net.minecraft.world.phys.Vec3(this.m_20185_() + w[0], this.m_20186_() + w[1], this.m_20189_() + w[2]);
+        }
+        return out;
     }
 
     /** Where bone {@code bone}'s middle is in its own frame (blocks, before its heading) as it is drawn now. */
@@ -277,6 +279,35 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable 
         double[] m = new double[3];
         com.hexhaki.piece.beast.BeastRig.apply(mats[i], c[0], c[1], c[2], m);
         return m;
+    }
+
+    /**
+     * Where each of {@code bones}' middles is in the world as it is drawn now (its pose solved once; its place and heading eased by the
+     * frame's share of a tick, as client/boss/BossRenderer draws it).
+     */
+    public net.minecraft.world.phys.Vec3[] bonesWorldNow(float partial, String... bones) {
+        com.hexhaki.piece.beast.BeastRig rig = this.pose.rig();
+        double[][] mats = new double[rig.size()][12];
+        rig.solve(this.posed(partial), mats);
+        double wrapped = (this.m_146908_() - this.f_19859_) % 360.0;
+        wrapped = wrapped >= 180.0 ? wrapped - 360.0 : wrapped < -180.0 ? wrapped + 360.0 : wrapped;
+        float yaw = this.f_19859_ + (float) wrapped * partial;
+        double x = this.f_19790_ + (this.m_20185_() - this.f_19790_) * partial;
+        double y = this.f_19791_ + (this.m_20186_() - this.f_19791_) * partial;
+        double z = this.f_19792_ + (this.m_20189_() - this.f_19792_) * partial;
+        net.minecraft.world.phys.Vec3[] out = new net.minecraft.world.phys.Vec3[bones.length];
+        for (int k = 0; k < bones.length; k++) {
+            int i = rig.index(bones[k]);
+            double[] m = new double[3];
+            if (i >= 0) {
+                double[] c = rig.centre(i);
+                com.hexhaki.piece.beast.BeastRig.apply(mats[i], c[0], c[1], c[2], m);
+            }
+            double[] w = new double[3];
+            com.hexhaki.piece.beast.BeastBody.world(m[0], m[1], m[2], yaw, 0.0, w);
+            out[k] = new net.minecraft.world.phys.Vec3(x + w[0], y + w[1], z + w[2]);
+        }
+        return out;
     }
 
     /** The clip {@code clip} held at its end (already played out: the Kraken hidden under the sea). */
@@ -297,7 +328,7 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable 
         this.intro(name, title, BossRules.INTRO);
     }
 
-    /** 5.8.7: its intro {@code ticks} long (Pyrrhax's entrance: its flight in, its landing and its roar). */
+    /** Its intro {@code ticks} long (Pyrrhax's entrance: its flight in, its landing and its roar). */
     protected void intro(String name, String title, int ticks) {
         this.introUntil = this.f_19797_ + ticks;
         if (this.m_9236_() instanceof ServerLevel level) {
@@ -327,7 +358,7 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable 
     private boolean cannonHit;
 
     /**
-     * 5.7.0 (the owner: "Cannon balls should deal damage to kraken and other bosses ... each tentacle ... 3 Canon balls"): a ship's
+     * 5.7.0 (cannonballs hurt the bosses: three fell a tentacle): a ship's
      * cannonball bursting on (or by) it, fired by {@code gunner} (null: no one): BossRules.cannonDamage of its health, wherever on its
      * body it bursts, through its armour, each ball of a broadside counted (no moment unhurt between them). True if it took it.
      */

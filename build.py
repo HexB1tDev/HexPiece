@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.5.8"
+VERSION = "6.5.9"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -586,18 +586,20 @@ MARCO_PACK = ROOT / "input" / "marco_v3" / "Marco-HexPiece.zip"
 EXPECTED_MARCO_SHA256 = "2c56c31329f1845996831a18a7889a7c15dd81b657788b988e9c88fc6cd70d5c"
 BEASTS_ZIP = ROOT / "input" / "seabeasts" / "HexPiece_Giant_Sea_Beasts.zip"
 BEASTS = ("lord_of_the_coast", "sea_cow", "sea_lion", "sea_zebra")
-# 5.6.2: the owner's legendary bosses (2026-12-10): the Kraken and its tentacle, Pyrrhax the Red Dragon and its flame, packed as they came
-# (boss_assets()): {zip: {model: [the clips the game plays]}}; a tentacle and the flame wear their master's texture. The owner's
-# "GeckoLib Rotation Fix" packs (2026-12-10: their first ones did not come out whole in GeckoLib's math; those stay in input/, unused)
+# 5.6.2: the legendary bosses: the Kraken and its tentacle, Pyrrhax the Red Dragon, packed as they came (boss_assets()):
+# {pack: {model: [the clips the game plays]}}; a pack is a zip, or (a zip, the zip inside it); a tentacle wears its master's texture.
+# 6.5.9: Pyrrhax from HexB1tDev's Bosses Rework (input/bosses/Bosses-Rework.zip, Pyrax-HexPiece-v5.zip inside it, pinned below): its new
+# model and its clips, the charged fireball, its claws, its tail and its spawn flight among them. (Its first packs stay in input/, unused.)
+BOSSES_REWORK = ROOT / "input" / "bosses" / "Bosses-Rework.zip"
+EXPECTED_BOSSES_REWORK_SHA256 = "70c337b1af8f3b2abd00a2b6aacee4bbe577a1aff4c81170a73e98ab4ad93622"
 BOSS_PACKS = {
     ROOT / "input" / "kraken" / "HexPiece_-_Kraken_-_GeckoLib_Rotation_Fix.zip": {
         "kraken": ["dive", "surface", "exposed_idle", "beak_lunge", "all_arm_slam", "defeat"],
         "kraken_tentacle": ["emerge", "idle", "slam", "hurt", "repelled"]},
-    # 5.8.8: the owner's Pyrrhax rework (2026-12-11: "a more detaild version of Pyrrhax with proper animations") in place of the first
-    ROOT / "input" / "pyrrhax_rework" / "HexPiece_-_Pyrrhax_Rework.zip": {
-        "red_dragon": ["ground_idle", "walk", "fly", "glide", "bite", "fire_breath", "hover", "fast_flight", "dive", "takeoff", "landing",
-                       "look_left", "look_right", "look_up", "look_down"]},
-    # (its flame, red_dragon_flame, was the pack's placeholder: Pyrrhax breathes the dragon fruit's own fire, client/dragon/UoFx)
+    (BOSSES_REWORK, "Pyrax-HexPiece-v5.zip"): {
+        "red_dragon": ["ground_idle", "look_around", "walk", "takeoff", "fly", "fly_fast", "glide", "land", "bite", "claw_slap_l",
+                       "claw_slap_r", "fireball", "fire_breath", "roar", "tail_sweep", "air_fireball", "air_fire_breath", "spawn",
+                       "charged_fireball", "charge_interrupted"]},
 }
 BOSS_TEXTURES = ("kraken", "red_dragon")
 OLD_LORD = re.compile(rb"LordOfTheCoast|LordServer|LordRules|LordPart|LordRenderer|LordTrail|LordPose|LordAnims|LordModel|LordLook"
@@ -821,12 +823,25 @@ def beast_assets():
     return out
 
 
+def boss_pack(pack):
+    """A boss pack opened (BOSS_PACKS' key: a zip, or a zip and the zip inside it; the Bosses Rework checked against its pinned hash)."""
+    if isinstance(pack, tuple):
+        outer, inner = pack
+        actual = hashlib.sha256(outer.read_bytes()).hexdigest()
+        if outer == BOSSES_REWORK and actual != EXPECTED_BOSSES_REWORK_SHA256:
+            raise RuntimeError(f"{outer.name} differs from the one inspected: {actual}")
+        with zipfile.ZipFile(outer) as z:
+            return zipfile.ZipFile(io.BytesIO(z.read(inner)))
+    return zipfile.ZipFile(pack)
+
+
 def boss_assets():
-    """5.6.2: {jar entry: bytes} for the owner's legendary bosses (BOSS_PACKS, as they are): each model's geo and clips and the two
-    textures under assets/hexpiece/, every clip the game plays (boss/BossPose) checked there."""
+    """5.6.2: {jar entry: bytes} for the legendary bosses (BOSS_PACKS, as they are): each model's geo and clips and the two textures
+    under assets/hexpiece/, every clip the game plays (boss/BossPose) checked there."""
     out = {}
-    for zip_path, models in BOSS_PACKS.items():
-        with zipfile.ZipFile(zip_path) as pack:
+    for key, models in BOSS_PACKS.items():
+        label = key[1] if isinstance(key, tuple) else key.name
+        with boss_pack(key) as pack:
             names = set(pack.namelist())
             for model, need in models.items():
                 files = [f"assets/hexpiece/geo/{model}.geo.json", f"assets/hexpiece/animations/{model}.animation.json"]
@@ -834,7 +849,7 @@ def boss_assets():
                     files.append(f"assets/hexpiece/textures/entity/{model}.png")
                 for name in files:
                     if name not in names:
-                        raise RuntimeError(f"The boss pack {zip_path.name} lacks {name}")
+                        raise RuntimeError(f"The boss pack {label} lacks {name}")
                     out[name] = pack.read(name)
                 clips = json.loads(out[files[1]])["animations"]
                 missing = [c for c in need if f"animation.{model}.{c}" not in clips]

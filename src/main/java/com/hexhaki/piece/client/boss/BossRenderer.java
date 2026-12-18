@@ -31,7 +31,7 @@ import software.bernie.geckolib.cache.object.GeoVertex;
 import software.bernie.geckolib.renderer.GeoObjectRenderer;
 
 /**
- * A legendary boss drawn: the owner's GeckoLib model (client/boss/BossModel) at the pack's own size, about its feet, turned to its
+ * A legendary boss drawn: its GeckoLib model (client/boss/BossModel) at the pack's own size, about its feet, turned to its
  * heading (GeckoLib's block-centring undone, as the sea beasts'), flashing red when hurt (client/FormHurt); a beaten dragon rolled
  * over on its side as it falls. (Pyrrhax's fire is the dragon fruit's own breath: client/dragon/UoFx.)
  */
@@ -49,7 +49,7 @@ public class BossRenderer extends EntityRenderer<LegendBoss> {
     @Override
     public void m_7392_(LegendBoss boss, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         if (boss instanceof com.hexhaki.piece.npc.Kraken kraken && !kraken.risen()) {
-            return; // 5.6.7 (the owner: "IS NOT MEANT TO BE SEEN AT ALL until the 8 tentacles are incapacitated")
+            return; // 5.6.7: unseen until its eight tentacles are down
         }
         boss.renderPartial = partial;
         com.hexhaki.piece.client.FormHurt.of(boss);
@@ -103,14 +103,17 @@ public class BossRenderer extends EntityRenderer<LegendBoss> {
         }
     }
 
-    /** 5.6.7: the Kraken's bubble draws nothing itself: client/boss/KrakenFx draws every bubble in one pass. */
-    static final class Unseen extends EntityRenderer<com.hexhaki.piece.npc.KrakenBubble> {
+    /**
+     * A body that draws nothing itself: the Kraken's bubble (client/boss/KrakenFx draws every bubble in one pass) and Pyrrhax's charged
+     * fireball (client/mera/MeraFx draws it from its dragon's pose).
+     */
+    static final class Unseen<T extends net.minecraft.world.entity.Entity> extends EntityRenderer<T> {
         Unseen(EntityRendererProvider.Context context) {
             super(context);
         }
 
         @Override
-        public ResourceLocation m_5478_(com.hexhaki.piece.npc.KrakenBubble bubble) {
+        public ResourceLocation m_5478_(T body) {
             return new ResourceLocation("hexpiece", "textures/entity/kraken.png");
         }
     }
@@ -126,6 +129,7 @@ public class BossRenderer extends EntityRenderer<LegendBoss> {
             event.registerEntityRenderer(PieceEntities.KRAKEN_TENTACLE.get(), c -> new BossRenderer(c, "kraken_tentacle", "kraken"));
             event.registerEntityRenderer(PieceEntities.RED_DRAGON.get(), c -> new BossRenderer(c, "red_dragon", "red_dragon"));
             event.registerEntityRenderer(PieceEntities.KRAKEN_BUBBLE.get(), Unseen::new);
+            event.registerEntityRenderer(PieceEntities.CHARGED_FIREBALL.get(), Unseen::new);
         }
     }
 }
