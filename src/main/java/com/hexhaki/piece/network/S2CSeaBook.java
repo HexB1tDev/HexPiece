@@ -22,15 +22,17 @@ import net.minecraftforge.network.NetworkEvent;
  * Sea Living's bookmarks and recently opened pages as the server keeps them for one player (server/SeaBookServer), sent at login: the book
  * opens with them (client/cooking/CookbookScreen.accept).
  */
-public record S2CSeaBook(List<String> marks, List<String> recent) {
+public record S2CSeaBook(List<String> marks, List<String> recent, List<String> pin) {
     public static void encode(S2CSeaBook m, FriendlyByteBuf buf) {
         list(buf, m.marks, com.hexhaki.piece.server.SeaBookServer.MOST_MARKS);
         list(buf, m.recent, com.hexhaki.piece.server.SeaBookServer.MOST_RECENT);
+        list(buf, m.pin, 1);
     }
 
     public static S2CSeaBook decode(FriendlyByteBuf buf) {
         List<String> marks = list(buf, com.hexhaki.piece.server.SeaBookServer.MOST_MARKS);
-        return new S2CSeaBook(marks, list(buf, com.hexhaki.piece.server.SeaBookServer.MOST_RECENT));
+        List<String> recent = list(buf, com.hexhaki.piece.server.SeaBookServer.MOST_RECENT);
+        return new S2CSeaBook(marks, recent, list(buf, 1));
     }
 
     /** At most {@code most} strings, each bounded (S2CShipwright's). */
@@ -54,7 +56,7 @@ public record S2CSeaBook(List<String> marks, List<String> recent) {
     public static void handle(S2CSeaBook message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-            () -> () -> com.hexhaki.piece.client.cooking.CookbookScreen.accept(message.marks, message.recent)));
+            () -> () -> com.hexhaki.piece.client.cooking.CookbookScreen.accept(message.marks, message.recent, message.pin)));
         context.setPacketHandled(true);
     }
 }

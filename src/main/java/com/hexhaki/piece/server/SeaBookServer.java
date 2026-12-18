@@ -22,7 +22,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Sea Living's bookmarks and recent pages, kept with each player in this world (PlayerPersisted.HexPiece, so death keeps them): saved
+ * Sea Living's bookmarks, recent pages and the shopping list pinned to the HUD (6.5.6), kept with each player in this world (PlayerPersisted.HexPiece, so death keeps them): saved
  * as the book closes (network/C2SSeaBook, each page key checked: an animal's, an item's or an outfit's, at most {@link #MOST_MARKS}
  * bookmarks and {@link #MOST_RECENT} recent pages), sent back at login (network/S2CSeaBook).
  */
@@ -32,6 +32,7 @@ public final class SeaBookServer {
     public static final int MOST_RECENT = 12;
     static final String MARKS = "SeaLivingMarks";
     static final String RECENT = "SeaLivingRecent";
+    static final String PIN = "SeaLivingPin";
 
     private SeaBookServer() {
     }
@@ -51,10 +52,20 @@ public final class SeaBookServer {
         return new ArrayList<>(out);
     }
 
-    public static void save(ServerPlayer player, List<String> marks, List<String> recent) {
+    public static void save(ServerPlayer player, List<String> marks, List<String> recent, List<String> pin) {
         CompoundTag root = ProfileServer.root(player);
         root.m_128359_(MARKS, String.join("\n", clean(marks, MOST_MARKS)));
         root.m_128359_(RECENT, String.join("\n", clean(recent, MOST_RECENT)));
+        root.m_128359_(PIN, pin.isEmpty() || !pinned(pin.get(0)) ? "" : pin.get(0));
+    }
+
+    /** Whether {@code value} is a pinned shopping list: a dish's, a piece's or an outfit's page, "*" and how many (1 to 64). */
+    public static boolean pinned(String value) {
+        if (value == null || !value.matches("(item|outfit):[a-z0-9_:]{1,64}\\*[0-9]{1,2}")) {
+            return false;
+        }
+        int count = Integer.parseInt(value.substring(value.indexOf('*') + 1));
+        return count >= 1 && count <= 64;
     }
 
     static List<String> read(CompoundTag root, String key, int most) {
@@ -66,7 +77,9 @@ public final class SeaBookServer {
     public static void loggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             CompoundTag root = ProfileServer.root(player);
-            PieceNetwork.sendTo(player, new S2CSeaBook(read(root, MARKS, MOST_MARKS), read(root, RECENT, MOST_RECENT)));
+            String pin = root.m_128461_(PIN);
+            PieceNetwork.sendTo(player, new S2CSeaBook(read(root, MARKS, MOST_MARKS), read(root, RECENT, MOST_RECENT),
+                pinned(pin) ? List.of(pin) : List.of()));
         }
     }
 }

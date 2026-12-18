@@ -59,7 +59,7 @@ public final class PieceNetwork {
      * secondary preset held (C2SSecondary, 72). 61 (6.2.6, the Will of Battle's clashes): S2CClash with its outcome, 3D line, Armament
      * and looks; S2CConquerorClash with the Battle of Wills' seed, masteries and grades; C2SConquerorTap numbered. 62 (6.4.5): Sea Living's
      * bookmarks and recent pages (C2SSeaBook, 73; S2CSeaBook, 74). */
-    private static final String PROTOCOL = "62";
+    private static final String PROTOCOL = "63";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

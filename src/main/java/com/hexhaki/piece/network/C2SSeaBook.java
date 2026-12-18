@@ -21,23 +21,26 @@ import net.minecraftforge.network.NetworkEvent;
  * with the player (server/SeaBookServer), so they follow the player in this world and come back at the next login. Bounded on the wire
  * and checked again by the server.
  */
-public record C2SSeaBook(List<String> marks, List<String> recent) {
+public record C2SSeaBook(List<String> marks, List<String> recent, List<String> pin) {
     public static void encode(C2SSeaBook m, FriendlyByteBuf buf) {
         S2CSeaBook.list(buf, m.marks, com.hexhaki.piece.server.SeaBookServer.MOST_MARKS);
         S2CSeaBook.list(buf, m.recent, com.hexhaki.piece.server.SeaBookServer.MOST_RECENT);
+        S2CSeaBook.list(buf, m.pin, 1);
     }
 
     public static C2SSeaBook decode(FriendlyByteBuf buf) {
         List<String> marks = S2CSeaBook.list(buf, com.hexhaki.piece.server.SeaBookServer.MOST_MARKS);
         List<String> recent = S2CSeaBook.list(buf, com.hexhaki.piece.server.SeaBookServer.MOST_RECENT);
-        return new C2SSeaBook(new ArrayList<>(marks), new ArrayList<>(recent));
+        List<String> pin = S2CSeaBook.list(buf, 1);
+        return new C2SSeaBook(new ArrayList<>(marks), new ArrayList<>(recent), new ArrayList<>(pin));
     }
 
     public static void handle(C2SSeaBook message, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
         net.minecraft.server.level.ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> com.hexhaki.piece.server.SeaBookServer.save(sender, message.marks, message.recent));
+            context.enqueueWork(() -> com.hexhaki.piece.server.SeaBookServer.save(sender, message.marks, message.recent,
+                message.pin));
         }
         context.setPacketHandled(true);
     }

@@ -143,10 +143,52 @@ public final class SeaPlan {
 
     /** The plan for a whole outfit: its top, legwear and footwear together. */
     public static Plan outfit(SeaBook.Outfit outfit, Map<String, Integer> inventory) {
+        return outfit(outfit, 1, inventory);
+    }
+
+    /** The plan for {@code sets} whole outfits. */
+    public static Plan outfit(SeaBook.Outfit outfit, int sets, Map<String, Integer> inventory) {
         Map<String, Integer> wanted = new LinkedHashMap<>();
-        wanted.put(outfit.chest(), 1);
-        wanted.put(outfit.legs(), 1);
-        wanted.put(outfit.feet(), 1);
+        wanted.put(outfit.chest(), sets);
+        wanted.put(outfit.legs(), sets);
+        wanted.put(outfit.feet(), sets);
         return plan(wanted, inventory);
+    }
+
+    /** The plan for a page of the book ("item:..." or "outfit:..."), {@code count} of it; null for any other page. */
+    public static Plan page(String key, int count, Map<String, Integer> inventory) {
+        if (key == null) {
+            return null;
+        }
+        if (key.startsWith("outfit:")) {
+            SeaBook.Outfit o = SeaBook.outfit(key.substring(7));
+            return o == null ? null : outfit(o, Math.max(1, count), inventory);
+        }
+        return key.startsWith("item:") ? plan(Map.of(SeaBook.key(key.substring(5)), Math.max(1, count)), inventory) : null;
+    }
+
+    /**
+     * The plan as a shopping list: every raw thing it takes (what is gathered or taken from the inventory, nothing an earlier step makes),
+     * each {item, held, needed}, those still short first, in the plan's order.
+     */
+    public static List<Object[]> shopping(Plan p) {
+        List<Object[]> short_ = new ArrayList<>();
+        List<Object[]> done = new ArrayList<>();
+        java.util.Set<String> made = new java.util.HashSet<>();
+        for (Step st : p.steps()) {
+            made.add(st.recipe().output());
+        }
+        java.util.Set<String> items = new java.util.LinkedHashSet<>(p.gather().keySet());
+        items.addAll(p.held().keySet());
+        for (String item : items) {
+            int held = p.held().getOrDefault(item, 0);
+            int lack = p.gather().getOrDefault(item, 0);
+            if (lack == 0 && made.contains(item)) {
+                continue; // an in-between step already in hand: not something to shop for
+            }
+            (lack > 0 ? short_ : done).add(new Object[] {item, held, held + lack});
+        }
+        short_.addAll(done);
+        return short_;
     }
 }

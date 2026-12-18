@@ -1741,6 +1741,72 @@ public class UiPreview {
             });
         }
         seaLivingLoaded(dir, held);
+        seaLivingPin(dir, held);
+    }
+
+    /**
+     * 6.5.6: the plan page's foot (two Marine Recruit sets, then pinned, the mouse on "Missing only"), the opening page with its pin, and the
+     * pinned list on the HUD over a daylit scene: what is missing only, everything, a dish whose things are all in hand, a small screen.
+     */
+    static void seaLivingPin(String dir, java.util.Map<String, Integer> held) throws Exception {
+        Object[][] pages = {
+            {"sea-plan-pin", 480, 270, "outfit:marine_recruit", false, null},
+            {"sea-plan-pinned", 480, 270, "outfit:marine_recruit", true, "pin:missing"},
+            {"sea-plan-pinned-small", 320, 200, "item:sl_bluefin_loin_onigiri", true, null},
+            {"sea-open-pinned", 480, 270, null, true, null}};
+        for (Object[] shot : pages) {
+            int w = (Integer) shot[1];
+            int h = (Integer) shot[2];
+            com.hexhaki.piece.ui.SeaLivingView.Layout layout = com.hexhaki.piece.ui.SeaLivingView.Layout.of(w, h);
+            com.hexhaki.piece.ui.SeaLivingView.State state = new com.hexhaki.piece.ui.SeaLivingView.State();
+            state.inventory = held;
+            String page = (String) shot[3];
+            if (page != null) {
+                state.tab = page.startsWith("outfit:") ? com.hexhaki.piece.ui.SeaLivingView.WARDROBE : com.hexhaki.piece.ui.SeaLivingView.COOKING;
+                state.open(page);
+                state.planning = true;
+                state.want = 2;
+            }
+            if ((Boolean) shot[4]) {
+                state.pin = page == null ? "outfit:marine_recruit" : page;
+                state.pinCount = 2;
+            }
+            String hover = (String) shot[5];
+            int[] mouse = {-50, -50};
+            save(dir, (String) shot[0], w, h, c -> {
+                c.fill(0, 0, w, h, 0xFF2A2A30);
+                com.hexhaki.piece.ui.SeaLivingView.draw(c, layout, state, -50, -50, 1.2);
+                for (int i = 0; hover != null && i < state.boxesForPreview().size(); i++) {
+                    if (state.keysForPreview().get(i).equals(hover)) {
+                        int[] b = state.boxesForPreview().get(i);
+                        mouse[0] = (b[0] + b[2]) / 2;
+                        mouse[1] = (b[1] + b[3]) / 2;
+                    }
+                }
+                c.fill(0, 0, w, h, 0xFF2A2A30);
+                com.hexhaki.piece.ui.SeaLivingView.draw(c, layout, state, mouse[0], mouse[1], 1.2);
+            });
+        }
+        Object[][] huds = {
+            {"hud-pin-missing", 480, 270, "outfit:marine_recruit", 2, true, held},
+            {"hud-pin-all", 480, 270, "outfit:marine_recruit", 2, false, held},
+            {"hud-pin-ready", 480, 270, "item:sl_cooked_wolf_haunch", 2, true, java.util.Map.of("sl_raw_wolf_haunch", 3)},
+            {"hud-pin-small", 320, 200, "item:sl_bluefin_loin_onigiri", 1, false, java.util.Map.of("sl_rice", 1, "minecraft:dried_kelp", 4)},
+            {"hud-pin-small-outfit", 320, 200, "outfit:marine_recruit", 2, false, java.util.Map.of("minecraft:string", 30)}};
+        for (Object[] shot : huds) {
+            int w = (Integer) shot[1];
+            int h = (Integer) shot[2];
+            @SuppressWarnings("unchecked")
+            java.util.Map<String, Integer> inv = (java.util.Map<String, Integer>) shot[6];
+            com.hexhaki.piece.cooking.SeaPlan.Plan plan = com.hexhaki.piece.cooking.SeaPlan.page((String) shot[3], (Integer) shot[4], inv);
+            save(dir, (String) shot[0], w, h, c -> {
+                // a daylit world behind the HUD: sky, a far hill line and grass, so the card's contrast is judged as it is played
+                c.gradient(0, 0, w, h * 2 / 3, 0xFF7FB4E8, 0xFFB9D7F0);
+                c.fill(0, h * 2 / 3 - 18, w, h * 2 / 3, 0xFF6F8F5A);
+                c.gradient(0, h * 2 / 3, w, h, 0xFF5E9A3C, 0xFF3F6F2A);
+                com.hexhaki.piece.ui.PinnedHudView.draw(c, w, h, (String) shot[3], (Integer) shot[4], plan, (Boolean) shot[5]);
+            });
+        }
     }
 
     /**

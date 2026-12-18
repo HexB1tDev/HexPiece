@@ -54,7 +54,7 @@ public final class CookbookScreen extends Screen {
         minecraft.m_91152_(screen);
     }
 
-    /** The book's two settings (its page sound and its page turn), kept in the game folder for every world. */
+    /** The book's settings (its page sound, its page turn, the pinned list shown and missing only), kept in the game folder. */
     static final String SETTINGS = "hexpiece-book.txt";
     private static boolean settingsRead;
     private static long chimed;
@@ -73,6 +73,10 @@ public final class CookbookScreen extends Screen {
                         LEFT.sound = !kv[1].trim().equals("off");
                     } else if (kv.length == 2 && kv[0].equals("page_turn")) {
                         LEFT.motion = !kv[1].trim().equals("off");
+                    } else if (kv.length == 2 && kv[0].equals("pinned_list")) {
+                        LEFT.pinShown = !kv[1].trim().equals("off");
+                    } else if (kv.length == 2 && kv[0].equals("pinned_missing_only")) {
+                        LEFT.missingOnly = !kv[1].trim().equals("off");
                     }
                 }
             }
@@ -85,7 +89,8 @@ public final class CookbookScreen extends Screen {
         try {
             java.io.File file = new java.io.File(Minecraft.m_91087_().f_91069_, SETTINGS);
             java.nio.file.Files.writeString(file.toPath(), "# HexPiece: the Sea Living book's settings (on or off)\nsound=" + (LEFT.sound ? "on" : "off")
-                + "\npage_turn=" + (LEFT.motion ? "on" : "off") + "\n", java.nio.charset.StandardCharsets.UTF_8);
+                + "\npage_turn=" + (LEFT.motion ? "on" : "off") + "\npinned_list=" + (LEFT.pinShown ? "on" : "off")
+                + "\npinned_missing_only=" + (LEFT.missingOnly ? "on" : "off") + "\n", java.nio.charset.StandardCharsets.UTF_8);
         } catch (Exception e) {
             com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the Sea Living book's settings could not be saved", e);
         }
@@ -103,18 +108,35 @@ public final class CookbookScreen extends Screen {
             "item.book.page_turn")), 0.45F, pitch);
     }
 
-    /** The bookmarks and recent pages the server keeps for this player in this world, at login (network/S2CSeaBook). */
-    public static void accept(java.util.List<String> marks, java.util.List<String> recent) {
+    /** The bookmarks, recent pages and pinned list the server keeps for this player in this world, at login (network/S2CSeaBook). */
+    public static void accept(java.util.List<String> marks, java.util.List<String> recent, java.util.List<String> pin) {
         LEFT.marks.clear();
         LEFT.marks.addAll(marks);
         LEFT.recent.clear();
         LEFT.recent.addAll(recent);
+        LEFT.pin = null;
+        LEFT.pinCount = 1;
+        if (!pin.isEmpty() && com.hexhaki.piece.server.SeaBookServer.pinned(pin.get(0))) {
+            String value = pin.get(0);
+            LEFT.pin = value.substring(0, value.indexOf('*'));
+            LEFT.pinCount = Integer.parseInt(value.substring(value.indexOf('*') + 1));
+        }
+        settings();
     }
 
-    /** The bookmarks and recent pages handed to the server to keep (network/C2SSeaBook): on a bookmark's change and as the book closes. */
+    /** The page pinned to the HUD and how many, as the plan sees it (client/cooking/PinnedList), or null. */
+    static SeaLivingView.State pinned() {
+        return LEFT.pin == null || !LEFT.pinShown ? null : LEFT;
+    }
+
+    /**
+     * The bookmarks, recent pages and pinned list handed to the server to keep (network/C2SSeaBook): on a bookmark's or the pin's change
+     * and as the book closes.
+     */
     static void keep() {
+        java.util.List<String> pin = LEFT.pin == null ? java.util.List.of() : java.util.List.of(LEFT.pin + "*" + LEFT.pinCount);
         com.hexhaki.piece.network.PieceNetwork.toServer(new com.hexhaki.piece.network.C2SSeaBook(new java.util.ArrayList<>(LEFT.marks),
-            new java.util.ArrayList<>(LEFT.recent)));
+            new java.util.ArrayList<>(LEFT.recent), new java.util.ArrayList<>(pin)));
     }
 
     static void close() {
@@ -228,6 +250,9 @@ public final class CookbookScreen extends Screen {
         } else if ("mark".equals(at) && did != null) {
             keep();
         } else if (at != null && at.startsWith("toggle:") && did != null) {
+            saveSettings();
+        } else if (at != null && (at.equals("pin") || at.startsWith("pin:")) && did != null) {
+            keep(); // the pin is the server's to keep with the player
             saveSettings();
         }
         return did != null || button == 1;

@@ -96,6 +96,14 @@ public final class SeaLivingView {
         public Map<String, Integer> inventory = Map.of();
         /** The book's recipes already in the player's recipe book (their ids), kept up to date by the screen; null where unknown. */
         public java.util.Set<String> known;
+        /** How many the plan page plans for (dishes, pieces or whole outfits). */
+        public int want = 1;
+        /** The page pinned to the HUD as a shopping list ("item:..." or "outfit:..."; null: none) and how many; kept by the server. */
+        public String pin;
+        public int pinCount = 1;
+        /** The pinned list shown on the HUD, and only what is still missing on it; kept by the screen with the book's settings. */
+        public boolean pinShown = true;
+        public boolean missingOnly = true;
         public final ArrayDeque<Object[]> history = new ArrayDeque<>();
         public final LinkedHashSet<String> marks = new LinkedHashSet<>();
         public final ArrayDeque<String> recent = new ArrayDeque<>();
@@ -867,6 +875,15 @@ public final class SeaLivingView {
         for (String line : lines) {
             y = c.wrap(line, r[0] + 2, y, r[2] - r[0] - 4, INK, 10, 3) + 3;
         }
+        if (x.s().pin != null && y + 30 < r[3]) {
+            Entry e = entryOf(x.s().pin);
+            if (e != null) {
+                c.text(c.fit("Pinned to the screen: " + e.name() + (x.s().pinCount > 1 ? " x" + x.s().pinCount : ""), r[2] - r[0] - 20),
+                    r[0] + 20, y + 8, INK, false);
+                link(x, x.s().pin, e.icon(), r[0], y + 4, 16);
+                y += 22;
+            }
+        }
         if (!x.s().recent.isEmpty() && y + 30 < r[3]) {
             c.text("Lately opened", r[0], y + 4, FADED, false);
             int ix = r[0];
@@ -1284,26 +1301,30 @@ public final class SeaLivingView {
     static void plan(Ctx x, int[] r) {
         UiCanvas c = x.c();
         State s = x.s();
-        SeaPlan.Plan p;
+        SeaPlan.Plan p = SeaPlan.page(s.entry, s.want, s.inventory);
         String name;
         if (s.entry.startsWith("outfit:")) {
-            SeaBook.Outfit o = SeaBook.outfit(s.entry.substring(7));
-            p = SeaPlan.outfit(o, s.inventory);
-            name = o.name();
+            name = SeaBook.outfit(s.entry.substring(7)).name();
         } else {
-            String id = s.entry.substring(5);
-            p = SeaPlan.one(id, s.inventory);
-            name = Seafood.title(id);
+            name = Seafood.title(s.entry.substring(5));
         }
-        int y = title(x, r, r[1], "Plan: " + name, p.ready() ? "Everything is in hand" : "From what is held");
+        int y = title(x, r, r[1], "Plan: " + name + (s.want > 1 ? " x" + s.want : ""), p.ready() ? "Everything is in hand"
+            : "From what is held");
         c.text("Make, in this order", r[0], y, RED, false);
         y += 10;
-        for (SeaPlan.Step st : p.steps()) {
-            if (y + 10 > r[3] - 40) {
-                c.text("...", r[0] + 8, y, FADED, false);
+        // the page's lines shared between the steps and what is still to find (at least two of those), each cut with "and N more"
+        int steps = p.steps().size();
+        int finds = p.gather().size();
+        int room = Math.max(2, (r[3] - 14 - y - (finds > 0 ? 14 : 4)) / 10);
+        int findLines = finds == 0 ? 0 : Math.min(finds, Math.max(2, room - steps));
+        int stepLines = Math.max(1, room - findLines);
+        for (int k = 0; k < steps; k++) {
+            if (steps > stepLines && k == stepLines - 1) {
+                c.text(c.fit("and " + (steps - k) + " more steps", r[2] - r[0] - 8), r[0] + 8, y, FADED, false);
                 y += 10;
                 break;
             }
+            SeaPlan.Step st = p.steps().get(k);
             String out = st.recipe().output();
             c.item(icon(out), r[0], y - 1, 9);
             int keep = p.spare().getOrDefault(out, 0);
@@ -1312,14 +1333,16 @@ public final class SeaLivingView {
             y += 10;
         }
         y += 4;
-        if (!p.gather().isEmpty()) {
+        if (finds > 0) {
             c.text("Still to find", r[0], y, RED, false);
             y += 10;
+            int k = 0;
             for (Map.Entry<String, Integer> g : p.gather().entrySet()) {
-                if (y + 10 > r[3] - 2) {
-                    c.text("...", r[0] + 8, y, FADED, false);
+                if (finds > findLines && k == findLines - 1) {
+                    c.text(c.fit("and " + (finds - k) + " more", r[2] - r[0] - 8), r[0] + 8, y, FADED, false);
                     break;
                 }
+                k++;
                 String item = g.getKey();
                 List<SeaBook.Source> from = SeaBook.dropping(item);
                 String where = from.isEmpty() ? "" : " \u00b7 " + from.get(0).animal().name()
@@ -1332,6 +1355,53 @@ public final class SeaLivingView {
                 y += 10;
             }
         }
+        pinRow(x, r);
+    }
+
+    /** The most a plan is made for: dishes and pieces, and whole outfits. */
+    static int most(String key) {
+        return key != null && key.startsWith("outfit:") ? 16 : 64;
+    }
+
+    /**
+     * The plan's foot: how many it plans for (- and +), and pinning it to the HUD as a shopping list; once pinned, whether the list is
+     * shown on the HUD and whether it lists only what is still missing.
+     */
+    static void pinRow(Ctx x, int[] r) {
+        UiCanvas c = x.c();
+        State s = x.s();
+        int by = r[3] - 11;
+        int bx = r[0];
+        // the quantity
+        bx = chip(x, "-", "want:-", bx, by, false, s.want > 1);
+        String n = Integer.toString(s.want);
+        int nw = Math.max(12, c.width(n) + 4);
+        c.centered(n, bx + nw / 2, by + 2, INK, false);
+        bx += nw;
+        bx = chip(x, "+", "want:+", bx, by, false, s.want < most(s.entry)) + 4;
+        boolean pinned = s.entry.equals(s.pin);
+        String label = pinned && s.pinCount == s.want ? "Unpin" : pinned ? "Pin x" + s.want : "Pin to screen";
+        bx = chip(x, label, "pin", bx, by, pinned && s.pinCount == s.want, true) + 2;
+        if (pinned) {
+            bx = chip(x, s.pinShown ? "Hide" : "Show", "pin:shown", bx, by, false, true) + 2;
+            if (bx + c.width("Missing only") + 8 <= r[2]) {
+                chip(x, "Missing only", "pin:missing", bx, by, s.missingOnly, true);
+            }
+        }
+    }
+
+    /** A small button of the plan's foot: dark when {@code on}, faded when it cannot be pressed. Returns the x after it. */
+    static int chip(Ctx x, String label, String key, int bx, int by, boolean on, boolean live) {
+        UiCanvas c = x.c();
+        int w = c.width(label) + 8;
+        boolean over = live && x.over(key);
+        c.fill(bx, by, bx + w, by + 11, on ? COVER : over ? PAPER_LINE : PAPER_SHADE);
+        frame(c, bx, by, bx + w, by + 11, on ? COVER : live ? GOLD_DARK : PAPER_LINE);
+        c.text(label, bx + 4, by + 2, on ? PAPER : live ? INK : PAPER_LINE, false);
+        if (live) {
+            x.hit(key, bx, by, bx + w, by + 11);
+        }
+        return bx + w;
     }
 
     /** The name of what the mouse is over, in a small dark label by it. */
@@ -1420,9 +1490,24 @@ public final class SeaLivingView {
             s.open(at.substring(5));
         } else if (at.startsWith("alt:")) {
             s.recipe = Integer.parseInt(at.substring(4));
+        } else if (at.equals("want:-") || at.equals("want:+")) {
+            s.want = Math.max(1, Math.min(most(s.entry), s.want + (at.equals("want:+") ? 1 : -1)));
+        } else if (at.equals("pin")) {
+            if (s.entry.equals(s.pin) && s.pinCount == s.want) {
+                s.pin = null;
+            } else {
+                s.pin = s.entry;
+                s.pinCount = s.want;
+                s.pinShown = true;
+            }
+        } else if (at.equals("pin:shown")) {
+            s.pinShown = !s.pinShown;
+        } else if (at.equals("pin:missing")) {
+            s.missingOnly = !s.missingOnly;
         } else if (at.equals("plan")) {
             s.history.push(s.snapshot());
             s.planning = true;
+            s.want = s.entry != null && s.entry.equals(s.pin) ? s.pinCount : 1;
         } else if (at.equals("mark")) {
             if (!s.marks.remove(s.entry)) {
                 s.marks.add(s.entry);

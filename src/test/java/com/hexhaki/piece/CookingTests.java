@@ -49,6 +49,7 @@ public final class CookingTests {
         galley();
         cookbookScreen();
         loadedRecipes();
+        pinnedList();
         galleyScreen();
         wiring();
         Check.done("CookingTests");
@@ -584,6 +585,87 @@ public final class CookingTests {
         u.known = Set.of(furnace);
         Check.that(SeaLivingView.entries(u).stream().noneMatch(e -> e.key().equals("item:sl_cooked_wolf_haunch")),
             "a dish with one of its ways known is discovered");
+    }
+
+    /**
+     * 6.5.6: a plan for any number, its shopping list, pinning it to the HUD (and its count, shown and missing-only), the server keeping
+     * only a real pin, and the HUD's card at every size: inside its corner, no line over another.
+     */
+    static void pinnedList() throws Exception {
+        com.hexhaki.piece.cooking.SeaPlan.Plan two = com.hexhaki.piece.cooking.SeaPlan.page("outfit:marine_recruit", 2, Map.of());
+        com.hexhaki.piece.cooking.SeaPlan.Plan one = com.hexhaki.piece.cooking.SeaPlan.page("outfit:marine_recruit", 1, Map.of());
+        // one set: 15 cloth in 5 batches of 3; two: 26 cloth in 9 batches (27), never 10: the batches are shared, not doubled
+        Check.that(one.steps().get(0).batches() == 5 && two.steps().get(0).batches() == 9 && two.steps().get(0).makes() >= 26
+            && two.gather().get("minecraft:string") == one.gather().get("minecraft:string") * 2 - 1,
+            "two Marine Recruit sets: the cloth's batches shared, the string one short of twice: " + two.gather());
+        Check.that(com.hexhaki.piece.cooking.SeaPlan.page("animal:frostfang", 1, Map.of()) == null
+            && com.hexhaki.piece.cooking.SeaPlan.page(null, 1, Map.of()) == null, "an animal has no plan");
+        Map<String, Integer> inv = Map.of("minecraft:dried_kelp", 4, "sl_rice", 1);
+        com.hexhaki.piece.cooking.SeaPlan.Plan oni = com.hexhaki.piece.cooking.SeaPlan.page("item:sl_bluefin_loin_onigiri", 1, inv);
+        List<Object[]> list = com.hexhaki.piece.cooking.SeaPlan.shopping(oni);
+        boolean shortFirst = true;
+        boolean seenDone = false;
+        for (Object[] line : list) {
+            boolean done = (Integer) line[1] >= (Integer) line[2];
+            shortFirst &= !(seenDone && !done);
+            seenDone |= done;
+            Check.that(!line[0].equals("sl_rice") && !line[0].equals("sl_nori_sheets"), "an in-between step in hand is not shopped for: " + line[0]);
+        }
+        Check.that(shortFirst && list.stream().anyMatch(l -> l[0].equals("minecraft:dried_kelp") && (Integer) l[1] == 2 && (Integer) l[2] == 2)
+            && list.stream().anyMatch(l -> l[0].equals("sl_raw_bluefin_loin") && (Integer) l[1] == 0 && (Integer) l[2] == 1),
+            "the onigiri's list: the loin to find, the kelp in hand, what is short first");
+        // the plan page's foot
+        SeaLivingView.Layout layout = SeaLivingView.Layout.of(480, 270);
+        SeaLivingView.State st = new SeaLivingView.State();
+        st.open("outfit:marine_recruit");
+        SeaLivingView.click(layout, st, "plan", 0);
+        Check.that(st.planning && st.want == 1, "a plan opens for one");
+        SeaLivingView.click(layout, st, "want:-", 0);
+        SeaLivingView.click(layout, st, "want:+", 0);
+        SeaLivingView.click(layout, st, "want:+", 0);
+        Check.that(st.want == 3, "- never below one, + adds: " + st.want);
+        SeaLivingView.click(layout, st, "pin", 0);
+        Check.that("outfit:marine_recruit".equals(st.pin) && st.pinCount == 3 && st.pinShown, "Pin to screen pins three sets");
+        SeaLivingView.click(layout, st, "pin:shown", 0);
+        SeaLivingView.click(layout, st, "pin:missing", 0);
+        Check.that(!st.pinShown && !st.missingOnly, "hidden, and everything listed");
+        SeaLivingView.click(layout, st, "want:-", 0);
+        SeaLivingView.click(layout, st, "pin", 0);
+        Check.that(st.pinCount == 2 && st.pin != null, "pinned again for two");
+        SeaLivingView.click(layout, st, "pin", 0);
+        Check.that(st.pin == null, "Unpin");
+        for (int k = 0; k < 70; k++) {
+            SeaLivingView.click(layout, st, "want:+", 0);
+        }
+        Check.that(st.want == 16, "at most sixteen outfits at once");
+        st.back();
+        st.pin = "outfit:marine_recruit";
+        st.pinCount = 2;
+        SeaLivingView.click(layout, st, "plan", 0);
+        Check.that(st.want == 2, "the pinned page's plan opens at its pinned count");
+        // the server keeps only a real pin
+        Check.that(com.hexhaki.piece.server.SeaBookServer.pinned("item:sl_rice*3") && com.hexhaki.piece.server.SeaBookServer.pinned("outfit:marine_recruit*64")
+            && !com.hexhaki.piece.server.SeaBookServer.pinned("item:sl_rice*0") && !com.hexhaki.piece.server.SeaBookServer.pinned("item:sl_rice*65")
+            && !com.hexhaki.piece.server.SeaBookServer.pinned("animal:frostfang*1") && !com.hexhaki.piece.server.SeaBookServer.pinned("item:<b>*1")
+            && !com.hexhaki.piece.server.SeaBookServer.pinned("item:sl_rice"), "a pin is a dish's, a piece's or an outfit's page and 1 to 64");
+        java.util.regex.Matcher protocol = java.util.regex.Pattern.compile("PROTOCOL = \"(\\d+)\"").matcher(
+            src("src/main/java/com/hexhaki/piece/network/PieceNetwork.java"));
+        Check.that(protocol.find() && Integer.parseInt(protocol.group(1)) >= 63, "the protocol moved on for the pinned list (63 or later)");
+        // the HUD's card: in its corner, clear, at every size, for every outfit (all its lines, and missing only)
+        for (int[] size : SIZES) {
+            for (com.hexhaki.piece.cooking.SeaBook.Outfit o : com.hexhaki.piece.cooking.SeaBook.outfits()) {
+                for (boolean missing : new boolean[] {true, false}) {
+                    com.hexhaki.piece.cooking.SeaPlan.Plan plan = com.hexhaki.piece.cooking.SeaPlan.page("outfit:" + o.id(), 2,
+                        Map.of("minecraft:string", 30));
+                    Lines lines = new Lines();
+                    int h = com.hexhaki.piece.ui.PinnedHudView.draw(lines, size[0], size[1], "outfit:" + o.id(), 2, plan, missing);
+                    String why = lines.overlap();
+                    Check.that(h > 0 && h < size[1] / 2 && why == null && lines.outside(4, 4, 4 + com.hexhaki.piece.ui.PinnedHudView.WIDTH, 4 + h) == null,
+                        o.id() + "'s pinned list at " + size[0] + "x" + size[1] + " reads clear in its corner: " + why);
+                }
+            }
+        }
+        Check.that(com.hexhaki.piece.ui.PinnedHudView.draw(new Lines(), 480, 270, null, 1, null, true) == 0, "nothing pinned: no card");
     }
 
     static void galleyScreen() throws Exception {
