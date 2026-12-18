@@ -54,6 +54,10 @@ public final class ShipyardServer {
         if (!(player.m_9236_() instanceof ServerLevel level) || !(level.m_6815_(shipId) instanceof FleetShip ship) || !ship.m_6084_()) {
             return;
         }
+        if (action == Shipwright.CANCEL) {
+            WorkshopServer.cancel(player, a); // 6.6.3: one's own queue only, whoever's ship the menu is open on
+            return;
+        }
         ShipType bare = ship.type.bare;
         String arg = "";
         if (action == Shipwright.INSTALL || action == Shipwright.REMOVE || action == Shipwright.PLACE) {
@@ -193,17 +197,10 @@ public final class ShipyardServer {
         if (slot == null) {
             return;
         }
-        net.minecraft.world.item.Item kit = kitItem(slot.kind());
-        if (kit == null || !pay(player, Shipwright.kit(slot.kind()))) {
-            return;
+        // 6.6.3: the kit worked on in the workshop (fleet/Workshop), into one's pack when it is done
+        if (kitItem(slot.kind()) != null && WorkshopServer.start(player, com.hexhaki.piece.fleet.Workshop.KIT, slot.kind())) {
+            FleetSounds.repair(ship, player);
         }
-        ItemStack stack = new ItemStack(kit, 1);
-        if (!player.m_150109_().m_36054_(stack)) {
-            player.m_36176_(stack, false);
-        }
-        FleetSounds.repair(ship, player);
-        tell(player, "A " + Shipwright.kindName(slot.kind()).toLowerCase(java.util.Locale.ROOT)
-            + " kit: hold it aboard her and right-click the slot that glows green");
     }
 
     /** A kind's kit item (null if it has none). */
@@ -519,21 +516,14 @@ public final class ShipyardServer {
      * to set anywhere aboard her by hand. Her owner alone, within reach (as every other change, {@link #refused}).
      */
     static void furnish(ServerPlayer player, FleetShip ship, String piece) {
-        String name = com.hexhaki.piece.fleet.Dockyard.name(piece);
         Item item = com.hexhaki.piece.PieceItems.furniture(piece);
         if (item == null) {
             return;
         }
-        java.util.List<Shipwright.Part> cost = com.hexhaki.piece.fleet.Dockyard.materials(piece);
-        if (cost.isEmpty() || !pay(player, cost)) {
-            return;
+        // 6.6.3: the piece worked on in the workshop (fleet/Workshop), into one's pack when it is done
+        if (WorkshopServer.start(player, com.hexhaki.piece.fleet.Workshop.FURNITURE, piece)) {
+            com.hexhaki.piece.fleet.FleetSounds.repair(ship, player);
         }
-        ItemStack stack = new ItemStack(item, 1);
-        if (!player.m_150109_().m_36054_(stack)) {
-            player.m_36176_(stack, false);
-        }
-        com.hexhaki.piece.fleet.FleetSounds.repair(ship, player);
-        tell(player, name + " made: hold it and right-click her floor to set it (Shift + left-click turns it)");
     }
 
     /**
@@ -553,12 +543,10 @@ public final class ShipyardServer {
         String title = Figureheads.title(c);
         switch (press) {
             case Figureheads.CARVE -> {
-                if (c.materials().isEmpty() || !pay(player, c.materials())) {
-                    return;
+                // 6.6.3: carved in the workshop (fleet/Workshop), into one's pack when it is done, to Fit
+                if (WorkshopServer.start(player, com.hexhaki.piece.fleet.Workshop.CARVING, c.id())) {
+                    FleetSounds.repair(ship, player);
                 }
-                giveCarving(player, c.id());
-                FleetSounds.repair(ship, player);
-                tell(player, title + " carved: press Fit to set it on her bow");
             }
             case Figureheads.FIT -> {
                 if (c.id().equals(ship.figurehead)) {

@@ -13,17 +13,16 @@ package com.hexhaki.piece.ui;
 import com.hexhaki.piece.haki.ClashFinale;
 
 /**
- * 4.4.6: the winner's cut-in at the end of a Conqueror's Haki clash (the owner: "we add some text like "My will prevails", "I will
- * protect my friends" etc, depending on the Alignmnet of the player with a picture of the player also briefly showing in a Dark/edgy way
- * or friendly/landing a hand"). A slanted band slams across the screen from the side (haki/ClashFinale.slide), the world dimmed behind
- * it; in it the winner's picture (the game draws their own model in their clip: {@link Portrait}), head and shoulders breaking out
- * of its top edge in front of it (nothing of the band is drawn over them), and their line slammed in beside it, their name under it.
+ * The winner's cut-in at the end of a Conqueror's Haki clash: their line, chosen by their will's look (a dark, edgy one or a friendly
+ * one), with their picture shown briefly beside it. A slanted band slams across the screen from the side (haki/ClashFinale.slide), the
+ * world dimmed behind it; in it the winner's picture (their own skin on a clean player model in the look's stance, no tint or filter:
+ * {@link Portrait}), head and shoulders breaking out of its top edge in front of it (nothing of the band is drawn over them), and their
+ * line slammed in beside it, their name under it.
  * <ul>
- * <li>{@link ClashFinale#DARK}: a black band, slashes of the winner's colour racing across it, its edges cut in that colour; the
- * picture shadowed and rimmed in it; the line in it, white-hot.</li>
- * <li>{@link ClashFinale#FRIENDLY}: a warm band of gold light, white streaks racing across it; the picture in full light; the line in
- * warm white.</li>
- * No circle, glow or rays round the picture (the owner: "I dont want the circle around the player looks bad").
+ * <li>{@link ClashFinale#DARK}: a black band, slashes of the winner's colour racing across it, its edges cut in that colour; the line
+ * in it, white-hot.</li>
+ * <li>{@link ClashFinale#FRIENDLY}: a warm band of gold light, white streaks racing across it; the line in warm white.</li>
+ * No circle, glow or rays round the picture: it stands clean against the band.
  * </ul>
  * Pure: everything from {@link State}, drawn on any {@link UiCanvas} (the game's, the previews').
  */
@@ -96,8 +95,7 @@ public final class ClashCutInView {
                     band(c, l, r, topAt, bottomAt, k / (double) strips, (k + 1) / (double) strips + 0.002, col);
                 }
             }
-            // 4.4.6 (the owner: "I dont want the circle around the player looks bad"): nothing round the picture, the band's own ground
-            // speed lines racing along the band (dark slashes, or white streaks)
+            // nothing round the picture, the band's own ground: speed lines racing along the band (dark slashes, or white streaks)
             java.util.SplittableRandom random = new java.util.SplittableRandom(0x4355_5449L);
             for (int k = 0; k < 26; k++) {
                 double row = random.nextDouble();
@@ -132,10 +130,8 @@ public final class ClashCutInView {
         int clipTop = (int) Math.round(headTop - 6);
         int clipBottom = (int) Math.round(bottomAt.applyAsDouble(picX) - 1);
         portrait.draw(picX, feet, scale, picX - scale, clipTop, picX + scale, clipBottom, s.look, s.color);
-        // the line, slammed in a moment after the band, and the winner's name under it. 4.8.2 (the owner, item 27: "I want like the letters
-        // to be more detailed. I didn't want a Minecraft font. I wanted like the letters to appear ... following the same direction as that
-        // thing"; then, item 29: "just forget the fire ... just keep that font you have"): in a display lettering (ui/ClashFont), rimmed,
-        // along the band's slant; slammed in whole as before, no fire
+        // the line, slammed in a moment after the band, and the winner's name under it: in a detailed display lettering (ui/ClashFont)
+        // rather than the game's font, rimmed, along the band's slant; slammed in whole, no fire
         double since = t - 3.0;
         if (since >= 0) {
             int avail = (int) (width * 0.62);

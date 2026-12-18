@@ -94,5 +94,11 @@ public final class HieTests {
             k++;
         }
         Check.that(k >= 6, "every cooldown checked (" + k + ")");
+        // the Ice Ball holds whoever it closes on for the ball's whole life: never shortened, never broken by blows from others
+        String freeze = Files.readString(Path.of(SRC + "server/HieFreeze.java"));
+        Check.that(freeze.contains("if (ball) {") && freeze.contains("if (!CrowdControl.allow(body, owner, ticks)) {"),
+            "an Ice Ball's hold is all or nothing on the ladder, never cut short inside a ball still standing");
+        Check.that(freeze.contains("if (hold.taken >= BREAKS && !hold.ball) {"), "an Ice Ball's crystal is not broken by blows: it stands its life");
+        Check.that(moves.contains("HieFreeze.freeze(player, body, BALL_HOLD, true);"), "the ball's hold lasts as long as the ball");
     }
 }

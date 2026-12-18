@@ -12,8 +12,8 @@ package com.hexhaki.piece.haki;
 
 /**
  * 3.8.2: the Conqueror's Haki clash's rules, pure (the server's {@code server/ConquerorClash} and the clients follow them; tested in
- * LightningTests). Two players (or a player and Shanks) who let out and charge a Conqueror's release held 2 seconds or more within each
- * other's release range collide: a massive pressure wave between them, both colours' lightning flying out of the precise point of
+ * LightningTests). A Conqueror's release held 2 seconds or more that reaches another player (or Shanks) charging their own collides
+ * with it: a massive pressure wave between them, both colours' lightning flying out of the precise point of
  * collision, the two held in one spherical bubble whose wind blasts away anything coming near its skin, then a contest of wills; the
  * winner sends the loser flying.
  *
@@ -22,8 +22,13 @@ package com.hexhaki.piece.haki;
  * Haki presses on its own each tick ({@link #drift}). The bar at a side wins; time up, the side ahead wins; dead even, a draw.
  */
 public final class ConquerorClashRules {
-    /** Ticks G must have been held (2 seconds) for a release, and the other's charge, to clash. */
+    /** Ticks G must have been held (2 seconds) for a release to clash. */
     public static final int HOLD_LEAST = 40;
+    /**
+     * Ticks the other must have been charging (half a second) to meet it: any will gathered on purpose meets the release rather than
+     * being felled by it (server/ConquerorRelease.felled never fells a player charging their own).
+     */
+    public static final int CHARGE_LEAST = 10;
     /** The collision: the impact, the pressure wave, the bar filling in, before the taps count. */
     public static final int INTRO = 30;
     /** The longest the taps go on (15 s): then whoever is ahead wins (even all through: a draw). */
@@ -131,9 +136,12 @@ public final class ConquerorClashRules {
     private ConquerorClashRules() {
     }
 
-    /** Whether a release held {@code releaseHeld} ticks meets a charge held {@code chargeHeld} ticks {@code distance} apart. */
+    /**
+     * Whether a release held {@code releaseHeld} ticks meets a charge held {@code chargeHeld} ticks {@code distance} apart: the release
+     * reaches the one charging (within its own radius; the charge, however small, is a will set against it).
+     */
     public static boolean clashes(long releaseHeld, long chargeHeld, double distance, double releaseRadius, double chargeRadius) {
-        return releaseHeld >= HOLD_LEAST && chargeHeld >= HOLD_LEAST && distance <= Math.min(releaseRadius, chargeRadius);
+        return releaseHeld >= HOLD_LEAST && chargeHeld >= CHARGE_LEAST && distance <= releaseRadius;
     }
 
     /**

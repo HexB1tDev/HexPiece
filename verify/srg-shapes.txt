@@ -555,6 +555,7 @@ m_41720_ ()Lcfu;
 m_41739_ (Lqr;)Lqr;
 m_41741_ ()I
 m_41751_ (Lqr;)V
+m_41764_ (I)V
 m_41769_ (I)V
 m_41774_ (I)V
 m_41777_ ()Lcfz;
@@ -993,6 +994,7 @@ m_7979_ (DDIDD)Z
 m_7981_ (Ljava/lang/Object;)Lacq;
 m_7993_ ()Lcfz;
 m_7998_ (Lbfj;Z)Z
+m_8009_ (Z)V
 m_8020_ (I)Lcfz;
 m_8024_ ()V
 m_8043_ (Lhs;)Lcfz;

@@ -15,12 +15,12 @@ import java.awt.image.BufferedImage;
 import javax.imageio.ImageIO;
 
 /**
- * 4.4.6: the winner's cut-in at the end of a Conqueror's clash (ui/ClashCutInView) as the game draws it at a phone's GUI size
- * (427 x 240), over a stand-in scene, both looks, at moments after the bar reached a side. The game draws the winner's own model in
- * their clip (client/haki/ClashPortrait); here a stand-in figure posed in the same clip (tools/anim.py, a PNG with its feet at
- * {@code FEET} of its height), treated as ClashPortrait treats the model (dark: tinted and rimmed in the winner's colour).
+ * The winner's cut-in at the end of a Conqueror's clash (ui/ClashCutInView) as the game draws it at a phone's GUI size (427 x 240),
+ * over a stand-in scene, both looks, at moments after the bar reached a side. The game draws the winner as a clean figure in their own
+ * skin, posed in the look's stance, with no tint, rim or filter (client/haki/ClashPortrait.skin); here that figure as
+ * tools/portrait_preview.py renders it (a PNG with its feet at {@code FEET} of its height), drawn as it is.
  * Usage: java -cp build/preview:build/classes:<jar> CutInPreview out-dir friendly.png dark.png [name line]
- * (4.6.5: a name and a line, e.g. Shanks's from haki/ConquerorWill.SHANKS; his figure from tools/shanks_preview.py figure)
+ * (a name and a line, e.g. Shanks's from haki/ConquerorWill.SHANKS; his figure from tools/shanks_preview.py figure)
  */
 public class CutInPreview {
     static final double FEET = 408.0 / 480.0;
@@ -58,39 +58,11 @@ public class CutInPreview {
                         int ih = (int) (fig.getHeight() / 12.0 * unit);
                         int ix = x - iw / 2;
                         int iy = (int) (feet - feetAt * ih);
-                        if (lk == ClashFinale.DARK) {
-                            BufferedImage rim = tint(fig, 1.0F, 0.35F, 0.3F, 1.0F);
-                            for (int[] o : new int[][] {{-2, 0}, {2, 0}, {0, -2}, {0, 2}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}}) {
-                                g.drawImage(rim, ix + o[0], iy + o[1], iw, ih, null);
-                            }
-                            g.drawImage(tint(fig, 0.4F, 0.23F, 0.25F, 1.0F), ix, iy, iw, ih, null);
-                        } else {
-                            BufferedImage glow = tint(fig, 1.0F, 0.93F, 0.72F, 1.0F);
-                            for (int[] o : new int[][] {{-2, 0}, {2, 0}, {0, -2}, {0, 2}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}}) {
-                                g.drawImage(glow, ix + o[0], iy + o[1], iw, ih, null);
-                            }
-                            g.drawImage(fig, ix, iy, iw, ih, null);
-                        }
+                        g.drawImage(fig, ix, iy, iw, ih, null);
                         g.setClip(clip);
                     });
                 });
             }
         }
-    }
-
-    /** The image's colours multiplied (as the game's shader colour multiplies the model's), its alpha kept. */
-    static BufferedImage tint(BufferedImage src, float r, float g, float b, float a) {
-        BufferedImage out = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_ARGB);
-        for (int y = 0; y < src.getHeight(); y++) {
-            for (int x = 0; x < src.getWidth(); x++) {
-                int p = src.getRGB(x, y);
-                int al = (p >>> 24) & 255;
-                int rr = (int) (((p >> 16) & 255) * r);
-                int gg = (int) (((p >> 8) & 255) * g);
-                int bb = (int) ((p & 255) * b);
-                out.setRGB(x, y, al << 24 | Math.min(255, rr) << 16 | Math.min(255, gg) << 8 | Math.min(255, bb));
-            }
-        }
-        return out;
     }
 }

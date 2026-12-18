@@ -168,7 +168,7 @@ public final class Whirlpools {
             return;
         }
         Long last = TRIED.get(ship.m_20148_());
-        if (last != null && now - last < WhirlRules.TRY_EVERY / 2) {
+        if (last != null && now - last < WhirlRules.TRY_EVERY - 20) {
             return;
         }
         TRIED.put(ship.m_20148_(), now);

@@ -541,11 +541,18 @@ public final class ConquerorRelease {
         return felled(source, body);
     }
 
-    /** A body any release may fell: a mob or a player, not the releaser, nor what they ride, nor what rides them. */
+    /**
+     * A body any release may fell: a mob or a player, not the releaser, nor what they ride, nor what rides them, nor a player charging
+     * their own Conqueror's Haki.
+     */
     static boolean felled(ServerPlayer source, LivingEntity body) {
         if (com.hexhaki.piece.boss.BossGuard.immovable(body)) {
             return false; // a boss (the Kraken, its tentacles, Pyrrhax, a sea beast) is never pushed, thrown, felled or stunned by any
             // Conqueror's Haki (boss/BossGuard)
+        }
+        if (body instanceof ServerPlayer other && ConquerorClash.held(other) > 0) {
+            return false; // a will gathering its own Conqueror's Haki stands against another's: the two clash (server/ConquerorClash) or
+            // pass each other, the one charging never felled before a clash can begin
         }
         return body != source && (body instanceof Mob || body instanceof Player) && body != source.m_20202_() && body.m_20202_() != source
             && !CrewServer.mates(source, body); // 5.5.5: the Conqueror's Haki passes one's crewmates by (its gust too)

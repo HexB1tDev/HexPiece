@@ -370,8 +370,9 @@ public final class ClashFlights {
         int winner = ClashOutcome.winner(sf, sg);
         Clashes.LEDGER.resolve(f.key(), g.key(), now, now + Clashes.REMEMBER * 10);
         Vec3 at = new Vec3(c.x(), c.y(), c.z());
-        if (!ClashRules.clashable(af.blow(), ag.blow())) {
-            // a bare projectile without Armament against a blade's flight: the blade comes through untouched, the bare one is lost
+        if (!ClashRules.flightsClash(af, ag)) {
+            // a bare projectile without Armament against a blade's flight (neither a fruit's power): the blade comes through untouched,
+            // the bare one is lost
             boolean fBlade = af.blade();
             Met lost = new Met(c.t(), at, true, 0.0, ClashOutcome.Kind.OVERWHELMING, false);
             if (fBlade) {

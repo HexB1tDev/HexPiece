@@ -133,7 +133,15 @@ public final class HieFreeze {
         if (old != null && old.until >= now + ticks) {
             return false;
         }
-        ticks = CrowdControl.hard(body, owner, ticks); // a player frozen by a player: the shared hard-control ladder's share
+        if (ball) {
+            // an Ice Ball holds whoever it closes on for its whole life or not at all (the shared ladder decides which, as for any control
+            // of a fixed length): no one is let out of a ball still standing round them
+            if (!CrowdControl.allow(body, owner, ticks)) {
+                return false;
+            }
+        } else {
+            ticks = CrowdControl.hard(body, owner, ticks); // a player frozen by a player: the shared hard-control ladder's share
+        }
         if (ticks <= 0 || old != null && old.until >= now + ticks) {
             return false; // immune for now (or no longer than the ice it is already in)
         }
@@ -262,7 +270,7 @@ public final class HieFreeze {
         }
     }
 
-    /** Damage dealt to a frozen body adds up; enough breaks the ice early (it shatters). */
+    /** Damage dealt to a frozen body adds up; enough breaks the ice early (it shatters), except an Ice Ball's. */
     @SubscribeEvent
     public static void freezeHurt(LivingHurtEvent event) {
         if (HELD.isEmpty()) {
@@ -273,7 +281,7 @@ public final class HieFreeze {
             return;
         }
         hold.taken += event.getAmount();
-        if (hold.taken >= BREAKS) {
+        if (hold.taken >= BREAKS && !hold.ball) { // an Ice Ball's crystal stands its whole life: only its maker's blow smashes it
             hold.broken = true;
         }
     }

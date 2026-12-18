@@ -506,6 +506,30 @@ public class UiPreview {
                     }
                 }
             }
+            if (ns.equals("hexhaki")) {
+                // 6.6.3: an item the build generates (furniture, figureheads, kits): its model's texture, from the built jar on the class path
+                try (java.io.InputStream model = UiPreview.class.getResourceAsStream("/assets/hexhaki/models/item/" + path + ".json")) {
+                    if (model != null) {
+                        String json = new String(model.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"layer0\"\\s*:\\s*\"hexhaki:([^\"]+)\"").matcher(json);
+                        if (m.find()) {
+                            try (java.io.InputStream tex = UiPreview.class.getResourceAsStream("/assets/hexhaki/textures/" + m.group(1) + ".png")) {
+                                if (tex != null) {
+                                    return ImageIO.read(tex);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (ns.equals("minecraft") && System.getProperty("mcassets") != null) {
+                // a vanilla item's own texture where a copy is at hand (-Dmcassets=dir: a preview's aid, never shipped)
+                File f = new File(System.getProperty("mcassets"), path + ".png");
+                if (f.isFile()) {
+                    BufferedImage img = ImageIO.read(f);
+                    return img.getHeight() > img.getWidth() ? img.getSubimage(0, 0, img.getWidth(), img.getWidth()) : img;
+                }
+            }
             if (path.endsWith("_spawn_egg")) {
                 // Forge's spawn egg, tinted by the species' two colours
                 for (com.hexhaki.piece.wild.WildKind kind : com.hexhaki.piece.wild.WildKind.values()) {
@@ -749,7 +773,7 @@ public class UiPreview {
             byte[] flag = com.hexhaki.piece.fleet.ShipLook.blankFlag();
             com.hexhaki.piece.ui.ShipyardView.fill(state, bare, "working", java.util.Set.of(), java.util.Map.of(), 1.0F, false, false, false, have,
                 paint, flag, shot[0].equals("shipyard-rename") ? "Black Pearl" : "", atlas, ATLAS_W, ATLAS_H);
-            state.tab = (Integer) shot[2];
+            yardTab(state, (Integer) shot[2]);
             int w = (Integer) shot[4];
             int h = (Integer) shot[5];
             CreationView.Layout layout = CreationView.Layout.of(w, h);
@@ -769,8 +793,7 @@ public class UiPreview {
             state.mirror = shot[0].equals("shipyard-flag");
             System.out.println(shot[0] + ": groups " + state.groupNames);
             save(dir, (String) shot[0], w, h, c -> {
-                c.fill(0, 0, w, h, 0xFF2B3A4A);
-                c.fill(0, h * 2 / 3, w, h, 0xFF1D3550);
+                world(c, w, h);
                 com.hexhaki.piece.ui.ShipyardView.draw(c, layout, state, (String) shot[3], 3.2);
             });
             // the ship's own painted atlas (what her texture becomes), beside
@@ -816,15 +839,19 @@ public class UiPreview {
             state.sails = 1;
             float health = ((String) shot[0]).endsWith("-low") ? 0.22F : ((String) shot[0]).endsWith("-whole") ? 1.0F : 0.82F;
             com.hexhaki.piece.ui.ShipyardView.fill(state, bare, (String) shot[3], installed, options, health, (Boolean) shot[6], false, false, have);
-            state.tab = (Integer) shot[4];
+            yardTab(state, (Integer) shot[4]);
             state.scroll = (Integer) shot[5];
             state.lookScroll = (Integer) shot[5];
+            sampleJobs(state, (String) shot[0]);
             int w = (Integer) shot[8];
             int h = (Integer) shot[9];
             CreationView.Layout layout = CreationView.Layout.of(w, h);
             System.out.println(shot[0] + ": " + bare.name + " slots " + state.slots.size() + " rigs " + state.rigs.size() + " options " + state.options.size()
                 + " next " + state.next + " blocked " + state.nextBlocked);
-            save(dir, (String) shot[0], w, h, c -> com.hexhaki.piece.ui.ShipyardView.draw(c, layout, state, (String) shot[7], 3.0));
+            save(dir, (String) shot[0], w, h, c -> {
+                world(c, w, h);
+                com.hexhaki.piece.ui.ShipyardView.draw(c, layout, state, (String) shot[7], 3.0);
+            });
         }
     }
 
@@ -861,22 +888,22 @@ public class UiPreview {
             int w = (Integer) shot[5];
             int h = (Integer) shot[6];
             CreationView.Layout layout = CreationView.Layout.of(w, h);
-            state.tab = com.hexhaki.piece.ui.ShipyardView.FURNITURE;
-            com.hexhaki.piece.ui.ShipyardView.click(layout, state, "kind:" + shot[2], 0, 0);
-            state.furnitureScroll = Math.min((Integer) shot[3], com.hexhaki.piece.ui.ShipyardView.maxScroll(layout, state));
+            state.tab = com.hexhaki.piece.ui.ShipyardView.WORKSHOP;
+            com.hexhaki.piece.ui.ShipyardView.click(layout, state, "shelf:" + (1 + (Integer) shot[2]), 0, 0);
+            state.gridScroll = Math.min((Integer) shot[3], com.hexhaki.piece.ui.ShipyardView.maxScroll(layout, state));
+            sampleJobs(state, (String) shot[0]);
             int held = -1;
             for (int i = 0; i < state.furniture.size() && held < 0; i++) {
                 held = state.furniture.get(i).held() > 0 && state.furniture.get(i).category().equals("storage") ? i : -1;
             }
             String hover = ((String) shot[4]).replace("*", String.valueOf(held));
-            if (shot[7] != null) {
-                com.hexhaki.piece.ui.ShipyardView.pressed(state, ((String) shot[7]).replace("*", String.valueOf(held + 1)));
+            if (hover.startsWith("craft:")) {
+                state.pick = "f:" + hover.substring(6); // (the piece hovered shown large: its Craft under the mouse)
             }
             System.out.println(shot[0] + ": " + bare.name + " pieces " + state.furniture.size() + " kinds " + state.kinds + " scroll "
-                + state.furnitureScroll + "/" + com.hexhaki.piece.ui.ShipyardView.maxScroll(layout, state));
+                + state.gridScroll + "/" + com.hexhaki.piece.ui.ShipyardView.maxScroll(layout, state));
             save(dir, (String) shot[0], w, h, c -> {
-                c.fill(0, 0, w, h, 0xFF2B3A4A);
-                c.fill(0, h * 2 / 3, w, h, 0xFF1D3550);
+                world(c, w, h);
                 com.hexhaki.piece.ui.ShipyardView.draw(c, layout, state, hover, 0.2);
             });
         }
@@ -909,28 +936,68 @@ public class UiPreview {
             int w = (Integer) shot[8];
             int h = (Integer) shot[9];
             CreationView.Layout layout = CreationView.Layout.of(w, h);
-            state.tab = com.hexhaki.piece.ui.ShipyardView.FIGUREHEAD;
-            com.hexhaki.piece.ui.ShipyardView.click(layout, state, "kind:" + shot[4], 0, 0);
+            state.tab = com.hexhaki.piece.ui.ShipyardView.STYLE;
+            state.style = com.hexhaki.piece.ui.ShipyardView.FIGUREHEAD;
+            state.carvingGroup = (Integer) shot[4];
             state.carvingScroll = Math.min((Integer) shot[5], com.hexhaki.piece.ui.ShipyardView.maxScroll(layout, state));
             state.trial = (String) shot[7];
             int carriedAt = com.hexhaki.piece.fleet.Figureheads.index(carried);
-            String hover = ((String) shot[6]).replace("*", String.valueOf(carriedAt));
+            String hover = ((String) shot[6]).replace("*", String.valueOf(carriedAt)).replace("carve:", "press:");
+            if (hover.startsWith("press:")) {
+                state.head = Integer.parseInt(hover.substring(6));
+            }
             if (shot[10] != null) {
                 com.hexhaki.piece.ui.ShipyardView.pressed(state, (String) shot[10]);
             }
             System.out.println(shot[0] + ": " + bare.name + " carvings " + state.carvings.size() + " groups " + state.carvingGroups + " scroll "
                 + state.carvingScroll + "/" + com.hexhaki.piece.ui.ShipyardView.maxScroll(layout, state));
             save(dir, (String) shot[0], w, h, c -> {
-                // (the world beside the docked menu: a dusk sky and the sea)
-                c.fill(0, 0, w, h, 0xFF2B3A4A);
-                c.fill(0, h * 2 / 3, w, h, 0xFF1D3550);
+                world(c, w, h);
                 com.hexhaki.piece.ui.ShipyardView.draw(c, layout, state, hover, 0.2);
             });
         }
     }
 
-    static final int PAINT_TAB = com.hexhaki.piece.ui.ShipyardView.PAINT;
-    static final int FLAG_TAB = com.hexhaki.piece.ui.ShipyardView.FLAG;
+    /** The preview's names for the shipwright's menu's places (6.6.3: the Style tab's Paint and Flag parts). */
+    static final int PAINT_TAB = 101;
+    static final int FLAG_TAB = 102;
+
+    /** A place in the shipwright's menu by the preview's names for them: 0 Fittings, 1 the Ship tab, 2 Look, Paint, Flag. */
+    static void yardTab(com.hexhaki.piece.ui.ShipyardView.State s, int code) {
+        switch (code) {
+            case 0 -> s.tab = com.hexhaki.piece.ui.ShipyardView.FITTINGS;
+            case 1 -> s.tab = com.hexhaki.piece.ui.ShipyardView.SHIP;
+            default -> {
+                s.tab = com.hexhaki.piece.ui.ShipyardView.STYLE;
+                s.style = code == PAINT_TAB ? com.hexhaki.piece.ui.ShipyardView.PAINT : code == FLAG_TAB ? com.hexhaki.piece.ui.ShipyardView.FLAG
+                    : com.hexhaki.piece.ui.ShipyardView.LOOK;
+            }
+        }
+    }
+
+    /** A workshop queue to show (a kit half made, a piece of furniture and a carving waiting), on the shots named for it. */
+    static void sampleJobs(com.hexhaki.piece.ui.ShipyardView.State s, String name) {
+        s.jobs.clear();
+        if (name.contains("-full")) {
+            for (String id : new String[] {"cedar_sea_chest", "mooring_bitts", "captains_single_bed", "tackle_block", "flemished_rope"}) {
+                s.jobs.add(new com.hexhaki.piece.fleet.Workshop.Job(com.hexhaki.piece.fleet.Workshop.FURNITURE, id, 200, 200));
+            }
+            s.jobs.set(0, new com.hexhaki.piece.fleet.Workshop.Job(com.hexhaki.piece.fleet.Workshop.FURNITURE, "cedar_sea_chest", 200, 64));
+        } else if (!name.contains("-idle") && !name.contains("small-hull")) {
+            s.jobs.add(new com.hexhaki.piece.fleet.Workshop.Job(com.hexhaki.piece.fleet.Workshop.KIT, "deck_cannon_kit", 240, 92));
+            s.jobs.add(new com.hexhaki.piece.fleet.Workshop.Job(com.hexhaki.piece.fleet.Workshop.FURNITURE, "mooring_bitts", 160, 160));
+            s.jobs.add(new com.hexhaki.piece.fleet.Workshop.Job(com.hexhaki.piece.fleet.Workshop.CARVING, "skull", 340, 340));
+        }
+    }
+
+    /** The world behind the menu as the game shows it: a dusk sky, the sea, her ship off to the right. */
+    static void world(UiCanvas c, int w, int h) {
+        int horizon = h * 3 / 5;
+        com.hexhaki.piece.ui.PirateUi.sky(c, 0, 0, w, horizon, 3.0);
+        com.hexhaki.piece.ui.PirateUi.sea(c, 0, horizon, w, h, 3.0, com.hexhaki.piece.ui.PirateUi.SEA_TOP, com.hexhaki.piece.ui.PirateUi.SEA_LOW,
+            com.hexhaki.piece.ui.PirateUi.CREST);
+        com.hexhaki.piece.ui.PirateUi.ship(c, w * 0.76F, horizon + h * 0.08F, h * 0.55F, 3.0, 0xFF3A2414, 0xFFEDE6D6, 0xFF111111, false);
+    }
     static int ATLAS_W;
     static int ATLAS_H;
 
@@ -1225,13 +1292,14 @@ public class UiPreview {
                 state.shapes.add(new com.hexhaki.piece.ui.ShipyardView.Shape(shell.name(), com.hexhaki.piece.fleet.Shipwright.traits(shell),
                     shell.id().equals(shot[2]), com.hexhaki.piece.ui.ShipyardView.costs(com.hexhaki.piece.fleet.Shipwright.shell(bare, shell), have)));
             }
-            state.tab = com.hexhaki.piece.ui.ShipyardView.SHAPE;
+            state.tab = com.hexhaki.piece.ui.ShipyardView.STYLE;
+            state.style = com.hexhaki.piece.ui.ShipyardView.SHAPE;
             state.shapeTrial = (Integer) shot[3];
             int w = (Integer) shot[5];
             int h = (Integer) shot[6];
             CreationView.Layout layout = CreationView.Layout.of(w, h);
             save(dir, (String) shot[0], w, h, c -> {
-                c.fill(0, 0, w, h, 0xFF1F3A55); // (the world, her ship in the shape tried, shows beside the docked menu)
+                world(c, w, h); // (the world, her ship in the shape tried, shows beside the docked menu)
                 com.hexhaki.piece.ui.ShipyardView.draw(c, layout, state, (String) shot[4], 6.5);
             });
         }
@@ -1434,7 +1502,7 @@ public class UiPreview {
             java.util.function.ToIntFunction<String> have = m -> 64;
             com.hexhaki.piece.ui.ShipyardView.fill(state, bare, "working", java.util.Set.of(), java.util.Map.of(), 1.0F, false, false, false, have,
                 com.hexhaki.piece.fleet.ShipLook.originalPaint(bare), com.hexhaki.piece.fleet.ShipLook.blankFlag(), "", atlas(bare.id), ATLAS_W, ATLAS_H);
-            state.tab = FLAG_TAB;
+            yardTab(state, FLAG_TAB);
             state.crewIn = true;
             state.crewBanner = (Boolean) shot[1] ? captain.banner() : null;
             state.crewSets = (Boolean) shot[2];

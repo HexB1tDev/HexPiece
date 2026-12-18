@@ -355,6 +355,7 @@ public final class BattleTests {
             {"server/HakiFalls.java", "ticks = CrowdControl.hard(body, by, ticks);", "knocked down (Haki, slams, maces, Horo, Mochi, Uo...)"},
             {"server/ConquerorRelease.java", "ticks = CrowdControl.hard(body, null, ticks);", "stunned by a Conqueror's release"},
             {"server/HieFreeze.java", "ticks = CrowdControl.hard(body, owner, ticks);", "frozen in ice"},
+            {"server/HieFreeze.java", "!CrowdControl.allow(body, owner, ticks)", "held in an Ice Ball"},
             {"server/MochiMoves.java", "ticks = CrowdControl.hard(body, player, ticks);", "stuck in mochi"},
             {"server/MochiMoves.java", "!CrowdControl.allow(aimed, player,", "lassoed in"},
             {"server/Knockdowns.java", "!CrowdControl.allow(body, null,", "rag-dolled"},

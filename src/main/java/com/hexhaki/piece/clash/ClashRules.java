@@ -102,6 +102,14 @@ public final class ClashRules {
         return a.blade() ? b.armed() : a.armed();
     }
 
+    /**
+     * Whether two flights (shots and beams) may clash: always when either is a fruit's power (a fire fist meets an air blade, a sword's
+     * flying cut or another fruit's shot head on); between bare shots, pressed air and blades, the blows' rule ({@link #clashable}).
+     */
+    public static boolean flightsClash(Attack a, Attack b) {
+        return a.look().elemental() || b.look().elemental() || clashable(a.blow(), b.blow());
+    }
+
     /** A bare blow without Armament meeting a blade: the blade comes through (its cut lands as it would), the bare blow is lost. */
     public static boolean bladeWins(Blow a, Blow b) {
         return a.blade() != b.blade() && !clashable(a, b);

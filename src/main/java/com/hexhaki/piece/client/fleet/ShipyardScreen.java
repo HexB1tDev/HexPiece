@@ -138,8 +138,8 @@ public final class ShipyardScreen extends Screen {
             }
             return n;
         }, material -> p == null ? 0 : ShipyardServer.count(p.m_150109_(), material));
-        // (the carving tried on her shown while the tab is open)
-        ship.previewFigurehead = this.state.tab == ShipyardView.FIGUREHEAD ? this.state.trial : null;
+        // (the carving tried on her shown while the Style tab's Figurehead part is open)
+        ship.previewFigurehead = ShipyardView.figureheadOpen(this.state) ? this.state.trial : null;
         // 5.5.4: her hull shapes (the Shape tab), and the one tried on her shown while the tab is open
         java.util.List<com.hexhaki.piece.fleet.ShipType.Shell> shells = ship.type.bare.shells;
         this.state.shapes.clear();
@@ -150,11 +150,13 @@ public final class ShipyardScreen extends Screen {
         if (this.state.shapeTrial >= shells.size()) {
             this.state.shapeTrial = -1;
         }
-        ship.previewShell = this.state.tab == ShipyardView.SHAPE && this.state.shapeTrial >= 0 ? shells.get(this.state.shapeTrial).id() : null;
+        ship.previewShell = ShipyardView.shapeOpen(this.state) && this.state.shapeTrial >= 0 ? shells.get(this.state.shapeTrial).id() : null;
         // 5.0.5: her look as tried here shown on her while the menu is open (hers again when it closes or is applied)
         ship.previewPaint = this.state.changed ? this.state.paint : null;
         ship.previewFlag = this.state.changed ? this.state.flag : null;
-        this.state.scroll = Math.max(0, Math.min(ShipyardView.maxScroll(this.layout(), this.state), this.state.scroll));
+        // 6.6.3: one's workshop queue, counted down since the server's word
+        this.state.jobs.clear();
+        this.state.jobs.addAll(WorkshopClient.now());
     }
 
     @Override
@@ -185,12 +187,8 @@ public final class ShipyardScreen extends Screen {
             ShipyardView.click(layout, this.state, null, mouseX, mouseY);
             return false;
         }
-        // 5.1.8 (the owner: "I want the menu more interactive"): every press of a button heard
-        if (at.startsWith("tab:") || at.startsWith("kind:") || at.startsWith("craft:") || at.startsWith("fit:") || at.startsWith("carve:")
-            || at.startsWith("carving:") || at.startsWith("shape:") || at.startsWith("reshape:")
-            || at.startsWith("remove:") || at.startsWith("rig:") || at.startsWith("option:") || at.startsWith("tool:") || at.startsWith("preset:")
-            || at.startsWith("group:") || at.startsWith("pal:") || at.startsWith("crew:") || at.equals("close") || at.equals("apply") || at.equals("revert")
-            || at.equals("upgrade") || at.equals("mend") || at.equals("rename") || at.equals("name-save") || at.equals("original")) {
+        // every press of a button heard
+        if (!at.equals("sv") && !at.equals("hue") && !at.startsWith("cell:") && !at.equals("hex")) {
             Minecraft.m_91087_().m_91106_().m_120367_(net.minecraft.client.resources.sounds.SimpleSoundInstance.m_263171_(
                 net.minecraft.sounds.SoundEvents.f_12490_, 1.0F));
         }
@@ -221,20 +219,25 @@ public final class ShipyardScreen extends Screen {
                     send(ship, Shipwright.FURNISH, index, Shipwright.CRAFT);
                 }
             }
-        } else if (at.startsWith("carve:")) {
-            // 5.2.6: carved into one's pack, fitted, taken off or carved up (the server checks it against her as she is)
+        } else if (at.startsWith("make:") || at.startsWith("press:")) {
+            // 5.2.6, 6.6.3: carved in the workshop (make), or the Figurehead part's press: fitted, taken off or carved up (the server
+            // checks it against her as she is)
             int i = Integer.parseInt(at.substring(at.indexOf(':') + 1));
             if (i < this.state.carvings.size()) {
                 ShipyardView.Carve c = this.state.carvings.get(i);
                 int index = com.hexhaki.piece.fleet.Figureheads.index(c.id());
                 if (index >= 0) {
                     ShipyardView.pressed(this.state, at);
-                    if (c.press() != com.hexhaki.piece.fleet.Figureheads.CARVE) {
+                    int press = at.startsWith("make:") ? com.hexhaki.piece.fleet.Figureheads.CARVE : c.press();
+                    if (press != com.hexhaki.piece.fleet.Figureheads.CARVE) {
                         this.state.trial = null; // (fitted, taken off or carved up: she shows it as she now is)
                     }
-                    send(ship, Shipwright.FIGUREHEAD, index, c.press());
+                    send(ship, Shipwright.FIGUREHEAD, index, press);
                 }
             }
+        } else if (at.startsWith("cancel:")) {
+            // 6.6.3: a piece taken out of one's workshop queue, its materials given back
+            send(ship, Shipwright.CANCEL, Integer.parseInt(at.substring(7)), 0);
         } else if (at.startsWith("reshape:")) {
             // 5.5.4: her hull refitted to this shape (the server checks the dock, her way, her helm and guns, her furniture, the cost)
             int i = Integer.parseInt(at.substring(8));
@@ -277,7 +280,7 @@ public final class ShipyardScreen extends Screen {
 
     @Override
     public boolean m_6050_(double mouseX, double mouseY, double delta) {
-        ShipyardView.wheel(this.layout(), this.state, delta);
+        ShipyardView.wheel(this.layout(), this.state, delta, mouseX, mouseY);
         return true;
     }
 

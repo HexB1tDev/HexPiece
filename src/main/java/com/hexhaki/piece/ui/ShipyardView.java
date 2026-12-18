@@ -14,14 +14,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 5.0.4 (the owner: "make at least like a hammer to change the upgrades like with a custom menu like in the same style as the others
- * menus we got"): the shipwright's menu, drawn (pure: previewed by tools/preview/UiPreview "shipyard", run by client/fleet/ShipyardScreen).
- * The start menu's parchment over the sea at dusk, the ship's name over it and three tabs:
+ * The shipwright's menu, drawn (pure: previewed by tools/preview/UiPreview "shipyard", run by client/fleet/ShipyardScreen). 6.6.3: in the
+ * deck theme (ui/DeckUi), four tabs instead of eight:
  * <ul>
- *   <li>Fittings: every outfit slot she has (her deck cannons and turrets, berths, cargo chests), fitted or empty, what fitting it costs,
- *       Fit or Remove; a long list scrolls (the wheel, or the arrows).</li>
- *   <li>Hull: what she is, the next hull of her line and what trading up costs (or why she cannot), and her rigs.</li>
- *   <li>Look: her fitting choices (her figurehead, her stern, her lanterns, ...), each a row of choices.</li>
+ *   <li>Ship: her name, her hull and mending it, her rig, and trading her up to her line's next hull.</li>
+ *   <li>Fittings: her outfit slots as tiles (her deck cannons and turrets), each shown large when chosen, with its kit made in the
+ *       workshop or the fitting taken off.</li>
+ *   <li>Workshop: everything the shipwright makes for her, furniture and figureheads, on shelves by kind: a grid of their icons, the one
+ *       chosen shown large with what it is made of (each material with how much one has of what it takes) and how long it takes; made
+ *       pieces are worked on in a queue of five, each with its progress bar (fleet/Workshop, server/WorkshopServer).</li>
+ *   <li>Style: her look, tried on her where she floats beside the menu (docked to the left): her fitting choices, paint, flag,
+ *       figurehead and hull shape.</li>
  * </ul>
  * Every cost is shown in her owner's materials, what is missing in red; a button one cannot use yet is greyed. The menu only asks: the
  * server checks everything again (server/ShipyardServer).
@@ -30,8 +33,14 @@ public final class ShipyardView {
     private ShipyardView() {
     }
 
-    /** One material line: its words ("6 iron ingots") and whether one has enough. */
-    public record Cost(String text, boolean enough) {
+    /**
+     * One material line: its words ("6 iron ingots"), whether one has enough, and (6.6.3) the material ("minecraft:iron_ingot",
+     * "#minecraft:planks"), how many it takes and how many one has.
+     */
+    public record Cost(String text, boolean enough, String material, int need, int have) {
+        public Cost(String text, boolean enough) {
+            this(text, enough, "", 0, 0);
+        }
     }
 
     /** One outfit slot as the menu shows it. */
@@ -47,7 +56,8 @@ public final class ShipyardView {
      * 5.2.6: one of the owner's carvings in the Figurehead tab: its id, name and group, whether it is colossal, what its button does for
      * her now (fleet/Figureheads.press), what that takes and how many one carries.
      */
-    public record Carve(String id, String name, String group, boolean colossal, int press, List<Cost> cost, int held) {
+    public record Carve(String id, String name, String group, boolean colossal, int press, List<Cost> cost, int held, List<Cost> carve) {
+        /** 6.6.3: {@code carve} is what carving one more takes, whatever the press does now. */
     }
 
     public record Furnish(String id, String name, String category, List<Cost> cost, int held, String where) {
@@ -64,24 +74,20 @@ public final class ShipyardView {
     public record Option(String name, List<String> choices, int chosen) {
     }
 
-    public static final String[] TABS = {"Fittings", "Hull", "Look", "Paint", "Flag", "Furniture", "Figurehead", "Shape"};
-    /** 5.0.5: the tabs drawn docked to the left of the screen, her ship (and her colours tried on her) seen beside them. */
-    public static final int PAINT = 3;
-    public static final int FLAG = 4;
-    /**
-     * 5.1.8 (the owner: "I want the menu more interactive"), 5.2.4 (the owner: "No fixed places, no auto placing. The user crafts it on
-     * the menu and places it wherever they please"): her furniture, each piece of the cabin collection crafted into one's pack with one
-     * press (fleet/Shipwright.FURNISH), then set by hand on her squares (client/fleet/FurnitureAim); sorted by kind.
-     */
-    public static final int FURNITURE = 5;
-    /**
-     * 5.2.6 (the owner: "These are figureheads for the ships. They can be included, bought, purchased, crafted. They are replacements for
-     * the ones in the front that can be like upgradable"): the owner's carvings by group, each carved from its materials into one's pack,
-     * fitted to her bow, taken off, or carved up into its colossal one; a carving clicked is tried on her (docked left: she shows beside).
-     */
-    public static final int FIGUREHEAD = 6;
-    /** 5.5.4 (the hull collection): her hull's shape (fleet/ShipType.Shell), docked beside her as she tries each on. */
-    public static final int SHAPE = 7;
+    /** 6.6.3: the four tabs. */
+    public static final String[] TABS = {"Ship", "Fittings", "Workshop", "Style"};
+    public static final int SHIP = 0;
+    public static final int FITTINGS = 1;
+    public static final int WORKSHOP = 2;
+    /** Her look, docked to the left so her ship shows beside the menu. */
+    public static final int STYLE = 3;
+    /** The Style tab's parts. */
+    public static final String[] STYLES = {"Look", "Paint", "Flag", "Figurehead", "Shape"};
+    public static final int LOOK = 0;
+    public static final int PAINT = 1;
+    public static final int FLAG = 2;
+    public static final int FIGUREHEAD = 3;
+    public static final int SHAPE = 4;
     /** The flag's tools. */
     public static final int BRUSH = 0;
     public static final int BIG = 1;
@@ -180,9 +186,25 @@ public final class ShipyardView {
         /** The row last pressed and until when it shines (the menu's seconds): the press answered at once, before the server's word. */
         public String pressed;
         public double pressedUntil;
-        /** 5.2.6: the tabs' labels as last drawn and their buttons' widths (measured in the font they are drawn in; null: not drawn yet). */
-        String[] tabLabels;
-        int[] tabWidths;
+        /** 6.6.3: the Style tab's part open ({@link #LOOK} .. {@link #SHAPE}). */
+        public int style;
+        /** 6.6.3: the Fittings tab's slot shown large (its row in {@link #slots}). */
+        public int slot;
+        /** 6.6.3: the Workshop's shelf open (its line in {@link ShipyardView#shelves}), its rail's and grid's scroll (rows). */
+        public int shelf = 1;
+        /** 6.6.3: the Workshop's rail opened on the figureheads (else on the furniture). */
+        public boolean carvingShelf;
+        /** 6.6.3: what she is and what her next hull would be (the Ship tab's tables; null: none). */
+        public com.hexhaki.piece.fleet.Shipyard.Facts facts;
+        public com.hexhaki.piece.fleet.Shipyard.Facts nextFacts;
+        public int railScroll;
+        public int gridScroll;
+        /** 6.6.3: the piece shown large in the Workshop ("f:N" furniture N, "c:N" carving N; null: the shelf's first). */
+        public String pick;
+        /** 6.6.3: the carving shown large in the Style tab's Figurehead part (its index in {@link #carvings}; -1: hers or the first). */
+        public int head = -1;
+        /** 6.6.3: one's workshop queue (fleet/Workshop), the piece worked on first, as the server last said and counted down since. */
+        public final List<com.hexhaki.piece.fleet.Workshop.Job> jobs = new ArrayList<>();
     }
 
     /** A slot kind's place in the Fittings list: guns, then turrets, berths, chests. */
@@ -308,6 +330,8 @@ public final class ShipyardView {
         }
         com.hexhaki.piece.fleet.ShipType next = bare.upgradeTo == null ? null : com.hexhaki.piece.fleet.ShipTypes.get(bare.upgradeTo);
         s.next = next == null ? null : next.name;
+        s.facts = com.hexhaki.piece.fleet.Shipyard.facts(bare, rig);
+        s.nextFacts = next == null ? null : com.hexhaki.piece.fleet.Shipyard.facts(next, "working");
         // 5.1.2: less the trade-in allowance of her as she is (fleet/Shipyard.commission)
         s.nextCost = next == null ? List.of() : costs(com.hexhaki.piece.fleet.Shipyard.commission(bare, next, s.health), have);
         s.nextBlocked = next == null ? null : com.hexhaki.piece.fleet.Shipwright.upgradeBlocked(bare, sinking, manned);
@@ -317,112 +341,113 @@ public final class ShipyardView {
     public static List<Cost> costs(List<com.hexhaki.piece.fleet.Shipwright.Part> parts, java.util.function.ToIntFunction<String> have) {
         List<Cost> out = new ArrayList<>();
         for (com.hexhaki.piece.fleet.Shipwright.Part part : parts) {
-            out.add(new Cost(com.hexhaki.piece.fleet.Shipwright.materialName(part.material(), part.count()),
-                have.applyAsInt(part.material()) >= part.count()));
+            int had = have.applyAsInt(part.material());
+            out.add(new Cost(com.hexhaki.piece.fleet.Shipwright.materialName(part.material(), part.count()), had >= part.count(),
+                part.material(), part.count(), had));
         }
         return out;
     }
 
-    /** The row height of the lists, and the content box. */
-    static final int ROW = 26;
 
-    /** The menu's panel: the parchment in the middle, or (Paint and Flag) docked to the left so her ship shows beside it. */
-    public static CreationView.Layout frame(CreationView.Layout l, State s) {
-        if (s.tab < PAINT || s.tab == FURNITURE) {
-            return l;
-        }
-        int w = Math.min(330, Math.max(280, l.width() / 2 - 10));
-        return new CreationView.Layout(l.width(), l.height(), 10, l.y0(), Math.min(l.width() - 10, 10 + w), l.y1());
-    }
 
-    static int[] content(CreationView.Layout l) {
-        return new int[] {l.x0() + 14, l.y0() + 56, l.x1() - 14, l.y1() - 30};
-    }
+    // ------------------------------------------------------------------------------------------------------------ 6.6.3: the layout
+
+    /** The header's height, the tabs' line under it, and where the content begins. */
+    static final int HEAD = 31;
+    static final int TABS_H = 15;
+    /** The workshop queue's strip at the foot of the Fittings and Workshop tabs. */
+    static final int QUEUE_H = 32;
 
     /**
-     * 5.2.6 (seven tabs: equal buttons left "Fur" and "Fig" in Minecraft's font): the tabs' labels, the first set whose buttons, each as
-     * wide as its label, fit across her menu: in full, then the Furniture tab's shortened, then the longest three.
+     * The menu's panel: centred over the darkened world, or (the Style tab) docked to the left so her ship shows beside it, trying on
+     * what the menu tries.
      */
-    static final String[][] TAB_LABELS = {TABS, {"Fittings", "Hull", "Look", "Paint", "Flag", "Furn.", "Figurehead", "Shape"},
-        {"Fit.", "Hull", "Look", "Paint", "Flag", "Furn.", "Fig.", "Shape"},
-        // 5.5.4: eight tabs on a small screen's docked menu (GUI scale 3 at 720p)
-        {"Fit", "Hull", "Look", "Pnt", "Flag", "Fur", "Fig", "Shp"}};
-    static final int TAB_GAP = 3;
-    static final int TAB_PAD = 8;
-
-    /** The tabs' labels and widths measured in {@code c}'s font, kept in {@code s} for the mouse (at). */
-    static void measureTabs(UiCanvas c, CreationView.Layout l, State s) {
-        int room = l.x1() - l.x0() - 24 - TAB_GAP * (TABS.length - 1);
-        for (int k = 0; k < TAB_LABELS.length; k++) {
-            int[] w = new int[TABS.length];
-            int total = 0;
-            for (int i = 0; i < TABS.length; i++) {
-                w[i] = c.width(TAB_LABELS[k][i]) + TAB_PAD;
-                total += w[i];
-            }
-            if (total <= room || k == TAB_LABELS.length - 1) {
-                if (total > room) {
-                    // (narrower still: every button the same share, its label cut to it)
-                    java.util.Arrays.fill(w, room / TABS.length);
-                }
-                s.tabLabels = TAB_LABELS[k];
-                s.tabWidths = w;
-                return;
-            }
+    public static CreationView.Layout frame(CreationView.Layout l, State s) {
+        int w = l.width();
+        int h = l.height();
+        if (s.tab == STYLE) {
+            int pw = Math.min(w - 12, Math.max(250, Math.min(330, w / 2 - 6)));
+            int ph = Math.min(h - 12, 344);
+            int y0 = (h - ph) / 2;
+            return new CreationView.Layout(w, h, 6, y0, 6 + pw, y0 + ph);
         }
+        int pw = Math.min(w - 12, 540);
+        int ph = Math.min(h - 12, 316);
+        int x0 = (w - pw) / 2;
+        int y0 = (h - ph) / 2;
+        return new CreationView.Layout(w, h, x0, y0, x0 + pw, y0 + ph);
     }
 
-    static int[] tab(CreationView.Layout l, State s, int i) {
-        if (s == null || s.tabWidths == null) {
-            // (before the menu is first drawn: equal buttons)
-            int gap = 6;
-            int w = Math.min(80, (l.x1() - l.x0() - 24 - gap * (TABS.length - 1)) / TABS.length);
-            int total = TABS.length * w + (TABS.length - 1) * gap;
-            int x = (l.x0() + l.x1()) / 2 - total / 2 + i * (w + gap);
-            return new int[] {x, l.y0() + 32, x + w, l.y0() + 48};
-        }
-        int total = (TABS.length - 1) * TAB_GAP;
-        for (int w : s.tabWidths) {
-            total += w;
-        }
-        int x = (l.x0() + l.x1()) / 2 - total / 2;
-        for (int k = 0; k < i; k++) {
-            x += s.tabWidths[k] + TAB_GAP;
-        }
-        return new int[] {x, l.y0() + 32, x + s.tabWidths[i], l.y0() + 48};
+    /** The content's box (x0, y0, x1, y1): under the tabs (and the Style tab's parts), over the foot. */
+    static int[] content(CreationView.Layout l, State s) {
+        int top = l.y0() + HEAD + TABS_H + 6 + (s.tab == STYLE ? 16 : 0);
+        return new int[] {l.x0() + 10, top, l.x1() - 10, l.y1() - 22};
+    }
+
+    /** The Style tab's content (its parts' editors lay themselves out in it). */
+    static int[] styleBox(CreationView.Layout l) {
+        return new int[] {l.x0() + 10, l.y0() + HEAD + TABS_H + 22, l.x1() - 10, l.y1() - 24};
     }
 
     static int[] close(CreationView.Layout l) {
-        return new int[] {l.x1() - 102, l.y1() - 24, l.x1() - 12, l.y1() - 8};
+        return new int[] {l.x1() - 17, l.y0() + 6, l.x1() - 6, l.y0() + 17};
     }
 
-    /** How many list rows fit, and the most it may scroll. */
-    public static int rows(CreationView.Layout l) {
-        int[] box = content(l);
-        return Math.max(1, (box[3] - box[1]) / ROW);
-    }
-
-    public static int maxScroll(CreationView.Layout l, State s) {
-        if (s.tab == FURNITURE) {
-            return Math.max(0, shown(s).size() - furnitureRows(l, s));
+    /** A tab's box on the line under the header (each as wide as its word). */
+    static int[] tab(UiCanvasWidth c, CreationView.Layout l, int i) {
+        int x = l.x0() + 8;
+        for (int k = 0; k < i; k++) {
+            x += c.width(TABS[k]) + 16;
         }
-        if (s.tab == FIGUREHEAD) {
-            return Math.max(0, shownCarvings(s).size() - carvingRows(l, s));
-        }
-        if (s.tab == SHAPE) {
-            return Math.max(0, s.shapes.size() - shapeRows(l));
-        }
-        return Math.max(0, (s.tab == 2 ? s.options.size() : s.slots.size()) - rows(l));
+        int y = l.y0() + HEAD + 1;
+        return new int[] {x, y, x + c.width(TABS[i]) + 12, y + TABS_H};
     }
 
-    /** 5.1.3: the Look tab's fitting rows, for her options' order (her livery and sail cloth rows not counted). */
-    public static int optionIndex(State s, int row) {
-        return row - (s.liveryRow >= 0 ? 1 : 0) - (s.sailRow >= 0 ? 1 : 0);
+    /** The Style tab's parts' boxes, on a line under the tabs. */
+    static int[] styleTab(UiCanvasWidth c, CreationView.Layout l, int i) {
+        int room = l.x1() - l.x0() - 20;
+        int total = 0;
+        for (String part : STYLES) {
+            total += c.width(part) + 10;
+        }
+        int gap = Math.max(2, Math.min(8, (room - total) / (STYLES.length - 1)));
+        int x = l.x0() + 10;
+        for (int k = 0; k < i; k++) {
+            x += c.width(STYLES[k]) + 10 + gap;
+        }
+        int y = l.y0() + HEAD + TABS_H + 4;
+        return new int[] {x, y, x + c.width(STYLES[i]) + 10, y + 13};
     }
 
-    static int[] button(int[] row) {
-        return new int[] {row[2] - 70, row[1] + 4, row[2] - 4, row[3] - 4};
+    /** The queue's place on the tabs' line (its right end): a glance at the piece worked on; pressed, the Workshop. */
+    static int[] queueChip(CreationView.Layout l) {
+        int y = l.y0() + HEAD + 2;
+        return new int[] {l.x1() - 112, y, l.x1() - 8, y + 12};
     }
+
+    /** The foot's buttons, from the right: Apply (or the tab's own), then Revert. */
+    static int[] applyButton(CreationView.Layout l) {
+        return new int[] {l.x1() - 66, l.y1() - 19, l.x1() - 10, l.y1() - 5};
+    }
+
+    static int[] revertButton(CreationView.Layout l) {
+        return new int[] {l.x1() - 126, l.y1() - 19, l.x1() - 70, l.y1() - 5};
+    }
+
+    /** The width the menu's font gives a text (the drawing canvas's, or an estimate where none is at hand: the mouse's questions). */
+    public interface UiCanvasWidth {
+        int width(String text);
+    }
+
+    /** Minecraft's font as near as the mouse needs it: most letters 6 pixels, the narrow ones less. */
+    static final UiCanvasWidth ESTIMATE = text -> {
+        int w = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            w += "il.,:;'!|".indexOf(ch) >= 0 ? 2 : "It[]".indexOf(ch) >= 0 ? 4 : "fk<>\"() ".indexOf(ch) >= 0 ? 5 : 6;
+        }
+        return w;
+    };
 
     static boolean affordable(State s, List<Cost> cost) {
         if (s.creative) {
@@ -436,137 +461,707 @@ public final class ShipyardView {
         return true;
     }
 
-    /** The choice boxes of an option row (x0, y0, x1, y1 each). */
-    static int[][] choiceBoxes(int[] row, int count) {
-        int left = row[0] + 110;
-        int gap = 4;
-        int w = Math.max(40, Math.min(96, (row[2] - left - gap * (count - 1)) / Math.max(1, count)));
-        int[][] out = new int[count][];
-        for (int i = 0; i < count; i++) {
-            int x = left + i * (w + gap);
-            out[i] = new int[] {x, row[1] + 4, x + w, row[3] - 4};
+    /** Whether the workshop's queue has room for one more piece. */
+    static boolean room(State s) {
+        return s.creative || s.jobs.size() < com.hexhaki.piece.fleet.Workshop.MOST;
+    }
+
+    // ---------------------------------------------------------------------------------------------------------- the Ship tab
+
+    /** The Ship tab's two columns: her name, hull and rig on the left; trading her up on the right. */
+    static int[] leftColumn(int[] box) {
+        int mid = box[0] + (box[2] - box[0]) * 54 / 100;
+        return new int[] {box[0], box[1], mid - 6, box[3]};
+    }
+
+    static int[] rightColumn(int[] box) {
+        int mid = box[0] + (box[2] - box[0]) * 54 / 100;
+        return new int[] {mid + 6, box[1], box[2], box[3]};
+    }
+
+    static int[] renameButton(CreationView.Layout l, State s) {
+        int[] col = leftColumn(content(l, s));
+        return new int[] {col[2] - 52, col[1] + 11, col[2], col[1] + 25};
+    }
+
+    static int[] mendButton(CreationView.Layout l, State s) {
+        int[] col = leftColumn(content(l, s));
+        return new int[] {col[2] - 52, col[1] + 55, col[2], col[1] + 69};
+    }
+
+    /** The rig cards (under her hull). */
+    static int[] rigRow(CreationView.Layout l, State s, int i) {
+        int[] col = leftColumn(content(l, s));
+        int top = col[1] + 88;
+        return new int[] {col[0], top + i * 24, col[2], top + i * 24 + 21};
+    }
+
+    static int[] rigButton(int[] row) {
+        int mid = (row[1] + row[3]) / 2;
+        return new int[] {row[2] - 40, mid - 7, row[2] - 4, mid + 7};
+    }
+
+    /** The trade-up card and its button. */
+    static int[] tradeCard(CreationView.Layout l, State s) {
+        int[] col = rightColumn(content(l, s));
+        return new int[] {col[0], col[1] + 11, col[2], col[3]};
+    }
+
+    static int[] upgradeButton(CreationView.Layout l, State s) {
+        int[] card = tradeCard(l, s);
+        return new int[] {card[0] + 6, card[3] - 20, card[2] - 6, card[3] - 6};
+    }
+
+    // ---------------------------------------------------------------------------------------------------------- the Fittings tab
+
+    /** The detail panel's width: a third of the content, 118 to 156 pixels. */
+    static int detailWidth(int[] box) {
+        return Math.max(118, Math.min(156, (box[2] - box[0]) / 3));
+    }
+
+    /** The grid's area in the Fittings tab: left of the detail, over the queue. */
+    static int[] slotArea(CreationView.Layout l, State s) {
+        int[] box = content(l, s);
+        return new int[] {box[0], box[1], box[2] - detailWidth(box) - 8, box[3] - QUEUE_H - 6};
+    }
+
+    static int[] detail(CreationView.Layout l, State s) {
+        int[] box = content(l, s);
+        return new int[] {box[2] - detailWidth(box), box[1], box[2], box[3] - QUEUE_H - 6};
+    }
+
+    static final int SLOT_W = 58;
+    static final int SLOT_H = 46;
+
+    static int slotColumns(int[] area) {
+        return Math.max(1, (area[2] - area[0] - 6 + 4) / (SLOT_W + 4));
+    }
+
+    /** A slot tile's width: the columns widened to fill the area (at most 84). */
+    static int slotWidth(int[] area) {
+        int cols = slotColumns(area);
+        return Math.min(84, (area[2] - area[0] - 6 - 4 * (cols - 1)) / cols);
+    }
+
+    static int slotRows(int[] area) {
+        return Math.max(1, (area[3] - area[1] + 4) / (SLOT_H + 4));
+    }
+
+    static int[] slotTile(int[] area, int k) {
+        int cols = slotColumns(area);
+        int w = slotWidth(area);
+        int x = area[0] + (k % cols) * (w + 4);
+        int y = area[1] + (k / cols) * (SLOT_H + 4);
+        return new int[] {x, y, x + w, y + SLOT_H};
+    }
+
+    /** The detail panel's action button (Make kit, Remove, Craft, Carve, Fit, ...). */
+    static int[] detailButton(int[] d) {
+        return new int[] {d[0] + 6, d[3] - 20, d[2] - 6, d[3] - 6};
+    }
+
+    /**
+     * The detail panel's display (the chosen piece shown large): as tall as the panel spares over {@code below} pixels of words and
+     * its button, 24 to 64 pixels.
+     */
+    static int[] display(int[] d, int below) {
+        int side = Math.max(24, Math.min(64, Math.min(d[2] - d[0] - 32, d[3] - d[1] - 12 - below)));
+        int cx = (d[0] + d[2]) / 2;
+        return new int[] {cx - side / 2 - 10, d[1] + 6, cx + side / 2 + 10, d[1] + 6 + side};
+    }
+
+    // ---------------------------------------------------------------------------------------------------------- the Workshop
+
+    /** One line of the Workshop's rail: a heading ("Furniture", "Figureheads") or a shelf (its kind, "All" first). */
+    public record Shelf(String label, boolean heading, boolean carvings, int index) {
+    }
+
+    /**
+     * The rail: two headings, Furniture and Figureheads, the open one's shelves under it (its kinds, "All" first); a heading pressed
+     * opens it on its "All".
+     */
+    public static List<Shelf> shelves(State s) {
+        List<Shelf> out = new ArrayList<>();
+        out.add(new Shelf("Furniture", true, false, -1));
+        for (int i = 0; !s.carvingShelf && i < s.kinds.size(); i++) {
+            out.add(new Shelf(s.kinds.get(i), false, false, i));
+        }
+        out.add(new Shelf("Figureheads", true, true, -1));
+        for (int i = 0; s.carvingShelf && i < s.carvingGroups.size(); i++) {
+            out.add(new Shelf(s.carvingGroups.get(i), false, true, i));
         }
         return out;
     }
 
-    /**
-     * What is under the mouse: "tab:N", "close", "fit:N" / "remove:N" (the slot's index in the list), "up", "down", "upgrade",
-     * "rig:N", "option:N:M" (fitting N's choice M; 0 its standard), or null.
-     */
-    public static String at(CreationView.Layout l, State s, double x, double y) {
-        l = frame(l, s);
-        for (int i = 0; i < TABS.length; i++) {
-            if (CreationView.inside(tab(l, s, i), x, y)) {
-                return "tab:" + i;
+    /** A rail line pressed: a heading opens its section on its first shelf; a shelf opens. */
+    static void openShelf(State s, int i) {
+        List<Shelf> all = shelves(s);
+        if (i < 0 || i >= all.size()) {
+            return;
+        }
+        Shelf sh = all.get(i);
+        if (sh.heading()) {
+            s.carvingShelf = sh.carvings();
+            List<Shelf> now = shelves(s);
+            for (int k = 0; k < now.size(); k++) {
+                if (now.get(k).heading() && now.get(k).carvings() == s.carvingShelf) {
+                    s.shelf = k + 1;
+                }
+            }
+            s.railScroll = 0;
+        } else {
+            s.shelf = i;
+        }
+        s.gridScroll = 0;
+        s.pick = null;
+    }
+
+    /** The shelf open (a heading never is: the shelf under it). */
+    static Shelf shelf(State s) {
+        List<Shelf> all = shelves(s);
+        int i = Math.max(0, Math.min(all.size() - 1, s.shelf));
+        if (all.get(i).heading() && i + 1 < all.size()) {
+            i++;
+        }
+        s.shelf = i;
+        return all.get(i);
+    }
+
+    /** What the open shelf shows, as picks ("f:N" or "c:N"). */
+    public static List<String> shelved(State s) {
+        Shelf sh = shelf(s);
+        List<String> out = new ArrayList<>();
+        if (sh.carvings()) {
+            s.carvingGroup = sh.index();
+            for (int i : shownCarvings(s)) {
+                out.add("c:" + i);
+            }
+        } else {
+            s.kind = sh.index();
+            for (int i : shown(s)) {
+                out.add("f:" + i);
             }
         }
+        return out;
+    }
+
+    static final int RAIL_ROW = 12;
+    static final int CELL = 30;
+
+    static int railWidth(int[] box) {
+        return box[2] - box[0] >= 460 ? 92 : 78;
+    }
+
+    static int[] rail(CreationView.Layout l, State s) {
+        int[] box = content(l, s);
+        return new int[] {box[0], box[1], box[0] + railWidth(box), box[3] - QUEUE_H - 6};
+    }
+
+    static int railRows(int[] rail) {
+        return Math.max(1, (rail[3] - rail[1] - 4) / RAIL_ROW);
+    }
+
+    static int[] grid(CreationView.Layout l, State s) {
+        int[] box = content(l, s);
+        return new int[] {box[0] + railWidth(box) + 8, box[1], box[2] - detailWidth(box) - 8, box[3] - QUEUE_H - 6};
+    }
+
+    static int gridColumns(int[] g) {
+        return Math.max(1, (g[2] - g[0] - 6 + 3) / (CELL + 3));
+    }
+
+    /** A cell's side: as many {@link #CELL}-pixel cells as fit across, widened to fill it (at most 40). */
+    static int cellSide(int[] g) {
+        int cols = gridColumns(g);
+        return Math.max(16, Math.min(40, (g[2] - g[0] - 6 - 3 * (cols - 1)) / cols));
+    }
+
+    static int gridRows(int[] g) {
+        return Math.max(1, (g[3] - g[1] + 3) / (cellSide(g) + 3));
+    }
+
+    static int[] cell(int[] g, int k) {
+        int cols = gridColumns(g);
+        int side = cellSide(g);
+        int x = g[0] + (k % cols) * (side + 3);
+        int y = g[1] + (k / cols) * (side + 3);
+        return new int[] {x, y, x + side, y + side};
+    }
+
+    /** The most the grid scrolls (rows). */
+    static int gridMax(CreationView.Layout l, State s) {
+        int[] g = grid(l, s);
+        int cols = gridColumns(g);
+        int rows = (shelved(s).size() + cols - 1) / cols;
+        return Math.max(0, rows - gridRows(g));
+    }
+
+    static int railMax(CreationView.Layout l, State s) {
+        return Math.max(0, shelves(s).size() - railRows(rail(l, s)));
+    }
+
+    /** The piece shown large: the one picked if the shelf shows it, else the shelf's first (null: an empty shelf). */
+    static String picked(State s) {
+        List<String> on = shelved(s);
+        if (s.pick != null && on.contains(s.pick)) {
+            return s.pick;
+        }
+        return on.isEmpty() ? null : on.get(0);
+    }
+
+    // ---------------------------------------------------------------------------------------------------------- the queue
+
+    /** The queue's strip, and its five places. */
+    static int[] queueStrip(CreationView.Layout l, State s) {
+        int[] box = content(l, s);
+        return new int[] {box[0], box[3] - QUEUE_H, box[2], box[3]};
+    }
+
+    static int[] queueSlot(int[] strip, int i) {
+        int left = strip[0] + 58;
+        int w = (strip[2] - left - 4 * 4) / com.hexhaki.piece.fleet.Workshop.MOST;
+        int x = left + i * (w + 4);
+        return new int[] {x, strip[1] + 2, x + w, strip[3] - 2};
+    }
+
+    static int[] cancelBox(int[] slot) {
+        return new int[] {slot[2] - 10, slot[1] + 1, slot[2] - 1, slot[1] + 10};
+    }
+
+    // ---------------------------------------------------------------------------------------------------------- the Style tab
+
+    /** The Look part's rows. */
+    static final int ROW = 24;
+
+    static int lookRows(CreationView.Layout l) {
+        int[] box = styleBox(l);
+        return Math.max(1, (box[3] - box[1]) / ROW);
+    }
+
+    /** 5.1.3: the Look part's fitting rows, for her options' order (her livery and sail cloth rows not counted). */
+    public static int optionIndex(State s, int row) {
+        return row - (s.liveryRow >= 0 ? 1 : 0) - (s.sailRow >= 0 ? 1 : 0);
+    }
+
+    /** The choice boxes of an option row (x0, y0, x1, y1 each). */
+    static int[][] choiceBoxes(int[] row, int count) {
+        int left = row[0] + Math.min(96, (row[2] - row[0]) / 3);
+        int gap = 3;
+        int w = Math.max(30, Math.min(90, (row[2] - left - gap * (count - 1)) / Math.max(1, count)));
+        int[][] out = new int[count][];
+        for (int i = 0; i < count; i++) {
+            int x = left + i * (w + gap);
+            out[i] = new int[] {x, row[1] + 3, x + w, row[3] - 3};
+        }
+        return out;
+    }
+
+    /** The Figurehead part: its group's selector, its grid of carvings and the carving shown large under it. */
+    static int[] headGroup(CreationView.Layout l) {
+        int[] box = styleBox(l);
+        return new int[] {box[0], box[1], box[2], box[1] + 13};
+    }
+
+    static int[] headArrow(CreationView.Layout l, boolean next) {
+        int[] g = headGroup(l);
+        return next ? new int[] {g[2] - 14, g[1], g[2], g[3]} : new int[] {g[0], g[1], g[0] + 14, g[3]};
+    }
+
+    static int[] headGrid(CreationView.Layout l) {
+        int[] box = styleBox(l);
+        int[] wide = {box[0], box[1] + 17, box[2], box[3]};
+        int side = cellSide(wide);
+        int rows = Math.max(1, Math.min(3, (box[3] - box[1] - 17 - 64) / (side + 3)));
+        return new int[] {box[0], box[1] + 17, box[2], box[1] + 17 + rows * (side + 3) - 3};
+    }
+
+    static int[] headDetail(CreationView.Layout l) {
+        int[] box = styleBox(l);
+        int[] g = headGrid(l);
+        return new int[] {box[0], g[3] + 4, box[2], box[3]};
+    }
+
+    static int headMax(CreationView.Layout l, State s) {
+        int[] g = headGrid(l);
+        int cols = gridColumns(g);
+        return Math.max(0, (shownCarvings(s).size() + cols - 1) / cols - gridRows(g));
+    }
+
+    /** The Shape part's cards. */
+    static final int SHAPE_ROW = 36;
+
+    static int shapeRows(CreationView.Layout l) {
+        int[] box = styleBox(l);
+        return Math.max(1, (box[3] - box[1] - 24) / SHAPE_ROW);
+    }
+
+    static int[] shapeRow(CreationView.Layout l, int r, boolean scrolls) {
+        int[] box = styleBox(l);
+        int top = box[1] + 24 + r * SHAPE_ROW;
+        return new int[] {box[0], top, box[2] - (scrolls ? 8 : 0), top + SHAPE_ROW - 4};
+    }
+
+    static int[] shapeButton(int[] row) {
+        int mid = (row[1] + row[3]) / 2;
+        return new int[] {row[2] - 50, mid - 7, row[2] - 6, mid + 7};
+    }
+
+    /** How far the list under the mouse may scroll. */
+    public static int maxScroll(CreationView.Layout l, State s) {
+        l = frame(l, s);
+        if (s.tab == FITTINGS) {
+            int[] area = slotArea(l, s);
+            int cols = slotColumns(area);
+            return Math.max(0, (s.slots.size() + cols - 1) / cols - slotRows(area));
+        }
+        if (s.tab == WORKSHOP) {
+            return gridMax(l, s);
+        }
+        if (s.tab == STYLE) {
+            return switch (s.style) {
+                case LOOK -> Math.max(0, s.options.size() - lookRows(l));
+                case FIGUREHEAD -> headMax(l, s);
+                case SHAPE -> Math.max(0, s.shapes.size() - shapeRows(l));
+                case PAINT -> Math.max(0, s.groupNames.size() - groupRows(l));
+                default -> 0;
+            };
+        }
+        return 0;
+    }
+
+
+    // ---------------------------------------------------------------------------------------------------------- the mouse
+
+    /**
+     * What is under the mouse, as a word the screen and {@link #click} act on: "tab:N", "style:N", "close", "apply", "revert", "queue",
+     * "cancel:N" (the queue's piece N), "up" / "down" (a list's scroll); the Ship tab's "rename", "name-save", "mend", "upgrade",
+     * "rig:N"; the Fittings tab's "slot:N" (a slot shown large), "fit:N" (its kit made), "remove:N"; the Workshop's "shelf:N", "pick:f:N"
+     * / "pick:c:N" (a piece shown large), "craft:N" (furniture N made), "make:N" (carving N carved); the Style tab's "option:N:M",
+     * the paint's and flag's own words, "head:N" (a carving shown large and tried on her), "press:N" (its button: Carve, Fit, Take off,
+     * Upgrade), "kind:prev" / "kind:next" (the carvings' group), "shape:N", "reshape:N"; or null.
+     */
+    public static String at(CreationView.Layout full, State s, double x, double y) {
+        CreationView.Layout l = frame(full, s);
         if (CreationView.inside(close(l), x, y)) {
             return "close";
         }
-        if (s.changed && CreationView.inside(applyButton(l), x, y)) {
-            return "apply";
-        }
-        if (s.changed && CreationView.inside(revertButton(l), x, y)) {
-            return "revert";
-        }
-        int[] box = content(l);
-        if (s.tab == PAINT) {
-            return atPaint(l, s, x, y);
-        }
-        if (s.tab == FLAG) {
-            return atFlag(l, s, x, y);
-        }
-        if (s.tab == FURNITURE) {
-            return atFurniture(l, s, x, y);
-        }
-        if (s.tab == FIGUREHEAD) {
-            return atFigurehead(l, s, x, y);
-        }
-        if (s.tab == SHAPE) {
-            return atShape(l, s, x, y);
-        }
-        if (s.tab == 1) {
-            if (CreationView.inside(renameButton(l), x, y)) {
-                return s.nameText == null ? "rename" : "name-save";
+        for (int i = 0; i < TABS.length; i++) {
+            if (CreationView.inside(tab(ESTIMATE, l, i), x, y)) {
+                return "tab:" + i;
             }
         }
-        if (s.tab == 0) {
-            int rows = rows(l);
-            for (int r = 0; r < rows && s.scroll + r < s.slots.size(); r++) {
-                int[] row = {box[0], box[1] + r * ROW, box[2] - 12, box[1] + (r + 1) * ROW - 2};
-                if (CreationView.inside(button(row), x, y)) {
-                    int i = s.scroll + r;
-                    return (s.slots.get(i).fitted() ? "remove:" : "fit:") + i;
+        if (s.tab != WORKSHOP && !s.jobs.isEmpty() && CreationView.inside(queueChip(l), x, y)) {
+            return "queue";
+        }
+        if (s.tab == STYLE) {
+            for (int i = 0; i < STYLES.length; i++) {
+                if (CreationView.inside(styleTab(ESTIMATE, l, i), x, y)) {
+                    return "style:" + i;
                 }
             }
-            if (maxScroll(l, s) > 0 && x >= box[2] - 10 && x < box[2]) {
-                return y < (box[1] + box[3]) / 2.0 ? "up" : "down";
+            if (s.changed && CreationView.inside(applyButton(l), x, y)) {
+                return "apply";
             }
-        } else if (s.tab == 1) {
-            if (!s.mendCost.isEmpty() && CreationView.inside(mendButton(l), x, y)) {
+            if (s.changed && CreationView.inside(revertButton(l), x, y)) {
+                return "revert";
+            }
+            return switch (s.style) {
+                case PAINT -> atPaint(l, s, x, y);
+                case FLAG -> atFlag(l, s, x, y);
+                case FIGUREHEAD -> atHead(l, s, x, y);
+                case SHAPE -> atShape(l, s, x, y);
+                default -> atLook(l, s, x, y);
+            };
+        }
+        if (s.tab == FITTINGS || s.tab == WORKSHOP) {
+            int[] strip = queueStrip(l, s);
+            for (int i = 0; i < s.jobs.size() && i < com.hexhaki.piece.fleet.Workshop.MOST; i++) {
+                if (CreationView.inside(queueSlot(strip, i), x, y)) {
+                    return "cancel:" + i;
+                }
+            }
+        }
+        if (s.tab == SHIP) {
+            if (CreationView.inside(renameButton(l, s), x, y)) {
+                return s.nameText == null ? "rename" : "name-save";
+            }
+            if (!s.mendCost.isEmpty() && CreationView.inside(mendButton(l, s), x, y)) {
                 return "mend";
             }
-            if (CreationView.inside(upgradeButton(l), x, y)) {
-                return "upgrade";
-            }
             for (int i = 0; i < s.rigs.size(); i++) {
-                if (CreationView.inside(button(rigRow(l, i)), x, y)) {
+                if (!s.rigs.get(i).current() && CreationView.inside(rigButton(rigRow(l, s, i)), x, y)) {
                     return "rig:" + i;
                 }
             }
-        } else {
-            int rows = rows(l);
-            boolean scrolls = maxScroll(l, s) > 0;
-            for (int r = 0; r < rows && s.lookScroll + r < s.options.size(); r++) {
-                int i = s.lookScroll + r;
-                int[] row = {box[0], box[1] + r * ROW, box[2] - (scrolls ? 12 : 0), box[1] + (r + 1) * ROW - 2};
-                int[][] boxes = choiceBoxes(row, s.options.get(i).choices().size());
-                for (int m = 0; m < boxes.length; m++) {
-                    if (CreationView.inside(boxes[m], x, y)) {
-                        return "option:" + i + ":" + m;
-                    }
+            if (s.next != null && CreationView.inside(upgradeButton(l, s), x, y)) {
+                return "upgrade";
+            }
+            return null;
+        }
+        if (s.tab == FITTINGS) {
+            int[] area = slotArea(l, s);
+            int cols = slotColumns(area);
+            int max = maxScroll(full, s);
+            s.scroll = Math.max(0, Math.min(max, s.scroll));
+            for (int k = 0; k < cols * slotRows(area); k++) {
+                int i = s.scroll * cols + k;
+                if (i < s.slots.size() && CreationView.inside(slotTile(area, k), x, y)) {
+                    return "slot:" + i;
                 }
             }
-            if (scrolls && x >= box[2] - 10 && x < box[2]) {
-                return y < (box[1] + box[3]) / 2.0 ? "up" : "down";
+            if (!s.slots.isEmpty() && CreationView.inside(detailButton(detail(l, s)), x, y)) {
+                int i = Math.max(0, Math.min(s.slots.size() - 1, s.slot));
+                return (s.slots.get(i).fitted() ? "remove:" : "fit:") + i;
             }
+            if (max > 0 && x >= area[2] - 6 && x < area[2] && y >= area[1] && y < area[3]) {
+                return y < (area[1] + area[3]) / 2.0 ? "up" : "down";
+            }
+            return null;
+        }
+        // the Workshop
+        int[] r = rail(l, s);
+        List<Shelf> shelves = shelves(s);
+        int rows = railRows(r);
+        s.railScroll = Math.max(0, Math.min(railMax(l, s), s.railScroll));
+        for (int k = 0; k < rows && s.railScroll + k < shelves.size(); k++) {
+            int i = s.railScroll + k;
+            int[] line = {r[0], r[1] + 2 + k * RAIL_ROW, r[2], r[1] + 2 + (k + 1) * RAIL_ROW};
+            if (CreationView.inside(line, x, y) && !(shelves.get(i).heading() && shelves.get(i).carvings() == s.carvingShelf)) {
+                return "shelf:" + i;
+            }
+        }
+        int[] g = grid(l, s);
+        List<String> on = shelved(s);
+        int cols = gridColumns(g);
+        s.gridScroll = Math.max(0, Math.min(gridMax(l, s), s.gridScroll));
+        for (int k = 0; k < cols * gridRows(g); k++) {
+            int i = s.gridScroll * cols + k;
+            if (i < on.size() && CreationView.inside(cell(g, k), x, y)) {
+                return "pick:" + on.get(i);
+            }
+        }
+        String p = picked(s);
+        if (p != null && CreationView.inside(detailButton(detail(l, s)), x, y)) {
+            int i = Integer.parseInt(p.substring(2));
+            return (p.startsWith("f:") ? "craft:" : "make:") + i;
+        }
+        if (gridMax(l, s) > 0 && x >= g[2] - 6 && x < g[2] && y >= g[1] && y < g[3]) {
+            return y < (g[1] + g[3]) / 2.0 ? "up" : "down";
         }
         return null;
     }
 
-    // ------------------------------------------------------------------------------------------------------------ 5.0.5: her look
-
-    static int[] applyButton(CreationView.Layout l) {
-        return new int[] {l.x1() - 172, l.y1() - 24, l.x1() - 108, l.y1() - 8};
+    static String atLook(CreationView.Layout l, State s, double x, double y) {
+        int[] box = styleBox(l);
+        int rows = lookRows(l);
+        int max = Math.max(0, s.options.size() - rows);
+        s.lookScroll = Math.max(0, Math.min(max, s.lookScroll));
+        for (int r = 0; r < rows && s.lookScroll + r < s.options.size(); r++) {
+            int i = s.lookScroll + r;
+            int[] row = {box[0], box[1] + r * ROW, box[2] - (max > 0 ? 8 : 0), box[1] + (r + 1) * ROW - 2};
+            int[][] boxes = choiceBoxes(row, s.options.get(i).choices().size());
+            for (int m = 0; m < boxes.length; m++) {
+                if (CreationView.inside(boxes[m], x, y)) {
+                    return "option:" + i + ":" + m;
+                }
+            }
+        }
+        if (max > 0 && x >= box[2] - 6 && x < box[2] && y >= box[1] && y < box[3]) {
+            return y < (box[1] + box[3]) / 2.0 ? "up" : "down";
+        }
+        return null;
     }
 
-    static int[] revertButton(CreationView.Layout l) {
-        return new int[] {l.x1() - 240, l.y1() - 24, l.x1() - 178, l.y1() - 8};
+    static String atHead(CreationView.Layout l, State s, double x, double y) {
+        if (s.carvingGroups.size() > 1) {
+            if (CreationView.inside(headArrow(l, false), x, y)) {
+                return "kind:prev";
+            }
+            if (CreationView.inside(headArrow(l, true), x, y)) {
+                return "kind:next";
+            }
+        }
+        int[] g = headGrid(l);
+        List<Integer> shown = shownCarvings(s);
+        int cols = gridColumns(g);
+        s.carvingScroll = Math.max(0, Math.min(headMax(l, s), s.carvingScroll));
+        for (int k = 0; k < cols * gridRows(g); k++) {
+            int i = s.carvingScroll * cols + k;
+            if (i < shown.size() && CreationView.inside(cell(g, k), x, y)) {
+                return "head:" + shown.get(i);
+            }
+        }
+        int head = headShown(s);
+        if (head >= 0 && CreationView.inside(headButton(headDetail(l)), x, y)) {
+            return "press:" + head;
+        }
+        if (headMax(l, s) > 0 && x >= g[2] - 6 && x < g[2] && y >= g[1] && y < g[3]) {
+            return y < (g[1] + g[3]) / 2.0 ? "up" : "down";
+        }
+        return null;
     }
 
-    /** The Hull tab's Rename (or Save) button, on her name's line. */
-    static int[] renameButton(CreationView.Layout l) {
-        int[] box = content(l);
-        return new int[] {box[2] - 64, box[1] - 2, box[2] - 4, box[1] + 11};
+    /** The carving the Figurehead part shows large: the one chosen, else the one on her bow, else the group's first (-1: none). */
+    static int headShown(State s) {
+        if (s.head >= 0 && s.head < s.carvings.size()) {
+            return s.head;
+        }
+        for (int i = 0; i < s.carvings.size(); i++) {
+            if (s.carvings.get(i).id().equals(s.fitted)) {
+                return i;
+            }
+        }
+        List<Integer> shown = shownCarvings(s);
+        return shown.isEmpty() ? -1 : shown.get(0);
     }
 
-    /** The Paint tab: the groups' list width, a row's height, the picker's left and its colour square's side. */
+    static int[] headButton(int[] d) {
+        return new int[] {d[2] - 70, d[3] - 18, d[2] - 4, d[3] - 4};
+    }
+
+    static String atShape(CreationView.Layout l, State s, double x, double y) {
+        int rows = shapeRows(l);
+        boolean scrolls = s.shapes.size() > rows;
+        s.shapeScroll = Math.max(0, Math.min(Math.max(0, s.shapes.size() - rows), s.shapeScroll));
+        for (int r = 0; r < rows && s.shapeScroll + r < s.shapes.size(); r++) {
+            int i = s.shapeScroll + r;
+            int[] row = shapeRow(l, r, scrolls);
+            if (!s.shapes.get(i).worn() && CreationView.inside(shapeButton(row), x, y)) {
+                return "reshape:" + i;
+            }
+            if (CreationView.inside(row, x, y)) {
+                return "shape:" + i;
+            }
+        }
+        int[] box = styleBox(l);
+        if (scrolls && x >= box[2] - 6 && x < box[2] && y >= box[1] + 24) {
+            return y < (box[1] + 24 + box[3]) / 2.0 ? "up" : "down";
+        }
+        return null;
+    }
+
+
+    /** A tab, a choice or a scroll applied here (true: handled); the screen sends the rest to the server. */
+    public static boolean click(CreationView.Layout l, State s, String what) {
+        if (what == null) {
+            return false;
+        }
+        if (what.startsWith("tab:")) {
+            s.tab = Integer.parseInt(what.substring(4));
+            return true;
+        }
+        if (what.equals("queue")) {
+            s.tab = WORKSHOP;
+            return true;
+        }
+        if (what.startsWith("style:")) {
+            s.style = Integer.parseInt(what.substring(6));
+            return true;
+        }
+        if (what.startsWith("slot:")) {
+            s.slot = Integer.parseInt(what.substring(5));
+            return true;
+        }
+        if (what.startsWith("shelf:")) {
+            openShelf(s, Integer.parseInt(what.substring(6)));
+            return true;
+        }
+        if (what.startsWith("pick:")) {
+            s.pick = what.substring(5);
+            return true;
+        }
+        if (what.startsWith("kind:")) {
+            // the Figurehead part's group, a step either way
+            int n = Math.max(1, s.carvingGroups.size());
+            s.carvingGroup = what.endsWith("prev") ? (s.carvingGroup + n - 1) % n : (s.carvingGroup + 1) % n;
+            s.carvingScroll = 0;
+            s.head = -1;
+            return true;
+        }
+        if (what.startsWith("shape:")) {
+            // 5.5.4: a hull shape clicked is tried on her (clicked again: her own again)
+            int i = Integer.parseInt(what.substring(6));
+            s.shapeTrial = s.shapeTrial == i ? -1 : i;
+            return true;
+        }
+        if (what.startsWith("head:")) {
+            // a carving clicked is shown large and tried on her (clicked again: no longer tried)
+            int i = Integer.parseInt(what.substring(5));
+            if (i >= 0 && i < s.carvings.size()) {
+                String id = s.carvings.get(i).id();
+                s.trial = id.equals(s.trial) ? null : id;
+                s.head = i;
+            }
+            return true;
+        }
+        if (what.equals("up") || what.equals("down")) {
+            scroll(l, s, what.equals("up") ? -1 : 1);
+            return true;
+        }
+        return false;
+    }
+
+    /** The list the tab shows scrolled {@code by} rows. */
+    static void scroll(CreationView.Layout l, State s, int by) {
+        int max = maxScroll(l, s);
+        if (s.tab == FITTINGS) {
+            s.scroll = Math.max(0, Math.min(max, s.scroll + by));
+        } else if (s.tab == WORKSHOP) {
+            s.gridScroll = Math.max(0, Math.min(max, s.gridScroll + by));
+        } else if (s.tab == STYLE) {
+            switch (s.style) {
+                case LOOK -> s.lookScroll = Math.max(0, Math.min(max, s.lookScroll + by));
+                case FIGUREHEAD -> s.carvingScroll = Math.max(0, Math.min(max, s.carvingScroll + by));
+                case SHAPE -> s.shapeScroll = Math.max(0, Math.min(max, s.shapeScroll + by));
+                case PAINT -> s.groupScroll = Math.max(0, Math.min(max, s.groupScroll + by));
+                default -> {
+                }
+            }
+        }
+    }
+
+    /** The mouse wheel at (x, y): the Workshop's rail when over it, else the list the tab shows. */
+    public static void wheel(CreationView.Layout full, State s, double delta, double x, double y) {
+        CreationView.Layout l = frame(full, s);
+        int by = delta > 0 ? -1 : 1;
+        if (s.tab == WORKSHOP && CreationView.inside(rail(l, s), x, y)) {
+            s.railScroll = Math.max(0, Math.min(railMax(l, s), s.railScroll + by));
+            return;
+        }
+        scroll(full, s, by);
+    }
+
+    public static void wheel(CreationView.Layout full, State s, double delta) {
+        scroll(full, s, delta > 0 ? -1 : 1);
+    }
+
+    /** Whether her figurehead and hull shape tried on her are shown now (the Style tab's parts open). */
+    public static boolean figureheadOpen(State s) {
+        return s.tab == STYLE && s.style == FIGUREHEAD;
+    }
+
+    public static boolean shapeOpen(State s) {
+        return s.tab == STYLE && s.style == SHAPE;
+    }
+
+
     static final int GROUP_ROW = 14;
-
+    static final String[] TOOL_NAMES = {"Brush", "Big", "Fill", "Mirror", "Undo", "Redo", "Clear"};
+    static final String[] TOOLS = {"brush", "big", "fill", "mirror", "undo", "redo", "clear"};
     static int listWidth(CreationView.Layout l) {
-        int[] box = content(l);
+        int[] box = styleBox(l);
         return Math.min(130, (box[2] - box[0]) / 2 - 4);
     }
 
     static int groupRows(CreationView.Layout l) {
-        int[] box = content(l);
+        int[] box = styleBox(l);
         return Math.max(1, (box[3] - box[1]) / GROUP_ROW);
     }
 
     static int[] sv(CreationView.Layout l) {
-        int[] box = content(l);
+        int[] box = styleBox(l);
         int x = box[0] + listWidth(l) + 8;
-        int side = Math.max(24, Math.min(Math.min(80, box[3] - box[1] - 44), box[2] - x - 18));
+        int side = Math.max(24, Math.min(Math.min(120, box[3] - box[1] - 52), box[2] - x - 18));
         return new int[] {x, box[1], x + side, box[1] + side};
     }
 
@@ -593,7 +1188,7 @@ public final class ShipyardView {
     }
 
     static String atPaint(CreationView.Layout l, State s, double x, double y) {
-        int[] box = content(l);
+        int[] box = styleBox(l);
         int lw = listWidth(l);
         for (int r = 0; r < groupRows(l) && s.groupScroll + r < s.groupNames.size(); r++) {
             if (CreationView.inside(new int[] {box[0], box[1] + r * GROUP_ROW, box[0] + lw, box[1] + (r + 1) * GROUP_ROW - 1}, x, y)) {
@@ -624,22 +1219,22 @@ public final class ShipyardView {
     }
 
     /** The flag canvas: its cells' side (pixels) and its box. */
-    static int cell(CreationView.Layout l) {
-        int[] box = content(l);
+    static int flagCell(CreationView.Layout l) {
+        int[] box = styleBox(l);
         return Math.max(3, Math.min((box[2] - box[0]) / com.hexhaki.piece.fleet.ShipLook.FLAG_W,
             (box[3] - box[1] - 36) / com.hexhaki.piece.fleet.ShipLook.FLAG_H));
     }
 
     static int[] canvas(CreationView.Layout l) {
-        int[] box = content(l);
-        int c = cell(l);
+        int[] box = styleBox(l);
+        int c = flagCell(l);
         int w = c * com.hexhaki.piece.fleet.ShipLook.FLAG_W;
         int x = (box[0] + box[2]) / 2 - w / 2;
         return new int[] {x, box[1], x + w, box[1] + c * com.hexhaki.piece.fleet.ShipLook.FLAG_H};
     }
 
     static int[] swatch(CreationView.Layout l, int i) {
-        int[] box = content(l);
+        int[] box = styleBox(l);
         int[] cv = canvas(l);
         int n = com.hexhaki.piece.fleet.ShipLook.PALETTE.length + 1;
         int step = Math.min(14, (box[2] - box[0]) / n);
@@ -647,11 +1242,8 @@ public final class ShipyardView {
         return new int[] {x, cv[3] + 4, x + step - 2, cv[3] + 4 + step - 2};
     }
 
-    static final String[] TOOLS = {"brush", "big", "fill", "mirror", "undo", "redo", "clear"};
-    static final String[] TOOL_NAMES = {"Brush", "Big", "Fill", "Mirror", "Undo", "Redo", "Clear"};
-
     static int[] toolButton(CreationView.Layout l, int i) {
-        int[] box = content(l);
+        int[] box = styleBox(l);
         int[] sw = swatch(l, 0);
         int gap = 3;
         int w = (box[2] - box[0] - gap * (TOOLS.length - 1)) / TOOLS.length;
@@ -661,7 +1253,7 @@ public final class ShipyardView {
 
     /** 5.5.5: the Flag tab's crew row (under the tools): Fly the crew's banner, Make it the crew's banner. */
     static int[] crewButton(CreationView.Layout l, int i) {
-        int[] box = content(l);
+        int[] box = styleBox(l);
         int[] tb = toolButton(l, 0);
         int half = (box[0] + box[2]) / 2;
         return i == 0 ? new int[] {box[0], tb[3] + 4, half - 2, tb[3] + 18} : new int[] {half + 2, tb[3] + 4, box[2], tb[3] + 18};
@@ -683,7 +1275,7 @@ public final class ShipyardView {
         }
         int[] cv = canvas(l);
         if (CreationView.inside(cv, x, y)) {
-            int c = cell(l);
+            int c = flagCell(l);
             int cx = Math.min(com.hexhaki.piece.fleet.ShipLook.FLAG_W - 1, (int) ((x - cv[0]) / c));
             int cy = Math.min(com.hexhaki.piece.fleet.ShipLook.FLAG_H - 1, (int) ((y - cv[1]) / c));
             return "cell:" + cx + ":" + cy;
@@ -736,7 +1328,7 @@ public final class ShipyardView {
         if (!CreationView.inside(cv, x, y)) {
             return;
         }
-        int c = cell(l);
+        int c = flagCell(l);
         int cx = Math.min(com.hexhaki.piece.fleet.ShipLook.FLAG_W - 1, (int) ((x - cv[0]) / c));
         int cy = Math.min(com.hexhaki.piece.fleet.ShipLook.FLAG_H - 1, (int) ((y - cv[1]) / c));
         com.hexhaki.piece.fleet.ShipLook.brush(s.flag, cx, cy, s.tool == BIG ? 2 : 1, s.mirror, s.colour);
@@ -763,7 +1355,7 @@ public final class ShipyardView {
         if (!what.equals("hex")) {
             s.hexEdit = false;
         }
-        if (what.startsWith("tab:")) {
+        if (what.startsWith("tab:") || what.startsWith("style:")) {
             s.nameText = null;
         }
         if (what.startsWith("group:")) {
@@ -867,7 +1459,7 @@ public final class ShipyardView {
         l = frame(l, s);
         if ("sv".equals(s.dragging) || "hue".equals(s.dragging)) {
             pick(l, s, s.dragging, x, y);
-        } else if ("cell".equals(s.dragging) && s.tab == FLAG) {
+        } else if ("cell".equals(s.dragging) && s.tab == STYLE && s.style == FLAG) {
             stroke(l, s, x, y);
         }
     }
@@ -926,22 +1518,11 @@ public final class ShipyardView {
             }
             return back || enter || escape ? "" : null;
         }
-        if (ctrl && s.tab == FLAG && (key == 90 || key == 89)) {
+        if (ctrl && s.tab == STYLE && s.style == FLAG && (key == 90 || key == 89)) {
             click(CreationView.Layout.of(1, 1), s, key == 90 ? "tool:undo" : "tool:redo", 0, 0);
             return "";
         }
         return null;
-    }
-
-    /** The mouse wheel: the Paint tab's list, else the Fittings list. */
-    public static void wheel(CreationView.Layout l, State s, double delta) {
-        l = frame(l, s);
-        if (s.tab == PAINT) {
-            int max = Math.max(0, s.groupNames.size() - groupRows(l));
-            s.groupScroll = Math.max(0, Math.min(max, s.groupScroll + (delta > 0 ? -1 : 1)));
-        } else {
-            click(l, s, delta > 0 ? "up" : "down");
-        }
     }
 
     /** Each flag cell's cloth colour as built (the mean of its 3 x 3 pixels of the ensign), ARGB. */
@@ -960,172 +1541,730 @@ public final class ShipyardView {
         return out;
     }
 
-    /** Room for the Hull tab's line on what a trade-up keeps (not on a small screen: GUI scale 3 at 720p). */
-    static boolean tall(CreationView.Layout l) {
-        int[] box = content(l);
-        return box[3] - box[1] >= 150;
-    }
-
-    static int[] upgradeButton(CreationView.Layout l) {
-        int[] box = content(l);
-        return new int[] {box[2] - 104, box[1] + 16 + MEND_ROW, box[2] - 4, box[1] + 32 + MEND_ROW};
-    }
-
-    /** 5.4.1: the Hull tab's mending row (under her name), and how far it moves the trade-up and the rigs down. */
-    static final int MEND_ROW = 18;
-
-    static int[] mendButton(CreationView.Layout l) {
-        int[] box = content(l);
-        return new int[] {box[2] - 104, box[1] + 15, box[2] - 4, box[1] + 29};
-    }
-
-    /** The rig rows: under the trade-up, below a rule. */
-    static int[] rigRow(CreationView.Layout l, int i) {
-        int[] box = content(l);
-        int top = box[1] + (tall(l) ? 58 : 46) + MEND_ROW;
-        return new int[] {box[0], top + i * ROW, box[2], top + (i + 1) * ROW - 2};
-    }
-
-    /** A tab or a scroll applied here (true: handled); the screen sends the rest. */
-    public static boolean click(CreationView.Layout l, State s, String what) {
-        if (what == null) {
-            return false;
-        }
-        if (what.startsWith("tab:")) {
-            s.tab = Integer.parseInt(what.substring(4));
-            return true;
-        }
-        if (what.startsWith("kind:")) {
-            int n = Math.max(1, kinds(s).size());
-            String k = what.substring(5);
-            int now = kindOf(s);
-            int kind = k.equals("prev") ? (now + n - 1) % n : k.equals("next") ? (now + 1) % n : Integer.parseInt(k);
-            if (s.tab == FIGUREHEAD) {
-                s.carvingGroup = kind;
-                s.carvingScroll = 0;
-            } else {
-                s.kind = kind;
-                s.furnitureScroll = 0;
-            }
-            return true;
-        }
-        if (what.startsWith("shape:")) {
-            // 5.5.4: a hull shape clicked is tried on her (clicked again: her own again)
-            int i = Integer.parseInt(what.substring(6));
-            s.shapeTrial = s.shapeTrial == i ? -1 : i;
-            return true;
-        }
-        if (what.startsWith("carving:")) {
-            // 5.2.6: a carving clicked is tried on her (clicked again: no longer)
-            int i = Integer.parseInt(what.substring(8));
-            if (i >= 0 && i < s.carvings.size()) {
-                String id = s.carvings.get(i).id();
-                s.trial = id.equals(s.trial) ? null : id;
-            }
-            return true;
-        }
-        if (what.equals("up")) {
-            if (s.tab == SHAPE) {
-                s.shapeScroll = Math.max(0, s.shapeScroll - 1);
-                return true;
-            }
-            if (s.tab == FURNITURE) {
-                s.furnitureScroll = Math.max(0, s.furnitureScroll - 1);
-                return true;
-            }
-            if (s.tab == FIGUREHEAD) {
-                s.carvingScroll = Math.max(0, s.carvingScroll - 1);
-                return true;
-            }
-            if (s.tab == 2) {
-                s.lookScroll = Math.max(0, s.lookScroll - 1);
-            } else {
-                s.scroll = Math.max(0, s.scroll - 1);
-            }
-            return true;
-        }
-        if (what.equals("down")) {
-            if (s.tab == SHAPE) {
-                s.shapeScroll = Math.min(maxScroll(l, s), s.shapeScroll + 1);
-                return true;
-            }
-            if (s.tab == FURNITURE) {
-                s.furnitureScroll = Math.min(maxScroll(l, s), s.furnitureScroll + 1);
-                return true;
-            }
-            if (s.tab == FIGUREHEAD) {
-                s.carvingScroll = Math.min(maxScroll(l, s), s.carvingScroll + 1);
-                return true;
-            }
-            if (s.tab == 2) {
-                s.lookScroll = Math.min(maxScroll(l, s), s.lookScroll + 1);
-            } else {
-                s.scroll = Math.min(maxScroll(l, s), s.scroll + 1);
-            }
-            return true;
-        }
-        return false;
-    }
-
-    // ------------------------------------------------------------------------------------------------------------ drawing
+    // ---------------------------------------------------------------------------------------------------------- drawing
 
     public static void draw(UiCanvas c, CreationView.Layout full, State s, String hover, double time) {
         s.time = time;
         CreationView.Layout l = frame(full, s);
-        if (s.tab < PAINT || s.tab == FURNITURE) {
-            int horizon = l.height() * 2 / 3;
-            PirateUi.sky(c, 0, 0, l.width(), horizon, time);
-            PirateUi.sea(c, 0, horizon, l.width(), l.height(), time, PirateUi.SEA_TOP, PirateUi.SEA_LOW, PirateUi.CREST);
+        if (s.tab != STYLE) {
+            DeckUi.scrim(c, 0, 0, full.width(), full.height());
         }
-        // (Paint and Flag: no backdrop; the world, her ship wearing the colours tried, shows beside the docked menu)
-        c.bigCentered("SHIPWRIGHT", (l.x0() + l.x1()) / 2, Math.max(4, l.y0() - 24), PirateUi.GOLD, true, 2.0F);
-        PirateUi.parchment(c, l.x0(), l.y0(), l.x1(), l.y1());
-        int cx = (l.x0() + l.x1()) / 2;
-        c.bigCentered(c.fit(s.name, (int) ((l.x1() - l.x0() - 20) / 1.35F)), cx, l.y0() + 8, PirateUi.INK, false, 1.35F);
-        String sub = (s.shipName.isEmpty() ? "" : s.hull + " - ") + tierName(s.tier) + " - " + ("marine".equals(s.side) ? "Marine" : "Pirate")
-            + " - hull " + Math.round(s.health * 100) + "%";
-        c.centered(c.fit(sub, l.x1() - l.x0() - 20), cx, l.y0() + 21, PirateUi.INK_SOFT, false);
-        measureTabs(c, l, s);
+        // (the Style tab: the world beside the menu left as it is, her ship wearing what is tried)
+        DeckUi.panel(c, l.x0(), l.y0(), l.x1(), l.y1());
+        header(c, l, s, hover);
         for (int i = 0; i < TABS.length; i++) {
-            int[] t = tab(l, s, i);
-            String label = c.fit(s.tabLabels[i], t[2] - t[0] - 4);
-            PirateUi.ropeButton(c, t[0], t[1], t[2], t[3], label, ("tab:" + i).equals(hover) || s.tab == i, true);
+            DeckUi.tab(c, tab(c::width, l, i), TABS[i], s.tab == i, ("tab:" + i).equals(hover));
         }
-        if (s.tab == 0) {
-            fittings(c, l, s, hover);
-        } else if (s.tab == 1) {
-            hull(c, l, s, hover);
-        } else if (s.tab == 2) {
-            look(c, l, s, hover);
-        } else if (s.tab == PAINT) {
-            paint(c, l, s, hover);
-        } else if (s.tab == FURNITURE) {
-            furniture(c, l, s, hover);
-        } else if (s.tab == FIGUREHEAD) {
-            figureheads(c, l, s, hover);
-        } else if (s.tab == SHAPE) {
-            shapes(c, l, s, hover);
-        } else {
-            flag(c, l, s, hover);
+        DeckUi.rule(c, l.x0() + 1, l.y0() + HEAD + TABS_H + 1, l.x1() - 1);
+        if (s.tab != WORKSHOP && !s.jobs.isEmpty()) {
+            queueChip(c, l, s, "queue".equals(hover));
         }
-        int[] close = close(l);
-        PirateUi.ropeButton(c, close[0], close[1], close[2], close[3], "Done", "close".equals(hover), true);
-        if (s.changed) {
-            // her look tried on her, not yet hers: Apply keeps it, Revert (or Done) drops it
-            int[] a = applyButton(l);
-            int[] r = revertButton(l);
-            PirateUi.ropeButton(c, a[0], a[1], a[2], a[3], "Apply", "apply".equals(hover), true);
-            PirateUi.ropeButton(c, r[0], r[1], r[2], r[3], "Revert", "revert".equals(hover), true);
+        switch (s.tab) {
+            case SHIP -> ship(c, l, s, hover);
+            case FITTINGS -> fittings(c, l, s, hover);
+            case WORKSHOP -> workshop(c, l, s, hover);
+            default -> style(c, l, s, hover);
+        }
+        DeckUi.closeButton(c, close(l), "close".equals(hover));
+        foot(c, l, s, hover);
+    }
+
+    /** The header: her name large, what she is under it, her hull's bar on the right. */
+    static void header(UiCanvas c, CreationView.Layout l, State s, String hover) {
+        DeckUi.header(c, l.x0(), l.y0(), l.x1(), l.y0() + HEAD);
+        int hullW = Math.min(84, (l.x1() - l.x0()) / 4);
+        int hx1 = l.x1() - 24;
+        int hx0 = hx1 - hullW;
+        int nameRoom = hx0 - l.x0() - 22;
+        c.bigText(c.fit(s.name, (int) (nameRoom / 1.5F)), l.x0() + 10, l.y0() + 6, DeckUi.TEXT, true, 1.5F);
+        String sub = (s.shipName.isEmpty() ? "" : s.hull + "  \u00b7  ") + tierName(s.tier) + "  \u00b7  "
+            + ("marine".equals(s.side) ? "Marine" : "Pirate");
+        c.text(c.fit(sub, nameRoom), l.x0() + 10, l.y0() + 20, DeckUi.DIM, false);
+        int pct = Math.round(Math.max(0.0F, Math.min(1.0F, s.health)) * 100.0F);
+        c.text("HULL", hx0, l.y0() + 8, DeckUi.BRASS_DARK, false);
+        String p = s.sinking ? "sinking" : pct + "%";
+        c.text(p, hx1 - c.width(p), l.y0() + 8, s.sinking || pct < 35 ? DeckUi.RED : DeckUi.TEXT, false);
+        DeckUi.healthBar(c, hx0, l.y0() + 18, hx1, l.y0() + 23, s.health);
+    }
+
+    /** The tabs' line's right end: the piece worked on, its bar and its time (pressed: the Workshop). */
+    static void queueChip(UiCanvas c, CreationView.Layout l, State s, boolean hover) {
+        com.hexhaki.piece.fleet.Workshop.Job job = s.jobs.get(0);
+        int[] b = queueChip(l);
+        if (hover) {
+            c.fill(b[0] - 2, b[1] - 1, b[2] + 1, b[3] + 1, DeckUi.CARD_HOVER);
+        }
+        c.item(com.hexhaki.piece.fleet.Workshop.item(job.kind(), job.id()), b[0], b[1] - 1, 12);
+        String clock = com.hexhaki.piece.fleet.Workshop.clock(job.left()) + (s.jobs.size() > 1 ? " +" + (s.jobs.size() - 1) : "");
+        int cw = c.width(clock);
+        c.text(clock, b[2] - cw, b[1] + 2, hover ? DeckUi.BRASS_LIGHT : DeckUi.DIM, false);
+        DeckUi.brassBar(c, b[0] + 15, b[1] + 4, b[2] - cw - 4, b[1] + 8, job.progress());
+    }
+
+    /** The foot: Apply and Revert while a look is being tried; else a word on what the tab (or the thing under the mouse) does. */
+    static void foot(UiCanvas c, CreationView.Layout l, State s, String hover) {
+        if (s.tab == STYLE && s.changed) {
+            DeckUi.button(c, applyButton(l), "Apply", true, true, "apply".equals(hover));
+            DeckUi.button(c, revertButton(l), "Revert", false, true, "revert".equals(hover));
+            c.text(c.fit("Tried on her: Apply keeps it", revertButton(l)[0] - l.x0() - 18), l.x0() + 10, l.y1() - 15, DeckUi.DIM, false);
+            return;
+        }
+        String foot = switch (s.tab) {
+            case SHIP -> s.creative ? "Creative: nothing costs anything" : "Paid from your inventory";
+            case FITTINGS -> "Hold a finished kit aboard her and right-click the slot that glows";
+            case WORKSHOP -> workshopFoot(s, hover);
+            default -> switch (s.style) {
+                case FIGUREHEAD -> "Click a carving to try it on her bow";
+                case SHAPE -> "Click a hull to try it on her";
+                case FLAG -> "Flies on her ensign and fills her sails";
+                default -> "Try colours and fittings on her: Apply keeps them";
+            };
+        };
+        if (hover != null && hover.startsWith("cancel:")) {
+            foot = "Take it out of the workshop: its materials come back to you";
+        }
+        c.text(c.fit(foot, l.x1() - l.x0() - 20), l.x0() + 10, l.y1() - 15, DeckUi.FAINT, false);
+    }
+
+    static String workshopFoot(State s, String hover) {
+        if (!room(s)) {
+            return "The workshop is full: a piece is handed over as each is done";
+        }
+        String p = picked(s);
+        if (p != null && p.startsWith("f:")) {
+            return "Made pieces go into your pack: hold one and right-click her floor to set it";
+        }
+        return "Carvings go into your pack: fit one from the Style tab's Figurehead part";
+    }
+
+    // ---------------------------------------------------------------------------------------------------------- the Ship tab
+
+    static void ship(UiCanvas c, CreationView.Layout l, State s, String hover) {
+        int[] box = content(l, s);
+        int[] col = leftColumn(box);
+        // her name (typed here: Enter saves it, Escape leaves it)
+        DeckUi.label(c, "Her name", col[0], col[1], col[2]);
+        int[] rb = renameButton(l, s);
+        int[] field = {col[0], rb[1], rb[0] - 4, rb[3]};
+        if (s.nameText != null) {
+            DeckUi.well(c, field);
+            DeckUi.border(c, field[0], field[1], field[2], field[3], DeckUi.BRASS);
+            c.text(c.fit(s.nameText, field[2] - field[0] - 12) + ((int) (s.time * 2) % 2 == 0 ? "_" : ""), field[0] + 4, field[1] + 4,
+                DeckUi.TEXT, false);
+            DeckUi.button(c, rb, "Save", true, true, "name-save".equals(hover));
         } else {
-            String foot = s.tab == FURNITURE ? furnitureFoot(s, hover)
-                : s.tab == FIGUREHEAD ? figureheadFoot(s, hover)
-                : s.tab == SHAPE ? "Click a hull to try it on her"
-                : s.tab >= PAINT ? "Try colours on her: Apply keeps them"
-                : s.tab == 0 ? "Make a kit, then hold it aboard her: right-click the slot that glows"
-                : s.creative ? "Creative: nothing costs anything" : "Paid from your inventory";
-            c.text(c.fit(foot, close[0] - l.x0() - 22), l.x0() + 16, l.y1() - 20, PirateUi.INK_SOFT, false);
+            String said = s.shipName.isEmpty() ? "Unnamed " + s.hull : s.shipName;
+            c.text(c.fit(said, field[2] - field[0] - 4), field[0], field[1] + 4, s.shipName.isEmpty() ? DeckUi.DIM : DeckUi.TEXT, false);
+            DeckUi.button(c, rb, "Rename", false, true, "rename".equals(hover));
+        }
+        // her hull, and mending it whole at once for its planks
+        int hy = col[1] + 33;
+        DeckUi.label(c, "Hull", col[0], hy, col[2]);
+        int pct = Math.round(Math.max(0.0F, Math.min(1.0F, s.health)) * 100.0F);
+        DeckUi.healthBar(c, col[0], hy + 12, col[2], hy + 19, s.health);
+        int[] mb = mendButton(l, s);
+        if (s.mendCost.isEmpty()) {
+            c.text("Whole: " + pct + "%", col[0], mb[1] + 3, DeckUi.GREEN, false);
+        } else if (s.sinking) {
+            c.text(c.fit(pct + "%: she is past mending", mb[0] - col[0] - 6), col[0], mb[1] + 3, DeckUi.RED, false);
+            DeckUi.button(c, mb, "Mend", true, false, false);
+        } else {
+            String said = pct + "%  mend: ";
+            c.text(said, col[0], mb[1] + 3, pct < 35 ? DeckUi.RED : DeckUi.TEXT, false);
+            inline(c, s.mendCost, col[0] + c.width(said), mb[1] + 3, mb[0] - 6);
+            DeckUi.button(c, mb, "Mend", true, affordable(s, s.mendCost), "mend".equals(hover));
+        }
+        // her rig
+        int ry = rigRow(l, s, 0)[1] - 13;
+        DeckUi.label(c, "Rig", col[0], ry, col[2]);
+        for (int i = 0; i < s.rigs.size(); i++) {
+            Rig rig = s.rigs.get(i);
+            int[] row = rigRow(l, s, i);
+            if (row[3] > col[3]) {
+                break;
+            }
+            boolean over = ("rig:" + i).equals(hover);
+            DeckUi.card(c, row, rig.current(), over);
+            int[] b = rigButton(row);
+            c.text(c.fit(rig.name(), b[0] - row[0] - 10), row[0] + 6, row[1] + 3, rig.current() ? DeckUi.BRASS_LIGHT : DeckUi.TEXT, false);
+            if (rig.current()) {
+                c.text("Carried now", row[0] + 6, row[1] + 12, DeckUi.DIM, false);
+            } else {
+                if (rig.cost().isEmpty()) {
+                    c.text("Free", row[0] + 6, row[1] + 12, DeckUi.DIM, false);
+                } else {
+                    inline(c, rig.cost(), row[0] + 6, row[1] + 12, b[0] - 4);
+                }
+                DeckUi.button(c, b, "Set", false, affordable(s, rig.cost()), over);
+            }
+        }
+        // what she is
+        int by = rigRow(l, s, Math.max(1, s.rigs.size()))[1] + 2;
+        if (s.facts != null && by + 50 <= col[3]) {
+            DeckUi.label(c, "Her build", col[0], by, col[2]);
+            com.hexhaki.piece.fleet.Shipyard.Facts f = s.facts;
+            String[][] rows = {{"Hull", f.length() + " \u00d7 " + f.beam() + " blocks"}, {"Seats", String.valueOf(f.seats())},
+                {"Gun mounts", String.valueOf(f.mounts())}, {"Rooms", f.floors() + (f.floors() == 1 ? " floor, " : " floors, ") + f.squares() + " squares"},
+                {"Sails", f.sails()}, {"Handling", f.handling()}};
+            int yy = by + 12;
+            for (String[] row : rows) {
+                if (row[0].equals("Seats") && f.seats() == 0) {
+                    continue;
+                }
+                if (yy + 9 > col[3]) {
+                    break;
+                }
+                c.text(row[0], col[0], yy, DeckUi.DIM, false);
+                c.text(c.fit(row[1], col[2] - col[0] - 64), col[0] + 64, yy, DeckUi.TEXT, false);
+                yy += 10;
+            }
+        }
+        // trading her up
+        int[] right = rightColumn(box);
+        DeckUi.label(c, "Trade up", right[0], right[1], right[2]);
+        int[] card = tradeCard(l, s);
+        DeckUi.card(c, card, false, false);
+        int x = card[0] + 7;
+        int w = card[2] - card[0] - 14;
+        if (s.next == null) {
+            c.text("She is the biggest hull", x, card[1] + 8, DeckUi.TEXT, false);
+            c.text("of her line.", x, card[1] + 18, DeckUi.TEXT, false);
+            c.wrap("Fit her out, furnish her and make her look her own from the other tabs.", x, card[1] + 34, w, DeckUi.DIM, 10, 4);
+            return;
+        }
+        c.text("Next in her line", x, card[1] + 6, DeckUi.DIM, false);
+        c.bigText(c.fit(s.next, (int) (w / 1.25F)), x, card[1] + 17, DeckUi.BRASS_LIGHT, false, 1.25F);
+        int[] ub = upgradeButton(l, s);
+        int y = card[1] + 32;
+        if (s.nextBlocked != null) {
+            y = c.wrap(s.nextBlocked, x, y, w, DeckUi.RED, 10, 2) + 2;
+        }
+        y = materials(c, s.nextCost, x, y, card[2] - 7, ub[1] - 14);
+        if (s.facts != null && s.nextFacts != null && y + 48 <= ub[1] - 4) {
+            // what trading up gains: her numbers and the new hull's
+            y += 4;
+            DeckUi.rule(c, x, y, card[2] - 7);
+            y += 5;
+            com.hexhaki.piece.fleet.Shipyard.Facts a = s.facts;
+            com.hexhaki.piece.fleet.Shipyard.Facts b = s.nextFacts;
+            int[][] nums = {{a.length(), b.length()}, {a.seats(), b.seats()}, {a.mounts(), b.mounts()}, {a.squares(), b.squares()}};
+            String[] names = {"Length", "Seats", "Gun mounts", "Squares"};
+            for (int k = 0; k < nums.length && y + 9 <= ub[1] - 4; k++) {
+                if (nums[k][0] == 0 && nums[k][1] == 0) {
+                    continue;
+                }
+                c.text(names[k], x, y, DeckUi.DIM, false);
+                String to = String.valueOf(nums[k][1]);
+                String from = nums[k][0] + "  \u2192  ";
+                int tw = c.width(to);
+                c.text(to, card[2] - 7 - tw, y, nums[k][1] > nums[k][0] ? DeckUi.GREEN : DeckUi.TEXT, false);
+                c.text(from, card[2] - 7 - tw - c.width(from), y, DeckUi.DIM, false);
+                y += 10;
+            }
+        }
+        if (y + 22 <= ub[1] - 4) {
+            c.wrap("Her fittings move with her where the new hull has them; the rest come back to you in part.", x, y + 3, w,
+                DeckUi.FAINT, 10, Math.max(1, (ub[1] - 4 - y - 3) / 10));
+        }
+        DeckUi.button(c, ub, "Trade up", true, s.nextBlocked == null && affordable(s, s.nextCost), "upgrade".equals(hover));
+    }
+
+    /** A cost on one line, each part red when one has too little of it, cut short with "..." where it does not fit. */
+    static void inline(UiCanvas c, List<Cost> cost, int x, int y, int maxX) {
+        int at = x;
+        for (int i = 0; i < cost.size(); i++) {
+            Cost part = cost.get(i);
+            String text = part.text() + (i + 1 < cost.size() ? "," : "");
+            int w = c.width(text);
+            int colour = part.enough() ? DeckUi.DIM : DeckUi.RED;
+            if (at + w > maxX) {
+                if (maxX - at >= c.width("4 a...")) {
+                    c.text(c.fit(part.text(), maxX - at), at, y, colour, false);
+                }
+                break;
+            }
+            c.text(text, at, y, colour, false);
+            at += w + 4;
         }
     }
+
+    /**
+     * What a piece takes, a line a material: its icon, its name, and how much one has of what it takes on the right (green when one
+     * has enough, red when not), from {@code y} down to {@code maxY}. Returns the y under the last line.
+     */
+    static int materials(UiCanvas c, List<Cost> cost, int x, int y, int x1, int maxY) {
+        for (int i = 0; i < cost.size(); i++) {
+            Cost part = cost.get(i);
+            if (y + 10 > maxY) {
+                if (i < cost.size()) {
+                    c.text("and " + (cost.size() - i) + " more", x, y - 1, DeckUi.FAINT, false);
+                }
+                return y + 10;
+            }
+            String count = part.material().isEmpty() ? "" : Math.min(999, part.have()) + "/" + part.need();
+            int cw = c.width(count);
+            if (!part.material().isEmpty()) {
+                c.item(DeckUi.materialIcon(part.material()), x, y, 9);
+            }
+            String name = part.material().isEmpty() ? part.text() : capital(part.text().substring(part.text().indexOf(' ') + 1));
+            int nx = x + (part.material().isEmpty() ? 0 : 12);
+            c.text(c.fit(name, x1 - nx - cw - 4), nx, y + 1, DeckUi.TEXT, false);
+            c.text(count, x1 - cw, y + 1, part.enough() ? DeckUi.GREEN : DeckUi.RED, false);
+            y += 11;
+        }
+        return y;
+    }
+
+    static String capital(String text) {
+        return text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
+    }
+
+    // ---------------------------------------------------------------------------------------------------------- the Fittings tab
+
+    static void fittings(UiCanvas c, CreationView.Layout l, State s, String hover) {
+        int[] area = slotArea(l, s);
+        int[] d = detail(l, s);
+        queue(c, l, s, hover);
+        if (s.slots.isEmpty()) {
+            c.centered("She has no slots to fit.", (area[0] + area[2]) / 2, area[1] + 24, DeckUi.DIM, false);
+            c.centered("Furnish her from the Workshop.", (area[0] + area[2]) / 2, area[1] + 36, DeckUi.FAINT, false);
+            DeckUi.card(c, d, false, false);
+            return;
+        }
+        s.slot = Math.max(0, Math.min(s.slots.size() - 1, s.slot));
+        int cols = slotColumns(area);
+        int max = maxScroll(l, s);
+        s.scroll = Math.max(0, Math.min(max, s.scroll));
+        for (int k = 0; k < cols * slotRows(area); k++) {
+            int i = s.scroll * cols + k;
+            if (i >= s.slots.size()) {
+                break;
+            }
+            Slot slot = s.slots.get(i);
+            int[] t = slotTile(area, k);
+            boolean over = ("slot:" + i).equals(hover);
+            DeckUi.card(c, t, i == s.slot, over);
+            c.item(kitIcon(slot.kind()), (t[0] + t[2]) / 2 - 10, t[1] + 5, 20);
+            c.centered(c.fit(place(c, slot.place(), t[2] - t[0] - 4), t[2] - t[0] - 4), (t[0] + t[2]) / 2, t[1] + 28,
+                i == s.slot ? DeckUi.TEXT : DeckUi.DIM, false);
+            c.centered(slot.fitted() ? "fitted" : "empty", (t[0] + t[2]) / 2, t[1] + 37, slot.fitted() ? DeckUi.GREEN : DeckUi.FAINT, false);
+        }
+        if (max > 0) {
+            DeckUi.scrollbar(c, area[2] - 4, area[1], area[3], slotRows(area), (s.slots.size() + cols - 1) / cols, s.scroll, max);
+        }
+        // the slot chosen, large
+        Slot slot = s.slots.get(s.slot);
+        DeckUi.card(c, d, false, false);
+        int[] disp = display(d, 22 + 24 + (slot.fitted() ? 30 : Math.min(4, slot.cost().size()) * 11 + 12));
+        DeckUi.display(c, disp, kitIcon(slot.kind()));
+        int x = d[0] + 7;
+        int y = disp[3] + 5;
+        c.text(c.fit(slot.kind(), d[2] - x - 6), x, y, DeckUi.TEXT, false);
+        c.text(c.fit(slot.place(), d[2] - x - 6), x, y + 10, DeckUi.DIM, false);
+        int[] b = detailButton(d);
+        String key = (slot.fitted() ? "remove:" : "fit:") + s.slot;
+        if (slot.fitted()) {
+            c.text("Fitted", x, y + 24, DeckUi.GREEN, false);
+            c.wrap("Taken off, its kit comes back to you.", x, y + 36, d[2] - x - 6, DeckUi.FAINT, 10, Math.max(1, (b[1] - y - 40) / 10));
+            DeckUi.button(c, b, "Remove", false, true, key.equals(hover));
+        } else {
+            int my = materials(c, slot.cost(), x, y + 24, d[2] - 7, b[1] - 2);
+            int ticks = com.hexhaki.piece.fleet.Workshop.ticks(com.hexhaki.piece.fleet.Workshop.KIT, parts(slot.cost()));
+            if (my + 10 <= b[1] - 2) {
+                c.text("Takes " + com.hexhaki.piece.fleet.Workshop.clock(ticks), x, b[1] - 12, DeckUi.FAINT, false);
+            }
+            boolean can = affordable(s, slot.cost()) && room(s);
+            DeckUi.button(c, b, room(s) ? "Make kit" : "Workshop full", true, can, key.equals(hover));
+        }
+    }
+
+    /** A slot's place in {@code room} pixels: the full words, or the sailor's short form ("Stbd 1") on a narrow tile. */
+    static String place(UiCanvas c, String place, int room) {
+        if (c.width(place) <= room) {
+            return place;
+        }
+        return place.replace("Starboard", "Stbd").replace("Forward", "Fwd");
+    }
+
+    /** A slot's kit's icon, by the words its kind is shown in ("Deck cannon" -> hexhaki:deck_cannon_kit). */
+    static String kitIcon(String kindName) {
+        String k = kindName.toLowerCase(java.util.Locale.ROOT);
+        return "hexhaki:" + (k.contains("turret") ? "triple_turret_kit" : k.contains("berth") ? "berth_kit" : k.contains("chest")
+            ? "cargo_chest_kit" : "deck_cannon_kit");
+    }
+
+    /** A cost read back into parts (for the workshop's time). */
+    static List<com.hexhaki.piece.fleet.Shipwright.Part> parts(List<Cost> cost) {
+        List<com.hexhaki.piece.fleet.Shipwright.Part> out = new ArrayList<>();
+        for (Cost part : cost) {
+            out.add(new com.hexhaki.piece.fleet.Shipwright.Part(part.material(), part.need()));
+        }
+        return out;
+    }
+
+    // ---------------------------------------------------------------------------------------------------------- the queue
+
+    /** The workshop's queue at the foot of the tab: five places, each piece with its icon, its name and its bar. */
+    static void queue(UiCanvas c, CreationView.Layout l, State s, String hover) {
+        int[] strip = queueStrip(l, s);
+        DeckUi.rule(c, strip[0], strip[1] - 4, strip[2]);
+        c.text("WORKSHOP", strip[0], strip[1] + 5, DeckUi.BRASS_DARK, false);
+        String count = s.jobs.size() + " of " + com.hexhaki.piece.fleet.Workshop.MOST;
+        c.text(count, strip[0], strip[1] + 16, s.jobs.size() >= com.hexhaki.piece.fleet.Workshop.MOST ? DeckUi.RED : DeckUi.FAINT, false);
+        for (int i = 0; i < com.hexhaki.piece.fleet.Workshop.MOST; i++) {
+            int[] slot = queueSlot(strip, i);
+            if (i >= s.jobs.size()) {
+                // an empty place: a faint dashed outline
+                for (int x = slot[0]; x < slot[2]; x += 4) {
+                    c.fill(x, slot[1], Math.min(slot[2], x + 2), slot[1] + 1, DeckUi.RULE);
+                    c.fill(x, slot[3] - 1, Math.min(slot[2], x + 2), slot[3], DeckUi.RULE);
+                }
+                if (i == s.jobs.size() && s.jobs.isEmpty()) {
+                    c.text(c.fit("Nothing in the works", slot[2] - slot[0] - 6), slot[0] + 4, slot[1] + 10, DeckUi.FAINT, false);
+                }
+                continue;
+            }
+            com.hexhaki.piece.fleet.Workshop.Job job = s.jobs.get(i);
+            boolean over = ("cancel:" + i).equals(hover);
+            DeckUi.card(c, slot, i == 0, over);
+            boolean narrow = slot[2] - slot[0] < 80;
+            c.item(com.hexhaki.piece.fleet.Workshop.item(job.kind(), job.id()), slot[0] + (narrow ? 3 : 4), slot[1] + (narrow ? 7 : 5),
+                narrow ? 14 : 18);
+            int tx = slot[0] + (narrow ? 20 : 26);
+            int room = slot[2] - tx - 4;
+            c.text(c.fit(com.hexhaki.piece.fleet.Workshop.shortName(job.kind(), job.id()), room - (over ? 10 : 0)), tx, slot[1] + 4,
+                DeckUi.TEXT, false);
+            if (i == 0) {
+                String clock = com.hexhaki.piece.fleet.Workshop.clock(job.left());
+                int cw = c.width(clock);
+                DeckUi.brassBar(c, tx, slot[1] + 16, slot[2] - cw - 7, slot[1] + 21, job.progress());
+                c.text(clock, slot[2] - cw - 3, slot[1] + 15, DeckUi.BRASS_LIGHT, false);
+            } else {
+                String clock = com.hexhaki.piece.fleet.Workshop.clock(job.total());
+                c.text(c.width("waits  " + clock) <= room ? "waits  " + clock : clock, tx, slot[1] + 15, DeckUi.FAINT, false);
+            }
+            if (over) {
+                int[] x = cancelBox(slot);
+                PirateUi.line(c, x[0] + 2, x[1] + 2, x[2] - 2, x[3] - 2, 1.2F, DeckUi.RED);
+                PirateUi.line(c, x[0] + 2, x[3] - 2, x[2] - 2, x[1] + 2, 1.2F, DeckUi.RED);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------- the Workshop
+
+    static void workshop(UiCanvas c, CreationView.Layout l, State s, String hover) {
+        queue(c, l, s, hover);
+        // the rail: the shelves under their headings
+        int[] r = rail(l, s);
+        List<Shelf> shelves = shelves(s);
+        shelf(s);
+        int rows = railRows(r);
+        s.railScroll = Math.max(0, Math.min(railMax(l, s), s.railScroll));
+        for (int k = 0; k < rows && s.railScroll + k < shelves.size(); k++) {
+            int i = s.railScroll + k;
+            Shelf sh = shelves.get(i);
+            int y = r[1] + 2 + k * RAIL_ROW;
+            if (sh.heading()) {
+                // a heading: open (its shelves under it) or closed (pressed, it opens), a caret before it
+                boolean openHead = sh.carvings() == s.carvingShelf;
+                boolean overHead = ("shelf:" + i).equals(hover);
+                if (overHead) {
+                    c.fill(r[0], y, r[2], y + RAIL_ROW - 1, DeckUi.CARD_HOVER);
+                }
+                int colour = openHead ? DeckUi.BRASS : overHead ? DeckUi.TEXT : DeckUi.DIM;
+                float cy = y + 6.5F;
+                if (openHead) {
+                    PirateUi.triangle(c, r[0] + 2, cy - 2, r[0] + 8, cy - 2, r[0] + 5, cy + 2, colour);
+                } else {
+                    PirateUi.triangle(c, r[0] + 3, cy - 3, r[0] + 3, cy + 3, r[0] + 7, cy, colour);
+                }
+                c.text(sh.label().toUpperCase(java.util.Locale.ROOT), r[0] + 11, y + 3, colour, false);
+                continue;
+            }
+            boolean open = i == s.shelf;
+            boolean over = ("shelf:" + i).equals(hover);
+            if (open || over) {
+                c.fill(r[0], y, r[2], y + RAIL_ROW - 1, open ? DeckUi.CARD_ON : DeckUi.CARD_HOVER);
+            }
+            if (open) {
+                c.fill(r[0], y, r[0] + 2, y + RAIL_ROW - 1, DeckUi.BRASS);
+            }
+            c.text(c.fit(sh.label(), r[2] - r[0] - 12), r[0] + 8, y + 2, open ? DeckUi.BRASS_LIGHT : over ? DeckUi.TEXT : DeckUi.DIM, false);
+        }
+        if (railMax(l, s) > 0) {
+            DeckUi.scrollbar(c, r[2] - 3, r[1], r[3], rows, shelves.size(), s.railScroll, railMax(l, s));
+        }
+        c.fill(r[2] + 3, r[1], r[2] + 4, r[3], DeckUi.RULE);
+        // the grid
+        int[] g = grid(l, s);
+        List<String> on = shelved(s);
+        String p = picked(s);
+        int cols = gridColumns(g);
+        int max = gridMax(l, s);
+        s.gridScroll = Math.max(0, Math.min(max, s.gridScroll));
+        if (on.isEmpty()) {
+            c.centered("Nothing on this shelf.", (g[0] + g[2]) / 2, g[1] + 24, DeckUi.DIM, false);
+        }
+        for (int k = 0; k < cols * gridRows(g); k++) {
+            int i = s.gridScroll * cols + k;
+            if (i >= on.size()) {
+                break;
+            }
+            String key = on.get(i);
+            int n = Integer.parseInt(key.substring(2));
+            int[] t = cell(g, k);
+            boolean over = ("pick:" + key).equals(hover);
+            if (key.startsWith("f:")) {
+                Furnish f = s.furniture.get(n);
+                DeckUi.tile(c, t, "hexhaki:" + f.id(), key.equals(p), over, affordable(s, f.cost()) && room(s), f.held() > 0 ? "" + f.held() : null);
+            } else {
+                Carve f = s.carvings.get(n);
+                DeckUi.tile(c, t, com.hexhaki.piece.fleet.Workshop.item(com.hexhaki.piece.fleet.Workshop.CARVING, f.id()), key.equals(p), over,
+                    !carveCost(f).isEmpty() && affordable(s, carveCost(f)) && room(s), f.held() > 0 ? "" + f.held() : null);
+                if (f.id().equals(s.fitted)) {
+                    c.fill(t[0] + 2, t[1] + 2, t[0] + 6, t[1] + 6, DeckUi.BRASS);
+                }
+            }
+        }
+        if (max > 0) {
+            DeckUi.scrollbar(c, g[2] - 4, g[1], g[3], gridRows(g), (on.size() + cols - 1) / cols, s.gridScroll, max);
+        }
+        // the piece chosen, large
+        int[] d = detail(l, s);
+        DeckUi.card(c, d, false, false);
+        if (p == null) {
+            return;
+        }
+        int n = Integer.parseInt(p.substring(2));
+        boolean furniture = p.startsWith("f:");
+        String item;
+        String name;
+        String kind;
+        String where;
+        int held;
+        List<Cost> cost;
+        if (furniture) {
+            Furnish f = s.furniture.get(n);
+            item = "hexhaki:" + f.id();
+            name = f.name();
+            kind = capital(f.category());
+            where = f.where();
+            held = f.held();
+            cost = f.cost();
+        } else {
+            Carve f = s.carvings.get(n);
+            item = com.hexhaki.piece.fleet.Workshop.item(com.hexhaki.piece.fleet.Workshop.CARVING, f.id());
+            name = f.name() + " Figurehead";
+            kind = f.group() + (f.colossal() ? "  \u00b7  colossal" : "");
+            where = f.id().equals(s.fitted) ? "On her bow now" : "Fits her bow";
+            held = f.held();
+            cost = carveCost(f);
+        }
+        // the words under the display: its name, its kind, where it goes (left out when the panel is short), what it takes, the time
+        boolean roomy = d[3] - d[1] - 12 - (22 + 36 + Math.min(4, cost.size()) * 11 + 12) >= 40;
+        int[] disp = display(d, 22 + (roomy ? 36 : 26) + Math.min(4, cost.size()) * 11 + 12);
+        DeckUi.display(c, disp, item);
+        if (held > 0) {
+            String note = "In your pack: " + held;
+            c.text(c.fit(note, d[2] - d[0] - 10), d[0] + 5, disp[1] + 2, DeckUi.GREEN, false);
+        }
+        int x = d[0] + 7;
+        int w = d[2] - x - 6;
+        int[] b = detailButton(d);
+        int y = roomy ? c.wrap(name, x, disp[3] + 5, w, DeckUi.TEXT, 10, 2) : disp[3] + 15;
+        if (!roomy) {
+            c.text(c.fit(name, w), x, disp[3] + 5, DeckUi.TEXT, false);
+        }
+        c.text(c.fit(kind, w), x, y, DeckUi.BRASS_DARK, false);
+        if (roomy) {
+            c.text(c.fit(where, w), x, y + 10, DeckUi.DIM, false);
+            y += 10;
+        }
+        y = materials(c, cost, x, y + 14, d[2] - 7, b[1] - (roomy ? 12 : 2));
+        int kindOf = furniture ? com.hexhaki.piece.fleet.Workshop.FURNITURE : com.hexhaki.piece.fleet.Workshop.CARVING;
+        int ticks = com.hexhaki.piece.fleet.Workshop.ticks(kindOf, parts(cost));
+        if (y + 10 <= b[1] - 2 && roomy) {
+            c.text("Takes " + com.hexhaki.piece.fleet.Workshop.clock(ticks), x, b[1] - 12, DeckUi.FAINT, false);
+        }
+        String key = (furniture ? "craft:" : "make:") + n;
+        boolean can = !cost.isEmpty() && affordable(s, cost) && room(s);
+        String label = !room(s) ? "Workshop full" : cost.isEmpty() ? "Carved up on her bow" : furniture ? "Craft" : "Carve";
+        DeckUi.button(c, b, label, true, can, key.equals(hover));
+    }
+
+    /** What carving one more of a carving takes (a colossal one with no materials of its own is carved up on her bow instead). */
+    static List<Cost> carveCost(Carve f) {
+        return f.press() == com.hexhaki.piece.fleet.Figureheads.CARVE ? f.cost() : f.carve();
+    }
+
+    // ---------------------------------------------------------------------------------------------------------- the Style tab
+
+    static void style(UiCanvas c, CreationView.Layout l, State s, String hover) {
+        for (int i = 0; i < STYLES.length; i++) {
+            int[] b = styleTab(c::width, l, i);
+            boolean open = s.style == i;
+            boolean over = ("style:" + i).equals(hover);
+            if (open) {
+                c.fill(b[0], b[1], b[2], b[3], DeckUi.CARD_ON);
+                DeckUi.border(c, b[0], b[1], b[2], b[3], DeckUi.BRASS_DARK);
+            } else if (over) {
+                c.fill(b[0], b[1], b[2], b[3], DeckUi.CARD_HOVER);
+            }
+            c.centered(STYLES[i], (b[0] + b[2]) / 2, b[1] + 3, open ? DeckUi.BRASS_LIGHT : over ? DeckUi.TEXT : DeckUi.DIM, false);
+        }
+        switch (s.style) {
+            case PAINT -> paint(c, l, s, hover);
+            case FLAG -> flag(c, l, s, hover);
+            case FIGUREHEAD -> figurehead(c, l, s, hover);
+            case SHAPE -> shapes(c, l, s, hover);
+            default -> look(c, l, s, hover);
+        }
+    }
+
+    static void look(UiCanvas c, CreationView.Layout l, State s, String hover) {
+        int[] box = styleBox(l);
+        if (s.options.isEmpty()) {
+            c.centered("Her hull has no fittings to choose between.", (box[0] + box[2]) / 2, box[1] + 20, DeckUi.DIM, false);
+            return;
+        }
+        int rows = lookRows(l);
+        int max = Math.max(0, s.options.size() - rows);
+        s.lookScroll = Math.max(0, Math.min(max, s.lookScroll));
+        for (int r = 0; r < rows && s.lookScroll + r < s.options.size(); r++) {
+            int i = s.lookScroll + r;
+            Option o = s.options.get(i);
+            int[] row = {box[0], box[1] + r * ROW, box[2] - (max > 0 ? 8 : 0), box[1] + (r + 1) * ROW - 2};
+            int[][] boxes = choiceBoxes(row, o.choices().size());
+            c.text(c.fit(o.name(), boxes[0][0] - row[0] - 6), row[0], row[1] + 7, DeckUi.TEXT, false);
+            for (int m = 0; m < boxes.length; m++) {
+                int[] b = boxes[m];
+                String key = "option:" + i + ":" + m;
+                DeckUi.card(c, b, o.chosen() == m, key.equals(hover));
+                c.centered(c.fit(o.choices().get(m), b[2] - b[0] - 4), (b[0] + b[2]) / 2, b[1] + (b[3] - b[1] - 8) / 2 + 1,
+                    o.chosen() == m ? DeckUi.BRASS_LIGHT : DeckUi.DIM, false);
+            }
+            if (r + 1 < rows && i + 1 < s.options.size()) {
+                DeckUi.rule(c, row[0], row[3] + 1, row[2]);
+            }
+        }
+        if (max > 0) {
+            DeckUi.scrollbar(c, box[2] - 4, box[1], box[3], rows, s.options.size(), s.lookScroll, max);
+        }
+    }
+
+    /** The Figurehead part: her carvings by group, each tried on her when clicked; the one shown large with its press. */
+    static void figurehead(UiCanvas c, CreationView.Layout l, State s, String hover) {
+        int[] gb = headGroup(l);
+        String group = s.carvingGroups.isEmpty() ? "All" : s.carvingGroups.get(Math.max(0, Math.min(s.carvingGroups.size() - 1, s.carvingGroup)));
+        DeckUi.well(c, gb);
+        c.centered(c.fit(group, gb[2] - gb[0] - 34), (gb[0] + gb[2]) / 2, gb[1] + 3, DeckUi.TEXT, false);
+        if (s.carvingGroups.size() > 1) {
+            for (boolean next : new boolean[] {false, true}) {
+                int[] a = headArrow(l, next);
+                boolean over = (next ? "kind:next" : "kind:prev").equals(hover);
+                float cx = (a[0] + a[2]) / 2.0F;
+                float cy = (a[1] + a[3]) / 2.0F;
+                int colour = over ? DeckUi.BRASS_LIGHT : DeckUi.DIM;
+                if (next) {
+                    PirateUi.triangle(c, cx - 2, cy - 3.5F, cx - 2, cy + 3.5F, cx + 2.5F, cy, colour);
+                } else {
+                    PirateUi.triangle(c, cx + 2, cy - 3.5F, cx + 2, cy + 3.5F, cx - 2.5F, cy, colour);
+                }
+            }
+        }
+        int[] g = headGrid(l);
+        List<Integer> shown = shownCarvings(s);
+        int cols = gridColumns(g);
+        int max = headMax(l, s);
+        s.carvingScroll = Math.max(0, Math.min(max, s.carvingScroll));
+        int head = headShown(s);
+        for (int k = 0; k < cols * gridRows(g); k++) {
+            int i = s.carvingScroll * cols + k;
+            if (i >= shown.size()) {
+                break;
+            }
+            Carve f = s.carvings.get(shown.get(i));
+            int[] t = cell(g, k);
+            DeckUi.tile(c, t, com.hexhaki.piece.fleet.Workshop.item(com.hexhaki.piece.fleet.Workshop.CARVING, f.id()), shown.get(i) == head,
+                ("head:" + shown.get(i)).equals(hover), f.held() > 0 && !f.id().equals(s.fitted), f.held() > 0 ? "" + f.held() : null);
+            if (f.id().equals(s.fitted)) {
+                c.fill(t[0] + 2, t[1] + 2, t[0] + 6, t[1] + 6, DeckUi.BRASS);
+            }
+        }
+        if (max > 0) {
+            DeckUi.scrollbar(c, g[2] - 4, g[1], g[3], gridRows(g), (shown.size() + cols - 1) / cols, s.carvingScroll, max);
+        }
+        int[] d = headDetail(l);
+        DeckUi.card(c, d, false, false);
+        if (head < 0) {
+            return;
+        }
+        Carve f = s.carvings.get(head);
+        int side = Math.max(30, Math.min(Math.min(96, (d[2] - d[0]) * 2 / 5), d[3] - d[1] - 10));
+        int[] disp = {d[0] + 5, d[1] + 5, d[0] + 5 + side, d[1] + 5 + side};
+        DeckUi.display(c, disp, com.hexhaki.piece.fleet.Workshop.item(com.hexhaki.piece.fleet.Workshop.CARVING, f.id()));
+        int x = disp[2] + 7;
+        int w = d[2] - x - 6;
+        int y = c.wrap(f.name() + " Figurehead", x, d[1] + 6, w, DeckUi.TEXT, 10, 2);
+        boolean fitted = f.id().equals(s.fitted);
+        String status = fitted ? "On her bow" : f.id().equals(s.trial) ? "Trying it on her" : f.held() > 0 ? "In your pack: " + f.held()
+            : "Not carved yet";
+        c.text(c.fit(status, w), x, y, fitted ? DeckUi.BRASS_LIGHT : f.held() > 0 ? DeckUi.GREEN : DeckUi.DIM, false);
+        int[] b = headButton(d);
+        int press = f.press();
+        if (press == com.hexhaki.piece.fleet.Figureheads.CARVE || press == com.hexhaki.piece.fleet.Figureheads.UPGRADE) {
+            inline(c, f.cost(), x, y + 11, d[2] - 6);
+        } else {
+            c.wrap(press == com.hexhaki.piece.fleet.Figureheads.FIT ? "Fits her free; hers comes back to you"
+                : "Taken off, it goes back into your pack", x, y + 11, w, DeckUi.FAINT, 10, 3);
+        }
+        String label = press == com.hexhaki.piece.fleet.Figureheads.CARVE ? (room(s) ? "Carve" : "Workshop full")
+            : com.hexhaki.piece.fleet.Figureheads.label(press);
+        boolean can = press == com.hexhaki.piece.fleet.Figureheads.CARVE ? room(s) && !f.cost().isEmpty() && affordable(s, f.cost())
+            : affordable(s, f.cost());
+        DeckUi.button(c, b, label, press != com.hexhaki.piece.fleet.Figureheads.TAKE_OFF, can, ("press:" + head).equals(hover));
+    }
+
+    /**
+     * 5.5.4: her hull's shapes, each a card: its name (worn now, or tried on her), how it sails against her standard hull, what
+     * refitting her to it takes, and Refit. Her ship shows beside the docked menu in the shape tried on her.
+     */
+    static void shapes(UiCanvas c, CreationView.Layout l, State s, String hover) {
+        int[] box = styleBox(l);
+        int x = box[0];
+        if (s.shapes.size() <= 1) {
+            c.text(c.fit("Her hull comes in one shape.", box[2] - x - 4), x, box[1] + 2, DeckUi.DIM, false);
+            return;
+        }
+        c.text(c.fit("Refit only at a shipwright's dock, stopped,", box[2] - x), x, box[1], DeckUi.DIM, false);
+        c.text(c.fit("helm and guns clear, furniture with room.", box[2] - x), x, box[1] + 10, DeckUi.DIM, false);
+        int rows = shapeRows(l);
+        boolean scrolls = s.shapes.size() > rows;
+        s.shapeScroll = Math.max(0, Math.min(Math.max(0, s.shapes.size() - rows), s.shapeScroll));
+        for (int r = 0; r < rows && s.shapeScroll + r < s.shapes.size(); r++) {
+            int i = s.shapeScroll + r;
+            Shape sh = s.shapes.get(i);
+            int[] row = shapeRow(l, r, scrolls);
+            boolean tried = s.shapeTrial == i;
+            boolean over = hover != null && hover.endsWith(":" + i) && (hover.startsWith("shape:") || hover.startsWith("reshape:"));
+            DeckUi.card(c, row, tried || sh.worn(), over);
+            int[] b = shapeButton(row);
+            int end = (sh.worn() ? row[2] : b[0]) - 6;
+            int width = end - row[0] - 8;
+            c.text(c.fit(sh.name() + (sh.worn() ? "  \u00b7  her hull now" : tried ? "  \u00b7  trying on" : ""), width), row[0] + 6, row[1] + 4,
+                sh.worn() ? DeckUi.BRASS_LIGHT : DeckUi.TEXT, false);
+            c.text(c.fit(sh.traits(), width), row[0] + 6, row[1] + 14, DeckUi.DIM, false);
+            if (!sh.worn()) {
+                inline(c, sh.cost(), row[0] + 6, row[1] + 23, end);
+                DeckUi.button(c, b, "Refit", true, affordable(s, sh.cost()), ("reshape:" + i).equals(hover));
+            }
+        }
+        if (scrolls) {
+            DeckUi.scrollbar(c, box[2] - 4, box[1] + 24, box[3], rows, s.shapes.size(), s.shapeScroll, Math.max(1, s.shapes.size() - rows));
+        }
+    }
+
 
     /** A colour as an opaque ARGB. */
     static int opaque(int rgb) {
@@ -1133,9 +2272,9 @@ public final class ShipyardView {
     }
 
     static void paint(UiCanvas c, CreationView.Layout l, State s, String hover) {
-        int[] box = content(l);
+        int[] box = styleBox(l);
         if (s.groupNames.isEmpty()) {
-            c.centered("Her hull has no parts to paint.", (box[0] + box[2]) / 2, box[1] + 20, PirateUi.INK_SOFT, false);
+            c.centered("Her hull has no parts to paint.", (box[0] + box[2]) / 2, box[1] + 20, DeckUi.DIM, false);
             return;
         }
         int lw = listWidth(l);
@@ -1143,19 +2282,19 @@ public final class ShipyardView {
         for (int r = 0; r < rows && s.groupScroll + r < s.groupNames.size(); r++) {
             int i = s.groupScroll + r;
             int[] row = {box[0], box[1] + r * GROUP_ROW, box[0] + lw, box[1] + (r + 1) * GROUP_ROW - 1};
-            rowCard(c, row, i == s.group, ("group:" + i).equals(hover), 0);
+            DeckUi.card(c, row, i == s.group, ("group:" + i).equals(hover));
             int now = s.paint[i] == com.hexhaki.piece.fleet.ShipLook.ORIGINAL ? s.groupBase[i] : s.paint[i];
             c.fill(row[0] + 3, row[1] + 2, row[0] + 12, row[3] - 2, opaque(now));
-            PirateUi.border(c, row[0] + 3, row[1] + 2, row[0] + 12, row[3] - 2, PirateUi.INK);
-            c.text(c.fit(s.groupNames.get(i), lw - 18), row[0] + 15, row[1] + 3, PirateUi.INK, false);
+            DeckUi.border(c, row[0] + 3, row[1] + 2, row[0] + 12, row[3] - 2, 0xFF05080C);
+            c.text(c.fit(s.groupNames.get(i), lw - 18), row[0] + 15, row[1] + 3, DeckUi.TEXT, false);
         }
         if (s.groupNames.size() > rows) {
             int x0 = box[0] + lw + 1;
             int h = rows * GROUP_ROW;
             int thumb = Math.max(8, h * rows / s.groupNames.size());
             int y = box[1] + (h - thumb) * s.groupScroll / Math.max(1, s.groupNames.size() - rows);
-            c.fill(x0, box[1], x0 + 3, box[1] + h, PirateUi.PARCHMENT_DARK);
-            c.fill(x0, y, x0 + 3, y + thumb, PirateUi.WOOD);
+            c.fill(x0, box[1], x0 + 3, box[1] + h, 0xFF151D28);
+            c.fill(x0, y, x0 + 3, y + thumb, 0xFF52637A);
         }
         // the picker: saturation across and brightness up the square, hue down the bar
         int[] q = sv(l);
@@ -1167,38 +2306,39 @@ public final class ShipyardView {
                 c.fill(q[0] + x, q[1] + y, Math.min(q[2], q[0] + x + step), Math.min(q[3], q[1] + y + step), opaque(rgb));
             }
         }
-        PirateUi.border(c, q[0] - 1, q[1] - 1, q[2] + 1, q[3] + 1, PirateUi.INK);
+        DeckUi.border(c, q[0] - 1, q[1] - 1, q[2] + 1, q[3] + 1, 0xFF05080C);
         int mx = q[0] + (int) Math.round(s.hsv[1] * (side - 1));
         int my = q[1] + (int) Math.round((1 - s.hsv[2]) * (side - 1));
-        PirateUi.border(c, mx - 2, my - 2, mx + 3, my + 3, s.hsv[2] > 0.5 ? 0xFF000000 : 0xFFFFFFFF);
+        DeckUi.border(c, mx - 2, my - 2, mx + 3, my + 3, s.hsv[2] > 0.5 ? 0xFF000000 : 0xFFFFFFFF);
         int[] hb = hue(l);
         for (int y = hb[1]; y < hb[3]; y++) {
             c.fill(hb[0], y, hb[2], y + 1, opaque(com.hexhaki.piece.fleet.ShipLook.hsv(360.0 * (y - hb[1]) / (hb[3] - hb[1]), 1, 1)));
         }
-        PirateUi.border(c, hb[0] - 1, hb[1] - 1, hb[2] + 1, hb[3] + 1, PirateUi.INK);
+        DeckUi.border(c, hb[0] - 1, hb[1] - 1, hb[2] + 1, hb[3] + 1, 0xFF05080C);
         int hy = hb[1] + (int) Math.round(s.hsv[0] / 360.0 * (hb[3] - hb[1] - 1));
         c.fill(hb[0] - 2, hy, hb[2] + 2, hy + 1, 0xFF000000);
         for (int i = 0; i < com.hexhaki.piece.fleet.ShipLook.PRESETS.length; i++) {
             int[] p = preset(l, i);
             c.fill(p[0], p[1], p[2], p[3], opaque(com.hexhaki.piece.fleet.ShipLook.PRESETS[i]));
-            PirateUi.border(c, p[0], p[1], p[2], p[3], ("preset:" + i).equals(hover) ? PirateUi.GOLD : PirateUi.INK);
+            DeckUi.border(c, p[0], p[1], p[2], p[3], ("preset:" + i).equals(hover) ? DeckUi.BRASS : 0xFF05080C);
         }
         int[] hx = hexBox(l);
         int now = s.paint[s.group] == com.hexhaki.piece.fleet.ShipLook.ORIGINAL ? s.groupBase[s.group] : s.paint[s.group];
-        c.fill(hx[0], hx[1], hx[2], hx[3], s.hexEdit ? 0xFFFFF7E0 : 0xFFE6D5AE);
-        PirateUi.border(c, hx[0], hx[1], hx[2], hx[3], s.hexEdit || "hex".equals(hover) ? PirateUi.GOLD : 0xFFB59A68);
+        c.fill(hx[0], hx[1], hx[2], hx[3], s.hexEdit ? DeckUi.CARD_ON : DeckUi.WELL);
+        DeckUi.border(c, hx[0], hx[1], hx[2], hx[3], s.hexEdit || "hex".equals(hover) ? DeckUi.BRASS : DeckUi.RULE);
         String text = s.hexEdit ? s.hexText + ((int) (s.time * 2) % 2 == 0 ? "_" : "") : com.hexhaki.piece.fleet.ShipLook.hex(now);
-        c.text(text, hx[0] + 3, hx[1] + 3, PirateUi.INK, false);
+        c.text(text, hx[0] + 3, hx[1] + 3, DeckUi.TEXT, false);
         int[] ob = originalButton(l);
         boolean painted = s.paint[s.group] != com.hexhaki.piece.fleet.ShipLook.ORIGINAL;
-        PirateUi.ropeButton(c, ob[0], ob[1], ob[2], ob[3], "Original", "original".equals(hover), painted);
+        DeckUi.button(c, ob, "Original", false, painted, "original".equals(hover));
     }
 
     static void flag(UiCanvas c, CreationView.Layout l, State s, String hover) {
         int[] cv = canvas(l);
-        int size = cell(l);
+        int size = flagCell(l);
         int w = com.hexhaki.piece.fleet.ShipLook.FLAG_W;
-        c.fill(cv[0] - 2, cv[1] - 2, cv[2] + 2, cv[3] + 2, PirateUi.WOOD);
+        c.fill(cv[0] - 2, cv[1] - 2, cv[2] + 2, cv[3] + 2, 0xFF05080C);
+        DeckUi.border(c, cv[0] - 3, cv[1] - 3, cv[2] + 3, cv[3] + 3, DeckUi.BRASS_DARK);
         for (int i = 0; i < s.flag.length; i++) {
             int x = cv[0] + (i % w) * size;
             int y = cv[1] + (i / w) * size;
@@ -1223,7 +2363,7 @@ public final class ShipyardView {
         if (s.mirror) {
             int mid = (cv[0] + cv[2]) / 2;
             for (int y = cv[1]; y < cv[3]; y += 4) {
-                c.fill(mid, y, mid + 1, Math.min(cv[3], y + 2), PirateUi.GOLD);
+                c.fill(mid, y, mid + 1, Math.min(cv[3], y + 2), DeckUi.BRASS);
             }
         }
         if (hover != null && hover.startsWith("cell:")) {
@@ -1231,7 +2371,7 @@ public final class ShipyardView {
             int x = cv[0] + Integer.parseInt(p[1]) * size;
             int y = cv[1] + Integer.parseInt(p[2]) * size;
             int span = s.tool == BIG ? 2 * size : size;
-            PirateUi.border(c, x, y, Math.min(cv[2], x + span), Math.min(cv[3], y + span), 0xFFFFFFFF);
+            DeckUi.border(c, x, y, Math.min(cv[2], x + span), Math.min(cv[3], y + span), 0xFFFFFFFF);
         }
         for (int i = 0; i <= com.hexhaki.piece.fleet.ShipLook.PALETTE.length; i++) {
             int[] q = swatch(l, i);
@@ -1243,9 +2383,9 @@ public final class ShipyardView {
                 c.fill(q[0], q[1], q[2], q[3], opaque(com.hexhaki.piece.fleet.ShipLook.PALETTE[i - 1]));
             }
             boolean on = s.colour == i;
-            PirateUi.border(c, q[0], q[1], q[2], q[3], on ? PirateUi.GOLD : ("pal:" + i).equals(hover) ? 0xFFF4E2C0 : PirateUi.INK);
+            DeckUi.border(c, q[0], q[1], q[2], q[3], on ? DeckUi.BRASS : ("pal:" + i).equals(hover) ? DeckUi.TEXT : 0xFF05080C);
             if (on) {
-                PirateUi.border(c, q[0] - 1, q[1] - 1, q[2] + 1, q[3] + 1, PirateUi.GOLD);
+                DeckUi.border(c, q[0] - 1, q[1] - 1, q[2] + 1, q[3] + 1, DeckUi.BRASS);
             }
         }
         for (int i = 0; i < TOOLS.length; i++) {
@@ -1255,25 +2395,24 @@ public final class ShipyardView {
                 || (id.equals("mirror") && s.mirror);
             boolean enabled = !(id.equals("undo") && s.undo.isEmpty()) && !(id.equals("redo") && s.redo.isEmpty());
             String label = id.equals("clear") && s.clearArmed >= 0 && s.time <= s.clearArmed ? "Sure?" : TOOL_NAMES[i];
-            PirateUi.ropeButton(c, b[0], b[1], b[2], b[3], c.fit(label, b[2] - b[0] - 2), active || ("tool:" + id).equals(hover), enabled);
+            DeckUi.button(c, b, c.fit(label, b[2] - b[0] - 2), false, enabled, active || ("tool:" + id).equals(hover));
         }
         // 5.5.5: the crew's banner: flown from here, set from here by the captain or an officer
         int[] tb = toolButton(l, 0);
-        int[] box = content(l);
+        int[] box = styleBox(l);
         int under = tb[3];
         if (crewRow(l, s)) {
             int[] fly = crewButton(l, 0);
             int[] set = crewButton(l, 1);
-            PirateUi.ropeButton(c, fly[0], fly[1], fly[2], fly[3], c.fit(s.crewBanner == null ? "No crew banner yet" : "Fly the crew's banner",
-                fly[2] - fly[0] - 2), "crew:fly".equals(hover), s.crewBanner != null);
-            PirateUi.ropeButton(c, set[0], set[1], set[2], set[3], c.fit("Make this the crew's", set[2] - set[0] - 2), "crew:set".equals(hover),
-                s.crewSets);
+            DeckUi.button(c, fly, c.fit(s.crewBanner == null ? "No crew banner yet" : "Fly the crew's banner",
+                fly[2] - fly[0] - 2), false, s.crewBanner != null, "crew:fly".equals(hover));
+            DeckUi.button(c, set, c.fit("Make this the crew's", set[2] - set[0] - 2), false, s.crewSets, "crew:set".equals(hover));
             under = fly[3];
         }
         // 5.1.7: where it flies (the owner: "It's like the entire fucking sail is the flag")
         if (under + 14 <= applyButton(l)[1]) {
             c.centered(c.fit("Flies on her ensign and fills her sails", box[2] - box[0]), (box[0] + box[2]) / 2, under + 5,
-                PirateUi.INK_SOFT, false);
+                DeckUi.DIM, false);
         }
     }
 
@@ -1284,212 +2423,6 @@ public final class ShipyardView {
             default -> "Flagship";
         };
     }
-
-    static void costs(UiCanvas c, List<Cost> cost, int x, int y, int maxX) {
-        costs(c, cost, x, y, maxX, false);
-    }
-
-    /**
-     * {@code cost} on one line from {@code x} to {@code maxX}, each part red when one has too little of it; {@code goesOn}: the list
-     * goes on on the next line (a comma after the last). 5.2.6: a part that does not fit is cut short with "..." (never a part left
-     * out after a dangling comma).
-     */
-    static void costs(UiCanvas c, List<Cost> cost, int x, int y, int maxX, boolean goesOn) {
-        int at = x;
-        for (int i = 0; i < cost.size(); i++) {
-            Cost part = cost.get(i);
-            boolean comma = i + 1 < cost.size() || goesOn;
-            String text = part.text() + (comma ? "," : "");
-            int w = c.width(text);
-            int colour = part.enough() ? PirateUi.INK_SOFT : PirateUi.RED;
-            if (at + w > maxX) {
-                if (maxX - at >= c.width("4 a...")) {
-                    c.text(c.fit(part.text(), maxX - at), at, y, colour, false);
-                }
-                break;
-            }
-            c.text(text, at, y, colour, false);
-            at += w + 4;
-        }
-    }
-
-    static void fittings(UiCanvas c, CreationView.Layout l, State s, String hover) {
-        int[] box = content(l);
-        if (s.slots.isEmpty()) {
-            c.centered("She has no fittings to fit.", (box[0] + box[2]) / 2, box[1] + 20, PirateUi.INK_SOFT, false);
-            return;
-        }
-        int rows = rows(l);
-        for (int r = 0; r < rows && s.scroll + r < s.slots.size(); r++) {
-            int i = s.scroll + r;
-            Slot slot = s.slots.get(i);
-            int[] row = {box[0], box[1] + r * ROW, box[2] - 12, box[1] + (r + 1) * ROW - 2};
-            String key = (slot.fitted() ? "remove:" : "fit:") + i;
-            rowCard(c, row, slot.fitted(), key.equals(hover), accent(slot.kind()));
-            c.text(slot.kind() + " - " + slot.place(), row[0] + 7, row[1] + 4, PirateUi.INK, false);
-            int[] b = button(row);
-            if (slot.fitted()) {
-                c.text("Fitted", row[0] + 7, row[1] + 14, PirateUi.INK_SOFT, false);
-                PirateUi.ropeButton(c, b[0], b[1], b[2], b[3], "Remove", key.equals(hover), true);
-            } else {
-                costs(c, slot.cost(), row[0] + 7, row[1] + 14, b[0] - 6);
-                // 5.1.1: a kit to carry and fit by hand (the pack's prompt: buying never fits it)
-                PirateUi.ropeButton(c, b[0], b[1], b[2], b[3], "Make kit", key.equals(hover), affordable(s, slot.cost()));
-            }
-        }
-        int max = maxScroll(l, s);
-        if (max > 0) {
-            // the list's place: a thin bar at its right
-            int x0 = box[2] - 8;
-            int h = box[3] - box[1];
-            int thumb = Math.max(12, h * rows / s.slots.size());
-            int y = box[1] + (h - thumb) * s.scroll / max;
-            c.fill(x0, box[1], x0 + 4, box[3], PirateUi.PARCHMENT_DARK);
-            c.fill(x0, y, x0 + 4, y + thumb, PirateUi.WOOD);
-        }
-    }
-
-    static void hull(UiCanvas c, CreationView.Layout l, State s, String hover) {
-        int[] box = content(l);
-        int x = box[0] + 6;
-        // 5.0.5: her name (typed here: Enter saves it, Escape leaves it)
-        int[] rb = renameButton(l);
-        if (s.nameText != null) {
-            c.fill(box[0], box[1] - 2, rb[0] - 4, box[1] + 11, 0xFFFFF7E0);
-            PirateUi.border(c, box[0], box[1] - 2, rb[0] - 4, box[1] + 11, PirateUi.GOLD);
-            c.text(c.fit("Name: " + s.nameText, rb[0] - x - 12) + ((int) (s.time * 2) % 2 == 0 ? "_" : ""), x, box[1] + 1, PirateUi.INK, false);
-            PirateUi.ropeButton(c, rb[0], rb[1], rb[2], rb[3], "Save", "name-save".equals(hover), true);
-        } else {
-            c.text(c.fit(s.shipName.isEmpty() ? "She is the " + s.hull + ", a " + (s.tier == 2 ? "medium hull" : tierName(s.tier).toLowerCase(java.util.Locale.ROOT))
-                + ". Give her a name:" : "Her name: " + s.shipName, rb[0] - x - 6), x, box[1] + 1, PirateUi.INK, false);
-            PirateUi.ropeButton(c, rb[0], rb[1], rb[2], rb[3], "Rename", "rename".equals(hover), true);
-        }
-        c.fill(box[0], box[1] + 13, box[2], box[1] + 14, PirateUi.PARCHMENT_DARK);
-        // 5.4.1 (the sea exploration's item 6, "A way to repair our ship"): her hull, and mending it whole at once for its planks
-        int hullPercent = Math.round(Math.max(0.0F, Math.min(1.0F, s.health)) * 100.0F);
-        if (s.mendCost.isEmpty()) {
-            c.text("Her hull is whole (" + hullPercent + "%).", x, box[1] + 19, PirateUi.INK_SOFT, false);
-        } else {
-            int[] m = mendButton(l);
-            String said = s.sinking ? "Hull " + hullPercent + "%: she is past mending" : "Hull " + hullPercent + "%: mend her for ";
-            c.text(c.fit(said, m[0] - x - 6), x, box[1] + 19, s.sinking ? PirateUi.RED : hullPercent < 35 ? PirateUi.RED : PirateUi.INK, false);
-            if (!s.sinking) {
-                costs(c, s.mendCost, x + c.width(said), box[1] + 19, m[0] - 6);
-            }
-            PirateUi.ropeButton(c, m[0], m[1], m[2], m[3], "Mend", "mend".equals(hover), !s.sinking && affordable(s, s.mendCost));
-        }
-        c.fill(box[0], box[1] + 13 + MEND_ROW, box[2], box[1] + 14 + MEND_ROW, PirateUi.PARCHMENT_DARK);
-        boolean tall = tall(l);
-        int t = box[1] + MEND_ROW;
-        if (s.next == null) {
-            c.text("She is the biggest hull of her line.", x, t + 19, PirateUi.INK_SOFT, false);
-        } else {
-            int[] b = upgradeButton(l);
-            c.text(c.fit("Trade up to the " + s.next, b[0] - x - 6), x, t + 18, PirateUi.INK, false);
-            // what it costs (or, on a small screen, why she cannot yet), and on a tall one what a trade keeps
-            if (s.nextBlocked != null && !tall) {
-                c.text(c.fit(s.nextBlocked, b[0] - x - 6), x, t + 29, PirateUi.RED, false);
-            } else {
-                costs(c, s.nextCost, x, t + 29, b[0] - 6);
-            }
-            if (tall) {
-                c.text(c.fit(s.nextBlocked != null ? s.nextBlocked : "Her fittings move with her where the new hull has them; the rest come back to you in part.",
-                    box[2] - x - 4), x, t + 41, s.nextBlocked != null ? PirateUi.RED : PirateUi.INK_SOFT, false);
-            }
-            boolean can = s.nextBlocked == null && affordable(s, s.nextCost);
-            PirateUi.ropeButton(c, b[0], b[1], b[2], b[3], "Trade up", "upgrade".equals(hover), can);
-        }
-        int rule = rigRow(l, 0)[1] - 5;
-        c.fill(box[0], rule, box[2], rule + 1, PirateUi.PARCHMENT_DARK);
-        for (int i = 0; i < s.rigs.size(); i++) {
-            Rig rig = s.rigs.get(i);
-            int[] row = rigRow(l, i);
-            String key = "rig:" + i;
-            rowCard(c, row, rig.current(), key.equals(hover), SAILCLOTH);
-            c.text(rig.name(), row[0] + 7, row[1] + 4, PirateUi.INK, false);
-            int[] b = button(row);
-            if (rig.current()) {
-                c.text("Carried now", row[0] + 7, row[1] + 14, PirateUi.INK_SOFT, false);
-            } else {
-                if (rig.cost().isEmpty()) {
-                    c.text("Free", row[0] + 7, row[1] + 14, PirateUi.INK_SOFT, false);
-                } else {
-                    costs(c, rig.cost(), row[0] + 7, row[1] + 14, b[0] - 6);
-                }
-                PirateUi.ropeButton(c, b[0], b[1], b[2], b[3], "Set", key.equals(hover), affordable(s, rig.cost()));
-            }
-        }
-        if (s.rigs.size() <= 1) {
-            c.text("Her hull carries one rig.", x, rigRow(l, 1)[1] + 4, PirateUi.INK_SOFT, false);
-        }
-    }
-
-    /** A row's edge by what it fits: iron for guns, a blanket's red for berths, wood for chests; sailcloth for rigs. */
-    static final int IRON = 0xFF4E545C;
-    static final int BLANKET = 0xFF9B3B2F;
-    static final int CRATE = 0xFF8A5A2B;
-    static final int SAILCLOTH = 0xFFB8AC8C;
-
-    static int accent(String kind) {
-        return kind.startsWith("Berth") ? BLANKET : kind.startsWith("Cargo") ? CRATE : IRON;
-    }
-
-    /**
-     * A list row's card (the start menu's card without its tick, which a row's button would hide): parchment, its kind's colour down its
-     * left edge ({@code accent} 0: none), framed in gold when fitted or chosen; lifted a pixel under the mouse.
-     */
-    static void rowCard(UiCanvas c, int[] r, boolean picked, boolean hover, int accent) {
-        int lift = hover && !picked ? 1 : 0;
-        c.fill(r[0] + 2, r[1] + 3, r[2] + 2, r[3] + 3, 0x40000000);
-        c.fill(r[0], r[1] - lift, r[2], r[3] - lift, picked ? 0xFFF7EBCB : hover ? 0xFFF3E6C6 : 0xFFE6D5AE);
-        if (accent != 0) {
-            c.fill(r[0], r[1] - lift, r[0] + 3, r[3] - lift, accent);
-        }
-        PirateUi.border(c, r[0], r[1] - lift, r[2], r[3] - lift, picked ? PirateUi.GOLD : 0xFFB59A68);
-        if (picked) {
-            PirateUi.border(c, r[0] + 1, r[1] + 1 - lift, r[2] - 1, r[3] - 1 - lift, PirateUi.GOLD);
-        }
-    }
-
-    static void look(UiCanvas c, CreationView.Layout l, State s, String hover) {
-        int[] box = content(l);
-        if (s.options.isEmpty()) {
-            c.centered("Her hull has no fittings to choose between.", (box[0] + box[2]) / 2, box[1] + 20, PirateUi.INK_SOFT, false);
-            return;
-        }
-        int rows = rows(l);
-        int max = maxScroll(l, s);
-        s.lookScroll = Math.max(0, Math.min(max, s.lookScroll));
-        for (int r = 0; r < rows && s.lookScroll + r < s.options.size(); r++) {
-            int i = s.lookScroll + r;
-            Option o = s.options.get(i);
-            int[] row = {box[0], box[1] + r * ROW, box[2] - (max > 0 ? 12 : 0), box[1] + (r + 1) * ROW - 2};
-            c.text(c.fit(o.name(), 102), row[0] + 6, row[1] + 8, PirateUi.INK, false);
-            int[][] boxes = choiceBoxes(row, o.choices().size());
-            for (int m = 0; m < boxes.length; m++) {
-                int[] b = boxes[m];
-                String key = "option:" + i + ":" + m;
-                rowCard(c, b, o.chosen() == m, key.equals(hover), 0);
-                c.centered(c.fit(o.choices().get(m), b[2] - b[0] - 4), (b[0] + b[2]) / 2, b[1] + 4, PirateUi.INK, false);
-            }
-        }
-        if (max > 0) {
-            // the list's place, as the Fittings list shows it
-            int x0 = box[2] - 8;
-            int h = box[3] - box[1];
-            int thumb = Math.max(12, h * rows / s.options.size());
-            int y = box[1] + (h - thumb) * s.lookScroll / max;
-            c.fill(x0, box[1], x0 + 4, box[3], PirateUi.PARCHMENT_DARK);
-            c.fill(x0, y, x0 + 4, y + thumb, PirateUi.WOOD);
-        }
-    }
-
-    // ------------------------------------------------------------------------------------------------------------ 5.1.8: her furniture
-
-    /** The Furniture tab's rows: a little taller than the other lists' (a piece's name, its materials and where it goes). */
-    static final int FURNITURE_ROW = 30;
-    /** The kinds' chips over the list. */
-    static final int CHIP_H = 13;
 
     /**
      * The Furniture tab filled: every piece of the catalogue ({@code pieces}: id, name, kind), what it is made of ({@code cost}), where
@@ -1524,283 +2457,6 @@ public final class ShipyardView {
         return out;
     }
 
-    /** The kinds' chips (x0, y0, x1, y1 each), wrapped onto as many lines as they need. */
-    static int[][] wrapped(UiCanvasWidth c, CreationView.Layout l, State s) {
-        int[] box = content(l);
-        List<String> kinds = kinds(s);
-        int[][] out = new int[kinds.size()][];
-        int x = box[0];
-        int y = box[1] - 2;
-        for (int i = 0; i < kinds.size(); i++) {
-            int w = c.width(kinds.get(i)) + 10;
-            if (x + w > box[2] && x > box[0]) {
-                x = box[0];
-                y += CHIP_H + 3;
-            }
-            out[i] = new int[] {x, y, x + w, y + CHIP_H};
-            x += w + 4;
-        }
-        return out;
-    }
-
-    /**
-     * Whether the chips go on one line between two arrows (5.1.8: a small screen, where wrapped they would take three lines or leave the
-     * list fewer than four rows).
-     */
-    static boolean strip(UiCanvasWidth c, CreationView.Layout l, State s) {
-        int[][] wrapped = wrapped(c, l, s);
-        if (wrapped.length == 0) {
-            return false;
-        }
-        int lines = (wrapped[wrapped.length - 1][1] - wrapped[0][1]) / (CHIP_H + 3) + 1;
-        int rows = (content(l)[3] - (wrapped[wrapped.length - 1][3] + 5)) / FURNITURE_ROW;
-        return lines > 2 || rows < 4;
-    }
-
-    /** The strip's arrows: the kind before (left) and after (right). */
-    static int[] kindArrow(CreationView.Layout l, boolean next) {
-        int[] box = content(l);
-        int y = box[1] - 2;
-        return next ? new int[] {box[2] - 13, y, box[2], y + CHIP_H} : new int[] {box[0], y, box[0] + 13, y + CHIP_H};
-    }
-
-    /**
-     * The kinds' chips as drawn and clicked: wrapped, or on a small screen one line between the arrows, the window of chips that shows
-     * the kind chosen (a chip out of it is null).
-     */
-    static int[][] chips(UiCanvasWidth c, CreationView.Layout l, State s) {
-        if (!strip(c, l, s)) {
-            return wrapped(c, l, s);
-        }
-        int[] box = content(l);
-        List<String> kinds = kinds(s);
-        int kind = kindOf(s);
-        int n = kinds.size();
-        int left = box[0] + 17;
-        int right = box[2] - 17;
-        int y = box[1] - 2;
-        int[][] out = new int[n][];
-        for (int first = 0; first < n; first++) {
-            out = new int[n][];
-            int x = left;
-            for (int i = first; i < n; i++) {
-                int w = c.width(kinds.get(i)) + 10;
-                if (x + w > right) {
-                    break;
-                }
-                out[i] = new int[] {x, y, x + w, y + CHIP_H};
-                x += w + 4;
-            }
-            if (kind < 0 || kind >= n || out[kind] != null) {
-                break;
-            }
-        }
-        return out;
-    }
-
-    /** A text's width, for laying out the chips. */
-    public interface UiCanvasWidth {
-        int width(String text);
-    }
-
-    /** A text's width for the chips: 6 a character (Minecraft's font is narrower), the same for drawing and for the mouse. */
-    static final UiCanvasWidth ESTIMATE = text -> text.length() * 6;
-
-    static int listTop(CreationView.Layout l, State s) {
-        int bottom = content(l)[1];
-        for (int[] q : chips(ESTIMATE, l, s)) {
-            bottom = q == null ? bottom : Math.max(bottom, q[3] + 5);
-        }
-        return bottom;
-    }
-
-    /** 5.2.6: a carving's row: its name and its costs over up to two lines (a colossal one's three parts do not fit on one). */
-    static final int CARVING_ROW = 34;
-
-    static int carvingRows(CreationView.Layout l, State s) {
-        return Math.max(1, (content(l)[3] - listTop(l, s) + 3) / CARVING_ROW);
-    }
-
-    /** A carving row's height: at least {@link #CARVING_ROW}, the rows that fit stretched to fill the list (no gap over the foot). */
-    static int carvingHeight(CreationView.Layout l, State s) {
-        return Math.max(CARVING_ROW, (content(l)[3] - listTop(l, s) + 3) / carvingRows(l, s));
-    }
-
-    static int[] carvingRow(CreationView.Layout l, State s, int r, boolean scrolls) {
-        int[] box = content(l);
-        int top = listTop(l, s);
-        int h = carvingHeight(l, s);
-        return new int[] {box[0], top + r * h, box[2] - (scrolls ? 12 : 0), top + (r + 1) * h - 3};
-    }
-
-    /** {@code cost} laid in lines at most {@code width} wide, a part never split (one too long alone cut short with "..."). */
-    static List<List<Cost>> costLines(UiCanvas c, List<Cost> cost, int width) {
-        List<List<Cost>> lines = new ArrayList<>();
-        List<Cost> line = new ArrayList<>();
-        int at = 0;
-        for (int i = 0; i < cost.size(); i++) {
-            int w = c.width(cost.get(i).text() + (i + 1 < cost.size() ? "," : ""));
-            if (!line.isEmpty() && at + w > width) {
-                lines.add(line);
-                line = new ArrayList<>();
-                at = 0;
-            }
-            line.add(cost.get(i));
-            at += w + 4;
-        }
-        if (!line.isEmpty()) {
-            lines.add(line);
-        }
-        return lines;
-    }
-
-    static int furnitureRows(CreationView.Layout l, State s) {
-        return Math.max(1, (content(l)[3] - listTop(l, s) + 3) / FURNITURE_ROW);
-    }
-
-    static int[] furnitureRow(CreationView.Layout l, State s, int r, boolean scrolls) {
-        int[] box = content(l);
-        int top = listTop(l, s);
-        return new int[] {box[0], top + r * FURNITURE_ROW, box[2] - (scrolls ? 12 : 0), top + (r + 1) * FURNITURE_ROW - 3};
-    }
-
-    /** A row's button: "Craft" at its right. */
-    static int[] craftButton(int[] row) {
-        return new int[] {row[2] - 60, row[1] + 6, row[2] - 4, row[3] - 6};
-    }
-
-    static String atFurniture(CreationView.Layout l, State s, double x, double y) {
-        int[][] chips = chips(ESTIMATE, l, s);
-        for (int i = 0; i < chips.length; i++) {
-            if (chips[i] != null && CreationView.inside(chips[i], x, y)) {
-                return "kind:" + i;
-            }
-        }
-        if (strip(ESTIMATE, l, s)) {
-            if (CreationView.inside(kindArrow(l, false), x, y)) {
-                return "kind:prev";
-            }
-            if (CreationView.inside(kindArrow(l, true), x, y)) {
-                return "kind:next";
-            }
-        }
-        List<Integer> shown = shown(s);
-        int rows = furnitureRows(l, s);
-        boolean scrolls = shown.size() > rows;
-        s.furnitureScroll = Math.max(0, Math.min(Math.max(0, shown.size() - rows), s.furnitureScroll));
-        for (int r = 0; r < rows && s.furnitureScroll + r < shown.size(); r++) {
-            int i = shown.get(s.furnitureScroll + r);
-            int[] row = furnitureRow(l, s, r, scrolls);
-            if (CreationView.inside(craftButton(row), x, y)) {
-                return "craft:" + i;
-            }
-            if (CreationView.inside(row, x, y)) {
-                return "piece:" + i;
-            }
-        }
-        int[] box = content(l);
-        if (scrolls && x >= box[2] - 10 && x < box[2] && y >= listTop(l, s)) {
-            return y < (listTop(l, s) + box[3]) / 2.0 ? "up" : "down";
-        }
-        return null;
-    }
-
-    /** Whether the piece's "Craft" can be pressed: one has its materials (creative: always). */
-    static boolean craftable(State s, Furnish f) {
-        return affordable(s, f.cost());
-    }
-
-    /** The row pressed shines a moment (the press answered at once; the server's word follows in the action bar). */
-    public static void pressed(State s, String what) {
-        s.pressed = what;
-        s.pressedUntil = s.time + 0.6;
-    }
-
-    /** 5.2.6: the chips of the tab open (the Furniture tab's kinds, the Figurehead tab's groups) and the one chosen. */
-    static List<String> kinds(State s) {
-        return s.tab == FIGUREHEAD ? s.carvingGroups : s.kinds;
-    }
-
-    static int kindOf(State s) {
-        return s.tab == FIGUREHEAD ? s.carvingGroup : s.kind;
-    }
-
-    /** The chips drawn (and on a small screen their arrows). */
-    static void drawChips(UiCanvas c, CreationView.Layout l, State s, String hover) {
-        int[][] chips = chips(ESTIMATE, l, s);
-        if (strip(ESTIMATE, l, s)) {
-            for (int side = 0; side < 2; side++) {
-                int[] q = kindArrow(l, side == 1);
-                boolean over = ("kind:" + (side == 1 ? "next" : "prev")).equals(hover);
-                c.fill(q[0], q[1], q[2], q[3], over ? 0xFF7A5232 : PirateUi.WOOD);
-                PirateUi.border(c, q[0], q[1], q[2], q[3], PirateUi.GOLD);
-                c.centered(side == 1 ? ">" : "<", (q[0] + q[2]) / 2 + 1, q[1] + 3, PirateUi.GOLD, false);
-            }
-        }
-        for (int i = 0; i < chips.length; i++) {
-            int[] q = chips[i];
-            if (q == null) {
-                continue;
-            }
-            boolean on = kindOf(s) == i;
-            boolean over = ("kind:" + i).equals(hover);
-            c.fill(q[0], q[1], q[2], q[3], on ? PirateUi.WOOD : over ? 0xFFF3E6C6 : 0xFFE6D5AE);
-            PirateUi.border(c, q[0], q[1], q[2], q[3], on || over ? PirateUi.GOLD : 0xFFB59A68);
-            c.centered(kinds(s).get(i), (q[0] + q[2]) / 2, q[1] + 3, on ? PirateUi.GOLD : PirateUi.INK, false);
-        }
-    }
-
-    static void furniture(UiCanvas c, CreationView.Layout l, State s, String hover) {
-        int[] box = content(l);
-        drawChips(c, l, s, hover);
-        List<Integer> shown = shown(s);
-        if (shown.isEmpty()) {
-            c.centered("No furniture of this kind.", (box[0] + box[2]) / 2, listTop(l, s) + 20, PirateUi.INK_SOFT, false);
-            return;
-        }
-        int rows = furnitureRows(l, s);
-        boolean scrolls = shown.size() > rows;
-        s.furnitureScroll = Math.max(0, Math.min(Math.max(0, shown.size() - rows), s.furnitureScroll));
-        for (int r = 0; r < rows && s.furnitureScroll + r < shown.size(); r++) {
-            int i = shown.get(s.furnitureScroll + r);
-            Furnish f = s.furniture.get(i);
-            int[] row = furnitureRow(l, s, r, scrolls);
-            boolean shine = s.pressed != null && s.time <= s.pressedUntil && s.pressed.equals("craft:" + i);
-            boolean over = hover != null && hover.endsWith(":" + i) && (hover.startsWith("craft:") || hover.startsWith("piece:"));
-            rowCard(c, row, shine, over, f.held() > 0 ? PirateUi.GOLD : PirateUi.PARCHMENT_DARK);
-            int[] cb = craftButton(row);
-            int textEnd = cb[0] - 6;
-            String title = f.name() + (f.held() > 0 ? "  (you carry " + f.held() + ")" : "");
-            c.text(c.fit(title, textEnd - row[0] - 8), row[0] + 7, row[1] + 4, PirateUi.INK, false);
-            costs(c, f.cost(), row[0] + 7, row[1] + 15, textEnd);
-            PirateUi.ropeButton(c, cb[0], cb[1], cb[2], cb[3], "Craft", ("craft:" + i).equals(hover), craftable(s, f));
-        }
-        if (scrolls) {
-            int top = listTop(l, s);
-            int x0 = box[2] - 8;
-            int h = rows * FURNITURE_ROW - 3;
-            int thumb = Math.max(12, h * rows / shown.size());
-            int y = top + (h - thumb) * s.furnitureScroll / Math.max(1, shown.size() - rows);
-            c.fill(x0, top, x0 + 4, top + h, PirateUi.PARCHMENT_DARK);
-            c.fill(x0, y, x0 + 4, y + thumb, PirateUi.WOOD);
-        }
-    }
-
-    /** The Furniture tab's foot: where the piece under the mouse goes, else what the tab does. */
-    static String furnitureFoot(State s, String hover) {
-        if (hover != null && (hover.startsWith("craft:") || hover.startsWith("piece:"))) {
-            int i = Integer.parseInt(hover.substring(hover.indexOf(':') + 1));
-            if (i >= 0 && i < s.furniture.size()) {
-                Furnish f = s.furniture.get(i);
-                return f.name() + ": " + f.where() + ". Hold it aboard her and right-click where it goes";
-            }
-        }
-        return (s.creative ? "Creative: crafted for free" : "Crafted from your inventory into your pack")
-            + "; set it by hand on her squares (Shift + left-click turns it)";
-    }
-
-    // ------------------------------------------------------------------------------------------------------------ 5.2.6: her figurehead
-
     /**
      * The Figurehead tab filled: every carving of the catalogue (fleet/Figureheads), the one she wears ({@code fitted}: "" her own), how
      * many of each one carries ({@code carried}) and how much of a material one has ({@code have}): each row's press and what it takes.
@@ -1814,7 +2470,7 @@ public final class ShipyardView {
             int held = carried.applyAsInt(c.id());
             int press = com.hexhaki.piece.fleet.Figureheads.press(c, s.fitted, held);
             s.carvings.add(new Carve(c.id(), c.name(), c.groupName(), c.colossal(), press,
-                costs(com.hexhaki.piece.fleet.Figureheads.cost(c, press), have), held));
+                costs(com.hexhaki.piece.fleet.Figureheads.cost(c, press), have), held, costs(c.materials(), have)));
             if (!groups.contains(c.groupName())) {
                 groups.add(c.groupName());
             }
@@ -1837,209 +2493,9 @@ public final class ShipyardView {
         return out;
     }
 
-    static String atFigurehead(CreationView.Layout l, State s, double x, double y) {
-        int[][] chips = chips(ESTIMATE, l, s);
-        for (int i = 0; i < chips.length; i++) {
-            if (chips[i] != null && CreationView.inside(chips[i], x, y)) {
-                return "kind:" + i;
-            }
-        }
-        if (strip(ESTIMATE, l, s)) {
-            if (CreationView.inside(kindArrow(l, false), x, y)) {
-                return "kind:prev";
-            }
-            if (CreationView.inside(kindArrow(l, true), x, y)) {
-                return "kind:next";
-            }
-        }
-        List<Integer> shown = shownCarvings(s);
-        int rows = carvingRows(l, s);
-        boolean scrolls = shown.size() > rows;
-        s.carvingScroll = Math.max(0, Math.min(Math.max(0, shown.size() - rows), s.carvingScroll));
-        for (int r = 0; r < rows && s.carvingScroll + r < shown.size(); r++) {
-            int i = shown.get(s.carvingScroll + r);
-            int[] row = carvingRow(l, s, r, scrolls);
-            if (CreationView.inside(carveButton(row), x, y)) {
-                return "carve:" + i;
-            }
-            if (CreationView.inside(row, x, y)) {
-                return "carving:" + i;
-            }
-        }
-        int[] box = content(l);
-        if (scrolls && x >= box[2] - 10 && x < box[2] && y >= listTop(l, s)) {
-            return y < (listTop(l, s) + box[3]) / 2.0 ? "up" : "down";
-        }
-        return null;
-    }
-
-    /** A carving row's button at its right (a little wider than Craft: "Take off", "Upgrade"). */
-    static int[] carveButton(int[] row) {
-        int mid = (row[1] + row[3]) / 2;  // (its height a button's, however tall the row is stretched)
-        return new int[] {row[2] - 64, mid - 9, row[2] - 4, mid + 9};
-    }
-
-    static void figureheads(UiCanvas c, CreationView.Layout l, State s, String hover) {
-        int[] box = content(l);
-        drawChips(c, l, s, hover);
-        List<Integer> shown = shownCarvings(s);
-        if (shown.isEmpty()) {
-            c.centered("No carvings of this kind.", (box[0] + box[2]) / 2, listTop(l, s) + 20, PirateUi.INK_SOFT, false);
-            return;
-        }
-        int rows = carvingRows(l, s);
-        boolean scrolls = shown.size() > rows;
-        s.carvingScroll = Math.max(0, Math.min(Math.max(0, shown.size() - rows), s.carvingScroll));
-        for (int r = 0; r < rows && s.carvingScroll + r < shown.size(); r++) {
-            int i = shown.get(s.carvingScroll + r);
-            Carve f = s.carvings.get(i);
-            int[] row = carvingRow(l, s, r, scrolls);
-            boolean fitted = f.id().equals(s.fitted);
-            boolean tried = f.id().equals(s.trial);
-            boolean shine = s.pressed != null && s.time <= s.pressedUntil && s.pressed.equals("carve:" + i);
-            boolean over = hover != null && hover.endsWith(":" + i) && (hover.startsWith("carve:") || hover.startsWith("carving:"));
-            rowCard(c, row, shine || tried, over, fitted ? PirateUi.GOLD : f.held() > 0 ? PirateUi.WOOD : f.colossal() ? 0xFF9A6A2A
-                : PirateUi.PARCHMENT_DARK);
-            int[] cb = carveButton(row);
-            int textEnd = cb[0] - 6;
-            int width = textEnd - row[0] - 8;
-            String title = f.name() + (f.colossal() ? " (colossal)" : "") + (fitted ? "  - on her bow"
-                : f.held() > 0 ? "  (you carry " + f.held() + ")" : tried ? "  - trying on" : "");
-            // its name and what it takes (a line, or two for a colossal one's three parts), the block centred in the row
-            List<List<Cost>> lines = f.press() == com.hexhaki.piece.fleet.Figureheads.FIT || f.press() == com.hexhaki.piece.fleet.Figureheads.TAKE_OFF
-                ? List.of() : costLines(c, f.cost(), width);
-            int count = 1 + Math.max(1, Math.min(2, lines.size()));
-            int y = row[1] + (row[3] - row[1] - (8 + (count - 1) * 10)) / 2;
-            c.text(c.fit(title, width), row[0] + 7, y, fitted ? 0xFF7A5232 : PirateUi.INK, false);
-            if (f.press() == com.hexhaki.piece.fleet.Figureheads.FIT) {
-                c.text(c.fit("In your pack: fits her free", width), row[0] + 7, y + 10, PirateUi.INK_SOFT, false);
-            } else if (f.press() == com.hexhaki.piece.fleet.Figureheads.TAKE_OFF) {
-                c.text(c.fit("Taken off, it goes back into your pack", width), row[0] + 7, y + 10, PirateUi.INK_SOFT, false);
-            } else {
-                for (int k = 0; k < Math.min(2, lines.size()); k++) {
-                    List<Cost> line = lines.get(k);
-                    boolean more = k == 1 && lines.size() > 2;
-                    costs(c, line, row[0] + 7, y + 10 + k * 10, textEnd, k + 1 < Math.min(2, lines.size()) || more);
-                }
-            }
-            PirateUi.ropeButton(c, cb[0], cb[1], cb[2], cb[3], com.hexhaki.piece.fleet.Figureheads.label(f.press()), ("carve:" + i).equals(hover),
-                affordable(s, f.cost()));
-        }
-        if (scrolls) {
-            int top = listTop(l, s);
-            int x0 = box[2] - 8;
-            int h = rows * carvingHeight(l, s) - 3;
-            int thumb = Math.max(12, h * rows / shown.size());
-            int y = top + (h - thumb) * s.carvingScroll / Math.max(1, shown.size() - rows);
-            c.fill(x0, top, x0 + 4, top + h, PirateUi.PARCHMENT_DARK);
-            c.fill(x0, y, x0 + 4, y + thumb, PirateUi.WOOD);
-        }
-    }
-
-    /** The Figurehead tab's foot: what the button under the mouse does, else what she wears and how to try one on. */
-    static String figureheadFoot(State s, String hover) {
-        if (hover != null && (hover.startsWith("carve:") || hover.startsWith("carving:"))) {
-            int i = Integer.parseInt(hover.substring(hover.indexOf(':') + 1));
-            if (i >= 0 && i < s.carvings.size()) {
-                Carve f = s.carvings.get(i);
-                String what = switch (f.press()) {
-                    case com.hexhaki.piece.fleet.Figureheads.FIT -> "Fit: onto her bow; hers comes back to you";
-                    case com.hexhaki.piece.fleet.Figureheads.TAKE_OFF -> "Take off: her own figurehead again";
-                    case com.hexhaki.piece.fleet.Figureheads.UPGRADE -> "Upgrade: hers carved up in place";
-                    default -> (s.creative ? "Carve (creative: free)" : "Carve from your inventory") + " into your pack, then Fit";
-                };
-                return f.name() + ": " + what + (hover.startsWith("carving:") ? ". Click to try it on her" : "");
-            }
-        }
-        com.hexhaki.piece.fleet.Figureheads.Carving on = com.hexhaki.piece.fleet.Figureheads.get(s.fitted);
-        return (on == null ? "Her own figurehead" : "On her bow: the " + on.name()) + ". Click a carving to try it on her";
-    }
-
-    // ------------------------------------------------------------------------------------------------------------ 5.5.4: her shape
-
-    /** The Shape tab's rows' height (three lines: the name, how it sails, what it takes) and how many fit under its note. */
-    static final int SHAPE_ROW = 36;
-
-    static int shapeRows(CreationView.Layout l) {
-        int[] box = content(l);
-        return Math.max(1, (box[3] - box[1] - 26) / SHAPE_ROW);
-    }
-
-    static int[] shapeRow(CreationView.Layout l, int r, boolean scrolls) {
-        int[] box = content(l);
-        int top = box[1] + 26 + r * SHAPE_ROW;
-        return new int[] {box[0], top, box[2] - (scrolls ? 12 : 0), top + SHAPE_ROW - 3};
-    }
-
-    static int[] shapeButton(int[] row) {
-        int mid = (row[1] + row[3]) / 2;
-        return new int[] {row[2] - 64, mid - 8, row[2] - 6, mid + 8};
-    }
-
-    static String atShape(CreationView.Layout l, State s, double x, double y) {
-        int rows = shapeRows(l);
-        boolean scrolls = s.shapes.size() > rows;
-        s.shapeScroll = Math.max(0, Math.min(Math.max(0, s.shapes.size() - rows), s.shapeScroll));
-        for (int r = 0; r < rows && s.shapeScroll + r < s.shapes.size(); r++) {
-            int i = s.shapeScroll + r;
-            int[] row = shapeRow(l, r, scrolls);
-            if (!s.shapes.get(i).worn() && CreationView.inside(shapeButton(row), x, y)) {
-                return "reshape:" + i;
-            }
-            if (CreationView.inside(row, x, y)) {
-                return "shape:" + i;
-            }
-        }
-        int[] box = content(l);
-        if (scrolls && x >= box[2] - 10 && x < box[2] && y >= box[1] + 26) {
-            return y < (box[1] + 26 + box[3]) / 2.0 ? "up" : "down";
-        }
-        return null;
-    }
-
-    /**
-     * 5.5.4 (the owner's list: "the hull collection"): her hull's shapes, each a card: its name (worn now, or tried on her), how it
-     * sails against her standard hull, what refitting her to it takes, and Refit; above them when it can be done. Her ship shows beside
-     * the docked menu in the shape tried on her.
-     */
-    static void shapes(UiCanvas c, CreationView.Layout l, State s, String hover) {
-        int[] box = content(l);
-        int x = box[0] + 4;
-        if (s.shapes.size() <= 1) {
-            c.text(c.fit("Her hull comes in one shape.", box[2] - x - 4), x, box[1] + 2, PirateUi.INK_SOFT, false);
-            return;
-        }
-        c.text(c.fit("Refit only at a shipwright's dock, stopped,", box[2] - x - 4), x, box[1] + 1, PirateUi.INK_SOFT, false);
-        c.text(c.fit("helm and guns clear, furniture with room.", box[2] - x - 4), x, box[1] + 11, PirateUi.INK_SOFT, false);
-        int rows = shapeRows(l);
-        boolean scrolls = s.shapes.size() > rows;
-        s.shapeScroll = Math.max(0, Math.min(Math.max(0, s.shapes.size() - rows), s.shapeScroll));
-        for (int r = 0; r < rows && s.shapeScroll + r < s.shapes.size(); r++) {
-            int i = s.shapeScroll + r;
-            Shape sh = s.shapes.get(i);
-            int[] row = shapeRow(l, r, scrolls);
-            boolean tried = s.shapeTrial == i;
-            boolean over = hover != null && hover.endsWith(":" + i) && (hover.startsWith("shape:") || hover.startsWith("reshape:"));
-            rowCard(c, row, tried, over, sh.worn() ? PirateUi.GOLD : PirateUi.WOOD);
-            int[] b = shapeButton(row);
-            int end = (sh.worn() ? row[2] : b[0]) - 6;
-            int width = end - row[0] - 8;
-            c.text(c.fit(sh.name() + (sh.worn() ? "  - her hull now" : tried ? "  - trying on" : ""), width), row[0] + 7, row[1] + 4,
-                sh.worn() ? 0xFF7A5232 : PirateUi.INK, false);
-            c.text(c.fit(sh.traits(), width), row[0] + 7, row[1] + 14, PirateUi.INK_SOFT, false);
-            if (!sh.worn()) {
-                costs(c, sh.cost(), row[0] + 7, row[1] + 24, end);
-                PirateUi.ropeButton(c, b[0], b[1], b[2], b[3], "Refit", ("reshape:" + i).equals(hover), affordable(s, sh.cost()));
-            }
-        }
-        if (scrolls) {
-            int top = box[1] + 26;
-            int x0 = box[2] - 8;
-            int h = rows * SHAPE_ROW - 3;
-            int thumb = Math.max(12, h * rows / s.shapes.size());
-            int at = top + (h - thumb) * s.shapeScroll / Math.max(1, s.shapes.size() - rows);
-            c.fill(x0, top, x0 + 4, top + h, PirateUi.PARCHMENT_DARK);
-            c.fill(x0, at, x0 + 4, at + thumb, PirateUi.WOOD);
-        }
+    /** The row pressed shines a moment (the press answered at once; the server's word follows in the action bar). */
+    public static void pressed(State s, String what) {
+        s.pressed = what;
+        s.pressedUntil = s.time + 0.6;
     }
 }

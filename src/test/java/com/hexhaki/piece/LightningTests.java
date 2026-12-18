@@ -462,6 +462,7 @@ public final class LightningTests {
             "a frame over the budget makes the next heavy, light again only well under it (no flicker between)");
         heavyStorm();
         conquerorClash();
+        clashPortrait();
         int[] counts = {0, 0};
         BoltMesh.ring(0, -1.6, 0, 6, 100, 0xFFFF1433, 1.0, (glow, v, c) -> {
             counts[glow ? 1 : 0]++;
@@ -511,16 +512,75 @@ public final class LightningTests {
 
 
     /** 3.8.2: the Conqueror's Haki clash's rules and art (haki/ConquerorClashRules, haki/ClashArt). */
+    /**
+     * The clash cut-in's picture (client/haki/ClashPortrait): the winner's own skin on a clean player model in a set stance, never a
+     * tint, rim or filter, nor how they look at that moment (their animation's bends cleared, their pose replaced); read from the source,
+     * as the class draws through the game's renderer.
+     */
+    static void clashPortrait() {
+        String src;
+        try {
+            src = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/haki/ClashPortrait.java"));
+        } catch (java.io.IOException failure) {
+            throw new java.io.UncheckedIOException(failure);
+        }
+        Check.that(src.contains("RenderType.m_110458_(player.m_108560_())"),
+            "the picture is drawn with the player's own skin texture, cut out as the game draws a player");
+        Check.that(src.contains("OverlayTexture.f_118083_,\n                1.0F, 1.0F, 1.0F, 1.0F);")
+            && !java.util.regex.Pattern.compile("setShaderColor\\((?!1\\.0F, 1\\.0F, 1\\.0F, 1\\.0F\\))").matcher(src).find(),
+            "in full colour: no tint, rim or filter (the model and the shader both at white)");
+        Check.that(src.indexOf("clear(model, player);") > 0 && src.indexOf("clear(model, player);") < src.indexOf("pose(model, slim,"),
+            "the shared model is cleared of the last body's clip before it is posed");
+        Check.that(src.contains("animated.playerAnimator_prepForFirstPersonRender();") && src.contains("model.m_6973_(player, "),
+            "cleared the animation library's own way: flagged, then one setupAnim drops its clip and bends");
+        Check.that(src.contains("model.m_8009_(true);") && src.contains("model.f_102817_ = false;"),
+            "every part shown, nothing crouched");
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("STANCE_(DARK|FRIENDLY) = \\{([^}]*)\\}").matcher(src);
+        int stances = 0;
+        while (m.find()) {
+            stances++;
+            String[] joints = m.group(2).split(",");
+            Check.that(joints.length == 10, m.group(1) + ": ten joints (head x, y; arms and legs x, z)");
+            for (String joint : joints) {
+                float rad = Float.parseFloat(joint.trim().replace("F", ""));
+                Check.that(Math.abs(rad) <= 1.0F, m.group(1) + ": every joint within a natural reach (" + joint.trim() + ")");
+            }
+        }
+        Check.that(stances == 2, "a stance for the dark wills and one for the friendly");
+        java.util.regex.Matcher turn = java.util.regex.Pattern.compile("TURN_(DARK|FRIENDLY) = (-?[\\d.]+)F").matcher(src);
+        float[] turns = new float[2];
+        int found = 0;
+        while (turn.find()) {
+            turns[turn.group(1).equals("DARK") ? 0 : 1] = Float.parseFloat(turn.group(2));
+            found++;
+        }
+        Check.that(found == 2 && turns[0] * turns[1] < 0, "the two looks turned opposite ways");
+        Check.that(Math.abs(turns[0]) >= 20 && Math.abs(turns[0]) <= 40 && Math.abs(turns[1]) >= 20 && Math.abs(turns[1]) <= 40,
+            "turned three quarters, not side on");
+    }
+
     static void conquerorClash() {
         Check.that(com.hexhaki.piece.haki.ConquerorClashRules.clashes(40, 40, 10, 20, 15), "two held 2 s within both radii clash");
+        Check.that(com.hexhaki.piece.haki.ConquerorClashRules.clashes(40, 10, 18, 20, 4),
+            "a release held 2 s that reaches a charge of half a second, however small its own radius: a clash, never one felled");
         Check.that(!com.hexhaki.piece.haki.ConquerorClashRules.clashes(39, 60, 10, 20, 15)
-            && !com.hexhaki.piece.haki.ConquerorClashRules.clashes(60, 20, 10, 20, 15), "under 2 seconds of charge on either side: no clash");
-        Check.that(!com.hexhaki.piece.haki.ConquerorClashRules.clashes(60, 60, 16, 20, 15), "beyond either's radius: no clash");
+            && !com.hexhaki.piece.haki.ConquerorClashRules.clashes(60, 9, 10, 20, 15), "a release under 2 s, or a charge under half a second: no clash");
+        Check.that(!com.hexhaki.piece.haki.ConquerorClashRules.clashes(60, 60, 21, 20, 25), "beyond the release's reach: no clash");
+        String release;
+        try {
+            release = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/ConquerorRelease.java"));
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        int felled = release.indexOf("static boolean felled(");
+        Check.that(felled > 0 && release.indexOf("ConquerorClash.held(other) > 0", felled) > felled
+            && release.indexOf("ConquerorClash.held(other) > 0", felled) < release.indexOf("return body != source", felled),
+            "a player charging their own Conqueror's Haki is never felled by another's release or gust: no ragdoll before a clash");
         // 6.2.6: valid and invalid initiation: hostile parties only, neither already in a clash
         Check.that(com.hexhaki.piece.haki.ConquerorClashRules.begins(40, 40, 10, 20, 15, true, false), "two hostile, held 2 s, in range: a clash");
         Check.that(!com.hexhaki.piece.haki.ConquerorClashRules.begins(40, 40, 10, 20, 15, false, false), "crewmates never clash their wills");
         Check.that(!com.hexhaki.piece.haki.ConquerorClashRules.begins(40, 40, 10, 20, 15, true, true), "one already in a clash: no second one");
-        Check.that(!com.hexhaki.piece.haki.ConquerorClashRules.begins(39, 40, 10, 20, 15, true, false), "not charged long enough: no clash");
+        Check.that(!com.hexhaki.piece.haki.ConquerorClashRules.begins(39, 40, 10, 20, 15, true, false), "not held long enough: no clash");
         tug();
         Check.near(com.hexhaki.piece.haki.ConquerorClashRules.meeting(0), 0.5, 1e-9, "they meet in the middle at the start");
         Check.that(com.hexhaki.piece.haki.ConquerorClashRules.meeting(0.0) == 0.5 && com.hexhaki.piece.haki.ConquerorClashRules.meeting(0.9) == 0.5

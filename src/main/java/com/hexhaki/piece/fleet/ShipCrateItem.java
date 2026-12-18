@@ -71,6 +71,10 @@ public final class ShipCrateItem extends Item {
             held.m_41774_(1);
             opened(level, opener.m_20185_(), opener.m_20186_() + 0.5, opener.m_20189_());
             CrateBox.open(opener, box, title);
+        } else if (level.f_46443_) {
+            // the client's own copy goes too: a creative player's client sends its stacks back to the server, and a crate left whole there
+            // would come back to be opened again
+            held.m_41774_(1);
         }
         return InteractionResultHolder.m_19092_(held, level.f_46443_);
     }

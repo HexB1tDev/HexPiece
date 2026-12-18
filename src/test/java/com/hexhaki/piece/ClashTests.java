@@ -397,6 +397,22 @@ public final class ClashTests {
         Check.that(!ClashRules.bladeWins(fist(true, 0), blade(false, 0)), "and the blade does not simply win");
         Check.that(ClashRules.clashable(blade(false, 0), blade(false, 0)), "steel meets steel without Haki");
         Check.that(ClashRules.clashable(fist(false, 0), fist(false, 0)), "two bare fists always clash");
+        // flights: a fruit's power meets anything flying at it head on (Storm Leg's air blade against a Fire Fist), the sword rule
+        // holds between bare shots and blades
+        com.hexhaki.piece.clash.Attack fireFist = com.hexhaki.piece.clash.Attack.flight(false, com.hexhaki.piece.clash.Attack.Weight.HEAVY,
+            ClashRules.Kind.FIST, com.hexhaki.piece.clash.Attack.Look.FIRE, 0L, 30.0, 1.2, 1.0, 0.0, 0.0, 1.0, 0.5, 10,
+            com.hexhaki.piece.clash.Attack.Haki.NONE, 0, 10.0, true);
+        com.hexhaki.piece.clash.Attack stormLeg = com.hexhaki.piece.clash.Attack.flight(false, null, ClashRules.Kind.BLADE,
+            com.hexhaki.piece.clash.Attack.Look.AIR, 0L, 30.0, 1.0, -1.0, 0.0, 0.0, 1.0, 0.5, 10, com.hexhaki.piece.clash.Attack.Haki.NONE, 0,
+            10.0, false);
+        com.hexhaki.piece.clash.Attack bareShot = com.hexhaki.piece.clash.Attack.flight(false, null, ClashRules.Kind.FIST,
+            com.hexhaki.piece.clash.Attack.Look.AIR, 0L, 30.0, 1.0, -1.0, 0.0, 0.0, 1.0, 0.5, 10, com.hexhaki.piece.clash.Attack.Haki.NONE, 0,
+            6.0, false);
+        Check.that(ClashRules.flightsClash(stormLeg, fireFist) && ClashRules.flightsClash(fireFist, stormLeg),
+            "Storm Leg's blade and a Fire Fist meet head on: a clash, never one passing through the other");
+        Check.that(!ClashRules.flightsClash(stormLeg, bareShot), "a bare air shot against a blade's flight: the blade comes through");
+        Check.that(com.hexhaki.piece.clash.Attack.Look.FIRE.elemental() && com.hexhaki.piece.clash.Attack.Look.MAGMA.elemental()
+            && !com.hexhaki.piece.clash.Attack.Look.AIR.elemental() && !com.hexhaki.piece.clash.Attack.Look.STEEL.elemental(), "the fruits' powers");
         Check.that(!ClashRules.meets(fist(false, 0), blade(true, 0), 14, 3.0, true, true), "the blade's own Armament does not help the fist");
     }
 

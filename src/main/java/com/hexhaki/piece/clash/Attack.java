@@ -133,6 +133,11 @@ public record Attack(Category category, Weight weight, ClashRules.Kind strike, L
     public enum Look {
         PLAIN, STEEL, AIR, MAGMA, ICE, QUAKE, LIGHT, FIRE, STRING, MOCHI;
 
+        /** A fruit's power (fire, magma, light, ice, a quake, string, mochi), not a bare body's, a blade's steel or pressed air. */
+        public boolean elemental() {
+            return this != PLAIN && this != STEEL && this != AIR;
+        }
+
         public static Look byCode(int code) {
             Look[] all = values();
             return code >= 0 && code < all.length ? all[code] : PLAIN;

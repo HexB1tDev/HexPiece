@@ -35,12 +35,16 @@ public final class WhirlRules {
     public static final double SIDE = 14.0;
     /** The sea under it: at least this deep everywhere across its reach (blocks). */
     public static final int DEPTH = 6;
-    /** How often a player under sail is a chance for one (ticks of sailing), the chance by the weather, none within APART blocks of another. */
-    public static final int TRY_EVERY = 1200;
-    public static final double CHANCE_CLEAR = 0.05;
-    public static final double CHANCE_RAIN = 0.12;
-    public static final double CHANCE_THUNDER = 0.3;
-    public static final double APART = 160.0;
+    /**
+     * How often a ship under sail is a chance for one (ticks of sailing, once a ship however many sail her), the chance by the weather,
+     * none within APART blocks of another: a rare sight, about one an hour and a half of sailing in fair weather, one in twenty minutes
+     * in a thunderstorm.
+     */
+    public static final int TRY_EVERY = 3600;
+    public static final double CHANCE_CLEAR = 0.03;
+    public static final double CHANCE_RAIN = 0.07;
+    public static final double CHANCE_THUNDER = 0.15;
+    public static final double APART = 320.0;
     /** The current at its rim and at its eye (blocks a tick): round it, and in toward the eye. */
     public static final double SWIRL_RIM = 0.04;
     public static final double SWIRL_EYE = 0.28;

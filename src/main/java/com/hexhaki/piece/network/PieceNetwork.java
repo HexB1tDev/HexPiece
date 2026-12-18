@@ -166,6 +166,8 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(72, C2SSecondary.class, C2SSecondary::encode, C2SSecondary::decode, C2SSecondary::handle);
         CHANNEL.registerMessage(73, C2SSeaBook.class, C2SSeaBook::encode, C2SSeaBook::decode, C2SSeaBook::handle);
         CHANNEL.registerMessage(74, S2CSeaBook.class, S2CSeaBook::encode, S2CSeaBook::decode, S2CSeaBook::handle);
+        // 6.6.3: the shipwright's workshop queue (server/WorkshopServer -> client/fleet/WorkshopClient)
+        CHANNEL.registerMessage(75, S2CWorkshop.class, S2CWorkshop::encode, S2CWorkshop::decode, S2CWorkshop::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

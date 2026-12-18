@@ -74,6 +74,8 @@ public final class Shipwright {
      * lies and for her furniture on its squares (server/ShipyardServer.shellBlocked).
      */
     public static final int SHELL = 10;
+    /** 6.6.3: CANCEL a: the {@code a}-th piece of one's workshop queue taken out, its materials given back (server/WorkshopServer). */
+    public static final int CANCEL = 11;
     /** blocks a tick: at most this way on her for her hull to be refitted (she lies still at the dock). */
     public static final double SHELL_STILL = 0.02;
 

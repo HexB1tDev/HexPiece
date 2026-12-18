@@ -94,6 +94,7 @@ public final class FleetTests {
         middleFloor();
         seats();
         furnitureMenu();
+        workshop();
         lights();
         chartTables();
         hullSway();
@@ -145,7 +146,9 @@ public final class FleetTests {
                 "whirlpool: forms ahead of her, never under her, her helmsman given room (" + along + ")");
         }
         Check.that(WhirlRules.chance(false, false) < WhirlRules.chance(true, false) && WhirlRules.chance(true, false)
-            < WhirlRules.chance(true, true) && WhirlRules.chance(true, true) <= 0.35, "whirlpool: likelier in rain, likeliest in thunder");
+            < WhirlRules.chance(true, true) && WhirlRules.chance(true, true) <= 0.15, "whirlpool: likelier in rain, likeliest in thunder");
+        Check.that(WhirlRules.TRY_EVERY >= 3600 && WhirlRules.chance(false, false) <= 0.03 && WhirlRules.APART >= 320.0,
+            "whirlpool: rare, a try every three minutes of sailing at most, about one in an hour and a half in fair weather");
         double[] out = new double[3];
         WhirlRules.push(0.0, 0.0, 1, 1.0, 20.0, 0.0, out);
         Check.that(out[0] < 0.0 && out[1] > 0.0 && out[2] > 0.0, "whirlpool: in toward its eye, round it and about the way it turns");
@@ -1326,9 +1329,10 @@ public final class FleetTests {
     }
 
     /**
-     * 5.1.8 (a more interactive menu), 5.2.4 (the menu crafts each piece, the player places it by hand): every piece has its materials and says where it goes; the hammer's Furniture tab, on every
-     * hull at the large and the small screen, offers every kind (the chips, or one line between arrows that wrap), every row it shows has
-     * its "Craft" under the mouse (nothing placed from the menu), no row past the menu's foot, and the list scrolls to its end.
+     * Every piece has its materials and says where it goes; the hammer's Workshop, at the large, the small and a wide screen, shows
+     * both sections on its rail (Furniture and Figureheads, every kind "All" first), every piece of every shelf as a tile under the mouse
+     * (the grid scrolled to its end by the wheel), a "Craft" or "Carve" for the piece shown large, nothing placed from the menu, and the
+     * queue's five places each with its cancel, reached from the other tabs by the queue's chip.
      */
     static void furnitureMenu() throws Exception {
         java.util.List<String[]> pieces = new java.util.ArrayList<>();
@@ -1344,72 +1348,186 @@ public final class FleetTests {
             String where = com.hexhaki.piece.fleet.Dockyard.where(p[0]);
             Check.that(where.contains("square"), p[0] + " says where it goes: " + where);
         }
-        for (String id : ShipTypes.IDS) {
-            ShipType t = load(id);
-            for (int[] size : new int[][] {{640, 360}, {427, 240}}) {
-                com.hexhaki.piece.ui.CreationView.Layout l = com.hexhaki.piece.ui.CreationView.Layout.of(size[0], size[1]);
-                com.hexhaki.piece.ui.ShipyardView.State st = new com.hexhaki.piece.ui.ShipyardView.State();
-                com.hexhaki.piece.ui.ShipyardView.fill(st, t, "working", java.util.Set.of(), java.util.Map.of(), 1.0F, false, false, false, m -> 64);
-                com.hexhaki.piece.ui.ShipyardView.fillFurniture(st, pieces,
-                    p -> com.hexhaki.piece.ui.ShipyardView.costs(com.hexhaki.piece.fleet.Dockyard.materials(p), m -> 64),
-                    com.hexhaki.piece.fleet.Dockyard::where, p -> p.equals("cedar_sea_chest") ? 1 : 0);
-                st.tab = com.hexhaki.piece.ui.ShipyardView.FURNITURE;
-                String where = id + " " + size[0] + "x" + size[1];
-                Check.that(st.kinds.get(0).equals("All") && st.kinds.size() > 5, where + ": every kind, All first: " + st.kinds);
-                java.util.Set<Integer> kindsSeen = new java.util.TreeSet<>();
-                boolean arrows = false;
-                for (int k = 0; k < st.kinds.size(); k++) {
-                    st.kind = k;
-                    st.furnitureScroll = 0;
-                    java.util.Set<String> hits = new java.util.TreeSet<>();
-                    int lowest = 0;
-                    for (int y = 0; y < size[1]; y += 2) {
-                        for (int x = 0; x < size[0]; x += 2) {
-                            String hit = com.hexhaki.piece.ui.ShipyardView.at(l, st, x + 0.5, y + 0.5);
-                            if (hit == null) {
-                                continue;
-                            }
-                            if (hit.startsWith("kind:")) {
-                                if (hit.equals("kind:prev") || hit.equals("kind:next")) {
-                                    arrows = true;
-                                } else {
-                                    kindsSeen.add(Integer.parseInt(hit.substring(5)));
-                                }
-                            }
-                            Check.that(!hit.startsWith("carried:") && !hit.startsWith("place:"), where + ": nothing placed from the menu: " + hit);
-                            if (hit.startsWith("craft:")) {
-                                hits.add(hit);
-                                lowest = Math.max(lowest, y);
-                            }
-                        }
+        ShipType t = load(ShipTypes.IDS[0]);
+        for (int[] size : new int[][] {{640, 360}, {427, 240}, {960, 400}}) {
+            com.hexhaki.piece.ui.CreationView.Layout l = com.hexhaki.piece.ui.CreationView.Layout.of(size[0], size[1]);
+            com.hexhaki.piece.ui.ShipyardView.State st = new com.hexhaki.piece.ui.ShipyardView.State();
+            com.hexhaki.piece.ui.ShipyardView.fill(st, t, "working", java.util.Set.of(), java.util.Map.of(), 1.0F, false, false, false, m -> 64);
+            com.hexhaki.piece.ui.ShipyardView.fillFurniture(st, pieces,
+                p -> com.hexhaki.piece.ui.ShipyardView.costs(com.hexhaki.piece.fleet.Dockyard.materials(p), m -> 64),
+                com.hexhaki.piece.fleet.Dockyard::where, p -> p.equals("cedar_sea_chest") ? 1 : 0);
+            com.hexhaki.piece.ui.ShipyardView.fillFigureheads(st, "", c -> 0, m -> 64);
+            st.tab = com.hexhaki.piece.ui.ShipyardView.WORKSHOP;
+            String where = size[0] + "x" + size[1];
+            java.util.List<com.hexhaki.piece.ui.ShipyardView.Shelf> rail = com.hexhaki.piece.ui.ShipyardView.shelves(st);
+            Check.that(st.kinds.get(0).equals("All") && st.kinds.size() > 5, where + ": every kind, All first: " + st.kinds);
+            Check.that(rail.get(0).heading() && rail.get(0).label().equals("Furniture") && rail.get(rail.size() - 1).heading()
+                && rail.get(rail.size() - 1).label().equals("Figureheads") && rail.size() == st.kinds.size() + 2,
+                where + ": the rail, Furniture and its kinds, then Figureheads: " + rail.size());
+            // the rail: every line under the mouse but the open section's heading (the wheel over it scrolls it)
+            java.util.Set<String> lines = new java.util.TreeSet<>(hits(l, st, size, "shelf:"));
+            double[] railAt = first(l, st, size, "shelf:");
+            for (int n = 0; n < 20 && railAt != null; n++) {
+                com.hexhaki.piece.ui.ShipyardView.wheel(l, st, -1, railAt[0], railAt[1]);
+                lines.addAll(hits(l, st, size, "shelf:"));
+            }
+            for (int i = 1; i < rail.size(); i++) {
+                Check.that(lines.contains("shelf:" + i), where + ": " + rail.get(i).label() + " under the mouse: " + lines);
+            }
+            Check.that(!lines.contains("shelf:0"), where + ": the open section's heading is no button");
+            // every shelf: every piece a tile under the mouse, the wheel taking the grid to its end
+            for (int i = 1; i <= st.kinds.size(); i++) {
+                com.hexhaki.piece.ui.ShipyardView.click(l, st, "shelf:" + i);
+                java.util.List<String> on = com.hexhaki.piece.ui.ShipyardView.shelved(st);
+                Check.that(!on.isEmpty() && on.size() == com.hexhaki.piece.ui.ShipyardView.shown(st).size(), where + " " + st.kinds.get(i - 1) + ": its pieces");
+                shelf(l, st, size, on, where + " " + st.kinds.get(i - 1));
+            }
+            // the button under the piece shown large: its Craft for every piece
+            com.hexhaki.piece.ui.ShipyardView.click(l, st, "shelf:1");
+            st.pick = "f:0";
+            double[] button = first(l, st, size, "craft:");
+            Check.that(button != null, where + ": the piece shown large has its Craft");
+            for (int f = 0; f < st.furniture.size(); f++) {
+                com.hexhaki.piece.ui.ShipyardView.click(l, st, "pick:f:" + f);
+                Check.that(("craft:" + f).equals(com.hexhaki.piece.ui.ShipyardView.at(l, st, button[0], button[1])), where + ": "
+                    + st.furniture.get(f).name() + "'s Craft");
+            }
+            // the Figureheads: their heading opens their All, every carving a tile and its Carve
+            com.hexhaki.piece.ui.ShipyardView.click(l, st, "shelf:" + (rail.size() - 1));
+            java.util.List<com.hexhaki.piece.ui.ShipyardView.Shelf> carved = com.hexhaki.piece.ui.ShipyardView.shelves(st);
+            Check.that(carved.size() == st.carvingGroups.size() + 2 && carved.get(1).heading() && carved.get(1).carvings(),
+                where + ": the Figureheads open, the Furniture closed: " + carved.size());
+            java.util.List<String> all = com.hexhaki.piece.ui.ShipyardView.shelved(st);
+            Check.that(all.size() == st.carvings.size() && all.get(0).equals("c:0"), where + ": the Figureheads open on All: " + all.size());
+            shelf(l, st, size, all, where + " figureheads");
+            for (int c = 0; c < st.carvings.size(); c++) {
+                com.hexhaki.piece.ui.ShipyardView.click(l, st, "pick:c:" + c);
+                Check.that(("make:" + c).equals(com.hexhaki.piece.ui.ShipyardView.at(l, st, button[0], button[1])), where + ": "
+                    + st.carvings.get(c).name() + "'s Carve");
+            }
+            // the queue: its five places each a cancel, here and in the Fittings; the chip on the other tabs opens the Workshop
+            for (int k = 0; k < com.hexhaki.piece.fleet.Workshop.MOST; k++) {
+                st.jobs.add(new com.hexhaki.piece.fleet.Workshop.Job(com.hexhaki.piece.fleet.Workshop.FURNITURE, "stores_crate", 100, 100 - k));
+            }
+            for (int tab : new int[] {com.hexhaki.piece.ui.ShipyardView.WORKSHOP, com.hexhaki.piece.ui.ShipyardView.FITTINGS}) {
+                st.tab = tab;
+                java.util.Set<String> cancels = new java.util.TreeSet<>(hits(l, st, size, "cancel:"));
+                Check.that(cancels.size() == com.hexhaki.piece.fleet.Workshop.MOST, where + " tab " + tab + ": every place in the queue has its cancel: " + cancels);
+            }
+            for (int tab : new int[] {com.hexhaki.piece.ui.ShipyardView.SHIP, com.hexhaki.piece.ui.ShipyardView.STYLE}) {
+                st.tab = tab;
+                double[] chip = first(l, st, size, "queue");
+                Check.that(chip != null, where + " tab " + tab + ": the queue's chip");
+                com.hexhaki.piece.ui.ShipyardView.click(l, st, com.hexhaki.piece.ui.ShipyardView.at(l, st, chip[0], chip[1]));
+                Check.that(st.tab == com.hexhaki.piece.ui.ShipyardView.WORKSHOP, where + ": the chip opens the Workshop");
+            }
+            st.jobs.clear();
+            st.tab = com.hexhaki.piece.ui.ShipyardView.SHIP;
+            Check.that(first(l, st, size, "queue") == null, where + ": no chip with nothing in the works");
+        }
+    }
+
+    /** The open shelf's grid at every scroll: every piece in {@code on} a tile under the mouse, the wheel taking it to its end. */
+    static void shelf(com.hexhaki.piece.ui.CreationView.Layout l, com.hexhaki.piece.ui.ShipyardView.State st, int[] size,
+                      java.util.List<String> on, String where) {
+        int max = com.hexhaki.piece.ui.ShipyardView.maxScroll(l, st);
+        java.util.Set<String> picks = new java.util.TreeSet<>();
+        for (int g = 0; g <= max; g++) {
+            st.gridScroll = g;
+            picks.addAll(hits(l, st, size, "pick:"));
+        }
+        java.util.Set<String> want = new java.util.TreeSet<>();
+        for (String p : on) {
+            want.add("pick:" + p);
+        }
+        Check.that(picks.equals(want), where + ": every piece a tile under the mouse (" + picks.size() + " of " + want.size() + ")");
+        st.gridScroll = 0;
+        for (int n = 0; n < max + 3; n++) {
+            com.hexhaki.piece.ui.ShipyardView.wheel(l, st, -1);
+        }
+        Check.that(st.gridScroll == max, where + ": the wheel takes it to its end");
+        st.gridScroll = 0;
+    }
+
+    /** The words under the mouse that start with {@code prefix}, the screen swept every 3 pixels (nothing placed from the menu). */
+    static java.util.List<String> hits(com.hexhaki.piece.ui.CreationView.Layout l, com.hexhaki.piece.ui.ShipyardView.State st, int[] size, String prefix) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (int y = 0; y < size[1]; y += 3) {
+            for (int x = 0; x < size[0]; x += 3) {
+                String hit = com.hexhaki.piece.ui.ShipyardView.at(l, st, x + 0.5, y + 0.5);
+                if (hit != null) {
+                    Check.that(!hit.startsWith("carried:") && !hit.startsWith("place:"), "nothing placed from the menu: " + hit);
+                    if (hit.startsWith(prefix) && !out.contains(hit)) {
+                        out.add(hit);
                     }
-                    java.util.List<Integer> shown = com.hexhaki.piece.ui.ShipyardView.shown(st);
-                    int crafts = (int) hits.stream().filter(h -> h.startsWith("craft:")).count();
-                    int rows = crafts;
-                    Check.that(rows >= Math.min(3, shown.size()) && rows <= shown.size(), where + " " + st.kinds.get(k) + ": " + rows + " rows of " + shown.size());
-                    for (int r = 0; r < rows; r++) {
-                        int i = shown.get(r);
-                        Check.that(hits.contains("craft:" + i), where + ": " + st.furniture.get(i).name() + "'s Craft under the mouse");
-                    }
-                    Check.that(lowest < l.y1() - 26, where + ": no row past her foot (" + lowest + " of " + l.y1() + ")");
-                    int max = com.hexhaki.piece.ui.ShipyardView.maxScroll(l, st);
-                    Check.that(max == shown.size() - rows, where + " " + st.kinds.get(k) + ": scrolls to the last piece: " + max + " = " + shown.size() + " - " + rows);
-                    for (int n = 0; n < max + 3; n++) {
-                        com.hexhaki.piece.ui.ShipyardView.wheel(l, st, -1);
-                    }
-                    Check.that(st.furnitureScroll == max, where + ": the wheel takes it to its end");
                 }
-                Check.that(arrows || kindsSeen.size() == st.kinds.size(), where + ": every kind's chip under the mouse, or the arrows: " + kindsSeen);
-                if (arrows) {
-                    st.kind = 0;
-                    com.hexhaki.piece.ui.ShipyardView.click(l, st, "kind:prev", 0, 0);
-                    Check.that(st.kind == st.kinds.size() - 1, where + ": the arrow before All is the last kind");
-                    com.hexhaki.piece.ui.ShipyardView.click(l, st, "kind:next", 0, 0);
-                    Check.that(st.kind == 0, where + ": and after the last, All");
-                }
-                Check.that(size[0] == 640 ? !arrows : arrows, where + ": chips on the large screen, a line with arrows on the small");
             }
         }
+        return out;
+    }
+
+    /** Where the first word that starts with {@code prefix} is under the mouse, or null. */
+    static double[] first(com.hexhaki.piece.ui.CreationView.Layout l, com.hexhaki.piece.ui.ShipyardView.State st, int[] size, String prefix) {
+        for (int y = 0; y < size[1]; y += 2) {
+            for (int x = 0; x < size[0]; x += 2) {
+                String hit = com.hexhaki.piece.ui.ShipyardView.at(l, st, x + 0.5, y + 0.5);
+                if (hit != null && hit.startsWith(prefix)) {
+                    return new double[] {x + 0.5, y + 0.5};
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The workshop's clock: a piece takes longer the more it is made of, within its kind's bounds; the time left reads m:ss; what it
+     * makes is the catalogue's own item; a piece the catalogue does not know is never started.
+     */
+    static void workshop() throws Exception {
+        java.util.List<com.hexhaki.piece.fleet.Shipwright.Part> none = java.util.List.of();
+        java.util.List<com.hexhaki.piece.fleet.Shipwright.Part> heaps = java.util.List.of(new com.hexhaki.piece.fleet.Shipwright.Part("minecraft:iron_ingot", 200));
+        Check.that(com.hexhaki.piece.fleet.Workshop.ticks(com.hexhaki.piece.fleet.Workshop.KIT, none) == 120
+            && com.hexhaki.piece.fleet.Workshop.ticks(com.hexhaki.piece.fleet.Workshop.KIT, heaps) == 400, "a kit takes 6 to 20 seconds");
+        Check.that(com.hexhaki.piece.fleet.Workshop.ticks(com.hexhaki.piece.fleet.Workshop.FURNITURE, none) == 80
+            && com.hexhaki.piece.fleet.Workshop.ticks(com.hexhaki.piece.fleet.Workshop.FURNITURE, heaps) == 480, "furniture takes 4 to 24 seconds");
+        Check.that(com.hexhaki.piece.fleet.Workshop.ticks(com.hexhaki.piece.fleet.Workshop.CARVING, none) == 240
+            && com.hexhaki.piece.fleet.Workshop.ticks(com.hexhaki.piece.fleet.Workshop.CARVING, heaps) == 800, "a carving takes 12 to 40 seconds");
+        Check.that(com.hexhaki.piece.fleet.Workshop.clock(0).equals("0:00") && com.hexhaki.piece.fleet.Workshop.clock(1).equals("0:01")
+            && com.hexhaki.piece.fleet.Workshop.clock(20 * 75).equals("1:15"), "the time left reads m:ss");
+        com.hexhaki.piece.fleet.Workshop.Job job = new com.hexhaki.piece.fleet.Workshop.Job(com.hexhaki.piece.fleet.Workshop.FURNITURE, "stores_crate", 200, 200);
+        Check.that(job.progress() == 0.0 && job.worked(50).progress() == 0.25 && job.worked(500).left() == 0 && job.worked(500).progress() == 1.0,
+            "a job's progress runs 0 to 1, never past");
+        Check.that(com.hexhaki.piece.fleet.Workshop.remaining(java.util.List.of(job, job.worked(150))) == 250, "the queue's time is every job's");
+        for (com.hexhaki.piece.fleet.Dockyard.Piece piece : com.hexhaki.piece.fleet.Dockyard.pieces()) {
+            int ticks = com.hexhaki.piece.fleet.Workshop.ticks(com.hexhaki.piece.fleet.Workshop.FURNITURE,
+                com.hexhaki.piece.fleet.Workshop.cost(com.hexhaki.piece.fleet.Workshop.FURNITURE, piece.id()));
+            Check.that(com.hexhaki.piece.fleet.Workshop.known(com.hexhaki.piece.fleet.Workshop.FURNITURE, piece.id()) && ticks >= 80 && ticks <= 480
+                && com.hexhaki.piece.fleet.Workshop.item(com.hexhaki.piece.fleet.Workshop.FURNITURE, piece.id()).equals("hexhaki:" + piece.id()),
+                piece.id() + ": made in " + com.hexhaki.piece.fleet.Workshop.clock(ticks));
+        }
+        for (com.hexhaki.piece.fleet.Figureheads.Carving c : com.hexhaki.piece.fleet.Figureheads.all()) {
+            Check.that(com.hexhaki.piece.fleet.Workshop.known(com.hexhaki.piece.fleet.Workshop.CARVING, c.id())
+                && com.hexhaki.piece.fleet.Workshop.item(com.hexhaki.piece.fleet.Workshop.CARVING, c.id()).equals("hexhaki:figurehead_" + c.id())
+                && !com.hexhaki.piece.fleet.Workshop.cost(com.hexhaki.piece.fleet.Workshop.CARVING, c.id()).isEmpty(), c.id() + ": carved in the workshop");
+        }
+        for (String kit : com.hexhaki.piece.fleet.Shipwright.KITS) {
+            if (!com.hexhaki.piece.fleet.Shipwright.OLD_KITS.containsKey(kit)) {
+                Check.that(com.hexhaki.piece.fleet.Workshop.known(com.hexhaki.piece.fleet.Workshop.KIT, kit)
+                    && com.hexhaki.piece.fleet.Workshop.name(com.hexhaki.piece.fleet.Workshop.KIT, kit).endsWith(" kit"), kit + ": a kit the workshop makes");
+            }
+        }
+        Check.that(!com.hexhaki.piece.fleet.Workshop.known(com.hexhaki.piece.fleet.Workshop.FURNITURE, "no_such_piece")
+            && !com.hexhaki.piece.fleet.Workshop.known(com.hexhaki.piece.fleet.Workshop.CARVING, "no_such_carving")
+            && !com.hexhaki.piece.fleet.Workshop.known(7, "stores_crate"), "nothing the catalogue does not know");
+        // the server: every make goes through the workshop's queue, refunded to the stack when cancelled
+        String server = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/ShipyardServer.java"));
+        Check.that(server.contains("WorkshopServer.start(player, com.hexhaki.piece.fleet.Workshop.KIT")
+            || server.contains("WorkshopServer.start(player, Workshop.KIT"), "a kit is made in the workshop");
+        Check.that(server.contains("Workshop.FURNITURE") && server.contains("Workshop.CARVING") && server.contains("WorkshopServer.cancel("),
+            "furniture and carvings too, and a cancel");
+        String shop = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/WorkshopServer.java"));
+        Check.that(shop.contains("Workshop.MOST") && shop.contains("\"Paid\"") && shop.contains("PlayerTickEvent"),
+            "the workshop keeps five at most, what was paid, and works on the player's tick");
     }
 
     static double[] unit(double x, double y, double z) {
