@@ -35,6 +35,18 @@ These are the rules the project follows:
 6. **It is shared privately.** HexPiece is meant for HexB1tDev's friends and private servers, not for public mod sites.
 7. **It complies with rights holders.** Any request from a rights holder is answered promptly, and content is changed or removed
    on request.
+8. **It is open about how it is made.** AI is present in parts of HexPiece's model making, image generation and sound design, and
+   the README says so.
+9. **No part of it is for sale.** Selling HexPiece, or any part of it (its code, models, textures, sounds, images or any other
+   file), is not allowed, whether directly or behind a paywall, a paid rank, a subscription, a donation or an advertising link.
+10. **Its code is not to be modified.** The code is public so it can be seen; viewing and forking on GitHub give no permission to
+    use, modify, re-upload or share modified copies ([LICENSE](LICENSE)). HexB1tDev does not allow modified versions and is not
+    responsible for them.
+11. **It comes as is.** HexPiece is provided without any warranty. As far as the law allows, HexB1tDev is not responsible for bugs,
+    crashes, lost items, broken worlds or any other damage from using it.
+12. **It is not for professional servers.** Professional, public or money-making server use is strongly discouraged: earning money
+    from an unlicensed fan work would be a commercial use of *One Piece*, and HexPiece is not built or supported for large public
+    servers.
 
 ## 3. What the research found
 
@@ -51,6 +63,12 @@ consult a lawyer in your country.
 - These permissions can be changed or withdrawn by Mojang at any time, so the current versions should be checked before any wider
   release.
 
+### Code published without an open licence
+
+- Code published without an open-source licence stays under the author's exclusive copyright. GitHub's terms let others view and
+  fork a public repository, but give no permission to use, modify or share the code. HexPiece's [LICENSE](LICENSE) reserves every
+  right.
+
 ### Minecraft Forge
 
 - Forge is licensed under the **LGPL-2.1**. Mods that use Forge through its normal API are not bound by Forge's licence and may
@@ -64,6 +82,10 @@ consult a lawyer in your country.
   notices for *One Piece* fan content.
 - Eiichiro Oda once waived copyright for fan-made LINE stamps (2020). That was a one-time, limited permission, not a general
   licence.
+- Shueisha has said it will take "appropriate and strict" action against anything it judges to infringe its works, whether
+  generative AI was used or not, and the *One Piece* editorial team has asked fans not to send AI-made fan art.
+- In Japan, fan works that reuse existing characters are, strictly, copyright infringement that publishers tolerate; the law is
+  enforced on the rights holder's complaint, so that tolerance can end at any time.
 - **A disclaimer is not permission.** It makes clear the project is unofficial and avoids confusion, but it does not make the use
   of the names and characters licensed.
 - **What lowers the risk most:** staying free and non-commercial, sharing privately, using no official artwork, music, logos or
@@ -97,6 +119,14 @@ creator, replace it with an original or openly licensed one.
   <https://soranews24.com/2020/06/17/one-piece-creator-waives-copyright-for-line-stamps-allows-fans-to-post-profit-from-fan-art/>
 - Shueisha's copyright takedowns of fan art (Game Rant): <https://gamerant.com/shueisha-issuing-mass-copyright-strikes-popular-anime-images/>
 - Fan games and copyright (Wikipedia): <https://en.wikipedia.org/wiki/Fangame>
+- Minecraft's Commercial Usage Guidelines update (servers): <https://www.minecraft.net/en-us/article/commercial-usage-guidelines-updated>
+- Shueisha's statement on generative AI and its works (PC Gamer):
+  <https://www.pcgamer.com/au/software/ai/japans-biggest-publishing-house-and-one-of-the-worlds-biggest-manga-producers-takes-aim-at-openai-accusing-it-of-trampling-on-the-dignity-of-artists/>
+- The *One Piece* editorial team on AI-made fan art (ComicBook.com): <https://comicbook.com/anime/news/one-piece-manga-ai-art>
+- Fan works in the Japanese anime and manga industry (Anime News Network):
+  <https://www.animenewsnetwork.com/feature/2021-03-12/derivative-content-and-property-rights-how-does-fanfiction-work-in-the-anime-and-manga-industry/.170398>
+- No licence means no permission (choosealicense.com): <https://choosealicense.com/no-permission/>
+- Licensing a repository (GitHub Docs): <https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository>
 
 ## 7. Contact
 

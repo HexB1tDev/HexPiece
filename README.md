@@ -1,109 +1,150 @@
 <p align="center">
-  <img src="docs/showcase/banner.png" alt="HexPiece: a One Piece fan mod for Minecraft, by HexB1tDev" width="100%">
+  <img src="docs/readme/home.jpg" alt="HexPiece: a One Piece fan mod for Minecraft, by HexB1tDev" width="100%">
 </p>
 
 <p align="center">
-  <b>Devil Fruits · Haki · Fighting Styles · Ships · Pirates & Marines · Legendary Bosses</b><br>
-  A free, fan-made Minecraft mod inspired by <i>One Piece</i>. Created, designed and maintained by <b>HexB1tDev</b>.
+  <b>A free, fan-made One Piece adventure for Minecraft 1.20.1.</b><br>
+  Created, designed and maintained by <b>HexB1tDev</b> (HexB1t, <b>HXBT</b> in Minecraft).
 </p>
 
 <p align="center">
   <img alt="Minecraft 1.20.1" src="https://img.shields.io/badge/Minecraft-1.20.1-3c8527?style=for-the-badge">
   <img alt="Forge 47.4.10+" src="https://img.shields.io/badge/Forge-47.4.10%2B-1f2937?style=for-the-badge">
   <img alt="Author: HexB1tDev" src="https://img.shields.io/badge/Author-HexB1tDev-d63a3a?style=for-the-badge">
-  <img alt="Non-commercial fan project" src="https://img.shields.io/badge/Fan%20project-Non--commercial-e0a526?style=for-the-badge">
+  <img alt="Free, never sold" src="https://img.shields.io/badge/Free-Never%20sold-e0a526?style=for-the-badge">
 </p>
 
 > [!IMPORTANT]
 > **HexPiece is an unofficial, non-commercial fan project.** It is based on *One Piece* by Eiichiro Oda. *One Piece* and all
-> related names, characters, Devil Fruits, places and other elements are the property of **Eiichiro Oda, Shueisha and Toei
-> Animation**. HexB1tDev does **not** own the source material and claims no rights to it. HexPiece is not affiliated with,
-> sponsored by or endorsed by those rights holders.
+> related names, characters, Devil Fruits, places and other elements belong to **Eiichiro Oda, Shueisha and Toei Animation**.
+> HexB1tDev does **not** own the source material and claims no rights to it. HexPiece is not affiliated with, sponsored by or
+> endorsed by those rights holders.
 >
 > **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
 >
-> HexPiece is free, and it is never sold. See [LEGAL.md](LEGAL.md) and [CREDITS.md](CREDITS.md).
+> HexPiece is free, and it is never sold. Read the [Important](#important) section before playing.
 
----
+<p align="center">
+  <a href="#home"><b>Home</b></a> ·
+  <a href="#requirements"><b>Requirements</b></a> ·
+  <a href="#about"><b>About</b></a> ·
+  <a href="#instructions"><b>Instructions</b></a> ·
+  <a href="#important"><b>Important</b></a>
+</p>
 
-## Contents
+## Home
 
-- [What is HexPiece?](#what-is-hexpiece)
-- [Features](#features)
-- [Gallery](#gallery)
-- [Installation](#installation)
-- [Controls](#controls)
-- [Building from source](#building-from-source)
-- [Credits](#credits)
-- [Legal and disclaimer](#legal-and-disclaimer)
+HexPiece turns Minecraft into a pirate's world. You sail between islands, pick a side, eat a Devil Fruit, learn Haki, fight
+bosses and sea monsters, cook what you catch, make friends, and even start a family. You can play it alone or with friends.
 
-## What is HexPiece?
+HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it into a full adventure.
 
-HexPiece turns Minecraft into a pirate's world. Choose your path as a **Pirate** or a **Marine**, eat a **Devil Fruit**, master
-**Haki** and a **fighting style**, build and sail your own **ship** across an **archipelago** of islands, and fight sea beasts and
-legendary bosses with your friends.
+**What HexPiece adds**
 
-HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and expands it into a complete adventure.
+- **24 Devil Fruits**, each with its own moves, 3D effects, animations and sounds, from Common to Mythical.
+- **Haki**: Armament, Observation and Conqueror's Haki, plus Ryou and Future Sight.
+- **Five fighting styles**: Black Leg, Six Powers, Fishman Karate, Iron Fist and the Swordsman (with 25 katanas).
+- **Ships**: build your own ship, choose her parts and colours, sail her with your crew, and fight other ships at sea.
+- **A world of islands**: towns, villages, rivers and coasts spread across the sea.
+- **Pirates and Marines**: crews, ranks, bounties, wanted posters and a wanted level on every island.
+- **Sea living**: 41 wild animals, fishing, more than 580 foods and 800 recipes, and the Sea Living book that explains them all.
+- **Bosses and sea beasts**: a fire-breathing dragon, the Kraken, Sea Kings and an Emperor of the Sea.
+- **Quests and levels**: levels up to 5000, skill points, daily quests, long quests and world events.
+- **Friends and family**: talk with people, earn their trust, marry, and raise children who learn from you.
 
-## Features
+**What HexPiece changes in Minecraft**
+
+- Your health is shown as one numbered bar instead of hearts, and it grows as you put points into Vitality.
+- All of the mod's moves use the same keys (`Z` `X` `C` `V` `B` `N` `M`), and Haki has its own keys.
+- The world generates as a sea full of islands.
+- Towns are filled with townspeople, families and children, and the sea is full of wildlife.
+
+<p align="center">
+  <img src="docs/readme/requirements.png" alt="Requirements" width="80%">
+</p>
+
+## Requirements
+
+You need **Minecraft Java Edition 1.20.1** with **Forge 47.4.10** or newer, and these mods. Download each one from its own
+official page. **HexPiece never includes or re-uploads them.** Every one belongs to its own authors.
+
+| Mod | Version | Needed on |
+| --- | --- | --- |
+| [Minecraft Forge](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.20.1.html) | 47.4.10+ | Client and server |
+| [GeckoLib](https://www.curseforge.com/minecraft/mc-mods/geckolib) | 4.0+ | Client and server |
+| [Pehkui](https://www.curseforge.com/minecraft/mc-mods/pehkui) | 3.8.2+ | Client and server |
+| [Photon](https://www.curseforge.com/minecraft/mc-mods/photon-fx) | 1.1.17+ | Client |
+| [LDLib](https://www.curseforge.com/minecraft/mc-mods/ldlib) | 1.0.42+ | Client |
+| [playerAnimator](https://www.curseforge.com/minecraft/mc-mods/playeranimator) | 1.0.0+ | Client |
+| [Bendy Lib](https://www.curseforge.com/minecraft/mc-mods/bendy-lib) | 4.0.0+ | Client |
+
+**How to install**
+
+1. Install Minecraft 1.20.1 and Forge 47.4.10 or newer.
+2. Download the latest `hexpiece-<version>.jar` from this repository's [Releases](../../releases) page. That page is the only
+   official download.
+3. Put the HexPiece jar and every mod in the table into your `mods` folder.
+4. Start the game with the Forge profile.
+
+<p align="center">
+  <img src="docs/readme/about.png" alt="About" width="55%">
+</p>
+
+## About
+
+### Adventure
+
+Every new player starts by choosing who they are: **male or female**, **Pirate or Marine**, and a **fighting style**. Then you set
+sail. The world is a wide sea full of islands, each with its own coast, towns and secrets. Treasure maps lead to buried chests, world
+events call everyone together, and your deeds raise your **bounty** (as a Pirate) or your **honor** (as a Marine).
+
+### Sea living
+
+The sea is alive. **41 wild animals** live in the water and on the islands, from small fish to giant ones. Fish them, hunt them,
+and cook what you catch at a kitchen counter. The **Sea Living** book holds every food, recipe and outfit, a **Field Guide** that
+shows each animal, a search bar, filters, bookmarks and a planner that works out everything a dish or outfit needs. You can pin a
+shopping list to your screen while you gather.
 
 ### Devil Fruits
 
-Every fruit has its own moves, 3D effects, animations and sounds. Each fruit has a rank, shown in its name and tooltip.
+There is **one of each Devil Fruit per world**. When nobody owns a fruit, a treasure map can lead to it. Eating one gives you its
+powers, but the sea becomes your enemy: fully under water, your fruit and your movement fail you.
 
 | Rank | Fruits |
 | --- | --- |
 | ★★★★★ **Mythical** | Hito Hito no Mi, Model: Nika · Uo Uo no Mi, Model: Seiryu · Tori Tori no Mi, Model: Phoenix |
 | ★★★★☆ **Legendary** | Gura Gura no Mi · Pika Pika no Mi · Mochi Mochi no Mi · Soru Soru no Mi · Neko Neko no Mi, Model: Leopard |
-| ★★★☆☆ **Rare** | Hie Hie no Mi · Magu Magu no Mi · Ito Ito no Mi |
+| ★★★☆☆ **Rare** | Mera Mera no Mi · Hie Hie no Mi · Magu Magu no Mi · Ito Ito no Mi |
 | ★★☆☆☆ **Uncommon** | Supa Supa no Mi · Bane Bane no Mi · Bomu Bomu no Mi · Ushi Ushi no Mi, Model: Giraffe |
 | ★☆☆☆☆ **Common** | Noro Noro no Mi · Horo Horo no Mi · Kiro Kiro no Mi · Sube Sube no Mi · Shari Shari no Mi · Beri Beri no Mi · Kuku Kuku no Mi · Fuku Fuku no Mi |
 
-Zoan transformations (the Azure Dragon, the Phoenix, Kaku's giraffe hybrid, Rob Lucci's leopard) turn the player into a full 3D creature form,
-with a third-person camera built for aiming.
+Logia fruits (fire, ice, magma, light) turn your body into their element, so attacks pass through you unless the attacker uses
+Haki. Zoan fruits such as the Azure Dragon, the Phoenix, the Leopard and the Giraffe turn you into a full 3D creature, with a
+camera over your shoulder for aiming.
 
 ### Haki
 
-- **Armament Haki**: coats your fists and blade, with Ryou for advanced users.
-- **Observation Haki**: senses foes and dodges, up to Future Sight.
-- **Conqueror's Haki**: unlocked through quests. When it awakens, a series of questions reveals your **Will**, one of seven: the
-  Protector (red), Strength (purple), the King (gold), Control (blue fading into teal-green), Freedom (white and silver), Fury
-  (crimson and orange) or Ambition (violet and black). Your will sets the colour of your Conqueror's lightning and your Ryou, drawn
-  as true 3D bolts; no Devil Fruit changes it, and every will is equal in power. The Will of Control also commands the Gates of
-  Control: three gates of its own, bound anywhere and opened as a seal that carries everyone standing on it across the world.
-  With Conqueror's Haki and Ryou active, every move you make throws your Conqueror's lightning.
-- **Haki clashes**: two Conqueror's Haki users can clash head to head, with cut-ins and impact frames.
+- **Armament Haki** coats your fists and blade. Later, **Ryou** lets your Haki strike through.
+- **Observation Haki** senses enemies and dodges their hits. Later, **Future Sight** sees even further ahead.
+- **Conqueror's Haki** is the rarest. When it awakens, a few questions reveal your **Will**: the Protector (red), Strength (purple),
+  the King (gold), Control (blue into teal-green), Freedom (white and silver), Fury (crimson and orange) or Ambition (violet and
+  black). Your Will sets the colour of your Conqueror's lightning, and every Will is equal in power. With Conqueror's Haki and Ryou
+  on, every move you make throws your lightning.
 
-### Fighting styles
+### Fights
 
-**Black Leg · Six Powers · Fishman Karate · Iron Fist · Swordsman**. Each style has a full combo string, a signature move and
-specials, with its own mastery. The Swordsman carries 25 katanas with grades and rarities, worn at the hip with their sheaths,
-and comes with draw cuts, aerial strings and charged Haki slashes.
+Each fighting style has a combo string, a signature move and special moves, and each Devil Fruit has up to seven moves of its own.
+Two Conqueror's Haki users can **clash** head to head. Out at sea, ships trade cannon fire and board each other with hooks. And
+when you are ready, the bosses wait:
 
-### The fleet
-
-Build your own ship at the shipwright's, choose her hull, livery and fittings, and sail her across the sea with your crew. Ships have
-cannons, turrets, berths, cargo holds, lanterns and figureheads. Ships can duel and board each other with boarding hooks.
-Players walk on deck normally while she sails.
-
-### The world
-
-- An **archipelago** world: the sea dotted with islands, rivers and coasts.
-- **Villages and towns** with townspeople, children, families, taverns and kitchens.
-- **Pirates and Marines** with crews, ranks, gestures and dialogue. **Bounties** and wanted posters follow your deeds.
-- **Treasure maps** and buried chests.
-- **World events**, such as Sea Beast invasions.
-- **Quests**, **levels up to 5000**, attributes and masteries in a pirate-themed menu and Captain's Log.
-
-### Bosses and sea beasts
-
-- **Pyrrhax, the Crimson Tyrant**: a dragon that crash-lands with a roar, breathes fire, rains fireballs and splits the ground.
-- **The Kraken**: a colossal sea monster with tentacles you fight one by one.
+- **Pyrrhax, the Crimson Tyrant**: a dragon that crash-lands with a roar, breathes fire and splits the ground.
+- **The Kraken**: a colossal sea monster you fight one tentacle at a time.
 - **Sea Kings**: the Lord of the Coast, Sea Cows, Sea Lions and Sea Zebras.
 - **Shanks**: an Emperor of the Sea, sword in hand.
-- Every boss has its own looping battle theme while it lives.
 
-## Gallery
+Every boss has its own battle theme.
+
+### Gallery
 
 <table>
   <tr>
@@ -111,12 +152,15 @@ Players walk on deck normally while she sails.
     <td width="50%"><img src="docs/showcase/kraken.png" alt="The Kraken"><br><sub><b>The Kraken</b></sub></td>
   </tr>
   <tr>
-    <td><img src="docs/showcase/will-intro.png" alt="The seven Conqueror's wills"><br><sub><b>The seven Conqueror's wills</b></sub></td>
+    <td><img src="docs/showcase/will-intro.png" alt="The seven Conqueror's Wills"><br><sub><b>The seven Conqueror's Wills</b></sub></td>
     <td><img src="docs/images/passenger-ships-5.5.1.png" alt="Ships of the fleet"><br><sub><b>Ships of the fleet</b></sub></td>
   </tr>
   <tr>
     <td><img src="docs/images/start-menu-3-style.png" alt="The start menu"><br><sub><b>Set sail: choose your fighting style</b></sub></td>
     <td><img src="docs/images/will-question-4.4.9.png" alt="The Will questions"><br><sub><b>The questions that reveal your Will</b></sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/images/log-5.6.7.png" alt="The Captain's Log"><br><sub><b>The Captain's Log: masteries, quests, moves and your crew</b></sub></td>
   </tr>
   <tr>
     <td colspan="2"><img src="docs/images/haki-lightning-3d.png" alt="Conqueror's Haki lightning"><br><sub><b>Conqueror's Haki, in true 3D</b></sub></td>
@@ -125,64 +169,185 @@ Players walk on deck normally while she sails.
 
 <sub>Images are development renders. They may differ slightly from the game.</sub>
 
-## Installation
+<p align="center">
+  <img src="docs/readme/instructions.png" alt="Instructions" width="80%">
+</p>
 
-1. Install **Minecraft 1.20.1** with **Forge 47.4.10** or newer.
-2. Download the latest `hexpiece-<version>.jar` from the [Releases](../../releases) page.
-3. Put it in your `mods` folder together with these required mods:
+## Instructions
 
-| Mod | Version | Needed on |
-| --- | --- | --- |
-| [GeckoLib](https://www.curseforge.com/minecraft/mc-mods/geckolib) | 4.0+ | Client and server |
-| [Pehkui](https://www.curseforge.com/minecraft/mc-mods/pehkui) | 3.8.2+ | Client and server |
-| [Photon](https://www.curseforge.com/minecraft/mc-mods/photon-fx) | 1.1.17+ | Client |
-| [LDLib](https://www.curseforge.com/minecraft/mc-mods/ldlib) | 1.0.42+ | Client |
-| [playerAnimator](https://www.curseforge.com/minecraft/mc-mods/playeranimator) | 1.0.0+ | Client |
-| [Bendy Lib](https://www.curseforge.com/minecraft/mc-mods/bendy-lib) | 4.0.0+ | Client |
+### 1. Getting started
 
-HexPiece does not include these mods. Download each one from its own page.
+The first time you join a world, the start menu opens. Pick male or female, Pirate or Marine, and your fighting style, then press
+**Set Sail**. Your choice of side matters: Pirates and Marines are enemies, and the people of the world treat you by the flag you
+fly.
 
-## Controls
+### 2. Growing stronger
 
-The main keys are listed below. Every key, including the Haki keys and the menus, can be viewed and changed in
-**Options → Controls**.
+- You earn **experience** by winning fights, beating enemies and sea beasts, cooking, fishing, repairing ships, sinking enemy
+  ships and finishing quests. Levels go up to **5000**.
+- Every level gives you **one skill point**. Spend it in the **Captain's Log** (`P`) on eight attributes: **Vitality** (health),
+  **Endurance** (less damage taken), **Combat** (fighting styles and swords), **Armament**, **Visual**, **Conqueror**, **Fruit**
+  (Devil Fruit damage) and **Expertise** (cooking, fishing and repairs).
+- Your fruit's moves open as you put points into **Fruit**: the `Z` move at once, then `X` at 5 points, `C` at 10, `V` at 20, `B`
+  at 30, and the awakening at 50.
+- Each Haki power opens with its own **quest chain**, which starts at a set level: Armament at 25, Visual Haki at 50, Conqueror's
+  Haki at 100, Ryou at 175, Advanced Visual at 250 and Advanced Conqueror's Haki at 350. Reaching the level starts the quest; the
+  power opens when the quest is done.
 
-| Key | Action |
+### 3. Default keys
+
+Every key can be changed in **Options → Controls**.
+
+| Key | What it does |
 | --- | --- |
-| `R` | Combat mode (with a fruit eaten, switches between your style and your fruit) |
-| `Ctrl` + `R` | The mode's power, such as Armament, Ryou or a fruit's awakening |
-| `Z` `X` `C` `V` `B` `N` | Fruit and style moves |
-| `LMB` / `RMB` | Combo string / signature move |
+| `Z` `X` `C` `V` `B` `N` `M` | Your fighting style's moves |
+| Hold `Left Alt` + a move key | Your Devil Fruit's moves |
+| `Left mouse` / `Right mouse` | Combo string / signature move |
+| `J` | Armament Haki (and Ryou, once unlocked) |
+| `H` | Visual (Observation) Haki |
+| `G` | Conqueror's Haki |
+| Hold `R` | Turn every power off or back on |
+| `P` | The Captain's Log: masteries, quests, moves and your crew |
+| `U` | The Gates of Control (only for the Will of Control) |
 
-## Building from source
+With the Hito Hito no Mi, Model: Nika, a tap of `R` switches between your style and Devil Fruit mode.
 
-HexPiece is assembled from the HexHaki 2.1.0 jar (`input/hexhaki-2.1.0.jar`), a verified bytecode patch (`patch/PiecePatch.java`)
-and the expansion source code in `src/main/java/com/hexhaki/piece/`. You need Java 17+ and Python 3 (with Pillow and NumPy for the
-preview and pose tools):
+### 4. Quests
 
-```bash
-python3 build.py
-```
+Open the **Quests** tab in the Captain's Log (`P`). There you find:
 
-The build compiles everything, assembles `build/hexpiece-<version>.jar`, verifies every Minecraft and Forge reference and runs the
-test suites. Version numbers run from x.y.0 to x.y.9; after x.y.9 comes x.(y+1).0 (`tools/next_version.py`).
+- **Daily quests**: new ones every Minecraft day, picked for your level, your side and your friends. Unfinished ones are replaced
+  at the next day. Sleeping does not skip them.
+- **Long quests**: big goals in combat, sailing, exploring, jobs, friendships and family. Each one pays out only once.
+- **Haki quests**: the chains that unlock each Haki power.
+- **World events**: timed events everyone nearby can join. Crewmates take part together.
 
-**Releases.** Every push builds the mod and publishes a development build. Adding `.github/release-notes-<version>.md` publishes
-`v<version>` as the latest release; only the five newest releases are kept.
+Track a quest to see it on your screen while you play.
 
-## Credits
+### 5. Friends, enemies and crews
+
+- **Talk to people** by right-clicking them. Townspeople, Pirates and Marines remember you. Each one has a **trust** level, from
+  enemy to friend, that grows when you chat, ask about them and say kind words, and drops when you are rude or hurt them.
+- A fighter of your own side who trusts you can be asked to **sail with you**. They follow you and fight whoever attacks you.
+- Fighters of the other side do not talk; they fight.
+- Hitting Marines, townspeople or children on an island gives you **wanted stars** there. Marines hunt you until you leave the
+  island long enough for the stars to cool down.
+- Players form **crews** from the Crew page of the Captain's Log: one captain, officers and deckhands, all of the same side.
+
+### 6. Starting a family
+
+- Become close friends with a townsperson, or a fighter of your side, by talking with them often and treating them well.
+- Once they trust you enough, you can **flirt** with them, then **date** them: hug, kiss, hold hands and talk about the future.
+- When their trust is high enough, **ask them to marry you**.
+- A married couple can start a family. A baby arrives **two Minecraft days** later. Female players can carry a child too.
+- Your child follows you and **grows up** over time: toddler, child, teen and grown. Teach them a lesson once a day; a grown child
+  **fights beside you** with what you taught them.
+
+<p align="center">
+  <img src="docs/readme/important.png" alt="Important" width="80%">
+</p>
+
+## Important
+
+Please read this whole section. It explains what HexPiece is, who owns what, and what is and is not allowed.
+
+### A fan project, made for fun
+
+HexPiece is a fan project, made out of love for *One Piece* and Minecraft. It is **not meant to be taken too seriously**. The story,
+the powers and the balance are HexB1tDev's own take, and they may differ from the manga and the anime. **Criticism is welcome.** If
+something feels wrong, unfair or broken, open an issue on this repository and say so.
+
+### Who owns what
+
+- ***One Piece*** (its story, names, characters, Devil Fruits, places and other elements) belongs to **Eiichiro Oda, Shueisha and
+  Toei Animation**. HexB1tDev does **not** own it and claims no rights to it. HexPiece is an **unlicensed fan work**: no rights
+  holder has approved it, and the disclaimers on this page do not change that. A disclaimer makes clear that a project is
+  unofficial; it is not permission.
+- **Minecraft** belongs to **Mojang AB and Microsoft**. HexPiece is a mod: it contains no Minecraft game code and is not an official
+  product.
+- **HexPiece itself** (its code, original models, textures, animations, sound recordings and designs) is © HexB1tDev, all rights
+  reserved. HexPiece is owned and maintained by **HexB1t (HexB1tDev on GitHub, HXBT in Minecraft)**.
+- **Openly licensed sounds, structures and a font** used in HexPiece belong to their authors, under their own licences. Each one is
+  credited in [CREDITS.md](CREDITS.md), and its licence text travels with it inside the mod.
+- **The required mods** belong to their authors. HexPiece links to them and never includes them.
+
+HexPiece uses no official *One Piece* logo, artwork, screenshot, music, voice clip or anime footage, and no Minecraft or Mojang logo.
+
+### AI in HexPiece
+
+AI is present in parts of HexPiece's **model making**, **image generation** and **sound design**. This is stated openly so that
+everyone knows how the mod was made. Every result was chosen, edited and put together by HexB1tDev.
+
+### HexPiece is never sold
+
+HexPiece is **free**, and it will **never be sold**, not as a whole and not in any part: not its code, models, textures, sounds,
+images or any other file. **Selling HexPiece, or any part of it, is not allowed.** That includes putting it behind a paywall, a
+paid rank, a subscription, a "donation" or an advertising link. Anyone who asks you to pay for HexPiece is not authorised to do so.
+The only official download is this repository's [Releases](../../releases) page.
+
+### Changing the code is not allowed
+
+HexPiece's code is published so it can be seen and played, **not changed**. GitHub's terms let anyone view and fork a public
+repository, but that gives no permission to use, modify, re-upload or share modified copies of the code
+([no licence means no permission](https://choosealicense.com/no-permission/)). The [LICENSE](LICENSE) reserves every right.
+**HexB1tDev does not allow modified versions of HexPiece and is not responsible for them**, or for anything they do.
+
+### Bugs and crashes
+
+HexPiece is provided **as is**, without any warranty. It is a large mod made by one person, and it can have bugs. **HexB1tDev is
+not responsible for bugs, crashes, lost items, broken worlds or any other damage** that may happen while using HexPiece, as far as
+the law allows. **Back up your worlds** before installing or updating it. Bug reports are always welcome as issues on this
+repository.
+
+### Servers
+
+HexPiece is made for playing **alone or with friends**, on private servers. **Professional, public or money-making server use is
+strongly discouraged.** HexPiece is an unlicensed fan work: earning money from it, even indirectly through a server's store, would
+be a commercial use of *One Piece* that its rights holders have never allowed. HexPiece is also not built or supported for large
+public servers. Servers must follow the [Minecraft EULA](https://www.minecraft.net/eula) and Mojang's
+[Usage Guidelines](https://www.minecraft.net/usage-guidelines) in every case.
+
+### What the research found
+
+This summary is **not legal advice**. For a definite answer, ask a lawyer in your country.
+
+- **Minecraft.** The Minecraft EULA allows players to make and share mods, as long as a mod does not contain a substantial part of
+  Mojang's code or content and is not a modified copy of the game. Mojang's Usage Guidelines ask that fan creations never look
+  official or approved, and ask for the notice "NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR
+  MICROSOFT". Mojang can change or withdraw these permissions at any time.
+- ***One Piece*.** Shueisha has no published policy that allows fan games or fan mods. In Japan, non-commercial fan works are
+  generally tolerated rather than allowed, and publishers can act against them at any time. Shueisha has sent copyright takedowns
+  for *One Piece* fan content, and has said it will act strictly against anything it judges to infringe its works, whether AI was
+  used or not. Eiichiro Oda's 2020 waiver for fan-made LINE stamps was a one-time, limited permission, not a general licence.
+- **What keeps a fan project on the safe side:** staying free and non-commercial, using no official artwork, music, logos or voice
+  clips, using an original name, saying clearly that it is unofficial, crediting every borrowed file, and answering any request
+  from the rights holders at once.
+
+Full details and sources: [LEGAL.md](LEGAL.md).
+
+### Rights holders
+
+If you are a rights holder and have a concern about HexPiece, please open an issue on this repository. It will be answered
+promptly, and content will be changed or removed on request.
+
+### Credits
 
 **HexPiece is created, designed and maintained by HexB1tDev.** Every model, texture, animation, sound recording and design that is
-not listed in [CREDITS.md](CREDITS.md) is HexB1tDev's own work.
+not listed in [CREDITS.md](CREDITS.md) is HexB1tDev's own work. The openly licensed sounds, structures and font are credited one by
+one, with their licences, in [CREDITS.md](CREDITS.md).
 
-HexPiece also uses openly licensed sounds, structures and a font. They are credited one by one, with their licences, in
-[CREDITS.md](CREDITS.md).
+---
 
-## Legal and disclaimer
-
-HexPiece is a **free, non-commercial fan work**. *One Piece* © Eiichiro Oda / Shueisha, Toei Animation. Minecraft © Mojang AB /
-Microsoft. All trademarks belong to their respective owners. HexPiece's own code and original assets are © HexB1tDev, all rights
-reserved. See [LICENSE](LICENSE), [LEGAL.md](LEGAL.md) and [CREDITS.md](CREDITS.md).
-
-If you are a rights holder and have a concern about this project, please open an issue on this repository. It will be addressed
-promptly.
+> [!CAUTION]
+> **HexPiece is an unofficial, non-commercial fan work based on *One Piece* by Eiichiro Oda.** *One Piece* and all related names,
+> characters, Devil Fruits, places and other elements are the property of **Eiichiro Oda, Shueisha and Toei Animation**.
+> **HexB1tDev does not own the source material and claims no rights to it.** HexPiece is not affiliated with, sponsored by or
+> endorsed by those rights holders, and nothing on this page grants any right in that material.
+>
+> **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.** Minecraft is © Mojang AB /
+> Microsoft.
+>
+> **HexPiece is free and is never sold. Selling it, or any part of it, is not allowed. Modifying its code is not allowed.**
+> HexPiece is provided as is; HexB1tDev is not responsible for bugs, crashes or modified copies. HexPiece's own code and original
+> assets are © HexB1tDev (HexB1t, HXBT in Minecraft), all rights reserved. See [LICENSE](LICENSE), [LEGAL.md](LEGAL.md) and
+> [CREDITS.md](CREDITS.md).
