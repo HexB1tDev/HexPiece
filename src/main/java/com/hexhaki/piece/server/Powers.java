@@ -55,6 +55,21 @@ public final class Powers {
     }
 
     /**
+     * FruitServer.attacked's other question (was FruitServer.hakiInfused): whether a blow comes coated in Haki, so a Logia body takes it
+     * instead of letting it pass through. A boss's blows always do, as if every one were coated in Armament Haki: the Kraken and its
+     * tentacles, Pyrrhax and its fireball, the Sea Kings and Shanks strike whatever a Logia eater turns into ({@link #boss}).
+     */
+    public static boolean hakiInfused(net.minecraft.world.damagesource.DamageSource source) {
+        return boss(source.m_7639_()) || boss(source.m_7640_()) || FruitServer.hakiInfused(source);
+    }
+
+    /** Whether {@code who} is a boss or a boss's own body part or shot (null: no). */
+    static boolean boss(net.minecraft.world.entity.Entity who) {
+        return who != null && (com.hexhaki.piece.boss.BossGuard.immovable(who) || who instanceof com.hexhaki.piece.npc.ChargedFireball
+            || who instanceof com.hexhaki.piece.npc.KrakenBubble || who instanceof com.hexhaki.piece.npc.Shanks);
+    }
+
+    /**
      * HakiServerController.onAction's {@code GearData.hasFruit(player)} (it let a Gomu fruit eater's Haki through the powers-off bit):
      * not while every power is off.
      */

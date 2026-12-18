@@ -447,6 +447,17 @@ public final class BossTests {
         String entities = Files.readString(Path.of(src + "PieceEntities.java"));
         Check.that(entities.contains("KRAKEN.get(), com.hexhaki.piece.npc.Kraken.attributes()") && entities.contains("RED_DRAGON.get()")
             && entities.contains("KRAKEN_TENTACLE.get()"), "registered, with their attributes");
+        // 6.6.2: a Logia body never lets a boss's blow pass through: the original's Logia dodge asks server/Powers.hakiInfused, which
+        // counts every boss, its body parts and its shots as coated in Haki
+        String patch = Files.readString(Path.of("patch/PiecePatch.java"));
+        Check.that(patch.contains("{\"com/hexhaki/fruit/FruitServer\", \"attacked\", \"com/hexhaki/fruit/FruitServer\", \"hakiInfused\",\n"
+            + "            \"(Lnet/minecraft/world/damagesource/DamageSource;)Z\", POWERS, \"hakiInfused\", 1}"), "the Logia dodge asks Powers.hakiInfused");
+        String powers = Files.readString(Path.of(src + "server/Powers.java"));
+        Check.that(powers.contains("return boss(source.m_7639_()) || boss(source.m_7640_()) || FruitServer.hakiInfused(source);"),
+            "a boss's blow (its own or its shot's) is coated, and a player's as the original decides");
+        Check.that(powers.contains("BossGuard.immovable(who)") && powers.contains("npc.ChargedFireball") && powers.contains("npc.KrakenBubble")
+            && powers.contains("npc.Shanks"), "every boss: the Kraken, its tentacles, Pyrrhax, the Sea Kings, their shots, Shanks");
+        Check.that(com.hexhaki.piece.boss.BossGuard.immovable(null) == false, "nothing is no boss");
         String net = Files.readString(Path.of(src + "network/PieceNetwork.java"));
         Check.that(net.contains("registerMessage(69, S2CBossIntro.class") && net.contains("registerMessage(70, S2CBossShake.class"), "their packets");
         String build = Files.readString(Path.of("build.py"));

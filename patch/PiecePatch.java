@@ -320,6 +320,9 @@ public final class PiecePatch implements Opcodes {
             "switchMode", PLAYER_VOID, "com/hexhaki/piece/server/Transformed", "switchMode", 1},
         {"com/hexhaki/fruit/FruitServer", "attacked", "com/hexhaki/fruit/FruitData", "active", "(Lnet/minecraft/server/level/ServerPlayer;)Z",
             POWERS, "passives", 1},
+        // 6.6.2: a boss's blows are taken by a Logia body as coated ones are (server/Powers.hakiInfused)
+        {"com/hexhaki/fruit/FruitServer", "attacked", "com/hexhaki/fruit/FruitServer", "hakiInfused",
+            "(Lnet/minecraft/world/damagesource/DamageSource;)Z", POWERS, "hakiInfused", 1},
         {CONTROLLER, "onAction", "com/hexhaki/devilfruit/data/GearData", "hasFruit", "(Lnet/minecraft/world/entity/player/Player;)Z", POWERS,
             "gomuThrough", 1},
         // 3.5.9 (the owner: "Galaxy Fist  Removed entirely.", "Haki Grip  Removed entirely as well", "Wifi haki becomes a Sword's man
