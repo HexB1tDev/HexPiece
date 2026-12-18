@@ -323,6 +323,14 @@ public final class WildBrain {
             double x = self.m_20185_() + Math.cos(a) * r;
             double z = self.m_20189_() + Math.sin(a) * r;
             double y = self.m_20186_() + (self.m_217043_().m_188500_() - 0.5) * 8.0;
+            if (WildRules.bottom(this.kind)) {
+                // a fish of the deep floor wanders along it: just over the floor below the spot
+                int[] d = depth(level, BlockPos.m_274561_(x, self.m_20186_() + 2.0, z));
+                if (d[1] < 0) {
+                    continue;
+                }
+                y = Math.floor(self.m_20186_() + 2.0) - d[1] + 0.5;
+            }
             BlockPos p = BlockPos.m_274561_(x, y, z);
             if (!level.m_6425_(p).m_76178_() && !level.m_6425_(p.m_7918_(0, (int) Math.ceil(this.kind.height), 0)).m_76178_()) {
                 return new Vec3(x, y, z);
@@ -421,6 +429,32 @@ public final class WildBrain {
                 same++;
             }
         }
-        return WildRules.crowded(kind, same, near.size());
+        int colossi = 0;
+        if (WildRules.colossal(kind)) {
+            // a colossal body: no other of its realm, whatever its species, within the wider radius
+            double g = WildRules.COLOSSAL_RADIUS;
+            colossi = level.m_6443_(PathfinderMob.class, new AABB(at.f_82479_ - g, at.f_82480_ - g, at.f_82481_ - g, at.f_82479_ + g,
+                at.f_82480_ + g, at.f_82481_ + g), e -> e instanceof Body b && WildRules.colossal(b.kind()) && b.kind().sea == kind.sea).size();
+        }
+        return WildRules.crowded(kind, same, near.size(), colossi);
+    }
+
+    /**
+     * The water over {@code at} and the floor under it: {blocks of water from it up to the surface (counted up to 64), blocks of water
+     * from it down to the floor (-1: no floor within 24)}.
+     */
+    public static int[] depth(Level level, BlockPos at) {
+        int above = 0;
+        while (above < 64 && !level.m_6425_(at.m_7918_(0, above + 1, 0)).m_76178_()) {
+            above++;
+        }
+        int below = -1;
+        for (int k = 1; k <= 24; k++) {
+            if (level.m_6425_(at.m_7918_(0, -k, 0)).m_76178_()) {
+                below = k - 1;
+                break;
+            }
+        }
+        return new int[] {above, below};
     }
 }

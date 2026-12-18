@@ -891,3 +891,5 @@ C net/minecraft/stats/RecipeBook   # [srg] joined.tsrg amk C_126_; intermediary 
 M net/minecraft/stats/RecipeBook m_12711_ (Lnet/minecraft/resources/ResourceLocation;)Z   # [srg] contains(id): joined.tsrg amk "b (Lacq;)Z m_12711_"; intermediary METHOD amk (Lacq;)Z method_22845 (yarn contains)
 C net/minecraft/client/ClientRecipeBook   # [srg] joined.tsrg enb C_3375_; intermediary net/minecraft/class_299 (yarn ClientRecipeBook), a RecipeBook
 M net/minecraft/client/player/LocalPlayer m_108631_ ()Lnet/minecraft/client/ClientRecipeBook;   # [srg] getRecipeBook: joined.tsrg fiy "x ()Lenb; m_108631_"; intermediary METHOD fiy ()Lenb; method_3130 (yarn getRecipeBook); fiy = LocalPlayer
+# --- 6.5.8: the Lanternjaw Angler's lantern glows strongest at night (client/wild/WildRenderer.halo) ---------------------------------
+M net/minecraft/world/level/Level m_46461_ ()Z   # [srg] isDay: joined.tsrg cmm "N ()Z m_46461_"; intermediary METHOD cmm ()Z method_8530 (yarn World.isDay): updated on the client too (ClientLevel ticks its sky darkness)

@@ -21,9 +21,10 @@ import java.util.Map;
 
 /**
  * 6.1.9: a wild animal's pose from its clips (wild/WildClips), as GeckoLib would play them (rotation in degrees with X and Y mirrored,
- * position in model pixels): its idle, walk and run blended by how fast it goes (a fish's glide, slow and fast swim, banked into its
- * turns), its action (attack, warning, rest) laid over them from the tick it began and eased in and out, its hurt over that, its death
- * last (held at its end). Every bone any clip keys is laid every frame, so nothing is left where an action left it.
+ * position in model pixels): its idle, walk and run blended by how fast it goes (a fish's glide, slow and fast swim, its bank added
+ * over them in its turns), its action (attack, warning, rest) laid over them from the tick it began and eased in and out, its hurt
+ * over that, its death last (held at its end). Every bone any clip keys is laid every frame, so nothing is left where an action left
+ * it.
  */
 public final class WildPose {
     /** What it is doing this frame. */
@@ -89,12 +90,13 @@ public final class WildPose {
         this.add(this.kind.idle, s.seconds, idle);
         this.add(this.kind.walk, s.walkTime >= 0.0 ? s.walkTime : s.seconds, walk);
         this.add(this.kind.run, s.runTime >= 0.0 ? s.runTime : s.seconds, run);
-        if (this.kind.sea && Math.abs(s.turn) > 0.5) {
-            // banked into its turn: the bank's full lean (its middle) by how hard it turns
+        if (this.kind.sea && Math.abs(s.turn) > 0.02) {
+            // banked into its turn: the bank's full lean (its middle) added over its swim by how hard it turns (the turn followed
+            // smoothly, client/wild/WildRenderer), so the tail keeps beating through the turn and the lean comes and goes softly
             String bank = s.turn > 0 ? "bank_right" : "bank_left";
             ShipClips.Clip c = this.clips.get(bank);
             if (c != null) {
-                this.replace(bank, c.length() * 0.5, Math.min(0.85, Math.abs(s.turn) / 8.0));
+                this.add(bank, c.length() * 0.5, bankWeight(s.turn));
             }
         }
         if (s.action != WildBrain.NONE) {
@@ -129,6 +131,14 @@ public final class WildPose {
         }
         return this.out;
     }
+
+    /** The share of its bank's full lean a swimmer turning {@code turn} degrees a tick takes: none straight, at most {@link #BANK_MOST}. */
+    public static double bankWeight(double turn) {
+        return Math.min(BANK_MOST, Math.abs(turn) / 8.0);
+    }
+
+    /** The most of its bank's lean a swimmer takes, added over its swim (never the swim given up for it). */
+    public static final double BANK_MOST = 0.6;
 
     /** A looping clip at {@code seconds} added by {@code w}. */
     void add(String name, double seconds, double w) {

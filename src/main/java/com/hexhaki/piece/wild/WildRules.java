@@ -66,16 +66,90 @@ public final class WildRules {
     public static final int GIANT_WEIGHT = 2;
     public static final double GIANT_SPAWN = 0.65;
 
+    /** The colossal fish of the sea (a sea body of {@link #GIANT_WEIGHT} or less): rarer still, a meeting and not a sight every swim. */
+    public static final double SEA_GIANT_SPAWN = 0.2;
+
     /** Whether a natural spawn of {@code kind} comes, given a roll in [0, 1). */
     public static boolean comes(WildKind kind, double roll) {
-        return kind.weight > GIANT_WEIGHT || roll < GIANT_SPAWN;
+        return kind.weight > GIANT_WEIGHT || roll < (kind.sea ? SEA_GIANT_SPAWN : GIANT_SPAWN);
     }
 
     /** A giant (its body {@link #GIANT_WIDTH} wide and more) spawns only where none of its species is near. */
     public static final float GIANT_WIDTH = 2.4F;
 
-    public static boolean crowded(WildKind kind, int same, int all) {
-        return kind.width >= GIANT_WIDTH ? same >= 1 || all >= ALL_NEAR : crowded(same, all);
+    /** Whether a giant's body: {@link #GIANT_WIDTH} wide or more. */
+    public static boolean giant(WildKind kind) {
+        return kind.width >= GIANT_WIDTH;
+    }
+
+    /**
+     * The colossal (the rarest giants, a spawn weight of {@link #GIANT_WEIGHT} or less: the sea's colossal fish, the mammoth, the cave
+     * bear, the island tortoise, the crown crocodile): one spawns only where no other colossal body of its realm (the sea's or the
+     * land's), of its species or any other, is within {@link #COLOSSAL_RADIUS}. Two of them are never met together.
+     */
+    public static final double COLOSSAL_RADIUS = 128.0;
+
+    public static boolean colossal(WildKind kind) {
+        return kind.weight <= GIANT_WEIGHT;
+    }
+
+    /**
+     * Whether a spawn of {@code kind} here would crowd: {@code same} of its species and {@code all} wild animals within
+     * {@link #CROWD_RADIUS}, {@code colossi} colossal bodies of its realm within {@link #COLOSSAL_RADIUS}.
+     */
+    public static boolean crowded(WildKind kind, int same, int all, int colossi) {
+        if (colossal(kind) && colossi >= 1) {
+            return true;
+        }
+        return giant(kind) ? same >= 1 || all >= ALL_NEAR : crowded(same, all);
+    }
+
+    /**
+     * The fish of the deep floor (the Lanternjaw Angler): it spawns only in water at least {@link #DEEP_WATER} blocks deep over it,
+     * within {@link #FLOOR_NEAR} blocks of the floor below its body, and keeps to that floor as it wanders.
+     */
+    public static final int DEEP_WATER = 18;
+    public static final int FLOOR_NEAR = 3;
+
+    public static boolean bottom(WildKind kind) {
+        return kind == WildKind.LANTERNJAW_ANGLER;
+    }
+
+    /** Whether a floor fish may spawn with {@code above} blocks of water over its feet and its floor {@code below} blocks under them. */
+    public static boolean deepEnough(int above, int below) {
+        return above >= DEEP_WATER && below >= 0 && below <= FLOOR_NEAR;
+    }
+
+    /**
+     * The parts of a species' body that give their own light, as boxes of its geo's model pixels {x half width, y from, y to, z from,
+     * z to} (the Lanternjaw Angler's lantern and the heart inside it, its geo's two cubes): drawn at full light whatever the dark, with a
+     * glow round them (client/wild/WildRenderer).
+     */
+    public static double[][] glowing(WildKind kind) {
+        return kind == WildKind.LANTERNJAW_ANGLER ? LANTERN : NO_GLOW;
+    }
+
+    static final double[][] LANTERN = {{24.8763, 102.6006, 161.0659, -271.5929, -222.0695},
+        {18.6572, 92.9538, 170.7126, -265.6501, -228.0123}};
+    static final double[][] NO_GLOW = {};
+
+    /** Whether a point of its model (pixels) lies in one of its glowing parts {@code boxes} (a hair's tolerance). */
+    public static boolean glows(double[][] boxes, double x, double y, double z) {
+        for (double[] b : boxes) {
+            if (Math.abs(x) <= b[0] + 0.05 && y >= b[1] - 0.05 && y <= b[2] + 0.05 && z >= b[3] - 0.05 && z <= b[4] + 0.05) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * How strong a lantern's glow shows: full in the dark of night, a little by day; and as a light seen from afar, softer up close
+     * than at a distance where it is all one sees of the body.
+     */
+    public static double glowStrength(boolean day, double distance) {
+        double base = day ? 0.3 : 1.0;
+        return base * (0.55 + 0.45 * Math.min(1.0, distance / 32.0));
     }
 
     /** {@code degrees} brought within -180 to 180. */

@@ -27,6 +27,14 @@ public final class Gait {
     double run;
     double runO;
     long last = Long.MIN_VALUE;
+    double turn;
+    double turnO;
+    double pitch;
+    double pitchO;
+    long steered = Long.MIN_VALUE;
+
+    /** How much of the way to the body's turn and pitch this tick the followed ones go each tick (a swimmer's bank and nose). */
+    public static final double STEER = 0.2;
 
     /**
      * On to {@code tick} (the body's own tick count; once per tick, however often it is drawn) with the body's speed this tick
@@ -47,6 +55,35 @@ public final class Gait {
             this.walk += 0.05 * clamp(this.speed / walkPace, walkLo, walkHi);
             this.run += 0.05 * clamp(this.speed / runPace, runLo, runHi);
         }
+    }
+
+    /**
+     * On to {@code tick} with the body's turn this tick ({@code rawTurn}, degrees) and the pitch its motion asks for ({@code rawPitch},
+     * degrees), each followed a share of the way a tick: a remote body's turn and motion arrive in steps (its heading in whole steps of
+     * the network's angle, its motion every other tick), and a lean or a nose set straight from them jumps from tick to tick.
+     */
+    public void steer(long tick, double rawTurn, double rawPitch) {
+        if (tick == this.steered) {
+            return;
+        }
+        long steps = this.steered == Long.MIN_VALUE || tick < this.steered ? 1 : Math.min(10, tick - this.steered);
+        this.steered = tick;
+        for (long k = 0; k < steps; k++) {
+            this.turnO = this.turn;
+            this.pitchO = this.pitch;
+            this.turn += (rawTurn - this.turn) * STEER;
+            this.pitch += (rawPitch - this.pitch) * STEER;
+        }
+    }
+
+    /** The followed turn (degrees a tick) this frame. */
+    public double turn(float partial) {
+        return this.turnO + (this.turn - this.turnO) * partial;
+    }
+
+    /** The followed pitch (degrees) this frame. */
+    public double pitch(float partial) {
+        return this.pitchO + (this.pitch - this.pitchO) * partial;
     }
 
     static double clamp(double v, double lo, double hi) {

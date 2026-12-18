@@ -17,7 +17,8 @@ import java.util.Map;
 
 /**
  * A wild animal's bones as the client lays them (client/wild/WildPose), for tools/wild_view.py. Args: species seconds speed [action
- * actionSeconds] (action: attack, warn, rest, display, death, hurt). Prints "B name rx ry rz px py pz sx sy sz" and "H width height".
+ * actionSeconds] (action: attack, warn, rest, display, death, hurt; turn: its turn in degrees a tick). Prints
+ * "B name rx ry rz px py pz sx sy sz" and "H width height".
  */
 public final class WildDump {
     public static void main(String[] args) {
@@ -42,6 +43,7 @@ public final class WildDump {
                 case "display" -> s.action = WildBrain.DISPLAY;
                 case "death" -> s.deathSeconds = t;
                 case "hurt" -> s.hurtSeconds = t;
+                case "turn" -> s.turn = t;
                 default -> { }
             }
             s.actionSeconds = t;

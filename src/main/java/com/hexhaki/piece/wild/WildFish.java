@@ -150,7 +150,7 @@ public class WildFish extends net.minecraft.world.entity.animal.WaterAnimal impl
         return true;
     }
 
-    /** A natural spawn: in water deep enough for its body, never where its kind would crowd. */
+    /** A natural spawn: in water deep enough for its body, never where its kind would crowd (a floor fish only by the deep floor). */
     @Override
     public boolean m_5545_(LevelAccessor level, MobSpawnType reason) {
         if (reason != MobSpawnType.NATURAL && reason != MobSpawnType.CHUNK_GENERATION) {
@@ -163,6 +163,13 @@ public class WildFish extends net.minecraft.world.entity.animal.WaterAnimal impl
         int deep = (int) Math.ceil(this.kind.height) + 1;
         for (int k = 0; k <= deep; k++) {
             if (l.m_6425_(at.m_7918_(0, k, 0)).m_76178_()) {
+                return false;
+            }
+        }
+        if (WildRules.bottom(this.kind)) {
+            // a fish of the deep floor: deep water over it and the floor just under it
+            int[] d = WildBrain.depth(l, at);
+            if (!WildRules.deepEnough(d[0], d[1])) {
                 return false;
             }
         }

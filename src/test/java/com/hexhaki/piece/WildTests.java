@@ -36,6 +36,7 @@ public final class WildTests {
         data();
         spawns();
         giants();
+        swim();
         Check.done("WildTests");
     }
 
@@ -122,16 +123,111 @@ public final class WildTests {
         }
     }
 
-    /** The rarest giants a little rarer still: only a share of the spawns their biomes give them come. */
-    static void giants() {
+    /**
+     * The rarest giants rarer still: only a share of the spawns their biomes give them come, the sea's colossal fish the fewest; no
+     * colossal body ever spawns with another of any species near; the Lanternjaw Angler keeps to the deep floor, its lantern lit.
+     */
+    static void giants() throws Exception {
         for (WildKind kind : WildKind.values()) {
             boolean giant = kind.weight <= WildRules.GIANT_WEIGHT;
             Check.that(WildRules.comes(kind, 0.1) && WildRules.comes(kind, 0.7) == !giant,
                 kind.id + (giant ? ": a giant, only some of its spawns come" : ": every spawn comes"));
+            if (giant && kind.sea) {
+                Check.that(!WildRules.comes(kind, WildRules.SEA_GIANT_SPAWN + 0.01) && WildRules.colossal(kind),
+                    kind.id + ": a colossal fish, rarest of all");
+            }
         }
-        Check.that(WildRules.GIANT_SPAWN > 0.5 && WildRules.GIANT_SPAWN < 0.8, "a little rarer, not much");
+        Check.that(WildRules.GIANT_SPAWN > 0.5 && WildRules.GIANT_SPAWN < 0.8, "the land's giants a little rarer, not much");
+        Check.that(WildRules.SEA_GIANT_SPAWN > 0.1 && WildRules.SEA_GIANT_SPAWN <= 0.25, "the sea's colossal fish far rarer");
         Check.that(!WildRules.comes(WildKind.LANTERNJAW_ANGLER, 0.7) && WildRules.comes(WildKind.FROSTFANG, 0.99),
             "the Lanternjaw Angler is among them; the Frostfang is not");
+        // never two colossal bodies together: one of any species within the colossal radius keeps another from spawning
+        Check.that(WildRules.crowded(WildKind.FESTIVAL_GIANT_KOI, 0, 1, 1) && !WildRules.crowded(WildKind.FESTIVAL_GIANT_KOI, 0, 1, 0),
+            "a colossal fish never spawns with another colossal body near, whatever its species");
+        Check.that(!WildRules.crowded(WildKind.BLUEFIN, 0, 1, 3) && !WildRules.crowded(WildKind.CINDER_PLAINS_BISON, 0, 1, 3),
+            "the rest of the wildlife minds only its own kind and the crowd");
+        Check.that(WildRules.crowded(WildKind.RIPTIDE, 1, 1, 0) && !WildRules.crowded(WildKind.RIPTIDE, 0, 1, 0),
+            "a giant's body still spawns only where none of its species is near");
+        Check.that(WildRules.COLOSSAL_RADIUS > WildRules.CROWD_RADIUS, "colossal bodies kept further apart than the crowd rule's radius");
+        for (WildKind kind : WildKind.values()) {
+            Check.that(WildRules.colossal(kind) == (kind.weight <= WildRules.GIANT_WEIGHT), kind.id + ": colossal by its rarity");
+        }
+        String brain = Files.readString(Path.of("src/main/java/com/hexhaki/piece/wild/WildBrain.java"));
+        Check.that(brain.contains("WildRules.COLOSSAL_RADIUS") && brain.contains("WildRules.colossal(b.kind()) && b.kind().sea == kind.sea"),
+            "the spawn check counts colossal bodies of every species of its realm in the colossal radius");
+        // the deep floor
+        Check.that(WildRules.bottom(WildKind.LANTERNJAW_ANGLER) && !WildRules.bottom(WildKind.FESTIVAL_GIANT_KOI), "the angler keeps to the floor");
+        Check.that(WildRules.deepEnough(WildRules.DEEP_WATER, 0) && WildRules.deepEnough(40, WildRules.FLOOR_NEAR)
+            && !WildRules.deepEnough(WildRules.DEEP_WATER - 1, 0) && !WildRules.deepEnough(40, WildRules.FLOOR_NEAR + 1)
+            && !WildRules.deepEnough(40, -1), "only deep water, and only just over the floor");
+        String fish = Files.readString(Path.of("src/main/java/com/hexhaki/piece/wild/WildFish.java"));
+        Check.that(fish.contains("WildRules.deepEnough(d[0], d[1])") && brain.contains("WildRules.bottom(this.kind)"),
+            "its spawn and its wandering both keep to the deep floor");
+        // the lantern: its two cubes in the jar's geo, and nothing else of the body inside them
+        Path jar;
+        try (var files = Files.list(Path.of("build"))) {
+            jar = files.filter(p -> p.getFileName().toString().matches("hexpiece-.*\\.jar"))
+                .max(java.util.Comparator.comparingLong(p -> p.toFile().lastModified())).orElseThrow();
+        }
+        try (ZipFile zip = new ZipFile(jar.toFile())) {
+            String geo = new String(zip.getInputStream(zip.getEntry("assets/hexhaki/geo/wild/lanternjaw_angler.geo.json")).readAllBytes(),
+                StandardCharsets.UTF_8);
+            double[][] lit = WildRules.glowing(WildKind.LANTERNJAW_ANGLER);
+            Check.that(lit.length == 2, "the lantern and its heart glow");
+            for (double[] b : lit) {
+                String cube = "\"origin\":[" + num(-b[0]) + "," + num(b[1]) + "," + num(b[3]) + "],\"size\":[" + num(b[0] * 2) + ","
+                    + num(b[2] - b[1]) + "," + num(b[4] - b[3]) + "]";
+                Check.that(geo.contains(cube), "a glowing part is one of the angler's own cubes: " + cube);
+            }
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"origin\":\\[([-0-9.]+),([-0-9.]+),([-0-9.]+)\\],\"size\":"
+                + "\\[([-0-9.]+),([-0-9.]+),([-0-9.]+)\\]").matcher(geo);
+            int inside = 0;
+            while (m.find()) {
+                double x = Double.parseDouble(m.group(1));
+                double y = Double.parseDouble(m.group(2));
+                double z = Double.parseDouble(m.group(3));
+                double w = Double.parseDouble(m.group(4));
+                double h = Double.parseDouble(m.group(5));
+                double d = Double.parseDouble(m.group(6));
+                if (WildRules.glows(lit, x, y, z) && WildRules.glows(lit, x + w, y + h, z + d)) {
+                    inside++;
+                }
+            }
+            Check.that(inside == 2, "only the lantern's two cubes lie in its glowing parts (" + inside + ")");
+        }
+        for (WildKind kind : WildKind.values()) {
+            Check.that((WildRules.glowing(kind).length > 0) == (kind == WildKind.LANTERNJAW_ANGLER), kind.id + ": its own light or none");
+        }
+        Check.that(WildRules.glowStrength(false, 40) > WildRules.glowStrength(true, 40) * 2.5
+            && WildRules.glowStrength(false, 64) <= 1.0 && WildRules.glowStrength(false, 2) > 0.5, "the lantern glows in the dark of night");
+    }
+
+    /** {@code v} as the baked geo writes it (Python's shortest repr). */
+    static String num(double v) {
+        String s = Double.toString(Math.round(v * 10000.0) / 10000.0);
+        return s.endsWith(".0") ? s.substring(0, s.length() - 2) + ".0" : s;
+    }
+
+    /** Swimming through a turn: the bank added over the swim, never more than its share, so the tail keeps beating. */
+    static void swim() throws Exception {
+        Check.that(com.hexhaki.piece.client.wild.WildPose.bankWeight(0.0) == 0.0
+            && com.hexhaki.piece.client.wild.WildPose.bankWeight(40.0) == com.hexhaki.piece.client.wild.WildPose.BANK_MOST
+            && com.hexhaki.piece.client.wild.WildPose.BANK_MOST <= 0.6, "the bank a share of the turn, at most most of a lean");
+        String pose = Files.readString(Path.of("src/main/java/com/hexhaki/piece/client/wild/WildPose.java"));
+        Check.that(pose.contains("this.add(bank, c.length() * 0.5, bankWeight(s.turn))"), "the bank added over the swim, not in place of it");
+        com.hexhaki.piece.anim.Gait g = new com.hexhaki.piece.anim.Gait();
+        double before = 0.0;
+        boolean smooth = true;
+        for (int t = 0; t < 40; t++) {
+            // a remote body's turn as it arrives: whole steps every other tick
+            g.steer(t, t % 2 == 0 ? 5.6 : 0.0, t % 4 < 2 ? 20.0 : -20.0);
+            double now = g.turn(1.0F);
+            smooth &= Math.abs(now - before) < 1.5;
+            before = now;
+        }
+        Check.that(smooth && Math.abs(g.pitch(1.0F)) < 12.0, "a turn and a nose that arrive in steps are followed smoothly");
+        String renderer = Files.readString(Path.of("src/main/java/com/hexhaki/piece/client/wild/WildRenderer.java"));
+        Check.that(renderer.contains("body.gait().steer(") && renderer.contains("gait.turn(partial)"), "the renderer draws the followed turn and nose");
     }
 
     /** The crowd rule and leaving when no player is near. */

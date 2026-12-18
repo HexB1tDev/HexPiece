@@ -13,12 +13,14 @@ package com.hexhaki.piece.client.wild;
 import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.wild.WildBrain;
 import com.hexhaki.piece.wild.WildKind;
+import com.hexhaki.piece.wild.WildRules;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
@@ -50,7 +52,7 @@ public class WildRenderer<T extends PathfinderMob & GeoAnimatable & WildBrain.Bo
     public WildRenderer(EntityRendererProvider.Context context, WildKind kind) {
         super(context);
         this.kind = kind;
-        this.geo = new Geo<>(new Model<>(kind));
+        this.geo = new Geo<>(new Model<>(kind), WildRules.glowing(kind));
         this.texture = new ResourceLocation("hexhaki", "textures/entity/wild/" + kind.id + ".png");
         this.f_114477_ = kind.width * 0.45F;
     }
@@ -63,11 +65,15 @@ public class WildRenderer<T extends PathfinderMob & GeoAnimatable & WildBrain.Bo
         pose.m_85836_();
         pose.m_252781_(Axis.f_252436_.m_252977_(180.0F - heading));
         if (this.kind.sea) {
-            // along its swim: nosing up or down as it rises or sinks
+            // along its swim: nosing up or down as it rises or sinks, and its turn for the bank (WildPose), both followed smoothly
+            // (anim/Gait.steer): the motion and heading a client is sent come in steps, and a nose or a lean set straight from them
+            // jumps
             double vy = body.m_20184_().f_82480_;
             double vh = Math.sqrt(body.m_20184_().f_82479_ * body.m_20184_().f_82479_ + body.m_20184_().f_82481_ * body.m_20184_().f_82481_);
-            float pitch = (float) Math.toDegrees(Math.atan2(vy, Math.max(0.05, vh))) * 0.6F;
-            pose.m_252781_(Axis.f_252529_.m_252977_(Math.max(-35.0F, Math.min(35.0F, pitch))));
+            double nose = Math.max(-35.0, Math.min(35.0, Math.toDegrees(Math.atan2(vy, Math.max(0.05, vh))) * 0.6));
+            body.gait().steer(body.f_19797_, wrap(body.f_20883_ - body.f_20884_), nose);
+            float pitch = (float) body.gait().pitch(partial);
+            pose.m_252781_(Axis.f_252529_.m_252977_(pitch));
             if (body.f_20919_ > 0) {
                 pose.m_252781_(Axis.f_252403_.m_252977_(Math.min(180.0F, (body.f_20919_ + partial) * 9.0F)));
             }
@@ -80,6 +86,55 @@ public class WildRenderer<T extends PathfinderMob & GeoAnimatable & WildBrain.Bo
         pose.m_85837_(-0.5, -0.01, -0.5);
         this.geo.render(pose, body, buffers, null, null, light);
         pose.m_85849_();
+        if (this.geo.lit > 0) {
+            this.halo(buffers, body.m_9236_().m_46461_());
+        }
+    }
+
+    /** The halo's rings (from its centre out) and their teal light, a pale core fading to nothing. */
+    static final int HALO_SIDES = 20;
+    static final float[] HALO_RADII = {0.0F, 1.8F, 3.8F, 8.0F};
+    static final float[] HALO_ALPHA = {0.8F, 0.55F, 0.2F, 0.0F};
+    static final float[][] HALO_COLOUR = {{0.9F, 1.0F, 0.95F}, {0.55F, 0.95F, 0.86F}, {0.35F, 0.86F, 0.79F}, {0.3F, 0.8F, 0.75F}};
+
+    /**
+     * A lantern's light seen through the water: a soft disc of its teal light facing the eye, round the glowing parts just drawn (their
+     * centre as the frame's own space has it, Geo.lit), a little toward the eye so the lantern does not cut it; full at night.
+     */
+    void halo(MultiBufferSource buffers, boolean day) {
+        float cx = this.geo.sx / this.geo.lit;
+        float cy = this.geo.sy / this.geo.lit;
+        float cz = this.geo.sz / this.geo.lit;
+        this.geo.lit = 0;
+        this.geo.sx = 0.0F;
+        this.geo.sy = 0.0F;
+        this.geo.sz = 0.0F;
+        double dist = Math.sqrt(cx * cx + cy * cy + cz * cz);
+        if (dist < 1.0E-3) {
+            return;
+        }
+        float k = (float) WildRules.glowStrength(day, dist);
+        float toward = (float) (Math.min(1.8, dist * 0.5) / dist);
+        cx -= cx * toward;
+        cy -= cy * toward;
+        cz -= cz * toward;
+        VertexConsumer out = buffers.m_6299_(RenderType.m_269166_());
+        for (int ring = 0; ring + 1 < HALO_RADII.length; ring++) {
+            for (int i = 0; i < HALO_SIDES; i++) {
+                double a0 = Math.PI * 2.0 * i / HALO_SIDES;
+                double a1 = Math.PI * 2.0 * (i + 1) / HALO_SIDES;
+                this.haloPoint(out, cx, cy, cz, a0, ring, k);
+                this.haloPoint(out, cx, cy, cz, a0, ring + 1, k);
+                this.haloPoint(out, cx, cy, cz, a1, ring + 1, k);
+                this.haloPoint(out, cx, cy, cz, a1, ring, k);
+            }
+        }
+    }
+
+    void haloPoint(VertexConsumer out, float cx, float cy, float cz, double angle, int ring, float k) {
+        float r = HALO_RADII[ring];
+        float[] c = HALO_COLOUR[ring];
+        out.m_5483_(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r, cz).m_85950_(c[0], c[1], c[2], HALO_ALPHA[ring] * k).m_5752_();
     }
 
     static double wrap(double degrees) {
@@ -138,7 +193,7 @@ public class WildRenderer<T extends PathfinderMob & GeoAnimatable & WildBrain.Bo
             s.speed = gait.speed(partial);
             s.walkTime = gait.walk(partial);
             s.runTime = gait.run(partial);
-            s.turn = wrap(body.f_20883_ - body.f_20884_);
+            s.turn = body.kind().sea ? gait.turn(partial) : wrap(body.f_20883_ - body.f_20884_);
             s.action = body.action();
             long now = body.m_9236_().m_46467_();
             s.actionSeconds = (((now & 0x3FFFFFFF) - body.actionStart()) & 0x3FFFFFFF) / 20.0 + partial / 20.0;
@@ -168,22 +223,55 @@ public class WildRenderer<T extends PathfinderMob & GeoAnimatable & WildBrain.Bo
         }
     }
 
-    /** GeckoLib's object renderer with the body's red hurt flash on every vertex (it draws none of its own). */
+    /**
+     * GeckoLib's object renderer with the body's red hurt flash on every vertex (it draws none of its own), and the parts that give
+     * their own light (wild/WildRules.glowing: the angler's lantern) drawn at full light, their centre in the frame's space kept for
+     * the halo ({@link #lit} quads' corners summed in {@link #sx}, {@link #sy}, {@link #sz}).
+     */
     static final class Geo<T extends PathfinderMob & GeoAnimatable & WildBrain.Body> extends GeoObjectRenderer<T> {
+        static final int FULL_BRIGHT = 0xF000F0;
         private final Vector3f point = new Vector3f();
+        private final double[][] glowing;
+        int lit;
+        float sx;
+        float sy;
+        float sz;
 
-        Geo(Model<T> model) {
+        Geo(Model<T> model, double[][] glowing) {
             super(model);
+            this.glowing = glowing;
+        }
+
+        /** Whether every corner of {@code quad} lies in a glowing part (its corners in blocks, the parts in model pixels). */
+        boolean glows(GeoQuad quad) {
+            if (this.glowing.length == 0) {
+                return false;
+            }
+            for (GeoVertex vertex : quad.vertices()) {
+                Vector3f v = vertex.position();
+                if (!WildRules.glows(this.glowing, v.x * 16.0, v.y * 16.0, v.z * 16.0)) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         @Override
         public void createVerticesOfQuad(GeoQuad quad, Matrix4f pose, Vector3f normal, VertexConsumer buffer, int packedLight, int packedOverlay,
                                          float red, float green, float blue, float alpha) {
             int overlay = com.hexhaki.piece.client.FormHurt.overlay();
+            boolean glow = this.glows(quad);
+            int light = glow ? FULL_BRIGHT : packedLight;
             for (GeoVertex vertex : quad.vertices()) {
                 Vector3f v = vertex.position();
                 Vector3f q = pose.transformPosition(this.point.set(v.x, v.y, v.z));
-                buffer.m_5954_(q.x, q.y, q.z, red, green, blue, alpha, vertex.texU(), vertex.texV(), overlay, packedLight, normal.x, normal.y,
+                if (glow) {
+                    this.lit++;
+                    this.sx += q.x;
+                    this.sy += q.y;
+                    this.sz += q.z;
+                }
+                buffer.m_5954_(q.x, q.y, q.z, red, green, blue, alpha, vertex.texU(), vertex.texV(), overlay, light, normal.x, normal.y,
                     normal.z);
             }
         }

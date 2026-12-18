@@ -681,6 +681,7 @@ m_5478_ (Lbzt;)Lacq;
 m_5478_ (Lcaf;)Lacq;
 m_5478_ (Lcah;)Lacq;
 m_5478_ (Lfiv;)Lacq;
+m_5483_ (DDD)Lein;
 m_5496_ (Lamg;FF)V
 m_5524_ ()Ljava/lang/String;
 m_5534_ (CI)Z
