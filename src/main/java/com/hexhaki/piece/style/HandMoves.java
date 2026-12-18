@@ -386,6 +386,14 @@ public final class HandMoves {
             case "magu_hound" -> new Move(THROW, 0);
             case "magu_melt" -> new Move(MELT, 0);
             case "magu_rise" -> new Move(RISE, 0);
+            // 6.5.7: the Mera fruit (tools/mera_anims.py)
+            case "mera_fist_charge" -> new Move(POINT, 0.8);
+            case "mera_fist" -> new Move(RECOIL, 0);
+            case "mera_fireflies" -> new Move(POINT_TAP, 0);
+            case "mera_ace" -> new Move(SHAVE, 0);
+            case "mera_lances" -> new Move(THROW, 0);
+            case "mera_sun" -> new Move(UP, 0.5);
+            case "mera_sun_throw" -> new Move(SLAM, 0);
             // 3.1.9: the Ice fruit
             case "hie_partisan_raise" -> new Move(SIDE, 0.3);
             case "hie_partisan_throw" -> new Move(THROW, 0);

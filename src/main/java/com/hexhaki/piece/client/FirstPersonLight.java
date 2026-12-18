@@ -219,7 +219,8 @@ public final class FirstPersonLight {
     public static Vec3 fist(Player player, float partial) {
         Clip clip = CLIPS.get(player.m_19879_());
         if (clip == null || !clip.name.startsWith("gura_") && !clip.name.startsWith("magu_") && !clip.name.startsWith("hie_")
-            && !clip.name.startsWith("ito_") && !clip.name.startsWith("mochi_") && !clip.name.startsWith("style_brawler_")) {
+            && !clip.name.startsWith("ito_") && !clip.name.startsWith("mochi_") && !clip.name.startsWith("style_brawler_")
+            && !clip.name.startsWith("mera_")) {
             return null;
         }
         Minecraft minecraft = Minecraft.m_91087_();
@@ -236,6 +237,21 @@ public final class FirstPersonLight {
         float[][] pose = StylePoser.sample(clip.name, now() - clip.start + partial);
         double[] out = new double[3];
         place(player, false, partial, Vec3.f_82478_, StyleRig.limb(pose, StyleRig.RIGHT_ARM, 0.0, 0.95, 0.0), out);
+        return new Vec3(out[0], out[1], out[2]);
+    }
+
+    /**
+     * 6.5.7: where the point {@code along} {@code player}'s right ({@code part} StyleRig.RIGHT_ARM) or left arm is (world, 0 the shoulder,
+     * 1 the hand) as the clip it plays now poses it, or null with no clip of {@code prefix}'s (the Mera fruit's arm of fire is drawn on it).
+     */
+    public static Vec3 arm(Player player, int part, double along, String prefix, float partial) {
+        Clip clip = CLIPS.get(player.m_19879_());
+        if (clip == null || !clip.name.startsWith(prefix)) {
+            return null;
+        }
+        float[][] pose = StylePoser.sample(clip.name, now() - clip.start + partial);
+        double[] out = new double[3];
+        place(player, false, partial, Vec3.f_82478_, StyleRig.limb(pose, part, 0.0, along, 0.0), out);
         return new Vec3(out[0], out[1], out[2]);
     }
 

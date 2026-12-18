@@ -127,6 +127,10 @@ public final class UoFx {
     }
 
     public static void accept(S2CUoFx m) {
+        if (m.kind() >= 800 && m.kind() < 830) {
+            com.hexhaki.piece.client.mera.MeraFx.accept(m); // 6.5.7: the Mera Mera no Mi's (800 to 829)
+            return;
+        }
         if (m.kind() >= 780 && m.kind() < 800) {
             com.hexhaki.piece.client.lucci.LucciFx.accept(m); // 6.2.8: the Neko Neko no Mi's (780 to 799)
             return;

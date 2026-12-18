@@ -33,6 +33,8 @@ public final class FruitLore {
             "A body of pure light: strike at the speed of light, draw a sword of it, and rain a sky of shining bullets.")),
         Map.entry("MAGU", new Lore("§c", "Logia", "Magma-Magma Fruit",
             "A body of molten rock, hotter than any flame. What it touches burns; what it strikes melts away.")),
+        Map.entry("MERA", new Lore("§6", "Logia", "Flame-Flame Fruit",
+            "Become fire itself: blows pass through a body of flame, and fists, lances, fireflies and a sun of fire answer them.")),
         Map.entry("HIE", new Lore("§b", "Logia", "Ice-Ice Fruit",
             "Freeze the air, the ground and the sea. Its master walks on water that turns to ice beneath them.")),
         Map.entry("UO", new Lore("§9", "Mythical Zoan", "Fish-Fish Fruit, Model: Seiryu",

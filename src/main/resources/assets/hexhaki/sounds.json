@@ -5801,5 +5801,136 @@
         "attenuation_distance": 16
       }
     ]
+  },
+  "piece.mera.ignite": {
+    "subtitle": "subtitles.hexhaki.piece.mera.ignite",
+    "sounds": [
+      {
+        "name": "minecraft:item.firecharge.use",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:item.flintandsteel.use",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.mera.roar": {
+    "subtitle": "subtitles.hexhaki.piece.mera.roar",
+    "sounds": [
+      {
+        "name": "minecraft:entity.blaze.burn",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:block.fire.ambient",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.mera.shoot": {
+    "subtitle": "subtitles.hexhaki.piece.mera.shoot",
+    "sounds": [
+      {
+        "name": "minecraft:entity.blaze.shoot",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:entity.ghast.shoot",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.mera.scatter": {
+    "subtitle": "subtitles.hexhaki.piece.mera.scatter",
+    "sounds": [
+      {
+        "name": "minecraft:entity.blaze.shoot",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.5,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:item.firecharge.use",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.4,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.mera.vanish": {
+    "subtitle": "subtitles.hexhaki.piece.mera.vanish",
+    "sounds": [
+      {
+        "name": "minecraft:item.firecharge.use",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:entity.blaze.shoot",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.mera.impale": {
+    "subtitle": "subtitles.hexhaki.piece.mera.impale",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.hit",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.mera.hiss": {
+    "subtitle": "subtitles.hexhaki.piece.mera.hiss",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.mera.scorch": {
+    "subtitle": "subtitles.hexhaki.piece.mera.scorch",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.burn",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
   }
 }

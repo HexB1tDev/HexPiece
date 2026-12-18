@@ -9,7 +9,7 @@
 # See LICENSE, LEGAL.md and CREDITS.md.
 """3.9.6 (the owner: "from now on all devil fruits are now gonna have minecraft sounds, (except explosions and haki related things)"):
 every devil fruit's sound event plays one of Minecraft's own sound events (sounds.json: {"name": "minecraft:...", "type": "event"},
-with a pitch and a volume of its own), never a recording of ours: the Uo (the dragon), Pika, Gura, Magu, Hie, Nika (gear and the original's gear5 events), Noro, Supa, Horo, Ito and Mochi fruits. Kept as they
+with a pitch and a volume of its own), never a recording of ours: the Uo (the dragon), Pika, Gura, Magu, Hie, Nika (gear and the original's gear5 events), Noro, Supa, Horo, Ito, Mochi and Mera fruits. Kept as they
 are: the explosions (KEEP) and everything not a fruit's (Haki, the Conqueror, the swords, the guns, Iron Fist, the clashes). The
 recordings no event plays any more are deleted (their credits stay in each folder's SOURCES.txt).
 
@@ -229,6 +229,18 @@ FORMS = {
     "piece.form.pain_phoenix": [("entity.phantom.hurt", 1.0, 1.1), ("entity.parrot.hurt", 1.0, 0.55)],
 }
 
+# 6.5.7: the Mera Mera no Mi's (mera/MeraSounds): fire catching, roaring and flying, Minecraft's own; its explosions the shared one
+MERA = {
+    "piece.mera.ignite": [("item.firecharge.use", 1.0, 1.0), ("item.flintandsteel.use", 1.0, 0.8)],
+    "piece.mera.roar": [("entity.blaze.burn", 1.0, 0.8), ("block.fire.ambient", 1.0, 0.7)],
+    "piece.mera.shoot": [("entity.blaze.shoot", 1.0, 0.8), ("entity.ghast.shoot", 1.0, 0.9)],
+    "piece.mera.scatter": [("entity.blaze.shoot", 1.0, 1.5), ("item.firecharge.use", 1.0, 1.4)],
+    "piece.mera.vanish": [("item.firecharge.use", 1.0, 0.6), ("entity.blaze.shoot", 1.0, 0.6)],
+    "piece.mera.impale": [("item.trident.hit", 1.0, 0.8)],
+    "piece.mera.hiss": [("block.fire.extinguish", 1.0, 1.0)],
+    "piece.mera.scorch": [("entity.generic.burn", 1.0, 1.0)],
+}
+
 
 def entry(sounds, subtitle, distance):
     out = []
@@ -253,12 +265,12 @@ def main():
         data = json.load(h)
     mine = owned()
     for name, sounds in (list(VANILLA.items()) + list(MACE.items()) + list(GATES.items()) + list(LORD.items()) + list(KIBBLE.items())
-                         + list(FORMS.items())):
+                         + list(FORMS.items()) + list(MERA.items())):
         if name in mine:
             continue  # 5.0.2: the owner's own recording now
         old = data.get(name)
         if old is None and name not in MACE and name not in GATES and name not in LORD and name not in KIBBLE \
-                and name not in FORMS:
+                and name not in FORMS and name not in MERA:
             raise SystemExit("not an event of ours: " + name)
         distance = None
         if old:
@@ -267,7 +279,7 @@ def main():
                     distance = s["attenuation_distance"]
         data[name] = entry(sounds, (old or {}).get("subtitle", "subtitles.hexhaki." + name),
                            distance or (24 if name in MACE else 48 if name in GATES else 64 if name in LORD else 16 if name in KIBBLE
-                                       else 32 if name in FORMS else None))
+                                       else 32 if name in FORMS or name in MERA else None))
     # every fruit event either Minecraft's now, or an explosion kept
     for name in data:
         folder = name.split(".")[1] if name.startswith("piece.") else ("nika" if name.startswith("gear5_") else None)

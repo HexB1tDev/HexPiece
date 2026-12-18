@@ -93,6 +93,9 @@ public final class FruitRanks {
         if (fruit == Fruit.BANE || fruit == Fruit.BOMU) {
             return Rank.UNCOMMON;
         }
+        if (fruit == Fruit.MERA) {
+            return Rank.RARE; // 6.5.7: the Mera Mera no Mi, a Rare Logia
+        }
         if (fruit == Fruit.HIE || fruit == Fruit.MAGU) {
             return Rank.RARE; // 5.8.4 (the owner: "Ice and Magma fruit demoted to Rare Rank.")
         }

@@ -74,6 +74,10 @@ public final class PieceSounds {
         for (String name : FormPain.SOUNDS) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
+        // 6.5.7: the Mera Mera no Mi's (Minecraft's sounds, tools/vanilla_sounds.py MERA; mera/MeraSounds)
+        for (String name : com.hexhaki.piece.mera.MeraSounds.ALL) {
+            BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
+        }
         // the Gates of Control's (server/WillGates: Minecraft's own sounds, pitched)
         for (String name : com.hexhaki.piece.server.WillGates.SOUNDS) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));

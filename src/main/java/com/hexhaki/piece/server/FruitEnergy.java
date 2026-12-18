@@ -75,6 +75,8 @@ public final class FruitEnergy {
             {"lucci_cross", "50"}, {"lucci_barrage", "25"}, {"lucci_rake", "30"}, {"lucci_pounce", "35"}, {"lucci_wheel", "30"},
             {"lucci_guard", "25"}, {"lucci_rokuogan", "55"}, {"lucci_pistol", "35"}, {"lucci_sonic", "35"}, {"lucci_drive", "55"},
             {"lucci_demise", "90"},
+            // 6.5.7: the Mera Mera no Mi's
+            {"mera_fist", "30"}, {"mera_fireflies", "25"}, {"mera_ace", "15"}, {"mera_lances", "30"}, {"mera_sun", "70"},
             // the Tori Tori no Mi, Model: Phoenix's (Flame Rush, the full phoenix's M1, costs nothing, as any M1)
             {"phoenix_bullets", "20"}, {"phoenix_flames", "30"}, {"phoenix_kick", "35"}, {"phoenix_rush", "0"}, {"phoenix_twister", "40"},
             {"phoenix_sun", "55"}, {"phoenix_kick_full", "40"},

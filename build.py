@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.5.6"
+VERSION = "6.5.7"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -217,6 +217,8 @@ NEW_PREFIXES = (
     "assets/hexhaki/models/item/neko_neko_no_mi.json", "assets/hexhaki/textures/item/neko_neko_no_mi.png",
     # 6.2.7: the Ushi Ushi no Mi, Model: Giraffe: its item, its icon HexB1tDev's logo (input/kaku/logo.zip, giraffe_fruit_64x64.png)
     "assets/hexhaki/models/item/ushi_ushi_no_mi.json", "assets/hexhaki/textures/item/ushi_ushi_no_mi.png",
+    # 6.5.7: the Mera Mera no Mi: its item, its icon HexB1tDev's logo (input/mera/Reference__Icon2d.zip, mera_mera_no_mi_ICON.png)
+    "assets/hexhaki/models/item/mera_mera_no_mi.json", "assets/hexhaki/textures/item/mera_mera_no_mi.png",
     # the Grand Fleet's icons and item models (the Sea Living pack's, grand_fleet_assets)
     "assets/hexhaki/textures/item/sea_living/sl_", "assets/hexhaki/models/item/sl_",
     "assets/hexhaki/models/item/napoleon.json",  # 5.3.2: Napoleon, the Soru fruit's living hat (drawn by his own renderer)

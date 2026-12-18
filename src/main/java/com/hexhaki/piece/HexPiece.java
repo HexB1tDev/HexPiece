@@ -64,6 +64,7 @@ public final class HexPiece {
         com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.USHI, com.hexhaki.piece.server.UshiKit::new);
         // 6.2.8: the Neko Neko no Mi, Model: Leopard, Rob Lucci's (PiecePatch.uoFruit adds it to the enum)
         com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.NEKO, com.hexhaki.piece.server.LucciKit::new);
+        com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.MERA, com.hexhaki.piece.server.MeraKit::new);
         LOGGER.info("HexPiece expansion started: profiles, the start menu, fighting styles, the katanas, pirates and marines, the Uo Uo no Mi");
     }
 }
