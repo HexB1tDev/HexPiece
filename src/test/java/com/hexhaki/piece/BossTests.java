@@ -48,8 +48,8 @@ public final class BossTests {
     }
 
     static final String[][] PLAYED = {
-        {"kraken", "dive", "surface", "exposed_idle", "beak_lunge", "all_arm_slam", "defeat"},
-        {"kraken_tentacle", "emerge", "idle", "slam", "hurt", "repelled"},
+        {"kraken", "dive", "surface", "exposed_idle", "beak_lunge", "all_arm_slam", "ripple_slam", "ink_beam", "bubble_volley", "defeat"},
+        {"kraken_tentacle", "emerge", "idle", "slam", "sweep", "hurt", "repelled"},
         {"red_dragon", "ground_idle", "look_around", "walk", "takeoff", "fly", "fly_fast", "glide", "land", "bite", "claw_slap_l",
             "claw_slap_r", "fireball", "fire_breath", "roar", "tail_sweep", "air_fireball", "air_fire_breath", "spawn", "charged_fireball",
             "charge_interrupted"}};
@@ -69,7 +69,15 @@ public final class BossTests {
                 }
             }
         }
-        Check.that(BeastRig.get("kraken_tentacle").index("arm_07") >= 0 && BeastRig.get("kraken").index("beak") >= 0
+        for (String bone : com.hexhaki.piece.boss.Limb.TENTACLE) {
+            Check.that(BeastRig.get("kraken_tentacle").index(bone) >= 0, "a tentacle strikes with its " + bone);
+        }
+        for (int arm = 1; arm <= 8; arm++) {
+            for (String bone : com.hexhaki.piece.boss.Limb.arm(arm)) {
+                Check.that(BeastRig.get("kraken").index(bone) >= 0, "the Kraken strikes with its " + bone);
+            }
+        }
+        Check.that(BeastRig.get("kraken").index("ink_socket") >= 0 && BeastRig.get("kraken").index("beak") >= 0
             && BeastRig.get("red_dragon").index("jaw") >= 0 && BeastRig.get("red_dragon").index("fire_socket") >= 0
             && BeastRig.get("red_dragon").index("head") >= 0 && BeastRig.get("red_dragon").index("wing_l") >= 0, "the bones it strikes from");
         // the strikes' moments within their clips; the flame's spit as long as the jaws are open
@@ -79,6 +87,20 @@ public final class BossTests {
         Check.that(com.hexhaki.piece.npc.KrakenTentacle.IMPACT < t.length("slam"), "the slam lands within its clip");
         Check.that(com.hexhaki.piece.npc.Kraken.BEAK_AT < k.length("beak_lunge") && com.hexhaki.piece.npc.Kraken.ARMS_AT < k.length("all_arm_slam"),
             "the beak and the arms within theirs");
+        Check.that(com.hexhaki.piece.boss.BossMotion.SWEEP_TO < t.length("sweep") && com.hexhaki.piece.boss.BossMotion.INK_TO < k.length("ink_beam")
+            && com.hexhaki.piece.boss.BossMotion.VOLLEY[2] < k.length("bubble_volley")
+            && com.hexhaki.piece.boss.BossMotion.RIPPLE_AT[7] < k.length("ripple_slam"), "its sweep, its jet, its volley and its ripple within theirs");
+        // 6.6.0: its rising clips start under the sea with no blend from the pose before (its pack: "no interpolation")
+        double[][] risen = copy(t.compute("emerge", 0.0, "idle", 1.0));
+        double[][] fresh = copy(t.compute("emerge", 0.0, null, 0.0));
+        double[][] surfaced = copy(k.compute("surface", 0.0, "dive", 2.7));
+        double[][] surfacing = copy(k.compute("surface", 0.0, null, 0.0));
+        for (int b = 0; b < risen.length; b++) {
+            Check.near(risen[b][0], fresh[b][0], 1e-9, "a tentacle's emerge, unblended");
+        }
+        for (int b = 0; b < surfaced.length; b++) {
+            Check.near(surfaced[b][0], surfacing[b][0], 1e-9, "the Kraken's surface, unblended");
+        }
         Check.that(com.hexhaki.piece.npc.RedDragon.BITE_AT < d.length("bite") && com.hexhaki.piece.npc.RedDragon.BREATH_TO < d.length("fire_breath"),
             "the bite and the breath within theirs");
         Check.that(com.hexhaki.piece.npc.RedDragon.BREATH_FROM < com.hexhaki.piece.npc.RedDragon.BREATH_TO, "its jaws open, then the fire pours");
@@ -101,6 +123,61 @@ public final class BossTests {
         Check.near(cut[d.rig().index("head")][0], own[d.rig().index("head")][0], 1e-9, "the stun in within a tick");
     }
 
+    /** A limb's bones' places across the sea (x0, z0, x1, z1, ...) in its model frame. */
+    static double[] limb(String model, String clip, double seconds, String[] bones) {
+        double[] out = new double[bones.length * 2];
+        for (int i = 0; i < bones.length; i++) {
+            double[] b = at(model, clip, seconds, bones[i]);
+            out[i * 2] = b[0];
+            out[i * 2 + 1] = b[2];
+        }
+        return out;
+    }
+
+    /**
+     * 6.6.0: its ink comes down slowly out of the sky over its foe's spot: time to get out from under it (a player, and a ship under
+     * sail), hurting only under it and only once its front is down to them, gone in the end.
+     */
+    static void ink() {
+        double deck = 6.0;
+        int toDeck = com.hexhaki.piece.boss.KrakenInk.GATHER + (int) Math.ceil((com.hexhaki.piece.boss.KrakenInk.HIGH - deck)
+            / com.hexhaki.piece.boss.KrakenInk.FALL);
+        Check.that(toDeck >= 100, "its front takes five seconds and more to reach a deck: " + toDeck + " ticks");
+        Check.that(com.hexhaki.piece.boss.KrakenInk.HIGH >= 32.0, "it starts far above its foe");
+        Check.that(com.hexhaki.piece.boss.KrakenInk.down() < com.hexhaki.piece.boss.KrakenInk.life()
+            && com.hexhaki.piece.boss.KrakenInk.life() < 260, "it comes down, pours a while, and is gone");
+        double r = com.hexhaki.piece.boss.KrakenInk.RADIUS;
+        // a foe standing on a deck under it (their middle 0.9 over it): unhurt until its front reaches their head, hurt after; a step
+        // outside it, never
+        double head = com.hexhaki.piece.boss.KrakenInk.GATHER + (com.hexhaki.piece.boss.KrakenInk.HIGH - (deck + 1.8))
+            / com.hexhaki.piece.boss.KrakenInk.FALL;
+        boolean early = false;
+        boolean later = false;
+        boolean outside = false;
+        for (int age = 0; age < com.hexhaki.piece.boss.KrakenInk.life(); age++) {
+            boolean in = com.hexhaki.piece.boss.KrakenInk.hits(age, deck + 0.9, 0.5, 0.3);
+            if (age < head - 1.0) {
+                early |= in;
+            } else if (age > toDeck + 2 && age < com.hexhaki.piece.boss.KrakenInk.down() + com.hexhaki.piece.boss.KrakenInk.POUR) {
+                later |= !in;
+            }
+            outside |= com.hexhaki.piece.boss.KrakenInk.hits(age, deck + 0.9, r + 0.4 + 0.3, 0.3);
+        }
+        Check.that(!early, "nothing before its front reaches their head");
+        Check.that(!later, "under it once it is down: hurt");
+        Check.that(!outside, "a step outside it: never");
+        Check.that(!com.hexhaki.piece.boss.KrakenInk.alive(com.hexhaki.piece.boss.KrakenInk.life()), "gone at the end");
+        Check.that(com.hexhaki.piece.boss.KrakenInk.cloud(0) < 0.05 && com.hexhaki.piece.boss.KrakenInk.cloud(com.hexhaki.piece.boss.KrakenInk.GATHER) > 0.95,
+            "its cloud gathers as its jet arrives");
+        Check.that(com.hexhaki.piece.boss.KrakenInk.JET < com.hexhaki.piece.boss.KrakenInk.GATHER
+            && (com.hexhaki.piece.boss.BossMotion.INK_TO - com.hexhaki.piece.boss.BossMotion.INK_FROM) * 20.0 > com.hexhaki.piece.boss.KrakenInk.JET,
+            "its jet reaches its cloud while its beak still expels it");
+        double[] line = {0, 0, 10, 0, 10, 10};
+        Check.near(com.hexhaki.piece.boss.Limb.across(line, 3, 5, 2), 2.0, 1e-9, "across from a limb's first stretch");
+        Check.near(com.hexhaki.piece.boss.Limb.across(line, 3, 13, 5), 3.0, 1e-9, "across from its last");
+        Check.near(com.hexhaki.piece.boss.Limb.across(line, 3, -3, -4), 5.0, 1e-9, "beyond its root");
+    }
+
     static double[][] copy(double[][] a) {
         double[][] out = new double[a.length][];
         for (int i = 0; i < a.length; i++) {
@@ -111,15 +188,62 @@ public final class BossTests {
 
     /** Where each strike lands, in its model frame (blocks): the slam far out and down at the sea, the beak before the Kraken, the bite at the jaws. */
     static void strikes() {
-        double[] tip = at("kraken_tentacle", "slam", com.hexhaki.piece.npc.KrakenTentacle.IMPACT, "arm_07");
-        double[] up = at("kraken_tentacle", "idle", 0.5, "arm_07");
-        Check.that(tip[1] < up[1] - 6.0, "the slam brings its tip down from on high: " + tip[1] + " from " + up[1]);
-        Check.that(Math.hypot(tip[0], tip[2]) > 6.0 && Math.hypot(tip[0], tip[2]) < 20.0, "the slam lands well out from its root: " + Math.hypot(tip[0], tip[2]));
-        Check.that(tip[2] < 0.0, "the slam lands before it (its head toward -Z)");
-        Check.that(tip[1] < 4.0, "the slam's tip comes down to the sea: " + tip[1]);
+        // 6.6.0: the v3 tentacle's slam: its tip crosses the water at IMPACT far out before it, its limb lying on the sea from about
+        // ten blocks out to its tip; a foe risen for (RISE_NEAR to RISE_FAR) lies under it
+        double[] tip = at("kraken_tentacle", "slam", com.hexhaki.piece.npc.KrakenTentacle.IMPACT, "tip");
+        double[] up = at("kraken_tentacle", "idle", 0.5, "tip");
+        Check.that(tip[1] < up[1] - 12.0, "the slam brings its tip down from on high: " + tip[1] + " from " + up[1]);
+        Check.that(Math.abs(tip[1]) < 1.0, "the tip crosses the water at the slam's moment: " + tip[1]);
+        Check.that(-tip[2] > 22.0 && -tip[2] < 30.0 && Math.abs(tip[0]) < 3.0, "it lands far out before it: " + tip[2]);
+        double[] slam = limb("kraken_tentacle", "slam", com.hexhaki.piece.npc.KrakenTentacle.IMPACT, com.hexhaki.piece.boss.Limb.TENTACLE);
+        for (double d = BossRules.RISE_NEAR; d <= BossRules.RISE_FAR; d += 0.5) {
+            Check.that(com.hexhaki.piece.boss.Limb.across(slam, slam.length / 2, 0.0, -d) < BossRules.LIMB,
+                "its slam comes down on a foe " + d + " blocks before it");
+        }
+        Check.that(BossRules.TENTACLE_SIGHT >= BossRules.RISE_FAR + 6.0 && BossRules.SWEEP_REACH > 26.0, "it reaches those it rises for");
+        // its sweep: low across the sea from its right to its left, at deck height, leaving no gap (four looks a tick, as it strikes)
+        double[] from = at("kraken_tentacle", "sweep", com.hexhaki.piece.boss.BossMotion.SWEEP_FROM, "tip");
+        double[] to = at("kraken_tentacle", "sweep", com.hexhaki.piece.boss.BossMotion.SWEEP_TO, "tip");
+        Check.that(from[0] > 15.0 && to[0] < -15.0, "the sweep swings across before it: " + from[0] + " to " + to[0]);
+        java.util.List<double[]> looks = new java.util.ArrayList<>();
+        for (double s = com.hexhaki.piece.boss.BossMotion.SWEEP_FROM; s <= com.hexhaki.piece.boss.BossMotion.SWEEP_TO + 1e-9; s += 0.05 / 4.0) {
+            double[] tipNow = at("kraken_tentacle", "sweep", s, "tip");
+            Check.that(tipNow[1] > -1.0 && tipNow[1] < BossRules.LIMB_HIGH - 3.0, "the sweep keeps low over the sea: " + tipNow[1]);
+            looks.add(limb("kraken_tentacle", "sweep", s, com.hexhaki.piece.boss.Limb.TENTACLE));
+        }
+        for (double a = -55.0; a <= 55.0; a += 5.0) {
+            for (double d = 6.0; d <= 24.0; d += 2.0) {
+                double x = Math.sin(Math.toRadians(a)) * d;
+                double z = -Math.cos(Math.toRadians(a)) * d;
+                double best = Double.MAX_VALUE;
+                for (double[] l : looks) {
+                    best = Math.min(best, com.hexhaki.piece.boss.Limb.across(l, l.length / 2, x, z));
+                }
+                Check.that(best < BossRules.LIMB, "the sweep passes over " + d + " blocks out at " + a + " degrees");
+            }
+        }
+        // the Kraken's own arms: all eight meet the sea at ARMS_AT, far out; the ripple slam's each at its own moment
+        for (int arm = 1; arm <= 8; arm++) {
+            double[] t8 = at("kraken", "all_arm_slam", com.hexhaki.piece.npc.Kraken.ARMS_AT, String.format("tip_%02d", arm));
+            Check.that(Math.abs(t8[1]) < 1.5 && Math.hypot(t8[0], t8[2]) > 24.0, "arm " + arm + " meets the sea far out: " + t8[1]);
+        }
+        java.util.Set<Integer> order = new java.util.HashSet<>();
+        for (int k = 0; k < 8; k++) {
+            int arm = com.hexhaki.piece.boss.BossMotion.RIPPLE_ORDER[k];
+            order.add(arm);
+            double[] r = at("kraken", "ripple_slam", com.hexhaki.piece.boss.BossMotion.RIPPLE_AT[k], String.format("tip_%02d", arm));
+            Check.that(Math.abs(r[1]) < 1.5 && Math.hypot(r[0], r[2]) > 24.0, "its ripple: arm " + arm + " meets the sea at its moment: " + r[1]);
+            Check.that(k == 0 || com.hexhaki.piece.boss.BossMotion.RIPPLE_AT[k] > com.hexhaki.piece.boss.BossMotion.RIPPLE_AT[k - 1], "one after another");
+        }
+        Check.that(order.size() == 8, "the ripple strikes with all eight arms");
+        Check.that(BossRules.ARMS_RADIUS > 30.0, "its arms' reach, as far as they land");
         double[] beak = at("kraken", "beak_lunge", com.hexhaki.piece.npc.Kraken.BEAK_AT, "beak");
         double[] beakRest = at("kraken", "exposed_idle", 0.5, "beak");
-        Check.that(beak[2] < beakRest[2], "the beak lunges forward");
+        Check.that(beak[2] < beakRest[2] - 3.0, "the beak lunges forward: " + beak[2] + " from " + beakRest[2]);
+        double[] mouth = at("kraken", "ink_beam", 1.5, "ink_socket");
+        double[] beakNow = at("kraken", "ink_beam", 1.5, "beak");
+        Check.that(mouth[2] < beakNow[2], "its ink leaves its socket, before its beak");
+        ink();
         double[] socket = at("red_dragon", "fire_breath", 2.0, "fire_socket");
         double[] head = at("red_dragon", "fire_breath", 2.0, "head");
         Check.that(socket[2] < head[2], "its flame pours forward from its head");
@@ -328,10 +452,11 @@ public final class BossTests {
         String build = Files.readString(Path.of("build.py"));
         Check.that(!build.contains("\"red_dragon_flame\": [") && Files.readString(Path.of(src + "client/dragon/UoFx.java")).contains(
             "UoFire.breath(SINK, BOSS_AIM"), "Pyrrhax breathes the dragon fruit's own fire (the pack's flame a placeholder, left out)");
-        Check.that(build.contains("HexPiece_-_Kraken_-_GeckoLib_Rotation_Fix.zip") && build.contains("(BOSSES_REWORK, \"Pyrax-HexPiece-v5.zip\")")
+        Check.that(build.contains("(BOSSES_REWORK, \"HexPiece-Kraken-v3.zip\")") && build.contains("(BOSSES_REWORK, \"Pyrax-HexPiece-v5.zip\")")
+            && !build.contains("HexPiece_-_Kraken_-_GeckoLib_Rotation_Fix.zip")
             && build.contains("EXPECTED_BOSSES_REWORK_SHA256") && !build.contains("\"HexPiece_-_Pyrrhax_Rework.zip\"")
             && !build.contains("HexPiece_-_Red_Dragon_-_GeckoLib_Rotation_Fix.zip") && build.contains("boss_assets()"),
-            "the boss packs packed: Pyrrhax from the Bosses Rework");
+            "the boss packs packed: Pyrrhax and the Kraken from the Bosses Rework");
         String sounds = Files.readString(Path.of("src/main/resources/assets/hexhaki/sounds.json"));
         for (String[] e : BossSounds.EVENTS) {
             Check.that(sounds.contains("\"" + e[0] + "\""), "its sound listed: " + e[0]);

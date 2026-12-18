@@ -17,7 +17,7 @@ import java.util.Map;
 /**
  * The life laid over the legendary bosses' own clips (boss/BossPose), the same on the server (where a blow lands) and on every client.
  * <ul>
- * <li>Clips made here over one of the pack's: the Kraken's ink beam, bubble volley and roar, a tentacle's sweep; Pyrrhax's paw slam.</li>
+ * <li>Clips made here over one of the pack's: the Kraken's roar; Pyrrhax's paw slam.</li>
  * <li>The Kraken's life: its tentacles writhe (a wave running up each arm), its arms curl; each flinches when hurt.</li>
  * <li>Pyrrhax's held clips ({@link Hold}): its charged fireball and its stun, as long as the fight needs them, by rounds of the clips'
  * own steady stretches.</li>
@@ -62,10 +62,7 @@ public final class BossMotion {
     static final Map<String, Made> MADE = new HashMap<>();
 
     static {
-        MADE.put("kraken:ink_beam", new Made("exposed_idle", 3.6));
-        MADE.put("kraken:bubble_volley", new Made("exposed_idle", 2.6));
         MADE.put("kraken:roar", new Made("exposed_idle", 2.8));
-        MADE.put("kraken_tentacle:sweep", new Made("idle", 2.1));
         MADE.put("red_dragon:paw_slam", new Made("takeoff", BossMotion.SLAM_SPRING + BossMotion.LANDED - BossMotion.SLAM_FALL));
     }
 
@@ -107,9 +104,12 @@ public final class BossMotion {
     public static final double SPAWN_BEHIND = 96.0;
     public static final double SPAWN_UP = 27.25;
 
-    /** The Kraken's ink beam pours from its open beak from {@link #INK_FROM} to {@link #INK_TO} seconds. */
-    public static final double INK_FROM = 0.75;
-    public static final double INK_TO = 3.0;
+    /**
+     * 6.6.0: the Kraken's ink beam (its pack's ink_beam: it swells, opens its beak, expels a jet and recovers): its jet leaves its ink
+     * socket from {@link #INK_FROM} to {@link #INK_TO} seconds.
+     */
+    public static final double INK_FROM = 1.05;
+    public static final double INK_TO = 2.85;
     /**
      * 5.6.9: the Kraken's mantle and eyes are never moved here (its mantle
      * and its arms are separate bones off its root: a turn or a swell of the mantle alone pulls it off its arms; its clips alone move
@@ -118,14 +118,17 @@ public final class BossMotion {
      */
     static final double BEAK_UP = Math.toRadians(24.0);
     static final double BEAK_DOWN = -Math.toRadians(38.0);
-    /** The bubble volley's shots (seconds). */
-    public static final double[] VOLLEY = {1.0, 1.4, 1.8};
-    /** A tentacle's sweep: it coils aside, then whips across ({@link #SWEEP_HIT}: where it is across). */
-    public static final double SWEEP_COIL = 0.6;
-    public static final double SWEEP_WHIP = 1.0;
-    public static final double SWEEP_HIT = 0.8;
-    public static final double SWEEP_FROM = -1.15;
-    public static final double SWEEP_TO = 1.35;
+    /** The bubble volley's shots (its pack's bubble_volley: three intakes and spits, each with its recoil; seconds). */
+    public static final double[] VOLLEY = {0.83, 1.51, 2.19};
+    /** A tentacle's sweep (its pack's sweep: a low swing across the water): strongest from {@link #SWEEP_FROM} to {@link #SWEEP_TO}. */
+    public static final double SWEEP_FROM = 0.95;
+    public static final double SWEEP_TO = 1.6;
+    /**
+     * The Kraken's ripple slam (its pack's ripple_slam: its arms strike one after another, front pair to rear pair): each arm's tip
+     * meets the sea at its moment (seconds), arm 1 first.
+     */
+    public static final int[] RIPPLE_ORDER = {1, 8, 2, 7, 3, 6, 4, 5};
+    public static final double[] RIPPLE_AT = {23 / 20.0, 26 / 20.0, 31 / 20.0, 34 / 20.0, 38 / 20.0, 42 / 20.0, 46 / 20.0, 50 / 20.0};
 
     private BossMotion() {
     }
@@ -147,41 +150,10 @@ public final class BossMotion {
     /** What a made clip adds at {@code t} seconds over its base (nothing for the pack's own clips, but the slam's whip). */
     public static void clip(String model, String clip, double t, BeastRig rig, double[][] pose) {
         switch (model + ":" + clip) {
-            case "kraken:ink_beam" -> inkBeam(t, rig, pose);
-            case "kraken:bubble_volley" -> volley(t, rig, pose);
             case "kraken:roar" -> krakenRoar(t, rig, pose);
-            case "kraken_tentacle:sweep" -> sweep(t, rig, pose);
-            case "kraken_tentacle:slam" -> slamWhip(t, rig, pose);
             default -> {
             }
         }
-    }
-
-    /** How open the beak is in the ink beam (0 to 1). */
-    public static double inkOpen(double t) {
-        return smooth(t / 0.6) * (1.0 - smooth((t - INK_TO) / 0.5));
-    }
-
-    static void inkBeam(double t, BeastRig rig, double[][] pose) {
-        double open = inkOpen(t);
-        add(rig, pose, "beak_upper", BEAK_UP * open, 0.0, 0.0);
-        add(rig, pose, "beak_lower", BEAK_DOWN * open, 0.0, 0.0);
-        // its arms tense: each lifts near the body, its tip curling
-        arms(rig, pose, (n, k) -> k <= 3 ? -0.09 * open : 0.05 * open, 0.0);
-    }
-
-    static void volley(double t, BeastRig rig, double[][] pose) {
-        double open = smooth((t - 0.45) / 0.35) * (1.0 - smooth((t - 2.05) / 0.4));
-        double puff = 0.0;
-        for (double shot : VOLLEY) {
-            double u = (t - shot + 0.25) / 0.35;
-            if (u > 0.0 && u < 1.0) {
-                puff = Math.max(puff, Math.sin(u * Math.PI));
-            }
-        }
-        double gape = Math.min(1.0, 0.7 * open + 0.3 * puff);
-        add(rig, pose, "beak_upper", BEAK_UP * gape, 0.0, 0.0);
-        add(rig, pose, "beak_lower", BEAK_DOWN * gape, 0.0, 0.0);
     }
 
     static void krakenRoar(double t, BeastRig rig, double[][] pose) {
@@ -190,39 +162,6 @@ public final class BossMotion {
         add(rig, pose, "beak_upper", BEAK_UP * up, 0.0, 0.0);
         add(rig, pose, "beak_lower", BEAK_DOWN * up, 0.0, 0.0);
         arms(rig, pose, (n, k) -> k <= 4 ? -0.12 * up : -0.04 * up, shudder);
-    }
-
-    /** A tentacle's sweep at {@code t}: its turn about its root (radians) as it coils aside and whips across. */
-    public static double sweepTurn(double t) {
-        if (t < SWEEP_COIL) {
-            return SWEEP_FROM * smooth(t / SWEEP_COIL);
-        }
-        if (t < SWEEP_WHIP) {
-            return SWEEP_FROM + (SWEEP_TO - SWEEP_FROM) * smooth((t - SWEEP_COIL) / (SWEEP_WHIP - SWEEP_COIL));
-        }
-        return SWEEP_TO * (1.0 - smooth((t - SWEEP_WHIP) / 1.0));
-    }
-
-    static void sweep(double t, BeastRig rig, double[][] pose) {
-        double lean = smooth(t / 0.45) * (1.0 - smooth((t - 1.2) / 0.8));
-        add(rig, pose, "root", 0.0, sweepTurn(t), 0.0);
-        double[] bend = {-0.24, -0.16, -0.13, -0.1, -0.07, 0.03, 0.08, 0.1};
-        for (int k = 0; k < 8; k++) {
-            // it leans out over the water; its tip trails the whip
-            double trail = t > SWEEP_COIL && t < SWEEP_WHIP + 0.4 ? -0.03 * k * Math.sin((t - SWEEP_COIL) / 0.8 * Math.PI) : 0.0;
-            add(rig, pose, String.format("arm_%02d", k + 1), bend[k] * lean, 0.0, trail);
-        }
-    }
-
-    /** The slam (the pack's): a deeper coil before it falls and a ripple running up it after it lands. */
-    static void slamWhip(double t, BeastRig rig, double[][] pose) {
-        double impact = 1.15;
-        double coil = smooth(t / 0.6) * (1.0 - smooth((t - 0.85) / 0.3));
-        for (int k = 0; k < 8; k++) {
-            double after = t - impact;
-            double ripple = after > 0.0 ? 0.05 * Math.sin(after * 15.0 - k * 0.9) * Math.exp(-after * 3.2) * (0.4 + k * 0.1) : 0.0;
-            add(rig, pose, String.format("arm_%02d", k + 1), 0.035 * coil * (k + 1) / 4.0 + ripple, 0.0, 0.0);
-        }
     }
 
     // ------------------------------------------------------------------------------------------------------------ Pyrrhax's clips
@@ -260,9 +199,15 @@ public final class BossMotion {
     /** The stun's own blend in (its head snaps back as the fireball bursts: a tick's blend, not a fade). */
     public static final double SNAP = 0.06;
 
-    /** How long {@code clip} fades in from the clip before (seconds): {@code fade}, the stun {@link #SNAP}. */
+    /**
+     * How long {@code clip} fades in from the clip before (seconds): {@code fade}, the stun {@link #SNAP}; the Kraken's rising clips
+     * (a tentacle's emerge, its own surface) none at all: they begin under the sea, never blended from a pose above it.
+     */
     public static double fade(String model, String clip, double fade) {
-        return "red_dragon".equals(model) && "charge_interrupted".equals(clip) ? SNAP : fade;
+        if ("red_dragon".equals(model) && "charge_interrupted".equals(clip)) {
+            return SNAP;
+        }
+        return "kraken_tentacle".equals(model) && "emerge".equals(clip) || "kraken".equals(model) && "surface".equals(clip) ? 0.0 : fade;
     }
 
     /**
@@ -352,21 +297,24 @@ public final class BossMotion {
         };
     }
 
+    /** The segments of an arm, a tentacle's and each of the Kraken's eight (arm_01 to arm_10; the tip beyond them). */
+    static final int SEGMENTS = 10;
+
     static void tentacleLife(String clip, Life life, BeastRig rig, double[][] pose) {
         if (life.age >= 0.0) {
             double a = life.age;
             double w = writhe(clip);
-            for (int k = 0; k < 8; k++) {
+            for (int k = 0; k < SEGMENTS; k++) {
                 // a wave running up the arm, stronger toward its tip, and a second one across it
-                double amp = (0.02 + 0.01 * k) * w;
+                double amp = (0.016 + 0.0075 * k) * w;
                 add(rig, pose, String.format("arm_%02d", k + 1), amp * Math.sin(a * 2.3 - k * 0.62), 0.0,
                     amp * 0.85 * Math.sin(a * 1.7 - k * 0.5 + 1.3));
             }
             add(rig, pose, "root", 0.0, 0.18 * w * Math.sin(a * 0.45), 0.0);
         }
         if (life.hurt > 0.0) {
-            for (int k = 0; k < 8; k++) {
-                add(rig, pose, String.format("arm_%02d", k + 1), 0.06 * life.hurt, 0.0, 0.04 * life.hurt * Math.sin(k * 1.7));
+            for (int k = 0; k < SEGMENTS; k++) {
+                add(rig, pose, String.format("arm_%02d", k + 1), 0.05 * life.hurt, 0.0, 0.035 * life.hurt * Math.sin(k * 1.7));
             }
         }
     }
@@ -375,10 +323,11 @@ public final class BossMotion {
         if (life.age >= 0.0) {
             double a = life.age;
             double w = "dive".equals(clip) || "defeat".equals(clip) ? 0.3 : 1.0;
-            arms(rig, pose, (n, k) -> w * (0.02 + 0.009 * k) * Math.sin(a * 1.7 - k * 0.55 + n * 0.79), 0.0);
+            // (over ten segments an arm: each bends four fifths as far as one of eight did)
+            arms(rig, pose, (n, k) -> w * (0.016 + 0.0072 * k) * Math.sin(a * 1.7 - k * 0.44 + n * 0.79), 0.0);
             for (int n = 1; n <= 8; n++) {
-                for (int k = 2; k <= 8; k++) {
-                    add(rig, pose, String.format("arm_%02d_%02d", n, k), 0.0, w * (0.02 + 0.007 * k) * Math.sin(a * 1.3 - k * 0.6 + n * 1.9),
+                for (int k = 2; k <= SEGMENTS; k++) {
+                    add(rig, pose, String.format("arm_%02d_%02d", n, k), 0.0, w * (0.016 + 0.0056 * k) * Math.sin(a * 1.3 - k * 0.48 + n * 1.9),
                         0.0);
                 }
             }
@@ -402,7 +351,7 @@ public final class BossMotion {
             if (d == null) {
                 continue;
             }
-            for (int k = 1; k <= 8; k++) {
+            for (int k = 1; k <= SEGMENTS; k++) {
                 double phi = curl.at(n, k);
                 // about the axis across the arm (up x its way turns it down): (-dz, 0, dx) lifts it for +phi... so -phi lifts
                 add(rig, pose, String.format("arm_%02d_%02d", n, k), phi * d[1], sway, -phi * d[0]);
@@ -419,7 +368,7 @@ public final class BossMotion {
             ways = new double[9][];
             for (int i = 1; i <= 8; i++) {
                 int a = rig.index(String.format("arm_%02d_01", i));
-                int b = rig.index(String.format("arm_%02d_08", i));
+                int b = rig.index(String.format("arm_%02d_%02d", i, SEGMENTS));
                 if (a < 0 || b < 0) {
                     continue;
                 }

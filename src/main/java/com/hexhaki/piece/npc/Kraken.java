@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.npc;
 
+import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.boss.BossMotion;
 import com.hexhaki.piece.boss.BossRules;
 import com.hexhaki.piece.boss.BossSounds;
@@ -34,27 +35,29 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The Kraken (the owner, 2026-12-10: "a rare creature that is considered legendary ... a boss fight ... a bunch of health bars. But
- * first, like each tentacle is gonna emerge first out of the water ... once all 8 tentacles are destroyed, it emerges out of the water
- * in its full form, and it has a final health bar. Upon being killed, this guy drops ... a mythical chest"): the owner's kraken model at
- * the sea's surface.
- * <p>5.6.7 (the owner: "spawn tentacles 1 by 1 not all at the same time in a circle", "the full body ... IS NOT MEANT TO BE SEEN AT ALL
- * until the 8 tentacles are incapacitated", "far too stiff ... ink beam out of the beak ... bubbles that explode on contact"): hidden
- * (never drawn: client/boss/BossRenderer; untouchable, nothing to aim at) while its tentacles (npc/KrakenTentacle) rise ONE AT A TIME
- * out of the sea near whoever fights it, the next a little after the last goes down, and bubbles (npc/KrakenBubble) rise out of the
- * deep at them now and then. All eight beaten, it comes up near them in full (its intro for everyone near; nothing struck while it
- * plays), roars, and fights, always turning to its foe, its eyes on it: its beak lunging, all its arms slamming the sea round it (ships'
- * hulls cracked), an ink beam pouring from its open beak (it blinds and hurts whoever it sweeps over), volleys of bubbles, a roar now and
- * then. Beaten, it plays its defeat and sinks; server/BossServer drops its mythical chest and pays everyone who hurt it.
+ * The Kraken: a rare, legendary boss of the open sea, fought through many health bars. It stays hidden (never drawn:
+ * client/boss/BossRenderer; untouchable, nothing to aim at) while its tentacles (npc/KrakenTentacle) rise ONE AT A TIME out of the sea
+ * near whoever fights it, the next a little after the last goes down, and bubbles (npc/KrakenBubble) rise out of the deep at them now
+ * and then. All eight beaten, it comes up near them in full (its intro for everyone near; nothing struck while it plays), roars, and
+ * fights with a final bar, always turning to its foe, its eyes on it: its beak lunging; all eight arms slamming the sea round it, or
+ * one after another, front pair to rear pair (ripple_slam), each striking all along itself (ships' hulls cracked); its ink thrown up
+ * high over its foe to pour down slowly out of the sky as a column (boss/KrakenInk: there is time to get out from under it); volleys
+ * of bubbles; a roar now and then. 6.6.0: the Kraken v3 model and clips (Bosses-Rework.zip), its arms 28 blocks long. Beaten, it plays
+ * its defeat and sinks; server/BossServer drops its mythical chest and pays everyone who hurt it.
  */
 public final class Kraken extends LegendBoss {
-    static final String[] CLIPS = {"dive", "surface", "exposed_idle", "beak_lunge", "all_arm_slam", "defeat", "ink_beam", "bubble_volley",
-        "roar"};
-    /** Where its beak lands, and its arms slam (seconds into their clips). */
-    public static final double BEAK_AT = 1.0;
-    public static final double ARMS_AT = 1.5;
+    static final String[] CLIPS = {"dive", "surface", "exposed_idle", "beak_lunge", "all_arm_slam", "ripple_slam", "defeat", "ink_beam",
+        "bubble_volley", "roar"};
+    /** Where its beak snaps shut, and its arms' tips meet the sea (seconds into their clips: its pack's own moments). */
+    public static final double BEAK_AT = 1.05;
+    public static final double ARMS_AT = 1.62;
     static final EntityDataAccessor<Integer> RISEN = SynchedEntityData.m_135353_(Kraken.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> DOWN = SynchedEntityData.m_135353_(Kraken.class, EntityDataSerializers.f_135028_);
+    /** Its ink column (boss/KrakenInk): its spot (eighths of a block; {@link #NO_INK}: none) and the game tick its jet left its beak. */
+    static final EntityDataAccessor<Integer> INK_X = SynchedEntityData.m_135353_(Kraken.class, EntityDataSerializers.f_135028_);
+    static final EntityDataAccessor<Integer> INK_Z = SynchedEntityData.m_135353_(Kraken.class, EntityDataSerializers.f_135028_);
+    static final EntityDataAccessor<Integer> INK_AT = SynchedEntityData.m_135353_(Kraken.class, EntityDataSerializers.f_135028_);
+    static final int NO_INK = Integer.MIN_VALUE;
 
     /** Its tentacle up now (null: none), how many are yet to rise, when the next may, and the toughness it came up with. */
     final List<UUID> tentacles = new ArrayList<>();
@@ -67,6 +70,10 @@ public final class Kraken extends LegendBoss {
     private boolean struck;
     private int alone;
     private int shot;
+    /** Its ripple slam: how many of its arms have struck; whoever and whichever ship a blow has struck already. */
+    private int rippled;
+    private final java.util.Set<UUID> hit = new java.util.HashSet<>();
+    private final java.util.Set<Integer> shipsHit = new java.util.HashSet<>();
 
     public Kraken(EntityType<? extends Kraken> type, Level level) {
         super(type, level, "kraken");
@@ -86,6 +93,9 @@ public final class Kraken extends LegendBoss {
         super.m_8097_();
         this.f_19804_.m_135372_(RISEN, 0);
         this.f_19804_.m_135372_(DOWN, 0);
+        this.f_19804_.m_135372_(INK_X, NO_INK);
+        this.f_19804_.m_135372_(INK_Z, 0);
+        this.f_19804_.m_135372_(INK_AT, 0);
     }
 
     @Override
@@ -153,6 +163,7 @@ public final class Kraken extends LegendBoss {
             this.hidden(level);
             return;
         }
+        this.inkPours(level);
         ServerPlayer foe = this.nearest(level, BossRules.KRAKEN_SIGHT);
         String clip = this.clip();
         boolean beam = "ink_beam".equals(clip);
@@ -184,8 +195,22 @@ public final class Kraken extends LegendBoss {
             }
             return;
         }
+        if ("ripple_slam".equals(clip)) {
+            double t = this.clipSeconds(0.0F);
+            while (this.rippled < BossMotion.RIPPLE_AT.length && t >= BossMotion.RIPPLE_AT[this.rippled]) {
+                this.ripple(level, this.rippled);
+                this.rippled++;
+            }
+            if (this.clipDone()) {
+                this.play("exposed_idle");
+            }
+            return;
+        }
         if (beam) {
-            this.inkBeam(level);
+            if (!this.struck && this.clipSeconds(0.0F) >= BossMotion.INK_FROM) {
+                this.struck = true;
+                this.throwInk(level, foe);
+            }
             if (this.clipDone()) {
                 this.play("exposed_idle");
             }
@@ -226,15 +251,21 @@ public final class Kraken extends LegendBoss {
         }
         this.struck = false;
         this.shot = 0;
+        this.rippled = 0;
+        this.hit.clear();
+        this.shipsHit.clear();
         double d = Math.sqrt(foe.m_20280_(this));
         float r = this.m_217043_().m_188501_();
         String next;
         if (d < BossRules.BEAK_REACH * 1.6) {
-            next = r < 0.42 ? "beak_lunge" : r < 0.75 ? "all_arm_slam" : "ink_beam";
-        } else if (d < BossRules.ARMS_RADIUS + 4.0) {
-            next = r < 0.35 ? "all_arm_slam" : r < 0.7 ? "ink_beam" : "bubble_volley";
+            next = r < 0.35 ? "beak_lunge" : r < 0.6 ? "all_arm_slam" : r < 0.8 ? "ripple_slam" : "ink_beam";
+        } else if (d < BossRules.ARMS_RADIUS + 2.0) {
+            next = r < 0.3 ? "all_arm_slam" : r < 0.6 ? "ripple_slam" : r < 0.8 ? "ink_beam" : "bubble_volley";
         } else {
             next = r < 0.5 ? "ink_beam" : "bubble_volley";
+        }
+        if ("ink_beam".equals(next) && this.inkAge(0.0F) >= 0.0) {
+            next = d < BossRules.ARMS_RADIUS + 2.0 ? "ripple_slam" : "bubble_volley"; // one column at a time
         }
         this.play(next);
         switch (next) {
@@ -415,7 +446,7 @@ public final class Kraken extends LegendBoss {
         return best;
     }
 
-    /** Its beak lands: whoever is just before it. */
+    /** Its beak snaps shut: whoever is just before it. */
     void beak(ServerLevel level) {
         Vec3 at = this.boneAt("beak", "beak_lunge", BEAK_AT);
         this.shake(1.0, 12, 40.0);
@@ -427,126 +458,150 @@ public final class Kraken extends LegendBoss {
         }
     }
 
-    /** All its arms slam the sea round it: everyone near hurt and thrown, ships' hulls cracked, screens shaken hard. */
+    /**
+     * All eight arms slam the sea round it at once (its pack's all_arm_slam: their tips meet the sea about 34 blocks out): each strikes
+     * all along itself, the sea thrown up along every one, screens shaken hard.
+     */
     void arms(ServerLevel level) {
         this.sound(BossSounds.SLAM, 4.0F, 0.45F);
         this.shake(2.0, 30, 96.0);
-        for (int k = 0; k < 16; k++) {
-            double a = Math.PI * 2.0 * k / 16.0;
-            double rr = BossRules.ARMS_RADIUS * 0.85;
-            level.m_8767_(ParticleTypes.f_123769_, this.m_20185_() + Math.cos(a) * rr, level.m_5736_() + 0.4, this.m_20189_() + Math.sin(a) * rr,
-                40, 1.5, 0.8, 1.5, 0.7);
-        }
-        level.m_8767_(ParticleTypes.f_123796_, this.m_20185_(), level.m_5736_() + 0.6, this.m_20189_(), 60, BossRules.ARMS_RADIUS * 0.6, 0.6,
-            BossRules.ARMS_RADIUS * 0.6, 0.1);
-        for (ServerPlayer p : level.m_6907_()) {
-            if (p.m_5833_() || p.m_7500_() || p.m_20280_(this) > BossRules.ARMS_RADIUS * BossRules.ARMS_RADIUS) {
-                continue;
-            }
-            p.m_6469_(this.m_269291_().m_269333_(this), BossRules.ARMS_DAMAGE);
-            Vec3 away = p.m_20182_().m_82546_(this.m_20182_()).m_82541_();
-            p.m_20256_(p.m_20184_().m_82520_(away.f_82479_ * 1.6, 0.8, away.f_82481_ * 1.6));
-            p.f_19864_ = true;
-        }
-        for (FleetShip ship : Decks.ships(level)) {
-            if (ship.m_6084_() && ship.owner != null
-                && Math.hypot(ship.frame.x - this.m_20185_(), ship.frame.z - this.m_20189_()) < BossRules.ARMS_RADIUS + 8.0) {
-                ship.damage((float) (ship.maxHealth * BossRules.ARMS_HULL), this, true);
-            }
+        level.m_8767_(ParticleTypes.f_123796_, this.m_20185_(), level.m_5736_() + 0.6, this.m_20189_(), 60, 6.0, 0.6, 6.0, 0.1);
+        for (int arm = 1; arm <= 8; arm++) {
+            Vec3[] limb = this.bonesAt("all_arm_slam", ARMS_AT, com.hexhaki.piece.boss.Limb.arm(arm));
+            this.limbSplash(level, limb, 30);
+            this.limbStrikes(level, limb, BossRules.ARMS_DAMAGE, BossRules.ARMS_HULL, null, this.hit, this.shipsHit);
         }
     }
 
-    /** Where its ink beam starts now (its beak) and where it is aimed (its mark), in the world; null while it does not pour. */
-    public Vec3[] beam(float partial) {
-        if (!"ink_beam".equals(this.clip())) {
-            return null;
-        }
-        double t = this.clipSeconds(partial);
-        if (t < BossMotion.INK_FROM || t > BossMotion.INK_TO + 0.15) {
-            return null;
-        }
-        double[] beak = this.m_9236_().f_46443_ ? this.boneNow("beak", partial) : this.beakNow(t);
-        double yaw = this.m_9236_().f_46443_ ? this.f_19859_ + RedDragon.wrap(this.m_146908_() - this.f_19859_) * partial : this.m_146908_();
-        double[] w = new double[3];
-        com.hexhaki.piece.beast.BeastBody.world(beak[0], beak[1] - 0.4, beak[2] - 1.2, yaw, 0.0, w);
-        double x = this.f_19790_ + (this.m_20185_() - this.f_19790_) * partial;
-        double y = this.f_19791_ + (this.m_20186_() - this.f_19791_) * partial;
-        double z = this.f_19792_ + (this.m_20189_() - this.f_19792_) * partial;
-        Vec3 from = new Vec3(x + w[0], y + w[1], z + w[2]);
-        com.hexhaki.piece.boss.BossMotion.Life life = new com.hexhaki.piece.boss.BossMotion.Life();
-        this.lifeNow(partial, life);
-        double[] m = new double[3];
-        com.hexhaki.piece.beast.BeastBody.world(life.markX, life.markY, life.markZ, yaw, 0.0, m);
-        Vec3 aim = new Vec3(x + m[0], y + m[1], z + m[2]).m_82546_(from);
-        if (aim.m_82556_() < 1.0E-4) {
-            return null;
-        }
-        return new Vec3[] {from, from.m_82549_(aim.m_82541_().m_82490_(BossRules.INK_REACH))};
+    /**
+     * One arm of its ripple slam ({@code k}: its place in BossMotion.RIPPLE_ORDER) meets the sea at its moment: it strikes all along
+     * itself, the sea thrown up along it, a lesser shake each time. Whoever one arm struck can be struck again by another.
+     */
+    void ripple(ServerLevel level, int k) {
+        int arm = BossMotion.RIPPLE_ORDER[k];
+        Vec3[] limb = this.bonesAt("ripple_slam", BossMotion.RIPPLE_AT[k], com.hexhaki.piece.boss.Limb.arm(arm));
+        Vec3 tip = limb[limb.length - 1];
+        PieceSounds.playAt(this, tip.f_82479_, level.m_5736_(), tip.f_82481_, BossSounds.SLAM, 3.0F, 0.5F + k * 0.04F);
+        this.shake(0.8, 10, 80.0);
+        this.limbSplash(level, limb, 24);
+        this.hit.clear();
+        this.limbStrikes(level, limb, BossRules.RIPPLE_DAMAGE, BossRules.RIPPLE_HULL, null, this.hit, this.shipsHit);
+        this.shipsHit.clear();
     }
 
-    double[] beakNow(double t) {
-        Vec3 at = this.boneAt("beak", "ink_beam", t);
-        double[] m = new double[3];
-        double a = Math.toRadians(180.0 - this.m_146908_());
-        double dx = at.f_82479_ - this.m_20185_();
-        double dz = at.f_82481_ - this.m_20189_();
-        m[0] = dx * Math.cos(a) - dz * Math.sin(a);
-        m[1] = at.f_82480_ - this.m_20186_();
-        m[2] = dx * Math.sin(a) + dz * Math.cos(a);
-        return m;
+    // ------------------------------------------------------------------------------------------------------------ its ink
+
+    /**
+     * Its jet leaves its beak (its pack's ink_beam, BossMotion.INK_FROM): the spot its foe stands on now (or the sea ahead of it, with
+     * no foe) is where its column will pour (boss/KrakenInk), never following anyone after.
+     */
+    void throwInk(ServerLevel level, ServerPlayer foe) {
+        double x;
+        double z;
+        if (foe != null) {
+            x = foe.m_20185_();
+            z = foe.m_20189_();
+        } else {
+            double yaw = Math.toRadians(this.m_146908_());
+            x = this.m_20185_() - Math.sin(yaw) * 24.0;
+            z = this.m_20189_() + Math.cos(yaw) * 24.0;
+        }
+        this.f_19804_.m_135381_(INK_X, (int) Math.round(x * 8.0));
+        this.f_19804_.m_135381_(INK_Z, (int) Math.round(z * 8.0));
+        this.f_19804_.m_135381_(INK_AT, (int) level.m_46467_());
+        PieceSounds.playAt(this, x, level.m_5736_() + com.hexhaki.piece.boss.KrakenInk.HIGH * 0.5, z, BossSounds.INK, 4.0F, 0.45F);
     }
 
-    /** Its ink pours: whoever it sweeps over is hurt and blinded, its spray thrown up where it meets the sea. */
-    void inkBeam(ServerLevel level) {
-        if (this.f_19797_ % BossRules.INK_EVERY != 0) {
+    /** Its column's spot (x, z in the world), or null when it has none. */
+    public double[] inkSpot() {
+        int x = this.f_19804_.m_135370_(INK_X);
+        return x == NO_INK ? null : new double[] {x / 8.0, this.f_19804_.m_135370_(INK_Z) / 8.0};
+    }
+
+    /** How long since its jet left its beak (ticks, {@code partial} into this one), or -1 with no column. */
+    public double inkAge(float partial) {
+        if (this.f_19804_.m_135370_(INK_X) == NO_INK) {
+            return -1.0;
+        }
+        double age = (int) this.m_9236_().m_46467_() - this.f_19804_.m_135370_(INK_AT) + partial;
+        return com.hexhaki.piece.boss.KrakenInk.alive(age) ? age : -1.0;
+    }
+
+    /**
+     * Its column, each tick: whoever is under it from its front up to its cloud is hurt and blinded (every BossRules.INK_EVERY ticks),
+     * a ship it pours on loses a share of her hull, ink drips from its front as it falls, and once on the sea it throws up ink and
+     * water round its foot. Done, it is gone.
+     */
+    void inkPours(ServerLevel level) {
+        double[] spot = this.inkSpot();
+        if (spot == null) {
             return;
         }
-        Vec3[] b = this.beam(0.0F);
-        if (b == null) {
+        double age = this.inkAge(0.0F);
+        if (age < 0.0) {
+            this.f_19804_.m_135381_(INK_X, NO_INK);
             return;
         }
-        Vec3 from = b[0];
-        Vec3 way = b[1].m_82546_(from);
-        double length = way.m_82553_();
-        Vec3 u = way.m_82490_(1.0 / length);
-        // where it meets the sea, a spray of ink and water
-        if (u.f_82480_ < -0.02) {
-            double s = (from.f_82480_ - level.m_5736_()) / -u.f_82480_;
-            if (s > 0.0 && s < length) {
-                Vec3 sea = from.m_82549_(u.m_82490_(s));
-                level.m_8767_(ParticleTypes.f_123755_, sea.f_82479_, level.m_5736_() + 0.3, sea.f_82481_, 6, 1.0, 0.2, 1.0, 0.02);
-                level.m_8767_(ParticleTypes.f_123769_, sea.f_82479_, level.m_5736_() + 0.3, sea.f_82481_, 20, 1.2, 0.3, 1.2, 0.4);
-                length = s;
+        double sea = level.m_5736_();
+        double top = sea + com.hexhaki.piece.boss.KrakenInk.top(age);
+        double bottom = sea + com.hexhaki.piece.boss.KrakenInk.bottom(age);
+        double r = com.hexhaki.piece.boss.KrakenInk.RADIUS;
+        boolean pours = com.hexhaki.piece.boss.KrakenInk.pours(age);
+        int now = (int) age;
+        if (now == com.hexhaki.piece.boss.KrakenInk.down()) {
+            PieceSounds.playAt(this, spot[0], sea, spot[1], BossSounds.SLAM, 3.0F, 0.4F);
+            com.hexhaki.piece.server.BossServer.shake(level, spot[0], sea, spot[1], 0.6, 12, 32.0);
+        }
+        if (pours && now % 2 == 0) {
+            if (com.hexhaki.piece.boss.KrakenInk.onSea(age)) {
+                level.m_8767_(ParticleTypes.f_123755_, spot[0], sea + 0.4, spot[1], 10, r * 0.8, 0.3, r * 0.8, 0.08);
+                level.m_8767_(ParticleTypes.f_123769_, spot[0], sea + 0.4, spot[1], 24, r * 0.9, 0.4, r * 0.9, 0.5);
+            } else {
+                level.m_8767_(ParticleTypes.f_123755_, spot[0], bottom - 0.6, spot[1], 4, r * 0.4, 0.4, r * 0.4, 0.02);
             }
         }
-        for (ServerPlayer p : level.m_6907_()) {
-            if (p.m_5833_() || p.m_7500_()) {
-                continue;
+        if (!pours) {
+            return;
+        }
+        if (now % BossRules.INK_EVERY == 0) {
+            for (ServerPlayer p : level.m_6907_()) {
+                if (p.m_5833_() || p.m_7500_()) {
+                    continue;
+                }
+                double off = Math.hypot(p.m_20185_() - spot[0], p.m_20189_() - spot[1]);
+                if (com.hexhaki.piece.boss.KrakenInk.hits(age, p.m_20186_() + p.m_20206_() * 0.5 - sea, off, p.m_20205_() * 0.5)) {
+                    p.m_6469_(this.m_269291_().m_269333_(this), BossRules.INK_DAMAGE);
+                    p.m_7292_(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.f_19610_, BossRules.INK_BLIND, 0, false, true));
+                    p.m_7292_(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.f_19597_, 40, 1, false, true));
+                }
             }
-            Vec3 c = p.m_20182_().m_82520_(0.0, 0.9, 0.0).m_82546_(from);
-            double along = c.m_82526_(u);
-            if (along < 0.0 || along > length) {
-                continue;
-            }
-            if (c.m_82546_(u.m_82490_(along)).m_82553_() < BossRules.INK_WIDTH) {
-                p.m_6469_(this.m_269291_().m_269333_(this), BossRules.INK_DAMAGE);
-                p.m_7292_(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.f_19610_, BossRules.INK_BLIND, 0, false, true));
-                p.m_7292_(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.f_19597_, 40, 1, false, true));
+        }
+        if (now % BossRules.INK_HULL_EVERY == 0) {
+            for (FleetShip ship : Decks.ships(level)) {
+                if (ship.m_6084_() && ship.owner != null && ship.metBy(spot[0], top, spot[1], spot[0], bottom, spot[1], r)) {
+                    ship.damage((float) (ship.maxHealth * BossRules.INK_HULL), this, true);
+                }
             }
         }
     }
 
-    /** One shot of its bubble volley: two bubbles from its beak at {@code foe}, spread. */
+    /** One shot of its bubble volley: two bubbles from its ink socket at {@code foe}, spread. */
     void volley(ServerLevel level, ServerPlayer foe, int shot) {
-        Vec3 beak = this.boneAt("beak", "bubble_volley", BossMotion.VOLLEY[Math.min(shot, BossMotion.VOLLEY.length - 1)]);
+        Vec3 mouth = this.boneAt("ink_socket", "bubble_volley", BossMotion.VOLLEY[Math.min(shot, BossMotion.VOLLEY.length - 1)]);
         this.sound(BossSounds.VOLLEY, 3.0F, 0.55F + shot * 0.08F);
-        Vec3 aim = foe == null ? beak.m_82549_(new Vec3(-Math.sin(Math.toRadians(this.m_146908_())), 0.0, Math.cos(Math.toRadians(this.m_146908_()))).m_82490_(20.0))
+        Vec3 aim = foe == null ? mouth.m_82549_(new Vec3(-Math.sin(Math.toRadians(this.m_146908_())), 0.0, Math.cos(Math.toRadians(this.m_146908_()))).m_82490_(20.0))
             : foe.m_20182_().m_82520_(0.0, 1.0, 0.0);
         for (int k = 0; k < 2; k++) {
             Vec3 side = new Vec3((this.m_217043_().m_188500_() - 0.5) * 5.0, (this.m_217043_().m_188500_() - 0.3) * 2.0,
                 (this.m_217043_().m_188500_() - 0.5) * 5.0);
-            this.blow(level, beak, aim.m_82549_(side), BossRules.BUBBLE_SPEED * (0.9 + 0.2 * k));
+            this.blow(level, mouth, aim.m_82549_(side), BossRules.BUBBLE_SPEED * (0.9 + 0.2 * k));
         }
+    }
+
+    /** 6.6.0: its arms reach some 35 blocks round it and rise 27 over it: never culled while any of them is in view. */
+    @Override
+    public net.minecraft.world.phys.AABB m_6921_() {
+        return super.m_6921_().m_82400_(36.0);
     }
 
     @Override

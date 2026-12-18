@@ -35,8 +35,14 @@ public final class BossRules {
     public static final double RING = 10.0;
     public static final double TENTACLE_HEALTH = 1700.0;
     public static final double KRAKEN_HEALTH = 6000.0;
-    /** A tentacle's reach from its root to where its slam lands (blocks), the slam's blow, its radius. */
+    /**
+     * A tentacle's slam: the splash round where its tip lands (blocks), its blow. 6.6.0: a limb of the Kraken's (a lone tentacle's or
+     * its own) strikes all along itself: whatever is within {@link #LIMB} of it across, from the sea up to {@link #LIMB_HIGH} over it
+     * (a ship's deck and whoever stands on it), is struck.
+     */
     public static final double SLAM_RADIUS = 4.5;
+    public static final double LIMB = 2.4;
+    public static final double LIMB_HIGH = 9.0;
     public static final float SLAM_DAMAGE = 14.0F;
     /** A slam on a ship: this share of her hull (a ship takes many of them). */
     public static final double SLAM_HULL = 0.025;
@@ -54,28 +60,41 @@ public final class BossRules {
     public static float cannonDamage(double most, boolean tentacle) {
         return (float) (tentacle ? most / TENTACLE_BALLS + 1.0 : most * BODY_BALL);
     }
-    /** How far a tentacle looks for someone to slam, and the least time between its slams (ticks), at most two slamming at once. */
-    public static final double TENTACLE_SIGHT = 18.0;
+    /**
+     * How far a tentacle looks for someone to slam (6.6.0: its limb lies 28 blocks long on the sea when it slams), and the least time
+     * between its slams (ticks), at most two slamming at once.
+     */
+    public static final double TENTACLE_SIGHT = 34.0;
     public static final int SLAM_EVERY = 70;
     public static final int SLAMMING_AT_ONCE = 2;
-    /** The Kraken risen: its beak's reach and blow, its all-arm slam's radius and blow and share of a ship's hull. */
+    /**
+     * The Kraken risen: its beak's reach and blow, its all-arm slam's reach (its arms' tips land about 34 blocks out) and blow and
+     * share of a ship's hull; its ripple slam's blow and hull share for each arm.
+     */
     public static final double BEAK_REACH = 11.0;
     public static final float BEAK_DAMAGE = 22.0F;
-    public static final double ARMS_RADIUS = 13.0;
+    public static final double ARMS_RADIUS = 34.0;
     public static final float ARMS_DAMAGE = 16.0F;
     public static final double ARMS_HULL = 0.04;
+    public static final float RIPPLE_DAMAGE = 12.0F;
+    public static final double RIPPLE_HULL = 0.012;
 
     /**
      * 5.6.7: one tentacle up at a time (never all at once in a ring), the next rising this
-     * long after the last went down (ticks), out of the sea this far from whoever it rises for (blocks), never under a ship.
+     * long after the last went down (ticks), out of the sea this far from whoever it rises for (blocks), never under a ship. 6.6.0:
+     * far enough that its slam's limb comes down on them (it lies on the sea from about 10 blocks out to 27).
      */
     public static final int NEXT_TENTACLE = 50;
-    public static final double RISE_NEAR = 6.0;
-    public static final double RISE_FAR = 11.0;
-    /** A tentacle's sweep: its reach (blocks from its root), its blow, and how often it sweeps rather than slams. */
-    public static final double SWEEP_REACH = 15.0;
+    public static final double RISE_NEAR = 14.0;
+    public static final double RISE_FAR = 22.0;
+    /**
+     * A tentacle's sweep: its reach (blocks from its root: its limb swung low across the sea), its blow, how often it sweeps rather
+     * than slams, and how near its root a foe must be for it always to sweep (its slam comes down beyond them).
+     */
+    public static final double SWEEP_REACH = 28.0;
     public static final float SWEEP_DAMAGE = 12.0F;
     public static final double SWEEP_CHANCE = 0.4;
+    public static final double SWEEP_CLOSE = 10.0;
     /** The Kraken's bubbles (npc/KrakenBubble): how long one drifts (ticks), its size and burst (blocks), its blow, a hull's share. */
     public static final int BUBBLE_LIFE = 140;
     public static final double BUBBLE_RADIUS = 1.1;
@@ -85,12 +104,15 @@ public final class BossRules {
     public static final double BUBBLE_SPEED = 0.42;
     /** While it is hidden: bubbles up out of the deep at whoever fights its tentacles, this often (ticks, and a random share more). */
     public static final int DEEP_BUBBLES = 200;
-    /** Its ink beam (out of its beak): its reach, width, a blow every few ticks, the blindness. */
-    public static final double INK_REACH = 46.0;
-    public static final double INK_WIDTH = 1.8;
+    /**
+     * Its ink (6.6.0: a slow column out of the sky, boss/KrakenInk): a blow every few ticks to whoever is under it, the blindness, a
+     * ship's hull share every {@link #INK_HULL_EVERY} ticks it pours on her.
+     */
     public static final int INK_EVERY = 3;
     public static final float INK_DAMAGE = 3.0F;
     public static final int INK_BLIND = 60;
+    public static final double INK_HULL = 0.01;
+    public static final int INK_HULL_EVERY = 10;
     /** How far the risen Kraken looks for a foe for its beam and bubbles, and how fast it turns to face one (degrees a tick). */
     public static final double KRAKEN_SIGHT = 52.0;
     public static final float KRAKEN_TURN = 2.5F;

@@ -33,7 +33,7 @@ import fleet_view  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PACKS = {"kraken": "kraken", "kraken_tentacle": "kraken", "red_dragon": "red_dragon"}
 # as build.py BOSS_PACKS: a zip, or a zip and the zip inside it
-ZIPS = {"kraken": (os.path.join(ROOT, "input", "kraken", "HexPiece_-_Kraken_-_GeckoLib_Rotation_Fix.zip"), None),
+ZIPS = {"kraken": (os.path.join(ROOT, "input", "bosses", "Bosses-Rework.zip"), "HexPiece-Kraken-v3.zip"),
         "red_dragon": (os.path.join(ROOT, "input", "bosses", "Bosses-Rework.zip"), "Pyrax-HexPiece-v5.zip")}
 
 

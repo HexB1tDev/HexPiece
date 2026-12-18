@@ -75,7 +75,8 @@ public final class BossPose {
     public double[][] compute(String clip, double seconds, String before, double beforeSeconds) {
         clear(this.pose);
         full(clip, seconds, this.pose);
-        double fade = seconds / BossMotion.fade(this.model, clip, FADE);
+        double fadeIn = BossMotion.fade(this.model, clip, FADE);
+        double fade = fadeIn <= 0.0 ? 1.0 : seconds / fadeIn;
         if (before != null && fade < 1.0 && this.has(before)) {
             clear(this.other);
             full(before, beforeSeconds + seconds, this.other);

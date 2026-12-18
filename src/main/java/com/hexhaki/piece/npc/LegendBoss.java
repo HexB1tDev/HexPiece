@@ -352,6 +352,65 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable 
         PieceSounds.play(this, name, volume, pitch);
     }
 
+    /**
+     * 6.6.0: a limb of the Kraken's strikes all along itself ({@code limb}: its bones' places in the world, root to tip): every player
+     * within BossRules.LIMB of it across (boss/Limb), between a little under the sea and BossRules.LIMB_HIGH over it, is hurt by
+     * {@code damage} and thrown along {@code push} (null: away from the limb, and up); every player's ship it meets cracked by
+     * {@code hull} of her hull. Each only once a blow: {@code struck} and {@code ships} hold those it has already struck.
+     */
+    protected void limbStrikes(ServerLevel level, Vec3[] limb, float damage, double hull, Vec3 push, Set<UUID> struck, Set<Integer> ships) {
+        double sea = level.m_5736_();
+        double[] xz = new double[limb.length * 2];
+        for (int i = 0; i < limb.length; i++) {
+            xz[i * 2] = limb[i].f_82479_;
+            xz[i * 2 + 1] = limb[i].f_82481_;
+        }
+        for (ServerPlayer p : level.m_6907_()) {
+            if (p.m_5833_() || p.m_7500_() || struck.contains(p.m_20148_()) || p.m_20186_() < sea - 3.0
+                || p.m_20186_() > sea + BossRules.LIMB_HIGH) {
+                continue;
+            }
+            if (com.hexhaki.piece.boss.Limb.across(xz, limb.length, p.m_20185_(), p.m_20189_()) > BossRules.LIMB + p.m_20205_() * 0.5) {
+                continue;
+            }
+            struck.add(p.m_20148_());
+            p.m_6469_(this.m_269291_().m_269333_(this), damage);
+            Vec3 way = push;
+            if (way == null) {
+                Vec3 off = new Vec3(p.m_20185_() - this.m_20185_(), 0.0, p.m_20189_() - this.m_20189_());
+                way = off.m_82556_() < 1.0E-4 ? new Vec3(0.0, 0.6, 0.0) : off.m_82541_().m_82490_(1.2).m_82520_(0.0, 0.6, 0.0);
+            }
+            p.m_20256_(p.m_20184_().m_82549_(way));
+            p.f_19864_ = true;
+        }
+        for (com.hexhaki.piece.fleet.FleetShip ship : com.hexhaki.piece.fleet.Decks.ships(level)) {
+            if (!ship.m_6084_() || ship.owner == null || ships.contains(ship.m_19879_())) {
+                continue;
+            }
+            for (int i = 0; i + 1 < limb.length; i++) {
+                Vec3 a = limb[i];
+                Vec3 b = limb[i + 1];
+                if (ship.metBy(a.f_82479_, Math.max(a.f_82480_, sea), a.f_82481_, b.f_82479_, Math.max(b.f_82480_, sea), b.f_82481_,
+                    BossRules.LIMB * 0.6)) {
+                    ships.add(ship.m_19879_());
+                    ship.damage((float) (ship.maxHealth * hull), this, true);
+                    break;
+                }
+            }
+        }
+    }
+
+    /** 6.6.0: the sea thrown up all along a limb that meets it ({@code limb}: root to tip, in the world). */
+    protected void limbSplash(ServerLevel level, Vec3[] limb, int each) {
+        double sea = level.m_5736_();
+        for (int i = 1; i < limb.length; i++) {
+            Vec3 b = limb[i];
+            if (b.f_82480_ < sea + 2.0) {
+                level.m_8767_(net.minecraft.core.particles.ParticleTypes.f_123769_, b.f_82479_, sea + 0.3, b.f_82481_, each, 1.2, 0.4, 1.2, 0.5);
+            }
+        }
+    }
+
     // ------------------------------------------------------------------------------------------------------ never drowned, never stunned
 
     /** 5.7.0: true while a cannonball's own blow is dealt ({@link #cannon}); its blast's own damage is refused. */

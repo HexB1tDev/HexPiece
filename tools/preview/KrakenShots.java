@@ -9,12 +9,14 @@
  * See LICENSE, LEGAL.md and CREDITS.md.
  */
 import com.hexhaki.piece.boss.KrakenArt;
+import com.hexhaki.piece.boss.KrakenInk;
 import com.hexhaki.piece.dragon.FireMesh;
 
 /**
  * 5.6.7: the Kraken's bubbles and ink beam (boss/KrakenArt) for FxPreview, round the scene's middle. Shots after the camera:
- * {@code |kbubble:age} one bubble 2 blocks up, {@code |kbubbles:age} five drifting at the middle, {@code |kink:seconds} the ink beam
- * from 16 blocks up and away, poured down past the middle, with a body standing there.
+ * {@code |kbubble:age} one bubble 2 blocks up, {@code |kbubbles:age} five drifting at the middle, {@code |kink:age} its ink (6.6.0:
+ * boss/KrakenInk) {@code age} ticks after its jet left its beak: the jet, the cloud over the middle, the column, its shadow, with a body
+ * standing under it.
  */
 public final class KrakenShots {
     private KrakenShots() {
@@ -38,15 +40,26 @@ public final class KrakenShots {
                 }
             }
             case "kink" -> {
+                // its ink age ticks after its jet left its beak (boss/KrakenInk): its mouth 30 blocks off and 4 up, the spot under a
+                // body standing on the sea at the middle, its cloud KrakenInk.HIGH over it
                 HieShots.body(sink, -ex, -ey, -ez);
-                double ax = -2.0;
-                double ay = 12.0;
-                double az = 26.0;
-                double ux = 2.0;
-                double uy = -11.0;
-                double uz = -26.0;
-                double l = Math.sqrt(ux * ux + uy * uy + uz * uz);
-                KrakenArt.ink(sink, ax - ex, ay - ey, az - ez, ux / l, uy / l, uz / l, l, age, 11);
+                double mx = -30.0;
+                double my = 4.0;
+                double mz = 12.0;
+                double high = KrakenInk.HIGH;
+                double seconds = age / 20.0;
+                if (age >= 0 && age <= 36 + 8) {
+                    double tail = Math.max(0.0, (age - 36) / 8.0);
+                    KrakenArt.jet(sink, mx - ex, my - ey, mz - ez, -ex, high - ey, -ez, tail, Math.min(1.0, age / KrakenInk.JET), seconds, 11);
+                }
+                if (age < KrakenInk.down() + KrakenInk.POUR) {
+                    KrakenArt.mark(sink, -ex, 0.02 - ey, -ez, KrakenInk.near(age), seconds);
+                }
+                KrakenArt.cloud(sink, -ex, high - ey, -ez, KrakenInk.cloud(age), seconds, 11);
+                if (KrakenInk.pours(age)) {
+                    KrakenArt.column(sink, -ex, KrakenInk.top(age) - ey, -ez, KrakenInk.bottom(age) - ey, KrakenInk.onSea(age),
+                        age > KrakenInk.down() + KrakenInk.POUR, seconds, 11);
+                }
             }
             default -> {
                 return false;

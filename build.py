@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.5.9"
+VERSION = "6.6.0"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -593,9 +593,10 @@ BEASTS = ("lord_of_the_coast", "sea_cow", "sea_lion", "sea_zebra")
 BOSSES_REWORK = ROOT / "input" / "bosses" / "Bosses-Rework.zip"
 EXPECTED_BOSSES_REWORK_SHA256 = "70c337b1af8f3b2abd00a2b6aacee4bbe577a1aff4c81170a73e98ab4ad93622"
 BOSS_PACKS = {
-    ROOT / "input" / "kraken" / "HexPiece_-_Kraken_-_GeckoLib_Rotation_Fix.zip": {
-        "kraken": ["dive", "surface", "exposed_idle", "beak_lunge", "all_arm_slam", "defeat"],
-        "kraken_tentacle": ["emerge", "idle", "slam", "hurt", "repelled"]},
+    (BOSSES_REWORK, "HexPiece-Kraken-v3.zip"): {
+        "kraken": ["dive", "surface", "exposed_idle", "beak_lunge", "all_arm_slam", "ripple_slam", "ink_beam", "bubble_volley",
+                   "defeat"],
+        "kraken_tentacle": ["emerge", "idle", "slam", "sweep", "hurt", "repelled"]},
     (BOSSES_REWORK, "Pyrax-HexPiece-v5.zip"): {
         "red_dragon": ["ground_idle", "look_around", "walk", "takeoff", "fly", "fly_fast", "glide", "land", "bite", "claw_slap_l",
                        "claw_slap_r", "fireball", "fire_breath", "roar", "tail_sweep", "air_fireball", "air_fire_breath", "spawn",

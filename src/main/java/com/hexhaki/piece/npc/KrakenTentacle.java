@@ -12,8 +12,6 @@ package com.hexhaki.piece.npc;
 
 import com.hexhaki.piece.boss.BossRules;
 import com.hexhaki.piece.boss.BossSounds;
-import com.hexhaki.piece.fleet.Decks;
-import com.hexhaki.piece.fleet.FleetShip;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -31,27 +29,29 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * One of the Kraken's eight tentacles (the owner: "each tentacle is gonna emerge first out of the water, and it's gonna like slap around,
- * and can destroy ships. Although it requires a lot of like slaps ... it takes more damage from cannon fire ... the tentacles can be
- * destroyed with devil fruit powers, like explosions, sword slashes, punches. Kicks ... each tentacle is gonna have an health bar"): the
- * owner's kraken_tentacle model rooted in the sea round its Kraken, rising (emerge), swaying (idle), slamming down on whoever comes near
- * (slam: the blow lands where its tip comes down at {@link #IMPACT} seconds, on players and on ships' hulls a little each time), flinching
- * (hurt) and, beaten, sinking back (repelled). Cannon fire hits it {@link BossRules#CANNON} times as hard. Its own health bar on the HUD.
- * 5.6.7 (the owner: "far too stiff ... more tentacle movement, more attacks ... beter tentacle slams"): it writhes all the while
- * (boss/BossMotion), keeps turning to its mark, slams with a deeper coil and a ripple after (a ring of sea thrown up where it lands),
- * and sweeps: coiled aside, it whips across the water at deck height, throwing everyone in its arc.
+ * One of the Kraken's eight tentacles: each rises out of the sea on its own, slaps at whoever fights it and cracks ships' hulls, takes
+ * a real beating to fell (cannon fire felling it fastest; fruit powers, blades, blows and kicks all hurt it) and has its own health bar.
+ * The kraken_tentacle model rooted in the sea near its foe, rising (emerge, from under the sea with no blend), swaying (idle), slamming
+ * down (slam: its limb, 28 blocks long, crashes down on the sea at {@link #IMPACT} seconds and strikes all along itself, players and
+ * ships' hulls a little each time), sweeping (sweep: its limb swung low across the sea at deck height from right to left, striking
+ * whoever it passes), flinching (hurt) and, beaten, sinking back (repelled). It writhes all the while (boss/BossMotion) and keeps
+ * turning to its mark. Its own health bar on the HUD.
  */
 public final class KrakenTentacle extends LegendBoss {
     static final String[] CLIPS = {"emerge", "idle", "slam", "hurt", "repelled", "sweep"};
-    /** Where its slam lands in the clip (seconds), and its tip's bone. */
-    public static final double IMPACT = 1.15;
-    static final String TIP = "arm_07";
+    /** Where its slam meets the sea in the clip (seconds: its pack's slam, about tick 22), and its tip's bone. */
+    public static final double IMPACT = 1.11;
+    static final String TIP = "tip";
     static final EntityDataAccessor<Integer> INDEX = SynchedEntityData.m_135353_(KrakenTentacle.class, EntityDataSerializers.f_135028_);
 
     /** Its Kraken. */
     UUID kraken;
     private int nextSlam;
     private boolean landed;
+    /** Its sweep: how far into the clip it has struck, and whoever and whichever ship it has struck this sweep. */
+    private double swept;
+    private final java.util.Set<UUID> struck = new java.util.HashSet<>();
+    private final java.util.Set<Integer> shipsStruck = new java.util.HashSet<>();
 
     public KrakenTentacle(EntityType<? extends KrakenTentacle> type, Level level) {
         super(type, level, "kraken_tentacle");
@@ -127,10 +127,7 @@ public final class KrakenTentacle extends LegendBoss {
             return;
         }
         if ("sweep".equals(clip)) {
-            if (!this.landed && this.clipSeconds(0.0F) >= com.hexhaki.piece.boss.BossMotion.SWEEP_HIT) {
-                this.landed = true;
-                this.sweepLands(level);
-            }
+            this.sweeps(level, this.clipSeconds(0.0F));
             if (this.clipDone()) {
                 this.play("idle");
             }
@@ -154,8 +151,11 @@ public final class KrakenTentacle extends LegendBoss {
         }
         this.face(target, 360.0F);
         this.landed = false;
+        this.swept = com.hexhaki.piece.boss.BossMotion.SWEEP_FROM;
+        this.struck.clear();
+        this.shipsStruck.clear();
         double d = Math.hypot(target.f_82479_ - this.m_20185_(), target.f_82481_ - this.m_20189_());
-        if (d > 3.0 && d < BossRules.SWEEP_REACH && this.m_217043_().m_188500_() < BossRules.SWEEP_CHANCE) {
+        if (d < BossRules.SWEEP_REACH && (d < BossRules.SWEEP_CLOSE || this.m_217043_().m_188500_() < BossRules.SWEEP_CHANCE)) {
             this.play("sweep");
             this.sound(BossSounds.SWEEP, 3.0F, 0.5F);
         } else {
@@ -174,46 +174,33 @@ public final class KrakenTentacle extends LegendBoss {
     }
 
     /**
-     * Its sweep lands: everyone in the arc it whips across (from its root out to {@link BossRules#SWEEP_REACH}, up to deck height) hurt
-     * and thrown aside, ships' hulls cracked a little, the sea thrown up along its way.
+     * Its sweep, {@code t} seconds in: from BossMotion.SWEEP_FROM to SWEEP_TO its limb swings low across the sea (its pack's sweep,
+     * strongest there), and everything it passes over since the last tick is struck (four looks a tick, so its tip, travelling some
+     * six blocks a tick, leaves no gap), thrown the way the limb swings, the sea thrown up where its tip skims it.
      */
-    void sweepLands(ServerLevel level) {
-        double sea = level.m_5736_();
-        double heading = Math.toRadians(this.m_146908_());
-        this.shake(0.9, 12, 40.0);
-        for (int k = 0; k < 9; k++) {
-            double turn = com.hexhaki.piece.boss.BossMotion.SWEEP_FROM + (com.hexhaki.piece.boss.BossMotion.SWEEP_TO
-                - com.hexhaki.piece.boss.BossMotion.SWEEP_FROM) * k / 8.0;
-            double a = heading - turn;
-            double r = BossRules.SWEEP_REACH * 0.7;
-            level.m_8767_(ParticleTypes.f_123769_, this.m_20185_() - Math.sin(a) * r, sea + 0.4, this.m_20189_() + Math.cos(a) * r, 24, 1.4, 0.4,
-                1.4, 0.5);
+    void sweeps(ServerLevel level, double t) {
+        double to = Math.min(t, com.hexhaki.piece.boss.BossMotion.SWEEP_TO);
+        if (to <= this.swept) {
+            return;
         }
-        for (ServerPlayer p : level.m_6907_()) {
-            if (p.m_5833_() || p.m_7500_()) {
-                continue;
-            }
-            double dx = p.m_20185_() - this.m_20185_();
-            double dz = p.m_20189_() - this.m_20189_();
-            double d = Math.hypot(dx, dz);
-            if (d < 1.5 || d > BossRules.SWEEP_REACH || p.m_20186_() > sea + 9.0) {
-                continue;
-            }
-            double rel = RedDragon.wrap(Math.toDegrees(Math.atan2(-dx, dz)) - this.m_146908_());
-            if (rel < -95.0 || rel > 80.0) {
-                continue;
-            }
-            p.m_6469_(this.m_269291_().m_269333_(this), BossRules.SWEEP_DAMAGE);
-            // thrown along the whip's way
-            double across = Math.toRadians(this.m_146908_() + 90.0);
-            p.m_20256_(p.m_20184_().m_82520_(-Math.sin(across) * 1.5, 0.7, Math.cos(across) * 1.5));
-            p.f_19864_ = true;
+        if (!this.landed) {
+            this.landed = true;
+            this.shake(0.9, 12, 48.0);
         }
-        for (FleetShip ship : Decks.ships(level)) {
-            if (ship.m_6084_() && ship.owner != null && Math.hypot(ship.frame.x - this.m_20185_(), ship.frame.z - this.m_20189_()) < BossRules.SWEEP_REACH + ship.radius() * 0.5) {
-                ship.damage((float) (ship.maxHealth * BossRules.SLAM_HULL * 0.6), this, true);
-            }
+        Vec3 last = this.boneAt(TIP, "sweep", this.swept);
+        for (int k = 1; k <= 4; k++) {
+            double at = this.swept + (to - this.swept) * k / 4.0;
+            Vec3[] limb = this.bonesAt("sweep", at, com.hexhaki.piece.boss.Limb.TENTACLE);
+            Vec3 tip = limb[limb.length - 1];
+            Vec3 way = tip.m_82546_(last);
+            Vec3 push = way.m_82556_() < 1.0E-4 ? null : new Vec3(way.f_82479_, 0.0, way.f_82481_).m_82541_().m_82490_(1.5).m_82520_(0.0, 0.7, 0.0);
+            this.limbStrikes(level, limb, BossRules.SWEEP_DAMAGE, BossRules.SLAM_HULL * 0.6, push, this.struck, this.shipsStruck);
+            last = tip;
         }
+        if (last.f_82480_ < level.m_5736_() + 3.0) {
+            level.m_8767_(ParticleTypes.f_123769_, last.f_82479_, level.m_5736_() + 0.3, last.f_82481_, 30, 1.4, 0.4, 1.4, 0.5);
+        }
+        this.swept = to;
     }
 
     /** The nearest player in reach (or the ship under one), or null. */
@@ -233,35 +220,35 @@ public final class KrakenTentacle extends LegendBoss {
         return best == null ? null : best.m_20182_();
     }
 
-    /** Its slam comes down where its tip is: players thrown and hurt, the sea splashed, ships' hulls cracked a little, screens shaken. */
+    /**
+     * Its slam comes down: its limb crashes onto the sea all along itself, players struck and thrown, ships' hulls cracked a little, the
+     * sea thrown up along it and in a ring round where its tip lands, screens shaken.
+     */
     void land(ServerLevel level) {
-        Vec3 at = this.boneAt(TIP, "slam", IMPACT);
+        Vec3[] limb = this.bonesAt("slam", IMPACT, com.hexhaki.piece.boss.Limb.TENTACLE);
+        Vec3 at = limb[limb.length - 1];
         double sea = level.m_5736_();
         Vec3 hit = new Vec3(at.f_82479_, Math.min(at.f_82480_, sea + 1.0), at.f_82481_);
         this.sound(BossSounds.SLAM, 3.0F, 0.6F + this.m_217043_().m_188501_() * 0.15F);
-        this.shake(1.0, 14, 40.0);
+        this.shake(1.0, 14, 48.0);
+        this.limbSplash(level, limb, 40);
         level.m_8767_(ParticleTypes.f_123769_, hit.f_82479_, sea + 0.3, hit.f_82481_, 140, 2.2, 0.8, 2.2, 0.7);
         level.m_8767_(ParticleTypes.f_123796_, hit.f_82479_, sea + 0.5, hit.f_82481_, 40, 1.8, 0.4, 1.8, 0.2);
         for (int k = 0; k < 12; k++) {
-            // a ring of sea thrown up round where it lands
+            // a ring of sea thrown up round where its tip lands
             double a = Math.PI * 2.0 * k / 12.0;
             level.m_8767_(ParticleTypes.f_123769_, hit.f_82479_ + Math.cos(a) * BossRules.SLAM_RADIUS, sea + 0.4,
                 hit.f_82481_ + Math.sin(a) * BossRules.SLAM_RADIUS, 18, 0.6, 0.5, 0.6, 0.6);
         }
-        for (ServerPlayer p : level.m_6907_()) {
-            if (p.m_5833_() || p.m_7500_() || p.m_20182_().m_82554_(hit) > BossRules.SLAM_RADIUS + 1.0) {
-                continue;
-            }
-            p.m_6469_(this.m_269291_().m_269333_(this), BossRules.SLAM_DAMAGE);
-            Vec3 away = p.m_20182_().m_82546_(this.m_20182_()).m_82541_();
-            p.m_20256_(p.m_20184_().m_82520_(away.f_82479_ * 1.2, 0.6, away.f_82481_ * 1.2));
-            p.f_19864_ = true;
-        }
-        for (FleetShip ship : Decks.ships(level)) {
-            if (ship.m_6084_() && ship.owner != null && Math.hypot(ship.frame.x - hit.f_82479_, ship.frame.z - hit.f_82481_) < BossRules.SLAM_RADIUS + 6.0) {
-                ship.damage((float) (ship.maxHealth * BossRules.SLAM_HULL), this, true);
-            }
-        }
+        this.struck.clear();
+        this.shipsStruck.clear();
+        this.limbStrikes(level, limb, BossRules.SLAM_DAMAGE, BossRules.SLAM_HULL, null, this.struck, this.shipsStruck);
+    }
+
+    /** 6.6.0: its limb reaches 28 blocks from its root and as high: never culled while any of it is in view. */
+    @Override
+    public net.minecraft.world.phys.AABB m_6921_() {
+        return super.m_6921_().m_82400_(29.0);
     }
 
     Kraken krakenOf(ServerLevel level) {

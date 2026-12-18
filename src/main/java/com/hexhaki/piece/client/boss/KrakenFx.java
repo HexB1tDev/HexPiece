@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.client.boss;
 
+import com.hexhaki.piece.boss.KrakenInk;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.npc.Kraken;
 import com.hexhaki.piece.npc.KrakenBubble;
@@ -29,8 +30,9 @@ import org.joml.Matrix4f;
 
 /**
  * 5.6.7: the Kraken's bubbles (npc/KrakenBubble: a clear shell with a bright rim, a deeper sea-blue skin within, a sheen, wobbling as it
- * drifts) and its ink beam (npc/Kraken.beam: a churning violet-black tube from its open beak, a dark mist about it, drops of ink running
- * along it), drawn as the fruits' effects are (dragon/FireMesh's shapes, unlit, blended), within {@link #FAR} of the view.
+ * drifts) and its ink (6.6.0, boss/KrakenInk: its jet thrown up from its ink socket into a dark cloud high over its foe, the column
+ * pouring slowly down out of it, its shadow on the sea), drawn as the fruits' effects are (dragon/FireMesh's shapes, unlit, blended),
+ * within {@link #FAR} of the view.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class KrakenFx {
@@ -65,9 +67,8 @@ public final class KrakenFx {
         float partial = event.getPartialTick();
         try {
             for (Kraken k : krakens) {
-                Vec3[] beam = k.m_6084_() && k.risen() ? k.beam(partial) : null;
-                if (beam != null) {
-                    ink(level, beam[0], beam[1], cam, (k.f_19797_ + partial) / 20.0, k.m_19879_());
+                if (k.risen()) {
+                    ink(level, k, partial, cam);
                 }
             }
             for (KrakenBubble b : bubbles) {
@@ -87,20 +88,40 @@ public final class KrakenFx {
         com.hexhaki.piece.boss.KrakenArt.bubble(SINK, x, y, z, age, seed);
     }
 
-    /** Its ink beam from {@code from} to {@code to} (the world), cut where it meets the sea. */
-    static void ink(ClientLevel level, Vec3 from, Vec3 to, Vec3 cam, double seconds, int seed) {
-        Vec3 way = to.m_82546_(from);
-        double length = way.m_82553_();
-        Vec3 u = way.m_82490_(1.0 / length);
+    /**
+     * 6.6.0: its ink (boss/KrakenInk, npc/Kraken.inkSpot): the jet from its ink socket up into its cloud while its ink_beam clip
+     * expels it (and its tail flying after for a moment), the cloud high over the spot, the column pouring down out of it, its
+     * shadow on the sea darkening as the column comes down.
+     */
+    static void ink(ClientLevel level, Kraken k, float partial, Vec3 cam) {
+        double[] spot = k.inkSpot();
+        double age = k.inkAge(partial);
+        if (spot == null || age < 0.0) {
+            return;
+        }
         double sea = level.m_5736_();
-        if (u.f_82480_ < -0.02) {
-            double s = (from.f_82480_ - sea) / -u.f_82480_;
-            if (s > 0.0 && s < length) {
-                length = s;
+        double x = spot[0] - cam.f_82479_;
+        double z = spot[1] - cam.f_82481_;
+        double high = sea + KrakenInk.HIGH - cam.f_82480_;
+        double seconds = age / 20.0;
+        int seed = k.m_19879_();
+        if ("ink_beam".equals(k.clip())) {
+            double t = k.clipSeconds(partial);
+            double tail = Math.max(0.0, (t - com.hexhaki.piece.boss.BossMotion.INK_TO) / 0.4);
+            if (t >= com.hexhaki.piece.boss.BossMotion.INK_FROM && tail < 1.0) {
+                Vec3 mouth = k.bonesWorldNow(partial, "ink_socket")[0];
+                com.hexhaki.piece.boss.KrakenArt.jet(SINK, mouth.f_82479_ - cam.f_82479_, mouth.f_82480_ - cam.f_82480_,
+                    mouth.f_82481_ - cam.f_82481_, x, high, z, tail, Math.min(1.0, age / KrakenInk.JET), seconds, seed);
             }
         }
-        com.hexhaki.piece.boss.KrakenArt.ink(SINK, from.f_82479_ - cam.f_82479_, from.f_82480_ - cam.f_82480_, from.f_82481_ - cam.f_82481_,
-            u.f_82479_, u.f_82480_, u.f_82481_, length, seconds, seed);
+        if (age < KrakenInk.down() + KrakenInk.POUR) {
+            com.hexhaki.piece.boss.KrakenArt.mark(SINK, x, sea - 0.08 - cam.f_82480_, z, KrakenInk.near(age), seconds);
+        }
+        com.hexhaki.piece.boss.KrakenArt.cloud(SINK, x, high, z, KrakenInk.cloud(age), seconds, seed);
+        if (KrakenInk.pours(age)) {
+            com.hexhaki.piece.boss.KrakenArt.column(SINK, x, sea + KrakenInk.top(age) - cam.f_82480_, z, sea + KrakenInk.bottom(age) - cam.f_82480_,
+                KrakenInk.onSea(age), age > KrakenInk.down() + KrakenInk.POUR, seconds, seed);
+        }
     }
 
     /** Writes FireMesh's quads straight into the game's buffer, through the view. */
