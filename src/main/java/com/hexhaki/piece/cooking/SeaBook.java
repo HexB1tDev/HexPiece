@@ -18,6 +18,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The Sea Living book's own knowledge, read from the table tools/sea_living.py writes from the same pack files the game loads
@@ -157,14 +158,6 @@ public final class SeaBook {
                 default -> throw new IllegalArgumentException("HexPiece: a book row of no kind: " + line);
             }
         }
-        Map<String, List<Recipe>> make = new LinkedHashMap<>();
-        Map<String, List<Recipe>> use = new LinkedHashMap<>();
-        for (Recipe r : rs) {
-            make.computeIfAbsent(r.output(), k -> new ArrayList<>()).add(r);
-            for (String i : r.counts().keySet()) {
-                use.computeIfAbsent(i, k -> new ArrayList<>()).add(r);
-            }
-        }
         Map<String, List<Source>> drop = new LinkedHashMap<>();
         for (Animal a : as) {
             for (Drop d : a.drops()) {
@@ -174,10 +167,175 @@ public final class SeaBook {
         recipes = Collections.unmodifiableList(rs);
         animals = Collections.unmodifiableList(as);
         outfits = Collections.unmodifiableList(os);
-        making = make;
-        using = use;
         dropping = drop;
         names = ns;
+        index();
+    }
+
+    /** What makes each item and what each goes into, from the recipes as they stand in this world (a loaded change in a pack's place). */
+    static void index() {
+        Map<String, List<Recipe>> make = new LinkedHashMap<>();
+        Map<String, List<Recipe>> use = new LinkedHashMap<>();
+        for (Recipe pack : recipes) {
+            Recipe r = replaced.getOrDefault(pack.id(), pack);
+            make.computeIfAbsent(r.output(), k -> new ArrayList<>()).add(r);
+            for (String i : r.counts().keySet()) {
+                use.computeIfAbsent(i, k -> new ArrayList<>()).add(r);
+            }
+        }
+        making = make;
+        using = use;
+    }
+
+    // ---- the recipes as this world loaded them
+
+    /** How a recipe of the book stands in this world: as the pack has it, changed by a datapack (shown as loaded), changed into something
+     *  the book cannot draw, or not loaded at all. */
+    public enum Standing {
+        PACK, CHANGED, UNREAD, REMOVED
+    }
+
+    private static Map<String, Recipe> replaced = Map.of();
+    private static Set<String> gone = Set.of();
+    private static Set<String> unread = Set.of();
+
+    /**
+     * The world's recipes where they differ from the book's own (read by the client from its synced recipe manager as the book opens):
+     * {@code changed} by id as loaded, the ids {@code removed} and those changed {@code unreadable}. Empty maps: everything as the pack.
+     */
+    public static synchronized void loaded(Map<String, Recipe> changed, Set<String> removed, Set<String> unreadable) {
+        load();
+        if (changed.equals(replaced) && removed.equals(gone) && unreadable.equals(unread)) {
+            return;
+        }
+        replaced = Map.copyOf(changed);
+        gone = Set.copyOf(removed);
+        unread = Set.copyOf(unreadable);
+        index();
+    }
+
+    public static Standing standing(Recipe r) {
+        load();
+        return gone.contains(r.id()) ? Standing.REMOVED : unread.contains(r.id()) ? Standing.UNREAD
+            : replaced.containsKey(r.id()) ? Standing.CHANGED : Standing.PACK;
+    }
+
+    /** Whether the recipe can be made in this world as the book shows it (not removed, and not changed into something unread). */
+    public static boolean available(Recipe r) {
+        Standing st = standing(r);
+        return st == Standing.PACK || st == Standing.CHANGED;
+    }
+
+    /** How many of the book's recipes a datapack changed or removed in this world. */
+    public static int overridden() {
+        load();
+        return replaced.size() + gone.size() + unread.size();
+    }
+
+    /**
+     * Whether a recipe as loaded is the book's {@code r}: its station, what it makes and how many, its heat's time, and its cells (each the
+     * items it accepts, keyed as the book keys them; a shaped recipe's row by row, {@code width} to a row, an empty cell empty). A shaped
+     * grid is compared trimmed of its empty edges, as the game trims a pattern; a shapeless recipe in any order.
+     */
+    public static boolean matches(Recipe r, String station, String output, int count, int ticks, int width, List<List<String>> cells) {
+        if (!r.station().equals(station) || !r.output().equals(output) || r.count() != count) {
+            return false;
+        }
+        if (r.heat()) {
+            return r.ticks() == ticks && cells.size() == 1 && r.things().size() == 1 && cells.get(0).contains(r.things().get(0));
+        }
+        if (r.shaped()) {
+            String[][] g = trimmed(r.grid());
+            if (width <= 0 || cells.size() % width != 0 || g.length != cells.size() / width) {
+                return false;
+            }
+            for (int row = 0; row < g.length; row++) {
+                if (g[row].length != width) {
+                    return false;
+                }
+                for (int col = 0; col < width; col++) {
+                    List<String> cell = cells.get(row * width + col);
+                    String want = g[row][col];
+                    if (want == null ? !cell.isEmpty() : !cell.contains(want)) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+        List<List<String>> left = new ArrayList<>();
+        for (List<String> cell : cells) {
+            if (!cell.isEmpty()) {
+                left.add(cell);
+            }
+        }
+        if (left.size() != r.things().size()) {
+            return false;
+        }
+        // each thing to the narrowest cell still free that accepts it
+        left.sort((a, b) -> Integer.compare(a.size(), b.size()));
+        boolean[] used = new boolean[left.size()];
+        for (String thing : r.things()) {
+            boolean placed = false;
+            for (int k = 0; k < left.size() && !placed; k++) {
+                if (!used[k] && left.get(k).contains(thing)) {
+                    used[k] = true;
+                    placed = true;
+                }
+            }
+            if (!placed) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** A grid without its empty rows and columns at the edges. */
+    public static String[][] trimmed(String[][] grid) {
+        int top = grid.length;
+        int bottom = -1;
+        int left = Integer.MAX_VALUE;
+        int right = -1;
+        for (int row = 0; row < grid.length; row++) {
+            for (int col = 0; col < grid[row].length; col++) {
+                if (grid[row][col] != null) {
+                    top = Math.min(top, row);
+                    bottom = Math.max(bottom, row);
+                    left = Math.min(left, col);
+                    right = Math.max(right, col);
+                }
+            }
+        }
+        if (bottom < 0) {
+            return new String[0][];
+        }
+        String[][] out = new String[bottom - top + 1][right - left + 1];
+        for (int row = top; row <= bottom; row++) {
+            for (int col = left; col <= right; col++) {
+                out[row - top][col - left] = col < grid[row].length ? grid[row][col] : null;
+            }
+        }
+        return out;
+    }
+
+    /** A recipe as loaded, for the book to show: each cell as the first item it accepts. */
+    public static Recipe as(String id, String station, String output, int count, int ticks, int width, List<List<String>> cells) {
+        String[][] grid = null;
+        List<String> things = new ArrayList<>();
+        if (SHAPED.equals(station) && width > 0) {
+            grid = new String[cells.size() / width][width];
+            for (int k = 0; k < grid.length * width; k++) {
+                List<String> cell = cells.get(k);
+                grid[k / width][k % width] = cell.isEmpty() ? null : cell.get(0);
+            }
+        } else {
+            for (List<String> cell : cells) {
+                if (!cell.isEmpty()) {
+                    things.add(cell.get(0));
+                }
+            }
+        }
+        return new Recipe(id, output, count, station, ticks, grid, List.copyOf(things));
     }
 
     static Recipe recipe(String[] p) {

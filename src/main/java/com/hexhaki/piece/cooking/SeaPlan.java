@@ -23,7 +23,8 @@ import java.util.Set;
  * and only then made: by its recipe (the book's first: the crafting table's before the heat's), in whole batches (a recipe that makes
  * three, asked for thirteen, is made five times and two are kept for later). Anything an animal drops is never made in the plan: it is a
  * target to hunt (its odds shown by the book; a rare part's crafting route stays the player's choice), and so is anything with no recipe
- * at all (Minecraft's own crops and materials). Deterministic: the same wishes and the same inventory give the same plan; a loop of
+ * at all (Minecraft's own crops and materials). Recipes are taken as this world loaded them (a datapack's change in the pack's place, a
+ * removed one never used). Deterministic: the same wishes and the same inventory give the same plan; a loop of
  * recipes is cut where it would begin again.
  */
 public final class SeaPlan {
@@ -71,6 +72,9 @@ public final class SeaPlan {
         List<SeaBook.Recipe> ways = SeaBook.making(item);
         SeaBook.Recipe best = null;
         for (SeaBook.Recipe r : ways) {
+            if (!SeaBook.available(r)) {
+                continue; // removed in this world, or changed into what the book cannot read
+            }
             if (best == null || rank(r) < rank(best)) {
                 best = r;
             }

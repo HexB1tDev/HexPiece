@@ -3,4 +3,5 @@ package net.minecraft.client.player;
 
 public class LocalPlayer extends AbstractClientPlayer {
     /** input */ public Input f_108618_;
+    /** getRecipeBook (6.5.5) */ public net.minecraft.client.ClientRecipeBook m_108631_() { throw new UnsupportedOperationException(); }
 }

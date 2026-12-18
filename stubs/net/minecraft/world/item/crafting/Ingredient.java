@@ -2,4 +2,5 @@
 package net.minecraft.world.item.crafting;
 
 public class Ingredient {
+    /** getItems (6.5.5) */ public net.minecraft.world.item.ItemStack[] m_43908_() { throw new UnsupportedOperationException(); }
 }

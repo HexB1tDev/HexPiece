@@ -25,7 +25,8 @@ import net.minecraft.world.item.ItemStack;
  * Sea Living, open (cooking/CookbookItem right-clicked, or a cook's counter at a dish; ui/SeaLivingView draws it). The mouse opens pages
  * (a right click goes back), the wheel scrolls the list, letters go to the search (never to a move or the game's keys), the arrows,
  * Enter, Tab, Backspace and Escape move through the book. What the player holds is counted every half second, so a recipe's checklist
- * follows every pickup, craft and container. The book reopens where it was left; its bookmarks and recent pages are the server's to keep
+ * follows every pickup, craft and container, and what the recipe book holds with it. As it opens, the book's recipes are read against the
+ * world's (client/cooking/LoadedRecipes), so a datapack's change is shown as loaded and flagged. The book reopens where it was left; its bookmarks and recent pages are the server's to keep
  * for the player in this world (server/SeaBookServer), handed back at login.
  */
 public final class CookbookScreen extends Screen {
@@ -47,7 +48,10 @@ public final class CookbookScreen extends Screen {
         settings();
         LEFT.turnedAt = -1.0;
         LEFT.chime = true;
-        Minecraft.m_91087_().m_91152_(screen);
+        Minecraft minecraft = Minecraft.m_91087_();
+        LoadedRecipes.read(minecraft); // the world's recipes against the book's, as a datapack may have changed them
+        LEFT.known = LoadedRecipes.known(minecraft);
+        minecraft.m_91152_(screen);
     }
 
     /** The book's two settings (its page sound and its page turn), kept in the game folder for every world. */
@@ -150,6 +154,7 @@ public final class CookbookScreen extends Screen {
         if (player != null && now - this.counted > 500) {
             this.counted = now;
             LEFT.inventory = held(player);
+            LEFT.known = LoadedRecipes.known(minecraft);
         }
         graphics.m_280509_(0, 0, this.f_96543_, this.f_96544_, 0x90000000);
         LEFT.live = true;

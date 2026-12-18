@@ -873,3 +873,20 @@ M net/minecraft/world/entity/animal/WaterAnimal <init> (Lnet/minecraft/world/ent
 
 # --- the Will of Battle: the Battle of Wills times a press by the measured round trip -----------------------------------------------
 F net/minecraft/server/level/ServerPlayer f_8943_ I   # [srg] latency: joined.tsrg aig (ServerPlayer: its <init> (Lnet/minecraft/server/MinecraftServer;Laif;Lcom/mojang/authlib/GameProfile;)V) "f f_8943_"; intermediary FIELD aig I f field_13967 (yarn ServerPlayerEntity.pingMilliseconds), the keep-alive round trip in milliseconds
+
+# --- 6.5.5: the Sea Living book against the world's loaded recipes (client/cooking/LoadedRecipes) ----------------------------------
+C net/minecraft/world/item/crafting/Recipe   # [srg] joined.tsrg cjc C_1469_; intermediary net/minecraft/class_1860 (yarn Recipe); RecipeManager.m_44015_ already hands one back
+M net/minecraft/world/item/crafting/Recipe m_8043_ (Lnet/minecraft/core/RegistryAccess;)Lnet/minecraft/world/item/ItemStack;   # [srg] getResultItem: joined.tsrg cjc "a (Lhs;)Lcfz; m_8043_"; intermediary METHOD cjc (Lhs;)Lcfz; method_8110 (yarn getOutput); hs = RegistryAccess, cfz = ItemStack
+M net/minecraft/world/item/crafting/Recipe m_7527_ ()Lnet/minecraft/core/NonNullList;   # [srg] getIngredients: joined.tsrg cjc "a ()Lhn; m_7527_"; intermediary METHOD cjc ()Lhn; method_8117 (yarn getIngredients); hn = NonNullList
+M net/minecraft/world/item/crafting/RecipeManager m_44043_ (Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;   # [srg] byKey: joined.tsrg cjd "a (Lacq;)Ljava/util/Optional; m_44043_"; intermediary METHOD cjd (Lacq;)Ljava/util/Optional; method_8130 (yarn get); acq = ResourceLocation
+M net/minecraft/world/item/crafting/Ingredient m_43908_ ()[Lnet/minecraft/world/item/ItemStack;   # [srg] getItems: joined.tsrg ciz "a ()[Lcfz; m_43908_"; intermediary METHOD ciz ()[Lcfz; method_8105 (yarn getMatchingStacks)
+C net/minecraft/world/item/crafting/ShapedRecipe   # [srg] joined.tsrg cjh C_1475_; intermediary net/minecraft/class_1869 (yarn ShapedRecipe); Forge's patch of it read (verify/forge-patches.txt)
+M net/minecraft/world/item/crafting/ShapedRecipe m_44220_ ()I   # [srg] getWidth: joined.tsrg cjh "k ()I m_44220_"; intermediary METHOD cjh ()I method_8150 (yarn getWidth)
+C net/minecraft/world/item/crafting/ShapelessRecipe   # [srg] joined.tsrg cji C_1477_; intermediary net/minecraft/class_1867 (yarn ShapelessRecipe)
+C net/minecraft/world/item/crafting/SmeltingRecipe   # [srg] joined.tsrg cjo C_1489_; intermediary net/minecraft/class_3861 (yarn SmeltingRecipe)
+C net/minecraft/world/item/crafting/SmokingRecipe   # [srg] joined.tsrg cjs C_1490_; intermediary net/minecraft/class_3862 (yarn SmokingRecipe)
+C net/minecraft/world/item/crafting/CampfireCookingRecipe   # [srg] joined.tsrg ciq C_1456_; intermediary net/minecraft/class_3920 (yarn CampfireCookingRecipe)
+C net/minecraft/stats/RecipeBook   # [srg] joined.tsrg amk C_126_; intermediary net/minecraft/class_3439 (yarn RecipeBook)
+M net/minecraft/stats/RecipeBook m_12711_ (Lnet/minecraft/resources/ResourceLocation;)Z   # [srg] contains(id): joined.tsrg amk "b (Lacq;)Z m_12711_"; intermediary METHOD amk (Lacq;)Z method_22845 (yarn contains)
+C net/minecraft/client/ClientRecipeBook   # [srg] joined.tsrg enb C_3375_; intermediary net/minecraft/class_299 (yarn ClientRecipeBook), a RecipeBook
+M net/minecraft/client/player/LocalPlayer m_108631_ ()Lnet/minecraft/client/ClientRecipeBook;   # [srg] getRecipeBook: joined.tsrg fiy "x ()Lenb; m_108631_"; intermediary METHOD fiy ()Lenb; method_3130 (yarn getRecipeBook); fiy = LocalPlayer

@@ -68,8 +68,9 @@ public final class SeaLivingView {
     /** A row of the left page's list. */
     static final int ROW = 20;
     /** Each tab's filters (Bookmarks has none): the Field Guide's land or water, the kitchen's and tailor's, the Wardrobe's pieces. */
-    static final String[][] FILTERS = {{"Land", "Water"}, {"Ready now", "Missing one", "Vanilla only"},
-        {"Ready now", "Missing one", "Smoked", "Vanilla only"}, {"Ready now", "Missing one"}, {"Tops", "Legwear", "Footwear"}, {}};
+    static final String[][] FILTERS = {{"Land", "Water"}, {"Ready now", "Missing one", "Vanilla only", "Undiscovered"},
+        {"Ready now", "Missing one", "Smoked", "Vanilla only", "Undiscovered"}, {"Ready now", "Missing one", "Undiscovered"},
+        {"Tops", "Legwear", "Footwear"}, {}};
 
     private SeaLivingView() {
     }
@@ -93,6 +94,8 @@ public final class SeaLivingView {
         public boolean planning;
         /** What the player holds (item: how many; ours bare, Minecraft's whole), kept up to date by the screen. */
         public Map<String, Integer> inventory = Map.of();
+        /** The book's recipes already in the player's recipe book (their ids), kept up to date by the screen; null where unknown. */
+        public java.util.Set<String> known;
         public final ArrayDeque<Object[]> history = new ArrayDeque<>();
         public final LinkedHashSet<String> marks = new LinkedHashSet<>();
         public final ArrayDeque<String> recent = new ArrayDeque<>();
@@ -410,16 +413,31 @@ public final class SeaLivingView {
             }
             case "Vanilla only" -> {
                 for (SeaBook.Recipe r : ways) {
-                    if (r.inputs().stream().allMatch(i -> i.startsWith("minecraft:"))) {
+                    if (SeaBook.available(r) && r.inputs().stream().allMatch(i -> i.startsWith("minecraft:"))) {
                         return true;
                     }
                 }
                 return false;
             }
+            case "Undiscovered" -> {
+                // made only by recipes not yet in the player's recipe book
+                if (ways.isEmpty()) {
+                    return false;
+                }
+                for (SeaBook.Recipe r : ways) {
+                    if (s.known != null && s.known.contains(r.id())) {
+                        return false;
+                    }
+                }
+                return true;
+            }
             default -> {
                 // ready now: some way to make it with everything held; missing one: some way short of exactly one thing
                 int best = Integer.MAX_VALUE;
                 for (SeaBook.Recipe r : ways) {
+                    if (!SeaBook.available(r)) {
+                        continue;
+                    }
                     int short_ = 0;
                     for (Map.Entry<String, Integer> in : r.counts().entrySet()) {
                         short_ += have(s, in.getKey()) >= in.getValue() ? 0 : 1;
@@ -983,14 +1001,29 @@ public final class SeaLivingView {
                     String n = station(ways.get(k).station());
                     int w = c.width(n) + 6;
                     boolean on = k == s.recipe;
+                    boolean off = !SeaBook.available(ways.get(k));
                     c.fill(cx, y, cx + w, y + 10, on ? COVER : x.over("alt:" + k) ? PAPER_LINE : PAPER_SHADE);
-                    c.text(n, cx + 3, y + 1, on ? PAPER : INK, false);
+                    c.text(n, cx + 3, y + 1, on ? PAPER : off ? FADED : INK, false);
+                    if (off) {
+                        c.fill(cx + 2, y + 5, cx + w - 2, y + 6, on ? PAPER : RED); // struck through: not made in this world
+                    }
                     x.hit("alt:" + k, cx, y, cx + w, y + 10);
                     cx += w + 2;
                 }
                 y += 13;
             }
-            y = recipe(x, r, y, ways.get(s.recipe));
+            SeaBook.Recipe shown = ways.get(s.recipe);
+            SeaBook.Standing standing = SeaBook.standing(shown);
+            if (standing != SeaBook.Standing.PACK) {
+                y = flag(x, r, y, standing);
+            }
+            if (SeaBook.available(shown)) {
+                if (s.known != null && !s.known.contains(shown.id())) {
+                    c.text(c.fit("Not in the recipe book yet: an ingredient picked up adds it.", r[2] - r[0]), r[0], y, FADED, false);
+                    y += 11;
+                }
+                y = recipe(x, r, y, shown);
+            }
         }
         if (!from.isEmpty() && y + 20 < r[3]) {
             c.text(ways.isEmpty() ? "Comes from" : "Or hunted from", r[0], y, RED, false);
@@ -1030,7 +1063,12 @@ public final class SeaLivingView {
                 if (y + 16 > r[3] - 14 || y + 26 > r[3] - 14 && shown < outputs.size() - 1 && ix + 34 > r[2]) {
                     break;
                 }
-                link(x, "item:" + out, "hexhaki:" + out, ix, y, 15);
+                if (out.indexOf(':') >= 0) {
+                    c.item(icon(out), ix, y, 15);
+                    x.hit("name:" + out, ix - 1, y - 1, ix + 16, y + 16);
+                } else {
+                    link(x, "item:" + out, icon(out), ix, y, 15);
+                }
                 ix += 17;
                 shown++;
             }
@@ -1043,6 +1081,24 @@ public final class SeaLivingView {
         }
         // the plan
         planButton(x, r, "Plan it");
+    }
+
+    /** The band over a recipe a datapack changed or removed in this world, so the book never shows a way that no longer works. */
+    static int flag(Ctx x, int[] r, int y, SeaBook.Standing standing) {
+        UiCanvas c = x.c();
+        String words = switch (standing) {
+            case CHANGED -> "Changed by a datapack in this world: shown as loaded.";
+            case UNREAD -> "Changed by a datapack in this world into a recipe the book cannot show.";
+            default -> "Not made in this world: a datapack removed this recipe.";
+        };
+        int w = r[2] - r[0];
+        int lines = c.width(words) + 14 > w ? 2 : 1;
+        int h = lines * 10 + 3;
+        c.fill(r[0], y, r[2], y + h, 0xFFF0DCCB);
+        c.fill(r[0], y, r[0] + 2, y + h, RED);
+        c.text("!", r[0] + 5, y + 2, RED, false);
+        c.wrap(words, r[0] + 11, y + 2, w - 13, standing == SeaBook.Standing.CHANGED ? INK : RED, 10, 2);
+        return y + h + 3;
     }
 
     static String station(String station) {
@@ -1117,13 +1173,18 @@ public final class SeaLivingView {
         return y + 4;
     }
 
+    /** An item's icon id: ours are kept bare, any other mod's (Minecraft's, or one a datapack names) whole. */
+    static String icon(String item) {
+        return item.indexOf(':') >= 0 ? item : "hexhaki:" + item;
+    }
+
     static void slot(Ctx x, String item, int sx, int sy, int cell) {
         UiCanvas c = x.c();
         c.fill(sx, sy, sx + cell - 1, sy + cell - 1, PAPER_LINE);
         c.fill(sx + 1, sy + 1, sx + cell - 2, sy + cell - 2, PAPER_SHADE);
         if (item != null) {
-            String icon = item.startsWith("minecraft:") ? item : "hexhaki:" + item;
-            String key = item.startsWith("minecraft:") ? null : "item:" + item;
+            String icon = icon(item);
+            String key = item.indexOf(':') >= 0 ? null : "item:" + item;
             if (key != null) {
                 link(x, key, icon, sx + 1, sy + 1, cell - 3);
             } else {
@@ -1137,11 +1198,11 @@ public final class SeaLivingView {
         UiCanvas c = x.c();
         c.fill(ox - 1, oy - 1, ox + cell, oy + cell, GOLD_DARK);
         c.fill(ox, oy, ox + cell - 1, oy + cell - 1, PAPER_SHADE);
-        String icon = rc.output().startsWith("minecraft:") ? rc.output() : "hexhaki:" + rc.output();
-        c.item(icon, ox + 1, oy + 1, cell - 3);
+        c.item(icon(rc.output()), ox + 1, oy + 1, cell - 3);
         if (rc.count() > 1) {
+            // the count as the game draws a stack's: white with its shadow, in the slot's corner
             String n = Integer.toString(rc.count());
-            c.text(n, ox + cell - c.width(n), oy + cell - 8, INK, true);
+            c.text(n, ox + cell - c.width(n), oy + cell - 8, 0xFFFFFFFF, true);
         }
         x.hit("name:" + rc.output(), ox, oy, ox + cell - 1, oy + cell - 1);
     }
@@ -1192,7 +1253,11 @@ public final class SeaLivingView {
             }
             int ax = px + 3 * cell + 1;
             c.polygon(new float[] {ax, ax, ax + 4}, new float[] {py + 10 + cell + 2, py + 10 + 2 * cell - 2, py + 10 + cell * 1.5F}, FADED);
-            link(x, "item:" + rc.output(), "hexhaki:" + rc.output(), ax + 5, py + 10 + cell - 2, cell + 2);
+            if (rc.output().indexOf(':') >= 0) {
+                c.item(icon(rc.output()), ax + 5, py + 10 + cell - 2, cell + 2);
+            } else {
+                link(x, "item:" + rc.output(), icon(rc.output()), ax + 5, py + 10 + cell - 2, cell + 2);
+            }
             if (rc.count() > 1) {
                 c.text("x" + rc.count(), ax + 5, py + 10 + 2 * cell + 2, FADED, false);
             }
@@ -1240,7 +1305,7 @@ public final class SeaLivingView {
                 break;
             }
             String out = st.recipe().output();
-            c.item(out.startsWith("minecraft:") ? out : "hexhaki:" + out, r[0], y - 1, 9);
+            c.item(icon(out), r[0], y - 1, 9);
             int keep = p.spare().getOrDefault(out, 0);
             String line = st.batches() + "x " + Seafood.title(out) + " (" + st.makes() + (keep > 0 ? ", keep " + keep : "") + ")";
             c.text(c.fit(line, r[2] - r[0] - 12), r[0] + 12, y, INK, false);
@@ -1259,9 +1324,9 @@ public final class SeaLivingView {
                 List<SeaBook.Source> from = SeaBook.dropping(item);
                 String where = from.isEmpty() ? "" : " \u00b7 " + from.get(0).animal().name()
                     + (from.get(0).drop().sure() ? "" : " (" + from.get(0).drop().chance() + "%)");
-                c.item(item.startsWith("minecraft:") ? item : "hexhaki:" + item, r[0], y - 1, 9);
+                c.item(icon(item), r[0], y - 1, 9);
                 c.text(c.fit(g.getValue() + " " + Seafood.title(item) + where, r[2] - r[0] - 12), r[0] + 12, y, INK, false);
-                if (!item.startsWith("minecraft:")) {
+                if (item.indexOf(':') < 0) {
                     x.hit("open:item:" + item, r[0], y - 1, r[2], y + 9);
                 }
                 y += 10;

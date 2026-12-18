@@ -174,6 +174,7 @@ scanned net/minecraft/server/players/PlayerList 6dccb12513f52659ed08b12176bda8ed
 scanned net/minecraft/sounds/SoundEvent none
 scanned net/minecraft/sounds/SoundEvents none
 scanned net/minecraft/sounds/SoundSource none
+scanned net/minecraft/stats/RecipeBook none
 scanned net/minecraft/tags/DamageTypeTags none
 scanned net/minecraft/tags/FluidTags 30ea69be491e25e5324585f79303dcf83813bc56c3632047ee5001b441f94677
 added net/minecraft/tags/FluidTags create TagKey create(ResourceLocation)
@@ -357,11 +358,25 @@ added net/minecraft/world/item/Rarity create Rarity create(String,ChatFormatting
 added net/minecraft/world/item/Rarity create Rarity create(String,java.util.function.UnaryOperator)
 added net/minecraft/world/item/Rarity getStyleModifier java.util.function.UnaryOperator getStyleModifier()
 scanned net/minecraft/world/item/crafting/AbstractCookingRecipe none
+scanned net/minecraft/world/item/crafting/Ingredient a54a73f13edd8cb5aeb9e64edd6d6404c79f52497d881a9e464a33ba3b681c80
+added net/minecraft/world/item/crafting/Ingredient checkInvalidation boolean checkInvalidation()
+added net/minecraft/world/item/crafting/Ingredient getSerializer net.minecraftforge.common.crafting.IIngredientSerializer getSerializer()
+added net/minecraft/world/item/crafting/Ingredient invalidate void invalidate()
+added net/minecraft/world/item/crafting/Ingredient invalidateAll void invalidateAll()
+added net/minecraft/world/item/crafting/Ingredient isSimple boolean isSimple()
+added net/minecraft/world/item/crafting/Ingredient isVanilla boolean isVanilla()
+added net/minecraft/world/item/crafting/Ingredient markValid void markValid()
+added net/minecraft/world/item/crafting/Ingredient merge Ingredient merge(Collection)
+scanned net/minecraft/world/item/crafting/Recipe 769b55fb581d7d57f75a9344e3554f9455ec5273ca33d30a0ff5d53ac289c4b9
 scanned net/minecraft/world/item/crafting/RecipeManager 7d683b6ee34835131a1283e8d7a464024ddb63f16c41e1c8d4f6b76e20c6d9c2
 added net/minecraft/world/item/crafting/RecipeManager RecipeManager public RecipeManager(net.minecraftforge.common.crafting.conditions.ICondition.IContext)
 added net/minecraft/world/item/crafting/RecipeManager fromJson Recipe fromJson(ResourceLocation,JsonObject,net.minecraftforge.common.crafting.conditions.ICondition.IContext)
 scanned net/minecraft/world/item/crafting/RecipeType aa2a1f99a47bfeed03ee59c77c908cc4c1e101b4649d2b06f221163b5d363efa
 added net/minecraft/world/item/crafting/RecipeType toString String toString()
+scanned net/minecraft/world/item/crafting/ShapedRecipe 0c5fcac49cef7263f651dbddbf5e4d731b3dca8db5452c57c691eaed1a7c6bba
+added net/minecraft/world/item/crafting/ShapedRecipe getRecipeHeight int getRecipeHeight()
+added net/minecraft/world/item/crafting/ShapedRecipe getRecipeWidth int getRecipeWidth()
+added net/minecraft/world/item/crafting/ShapedRecipe setCraftingSize void setCraftingSize(int,int)
 scanned net/minecraft/world/level/ClipContext af09e6015090d7a655f46ef75bb4168e531026095495ae0124c4fce5ae35e3bf
 added net/minecraft/world/level/ClipContext ClipContext public ClipContext(Vec3,Vec3,ClipContext.Block,ClipContext.Fluid,.jetbrains.annotations.Nullable)
 scanned net/minecraft/world/level/Explosion 1b96d021b84aa0ecbed284a5e67b78df42a862f08005e19943b3c07f3c9d3eb9

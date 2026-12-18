@@ -1740,6 +1740,47 @@ public class UiPreview {
                 com.hexhaki.piece.ui.SeaLivingView.draw(c, layout, state, mouse[0], mouse[1], 1.2);
             });
         }
+        seaLivingLoaded(dir, held);
+    }
+
+    /**
+     * 6.5.5: the book against a world whose datapack changed the roast's furnace recipe (two from a haunch, in half the time) and removed
+     * its campfire one, on a small screen too; and the Cooking tab's "Undiscovered" filter with a few recipes known.
+     */
+    static void seaLivingLoaded(String dir, java.util.Map<String, Integer> held) throws Exception {
+        java.util.List<java.util.List<String>> cells = java.util.List.of(java.util.List.of("sl_raw_wolf_haunch", "minecraft:beef"));
+        com.hexhaki.piece.cooking.SeaBook.Recipe changed = com.hexhaki.piece.cooking.SeaBook.as("sea_living/sl_cooked_wolf_haunch_smelting",
+            com.hexhaki.piece.cooking.SeaBook.FURNACE, "sl_cooked_wolf_haunch", 2, 100, 0, cells);
+        com.hexhaki.piece.cooking.SeaBook.loaded(java.util.Map.of(changed.id(), changed),
+            java.util.Set.of("sea_living/sl_cooked_wolf_haunch_campfire_cooking"), java.util.Set.of());
+        java.util.Set<String> known = new java.util.HashSet<>();
+        for (com.hexhaki.piece.cooking.SeaBook.Recipe r : com.hexhaki.piece.cooking.SeaBook.recipes()) {
+            if (r.id().hashCode() % 3 == 0) {
+                known.add(r.id());
+            }
+        }
+        Object[][] shots = {
+            {"sea-loaded-changed", 480, 270, 0, -1},
+            {"sea-loaded-removed", 480, 270, 1, -1},
+            {"sea-loaded-small", 320, 200, 1, -1},
+            {"sea-undiscovered", 480, 270, 0, 4}};
+        for (Object[] shot : shots) {
+            int w = (Integer) shot[1];
+            int h = (Integer) shot[2];
+            com.hexhaki.piece.ui.SeaLivingView.Layout layout = com.hexhaki.piece.ui.SeaLivingView.Layout.of(w, h);
+            com.hexhaki.piece.ui.SeaLivingView.State state = new com.hexhaki.piece.ui.SeaLivingView.State();
+            state.inventory = held;
+            state.known = known;
+            state.tab = com.hexhaki.piece.ui.SeaLivingView.COOKING;
+            state.open("item:sl_cooked_wolf_haunch");
+            state.recipe = (Integer) shot[3];
+            state.filter = (Integer) shot[4];
+            save(dir, (String) shot[0], w, h, c -> {
+                c.fill(0, 0, w, h, 0xFF2A2A30);
+                com.hexhaki.piece.ui.SeaLivingView.draw(c, layout, state, -50, -50, 1.2);
+            });
+        }
+        com.hexhaki.piece.cooking.SeaBook.loaded(java.util.Map.of(), java.util.Set.of(), java.util.Set.of());
     }
 
     /**

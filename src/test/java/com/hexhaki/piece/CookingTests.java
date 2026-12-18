@@ -48,6 +48,7 @@ public final class CookingTests {
         fishing();
         galley();
         cookbookScreen();
+        loadedRecipes();
         galleyScreen();
         wiring();
         Check.done("CookingTests");
@@ -364,8 +365,8 @@ public final class CookingTests {
         Map<String, Integer> held = Map.of("sl_marine_recruit_cloth", 6, "minecraft:string", 3);
         for (int[] size : SIZES) {
             SeaLivingView.Layout layout = SeaLivingView.Layout.of(size[0], size[1]);
-            Check.that(layout.x0() >= 0 && layout.y0() - 15 >= 0 && layout.y1() + 6 <= size[1] && layout.x1() + 12 <= size[0],
-                "the book, its tabs and its clasp fit a " + size[0] + "x" + size[1] + " screen");
+            Check.that(layout.x0() - 12 >= 0 && layout.y0() - 15 >= 0 && layout.y1() + 6 <= size[1] && layout.x1() + 12 <= size[0],
+                "the book, its tabs, its settings and its clasp fit a " + size[0] + "x" + size[1] + " screen");
             int bad = 0;
             String first = null;
             for (String page : pages) {
@@ -459,7 +460,7 @@ public final class CookingTests {
         for (int[] size : SIZES) {
             SeaLivingView.Layout fl = SeaLivingView.Layout.of(size[0], size[1]);
             for (int tab = 0; tab < SeaLivingView.TABS.length; tab++) {
-                for (int k = 0; k < 4; k++) {
+                for (int k = 0; k < 5; k++) {
                     f.tab = tab;
                     f.filter = k;
                     f.chapter = tab == SeaLivingView.COOKING ? 2 : -1;
@@ -488,6 +489,101 @@ public final class CookingTests {
                 a.name() + "'s rare part: hunted or crafted, the player's choice, never both asked for");
             Check.that(a.drops().get(0).sure() && a.drops().get(2).sure() && a.drops().get(4).chance() == 25, a.name() + "'s drops' odds");
         }
+    }
+
+    /**
+     * 6.5.5: the book against the world's loaded recipes: each of its 803 recipes as the game loads it (a shaped grid trimmed, a shapeless
+     * one in any order) is itself, a change in any part is caught, a change is shown as loaded and a removed recipe is never planned with;
+     * the "Undiscovered" filter follows the recipe book; the flagged pages read clear at every size.
+     */
+    static void loadedRecipes() {
+        int same = 0;
+        for (com.hexhaki.piece.cooking.SeaBook.Recipe r : com.hexhaki.piece.cooking.SeaBook.recipes()) {
+            List<List<String>> cells = new ArrayList<>();
+            int width = 0;
+            if (r.shaped()) {
+                String[][] g = com.hexhaki.piece.cooking.SeaBook.trimmed(r.grid());
+                width = g[0].length;
+                for (String[] row : g) {
+                    for (String cell : row) {
+                        cells.add(cell == null ? List.of() : List.of("minecraft:stick", cell));
+                    }
+                }
+            } else {
+                for (String thing : r.things()) {
+                    cells.add(0, List.of(thing)); // in another order than the book's
+                }
+            }
+            boolean itself = com.hexhaki.piece.cooking.SeaBook.matches(r, r.station(), r.output(), r.count(), r.ticks(), width, cells);
+            Check.that(itself, r.id() + " as loaded is the book's own");
+            same += itself ? 1 : 0;
+            Check.that(!com.hexhaki.piece.cooking.SeaBook.matches(r, r.station(), r.output(), r.count() + 1, r.ticks(), width, cells),
+                r.id() + ": another count is a change");
+            if (r.heat()) {
+                Check.that(!com.hexhaki.piece.cooking.SeaBook.matches(r, r.station(), r.output(), r.count(), r.ticks() / 2, width, cells),
+                    r.id() + ": another time is a change");
+            } else {
+                List<List<String>> other = new ArrayList<>(cells);
+                for (int k = 0; k < other.size(); k++) {
+                    if (!other.get(k).isEmpty()) {
+                        other.set(k, List.of("minecraft:dirt"));
+                        break;
+                    }
+                }
+                Check.that(!com.hexhaki.piece.cooking.SeaBook.matches(r, r.station(), r.output(), r.count(), r.ticks(), width, other),
+                    r.id() + ": another ingredient is a change");
+            }
+        }
+        Check.that(same == 803, "all 803 recipes match themselves as loaded: " + same);
+        // a datapack's change shown as loaded, its removal never planned with
+        String furnace = "sea_living/sl_cooked_wolf_haunch_smelting";
+        String campfire = "sea_living/sl_cooked_wolf_haunch_campfire_cooking";
+        com.hexhaki.piece.cooking.SeaBook.Recipe two = com.hexhaki.piece.cooking.SeaBook.as(furnace, com.hexhaki.piece.cooking.SeaBook.FURNACE,
+            "sl_cooked_wolf_haunch", 2, 100, 0, List.of(List.of("sl_raw_wolf_haunch")));
+        com.hexhaki.piece.cooking.SeaBook.loaded(Map.of(furnace, two), Set.of(campfire), Set.of());
+        List<com.hexhaki.piece.cooking.SeaBook.Recipe> ways = com.hexhaki.piece.cooking.SeaBook.making("sl_cooked_wolf_haunch");
+        Check.that(ways.size() == 2 && ways.get(0).count() == 2 && ways.get(0).ticks() == 100
+            && com.hexhaki.piece.cooking.SeaBook.standing(ways.get(0)) == com.hexhaki.piece.cooking.SeaBook.Standing.CHANGED
+            && com.hexhaki.piece.cooking.SeaBook.standing(ways.get(1)) == com.hexhaki.piece.cooking.SeaBook.Standing.REMOVED
+            && !com.hexhaki.piece.cooking.SeaBook.available(ways.get(1)), "the roast: its furnace way as loaded, its campfire way removed");
+        Check.that(com.hexhaki.piece.cooking.SeaPlan.route("sl_cooked_wolf_haunch") == ways.get(0), "the plan roasts by the furnace as loaded");
+        for (int[] size : SIZES) {
+            SeaLivingView.Layout layout = SeaLivingView.Layout.of(size[0], size[1]);
+            for (int k = 0; k < 2; k++) {
+                SeaLivingView.State st = new SeaLivingView.State();
+                st.open("item:sl_cooked_wolf_haunch");
+                st.recipe = k;
+                st.known = Set.of();
+                Lines lines = new Lines();
+                SeaLivingView.draw(lines, layout, st, -50, -50, 0.0);
+                String why = lines.overlap();
+                Check.that(why == null && lines.outside(layout.x0(), layout.y0() - 15, layout.x1(), layout.y1()) == null,
+                    "the roast's " + (k == 0 ? "changed" : "removed") + " way at " + size[0] + "x" + size[1] + " reads clear: " + why);
+            }
+        }
+        com.hexhaki.piece.cooking.SeaBook.loaded(Map.of(), Set.of(furnace, campfire), Set.of());
+        Check.that(com.hexhaki.piece.cooking.SeaPlan.route("sl_cooked_wolf_haunch") == null
+            && com.hexhaki.piece.cooking.SeaPlan.one("sl_cooked_wolf_haunch", Map.of()).gather().containsKey("sl_cooked_wolf_haunch"),
+            "with both ways removed, the plan makes it no way and lists it to be found");
+        com.hexhaki.piece.cooking.SeaBook.loaded(Map.of(), Set.of(), Set.of());
+        Check.that(com.hexhaki.piece.cooking.SeaBook.overridden() == 0 && com.hexhaki.piece.cooking.SeaBook.making("sl_cooked_wolf_haunch")
+            .get(0).count() == 1, "with nothing overridden, the book is the pack's again");
+        // the "Undiscovered" filter: what the recipe book does not hold yet
+        SeaLivingView.State u = new SeaLivingView.State();
+        u.tab = SeaLivingView.COOKING;
+        u.filter = 4;
+        u.known = Set.of();
+        int unknown = SeaLivingView.entries(u).size();
+        Set<String> all = new java.util.HashSet<>();
+        for (com.hexhaki.piece.cooking.SeaBook.Recipe r : com.hexhaki.piece.cooking.SeaBook.recipes()) {
+            all.add(r.id());
+        }
+        u.known = all;
+        Check.that(unknown > 300 && SeaLivingView.entries(u).isEmpty(), "Undiscovered: every dish made by a recipe while none is known ("
+            + unknown + "), nothing once all are");
+        u.known = Set.of(furnace);
+        Check.that(SeaLivingView.entries(u).stream().noneMatch(e -> e.key().equals("item:sl_cooked_wolf_haunch")),
+            "a dish with one of its ways known is discovered");
     }
 
     static void galleyScreen() throws Exception {
