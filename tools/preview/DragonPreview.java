@@ -57,6 +57,8 @@ public final class DragonPreview {
                 rear = Float.parseFloat(args[i].substring(7));
             } else if (args[i].startsWith("--scale=")) {
                 scale = Float.parseFloat(args[i].substring(8));
+            } else if (args[i].equals("--bare")) {
+                bare = true;
             } else if (args[i].startsWith("--size=")) {
                 String[] wh = args[i].substring(7).split("x");
                 W = Integer.parseInt(wh[0]);
@@ -80,7 +82,7 @@ public final class DragonPreview {
         }
         int cols = Math.min(4, shots.size());
         int rows = (shots.size() + cols - 1) / cols;
-        BufferedImage sheet = new BufferedImage(cols * W, rows * H, BufferedImage.TYPE_INT_RGB);
+        BufferedImage sheet = new BufferedImage(cols * W, rows * H, bare ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);
         Graphics2D g = sheet.createGraphics();
         for (int i = 0; i < shots.size(); i++) {
             BufferedImage img = render(shots.get(i));
@@ -126,7 +128,9 @@ public final class DragonPreview {
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 12));
         g.setColor(Color.BLACK);
-        g.drawString(label, 6, 15);
+        if (!bare) {
+            g.drawString(label, 6, 15);
+        }
         g.dispose();
         return img;
     }
@@ -269,6 +273,13 @@ public final class DragonPreview {
     static double[] fixedEye;
     /** 2.7.7: the player's own dragon is not drawn in first person (FxPreview's fp: shots). */
     static boolean hideDragon;
+    /**
+     * 6.6.1: drawn bare, for the README's gallery (tools/readme_gallery.py): no sky, no ground and no figure, and the image's alpha
+     * the share of each pixel's samples something solid was drawn on.
+     */
+    static boolean bare;
+    /** A flat sky of this colour instead of the gradient, or -1: two renders over black and white recover the blended effects' alpha. */
+    static int matte = -1;
     /** 2.7.2: the jaw and the bite for the next shots (--mouth=, --bite=). */
     static float mouth;
     static float bite = -1.0F;
@@ -325,7 +336,9 @@ public final class DragonPreview {
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 12));
         g.setColor(Color.BLACK);
-        g.drawString(label + String.format(" (%.1f x %.1f x %.1f)", hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]), 6, 15);
+        if (!bare) {
+            g.drawString(label + String.format(" (%.1f x %.1f x %.1f)", hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]), 6, 15);
+        }
         g.dispose();
         return img;
     }
@@ -350,7 +363,7 @@ public final class DragonPreview {
             java.util.Arrays.fill(this.depth, Float.MAX_VALUE);
             for (int y = 0; y < h; y++) {
                 float t = y / (float) h;
-                int c = mix(0xA9C9E8, 0xE4EEF6, t);
+                int c = matte >= 0 ? matte : mix(0xA9C9E8, 0xE4EEF6, t);
                 for (int x = 0; x < w; x++) {
                     this.rgb[y * w + x] = c;
                 }
@@ -373,6 +386,9 @@ public final class DragonPreview {
         }
 
         void ground(double y) {
+            if (bare) {
+                return;
+            }
             for (int px = 0; px < this.w; px++) {
                 for (int py = 0; py < this.h; py++) {
                     // the ray through the pixel, hit with the plane
@@ -400,6 +416,9 @@ public final class DragonPreview {
 
         /** A player-sized figure (1.8 blocks) standing at x, y, z. */
         void figure(double x, double y, double z) {
+            if (bare) {
+                return;
+            }
             box(x - 0.3, y, z - 0.15, x + 0.3, y + 0.75, z + 0.15, 0x3A4A7A);
             box(x - 0.3, y + 0.75, z - 0.15, x + 0.3, y + 1.4, z + 0.15, 0x3D8BC4);
             box(x - 0.25, y + 1.4, z - 0.25, x + 0.25, y + 1.9, z + 0.25, 0xD9A77E);
@@ -512,23 +531,34 @@ public final class DragonPreview {
         }
 
         BufferedImage image(int ow, int oh) {
-            BufferedImage out = new BufferedImage(ow, oh, BufferedImage.TYPE_INT_RGB);
+            BufferedImage out = new BufferedImage(ow, oh, bare ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);
             int ss = this.w / ow;
             for (int y = 0; y < oh; y++) {
                 for (int x = 0; x < ow; x++) {
                     int r = 0;
                     int g = 0;
                     int b = 0;
+                    int solid = 0;
                     for (int dy = 0; dy < ss; dy++) {
                         for (int dx = 0; dx < ss; dx++) {
-                            int c = this.rgb[(y * ss + dy) * this.w + x * ss + dx];
+                            int k = (y * ss + dy) * this.w + x * ss + dx;
+                            if (bare && this.depth[k] == Float.MAX_VALUE) {
+                                continue;
+                            }
+                            int c = this.rgb[k];
                             r += c >> 16 & 255;
                             g += c >> 8 & 255;
                             b += c & 255;
+                            solid++;
                         }
                     }
                     int n = ss * ss;
-                    out.setRGB(x, y, (r / n) << 16 | (g / n) << 8 | b / n);
+                    if (bare) {
+                        int m = Math.max(1, solid);
+                        out.setRGB(x, y, (255 * solid / n) << 24 | (r / m) << 16 | (g / m) << 8 | b / m);
+                    } else {
+                        out.setRGB(x, y, (r / n) << 16 | (g / n) << 8 | b / n);
+                    }
                 }
             }
             return out;

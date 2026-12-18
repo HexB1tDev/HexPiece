@@ -18,6 +18,7 @@ tools/anim.py as PlayerAnimator plays it; parts it does not key stay at rest).
 Usage: python3 tools/grand_fleet_view.py OUT.png --outfits=loguetown_officer,marine_recruit --fits=steve,alex --female=0,1
        --poses=stand,walk,clip:style_six_powers_rankyaku@12 [--views=front,three,side,threeback,back] [--slots=chest,legs,feet]
        [--size=220x300] [--scale=125] [--classes=DIR]   (DIR: the game's compiled classes, default build/classes)
+       [--skin=a.png,b.png] (the heads textured with these player skins, one per case in turn) [--bare] (transparent, no labels)
 """
 import json
 import math
@@ -203,7 +204,35 @@ def texture(outfit, fit, res):
     return _TEX[key]
 
 
-def draw(canvas, cam, to_e, cloth, skin, tex, skin_only=False):
+# a head box's faces on a skin (64-wide units): (dominant axis, sign) -> the face's corner on the skin. The dump's head is laid out as
+# the model part is (judged on a skin's face: its right side toward -x, its crown toward -y on the box's own axes)
+HEAD_UV = {(2, -1): (8, 8), (2, 1): (24, 8), (0, -1): (0, 8), (0, 1): (16, 8), (1, -1): (8, 0), (1, 1): (16, 0)}
+
+
+def head_uv(pts, lo, hi, layer):
+    """The skin coordinates (0..1, v down) of a head triangle's corners: its face found from where it sits on the box (lo..hi), its
+    corners placed on that face as Minecraft's box UV lays them; layer 1 is the hat."""
+    centre = (lo + hi) / 2.0
+    size = np.maximum(hi - lo, 1e-6)
+    off = pts.mean(axis=0) - centre
+    axis = int(np.argmax(np.abs(off) / size))
+    sign = 1 if off[axis] > 0 else -1
+    u0, v0 = HEAD_UV[(axis, sign)]
+    u0 += 32 * layer
+    f = (pts - lo) / size
+    if axis == 2:
+        s, t = (f[:, 0], f[:, 1]) if sign < 0 else (1.0 - f[:, 0], f[:, 1])
+    elif axis == 0:
+        s, t = (1.0 - f[:, 2], f[:, 1]) if sign < 0 else (f[:, 2], f[:, 1])
+    else:
+        s, t = f[:, 0], 1.0 - f[:, 2]
+    s = np.clip(s, 0.001, 0.999)
+    t = np.clip(t, 0.001, 0.999)
+    return np.stack([(u0 + s * 8) / 64.0, (v0 + t * 8) / 64.0], axis=1)
+
+
+def draw(canvas, cam, to_e, cloth, skin, tex, skin_only=False, face=None):
+    """face: a player skin (RGBA floats) to texture the head with, its hat layer over it; the head is left flat without one."""
     rot = to_e[:3, :3]
 
     def shade_of(n):
@@ -214,7 +243,16 @@ def draw(canvas, cam, to_e, cloth, skin, tex, skin_only=False):
         n = n / ln
         return 0.55 + 0.45 * abs(float(n @ LIGHT))
 
+    head = [pts for part, pts, n in skin if part == 1]
+    lo = np.min([p.min(axis=0) for p in head], axis=0) if head else None
+    hi = np.max([p.max(axis=0) for p in head], axis=0) if head else None
     for part, pts, n in skin:
+        if face is not None and part == 1:
+            for layer, grow in ((0, 1.0), (1, 1.125)):
+                grown = (lo + hi) / 2.0 + (pts - (lo + hi) / 2.0) * grow
+                e = np.c_[grown, np.ones(3)] @ to_e.T
+                canvas.tri(cam.project(e[:, :3]), uv=head_uv(pts, lo, hi, layer), tex=face, shade=shade_of(n))
+            continue
         e = np.c_[pts, np.ones(3)] @ to_e.T
         canvas.tri(cam.project(e[:, :3]), SKIN.get(part, (200, 160, 130)), shade=shade_of(n))
     if skin_only:
@@ -254,15 +292,22 @@ def main():
         wholes.append(whole)
     cloth, skin, mantle = dump(frames, classes)
     res = resources()
-    img = Image.new("RGB", (w * len(views), h * len(cases)), (246, 244, 238))
+    bare = "bare" in args
+    skins = [np.asarray(Image.open(path).convert("RGBA"), float) / 255.0 for path in args["skin"].split(",")] if "skin" in args else []
+    img = Image.new("RGBA" if bare else "RGB", (w * len(views), h * len(cases)), (0, 0, 0, 0) if bare else (246, 244, 238))
     for r, (outfit, fit, female, pose) in enumerate(cases):
         to_e = rig.body_to_entity(wholes[r])
         tex = texture(outfit, fit, res)
         for c, view in enumerate(views):
             cam = sv.Camera(VIEWS[view], pitch, scale, w / 2, h * 0.93)
             cv = Canvas(w, h)
-            draw(cv, cam, to_e, cloth[r], skin[r], tex)
+            draw(cv, cam, to_e, cloth[r], skin[r], tex, face=skins[r % len(skins)] if skins else None)
             tile = cv.image()
+            if bare:
+                tile = tile.convert("RGBA")
+                tile.putalpha(Image.fromarray(np.where(np.isfinite(cv.z), 255, 0).astype(np.uint8), "L"))
+                img.paste(tile, (c * w, r * h))
+                continue
             label = f"{outfit} {fit}{' F' if female else ''} {pose.replace('clip:', '')} {view}"
             if r in mantle:
                 label += f"  m{mantle[r][0]:.0f}"

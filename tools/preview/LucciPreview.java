@@ -56,7 +56,9 @@ public final class LucciPreview {
         swatch = ImageIO.read(new File(dir + "/assets/hexhaki/textures/piece/lucci/ribbon.png"));
         List<String> shots = new ArrayList<>();
         for (int i = 2; i < args.length; i++) {
-            if (args[i].startsWith("--size=")) {
+            if (args[i].equals("--bare")) {
+                DragonPreview.bare = true; // 6.6.1: no sky, ground or figure, a transparent image (tools/readme_gallery.py)
+            } else if (args[i].startsWith("--size=")) {
                 String[] wh = args[i].substring(7).split("x");
                 DragonPreview.W = Integer.parseInt(wh[0]);
                 DragonPreview.H = Integer.parseInt(wh[1]);
@@ -69,7 +71,8 @@ public final class LucciPreview {
         }
         int cols = Math.min(4, shots.size());
         int rows = (shots.size() + cols - 1) / cols;
-        BufferedImage sheet = new BufferedImage(cols * DragonPreview.W, rows * DragonPreview.H, BufferedImage.TYPE_INT_RGB);
+        BufferedImage sheet = new BufferedImage(cols * DragonPreview.W, rows * DragonPreview.H,
+            DragonPreview.bare ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);
         Graphics2D g = sheet.createGraphics();
         for (int i = 0; i < shots.size(); i++) {
             g.drawImage(render(shots.get(i)), (i % cols) * DragonPreview.W, (i / cols) * DragonPreview.H, null);
@@ -219,7 +222,9 @@ public final class LucciPreview {
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
         g.setColor(Color.BLACK);
-        g.drawString(shot + (quads > 0 ? "  (" + quads + " quads)" : ""), 5, 13);
+        if (!DragonPreview.bare) {
+            g.drawString(shot + (quads > 0 ? "  (" + quads + " quads)" : ""), 5, 13);
+        }
         g.dispose();
         return img;
     }

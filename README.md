@@ -148,18 +148,22 @@ Every boss has its own battle theme.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/showcase/will-intro.png" alt="The seven Conqueror's Wills"><br><sub><b>The seven Conqueror's Wills</b></sub></td>
-    <td width="50%"><img src="docs/images/passenger-ships-5.5.1.png" alt="Ships of the fleet"><br><sub><b>Ships of the fleet</b></sub></td>
+    <td colspan="2"><img src="docs/gallery/fruits.jpg" alt="Devil Fruits"></td>
   </tr>
   <tr>
-    <td><img src="docs/images/start-menu-3-style.png" alt="The start menu"><br><sub><b>Set sail: choose your fighting style</b></sub></td>
-    <td><img src="docs/images/will-question-4.4.9.png" alt="The Will questions"><br><sub><b>The questions that reveal your Will</b></sub></td>
+    <td width="50%"><img src="docs/gallery/forms.jpg" alt="Devil Fruit forms"></td>
+    <td width="50%"><img src="docs/gallery/haki.jpg" alt="Conqueror's Haki in its seven colours"></td>
   </tr>
   <tr>
-    <td colspan="2"><img src="docs/images/log-5.6.7.png" alt="The Captain's Log"><br><sub><b>The Captain's Log: masteries, quests, moves and your crew</b></sub></td>
+    <td><img src="docs/gallery/swords.jpg" alt="Swords"></td>
+    <td><img src="docs/gallery/clothes.jpg" alt="Clothes"></td>
   </tr>
   <tr>
-    <td colspan="2"><img src="docs/images/haki-lightning-3d.png" alt="Conqueror's Haki lightning"><br><sub><b>Conqueror's Haki, in true 3D</b></sub></td>
+    <td><img src="docs/gallery/pirate_ships.jpg" alt="Pirate ships"></td>
+    <td><img src="docs/gallery/marine_ships.jpg" alt="Marine ships"></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/gallery/food.jpg" alt="Food"></td>
   </tr>
 </table>
 
