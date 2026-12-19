@@ -1,0 +1,550 @@
+diff --git a/src/main/java/com/hexhaki/piece/client/AbilityHud.java b/src/main/java/com/hexhaki/piece/client/AbilityHud.java
+--- a/src/main/java/com/hexhaki/piece/client/AbilityHud.java
++++ b/src/main/java/com/hexhaki/piece/client/AbilityHud.java
+@@ -140,11 +140,17 @@
+                 moves.add(burning ? com.hexhaki.piece.blackleg.Diable.PUT_OUT : com.hexhaki.piece.blackleg.Diable.LIGHT);
+             }
+         }
++        // 6.7.1: Galaxy Impact, the second page's M, once the Conqueror's Haki opens it (the ninth line: client/ironfist/GalaxyFx.open)
++        while (moves.size() < 8) {
++            moves.add("");
++        }
++        moves.add(com.hexhaki.piece.client.ironfist.GalaxyFx.open() ? "Galaxy Impact" : "");
+         String sword = null;
+         com.hexhaki.piece.sword.Katana blade = SwordClient.katana(player.m_19879_());
+         boolean iai = blade != null && (blade.category() == com.hexhaki.piece.sword.Katana.Category.KATANA
+             || blade.category() == com.hexhaki.piece.sword.Katana.Category.SABER);
+-        if (style.sword() && SwordClient.katana(player.m_19879_()) != null) {
++        // 6.7.1: whoever carries a blade has its lines (no style needed); they come out with the blade selected
++        if (SwordClient.katana(player.m_19879_()) != null) {
+             int anim = SwordClient.anim(player.m_19879_());
+             sword = anim == SwordAnims.NONE ? "sheathed" : anim == SwordAnims.DRAW ? "drawing" : anim == SwordAnims.SHEATHE ? "sheathing" : "drawn";
+             // 4.2.2: the katana fights only selected in the hotbar: otherwise its moves are dim
+@@ -274,6 +280,8 @@
+         out.put("extra_v", name(PieceKeys.EXTRA_V));
+         out.put("extra_b", name(PieceKeys.EXTRA_B));
+         out.put("extra_n", name(PieceKeys.FRUIT_N));
++        out.put("extra_m", name(PieceKeys.FRUIT_M));
++        out.put("second", name(PieceKeys.SECONDARY));
+         out.put("toggle", name(HakiKeys.ARMAMENT));
+         // 5.5.2: G the Conqueror's Haki, H Observation, J Armament and Ryou
+         out.put("armament", name(PieceKeys.ARMAMENT));
+diff --git a/src/main/java/com/hexhaki/piece/client/SecondaryPreset.java b/src/main/java/com/hexhaki/piece/client/SecondaryPreset.java
+--- a/src/main/java/com/hexhaki/piece/client/SecondaryPreset.java
++++ b/src/main/java/com/hexhaki/piece/client/SecondaryPreset.java
+@@ -102,10 +102,29 @@
+ 
+     /** Whether the secondary preset is there to reach: a style with moves and a kit fruit, outside a Zoan form, powers on. */
+     static boolean available(Minecraft minecraft) {
+-        return minecraft.f_91074_ != null && minecraft.f_91080_ == null && CombatMode.styled()
++        return minecraft.f_91074_ != null && minecraft.f_91080_ == null && (CombatMode.styled() || secondPage(minecraft))
+             && com.hexhaki.fruit.client.FruitClient.owned() && !GearClientState.hasFruit && !CombatMode.zoan() && !CombatMode.powersOff();
+     }
+ 
++    /**
++     * 6.7.1: whether the Abilities' second page (the powers that are not the fruit's, on the "style" side of style/PresetKeys) has
++     * anything to reach now: a blade in the main hand (WiFi Haki on N) or Galaxy Impact (M) once the Conqueror's Haki and Ryou open it.
++     */
++    public static boolean secondPage(Minecraft minecraft) {
++        if (minecraft.f_91074_ == null) {
++            return false;
++        }
++        return StyleInput.bladeInHand(minecraft) || com.hexhaki.piece.client.ironfist.GalaxyFx.open();
++    }
++
++    /**
++     * The primary preset is the "style" side: a fighting style in combat mode (none for players since 6.7.1), or, with no kit fruit to
++     * hold Z to M, the Abilities' second page, reached without the modifier.
++     */
++    static boolean stylePrimary() {
++        return CombatMode.on() || !com.hexhaki.fruit.client.FruitClient.owned();
++    }
++
+     /** Whether the modifier is held now (and the secondary preset there to reach). */
+     public static boolean held() {
+         return STATE.modifier();
+@@ -113,12 +132,12 @@
+ 
+     /** Whether new presses go to the style now: the primary preset, turned over while the modifier is held. */
+     public static boolean styleNow() {
+-        return CombatMode.on() != STATE.modifier();
++        return stylePrimary() != STATE.modifier();
+     }
+ 
+     /** Who key {@code k} belongs to: its owner while held, else the preset a press would reach now. */
+     public static int owner(int k) {
+-        STATE.primary(CombatMode.on());
++        STATE.primary(stylePrimary());
+         return STATE.owner(k);
+     }
+ 
+@@ -183,7 +202,7 @@
+             return;
+         }
+         boolean live = minecraft.f_91080_ == null && minecraft.m_91302_();
+-        STATE.primary(CombatMode.on());
++        STATE.primary(stylePrimary());
+         // what the server knew a tick ago stays true one tick longer: the release of a key the style held reaches the server (sent at
+         // this tick's end) before it hears the style is no longer reached
+         boolean before = STATE.reachedThroughModifier();
+diff --git a/src/main/java/com/hexhaki/piece/client/StyleInput.java b/src/main/java/com/hexhaki/piece/client/StyleInput.java
+--- a/src/main/java/com/hexhaki/piece/client/StyleInput.java
++++ b/src/main/java/com/hexhaki/piece/client/StyleInput.java
+@@ -79,10 +79,11 @@
+     }
+ 
+     /**
+-     * 3.9.3: the mace and the pistol belong to no style: a mace in the main hand, whoever holds it and
+-     * whether or not combat mode is on (outside Devil Fruit mode): its swings and its slam are sent as a Swordsman's are.
++     * A blade in the main hand (a katana, a saber, Yoru or a mace; a gun is the gun's own): its cuts, its draw and its iai belong to
++     * whoever holds it, whether or not combat mode is on (6.7.1: no style is needed, as the mace never needed one). In the Gomu
++     * fruit's Devil Fruit mode only Napoleon keeps the buttons; any other blade leaves them to the fruit.
+      */
+-    static boolean maceInHand(Minecraft minecraft) {
++    static boolean bladeInHand(Minecraft minecraft) {
+         LocalPlayer player = minecraft.f_91074_;
+         if (player == null || minecraft.f_91080_ != null) {
+             return false;
+@@ -92,19 +93,22 @@
+         if (GearClientState.devilFruitMode() && held != com.hexhaki.piece.sword.Katana.NAPOLEON) {
+             return false;
+         }
+-        return held != null && held.category() == com.hexhaki.piece.sword.Katana.Category.MACE;
++        return held != null && held.category() != com.hexhaki.piece.sword.Katana.Category.GUN;
+     }
+ 
+     @SubscribeEvent(priority = EventPriority.LOW)
+     public static void interact(InputEvent.InteractionKeyMappingTriggered event) {
+         Minecraft minecraft = Minecraft.m_91087_();
+         int k = event.isAttack() ? SecondaryPreset.ATTACK : SecondaryPreset.USE;
+-        if (maceInHand(minecraft) && !(ready(minecraft, k) && swordsman())) {
++        if (bladeInHand(minecraft)) {
+             HitResult aimed = minecraft.f_91077_;
+             if (event.isAttack()) {
+                 event.setCanceled(true);
+                 event.setSwingHand(false);
+-                PieceNetwork.toServer(new C2SSword(C2SSword.PRESS));
++                // Ctrl + M1 the quick draw (a blade with a saya; a mace has none)
++                boolean quick = Screen.m_96637_() && KatanaItem.of(minecraft.f_91074_.m_21205_()) != null
++                    && KatanaItem.of(minecraft.f_91074_.m_21205_()).category() != com.hexhaki.piece.sword.Katana.Category.MACE;
++                PieceNetwork.toServer(new C2SSword(quick ? C2SSword.QUICK_DRAW : C2SSword.PRESS));
+             } else if (event.isUseItem() && !(aimed != null && aimed.m_6662_() == HitResult.Type.BLOCK)) {
+                 event.setCanceled(true);
+                 event.setSwingHand(false);
+@@ -148,6 +152,7 @@
+     }
+ 
+     private static boolean ironZ;
++    private static boolean galaxyM;
+     private static boolean ironN;
+ 
+     @SubscribeEvent
+@@ -192,10 +197,10 @@
+             PieceNetwork.toServer(new C2SStyleAction(com.hexhaki.piece.server.IronFist.N_KEY));
+         }
+         ironN = nHeld;
+-        // 5.5.2: the Swordsman's N in the Style preset is WiFi Haki (held: its pull; let go: the strike), off the quick slots whose K, L
+-        // and H keys are gone (the options menu keeps only its own keys)
+-        boolean wifiHeld = minecraft.f_91074_ != null && minecraft.f_91080_ == null && swordsman() && SecondaryPreset.style(SecondaryPreset.N)
+-            && !GearClientState.devilFruitMode() && PieceKeys.FRUIT_N.m_90857_();
++        // WiFi Haki (held: its pull; let go: the strike) is the blade's: N on the Abilities' second page (6.7.1: whoever holds a blade;
++        // with a kit fruit the page is reached with the secondary-preset key, client/SecondaryPreset)
++        boolean wifiHeld = minecraft.f_91074_ != null && minecraft.f_91080_ == null && bladeInHand(minecraft)
++            && SecondaryPreset.style(SecondaryPreset.N) && !GearClientState.devilFruitMode() && PieceKeys.FRUIT_N.m_90857_();
+         if (wifiHeld != wifiN) {
+             if (wifiHeld) {
+                 PieceNetwork.toServer(new C2SSword(C2SSword.WIFI));
+@@ -204,6 +209,15 @@
+             }
+             wifiN = wifiHeld;
+         }
++        // 6.7.1: Galaxy Impact is no style's: M on the Abilities' second page for whoever has it open (client/ironfist/GalaxyFx.open; the
++        // server asks the rest, server/IronFist.needs); its arrow keys are GalaxyFx's own
++        boolean galaxyDown = minecraft.f_91074_ != null && minecraft.f_91080_ == null && com.hexhaki.piece.client.ironfist.GalaxyFx.open()
++            && SecondaryPreset.style(SecondaryPreset.M) && !GearClientState.devilFruitMode() && !CombatMode.zoan()
++            && PieceKeys.FRUIT_M.m_90857_();
++        if (galaxyDown && !galaxyM) {
++            PieceNetwork.toServer(new C2SStyleAction(com.hexhaki.piece.server.IronFist.N_KEY));
++        }
++        galaxyM = galaxyDown;
+         while (PieceKeys.SPECIAL_A.m_90859_()) {
+             if (readyZ && !iron && !six) {
+                 PieceNetwork.toServer(new C2SStyleAction(Slot.SPECIAL_A.ordinal()));
+diff --git a/src/main/java/com/hexhaki/piece/client/ironfist/GalaxyFx.java b/src/main/java/com/hexhaki/piece/client/ironfist/GalaxyFx.java
+--- a/src/main/java/com/hexhaki/piece/client/ironfist/GalaxyFx.java
++++ b/src/main/java/com/hexhaki/piece/client/ironfist/GalaxyFx.java
+@@ -112,6 +112,14 @@
+     private GalaxyFx() {
+     }
+ 
++    /**
++     * 6.7.1: whether Galaxy Impact is its user's to throw from the Abilities' second page (M): the Conqueror's Haki awakened. The server
++     * asks the rest as it starts (server/IronFist.needs: Armament and Ryou raised).
++     */
++    public static boolean open() {
++        return com.hexhaki.client.HakiClientState.conqueror > 0;
++    }
++
+     static long clock() {
+         return IronFx.clock;
+     }
+diff --git a/src/main/java/com/hexhaki/piece/server/HakiQuick.java b/src/main/java/com/hexhaki/piece/server/HakiQuick.java
+--- a/src/main/java/com/hexhaki/piece/server/HakiQuick.java
++++ b/src/main/java/com/hexhaki/piece/server/HakiQuick.java
+@@ -30,16 +30,17 @@
+     private HakiQuick() {
+     }
+ 
++    /** Whether {@code player} holds a blade (6.7.1: WiFi Haki is the blade's power, whoever holds it). */
+     static boolean swordsman(ServerPlayer player) {
+         PieceProfile profile = ProfileServer.of(player);
+-        return profile.chosen() && profile.style() != null && profile.style().sword();
++        return profile.chosen() && com.hexhaki.piece.sword.KatanaItem.of(player.m_21205_()) != null;
+     }
+ 
+     /** The Haki Grip's start and end, and the Galaxy Fist's: gone (the owner: "Removed entirely"). */
+     public static void gone(ServerPlayer player) {
+     }
+ 
+-    /** WiFi Haki's key pressed (5.5.2: the Swordsman's N in the Style preset, C2SSword.WIFI): a Swordsman's alone. */
++    /** WiFi Haki's key pressed (C2SSword.WIFI: N on the Abilities' second page with a blade in hand): a blade-holder's alone. */
+     public static void wifi(ServerPlayer player) {
+         if (!swordsman(player)) {
+             return;
+diff --git a/src/main/java/com/hexhaki/piece/server/ProfileServer.java b/src/main/java/com/hexhaki/piece/server/ProfileServer.java
+--- a/src/main/java/com/hexhaki/piece/server/ProfileServer.java
++++ b/src/main/java/com/hexhaki/piece/server/ProfileServer.java
+@@ -61,30 +61,34 @@
+         Faction faction = Faction.byOrdinal(root.m_128451_("Faction"));
+         // 4.5.2: a pirate's bounty as the world knows it: their last poster's (server/BountyPosters)
+         long renown = faction == Faction.PIRATE ? BountyPosters.posted(root) : root.m_128454_("Renown");
+-        return new PieceProfile(Gender.byOrdinal(root.m_128451_("Gender")), faction, FightingStyle.byCode(root.m_128451_("Style")),
++        // 6.7.1: players fight with no style (the fists are the game's own, a sword is anyone's): a saved style is read as none
++        return new PieceProfile(Gender.byOrdinal(root.m_128451_("Gender")), faction, FightingStyle.NONE,
+             root.m_128471_("Chosen"), mastery, renown, com.hexhaki.piece.Alignment.clamp(root.m_128451_("Alignment")));
+     }
+ 
+-    /** The start menu's picks: kept, the player told, everyone who sees them told. Refused once set sail (an operator can reset). */
++    /**
++     * The start menu's picks (gender and side; 6.7.1: no fighting style, {@code style} is ignored): kept, the player told, everyone who
++     * sees them told. Refused once set sail (an operator can reset).
++     */
+     public static void create(ServerPlayer player, Gender gender, Faction faction, FightingStyle style) {
+         CompoundTag root = root(player);
+         if (root.m_128471_("Chosen")) {
+             player.m_5661_(Component.m_237113_("You have already set sail. An operator can let you choose again with /hp reset."), false);
+             return;
+         }
+-        if (!gender.choice() || !faction.choice() || !style.choice()) {
++        if (!gender.choice() || !faction.choice()) {
+             PieceNetwork.sendTo(player, new S2COpenCreation(true));
+             return;
+         }
+         root.m_128405_("Gender", gender.ordinal());
+         root.m_128405_("Faction", faction.ordinal());
+-        root.m_128405_("Style", style.code());
++        root.m_128405_("Style", FightingStyle.NONE.code());
+         root.m_128379_("Chosen", true);
+         RyouServer.ensure(player);
+         hakiOn(player); // 5.5.2 (the owner: "/hp haki on (REMOVED) Haki is on the moment the player finishes the welcome screen")
+         sync(player);
+         String side = faction == Faction.PIRATE ? "a pirate" : "a marine";
+-        player.m_5661_(Component.m_237113_("You set sail as " + side + ", fighting with " + style.display() + "."), false);
++        player.m_5661_(Component.m_237113_("You set sail as " + side + "."), false);
+     }
+ 
+     /**
+diff --git a/src/main/java/com/hexhaki/piece/server/StyleServer.java b/src/main/java/com/hexhaki/piece/server/StyleServer.java
+--- a/src/main/java/com/hexhaki/piece/server/StyleServer.java
++++ b/src/main/java/com/hexhaki/piece/server/StyleServer.java
+@@ -188,6 +188,15 @@
+         if (!profile.chosen() || !player.m_6084_() || player.m_5833_()) {
+             return;
+         }
++        if (code == IronFist.N_KEY || code >= IronFist.GALAXY) {
++            // 6.7.1: Galaxy Impact belongs to no style: whoever has it unlocked (IronFist.needs) throws it from the Abilities' second
++            // page; its arrow keys and its end come in as GALAXY codes
++            if (code == IronFist.N_KEY && !CombatActions.styleMay(player)) {
++                return;
++            }
++            IronFist.press(player, code);
++            return;
++        }
+         if (profile.style() == FightingStyle.SIX_POWERS) {
+             // Moon Walk's kicks only while the style is the active preset (6.2.9: never passively), and Storm Leg's key let go
+             if (code < SixPowers.GEPPO_KEY || reached(player)) {
+diff --git a/src/main/java/com/hexhaki/piece/server/SwordServer.java b/src/main/java/com/hexhaki/piece/server/SwordServer.java
+--- a/src/main/java/com/hexhaki/piece/server/SwordServer.java
++++ b/src/main/java/com/hexhaki/piece/server/SwordServer.java
+@@ -284,10 +284,12 @@
+         return state.katana;
+     }
+ 
+-    /** A Swordsman in combat mode. */
++    /**
++     * Whether {@code player} may fight with a blade (6.7.1: anyone who has set sail; the blade itself must be in the main hand,
++     * {@link #free}). No style and no combat mode are needed: a sword is used by whoever holds it.
++     */
+     static boolean swordsman(ServerPlayer player) {
+-        PieceProfile profile = ProfileServer.of(player);
+-        return profile.chosen() && profile.style().sword() && StyleServer.reached(player);
++        return ProfileServer.of(player).chosen();
+     }
+ 
+     /**
+diff --git a/src/main/java/com/hexhaki/piece/ui/AbilityPanel.java b/src/main/java/com/hexhaki/piece/ui/AbilityPanel.java
+--- a/src/main/java/com/hexhaki/piece/ui/AbilityPanel.java
++++ b/src/main/java/com/hexhaki/piece/ui/AbilityPanel.java
+@@ -134,22 +134,24 @@
+             for (Move move : in.fruitMoves()) {
+                 rows.add(move(move, FRUIT_NAME));
+             }
+-            // 5.7.0 (the owner: "it does not have to say the fucking fruit name"): the card never names the fruit
++            // the card never names the fruit; its foot names the key to the Abilities' second page when that page has anything
+             return new Panel("DEVIL FRUIT", "", FRUIT_PINK, energy, rows, Theme.FRUIT,
+-                haki(in), footer(in, in.style().equals("Bare Hands") ? null : "Style preset"));
++                haki(in), footer(in, second(in) ? key(in, "second") + " abilities" : null));
+         }
+-        // 4.2.2 (the owner: "why is there a mode? ... I don't need this"): no "combat mode off"; a style whose moves cannot come out now
+-        // (the Swordsman without the katana selected) shows them dim
+-        String subtitle;
++        // no "combat mode off": lines that cannot come out now (a blade carried but not selected) show dim. 6.7.1: with no fighting
++        // style the card is the Abilities' second page: a carried blade's lines and Galaxy Impact once it is open
++        boolean bare = in.style().equals("Bare Hands");
+         if (in.sword() != null) {
+-            subtitle = "katana " + in.sword();
++            sword(in, rows);
++            galaxy(in, rows);
+         } else {
+-            subtitle = in.style().equals("Bare Hands") ? "no style yet" : "style";
++            style(in, rows);
+         }
++        String subtitle;
+         if (in.sword() != null) {
+-            sword(in, rows);
++            subtitle = "katana " + in.sword();
+         } else {
+-            style(in, rows);
++            subtitle = bare ? (rows.isEmpty() ? "none yet" : "") : "style";
+         }
+         if (!in.combat()) {
+             for (int i = 0; i < rows.size(); i++) {
+@@ -157,8 +159,28 @@
+                 rows.set(i, new Row(row.keys(), row.name(), DIM, row.needs(), row.left(), row.of()));
+             }
+         }
+-        return new Panel(in.style().toUpperCase(java.util.Locale.ROOT), subtitle, STYLE_RED, energy, rows, Theme.STYLE, haki(in),
+-            footer(in, in.fruit() == null ? null : "Fruit preset"));
++        return new Panel(bare ? "ABILITIES" : in.style().toUpperCase(java.util.Locale.ROOT), subtitle, STYLE_RED, energy, rows, Theme.STYLE,
++            haki(in), footer(in, in.fruit() == null ? null : key(in, "second") + " devil fruit"));
++    }
++
++    /** Whether the Abilities' second page has a line: a carried blade or one of its powers ({@link Input#styleMoves}). */
++    static boolean second(Input in) {
++        if (in.sword() != null) {
++            return true;
++        }
++        for (String move : in.styleMoves()) {
++            if (move != null && !move.isEmpty()) {
++                return true;
++            }
++        }
++        return false;
++    }
++
++    /** The second page's M (6.7.1): Galaxy Impact once it is open, the ninth of {@link Input#styleMoves}. */
++    static void galaxy(Input in, List<Row> rows) {
++        if (in.styleMoves().size() > 8 && !in.styleMoves().get(8).isEmpty()) {
++            rows.add(Row.of(key(in, "extra_m"), in.styleMoves().get(8), HAKI));
++        }
+     }
+ 
+     /** The Swordsman's lines: the draw (slow) while sheathed, the string once drawn, the iai (or Yoru's charge), the quick draw, WiFi Haki. */
+@@ -173,13 +195,13 @@
+         }
+         rows.add(Row.of("Ctrl+" + attack, "Quick draw", STYLE_NAME));
+         if (in.conqueror()) {
+-            rows.add(Row.of(key(in, "extra_n") + " hold", "WiFi Haki", HAKI)); // 5.5.2: off the quick slots, the Swordsman's N
++            rows.add(Row.of(key(in, "extra_n") + " hold", "WiFi Haki", HAKI)); // the blade's N on the Abilities' second page
+         }
+     }
+ 
+     /** A fighting style's lines: its string, its heavy, its two specials, its three extras (2.8.4). */
+     static void style(Input in, List<Row> rows) {
+-        String[] slots = {"attack", "use", "special_a", "special_b", "extra_c", "extra_v", "extra_b", "extra_n"};
++        String[] slots = {"attack", "use", "special_a", "special_b", "extra_c", "extra_v", "extra_b", "extra_n", "extra_m"};
+         for (int i = 0; i < Math.min(slots.length, in.styleMoves().size()); i++) {
+             String name = in.styleMoves().get(i);
+             if (name != null && !name.isEmpty()) {
+@@ -217,16 +239,16 @@
+     }
+ 
+     /**
+-     * 5.5.2: the small grey line: R and the other preset ({@code other}: null when there is none), R held for the powers, P the log.
+-     * While R is locked (a dragon: no {@code toggle} key) only the log.
++     * The small grey line: the key to the other card ({@code other}, with its key: null when there is none), R held for the powers,
++     * P the log. While R is locked (a dragon: no {@code toggle} key) the other card and the log.
+      */
+     static String footer(Input in, String other) {
+         StringBuilder out = new StringBuilder();
++        if (other != null) {
++            out.append(other).append("  ·  ");
++        }
+         String toggle = in.keys().get("toggle");
+         if (toggle != null && !toggle.isEmpty() && !toggle.equals("-")) {
+-            if (other != null) {
+-                out.append(toggle).append(' ').append(other).append("  ·  ");
+-            }
+             out.append("hold ").append(toggle).append(" powers").append("  ·  ");
+         }
+         out.append(key(in, "menu")).append(" log");
+diff --git a/src/main/java/com/hexhaki/piece/ui/CreationView.java b/src/main/java/com/hexhaki/piece/ui/CreationView.java
+--- a/src/main/java/com/hexhaki/piece/ui/CreationView.java
++++ b/src/main/java/com/hexhaki/piece/ui/CreationView.java
+@@ -13,36 +13,26 @@
+ import com.hexhaki.piece.Faction;
+ import com.hexhaki.piece.Gender;
+ import com.hexhaki.piece.style.FightingStyle;
+-import com.hexhaki.piece.style.Slot;
+-import com.hexhaki.piece.style.StyleMove;
+ 
+ /**
+- * 2.1.1 (the owner: "Custom main menu with the same Male/female as HexGhoul (with a custom pirate UI)" and "decide between being a
+- * pirate or a marine", the fighting style "picked at the start"): the start menu, drawn (pure, previewed by tools/preview/UiPreview).
+- * Three pages on a parchment scroll over a dusk sea where a ship sails: who you are (male or female), which flag (pirate or marine), how
+- * you fight (the four styles, their moves). Back and Next under it; the last page's Next is "Set Sail".
++ * The start menu, drawn (pure, previewed by tools/preview/UiPreview): two pages on a parchment scroll over a dusk sea where a ship
++ * sails, who the player is (male or female) and which flag they sail under (pirate or marine). Back and Next under it; the last page's
++ * Next is "Set Sail". 6.7.1: no fighting style is picked (the fists are the game's own, a sword is anyone's).
+  */
+ public final class CreationView {
+-    /**
+-     * 3.6.0 added a Ryou colour's page (the owner: "also add a menu to pick the Ryou color") and a Haki colour's (gone in 4.1.1). 4.4.8
+-     * (the owner: "No longer to pick Ryou color at the start. (remove that menu)"): gone too; the three pages again (the Ryou colour is
+-     * the Conqueror's will's: chosen by its questions when one unlocks the Conqueror's Haki).
+-     */
+-    public static final String[] STEPS = {"Who are you?", "Which flag do you sail under?", "How do you fight?"};
++    /** The pages (the Ryou colour is the Conqueror's will's, chosen by its questions when the Conqueror's Haki awakens). */
++    public static final String[] STEPS = {"Who are you?", "Which flag do you sail under?"};
+ 
+     /** What is picked so far and which page is open. */
+     public static final class State {
+         public int step;
+         public Gender gender = Gender.UNSET;
+         public Faction faction = Faction.UNSET;
++        /** Always none (6.7.1): kept for the message the menu sends. */
+         public FightingStyle style = FightingStyle.NONE;
+ 
+         public boolean pageDone() {
+-            return switch (this.step) {
+-                case 0 -> this.gender.choice();
+-                case 1 -> this.faction.choice();
+-                default -> this.style.choice();
+-            };
++            return this.step == 0 ? this.gender.choice() : this.faction.choice();
+         }
+     }
+ 
+@@ -102,7 +92,7 @@
+         if (inside(layout.next(), x, y)) {
+             return "next";
+         }
+-        int[][] cards = layout.cards(state.step == 2 ? FightingStyle.choices().length : 2);
++        int[][] cards = layout.cards(2);
+         for (int i = 0; i < cards.length; i++) {
+             if (inside(cards[i], x, y)) {
+                 return "pick:" + i;
+@@ -128,10 +118,10 @@
+             state.step++;
+         } else if (what.startsWith("pick:")) {
+             int index = Integer.parseInt(what.substring(5));
+-            switch (state.step) {
+-                case 0 -> state.gender = index == 0 ? Gender.MALE : Gender.FEMALE;
+-                case 1 -> state.faction = index == 0 ? Faction.PIRATE : Faction.MARINE;
+-                default -> state.style = FightingStyle.choices()[Math.max(0, Math.min(FightingStyle.choices().length - 1, index))];
++            if (state.step == 0) {
++                state.gender = index == 0 ? Gender.MALE : Gender.FEMALE;
++            } else {
++                state.faction = index == 0 ? Faction.PIRATE : Faction.MARINE;
+             }
+         }
+         return false;
+@@ -162,10 +152,10 @@
+         }
+         c.centered(STEPS[state.step], (l.x0 + l.x1) / 2, l.y0 + 24, PirateUi.INK, false);
+         c.fill(l.x0 + 40, l.y0 + 36, l.x1 - 40, l.y0 + 37, PirateUi.PARCHMENT_DARK);
+-        switch (state.step) {
+-            case 0 -> genders(c, l, state, hover);
+-            case 1 -> flags(c, l, state, hover, time);
+-            default -> styles(c, l, state, hover);
++        if (state.step == 0) {
++            genders(c, l, state, hover);
++        } else {
++            flags(c, l, state, hover, time);
+         }
+         int[] back = l.back();
+         int[] next = l.next();
+@@ -173,7 +163,7 @@
+         PirateUi.ropeButton(c, next[0], next[1], next[2], next[3], state.step == STEPS.length - 1 ? "Set Sail!" : "Next", "next".equals(hover),
+             state.pageDone());
+         String summary = (state.gender.choice() ? state.gender.display() : "?") + "  /  " + (state.faction.choice() ? state.faction.display()
+-            : "?") + "  /  " + (state.style.choice() ? state.style.display() : "?");
++            : "?");
+         c.centered(c.fit(summary, next[0] - back[2] - 10), (back[2] + next[0]) / 2, l.y1 - 20, PirateUi.INK_SOFT, false);
+     }
+ 
+@@ -229,54 +219,6 @@
+         }
+     }
+ 
+-    static void styles(UiCanvas c, Layout l, State state, String hover) {
+-        FightingStyle[] options = FightingStyle.choices();
+-        int[][] cards = l.cards(options.length);
+-        for (int i = 0; i < options.length; i++) {
+-            int[] b = cards[i];
+-            FightingStyle style = options[i];
+-            boolean picked = state.style == style;
+-            PirateUi.card(c, b[0], b[1], b[2], b[3], picked, ("pick:" + i).equals(hover), style.colour());
+-            int cx = (b[0] + b[2]) / 2;
+-            int w = b[2] - b[0] - 8;
+-            c.centered(c.fit(style.display(), w), cx, b[1] + 8, PirateUi.INK, false);
+-            String lean = style.leaning() == Faction.PIRATE ? "Pirate's art" : style.leaning() == Faction.MARINE ? "Marine's art"
+-                : "Any flag";
+-            c.centered(lean, cx, b[1] + 19, style.colour(), false);
+-            int y = b[1] + 32;
+-            if (style.sword()) {
+-                // 2.1.4: the sword's own moves
+-                for (String[] line : new String[][] {{"M1", "15 cuts"}, {"RMB", "Iai"}, {"M1", "Ctrl: Quick Draw"}}) {
+-                    c.fill(b[0] + 4, y - 1, b[0] + 22, y + 8, 0x30603818);
+-                    c.centered(line[0], b[0] + 13, y, PirateUi.INK, false);
+-                    c.text(c.fit(line[1], w - 22), b[0] + 25, y, PirateUi.INK, false);
+-                    y += 11;
+-                }
+-            }
+-            for (Slot slot : new Slot[] {Slot.M1_4, Slot.HEAVY, Slot.SPECIAL_A, Slot.SPECIAL_B, Slot.EXTRA_C, Slot.EXTRA_V, Slot.EXTRA_B}) {
+-                StyleMove move = StyleMove.of(style, slot);
+-                if (move == null) {
+-                    continue;
+-                }
+-                String key = switch (slot) {
+-                    case HEAVY -> "RMB";
+-                    case SPECIAL_A -> "Z";
+-                    case SPECIAL_B -> "X";
+-                    case EXTRA_C -> "C";
+-                    case EXTRA_V -> "V";
+-                    case EXTRA_B -> "B";
+-                    default -> "M1";
+-                };
+-                c.fill(b[0] + 4, y - 1, b[0] + 22, y + 8, 0x30603818);
+-                c.centered(key, b[0] + 13, y, PirateUi.INK, false);
+-                c.text(c.fit(move.display(), w - 22), b[0] + 25, y, PirateUi.INK, false);
+-                y += 11;
+-            }
+-            c.fill(b[0] + 6, y + 1, b[2] - 6, y + 2, PirateUi.PARCHMENT_DARK);
+-            c.wrap(style.blurb(), b[0] + 5, y + 5, w, PirateUi.INK_SOFT, 9, Math.max(2, (b[3] - y - 10) / 9));
+-        }
+-    }
+-
+     /**
+      * A coated fist and forearm (a black block, rounded) in its glow: haze, band, hot rim, black, a glint on the knuckles. 3.6.0's Ryou
+      * colour cards' (gone in 4.4.8); 4.4.9: the Conqueror's will's page draws its Ryou with it (ui/WillView).
