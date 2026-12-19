@@ -17,6 +17,7 @@ import com.hexhaki.piece.wild.WildSounds;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipFile;
 
@@ -37,7 +38,47 @@ public final class WildTests {
         spawns();
         giants();
         swim();
+        water();
         Check.done("WildTests");
+    }
+
+    /**
+     * No see-through effect writes depth ahead of the water: what draws with the entities (before the water and ice) either hands its
+     * see-through quads to the one sorted effect pass after them (client/fx/Glow.take) or draws colour-only (the emissive translucent
+     * type). A see-through quad that wrote depth there left the water undrawn wherever it overlapped it, the sea bed showing through.
+     */
+    static void water() throws Exception {
+        Path client = Path.of("src/main/java/com/hexhaki/piece/client");
+        List<Path> sources;
+        try (var walk = Files.walk(client)) {
+            sources = walk.filter(f -> f.toString().endsWith(".java")).toList();
+        }
+        int sinks = 0;
+        for (Path f : sources) {
+            String text = Files.readString(f);
+            String name = client.relativize(f).toString();
+            // every quad writer the effects share (a FireMesh.Sink onto a buffer) keeps its see-through quads for the pass
+            int at = text.indexOf("implements FireMesh.Sink");
+            while (at >= 0) {
+                int end = text.indexOf("\n    }\n", at);
+                String body = text.substring(at, end < 0 ? text.length() : end);
+                if (body.contains("VertexConsumer buffer")) {
+                    sinks++;
+                    Check.that(body.contains("Glow.take("), "a quad writer onto a buffer keeps its see-through quads for the glow pass: " + name);
+                }
+                at = text.indexOf("implements FireMesh.Sink", at + 1);
+            }
+        }
+        Check.that(sinks >= 10, "the quad writers found: " + sinks);
+        String wild = Files.readString(client.resolve("wild/WildRenderer.java"));
+        Check.that(wild.contains("Glow.take(VIEW, xyz, argb)"), "the lantern's halo goes to the glow pass");
+        Check.that(Files.readString(client.resolve("gun/GunLayer.java")).contains("Glow.take(m, xyz, argb)"), "the muzzle flash too");
+        Check.that(Files.readString(client.resolve("phoenix/PhoenixRenderer.java")).contains("RenderType.m_234338_(GLOW)")
+            && !Files.readString(client.resolve("phoenix/PhoenixRenderer.java")).contains("RenderType.m_110473_(GLOW)"),
+            "the Phoenix's flames glow colour-only");
+        String lucci = Files.readString(client.resolve("lucci/LucciFx.java"));
+        Check.that(lucci.contains("RenderType.m_234338_(ATLAS)") && !lucci.contains("RenderType.m_110473_(ATLAS)"),
+            "the leopard's ghosts glow colour-only");
     }
 
     /** Every species' baked files in the jar just built, and every clip it plays among its clips. */
@@ -198,8 +239,10 @@ public final class WildTests {
         for (WildKind kind : WildKind.values()) {
             Check.that((WildRules.glowing(kind).length > 0) == (kind == WildKind.LANTERNJAW_ANGLER), kind.id + ": its own light or none");
         }
-        Check.that(WildRules.glowStrength(false, 40) > WildRules.glowStrength(true, 40) * 2.5
-            && WildRules.glowStrength(false, 64) <= 1.0 && WildRules.glowStrength(false, 2) > 0.5, "the lantern glows in the dark of night");
+        Check.that(WildRules.glowStrength(false, 12) > WildRules.glowStrength(true, 12) * 2.5
+            && WildRules.glowStrength(false, 12) <= 1.0 && WildRules.glowStrength(false, 2) > 0.5, "the lantern glows in the dark of night");
+        Check.that(WildRules.glowStrength(false, WildRules.GLOW_GONE) == 0.0 && WildRules.glowStrength(false, 64) == 0.0
+            && WildRules.glowStrength(false, 30) < WildRules.glowStrength(false, 16), "the lantern's light fades out with distance, no beacon");
     }
 
     /** {@code v} as the baked geo writes it (Python's shortest repr). */

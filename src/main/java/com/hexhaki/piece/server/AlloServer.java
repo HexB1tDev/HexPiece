@@ -42,9 +42,10 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The Ryu Ryu no Mi, Model: Allosaurus's forms on the server: Z turns the human into the hybrid and the hybrid or the beast back into
- * the human; N (Ancient Beast, unlocked late) turns the hybrid into the full beast and the beast back into the hybrid; each change timed
- * by allo/AlloForm on HexB1tDev's transformation clips. The body takes the form's size, stride and speed from the change on; the sea,
+ * The Ryu Ryu no Mi, Model: Allosaurus's forms on the server: a tap of Z turns the human into the hybrid and the hybrid or the beast back
+ * into the human; Z held ({@code AlloRules.Z_HOLD}) grows the human or the hybrid into the full beast (the Awakening: Ancient Beast, the
+ * last thing the fruit's leveling unlocks; the human through the hybrid's change first) and sinks the beast back into the hybrid; each
+ * change timed by allo/AlloForm on HexB1tDev's transformation clips. The body takes the form's size, stride and speed from the change on; the sea,
  * death, leaving, sleep or a mount end it at once. Every client near is told each phase as it begins (S2CUoFx {@link #FORM}) and draws
  * it (client/allo/AlloFx).
  * Apex Predator, the fruit's passive, lives here too: every blow the user lands in a form raises its ferocity, every attack that lands
@@ -66,6 +67,8 @@ public final class AlloServer {
         long since;
         /** The facing the ultimate began on (degrees). */
         float yaw;
+        /** The hybrid's change going on into the beast as it ends (Z held from the human). */
+        boolean onward;
     }
 
     /** One user's ferocity, when it last landed a blow and the share its modifiers were last set to. */
@@ -78,6 +81,8 @@ public final class AlloServer {
 
     private static final Map<UUID, State> FORMS = new HashMap<>();
     private static final Map<UUID, Long> RESTING = new HashMap<>();
+    /** Z down: when it went down, and whether its hold has been acted on (1). */
+    private static final Map<UUID, long[]> Z_DOWN = new HashMap<>();
     private static final Map<UUID, Fury> FURY = new HashMap<>();
 
     private AlloServer() {
@@ -110,11 +115,36 @@ public final class AlloServer {
         return s == null ? player.m_146908_() : s.yaw;
     }
 
+    /** Z down ({@code down}) or let go: a tap changes the form as it is let go, a hold acts once it is long enough ({@link #held}). */
+    public static void formKey(ServerPlayer player, boolean down) {
+        long now = now(player);
+        if (down) {
+            Z_DOWN.put(player.m_20148_(), new long[] {now, 0});
+            return;
+        }
+        long[] z = Z_DOWN.remove(player.m_20148_());
+        if (z != null && z[1] == 0) {
+            form(player, false);
+        }
+    }
+
+    /** Z held long enough: the Ancient Beast (or, from the beast, the hybrid), once a hold. */
+    static void held(ServerPlayer player) {
+        if (Z_DOWN.isEmpty()) {
+            return;
+        }
+        long[] z = Z_DOWN.get(player.m_20148_());
+        if (z != null && z[1] == 0 && now(player) - z[0] >= AlloRules.Z_HOLD) {
+            z[1] = 1;
+            form(player, true);
+        }
+    }
+
     /**
-     * Z ({@code beastKey} false) or N: the next form, as allo/AlloRules.form decides it (the beast once its leveling unlocks it; never in
+     * Z tapped or ({@code held}) held: the next form, as allo/AlloRules.form decides it (the beast once its leveling unlocks it; never in
      * the middle of a change or the ultimate, never twice within FORM_REST).
      */
-    public static void form(ServerPlayer player, boolean beastKey) {
+    public static void form(ServerPlayer player, boolean held) {
         long now = now(player);
         Long rest = RESTING.get(player.m_20148_());
         if (rest != null && now < rest || player.m_5833_()) {
@@ -122,24 +152,22 @@ public final class AlloServer {
         }
         int phase = phase(player);
         boolean open = FruitData.unlocked(player, AlloKit.BEAST);
-        if (beastKey && phase == AlloForm.HUMAN) {
-            player.m_5661_(Component.m_237113_("§7The Ancient Beast grows out of the hybrid: Z first."), true);
-            return;
-        }
-        if (beastKey && phase == AlloForm.HYBRID && !open) {
-            player.m_5661_(Component.m_237113_("§7The Ancient Beast is a later power of the fruit."), true);
-            return;
-        }
-        switch (AlloRules.form(phase, beastKey, open)) {
-            case AlloRules.TO_HYBRID -> {
+        switch (AlloRules.form(phase, held, open)) {
+            case AlloRules.TO_HYBRID, AlloRules.THROUGH_TO_BEAST -> {
                 if (player.m_5803_() || player.m_20159_() || FruitServer.inSea(player)) {
                     return;
                 }
-                if (!room(player, false)) {
-                    player.m_5661_(Component.m_237113_("§7There is no room here for the allosaurus."), true);
+                boolean onward = AlloRules.form(phase, held, open) == AlloRules.THROUGH_TO_BEAST;
+                if (!room(player, onward)) {
+                    player.m_5661_(Component.m_237113_(onward ? "§7There is no room here for the Ancient Beast."
+                        : "§7There is no room here for the allosaurus."), true);
                     return;
                 }
                 enter(player, AlloForm.SHIFT, true);
+                State s = FORMS.get(player.m_20148_());
+                if (s != null) {
+                    s.onward = onward;
+                }
             }
             case AlloRules.TO_BEAST -> {
                 if (!room(player, true)) {
@@ -150,6 +178,10 @@ public final class AlloServer {
             }
             case AlloRules.BACK_TO_HYBRID -> enter(player, AlloForm.SHRINK, true);
             case AlloRules.TO_HUMAN -> enter(player, phase == AlloForm.BEAST ? AlloForm.BEAST_REVERT : AlloForm.REVERT, true);
+            case AlloRules.LOCKED -> {
+                player.m_5661_(Component.m_237113_("§7The Ancient Beast is the last power the fruit unlocks."), true);
+                return;
+            }
             default -> {
                 return;
             }
@@ -177,6 +209,7 @@ public final class AlloServer {
             s.phase = phase;
             s.since = now(player);
             s.yaw = yaw;
+            s.onward = false;
         }
         refresh(player, phase);
         Vec3 feet = player.m_20182_();
@@ -324,6 +357,7 @@ public final class AlloServer {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
             return;
         }
+        held(player);
         State s = FORMS.get(player.m_20148_());
         if (s == null) {
             furyTick(player, AlloForm.HUMAN);
@@ -343,6 +377,17 @@ public final class AlloServer {
             int next = AlloForm.next(s.phase);
             if (next == AlloForm.HUMAN) {
                 RESTING.put(player.m_20148_(), now(player) + AlloRules.FORM_REST);
+            }
+            if (s.phase == AlloForm.SHIFT && s.onward) {
+                // Z held from the human: the hybrid's change ends straight in the beast's growth, if the beast still fits here
+                if (room(player, true)) {
+                    enter(player, AlloForm.GROW, true);
+                    RESTING.put(player.m_20148_(), now(player) + AlloRules.FORM_REST);
+                    furyTick(player, phase(player));
+                    AlloMoves.tick(player);
+                    return;
+                }
+                player.m_5661_(Component.m_237113_("§7There is no room here for the Ancient Beast."), true);
             }
             enter(player, next, false);
         }
@@ -364,6 +409,7 @@ public final class AlloServer {
             restore(player, false);
             RESTING.remove(player.m_20148_());
             FURY.remove(player.m_20148_());
+            Z_DOWN.remove(player.m_20148_());
             AlloMoves.gone(player);
         }
     }
@@ -392,5 +438,6 @@ public final class AlloServer {
         FORMS.clear();
         RESTING.clear();
         FURY.clear();
+        Z_DOWN.clear();
     }
 }

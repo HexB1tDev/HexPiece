@@ -15,6 +15,7 @@ import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.phoenix.PhoenixArt;
 import com.hexhaki.piece.phoenix.PhoenixRig;
 import com.hexhaki.piece.phoenix.PhoenixRules;
+import com.hexhaki.piece.phoenix.SemiFlight;
 import com.hexhaki.piece.server.PhoenixKit;
 import com.hexhaki.piece.style.HandMoves;
 import java.nio.file.Files;
@@ -56,6 +57,7 @@ public final class PhoenixTests {
         wiring();
         gone();
         flight();
+        wingbeat();
         Check.done("PhoenixTests");
     }
 
@@ -751,5 +753,95 @@ public final class PhoenixTests {
         double[] brake = fly(new double[] {0, 0, settled[2]}, 0, 0, 1, new com.hexhaki.piece.phoenix.SemiFlight.Controls(-1, 0, false, false, false), 10);
         double[] coast = fly(new double[] {0, 0, settled[2]}, 0, 0, 1, none, 10);
         Check.that(brake[2] < coast[2] * 0.4, "back brakes: " + brake[2] + " against " + coast[2]);
+    }
+
+    /** {@code v} turned as the game turns a part (z, then y, then x: Rz Ry Rx) by {@code a} (radians: x, y, z). */
+    static double[] turned(double[] a, double[] v) {
+        double cx = Math.cos(a[0]);
+        double sx = Math.sin(a[0]);
+        double cy = Math.cos(a[1]);
+        double sy = Math.sin(a[1]);
+        double cz = Math.cos(a[2]);
+        double sz = Math.sin(a[2]);
+        double x = v[0];
+        double y = v[1] * cx - v[2] * sx;
+        double z = v[1] * sx + v[2] * cx;
+        double x2 = x * cy + z * sy;
+        double z2 = -x * sy + z * cy;
+        return new double[] {x2 * cz - y * sz, x2 * sz + y * cz, z2};
+    }
+
+    static double dot(double[] a, double[] b) {
+        return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    }
+
+    /**
+     * The half form's wings as a bird's: the arms (the wings' leading edges) posed every frame for the body's lean, level with the world
+     * at mid-stroke whatever way the body leans (upright hanging, flat at speed, head first diving), reaching forward, the feathers flat
+     * behind against the flight; a deep stroke up and down across the flight, quicker the faster it flies; the full phoenix flying on
+     * the same flight; the tails streaming behind the flight.
+     */
+    static void wingbeat() throws Exception {
+        double[] a = new double[3];
+        for (double lean : new double[] {0.0, 30.0, 60.0, 90.0, 120.0, 150.0}) {
+            double l = Math.toRadians(lean);
+            double[] up = {0.0, -Math.cos(l), Math.sin(l)};
+            double[] ahead = {0.0, -Math.sin(l), -Math.cos(l)};
+            double[] right = {-1.0, 0.0, 0.0};
+            for (double pace : new double[] {0.0, 0.5, 1.0}) {
+                double top = -90.0;
+                double bottom = 90.0;
+                double crossing = -1.0;
+                double last = SemiFlight.elevation(0.0, pace);
+                for (int i = 0; i <= 400; i++) {
+                    double u = i / 400.0;
+                    SemiFlight.wing(lean, u, pace, a);
+                    double[] arm = turned(a, new double[] {0.0, 1.0, 0.0});
+                    double[] back = turned(a, new double[] {0.0, 0.0, 1.0});
+                    double rise = Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, dot(arm, up)))));
+                    Check.near(rise, SemiFlight.elevation(u, pace), 1.0E-6, "the arm rises with the stroke at lean " + lean + ", beat " + u);
+                    Check.that(dot(arm, right) > 0.5, "the right arm reaches out to the right: lean " + lean + ", beat " + u);
+                    Check.that(dot(arm, ahead) > Math.sin(Math.toRadians(5.0)), "the wing reaches forward of straight out: lean " + lean
+                        + ", beat " + u + ": " + dot(arm, ahead));
+                    Check.that(dot(back, ahead) < -0.85, "the feathers trail back against the flight: lean " + lean + ", beat " + u + ": "
+                        + dot(back, ahead));
+                    Check.near(dot(back, arm), 0.0, 1.0E-9, "the arm's own frame stays square");
+                    double e = SemiFlight.elevation(u, pace);
+                    top = Math.max(top, e);
+                    bottom = Math.min(bottom, e);
+                    if (crossing < 0.0 && last > 0.0 && e <= 0.0) {
+                        crossing = u;
+                        // level with the world at mid-stroke: the arm and its feathers flat
+                        Check.that(Math.abs(dot(arm, up)) < 0.03 && Math.abs(dot(back, up)) < Math.sin(Math.toRadians(SemiFlight.TWIST + 1.0)),
+                            "level at mid-stroke, at lean " + lean + ": " + dot(arm, up) + ", " + dot(back, up));
+                    }
+                    last = e;
+                }
+                Check.that(top >= 30.0 && bottom <= -25.0, "a full stroke up and down at pace " + pace + ": " + top + " to " + bottom);
+                Check.that(crossing > 0.0 && crossing < SemiFlight.DOWNSTROKE, "the downstroke passes level");
+            }
+        }
+        // the left arm is the right's mirror
+        SemiFlight.wing(90.0, 0.3, 1.0, a);
+        double[] r = turned(a, new double[] {0.0, 1.0, 0.0});
+        double[] left = turned(new double[] {a[0], -a[1], -a[2]}, new double[] {0.0, 1.0, 0.0});
+        Check.near(left[0], -r[0], 1.0E-9, "the left wing mirrors the right");
+        Check.near(left[1], r[1], 1.0E-9, "the left wing beats with the right");
+        // the beat quickens with the speed: deep and slower hanging, shallow and fast at full speed
+        Check.that(SemiFlight.beatTicks(0.0) >= 12.0 && SemiFlight.beatTicks(SemiFlight.SPRINT) <= 7.0
+            && SemiFlight.beatTicks(SemiFlight.FASTEST) == SemiFlight.beatTicks(SemiFlight.SPRINT), "hanging slower, fast at a sprint");
+        for (double v = 0.0; v < SemiFlight.FASTEST; v += 0.05) {
+            Check.that(SemiFlight.beatTicks(v + 0.05) <= SemiFlight.beatTicks(v) + 1.0E-9, "never slower as it goes faster: " + v);
+        }
+        Check.that(SemiFlight.DOWNSTROKE < 0.5, "the downstroke quicker than the upstroke");
+        String flight = Files.readString(SRC.resolve("client/phoenix/PhoenixFlight.java"));
+        Check.that(flight.contains("SemiFlight.wing(lean, beat, pace, this.arm)") && flight.contains("\"rightArm\".equals(modelName)")
+            && flight.contains("\"leftArm\".equals(modelName)"), "the arms posed every frame by the wingbeat, for the lean at that moment");
+        Check.that(flight.contains("l[5] += 1.0 / SemiFlight.beatTicks(speed);"), "the beat carried on tick by tick: a change of speed never jumps it");
+        Check.that(flight.contains("phase == PhoenixRules.FULL || phase == PhoenixRules.FULL_IN") && flight.contains("!steered(e.phase)"),
+            "the full phoenix flies on the half form's flight");
+        String fx = Files.readString(SRC.resolve("client/phoenix/PhoenixFx.java"));
+        Check.that(fx.contains("m_252977_((float) -PhoenixFlight.leanOf(player.m_19879_(), partial))"),
+            "the tails turned back against the lean, streaming behind the flight");
     }
 }

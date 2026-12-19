@@ -33,7 +33,7 @@ import javax.imageio.ImageIO;
  * dresses it in the player's own, or the pack's placeholder without one. A ground with a block grid and a player-sized figure give the
  * scale.
  *
- * <p>java AlloPreview BAKE_DIR OUT.png [--size=WxH] [--skin=PNG] [--slim] shot ...; a shot
+ * <p>java AlloPreview BAKE_DIR OUT.png [--size=WxH] [--skin=PNG] [--slim] [--look=DEG] shot ...; a shot
  * {@code model:clip:seconds:camYaw:camPitch:dist[:targetY[:targetZ]]} (model hybrid, beast or shift; clip an AlloForm clip name, "walk"
  * and "run" played as the gait, the loops held; on shift, a change's or the ultimate's clip name). {@code --beats=model:clip:bone,bone}:
  * each bone's place every tick of the clip (blocks, the form facing +z).
@@ -45,6 +45,8 @@ public final class AlloPreview {
     static boolean slim;
     static DragonPose lastPose;
     static DragonModel lastModel;
+    /** {@code --look=DEG}: the user's look below level (the game's pitch), turning the neck and skull as the game does. */
+    static float look;
 
     public static void main(String[] args) throws Exception {
         String dir = args[0];
@@ -62,6 +64,8 @@ public final class AlloPreview {
                 slim = true;
             } else if (args[i].startsWith("--skin=")) {
                 skin = ImageIO.read(new File(args[i].substring(7)));
+            } else if (args[i].startsWith("--look=")) {
+                look = Float.parseFloat(args[i].substring(7));
             } else if (args[i].startsWith("--size=")) {
                 String[] wh = args[i].substring(7).split("x");
                 DragonPreview.W = Integer.parseInt(wh[0]);
@@ -104,6 +108,7 @@ public final class AlloPreview {
             return pose;
         }
         AlloForm.Motion mo = new AlloForm.Motion();
+        mo.look = look;
         int id = Arrays.asList(AlloForm.CLIPS).indexOf(clip);
         if (id == AlloForm.WALK || id == AlloForm.RUN) {
             mo.gaits[0] = 0.0F;

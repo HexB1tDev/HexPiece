@@ -251,7 +251,7 @@ public final class AlloForm {
         public int hold = -1;
         public float holdTicks;
         public float holdWeight;
-        /** Where its user looks against the body: down (the game's pitch) and to the left of its facing (degrees). */
+        /** Where its user looks against the body: down (the game's pitch) and to the right of its facing (degrees). */
         public float look;
         public float turn;
     }
@@ -336,15 +336,17 @@ public final class AlloForm {
         float free = 1.0F - 0.75F * Math.max(0.0F, Math.min(1.0F, Math.max(mo.actionWeight, mo.holdWeight)));
         float down = Math.max(-30.0F, Math.min(35.0F, mo.look)) * free;
         float side = Math.max(-50.0F, Math.min(50.0F, mo.turn)) * free;
+        // the forms face -z in their models (as Blockbench builds them): a look down (a positive pitch) turns the snout down about -x,
+        // a look to the right (a positive turn) about -y
         int neck = m.bone("neck");
         int skull = m.bone("skull");
         if (neck >= 0) {
-            pose.bend(neck, side * 0.45F, 0.0F, 1.0F, 0.0F);
-            pose.bend(neck, down * 0.35F, 1.0F, 0.0F, 0.0F);
+            pose.bend(neck, -side * 0.45F, 0.0F, 1.0F, 0.0F);
+            pose.bend(neck, -down * 0.35F, 1.0F, 0.0F, 0.0F);
         }
         if (skull >= 0) {
-            pose.bend(skull, side * 0.4F, 0.0F, 1.0F, 0.0F);
-            pose.bend(skull, down * 0.45F, 1.0F, 0.0F, 0.0F);
+            pose.bend(skull, -side * 0.4F, 0.0F, 1.0F, 0.0F);
+            pose.bend(skull, -down * 0.45F, 1.0F, 0.0F, 0.0F);
         }
         pose.solve();
     }

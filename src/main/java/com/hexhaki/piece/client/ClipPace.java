@@ -74,6 +74,11 @@ public final class ClipPace implements IAnimation {
         return 0.0;
     }
 
+    /** The animation a pace wraps ({@code playing} itself when it is no pace). */
+    public static IAnimation inner(IAnimation playing) {
+        return playing instanceof ClipPace paced ? paced.clip : playing;
+    }
+
     /** The clip moved on to the tick its pace shows at {@code shown} (never back). */
     private void reach(double shown) {
         int whole = (int) Math.floor(shown);

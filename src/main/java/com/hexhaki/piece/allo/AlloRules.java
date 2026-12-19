@@ -15,14 +15,16 @@ package com.hexhaki.piece.allo;
  * (server/AlloServer, AlloMoves), the clients (client/allo) and the tests. Distances in blocks, times in ticks. The clips and the
  * moments they strike on are allo/AlloForm's (the pack's cue sheet).
  * <p>
- * Z Ancient Transformation (the human into the hybrid and back; from the beast, straight back to the human). Passive, Apex Predator:
+ * Z Ancient Transformation: a tap turns the human into the hybrid and either form back into the human; Z held drops the human or the
+ * hybrid into the full beast (Awakening: Ancient Beast, the last power the fruit unlocks) and, held in the beast, rises back into the
+ * hybrid. Passive, Apex Predator:
  * landed blows build ferocity (speed, footing against knockback, the bite's and the claws' damage); misses and time apart drain it.
  * The attack button: four bites in a row. X Predator's Grasp (seize, carry while held, shake, throw where the user looks, or slam when
  * looking down; the beast's a massive bite and a slam), C Cretaceous Whiplash (a full turn of the tail that sweeps foes off their feet,
  * C again an upward strike that launches them; the beast's two turns), V Tyrant's Roar (held, inhaled and charged; let go, a roar
  * down a cone that staggers, throws back, turns aside projectiles and, charged full, breaks a guard; the beast's all round, shaking the
  * ground), B X Calibur (a dash, two diagonal claws round the foe and a crossed blow from above; the beast's a stampede that carries
- * what it catches and tosses it), N Ancient Beast (the hybrid into the full beast and back), M Extinction Event (the ultimate: a hunt,
+ * what it catches and tosses it), M Extinction Event (the ultimate: a hunt,
  * a charge that can be dodged, and if it lands, a savage assault, the beast's rampage and the extinction from the sky).
  */
 public final class AlloRules {
@@ -79,22 +81,30 @@ public final class AlloRules {
 
     // ------------------------------------------------------------------------------------------------------ the form keys
 
-    /** What Z or N does: nothing, into the hybrid, into the beast, back to the hybrid, back to the human. */
+    /**
+     * What Z does: nothing, into the hybrid, into the beast (from the hybrid), back to the hybrid, back to the human, the beast not yet
+     * unlocked, and from the human through the hybrid on into the beast.
+     */
     public static final int STAY = 0;
     public static final int TO_HYBRID = 1;
     public static final int TO_BEAST = 2;
     public static final int BACK_TO_HYBRID = 3;
     public static final int TO_HUMAN = 4;
+    public static final int LOCKED = 5;
+    public static final int THROUGH_TO_BEAST = 6;
+    /** How long Z is held (ticks) before it is a hold: the Ancient Beast; let go sooner, a tap. */
+    public static final int Z_HOLD = 12;
 
     /**
-     * Z ({@code beastKey} false) or N in {@code phase}: Z turns the human into the hybrid and the hybrid or the beast back into the
-     * human; N turns the hybrid into the beast (once unlocked: {@code beastOpen}) and the beast back into the hybrid. Never in the middle
-     * of a change or the ultimate.
+     * Z in {@code phase}, tapped or ({@code held}) held: a tap turns the human into the hybrid and the hybrid or the beast back into the
+     * human; held, the human or the hybrid grows into the beast (the human through the hybrid's change first) once it is unlocked
+     * ({@code beastOpen}), and the beast sinks back into the hybrid. Never in the middle of a change or the ultimate.
      */
-    public static int form(int phase, boolean beastKey, boolean beastOpen) {
-        if (beastKey) {
+    public static int form(int phase, boolean held, boolean beastOpen) {
+        if (held) {
             return switch (phase) {
-                case AlloForm.HYBRID -> beastOpen ? TO_BEAST : STAY;
+                case AlloForm.HUMAN -> beastOpen ? THROUGH_TO_BEAST : LOCKED;
+                case AlloForm.HYBRID -> beastOpen ? TO_BEAST : LOCKED;
                 case AlloForm.BEAST -> BACK_TO_HYBRID;
                 default -> STAY;
             };

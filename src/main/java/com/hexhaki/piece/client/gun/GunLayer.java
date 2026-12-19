@@ -166,13 +166,26 @@ public final class GunLayer extends PlayerItemInHandLayer<AbstractClientPlayer, 
     static void quad(VertexConsumer out, Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1, float x2, float y2,
                      float z2, float x3, float y3, float z3, int near, int far, float alpha) {
         float[][] p = {{x0, y0, z0}, {x1, y1, z1}, {x2, y2, z2}, {x3, y3, z3}};
+        double[] xyz = new double[12];
+        int[] argb = new int[4];
         for (int pass = 0; pass < 2; pass++) {
             for (int k = 0; k < 4; k++) {
                 int v = pass == 0 ? k : 3 - k;
                 int c = v < 2 ? near : far;
                 float a = alpha * (v < 2 ? 0.95F : 0.0F);
-                out.m_252986_(m, p[v][0], p[v][1], p[v][2]).m_85950_(((c >> 16) & 255) / 255.0F, ((c >> 8) & 255) / 255.0F,
-                    (c & 255) / 255.0F, a).m_5752_();
+                xyz[k * 3] = p[v][0];
+                xyz[k * 3 + 1] = p[v][1];
+                xyz[k * 3 + 2] = p[v][2];
+                argb[k] = Math.round(Math.max(0.0F, Math.min(1.0F, a)) * 255.0F) << 24 | (c & 0xFFFFFF);
+            }
+            // a see-through flash is kept for the one sorted effect pass, after the water (client/fx/Glow)
+            if (com.hexhaki.piece.client.fx.Glow.take(m, xyz, argb)) {
+                continue;
+            }
+            for (int k = 0; k < 4; k++) {
+                int c = argb[k];
+                out.m_252986_(m, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2]).m_85950_(((c >> 16) & 255) / 255.0F,
+                    ((c >> 8) & 255) / 255.0F, (c & 255) / 255.0F, ((c >>> 24) & 255) / 255.0F).m_5752_();
             }
         }
     }

@@ -98,8 +98,10 @@ public class WildRenderer<T extends PathfinderMob & GeoAnimatable & WildBrain.Bo
     static final float[][] HALO_COLOUR = {{0.9F, 1.0F, 0.95F}, {0.55F, 0.95F, 0.86F}, {0.35F, 0.86F, 0.79F}, {0.3F, 0.8F, 0.75F}};
 
     /**
-     * A lantern's light seen through the water: a soft disc of its teal light facing the eye, round the glowing parts just drawn (their
-     * centre as the frame's own space has it, Geo.lit), a little toward the eye so the lantern does not cut it; full at night.
+     * A lantern's light in the water: a soft disc of its teal light facing the eye, round the glowing parts just drawn (their centre as
+     * the frame's own space has it, Geo.lit), a little toward the eye so the lantern does not cut it; full at night, fading with
+     * distance. Its see-through quads go to the one sorted effect pass after the water (client/fx/Glow): drawn here, with the entities
+     * and ahead of the water, the disc's depth left the water undrawn wherever it overlapped it, the sea bed showing through.
      */
     void halo(MultiBufferSource buffers, boolean day) {
         float cx = this.geo.sx / this.geo.lit;
@@ -118,23 +120,46 @@ public class WildRenderer<T extends PathfinderMob & GeoAnimatable & WildBrain.Bo
         cx -= cx * toward;
         cy -= cy * toward;
         cz -= cz * toward;
-        VertexConsumer out = buffers.m_6299_(RenderType.m_269166_());
+        if (k <= 0.01F) {
+            return;
+        }
+        VertexConsumer out = null;
+        double[] xyz = new double[12];
+        int[] argb = new int[4];
         for (int ring = 0; ring + 1 < HALO_RADII.length; ring++) {
             for (int i = 0; i < HALO_SIDES; i++) {
                 double a0 = Math.PI * 2.0 * i / HALO_SIDES;
                 double a1 = Math.PI * 2.0 * (i + 1) / HALO_SIDES;
-                this.haloPoint(out, cx, cy, cz, a0, ring, k);
-                this.haloPoint(out, cx, cy, cz, a0, ring + 1, k);
-                this.haloPoint(out, cx, cy, cz, a1, ring + 1, k);
-                this.haloPoint(out, cx, cy, cz, a1, ring, k);
+                haloPoint(xyz, argb, 0, cx, cy, cz, a0, ring, k);
+                haloPoint(xyz, argb, 1, cx, cy, cz, a0, ring + 1, k);
+                haloPoint(xyz, argb, 2, cx, cy, cz, a1, ring + 1, k);
+                haloPoint(xyz, argb, 3, cx, cy, cz, a1, ring, k);
+                if (com.hexhaki.piece.client.fx.Glow.take(VIEW, xyz, argb)) {
+                    continue;
+                }
+                if (out == null) {
+                    out = buffers.m_6299_(RenderType.m_269166_());
+                }
+                for (int c = 0; c < 4; c++) {
+                    int col = argb[c];
+                    out.m_5483_(xyz[c * 3], xyz[c * 3 + 1], xyz[c * 3 + 2]).m_85950_(((col >> 16) & 255) / 255.0F, ((col >> 8) & 255) / 255.0F,
+                        (col & 255) / 255.0F, ((col >>> 24) & 255) / 255.0F).m_5752_();
+                }
             }
         }
     }
 
-    void haloPoint(VertexConsumer out, float cx, float cy, float cz, double angle, int ring, float k) {
+    /** The frame's own space (the halo's corners are already in it). */
+    static final Matrix4f VIEW = new Matrix4f();
+
+    static void haloPoint(double[] xyz, int[] argb, int corner, float cx, float cy, float cz, double angle, int ring, float k) {
         float r = HALO_RADII[ring];
         float[] c = HALO_COLOUR[ring];
-        out.m_5483_(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r, cz).m_85950_(c[0], c[1], c[2], HALO_ALPHA[ring] * k).m_5752_();
+        xyz[corner * 3] = cx + Math.cos(angle) * r;
+        xyz[corner * 3 + 1] = cy + Math.sin(angle) * r;
+        xyz[corner * 3 + 2] = cz;
+        int a = Math.round(Math.max(0.0F, Math.min(1.0F, HALO_ALPHA[ring] * k)) * 255.0F);
+        argb[corner] = a << 24 | Math.round(c[0] * 255.0F) << 16 | Math.round(c[1] * 255.0F) << 8 | Math.round(c[2] * 255.0F);
     }
 
     static double wrap(double degrees) {

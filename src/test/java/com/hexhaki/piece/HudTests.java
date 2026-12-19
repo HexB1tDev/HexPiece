@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece;
 
+import com.hexhaki.piece.ironfist.GalaxyClock;
 import com.hexhaki.piece.ironfist.GalaxyKeys;
 import com.hexhaki.piece.ironfist.IronMove;
 import com.hexhaki.piece.ui.AbilityHudView;
@@ -1453,6 +1454,7 @@ public final class HudTests {
         Check.that(com.hexhaki.piece.ironfist.IronMove.INF_END < com.hexhaki.piece.ironfist.IronMove.INF_FINISH
             && com.hexhaki.piece.ironfist.IronMove.INF_FINISH < com.hexhaki.piece.ironfist.IronMove.INF_TICKS, "the barrage, then the last punch");
         galaxyImpact();
+        galaxyClock();
     }
 
     /**
@@ -1541,6 +1543,78 @@ public final class HudTests {
         Check.that(com.hexhaki.piece.server.IronFist.GALAXY > com.hexhaki.piece.server.IronFist.N_KEY
             && com.hexhaki.piece.server.IronFist.GALAXY + IronMove.IMPACT_KEYS < com.hexhaki.piece.server.IronFist.GALAXY_HIT
             && com.hexhaki.piece.server.IronFist.GALAXY_HIT + IronMove.IMPACT_KEYS < 128, "the keys' codes apart, each in a byte");
+    }
+
+    /** 6.7.0: Galaxy Impact's clip and effects follow the live move's phases and never lead them. */
+    static void galaxyClock() {
+        double nan = Double.NaN;
+        double prev = -1.0;
+        for (double t = 0.0; t <= IronMove.IMPACT_KEYS_MOST; t += 0.25) {
+            double at = GalaxyClock.track(t, nan, nan, 0.0, 0.0);
+            Check.that(at >= prev, "the track only runs forward while the keys run (" + t + ")");
+            Check.that(at < GalaxyClock.GATHER, "the stars are not poured into the fist before the run ends (" + t + ")");
+            prev = at;
+        }
+        Check.near(GalaxyClock.track(IronMove.IMPACT_JUMP, nan, nan, 0, 0), GalaxyClock.LOOK, 1e-9, "the leap starts with the jump");
+        Check.near(GalaxyClock.track(IronMove.IMPACT_TOP, nan, nan, 0, 0), GalaxyClock.LEAP, 1e-9, "the leap ends at the top");
+        Check.near(GalaxyClock.track(IronMove.IMPACT_KEYS_FROM, nan, nan, 0, 0), GalaxyClock.OPEN, 1e-9,
+            "the galaxy has opened when the keys come up");
+        double[][] runs = {{1.0, 10, 120.0, 70.0}, {0.4, 3, 90.0, 70.0}, {0.15, 0, IronMove.IMPACT_KEYS_MOST, 4.0}, {1.0, 10, 70.0, 0.0}};
+        for (double[] run : runs) {
+            double power = run[0];
+            int hits = (int) run[1];
+            double release = run[2];
+            double drop = run[3];
+            double punch = release + IronMove.impactWindup(power);
+            String name = " (power " + power + ", run ending at " + release + ")";
+            prev = -1.0;
+            for (double t = 0.0; t < punch + 200.0; t += 0.25) {
+                double at = GalaxyClock.track(t, release, t < punch ? nan : punch, power, drop);
+                Check.that(at >= prev - 1e-9 && at <= GalaxyClock.END, "the track only runs forward" + name + " at " + t);
+                if (t < punch) {
+                    Check.that(at < GalaxyClock.FIRE, "nothing past the wind-up before the punch" + name);
+                }
+                prev = at;
+            }
+            double late = punch + 400.0;
+            Check.that(GalaxyClock.track(punch + 60.0, release, nan, power, drop) < GalaxyClock.FIRE
+                && GalaxyClock.track(late, release, nan, power, drop) == GalaxyClock.FIRE - GalaxyClock.HOLD,
+                "a punch not yet confirmed holds the wind-up just short of it" + name);
+            Check.near(GalaxyClock.track(punch, release, punch, power, drop), GalaxyClock.FIRE, 1e-9, "the punch is thrown with the server's" + name);
+            double land = IronMove.impactLanding(drop);
+            Check.near(GalaxyClock.track(punch + land, release, punch, power, drop), GalaxyClock.HIT, 1e-9,
+                "the beam reaches the ground with the force" + name);
+            double hang = Math.max(IronMove.impactHang(power), land + 4.0);
+            Check.near(GalaxyClock.track(punch + hang, release, punch, power, drop), GalaxyClock.FALL, 1e-9,
+                "the way down starts with the move's" + name);
+            Check.near(GalaxyClock.track(punch + hang + IronMove.IMPACT_DOWN, release, punch, power, drop), GalaxyClock.LAND, 1e-9,
+                "the body lands with the move" + name);
+            Check.that(GalaxyClock.track(punch + hang + IronMove.IMPACT_DOWN + GalaxyClock.SETTLE - 0.5, release, punch, power, drop) < GalaxyClock.END
+                && GalaxyClock.track(punch + hang + IronMove.IMPACT_DOWN + GalaxyClock.SETTLE, release, punch, power, drop) == GalaxyClock.END,
+                "the recovery ends after the move" + name);
+            Check.that(punch + hang + IronMove.IMPACT_DOWN <= release + IronMove.impactAfter(power) + land + 4.0,
+                "the shown landing is no later than the move's own, past a slow beam" + name);
+            double held = GalaxyClock.charge(release, release, hits);
+            Check.that(held == GalaxyClock.charge(release + 50.0, release, hits) && held == GalaxyClock.charge(late, release, hits),
+                "the earned charge is kept through the gathering, the punch and the burst" + name);
+            Check.near(held, IronMove.impactCharge(release, hits), 1e-12, "the galaxy is the size the move earned" + name);
+        }
+        Check.near(GalaxyClock.charge(IronMove.IMPACT_KEYS_MOST, IronMove.IMPACT_KEYS_MOST, IronMove.IMPACT_KEYS), 1.0, 1e-12,
+            "a full run draws the galaxy at full size");
+        Check.that(GalaxyClock.charge(IronMove.IMPACT_KEYS_FROM + 10, nan, 3) < GalaxyClock.charge(IronMove.IMPACT_KEYS_FROM + 10, nan, 4),
+            "each accepted key feeds the galaxy");
+        Check.that(GalaxyClock.ease(0.2, 0.6, 0.0) == 0.2 && GalaxyClock.ease(0.2, 0.6, 1.0) > 0.2 && GalaxyClock.ease(0.2, 0.6, 1.0) < 0.6
+            && Math.abs(GalaxyClock.ease(0.2, 0.6, 30.0) - 0.6) < 1e-3 && GalaxyClock.ease(0.6, 0.6, 5.0) == 0.6
+            && GalaxyClock.ease(0.2, 0.6, -4.0) == 0.2, "a gain is shown smoothly and settles on the charge");
+        double shown = 0.0;
+        for (int i = 0; i < 60; i++) {
+            double next = GalaxyClock.ease(shown, 0.85, 1.0 / 3.0);
+            Check.that(next >= shown && next <= 0.85, "the shown charge never overshoots");
+            shown = next;
+        }
+        Check.that(GalaxyClock.pulse(0.0) == 1.0 && GalaxyClock.pulse(GalaxyClock.PULSE / 2) == 0.5 && GalaxyClock.pulse(GalaxyClock.PULSE) == 0.0
+            && GalaxyClock.pulse(100.0) == 0.0 && GalaxyClock.pulse(Double.NaN) == 0.0 && GalaxyClock.pulse(-1.0) == 0.0,
+            "a key's pulse is short, and none without a key");
     }
 
     /** 3.5.8: the owner's impact frame: plays once, its veil falls with the white flash and lifts, it fits the screen. */

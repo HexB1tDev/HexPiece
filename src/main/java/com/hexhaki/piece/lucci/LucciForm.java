@@ -296,7 +296,7 @@ public final class LucciForm {
         /** The awakened form's gallop transition (run_start or run_stop; -1 none) played whole over the gait, and how far into it. */
         public int transition = -1;
         public float transitionTicks;
-        /** Where its user looks against the body: down (the game's pitch) and to the left of its facing (degrees). */
+        /** Where its user looks against the body: down (the game's pitch) and to the right of its facing (degrees). */
         public float look;
         public float turn;
     }
@@ -401,12 +401,14 @@ public final class LucciForm {
         float free = 1.0F - 0.75F * Math.max(0.0F, Math.min(1.0F, Math.max(mo.actionWeight, mo.holdWeight)));
         float down = Math.max(-30.0F, Math.min(35.0F, mo.look)) * free;
         float side = Math.max(-55.0F, Math.min(55.0F, mo.turn)) * free;
+        // the forms face -z in their models (as Blockbench builds them): a look down (a positive pitch) turns the face down about -x,
+        // a look to the right (a positive turn) about -y
         int neck = m.bone("neck");
         int head = m.bone("head");
-        pose.bend(neck, side * 0.4F, 0.0F, 1.0F, 0.0F);
-        pose.bend(neck, down * 0.35F, 1.0F, 0.0F, 0.0F);
-        pose.bend(head, side * 0.45F, 0.0F, 1.0F, 0.0F);
-        pose.bend(head, down * 0.5F, 1.0F, 0.0F, 0.0F);
+        pose.bend(neck, -side * 0.4F, 0.0F, 1.0F, 0.0F);
+        pose.bend(neck, -down * 0.35F, 1.0F, 0.0F, 0.0F);
+        pose.bend(head, -side * 0.45F, 0.0F, 1.0F, 0.0F);
+        pose.bend(head, -down * 0.5F, 1.0F, 0.0F, 0.0F);
         pose.solve();
     }
 

@@ -1057,7 +1057,7 @@ public final class IronFist {
         s.impactSeed = ++seeds;
         long begun = now;
         Vec3 feet = player.m_20182_();
-        animate(player, "style_brawler_impact");
+        // no clip is sent: every client plays the move's body from its phases (client/ironfist/GalaxyStage)
         fx(player, IMPACT, s.impactSeed, feet, flat(player), 1, 0, 0, longest);
         safeFall(player, s, now + longest + 60);
         fly(player, s, true);
@@ -1146,7 +1146,6 @@ public final class IronFist {
         s.busyUntil = now + after + 4;
         safeFall(player, s, now + after + 60);
         boolean perfect = power >= 1.0;
-        animate(player, perfect ? "style_brawler_impact_punch" : "style_brawler_impact_snap");
         Vec3 fist = fist(player, 0.2).m_82520_(0, 0.5, 0);
         fx(player, IMPACT, s.impactSeed, fist, Vec3.f_82478_, 3, power, IronMove.impactDome(power), after);
         sound(player, fist, perfect ? IronSounds.CHARGE : IronSounds.IRON, perfect ? 2.0F : 1.2F, perfect ? 0.5F : 0.9F);

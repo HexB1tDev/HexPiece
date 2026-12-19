@@ -9,7 +9,7 @@
 """The Ryu Ryu no Mi, Model: Allosaurus: HexB1tDev's files packed for the game.
 
 The forms come from HexB1tDev's Allosaurus pack (input/ryu/HexPiece-Allosaurus-v31.zip, kept unaltered): three Blockbench 4.10
-Bedrock projects (their keyframes kept as Blockbench shows them: displayed) sharing one embedded 1024 x 1024 texture (Blockbench/Allosaurus-Hybrid, Allosaurus-Beast and
+Bedrock projects (their keyframes read in the sense their own exports prove) sharing one embedded 1024 x 1024 texture (Blockbench/Allosaurus-Hybrid, Allosaurus-Beast and
 Allosaurus-Transformations: the hybrid, the full beast and the changes between the forms, the latter holding the player stand-in (p_),
 the hybrid (h_) and the beast (b_) at once, each clip scaling the bodies in and out at their roots). Out of them come the model files
 dragon/DragonModel reads, one atlas and the paths of the moves that travel:
@@ -49,23 +49,16 @@ PATHS = (("hybrid", "b_x_calibur", "root"), ("shift", "m_extinction", "scene"), 
 
 
 def pack_files():
-    """{"hybrid", "beast", "shift": project}."""
+    """{"hybrid", "beast", "shift": project}, each read in the sense its own game export proves (lucci_bake.export_signs: these
+    Blockbench 4.10 projects store every key turned over against their Bedrock exports, as the Leopard pack's do)."""
     out = {}
     with zipfile.ZipFile(PACK) as z:
-        for key, name in (("hybrid", "Allosaurus-Hybrid"), ("beast", "Allosaurus-Beast"), ("shift", "Allosaurus-Transformations")):
-            out[key] = displayed(lb.project(z.read("Blockbench/" + name + ".bbmodel").decode("utf-8")))
+        for key, name, export in (("hybrid", "Allosaurus-Hybrid", "allo_hybrid"), ("beast", "Allosaurus-Beast", "allo_beast"),
+                                  ("shift", "Allosaurus-Transformations", "allo_shift")):
+            out[key] = lb.project(z.read("Blockbench/" + name + ".bbmodel").decode("utf-8"))
+            exported = json.loads(z.read("assets/hexpiece/animations/" + export + ".animation.json").decode("utf-8"))
+            out[key][lb.SIGNS] = lb.export_signs(out[key], exported["animations"], name)
     return out
-
-
-def displayed(project):
-    """A project marked as keeping its clips' values as Blockbench shows them. These Blockbench 4.10 projects store every keyframe as
-    it is displayed (their own Bedrock exports, assets/hexpiece/animations in the pack, hold each rotation's x and y and each position's
-    x turned over: a thigh_r of 24.86 degrees on x in the project is -24.86 in the export), where the Leopard's Blockbench 4 projects
-    keep the exported sense; az.clip_signs reads the sense off the format's major version."""
-    copy = dict(project)
-    copy["meta"] = dict(project.get("meta", {}))
-    copy["meta"]["format_version"] = "5.0"
-    return copy
 
 
 def short(animation):
@@ -169,7 +162,7 @@ def track(project, clip, bone):
     by_uuid = {b["uuid"]: i for i, b in enumerate(bones)}
     rest_t = rests(bones)
     bi = [b["name"] for b in bones].index(bone)
-    sx, sy = az.clip_signs(project)
+    sx, sy = lb.clip_signs(project)
     animations = {short(a): a for a in project["animations"]}
     sampled = []
     for name in (clip, clip + TRAVEL):

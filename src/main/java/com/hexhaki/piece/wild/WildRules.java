@@ -144,13 +144,18 @@ public final class WildRules {
     }
 
     /**
-     * How strong a lantern's glow shows: full in the dark of night, a little by day; and as a light seen from afar, softer up close
-     * than at a distance where it is all one sees of the body.
+     * How strong a lantern's glow shows: full in the dark of night, a little by day; a touch softer right up close, and fading out
+     * from {@link #GLOW_FADE} blocks off to nothing at {@link #GLOW_GONE}: a light in the deep, not a beacon across the sea.
      */
     public static double glowStrength(boolean day, double distance) {
         double base = day ? 0.3 : 1.0;
-        return base * (0.55 + 0.45 * Math.min(1.0, distance / 32.0));
+        double near = 0.7 + 0.3 * Math.min(1.0, distance / 12.0);
+        double far = Math.max(0.0, Math.min(1.0, (GLOW_GONE - distance) / (GLOW_GONE - GLOW_FADE)));
+        return base * near * far;
     }
+
+    public static final double GLOW_FADE = 16.0;
+    public static final double GLOW_GONE = 36.0;
 
     /** {@code degrees} brought within -180 to 180. */
     public static double wrap(double degrees) {

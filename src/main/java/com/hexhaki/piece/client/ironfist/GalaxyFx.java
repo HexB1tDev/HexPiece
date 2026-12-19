@@ -11,11 +11,7 @@
 package com.hexhaki.piece.client.ironfist;
 
 import com.hexhaki.piece.client.ui.GuiCanvas;
-import com.hexhaki.piece.dragon.FireMesh;
-import com.hexhaki.piece.gura.GuraArt;
-import com.hexhaki.piece.ironfist.GalaxyArt;
 import com.hexhaki.piece.ironfist.GalaxyKeys;
-import com.hexhaki.piece.ironfist.IronArt;
 import com.hexhaki.piece.ironfist.IronMove;
 import com.hexhaki.piece.ironfist.IronSounds;
 import com.hexhaki.piece.network.C2SStyleAction;
@@ -40,14 +36,15 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * Galaxy Impact as every client sees it, and its cutscene on the user's own screen (server/IronFist sends its phases as S2CUoFx kind
- * IronFist.IMPACT; client/ironfist/IronFx hands them here and draws through {@link #draw}).
- * <p>The cutscene, all in the third person: a close-up in front of the face as the user raises the fist before it and looks at it while it
- * starts to glow, slowly pushed in; then, pulled back and down with the body, a low shot in front of the crouch, the leap filmed from the ground as the body shoots fist first {@link IronMove#IMPACT_HEIGHT} blocks into the sky,
+ * IronFist.IMPACT; client/ironfist/IronFx hands them here). The body's pose and every effect of the move (the galaxy, the stars poured
+ * into the fist, the beam, the burst of stardust, the dust of the leap and the landing) are {@link GalaxyStage}'s, played from these runs.
+ * <p>The cutscene, all in the third person: a close-up in front of the face as the user raises the fist before it and looks at it,
+ * slowly pushed in; then, pulled back and down with the body, a low shot in front of the crouch, the leap filmed from the ground as the body shoots fist first {@link IronMove#IMPACT_HEIGHT} blocks into the sky,
  * the galaxy opening overhead seen from below the raised fist, then a shot from below and behind, the galaxy filling the sky over the
  * body, while the keys run ({@link GalaxyKeys}, drawn by {@link GalaxyKeysView}): ten arrows, the arrow keys or W, A, S and D, each to be
  * pressed in time. Every hit pours the galaxy into the fist; the faster the keys, the sooner the punch. A perfect run plays the whole
  * cinematic: a push in low on the raised fist as the galaxy is poured into it, the punch straight down at the world below, the camera
- * following the force down to the ground, a wide shot of the dome, and back to
+ * following the force down to the ground, a wide shot of the burst, and back to
  * the player's own camera for the way down. A wrong key or a slow one throws the punch at once: weaker and smaller, filmed from the
  * player's own camera.
  * <p>Every shot is kept clear of blocks (client/dragon/DragonCamera.clip) and blended into the next where it would otherwise jump; the
@@ -72,6 +69,9 @@ public final class GalaxyFx {
         double dome = IronMove.IMPACT_DOME;
         int hits;
         long lastHit = -1;
+        /** Its body and effects (GalaxyStage), and whether they were tried (made once, never again once ended). */
+        GalaxyStage.Show show;
+        boolean tried;
 
         Run(int user, long born, int seed, Vec3 feet, Vec3 facing, int longest) {
             this.user = user;
@@ -130,7 +130,10 @@ public final class GalaxyFx {
         Run run = RUNS.get(user);
         switch (phase) {
             case 1 -> {
-                RUNS.put(user, new Run(user, now, m.id(), at, IronFx.unit(new Vec3(a.f_82479_, 0, a.f_82481_)), m.ticks()));
+                Run before = RUNS.put(user, new Run(user, now, m.id(), at, IronFx.unit(new Vec3(a.f_82479_, 0, a.f_82481_)), m.ticks()));
+                if (before != null) {
+                    GalaxyStage.end(before);
+                }
                 if (self) {
                     keys = null;
                     sent = false;
@@ -174,6 +177,10 @@ public final class GalaxyFx {
                 }
             }
             default -> {
+                // cut short: the visual ends where it is (no punch, no burst)
+                if (run != null) {
+                    GalaxyStage.end(run);
+                }
                 RUNS.remove(user);
                 if (self) {
                     keys = null;
@@ -200,7 +207,13 @@ public final class GalaxyFx {
                 release(own, now);
             }
         }
-        RUNS.values().removeIf(r -> now > (r.punch >= 0 ? r.punch + 200 : r.born + r.longest + 40) || level.m_6815_(r.user) == null);
+        RUNS.values().removeIf(r -> {
+            boolean gone = now > (r.punch >= 0 ? r.punch + 200 : r.born + r.longest + 40) || level.m_6815_(r.user) == null;
+            if (gone) {
+                GalaxyStage.end(r);
+            }
+            return gone;
+        });
         cinema(minecraft);
     }
 
@@ -304,6 +317,8 @@ public final class GalaxyFx {
     static final double OPEN_PUSH = 0.5;
     static final double OPEN_AIM = 1.45;
     static final double OPEN_SIDE = 0.14;
+    /** How far the close-up's aim is drawn toward the fist as the body raises it (GalaxyStage.fist), keeping it in the frame. */
+    static final double OPEN_FIST = 0.45;
     /** The pull back from the close-up into the crouch's shot as the body drops (ticks). */
     static final double OPEN_BLEND = 5.0;
     /** How far out the crane swings on its way round under the body from the opening shot to the keys'. */
@@ -374,6 +389,10 @@ public final class GalaxyFx {
         Vec3 right = new Vec3(-f.f_82481_, 0, f.f_82479_);
         double out = OPEN_OUT - OPEN_PUSH * smooth(t / IronMove.IMPACT_LOOK);
         Vec3 aim = body.m_82549_(right.m_82490_(OPEN_SIDE)).m_82549_(f.m_82490_(0.15)).m_82520_(0, OPEN_AIM, 0);
+        Vec3 fist = GalaxyStage.fist(r);
+        if (fist != null) {
+            aim = lerp(aim, fist, OPEN_FIST);
+        }
         Vec3 way = f.m_82490_(Math.cos(OPEN_TURN)).m_82549_(right.m_82490_(-Math.sin(OPEN_TURN)));
         return new Vec3[] {aim.m_82549_(way.m_82490_(out)).m_82520_(0, -0.08, 0), aim};
     }
@@ -627,131 +646,16 @@ public final class GalaxyFx {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------------ the drawing
+    // ------------------------------------------------------------------------------------------------------ the runs
 
     static boolean empty() {
         return RUNS.isEmpty();
     }
 
-    private static final GalaxyArt.Beat BEAT = new GalaxyArt.Beat();
-
-    static GalaxyArt.Beat beat(Run r, double now) {
-        GalaxyArt.Beat b = BEAT;
-        b.t = now - r.born;
-        b.release = r.release < 0 ? Double.NaN : r.release - r.born;
-        b.power = r.power;
-        b.windup = IronMove.impactWindup(r.power);
-        b.punch = r.punch < 0 ? Double.NaN : r.punch - r.born;
-        b.charge = IronMove.impactCharge(b.t, r.hits);
-        b.sinceHit = r.lastHit < 0 ? 1.0E9 : now - r.lastHit;
-        return b;
-    }
-
-    /** Every Galaxy Impact in sight (IronFx.draw, eye-centred on {@code cam}). */
-    static void draw(FireMesh.Sink sink, Minecraft minecraft, ClientLevel level, Vec3 cam, float partial) {
-        double now = clock() + partial;
-        for (Run r : RUNS.values()) {
-            Entity user = level.m_6815_(r.user);
-            if (user == null || IronFx.far(r.feet, cam, IronFx.FAR_IMPACT)) {
-                continue;
-            }
-            run(sink, minecraft, user, r, now, partial, cam);
-        }
-    }
-
-    static void run(FireMesh.Sink sink, Minecraft minecraft, Entity user, Run r, double now, float partial, Vec3 cam) {
-        double cx = cam.f_82479_;
-        double cy = cam.f_82480_;
-        double cz = cam.f_82481_;
-        GalaxyArt.Beat b = beat(r, now);
-        double t = b.t;
-        double x = r.feet.f_82479_ - cx;
-        double y = r.feet.f_82480_ - cy;
-        double z = r.feet.f_82481_ - cz;
-        Vec3 fist = IronFx.fist(minecraft, user, partial);
-        double fx = fist.f_82479_ - cx;
-        double fy = fist.f_82480_ - cy;
-        double fz = fist.f_82481_ - cz;
-        boolean punched = r.punch >= 0;
-        // the look at the fist and the crouch: the fist starts to glow and spark (the ground left alone: nothing at the feet in the close-up)
-        if (t < IronMove.IMPACT_JUMP) {
-            double glow = smooth(t / IronMove.IMPACT_LOOK);
-            IronArt.fistGlow(sink, fx, fy, fz, 0.15 + 0.35 * glow, now, r.seed);
-            if (t > 6.0) {
-                IronArt.sparks(sink, fx, fy, fz, 0.35 + 0.3 * glow, t, r.seed);
-            }
-        } else if (t < IronMove.IMPACT_JUMP + 24) {
-            // the leap: the ground blown out under the feet
-            double a = t - IronMove.IMPACT_JUMP;
-            double u = Math.min(1.0, a / 18.0);
-            IronArt.groundRing(sink, x, y, z, 1.0 + 30.0 * (1.0 - (1.0 - u) * (1.0 - u)), 0.85 * (1.0 - u));
-            IronArt.dustWall(sink, x, y, z, 2.0 + 18.0 * u, 3.0, 0.6 * (1.0 - u), now, r.seed);
-            GuraArt.quake(sink, x, y, z, 9.0, 1.0, a, r.seed);
-        }
-        if (t >= IronMove.IMPACT_JUMP && t < IronMove.IMPACT_TOP + 4) {
-            Vec3 body = user.m_20318_(partial).m_82520_(0, 1.0, 0);
-            double speed = Math.max(0.3, IronMove.impactRise(t + 1) - IronMove.impactRise(t));
-            IronArt.trail(sink, body.f_82479_ - cx, body.f_82480_ - cy, body.f_82481_ - cz, 0, 1, 0, speed, 0.55, t, r.seed);
-        }
-        // in the sky: the fist charged by the galaxy, brighter with every key; the galaxy itself, the punch's force
-        if (t >= IronMove.IMPACT_TOP && (!punched || now < r.punch + 3)) {
-            double pulse = b.sinceHit < GalaxyArt.PULSE ? 0.35 * (1.0 - b.sinceHit / GalaxyArt.PULSE) : 0.0;
-            double gather = Double.isNaN(b.release) ? 0.0 : GalaxyArt.collapse(b);
-            IronArt.fistGlow(sink, fx, fy, fz, Math.min(1.0, 0.3 + 0.6 * b.charge + pulse + 0.4 * gather), now, r.seed);
-        }
-        Vec3 feet = user.m_20318_(partial);
-        double drop = punched ? r.drop : Math.max(1.0, fist.f_82480_ - r.feet.f_82480_);
-        GalaxyArt.scene(sink, b, feet.f_82479_ - cx, feet.f_82480_ - cy, feet.f_82481_ - cz, fx, fy, fz, drop, now, r.seed);
-        if (punched && r.struck != null) {
-            strike(sink, r, now, cx, cy, cz);
-        }
-    }
-
-    /** Where the force lands: the point, the ground drawn in, the quake, the dome, the rings, the dust, and a perfect run's galaxy. */
-    static void strike(FireMesh.Sink sink, Run r, double now, double cx, double cy, double cz) {
-        double age = now - r.punch;
-        double land = r.drop / IronMove.IMPACT_FALL;
-        double x = r.struck.f_82479_ - cx;
-        double y = r.struck.f_82480_ - cy;
-        double z = r.struck.f_82481_ - cz;
-        double dome = r.dome;
-        double size = dome / IronMove.IMPACT_DOME;
-        double a = age - land;
-        if (a >= 0.0 && a < 8.0) {
-            IronArt.point(sink, x, y + 0.5, z, (1.2 + a * 0.3) * Math.max(0.5, size), 1.0 - Math.max(0.0, a - 4.0) / 4.0, now, r.seed);
-            double pull = Math.min(1.0, a / 4.0);
-            IronArt.groundRing(sink, x, y, z, 10.0 * size * (1.0 - pull) + 0.5, 0.6 * (1.0 - pull));
-        }
-        if (a >= 0.0) {
-            GuraArt.quake(sink, x, y, z, dome, 1.0, a * 0.8, r.seed);
-            if (r.perfect()) {
-                GalaxyArt.bloom(sink, x, y, z, a, now, r.seed);
-            }
-        }
-        double b = a - 4.0;
-        if (b < 0.0) {
-            return;
-        }
-        double ticks = IronMove.impactDomeTicks(r.power);
-        double u = Math.min(1.0, b / ticks);
-        double grow = 1.0 - (1.0 - u) * (1.0 - u);
-        double domeFade = b <= ticks ? 1.0 : Math.max(0.0, 1.0 - (b - ticks) / 18.0);
-        IronArt.dome(sink, x, y, z, dome * grow, domeFade, now, r.seed);
-        // the rings over the ground at their own speeds, the fastest far beyond the dome
-        double[] reach = {dome * 1.05, 90.0 * size, 140.0 * size};
-        double[] speed = {ticks, 26.0, 22.0};
-        for (int k = 0; k < 3; k++) {
-            double v = b / speed[k];
-            if (v < 1.0) {
-                IronArt.groundRing(sink, x, y, z, reach[k] * (1.0 - (1.0 - v) * (1.0 - v)), 0.8 * (1.0 - v));
-            }
-        }
-        // one wall of dust following the dome out, then lingering over the battlefield
-        double dustAlpha = Math.min(0.75, b / 6.0) * Math.max(0.0, 1.0 - (b - 60.0) / 90.0);
-        IronArt.dustWall(sink, x, y, z, dome * grow * 0.96, (6.0 + 8.0 * grow) * Math.max(0.5, size), dustAlpha, now, r.seed);
-    }
-
     static void clear() {
+        for (Run r : RUNS.values()) {
+            GalaxyStage.end(r);
+        }
         RUNS.clear();
         keys = null;
         restore();

@@ -64,6 +64,146 @@ public final class SemiFlight {
         return t * clamp(along, 0.0, 160.0);
     }
 
+    // ------------------------------------------------------------------------------------------------ the wingbeat
+
+    /** One wingbeat (ticks): hanging in the air, at the cruise, and at full speed (each faster than the last). */
+    public static final double BEAT_HANG = 15.0;
+    public static final double BEAT_CRUISE = 10.0;
+    public static final double BEAT_FULL = 6.0;
+    /** The share of a beat the downstroke takes: the power stroke is the quicker, the wings lifted back more slowly. */
+    public static final double DOWNSTROKE = 0.42;
+    /** The stroke (degrees above and below level): deep hanging in the air, shallower at full speed. */
+    public static final double HANG_UP = 56.0;
+    public static final double HANG_DOWN = 44.0;
+    public static final double FULL_UP = 36.0;
+    public static final double FULL_DOWN = 28.0;
+    /** How far the wings reach forward of straight out (degrees): more on the downstroke, drawn back on the upstroke. */
+    public static final double SWEEP = 16.0;
+    public static final double SWEEP_DOWN = 8.0;
+    public static final double SWEEP_UP = 10.0;
+    /** The feathers' twist with the stroke (degrees): the trailing edge lifted on the downstroke and dropped on the upstroke. */
+    public static final double TWIST = 12.0;
+
+    /** How fast it flies, 0 hanging in the air to 1 at a sprint's pace and over. */
+    public static double pace(double speed) {
+        return clamp((speed - STILL) / (SPRINT - STILL), 0.0, 1.0);
+    }
+
+    /** One wingbeat's length (ticks) at a speed (blocks a tick): {@link #BEAT_HANG} hanging, quicker as it goes, {@link #BEAT_FULL} at a sprint. */
+    public static double beatTicks(double speed) {
+        if (speed <= STILL) {
+            return BEAT_HANG;
+        }
+        if (speed <= CRUISE) {
+            return BEAT_HANG + (BEAT_CRUISE - BEAT_HANG) * (speed - STILL) / (CRUISE - STILL);
+        }
+        return BEAT_CRUISE + (BEAT_FULL - BEAT_CRUISE) * clamp((speed - CRUISE) / (SPRINT - CRUISE), 0.0, 1.0);
+    }
+
+    static double ease(double x) {
+        double u = clamp(x, 0.0, 1.0);
+        return 0.5 - 0.5 * Math.cos(Math.PI * u);
+    }
+
+    /** The share of the beat {@code u} (0 to 1) is through, wrapped. */
+    static double wrap(double u) {
+        return u - Math.floor(u);
+    }
+
+    /**
+     * How high the wings are (degrees above level) {@code u} of the way through a beat (0 the top of the stroke): swept down in the
+     * quicker downstroke to the bottom, lifted back in the upstroke; deep at {@code pace} 0, shallower at 1.
+     */
+    public static double elevation(double u, double pace) {
+        double up = HANG_UP + (FULL_UP - HANG_UP) * pace;
+        double down = HANG_DOWN + (FULL_DOWN - HANG_DOWN) * pace;
+        double w = wrap(u);
+        return w < DOWNSTROKE ? up - (up + down) * ease(w / DOWNSTROKE) : -down + (up + down) * ease((w - DOWNSTROKE) / (1.0 - DOWNSTROKE));
+    }
+
+    /** How far forward of straight out the wings reach (degrees) {@code u} of the way through a beat. */
+    public static double sweep(double u) {
+        double w = wrap(u);
+        return w < DOWNSTROKE ? SWEEP + SWEEP_DOWN * Math.sin(Math.PI * w / DOWNSTROKE)
+            : SWEEP - SWEEP_UP * Math.sin(Math.PI * (w - DOWNSTROKE) / (1.0 - DOWNSTROKE));
+    }
+
+    /** The feathers' twist (degrees, + the trailing edge up) {@code u} of the way through a beat. */
+    public static double twist(double u) {
+        double w = wrap(u);
+        return w < DOWNSTROKE ? TWIST * Math.sin(Math.PI * w / DOWNSTROKE) : -TWIST * 0.8 * Math.sin(Math.PI * (w - DOWNSTROKE) / (1.0 - DOWNSTROKE));
+    }
+
+    /**
+     * The right arm's turn (radians, the player model's xRot, yRot and zRot: turned z, then y, then x, as the game turns a part) that
+     * holds its wing as a bird's in flight, whatever way the body leans ({@code lean} degrees, {@link #lean}: 0 upright, 90 flat): the
+     * arm (the wing's leading edge, its line down the arm) out to the side and level with the world at mid-stroke, reaching forward
+     * ({@link #sweep}), raised and lowered by the stroke ({@link #elevation}) about the line of flight; the feathers (laid behind the
+     * arm, the arm's own +z) trailing back against the flight, flat, twisted a little with the stroke ({@link #twist}). The left arm's
+     * turn is the mirror: {x, -y, -z}. Model frame: x the player's left, y down, z its back.
+     */
+    public static void wing(double lean, double u, double pace, double[] out) {
+        double l = Math.toRadians(lean);
+        // the world's up, the flight's forward and the right hand, in the body's frame
+        double ux = 0.0;
+        double uy = -Math.cos(l);
+        double uz = Math.sin(l);
+        double fx = 0.0;
+        double fy = -Math.sin(l);
+        double fz = -Math.cos(l);
+        double rx = -1.0;
+        double b = Math.toRadians(elevation(u, pace));
+        double s = Math.toRadians(sweep(u));
+        // the arm's line: out to the right, forward by the sweep, up by the stroke
+        double dx = Math.cos(b) * (Math.cos(s) * rx + Math.sin(s) * fx) + Math.sin(b) * ux;
+        double dy = Math.cos(b) * Math.sin(s) * fy + Math.sin(b) * uy;
+        double dz = Math.cos(b) * Math.sin(s) * fz + Math.sin(b) * uz;
+        // the feathers: back against the flight, square to the arm
+        double along = fx * dx + fy * dy + fz * dz;
+        double bx = -fx + along * dx;
+        double by = -fy + along * dy;
+        double bz = -fz + along * dz;
+        double bl = Math.sqrt(bx * bx + by * by + bz * bz);
+        bx /= bl;
+        by /= bl;
+        bz /= bl;
+        // the wing's upper side (feathers x arm) and the twist toward it
+        double nx = by * dz - bz * dy;
+        double ny = bz * dx - bx * dz;
+        double nz = bx * dy - by * dx;
+        double t = Math.toRadians(twist(u));
+        double gx = Math.cos(t) * bx + Math.sin(t) * nx;
+        double gy = Math.cos(t) * by + Math.sin(t) * ny;
+        double gz = Math.cos(t) * bz + Math.sin(t) * nz;
+        // the arm's own x: its line x its back
+        double xx = dy * gz - dz * gy;
+        double xy = dz * gx - dx * gz;
+        double xz = dx * gy - dy * gx;
+        euler(xx, dx, gx, xy, dy, gy, xz, dz, gz, out);
+    }
+
+    /**
+     * The turns (radians: x, y, z) of the rotation with rows (m00 m01 m02), (m10 m11 m12), (m20 m21 m22) as the game composes a part's
+     * (z, then y, then x: Rz Ry Rx); square on the y turn (cos y near 0), the z turn is left at 0 and the x turn takes it all.
+     */
+    static void euler(double m00, double m01, double m02, double m10, double m11, double m12, double m20, double m21, double m22,
+                      double[] out) {
+        double c = Math.sqrt(m00 * m00 + m10 * m10);
+        double y = Math.atan2(-m20, c);
+        double x;
+        double z;
+        if (c > 1.0E-6) {
+            x = Math.atan2(m21, m22);
+            z = Math.atan2(m10, m00);
+        } else {
+            z = 0.0;
+            x = Math.atan2(m20 < 0.0 ? m01 : -m01, m11);
+        }
+        out[0] = x;
+        out[1] = y;
+        out[2] = z;
+    }
+
     /** One tick's controls: forward and strafe (-1 to 1), jump, sneak, sprint. */
     public record Controls(double forward, double strafe, boolean jump, boolean sneak, boolean sprint) {
     }

@@ -26,9 +26,10 @@ and the icon:
 
 The models are drawn as Blockbench draws them (tools/azure_bake.py's math): every cube's corners turned about its pivot, every
 group's own rest rotation turning what it holds about its pivot (the cubes are kept in the unturned frame, so each bone binds at its
-pivot alone), the clips sampled at FPS frames a second and added to each bone's rest (a Blockbench 4 project's x and y the other way,
-a Blockbench 5 project's as stored). One unit of a file is one block at the project's own size (pixels / 16): the game scales the
-forms (lucci/LucciForm.SCALE).
+pivot alone), the clips sampled at FPS frames a second and added to each bone's rest in the sense the pack's own game export proves
+for each form (export_signs: the pack's projects store their keys turned over against it), Heaven's Demise's as its Blockbench 5
+project stores them. One unit of a file is one block at the project's own size (pixels / 16): the game scales the forms
+(lucci/LucciForm.SCALE).
 
 Usage: python3 tools/lucci_bake.py OUT_DIR   (writes the files there, and prints each model's size and clips)
 """
@@ -75,16 +76,85 @@ def project(text):
 
 
 def pack_files():
-    """{name: project or bytes}: the three forms' projects, Heaven's Demise's scene and the icon."""
+    """{name: project or bytes}: the three forms' projects, Heaven's Demise's scene and the icon. Each form's clips are read in the
+    sense its own game export gives them (export_signs)."""
     out = {}
     with zipfile.ZipFile(FORMS) as z:
-        for key, name in (("hybrid", "Leopard-Hybrid"), ("awakened", "Leopard-Awakened"), ("awaken", "Leopard-Awakening")):
+        for key, name, export in (("hybrid", "Leopard-Hybrid", "lucci_hybrid"), ("awakened", "Leopard-Awakened", "lucci_awakened"),
+                                  ("awaken", "Leopard-Awakening", "lucci_transformation")):
             out[key] = project(z.read("Blockbench/" + name + ".bbmodel").decode("utf-8"))
+            exported = json.loads(z.read("assets/hexpiece/animations/" + export + ".animation.json").decode("utf-8"))
+            out[key][SIGNS] = export_signs(out[key], exported["animations"], name)
     with zipfile.ZipFile(PACK) as z:
         out["icon"] = z.read(next(n for n in z.namelist() if n.lower().endswith(".png") and "logo" in n.lower()))
     with open(DEMISE_SCENE, encoding="utf-8") as h:
         out["demise"] = project(h.read())
     return out
+
+
+# Where a project's clips were read in the sense its own game export proves (export_signs): kept in the project, so its copies keep it.
+SIGNS = "hexpiece:clip_signs"
+
+
+def clip_signs(project):
+    """How a project's stored clip values are added to its bones: as its game export proves them (export_signs), otherwise as its
+    Blockbench version stores them (azure_bake.clip_signs)."""
+    return project.get(SIGNS) or az.clip_signs(project)
+
+
+def export_signs(project, exported, name):
+    """The signs that make a project's stored clips move its bones as its game export (the pack's Bedrock .animation.json, played as
+    GeckoLib and Blockbench play a Bedrock clip: a rotation's x and y and a position's x turned the other way) moves them: every key of
+    every clip compared with the export's key at the same time. The Leopard pack's projects carry a Blockbench 4 version yet store
+    their keys turned over against their export (as a Blockbench 5 project stores them): read by their version alone, every move ran
+    backwards (6.6.6 to 6.6.9). Fails unless nearly every key agrees one way."""
+    uuids = {}
+
+    def walk(nodes):
+        for n in nodes:
+            if isinstance(n, dict):
+                if "name" in n:
+                    uuids[n["uuid"]] = n["name"]
+                walk(n.get("children", []))
+
+    walk(project.get("outliner", []))
+    for g in project.get("groups", []):
+        if isinstance(g, dict) and "name" in g:
+            uuids[g["uuid"]] = g["name"]
+    same = turned = 0
+    for animation in project.get("animations", []):
+        theirs = exported.get(animation["name"], {}).get("bones", {})
+        for uuid, animator in (animation.get("animators") or {}).items():
+            bone = theirs.get(uuids.get(uuid) or animator.get("name"), {})
+            for key in animator.get("keyframes", []):
+                channel = bone.get(key["channel"])
+                if key["channel"] not in ("rotation", "position") or not isinstance(channel, dict):
+                    continue
+                at = next((v for t, v in channel.items() if abs(float(t) - az.num(key["time"])) < 1e-4), None)
+                if isinstance(at, dict):
+                    at = at.get("post", at.get("pre"))
+                if isinstance(at, dict):
+                    at = at.get("vector")
+                if not isinstance(at, list):
+                    continue
+                point = key["data_points"][0]
+                axes = (0, 1) if key["channel"] == "rotation" else (0,)
+                for a in axes:
+                    try:
+                        ours, export = float(point["xyz"[a]]), float(at[a])
+                    except (TypeError, ValueError, KeyError):
+                        continue
+                    if abs(ours) < 1e-3 and abs(export) < 1e-3:
+                        continue
+                    if abs(ours - export) < 1e-3:
+                        same += 1
+                    elif abs(ours + export) < 1e-3:
+                        turned += 1
+    total = same + turned
+    if total < 100 or max(same, turned) < 0.995 * total:
+        raise RuntimeError(f"{name}: its clips agree with its game export neither way ({same} keys alike, {turned} turned over)")
+    # an export's x and y are turned over when played: a project storing them as exported is read turned over, and the other way
+    return (1.0, 1.0) if turned > same else (-1.0, -1.0)
 
 
 def scene_only(project):
@@ -285,7 +355,7 @@ def bake(project, clips_extra=None, rename=None, more=(), shapes=True, sway=None
             if quads:
                 parts.append((m["name"], CUTOUT, verts, quads))
 
-    sx, sy = az.clip_signs(project)
+    sx, sy = clip_signs(project)
     clips = []
     for animation in project.get("animations", []):
         name = animation["name"].split(".")[-1]
@@ -297,7 +367,7 @@ def bake(project, clips_extra=None, rename=None, more=(), shapes=True, sway=None
     ribbon = {i for i, b in enumerate(bones) if b["name"] in RIBBON_BONES or b["name"].startswith(RIBBON_LINKS)}
     swaying = next((a for a in project.get("animations", []) if a["name"].split(".")[-1] == sway), None) if sway else None
     for other in more:
-        osx, osy = az.clip_signs(other)
+        osx, osy = clip_signs(other)
         by_name = {b["uuid"]: index[b["name"]] for b in rig(other) if b["name"] in index}
         if swaying is not None:
             by_name = {u: i for u, i in by_name.items() if i not in ribbon}
@@ -362,12 +432,11 @@ def sampled(animation, bones, by_uuid, rest_t, sx, sy, frames=None, loop=False):
 
 
 def authored(keyed, bones, rest_t, sx=-1.0, sy=-1.0):
-    """A clip authored here: {"length": seconds, bone: {"rotation": [(t, [x, y, z])], "position": [...]}}, on every form in the one sense
-    HexB1tDev's Blockbench 4 projects store their keyframes (the hybrid's and the transformation's: x and y turned over, as clip_signs
-    gives them for a Blockbench 4 project), whichever Blockbench the form's own project comes from (the awakened form's is a Blockbench
-    5 project, stored the other way): degrees added to the bone's rest rotation, pixels to its rest place. HexB1tDev's clips are the
-    measure: the torso pitched forward by a positive x, the arms raised forward and the elbows bent by a negative x, a thigh forward by
-    a negative x and its shin bent by a positive one, the jaw opened by a positive x."""
+    """A clip authored here: {"length": seconds, bone: {"rotation": [(t, [x, y, z])], "position": [...]}}, on every form in one sense, a
+    Bedrock clip's as exported (x and y turned over when played), whichever sense the form's own project stores its keys in: degrees
+    added to the bone's rest rotation, pixels to its rest place. The torso pitched forward by a positive x, the arms raised forward and
+    the elbows bent by a negative x, a thigh forward by a negative x and its shin bent by a positive one, the jaw opened by a positive
+    x (each judged on the forms' renders, tools/preview/LucciPreview)."""
     length = keyed["length"]
     frames = max(2, int(round(length * FPS)) + 1)
     names = {b["name"]: i for i, b in enumerate(bones)}
@@ -517,9 +586,8 @@ def texture(project, index):
 
 
 # ------------------------------------------------------------------------------------------------------------------ the new clips
-# The clips the move list marks as new, keyed here on the forms' own rigs (degrees added to each bone's rest as Blockbench shows a
-# rotation: +x swings a hanging arm forward and up, +y turns to the model's left, +z rolls toward its right; positions in pixels).
-# The legs are keyed only where the move needs them.
+# The clips the move list marks as new, keyed here on the forms' own rigs in authored()'s sense (a negative x swings a hanging arm
+# forward and up; positions in pixels). The legs are keyed only where the move needs them.
 
 def skid():
     """A skid on a miss: leant back, the front leg braced out ahead, the back knee bent, the arms thrown out for balance; the hips'

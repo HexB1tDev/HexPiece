@@ -43,7 +43,7 @@ import org.joml.Matrix4f;
  * Garp's Iron Fist as every client sees it (server/IronFist sends S2CUoFx kinds 320 to 339; client/dragon/UoFx hands them here), drawn
  * once a frame after the particles through the game's own debugQuads type (alpha blended, depth tested), eye-centred (ironfist/IronArt,
  * gura/GuraArt), on the beats of ironfist/IronMove. One's own body is carried here (Blue Hole's dash and Galaxy Divide's leap: the
- * server lets the player hang in the air meanwhile). Galaxy Impact, its cutscene, its keys and its camera are {@link GalaxyFx}'s.
+ * server lets the player hang in the air meanwhile). Galaxy Impact, its cutscene, its keys and its camera are {@link GalaxyFx}'s, its body and effects {@link GalaxyStage}'s.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class IronFx {
@@ -118,7 +118,7 @@ public final class IronFx {
 
     static final int MOST = 48;
     static final double FAR = 160.0;
-    /** Galaxy Impact is seen from much further. */
+    /** The great blows' scenes (and the rocks thrown) are seen from much further. */
     static final double FAR_IMPACT = 600.0;
     private static final List<Pop> POPS = new ArrayList<>();
     private static final List<Love> LOVES = new ArrayList<>();
@@ -622,7 +622,6 @@ public final class IronFx {
             Vec3 g = f.at.m_82549_(f.way.m_82490_(4.5)).m_82520_(0, -1.2, 0);
             GuraArt.quake(SINK, g.f_82479_ - cx, g.f_82480_ - cy, g.f_82481_ - cz, 9.0, 1.0, age, f.seed + 3);
         }
-        GalaxyFx.draw(SINK, minecraft, level, cam, partial);
         for (Debris d : DEBRIS) {
             if (far(d.at, cam, FAR_IMPACT)) {
                 continue;

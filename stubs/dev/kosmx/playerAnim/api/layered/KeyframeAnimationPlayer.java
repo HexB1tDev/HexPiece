@@ -3,6 +3,9 @@ package dev.kosmx.playerAnim.api.layered;
 
 public class KeyframeAnimationPlayer implements IAnimation {
     public KeyframeAnimationPlayer(dev.kosmx.playerAnim.core.data.KeyframeAnimation animation) { throw new UnsupportedOperationException(); }
+    public KeyframeAnimationPlayer(dev.kosmx.playerAnim.core.data.KeyframeAnimation animation, int t) { throw new UnsupportedOperationException(); }
+    public void tick() { throw new UnsupportedOperationException(); }
+    public int getTick() { throw new UnsupportedOperationException(); }
     public KeyframeAnimationPlayer setFirstPersonMode(dev.kosmx.playerAnim.api.firstPerson.FirstPersonMode mode) { throw new UnsupportedOperationException(); }
     public KeyframeAnimationPlayer setFirstPersonConfiguration(dev.kosmx.playerAnim.api.firstPerson.FirstPersonConfiguration config) { throw new UnsupportedOperationException(); }
     public boolean isActive() { throw new UnsupportedOperationException(); }

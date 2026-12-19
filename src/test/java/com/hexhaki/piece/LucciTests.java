@@ -49,6 +49,7 @@ public final class LucciTests {
         kit();
         forms();
         models();
+        facing();
         playerClips();
         hands();
         geometry();
@@ -528,6 +529,76 @@ public final class LucciTests {
         return o;
     }
 
+    /** The way a form faces in its model's frame along z (+1 or -1): where its jaw is from its head's pivot, standing at rest. */
+    static float forward(DragonModel m) {
+        float[] head = at(m, LucciForm.IDLE, 0.0F, "head");
+        float[] jaw = at(m, LucciForm.IDLE, 0.0F, "jaw");
+        Check.that(Math.abs(jaw[2] - head[2]) > 0.1F, "the jaw sits clear of the head's pivot, ahead of it");
+        return Math.signum(jaw[2] - head[2]);
+    }
+
+    /**
+     * The forms move the way they face (6.6.6 to 6.6.9 read the pack's clips the wrong way round: every blow went behind the back,
+     * the knees bent the wrong way, the gallop leant back): the fingers, fists and kicks thrown ahead, the guard up in front, the gallop
+     * leaning forward onto all fours.
+     */
+    static void facing() throws Exception {
+        float s = LucciForm.SCALE;
+        for (boolean awakened : new boolean[] {false, true}) {
+            DragonModel m = read(awakened ? "awakened" : "hybrid");
+            String form = awakened ? "the awakened form" : "the hybrid";
+            float f = forward(m);
+            float[] tip0 = at(m, LucciForm.FINGER_R, 0.0F, "index_tip_r");
+            float[] tip = at(m, LucciForm.FINGER_R, LucciForm.fingerAt(awakened), "index_tip_r");
+            Check.that(f * (tip[2] - tip0[2]) * s > 0.6F, form + "'s Finger Pistol thrust ahead: " + f * (tip[2] - tip0[2]) * s);
+            for (String hand : new String[] {"hand_r", "hand_l"}) {
+                float[] a = at(m, LucciForm.ROKUOGAN, 0.0F, hand);
+                float[] b = at(m, LucciForm.ROKUOGAN, LucciForm.kingAt(awakened), hand);
+                Check.that(f * (b[2] - a[2]) * s > 0.5F, form + "'s Six King Gun driven ahead (" + hand + "): " + f * (b[2] - a[2]) * s);
+            }
+            float[] foot0 = at(m, LucciForm.RANKYAKU_KICK, 0.0F, "foot_r");
+            float[] foot = at(m, LucciForm.RANKYAKU_KICK, LucciForm.kickAt(awakened), "foot_r");
+            Check.that(f * (foot[2] - foot0[2]) * s > 0.5F && foot[1] > foot0[1], form + "'s kick swung up ahead: "
+                + f * (foot[2] - foot0[2]) * s);
+            float[] torso = at(m, LucciForm.GUARD_IDLE, 10.0F, "torso");
+            for (String hand : new String[] {"hand_r", "hand_l"}) {
+                float[] h = at(m, LucciForm.GUARD_IDLE, 10.0F, hand);
+                Check.that(f * (h[2] - torso[2]) * s > 0.3F, form + "'s guard up in front (" + hand + "): " + f * (h[2] - torso[2]) * s);
+            }
+            float[] standing = at(m, LucciForm.IDLE, 0.0F, "head");
+            DragonPose pose = new DragonPose(m);
+            LucciForm.Motion mo = new LucciForm.Motion();
+            mo.gaits[0] = 0.0F;
+            mo.gaits[2] = 1.0F;
+            mo.cycle = 0.5F;
+            LucciForm.pose(m, pose, mo, 0.0F);
+            float[] head = new float[3];
+            float[] hips = new float[3];
+            pose.origin(m.bone("head"), head);
+            pose.origin(m.bone("hips"), hips);
+            Check.that(f * (head[2] - hips[2]) * s > 0.6F && head[1] < standing[1] - 1.0F, form + " gallops leaning forward onto all fours: "
+                + f * (head[2] - hips[2]) * s + " ahead, " + (standing[1] - head[1]) + " lower");
+            float[] level = looked(m, 0.0F);
+            float[] down = looked(m, 30.0F);
+            float[] up = looked(m, -30.0F);
+            Check.that(down[1] < level[1] - 0.05F && up[1] > level[1] + 0.05F, form + "'s head follows the look: the jaw "
+                + (down[1] - level[1]) + " looking down, " + (up[1] - level[1]) + " looking up");
+        }
+    }
+
+    /** Where the jaw is from the head's pivot, standing, the look {@code pitch} degrees down. */
+    static float[] looked(DragonModel m, float pitch) {
+        DragonPose pose = new DragonPose(m);
+        LucciForm.Motion mo = new LucciForm.Motion();
+        mo.look = pitch;
+        LucciForm.pose(m, pose, mo, 0.0F);
+        float[] jaw = new float[3];
+        float[] head = new float[3];
+        pose.origin(m.bone("jaw"), jaw);
+        pose.origin(m.bone("head"), head);
+        return new float[] {jaw[0] - head[0], jaw[1] - head[1], jaw[2] - head[2]};
+    }
+
     /** HexB1tDev's awakened kit: the chain, the holds, the cutscenes' beats inside their clips, the ultimate's path. */
     static void awakened() throws Exception {
         Check.that(AwakenedRules.click(-1, 0) == AwakenedRules.SIX_START && AwakenedRules.click(0, 2) == AwakenedRules.SIX_QUEUE
@@ -544,8 +615,9 @@ public final class LucciTests {
             float[] rest = at(m, clip, 0.0F, hand);
             float[] hit = at(m, clip, AwakenedRules.SIX_AT[i], hand);
             float s = LucciForm.SCALE;
-            Check.that(Math.abs(hit[2] - rest[2]) * s > 0.4F || (hit[1] - rest[1]) * s > 0.6F, "the " + LucciForm.CLIPS[clip]
-                + " hand is thrown out at the hit: " + (hit[2] - rest[2]) * s + ", " + (hit[1] - rest[1]) * s);
+            float ahead = forward(m) * (hit[2] - rest[2]) * s;
+            Check.that(ahead > 0.4F || (ahead > 0.0F && (hit[1] - rest[1]) * s > 0.6F), "the " + LucciForm.CLIPS[clip]
+                + " hand is thrown out ahead at the hit: " + ahead + ", " + (hit[1] - rest[1]) * s);
         }
         Check.that(AwakenedRules.PISTOL_OPEN == LucciForm.ticks(LucciForm.X_START, true) && AwakenedRules.PISTOL_RELEASE == LucciForm.ticks(
             LucciForm.X_RELEASE, true) && AwakenedRules.PISTOL_FINAL_AT < AwakenedRules.PISTOL_RELEASE, "Finger Pistol's opening, loop and thrust");

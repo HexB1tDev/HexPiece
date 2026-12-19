@@ -850,14 +850,18 @@ public final class LucciFx {
         }
     }
 
-    /** The ghosts a slip left: the body as it was, dark and fading, torn a little toward where it went. */
+    /**
+     * The ghosts a slip left: the body as it was, dark and fading, torn a little toward where it went. Unlit (they are drawn at full
+     * light) and colour-only, as the game's own glowing layers: a translucent pass writing depth here, ahead of the water, left the
+     * water undrawn behind a ghost.
+     */
     static void ghosts(PoseStack stack, MultiBufferSource.BufferSource buffers, Vec3 camera, float partial) {
         if (GHOSTS.isEmpty()) {
             return;
         }
         Matrix4f view = stack.m_85850_().m_252922_();
         float[] v = view(view);
-        VertexConsumer out = buffers.m_6299_(RenderType.m_110473_(ATLAS));
+        VertexConsumer out = buffers.m_6299_(RenderType.m_234338_(ATLAS));
         for (Ghost g : GHOSTS) {
             double age = clock - g.born() + partial;
             float alpha = (float) (0.55 * (1.0 - age / GHOST_LIFE) * (1.0 - age / GHOST_LIFE));
@@ -877,7 +881,7 @@ public final class LucciFx {
                 }
             }
         }
-        buffers.m_109912_(RenderType.m_110473_(ATLAS));
+        buffers.m_109912_(RenderType.m_234338_(ATLAS));
     }
 
     // ------------------------------------------------------------------------------------------------------ one's own camera

@@ -17,16 +17,17 @@ import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * The Ryu Ryu no Mi, Model: Allosaurus (X Drake's, Rare): Z the hybrid and back, N the Ancient Beast and back (the fruit's leveling
- * unlocks it late), the bites on the attack button, the hybrid's four moves on X, C, V and B and the beast's own on the same keys,
- * Extinction Event on M from either form (server/AlloMoves; the numbers allo/AlloRules). Apex Predator, the passive, is the ferocity
- * the forms build by landing blows (server/AlloServer). The panel lists the form's own (client/allo/AlloClient).
- * N and M reach the server as their own ability numbers (SoruKit.N_SLOT, M_SLOT); every other key by its quick slot.
+ * The Ryu Ryu no Mi, Model: Allosaurus (X Drake's, Rare): a tap of Z the hybrid and back, Z held the Ancient Beast (the Awakening: the
+ * last thing the fruit's leveling unlocks) and, from the beast, back to the hybrid; the bites on the attack button, the hybrid's four
+ * moves on X, C, V and B and the beast's own on the same keys, Extinction Event on M from either form (server/AlloMoves; the numbers
+ * allo/AlloRules). Apex Predator, the passive, is the ferocity the forms build by landing blows (server/AlloServer). The panel lists the
+ * form's own (client/allo/AlloClient). M reaches the server as its own ability number (SoruKit.M_SLOT); every other key by its quick
+ * slot. N is not the fruit's.
  */
 public final class AlloKit extends FruitKit {
     public static final FruitMove FORM = new FruitMove("Ancient Transformation", "[Z]", 0, null,
         "A tap of Z hunches the body over, swells the shoulders, bares claws and unfurls a tail until the hybrid of man and allosaurus"
-            + " roars, nearly four blocks tall; another tap returns it to the human. The sea takes every form away.");
+            + " roars, nearly four blocks tall; another tap returns it to the human, from either form. The sea takes every form away.");
     public static final FruitMove APEX = new FruitMove("Apex Predator", "[Passive]", 0, null,
         "In either form, every blow that lands raises the ferocity, up to a quarter faster, far steadier on its feet and nearly a third"
             + " harder hitting at its height; an attack that meets nothing, or a few seconds out of the fight, wears it down.");
@@ -47,9 +48,11 @@ public final class AlloKit extends FruitKit {
             + " within 12 blocks: a diagonal claw, a pivot on the tail, a second diagonal and a leap into a crossed-arm blow from above"
             + " that leaves an X torn into the ground where it lands.");
     // ------------------------------------------------------------------------------------------------------ the forms
-    public static final FruitMove BEAST = new FruitMove("Ancient Beast", "[N]", 0, null,
-        "From the hybrid, N drops forward into the full allosaurus, twelve blocks tall and over twenty long, its clothing kept; N again"
-            + " rises back into the hybrid and Z returns it to the human. One of the last powers the fruit unlocks.");
+    /** The Ancient Beast: Z held; the last thing the fruit's leveling unlocks (progress/ProgressConfig: an awakening needs the most). */
+    public static final FruitMove BEAST = new FruitMove("Awakening: Ancient Beast", "[Z] hold", 0, null,
+        "Z held drops the body forward into the full allosaurus, twelve blocks tall and over twenty long, its clothing kept, from the"
+            + " human or the hybrid; Z held again rises back into the hybrid, and a tap of Z returns it to the human. The last power the"
+            + " fruit unlocks.");
     public static final FruitMove EXTINCTION = new FruitMove("Extinction Event", "[M]", 0, "allo_extinction",
         "The ultimate, from the hybrid or the beast, on a foe in sight within 16 blocks: the hunt and a charge, a shoulder check into"
             + " the jaws, a throw down and a stomp; the Ancient Beast's rushes from every side; a toss high into the air, a leap that"
@@ -74,11 +77,8 @@ public final class AlloKit extends FruitKit {
     public static final List<FruitMove> MOVES = List.of(FORM, APEX, BITES, GRASP, WHIP, ROAR, CALIBUR, BEAST, EXTINCTION, JAWS, TWIN,
         QUAKE, STAMPEDE);
 
-    /** Which of the six keys (0 X to 5 M; -1 none) an ability number is. */
+    /** Which of the keys (0 X, 1 C, 2 V, 3 B, 5 M; -1 none: N is not the fruit's) an ability number is. */
     public static int key(int ability) {
-        if (ability == SoruKit.N_SLOT) {
-            return 4;
-        }
         if (ability == SoruKit.M_SLOT) {
             return 5;
         }
@@ -104,10 +104,8 @@ public final class AlloKit extends FruitKit {
     /** {@code kind}: 0 a quick key down, 1 up, 2 the attack button, 3 and 4 the use button. */
     @Override
     public void action(ServerPlayer player, int kind, int ability, int flags) {
-        if (ability == FORM.slot() && kind == 0) {
-            AlloServer.form(player, false);
-        } else if (kind == 0 && key(ability) == 4) {
-            AlloServer.form(player, true);
+        if (ability == FORM.slot() && (kind == 0 || kind == 1)) {
+            AlloServer.formKey(player, kind == 0); // a tap changes the form, held the Ancient Beast (server/AlloServer)
         } else if (kind == 0) {
             AlloMoves.press(player, key(ability));
         } else if (kind == 1) {

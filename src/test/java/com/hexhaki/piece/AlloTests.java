@@ -73,23 +73,28 @@ public final class AlloTests {
         Check.that(icon != null && icon.getWidth() == 32 && icon.getHeight() == 32, "its icon, 32 x 32 (tools/ryu_icon.py)");
     }
 
-    /** Z, the passive, the bites and the four moves of each form on X, C, V and B, the Ancient Beast on N, the ultimate on M. */
+    /** Z, the passive, the bites and the four moves of each form on X, C, V and B, the Ancient Beast on Z held, the ultimate on M. */
     static void kit() {
         Check.that(AlloKit.HUMAN.size() == 4 && AlloKit.HYBRID.size() == 9 && AlloKit.BEASTS.size() == 9 && AlloKit.MOVES.size() == 13,
-            "the kit: the human's Z, N and M with the passive; each form's own four between the bites and the forms");
-        String[] hybrid = {"[Z]", "[Passive]", "[LMB]", "[X]", "[C]", "[V]", "[B]", "[N]", "[M]"};
+            "the kit: the human's Z, Z held and M with the passive; each form's own four between the bites and the forms");
+        String[] hybrid = {"[Z]", "[Passive]", "[LMB]", "[X]", "[C]", "[V]", "[B]", "[Z] hold", "[M]"};
         for (List<FruitMove> form : List.of(AlloKit.HYBRID, AlloKit.BEASTS)) {
             for (int i = 0; i < hybrid.length; i++) {
                 Check.that(form.get(i).key().equals(hybrid[i]), "each form's keys in order: " + form.get(i).name() + " on " + hybrid[i]);
             }
         }
-        Check.that(AlloKit.key(com.hexhaki.piece.server.SoruKit.N_SLOT) == 4 && AlloKit.key(com.hexhaki.piece.server.SoruKit.M_SLOT) == 5,
-            "N and M read off their abilities");
+        Check.that(AlloKit.key(com.hexhaki.piece.server.SoruKit.N_SLOT) == -1 && AlloKit.key(com.hexhaki.piece.server.SoruKit.M_SLOT) == 5,
+            "N is not the fruit's; M reads off its ability");
+        Check.that(AlloKit.BEAST.key().equals("[Z] hold") && AlloKit.BEAST.name().equals("Awakening: Ancient Beast"),
+            "the Ancient Beast held on Z, named as the fruit's Awakening");
+        for (FruitMove move : AlloKit.MOVES) {
+            Check.that(!move.key().contains("[N]"), "no move of the fruit on N: " + move.name());
+        }
         com.hexhaki.piece.progress.ProgressConfig config = new com.hexhaki.piece.progress.ProgressConfig();
         int last = config.fruitPoints("RYU", AlloKit.EXTINCTION.name(), AlloKit.EXTINCTION.key());
         int beast = config.fruitPoints("RYU", AlloKit.BEAST.name(), AlloKit.BEAST.key());
-        Check.that(beast < last && config.fruitPoints("RYU", AlloKit.CALIBUR.name(), AlloKit.CALIBUR.key()) < beast,
-            "the Ancient Beast one of the last powers unlocked, Extinction Event the last");
+        Check.that(beast > last && config.fruitPoints("RYU", AlloKit.CALIBUR.name(), AlloKit.CALIBUR.key()) < last
+            && beast >= config.awakening, "the Ancient Beast the last power unlocked, after Extinction Event: " + beast + " > " + last);
         for (FruitMove move : AlloKit.MOVES) {
             if (move.cooldown() != null) {
                 Check.that(com.hexhaki.piece.server.FruitEnergy.listed(move), "energy: " + move.name() + " has its cost listed");
@@ -116,15 +121,31 @@ public final class AlloTests {
             && AlloRules.BEAST_GRASP_REACH > AlloRules.HYBRID_GRASP_REACH, "the beast's reach beyond the hybrid's, a charged roar further");
     }
 
-    /** Z and N between the forms; the bodies each phase gives. */
-    static void forms() {
-        Check.that(AlloRules.form(AlloForm.HUMAN, false, true) == AlloRules.TO_HYBRID, "Z from the human: the hybrid");
-        Check.that(AlloRules.form(AlloForm.HYBRID, false, true) == AlloRules.TO_HUMAN, "Z from the hybrid: the human");
-        Check.that(AlloRules.form(AlloForm.BEAST, false, true) == AlloRules.TO_HUMAN, "Z from the beast: the human");
-        Check.that(AlloRules.form(AlloForm.HYBRID, true, true) == AlloRules.TO_BEAST, "N from the hybrid: the beast, once unlocked");
-        Check.that(AlloRules.form(AlloForm.HYBRID, true, false) == AlloRules.STAY, "N before it is unlocked: nothing");
-        Check.that(AlloRules.form(AlloForm.BEAST, true, true) == AlloRules.BACK_TO_HYBRID, "N from the beast: back to the hybrid");
-        Check.that(AlloRules.form(AlloForm.HUMAN, true, true) == AlloRules.STAY, "N from the human: Z first");
+    /** Z tapped and Z held between the forms; the bodies each phase gives. */
+    static void forms() throws Exception {
+        for (boolean open : new boolean[] {true, false}) {
+            Check.that(AlloRules.form(AlloForm.HUMAN, false, open) == AlloRules.TO_HYBRID, "Z tapped from the human: the hybrid");
+            Check.that(AlloRules.form(AlloForm.HYBRID, false, open) == AlloRules.TO_HUMAN, "Z tapped from the hybrid: the human");
+            Check.that(AlloRules.form(AlloForm.BEAST, false, open) == AlloRules.TO_HUMAN, "Z tapped from the beast: the human");
+            Check.that(AlloRules.form(AlloForm.BEAST, true, open) == AlloRules.BACK_TO_HYBRID, "Z held in the beast: back to the hybrid");
+            for (int p = AlloForm.SHIFT; p <= AlloForm.EXTINCTION_BEAST; p++) {
+                if (p != AlloForm.HYBRID && p != AlloForm.BEAST) {
+                    Check.that(AlloRules.form(p, false, open) == AlloRules.STAY && AlloRules.form(p, true, open) == AlloRules.STAY,
+                        "never in the middle of a change or a move: " + p);
+                }
+            }
+        }
+        Check.that(AlloRules.form(AlloForm.HUMAN, true, true) == AlloRules.THROUGH_TO_BEAST, "Z held from the human: straight to the beast");
+        Check.that(AlloRules.form(AlloForm.HYBRID, true, true) == AlloRules.TO_BEAST, "Z held from the hybrid: the beast");
+        Check.that(AlloRules.form(AlloForm.HUMAN, true, false) == AlloRules.LOCKED && AlloRules.form(AlloForm.HYBRID, true, false)
+            == AlloRules.LOCKED, "Z held before the beast is unlocked: told so, nothing else");
+        Check.that(AlloRules.Z_HOLD >= 8 && AlloRules.Z_HOLD <= 16, "a hold is a deliberate press, well under a second: " + AlloRules.Z_HOLD);
+        String server = Files.readString(SRC.resolve("server/AlloServer.java"));
+        String kit = Files.readString(SRC.resolve("server/AlloKit.java"));
+        Check.that(kit.contains("AlloServer.formKey(player, kind == 0)") && server.contains("held(player);")
+            && server.contains("z[1] == 0") && server.contains("s.onward = onward"), "Z down and up reach the server; a hold acts once");
+        Check.that(server.contains("AlloForm.GROW") && server.indexOf("onward") < server.lastIndexOf("AlloForm.GROW"),
+            "from the human, the change runs on into the beast");
         for (int p = AlloForm.SHIFT; p <= AlloForm.EXTINCTION_BEAST; p++) {
             Check.that(AlloForm.length(p) == 0 || AlloForm.next(p) != p, "a change ends in a form: " + p);
             float[] size = AlloBodies.size(p);
@@ -190,6 +211,27 @@ public final class AlloTests {
         }
         Check.that(top > AlloRules.HYBRID_HEIGHT * 0.6 && top < AlloRules.HYBRID_HEIGHT * 1.3, "the hybrid stands about as tall as its body: "
             + top);
+        for (DragonModel m : List.of(hybrid, beast)) {
+            String form = m == hybrid ? "the hybrid" : "the beast";
+            float[] neck = looked(m, 0.0F, "neck");
+            float[] level = looked(m, 0.0F, "bite_socket");
+            float[] down = looked(m, 30.0F, "bite_socket");
+            float[] up = looked(m, -30.0F, "bite_socket");
+            Check.that(level[2] < neck[2] - 0.1F, form + " faces -z in its model: its jaws ahead of its neck");
+            Check.that(down[1] < level[1] - 0.05F && up[1] > level[1] + 0.05F, form + "'s head follows the look: the jaws "
+                + (down[1] - level[1]) + " looking down, " + (up[1] - level[1]) + " looking up");
+        }
+    }
+
+    /** A bone's place (model units) standing still with the user looking {@code down} degrees below level. */
+    static float[] looked(DragonModel m, float down, String bone) {
+        DragonPose pose = new DragonPose(m);
+        AlloForm.Motion mo = new AlloForm.Motion();
+        mo.look = down;
+        AlloForm.pose(m, pose, mo, 0.0F);
+        float[] o = new float[3];
+        pose.origin(m.bone(bone), o);
+        return o;
     }
 
     /** Every blow on a beat inside its clip, the ultimate's in order inside its length. */
@@ -299,6 +341,8 @@ public final class AlloTests {
         Check.that(fx.contains("DragonCamera.shoulder(") && fx.contains("DragonCamera.shot(") && fx.contains("CameraType.THIRD_PERSON_BACK"),
             "its forms over the shoulder in the third person, Extinction Event filmed clear of the blocks");
         Check.that(fx.contains("m_108560_()") && fx.contains("\"slim\".equals("), "the stand-in in the player's own skin and arms");
+        Check.that(fx.contains("formAttack(") && fx.contains("FruitKeys.send(2, 0,") && fx.contains("f_92096_.m_90857_()")
+            && fx.contains("biteAsked"), "in a form the attack button always bites, an item in hand or not, once a press");
         String mode = Files.readString(SRC.resolve("client/CombatMode.java"));
         Check.that(mode.contains("AlloFx.selfPhase() != com.hexhaki.piece.allo.AlloForm.HUMAN"), "in its forms the style tab is locked");
         String art = Files.readString(SRC.resolve("allo/AlloArt.java"));

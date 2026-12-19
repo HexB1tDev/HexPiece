@@ -94,7 +94,9 @@ final class PhoenixRenderer {
         pose.m_85836_();
         pose.m_85837_(-0.5, -0.51, -0.5);
         renderer.render(pose, body, buffers, null, null, light);
-        renderer.render(pose, body, buffers, RenderType.m_110473_(GLOW), null, BRIGHT);
+        // its glow unlit and colour-only, as the game's own glowing layers (the Warden's) are drawn: a translucent pass that wrote depth
+        // here, in the entity pass ahead of the water and ice, left the water undrawn wherever a faint flame overlapped it
+        renderer.render(pose, body, buffers, RenderType.m_234338_(GLOW), null, BRIGHT);
         pose.m_85849_();
     }
 

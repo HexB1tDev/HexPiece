@@ -73,10 +73,16 @@ public final class PhoenixFlight {
     private static float bank;
     private static float lastYaw;
 
+    /** Whether {@code phase} flies on phoenix/SemiFlight while it is in the air: the half form, and the full phoenix (out or coming). */
+    static boolean steered(int phase) {
+        return phase == PhoenixRules.SEMI || phase == PhoenixRules.SEMI_IN || phase == PhoenixRules.FULL || phase == PhoenixRules.FULL_IN;
+    }
+
     /**
-     * One's own half form flies as a bird does (phoenix/SemiFlight), not as a creative flier hovers: the movement keys are read as the
-     * wings' controls and taken from the game's own flight, and the body is given its velocity each tick from what it really travelled
-     * (a wall has stopped it already).
+     * One's own phoenix flies as a bird does (phoenix/SemiFlight), the half form and the full phoenix alike, not as a creative flier
+     * hovers: the movement keys are read as the wings' controls and taken from the game's own flight, and the body is given its velocity
+     * each tick from what it really travelled (a wall has stopped it already). The full phoenix lands and walks as before: only its
+     * flight is steered.
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void steer(MovementInputUpdateEvent event) {
@@ -86,7 +92,7 @@ public final class PhoenixFlight {
             return;
         }
         PhoenixFx.Entry e = PhoenixFx.ENTRIES.get(self.m_19879_());
-        if (e == null || e.phase != PhoenixRules.SEMI && e.phase != PhoenixRules.SEMI_IN || self.m_20159_() || !self.m_150110_().f_35935_) {
+        if (e == null || !steered(e.phase) || self.m_20159_() || !self.m_150110_().f_35935_) {
             last = null;
             return;
         }
@@ -106,14 +112,14 @@ public final class PhoenixFlight {
         self.m_20334_(v[0], v[1], v[2]);
     }
 
-    /** The camera banks a little into the half form's turns, the faster the turn the more (never past a few degrees), and levels out. */
+    /** The camera banks a little into the phoenix's turns in flight, the faster the turn the more (never past a few degrees), and levels out. */
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void bank(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event) {
         Minecraft minecraft = Minecraft.m_91087_();
         net.minecraft.client.player.LocalPlayer self = minecraft.f_91074_;
         PhoenixFx.Entry e = self == null ? null : PhoenixFx.ENTRIES.get(self.m_19879_());
         float want = 0.0F;
-        if (e != null && (e.phase == PhoenixRules.SEMI || e.phase == PhoenixRules.SEMI_IN) && last != null) {
+        if (e != null && steered(e.phase) && last != null) {
             float yaw = self.m_146908_();
             float turn = yaw - lastYaw;
             turn = turn - 360.0F * Math.round(turn / 360.0F); // the shorter way round
@@ -191,17 +197,36 @@ public final class PhoenixFlight {
         return SemiFlight.clip(speed);
     }
 
-    /** Each flier's lean and bank (degrees, now and a tick ago), eased tick by tick from its movement. */
+    /**
+     * Each flier's lean and bank (degrees, now and a tick ago), eased tick by tick from its movement; its wingbeat (beats flown, now and a
+     * tick ago: each tick on by one over the beat's length at its speed, so a change of speed never jumps the stroke) and its pace
+     * (SemiFlight.pace, eased; now and a tick ago).
+     */
     static final Map<Integer, double[]> LEANS = new HashMap<>();
+
+    /** How far {@code id}'s body leans along its flight now (degrees, 0 upright, 90 flat), 0 if it is not flying as the half form. */
+    static double leanOf(int id, float partial) {
+        double[] l = LEANS.isEmpty() ? null : LEANS.get(id);
+        return l == null ? 0.0 : l[1] + (l[0] - l[1]) * partial;
+    }
 
     static void leanTick(AbstractClientPlayer player) {
         double dx = player.m_20185_() - player.f_19790_;
         double dy = player.m_20186_() - player.f_19791_;
         double dz = player.m_20189_() - player.f_19792_;
-        double[] l = LEANS.computeIfAbsent(player.m_19879_(), k -> new double[5]);
+        double[] l = LEANS.computeIfAbsent(player.m_19879_(), k -> new double[9]);
         l[1] = l[0];
         l[3] = l[2];
         l[0] += (SemiFlight.lean(dx, dy, dz) - l[0]) * 0.25;
+        double speed = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        l[6] = l[5];
+        l[5] += 1.0 / SemiFlight.beatTicks(speed);
+        if (l[5] > 1.0E6) {
+            l[5] -= Math.floor(l[5]);
+            l[6] = l[5] - 1.0 / SemiFlight.beatTicks(speed);
+        }
+        l[8] = l[7];
+        l[7] += (SemiFlight.pace(speed) - l[7]) * 0.25;
         float turn = player.f_20883_ - (float) l[4];
         turn -= 360.0F * Math.round(turn / 360.0F);
         l[4] = player.f_20883_;
@@ -254,13 +279,16 @@ public final class PhoenixFlight {
     }
 
     /**
-     * The whole body laid along its flight ({@link #lean}) would take the head, never keyed (the player's own look), over with it to look
-     * at the floor: this plays the clip as it is and tips the head back up by the lean at that moment and the clip's own body pitch (added
-     * to the look, never replacing it, and never past what a neck turns), so a level look looks ahead.
+     * The clip as it is (the legs and the body), with two things laid over it. The whole body laid along its flight ({@link #lean}) would
+     * take the head, never keyed (the player's own look), over with it to look at the floor: the head is tipped back up by the lean at
+     * that moment and the clip's own body pitch (added to the look, never replacing it, and never past what a neck turns), so a level look
+     * looks ahead. And the arms, which carry the wings, are posed every frame by SemiFlight.wing for the lean at that moment: level with
+     * the world, reaching forward, beating up and down across the line of flight, the feathers flat behind, however far the body leans.
      */
     static final class LookAhead implements IAnimation {
         private final IAnimation clip;
         private final int id;
+        private final double[] arm = new double[3];
 
         LookAhead(IAnimation clip, int id) {
             this.clip = clip;
@@ -280,7 +308,23 @@ public final class PhoenixFlight {
         @Override
         public Vec3f get3DTransform(String modelName, TransformType type, float tickDelta, Vec3f value0) {
             Vec3f value = this.clip.get3DTransform(modelName, type, tickDelta, value0);
-            if (type != TransformType.ROTATION || !"head".equals(modelName)) {
+            if (type != TransformType.ROTATION) {
+                return value;
+            }
+            boolean right = "rightArm".equals(modelName);
+            if (right || "leftArm".equals(modelName)) {
+                double[] l = LEANS.get(this.id);
+                if (l == null) {
+                    return value;
+                }
+                double lean = l[1] + (l[0] - l[1]) * tickDelta;
+                double beat = l[6] + (l[5] - l[6]) * tickDelta;
+                double pace = l[8] + (l[7] - l[8]) * tickDelta;
+                SemiFlight.wing(lean, beat, pace, this.arm);
+                float side = right ? 1.0F : -1.0F;
+                return new Vec3f((float) this.arm[0], side * (float) this.arm[1], side * (float) this.arm[2]);
+            }
+            if (!"head".equals(modelName)) {
                 return value;
             }
             Vec3f body = this.clip.get3DTransform("body", TransformType.ROTATION, tickDelta, Vec3f.ZERO);

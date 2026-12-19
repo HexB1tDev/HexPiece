@@ -304,6 +304,9 @@ public final class AlloFx {
             kitAdded = true;
             ClientKits.KITS.put(Fruit.RYU, new AlloClient());
         }
+        if (biteAsked && !Minecraft.m_91087_().f_91066_.f_92096_.m_90857_()) {
+            biteAsked = false; // the attack button let go: the next press bites again
+        }
         shownO = shown;
         shown += (ferocity - shown) * 0.25F;
         Minecraft minecraft = Minecraft.m_91087_();
@@ -409,6 +412,32 @@ public final class AlloFx {
 
     static float ticks(Entry e, float partial) {
         return clock - e.since + partial;
+    }
+
+    /** Whether one's own form's bite was asked for on this press of the attack button (once a press, never again while it is held). */
+    private static boolean biteAsked;
+
+    /**
+     * In a form the attack button is the jaws' alone, whatever the hand holds: the game's own punch, swing and digging never run under
+     * the allosaurus. The original's fruit keys hand the button to the fruit only from an empty hand (FruitKeys.interact cancels it and
+     * sends it to the kit, server/AlloMoves.click); with anything held the press is cancelled here and the same message sent, once a
+     * press (the game asks again every tick the button is held on a block).
+     */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void formAttack(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered event) {
+        if (!event.isAttack() || ENTRIES.isEmpty() || selfPhase() == AlloForm.HUMAN) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.m_91087_();
+        if (minecraft.f_91074_ == null || minecraft.f_91074_.m_21205_().m_41619_()) {
+            return; // an empty hand: the original's own path
+        }
+        event.setCanceled(true);
+        event.setSwingHand(false);
+        if (!biteAsked && com.hexhaki.piece.client.PieceHooks.fruitKeysActive()) {
+            biteAsked = true;
+            com.hexhaki.fruit.client.FruitKeys.send(2, 0, com.hexhaki.fruit.client.FruitKeys.flags(minecraft));
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
