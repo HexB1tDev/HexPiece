@@ -140,11 +140,17 @@ public final class AbilityHud {
                 moves.add(burning ? com.hexhaki.piece.blackleg.Diable.PUT_OUT : com.hexhaki.piece.blackleg.Diable.LIGHT);
             }
         }
+        // 6.7.1: Galaxy Impact, the second page's M, once the Conqueror's Haki opens it (the ninth line: client/ironfist/GalaxyFx.open)
+        while (moves.size() < 8) {
+            moves.add("");
+        }
+        moves.add(com.hexhaki.piece.client.ironfist.GalaxyFx.open() ? "Galaxy Impact" : "");
         String sword = null;
         com.hexhaki.piece.sword.Katana blade = SwordClient.katana(player.m_19879_());
         boolean iai = blade != null && (blade.category() == com.hexhaki.piece.sword.Katana.Category.KATANA
             || blade.category() == com.hexhaki.piece.sword.Katana.Category.SABER);
-        if (style.sword() && SwordClient.katana(player.m_19879_()) != null) {
+        // 6.7.1: whoever carries a blade has its lines (no style needed); they come out with the blade selected
+        if (SwordClient.katana(player.m_19879_()) != null) {
             int anim = SwordClient.anim(player.m_19879_());
             sword = anim == SwordAnims.NONE ? "sheathed" : anim == SwordAnims.DRAW ? "drawing" : anim == SwordAnims.SHEATHE ? "sheathing" : "drawn";
             // 4.2.2: the katana fights only selected in the hotbar: otherwise its moves are dim
@@ -274,6 +280,8 @@ public final class AbilityHud {
         out.put("extra_v", name(PieceKeys.EXTRA_V));
         out.put("extra_b", name(PieceKeys.EXTRA_B));
         out.put("extra_n", name(PieceKeys.FRUIT_N));
+        out.put("extra_m", name(PieceKeys.FRUIT_M));
+        out.put("second", name(PieceKeys.SECONDARY));
         out.put("toggle", name(HakiKeys.ARMAMENT));
         // 5.5.2: G the Conqueror's Haki, H Observation, J Armament and Ryou
         out.put("armament", name(PieceKeys.ARMAMENT));

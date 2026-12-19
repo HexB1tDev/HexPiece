@@ -11,9 +11,8 @@
 package com.hexhaki.piece.progress;
 
 /**
- * The owner's Progression list, phase 1: the levels and what each attribute's points do (pure; the numbers ProgressConfig's). A level
- * gives one skill point (the owner: "Every level rewards +1 Skill Point"; never a quest: "Do not directly reward Skill Points through
- * ordinary quests"): a player at level L has L - 1 points. 5.7.0, the one power system: each attribute takes points up to its own cap
+ * The progression design, phase 1: the levels and what each attribute's points do (pure; the numbers ProgressConfig's). A level
+ * gives one skill point, and no ordinary quest gives one: a player at level L has L - 1 points. 5.7.0, the one power system: each attribute takes points up to its own cap
  * and its effect grows in a straight line to its top there (ProgressConfig); the original mod's Haki, fruit and style masteries read
  * from the attributes ({@link #mastery}) and are never trained.
  */
@@ -72,7 +71,7 @@ public final class ProgressRules {
     }
 
     /**
-     * 5.7.0 (the owner: "you cannot level up a Haki until it's unlocked"): the power (QuestBook's) whose quests open {@code a}'s points,
+     * 5.7.0: a Haki's attribute takes no points until that Haki is unlocked: the power (QuestBook's) whose quests open {@code a}'s points,
      * or null when it is always open: Armament by Armament Haki's, Visual by Observation's, Conqueror by the Conqueror's.
      */
     public static String lock(Attribute a) {
@@ -103,7 +102,7 @@ public final class ProgressRules {
     }
 
     /**
-     * Vitality past its health (the owner: "vitality can go up to 5,000 ... the HP gets absurdly ridiculous"): damage taken divided by
+     * Vitality past its health (its points go to 5,000, far past where more health would still make sense): damage taken divided by
      * this, 1 until the health is full, {@code 1 + vitalityToughness} at the cap; the health bar shows health and most times this.
      */
     public static double toughness(int points) {
@@ -127,7 +126,7 @@ public final class ProgressRules {
         return line(ProgressConfig.get().enduranceKnockbackMax, points, Attribute.ENDURANCE);
     }
 
-    /** Combat: the styles' and blades' hits multiplied by this. */
+    /** Combat: every hit that is not a fruit's (fists, blades, Galaxy Impact) multiplied by this. */
     public static double combat(int points) {
         return 1.0 + line(ProgressConfig.get().combatBonus, points, Attribute.COMBAT);
     }
@@ -147,7 +146,7 @@ public final class ProgressRules {
         return 1.0 + line(ProgressConfig.get().armamentDurability, points, Attribute.ARMAMENT);
     }
 
-    /** Visual: the chance a blow is dodged while Observation is up (the owner: "each one equals like 1%", 100% at 100). */
+    /** Visual: the chance a blow is dodged while Observation is up (about 1% a point, 100% at 100). */
     public static double dodge(int points) {
         return line(ProgressConfig.get().visualDodge, points, Attribute.VISUAL);
     }
@@ -177,7 +176,7 @@ public final class ProgressRules {
         return 1.0 + line(ProgressConfig.get().conquerorPressure, points, Attribute.CONQUEROR);
     }
 
-    /** Fruit: the fruit's damage multiplied by this (the owner: "ridiculous at 5,000"). */
+    /** Fruit: the fruit's damage multiplied by this (overwhelming at 5,000). */
     public static double fruit(int points) {
         return 1.0 + line(ProgressConfig.get().fruitBonus, points, Attribute.FRUIT);
     }
@@ -202,7 +201,7 @@ public final class ProgressRules {
         return switch (a) {
             case VITALITY -> "+" + fmt(health(points)) + " health" + (toughness(points) > 1.0 ? ", " + fmt(toughness(points)) + "x as tough" : "");
             case ENDURANCE -> "-" + pct(reduction(points)) + " damage, +" + pct(knockback(points)) + " knockback resistance";
-            case COMBAT -> "+" + pct(combat(points) - 1) + " style and blade damage";
+            case COMBAT -> "+" + pct(combat(points) - 1) + " fist and blade damage";
             case ARMAMENT -> "+" + pct(armament(points) - 1) + " coated damage, -" + pct(guard(points)) + " damage coated, "
                 + "+" + pct(durability(points) - 1) + " lasting";
             case VISUAL -> "+" + pct(dodge(points)) + " dodge, " + pct(catchArrow(points)) + " arrows caught, +" + fmt(senseRange(points))

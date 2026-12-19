@@ -188,6 +188,15 @@ public final class StyleServer {
         if (!profile.chosen() || !player.m_6084_() || player.m_5833_()) {
             return;
         }
+        if (code == IronFist.N_KEY || code >= IronFist.GALAXY) {
+            // 6.7.1: Galaxy Impact belongs to no style: whoever has it unlocked (IronFist.needs) throws it from the Abilities' second
+            // page; its arrow keys and its end come in as GALAXY codes
+            if (code == IronFist.N_KEY && !CombatActions.styleMay(player)) {
+                return;
+            }
+            IronFist.press(player, code);
+            return;
+        }
         if (profile.style() == FightingStyle.SIX_POWERS) {
             // Moon Walk's kicks only while the style is the active preset (6.2.9: never passively), and Storm Leg's key let go
             if (code < SixPowers.GEPPO_KEY || reached(player)) {

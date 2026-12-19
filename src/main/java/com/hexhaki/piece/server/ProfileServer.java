@@ -61,34 +61,38 @@ public final class ProfileServer {
         Faction faction = Faction.byOrdinal(root.m_128451_("Faction"));
         // 4.5.2: a pirate's bounty as the world knows it: their last poster's (server/BountyPosters)
         long renown = faction == Faction.PIRATE ? BountyPosters.posted(root) : root.m_128454_("Renown");
-        return new PieceProfile(Gender.byOrdinal(root.m_128451_("Gender")), faction, FightingStyle.byCode(root.m_128451_("Style")),
+        // 6.7.1: players fight with no style (the fists are the game's own, a sword is anyone's): a saved style is read as none
+        return new PieceProfile(Gender.byOrdinal(root.m_128451_("Gender")), faction, FightingStyle.NONE,
             root.m_128471_("Chosen"), mastery, renown, com.hexhaki.piece.Alignment.clamp(root.m_128451_("Alignment")));
     }
 
-    /** The start menu's picks: kept, the player told, everyone who sees them told. Refused once set sail (an operator can reset). */
+    /**
+     * The start menu's picks (gender and side; 6.7.1: no fighting style, {@code style} is ignored): kept, the player told, everyone who
+     * sees them told. Refused once set sail (an operator can reset).
+     */
     public static void create(ServerPlayer player, Gender gender, Faction faction, FightingStyle style) {
         CompoundTag root = root(player);
         if (root.m_128471_("Chosen")) {
             player.m_5661_(Component.m_237113_("You have already set sail. An operator can let you choose again with /hp reset."), false);
             return;
         }
-        if (!gender.choice() || !faction.choice() || !style.choice()) {
+        if (!gender.choice() || !faction.choice()) {
             PieceNetwork.sendTo(player, new S2COpenCreation(true));
             return;
         }
         root.m_128405_("Gender", gender.ordinal());
         root.m_128405_("Faction", faction.ordinal());
-        root.m_128405_("Style", style.code());
+        root.m_128405_("Style", FightingStyle.NONE.code());
         root.m_128379_("Chosen", true);
         RyouServer.ensure(player);
-        hakiOn(player); // 5.5.2 (the owner: "/hp haki on (REMOVED) Haki is on the moment the player finishes the welcome screen")
+        hakiOn(player); // 5.5.2: Haki is on the moment the start menu is finished (no /hp haki on)
         sync(player);
         String side = faction == Faction.PIRATE ? "a pirate" : "a marine";
-        player.m_5661_(Component.m_237113_("You set sail as " + side + ", fighting with " + style.display() + "."), false);
+        player.m_5661_(Component.m_237113_("You set sail as " + side + "."), false);
     }
 
     /**
-     * 5.5.2 (the owner: "/hp haki on (REMOVED) Haki is on the moment the player finishes the welcome screen"): the original's Haki switch
+     * 5.5.2: Haki is on the moment the start menu is finished, with no command to turn it on: the original's Haki switch
      * (HakiData "enabled", once only /hp haki on) set on, and told to their client, if it was off.
      */
     static void hakiOn(ServerPlayer player) {
@@ -112,7 +116,7 @@ public final class ProfileServer {
         if (!profile.faction().choice() || amount <= 0) {
             return;
         }
-        // the owner's Progression list: bounty or honor earned, in thousands (A Name on the Sea ... One Billion)
+        // the progression design: bounty or honor earned, in thousands (A Name on the Sea ... One Billion)
         Quests.post(player, com.hexhaki.piece.quest.Deed.RENOWN, profile.faction().name().toLowerCase(java.util.Locale.ROOT),
             (int) Math.min(Integer.MAX_VALUE, Math.max(1L, amount / 1000L)));
         if (profile.faction() == Faction.PIRATE) {

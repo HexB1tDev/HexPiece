@@ -45,6 +45,7 @@ public final class StyleTests {
         viewCalm();
         fightSounds();
         blowFeel();
+        stylesOut();
         Check.done("StyleTests");
     }
 
@@ -848,5 +849,59 @@ public final class StyleTests {
         Check.that(StyleMove.of(FightingStyle.SIX_POWERS, Slot.EXTRA_C) == StyleMove.SP_SPOTTED
             && StyleMove.SP_SPOTTED.hits().length == 9, "C is Spotted Finger Pistol: eight jabs and a last one");
         Check.that(!java.nio.file.Files.exists(anims.resolve("style_six_powers_moon.json")), "Moon Walk's key clip is gone (it is a passive)");
+    }
+    static String source(String file) throws Exception {
+        return Files.readString(Path.of("src/main/java/com/hexhaki/piece/" + file));
+    }
+
+    /**
+     * 6.7.1, the fighting styles out for players: a saved style is read as none (its save code kept for good), the start menu sets sail
+     * with none, the fists are the game's own on both sides, any blade is used by whoever holds it, WiFi Haki is the blade's and Galaxy
+     * Impact any chosen player's once unlocked. Sea fighters keep their movesets (NpcTests).
+     */
+    static void stylesOut() throws Exception {
+        Check.that(FightingStyle.byCode(1) == FightingStyle.BLACK_LEG && FightingStyle.byCode(2) == FightingStyle.SIX_POWERS
+            && FightingStyle.byCode(4) == FightingStyle.BRAWLER && FightingStyle.byCode(5) == FightingStyle.SWORDSMAN
+            && FightingStyle.byCode(3) == FightingStyle.NONE && FightingStyle.NONE.code() == 0, "the save codes never move");
+        Check.that(!FightingStyle.NONE.choice() && !FightingStyle.NONE.armed() && FightingStyle.NONE.stance() == null,
+            "no style: no moves, no stance, nothing to choose");
+        String profile = source("server/ProfileServer.java");
+        String read = profile.substring(profile.indexOf("public static PieceProfile of("), profile.indexOf("public static void create("));
+        Check.that(read.contains("faction, FightingStyle.NONE,") && !read.contains("FightingStyle.byCode"),
+            "a player's saved style is read as none");
+        String create = profile.substring(profile.indexOf("public static void create("), profile.indexOf("public static void reset("));
+        Check.that(create.contains("if (!gender.choice() || !faction.choice()) {") && create.contains("root.m_128405_(\"Style\", FightingStyle.NONE.code());")
+            && create.contains("\"You set sail as \" + side + \".\"") && !create.contains("style.display()"),
+            "setting sail needs a gender and a side, stores no style and names none");
+        String server = source("server/StyleServer.java");
+        String press = server.substring(server.indexOf("public static void press("));
+        Check.that(press.indexOf("if (!profile.chosen() || !style.choice()) {\n            return;") > 0
+            && press.indexOf("if (!profile.chosen() || !style.choice()) {") < press.indexOf("IronFist.press(player, slot.ordinal())"),
+            "the fists stay the game's own on the server: no style, no string or signature");
+        String combat = server.substring(server.indexOf("public static void combat("), server.indexOf("public static void ironInput("));
+        Check.that(combat.contains("if (on && (!profile.chosen() || !profile.style().choice() || !profile.style().armed())) {"),
+            "no combat mode without a style");
+        String iron = server.substring(server.indexOf("public static void ironInput("), server.indexOf("public static void press("));
+        int galaxy = iron.indexOf("if (code == IronFist.N_KEY || code >= IronFist.GALAXY) {");
+        Check.that(galaxy > 0 && galaxy < iron.indexOf("FightingStyle.SIX_POWERS") && iron.contains("!CombatActions.styleMay(player)"),
+            "Galaxy Impact before any style check: whoever has it unlocked throws it, the fruit's move let go first");
+        String input = source("client/StyleInput.java");
+        String ready = input.substring(input.indexOf("static boolean ready(Minecraft minecraft) {"), input.indexOf("static boolean swordsman()"));
+        Check.that(ready.contains("self.style().choice() && self.style().armed()"), "the client's style inputs need a style: an empty hand is the game's");
+        String blade = input.substring(input.indexOf("static boolean bladeInHand("), input.indexOf("public static void interact("));
+        Check.that(blade.contains("held != null && held.category() != com.hexhaki.piece.sword.Katana.Category.GUN") && !blade.contains("style()"),
+            "any blade but a gun is used by whoever holds it");
+        Check.that(input.contains("if (bladeInHand(minecraft)) {") && input.contains("C2SSword.QUICK_DRAW : C2SSword.PRESS"),
+            "the blade's cuts and Ctrl + M1's quick draw for anyone holding one");
+        Check.that(input.contains("&& bladeInHand(minecraft)\n            && SecondaryPreset.style(SecondaryPreset.N)"),
+            "WiFi Haki on the second page's N with a blade in hand");
+        Check.that(input.contains("com.hexhaki.piece.client.ironfist.GalaxyFx.open()\n            && SecondaryPreset.style(SecondaryPreset.M)"),
+            "Galaxy Impact on the second page's M once it is open");
+        String sword = source("server/SwordServer.java");
+        Check.that(sword.contains("static boolean swordsman(ServerPlayer player) {\n        return ProfileServer.of(player).chosen();"),
+            "the server lets anyone who has set sail fight with the blade in the hand");
+        String quick = source("server/HakiQuick.java");
+        Check.that(quick.contains("return profile.chosen() && com.hexhaki.piece.sword.KatanaItem.of(player.m_21205_()) != null;"),
+            "WiFi Haki is the blade's: a blade in the main hand");
     }
 }

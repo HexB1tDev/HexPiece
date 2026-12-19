@@ -308,7 +308,7 @@ public final class MasteriesView {
         return switch (a) {
             case VITALITY -> "Your health is one bar now, by your hotbar, with your level on it.";
             case ENDURANCE -> "Every blow, shot and fall softened; harder to knock back.";
-            case COMBAT -> "Your style's moves, your punches and kicks and your blades.";
+            case COMBAT -> "Your fists and your blades: every blow that is not the fruit's.";
             case ARMAMENT -> "Coated hits and a coated body, and the coat drains slower. Ryou too.";
             case VISUAL -> "Observation dodges and catches more, and senses further.";
             case CONQUEROR -> "The release and the gust reach further, fell longer and push harder. They never hurt.";

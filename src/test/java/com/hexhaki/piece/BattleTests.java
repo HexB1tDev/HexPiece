@@ -381,23 +381,26 @@ public final class BattleTests {
     }
 
     /**
-     * The fighting style is always the primary preset, whatever fruit is eaten: a kit fruit's moves are reached by holding the
-     * secondary-preset key and let go back to the style; only the Gomu fruit's Devil Fruit mode (which that key cannot reach) still
-     * switches on a tap of R; holding R still turns the powers off and on.
+     * 6.7.1: no fighting style for a player. The kit fruit has Z to M; the Abilities' second page (a held blade's powers, Galaxy Impact)
+     * is reached by holding the secondary-preset key and let go back to the fruit, or is the only page with no kit fruit. A tap of R
+     * is the Gomu fruit's Devil Fruit mode and nothing else; holding R still turns the powers off and on.
      */
     static void presetKey() throws Exception {
         String mode = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/CombatMode.java"));
-        Check.that(mode.contains("if (styled() && GearClientState.hasFruit) {\n            swap(minecraft);"),
-            "a tap of R switches the preset only for the Gomu fruit");
+        String tap = mode.substring(mode.indexOf("static void tap("), mode.indexOf("static void swap("));
+        Check.that(tap.contains("if (!GearClientState.hasFruit) {\n            return;") && tap.contains("GearKeys.switchMode();"),
+            "a tap of R switches Devil Fruit mode for the Gomu fruit, and does nothing for anyone else");
         Check.that(!mode.contains("if (on && FruitClient.owned() && !GearClientState.hasFruit) {"),
-            "a kit fruit never takes the primary preset from the style");
-        Check.that(mode.contains("if (!on && !powersOff() && !zoan() && !GearClientState.devilFruitMode() && now(minecraft) > switchingUntil) {\n"
-            + "                set(true);"), "the style is on again by itself, a kit fruit eaten or not");
+            "a kit fruit never takes the keys from the second page by R");
         String hand = mode.substring(mode.indexOf("static void handOver("), mode.indexOf("static void armament("));
-        Check.that(!hand.contains("set(false)") && !hand.contains("switchMode"), "a fruit that arrives leaves the style the primary preset");
+        Check.that(!hand.contains("set(false)") && !hand.contains("switchMode"), "a fruit that arrives changes no page");
         String preset = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/SecondaryPreset.java"));
-        Check.that(preset.contains("return CombatMode.on() != STATE.modifier();") && preset.contains("return !styleNow() || fruitHolds();"),
-            "the secondary-preset key held in the Style preset reaches the fruit; let go, the style again");
+        Check.that(preset.contains("return stylePrimary() != STATE.modifier();") && preset.contains("return !styleNow() || fruitHolds();")
+            && preset.contains("return CombatMode.on() || !com.hexhaki.fruit.client.FruitClient.owned();"),
+            "the secondary-preset key held reaches the second page; let go, the fruit again; with no kit fruit the second page is the keys'");
+        Check.that(preset.contains("(CombatMode.styled() || secondPage(minecraft))")
+            && preset.contains("return StyleInput.bladeInHand(minecraft) || com.hexhaki.piece.client.ironfist.GalaxyFx.open();"),
+            "the second page is there to reach with a blade in hand or Galaxy Impact open");
         Check.that(mode.contains("new C2SPowers(off)"), "holding R still turns the powers off and on");
         String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
         Check.that(!lang.contains("Change preset: Fruit / Style") && lang.contains("\"key.hexpiece.secondary\""),

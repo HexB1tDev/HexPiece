@@ -38,12 +38,6 @@ public final class HudTests {
         Check.done("HudTests");
     }
 
-    static AbilityPanel.Input input(String style, boolean combat, String sword, String fruit, boolean fruitMode, boolean armament) {
-        return new AbilityPanel.Input(KEYS, style, 0xFF6F8BAE, combat, List.of("Combo", "Heavy Kick", "Flame Kick", "Sky Walk"), sword, fruit,
-            0xFFFFE070, fruitMode, List.of(new AbilityPanel.Move("G", "Light Beam", "", 30, 60), new AbilityPanel.Move("K", "Yata Mirror", "400", 0, 0)),
-            true, armament, false, false, List.of(new AbilityPanel.Move("G", "King's Awakening (tap / hold)", "", 0, 0)), 60, 100);
-    }
-
     static boolean chip(AbilityPanel.Panel panel, String key, String name, boolean on) {
         for (AbilityPanel.Chip chip : panel.haki()) {
             if (chip.key().equals(key) && chip.name().equals(name) && chip.on() == on) {
@@ -62,53 +56,90 @@ public final class HudTests {
         return false;
     }
 
+    /** The keys the panel names, the Abilities' second page's included (6.7.1: Left Alt to it, M Galaxy Impact). */
+    static final Map<String, String> PAGES;
+
+    static {
+        Map<String, String> keys = new java.util.HashMap<>(KEYS);
+        keys.put("second", "Alt");
+        keys.put("extra_m", "M");
+        PAGES = Map.copyOf(keys);
+    }
+
+    /**
+     * 6.7.1: a player's input as client/AbilityHud builds it with no fighting style: "Bare Hands", eight empty style lines and the ninth
+     * Galaxy Impact once it is open.
+     */
+    static AbilityPanel.Input bare(boolean combat, String sword, String fruit, boolean fruitMode, boolean armament, boolean galaxy) {
+        List<String> moves = new java.util.ArrayList<>(java.util.Collections.nCopies(8, ""));
+        moves.add(galaxy ? "Galaxy Impact" : "");
+        return new AbilityPanel.Input(PAGES, "Bare Hands", 0xFFB0B0B0, combat, moves, sword, fruit, 0xFFFFE070, fruitMode,
+            List.of(new AbilityPanel.Move("G", "Light Beam", "", 30, 60), new AbilityPanel.Move("K", "Yata Mirror", "400", 0, 0)), true,
+            armament, false, false, List.of(new AbilityPanel.Move("G", "King's Awakening (tap / hold)", "", 0, 0)), 60, 100);
+    }
+
     static void sword() {
-        AbilityPanel.Panel sheathed = AbilityPanel.of(input("Swordsman", true, "sheathed", null, false, false));
-        Check.that(sheathed.title().equals("SWORDSMAN") && sheathed.subtitle().equals("katana sheathed"), "the Swordsman's panel says the katana is in its saya");
+        AbilityPanel.Panel sheathed = AbilityPanel.of(bare(true, "sheathed", null, false, false, false));
+        Check.that(sheathed.title().equals("ABILITIES") && sheathed.subtitle().equals("katana sheathed"),
+            "6.7.1: a blade's lines on the Abilities card, the katana in its saya: " + sheathed.title() + " / " + sheathed.subtitle());
         Check.that(has(sheathed, "LMB", "Draw (slow)"), "sheathed: the attack key draws, slowly");
         Check.that(has(sheathed, "Ctrl+LMB", "Quick draw"), "the quick draw on Ctrl and the attack key");
         Check.that(has(sheathed, "RMB hold", "Charged cut"), "held right click: the charged cut (Yoru's)");
-        AbilityPanel.Input k = input("Swordsman", true, "sheathed", null, false, false);
+        AbilityPanel.Input k = bare(true, "sheathed", null, false, false, false);
         AbilityPanel.Panel katana = AbilityPanel.of(new AbilityPanel.Input(k.keys(), k.style(), k.styleColour(), k.combat(), k.styleMoves(),
             k.sword(), k.fruit(), k.fruitColour(), k.fruitMode(), k.fruitMoves(), k.haki(), k.armament(), k.observation(), k.ryou(),
             k.hakiSlots(), k.energy(), k.maxEnergy(), true));
         Check.that(has(katana, "RMB hold", "Iai") && !has(katana, "RMB hold", "Charged cut"),
             "4.8.8: a katana's or a saber's held right click is the iai");
-        AbilityPanel.Panel drawn = AbilityPanel.of(input("Swordsman", true, "drawn", null, false, true));
+        AbilityPanel.Panel drawn = AbilityPanel.of(bare(true, "drawn", null, false, true, true));
         Check.that(has(drawn, "LMB", "Cut string") && has(drawn, "RMB hold", "Haki slash"), "drawn with Armament on: the string and the Haki slash");
         Check.that(chip(drawn, "J", "Armament", true), "5.5.2: Armament on J, lit");
-        Check.that(has(drawn, "N hold", "WiFi Haki"), "5.5.2: WiFi Haki the Swordsman's N, off the quick slots");
-        Check.that(drawn.theme() == AbilityPanel.Theme.STYLE && drawn.accent() == AbilityPanel.STYLE_RED, "the Style preset's red card");
+        Check.that(has(drawn, "N hold", "WiFi Haki"), "WiFi Haki the blade's N on the second page");
+        Check.that(has(drawn, "M", "Galaxy Impact"), "6.7.1: Galaxy Impact on M beside a blade's lines once it is open");
+        Check.that(drawn.theme() == AbilityPanel.Theme.STYLE && drawn.accent() == AbilityPanel.STYLE_RED, "the Abilities' red card");
         Check.near(drawn.energy(), 0.6, 1e-9, "the Haki energy under the title");
+        AbilityPanel.Panel away = AbilityPanel.of(bare(false, "not selected", null, false, false, false));
+        for (AbilityPanel.Row row : away.rows()) {
+            Check.that(row.colour() == AbilityPanel.DIM, "a blade carried but not selected: its lines dim (" + row.name() + ")");
+        }
     }
 
+    /** 6.7.1: no fighting style for a player: the card is the Abilities, the fists the game's own (no string, no signature). */
     static void style() {
-        AbilityPanel.Panel panel = AbilityPanel.of(input("Black Leg", true, null, "Pika Pika", false, false));
-        Check.that(has(panel, "LMB", "Combo") && has(panel, "RMB", "Heavy Kick") && has(panel, "Z", "Flame Kick") && has(panel, "X", "Sky Walk"),
-            "a style's string, heavy and two specials on their keys");
-        Check.that(chip(panel, "G", "Conqueror", false) && chip(panel, "H", "Visual", false) && chip(panel, "J", "Armament", false),
+        AbilityPanel.Panel empty = AbilityPanel.of(bare(true, null, null, false, false, false));
+        Check.that(empty.title().equals("ABILITIES") && empty.subtitle().equals("none yet") && empty.rows().isEmpty(),
+            "nothing gained yet: an empty Abilities card, no fist moves: " + empty.title() + " / " + empty.subtitle());
+        Check.that(chip(empty, "G", "Conqueror", false) && chip(empty, "H", "Visual", false) && chip(empty, "J", "Armament", false),
             "5.5.2: the Haki strip: G the Conqueror's Haki, H Visual, J Armament");
-        Check.that(panel.footer().equals("R Fruit preset  \u00b7  hold R powers  \u00b7  P log"),
-            "the small grey line: R to the fruit, R held for the powers, P the log: " + panel.footer());
-        Check.that(!has(panel, "P", "Captain's Log") && !has(panel, "R", "Swap to Pika Pika"), "no rows for the preset keys: the grey line has them");
+        Check.that(empty.footer().equals("hold R powers  \u00b7  P log"), "no fruit: R held for the powers, P the log: " + empty.footer());
+        AbilityPanel.Panel galaxy = AbilityPanel.of(bare(true, null, "Pika Pika", false, false, true));
+        Check.that(has(galaxy, "M", "Galaxy Impact") && galaxy.rows().size() == 1 && galaxy.subtitle().isEmpty(),
+            "Galaxy Impact alone on M once it is open");
+        Check.that(galaxy.footer().equals("Alt devil fruit  \u00b7  hold R powers  \u00b7  P log"),
+            "with a fruit the grey line names the key back to it: " + galaxy.footer());
+        Check.that(!has(galaxy, "LMB", "Combo") && !has(galaxy, "RMB", "Heavy Kick"), "no style string or heavy on the fists");
+        Check.that(!has(galaxy, "P", "Captain's Log") && !has(galaxy, "R", "Swap to Pika Pika"), "no rows for the page keys: the grey line has them");
     }
 
     static void fruit() {
-        AbilityPanel.Panel panel = AbilityPanel.of(input("Black Leg", false, null, "Pika Pika", true, false));
+        AbilityPanel.Panel panel = AbilityPanel.of(bare(false, null, "Pika Pika", true, false, false));
         Check.that(panel.title().equals("DEVIL FRUIT") && !panel.title().contains("PIKA"), "the fruit's own mode: never the fruit's name (5.7.0)");
         AbilityPanel.Row beam = panel.rows().get(0);
         Check.that(beam.name().equals("Light Beam") && !beam.locked() && Math.abs(beam.ready() - 0.5) < 1e-9, "a recharging move, half way");
         AbilityPanel.Row mirror = panel.rows().get(1);
         Check.that(mirror.locked() && mirror.needs().equals("400") && mirror.colour() == AbilityPanel.DIM, "a move not reached yet: dim, with what it needs");
-        Check.that(panel.theme() == AbilityPanel.Theme.FRUIT && panel.accent() == AbilityPanel.FRUIT_PINK, "5.5.2: the Fruit preset's green and pink card");
-        Check.that(chip(panel, "J", "Armament", false) && chip(panel, "H", "Visual", false), "5.5.2: Haki's keys in the Fruit preset too");
-        Check.that(panel.footer().startsWith("R Style preset"), "R back to the style: " + panel.footer());
-        AbilityPanel.Input in = input("Black Leg", false, null, "Pika Pika", true, false);
+        Check.that(panel.theme() == AbilityPanel.Theme.FRUIT && panel.accent() == AbilityPanel.FRUIT_PINK, "5.5.2: the fruit's green and pink card");
+        Check.that(chip(panel, "J", "Armament", false) && chip(panel, "H", "Visual", false), "5.5.2: Haki's keys on the fruit's card too");
+        Check.that(panel.footer().equals("hold R powers  \u00b7  P log"), "6.7.1: an empty second page is never named: " + panel.footer());
+        AbilityPanel.Panel blade = AbilityPanel.of(bare(false, "drawn", "Pika Pika", true, false, false));
+        Check.that(blade.footer().equals("Alt abilities  \u00b7  hold R powers  \u00b7  P log"),
+            "6.7.1: a blade carried: the grey line names the key to the second page: " + blade.footer());
+        AbilityPanel.Input in = bare(false, null, "Pika Pika", true, false, false);
         AbilityPanel.Panel sight = AbilityPanel.of(new AbilityPanel.Input(in.keys(), in.style(), in.styleColour(), in.combat(), in.styleMoves(),
             in.sword(), in.fruit(), in.fruitColour(), in.fruitMode(), in.fruitMoves(), in.haki(), in.armament(), in.observation(), in.ryou(),
             in.hakiSlots(), in.energy(), in.maxEnergy(), false, true));
         Check.that(chip(sight, "H", "Future Sight", true), "5.5.2: Future Sight lights the Visual key (the letterbox gone)");
-        java.util.Map<String, String> dragon = new java.util.HashMap<>(KEYS);
+        java.util.Map<String, String> dragon = new java.util.HashMap<>(PAGES);
         dragon.remove("toggle");
         AbilityPanel.Panel locked = AbilityPanel.of(new AbilityPanel.Input(dragon, in.style(), in.styleColour(), in.combat(), in.styleMoves(),
             in.sword(), in.fruit(), in.fruitColour(), in.fruitMode(), in.fruitMoves(), in.haki(), in.armament(), in.observation(), in.ryou(),
@@ -117,8 +148,8 @@ public final class HudTests {
     }
 
     static void off() {
-        AbilityPanel.Panel panel = AbilityPanel.of(input("Six Powers", false, null, null, false, false));
-        Check.that(panel.title().equals("SIX POWERS") && !has(panel, "R", "Combat mode") && !panel.subtitle().contains("combat mode off"),
+        AbilityPanel.Panel panel = AbilityPanel.of(bare(false, null, null, false, false, false));
+        Check.that(panel.title().equals("ABILITIES") && !has(panel, "R", "Combat mode") && !panel.subtitle().contains("combat mode off"),
             "4.2.2: no combat mode to turn on, never \"combat mode off\"");
         Check.that(chip(panel, "J", "Armament", false) && chip(panel, "G", "Conqueror", false), "Haki's keys on the strip, in any form");
         Check.that(AbilityPanel.seconds(30).equals("1.5s") && AbilityPanel.seconds(400).equals("20s"), "recharges in seconds");
@@ -154,7 +185,7 @@ public final class HudTests {
             public void pop() {
             }
         };
-        AbilityPanel.Panel panel = AbilityPanel.of(input("Swordsman", true, "drawn", null, false, true));
+        AbilityPanel.Panel panel = AbilityPanel.of(bare(true, "drawn", null, false, true, true));
         AbilityHudView.Layout layout = AbilityHudView.layout(measure, panel);
         Check.that(layout.height() == 4 + 16 + 5 + panel.rows().size() * 10 // 5.7.0: the header 22 to 16 with the smaller emblems
             + 3 + 10 + 2 + 8 + 4 - 2,
@@ -165,7 +196,7 @@ public final class HudTests {
         Check.that(layout.emblem().fills() > 0 && layout.rule().fills() > 0 && layout.emblem().fills() < 600 && layout.rule().fills() < 400,
             "the art is a few hundred fills at most: " + layout.emblem().fills() + ", " + layout.rule().fills());
         Check.that(box[2] <= layout.width() - 4 && box[0] >= -2, "the sword rule stays inside the card: " + java.util.Arrays.toString(box));
-        AbilityPanel.Panel green = AbilityPanel.of(input("Black Leg", false, null, "Pika Pika", true, false));
+        AbilityPanel.Panel green = AbilityPanel.of(bare(false, null, "Pika Pika", true, false, false));
         AbilityHudView.Layout leafy = AbilityHudView.layout(measure, green);
         float[] vine = leafy.decor().bounds();
         Check.that(leafy.decor().fills() > 0 && leafy.decor().fills() < 1500 && vine[0] >= -1 && vine[1] >= -6
@@ -248,17 +279,17 @@ public final class HudTests {
     }
 
     /**
-     * 3.2.0 (the owner: the fruits' rarity "in the name and everything"; asked, Mythical the Nika fruit and the Uo Uo no Mi, Legendary the
-     * rest): every fruit has its rank, its name in the language file is written in that rank's colour, the Devil Fruits tab's title is
+     * 3.2.0: each fruit's rarity shown in its name and everywhere it is named (Mythical the Nika fruit and the Uo Uo no Mi, Legendary
+     * the rest at the time): every fruit has its rank, its name in the language file is written in that rank's colour, the Devil Fruits tab's title is
      * there, and every fruit move with a cooldown has its energy cost listed (server/FruitEnergy).
      */
     /**
-     * 3.2.3 (the owner, asked: "All stretch moves" work untransformed): the stretching punch, Rocket, Whip, Gatling, Giant and Coil
+     * 3.2.3: every stretch move works untransformed: the stretching punch, Rocket, Whip, Gatling, Giant and Coil
      * Spring (press and let go) go ahead out of Gear 5; Rubber World, Star Gun and the transformation's own toggle are left to the
      * original's rules (3.3.2: Sky Bounce is gone).
      */
     static void nika() {
-        // 3.4.6 (the owner: Goof Ball "should be only usable in Gear 5 mode ... Same for Giant"): no Whip, no Giant untransformed
+        // 3.4.6: Goof Ball and Giant only in Gear 5: no Whip, no Giant untransformed
         java.util.Set<String> stretch = java.util.Set.of("PISTOL", "ROCKET_START", "ROCKET_RELEASE", "GATLING_START", "GATLING_RELEASE",
             "COIL_START", "COIL_RELEASE");
         for (com.hexhaki.network.GearAction action : com.hexhaki.network.GearAction.values()) {
@@ -296,7 +327,7 @@ public final class HudTests {
     }
 
     /**
-     * 3.3.9: Dawn Pistol (the owner: "Build as proposed"; first person left alone): its two clips keep every arm move of gear5_pistol
+     * 3.3.9: Dawn Pistol (as designed; first person left alone): its two clips keep every arm move of gear5_pistol
      * exactly (first person is the original's own, and the third-person arms match it), key no head and no leg, and hold the body square
      * (within 6 degrees, no overshooting easing) while the stretched arm is out (ticks 6 to 13: the original draws it in the turned body's
      * frame); the POW is a Nika kind of its own, cheap, and gone after its life.
@@ -341,12 +372,12 @@ public final class HudTests {
         com.hexhaki.piece.gear.NikaArt.pow(count, 0.3, 1.0, 5.0, 0, 0, 1, com.hexhaki.piece.gear.NikaArt.POW_LIFE + 0.5, 1.9, 7);
         Check.that(quads[0] == 0, "dawnPistol: the POW gone after its life");
         Check.that(com.hexhaki.piece.server.NikaPistol.PISTOL_AWARD == 5, "dawnPistol: the Pistol's landing (the original's award 5)");
-        // 3.4.0 (the owner: "the fist goes through the body, stretching the skin to insane amounts and then causes a catastrophic
-        // knockback that destroys all blocks in it's way"): the skin out of the body, held while the body is pinned, snapped back as it
+        // 3.4.0: the fist goes through the body, stretching the skin enormously, then a catastrophic knock-back that destroys every
+        // block in the way: the skin out of the body, held while the body is pinned, snapped back as it
         // is launched; through every block up to obsidian
         Check.that(com.hexhaki.piece.gear.NikaSkin.out(-0.1) == 0 && com.hexhaki.piece.gear.NikaSkin.out(com.hexhaki.piece.gear.NikaSkin.life()) == 0,
             "dawnPistol: no skin before the blow or after it snaps back");
-        // 3.4.1 (the owner: "the skin streches to the limit slower and slower (the further it gets)"): fast at first, slowing, at its
+        // 3.4.1: the skin stretches to its limit slower and slower the further it gets: fast at first, slowing, at its
         // limit when the body is launched
         double first = com.hexhaki.piece.gear.NikaSkin.out(1) - com.hexhaki.piece.gear.NikaSkin.out(0);
         double lastTick = com.hexhaki.piece.gear.NikaSkin.out(com.hexhaki.piece.gear.NikaSkin.PIN - 0.01)
@@ -370,7 +401,7 @@ public final class HudTests {
     }
 
     /**
-     * 3.4.4: Goof Ball and Dawn Whip (the owner's "Whip and Dawn Whip Rework"; "the Goof ball is only usable in transformed state"): the
+     * 3.4.4: Goof Ball and Dawn Whip reworked (Goof Ball only transformed): the
      * clips key no head and last what the timelines say (gear/NikaGoof, gear/NikaDawn, server/NikaWhip run them); Dawn Whip's yaw has
      * the leg along the look at the impact and lands on whole turns where it hands over; their own message kinds (none of the Nika
      * fruit's others); the leg's stretch sent so it is out at the impact; the art cheap (one user's busiest moment under 16,000 quads)
@@ -402,7 +433,7 @@ public final class HudTests {
         Check.that(last != null && Math.abs(last % 360.0) < 1.0E-6, "goofWhip: whole turns where the clip hands over (" + last + ")");
         Double wound = yaws.get(com.hexhaki.piece.gear.NikaDawn.WIND);
         Check.that(wound != null && wound < -250, "goofWhip: wound up the wrong way first (" + wound + ")");
-        // 3.4.6 (the owner: "I don't see the leg in your render"): the leg drawn by gear/NikaDawn.leg turns as the clip turns the body
+        // 3.4.6: the leg once did not show in the render; the leg drawn by gear/NikaDawn.leg turns as the clip turns the body
         // (its yaw table is the clip's at every key from 10 to 28), is at its full reach at the impact, and back in after
         for (int k = 0; k < com.hexhaki.piece.gear.NikaDawn.YAW_TICKS.length; k++) {
             int tick = (int) com.hexhaki.piece.gear.NikaDawn.YAW_TICKS[k];
@@ -487,8 +518,7 @@ public final class HudTests {
     }
 
     /**
-     * 3.4.5: Broken Bones (the owner: "slowness 1 and randomly fall into ragdoll at random times as long as the effect is active"; asked,
-     * 20 s and a fall every 3 to 6 s): its numbers, its own X-ray message kind (none of the Gura fruit's others), the GIF's timing (12
+     * 3.4.5: Broken Bones (Slowness I and a fall into ragdoll at random times while it lasts: 20 s, a fall every 3 to 6 s): its numbers, its own X-ray message kind (none of the Gura fruit's others), the GIF's timing (12
      * frames of 240 ms, played once), its name.
      */
     static void brokenBones() {
@@ -515,8 +545,8 @@ public final class HudTests {
     }
 
     /**
-     * 3.4.7 (the owner: the Giant's throw "on a ... horizontal line, similar to the others ... our own custom effect whenever the entity
-     * crashes against something"): the flight flat and straight (well under the game's movement check), its own message kinds (none of
+     * 3.4.7: the Giant's throw on a horizontal line like the others, with HexPiece's own effect where the one thrown crashes into
+     * something: the flight flat and straight (well under the game's movement check), its own message kinds (none of
      * the Nika fruit's others), the trail and the crash cheap and gone after their life, the patch row in place.
      */
     static void giantThrow() {
@@ -571,8 +601,7 @@ public final class HudTests {
     }
 
     /**
-     * 3.3.2 (the owner: "default jumping is much higher ... it always turns the ground into rubber"; asked, Gear 5 only, about 5 blocks):
-     * the jump goes about five blocks up, its ground only ever rises, springs up under the take-off and not under the landing feet,
+     * 3.3.2: in Gear 5 the jump is much higher and always turns the ground to rubber (about 5 blocks): the jump goes about five blocks up, its ground only ever rises, springs up under the take-off and not under the landing feet,
      * settles within its life and its reach; Rubber World throws what stands where a crest rises, harder for a faster rise.
      */
     static void rubberJump() {
@@ -602,7 +631,7 @@ public final class HudTests {
                 }
             }
             Check.that(most > 0.4, "rubberJump: the ground visibly rises (" + most + ")");
-            // 3.3.8 (the owner: "should be higher like lift more"; asked, "About 2x"): the first ring lifts about twice 3.3.2's
+            // 3.3.8: the ripples lift higher, about twice as much: the first ring lifts about twice 3.3.2's
             Check.that(most > (landing ? 0.85 : 1.0), "rubberJump: 3.3.8's ripples lift about twice as high (" + most + ")");
         }
         Check.that(com.hexhaki.piece.gear.RubberJump.FALL_MIN >= 1.5 && com.hexhaki.piece.gear.RubberJump.FALL_MIN <= 2.5,
@@ -618,7 +647,7 @@ public final class HudTests {
         Check.that(com.hexhaki.piece.gear.RubberWave.toss(rise) > 0, "rubberJump: Rubber World's first ring throws a body 5 blocks out (" + rise + ")");
         Check.that(com.hexhaki.piece.gear.ToonForce.score("gear5_jump") != null && com.hexhaki.piece.gear.ToonForce.score("gear5_land") != null,
             "rubberJump: the jump and the landing have Toon Force beats");
-        // 3.4.9 (the owner, on the giant: "every ground rippling, everything should just be the same except the player's much bigger"):
+        // 3.4.9: the giant's ground ripples as a normal body's does, only scaled to its size:
         // a normal body's ripple is exactly as before; the giant's (4x) reaches 4 times as far round, rises about twice as high, lasts twice
         // as long, and is 0 outside its reach and life
         java.util.Random random = new java.util.Random(7);
@@ -653,7 +682,7 @@ public final class HudTests {
             Check.that(far > radius * 0.6, "rubberJump: a giant's ripple runs out about 4 times as far (" + far + " of " + radius + ")");
         }
         Check.that(com.hexhaki.piece.gear.RubberJump.life(4.0) == 2 * com.hexhaki.piece.gear.RubberJump.LIFE, "rubberJump: a giant's lasts twice as long");
-        // 3.4.9: Gear 5's smoke (the owner: the white outline replaced "with like some kind of like photon smoke"): every wisp starts on the
+        // 3.4.9: Gear 5's smoke (a photon smoke in place of the white outline): every wisp starts on the
         // body (within its box, a little out), rises, grows, and the giant's are its size; a modest number a tick
         double[] w = new double[com.hexhaki.piece.gear.NikaSmoke.FIELDS];
         for (double scale : new double[] {1.0, 4.0}) {
@@ -677,7 +706,7 @@ public final class HudTests {
     }
 
     /**
-     * 3.3.1: Toon Force (gear/ToonForce): the Nika moves have beats, the transformation and the lance none (the owner loves them), the
+     * 3.3.1: Toon Force (gear/ToonForce): the Nika moves have beats, the transformation and the lance none (kept as they are), the
      * spring rings and settles within bounds, a loop's beats come again, and the body never folds to nothing.
      */
     static void toonForce() {
@@ -738,7 +767,7 @@ public final class HudTests {
         double after = crest(14);
         Check.that(after > before + 1.5 && after < before + 3.5, "nika: Rubber World's first ring goes outward, slowly (3.3.3: " + before
             + " to " + after + ")");
-        // 3.3.3 (the owner: "different sizes some much bigger than others, and slower"): the waves differ, a few much bigger
+        // 3.3.3: waves of different sizes, some much bigger than others, and slower: the waves differ, a few much bigger
         double low = 9;
         double high = 0;
         for (int i = 0; i < 12; i++) {
@@ -746,7 +775,7 @@ public final class HudTests {
             high = Math.max(high, com.hexhaki.piece.gear.RubberWave.waveHeight(i));
         }
         Check.that(high > 2.5 * low && high > 1.2, "nika: Rubber World's waves of different sizes, some much bigger (" + low + " to " + high + ")");
-        // 3.3.8 (the owner: "Rippes from world of rubber should be higher like lift more"; asked, "About 2x"): twice 3.3.3's 0.35 to 1.9
+        // 3.3.8: Rubber World's ripples lift about twice as high: twice 3.3.3's 0.35 to 1.9
         Check.that(com.hexhaki.piece.gear.RubberWave.WAVE_HIGH > 3.5 && com.hexhaki.piece.gear.RubberWave.WAVE_LOW > 0.6
             && com.hexhaki.piece.gear.RubberWave.MOST >= com.hexhaki.piece.gear.RubberWave.WAVE_HIGH,
             "nika: Rubber World's waves twice as high as 3.3.3's, and room for the biggest");
@@ -888,8 +917,8 @@ public final class HudTests {
     }
 
     /**
-     * 5.0.7 (the owner's rework file: "common and uncommon Devil Fruits ... none of them reach rare tier ... Use Z, X, C, V ... Use
-     * Minecraft appropriate sounds, none custom"): the Kiro Kiro, Sube Sube, Bane Bane and Bomu Bomu no Mi: their ranks, keys, passives
+     * 5.0.7 (the rework of the common and uncommon Devil Fruits: none of them reaches the rare tier, they use Z, X, C and V, and their
+     * sounds are the game's own): the Kiro Kiro, Sube Sube, Bane Bane and Bomu Bomu no Mi: their ranks, keys, passives
      * and sounds.
      */
     /**
@@ -1178,8 +1207,8 @@ public final class HudTests {
     }
 
     /**
-     * 5.8.6 (the owner: "the spring spring fruit is not even turning the legs into springs", "the wheel wheel fruit looks horrible and
-     * needs all moves redone and improved", "the legs should not be animated unless needed"): the spring legs a real spring (squeezed
+     * 5.8.6: the Spring fruit's legs turned into real springs, every Wheel fruit move redone, and no leg animated unless the move needs
+     * it: the spring legs a real spring (squeezed
      * by a coil, squashed by a landing, bouncing back past rest and settling), the springs and wheels drawn where the limbs are, and no
      * lesser move plays a clip that keys a leg (but the Slip Slip's kick, which is one).
      */
@@ -1262,8 +1291,8 @@ public final class HudTests {
                 Check.that(java.nio.file.Files.exists(file), "lesser: " + kit + "'s clip " + clip + " is there");
                 String json = java.nio.file.Files.readString(file);
                 boolean legs = json.contains("\"rightLeg\"") || json.contains("\"leftLeg\"");
-                Check.that(!legs || clip.equals("light_dash_kick"), "lesser: " + kit + "'s " + clip + " keys no leg (the owner: \"the legs should not"
-                    + " be animated unless needed\")");
+                Check.that(!legs || clip.equals("light_dash_kick"), "lesser: " + kit + "'s " + clip + " keys no leg (no leg is animated"
+                    + " unless the move needs it)");
             }
         }
         Check.that(clips >= 14, "lesser: every move's clip looked at (" + clips + ")");
@@ -1282,7 +1311,7 @@ public final class HudTests {
                 continue;
             }
             Check.that(rank != null, "ranks: " + fruit + " has a rank");
-            // 5.0.6 (the owner: "Improve their names (colors and style etc)"): its name in its own colour and bold (FruitLore), its rank
+            // 5.0.6: the fruits' names styled: its name in its own colour and bold (FruitLore), its rank
             // in the star line under it; its kind and English name and a description that fits the tooltip
             com.hexhaki.piece.FruitLore.Lore lore = com.hexhaki.piece.FruitLore.of(fruit.name());
             Check.that(lore != null, "lore: " + fruit + " has its words");
@@ -1293,20 +1322,20 @@ public final class HudTests {
             }
         }
         Check.that(com.hexhaki.piece.FruitRanks.of(com.hexhaki.fruit.Fruit.NORO) == com.hexhaki.piece.FruitRanks.Rank.COMMON,
-            "ranks: the Noro fruit Common (the owner: \"New common Fruits\")");
+            "ranks: the Noro fruit Common");
         Check.that(com.hexhaki.piece.FruitRanks.of(com.hexhaki.fruit.Fruit.SUPA) == com.hexhaki.piece.FruitRanks.Rank.UNCOMMON,
-            "ranks: the Supa fruit Uncommon (the owner: \"Supa Supa No Mi (UnCommon)\")");
+            "ranks: the Supa fruit Uncommon");
         // the Tori Tori no Mi, Model: Phoenix: Mythical; Z its forms (a tap the half form, held the full phoenix), a short rest after
         Check.that(com.hexhaki.piece.FruitRanks.of(com.hexhaki.fruit.Fruit.TORI) == com.hexhaki.piece.FruitRanks.Rank.MYTHICAL
             && com.hexhaki.piece.server.PhoenixKit.MOVES.get(0).key().equals("[Z]") && com.hexhaki.piece.phoenix.PhoenixRules.FORM_REST > 0
             && com.hexhaki.piece.phoenix.PhoenixRules.FORM_REST <= 100, "the Phoenix: Mythical, Z changes its forms, a short rest after");
         Check.that(com.hexhaki.piece.FruitRanks.of(com.hexhaki.fruit.Fruit.ITO) == com.hexhaki.piece.FruitRanks.Rank.RARE,
-            "ranks: the Ito fruit Rare (the owner: \"New Rare Fruit: Ito Ito No Mi (Rare)\")");
+            "ranks: the Ito fruit Rare");
         Check.that(com.hexhaki.piece.FruitRanks.of(com.hexhaki.fruit.Fruit.HIE) == com.hexhaki.piece.FruitRanks.Rank.RARE
             && com.hexhaki.piece.FruitRanks.of(com.hexhaki.fruit.Fruit.MAGU) == com.hexhaki.piece.FruitRanks.Rank.RARE
             && com.hexhaki.piece.FruitRanks.of(com.hexhaki.fruit.Fruit.GURA) == com.hexhaki.piece.FruitRanks.Rank.LEGENDARY,
-            "ranks: the Ice and Magma fruits Rare (the owner: \"Ice and Magma fruit demoted to Rare Rank.\"), the Gura still Legendary");
-        // 3.3.7: the owner's Birdcage ("40 blocks, 45 s") and the keys they accepted (M the Awakening, two passives)
+            "ranks: the Ice and Magma fruits Rare (demoted from Legendary), the Gura still Legendary");
+        // 3.3.7: the Birdcage (40 blocks, 45 s) and the Ito keys as designed (M the Awakening, two passives)
         Check.that(com.hexhaki.piece.server.ItoMoves.CAGE_RADIUS == 40.0 && com.hexhaki.piece.server.ItoMoves.CAGE_TICKS == 900,
             "the Birdcage: 40 blocks, 45 seconds");
         Check.that(com.hexhaki.piece.server.ItoKit.AWAKEN.key().equals("[M]") && com.hexhaki.piece.server.ItoKit.CAGE.key().equals("[N] hold")
@@ -1322,8 +1351,8 @@ public final class HudTests {
         ironFist();
         impactSprite();
         Check.that(com.hexhaki.piece.FruitRanks.of(com.hexhaki.fruit.Fruit.HORO) == com.hexhaki.piece.FruitRanks.Rank.COMMON,
-            "ranks: the Horo fruit Common (the owner: \"Horo Horo No Mi (common)\")");
-        // 3.3.6 (the owner: "make sure gloom is it's own custom effect ... miss often"; they chose 8 in 10 and 8 seconds)
+            "ranks: the Horo fruit Common");
+        // 3.3.6: Gloom is its own effect, and those under it miss often (8 in 10, for 8 seconds)
         Check.that(com.hexhaki.piece.server.Gloom.MISS == 0.8 && com.hexhaki.piece.server.Gloom.TICKS == 160
             && com.hexhaki.piece.server.HoroMoves.DESPAIR_TICKS == com.hexhaki.piece.server.Gloom.TICKS
             && com.hexhaki.piece.server.HoroMoves.DOWN_TICKS <= 40, "Gloom: 8 in 10 attacks miss, 8 seconds, after a short fall");
@@ -1346,10 +1375,10 @@ public final class HudTests {
     }
 
     /**
-     * 3.5.5 (the owner: "research katakuris mochi fruit and add it ... Legendary fruit"; their answers: the Awakening on M a 30 s mode
-     * whose Z X C V B are its own five techniques, the dodge a three-second window on a double tap of sneak with a 20 s cooldown).
+     * 3.5.5: Katakuri's Mochi Mochi no Mi, a Legendary fruit: the Awakening on M a 30 s mode whose Z X C V B are its own five
+     * techniques, the dodge a three-second window on a double tap of sneak with a 20 s cooldown.
      */
-    /** 3.5.8: Iron Fist remade (the owner's seven moves, their keys, needs and beats). */
+    /** 3.5.8: Iron Fist remade (its seven moves, their keys, needs and beats). */
     /** Iron Fist's punches: four blows chained by pressing on, the Iron Hammer last, each with its own clip and beat. */
     static void punchChain() {
         int combo = com.hexhaki.piece.ironfist.IronMove.COMBO;
@@ -1617,7 +1646,7 @@ public final class HudTests {
             "a key's pulse is short, and none without a key");
     }
 
-    /** 3.5.8: the owner's impact frame: plays once, its veil falls with the white flash and lifts, it fits the screen. */
+    /** 3.5.8: HexPiece's impact frame: plays once, its veil falls with the white flash and lifts, it fits the screen. */
     static void impactSprite() {
         double length = com.hexhaki.piece.clash.ImpactSprite.length();
         Check.that(length > 15.0 && length < 40.0, "the impact frame plays about a second (" + length + " ticks)");
@@ -1641,7 +1670,7 @@ public final class HudTests {
             Check.that(side >= 700 && side <= 1080 * 1.45 + 1, "the impact frame's size on a 1080p screen (" + side + ")");
         }
         Check.that(com.hexhaki.piece.network.S2CClash.CLASSIC == 8, "the Gura ultimate keeps the old impact frame (S2CClash.CLASSIC)");
-        // 3.5.9 (the owner: "Impact frames are only on: Did 2 attacks clash? (if yes then the impact frame plays for both)")
+        // 3.5.9: impact frames play only when two attacks clash, and then for both
         com.hexhaki.piece.network.S2CClash met = new com.hexhaki.piece.network.S2CClash(1, 0, 0, 0, 1, 0, 2, 0, 0, 10, 20,
             com.hexhaki.piece.network.S2CClash.CLASH);
         Check.that(met.framed(10) && met.framed(20), "a clash's impact frame plays for both who clashed");
@@ -1654,9 +1683,9 @@ public final class HudTests {
 
     static void mochi() {
         Check.that(com.hexhaki.piece.FruitRanks.of(com.hexhaki.fruit.Fruit.MOCHI) == com.hexhaki.piece.FruitRanks.Rank.LEGENDARY,
-            "ranks: the Mochi fruit Legendary (the owner: \"Legendary fruit\")");
-        // 3.6.3 (the owner: "I WANT THE OTHER MOVES, all of them, I want yours gone"; "Dough base + V2 awakened", keep the left-click
-        // punches): the reference's six on Z X C V B N, the punches on LMB, the Awakening on M
+            "ranks: the Mochi fruit Legendary");
+        // 3.6.3: the reference's moves in place of the earlier ones (the Dough base, the V2 awakened, the left-click punches kept):
+        // the reference's six on Z X C V B N, the punches on LMB, the Awakening on M
         java.util.List<com.hexhaki.fruit.FruitMove> base = com.hexhaki.piece.server.MochiKit.MOVES;
         String[] keys = {"[LMB]", "[Z]", "[X]", "[C]", "[V]", "[B]", "[N]", "[M]"};
         String[] names = {"Mochi Punch", "Grilled Mochi", "Mochi Muddle", "Lotus Mochi Combo", "Chestnut Mochi", "Mochi Anemone",
@@ -1676,10 +1705,10 @@ public final class HudTests {
             "Grilled Mochi and the Anemone are held");
         Check.that(com.hexhaki.piece.server.MochiMoves.yakiCharge(0) > 0.0 && com.hexhaki.piece.server.MochiMoves.yakiCharge(1000) == 1.0
             && com.hexhaki.piece.server.MochiMoves.yakiRadius(1.0) > 2.5 * com.hexhaki.piece.server.MochiMoves.yakiRadius(0.0),
-            "Grilled Mochi: the longer the hold, the bigger the explosion (the owner)");
-        Check.that(com.hexhaki.piece.server.MochiMoves.BUZZ_COOLDOWN == 6000, "Buzz Cut Mochi: five minutes' cooldown (the owner's word)");
+            "Grilled Mochi: the longer the hold, the bigger the explosion");
+        Check.that(com.hexhaki.piece.server.MochiMoves.BUZZ_COOLDOWN == 6000, "Buzz Cut Mochi: five minutes' cooldown");
         Check.that(com.hexhaki.piece.mochi.MochiDraw.PUNCH_OUT == 7.0, "the Mochi fruit's strikes land on the drawn beats");
-        // 3.6.3 (the owner: the moves to look "exactly like the reference GIFs"): Lotus Mochi Combo's beats in the reference's order and
+        // 3.6.3 (the moves as the reference GIFs show them): Lotus Mochi Combo's beats in the reference's order and
         // its body thrown up, held high and driven down onto the ground it left
         int[] air = com.hexhaki.piece.mochi.MochiDraw.LOTUS_AIR;
         Check.that(com.hexhaki.piece.mochi.MochiDraw.LOTUS_OPEN < com.hexhaki.piece.mochi.MochiDraw.LOTUS_CHARGE
@@ -1694,8 +1723,8 @@ public final class HudTests {
             && com.hexhaki.piece.mochi.MochiDraw.lotusHeight(com.hexhaki.piece.mochi.MochiDraw.LOTUS_GROUND - 0.2) < 1.0
             && com.hexhaki.piece.mochi.MochiDraw.lotusHeight(com.hexhaki.piece.mochi.MochiDraw.LOTUS_GROUND) == 0.0,
             "Lotus: the one hit is on the ground for the punch, back on the ground at the slam");
-        // 3.6.4 (the owner: "pushed in ragdoll from side to side ... from donut to donut carrying basically being glued with each punch
-        // to the next, fast"): every blow in the air carries the body fast across to somewhere else, the side it goes alternating, the
+        // 3.6.4: the one hit is carried in ragdoll from side to side, from donut to donut, held to each punch until the next, fast:
+        // every blow in the air carries the body fast across to somewhere else, the side it goes alternating, the
         // donut struck from on the far side of it
         double[] here = new double[3];
         double[] there = new double[3];
@@ -1720,7 +1749,7 @@ public final class HudTests {
         double[] d = com.hexhaki.piece.mochi.MochiDraw.lotusAt(0, 1, new double[3]);
         Check.that(d[0] > 2.0 && d[2] > 0.0, "Lotus: the donut stands at the user's left, a little ahead (facing +z, the left is +x)");
         buzzCut();
-        // 3.6.5 (the owner: "more stretchy, more animated, more squishy ... the arms should have more elasticity"): a punch shoots out past
+        // 3.6.5: stretchier, squishier, more elastic arms: a punch shoots out past
         // its reach and springs back onto it; the dough churns faster
         double most = 0;
         for (double u = 0; u <= 1.0; u += 0.01) {
@@ -1728,7 +1757,7 @@ public final class HudTests {
         }
         Check.that(most > 1.05 && most < 1.25 && Math.abs(com.hexhaki.piece.mochi.MochiDraw.elastic(1.0) - 1.0) < 1.0E-9
             && com.hexhaki.piece.mochi.MochiArt.CHURN >= 0.1, "Mochi: the arms overshoot and spring back (" + most + "), the dough alive");
-        // 3.6.4 (the owner: "Dough base + V2 awakened"): M turns the Awakening on; its kit, the reference's DoughV2, in the same keys
+        // 3.6.4 (the Dough base, the V2 awakened): M turns the Awakening on; its kit, the reference's DoughV2, in the same keys
         java.util.List<com.hexhaki.fruit.FruitMove> awake = com.hexhaki.piece.server.MochiKit.AWAKENED;
         String[] awakeNames = {"Fist", "Grilled Lance", "Elastic Lasso", "Oblivion", "Power Mochi", "Blazing Storm",
             "Scorching Buzz Cut", "Awakening"};
@@ -1742,9 +1771,9 @@ public final class HudTests {
             Check.that(move.cooldown() == null || com.hexhaki.piece.server.FruitEnergy.cost(move) > 0, "every Mochi move costs energy: " + move.name());
         }
         powerMochi();
-        // 3.6.8 (the owner: Scorching Buzz Cut "has a ton of trouble catching people into the full move"): the wheel meets whoever is
+        // 3.6.8: Scorching Buzz Cut caught too few into the full move; the wheel meets whoever is
         // within its own size and more (they are carried under it until it is let go)
-        // 3.6.8 (the owner: "with the more it spins the wider it should get"; "the awakened version ... spin 2 more times"): the whirl a
+        // 3.6.8: the more it spins, the wider it gets, and the awakened version spins twice more: the whirl a
         // spiral widening every turn, for both; Scorching's two turns more, ending facing the way it began
         double wasReach = 0;
         for (double t = com.hexhaki.piece.mochi.MochiDraw.BUZZ_HIT; t < com.hexhaki.piece.mochi.MochiDraw.BUZZ_WHIRL; t += 1.0) {
@@ -1843,9 +1872,8 @@ public final class HudTests {
     }
 
     /**
-     * 3.6.3: Buzz Cut Mochi's beats (the owner's 8zzv 10, the reference's Buzzcut, the owner's show clip): the beats in order; the whirl
-     * level and round the user (the owner's "GIF: horizontal whirl"), ending where it began; the arm shot up to an insane length overhead
-     * ("the arm increases to insane ammounts and then slams into the ground"), then slammed far ahead with the ones caught under the ball
+     * 3.6.3: Buzz Cut Mochi's beats (the reference's Buzzcut and its show clip): the beats in order; the whirl level and round the user
+     * (a horizontal whirl), ending where it began; the arm shot up to an enormous length overhead, then slammed far ahead with the ones caught under the ball
      * on the ground; the cutscene camera never inside the rubble the slam heaves up; the torn ground a close double row.
      */
     static void buzzCut() {
@@ -1860,11 +1888,11 @@ public final class HudTests {
         double[] arm = new double[8];
         for (double t = com.hexhaki.piece.mochi.MochiDraw.BUZZ_HIT; t < com.hexhaki.piece.mochi.MochiDraw.BUZZ_WHIRL; t += 1.0) {
             com.hexhaki.piece.mochi.MochiDraw.buzzArm(t, 0, 0, 0, 0.0, arm);
-            Check.that(Math.abs(arm[4]) < 0.35, "Buzz Cut: the whirl is level (the owner's \"GIF: horizontal whirl\"), at " + t);
+            Check.that(Math.abs(arm[4]) < 0.35, "Buzz Cut: the whirl is level (a horizontal whirl), at " + t);
             double[] at = com.hexhaki.piece.mochi.MochiDraw.buzzStuck(t, 0, 0, 0, 0, 0.0, new double[3]);
             Check.that(at[1] > 0.5, "Buzz Cut: the one caught is carried off the ground on the ball as it whirls, at " + t);
         }
-        // 4.8.7 (the owner: "the entity is not being stuck in front of the mace. It's being stuck behind it"): round the whole whirl the
+        // 4.8.7: the one caught was carried behind the ball, not in front of it; round the whole whirl the
         // one caught is on the ball's leading face (the way the ball goes), never its trailing one
         double[] next = new double[8];
         for (double t = com.hexhaki.piece.mochi.MochiDraw.BUZZ_HIT + 1; t < com.hexhaki.piece.mochi.MochiDraw.BUZZ_WHIRL - 1; t += 1.0) {
@@ -1893,8 +1921,8 @@ public final class HudTests {
         double bz = arm[2] + arm[5] * arm[6];
         double[] under = com.hexhaki.piece.mochi.MochiDraw.buzzStuck(com.hexhaki.piece.mochi.MochiDraw.BUZZ_SLAM, 0, 0, 0, 0, 0.0, new double[3]);
         Check.that(bz > 12.0 && Math.hypot(under[0] - bx, under[2] - bz) < 0.5 && under[1] == 0.0,
-            "Buzz Cut: slammed far ahead, the one caught on the ground under the ball (the owner: \"underneath the forearm\")");
-        // 3.6.4 (the owner: "the heavy end should always be after the mochi elastic part"): the band bows toward where the arm is going
+            "Buzz Cut: slammed far ahead, the one caught on the ground under the ball (under the forearm)");
+        // 3.6.4: the heavy end always comes after the elastic part: the band bows toward where the arm is going
         // (the heavy ball trailing), never back against it; it hangs under the straight way in the slam and stays over the ground
         double[] bend = new double[4];
         double[] was = new double[8];
@@ -1916,12 +1944,11 @@ public final class HudTests {
     }
 
     /**
-     * 3.5.2 (the owner: "Sky walk needs a rework, I dont want 2 constant lines holding me up I wanna climb up like stairs when I hold Space,
-     * I wanna jump from 1 string to another further away, I want to swing like spiderman"): held forward, swings one string at a time
+     * 3.5.2: Sky Walk reworked from two constant lines holding the body up into a climb like stairs while Space is held, leaps from
+     * one string to another further away, and a swing from string to string: held forward, swings one string at a time
      * hold their height and carry the body far and fast (never past the game's movement check), each let go ahead of its anchor; a leap
      * lands where it aims; a climb's step rises a step; a string never yanks the body in nor swings the feet into the ground.
-     * 3.8.0 (the owner: "make the Ito ito no mi, not stop swinging or lose momentum, currently both things are happening which ruin the
-     * fun"): {@link #skyRun} runs client/ito/SkyRoad.drive's swing, let go and flight with its numbers: held forward it builds to its
+     * 3.8.0: the Ito Ito no Mi's swing never stops nor loses its momentum: {@link #skyRun} runs client/ito/SkyRoad.drive's swing, let go and flight with its numbers: held forward it builds to its
      * speed and holds it (sprinting faster); a moment off the keys or a turn keeps the speed; let go of the keys, it coasts on for swings
      * and only then hangs; a string snapping taut keeps the speed; the swings keep clear of the ground; a wall stops only what it blocks.
      */
@@ -2148,9 +2175,8 @@ public final class HudTests {
     }
 
     /**
-     * 3.5.4 (the owner: "Bird cage is freezing and forcing entities to the middle, regarless if the cage pulls them or Not, thats wrong,
-     * they are free to move around at all times, if they touch the cage they get damage and get pushed along with it, only at the end are
-     * they free after taking the full damage"): away from the wall a body is left alone (its own movement kept), standing or closing; at the
+     * 3.5.4: the Birdcage froze those inside and forced them to the middle; they move freely at all times, and those who touch the cage
+     * take its damage and are pushed along with it, free only at the end after the full damage: away from the wall a body is left alone (its own movement kept), standing or closing; at the
      * wall it slides along it as it likes, only its push through the wall taken away, and the closing wall sweeps it in at least as fast
      * as the wall comes.
      */

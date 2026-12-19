@@ -43,7 +43,8 @@ HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it
 
 - **24 Devil Fruits**, each with its own moves, 3D effects, animations and sounds, from Common to Mythical.
 - **Haki**: Armament, Observation and Conqueror's Haki, plus Ryou and Future Sight.
-- **Five fighting styles**: Black Leg, Six Powers, Fishman Karate, Iron Fist and the Swordsman (with 25 katanas).
+- **Swords for everyone**: 25 katanas, sabers, Yoru and the maces, each fighting with its own cuts, draw and iai in whoever's hand
+  holds it, and **Galaxy Impact**, open to every Conqueror's Haki user.
 - **Ships**: build your own ship, choose her parts and colours, sail her with your crew, and fight other ships at sea.
 - **A world of islands**: towns, villages, rivers and coasts spread across the sea.
 - **Pirates and Marines**: crews, ranks, bounties, wanted posters and a wanted level on every island.
@@ -94,8 +95,7 @@ official page. **HexPiece never includes or re-uploads them.** Every one belongs
 
 ### Adventure
 
-Every new player starts by choosing who they are: **male or female**, **Pirate or Marine**, and a **fighting style**. Then you set
-sail. The world is a wide sea full of islands, each with its own coast, towns and secrets. Treasure maps lead to buried chests, world
+Every new player starts by choosing who they are: **male or female**, and **Pirate or Marine**. Then you set sail. The world is a wide sea full of islands, each with its own coast, towns and secrets. Treasure maps lead to buried chests, world
 events call everyone together, and your deeds raise your **bounty** (as a Pirate) or your **honor** (as a Marine).
 
 ### Sea living
@@ -133,7 +133,8 @@ creature, with a camera over your shoulder for aiming.
 
 ### Fights
 
-Each fighting style has a combo string, a signature move and special moves, and each Devil Fruit has up to seven moves of its own.
+The fists are Minecraft's own; any sword in the hand has its cuts, its draw and its iai, and each Devil Fruit has up to seven moves of
+its own.
 Two Conqueror's Haki users can **clash** head to head. Out at sea, ships trade cannon fire and board each other with hooks. And
 when you are ready, the bosses wait:
 
@@ -177,8 +178,7 @@ Every boss has its own battle theme.
 
 ### 1. Getting started
 
-The first time you join a world, the start menu opens. Pick male or female, Pirate or Marine, and your fighting style, then press
-**Set Sail**. Your choice of side matters: Pirates and Marines are enemies, and the people of the world treat you by the flag you
+The first time you join a world, the start menu opens. Pick male or female and Pirate or Marine, then press **Set Sail**. Your choice of side matters: Pirates and Marines are enemies, and the people of the world treat you by the flag you
 fly.
 
 ### 2. Growing stronger
@@ -186,7 +186,7 @@ fly.
 - You earn **experience** by winning fights, beating enemies and sea beasts, cooking, fishing, repairing ships, sinking enemy
   ships and finishing quests. Levels go up to **5000**.
 - Every level gives you **one skill point**. Spend it in the **Captain's Log** (`P`) on eight attributes: **Vitality** (health),
-  **Endurance** (less damage taken), **Combat** (fighting styles and swords), **Armament**, **Visual**, **Conqueror**, **Fruit**
+  **Endurance** (less damage taken), **Combat** (fists and swords), **Armament**, **Visual**, **Conqueror**, **Fruit**
   (Devil Fruit damage) and **Expertise** (cooking, fishing and repairs).
 - Your fruit's moves open as you put points into **Fruit**: the `Z` move at once, then `X` at 5 points, `C` at 10, `V` at 20, `B`
   at 30, and the awakening at 50.
@@ -200,9 +200,9 @@ Every key can be changed in **Options → Controls**.
 
 | Key | What it does |
 | --- | --- |
-| `Z` `X` `C` `V` `B` `N` `M` | Your fighting style's moves |
-| Hold `Left Alt` + a move key | Your Devil Fruit's moves |
-| `Left mouse` / `Right mouse` | Combo string / signature move |
+| `Z` `X` `C` `V` `B` `N` `M` | Your Devil Fruit's moves |
+| Hold `Left Alt` + a move key | The Abilities' second page: a held blade's WiFi Haki (`N`) and Galaxy Impact (`M`) |
+| `Left mouse` / `Right mouse` | With a sword in hand: its cuts / its charge or iai (`Ctrl` + `Left mouse`: the quick draw) |
 | `J` | Armament Haki (and Ryou, once unlocked) |
 | `H` | Visual (Observation) Haki |
 | `G` | Conqueror's Haki |
@@ -210,7 +210,8 @@ Every key can be changed in **Options → Controls**.
 | `P` | The Captain's Log: masteries, quests, moves and your crew |
 | `U` | The Gates of Control (only for the Will of Control) |
 
-With the Hito Hito no Mi, Model: Nika, a tap of `R` switches between your style and Devil Fruit mode.
+With the Hito Hito no Mi, Model: Nika, a tap of `R` switches Devil Fruit mode on and off. Without a Devil Fruit, the Abilities are on
+the move keys themselves and `Left Alt` is not needed.
 
 ### 4. Quests
 

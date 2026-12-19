@@ -13,36 +13,26 @@ package com.hexhaki.piece.ui;
 import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.Gender;
 import com.hexhaki.piece.style.FightingStyle;
-import com.hexhaki.piece.style.Slot;
-import com.hexhaki.piece.style.StyleMove;
 
 /**
- * 2.1.1 (the owner: "Custom main menu with the same Male/female as HexGhoul (with a custom pirate UI)" and "decide between being a
- * pirate or a marine", the fighting style "picked at the start"): the start menu, drawn (pure, previewed by tools/preview/UiPreview).
- * Three pages on a parchment scroll over a dusk sea where a ship sails: who you are (male or female), which flag (pirate or marine), how
- * you fight (the four styles, their moves). Back and Next under it; the last page's Next is "Set Sail".
+ * The start menu, drawn (pure, previewed by tools/preview/UiPreview): two pages on a parchment scroll over a dusk sea where a ship
+ * sails, who the player is (male or female) and which flag they sail under (pirate or marine). Back and Next under it; the last page's
+ * Next is "Set Sail". 6.7.1: no fighting style is picked (the fists are the game's own, a sword is anyone's).
  */
 public final class CreationView {
-    /**
-     * 3.6.0 added a Ryou colour's page (the owner: "also add a menu to pick the Ryou color") and a Haki colour's (gone in 4.1.1). 4.4.8
-     * (the owner: "No longer to pick Ryou color at the start. (remove that menu)"): gone too; the three pages again (the Ryou colour is
-     * the Conqueror's will's: chosen by its questions when one unlocks the Conqueror's Haki).
-     */
-    public static final String[] STEPS = {"Who are you?", "Which flag do you sail under?", "How do you fight?"};
+    /** The pages (the Ryou colour is the Conqueror's will's, chosen by its questions when the Conqueror's Haki awakens). */
+    public static final String[] STEPS = {"Who are you?", "Which flag do you sail under?"};
 
     /** What is picked so far and which page is open. */
     public static final class State {
         public int step;
         public Gender gender = Gender.UNSET;
         public Faction faction = Faction.UNSET;
+        /** Always none (6.7.1): kept for the message the menu sends. */
         public FightingStyle style = FightingStyle.NONE;
 
         public boolean pageDone() {
-            return switch (this.step) {
-                case 0 -> this.gender.choice();
-                case 1 -> this.faction.choice();
-                default -> this.style.choice();
-            };
+            return this.step == 0 ? this.gender.choice() : this.faction.choice();
         }
     }
 
@@ -102,7 +92,7 @@ public final class CreationView {
         if (inside(layout.next(), x, y)) {
             return "next";
         }
-        int[][] cards = layout.cards(state.step == 2 ? FightingStyle.choices().length : 2);
+        int[][] cards = layout.cards(2);
         for (int i = 0; i < cards.length; i++) {
             if (inside(cards[i], x, y)) {
                 return "pick:" + i;
@@ -128,10 +118,10 @@ public final class CreationView {
             state.step++;
         } else if (what.startsWith("pick:")) {
             int index = Integer.parseInt(what.substring(5));
-            switch (state.step) {
-                case 0 -> state.gender = index == 0 ? Gender.MALE : Gender.FEMALE;
-                case 1 -> state.faction = index == 0 ? Faction.PIRATE : Faction.MARINE;
-                default -> state.style = FightingStyle.choices()[Math.max(0, Math.min(FightingStyle.choices().length - 1, index))];
+            if (state.step == 0) {
+                state.gender = index == 0 ? Gender.MALE : Gender.FEMALE;
+            } else {
+                state.faction = index == 0 ? Faction.PIRATE : Faction.MARINE;
             }
         }
         return false;
@@ -162,10 +152,10 @@ public final class CreationView {
         }
         c.centered(STEPS[state.step], (l.x0 + l.x1) / 2, l.y0 + 24, PirateUi.INK, false);
         c.fill(l.x0 + 40, l.y0 + 36, l.x1 - 40, l.y0 + 37, PirateUi.PARCHMENT_DARK);
-        switch (state.step) {
-            case 0 -> genders(c, l, state, hover);
-            case 1 -> flags(c, l, state, hover, time);
-            default -> styles(c, l, state, hover);
+        if (state.step == 0) {
+            genders(c, l, state, hover);
+        } else {
+            flags(c, l, state, hover, time);
         }
         int[] back = l.back();
         int[] next = l.next();
@@ -173,7 +163,7 @@ public final class CreationView {
         PirateUi.ropeButton(c, next[0], next[1], next[2], next[3], state.step == STEPS.length - 1 ? "Set Sail!" : "Next", "next".equals(hover),
             state.pageDone());
         String summary = (state.gender.choice() ? state.gender.display() : "?") + "  /  " + (state.faction.choice() ? state.faction.display()
-            : "?") + "  /  " + (state.style.choice() ? state.style.display() : "?");
+            : "?");
         c.centered(c.fit(summary, next[0] - back[2] - 10), (back[2] + next[0]) / 2, l.y1 - 20, PirateUi.INK_SOFT, false);
     }
 
@@ -226,54 +216,6 @@ public final class CreationView {
                 c.text(c.fit(perk, b[2] - b[0] - 24), b[0] + 17, y, PirateUi.INK, false);
                 y += 11;
             }
-        }
-    }
-
-    static void styles(UiCanvas c, Layout l, State state, String hover) {
-        FightingStyle[] options = FightingStyle.choices();
-        int[][] cards = l.cards(options.length);
-        for (int i = 0; i < options.length; i++) {
-            int[] b = cards[i];
-            FightingStyle style = options[i];
-            boolean picked = state.style == style;
-            PirateUi.card(c, b[0], b[1], b[2], b[3], picked, ("pick:" + i).equals(hover), style.colour());
-            int cx = (b[0] + b[2]) / 2;
-            int w = b[2] - b[0] - 8;
-            c.centered(c.fit(style.display(), w), cx, b[1] + 8, PirateUi.INK, false);
-            String lean = style.leaning() == Faction.PIRATE ? "Pirate's art" : style.leaning() == Faction.MARINE ? "Marine's art"
-                : "Any flag";
-            c.centered(lean, cx, b[1] + 19, style.colour(), false);
-            int y = b[1] + 32;
-            if (style.sword()) {
-                // 2.1.4: the sword's own moves
-                for (String[] line : new String[][] {{"M1", "15 cuts"}, {"RMB", "Iai"}, {"M1", "Ctrl: Quick Draw"}}) {
-                    c.fill(b[0] + 4, y - 1, b[0] + 22, y + 8, 0x30603818);
-                    c.centered(line[0], b[0] + 13, y, PirateUi.INK, false);
-                    c.text(c.fit(line[1], w - 22), b[0] + 25, y, PirateUi.INK, false);
-                    y += 11;
-                }
-            }
-            for (Slot slot : new Slot[] {Slot.M1_4, Slot.HEAVY, Slot.SPECIAL_A, Slot.SPECIAL_B, Slot.EXTRA_C, Slot.EXTRA_V, Slot.EXTRA_B}) {
-                StyleMove move = StyleMove.of(style, slot);
-                if (move == null) {
-                    continue;
-                }
-                String key = switch (slot) {
-                    case HEAVY -> "RMB";
-                    case SPECIAL_A -> "Z";
-                    case SPECIAL_B -> "X";
-                    case EXTRA_C -> "C";
-                    case EXTRA_V -> "V";
-                    case EXTRA_B -> "B";
-                    default -> "M1";
-                };
-                c.fill(b[0] + 4, y - 1, b[0] + 22, y + 8, 0x30603818);
-                c.centered(key, b[0] + 13, y, PirateUi.INK, false);
-                c.text(c.fit(move.display(), w - 22), b[0] + 25, y, PirateUi.INK, false);
-                y += 11;
-            }
-            c.fill(b[0] + 6, y + 1, b[2] - 6, y + 2, PirateUi.PARCHMENT_DARK);
-            c.wrap(style.blurb(), b[0] + 5, y + 5, w, PirateUi.INK_SOFT, 9, Math.max(2, (b[3] - y - 10) / 9));
         }
     }
 

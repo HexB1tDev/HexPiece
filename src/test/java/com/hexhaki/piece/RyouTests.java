@@ -74,22 +74,25 @@ public final class RyouTests {
     }
 
     /**
-     * 4.4.8 (the owner: "No longer to pick Ryou color at the start. (remove that menu)"): the start menu's three pages, no colour page
-     * (neither the Haki colour's, 4.1.1, nor the Ryou colour's); the style picked, Set Sail. The Ryou colours themselves stay (the
-     * Conqueror's will gives one).
+     * The start menu's pages: who the player is and which flag they sail under, no colour page (neither the Haki colour's nor the Ryou
+     * colour's: the Conqueror's will gives one) and, since 6.7.1, no fighting style: Set Sail once the side is picked, the style none.
      */
     static void creation() {
         com.hexhaki.piece.ui.CreationView.State state = new com.hexhaki.piece.ui.CreationView.State();
-        Check.that(com.hexhaki.piece.ui.CreationView.STEPS.length == 3, "three pages");
+        Check.that(com.hexhaki.piece.ui.CreationView.STEPS.length == 2, "two pages");
         for (String step : com.hexhaki.piece.ui.CreationView.STEPS) {
             Check.that(!step.contains("Haki") && !step.contains("Ryou") && !step.toLowerCase().contains("colour"), "no colour page: " + step);
+            Check.that(!step.toLowerCase().contains("fight"), "no style page: " + step);
         }
-        state.step = 2;
-        state.gender = com.hexhaki.piece.Gender.MALE;
-        state.faction = com.hexhaki.piece.Faction.PIRATE;
-        Check.that(!com.hexhaki.piece.ui.CreationView.click(state, "next"), "no style picked: no setting sail");
+        Check.that(!com.hexhaki.piece.ui.CreationView.click(state, "next"), "no gender picked: the first page holds");
+        com.hexhaki.piece.ui.CreationView.click(state, "pick:1");
+        Check.that(state.gender == com.hexhaki.piece.Gender.FEMALE && !com.hexhaki.piece.ui.CreationView.click(state, "next")
+            && state.step == 1, "the gender picked: on to the flag");
+        Check.that(!com.hexhaki.piece.ui.CreationView.click(state, "next"), "no side picked: no setting sail");
         com.hexhaki.piece.ui.CreationView.click(state, "pick:0");
-        Check.that(state.style.choice() && com.hexhaki.piece.ui.CreationView.click(state, "next"), "the style picked: Set Sail");
+        Check.that(state.faction == com.hexhaki.piece.Faction.PIRATE && com.hexhaki.piece.ui.CreationView.click(state, "next"),
+            "the side picked: Set Sail on the second page");
+        Check.that(state.style == com.hexhaki.piece.style.FightingStyle.NONE, "no style is ever picked");
         com.hexhaki.piece.haki.RyouColour[] ryous = com.hexhaki.piece.haki.RyouColour.values();
         String[] names = {"Red & Orange", "Purple & Black", "Green", "Pink", "Red & Yellow", "Blue", "Gold & Yellow", "Pink & Purple",
             "Teal & Blue", "White & Silver"};
@@ -106,7 +109,7 @@ public final class RyouTests {
     static void handCoat() {
         java.util.function.IntBinaryOperator wide = (x, y) -> Math.round(com.hexhaki.piece.haki.HandCoat.amount(x, y, 64, 64, false) * 100);
         Check.that(wide.applyAsInt(44, 31) == 100 && wide.applyAsInt(40, 29) == 100, "the right hand's last rows are black");
-        // 3.6.0 (the owner: "Haki coating on the arm should be covering even higher up in the arm unevenly"): past the elbow (row 6),
+        // 3.6.0: the coat reaches higher up the arm, unevenly: past the elbow (row 6),
         // the edge ragged round the arm, the shoulder's rows untouched
         Check.that(wide.applyAsInt(44, 20) == 0 && wide.applyAsInt(44, 21) == 0, "the top of the shoulder keeps its skin");
         java.util.Set<Integer> edges = new java.util.HashSet<>();
@@ -133,8 +136,7 @@ public final class RyouTests {
         Check.that((coated >>> 24) == 0xFF && (coated & 255) < 24 && ((coated >> 16) & 255) < 30, "black, its shading kept faintly");
         Check.that(com.hexhaki.piece.haki.HandCoat.coat(0x00B08070, 1.0F) >>> 24 == 0, "an empty sleeve pixel stays empty");
         Check.that(com.hexhaki.piece.haki.HandCoat.coat(0xFFB08070, 0.0F) == 0xFFB08070, "untouched at nothing");
-        // 2.4.7 (the owner: "turn the player's hands black the skin itself like the Nika fruit changes the skin (slowly pixel by pixel"):
-        // the black spreads: nothing at 0, all of it at 1, never lighter as it goes on, the fist's end first and the wrist last, and
+        // 2.4.7: the hands' own skin turns black, slowly and pixel by pixel, as the Nika fruit changes the skin: the black spreads: nothing at 0, all of it at 1, never lighter as it goes on, the fist's end first and the wrist last, and
         // neighbouring pixels out of step with each other (pixel by pixel, not a band)
         int pixels = 0;
         int stepped = 0;
@@ -253,10 +255,10 @@ public final class RyouTests {
     }
 
     /**
-     * 2.5.3: the fist aura (haki/FistAura; the owner's target picture): seen from every side, near and far, bent or not, each arm: it is
+     * 2.5.3: the fist aura (haki/FistAura; its target picture, docs/handoff/ryou-fist-target.jpg): seen from every side, near and far, bent or not, each arm: it is
      * built, finite, every quad turned to the eye (so culling never takes one; mirrored, every one turned round), the rim bright, the
-     * whole thing hugging the fist (never far out), the same every time it is built, and steady from one frame to the next (the owner:
-     * "flickering on and off").
+     * whole thing hugging the fist (never far out), the same every time it is built, and steady from one frame to the next (it once
+     * flickered on and off).
      */
     static void aura() {
         int views = 0;
@@ -382,7 +384,7 @@ public final class RyouTests {
     }
 
     /**
-     * 2.5.3 (the owner: "sometimes the player's skin vanishes when starting a world"): a skin read back empty is never taken for a skin;
+     * 2.5.3: the player's skin sometimes vanished on starting a world. A skin read back empty is never taken for a skin;
      * a real one (its base layer opaque, as the game makes every downloaded skin) always is, any size; a copy is told apart from its
      * skin by any pixel it samples.
      */

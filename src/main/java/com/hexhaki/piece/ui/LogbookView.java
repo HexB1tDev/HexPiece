@@ -78,7 +78,7 @@ public final class LogbookView {
         }
     }
 
-    /** A heading over entries (a style, a Haki path, a fruit, its upgrades): its status, a bar, and what it says when picked. */
+    /** A heading over entries (a Haki path, a fruit, its upgrades): its status, a bar, and what it says when picked. */
     public record Section(String title, String status, int colour, float progress, List<String> about, List<Entry> entries) {
     }
 
@@ -698,18 +698,18 @@ public final class LogbookView {
 
     // --- previews ---
 
-    /** Data for the previews: a Six Powers pirate (or marine) with Haki, and the Pika fruit or the Nika fruit. */
+    /** Data for the previews: a pirate (or marine) with Haki and no fighting style (6.7.1), and the Pika fruit or the Nika fruit. */
     public static Data sample(int tab, boolean nika) {
         int[] mastery = new int[FightingStyle.values().length];
-        mastery[FightingStyle.SIX_POWERS.ordinal()] = 240;
-        PieceProfile profile = new PieceProfile(Gender.FEMALE, tab % 2 == 0 ? Faction.PIRATE : Faction.MARINE, FightingStyle.SIX_POWERS, true,
+        java.util.Arrays.fill(mastery, 240);
+        PieceProfile profile = new PieceProfile(Gender.FEMALE, tab % 2 == 0 ? Faction.PIRATE : Faction.MARINE, FightingStyle.NONE, true,
             mastery, tab % 2 == 0 ? 152_000_000L : 260_000_000L, tab % 2 == 0 ? -60 : 40);
         List<Section> fruitPage = new ArrayList<>();
         int points = -1;
         if (nika) {
             points = 3;
             fruitPage.add(new Section("Hito Hito no Mi, Model Nika", "Level 12", 0xFFE8C26A, 0.4F, List.of("Level 12, 3 points to spend.",
-                "Devil Fruit mode (R) puts the fruit on your keys."), List.of(
+                "A tap of R turns Devil Fruit mode on and off; in it the fruit has the keys."), List.of(
                 Entry.of("Gum-Gum Pistol", "LMB", "tap", "A stretching punch.", true, ""),
                 Entry.of("Gear 5", "Z", "toggle", "The drums of liberation.", false, "Needs mastery 600"))));
             fruitPage.add(new Section("Upgrades", "3 points free", 0xFFE8C26A, 0.3F, List.of("Spend points on the fruit's techniques."), List.of(
@@ -717,13 +717,13 @@ public final class LogbookView {
                 Entry.upgrade("Rubber Body", "Blunt blows hurt less.", 1, 5, 5, 0))));
         } else {
             fruitPage.add(new Section("Pika Pika no Mi", "Mastery 420", 0xFFFFE070, 0.42F, List.of("Mastery 420.",
-                "R swaps your hands between the style and the fruit; its quick powers keep their slots."), List.of(
+                "Z to M are always the fruit's; Left Alt holds the second page of the Abilities."), List.of(
                 Entry.of("Light Beam", "Z", "tap", "A beam of light from the fingertips.", true, "").bindable(0),
                 Entry.of("Light Speed Kick", "X", "tap", "A kick at the speed of light.", true, "").bindable(1),
                 Entry.of("Amaterasu", "C", "hold", "A sphere of light that burns everything it touches.", false, "Fruit mastery 650").bindable(3))));
         }
         String[] keys = {"G", "K", "L", "M", "B", "Z", "C", "N", "H"};
-        // 3.5.9: the Haki Grip and the Galaxy Fist are gone; WiFi Haki is a Swordsman's (not this Six Powers sample's)
+        // no blade in this sample's hand, so no WiFi Haki
         String[] names = nika ? new String[] {"King's Awakening", "", "", "", "", "", "", "", ""}
             : new String[] {"Light Beam", "Light Speed Kick", "", "", "King's Awakening", "", "", "", ""};
         int[] abilities = nika ? new int[] {100, -1, -1, -1, -1, -1, -1, -1, -1} : new int[] {0, 1, -1, -1, 100, -1, -1, -1, -1};

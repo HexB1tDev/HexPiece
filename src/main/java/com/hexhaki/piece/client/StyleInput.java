@@ -29,12 +29,12 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 2.1.1: a fighting style's inputs. 2.1.2: only in combat mode (R, {@link CombatMode}), with an empty main hand, outside Devil Fruit
- * mode (2.1.3: a kit fruit's M1 steps aside in combat mode, {@link PieceHooks#fruitKeysActive}): M1 throws the string (at a block too: to mine, leave combat
- * mode), the right click the signature (not at a block: doors and chests still open), Z and X the specials (2.7.1; Y and U before), C, V and
- * B the show's own moves (2.8.4). The server decides what each press does. 6.2.5: a key is the style's when the preset it reaches is
- * the style's (R's preset, turned over while the secondary-preset key is held) or when the style owns it while it is held
- * (client/SecondaryPreset).
+ * The inputs that are not the fruit's. A blade in the main hand ({@link #bladeInHand}: a katana, a saber, Yoru or a mace) gives its
+ * cuts on M1, its charge and iai on the right button and, Ctrl + M1, its quick draw, to whoever holds it. The Abilities' second page
+ * (client/SecondaryPreset) holds the powers that are not the fruit's: WiFi Haki on N with a blade in hand, Galaxy Impact on M once it is
+ * open. Since 6.7.1 players fight with no fighting style, so the style's own inputs below (its M1 string, signature and specials, read
+ * only with a chosen style that has moves) never come on for a player: an empty hand is the game's own punch and use. The server decides
+ * what each press does.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class StyleInput {
@@ -79,10 +79,11 @@ public final class StyleInput {
     }
 
     /**
-     * 3.9.3: the mace and the pistol belong to no style: a mace in the main hand, whoever holds it and
-     * whether or not combat mode is on (outside Devil Fruit mode): its swings and its slam are sent as a Swordsman's are.
+     * A blade in the main hand (a katana, a saber, Yoru or a mace; a gun is the gun's own): its cuts, its draw and its iai belong to
+     * whoever holds it, whether or not combat mode is on (6.7.1: no style is needed, as the mace never needed one). In the Gomu
+     * fruit's Devil Fruit mode only Napoleon keeps the buttons; any other blade leaves them to the fruit.
      */
-    static boolean maceInHand(Minecraft minecraft) {
+    static boolean bladeInHand(Minecraft minecraft) {
         LocalPlayer player = minecraft.f_91074_;
         if (player == null || minecraft.f_91080_ != null) {
             return false;
@@ -92,19 +93,22 @@ public final class StyleInput {
         if (GearClientState.devilFruitMode() && held != com.hexhaki.piece.sword.Katana.NAPOLEON) {
             return false;
         }
-        return held != null && held.category() == com.hexhaki.piece.sword.Katana.Category.MACE;
+        return held != null && held.category() != com.hexhaki.piece.sword.Katana.Category.GUN;
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void interact(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft minecraft = Minecraft.m_91087_();
         int k = event.isAttack() ? SecondaryPreset.ATTACK : SecondaryPreset.USE;
-        if (maceInHand(minecraft) && !(ready(minecraft, k) && swordsman())) {
+        if (bladeInHand(minecraft)) {
             HitResult aimed = minecraft.f_91077_;
             if (event.isAttack()) {
                 event.setCanceled(true);
                 event.setSwingHand(false);
-                PieceNetwork.toServer(new C2SSword(C2SSword.PRESS));
+                // Ctrl + M1 the quick draw (a blade with a saya; a mace has none)
+                boolean quick = Screen.m_96637_() && KatanaItem.of(minecraft.f_91074_.m_21205_()) != null
+                    && KatanaItem.of(minecraft.f_91074_.m_21205_()).category() != com.hexhaki.piece.sword.Katana.Category.MACE;
+                PieceNetwork.toServer(new C2SSword(quick ? C2SSword.QUICK_DRAW : C2SSword.PRESS));
             } else if (event.isUseItem() && !(aimed != null && aimed.m_6662_() == HitResult.Type.BLOCK)) {
                 event.setCanceled(true);
                 event.setSwingHand(false);
@@ -148,6 +152,7 @@ public final class StyleInput {
     }
 
     private static boolean ironZ;
+    private static boolean galaxyM;
     private static boolean ironN;
 
     @SubscribeEvent
@@ -192,10 +197,10 @@ public final class StyleInput {
             PieceNetwork.toServer(new C2SStyleAction(com.hexhaki.piece.server.IronFist.N_KEY));
         }
         ironN = nHeld;
-        // 5.5.2: the Swordsman's N in the Style preset is WiFi Haki (held: its pull; let go: the strike), off the quick slots whose K, L
-        // and H keys are gone (the options menu keeps only its own keys)
-        boolean wifiHeld = minecraft.f_91074_ != null && minecraft.f_91080_ == null && swordsman() && SecondaryPreset.style(SecondaryPreset.N)
-            && !GearClientState.devilFruitMode() && PieceKeys.FRUIT_N.m_90857_();
+        // WiFi Haki (held: its pull; let go: the strike) is the blade's: N on the Abilities' second page (6.7.1: whoever holds a blade;
+        // with a kit fruit the page is reached with the secondary-preset key, client/SecondaryPreset)
+        boolean wifiHeld = minecraft.f_91074_ != null && minecraft.f_91080_ == null && bladeInHand(minecraft)
+            && SecondaryPreset.style(SecondaryPreset.N) && !GearClientState.devilFruitMode() && PieceKeys.FRUIT_N.m_90857_();
         if (wifiHeld != wifiN) {
             if (wifiHeld) {
                 PieceNetwork.toServer(new C2SSword(C2SSword.WIFI));
@@ -204,6 +209,15 @@ public final class StyleInput {
             }
             wifiN = wifiHeld;
         }
+        // 6.7.1: Galaxy Impact is no style's: M on the Abilities' second page for whoever has it open (client/ironfist/GalaxyFx.open; the
+        // server asks the rest, server/IronFist.needs); its arrow keys are GalaxyFx's own
+        boolean galaxyDown = minecraft.f_91074_ != null && minecraft.f_91080_ == null && com.hexhaki.piece.client.ironfist.GalaxyFx.open()
+            && SecondaryPreset.style(SecondaryPreset.M) && !GearClientState.devilFruitMode() && !CombatMode.zoan()
+            && PieceKeys.FRUIT_M.m_90857_();
+        if (galaxyDown && !galaxyM) {
+            PieceNetwork.toServer(new C2SStyleAction(com.hexhaki.piece.server.IronFist.N_KEY));
+        }
+        galaxyM = galaxyDown;
         while (PieceKeys.SPECIAL_A.m_90859_()) {
             if (readyZ && !iron && !six) {
                 PieceNetwork.toServer(new C2SStyleAction(Slot.SPECIAL_A.ordinal()));

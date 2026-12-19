@@ -15,15 +15,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 2.2.2 (the owner: "all the abilities, everything has to be in the same menu, like HUD on the left. Like, I don't care about mastery
- * in the bottom. I want you to copy the one from Hex Ghoul and put it here, basically in our way"): what the one abilities panel on the
- * left shows (pure, tested), HexGhoul's {@code AbilityGuide} in our way.
- * <p>5.5.2 (the owner: "On screen hud overhaul and useability. Colors and themes: Fruit Tab - green/pink with plants Style/Combat - fists
- * and swords, red ... Small text at the bottom of every hud (very small and grey) Change Preset key: R Toggle powers: hold R"): two
- * presets, each its own card ({@link Theme}): the Style preset (the style's moves, or the Swordsman's blade) in red, the Fruit preset
- * (the fruit's moves, or Gear 5's) in green and pink. Under the moves, in either preset, one strip of the Haki keys ({@link Chip}: G the
- * Conqueror's Haki, H Visual Haki, J Armament and Ryou, lit while on); under it the small grey line of the preset keys (R to change the
- * preset, R held for the powers, P the Captain's Log). One line a move: the keys the player bound, the move's name, dim when it is locked
+ * What the one abilities panel on the left shows (pure, tested): every ability in one place, above the chat, after HexGhoul's
+ * {@code AbilityGuide}, with no mastery bars. Two cards ({@link Theme}): the Abilities (6.7.1: no fighting style for a player; a carried
+ * blade's lines and Galaxy Impact, the keys' second page) in red, the Devil Fruit (the fruit's moves, or Gear 5's) in green and pink with
+ * its plants. Under the moves, on either card, one strip of the Haki keys ({@link Chip}: G the Conqueror's Haki, H Visual Haki, J
+ * Armament and Ryou, lit while on); under it the small grey line (the key to the other card when it has anything, R held for the
+ * powers, P the Captain's Log). One line a move: the keys the player bound, the move's name, dim when it is locked
  * (with the mastery it needs) or recharging (with the seconds left).
  */
 public final class AbilityPanel {
@@ -129,27 +126,29 @@ public final class AbilityPanel {
     public static Panel of(Input in) {
         List<Row> rows = new ArrayList<>();
         double energy = in.haki() && in.maxEnergy() > 0 ? Math.max(0.0, Math.min(1.0, in.energy() / in.maxEnergy())) : -1.0;
-        // 2.2.2 (the owner: "the only menu that is separate is the devil fruit powers"): the fruit's own card in its preset
+        // the fruit's own card, the one kept apart from the rest
         if (in.fruitMode() && in.fruit() != null) {
             for (Move move : in.fruitMoves()) {
                 rows.add(move(move, FRUIT_NAME));
             }
-            // 5.7.0 (the owner: "it does not have to say the fucking fruit name"): the card never names the fruit
+            // the card never names the fruit; its foot names the key to the Abilities' second page when that page has anything
             return new Panel("DEVIL FRUIT", "", FRUIT_PINK, energy, rows, Theme.FRUIT,
-                haki(in), footer(in, in.style().equals("Bare Hands") ? null : "Style preset"));
+                haki(in), footer(in, second(in) ? key(in, "second") + " abilities" : null));
         }
-        // 4.2.2 (the owner: "why is there a mode? ... I don't need this"): no "combat mode off"; a style whose moves cannot come out now
-        // (the Swordsman without the katana selected) shows them dim
+        // no "combat mode off": lines that cannot come out now (a blade carried but not selected) show dim. 6.7.1: with no fighting
+        // style the card is the Abilities' second page: a carried blade's lines and Galaxy Impact once it is open
+        boolean bare = in.style().equals("Bare Hands");
+        if (in.sword() != null) {
+            sword(in, rows);
+            galaxy(in, rows);
+        } else {
+            style(in, rows);
+        }
         String subtitle;
         if (in.sword() != null) {
             subtitle = "katana " + in.sword();
         } else {
-            subtitle = in.style().equals("Bare Hands") ? "no style yet" : "style";
-        }
-        if (in.sword() != null) {
-            sword(in, rows);
-        } else {
-            style(in, rows);
+            subtitle = bare ? (rows.isEmpty() ? "none yet" : "") : "style";
         }
         if (!in.combat()) {
             for (int i = 0; i < rows.size(); i++) {
@@ -157,8 +156,28 @@ public final class AbilityPanel {
                 rows.set(i, new Row(row.keys(), row.name(), DIM, row.needs(), row.left(), row.of()));
             }
         }
-        return new Panel(in.style().toUpperCase(java.util.Locale.ROOT), subtitle, STYLE_RED, energy, rows, Theme.STYLE, haki(in),
-            footer(in, in.fruit() == null ? null : "Fruit preset"));
+        return new Panel(bare ? "ABILITIES" : in.style().toUpperCase(java.util.Locale.ROOT), subtitle, STYLE_RED, energy, rows, Theme.STYLE,
+            haki(in), footer(in, in.fruit() == null ? null : key(in, "second") + " devil fruit"));
+    }
+
+    /** Whether the Abilities' second page has a line: a carried blade or one of its powers ({@link Input#styleMoves}). */
+    static boolean second(Input in) {
+        if (in.sword() != null) {
+            return true;
+        }
+        for (String move : in.styleMoves()) {
+            if (move != null && !move.isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The second page's M (6.7.1): Galaxy Impact once it is open, the ninth of {@link Input#styleMoves}. */
+    static void galaxy(Input in, List<Row> rows) {
+        if (in.styleMoves().size() > 8 && !in.styleMoves().get(8).isEmpty()) {
+            rows.add(Row.of(key(in, "extra_m"), in.styleMoves().get(8), HAKI));
+        }
     }
 
     /** The Swordsman's lines: the draw (slow) while sheathed, the string once drawn, the iai (or Yoru's charge), the quick draw, WiFi Haki. */
@@ -173,13 +192,13 @@ public final class AbilityPanel {
         }
         rows.add(Row.of("Ctrl+" + attack, "Quick draw", STYLE_NAME));
         if (in.conqueror()) {
-            rows.add(Row.of(key(in, "extra_n") + " hold", "WiFi Haki", HAKI)); // 5.5.2: off the quick slots, the Swordsman's N
+            rows.add(Row.of(key(in, "extra_n") + " hold", "WiFi Haki", HAKI)); // the blade's N on the Abilities' second page
         }
     }
 
     /** A fighting style's lines: its string, its heavy, its two specials, its three extras (2.8.4). */
     static void style(Input in, List<Row> rows) {
-        String[] slots = {"attack", "use", "special_a", "special_b", "extra_c", "extra_v", "extra_b", "extra_n"};
+        String[] slots = {"attack", "use", "special_a", "special_b", "extra_c", "extra_v", "extra_b", "extra_n", "extra_m"};
         for (int i = 0; i < Math.min(slots.length, in.styleMoves().size()); i++) {
             String name = in.styleMoves().get(i);
             if (name != null && !name.isEmpty()) {
@@ -195,14 +214,14 @@ public final class AbilityPanel {
 
     /**
      * 5.5.2: the Haki strip (either preset): G the Conqueror's Haki once unlocked, H Visual, J Armament (Ryou once it is on); 5.5.9: each
-     * once its quest is done (the owner's Progression list).
+     * once its quest is done (the progression design).
      */
     static List<Chip> haki(Input in) {
         List<Chip> chips = new ArrayList<>();
         if (!in.haki()) {
             return chips;
         }
-        // 5.5.9 (the owner's Progression list): a power shows once its quest is done (QuestsView.unlocked, as the server last said)
+        // 5.5.9 (the progression design): a power shows once its quest is done (QuestsView.unlocked, as the server last said)
         if (in.conqueror() && QuestsView.unlocked(com.hexhaki.piece.quest.QuestBook.CONQUEROR)) {
             chips.add(new Chip(key(in, "conqueror"), "Conqueror", CONQUEROR, false));
         }
@@ -217,16 +236,16 @@ public final class AbilityPanel {
     }
 
     /**
-     * 5.5.2: the small grey line: R and the other preset ({@code other}: null when there is none), R held for the powers, P the log.
-     * While R is locked (a dragon: no {@code toggle} key) only the log.
+     * The small grey line: the key to the other card ({@code other}, with its key: null when there is none), R held for the powers,
+     * P the log. While R is locked (a dragon: no {@code toggle} key) the other card and the log.
      */
     static String footer(Input in, String other) {
         StringBuilder out = new StringBuilder();
+        if (other != null) {
+            out.append(other).append("  ·  ");
+        }
         String toggle = in.keys().get("toggle");
         if (toggle != null && !toggle.isEmpty() && !toggle.equals("-")) {
-            if (other != null) {
-                out.append(toggle).append(' ').append(other).append("  ·  ");
-            }
             out.append("hold ").append(toggle).append(" powers").append("  ·  ");
         }
         out.append(key(in, "menu")).append(" log");

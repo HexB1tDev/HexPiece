@@ -21,11 +21,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The owner's Progression list, phase 2: every quest (pure). The long-term ones are the owner's list's (section 6: "Combat &amp;
- * Reputation", "Naval Progression", "Exploration &amp; Professions", "Relationships &amp; Family"), each paid once, ever (the owner:
- * "Major relationship and family milestones should only reward the player once, preventing exploitation through repeatedly dating,
- * divorcing or remarrying civilians"); later phases add the daily, progression, faction and event quests. Rewards grow with the effort
- * (the owner: "Difficulty and time investment should determine reward quality"); never a skill point.
+ * The progression design, phase 2: every quest (pure). The long-term ones fall in four groups (Combat and Reputation, Naval
+ * Progression, Exploration and Professions, Relationships and Family), each paid once, ever, so a relationship or family milestone
+ * cannot be farmed by dating, divorcing or remarrying civilians again and again; later phases add the daily, progression, faction and
+ * event quests. Rewards grow with the difficulty and the time a quest takes; never a skill point.
  */
 public final class QuestBook {
     private static final Map<String, QuestDef> ALL = new LinkedHashMap<>();
@@ -44,8 +43,9 @@ public final class QuestBook {
             List.of(Objective.of(Deed.RENOWN, 100_000, "Thousands earned")), Reward.of(15000, 32));
         lt("lt_renown_1b", "One Billion", "Earn 1,000,000,000 in bounty or honor.", Category.COMBAT,
             List.of(Objective.of(Deed.RENOWN, 1_000_000, "Thousands earned")), Reward.of(60000, 64).titled("Billion"));
-        lt("lt_style_master", "Master of the Style", "Bring your fighting style to its full mastery.", Category.COMBAT,
-            List.of(Objective.of(Deed.MASTERED, "style:", 1, "Style mastered")), Reward.of(12000, 24).titled("Master"));
+        // its id and deed kept for saved progress (6.7.1: no fighting style for a player; Combat's full mastery posts it)
+        lt("lt_style_master", "Master of Combat", "Bring Combat to its full mastery.", Category.COMBAT,
+            List.of(Objective.of(Deed.MASTERED, "style:", 1, "Combat mastered")), Reward.of(12000, 24).titled("Master"));
         lt("lt_haki_master", "Haki Without Equal", "Bring one kind of Haki to its full mastery.", Category.HAKI,
             List.of(Objective.of(Deed.MASTERED, "haki:", 1, "Haki mastered")), Reward.of(15000, 32));
         lt("lt_dodges_500", "Untouchable", "Dodge five hundred blows with Observation.", Category.HAKI,
@@ -111,7 +111,7 @@ public final class QuestBook {
             List.of(Objective.distinct(Deed.WANTED_CLEAR, "", 3, "Islands cleared")), Reward.of(3000, 8));
         lt("lt_wealth", "Treasure Hoard", "Carry 256 emeralds at once.", Category.PROFESSIONS,
             List.of(Objective.reach(Deed.WEALTH, "", 256, "Emeralds carried")), Reward.of(5000, 0).with("minecraft:diamond", 4));
-        // the owner's legendary bosses (2026-12-10: "a one-time quest"): each beaten once, for good
+        // the legendary bosses: a one-time quest each, beaten once, for good
         lt("lt_kraken", "Terror of the Deep", "Beat the Kraken: its eight tentacles, then the beast itself.", Category.COMBAT,
             List.of(Objective.of(Deed.KILL, "boss:kraken", 1, "The Kraken beaten")), Reward.of(25000, 64).titled("Kraken Slayer"));
         lt("lt_dragon", "The Crimson Tyrant", "Beat Pyrrhax, the Red Dragon of the islands.", Category.COMBAT,
@@ -133,7 +133,7 @@ public final class QuestBook {
             Kind.LONG_TERM, Category.FAMILY, List.of(Objective.of(Deed.HOME_SAFE, 1, "Your family's island cleared")), 1, "", Reward.of(3000, 8),
             "rf_marry", ""));
         // ------------------------------------------------------------------------------------------------- phase 5: faction quests
-        // (the owner's section 5: each side's, and the neutral ones for anyone; done again every week, Quests' weekly turn)
+        // (each side's, and the neutral ones for anyone; done again every week, Quests' weekly turn)
         faction("fq_raid", "PIRATE", "Raid the Marines", "Sink three Marine ships.", Category.NAVAL,
             Objective.of(Deed.SINK, "sea:marine", 3, "Marine ships sunk"), Reward.of(1800, 10));
         faction("fq_escape", "PIRATE", "Slip the Net", "Let your wanted stars on an island cool.", Category.COMBAT,
@@ -191,11 +191,10 @@ public final class QuestBook {
     public static final String ADVANCED_CONQUEROR = "advanced_conqueror";
 
     static {
-        // phase 4 (the owner: "Certain player levels unlock permanent progression quests. Reaching the required level does not
-        // automatically unlock the power ... challenging, multi-stage quests involving existing gameplay mechanics, specific opponents,
-        // training and mastery requirements ... obtaining Ryou could require reaching sufficient Armament mastery, defeating powerful
-        // enemies using Armament and completing a final trial. Progression should deliberately be grindy"): three stages a power, the
-        // last a trial; each opens at its level and after the stage before
+        // phase 4: a level opens a power's progression quests but never grants the power itself. Each power is earned through
+        // multi-stage quests built on the game's own mechanics, opponents, training and mastery (Ryou, for one, asks for Armament
+        // mastery, strong enemies beaten with Armament on and a final trial), and the climb is meant to be long: three stages a power,
+        // the last a trial; each opens at its level and after the stage before
         chain(ARMAMENT, 25, "Normal Armament", new Object[][] {
             {"Hard Lessons", "Toughen the body the hard way: fight and win, again and again.",
                 List.of(Objective.of(Deed.KILL, "npc:", 25, "Enemy fighters beaten"), Objective.of(Deed.KILL, "mob", 50, "Creatures beaten")),

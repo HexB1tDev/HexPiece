@@ -192,7 +192,7 @@ public final class ProgressServer {
         sync(player);
     }
 
-    /** Set by /hp (the owner's cheats, operators only): a level, its XP into it at 0, the points kept where they fit. */
+    /** Set by /hp (the operators' commands): a level, its XP into it at 0, the points kept where they fit. */
     public static void setLevel(ServerPlayer player, int level) {
         int l = Math.max(1, Math.min(ProgressConfig.get().maxLevel, level));
         CompoundTag t = tag(player);
@@ -218,7 +218,7 @@ public final class ProgressServer {
     }
 
     /**
-     * /hp stats (the owner, 5.7.0: "There will be a command to replace the stats, which is /HP stats ... from 0 to 5,000"): {@code a}'s
+     * /hp stats (5.7.0: sets the stats directly, 0 to 5,000): {@code a}'s
      * points set to {@code value} (or every attribute's, {@code a} null), each within its own cap, whatever the level; returns how many
      * attributes changed.
      */
@@ -323,7 +323,7 @@ public final class ProgressServer {
     private static final Map<UUID, Float> ENERGY = new HashMap<>();
 
     /**
-     * Armament's durability (the owner: "Armament: Normal Armament and Ryou strength, protection and durability"): while the coat is on,
+     * Armament's durability (Armament, normal and Ryou, adds strength, protection and durability): while the coat is on,
      * part of each tick's spent Haki energy is given back, so the coat lasts {@code ProgressRules.durability} times as long.
      */
     @SubscribeEvent
@@ -333,8 +333,8 @@ public final class ProgressServer {
         }
         if (player.f_19797_ % 100 == 37) {
             OnePower.sync(player); // 5.7.0: an operator's op mode or a quest done changes what the points open
-            // the owner's Progression list: a Haki or the style brought to its full mastery (Haki Without Equal, a style mastered: 1000
-            // points, Visual's 100); phase 4's stages ask for points in an attribute (5.7.0: the attributes are the one power)
+            // the progression design: a Haki or Combat brought to its full mastery (Haki Without Equal, Master of Combat: 1000
+            // points, Visual's 100; Combat's deed keeps its "style:" key for saved progress); phase 4's stages ask for points in an attribute (5.7.0: the attributes are the one power)
             int[] s = spent(player);
             for (Attribute a : Attribute.values()) {
                 int p = s[a.ordinal()];
@@ -387,7 +387,7 @@ public final class ProgressServer {
             }
         }
         award(player, xp, "");
-        Quests.post(player, com.hexhaki.piece.quest.Deed.KILL, killed(victim), 1); // the owner's Progression list, phase 2
+        Quests.post(player, com.hexhaki.piece.quest.Deed.KILL, killed(victim), 1); // the progression design, phase 2
         if (com.hexhaki.data.HakiData.flag(player, "armamentOn")) {
             Quests.post(player, com.hexhaki.piece.quest.Deed.KILL_COATED, killed(victim), 1); // phase 4: beaten with Armament on
         }
@@ -399,10 +399,10 @@ public final class ProgressServer {
             return "beast:" + beast.kind.name();
         }
         if (victim instanceof com.hexhaki.piece.npc.KrakenTentacle) {
-            return "tentacle"; // 5.6.7 (the owner: "when killing a tentacle ... the quest completed as if he killed him"): never "boss:kraken..."
+            return "tentacle"; // 5.6.7: a tentacle beaten never counts as the Kraken itself, never "boss:kraken..."
         }
         if (victim instanceof com.hexhaki.piece.npc.LegendBoss boss) {
-            return "boss:" + boss.bossId(); // the owner's legendary bosses (their one-time quests)
+            return "boss:" + boss.bossId(); // the legendary bosses (their one-time quests)
         }
         if (victim instanceof com.hexhaki.piece.npc.SeaFighter fighter) {
             // its side and rank ("npc:pirate:captain"): the Haki quests' trials ask for captains

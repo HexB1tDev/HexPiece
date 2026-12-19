@@ -60,18 +60,17 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 2.1.4: the Swordsman on the server, which decides everything (the owner: "keep combo progression server-authoritative ... Validate
- * the selected sword, reach, charge, cooldowns and resources on the server. Synchronise the active sword, combo step, draw state,
- * charge state and Ryou colour so remote observers see the same actions").
+ * 2.1.4: the blade on the server, which decides everything: the combo's progress, the selected sword, reach, charge, cooldowns and
+ * resources are checked here, and the active sword, combo step, draw state, charge state and Ryou colour are sent so that everyone
+ * watching sees the same actions. 6.7.1: whoever has set sail fights with the blade in the hand; no style is needed.
  * <ul>
  *   <li><b>The active katana</b> ({@link #scan}): of the katanas in the player's own inventory (the hotbar, the main inventory and
  *       the offhand; never a container inside it or the ender chest), the one in the main hand; else the one used last while it is
  *       still carried (each katana carries an id in its NBT, so moving it round the inventory keeps it the same sword); else the first
  *       by slot. Everyone sees it at the hip ({@link S2CSword}), whatever their style.</li>
- *   <li><b>Drawing</b>: only a Swordsman with the katana selected (4.2.2: the item in the main hand; never with the hand empty) draws it, and
- *       only by attacking: a cut, the charge or the quick draw. 2.2.1 (the owner: "Don't make the blade usable until it's fully
- *       unsheathed ... It should be the only drawback from having the swordsman ... Unless it's a quick draw"): from the saya, a cut
- *       or the charge first plays the slow draw ({@link SwordRules#DRAW_TICKS}) and nothing can be done until the blade is out; a
+ *   <li><b>Drawing</b>: only with the katana selected (4.2.2: the item in the main hand; never with the hand empty) is it drawn, and
+ *       only by attacking: a cut, the charge or the quick draw. 2.2.1: the blade is of no use until it is fully out (the one drawback
+ *       of a sword, unless it is a quick draw): from the saya, a cut or the charge first plays the slow draw ({@link SwordRules#DRAW_TICKS}) and nothing can be done until the blade is out; a
  *       press during it is kept for the moment it is (the first cut of the string), the charge held through it begins then. The quick
  *       draw alone goes straight from the saya. {@link PieceConfig#SHEATHE_DELAY} ticks after the last action it is sheathed (a
  *       {@link SwordRules#SHEATHE_TICKS}-tick animation); a cut asked for while it is being sheathed carries on from where the blade
@@ -96,10 +95,9 @@ public final class SwordServer {
     static final double QUICK_DISTANCE = 5.0;
     static final float QUICK_DAMAGE = 9.0F;
     /**
-     * 4.8.8 (the owner: "the right click of every katana in the game is gonna be like a bigger and longer quick draw ... the longer you
-     * held it, the further away you're gonna get. And when you sheathe the katana again, it's when the entity takes the damage ... don't
-     * let the character move until the katana is sheathed ... the only blade that can do the swipe, the big swipe that cuts people in
-     * half ... is strictly Yoru ... All the others, all the sabers, all of them, like they just do the quick draw"): the iai. Held, a
+     * 4.8.8: every katana's and saber's right click is the iai, a bigger and longer quick draw: held longer, it carries further, the
+     * damage lands as the blade is sheathed again, and the body stays still until it is home (the great swipe that cuts in half is
+     * Yoru's alone). Held, a
      * stance on the spot (sword_iai: the hand on the hilt, the guard pushed out of the saya; sword_iai_drawn with the blade out);
      * let go, the quick draw's dash, {@link #IAI_NEAR} blocks for a tap to {@link #IAI_FAR} held full, everything it passes through
      * marked and held where it stands; rooted, the blade flicked clean and slid home, and at the guard's click every one marked takes
@@ -136,7 +134,7 @@ public final class SwordServer {
         long idleSince;
         SwordMove move;
         /**
-         * After 4.8.2 (the owner: "With Haki: M1, way faster M1s but no stun only massive knockbacks"): whether this string's blows are
+         * After 4.8.2 (with Haki, a mace's M1s are much faster, never stun and throw far): whether this string's blows are
          * a mace's with Armament Haki (read when the blow begins): at a blade's pace, no cock-back, no stun, thrown far.
          */
         boolean hakiMace;
@@ -241,8 +239,8 @@ public final class SwordServer {
                 continue;
             }
             if (katana.category() == Katana.Category.MACE && stack != main) {
-                // 3.9.5 (the owner: "in the swordsman mode, it auto picksup the mace even if I dont tell it to, it should only pull it
-                // off when I select the item in the inventory"): a mace is the weapon only while it is the item in the hand
+                // 3.9.5: a mace was taken up from the inventory without being selected; a mace is the weapon only while it is the item
+                // in the hand
                 continue;
             }
             long id = idOf(player, stack);
@@ -284,18 +282,18 @@ public final class SwordServer {
         return state.katana;
     }
 
-    /** A Swordsman in combat mode. */
+    /**
+     * Whether {@code player} may fight with a blade (6.7.1: anyone who has set sail; the blade itself must be in the main hand,
+     * {@link #free}). No style and no combat mode are needed: a sword is used by whoever holds it.
+     */
     static boolean swordsman(ServerPlayer player) {
-        PieceProfile profile = ProfileServer.of(player);
-        return profile.chosen() && profile.style().sword() && StyleServer.reached(player);
+        return ProfileServer.of(player).chosen();
     }
 
     /**
-     * Free to fight with the sword: alive, the katana selected, nothing in use, not swimming, climbing or riding. 4.2.2 (the owner: "when
-     * you activate the combat, right, and you're a swordsman, like your sword, regardless if you're holding it or not, like regardless if
-     * it's selected on the hotbar or not, you're still gonna use it. This is not meant to happen. It's only meant to be used when you
-     * actually select it in the hotbar ... having swordsman on and not having the sword in your hand, then it shouldn't do anything. I
-     * mean, just normal Minecraft default"): the katana must be the item in the main hand (until 4.2.1 an empty hand fought with the
+     * Free to fight with the sword: alive, the katana selected, nothing in use, not swimming, climbing or riding. 4.2.2: the blade is used
+     * only while it is selected in the hotbar, and without it in the hand the game's own defaults apply: the katana must be the item in
+     * the main hand (until 4.2.1 an empty hand fought with the
      * katana at the hip too, 2.5.8). Selected, a legendary blade comes out by itself ({@link #legend}); put away, it goes back.
      */
     static boolean free(ServerPlayer player, State state) {
@@ -330,7 +328,7 @@ public final class SwordServer {
     }
 
     /**
-     * 3.9.3 (the owner: "you do not need to be a swords man to use the mace or pistol"): anyone holding a mace in the main hand fights
+     * 3.9.3: a mace or a pistol needs no style: anyone holding a mace in the main hand fights
      * with it (its swings on M1, its slam on the right button: client/StyleInput sends them whatever the style or combat mode), as
      * anyone fires a gun.
      */
@@ -507,18 +505,18 @@ public final class SwordServer {
     }
 
     /**
-     * 3.8.7 (the owner's Mace: "slow when cocking them, fast on the swing"): a mace's next blow waits {@link #MACE_CHAIN} ticks more
+     * 3.8.7 (the Mace: slow to cock back, fast on the swing): a mace's next blow waits {@link #MACE_CHAIN} ticks more
      * than a blade's to follow the one before, and {@link #MACE_REST} after a string ends: the weight cocked back each time (its swing
      * itself as fast as a blade's).
      */
     static final int MACE_CHAIN = 9;
     static final int MACE_REST = 16;
-    /** 3.8.7 (the owner's Mace: "hits ragdoll"): how long one struck by a mace lies thrown (ticks), and how much harder it is thrown. */
+    /** 3.8.7 (the Mace's hits ragdoll): how long one struck by a mace lies thrown (ticks), and how much harder it is thrown. */
     static final int MACE_DOWN = 30;
     static final double MACE_THROW = 1.8;
     /**
-     * After 4.8.2 (the owner, of the mace without Haki: "Slower M1s (grace period after stun, means no stunning directly after the enemy
-     * recovers to avoid infinite stuns)"): the blows cocked back longer (MACE_CHAIN 5 to 9, MACE_REST 8 to 16), and after one struck
+     * After 4.8.2 (the mace without Haki: slower M1s, and a grace period after a stun so that one struck is never stunned again the
+     * moment it recovers, which would chain stuns for ever): the blows cocked back longer (MACE_CHAIN 5 to 9, MACE_REST 8 to 16), and after one struck
      * has lain its MACE_DOWN, MACE_GRACE ticks more in which a mace's blow neither knocks it down nor slows it ({@link #GRACE}: when
      * each one's grace ends, the server's clock).
      */
@@ -532,7 +530,7 @@ public final class SwordServer {
     }
 
     /**
-     * 3.9.3 (the owner: "Mace swings should be wayyy slower"): a mace's own cuts (its "_mace" clips) run {@link SwordRules#MACE_SLOW}
+     * 3.9.3: a mace swings far slower than a blade: its own cuts (its "_mace" clips) run {@link SwordRules#MACE_SLOW}
      * times slower than a blade's: their clips are written that much longer (tools/sword_anims.py), and the server reads the move's own
      * tick (its cut windows, its blade's path, its sounds, its clash window) on a clock that runs that much slower. 1 for everything else
      * (a cut the mace plays as the katanas do keeps their pace: its clip is theirs).
@@ -545,8 +543,7 @@ public final class SwordServer {
 
     /**
      * After 4.8.2, a mace's cuts at a blade's pace with Armament Haki (no cock-back, no slow clock): Kaido's club's. 5.3.3: never
-     * Napoleon's (the owner: "The swings should be like slow, even in [Haki] mode, because it's a big sword ... It is a very, very big
-     * blade"): with Haki his blows still throw far and do not stun, at the heavy pace ({@link SwordAnims#paced}).
+     * Napoleon's (a very big blade, slow even with Haki): with Haki his blows still throw far and do not stun, at the heavy pace ({@link SwordAnims#paced}).
      */
     static boolean fastMace(State state) {
         return state.hakiMace && SwordAnims.paced(state.katana);
@@ -673,13 +670,13 @@ public final class SwordServer {
         state.releaseHaki = haki;
         state.releaseRyou = haki && HakiData.flag(player, "acocOn");
         state.releaseColor = haki ? RyouServer.color(player) : 0;
-        // 5.3.4 (the owner: "the right click of Napoleon upon unlocking Conqueror's Haki and Rio should become Conquest of the Sea"):
+        // 5.3.4: Napoleon's right click becomes Conquest of the Sea once the Conqueror's Haki and Ryou are unlocked:
         // Napoleon let go with Armament Haki paid for, Ryou on and the Conqueror's Haki awakened
         state.conquest = haki && state.katana == Katana.NAPOLEON && ConquerorAura.awakened(player);
         state.aim = player.m_20154_();
         state.releaseStruck.clear();
         if (state.conquest) {
-            // 5.3.7 (the owner: "It's not playing the sound I sent you"): heard now; this message comes between ticks, and the swing's
+            // 5.3.7: its sound was not heard before; heard now: this message comes between ticks, and the swing's
             // first tick ticked is its first, never its 0th
             ConquestServer.begin(player);
         }
@@ -906,8 +903,8 @@ public final class SwordServer {
     }
 
     /**
-     * 2.2.7 (the owner: "Yoru ... is pulled out whenever the user activates the combat style and is put back only when deactivating
-     * combat mode/switching to fruit, same for gryphon"): a legendary blade is drawn (its full draw) the moment its Swordsman is ready
+     * 2.2.7: a legendary blade (Yoru, Gryphon) stays out while it fights and goes back only when the fight is over: it is drawn (its
+     * full draw) the moment its wielder is ready
      * (4.2.2: the blade selected in the hotbar), is never sheathed for being idle, and goes back (its full sheathe) when it is put away
      * (another slot), the fruit takes the keys or the fight is otherwise over.
      */
@@ -995,8 +992,8 @@ public final class SwordServer {
             scan(player, state);
         }
         long now = now(player);
-        // 5.0.3 (the owner: the Haki turn-on sound "Most times it doesn't" play): Armament Haki heard the moment it turns on or off,
-        // ours (OwnerSounds), with Ryou on or not; with a blade out, its spreading over the blade instead (5.0.2's Sword_Armament_Sound),
+        // 5.0.3: the Haki turn-on sound was missed most times; Armament Haki is heard the moment it turns on or off,
+        // HexPiece's own (OwnerSounds), with Ryou on or not; with a blade out, its spreading over the blade instead (5.0.2's Sword_Armament_Sound),
         // and again when a blade is drawn with it on. One sound a moment: never both.
         boolean armed = HakiData.flag(player, "armamentOn");
         boolean blade = state.katana != null && (state.drawn || state.drawStart >= 0);
@@ -1063,7 +1060,7 @@ public final class SwordServer {
             Vec3 right = new Vec3(-flat.f_82481_, 0.0, flat.f_82479_);
             Vec3 club = player.m_20182_().m_82549_(flat.m_82490_(-0.9)).m_82549_(right.m_82490_(0.5)).m_82520_(0.0, 0.8, 0.0);
             ConquerorAura.bolts(player, club, 1.0 + 1.2 * held, 1 + (int) (3 * held), -0.8, 0.7 + 0.6 * held);
-            // 5.0.3: no old charge or crackle as it gathers (the owner's Thunder Bagua is heard as the blow lands)
+            // 5.0.3: no old charge or crackle as it gathers (the recorded Thunder Bagua is heard as the blow lands)
         }
         if (state.quickStart >= 0) {
             tickQuick(player, state, now);
@@ -1145,7 +1142,7 @@ public final class SwordServer {
             ConquestServer.swing(player, state, tick);
             return;
         }
-        // 5.3.2: Napoleon's right click is always Kaido's dash (the owner: "do basically Kaido's thing ... still dash towards the entity")
+        // 5.3.2: Napoleon's right click is always Kaido's dash at the one it is aimed at
         boolean bagua = mace(state) && (state.releaseHaki || state.katana == Katana.NAPOLEON);
         if (tick >= (bagua ? BAGUA_TICKS : 15)) {
             state.releaseStart = -1;
@@ -1452,10 +1449,9 @@ public final class SwordServer {
     }
 
     /**
-     * After 4.8.2 (the owner: "With Haki ... M2, becomes THUNDER BAGUA (search for gifs from kaido, of that move), massive damage the
-     * more you hold it, causes the entity to be projected horizontally (like conquerors haki clash but at least 2 times more and
-     * explodes into conqueror's lightning at the end)"; "the longer the holding M2, the more blocks the entity goes through and
-     * further, but remember HORIZONTALLY"): Kaido's Raimei Hakke, his blindingly fast charge and one blow. Held (the client's
+     * After 4.8.2, a mace's right click with Haki is Thunder Bagua: damage that grows with the hold, the one struck thrown flat along the
+     * ground (at least twice as far as the Conqueror's clash throws, further and through more blocks the longer it was held) and the
+     * Conqueror's lightning bursting out at the end: Kaido's Raimei Hakke, his blindingly fast charge and one blow. Held (the client's
      * sword_charge_mace_haki: the club cocked low behind, lightning crackling on it), let go (sword_release_mace_haki): a straight
      * dash along the look ({@link #BAGUA_DASH} ticks, faster the longer it was held), the club whipped round through what is before
      * it; each one struck once, hurt {@link #BAGUA_MIN} to {@link #BAGUA_MAX} with the hold, and hurled flat along the swing as the
@@ -1477,7 +1473,7 @@ public final class SwordServer {
             // 5.3.7: its first tick ticked (the let-go's message comes between ticks: tick 0 never is)
             Vec3 club = feet.m_82549_(flat.m_82490_(-0.6)).m_82520_(0.0, 1.0, 0.0);
             ConquerorAura.bolts(player, club, 2.0 + 1.5 * charge, 4 + (int) (4 * charge), -1.0, 1.0);
-            // 5.0.3: let go, its lightning silent (the owner's Thunder Bagua is the blow's one sound)
+            // 5.0.3: let go, its lightning silent (the recorded Thunder Bagua is the blow's one sound)
         }
         boolean struck = !state.releaseStruck.isEmpty();
         if (tick < BAGUA_DASH && !struck) {
@@ -1527,7 +1523,7 @@ public final class SwordServer {
             ConquerorAura.bolts(player, at, 2.5 + 2.0 * charge, 6 + (int) (6 * charge), -1.0, 1.3);
             PieceNetwork.around(body, new S2CSwordFx(S2CSwordFx.HIT, at.f_82479_, at.f_82480_, at.f_82481_, flat.f_82479_,
                 Hit.Weight.FINISHER.ordinal(), flat.f_82481_, 0));
-            // 4.8.6: the Conqueror's lightning striking; 5.0.2: the blow itself the owner's own Thunder Bagua (its sounds.json volume a
+            // 4.8.6: the Conqueror's lightning striking; 5.0.2: the blow itself HexPiece's own recorded Thunder Bagua (its sounds.json volume a
             // quarter, sent up to 4 times as loud: heard as far as the Conqueror's explosion)
             com.hexhaki.piece.PieceSounds.playAt(player, at.f_82479_, at.f_82480_, at.f_82481_, com.hexhaki.piece.OwnerSounds.THUNDER_BAGUA,
                 3.0F + 1.0F * (float) charge, 1.0F);
@@ -1536,9 +1532,8 @@ public final class SwordServer {
     }
 
     /**
-     * 5.3.2 (the owner, of Napoleon's right click: "instead of knockback, it should cause like a slash ... still dash towards the entity,
-     * and like slam it like Kaido's mace does ... But instead of knocking the person out, it just like stuns them like on the ragdoll, and
-     * like a slash"): the one Napoleon's dash meets is cut through where it stands, never thrown (5.3.7: its hurt the game's own, no
+     * 5.3.2: Napoleon's right click dashes and slams as Kaido's club does, but cuts and stuns in place of the knock-back: the one
+     * Napoleon's dash meets is cut through where it stands, never thrown (5.3.7: its hurt the game's own, no
      * crescent drawn), and it drops limp where it is for {@link #NAPOLEON_DOWN} ticks
      * (HakiFalls, the Kanabo's ragdoll fall, no throw), not again until the Kanabo's grace after it is up (no stun locks). With Armament
      * the Conqueror's lightning off the cut as Thunder Bagua's (its own rules: only with the Conqueror's Haki awakened).
@@ -1552,8 +1547,7 @@ public final class SwordServer {
             HakiFalls.knockDown(level, body, NAPOLEON_DOWN, false);
             GRACE.put(body.m_20148_(), now + NAPOLEON_DOWN + MACE_GRACE);
         }
-        // 5.3.7 (the owner: "When hitting a target with your Napoleon, I don't want this impact in this slash PNG ... just leave it in
-        // Minecraft default. Like just take damage"): no crescent, no sparks: the one it hits is hurt as the game hurts anything
+        // 5.3.7: Napoleon's hit is shown as the game shows any hurt: no crescent, no sparks: the one it hits is hurt as the game hurts anything
         if (state.releaseHaki) {
             ConquerorAura.bolts(player, at, 2.0 + 1.5 * charge, 4 + (int) (5 * charge), -1.0, 1.1);
         }
@@ -1576,9 +1570,7 @@ public final class SwordServer {
         Vec3 mid = at.m_82520_(0.0, 0.8, 0.0);
         ConquerorAura.bolts(player, mid, 5.0 + 3.0 * charge, 10 + (int) (6 * charge), -0.8, 1.5);
         Impact.quake(level, mid, 10.0 + 8.0 * charge, 0.4F + 0.3F * (float) charge, 8);
-        // 4.8.6 (the owner: "when the entity lands ... there should be a big cloud dust, like a really big cloud of dust, just like the
-        // buzz cut mochi gets ... And like more lightning, like up, like going up into the sky, like it should be a big thing if the
-        // Conqueror is available"): the Buzz Cut slam's great cloud of dust; with the Conqueror's Haki awakened, bolts shot up into the
+        // 4.8.6: where the one struck lands, the Buzz Cut slam's great cloud of dust; with the Conqueror's Haki awakened, bolts shot up into the
         // sky out of it (more with the hold); the Conqueror's explosion, its lightning striking and its rumble
         PieceNetwork.around(player, new S2CSwordFx(S2CSwordFx.DUST, at.f_82479_, at.f_82480_, at.f_82481_, 0.0, 0.0, 0.0, 0));
         if (ConquerorAura.conqueror(player)) {
@@ -1602,8 +1594,8 @@ public final class SwordServer {
     static final float BAGUA_MAX = 52.0F;
     static final int BAGUA_DOWN = 50;
     /**
-     * The throw: this many times the Conqueror's clash's (ConquerorClashRules.THROW_SPEED), from the shortest hold to the longest. 4.8.6
-     * (the owner: "just tapping right click should not send the entity as far as it does"): a tap throws a third as far as before (was
+     * The throw: this many times the Conqueror's clash's (ConquerorClashRules.THROW_SPEED), from the shortest hold to the longest. 4.8.6:
+     * a tap of the right click threw too far; a tap throws a third as far as before (was
      * 2), the longest hold as far as ever, the throw growing with the hold faster near its end ({@link #BAGUA_THROW_CURVE}).
      */
     static final double BAGUA_THROW_LEAST = 0.6;
@@ -1617,8 +1609,8 @@ public final class SwordServer {
     static final int MACE_SLAM_TICK = 2;
 
     /**
-     * 3.9.3 (the owner: "The mace right click should keep the same animation however, instead of a blade slash/cut, it creates a crater
-     * (with haki on and lightning from conqueror)"): the charged blow (the same charge and release clips) brings the mace down on the
+     * 3.9.3: a mace's right click keeps the blade's animation but tears a crater in place of a cut (with Haki on, and the Conqueror's
+     * lightning): the charged blow (the same charge and release clips) brings the mace down on the
      * ground ahead: a crater torn out there (server/Craters: grown back after 30 seconds; the terrain setting obeyed as the Haki slash
      * obeys it), wider and harder the longer it was charged and half again with Armament Haki on; everyone in it hurt, thrown up and
      * out and knocked down as the mace's blows throw; earth thrown up, the ground shaking; with Ryou and the Conqueror's Haki, the
@@ -1635,7 +1627,7 @@ public final class SwordServer {
         flat = flat.m_82553_() < 1.0E-6 ? new Vec3(0.0, 0.0, 1.0) : flat.m_82541_();
         Vec3 ahead = player.m_20182_().m_82549_(flat.m_82490_(2.3)).m_82520_(0.0, 0.6, 0.0);
         Vec3 ground = IronFist.ground(level, ahead, 1.5, 4.0);
-        // after 4.8.2 (the owner: "M2 smaller crater"): without Haki a smaller one (was 1.7 + 1.9 x charge)
+        // after 4.8.2: without Haki a smaller one (was 1.7 + 1.9 x charge)
         double radius = haki ? (1.7 + 1.9 * charge) * 1.5 : 1.15 + 1.25 * charge;
         float damage = (float) (SwordRules.lerp(PieceConfig.get(PieceConfig.CUT_DAMAGE_MIN, SwordRules.CUT_DAMAGE_MIN),
             PieceConfig.get(PieceConfig.CUT_DAMAGE_MAX, SwordRules.CUT_DAMAGE_MAX), charge) * edge(state)
@@ -1675,7 +1667,7 @@ public final class SwordServer {
         }
         State maceState = user instanceof ServerPlayer p0 ? STATES.get(p0.m_20148_()) : null;
         if (user instanceof ServerPlayer player && mace(maceState) && maceState.hakiMace && target.m_9236_() instanceof ServerLevel) {
-            // after 4.8.2 (the owner: "With Haki: M1, way faster M1s but no stun only massive knockbacks"): thrown far and flat along
+            // after 4.8.2 (with Haki, a mace's M1s never stun and throw far): thrown far and flat along
             // the swing, never knocked down nor slowed
             Vec3 flat = new Vec3(launch.f_82479_, 0.0, launch.f_82481_);
             double fl = flat.m_82553_();
@@ -1684,7 +1676,7 @@ public final class SwordServer {
             Impact.hit(user, target, StyleCombat.spec(Hit.Weight.HEAVY, new Vec3(way.f_82479_ * push, 0.32, way.f_82481_ * push)));
             stun = 0;
         } else if (user instanceof ServerPlayer player && mace(maceState) && target.m_9236_() instanceof ServerLevel level) {
-            // 3.8.7 (the owner's Mace: "hits ragdoll"): thrown harder and down, ragdolled (HakiFalls), as a blunt blow should; after
+            // 3.8.7 (the Mace's hits ragdoll): thrown harder and down, ragdolled (HakiFalls), as a blunt blow should; after
             // 4.8.2 not again until MACE_GRACE after it got up (no stun locks)
             Vec3 thrown = new Vec3(launch.f_82479_ * MACE_THROW, Math.max(0.35, launch.f_82480_ * MACE_THROW), launch.f_82481_ * MACE_THROW);
             Impact.hit(user, target, StyleCombat.spec(Hit.Weight.HEAVY, thrown));
@@ -1706,7 +1698,7 @@ public final class SwordServer {
             target.m_7292_(new MobEffectInstance(MobEffects.f_19597_, stun, 3, false, false, false));
         }
         if (maceState == null || maceState.katana != Katana.NAPOLEON) {
-            // 5.3.7: Napoleon's hits are the game's own (the owner: "just take damage. That's it")
+            // 5.3.7: Napoleon's hits are the game's own: the one struck just takes the damage
             PieceNetwork.around(target, new S2CSwordFx(S2CSwordFx.HIT, at.f_82479_, at.f_82480_, at.f_82481_, dir.f_82479_, weight.ordinal(),
                 dir.f_82481_, 0));
         }

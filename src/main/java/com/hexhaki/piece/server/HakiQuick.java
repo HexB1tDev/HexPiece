@@ -19,10 +19,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 3.5.9: the Conqueror's quick abilities after the owner's word (haki/QuickSlots): the Haki Grip and the Galaxy Fist taken out
- * entirely (the patch sends their starts and ends here, where nothing happens, and keeps them off every player's slots), WiFi Haki a
- * Swordsman's alone (the patch sends its start and end here), on K, its lightning leaving the saya's mouth at the hip (the blade eased a
- * finger's width out of it while the key is held: client/sword/WifiPull draws it).
+ * 3.5.9: the Conqueror's quick abilities (haki/QuickSlots): the Haki Grip and the Galaxy Fist taken out entirely (the patch sends their
+ * starts and ends here, where nothing happens, and keeps them off every player's slots); WiFi Haki the blade's (6.7.1: whoever holds
+ * one; N on the Abilities' second page), its lightning leaving the saya's mouth at the hip (the blade eased a finger's width out of it
+ * while the key is held: client/sword/WifiPull draws it).
  */
 public final class HakiQuick {
     private static boolean tidying;
@@ -30,16 +30,17 @@ public final class HakiQuick {
     private HakiQuick() {
     }
 
+    /** Whether {@code player} holds a blade (6.7.1: WiFi Haki is the blade's power, whoever holds it). */
     static boolean swordsman(ServerPlayer player) {
         PieceProfile profile = ProfileServer.of(player);
-        return profile.chosen() && profile.style() != null && profile.style().sword();
+        return profile.chosen() && com.hexhaki.piece.sword.KatanaItem.of(player.m_21205_()) != null;
     }
 
-    /** The Haki Grip's start and end, and the Galaxy Fist's: gone (the owner: "Removed entirely"). */
+    /** The Haki Grip's start and end, and the Galaxy Fist's: removed entirely, so nothing happens here. */
     public static void gone(ServerPlayer player) {
     }
 
-    /** WiFi Haki's key pressed (5.5.2: the Swordsman's N in the Style preset, C2SSword.WIFI): a Swordsman's alone. */
+    /** WiFi Haki's key pressed (C2SSword.WIFI: N on the Abilities' second page with a blade in hand): a blade-holder's alone. */
     public static void wifi(ServerPlayer player) {
         if (!swordsman(player)) {
             return;

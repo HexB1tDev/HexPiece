@@ -112,6 +112,14 @@ public final class GalaxyFx {
     private GalaxyFx() {
     }
 
+    /**
+     * 6.7.1: whether Galaxy Impact is its user's to throw from the Abilities' second page (M): the Conqueror's Haki awakened. The server
+     * asks the rest as it starts (server/IronFist.needs: Armament and Ryou raised).
+     */
+    public static boolean open() {
+        return com.hexhaki.client.HakiClientState.conqueror > 0;
+    }
+
     static long clock() {
         return IronFx.clock;
     }

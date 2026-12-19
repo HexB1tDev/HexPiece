@@ -125,7 +125,7 @@ final class LogbookData {
         if (slot >= 0) {
             return keyOf(slot);
         }
-        // 3.4.2 (the owner: "Awakening is for some fucking reason bound to H (which makes it not work)"): "[N]" and "[M]" are this mod's
+        // 3.4.2: an Awakening was shown on H, a key that never threw it. "[N]" and "[M]" are this mod's
         // own keys (client/FruitKeyN); the original's labels read its old letters M and N as its Convergence key (H) and slot 8 (V)
         String key = move.key() == null ? "" : move.key();
         for (String[] own : OWN_KEYS) {
@@ -185,12 +185,12 @@ final class LogbookData {
 
     static Section kit(Fruit fruit, int mastery) {
         List<Entry> entries = new ArrayList<>();
-        // 2.7.2 (the owner: "Add the moves to the Fruit ability hud and to the fruit progression menu"): the Uo Uo no Mi's log lists
+        // 2.7.2: the Uo Uo no Mi's log lists
         // every move, its human form's and its dragon's (the panel only the form's own)
         List<FruitMove> moves = fruit == Fruit.UO ? com.hexhaki.piece.server.UoKit.MOVES : ClientKits.get(fruit).moves();
         int points = com.hexhaki.piece.progress.Mine.points(com.hexhaki.piece.progress.Attribute.FRUIT);
         for (FruitMove move : moves) {
-            // the owner's Progression list: a fruit's moves open by Fruit points (progress/FruitUnlocks), not by its mastery
+            // the progression design: a fruit's moves open by Fruit points (progress/FruitUnlocks), not by its mastery
             int needs = com.hexhaki.piece.progress.FruitUnlocks.needs(fruit, move);
             boolean open = points >= needs;
             int slot = move.slot();
@@ -203,8 +203,9 @@ final class LogbookData {
         }
         return new Section(fruit.display, "Mastery " + mastery, 0xFF000000 | fruit.colour, Math.min(1F, mastery / 1000F), List.of(
             "Mastery " + mastery + ". Using the fruit's moves trains it.",
-            "R swaps your hands between the fighting style and the fruit: M1 and the right button are the fruit's while it is out.",
-            "Its quick powers keep their slots whatever your hands hold."), entries);
+            "Z to M are always the fruit's. Hold " + AbilityHud.name(PieceKeys.SECONDARY) + " for the second page of the Abilities: the"
+                + " powers that are not the fruit's, such as a held blade's and Galaxy Impact.",
+            "Its quick powers keep their slots whatever your hands hold; the fists and any sword or gun are used as in the game."), entries);
     }
 
     static Section nika() {
@@ -235,14 +236,14 @@ final class LogbookData {
         long cost = Math.max(1, GearMastery.nextLevelCost(GearClientState.xp));
         return new Section(NIKA, "Mastery " + GearClientState.mastery, AbilityHud.NIKA_WHITE, Math.min(1F, into / (float) cost), List.of(
             "Mastery " + GearClientState.mastery + "/" + GearMastery.MAX_LEVEL + ", " + into + "/" + cost + " XP to the next level.",
-            "R changes the preset, Style or Fruit; in the Fruit preset the fruit has the keys: Z for Gear 5, X C V B N M its moves.",
+            "A tap of R turns Devil Fruit mode on and off; in Devil Fruit mode the fruit has the keys: Z for Gear 5, X C V B N M its moves.",
             AbilityHud.name(PieceKeys.ARMAMENT) + " is Armament: with it (or Ryou) on in Gear 5 the moves become their Haki versions. Levels earn"
                 + " points for the upgrades below.",
             "In Gear 5 every jump bounces about five blocks high off ground that turns to rubber under you, and lands without fall damage."),
             entries);
     }
 
-    /** 3.2.3 (the owner, asked: "All stretch moves" untransformed): the Nika moves only Gear 5 has (server/NikaRules). */
+    /** 3.2.3: every stretch move is thrown untransformed too; these are the Nika moves only Gear 5 has (server/NikaRules). */
     static boolean gearFiveOnly(GearAbility ability) {
         return ability == GearAbility.STAR_GUN || ability == GearAbility.RUBBER_WORLD;
     }

@@ -20,7 +20,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 
-/** 2.1.1: the start menu ({@link CreationView}): male or female, pirate or marine, the fighting style; Set Sail sends the picks. */
+/** 2.1.1: the start menu ({@link CreationView}): male or female, pirate or marine (6.7.1: no fighting style); Set Sail sends the picks. */
 public final class CreationScreen extends Screen {
     private final long openedAt = System.currentTimeMillis();
     private final CreationView.State state;

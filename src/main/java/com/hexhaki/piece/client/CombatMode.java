@@ -32,15 +32,16 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Combat mode: the Style preset, where the fighting style has the move keys ({@link StyleInput}, the stance {@link StanceLayer}, the
- * badge over the hotbar). The fighting style is always the primary preset, whatever fruit is eaten: the fruit's moves are reached while
- * the secondary-preset key is held (client/SecondaryPreset, Left Alt by default) and the keys go back to the style when it is let go.
- * A tap of R never changes the preset, and a fruit that arrives (eaten, or its state come in at login) leaves the style where it is
- * ({@link #handOver}). The style gives way only while the fruit must have the keys: a fruit's form (a Zoan's, Gear 5), every power
- * off, or the Gomu fruit's Devil Fruit mode, a mode of the original's server controller (entered and left with a transition of its
- * own) which the secondary preset cannot reach for one key press, so for it a tap of R still switches between the style and Devil
- * Fruit mode ({@code GearKeys.switchMode}). Holding R ({@link #HOLD} ticks) turns every power off or back on, for every player. Armament
- * and Ryou are J ({@link PieceKeys#ARMAMENT}). R's presses are taken before the original's key handling (a higher priority on the same tick, both use
+ * R and the Style preset. Since 6.7.1 players fight with no fighting style (server/ProfileServer reads every saved style as none), so
+ * combat mode, the Style preset a style once held, never comes on for a player: {@link #styled} is false, and the keys Z to M are the
+ * fruit's, with the Abilities' second page (the powers that are not the fruit's: a held blade's, Galaxy Impact) on the secondary-preset
+ * key (client/SecondaryPreset, Left Alt by default), or on the keys themselves with no kit fruit. The style code below stays for a
+ * styled profile and is never reached by a player.
+ * <p>
+ * R: held ({@link #HOLD} ticks) it turns every power off or back on, for every player. Tapped, it switches the Gomu fruit's Devil Fruit
+ * mode on and off ({@code GearKeys.switchMode}; a mode of the original's server controller, entered and left with a transition of its
+ * own), outside a fruit's form and with the powers on; for every other player a tap does nothing. Armament and Ryou are J
+ * ({@link PieceKeys#ARMAMENT}). R's presses are taken before the original's key handling (a higher priority on the same tick, both use
  * consumeClick), so it never sees them.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
@@ -240,8 +241,8 @@ public final class CombatMode {
     }
 
     /**
-     * R tapped: nothing for a kit fruit (its moves are reached by holding the secondary-preset key, the style stays the primary preset);
-     * for the Gomu fruit, from the style to Devil Fruit mode and back (the secondary preset cannot reach its mode).
+     * R tapped: the Gomu fruit's Devil Fruit mode on or off (6.7.1: with no style to swap with, straight to the original's mode switch);
+     * nothing for any other player (a kit fruit's moves are on Z to M, the second page on the secondary-preset key).
      */
     static void tap(Minecraft minecraft) {
         if (com.hexhaki.piece.client.dragon.DragonClient.selfOut()) {
@@ -253,8 +254,13 @@ public final class CombatMode {
         if (powersOff()) {
             return;
         }
-        if (styled() && GearClientState.hasFruit) {
+        if (!GearClientState.hasFruit) {
+            return;
+        }
+        if (styled()) {
             swap(minecraft);
+        } else {
+            GearKeys.switchMode();
         }
     }
 
@@ -264,7 +270,6 @@ public final class CombatMode {
         if (!gear && !FruitClient.owned()) {
             return;
         }
-        String said = on ? "Combat stance dropped" : "Combat stance: " + PieceClient.self().style().display();
         if (on) {
             set(false);
             if (gear && !GearClientState.devilFruitMode()) {

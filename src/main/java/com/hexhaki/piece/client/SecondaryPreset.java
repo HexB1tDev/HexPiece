@@ -24,25 +24,24 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The secondary preset: while the secondary-preset key is held (client/PieceKeys.SECONDARY: Left Alt by default, any key or mouse button
- * in Controls), the move keys reach the kit fruit's moves from the Style preset without changing the primary one. The fighting style is
- * always the primary preset, whatever fruit is eaten (client/CombatMode: R never changes it), so this key is the one way to a kit
- * fruit's moves, and letting it go hands the keys back to the style. Pure input routing over the shared state style/PresetKeys: the server checks every move as before
- * (server/StyleServer.secondary for the style's; server/CombatActions for the shared recovery), and no cooldown, energy or recovery is
- * reset by it.
+ * The Abilities' two pages on the move keys Z to M. The first page is the kit fruit's moves; the second (the "style" side of the shared
+ * state style/PresetKeys) holds the powers that are not the fruit's: a held blade's (WiFi Haki on N) and Galaxy Impact (M). While the
+ * secondary-preset key is held (client/PieceKeys.SECONDARY: Left Alt by default, any key or mouse button in Controls) the keys reach
+ * the second page; letting it go hands them back to the fruit. With no kit fruit the second page is the only one and is reached without
+ * the key ({@link #stylePrimary}). Pure input routing: the server checks every move as before (server/StyleServer, server/SwordServer,
+ * server/CombatActions for the shared recovery), and no cooldown, energy or recovery is reset by it.
  * <p>
- * Each key is owned from the moment it is pressed until it is let go (style/PresetKeys): a charge started on the other preset stays the
- * other preset's while the key is held, whatever the modifier and R do meanwhile, and its release goes to the move that started it. A
- * key owned by the style is kept from the fruit's own key handling (the original's slot on the same letter sees neither its press nor
- * its hold; its M1 and M2 are asked per button through {@link #button}), and the style's handling skips a key owned by the fruit, so one
+ * Each key is owned from the moment it is pressed until it is let go (style/PresetKeys): a charge started on one page stays that page's
+ * while the key is held, whatever the modifier does meanwhile, and its release goes to the move that started it. A key owned by the
+ * second page is kept from the fruit's own key handling (the original's slot on the same letter sees neither its press nor its hold;
+ * its M1 and M2 are asked per button through {@link #button}), and the second page's handling skips a key owned by the fruit, so one
  * press is never both. A screen, a lost window focus, a death or a disconnect let every key go at once (each owner sees its release:
  * no charge is left stuck); a rebound key is read as bound now (the modifier included, keyboard key or mouse button alike).
  * <p>
- * The secondary preset is there only for a player with both a fighting style that has moves and a kit fruit (the fruits on these keys),
- * outside a Zoan form, with the powers on and no screen open. Without a fruit there is no other preset: the modifier does nothing. The
- * Gomu fruit keeps R alone: its Devil Fruit mode is a mode of the original's server controller (its moves are checked against that mode
- * on the server, and entering or leaving it is a switch with its own transition), so it cannot be reached for one key press without a
- * mode switch on every press, which the secondary preset never does.
+ * The modifier works only with a kit fruit and something on the second page ({@link #available}), outside a fruit's form, with the
+ * powers on and no screen open. The Gomu fruit keeps R alone: its Devil Fruit mode is a mode of the original's server controller (its
+ * moves are checked against that mode on the server, and entering or leaving it is a switch with its own transition), so it cannot be
+ * reached for one key press without a mode switch on every press, which the second page never does.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class SecondaryPreset {
@@ -100,10 +99,29 @@ public final class SecondaryPreset {
         };
     }
 
-    /** Whether the secondary preset is there to reach: a style with moves and a kit fruit, outside a Zoan form, powers on. */
+    /** Whether the second page is there to reach: something on it and a kit fruit, outside a fruit's form, powers on. */
     static boolean available(Minecraft minecraft) {
-        return minecraft.f_91074_ != null && minecraft.f_91080_ == null && CombatMode.styled()
+        return minecraft.f_91074_ != null && minecraft.f_91080_ == null && (CombatMode.styled() || secondPage(minecraft))
             && com.hexhaki.fruit.client.FruitClient.owned() && !GearClientState.hasFruit && !CombatMode.zoan() && !CombatMode.powersOff();
+    }
+
+    /**
+     * 6.7.1: whether the Abilities' second page (the powers that are not the fruit's, on the "style" side of style/PresetKeys) has
+     * anything to reach now: a blade in the main hand (WiFi Haki on N) or Galaxy Impact (M) once the Conqueror's Haki and Ryou open it.
+     */
+    public static boolean secondPage(Minecraft minecraft) {
+        if (minecraft.f_91074_ == null) {
+            return false;
+        }
+        return StyleInput.bladeInHand(minecraft) || com.hexhaki.piece.client.ironfist.GalaxyFx.open();
+    }
+
+    /**
+     * The primary preset is the "style" side: a fighting style in combat mode (none for players since 6.7.1), or, with no kit fruit to
+     * hold Z to M, the Abilities' second page, reached without the modifier.
+     */
+    static boolean stylePrimary() {
+        return CombatMode.on() || !com.hexhaki.fruit.client.FruitClient.owned();
     }
 
     /** Whether the modifier is held now (and the secondary preset there to reach). */
@@ -113,12 +131,12 @@ public final class SecondaryPreset {
 
     /** Whether new presses go to the style now: the primary preset, turned over while the modifier is held. */
     public static boolean styleNow() {
-        return CombatMode.on() != STATE.modifier();
+        return stylePrimary() != STATE.modifier();
     }
 
     /** Who key {@code k} belongs to: its owner while held, else the preset a press would reach now. */
     public static int owner(int k) {
-        STATE.primary(CombatMode.on());
+        STATE.primary(stylePrimary());
         return STATE.owner(k);
     }
 
@@ -183,7 +201,7 @@ public final class SecondaryPreset {
             return;
         }
         boolean live = minecraft.f_91080_ == null && minecraft.m_91302_();
-        STATE.primary(CombatMode.on());
+        STATE.primary(stylePrimary());
         // what the server knew a tick ago stays true one tick longer: the release of a key the style held reaches the server (sent at
         // this tick's end) before it hears the style is no longer reached
         boolean before = STATE.reachedThroughModifier();
