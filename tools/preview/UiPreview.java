@@ -1372,33 +1372,42 @@ public class UiPreview {
             LogbookView.Layout layout = LogbookView.Layout.of(w, h);
             save(dir, (String) shot[0], w, h, c -> LogbookView.draw(c, layout, data, state, (String) shot[2], 7.2));
         }
-        // 5.5.8: the Quests page (all, a filter, a quest picked, a done one, a small screen)
-        Object[][] quests = {{"quests-all", -1, "lt_sink_100", "qtrack:lt_sink_100", 640, 360},
-            {"quests-family", com.hexhaki.piece.quest.QuestDef.Category.FAMILY.ordinal(), "rf_marry", "", 640, 360},
-            {"quests-done", -1, "lt_first_ship", "", 640, 360}, {"quests-small", -1, "lt_foods_50", "", 427, 240},
-            {"quests-haki", com.hexhaki.piece.quest.QuestDef.Category.HAKI.ordinal(), "pq_ryou_1", "", 640, 360},
-            // 5.6.0: a pirate's faction quests (their weekly countdown) and the long-term list's new ones
-            {"quests-faction", -1, "fq_raid", "", 640, 360},
-            {"quests-explore", com.hexhaki.piece.quest.QuestDef.Category.EXPLORATION.ordinal(), "lt_islands_25", "", 640, 360},
-            {"quests-family2", com.hexhaki.piece.quest.QuestDef.Category.FAMILY.ordinal(), "rf_home", "", 640, 360}};
+        // the Quests page: nothing picked (how quests work), a quest picked and pinned, the locked and done lists, a kind filter, a
+        // faction quest, a small screen
+        int act = com.hexhaki.piece.ui.QuestsView.ACTIVE;
+        int lock = com.hexhaki.piece.ui.QuestsView.LOCKED;
+        int done = com.hexhaki.piece.ui.QuestsView.DONE;
+        Object[][] quests = {
+            // name, filter, list, picked, hover, w, h
+            {"quests-guide", -1, act, "", "qtrack:lt_islands_25", 640, 360},
+            {"quests-all", -1, act, "lt_sink_100", "quntrack:lt_sink_100", 640, 360},
+            {"quests-locked", -1, lock, "pq_ryou_1", "quest:pq_observation_1", 640, 360},
+            {"quests-done", -1, done, "lt_first_ship", "", 640, 360},
+            {"quests-family", com.hexhaki.piece.quest.QuestDef.Category.FAMILY.ordinal(), act, "rf_marry", "qfilter:6", 640, 360},
+            {"quests-haki", com.hexhaki.piece.quest.QuestDef.Category.HAKI.ordinal(), act, "pq_armament_2", "", 640, 360},
+            {"quests-faction", -1, act, "fq_raid", "", 640, 360},
+            {"quests-small", -1, act, "lt_foods_50", "", 427, 240},
+            {"quests-small-locked", -1, lock, "pq_ryou_1", "", 427, 240},
+            {"quests-big", -1, act, "lt_sink_100", "", 960, 540}};
         com.hexhaki.piece.ui.QuestsView.received(com.hexhaki.piece.ui.QuestsView.sample(), 14_760L, 86_760L, 26, System.currentTimeMillis());
         for (Object[] shot : quests) {
             LogbookView.Data data = LogbookView.sample(0, false);
             LogbookView.State state = new LogbookView.State(LogbookView.QUESTS);
             state.questFilter = (Integer) shot[1];
-            state.questPick = (String) shot[2];
-            // the list scrolled to the picked quest's heading (5.6.0's faction and long-term shots)
-            java.util.List<com.hexhaki.piece.ui.QuestsView.Row> rows = com.hexhaki.piece.ui.QuestsView.rows(com.hexhaki.piece.ui.QuestsView.latest, state.questFilter);
+            state.questList = (Integer) shot[2];
+            state.questPick = (String) shot[3];
+            int w = (Integer) shot[5];
+            int h = (Integer) shot[6];
+            LogbookView.Layout layout = LogbookView.Layout.of(w, h);
+            // the list scrolled so the picked quest is in sight
+            java.util.List<com.hexhaki.piece.ui.QuestsView.Row> rows = com.hexhaki.piece.ui.QuestsView.rows(com.hexhaki.piece.ui.QuestsView.latest, state);
             for (int i = 0, head = 0; i < rows.size(); i++) {
                 head = rows.get(i).line() == null ? i : head;
-                if (rows.get(i).line() != null && rows.get(i).line().id().equals(state.questPick) && ((String) shot[0]).matches("quests-(faction|explore|family2)")) {
-                    state.scroll = head;
+                if (rows.get(i).line() != null && rows.get(i).line().id().equals(state.questPick) && i > 8) {
+                    state.scroll = Math.min(head, com.hexhaki.piece.ui.QuestsView.maxScroll(layout, rows));
                 }
             }
-            int w = (Integer) shot[4];
-            int h = (Integer) shot[5];
-            LogbookView.Layout layout = LogbookView.Layout.of(w, h);
-            save(dir, (String) shot[0], w, h, c -> LogbookView.draw(c, layout, data, state, (String) shot[3], 7.2));
+            save(dir, (String) shot[0], w, h, c -> LogbookView.draw(c, layout, data, state, (String) shot[4], 7.2));
         }
         // 5.6.0: titles earned, one worn, and the Change button under the pointer
         com.hexhaki.piece.ui.QuestsView.titles(java.util.List.of("the Wayfarer", "Sea King's Bane", "the Sea Cook"), "Sea King's Bane");

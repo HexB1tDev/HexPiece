@@ -214,7 +214,9 @@ With the Hito Hito no Mi, Model: Nika, a tap of `R` switches between your style 
 
 ### 4. Quests
 
-Open the **Quests** tab in the Captain's Log (`P`). There you find:
+Open the **Quests** tab in the Captain's Log (`P`). Quests are never handed out: each one opens on its own when you reach its
+level and finish the stage before it, and from then on everything you do counts toward it. The tab lists them as **Active**,
+**Locked** (bound in chains, each saying what opens it) and **Done**, with a filter by kind. There you find:
 
 - **Daily quests**: new ones every Minecraft day, picked for your level, your side and your friends. Unfinished ones are replaced
   at the next day. Sleeping does not skip them.
@@ -222,7 +224,7 @@ Open the **Quests** tab in the Captain's Log (`P`). There you find:
 - **Haki quests**: the chains that unlock each Haki power.
 - **World events**: timed events everyone nearby can join. Crewmates take part together.
 
-Track a quest to see it on your screen while you play.
+Pin up to three quests (the pin on a quest's card) to see them on your screen while you play.
 
 ### 5. Friends, enemies and crews
 

@@ -16,13 +16,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The owner's Progression list, phase 2 (the owner: "The Quests tab must display: Progression quests. Daily quests and reset countdown.
- * Active timed events. Faction quests. Long-term quests. Completed quests. Objectives, progress, requirements and rewards. Include
- * category filters for Combat, Haki, Naval, Exploration, Professions, Relationships and Family. Allow players to track selected quests
- * directly on their HUD. Locked progression quests should remain visible"): the log's Quests page (pure, drawn inside
- * {@link LogbookView}). Along the top the filters (All and the seven categories); on the left the quests by kind (each kind's own
- * heading, only if it has any in the filter), locked ones greyed with what they need, then the completed; on the right the quest picked:
- * what it says, each objective with its bar, what it needs, what it gives, and Track (at most {@link #TRACKED} on the HUD).
+ * The log's Quests page (pure, drawn inside {@link LogbookView}). Quests are never handed out: each opens on its own when the player
+ * reaches its level (and its side, for a faction's) and has finished the stage before it, and from then on everything the player does
+ * counts toward it, tracked or not. The page says so in its guide line and, with nothing picked, in a short card.
+ * <p>On the left three lists, Active, Locked and Done (each with its count), a kind filter (all, or one of the seven categories) and the
+ * quests by kind as cards: the title, how far along (or what opens it), a bar, and a pin that tracks the quest on the HUD (at most
+ * {@link #TRACKED}). A locked quest's card is bound in chains with a padlock. On the right the quest picked: what it says, each objective
+ * with its bar, what opens it while locked, what it gives, the power it opens, and Track.</p>
  */
 public final class QuestsView {
     /** The most quests tracked on the HUD at once. */
@@ -118,9 +118,19 @@ public final class QuestsView {
         return m + ":" + (s < 10 ? "0" : "") + s;
     }
 
-    static final int FILTER_H = 14;
-    static final int HEADING_H = 15;
-    static final int ROW_H = 13;
+    /** The three lists: the quests open and counting, those still shut, those done. */
+    public static final int ACTIVE = 0;
+    public static final int LOCKED = 1;
+    public static final int DONE = 2;
+    static final String[] LISTS = {"Active", "Locked", "Done"};
+    static final int BAR_H = 14;
+    static final int HEADING_H = 14;
+    static final int ROW_H = 25;
+    /** The chains' iron: the dark outline, a ring seen flat, a link seen edge on, the glint. */
+    static final int IRON_DARK = 0xFF1E1D1C;
+    static final int IRON = 0xFF8F8A83;
+    static final int IRON_EDGE = 0xFF6A665F;
+    static final int IRON_GLINT = 0xFFC9C3B8;
 
     private QuestsView() {
     }
@@ -138,49 +148,89 @@ public final class QuestsView {
         return q != null && (filter < 0 || q.category().ordinal() == filter);
     }
 
-    /** The left list: each kind with quests in the filter (open first, then locked), then the completed. */
-    public static List<Row> rows(List<Line> lines, int filter) {
+    /** Which list a quest is in. */
+    static int list(Line line) {
+        return line.done() ? DONE : line.open() ? ACTIVE : LOCKED;
+    }
+
+    /** How many quests list {@code list} holds (any kind). */
+    public static int count(List<Line> lines, int list) {
+        int n = 0;
+        for (Line l : lines) {
+            if (l.quest() != null && list(l) == list) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** How many quests are tracked (open, not done). */
+    public static int tracked(List<Line> lines) {
+        int n = 0;
+        for (Line l : lines) {
+            if (l.tracked() && !l.done() && l.open()) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** The left list as the page's state asks for it. */
+    public static List<Row> rows(List<Line> lines, LogbookView.State s) {
+        return rows(lines, s.questFilter, s.questList);
+    }
+
+    /**
+     * List {@code list} under filter {@code filter}: Active has the world event first (when one is coming or on), then the tracked, then
+     * each kind's open quests; Locked each kind's, the nearest first; Done each kind's.
+     */
+    public static List<Row> rows(List<Line> lines, int filter, int list) {
         List<Row> out = new ArrayList<>();
-        // phase 6: the timed world event coming or on, first (under All)
-        if (filter < 0 && EventInfo.latest.live()) {
-            out.add(new Row("EVENTS", null));
+        if (list == ACTIVE && filter < 0 && EventInfo.latest.live()) {
+            out.add(new Row("WORLD EVENT", null));
             out.add(new Row("", EVENT_LINE));
         }
-        for (QuestDef.Kind kind : QuestDef.Kind.values()) {
-            List<Line> open = new ArrayList<>();
-            List<Line> locked = new ArrayList<>();
+        if (list == ACTIVE) {
+            List<Line> pinned = new ArrayList<>();
             for (Line l : lines) {
-                if (!l.done() && passes(l, filter) && l.quest().kind() == kind) {
-                    (l.open() ? open : locked).add(l);
+                if (l.tracked() && list(l) == ACTIVE && passes(l, filter)) {
+                    pinned.add(l);
                 }
             }
-            if (open.isEmpty() && locked.isEmpty()) {
+            if (!pinned.isEmpty()) {
+                out.add(new Row("ON YOUR SCREEN", null));
+                pinned.forEach(l -> out.add(new Row("", l)));
+            }
+        }
+        for (QuestDef.Kind kind : QuestDef.Kind.values()) {
+            List<Line> in = new ArrayList<>();
+            for (Line l : lines) {
+                if (list(l) == list && passes(l, filter) && l.quest().kind() == kind && !(list == ACTIVE && l.tracked())) {
+                    in.add(l);
+                }
+            }
+            if (in.isEmpty()) {
                 continue;
             }
-            out.add(new Row(kind.display.toUpperCase(java.util.Locale.ROOT), null));
-            if (kind == QuestDef.Kind.DAILY) {
-                out.set(out.size() - 1, new Row("DAILY", null)); // its heading carries the countdown when drawn
+            if (list == LOCKED) {
+                in.sort(java.util.Comparator.comparingInt(l -> l.quest().level()));
             }
-            open.forEach(l -> out.add(new Row("", l)));
-            locked.forEach(l -> out.add(new Row("", l)));
-        }
-        List<Line> done = new ArrayList<>();
-        for (Line l : lines) {
-            if (l.done() && passes(l, filter)) {
-                done.add(l);
-            }
-        }
-        if (!done.isEmpty()) {
-            out.add(new Row("COMPLETED", null));
-            done.forEach(l -> out.add(new Row("", l)));
+            out.add(new Row(kind == QuestDef.Kind.DAILY ? "DAILY" : kind.display.toUpperCase(java.util.Locale.ROOT), null));
+            in.forEach(l -> out.add(new Row("", l)));
         }
         return out;
     }
 
-    static int top(LogbookView.Layout l) {
-        return l.top() + FILTER_H + 4;
+    /** Whether the list column is too narrow for the lists' tabs and the kind filter on one line (the filter then goes under them). */
+    static boolean narrow(LogbookView.Layout l) {
+        return l.list()[1] - l.list()[0] < 236;
     }
 
+    public static int top(LogbookView.Layout l) {
+        return l.top() + (narrow(l) ? 2 * BAR_H + 8 : BAR_H + 5);
+    }
+
+    /** How many rows from {@code first} fit the list (never ending on a heading with none of its quests under it). */
     static int fitting(LogbookView.Layout l, List<Row> rows, int first) {
         int room = l.bottom() - top(l);
         int n = 0;
@@ -190,6 +240,9 @@ public final class QuestsView {
                 break;
             }
             n++;
+        }
+        while (n > 1 && first + n < rows.size() && rows.get(first + n - 1).line() == null) {
+            n--;
         }
         return n;
     }
@@ -204,54 +257,148 @@ public final class QuestsView {
         return first;
     }
 
-    /** The filters' boxes: All, then the seven categories, across the page's width. */
-    static int[] filter(UiCanvas c, LogbookView.Layout l, int i) {
-        int x0 = l.x0() + 8;
-        int x1 = l.x1() - 8;
-        int n = QuestDef.Category.values().length + 1;
-        int w = (x1 - x0 - (n - 1) * 2) / n;
-        int x = x0 + i * (w + 2);
-        return new int[] {x, l.top(), x + w, l.top() + FILTER_H - 2};
-    }
-
-    static String filterName(int i) {
-        return i == 0 ? "All" : QuestDef.Category.values()[i - 1].display;
-    }
-
-    static int[] track(LogbookView.Layout l) {
-        int[] d = l.detail();
-        return new int[] {d[1] - 74, l.bottom() - 16, d[1], l.bottom()};
-    }
-
-    /** Phase 6: the event's row: its pennant, name and countdown. */
-    static void eventRow(UiCanvas c, int x0, int x1, int y, EventInfo e, boolean picked, boolean over) {
-        if (picked || over) {
-            c.fill(x0, y, x1, y + ROW_H, picked ? PirateUi.LOG_RED_LIGHT : 0xFFEADBBB);
+    /** A list's tab, left to right along the top of the list column (each as wide as its word and its count). */
+    public static int[] listTab(UiCanvas c, LogbookView.Layout l, List<Line> lines, int i) {
+        int pad = listTabPad(c, l, lines);
+        int x = l.list()[0];
+        for (int k = 0; k < i; k++) {
+            x += listTabWidth(c, lines, k, pad) + Math.min(4, pad - 13);
         }
-        EventHudView.pennant(c, x0 + 2, y + 1);
+        return new int[] {x, l.top(), x + listTabWidth(c, lines, i, pad), l.top() + BAR_H};
+    }
+
+    static int listTabWidth(UiCanvas c, List<Line> lines, int i, int pad) {
+        return c.width(LISTS[i]) + c.width(String.valueOf(count(lines, i))) + pad;
+    }
+
+    /** The room round each list tab's words: 17, less on a narrow column so the three fit it (never under 13). */
+    static int listTabPad(UiCanvas c, LogbookView.Layout l, List<Line> lines) {
+        int words = 0;
+        for (int i = 0; i < LISTS.length; i++) {
+            words += c.width(LISTS[i]) + c.width(String.valueOf(count(lines, i)));
+        }
+        int room = l.list()[1] - 6 - l.list()[0] - (narrow(l) ? 0 : filterChip(l)[2] - filterChip(l)[0] + 6);
+        return Math.max(13, Math.min(17, (room - words - 8) / LISTS.length));
+    }
+
+    /** The kind filter's chip at the list column's right end (under the lists' tabs when narrow): a click shows the next kind. */
+    public static int[] filterChip(LogbookView.Layout l) {
+        int x1 = l.list()[1] - 6;
+        if (narrow(l)) {
+            return new int[] {l.list()[0], l.top() + BAR_H + 3, x1, l.top() + 2 * BAR_H + 3};
+        }
+        return new int[] {x1 - 66, l.top(), x1, l.top() + BAR_H};
+    }
+
+    static String filterName(int filter) {
+        return filter < 0 ? "All kinds" : QuestDef.Category.values()[filter].display;
+    }
+
+    /** The filter after {@code filter}: all, then each category, then all again. */
+    static int nextFilter(int filter) {
+        return filter + 1 >= QuestDef.Category.values().length ? -1 : filter + 1;
+    }
+
+    /** A card's pin (track on the HUD), at its right end. */
+    public static int[] pin(int x1, int y) {
+        return new int[] {x1 - 16, y + 5, x1 - 3, y + 18};
+    }
+
+    /** The detail's Track button. */
+    public static int[] track(LogbookView.Layout l) {
+        int[] d = l.detail();
+        return new int[] {d[1] - 100, l.bottom() - 16, d[1], l.bottom()};
+    }
+
+    /** The power a progression quest opens, by name. */
+    static String power(String id) {
+        return switch (id) {
+            case QuestBook.ARMAMENT -> "Armament Haki";
+            case QuestBook.OBSERVATION -> "Observation Haki";
+            case QuestBook.CONQUEROR -> "Conqueror's Haki";
+            case QuestBook.RYOU -> "Ryou";
+            case QuestBook.FUTURE_SIGHT -> "Future Sight";
+            case QuestBook.ADVANCED_CONQUEROR -> "Advanced Conqueror's Haki";
+            default -> id;
+        };
+    }
+
+    /** What still shuts a locked quest, in a line (the card's) and in full (the detail's). */
+    public static String why(Line ln, boolean full) {
+        QuestDef q = ln.quest();
+        QuestDef before = q.requires().isEmpty() ? null : QuestBook.get(q.requires());
+        boolean beforeDone = false;
+        if (before != null) {
+            for (Line other : latest.isEmpty() ? List.<Line>of() : latest) {
+                if (other.id().equals(before.id())) {
+                    beforeDone = other.done();
+                }
+            }
+        }
+        if (level < q.level()) {
+            return full ? "Reach level " + q.level() + " (you are level " + level + ")" + (before != null ? ", and finish \""
+                + before.title() + "\"" : "") + "." : "Opens at level " + q.level();
+        }
+        if (before != null && !beforeDone) {
+            return full ? "Finish \"" + before.title() + "\" first: each stage opens the next." : "After \"" + before.title() + "\"";
+        }
+        if (!q.side().isEmpty() && !q.side().equals(side)) {
+            String who = q.side().equals("MARINE") ? "Marines" : "pirates";
+            return full ? "Only for " + who + "." : "For " + who + " only";
+        }
+        if (q.kind() == QuestDef.Kind.FACTION) {
+            return full ? "Closed while you are wanted on this island." : "Closed while wanted here";
+        }
+        return full ? "Not open to you yet." : "Not open yet";
+    }
+
+    /** How far a quest is, in a line: its one objective's count, or how many of its objectives are met. */
+    static String progress(Line ln) {
+        QuestDef q = ln.quest();
+        if (q.objectives().size() == 1) {
+            QuestDef.Objective o = q.objectives().get(0);
+            int n = ln.counts().length > 0 ? Math.min(ln.counts()[0], o.count()) : 0;
+            return String.format(java.util.Locale.ROOT, "%s  %,d / %,d", o.label(), n, o.count());
+        }
+        int met = 0;
+        for (int k = 0; k < q.objectives().size(); k++) {
+            if (k < ln.counts().length && ln.counts()[k] >= q.objectives().get(k).count()) {
+                met++;
+            }
+        }
+        return met + " of " + q.objectives().size() + " objectives";
+    }
+
+    /** The event's card: its pennant, name and countdown. */
+    static void eventRow(UiCanvas c, int x0, int x1, int y, EventInfo e, boolean picked, boolean over) {
+        DeckUi.card(c, new int[] {x0, y, x1, y + ROW_H - 3}, picked, over);
+        c.fill(x0 + 1, y + 1, x0 + 3, y + ROW_H - 4, EventHudView.RED);
+        EventHudView.pennant(c, x0 + 6, y + 4);
         String clock = e.countdown(System.currentTimeMillis());
         int cw = c.width(clock);
-        c.text(c.fit(e.event().title, x1 - x0 - cw - 16), x0 + 10, y + 2, PirateUi.LOG_INK, false);
-        c.text(clock, x1 - 2 - cw, y + 2, e.phase() == EventInfo.COMING ? 0xFF7A5A44 : 0xFFB8322A, false);
+        c.text(c.fit(e.event().title, x1 - x0 - 20), x0 + 15, y + 3, DeckUi.TEXT, false);
+        c.text(e.phase() == EventInfo.COMING ? "Starts in " + clock : "On now: " + clock, x0 + 15, y + 13,
+            e.phase() == EventInfo.COMING ? DeckUi.DIM : DeckUi.RED, false);
     }
 
-    /** Phase 6: the event's detail: what it is, where, its objective, how one helps, one's own points, the top hands, the rewards. */
+    /** The event's detail: what it is, where, its objective, how one helps, one's own points, the top hands, the rewards. */
     static void eventDetail(UiCanvas c, LogbookView.Layout l, int[] d, int ty, EventInfo e) {
         int w = d[1] - d[0];
         com.hexhaki.piece.event.WorldEvent ev = e.event();
-        c.fill(d[0], ty + 1, d[0] + 4, ty + 12, EventHudView.RED);
+        c.fill(d[0], ty + 1, d[0] + 3, ty + 13, EventHudView.RED);
         float big = c.width(ev.title) * 1.5F <= w - 8 ? 1.5F : 1.0F;
-        c.bigText(c.fit(ev.title, w - 8), d[0] + 8, ty, PirateUi.LOG_INK, false, big);
+        c.bigText(c.fit(ev.title, w - 8), d[0] + 7, ty, DeckUi.TEXT, false, big);
         long now = System.currentTimeMillis();
-        c.text(c.fit("Event - " + e.countdown(now) + " - " + e.where(EventInfo.hereX, EventInfo.hereZ), w), d[0], ty + 15, 0xFF7A5A44, false);
-        int y2 = c.wrap(ev.about, d[0], ty + 27, w, 0xFF5A3A28, 10, 3) + 3;
+        c.text(c.fit("World event  \u00b7  " + e.countdown(now) + "  \u00b7  " + e.where(EventInfo.hereX, EventInfo.hereZ), w), d[0],
+            ty + 16, DeckUi.FAINT, false);
+        int y2 = c.wrap(ev.about, d[0], ty + 29, w, DeckUi.DIM, 10, 3) + 4;
         if (e.phase() == EventInfo.ON) {
             String fraction = e.done() + " / " + e.target();
-            c.text(c.fit(ev.objective(e.target()), w - c.width(fraction) - 6), d[0], y2, PirateUi.LOG_INK, false);
-            c.text(fraction, d[1] - c.width(fraction), y2, e.done() >= e.target() ? 0xFF3FA34D : PirateUi.LOG_RED, false);
-            PirateUi.bar(c, d[0], y2 + 10, d[1], y2 + 13, (float) Math.min(1.0, e.done() / (double) Math.max(1, e.target())),
-                EventHudView.RED, 0xFFEBD9B8);
-            y2 += 17;
+            c.text(c.fit(ev.objective(e.target()), w - c.width(fraction) - 6), d[0], y2, DeckUi.TEXT, false);
+            c.text(fraction, d[1] - c.width(fraction), y2, e.done() >= e.target() ? DeckUi.GREEN : DeckUi.BRASS_LIGHT, false);
+            DeckUi.bar(c, d[0], y2 + 10, d[1], y2 + 14, Math.min(1.0, e.done() / (double) Math.max(1, e.target())),
+                EventHudView.RED, LogbookView.darker(EventHudView.RED));
+            y2 += 19;
         }
         if (!e.dishes().isEmpty()) {
             for (int k = 0; k < e.dishes().size(); k++) {
@@ -259,17 +406,17 @@ public final class QuestsView {
             }
             y2 += 19;
         }
-        y2 = c.wrap(ev.how(side), d[0], y2, w, 0xFF5A3A28, 10, 2) + 2;
-        c.text(c.fit(e.mine(), w), d[0], y2, e.blocked().isEmpty() ? PirateUi.LOG_INK : 0xFFB8322A, false);
+        y2 = c.wrap(ev.how(side), d[0], y2, w, DeckUi.DIM, 10, 2) + 2;
+        c.text(c.fit(e.mine(), w), d[0], y2, e.blocked().isEmpty() ? DeckUi.TEXT : DeckUi.RED, false);
         y2 += 12;
         if (!e.top().isEmpty() && y2 + 10 <= l.bottom() - 30) {
-            c.text(c.fit("Top: " + String.join(", ", e.top()), w), d[0], y2, 0xFF7A5A44, false);
+            c.text(c.fit("Top: " + String.join(", ", e.top()), w), d[0], y2, DeckUi.FAINT, false);
             y2 += 12;
         }
-        if (y2 + 20 <= l.bottom() - 18) {
-            c.text("REWARD", d[0], y2 + 2, PirateUi.LOG_RED, false);
+        if (y2 + 22 <= l.bottom()) {
+            DeckUi.label(c, "Reward", d[0], y2 + 2, d[1]);
             c.wrap("XP and emeralds by your share of the points; more if its objective is met; more with crewmates who take part; "
-                + "the top hand's prize too.", d[0], y2 + 12, w, 0xFF8A6410, 10, Math.max(1, (l.bottom() - 18 - y2 - 12) / 10));
+                + "the top hand's prize too.", d[0], y2 + 14, w, DeckUi.BRASS_LIGHT, 10, Math.max(1, (l.bottom() - y2 - 14) / 10));
         }
     }
 
@@ -285,152 +432,360 @@ public final class QuestsView {
         return null;
     }
 
-    /** "qfilter:N" (-1 All), "quest:ID", "qtrack:ID", "quntrack:ID" or null. */
+    /** "qlist:N", "qfilter:N" (-1 all), "quest:ID", "qtrack:ID", "quntrack:ID" or null. */
     public static String at(UiCanvas c, LogbookView.Layout l, List<Line> lines, LogbookView.State s, double x, double y) {
-        for (int i = 0; i <= QuestDef.Category.values().length; i++) {
-            if (LogbookView.inside(filter(c, l, i), x, y)) {
-                return "qfilter:" + (i - 1);
+        for (int i = 0; i < LISTS.length; i++) {
+            if (LogbookView.inside(listTab(c, l, lines, i), x, y)) {
+                return "qlist:" + i;
             }
         }
-        List<Row> rows = rows(lines, s.questFilter);
+        if (LogbookView.inside(filterChip(l), x, y)) {
+            return "qfilter:" + nextFilter(s.questFilter);
+        }
+        List<Row> rows = rows(lines, s);
         int[] list = l.list();
         int y0 = top(l);
         int first = Math.max(0, Math.min(s.scroll, maxScroll(l, rows)));
         int shown = fitting(l, rows, first);
         for (int i = first; i < first + shown; i++) {
             Row r = rows.get(i);
-            if (r.line() != null && x >= list[0] && x < list[1] - 4 && y >= y0 && y < y0 + r.height()) {
-                return "quest:" + r.line().id();
+            if (r.line() != null && x >= list[0] && x < list[1] - 6 && y >= y0 && y < y0 + ROW_H - 3) {
+                Line ln = r.line();
+                if (list(ln) == ACTIVE && !ln.id().equals(EVENT) && LogbookView.inside(pin(list[1] - 6, y0), x, y)) {
+                    if (ln.tracked() || tracked(lines) < TRACKED) {
+                        return (ln.tracked() ? "quntrack:" : "qtrack:") + ln.id();
+                    }
+                }
+                return "quest:" + ln.id();
             }
             y0 += r.height();
         }
         Line p = picked(lines, s);
-        if (p != null && !p.done() && p.open() && LogbookView.inside(track(l), x, y)) {
+        if (p != null && !p.done() && p.open() && (p.tracked() || tracked(lines) < TRACKED) && LogbookView.inside(track(l), x, y)) {
             return (p.tracked() ? "quntrack:" : "qtrack:") + p.id();
         }
         return null;
     }
 
-    public static void draw(UiCanvas c, LogbookView.Layout l, List<Line> lines, LogbookView.State s, String hover, double time) {
-        // the filters
-        for (int i = 0; i <= QuestDef.Category.values().length; i++) {
-            int[] b = filter(c, l, i);
-            boolean on = s.questFilter == i - 1;
-            boolean over = ("qfilter:" + (i - 1)).equals(hover);
-            int colour = i == 0 ? PirateUi.LOG_RED : QuestDef.Category.values()[i - 1].colour;
-            c.fill(b[0], b[1], b[2], b[3], on ? colour : over ? 0xFFE6D3AE : 0xFFF1E5C9);
-            c.fill(b[0], b[3] - 1, b[2], b[3], colour);
-            String name = filterName(i);
-            if (c.width(name) > b[2] - b[0] - 4 && i > 0) {
-                name = QuestDef.Category.values()[i - 1].brief; // a narrow filter: its short name
+    /** The arrow keys: the next quest down the list ({@code by} 1) or up it (-1), scrolled into sight. */
+    public static void step(LogbookView.Layout l, List<Line> lines, LogbookView.State s, int by) {
+        List<Row> rows = rows(lines, s);
+        List<Integer> quests = new ArrayList<>();
+        int at = -1;
+        for (int i = 0; i < rows.size(); i++) {
+            if (rows.get(i).line() != null) {
+                if (rows.get(i).line().id().equals(s.questPick)) {
+                    at = quests.size();
+                }
+                quests.add(i);
             }
-            c.centered(c.fit(name, b[2] - b[0] - 2), (b[0] + b[2]) / 2, b[1] + 3, on ? 0xFFFFFFFF : PirateUi.LOG_INK, false);
         }
-        // the list
-        List<Row> rows = rows(lines, s.questFilter);
+        if (quests.isEmpty()) {
+            return;
+        }
+        int next = at < 0 ? (by > 0 ? 0 : quests.size() - 1) : Math.max(0, Math.min(quests.size() - 1, at + by));
+        int row = quests.get(next);
+        s.questPick = rows.get(row).line().id();
+        int first = Math.max(0, Math.min(s.scroll, maxScroll(l, rows)));
+        if (row < first + 1) {
+            first = Math.max(0, row - 1); // its heading in sight with it
+        }
+        while (row >= first + fitting(l, rows, first) && first < maxScroll(l, rows)) {
+            first++;
+        }
+        s.scroll = first;
+    }
+
+    /** The foot's line for the page. */
+    public static String hint(List<Line> lines, LogbookView.State s) {
+        int on = tracked(lines);
+        return switch (s.questList) {
+            case LOCKED -> "A quest in chains says what opens it.";
+            case DONE -> "Each finished quest paid its reward once, for good.";
+            default -> on >= TRACKED ? "Your screen shows " + TRACKED + " quests: unpin one to pin another."
+                : "Pin a quest to see it on your screen (" + on + " of " + TRACKED + ").";
+        };
+    }
+
+    public static void draw(UiCanvas c, LogbookView.Layout l, List<Line> lines, LogbookView.State s, String hover, double time) {
         int[] list = l.list();
+        // the lists' tabs and the kind filter
+        for (int i = 0; i < LISTS.length; i++) {
+            int[] b = listTab(c, l, lines, i);
+            boolean on = s.questList == i;
+            boolean over = ("qlist:" + i).equals(hover);
+            String n = String.valueOf(count(lines, i));
+            int ty = b[1] + 3;
+            int wx = (b[0] + b[2] - c.width(LISTS[i]) - c.width(n) - 4) / 2;
+            c.text(LISTS[i], wx, ty, on ? DeckUi.BRASS_LIGHT : over ? DeckUi.TEXT : DeckUi.DIM, false);
+            int nx = wx + c.width(LISTS[i]) + 4;
+            c.fill(nx - 2, ty - 2, nx + c.width(n) + 2, ty + 9, on ? 0xFF2E3A4E : 0xFF1C2532);
+            c.text(n, nx, ty, on ? DeckUi.BRASS_LIGHT : DeckUi.FAINT, false);
+            if (on) {
+                c.fill(b[0] + 1, b[3] - 2, b[2] - 1, b[3], DeckUi.BRASS);
+            } else if (over) {
+                c.fill(b[0] + 3, b[3] - 1, b[2] - 3, b[3], DeckUi.FAINT);
+            }
+        }
+        int[] f = filterChip(l);
+        boolean fOver = hover != null && hover.startsWith("qfilter:");
+        c.fill(f[0], f[1], f[2], f[3], fOver ? DeckUi.CARD_HOVER : DeckUi.CARD);
+        DeckUi.border(c, f[0], f[1], f[2], f[3], fOver ? DeckUi.BRASS : DeckUi.CARD_EDGE);
+        int dot = s.questFilter < 0 ? DeckUi.DIM : QuestDef.Category.values()[s.questFilter].colour;
+        c.fill(f[0] + 4, f[1] + 5, f[0] + 8, f[1] + 9, dot);
+        c.text(c.fit(filterName(s.questFilter), f[2] - f[0] - 20), f[0] + 11, f[1] + 3, s.questFilter < 0 ? DeckUi.DIM : DeckUi.TEXT, false);
+        PirateUi.triangle(c, f[2] - 8, f[1] + 5, f[2] - 3, f[1] + 5, f[2] - 5.5F, f[1] + 9, fOver ? DeckUi.BRASS_LIGHT : DeckUi.DIM);
+        // the list
+        List<Row> rows = rows(lines, s);
         int y = top(l);
+        int x0 = list[0];
+        int x1 = list[1] - 6;
         if (rows.isEmpty()) {
-            c.wrap("No quests here yet.", list[0], y + 2, list[1] - list[0], 0xFF7A5A44, 10, 2);
+            String none = switch (s.questList) {
+                case LOCKED -> "Nothing in chains: every quest here is open to you.";
+                case DONE -> "No quest finished yet.";
+                default -> "No quests open here yet.";
+            };
+            c.wrap(none, x0 + 2, y + 4, x1 - x0 - 4, DeckUi.FAINT, 10, 3);
         }
         int first = Math.max(0, Math.min(s.scroll, maxScroll(l, rows)));
         int shown = fitting(l, rows, first);
         for (int i = first; i < first + shown; i++) {
             Row r = rows.get(i);
-            int x0 = list[0];
-            int x1 = list[1] - 4;
             if (r.line() == null) {
-                c.text(r.heading(), x0, y + 3, PirateUi.LOG_RED, false);
-                if (r.heading().equals("DAILY") || r.heading().equals("FACTION")) {
-                    long now = System.currentTimeMillis();
-                    String reset = r.heading().equals("DAILY") ? "new in " + clock(secondsLeft(now)) : "new in " + longClock(weekSecondsLeft(now));
-                    c.text(reset, x1 - c.width(reset), y + 3, 0xFF7A5A44, false);
+                String right = "";
+                long now = System.currentTimeMillis();
+                if (r.heading().equals("DAILY")) {
+                    right = "new in " + clock(secondsLeft(now));
+                } else if (r.heading().equals("FACTION")) {
+                    right = "new in " + longClock(weekSecondsLeft(now));
+                } else if (r.heading().equals("ON YOUR SCREEN")) {
+                    right = tracked(lines) + " of " + TRACKED;
                 }
-                c.fill(x0, y + 13, x1, y + 14, PirateUi.LOG_RED_LIGHT);
+                DeckUi.label(c, r.heading(), x0, y + 3, right.isEmpty() ? x1 : x1 - c.width(right) - 5);
+                if (!right.isEmpty()) {
+                    c.text(right, x1 - c.width(right), y + 3, DeckUi.FAINT, false);
+                }
             } else if (r.line().id().equals(EVENT)) {
                 eventRow(c, x0, x1, y, EventInfo.latest, EVENT.equals(s.questPick), ("quest:" + EVENT).equals(hover));
             } else {
-                Line ln = r.line();
-                QuestDef q = ln.quest();
-                boolean picked = ln.id().equals(s.questPick);
-                boolean over = ("quest:" + ln.id()).equals(hover);
-                if (picked || over) {
-                    c.fill(x0, y, x1, y + ROW_H, picked ? PirateUi.LOG_RED_LIGHT : 0xFFEADBBB);
-                }
-                c.fill(x0 + 1, y + 2, x0 + 4, y + ROW_H - 2, q.category().colour);
-                // locked: by its level, or (its level reached) by the stage before it in its chain
-                String right = ln.done() ? "done" : !ln.open() ? (level < q.level() ? "Lv " + q.level() : "next")
-                    : Math.round(ln.share() * 100) + "%";
-                int rw = c.width(right);
-                int tw = x1 - x0 - rw - 18;
-                int colour = ln.done() ? 0xFF8A7460 : ln.open() ? PirateUi.LOG_INK : 0xFFB09A80;
-                c.text(c.fit(q.title(), tw), x0 + 8, y + 2, colour, false);
-                if (ln.tracked()) {
-                    PirateUi.circle(c, x1 - rw - 7, y + 6, 2, 0xFFE3B341);
-                }
-                c.text(right, x1 - 2 - rw, y + 2, ln.done() ? 0xFF3FA34D : 0xFF7A5A44, false);
+                card(c, x0, x1, y, r.line(), r.line().id().equals(s.questPick), hover, tracked(lines) < TRACKED);
             }
             y += r.height();
         }
-        if (first + shown < rows.size()) {
-            c.fill(list[1] - 3, l.bottom() - 4, list[1] - 1, l.bottom() - 2, 0xFF7A5A44);
-        }
+        DeckUi.scrollbar(c, list[1] - 3, top(l), l.bottom(), shown, rows.size(), first, maxScroll(l, rows));
         // the quest picked
         Line p = picked(lines, s);
         int[] d = l.detail();
-        int w = d[1] - d[0];
-        int ty = top(l);
         if (EVENT.equals(s.questPick) && EventInfo.latest.live()) {
-            eventDetail(c, l, d, ty, EventInfo.latest);
+            eventDetail(c, l, d, l.top(), EventInfo.latest);
             return;
         }
         if (p == null || p.quest() == null) {
-            c.wrap("Pick a quest to read it. Everything you do at sea counts toward them: track up to " + TRACKED
-                + " on your screen.", d[0], ty, w, 0xFF7A5A44, 10, 4);
+            howItWorks(c, l, lines, d);
             return;
         }
+        detail(c, l, lines, p, d, hover);
+    }
+
+    /** A quest's card: its colour's edge, its title, how far it is (or what shuts it), and its pin, bar, padlock or tick. */
+    static void card(UiCanvas c, int x0, int x1, int y, Line ln, boolean picked, String hover, boolean room) {
+        QuestDef q = ln.quest();
+        int list = list(ln);
+        boolean over = ("quest:" + ln.id()).equals(hover);
+        int[] b = {x0, y, x1, y + ROW_H - 3};
+        DeckUi.card(c, b, picked, over);
+        c.fill(x0 + 1, y + 1, x0 + 3, b[3] - 1, list == LOCKED ? 0xFF4A4F57 : q.category().colour);
+        int right = list == ACTIVE ? 44 : 14;
+        int textW = x1 - x0 - 10 - right;
+        if (list == LOCKED) {
+            c.text(c.fit(q.title(), x1 - x0 - 44), x0 + 7, y + 3, DeckUi.DIM, false);
+            c.text(c.fit(why(ln, false), x1 - x0 - 44), x0 + 7, y + 12, 0xFFC08C6A, false);
+            chained(c, x1 - 22, (b[1] + b[3]) / 2.0F, 18.0F, (b[3] - b[1]) / 2.0F - 3.0F, over);
+            return;
+        }
+        c.text(c.fit(q.title(), textW), x0 + 7, y + 3, list == DONE ? DeckUi.DIM : DeckUi.TEXT, false);
+        if (list == DONE) {
+            c.text("Completed", x0 + 7, y + 12, DeckUi.GREEN, false);
+            tick(c, x1 - 9, y + 11, DeckUi.GREEN);
+            return;
+        }
+        c.text(c.fit(progress(ln), textW), x0 + 7, y + 12, DeckUi.FAINT, false);
+        // how far, as a share and a bar, then the pin
+        String pct = Math.round(ln.share() * 100) + "%";
+        int bx1 = x1 - 20;
+        c.text(pct, bx1 - c.width(pct), y + 3, DeckUi.DIM, false);
+        DeckUi.bar(c, bx1 - 24, y + 13, bx1, y + 17, ln.share(), q.category().colour, LogbookView.darker(q.category().colour));
+        int[] pb = pin(x1, y);
+        String id = (ln.tracked() ? "quntrack:" : "qtrack:") + ln.id();
+        pin(c, pb, ln.tracked(), id.equals(hover), ln.tracked() || room);
+    }
+
+    /** A map pin: brass when the quest is on the screen, a faint ring when not, lit under the pointer, dark when no room is left. */
+    static void pin(UiCanvas c, int[] b, boolean on, boolean hover, boolean can) {
+        if (hover) {
+            c.fill(b[0], b[1], b[2], b[3], 0xFF26354A);
+            DeckUi.border(c, b[0], b[1], b[2], b[3], DeckUi.BRASS);
+        }
+        float cx = (b[0] + b[2]) / 2.0F;
+        float cy = b[1] + 5.0F;
+        int head = on ? DeckUi.BRASS : hover ? DeckUi.BRASS_LIGHT : can ? DeckUi.FAINT : 0xFF323C4A;
+        PirateUi.triangle(c, cx - 2.6F, cy + 1.0F, cx + 2.6F, cy + 1.0F, cx, cy + 6.5F, head);
+        PirateUi.circle(c, cx, cy, 3.3F, head);
+        PirateUi.circle(c, cx, cy, 1.4F, on ? DeckUi.BRASS_INK : hover ? 0xFF26354A : DeckUi.CARD);
+    }
+
+    /** A tick (done). */
+    static void tick(UiCanvas c, float cx, float cy, int argb) {
+        PirateUi.line(c, cx - 3.5F, cy, cx - 1.0F, cy + 2.5F, 1.4F, argb);
+        PirateUi.line(c, cx - 1.0F, cy + 2.5F, cx + 3.5F, cy - 2.5F, 1.4F, argb);
+    }
+
+    /**
+     * Two iron chains crossed in an X over ({@code cx}, {@code cy}), {@code rx} and {@code ry} from it to each end, the padlock that
+     * holds them at the crossing: what a locked quest is bound in.
+     */
+    static void chained(UiCanvas c, float cx, float cy, float rx, float ry, boolean hover) {
+        chain(c, cx - rx, cy - ry, cx + rx, cy + ry);
+        chain(c, cx - rx, cy + ry, cx + rx, cy - ry);
+        MasteriesView.padlock(c, cx, cy + 1.0F, hover);
+    }
+
+    /** An iron chain from ({@code xa}, {@code ya}) to ({@code xb}, {@code yb}): rings seen flat between links seen edge on. */
+    static void chain(UiCanvas c, float xa, float ya, float xb, float yb) {
+        float len = (float) Math.hypot(xb - xa, yb - ya);
+        int n = Math.max(2, Math.round(len / 2.4F));
+        for (int pass = 0; pass < 2; pass++) {
+            for (int k = 0; k <= n; k++) {
+                boolean flat = k % 2 == 0;
+                if (flat != (pass == 1)) {
+                    continue; // the edge-on links first, the rings over them
+                }
+                float t = k / (float) n;
+                int x = Math.round(xa + (xb - xa) * t);
+                int y = Math.round(ya + (yb - ya) * t);
+                if (flat) {
+                    c.fill(x - 2, y - 2, x + 3, y + 3, IRON_DARK);
+                    c.fill(x - 1, y - 1, x + 2, y + 2, IRON);
+                    c.fill(x - 1, y - 1, x + 2, y, IRON_GLINT);
+                    c.fill(x, y, x + 1, y + 1, IRON_DARK);
+                } else {
+                    c.fill(x - 1, y - 1, x + 2, y + 2, IRON_DARK);
+                    c.fill(x, y, x + 1, y + 1, IRON_EDGE);
+                }
+            }
+        }
+    }
+
+    /** Nothing picked: how quests work, in four short lines, and the quests on the screen now. */
+    static void howItWorks(UiCanvas c, LogbookView.Layout l, List<Line> lines, int[] d) {
+        int w = d[1] - d[0];
+        int y = l.top();
+        DeckUi.label(c, "How quests work", d[0], y + 3, d[1]);
+        y += 16;
+        String[] points = {
+            "They open on their own: reach a quest's level and finish the stage before it. No one hands them out.",
+            "Everything you do counts toward every open quest, pinned or not.",
+            "Pin up to " + TRACKED + " (the pin on a quest's card) to keep them on your screen.",
+            "A quest in chains says what opens it. Dailies change every day, faction quests every week."};
+        for (int i = 0; i < points.length && y + 10 <= l.bottom(); i++) {
+            c.fill(d[0], y, d[0] + 10, y + 10, 0xFF243246);
+            c.centered(String.valueOf(i + 1), d[0] + 5, y + 1, DeckUi.BRASS_LIGHT, false);
+            int lines2 = Math.max(1, Math.min(3, (l.bottom() - y) / 10));
+            y = c.wrap(points[i], d[0] + 15, y + 1, w - 15, DeckUi.DIM, 10, lines2) + 5;
+        }
+        if (y + 26 > l.bottom()) {
+            return;
+        }
+        y += 4;
+        DeckUi.label(c, "On your screen", d[0], y, d[1] - c.width(tracked(lines) + " of " + TRACKED) - 5);
+        String n = tracked(lines) + " of " + TRACKED;
+        c.text(n, d[1] - c.width(n), y, DeckUi.FAINT, false);
+        y += 13;
+        int shown = 0;
+        for (Line ln : lines) {
+            if (ln.tracked() && list(ln) == ACTIVE && ln.quest() != null && y + 10 <= l.bottom()) {
+                c.fill(d[0], y + 2, d[0] + 3, y + 7, ln.quest().category().colour);
+                String pct = Math.round(ln.share() * 100) + "%";
+                c.text(c.fit(ln.quest().title(), w - 14 - c.width(pct)), d[0] + 7, y, DeckUi.TEXT, false);
+                c.text(pct, d[1] - c.width(pct), y, DeckUi.DIM, false);
+                y += 11;
+                shown++;
+            }
+        }
+        if (shown == 0) {
+            c.text(c.fit("None yet: pin a quest on the left.", w), d[0], y, DeckUi.FAINT, false);
+        }
+    }
+
+    /** The quest picked: its name, kind and words, each objective with its bar, what opens it, what it gives and opens, Track. */
+    static void detail(UiCanvas c, LogbookView.Layout l, List<Line> lines, Line p, int[] d, String hover) {
         QuestDef q = p.quest();
-        c.fill(d[0], ty + 1, d[0] + 4, ty + 12, q.category().colour);
-        float big = c.width(q.title()) * 1.5F <= w - 8 ? 1.5F : 1.0F;
-        c.bigText(c.fit(q.title(), w - 8), d[0] + 8, ty, PirateUi.LOG_INK, false, big);
-        c.text(q.kind().display + " - " + q.category().display, d[0], ty + 15, 0xFF7A5A44, false);
-        int y2 = c.wrap(q.about(), d[0], ty + 27, w, 0xFF5A3A28, 10, 3) + 3;
-        for (int k = 0; k < q.objectives().size(); k++) {
-            QuestDef.Objective o = q.objectives().get(k);
-            int n = k < p.counts().length ? Math.min(p.counts()[k], o.count()) : 0;
-            String fraction = String.format(java.util.Locale.ROOT, "%,d / %,d", n, o.count());
-            c.text(c.fit(o.label(), w - c.width(fraction) - 6), d[0], y2, PirateUi.LOG_INK, false);
-            c.text(fraction, d[1] - c.width(fraction), y2, p.done() || n >= o.count() ? 0xFF3FA34D : PirateUi.LOG_RED, false);
-            PirateUi.bar(c, d[0], y2 + 10, d[1], y2 + 13, (float) Math.min(1.0, n / (double) Math.max(1, o.count())),
-                q.category().colour, 0xFFEBD9B8);
-            y2 += 17;
+        int w = d[1] - d[0];
+        int y = l.top();
+        int list = list(p);
+        String status = list == DONE ? "DONE" : list == LOCKED ? "LOCKED" : p.tracked() ? "ON SCREEN" : "ACTIVE";
+        int sc = list == DONE ? DeckUi.GREEN : list == LOCKED ? DeckUi.RED : p.tracked() ? DeckUi.BRASS : DeckUi.SEA;
+        int sw = c.width(status) + 8;
+        DeckUi.border(c, d[1] - sw, y + 1, d[1], y + 12, sc);
+        c.text(status, d[1] - sw + 4, y + 3, sc, false);
+        c.fill(d[0], y + 1, d[0] + 3, y + 13, q.category().colour);
+        float big = c.width(q.title()) * 1.5F <= w - sw - 14 ? 1.5F : 1.0F;
+        c.bigText(c.fit(q.title(), (int) ((w - sw - 14) / big)), d[0] + 7, y + (big > 1.0F ? 0 : 3), DeckUi.TEXT, false, big);
+        y += 16;
+        String tag = q.kind().display + "  \u00b7  " + q.category().display + (q.level() > 1 ? "  \u00b7  from level " + q.level() : "");
+        c.text(c.fit(tag, w), d[0], y, DeckUi.FAINT, false);
+        y += 13;
+        int limit = l.bottom() - (list == ACTIVE ? 22 : 4);
+        y = c.wrap(q.about(), d[0], y, w, DeckUi.DIM, 10, 3) + 6;
+        if (y + 24 <= limit) {
+            DeckUi.label(c, "Objectives", d[0], y, d[1]);
+            y += 13;
+            for (int k = 0; k < q.objectives().size() && y + 14 <= limit; k++) {
+                QuestDef.Objective o = q.objectives().get(k);
+                int n = list == DONE ? o.count() : k < p.counts().length ? Math.min(p.counts()[k], o.count()) : 0;
+                String fraction = String.format(java.util.Locale.ROOT, "%,d / %,d", n, o.count());
+                boolean met = n >= o.count();
+                c.text(c.fit(o.label(), w - c.width(fraction) - 6), d[0], y, list == LOCKED ? DeckUi.DIM : DeckUi.TEXT, false);
+                c.text(fraction, d[1] - c.width(fraction), y, met ? DeckUi.GREEN : list == LOCKED ? DeckUi.FAINT : DeckUi.BRASS_LIGHT, false);
+                DeckUi.bar(c, d[0], y + 10, d[1], y + 14, Math.min(1.0, n / (double) Math.max(1, o.count())), q.category().colour,
+                    LogbookView.darker(q.category().colour));
+                y += 19;
+            }
         }
-        if (!p.open() && !p.done()) {
-            QuestDef before = q.requires().isEmpty() ? null : QuestBook.get(q.requires());
-            String why = level < q.level() ? "Opens at level " + q.level() + (q.side().isEmpty() ? "" : " for a "
-                + q.side().toLowerCase(java.util.Locale.ROOT)) : before != null ? "Opens after \"" + before.title() + "\""
-                : q.kind() == QuestDef.Kind.FACTION ? "Closed while you are wanted on this island" : "Not open to you";
-            c.text(c.fit(why, w), d[0], y2, 0xFFB8322A, false);
-            y2 += 11;
+        if (list == LOCKED && y + 30 <= limit) {
+            // the lock: a well bound in chains, the padlock, and what opens it
+            int[] box = {d[0], y, d[1], y + 30};
+            DeckUi.well(c, box);
+            chained(c, box[0] + 16, box[1] + 15, 11.0F, 10.0F, false);
+            c.text("How it opens", box[0] + 34, box[1] + 6, DeckUi.RED, false);
+            c.text(c.fit(why(p, true), w - 38), box[0] + 34, box[1] + 17, DeckUi.TEXT, false);
+            y += 36;
         }
-        if (y2 + 20 <= l.bottom() - 18) {
-            c.text("REWARD", d[0], y2 + 2, PirateUi.LOG_RED, false);
+        if (y + 22 <= limit) {
+            DeckUi.label(c, "Reward", d[0], y, d[1]);
             QuestDef.Reward r = q.kind() == QuestDef.Kind.DAILY
                 ? new QuestDef.Reward(com.hexhaki.piece.quest.Dailies.xp(q, level), q.reward().emeralds(), q.reward().items(), q.reward().title())
                 : q.reward();
-            c.wrap(r.line() + (q.kind() == QuestDef.Kind.DAILY ? " (gone when the day turns)"
-                : q.kind() == QuestDef.Kind.FACTION ? " (new ones each week)" : ""), d[0], y2 + 12, w, 0xFF8A6410, 10,
-                Math.max(1, (l.bottom() - 18 - y2 - 12) / 10));
+            String when = q.kind() == QuestDef.Kind.DAILY ? " (gone when the day turns)" : q.kind() == QuestDef.Kind.FACTION
+                ? " (new ones each week)" : "";
+            y = c.wrap(r.line() + when, d[0], y + 13, w, DeckUi.BRASS_LIGHT, 10, Math.max(1, Math.min(3, (limit - y - 13) / 10))) + 4;
         }
-        if (!p.done() && p.open()) {
+        if (!q.unlocks().isEmpty() && y + 22 <= limit) {
+            DeckUi.label(c, "Opens", d[0], y, d[1]);
+            c.text(c.fit(power(q.unlocks()) + ", for good", w), d[0], y + 13, DeckUi.TEXT, false);
+            y += 26;
+        }
+        if (list == ACTIVE) {
             int[] b = track(l);
+            int on = tracked(lines);
+            boolean can = p.tracked() || on < TRACKED;
             String id = (p.tracked() ? "quntrack:" : "qtrack:") + p.id();
-            boolean over = id.equals(hover);
-            c.fill(b[0], b[1], b[2], b[3], over ? 0xFFB02A22 : PirateUi.LOG_RED);
-            c.fill(b[0], b[1], b[2], b[1] + 1, 0x60FFFFFF);
-            c.centered(p.tracked() ? "Untrack" : "Track on HUD", (b[0] + b[2]) / 2, b[1] + 4, 0xFFFFFFFF, false);
-        } else if (p.done()) {
-            c.text("Done: paid once, for good.", d[0], l.bottom() - 10, 0xFF3FA34D, false);
+            DeckUi.button(c, b, p.tracked() ? "Unpin from screen" : can ? "Pin to screen" : "Screen full", !p.tracked(), can,
+                id.equals(hover));
+            c.text(on + " of " + TRACKED + " pinned", d[0], b[1] + 4, DeckUi.FAINT, false);
+        } else if (list == DONE && l.bottom() - 10 >= y) {
+            c.text(c.fit("Completed: its reward was paid once, for good.", w), d[0], l.bottom() - 10, DeckUi.GREEN, false);
         }
     }
 

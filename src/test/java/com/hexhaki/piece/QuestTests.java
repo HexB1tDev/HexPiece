@@ -309,42 +309,139 @@ public final class QuestTests {
         }
     }
 
-    /** The Quests page: its filters, its rows by kind (done last), what is under the pointer, all inside its panel. */
+    /**
+     * The Quests page: its three lists (each quest in exactly one), the tracked first under Active, the locked nearest first, the kind
+     * filter, what is under the pointer (the lists' tabs, the filter, a card, its pin, Track), all inside its panel at every size.
+     */
     static void page() {
         List<QuestsView.Line> lines = QuestsView.sample();
-        List<QuestsView.Row> rows = QuestsView.rows(lines, -1);
-        int done = 0;
-        boolean seenDone = false;
-        for (QuestsView.Row r : rows) {
-            if (r.line() == null && r.heading().equals("COMPLETED")) {
-                seenDone = true;
-            } else if (r.line() != null) {
-                Check.that(r.line().done() == seenDone, "the completed together at the end");
-                done += r.line().done() ? 1 : 0;
-            }
+        QuestsView.received(lines, 14_760L, 86_760L, 26, 0L);
+        int known = 0;
+        for (QuestsView.Line ln : lines) {
+            known += ln.quest() != null ? 1 : 0;
         }
-        Check.that(done == 2, "the sample's two done quests listed");
-        for (QuestDef.Category cat : QuestDef.Category.values()) {
-            for (QuestsView.Row r : QuestsView.rows(lines, cat.ordinal())) {
-                Check.that(r.line() == null || r.line().quest().category() == cat, "filter " + cat + " lists its own only");
+        Check.that(QuestsView.count(lines, QuestsView.ACTIVE) + QuestsView.count(lines, QuestsView.LOCKED)
+            + QuestsView.count(lines, QuestsView.DONE) == known, "every quest in exactly one list");
+        Check.that(QuestsView.count(lines, QuestsView.DONE) == 2, "the sample's two done quests");
+        for (int list : new int[] {QuestsView.ACTIVE, QuestsView.LOCKED, QuestsView.DONE}) {
+            List<QuestsView.Row> rows = QuestsView.rows(lines, -1, list);
+            int lastLevel = -1;
+            String kind = "";
+            boolean pastPinned = false;
+            int shown = 0;
+            for (QuestsView.Row r : rows) {
+                if (r.line() == null) {
+                    kind = r.heading();
+                    lastLevel = -1;
+                    pastPinned |= !kind.equals("ON YOUR SCREEN") && !kind.equals("WORLD EVENT");
+                    continue;
+                }
+                QuestsView.Line ln = r.line();
+                if (ln.id().equals(QuestsView.EVENT)) {
+                    continue;
+                }
+                shown++;
+                Check.that(ln.done() == (list == QuestsView.DONE) && (ln.open() || ln.done()) == (list != QuestsView.LOCKED),
+                    "list " + list + " holds its own: " + ln.id());
+                if (list == QuestsView.ACTIVE) {
+                    Check.that(ln.tracked() != pastPinned, "the tracked first, on their own: " + ln.id());
+                }
+                if (list == QuestsView.LOCKED) {
+                    Check.that(ln.quest().level() >= lastLevel, "the locked nearest first in " + kind);
+                    lastLevel = ln.quest().level();
+                    Check.that(!QuestsView.why(ln, false).isEmpty() && !QuestsView.why(ln, true).isEmpty(), "a locked quest says what opens it");
+                }
+            }
+            Check.that(shown == QuestsView.count(lines, list), "list " + list + " shows all " + QuestsView.count(lines, list));
+            for (QuestDef.Category cat : QuestDef.Category.values()) {
+                for (QuestsView.Row r : QuestsView.rows(lines, cat.ordinal(), list)) {
+                    Check.that(r.line() == null || r.line().quest().category() == cat, "filter " + cat + " lists its own only");
+                }
             }
         }
         for (int[] size : new int[][] {{427, 240}, {640, 360}, {960, 540}}) {
             LogbookView.Layout l = LogbookView.Layout.of(size[0], size[1]);
             LogbookView.State st = new LogbookView.State(LogbookView.QUESTS);
             ProgressTests.Measure m = new ProgressTests.Measure();
-            for (String pick : new String[] {"", "lt_sink_100", "lt_first_ship", "rf_marry"}) {
-                st.questPick = pick;
-                QuestsView.draw(m, l, lines, st, "", 1.0);
+            for (int list = 0; list < 3; list++) {
+                st.questList = list;
+                for (String pick : new String[] {"", "lt_sink_100", "lt_first_ship", "rf_marry", "pq_ryou_1"}) {
+                    st.questPick = pick;
+                    QuestsView.draw(m, l, lines, st, "", 1.0);
+                }
             }
             Check.that(m.minX >= l.x0() && m.maxX <= l.x1() && m.minY >= l.y0() && m.maxY <= l.y1() - 22,
                 "the Quests page inside its panel at " + size[0] + "x" + size[1] + ": " + m.maxX + " " + m.maxY);
-            String at = QuestsView.at(m, l, lines, st, l.x0() + 12, l.y0() + 42 + 4);
-            Check.that("qfilter:-1".equals(at), "All is the first filter: " + at);
-            st.questPick = "lt_sink_100";
-            int y = l.y0() + 42 + 18 + 15 + 2;
-            Check.that(String.valueOf(QuestsView.at(m, l, lines, st, l.x0() + 20, y)).startsWith("quest:"), "a row picks its quest");
+            st.questList = QuestsView.ACTIVE;
+            st.questPick = "";
+            for (int i = 0; i < 3; i++) {
+                int[] t = QuestsView.listTab(m, l, lines, i);
+                Check.that(t[2] <= l.list()[1] && ("qlist:" + i).equals(QuestsView.at(m, l, lines, st, t[0] + 3, t[1] + 4)),
+                    "list " + i + "'s tab where it is drawn");
+                int[] f = QuestsView.filterChip(l);
+                Check.that(f[0] >= t[2] || f[1] >= t[3], "the kind filter clear of the lists' tabs at " + size[0]);
+            }
+            int[] f = QuestsView.filterChip(l);
+            Check.that("qfilter:0".equals(QuestsView.at(m, l, lines, st, f[0] + 3, f[1] + 4)), "the filter shows the next kind");
+            st.questFilter = QuestDef.Category.values().length - 1;
+            Check.that("qfilter:-1".equals(QuestsView.at(m, l, lines, st, f[0] + 3, f[1] + 4)), "and after the last, all again");
+            st.questFilter = -1;
+            // the first card under Active: a tracked quest, its pin untracks it, its body picks it
+            int y = QuestsView.top(l) + 14;
+            int x1 = l.list()[1] - 6;
+            String card = QuestsView.at(m, l, lines, st, l.list()[0] + 12, y + 4);
+            Check.that(String.valueOf(card).startsWith("quest:"), "a card picks its quest: " + card);
+            int[] pin = QuestsView.pin(x1, y);
+            String pinned = QuestsView.at(m, l, lines, st, (pin[0] + pin[2]) / 2, (pin[1] + pin[3]) / 2);
+            Check.that(String.valueOf(pinned).equals("quntrack:" + card.substring(6)), "a tracked card's pin untracks it: " + pinned);
+            st.questPick = "lt_islands_25";
+            int[] t = QuestsView.track(l);
+            Check.that(("qtrack:lt_islands_25").equals(QuestsView.at(m, l, lines, st, t[0] + 4, t[1] + 4)), "Track under an open quest");
+            st.questPick = "pq_ryou_1";
+            Check.that(QuestsView.at(m, l, lines, st, t[0] + 4, t[1] + 4) == null, "no Track under a locked one");
+            // the arrow keys: from nothing picked to the first quest, then down every one, each scrolled into sight
+            for (int list = 0; list < 3; list++) {
+                st.questList = list;
+                st.questPick = "";
+                st.scroll = 0;
+                List<QuestsView.Row> rows = QuestsView.rows(lines, st);
+                int seen = 0;
+                for (int k = 0; k < QuestsView.count(lines, list) + 3; k++) {
+                    QuestsView.step(l, lines, st, 1);
+                    seen++;
+                    String id = st.questPick;
+                    int row = -1;
+                    for (int i = 0; i < rows.size(); i++) {
+                        if (rows.get(i).line() != null && rows.get(i).line().id().equals(id)) {
+                            row = i;
+                        }
+                    }
+                    String hit = QuestsView.at(m, l, lines, st, l.list()[0] + 12, rowY(l, rows, st.scroll, row) + 4);
+                    Check.that(("quest:" + id).equals(hit), "a quest stepped to is in sight at " + size[0] + " (list " + list + "): " + hit);
+                }
+                Check.that(seen > 0, "steps taken");
+                QuestsView.step(l, lines, st, -1000);
+                Check.that(st.questPick.equals(firstQuest(rows)), "up past the top stops at the first quest");
+            }
+            st.questList = QuestsView.ACTIVE;
         }
+    }
+
+    static int rowY(LogbookView.Layout l, List<QuestsView.Row> rows, int scroll, int row) {
+        int y = QuestsView.top(l);
+        for (int i = Math.max(0, Math.min(scroll, QuestsView.maxScroll(l, rows))); i < row; i++) {
+            y += rows.get(i).line() == null ? 14 : 25;
+        }
+        return y;
+    }
+
+    static String firstQuest(List<QuestsView.Row> rows) {
+        for (QuestsView.Row r : rows) {
+            if (r.line() != null) {
+                return r.line().id();
+            }
+        }
+        return "";
     }
 
     /** The HUD's card: only tracked quests that are not done, at most three, right of the screen. */

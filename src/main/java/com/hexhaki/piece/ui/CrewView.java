@@ -17,14 +17,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 5.5.5: the Crew page of the Captain's Log (P; pure, drawn inside {@link LogbookView}, previewed by tools/preview/UiPreview). The
- * owner: "/hp will now be the main and only command", so a crew is run from here, never by a command.
+ * The Crew page of the Captain's Log (P; pure, drawn inside {@link LogbookView}, previewed by tools/preview/UiPreview). /hp is the
+ * mod's one command, so a crew is run from here, never by a command.
  *
  * <p>Out of a crew: the name of the crew to found typed straight in (Enter or Found), the invitations standing (Join, or No), and
  * what a crew is. In one: the crew (its members, their places, who is on the server) and, for its captain and officers, the players of
  * its side free to be invited, on the left; on the right, the crew's name, side and banner (the captain renames it), and what can be
  * done to the line picked (promote, demote, hand over the captaincy, put out, invite), each as {@link CrewRules#may} allows. Along the
- * bottom: Leave crew, and the captain's Disband. A press that cannot be undone asks "Sure?" first.</p>
+ * foot: Leave crew, and the captain's Disband. A press that cannot be undone asks "Sure?" first.</p>
  */
 public final class CrewView {
     /** A member: their UUID, last known name, place (CrewRules.Role's ordinal) and whether they are on the server. */
@@ -112,11 +112,11 @@ public final class CrewView {
     static final int INVITE_H = 24;
     /** How long a "Sure?" stands (the menu's seconds). */
     static final double ARMED = 3.0;
-    static final int ONLINE = 0xFF3FA34D;
-    static final int OFFLINE = 0xFFB8A48A;
-    static final int WARN = 0xFFB8322A;
-    static final int SOFT = 0xFF7A5A44;
-    static final int TEXT = 0xFF5A3A28;
+    static final int ONLINE = DeckUi.GREEN;
+    static final int OFFLINE = DeckUi.FAINT;
+    static final int WARN = DeckUi.RED;
+    static final int SOFT = DeckUi.DIM;
+    static final int TEXT = DeckUi.DIM;
 
     static final String[] ABOUT = {
         "Up to " + CrewRules.MEMBERS_MAX + " players of one side: pirates with pirates, Marines with Marines.",
@@ -566,19 +566,16 @@ public final class CrewView {
     // ---------------------------------------------------------------------------------------------------------------- drawing
 
     static void heading(UiCanvas c, String text, int x0, int x1, int y) {
-        c.text(text, x0, y + 3, PirateUi.LOG_RED, false);
-        c.fill(x0, y + 13, x1, y + 14, PirateUi.LOG_RED_LIGHT);
+        DeckUi.label(c, text, x0, y + 3, x1);
     }
 
     static void button(UiCanvas c, int[] b, String label, boolean over, boolean enabled) {
-        c.fill(b[0], b[1], b[2], b[3], !enabled ? 0xFFC9B49A : over ? 0xFFB02A22 : PirateUi.LOG_RED);
-        c.fill(b[0], b[1], b[2], b[1] + 1, 0x60FFFFFF);
-        c.centered(c.fit(label, b[2] - b[0] - 4), (b[0] + b[2]) / 2, b[1] + (b[3] - b[1] - 8) / 2, enabled ? 0xFFFFFFFF : 0xFFF1E4C7, false);
+        DeckUi.button(c, b, label, false, enabled, over);
     }
 
     static void field(UiCanvas c, int[] f, String typed, String placeholder, double time) {
-        c.fill(f[0], f[1], f[2], f[3], 0xFFFFFFFF);
-        PirateUi.border(c, f[0], f[1], f[2], f[3], PirateUi.LOG_RED);
+        c.fill(f[0], f[1], f[2], f[3], DeckUi.WELL);
+        DeckUi.border(c, f[0], f[1], f[2], f[3], DeckUi.BRASS_DARK);
         int w = f[2] - f[0] - 8;
         String shown = typed;
         while (!shown.isEmpty() && c.width(shown + "_") > w) {
@@ -586,24 +583,24 @@ public final class CrewView {
         }
         int ty = f[1] + (f[3] - f[1] - 8) / 2;
         if (typed.isEmpty()) {
-            c.text(c.fit(placeholder, w), f[0] + 4, ty, 0xFFB09A80, false);
+            c.text(c.fit(placeholder, w), f[0] + 4, ty, DeckUi.FAINT, false);
         } else {
-            c.text(shown, f[0] + 4, ty, PirateUi.LOG_INK, false);
+            c.text(shown, f[0] + 4, ty, DeckUi.TEXT, false);
         }
         if ((int) (time * 2) % 2 == 0) {
             int cx = f[0] + 4 + (typed.isEmpty() ? 0 : c.width(shown));
-            c.fill(cx, ty - 1, cx + 1, ty + 9, PirateUi.LOG_INK);
+            c.fill(cx, ty - 1, cx + 1, ty + 9, DeckUi.BRASS_LIGHT);
         }
     }
 
     /** A role's tag: its letter and colour. */
     static int roleColour(int role) {
-        return role == 0 ? 0xFFC8962A : role == 1 ? PirateUi.LOG_RED : 0xFF8E7560;
+        return role == 0 ? DeckUi.BRASS : role == 1 ? 0xFFB8503E : 0xFF3A4A5E;
     }
 
     static void tag(UiCanvas c, int role, int x, int y) {
         c.fill(x, y, x + 10, y + 10, roleColour(role));
-        c.centered(role == 0 ? "C" : role == 1 ? "O" : "D", x + 5, y + 1, 0xFFFFFFFF, false);
+        c.centered(role == 0 ? "C" : role == 1 ? "O" : "D", x + 5, y + 1, role == 0 ? DeckUi.BRASS_INK : DeckUi.TEXT, false);
     }
 
     static String time(int seconds) {
@@ -612,10 +609,9 @@ public final class CrewView {
     }
 
     static void flag(UiCanvas c, int[] b, byte[] flag) {
-        c.fill(b[0], b[1], b[2], b[3], PirateUi.LOG_INK);
-        c.fill(b[0] + 1, b[1] + 1, b[2] - 1, b[3] - 1, 0xFFE9E1CC);
+        DeckUi.well(c, b);
         if (flag == null) {
-            c.centered("No banner", (b[0] + b[2]) / 2, (b[1] + b[3]) / 2 - 4, 0xFFB09A80, false);
+            c.centered("No banner", (b[0] + b[2]) / 2, (b[1] + b[3]) / 2 - 4, DeckUi.FAINT, false);
             return;
         }
         for (int y = 0; y < ShipLook.FLAG_H; y++) {
@@ -663,10 +659,9 @@ public final class CrewView {
         for (int i = 0; i < n; i++) {
             Invite inv = invites.get(i);
             int[] b = invite(l, i);
-            c.fill(b[0], b[1], b[2], b[3], 0xFFF0E4C8);
-            PirateUi.border(c, b[0], b[1], b[2], b[3], PirateUi.LOG_RED_LIGHT);
+            DeckUi.card(c, b, false, false);
             int[] j = join(l, i);
-            c.text(c.fit(inv.crewName(), j[0] - b[0] - 8), b[0] + 4, b[1] + 3, PirateUi.LOG_INK, false);
+            c.text(c.fit(inv.crewName(), j[0] - b[0] - 8), b[0] + 4, b[1] + 3, DeckUi.TEXT, false);
             int left = (int) Math.ceil(inv.left() / 20.0 - age);
             c.text(c.fit("from " + inv.from() + " - " + time(left), j[0] - b[0] - 8), b[0] + 4, b[1] + 12, SOFT, false);
             button(c, j, "Join", ("crew:join:" + inv.crew()).equals(hover), true);
@@ -680,10 +675,10 @@ public final class CrewView {
         Faction side = d.ownSide();
         if (side.choice()) {
             y = c.wrap("You sail for the " + (side == Faction.MARINE ? "Marines" : "pirates") + ": yours will be a "
-                + CrewRules.kind(side) + ", and you its captain.", det[0], y, det[1] - det[0], PirateUi.LOG_INK, 10, 3) + 4;
+                + CrewRules.kind(side) + ", and you its captain.", det[0], y, det[1] - det[0], DeckUi.TEXT, 10, 3) + 4;
         }
         for (String line : ABOUT) {
-            c.fill(det[0] + 1, y + 3, det[0] + 4, y + 6, PirateUi.LOG_RED);
+            c.fill(det[0] + 1, y + 3, det[0] + 4, y + 6, DeckUi.BRASS);
             y = c.wrap(line, det[0] + 8, y, det[1] - det[0] - 8, TEXT, 10, 3) + 3;
             if (y > l.bottom() - 10) {
                 break;
@@ -714,21 +709,27 @@ public final class CrewView {
                 case 1 -> {
                     Member m = d.member(row.id());
                     if (picked || over) {
-                        c.fill(x0, y, x1, y + ROW_H, picked ? PirateUi.LOG_RED_LIGHT : 0xFFEADBBB);
+                        c.fill(x0, y, x1, y + ROW_H, picked ? DeckUi.CARD_ON : DeckUi.CARD_HOVER);
                     }
-                    tag(c, m.role(), x0 + 1, y + 1);
+                    if (picked) {
+                        c.fill(x0, y, x0 + 1, y + ROW_H, DeckUi.BRASS);
+                    }
+                    tag(c, m.role(), x0 + 2, y + 1);
                     String name = m.name() + (m.id().equals(d.me()) ? " (you)" : "");
-                    c.text(c.fit(name, x1 - x0 - 26), x0 + 14, y + 2, PirateUi.LOG_INK, false);
+                    c.text(c.fit(name, x1 - x0 - 26), x0 + 15, y + 2, DeckUi.TEXT, false);
                     c.fill(x1 - 8, y + 4, x1 - 3, y + 9, m.online() ? ONLINE : OFFLINE);
                 }
                 case 3 -> {
                     Candidate cand = d.candidate(row.id());
                     if (picked || over) {
-                        c.fill(x0, y, x1, y + ROW_H, picked ? PirateUi.LOG_RED_LIGHT : 0xFFEADBBB);
+                        c.fill(x0, y, x1, y + ROW_H, picked ? DeckUi.CARD_ON : DeckUi.CARD_HOVER);
+                    }
+                    if (picked) {
+                        c.fill(x0, y, x0 + 1, y + ROW_H, DeckUi.BRASS);
                     }
                     String where = cand.invited() ? "invited" : cand.distance() < 0 ? "far" : cand.distance() + " m";
                     int ww = c.width(where);
-                    c.text(c.fit(cand.name(), x1 - x0 - ww - 10), x0 + 3, y + 2, PirateUi.LOG_INK, false);
+                    c.text(c.fit(cand.name(), x1 - x0 - ww - 10), x0 + 4, y + 2, DeckUi.TEXT, false);
                     c.text(where, x1 - 2 - ww, y + 2, cand.invited() ? ONLINE : SOFT, false);
                 }
                 default -> {
@@ -736,9 +737,7 @@ public final class CrewView {
             }
             y += row.height();
         }
-        if (first + shown < rows.size()) {
-            c.fill(list[1] - 3, l.bottom() - 4, list[1] - 1, l.bottom() - 2, SOFT);
-        }
+        DeckUi.scrollbar(c, list[1] - 3, top, l.bottom(), shown, rows.size(), first, maxScroll(l, rows));
         // the right: the crew's name, side and banner
         if (s.renaming && d.role() == CrewRules.Role.CAPTAIN) {
             field(c, field(l, d), s.typed, "The crew's new name", time);
@@ -752,7 +751,7 @@ public final class CrewView {
         } else {
             String name = d.name();
             float big = c.width(name) * 1.5F <= det[1] - det[0] ? 1.5F : 1.0F;
-            c.bigText(c.fit(name, det[1] - det[0]), det[0], top + 2, PirateUi.LOG_INK, false, big);
+            c.bigText(c.fit(name, (int) ((det[1] - det[0]) / big)), det[0], top + 2, DeckUi.TEXT, false, big);
             CrewRules.Role role = d.role();
             c.text(c.fit(cap(CrewRules.kind(d.crewSide())) + " - you are its " + role.title, det[1] - det[0]), det[0], top + 18, SOFT, false);
         }
@@ -765,14 +764,14 @@ public final class CrewView {
             button(c, rename(l), "Rename", "crew:rename".equals(hover), true);
         }
         int dy = detailTop(l);
-        c.fill(det[0], dy - 5, det[1], dy - 4, PirateUi.LOG_RED_LIGHT);
+        DeckUi.rule(c, det[0], dy - 5, det[1]);
         // the picked line
         List<String[]> actions = actions(d, s);
         Member m = s.crewPick.startsWith("m:") ? d.member(s.crewPick.substring(2)) : null;
         Candidate cand = s.crewPick.startsWith("c:") ? d.candidate(s.crewPick.substring(2)) : null;
         if (m != null) {
             tag(c, m.role(), det[0], dy);
-            c.text(c.fit(m.name(), det[1] - det[0] - 14), det[0] + 14, dy + 1, PirateUi.LOG_INK, false);
+            c.text(c.fit(m.name(), det[1] - det[0] - 14), det[0] + 14, dy + 1, DeckUi.TEXT, false);
             c.text(CrewRules.Role.byOrdinal(m.role()).title + " - " + (m.online() ? "on the server" : "away"), det[0], dy + 14,
                 m.online() ? ONLINE : SOFT, false);
             if (m.id().equals(d.me())) {
@@ -782,7 +781,7 @@ public final class CrewView {
                 c.wrap("Only the captain, or an officer for a deckhand, can change their place.", det[0], dy + 36, det[1] - det[0], TEXT, 10, 3);
             }
         } else if (cand != null) {
-            c.text(c.fit(cand.name(), det[1] - det[0]), det[0], dy + 1, PirateUi.LOG_INK, false);
+            c.text(c.fit(cand.name(), det[1] - det[0]), det[0], dy + 1, DeckUi.TEXT, false);
             c.text(cand.invited() ? "Invited: waiting for their answer" : cand.distance() < 0 ? "In another world" : cand.distance() + " blocks away",
                 det[0], dy + 14, cand.invited() ? ONLINE : SOFT, false);
         } else {
@@ -794,10 +793,13 @@ public final class CrewView {
         for (int i = 0; i < actions.size(); i++) {
             String[] a = actions.get(i);
             int[] q = action(c, l, actions, i);
-            boolean sure = armed(s, a[0]);
-            c.fill(q[0], q[1], q[2], q[3], sure ? WARN : a[0].equals(hover) ? 0xFFB02A22 : PirateUi.LOG_RED);
-            c.fill(q[0], q[1], q[2], q[1] + 1, 0x60FFFFFF);
-            c.centered(sure ? "Sure?" : a[1], (q[0] + q[2]) / 2, q[1] + 4, 0xFFFFFFFF, false);
+            if (armed(s, a[0])) {
+                c.fill(q[0], q[1], q[2], q[3], a[0].equals(hover) ? 0xFF4A1C1C : 0xFF3A1618);
+                DeckUi.border(c, q[0], q[1], q[2], q[3], DeckUi.RED);
+                c.centered("Sure?", (q[0] + q[2]) / 2, q[1] + 4, DeckUi.RED, false);
+            } else {
+                DeckUi.button(c, q, a[1], false, true, a[0].equals(hover));
+            }
         }
     }
 

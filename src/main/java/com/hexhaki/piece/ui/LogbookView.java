@@ -19,41 +19,42 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 2.1.1 (the owner: "New mastery menu (also pirate UI, like blue, white, with a ship?)"): the Captain's Log (pure, previewed by
- * tools/preview/UiPreview). A navy sea with white crests, a white-sailed ship flying the player's flag, and a sailcloth panel with blue
- * trim.
- *
- * <p>2.2.4, the one menu (the owner: "there's two different types of GUI ... put them all on the same thing ... check the fruit mastery
- * GUI. It's still old. ... reorganize the mod as best you can", then: "every combat style should be together with the haki ... same
- * menu, same category ... the only menu that is separate is the devil fruit powers"). The original's Ability Book, Haki Techniques and
- * Gear mastery screens are gone into it (the client opens this wherever they opened). Three pages:</p>
+ * The Captain's Log, the P menu (pure: drawn on a {@link UiCanvas}, previewed by tools/preview/UiPreview), in the deck theme
+ * ({@link DeckUi}) the shipyard shares: one navy glass panel over the dimmed world. Its header carries the player's flag, name, level,
+ * side and title, and their bounty (a Marine's honor); under it four text tabs, each with its count, and a one-line guide to the page
+ * open; along the foot what a click does now and the page's buttons.
  * <ul>
- *   <li>Overview: the wanted poster (a marine's service record), the flag, title, style and every mastery at a glance; 2.4.6: the
- *       alignment bar (good and evil).</li>
- *   <li>Style &amp; Haki: the fighting style's moves and mastery, then Armament, Observation and Conqueror's Haki, each with every
- *       technique, what it needs and its key; the Conqueror's quick powers are bound to a quick slot here.</li>
- *   <li>Devil Fruit: the fruit's moves, its mastery and its quick slots (a kit fruit), or the Nika fruit's techniques and the upgrades
+ *   <li>Masteries ({@link MasteriesView}): the level, the skill points and the eight attributes, each Haki in chains until its quest is
+ *       done; nothing picked, the player at a glance.</li>
+ *   <li>Quests ({@link QuestsView}): the quests open, in chains or done, each tracked on the HUD from its own row.</li>
+ *   <li>Devil Fruit: the fruit's moves, its mastery and the quick slots (a kit fruit), or the Nika fruit's techniques and the upgrades
  *       its points buy (with a respec).</li>
+ *   <li>Crew ({@link CrewView}).</li>
  * </ul>
- * Each list page is a scrolling list of sections on the left and the picked line in detail on the right, the nine quick slots under it
- * (click one, or press its key, to put the picked ability there). 5.5.5: a fourth page, the Crew ({@link CrewView}).
+ * A list page is a scrolling list of sections on the left and the picked line in detail on the right, the nine quick slots under it
+ * (click one, or press its key, to put the picked ability there).
  */
 public final class LogbookView {
-    /**
-     * 5.7.0 (the owner: "I didn't want the style in Haki. The devil fruit can stay"): no Style &amp; Haki page any more (one power system:
-     * the Masteries page holds the Haki, open or in chains).
-     */
     public static final String[] TABS = {"Masteries", "Quests", "Devil Fruit", "Crew"};
-    /** The first page: 5.5.7 the Masteries (the owner's Progression list: {@link MasteriesView}), once the overview. */
+    /** The first page: the Masteries ({@link MasteriesView}). */
     public static final int OVERVIEW = 0;
-    /** 5.5.8: the quests ({@link QuestsView}; the owner: "The P menu should contain two main tabs: Masteries and Quests"). */
+    /** The quests ({@link QuestsView}). */
     public static final int QUESTS = 1;
     public static final int FRUIT = 2;
-    /** 5.5.5: the crew ({@link CrewView}). */
+    /** The crew ({@link CrewView}). */
     public static final int CREW = 3;
+    /** Each page's one line under the tabs: how it works, in a sentence. */
+    static final String[] GUIDES = {
+        "Every level gives a skill point to spend. A Haki stays in chains until its quest is done.",
+        "Quests open on their own as you level and finish the stage before. Everything you do counts.",
+        "Fruit mastery opens the moves. Pick a move, then a quick slot, to put it on a key.",
+        "Sail with friends under one flag: the captain invites, promotes and renames."};
     static final int HEADING_H = 24;
     static final int ROW_H = 13;
-
+    /** The header's height, the tabs' line's, a tab's width. */
+    static final int HEAD = 31;
+    static final int TABS_H = 15;
+    static final int TAB_W = 78;
     /**
      * One line of a list: a move, a technique or an upgrade. {@code key}: its key cap ("G", "Ctrl+R", "M1", "-"); {@code info}: how it
      * is used ("tap or hold", "3.0s recharge"); {@code lock}: what it still needs (shown while not {@code open}); {@code ability}: the
@@ -117,61 +118,76 @@ public final class LogbookView {
         public double armedAt = -10;
         public double time;
         public boolean keyTaken;
-        // 5.5.8: the Quests page's: the quest picked (its id) and the filter (-1 all, else a category's ordinal)
+        // the Quests page's: the quest picked (its id), the kind filter (-1 all, else a category's ordinal) and the list shown
+        // (QuestsView.ACTIVE, LOCKED or DONE)
         public String questPick = "";
         public int questFilter = -1;
+        public int questList;
 
         public State(int tab) {
             this.tab = tab;
         }
     }
 
-    public record Layout(int width, int height, int x0, int y0, int x1, int y1, int shipX) {
+    /**
+     * The log's place on the screen: one panel nearly as wide as the screen (at most 700 by 400), centred. Its parts: the header, the
+     * tabs, the guide line (left out on a short screen), the body ({@link #top} to {@link #bottom}) in a list column and a detail
+     * column, and the foot.
+     */
+    public record Layout(int width, int height, int x0, int y0, int x1, int y1) {
         public static Layout of(int width, int height) {
-            boolean wide = width >= 540;
-            int w = wide ? Math.min(470, width - 170) : Math.min(470, width - 12);
-            int h = Math.min(296, height - 14);
-            int x1 = wide ? width - Math.max(8, (width - w - 150) / 2) : (width + w) / 2;
-            int x0 = x1 - w;
+            int w = Math.max(200, Math.min(700, width - (width >= 560 ? 28 : 10)));
+            int h = Math.max(160, Math.min(400, height - (height >= 300 ? 24 : 8)));
+            int x0 = (width - w) / 2;
             int y0 = (height - h) / 2;
-            return new Layout(width, height, x0, y0, x1, y0 + h, wide ? Math.max(70, x0 / 2) : -1);
+            return new Layout(width, height, x0, y0, x0 + w, y0 + h);
         }
 
-        int[] tab(int index) {
-            int w = (this.x1 - this.x0 - 16) / TABS.length;
-            int x = this.x0 + 8 + index * w;
-            return new int[] {x, this.y0 + 22, x + w - 2, this.y0 + 36};
+        /** Whether the page's guide line fits under the tabs (not on a short screen). */
+        public boolean guide() {
+            return this.y1 - this.y0 >= 250;
         }
 
-        int top() {
-            return this.y0 + 42;
+        public int[] tab(int index) {
+            int x = this.x0 + 8 + index * TAB_W;
+            int y = this.y0 + HEAD + 1;
+            return new int[] {x, y, x + TAB_W - 6, y + TABS_H};
         }
 
-        int bottom() {
-            return this.y1 - 27;
+        /** The close button, top right. */
+        public int[] close() {
+            return new int[] {this.x1 - 17, this.y0 + 6, this.x1 - 6, this.y0 + 17};
+        }
+
+        public int top() {
+            return this.y0 + HEAD + TABS_H + (this.guide() ? 21 : 7);
+        }
+
+        public int bottom() {
+            return this.y1 - 25;
         }
 
         /** The list column {x0, x1} and the detail column {x0, x1}. */
-        int[] list() {
-            return new int[] {this.x0 + 8, this.x0 + 8 + (this.x1 - this.x0 - 16) * 45 / 100};
+        public int[] list() {
+            return new int[] {this.x0 + 10, this.x0 + 10 + (this.x1 - this.x0 - 20) * 44 / 100};
         }
 
-        int[] detail() {
-            return new int[] {this.list()[1] + 8, this.x1 - 8};
+        public int[] detail() {
+            return new int[] {this.list()[1] + 12, this.x1 - 10};
         }
 
         /** The quick slots' grid under the detail: {x0, y0, x1, y1}. */
-        int[] slots() {
+        public int[] slots() {
             int[] d = this.detail();
-            return new int[] {d[0], this.bottom() - 3 * 13 - 12, d[1], this.bottom()};
+            return new int[] {d[0], this.bottom() - 3 * 15 - 12, d[1], this.bottom()};
         }
 
-        int[] slot(int index) {
+        public int[] slot(int index) {
             int[] s = this.slots();
-            int w = (s[2] - s[0] - 4) / 3;
-            int x = s[0] + 2 + index % 3 * w;
-            int y = s[1] + 12 + index / 3 * 13;
-            return new int[] {x, y, x + w - 2, y + 12};
+            int w = (s[2] - s[0] + 3) / 3;
+            int x = s[0] + index % 3 * w;
+            int y = s[1] + 14 + index / 3 * 15;
+            return new int[] {x, y, x + w - 3, y + 13};
         }
     }
 
@@ -269,10 +285,9 @@ public final class LogbookView {
         return false;
     }
 
-    /** The buttons along the bottom for a page: {id, label}, right to left from Close. */
+    /** The buttons along the foot for a page: {id, label}, right to left (the log closes by its X, or Escape). */
     static String[][] buttons(Data data, int tab) {
         List<String[]> out = new ArrayList<>();
-        out.add(new String[] {"close", "Close"});
         if (tab == CREW) {
             out.addAll(CrewView.buttons(data.crew()));
         }
@@ -286,17 +301,17 @@ public final class LogbookView {
     }
 
     static int[] button(UiCanvas c, Layout l, String[][] buttons, int index) {
-        int right = l.x1 - 8;
+        int right = l.x1 - 10;
         for (int i = 0; i < index; i++) {
-            right -= c.width(buttons[i][1]) + 22 + 6;
+            right -= c.width(buttons[i][1]) + 20 + 5;
         }
-        return new int[] {right - c.width(buttons[index][1]) - 22, l.y1 - 22, right, l.y1 - 7};
+        return new int[] {right - c.width(buttons[index][1]) - 20, l.y1 - 20, right, l.y1 - 6};
     }
 
     /** The buy button in an upgrade's detail: right of its rank, under the name, the section and the cost. */
-    static int[] buy(Layout l) {
+    public static int[] buy(Layout l) {
         int[] d = l.detail();
-        int y = l.top() + 5 + 36;
+        int y = l.top() + 6 + 36;
         return new int[] {d[1] - 6 - 62, y - 3, d[1] - 6, y + 11};
     }
 
@@ -313,6 +328,9 @@ public final class LogbookView {
 
     /** "tab:N", "row:N" (a row of the page, counted from the first), "slot:N", "buy", "reset", "respec", "close" or null. */
     public static String at(UiCanvas c, Layout l, Data data, State state, double x, double y) {
+        if (inside(l.close(), x, y)) {
+            return "close";
+        }
         for (int i = 0; i < TABS.length; i++) {
             if (inside(l.tab(i), x, y)) {
                 return "tab:" + i;
@@ -360,73 +378,17 @@ public final class LogbookView {
     }
 
     public static void draw(UiCanvas c, Layout l, Data data, State state, String hover, double time) {
-        PieceProfile p = data.profile();
-        boolean marine = p.faction() == Faction.MARINE;
-        // 5.6.7 (the owner: "simpler without animated backgrounds, red & cream with ropes, and pirate things"): the world dimmed behind
-        // it, still; the player's own plaque on the left; the log a cream page in a red cover, roped round, knotted at its corners
-        c.gradient(0, 0, l.width, l.height, 0xC8180A08, 0xE00C0504);
-        if (l.shipX > 0) {
-            int pw = Math.min(110, l.x0 - 24);
-            int px0 = l.shipX - pw / 2;
-            int py0 = l.height / 2 - 62;
-            int py1 = l.height / 2 + 66;
-            c.fill(px0 + 3, py0 + 3, px0 + pw + 3, py1 + 3, 0x70000000);
-            c.fill(px0, py0, px0 + pw, py1, PirateUi.LOG_CREAM);
-            c.gradient(px0, py1 - 24, px0 + pw, py1, 0x00E6D3AE, PirateUi.LOG_CREAM_SHADE);
-            PirateUi.ropeFrame(c, px0 - 3, py0 - 3, px0 + pw + 3, py1 + 3, 3);
-            if (marine) {
-                PirateUi.marineFlag(c, l.shipX - 24, py0 + 10, 48, 32, 0.0);
-            } else {
-                PirateUi.jollyRoger(c, l.shipX - 24, py0 + 10, 48, 32, 0.0);
-            }
-            c.centered(marine ? "MARINE" : "WANTED", l.shipX, py0 + 50, PirateUi.LOG_RED, false);
-            c.fill(px0 + 10, py0 + 61, px0 + pw - 10, py0 + 62, PirateUi.LOG_RED_LIGHT);
-            c.centered(c.fit(data.name(), pw - 8), l.shipX, py0 + 68, PirateUi.LOG_INK, false);
-            c.centered(c.fit(p.faction().choice() ? p.faction().display() : "No flag yet", pw - 8), l.shipX, py0 + 80, PirateUi.LOG_INK_SOFT, false);
-            c.centered(c.fit(p.faction().choice() ? p.title() : "", pw - 8), l.shipX, py0 + 91, PirateUi.LOG_RED, false);
-            if (!QuestsView.title.isEmpty()) {
-                c.centered(c.fit("\"" + QuestsView.title + "\"", pw - 8), l.shipX, py0 + 104, 0xFF8A6410, false); // phase 5: the title worn
-            }
-        }
-        // the cover and the page
-        c.fill(l.x0 + 4, l.y0 + 4, l.x1 + 4, l.y1 + 4, 0x80000000);
-        c.fill(l.x0 - 3, l.y0 - 3, l.x1 + 3, l.y1 + 3, PirateUi.LOG_RED_DARK);
-        c.fill(l.x0, l.y0, l.x1, l.y1, PirateUi.LOG_CREAM);
-        c.gradient(l.x0, l.y1 - 40, l.x1, l.y1, 0x00E6D3AE, PirateUi.LOG_CREAM_SHADE);
-        c.fill(l.x0, l.y0, l.x1, l.y0 + 18, PirateUi.LOG_RED);
-        c.fill(l.x0, l.y0 + 1, l.x1, l.y0 + 2, 0x30FFFFFF);
-        PirateUi.rope(c, l.x0, l.y0 + 18, l.x1, l.y0 + 18, 2);
-        PirateUi.ropeFrame(c, l.x0 - 4, l.y0 - 4, l.x1 + 4, l.y1 + 4, 3);
-        // a skull and crossed bones on the cover (a Marine's gull)
-        if (marine) {
-            PirateUi.gull(c, l.x0 + 15, l.y0 + 10, 7, 0xFFFFFFFF);
-        } else {
-            float sx = l.x0 + 15;
-            float sy = l.y0 + 9;
-            PirateUi.line(c, sx - 6, sy - 4, sx + 6, sy + 5, 1.6F, 0xFFF4E8CC);
-            PirateUi.line(c, sx + 6, sy - 4, sx - 6, sy + 5, 1.6F, 0xFFF4E8CC);
-            PirateUi.circle(c, sx, sy - 0.5F, 4.2F, 0xFFF4E8CC);
-            c.fill((int) (sx - 2.5F), (int) (sy + 2), (int) (sx + 2.5F), (int) (sy + 4.5F), 0xFFF4E8CC);
-            PirateUi.circle(c, sx - 1.6F, sy - 0.8F, 1.1F, PirateUi.LOG_RED_DARK);
-            PirateUi.circle(c, sx + 1.6F, sy - 0.8F, 1.1F, PirateUi.LOG_RED_DARK);
-        }
-        c.text(marine ? "MARINE SERVICE RECORD" : "CAPTAIN'S LOG", l.x0 + 27, l.y0 + 5, 0xFFFFF3DC, true);
-        String rightTitle = marine ? "Honor " + PieceRules.berries(p.renown()) : PieceRules.berries(p.renown());
-        c.text(rightTitle, l.x1 - 8 - c.width(rightTitle), l.y0 + 5, 0xFFF2D27A, true);
-        for (int i = 0; i < TABS.length; i++) {
-            int[] b = l.tab(i);
-            boolean open = state.tab == i;
-            boolean over = ("tab:" + i).equals(hover);
-            int lift = over && !open ? 1 : 0; // a tab rises to the pointer
-            c.fill(b[0] + 1, b[1] + 1 - lift, b[2] + 1, b[3] + 1 - lift, 0x40000000);
-            c.fill(b[0], b[1] - lift, b[2], b[3] - lift, open ? PirateUi.LOG_RED : over ? PirateUi.LOG_RED_LIGHT : PirateUi.LOG_CREAM_SHADE);
-            PirateUi.border(c, b[0], b[1] - lift, b[2], b[3] - lift, open ? PirateUi.LOG_RED_DARK : PirateUi.ROPE_DARK);
-            if (open) {
-                c.fill(b[0] + 2, b[3] - 2, b[2] - 2, b[3] - 1, 0xFFE3B341);
-            }
-            c.centered(TABS[i], (b[0] + b[2]) / 2, b[1] + 3 - lift, open ? 0xFFFFF3DC : PirateUi.LOG_INK, false);
-        }
         state.time = time;
+        DeckUi.scrim(c, 0, 0, l.width, l.height);
+        DeckUi.panel(c, l.x0, l.y0, l.x1, l.y1);
+        header(c, l, data, time);
+        for (int i = 0; i < TABS.length; i++) {
+            tab(c, l.tab(i), TABS[i], badge(data, i), state.tab == i, ("tab:" + i).equals(hover), i == OVERVIEW);
+        }
+        DeckUi.rule(c, l.x0 + 1, l.y0 + HEAD + TABS_H + 1, l.x1 - 1);
+        if (l.guide()) {
+            c.text(c.fit(GUIDES[state.tab], l.x1 - l.x0 - 20), l.x0 + 10, l.y0 + HEAD + TABS_H + 7, DeckUi.DIM, false);
+        }
         if (state.tab == OVERVIEW) {
             MasteriesView.draw(c, l, data, state, hover, time);
         } else if (state.tab == QUESTS) {
@@ -437,44 +399,118 @@ public final class LogbookView {
         } else {
             page(c, l, data, state, hover, time);
         }
+        DeckUi.closeButton(c, l.close(), "close".equals(hover));
+        // the foot: what a click does now on the left, the page's buttons on the right
         String[][] buttons = buttons(data, state.tab);
-        int leftmost = l.x1;
+        int leftmost = l.x1 - 10;
         for (int i = 0; i < buttons.length; i++) {
             int[] b = button(c, l, buttons, i);
             boolean over = buttons[i][0].equals(hover);
-            boolean sure = CrewView.armed(state, buttons[i][0]);
-            c.fill(b[0] + 1, b[1] + 1, b[2] + 1, b[3] + 1, 0x50000000);
-            c.fill(b[0], b[1], b[2], b[3], sure ? CrewView.WARN : over ? 0xFFB02A22 : PirateUi.LOG_RED);
-            c.fill(b[0], b[1], b[2], b[1] + 1, 0x60FFFFFF);
-            PirateUi.border(c, b[0], b[1], b[2], b[3], over ? 0xFFE3B341 : PirateUi.LOG_RED_DARK);
-            c.centered(sure ? "Sure?" : buttons[i][1], (b[0] + b[2]) / 2, b[1] + 4, 0xFFFFF3DC, false);
+            if (CrewView.armed(state, buttons[i][0])) {
+                c.fill(b[0], b[1], b[2], b[3], over ? 0xFF4A1C1C : 0xFF3A1618);
+                DeckUi.border(c, b[0], b[1], b[2], b[3], DeckUi.RED);
+                c.centered("Sure?", (b[0] + b[2]) / 2, b[1] + 4, DeckUi.RED, false);
+            } else {
+                DeckUi.button(c, b, buttons[i][1], false, true, over);
+            }
             leftmost = b[0];
         }
         String hint = hint(data, state);
         if (!hint.isEmpty()) {
-            c.text(c.fit(hint, leftmost - l.x0 - 18), l.x0 + 9, l.y1 - 18, PirateUi.LOG_INK_SOFT, false);
+            c.text(c.fit(hint, leftmost - l.x0 - 20), l.x0 + 10, l.y1 - 16, DeckUi.FAINT, false);
+        }
+    }
+
+    /** The header: the player's flag, their name large, their level, side and title under it, their bounty (or honor) on the right. */
+    static void header(UiCanvas c, Layout l, Data data, double time) {
+        PieceProfile p = data.profile();
+        boolean marine = p.faction() == Faction.MARINE;
+        DeckUi.header(c, l.x0, l.y0, l.x1, l.y0 + HEAD);
+        int fx = l.x0 + 10;
+        int fy = l.y0 + 7;
+        c.fill(fx - 1, fy - 1, fx + 27, fy + 18, DeckUi.WELL);
+        if (marine) {
+            PirateUi.marineFlag(c, fx, fy, 26, 17, 0.0);
+        } else if (p.faction().choice()) {
+            PirateUi.jollyRoger(c, fx, fy, 26, 17, 0.0);
+        } else {
+            c.fill(fx, fy, fx + 26, fy + 17, 0xFF1A2330);
+            c.centered("?", fx + 13, fy + 5, DeckUi.FAINT, false);
+        }
+        String worth = PieceRules.berries(p.renown());
+        String worthLabel = marine ? "HONOR" : "BOUNTY";
+        int worthW = Math.max(c.width(worth), c.width(worthLabel));
+        int right = l.x1 - 24;
+        int nx = fx + 34;
+        int room = right - worthW - 12 - nx;
+        c.bigText(c.fit(data.name(), (int) (room / 1.5F)), nx, l.y0 + 6, DeckUi.TEXT, true, 1.5F);
+        String level = "Level " + data.progress().level();
+        String side = p.faction().choice() ? p.faction().display() : "No flag yet";
+        String sub = level + "  \u00b7  " + side + (p.faction().choice() ? "  \u00b7  " + p.title() : "");
+        c.text(c.fit(sub, room), nx, l.y0 + 20, DeckUi.DIM, false);
+        if (!QuestsView.title.isEmpty() && c.width(sub) + 12 < room) {
+            String worn = "\"" + QuestsView.title + "\"";
+            c.text(c.fit(worn, room - c.width(sub) - 10), nx + c.width(sub) + 10, l.y0 + 20, DeckUi.BRASS, false);
+        }
+        c.text(worthLabel, right - c.width(worthLabel), l.y0 + 7, DeckUi.BRASS_DARK, false);
+        c.text(worth, right - c.width(worth), l.y0 + 18, DeckUi.BRASS_LIGHT, false);
+    }
+
+    /** What a tab's badge counts: the Masteries' points to spend, the Quests' open ones, the Crew's members ("" none). */
+    static String badge(Data data, int tab) {
+        if (tab == OVERVIEW) {
+            int free = data.progress().free();
+            return free > 0 ? String.valueOf(free) : "";
+        }
+        if (tab == QUESTS) {
+            int open = QuestsView.count(data.quests(), QuestsView.ACTIVE);
+            return open > 0 ? String.valueOf(open) : "";
+        }
+        if (tab == CREW) {
+            return data.crew().members().isEmpty() ? "" : String.valueOf(data.crew().members().size());
+        }
+        return "";
+    }
+
+    /** A tab with its badge after its word; {@code loud}: the badge in brass (points waiting to be spent). */
+    static void tab(UiCanvas c, int[] b, String text, String badge, boolean open, boolean hover, boolean loud) {
+        int colour = open ? DeckUi.BRASS_LIGHT : hover ? DeckUi.TEXT : DeckUi.DIM;
+        int bw = badge.isEmpty() ? 0 : c.width(badge) + 7;
+        int x = (b[0] + b[2] - c.width(text) - bw) / 2;
+        int ty = b[1] + (b[3] - b[1] - 8) / 2 + 1;
+        c.text(text, x, ty, colour, false);
+        if (bw > 0) {
+            int bx = x + c.width(text) + 4;
+            c.fill(bx, ty - 2, bx + bw - 1, ty + 9, loud ? DeckUi.BRASS : 0xFF243246);
+            c.text(badge, bx + 3, ty, loud ? DeckUi.BRASS_INK : open ? DeckUi.BRASS_LIGHT : DeckUi.DIM, false);
+        }
+        if (open) {
+            c.fill(b[0] + 1, b[3] - 2, b[2] - 1, b[3], DeckUi.BRASS);
+        } else if (hover) {
+            c.fill(b[0] + 3, b[3] - 1, b[2] - 3, b[3], DeckUi.FAINT);
         }
     }
 
     /** The line along the bottom: what a click or a key does on this page now. */
     static String hint(Data data, State state) {
         if (state.tab == OVERVIEW) {
-            return data.progress().free() > 0 ? "A seal spends 1: Shift x10, Ctrl x100, both x1000." : "Pick an attribute to read it.";
+            return data.progress().free() > 0 ? "A + spends 1 point: Shift 10, Ctrl 100, both 1000." : "Pick an attribute to read it.";
         }
         if (state.tab == CREW) {
             return CrewView.hint(data.crew(), state);
         }
         if (state.tab == QUESTS) {
-            return "Pick a quest; the filters sort them.";
+            return QuestsView.hint(data.quests(), state);
         }
         if (bindable(data, state) >= 0) {
-            return "Click a quick slot or press its key to bind it.";
+            return "Click a quick slot, or press its key, to put it there.";
         }
-        return slotted(data.page(state.tab)) ? "Pick a quick power to bind it to a slot." : "Pick a line to read it.";
+        return slotted(data.page(state.tab)) ? "Pick a move to put it on a quick slot." : "Pick a line to read it.";
     }
 
+    /** A fact's name (the glance's "Flag", "Title"), dim beside its value. */
     static void label(UiCanvas c, String text, int x, int y) {
-        c.text(text, x, y, PirateUi.LOG_RED, false);
+        c.text(text, x, y, DeckUi.DIM, false);
     }
 
     /** A list page: the rows on the left, the picked one on the right, the quick slots under it. */
@@ -483,8 +519,12 @@ public final class LogbookView {
         int[] list = l.list();
         int[] detail = l.detail();
         if (page.isEmpty()) {
-            c.wrap(state.tab == FRUIT ? "No Devil Fruit. Eat one to gain its power; you can only ever hold one, a second tears the body apart."
-                : "Nothing here yet.", l.x0 + 12, l.top() + 4, l.x1 - l.x0 - 24, PirateUi.LOG_INK, 10, 4);
+            int w = Math.min(300, l.x1 - l.x0 - 40);
+            int[] card = {(l.x0 + l.x1 - w) / 2, l.top() + 20, (l.x0 + l.x1 + w) / 2, l.top() + 70};
+            DeckUi.card(c, card, false, false);
+            c.centered("No Devil Fruit", (card[0] + card[2]) / 2, card[1] + 8, DeckUi.TEXT, false);
+            c.wrap(state.tab == FRUIT ? "Eat one to gain its power. A body holds only one: a second tears it apart."
+                : "Nothing here yet.", card[0] + 10, card[1] + 22, card[2] - card[0] - 20, DeckUi.DIM, 10, 3);
             return;
         }
         List<Row> rows = rows(page);
@@ -497,32 +537,23 @@ public final class LogbookView {
             boolean picked = i == state.picked;
             boolean over = ("row:" + i).equals(hover);
             if (row.heading()) {
-                heading(c, list[0], y, list[1] - 5, section, picked, over);
+                heading(c, list[0], y, list[1] - 6, section, picked, over);
             } else {
-                line(c, list[0], y, list[1] - 5, capW, section.entries().get(row.entry()), picked, over);
+                line(c, list[0], y, list[1] - 6, capW, section.entries().get(row.entry()), picked, over);
             }
             y += height(row);
         }
-        // the scroll bar
-        int max = maxScroll(l, rows);
-        if (max > 0) {
-            int track = l.bottom() - l.top();
-            int knob = Math.max(12, track * shown / rows.size());
-            int at = l.top() + (track - knob) * state.scroll / max;
-            c.fill(list[1] - 3, l.top(), list[1] - 1, l.bottom(), 0xFFE6D3AE);
-            c.fill(list[1] - 3, at, list[1] - 1, at + knob, PirateUi.LOG_RED);
-        }
+        DeckUi.scrollbar(c, list[1] - 3, l.top(), l.bottom(), shown, rows.size(), state.scroll, maxScroll(l, rows));
         // the detail
         boolean slots = slotted(page);
-        int bottom = slots ? l.slots()[1] - 4 : l.bottom();
-        c.fill(detail[0], l.top(), detail[1], bottom, 0xFFF3E7CC);
-        PirateUi.border(c, detail[0], l.top(), detail[1], bottom, 0xFFD9B99A);
+        int bottom = slots ? l.slots()[1] - 5 : l.bottom();
+        DeckUi.card(c, new int[] {detail[0], l.top(), detail[1], bottom}, false, false);
         Row row = state.picked >= 0 && state.picked < rows.size() ? rows.get(state.picked) : rows.get(0);
         Section section = page.get(row.section());
         if (row.heading()) {
-            sectionDetail(c, detail[0] + 6, l.top() + 5, detail[1] - 6, bottom - 4, section);
+            sectionDetail(c, detail[0] + 7, l.top() + 6, detail[1] - 7, bottom - 4, section);
         } else {
-            entryDetail(c, l, detail[0] + 6, l.top() + 5, detail[1] - 6, bottom - 4, section.entries().get(row.entry()), section, data,
+            entryDetail(c, l, detail[0] + 7, l.top() + 6, detail[1] - 7, bottom - 4, section.entries().get(row.entry()), section, data,
                 "buy".equals(hover));
         }
         if (slots) {
@@ -530,70 +561,87 @@ public final class LogbookView {
         }
     }
 
+    /** A section's heading: its colour's edge, its title and status, a bar under them. */
     static void heading(UiCanvas c, int x0, int y, int x1, Section s, boolean picked, boolean over) {
-        c.fill(x0, y + 1, x1, y + HEADING_H - 2, picked ? 0xFFE6CFA8 : over ? 0xFFECDDBC : 0xFFF0E4C8);
-        c.fill(x0, y + 1, x0 + 3, y + HEADING_H - 2, s.colour() | 0xFF000000);
-        c.text(c.fit(s.title(), x1 - x0 - 12 - c.width(s.status())), x0 + 7, y + 4, PirateUi.LOG_INK, false);
-        c.text(s.status(), x1 - 3 - c.width(s.status()), y + 4, PirateUi.LOG_RED, false);
-        PirateUi.bar(c, x0 + 7, y + 15, x1 - 3, y + 19, s.progress(), s.colour() | 0xFF000000, 0xFFEBD9B8);
+        DeckUi.card(c, new int[] {x0, y + 1, x1, y + HEADING_H - 2}, picked, over);
+        c.fill(x0 + 1, y + 2, x0 + 3, y + HEADING_H - 3, s.colour() | 0xFF000000);
+        c.text(c.fit(s.title(), x1 - x0 - 14 - c.width(s.status())), x0 + 7, y + 4, DeckUi.TEXT, false);
+        c.text(s.status(), x1 - 4 - c.width(s.status()), y + 4, DeckUi.BRASS_LIGHT, false);
+        DeckUi.bar(c, x0 + 7, y + 14, x1 - 4, y + 19, s.progress(), s.colour() | 0xFF000000, darker(s.colour()));
     }
 
+    /** {@code argb} two thirds as bright (a bar's lower shade). */
+    static int darker(int argb) {
+        int r = (argb >> 16 & 0xFF) * 2 / 3;
+        int g = (argb >> 8 & 0xFF) * 2 / 3;
+        int b = (argb & 0xFF) * 2 / 3;
+        return 0xFF000000 | r << 16 | g << 8 | b;
+    }
+
+    /** A move's line: its key cap, its name, a padlock while it is shut. */
     static void line(UiCanvas c, int x0, int y, int x1, int capW, Entry e, boolean picked, boolean over) {
-        c.fill(x0, y, x1, y + ROW_H - 1, picked ? 0xFFE6CFA8 : over ? 0xFFEFE1C2 : 0x00000000);
-        if (picked) {
-            c.fill(x0, y, x0 + 1, y + ROW_H - 1, PirateUi.LOG_RED);
+        if (picked || over) {
+            c.fill(x0, y, x1, y + ROW_H - 1, picked ? DeckUi.CARD_ON : DeckUi.CARD_HOVER);
         }
-        boolean maxed = e.upgrade() >= 0 && e.rank() >= e.maxRank();
-        int cap = !e.open() ? 0xFFAA9A88 : maxed ? 0xFF2E7D4A : e.ability() >= 0 ? PirateUi.LOG_RED : 0xFF5E3A2A;
-        c.fill(x0 + 4, y + 1, x0 + 4 + capW, y + ROW_H - 2, cap);
-        c.centered(c.fit(e.key(), capW - 4), x0 + 4 + capW / 2, y + 2, 0xFFFFFFFF, false);
+        if (picked) {
+            c.fill(x0, y, x0 + 1, y + ROW_H - 1, DeckUi.BRASS);
+        }
+        cap(c, x0 + 4, y + 1, x0 + 4 + capW, y + ROW_H - 2, e);
         int nameRight = x1 - 4 - (e.open() ? 0 : 9);
-        c.text(c.fit(e.name(), nameRight - x0 - capW - 9), x0 + capW + 9, y + 2, e.open() ? PirateUi.LOG_INK : 0xFF8A7A6A, false);
+        c.text(c.fit(e.name(), nameRight - x0 - capW - 10), x0 + capW + 10, y + 2, e.open() ? DeckUi.TEXT : DeckUi.FAINT, false);
         if (!e.open()) {
             lock(c, x1 - 9, y + 2);
         }
     }
 
+    /** A key cap: brass for a quick power, slate for any other open move, green when maxed, faint while shut. */
+    static void cap(UiCanvas c, int x0, int y0, int x1, int y1, Entry e) {
+        boolean maxed = e.upgrade() >= 0 && e.rank() >= e.maxRank();
+        int back = !e.open() ? 0xFF1A222D : maxed ? 0xFF2E5A3A : e.ability() >= 0 ? DeckUi.BRASS : 0xFF2A384A;
+        int ink = !e.open() ? DeckUi.FAINT : e.ability() >= 0 && !maxed ? DeckUi.BRASS_INK : DeckUi.TEXT;
+        c.fill(x0, y0, x1, y1, back);
+        c.centered(c.fit(e.key(), x1 - x0 - 4), (x0 + x1) / 2, y0 + (y1 - y0 - 8) / 2 + 1, ink, false);
+    }
+
     /** A small padlock: the shackle and the body. */
     static void lock(UiCanvas c, int x, int y) {
-        c.fill(x + 1, y, x + 5, y + 1, 0xFFA03030);
-        c.fill(x + 1, y, x + 2, y + 4, 0xFFA03030);
-        c.fill(x + 4, y, x + 5, y + 4, 0xFFA03030);
-        c.fill(x, y + 3, x + 6, y + 8, 0xFFA03030);
-        c.fill(x + 2, y + 5, x + 4, y + 6, 0xFFF0D0D0);
+        c.fill(x + 1, y, x + 5, y + 1, 0xFF8E8A84);
+        c.fill(x + 1, y, x + 2, y + 4, 0xFF8E8A84);
+        c.fill(x + 4, y, x + 5, y + 4, 0xFF8E8A84);
+        c.fill(x, y + 3, x + 6, y + 8, 0xFFC9962E);
+        c.fill(x + 2, y + 5, x + 4, y + 6, 0xFF3A2208);
     }
 
     static void sectionDetail(UiCanvas c, int x0, int y, int x1, int bottom, Section s) {
         c.fill(x0 - 2, y - 1, x0, y + 9, s.colour() | 0xFF000000);
-        c.text(c.fit(s.title(), x1 - x0 - 4), x0 + 3, y, PirateUi.LOG_INK, false);
+        c.text(c.fit(s.title(), x1 - x0 - 4), x0 + 3, y, DeckUi.TEXT, false);
+        y += 12;
+        c.text(c.fit(s.status(), x1 - x0), x0, y, DeckUi.BRASS_LIGHT, false);
         y += 11;
-        c.text(c.fit(s.status(), x1 - x0), x0, y, PirateUi.LOG_RED, false);
+        DeckUi.bar(c, x0, y, x1, y + 5, s.progress(), s.colour() | 0xFF000000, darker(s.colour()));
         y += 11;
-        PirateUi.bar(c, x0, y, x1, y + 5, s.progress(), s.colour() | 0xFF000000, 0xFFEBD9B8);
-        y += 10;
         for (String line : s.about()) {
             int lines = Math.max(1, (bottom - y) / 10);
-            if (lines < 1 || y + 9 > bottom) {
+            if (y + 9 > bottom) {
                 break;
             }
-            y = c.wrap(line, x0, y, x1 - x0, 0xFF5A3A28, 10, Math.min(lines, 4)) + 3;
+            y = c.wrap(line, x0, y, x1 - x0, DeckUi.DIM, 10, Math.min(lines, 4)) + 3;
         }
     }
 
     static void entryDetail(UiCanvas c, Layout l, int x0, int y, int x1, int bottom, Entry e, Section s, Data data, boolean overBuy) {
         int capW = Math.min(64, c.width(e.key()) + 10);
-        c.fill(x1 - capW, y - 2, x1, y + 9, e.open() ? (e.ability() >= 0 ? PirateUi.LOG_RED : 0xFF5E3A2A) : 0xFFAA9A88);
-        c.centered(c.fit(e.key(), capW - 4), x1 - capW / 2, y, 0xFFFFFFFF, false);
-        c.text(c.fit(e.name(), x1 - x0 - capW - 6), x0, y, PirateUi.LOG_INK, false);
-        y += 12;
-        c.text(c.fit(s.title(), x1 - x0), x0, y, 0xFF8A6E58, false);
+        cap(c, x1 - capW, y - 2, x1, y + 10, e);
+        c.bigText(c.fit(e.name(), (int) ((x1 - x0 - capW - 6) / 1.25F)), x0, y - 1, e.open() ? DeckUi.TEXT : DeckUi.DIM, false, 1.25F);
+        y += 13;
+        c.text(c.fit(s.title(), x1 - x0), x0, y, DeckUi.FAINT, false);
         y += 12;
         if (!e.open()) {
             lock(c, x0, y);
-            c.text(c.fit(e.lock().isEmpty() ? "Locked" : e.lock(), x1 - x0 - 10), x0 + 10, y, PirateUi.RED, false);
+            c.text(c.fit(e.lock().isEmpty() ? "Locked" : e.lock(), x1 - x0 - 10), x0 + 10, y, DeckUi.RED, false);
             y += 12;
         } else if (!e.info().isEmpty()) {
-            c.text(c.fit(e.info(), x1 - x0), x0, y, 0xFF2E7D4A, false);
+            c.text(c.fit(e.info(), x1 - x0), x0, y, DeckUi.GREEN, false);
             y += 12;
         }
         if (e.ability() >= 0) {
@@ -603,49 +651,48 @@ public final class LogbookView {
                     on = on.isEmpty() ? data.slotKeys()[i] : on + ", " + data.slotKeys()[i];
                 }
             }
-            c.text(c.fit(on.isEmpty() ? "Not on a quick slot" : "Quick slot: " + on, x1 - x0), x0, y, on.isEmpty() ? 0xFF8A6A3C : PirateUi.LOG_RED, false);
+            c.text(c.fit(on.isEmpty() ? "Not on a quick slot" : "Quick slot: " + on, x1 - x0), x0, y, on.isEmpty() ? DeckUi.DIM
+                : DeckUi.BRASS_LIGHT, false);
             y += 12;
         }
         if (e.upgrade() >= 0) {
             // its rank as pips, the points left and the buy button, then what it does
             int[] b = buy(l);
             for (int i = 0; i < e.maxRank(); i++) {
-                c.fill(x0 + i * 9, b[1] + 4, x0 + i * 9 + 7, b[1] + 9, i < e.rank() ? s.colour() | 0xFF000000 : 0xFFEBD9B8);
+                c.fill(x0 + i * 9, b[1] + 4, x0 + i * 9 + 7, b[1] + 9, i < e.rank() ? s.colour() | 0xFF000000 : DeckUi.WELL);
+                DeckUi.border(c, x0 + i * 9, b[1] + 4, x0 + i * 9 + 7, b[1] + 9, 0xFF2A3646);
             }
             boolean can = e.rank() < e.maxRank() && data.points() >= e.cost();
-            c.fill(b[0], b[1], b[2], b[3], !can ? 0xFFAA9A88 : overBuy ? 0xFFB02A22 : PirateUi.LOG_RED);
-            c.fill(b[0], b[1], b[2], b[1] + 1, 0x60FFFFFF);
-            c.centered(e.rank() >= e.maxRank() ? "Maxed" : "Buy (" + e.cost() + ")", (b[0] + b[2]) / 2, b[1] + 3, 0xFFFFFFFF, false);
+            DeckUi.button(c, b, e.rank() >= e.maxRank() ? "Maxed" : "Buy (" + e.cost() + ")", true, can, overBuy);
             String free = data.points() + " free";
-            c.text(free, b[0] - 6 - c.width(free), b[1] + 3, PirateUi.LOG_RED, false);
+            c.text(free, b[0] - 6 - c.width(free), b[1] + 3, DeckUi.BRASS_LIGHT, false);
             y = b[3] + 4;
         }
         int lines = Math.max(1, (bottom - y) / 10);
-        c.wrap(e.description(), x0, y + 2, x1 - x0, 0xFF5A3A28, 10, lines);
+        c.wrap(e.description(), x0, y + 2, x1 - x0, DeckUi.DIM, 10, lines);
     }
 
     static void slots(UiCanvas c, Layout l, Data data, State state, String hover, double time) {
         int[] box = l.slots();
         int ready = bindable(data, state);
-        c.text("QUICK SLOTS", box[0] + 2, box[1] + 1, PirateUi.LOG_RED, false);
+        DeckUi.label(c, "Quick slots", box[0], box[1] + 2, ready >= 0 ? box[2] - c.width("click one to bind") - 8 : box[2]);
         if (ready >= 0) {
-            String hint = "click to bind";
-            c.text(hint, box[2] - 2 - c.width(hint), box[1] + 1, 0xFF2E7D4A, false);
+            String hint = "click one to bind";
+            c.text(hint, box[2] - c.width(hint), box[1] + 2, DeckUi.GREEN, false);
         }
         for (int i = 0; i < 9; i++) {
             int[] b = l.slot(i);
             boolean holds = ready >= 0 && data.slotAbilities()[i] == ready;
             boolean flash = state.flashed == i && time - state.flashedAt < 0.6;
             boolean over = ("slot:" + i).equals(hover) && ready >= 0;
-            int back = flash ? 0xFFF2D27A : over ? 0xFFE6CFA8 : holds ? 0xFFEBD8B4 : 0xFFF6ECD4;
-            c.fill(b[0], b[1], b[2], b[3], back);
-            PirateUi.border(c, b[0], b[1], b[2], b[3], holds ? PirateUi.LOG_RED : 0xFFD9B99A);
-            int capW = Math.max(12, c.width(data.slotKeys()[i]) + 4);
-            c.fill(b[0], b[1], b[0] + capW, b[3], PirateUi.LOG_INK);
-            c.centered(data.slotKeys()[i], b[0] + capW / 2, b[1] + 2, 0xFFFFFFFF, false);
+            c.fill(b[0], b[1], b[2], b[3], flash ? 0xFF4A3C1C : over ? DeckUi.CARD_HOVER : DeckUi.CARD);
+            DeckUi.border(c, b[0], b[1], b[2], b[3], flash || holds ? DeckUi.BRASS : over ? 0xFF33445A : DeckUi.CARD_EDGE);
+            int capW = Math.max(12, c.width(data.slotKeys()[i]) + 5);
+            c.fill(b[0] + 1, b[1] + 1, b[0] + capW, b[3] - 1, 0xFF0E141C);
+            c.centered(data.slotKeys()[i], b[0] + (capW + 1) / 2, b[1] + 3, DeckUi.BRASS_LIGHT, false);
             String name = data.slotNames()[i];
-            c.text(c.fit(name.isEmpty() ? "-" : name, b[2] - b[0] - capW - 5), b[0] + capW + 3, b[1] + 2,
-                name.isEmpty() ? 0xFFAA9A88 : PirateUi.LOG_INK, false);
+            c.text(c.fit(name.isEmpty() ? "empty" : name, b[2] - b[0] - capW - 6), b[0] + capW + 4, b[1] + 3,
+                name.isEmpty() ? DeckUi.FAINT : DeckUi.TEXT, false);
         }
     }
 

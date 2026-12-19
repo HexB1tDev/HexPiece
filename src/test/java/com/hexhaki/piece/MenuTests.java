@@ -159,21 +159,31 @@ public final class MenuTests {
         LogbookView.Data data = LogbookView.sample(2, false);
         LogbookView.Layout l = LogbookView.Layout.of(640, 360);
         LogbookView.State state = new LogbookView.State(LogbookView.FRUIT);
-        int listX = l.x0() + 20;
-        Check.that(("row:0").equals(LogbookView.at(c, l, data, state, listX, l.y0() + 46)), "the list's first row is under the pointer at its top");
+        int listX = l.list()[0] + 10;
+        Check.that(("row:0").equals(LogbookView.at(c, l, data, state, listX, l.top() + 4)), "the list's first row is under the pointer at its top");
         state.scroll = 3;
-        Check.that(("row:3").equals(LogbookView.at(c, l, data, state, listX, l.y0() + 46)), "scrolled, the top row is the first shown");
-        int[] tab = {l.x0() + 8 + (l.x1() - l.x0() - 16) / LogbookView.TABS.length * LogbookView.FRUIT + 10, l.y0() + 28};
-        Check.that(("tab:" + LogbookView.FRUIT).equals(LogbookView.at(c, l, data, state, tab[0], tab[1])), "the Devil Fruit's tab where it is drawn");
-        Check.that(("close").equals(LogbookView.at(c, l, data, state, l.x1() - 14, l.y1() - 14)), "Close sits at the bottom right");
-        Check.that(("reset").equals(LogbookView.at(c, l, data, state, l.x1() - 14 - 30 - 6 - 30, l.y1() - 14)),
-            "Reset Slots beside it on a page with quick powers");
+        Check.that(("row:3").equals(LogbookView.at(c, l, data, state, listX, l.top() + 4)), "scrolled, the top row is the first shown");
+        int[] tab = l.tab(LogbookView.FRUIT);
+        Check.that(("tab:" + LogbookView.FRUIT).equals(LogbookView.at(c, l, data, state, (tab[0] + tab[2]) / 2, (tab[1] + tab[3]) / 2)),
+            "the Devil Fruit's tab where it is drawn");
+        int[] close = l.close();
+        Check.that(("close").equals(LogbookView.at(c, l, data, state, (close[0] + close[2]) / 2, (close[1] + close[3]) / 2)),
+            "the X closes it, top right");
+        Check.that(("reset").equals(LogbookView.at(c, l, data, state, l.x1() - 16, l.y1() - 13)),
+            "Reset Slots at the foot's right on a page with quick powers");
         // the grid: three columns, three rows, under the detail
-        int right = l.x1() - 8;
-        int bottom = l.y1() - 27;
-        Check.that(("slot:8").equals(LogbookView.at(c, l, data, state, right - 10, bottom - 5)), "the last slot is the grid's bottom right");
-        Check.that(LogbookView.at(c, l, data, new LogbookView.State(LogbookView.OVERVIEW), right - 10, bottom - 5) == null,
-            "the overview has no slots");
+        int[] last = l.slot(8);
+        Check.that(last[2] <= l.detail()[1] && last[3] <= l.bottom(), "the grid inside the detail column, above the foot");
+        Check.that(("slot:8").equals(LogbookView.at(c, l, data, state, last[2] - 4, last[3] - 3)), "the last slot is the grid's bottom right");
+        Check.that(LogbookView.at(c, l, data, new LogbookView.State(LogbookView.OVERVIEW), last[2] - 4, last[3] - 3) == null,
+            "the Masteries page has no slots");
+        for (int[] size : new int[][] {{427, 240}, {640, 360}, {960, 540}, {1920, 1080}}) {
+            LogbookView.Layout s = LogbookView.Layout.of(size[0], size[1]);
+            Check.that(s.top() < s.bottom() - 100 && s.list()[1] < s.detail()[0], "a body with room in its two columns at " + size[0]);
+            for (int t = 0; t < LogbookView.TABS.length; t++) {
+                Check.that(s.tab(t)[2] < s.close()[0], "the tabs clear of the X at " + size[0]);
+            }
+        }
     }
 
     static void nika() {
@@ -182,14 +192,14 @@ public final class MenuTests {
         LogbookView.Layout l = LogbookView.Layout.of(640, 360);
         LogbookView.State state = new LogbookView.State(LogbookView.FRUIT);
         Check.that(data.points() == 3 && data.fruitPage().size() == 2, "the Nika fruit: its techniques and its upgrades, with free points");
-        int right = l.x1() - 8;
-        int bottom = l.y1() - 27;
-        Check.that(LogbookView.at(c, l, data, state, right - 10, bottom - 5) == null, "no quick slots without a quick power on the page");
-        Check.that(("respec").equals(LogbookView.at(c, l, data, state, l.x1() - 14 - 30 - 6 - 20, l.y1() - 14)), "Respec beside Close");
+        int[] last = l.slot(8);
+        Check.that(LogbookView.at(c, l, data, state, last[2] - 4, last[3] - 3) == null, "no quick slots without a quick power on the page");
+        Check.that(("respec").equals(LogbookView.at(c, l, data, state, l.x1() - 16, l.y1() - 13)), "Respec at the foot's right");
         state.picked = 4;
         LogbookView.Entry upgrade = LogbookView.pickedEntry(data, state);
         Check.that(upgrade != null && upgrade.upgrade() == 0 && upgrade.cost() == 2, "an upgrade picked: its index and the next rank's cost");
-        Check.that(("buy").equals(LogbookView.at(c, l, data, state, right - 30, l.y0() + 42 + 5 + 36 + 4)), "its Buy button under the name");
+        int[] buy = LogbookView.buy(l);
+        Check.that(("buy").equals(LogbookView.at(c, l, data, state, (buy[0] + buy[2]) / 2, (buy[1] + buy[3]) / 2)), "its Buy button under the name");
     }
 
     /** The figures: closed, mirrored, eight heads tall, the man broad in the shoulders, the woman narrow in the waist. */

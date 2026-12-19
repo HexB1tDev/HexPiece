@@ -194,7 +194,7 @@ public final class ProgressTests {
             for (Attribute a : Attribute.values()) {
                 int i = a.ordinal();
                 int[] row = rowBox(l, i);
-                Check.that(row[3] <= l.y1() - 27, "row " + a + " above the bottom at " + size[0] + "x" + size[1]);
+                Check.that(row[3] <= l.bottom(), "row " + a + " above the bottom at " + size[0] + "x" + size[1]);
                 Check.that(("attr:" + i).equals(MasteriesView.at(l, p, s, row[0] + 3, (row[1] + row[3]) / 2.0)), a + "'s row picks it");
                 // 5.7.0: a Haki in chains (the sample's Visual and Conqueror) has no seal: its row only
                 Check.that((p.locked(a) ? "attr:" : "plus:").concat(String.valueOf(i)).equals(MasteriesView.at(l, p, s, row[2] - 6,
@@ -222,12 +222,7 @@ public final class ProgressTests {
 
     /** A row's box as MasteriesView lays it (its at() checked against these). */
     static int[] rowBox(LogbookView.Layout l, int i) {
-        int[] list = {l.x0() + 8, l.x0() + 8 + (l.x1() - l.x0() - 16) * 45 / 100};
-        int top = l.y0() + 42;
-        int bottom = l.y1() - 27;
-        int h = Math.max(12, Math.min(17, (bottom - top - 40) / Attribute.values().length));
-        int y = top + 40 + i * h;
-        return new int[] {list[0], y, list[1] - 4, y + h - 2};
+        return MasteriesView.row(l, i);
     }
 
     /** The health bar: always the hearts' row's size, whatever the health, level or state. */

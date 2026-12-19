@@ -152,7 +152,10 @@ public final class LogbookScreen extends Screen {
         if (at.startsWith("crew:")) {
             this.send(CrewView.click(data.crew(), this.state, at));
         } else if (at.startsWith("qfilter:")) {
-            this.state.questFilter = Integer.parseInt(at.substring(8)); // 5.5.8: the Quests page's filters
+            this.state.questFilter = Integer.parseInt(at.substring(8)); // the Quests page's kind filter
+            this.state.scroll = 0;
+        } else if (at.startsWith("qlist:")) {
+            this.state.questList = Integer.parseInt(at.substring(6)); // Active, Locked or Done
             this.state.scroll = 0;
         } else if (at.startsWith("quest:")) {
             this.state.questPick = at.substring(6);
@@ -168,7 +171,7 @@ public final class LogbookScreen extends Screen {
         } else if (at.startsWith("plus:") || at.startsWith("spend:")) {
             // 5.5.7: points spent (Shift on a +: five); the server spends only what is free
             int attribute = at.startsWith("plus:") ? Integer.parseInt(at.substring(5)) : this.state.picked;
-            // 5.7.0 (the owner: "more point times multipliers not just 10, add 100 and 1000"): on a seal Shift ten, Ctrl a hundred, both a thousand
+            // on a card's + Shift puts in ten, Ctrl a hundred, both a thousand
             int count = at.startsWith("plus:") ? (Screen.m_96638_() ? 10 : 1) * (Screen.m_96637_() ? 100 : 1) : Integer.parseInt(at.substring(6));
             if (at.startsWith("plus:")) {
                 this.state.picked = attribute;
@@ -209,7 +212,7 @@ public final class LogbookScreen extends Screen {
         }
         if (this.state.tab == LogbookView.QUESTS) {
             int max = com.hexhaki.piece.ui.QuestsView.maxScroll(this.layout(),
-                com.hexhaki.piece.ui.QuestsView.rows(this.data().quests(), this.state.questFilter));
+                com.hexhaki.piece.ui.QuestsView.rows(this.data().quests(), this.state));
             this.state.scroll = Math.max(0, Math.min(max, this.state.scroll - (int) Math.signum(delta) * 2));
             return true;
         }
@@ -268,6 +271,10 @@ public final class LogbookScreen extends Screen {
             case 258, 262 -> this.tab(this.state.tab + 1); // tab, right
             case 263 -> this.tab(this.state.tab - 1); // left
             case 264, 265 -> { // down, up
+                if (this.state.tab == LogbookView.QUESTS) {
+                    com.hexhaki.piece.ui.QuestsView.step(this.layout(), this.data().quests(), this.state, keyCode == 264 ? 1 : -1);
+                    return true;
+                }
                 if (this.state.tab == LogbookView.OVERVIEW) {
                     int n = com.hexhaki.piece.progress.Attribute.values().length;
                     this.state.picked = this.state.picked < 0 ? 0 : (this.state.picked + (keyCode == 264 ? 1 : -1) + n) % n;
