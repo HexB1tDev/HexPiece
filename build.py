@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.6.5"
+VERSION = "6.6.6"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -211,8 +211,8 @@ NEW_PREFIXES = (
     "assets/hexhaki/models/item/fuku_fuku_no_mi.json", "assets/hexhaki/textures/item/fuku_fuku_no_mi.png",
     # 5.2.8: the Soru Soru no Mi: its item (its icon tools/soru_icon.py from the owner's next.png), the owner's homies (tools/soru_bake.py)
     "assets/hexhaki/models/item/soru_soru_no_mi.json", "assets/hexhaki/textures/item/soru_soru_no_mi.png", "assets/hexhaki/soru/",
-    # 6.2.8: the Neko Neko no Mi, Model: Leopard (Rob Lucci's): its forms, atlas and ribbon swatch (tools/lucci_bake.py, from HexB1tDev's
-    # input/neko_v2/FULL_NEKO_FILES.zip), its item and its icon (the pack's Logo/neko_neko_no_mi_leopard_64x64.png)
+    # 6.2.8: the Neko Neko no Mi, Model: Leopard (Rob Lucci's): its forms and atlas (tools/lucci_bake.py, from HexB1tDev's
+    # input/neko_v5/HexPiece-Leopard-v71.zip since 6.6.6), its item and its icon (input/neko_v2's Logo/neko_neko_no_mi_leopard_64x64.png)
     "assets/hexhaki/lucci/", "assets/hexhaki/textures/piece/lucci/",
     "assets/hexhaki/models/item/neko_neko_no_mi.json", "assets/hexhaki/textures/item/neko_neko_no_mi.png",
     # 6.2.7: the Ushi Ushi no Mi, Model: Giraffe: its item, its icon HexB1tDev's logo (input/kaku/logo.zip, giraffe_fruit_64x64.png)
@@ -569,13 +569,14 @@ ANIMAL_ZIPS = {
 # (kaku_assets(): its two side eye corners left out) and pinned to the file inspected
 KAKU_FILE = ROOT / "input" / "kaku" / "HexPiece_Kaku_Unarmed_Heavy_Combat.bbmodel"
 EXPECTED_KAKU_SHA256 = "b54e1c84f1836d999ca7bd7fb31e267471810894ffa55929f34fb8b5544a8256"
-# 6.2.8: HexB1tDev's Neko Neko no Mi pack (input/neko_v2, kept unaltered): the hybrid, the awakened form, the transformation, the idle
-# ribbon and the icon, baked by tools/lucci_bake.py and pinned to the pack inspected
+# 6.2.8: HexB1tDev's Neko Neko no Mi pack (input/neko_v2, kept unaltered): the fruit's icon (its forms now come from neko_v5 below),
+# baked by tools/lucci_bake.py and pinned to the pack inspected
 NEKO_PACK = ROOT / "input" / "neko_v2" / "FULL_NEKO_FILES.zip"
 EXPECTED_NEKO_SHA256 = "60e3851b1b82621e73a766ed003daa95cfef074444b2902ce454ee1119ae68bd"
-# 6.3.0: HexB1tDev's reworked awakened form with every awakened move's clip, Heaven's Demise included (input/neko_v3, kept unaltered)
-NEKO_AWAKENED = ROOT / "input" / "neko_v3" / "Awakened_Lucci_-_Heavens_Demise_Sky_Walk.bbmodel"
-EXPECTED_NEKO_AWAKENED_SHA256 = "74c5ce0fd72d30943cddf94a5051e04d8ae7babb338c90cb12e934812c440164"
+# 6.6.6: HexB1tDev's Leopard pack (input/neko_v5, kept unaltered): the hybrid, the awakened form with its black flame ribbon in its rig,
+# the transformation, every clip of each and the one texture they share, in place of the earlier forms (input/neko_v2's and neko_v3's)
+NEKO_FORMS = ROOT / "input" / "neko_v5" / "HexPiece-Leopard-v71.zip"
+EXPECTED_NEKO_FORMS_SHA256 = "0a2feac77ebd2deac2580ada546571b09f68f6f64c7923caa69f19551985c323"
 # 6.3.5: HexB1tDev's remade Heaven's Demise (input/neko_v4, kept unaltered): its clip on the awakened rig and the scene's own groups (the
 # foe's track, the strike streaks, the rings of light, the beam and its shocks), baked by tools/lucci_bake.py
 NEKO_DEMISE = ROOT / "input" / "neko_v4" / "Heavens-Demise-Scene.bbmodel"
@@ -790,9 +791,9 @@ def lucci_assets():
     actual = hashlib.sha256(NEKO_PACK.read_bytes()).hexdigest()
     if actual != EXPECTED_NEKO_SHA256:
         raise RuntimeError(f"{NEKO_PACK.name} differs from the one inspected: {actual}")
-    actual = hashlib.sha256(NEKO_AWAKENED.read_bytes()).hexdigest()
-    if actual != EXPECTED_NEKO_AWAKENED_SHA256:
-        raise RuntimeError(f"{NEKO_AWAKENED.name} differs from the one inspected: {actual}")
+    actual = hashlib.sha256(NEKO_FORMS.read_bytes()).hexdigest()
+    if actual != EXPECTED_NEKO_FORMS_SHA256:
+        raise RuntimeError(f"{NEKO_FORMS.name} differs from the one inspected: {actual}")
     actual = hashlib.sha256(NEKO_DEMISE.read_bytes()).hexdigest()
     if actual != EXPECTED_NEKO_DEMISE_SHA256:
         raise RuntimeError(f"{NEKO_DEMISE.name} differs from the one inspected: {actual}")

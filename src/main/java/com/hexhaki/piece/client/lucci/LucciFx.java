@@ -60,21 +60,21 @@ import org.joml.Vector3f;
 
 /**
  * The Neko Neko no Mi on every client: each player in a form drawn as it (HexB1tDev's hybrid, awakened form and transformation:
- * assets/hexhaki/lucci, read by dragon/DragonModel, posed by lucci/LucciForm and skinned on the CPU as the dragon is), swelling out of
- * the human and shrinking back into it, turned the way its player looks (or held facing where a move locked it), its gait by how fast
- * it goes, a move's clip over it, a held guard, a flinch when hurt, a look round when idle and, awakened and idle a while, the black
- * flame ribbon unrolled; awakened, a slim ribbon of black flame round the head that measures itself every frame to touch nothing of the
- * body. One's own camera pulled back to see the form whole, the hands hidden. The moves' effects (server/LucciMoves, S2CUoFx 780 to
+ * assets/hexhaki/lucci, read by dragon/DragonModel, posed by lucci/LucciForm and skinned on the CPU as the dragon is), swapped for the
+ * human inside a cloud of smoke, turned the way its player looks (or held facing where a move locked it), its gait by how fast it goes
+ * (the awakened form's gallop begun and ended through its own transitions), a move's clip over it, a held guard (lowered by its own
+ * clip once awakened), a flinch when hurt and, now and then at rest, one of its idle one-shots. Awakened, its black flame ribbon is
+ * part of its body, posed by every clip and always there, black fire burning along it. One's own camera pulled back to see the form
+ * whole, the hands hidden. The moves' effects (server/LucciMoves, S2CUoFx 780 to
  * 799) as 3D geometry (lucci/LucciArt, ushi/UshiArt, sixpowers/SixArt) and, where the form slipped away, a fading ghost of its body.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class LucciFx {
     static final ResourceLocation ATLAS = new ResourceLocation("hexhaki", "textures/piece/lucci/atlas.png");
-    static final ResourceLocation RIBBON = new ResourceLocation("hexhaki", "textures/piece/lucci/ribbon.png");
     static final String[] FILES = {"hybrid", "awakened", "awaken"};
     /** One's own camera behind the form's eyes (blocks): the hybrid's, the awakened form's. */
     static final double BACK_HYBRID = 6.5;
-    static final double BACK_AWAKENED = 7.5;
+    static final double BACK_AWAKENED = 9.0;
     static final double FAR = 96.0;
     static final int MOST = 48;
 
@@ -94,10 +94,13 @@ public final class LucciFx {
         float faceYaw;
         long faceUntil = -1;
         int idle;
-        /** Ticks the form has stood at rest (no step, no jump, no attack, no held move, not struck): the ribbon's clock. */
-        int still;
-        float ribbon;
-        float ribbonO;
+        /** How many idle one-shots it has played (which comes next). */
+        int extras;
+        /** The awakened form galloping, or slowing toward its gallop's cycle boundary to stop; its transition (-1 none) and start. */
+        boolean galloping;
+        boolean stopping;
+        int transition = -1;
+        long transitionStart;
         float cycle;
         float cycleO;
         float speed;
@@ -117,7 +120,7 @@ public final class LucciFx {
         float frontPower;
     }
 
-    /** The mane's bones (the awakened form's; the transformation's own carry "aw_" before them), where the black fire burns. */
+    /** The mane's bones (the awakened form's; the transformation's own carry "a_" before them), where the black fire burns. */
     static final String[] MANE = {"swept_mane", "crown_center_flare", "crown_left_flare", "crown_right_flare", "nape_flame", "nape_left",
         "nape_right", "spine_flame", "mid_tongue", "shoulder_tongue", "rising_tongue"};
     /** The most points along the ribbon its black fire burns at. */
@@ -244,8 +247,16 @@ public final class LucciFx {
                     return;
                 }
                 if (m.bx() > 0.5F) {
+                    int was = e.hold;
                     e.hold = m.id();
                     e.holdStart = clock;
+                    if (was == LucciForm.GUARD_IDLE && e.hold < 0 && LucciForm.awakened(e.phase)) {
+                        // the awakened guard lowered by its own clip, straight from the held guard
+                        e.holdWeight = 0.0F;
+                        e.holdWeightO = 0.0F;
+                        e.action = LucciForm.LOWER_GUARD;
+                        e.actionStart = clock;
+                    }
                 } else {
                     e.action = m.id();
                     e.actionStart = clock;
@@ -431,44 +442,100 @@ public final class LucciFx {
 
     static final double GHOST_LIFE = 12.0;
 
-    /** One tick of a form's motion: its gait's cycle, the guard's weight, idling (the look round, the ribbon), a flinch when hurt. */
+    /** Ticks at rest before a form's first idle one-shot, and the shortest and longest rest between two. */
+    static final int FIRST_EXTRA = 60;
+    static final int EXTRA_GAP = 140;
+    static final int EXTRA_SPREAD = 160;
+
+    /**
+     * One tick of a form's motion: its gait's cycle (the awakened form's gallop entered through run_start and left at its cycle's
+     * boundary through run_stop), the guard's weight, the idle's one-shots now and then, a flinch when hurt.
+     */
     static void motion(Entry e, Player player) {
         double dx = player.m_20185_() - player.f_19790_;
         double dz = player.m_20189_() - player.f_19792_;
         e.speed = (float) Math.sqrt(dx * dx + dz * dz);
         float[] gaits = new float[3];
-        float rate = LucciForm.gait(e.speed, gaits);
         boolean awakened = LucciForm.awakened(e.phase) || e.phase == LucciForm.REVERT_AWAKENED;
+        boolean wrapped = false;
+        if (awakened) {
+            gallop(e);
+        }
+        float rate = awakened ? LucciForm.awakenedGait(e.speed, e.galloping, gaits) : LucciForm.gait(e.speed, gaits);
         float lead = gaits[2] > gaits[1] ? (awakened ? 0.5F : 0.54F) : 1.1F;
         e.cycleO = e.cycle;
-        e.cycle += rate * 0.05F / lead;
+        if (e.transition == LucciForm.RUN_START) {
+            e.cycle = 0.0F; // the gallop begins where its way in ends
+            e.cycleO = 0.0F;
+        } else {
+            e.cycle += rate * 0.05F / lead;
+        }
         if (e.cycle >= 1.0F) {
             e.cycle -= 1.0F;
             e.cycleO -= 1.0F;
+            wrapped = true;
+        }
+        if (wrapped && e.stopping) {
+            // the gallop left at its cycle's boundary, where run_stop's first pose meets it
+            e.stopping = false;
+            e.galloping = false;
+            e.transition = LucciForm.RUN_STOP;
+            e.transitionStart = clock;
+        }
+        if (e.transition >= 0 && clock - e.transitionStart >= LucciForm.ticks(e.transition, true)) {
+            e.transition = -1;
         }
         e.holdWeightO = e.holdWeight;
         e.holdWeight = e.hold >= 0 ? Math.min(1.0F, e.holdWeight + 0.25F) : Math.max(0.0F, e.holdWeight - 0.2F);
-        boolean busy = e.action >= 0 && clock - e.actionStart < LucciForm.ticks(e.action, awakened) || e.hold >= 0;
+        boolean extra = e.action >= 0 && LucciForm.extra(e.action);
+        boolean busy = e.action >= 0 && !extra && clock - e.actionStart < LucciForm.ticks(e.action, awakened) || e.hold >= 0
+            || e.transition >= 0;
         e.idle = e.speed < 0.01F && !busy ? e.idle + 1 : 0;
-        // the ribbon only round a leopard at rest: still (no step, no jump), no attack, no held move, not struck; its idle look round is rest
-        double dy = player.m_20186_() - player.f_19791_;
-        boolean acting = e.action >= 0 && e.action != LucciForm.LOOK_AROUND && clock - e.actionStart < LucciForm.ticks(e.action, awakened)
-            || e.hold >= 0 || player.f_20916_ > 0;
-        e.still = e.speed < 0.01F && Math.abs(dy) < 0.01 && !acting ? e.still + 1 : 0;
-        e.ribbonO = e.ribbon;
-        e.ribbon = LucciForm.ribbon(e.ribbon, LucciForm.ribbonDue(e.phase, e.still));
         if (e.idle == 0) {
-            e.nextLook = 60;
-        } else if (e.idle >= e.nextLook && !busy && (e.phase == LucciForm.HYBRID || e.phase == LucciForm.AWAKENED)) {
-            e.action = LucciForm.LOOK_AROUND;
+            e.nextLook = FIRST_EXTRA;
+            if (extra && e.speed >= 0.01F) {
+                e.action = -1; // a step cuts an idle one-shot short
+            }
+        } else if (e.idle >= e.nextLook && (e.phase == LucciForm.HYBRID || e.phase == LucciForm.AWAKENED)) {
+            int[] pool = awakened ? LucciForm.AWAKENED_EXTRAS : LucciForm.HYBRID_EXTRAS;
+            int pick = pool[Math.floorMod(player.m_19879_() * 31 + e.extras * 7 + e.extras / pool.length, pool.length)];
+            e.extras++;
+            e.action = pick;
             e.actionStart = clock;
-            e.nextLook = e.idle + 300;
+            e.nextLook = e.idle + LucciForm.ticks(pick, awakened) + EXTRA_GAP + Math.floorMod(player.m_19879_() * 97 + e.extras * 53, EXTRA_SPREAD);
         }
         if (player.f_20916_ > 0 && e.hurtWas == 0 && !busy && (e.phase == LucciForm.HYBRID || e.phase == LucciForm.AWAKENED)) {
             e.action = LucciForm.HIT_RECOIL;
             e.actionStart = clock;
         }
         e.hurtWas = player.f_20916_;
+    }
+
+    /**
+     * The awakened form's gallop a tick on: begun through run_start once it goes fast enough (from the upright stance, never a
+     * crossfade with it), and, once it slows, run on in place to its cycle's boundary before run_stop takes it back up (motion).
+     */
+    static void gallop(Entry e) {
+        if (e.phase != LucciForm.AWAKENED) {
+            e.galloping = false;
+            e.stopping = false;
+            e.transition = -1;
+            return;
+        }
+        boolean acting = e.action >= 0 && !LucciForm.extra(e.action) && clock - e.actionStart < LucciForm.ticks(e.action, true);
+        if (!e.galloping) {
+            if (e.speed >= LucciForm.GALLOP_ON && e.transition != LucciForm.RUN_STOP && !acting) {
+                e.galloping = true;
+                e.stopping = false;
+                e.transition = LucciForm.RUN_START;
+                e.transitionStart = clock;
+                if (e.action >= 0 && LucciForm.extra(e.action)) {
+                    e.action = -1;
+                }
+            }
+        } else {
+            e.stopping = e.speed < LucciForm.GALLOP_OFF && e.transition != LucciForm.RUN_START;
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------ the forms drawn
@@ -575,7 +642,6 @@ public final class LucciFx {
         }
         DragonPose pose = e.poses[which];
         boolean awakened = which == LucciForm.MODEL_AWAKENED;
-        float ribbon = 0.0F;
         if (which == LucciForm.MODEL_AWAKEN) {
             pose.rest();
             DragonModel.Clip clip = m.clips.get("awaken");
@@ -586,7 +652,13 @@ public final class LucciFx {
         } else {
             LucciForm.Motion mo = NOW;
             float speed = e.speed;
-            LucciForm.gait(speed, mo.gaits);
+            if (awakened) {
+                LucciForm.awakenedGait(speed, e.galloping, mo.gaits);
+            } else {
+                LucciForm.gait(speed, mo.gaits);
+            }
+            mo.transition = awakened && e.transition >= 0 ? e.transition : -1;
+            mo.transitionTicks = clock - e.transitionStart + partial;
             mo.cycle = e.cycleO + (e.cycle - e.cycleO) * partial;
             if (mo.cycle < 0.0F) {
                 mo.cycle += 1.0F;
@@ -610,8 +682,6 @@ public final class LucciFx {
             mo.holdWeight = hw;
             mo.look = player.f_19860_ + (player.m_146909_() - player.f_19860_) * partial;
             mo.turn = 0.0F;
-            ribbon = awakened ? e.ribbonO + (e.ribbon - e.ribbonO) * partial : 0.0F;
-            mo.ribbon = ribbon;
             LucciForm.pose(m, pose, mo, (clock + partial) / 20.0F + (player.m_19879_() % 7) * 0.4F);
         }
         double x = player.f_19790_ + (player.m_20185_() - player.f_19790_) * partial;
@@ -628,29 +698,16 @@ public final class LucciFx {
         VertexConsumer body = buffers.m_6299_(RenderType.m_110458_(ATLAS));
         for (int i = 0; i < m.parts.length; i++) {
             DragonModel.Part part = m.parts[i];
-            if (part.name.startsWith("ribbon:")) {
-                continue;
-            }
-            pose.skin(part, e.pos[which][i], e.nrm[which][i]);
+            pose.skin(part, e.pos[which][i], e.nrm[which][i]); // the ribbon's links with the rest: one body, one texture
             emit(body, part, e.pos[which][i], e.nrm[which][i], mat, nm, part.kind == DragonModel.GLOW ? 0xF000F0 : light, overlay, 1.0F, 1.0F,
                 1.0F, 1.0F);
         }
         buffers.m_109912_(RenderType.m_110458_(ATLAS));
         e.frontCount = 0;
-        if (ribbon > 0.001F) {
-            // the ribbon is fire: it flares up along its whole shape out of nowhere and takes form inside the flames, burning on after
-            float[][] reveal = LucciForm.ribbonReveal(m);
-            e.frontPower = ribbon < 0.999F ? Math.min(1.0F, ribbon * 4.0F) : 0.75F;
-            VertexConsumer rib = buffers.m_6299_(RenderType.m_110458_(RIBBON));
-            for (int i = 0; i < m.parts.length; i++) {
-                DragonModel.Part part = m.parts[i];
-                if (part.name.startsWith("ribbon:")) {
-                    pose.skin(part, e.pos[which][i], e.nrm[which][i]);
-                    emitUpTo(rib, part, e.pos[which][i], e.nrm[which][i], mat, nm, light, overlay, reveal[i], ribbon);
-                }
-            }
+        if (awakened) {
+            // black fire burning along the whole ribbon, as on the mane
+            e.frontPower = 0.75F;
             front(e, m, e.pos[which]);
-            buffers.m_109912_(RenderType.m_110458_(RIBBON));
         }
         mane(e, m, pose, which, t);
         if (awakened) {
@@ -676,7 +733,7 @@ public final class LucciFx {
         if (power <= 0.02F || e.lastPlace == null) {
             return;
         }
-        String prefix = which == LucciForm.MODEL_AWAKEN ? "aw_" : "";
+        String prefix = which == LucciForm.MODEL_AWAKEN ? "a_" : "";
         float[] o = new float[3];
         for (String name : MANE) {
             int b = m.bone(prefix + name);
@@ -692,35 +749,6 @@ public final class LucciFx {
         }
     }
 
-    /** A part's quads that have manifested ({@code reveal} at or under {@code upTo}), drawn as {@link #emit} draws them all. */
-    static void emitUpTo(VertexConsumer out, DragonModel.Part part, float[] pos, float[] nrm, float[] m, float[] n, int light, int overlay,
-                         float[] reveal, float upTo) {
-        if (reveal == null || upTo >= 0.999F) {
-            emit(out, part, pos, nrm, m, n, light, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
-            return;
-        }
-        int[] q = part.quads;
-        float[] uv = part.uv;
-        for (int i = 0; i + 3 < q.length; i += 4) {
-            if (reveal[i / 4] > upTo) {
-                continue;
-            }
-            for (int c = 0; c < 4; c++) {
-                int k = q[i + c];
-                float x = pos[k * 3];
-                float y = pos[k * 3 + 1];
-                float z = pos[k * 3 + 2];
-                float nx = nrm == null ? 0.0F : nrm[k * 3];
-                float ny = nrm == null ? 1.0F : nrm[k * 3 + 1];
-                float nz = nrm == null ? 0.0F : nrm[k * 3 + 2];
-                out.m_5954_(m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7], m[8] * x + m[9] * y + m[10] * z
-                    + m[11], 1.0F, 1.0F, 1.0F, 1.0F, uv[k * 2], uv[k * 2 + 1], overlay, light, n[0] * nx + n[1] * ny + n[2] * nz, n[3] * nx
-                    + n[4] * ny + n[5] * nz, n[6] * nx + n[7] * ny + n[8] * nz);
-            }
-        }
-    }
-
-    /** Points spread along the ribbon (a few of each part's quads' middles, world) for the black fire burning along it. */
     /** The ribbon's burning points this frame (LucciForm.ribbonFire: spread over its whole length), from its parts as just skinned. */
     static void front(Entry e, DragonModel m, float[][] pos) {
         if (e.lastPlace == null) {
@@ -844,7 +872,7 @@ public final class LucciFx {
             float[] mat = mul(v, place);
             float[] nm = {0, 0, 0, 0, 1, 0, 0, 0, 0};
             for (int i = 0; i < g.model().parts.length; i++) {
-                if (g.pos()[i] != null && !g.model().parts[i].name.startsWith("ribbon:")) {
+                if (g.pos()[i] != null) {
                     emit(out, g.model().parts[i], g.pos()[i], null, mat, nm, 0xF000F0, 0, 0.12F, 0.06F, 0.2F, alpha);
                 }
             }
@@ -992,7 +1020,7 @@ public final class LucciFx {
                     clock - p.born() + partial, p.seed());
             }
         }
-        // the black fire on the awakened mane, and at the ribbon's edge as it burns into being (Diable Jambe's fire, in black)
+        // the black fire on the awakened mane and along its ribbon (Diable Jambe's fire, in black)
         for (Map.Entry<Integer, Entry> en : ENTRIES.entrySet()) {
             Entry e = en.getValue();
             if (e.manePower > 0.02F && e.maneCount > 0) {

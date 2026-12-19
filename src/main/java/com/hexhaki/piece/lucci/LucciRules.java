@@ -146,13 +146,16 @@ public final class LucciRules {
 
     // ------------------------------------------------------------------------------------------------------ the forms' bodies
 
-    /** The hybrid's hitbox and eyes, and the awakened form's (its flames above the crown are not body). */
+    /**
+     * The hybrid's hitbox and eyes, and the awakened form's (its flames above the crown and its ribbon are not body; its rig 1.21 times
+     * the hybrid's: as it stands its body tops out at 3.9 blocks and its head is 3.3 up).
+     */
     public static final float HYBRID_WIDTH = 1.0F;
     public static final float HYBRID_HEIGHT = 3.1F;
     public static final float HYBRID_EYE = 2.85F;
-    public static final float AWAKENED_WIDTH = 1.1F;
-    public static final float AWAKENED_HEIGHT = 3.45F;
-    public static final float AWAKENED_EYE = 3.1F;
+    public static final float AWAKENED_WIDTH = 1.3F;
+    public static final float AWAKENED_HEIGHT = 3.9F;
+    public static final float AWAKENED_EYE = 3.5F;
     /** The forms' longer stride (Forge's step height addition). */
     public static final double STEP = 0.4;
 

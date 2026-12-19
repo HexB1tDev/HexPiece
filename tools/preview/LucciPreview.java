@@ -29,17 +29,17 @@ import javax.imageio.ImageIO;
 /**
  * The Neko Neko no Mi's forms and moves off-game, to judge them: the game's own model files (tools/lucci_bake.py's), posed by the
  * game's own {@link LucciForm#pose}, placed as client/lucci/LucciFx places them (facing +z, {@link LucciForm#SCALE}), rasterised as
- * DragonPreview draws an entity, the moves' art (lucci/LucciArt, the black flame ribbon lucci/LucciRibbon) blended over it as FxPreview
- * blends quads. A ground with a block grid and a player-sized figure give the scale.
+ * DragonPreview draws an entity (the awakened form's black flame ribbon with it, one body), the moves' art (lucci/LucciArt) blended over
+ * it as FxPreview blends quads. A ground with a block grid and a player-sized figure give the scale.
  *
- * <p>java LucciPreview BAKE_DIR OUT.png [--size=WxH] shot ...; a shot {@code model:clip:seconds:camYaw:camPitch:dist[:ribbon]} (model
- * hybrid, awakened or awaken; clip a LucciForm clip name, "walk" and "run" played as the gait) then {@code |art:args} for a move's art
+ * <p>java LucciPreview BAKE_DIR OUT.png [--size=WxH] shot ...; a shot {@code model:clip:seconds:camYaw:camPitch:dist[:unused[:targetY[:targetZ]]]}
+ * (model hybrid, awakened or awaken; clip a LucciForm clip name, "walk" and "run" played as the gait, the transformation's "awaken" or
+ * "awaken_full") then {@code |art:args} for a move's art
  * (LucciShots). {@code --beats=model:clip:bone,bone}: each bone's place every tick of the clip (blocks, the form facing +z).
  */
 public final class LucciPreview {
     static final Map<String, DragonModel> MODELS = new HashMap<>();
     static BufferedImage atlas;
-    static BufferedImage swatch;
     /** The form's last pose, placed (for the art: LucciShots reads its bones). */
     static DragonPose lastPose;
     static DragonModel lastModel;
@@ -53,7 +53,6 @@ public final class LucciPreview {
             }
         }
         atlas = ImageIO.read(new File(dir + "/assets/hexhaki/textures/piece/lucci/atlas.png"));
-        swatch = ImageIO.read(new File(dir + "/assets/hexhaki/textures/piece/lucci/ribbon.png"));
         List<String> shots = new ArrayList<>();
         for (int i = 2; i < args.length; i++) {
             if (args[i].equals("--bare")) {
@@ -81,13 +80,13 @@ public final class LucciPreview {
         ImageIO.write(sheet, "png", new File(args[1]));
     }
 
-    /** The pose of {@code model} in {@code clip} at {@code seconds} (the ribbon out by {@code ribbon}). */
-    static DragonPose posed(String model, String clip, float seconds, float ribbon) {
+    /** The pose of {@code model} in {@code clip} at {@code seconds}. */
+    static DragonPose posed(String model, String clip, float seconds) {
         DragonModel m = MODELS.get(model);
         DragonPose pose = new DragonPose(m);
         if (model.equals("awaken")) {
             pose.rest();
-            pose.clip(m.clips.get("awaken"), seconds, false, 1.0F);
+            pose.clip(m.clips.get(clip.startsWith("awaken") ? clip : "awaken"), seconds, false, 1.0F);
             pose.solve();
             return pose;
         }
@@ -106,7 +105,6 @@ public final class LucciPreview {
             mo.actionTicks = seconds * 20.0F;
             mo.actionWeight = 1.0F;
         }
-        mo.ribbon = ribbon;
         LucciForm.pose(m, pose, mo, id == LucciForm.IDLE ? seconds : 0.0F);
         return pose;
     }
@@ -126,9 +124,8 @@ public final class LucciPreview {
         double yaw = Math.toRadians(Double.parseDouble(p[3]));
         double pitch = Math.toRadians(Double.parseDouble(p[4]));
         double dist = Double.parseDouble(p[5]);
-        float ribbon = p.length > 6 ? Float.parseFloat(p[6]) : 0.0F;
         lastGrow = 1.0F;
-        DragonPose pose = posed(model, p[1], seconds, ribbon);
+        DragonPose pose = posed(model, p[1], seconds);
         lastPose = pose;
         lastModel = m;
         double[] target = {0, p.length > 7 ? Double.parseDouble(p[7]) : 1.6, p.length > 8 ? Double.parseDouble(p[8]) : 0};
@@ -152,39 +149,6 @@ public final class LucciPreview {
             float[] pos = new float[part.vertices() * 3];
             float[] nrm = new float[part.vertices() * 3];
             pose.skin(part, pos, nrm);
-            boolean rib = part.name.startsWith("ribbon:");
-            if (rib && ribbon <= 0.001F) {
-                continue;
-            }
-            if (rib && ribbon < 0.999F) {
-                // the ribbon burning into being: only its quads at or under the presence (client/lucci/LucciFx.emitUpTo)
-                float[] reveal = LucciForm.ribbonReveal(m)[i];
-                java.util.List<Integer> kept = new java.util.ArrayList<>();
-                for (int q = 0; q + 3 < part.quads.length; q += 4) {
-                    if (reveal == null || reveal[q / 4] <= ribbon) {
-                        for (int c = 0; c < 4; c++) {
-                            kept.add(part.quads[q + c]);
-                        }
-                    }
-                }
-                int[] was = part.quads;
-                int[] now = kept.stream().mapToInt(Integer::intValue).toArray();
-                m.replace(i, part.pos, part.uv, part.nrm, part.bone, part.weight, now);
-                DragonModel.Part cut = m.parts[i];
-                pose.skin(cut, pos, nrm);
-                for (int v = 0; v < cut.vertices(); v++) {
-                    double[] q = place(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]);
-                    pos[v * 3] = (float) q[0];
-                    pos[v * 3 + 1] = (float) q[1];
-                    pos[v * 3 + 2] = (float) q[2];
-                    nrm[v * 3] = -nrm[v * 3];
-                    nrm[v * 3 + 2] = -nrm[v * 3 + 2];
-                }
-                DragonPreview.texture = swatch;
-                r.mesh(cut, pos, nrm);
-                m.replace(i, part.pos, part.uv, part.nrm, part.bone, part.weight, was);
-                continue;
-            }
             for (int v = 0; v < part.vertices(); v++) {
                 double[] q = place(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]);
                 pos[v * 3] = (float) q[0];
@@ -193,7 +157,7 @@ public final class LucciPreview {
                 nrm[v * 3] = -nrm[v * 3];
                 nrm[v * 3 + 2] = -nrm[v * 3 + 2];
             }
-            DragonPreview.texture = rib ? swatch : atlas;
+            DragonPreview.texture = atlas;
             r.mesh(part, pos, nrm);
         }
         int quads = 0;
@@ -247,7 +211,7 @@ public final class LucciPreview {
         float length = m.clips.containsKey(a[1]) ? m.clips.get(a[1]).seconds() : 1.0F;
         String[] bones = a[2].split(",");
         for (int t = 0; t <= Math.ceil(length * 20); t++) {
-            lastPose = posed(model, a[1], t / 20.0F, 0.0F);
+            lastPose = posed(model, a[1], t / 20.0F);
             StringBuilder line = new StringBuilder(String.format("%2d", t));
             for (String b : bones) {
                 double[] o = bone(b);

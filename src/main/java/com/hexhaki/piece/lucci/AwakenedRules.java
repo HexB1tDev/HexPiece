@@ -35,8 +35,11 @@ public final class AwakenedRules {
 
     // ------------------------------------------------------------------------------------------------------ M1: Six Styles
 
-    /** The chain's five clips (LucciForm.M1_1 on) land at these ticks of each and end at these. */
-    public static final int[] SIX_AT = {4, 5, 5, 6, 7};
+    /**
+     * The chain's five clips (LucciForm.M1_1 on) land at these ticks of each (the striking hand at its furthest out, read off the clips)
+     * and end at these.
+     */
+    public static final int[] SIX_AT = {4, 4, 5, 5, 7};
     public static final int[] SIX_END = {9, 9, 10, 11, 14};
     /** A click this long after a blow's end still carries the chain on; later, it begins again. */
     public static final int SIX_WINDOW = 10;

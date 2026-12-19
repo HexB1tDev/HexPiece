@@ -33,8 +33,9 @@ import java.util.Map;
 /**
  * The Neko Neko no Mi, Model: Leopard (Rob Lucci's): the move list's numbers, its kit and names, the forms' changes and bodies, the
  * baked models and their clips' moments (read from the jar just built, as the game reads them), the human's player clips and
- * first-person hands, the blades' and the shockwave's geometry, HexB1tDev's ribbon always on the awakened form, the awakened form's own
- * kit (its chain, holds, cutscene beats and the ultimate's path), and its effects finite and within the draw budget.
+ * first-person hands, the blades' and the shockwave's geometry, HexB1tDev's ribbon always on the awakened form, its gallop's transitions
+ * and the idle's one-shots, the awakened form's own kit (its chain, holds, cutscene beats and the ultimate's path), and its effects
+ * finite and within the draw budget.
  */
 public final class LucciTests {
     static final Path SRC = Path.of("src/main/java/com/hexhaki/piece/");
@@ -52,6 +53,7 @@ public final class LucciTests {
         hands();
         geometry();
         ribbon();
+        gallop();
         awakened();
         effects();
         wiring();
@@ -209,6 +211,12 @@ public final class LucciTests {
         }
         float tall = height(hybrid) * LucciForm.SCALE;
         Check.that(Math.abs(tall - LucciRules.HYBRID_HEIGHT) < 0.45, "the hybrid's hitbox as tall as it stands: " + tall);
+        DragonPose still = new DragonPose(awakened);
+        LucciForm.pose(awakened, still, new LucciForm.Motion(), 0.0F);
+        float[] head = new float[3];
+        still.origin(awakened.bone("head"), head);
+        Check.that(Math.abs(head[1] * LucciForm.SCALE + 0.15F - LucciRules.AWAKENED_EYE) < 0.3F && LucciRules.AWAKENED_EYE + 0.3F
+            < LucciRules.AWAKENED_HEIGHT, "the awakened form's eyes by its head, its hitbox over them: " + head[1] * LucciForm.SCALE);
         Check.that(LucciRules.HYBRID_EYE < LucciRules.HYBRID_HEIGHT && LucciRules.AWAKENED_EYE < LucciRules.AWAKENED_HEIGHT, "eyes inside");
     }
 
@@ -334,8 +342,9 @@ public final class LucciTests {
     }
 
     /**
-     * HexB1tDev's black flame ribbon (modelled with the awakened form, looping from the back of the head round over it and down the
-     * shoulder): always part of the awakened form, never an idle extra, and no ring of flame laid round the head in its place.
+     * HexB1tDev's black flame ribbon, part of the awakened rig (two chains of links under RIBBON_FIT_ROOT): always there, posed by every
+     * one of the awakened form's clips (Heaven's Demise's included: its hiding of the ribbon dropped, the idle's sway laid over it), drawn
+     * with the body in one pass and one texture, black fire burning along its whole length, and no ring of flame round the head.
      */
     static void ribbon() throws Exception {
         DragonModel m = read("awakened");
@@ -343,36 +352,28 @@ public final class LucciTests {
         for (DragonModel.Part part : m.parts) {
             parts += part.name.startsWith("ribbon:") ? 1 : 0;
         }
-        Check.that(parts >= 20, "the awakened form carries its ribbon: " + parts + " parts");
-        float r = 0.0F;
-        for (int t = 0; t < (int) LucciForm.RIBBON_GROW + 2; t++) {
-            r = LucciForm.ribbon(r, true);
-        }
-        Check.that(r == 1.0F && LucciForm.RIBBON_GROW >= 20.0F, "the ribbon takes form out of black fire over a second and more, then whole");
-        // the ribbon is fire, never cloth unrolled or a model scaled: its pieces take form in no order along it, every one of them by the end
-        float[][] reveal = LucciForm.ribbonReveal(m);
-        int pieces = 0;
-        int early = 0;
-        for (int i = 0; i < m.parts.length; i++) {
-            if (m.parts[i].name.startsWith("ribbon:")) {
-                Check.that(reveal[i] != null && reveal[i].length == m.parts[i].quads.length / 4, "every ribbon quad has its moment");
-                for (float v : reveal[i]) {
-                    Check.that(v > 0.0F && v < 1.0F, "each takes form before the ribbon is whole");
-                    pieces++;
-                    early += v < 0.3F ? 1 : 0;
-                }
+        Check.that(parts >= 40, "the awakened form carries its ribbon's links: " + parts + " parts");
+        Check.that(LucciTests.class.getResourceAsStream("/assets/hexhaki/textures/piece/lucci/ribbon.png") == null,
+            "no texture of its own: the ribbon wears the form's atlas");
+        // in every clip, at every quarter of it, the ribbon is there at its full size (never scaled away)
+        float rest = ribbonSpan(m, -1, 0.0F);
+        Check.that(rest > 3.0F, "the ribbon's span at rest: " + rest);
+        for (String name : m.clips.keySet()) {
+            int clip = java.util.Arrays.asList(LucciForm.CLIPS).indexOf(name);
+            float seconds = m.clips.get(name).seconds();
+            for (int q = 0; q <= 4; q++) {
+                float span = ribbonSpan(m, clip, seconds * 20.0F * q / 4.0F);
+                Check.that(span > rest * 0.6F, "the ribbon is there in " + name + " at " + q + "/4: " + span + " of " + rest);
             }
         }
-        Check.that(early > pieces / 6 && early < pieces / 2, "pieces all over the ribbon flare up early, not from one end: " + early + " of " + pieces);
-        // the ribbon only round a leopard at rest: after more than five seconds still, never right after an attack, gone when it moves
-        Check.that(!LucciForm.ribbonDue(LucciForm.AWAKENED, 0) && !LucciForm.ribbonDue(LucciForm.AWAKENED, 100)
-            && LucciForm.ribbonDue(LucciForm.AWAKENED, 101) && !LucciForm.ribbonDue(LucciForm.HYBRID, 500),
-            "the ribbon is due only after five seconds at rest in the awakened form");
-        String restFx = Files.readString(SRC.resolve("client/lucci/LucciFx.java"));
-        Check.that(restFx.contains("e.ribbon = LucciForm.ribbon(e.ribbon, LucciForm.ribbonDue(e.phase, e.still));")
-            && restFx.contains("e.still = e.speed < 0.01F && Math.abs(dy) < 0.01 && !acting ? e.still + 1 : 0;")
-            && restFx.contains("e.action != LucciForm.LOOK_AROUND"), "its clock: still, no attack, no held move, not struck (the idle look round is rest)");
-        // its fire burns along the whole ribbon: points spread over every piece, not gathered on the first ones
+        String form = Files.readString(SRC.resolve("lucci/LucciForm.java"));
+        String fx = Files.readString(SRC.resolve("client/lucci/LucciFx.java"));
+        Check.that(!form.contains("ribbonDue") && !form.contains("RIBBON_STILL") && !fx.contains("ribbonDue") && !fx.contains("emitUpTo")
+            && !fx.contains("lucci/ribbon.png"), "never hidden, never grown in, never drawn as a copy of its own");
+        Check.that(fx.contains("pose.skin(part, e.pos[which][i], e.nrm[which][i]); // the ribbon's links with the rest")
+            && !fx.contains("if (part.name.startsWith(\"ribbon:\")) {\n                continue;"), "drawn with the body, every frame");
+        Check.that(fx.contains("if (awakened) {\n            // black fire burning along the whole ribbon"), "its fire burns whenever the form is out");
+        // its fire burns along the whole ribbon: points spread over every link, not gathered on the first ones
         int[] fire = LucciForm.ribbonFire(m);
         java.util.Set<Integer> burning = new java.util.HashSet<>();
         for (int s = 0; s + 1 < fire.length; s += 2) {
@@ -381,29 +382,17 @@ public final class LucciTests {
             burning.add(fire[s]);
         }
         Check.that(fire.length / 2 == LucciForm.RIBBON_FIRE_POINTS && burning.size() >= Math.min(parts, LucciForm.RIBBON_FIRE_POINTS) * 3 / 4,
-            "the ribbon burns along its whole length: " + burning.size() + " of " + parts + " pieces alight");
-        String forms = Files.readString(SRC.resolve("lucci/LucciForm.java"));
-        Check.that(!forms.contains("pose.s[armature"), "the ribbon is never scaled in");
+            "the ribbon burns along its whole length: " + burning.size() + " of " + parts + " links alight");
         for (int phase : new int[] {LucciForm.SHIFT, LucciForm.REVERT_HYBRID, LucciForm.REVERT_AWAKENED}) {
             for (float t = 0.0F; t <= 12.0F; t += 0.25F) {
                 float g = LucciForm.grow(phase, t);
                 Check.that(g == 0.0F || g == 1.0F, "a form never swells or shrinks: it is swapped at once inside the smoke");
             }
         }
-        for (int t = 0; t < 12; t++) {
-            r = LucciForm.ribbon(r, false);
-        }
-        Check.that(r == 0.0F, "and gone with it");
         String art = Files.readString(SRC.resolve("lucci/LucciArt.java"));
-        String form = Files.readString(SRC.resolve("lucci/LucciForm.java"));
-        String fx = Files.readString(SRC.resolve("client/lucci/LucciFx.java"));
         Check.that(!art.contains("static void halo(") && !form.contains("HALO_") && !fx.contains("halo"), "no ring of flame round the head");
-        Check.that(fx.contains("LucciForm.ribbon(e.ribbon, LucciForm.ribbonDue(e.phase, e.still))"),
-            "the ribbon follows the awakened form alone, and only at rest");
         DragonPose pose = new DragonPose(m);
-        LucciForm.Motion mo = new LucciForm.Motion();
-        mo.ribbon = 1.0F;
-        LucciForm.pose(m, pose, mo, 0.5F);
+        LucciForm.pose(m, pose, new LucciForm.Motion(), 0.5F);
         float top = -1.0E9F;
         float[] o = new float[3];
         pose.origin(m.bone("head"), o);
@@ -418,6 +407,112 @@ public final class LucciTests {
             }
         }
         Check.that(top > head, "the ribbon loops up over the head: " + top + " over " + head);
+        // the transformation carries the awakened body's ribbon too, and its mane's bones by the names the fire looks for
+        DragonModel awaken = read("awaken");
+        int links = 0;
+        for (DragonModel.Part part : awaken.parts) {
+            links += part.name.startsWith("ribbon:") ? 1 : 0;
+        }
+        Check.that(links >= 40 && awaken.bone("a_swept_mane") >= 0 && awaken.bone("a_nape_flame") >= 0 && fx.contains("? \"a_\" : \"\""),
+            "the awakening reveals the ribbon with the body, the mane's fire on its own bones: " + links);
+    }
+
+    /** How far the awakened form's ribbon spans (model units, the largest side of its box) {@code ticks} into {@code clip} (-1 at rest). */
+    static float ribbonSpan(DragonModel m, int clip, float ticks) {
+        DragonPose pose = new DragonPose(m);
+        LucciForm.Motion mo = new LucciForm.Motion();
+        if (clip >= 0) {
+            mo.action = clip;
+            mo.actionTicks = Math.max(0.0F, ticks - 0.01F);
+            mo.actionWeight = 1.0F;
+        }
+        LucciForm.pose(m, pose, mo, 0.0F);
+        float[] lo = {1.0E9F, 1.0E9F, 1.0E9F};
+        float[] hi = {-1.0E9F, -1.0E9F, -1.0E9F};
+        for (DragonModel.Part part : m.parts) {
+            if (part.name.startsWith("ribbon:")) {
+                float[] pos = new float[part.vertices() * 3];
+                pose.skin(part, pos, new float[part.vertices() * 3]);
+                for (int v = 0; v < pos.length; v++) {
+                    lo[v % 3] = Math.min(lo[v % 3], pos[v]);
+                    hi[v % 3] = Math.max(hi[v % 3], pos[v]);
+                }
+            }
+        }
+        return Math.max(hi[0] - lo[0], Math.max(hi[1] - lo[1], hi[2] - lo[2]));
+    }
+
+    /**
+     * The awakened form's gallop: never under the upright gaits, begun and ended through its own transitions, each meeting the run's
+     * cycle where it joins it (the clips' ends match), its guard lowered by its own clip; the idle's one-shots, each in both forms' kits.
+     */
+    static void gallop() throws Exception {
+        DragonModel m = read("awakened");
+        float[] g = new float[3];
+        LucciForm.awakenedGait(0.3F, false, g);
+        Check.that(g[2] == 0.0F && g[1] == 1.0F, "not galloping: the upright walk, never the run under it");
+        LucciForm.awakenedGait(0.0F, true, g);
+        Check.that(g[2] == 1.0F && g[0] == 0.0F && g[1] == 0.0F, "galloping: the run whole, even slowing to its stop");
+        Check.that(LucciForm.GALLOP_OFF < LucciForm.GALLOP_ON, "a gap between starting and stopping, so it never flickers");
+        Check.that(LucciForm.actionWeight(LucciForm.M1_1 + 3, 0.0F, true) == 1.0F && LucciForm.actionWeight(LucciForm.M1_1 + 3, 0.0F, false) < 1.0F,
+            "the awakened form's clips cut to their first pose");
+        String[] joints = {"hips", "torso", "head", "hand_r", "hand_l", "foot_r", "foot_l", "tail_3"};
+        Check.that(close(m, LucciForm.RUN_START, LucciForm.ticks(LucciForm.RUN_START, true), LucciForm.RUN, 0.0F, joints),
+            "run_start ends where the gallop's cycle begins");
+        Check.that(close(m, LucciForm.RUN, LucciForm.ticks(LucciForm.RUN, true), LucciForm.RUN_STOP, 0.0F, joints),
+            "the gallop's cycle ends where run_stop begins");
+        Check.that(close(m, LucciForm.RUN_STOP, LucciForm.ticks(LucciForm.RUN_STOP, true), LucciForm.IDLE, 0.0F, joints),
+            "run_stop ends in the idle's stance");
+        Check.that(close(m, LucciForm.GUARD_IDLE, 0.0F, LucciForm.LOWER_GUARD, 0.0F, joints), "the guard is lowered from where it is held");
+        String fx = Files.readString(SRC.resolve("client/lucci/LucciFx.java"));
+        Check.that(fx.contains("e.transition = LucciForm.RUN_STOP;") && fx.contains("e.transition = LucciForm.RUN_START;")
+            && fx.contains("e.action = LucciForm.LOWER_GUARD;"), "the client plays them");
+        DragonModel hybrid = read("hybrid");
+        for (int c : LucciForm.HYBRID_EXTRAS) {
+            Check.that(hybrid.clips.containsKey(LucciForm.CLIPS[c]) && LucciForm.extra(c), "the hybrid's idle one-shot " + LucciForm.CLIPS[c]);
+        }
+        for (int c : LucciForm.AWAKENED_EXTRAS) {
+            Check.that(m.clips.containsKey(LucciForm.CLIPS[c]) && LucciForm.extra(c), "the awakened idle one-shot " + LucciForm.CLIPS[c]);
+        }
+        Check.that(!LucciForm.extra(LucciForm.HIT_RECOIL) && !LucciForm.extra(LucciForm.M1_1), "a move or a flinch is never an idle one-shot");
+    }
+
+    /** Whether {@code joints} stand within a tenth of a block of each other at the end of one clip and the start of the next. */
+    static boolean close(DragonModel m, int a, float at, int b, float bt, String[] joints) {
+        float s = LucciForm.SCALE;
+        for (String joint : joints) {
+            float[] p = clipAt(m, a, at, joint);
+            float[] q = clipAt(m, b, bt, joint);
+            double d = Math.sqrt((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]) + (p[2] - q[2]) * (p[2] - q[2])) * s;
+            if (d > 0.1) {
+                System.out.println("  " + LucciForm.CLIPS[a] + " to " + LucciForm.CLIPS[b] + ": " + joint + " " + d);
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** A bone's place (model units) {@code ticks} into {@code clip} as the game poses it (the gait clips on their cycle). */
+    static float[] clipAt(DragonModel m, int clip, float ticks, String bone) {
+        DragonPose pose = new DragonPose(m);
+        LucciForm.Motion mo = new LucciForm.Motion();
+        float seconds = Math.max(0.0F, ticks / 20.0F - 0.001F);
+        if (clip == LucciForm.RUN || clip == LucciForm.WALK) {
+            mo.gaits[0] = 0.0F;
+            mo.gaits[clip] = 1.0F;
+            mo.cycle = Math.min(0.9999F, seconds / m.clips.get(LucciForm.CLIPS[clip]).seconds());
+            LucciForm.pose(m, pose, mo, 0.0F);
+        } else if (clip == LucciForm.IDLE) {
+            LucciForm.pose(m, pose, mo, seconds);
+        } else {
+            mo.action = clip;
+            mo.actionTicks = Math.max(0.0F, ticks - 0.02F);
+            mo.actionWeight = 1.0F;
+            LucciForm.pose(m, pose, mo, 0.0F);
+        }
+        float[] o = new float[3];
+        pose.origin(m.bone(bone), o);
+        return o;
     }
 
     /** A bone's place (model units) {@code ticks} into {@code clip} of the awakened form. */

@@ -6,26 +6,29 @@
 # material and claims no rights to it.
 # NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 # See LICENSE, LEGAL.md and CREDITS.md.
-"""The Neko Neko no Mi, Model: Leopard: HexB1tDev's files (input/neko_v2/FULL_NEKO_FILES.zip, kept unaltered) packed for the game.
+"""The Neko Neko no Mi, Model: Leopard: HexB1tDev's files packed for the game.
 
-The pack holds Model_and_Animations.zip (the hybrid, the awakened and the transformation between them, Blockbench 4.10 Bedrock
-projects), Idle_Ribbon.bbmodel (the awakened form again, as a Blockbench 5 project, with the black flame ribbon added: 27 meshes
-skinned to an armature fitted to its torso, moved by every clip) and Logo/ (the fruit's icon). Out of it come the model files
-dragon/DragonModel reads, one atlas, the ribbon's swatch and the icon:
+The forms come from HexB1tDev's Leopard pack (input/neko_v5/HexPiece-Leopard-v71.zip, kept unaltered): three Blockbench 4.10 Bedrock
+projects sharing one embedded texture (Blockbench/Leopard-Hybrid, Leopard-Awakened and Leopard-Awakening: the hybrid, the awakened
+form and the transformation between them, the latter holding both bodies and the ignition's animated flames). The awakened form's
+black flame ribbon is part of its rig: two chains of cube links (ribbon_l_00 to 22, ribbon_r_00 to 22) under RIBBON_FIT_ROOT, moved
+by every one of its clips. Heaven's Demise is the cutscene HexB1tDev remade (input/neko_v4/Heavens-Demise-Scene.bbmodel): its clip
+played on the awakened rig and the scene's own groups (the foe's track, the strike streaks, the rings of light, the beam). The icon
+is the first pack's (input/neko_v2/FULL_NEKO_FILES.zip, Logo/). Out of them come the model files dragon/DragonModel reads, one atlas
+and the icon:
 
-    assets/hexhaki/lucci/hybrid.sry     the hybrid, its 15 clips and the clips authored here (AUTHORED)
-    assets/hexhaki/lucci/awakened.sry   the awakened form with its ribbon (parts named "ribbon:", kind RIBBON), its clips and AUTHORED
-    assets/hexhaki/lucci/awaken.sry     the transformation (its one clip, "awaken")
-    assets/hexhaki/textures/piece/lucci/atlas.png, ribbon.png
+    assets/hexhaki/lucci/hybrid.sry     the hybrid, its clips and the clips authored here (AUTHORED)
+    assets/hexhaki/lucci/awakened.sry   the awakened form, its ribbon's links as parts named "ribbon:", its clips and AUTHORED
+    assets/hexhaki/lucci/awaken.sry     the transformation (its clips "awaken", 2.4 s, and "awaken_full", 4.4 s)
+    assets/hexhaki/lucci/demise.sry     Heaven's Demise's scene groups alone (no shapes), its clip as "demise"
+    assets/hexhaki/textures/piece/lucci/atlas.png
     assets/hexhaki/textures/item/neko_neko_no_mi.png
 
 The models are drawn as Blockbench draws them (tools/azure_bake.py's math): every cube's corners turned about its pivot, every
 group's own rest rotation turning what it holds about its pivot (the cubes are kept in the unturned frame, so each bone binds at its
 pivot alone), the clips sampled at FPS frames a second and added to each bone's rest (a Blockbench 4 project's x and y the other way,
-a Blockbench 5 project's as stored: the two files of the awakened form agree this way). The ribbon's armature sits at its group's
-pivot; its bones and its meshes' vertices are kept relative to it; each vertex follows up to three of its bones by their weights and
-the armature with the rest. One unit of a file is one block at the project's own size (pixels / 16): the game scales the forms
-(lucci/LucciForm.SCALE).
+a Blockbench 5 project's as stored). One unit of a file is one block at the project's own size (pixels / 16): the game scales the
+forms (lucci/LucciForm.SCALE).
 
 Usage: python3 tools/lucci_bake.py OUT_DIR   (writes the files there, and prints each model's size and clips)
 """
@@ -45,14 +48,17 @@ import bbmodel_unpack  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PACK = os.path.join(ROOT, "input", "neko_v2", "FULL_NEKO_FILES.zip")
-AWAKENED_V3 = os.path.join(ROOT, "input", "neko_v3", "Awakened_Lucci_-_Heavens_Demise_Sky_Walk.bbmodel")
-# 6.3.5: HexB1tDev's remade Heaven's Demise, a scene of the same rig: the clip, the foe's track and the cutscene's effects as groups
+# 6.6.6: HexB1tDev's Leopard pack: the hybrid, the awakened form with its ribbon, the transformation, and their clips
+FORMS = os.path.join(ROOT, "input", "neko_v5", "HexPiece-Leopard-v71.zip")
+# HexB1tDev's remade Heaven's Demise, a scene of the awakened rig: the clip, the foe's track and the cutscene's effects as groups
 DEMISE_SCENE = os.path.join(ROOT, "input", "neko_v4", "Heavens-Demise-Scene.bbmodel")
 SCALE = 1.0 / 16.0
 FPS = 40.0
 EXTENT = 128.0
 CUTOUT = 1
-RIBBON = 3
+# the awakened form's ribbon: its fitting groups and its links (named ribbon_l_00 to 22 and ribbon_r_00 to 22)
+RIBBON_BONES = ("RIBBON_FIT_ROOT", "FIT_L", "FIT_R")
+RIBBON_LINKS = ("ribbon_l_", "ribbon_r_")
 
 MODELS = "assets/hexhaki/lucci/"
 TEXTURES = "assets/hexhaki/textures/piece/lucci/"
@@ -61,37 +67,23 @@ ICON = "assets/hexhaki/textures/item/neko_neko_no_mi.png"
 # ------------------------------------------------------------------------------------------------------------------ the pack
 
 
+def project(text):
+    """A Blockbench project from its text (a Blockbench 5 file may be stored compressed)."""
+    if text.startswith("<lz>"):
+        text = bbmodel_unpack.lzutf8_decompress(bbmodel_unpack.binary_string_decode(text[4:])).decode("utf-8")
+    return json.loads(text)
+
+
 def pack_files():
-    """{name: bytes or project} read from the pack: the three Bedrock projects, the ribbon's project and the icon."""
+    """{name: project or bytes}: the three forms' projects, Heaven's Demise's scene and the icon."""
     out = {}
+    with zipfile.ZipFile(FORMS) as z:
+        for key, name in (("hybrid", "Leopard-Hybrid"), ("awakened", "Leopard-Awakened"), ("awaken", "Leopard-Awakening")):
+            out[key] = project(z.read("Blockbench/" + name + ".bbmodel").decode("utf-8"))
     with zipfile.ZipFile(PACK) as z:
-        names = z.namelist()
-        inner = next(n for n in names if n.endswith("Model_and_Animations.zip"))
-        with zipfile.ZipFile(io.BytesIO(z.read(inner))) as m:
-            for n in m.namelist():
-                if n.endswith("Hybrid_Rapid_Barrages.bbmodel"):
-                    out["hybrid"] = json.loads(m.read(n).decode("utf-8"))
-                elif n.endswith("Awakened_Rapid_Barrages.bbmodel"):
-                    out["awakened_plain"] = json.loads(m.read(n).decode("utf-8"))
-                elif n.endswith("Transformation.bbmodel"):
-                    out["awaken"] = json.loads(m.read(n).decode("utf-8"))
-        ribbon = z.read(next(n for n in names if n.endswith("Idle_Ribbon.bbmodel"))).decode("utf-8")
-        if ribbon.startswith("<lz>"):
-            ribbon = bbmodel_unpack.lzutf8_decompress(bbmodel_unpack.binary_string_decode(ribbon[4:])).decode("utf-8")
-        out["awakened"] = json.loads(ribbon)
-        out["icon"] = z.read(next(n for n in names if n.lower().endswith(".png") and "logo" in n.lower()))
-    # 6.3.0: HexB1tDev's reworked awakened form (its ribbon fitted clear of the body) and the awakened moves' clips, Heaven's Demise
-    # included: the awakened model from here, its idle, gait and older clips from the Idle_Ribbon project above (the same rig)
-    with open(AWAKENED_V3, encoding="utf-8") as h:
-        text = h.read()
-    if text.startswith("<lz>"):
-        text = bbmodel_unpack.lzutf8_decompress(bbmodel_unpack.binary_string_decode(text[4:])).decode("utf-8")
-    out["awakened_v3"] = json.loads(text)
+        out["icon"] = z.read(next(n for n in z.namelist() if n.lower().endswith(".png") and "logo" in n.lower()))
     with open(DEMISE_SCENE, encoding="utf-8") as h:
-        text = h.read()
-    if text.startswith("<lz>"):
-        text = bbmodel_unpack.lzutf8_decompress(bbmodel_unpack.binary_string_decode(text[4:])).decode("utf-8")
-    out["demise"] = json.loads(text)
+        out["demise"] = project(h.read())
     return out
 
 
@@ -199,9 +191,10 @@ def loop(points):
     return (0, 1, 2, 3)
 
 
-def bake(project, clips_extra=None, rename=None, more=(), shapes=True):
-    """The .sry bytes (gzip) of a project, its atlas and its swatch (or None); {more}: other projects of the same rig whose clips are
-    taken too (bone by bone by name, each sampled with its own project's signs), where the project has no clip of that name."""
+def bake(project, clips_extra=None, rename=None, more=(), shapes=True, sway=None):
+    """The .sry bytes (gzip) of a project and its textures; {more}: other projects of the same rig whose clips are taken too (bone by
+    bone by name, each sampled with its own project's signs), where the project has no clip of that name. {sway}: the project's clip
+    whose ribbon motion is laid, looped, over every clip taken from {more} (their own ribbon channels dropped: the ribbon stays)."""
     bones = rig(project)
     by_uuid = {b["uuid"]: i for i, b in enumerate(bones)}
     textures = project["textures"]
@@ -248,7 +241,9 @@ def bake(project, clips_extra=None, rename=None, more=(), shapes=True):
                     verts.append(([(rr[a] + pivot[a]) * SCALE for a in range(3)], (u / tw, v / th), n, [(bi, 1.0)]))
                 quads.append((base, base + 1, base + 2, base + 3))
         if quads:
-            parts.append((b["name"], CUTOUT, verts, quads))
+            # the awakened form's black flame ribbon: its links, named so the game finds them (its fire burns along them)
+            ribbon = b["name"].startswith(("ribbon_", "a_ribbon_"))
+            parts.append((("ribbon:" if ribbon else "") + b["name"], CUTOUT, verts, quads))
         for mid in b["meshes"]:
             m = elements[mid]
             if m.get("visibility") is False or m.get("export") is False:
@@ -288,7 +283,7 @@ def bake(project, clips_extra=None, rename=None, more=(), shapes=True):
                     verts.append(([c * SCALE for c in vx[key]], (az.num(uv[0]) / tw, az.num(uv[1]) / th), n, ws))
                 quads.append((base, base + 1, base + 2, base + 3 if len(keys) == 4 else base + 2))
             if quads:
-                parts.append(("ribbon:" + m["name"], RIBBON, verts, quads))
+                parts.append((m["name"], CUTOUT, verts, quads))
 
     sx, sy = az.clip_signs(project)
     clips = []
@@ -299,22 +294,43 @@ def bake(project, clips_extra=None, rename=None, more=(), shapes=True):
         clips.append((name, sampled(animation, bones, by_uuid, rest_t, sx, sy)))
     have = {name for name, _ in clips}
     index = {b["name"]: i for i, b in enumerate(bones)}
+    ribbon = {i for i, b in enumerate(bones) if b["name"] in RIBBON_BONES or b["name"].startswith(RIBBON_LINKS)}
+    swaying = next((a for a in project.get("animations", []) if a["name"].split(".")[-1] == sway), None) if sway else None
     for other in more:
         osx, osy = az.clip_signs(other)
         by_name = {b["uuid"]: index[b["name"]] for b in rig(other) if b["name"] in index}
+        if swaying is not None:
+            by_name = {u: i for u, i in by_name.items() if i not in ribbon}
         for animation in other.get("animations", []):
             name = animation["name"].split(".")[-1]
             if name not in have:
                 have.add(name)
-                clips.append((name, sampled(animation, bones, by_name, rest_t, osx, osy)))
+                frames, channels = sampled(animation, bones, by_name, rest_t, osx, osy)
+                if swaying is not None:
+                    own = {u: i for u, i in by_uuid.items() if i in ribbon}
+                    channels += sampled(swaying, bones, own, rest_t, sx, sy, frames=frames, loop=True)[1]
+                clips.append((name, (frames, channels)))
+    under = None
     for name, keyed in (clips_extra or {}).items():
+        if name == "skid":
+            if under is None:
+                idle = next(a for a in project["animations"] if a["name"].split(".")[-1] == "idle")
+                under = sampled(idle, bones, by_uuid, rest_t, sx, sy)
+            keyed = planted(keyed, bones, rest_t, rest_q, under)
         clips.append((name, authored(keyed, bones, rest_t)))
     return write(bones, rest_t, rest_q, parts, clips), textures
 
 
-def sampled(animation, bones, by_uuid, rest_t, sx, sy):
+def sampled(animation, bones, by_uuid, rest_t, sx, sy, frames=None, loop=False):
+    """(frames, channels) of a clip sampled at FPS; {frames}, {loop}: that many frames, the clip played round and round over them."""
     length = az.num(animation.get("length", 0))
-    frames = max(2, int(round(length * FPS)) + 1)
+    if frames is None:
+        frames = max(2, int(round(length * FPS)) + 1)
+
+    def at(i):
+        t = i / FPS
+        return t % length if loop and length > 0 else t
+
     channels = []
     for uuid, animator in (animation.get("animators") or {}).items():
         bi = by_uuid.get(uuid)
@@ -331,17 +347,17 @@ def sampled(animation, bones, by_uuid, rest_t, sx, sy):
         if keys["rotation"]:
             values = []
             for i in range(frames):
-                a = az.sample(keys["rotation"], i / FPS)
+                a = az.sample(keys["rotation"], at(i))
                 values.append(az.euler_zyx(math.radians(r0[0] + sx * a[0]), math.radians(r0[1] + sy * a[1]), math.radians(r0[2] + a[2])))
             channels.append((bi, 0, values))
         if keys["position"]:
             values = []
             for i in range(frames):
-                a = az.sample(keys["position"], i / FPS)
+                a = az.sample(keys["position"], at(i))
                 values.append([rest_t[bi][0] + sx * a[0] * SCALE, rest_t[bi][1] + a[1] * SCALE, rest_t[bi][2] + a[2] * SCALE])
             channels.append((bi, 1, values))
         if keys["scale"]:
-            channels.append((bi, 2, [az.sample(keys["scale"], i / FPS, default=1.0) for i in range(frames)]))
+            channels.append((bi, 2, [az.sample(keys["scale"], at(i), default=1.0) for i in range(frames)]))
     return frames, channels
 
 
@@ -376,6 +392,55 @@ def authored(keyed, bones, rest_t, sx=-1.0, sy=-1.0):
                 values.append([rest_t[bi][0] + sx * a[0] * SCALE, rest_t[bi][1] + a[1] * SCALE, rest_t[bi][2] + a[2] * SCALE])
             channels.append((bi, 1, values))
     return frames, channels
+
+
+def soles(bones, rest_t, rest_q, layers, frame):
+    """The heights of the soles' bones (foot_r, foot_l: model units) with clips laid one over another as the game lays them (each
+    (frames, channels); a later one's channels over an earlier one's), {frame} into each (held at its end)."""
+    rot = list(rest_q)
+    pos = [list(t) for t in rest_t]
+    for frames, channels in layers:
+        f = min(frame, frames - 1)
+        for bi, kind, values in channels:
+            if kind == 0:
+                rot[bi] = values[f]
+            elif kind == 1:
+                pos[bi] = values[f]
+    wq, wt = [], []
+    for i, b in enumerate(bones):
+        if b["parent"] < 0:
+            wq.append(rot[i])
+            wt.append(list(pos[i]))
+        else:
+            p = b["parent"]
+            wq.append(az.qmul(wq[p], rot[i]))
+            d = az.qrot(wq[p], pos[i])
+            wt.append([wt[p][k] + d[k] for k in range(3)])
+    names = {b["name"]: i for i, b in enumerate(bones)}
+    return [wt[names[n]][1] for n in ("foot_r", "foot_l")]
+
+
+def planted(keyed, bones, rest_t, rest_q, under, step=0.05):
+    """{keyed}, a clip authored here that moves the legs, with its hips' height solved on the form's own rig so the soles stay where
+    they stand at rest (their mean), the idle's frames {under} beneath it as the game plays them: each {step} seconds, the hips lowered
+    by how far the feet would rise with the hips at rest height (a lowered hip carries the whole leg down with it)."""
+    hips = keyed["hips"]
+    flat = dict(keyed)
+    flat["hips"] = dict(hips)
+    flat["hips"]["position"] = [(t, [v[0], 0.0, v[2]]) for t, v in hips.get("position", [(0.0, [0.0, 0.0, 0.0])])]
+    frames, channels = authored(flat, bones, rest_t)
+    rest = soles(bones, rest_t, rest_q, [under], 0)
+    keys = []
+    for i in range(int(round(keyed["length"] / step)) + 1):
+        t = i * step
+        feet = soles(bones, rest_t, rest_q, [under, (frames, channels)], int(round(t * FPS)))
+        rise = (feet[0] - rest[0] + feet[1] - rest[1]) / 2.0
+        xz = smooth_sample([(k, v, "linear") for k, v in flat["hips"]["position"]], t)
+        keys.append((t, [xz[0], -rise / SCALE, xz[2]]))
+    out = dict(keyed)
+    out["hips"] = dict(hips)
+    out["hips"]["position"] = keys
+    return out
 
 
 def smooth_sample(keys, t):
@@ -456,14 +521,13 @@ def texture(project, index):
 # rotation: +x swings a hanging arm forward and up, +y turns to the model's left, +z rolls toward its right; positions in pixels).
 # The legs are keyed only where the move needs them.
 
-def skid(drop):
-    """A skid on a miss, its legs solved on the rig (two bones, the thigh and the shin, as long as the form's) so both soles stay on the
-    ground: leant back, the hips {drop} pixels down, the front leg braced out ahead (its foot 0.65 blocks forward), the back knee bent
-    (its foot 0.6 back), the arms thrown out for balance."""
+def skid():
+    """A skid on a miss: leant back, the front leg braced out ahead, the back knee bent, the arms thrown out for balance; the hips'
+    height is solved on each form's own rig as it is baked (planted) so both soles stay on the ground."""
     return {
         "length": 0.6,
         "hips": {"rotation": [(0.0, [-4, 0, 0]), (0.2, [-8, 0, 0]), (0.4, [-6, 0, 0]), (0.6, [0, 0, 0])],
-                 "position": [(0.0, [0, -drop * 0.55, 0]), (0.2, [0, -drop, 1]), (0.4, [0, -drop * 0.7, 0]), (0.6, [0, 0, 0])]},
+                 "position": [(0.0, [0, 0, 0]), (0.2, [0, 0, 1]), (0.4, [0, 0, 0]), (0.6, [0, 0, 0])]},
         "torso": {"rotation": [(0.0, [-4, 0, 0]), (0.2, [-10, 0, 0]), (0.6, [0, 0, 0])]},
         "arm_r": {"rotation": [(0.0, [10, 0, 30]), (0.2, [0, 0, 44]), (0.6, [0, 0, 0])]},
         "arm_l": {"rotation": [(0.0, [10, 0, -30]), (0.2, [0, 0, -44]), (0.6, [0, 0, 0])]},
@@ -497,14 +561,14 @@ def _hybrid_clips():
             "tail_0": {"rotation": [(0.0, [10, 0, 0]), (0.3, [28, 0, 0]), (0.75, [0, 0, 0])]},
             "tail_1": {"rotation": [(0.0, [6, 0, 0]), (0.3, [16, 6, 0]), (0.75, [0, 0, 0])]},
         },
-        "skid": skid(7.3),
+        "skid": skid(),
     }
 
 
 def _awakened_clips():
     clips = _hybrid_clips()
     clips.pop("pounce_grab_slam")
-    clips["skid"] = skid(7.9)  # the awakened form's legs are longer: the hips drop further for the same braced stance
+    clips["skid"] = skid()  # its own rig's longer legs: the hips solved lower for the same braced stance
     # Apex Hunt's catch: seized in both hands, the body wound a quarter turn to the side, then the arms flung forward and the body
     # twisted through to throw it on ahead
     clips["hunt_grab_throw"] = {
@@ -546,8 +610,9 @@ def assets():
     """{jar entry: bytes}."""
     files = pack_files()
     hybrid, _ = bake(files["hybrid"], _hybrid_clips())
-    awakened, textures = bake(without(files["awakened_v3"], "b_heavens_demise"), _awakened_clips(),
-                              more=[files["demise"], files["awakened"]])
+    # Heaven's Demise: the remade cutscene's clip (the scene's), on the rig of the awakened form, in place of the pack's own; the ribbon
+    # it hid stays, swaying as at rest
+    awakened, _ = bake(without(files["awakened"], "b_heavens_demise"), _awakened_clips(), more=[files["demise"]], sway="idle")
     demise, _ = bake(scene_only(files["demise"]), rename={"b_heavens_demise": "demise"}, shapes=False)
     awaken, _ = bake(files["awaken"])
     return {
@@ -556,7 +621,6 @@ def assets():
         MODELS + "awaken.sry": awaken,
         MODELS + "demise.sry": demise,
         TEXTURES + "atlas.png": texture(files["hybrid"], 0),
-        TEXTURES + "ribbon.png": texture(files["awakened"], 1),
         ICON: files["icon"],
     }
 

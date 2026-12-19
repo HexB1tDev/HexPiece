@@ -38,7 +38,7 @@ public final class LucciShots {
 
     /** A bone of the awakened form at {@code seconds} into {@code clip} (placed, blocks); the preview's pose is left at it. */
     static double[] at(String clip, float seconds, String bone) {
-        LucciPreview.lastPose = LucciPreview.posed("awakened", clip, Math.max(0.0F, seconds), 1.0F);
+        LucciPreview.lastPose = LucciPreview.posed("awakened", clip, Math.max(0.0F, seconds));
         LucciPreview.lastModel = LucciPreview.MODELS.get("awakened");
         return LucciPreview.bone(bone);
     }

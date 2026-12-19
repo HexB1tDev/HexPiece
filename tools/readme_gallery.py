@@ -22,7 +22,7 @@ Usage: python3 tools/readme_gallery.py fruits OUT.jpg [--jar=build/hexpiece-X.ja
        python3 tools/readme_gallery.py ship OUT.png NAME YAW PITCH [--shell=ID]   (a transparent render; build/ first)
 BACKDROP: sea, night, deck, dusk.
 
-The cards as published: fruits; forms (card, dusk: tools/preview/DragonPreview --bare, PhoenixDump through phoenix, LucciPreview
+The cards as published: fruits; forms (card, dusk, --weights=2.4,1.9,1,1: tools/preview/DragonPreview --bare, PhoenixDump through phoenix, LucciPreview
 --bare, giraffe); haki (storms, night: tools/preview/GalleryShots, one Will each, the camera turned 50 degrees round the storm
 between them); swords (katanas, then card --uniform on the deck); clothes (tools/grand_fleet_view.py --bare --skin=, card --uniform,
 dusk); pirate_ships and marine_ships (ship at yaw 215, pitch 16, card); food (icons, deck).

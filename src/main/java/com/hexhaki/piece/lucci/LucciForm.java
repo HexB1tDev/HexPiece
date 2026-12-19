@@ -16,12 +16,14 @@ import com.hexhaki.piece.dragon.DragonPose;
 /**
  * The Neko Neko no Mi, Model: Leopard: its forms, the same on the server (server/LucciServer, LucciMoves) and on every client
  * (client/lucci/LucciFx). Three forms on one key: the human, the hybrid (assets/hexhaki/lucci/hybrid.sry) and the awakened form
- * (awakened.sry, the black flame ribbon of HexB1tDev's Idle_Ribbon project skinned to it). The change into the hybrid and the way back
- * are made at once inside a cloud of white smoke that hides the body, never by swelling or shrinking it; the awakening plays HexB1tDev's
- * own transformation (awaken.sry), the mane bursting into black fire as it roars, and the ribbon burns into being after it.
+ * (awakened.sry, its black flame ribbon a part of its rig, there in every clip). The change into the hybrid and the way back are made
+ * at once inside a cloud of white smoke that hides the body, never by swelling or shrinking it; the awakening plays HexB1tDev's own
+ * transformation (awaken.sry: the hybrid's body giving way to the awakened one in a blaze of animated flame, the ribbon with it), the
+ * mane bursting into black fire as it roars.
  * Here: the phases and their times, the scale, the clips by name with their lengths and the moments their blows land (read off the
  * clips' pose beats, not their ends: tools/lucci_bake.py and LucciTests check them against the models), and the pose: the gait
- * (idle, walk, run) crossfaded by speed and played as fast as the body goes, a move's clip laid over it, the head turned to the look.
+ * (idle, walk, run) crossfaded by speed and played as fast as the body goes (the awakened form's gallop entered and left through its
+ * own transitions instead), a move's clip laid over it, the head turned to the look.
  */
 public final class LucciForm {
     private LucciForm() {
@@ -95,12 +97,13 @@ public final class LucciForm {
     }
 
     /**
-     * Blocks a model unit: the hybrid (5.6 units, its ears' tips) stands about 3.1 blocks, the awakened form (6.66 to the crown of its
-     * flames) about 3.7: a head and a half over a person.
+     * Blocks a model unit: the hybrid (5.5 units, its ears' tips) stands about 3 blocks, the awakened form (8.1 to the crown of its
+     * flames, its rig 1.21 times the hybrid's) about 4.5: more than twice a person's height.
      */
     public static final float SCALE = 0.55F;
-    /** The form's height to its shoulders (blocks): where the chest is for the moves. */
+    /** The form's height to its shoulders (blocks): where the chest is for the moves; the awakened form's, 1.21 times its size. */
     public static final double CHEST = 2.1;
+    public static final double AWAKENED_CHEST = 2.85;
 
     /** The tick of a change its swap is made at: inside the cloud of smoke, once it hides the body whole. */
     public static final float SWAP = 3.0F;
@@ -147,7 +150,9 @@ public final class LucciForm {
         // 6.3.0: HexB1tDev's awakened moves (input/neko_v3): the M1 chain, the held finger barrage, the finger pistol, Infinity Drive and
         // the ultimate, Heaven's Demise
         "m1_1_rising_r", "m1_2_cross_l", "m1_3_sweep_r", "m1_4_falling_l", "m1_5_launcher", "x_start", "x_hold", "x_release",
-        "c_finger_pistol", "v_infinity_drive", "b_heavens_demise"};
+        "c_finger_pistol", "v_infinity_drive", "b_heavens_demise",
+        // 6.6.6: the idle's occasional one-shots, the awakened form's wider guard, its gallop's way in and out, its guard lowered
+        "scent_air", "ear_flick", "shoulder_roll", "stalk", "ribbon_idle", "run_start", "run_stop", "lower_guard"};
     public static final int IDLE = 0;
     public static final int WALK = 1;
     public static final int RUN = 2;
@@ -177,12 +182,38 @@ public final class LucciForm {
     public static final int C_FINGER = 27;
     public static final int INFINITY = 28;
     public static final int DEMISE = 29;
+    public static final int SCENT_AIR = 30;
+    public static final int EAR_FLICK = 31;
+    public static final int SHOULDER_ROLL = 32;
+    public static final int STALK = 33;
+    /** The awakened form's own: a wider, uneven guard, played now and then at rest. */
+    public static final int RIBBON_IDLE = 34;
+    /** The awakened form's way into its gallop (from the upright stance) and back out of it (from the gallop's cycle boundary). */
+    public static final int RUN_START = 35;
+    public static final int RUN_STOP = 36;
+    public static final int LOWER_GUARD = 37;
+
+    /** The one-shots played now and then over a form's idle: each form's (the awakened form's ends with its wider guard). */
+    public static final int[] HYBRID_EXTRAS = {LOOK_AROUND, SCENT_AIR, EAR_FLICK, SHOULDER_ROLL, STALK, SNARL};
+    public static final int[] AWAKENED_EXTRAS = {LOOK_AROUND, SCENT_AIR, EAR_FLICK, SHOULDER_ROLL, STALK, SNARL, RIBBON_IDLE};
+
+    /** Whether {@code clip} is one of the idle's one-shots (any move or flinch cuts it short). */
+    public static boolean extra(int clip) {
+        for (int c : AWAKENED_EXTRAS) {
+            if (c == clip) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /** Each clip's length in seconds, the hybrid's and the awakened form's (0: the form has none). */
     static final float[] HYBRID_SECONDS = {3.6F, 1.1F, 0.54F, 2.4F, 0.7F, 2.3F, 1.04F, 0.62F, 1.13F, 1.65F, 0.49F, 0.49F, 0.94F, 1.41F,
-        1.54F, 0.75F, 0.6F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F};
+        1.54F, 0.75F, 0.6F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 3.3F, 1.8F, 2.8F, 3.4F, 0.0F,
+        0.0F, 0.0F, 0.0F};
     static final float[] AWAKENED_SECONDS = {3.6F, 1.1F, 0.5F, 2.4F, 0.7F, 2.3F, 0.92F, 0.62F, 1.02F, 1.65F, 0.42F, 0.42F, 0.8F, 1.269F,
-        1.386F, 0.0F, 0.6F, 0.9F, 0.35F, 0.45F, 0.45F, 0.5F, 0.55F, 0.7F, 0.45F, 0.6F, 0.7F, 4.5F, 3.9F, 9.4F};
+        1.386F, 0.0F, 0.6F, 0.9F, 0.35F, 0.45F, 0.45F, 0.5F, 0.55F, 0.7F, 0.45F, 0.6F, 0.7F, 4.5F, 3.9F, 9.4F, 3.3F, 1.8F, 2.8F, 3.4F, 5.6F,
+        0.35F, 0.4F, 0.4F};
 
     /** {@code clip}'s length in ticks in the hybrid ({@code awakened} false) or the awakened form. */
     public static int ticks(int clip, boolean awakened) {
@@ -262,11 +293,12 @@ public final class LucciForm {
         public int hold = -1;
         public float holdTicks;
         public float holdWeight;
+        /** The awakened form's gallop transition (run_start or run_stop; -1 none) played whole over the gait, and how far into it. */
+        public int transition = -1;
+        public float transitionTicks;
         /** Where its user looks against the body: down (the game's pitch) and to the left of its facing (degrees). */
         public float look;
         public float turn;
-        /** How much of the black flame ribbon is out (0 to 1). */
-        public float ribbon;
     }
 
     /**
@@ -277,6 +309,29 @@ public final class LucciForm {
     static final float RUN_NATURAL = 0.3F;
     static final float WALK_FROM = 0.02F;
     static final float RUN_FROM = 0.2F;
+
+    /**
+     * The awakened form's gallop: begun once the body goes this fast (blocks a tick, the run's own threshold) and left once it slows
+     * under {@link #GALLOP_OFF}, each way through its own transition, never crossfaded with the upright gaits.
+     */
+    public static final float GALLOP_ON = RUN_FROM;
+    public static final float GALLOP_OFF = RUN_FROM - 0.06F;
+
+    /**
+     * The awakened form's gaits for a speed (idle, walk, run) into {@code out}, and how fast the leading one is played: the gallop
+     * whole while {@code galloping}, else the upright idle and walk crossfaded (never the run under them).
+     */
+    public static float awakenedGait(float speed, boolean galloping, float[] out) {
+        java.util.Arrays.fill(out, 0.0F);
+        if (galloping) {
+            out[2] = 1.0F;
+            return Math.max(0.75F, Math.min(2.4F, speed / RUN_NATURAL));
+        }
+        float rate = gait(speed, out);
+        out[1] += out[2];
+        out[2] = 0.0F;
+        return speed < WALK_FROM ? rate : Math.max(0.7F, Math.min(2.0F, speed / WALK_NATURAL));
+    }
 
     /** The gaits' weights for a speed over the ground (idle, walk, run) into {@code out}, and how fast the leading one is played. */
     public static float gait(float speed, float[] out) {
@@ -297,23 +352,23 @@ public final class LucciForm {
         return u < 0.5F ? Math.max(0.7F, Math.min(2.0F, speed / WALK_NATURAL)) : Math.max(0.75F, Math.min(2.4F, speed / RUN_NATURAL));
     }
 
-    /** How much of a move's clip shows {@code ticks} into it: in over 2 ticks, out over its last 4. */
+    /**
+     * How much of a move's clip shows {@code ticks} into it: in over 2 ticks, out over its last 4. The awakened form's clips cut to
+     * their first pose at once (its ribbon is posed by each clip: a blend in from another pose could pass a limb through it).
+     */
     public static float actionWeight(int clip, float ticks, boolean awakened) {
         int length = ticks(clip, awakened);
         if (clip < 0 || ticks < 0.0F || ticks >= length) {
             return 0.0F;
         }
-        float in = Math.min(1.0F, (ticks + 1.0F) / 2.0F);
+        float in = awakened ? 1.0F : Math.min(1.0F, (ticks + 1.0F) / 2.0F);
         float out = Math.min(1.0F, (length - ticks) / 4.0F);
         return Math.max(0.0F, Math.min(in, out));
     }
 
-    /** The idle ribbon's armature (the bone its whole is grown from) and the bones of the head's look. */
-    public static final String ARMATURE = "armature";
-
     /**
-     * Its pose: the gaits crossfaded at their shared cycle (the idle on its own clock, {@code seconds}), a held clip and a move's clip
-     * over them, the neck and head turned toward the look, the idle ribbon grown out of its armature by {@link Motion#ribbon}. Solved.
+     * Its pose: the gaits crossfaded at their shared cycle (the idle on its own clock, {@code seconds}), the gallop's transition whole
+     * over them, a held clip and a move's clip over that, the neck and head turned toward the look. Solved.
      */
     public static void pose(DragonModel m, DragonPose pose, Motion mo, float seconds) {
         pose.rest();
@@ -331,6 +386,12 @@ public final class LucciForm {
             total += w;
             pose.clip(clip, at, true, w / total);
         }
+        if (mo.transition >= 0) {
+            DragonModel.Clip clip = m.clips.get(CLIPS[mo.transition]);
+            if (clip != null) {
+                pose.clip(clip, Math.min(clip.seconds(), mo.transitionTicks / 20.0F), false, 1.0F);
+            }
+        }
         if (mo.hold >= 0 && mo.holdWeight > 0.001F) {
             pose.clip(m.clips.get(CLIPS[mo.hold]), mo.holdTicks / 20.0F, true, mo.holdWeight);
         }
@@ -346,33 +407,8 @@ public final class LucciForm {
         pose.bend(neck, down * 0.35F, 1.0F, 0.0F, 0.0F);
         pose.bend(head, side * 0.45F, 0.0F, 1.0F, 0.0F);
         pose.bend(head, down * 0.5F, 1.0F, 0.0F, 0.0F);
-        pose.solve(); // the ribbon is never scaled: client/lucci/LucciFx reveals it along its length as it manifests (Motion.ribbon)
+        pose.solve();
     }
-
-    /**
-     * The black flame ribbon's presence a tick on (HexB1tDev's ribbon, modelled with the awakened form: always part of it): it flares up
-     * out of nowhere as black fire along its whole shape and takes form inside the flames over {@link #RIBBON_GROW} as the awakened form
-     * stands, burning on after like the mane, and goes over {@link #RIBBON_FADE} as it leaves.
-     */
-    public static final float RIBBON_GROW = 30.0F;
-    public static final float RIBBON_FADE = 8.0F;
-    /**
-     * The ribbon burns only round a leopard at rest: once the awakened form has stood still this long (ticks: over five seconds), never
-     * moving, attacking, holding a move or being struck (its idle look round does not count against it); any of those and it goes.
-     */
-    public static final int RIBBON_STILL = 101;
-
-    /** Whether the ribbon is due: the awakened form, still for {@code still} ticks. */
-    public static boolean ribbonDue(int phase, int still) {
-        return phase == AWAKENED && still >= RIBBON_STILL;
-    }
-
-    public static float ribbon(float presence, boolean awakened) {
-        return awakened ? Math.min(1.0F, presence + 1.0F / RIBBON_GROW) : Math.max(0.0F, presence - 1.0F / RIBBON_FADE);
-    }
-
-    /** The ribbon's quads in the order it burns into being, by model and part. */
-    private static final java.util.Map<DragonModel, float[][]> REVEAL = new java.util.IdentityHashMap<>();
 
     /** How many points the ribbon's fire burns at, spread evenly over its whole length. */
     public static final int RIBBON_FIRE_POINTS = 48;
@@ -414,35 +450,5 @@ public final class LucciForm {
         out = java.util.Arrays.copyOf(out, k * 2);
         SAMPLES.put(m, out);
         return out;
-    }
-
-    /**
-     * When each ribbon quad takes shape as the ribbon manifests (0 to 1), by part (null for a part that is not the ribbon's): the ribbon is
-     * fire, not cloth, so it never grows out of anywhere; it flares up along its whole shape at once and its pieces take form inside the
-     * flames in no order, each drawn once the ribbon's presence passes its own moment.
-     */
-    public static synchronized float[][] ribbonReveal(DragonModel m) {
-        float[][] r = REVEAL.get(m);
-        if (r != null) {
-            return r;
-        }
-        r = new float[m.parts.length][];
-        for (int i = 0; i < m.parts.length; i++) {
-            DragonModel.Part part = m.parts[i];
-            if (!part.name.startsWith("ribbon:")) {
-                continue;
-            }
-            int quads = part.quads.length / 4;
-            r[i] = new float[quads];
-            for (int q = 0; q < quads; q++) {
-                int h = (i * 7919 + q * 104729) * 0x9E3779B1;
-                h ^= h >>> 15;
-                h *= 0x2C1B3C6D;
-                h ^= h >>> 12;
-                r[i][q] = 0.05F + 0.9F * ((h & 0xFFFFFF) / (float) 0x1000000);
-            }
-        }
-        REVEAL.put(m, r);
-        return r;
     }
 }

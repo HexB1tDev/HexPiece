@@ -317,7 +317,7 @@ public final class LucciMoves {
 
     /** The form's chest (its shoulders' height of the form, the human's chest), {@code ahead} blocks out along the facing. */
     static Vec3 chest(ServerPlayer player, double ahead) {
-        double up = phase(player) == LucciForm.HUMAN ? 1.3 : LucciForm.CHEST * (awakened(player) ? 1.12 : 1.0);
+        double up = phase(player) == LucciForm.HUMAN ? 1.3 : awakened(player) ? LucciForm.AWAKENED_CHEST : LucciForm.CHEST;
         return player.m_20182_().m_82520_(0.0, up, 0.0).m_82549_(StyleCombat.facing(player).m_82490_(ahead));
     }
 
