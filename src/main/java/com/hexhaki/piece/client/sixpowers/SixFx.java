@@ -48,10 +48,13 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 /**
  * The Six Powers' own moves as every client sees them (server/SixPowers sends S2CUoFx kinds 680 to 684; client/dragon/UoFx hands them
@@ -509,7 +512,41 @@ public final class SixFx {
         }
     }
 
+    /** The bodies turned on their hands this frame, each put back once it is drawn. */
+    private static final java.util.Set<LivingEntity> SPUN = new java.util.HashSet<>();
+
+    /**
+     * Storm Leg's spin on the hand. The charge clip holds the body's pose on its hand, the hand on the body's own upright axis; every
+     * body charging it is turned here round that axis by Rankyaku.spin, a frame at a time, so the spin is as smooth at ten turns a second
+     * as at its first and the hand stays on its spot. The turn is put on before the body's own facing, so it is round the world's upright
+     * whichever way the body faces, the same way the wind round it turns (sixpowers/SixArt).
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void spinBefore(RenderLivingEvent.Pre<?, ?> event) {
+        LivingEntity entity = event.getEntity();
+        Charge c = CHARGES.get(entity.m_19879_());
+        if (c == null || SPUN.contains(entity)) {
+            return;
+        }
+        double held = clock - c.born() + event.getPartialTick();
+        if (held <= Rankyaku.FLIP) {
+            return;
+        }
+        PoseStack stack = event.getPoseStack();
+        stack.m_85836_();
+        stack.m_252781_(new Quaternionf().rotateAxis((float) Math.toRadians(Rankyaku.spin(held) % 360.0), 0.0F, 1.0F, 0.0F));
+        SPUN.add(entity);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void spinAfter(RenderLivingEvent.Post<?, ?> event) {
+        if (SPUN.remove(event.getEntity())) {
+            event.getPoseStack().m_85849_();
+        }
+    }
+
     static void clear() {
+        SPUN.clear();
         STEPS.clear();
         CHARGES.clear();
         BLADES.clear();

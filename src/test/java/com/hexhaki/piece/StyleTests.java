@@ -750,8 +750,9 @@ public final class StyleTests {
         }
         // 6.6.1: the charge is a backflip onto one hand and a spin on it. Halfway over, the head is behind the hips (a backflip, not a
         // front flip); from the landing (Rankyaku.FLIP) the right hand stays on its spot on the floor, the lowest of the body with the
-        // head clear of the floor; the body's channels stay within half a turn (so the release's fade never unwinds a pile of turns);
-        // the body's front stays level and comes round as Rankyaku.spin says, faster and faster to a full charge
+        // head clear of the floor; the body's channels stay within half a turn (so the release's fade never unwinds a pile of turns).
+        // 6.6.9: the clip holds its facing, the hand on the body's own upright axis, and the renderer turns the whole body round that
+        // axis as Rankyaku.spin says (client/sixpowers/SixFx), so the hand stays on its spot at any speed
         {
             float[][] mid = com.hexhaki.piece.client.npc.StylePoser.sample(com.hexhaki.piece.sixpowers.Rankyaku.CHARGE_CLIP, 7.0F);
             Check.that(com.hexhaki.piece.style.StyleRig.head(mid, 0, -4, 0)[2] < com.hexhaki.piece.style.StyleRig.torso(mid, 0, 12, 0)[2] - 0.3,
@@ -770,7 +771,8 @@ public final class StyleTests {
             if (spot == null) {
                 spot = hand;
             }
-            onHand &= Math.hypot(hand[0] - spot[0], hand[2] - spot[2]) < 0.03 && Math.abs(hand[1]) < 0.1;
+            onHand &= Math.hypot(hand[0] - spot[0], hand[2] - spot[2]) < 0.03 && Math.abs(hand[1]) < 0.1
+                && Math.hypot(hand[0], hand[2]) < 0.03;
             double head = Double.MAX_VALUE;
             for (int x = -4; x <= 4; x += 8) {
                 for (int y = -8; y <= 0; y += 8) {
@@ -790,18 +792,28 @@ public final class StyleTests {
             double fz = front[2] - back[2];
             upright &= Math.abs(fy) < 0.03 * Math.sqrt(fx * fx + fy * fy + fz * fz);
             double now = Math.toDegrees(Math.atan2(fx, fz));
-            if (!Double.isNaN(heading)) {
-                double turned = Math.abs(((now - heading) % 360.0 + 540.0) % 360.0 - 180.0);
-                double want = com.hexhaki.piece.sixpowers.Rankyaku.spin(t) - com.hexhaki.piece.sixpowers.Rankyaku.spin(t - 1);
-                asSpun &= Math.abs(turned - want) < 1.0;
+            if (Double.isNaN(heading)) {
+                heading = now;
             }
-            heading = now;
+            asSpun &= Math.abs(((now - heading) % 360.0 + 540.0) % 360.0 - 180.0) < 1.0;
         }
-        Check.that(onHand, "Storm Leg's spin stays on one hand, on its spot on the floor");
+        Check.that(onHand, "Storm Leg's spin stays on one hand, on its spot on the floor, under the body's own upright axis");
         Check.that(headClear, "Storm Leg's spin keeps the head off the floor (the hand is the lowest of the body)");
         Check.that(within, "Storm Leg's spin keeps the body's turn within half a turn of upright");
         Check.that(upright, "Storm Leg's spin turns the body round the upright (its front stays level)");
-        Check.that(asSpun, "Storm Leg's spin comes round as Rankyaku.spin says, tick by tick");
+        Check.that(asSpun, "Storm Leg's charge clip holds its facing: the spin is the renderer's");
+        String spinFx = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/sixpowers/SixFx.java"));
+        Check.that(spinFx.contains("RenderLivingEvent.Pre") && spinFx.contains("Rankyaku.spin(held)") && spinFx.contains("m_85849_()"),
+            "the renderer turns a charging body round its hand by Rankyaku.spin and puts it back once drawn");
+        Check.that(com.hexhaki.piece.sixpowers.Rankyaku.SPIN_LEAST >= 24.0 && com.hexhaki.piece.sixpowers.Rankyaku.SPIN_MOST >= 160.0
+            && com.hexhaki.piece.sixpowers.Rankyaku.SPIN_MOST <= 180.0,
+            "the spin quick from its landing and a blur at a full charge (no faster than half a turn a tick)");
+        boolean steady = true;
+        for (int t = com.hexhaki.piece.sixpowers.Rankyaku.FLIP + 1; t <= com.hexhaki.piece.sixpowers.Rankyaku.MOST; t++) {
+            double windStep = com.hexhaki.piece.sixpowers.Rankyaku.wind(t) - com.hexhaki.piece.sixpowers.Rankyaku.wind(t - 1);
+            steady &= windStep > 0.0 && windStep < 60.0;
+        }
+        Check.that(steady, "the wind round the spin turns one way, less than a band's spacing a tick");
         double speedWas = -1.0;
         boolean faster = true;
         for (int t = com.hexhaki.piece.sixpowers.Rankyaku.FLIP; t <= com.hexhaki.piece.sixpowers.Rankyaku.MOST; t++) {
@@ -824,8 +836,8 @@ public final class StyleTests {
         for (long held = 0; held <= com.hexhaki.piece.sixpowers.Rankyaku.MOST; held++) {
             wholeTurns += com.hexhaki.piece.sixpowers.Rankyaku.turned(held) ? 1 : 0;
         }
-        Check.that(wholeTurns == (int) (com.hexhaki.piece.sixpowers.Rankyaku.spin(com.hexhaki.piece.sixpowers.Rankyaku.MOST) / 360.0),
-            "a whoosh for each whole turn on the hand");
+        Check.that(wholeTurns == (int) (com.hexhaki.piece.sixpowers.Rankyaku.wind(com.hexhaki.piece.sixpowers.Rankyaku.MOST) / 360.0),
+            "a whoosh for each whole turn of the wind round the hand");
         String six = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/SixPowers.java"));
         Check.that(six.contains("player.m_20096_() ? Math.min(v.f_82480_, 0.0)") && !six.contains("!player.m_20096_()) {\n            forget"),
             "Storm Leg stays where it stands on the ground (no spring) and is not cut short off the ground");

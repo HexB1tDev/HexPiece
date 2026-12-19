@@ -568,53 +568,6 @@ def breakdance_pose(q, anchor, yaw, weight=None, other=None):
     return style_rig.grounded(q, point)
 
 
-def _turned(axis, degrees):
-    """A rotation about one axis (0 x, 1 y, 2 z) as a 3x3 matrix (right-handed, column vectors)."""
-    c, n = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
-    if axis == 0:
-        return [[1.0, 0.0, 0.0], [0.0, c, -n], [0.0, n, c]]
-    if axis == 1:
-        return [[c, 0.0, n], [0.0, 1.0, 0.0], [-n, 0.0, c]]
-    return [[c, -n, 0.0], [n, c, 0.0], [0.0, 0.0, 1.0]]
-
-
-def _times(a, b):
-    return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
-
-
-def body_frame(pitch, yaw, roll):
-    """The body's turn as style_rig.place makes it from its channels: the pitch first, then the yaw, then the roll."""
-    return _times(_turned(2, -roll), _times(_turned(1, yaw), _turned(0, -pitch)))
-
-
-def body_channels(frame, near):
-    """The body's (pitch, yaw, roll) whose body_frame is frame, of its two solutions the one closest to near (each channel taken the
-    whole turns nearest to near's, so a run of them changes smoothly from one tick to the next)."""
-    yaw = math.asin(max(-1.0, min(1.0, -frame[2][0])))
-    best = None
-    for b in (yaw, math.pi - yaw):
-        cb = math.cos(b)
-        found = (-math.degrees(math.atan2(frame[2][1] / cb, frame[2][2] / cb)), math.degrees(b),
-                 -math.degrees(math.atan2(frame[1][0] / cb, frame[0][0] / cb)))
-        found = tuple(v + 360.0 * round((r - v) / 360.0) for v, r in zip(found, near))
-        gap = sum(abs(v - r) for v, r in zip(found, near))
-        if best is None or gap < best[0]:
-            best = (gap, found)
-    return best[1]
-
-
-def spun_pose(q, anchor, spin, near):
-    """q (its body's pitch and roll its own lean, with no yaw) spun by spin degrees round the upright and rested on the ground with
-    its anchor (BD_ANCHOR's) over the spot it started from. The lean is turned with the body, so whatever side the body leans to (the
-    side of the hand it stands on) goes round with it; style_rig.place's roll comes after its yaw, so the channels are solved from the
-    spun frame (near keeps them continuous). Returns the pose and its unwrapped (pitch, yaw, roll)."""
-    body = q.get("body", {})
-    frame = _times(_turned(1, spin), body_frame(body.get("pitch", 0.0), 0.0, body.get("roll", 0.0)))
-    channels = body_channels(frame, near)
-    turned = p(q, body={"pitch": channels[0], "yaw": channels[1], "roll": channels[2]})
-    return style_rig.grounded(turned, BD_ANCHOR[anchor]), channels
-
-
 def six_powers():
     """6.0.2: Six Powers rebuilt on the techniques of the show. The string: Finger Pistol (Shigan) with the right hand, then the left (the
     other hand kept behind the back, as the government's agents fight), a close Storm Leg (Rankyaku) kicked high across the body, and
@@ -763,20 +716,13 @@ def six_powers():
         turned += speed
     # 6.6.1: Storm Leg charged on one hand. A crouch and a backflip (the body goes over backward, tucked, rising half a block), landing
     # upside down on the right hand on tick Rankyaku.FLIP with the whole body lifted on that one arm, the legs split and the left arm
-    # out, leaning over toward that hand so the hand is the lowest of the body and the head is clear of the floor; then the body spins
-    # round on its hand, the hand kept on its spot (style_rig.grounded) and the lean turned with the body (spun_pose), faster and
-    # faster (Rankyaku.spin: SPIN_LEAST degrees a tick as it lands, SPIN_MOST at a full charge, FULL ticks in). As it speeds up the left
-    # arm draws in and the legs open wider, and at a full charge it is a blur in the white tornado (sixpowers/SixArt.tornado). In the
-    # air the same spin is held on the air itself (server/SixPowers, client/sixpowers/SixFx hold the body up).
+    # out, leaning over toward that hand so the hand is the lowest of the body and the head is clear of the floor, the hand on the
+    # body's own upright axis (style_rig.grounded's spot). As the charge gathers, the left arm draws in and the legs open wider. The
+    # clip holds its facing: the spin on the hand (Rankyaku.spin: SPIN_LEAST degrees a tick as it lands, SPIN_MOST at a full charge,
+    # FULL ticks in) is the renderer's, which turns the whole body round that axis every frame (client/sixpowers/SixFx), so it can be
+    # as fast as a blur without a keyframe a tick; at a full charge it is a blur in the white tornado (sixpowers/SixArt.tornado). In
+    # the air the same spin is held on the air itself (server/SixPowers, client/sixpowers/SixFx hold the body up).
     flip_at, full_at, most_at = 12, 140, 240
-    spin_least, spin_most = 8.0, 72.0
-
-    def spin(held):
-        t = max(0.0, held - flip_at)
-        span = float(full_at - flip_at)
-        if t <= span:
-            return spin_least * t + (spin_most - spin_least) * t ** 3 / (3.0 * span * span)
-        return spin_least * span + (spin_most - spin_least) * span / 3.0 + spin_most * (t - span)
 
     crouch = p(SP, arms(right=arm(40, 0, 14, -30), left=arm(40, 0, -14, -30)), body={"y": -0.3, "bend": 22},
                rightLeg=leg(-62, 4, 100), leftLeg=leg(-62, -4, 100), head={"pitch": 10})
@@ -793,22 +739,12 @@ def six_powers():
 
     landing = breakdance_pose(p(hand_pose(0.0), rightLeg=leg(-30, 30, 50), leftLeg=leg(-30, -30, 50)), "hand", 0.0)
     beats = [(0, "linear", SP), (3, "outsine", crouch), (6, "outsine", sprung), (9, "linear", over), (11, "insine", landing)]
-    # the spin solved tick by tick with the lean turned along with the body: its pitch winds a whole turn a turn (the yaw and roll
-    # rock), kept within a half turn either way of upright by a whole turn taken off on a constant beat, so the release (begun from
-    # the hand) never unwinds a pile of turns
-    near = (180.0, 0.0, -30.0)
-    off = 0.0
-    for t in range(flip_at, most_at + 5):
+    # held on the hand, its facing kept, the legs opening as it gathers (a beat every 8 ticks: the change is slow and smooth)
+    for t in list(range(flip_at, full_at, 8)) + [full_at, most_at + 4]:
         u = min(1.0, max(0.0, (t - flip_at) / float(full_at - flip_at)))
-        q, near = spun_pose(hand_pose(u), "hand", spin(t), near)
-        own = {}
-        while near[0] + off < -180.0 - 1e-6:
-            off += 360.0
-            own = {("body", c): "constant" for c in ("x", "y", "z", "pitch", "yaw", "roll")}
-        q = p(q, body={"pitch": near[0] + off})
-        beats.append((t, "linear", q, own))
+        beats.append((t, "linear", breakdance_pose(hand_pose(u), "hand", 0.0)))
     write(s + "rankyaku_charge", most_at + 4, beats, "Six Powers: Storm Leg charged: a backflip onto one hand, the whole body lifted on it "
-          "and spun round faster and faster until it is a small white tornado.")
+          "and spun round faster and faster until it is a small white tornado (the spin turned by the renderer).")
     inverted = breakdance_pose(hand_pose(1.0), "hand", 0.0)
     # the release: from low on the hands, sprung up into a crouch with the right leg drawn low across to the left, then swept up and
     # across the front to the right at chest height (the blade leaves it on Rankyaku.KICK, at Rankyaku.LAUNCH), the right arm out for

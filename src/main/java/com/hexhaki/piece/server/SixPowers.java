@@ -412,7 +412,7 @@ public final class SixPowers {
                 ItoMoves.sound(player, player.m_20182_(), FightSounds.PUNCH, 0.6F, 0.7F); // the hand slapped down on the ground
             }
             if (Rankyaku.turned(held)) {
-                // a whoosh each whole turn, coming quicker and higher as the spin gathers speed
+                // a whoosh each whole turn of the wind round the hand, coming quicker and higher as the spin gathers speed
                 ItoMoves.sound(player, player.m_20182_(), FightSounds.WHOOSH, 0.35F + 0.35F * charge, 0.8F + 0.6F * charge);
             }
             if (Rankyaku.tornado(charge) > 0.0 && held % 8 == 0) {

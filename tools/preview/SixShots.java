@@ -41,8 +41,11 @@ public final class SixShots {
                 double charge = move.length > 2 && !move[2].equals("h") ? Double.parseDouble(move[2]) : 0.5;
                 // 6.6.1: spun upside down on one hand where it stands
                 double up = 0.0;
-                IronShots.user(sink, Rankyaku.CHARGE_CLIP, age, ex, ey - up, ez);
                 float[][] pose = com.hexhaki.piece.client.npc.StylePoser.sample(Rankyaku.CHARGE_CLIP, (float) age);
+                // turned round its hand as the renderer turns it (client/sixpowers/SixFx: Rankyaku.spin, against the game's yaw)
+                double turn = age > Rankyaku.FLIP ? Math.toRadians(Rankyaku.spin(age) % 360.0) : 0.0;
+                com.hexhaki.piece.horo.AstralArt.left(NikaShots.skin(sink), pose, new com.hexhaki.piece.style.StyleShow.Place(-ex, up - ey, -ez,
+                    -turn));
                 double legs = 0.5 * (com.hexhaki.piece.style.StyleRig.limb(pose, 4, 0.0, 1.0, 0.0)[1]
                     + com.hexhaki.piece.style.StyleRig.limb(pose, 5, 0.0, 1.0, 0.0)[1]);
                 SixArt.charge(sink, -ex, up - ey, -ez, charge, age, haki, 7, legs);

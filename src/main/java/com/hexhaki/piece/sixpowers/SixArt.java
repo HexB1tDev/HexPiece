@@ -122,8 +122,8 @@ public final class SixArt {
         double c = clamp(charge);
         double lift = Math.max(WIND_LEAST, Math.min(WIND_MOST, legs));
         int arcs = 2 + (int) Math.round(3.0 * c);
-        // turning with the legs: the clip's own turn on the hand (Rankyaku.spin)
-        double spin = Math.toRadians(Rankyaku.spin(time));
+        // the wind dragged round by the spinning legs, lagging them (Rankyaku.wind)
+        double spin = Math.toRadians(Rankyaku.wind(time));
         double twister = Rankyaku.tornado(c);
         tornado(sink, x, y, z, twister, time, spin, haki, seed);
         // the loose wind gives way to the tornado as it closes
@@ -159,7 +159,7 @@ public final class SixArt {
 
     /**
      * 6.6.1: Storm Leg spun to its height, the user a small white tornado on its hand: its foot at (x, y, z), {@code amount} of it
-     * (Rankyaku.tornado: 0 none, 1 whole), {@code time} ticks into the charge, the body turned {@code spin} radians. A funnel of pale
+     * (Rankyaku.tornado: 0 none, 1 whole), {@code time} ticks into the charge, the wind turned {@code spin} radians. A funnel of pale
      * wind, narrow at the hand and wide over the legs, its top swaying round; a soft white body of air inside it that all but hides
      * the spinning user when whole; white bands wound up it turning with the body; streaks whipped round it; dust lifted off its foot
      * and carried round. With Armament Haki on the air is tinged steel.
@@ -188,9 +188,9 @@ public final class SixArt {
             double cy = y + tall * f;
             double cr = twisterRadius(f, k);
             double body = Math.pow(Math.sin(Math.PI * Math.pow(f - 0.5 / rings, 0.75)), 0.7);
-            FireMesh.tube(sink, px, py, pz, cx, cy, cz, pr * 0.78, cr * 0.78, air, EDGE, EDGE, 0.35, (0.08 + 0.32 * k * k) * body, 0.3,
+            FireMesh.tube(sink, px, py, pz, cx, cy, cz, pr * 0.78, cr * 0.78, air, EDGE, EDGE, 0.35, (0.08 + 0.6 * k * k) * body, 0.3,
                 time * 1.4, seed + i);
-            FireMesh.tube(sink, px, py, pz, cx, cy, cz, pr * 1.02, cr * 1.02, haze, air, EDGE, 0.3, (0.05 + 0.08 * k) * body, 0.4,
+            FireMesh.tube(sink, px, py, pz, cx, cy, cz, pr * 1.02, cr * 1.02, haze, air, EDGE, 0.3, (0.05 + 0.16 * k) * body, 0.4,
                 time * 1.8, seed + 20 + i);
             px = cx;
             py = cy;

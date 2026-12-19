@@ -33,9 +33,18 @@ public final class Rankyaku {
     public static final int FLIP = 12;
     public static final int FULL = 140;
     public static final int MOST = 240;
-    /** The spin's speed on the hand (degrees a tick): slow as it lands, a blur at a full charge. */
-    public static final double SPIN_LEAST = 8.0;
-    public static final double SPIN_MOST = 72.0;
+    /**
+     * The spin's speed on the hand (degrees a tick): already quick as it lands (a turn in under two thirds of a second), then ten turns a
+     * second at a full charge, where the body is a blur inside the tornado. The renderer turns the whole body round its hand
+     * (client/sixpowers/SixFx), so no speed is too fast for the clip's keyframes.
+     */
+    public static final double SPIN_LEAST = 30.0;
+    public static final double SPIN_MOST = 180.0;
+    /**
+     * The share of the body's spin the wind round it turns with: the air dragged round lags the body, and its bands, turning slower than
+     * a frame's worth of their spacing, are never seen to stand still or run backward.
+     */
+    public static final double WIND = 0.3;
     /** The share of the charge past which the wind closes round the body into the tornado. */
     public static final double TORNADO_FROM = 0.7;
     /** The blade's span across, uncharged and fully charged (blocks), and the share it grows by with Armament Haki on. */
@@ -113,9 +122,17 @@ public final class Rankyaku {
         return SPIN_LEAST * span + (SPIN_MOST - SPIN_LEAST) * span / 3.0 + SPIN_MOST * (t - span);
     }
 
-    /** Whether the body comes round a whole turn on its hand on the tick {@code held} ticks in (a whoosh of air each time). */
+    /** How far the wind round the body has turned {@code held} ticks in (degrees): {@link #WIND} of the body's own turn. */
+    public static double wind(double held) {
+        return spin(held) * WIND;
+    }
+
+    /**
+     * Whether the wind comes round a whole turn on the tick {@code held} ticks in (a whoosh of air each time: quicker as the spin gathers
+     * speed, never so quick the whooshes run together).
+     */
     public static boolean turned(long held) {
-        return held > FLIP && (int) (spin(held) / 360.0) > (int) (spin(held - 1) / 360.0);
+        return held > FLIP && (int) (wind(held) / 360.0) > (int) (wind(held - 1) / 360.0);
     }
 
     /** How much of the tornado there is at a charge (0 to 1): none until {@link #TORNADO_FROM}, whole at a full charge. */
