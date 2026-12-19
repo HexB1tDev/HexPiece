@@ -51,6 +51,7 @@ public final class MenuTests {
 
     public static void main(String[] args) {
         rows();
+        abilities();
         scrolling();
         binding();
         hits();
@@ -100,11 +101,40 @@ public final class MenuTests {
         }
     }
 
+    /**
+     * 6.7.2: the log's Abilities page, its second part (ui/AbilitiesPage): every power that is not the fruit's, each with the key as it
+     * is pressed (behind the modifier when a kit fruit holds the keys), WiFi Haki with the Conqueror's Haki, Galaxy Impact with its quest.
+     */
+    static void abilities() {
+        com.hexhaki.piece.ui.AbilitiesPage.Keys kit = new com.hexhaki.piece.ui.AbilitiesPage.Keys("LMB", "RMB", "N", "M", "Alt");
+        LogbookView.Section none = com.hexhaki.piece.ui.AbilitiesPage.section(kit, true, false, false);
+        Check.that(none.title().equals("Abilities") && none.entries().size() == 5 && none.status().equals("3 of 5 open"),
+            "the blade's three lines open to anyone, WiFi Haki and Galaxy Impact locked: " + none.status());
+        LogbookView.Entry galaxy = none.entries().get(4);
+        Check.that(galaxy.name().equals("Galaxy Impact") && galaxy.key().equals("Alt+M") && !galaxy.open()
+            && galaxy.lock().contains("level 200") && galaxy.lock().contains("Ryou"), "Galaxy Impact behind Alt with a kit fruit, its quest the lock");
+        Check.that(none.entries().get(3).key().equals("Alt+N hold") && none.entries().get(0).key().equals("LMB")
+            && none.entries().get(2).key().equals("Ctrl+LMB"), "behind Alt only N and M: the mouse stays the blade's");
+        LogbookView.Section all = com.hexhaki.piece.ui.AbilitiesPage.section(
+            new com.hexhaki.piece.ui.AbilitiesPage.Keys("LMB", "RMB", "N", "M", ""), false, true, true);
+        Check.that(all.status().equals("5 of 5 open") && all.entries().get(4).key().equals("M") && all.entries().get(3).key().equals("N hold"),
+            "no kit fruit: the second page on the keys themselves, everything open");
+        Check.that(all.about().get(1).startsWith("No Devil Fruit yet") && none.about().get(1).contains("hold Alt"),
+            "the heading says how the keys reach it, with a fruit or without");
+        Check.that(com.hexhaki.piece.ui.AbilitiesPage.section(new com.hexhaki.piece.ui.AbilitiesPage.Keys("LMB", "RMB", "N", "M", ""), true,
+            true, true).about().get(1).contains("a tap of R"), "the Gomu fruit: its Devil Fruit mode holds the keys");
+        for (LogbookView.Entry e : all.entries()) {
+            Check.that(e.ability() < 0 && !e.description().isEmpty() && e.description().length() < 700,
+                "no quick slot, a description that fits the detail: " + e.name());
+        }
+        Check.that(LogbookView.sample(2, false).fruitPage().get(1).title().equals("Abilities"), "the sample page: the fruit, then the Abilities");
+    }
+
     static void rows() {
         LogbookView.Data data = LogbookView.sample(0, false);
-        // 5.7.0 (the owner: "I didn't want the style in Haki"): no Style & Haki page
+        // 5.7.0: no Style & Haki page (the Haki is not a style's)
         Check.that(LogbookView.TABS.length == 4 && !java.util.Arrays.asList(LogbookView.TABS).contains("Style & Haki")
-            && LogbookView.TABS[LogbookView.FRUIT].equals("Devil Fruit"), "the log's pages: Masteries, Quests, Devil Fruit, Crew");
+            && LogbookView.TABS[LogbookView.FRUIT].equals("Abilities"), "the log's pages: Masteries, Quests, Abilities, Crew");
         Check.that(data.page(LogbookView.OVERVIEW).isEmpty(), "the overview has no list");
     }
 
@@ -165,7 +195,7 @@ public final class MenuTests {
         Check.that(("row:3").equals(LogbookView.at(c, l, data, state, listX, l.top() + 4)), "scrolled, the top row is the first shown");
         int[] tab = l.tab(LogbookView.FRUIT);
         Check.that(("tab:" + LogbookView.FRUIT).equals(LogbookView.at(c, l, data, state, (tab[0] + tab[2]) / 2, (tab[1] + tab[3]) / 2)),
-            "the Devil Fruit's tab where it is drawn");
+            "the Abilities tab where it is drawn");
         int[] close = l.close();
         Check.that(("close").equals(LogbookView.at(c, l, data, state, (close[0] + close[2]) / 2, (close[1] + close[3]) / 2)),
             "the X closes it, top right");
@@ -191,7 +221,8 @@ public final class MenuTests {
         LogbookView.Data data = LogbookView.sample(2, true);
         LogbookView.Layout l = LogbookView.Layout.of(640, 360);
         LogbookView.State state = new LogbookView.State(LogbookView.FRUIT);
-        Check.that(data.points() == 3 && data.fruitPage().size() == 2, "the Nika fruit: its techniques and its upgrades, with free points");
+        Check.that(data.points() == 3 && data.fruitPage().size() == 3 && data.fruitPage().get(2).title().equals("Abilities"),
+            "the Nika fruit: its techniques and its upgrades, with free points, then the Abilities (6.7.2)");
         int[] last = l.slot(8);
         Check.that(LogbookView.at(c, l, data, state, last[2] - 4, last[3] - 3) == null, "no quick slots without a quick power on the page");
         Check.that(("respec").equals(LogbookView.at(c, l, data, state, l.x1() - 16, l.y1() - 13)), "Respec at the foot's right");

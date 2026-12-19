@@ -68,6 +68,11 @@ final class LogbookData {
             fruitPage.add(upgrades());
             points = GearClientState.freePoints;
         }
+        // 6.7.2: the Abilities page, the fruit's moves first, then every other power (ui/AbilitiesPage)
+        fruitPage.add(com.hexhaki.piece.ui.AbilitiesPage.section(new com.hexhaki.piece.ui.AbilitiesPage.Keys(
+            AbilityHud.name(minecraft.f_91066_.f_92096_), AbilityHud.name(minecraft.f_91066_.f_92095_), AbilityHud.name(PieceKeys.FRUIT_N),
+            AbilityHud.name(PieceKeys.FRUIT_M), kitFruit ? AbilityHud.name(PieceKeys.SECONDARY) : ""), kitFruit || GearClientState.hasFruit,
+            com.hexhaki.client.HakiClientState.conqueror > 0, com.hexhaki.piece.client.ironfist.GalaxyFx.open()));
         String[] slotKeys = new String[9];
         String[] slotNames = new String[9];
         int[] slotAbilities = new int[9];

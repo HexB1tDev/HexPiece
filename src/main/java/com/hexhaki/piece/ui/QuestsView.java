@@ -97,6 +97,20 @@ public final class QuestsView {
         return true; // no word from the server yet: nothing shut on the client
     }
 
+    /**
+     * 6.7.2: whether the quest opening {@code power} is done, as the server last said, and false before its first word: for a power that
+     * puts a move on a key (Galaxy Impact), which shows nowhere until it is earned.
+     */
+    public static boolean earned(String power) {
+        for (Line l : latest) {
+            QuestDef q = l.quest();
+            if (q != null && power.equals(q.unlocks())) {
+                return l.done();
+            }
+        }
+        return false;
+    }
+
     /** Seconds until the dailies' next rotation, as of {@code now} (ms). */
     public static long secondsLeft(long now) {
         return Math.max(0L, dailyLeft / 20L - Math.max(0L, now - receivedAt) / 1000L);
@@ -319,6 +333,7 @@ public final class QuestsView {
             case QuestBook.RYOU -> "Ryou";
             case QuestBook.FUTURE_SIGHT -> "Future Sight";
             case QuestBook.ADVANCED_CONQUEROR -> "Advanced Conqueror's Haki";
+            case QuestBook.GALAXY_IMPACT -> "Galaxy Impact";
             default -> id;
         };
     }

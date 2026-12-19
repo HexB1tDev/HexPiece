@@ -44,7 +44,7 @@ HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it
 - **24 Devil Fruits**, each with its own moves, 3D effects, animations and sounds, from Common to Mythical.
 - **Haki**: Armament, Observation and Conqueror's Haki, plus Ryou and Future Sight.
 - **Swords for everyone**: 25 katanas, sabers, Yoru and the maces, each fighting with its own cuts, draw and iai in whoever's hand
-  holds it, and **Galaxy Impact**, open to every Conqueror's Haki user.
+  holds it, and **Galaxy Impact**, earned through its own quest chain.
 - **Ships**: build your own ship, choose her parts and colours, sail her with your crew, and fight other ships at sea.
 - **A world of islands**: towns, villages, rivers and coasts spread across the sea.
 - **Pirates and Marines**: crews, ranks, bounties, wanted posters and a wanted level on every island.
@@ -193,6 +193,8 @@ fly.
 - Each Haki power opens with its own **quest chain**, which starts at a set level: Armament at 25, Visual Haki at 50, Conqueror's
   Haki at 100, Ryou at 175, Advanced Visual at 250 and Advanced Conqueror's Haki at 350. Reaching the level starts the quest; the
   power opens when the quest is done.
+- **Galaxy Impact** has a quest chain of its own, from level 200 once Ryou's is done: Armament and Conqueror's Haki trained, a
+  hundred enemies beaten with Armament on, then a legendary boss.
 
 ### 3. Default keys
 
@@ -207,11 +209,15 @@ Every key can be changed in **Options → Controls**.
 | `H` | Visual (Observation) Haki |
 | `G` | Conqueror's Haki |
 | Hold `R` | Turn every power off or back on |
-| `P` | The Captain's Log: masteries, quests, moves and your crew |
+| `P` | The Captain's Log: masteries, quests, abilities and your crew |
 | `U` | The Gates of Control (only for the Will of Control) |
 
 With the Hito Hito no Mi, Model: Nika, a tap of `R` switches Devil Fruit mode on and off. Without a Devil Fruit, the Abilities are on
 the move keys themselves and `Left Alt` is not needed.
+
+The **Abilities board** on the left of the screen lists everything at once: the Devil Fruit's moves first, then, under a red
+heading, every other ability gained (a held blade's moves, WiFi Haki, Galaxy Impact), each with the key that throws it. The
+**Abilities** page of the Captain's Log lists the same with what each one does and what a locked one still needs.
 
 ### 4. Quests
 
@@ -222,7 +228,7 @@ level and finish the stage before it, and from then on everything you do counts 
 - **Daily quests**: new ones every Minecraft day, picked for your level, your side and your friends. Unfinished ones are replaced
   at the next day. Sleeping does not skip them.
 - **Long quests**: big goals in combat, sailing, exploring, jobs, friendships and family. Each one pays out only once.
-- **Haki quests**: the chains that unlock each Haki power.
+- **Haki quests**: the chains that unlock each Haki power, and Galaxy Impact's.
 - **World events**: timed events everyone nearby can join. Crewmates take part together.
 
 Pin up to three quests (the pin on a quest's card) to see them on your screen while you play.

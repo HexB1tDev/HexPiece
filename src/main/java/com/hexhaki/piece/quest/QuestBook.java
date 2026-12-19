@@ -189,6 +189,12 @@ public final class QuestBook {
     public static final String RYOU = "ryou";
     public static final String FUTURE_SIGHT = "future_sight";
     public static final String ADVANCED_CONQUEROR = "advanced_conqueror";
+    /**
+     * Galaxy Impact (6.7.2): no fighting style's, learned through its own chain, a Combat one, which opens once Ryou's trial is done; its
+     * first stage asks for points in the Conqueror's Haki, which take points only once that Haki is open, so both Hakis the punch needs
+     * are there before it is earned (server/IronFist still asks for Ryou and the Conqueror's Haki raised as it is thrown).
+     */
+    public static final String GALAXY_IMPACT = "galaxy_impact";
 
     static {
         // phase 4: a level opens a power's progression quests but never grants the power itself. Each power is earned through
@@ -239,20 +245,34 @@ public final class QuestBook {
                 List.of(Objective.of(Deed.KILL, "beast:", 5, "Sea beasts beaten")), Reward.of(80000, 64)},
             {"Trial: The Red Hair", "Beat Shanks. Only then is the Supreme King's Haki yours to coat with.",
                 List.of(Objective.of(Deed.KILL, "shanks", 1, "Shanks beaten")), Reward.of(120000, 64).titled("Supreme King")}});
+        chain(GALAXY_IMPACT, 200, "Galaxy Impact", Category.COMBAT, "pq_" + RYOU + "_3", new Object[][] {
+            {"Iron and Will", "Put 100 points into Armament and 50 into Conqueror (your log, P: Masteries).",
+                List.of(Objective.reach(Deed.MASTERY, "attr:ARMAMENT", 100, "Armament points"),
+                    Objective.reach(Deed.MASTERY, "attr:CONQUEROR", 50, "Conqueror points")), Reward.of(30000, 32)},
+            {"A Hundred Fists", "Beat a hundred enemy fighters with Armament on.",
+                List.of(Objective.of(Deed.KILL_COATED, "npc:", 100, "Beaten with Armament on")), Reward.of(40000, 40)},
+            {"Trial: Through the Sky", "Beat a legendary boss with Armament on. Your fist splits the sky.",
+                List.of(Objective.of(Deed.KILL_COATED, "boss:", 1, "Legendary bosses beaten coated")),
+                Reward.of(60000, 64).titled("Galaxy Fist")}});
     }
 
     /**
      * A power's chain: its stages {title, about, objectives, reward} as "pq_&lt;power&gt;_1" to "_3", each open from {@code level} and
      * after the one before, the last unlocking {@code power}.
      */
-    @SuppressWarnings("unchecked")
     static void chain(String power, int level, String name, Object[][] stages) {
+        chain(power, level, name, Category.HAKI, "", stages);
+    }
+
+    /** A power's chain in {@code category}, its first stage open only after quest {@code after} ("" none) is done. */
+    @SuppressWarnings("unchecked")
+    static void chain(String power, int level, String name, Category category, String after, Object[][] stages) {
         for (int i = 0; i < stages.length; i++) {
             Object[] s = stages[i];
             String id = "pq_" + power + "_" + (i + 1);
             String about = s[1] + " (" + name + ", stage " + (i + 1) + " of " + stages.length + ")";
-            add(new QuestDef(id, (String) s[0], about, Kind.PROGRESSION, Category.HAKI, (List<Objective>) s[2], level, "", (Reward) s[3],
-                i == 0 ? "" : "pq_" + power + "_" + i, i == stages.length - 1 ? power : ""));
+            add(new QuestDef(id, (String) s[0], about, Kind.PROGRESSION, category, (List<Objective>) s[2], level, "", (Reward) s[3],
+                i == 0 ? after : "pq_" + power + "_" + i, i == stages.length - 1 ? power : ""));
         }
     }
 

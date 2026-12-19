@@ -67,21 +67,36 @@ public final class HudTests {
     }
 
     /**
-     * 6.7.1: a player's input as client/AbilityHud builds it with no fighting style: "Bare Hands", eight empty style lines and the ninth
-     * Galaxy Impact once it is open.
+     * A player's input as client/AbilityHud builds it with no fighting style (6.7.1): "Bare Hands", eight empty style lines and the
+     * ninth Galaxy Impact once its quest is done; {@code modifier} (6.7.2): a kit fruit holds Z to M, the second page is behind Alt.
      */
-    static AbilityPanel.Input bare(boolean combat, String sword, String fruit, boolean fruitMode, boolean armament, boolean galaxy) {
+    static AbilityPanel.Input board(boolean combat, String sword, String fruit, boolean fruitMode, boolean armament, boolean galaxy,
+                                    boolean modifier) {
         List<String> moves = new java.util.ArrayList<>(java.util.Collections.nCopies(8, ""));
         moves.add(galaxy ? "Galaxy Impact" : "");
         return new AbilityPanel.Input(PAGES, "Bare Hands", 0xFFB0B0B0, combat, moves, sword, fruit, 0xFFFFE070, fruitMode,
             List.of(new AbilityPanel.Move("G", "Light Beam", "", 30, 60), new AbilityPanel.Move("K", "Yata Mirror", "400", 0, 0)), true,
-            armament, false, false, List.of(new AbilityPanel.Move("G", "King's Awakening (tap / hold)", "", 0, 0)), 60, 100);
+            armament, false, false, List.of(new AbilityPanel.Move("G", "King's Awakening (tap / hold)", "", 0, 0)), 60, 100, false, false,
+            modifier);
+    }
+
+    static AbilityPanel.Input bare(boolean combat, String sword, String fruit, boolean fruitMode, boolean armament, boolean galaxy) {
+        return board(combat, sword, fruit, fruitMode, armament, galaxy, false);
+    }
+
+    static AbilityPanel.Row row(AbilityPanel.Panel panel, String name) {
+        for (AbilityPanel.Row row : panel.rows()) {
+            if (row.name().equals(name)) {
+                return row;
+            }
+        }
+        return null;
     }
 
     static void sword() {
         AbilityPanel.Panel sheathed = AbilityPanel.of(bare(true, "sheathed", null, false, false, false));
-        Check.that(sheathed.title().equals("ABILITIES") && sheathed.subtitle().equals("katana sheathed"),
-            "6.7.1: a blade's lines on the Abilities card, the katana in its saya: " + sheathed.title() + " / " + sheathed.subtitle());
+        Check.that(sheathed.title().equals("ABILITIES") && sheathed.subtitle().equals("katana sheathed") && sheathed.split() < 0,
+            "no fruit: a blade's lines on the Abilities' own board, the katana in its saya: " + sheathed.title() + " / " + sheathed.subtitle());
         Check.that(has(sheathed, "LMB", "Draw (slow)"), "sheathed: the attack key draws, slowly");
         Check.that(has(sheathed, "Ctrl+LMB", "Quick draw"), "the quick draw on Ctrl and the attack key");
         Check.that(has(sheathed, "RMB hold", "Charged cut"), "held right click: the charged cut (Yoru's)");
@@ -94,47 +109,66 @@ public final class HudTests {
         AbilityPanel.Panel drawn = AbilityPanel.of(bare(true, "drawn", null, false, true, true));
         Check.that(has(drawn, "LMB", "Cut string") && has(drawn, "RMB hold", "Haki slash"), "drawn with Armament on: the string and the Haki slash");
         Check.that(chip(drawn, "J", "Armament", true), "5.5.2: Armament on J, lit");
-        Check.that(has(drawn, "N hold", "WiFi Haki"), "WiFi Haki the blade's N on the second page");
-        Check.that(has(drawn, "M", "Galaxy Impact"), "6.7.1: Galaxy Impact on M beside a blade's lines once it is open");
-        Check.that(drawn.theme() == AbilityPanel.Theme.STYLE && drawn.accent() == AbilityPanel.STYLE_RED, "the Abilities' red card");
+        Check.that(has(drawn, "N hold", "WiFi Haki") && has(drawn, "M", "Galaxy Impact"),
+            "no fruit: WiFi Haki on N and Galaxy Impact on M, no modifier needed");
+        Check.that(drawn.theme() == AbilityPanel.Theme.STYLE && drawn.accent() == AbilityPanel.STYLE_RED, "the Abilities' red board");
         Check.near(drawn.energy(), 0.6, 1e-9, "the Haki energy under the title");
-        AbilityPanel.Panel away = AbilityPanel.of(bare(false, "not selected", null, false, false, false));
+        AbilityPanel.Panel away = AbilityPanel.of(bare(true, "not selected", null, false, false, true));
         for (AbilityPanel.Row row : away.rows()) {
-            Check.that(row.colour() == AbilityPanel.DIM, "a blade carried but not selected: its lines dim (" + row.name() + ")");
+            boolean galaxy = row.name().equals("Galaxy Impact");
+            Check.that(galaxy ? row.colour() != AbilityPanel.DIM : row.colour() == AbilityPanel.DIM,
+                "a blade carried but not in the hand: its lines dim, Galaxy Impact not (" + row.name() + ")");
         }
     }
 
-    /** 6.7.1: no fighting style for a player: the card is the Abilities, the fists the game's own (no string, no signature). */
+    /** 6.7.1: no fighting style for a player: the board is the Abilities, the fists the game's own (no string, no signature). */
     static void style() {
         AbilityPanel.Panel empty = AbilityPanel.of(bare(true, null, null, false, false, false));
         Check.that(empty.title().equals("ABILITIES") && empty.subtitle().equals("none yet") && empty.rows().isEmpty(),
-            "nothing gained yet: an empty Abilities card, no fist moves: " + empty.title() + " / " + empty.subtitle());
+            "nothing gained yet: an empty Abilities board, no fist moves: " + empty.title() + " / " + empty.subtitle());
         Check.that(chip(empty, "G", "Conqueror", false) && chip(empty, "H", "Visual", false) && chip(empty, "J", "Armament", false),
             "5.5.2: the Haki strip: G the Conqueror's Haki, H Visual, J Armament");
-        Check.that(empty.footer().equals("hold R powers  \u00b7  P log"), "no fruit: R held for the powers, P the log: " + empty.footer());
-        AbilityPanel.Panel galaxy = AbilityPanel.of(bare(true, null, "Pika Pika", false, false, true));
+        Check.that(empty.footer().equals("hold R powers  \u00b7  P log"), "R held for the powers, P the log: " + empty.footer());
+        AbilityPanel.Panel galaxy = AbilityPanel.of(bare(true, null, null, false, false, true));
         Check.that(has(galaxy, "M", "Galaxy Impact") && galaxy.rows().size() == 1 && galaxy.subtitle().isEmpty(),
-            "Galaxy Impact alone on M once it is open");
-        Check.that(galaxy.footer().equals("Alt devil fruit  \u00b7  hold R powers  \u00b7  P log"),
-            "with a fruit the grey line names the key back to it: " + galaxy.footer());
+            "Galaxy Impact alone on M once its quest is done");
         Check.that(!has(galaxy, "LMB", "Combo") && !has(galaxy, "RMB", "Heavy Kick"), "no style string or heavy on the fists");
-        Check.that(!has(galaxy, "P", "Captain's Log") && !has(galaxy, "R", "Swap to Pika Pika"), "no rows for the page keys: the grey line has them");
+        Check.that(!has(galaxy, "P", "Captain's Log"), "no rows for the page keys: the grey line has them");
+        // the Gomu fruit out of its Devil Fruit mode: R brings that mode, the second page is on the keys themselves
+        AbilityPanel.Panel gomu = AbilityPanel.of(bare(true, null, "Gomu Gomu", false, false, true));
+        Check.that(gomu.theme() == AbilityPanel.Theme.FRUIT && has(gomu, "R", "Devil Fruit mode") && gomu.split() == 1
+            && has(gomu, "M", "Galaxy Impact") && row(gomu, "Galaxy Impact").colour() != AbilityPanel.DIM,
+            "the Gomu fruit out of its mode: R for it, then Galaxy Impact on M, lit");
+        AbilityPanel.Panel gear = AbilityPanel.of(bare(false, null, "Gear 5", true, false, true));
+        Check.that(has(gear, "G", "Light Beam") && row(gear, "Galaxy Impact").colour() == AbilityPanel.DIM && !has(gear, "Alt+M", "Galaxy Impact"),
+            "in Devil Fruit mode the fruit has the keys: Galaxy Impact listed, dim, never behind Alt");
+        Check.that(gomu.footer().equals("hold R powers  \u00b7  P log") && gear.footer().equals(gomu.footer()),
+            "6.7.2: one board, so the grey line never names another card: " + gomu.footer());
     }
 
     static void fruit() {
-        AbilityPanel.Panel panel = AbilityPanel.of(bare(false, null, "Pika Pika", true, false, false));
-        Check.that(panel.title().equals("DEVIL FRUIT") && !panel.title().contains("PIKA"), "the fruit's own mode: never the fruit's name (5.7.0)");
+        AbilityPanel.Panel panel = AbilityPanel.of(board(false, null, "Pika Pika", true, false, false, true));
+        Check.that(panel.title().equals("DEVIL FRUIT") && !panel.title().contains("PIKA"), "the fruit's board: never the fruit's name (5.7.0)");
         AbilityPanel.Row beam = panel.rows().get(0);
         Check.that(beam.name().equals("Light Beam") && !beam.locked() && Math.abs(beam.ready() - 0.5) < 1e-9, "a recharging move, half way");
         AbilityPanel.Row mirror = panel.rows().get(1);
         Check.that(mirror.locked() && mirror.needs().equals("400") && mirror.colour() == AbilityPanel.DIM, "a move not reached yet: dim, with what it needs");
-        Check.that(panel.theme() == AbilityPanel.Theme.FRUIT && panel.accent() == AbilityPanel.FRUIT_PINK, "5.5.2: the fruit's green and pink card");
-        Check.that(chip(panel, "J", "Armament", false) && chip(panel, "H", "Visual", false), "5.5.2: Haki's keys on the fruit's card too");
-        Check.that(panel.footer().equals("hold R powers  \u00b7  P log"), "6.7.1: an empty second page is never named: " + panel.footer());
-        AbilityPanel.Panel blade = AbilityPanel.of(bare(false, "drawn", "Pika Pika", true, false, false));
-        Check.that(blade.footer().equals("Alt abilities  \u00b7  hold R powers  \u00b7  P log"),
-            "6.7.1: a blade carried: the grey line names the key to the second page: " + blade.footer());
-        AbilityPanel.Input in = bare(false, null, "Pika Pika", true, false, false);
+        Check.that(panel.theme() == AbilityPanel.Theme.FRUIT && panel.accent() == AbilityPanel.FRUIT_PINK, "5.5.2: the fruit's green and pink board");
+        Check.that(chip(panel, "J", "Armament", false) && chip(panel, "H", "Visual", false), "5.5.2: Haki's keys on the fruit's board too");
+        Check.that(panel.split() < 0 && panel.rows().size() == 2, "6.7.2: nothing else gained: no ABILITIES heading");
+        Check.that(panel.footer().equals("hold R powers  \u00b7  P log"), "the grey line: R held, P: " + panel.footer());
+        // 6.7.2: one board: the fruit's moves, then the Abilities under their heading, their second-page keys behind Alt
+        AbilityPanel.Panel both = AbilityPanel.of(board(false, "drawn", "Pika Pika", true, false, true, true));
+        Check.that(both.split() == 2 && both.note().equals("katana drawn") && both.rows().get(0).name().equals("Light Beam")
+            && both.rows().get(2).name().equals("Cut string"), "the fruit's moves first, then the ABILITIES heading at the blade's lines");
+        Check.that(has(both, "Alt+N hold", "WiFi Haki") && has(both, "Alt+M", "Galaxy Impact") && has(both, "LMB", "Cut string"),
+            "behind Alt only the keys the fruit holds: WiFi Haki and Galaxy Impact; the mouse stays the blade's");
+        Check.that(row(both, "Galaxy Impact").colour() != AbilityPanel.DIM && row(both, "Light Beam").colour() != AbilityPanel.DIM,
+            "Alt not held: both parts lit (the second page one key away)");
+        AbilityPanel.Panel over = AbilityPanel.of(board(true, "drawn", "Pika Pika", true, false, true, true));
+        Check.that(row(over, "Light Beam").colour() == AbilityPanel.DIM && row(over, "Galaxy Impact").colour() != AbilityPanel.DIM,
+            "Alt held: the fruit's lines dim, the Abilities lit");
+        AbilityPanel.Input in = board(false, null, "Pika Pika", true, false, false, true);
         AbilityPanel.Panel sight = AbilityPanel.of(new AbilityPanel.Input(in.keys(), in.style(), in.styleColour(), in.combat(), in.styleMoves(),
             in.sword(), in.fruit(), in.fruitColour(), in.fruitMode(), in.fruitMoves(), in.haki(), in.armament(), in.observation(), in.ryou(),
             in.hakiSlots(), in.energy(), in.maxEnergy(), false, true));
@@ -207,6 +241,21 @@ public final class HudTests {
             longest = Math.max(longest, measure.width(row.name()));
         }
         Check.that(layout.width() >= longest + layout.keyWidth(), "wide enough for every name after the keys");
+        // 6.7.2: a fruit's board with the Abilities under it: the heading's band, each part's own keys' column
+        AbilityPanel.Panel both = AbilityPanel.of(board(false, "drawn", "Pika Pika", true, false, true, true));
+        AbilityHudView.Layout two = AbilityHudView.layout(measure, both);
+        Check.that(two.height() == 4 + 16 + 5 + both.rows().size() * 10 + AbilityHudView.SECTION + 3 + 10 + 2 + 8 + 4 - 2 + 2,
+            "the ABILITIES heading adds its band: " + two.height());
+        Check.that(AbilityHudView.rowTop(two, 1) == two.rowsTop() + 10 && AbilityHudView.rowTop(two, 2) == two.rowsTop() + 20 + AbilityHudView.SECTION,
+            "the lines under the heading start below its band");
+        Check.that(two.keys(0) == measure.width("G") + 4 && two.keys(2) == measure.width("Alt+N hold") + 4 && two.keys(0) < two.keys(2),
+            "each part its own keys' column: the fruit's short keys never pushed across by Alt+N hold");
+        int widest = 0;
+        for (int i = 0; i < both.rows().size(); i++) {
+            widest = Math.max(widest, two.keys(i) + AbilityHudView.GAP + measure.width(both.rows().get(i).name()));
+        }
+        Check.that(two.keyWidth() + AbilityHudView.GAP + two.nameWidth() >= widest && two.width() >= widest + 12,
+            "wide enough for every line of both parts");
         Check.that(layout.height() * AbilityHudFits.SCALE < 140, "small on screen: it fits above the chat");
     }
 

@@ -24,8 +24,6 @@ import com.hexhaki.fruit.client.FruitClient;
 import com.hexhaki.piece.client.sword.SwordClient;
 import com.hexhaki.piece.client.ui.GuiCanvas;
 import com.hexhaki.piece.style.FightingStyle;
-import com.hexhaki.piece.style.Slot;
-import com.hexhaki.piece.style.StyleMove;
 import com.hexhaki.piece.sword.SwordAnims;
 import com.hexhaki.piece.ui.AbilityHudView;
 import com.hexhaki.piece.ui.AbilityPanel;
@@ -45,12 +43,13 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 2.2.2: every ability in one panel, as HexGhoul's abilities panel (no mastery bars at the bottom), on the left above the chat ({@link AbilityPanel}, drawn by {@link AbilityHudView}): the style's moves in combat mode (the Swordsman's draw,
- * string, charge and quick draw), the fruit's or Gear 5's in fruit mode, every Haki power with the quick slots the player bound, the
- * swap key and the Captain's Log, with the keys bound in Controls. It replaces the original's three HUDs (Haki with its mastery bars,
- * the fruit's, Gear 5's: {@link #replaces}, which the patch asks first) and our old combat badge; a fruit's own gauge (its kit's HUD)
- * is drawn under it. Cheap: the keys are read twice a second, the panel is rebuilt only when what it shows changes, and a frame is a
- * few fills and lines of text. Hidden while any screen is open.
+ * Every ability on one board, as HexGhoul's abilities panel (no mastery bars at the bottom), on the left above the chat
+ * ({@link AbilityPanel}, drawn by {@link AbilityHudView}): 6.7.2, the fruit's moves first (a kit fruit's, or Gear 5's in Devil Fruit
+ * mode), then every other ability gained (a carried blade's draw, string, charge and quick draw, WiFi Haki, Galaxy Impact), the Haki
+ * powers with the quick slots the player bound, R held for the powers and the Captain's Log, with the keys bound in Controls. It
+ * replaces the original's three HUDs (Haki with its mastery bars, the fruit's, Gear 5's: {@link #replaces}, which the patch asks first).
+ * Cheap: the keys are read twice a second, the board is rebuilt only when what it shows changes, and a frame is a few fills and lines
+ * of text. Hidden while any screen is open.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class AbilityHud {
@@ -116,31 +115,12 @@ public final class AbilityHud {
     /** What the panel shows for {@code player} now. */
     static AbilityPanel.Input input(LocalPlayer player) {
         FightingStyle style = PieceClient.self().style();
-        // 6.2.5: the preset the keys reach now: R's, turned over while the secondary-preset key is held (client/SecondaryPreset), so
-        // the panel shows the other preset's moves, recharges and locks for as long as it is held, and R's again the moment it is let go
-        boolean combat = SecondaryPreset.styleNow();
-        // 5.7.0: R alone switches the panel between the Fruit and Style cards; the
-        // katana not selected only dims the Style card's lines, it never keeps the Fruit card up
-        boolean stylePreset = combat;
+        // 6.7.2: whether the keys reach the Abilities' second page now: with a kit fruit while the modifier is held
+        // (client/SecondaryPreset), without one always, except while the Gomu fruit's Devil Fruit mode has the keys
+        boolean combat = SecondaryPreset.styleNow() && !(GearClientState.hasFruit && GearClientState.devilFruitMode());
+        // no fighting style for a player (6.7.1): the second page's ninth line is Galaxy Impact, once its quest is done
+        // (client/ironfist/GalaxyFx.open)
         List<String> moves = new ArrayList<>();
-        if (style == FightingStyle.BRAWLER) {
-            for (com.hexhaki.piece.ironfist.IronMove move : com.hexhaki.piece.ironfist.IronMove.PANEL) {
-                moves.add(move.display()); // 3.5.8: Garp's Iron Fist, N its ultimate
-            }
-        } else {
-            // Black Leg: while the leg burns (Diable Jambe, N) every move is its fire move
-            boolean leg = style == FightingStyle.BLACK_LEG;
-            boolean burning = leg && com.hexhaki.piece.client.blackleg.LegFx.burning();
-            for (Slot slot : new Slot[] {Slot.M1_1, Slot.HEAVY, Slot.SPECIAL_A, Slot.SPECIAL_B, Slot.EXTRA_C, Slot.EXTRA_V, Slot.EXTRA_B}) {
-                StyleMove move = StyleMove.of(style, slot);
-                moves.add(move == null ? "" : slot == Slot.M1_1 ? (burning ? com.hexhaki.piece.blackleg.Diable.COMBO : "Combo")
-                    : com.hexhaki.piece.blackleg.Diable.name(move, burning));
-            }
-            if (leg) {
-                moves.add(burning ? com.hexhaki.piece.blackleg.Diable.PUT_OUT : com.hexhaki.piece.blackleg.Diable.LIGHT);
-            }
-        }
-        // 6.7.1: Galaxy Impact, the second page's M, once the Conqueror's Haki opens it (the ninth line: client/ironfist/GalaxyFx.open)
         while (moves.size() < 8) {
             moves.add("");
         }
@@ -149,16 +129,13 @@ public final class AbilityHud {
         com.hexhaki.piece.sword.Katana blade = SwordClient.katana(player.m_19879_());
         boolean iai = blade != null && (blade.category() == com.hexhaki.piece.sword.Katana.Category.KATANA
             || blade.category() == com.hexhaki.piece.sword.Katana.Category.SABER);
-        // 6.7.1: whoever carries a blade has its lines (no style needed); they come out with the blade selected
-        if (SwordClient.katana(player.m_19879_()) != null) {
+        // whoever carries a blade has its lines (6.7.1: no style needed); they come out with the blade in the main hand, so a blade
+        // carried but not held reads "not selected" (its lines dim), whatever its sheath is doing
+        if (blade != null) {
             int anim = SwordClient.anim(player.m_19879_());
             sword = anim == SwordAnims.NONE ? "sheathed" : anim == SwordAnims.DRAW ? "drawing" : anim == SwordAnims.SHEATHE ? "sheathing" : "drawn";
-            // 4.2.2: the katana fights only selected in the hotbar: otherwise its moves are dim
             if (com.hexhaki.piece.sword.KatanaItem.of(player.m_21205_()) == null) {
-                combat = false;
-                if (anim == SwordAnims.NONE) {
-                    sword = "not selected";
-                }
+                sword = "not selected";
             }
         }
         // the fruit: a kit fruit (Pika, Magu, Gura) or the Gomu fruit (Gear 5)
@@ -178,7 +155,7 @@ public final class AbilityHud {
             Fruit f = FruitClient.fruit();
             fruit = f.display;
             fruitColour = 0xFF000000 | f.colour;
-            fruitMode = FruitClient.active() && !stylePreset;
+            fruitMode = FruitClient.active(); // 6.7.2: the board always lists a kit fruit's moves first
             if (fruitMode) {
                 kit(f, fruitMoves);
             }
@@ -196,7 +173,8 @@ public final class AbilityHud {
         }
         return new AbilityPanel.Input(com.hexhaki.piece.client.dragon.DragonClient.selfOut() ? lockedKeys : keys, style.display(), style.colour(), combat, moves, sword, fruit, fruitColour, fruitMode, fruitMoves, haki,
             HakiClientState.armamentOn, HakiClientState.observationOn || com.hexhaki.piece.client.haki.ObservationClient.held(), HakiClientState.acocOn, slots, HakiClientState.energy,
-            HakiClientState.maxEnergy, iai, com.hexhaki.piece.client.haki.FutureSight.on());
+            HakiClientState.maxEnergy, iai, com.hexhaki.piece.client.haki.FutureSight.on(),
+            fruit != null && !GearClientState.hasFruit);
     }
 
     /** The Conqueror's quick-slot powers, as the Ability Book names them. */

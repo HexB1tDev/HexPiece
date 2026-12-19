@@ -15,13 +15,16 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * What the one abilities panel on the left shows (pure, tested): every ability in one place, above the chat, after HexGhoul's
- * {@code AbilityGuide}, with no mastery bars. Two cards ({@link Theme}): the Abilities (6.7.1: no fighting style for a player; a carried
- * blade's lines and Galaxy Impact, the keys' second page) in red, the Devil Fruit (the fruit's moves, or Gear 5's) in green and pink with
- * its plants. Under the moves, on either card, one strip of the Haki keys ({@link Chip}: G the Conqueror's Haki, H Visual Haki, J
- * Armament and Ryou, lit while on); under it the small grey line (the key to the other card when it has anything, R held for the
- * powers, P the Captain's Log). One line a move: the keys the player bound, the move's name, dim when it is locked
- * (with the mastery it needs) or recharging (with the seconds left).
+ * What the one Abilities board on the left shows (pure, tested): every ability in one place, above the chat, after HexGhoul's
+ * {@code AbilityGuide}, with no mastery bars. 6.7.2: one board, the fruit's moves first, then every other ability gained. With a Devil
+ * Fruit the board is the fruit's ({@link Theme#FRUIT}: green and pink with its plants), its moves on top and, under a red ABILITIES
+ * heading ({@link Panel#split}), a carried blade's lines, WiFi Haki and Galaxy Impact, the keys that reach them named as they are pressed
+ * (the modifier held with a kit fruit: "Alt+M"); without a fruit the board is the Abilities' own, in red ({@link Theme#STYLE}). The
+ * lines the keys do not reach now are dim: the fruit's while the modifier turns the keys over, the second page's while the Gomu fruit's
+ * Devil Fruit mode has them, a blade's while it is not in the hand. Under the moves one strip of the Haki keys ({@link Chip}: G the
+ * Conqueror's Haki, H Visual Haki, J Armament and Ryou, lit while on); under it the small grey line (R held for the powers, P the
+ * Captain's Log). One line a move: the keys the player bound, the move's name, dim when it is locked (with what it needs) or recharging
+ * (with the seconds left).
  */
 public final class AbilityPanel {
     public static final int TEXT = 0xFFEDE3D6;
@@ -40,7 +43,7 @@ public final class AbilityPanel {
     /** 5.5.2: the small grey line at the bottom ("very small and grey"). */
     public static final int FOOT = 0xFF8D8893;
 
-    /** 5.5.2: the two presets' cards. */
+    /** The board's look: the Abilities' red, or a Devil Fruit's green and pink. */
     public enum Theme {
         STYLE, FRUIT
     }
@@ -66,15 +69,24 @@ public final class AbilityPanel {
     }
 
     /**
-     * The panel: its title, subtitle and colour, the energy gauge (0..1, or -1 none), its lines; 5.5.2: its preset's card, the Haki
-     * strip (empty: none) and the small grey line at the bottom ("" none).
+     * The board: its title, subtitle and colour, the energy gauge (0..1, or -1 none), its lines, its look, the Haki strip (empty: none)
+     * and the small grey line at the bottom ("" none); 6.7.2: {@code split}, the line where the ABILITIES heading starts the second part
+     * of a fruit's board (-1: no heading), with {@code note} beside that heading ("" none).
      */
     public record Panel(String title, String subtitle, int accent, double energy, List<Row> rows, Theme theme, List<Chip> haki,
-                        String footer) {
+                        String footer, int split, String note) {
+        public Panel(String title, String subtitle, int accent, double energy, List<Row> rows, Theme theme, List<Chip> haki,
+                     String footer) {
+            this(title, subtitle, accent, energy, rows, theme, haki, footer, -1, "");
+        }
+
         public Panel(String title, String subtitle, int accent, double energy, List<Row> rows) {
             this(title, subtitle, accent, energy, rows, Theme.STYLE, List.of(), "");
         }
     }
+
+    /** The heading over the second part of a fruit's board. */
+    public static final String ABILITIES = "ABILITIES";
 
     /** A fruit's or Gear 5's move as the client knows it: its keys, its name, what it needs ("" nothing), its recharge (ticks left, of). */
     public record Move(String keys, String name, String needs, long left, long of) {
@@ -88,24 +100,35 @@ public final class AbilityPanel {
      * "not selected"); the fruit (null none; its colour; whether its own preset is on, its moves); Haki (unlocked, Armament, Observation and
      * Ryou on), the Haki quick slots (the King's Awakening: the Conqueror's Haki is unlocked); the energy (and its most); {@code iai} (4.8.8:
      * the active blade's right click is the iai, a katana's or a saber's, not the charged cut); {@code futureSight} (5.5.2: Observation's
-     * Future Sight lasts now, client/haki/FutureSight: the Visual key says so, lit).
+     * Future Sight lasts now, client/haki/FutureSight: the Visual key says so, lit). 6.7.2: {@code combat} reads as "the keys reach the
+     * Abilities' second page now", {@code fruitMode} as "the fruit's moves are listed" (a kit fruit always; the Gomu fruit in its Devil
+     * Fruit mode, else its one line, R for that mode), {@code modifier} as "a kit fruit holds Z to M, so the second page is reached with
+     * the modifier held" ({@code second} its key), and {@code sword} "not selected" whenever the blade is not in the main hand.
      */
     public record Input(Map<String, String> keys, String style, int styleColour, boolean combat, List<String> styleMoves, String sword,
                         String fruit, int fruitColour, boolean fruitMode, List<Move> fruitMoves, boolean haki, boolean armament,
                         boolean observation, boolean ryou, List<Move> hakiSlots, double energy, double maxEnergy, boolean iai,
-                        boolean futureSight) {
+                        boolean futureSight, boolean modifier) {
+        public Input(Map<String, String> keys, String style, int styleColour, boolean combat, List<String> styleMoves, String sword,
+                     String fruit, int fruitColour, boolean fruitMode, List<Move> fruitMoves, boolean haki, boolean armament,
+                     boolean observation, boolean ryou, List<Move> hakiSlots, double energy, double maxEnergy, boolean iai,
+                     boolean futureSight) {
+            this(keys, style, styleColour, combat, styleMoves, sword, fruit, fruitColour, fruitMode, fruitMoves, haki, armament, observation,
+                ryou, hakiSlots, energy, maxEnergy, iai, futureSight, false);
+        }
+
         public Input(Map<String, String> keys, String style, int styleColour, boolean combat, List<String> styleMoves, String sword,
                      String fruit, int fruitColour, boolean fruitMode, List<Move> fruitMoves, boolean haki, boolean armament,
                      boolean observation, boolean ryou, List<Move> hakiSlots, double energy, double maxEnergy, boolean iai) {
             this(keys, style, styleColour, combat, styleMoves, sword, fruit, fruitColour, fruitMode, fruitMoves, haki, armament, observation,
-                ryou, hakiSlots, energy, maxEnergy, iai, false);
+                ryou, hakiSlots, energy, maxEnergy, iai, false, false);
         }
 
         public Input(Map<String, String> keys, String style, int styleColour, boolean combat, List<String> styleMoves, String sword,
                      String fruit, int fruitColour, boolean fruitMode, List<Move> fruitMoves, boolean haki, boolean armament,
                      boolean observation, boolean ryou, List<Move> hakiSlots, double energy, double maxEnergy) {
             this(keys, style, styleColour, combat, styleMoves, sword, fruit, fruitColour, fruitMode, fruitMoves, haki, armament, observation,
-                ryou, hakiSlots, energy, maxEnergy, false, false);
+                ryou, hakiSlots, energy, maxEnergy, false, false, false);
         }
 
         /** The Conqueror's Haki is unlocked (its quick slot, the King's Awakening, is there). */
@@ -122,65 +145,72 @@ public final class AbilityPanel {
         return k == null || k.isEmpty() ? "-" : k;
     }
 
-    /** The panel for {@code in}. */
+    /** The board for {@code in}: the fruit's moves first, then every other ability gained. */
     public static Panel of(Input in) {
-        List<Row> rows = new ArrayList<>();
         double energy = in.haki() && in.maxEnergy() > 0 ? Math.max(0.0, Math.min(1.0, in.energy() / in.maxEnergy())) : -1.0;
-        // the fruit's own card, the one kept apart from the rest
-        if (in.fruitMode() && in.fruit() != null) {
+        List<Row> abilities = abilities(in);
+        String note = in.sword() == null ? "" : "katana " + in.sword();
+        String footer = footer(in);
+        if (in.fruit() == null) {
+            return new Panel(ABILITIES, in.sword() != null ? note : abilities.isEmpty() ? "none yet" : "", STYLE_RED, energy, abilities,
+                Theme.STYLE, haki(in), footer);
+        }
+        // the fruit's part: its moves, dim while the modifier turns the keys over to the second page; the Gomu fruit out of its Devil
+        // Fruit mode shows the one key that brings that mode
+        List<Row> rows = new ArrayList<>();
+        if (in.fruitMode()) {
+            boolean over = in.modifier() && in.combat();
             for (Move move : in.fruitMoves()) {
-                rows.add(move(move, FRUIT_NAME));
+                Row row = move(move, FRUIT_NAME);
+                rows.add(over ? dim(row) : row);
             }
-            // the card never names the fruit; its foot names the key to the Abilities' second page when that page has anything
-            return new Panel("DEVIL FRUIT", "", FRUIT_PINK, energy, rows, Theme.FRUIT,
-                haki(in), footer(in, second(in) ? key(in, "second") + " abilities" : null));
-        }
-        // no "combat mode off": lines that cannot come out now (a blade carried but not selected) show dim. 6.7.1: with no fighting
-        // style the card is the Abilities' second page: a carried blade's lines and Galaxy Impact once it is open
-        boolean bare = in.style().equals("Bare Hands");
-        if (in.sword() != null) {
-            sword(in, rows);
-            galaxy(in, rows);
         } else {
-            style(in, rows);
+            rows.add(Row.of(key(in, "toggle"), "Devil Fruit mode", FRUIT_NAME));
         }
-        String subtitle;
-        if (in.sword() != null) {
-            subtitle = "katana " + in.sword();
-        } else {
-            subtitle = bare ? (rows.isEmpty() ? "none yet" : "") : "style";
-        }
-        if (!in.combat()) {
-            for (int i = 0; i < rows.size(); i++) {
-                Row row = rows.get(i);
-                rows.set(i, new Row(row.keys(), row.name(), DIM, row.needs(), row.left(), row.of()));
-            }
-        }
-        return new Panel(bare ? "ABILITIES" : in.style().toUpperCase(java.util.Locale.ROOT), subtitle, STYLE_RED, energy, rows, Theme.STYLE,
-            haki(in), footer(in, in.fruit() == null ? null : key(in, "second") + " devil fruit"));
+        int split = abilities.isEmpty() ? -1 : rows.size();
+        rows.addAll(abilities);
+        // the board never names the fruit
+        return new Panel("DEVIL FRUIT", "", FRUIT_PINK, energy, rows, Theme.FRUIT, haki(in), footer, split, note);
     }
 
-    /** Whether the Abilities' second page has a line: a carried blade or one of its powers ({@link Input#styleMoves}). */
-    static boolean second(Input in) {
+    /**
+     * The Abilities' lines, the powers that are not the fruit's: a carried blade's (dim while it is not in the hand), WiFi Haki with it
+     * once the Conqueror's Haki is open, Galaxy Impact once its quest is done; a key of the second page named with the modifier when a
+     * kit fruit holds the keys, dim while the Gomu fruit's Devil Fruit mode has them.
+     */
+    static List<Row> abilities(Input in) {
+        List<Row> rows = new ArrayList<>();
+        String page = in.modifier() ? key(in, "second") + "+" : "";
+        boolean reached = in.modifier() || in.combat();
         if (in.sword() != null) {
-            return true;
-        }
-        for (String move : in.styleMoves()) {
-            if (move != null && !move.isEmpty()) {
-                return true;
+            boolean selected = !in.sword().equals("not selected");
+            List<Row> blade = new ArrayList<>();
+            sword(in, blade);
+            for (Row row : blade) {
+                rows.add(selected ? row : dim(row));
+            }
+            if (in.conqueror()) {
+                Row wifi = Row.of(page + key(in, "extra_n") + " hold", "WiFi Haki", HAKI);
+                rows.add(selected && reached ? wifi : dim(wifi));
             }
         }
-        return false;
-    }
-
-    /** The second page's M (6.7.1): Galaxy Impact once it is open, the ninth of {@link Input#styleMoves}. */
-    static void galaxy(Input in, List<Row> rows) {
         if (in.styleMoves().size() > 8 && !in.styleMoves().get(8).isEmpty()) {
-            rows.add(Row.of(key(in, "extra_m"), in.styleMoves().get(8), HAKI));
+            Row galaxy = Row.of(page + key(in, "extra_m"), in.styleMoves().get(8), HAKI);
+            rows.add(reached ? galaxy : dim(galaxy));
         }
+        return rows;
     }
 
-    /** The Swordsman's lines: the draw (slow) while sheathed, the string once drawn, the iai (or Yoru's charge), the quick draw, WiFi Haki. */
+    static Row dim(Row row) {
+        return new Row(row.keys(), row.name(), DIM, row.needs(), row.left(), row.of());
+    }
+
+    /** Whether the Abilities' second page has a line: a carried blade or Galaxy Impact ({@link Input#styleMoves}' ninth). */
+    static boolean second(Input in) {
+        return !abilities(in).isEmpty();
+    }
+
+    /** A blade's lines: the draw (slow) while sheathed, the string once drawn, the iai (or the charged cut), the quick draw. */
     static void sword(Input in, List<Row> rows) {
         boolean out = in.sword().equals("drawn");
         String attack = key(in, "attack");
@@ -191,20 +221,6 @@ public final class AbilityPanel {
             rows.add(Row.of(key(in, "use") + " hold", in.armament() ? "Haki slash" : "Charged cut", in.armament() ? HAKI : STYLE_NAME));
         }
         rows.add(Row.of("Ctrl+" + attack, "Quick draw", STYLE_NAME));
-        if (in.conqueror()) {
-            rows.add(Row.of(key(in, "extra_n") + " hold", "WiFi Haki", HAKI)); // the blade's N on the Abilities' second page
-        }
-    }
-
-    /** A fighting style's lines: its string, its heavy, its two specials, its three extras (2.8.4). */
-    static void style(Input in, List<Row> rows) {
-        String[] slots = {"attack", "use", "special_a", "special_b", "extra_c", "extra_v", "extra_b", "extra_n", "extra_m"};
-        for (int i = 0; i < Math.min(slots.length, in.styleMoves().size()); i++) {
-            String name = in.styleMoves().get(i);
-            if (name != null && !name.isEmpty()) {
-                rows.add(Row.of(key(in, slots[i]), name, i == 0 ? TEXT : STYLE_NAME));
-            }
-        }
     }
 
     static Row move(Move move, int colour) {
@@ -235,15 +251,9 @@ public final class AbilityPanel {
         return chips;
     }
 
-    /**
-     * The small grey line: the key to the other card ({@code other}, with its key: null when there is none), R held for the powers,
-     * P the log. While R is locked (a dragon: no {@code toggle} key) the other card and the log.
-     */
-    static String footer(Input in, String other) {
+    /** The small grey line: R held for the powers, P the log; while R is locked (a dragon: no {@code toggle} key) the log alone. */
+    static String footer(Input in) {
         StringBuilder out = new StringBuilder();
-        if (other != null) {
-            out.append(other).append("  ·  ");
-        }
         String toggle = in.keys().get("toggle");
         if (toggle != null && !toggle.isEmpty() && !toggle.equals("-")) {
             out.append("hold ").append(toggle).append(" powers").append("  ·  ");

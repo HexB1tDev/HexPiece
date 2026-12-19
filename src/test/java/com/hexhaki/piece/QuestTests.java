@@ -40,6 +40,7 @@ public final class QuestTests {
         progress();
         dailies();
         chains();
+        galaxy();
         phase5();
         page();
         hud();
@@ -172,6 +173,53 @@ public final class QuestTests {
      * Advanced Conqueror's 350), three stages each after the one before, the last unlocking the power; Ryou's asks what the owner's
      * example asks (Armament mastery, foes beaten coated, a final trial); a value reached counts at its highest; "*" finds a rank.
      */
+    /**
+     * 6.7.2: Galaxy Impact's own chain, a Combat one: from level 200 once Ryou's trial is done, its first stage asking for points in
+     * Armament and in the Conqueror's Haki (which takes points only once open), a hundred foes beaten coated, then a legendary boss
+     * beaten coated; the last stage opens it, and the server refuses its keys until then.
+     */
+    static void galaxy() throws Exception {
+        String power = QuestBook.GALAXY_IMPACT;
+        QuestDef first = QuestBook.first(power);
+        QuestDef last = QuestBook.unlocking(power);
+        Check.that(first != null && first.level() == 200 && first.requires().equals("pq_" + QuestBook.RYOU + "_3"),
+            "Galaxy Impact's chain opens at 200, after Ryou's trial");
+        Check.that(last != null && last.id().equals("pq_" + power + "_3") && last.title().startsWith("Trial"), "its third stage, a trial, opens it");
+        for (int i = 1; i <= 3; i++) {
+            QuestDef q = QuestBook.get("pq_" + power + "_" + i);
+            Check.that(q.kind() == QuestDef.Kind.PROGRESSION && q.category() == QuestDef.Category.COMBAT && q.level() == 200,
+                "a Combat progression quest " + i);
+            Check.that(q.unlocks().equals(i == 3 ? power : ""), "only the last unlocks " + i);
+            Check.that(i == 1 || q.requires().equals("pq_" + power + "_" + (i - 1)), "each stage after the one before " + i);
+        }
+        Check.that(first.objectives().get(0).counts(Deed.MASTERY, "attr:ARMAMENT") && first.objectives().get(1).counts(Deed.MASTERY, "attr:CONQUEROR")
+            && first.objectives().get(1).reach(), "its first stage: Armament and Conqueror points reached");
+        Check.that(QuestBook.get("pq_" + power + "_2").objectives().get(0).counts(Deed.KILL_COATED, "npc:pirate:captain")
+            && last.objectives().get(0).counts(Deed.KILL_COATED, "boss:kraken") && last.objectives().get(0).counts(Deed.KILL_COATED, "boss:dragon")
+            && !last.objectives().get(0).counts(Deed.KILL, "boss:kraken"), "foes beaten coated, then a legendary boss beaten coated");
+        String commands = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
+            "src/main/java/com/hexhaki/piece/server/PieceCommands.java")), java.nio.charset.StandardCharsets.UTF_8);
+        Check.that(commands.contains("com.hexhaki.piece.quest.QuestBook.ADVANCED_CONQUEROR, com.hexhaki.piece.quest.QuestBook.GALAXY_IMPACT};"),
+            "/hp unlock opens it too");
+        String server = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
+            "src/main/java/com/hexhaki/piece/server/StyleServer.java")), java.nio.charset.StandardCharsets.UTF_8);
+        int gate = server.indexOf("HakiGates.refuse(player, com.hexhaki.piece.quest.QuestBook.GALAXY_IMPACT)");
+        Check.that(gate > 0 && gate < server.indexOf("IronFist.press(player, code);"), "the server refuses its keys until the quest is done");
+        String client = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
+            "src/main/java/com/hexhaki/piece/client/ironfist/GalaxyFx.java")), java.nio.charset.StandardCharsets.UTF_8);
+        Check.that(client.contains("QuestsView.earned(com.hexhaki.piece.quest.QuestBook.GALAXY_IMPACT)"),
+            "the client shows it only once the server said its quest is done");
+        String boss = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
+            "src/main/java/com/hexhaki/piece/server/BossServer.java")), java.nio.charset.StandardCharsets.UTF_8);
+        Check.that(boss.contains("Quests.post(p, com.hexhaki.piece.quest.Deed.KILL_COATED, \"boss:\" + kind, 1);"),
+            "every fighter coated as a boss falls counts it, not only the last blow's");
+        java.util.List<QuestsView.Line> kept = QuestsView.latest;
+        QuestsView.latest = java.util.List.of();
+        Check.that(!QuestsView.earned(power) && QuestsView.unlocked(power),
+            "before the server's first word: never earned (the move stays off the keys)");
+        QuestsView.latest = kept;
+    }
+
     static void chains() throws Exception {
         Object[][] powers = {{QuestBook.ARMAMENT, 25}, {QuestBook.OBSERVATION, 50}, {QuestBook.CONQUEROR, 100}, {QuestBook.RYOU, 175},
             {QuestBook.FUTURE_SIGHT, 250}, {QuestBook.ADVANCED_CONQUEROR, 350}};

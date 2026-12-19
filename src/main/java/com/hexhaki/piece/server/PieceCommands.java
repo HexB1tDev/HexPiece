@@ -239,10 +239,10 @@ public final class PieceCommands {
         return 1;
     }
 
-    /** The Haki powers whose quest chains /hp unlock completes (quest/QuestBook: phase 4). */
+    /** The powers whose quest chains /hp unlock completes (quest/QuestBook: phase 4's Haki and, 6.7.2, Galaxy Impact). */
     static final String[] HAKI_POWERS = {com.hexhaki.piece.quest.QuestBook.ARMAMENT, com.hexhaki.piece.quest.QuestBook.OBSERVATION,
         com.hexhaki.piece.quest.QuestBook.CONQUEROR, com.hexhaki.piece.quest.QuestBook.RYOU, com.hexhaki.piece.quest.QuestBook.FUTURE_SIGHT,
-        com.hexhaki.piece.quest.QuestBook.ADVANCED_CONQUEROR};
+        com.hexhaki.piece.quest.QuestBook.ADVANCED_CONQUEROR, com.hexhaki.piece.quest.QuestBook.GALAXY_IMPACT};
 
     /** {@code /hp unlock [power]}: that power's quest chain done (each one's without a name), unpaid: the power is open. */
     static int hakiUnlock(CommandContext<CommandSourceStack> context, String power) throws CommandSyntaxException {
@@ -253,7 +253,7 @@ public final class PieceCommands {
                 done += Quests.grant(player, p);
             }
         }
-        player.m_5661_(Component.m_237113_(done == 0 ? "Already open." : (power == null ? "Every Haki power" : power.replace('_', ' '))
+        player.m_5661_(Component.m_237113_(done == 0 ? "Already open." : (power == null ? "Every power" : power.replace('_', ' '))
             + " open: " + done + " quest" + (done == 1 ? "" : "s") + " marked done."), false);
         return done;
     }

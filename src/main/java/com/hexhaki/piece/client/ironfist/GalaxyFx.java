@@ -113,11 +113,13 @@ public final class GalaxyFx {
     }
 
     /**
-     * 6.7.1: whether Galaxy Impact is its user's to throw from the Abilities' second page (M): the Conqueror's Haki awakened. The server
-     * asks the rest as it starts (server/IronFist.needs: Armament and Ryou raised).
+     * Whether Galaxy Impact is its user's to throw from the Abilities' second page (M): 6.7.2, its quest chain done (quest/QuestBook
+     * GALAXY_IMPACT, as the server last said) with the Conqueror's Haki awakened. The server asks the same (server/StyleServer.ironInput)
+     * and the rest as it starts (server/IronFist.needs: Ryou and the Conqueror's Haki raised).
      */
     public static boolean open() {
-        return com.hexhaki.client.HakiClientState.conqueror > 0;
+        return com.hexhaki.client.HakiClientState.conqueror > 0
+            && com.hexhaki.piece.ui.QuestsView.earned(com.hexhaki.piece.quest.QuestBook.GALAXY_IMPACT);
     }
 
     static long clock() {

@@ -1170,27 +1170,24 @@ public class UiPreview {
             new com.hexhaki.piece.ui.AbilityPanel.Move("C", "Light Speed Kick", "", 0, 0), new com.hexhaki.piece.ui.AbilityPanel.Move("V", "Yasakani", "", 0, 0),
             new com.hexhaki.piece.ui.AbilityPanel.Move("B", "Amaterasu", "650", 0, 0));
         Object[][] huds = {
-            // 6.7.1: no fighting style for a player: the Abilities card (a carried blade's lines, Galaxy Impact on M once it is open)
-            {"Abilities, nothing gained yet", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), true,
+            // 6.7.2: one board, the fruit's moves first, then every other ability gained; without a fruit the Abilities' own
+            {"No fruit, nothing gained yet", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), true,
                 bare(false), null, null, 0, false, java.util.List.of(), true, false, false, false, haki, 82, 100)},
-            {"Abilities, katana sheathed", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), true,
-                bare(false), "sheathed", null, 0, false, java.util.List.of(), true, false, false, false, haki, 82, 100)},
-            // a blade fights only selected in the hotbar: unselected its rows are dim
-            {"Abilities, katana not selected", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), false,
-                bare(false), "not selected", null, 0, false, java.util.List.of(), true, false, false, false, haki, 82, 100)},
-            {"Abilities (Alt held), drawn, Armament + Ryou", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(),
-                true, bare(true), "drawn", "Pika Pika", 0xFFFFE070, false, java.util.List.of(), true, true, true, true, haki, 41, 100)},
-            // 4.8.8: a katana's or a saber's right click is the iai (Yoru's the charged cut, above)
-            {"Abilities, katana, the iai", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), true,
-                bare(false), "sheathed", null, 0, false, java.util.List.of(), true, true, false, false, haki, 82, 100, true)},
-            // 5.5.2: Future Sight lights the Visual key (the original's letterbox gone); Galaxy Impact alone, no blade
-            {"Abilities, Galaxy Impact, Future Sight", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(),
-                true, bare(true), null, null, 0, false, java.util.List.of(), true, true, false, true, haki, 70, 100, false, true)},
-            {"Pika Pika, its own mode", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), false,
-                java.util.List.of(), null, "Pika Pika", 0xFFFFE070, true, pika, true, false, false, false, haki, 64, 100)},
-            // 6.7.1: a blade carried: the fruit's card names the key to the Abilities' second page
-            {"Pika Pika, a blade carried", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), false,
-                bare(false), "drawn", "Pika Pika", 0xFFFFE070, true, pika, true, false, false, false, haki, 64, 100)},
+            {"No fruit, katana sheathed, Galaxy Impact", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), true,
+                bare(true), "sheathed", null, 0, false, java.util.List.of(), true, false, false, false, haki, 82, 100, true, false, false)},
+            // a blade fights only in the main hand: otherwise its lines are dim
+            {"No fruit, katana not selected", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), true,
+                bare(true), "not selected", null, 0, false, java.util.List.of(), true, false, false, false, haki, 82, 100)},
+            {"Pika Pika alone", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), false,
+                bare(false), null, "Pika Pika", 0xFFFFE070, true, pika, true, false, false, false, haki, 64, 100, false, false, true)},
+            {"Pika Pika, blade drawn, Galaxy, Ryou", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), false,
+                bare(true), "drawn", "Pika Pika", 0xFFFFE070, true, pika, true, true, true, true, haki, 41, 100, false, true, true)},
+            // the modifier held: the keys reach the second page, the fruit's lines dim
+            {"Pika Pika, Alt held", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), true,
+                bare(true), "drawn", "Pika Pika", 0xFFFFE070, true, pika, true, false, false, false, haki, 64, 100, true, false, true)},
+            // the Gomu fruit out of its Devil Fruit mode: R brings it; the second page on the keys themselves
+            {"Gomu Gomu, out of Devil Fruit mode", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), true,
+                bare(true), null, "Gomu Gomu", 0xFFF2F0E6, false, java.util.List.of(), true, false, false, false, haki, 64, 100)},
             // 2.7.5: the Uo moves on their keys (each by its ability, AbilityHud.kit via LogbookData.moveKey), human and dragon
             {"Uo Uo, human form", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), false,
                 java.util.List.of(), null, "Uo Uo no Mi", 0xFF4FB7E8, true, java.util.List.of(
@@ -1218,8 +1215,8 @@ public class UiPreview {
                     new com.hexhaki.piece.ui.AbilityPanel.Move("N hold", "Gum-Gum Coil Spring", "", 0, 0),
                     new com.hexhaki.piece.ui.AbilityPanel.Move("M hold", "Gum-Gum Rubber World", "Gear 5", 0, 0)), true, false, false, false,
                 java.util.List.of(), 64, 100)},
-            {"Gear 5, Armament on", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), false,
-                java.util.List.of(), null, "Gear 5", 0xFFF2F0E6, true, java.util.List.of(
+            {"Gear 5, Armament on, Galaxy Impact", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), false,
+                bare(true), null, "Gear 5", 0xFFF2F0E6, true, java.util.List.of(
                     new com.hexhaki.piece.ui.AbilityPanel.Move("Z", "Gear 5 (end)", "", 0, 0),
                     new com.hexhaki.piece.ui.AbilityPanel.Move("LMB", "Dawn Pistol", "", 0, 0),
                     new com.hexhaki.piece.ui.AbilityPanel.Move("X", "Gum-Gum Star Gun", "", 0, 0),
@@ -1653,7 +1650,9 @@ public class UiPreview {
             LogbookView.Layout log = LogbookView.Layout.of(lw, lh);
             Object[][] pages = {
                 {"logbook-overview", 0, false, 0, "tab:1"}, {"logbook-marine", 1, false, 0, "close"},
-                {"logbook-fruit-kit", LogbookView.FRUIT, false, 1, "row:2"}, {"logbook-fruit-nika", LogbookView.FRUIT, true, 4, "buy"}};
+                {"logbook-fruit-kit", LogbookView.FRUIT, false, 1, "row:2"}, {"logbook-fruit-nika", LogbookView.FRUIT, true, 4, "buy"},
+                {"logbook-abilities-galaxy", LogbookView.FRUIT, false, 9, "row:8"},
+                {"logbook-abilities-wifi", LogbookView.FRUIT, true, 8, "row:7"}};
             for (Object[] page : pages) {
                 int tab = (Integer) page[1];
                 LogbookView.Data data = LogbookView.sample(page[0].equals("logbook-marine") ? 1 : 2, (Boolean) page[2]);

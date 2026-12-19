@@ -27,7 +27,7 @@ public final class AbilityHudView {
     static final int PAD = 4;
     static final int LINE = 10;
     static final int CHIP_PAD = 2;
-    static final int GAP = 3;
+    public static final int GAP = 3;
     static final int TITLE_GAP = 4;
     /**
      * 5.7.0 (the owner: "The menus also on the HUD on the left ... too fucking big. I like the style"): the cards' size on the screen, of
@@ -45,6 +45,8 @@ public final class AbilityHudView {
     static final int FOOT_LINE = 8;
     /** The widest recharge a line shows. */
     static final String WIDEST = "00.0s";
+    /** 6.7.2: the ABILITIES heading's band inside a fruit's board (its rule, its word, the gap to the next line). */
+    public static final int SECTION = 14;
 
     /** A card's colours. */
     record Look(int top, int bottom, int border, int edge, int bar, int chip, int chipShade, int subtitle, int rule) {
@@ -55,9 +57,17 @@ public final class AbilityHudView {
     static final Look FRUIT = new Look(0xE20E1C12, 0xD8060F09, 0xFF1F4A2A, 0xFF3F9A4A, 0xFFF27BB0, 0xFF173A21, 0xFF0B1E10, 0xFF86B08F,
         0x705DBF62);
 
-    /** Where everything goes, worked out once per panel: its size, the columns, room kept for a recharge; the art. */
+    /**
+     * Where everything goes, worked out once per panel: its size, the columns, room kept for a recharge; the art. 6.7.2: each part of a
+     * fruit's board has its own keys' column ({@code keyWidth} the fruit's, {@code keyWidth2} the Abilities' under the heading), so a
+     * long "Alt+N hold" never pushes the fruit's short keys across; {@code nameWidth} reaches from the wider part's keys to its longest name.
+     */
     public record Layout(AbilityPanel.Panel panel, int width, int height, int keyWidth, int nameWidth, int tail, int rowsTop, int chipsTop,
-                         int footTop, HudArt.Sprite emblem, HudArt.Sprite decor, HudArt.Sprite rule) {
+                         int footTop, HudArt.Sprite emblem, HudArt.Sprite decor, HudArt.Sprite rule, int keyWidth2) {
+        /** The keys' column for line {@code i}. */
+        public int keys(int i) {
+            return this.panel.split() >= 0 && i >= this.panel.split() ? this.keyWidth2 : this.keyWidth;
+        }
     }
 
     private AbilityHudView() {
@@ -83,23 +93,34 @@ public final class AbilityHudView {
 
     /** The panel's layout on {@code canvas} (text widths measured once, the art drawn up once). */
     public static Layout layout(UiCanvas canvas, AbilityPanel.Panel panel) {
-        int keyWidth = 0;
-        int nameWidth = 0;
+        int[] keys = new int[2];
+        int[] names = new int[2];
         boolean waits = false;
-        for (AbilityPanel.Row row : panel.rows()) {
-            keyWidth = Math.max(keyWidth, canvas.width(row.keys()) + 2 * CHIP_PAD);
-            nameWidth = Math.max(nameWidth, canvas.width(row.name() + (row.locked() ? " " + row.needs() : "")));
+        List<AbilityPanel.Row> all = panel.rows();
+        for (int i = 0; i < all.size(); i++) {
+            AbilityPanel.Row row = all.get(i);
+            int part = panel.split() >= 0 && i >= panel.split() ? 1 : 0;
+            keys[part] = Math.max(keys[part], canvas.width(row.keys()) + 2 * CHIP_PAD);
+            names[part] = Math.max(names[part], canvas.width(row.name() + (row.locked() ? " " + row.needs() : "")));
             waits |= row.of() > 0;
         }
+        int keyWidth = keys[0];
+        int keyWidth2 = keys[1];
+        // the name column's right end, measured from the fruit's keys' column: the wider of the two parts
+        int nameWidth = Math.max(names[0], keys[1] + names[1] - keys[0]);
         int tail = waits ? canvas.width(WIDEST) : 0;
-        int body = panel.rows().isEmpty() ? 0 : keyWidth + GAP + nameWidth + (tail > 0 ? GAP + tail : 0);
+        int body = all.isEmpty() ? 0 : keyWidth + GAP + nameWidth + (tail > 0 ? GAP + tail : 0);
         int header = emblemWidth(panel) + 3 + canvas.width(panel.title()) + 1
             + (panel.subtitle().isEmpty() ? 0 : TITLE_GAP + canvas.width(panel.subtitle()));
+        if (panel.split() >= 0) {
+            header = Math.max(header, canvas.width(AbilityPanel.ABILITIES) + 1 + (panel.note().isEmpty() ? 0
+                : TITLE_GAP + canvas.width(panel.note())));
+        }
         int chips = chipsWidth(canvas, panel.haki());
         int foot = panel.footer().isEmpty() ? 0 : (int) Math.ceil(canvas.width(panel.footer()) * FOOT_SCALE);
         int width = 2 + PAD + Math.max(Math.max(body, header), Math.max(chips, foot)) + PAD + 2;
         int rowsTop = PAD + HEADER + 5;
-        int y = rowsTop + panel.rows().size() * LINE;
+        int y = rowsTop + panel.rows().size() * LINE + (panel.split() >= 0 ? SECTION : 0);
         int chipsTop = -1;
         if (!panel.haki().isEmpty()) {
             chipsTop = y + 3;
@@ -116,7 +137,13 @@ public final class AbilityHudView {
         HudArt.Sprite decor = fruit ? HudArt.vine(width, height) : new HudArt.Sprite();
         float ruleLength = width - (2 + PAD) - PAD - 1;
         HudArt.Sprite rule = fruit ? HudArt.stemRule(ruleLength) : HudArt.swordRule(ruleLength);
-        return new Layout(panel, width, height, keyWidth, nameWidth, tail, rowsTop, chipsTop, footTop, emblem, decor, rule);
+        return new Layout(panel, width, height, keyWidth, nameWidth, tail, rowsTop, chipsTop, footTop, emblem, decor, rule, keyWidth2);
+    }
+
+    /** Where line {@code i} of the board starts: under the ABILITIES heading from its split on. */
+    public static int rowTop(Layout layout, int i) {
+        int split = layout.panel().split();
+        return layout.rowsTop() + i * LINE + (split >= 0 && i >= split ? SECTION : 0);
     }
 
     /** Draws the panel with its bottom-left corner at ({@code left}, {@code bottom}), {@code scale} times its size. */
@@ -157,29 +184,41 @@ public final class AbilityHudView {
         }
         c.batch(() -> layout.rule().draw(c, x, ruleY, 1.0F, 1.0F));
         List<AbilityPanel.Row> rows = panel.rows();
+        if (panel.split() >= 0) {
+            // 6.7.2: the second part of a fruit's board, the powers that are not the fruit's: a faint red rule, the word ABILITIES in the
+            // Abilities' red with the blade's state beside it, and the card's left bar red down that part
+            int head = layout.rowsTop() + panel.split() * LINE;
+            int end = rowTop(layout, rows.size() - 1) + LINE - 1;
+            c.fill(1, head + 1, 3, Math.min(h - 1, end), STYLE.bar());
+            c.fill(x, head + 1, right, head + 2, STYLE.rule());
+            c.text(AbilityPanel.ABILITIES, x, head + 4, AbilityPanel.STYLE_RED, true);
+            if (!panel.note().isEmpty()) {
+                c.text(panel.note(), x + c.width(AbilityPanel.ABILITIES) + 1 + TITLE_GAP, head + 4, STYLE.subtitle(), false);
+            }
+        }
         for (int i = 0; i < rows.size(); i++) {
             AbilityPanel.Row row = rows.get(i);
-            int top = layout.rowsTop() + i * LINE;
+            int top = rowTop(layout, i);
             int chip = c.width(row.keys()) + 2 * CHIP_PAD;
             double share = row.ready();
             boolean waiting = share < 1.0;
             boolean dim = row.locked() || waiting;
             // the key cap, right-aligned in the keys' column so the names line up; the move's colour as its underline
-            int chipLeft = x + layout.keyWidth() - chip;
+            int chipLeft = x + layout.keys(i) - chip;
             c.fill(chipLeft, top - 1, chipLeft + chip, top + 8, row.locked() ? look.chipShade() : look.chip());
             c.fill(chipLeft, top + 8, chipLeft + chip, top + 9, dim ? look.chipShade() : (row.colour() & 0x00FFFFFF) | 0xA0000000);
             if (waiting && !row.locked()) {
                 c.fill(chipLeft, top + 8, chipLeft + (int) Math.round(chip * share), top + 9, (row.colour() & 0x00FFFFFF) | 0x70000000);
             }
             c.text(row.keys(), chipLeft + CHIP_PAD, top, dim ? AbilityPanel.DIM : AbilityPanel.TEXT, false);
-            int nameX = x + layout.keyWidth() + GAP;
+            int nameX = x + layout.keys(i) + GAP;
             c.text(row.name(), nameX, top, dim ? AbilityPanel.DIM : row.colour(), false);
             if (row.locked()) {
                 c.text(" " + row.needs(), nameX + c.width(row.name()), top, 0xFF5A5260, false);
             }
             if (waiting && layout.tail() > 0) {
                 String tail = AbilityPanel.seconds(row.left());
-                c.text(tail, nameX + layout.nameWidth() + GAP + layout.tail() - c.width(tail), top, AbilityPanel.DIM, false);
+                c.text(tail, x + layout.keyWidth() + GAP + layout.nameWidth() + GAP + layout.tail() - c.width(tail), top, AbilityPanel.DIM, false);
             }
         }
         if (layout.chipsTop() >= 0) {

@@ -129,7 +129,8 @@ public final class BattleTests {
         String hooks = Files.readString(Path.of(SRC + "client/PieceHooks.java"));
         Check.that(hooks.contains("SecondaryPreset.fruitLive()"), "the original's fruit keys ask who owns the key (M1 and M2 per button)");
         String hud = Files.readString(Path.of(SRC + "client/AbilityHud.java"));
-        Check.that(hud.contains("boolean combat = SecondaryPreset.styleNow();"), "the panel shows the preset the keys reach now");
+        Check.that(hud.contains("boolean combat = SecondaryPreset.styleNow() && !(GearClientState.hasFruit && GearClientState.devilFruitMode());"),
+            "the board shows which page the keys reach now (6.7.2: the Gomu fruit's Devil Fruit mode holds them)");
         String mode = Files.readString(Path.of(SRC + "client/CombatMode.java"));
         Check.that(mode.contains("SecondaryPreset.styleHolds()") && mode.contains("leaving = true"),
             "R's change away from the style waits on the server until the style's held keys are let go");

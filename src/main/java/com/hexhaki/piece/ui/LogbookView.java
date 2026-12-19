@@ -27,19 +27,20 @@ import java.util.List;
  *   <li>Masteries ({@link MasteriesView}): the level, the skill points and the eight attributes, each Haki in chains until its quest is
  *       done; nothing picked, the player at a glance.</li>
  *   <li>Quests ({@link QuestsView}): the quests open, in chains or done, each tracked on the HUD from its own row.</li>
- *   <li>Devil Fruit: the fruit's moves, its mastery and the quick slots (a kit fruit), or the Nika fruit's techniques and the upgrades
- *       its points buy (with a respec).</li>
+ *   <li>Abilities (6.7.2): the fruit's moves, its mastery and the quick slots (a kit fruit), or the Nika fruit's techniques and the
+ *       upgrades its points buy (with a respec); then every power that is not the fruit's ({@link AbilitiesPage}).</li>
  *   <li>Crew ({@link CrewView}).</li>
  * </ul>
  * A list page is a scrolling list of sections on the left and the picked line in detail on the right, the nine quick slots under it
  * (click one, or press its key, to put the picked ability there).
  */
 public final class LogbookView {
-    public static final String[] TABS = {"Masteries", "Quests", "Devil Fruit", "Crew"};
+    public static final String[] TABS = {"Masteries", "Quests", "Abilities", "Crew"};
     /** The first page: the Masteries ({@link MasteriesView}). */
     public static final int OVERVIEW = 0;
     /** The quests ({@link QuestsView}). */
     public static final int QUESTS = 1;
+    /** 6.7.2: the Abilities: the fruit's moves, then every other power ({@link AbilitiesPage}). */
     public static final int FRUIT = 2;
     /** The crew ({@link CrewView}). */
     public static final int CREW = 3;
@@ -47,7 +48,7 @@ public final class LogbookView {
     static final String[] GUIDES = {
         "Every level gives a skill point to spend. A Haki stays in chains until its quest is done.",
         "Quests open on their own as you level and finish the stage before. Everything you do counts.",
-        "Fruit mastery opens the moves. Pick a move, then a quick slot, to put it on a key.",
+        "The fruit's moves first, then every other power. Pick a move, then a quick slot, to put it on a key.",
         "Sail with friends under one flag: the captain invites, promotes and renames."};
     static final int HEADING_H = 24;
     static final int ROW_H = 13;
@@ -722,6 +723,7 @@ public final class LogbookView {
                 Entry.of("Light Speed Kick", "X", "tap", "A kick at the speed of light.", true, "").bindable(1),
                 Entry.of("Amaterasu", "C", "hold", "A sphere of light that burns everything it touches.", false, "Fruit mastery 650").bindable(3))));
         }
+        fruitPage.add(AbilitiesPage.section(new AbilitiesPage.Keys("LMB", "RMB", "N", "M", nika ? "" : "Alt"), !nika, true, false));
         String[] keys = {"G", "K", "L", "M", "B", "Z", "C", "N", "H"};
         // no blade in this sample's hand, so no WiFi Haki
         String[] names = nika ? new String[] {"King's Awakening", "", "", "", "", "", "", "", ""}
