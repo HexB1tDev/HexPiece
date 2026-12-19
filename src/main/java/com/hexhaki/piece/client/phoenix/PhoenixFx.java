@@ -58,10 +58,10 @@ import org.joml.Vector3f;
  * phoenix/PhoenixRig: its idle and walk on the ground, its hover, flight, fast flight and glide in the air, the move's own clip over
  * them, leaning into its climbs and dives) is drawn in place of each player who is it, opening out of a body of blue fire as it comes and
  * closing back into it as it goes; one's own camera pulled back to see the whole bird ({@link #camera}) and the hands hidden. The half
- * form's arms are the model's own wings and its tails ride on the lower back (client/phoenix/PhoenixClient.renderBody, {@link #wings}), and its
- * player never stands: its flight is kept on. Majestic Kick films its own kicker in the third person ({@link #shot}: the camera closes
- * on the leg as it turns to fire, pulls out to follow the dash onto the target and widens as the kick lands), then hands the camera
- * back. Every move's effects (server/PhoenixMoves, S2CUoFx 400 to 419) are drawn as 3D fire (phoenix/PhoenixArt).
+ * form's arms are the model's own wings and its tails ride on the lower back (client/phoenix/PhoenixClient.renderBody, {@link #wings}), and
+ * its player never stands: its flight is kept on. Majestic Kick films its own kicker in the third person ({@link #shot}: the camera closes
+ * on the leg as it turns to fire, pulls out to follow the dash onto the target and widens as the kick lands), then hands the camera back.
+ * Every move's effects (server/PhoenixMoves, S2CUoFx 400 to 419) are drawn as 3D fire (phoenix/PhoenixArt).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class PhoenixFx {
@@ -699,7 +699,8 @@ public final class PhoenixFx {
     /**
      * The half form on {@code player} (PhoenixClient.renderBody: the player's own model frame, y down, the front at -z): its arms turned
      * into the model's own wings, each laid down its arm from the shoulder and moved by it (the half form's flight clips beat the arms),
-     * and the tails on the lower back, swaying with the flight's loops; grown out as the form comes and folded away as it goes. Majestic Kick's leg of flame is drawn here too, on the leg the game poses.
+     * and the tails on the lower back, swaying with the flight's loops; grown out as the form comes and folded away as it goes. Majestic
+     * Kick's leg of flame is drawn here too, on the leg the game poses.
      */
     static void wings(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> model,
                       float partial, double size) {
@@ -765,6 +766,9 @@ public final class PhoenixFx {
 
         @Override
         public void quad(double[] xyz, int[] argb) {
+            if (com.hexhaki.piece.client.fx.Glow.take(this.matrix, xyz, argb)) {
+                return; // kept for the one sorted effect pass
+            }
             for (int k = 0; k < 4; k++) {
                 int c = argb[k];
                 this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])

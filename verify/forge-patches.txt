@@ -79,6 +79,7 @@ added net/minecraft/client/renderer/LevelRenderer getTicks int getTicks()
 added net/minecraft/client/renderer/LevelRenderer playStreamingMusic void playStreamingMusic(SoundEvent,BlockPos,RecordItem)
 scanned net/minecraft/client/renderer/MultiBufferSource none
 scanned net/minecraft/client/renderer/RenderBuffers none
+scanned net/minecraft/client/renderer/RenderStateShard none
 scanned net/minecraft/client/renderer/RenderType d3da53c538ecf213eee9f1c71853dc4bf322e4097c150593ba8e36363adc687c
 added net/minecraft/client/renderer/RenderType getChunkLayerId int getChunkLayerId()
 scanned net/minecraft/client/renderer/block/BlockRenderDispatcher be38de963b7e14a46ac3f38b2aec5679c4714cf5ff45fb2990589fade1c7fcfb

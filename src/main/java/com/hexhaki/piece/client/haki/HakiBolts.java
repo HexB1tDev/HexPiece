@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.client.haki;
 
+import com.hexhaki.piece.client.fx.Glow;
 import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.haki.Bolt;
 import com.hexhaki.piece.haki.BoltMesh;
@@ -45,8 +46,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * 2.1.5: the 3D Haki lightning in the world (the owner: "We really need to rework the lightning of the Haki so it's actual 3D lightning
- * ... with a black outline ... That is the most important thing about the mod").
+ * 2.1.5: the 3D Haki lightning in the world: real 3D bolts with a black outline, one of the mod's central effects.
  *
  * <p>The original builds each Haki effect as a Photon composition, lays its lightning in it as flat textured beams, and plays it:
  * following an entity ({@code HakiVfx.play}: at the entity's feet, turned with it, Photon's XROT), or fixed in the world
@@ -161,7 +161,7 @@ public final class HakiBolts {
     }
 
     /**
-     * 2.9.4 (the owner: "Get rid of this fucking old lighting from everywhere, including Gear 5"): Gear 5's effects play through their
+     * 2.9.4: the original's flat lightning is replaced everywhere, Gear 5 included. Gear 5's effects play through their
      * own {@code GearVfx.playAt(x, y, z, fx)}, which never asked here, so their lightning showed as the original's flat beams and its
      * 3D bolts were never let go. PiecePatch has it ask now: the bolts go, in the Ryou colour of the player nearest (the Gear 5 user).
      */
@@ -190,7 +190,7 @@ public final class HakiBolts {
             beams.addAll(pending.beams);
             objects.removeIf(beams::contains);
             if (entity != null) {
-                // 2.2.6 (the owner: "Haki is not meant to come directly from the player's body"): lightning laid on the body it plays on
+                // 2.2.6: Haki does not come straight out of the player's body: lightning laid on the body it plays on
                 // crawls over the shell round it instead (the storm's strands start outside it already, and are found by identity below)
                 for (int i = 0; i < pending.bolts.size(); i++) {
                     Bolt bolt = pending.bolts.get(i);
@@ -572,8 +572,8 @@ public final class HakiBolts {
         if (level == null || bolts.isEmpty() || alive + bolts.size() > MOST) {
             return;
         }
-        // 2.9.4 (the owner: "Instead of using the proper lightning ... that adopts the Rio color ... Let's give him the old version"): the
-        // Conqueror's own lightning, painted as the release's is, in its owner's Ryou colour (2.9.1 drew it in the original's red)
+        // 2.9.4: the Conqueror's own lightning rather than the older version, painted as the release's is, in its owner's Ryou colour
+        // (2.9.1 drew it in the original's red)
         sparks(level, colorOf(owner), x, y, z, bolts, flash, loud);
     }
 
@@ -674,7 +674,7 @@ public final class HakiBolts {
             }
         }
         if (GLOW.size > 0) {
-            // 2.1.9: alpha blended, not additive (the owner's sword swings came out black: some setups draw additive geometry opaque).
+            // 2.1.9: alpha blended, not additive (sword swings came out black: some setups draw additive geometry opaque).
             // A glow's colour is its light (its brightness is its strength): drawn as its hue at full brightness, as opaque as it was
             // bright; every corner of a quad takes the hue of its brightest, so a glow fades out, never darkens, toward its rim.
             RenderType light = RenderType.m_269166_();
@@ -697,9 +697,12 @@ public final class HakiBolts {
                 for (int k = 0; k < 4; k++) {
                     int c = GLOW.colors[q * 4 + k];
                     float alpha = Math.max((c >>> 16) & 255, Math.max((c >>> 8) & 255, c & 255)) / 255.0F * 0.9F;
-                    buffer.m_252986_(matrix, (float) (GLOW.xyz[q * 12 + k * 3] + ox), (float) (GLOW.xyz[q * 12 + k * 3 + 1] + oy),
-                            (float) (GLOW.xyz[q * 12 + k * 3 + 2] + oz))
-                        .m_85950_(r, g, b, alpha).m_5752_();
+                    float x = (float) (GLOW.xyz[q * 12 + k * 3] + ox);
+                    float y = (float) (GLOW.xyz[q * 12 + k * 3 + 1] + oy);
+                    float z = (float) (GLOW.xyz[q * 12 + k * 3 + 2] + oz);
+                    if (!Glow.vertex(matrix, x, y, z, r, g, b, alpha)) { // kept for the one sorted effect pass while the level draws
+                        buffer.m_252986_(matrix, x, y, z).m_85950_(r, g, b, alpha).m_5752_();
+                    }
                 }
             }
             if (end && buffers instanceof MultiBufferSource.BufferSource source) {

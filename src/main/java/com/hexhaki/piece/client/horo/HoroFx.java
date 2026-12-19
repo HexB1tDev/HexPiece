@@ -47,10 +47,10 @@ import org.joml.Matrix4f;
 
 /**
  * 3.3.6: the Horo Horo no Mi as every client sees it (server/HoroMoves sends S2CUoFx kinds 220 to 239; client/dragon/UoFx hands them
- * here), drawn once a frame after the particles through the game's own debugQuads type (alpha blended, depth tested, no culling: the
- * owner's device), eye-centred (horo/HoroArt, horo/AstralArt): Negative Hollows flying, despair over whoever they passed through
- * (following the body, over it when it lies down), Mini Hollows flying to their foes and clinging, the Toku Hollow drifting, bursts,
- * Ghost Network's watchers circling their user; Astral Projection's spirit (the user's own body, ghost-white and see-through: the
+ * here), drawn once a frame after the particles through the game's own debugQuads type (alpha blended, depth tested, no culling; never
+ * additive, which some devices draw opaque), eye-centred (horo/HoroArt, horo/AstralArt): Negative Hollows flying, despair over whoever they
+ * passed through (following the body, over it when it lies down), Mini Hollows flying to their foes and clinging, the Toku Hollow drifting,
+ * bursts, Ghost Network's watchers circling their user; Astral Projection's spirit (the user's own body, ghost-white and see-through: the
  * player is not drawn the game's way meanwhile) and the body it left standing. The attack button is given back to the game's punch.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
@@ -222,6 +222,9 @@ public final class HoroFx {
 
         @Override
         public void quad(double[] xyz, int[] argb) {
+            if (com.hexhaki.piece.client.fx.Glow.take(this.matrix, xyz, argb)) {
+                return; // kept for the one sorted effect pass
+            }
             for (int k = 0; k < 4; k++) {
                 int c = argb[k];
                 this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])

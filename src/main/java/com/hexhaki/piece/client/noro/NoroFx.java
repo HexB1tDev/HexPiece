@@ -46,9 +46,10 @@ import org.joml.Matrix4f;
 /**
  * 3.3.4: the Noro Noro no Mi's photons as every client sees them (server/NoroMoves sends S2CUoFx kinds 180 to 199; client/dragon/UoFx
  * hands them here), drawn once a frame after the particles through the game's own debugQuads type (alpha blended, depth tested, no
- * culling: the owner's device), eye-centred (noro/NoroArt). The beam each client traces itself from the user's own look, off the same
- * mirrors (noro/NoroMirror) and up to the same blocks; a slowed shot's crawl each client keeps itself (no stream of positions); the
- * beam's hum held through client/LoopSound (faded out the moment it ends); the attack button given back to the game's punch.
+ * culling; never additive, which some devices draw opaque), eye-centred (noro/NoroArt). The beam each client traces itself from the user's
+ * own look, off the same mirrors (noro/NoroMirror) and up to the same blocks; a slowed shot's crawl each client keeps itself (no stream of
+ * positions); the beam's hum held through client/LoopSound (faded out the moment it ends); the attack button given back to the game's
+ * punch.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class NoroFx {
@@ -217,6 +218,9 @@ public final class NoroFx {
 
         @Override
         public void quad(double[] xyz, int[] argb) {
+            if (com.hexhaki.piece.client.fx.Glow.take(this.matrix, xyz, argb)) {
+                return; // kept for the one sorted effect pass
+            }
             for (int k = 0; k < 4; k++) {
                 int c = argb[k];
                 this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])

@@ -32,7 +32,7 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
 /**
- * 5.5.3 (the owner: "G tap- ... a strong gust of wind (3d wind) that blows in a cone infront of the player"): every client near draws the
+ * 5.5.3: a tap of G blows a strong 3D gust of wind in a cone ahead of the player. Every client near draws the
  * Conqueror's gust (server/ConquerorGust sends it: ConquerorAura.GUST) as haki/GustArt makes it, after the particles, for its
  * {@code GustRules.LIFE} ticks; and a held release's dust ({@link #dust}). Nothing is drawn far off ({@link #FAR}).
  */
@@ -86,6 +86,9 @@ public final class GustFx {
 
         @Override
         public void quad(double[] xyz, int[] argb) {
+            if (com.hexhaki.piece.client.fx.Glow.take(this.matrix, xyz, argb)) {
+                return; // kept for the one sorted effect pass
+            }
             for (int k = 0; k < 4; k++) {
                 int c = argb[k];
                 this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])

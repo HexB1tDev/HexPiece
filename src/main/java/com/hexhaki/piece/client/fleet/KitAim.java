@@ -38,10 +38,10 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
 /**
- * 5.1.1 (the owner's pack prompt: "Draw a thin green outline and translucent preview on the closest compatible, empty, visible socket
- * within reach ... Show one focused placement prompt, for example 'Right-click · Install deck cannon'. Give occupied, incompatible and
- * locked locations distinct feedback and a reason ... Hide the ghost immediately when the item, ship, permission, line of sight or valid
- * target changes. Never broadcast one player's placement overlay"): holding a fitting's kit near one's ship, the slot it points at
+ * 5.1.1: a thin green outline and a translucent preview on the closest compatible, empty, visible socket within reach, with one
+ * focused placement prompt ("Right-click · Install deck cannon"); occupied, incompatible and locked sockets get their own feedback and a
+ * reason; the ghost hides the moment the item, ship, permission, line of sight or target changes, and no player's placement overlay is
+ * ever shown to another. Holding a fitting's kit near one's ship, the slot it points at
  * (fleet/KitPick) drawn for this player alone: green where it fits, amber where the slot is taken, red where it is for another kind;
  * the prompt over the hotbar; a right-click fits it (server/ShipyardServer.place checks it all again).
  */
@@ -154,6 +154,9 @@ public final class KitAim {
 
         @Override
         public void quad(double[] xyz, int[] argb) {
+            if (com.hexhaki.piece.client.fx.Glow.take(this.matrix, xyz, argb)) {
+                return; // kept for the one sorted effect pass
+            }
             for (int k = 0; k < 4; k++) {
                 int c = argb[k];
                 this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])

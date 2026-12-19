@@ -46,9 +46,10 @@ import org.joml.Matrix4f;
 /**
  * 3.1.1: the Gura Gura no Mi's moves as every client sees them (server/GuraMoves sends S2CUoFx kinds 60 to 79; client/dragon/UoFx hands
  * them here): the quakes in 3D (gura/GuraArt), drawn once a frame after the particles through the game's own debugQuads type (alpha
- * blended, depth tested, no culling: the owner's device), eye-centred. Here too: the quake bubble on the fist (where the clip's pose has
- * it), the view shaken and tilted by Shima Yurashi, one's own leap and dash flown by the game's own movement, the rumble held while a
- * quake is held (client/LoopSound: it fades out the moment the move ends), the attack button given back to the game's punch.
+ * blended, depth tested, no culling; never additive, which some devices draw opaque), eye-centred. Here too: the quake bubble on the fist
+ * (where the clip's pose has it), the view shaken and tilted by Shima Yurashi, one's own leap and dash flown by the game's own movement,
+ * the rumble held while a quake is held (client/LoopSound: it fades out the moment the move ends), the attack button given back to the
+ * game's punch.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class GuraFx {
@@ -135,9 +136,9 @@ public final class GuraFx {
     }
 
     /**
-     * 3.2.2 (the owner: "cracks form in the midair. Like if you use the move midair, no cracks or puddles or anything like lava stuff.
-     * None of that should appear midair"): the ground under {@code at} (from {@code up} over it to {@code down} under it; water's face
-     * counts), or null where there is none: ground art (cracks, rings pressed into the ground, dust, rocks) is drawn only there.
+     * 3.2.2: a move used in midair leaves no cracks, puddles or other ground art in the air: the ground under {@code at} (from {@code up}
+     * over it to {@code down} under it; water's face counts), or null where there is none: ground art (cracks, rings pressed into the
+     * ground, dust, rocks) is drawn only there.
      */
     public static Vec3 ground(Vec3 at, double up, double down) {
         ClientLevel level = Minecraft.m_91087_().f_91073_;
@@ -339,7 +340,7 @@ public final class GuraFx {
     // ------------------------------------------------------------------------------------------------------ the view
 
     /**
-     * Shima Yurashi (the owner's island shaker): every view within its radius shakes and rolls while it is held (harder the longer it
+     * Shima Yurashi (the island shaker): every view within its radius shakes and rolls while it is held (harder the longer it
      * is held, weaker further off), and lurches over when it is let go (the island tilting). ViewportEvent's roll, as client/fx/Tumbles.
      */
     @SubscribeEvent
@@ -542,6 +543,9 @@ public final class GuraFx {
 
         @Override
         public void quad(double[] xyz, int[] argb) {
+            if (com.hexhaki.piece.client.fx.Glow.take(this.matrix, xyz, argb)) {
+                return; // kept for the one sorted effect pass
+            }
             for (int k = 0; k < 4; k++) {
                 int c = argb[k];
                 this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])

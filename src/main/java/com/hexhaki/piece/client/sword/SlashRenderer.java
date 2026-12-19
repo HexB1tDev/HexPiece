@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.client.sword;
 
+import com.hexhaki.piece.client.fx.Glow;
 import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.client.haki.HakiBolts;
 import com.hexhaki.piece.haki.Bolt;
@@ -45,10 +46,10 @@ import org.joml.Matrix4f;
  * hardcode it to red ... use a neutral visual fallback until their personal Ryou colour exists ... Make the attack's visible shape,
  * entity hit volume and removed blocks agree."
  * <p>
- * 2.2.4: drawn where the server's plane is as the energy wave of the manga's panel the owner showed ({@link SlashMesh}): rising out of
+ * 2.2.4: drawn where the server's plane is as an energy wave, after the manga's flying slashes ({@link SlashMesh}): rising out of
  * its trench, a sharp peak as tall as the plane, its back torn into tongues of light, thick across its flight, inked and glowing, its
  * Haki crackle running up its leading edge, flecks of the colour shed off its back. Depth tested: walls hide it. The colour is the
- * owner's Ryou colour as the server sent it (every player has one from their first login), or the neutral pale steel (a pirate captain).
+ * user's Ryou colour as the server sent it (every player has one from their first login), or the neutral pale steel (a pirate captain).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class SlashRenderer {
@@ -141,10 +142,10 @@ public final class SlashRenderer {
     }
 
     /**
-     * 2.2.4: the wave ({@link SlashMesh}). 2.2.6: all of it light (the owner: "its a solid thing, its clearly not a flowing energy
-     * beam"): its skin, core, flowing bands, streaks, cutting edge, tongues and halo alpha blended, sorted layer by layer and far to near
-     * ({@code SlashMesh.Quads.sortBackToFront}); the solid batch stays for anything opaque (nothing now). As it reaches its range it
-     * sinks and fades over three ticks.
+     * 2.2.4: the wave ({@link SlashMesh}). 2.2.6: all of it light, a flowing energy beam rather than a solid thing: its skin, core, flowing
+     * bands, streaks, cutting edge, tongues and halo alpha blended, sorted layer by layer and far to near ({@code
+     * SlashMesh.Quads.sortBackToFront}); the solid batch stays for anything opaque (nothing now). As it reaches its range it sinks and
+     * fades over three ticks.
      */
     static void draw(PoseStack pose, Vec3 cam, ClientLevel level, float partial) {
         MultiBufferSource.BufferSource buffers = Minecraft.m_91087_().m_91269_().m_110104_();
@@ -188,9 +189,16 @@ public final class SlashRenderer {
             for (int q = 0; q < GLOW.n; q++) {
                 for (int k = 0; k < 4; k++) {
                     int c = GLOW.c[q * 4 + k];
-                    glow.m_252986_(matrix, (float) GLOW.v[q * 12 + k * 3], (float) GLOW.v[q * 12 + k * 3 + 1], (float) GLOW.v[q * 12 + k * 3 + 2])
-                        .m_85950_(((c >>> 16) & 255) / 255.0F, ((c >>> 8) & 255) / 255.0F, (c & 255) / 255.0F, ((c >>> 24) & 255) / 255.0F)
-                        .m_5752_();
+                    float x = (float) GLOW.v[q * 12 + k * 3];
+                    float y = (float) GLOW.v[q * 12 + k * 3 + 1];
+                    float z = (float) GLOW.v[q * 12 + k * 3 + 2];
+                    float r = ((c >>> 16) & 255) / 255.0F;
+                    float g = ((c >>> 8) & 255) / 255.0F;
+                    float b = (c & 255) / 255.0F;
+                    float a = ((c >>> 24) & 255) / 255.0F;
+                    if (!Glow.vertex(matrix, x, y, z, r, g, b, a)) { // kept for the one sorted effect pass
+                        glow.m_252986_(matrix, x, y, z).m_85950_(r, g, b, a).m_5752_();
+                    }
                 }
             }
             buffers.m_109912_(light);

@@ -43,8 +43,8 @@ import org.joml.Matrix4f;
 /**
  * 2.7.8: the Pika Pika no Mi's moves as every client sees them (server/PikaMoves sends S2CUoFx kinds from 32; client/dragon/UoFx hands
  * them here): Kizaru's light in 3D (pika/LightArt), drawn once a frame after the particles through the game's own debugQuads type
- * (alpha blended, no culling: the owner's device), eye-centred, with Photon motes of light round it. Where a bead or a clone is, a
- * cut's crescent, the light-kicked one's trail: all worked out here from what the server sent.
+ * (alpha blended, no culling; never additive, which some devices draw opaque), eye-centred, with Photon motes of light round it. Where a
+ * bead or a clone is, a cut's crescent, the light-kicked one's trail: all worked out here from what the server sent.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class PikaFx {
@@ -193,8 +193,8 @@ public final class PikaFx {
                 SPOTS.add(new Spot(at, a, 1.4, 0, clock, PikaMoves.LIGHT_OFF));
                 motes(at, 8, 0.3);
                 if (self(m.user()) && m.id() >= 0) {
-                    // 2.9.9: the light met someone: a body again, kicking them. 3.0.0 (the owner: "the player stops directly infront of
-                    // the entity looking at it ... sometimes looking behind me"): carried in by ticks to the spot in front of them the
+                    // 2.9.9: the light met someone: a body again, kicking them. 3.0.0: the player stops directly in front of the one
+                    // met, facing it, never facing away: carried in by ticks to the spot in front of them the
                     // server worked out (x, y, z: its middle), following them, turned to them from there, and hung there while it lands
                     glide = Glide.dash(at.m_82520_(0, -0.9, 0), m.id(), Math.max(1, (int) m.by()), (int) m.bx());
                 } else if (self(m.user()) && glide != null && glide.mode == Glide.FREE) {
@@ -236,7 +236,7 @@ public final class PikaFx {
     static final int HOLD_AT = 30;
 
     /**
-     * 2.9.0 (the owner: "The sounds are atrocious"): light gathering ({@code in}: CHARGES or KICK_CHARGES) is heard as it gathers (a web
+     * 2.9.0: new sounds: light gathering ({@code in}: CHARGES or KICK_CHARGES) is heard as it gathers (a web
      * recording's rise), then held, humming, until it is let go (tick, HOLD_AT), fading out then, never cut off.
      */
     static void held(int id, Map<Integer, Long> in, float pitch, double up) {
@@ -293,7 +293,7 @@ public final class PikaFx {
             Bead b = it.next();
             if (clock - b.born >= b.flight) {
                 it.remove();
-                // 3.0.4 (the owner: "X move is causing extreme lag"): a slug landing is a small flash of light and its star (LightArt.impact:
+                // 3.0.4: X's lag removed: a slug landing is a small flash of light and its star (LightArt.impact:
                 // some 80 quads for 7 ticks), no longer a whole explosion (some 1,500 quads for 28 ticks, a dozen of them at once)
                 SPOTS.add(new Spot(b.to.m_82520_(0, 0.3, 0), Vec3.f_82478_, b.size * 2.6, 0, clock, PikaMoves.DODGE));
                 if (RANDOM.nextInt(3) == 0) {
@@ -315,7 +315,7 @@ public final class PikaFx {
             }
         }
         net.minecraft.client.player.LocalPlayer self = minecraft.f_91074_;
-        // 2.9.9 (the owner: "why can light fly? The only flight should be through Z."): the light flight (sprinting while flying) is gone
+        // 2.9.9: the only flight is through Z: the light flight (sprinting while flying) is gone
         if (glide != null) {
             glide(self, level);
         }
@@ -390,8 +390,8 @@ public final class PikaFx {
     }
 
     /**
-     * 2.9.6 (the owner: "turn you into light itself, and travel in a beam where you're looking at and reflect against any object/water";
-     * "smooth"): one's own body moved as light, by the game's own movement (its velocity set a tick ahead, every movement key ignored),
+     * 2.9.6: the user turns into light itself and travels smoothly in a beam where they look, reflecting off any block or water:
+     * one's own body moved as light, by the game's own movement (its velocity set a tick ahead, every movement key ignored),
      * so it glides on screen from frame to frame and meets blocks as the server's movement check does. FREE (Z held): straight on at its
      * speed; where a block cut the last tick's step short along an axis, that axis is turned back (a block's faces are square to the
      * axes, so that is the reflection off it), and water or lava met from above throws it back up. DASH: to a place in so many ticks
@@ -485,7 +485,7 @@ public final class PikaFx {
                     net.minecraft.world.phys.BlockHitResult hit = level.m_45547_(new net.minecraft.world.level.ClipContext(feet, feet.m_82549_(step),
                         net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, self));
                     if (hit.m_6662_() == net.minecraft.world.phys.HitResult.Type.BLOCK && !level.m_6425_(hit.m_82425_()).m_76178_()) {
-                        // 3.0.9 (the owner: "while reflecting over water, the player sinks"): turned back a little over the surface,
+                        // 3.0.9: the player no longer sinks while reflecting over water: turned back a little over the surface,
                         // so the feet never stand in the water's block
                         step = step.m_82490_(Math.max(0.0, hit.m_82450_().m_82554_(feet) / g.speed)).m_82520_(0, 0.15, 0);
                         g.flipY = true;
@@ -531,7 +531,7 @@ public final class PikaFx {
     }
 
     /**
-     * 3.0.4 (the owner: "LEft click should be default punching instead of nothing"): the original's fruit mode takes the attack button
+     * 3.0.4: the attack button punches as usual rather than doing nothing: the original's fruit mode takes the attack button
      * from an empty hand (FruitKeys.interact cancels it and sends it to the kit, where the Light fruit does nothing with it since 2.9.7);
      * with the Light fruit it is given back to the game: its own punch, the hand swung (not while one's body is light).
      */
@@ -652,7 +652,7 @@ public final class PikaFx {
         Vec3 cam = event.getCamera().m_90583_();
         float partial = event.getPartialTick();
         try {
-            // 2.9.0 (the owner: "The clones are not showing"): the game's buffer source has one shared builder for every type it holds no
+            // 2.9.0: the clones did not show: the game's buffer source has one shared builder for every type it holds no
             // buffer of its own for; asking it for a clone's skin type ended the light's (debugQuads) batch and turned the builder to
             // the skin's vertex format under the light's writer, whose next quad threw (a vertex short of the format's elements) and
             // cleared every Light effect. So the clones' skins go first, each type ended before the next is asked for, their light kept
@@ -717,6 +717,9 @@ public final class PikaFx {
 
         @Override
         public void quad(double[] xyz, int[] argb) {
+            if (com.hexhaki.piece.client.fx.Glow.take(this.matrix, xyz, argb)) {
+                return; // kept for the one sorted effect pass
+            }
             for (int k = 0; k < 4; k++) {
                 int c = argb[k];
                 this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])
@@ -789,8 +792,8 @@ public final class PikaFx {
             double age = clock - l.born + partial;
             Vec3 from = l.from;
             if (l.user >= 0 && (l.kind == PikaMoves.LASER || l.kind == PikaMoves.BEAM) && level.m_6815_(l.user) instanceof Player shooter) {
-                // 2.9.0 (the owner: "It's not on the, in front of the fist. It's just moving around. Like as I move around"): out of the
-                // fingertip as it is this frame, not where the server last had it
+                // 2.9.0: held on the fingertip as the view moves rather than drifting round it: out of the fingertip as it is this frame,
+                // not where the server last had it
                 Vec3 tip = fingertip(shooter, partial);
                 from = tip;
             }
@@ -848,7 +851,7 @@ public final class PikaFx {
             Vec3 flat = new Vec3(w.step.f_82479_, 0, w.step.f_82481_);
             flat = flat.m_82556_() < 1.0E-6 ? new Vec3(0, 0, 1) : flat.m_82541_();
             double fade = 1.0 - age / w.life;
-            // 3.0.6 (the owner: "it's going vertical its very strange"): a level crescent flying on (LightArt.wave), no longer an arch
+            // 3.0.6: a level crescent flying on (LightArt.wave), no longer an arch
             LightArt.wave(SINK, p.f_82479_ - cx, p.f_82480_ - cy, p.f_82481_ - cz, flat.f_82479_, flat.f_82481_, w.width, fade);
         }
         for (Kicked k : KICKED) {
@@ -881,8 +884,8 @@ public final class PikaFx {
             }
             boolean streaming = lit(player);
             boolean inside = player == Minecraft.m_91087_().f_91074_ && Minecraft.m_91087_().f_91066_.m_92176_().m_90612_();
-            // 3.0.1 (the owner: "in first person you should not see the trail of light, only in third, but you do see the speed marks"):
-            // one's own trail (it started at the eye and filled the view) is drawn only for others and in third person
+            // 3.0.1: no trail of light in one's own first person, only in the third (the speed marks stay): one's own trail (it started at
+            // the eye and filled the view) is drawn only for others and in third person
             if (inside) {
                 // nothing of one's own trail
             } else if (streaming) {
@@ -1004,7 +1007,7 @@ public final class PikaFx {
             }
             return;
         }
-        // 2.8.8 (the owner: "the light clones are bad to look it"): the user's own body of light (pika/LightClone), running at the foe
+        // 2.8.8: better light clones: the user's own body of light (pika/LightClone), running at the foe
         // with afterimages behind it, two cuts of Ama no Murakumo (the Light fruit's own sword cuts), then gone in a burst of light
         Entity owner = level.m_6815_(c.user);
         if (owner instanceof net.minecraft.client.player.AbstractClientPlayer player) {
@@ -1016,7 +1019,7 @@ public final class PikaFx {
         double yaw = Math.atan2(-face.f_82479_, face.f_82481_);
         double shimmer = age * 0.4 + c.index;
         if (age < 10.0) {
-            // 2.9.7 (the owner: "adapt the other abilities to your reference gifs"): as at Egghead, every clone flies at its foe through
+            // 2.9.7: as at Egghead, every clone flies at its foe through
             // the air, up and over in an arc, laid out with its sword of light thrust out ahead (Ama no Murakumo's lunge), afterimages
             // behind it
             double t = (age - 4.0) / 6.0;

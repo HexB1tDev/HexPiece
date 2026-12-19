@@ -254,10 +254,15 @@ public final class AlloTests {
             AlloArt.quake(sink, 0, 0, 0, AlloRules.beastRoarRadius(1.0), 1.0, AlloRules.ROAR_SUSTAIN_CHARGED, age, 5);
             AlloArt.scar(sink, 0, 0, 2, 0, 1, AlloRules.CALIBUR_SCAR, 1.0, age, 6);
             AlloArt.crater(sink, 0, 0, 6, AlloRules.CRATER, age, 200, 7);
+            AlloArt.roar(sink, 0, 3, 2, 0, 0, 1, AlloRules.roarReach(1.0), AlloRules.ROAR_HALF, 1.0, AlloRules.ROAR_SUSTAIN_CHARGED, age, 8);
+            AlloArt.howl(sink, 0, 6, 4, 0, 0, 1, 9.0, age, 9);
+            AlloArt.slam(sink, 0, 0, 3, AlloRules.CRATER, 0x8A7054, age, 10);
+            AlloArt.impact(sink, 0, 1, 2, 0, 0, 1, 1.4, age, 11);
             peak = Math.max(peak, count[0]);
         }
         Check.that(finite[0], "every effect's geometry finite");
-        Check.that(peak > 100 && peak < 12000, "the allosaurus's effects at once within the budget: " + peak + " quads");
+        // all eleven at their fullest at once beside the eye: more than any fight draws, the one sorted effect pass holds 200,000
+        Check.that(peak > 100 && peak < 30000, "the allosaurus's effects at once within the budget: " + peak + " quads");
         count[0] = 0;
         AlloArt.claw(sink, 0, 0, 0, 0, 0, 1, 40, 3, 1, AlloArt.CLAW_LIFE + 1, 1);
         AlloArt.bite(sink, 0, 0, 0, 0, 1, 1, AlloArt.BITE_LIFE + 1, 1);
@@ -265,6 +270,10 @@ public final class AlloTests {
         AlloArt.quake(sink, 0, 0, 0, 10, 1, 20, 20 + AlloArt.PULSE_LIFE + 1, 1);
         AlloArt.scar(sink, 0, 0, 0, 0, 1, 3, 1, AlloArt.SCAR_LIFE + 1, 1);
         AlloArt.crater(sink, 0, 0, 0, 6, 201, 200, 1);
+        AlloArt.roar(sink, 0, 0, 0, 0, 0, 1, 12, 35, 1, 20, 20 + AlloArt.WAVE_LIFE + 1, 1);
+        AlloArt.howl(sink, 0, 0, 0, 0, 0, 1, 9, AlloArt.HOWL_LIFE + 1, 1);
+        AlloArt.slam(sink, 0, 0, 0, 3, 0x8A7054, AlloArt.SLAM_LIFE + 1, 1);
+        AlloArt.impact(sink, 0, 0, 0, 0, 0, 1, 1, AlloArt.IMPACT_LIFE + 1, 1);
         Check.that(count[0] == 0, "nothing drawn past an effect's life");
         FireMesh.palette(FireMesh.BAND);
     }

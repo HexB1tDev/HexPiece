@@ -42,7 +42,7 @@ import org.joml.Matrix4f;
 
 /**
  * 3.3.5: the Supa Supa no Mi as every client sees it (server/SupaMoves sends S2CUoFx kinds 200 to 219; client/dragon/UoFx hands them
- * here): which blades each body shows (client/supa/SupaClient draws them from the owner's katana steel), the cuts in the air (flying
+ * here): which blades each body shows (client/supa/SupaClient draws them from the user's katana steel), the cuts in the air (flying
  * slashes, the X, claw marks, sparks, glances, wakes, Spar Break's spin: supa/SupaArt, drawn once a frame after the particles through
  * the game's own debugQuads type: alpha blended, depth tested, no culling), the skate marks Atomic Spurt leaves (each client its own
  * from the skater's feet), the skate's and the spin's loops (client/LoopSound: faded out the moment they end) and one's own dash.
@@ -260,6 +260,9 @@ public final class SupaFx {
 
         @Override
         public void quad(double[] xyz, int[] argb) {
+            if (com.hexhaki.piece.client.fx.Glow.take(this.matrix, xyz, argb)) {
+                return; // kept for the one sorted effect pass
+            }
             for (int k = 0; k < 4; k++) {
                 int c = argb[k];
                 this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])

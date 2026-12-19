@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.client.gun;
 
+import com.hexhaki.piece.client.fx.Glow;
 import com.hexhaki.piece.gun.Gun;
 import com.hexhaki.piece.gun.GunRules;
 import com.hexhaki.piece.network.S2CGunShot;
@@ -32,7 +33,7 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
 /**
- * 3.8.8: the guns' balls in flight, as the server flies them ({@link S2CGunShot}; server/GunShots): the owner's lead ball (every gun's
+ * 3.8.8: the guns' balls in flight, as the server flies them ({@link S2CGunShot}; server/GunShots): the mod's lead ball model (every gun's
  * bullet, drawn well over its size so it is seen), a pale streak of air behind it; with Haki pure black, a long black streak. Where it
  * stops: a puff and sparks off a block, sparks off a body. The muzzle's smoke on the shot (GunLayer) is the game's own cloud.
  */
@@ -177,7 +178,6 @@ public final class GunBullets {
         MultiBufferSource.BufferSource buffers = minecraft.m_91269_().m_110104_();
         long now = level.m_46467_();
         try {
-            VertexConsumer streaks = buffers.m_6299_(RenderType.m_269166_());
             Matrix4f view = pose.m_85850_().m_252922_();
             Iterator<Map.Entry<Integer, Flight>> it = FLIGHTS.entrySet().iterator();
             while (it.hasNext()) {
@@ -192,7 +192,8 @@ public final class GunBullets {
                     continue;
                 }
                 Vec3 p = at(f, t);
-                streak(streaks, view, cam, f, t);
+                // fetched for each bullet: the ball below opens another batch, which ends this one
+                streak(buffers.m_6299_(RenderType.m_269166_()), view, cam, f, t);
                 pose.m_85836_();
                 pose.m_85837_(p.f_82479_ - cam.f_82479_, p.f_82480_ - cam.f_82480_, p.f_82481_ - cam.f_82481_);
                 GunRenderer.ball(pose, buffers, FULL_BRIGHT, Gun.BULLET_SCALE, f.haki);
@@ -238,7 +239,11 @@ public final class GunBullets {
     }
 
     static void vertex(VertexConsumer out, Matrix4f view, Vec3 p, Vec3 cam, float r, float g, float b, float a) {
-        out.m_252986_(view, (float) (p.f_82479_ - cam.f_82479_), (float) (p.f_82480_ - cam.f_82480_), (float) (p.f_82481_ - cam.f_82481_))
-            .m_85950_(r, g, b, a).m_5752_();
+        float x = (float) (p.f_82479_ - cam.f_82479_);
+        float y = (float) (p.f_82480_ - cam.f_82480_);
+        float z = (float) (p.f_82481_ - cam.f_82481_);
+        if (!Glow.vertex(view, x, y, z, r, g, b, a)) { // kept for the one sorted effect pass
+            out.m_252986_(view, x, y, z).m_85950_(r, g, b, a).m_5752_();
+        }
     }
 }

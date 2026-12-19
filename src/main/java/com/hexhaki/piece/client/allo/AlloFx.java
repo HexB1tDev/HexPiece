@@ -22,11 +22,9 @@ import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.dragon.DragonModel;
 import com.hexhaki.piece.dragon.DragonPose;
 import com.hexhaki.piece.dragon.FireMesh;
-import com.hexhaki.piece.lucci.LucciArt;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.server.AlloMoves;
 import com.hexhaki.piece.server.AlloServer;
-import com.hexhaki.piece.ushi.UshiArt;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
@@ -70,7 +68,7 @@ import org.joml.Vector3f;
  * clip over it, a held clip while a move holds one, a flinch when hurt and, now and then at rest, one of its idle one-shots.
  * Extinction Event is drawn on the transformation rig in place, turned along its path, the user's own camera filming it in the third
  * person from beside the hunt. One's own camera pulled back to see the form whole, the hands hidden, the view kept in the third person.
- * The moves' effects (server/AlloMoves, S2CUoFx 832 to 849) as 3D geometry (allo/AlloArt, ushi/UshiArt, lucci/LucciArt), and the
+ * The moves' effects (server/AlloMoves, S2CUoFx 832 to 849) as 3D geometry (allo/AlloArt), and the
  * Apex Predator's ferocity as a slim meter under the middle of the view.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
@@ -347,15 +345,15 @@ public final class AlloFx {
             motion(e, player);
         }
         SCENES.values().removeIf(s -> clock - s.born() > AlloForm.length(AlloForm.EXTINCTION) + 10);
-        RINGS.removeIf(p -> clock - p.born() > UshiArt.RING_LIFE);
-        BREATHS.removeIf(p -> clock - p.born() > UshiArt.RING_LIFE + 8);
+        RINGS.removeIf(p -> clock - p.born() > AlloArt.IMPACT_LIFE);
+        BREATHS.removeIf(p -> clock - p.born() > AlloArt.HOWL_LIFE);
         BITES.removeIf(p -> clock - p.born() > AlloArt.BITE_LIFE);
         SWEEPS.removeIf(p -> clock - p.born() > AlloArt.SWEEP_LIFE);
-        ROARS.removeIf(p -> clock - p.born() > p.sustain() + Math.max(LucciArt.CONE_LIFE, AlloArt.PULSE_LIFE) + 1);
+        ROARS.removeIf(p -> clock - p.born() > p.sustain() + Math.max(AlloArt.WAVE_LIFE, AlloArt.PULSE_LIFE) + 1);
         PITS.removeIf(p -> clock - p.born() > p.life());
         SCARS.removeIf(p -> clock - p.born() > AlloArt.SCAR_LIFE);
         CLAWS.removeIf(p -> clock - p.born() > AlloArt.CLAW_LIFE);
-        DUSTS.removeIf(p -> clock - p.born() > UshiArt.SLAM_LIFE);
+        DUSTS.removeIf(p -> clock - p.born() > AlloArt.SLAM_LIFE);
     }
 
     /** Ticks at rest before a form's first idle one-shot, and the shortest and longest rest between two. */
@@ -875,6 +873,9 @@ public final class AlloFx {
 
         @Override
         public void quad(double[] xyz, int[] argb) {
+            if (com.hexhaki.piece.client.fx.Glow.take(this.matrix, xyz, argb)) {
+                return; // kept for the one sorted effect pass
+            }
             for (int k = 0; k < 4; k++) {
                 int c = argb[k];
                 this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])
@@ -940,7 +941,7 @@ public final class AlloFx {
         }
         for (Slam s : DUSTS) {
             if (!far(s.at(), cam)) {
-                UshiArt.slam(SINK, s.at().f_82479_ - cx, s.at().f_82480_ - cy, s.at().f_82481_ - cz, s.radius(), s.rgb(), clock - s.born() + partial,
+                AlloArt.slam(SINK, s.at().f_82479_ - cx, s.at().f_82480_ - cy, s.at().f_82481_ - cz, s.radius(), s.rgb(), clock - s.born() + partial,
                     s.seed());
             }
         }
@@ -960,20 +961,15 @@ public final class AlloFx {
                 AlloArt.quake(SINK, r.at().f_82479_ - cx, r.at().f_82480_ - 1.0 - cy, r.at().f_82481_ - cz, r.reach(), r.charge(), r.sustain(),
                     age, r.seed());
             } else {
-                // the hybrid's roar: a cone of shock out of the jaws, a fresh one every 4 ticks for as long as it sounds
-                for (int k = 0; k * 4 <= r.sustain(); k++) {
-                    LucciArt.cone(SINK, r.at().f_82479_ - cx, r.at().f_82480_ - cy, r.at().f_82481_ - cz, r.d().f_82479_, r.d().f_82480_,
-                        r.d().f_82481_, r.reach(), r.half(), age - 4 * k, false, r.seed() + k);
-                }
+                // the hybrid's roar: waves of shock and breath rolling out of the jaws for as long as it sounds
+                AlloArt.roar(SINK, r.at().f_82479_ - cx, r.at().f_82480_ - cy, r.at().f_82481_ - cz, r.d().f_82479_, r.d().f_82480_, r.d().f_82481_,
+                    r.reach(), r.half(), r.charge(), r.sustain(), age, r.seed());
             }
         }
         for (Ring r : BREATHS) {
             if (!far(r.at(), cam)) {
-                double age = clock - r.born() + partial;
-                for (int k = 0; k < 3; k++) {
-                    UshiArt.ring(SINK, r.at().f_82479_ - cx, r.at().f_82480_ - cy, r.at().f_82481_ - cz, r.d().f_82479_, r.d().f_82480_,
-                        r.d().f_82481_, r.size() * (1.0 + 0.35 * k), age - 4 * k, r.seed() + k);
-                }
+                AlloArt.howl(SINK, r.at().f_82479_ - cx, r.at().f_82480_ - cy, r.at().f_82481_ - cz, r.d().f_82479_, r.d().f_82480_, r.d().f_82481_,
+                    r.size(), clock - r.born() + partial, r.seed());
             }
         }
         for (Claw c : CLAWS) {
@@ -990,7 +986,7 @@ public final class AlloFx {
         }
         for (Ring r : RINGS) {
             if (!far(r.at(), cam)) {
-                UshiArt.ring(SINK, r.at().f_82479_ - cx, r.at().f_82480_ - cy, r.at().f_82481_ - cz, r.d().f_82479_, r.d().f_82480_, r.d().f_82481_,
+                AlloArt.impact(SINK, r.at().f_82479_ - cx, r.at().f_82480_ - cy, r.at().f_82481_ - cz, r.d().f_82479_, r.d().f_82480_, r.d().f_82481_,
                     r.size(), clock - r.born() + partial, r.seed());
             }
         }

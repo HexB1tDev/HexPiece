@@ -46,10 +46,10 @@ import org.joml.Matrix4f;
  * 2.7.2: the Uo Uo no Mi's moves as every client sees them (server/UoMoves sends {@link S2CUoFx}). 2.7.6: violent, bright
  * and glowing, all of it 3D and leaving from inside the mouth: every move is real 3D geometry now (dragon/UoFire, dragon/FireMesh: the
  * anime's flat cel bands), drawn once a frame after the particles through the game's own debugQuads type (alpha blended, no culling,
- * sorted far to near: phones and integrated graphics included), eye-centred; Photon (client/fx/PieceFx) adds glowing embers and sparks with bloom. Where a
- * shot is, where the tornado is, each ember's arc are worked out from what the server sent, so nothing costs traffic while it flies.
- * The dragon's fire leaves the inside of its open mouth (DragonForm.mouth, as DragonRenderer last drew it), its breath sweeps after
- * the aim as a stream does (the last ticks' aims are kept), and stops at a wall.
+ * sorted far to near: phones and integrated graphics included), eye-centred; Photon (client/fx/PieceFx) adds glowing embers and sparks with
+ * bloom. Where a shot is, where the tornado is, each ember's arc are worked out from what the server sent, so nothing costs traffic while
+ * it flies. The dragon's fire leaves the inside of its open mouth (DragonForm.mouth, as DragonRenderer last drew it), its breath sweeps
+ * after the aim as a stream does (the last ticks' aims are kept), and stops at a wall.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class UoFx {
@@ -626,6 +626,9 @@ public final class UoFx {
 
         @Override
         public void quad(double[] xyz, int[] argb) {
+            if (com.hexhaki.piece.client.fx.Glow.take(this.matrix, xyz, argb)) {
+                return; // kept for the one sorted effect pass
+            }
             for (int k = 0; k < 4; k++) {
                 int c = argb[k];
                 this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])

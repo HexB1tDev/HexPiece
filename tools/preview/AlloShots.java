@@ -12,8 +12,6 @@
 import com.hexhaki.piece.allo.AlloArt;
 import com.hexhaki.piece.allo.AlloRules;
 import com.hexhaki.piece.dragon.FireMesh;
-import com.hexhaki.piece.lucci.LucciArt;
-import com.hexhaki.piece.ushi.UshiArt;
 
 /**
  * The Ryu Ryu no Mi's effects for tools/preview/AlloPreview (after a "|" in a shot: name:age[:more]), drawn where the form's clip
@@ -43,16 +41,14 @@ public final class AlloShots {
             case "sweep" -> AlloArt.sweep(sink, -ex, -ey, -ez, 0, 1, more == 1 ? AlloRules.BEAST_SWEEP_RADIUS : AlloRules.HYBRID_SWEEP_RADIUS,
                 more == 1 ? 3.0 : 0.7, more == 1 ? 2 : 1, false, age, 5);
             case "ret" -> AlloArt.sweep(sink, -ex, -ey, -ez, 0, 1, AlloRules.RETURN_REACH, 1.0, 1, true, age, 6);
-            case "cone" -> {
-                for (int k = 0; k * 4 <= AlloRules.ROAR_SUSTAIN_CHARGED; k++) {
-                    LucciArt.cone(sink, -ex, 3.1 - ey, 1.6 - ez, 0, 0, 1, AlloRules.roarReach(1.0), AlloRules.ROAR_HALF, age - 4 * k, false, 7 + k);
-                }
-            }
+            case "cone" -> AlloArt.roar(sink, -ex, 3.1 - ey, 1.6 - ez, 0, 0, 1, AlloRules.roarReach(1.0), AlloRules.ROAR_HALF, 1.0,
+                AlloRules.ROAR_SUSTAIN_CHARGED, age, 7);
+            case "howl" -> AlloArt.howl(sink, -ex, 6.0 - ey, 5.0 - ez, 0, 0, 1, 9.0, age, 13);
             case "quake" -> AlloArt.quake(sink, -ex, -ey, -ez, AlloRules.beastRoarRadius(1.0), 1.0, AlloRules.ROAR_SUSTAIN_CHARGED, age, 8);
             case "scar" -> AlloArt.scar(sink, -ex, -ey, 2.4 - ez, 0, 1, AlloRules.CALIBUR_SCAR, 0.6, age, 9);
             case "crater" -> AlloArt.crater(sink, -ex, -ey, 4.0 - ez, AlloRules.CRATER, age, 200, 10);
-            case "ring" -> UshiArt.ring(sink, -ex, 1.2 - ey, 2.2 - ez, 0, 0, 1, 1.4, age, 11);
-            case "slam" -> UshiArt.slam(sink, -ex, -ey, 2.4 - ez, more > 0 ? more : 2.2, 0x8A7054, age, 12);
+            case "ring" -> AlloArt.impact(sink, -ex, 1.2 - ey, 2.2 - ez, 0, 0, 1, 1.4, age, 11);
+            case "slam" -> AlloArt.slam(sink, -ex, -ey, 2.4 - ez, more > 0 ? more : 2.2, 0x8A7054, age, 12);
             default -> {
             }
         }

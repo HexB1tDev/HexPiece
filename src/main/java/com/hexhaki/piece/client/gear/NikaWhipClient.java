@@ -58,7 +58,7 @@ import org.joml.Matrix4f;
  *       arcs, the drill's spray of earth, the pop out of the hole (gear/NikaDawn). One's own first person: the smear, the cracks and the
  *       earth, the speed streaks across the view instead of the arcs round one's own body.</li>
  * </ul>
- * Everything at AFTER_PARTICLES through the game's debugQuads (alpha blended, depth tested: the owner's phone), skins first in their own
+ * Everything at AFTER_PARTICLES through the game's debugQuads (alpha blended, depth tested, never additive), skins first in their own
  * batch (a shared builder must not change its format mid-batch: 2.9.0's lesson), capped counts.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
@@ -258,6 +258,9 @@ public final class NikaWhipClient {
 
         @Override
         public void quad(double[] xyz, int[] argb) {
+            if (com.hexhaki.piece.client.fx.Glow.take(this.matrix, xyz, argb)) {
+                return; // kept for the one sorted effect pass
+            }
             for (int k = 0; k < 4; k++) {
                 int c = argb[k];
                 this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])

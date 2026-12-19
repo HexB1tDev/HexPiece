@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.client;
 
+import com.hexhaki.piece.client.fx.Glow;
 import com.hexhaki.piece.client.npc.StylePoser;
 import com.hexhaki.piece.client.render.Bulk;
 import com.hexhaki.piece.dragon.FireMesh;
@@ -38,9 +39,8 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
 /**
- * 2.9.0 (the owner, on Ama no Murakumo: "the animations of the sword are fucking awful. Not to mention that they don't even work in
- * first person"; on the laser: "It's not on the, in front of the fist. It's just moving around. Like as I move around"): the Light
- * fruit's moves as the player sees them, and where its fingertip really is.
+ * 2.9.0: the Light fruit's moves as the player sees them, and where its fingertip really is: Ama no Murakumo animated in the first
+ * person as well as the third, and the laser held on the fingertip as the view moves rather than drifting round it.
  * <ul>
  *   <li>Every clip each player is told to play (PieceHooks.played) is kept with its start, so each client knows which of the Light
  *       fruit's moves a player is in.</li>
@@ -71,8 +71,8 @@ public final class FirstPersonLight {
     private static final float[] N = new float[9];
 
     static {
-        // 3.0.5 (the owner, with a screenshot of the laser's charge in first person: "right click is still not showing the arm"): this
-        // drawn arm hid the game's own hand and did not show in its place on the owner's device; no clip draws it now: in first person
+        // 3.0.5: a drawn first-person arm for the laser's charge hid the game's own hand and did not show in its place on some devices;
+        // no clip draws it now: in first person
         // the game's own right hand stays (the sword in it through PikaClient's FIRST_PERSON_GRIP), and the laser leaves from its
         // fingertip (fingertip, below)
     }
@@ -152,8 +152,8 @@ public final class FirstPersonLight {
         if (view) {
             double eye = player.m_20192_();
             y -= eye;
-            // 3.0.3 (the owner, with a screenshot of the laser's charge: "in first person the hand is bugged, it pointing to the side and
-            // not forward"): hung from the eye as the body has it, the shoulder sat beside the eye at its own depth, so the upper arm ran
+            // 3.0.3: the laser's charge showed the first-person hand pointing to the side rather than forward. Hung from the eye as the
+            // body has it, the shoulder sat beside the eye at its own depth, so the upper arm ran
             // past the view's edge as a huge box across the screen (behind the eye it can even fold to the other side); as the game draws
             // its own first-person arm, the whole arm is moved ahead of the eye and down to the right (VIEW_SHIFT): it comes in from the
             // lower right, the hand out ahead toward the crosshair
@@ -242,7 +242,8 @@ public final class FirstPersonLight {
 
     /**
      * 6.5.7: where the point {@code along} {@code player}'s right ({@code part} StyleRig.RIGHT_ARM) or left arm is (world, 0 the shoulder,
-     * 1 the hand) as the clip it plays now poses it, or null with no clip of {@code prefix}'s (the Mera fruit's arm of fire is drawn on it).
+     * 1 the hand) as the clip it plays now poses it, or null with no clip of {@code prefix}'s (the Mera fruit's arm of fire is drawn on
+     * it).
      */
     public static Vec3 arm(Player player, int part, double along, String prefix, float partial) {
         Clip clip = CLIPS.get(player.m_19879_());
@@ -325,6 +326,9 @@ public final class FirstPersonLight {
             Matrix4f matrix = event.getPoseStack().m_85850_().m_252922_();
             VertexConsumer buffer = buffers.m_6299_(glow);
             FireMesh.Sink sink = (xyz, argb) -> {
+                if (Glow.take(matrix, xyz, argb)) {
+                    return; // kept for the one sorted effect pass
+                }
                 for (int k = 0; k < 4; k++) {
                     int c = argb[k];
                     buffer.m_252986_(matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])

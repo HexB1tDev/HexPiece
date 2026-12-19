@@ -45,7 +45,7 @@ import org.joml.Matrix4f;
  * 3.5.5: the Mochi Mochi no Mi as every client sees it (server/MochiMoves sends S2CUoFx kinds 256 to 276; client/dragon/UoFx hands them
  * here), drawn once a frame after the particles through the game's own debugQuads type (alpha blended, depth tested), eye-centred
  * (mochi/MochiDraw, mochi/MochiArt: the house's banded solids, as the Light, Gura and Magma fruits'). The arms leave the user's
- * shoulders as they are now; with Armament on, every fist and its arm are black (the owner's rule). One's own Zan Giri wheel is carried
+ * shoulders as they are now; with Armament on, every fist and its arm are black (the Armament rule). One's own Zan Giri wheel is carried
  * here (as Supa's dash: the user's own client moves the body), the body hidden while it rolls.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
@@ -539,9 +539,8 @@ public final class MochiFx {
                 }
             }
             if (b.caught >= 0 && clock - b.caught < MochiDraw.BUZZ_END && user instanceof LivingEntity body) {
-                // 3.6.9 (the owner: "the body of the player is not meant to move at all, its only the right arm"): the body held still
-                // facing where it caught, only the arm (the mace) swinging round; 3.6.7: the look stays the player's own
-                // the owner ("Your body should be more like adaptive to the movement"): twisting after the mace as it goes round
+                // 3.6.9: the body held still facing where it caught, only the right arm (the mace) swinging round; 3.6.7: the look
+                // stays the player's own; the body still follows the movement, twisting after the mace as it goes round
                 float turned = MochiDraw.buzzBodyYaw(clock - b.caught, b.yaw0, b.turns());
                 body.f_20884_ = turned;
                 body.f_20883_ = turned;
@@ -556,8 +555,8 @@ public final class MochiFx {
     // ------------------------------------------------------------------------------------------------------ 3.6.7: Buzz Cut's camera
 
     /**
-     * 3.6.7 (the owner: "Buzz Cut Mochi is no longer a cutscene, you can look around, but the camera adapts to the height of the vertical
-     * lift of the move, the hit player(s) dont get any special camera"): one's own third-person camera (never the first person, never the
+     * 3.6.7: Buzz Cut Mochi is no longer a cutscene: the player looks around freely while the camera follows the height of the move's
+     * lift, and those hit get no special camera. One's own third-person camera (never the first person, never the
      * ones caught) stays where the player looks, pulled back and up as the arm lifts the ball high so the lift stays in view
      * (client/dragon/DragonCamera.position asks); null otherwise.
      */
@@ -631,7 +630,7 @@ public final class MochiFx {
                 }
             }
             case MochiMoves.BUZZ_BLOW, MochiMoves.BUZZ_GROUND -> {
-                // 3.6.7 (the owner: "I want 0 impact frames in this fruit, IMPACT FRAMES ARE ONLY FOR CLASHES"): none
+                // 3.6.7: no impact frames in this fruit (impact frames belong to clashes alone)
                 add(MARKS, new BuzzMark(at, clock, m.id(), phase == MochiMoves.BUZZ_GROUND, b != null && b.scorch || m.by() > 0.5F));
             }
             default -> {
@@ -769,9 +768,8 @@ public final class MochiFx {
     static final double LEG_BACK = 3.0;
 
     /**
-     * 3.6.3 (the owner: "The mochi M1s should turn the user's arms into the mochi not create another arm above it", "X Should also turn
-     * the arms into mochi not create a layer above it"): which of {@code user}'s arms are mochi now ({@link #RIGHT}, {@link #LEFT}): a
-     * punch's arm while it is out, both of Kaku Mochi's.
+     * 3.6.3: the basic attacks and X turn the user's own arms into mochi rather than laying another arm or layer over them: which of {@code
+     * user}'s arms are mochi now ({@link #RIGHT}, {@link #LEFT}): a punch's arm while it is out, both of Kaku Mochi's.
      */
     static int mochiArms(int user) {
         Buzz b = WHEELS.isEmpty() ? null : WHEELS.get(user);
@@ -781,7 +779,7 @@ public final class MochiFx {
         // 4.8.2: Elastic Lasso: the right arm is the lasso from the press until it is back in the hand; Lotus Mochi Combo: its arm
         Lasso lasso = LASSOS.isEmpty() ? null : LASSOS.get(user);
         int arms = lasso != null && lassoArm(lasso) ? RIGHT : 0;
-        // the owner: Grilled Mochi (Z) and Grilled Lance (awakened Z) turn the arm itself into the mochi while held
+        // Grilled Mochi (Z) and Grilled Lance (awakened Z) turn the arm itself into the mochi while held
         if (SWELLS.containsKey(user) || LANCES_HELD.containsKey(user)) {
             arms |= RIGHT;
         }
@@ -825,7 +823,7 @@ public final class MochiFx {
     }
 
     /**
-     * 3.7.5 (the owner: "During every buzz cut mochi the head is not meant to spin or rotate when looking around"): through the whole move
+     * 3.7.5: the head neither spins nor turns with the look during Buzz Cut Mochi: through the whole move
      * (both versions) the head is drawn still, facing where the body faces (the body held at the catch: buzzTick), level, whatever the
      * user looks at; the look itself (the camera) is untouched: only this frame's drawing, put back as soon as the body is drawn.
      */
@@ -975,6 +973,9 @@ public final class MochiFx {
 
         @Override
         public void quad(double[] xyz, int[] argb) {
+            if (com.hexhaki.piece.client.fx.Glow.take(this.matrix, xyz, argb)) {
+                return; // kept for the one sorted effect pass
+            }
             for (int k = 0; k < 4; k++) {
                 int c = argb[k];
                 this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])
@@ -1076,7 +1077,7 @@ public final class MochiFx {
     private static final java.util.Set<LivingEntity> TUMBLING = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
     /**
-     * 3.6.4 (the owner: "pushed in ragdoll from side to side depending where he was punched from"): the one the Lotus combo has in the
+     * 3.6.4: the body the Lotus combo strikes is pushed about like a rag doll, the way each punch comes from: the one it has in the
      * air tumbles about its middle: thrown over backward as it is launched, then sent spinning over the way each blow drives it.
      */
     @SubscribeEvent(priority = EventPriority.LOW)
@@ -1224,8 +1225,8 @@ public final class MochiFx {
                 continue;
             }
             Vec3 look = user.m_20252_(partial);
-            // the owner: "the awakened Z move also turns the fist into mochi like the normal Z move. It can create the same sphere and all,
-            // but it needs to be the arm": the whole arm the mochi as Grilled Mochi's (the body's own hidden: mochiArms), the ball at its fist
+            // the awakened Z, like the normal one, turns the arm itself into mochi, with the same sphere: the whole arm the mochi as
+            // Grilled Mochi's (the body's own hidden: mochiArms), the ball at its fist
             Vec3 root = shoulder(minecraft, user, 0, partial);
             double upper = MochiDraw.UPPER_ARM;
             double scale = 1.0;
@@ -1423,8 +1424,8 @@ public final class MochiFx {
                 if (t > MochiDraw.BUZZ_END) {
                     continue;
                 }
-                // the owner ("if you fall down a block or you cast the move while you're like falling down, your arm is not gonna turn into
-                // mochi"): drawn where the user is now (the server swings it from there too), never left where they caught
+                // the arm stays mochi when the user drops a block or casts the move while falling: drawn where the user is now (the server
+                // swings it from there too), never left where they caught
                 Vec3 at = feet;
                 double[] arm = MochiDraw.buzzArm(t, at.f_82479_, at.f_82480_, at.f_82481_, b.yaw0, BUZZ_ARM, b.turns());
                 double[] bend = MochiDraw.buzzBend(t, b.yaw0, BUZZ_BEND, b.turns());
@@ -1465,8 +1466,8 @@ public final class MochiFx {
                 MochiDraw.buzzCrater(SINK, k.at.f_82479_ - cx, k.at.f_82480_ - cy, k.at.f_82481_ - cz, age, k.seed,
                     k.scorch ? MochiDraw.SCORCH_CRATER_SCALE : 1.0);
                 if (k.scorch) {
-                    // 4.8.7 (the owner: "the awakening state should make a pretty substantial fucking explosion compared to the normal
-                    // one"): Grilled Mochi's explosion, as big as Scorching Buzz Cut's blast (server/MochiMoves.SCORCH_BLAST)
+                    // 4.8.7: the awakened version makes a far larger explosion than the normal one: Grilled Mochi's explosion, as big as
+                    // Scorching Buzz Cut's blast (server/MochiMoves.SCORCH_BLAST)
                     MochiDraw.boom(SINK, k.at.f_82479_ - cx, k.at.f_82480_ + 0.5 - cy, k.at.f_82481_ - cz, MochiDraw.SCORCH_BOOM_SIZE, age, k.seed + 31);
                 }
                 if (k.scorch) {
@@ -1541,8 +1542,8 @@ public final class MochiFx {
                 MochiDraw.lotusRise(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, r.ground.f_82480_ - cy, now - r.born, r.seed);
             }
         }
-        // 3.6.4 (the owner: "from donut to donut carrying basically being glued with each punch to the next, fast"): each blow in the
-        // air's donut where it stands from the launch, its fist on the body as it carries it on
+        // 3.6.4: carried quickly from donut to donut, held to the fist from each punch to the next: each blow in the air's donut where it
+        // stands from the launch, its fist on the body as it carries it on
         for (LotusRise r : RISES) {
             Entity body = level.m_6815_(r.body);
             if (body == null || far(r.ground, cam) && far(body.m_20182_(), cam)) {
@@ -1618,8 +1619,8 @@ public final class MochiFx {
                 Vec3 f = flat(way);
                 Vec3 right = new Vec3(-f.f_82481_, 0, f.f_82479_);
                 from = user.m_20299_(partial).m_82549_(way.m_82490_(0.35)).m_82549_(right.m_82490_(p.which == 0 ? 0.5 : -0.5)).m_82520_(0.0, -0.55, 0.0);
-                // 4.8.2 (the owner: "Especially the first person is pretty fucking bad"): one's own arm comes out of the hand low at the
-                // side of the view and stretches in to the crosshair (never a fist parallel to the look, filling the view beside it)
+                // 4.8.2: a cleaner first person: one's own arm comes out of the hand low at the side of the view and stretches in to the
+                // crosshair (never a fist parallel to the look, filling the view beside it)
                 Vec3 aim = user.m_20299_(partial).m_82549_(way.m_82490_(p.reach));
                 Vec3 d = aim.m_82546_(from);
                 way = d.m_82556_() < 1.0E-6 ? way : d.m_82541_();

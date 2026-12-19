@@ -44,15 +44,15 @@ import org.joml.Matrix4f;
 
 /**
  * 3.1.9: the Hie Hie no Mi's moves as every client sees them (server/HieMoves sends S2CUoFx kinds 120 to 159; client/dragon/UoFx hands
- * them here). The frozen ground is real ice the server puts in the world (the owner, asked: "Real ice ground"). 3.2.2 (the owner: "the
- * ice sometimes melts"; "in a crystal like you had before that then shatters"): the frozen bodies and the Ice Ball are hie/HieArt's cut
+ * them here). The frozen ground is real ice the server puts in the world. 3.2.2: frozen bodies are sealed in a crystal that then
+ * shatters, rather than ice that melts away: the frozen bodies and the Ice Ball are hie/HieArt's cut
  * crystal (block, prison), cracking and shattering into crystal shards (crystalShatter), and the frost the cold hits leave creeps over a
- * body as it turns blue (frost, armFrost from the arm that struck). Everything else is the smooth glassy ice ("Smooth glassy ice"), drawn once a frame after
- * the particles through the game's own debugQuads type (alpha blended, depth tested, no culling: the owner's device), eye-centred: the
- * spears forming round the user and flying, the orb gathering and flying, the pheasant, bursts, the mist of the freeze, the saber's cuts,
- * the ice fist (client/FirstPersonLight.fist; in first person in the hand's own pass, client/HandPass), the slide along the road (one's
- * own body carried by the game's own movement), the frost held while ice gathers (client/LoopSound: faded out the moment it ends), the
- * attack button given back to the game's punch (the saber's cut while it is out).
+ * body as it turns blue (frost, armFrost from the arm that struck). Everything else is smooth glassy ice, drawn once a frame after
+ * the particles through the game's own debugQuads type (alpha blended, depth tested, no culling; never additive, which some devices draw
+ * opaque), eye-centred: the spears forming round the user and flying, the orb gathering and flying, the pheasant, bursts, the mist of the
+ * freeze, the saber's cuts, the ice fist (client/FirstPersonLight.fist; in first person in the hand's own pass, client/HandPass), the slide
+ * along the road (one's own body carried by the game's own movement), the frost held while ice gathers (client/LoopSound: faded out the
+ * moment it ends), the attack button given back to the game's punch (the saber's cut while it is out).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class HieFx {
@@ -474,6 +474,9 @@ public final class HieFx {
 
         @Override
         public void quad(double[] xyz, int[] argb) {
+            if (com.hexhaki.piece.client.fx.Glow.take(this.matrix, xyz, argb)) {
+                return; // kept for the one sorted effect pass
+            }
             for (int k = 0; k < 4; k++) {
                 int c = argb[k];
                 this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])

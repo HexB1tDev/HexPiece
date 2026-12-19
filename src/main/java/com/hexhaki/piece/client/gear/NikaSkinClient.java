@@ -41,12 +41,12 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 3.4.0: Dawn Pistol's fist through the body, drawn (the owner: "the fist goes through the body, stretching the skin to insane amounts";
- * gear/NikaSkin): from the POW (client/gear/NikaPow), every client stretches the struck body's own skin (its own texture, the region of
- * its chest where it is built like a person) out of its far side along the blow to the fist, lit where it stands, through the game's
- * translucent entity type in a batch of its own; then the heat and the white-hot fist over it through debugQuads (alpha-blended, depth
- * tested: the owner's phone). The body is held while it stretches (server/NikaPistol.Pin), then launched: the skin snaps back into it as it
- * flies. Not one's own skin in one's own first person. At most {@link #MOST} at once.
+ * 3.4.0: Dawn Pistol's fist through the body, drawn, the skin stretched to absurd lengths round it (gear/NikaSkin): from the POW
+ * (client/gear/NikaPow), every client stretches the struck body's own skin (its own texture, the region of its chest where it is built like
+ * a person) out of its far side along the blow to the fist, lit where it stands, through the game's translucent entity type in a batch of
+ * its own; then the heat and the white-hot fist over it through debugQuads (alpha-blended, depth tested: never additive, which some devices
+ * draw opaque). The body is held while it stretches (server/NikaPistol.Pin), then launched: the skin snaps back into it as it flies. Not
+ * one's own skin in one's own first person. At most {@link #MOST} at once.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class NikaSkinClient {
@@ -118,6 +118,9 @@ public final class NikaSkinClient {
 
         @Override
         public void quad(double[] xyz, int[] argb) {
+            if (com.hexhaki.piece.client.fx.Glow.take(this.matrix, xyz, argb)) {
+                return; // kept for the one sorted effect pass
+            }
             for (int k = 0; k < 4; k++) {
                 int c = argb[k];
                 this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])

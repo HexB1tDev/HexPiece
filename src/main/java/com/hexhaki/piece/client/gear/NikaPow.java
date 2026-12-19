@@ -32,7 +32,7 @@ import org.joml.Matrix4f;
 /**
  * 3.3.9: Dawn Pistol's cartoon POW where it lands (server/NikaPistol.POW; gear/NikaArt.pow draws it), on every client near: each one kept
  * {@link NikaArt#POW_LIFE} ticks (at most {@link #MOST}), drawn once a frame at AFTER_PARTICLES through the game's debugQuads (alpha
- * blended, depth tested: never additive, the owner's phone), in one batch.
+ * blended, depth tested: never additive, which some devices draw opaque), in one batch.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class NikaPow {
@@ -87,6 +87,9 @@ public final class NikaPow {
 
         @Override
         public void quad(double[] xyz, int[] argb) {
+            if (com.hexhaki.piece.client.fx.Glow.take(this.matrix, xyz, argb)) {
+                return; // kept for the one sorted effect pass
+            }
             for (int k = 0; k < 4; k++) {
                 int c = argb[k];
                 this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])

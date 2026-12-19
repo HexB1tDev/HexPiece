@@ -39,8 +39,9 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
 /**
- * 2.4.1: Six Powers' air in 3D, faster than particles (and the finger pistol's hardened-air bullet with Armament Haki). Cut air is a body ({@link AirMesh}: a crescent, clear, its rim bright), a blow's shock a ring of air
- * ({@link WaterMesh#ring} in {@link WaterMesh#AIR}), alpha blended and laid back to front like the water, never additive:
+ * 2.4.1: Six Powers' air in 3D, faster than particles (and the finger pistol's hardened-air bullet with Armament Haki). Cut air is a body
+ * ({@link AirMesh}: a crescent, clear, its rim bright), a blow's shock a ring of air ({@link WaterMesh#ring} in {@link WaterMesh#AIR}),
+ * alpha blended and laid back to front like the water, never additive:
  * <ul>
  *   <li>the Storm Leg: a crescent of air cut off the kick, tilted the way the leg swept, flying out fast and gone at its reach;</li>
  *   <li>the Air Blade: a big crescent racing out at {@link #BLADE_SPEED} blocks a tick (it was 2.2), two fainter after it;</li>
@@ -132,7 +133,8 @@ public final class AirFx {
     /**
      * A Six Powers blow thrown by {@code user} (its weight, {@code round}: all round), at the very hand or foot that throws it: a finger
      * pistol or a fist is a cone of air punched out ahead of it (two rings, the near one wider) and fast streaks; Storm Leg's kick cuts a
-     * small blade of air off the foot that flies on (client/sixpowers/SixFx, as the charged one's); a blow all round, a ring round the body.
+     * small blade of air off the foot that flies on (client/sixpowers/SixFx, as the charged one's); a blow all round, a ring round the
+     * body.
      */
     public static void swing(int user, StyleMove move, Vec3 feet, Vec3 facing, double height, int weight, boolean round) {
         long clock = now();
@@ -270,10 +272,16 @@ public final class AirFx {
             for (int k = 0; k < 4; k++) {
                 int v = Math.min(k, 2);
                 int c = argb[v];
-                buffer.m_252986_(matrix, (float) xyz[v * 3], (float) xyz[v * 3 + 1], (float) xyz[v * 3 + 2])
-                    .m_85950_(((c >>> 16) & 255) / 255.0F * light, ((c >>> 8) & 255) / 255.0F * light, (c & 255) / 255.0F * light,
-                        ((c >>> 24) & 255) / 255.0F)
-                    .m_5752_();
+                float x = (float) xyz[v * 3];
+                float y = (float) xyz[v * 3 + 1];
+                float z = (float) xyz[v * 3 + 2];
+                float r = ((c >>> 16) & 255) / 255.0F * light;
+                float g = ((c >>> 8) & 255) / 255.0F * light;
+                float bl = (c & 255) / 255.0F * light;
+                float al = ((c >>> 24) & 255) / 255.0F;
+                if (!Glow.vertex(matrix, x, y, z, r, g, bl, al)) { // kept for the one sorted effect pass
+                    buffer.m_252986_(matrix, x, y, z).m_85950_(r, g, bl, al).m_5752_();
+                }
             }
         };
         for (Burst ring : RINGS) {
@@ -302,10 +310,16 @@ public final class AirFx {
         com.hexhaki.piece.dragon.FireMesh.Sink lines = (xyz, argb) -> {
             for (int k = 0; k < 4; k++) {
                 int c = argb[k];
-                buffer.m_252986_(matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])
-                    .m_85950_(((c >>> 16) & 255) / 255.0F * light, ((c >>> 8) & 255) / 255.0F * light, (c & 255) / 255.0F * light,
-                        ((c >>> 24) & 255) / 255.0F)
-                    .m_5752_();
+                float x = (float) xyz[k * 3];
+                float y = (float) xyz[k * 3 + 1];
+                float z = (float) xyz[k * 3 + 2];
+                float r = ((c >>> 16) & 255) / 255.0F * light;
+                float g = ((c >>> 8) & 255) / 255.0F * light;
+                float bl = (c & 255) / 255.0F * light;
+                float al = ((c >>> 24) & 255) / 255.0F;
+                if (!Glow.vertex(matrix, x, y, z, r, g, bl, al)) { // kept for the one sorted effect pass
+                    buffer.m_252986_(matrix, x, y, z).m_85950_(r, g, bl, al).m_5752_();
+                }
             }
         };
         for (Streak streak : STREAKS) {

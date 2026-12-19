@@ -67,7 +67,7 @@ public final class SoruFx {
     private static HomieModel model;
     private static boolean modelFailed;
 
-    /** Zeus's lightning: a deep, saturated purple (the owner: "Avoid blue, yellow, pink or predominantly white lightning"). */
+    /** Zeus's lightning: a deep, saturated purple, never blue, yellow, pink or mostly white. */
     public static final int PURPLE = 0x7A1CE8;
     static final double FAR = 96.0;
 
@@ -343,8 +343,8 @@ public final class SoruFx {
                 }
             }
             case SoruMoves.BLITZ_BOLT -> {
-                // down from Zeus's mouth through the fire, bursting into it where it lands (the owner: "Fire and lightning must
-                // interact visually")
+                // down from Zeus's mouth through the fire, bursting into it where it lands (fire and lightning
+                // meet visibly)
                 Vec3 from = p.placed ? new Vec3(p.pos[3], p.pos[4], p.pos[5]) : at.m_82520_(0.0, SoruRules.BLITZ_TALL, 0.0);
                 bolt(p, from, at, clock * 37L + m.id());
                 if (BURSTS.size() < 24) {
@@ -471,7 +471,8 @@ public final class SoruFx {
                 Pair p = pair(player.m_19879_());
                 follow(level, player, p, packed);
                 if (p.riding) {
-                    // 5.3.0: standing on Zeus, not walking on air: the legs' stride stilled (the clip keys no leg, the owner's rule)
+                    // 5.3.0: standing on Zeus, not walking on air: the legs' stride stilled (the clip keys no leg, the rule for every
+                    // fruit)
                     LivingEntity rider = player;
                     rider.f_267362_.m_267771_(0.0F);
                 }
@@ -801,6 +802,9 @@ public final class SoruFx {
 
         @Override
         public void quad(double[] xyz, int[] argb) {
+            if (com.hexhaki.piece.client.fx.Glow.take(this.matrix, xyz, argb)) {
+                return; // kept for the one sorted effect pass
+            }
             for (int k = 0; k < 4; k++) {
                 int c = argb[k];
                 this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])
@@ -967,7 +971,7 @@ public final class SoruFx {
             double grow = p.growPrev + (p.grow - p.growPrev) * partial;
             if (!prometheus && grow > 0.0) {
                 // 5.3.0, ridden: swollen, facing the way the rider faces, leaning into the flight, banking into turns, squashed and
-                // stretched as they drop and climb, his cloud never still (the owner: "Continuously animated cloud deformation")
+                // stretched as they drop and climb, his cloud never still (its shape animated continuously)
                 pose.scale *= SoruRules.rideScale(grow);
                 pose.pitch = (p.leanPrev + (p.lean - p.leanPrev) * partial) * grow;
                 pose.roll = (p.bankPrev + (p.bank - p.bankPrev) * partial) * grow;

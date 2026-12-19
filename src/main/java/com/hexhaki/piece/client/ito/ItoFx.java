@@ -40,12 +40,12 @@ import org.joml.Matrix4f;
 
 /**
  * 3.3.7: the Ito Ito no Mi as every client sees it (server/ItoMoves sends S2CUoFx kinds 240 to 252; client/dragon/UoFx hands them
- * here), drawn once a frame after the particles through the game's own debugQuads type (alpha blended, depth tested, no culling: the
- * owner's device), eye-centred (ito/ItoArt): the lashes, bullets, hits, Goshikito, Overheat (from the user's hand as it is now),
- * Parasite's strings to the held body, Spider's Web, the Birdcage closing in (each client works out its radius from its age), Break
- * White, God Thread, the sky steps and the stitches. 3.4.2: Goshikito's rake from the posed hand, Overheat's knot on the fist while held
- * (one's own in first person in the hand's own pass, client/HandPass) and its beam, the bursts of strings, the Birdcage's stream to the
- * sky, its strings spreading from the crown and closing; the Black Knight is a real body now (client/ito/KnightRenderer draws it in
+ * here), drawn once a frame after the particles through the game's own debugQuads type (alpha blended, depth tested, no culling; never
+ * additive, which some devices draw opaque), eye-centred (ito/ItoArt): the lashes, bullets, hits, Goshikito, Overheat (from the user's hand
+ * as it is now), Parasite's strings to the held body, Spider's Web, the Birdcage closing in (each client works out its radius from its
+ * age), Break White, God Thread, the sky steps and the stitches. 3.4.2: Goshikito's rake from the posed hand, Overheat's knot on the fist
+ * while held (one's own in first person in the hand's own pass, client/HandPass) and its beam, the bursts of strings, the Birdcage's stream
+ * to the sky, its strings spreading from the crown and closing; the Black Knight is a real body now (client/ito/KnightRenderer draws it in
  * its weaver's skin), the strings it is woven of drawn over it here.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
@@ -243,7 +243,7 @@ public final class ItoFx {
             boolean fresh = !KNOTS.containsKey(m.user());
             put(KNOTS, m.user(), new Knot(clock, coat, m.id(), clock + m.ticks() + 2));
             if (fresh) {
-                // 5.0.2: the owner's own Overheat charge (once, as the rope winds), faded out the moment the knot is let go
+                // 5.0.2: the mod's own Overheat charge sound (once, as the rope winds), faded out the moment the knot is let go
                 int user = m.user();
                 com.hexhaki.piece.client.LoopSound.play(com.hexhaki.piece.OwnerSounds.ITO_CHARGE, user(user), 1.0F, 1.0F, false, false, 1.2,
                     () -> KNOTS.containsKey(user));
@@ -275,7 +275,7 @@ public final class ItoFx {
             boolean fresh = !STREAMS.containsKey(m.user());
             put(STREAMS, m.user(), new Stream(clock, coat, clock + m.ticks() + 2));
             if (fresh) {
-                // 5.0.2: the owner's own Birdcage charge, round and round while the strings pour up, faded out when they stop
+                // 5.0.2: the mod's own Birdcage charge sound, round and round while the strings pour up, faded out when they stop
                 int user = m.user();
                 com.hexhaki.piece.client.LoopSound.play(com.hexhaki.piece.OwnerSounds.ITO_CAGE_CHARGE, user(user), 1.0F, 1.0F, true, true, 1.6,
                     () -> STREAMS.containsKey(user));
@@ -348,6 +348,9 @@ public final class ItoFx {
 
         @Override
         public void quad(double[] xyz, int[] argb) {
+            if (com.hexhaki.piece.client.fx.Glow.take(this.matrix, xyz, argb)) {
+                return; // kept for the one sorted effect pass
+            }
             for (int k = 0; k < 4; k++) {
                 int c = argb[k];
                 this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])

@@ -42,10 +42,10 @@ import org.joml.Matrix4f;
 /**
  * 3.1.3: the Magu Magu no Mi's moves as every client sees them (server/MaguMoves sends S2CUoFx kinds 100 to 119; client/dragon/UoFx hands
  * them here): Akainu's magma in 3D (magu/MaguArt), drawn once a frame after the particles through the game's own debugQuads type (alpha
- * blended, depth tested, no culling: the owner's device), eye-centred. Here too: the fist swelling (on the posed fist, client/
- * FirstPersonLight.fist), one's own lunge and the stream of magma flown by the game's own movement, the body hidden while it is magma,
- * the bubbling held while magma gathers or the ground boils (client/LoopSound: faded out the moment the move ends), the attack button
- * given back to the game's punch.
+ * blended, depth tested, no culling; never additive, which some devices draw opaque), eye-centred. Here too: the fist swelling (on the
+ * posed fist, client/ FirstPersonLight.fist), one's own lunge and the stream of magma flown by the game's own movement, the body hidden
+ * while it is magma, the bubbling held while magma gathers or the ground boils (client/LoopSound: faded out the moment the move ends), the
+ * attack button given back to the game's punch.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class MaguFx {
@@ -133,8 +133,7 @@ public final class MaguFx {
             case MaguMoves.FIST, MaguMoves.POOL, MaguMoves.METEOR, MaguMoves.SKY, MaguMoves.GEYSER, MaguMoves.PIERCE, MaguMoves.TOUCH,
                 MaguMoves.ERUPT -> {
                 if (m.kind() == MaguMoves.POOL || m.kind() == MaguMoves.GEYSER || m.kind() == MaguMoves.ERUPT) {
-                    // 3.2.2 (the owner: "no cracks or puddles or anything like lava stuff ... should appear midair"): the magma on the
-                    // ground under it, or nowhere
+                    // 3.2.2: no cracks, puddles or lava ground art in midair: the magma on the ground under it, or nowhere
                     Vec3 g = com.hexhaki.piece.client.gura.GuraFx.ground(at, 0.6, 3.0);
                     if (g == null) {
                         return;
@@ -349,6 +348,9 @@ public final class MaguFx {
 
         @Override
         public void quad(double[] xyz, int[] argb) {
+            if (com.hexhaki.piece.client.fx.Glow.take(this.matrix, xyz, argb)) {
+                return; // kept for the one sorted effect pass
+            }
             for (int k = 0; k < 4; k++) {
                 int c = argb[k];
                 this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])

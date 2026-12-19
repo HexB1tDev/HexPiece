@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.client.sword;
 
+import com.hexhaki.piece.client.fx.Glow;
 import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.network.S2CSwordFx;
 import com.hexhaki.piece.sword.SwordAnims;
@@ -38,9 +39,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * 2.1.4: what a sword fight looks like besides the blade (the owner: "Use restrained blade trails, brief edge glints and sharply timed
- * impact effects ... Trails must follow the actual blade and fade quickly ... Ordinary sword attacks should not emit fire or unrelated
- * elemental effects"):
+ * 2.1.4: what a sword fight looks like besides the blade: restrained blade trails that follow the actual blade and fade quickly, brief
+ * edge glints and sharply timed impact effects; ordinary sword attacks give off no fire or unrelated elemental effects:
  * <ul>
  *   <li>the trail: while a cut's window is open, the blade as it is drawn this frame ({@link #record}, from the sword layer itself:
  *       the very blade on screen, first person included) is kept for {@link #TRAIL_LIFE} seconds and drawn as a thin ribbon from the
@@ -208,7 +208,7 @@ public final class SwordFx {
     static void drawTrails(PoseStack pose, Vec3 cam) {
         double now = System.nanoTime() / 1.0E9;
         MultiBufferSource.BufferSource buffers = Minecraft.m_91087_().m_91269_().m_110104_();
-        // 2.1.9 (the owner: "sword swings are black"): alpha blended, not additive: some setups draw additive "eyes" geometry opaque,
+        // 2.1.9: sword swings came out black, so alpha blended, not additive: some setups draw additive "eyes" geometry opaque,
         // and the trail's dim additive steel came out as a dark sheet; a pale streak whose opacity is its strength reads the same anywhere
         RenderType type = RenderType.m_269166_();
         VertexConsumer buffer = buffers.m_6299_(type);
@@ -252,7 +252,10 @@ public final class SwordFx {
         for (int side = 0; side < 2; side++) {
             for (int k = 0; k < 4; k++) {
                 double[] c = corners[side == 0 ? k : 3 - k];
-                buffer.m_252986_(matrix, (float) c[0], (float) c[1], (float) c[2]).m_85950_(r, g, bl, (float) Math.min(0.8, c[3] * 1.3)).m_5752_();
+                float a = (float) Math.min(0.8, c[3] * 1.3);
+                if (!Glow.vertex(matrix, (float) c[0], (float) c[1], (float) c[2], r, g, bl, a)) { // kept for the one sorted effect pass
+                    buffer.m_252986_(matrix, (float) c[0], (float) c[1], (float) c[2]).m_85950_(r, g, bl, a).m_5752_();
+                }
             }
         }
     }
