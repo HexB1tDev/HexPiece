@@ -221,8 +221,9 @@ public final class MenuTests {
         LogbookView.Data data = LogbookView.sample(2, true);
         LogbookView.Layout l = LogbookView.Layout.of(640, 360);
         LogbookView.State state = new LogbookView.State(LogbookView.FRUIT);
-        Check.that(data.points() == 3 && data.fruitPage().size() == 3 && data.fruitPage().get(2).title().equals("Abilities"),
-            "the Nika fruit: its techniques and its upgrades, with free points, then the Abilities (6.7.2)");
+        Check.that(data.points() == 3 && data.fruitPage().size() == 4 && data.fruitPage().get(2).title().equals("Abilities")
+            && data.fruitPage().get(3).title().equals("Blades"),
+            "the Nika fruit: its techniques and its upgrades, with free points, then the Abilities (6.7.2) and the Blades (6.7.4)");
         int[] last = l.slot(8);
         Check.that(LogbookView.at(c, l, data, state, last[2] - 4, last[3] - 3) == null, "no quick slots without a quick power on the page");
         Check.that(("respec").equals(LogbookView.at(c, l, data, state, l.x1() - 16, l.y1() - 13)), "Respec at the foot's right");

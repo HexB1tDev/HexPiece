@@ -69,10 +69,19 @@ final class LogbookData {
             points = GearClientState.freePoints;
         }
         // 6.7.2: the Abilities page, the fruit's moves first, then every other power (ui/AbilitiesPage)
+        com.hexhaki.piece.sword.Katana held = minecraft.f_91074_ == null ? null : com.hexhaki.piece.sword.KatanaItem.of(minecraft.f_91074_.m_21205_());
         fruitPage.add(com.hexhaki.piece.ui.AbilitiesPage.section(new com.hexhaki.piece.ui.AbilitiesPage.Keys(
             AbilityHud.name(minecraft.f_91066_.f_92096_), AbilityHud.name(minecraft.f_91066_.f_92095_), AbilityHud.name(PieceKeys.FRUIT_N),
             AbilityHud.name(PieceKeys.FRUIT_M), kitFruit ? AbilityHud.name(PieceKeys.SECONDARY) : ""), kitFruit || GearClientState.hasFruit,
-            com.hexhaki.client.HakiClientState.conqueror > 0, com.hexhaki.piece.client.ironfist.GalaxyFx.open()));
+            com.hexhaki.client.HakiClientState.conqueror > 0, com.hexhaki.piece.client.ironfist.GalaxyFx.open(), held,
+            held == null ? -1 : held == com.hexhaki.piece.sword.Katana.NAPOLEON ? com.hexhaki.piece.sword.BladeMastery.MAX
+                : com.hexhaki.piece.sword.BladeMastery.level(held, com.hexhaki.piece.sword.BladeMastery.xp(held))));
+        // 6.7.4: each blade's own mastery and character
+        List<com.hexhaki.piece.ui.AbilitiesPage.Blade> learnt = new java.util.ArrayList<>();
+        for (com.hexhaki.piece.sword.Katana k : com.hexhaki.piece.sword.Katana.values()) {
+            learnt.add(new com.hexhaki.piece.ui.AbilitiesPage.Blade(k, com.hexhaki.piece.sword.BladeMastery.xp(k)));
+        }
+        fruitPage.add(com.hexhaki.piece.ui.AbilitiesPage.blades(learnt, held));
         String[] slotKeys = new String[9];
         String[] slotNames = new String[9];
         int[] slotAbilities = new int[9];

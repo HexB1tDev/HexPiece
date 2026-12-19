@@ -168,6 +168,8 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(74, S2CSeaBook.class, S2CSeaBook::encode, S2CSeaBook::decode, S2CSeaBook::handle);
         // 6.6.3: the shipwright's workshop queue (server/WorkshopServer -> client/fleet/WorkshopClient)
         CHANNEL.registerMessage(75, S2CWorkshop.class, S2CWorkshop::encode, S2CWorkshop::decode, S2CWorkshop::handle);
+        // 6.7.4: each blade's own mastery (server/BladeServer -> sword/BladeMastery.latest)
+        CHANNEL.registerMessage(76, S2CBlades.class, S2CBlades::encode, S2CBlades::decode, S2CBlades::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

@@ -108,7 +108,16 @@ public final class AbilityPanel {
     public record Input(Map<String, String> keys, String style, int styleColour, boolean combat, List<String> styleMoves, String sword,
                         String fruit, int fruitColour, boolean fruitMode, List<Move> fruitMoves, boolean haki, boolean armament,
                         boolean observation, boolean ryou, List<Move> hakiSlots, double energy, double maxEnergy, boolean iai,
-                        boolean futureSight, boolean modifier) {
+                        boolean futureSight, boolean modifier, String blade, int bladeLevel) {
+        /** Without the held blade's name and mastery (6.7.4): every blade power read as open. */
+        public Input(Map<String, String> keys, String style, int styleColour, boolean combat, List<String> styleMoves, String sword,
+                     String fruit, int fruitColour, boolean fruitMode, List<Move> fruitMoves, boolean haki, boolean armament,
+                     boolean observation, boolean ryou, List<Move> hakiSlots, double energy, double maxEnergy, boolean iai,
+                     boolean futureSight, boolean modifier) {
+            this(keys, style, styleColour, combat, styleMoves, sword, fruit, fruitColour, fruitMode, fruitMoves, haki, armament, observation,
+                ryou, hakiSlots, energy, maxEnergy, iai, futureSight, modifier, "", -1);
+        }
+
         public Input(Map<String, String> keys, String style, int styleColour, boolean combat, List<String> styleMoves, String sword,
                      String fruit, int fruitColour, boolean fruitMode, List<Move> fruitMoves, boolean haki, boolean armament,
                      boolean observation, boolean ryou, List<Move> hakiSlots, double energy, double maxEnergy, boolean iai,
@@ -135,6 +144,11 @@ public final class AbilityPanel {
         public boolean conqueror() {
             return !this.hakiSlots.isEmpty();
         }
+
+        /** 6.7.4: whether the held blade's own mastery has reached {@code gate} (-1, unknown: open). */
+        public boolean blade(int gate) {
+            return this.bladeLevel < 0 || this.bladeLevel >= gate;
+        }
     }
 
     private AbilityPanel() {
@@ -149,7 +163,9 @@ public final class AbilityPanel {
     public static Panel of(Input in) {
         double energy = in.haki() && in.maxEnergy() > 0 ? Math.max(0.0, Math.min(1.0, in.energy() / in.maxEnergy())) : -1.0;
         List<Row> abilities = abilities(in);
-        String note = in.sword() == null ? "" : "katana " + in.sword();
+        // 6.7.4: the held blade and its own mastery ("katana not selected" while it is not in the main hand)
+        String note = in.sword() == null ? "" : in.sword().equals("not selected") || in.blade().isEmpty() ? "katana " + in.sword()
+            : in.blade() + (in.bladeLevel() < 0 ? "" : "  mastery " + in.bladeLevel());
         String footer = footer(in);
         if (in.fruit() == null) {
             return new Panel(ABILITIES, in.sword() != null ? note : abilities.isEmpty() ? "none yet" : "", STYLE_RED, energy, abilities,
@@ -191,7 +207,7 @@ public final class AbilityPanel {
             }
             if (in.conqueror()) {
                 Row wifi = Row.of(page + key(in, "extra_n") + " hold", "WiFi Haki", HAKI);
-                rows.add(selected && reached ? wifi : dim(wifi));
+                rows.add(selected && reached && in.blade(com.hexhaki.piece.sword.BladeMastery.WIFI) ? wifi : dim(wifi));
             }
         }
         if (in.styleMoves().size() > 8 && !in.styleMoves().get(8).isEmpty()) {
@@ -218,7 +234,9 @@ public final class AbilityPanel {
         if (in.iai()) {
             rows.add(Row.of(key(in, "use") + " hold", "Iai", in.armament() ? HAKI : STYLE_NAME)); // 4.8.8: the katanas' and sabers' right click
         } else {
-            rows.add(Row.of(key(in, "use") + " hold", in.armament() ? "Haki slash" : "Charged cut", in.armament() ? HAKI : STYLE_NAME));
+            // 6.7.4: the flying slash only once the blade's own mastery opens it
+            boolean slash = in.armament() && in.blade(com.hexhaki.piece.sword.BladeMastery.SLASH);
+            rows.add(Row.of(key(in, "use") + " hold", slash ? "Haki slash" : "Charged cut", slash ? HAKI : STYLE_NAME));
         }
         rows.add(Row.of("Ctrl+" + attack, "Quick draw", STYLE_NAME));
     }

@@ -45,6 +45,12 @@ public final class HakiQuick {
         if (!swordsman(player)) {
             return;
         }
+        // 6.7.4: WiFi Haki opens with the blade's own mastery (the Conqueror's Haki still needed, as the original asks)
+        com.hexhaki.piece.sword.Katana blade = com.hexhaki.piece.sword.KatanaItem.of(player.m_21205_());
+        if (blade != null && !BladeServer.opens(player, blade, com.hexhaki.piece.sword.BladeMastery.WIFI)) {
+            BladeServer.refuse(player, blade, com.hexhaki.piece.sword.BladeMastery.WIFI);
+            return;
+        }
         HakiServerController.sovereignStrike(player);
     }
 

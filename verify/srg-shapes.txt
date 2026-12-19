@@ -514,6 +514,7 @@ m_269075_ (Lbyo;)Lben;
 m_269166_ ()Lfkf;
 m_269291_ ()Lbeo;
 m_269333_ (Lbfz;)Lben;
+m_269425_ ()Lben;
 m_269533_ (Lanl;)Z
 m_271703_ (Ljava/lang/String;FFIZLorg/joml/Matrix4f;Lfjx;Leov$a;II)I
 m_274421_ ()F
@@ -707,6 +708,7 @@ m_5592_ ()Lamg;
 m_5616_ (F)V
 m_5624_ (Lbfj;D)Z
 m_5625_ (F)V
+m_5634_ (F)V
 m_5654_ ()Luo;
 m_5661_ (Lsw;Z)V
 m_56773_ ()F

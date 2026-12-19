@@ -26,6 +26,8 @@ public final class Say {
     public static final String QUEST = "§e§l✦ ";
     public static final String LEVEL = "§6§l★ ";
     public static final String SEA = "§3§l⚓ ";
+    /** 6.7.4: a blade's mastery. */
+    public static final String BLADE = "§b§l⚔ ";
     static final String BAR = " §8│ ";
 
     private Say() {

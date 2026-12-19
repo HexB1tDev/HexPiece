@@ -1174,17 +1174,20 @@ public class UiPreview {
             {"No fruit, nothing gained yet", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), true,
                 bare(false), null, null, 0, false, java.util.List.of(), true, false, false, false, haki, 82, 100)},
             {"No fruit, katana sheathed, Galaxy Impact", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), true,
-                bare(true), "sheathed", null, 0, false, java.util.List.of(), true, false, false, false, haki, 82, 100, true, false, false)},
+                bare(true), "sheathed", null, 0, false, java.util.List.of(), true, false, false, false, haki, 82, 100, true, false, false,
+                "Silver Crane", 2)},
             // a blade fights only in the main hand: otherwise its lines are dim
             {"No fruit, katana not selected", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), true,
                 bare(true), "not selected", null, 0, false, java.util.List.of(), true, false, false, false, haki, 82, 100)},
             {"Pika Pika alone", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), false,
                 bare(false), null, "Pika Pika", 0xFFFFE070, true, pika, true, false, false, false, haki, 64, 100, false, false, true)},
             {"Pika Pika, blade drawn, Galaxy, Ryou", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), false,
-                bare(true), "drawn", "Pika Pika", 0xFFFFE070, true, pika, true, true, true, true, haki, 41, 100, false, true, true)},
+                bare(true), "drawn", "Pika Pika", 0xFFFFE070, true, pika, true, true, true, true, haki, 41, 100, false, true, true,
+                "Imperial Phoenix", 10)},
             // the modifier held: the keys reach the second page, the fruit's lines dim
             {"Pika Pika, Alt held", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), true,
-                bare(true), "drawn", "Pika Pika", 0xFFFFE070, true, pika, true, false, false, false, haki, 64, 100, true, false, true)},
+                bare(true), "drawn", "Pika Pika", 0xFFFFE070, true, pika, true, true, false, false, haki, 64, 100, true, false, true,
+                "Frostglass", 5)},
             // the Gomu fruit out of its Devil Fruit mode: R brings it; the second page on the keys themselves
             {"Gomu Gomu, out of Devil Fruit mode", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), true,
                 bare(true), null, "Gomu Gomu", 0xFFF2F0E6, false, java.util.List.of(), true, false, false, false, haki, 64, 100)},
@@ -1681,7 +1684,9 @@ public class UiPreview {
                 {"logbook-overview", 0, false, 0, "tab:1"}, {"logbook-marine", 1, false, 0, "close"},
                 {"logbook-fruit-kit", LogbookView.FRUIT, false, 1, "row:2"}, {"logbook-fruit-nika", LogbookView.FRUIT, true, 4, "buy"},
                 {"logbook-abilities-galaxy", LogbookView.FRUIT, false, 9, "row:8"},
-                {"logbook-abilities-wifi", LogbookView.FRUIT, true, 8, "row:7"}};
+                {"logbook-abilities-wifi", LogbookView.FRUIT, true, 8, "row:7"},
+                {"logbook-blades", LogbookView.FRUIT, false, 10, "row:11"}, {"logbook-blade-held", LogbookView.FRUIT, false, 11, "row:12"},
+                {"logbook-blade-frost", LogbookView.FRUIT, false, 12, "row:13"}, {"logbook-blade-yoru", LogbookView.FRUIT, false, 13, "row:10"}};
             for (Object[] page : pages) {
                 int tab = (Integer) page[1];
                 LogbookView.Data data = LogbookView.sample(page[0].equals("logbook-marine") ? 1 : 2, (Boolean) page[2]);

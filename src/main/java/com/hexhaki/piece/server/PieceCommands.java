@@ -93,6 +93,19 @@ public final class PieceCommands {
                     + " skill points free."), false);
                 return 1;
             })));
+        // 6.7.4: the held blade's own mastery set to a level (server/BladeServer)
+        hp.then(Commands.m_82127_("blade").requires(OPERATOR)
+            .then(Commands.m_82129_("value", IntegerArgumentType.integer(0, com.hexhaki.piece.sword.BladeMastery.MAX)).executes(context -> {
+                ServerPlayer player = context.getSource().m_81375_();
+                com.hexhaki.piece.sword.Katana blade = com.hexhaki.piece.sword.KatanaItem.of(player.m_21205_());
+                if (blade == null) {
+                    player.m_5661_(Component.m_237113_("Hold a blade in the main hand."), false);
+                    return 0;
+                }
+                BladeServer.set(player, blade, IntegerArgumentType.getInteger(context, "value"));
+                player.m_5661_(Component.m_237113_(blade.display() + " mastery " + BladeServer.level(player, blade) + "."), false);
+                return 1;
+            })));
         hp.then(Commands.m_82127_("xp").requires(OPERATOR)
             .then(Commands.m_82129_("value", IntegerArgumentType.integer(1, 100_000_000)).executes(context -> {
                 ProgressServer.award(context.getSource().m_81375_(), IntegerArgumentType.getInteger(context, "value"), "/hp xp");

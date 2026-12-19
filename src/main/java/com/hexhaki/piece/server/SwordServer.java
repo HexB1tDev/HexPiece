@@ -654,6 +654,11 @@ public final class SwordServer {
         state.chargeStart = -1;
         double charge = SwordRules.charge(held, PieceConfig.chargeMax());
         boolean haki = HakiData.flag(player, "armamentOn");
+        if (haki && !BladeServer.opens(player, state.katana, com.hexhaki.piece.sword.BladeMastery.SLASH)) {
+            // 6.7.4: the flying slash (a Kanabo's Thunder Bagua) opens with the blade's own mastery: before it, a coated steel cut
+            BladeServer.refuse(player, state.katana, com.hexhaki.piece.sword.BladeMastery.SLASH);
+            haki = false;
+        }
         if (haki) {
             double cost = SwordRules.lerp(PieceConfig.get(PieceConfig.SLASH_COST_MIN, SwordRules.SLASH_COST_MIN),
                 PieceConfig.get(PieceConfig.SLASH_COST_MAX, SwordRules.SLASH_COST_MAX), charge);
@@ -683,10 +688,11 @@ public final class SwordServer {
         if (OpMode.on(player)) {
             return; // 3.6.2: no cooldowns in op mode
         }
+        double swift = BladeServer.cooldown(player, state.katana); // 6.7.4: Swift Hand
         if (haki) {
-            state.slashReady = now + Math.round(PieceConfig.get(PieceConfig.SLASH_COOLDOWN, SwordRules.SLASH_COOLDOWN));
+            state.slashReady = now + Math.round(PieceConfig.get(PieceConfig.SLASH_COOLDOWN, SwordRules.SLASH_COOLDOWN) * swift);
         } else {
-            state.cutReady = now + Math.round(PieceConfig.get(PieceConfig.CUT_COOLDOWN, SwordRules.CUT_COOLDOWN));
+            state.cutReady = now + Math.round(PieceConfig.get(PieceConfig.CUT_COOLDOWN, SwordRules.CUT_COOLDOWN) * swift);
         }
     }
 
@@ -710,7 +716,7 @@ public final class SwordServer {
         state.drawCharge = false;
         state.quickStart = now;
         state.quickIai = false;
-        state.quickReady = OpMode.on(player) ? now : now + QUICK_COOLDOWN; // 3.6.2: no cooldown in op mode
+        state.quickReady = OpMode.on(player) ? now : now + Math.round(QUICK_COOLDOWN * BladeServer.cooldown(player, state.katana)); // 3.6.2: no cooldown in op mode; 6.7.4: Swift Hand
         state.quickLast = player.m_20182_();
         state.quickStruck.clear();
         state.drawn = true;
@@ -1170,7 +1176,7 @@ public final class SwordServer {
                 double speed = SwordRules.lerp(SwordRules.SLASH_SPEED, SwordRules.SLASH_SPEED_MAX, charge);
                 double damage = SwordRules.lerp(PieceConfig.get(PieceConfig.SLASH_DAMAGE_MIN, SwordRules.SLASH_DAMAGE_MIN),
                     PieceConfig.get(PieceConfig.SLASH_DAMAGE_MAX, SwordRules.SLASH_DAMAGE_MAX), charge)
-                    * edge(state) * PieceRules.masteryDamage(mastery(player));
+                    * edge(state) * PieceRules.masteryDamage(mastery(player)) * BladeServer.sharpen(player, state.katana);
                 Vec3 from = player.m_146892_().m_82549_(state.aim.m_82490_(0.6));
                 HakiSlashes.launch(player, from, state.aim, height, range, speed, (float) damage, state.releaseColor, state.releaseRyou,
                     PieceConfig.get(PieceConfig.TERRAIN, true), StyleCombat.style(player), other -> FruitUtil.foe(player, other));
@@ -1662,10 +1668,19 @@ public final class SwordServer {
     static boolean strike(LivingEntity user, LivingEntity target, float damage, Hit.Weight weight, Vec3 launch, int stun, DamageSource source,
                           Vec3 at, Vec3 dir) {
         target.f_19802_ = 0;
+        State maceState = user instanceof ServerPlayer p0 ? STATES.get(p0.m_20148_()) : null;
+        // 6.7.4: a player's blade cuts as its own mastery and character have it (server/BladeServer)
+        ServerPlayer wielder = user instanceof ServerPlayer p1 && maceState != null && maceState.katana != null ? p1 : null;
+        if (wielder != null) {
+            BladeServer.Shaped shaped = BladeServer.shape(wielder, maceState.katana, target, damage, launch, stun);
+            damage = shaped.damage();
+            launch = shaped.launch();
+            stun = shaped.stun();
+        }
         if (!target.m_6469_(source, damage)) {
             return false;
         }
-        State maceState = user instanceof ServerPlayer p0 ? STATES.get(p0.m_20148_()) : null;
+        int tint = wielder == null ? 0 : BladeServer.follow(wielder, maceState.katana, target, damage);
         if (user instanceof ServerPlayer player && mace(maceState) && maceState.hakiMace && target.m_9236_() instanceof ServerLevel) {
             // after 4.8.2 (with Haki, a mace's M1s never stun and throw far): thrown far and flat along
             // the swing, never knocked down nor slowed
@@ -1700,7 +1715,7 @@ public final class SwordServer {
         if (maceState == null || maceState.katana != Katana.NAPOLEON) {
             // 5.3.7: Napoleon's hits are the game's own: the one struck just takes the damage
             PieceNetwork.around(target, new S2CSwordFx(S2CSwordFx.HIT, at.f_82479_, at.f_82480_, at.f_82481_, dir.f_82479_, weight.ordinal(),
-                dir.f_82481_, 0));
+                dir.f_82481_, tint));
         }
         // a blade's cut landing (6.0.5: the blades' own, SwordSounds.CUT), or a mace's blow (the recorded one, OwnerSounds)
         boolean heavy = weight.ordinal() >= Hit.Weight.HEAVY.ordinal();

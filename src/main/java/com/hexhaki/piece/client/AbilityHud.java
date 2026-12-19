@@ -174,7 +174,9 @@ public final class AbilityHud {
         return new AbilityPanel.Input(com.hexhaki.piece.client.dragon.DragonClient.selfOut() ? lockedKeys : keys, style.display(), style.colour(), combat, moves, sword, fruit, fruitColour, fruitMode, fruitMoves, haki,
             HakiClientState.armamentOn, HakiClientState.observationOn || com.hexhaki.piece.client.haki.ObservationClient.held(), HakiClientState.acocOn, slots, HakiClientState.energy,
             HakiClientState.maxEnergy, iai, com.hexhaki.piece.client.haki.FutureSight.on(),
-            fruit != null && !GearClientState.hasFruit);
+            fruit != null && !GearClientState.hasFruit, blade == null ? "" : blade.display(), blade == null ? -1
+                : blade == com.hexhaki.piece.sword.Katana.NAPOLEON ? com.hexhaki.piece.sword.BladeMastery.MAX
+                : com.hexhaki.piece.sword.BladeMastery.level(blade, com.hexhaki.piece.sword.BladeMastery.xp(blade)));
     }
 
     /** The Conqueror's quick-slot powers, as the Ability Book names them. */

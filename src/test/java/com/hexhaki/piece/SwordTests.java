@@ -55,7 +55,182 @@ public final class SwordTests {
         bagua();
         iai();
         aim();
+        mastery();
+        traits();
+        bladesPage();
+        bladeWiring();
         Check.done("SwordTests");
+    }
+
+    /**
+     * 6.7.4: each blade's own mastery (sword/BladeMastery): ten levels, each dearer than the last and dearer for a finer blade, a level
+     * read back from the experience that reaches it; the gates in order and Napoleon's all open; a little sharper each level; a cut and
+     * a fall worth a bounded amount; the next gate named.
+     */
+    static void mastery() {
+        Check.that(com.hexhaki.piece.sword.BladeMastery.SLASH < com.hexhaki.piece.sword.BladeMastery.TRAIT
+            && com.hexhaki.piece.sword.BladeMastery.TRAIT < com.hexhaki.piece.sword.BladeMastery.WIFI
+            && com.hexhaki.piece.sword.BladeMastery.WIFI < com.hexhaki.piece.sword.BladeMastery.MAX
+            && com.hexhaki.piece.sword.BladeMastery.MAX == 10, "the slash, the character, WiFi Haki, then the top at 10");
+        for (Katana k : Katana.values()) {
+            Check.that(com.hexhaki.piece.sword.BladeMastery.need(k, 0) == 0 && com.hexhaki.piece.sword.BladeMastery.level(k, 0) == 0, k + ": starts at 0");
+            for (int l = 1; l <= com.hexhaki.piece.sword.BladeMastery.MAX; l++) {
+                int need = com.hexhaki.piece.sword.BladeMastery.need(k, l);
+                int step = need - com.hexhaki.piece.sword.BladeMastery.need(k, l - 1);
+                Check.that(step > 0 && (l == 1 || step > com.hexhaki.piece.sword.BladeMastery.need(k, l - 1) - com.hexhaki.piece.sword.BladeMastery.need(k, l - 2)),
+                    k + ": each level dearer than the last (" + l + ")");
+                Check.that(com.hexhaki.piece.sword.BladeMastery.level(k, need) == l && com.hexhaki.piece.sword.BladeMastery.level(k, need - 1) == l - 1,
+                    k + ": level " + l + " read back from its experience");
+                Check.that(com.hexhaki.piece.sword.BladeMastery.progress(k, need) == 0.0F || l == com.hexhaki.piece.sword.BladeMastery.MAX, k + ": a level begins empty");
+            }
+            Check.that(com.hexhaki.piece.sword.BladeMastery.level(k, Integer.MAX_VALUE) == com.hexhaki.piece.sword.BladeMastery.MAX
+                && com.hexhaki.piece.sword.BladeMastery.progress(k, Integer.MAX_VALUE) == 1.0F, k + ": never past the top");
+            boolean napoleon = k == Katana.NAPOLEON;
+            Check.that(com.hexhaki.piece.sword.BladeMastery.open(k, 0, com.hexhaki.piece.sword.BladeMastery.SLASH) == napoleon,
+                k + ": the slash shut at 0" + (napoleon ? ", except the Soru fruit's own blade" : ""));
+            Check.that(com.hexhaki.piece.sword.BladeMastery.open(k, com.hexhaki.piece.sword.BladeMastery.WIFI, com.hexhaki.piece.sword.BladeMastery.WIFI)
+                && com.hexhaki.piece.sword.BladeMastery.open(k, com.hexhaki.piece.sword.BladeMastery.WIFI, com.hexhaki.piece.sword.BladeMastery.SLASH),
+                k + ": a gate open at and past its level");
+        }
+        Check.that(com.hexhaki.piece.sword.BladeMastery.need(Katana.SILVER_CRANE, 5) < com.hexhaki.piece.sword.BladeMastery.need(Katana.CRIMSON_DAWN, 5)
+            && com.hexhaki.piece.sword.BladeMastery.need(Katana.CRIMSON_DAWN, 5) < com.hexhaki.piece.sword.BladeMastery.need(Katana.COBALT_STORM, 5)
+            && com.hexhaki.piece.sword.BladeMastery.need(Katana.COBALT_STORM, 5) < com.hexhaki.piece.sword.BladeMastery.need(Katana.YORU, 5),
+            "a finer blade asks more");
+        Check.that(com.hexhaki.piece.sword.BladeMastery.damage(0) == 1.0F && Math.abs(com.hexhaki.piece.sword.BladeMastery.damage(10) - 1.2F) < 1e-6
+            && com.hexhaki.piece.sword.BladeMastery.damage(99) == com.hexhaki.piece.sword.BladeMastery.damage(10), "2% sharper a level, a fifth at the top");
+        for (float d = 0; d < 200; d += 0.5F) {
+            int h = com.hexhaki.piece.sword.BladeMastery.hit(d);
+            Check.that(h >= 1 && h <= com.hexhaki.piece.sword.BladeMastery.HIT_MOST, "a cut is worth 1 to " + com.hexhaki.piece.sword.BladeMastery.HIT_MOST);
+            int f = com.hexhaki.piece.sword.BladeMastery.kill(d * 10);
+            Check.that(f >= com.hexhaki.piece.sword.BladeMastery.KILL_LEAST && f <= com.hexhaki.piece.sword.BladeMastery.KILL_MOST, "a fall is bounded");
+        }
+        Check.that(com.hexhaki.piece.sword.BladeMastery.kill(20) < com.hexhaki.piece.sword.BladeMastery.kill(600), "a bigger foe teaches more");
+        // a plain blade's slash after some forty fallen fighters, its top after a few hundred
+        int fight = 6 * com.hexhaki.piece.sword.BladeMastery.hit(6.0F) + com.hexhaki.piece.sword.BladeMastery.kill(20);
+        Check.that(com.hexhaki.piece.sword.BladeMastery.need(Katana.SILVER_CRANE, 3) / fight >= 15
+            && com.hexhaki.piece.sword.BladeMastery.need(Katana.SILVER_CRANE, 3) / fight <= 60, "the slash takes a few dozen fights");
+        Check.that(com.hexhaki.piece.sword.BladeMastery.need(Katana.YORU, 10) / fight >= 200, "Yoru's top takes hundreds");
+        Check.that(com.hexhaki.piece.sword.BladeMastery.nextGate(0) == com.hexhaki.piece.sword.BladeMastery.SLASH
+            && com.hexhaki.piece.sword.BladeMastery.nextGate(3) == com.hexhaki.piece.sword.BladeMastery.TRAIT
+            && com.hexhaki.piece.sword.BladeMastery.nextGate(9) == com.hexhaki.piece.sword.BladeMastery.MAX
+            && com.hexhaki.piece.sword.BladeMastery.nextGate(10) > com.hexhaki.piece.sword.BladeMastery.MAX, "the next gate");
+        for (int l = 0; l <= com.hexhaki.piece.sword.BladeMastery.MAX; l++) {
+            boolean gate = l == 3 || l == 5 || l == 8 || l == 10;
+            Check.that(com.hexhaki.piece.sword.BladeMastery.opens(Katana.FROSTGLASS, l).isEmpty() != gate, "a gate names what it opens (" + l + ")");
+            Check.that(!com.hexhaki.piece.sword.BladeMastery.rank(l).isEmpty(), "every level named");
+        }
+        Check.that(com.hexhaki.piece.sword.BladeMastery.opens(Katana.IRON_MACE, 3).equals("Thunder Bagua")
+            && com.hexhaki.piece.sword.BladeMastery.opens(Katana.FROSTGLASS, 5).contains("Frostbite"), "a Kanabo's slash is its Thunder Bagua");
+        int[] saved = com.hexhaki.piece.sword.BladeMastery.latest;
+        com.hexhaki.piece.sword.BladeMastery.latest = new int[0];
+        Check.that(com.hexhaki.piece.sword.BladeMastery.xp(Katana.YORU) == 0 && com.hexhaki.piece.sword.BladeMastery.xp(null) == 0, "nothing before the server's word");
+        int[] some = new int[Katana.values().length];
+        some[Katana.YORU.ordinal()] = 777;
+        com.hexhaki.piece.sword.BladeMastery.latest = some;
+        Check.that(com.hexhaki.piece.sword.BladeMastery.xp(Katana.YORU) == 777 && com.hexhaki.piece.sword.BladeMastery.xp(Katana.SUNFIRE) == 0, "the client's copy read");
+        com.hexhaki.piece.sword.BladeMastery.latest = saved;
+    }
+
+    /**
+     * 6.7.4: each blade's character (sword/BladeTrait): every blade has one, from its temper and its story; fifteen kinds, each named
+     * once in its own colour; asleep before the mastery wakes it, at full strength at the top; the numbers sane.
+     */
+    static void traits() {
+        Set<String> labels = new HashSet<>();
+        Set<Integer> colours = new HashSet<>();
+        EnumSet<com.hexhaki.piece.sword.BladeTrait> used = EnumSet.noneOf(com.hexhaki.piece.sword.BladeTrait.class);
+        for (com.hexhaki.piece.sword.BladeTrait t : com.hexhaki.piece.sword.BladeTrait.values()) {
+            Check.that(labels.add(t.label) && colours.add(t.colour) && (t.colour >>> 24) == 0xFF && t.text.endsWith("."),
+                t + ": its own name and colour, a sentence of what it does");
+        }
+        for (Katana k : Katana.values()) {
+            used.add(com.hexhaki.piece.sword.BladeTrait.of(k));
+        }
+        Check.that(used.size() == com.hexhaki.piece.sword.BladeTrait.values().length, "every character belongs to a blade");
+        Check.that(com.hexhaki.piece.sword.BladeTrait.of(Katana.FROSTGLASS) == com.hexhaki.piece.sword.BladeTrait.FROST
+            && com.hexhaki.piece.sword.BladeTrait.of(Katana.SUNFIRE) == com.hexhaki.piece.sword.BladeTrait.BURN
+            && com.hexhaki.piece.sword.BladeTrait.of(Katana.COBALT_STORM) == com.hexhaki.piece.sword.BladeTrait.SHOCK
+            && com.hexhaki.piece.sword.BladeTrait.of(Katana.VENOM_ORCHID) == com.hexhaki.piece.sword.BladeTrait.VENOM
+            && com.hexhaki.piece.sword.BladeTrait.of(Katana.YORU) == com.hexhaki.piece.sword.BladeTrait.SUNDER, "a blade's character fits its name");
+        Check.that(com.hexhaki.piece.sword.BladeTrait.strength(4) == 0.0F && com.hexhaki.piece.sword.BladeTrait.strength(5) == 1.0F
+            && com.hexhaki.piece.sword.BladeTrait.strength(9) == 1.0F && com.hexhaki.piece.sword.BladeTrait.strength(10) == 1.5F, "asleep, awake, full");
+        Check.that(com.hexhaki.piece.sword.BladeTrait.KEEN_CHANCE > 0 && com.hexhaki.piece.sword.BladeTrait.KEEN_CHANCE * 1.5 < 0.5
+            && com.hexhaki.piece.sword.BladeTrait.DRAIN_SHARE * 1.5F < 0.3F && com.hexhaki.piece.sword.BladeTrait.SUNDER_SHARE * 1.5F < 0.5F
+            && com.hexhaki.piece.sword.BladeTrait.SWIFT_COOLDOWN > 0.5 && com.hexhaki.piece.sword.BladeTrait.SWIFT_COOLDOWN < 1.0, "no character overwhelms the fight");
+        Check.that(com.hexhaki.piece.sword.BladeTrait.ticks(40, 1.5F) == 60 && com.hexhaki.piece.sword.BladeTrait.ticks(40, 0.0F) == 0, "durations scaled");
+    }
+
+    /**
+     * 6.7.4: the log's Blades section (ui/AbilitiesPage.blades): the blade in the hand first, then the most learnt; nothing unlearnt but
+     * the one held; a placeholder when none; each line its mastery as the key and its character in its line; and the board's lines
+     * (ui/AbilityPanel): the flying slash and WiFi Haki dim until the held blade's mastery opens them, the note naming the blade.
+     */
+    static void bladesPage() {
+        List<com.hexhaki.piece.ui.AbilitiesPage.Blade> learnt = List.of(new com.hexhaki.piece.ui.AbilitiesPage.Blade(Katana.FROSTGLASS, 4000),
+            new com.hexhaki.piece.ui.AbilitiesPage.Blade(Katana.SUNFIRE, 0), new com.hexhaki.piece.ui.AbilitiesPage.Blade(Katana.YORU, 9000),
+            new com.hexhaki.piece.ui.AbilitiesPage.Blade(Katana.SILVER_CRANE, 200));
+        com.hexhaki.piece.ui.LogbookView.Section s = com.hexhaki.piece.ui.AbilitiesPage.blades(learnt, Katana.SILVER_CRANE);
+        Check.that(s.entries().size() == 3, "the unlearnt left out");
+        Check.that(s.entries().get(0).name().equals("Silver Crane") && s.entries().get(1).name().equals("Yoru")
+            && s.entries().get(2).name().equals("Frostglass"), "the held first, then the most learnt");
+        Check.that(s.status().equals("Silver Crane 1/10"), "its status the held blade's: " + s.status());
+        com.hexhaki.piece.ui.LogbookView.Entry frost = s.entries().get(2);
+        int level = com.hexhaki.piece.sword.BladeMastery.level(Katana.FROSTGLASS, 4000);
+        Check.that(frost.key().equals(level + "/10") && frost.info().contains("Frostbite") && frost.open(), "a line: its mastery, its character");
+        Check.that(frost.description().contains("% harder") && frost.description().contains("Frostbite"), "picked: the whole of it");
+        com.hexhaki.piece.ui.LogbookView.Section held = com.hexhaki.piece.ui.AbilitiesPage.blades(List.of(), Katana.SUNFIRE);
+        Check.that(held.entries().size() == 1 && held.entries().get(0).key().equals("0/10")
+            && held.entries().get(0).info().contains("wakes at 5"), "the held blade listed though unlearnt");
+        com.hexhaki.piece.ui.LogbookView.Section none = com.hexhaki.piece.ui.AbilitiesPage.blades(List.of(), null);
+        Check.that(none.entries().size() == 1 && !none.entries().get(0).open() && none.progress() == 0.0F, "none yet: a placeholder");
+        com.hexhaki.piece.ui.LogbookView.Section max = com.hexhaki.piece.ui.AbilitiesPage.blades(List.of(
+            new com.hexhaki.piece.ui.AbilitiesPage.Blade(Katana.NAPOLEON, Integer.MAX_VALUE)), null);
+        Check.that(max.entries().get(0).key().equals("MAX") && max.progress() == 1.0F, "the top: MAX");
+        com.hexhaki.piece.ui.AbilitiesPage.Keys keys = new com.hexhaki.piece.ui.AbilitiesPage.Keys("LMB", "RMB", "N", "M", "");
+        com.hexhaki.piece.ui.LogbookView.Section low = com.hexhaki.piece.ui.AbilitiesPage.section(keys, false, true, false, Katana.SUNFIRE, 4);
+        com.hexhaki.piece.ui.LogbookView.Section high = com.hexhaki.piece.ui.AbilitiesPage.section(keys, false, true, false, Katana.SUNFIRE, 8);
+        Check.that(!low.entries().get(3).open() && low.entries().get(3).lock().contains("Sunfire at mastery 8") && high.entries().get(3).open(),
+            "WiFi Haki shut until the blade's mastery 8");
+        Check.that(com.hexhaki.piece.ui.AbilitiesPage.section(keys, false, true, false).entries().get(3).open(), "no blade held: as before");
+        java.util.Map<String, String> k = new java.util.HashMap<>();
+        k.put("attack", "LMB");
+        k.put("use", "RMB");
+        k.put("extra_n", "N");
+        k.put("extra_m", "M");
+        for (int l : new int[] {2, 3, 7, 8}) {
+            com.hexhaki.piece.ui.AbilityPanel.Input in = new com.hexhaki.piece.ui.AbilityPanel.Input(k, "", 0xFFFFFFFF, true,
+                List.of(), "drawn", null, 0, false, List.of(), true, true, false, false,
+                List.of(new com.hexhaki.piece.ui.AbilityPanel.Move("G", "King's Awakening", "", 0, 0)), 50, 100, false, false, false,
+                "Sunfire", l);
+            com.hexhaki.piece.ui.AbilityPanel.Panel p = com.hexhaki.piece.ui.AbilityPanel.of(in);
+            String slash = p.rows().get(1).name();
+            Check.that(slash.equals(l >= 3 ? "Haki slash" : "Charged cut"), "the flying slash at mastery 3 (" + l + ": " + slash + ")");
+            com.hexhaki.piece.ui.AbilityPanel.Row wifi = p.rows().get(3);
+            Check.that(wifi.name().equals("WiFi Haki") && (wifi.colour() == com.hexhaki.piece.ui.AbilityPanel.DIM) == (l < 8), "WiFi Haki lit at 8 (" + l + ")");
+            Check.that(p.subtitle().equals("Sunfire  mastery " + l), "the note names the blade: " + p.subtitle());
+        }
+    }
+
+    /**
+     * 6.7.4: the server's wiring (sources read): a cut is shaped by its blade before it lands and followed after; the flying slash and
+     * WiFi Haki gated by the blade's mastery; Swift Hand on the cooldowns; the experience kept in the profile; the client told.
+     */
+    static void bladeWiring() throws Exception {
+        String src = "src/main/java/com/hexhaki/piece/";
+        String sword = Files.readString(Path.of(src + "server/SwordServer.java"));
+        int strike = sword.indexOf("static boolean strike(");
+        String body = sword.substring(strike, sword.indexOf("\n    }\n", strike));
+        Check.that(body.indexOf("BladeServer.shape(") > 0 && body.indexOf("BladeServer.shape(") < body.indexOf("target.m_6469_(source, damage)")
+            && body.indexOf("BladeServer.follow(") > body.indexOf("target.m_6469_(source, damage)"), "shaped before the cut lands, followed after");
+        Check.that(body.contains("dir.f_82481_, tint)"), "the cut's sparks wear the character's colour");
+        Check.that(sword.contains("BladeServer.opens(player, state.katana, com.hexhaki.piece.sword.BladeMastery.SLASH)")
+            && sword.contains("BladeServer.sharpen(player, state.katana)") && sword.contains("BladeServer.cooldown(player, state.katana)"),
+            "the slash gated and sharpened, the cooldowns swift");
+        Check.that(Files.readString(Path.of(src + "server/HakiQuick.java")).contains("com.hexhaki.piece.sword.BladeMastery.WIFI"), "WiFi Haki gated");
+        String blade = Files.readString(Path.of(src + "server/BladeServer.java"));
+        Check.that(blade.contains("ProfileServer.root(player)") && blade.contains("\"Blades\"") && blade.contains("new S2CBlades("),
+            "kept in the persisted profile, the client told");
+        Check.that(Files.readString(Path.of(src + "network/PieceNetwork.java")).contains("S2CBlades.class"), "the message registered");
     }
 
     /**

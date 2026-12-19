@@ -44,7 +44,8 @@ HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it
 - **24 Devil Fruits**, each with its own moves, 3D effects, animations and sounds, from Common to Mythical.
 - **Haki**: Armament, Observation and Conqueror's Haki, plus Ryou and Future Sight.
 - **Swords for everyone**: 25 katanas, sabers, Yoru and the maces, each fighting with its own cuts, draw and iai in whoever's hand
-  holds it, and **Galaxy Impact**, earned through its own quest chain.
+  holds it, each learnt on its own through its own **mastery** and each with a **character** of its own, and **Galaxy Impact**,
+  earned through its own quest chain.
 - **Ships**: build your own ship, choose her parts and colours, sail her with your crew, and fight other ships at sea.
 - **A world of islands**: towns, villages, rivers and coasts spread across the sea.
 - **Pirates and Marines**: crews, ranks, bounties, wanted posters and a wanted level on every island.
@@ -136,6 +137,14 @@ creature, with a camera over your shoulder for aiming.
 
 The fists are Minecraft's own; any sword in the hand has its cuts, its draw and its iai, and each Devil Fruit has up to seven moves of
 its own.
+
+Every blade is learnt on its own. Each cut landed with a blade, and each foe it fells, adds to that blade's **mastery**, from 0 to 10,
+kept for good. Every level cuts a little harder; mastery 3 opens the blade's flying slash (a Kanabo's Thunder Bagua), 5 wakes its
+**character**, 8 opens WiFi Haki and 10 brings its character to full strength. A finer blade asks more of its wielder. The characters
+follow each blade's temper and story: Crimson Dawn and Blood Moon leave bleeding wounds, Frostglass chills, Sunfire and Imperial Phoenix
+set alight, Cobalt Storm and Starfall stun with a crack of lightning, Venom Orchid poisons, Obsidian Eclipse drinks from every cut,
+Yoru cuts through armour, and every other blade has its own. The log's Abilities page lists every blade learnt, its mastery and its
+character.
 Two Conqueror's Haki users can **clash** head to head. Out at sea, ships trade cannon fire and board each other with hooks. And
 when you are ready, the bosses wait:
 

@@ -724,6 +724,10 @@ public final class LogbookView {
                 Entry.of("Amaterasu", "C", "hold", "A sphere of light that burns everything it touches.", false, "Fruit mastery 650").bindable(3))));
         }
         fruitPage.add(AbilitiesPage.section(new AbilitiesPage.Keys("LMB", "RMB", "N", "M", nika ? "" : "Alt"), !nika, true, false));
+        // 6.7.4: a sample of blades learnt, the first in the hand
+        fruitPage.add(AbilitiesPage.blades(List.of(new AbilitiesPage.Blade(com.hexhaki.piece.sword.Katana.CRIMSON_DAWN, 1240),
+            new AbilitiesPage.Blade(com.hexhaki.piece.sword.Katana.FROSTGLASS, 3900), new AbilitiesPage.Blade(com.hexhaki.piece.sword.Katana.YORU, 140)),
+            nika ? null : com.hexhaki.piece.sword.Katana.CRIMSON_DAWN));
         String[] keys = {"G", "K", "L", "M", "B", "Z", "C", "N", "H"};
         // no blade in this sample's hand, so no WiFi Haki
         String[] names = nika ? new String[] {"King's Awakening", "", "", "", "", "", "", "", ""}
