@@ -124,7 +124,8 @@ creature, with a camera over your shoulder for aiming.
 
 ### Haki
 
-- **Armament Haki** coats your fists and blade. Later, **Ryou** lets your Haki strike through.
+- **Armament Haki** coats your fists and blade in a deep, metallic black. Later, **Ryou** lets your Haki strike through: a tap of J
+  raises the plain coat, and holding J raises Ryou over it.
 - **Observation Haki** senses enemies and dodges their hits. Later, **Future Sight** sees even further ahead.
 - **Conqueror's Haki** is the rarest. When it awakens, a few questions reveal your **Will**: the Protector (red), Strength (purple),
   the King (gold), Control (blue into teal-green), Freedom (white and silver), Fury (crimson and orange) or Ambition (violet and
@@ -205,7 +206,7 @@ Every key can be changed in **Options → Controls**.
 | `Z` `X` `C` `V` `B` `N` `M` | Your Devil Fruit's moves |
 | Hold `Left Alt` + a move key | The Abilities' second page: a held blade's WiFi Haki (`N`) and Galaxy Impact (`M`) |
 | `Left mouse` / `Right mouse` | With a sword in hand: its cuts / its charge or iai (`Ctrl` + `Left mouse`: the quick draw) |
-| `J` | Armament Haki (and Ryou, once unlocked) |
+| `J` | Armament Haki (tap); hold for Ryou once unlocked |
 | `H` | Visual (Observation) Haki |
 | `G` | Conqueror's Haki |
 | Hold `R` | Turn every power off or back on |

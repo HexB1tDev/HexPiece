@@ -23,6 +23,8 @@ public final class RyouTests {
         tint();
         handCoat();
         gloss();
+        steel();
+        press();
         aura();
         skinCheck();
         hakiColours();
@@ -251,6 +253,134 @@ public final class RyouTests {
                 }
             }
             Check.that(big == shiny * 4, "a 128 skin's gloss is the same pixels, scaled");
+        }
+    }
+
+    /**
+     * 6.7.3: the coat is a deeper black (no brown left from the skin under it) and reads as metal: steel reflections in bands along the
+     * arm, brighter toward the fist, never where the black has not set, never on an empty sleeve pixel, never past a share; the same
+     * pixels on a skin twice the size.
+     */
+    static void steel() {
+        int coated = com.hexhaki.piece.haki.HandCoat.coat(0xFFB08070, 1.0F);
+        int r = (coated >> 16) & 255;
+        int b = coated & 255;
+        Check.that(r <= 14 && b <= 14 && Math.abs(r - b) <= 6, "the full coat is a near-black with the skin's tint gone (" + Integer.toHexString(coated) + ")");
+        int light = com.hexhaki.piece.haki.HandCoat.coat(0xFFFFFFFF, 1.0F);
+        Check.that(((light >> 16) & 255) <= 16, "even a white sleeve turns black");
+        for (boolean slim : new boolean[] {false, true}) {
+            int banded = 0;
+            int nearFist = 0;
+            int nearWrist = 0;
+            for (int y = 0; y < 64; y++) {
+                for (int x = 0; x < 64; x++) {
+                    float sheen = com.hexhaki.piece.haki.HandCoat.sheen(x, y, 64, 64, slim);
+                    Check.that(sheen >= 0.0F && sheen <= 0.31F, "a reflection is a small share (" + x + ", " + y + ")");
+                    float amount = com.hexhaki.piece.haki.HandCoat.amount(x, y, 64, 64, slim);
+                    if (sheen > 0.0F) {
+                        banded++;
+                        Check.that(amount > 0.0F, "steel only on the coat (" + x + ", " + y + ")");
+                        if (com.hexhaki.piece.haki.HandCoat.shine(x, y, 64, 64, slim) == 0.0F) {
+                            int done = com.hexhaki.piece.haki.HandCoat.finish(0xFFB08070, x, y, 64, 64, slim, 1.0F);
+                            int black = com.hexhaki.piece.haki.HandCoat.coat(0xFFB08070, 1.0F);
+                            Check.that((done & 255) > (black & 255), "a band is lighter than the bare black (" + x + ", " + y + ")");
+                            int dr = (done >> 16) & 255;
+                            int dg = (done >> 8) & 255;
+                            int db = done & 255;
+                            Check.that(Math.max(dr, Math.max(dg, db)) - Math.min(dr, Math.min(dg, db)) <= 8, "the steel is grey, not tinted");
+                            Check.that(Math.max(dr, Math.max(dg, db)) < 0x70, "a reflection, not a gloss: it stays dark");
+                        }
+                        Check.that(com.hexhaki.piece.haki.HandCoat.finish(0x00B08070, x, y, 64, 64, slim, 1.0F) >>> 24 == 0,
+                            "an empty sleeve pixel stays empty under the steel");
+                    }
+                    Check.that(com.hexhaki.piece.haki.HandCoat.sheen(x * 2, y * 2, 128, 128, slim) == sheen
+                        || com.hexhaki.piece.haki.HandCoat.amount(x, y, 64, 64, slim) == 0.0F, "a 128 skin's steel at the same place");
+                }
+            }
+            for (int[] arm : new int[][] {{40, 16}, {32, 48}}) {
+                int front = arm[0] + 4 + 1;
+                float fist = com.hexhaki.piece.haki.HandCoat.sheen(front, arm[1] + 4 + 11, 64, 64, slim);
+                float wrist = com.hexhaki.piece.haki.HandCoat.sheen(front, arm[1] + 4 + 6, 64, 64, slim);
+                if (fist > 0.0F) {
+                    nearFist++;
+                }
+                if (fist > wrist) {
+                    nearWrist++;
+                }
+            }
+            Check.that(banded >= 4 * 12, "bands down every arm and sleeve (" + banded + ", slim " + slim + ")");
+            Check.that(nearFist == 2 && nearWrist == 2, "the front band brightest toward the fist (slim " + slim + ")");
+        }
+    }
+
+    /**
+     * 6.7.3: J as time goes (haki/ArmamentPress): before Ryou is unlocked a press is Armament at once, as it always was; after, a tap
+     * is Armament when J is let go, a hold is Ryou once, at {@code HOLD} ticks, and letting go after it does nothing more; the bar
+     * shows only from {@code SHOWN} ticks, reaches the full, and goes once Ryou has fired or J is let go.
+     */
+    static void press() {
+        com.hexhaki.piece.haki.ArmamentPress.Act none = com.hexhaki.piece.haki.ArmamentPress.Act.NONE;
+        com.hexhaki.piece.haki.ArmamentPress.Act armament = com.hexhaki.piece.haki.ArmamentPress.Act.ARMAMENT;
+        com.hexhaki.piece.haki.ArmamentPress.Act ryou = com.hexhaki.piece.haki.ArmamentPress.Act.RYOU;
+        int hold = com.hexhaki.piece.haki.ArmamentPress.HOLD;
+        int shown = com.hexhaki.piece.haki.ArmamentPress.SHOWN;
+        Check.that(shown > 0 && shown < hold && hold <= 12, "a short hold, its bar a moment after the press");
+        com.hexhaki.piece.haki.ArmamentPress j = new com.hexhaki.piece.haki.ArmamentPress();
+        Check.that(j.tick(true, 1, false, 0) == armament, "no Ryou yet: the press is Armament at once");
+        for (int t = 1; t < 30; t++) {
+            Check.that(j.tick(true, 0, false, t) == none, "no Ryou yet: holding does nothing more");
+        }
+        Check.that(j.tick(false, 0, false, 30) == none && j.holding(30, 0.0F) < 0.0, "no Ryou yet: no bar, nothing on release");
+        for (int length = 0; length < hold; length++) {
+            j.reset();
+            Check.that(j.tick(true, 1, true, 100) == none, "a press waits to see if it is a hold");
+            for (int t = 1; t <= length; t++) {
+                Check.that(j.tick(true, 0, true, 100 + t) == none, "still too short for Ryou");
+            }
+            Check.that(j.tick(false, 0, true, 101 + length) == armament, "a tap of " + length + " ticks is Armament");
+            Check.that(j.tick(false, 0, true, 102 + length) == none, "the tap once");
+        }
+        j.reset();
+        Check.that(j.tick(false, 1, true, 200) == armament, "pressed and let go inside one tick: a tap");
+        j.reset();
+        int fired = 0;
+        double last = -1.0;
+        for (int t = 0; t <= 40; t++) {
+            com.hexhaki.piece.haki.ArmamentPress.Act act = j.tick(true, t == 0 ? 1 : 0, true, 300 + t);
+            if (act == ryou) {
+                fired++;
+                Check.that(t == hold, "Ryou at the hold's length (" + t + ")");
+            } else {
+                Check.that(act == none, "nothing else while held");
+            }
+            double bar = j.holding(300 + t, 0.5F);
+            if (t + 0.5 < shown || t >= hold) {
+                Check.that(bar < 0.0, "no bar before " + shown + " ticks or once Ryou has fired (" + t + ")");
+            } else {
+                Check.that(bar >= 0.0 && bar <= 1.0 && bar >= last, "the bar fills (" + t + ")");
+                last = bar;
+            }
+        }
+        Check.that(fired == 1, "Ryou once per hold");
+        Check.that(last > 0.85, "the bar nearly full just before Ryou");
+        Check.that(j.tick(false, 0, true, 341) == none, "letting go after the hold does nothing more");
+        Check.that(j.tick(true, 1, true, 350) == none && j.holding(350, 0.0F) < 0.0, "a new press starts afresh");
+        j.reset();
+        Check.that(j.holding(351, 0.0F) < 0.0 && j.tick(false, 0, true, 352) == none, "reset: nothing held, nothing on release");
+        try {
+            String server = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/RyouServer.java"));
+            int after = server.indexOf("public static void afterArmament(ServerPlayer player) {");
+            Check.that(after > 0 && server.startsWith("public static void afterArmament(ServerPlayer player) {\n    }", after),
+                "Armament on brings no Ryou with it");
+            int key = server.indexOf("public static void acocKey(ServerPlayer player) {");
+            String body = server.substring(key, server.indexOf("\n    }\n", key));
+            Check.that(body.indexOf("\"armamentOn\"") < body.indexOf("\"acocOn\"") && body.contains("HakiGates.open(player, com.hexhaki.piece.quest.QuestBook.RYOU)"),
+                "the hold reads Armament first, and Ryou only once its quest is done");
+            String client = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/CombatMode.java"));
+            Check.that(client.contains("QuestsView.earned(com.hexhaki.piece.quest.QuestBook.RYOU)") && client.contains("HakiAction.ACOC_TOGGLE")
+                && client.indexOf("HakiAction.ARMAMENT_TOGGLE") < client.indexOf("HakiAction.ACOC_TOGGLE"), "J's hold: Armament first, then Ryou");
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
         }
     }
 

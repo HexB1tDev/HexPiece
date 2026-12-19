@@ -40,8 +40,8 @@ import net.minecraftforge.fml.common.Mod;
  * <p>
  * R: held ({@link #HOLD} ticks) it turns every power off or back on, for every player. Tapped, it switches the Gomu fruit's Devil Fruit
  * mode on and off ({@code GearKeys.switchMode}; a mode of the original's server controller, entered and left with a transition of its
- * own), outside a fruit's form and with the powers on; for every other player a tap does nothing. Armament and Ryou are J
- * ({@link PieceKeys#ARMAMENT}). R's presses are taken before the original's key handling (a higher priority on the same tick, both use
+ * own), outside a fruit's form and with the powers on; for every other player a tap does nothing. Armament is a tap of J
+ * ({@link PieceKeys#ARMAMENT}), Ryou a hold of it once unlocked (6.7.3: {@link #armament}). R's presses are taken before the original's key handling (a higher priority on the same tick, both use
  * consumeClick), so it never sees them.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
@@ -95,6 +95,7 @@ public final class CombatMode {
         leaving = false;
         switchingUntil = 0;
         pressedAt = -1;
+        J.reset();
         fired = false;
         hadFruit = false;
         fruitKnown = false;
@@ -224,19 +225,33 @@ public final class CombatMode {
         hadFruit = FruitClient.owned() || GearClientState.hasFruit;
     }
 
+    /** 6.7.3: J's tap and hold (haki/ArmamentPress). */
+    static final com.hexhaki.piece.haki.ArmamentPress J = new com.hexhaki.piece.haki.ArmamentPress();
+
     /**
-     * 5.5.2: J toggles Armament Haki (Ryou comes with it once learnt), in either preset; nothing while a
-     * screen is open, as a dragon (no Haki) or with every power off (a reminder instead).
+     * J: a tap toggles Armament Haki; held, once Ryou is unlocked (its quest done, as the server last said), it raises Ryou with the
+     * Armament, or brings Ryou down to the plain coat (6.7.3: Ryou no longer comes with every Armament: server/RyouServer.acocKey).
+     * Nothing while a screen is open, as a dragon (no Haki) or with every power off.
      */
     static void armament(Minecraft minecraft) {
+        int clicks = 0;
         while (PieceKeys.ARMAMENT.m_90859_()) {
-            if (minecraft.f_91080_ != null || com.hexhaki.piece.client.dragon.DragonClient.selfOut()) {
-                continue;
+            clicks++;
+        }
+        if (minecraft.f_91080_ != null || com.hexhaki.piece.client.dragon.DragonClient.selfOut() || powersOff()
+            || !HakiClientState.enabled) {
+            J.reset();
+            return;
+        }
+        boolean ryou = com.hexhaki.piece.ui.QuestsView.earned(com.hexhaki.piece.quest.QuestBook.RYOU);
+        com.hexhaki.piece.haki.ArmamentPress.Act act = J.tick(PieceKeys.ARMAMENT.m_90857_(), clicks, ryou, now(minecraft));
+        if (act == com.hexhaki.piece.haki.ArmamentPress.Act.ARMAMENT) {
+            HakiKeys.send(HakiAction.ARMAMENT_TOGGLE);
+        } else if (act == com.hexhaki.piece.haki.ArmamentPress.Act.RYOU) {
+            if (!HakiClientState.armamentOn) {
+                HakiKeys.send(HakiAction.ARMAMENT_TOGGLE); // the coat first: the server reads them in order
             }
-            if (powersOff()) {
-            } else if (HakiClientState.enabled) {
-                HakiKeys.send(HakiAction.ARMAMENT_TOGGLE);
-            }
+            HakiKeys.send(HakiAction.ACOC_TOGGLE);
         }
     }
 
@@ -299,7 +314,19 @@ public final class CombatMode {
         boolean off = powersOff();
         if (fill < 0) {
             // 3.6.3: the HUD is gone while the powers are off, until they are on again: no badge, as no panel and no energy bar, only
-            // the fill while R is held toward the switch
+            // the fill while R is held toward the switch. 6.7.3: J held toward Ryou shows its own bar, in the Haki's red
+            double ryou = minecraft.f_91073_ == null ? -1.0 : J.holding(now(minecraft), partial);
+            if (ryou >= 0) {
+                String jKey = AbilityHud.name(PieceKeys.ARMAMENT);
+                String line = HakiClientState.acocOn ? "Hold " + jKey + ": plain Armament" : "Hold " + jKey + ": Ryou";
+                int jw = font.m_92895_(line) + 16;
+                int jx = width / 2 - jw / 2;
+                int jy = height - 74;
+                graphics.m_280509_(jx, jy, jx + jw, jy + 16, 0xB0101014);
+                graphics.m_280509_(jx, jy + 14, jx + jw, jy + 16, 0xFF2A2A30);
+                graphics.m_280509_(jx, jy + 14, jx + (int) Math.round(jw * ryou), jy + 16, 0xFFE0464E);
+                graphics.m_280056_(font, line, jx + 8, jy + 4, 0xFFF4E8D0, true);
+            }
             return;
         }
         String key = AbilityHud.name(HakiKeys.ARMAMENT);

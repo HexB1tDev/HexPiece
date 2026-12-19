@@ -38,8 +38,12 @@ public final class RyouPreview {
                 boolean slim, int colour, float age, float punch, boolean ortho) {
     }
 
+    /** 6.7.3: "plain" as the second argument: the plain Armament coat, no Ryou aura over it. */
+    static boolean plain;
+
     public static void main(String[] args) throws Exception {
         File dir = new File(args.length > 0 ? args[0] : "build/ryou-preview");
+        plain = args.length > 1 && args[1].equals("plain");
         dir.mkdirs();
         int red = 0xFF2B3D;
         int blue = 0x2E7BFF;
@@ -204,6 +208,9 @@ public final class RyouPreview {
         } else {
             double[] e = armPoint(rot, s.eye());
             view = new double[] {e[0], e[1], e[2], 1};
+        }
+        if (plain) {
+            return r.image(w, h);
         }
         FistAura.build(0.0F, s.bend(), slim, true, view, false, s.age(), 7 * 31 + 1, s.colour(), 1.0F, s.punch(),
             (q, c) -> {

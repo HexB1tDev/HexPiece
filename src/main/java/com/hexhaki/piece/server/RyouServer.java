@@ -27,15 +27,13 @@ import net.minecraftforge.fml.common.Mod;
  * 2.1.3: Ryou, the original's Advanced Haki (CONQ_ACOC) renamed, on the server. Its unlock, mastery and power are the original's
  * ({@code HakiProgression.advancedHakiUnlocked}, the {@code acocOn} flag every technique reads); only how it comes on changed:
  * <ul>
- *   <li>the owner: "whenever Ryou is unlcked it fully replaces regular haki, and we empty out the J key for now": once unlocked,
- *       switching Armament on brings Ryou with it ({@link #afterArmament}, run at the end of the original's {@code toggleArmament}; off
- *       takes it off as before) and J does nothing ({@link #acocKey} is the original's {@code toggleAcoc} now);</li>
- *   <li>the owner: "When a player first unlocks Ryou, assign them one random, clearly visible glow colour on the server and save it
- *       permanently with their player data ... Reconnecting, dying, changing dimensions, toggling Haki or restarting the server must not
- *       reroll it. Existing players who already possess the unlock must receive a colour once during migration": {@link #ensure} gives it
- *       once (at the unlock, or the first check after this update for a player who had it already), kept in Forge's persisted player
- *       data next to the HexPiece profile ({@code PlayerPersisted.HexPiece.RyouColor}), never given again; every client that sees the
- *       player is told ({@link S2CRyou}), and everyone who starts seeing them later.</li>
+ *   <li>6.7.3: J is Armament's key, a tap for the plain coat and a hold for Ryou: the hold reaches {@link #acocKey} (the original's
+ *       {@code toggleAcoc}), which raises Ryou over the Armament once Ryou is unlocked, or brings it down to the plain coat; switching
+ *       Armament on no longer brings Ryou with it ({@link #afterArmament}), and switching it off takes Ryou off as before;</li>
+ *   <li>each player's Ryou and Haki colour is given once and kept with their player data, never rerolled by a reconnect, a death, a
+ *       change of dimension, a toggle or a restart: {@link #ensure} gives it (at the unlock, or the first check for a player who had
+ *       it already), kept in Forge's persisted player data next to the HexPiece profile ({@code PlayerPersisted.HexPiece.RyouColor});
+ *       every client that sees the player is told ({@link S2CRyou}), and everyone who starts seeing them later.</li>
  * </ul>
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
@@ -57,8 +55,8 @@ public final class RyouServer {
     }
 
     /**
-     * The colour, given now if none was given yet. 2.2.4 (the owner: "make sure it matches the color of RYOU always, same for the
-     * conquerors haki releases, all lightnings in the game are to reflect the same color as RYOU"): every player has it from their first
+     * The colour, given now if none was given yet. 2.2.4: every Haki lightning, the Conqueror's releases
+     * included, wears the same colour as Ryou: every player has it from their first
      * login, Ryou unlocked or not (it was given at the unlock), since all their Haki lightning and their Haki slash wear it; it is still
      * given once and kept for good.
      */
@@ -80,28 +78,19 @@ public final class RyouServer {
         return will == null ? 0 : 0xFF000000 | will.band;
     }
 
-    /** End of the original's toggleArmament: Armament just came on and Ryou is unlocked, so Ryou comes on with it. */
+    /**
+     * End of the original's toggleArmament. 6.7.3: nothing: Armament comes on as the plain coat, and Ryou only when J is held
+     * ({@link #acocKey}). Kept for the patch's call (patch/PiecePatch AFTER_ARMAMENT).
+     */
     public static void afterArmament(ServerPlayer player) {
-        if (!HakiData.flag(player, "armamentOn") || HakiData.flag(player, "acocOn") || !HakiProgression.advancedHakiUnlocked(player)
-            || !HakiGates.open(player, com.hexhaki.piece.quest.QuestBook.RYOU)) {
-            return; // (5.5.9: and Ryou's own quest done, the owner's Progression list)
-        }
-        ensure(player);
-        HakiData.flag(player, "acocOn", true);
-        HakiServerController.sync(player);
-        // 2.9.4 (the owner: "remove this fuck ass sound for the Rio sound"): Ryou comes on silently (its acoc_on and acoc_off events
-        // play nothing either, sounds.json)
     }
 
-    /** J (the original's toggleAcoc): empty for now. */
     /**
-     * 5.4.9 (the owner: "check WHY armament haki (tested with only ryou) causes a ton of lag whenever it's turned on + Ryou no longer will
-     * give a speed boost"): every Haki effect the original gives (its applyHakiMovement, every tick: Ryou's speed, resistance, jump and fire
-     * resistance, Armament's speed and resistance, each for 8 ticks) comes through here (patch/PiecePatch VIRTUAL_REDIRECTS). The original
-     * gave each again EVERY tick: each re-add re-applies the effect's attribute modifiers, marks the player's attributes for sending,
-     * sends the effect's packet and runs the effects advancement trigger, four effects twenty times a second for every Ryou user, on
-     * the server and their client. Now one is given again only when the one they have runs out within {@link #EFFECT_REFRESH} ticks (once
-     * in six, with no gap), and Ryou (its switch on) gives no speed at all.
+     * 5.4.9: every Haki effect the original gives (its applyHakiMovement, every tick: Ryou's resistance, jump and fire resistance,
+     * Armament's speed and resistance, each for 8 ticks) comes through here (patch/PiecePatch VIRTUAL_REDIRECTS). Given again every tick,
+     * each re-add would re-apply the effect's attribute modifiers, mark the player's attributes for sending, send the effect's packet
+     * and run the effects advancement trigger, several effects twenty times a second for every Ryou user. An effect is given again only
+     * when the one held runs out within {@link #EFFECT_REFRESH} ticks (once in six, with no gap), and Ryou (its switch on) gives no speed.
      */
     public static boolean hakiEffect(ServerPlayer player, net.minecraft.world.effect.MobEffectInstance effect) {
         net.minecraft.world.effect.MobEffect kind = effect.m_19544_();
@@ -118,7 +107,27 @@ public final class RyouServer {
     /** 5.4.9: a Haki effect is given again when the one held has this many ticks left or fewer (the original's last 8). */
     static final int EFFECT_REFRESH = 2;
 
+    /**
+     * J held (the original's toggleAcoc, C2S ACOC_TOGGLE; 6.7.3): with Armament on, Ryou raised over it once unlocked (its quest done,
+     * and the original's own unlock), or, with Ryou on, brought down to the plain coat. With Armament off nothing happens: the client sends
+     * the Armament toggle first, and the server reads the two in order. Ryou comes on silently (its acoc_on and acoc_off events play
+     * nothing, sounds.json).
+     */
     public static void acocKey(ServerPlayer player) {
+        if (!HakiData.flag(player, "armamentOn")) {
+            return;
+        }
+        if (HakiData.flag(player, "acocOn")) {
+            HakiData.flag(player, "acocOn", false);
+            HakiServerController.sync(player);
+            return;
+        }
+        if (!HakiProgression.advancedHakiUnlocked(player) || !HakiGates.open(player, com.hexhaki.piece.quest.QuestBook.RYOU)) {
+            return;
+        }
+        ensure(player);
+        HakiData.flag(player, "acocOn", true);
+        HakiServerController.sync(player);
     }
 
     @SubscribeEvent
@@ -178,9 +187,8 @@ public final class RyouServer {
      * switch ({@code Binds.off}) and dropped every Haki action while it was on. Haki answers whatever the fruit's switch says.
      */
     public static boolean hakiOff(Player player) {
-        // 2.7.3 (the owner: "Uo Uo, you cannot switch from fruit mode to any mode or use any form of haki, ONLY use what the
-        // transformation abilities allow"): no Haki at all while the dragon is out (or coming or going)
-        // 3.4.2 (the owner, on the Horo fruit's Astral Projection: "cant use style or haki at all"): none while out of the body either
+        // 2.7.3: no Haki at all while the Uo Uo dragon is out (or coming or going): the transformation's own abilities only
+        // 3.4.2: none while out of the body in the Horo fruit's Astral Projection either
         // 3.5.9: and none while every power is off (R held: server/Powers)
         return DragonServer.phase(player) != com.hexhaki.piece.dragon.DragonForm.HUMAN
             || player instanceof net.minecraft.server.level.ServerPlayer server && HoroMoves.astral(server) || Powers.off(player);

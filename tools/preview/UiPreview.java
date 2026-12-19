@@ -1514,6 +1514,31 @@ public class UiPreview {
         }
     }
 
+    /** 6.7.3: J's hold bar at a few moments of the hold, over a plain scene and a hotbar's place, at GUI scale 2 (as CombatMode.powers). */
+    static void jbars(String dir) throws Exception {
+        new File(dir).mkdirs();
+        double[] fills = {0.0, 0.4, 0.85};
+        for (boolean on : new boolean[] {false, true}) {
+            for (double fill : fills) {
+                int w = 480;
+                int h = 270;
+                save(dir, "jbar-" + (on ? "ryou-on-" : "") + Math.round(fill * 100), w, h, c -> {
+                    c.fill(0, 0, w, h * 3 / 5, 0xFF7FA9D6);
+                    c.fill(0, h * 3 / 5, w, h, 0xFF5A8A3C);
+                    c.fill(w / 2 - 91, h - 22, w / 2 + 91, h, 0xC0303030);
+                    String line = on ? "Hold J: plain Armament" : "Hold J: Ryou";
+                    int jw = c.width(line) + 16;
+                    int jx = w / 2 - jw / 2;
+                    int jy = h - 74;
+                    c.fill(jx, jy, jx + jw, jy + 16, 0xB0101014);
+                    c.fill(jx, jy + 14, jx + jw, jy + 16, 0xFF2A2A30);
+                    c.fill(jx, jy + 14, jx + (int) Math.round(jw * fill), jy + 16, 0xFFE0464E);
+                    c.text(line, jx + 8, jy + 4, 0xFFF4E8D0, true);
+                });
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         String dir = args[0];
         if (args.length > 1 && args[1].equals("bosses")) {
@@ -1534,6 +1559,10 @@ public class UiPreview {
         }
         if (args.length > 1 && args[1].equals("hud")) {
             huds(dir); // 5.5.2: the abilities panel alone
+            return;
+        }
+        if (args.length > 1 && args[1].equals("jbar")) {
+            jbars(dir); // 6.7.3: J held toward Ryou, drawn as client/CombatMode.powers draws it
             return;
         }
         new File(dir).mkdirs();

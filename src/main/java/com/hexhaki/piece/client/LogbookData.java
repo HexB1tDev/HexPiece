@@ -242,7 +242,7 @@ final class LogbookData {
         return new Section(NIKA, "Mastery " + GearClientState.mastery, AbilityHud.NIKA_WHITE, Math.min(1F, into / (float) cost), List.of(
             "Mastery " + GearClientState.mastery + "/" + GearMastery.MAX_LEVEL + ", " + into + "/" + cost + " XP to the next level.",
             "A tap of R turns Devil Fruit mode on and off; in Devil Fruit mode the fruit has the keys: Z for Gear 5, X C V B N M its moves.",
-            AbilityHud.name(PieceKeys.ARMAMENT) + " is Armament: with it (or Ryou) on in Gear 5 the moves become their Haki versions. Levels earn"
+            AbilityHud.name(PieceKeys.ARMAMENT) + " is Armament (held: Ryou): with either on in Gear 5 the moves become their Haki versions. Levels earn"
                 + " points for the upgrades below.",
             "In Gear 5 every jump bounces about five blocks high off ground that turns to rubber under you, and lands without fall damage."),
             entries);
