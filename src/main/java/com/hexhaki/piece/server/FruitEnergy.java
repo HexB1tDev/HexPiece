@@ -23,9 +23,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 3.2.0 (the owner: "we're going to need to have an energy bar for the fruits, appearing over the food bar with a custom good-looking
- * bar"; asked what it does: "Moves spend it": "Every fruit move spends energy (big moves and ultimates more), it refills over time; a move
- * you can't afford doesn't go off"): each player's fruit energy, 0 to {@link #MOST}. Every fruit kit of HexPiece's (the Light, Gura, Magma,
+ * 3.2.0: each player's fruit energy, 0 to {@link #MOST}, its bar drawn over the food bar: every fruit move spends it (big moves and
+ * ultimates more), it refills over time, and a move that cannot be afforded does not go off. Every fruit kit of HexPiece's (the Light, Gura, Magma,
  * Ice fruits and the dragon) asks {@link #afford} where its moves start (their {@code ready}) and {@link #spend}s where they begin their
  * cooldown (their {@code cool}): {@link #cost} per move, a right-click move's quick tap about a third of it. It refills
  * {@link #REFILL} a tick, after {@link #PAUSE} ticks of rest from the last move. Kept in memory (full again after a relog); its own
@@ -75,6 +74,8 @@ public final class FruitEnergy {
             {"lucci_cross", "50"}, {"lucci_barrage", "25"}, {"lucci_rake", "30"}, {"lucci_pounce", "35"}, {"lucci_wheel", "30"},
             {"lucci_guard", "25"}, {"lucci_rokuogan", "55"}, {"lucci_pistol", "35"}, {"lucci_sonic", "35"}, {"lucci_drive", "55"},
             {"lucci_demise", "90"},
+            // 6.6.7: the Ryu Ryu no Mi's (the bites, its M1, cost nothing, as any M1; the beast's moves share the hybrid's names)
+            {"allo_grasp", "30"}, {"allo_whip", "25"}, {"allo_roar", "40"}, {"allo_rush", "50"}, {"allo_extinction", "90"},
             // 6.5.7: the Mera Mera no Mi's
             {"mera_fist", "30"}, {"mera_fireflies", "25"}, {"mera_ace", "15"}, {"mera_lances", "30"}, {"mera_sun", "70"},
             // the Tori Tori no Mi, Model: Phoenix's (Flame Rush, the full phoenix's M1, costs nothing, as any M1)

@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.6.6"
+VERSION = "6.6.7"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -214,6 +214,10 @@ NEW_PREFIXES = (
     # 6.2.8: the Neko Neko no Mi, Model: Leopard (Rob Lucci's): its forms and atlas (tools/lucci_bake.py, from HexB1tDev's
     # input/neko_v5/HexPiece-Leopard-v71.zip since 6.6.6), its item and its icon (input/neko_v2's Logo/neko_neko_no_mi_leopard_64x64.png)
     "assets/hexhaki/lucci/", "assets/hexhaki/textures/piece/lucci/",
+    # 6.6.7: the Ryu Ryu no Mi, Model: Allosaurus (X Drake's): its forms, their paths and atlas (tools/allo_bake.py, from HexB1tDev's
+    # input/ryu/HexPiece-Allosaurus-v31.zip), its item and its icon (tools/ryu_icon.py)
+    "assets/hexhaki/allo/", "assets/hexhaki/textures/piece/allo/",
+    "assets/hexhaki/models/item/ryu_ryu_no_mi.json", "assets/hexhaki/textures/item/ryu_ryu_no_mi.png",
     "assets/hexhaki/models/item/neko_neko_no_mi.json", "assets/hexhaki/textures/item/neko_neko_no_mi.png",
     # 6.2.7: the Ushi Ushi no Mi, Model: Giraffe: its item, its icon HexB1tDev's logo (input/kaku/logo.zip, giraffe_fruit_64x64.png)
     "assets/hexhaki/models/item/ushi_ushi_no_mi.json", "assets/hexhaki/textures/item/ushi_ushi_no_mi.png",
@@ -581,6 +585,10 @@ EXPECTED_NEKO_FORMS_SHA256 = "0a2feac77ebd2deac2580ada546571b09f68f6f64c7923caa6
 # foe's track, the strike streaks, the rings of light, the beam and its shocks), baked by tools/lucci_bake.py
 NEKO_DEMISE = ROOT / "input" / "neko_v4" / "Heavens-Demise-Scene.bbmodel"
 EXPECTED_NEKO_DEMISE_SHA256 = "7196f07e4f67b595c5c5299526048848134fadf8ea3c9902845229e5d7ee8c81"
+# 6.6.7: HexB1tDev's Allosaurus pack (input/ryu, kept unaltered) for the Ryu Ryu no Mi, Model: Allosaurus: the hybrid, the full beast, the
+# changes between the forms with Extinction Event, their clips and the one texture they share, baked by tools/allo_bake.py
+RYU_PACK = ROOT / "input" / "ryu" / "HexPiece-Allosaurus-v31.zip"
+EXPECTED_RYU_SHA256 = "f6b80bf583001cc310f7830a621be9a6f7aa896df0c9b20ed0adf56c4947e867"
 # HexB1tDev's Marco phoenix (input/marco_v3, kept unaltered) for the Tori Tori no Mi, Model: Phoenix: its GeckoLib model, clips, texture and
 # full-bright mask packed as they came under assets/hexpiece/ by tools/phoenix_pack.py (phoenix_assets()), pinned to the pack inspected
 MARCO_PACK = ROOT / "input" / "marco_v3" / "Marco-HexPiece.zip"
@@ -800,6 +808,16 @@ def lucci_assets():
     sys.path.insert(0, str(ROOT / "tools"))
     import lucci_bake
     return lucci_bake.assets()
+
+
+def allo_assets():
+    """6.6.7: {jar entry: bytes} for the Ryu Ryu no Mi, Model: Allosaurus (tools/allo_bake.py), the pack checked against its pinned hash."""
+    actual = hashlib.sha256(RYU_PACK.read_bytes()).hexdigest()
+    if actual != EXPECTED_RYU_SHA256:
+        raise RuntimeError(f"{RYU_PACK.name} differs from the one inspected: {actual}")
+    sys.path.insert(0, str(ROOT / "tools"))
+    import allo_bake
+    return allo_bake.assets()
 
 
 def beast_assets():
@@ -1592,6 +1610,10 @@ def assemble():
     for name, data in lucci_assets().items():
         if name in entries:
             raise RuntimeError(f"A Neko Neko no Mi asset would overwrite an entry: {name}")
+        entries[name] = data
+    for name, data in allo_assets().items():
+        if name in entries:
+            raise RuntimeError(f"A Ryu Ryu no Mi asset would overwrite an entry: {name}")
         entries[name] = data
     for name, data in boss_assets().items():
         if name in entries:

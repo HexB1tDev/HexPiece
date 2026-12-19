@@ -13,11 +13,9 @@ package com.hexhaki.piece;
 import com.hexhaki.fruit.Fruit;
 
 /**
- * 3.2.0 (the owner: "We're going to have to evaluate them in rarity, like in the name and everything. It's going to have like a rank, like
- * between common, uncommon, rare, legendary, and mythical"; asked, he took the proposal: Mythical the Nika fruit and the Uo Uo no Mi,
- * Legendary the Gura Gura, Pika Pika, Magu Magu and Hie Hie no Mi, the lower ranks kept for fruits to come): every fruit's rank, its
- * colour (the fruit's name is written in it: the language file's names carry the colour code) and its line in the tooltip
- * (client/FruitTooltip). Pure.
+ * 3.2.0: every fruit's rank (Common, Uncommon, Rare, Legendary or Mythical: Mythical the Nika fruit and the Uo Uo no Mi, Legendary the
+ * strongest of the rest), its colour (the fruit's name is written in it: the language file's names carry the colour code) and its line
+ * in the tooltip (client/FruitTooltip). Pure.
  */
 public final class FruitRanks {
     private FruitRanks() {
@@ -59,22 +57,22 @@ public final class FruitRanks {
             return Rank.MYTHICAL;
         }
         if (fruit == Fruit.NORO) {
-            return Rank.COMMON; // 3.3.4 (the owner: "New common Fruits ... Noro Noro No Mi (Common)")
+            return Rank.COMMON; // 3.3.4: the Noro Noro no Mi
         }
         if (fruit == Fruit.HORO) {
-            return Rank.COMMON; // 3.3.6 (the owner: "Horo Horo No Mi (common)")
+            return Rank.COMMON; // 3.3.6: the Horo Horo no Mi
         }
         if (fruit == Fruit.ITO) {
-            return Rank.RARE; // 3.3.7 (the owner: "New Rare Fruit: Ito Ito No Mi (Rare)")
+            return Rank.RARE; // 3.3.7: the Ito Ito no Mi
         }
         if (fruit == Fruit.TORI) {
-            return Rank.MYTHICAL; // 3.6.9 (the owner: "Mythical Fruit: Tori Tori no Mi, Model: Phoenix")
+            return Rank.MYTHICAL; // 3.6.9: the Tori Tori no Mi, Model: Phoenix, a Mythical Zoan
         }
         if (fruit == Fruit.SORU) {
-            return Rank.LEGENDARY; // 5.2.8 (the owner's input/soru: "Paramecia, Legendary")
+            return Rank.LEGENDARY; // 5.2.8: the Soru Soru no Mi, a Legendary Paramecia
         }
         if (fruit == Fruit.MOCHI) {
-            return Rank.LEGENDARY; // 3.5.5 (the owner: "research katakuris mochi fruit and add it ... Legendary fruit")
+            return Rank.LEGENDARY; // 3.5.5: the Mochi Mochi no Mi, a Legendary special Paramecia
         }
         if (fruit == Fruit.NEKO) {
             return Rank.LEGENDARY; // 6.2.8: the Neko Neko no Mi, Model: Leopard, a Legendary Zoan (Rob Lucci's)
@@ -83,9 +81,9 @@ public final class FruitRanks {
             return Rank.UNCOMMON; // 6.2.7: the Ushi Ushi no Mi, Model: Giraffe, an Uncommon Zoan
         }
         if (fruit == Fruit.SUPA) {
-            return Rank.UNCOMMON; // 3.3.5 (the owner: "Supa Supa No Mi (UnCommon)")
+            return Rank.UNCOMMON; // 3.3.5: the Supa Supa no Mi
         }
-        // 5.0.7 (the owner's rework file: "Distribute them in rarities, none of them reach rare tier. (Uncommon max)")
+        // 5.0.7: the lesser Paramecia, none of them above Uncommon
         if (fruit == Fruit.KIRO || fruit == Fruit.SUBE || fruit == Fruit.SHARI || fruit == Fruit.BERI || fruit == Fruit.KUKU
             || fruit == Fruit.FUKU) {
             return Rank.COMMON;
@@ -96,8 +94,11 @@ public final class FruitRanks {
         if (fruit == Fruit.MERA) {
             return Rank.RARE; // 6.5.7: the Mera Mera no Mi, a Rare Logia
         }
+        if (fruit == Fruit.RYU) {
+            return Rank.RARE; // 6.6.7: the Ryu Ryu no Mi, Model: Allosaurus, a Rare Zoan (X Drake's)
+        }
         if (fruit == Fruit.HIE || fruit == Fruit.MAGU) {
-            return Rank.RARE; // 5.8.4 (the owner: "Ice and Magma fruit demoted to Rare Rank.")
+            return Rank.RARE; // 5.8.4: the Hie Hie and Magu Magu no Mi, Rare since 5.8.4
         }
         return Rank.LEGENDARY; // Gura, Pika
     }

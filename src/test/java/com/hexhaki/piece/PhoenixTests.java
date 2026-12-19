@@ -644,14 +644,17 @@ public final class PhoenixTests {
         Check.that(fx.contains("return selfPhase() != PhoenixRules.HUMAN;"), "the half form counts as transformed");
         // every Zoan form's camera over its right shoulder, turned onto its aim; the Hito Hito no Mi's Gear 5 keeps the first person
         Check.that(view.contains("LucciFx.selfPhase() != com.hexhaki.piece.lucci.LucciForm.HUMAN") && view.contains("UshiFx.selfHybrid()")
-            && !view.contains("gearFive"), "the leopard's and the giraffe's forms third person too; Gear 5 never forced out of the first person");
+            && view.contains("AlloFx.selfPhase() != com.hexhaki.piece.allo.AlloForm.HUMAN") && !view.contains("gearFive"),
+            "the leopard's, the allosaurus's and the giraffe's forms third person too; Gear 5 never forced out of the first person");
         String cam = Files.readString(SRC.resolve("client/dragon/DragonCamera.java"));
         Check.that(cam.contains("public static Vec3 shoulder(Entity entity, Vec3 eye, Vec3 look, double back, boolean front)")
             && cam.contains("double side = type == CameraType.THIRD_PERSON_FRONT ? 0.0 : AIM_SIDE * out;") && !cam.contains("static double aiming("),
             "the dragon always over its shoulder, as it was aiming");
         Check.that(cam.contains("!com.hexhaki.piece.client.FormView.transformed()") && cam.contains("PhoenixFx.filming(self, partial)")
-            && cam.contains("AwakenedFx.filming(self)"), "every form's camera turned onto its aim, never over a cutscene's own shot");
-        for (String form : new String[] {"client/phoenix/PhoenixFx.java", "client/lucci/LucciFx.java", "client/ushi/UshiFx.java"}) {
+            && cam.contains("AwakenedFx.filming(self)") && cam.contains("AlloFx.filming(self)"),
+            "every form's camera turned onto its aim, never over a cutscene's own shot");
+        for (String form : new String[] {"client/phoenix/PhoenixFx.java", "client/lucci/LucciFx.java", "client/ushi/UshiFx.java",
+            "client/allo/AlloFx.java"}) {
             Check.that(Files.readString(SRC.resolve(form)).contains("DragonCamera.shoulder("), form + ": over the right shoulder");
         }
         String uo = Files.readString(SRC.resolve("client/dragon/UoFx.java"));

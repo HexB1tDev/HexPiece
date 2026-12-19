@@ -22,8 +22,8 @@ Usage: python3 tools/readme_gallery.py fruits OUT.jpg [--jar=build/hexpiece-X.ja
        python3 tools/readme_gallery.py ship OUT.png NAME YAW PITCH [--shell=ID]   (a transparent render; build/ first)
 BACKDROP: sea, night, deck, dusk.
 
-The cards as published: fruits; forms (card, dusk, --weights=2.4,1.9,1,1: tools/preview/DragonPreview --bare, PhoenixDump through phoenix, LucciPreview
---bare, giraffe); haki (storms, night: tools/preview/GalleryShots, one Will each, the camera turned 50 degrees round the storm
+The cards as published: fruits; forms (card, dusk, --weights=1.85,1.45,1.6,1.1,1.0: tools/preview/DragonPreview --bare, PhoenixDump through phoenix,
+AlloPreview --bare "beast:v_roar:0.75:45:8:22:5" cropped to its contents, LucciPreview --bare, giraffe); haki (storms, night: tools/preview/GalleryShots, one Will each, the camera turned 50 degrees round the storm
 between them); swords (katanas, then card --uniform on the deck); clothes (tools/grand_fleet_view.py --bare --skin=, card --uniform,
 dusk); pirate_ships and marine_ships (ship at yaw 215, pitch 16, card); food (icons, deck).
 """
@@ -195,15 +195,15 @@ def plain(name):
 
 
 def fruits(out, jar):
-    """Every devil fruit's icon as the inventory draws it (nearest-neighbour, no smoothing), in rows over the sea, each named."""
+    """Every devil fruit's icon as the inventory draws it (nearest-neighbour, no smoothing), in up to three rows over the sea, each named."""
     z = zipfile.ZipFile(jar)
     lang = json.loads(z.read("assets/hexhaki/lang/en_us.json"))
     names = sorted(n for n in z.namelist() if n.startswith("assets/hexhaki/textures/item/")
                    and (n.endswith("_no_mi.png") or n.endswith("nika_fruit.png")) and "/black_soul" not in n)
     base = backdrop("sea", seed=11).convert("RGBA")
-    cols, size = 8, 104
-    rows = (len(names) + cols - 1) // cols
-    gap_x, gap_y = 150, 150
+    cols = max(8, -(-len(names) // 3))  # three rows at most: a fourth would fall behind the title plate
+    gap_x, gap_y = min(150, (W - 80) / cols), 150
+    size = min(104, int(gap_x - 28))
     x0 = (W - (cols - 1) * gap_x) / 2
     y0 = 58
     label = font("SemiBold", 15)
@@ -211,7 +211,8 @@ def fruits(out, jar):
     for i, n in enumerate(names):
         key = n.split("/")[-1][:-4]
         icon = Image.open(io.BytesIO(z.read(n))).convert("RGBA").resize((size, size), Image.NEAREST)
-        cx = x0 + (i % cols) * gap_x
+        in_row = min(cols, len(names) - (i // cols) * cols)  # a short last row is centred
+        cx = x0 + (i % cols + (cols - in_row) / 2) * gap_x
         cy = y0 + (i // cols) * gap_y
         bob = 6 * math.sin(i * 1.7)
         shadowed(base, icon, (cx - size / 2, cy + bob), blur=9, offset=(6, 12), darkness=120)

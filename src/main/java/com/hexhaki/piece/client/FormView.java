@@ -39,6 +39,7 @@ public final class FormView {
     public static boolean transformed() {
         return com.hexhaki.piece.client.dragon.DragonClient.selfOut() || com.hexhaki.piece.client.phoenix.PhoenixFx.selfOut()
             || com.hexhaki.piece.client.lucci.LucciFx.selfPhase() != com.hexhaki.piece.lucci.LucciForm.HUMAN
+            || com.hexhaki.piece.client.allo.AlloFx.selfPhase() != com.hexhaki.piece.allo.AlloForm.HUMAN
             || com.hexhaki.piece.client.ushi.UshiFx.selfHybrid();
     }
 

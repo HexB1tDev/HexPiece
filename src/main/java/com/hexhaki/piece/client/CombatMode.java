@@ -48,13 +48,13 @@ public final class CombatMode {
     /** Ticks a switch into combat mode waits for the server to end Devil Fruit mode before deciding it was refused. */
     private static final int SWITCH_GRACE = 40;
     /**
-     * 3.5.9 (the owner: "HOLDING R will now fully disable all powers and abilities (but fruit passives)"): R held this long (ticks)
-     * turns every power off, or back on; a shorter press is the tap it always was, acted on when R is let go.
+     * 3.5.9: R held this long (ticks) turns every power and ability off (the fruit's passives stay), or back on; a shorter press is the
+     * tap it always was, acted on when R is let go.
      */
     public static final int HOLD = 12;
     /**
-     * 5.5.2: the powers bar shows only once R has been held this long (ticks): a tap to change the preset never flashes it (the owner's
-     * "sometimes a hud appears with nothing on it but a bit of text").
+     * 5.5.2: the powers bar shows only once R has been held this long (ticks): a tap to change the preset never flashes an empty
+     * panel with only a line of text on it.
      */
     public static final int TAP = 4;
     /** 5.5.2: the Gomu fruit's state arriving this soon after joining is a login, not a fruit eaten: its mode stays as it was. */
@@ -101,12 +101,13 @@ public final class CombatMode {
 
     /**
      * One's own player transformed by any fruit (the dragon; the phoenix's half form and its full form; the giraffe hybrid; the leopard's
-     * forms; Gear 5; from the change to the way back): the fruit's mode only, the fighting style locked away.
+     * forms; the allosaurus's; Gear 5; from the change to the way back): the fruit's mode only, the fighting style locked away.
      */
     static boolean zoan() {
         return com.hexhaki.piece.client.dragon.DragonClient.selfOut() || com.hexhaki.piece.client.phoenix.PhoenixFx.selfOut()
             || GearClientState.gearFive || com.hexhaki.piece.client.ushi.UshiFx.selfHybrid()
-            || com.hexhaki.piece.client.lucci.LucciFx.selfPhase() != com.hexhaki.piece.lucci.LucciForm.HUMAN; // any fruit's form: no style
+            || com.hexhaki.piece.client.lucci.LucciFx.selfPhase() != com.hexhaki.piece.lucci.LucciForm.HUMAN
+            || com.hexhaki.piece.client.allo.AlloFx.selfPhase() != com.hexhaki.piece.allo.AlloForm.HUMAN; // any fruit's form: no style
     }
 
     /** 3.5.9: is every power off (the original's bit, server/Powers)? */
@@ -223,7 +224,7 @@ public final class CombatMode {
     }
 
     /**
-     * 5.5.2 (the owner: "j- Armement / Ryou"): J toggles Armament Haki (Ryou comes with it once learnt), in either preset; nothing while a
+     * 5.5.2: J toggles Armament Haki (Ryou comes with it once learnt), in either preset; nothing while a
      * screen is open, as a dragon (no Haki) or with every power off (a reminder instead).
      */
     static void armament(Minecraft minecraft) {
@@ -292,8 +293,8 @@ public final class CombatMode {
         double fill = holding(partial);
         boolean off = powersOff();
         if (fill < 0) {
-            // 3.6.3 (the owner: "when powers are turned off, the hud on the screen is to dissappear until the power is once again
-            // activated"): no badge while off, as no panel and no energy bar: only the fill while R is held toward the switch
+            // 3.6.3: the HUD is gone while the powers are off, until they are on again: no badge, as no panel and no energy bar, only
+            // the fill while R is held toward the switch
             return;
         }
         String key = AbilityHud.name(HakiKeys.ARMAMENT);

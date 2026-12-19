@@ -240,6 +240,10 @@ public final class PiecePatch implements Opcodes {
     static final String[] MERA = {"mera", "Mera Mera no Mi", "Fire", "FF7A1A",
         "A Logia that makes its eater a Fire Human: to become fire and burn whatever touches it, to hurl fists, lances and fireflies of"
             + " flame and to raise a sun over the battlefield. Portgas D. Ace's fruit."};
+    /** 6.6.7: the Ryu Ryu no Mi, Model: Allosaurus, a Rare Zoan, X Drake's (server/AlloKit, client/allo). */
+    static final String[] RYU = {"ryu", "Ryu Ryu no Mi, Model: Allosaurus", "Allosaurus", "B0532C",
+        "A Zoan that lets its eater become an allosaurus or a hybrid of man and allosaurus: jaws that seize and throw, a tail that sweeps"
+            + " the ground clear, a roar that breaks guards and, grown to full size, an ancient beast. X Drake's fruit."};
     /** 3.3.5: the Supa Supa no Mi (the owner: "Supa Supa No Mi (UnCommon)"): a Paramecia, Daz Bones' (Mr. 1). */
     static final String[] SUPA = {"supa", "Supa Supa no Mi", "Blade", "8FB3DA",
         "A Paramecia that turns any part of its eater's body into steel blades: arms, fingers, feet, the whole body, hard enough that no"
@@ -1091,13 +1095,14 @@ public final class PiecePatch implements Opcodes {
         // 5.0.7: the Kiro Kiro, Sube Sube, Bane Bane and Bomu Bomu no Mi (ordinals 13 to 16)
         // 5.0.8: the Shari Shari, Beri Beri and Kuku Kuku no Mi (ordinals 17 to 19)
         // 5.0.9: the Fuku Fuku no Mi; 5.2.8: the Soru Soru no Mi; 6.2.7: the Ushi Ushi no Mi, Model: Giraffe; 6.2.8: the Neko Neko no
-        // Mi, Model: Leopard; 6.5.7: the Mera Mera no Mi, a Logia (each new fruit last: every saved fruit keeps its id)
+        // Mi, Model: Leopard; 6.5.7: the Mera Mera no Mi, a Logia; 6.6.7: the Ryu Ryu no Mi, Model: Allosaurus (each new fruit last:
+        // every saved fruit keeps its id)
         String[][] extra = {UO, HIE, NORO, SUPA, HORO, ITO, MOCHI, TORI, KIRO, SUBE, BANE, BOMU, SHARI, BERI, KUKU, FUKU, SORU, USHI, NEKO,
-            MERA};
+            MERA, RYU};
         String[] names = {"UO", "HIE", "NORO", "SUPA", "HORO", "ITO", "MOCHI", "TORI", "KIRO", "SUBE", "BANE", "BOMU", "SHARI", "BERI",
-            "KUKU", "FUKU", "SORU", "USHI", "NEKO", "MERA"};
+            "KUKU", "FUKU", "SORU", "USHI", "NEKO", "MERA", "RYU"};
         boolean[] logia = {false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
-            false, false, false, true};
+            false, false, false, true, false};
         String type = "L" + FRUIT + ";";
         for (String name : names) {
             node.fields.add(new FieldNode(ACC_PUBLIC | ACC_STATIC | ACC_FINAL | ACC_ENUM, name, type, null, null));

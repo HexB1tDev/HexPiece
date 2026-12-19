@@ -53,15 +53,17 @@ public final class MeraTests {
         Check.done("MeraTests");
     }
 
-    /** A Rare Logia, last of the fruits (every saved fruit keeps its id), with its lore. */
+    /** A Rare Logia, added after the Neko fruit and before the Ryu fruit (every saved fruit keeps its id), with its lore. */
     static void fruit() throws Exception {
-        Check.that(Fruit.MERA.ordinal() == Fruit.values().length - 1, "the Mera fruit last among the fruits");
+        Check.that(Fruit.MERA.ordinal() == Fruit.NEKO.ordinal() + 1 && Fruit.RYU.ordinal() == Fruit.MERA.ordinal() + 1,
+            "the Mera fruit after the Neko fruit, before the Ryu fruit");
         Check.that(FruitRanks.of(Fruit.MERA) == FruitRanks.Rank.RARE, "the Mera fruit is Rare");
         FruitLore.Lore lore = FruitLore.LORE.get("MERA");
         Check.that(lore != null && lore.kind().equals("Logia") && lore.english().equals("Flame-Flame Fruit"), "its lore: a Logia, the Flame-Flame Fruit");
         String patch = Files.readString(Path.of("patch/PiecePatch.java"));
         Check.that(patch.contains("static final String[] MERA = {\"mera\", \"Mera Mera no Mi\", \"Fire\"")
-            && patch.contains("\"NEKO\", \"MERA\"}") && patch.contains("false, false, false, true};"), "added to the original's fruits as a Logia");
+            && patch.contains("\"NEKO\", \"MERA\", ") && patch.contains("false, false, false, true, false};"),
+            "added to the original's fruits as a Logia");
         Check.that(Files.readString(SRC.resolve("HexPiece.java")).contains("Fruit.MERA, com.hexhaki.piece.server.MeraKit::new"), "its kit registered");
     }
 

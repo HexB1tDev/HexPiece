@@ -66,6 +66,11 @@ public final class DragonCamera {
             if (leopard != null) {
                 return leopard;
             }
+            // 6.6.7: the allosaurus's forms seen whole, Extinction Event filmed (client/allo/AlloFx)
+            Vec3 allosaurus = com.hexhaki.piece.client.allo.AlloFx.camera(entity, partial);
+            if (allosaurus != null) {
+                return allosaurus;
+            }
             // 6.2.7: the giraffe hybrid seen whole (client/ushi/UshiFx)
             Vec3 giraffe = com.hexhaki.piece.client.ushi.UshiFx.camera(entity, partial);
             if (giraffe != null) {
@@ -170,7 +175,8 @@ public final class DragonCamera {
             return;
         }
         float partial = (float) event.getPartialTick();
-        if (com.hexhaki.piece.client.phoenix.PhoenixFx.filming(self, partial) || com.hexhaki.piece.client.lucci.AwakenedFx.filming(self)) {
+        if (com.hexhaki.piece.client.phoenix.PhoenixFx.filming(self, partial) || com.hexhaki.piece.client.lucci.AwakenedFx.filming(self)
+            || com.hexhaki.piece.client.allo.AlloFx.filming(self)) {
             return;
         }
         boolean dragon = !DragonClient.ENTRIES.isEmpty() && DragonClient.entry(self) != null;

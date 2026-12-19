@@ -49,12 +49,13 @@ public final class Transformed {
 
     /**
      * Whether {@code player} is in a Zoan form (the dragon, Gear 5, the phoenix's half form and its full form, the giraffe hybrid, the
-     * leopard's forms: from the change to the way back): no fighting style, no mode but the fruit's, while it lasts.
+     * leopard's forms, the allosaurus's: from the change to the way back): no fighting style, no mode but the fruit's, while it lasts.
      */
     public static boolean zoan(ServerPlayer player) {
         return transformed(player) || PhoenixServer.out(player)
             || UshiServer.hybrid(player) // 6.2.7: the giraffe hybrid
-            || LucciServer.out(player); // 6.2.8: the leopard's forms
+            || LucciServer.out(player) // 6.2.8: the leopard's forms
+            || AlloServer.out(player); // 6.6.7: the allosaurus's forms
     }
 
     /**

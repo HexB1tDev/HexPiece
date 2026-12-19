@@ -794,6 +794,7 @@ public final class BossTests {
         {"server/NikaPistol.java", "LIVE.add(new Pin(", "pinned by Dawn Pistol"},
         {"server/MochiMoves.java", "static void stick(", "stuck in mochi"},
         {"server/LucciMoves.java", "static boolean seize(", "seized by the leopard (Predatory Pounce, Apex Hunt, Apex Rokuogan)"},
+        {"server/AlloMoves.java", "static boolean seize(", "seized in the allosaurus's jaws (Predator's Grasp, the Ancient Beast's Crushing Jaws)"},
         {"server/MochiMoves.java", "static void launch(", "juggled by the Lotus"},
         {"server/MochiMoves.java", "LIVE.add(new Yank(", "lassoed in"},
         {"server/PhoenixMoves.java", "static boolean carry(", "dragged by Blue Flames"},

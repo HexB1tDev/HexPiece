@@ -516,7 +516,8 @@ public final class BattleTests {
                     f.getFileName() + ": no Armament bonus of a move's own outside PvpDamage.ownHaki");
             }
         }
-        for (String f : new String[] {"server/LucciMoves.java", "server/UshiMoves.java", "server/SwordServer.java"}) {
+        for (String f : new String[] {"server/LucciMoves.java", "server/UshiMoves.java", "server/SwordServer.java",
+            "server/AlloMoves.java"}) {
             Check.that(Files.readString(Path.of(SRC + f)).contains("PvpDamage.ownHaki("), f + ": its Haki bonus counted once in PvP");
         }
     }
