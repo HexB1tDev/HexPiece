@@ -11,6 +11,9 @@
 round fruit swirled all over, a dark outline, a curled stem and a leaf): pale ice blue going white where the light falls, its swirls
 white, faceted glints of frost in the shade, a frosted grey-blue stem and a pale leaf. Pillow.
 
+Since 6.7.5 the fruit's icon is HexB1tDev's own 64 x 64 icon (input/fruit_icons, yeti_no_mi.png): this tool drew the first one and is kept
+for reference only; running it would overwrite HexB1tDev's icon.
+
 Usage: python3 tools/hie_icon.py src/main/resources/assets/hexhaki/textures/item/hie_hie_no_mi.png [preview.png]
 """
 import math

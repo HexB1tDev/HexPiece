@@ -70,7 +70,7 @@ public final class AlloTests {
         Check.that(lang.contains("\"item.hexhaki.ryu_ryu_no_mi\": \"" + lore.colour() + "§l"), "its name in its colour, bold");
         Check.that(Files.readString(RES.resolve("models/item/ryu_ryu_no_mi.json")).contains("hexhaki:item/ryu_ryu_no_mi"), "its item model");
         java.awt.image.BufferedImage icon = javax.imageio.ImageIO.read(RES.resolve("textures/item/ryu_ryu_no_mi.png").toFile());
-        Check.that(icon != null && icon.getWidth() == 32 && icon.getHeight() == 32, "its icon, 32 x 32 (tools/ryu_icon.py)");
+        Check.that(icon != null && icon.getWidth() == 64 && icon.getHeight() == 64, "its icon, HexB1tDev's own 64 x 64 (input/fruit_icons)");
     }
 
     /** Z, the passive, the bites and the four moves of each form on X, C, V and B, the Ancient Beast on Z held, the ultimate on M. */

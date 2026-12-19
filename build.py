@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.7.4"
+VERSION = "6.7.5"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -215,7 +215,8 @@ NEW_PREFIXES = (
     # input/neko_v5/HexPiece-Leopard-v71.zip since 6.6.6), its item and its icon (input/neko_v2's Logo/neko_neko_no_mi_leopard_64x64.png)
     "assets/hexhaki/lucci/", "assets/hexhaki/textures/piece/lucci/",
     # 6.6.7: the Ryu Ryu no Mi, Model: Allosaurus (X Drake's): its forms, their paths and atlas (tools/allo_bake.py, from HexB1tDev's
-    # input/ryu/HexPiece-Allosaurus-v31.zip), its item and its icon (tools/ryu_icon.py)
+    # input/ryu/HexPiece-Allosaurus-v31.zip), its item and its icon (6.7.5: HexB1tDev's own 64 x 64 icon, input/fruit_icons's
+    # allosaurus_no_mi.png; tools/ryu_icon.py drew the first)
     "assets/hexhaki/allo/", "assets/hexhaki/textures/piece/allo/",
     "assets/hexhaki/models/item/ryu_ryu_no_mi.json", "assets/hexhaki/textures/item/ryu_ryu_no_mi.png",
     "assets/hexhaki/models/item/neko_neko_no_mi.json", "assets/hexhaki/textures/item/neko_neko_no_mi.png",
@@ -244,7 +245,8 @@ NEW_PREFIXES = (
     "assets/hexhaki/textures/gui/clash_font_OFL.txt",
     "assets/hexhaki/models/item/uo_uo_no_mi.json",
     "assets/hexhaki/textures/item/uo_uo_no_mi.png",
-    # 3.1.9: the Hie Hie no Mi's item (PiecePatch.uoFruit adds it to the original's fruits)
+    # 3.1.9: the Hie Hie no Mi's item (PiecePatch.uoFruit adds it to the original's fruits); 6.7.5: its icon HexB1tDev's own 64 x 64
+    # icon (input/fruit_icons's yeti_no_mi.png; tools/hie_icon.py drew the first)
     "assets/hexhaki/models/item/hie_hie_no_mi.json",
     "assets/hexhaki/textures/item/hie_hie_no_mi.png",
     # 3.3.4: the Noro Noro no Mi's item

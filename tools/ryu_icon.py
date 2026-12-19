@@ -11,6 +11,9 @@
 tools/ito_icon.py draw them: a shaded fruit, a dark outline): a round fruit in the allosaurus's own teal, its skin swirled all over in deep
 green, a short dark stem and a curved leaf hooked like a claw. Pillow.
 
+Since 6.7.5 the fruit's icon is HexB1tDev's own 64 x 64 icon (input/fruit_icons, allosaurus_no_mi.png): this tool drew the first one and is kept
+for reference only; running it would overwrite HexB1tDev's icon.
+
 Usage: python3 tools/ryu_icon.py src/main/resources/assets/hexhaki/textures/item/ryu_ryu_no_mi.png [preview.png]
 """
 import math
