@@ -33,7 +33,7 @@ public final class LightClone {
 
     /** The light the skin is washed in (white going gold), and the two shells of gold round every box (px out, opacity). */
     public static final int WASH = 0xFFF4D2;
-    static final double[][] SHELLS = {{0.06, 0.45}, {0.9, 0.34}, {2.4, 0.12}};
+    static final double[][] SHELLS = {{0.06, 0.13}, {0.7, 0.09}, {1.7, 0.04}};
     /** The shells' light: white-hot just over the skin (its colours show through it, lit up: it is light), then gold. */
     static final int[] SHELL = {0xFFFDF0, 0xFFD860, 0xFFD860};
 
@@ -69,7 +69,7 @@ public final class LightClone {
         }
         double[] heart = new double[3];
         place.put(StyleRig.torso(pose, 0.0, 4.0, 0.0), heart);
-        LightArt.glowLocal(glow, heart[0], heart[1], heart[2], 0.9 + 0.1 * Math.sin(shimmer), 0xFFE070, 0.4 * alpha);
+        LightArt.glowLocal(glow, heart[0], heart[1], heart[2], 0.9 + 0.1 * Math.sin(shimmer), 0xFFE070, 0.18 * alpha);
         if (sword) {
             sword(glow, pose, place, alpha, shimmer);
         }
@@ -185,7 +185,7 @@ public final class LightClone {
             }
             glow.quad(out, faded);
         };
-        LightArt.blade(frame, length, width, 0.5 + 0.5 * Math.sin(shimmer));
+        com.hexhaki.piece.pika.SolarArt.blade(frame, length, width, 0.5 + 0.5 * Math.sin(shimmer));
     }
 
     static double[] unit(double x, double y, double z) {

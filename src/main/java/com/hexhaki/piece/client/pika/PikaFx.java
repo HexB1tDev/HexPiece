@@ -16,6 +16,8 @@ import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.pika.LightArt;
+import com.hexhaki.piece.pika.SolarArt;
+import com.hexhaki.piece.client.radiance.PrismPass;
 import com.hexhaki.piece.server.PikaMoves;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -117,6 +119,7 @@ public final class PikaFx {
     public static void accept(S2CUoFx m) {
         Vec3 at = new Vec3(m.x(), m.y(), m.z());
         Vec3 a = new Vec3(m.ax(), m.ay(), m.az());
+        SolarPhoton.event(m, at, a, clock);
         switch (m.kind()) {
             case PikaMoves.LASER -> LINES.add(new Line(at, a, m.size(), clock, PikaMoves.LASER, m.user()));
             case PikaMoves.BEAM -> {
@@ -166,8 +169,7 @@ public final class PikaFx {
                 // 2.9.6: sent as the kick lands (he came as light, a dash): the kicked one's trail and the blow's flash
                 if (m.id() >= 0) {
                     KICKED.add(new Kicked(m.id(), clock));
-                    SPOTS.add(new Spot(a.m_82520_(0, 1.0, 0), new Vec3(m.bx(), m.by(), m.bz()), 2.5 + 2.0 * m.size(), 8, clock + 1,
-                        PikaMoves.KICK));
+                    // The KICK packet already supplies the contact point. LIGHT_KICK tracks only the launch.
                 }
             }
             case PikaMoves.CLONE -> CLONES.add(new Clone(at, a, m.id(), m.ticks(), clock, m.user()));
@@ -281,7 +283,7 @@ public final class PikaFx {
         }
         LINES.removeIf(l -> clock - l.born > (l.kind == PikaMoves.BEAM ? LightArt.BEAM_LIFE : LightArt.PATH_LIFE) + 2);
         SPOTS.removeIf(s -> clock - s.born > (s.kind == PikaMoves.BURST ? LightArt.burstLife(s.size) : s.kind == PikaMoves.REFLECT
-            || s.kind == PikaMoves.LIGHT_ON || s.kind == PikaMoves.LIGHT_OFF ? LightArt.REFLECT_LIFE : 9) + 1);
+            || s.kind == PikaMoves.LIGHT_ON || s.kind == PikaMoves.LIGHT_OFF ? LightArt.REFLECT_LIFE : (s.kind == PikaMoves.KICK && s.step == 8 ? 15 : 9)) + 1);
         LIGHTS.entrySet().removeIf(e -> e.getValue()[1] < clock);
         LUNGES.entrySet().removeIf(e -> e.getValue() < clock);
         CUTS.removeIf(c -> clock - c.born > LightArt.SLASH_LIFE + 1);
@@ -295,7 +297,8 @@ public final class PikaFx {
                 it.remove();
                 // 3.0.4: X's lag removed: a slug landing is a small flash of light and its star (LightArt.impact:
                 // some 80 quads for 7 ticks), no longer a whole explosion (some 1,500 quads for 28 ticks, a dozen of them at once)
-                SPOTS.add(new Spot(b.to.m_82520_(0, 0.3, 0), Vec3.f_82478_, b.size * 2.6, 0, clock, PikaMoves.DODGE));
+                SPOTS.add(new Spot(b.to.m_82520_(0, 0.3, 0), Vec3.f_82478_, b.size * 2.6, 0, clock, PikaMoves.BEAD));
+                SolarPhoton.cue("bead", b.to, 0.84, clock);
                 if (RANDOM.nextInt(3) == 0) {
                     motes(b.to, 2, 0.3);
                 }
@@ -381,7 +384,7 @@ public final class PikaFx {
         }
         double age = clock - since + partial;
         double[] v = LightArt.firstPersonFingertip(0.1);
-        LightArt.charge(sink, v[0], v[1], v[2], age, Math.min(1.0, age / 40.0), id);
+        SolarArt.charge(sink, v[0], v[1], v[2], age, Math.min(1.0, age / 40.0), id);
     }
 
     static boolean self(int id) {
@@ -647,6 +650,7 @@ public final class PikaFx {
         RenderType type = RenderType.m_269166_();
         SINK.matrix = pose.m_85850_().m_252922_();
         FireMesh.quality = Math.max(0.35, PieceFx.density());
+        PrismPass.begin(FireMesh.quality);
         SKIN.buffers = buffers;
         com.hexhaki.piece.client.render.Bulk.read(pose.m_85850_(), SKIN.m, SKIN.n);
         Vec3 cam = event.getCamera().m_90583_();
@@ -674,6 +678,7 @@ public final class PikaFx {
             buffers.m_109912_(type);
         }
         SINK.buffer = null;
+        PrismPass.finish(buffers, pose);
     }
 
     /** 2.9.0: quads kept aside (a clone's light, drawn before the light's type is open) and written later in the order they came. */
@@ -801,11 +806,11 @@ public final class PikaFx {
                 l = new Line(from, l.to, l.width, l.born, l.kind, l.user);
             }
             switch (l.kind) {
-                case PikaMoves.LASER -> LightArt.laser(SINK, l.from.f_82479_ - cx, l.from.f_82480_ - cy, l.from.f_82481_ - cz, l.to.f_82479_ - cx,
+                case PikaMoves.LASER -> SolarArt.laser(SINK, l.from.f_82479_ - cx, l.from.f_82480_ - cy, l.from.f_82481_ - cz, l.to.f_82479_ - cx,
                     l.to.f_82480_ - cy, l.to.f_82481_ - cz, l.width, age, (int) l.born);
-                case PikaMoves.BEAM -> LightArt.beam(SINK, l.from.f_82479_ - cx, l.from.f_82480_ - cy, l.from.f_82481_ - cz, l.to.f_82479_ - cx,
+                case PikaMoves.BEAM -> SolarArt.beam(SINK, l.from.f_82479_ - cx, l.from.f_82480_ - cy, l.from.f_82481_ - cz, l.to.f_82479_ - cx,
                     l.to.f_82480_ - cy, l.to.f_82481_ - cz, l.width, age, (int) l.born);
-                default -> LightArt.path(SINK, l.from.f_82479_ - cx, l.from.f_82480_ - cy + 1.0, l.from.f_82481_ - cz, l.to.f_82479_ - cx,
+                default -> SolarArt.path(SINK, l.from.f_82479_ - cx, l.from.f_82480_ - cy + 1.0, l.from.f_82481_ - cz, l.to.f_82479_ - cx,
                     l.to.f_82480_ - cy + 1.0, l.to.f_82481_ - cz, age, (int) l.born);
             }
         }
@@ -818,10 +823,11 @@ public final class PikaFx {
             double y = s.at.f_82480_ - cy;
             double z = s.at.f_82481_ - cz;
             switch (s.kind) {
-                case PikaMoves.BURST -> LightArt.burst(SINK, x, y, z, s.size, age, (int) s.born);
-                case PikaMoves.DODGE -> LightArt.impact(SINK, x, y, z, s.size, age, (int) s.born);
-                case PikaMoves.REFLECT -> LightArt.reflect(SINK, x, y, z, s.dir.f_82479_, s.dir.f_82480_, s.dir.f_82481_, s.size, age, (int) s.born);
-                case PikaMoves.LIGHT_ON, PikaMoves.LIGHT_OFF -> LightArt.flare(SINK, x, y, z, s.size, age, (int) s.born);
+                case PikaMoves.BURST -> SolarArt.burst(SINK, x, y, z, s.size, age, (int) s.born);
+                case PikaMoves.DODGE -> SolarArt.dodge(SINK, x, y, z, s.size, age, (int) s.born);
+                case PikaMoves.BEAD -> SolarArt.beadHit(SINK, x, y, z, s.size, age, (int) s.born);
+                case PikaMoves.REFLECT -> SolarArt.reflect(SINK, x, y, z, s.dir.f_82479_, s.dir.f_82480_, s.dir.f_82481_, s.size, age, (int) s.born);
+                case PikaMoves.LIGHT_ON, PikaMoves.LIGHT_OFF -> SolarArt.flare(SINK, x, y, z, s.size, age, (int) s.born);
                 default -> kick(s, x, y, z, age);
             }
         }
@@ -832,14 +838,14 @@ public final class PikaFx {
                 continue;
             }
             Vec3 v = b.to.m_82546_(b.from).m_82490_(1.0 / b.flight);
-            LightArt.bullet(SINK, p.f_82479_ - cx, p.f_82480_ - cy, p.f_82481_ - cz, v.f_82479_, v.f_82480_, v.f_82481_, b.size, clock - b.born + partial,
+            SolarArt.bullet(SINK, p.f_82479_ - cx, p.f_82480_ - cy, p.f_82481_ - cz, v.f_82479_, v.f_82480_, v.f_82481_, b.size, clock - b.born + partial,
                 b.seed);
         }
         for (Cut c : CUTS) {
             if (far(c.at, cam)) {
                 continue;
             }
-            LightArt.slash(SINK, c.at.f_82479_ - cx, c.at.f_82480_ - cy, c.at.f_82481_ - cz, c.axis.f_82479_, c.axis.f_82480_, c.axis.f_82481_, c.radius,
+            SolarArt.slash(SINK, c.at.f_82479_ - cx, c.at.f_82480_ - cy, c.at.f_82481_ - cz, c.axis.f_82479_, c.axis.f_82480_, c.axis.f_82481_, c.radius,
                 c.start, c.sweep, clock - c.born + partial);
         }
         for (Wave w : WAVES) {
@@ -852,7 +858,7 @@ public final class PikaFx {
             flat = flat.m_82556_() < 1.0E-6 ? new Vec3(0, 0, 1) : flat.m_82541_();
             double fade = 1.0 - age / w.life;
             // 3.0.6: a level crescent flying on (LightArt.wave), no longer an arch
-            LightArt.wave(SINK, p.f_82479_ - cx, p.f_82480_ - cy, p.f_82481_ - cz, flat.f_82479_, flat.f_82481_, w.width, fade);
+            SolarArt.wave(SINK, p.f_82479_ - cx, p.f_82480_ - cy, p.f_82481_ - cz, flat.f_82479_, flat.f_82481_, w.width, fade);
         }
         for (Kicked k : KICKED) {
             if (k.count < 2) {
@@ -864,8 +870,15 @@ public final class PikaFx {
                 pts[i * 3 + 1] = k.trail[i * 3 + 1] - cy;
                 pts[i * 3 + 2] = k.trail[i * 3 + 2] - cz;
             }
-            double fade = Math.max(0.0, 1.0 - (clock - k.born) / 26.0);
-            LightArt.trail(SINK, pts, k.count, 0.9, fade);
+            Entity launched = level.m_6815_(k.id);
+            if (launched != null) {
+                Vec3 now = launched.m_20318_(partial);
+                pts[0] = now.f_82479_ - cx;
+                pts[1] = now.f_82480_ + launched.m_20206_() * 0.5 - cy;
+                pts[2] = now.f_82481_ - cz;
+            }
+            double fade = Math.max(0.0, 1.0 - (clock - k.born + partial) / 26.0);
+            SolarArt.trail(SINK, pts, k.count, 0.9, fade);
         }
         for (Map.Entry<Integer, Trail> e : TRAILS.entrySet()) {
             Trail t = e.getValue();
@@ -889,11 +902,11 @@ public final class PikaFx {
             if (inside) {
                 // nothing of one's own trail
             } else if (streaming) {
-                LightArt.ribbon(SINK, pts, t.count, 0.8, 1.0);
+                SolarArt.ribbon(SINK, pts, t.count, 0.8, 1.0);
             } else if (LUNGES.containsKey(e.getKey())) {
-                LightArt.trail(SINK, pts, t.count, 0.6, 1.0); // 2.9.7: the lunge's trail of light
+                SolarArt.trail(SINK, pts, t.count, 0.6, 1.0); // 2.9.7: the lunge's trail of light
             } else {
-                LightArt.trail(SINK, pts, t.count, 0.35, 0.7);
+                SolarArt.trail(SINK, pts, t.count, 0.35, 0.7);
             }
             if (streaming && inside && LIGHTS.containsKey(player.m_19879_())) {
                 // 2.9.6: one's own body as light, seen from inside it: light rushing past round the view
@@ -901,7 +914,7 @@ public final class PikaFx {
                     : new Vec3(pts[0] - pts[3], pts[1] - pts[4], pts[2] - pts[5]);
                 if (way.m_82556_() > 1.0E-6) {
                     way = way.m_82541_();
-                    LightArt.rush(SINK, way.f_82479_, way.f_82480_, way.f_82481_, clock + partial, e.getKey());
+                    SolarArt.rush(SINK, way.f_82479_, way.f_82480_, way.f_82481_, clock + partial, e.getKey());
                 }
             }
             if (streaming && !inside) {
@@ -916,7 +929,7 @@ public final class PikaFx {
                     wz = 0;
                     wl = 1;
                 }
-                LightArt.head(SINK, pts[0], pts[1], pts[2], wx / wl, wy / wl, wz / wl, clock + partial, e.getKey());
+                SolarArt.head(SINK, pts[0], pts[1], pts[2], wx / wl, wy / wl, wz / wl, clock + partial, e.getKey());
             }
         }
         for (Map.Entry<Integer, Long> e : CHARGES.entrySet()) {
@@ -924,7 +937,7 @@ public final class PikaFx {
             if (level.m_6815_(e.getKey()) instanceof Player player && !firstPerson(e.getKey())) {
                 Vec3 tip = fingertip(player, partial);
                 double age = clock - e.getValue() + partial;
-                LightArt.charge(SINK, tip.f_82479_ - cx, tip.f_82480_ - cy, tip.f_82481_ - cz, age, Math.min(1.0, age / 40.0), e.getKey());
+                SolarArt.charge(SINK, tip.f_82479_ - cx, tip.f_82480_ - cy, tip.f_82481_ - cz, age, Math.min(1.0, age / 40.0), e.getKey());
             }
         }
         for (Map.Entry<Integer, Long> e : KICK_CHARGES.entrySet()) {
@@ -932,11 +945,7 @@ public final class PikaFx {
                 Vec3 foot = foot(player, partial);
                 double age = clock - e.getValue() + partial;
                 double c = Math.min(1.0, age / 40.0);
-                LightArt.glow(SINK, foot.f_82479_ - cx, foot.f_82480_ - cy, foot.f_82481_ - cz, 0.8 + 1.4 * c, 0xFFE070, 0.6);
-                LightArt.light(SINK, foot.f_82479_ - cx, foot.f_82480_ - cy, foot.f_82481_ - cz, 0.15 + 0.2 * c, 0, 1, 0, 0.0, 1.0, 1.0, age,
-                    e.getKey());
-                FireMesh.ring(SINK, foot.f_82479_ - cx, foot.f_82480_ - cy - 0.3, foot.f_82481_ - cz, 0, 1, 0, 0.5 + 0.9 * c + 0.1 * Math.sin(age),
-                    0.12, 0.05, 0xFFF0A0, 0.7);
+                SolarArt.ankle(SINK, foot.f_82479_ - cx, foot.f_82480_ - cy, foot.f_82481_ - cz, age, c, e.getKey());
             }
         }
         for (Map.Entry<Integer, Long> e : VOLLEYS.entrySet()) {
@@ -945,7 +954,7 @@ public final class PikaFx {
                 double age = clock - e.getValue() + partial;
                 for (int side = -1; side <= 1; side += 2) {
                     Vec3 h = palm(player, partial, side);
-                    LightArt.palm(SINK, h.f_82479_ - cx, h.f_82480_ - cy, h.f_82481_ - cz, age, e.getKey() * 2 + side);
+                    SolarArt.palm(SINK, h.f_82479_ - cx, h.f_82480_ - cy, h.f_82481_ - cz, age, e.getKey() * 2 + side);
                 }
             }
         }
@@ -953,7 +962,7 @@ public final class PikaFx {
             if (level.m_6815_(e.getKey()) instanceof Player player) {
                 Vec3 h = hands(player, partial);
                 Vec3 look = player.m_20252_(partial);
-                LightArt.mirror(SINK, h.f_82479_ - cx, h.f_82480_ - cy, h.f_82481_ - cz, look.f_82479_, look.f_82480_, look.f_82481_,
+                SolarArt.mirror(SINK, h.f_82479_ - cx, h.f_82480_ - cy, h.f_82481_ - cz, look.f_82479_, look.f_82480_, look.f_82481_,
                     clock - e.getValue() + partial, e.getKey());
             }
         }
@@ -973,10 +982,14 @@ public final class PikaFx {
         double az = step == 1 || step == 4 || step == 7 ? -Math.sin(yaw) : -0.15 * Math.sin(yaw);
         double radius = step >= 6 ? 2.2 : 1.5;
         if (step != 8 && step != 9) {
-            LightArt.slash(SINK, x - d.f_82479_ * 0.9, y, z - d.f_82481_ * 0.9, ax, ay, az, radius, yaw - 1.4, 2.8, age);
+            SolarArt.slash(SINK, x - d.f_82479_ * 0.9, y, z - d.f_82481_ * 0.9, ax, ay, az, radius, yaw - 1.4, 2.8, age);
         }
         if (s.size > 0) {
-            LightArt.impact(SINK, x, y, z, s.size >= 2 ? 3.2 : step == 9 ? 2.0 : 1.6 + (step == 8 ? s.size : 0.0), age, (int) s.born + step);
+            if (step == 8) {
+                SolarArt.kick(SINK, x, y, z, d.f_82479_, d.f_82480_, d.f_82481_, 3.2, age, (int) s.born + step);
+            } else {
+                SolarArt.impact(SINK, x, y, z, s.size >= 2 ? 3.2 : step == 9 ? 2.0 : 1.6, age, (int) s.born + step);
+            }
         }
     }
 
@@ -1002,7 +1015,7 @@ public final class PikaFx {
             Vec3 p = from.m_82549_(rise.m_82520_(0, 1.0, 0).m_82546_(from).m_82490_(t));
             if (!far(p, cam)) {
                 Vec3 v = rise.m_82546_(from);
-                LightArt.bullet(CLONE_LIGHT, p.f_82479_ - cam.f_82479_, p.f_82480_ - cam.f_82480_, p.f_82481_ - cam.f_82481_, v.f_82479_ * 0.3, v.f_82480_ * 0.3,
+                SolarArt.bullet(CLONE_LIGHT, p.f_82479_ - cam.f_82479_, p.f_82480_ - cam.f_82480_, p.f_82481_ - cam.f_82481_, v.f_82479_ * 0.3, v.f_82480_ * 0.3,
                     v.f_82481_ * 0.3, 0.6, age, c.index);
             }
             return;
@@ -1033,6 +1046,8 @@ public final class PikaFx {
                 }
                 float[][] pose = com.hexhaki.piece.client.npc.StylePoser.sample("pika_lunge", 9.0F);
                 double alpha = Math.min(1.0, (age - 4.0) / 1.5) * (ghost == 0 ? 1.0 : ghost == 1 ? 0.35 : 0.15);
+                if (ghost == 0) SolarArt.echo(CLONE_LIGHT, feet.f_82479_-cam.f_82479_, feet.f_82480_+1-cam.f_82480_,
+                    feet.f_82481_-cam.f_82481_, age, c.index);
                 com.hexhaki.piece.pika.LightClone.body(SKIN, CLONE_LIGHT, pose, place(feet, cam, yaw), alpha, ghost == 0, shimmer);
             }
             return;
@@ -1040,6 +1055,8 @@ public final class PikaFx {
         if (far(stand, cam)) {
             return;
         }
+        SolarArt.echo(CLONE_LIGHT, stand.f_82479_-cam.f_82479_, stand.f_82480_+1-cam.f_82480_,
+            stand.f_82481_-cam.f_82481_, age, c.index);
         double alpha = 1.0;
         float[][] pose;
         if (age < 22.0) {
@@ -1050,14 +1067,13 @@ public final class PikaFx {
                 // the cut's arc round the clone's side axis (square to where it faces), as 2.7.8 swept it
                 double fl = Math.max(1.0E-6, Math.sqrt(face.f_82479_ * face.f_82479_ + face.f_82481_ * face.f_82481_));
                 double turn = Math.atan2(face.f_82479_, face.f_82481_);
-                LightArt.slash(CLONE_LIGHT, stand.f_82479_ - cam.f_82479_, stand.f_82480_ + 1.0 - cam.f_82480_, stand.f_82481_ - cam.f_82481_,
+                SolarArt.slash(CLONE_LIGHT, stand.f_82479_ - cam.f_82479_, stand.f_82480_ + 1.0 - cam.f_82480_, stand.f_82481_ - cam.f_82481_,
                     face.f_82481_ / fl, 0.0, -face.f_82479_ / fl, 1.8, turn - 1.3, 2.6, u);
             }
         } else {
             pose = com.hexhaki.piece.client.npc.StylePoser.sample("pika_sword_2", 8.0F);
             alpha = Math.max(0.0, 1.0 - (age - 22.0) / 4.0);
-            LightArt.burst(CLONE_LIGHT, stand.f_82479_ - cam.f_82479_, stand.f_82480_ + 1.0 - cam.f_82480_, stand.f_82481_ - cam.f_82481_, 1.6, age - 22.0,
-                c.index * 7 + (int) c.born);
+
         }
         com.hexhaki.piece.pika.LightClone.body(SKIN, CLONE_LIGHT, pose, place(stand, cam, yaw), alpha, true, shimmer);
     }
@@ -1079,7 +1095,7 @@ public final class PikaFx {
 
     static void mote(Vec3 at, Vec3 v, int life) {
         if (PieceFx.near(at, 64.0)) {
-            PieceFx.at(PieceFx.MOTE, true, life, at).velocity(v).colors(0xFFFFF4C0, 0x00FFC830).size(0.16, 0.03).drag(0.9).fall(-0.004)
+            PieceFx.at(SolarPhoton.GRAIN, true, life, at).velocity(v).colors(0xFFFFF4C0, 0x00FFC830).size(0.16, 0.03).drag(0.9).fall(-0.004)
                 .bloom(life).spawn();
         }
     }

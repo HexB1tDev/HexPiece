@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.7.7"
+VERSION = "6.7.8"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -608,6 +608,10 @@ EXPECTED_SUNA_SHA256 = "76939d57cfd91f36e5317d754f939a790d7c8d9d3fb3e8552045bffe
 # scrap rig packed by tools/jiki_bake.py (jiki_assets()), pinned to the pack inspected
 JIKI_PACK = ROOT / "input" / "jiki_v2" / "HexPiece-Jiki-Jiki-no-Mi.zip"
 EXPECTED_JIKI_SHA256 = "0ee684694767c297866d5944ddbadca055fb87d12c6a037fc3a541e6779d111c"
+# HexB1tDev's Light rework (input/pika_v2, kept unaltered) for the Pika Pika no Mi: its Photon effects and particle textures packed by
+# tools/pika_bake.py (pika_assets()), pinned to the pack inspected; its glow atlas is the Jiki pack's, checked identical
+PIKA_PACK = ROOT / "input" / "pika_v2" / "HexPiece-Pika-Light-Rework.zip"
+EXPECTED_PIKA_SHA256 = "bcd9b95dcc57f68bb3863cfa0f8854cc0b0f0bf90bf3166f9ffebdb87a93bc9d"
 # HexB1tDev's Marco phoenix (input/marco_v3, kept unaltered) for the Tori Tori no Mi, Model: Phoenix: its GeckoLib model, clips, texture and
 # full-bright mask packed as they came under assets/hexpiece/ by tools/phoenix_pack.py (phoenix_assets()), pinned to the pack inspected
 MARCO_PACK = ROOT / "input" / "marco_v3" / "Marco-HexPiece.zip"
@@ -857,6 +861,20 @@ def jiki_assets():
     sys.path.insert(0, str(ROOT / "tools"))
     import jiki_bake
     return jiki_bake.assets()
+
+
+def pika_assets():
+    """6.7.8: {jar entry: bytes} for the Pika Pika no Mi's visual rework (tools/pika_bake.py), the pack checked against its pinned
+    hash; the glow atlas both packs carry must be the same file, the one copy coming from the Jiki pack."""
+    actual = hashlib.sha256(PIKA_PACK.read_bytes()).hexdigest()
+    if actual != EXPECTED_PIKA_SHA256:
+        raise RuntimeError(f"{PIKA_PACK.name} differs from the one inspected: {actual}")
+    sys.path.insert(0, str(ROOT / "tools"))
+    import jiki_bake
+    import pika_bake
+    if pika_bake.shared() != jiki_bake.assets()[pika_bake.SHARED]:
+        raise RuntimeError("The Light and Jiki packs carry different glow atlases")
+    return pika_bake.assets()
 
 
 def beast_assets():
@@ -1661,6 +1679,10 @@ def assemble():
     for name, data in jiki_assets().items():
         if name in entries:
             raise RuntimeError(f"A Jiki Jiki no Mi asset would overwrite an entry: {name}")
+        entries[name] = data
+    for name, data in pika_assets().items():
+        if name in entries:
+            raise RuntimeError(f"A Pika Pika no Mi asset would overwrite an entry: {name}")
         entries[name] = data
     for name, data in boss_assets().items():
         if name in entries:

@@ -99,7 +99,7 @@ final class PikaClient implements ClientKit {
         PikaFx.Writer writer = new PikaFx.Writer();
         writer.buffer = buffers.m_6299_(RenderType.m_269166_());
         writer.matrix = pose.m_85850_().m_252922_();
-        LightArt.blade(writer, BLADE_LENGTH, BLADE_WIDTH, 0.5 + 0.5 * Math.sin(shimmer));
+        com.hexhaki.piece.pika.SolarArt.blade(writer, BLADE_LENGTH, BLADE_WIDTH, 0.5 + 0.5 * Math.sin(shimmer));
         if (buffers instanceof MultiBufferSource.BufferSource source) {
             source.m_109912_(RenderType.m_269166_());
         }
