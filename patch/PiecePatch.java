@@ -249,7 +249,11 @@ public final class PiecePatch implements Opcodes {
     static final String[] SUNA = {"suna", "Suna Suna no Mi", "Sand", "D6AB68",
         "A Logia that makes its eater a Sand Human: to become sand, draw the moisture out of the living and the land, carve fissures"
             + " through the ground and raise a storm of sand. Water makes the body solid again. Sir Crocodile's fruit."};
-    /** 3.3.5: the Supa Supa no Mi (the owner: "Supa Supa No Mi (UnCommon)"): a Paramecia, Daz Bones' (Mr. 1). */
+    /** 6.7.7: the Jiki Jiki no Mi, a Legendary Paramecia, Eustass Kid's (server/JikiKit, client/jiki). */
+    static final String[] JIKI = {"jiki", "Jiki Jiki no Mi", "Magnet", "B261FF",
+        "A Paramecia that grants its eater magnetism: to send bullets back at their shooters, push away anyone who brings metal close,"
+            + " build an arm of scrap that fires saws and its own fist, and forge a cannon that fires a purple beam. Eustass Kid's fruit."};
+    /** 3.3.5: the Supa Supa no Mi, an Uncommon Paramecia, Daz Bones' (Mr. 1). */
     static final String[] SUPA = {"supa", "Supa Supa no Mi", "Blade", "8FB3DA",
         "A Paramecia that turns any part of its eater's body into steel blades: arms, fingers, feet, the whole body, hard enough that no"
             + " plain blade can cut it. Daz Bones' fruit."};
@@ -609,6 +613,9 @@ public final class PiecePatch implements Opcodes {
             }
         }
         entries.put(MOD + ".class", transform(entries.get(MOD + ".class"), PiecePatch::bootstrap));
+        // 6.7.7: the Jiki Scrap Arm strikes bare metal, so HakiData.flag reads Armament as off inside one of its hits (jiki/BareMetal)
+        String hakiData = "com/hexhaki/data/HakiData.class";
+        entries.put(hakiData, transform(entries.get(hakiData), PiecePatch::bareMetal));
         entries.put(VFX + ".class", transform(entries.get(VFX + ".class"), PiecePatch::lightningPainters));
         // 2.3.4: every skin the original's GearJacketSkin.resolve hands back goes through HakiSkin.resolve (Armament blackens the
         // hands in the skin itself, as Gear 5 whitens it)
@@ -768,6 +775,36 @@ public final class PiecePatch implements Opcodes {
             }
         }
         System.out.println("Patched " + input.getFileName() + " -> " + output.getFileName() + " (" + version + ")");
+    }
+
+    /**
+     * 6.7.7: every return of the static {@code HakiData.flag(Player, String)} passes through {@code BareMetal.flag(result, player, key)},
+     * which reports {@code armamentOn} as off for the one player whose Scrap Arm hit is running on this thread. Nothing is written to the
+     * player's data: Armament stays on, saved and synced as it was.
+     */
+    static void bareMetal(ClassNode node) {
+        int count = 0;
+        for (MethodNode m : node.methods) {
+            if (!m.name.equals("flag") || (m.access & ACC_STATIC) == 0
+                    || !m.desc.equals("(Lnet/minecraft/world/entity/player/Player;Ljava/lang/String;)Z")) {
+                continue;
+            }
+            for (AbstractInsnNode insn : m.instructions.toArray()) {
+                if (insn.getOpcode() != IRETURN) {
+                    continue;
+                }
+                InsnList guard = new InsnList();
+                guard.add(new VarInsnNode(ALOAD, 0));
+                guard.add(new VarInsnNode(ALOAD, 1));
+                guard.add(new MethodInsnNode(INVOKESTATIC, "com/hexhaki/piece/jiki/BareMetal", "flag",
+                    "(ZLjava/lang/Object;Ljava/lang/String;)Z", false));
+                m.instructions.insertBefore(insn, guard);
+                count++;
+            }
+        }
+        if (count == 0) {
+            throw new AssertionError("HakiData.flag(Player, String) not found for the Scrap Arm");
+        }
     }
 
     interface Change {
@@ -1101,13 +1138,14 @@ public final class PiecePatch implements Opcodes {
         // 5.0.8: the Shari Shari, Beri Beri and Kuku Kuku no Mi (ordinals 17 to 19)
         // 5.0.9: the Fuku Fuku no Mi; 5.2.8: the Soru Soru no Mi; 6.2.7: the Ushi Ushi no Mi, Model: Giraffe; 6.2.8: the Neko Neko no
         // Mi, Model: Leopard; 6.5.7: the Mera Mera no Mi, a Logia; 6.6.7: the Ryu Ryu no Mi, Model: Allosaurus; 6.7.6: the Suna Suna
-        // no Mi, a Logia (each new fruit last: every saved fruit keeps its id)
+        // no Mi, a Logia; 6.7.7: the Jiki Jiki no Mi
+        // (each new fruit last: every saved fruit keeps its id)
         String[][] extra = {UO, HIE, NORO, SUPA, HORO, ITO, MOCHI, TORI, KIRO, SUBE, BANE, BOMU, SHARI, BERI, KUKU, FUKU, SORU, USHI, NEKO,
-            MERA, RYU, SUNA};
+            MERA, RYU, SUNA, JIKI};
         String[] names = {"UO", "HIE", "NORO", "SUPA", "HORO", "ITO", "MOCHI", "TORI", "KIRO", "SUBE", "BANE", "BOMU", "SHARI", "BERI",
-            "KUKU", "FUKU", "SORU", "USHI", "NEKO", "MERA", "RYU", "SUNA"};
+            "KUKU", "FUKU", "SORU", "USHI", "NEKO", "MERA", "RYU", "SUNA", "JIKI"};
         boolean[] logia = {false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
-            false, false, false, true, false, true};
+            false, false, false, true, false, true, false};
         String type = "L" + FRUIT + ";";
         for (String name : names) {
             node.fields.add(new FieldNode(ACC_PUBLIC | ACC_STATIC | ACC_FINAL | ACC_ENUM, name, type, null, null));

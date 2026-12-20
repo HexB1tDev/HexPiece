@@ -204,7 +204,7 @@ public final class RyouHands {
     /** The original's arm aura, but not while Ryou is up: Ryou is the hands, not a glow over the arms. */
     public static void armAura(PoseStack pose, MultiBufferSource buffers, AbstractClientPlayer player, ModelPart arm, float mastery,
                                boolean acoc, float age, boolean slim, boolean right) {
-        if (!acoc) {
+        if (!acoc && arm.f_104207_) { // 6.7.7: an arm not drawn (the Jiki fruit's scrap arm worn in its place) carries no aura
             HakiHandLayer.renderArmAura(pose, buffers, player, arm, mastery, acoc, age, slim, right);
         }
     }

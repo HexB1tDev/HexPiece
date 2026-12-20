@@ -71,6 +71,8 @@ public final class FruitEnergy {
             {"ushi_sweep", "30"}, {"ushi_sky", "30"}, {"ushi_axe", "35"},
             // 6.7.6: the Suna Suna no Mi's (a quarter less on sand or inside Ground Death's desert: SunaMoves.discount)
             {"suna_spada", "15"}, {"suna_barjan", "18"}, {"suna_sables", "25"}, {"suna_girasole", "30"}, {"suna_death", "55"},
+            // 6.7.7: the Jiki Jiki no Mi's
+            {"jiki_saw", "14"}, {"jiki_field", "23"}, {"jiki_fist", "19"}, {"jiki_boots", "22"}, {"jiki_beam", "55"},
             // 6.2.8: the Neko Neko no Mi's (the human's, the hybrid's, the awakened form's)
             {"lucci_shigan", "15"}, {"lucci_rankyaku", "25"}, {"lucci_soru", "15"}, {"lucci_tekkai", "25"}, {"lucci_kamie", "25"},
             {"lucci_cross", "50"}, {"lucci_barrage", "25"}, {"lucci_rake", "30"}, {"lucci_pounce", "35"}, {"lucci_wheel", "30"},

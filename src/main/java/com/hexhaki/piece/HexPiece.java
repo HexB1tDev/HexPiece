@@ -69,6 +69,8 @@ public final class HexPiece {
         com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.RYU, com.hexhaki.piece.server.AlloKit::new);
         // 6.7.6: the Suna Suna no Mi, a Logia, Sir Crocodile's (PiecePatch.uoFruit adds it to the enum)
         com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.SUNA, com.hexhaki.piece.server.SunaKit::new);
+        // 6.7.7: the Jiki Jiki no Mi, a Paramecia, Eustass Kid's (PiecePatch.uoFruit adds it to the enum)
+        com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.JIKI, com.hexhaki.piece.server.JikiKit::new);
         LOGGER.info("HexPiece expansion started: profiles, the start menu, fighting styles, the katanas, pirates and marines, the Uo Uo no Mi");
     }
 }

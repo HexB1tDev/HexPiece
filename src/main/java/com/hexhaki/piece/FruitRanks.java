@@ -103,6 +103,9 @@ public final class FruitRanks {
         if (fruit == Fruit.SUNA) {
             return Rank.RARE; // 6.7.6: the Suna Suna no Mi, a Rare Logia (Sir Crocodile's)
         }
+        if (fruit == Fruit.JIKI) {
+            return Rank.LEGENDARY; // 6.7.7: the Jiki Jiki no Mi, a Legendary Paramecia (Eustass Kid's)
+        }
         return Rank.LEGENDARY; // Gura, Pika
     }
 }

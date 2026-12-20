@@ -64,7 +64,7 @@ public final class AlloTests {
             && !lore.description().matches("(?i).*\\byou(r)?\\b.*"), "its lore: a Zoan, Model: Allosaurus, never addressing the player");
         String patch = Files.readString(Path.of("patch/PiecePatch.java"));
         Check.that(patch.contains("static final String[] RYU = {\"ryu\", \"Ryu Ryu no Mi, Model: Allosaurus\"") && patch.contains("MERA, RYU, ")
-            && patch.contains("\"MERA\", \"RYU\", ") && patch.contains("false, false, false, true, false, true};"),
+            && patch.contains("\"MERA\", \"RYU\", ") && patch.contains("false, false, false, true, false, true, false};"),
             "added to the original's fruits, not a Logia");
         Check.that(Files.readString(SRC.resolve("HexPiece.java")).contains("Fruit.RYU, com.hexhaki.piece.server.AlloKit::new"), "its kit registered");
         String lang = Files.readString(RES.resolve("lang/en_us.json"));

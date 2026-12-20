@@ -1,0 +1,366 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece.server;
+
+import java.util.*;
+import com.hexhaki.fruit.*;
+import com.hexhaki.piece.boss.BossGuard;
+import com.hexhaki.piece.network.*;
+import com.hexhaki.piece.jiki.BareMetal;
+import net.minecraft.server.level.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.*;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import static java.lang.Math.*;
+import static com.hexhaki.piece.jiki.ForgeClock.*;
+
+/**
+ * The Jiki Jiki no Mi on the server: the Scrap Arm's four strikes, Saw Barrage (Z), Scrap Dynamo (X), Rocket Fist (C), Rocket Boots (V),
+ * Damned Punk (B, held) and the Magnetism passive that turns shots back at their shooters and pushes away anyone holding metal close.
+ * Timings, ranges and cooldowns are jiki/ForgeClock's; the effects travel as S2CUoFx kinds 920 to 937 to client/jiki/JikiFx. With Ryou
+ * and the Conqueror's Haki on, every move throws the Conqueror's lightning (visual only): out of each blow, saw and fist where it
+ * lands, out of the scrap ball's landing and its field, out of the boots' ignition, and outward from Damned Punk's final blast.
+ */
+@Mod.EventBusSubscriber(modid="hexhaki")
+public final class JikiMoves {
+    static final Vec3 NONE=new Vec3(0,0,0), UP=new Vec3(0,1,0);
+    static final String[] COMBO={"ram","swipe","backhand","crusher"};
+    static final Map<UUID,State> all=new HashMap<>();
+    static final Map<Projectile,Boolean> bounced=new WeakHashMap<>();
+    static final class State {
+        final ServerLevel level;
+        int mode,hit,chain,step;
+        long start,comboUntil,last=-1,flightEnd;
+        boolean queued,own;
+        float speed;
+        Vec3 aim,anchor,muzzle,landing;
+        double power;
+        final Set<Integer> struck=new HashSet<>();
+        final List<Blade> saws=new ArrayList<>();
+        final Map<LivingEntity,Long> bleed=new HashMap<>();
+        long zone=-1;
+        Vec3 field;
+        State(ServerPlayer p){level=(ServerLevel)p.m_9236_();}
+    }
+    static long now(ServerPlayer p){return p.m_9236_().m_46467_();}
+    static State state(ServerPlayer p){return all.computeIfAbsent(p.m_20148_(),k->new State(p));}
+    static boolean ok(ServerPlayer p){
+        return p.m_6084_()&&!p.m_5833_()&&!p.m_213877_()&&!Powers.off(p)&&FruitData.owns(p)&&FruitData.fruit(p)==Fruit.JIKI
+            &&!com.hexhaki.piece.FruitSea.under(p);
+    }
+    static void send(ServerPlayer p,int k,int id,Vec3 at,Vec3 dir,double size,int life){
+        PieceNetwork.around(p,new S2CUoFx(k,id,p.m_19879_(),at.f_82479_,at.f_82480_,at.f_82481_,
+            (float)dir.f_82479_,(float)dir.f_82480_,(float)dir.f_82481_,0,0,0,(float)size,life));
+    }
+    static void sound(ServerPlayer p,Vec3 at,String key){PikaMoves.sound(p,at,"piece.jiki."+key,.83f,1);}
+    static void push(LivingEntity e,Vec3 v){
+        if(BossGuard.immovable(e))return;
+        e.m_20256_(v);e.f_19864_=true;
+    }
+    static Vec3 right(Vec3 d){
+        Vec3 v=d.m_82537_(UP);return v.m_82556_()<1e-8?new Vec3(-1,0,0):v.m_82541_();
+    }
+    static Vec3 mount(ServerPlayer p,Vec3 d,double side,double fwd){
+        return p.m_20182_().m_82520_(0,1.375,0).m_82549_(right(d).m_82490_(side)).m_82549_(d.m_82490_(fwd));
+    }
+    static void pose(ServerPlayer p,State s,int k,String clip,int duration){
+        s.mode=k;s.start=now(p);s.aim=p.m_20154_().m_82541_();s.struck.clear();
+        PikaMoves.animate(p,"scrap_"+clip);
+        send(p,k,s.hit,p.m_20182_(),s.aim,1,duration);
+    }
+    static void input(ServerPlayer p,int kind,int key){
+        if(!ok(p)){end(p);return;}
+        State s=state(p);long time=now(p);
+        var moves=JikiKit.MOVES;
+        if(s.mode==BOOTS){
+            if(kind==0&&key==moves.get(3).slot()&&time>s.start)land(p,s);
+            return;
+        }
+        if(s.mode==FORM&&kind==1&&key==moves.get(4).slot()){
+            s.queued=true;
+            if(time-s.start>=UNFOLD)fire(p,s,time-s.start);
+            return;
+        }
+        if(s.mode!=IDLE||p.m_20159_())return;
+        if(kind==2){
+            if(!FruitData.unlocked(p,moves.get(5)))return;
+            if(time>s.comboUntil)s.chain=0;
+            s.hit=s.chain;s.chain=(s.chain+1)%4;
+            pose(p,s,PUNCH,COMBO[s.hit],LENGTH[s.hit]);s.comboUntil=time+LENGTH[s.hit]+14;
+            sound(p,p.m_20182_(),"ram");return;
+        }
+        if(kind!=0)return;
+        for(int i=0;i<5;i++){
+            FruitMove m=moves.get(i);
+            if(key!=m.slot())continue;
+            if(!FruitData.unlocked(p,m)||!PikaMoves.ready(p,m))return;
+            s.hit=0;s.chain=0;s.queued=false;
+            switch(i){
+                case 0 -> pose(p,s,OPEN,"open",OPEN_TICKS);
+                case 1 -> {
+                    s.landing=MaguMoves.ground(s.level,PikaMoves.point(p,24),1.25,28);
+                    if(s.landing==null)return;
+                    pose(p,s,THROW,"lob",22);
+                }
+                case 2 -> pose(p,s,LAUNCH,"launch",10+FIST+REBUILD+10);
+                case 3 -> lift(p,s);
+                case 4 -> {
+                    pose(p,s,FORM,"form",HOLD+2);sound(p,p.m_20182_(),"charge");return;
+                }
+            }
+            PikaMoves.cool(p,m,COOLDOWN[i]);return;
+        }
+    }
+    static void lift(ServerPlayer p,State s){
+        s.mode=BOOTS;s.start=now(p);s.flightEnd=s.start+FLIGHT;
+        var a=p.m_150110_();s.speed=a.m_35942_();s.own=FlightBack.own(p);
+        var tag=p.getPersistentData();tag.m_128379_("jiki_flying",true);
+        tag.m_128379_("jiki_own",s.own);tag.m_128350_("jiki_speed",s.speed);
+        a.f_35936_=true;a.f_35935_=true;a.m_35943_(.091f);
+        p.m_6885_();push(p,p.m_20184_().m_82520_(0,.32,0));
+        send(p,BOOTS,0,p.m_20182_(),p.m_20154_(),1,26);sound(p,p.m_20182_(),"boots");
+        ConquerorAura.mixed(p,p.m_20182_().m_82520_(0,.2,0),1.6,5,-.2); // the Conqueror's lightning out of the ignition
+    }
+    static void land(ServerPlayer p,State s){
+        if(s.mode!=BOOTS)return;
+        FlightBack.giveBack(p,s.own,s.speed);s.mode=IDLE;p.getPersistentData().m_128473_("jiki_flying");
+        send(p,BOOTS,0,p.m_20182_(),NONE,0,0);
+    }
+    @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent e){
+        if(e.getEntity() instanceof ServerPlayer p){
+            var n=p.getPersistentData();
+            if(n.m_128471_("jiki_flying")){
+                FlightBack.giveBack(p,n.m_128471_("jiki_own"),n.m_128457_("jiki_speed"));n.m_128473_("jiki_flying");
+            }
+        }
+    }
+    @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e){
+        if(e.getEntity() instanceof ServerPlayer p)end(p);
+    }
+    static boolean metal(String key){
+        if(key.contains("wooden_")||key.contains("stone_")||key.contains("bamboo_"))return false;
+        for(String part:new String[]{"sword","katana","kanabo","mace","yoru","gryphon","saber","sabre","cutlass","blade","trident","rapier","naginata","halberd","dagger","scythe","iron_axe","golden_axe","netherite_axe","metal_axe","bisento"})
+            if(key.contains(part))return true;
+        return false;
+    }
+    static boolean metal(ItemStack stack){return !stack.m_41619_()&&metal(String.valueOf(ForgeRegistries.ITEMS.getKey(stack.m_41720_())));}
+    static boolean bullet(String id){
+        return id.contains("bullet")||id.endsWith(":musket_ball")||id.endsWith(":lead_shot")||id.endsWith(":pellet")||id.endsWith(":slug");
+    }
+    static void magnet(ServerPlayer p,State s,long time){
+        Vec3 center=p.m_20182_().m_82520_(0,1,0);
+        for(Projectile b:s.level.m_6443_(Projectile.class,new AABB(center.f_82479_-8,center.f_82480_-8,center.f_82481_-8,
+            center.f_82479_+8,center.f_82480_+8,center.f_82481_+8),x->x.m_6084_())){
+            Entity owner=b.m_19749_();
+            if(owner==null||owner==p||owner.m_9236_()!=s.level||!owner.m_6084_()||bounced.containsKey(b))continue;
+            if(!bullet(String.valueOf(ForgeRegistries.ENTITY_TYPES.getKey(b.m_6095_()))))continue;
+            Vec3 at=b.m_20182_(),vel=b.m_20184_(),to=center.m_82546_(at);double ahead=vel.m_82526_(to);
+            if(ahead<=0||to.m_82546_(vel.m_82490_(clamp(ahead/max(.0001,vel.m_82556_())))).m_82556_()>6.25)continue;
+            Vec3 dir=owner.m_20182_().m_82520_(0,owner.m_20206_()*.63,0).m_82546_(at).m_82541_();
+            bounced.put(b,true);b.m_5602_(p);b.m_20256_(dir.m_82490_(max(.72,vel.m_82553_())));b.f_19864_=true;
+            send(p,SHIELD,0,at,dir,1,10);sound(p,at,"return");
+        }
+        if(time%6!=0)return;
+        for(LivingEntity b:PikaMoves.foes(p,center,3.8)){
+            if(!metal(b.m_21205_())&&!metal(b.m_21206_()))continue;
+            Vec3 d=b.m_20182_().m_82546_(p.m_20182_());
+            if(d.m_82556_()>3.8*3.8||BossGuard.immovable(b))continue;
+            Vec3 dir=new Vec3(d.f_82479_,0,d.f_82481_).m_82541_();
+            if(dir.m_82556_()<.01)dir=MaguMoves.flat(p);
+            push(b,dir.m_82490_(.63).m_82520_(0,max(.08,b.m_20184_().f_82480_),0));
+            send(p,SHIELD,0,StyleCombat.middle(b),dir,1,7);
+        }
+    }
+    static void punch(ServerPlayer p,State s){
+        Vec3 a=p.m_20182_().m_82520_(0,1.33,0),d=p.m_20154_();
+        double cos=s.hit==1||s.hit==2?.32:.61;
+        BareMetal.strike(p,()->{
+            boolean landed=false;
+            for(LivingEntity b:PikaMoves.foes(p,a,3.65)){
+                Vec3 middle=StyleCombat.middle(b),v=middle.m_82546_(a);
+                if(v.m_82541_().m_82526_(d)<cos||!PikaMoves.seen(p,a,middle))continue;
+                if(MaguMoves.hurt(p,b,new float[]{5,5.5f,6,9}[s.hit])){
+                    push(b,d.m_82490_(s.hit==3?.88:.17).m_82520_(0,s.hit==3?.32:.08,0));
+                    send(p,IRON,0,middle,d,1,7);landed=true;
+                    ItoMoves.lightning(p,middle); // the Conqueror's lightning where the iron lands
+                }
+            }
+            if(landed)sound(p,a,"strike");
+        });
+    }
+    static final class Blade{
+        final Vec3 o,d;final double limit;double travelled;
+        final Set<Integer> hit=new HashSet<>();
+        Blade(ServerPlayer p,Vec3 o,Vec3 d,int index){
+            this.o=o;this.d=d;
+            Vec3 end=o.m_82549_(d.m_82490_(SAW_RANGE));
+            var wall=p.m_9236_().m_45547_(new ClipContext(o,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
+            limit=wall.m_6662_()==HitResult.Type.BLOCK?min(SAW_RANGE,wall.m_82450_().m_82546_(o).m_82553_()):SAW_RANGE;
+            send(p,SAW,index,o,d,limit,(int)ceil(limit/SAW_SPEED));sound(p,o,"saw");
+        }
+        boolean finished(ServerPlayer p,State s,long now){
+            Vec3 from=o.m_82549_(d.m_82490_(travelled));travelled=min(limit,travelled+SAW_SPEED);
+            for(LivingEntity b:PikaMoves.crossed(p,from,o.m_82549_(d.m_82490_(travelled)),.6)){
+                double along=StyleCombat.middle(b).m_82546_(o).m_82526_(d);
+                if(along<0||along>limit||!hit.add(b.m_19879_()))continue;
+                if(MaguMoves.hurt(p,b,5f)){
+                    s.bleed.put(b,now+60);send(p,CUT,0,StyleCombat.middle(b),d,1,9);
+                    ItoMoves.lightning(p,StyleCombat.middle(b)); // the Conqueror's lightning where the saw cuts
+                }
+            }
+            return travelled>=limit;
+        }
+    }
+    static void ongoing(ServerPlayer p,State s,long time){
+        s.saws.removeIf(b->b.finished(p,s,time));
+        var it=s.bleed.entrySet().iterator();
+        while(it.hasNext()){
+            var pair=it.next();LivingEntity b=pair.getKey();long left=pair.getValue()-time;
+            if(left<0||b.m_9236_()!=s.level||!b.m_6084_()){it.remove();continue;}
+            if(left<60&&left%15==0&&PikaMoves.foes(p,StyleCombat.middle(b),.4).contains(b)){
+                MaguMoves.hurt(p,b,1.35f);send(p,CUT,0,StyleCombat.middle(b),UP,1,7);
+            }
+            if(left==0)it.remove();
+        }
+        if(s.zone>=0&&time>=s.zone){
+            long dt=time-s.zone;
+            if(dt>=ZONE){s.zone=-1;return;}
+            if(dt==0){
+                send(p,PIT,0,s.field,UP,FIELD,ZONE);sound(p,s.field,"field");
+                ConquerorAura.exploded(p,s.level,s.field.m_82520_(0,.5,0),FIELD); // the Conqueror's lightning out of the scrap's landing
+            }
+            if(dt%20==10)ConquerorAura.mixed(p,s.field.m_82520_(0,1,0),FIELD*.8,4,-1); // and over the charged field
+            if(dt%10==0){
+                if(dt>0)sound(p,s.field,"pulse");
+                for(LivingEntity b:PikaMoves.foes(p,s.field,FIELD+1)){
+                    Vec3 diff=b.m_20182_().m_82546_(s.field);
+                    if(abs(diff.f_82480_)<2.6&&hypot(diff.f_82479_,diff.f_82481_)<=FIELD)MaguMoves.hurt(p,b,2.4f);
+                }
+            }
+        }
+    }
+    static void fire(ServerPlayer p,State s,long held){
+        FruitMove move=JikiKit.MOVES.get(4);
+        if(!PikaMoves.ready(p,move)){end(p);return;}
+        PikaMoves.cool(p,move,COOLDOWN[4]);
+        s.power=power(held);s.anchor=p.m_20182_();
+        pose(p,s,FIRE,"fire",CHANNEL);
+        s.muzzle=mount(p,s.aim,.87,2.65);
+        send(p,FLASH,0,s.muzzle,s.aim,s.power,CHANNEL);sound(p,s.muzzle,"beam");
+        push(p,NONE);p.f_19789_=0;
+    }
+    static void channel(ServerPlayer p,State s,int age){
+        if(age>=CHANNEL){
+            s.mode=RETURN;s.start=now(p);
+            Vec3 end=s.muzzle.m_82549_(s.aim.m_82490_(RANGE));
+            double r=4+3*s.power;
+            send(p,BURST,0,end,s.aim,r,23);sound(p,end,"burst");
+            ConquerorAura.exploded(p,s.level,end,r); // the Conqueror's lightning thrown outward from the blast, not the beam
+            send(p,RETURN,0,s.anchor,s.aim,1,RECOVER);
+            for(LivingEntity b:PikaMoves.foes(p,end,r)){
+                Vec3 delta=StyleCombat.middle(b).m_82546_(end);
+                if(MaguMoves.hurt(p,b,(float)((13+17*s.power)*(1-.45*clamp(delta.m_82553_()/r))))){
+                    b.m_20254_(5);push(b,delta.m_82541_().m_82490_(1.24).m_82520_(0,.51,0));
+                }
+            }
+            return;
+        }
+        if(p.m_20182_().m_82546_(s.anchor).m_82556_()>.0004)
+            p.m_6021_(s.anchor.f_82479_,s.anchor.f_82480_,s.anchor.f_82481_);
+        push(p,NONE);p.f_19789_=0;
+        Vec3 end=s.muzzle.m_82549_(s.aim.m_82490_(beam(age)));
+        Vec3 start=s.muzzle.m_82549_(s.aim.m_82490_(-2.28));
+        for(LivingEntity b:PikaMoves.crossed(p,start,end,width(s.power))){
+            Vec3 delta=end.m_82546_(StyleCombat.middle(b));
+            if(age%5==0||!s.struck.contains(b.m_19879_())){
+                if(!MaguMoves.hurt(p,b,(float)(2.1+2.3*s.power)))continue;
+                b.m_20254_(4);s.struck.add(b.m_19879_());
+            }
+            if(s.struck.contains(b.m_19879_()))push(b,delta.m_82490_(min(.64,2.18/max(.01,delta.m_82553_()))));
+        }
+    }
+    static void tick(ServerPlayer p){
+        if(!ok(p)){end(p);return;}
+        State s=state(p);
+        if(s.level!=p.m_9236_()){end(p);return;}
+        long time=now(p);if(s.last==time)return;s.last=time;
+        int age=(int)(time-s.start);
+        magnet(p,s,time);
+        switch(s.mode){
+            case PUNCH -> {
+                if(age==HIT[s.hit])punch(p,s);
+                if(age>=LENGTH[s.hit])s.mode=IDLE;
+            }
+            case OPEN -> {
+                for(int i=0;i<3;i++)if(age==bladeTick(i)){
+                    Vec3 d=s.aim.m_82549_(right(s.aim).m_82490_((1-i)*.115)).m_82541_();
+                    Vec3 palm=mount(p,s.aim,.41,.82).m_82520_(0,.075,0);
+                    s.saws.add(new Blade(p,palm,d,i));
+                    if(i==0)ConquerorAura.mixed(p,palm,1.2,4,-1.4); // the Conqueror's lightning out of the opened palm
+                }
+                if(age>=OPEN_TICKS)s.mode=IDLE;
+            }
+            case THROW -> {
+                if(age==10){
+                    Vec3 at=mount(p,s.aim,.41,.85);s.field=s.landing;s.zone=time+LOB;
+                    send(p,ORB,0,at,s.field.m_82546_(at),1,LOB);sound(p,at,"ram");
+                    ConquerorAura.mixed(p,at,1.2,4,-1.4); // the Conqueror's lightning off the throwing hand
+                }
+                if(age>=22)s.mode=IDLE;
+            }
+            case LAUNCH -> {
+                int t=age-10;
+                if(t==0){
+                    s.muzzle=mount(p,s.aim,.41,.65).m_82520_(0,.085,0);
+                    send(p,ROCKET,0,s.muzzle,s.aim,FIST_RANGE,FIST);sound(p,s.muzzle,"fist");
+                    ConquerorAura.mixed(p,s.muzzle,1.4,4,-1.4); // the Conqueror's lightning out of the launch
+                }
+                if(t>=0&&t<FIST&&s.muzzle!=null){
+                    Vec3 a=s.muzzle.m_82549_(s.aim.m_82490_(t*FIST_RANGE/FIST)),b=a.m_82549_(s.aim.m_82490_(FIST_RANGE/FIST));
+                    for(LivingEntity e:PikaMoves.crossed(p,a,b,1.02))if(s.struck.add(e.m_19879_())&&MaguMoves.hurt(p,e,15)){
+                        push(e,s.aim.m_82490_(1.15).m_82520_(0,.22,0));send(p,IRON,0,StyleCombat.middle(e),s.aim,1,6);
+                        ItoMoves.lightning(p,StyleCombat.middle(e)); // the Conqueror's lightning where the fist lands
+                    }
+                }
+                if(t==FIST)sound(p,p.m_20182_(),"rebuild");
+                if(t>=FIST+REBUILD+10)s.mode=IDLE;
+            }
+            case BOOTS -> {
+                if(time>=s.flightEnd||p.m_20159_()||!p.m_150110_().f_35935_)land(p,s);
+                else if(age>0&&age%16==0){
+                    send(p,BOOTS,0,p.m_20182_(),p.m_20154_(),1,26);sound(p,p.m_20182_(),"boots");
+                }
+            }
+            case FORM -> {
+                if(p.m_20159_()||age>=HOLD){end(p);return;}
+                if(age>=UNFOLD&&s.queued)fire(p,s,age);
+            }
+            case FIRE -> channel(p,s,age);
+            case RETURN -> {
+                if(age==12)sound(p,p.m_20182_(),"rebuild");
+                if(age>=RECOVER)s.mode=IDLE;
+            }
+        }
+        ongoing(p,s,time);
+    }
+    static void end(ServerPlayer p){
+        State s=all.remove(p.m_20148_());if(s==null)return;
+        land(p,s);send(p,CLEAR,0,p.m_20182_(),NONE,0,0);
+        if(s.mode!=IDLE)PikaMoves.animate(p,"scrap_rest");
+    }
+    static void clear(){all.clear();bounced.clear();}
+}

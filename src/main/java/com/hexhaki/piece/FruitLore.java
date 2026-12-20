@@ -79,6 +79,9 @@ public final class FruitLore {
         Map.entry("SUNA", new Lore("§6", "Logia", "Sand-Sand Fruit",
             "A body of drifting sand. Draw the moisture out of the living and the land, carve the ground and raise a storm. Water makes"
                 + " the body solid again.")),
+        Map.entry("JIKI", new Lore("§5", "Paramecia", "Magnet-Magnet Fruit",
+            "Command magnetism. Send bullets back at their shooters, push away anyone who brings metal close, build an arm of scrap and"
+                + " forge a cannon that fires a purple beam.")),
         Map.entry("USHI", new Lore("§6", "Zoan", "Ox-Ox Fruit, Model: Giraffe",
             "Become a giraffe hybrid: a towering body, a neck swung like a club, a nose fired like a pistol and kicks that cut the air.")),
         Map.entry("NIKA", new Lore("§f", "Mythical Zoan", "Human-Human Fruit, Model: Nika",

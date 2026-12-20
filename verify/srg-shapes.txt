@@ -705,6 +705,7 @@ m_5524_ ()Ljava/lang/String;
 m_5534_ (CI)Z
 m_5545_ (Lcmn;Lbgd;)Z
 m_5592_ ()Lamg;
+m_5602_ (Lbfj;)V
 m_5616_ (F)V
 m_5624_ (Lbfj;D)Z
 m_5625_ (F)V

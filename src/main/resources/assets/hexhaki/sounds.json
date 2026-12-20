@@ -6031,5 +6031,113 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "piece.jiki.ram": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.ram",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/ram",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.jiki.strike": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.strike",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/strike",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.jiki.return": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.return",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/return",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.jiki.saw": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.saw",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/saw",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.jiki.field": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.field",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/field",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.jiki.pulse": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.pulse",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/pulse",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.jiki.fist": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.fist",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/fist",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.jiki.rebuild": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.rebuild",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/rebuild",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.jiki.boots": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.boots",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/boots",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.jiki.charge": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.charge",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/charge",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.jiki.beam": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.beam",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/beam",
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "piece.jiki.burst": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.burst",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/burst",
+        "attenuation_distance": 44
+      }
+    ]
   }
 }

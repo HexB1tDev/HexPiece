@@ -33,7 +33,8 @@ public final class PieceHooks {
             || name.startsWith("ito_") // 3.4.2: the String fruit's own clips
             || name.startsWith("mochi_") // 3.5.5: the Mochi fruit's
             || name.startsWith("mera_") // 6.5.7: the Mera fruit's
-            || name.startsWith("suna_")); // 6.7.6: the Suna fruit's
+            || name.startsWith("suna_") // 6.7.6: the Suna fruit's
+            || name.startsWith("scrap_")); // 6.7.7: the Jiki fruit's
     }
 
     /**

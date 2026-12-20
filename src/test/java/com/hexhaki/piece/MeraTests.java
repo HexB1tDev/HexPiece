@@ -62,7 +62,7 @@ public final class MeraTests {
         Check.that(lore != null && lore.kind().equals("Logia") && lore.english().equals("Flame-Flame Fruit"), "its lore: a Logia, the Flame-Flame Fruit");
         String patch = Files.readString(Path.of("patch/PiecePatch.java"));
         Check.that(patch.contains("static final String[] MERA = {\"mera\", \"Mera Mera no Mi\", \"Fire\"")
-            && patch.contains("\"NEKO\", \"MERA\", ") && patch.contains("false, false, false, true, false, true};"),
+            && patch.contains("\"NEKO\", \"MERA\", ") && patch.contains("false, false, false, true, false, true, false};"),
             "added to the original's fruits as a Logia");
         Check.that(Files.readString(SRC.resolve("HexPiece.java")).contains("Fruit.MERA, com.hexhaki.piece.server.MeraKit::new"), "its kit registered");
     }

@@ -975,6 +975,7 @@ public final class SwordTests {
                 || java.util.Arrays.stream(com.hexhaki.piece.boss.BossSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // 5.6.2
                 || java.util.Arrays.asList(com.hexhaki.piece.mera.MeraSounds.ALL).contains(event.group(1)) // 6.5.7: the Mera Mera no Mi's
                 || java.util.Arrays.asList(com.hexhaki.piece.suna.Suna.SOUNDS).contains(event.group(1)) // 6.7.6: the Suna Suna no Mi's
+                || java.util.Arrays.asList(com.hexhaki.piece.jiki.ForgeClock.SOUNDS).contains(event.group(1)) // 6.7.7: the Jiki Jiki no Mi's
                 || com.hexhaki.piece.wild.WildSounds.events().contains(event.group(1)), // 6.1.9: the wildlife's
                 event.group(1) + ": registered");
         }

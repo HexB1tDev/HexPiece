@@ -76,12 +76,44 @@ public final class GunShots {
         boolean haki;
         int age;
         int pierced;
+        /** 6.7.7: already sent back once by a Jiki fruit user's magnetism (server/JikiMoves): it is never turned a second time. */
+        boolean jikiReturned;
         final Set<Long> through = new HashSet<>();
         /** The bodies that dodged it (Observation): it flies on past them. */
         final Set<Integer> missed = new HashSet<>();
     }
 
     private GunShots() {
+    }
+
+    /**
+     * 6.7.7: the Jiki Jiki no Mi's magnetism. A native shot that reaches a Jiki fruit user turns back at its shooter's middle, at the
+     * same speed, as the user's own shot from that point (a new id, so clients draw a fresh flight), once only. The live record is kept,
+     * so the iterator in {@link #tick} stays valid.
+     */
+    static boolean jikiTurn(Ball ball, ServerPlayer target, Vec3 point) {
+        if (ball.jikiReturned || target == ball.owner || !ball.owner.m_6084_() || target.m_9236_() != ball.owner.m_9236_()
+                || !JikiMoves.ok(target)) {
+            return false;
+        }
+        Vec3 delta = StyleCombat.middle(ball.owner).m_82546_(point);
+        if (delta.m_82556_() < 1.0E-6) {
+            return false;
+        }
+        Vec3 dir = delta.m_82541_();
+        stop(ball, point, S2CGunShot.AIR);
+        ball.jikiReturned = true;
+        ball.id = nextId++;
+        ball.owner = target;
+        ball.age = 0;
+        ball.start = point;
+        ball.missed.clear();
+        ball.velocity = dir.m_82490_(ball.velocity.m_82553_());
+        PieceNetwork.around(target, new S2CGunShot(S2CGunShot.FLY, ball.id, target.m_19879_(), point.f_82479_, point.f_82480_,
+            point.f_82481_, ball.velocity.f_82479_, ball.velocity.f_82480_, ball.velocity.f_82481_, ball.haki, ball.gun.ordinal()));
+        JikiMoves.send(target, com.hexhaki.piece.jiki.ForgeClock.SHIELD, 0, point, dir, 1, 10);
+        JikiMoves.sound(target, point, "return");
+        return true;
     }
 
     public static void fire(LivingEntity owner, Gun gun, Vec3 from, Vec3 dir, boolean haki) {
@@ -204,6 +236,9 @@ public final class GunShots {
             }
             if (hit == null) {
                 break;
+            }
+            if (hit instanceof ServerPlayer magnet && jikiTurn(ball, magnet, hitAt)) {
+                return false; // 6.7.7: sent back by the Jiki fruit's magnetism, it flies on from here
             }
             if (hit instanceof ServerPlayer target && ObservationServer.dodgesBall(target, a)) {
                 ball.missed.add(hit.m_19879_());

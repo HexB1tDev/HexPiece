@@ -53,17 +53,17 @@ public final class SunaTests {
         Check.done("SunaTests");
     }
 
-    /** A Rare Logia, last of the fruits, with its lore, name, item and icon. */
+    /** A Rare Logia, after the Ryu fruit (the Jiki fruit follows it, 6.7.7), with its lore, name, item and icon. */
     static void fruit() throws Exception {
-        Check.that(Fruit.SUNA.ordinal() == Fruit.values().length - 1 && Fruit.SUNA.ordinal() == Fruit.RYU.ordinal() + 1
-            && Fruit.SUNA.id.equals("suna"), "the Suna fruit last among the fruits, after the Ryu fruit");
+        Check.that(Fruit.SUNA.ordinal() == Fruit.RYU.ordinal() + 1 && Fruit.JIKI.ordinal() == Fruit.SUNA.ordinal() + 1
+            && Fruit.SUNA.id.equals("suna"), "the Suna fruit after the Ryu fruit, the Jiki fruit after it");
         Check.that(FruitRanks.of(Fruit.SUNA) == FruitRanks.Rank.RARE, "the Suna Suna no Mi is Rare");
         FruitLore.Lore lore = FruitLore.of("SUNA");
         Check.that(lore != null && lore.kind().equals("Logia") && lore.english().equals("Sand-Sand Fruit")
             && !lore.description().matches("(?i).*\\byou(r)?\\b.*"), "its lore: a Logia, the Sand-Sand Fruit, never addressing the player");
         String patch = Files.readString(Path.of("patch/PiecePatch.java"));
-        Check.that(patch.contains("static final String[] SUNA = {\"suna\", \"Suna Suna no Mi\", \"Sand\"") && patch.contains("MERA, RYU, SUNA}")
-            && patch.contains("\"MERA\", \"RYU\", \"SUNA\"}") && patch.contains("false, false, false, true, false, true};"),
+        Check.that(patch.contains("static final String[] SUNA = {\"suna\", \"Suna Suna no Mi\", \"Sand\"") && patch.contains("MERA, RYU, SUNA, ")
+            && patch.contains("\"MERA\", \"RYU\", \"SUNA\", ") && patch.contains("false, false, false, true, false, true, false};"),
             "added to the original's fruits as a Logia");
         Check.that(Files.readString(SRC.resolve("HexPiece.java")).contains("Fruit.SUNA, com.hexhaki.piece.server.SunaKit::new"), "its kit registered");
         String lang = Files.readString(RES.resolve("lang/en_us.json"));

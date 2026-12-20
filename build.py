@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.7.6"
+VERSION = "6.7.7"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -91,6 +91,8 @@ ANIMATIONS = "assets/hexhaki/player_animation/"
 # Original entries the patch changes on purpose (besides the merged JSON and the reworked animations).
 PATCHED = {
     "com/hexhaki/HexHaki.class",
+    # 6.7.7: HakiData.flag reads Armament as off inside one Scrap Arm hit (PiecePatch.bareMetal, jiki/BareMetal)
+    "com/hexhaki/data/HakiData.class",
     # 5.7.0 (the owner: "ONE power system"; "why the fuck are hotbar messages a thing?"): the original's mastery gains trampolined to
     # server/OnePower (HakiProgression's award, its passive gain and its unlocks; Gear 5's XP), and the action-bar lines it still wrote
     # (PiecePatch.quietBar) quieted
@@ -222,6 +224,9 @@ NEW_PREFIXES = (
     # 6.7.6: the Suna Suna no Mi (Sir Crocodile's): its item and icon (HexB1tDev's Suna pack, input/suna); its clips, sounds, Photon
     # effects and particle textures come out of the same pack (tools/suna_bake.py)
     "assets/hexhaki/models/item/suna_suna_no_mi.json", "assets/hexhaki/textures/item/suna_suna_no_mi.png",
+    # 6.7.7: the Jiki Jiki no Mi (Eustass Kid's): its item and icon (HexB1tDev's Jiki pack, input/jiki_v2); its clips, sounds, Photon
+    # effects, particle textures and scrap rig come out of the same pack (tools/jiki_bake.py)
+    "assets/hexhaki/models/item/jiki_jiki_no_mi.json", "assets/hexhaki/textures/item/jiki_jiki_no_mi.png",
     "assets/hexhaki/models/item/neko_neko_no_mi.json", "assets/hexhaki/textures/item/neko_neko_no_mi.png",
     # 6.2.7: the Ushi Ushi no Mi, Model: Giraffe: its item, its icon HexB1tDev's logo (input/kaku/logo.zip, giraffe_fruit_64x64.png)
     "assets/hexhaki/models/item/ushi_ushi_no_mi.json", "assets/hexhaki/textures/item/ushi_ushi_no_mi.png",
@@ -599,6 +604,10 @@ EXPECTED_RYU_SHA256 = "f6b80bf583001cc310f7830a621be9a6f7aa896df0c9b20ed0adf56c4
 # notes stay out of the jar)
 SUNA_PACK = ROOT / "input" / "suna" / "HexPiece-Suna-Suna-no-Mi-Complete.zip"
 EXPECTED_SUNA_SHA256 = "76939d57cfd91f36e5317d754f939a790d7c8d9d3fb3e8552045bffeba7eee6e"
+# HexB1tDev's Jiki pack (input/jiki_v2, kept unaltered) for the Jiki Jiki no Mi: its clips, sounds, Photon effects, particle textures and
+# scrap rig packed by tools/jiki_bake.py (jiki_assets()), pinned to the pack inspected
+JIKI_PACK = ROOT / "input" / "jiki_v2" / "HexPiece-Jiki-Jiki-no-Mi.zip"
+EXPECTED_JIKI_SHA256 = "0ee684694767c297866d5944ddbadca055fb87d12c6a037fc3a541e6779d111c"
 # HexB1tDev's Marco phoenix (input/marco_v3, kept unaltered) for the Tori Tori no Mi, Model: Phoenix: its GeckoLib model, clips, texture and
 # full-bright mask packed as they came under assets/hexpiece/ by tools/phoenix_pack.py (phoenix_assets()), pinned to the pack inspected
 MARCO_PACK = ROOT / "input" / "marco_v3" / "Marco-HexPiece.zip"
@@ -838,6 +847,16 @@ def suna_assets():
     sys.path.insert(0, str(ROOT / "tools"))
     import suna_bake
     return suna_bake.assets()
+
+
+def jiki_assets():
+    """6.7.7: {jar entry: bytes} for the Jiki Jiki no Mi (tools/jiki_bake.py), the pack checked against its pinned hash."""
+    actual = hashlib.sha256(JIKI_PACK.read_bytes()).hexdigest()
+    if actual != EXPECTED_JIKI_SHA256:
+        raise RuntimeError(f"{JIKI_PACK.name} differs from the one inspected: {actual}")
+    sys.path.insert(0, str(ROOT / "tools"))
+    import jiki_bake
+    return jiki_bake.assets()
 
 
 def beast_assets():
@@ -1638,6 +1657,10 @@ def assemble():
     for name, data in suna_assets().items():
         if name in entries:
             raise RuntimeError(f"A Suna Suna no Mi asset would overwrite an entry: {name}")
+        entries[name] = data
+    for name, data in jiki_assets().items():
+        if name in entries:
+            raise RuntimeError(f"A Jiki Jiki no Mi asset would overwrite an entry: {name}")
         entries[name] = data
     for name, data in boss_assets().items():
         if name in entries:
