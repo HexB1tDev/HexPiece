@@ -6032,6 +6032,33 @@
       }
     ]
   },
+  "piece.jiki.hum": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.hum",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/hum",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.jiki.roar": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.roar",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/roar",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "piece.jiki.quake": {
+    "subtitle": "subtitles.hexhaki.piece.jiki.quake",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/jiki/quake",
+        "attenuation_distance": 64
+      }
+    ]
+  },
   "piece.jiki.ram": {
     "subtitle": "subtitles.hexhaki.piece.jiki.ram",
     "sounds": [

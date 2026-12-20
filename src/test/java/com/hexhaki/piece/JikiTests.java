@@ -15,6 +15,7 @@ import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.piece.jiki.BareMetal;
 import com.hexhaki.piece.jiki.ForgeClock;
 import com.hexhaki.piece.jiki.ScrapArt;
+import com.hexhaki.piece.style.HandMoves;
 import com.hexhaki.piece.server.JikiKit;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -47,6 +48,7 @@ public final class JikiTests {
         sounds();
         effects();
         meshes();
+        cannon();
         Check.done("JikiTests");
     }
 
@@ -216,7 +218,7 @@ public final class JikiTests {
     static void sounds() throws Exception {
         String defs = Files.readString(RES.resolve("sounds.json"));
         String lang = Files.readString(RES.resolve("lang/en_us.json"));
-        Check.that(ForgeClock.SOUNDS.length == 12, "twelve sounds");
+        Check.that(ForgeClock.SOUNDS.length == 15, "fifteen sounds: the pack's twelve, the cannon's hum, the beam's roar, the blast's quake");
         for (String name : ForgeClock.SOUNDS) {
             String key = name.substring("piece.jiki.".length());
             Check.that(defs.contains("\"" + name + "\"") && defs.contains("\"hexhaki:piece/jiki/" + key + "\""), name + " defined");
@@ -231,7 +233,21 @@ public final class JikiTests {
             heard.add(played.group(1));
             Check.that(Arrays.asList(ForgeClock.SOUNDS).contains("piece.jiki." + played.group(1)), "a sound the moves play exists: " + played.group(1));
         }
-        Check.that(heard.size() == 12, "every sound played: " + heard);
+        Matcher client = Pattern.compile("\"piece\\.jiki\\.(\\w+)\"").matcher(Files.readString(SRC.resolve("client/jiki/JikiFx.java")));
+        while (client.find()) {
+            heard.add(client.group(1));
+            Check.that(Arrays.asList(ForgeClock.SOUNDS).contains("piece.jiki." + client.group(1)), "a sound the client plays exists: " + client.group(1));
+        }
+        Check.that(heard.size() == 15, "every sound played: " + heard);
+        // the blast is heard down the whole beam: a sound packet reaches 16 blocks a unit of volume
+        String moves2 = Files.readString(SRC.resolve("server/JikiMoves.java"));
+        Matcher blast = Pattern.compile("sound\\(p,end,\"(burst|quake)\",([0-9.]+)f\\)").matcher(moves2);
+        int loud = 0;
+        while (blast.find()) {
+            Check.that(16 * Double.parseDouble(blast.group(2)) >= ForgeClock.RANGE + 8, "the blast's " + blast.group(1) + " heard from the cannon");
+            loud++;
+        }
+        Check.that(loud == 2, "the blast's two sounds loud enough to carry back down the beam");
     }
 
     /** Every Photon effect the client plays is in the jar with its textures and the rig; the editor files stay out. */
@@ -265,6 +281,130 @@ public final class JikiTests {
         Check.that(moves.indexOf("ConquerorAura", moves.indexOf("Vec3 start=s.muzzle", beam)) < 0
             || moves.indexOf("ConquerorAura", moves.indexOf("Vec3 start=s.muzzle", beam)) > moves.indexOf("static void tick(", beam),
             "never along the beam itself");
+    }
+
+    /**
+     * The cannon: the charge and the beam sit in the barrel's own mouth (the middle of its front ring, as the clip moves it), where the
+     * server starts the beam too; the beam follows the aim a step a tick, never more, and the arm turns with the body.
+     */
+    static void cannon() throws Exception {
+        for (boolean slim : new boolean[] {false, true}) {
+            double[] q = ScrapArt.mouth(slim, ForgeClock.FULL);
+            Check.that(Math.abs(q[0] - 0.868) < 0.05 && Math.abs(q[1]) < 0.12 && q[2] > 2.4 && q[2] < 2.75,
+                "the mouth in front of the unfolded barrel" + (slim ? " (slim)" : "") + ": " + java.util.Arrays.toString(q));
+            double[] early = ScrapArt.mouth(slim, ScrapArt.CHARGE);
+            Check.that(early[2] > 2.1 && Math.abs(early[0] - q[0]) < 0.06 && q[2] - early[2] < 0.4,
+                "the charge appears at the run-out barrel's tip and stays there, never travelling up the arm: " + early[2]);
+        }
+        String moves = Files.readString(SRC.resolve("server/JikiMoves.java"));
+        Matcher m = Pattern.compile("MOUTH_SIDE=([0-9.]+),MOUTH_AHEAD=([0-9.]+)").matcher(moves);
+        Check.that(m.find(), "the server's mouth named");
+        double[] fire = ScrapArt.mouth(false, ScrapArt.cannonTick(ForgeClock.FIRE, 0));
+        Check.that(Math.abs(Double.parseDouble(m.group(1)) - fire[0]) < 0.05 && Math.abs(Double.parseDouble(m.group(2)) - fire[2] - 0.05) < 0.12,
+            "the server's beam starts where the client draws the barrel's mouth");
+        double[] aim = {0, 0, 1};
+        double[] look = {1, 0, 0};
+        int steps = 0;
+        while ((aim[0] * look[0] + aim[1] * look[1] + aim[2] * look[2]) < 0.9999 && steps < 100) {
+            double[] next = ForgeClock.turn(aim, look, ForgeClock.TURN);
+            double turned = Math.acos(Math.max(-1, Math.min(1, next[0] * aim[0] + next[1] * aim[1] + next[2] * aim[2])));
+            Check.that(turned <= ForgeClock.TURN + 1e-9, "a step a tick, never more");
+            aim = next;
+            steps++;
+        }
+        Check.that(steps == 18, "a quarter turn in 18 ticks: " + steps);
+        double[] back = ForgeClock.turn(new double[] {0, 0, 1}, new double[] {0, 0, -1}, ForgeClock.TURN);
+        Check.that(Double.isFinite(back[0]) && Math.abs(Math.sqrt(back[0] * back[0] + back[1] * back[1] + back[2] * back[2]) - 1) < 1e-9,
+            "straight behind it swings round, never stuck");
+        Check.that(moves.contains("s.aim=new Vec3(aim[0],aim[1],aim[2])") && moves.contains("min(beam(age),reach)"),
+            "the beam follows the aim and stops at the first block");
+        String fx = Files.readString(SRC.resolve("client/jiki/JikiFx.java"));
+        Check.that(fx.contains("p.f_20883_=yaw;p.f_20884_=yaw;") && fx.contains("FruitClient.active(id)")
+            && fx.contains("public static void arm(RenderArmEvent e)"),
+            "the body turned to the aim, the arm gone with the powers, the first-person arm in the game's arm pass");
+        Check.that(fx.contains("?sight(e.getPoseStack()):ScrapArt.muzzle("), "the own beam leaves the first-person cannon's mouth");
+        firstPerson();
+    }
+
+    /** The game's own first-person right-arm chain (ItemInHandRenderer.renderPlayerArm, no swing): a part-space point into the view. */
+    static double[] gameArm(double x, double y, double z) {
+        double[] v = {x, y, z};
+        v = move(v, 5.6, 0, 0);
+        v = turn(v, 'y', -135);
+        v = turn(v, 'x', 200);
+        v = turn(v, 'z', 120);
+        v = move(v, -1, 3.6, 3.5);
+        v = turn(v, 'y', 45);
+        return move(v, 0.64, -0.6, -0.72);
+    }
+
+    static double[] move(double[] v, double x, double y, double z) {
+        return new double[] {v[0] + x, v[1] + y, v[2] + z};
+    }
+
+    static double[] turn(double[] v, char axis, double degrees) {
+        double a = Math.toRadians(degrees);
+        double c = Math.cos(a);
+        double s = Math.sin(a);
+        return switch (axis) {
+            case 'x' -> new double[] {v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c};
+            case 'y' -> new double[] {v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c};
+            default -> new double[] {v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2]};
+        };
+    }
+
+    /**
+     * The first person as JikiFx.arm draws it: the scrap fist where the game's own fist is; the charged cannon's barrel along the look and
+     * its mouth in the lower right of the view, never across the middle; the cannon smaller than the arm.
+     */
+    static void firstPerson() throws Exception {
+        double lx = -1 / 16.0;
+        double ly = 10 / 16.0;
+        double[] fist = gameArm(-5 / 16.0 + lx * Math.cos(0.1) - ly * Math.sin(0.1), 2 / 16.0 + lx * Math.sin(0.1) + ly * Math.cos(0.1), 0);
+        Check.that(fist[2] < -0.8 && fist[0] > 0.3 && fist[1] < 0, "the game's fist ahead, right and below the eye: " + java.util.Arrays.toString(fist));
+        String fx = Files.readString(SRC.resolve("client/jiki/JikiFx.java"));
+        Matcher sizes = Pattern.compile("HAND=([0-9.]+),CANNON=([0-9.]+)").matcher(fx);
+        Check.that(sizes.find(), "the first-person sizes named");
+        double hand = Double.parseDouble(sizes.group(1));
+        double cannon = Double.parseDouble(sizes.group(2));
+        Check.that(cannon < hand && ScrapArt.handScale(ForgeClock.FORM, 0, hand, cannon) == hand
+            && ScrapArt.handScale(ForgeClock.FORM, 20, hand, cannon) == cannon && ScrapArt.handScale(ForgeClock.FIRE, 3, hand, cannon) == cannon
+            && ScrapArt.handScale(ForgeClock.RETURN, 30, hand, cannon) == hand && ScrapArt.handScale(ForgeClock.IDLE, 0, hand, cannon) == hand,
+            "the arm at its size, the cannon drawn down as it forms and back after");
+        for (String clip : new String[] {"scrap_ram", "scrap_swipe", "scrap_backhand", "scrap_crusher", "scrap_open", "scrap_lob", "scrap_launch",
+            "scrap_form", "scrap_fire", "scrap_rest"}) {
+            Check.that(HandMoves.moves(clip), "a first-person hand move for " + clip);
+        }
+        for (boolean slim : new boolean[] {false, true}) {
+            for (double t : new double[] {20, 40, 57}) {
+                double[] move = new double[6];
+                HandMoves.at("scrap_form", t, move);
+                double px = -5 / 16.0;
+                double py = (slim ? 2.5 : 2) / 16.0;
+                double c = Math.cos(0.1);
+                double s = Math.sin(0.1);
+                double ox = -px;
+                double oy = 0.125 - py;
+                double[] o = {px + ox * c - oy * s, py + ox * s + oy * c, 0};
+                double[][] pts = {o, {o[0] - c, o[1] - s, o[2]}, {o[0] + s, o[1] - c, o[2]}, {o[0], o[1], o[2] - 1}};
+                ScrapArt.V[] v = new ScrapArt.V[4];
+                for (int i = 0; i < 4; i++) {
+                    double[] g = gameArm(pts[i][0], pts[i][1], pts[i][2]);
+                    double[] out = new double[3];
+                    HandMoves.apply(move, g, out);
+                    v[i] = new ScrapArt.V(out[0], out[1], out[2]);
+                }
+                ScrapArt art = new ScrapArt((xyz, argb) -> { }, 1);
+                ScrapArt.V[] mouth = art.handMouth(v[0], v[1].add(v[0], -1), v[2].add(v[0], -1), v[3].add(v[0], -1), slim, ForgeClock.FORM, t,
+                    ScrapArt.handScale(ForgeClock.FORM, t, hand, cannon));
+                double off = Math.toDegrees(Math.acos(-mouth[1].z()));
+                Check.that(off < 4, "the charged cannon's barrel along the look (" + (slim ? "slim, " : "") + "tick " + t + "): " + off + " degrees off");
+                double sx = mouth[0].x() / -mouth[0].z();
+                double sy = mouth[0].y() / -mouth[0].z();
+                Check.that(sx > 0.25 && sx < 0.7 && sy < -0.08 && sy > -0.4,
+                    "the cannon's mouth in the lower right of the view, clear of the crosshair: " + sx + ", " + sy);
+            }
+        }
     }
 
     /** The scrap meshes: every vertex finite and near, every gesture and effect drawing, within the draw budget. */
@@ -314,6 +454,31 @@ public final class JikiTests {
             }
             Check.that(count[0] > before, "effect " + kinds[i] + " draws");
         }
+        // the first-person arm in the game arm's frame, whole, breaking and coming back
+        ScrapArt.V at = new ScrapArt.V(0.48, -0.84, -0.53);
+        ScrapArt.V right = new ScrapArt.V(0.2, -0.5, -0.8);
+        ScrapArt.V up = new ScrapArt.V(0.96, 0.27, 0.05);
+        ScrapArt.V ahead = new ScrapArt.V(0.2, 0.8, -0.55);
+        for (boolean slim : new boolean[] {false, true}) {
+            for (int g = 0; g < gestures.length; g++) {
+                long before = count[0];
+                for (double t = 0; t < lengths[g]; t += 1) {
+                    long n = count[0];
+                    art.hand(at, right, up, ahead, slim, gestures[g], gestures[g] == ForgeClock.PUNCH ? (int) t % 4 : 0, t, 1, 0.62, (t % 7) / 6.0);
+                    most = Math.max(most, (int) (count[0] - n));
+                }
+                Check.that(count[0] > before, "gesture " + gestures[g] + (slim ? " slim" : " wide") + " in the first-person arm draws");
+            }
+        }
+        long whole = count[0];
+        art.wearer(feet, dir, false, ForgeClock.IDLE, 0, 0, 1, false, 1.0);
+        Check.that(count[0] == whole, "an arm broken all the way apart draws nothing (the real arm shows)");
+        for (double t = 0; t < 64; t += 1) {
+            long n = count[0];
+            art.quake(new ScrapArt.V(0, -1.6, -6), 0x7A6A58, t, 7, 29, 64);
+            most = Math.max(most, (int) (count[0] - n));
+        }
+        Check.that(count[0] > whole, "the blast breaks the floor");
         Check.that(finite[0], "every vertex finite and within 80 blocks");
         Check.that(most < 12000, "at most 12000 quads a draw a frame: " + most);
     }

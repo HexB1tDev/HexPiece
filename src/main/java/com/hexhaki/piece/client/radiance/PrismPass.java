@@ -39,6 +39,18 @@ public final class PrismPass implements Prism.Sheet {
         try{INSTANCE.write(out);}
         finally{INSTANCE.count=0;buffers.m_109912_(type);}
     }
+    /** As {@link #finish}, for glows whose points are already in the view's own space (the first-person arm): no pose. */
+    public static void finishRaw(MultiBufferSource.BufferSource buffers){
+        Prism.end();
+        if(INSTANCE.count==0)return;
+        RenderType type=RenderType.m_110473_(ATLAS);
+        float[] m=INSTANCE.m,n=INSTANCE.n;
+        java.util.Arrays.fill(m,0f);java.util.Arrays.fill(n,0f);
+        m[0]=m[5]=m[10]=1f;n[0]=n[4]=n[8]=1f;
+        VertexConsumer out=buffers.m_6299_(type);
+        try{INSTANCE.write(out);}
+        finally{INSTANCE.count=0;buffers.m_109912_(type);}
+    }
     public void dot(int tile,int rgb,double op,double x,double y,double z,double rx,double ry,double angle){
         if(count>=CAP||op<.006||x*x+y*y+z*z<.055)return;
         // Suppress screen-filling billboards when looking down the beam in first person.

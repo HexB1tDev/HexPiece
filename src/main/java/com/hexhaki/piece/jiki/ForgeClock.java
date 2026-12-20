@@ -27,7 +27,30 @@ public final class ForgeClock {
     public static double beam(double t){return RANGE*clamp((t+1)/6);}
     public static double width(double power){return .78+power*.92;}
     public static int bladeTick(int index){return 11+index*4;}
-    /** The fruit's sound events (assets/hexhaki/sounds/piece/jiki, registered by PieceSounds). */
+    /** How far the beam swings toward the look each tick while it fires (radians): it follows the aim, heavily. */
+    public static final double TURN=Math.toRadians(5);
+    /**
+     * {@code from} turned toward {@code to} by at most {@code most} radians (both unit vectors, x y z): the beam's aim a tick later.
+     * The server's hits and every client's beam take the same steps.
+     */
+    public static double[] turn(double[] from,double[] to,double most){
+        double dot=Math.max(-1,Math.min(1,from[0]*to[0]+from[1]*to[1]+from[2]*to[2])),angle=Math.acos(dot);
+        if(angle<=most)return to.clone();
+        double sin=Math.sin(angle);
+        if(sin<1e-6){
+            // straight behind: swing round the vertical
+            double c=Math.cos(most),s=Math.sin(most);
+            return new double[]{from[0]*c-from[2]*s,from[1],from[0]*s+from[2]*c};
+        }
+        double k=most/angle,a=Math.sin((1-k)*angle)/sin,b=Math.sin(k*angle)/sin;
+        double x=from[0]*a+to[0]*b,y=from[1]*a+to[1]*b,z=from[2]*a+to[2]*b,len=Math.sqrt(x*x+y*y+z*z);
+        return new double[]{x/len,y/len,z/len};
+    }
+    /**
+     * The fruit's sound events (assets/hexhaki/sounds/piece/jiki, registered by PieceSounds): the pack's twelve, then the cannon's hum,
+     * the beam's roar and the blast's quake (tools/jiki_sounds.py).
+     */
     public static final String[] SOUNDS={"piece.jiki.ram","piece.jiki.strike","piece.jiki.return","piece.jiki.saw","piece.jiki.field",
-        "piece.jiki.pulse","piece.jiki.fist","piece.jiki.rebuild","piece.jiki.boots","piece.jiki.charge","piece.jiki.beam","piece.jiki.burst"};
+        "piece.jiki.pulse","piece.jiki.fist","piece.jiki.rebuild","piece.jiki.boots","piece.jiki.charge","piece.jiki.beam","piece.jiki.burst",
+        "piece.jiki.hum","piece.jiki.roar","piece.jiki.quake"};
 }

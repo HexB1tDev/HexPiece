@@ -17,8 +17,10 @@ import com.hexhaki.piece.radiance.Prism;
  * The Jiki Jiki no Mi off-game (jiki/ScrapArt): the scrap arm, boots and cannon on a stand-in body facing +z at the origin, and every
  * effect from the origin along +z. The glow pass (client/radiance/PrismPass) is drawn as soft camera-facing cards.
  * <p>
- * jw:t:kind[:slim[:id]] a gesture (ForgeClock's PUNCH, OPEN, THROW, LAUNCH, BOOTS, FORM, FIRE, RETURN; 0 idle) at tick t;
- * jfx:t:kind:size:life an effect at tick t (ForgeClock's SAW, ORB, PIT, ROCKET, FLASH, BURST, CUT, SHIELD, IRON).
+ * jw:t:kind[:slim[:id[:broken]]] a gesture (ForgeClock's PUNCH, OPEN, THROW, LAUNCH, BOOTS, FORM, FIRE, RETURN; 0 idle) at tick t,
+ * the arm {@code broken} of the way apart (0 whole);
+ * jfx:t:kind:size:life[:reach] an effect at tick t (ForgeClock's SAW, ORB, PIT, ROCKET, FLASH, BURST, CUT, SHIELD, IRON), a beam stopped
+ * {@code reach} blocks out; a blast (BURST) breaks the floor under it.
  */
 public final class JikiShots {
     private JikiShots() {
@@ -71,15 +73,25 @@ public final class JikiShots {
             if (move[0].equals("jw")) {
                 boolean slim = move.length > 3 && move[3].equals("1");
                 int id = move.length > 4 ? (int) Double.parseDouble(move[4]) : 0;
+                double broken = move.length > 5 ? Double.parseDouble(move[5]) : 0;
                 HieShots.body(sink, -eye[0], -eye[1], -eye[2]);
                 ScrapArt.V dir = new ScrapArt.V(0, 0, 1);
-                art.wearer(origin, dir, slim, kind, id, t, kind == ForgeClock.FORM || kind == ForgeClock.FIRE ? 1 : 1, false);
+                art.wearer(origin, dir, slim, kind, id, t, 1, false, broken);
             } else {
                 double size = move.length > 3 ? Double.parseDouble(move[3]) : 1;
                 int life = move.length > 4 ? (int) Double.parseDouble(move[4]) : 20;
                 ScrapArt.V axis = kind == ForgeClock.ORB ? new ScrapArt.V(0, -1.4, 20) : new ScrapArt.V(0, 0, 1);
                 ScrapArt.V at = kind == ForgeClock.PIT ? origin : origin.add(new ScrapArt.V(0, 1.4, 0));
-                art.effect(kind, at, axis, t, size, 29, life);
+                if (move.length > 5) {
+                    art.reach(Double.parseDouble(move[5]));
+                }
+                if (kind == ForgeClock.BURST) {
+                    at = origin.add(new ScrapArt.V(0, 0.6, 0));
+                    art.quake(origin, 0x7A6A58, t, size, 29, 64);
+                }
+                if (kind != ForgeClock.BURST || t < 48) {
+                    art.effect(kind, at, axis, t, size, 29, life);
+                }
             }
         } finally {
             Prism.end();

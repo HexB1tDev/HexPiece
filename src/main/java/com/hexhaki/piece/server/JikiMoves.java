@@ -15,6 +15,7 @@ import com.hexhaki.fruit.*;
 import com.hexhaki.piece.boss.BossGuard;
 import com.hexhaki.piece.network.*;
 import com.hexhaki.piece.jiki.BareMetal;
+import com.hexhaki.fx.Impact;
 import net.minecraft.server.level.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -66,7 +67,9 @@ public final class JikiMoves {
         PieceNetwork.around(p,new S2CUoFx(k,id,p.m_19879_(),at.f_82479_,at.f_82480_,at.f_82481_,
             (float)dir.f_82479_,(float)dir.f_82480_,(float)dir.f_82481_,0,0,0,(float)size,life));
     }
-    static void sound(ServerPlayer p,Vec3 at,String key){PikaMoves.sound(p,at,"piece.jiki."+key,.83f,1);}
+    static void sound(ServerPlayer p,Vec3 at,String key){sound(p,at,key,.83f);}
+    /** A sound heard {@code 16 x volume} blocks round (a blast far down the beam reaches the one who fired it). */
+    static void sound(ServerPlayer p,Vec3 at,String key,float volume){PikaMoves.sound(p,at,"piece.jiki."+key,volume,1);}
     static void push(LivingEntity e,Vec3 v){
         if(BossGuard.immovable(e))return;
         e.m_20256_(v);e.f_19864_=true;
@@ -74,6 +77,7 @@ public final class JikiMoves {
     static Vec3 right(Vec3 d){
         Vec3 v=d.m_82537_(UP);return v.m_82556_()<1e-8?new Vec3(-1,0,0):v.m_82541_();
     }
+    static double[] vec(Vec3 v){return new double[]{v.f_82479_,v.f_82480_,v.f_82481_};}
     static Vec3 mount(ServerPlayer p,Vec3 d,double side,double fwd){
         return p.m_20182_().m_82520_(0,1.375,0).m_82549_(right(d).m_82490_(side)).m_82549_(d.m_82490_(fwd));
     }
@@ -119,7 +123,7 @@ public final class JikiMoves {
                 case 2 -> pose(p,s,LAUNCH,"launch",10+FIST+REBUILD+10);
                 case 3 -> lift(p,s);
                 case 4 -> {
-                    pose(p,s,FORM,"form",HOLD+2);sound(p,p.m_20182_(),"charge");return;
+                    pose(p,s,FORM,"form",HOLD+2);sound(p,p.m_20182_(),"charge",1.1f);return;
                 }
             }
             PikaMoves.cool(p,m,COOLDOWN[i]);return;
@@ -259,16 +263,34 @@ public final class JikiMoves {
         PikaMoves.cool(p,move,COOLDOWN[4]);
         s.power=power(held);s.anchor=p.m_20182_();
         pose(p,s,FIRE,"fire",CHANNEL);
-        s.muzzle=mount(p,s.aim,.87,2.65);
-        send(p,FLASH,0,s.muzzle,s.aim,s.power,CHANNEL);sound(p,s.muzzle,"beam");
+        s.muzzle=mount(p,s.aim,MOUTH_SIDE,MOUTH_AHEAD);
+        send(p,FLASH,0,s.muzzle,s.aim,s.power,CHANNEL);
+        sound(p,s.muzzle,"beam",1.4f);sound(p,s.muzzle,"roar",1.6f);
+        Impact.quake(s.level,s.muzzle,12,.35f,6); // the recoil
         push(p,NONE);p.f_19789_=0;
     }
+    /** The cannon's mouth on its wearer (jiki/ScrapArt.mouth at the recoil's start): right of the shoulder line, and ahead. */
+    static final double MOUTH_SIDE=.868,MOUTH_AHEAD=2.6;
+    /** How far the beam reaches along {@code d} from {@code from} before a block stops it. */
+    static double reach(ServerPlayer p,Vec3 from,Vec3 d){
+        BlockHitResult hit=p.m_9236_().m_45547_(new ClipContext(from,from.m_82549_(d.m_82490_(RANGE)),ClipContext.Block.COLLIDER,
+            ClipContext.Fluid.NONE,p));
+        return hit.m_6662_()==HitResult.Type.BLOCK?hit.m_82450_().m_82554_(from):RANGE;
+    }
     static void channel(ServerPlayer p,State s,int age){
+        // the beam swings after the look one step a tick (ForgeClock.turn: every client draws the same steps), from the barrel's mouth
+        double[] aim=turn(new double[]{s.aim.f_82479_,s.aim.f_82480_,s.aim.f_82481_},vec(p.m_20154_()),TURN);
+        s.aim=new Vec3(aim[0],aim[1],aim[2]);
+        s.muzzle=mount(p,s.aim,MOUTH_SIDE,MOUTH_AHEAD);
+        double reach=reach(p,s.muzzle,s.aim);
         if(age>=CHANNEL){
             s.mode=RETURN;s.start=now(p);
-            Vec3 end=s.muzzle.m_82549_(s.aim.m_82490_(RANGE));
+            Vec3 end=s.muzzle.m_82549_(s.aim.m_82490_(max(0,reach-.3)));
             double r=4+3*s.power;
-            send(p,BURST,0,end,s.aim,r,23);sound(p,end,"burst");
+            send(p,BURST,0,end,s.aim,r,23);
+            sound(p,end,"burst",4f);sound(p,end,"quake",4.5f);
+            // the floor rocked under the blast: every screen near it shaken
+            Impact.quake(s.level,end,30+18*s.power,(float)(.75+.25*s.power),22);
             ConquerorAura.exploded(p,s.level,end,r); // the Conqueror's lightning thrown outward from the blast, not the beam
             send(p,RETURN,0,s.anchor,s.aim,1,RECOVER);
             for(LivingEntity b:PikaMoves.foes(p,end,r)){
@@ -282,7 +304,7 @@ public final class JikiMoves {
         if(p.m_20182_().m_82546_(s.anchor).m_82556_()>.0004)
             p.m_6021_(s.anchor.f_82479_,s.anchor.f_82480_,s.anchor.f_82481_);
         push(p,NONE);p.f_19789_=0;
-        Vec3 end=s.muzzle.m_82549_(s.aim.m_82490_(beam(age)));
+        Vec3 end=s.muzzle.m_82549_(s.aim.m_82490_(min(beam(age),reach)));
         Vec3 start=s.muzzle.m_82549_(s.aim.m_82490_(-2.28));
         for(LivingEntity b:PikaMoves.crossed(p,start,end,width(s.power))){
             Vec3 delta=end.m_82546_(StyleCombat.middle(b));

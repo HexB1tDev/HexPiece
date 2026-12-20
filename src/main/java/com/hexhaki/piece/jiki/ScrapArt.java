@@ -9,6 +9,7 @@
  * See LICENSE, LEGAL.md and CREDITS.md.
  */
 package com.hexhaki.piece.jiki;
+import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.dragon.FireMesh.Sink;
 import static com.hexhaki.piece.jiki.ForgeClock.*;
 import static java.lang.Math.*;
@@ -19,10 +20,10 @@ public final class ScrapArt {
     public record V(double x,double y,double z){
         public V add(V v){return new V(x+v.x,y+v.y,z+v.z);}
         public V add(V v,double k){return new V(x+v.x*k,y+v.y*k,z+v.z*k);}
-        V mul(double k){return new V(x*k,y*k,z*k);}
-        V cross(V v){return new V(y*v.z-z*v.y,z*v.x-x*v.z,x*v.y-y*v.x);}
-        double dot(V v){return x*v.x+y*v.y+z*v.z;}
-        V unit(){return mul(1/max(1e-8,sqrt(dot(this))));}
+        public V mul(double k){return new V(x*k,y*k,z*k);}
+        public V cross(V v){return new V(y*v.z-z*v.y,z*v.x-x*v.z,x*v.y-y*v.x);}
+        public double dot(V v){return x*v.x+y*v.y+z*v.z;}
+        public V unit(){return mul(1/max(1e-8,sqrt(dot(this))));}
     }
     static final V UP=new V(0,1,0), X=new V(1,0,0), Z=new V(0,0,1), LIGHT=new V(-.44,.81,.39);
     static final int PLUM=0x8e32ff,VIOLET=0xcb69ff,ICE=0xffedff,EMBER=0xff8a2f;
@@ -38,6 +39,14 @@ public final class ScrapArt {
     private final int[] rgba=new int[4];
     private final V[] pts=new V[8];
     private final double detail;
+    /** First person: the shoulder bone's own move undone (rig pixel space, 3x4), so the arm keeps the game's arm pose; else null. */
+    private double[] rebase;
+    /** How far the arm has broken apart (0 whole, 1 scattered away): the powers switched off or back on. */
+    private double broken;
+    /** How far the next beam reaches before a block stops it. */
+    private double reach=RANGE;
+    /** The next beam stops {@code r} blocks out (the first block in its way); {@link ForgeClock#RANGE} in the open. */
+    public void reach(double r){reach=max(0,min(RANGE,r));}
     public ScrapArt(Sink sink,double density){this.sink=sink;detail=max(.28,min(1,density));}
     void put(int i,V p){xyz[i]=p.x;xyz[i+1]=p.y;xyz[i+2]=p.z;}
     void quad(V a,V b,V d,V e,int k,int l){
@@ -104,6 +113,19 @@ public final class ScrapArt {
                         ry=1.465+(ry-1.465)*scale+shift;rz=.625+(rz-.625)*scale+sz;
                         if(group==2&&split>0)rz+=.13*split;
                         ry-=1.375;
+                    }
+                    if(!projectile&&rebase!=null){
+                        double[] q=rebased(rx,ry,rz);rx=q[0];ry=q[1];rz=q[2];
+                    }
+                    if(!projectile&&broken>0){
+                        // the arm breaking apart: each piece thrown off its own pivot, tumbling, shrinking and falling
+                        double u=smooth(broken*1.25-rand(j+404)*.25);
+                        double cx=-m[3]/16,cy=m[7]/16-1.375,cz=-m[11]/16;
+                        double ox=rx-cx,oy=ry-cy,oz=rz-cz,spin=u*(2+3*rand(j+90))*(rand(j+5)<.5?-1:1);
+                        double cs=cos(spin),sn=sin(spin),shrink=1-.55*u-.45*smooth((u-.7)/.3);
+                        double tx=(ox*cs-oz*sn)*shrink,tz=(ox*sn+oz*cs)*shrink,ty=oy*shrink;
+                        double fly=u*(.5+1.3*rand(j+33));
+                        rx=cx+tx+fly*(rand(j+61)-.15);ry=cy+ty+fly*(rand(j+12)*.9-.2)-u*u*1.7;rz=cz+tz+fly*(rand(j+48)-.5);
                     }
                     pts[i]=at.add(right,rx*factor).add(up,ry*factor).add(forward,rz*factor);
                 }
@@ -193,9 +215,9 @@ public final class ScrapArt {
             }
         }
     }
-    public void wearer(V feet,V dir,boolean slim,int kind,int id,double t,double size,boolean first){
-        double flat=hypot(dir.x,dir.z); V f=flat<.0001?Z:new V(dir.x/flat,0,dir.z/flat),right=f.cross(UP);
-        int clip=0;double tick=0,split=0,scatter=0,tilt=0;
+    /** The pose a gesture holds the arm in at tick {@code t}: {clip, tick, jaws split, fist scattered, barrel tilted toward the aim}. */
+    static double[] pose(int kind,int id,double t){
+        double clip=0,tick=0,split=0,scatter=0,tilt=0;
         if(kind==PUNCH){clip=id+1;tick=t;}
         if(kind==OPEN||kind==THROW||kind==LAUNCH){
             clip=5;tick=raised(t,kind==OPEN?OPEN_TICKS:kind==THROW?22:10+FIST+REBUILD+10);
@@ -204,45 +226,265 @@ public final class ScrapArt {
             if(kind==LAUNCH&&t>=10)scatter=1-smooth((t-10-FIST)/REBUILD);
         }
         if(kind==FORM||kind==FIRE||kind==RETURN){
-            clip=5;tick=kind==FORM?min(57.9,t):kind==FIRE?58+10*clamp(t/CHANNEL):68+t;
+            clip=5;tick=cannonTick(kind,t);
             tilt=smooth(min(tick,107-tick)/12);
         }
+        return new double[]{clip,tick,split,scatter,tilt};
+    }
+    /** The cannon clip's tick for the beam's three gestures: raised and unfolded while charging, the recoil while firing, folded away after. */
+    public static double cannonTick(int kind,double t){
+        return kind==FORM?min(57.9,t):kind==FIRE?58+10*clamp(t/CHANNEL):68+t;
+    }
+    /** When the charge appears in the cannon's mouth (ticks into the charge): the barrel has run out to its length by then. */
+    public static final int CHARGE=28;
+    private static final double[][][] MOUTH=new double[2][][];
+    /**
+     * The middle of the cannon's mouth at a tick of the cannon clip, in the rig's frame (x toward the wearer's right, y up from the
+     * shoulder line, z ahead): the centre of the ring of its foremost pieces, so the charge and the beam sit in the barrel's own mouth
+     * through the unfolding and the recoil.
+     */
+    public static double[] mouth(boolean slim,double tick){
+        double[][] m=mouths(slim?1:0);
+        int a=max(0,min(m.length-1,(int)floor(tick))),b=min(m.length-1,a+1);double f=clamp(tick-a);
+        return new double[]{m[a][0]+(m[b][0]-m[a][0])*f,m[a][1]+(m[b][1]-m[a][1])*f,m[a][2]+(m[b][2]-m[a][2])*f};
+    }
+    private static synchronized double[][] mouths(int which){
+        if(MOUTH[which]!=null)return MOUTH[which];
+        var rig=Foundry.RIG[which];var track=rig.poses()[5];
+        double[][] out=new double[track.length][];
+        for(int t=0;t<track.length;t++){
+            float[] m=track[t];double front=-1e9;
+            for(int pass=0;pass<2;pass++){
+                double x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+                for(int j=0;j<rig.bodies().length;j++){
+                    var bone=rig.bodies()[j];int o=j*12;
+                    // the glow, and the pieces still folded away to nothing ahead of the barrel, are not its mouth
+                    if(bone.group()==3||abs(m[o])+abs(m[o+1])+abs(m[o+2])<.02)continue;
+                    for(var box:bone.boxes()){
+                        float[] v=box.vertices();
+                        for(int i=0;i<24;i+=3){
+                            double x=v[i],y=v[i+1],z=v[i+2];
+                            double rz=-(m[o+8]*x+m[o+9]*y+m[o+10]*z+m[o+11])/16;
+                            if(pass==0){front=max(front,rz);continue;}
+                            if(rz<front-.25)continue;
+                            double rx=-(m[o]*x+m[o+1]*y+m[o+2]*z+m[o+3])/16,ry=(m[o+4]*x+m[o+5]*y+m[o+6]*z+m[o+7])/16-1.375;
+                            x0=min(x0,rx);x1=max(x1,rx);y0=min(y0,ry);y1=max(y1,ry);
+                        }
+                    }
+                }
+                if(pass==1)out[t]=new double[]{(x0+x1)/2,(y0+y1)/2,front};
+            }
+        }
+        return MOUTH[which]=out;
+    }
+    /** A rig point carried by {@link #rebase}. */
+    double[] rebased(double rx,double ry,double rz){
+        double[] b=rebase;double px=-rx*16,py=(ry+1.375)*16,pz=-rz*16;
+        return new double[]{-(b[0]*px+b[1]*py+b[2]*pz+b[3])/16,(b[4]*px+b[5]*py+b[6]*pz+b[7])/16-1.375,-(b[8]*px+b[9]*py+b[10]*pz+b[11])/16};
+    }
+    /** The rebase for a tick of a clip: the shoulder bone's pose at rest times the inverse of its pose now (rig pixel space). */
+    static double[] undoShoulder(boolean slim,int clip,double time){
+        var rig=Foundry.RIG[slim?1:0];var track=rig.poses()[clip];
+        int tick=max(0,min(track.length-1,(int)time));double p=clamp(time-tick);
+        float[] a=track[tick],b=track[min(tick+1,track.length-1)],r=rig.poses()[0][0];
+        double[] m=new double[12];for(int h=0;h<12;h++)m[h]=a[h]+(b[h]-a[h])*p;
+        double A=m[5]*m[10]-m[6]*m[9],B=m[6]*m[8]-m[4]*m[10],C=m[4]*m[9]-m[5]*m[8];
+        double det=m[0]*A+m[1]*B+m[2]*C;if(abs(det)<1e-9)return null;
+        double[] inv={A/det,(m[2]*m[9]-m[1]*m[10])/det,(m[1]*m[6]-m[2]*m[5])/det,0,
+            B/det,(m[0]*m[10]-m[2]*m[8])/det,(m[2]*m[4]-m[0]*m[6])/det,0,
+            C/det,(m[1]*m[8]-m[0]*m[9])/det,(m[0]*m[5]-m[1]*m[4])/det,0};
+        for(int i=0;i<3;i++)inv[i*4+3]=-(inv[i*4]*m[3]+inv[i*4+1]*m[7]+inv[i*4+2]*m[11]);
+        double[] out=new double[12];
+        for(int i=0;i<3;i++){
+            for(int k=0;k<4;k++){
+                double v=r[i*4]*inv[k]+r[i*4+1]*inv[4+k]+r[i*4+2]*inv[8+k];
+                out[i*4+k]=k==3?v+r[i*4+3]:v;
+            }
+        }
+        return out;
+    }
+    /**
+     * The wearer's arm frame: {shoulder line, right, up, ahead}. {@code dir} is where the body faces, pitched toward the aim; the arm
+     * turns with the body and only its barrel tilts up or down toward the aim.
+     */
+    public static V[] frame(V feet,V dir,int kind,int id,double t){
+        double flat=hypot(dir.x,dir.z); V f=flat<.0001?Z:new V(dir.x/flat,0,dir.z/flat),right=f.cross(UP);
+        double tilt=pose(kind,id,t)[4];
         V z=f.add(dir.add(f,-1),tilt).unit(),y=right.cross(z);
-        V base=feet.add(UP,1.375);
+        return new V[]{feet.add(UP,1.375),right,y,z};
+    }
+    /** Where the beam leaves the cannon (camera relative, like {@code feet}) for a beam gesture at tick {@code t}. */
+    public static V muzzle(V feet,V dir,boolean slim,int kind,double t){
+        V[] fr=frame(feet,dir,kind,0,t);double[] q=mouth(slim,cannonTick(kind,t));
+        return fr[0].add(fr[1],q[0]).add(fr[2],q[1]).add(fr[3],q[2]+.05);
+    }
+    /** The barrel's axis (unit) for a beam gesture: the frame's ahead. */
+    public static V barrel(V dir,int kind,double t){
+        return frame(new V(0,0,0),dir,kind,0,t)[3];
+    }
+    public void wearer(V feet,V dir,boolean slim,int kind,int id,double t,double size,boolean first){
+        wearer(feet,dir,slim,kind,id,t,size,first,0);
+    }
+    /** The scrap arm on its wearer, {@code broken} of the way apart (0 whole). */
+    public void wearer(V feet,V dir,boolean slim,int kind,int id,double t,double size,boolean first,double broken){
+        V[] fr=frame(feet,dir,kind,id,t);
+        V base=fr[0],right=fr[1],y=fr[2],z=fr[3];
         if(first)base=base.add(UP,-.1).add(z,.18);
-        arm(base,right,y,z,slim,clip,tick,split,scatter,first?.78:1,false);
-        if(kind==BOOTS&&!first)shoes(feet,right,f,t);
+        rebase=null;
+        draw(base,right,y,z,feet,slim,kind,id,t,first?.78:1,!first,broken);
+    }
+    /**
+     * The scrap arm seen in the first person, in place of the game's own arm: {@code at} is the game arm's shoulder line and {@code right},
+     * {@code up}, {@code ahead} its frame as the game poses its arm (its swing and sway included). The shoulder's own move is undone so the
+     * forearm, fist and cannon hold the game arm's place; the hand's move for the gesture (style/HandMoves) turns it toward the aim.
+     */
+    public void hand(V at,V right,V up,V ahead,boolean slim,int kind,int id,double t,double size,double scale,double broken){
+        if(kind==RETURN){
+            // the cannon falls apart where it fired, and the arm pulls itself back together in its own place
+            if(t<16){broken=max(broken,smooth(t/14));kind=FIRE;t=CHANNEL;}
+            else{broken=max(broken,1-smooth((t-18)/16));kind=IDLE;}
+        }
+        double[] p=pose(kind,id,t);
+        rebase=p[0]==0?null:undoShoulder(slim,(int)p[0],p[1]);
+        try{draw(at,right,up,ahead,at,slim,kind,id,t,scale,false,broken);}
+        finally{rebase=null;}
+    }
+    /**
+     * The cannon's mouth and the barrel's axis (unit) in the first person, on the frame {@link #hand} is given: the charge sits there and,
+     * for the wearer's own view, the beam leaves it along the look.
+     */
+    /**
+     * The first-person arm's size against the third person's for a gesture at tick {@code t}: the arm at {@code arm} (its fist where the
+     * game's own fist is), the cannon drawn down to {@code cannon} as it forms so it keeps to the lower right of the view.
+     */
+    public static double handScale(int kind,double t,double arm,double cannon){
+        if(kind==FORM)return arm+(cannon-arm)*smooth(t/14);
+        return kind==FIRE||kind==RETURN&&t<16?cannon:arm;
+    }
+    public V[] handMouth(V at,V right,V up,V ahead,boolean slim,int kind,double t,double scale){
+        double[] p=pose(kind,0,t);
+        rebase=p[0]==0?null:undoShoulder(slim,(int)p[0],p[1]);
+        try{
+            double[] q=mouth(slim,p[1]);
+            V o=place(at,right,up,ahead,scale,q[0],q[1],q[2]+.05);
+            V ax=place(at,right,up,ahead,scale,q[0],q[1],q[2]+1).add(place(at,right,up,ahead,scale,q[0],q[1],q[2]),-1).unit();
+            return new V[]{o,ax};
+        }finally{rebase=null;}
+    }
+    private V place(V base,V right,V y,V z,double fct,double rx,double ry,double rz){
+        if(rebase!=null){double[] q=rebased(rx,ry,rz);rx=q[0];ry=q[1];rz=q[2];}
+        return base.add(right,rx*fct).add(y,ry*fct).add(z,rz*fct);
+    }
+    private void draw(V base,V right,V y,V z,V feet,boolean slim,int kind,int id,double t,double fct,boolean boots,double broken){
+        double[] p=pose(kind,id,t);
+        int clip=(int)p[0];double tick=p[1],split=p[2],scatter=p[3];
+        if(broken>=1)return;
+        this.broken=clamp(broken);
+        try{arm(base,right,y,z,slim,clip,tick,split,scatter,fct,false);}
+        finally{this.broken=0;}
+        if(broken>=.99)return;
+        V f=new V(z.x,0,z.z);f=f.dot(f)<1e-8?z:f.unit();
+        if(kind==BOOTS&&boots)shoes(feet,right,f,t);
         if(kind==PUNCH){
             double u=(t-HIT[id]+3)/6;
             if(u>0&&u<1)ring(base.add(f,.56).add(UP,-.25),right,f.add(UP,id==3?-1.4:.24).unit(),1.08,.15,0xffb779,.53*sin(PI*u),.62+u*1.6,1.67,22);
         }
-        if(kind==FORM&&t>=18){
-            double r=smooth((t-18)/12);V o=base.add(right,(.47+.40*r)*(first?.78:1)).add(z,(1.27+1.47*r)*(first?.78:1));
-            double a=.055+.32*smooth((t-18)/40);
-            ball(o,right,y,z,a,t);
+        if(kind==FORM&&t>=CHARGE){
+            // the charge forms in the cannon's own mouth once the barrel has run out: a spark there that swells as it builds
+            double a=(.035+.34*smooth((t-CHARGE)/36))*fct;
+            double[] q=mouth(slim,tick);
+            V o=place(base,right,y,z,fct,q[0],q[1],q[2]+.05+a/fct*.85);
+            V ax=place(base,right,y,z,fct,q[0],q[1],q[2]+1).add(place(base,right,y,z,fct,q[0],q[1],q[2]),-1).unit();
+            V side=ax.cross(abs(ax.y)>.98?Z:UP).unit(),lift=side.cross(ax);
+            ball(o,side,lift,ax,a,t);
         }
         if(kind==OPEN&&split>.01){
-            double fct=first?.78:1;
-            V port=base.add(right,.41*fct).add(y,.08*fct).add(z,.48*fct);
+            V port=place(base,right,y,z,fct,.41,.08,.48);
+            V sx=place(base,right,y,z,fct,1.41,.08,.48).add(port,-1),sy=place(base,right,y,z,fct,.41,1.08,.48).add(port,-1),
+                sz=place(base,right,y,z,fct,.41,.08,1.48).add(port,-1);
+            double k=sqrt(sx.dot(sx));sx=sx.unit();sy=sy.unit();sz=sz.unit();
             // Both jaws pivot out on connected brass slides.
             for(int side:new int[]{-1,1}){
-                V stem=port.add(right,.091*side*fct);
-                block(stem,right,y,z,.041*fct,(.14+.35*split)*fct,.061*fct,0xaa6932);
+                V stem=port.add(sx,.091*side*k);
+                block(stem,sx,sy,sz,.041*k,(.14+.35*split)*k,.061*k,0xaa6932);
                 for(int sign:new int[]{-1,1}){
-                    V hinge=stem.add(y,sign*(.063+.17*split)*fct);
-                    block(hinge,right,y,z,.073*fct,.071*fct,.158*fct,0x514761);
-                    block(hinge.add(right,side*.039*fct),right,y,z,.021*fct,.046*fct,.067*fct,0xe29b45);
+                    V hinge=stem.add(sy,sign*(.063+.17*split)*k);
+                    block(hinge,sx,sy,sz,.073*k,.071*k,.158*k,0x514761);
+                    block(hinge.add(sx,side*.039*k),sx,sy,sz,.021*k,.046*k,.067*k,0xe29b45);
                 }
             }
-            flare(port.add(z,.4*fct),.17*split,.65,VIOLET);
+            flare(port.add(sz,.4*k),.17*split*k,.65,VIOLET);
         }
         if(kind==LAUNCH&&scatter>0){
-            V o=base.add(right,.41).add(y,.09).add(z,.67);
-            flare(o,.179,.78,VIOLET);
-            if(t>10+FIST)ring(o,right,y,.48*scatter,.053,VIOLET,.77,t*.31,4.1,26);
+            V o=place(base,right,y,z,fct,.41,.09,.67);
+            flare(o,.179*fct,.78,VIOLET);
+            if(t>10+FIST)ring(o,right,y,.48*scatter*fct,.053*fct,VIOLET,.77,t*.31,4.1,26);
         }
     }
 
+    /** A flat disc round {@code o} in the plane of {@code x} and {@code y}: {@code in} at its middle fading to {@code out} at its rim. */
+    void disc(V o,V x,V y,double r,int in,int out,int count){
+        V last=x;
+        for(int i=1;i<=count;i++){
+            V d=circ(x,y,TAU*i/count);
+            quad(o,o,o.add(d,r),o.add(last,r),in,out);
+            last=d;
+        }
+    }
+    /** The floor's colour in eight shades from its shadow to its dust, for the puffs it throws up. */
+    static int[] shades(int colour){
+        int[] out=new int[8];
+        for(int i=0;i<8;i++)out[i]=FireMesh.mix(FireMesh.mix(colour,0x120e0c,.7),FireMesh.mix(colour,0xf4efe8,.35),i/7.);
+        return out;
+    }
+    /**
+     * The floor broken under a blast ({@code foot}: the floor beneath it, camera relative): a crater scorched into it, its rim glowing
+     * violet as it cools; a ring of shock running out over the floor and a wider heave behind it; dust of the floor's own colour rolling up
+     * behind the shock; chunks of the floor thrown up all round, tumbling and falling back. {@code size} is the blast's reach.
+     */
+    public void quake(V foot,int colour,double t,double size,int seed,int life){
+        double end=clamp((life-t)/14);
+        if(end<=0)return;
+        double crater=size*.62;
+        int soot=FireMesh.mix(colour,0x15101a,.75);
+        disc(foot.add(UP,.03),X,Z,crater*(.55+.45*smooth(t/3)),c(soot,.86*end),c(soot,0),36);
+        ring(foot.add(UP,.04),X,Z,crater*.92,.42,VIOLET,.9*clamp(1-t/34)*end,0,TAU,44);
+        ring(foot.add(UP,.05),X,Z,crater*.92,.12,0xffd6a0,.8*clamp(1-t/16)*end,0,TAU,44);
+        for(int k=0;k<2;k++){
+            double u=clamp((t-k*4)/(16+k*9));
+            if(u<=0||u>=1)continue;
+            double r=crater+size*(2.3+k*1.7)*(1-pow(1-u,2.4));
+            FireMesh.ring(sink,foot.x,foot.y+.08,foot.z,0,1,0,r,.55+.12*r,.35+.05*r,k==0?0xf2e6ff:FireMesh.mix(colour,0xffffff,.35),
+                (k==0?.8:.45)*(1-u));
+        }
+        FireMesh.palette(shades(colour));
+        try{
+            // dust billowing low behind the shock, spreading and thinning as it rolls out
+            int n=(int)(44*detail);
+            for(int i=0;i<n;i++){
+                double a=TAU*(i+rand(seed+i))/n,u=clamp((t-1-3*rand(seed+i*7))/30);
+                if(u<=0)continue;
+                // a wall of dust riding just behind the shock front, its billows overlapping into one rolling ring
+                double r=crater*.8+size*(1.1+1.1*rand(seed+i*3))*(1-pow(1-u,2.2));
+                double big=(.5+.08*size)*(.7+.6*rand(seed+i*11))*(.55+1.15*sqrt(u));
+                FireMesh.puff(sink,foot.x+cos(a)*r,foot.y+big*.3+u*1.1,foot.z+sin(a)*r,big,cos(a),.25,sin(a),.35,.1,
+                    .62+.3*rand(seed+i*13),.05,false,.55*pow(1-u,1.4)*end,t,seed+i);
+            }
+        }finally{FireMesh.palette(FireMesh.BAND);}
+        int chunks=(int)(36*detail);
+        for(int i=0;i<chunks;i++){
+            double flight=t-rand(seed*3+i*17)*2.5;
+            if(flight<0)continue;
+            double lift=.3+.36*rand(seed+i*13),h=lift*flight-.045*flight*flight;
+            if(h<-.25)continue;
+            double a=TAU*rand(seed*3+i),d=crater*.4+size*(.25+.55*rand(seed+i*5))*(1-exp(-flight*.1));
+            V at=foot.add(new V(cos(a),0,sin(a)),d).add(UP,max(0,h)+.08);
+            double spin=flight*(.18+.32*rand(i+seed))*(rand(i+2)<.5?-1:1);
+            V x=circ(X,Z,a+spin),w=circ(X,Z,a+spin+PI/2),y=circ(UP,w,spin*1.3);
+            double s=(.28+.44*rand(seed+i*19))*max(.8,size/5);
+            block(at,x,y,x.cross(y),s,s*.72,s*.9,shade(colour,.62+.5*rand(i+seed*7)));
+        }
+    }
     public void effect(int mode,V o,V axis,double t,double size,int seed,int life){
         V f=axis.unit(),right=f.cross(abs(f.y)>.98?Z:UP).unit(),up=right.cross(f);
         double fade=clamp((life-t)/4);
@@ -315,8 +557,20 @@ public final class ScrapArt {
             }
         }
         case FLASH -> {
-            double len=beam(t),w=width(size)*(.47+.53*smooth(t/5));
+            double len=min(beam(t),reach),w=width(size)*(.47+.53*smooth(t/5));
             Prism.beam(sink,pt(o),pt(o.add(f,len)),w,t,life,seed,true);
+            if(reach<RANGE-.01&&beam(t)>=reach){
+                // where a block stops it the beam splashes: a white-hot flare and a ring of shock on the struck face
+                V hit=o.add(f,len);
+                flare(hit,1.1*w,.9*fade,VIOLET);flare(hit,.5*w,.95*fade,ICE);
+                ring(hit,right,up,w*(1.1+.25*sin(t*1.7)),.22,0xf2e6ff,.7*fade,t*.37,TAU,26);
+                for(int i=0;i<14*detail;i++){
+                    double k=(rand(i+seed*5)+t*.21)%1;
+                    V spray=circ(right,up,i*2.4+t*.4).add(f,-.6-rand(i+9)*.8).unit();
+                    V a=hit.add(spray,.2+k*w*1.6);
+                    line(a,a.add(spray,.35*(1-k)),.03*(1-k),0,c(i%3==0?ICE:VIOLET,(1-k)*fade),c(PLUM,0));
+                }
+            }
             for(int i=0;i<38*detail;i++){
                 double k=(rand(i+seed)+t*(.033+.045*rand(414+i)))%1;
                 double a=i*2.4+t*.29+5*k;

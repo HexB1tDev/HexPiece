@@ -341,6 +341,33 @@ public final class HandMoves {
         {13, -0.16, -0.1, -0.32, -36, 12, 0}, {17, -0.16, -0.09, -0.31, -34, 12, 0}, {72, -0.16, -0.09, -0.31, -34, 12, 0},
         {77, -0.16, -0.14, -0.33, -42, 12, 0}, {82, -0.16, -0.09, -0.31, -34, 12, 0}, {98, 0, 0, 0, 0, 0, 0}};
 
+    /**
+     * The Jiki Jiki no Mi's scrap arm (server/JikiMoves, jiki/ScrapArt.hand). The four blows of the Scrap Arm peak on their hits
+     * (JikiMoves.HIT: 7, 9, 8, 12): a ram straight out, a swipe across to the left, a backhand back out to the right, a crusher brought down
+     * from overhead. Saw Barrage points the split palm at the crosshair while the saws leave it; Scrap Dynamo winds the scrap back and lobs
+     * it on 10; Rocket Fist thrusts out on 10 and holds while the fist flies and pulls itself back. Damned Punk swings the cannon down onto
+     * the crosshair as it forms ({@link #SCRAP_AIM}: the barrel along the look, its mouth on the beam's own line), trembles while it
+     * charges, kicks back as it fires, holds while the beam runs (32 ticks) and while the cannon falls apart, and is let back to its
+     * place as the arm pulls itself together.
+     */
+    static final double[] SCRAP_AIM = {0.16, 0.10, 0.0, -37, 17, 0};
+    static final double[][] SCRAP_RAM = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.1, 0.02, 0.08, -6, -12, -10}, {7, -0.18, 0.1, -0.42, 8, 14, 0},
+        {9, -0.17, 0.09, -0.4, 7, 12, 0}, {14, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SCRAP_SWIPE = {{0, 0, 0, 0, 0, 0, 0}, {6, 0.3, 0.08, 0.02, 0, -40, -6}, {9, -0.42, 0.02, -0.2, 0, 44, 14},
+        {11, -0.44, 0.0, -0.2, 0, 48, 14}, {17, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SCRAP_BACKHAND = {{0, 0, 0, 0, 0, 0, 0}, {5, -0.36, 0.04, -0.14, 0, 34, 10}, {8, 0.28, 0.0, -0.08, 0, -36, -8},
+        {10, 0.26, 0.0, -0.08, 0, -34, -6}, {16, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SCRAP_CRUSHER = {{0, 0, 0, 0, 0, 0, 0}, {7, 0.04, 0.3, -0.02, 45, 0, 0}, {9, 0.04, 0.34, 0.0, 52, 0, 0},
+        {12, -0.04, -0.22, -0.26, -34, 0, 0}, {15, -0.04, -0.2, -0.24, -30, 0, 0}, {22, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SCRAP_OPEN = {{0, 0, 0, 0, 0, 0, 0}, row(6, SCRAP_AIM), row(24, SCRAP_AIM), {29, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SCRAP_LOB = {{0, 0, 0, 0, 0, 0, 0}, {6, 0.08, 0.16, 0.12, 30, -8, -10}, {10, -0.08, -0.02, -0.3, -22, 10, 0},
+        {14, -0.07, -0.03, -0.28, -20, 9, 0}, {22, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SCRAP_LAUNCH = {{0, 0, 0, 0, 0, 0, 0}, {7, 0.1, 0.02, 0.1, -6, -10, -8}, row(10, SCRAP_AIM), row(45, SCRAP_AIM),
+        {55, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SCRAP_FORM = {{0, 0, 0, 0, 0, 0, 0}, row(14, SCRAP_AIM)};
+    static final double[][] SCRAP_FIRE = {row(0, SCRAP_AIM), {1, 0.17, 0.14, 0.12, -30, 17, -3}, {4, 0.16, 0.1, 0.03, -36, 17, 0},
+        row(32, SCRAP_AIM), row(42, SCRAP_AIM), {52, 0, 0, 0, 0, 0, 0}};
+
     /** A clip's track and how hard the hand trembles once it has got there (0 not at all). */
     record Move(double[][] track, double tremble) {
     }
@@ -512,6 +539,16 @@ public final class HandMoves {
             case "suna_girasole" -> new Move(SUNA_GIRASOLE, 0);
             case "suna_ground_death" -> new Move(SUNA_DEATH, 0);
             case "suna_recover", "suna_reform", "suna_flight" -> new Move(ZERO, 0);
+            case "scrap_ram" -> new Move(SCRAP_RAM, 0);
+            case "scrap_swipe" -> new Move(SCRAP_SWIPE, 0);
+            case "scrap_backhand" -> new Move(SCRAP_BACKHAND, 0);
+            case "scrap_crusher" -> new Move(SCRAP_CRUSHER, 0);
+            case "scrap_open" -> new Move(SCRAP_OPEN, 0);
+            case "scrap_lob" -> new Move(SCRAP_LOB, 0);
+            case "scrap_launch" -> new Move(SCRAP_LAUNCH, 0);
+            case "scrap_form" -> new Move(SCRAP_FORM, 0.5);
+            case "scrap_fire" -> new Move(SCRAP_FIRE, 0);
+            case "scrap_rest" -> new Move(ZERO, 0);
             default -> null;
         };
     }

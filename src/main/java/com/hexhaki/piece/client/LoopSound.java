@@ -34,6 +34,8 @@ public final class LoopSound extends AbstractTickableSoundInstance {
     private final double up;
     private float level;
     private boolean ending;
+    /** The pitch, asked every tick (a charge rising as it builds); null: the pitch it started with. */
+    private java.util.function.DoubleSupplier tone;
 
     private LoopSound(SoundEvent event, Entity entity, float volume, float pitch, boolean loop, BooleanSupplier on, double up, float start) {
         super(event, SoundSource.PLAYERS, SoundInstance.m_235150_());
@@ -65,6 +67,19 @@ public final class LoopSound extends AbstractTickableSoundInstance {
         return sound;
     }
 
+    /** A loop on {@code entity} while {@code on} holds, its pitch {@code tone}'s every tick (fading in from quiet). */
+    public static LoopSound rising(String name, Entity entity, float volume, java.util.function.DoubleSupplier tone, double up,
+                                   BooleanSupplier on) {
+        SoundEvent event = PieceSounds.event(name);
+        if (event == null || entity == null) {
+            return null;
+        }
+        LoopSound sound = new LoopSound(event, entity, volume, (float) tone.getAsDouble(), true, on, up, 0.15F);
+        sound.tone = tone;
+        Minecraft.m_91087_().m_91106_().m_120367_(sound);
+        return sound;
+    }
+
     void place() {
         this.f_119575_ = this.entity.m_20185_();
         this.f_119576_ = this.entity.m_20186_() + this.up;
@@ -91,6 +106,9 @@ public final class LoopSound extends AbstractTickableSoundInstance {
             this.level = Math.min(1.0F, this.level + 1.0F / FADE);
         }
         this.f_119573_ = this.full * this.level;
+        if (this.tone != null) {
+            this.f_119574_ = (float) this.tone.getAsDouble();
+        }
         this.place();
     }
 }
