@@ -51,7 +51,8 @@ public final class Powers {
 
     /** FruitServer.attacked's question (was FruitData.active): the fruit's passives (its immunities, the Logia's dodge) stay on. */
     public static boolean passives(ServerPlayer player) {
-        return FruitData.owns(player);
+        // 6.7.6: water and rain make the Suna fruit's body solid (server/SunaMoves.soaked): blows land while it is soaked
+        return FruitData.owns(player) && (FruitData.fruit(player) != com.hexhaki.fruit.Fruit.SUNA || !SunaMoves.soaked(player));
     }
 
     /**

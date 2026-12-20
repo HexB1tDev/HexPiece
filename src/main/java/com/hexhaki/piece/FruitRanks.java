@@ -100,6 +100,9 @@ public final class FruitRanks {
         if (fruit == Fruit.HIE || fruit == Fruit.MAGU) {
             return Rank.RARE; // 5.8.4: the Hie Hie and Magu Magu no Mi, Rare since 5.8.4
         }
+        if (fruit == Fruit.SUNA) {
+            return Rank.RARE; // 6.7.6: the Suna Suna no Mi, a Rare Logia (Sir Crocodile's)
+        }
         return Rank.LEGENDARY; // Gura, Pika
     }
 }

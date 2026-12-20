@@ -76,6 +76,9 @@ public final class FruitLore {
         Map.entry("RYU", new Lore("§3", "Zoan", "Dragon-Dragon Fruit, Model: Allosaurus",
             "Become an allosaurus: a hybrid of man and beast whose jaws seize and throw, whose tail sweeps the ground clear and whose roar"
                 + " breaks guards, and at full size an ancient beast.")),
+        Map.entry("SUNA", new Lore("§6", "Logia", "Sand-Sand Fruit",
+            "A body of drifting sand. Draw the moisture out of the living and the land, carve the ground and raise a storm. Water makes"
+                + " the body solid again.")),
         Map.entry("USHI", new Lore("§6", "Zoan", "Ox-Ox Fruit, Model: Giraffe",
             "Become a giraffe hybrid: a towering body, a neck swung like a club, a nose fired like a pistol and kicks that cut the air.")),
         Map.entry("NIKA", new Lore("§f", "Mythical Zoan", "Human-Human Fruit, Model: Nika",

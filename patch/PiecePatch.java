@@ -136,7 +136,8 @@ public final class PiecePatch implements Opcodes {
      * <ul>
      *   <li>R switches between the fighting style and the fruit (the owner: "tapping R switches from Combat style and fruit (if any is
      *       eaten)"): a kit fruit's M1 and right click ({@code FruitKeys.tick}, {@code FruitKeys.interact}) ask
-     *       {@code PieceHooks.fruitKeysActive} (the kit is active and combat mode is off) instead of {@code FruitClient.active}.</li>
+     *       {@code PieceHooks.fruitMouseActive} instead of {@code FruitClient.active}: the kit is active and combat mode is off, and
+     *       the fruit is not the Suna Suna no Mi, whose attack and use buttons always stay Minecraft's own (6.7.6).</li>
      * </ul>
      */
     static final String HOOKS = "com/hexhaki/piece/client/PieceHooks";
@@ -244,6 +245,10 @@ public final class PiecePatch implements Opcodes {
     static final String[] RYU = {"ryu", "Ryu Ryu no Mi, Model: Allosaurus", "Allosaurus", "B0532C",
         "A Zoan that lets its eater become an allosaurus or a hybrid of man and allosaurus: jaws that seize and throw, a tail that sweeps"
             + " the ground clear, a roar that breaks guards and, grown to full size, an ancient beast. X Drake's fruit."};
+    /** 6.7.6: the Suna Suna no Mi, a Rare Logia, Sir Crocodile's (server/SunaKit, client/suna). */
+    static final String[] SUNA = {"suna", "Suna Suna no Mi", "Sand", "D6AB68",
+        "A Logia that makes its eater a Sand Human: to become sand, draw the moisture out of the living and the land, carve fissures"
+            + " through the ground and raise a storm of sand. Water makes the body solid again. Sir Crocodile's fruit."};
     /** 3.3.5: the Supa Supa no Mi (the owner: "Supa Supa No Mi (UnCommon)"): a Paramecia, Daz Bones' (Mr. 1). */
     static final String[] SUPA = {"supa", "Supa Supa no Mi", "Blade", "8FB3DA",
         "A Paramecia that turns any part of its eater's body into steel blades: arms, fingers, feet, the whole body, hard enough that no"
@@ -269,8 +274,8 @@ public final class PiecePatch implements Opcodes {
     static final String EMITTER = "Lcom/lowdragmc/photon/client/gameobject/emitter/particle/ParticleEmitter;";
     static final String EMITTER_5 = "(IIFFI)" + EMITTER;
     static final Object[][] CALL_REDIRECTS = {
-        {"com/hexhaki/fruit/client/FruitKeys", "tick", "com/hexhaki/fruit/client/FruitClient", "active", "()Z", HOOKS, "fruitKeysActive", 1},
-        {"com/hexhaki/fruit/client/FruitKeys", "interact", "com/hexhaki/fruit/client/FruitClient", "active", "()Z", HOOKS, "fruitKeysActive", 1},
+        {"com/hexhaki/fruit/client/FruitKeys", "tick", "com/hexhaki/fruit/client/FruitClient", "active", "()Z", HOOKS, "fruitMouseActive", 1},
+        {"com/hexhaki/fruit/client/FruitKeys", "interact", "com/hexhaki/fruit/client/FruitClient", "active", "()Z", HOOKS, "fruitMouseActive", 1},
         // 2.7.1 (the owner's new keys: "All keys of the mod (but haki) will now be the following Z, X, C, V, B, N, M. R For switching
         // modes"): the quick keys' fruit abilities only in fruit mode (combat mode has the style's specials on Z and X); Haki's in both
         {"com/hexhaki/binds/client/QuickKeys", "press", "com/hexhaki/fruit/client/FruitClient", "active", "()Z", HOOKS, "fruitKeysActive", 1},
@@ -1095,14 +1100,14 @@ public final class PiecePatch implements Opcodes {
         // 5.0.7: the Kiro Kiro, Sube Sube, Bane Bane and Bomu Bomu no Mi (ordinals 13 to 16)
         // 5.0.8: the Shari Shari, Beri Beri and Kuku Kuku no Mi (ordinals 17 to 19)
         // 5.0.9: the Fuku Fuku no Mi; 5.2.8: the Soru Soru no Mi; 6.2.7: the Ushi Ushi no Mi, Model: Giraffe; 6.2.8: the Neko Neko no
-        // Mi, Model: Leopard; 6.5.7: the Mera Mera no Mi, a Logia; 6.6.7: the Ryu Ryu no Mi, Model: Allosaurus (each new fruit last:
-        // every saved fruit keeps its id)
+        // Mi, Model: Leopard; 6.5.7: the Mera Mera no Mi, a Logia; 6.6.7: the Ryu Ryu no Mi, Model: Allosaurus; 6.7.6: the Suna Suna
+        // no Mi, a Logia (each new fruit last: every saved fruit keeps its id)
         String[][] extra = {UO, HIE, NORO, SUPA, HORO, ITO, MOCHI, TORI, KIRO, SUBE, BANE, BOMU, SHARI, BERI, KUKU, FUKU, SORU, USHI, NEKO,
-            MERA, RYU};
+            MERA, RYU, SUNA};
         String[] names = {"UO", "HIE", "NORO", "SUPA", "HORO", "ITO", "MOCHI", "TORI", "KIRO", "SUBE", "BANE", "BOMU", "SHARI", "BERI",
-            "KUKU", "FUKU", "SORU", "USHI", "NEKO", "MERA", "RYU"};
+            "KUKU", "FUKU", "SORU", "USHI", "NEKO", "MERA", "RYU", "SUNA"};
         boolean[] logia = {false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
-            false, false, false, true, false};
+            false, false, false, true, false, true};
         String type = "L" + FRUIT + ";";
         for (String name : names) {
             node.fields.add(new FieldNode(ACC_PUBLIC | ACC_STATIC | ACC_FINAL | ACC_ENUM, name, type, null, null));

@@ -127,6 +127,10 @@ public final class UoFx {
     }
 
     public static void accept(S2CUoFx m) {
+        if (m.kind() >= 860 && m.kind() < 880) {
+            com.hexhaki.piece.client.suna.SunaFx.accept(m); // 6.7.6: the Suna Suna no Mi's (860 to 878)
+            return;
+        }
         if (m.kind() >= 830 && m.kind() < 850) {
             com.hexhaki.piece.client.allo.AlloFx.accept(m); // 6.6.7: the Ryu Ryu no Mi's (830 to 849)
             return;

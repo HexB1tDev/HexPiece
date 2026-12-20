@@ -45,6 +45,9 @@ public final class FruitKeyN {
     private static boolean down;
     private static boolean downM;
     private static boolean jumpWas;
+    /** 6.7.6: the Suna fruit's jump presses, counted towards Sand Flight's triple tap while its keys are live. */
+    private static com.hexhaki.piece.suna.Suna.Taps sandTaps = new com.hexhaki.piece.suna.Suna.Taps();
+    private static boolean countingSand;
     /** 3.5.0: the client ticks counted here, and the tick of the last press of jump (Sky Road takes two within DOUBLE_TAP ticks). */
     private static long clock;
     private static long lastJump = Long.MIN_VALUE / 2;
@@ -129,6 +132,16 @@ public final class FruitKeyN {
             && !com.hexhaki.piece.client.ito.SkyRoad.active(minecraft.f_91074_.m_19879_())) {
             FruitKeys.send(0, ABILITY_SKY, FruitKeys.flags(minecraft));
             com.hexhaki.piece.client.ito.SkyRoad.startLocal(minecraft.f_91074_);
+        }
+        // 6.7.6: Sand Flight, three jump presses in fruit mode (the server starts or ends it: server/SunaMoves)
+        boolean sand = minecraft.f_91074_ != null && minecraft.f_91080_ == null && PieceHooks.fruitKeysActive()
+            && FruitClient.fruit(minecraft.f_91074_.m_19879_()) == com.hexhaki.fruit.Fruit.SUNA;
+        if (countingSand && !sand) {
+            sandTaps = new com.hexhaki.piece.suna.Suna.Taps();
+        }
+        countingSand = sand;
+        if (sand && pressed && sandTaps.press(clock)) {
+            FruitKeys.send(0, ABILITY_SKY, FruitKeys.flags(minecraft));
         }
         jumpWas = jump;
     }

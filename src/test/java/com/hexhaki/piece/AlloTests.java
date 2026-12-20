@@ -54,17 +54,18 @@ public final class AlloTests {
         Check.done("AlloTests");
     }
 
-    /** A Rare Zoan, last of the fruits (every saved fruit keeps its id), with its lore, name, item and icon. */
+    /** A Rare Zoan, after the Mera fruit (every saved fruit keeps its id), with its lore, name, item and icon. */
     static void fruit() throws Exception {
-        Check.that(Fruit.RYU.ordinal() == Fruit.values().length - 1 && Fruit.RYU.id.equals("ryu") && Fruit.RYU.display.contains("Allosaurus"),
-            "the Ryu fruit last among the fruits, the enum's own");
+        Check.that(Fruit.RYU.ordinal() == Fruit.MERA.ordinal() + 1 && Fruit.RYU.id.equals("ryu") && Fruit.RYU.display.contains("Allosaurus"),
+            "the Ryu fruit after the Mera fruit, the enum's own");
         Check.that(FruitRanks.of(Fruit.RYU) == FruitRanks.Rank.RARE, "the Ryu Ryu no Mi is Rare");
         FruitLore.Lore lore = FruitLore.of("RYU");
         Check.that(lore != null && lore.kind().equals("Zoan") && lore.english().contains("Allosaurus")
             && !lore.description().matches("(?i).*\\byou(r)?\\b.*"), "its lore: a Zoan, Model: Allosaurus, never addressing the player");
         String patch = Files.readString(Path.of("patch/PiecePatch.java"));
-        Check.that(patch.contains("static final String[] RYU = {\"ryu\", \"Ryu Ryu no Mi, Model: Allosaurus\"") && patch.contains("MERA, RYU}")
-            && patch.contains("\"MERA\", \"RYU\"}") && patch.contains("false, false, false, true, false};"), "added to the original's fruits, not a Logia");
+        Check.that(patch.contains("static final String[] RYU = {\"ryu\", \"Ryu Ryu no Mi, Model: Allosaurus\"") && patch.contains("MERA, RYU, ")
+            && patch.contains("\"MERA\", \"RYU\", ") && patch.contains("false, false, false, true, false, true};"),
+            "added to the original's fruits, not a Logia");
         Check.that(Files.readString(SRC.resolve("HexPiece.java")).contains("Fruit.RYU, com.hexhaki.piece.server.AlloKit::new"), "its kit registered");
         String lang = Files.readString(RES.resolve("lang/en_us.json"));
         Check.that(lang.contains("\"item.hexhaki.ryu_ryu_no_mi\": \"" + lore.colour() + "§l"), "its name in its colour, bold");

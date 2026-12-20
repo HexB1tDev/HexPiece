@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.7.5"
+VERSION = "6.7.6"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -219,6 +219,9 @@ NEW_PREFIXES = (
     # allosaurus_no_mi.png; tools/ryu_icon.py drew the first)
     "assets/hexhaki/allo/", "assets/hexhaki/textures/piece/allo/",
     "assets/hexhaki/models/item/ryu_ryu_no_mi.json", "assets/hexhaki/textures/item/ryu_ryu_no_mi.png",
+    # 6.7.6: the Suna Suna no Mi (Sir Crocodile's): its item and icon (HexB1tDev's Suna pack, input/suna); its clips, sounds, Photon
+    # effects and particle textures come out of the same pack (tools/suna_bake.py)
+    "assets/hexhaki/models/item/suna_suna_no_mi.json", "assets/hexhaki/textures/item/suna_suna_no_mi.png",
     "assets/hexhaki/models/item/neko_neko_no_mi.json", "assets/hexhaki/textures/item/neko_neko_no_mi.png",
     # 6.2.7: the Ushi Ushi no Mi, Model: Giraffe: its item, its icon HexB1tDev's logo (input/kaku/logo.zip, giraffe_fruit_64x64.png)
     "assets/hexhaki/models/item/ushi_ushi_no_mi.json", "assets/hexhaki/textures/item/ushi_ushi_no_mi.png",
@@ -591,6 +594,11 @@ EXPECTED_NEKO_DEMISE_SHA256 = "7196f07e4f67b595c5c5299526048848134fadf8ea3c99028
 # changes between the forms with Extinction Event, their clips and the one texture they share, baked by tools/allo_bake.py
 RYU_PACK = ROOT / "input" / "ryu" / "HexPiece-Allosaurus-v31.zip"
 EXPECTED_RYU_SHA256 = "f6b80bf583001cc310f7830a621be9a6f7aa896df0c9b20ed0adf56c4947e867"
+# 6.7.6: HexB1tDev's Suna pack (input/suna, kept unaltered) for the Suna Suna no Mi: its player clips, sounds, Photon effects and their
+# particle textures, taken out of the pack's runtime resources by tools/suna_bake.py (the editor projects, the preview video and the
+# notes stay out of the jar)
+SUNA_PACK = ROOT / "input" / "suna" / "HexPiece-Suna-Suna-no-Mi-Complete.zip"
+EXPECTED_SUNA_SHA256 = "76939d57cfd91f36e5317d754f939a790d7c8d9d3fb3e8552045bffeba7eee6e"
 # HexB1tDev's Marco phoenix (input/marco_v3, kept unaltered) for the Tori Tori no Mi, Model: Phoenix: its GeckoLib model, clips, texture and
 # full-bright mask packed as they came under assets/hexpiece/ by tools/phoenix_pack.py (phoenix_assets()), pinned to the pack inspected
 MARCO_PACK = ROOT / "input" / "marco_v3" / "Marco-HexPiece.zip"
@@ -820,6 +828,16 @@ def allo_assets():
     sys.path.insert(0, str(ROOT / "tools"))
     import allo_bake
     return allo_bake.assets()
+
+
+def suna_assets():
+    """6.7.6: {jar entry: bytes} for the Suna Suna no Mi (tools/suna_bake.py), the pack checked against its pinned hash."""
+    actual = hashlib.sha256(SUNA_PACK.read_bytes()).hexdigest()
+    if actual != EXPECTED_SUNA_SHA256:
+        raise RuntimeError(f"{SUNA_PACK.name} differs from the one inspected: {actual}")
+    sys.path.insert(0, str(ROOT / "tools"))
+    import suna_bake
+    return suna_bake.assets()
 
 
 def beast_assets():
@@ -1616,6 +1634,10 @@ def assemble():
     for name, data in allo_assets().items():
         if name in entries:
             raise RuntimeError(f"A Ryu Ryu no Mi asset would overwrite an entry: {name}")
+        entries[name] = data
+    for name, data in suna_assets().items():
+        if name in entries:
+            raise RuntimeError(f"A Suna Suna no Mi asset would overwrite an entry: {name}")
         entries[name] = data
     for name, data in boss_assets().items():
         if name in entries:

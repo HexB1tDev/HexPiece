@@ -3,5 +3,6 @@ package net.minecraftforge.event.entity.living;
 
 public class LivingHealEvent extends LivingEvent {
     public float getAmount() { throw new UnsupportedOperationException(); }
+    public void setAmount(float amount) { throw new UnsupportedOperationException(); }
     public void setCanceled(boolean cancel) { throw new UnsupportedOperationException(); }
 }

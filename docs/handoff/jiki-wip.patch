@@ -1,0 +1,2814 @@
+diff --git a/build.py b/build.py
+index f3726e9..49ef7a8 100644
+--- a/build.py
++++ b/build.py
+@@ -35,7 +35,7 @@ import sys
+ import zipfile
+ 
+ ROOT = Path(__file__).resolve().parent
+-VERSION = "6.7.5"
++VERSION = "6.7.6"
+ INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
+ EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
+ # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
+@@ -219,6 +219,10 @@ NEW_PREFIXES = (
+     # allosaurus_no_mi.png; tools/ryu_icon.py drew the first)
+     "assets/hexhaki/allo/", "assets/hexhaki/textures/piece/allo/",
+     "assets/hexhaki/models/item/ryu_ryu_no_mi.json", "assets/hexhaki/textures/item/ryu_ryu_no_mi.png",
++    # 6.7.6: the Jiki Jiki no Mi (Eustass Kid's): its scrap arm, texture and player clips (tools/jiki_bake.py, from HexB1tDev's
++    # input/jiki/HexPiece-Scrap-Metal1.zip), its item and its icon (HexB1tDev's own 64 x 64 icon, input/fruit_icons's jiki_jiki_no_mi.png)
++    "assets/hexhaki/jiki/", "assets/hexhaki/textures/piece/jiki/",
++    "assets/hexhaki/models/item/jiki_jiki_no_mi.json", "assets/hexhaki/textures/item/jiki_jiki_no_mi.png",
+     "assets/hexhaki/models/item/neko_neko_no_mi.json", "assets/hexhaki/textures/item/neko_neko_no_mi.png",
+     # 6.2.7: the Ushi Ushi no Mi, Model: Giraffe: its item, its icon HexB1tDev's logo (input/kaku/logo.zip, giraffe_fruit_64x64.png)
+     "assets/hexhaki/models/item/ushi_ushi_no_mi.json", "assets/hexhaki/textures/item/ushi_ushi_no_mi.png",
+@@ -591,6 +595,10 @@ EXPECTED_NEKO_DEMISE_SHA256 = "7196f07e4f67b595c5c5299526048848134fadf8ea3c99028
+ # changes between the forms with Extinction Event, their clips and the one texture they share, baked by tools/allo_bake.py
+ RYU_PACK = ROOT / "input" / "ryu" / "HexPiece-Allosaurus-v31.zip"
+ EXPECTED_RYU_SHA256 = "f6b80bf583001cc310f7830a621be9a6f7aa896df0c9b20ed0adf56c4947e867"
++# 6.7.6: HexB1tDev's scrap metal pack (input/jiki, kept unaltered) for the Jiki Jiki no Mi: the scrap arm worn on the right arm (wide and
++# slim), its clips, its texture and its player clips, baked by tools/jiki_bake.py
++JIKI_PACK = ROOT / "input" / "jiki" / "HexPiece-Scrap-Metal1.zip"
++EXPECTED_JIKI_SHA256 = "2adca636f9d36e8be55c40db377a0041b9b1cab2dbd469816c354089fca380cb"
+ # HexB1tDev's Marco phoenix (input/marco_v3, kept unaltered) for the Tori Tori no Mi, Model: Phoenix: its GeckoLib model, clips, texture and
+ # full-bright mask packed as they came under assets/hexpiece/ by tools/phoenix_pack.py (phoenix_assets()), pinned to the pack inspected
+ MARCO_PACK = ROOT / "input" / "marco_v3" / "Marco-HexPiece.zip"
+@@ -822,6 +830,16 @@ def allo_assets():
+     return allo_bake.assets()
+ 
+ 
++def jiki_assets():
++    """6.7.6: {jar entry: bytes} for the Jiki Jiki no Mi's scrap arm (tools/jiki_bake.py), the pack checked against its pinned hash."""
++    actual = hashlib.sha256(JIKI_PACK.read_bytes()).hexdigest()
++    if actual != EXPECTED_JIKI_SHA256:
++        raise RuntimeError(f"{JIKI_PACK.name} differs from the one inspected: {actual}")
++    sys.path.insert(0, str(ROOT / "tools"))
++    import jiki_bake
++    return jiki_bake.assets()
++
++
+ def beast_assets():
+     """5.4.6: {jar entry: bytes} for the owner's giant sea beasts (input/seabeasts/HexPiece_Giant_Sea_Beasts.zip, as they are): each one's
+     GeckoLib model, texture and clips under assets/hexpiece/ (the pack's own resource ids: Integration.txt "Keep the existing resource
+@@ -1617,6 +1635,10 @@ def assemble():
+         if name in entries:
+             raise RuntimeError(f"A Ryu Ryu no Mi asset would overwrite an entry: {name}")
+         entries[name] = data
++    for name, data in jiki_assets().items():
++        if name in entries:
++            raise RuntimeError(f"A Jiki Jiki no Mi asset would overwrite an entry: {name}")
++        entries[name] = data
+     for name, data in boss_assets().items():
+         if name in entries:
+             raise RuntimeError(f"A legendary boss's asset would overwrite an entry: {name}")
+diff --git a/patch/PiecePatch.java b/patch/PiecePatch.java
+index 0999918..685326c 100644
+--- a/patch/PiecePatch.java
++++ b/patch/PiecePatch.java
+@@ -244,6 +244,10 @@ public final class PiecePatch implements Opcodes {
+     static final String[] RYU = {"ryu", "Ryu Ryu no Mi, Model: Allosaurus", "Allosaurus", "B0532C",
+         "A Zoan that lets its eater become an allosaurus or a hybrid of man and allosaurus: jaws that seize and throw, a tail that sweeps"
+             + " the ground clear, a roar that breaks guards and, grown to full size, an ancient beast. X Drake's fruit."};
++    /** 6.7.6: the Jiki Jiki no Mi, a Rare Paramecia, Eustass Kid's (server/JikiKit, client/jiki). */
++    static final String[] JIKI = {"jiki", "Jiki Jiki no Mi", "Magnetism", "8A3FD1",
++        "A Paramecia that makes its eater a Magnetic Human: scrap metal drawn into an arm of iron that strikes like a battering ram, and"
++            + " a field that turns bullets back on their shooters and pushes blades away. Eustass Kid's fruit."};
+     /** 3.3.5: the Supa Supa no Mi (the owner: "Supa Supa No Mi (UnCommon)"): a Paramecia, Daz Bones' (Mr. 1). */
+     static final String[] SUPA = {"supa", "Supa Supa no Mi", "Blade", "8FB3DA",
+         "A Paramecia that turns any part of its eater's body into steel blades: arms, fingers, feet, the whole body, hard enough that no"
+@@ -1095,14 +1099,14 @@ public final class PiecePatch implements Opcodes {
+         // 5.0.7: the Kiro Kiro, Sube Sube, Bane Bane and Bomu Bomu no Mi (ordinals 13 to 16)
+         // 5.0.8: the Shari Shari, Beri Beri and Kuku Kuku no Mi (ordinals 17 to 19)
+         // 5.0.9: the Fuku Fuku no Mi; 5.2.8: the Soru Soru no Mi; 6.2.7: the Ushi Ushi no Mi, Model: Giraffe; 6.2.8: the Neko Neko no
+-        // Mi, Model: Leopard; 6.5.7: the Mera Mera no Mi, a Logia; 6.6.7: the Ryu Ryu no Mi, Model: Allosaurus (each new fruit last:
+-        // every saved fruit keeps its id)
++        // Mi, Model: Leopard; 6.5.7: the Mera Mera no Mi, a Logia; 6.6.7: the Ryu Ryu no Mi, Model: Allosaurus; 6.7.6: the Jiki Jiki
++        // no Mi (each new fruit last: every saved fruit keeps its id)
+         String[][] extra = {UO, HIE, NORO, SUPA, HORO, ITO, MOCHI, TORI, KIRO, SUBE, BANE, BOMU, SHARI, BERI, KUKU, FUKU, SORU, USHI, NEKO,
+-            MERA, RYU};
++            MERA, RYU, JIKI};
+         String[] names = {"UO", "HIE", "NORO", "SUPA", "HORO", "ITO", "MOCHI", "TORI", "KIRO", "SUBE", "BANE", "BOMU", "SHARI", "BERI",
+-            "KUKU", "FUKU", "SORU", "USHI", "NEKO", "MERA", "RYU"};
++            "KUKU", "FUKU", "SORU", "USHI", "NEKO", "MERA", "RYU", "JIKI"};
+         boolean[] logia = {false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+-            false, false, false, true, false};
++            false, false, false, true, false, false};
+         String type = "L" + FRUIT + ";";
+         for (String name : names) {
+             node.fields.add(new FieldNode(ACC_PUBLIC | ACC_STATIC | ACC_FINAL | ACC_ENUM, name, type, null, null));
+diff --git a/src/main/java/com/hexhaki/piece/FruitLore.java b/src/main/java/com/hexhaki/piece/FruitLore.java
+index 80159c4..2f0572f 100644
+--- a/src/main/java/com/hexhaki/piece/FruitLore.java
++++ b/src/main/java/com/hexhaki/piece/FruitLore.java
+@@ -76,6 +76,9 @@ public final class FruitLore {
+         Map.entry("RYU", new Lore("§3", "Zoan", "Dragon-Dragon Fruit, Model: Allosaurus",
+             "Become an allosaurus: a hybrid of man and beast whose jaws seize and throw, whose tail sweeps the ground clear and whose roar"
+                 + " breaks guards, and at full size an ancient beast.")),
++        Map.entry("JIKI", new Lore("§5", "Paramecia", "Magnet-Magnet Fruit",
++            "Become a Magnetic Human: scrap metal drawn into an arm of iron that strikes like a battering ram, and a field around you that"
++                + " sends bullets back at their shooters and pushes blades away.")),
+         Map.entry("USHI", new Lore("§6", "Zoan", "Ox-Ox Fruit, Model: Giraffe",
+             "Become a giraffe hybrid: a towering body, a neck swung like a club, a nose fired like a pistol and kicks that cut the air.")),
+         Map.entry("NIKA", new Lore("§f", "Mythical Zoan", "Human-Human Fruit, Model: Nika",
+diff --git a/src/main/java/com/hexhaki/piece/FruitRanks.java b/src/main/java/com/hexhaki/piece/FruitRanks.java
+index 328613d..1597f9d 100644
+--- a/src/main/java/com/hexhaki/piece/FruitRanks.java
++++ b/src/main/java/com/hexhaki/piece/FruitRanks.java
+@@ -97,6 +97,9 @@ public final class FruitRanks {
+         if (fruit == Fruit.RYU) {
+             return Rank.RARE; // 6.6.7: the Ryu Ryu no Mi, Model: Allosaurus, a Rare Zoan (X Drake's)
+         }
++        if (fruit == Fruit.JIKI) {
++            return Rank.RARE; // 6.7.6: the Jiki Jiki no Mi, a Rare Paramecia (Eustass Kid's)
++        }
+         if (fruit == Fruit.HIE || fruit == Fruit.MAGU) {
+             return Rank.RARE; // 5.8.4: the Hie Hie and Magu Magu no Mi, Rare since 5.8.4
+         }
+diff --git a/src/main/java/com/hexhaki/piece/HexPiece.java b/src/main/java/com/hexhaki/piece/HexPiece.java
+index fc2d5a5..d0cd4f5 100644
+--- a/src/main/java/com/hexhaki/piece/HexPiece.java
++++ b/src/main/java/com/hexhaki/piece/HexPiece.java
+@@ -67,6 +67,8 @@ public final class HexPiece {
+         com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.MERA, com.hexhaki.piece.server.MeraKit::new);
+         // 6.6.7: the Ryu Ryu no Mi, Model: Allosaurus, X Drake's (PiecePatch.uoFruit adds it to the enum)
+         com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.RYU, com.hexhaki.piece.server.AlloKit::new);
++        // 6.7.6: the Jiki Jiki no Mi, Eustass Kid's (PiecePatch.uoFruit adds it to the enum)
++        com.hexhaki.fruit.Fruits.register(com.hexhaki.fruit.Fruit.JIKI, com.hexhaki.piece.server.JikiKit::new);
+         LOGGER.info("HexPiece expansion started: profiles, the start menu, fighting styles, the katanas, pirates and marines, the Uo Uo no Mi");
+     }
+ }
+diff --git a/src/main/java/com/hexhaki/piece/client/dragon/UoFx.java b/src/main/java/com/hexhaki/piece/client/dragon/UoFx.java
+index b69ddc2..be2e553 100644
+--- a/src/main/java/com/hexhaki/piece/client/dragon/UoFx.java
++++ b/src/main/java/com/hexhaki/piece/client/dragon/UoFx.java
+@@ -127,6 +127,10 @@ public final class UoFx {
+     }
+ 
+     public static void accept(S2CUoFx m) {
++        if (m.kind() >= 880 && m.kind() < 900) {
++            com.hexhaki.piece.client.jiki.JikiFx.accept(m); // 6.7.6: the Jiki Jiki no Mi's (880 to 899)
++            return;
++        }
+         if (m.kind() >= 830 && m.kind() < 850) {
+             com.hexhaki.piece.client.allo.AlloFx.accept(m); // 6.6.7: the Ryu Ryu no Mi's (830 to 849)
+             return;
+diff --git a/src/main/java/com/hexhaki/piece/client/haki/RyouHands.java b/src/main/java/com/hexhaki/piece/client/haki/RyouHands.java
+index 4f320f3..c1e6a79 100644
+--- a/src/main/java/com/hexhaki/piece/client/haki/RyouHands.java
++++ b/src/main/java/com/hexhaki/piece/client/haki/RyouHands.java
+@@ -204,7 +204,7 @@ public final class RyouHands {
+     /** The original's arm aura, but not while Ryou is up: Ryou is the hands, not a glow over the arms. */
+     public static void armAura(PoseStack pose, MultiBufferSource buffers, AbstractClientPlayer player, ModelPart arm, float mastery,
+                                boolean acoc, float age, boolean slim, boolean right) {
+-        if (!acoc) {
++        if (!acoc && arm.f_104207_) { // an arm not drawn (the Jiki Jiki no Mi's scrap arm worn in its place) carries no aura
+             HakiHandLayer.renderArmAura(pose, buffers, player, arm, mastery, acoc, age, slim, right);
+         }
+     }
+diff --git a/src/main/java/com/hexhaki/piece/client/jiki/JikiClient.java b/src/main/java/com/hexhaki/piece/client/jiki/JikiClient.java
+new file mode 100644
+index 0000000..ac83176
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/client/jiki/JikiClient.java
+@@ -0,0 +1,47 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.client.jiki;
++
++import com.hexhaki.fruit.Fruit;
++import com.hexhaki.fruit.FruitMove;
++import com.hexhaki.fruit.client.ClientKit;
++import com.hexhaki.piece.server.JikiKit;
++import com.hexhaki.piece.server.JikiMoves;
++import com.mojang.blaze3d.vertex.PoseStack;
++import java.util.List;
++import net.minecraft.client.model.PlayerModel;
++import net.minecraft.client.player.AbstractClientPlayer;
++import net.minecraft.client.renderer.MultiBufferSource;
++import net.minecraft.nbt.CompoundTag;
++
++/**
++ * The Jiki Jiki no Mi's kit on the client (the original's ClientKits, put there by client/jiki/JikiFx): its moves for the panel, and
++ * the scrap arm drawn on the body while it is worn (the player model's own frame, as the original's FruitLayer draws a kit).
++ */
++final class JikiClient implements ClientKit {
++    @Override
++    public Fruit fruit() {
++        return Fruit.JIKI;
++    }
++
++    @Override
++    public List<FruitMove> moves() {
++        return JikiKit.MOVES;
++    }
++
++    @Override
++    public void renderBody(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> model,
++                           CompoundTag state, float partial, boolean inWorld) {
++        if (state != null && state.m_128471_(JikiMoves.WORN)) {
++            JikiFx.body(pose, buffers, light, player, model, partial);
++        }
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/client/jiki/JikiFx.java b/src/main/java/com/hexhaki/piece/client/jiki/JikiFx.java
+new file mode 100644
+index 0000000..3cd2133
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/client/jiki/JikiFx.java
+@@ -0,0 +1,485 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.client.jiki;
++
++import com.hexhaki.fruit.Fruit;
++import com.hexhaki.fruit.client.ClientKits;
++import com.hexhaki.fruit.client.FruitClient;
++import com.hexhaki.piece.HexPiece;
++import com.hexhaki.piece.client.FormHurt;
++import com.hexhaki.piece.client.fx.PieceFx;
++import com.hexhaki.piece.dragon.DragonModel;
++import com.hexhaki.piece.dragon.DragonPose;
++import com.hexhaki.piece.dragon.FireMesh;
++import com.hexhaki.piece.jiki.JikiArm;
++import com.hexhaki.piece.jiki.JikiArt;
++import com.hexhaki.piece.network.S2CUoFx;
++import com.hexhaki.piece.server.JikiMoves;
++import com.mojang.blaze3d.vertex.PoseStack;
++import com.mojang.blaze3d.vertex.VertexConsumer;
++import com.mojang.math.Axis;
++import java.io.InputStream;
++import java.util.ArrayList;
++import java.util.HashMap;
++import java.util.List;
++import java.util.Map;
++import net.minecraft.client.Minecraft;
++import net.minecraft.client.model.PlayerModel;
++import net.minecraft.client.model.geom.ModelPart;
++import net.minecraft.client.multiplayer.ClientLevel;
++import net.minecraft.client.player.AbstractClientPlayer;
++import net.minecraft.client.player.LocalPlayer;
++import net.minecraft.client.renderer.MultiBufferSource;
++import net.minecraft.client.renderer.RenderType;
++import net.minecraft.client.renderer.texture.OverlayTexture;
++import net.minecraft.nbt.CompoundTag;
++import net.minecraft.resources.ResourceLocation;
++import net.minecraft.world.InteractionHand;
++import net.minecraft.world.entity.HumanoidArm;
++import net.minecraft.world.entity.player.Player;
++import net.minecraft.world.phys.Vec3;
++import net.minecraftforge.api.distmarker.Dist;
++import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
++import net.minecraftforge.client.event.RenderHandEvent;
++import net.minecraftforge.client.event.RenderLevelStageEvent;
++import net.minecraftforge.client.event.RenderPlayerEvent;
++import net.minecraftforge.event.TickEvent;
++import net.minecraftforge.eventbus.api.EventPriority;
++import net.minecraftforge.eventbus.api.SubscribeEvent;
++import net.minecraftforge.fml.common.Mod;
++import org.joml.Matrix3f;
++import org.joml.Matrix4f;
++import org.joml.Vector3f;
++
++/**
++ * The Jiki Jiki no Mi on the client: the scrap arm worn in place of the right arm (HexB1tDev's rig, jiki/JikiArm, drawn on the body by
++ * {@link JikiClient#renderBody} and in the first person here), each player's strikes timed from the server's word (server/JikiMoves:
++ * client/dragon/UoFx hands on 880 to 899), and the fruit's effects as 3D geometry (jiki/JikiArt). The game's own right arm and sleeve
++ * are not drawn while the scrap arm is worn, and neither the Armament coat nor its glow is drawn on it (client/haki/RyouHands draws
++ * on a visible arm only): the arm is metal, never coated.
++ */
++@Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
++public final class JikiFx {
++    static final ResourceLocation FOUNDRY = new ResourceLocation("hexhaki", "textures/piece/jiki/foundry.png");
++    static final double FAR = 96.0;
++    static final int MOST = 48;
++    /** Where the feet are in the player model's own frame (LivingEntityRenderer's lift). */
++    static final float FEET = 1.501F;
++    static long clock;
++    private static boolean kitAdded;
++    private static int seeds;
++
++    /** A model's pose and its skinned buffers: the render thread's, shared by every player drawn (each poses it afresh). */
++    static final class Rig {
++        final DragonModel m;
++        final DragonPose pose;
++        final float[][] pos;
++        final float[][] nrm;
++        final boolean[] arm;
++        final float[] rest;
++        final float[] fp = new float[12];
++
++        Rig(DragonModel m) {
++            this.m = m;
++            this.pose = new DragonPose(m);
++            this.pos = new float[m.parts.length][];
++            this.nrm = new float[m.parts.length][];
++            for (int i = 0; i < m.parts.length; i++) {
++                this.pos[i] = new float[m.parts[i].vertices() * 3];
++                this.nrm[i] = new float[m.parts[i].vertices() * 3];
++            }
++            this.arm = JikiArm.armParts(m);
++            this.rest = JikiArm.restArm(m);
++        }
++    }
++
++    static final Rig[] RIGS = new Rig[2];
++    static final boolean[] FAILED = new boolean[2];
++
++    /** A player's action now: which, and the clock when it began. */
++    static final class Action {
++        final int action;
++        final long start;
++
++        Action(int action, long start) {
++            this.action = action;
++            this.start = start;
++        }
++    }
++
++    static final Map<Integer, Action> ACTIONS = new HashMap<>();
++
++    record Strike(Vec3 at, Vec3 d, double size, boolean heavy, boolean air, long born, int seed) {
++    }
++
++    record Push(Vec3 at, double fx, double fz, double push, long born, int seed) {
++    }
++
++    record Turn(Vec3 at, Vec3 d, double size, long born, int seed) {
++    }
++
++    static final List<Strike> STRIKES = new ArrayList<>();
++    static final List<Push> PUSHES = new ArrayList<>();
++    static final List<Turn> TURNS = new ArrayList<>();
++
++    private JikiFx() {
++    }
++
++    /** The wide (0) or slim (1) arm, read once from the mod's own jar (null if it could not be). */
++    static Rig rig(boolean slim) {
++        int i = slim ? 1 : 0;
++        if (RIGS[i] == null && !FAILED[i]) {
++            String file = "/assets/hexhaki/jiki/" + (slim ? JikiArm.SLIM : JikiArm.WIDE) + ".sry";
++            try (InputStream in = JikiFx.class.getResourceAsStream(file)) {
++                if (in == null) {
++                    throw new java.io.IOException(file + " is missing");
++                }
++                RIGS[i] = new Rig(DragonModel.read(in));
++            } catch (java.io.IOException | RuntimeException e) {
++                FAILED[i] = true;
++                HexPiece.LOGGER.error("HexPiece: the scrap arm's model could not be read", e);
++            }
++        }
++        return RIGS[i];
++    }
++
++    /** Whether {@code player} wears the scrap arm now (the server's word, synced with the fruit's state). */
++    public static boolean wears(Player player) {
++        int id = player.m_19879_();
++        if (FruitClient.fruit(id) != Fruit.JIKI) {
++            return false;
++        }
++        CompoundTag state = FruitClient.state(id);
++        return state != null && state.m_128471_(JikiMoves.WORN);
++    }
++
++    static <T> void add(List<T> list, T item) {
++        if (list.size() >= MOST) {
++            list.remove(0);
++        }
++        list.add(item);
++    }
++
++    static Vec3 unit(Vec3 v) {
++        return v.m_82556_() < 1.0E-6 ? new Vec3(0.0, 0.0, 1.0) : v.m_82541_();
++    }
++
++    /** client/dragon/UoFx hands on the Jiki Jiki no Mi's messages (880 to 899). */
++    public static void accept(S2CUoFx m) {
++        Vec3 at = new Vec3(m.x(), m.y(), m.z());
++        Vec3 a = new Vec3(m.ax(), m.ay(), m.az());
++        switch (m.kind()) {
++            case JikiMoves.CLIP -> ACTIONS.put(m.user(), new Action(m.id(), clock));
++            case JikiMoves.RING -> add(STRIKES, new Strike(at, unit(a), m.size(), m.bx() > 0.5F, m.by() > 0.5F, clock, m.id() * 7919 + m.user()));
++            case JikiMoves.FIELD -> {
++                Vec3 f = unit(new Vec3(a.f_82479_, 0.0, a.f_82481_));
++                add(PUSHES, new Push(at, f.f_82479_, f.f_82481_, m.size(), clock, m.id() * 131 + ++seeds));
++            }
++            case JikiMoves.RETURN -> add(TURNS, new Turn(at, unit(a), m.size(), clock, ++seeds * 977 + m.user()));
++            default -> {
++            }
++        }
++    }
++
++    @SubscribeEvent
++    public static void tick(TickEvent.ClientTickEvent event) {
++        if (event.phase != TickEvent.Phase.END) {
++            return;
++        }
++        clock++;
++        if (!kitAdded) {
++            kitAdded = true;
++            ClientKits.KITS.put(Fruit.JIKI, new JikiClient());
++        }
++        ACTIONS.values().removeIf(e -> clock - e.start > JikiArm.LENGTH[Math.max(0, Math.min(JikiArm.LENGTH.length - 1, e.action))]
++            + JikiArm.EASE_OUT + 2);
++        STRIKES.removeIf(s -> clock - s.born() > JikiArt.RING_LIFE + 1);
++        PUSHES.removeIf(p -> clock - p.born() > JikiArt.FIELD_LIFE + 1);
++        TURNS.removeIf(t -> clock - t.born() > JikiArt.RETURN_LIFE + 1);
++    }
++
++    // ------------------------------------------------------------------------------------------------------ the arm
++
++    private static final float[] ARM = new float[7];
++
++    /** The rig posed for {@code player} this frame: its strike (if one plays), the idle, the game's own right arm laid over it. */
++    static Rig posed(AbstractClientPlayer player, PlayerModel<?> model, float partial) {
++        Rig rig = rig("slim".equals(player.m_108564_()));
++        if (rig == null) {
++            return null;
++        }
++        float[] arm = null;
++        if (model != null) {
++            ModelPart a = model.f_102811_;
++            ARM[0] = a.f_104203_;
++            ARM[1] = a.f_104204_;
++            ARM[2] = a.f_104205_;
++            ARM[3] = a.f_104200_ + 5.0F;
++            ARM[4] = a.f_104201_ - JikiArm.ARM_Y;
++            ARM[5] = a.f_104202_;
++            ARM[6] = model.f_102810_.f_104201_;
++            arm = ARM;
++        }
++        Action e = ACTIONS.get(player.m_19879_());
++        int action = e == null ? JikiArm.IDLE : e.action;
++        float ticks = e == null ? -1.0F : clock - e.start + partial;
++        JikiArm.pose(rig.m, rig.pose, action, ticks, clock + partial + (player.m_19879_() % 20), arm);
++        return rig;
++    }
++
++    /** The arm on the body (JikiClient.renderBody: the player model's own frame, as its layers draw). */
++    static void body(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> model,
++                     float partial) {
++        Rig rig = posed(player, model, partial);
++        if (rig == null) {
++            return;
++        }
++        pose.m_85836_();
++        pose.m_85837_(0.0, FEET, 0.0);
++        pose.m_85841_(-1.0F, -1.0F, 1.0F);
++        draw(rig, pose.m_85850_(), buffers, light, FormHurt.of(player), null);
++        pose.m_85849_();
++    }
++
++    /** The posed rig skinned and drawn ({@code only}: the parts to draw, null for all; the first person's frame in rig.fp then). */
++    static void draw(Rig rig, PoseStack.Pose at, MultiBufferSource buffers, int light, int overlay, boolean[] only) {
++        RenderType type = RenderType.m_110458_(FOUNDRY);
++        VertexConsumer out = buffers.m_6299_(type);
++        float[] mat = affine(at.m_252922_());
++        float[] nm = turn(at.m_252943_());
++        for (int i = 0; i < rig.m.parts.length; i++) {
++            if (only != null && !only[i]) {
++                continue;
++            }
++            DragonModel.Part part = rig.m.parts[i];
++            rig.pose.skin(part, rig.pos[i], rig.nrm[i]);
++            if (only != null) {
++                into(rig.fp, rig.pos[i], rig.nrm[i]);
++            }
++            boolean glow = part.kind == DragonModel.GLOW || JikiArm.glows(part.name);
++            emit(out, part, rig.pos[i], rig.nrm[i], mat, nm, glow ? 0xF000F0 : light, overlay);
++        }
++    }
++
++    /** Positions and normals taken through a 3 x 4 frame (in place). */
++    static void into(float[] f, float[] pos, float[] nrm) {
++        for (int k = 0; k < pos.length; k += 3) {
++            float x = pos[k];
++            float y = pos[k + 1];
++            float z = pos[k + 2];
++            pos[k] = f[0] * x + f[1] * y + f[2] * z + f[3];
++            pos[k + 1] = f[4] * x + f[5] * y + f[6] * z + f[7];
++            pos[k + 2] = f[8] * x + f[9] * y + f[10] * z + f[11];
++            float nx = nrm[k];
++            float ny = nrm[k + 1];
++            float nz = nrm[k + 2];
++            float a = f[0] * nx + f[1] * ny + f[2] * nz;
++            float b = f[4] * nx + f[5] * ny + f[6] * nz;
++            float c = f[8] * nx + f[9] * ny + f[10] * nz;
++            float l = (float) Math.sqrt(a * a + b * b + c * c);
++            float s = l < 1.0E-6F ? 0.0F : 1.0F / l;
++            nrm[k] = a * s;
++            nrm[k + 1] = b * s;
++            nrm[k + 2] = c * s;
++        }
++    }
++
++    /** A pose's matrix as 3 x 4 (row-major), read through the calls the game's own code makes. */
++    static float[] affine(Matrix4f m) {
++        Vector3f o = m.transformPosition(new Vector3f(0.0F, 0.0F, 0.0F));
++        Vector3f ax = m.transformDirection(new Vector3f(1.0F, 0.0F, 0.0F));
++        Vector3f ay = m.transformDirection(new Vector3f(0.0F, 1.0F, 0.0F));
++        Vector3f az = m.transformDirection(new Vector3f(0.0F, 0.0F, 1.0F));
++        return new float[] {ax.x, ay.x, az.x, o.x, ax.y, ay.y, az.y, o.y, ax.z, ay.z, az.z, o.z};
++    }
++
++    /** A pose's normal matrix as 3 x 3 (row-major). */
++    static float[] turn(Matrix3f n) {
++        Vector3f nx = n.transform(new Vector3f(1.0F, 0.0F, 0.0F));
++        Vector3f ny = n.transform(new Vector3f(0.0F, 1.0F, 0.0F));
++        Vector3f nz = n.transform(new Vector3f(0.0F, 0.0F, 1.0F));
++        return new float[] {nx.x, ny.x, nz.x, nx.y, ny.y, nz.y, nx.z, ny.z, nz.z};
++    }
++
++    static void emit(VertexConsumer out, DragonModel.Part part, float[] pos, float[] nrm, float[] m, float[] n, int light, int overlay) {
++        int[] q = part.quads;
++        float[] uv = part.uv;
++        for (int i = 0; i < q.length; i++) {
++            int k = q[i];
++            float x = pos[k * 3];
++            float y = pos[k * 3 + 1];
++            float z = pos[k * 3 + 2];
++            float nx = nrm[k * 3];
++            float ny = nrm[k * 3 + 1];
++            float nz = nrm[k * 3 + 2];
++            out.m_5954_(m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7], m[8] * x + m[9] * y + m[10] * z + m[11],
++                1.0F, 1.0F, 1.0F, 1.0F, uv[k * 2], uv[k * 2 + 1], overlay, light, n[0] * nx + n[1] * ny + n[2] * nz,
++                n[3] * nx + n[4] * ny + n[5] * nz, n[6] * nx + n[7] * ny + n[8] * nz);
++        }
++    }
++
++    /** The game's own right arm and sleeve are not drawn while the scrap arm is worn (shown again after the body is drawn). */
++    private static ModelPart[] hidden;
++
++    @SubscribeEvent(priority = EventPriority.LOW)
++    public static void hideArm(RenderPlayerEvent.Pre event) {
++        if (event.isCanceled() || !(event.getRenderer().m_7200_() instanceof PlayerModel<?> model) || !wears(event.getEntity())) {
++            return;
++        }
++        hidden = new ModelPart[] {model.f_102811_, model.f_103375_};
++        for (int k = 0; k < hidden.length; k++) {
++            if (hidden[k].f_104207_) {
++                hidden[k].f_104207_ = false;
++            } else {
++                hidden[k] = null;
++            }
++        }
++    }
++
++    @SubscribeEvent
++    public static void showArm(RenderPlayerEvent.Post event) {
++        if (hidden != null) {
++            for (ModelPart part : hidden) {
++                if (part != null) {
++                    part.f_104207_ = true;
++                }
++            }
++            hidden = null;
++        }
++    }
++
++    /**
++     * One's own scrap arm in the first person, in place of the game's empty right hand: placed as the game places that arm
++     * (ItemInHandRenderer.renderPlayerArm: the equip and the swing, then the arm's pivot), after client/FirstPersonHand's move for the
++     * strike (style/HandMoves); the rig's arm in its own frame (JikiArm.firstPerson), what moves inside it still playing.
++     */
++    @SubscribeEvent(priority = EventPriority.LOW)
++    public static void hand(RenderHandEvent event) {
++        Minecraft minecraft = Minecraft.m_91087_();
++        LocalPlayer self = minecraft.f_91074_;
++        if (event.getHand() != InteractionHand.MAIN_HAND || self == null || self.m_20145_() || self.m_5737_() != HumanoidArm.RIGHT
++            || !event.getItemStack().m_41619_() || !wears(self)) {
++            return;
++        }
++        Rig rig = posed(self, null, event.getPartialTick());
++        if (rig == null) {
++            return;
++        }
++        JikiArm.firstPerson(rig.m, rig.pose, rig.rest, rig.fp);
++        PoseStack pose = event.getPoseStack();
++        pose.m_85836_();
++        float swing = event.getSwingProgress();
++        float equip = event.getEquipProgress();
++        float root = (float) Math.sqrt(swing);
++        float pi = (float) Math.PI;
++        pose.m_85837_(-0.3F * (float) Math.sin(root * pi) + 0.64000005F, 0.4F * (float) Math.sin(root * pi * 2.0F) - 0.6F - equip * 0.6F,
++            -0.4F * (float) Math.sin(swing * pi) - 0.71999997F);
++        pose.m_252781_(Axis.f_252436_.m_252977_(45.0F));
++        pose.m_252781_(Axis.f_252436_.m_252977_((float) Math.sin(root * pi) * 70.0F));
++        pose.m_252781_(Axis.f_252403_.m_252977_((float) Math.sin(swing * swing * pi) * -20.0F));
++        pose.m_85837_(-1.0, 3.6, 3.5);
++        pose.m_252781_(Axis.f_252403_.m_252977_(120.0F));
++        pose.m_252781_(Axis.f_252529_.m_252977_(200.0F));
++        pose.m_252781_(Axis.f_252436_.m_252977_(-135.0F));
++        pose.m_85837_(5.6, 0.0, 0.0);
++        pose.m_85837_(-5.0 / 16.0, JikiArm.ARM_Y / 16.0, 0.0);
++        pose.m_85841_(-1.0F, -1.0F, 1.0F);
++        draw(rig, pose.m_85850_(), event.getMultiBufferSource(), event.getPackedLight(), OverlayTexture.f_118083_, rig.arm);
++        pose.m_85849_();
++        event.setCanceled(true);
++    }
++
++    // ------------------------------------------------------------------------------------------------------ the effects drawn
++
++    static final class Writer implements FireMesh.Sink {
++        VertexConsumer buffer;
++        Matrix4f matrix;
++
++        @Override
++        public void quad(double[] xyz, int[] argb) {
++            if (com.hexhaki.piece.client.fx.Glow.take(this.matrix, xyz, argb)) {
++                return; // kept for the one sorted effect pass
++            }
++            for (int k = 0; k < 4; k++) {
++                int c = argb[k];
++                this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])
++                    .m_85950_(((c >>> 16) & 255) / 255.0F, ((c >>> 8) & 255) / 255.0F, (c & 255) / 255.0F, ((c >>> 24) & 255) / 255.0F).m_5752_();
++            }
++        }
++    }
++
++    static final Writer SINK = new Writer();
++
++    @SubscribeEvent
++    public static void stage(RenderLevelStageEvent event) {
++        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || STRIKES.isEmpty() && PUSHES.isEmpty() && TURNS.isEmpty()) {
++            return;
++        }
++        Minecraft minecraft = Minecraft.m_91087_();
++        ClientLevel level = minecraft.f_91073_;
++        if (level == null) {
++            return;
++        }
++        PoseStack pose = event.getPoseStack();
++        MultiBufferSource.BufferSource buffers = minecraft.m_91269_().m_110104_();
++        RenderType type = RenderType.m_269166_();
++        SINK.matrix = pose.m_85850_().m_252922_();
++        FireMesh.quality = Math.max(0.35, PieceFx.density());
++        Vec3 cam = event.getCamera().m_90583_();
++        float partial = event.getPartialTick();
++        try {
++            SINK.buffer = buffers.m_6299_(type);
++            draw(cam, partial);
++        } catch (RuntimeException failure) {
++            HexPiece.LOGGER.error("HexPiece: a Jiki Jiki no Mi effect could not be drawn", failure);
++        }
++        if (SINK.buffer != null) {
++            buffers.m_109912_(type);
++        }
++        SINK.buffer = null;
++    }
++
++    static boolean far(Vec3 at, Vec3 cam) {
++        return at.m_82557_(cam) > FAR * FAR;
++    }
++
++    static void draw(Vec3 cam, float partial) {
++        double cx = cam.f_82479_;
++        double cy = cam.f_82480_;
++        double cz = cam.f_82481_;
++        for (Strike s : STRIKES) {
++            if (!far(s.at(), cam)) {
++                JikiArt.strike(SINK, s.at().f_82479_ - cx, s.at().f_82480_ - cy, s.at().f_82481_ - cz, s.d().f_82479_, s.d().f_82480_, s.d().f_82481_,
++                    s.size(), s.heavy(), s.air(), clock - s.born() + partial, s.seed());
++            }
++        }
++        for (Push p : PUSHES) {
++            if (!far(p.at(), cam)) {
++                JikiArt.field(SINK, p.at().f_82479_ - cx, p.at().f_82480_ - cy, p.at().f_82481_ - cz, p.fx(), p.fz(), p.push(),
++                    clock - p.born() + partial, p.seed());
++            }
++        }
++        for (Turn t : TURNS) {
++            if (!far(t.at(), cam)) {
++                JikiArt.turnBack(SINK, t.at().f_82479_ - cx, t.at().f_82480_ - cy, t.at().f_82481_ - cz, t.d().f_82479_, t.d().f_82480_, t.d().f_82481_,
++                    Math.max(0.6, t.size()), clock - t.born() + partial, t.seed());
++            }
++        }
++    }
++
++    @SubscribeEvent
++    public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
++        ACTIONS.clear();
++        STRIKES.clear();
++        PUSHES.clear();
++        TURNS.clear();
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/jiki/JikiArm.java b/src/main/java/com/hexhaki/piece/jiki/JikiArm.java
+new file mode 100644
+index 0000000..814c05c
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/jiki/JikiArm.java
+@@ -0,0 +1,196 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.jiki;
++
++import com.hexhaki.piece.dragon.DragonModel;
++import com.hexhaki.piece.dragon.DragonPose;
++
++/**
++ * The Jiki Jiki no Mi's scrap arm: HexB1tDev's rig (tools/jiki_bake.py: assets/hexhaki/jiki/arm.sry and arm_slim.sry, read by
++ * dragon/DragonModel) and how it is posed. The rig is worn on the right arm and drawn in the player's own frame at the feet (one unit a
++ * block, its front -z, the arm on the player's right at +x). Between actions it plays its idle clip with the game's own right arm laid
++ * over it ({@link #follow}: the walk's swing, a swing of the hand, the crouch), so it moves as the arm it replaces; an action plays its
++ * clip over that, eased in on the tick its player clip begins (both on one clock: the pack's pairs of clips start together) and eased
++ * out as the player clip fades. Pure (no Minecraft API): the game, the tests and tools/preview/JikiPreview pose it the same way.
++ */
++public final class JikiArm {
++    public static final String WIDE = "arm";
++    public static final String SLIM = "arm_slim";
++    public static final int IDLE = 0;
++    public static final int RAM = 1;
++    public static final int SWIPE = 2;
++    public static final int BACKHAND = 3;
++    public static final int CRUSHER = 4;
++    public static final int CANNON = 5;
++    /** The rig's own clips, by action. */
++    public static final String[] CLIPS = {"idle", "ram", "swipe", "backhand", "crusher", "cannon"};
++    /** The pack's player clip played with each action (the body's half of it; no leg keyed). */
++    public static final String[] PLAYER_CLIPS = {null, "scrap_ram", "scrap_swipe", "scrap_backhand", "scrap_crusher", "scrap_cannon"};
++    /** Each clip's length (ticks), its player clip's own. */
++    public static final int[] LENGTH = {20, 14, 17, 16, 22, 107};
++    /** The tick each strike lands: the first of its main pose (the cannon's: its release). */
++    public static final int[] LANDS = {0, 6, 8, 7, 11, 58};
++    /** Ticks an action eases in over (the player clip's own fade in), and out over after its end (its player clip's stop). */
++    public static final float EASE_IN = 1.0F;
++    public static final float EASE_OUT = 5.0F;
++    /** The bones the game's own arm and body are laid over. */
++    public static final String ARM = "rightArm";
++    public static final String LEAN = "lean";
++    /**
++     * The right arm's pivot at rest in the game's model (pixels below the model's top): HumanoidModel.setupAnim leaves both the wide
++     * and the slim arm there each frame (the slim model's 2.5 is its pose before the first frame only).
++     */
++    public static final float ARM_Y = 2.0F;
++
++    private JikiArm() {
++    }
++
++    /** The strike of an M1 chain's {@code step} (0, 1, 2, 3: ram, swipe, backhand, crusher, round again). */
++    public static int strike(int step) {
++        return RAM + Math.floorMod(step, 4);
++    }
++
++    /** Whether {@code action} is one of the four strikes. */
++    public static boolean isStrike(int action) {
++        return action >= RAM && action <= CRUSHER;
++    }
++
++    /** How much of an action's clip shows {@code ticks} after it began: eased in, held, eased out after its end; 0 when it is over. */
++    public static float weight(int action, float ticks) {
++        if (action <= IDLE || action >= CLIPS.length || ticks < 0.0F) {
++            return 0.0F;
++        }
++        float in = Math.min(1.0F, (ticks + 1.0F) / (EASE_IN + 1.0F));
++        float out = 1.0F - Math.max(0.0F, ticks - LENGTH[action]) / EASE_OUT;
++        return smooth(Math.max(0.0F, Math.min(in, out)));
++    }
++
++    /** Whether an action begun {@code ticks} ago still shows. */
++    public static boolean playing(int action, float ticks) {
++        return weight(action, ticks) > 0.0F;
++    }
++
++    static float smooth(float u) {
++        return u * u * (3.0F - 2.0F * u);
++    }
++
++    /** Whether a part of the rig shines by its own light (the cannon's charge lamps, its rings and its core). */
++    public static boolean glows(String part) {
++        return part.startsWith("lamp_") || part.startsWith("ring_") || part.equals("hot_core");
++    }
++
++    /**
++     * The rig posed: the idle clip ({@code clock} ticks, looped), the game's own arm laid over it ({@code arm}: the right arm's turns
++     * in the game's model, radians, x, y, z, and how far its pivot and the body's stand from rest, pixels: arm dx, dy, dz, body dy; null
++     * for none), then {@code action}'s clip {@code ticks} after it began, by its {@link #weight}. Solved: ready to skin.
++     */
++    public static void pose(DragonModel m, DragonPose p, int action, float ticks, float clock, float[] arm) {
++        p.rest();
++        DragonModel.Clip idle = m.clips.get(CLIPS[IDLE]);
++        if (idle != null) {
++            p.clip(idle, clock / 20.0F, true, 1.0F);
++        }
++        if (arm != null) {
++            follow(m, p, arm);
++        }
++        float w = weight(action, ticks);
++        if (w > 0.0F) {
++            p.clip(m.clips.get(CLIPS[action]), Math.min(ticks, LENGTH[action]) / 20.0F, false, w);
++        }
++        p.solve();
++    }
++
++    /**
++     * Which of the rig's parts hang from the arm (by the bone of each part's first vertex): the first person draws only those, the
++     * shoulder's plates and the cannon's mount staying with the body.
++     */
++    public static boolean[] armParts(DragonModel m) {
++        int a = m.bone(ARM);
++        boolean[] out = new boolean[m.parts.length];
++        for (int i = 0; a >= 0 && i < m.parts.length; i++) {
++            DragonModel.Part part = m.parts[i];
++            if (part.vertices() == 0) {
++                continue;
++            }
++            int b = part.bone16 != null ? part.bone16[0] & 0xFFFF : part.bone[0] & 0xFF;
++            while (b >= 0 && b != a) {
++                b = m.parent[b];
++            }
++            out[i] = b == a;
++        }
++        return out;
++    }
++
++    /** The arm bone's place at rest (3 x 4, row-major): the first person's frame. */
++    public static float[] restArm(DragonModel m) {
++        DragonPose p = new DragonPose(m);
++        p.solve();
++        int a = Math.max(0, m.bone(ARM));
++        float[] out = new float[12];
++        System.arraycopy(p.global, a * 12, out, 0, 12);
++        return out;
++    }
++
++    /**
++     * The first person's frame (3 x 4 into {@code out}): a posed point of the rig taken into the arm's own frame as it stands at rest,
++     * about its shoulder pivot. The arm's own swing is left to the game's first-person hand and its move (style/HandMoves); what moves
++     * inside the arm (the elbow, the fist, the plates) still plays.
++     */
++    public static void firstPerson(DragonModel m, DragonPose p, float[] rest, float[] out) {
++        int a = Math.max(0, m.bone(ARM));
++        float[] g = p.global;
++        int o = a * 12;
++        float a00 = g[o], a01 = g[o + 1], a02 = g[o + 2];
++        float a10 = g[o + 4], a11 = g[o + 5], a12 = g[o + 6];
++        float a20 = g[o + 8], a21 = g[o + 9], a22 = g[o + 10];
++        float c00 = a11 * a22 - a12 * a21;
++        float c01 = a02 * a21 - a01 * a22;
++        float c02 = a01 * a12 - a02 * a11;
++        float det = a00 * c00 + a10 * c01 + a20 * c02;
++        float inv = Math.abs(det) < 1.0E-9F ? 0.0F : 1.0F / det;
++        float[] r = {c00 * inv, c01 * inv, c02 * inv, (a12 * a20 - a10 * a22) * inv, (a00 * a22 - a02 * a20) * inv,
++            (a02 * a10 - a00 * a12) * inv, (a10 * a21 - a11 * a20) * inv, (a01 * a20 - a00 * a21) * inv, (a00 * a11 - a01 * a10) * inv};
++        float tx = g[o + 3];
++        float ty = g[o + 7];
++        float tz = g[o + 11];
++        for (int i = 0; i < 3; i++) {
++            float q0 = rest[i * 4];
++            float q1 = rest[i * 4 + 1];
++            float q2 = rest[i * 4 + 2];
++            for (int j = 0; j < 3; j++) {
++                out[i * 4 + j] = q0 * r[j] + q1 * r[3 + j] + q2 * r[6 + j];
++            }
++            out[i * 4 + 3] = -(out[i * 4] * tx + out[i * 4 + 1] * ty + out[i * 4 + 2] * tz);
++        }
++    }
++
++    /**
++     * The game's own right arm laid over the rig's: its turns (the model's frame: y down, x to the left of the body) turned into the
++     * rig's (y up, x to the right): x and y the other way, z as it is, in the game's order (z after y after x), each before the rig
++     * arm's own turn; its pivot's and the body's moves from rest (pixels) the same way about, the arm's taken relative to the body's
++     * (the rig's arm hangs under its body).
++     */
++    public static void follow(DragonModel m, DragonPose p, float[] arm) {
++        int a = m.bone(ARM);
++        if (a >= 0) {
++            p.bend(a, (float) -Math.toDegrees(arm[0]), 1.0F, 0.0F, 0.0F);
++            p.bend(a, (float) -Math.toDegrees(arm[1]), 0.0F, 1.0F, 0.0F);
++            p.bend(a, (float) Math.toDegrees(arm[2]), 0.0F, 0.0F, 1.0F);
++            p.t[a * 3] -= arm[3] / 16.0F;
++            p.t[a * 3 + 1] -= (arm[4] - arm[6]) / 16.0F; // the arm hangs under the body, which moves it already
++            p.t[a * 3 + 2] += arm[5] / 16.0F;
++        }
++        int lean = m.bone(LEAN);
++        if (lean >= 0) {
++            p.t[lean * 3 + 1] -= arm[6] / 16.0F;
++        }
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/jiki/JikiArt.java b/src/main/java/com/hexhaki/piece/jiki/JikiArt.java
+new file mode 100644
+index 0000000..686e87b
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/jiki/JikiArt.java
+@@ -0,0 +1,217 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.jiki;
++
++import com.hexhaki.piece.dragon.FireMesh;
++
++/**
++ * The Jiki Jiki no Mi's effects as 3D geometry (client/jiki/JikiFx draws them; tools/preview renders them off-game), in the style every
++ * fruit's effects share (dragon/FireMesh's shells, rings, arcs, sparks and shards): a magnetic violet with white-hot metal sparks and
++ * flakes of scrap. Pure (no Minecraft API): positions are relative to the camera, ages in ticks.
++ */
++public final class JikiArt {
++    /** The field's violet (the fruit's own colour), its bright edge and its white-hot core. */
++    public static final int VIOLET = 0x8A3FD1;
++    public static final int BRIGHT = 0xB98CFF;
++    public static final int PALE = 0xF3EAFF;
++    /** Metal struck on metal: the sparks' glowing tail. */
++    public static final int SPARK = 0xFFB044;
++    /** The scrap thrown off: bare steel and rust. */
++    public static final int STEEL = 0x8A919C;
++    public static final int RUST = 0x8E4C27;
++    /** How long each effect lasts (ticks). */
++    public static final double RING_LIFE = 16.0;
++    public static final double FIELD_LIFE = 9.0;
++    public static final double RETURN_LIFE = 10.0;
++    /** The sparks' and the scrap's fall (blocks a tick, a tick). */
++    static final double FALL = 0.04;
++
++    private JikiArt() {
++    }
++
++    static double ease(double t) {
++        double u = Math.max(0.0, Math.min(1.0, t));
++        return 1.0 - (1.0 - u) * (1.0 - u) * (1.0 - u);
++    }
++
++    static final double[] DIR = new double[3];
++    static final double[] BASIS = new double[6];
++
++    /** A unit direction about ({@code dx}, {@code dy}, {@code dz}) (unit), within {@code spread} (0: along it, 1: anywhere ahead). */
++    static void scatter(double dx, double dy, double dz, double spread, int seed, int i, double[] out) {
++        FireMesh.basis(dx, dy, dz, BASIS);
++        double a = FireMesh.rand(seed, i * 5 + 1) * Math.PI * 2.0;
++        double r = spread * Math.sqrt(FireMesh.rand(seed, i * 5 + 2));
++        double x = dx + (BASIS[0] * Math.cos(a) + BASIS[3] * Math.sin(a)) * r * 2.0;
++        double y = dy + (BASIS[1] * Math.cos(a) + BASIS[4] * Math.sin(a)) * r * 2.0;
++        double z = dz + (BASIS[2] * Math.cos(a) + BASIS[5] * Math.sin(a)) * r * 2.0;
++        double l = Math.max(1.0E-6, Math.sqrt(x * x + y * y + z * z));
++        out[0] = x / l;
++        out[1] = y / l;
++        out[2] = z / l;
++    }
++
++    /**
++     * Sparks thrown from a point: {@code count} white-hot streaks flying out about ({@code dx}, {@code dy}, {@code dz}) within
++     * {@code spread}, falling as they go, each its own life of {@code life} ticks or a little more.
++     */
++    static void sparks(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double spread, int count, double speed,
++                       double size, double life, int rgb, double age, int seed) {
++        for (int i = 0; i < count; i++) {
++            double own = life * (0.6 + 0.6 * FireMesh.rand(seed, 300 + i));
++            if (age > own) {
++                continue;
++            }
++            scatter(dx, dy, dz, spread, seed, 60 + i, DIR);
++            double v = speed * (0.55 + 0.9 * FireMesh.rand(seed, 400 + i));
++            double drag = (1.0 - Math.pow(0.86, age)) / 0.14; // the distance flown so far, slowing
++            double px = x + DIR[0] * v * drag;
++            double py = y + DIR[1] * v * drag - 0.5 * FALL * age * age;
++            double pz = z + DIR[2] * v * drag;
++            double slow = Math.pow(0.86, age);
++            double vx = DIR[0] * v * slow;
++            double vy = DIR[1] * v * slow - FALL * age;
++            double vz = DIR[2] * v * slow;
++            double alpha = 1.0 - Math.pow(age / own, 3.0);
++            double length = Math.max(0.06, Math.sqrt(vx * vx + vy * vy + vz * vz) * 1.7) * size;
++            FireMesh.streak(sink, px, py, pz, vx, vy, vz, length, 0.022 * size, rgb, alpha);
++        }
++    }
++
++    /**
++     * A strike of the scrap arm landing at ({@code x}, {@code y}, {@code z}), driven along ({@code dx}, {@code dy}, {@code dz}) (unit):
++     * a white-violet flash, rings of magnetic shock thrown out along the blow, crackling arcs about the point, metal sparks sprayed
++     * back off it and, on a body, flakes of scrap knocked loose. {@code heavy}: the chain's crusher (larger, a third ring, more of
++     * everything); {@code air}: a swing that met nothing (a ring in the air, a few sparks).
++     */
++    public static void strike(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double size, boolean heavy,
++                              boolean air, double age, int seed) {
++        if (age < 0.0 || age > RING_LIFE) {
++            return;
++        }
++        double flash = Math.max(0.0, 1.0 - age / 4.0);
++        FireMesh.shell(sink, x, y, z, size * (0.22 + 0.2 * (1.0 - flash)), PALE, 0.95 * flash, 0.0);
++        FireMesh.shell(sink, x, y, z, size * (0.5 + 0.35 * (1.0 - flash)), VIOLET, 0.45 * flash, 0.0);
++        int rings = heavy ? 3 : air ? 1 : 2;
++        for (int k = 0; k < rings; k++) {
++            double a = age - k * 2.0;
++            if (a < 0.0) {
++                continue;
++            }
++            double t = Math.min(1.0, a / 10.0);
++            double r = size * (0.2 + 1.0 * ease(t)) * (1.0 + 0.25 * k);
++            double alpha = (1.0 - t) * (1.0 - t) * (k == 0 ? 0.9 : 0.65);
++            double ahead = 0.12 * k * size;
++            FireMesh.ring(sink, x + dx * ahead, y + dy * ahead, z + dz * ahead, dx, dy, dz, r, size * 0.2 * (1.0 - 0.5 * t), size * 0.14,
++                k == 0 ? BRIGHT : VIOLET, alpha);
++        }
++        int arcs = heavy ? 7 : air ? 3 : 5;
++        for (int i = 0; i < arcs; i++) {
++            double life = 5.0 + 4.0 * FireMesh.rand(seed, 20 + i);
++            if (age > life) {
++                continue;
++            }
++            scatter(dx, dy, dz, 1.0, seed, 10 + i, DIR);
++            double u = age / life;
++            double r = size * (0.3 + 0.45 * FireMesh.rand(seed, 30 + i)) * (0.75 + 0.6 * u);
++            double start = FireMesh.rand(seed, 40 + i) * Math.PI * 2.0 + age * (0.5 + FireMesh.rand(seed, 50 + i));
++            FireMesh.arc(sink, x, y, z, DIR[0], DIR[1], DIR[2], r, size * 0.08, start, 1.1 + 1.2 * FireMesh.rand(seed, 55 + i), size * 0.06,
++                i % 2 == 0 ? PALE : BRIGHT, 0.95 * (1.0 - u * u));
++        }
++        // the sparks fly back off what was struck (against the blow, out to the sides)
++        sparks(sink, x, y, z, -dx, -dy, -dz, 0.85, air ? 5 : heavy ? 18 : 11, 0.32 * size, 1.0, 10.0, SPARK, age, seed);
++        if (air) {
++            return;
++        }
++        int chips = heavy ? 7 : 4;
++        for (int i = 0; i < chips; i++) {
++            scatter(-dx, -dy + 0.6, -dz, 0.9, seed, 120 + i, DIR);
++            double v = 0.18 * size * (0.6 + 0.8 * FireMesh.rand(seed, 140 + i));
++            double drag = (1.0 - Math.pow(0.9, age)) / 0.1;
++            double px = x + DIR[0] * v * drag;
++            double py = y + DIR[1] * v * drag - 0.5 * FALL * age * age;
++            double pz = z + DIR[2] * v * drag;
++            double fade = Math.max(0.0, Math.min(1.0, (RING_LIFE - age) / 4.0));
++            FireMesh.shard(sink, px, py, pz, size * (0.07 + 0.06 * FireMesh.rand(seed, 160 + i)), age * 0.6, seed * 31 + i, i % 3 == 0 ? RUST : STEEL,
++                fade);
++        }
++    }
++
++    /**
++     * The field pushing a blade away, where it is held ({@code x}, {@code y}, {@code z}), along ({@code fx}, {@code fz}) (level, unit,
++     * from the eater out): a ring of repulsion opening along the push, the field's lines bowing round the blade, violet sparks shed
++     * with it. {@code push} (0 to 1) how hard.
++     */
++    public static void field(FireMesh.Sink sink, double x, double y, double z, double fx, double fz, double push, double age, int seed) {
++        if (age < 0.0 || age > FIELD_LIFE) {
++            return;
++        }
++        double t = age / FIELD_LIFE;
++        double strength = 0.55 + 0.45 * Math.max(0.0, Math.min(1.0, push));
++        double r = 0.18 + 0.6 * ease(t);
++        FireMesh.ring(sink, x, y, z, fx, 0.0, fz, r, 0.12 * (1.0 - 0.5 * t), 0.1, BRIGHT, 0.8 * strength * (1.0 - t) * (1.0 - t));
++        FireMesh.shell(sink, x, y, z, 0.14 + 0.1 * t, PALE, 0.6 * strength * Math.max(0.0, 1.0 - age / 3.0), 0.0);
++        // the lines of the field: three crescents round the push's line, a third of a turn apart, turning as they fade
++        FireMesh.basis(fx, 0.0, fz, BASIS);
++        double sx = BASIS[0];
++        double sy = BASIS[1];
++        double sz = BASIS[2];
++        double ux = BASIS[3];
++        double uy = BASIS[4];
++        double uz = BASIS[5];
++        for (int i = 0; i < 3; i++) {
++            double turn = i * Math.PI * 2.0 / 3.0 + FireMesh.rand(seed, i) * 0.6 + age * 0.15;
++            double c = Math.cos(turn);
++            double s = Math.sin(turn);
++            // the axis of each line: square to the push, so the line bows from behind the blade round past it
++            double ax = sx * c + ux * s;
++            double ay = sy * c + uy * s;
++            double az = sz * c + uz * s;
++            double rr = 0.32 + 0.22 * ease(t);
++            FireMesh.arc(sink, x - fx * 0.15, y, z - fz * 0.15, ax, ay, az, rr, 0.05, FireMesh.rand(seed, 10 + i) * Math.PI * 2.0, 2.4, 0.04,
++                i == 0 ? PALE : BRIGHT, 0.8 * strength * (1.0 - t));
++        }
++        sparks(sink, x, y, z, fx, 0.15, fz, 0.6, 4, 0.16, 0.7, 7.0, BRIGHT, age, seed);
++    }
++
++    /**
++     * A bullet turned back at ({@code x}, {@code y}, {@code z}), now flying along ({@code dx}, {@code dy}, {@code dz}) (unit): a flash,
++     * two rings snapping open along its new line, sparks thrown after it and a crackle of arcs where it turned.
++     */
++    public static void turnBack(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double size, double age,
++                                int seed) {
++        if (age < 0.0 || age > RETURN_LIFE) {
++            return;
++        }
++        double flash = Math.max(0.0, 1.0 - age / 3.0);
++        FireMesh.shell(sink, x, y, z, size * (0.25 + 0.15 * (1.0 - flash)), PALE, 0.9 * flash, 0.0);
++        for (int k = 0; k < 2; k++) {
++            double a = age - k * 1.5;
++            if (a < 0.0) {
++                continue;
++            }
++            double t = Math.min(1.0, a / 7.0);
++            double ahead = (0.1 + 0.5 * ease(t)) * (k + 1) * 0.5;
++            FireMesh.ring(sink, x + dx * ahead, y + dy * ahead, z + dz * ahead, dx, dy, dz, size * (0.15 + 0.6 * ease(t)) * (1.0 - 0.3 * k),
++                size * 0.14 * (1.0 - 0.5 * t), size * 0.1, k == 0 ? BRIGHT : VIOLET, 0.85 * (1.0 - t) * (1.0 - t));
++        }
++        for (int i = 0; i < 3; i++) {
++            double life = 4.0 + 3.0 * FireMesh.rand(seed, 70 + i);
++            if (age > life) {
++                continue;
++            }
++            scatter(dx, dy, dz, 1.0, seed, 80 + i, DIR);
++            FireMesh.arc(sink, x, y, z, DIR[0], DIR[1], DIR[2], size * (0.25 + 0.2 * age / life), size * 0.06,
++                FireMesh.rand(seed, 90 + i) * Math.PI * 2.0, 1.6, 0.03, PALE, 0.9 * (1.0 - age / life));
++        }
++        sparks(sink, x, y, z, dx, dy, dz, 0.45, 7, 0.3 * size, 1.0, 8.0, SPARK, age, seed);
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/jiki/JikiRules.java b/src/main/java/com/hexhaki/piece/jiki/JikiRules.java
+new file mode 100644
+index 0000000..2f3a0ce
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/jiki/JikiRules.java
+@@ -0,0 +1,105 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.jiki;
++
++/**
++ * The Jiki Jiki no Mi's numbers (server/JikiMoves, server/JikiServer). The scrap arm: worn while the powers are on and the main hand
++ * is empty, its four strikes on the attack button (ram, swipe, backhand, crusher: jiki/JikiArm's clips, each landing on its clip's main
++ * pose), chained by clicking again before {@link #CHAIN} ticks have passed since the last one ended. The passive, magnetism: a gun's
++ * ball that reaches the eater is turned back at its shooter, and every foe near who holds a metal weapon is pushed away from the eater
++ * (and the weapon with them), harder the closer they stand. Pure.
++ */
++public final class JikiRules {
++    private JikiRules() {
++    }
++
++    // ------------------------------------------------------------------------------------------------------ the strikes (M1)
++
++    /** Each strike's damage (ram, swipe, backhand, crusher), before Haki. */
++    public static final float[] DAMAGE = {5.0F, 5.0F, 5.5F, 7.5F};
++    /** Each strike's reach (blocks from the feet, the target's width taken off) and half arc (degrees each side of the facing). */
++    public static final double[] REACH = {3.6, 3.4, 3.4, 3.2};
++    public static final double[] ARC = {40.0, 75.0, 75.0, 60.0};
++    /** Each strike's throw: how far a struck foe goes (blocks along the facing), and how high (blocks a tick upward). */
++    public static final double[] THROW = {0.5, 0.35, 0.6, 2.2};
++    public static final double[] LIFT = {0.05, 0.05, 0.1, 0.35};
++    /** The swipe and the backhand swing across the body: the side a struck foe is knocked to (+1 the right of the facing, -1 the left). */
++    public static final int[] ACROSS = {0, -1, 1, 0};
++    /** Ticks after a strike's end within which a click goes on to the next strike; after that the chain starts again with the ram. */
++    public static final int CHAIN = 12;
++    /** Ticks before a strike's end from which a click is kept and plays the next strike as soon as it ends. */
++    public static final int QUEUE = 8;
++
++    /** Armament Haki's share on every blow of the fruit (counted once in PvP: server/PvpDamage.ownHaki). */
++    public static final float HAKI = 1.2F;
++
++    /** Whether {@code step} is the chain's last (the crusher: a heavy blow). */
++    public static boolean heavy(int step) {
++        return step == 3;
++    }
++
++    // ------------------------------------------------------------------------------------------------------ magnetism (passive)
++
++    /** How far magnetism reaches (blocks from the eater's middle). */
++    public static final double FIELD = 5.0;
++    /** How often the field pushes (ticks). */
++    public static final int PULSE = 5;
++    /** The push at the eater's side and at the field's edge (blocks a tick, outward). */
++    public static final double PUSH_NEAR = 0.9;
++    public static final double PUSH_FAR = 0.15;
++    /** Ticks a turned-back ball's shooter is safe from another one turned back from the same eater (one ball, one return). */
++    public static final int RETURN_GAP = 2;
++
++    /** The push (blocks a tick, outward) on a foe holding metal {@code distance} blocks from the eater: 0 outside the field. */
++    public static double push(double distance) {
++        if (distance >= FIELD || distance < 0.0) {
++            return 0.0;
++        }
++        double u = distance / FIELD;
++        return PUSH_NEAR + (PUSH_FAR - PUSH_NEAR) * u;
++    }
++
++    /** The metals a vanilla sword's or axe's name gives away (a wooden, stone or diamond blade is not drawn by the field). */
++    static final String[] METALS = {"iron", "gold", "netherite", "copper", "steel"};
++
++    /** Whether a sword or an axe of {@code path} (its item id's path, e.g. "iron_sword") is metal. */
++    public static boolean metal(String path) {
++        for (String m : METALS) {
++            if (path.contains(m)) {
++                return true;
++            }
++        }
++        return false;
++    }
++
++    /** The upward part of a push (a little, so the one pushed leaves the ground and slides). */
++    public static double lift(double push) {
++        return Math.min(0.25, 0.1 + push * 0.15);
++    }
++
++    /**
++     * The aim (a unit's x, y, z) that sends a ball fired from {@code from} at {@code speed} blocks a tick onto {@code to}, its fall of
++     * {@code drop} blocks a tick squared made up by aiming that much higher (null: {@code to} is where it already is).
++     */
++    public static double[] aim(double fx, double fy, double fz, double tx, double ty, double tz, double speed, double drop) {
++        double dx = tx - fx;
++        double dy = ty - fy;
++        double dz = tz - fz;
++        double length = Math.sqrt(dx * dx + dy * dy + dz * dz);
++        if (length < 1.0E-6) {
++            return null;
++        }
++        double ticks = length / Math.max(1.0E-6, speed);
++        dy += 0.5 * drop * ticks * ticks;
++        length = Math.sqrt(dx * dx + dy * dy + dz * dz);
++        return new double[] {dx / length, dy / length, dz / length};
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/jiki/JikiSounds.java b/src/main/java/com/hexhaki/piece/jiki/JikiSounds.java
+new file mode 100644
+index 0000000..1afaf35
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/jiki/JikiSounds.java
+@@ -0,0 +1,34 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.jiki;
++
++/**
++ * The Jiki Jiki no Mi's sound events ({@code hexhaki:piece.jiki.*}, in the merged sounds.json): recordings of their own, never another
++ * move's (tools/jiki_sounds.py names each one's origin in sounds/piece/jiki/SOURCES.txt).
++ */
++public final class JikiSounds {
++    /** The scrap arm swung. */
++    public static final String SWING = "piece.jiki.swing";
++    /** A strike of the arm landing. */
++    public static final String CLANG = "piece.jiki.clang";
++    /** The crusher landing. */
++    public static final String CRUSH = "piece.jiki.crush";
++    /** Magnetism pushing a weapon away. */
++    public static final String FIELD = "piece.jiki.field";
++    /** A ball turned back. */
++    public static final String RICOCHET = "piece.jiki.ricochet";
++    /** The arm drawn together out of scrap. */
++    public static final String FORM = "piece.jiki.form";
++    public static final String[] ALL = {SWING, CLANG, CRUSH, FIELD, RICOCHET, FORM};
++
++    private JikiSounds() {
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/server/GunShots.java b/src/main/java/com/hexhaki/piece/server/GunShots.java
+index 126770a..0cb90cc 100644
+--- a/src/main/java/com/hexhaki/piece/server/GunShots.java
++++ b/src/main/java/com/hexhaki/piece/server/GunShots.java
+@@ -79,13 +79,21 @@ public final class GunShots {
+         final Set<Long> through = new HashSet<>();
+         /** The bodies that dodged it (Observation): it flies on past them. */
+         final Set<Integer> missed = new HashSet<>();
++        /** 6.7.6: a ball turned back by the Jiki Jiki no Mi's magnetism (server/JikiServer): never turned back again. */
++        boolean returned;
+     }
+ 
+     private GunShots() {
+     }
+ 
+     public static void fire(LivingEntity owner, Gun gun, Vec3 from, Vec3 dir, boolean haki) {
++        fire(owner, gun, from, dir, haki, false);
++    }
++
++    /** As {@link #fire(LivingEntity, Gun, Vec3, Vec3, boolean)}; {@code returned}: a ball turned back by magnetism (never again). */
++    public static void fire(LivingEntity owner, Gun gun, Vec3 from, Vec3 dir, boolean haki, boolean returned) {
+         Ball ball = new Ball();
++        ball.returned = returned;
+         ball.id = nextId++;
+         ball.level = (ServerLevel) owner.m_9236_();
+         ball.owner = owner;
+@@ -209,6 +217,12 @@ public final class GunShots {
+                 ball.missed.add(hit.m_19879_());
+                 continue;
+             }
++            // 6.7.6: the Jiki Jiki no Mi's magnetism turns the ball back at its shooter
++            if (!ball.returned && hit instanceof ServerPlayer eater && JikiServer.turns(eater)) {
++                stop(ball, hitAt, S2CGunShot.AIR);
++                JikiServer.turnBack(eater, ball.owner, ball.gun, ball.haki, hitAt, ball.velocity);
++                return true;
++            }
+             strike(ball, hit, hitAt);
+             stop(ball, hitAt, S2CGunShot.BODY);
+             return true;
+diff --git a/src/main/java/com/hexhaki/piece/server/JikiKit.java b/src/main/java/com/hexhaki/piece/server/JikiKit.java
+new file mode 100644
+index 0000000..f737bba
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/server/JikiKit.java
+@@ -0,0 +1,78 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.server;
++
++import com.hexhaki.fruit.Fruit;
++import com.hexhaki.fruit.FruitKit;
++import com.hexhaki.fruit.FruitMove;
++import java.util.List;
++import net.minecraft.nbt.CompoundTag;
++import net.minecraft.server.level.ServerPlayer;
++
++/**
++ * The Jiki Jiki no Mi, a Rare Paramecia (PiecePatch.uoFruit adds it to the original's fruits as JIKI): the Magnetic Human's fruit,
++ * Eustass Kid's. With the powers on and the main hand empty its eater wears the scrap arm (HexB1tDev's rig, jiki/JikiArm), and the attack
++ * button is the arm's: four strikes in a chain (server/JikiMoves). Its passive is magnetism (server/JikiServer): a gun's ball is
++ * turned back at its shooter, and foes near who hold a metal weapon are pushed away, the weapon with them.
++ */
++public final class JikiKit extends FruitKit {
++    public static final FruitMove STRIKES = new FruitMove("Scrap Arm", "[LMB]", 0, null,
++        "With an empty hand the right arm is an arm of scrap iron. Four blows in a chain: a straight ram, a swipe across, a backhand and"
++            + " an overhead crusher that hurls the foe away. One click, one blow.");
++    public static final FruitMove MAGNETISM = new FruitMove("Magnetism", "[Passive]", 0, null,
++        "A magnetic field around the body. A bullet that reaches it is turned back at whoever fired it, and anyone close by holding a"
++            + " sword, a club or any metal weapon is pushed away, harder the closer they stand. It stays on with the powers off.");
++    public static final List<FruitMove> MOVES = List.of(STRIKES, MAGNETISM);
++
++    @Override
++    public Fruit fruit() {
++        return Fruit.JIKI;
++    }
++
++    @Override
++    public List<FruitMove> moves() {
++        return MOVES;
++    }
++
++    /** {@code kind}: 0 a quick key down, 1 up, 2 the attack button (each click, from an empty hand), 3 and 4 the use button. */
++    @Override
++    public void action(ServerPlayer player, int kind, int ability, int flags) {
++        if (kind == 2) {
++            JikiMoves.click(player);
++        }
++    }
++
++    @Override
++    public void tick(ServerPlayer player) {
++        JikiMoves.tick(player);
++    }
++
++    /** What every client near is told of the eater: whether the scrap arm is worn. */
++    @Override
++    public void view(ServerPlayer player, CompoundTag tag, boolean self) {
++        tag.m_128379_(JikiMoves.WORN, JikiMoves.worn(player));
++    }
++
++    @Override
++    public void cancel(ServerPlayer player) {
++        JikiMoves.forget(player);
++    }
++
++    @Override
++    public void removed(ServerPlayer player) {
++        JikiMoves.forget(player);
++    }
++
++    @Override
++    public void reset() {
++        JikiMoves.clear();
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/server/JikiMoves.java b/src/main/java/com/hexhaki/piece/server/JikiMoves.java
+new file mode 100644
+index 0000000..4503fa4
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/server/JikiMoves.java
+@@ -0,0 +1,196 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.server;
++
++import com.hexhaki.fruit.Fruit;
++import com.hexhaki.fruit.FruitData;
++import com.hexhaki.fruit.FruitServer;
++import com.hexhaki.piece.jiki.JikiArm;
++import com.hexhaki.piece.jiki.JikiRules;
++import com.hexhaki.piece.jiki.JikiSounds;
++import com.hexhaki.piece.style.Hit;
++import java.util.HashMap;
++import java.util.Map;
++import java.util.UUID;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.world.entity.LivingEntity;
++import net.minecraft.world.phys.Vec3;
++
++/**
++ * The Jiki Jiki no Mi's moves on the server (jiki/JikiRules holds every number). The scrap arm is worn ({@link #worn}) while the powers
++ * are on, the main hand is empty and the eater is out of the sea; every client near is told through the kit's view and draws it
++ * (client/jiki/JikiFx). Its four strikes play on the attack button: each plays its player clip (the pack's scrap_*.json) and, on the
++ * same tick, its rig clip on every client near (S2CUoFx {@link #CLIP}), and lands on its clip's main pose (JikiArm.LANDS) on every foe
++ * within its reach and arc. A click before a strike's end is kept for the next. Effects go out as S2CUoFx kinds 880 to 899.
++ */
++public final class JikiMoves {
++    /** A strike begun: id its action (JikiArm.RAM to CRUSHER), x, y, z the feet. */
++    public static final int CLIP = 880;
++    /** A strike landed: x, y, z where, a its way, bx 1 a heavy blow, size the ring's. */
++    public static final int RING = 881;
++    /** Magnetism pushed a foe's weapon away: x, y, z the weapon, a from the eater's middle to it, size the push. */
++    public static final int FIELD = 882;
++    /** A ball turned back: x, y, z where, a its new way. */
++    public static final int RETURN = 883;
++    /** The kit view's key: whether the scrap arm is worn. */
++    public static final String WORN = "jikiArm";
++
++    static final class State {
++        int step = -1;
++        int action;
++        long began = Long.MIN_VALUE / 2;
++        long ends = Long.MIN_VALUE / 2;
++        boolean queued;
++        boolean worn;
++        /** Changes whenever the moves are forgotten: a blow scheduled before that never lands. */
++        int generation;
++    }
++
++    private static final Map<UUID, State> STATES = new HashMap<>();
++    private static int seeds;
++
++    private JikiMoves() {
++    }
++
++    static State state(ServerPlayer player) {
++        return STATES.computeIfAbsent(player.m_20148_(), k -> new State());
++    }
++
++    static long now(ServerPlayer player) {
++        return player.m_9236_().m_46467_();
++    }
++
++    /** Whether the scrap arm is out: the fruit eaten, the powers on, out of the sea, and the main hand empty or a strike still playing. */
++    public static boolean worn(ServerPlayer player) {
++        if (!FruitData.owns(player, Fruit.JIKI) || Powers.off(player) || FruitServer.inSea(player) || !player.m_6084_()) {
++            return false;
++        }
++        State s = STATES.get(player.m_20148_());
++        return player.m_21205_().m_41619_() || s != null && now(player) < s.ends;
++    }
++
++    static float haki(ServerPlayer player, float damage) {
++        return PvpDamage.ownHaki(player, damage, JikiRules.HAKI, IronFist.armament(player));
++    }
++
++    /** {@code action} {@code ticks} from now, unless the moves are forgotten first. */
++    static void later(ServerPlayer player, int ticks, Runnable action) {
++        State s = state(player);
++        int generation = s.generation;
++        ItoMoves.later(player, ticks, () -> {
++            if (state(player).generation == generation) {
++                action.run();
++            }
++        });
++    }
++
++    // ------------------------------------------------------------------------------------------------------ the strikes
++
++    /** The attack button (from an empty hand): the next strike of the chain, or kept for when the one playing ends. */
++    static void click(ServerPlayer player) {
++        if (!worn(player)) {
++            return;
++        }
++        State s = state(player);
++        long now = now(player);
++        if (now < s.ends) {
++            if (s.ends - now <= JikiRules.QUEUE) {
++                s.queued = true;
++            }
++            return;
++        }
++        strike(player, s, next(s, now), now);
++    }
++
++    /** The chain's next step: on from the last strike if it ended within JikiRules.CHAIN ticks, else the ram again. */
++    static int next(State s, long now) {
++        return s.step >= 0 && now - s.ends <= JikiRules.CHAIN ? (s.step + 1) % 4 : 0;
++    }
++
++    static void strike(ServerPlayer player, State s, int step, long now) {
++        int action = JikiArm.strike(step);
++        s.step = step;
++        s.action = action;
++        s.began = now;
++        s.ends = now + JikiArm.LENGTH[action];
++        s.queued = false;
++        ItoMoves.animate(player, JikiArm.PLAYER_CLIPS[action]);
++        ItoMoves.fx(player, CLIP, action, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0);
++        ItoMoves.sound(player, ItoMoves.chest(player), JikiSounds.SWING, 0.7F, JikiRules.heavy(step) ? 0.8F : 1.0F + 0.05F * step);
++        if (!s.worn) {
++            settle(player, s);
++        }
++        later(player, JikiArm.LANDS[action], () -> land(player, step));
++    }
++
++    /** A strike lands: every foe within its reach and arc is struck and thrown; nothing struck, its ring and sound in the air ahead. */
++    static void land(ServerPlayer player, int step) {
++        Vec3 d = StyleCombat.facing(player);
++        boolean heavy = JikiRules.heavy(step);
++        Vec3 side = new Vec3(-d.f_82481_, 0.0, d.f_82479_).m_82490_(JikiRules.ACROSS[step]);
++        Vec3 throwWay = d.m_82490_(JikiRules.THROW[step]).m_82549_(side.m_82490_(JikiRules.THROW[step] * 0.8))
++            .m_82520_(0.0, JikiRules.LIFT[step], 0.0);
++        boolean any = false;
++        for (LivingEntity body : LucciMoves.arc(player, JikiRules.REACH[step], JikiRules.ARC[step])) {
++            Vec3 at = StyleCombat.middle(body).m_82549_(d.m_82490_(-body.m_20205_() * 0.5));
++            if (LucciMoves.hit(player, body, haki(player, JikiRules.DAMAGE[step]), throwWay, heavy ? Hit.Weight.HEAVY : Hit.Weight.MEDIUM)) {
++                any = true;
++                ItoMoves.fx(player, RING, ++seeds, at, d, heavy ? 1 : 0, 0, heavy ? 1.3 : 0.8, 0);
++                ItoMoves.sound(player, at, heavy ? JikiSounds.CRUSH : JikiSounds.CLANG, 1.0F, 0.9F + player.m_217043_().m_188501_() * 0.15F);
++                ItoMoves.lightning(player, at);
++            }
++        }
++        if (!any) {
++            Vec3 at = ItoMoves.chest(player).m_82549_(d.m_82490_(JikiRules.REACH[step] * 0.6));
++            ItoMoves.fx(player, RING, ++seeds, at, d, heavy ? 1 : 0, 1, heavy ? 0.9 : 0.5, 0);
++            ItoMoves.lightning(player, at); // POINT ONE: the Conqueror's lightning off a blow into the air too
++        }
++    }
++
++    /** Each tick of the eater: the kept click, the chain's end, and the arm told to every client when it comes out or goes. */
++    static void tick(ServerPlayer player) {
++        State s = state(player);
++        long now = now(player);
++        if (s.queued && now >= s.ends) {
++            s.queued = false;
++            if (worn(player)) {
++                strike(player, s, (s.step + 1) % 4, now);
++            }
++        } else if (s.step >= 0 && now > s.ends + JikiRules.CHAIN) {
++            s.step = -1;
++        }
++        settle(player, s);
++    }
++
++    /** The arm's state told to every client near when it changes. */
++    static void settle(ServerPlayer player, State s) {
++        boolean worn = worn(player);
++        if (worn != s.worn) {
++            s.worn = worn;
++            FruitServer.sync(player);
++        }
++    }
++
++    /** The powers off, the fruit lost or the player gone: the kept click and every blow still to land are dropped. */
++    static void forget(ServerPlayer player) {
++        State s = STATES.get(player.m_20148_());
++        if (s != null) {
++            s.generation++;
++            s.queued = false;
++            s.step = -1;
++            s.ends = Long.MIN_VALUE / 2;
++        }
++    }
++
++    static void clear() {
++        STATES.clear();
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/server/JikiServer.java b/src/main/java/com/hexhaki/piece/server/JikiServer.java
+new file mode 100644
+index 0000000..62a9d5f
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/server/JikiServer.java
+@@ -0,0 +1,122 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.server;
++
++import com.hexhaki.fruit.Fruit;
++import com.hexhaki.fruit.FruitData;
++import com.hexhaki.fruit.FruitServer;
++import com.hexhaki.piece.gun.Gun;
++import com.hexhaki.piece.gun.GunRules;
++import com.hexhaki.piece.jiki.JikiRules;
++import com.hexhaki.piece.jiki.JikiSounds;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.world.entity.LivingEntity;
++import net.minecraft.world.item.AxeItem;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.item.SwordItem;
++import net.minecraft.world.phys.Vec3;
++import net.minecraftforge.event.TickEvent;
++import net.minecraftforge.eventbus.api.SubscribeEvent;
++import net.minecraftforge.fml.common.Mod;
++
++/**
++ * The Jiki Jiki no Mi's passive, magnetism (jiki/JikiRules), on for as long as the fruit is eaten and its eater is out of the sea, the
++ * powers on or off (a fruit's passives stay: server/Powers). Every {@link JikiRules#PULSE} ticks each foe within the field who holds a
++ * metal weapon (a katana or mace of HexPiece's, an iron, golden, copper or netherite sword or axe) is pushed away from the eater, harder
++ * the closer, a boss never; a gun's ball that reaches the eater is turned back at whoever fired it (server/GunShots asks
++ * {@link #turns}), and a ball turned back is never turned again.
++ */
++@Mod.EventBusSubscriber(modid = "hexhaki")
++public final class JikiServer {
++    private JikiServer() {
++    }
++
++    /** Whether {@code body} turns gun balls back: a Jiki Jiki no Mi eater out of the sea. */
++    public static boolean turns(LivingEntity body) {
++        return body instanceof ServerPlayer player && player.m_6084_() && FruitData.owns(player, Fruit.JIKI) && !FruitServer.inSea(player);
++    }
++
++    /**
++     * A ball of {@code gun} fired by {@code shooter} reached {@code eater} at {@code at}, flying {@code way}: it is fired again from just
++     * outside the eater at the shooter's middle (its fall made up), the eater its owner, so it strikes the shooter as their own shot
++     * would have struck the eater. A shooter gone: it flies straight back the way it came.
++     */
++    public static void turnBack(ServerPlayer eater, LivingEntity shooter, Gun gun, boolean haki, Vec3 at, Vec3 way) {
++        Vec3 back = way.m_82556_() < 1.0E-6 ? StyleCombat.facing(eater) : way.m_82541_().m_82490_(-1.0);
++        Vec3 from = at.m_82549_(back.m_82490_(0.45));
++        Vec3 dir = back;
++        if (shooter != null && shooter.m_6084_() && !shooter.m_213877_() && shooter.m_9236_() == eater.m_9236_()) {
++            Vec3 to = StyleCombat.middle(shooter);
++            double[] aim = JikiRules.aim(from.f_82479_, from.f_82480_, from.f_82481_, to.f_82479_, to.f_82480_, to.f_82481_,
++                GunRules.speed(gun, haki), haki ? 0.0 : GunRules.of(gun).gravity());
++            if (aim != null) {
++                dir = new Vec3(aim[0], aim[1], aim[2]);
++            }
++        }
++        GunShots.fire(eater, gun, from, dir, haki, true);
++        ItoMoves.fx(eater, JikiMoves.RETURN, 0, at, dir, 0, 0, 0.6, 0);
++        ItoMoves.sound(eater, at, JikiSounds.RICOCHET, 1.0F, 0.95F + eater.m_217043_().m_188501_() * 0.1F);
++    }
++
++    /** Whether {@code stack} is a metal weapon the field draws. */
++    static boolean metal(ItemStack stack) {
++        if (stack.m_41619_()) {
++            return false;
++        }
++        if (stack.m_41720_() instanceof com.hexhaki.piece.sword.KatanaItem) {
++            return true;
++        }
++        if (stack.m_41720_() instanceof SwordItem || stack.m_41720_() instanceof AxeItem) {
++            Object key = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.m_41720_());
++            return key != null && JikiRules.metal(String.valueOf(key));
++        }
++        return false;
++    }
++
++    @SubscribeEvent
++    public static void tick(TickEvent.LevelTickEvent event) {
++        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || level.m_46467_() % JikiRules.PULSE != 0) {
++            return;
++        }
++        for (ServerPlayer player : level.m_6907_()) {
++            if (turns(player) && !player.m_5833_()) {
++                field(player);
++            }
++        }
++    }
++
++    /** One pulse of the field: every foe near holding metal pushed away, its weapon's spark seen where it is. */
++    static void field(ServerPlayer player) {
++        Vec3 middle = StyleCombat.middle(player);
++        boolean any = false;
++        for (LivingEntity body : ItoMoves.foes(player, middle, JikiRules.FIELD + 1.0)) {
++            if (com.hexhaki.piece.boss.BossGuard.immovable(body) || !metal(body.m_21205_()) && !metal(body.m_21206_())) {
++                continue;
++            }
++            Vec3 d = StyleCombat.middle(body).m_82546_(middle);
++            double distance = Math.max(0.0, d.m_82553_() - body.m_20205_() * 0.5);
++            double push = JikiRules.push(distance);
++            if (push <= 0.0) {
++                continue;
++            }
++            Vec3 flat = new Vec3(d.f_82479_, 0.0, d.f_82481_);
++            flat = flat.m_82556_() < 1.0E-6 ? StyleCombat.facing(player) : flat.m_82541_();
++            StyleCombat.push(body, body.m_20184_().m_82490_(0.3).m_82549_(flat.m_82490_(push)).m_82520_(0.0, JikiRules.lift(push), 0.0));
++            Vec3 hand = body.m_146892_().m_82520_(0.0, -0.55, 0.0);
++            ItoMoves.fx(player, JikiMoves.FIELD, body.m_19879_(), hand, flat, 0, 0, push, 0);
++            any = true;
++        }
++        if (any) {
++            ItoMoves.sounds(player, middle, JikiSounds.FIELD, 0.7F, 1.0F, 1, 10);
++        }
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/style/HandMoves.java b/src/main/java/com/hexhaki/piece/style/HandMoves.java
+index 5a269e1..26a3f6e 100644
+--- a/src/main/java/com/hexhaki/piece/style/HandMoves.java
++++ b/src/main/java/com/hexhaki/piece/style/HandMoves.java
+@@ -302,6 +302,20 @@ public final class HandMoves {
+     static final double[][] USHI_ONE_TWO = {{0, 0, 0, 0, 0, 0, 0}, {1, -0.04, 0.06, -0.04, 6, 4, 0}, {4.5, -0.04, 0.06, -0.04, 6, 4, 0},
+         {5.5, 0.06, 0.01, 0.06, -6, -10, -8}, {7, -0.2, 0.1, -0.42, 8, 14, 0}, {9, -0.18, 0.09, -0.4, 7, 12, 0}, {14, 0, 0, 0, 0, 0, 0}};
+ 
++    /**
++     * 6.7.6: the Jiki Jiki no Mi's scrap arm (tools/jiki_bake.py, the pack's scrap_* clips): the ram drawn back and driven straight out,
++     * the swipe drawn to the right and swept across to the left, the backhand drawn across and flung out to the right, the crusher
++     * raised overhead and brought down; each lands on its clip's own tick (jiki/JikiArm.LANDS) and comes back by the clip's end.
++     */
++    static final double[][] SCRAP_RAM = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.08, 0.02, 0.12, -6, -10, 0}, {6, -0.14, 0.06, -0.38, 4, 8, 0},
++        {10, -0.13, 0.05, -0.34, 4, 8, 0}, {14, 0, 0, 0, 0, 0, 0}};
++    static final double[][] SCRAP_SWIPE = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.26, 0.06, 0.02, 0, -36, -8}, {8, -0.4, 0.02, -0.18, 0, 42, 12},
++        {12, -0.42, 0.0, -0.18, 0, 44, 12}, {17, 0, 0, 0, 0, 0, 0}};
++    static final double[][] SCRAP_BACKHAND = {{0, 0, 0, 0, 0, 0, 0}, {3, -0.34, 0.04, -0.12, 0, 34, 10}, {7, 0.3, 0.02, -0.08, 0, -38, -8},
++        {11, 0.31, 0.02, -0.07, 0, -40, -8}, {16, 0, 0, 0, 0, 0, 0}};
++    static final double[][] SCRAP_CRUSHER = {{0, 0, 0, 0, 0, 0, 0}, {5, 0.12, 0.14, 0.04, 22, -8, -6}, {8, 0.12, 0.18, 0.06, 26, -8, -6},
++        {11, -0.06, -0.2, -0.24, -30, 4, 0}, {16, -0.06, -0.18, -0.23, -28, 4, 0}, {22, 0, 0, 0, 0, 0, 0}};
++
+     /**
+      * 6.2.8, the Neko Neko no Mi's human moves (tools/lucci_anims.py): Tekkai Breaker, the hand tucked in to the chest and jolted down
+      * with the stomp (8); Kami-e Counter, the hand swept aside with the slip (2) and the finger driven out (4); Cross Cut, the hand out
+@@ -468,6 +482,11 @@ public final class HandMoves {
+             case "ushi_rankyaku" -> new Move(USHI_KICK, 0);
+             case "ushi_soru" -> new Move(USHI_SORU, 0);
+             case "ushi_one_two" -> new Move(USHI_ONE_TWO, 0);
++            // 6.7.6: the Jiki Jiki no Mi's scrap arm
++            case "scrap_ram" -> new Move(SCRAP_RAM, 0);
++            case "scrap_swipe" -> new Move(SCRAP_SWIPE, 0);
++            case "scrap_backhand" -> new Move(SCRAP_BACKHAND, 0);
++            case "scrap_crusher" -> new Move(SCRAP_CRUSHER, 0);
+             // 6.2.8: the Neko Neko no Mi's human moves (tools/lucci_anims.py)
+             case "lucci_shigan" -> new Move(SHIGAN, 0);
+             case "lucci_rankyaku" -> new Move(USHI_KICK, 0);
+diff --git a/src/main/resources/assets/hexhaki/lang/en_us.json b/src/main/resources/assets/hexhaki/lang/en_us.json
+index affaf6e..f0ad283 100644
+--- a/src/main/resources/assets/hexhaki/lang/en_us.json
++++ b/src/main/resources/assets/hexhaki/lang/en_us.json
+@@ -355,6 +355,7 @@
+   "item.hexhaki.neko_neko_no_mi": "§e§lNeko Neko §r§7no Mi§8: §eModel Leopard",
+   "item.hexhaki.mera_mera_no_mi": "§6§lMera Mera §r§7no Mi",
+   "item.hexhaki.ryu_ryu_no_mi": "§3§lRyu Ryu §r§7no Mi§8: §3Model Allosaurus",
++  "item.hexhaki.jiki_jiki_no_mi": "§5§lJiki Jiki §r§7no Mi",
+   "item.hexhaki.deck_cannon_kit": "Deck Cannon Kit",
+   "item.hexhaki.triple_turret_kit": "Triple Turret Kit",
+   "item.hexhaki.berth_kit": "Berth Kit",
+diff --git a/src/main/resources/assets/hexhaki/models/item/jiki_jiki_no_mi.json b/src/main/resources/assets/hexhaki/models/item/jiki_jiki_no_mi.json
+new file mode 100644
+index 0000000..529a2d0
+--- /dev/null
++++ b/src/main/resources/assets/hexhaki/models/item/jiki_jiki_no_mi.json
+@@ -0,0 +1,6 @@
++{
++  "parent": "item/generated",
++  "textures": {
++    "layer0": "hexhaki:item/jiki_jiki_no_mi"
++  }
++}
+diff --git a/src/main/resources/assets/hexhaki/textures/item/jiki_jiki_no_mi.png b/src/main/resources/assets/hexhaki/textures/item/jiki_jiki_no_mi.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..3bc74519d34508f1d5226cf1d2737f46ca10e625
+GIT binary patch
+literal 8970
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/src/test/java/com/hexhaki/piece/AlloTests.java b/src/test/java/com/hexhaki/piece/AlloTests.java
+index 9538501..50067da 100644
+--- a/src/test/java/com/hexhaki/piece/AlloTests.java
++++ b/src/test/java/com/hexhaki/piece/AlloTests.java
+@@ -54,17 +54,18 @@ public final class AlloTests {
+         Check.done("AlloTests");
+     }
+ 
+-    /** A Rare Zoan, last of the fruits (every saved fruit keeps its id), with its lore, name, item and icon. */
++    /** A Rare Zoan, after the Mera fruit (every saved fruit keeps its id), with its lore, name, item and icon. */
+     static void fruit() throws Exception {
+-        Check.that(Fruit.RYU.ordinal() == Fruit.values().length - 1 && Fruit.RYU.id.equals("ryu") && Fruit.RYU.display.contains("Allosaurus"),
+-            "the Ryu fruit last among the fruits, the enum's own");
++        Check.that(Fruit.RYU.ordinal() == Fruit.MERA.ordinal() + 1 && Fruit.RYU.id.equals("ryu") && Fruit.RYU.display.contains("Allosaurus"),
++            "the Ryu fruit after the Mera fruit, the enum's own");
+         Check.that(FruitRanks.of(Fruit.RYU) == FruitRanks.Rank.RARE, "the Ryu Ryu no Mi is Rare");
+         FruitLore.Lore lore = FruitLore.of("RYU");
+         Check.that(lore != null && lore.kind().equals("Zoan") && lore.english().contains("Allosaurus")
+             && !lore.description().matches("(?i).*\\byou(r)?\\b.*"), "its lore: a Zoan, Model: Allosaurus, never addressing the player");
+         String patch = Files.readString(Path.of("patch/PiecePatch.java"));
+-        Check.that(patch.contains("static final String[] RYU = {\"ryu\", \"Ryu Ryu no Mi, Model: Allosaurus\"") && patch.contains("MERA, RYU}")
+-            && patch.contains("\"MERA\", \"RYU\"}") && patch.contains("false, false, false, true, false};"), "added to the original's fruits, not a Logia");
++        Check.that(patch.contains("static final String[] RYU = {\"ryu\", \"Ryu Ryu no Mi, Model: Allosaurus\"") && patch.contains("MERA, RYU, ")
++            && patch.contains("\"MERA\", \"RYU\", ") && patch.contains("false, false, false, true, false, false};"),
++            "added to the original's fruits, not a Logia");
+         Check.that(Files.readString(SRC.resolve("HexPiece.java")).contains("Fruit.RYU, com.hexhaki.piece.server.AlloKit::new"), "its kit registered");
+         String lang = Files.readString(RES.resolve("lang/en_us.json"));
+         Check.that(lang.contains("\"item.hexhaki.ryu_ryu_no_mi\": \"" + lore.colour() + "§l"), "its name in its colour, bold");
+diff --git a/src/test/java/com/hexhaki/piece/BattleTests.java b/src/test/java/com/hexhaki/piece/BattleTests.java
+index 2f8132d..ce83520 100644
+--- a/src/test/java/com/hexhaki/piece/BattleTests.java
++++ b/src/test/java/com/hexhaki/piece/BattleTests.java
+@@ -521,7 +521,7 @@ public final class BattleTests {
+             }
+         }
+         for (String f : new String[] {"server/LucciMoves.java", "server/UshiMoves.java", "server/SwordServer.java",
+-            "server/AlloMoves.java"}) {
++            "server/AlloMoves.java", "server/JikiMoves.java"}) {
+             Check.that(Files.readString(Path.of(SRC + f)).contains("PvpDamage.ownHaki("), f + ": its Haki bonus counted once in PvP");
+         }
+     }
+diff --git a/src/test/java/com/hexhaki/piece/JikiTests.java b/src/test/java/com/hexhaki/piece/JikiTests.java
+new file mode 100644
+index 0000000..9c47b53
+--- /dev/null
++++ b/src/test/java/com/hexhaki/piece/JikiTests.java
+@@ -0,0 +1,272 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece;
++
++import com.hexhaki.fruit.Fruit;
++import com.hexhaki.piece.dragon.DragonModel;
++import com.hexhaki.piece.dragon.DragonPose;
++import com.hexhaki.piece.dragon.FireMesh;
++import com.hexhaki.piece.jiki.JikiArm;
++import com.hexhaki.piece.jiki.JikiArt;
++import com.hexhaki.piece.jiki.JikiRules;
++import com.hexhaki.piece.server.JikiKit;
++import com.hexhaki.piece.server.JikiMoves;
++import java.io.InputStream;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.List;
++import java.util.Map;
++import java.util.zip.ZipFile;
++
++/**
++ * The Jiki Jiki no Mi (Eustass Kid's): its place among the fruits (a Rare Paramecia, last), its lore, name, item and icon; its kit; the
++ * strikes' chain and the field's numbers; the scrap arm baked into the jar (both rigs, every clip as long as its player clip, the arm's
++ * own parts for the first person) and posed finite; the player clips (no head and no leg keyed, each strike landing inside its clip);
++ * the effects finite, within the draw budget and gone after their lives; and its wiring (the client's messages routed, the arm hidden
++ * and never coated, the guns' balls turned back, the Conqueror's lightning on every blow, the first-person moves).
++ */
++public final class JikiTests {
++    static final Path SRC = Path.of("src/main/java/com/hexhaki/piece/");
++    static final Path RES = Path.of("src/main/resources/assets/hexhaki/");
++
++    private JikiTests() {
++    }
++
++    public static void main(String[] args) throws Exception {
++        fruit();
++        kit();
++        rules();
++        models();
++        clips();
++        effects();
++        wiring();
++        Check.done("JikiTests");
++    }
++
++    /** A Rare Paramecia, last of the fruits (every saved fruit keeps its id), with its lore, name, item and HexB1tDev's icon. */
++    static void fruit() throws Exception {
++        Check.that(Fruit.JIKI.ordinal() == Fruit.values().length - 1 && Fruit.JIKI.ordinal() == Fruit.RYU.ordinal() + 1
++            && Fruit.JIKI.id.equals("jiki"), "the Jiki fruit last among the fruits, after the Ryu fruit");
++        Check.that(FruitRanks.of(Fruit.JIKI) == FruitRanks.Rank.RARE, "the Jiki Jiki no Mi is Rare");
++        FruitLore.Lore lore = FruitLore.of("JIKI");
++        Check.that(lore != null && lore.kind().equals("Paramecia") && lore.english().equals("Magnet-Magnet Fruit"),
++            "its lore: a Paramecia, the Magnet-Magnet Fruit");
++        String patch = Files.readString(Path.of("patch/PiecePatch.java"));
++        Check.that(patch.contains("static final String[] JIKI = {\"jiki\", \"Jiki Jiki no Mi\"") && patch.contains("MERA, RYU, JIKI}")
++            && patch.contains("\"RYU\", \"JIKI\"}") && patch.contains("false, false, false, true, false, false};"),
++            "added to the original's fruits, not a Logia");
++        Check.that(Files.readString(SRC.resolve("HexPiece.java")).contains("Fruit.JIKI, com.hexhaki.piece.server.JikiKit::new"), "its kit registered");
++        String lang = Files.readString(RES.resolve("lang/en_us.json"));
++        Check.that(lang.contains("\"item.hexhaki.jiki_jiki_no_mi\": \"" + lore.colour() + "§l"), "its name in its colour, bold");
++        Check.that(Files.readString(RES.resolve("models/item/jiki_jiki_no_mi.json")).contains("hexhaki:item/jiki_jiki_no_mi"), "its item model");
++        byte[] icon = Files.readAllBytes(RES.resolve("textures/item/jiki_jiki_no_mi.png"));
++        try (ZipFile zip = new ZipFile("input/fruit_icons/HexPiece-Fruits-64x64.zip")) {
++            byte[] own = zip.getInputStream(zip.getEntry("jiki_jiki_no_mi.png")).readAllBytes();
++            Check.that(java.util.Arrays.equals(icon, own), "its icon HexB1tDev's own, as it came");
++        }
++        java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(RES.resolve("textures/item/jiki_jiki_no_mi.png").toFile());
++        Check.that(image.getWidth() == 64 && image.getHeight() == 64, "its icon 64 x 64");
++    }
++
++    /** The scrap arm on the attack button and the magnetism passive, on the panel in that order. */
++    static void kit() {
++        Check.that(JikiKit.MOVES.size() == 2 && JikiKit.MOVES.get(0) == JikiKit.STRIKES && JikiKit.MOVES.get(1) == JikiKit.MAGNETISM,
++            "two moves: the scrap arm and magnetism");
++        Check.that(JikiKit.STRIKES.key().equals("[LMB]") && JikiKit.MAGNETISM.key().equals("[Passive]"), "the arm on the attack button, the field passive");
++        Check.that(!JikiKit.STRIKES.description().isBlank() && !JikiKit.MAGNETISM.description().isBlank(), "both described");
++    }
++
++    /** The chain of four, the crusher the heavy one; the field's push falling with distance; metal told apart; the turned-back aim. */
++    static void rules() {
++        for (int step = 0; step < 8; step++) {
++            int action = JikiArm.strike(step);
++            Check.that(JikiArm.isStrike(action) && action == JikiArm.RAM + step % 4, "step " + step + " plays its strike in turn");
++        }
++        Check.that(JikiRules.heavy(3) && !JikiRules.heavy(0) && !JikiRules.heavy(1) && !JikiRules.heavy(2), "the crusher alone is heavy");
++        Check.that(JikiRules.DAMAGE.length == 4 && JikiRules.REACH.length == 4 && JikiRules.ARC.length == 4 && JikiRules.THROW.length == 4
++            && JikiRules.LIFT.length == 4 && JikiRules.ACROSS.length == 4, "a number for each of the four strikes");
++        Check.that(JikiRules.DAMAGE[3] > JikiRules.DAMAGE[0] && JikiRules.THROW[3] > JikiRules.THROW[2], "the crusher hits and hurls hardest");
++        Check.near(JikiRules.push(0.0), JikiRules.PUSH_NEAR, 1.0E-9, "the push full at the body");
++        Check.that(JikiRules.push(JikiRules.FIELD * 0.5) < JikiRules.PUSH_NEAR && JikiRules.push(JikiRules.FIELD * 0.5) > JikiRules.PUSH_FAR,
++            "the push weaker further out");
++        Check.that(JikiRules.push(JikiRules.FIELD + 0.01) == 0.0, "no push outside the field");
++        Check.that(JikiRules.metal("minecraft:iron_sword") && JikiRules.metal("minecraft:netherite_axe") && JikiRules.metal("minecraft:golden_sword")
++            && !JikiRules.metal("minecraft:wooden_sword") && !JikiRules.metal("minecraft:stone_axe") && !JikiRules.metal("minecraft:diamond_sword"),
++            "metal weapons drawn, wood, stone and diamond not");
++        double speed = 3.0;
++        double drop = 0.05;
++        double[] aim = JikiRules.aim(0, 1.5, 0, 0, 1.0, 20, speed, drop);
++        Check.that(aim != null, "a shooter in reach is aimed at");
++        // flown as a ball flies (its fall each tick), it passes the shooter's middle
++        double x = 0;
++        double y = 1.5;
++        double z = 0;
++        double vx = aim[0] * speed;
++        double vy = aim[1] * speed;
++        double vz = aim[2] * speed;
++        double closest = 1.0E9;
++        for (int t = 0; t < 40; t++) {
++            x += vx;
++            y += vy;
++            z += vz;
++            vy -= drop;
++            closest = Math.min(closest, Math.sqrt(x * x + (y - 1.0) * (y - 1.0) + (z - 20) * (z - 20)));
++        }
++        Check.that(closest < 1.0, "the ball turned back passes within a block of the shooter: " + closest);
++        Check.that(JikiArm.weight(JikiArm.RAM, -1.0F) == 0.0F && JikiArm.weight(JikiArm.RAM, 3.0F) == 1.0F
++            && JikiArm.weight(JikiArm.RAM, JikiArm.LENGTH[JikiArm.RAM] + JikiArm.EASE_OUT + 0.01F) == 0.0F, "a strike eases in, holds and eases out");
++    }
++
++    static DragonModel read(String name) {
++        try (InputStream in = JikiTests.class.getResourceAsStream("/assets/hexhaki/jiki/" + name + ".sry")) {
++            Check.that(in != null, "the arm is in the jar (tools/jiki_bake.py): " + name);
++            return DragonModel.read(in);
++        } catch (java.io.IOException e) {
++            throw new IllegalStateException(e);
++        }
++    }
++
++    /** Both rigs: every clip as long as its player clip, the arm's bones there, its own parts, posed finite in every action. */
++    static void models() {
++        for (String name : new String[] {JikiArm.WIDE, JikiArm.SLIM}) {
++            DragonModel m = read(name);
++            Check.that(m.bone(JikiArm.ARM) >= 0 && m.bone(JikiArm.LEAN) >= 0, name + ": the arm and the body's lean");
++            for (int a = 0; a < JikiArm.CLIPS.length; a++) {
++                DragonModel.Clip clip = m.clips.get(JikiArm.CLIPS[a]);
++                Check.that(clip != null && Math.abs(clip.seconds() * 20.0 - JikiArm.LENGTH[a]) <= 1.0,
++                    name + ": " + JikiArm.CLIPS[a] + " as long as JikiArm says");
++                Check.that(JikiArm.LANDS[a] <= JikiArm.LENGTH[a], name + ": " + JikiArm.CLIPS[a] + " lands inside its clip");
++            }
++            boolean[] arm = JikiArm.armParts(m);
++            int own = 0;
++            boolean glowing = false;
++            for (int i = 0; i < m.parts.length; i++) {
++                own += arm[i] ? 1 : 0;
++                glowing |= JikiArm.glows(m.parts[i].name);
++            }
++            Check.that(own > 0 && own < m.parts.length, name + ": the arm's own parts, the shoulder's and the cannon's left out (" + own + ")");
++            Check.that(glowing, name + ": the cannon's lamps shine by their own light");
++            DragonPose pose = new DragonPose(m);
++            float[] rest = JikiArm.restArm(m);
++            float[] fp = new float[12];
++            float[] lay = {0.3F, -0.1F, 0.05F, 0.5F, 3.2F, 0.0F, 3.2F};
++            boolean finite = true;
++            for (int a = 0; a < JikiArm.CLIPS.length; a++) {
++                for (float t = 0.0F; t <= JikiArm.LENGTH[a] + JikiArm.EASE_OUT; t += 0.5F) {
++                    JikiArm.pose(m, pose, a, a == JikiArm.IDLE ? -1.0F : t, t, a % 2 == 0 ? lay : null);
++                    JikiArm.firstPerson(m, pose, rest, fp);
++                    for (float v : pose.global) {
++                        finite &= Float.isFinite(v);
++                    }
++                    for (float v : fp) {
++                        finite &= Float.isFinite(v);
++                    }
++                }
++            }
++            Check.that(finite, name + ": posed finite in every action, the first person's frame too");
++            pose.rest();
++            pose.solve();
++            JikiArm.firstPerson(m, pose, rest, fp);
++            float[] o = new float[3];
++            pose.origin(m.bone(JikiArm.ARM), o);
++            float px = fp[0] * o[0] + fp[1] * o[1] + fp[2] * o[2] + fp[3];
++            float py = fp[4] * o[0] + fp[5] * o[1] + fp[6] * o[2] + fp[7];
++            float pz = fp[8] * o[0] + fp[9] * o[1] + fp[10] * o[2] + fp[11];
++            Check.that(Math.abs(px) + Math.abs(py) + Math.abs(pz) < 1.0E-4, name + ": the first person's frame about the shoulder's pivot");
++            Check.near(o[1] * 16.0F, 24.0F - JikiArm.ARM_Y - (name.equals(JikiArm.SLIM) ? 0.5F : 0.0F), 0.01,
++                name + ": the arm's pivot where the game's own arm hangs");
++        }
++    }
++
++    @SuppressWarnings("unchecked")
++    static Map<String, Object> emote(String name) throws Exception {
++        try (InputStream in = JikiTests.class.getResourceAsStream("/assets/hexhaki/player_animation/" + name + ".json")) {
++            Check.that(in != null, "the player clip is in the jar: " + name);
++            Map<String, Object> root = (Map<String, Object>) com.hexhaki.piece.fleet.MiniJson.parse(new String(in.readAllBytes(),
++                StandardCharsets.UTF_8));
++            return (Map<String, Object>) root.get("emote");
++        }
++    }
++
++    @SuppressWarnings("unchecked")
++    static boolean anyKey(Map<String, Object> emote, String part) {
++        for (Object o : (List<Object>) emote.get("moves")) {
++            if (((Map<String, Object>) o).containsKey(part)) {
++                return true;
++            }
++        }
++        return false;
++    }
++
++    /** Every player clip in the jar: no head and no leg keyed, as long as JikiArm says, the arm keyed. */
++    static void clips() throws Exception {
++        for (int a = 1; a < JikiArm.PLAYER_CLIPS.length; a++) {
++            String name = JikiArm.PLAYER_CLIPS[a];
++            Map<String, Object> e = emote(name);
++            Check.that(!anyKey(e, "head") && !anyKey(e, "rightLeg") && !anyKey(e, "leftLeg"), name + ": no head, no leg keyed");
++            Check.that(anyKey(e, "rightArm") && anyKey(e, "body"), name + ": the arm and the body keyed");
++            Check.that(((Number) e.get("endTick")).intValue() == JikiArm.LENGTH[a], name + ": as long as JikiArm says");
++        }
++    }
++
++    /** Each effect finite, within the draw budget, nothing past its life. */
++    static void effects() {
++        long[] count = {0};
++        boolean[] finite = {true};
++        FireMesh.Sink sink = (xyz, argb) -> {
++            count[0]++;
++            for (double v : xyz) {
++                finite[0] &= Double.isFinite(v);
++            }
++        };
++        FireMesh.quality = 1.0;
++        long peak = 0;
++        for (double age = 0.0; age <= 20.0; age += 0.5) {
++            count[0] = 0;
++            JikiArt.strike(sink, 0, 1.3, 1.6, 0, 0, 1, 0.8, false, false, age, 1);
++            JikiArt.strike(sink, 0, 1.3, 1.6, 0, 0, 1, 1.3, true, false, age, 2);
++            JikiArt.strike(sink, 0, 1.3, 1.6, 0, 0, 1, 0.5, false, true, age, 3);
++            JikiArt.field(sink, 0, 1.1, 3, 0, 1, 0.8, age, 4);
++            JikiArt.turnBack(sink, 0, 1.4, 1.5, 0, 0, -1, 0.6, age, 5);
++            peak = Math.max(peak, count[0]);
++        }
++        Check.that(finite[0], "every effect's geometry finite");
++        Check.that(peak > 50 && peak < 8000, "the fruit's effects at once within the budget: " + peak + " quads");
++        count[0] = 0;
++        JikiArt.strike(sink, 0, 0, 0, 0, 0, 1, 1, true, false, JikiArt.RING_LIFE + 0.5, 1);
++        JikiArt.field(sink, 0, 0, 0, 0, 1, 1, JikiArt.FIELD_LIFE + 0.5, 1);
++        JikiArt.turnBack(sink, 0, 0, 0, 0, 0, 1, 1, JikiArt.RETURN_LIFE + 0.5, 1);
++        Check.that(count[0] == 0, "nothing drawn past an effect's life");
++    }
++
++    /** The client's messages routed, the arm hidden and never coated, the balls turned back, the lightning on every blow, the hand moves. */
++    static void wiring() throws Exception {
++        String uo = Files.readString(SRC.resolve("client/dragon/UoFx.java"));
++        int route = uo.indexOf("JikiFx.accept(m)");
++        Check.that(route > 0 && route < uo.indexOf("ConquerorAura.SPARKS") && uo.contains("m.kind() >= 880 && m.kind() < 900"),
++            "880 to 899 handed to the fruit's client before the catch-all");
++        Check.that(JikiMoves.CLIP >= 880 && JikiMoves.RETURN < 900 && JikiMoves.RING > JikiMoves.CLIP && JikiMoves.FIELD > JikiMoves.RING,
++            "its messages in its own range");
++        String fx = Files.readString(SRC.resolve("client/jiki/JikiFx.java"));
++        Check.that(fx.contains("model.f_102811_, model.f_103375_") && fx.contains("RenderPlayerEvent.Post"), "the game's right arm and sleeve hidden, shown again after");
++        Check.that(fx.contains("ClientKits.KITS.put(Fruit.JIKI"), "its client kit registered");
++        String ryou = Files.readString(SRC.resolve("client/haki/RyouHands.java"));
++        Check.that(ryou.contains("!acoc && arm.f_104207_"), "no Armament aura on an arm not drawn (the scrap arm is never coated)");
++        String guns = Files.readString(SRC.resolve("server/GunShots.java"));
++        Check.that(guns.contains("JikiServer.turns(eater)") && guns.contains("!ball.returned"), "a gun's ball turned back once, never again");
++        String moves = Files.readString(SRC.resolve("server/JikiMoves.java"));
++        Check.that(moves.contains("ItoMoves.lightning(player"), "the Conqueror's lightning on every blow");
++        for (int a = 1; a <= JikiArm.CRUSHER; a++) {
++            Check.that(com.hexhaki.piece.style.HandMoves.moves(JikiArm.PLAYER_CLIPS[a]), JikiArm.PLAYER_CLIPS[a] + ": its first-person hand move");
++        }
++    }
++}
+diff --git a/src/test/java/com/hexhaki/piece/MeraTests.java b/src/test/java/com/hexhaki/piece/MeraTests.java
+index a8d9b59..a145e9b 100644
+--- a/src/test/java/com/hexhaki/piece/MeraTests.java
++++ b/src/test/java/com/hexhaki/piece/MeraTests.java
+@@ -62,7 +62,7 @@ public final class MeraTests {
+         Check.that(lore != null && lore.kind().equals("Logia") && lore.english().equals("Flame-Flame Fruit"), "its lore: a Logia, the Flame-Flame Fruit");
+         String patch = Files.readString(Path.of("patch/PiecePatch.java"));
+         Check.that(patch.contains("static final String[] MERA = {\"mera\", \"Mera Mera no Mi\", \"Fire\"")
+-            && patch.contains("\"NEKO\", \"MERA\", ") && patch.contains("false, false, false, true, false};"),
++            && patch.contains("\"NEKO\", \"MERA\", ") && patch.contains("false, false, false, true, false, false};"),
+             "added to the original's fruits as a Logia");
+         Check.that(Files.readString(SRC.resolve("HexPiece.java")).contains("Fruit.MERA, com.hexhaki.piece.server.MeraKit::new"), "its kit registered");
+     }
+diff --git a/tools/jiki_bake.py b/tools/jiki_bake.py
+new file mode 100644
+index 0000000..50c6be9
+--- /dev/null
++++ b/tools/jiki_bake.py
+@@ -0,0 +1,115 @@
++# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++#
++# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++# material and claims no rights to it.
++# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++# See LICENSE, LEGAL.md and CREDITS.md.
++"""The Jiki Jiki no Mi: HexB1tDev's scrap arm packed for the game.
++
++The arm comes from HexB1tDev's scrap metal pack (input/jiki/HexPiece-Scrap-Metal1.zip, kept unaltered): one Blockbench 4.10 Bedrock
++rig worn on the right arm (Blockbench/animated/scrap_rig.bbmodel, and its copy for the slim player model), its six clips (idle, the
++four strikes ram, swipe, backhand and crusher, and cannon: the arm opening into a cannon, its charge, the shot, the arm thrown apart
++and pulled back together) and the one 256 x 256 texture every part shares (foundry.png). Its keys are read in the sense the pack's own
++game export proves (assets/hexhaki/animations/scrap_rig.animation.json; tools/lucci_bake.export_signs). The pack's player clips (its
++assets/hexhaki/player_animation/scrap_*.json: the body's half of each strike and of the cannon, no leg keyed) go into the jar with their
++head keys left out (the player's head always follows the look: no clip of a fruit keys it) and are otherwise as they came. Out of them come:
++
++    assets/hexhaki/jiki/arm.sry            the rig and its clips, for the wide player model
++    assets/hexhaki/jiki/arm_slim.sry       the same for the slim player model
++    assets/hexhaki/textures/piece/jiki/foundry.png
++    assets/hexhaki/player_animation/scrap_ram.json, scrap_swipe.json, scrap_backhand.json, scrap_crusher.json, scrap_cannon.json
++
++The rig is drawn as tools/lucci_bake.py draws the Leopard's (one unit a block, pixels / 16), in the player's own frame at the feet
++(its front -z, the arm on the player's right at +x): jiki/JikiArm poses it, client/jiki/JikiClient draws it.
++
++Usage: python3 tools/jiki_bake.py OUT_DIR   (writes the files there, and prints the rig's size and clips)
++"""
++import json
++import os
++import sys
++import zipfile
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import azure_bake as az  # noqa: E402
++import lucci_bake as lb  # noqa: E402
++
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++PACK = os.path.join(ROOT, "input", "jiki", "HexPiece-Scrap-Metal1.zip")
++MODELS = "assets/hexhaki/jiki/"
++TEXTURES = "assets/hexhaki/textures/piece/jiki/"
++CLIPS = "assets/hexhaki/player_animation/"
++PLAYER_CLIPS = ("scrap_ram", "scrap_swipe", "scrap_backhand", "scrap_crusher", "scrap_cannon")
++EXPORT = "assets/hexhaki/animations/scrap_rig.animation.json"
++RIGS = (("arm", "scrap_rig"), ("arm_slim", "scrap_rig_slim"))
++
++
++def pack_files():
++    """{"arm", "arm_slim": project, each read in the sense its own game export proves; "clips": {name: bytes}}."""
++    out = {}
++    with zipfile.ZipFile(PACK) as z:
++        exported = json.loads(z.read(EXPORT).decode("utf-8"))
++        for key, name in RIGS:
++            p = lb.project(z.read("Blockbench/animated/" + name + ".bbmodel").decode("utf-8"))
++            p[lb.SIGNS] = lb.export_signs(p, exported["animations"], name)
++            out[key] = p
++        out["clips"] = {name: z.read(CLIPS + name + ".json") for name in PLAYER_CLIPS}
++    return out
++
++
++def assets():
++    """{jar entry: bytes}."""
++    files = pack_files()
++    out = {}
++    for key, _ in RIGS:
++        out[MODELS + key + ".sry"], _ = lb.bake(files[key])
++    out[TEXTURES + "foundry.png"] = lb.texture(files["arm"], 0)
++    for name, data in files["clips"].items():
++        out[CLIPS + name + ".json"] = headless(data)
++    return out
++
++
++def headless(data):
++    """A player clip's bytes with every head key left out (a move keying nothing else dropped), its keys and their order kept."""
++    clip = json.loads(data.decode("utf-8"))
++    emote = clip.get("emote", clip)
++    moves = []
++    for move in emote.get("moves", []):
++        move = {k: v for k, v in move.items() if k != "head"}
++        if any(k not in ("tick", "easing", "turn") for k in move):
++            moves.append(move)
++    emote["moves"] = moves
++    return json.dumps(clip, separators=(",", ":")).encode("utf-8")
++
++
++def summary():
++    files = pack_files()
++    for key, _ in RIGS:
++        p = files[key]
++        lo = [1e9] * 3
++        hi = [-1e9] * 3
++        for e in p["elements"]:
++            for k in range(3):
++                lo[k] = min(lo[k], az.num(e["from"][k]))
++                hi[k] = max(hi[k], az.num(e["to"][k]))
++        clips = [(a["name"].split(".")[-1], a.get("length")) for a in p.get("animations", [])]
++        print(f"{key}: {len(lb.rig(p))} bones, {len(p['elements'])} cubes, from {[round(v, 2) for v in lo]} to {[round(v, 2) for v in hi]}"
++              f" (pixels); clips {clips}")
++
++
++def main():
++    if len(sys.argv) < 2:
++        raise SystemExit(__doc__)
++    out = sys.argv[1]
++    for name, data in assets().items():
++        path = os.path.join(out, name)
++        os.makedirs(os.path.dirname(path), exist_ok=True)
++        with open(path, "wb") as h:
++            h.write(data)
++        print(name, len(data))
++    summary()
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tools/preview/FxPreview.java b/tools/preview/FxPreview.java
+index 1c00c7e..c60f8ea 100644
+--- a/tools/preview/FxPreview.java
++++ b/tools/preview/FxPreview.java
+@@ -595,7 +595,9 @@ public final class FxPreview {
+                                                                     if (!ClashShots.shot(sink, eye, move)) { // 6.2.6: the clashes' (tools/preview/ClashShots)
+                                                                         if (!UshiShots.shot(sink, eye, move)) { // 6.2.7: the Ushi fruit's (tools/preview/UshiShots)
+                                                                             if (!MeraShots.shot(sink, eye, move)) { // the Mera fruit's (tools/preview/MeraShots)
+-                                                                                PhoenixShots.shot(sink, eye, move); // the Phoenix fruit's (tools/preview/PhoenixShots)
++                                                                                if (!PhoenixShots.shot(sink, eye, move)) { // the Phoenix fruit's (tools/preview/PhoenixShots)
++                                                                                    JikiShots.shot(sink, eye, move); // the Jiki fruit's (tools/preview/JikiShots)
++                                                                                }
+                                                                             }
+                                                                         }
+                                                                     }
+diff --git a/tools/preview/JikiPreview.java b/tools/preview/JikiPreview.java
+new file mode 100644
+index 0000000..de800ce
+--- /dev/null
++++ b/tools/preview/JikiPreview.java
+@@ -0,0 +1,309 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++import com.hexhaki.piece.dragon.DragonModel;
++import com.hexhaki.piece.dragon.DragonPose;
++import com.hexhaki.piece.jiki.JikiArm;
++import java.awt.Color;
++import java.awt.Font;
++import java.awt.Graphics2D;
++import java.awt.RenderingHints;
++import java.awt.image.BufferedImage;
++import java.io.File;
++import java.io.FileInputStream;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.ArrayList;
++import java.util.HashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.TreeMap;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++import javax.imageio.ImageIO;
++
++/**
++ * The Jiki Jiki no Mi's scrap arm off-game, to judge it: the game's own model file (tools/jiki_bake.py's arm.sry), posed by the game's
++ * own {@link JikiArm#pose}, worn by a player figure posed by the action's player clip at the same tick (the pack's scrap_*.json: the
++ * body's bend carrying the head and the left arm, the left arm's own turn and elbow; the right arm is the rig's, the game's hidden as
++ * in game), rasterised as DragonPreview draws an entity. The figure faces +z (the camera at yaw 0 sees its front).
++ *
++ * <p>java JikiPreview BAKE_DIR OUT.png [--size=WxH] [--slim] shot ...; a shot {@code action:tick:camYaw:camPitch:dist[:targetY]} (action
++ * one of JikiArm.CLIPS; idle ticks its loop).
++ */
++public final class JikiPreview {
++    static DragonModel model;
++    static BufferedImage foundry;
++    static boolean slim;
++    static final Map<String, Map<String, TreeMap<Integer, Float>>> CLIPS = new HashMap<>();
++
++    public static void main(String[] args) throws Exception {
++        String dir = args[0];
++        List<String> shots = new ArrayList<>();
++        for (int i = 2; i < args.length; i++) {
++            if (args[i].equals("--slim")) {
++                slim = true;
++            } else if (args[i].startsWith("--size=")) {
++                String[] wh = args[i].substring(7).split("x");
++                DragonPreview.W = Integer.parseInt(wh[0]);
++                DragonPreview.H = Integer.parseInt(wh[1]);
++            } else {
++                shots.add(args[i]);
++            }
++        }
++        try (FileInputStream in = new FileInputStream(dir + "/assets/hexhaki/jiki/" + (slim ? JikiArm.SLIM : JikiArm.WIDE) + ".sry")) {
++            model = DragonModel.read(in);
++        }
++        foundry = ImageIO.read(new File(dir + "/assets/hexhaki/textures/piece/jiki/foundry.png"));
++        for (String name : JikiArm.PLAYER_CLIPS) {
++            if (name != null) {
++                CLIPS.put(name, read(Path.of(dir, "assets/hexhaki/player_animation", name + ".json")));
++            }
++        }
++        int cols = Math.min(5, shots.size());
++        int rows = (shots.size() + cols - 1) / cols;
++        BufferedImage sheet = new BufferedImage(cols * DragonPreview.W, rows * DragonPreview.H, BufferedImage.TYPE_INT_RGB);
++        Graphics2D g = sheet.createGraphics();
++        for (int i = 0; i < shots.size(); i++) {
++            g.drawImage(render(shots.get(i)), (i % cols) * DragonPreview.W, (i / cols) * DragonPreview.H, null);
++        }
++        g.dispose();
++        ImageIO.write(sheet, "png", new File(args[1]));
++    }
++
++    /** A player clip's keys: {part.channel: {tick: value}} (the pack's clips key every tick, linear). */
++    static Map<String, TreeMap<Integer, Float>> read(Path file) throws Exception {
++        String text = Files.readString(file);
++        Map<String, TreeMap<Integer, Float>> out = new HashMap<>();
++        Matcher m = Pattern.compile("\\{\"tick\":(\\d+),\"easing\":\"\\w+\",\"(\\w+)\":\\{([^}]*)\\}\\}").matcher(text);
++        while (m.find()) {
++            int tick = Integer.parseInt(m.group(1));
++            for (String kv : m.group(3).split(",")) {
++                String[] p = kv.split(":");
++                out.computeIfAbsent(m.group(2) + "." + p[0].replace("\"", ""), k -> new TreeMap<>()).put(tick, Float.parseFloat(p[1]));
++            }
++        }
++        return out;
++    }
++
++    /** A channel's value at {@code tick} (0 when the clip leaves it alone). */
++    static float at(Map<String, TreeMap<Integer, Float>> clip, String channel, float tick) {
++        TreeMap<Integer, Float> keys = clip == null ? null : clip.get(channel);
++        if (keys == null || keys.isEmpty()) {
++            return 0.0F;
++        }
++        Map.Entry<Integer, Float> a = keys.floorEntry((int) Math.floor(tick));
++        Map.Entry<Integer, Float> b = keys.ceilingEntry((int) Math.ceil(tick));
++        if (a == null) {
++            return b.getValue();
++        }
++        if (b == null || b.getKey().equals(a.getKey())) {
++            return a.getValue();
++        }
++        float u = (tick - a.getKey()) / (b.getKey() - a.getKey());
++        return a.getValue() + (b.getValue() - a.getValue()) * u;
++    }
++
++    static BufferedImage render(String shot) {
++        String[] p = shot.split(":");
++        if (p[0].equals("fp")) {
++            return firstPerson(shot, p);
++        }
++        int action = java.util.Arrays.asList(JikiArm.CLIPS).indexOf(p[0]);
++        float tick = Float.parseFloat(p[1]);
++        double yaw = Math.toRadians(Double.parseDouble(p[2]));
++        double pitch = Math.toRadians(Double.parseDouble(p[3]));
++        double dist = Double.parseDouble(p[4]);
++        double[] target = {0, p.length > 5 ? Double.parseDouble(p[5]) : 1.1, 0};
++        double[] eye = {target[0] + dist * Math.cos(pitch) * Math.sin(yaw), target[1] + dist * Math.sin(pitch),
++            target[2] + dist * Math.cos(pitch) * Math.cos(yaw)};
++        DragonPreview.Raster r = new DragonPreview.Raster(DragonPreview.W * DragonPreview.SS, DragonPreview.H * DragonPreview.SS, eye, target);
++        DragonPreview.texture = foundry;
++        r.ground(0.0);
++        Map<String, TreeMap<Integer, Float>> clip = action > JikiArm.IDLE ? CLIPS.get(JikiArm.PLAYER_CLIPS[action]) : null;
++        float w = action > JikiArm.IDLE ? JikiArm.weight(action, tick) : 0.0F;
++        float t = Math.min(tick, action > JikiArm.IDLE ? JikiArm.LENGTH[action] : 0);
++        figure(r, clip, t, w);
++        DragonPose pose = new DragonPose(model);
++        JikiArm.pose(model, pose, Math.max(action, JikiArm.IDLE), action > JikiArm.IDLE ? tick : -1.0F, action == JikiArm.IDLE ? tick : 0.0F,
++            null);
++        for (DragonModel.Part part : model.parts) {
++            float[] pos = new float[part.vertices() * 3];
++            float[] nrm = new float[part.vertices() * 3];
++            pose.skin(part, pos, nrm);
++            for (int v = 0; v < part.vertices(); v++) {
++                pos[v * 3] = -pos[v * 3];
++                pos[v * 3 + 2] = -pos[v * 3 + 2];
++                nrm[v * 3] = -nrm[v * 3];
++                nrm[v * 3 + 2] = -nrm[v * 3 + 2];
++            }
++            r.mesh(part, pos, nrm);
++        }
++        BufferedImage img = r.image(DragonPreview.W, DragonPreview.H);
++        Graphics2D g = img.createGraphics();
++        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
++        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
++        g.setColor(Color.BLACK);
++        g.drawString(shot, 5, 13);
++        g.dispose();
++        return img;
++    }
++
++    /**
++     * The first person ({@code fp:action:tick}): the hand's own pass (its 70-degree view from the eye, looking down -z), the arm placed as
++     * the game places its empty right hand at rest (LightArt.FIRST_PERSON_GRIP up to the arm's pivot) after the strike's hand move
++     * (style/HandMoves), the rig's arm in its own frame (JikiArm.firstPerson) as client/jiki/JikiFx draws it.
++     */
++    static BufferedImage firstPerson(String shot, String[] p) {
++        int action = java.util.Arrays.asList(JikiArm.CLIPS).indexOf(p[1]);
++        float tick = Float.parseFloat(p[2]);
++        double fov = DragonPreview.fov;
++        DragonPreview.fov = 70;
++        DragonPreview.Raster r = new DragonPreview.Raster(DragonPreview.W * DragonPreview.SS, DragonPreview.H * DragonPreview.SS,
++            new double[] {0, 0, 0}, new double[] {0, 0, -1});
++        DragonPreview.fov = fov;
++        DragonPreview.texture = foundry;
++        DragonPose pose = new DragonPose(model);
++        JikiArm.pose(model, pose, Math.max(action, JikiArm.IDLE), action > JikiArm.IDLE ? tick : -1.0F, action == JikiArm.IDLE ? tick : 0.0F,
++            null);
++        float[] fp = new float[12];
++        JikiArm.firstPerson(model, pose, JikiArm.restArm(model), fp);
++        double[] m = new double[6];
++        if (action > JikiArm.IDLE) {
++            com.hexhaki.piece.style.HandMoves.at(JikiArm.PLAYER_CLIPS[action], tick, m);
++        }
++        double[] pv = com.hexhaki.piece.style.HandMoves.PIVOT;
++        double[] chain = mul(move(pv[0] + m[0], pv[1] + m[1], pv[2] + m[2]), mul(turn(1, m[4]), mul(turn(0, m[3]), mul(turn(2, m[5]),
++            move(-pv[0], -pv[1], -pv[2])))));
++        for (int k = 0; k <= 7; k++) {
++            double[] st = com.hexhaki.piece.pika.LightArt.FIRST_PERSON_GRIP[k];
++            chain = mul(chain, st[0] == 0 ? move(st[1], st[2], st[3]) : turn((int) st[0] - 1, st[1]));
++        }
++        chain = mul(chain, new double[] {-1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0});
++        double[] all = mul(chain, new double[] {fp[0], fp[1], fp[2], fp[3], fp[4], fp[5], fp[6], fp[7], fp[8], fp[9], fp[10], fp[11]});
++        boolean[] arm = JikiArm.armParts(model);
++        for (int i = 0; i < model.parts.length; i++) {
++            if (!arm[i]) {
++                continue;
++            }
++            DragonModel.Part part = model.parts[i];
++            float[] pos = new float[part.vertices() * 3];
++            float[] nrm = new float[part.vertices() * 3];
++            pose.skin(part, pos, nrm);
++            for (int v = 0; v < part.vertices(); v++) {
++                double x = pos[v * 3];
++                double y = pos[v * 3 + 1];
++                double z = pos[v * 3 + 2];
++                pos[v * 3] = (float) (all[0] * x + all[1] * y + all[2] * z + all[3]);
++                pos[v * 3 + 1] = (float) (all[4] * x + all[5] * y + all[6] * z + all[7]);
++                pos[v * 3 + 2] = (float) (all[8] * x + all[9] * y + all[10] * z + all[11]);
++                double nx = nrm[v * 3];
++                double ny = nrm[v * 3 + 1];
++                double nz = nrm[v * 3 + 2];
++                double a = all[0] * nx + all[1] * ny + all[2] * nz;
++                double b = all[4] * nx + all[5] * ny + all[6] * nz;
++                double c = all[8] * nx + all[9] * ny + all[10] * nz;
++                double l = Math.max(1.0E-9, Math.sqrt(a * a + b * b + c * c));
++                nrm[v * 3] = (float) (a / l);
++                nrm[v * 3 + 1] = (float) (b / l);
++                nrm[v * 3 + 2] = (float) (c / l);
++            }
++            r.mesh(part, pos, nrm);
++        }
++        BufferedImage img = r.image(DragonPreview.W, DragonPreview.H);
++        Graphics2D g = img.createGraphics();
++        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
++        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
++        g.setColor(Color.BLACK);
++        g.drawString(shot, 5, 13);
++        g.dispose();
++        return img;
++    }
++
++    // ------------------------------------------------------------------------------------------------------ the player figure
++
++    /** 3 x 4 row-major affine transforms (pixels, the rig's frame: y up, front -z, the right +x). */
++    static double[] identity() {
++        return new double[] {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
++    }
++
++    static double[] mul(double[] a, double[] b) {
++        double[] o = new double[12];
++        for (int i = 0; i < 3; i++) {
++            for (int j = 0; j < 4; j++) {
++                o[i * 4 + j] = a[i * 4] * b[j] + a[i * 4 + 1] * b[4 + j] + a[i * 4 + 2] * b[8 + j] + (j == 3 ? a[i * 4 + 3] : 0);
++            }
++        }
++        return o;
++    }
++
++    static double[] move(double x, double y, double z) {
++        return new double[] {1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z};
++    }
++
++    static double[] turn(int axis, double degrees) {
++        double c = Math.cos(Math.toRadians(degrees));
++        double s = Math.sin(Math.toRadians(degrees));
++        return switch (axis) {
++            case 0 -> new double[] {1, 0, 0, 0, 0, c, -s, 0, 0, s, c, 0};
++            case 1 -> new double[] {c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0};
++            default -> new double[] {c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0};
++        };
++    }
++
++    /** About {@code pivot}: a part's turn in the game's model (degrees, pitch, yaw, roll) in the rig's frame, z after y after x. */
++    static double[] about(double[] pivot, double pitch, double yaw, double roll) {
++        double[] r = mul(turn(2, roll), mul(turn(1, -yaw), turn(0, -pitch)));
++        return mul(move(pivot[0], pivot[1], pivot[2]), mul(r, move(-pivot[0], -pivot[1], -pivot[2])));
++    }
++
++    static void figure(DragonPreview.Raster r, Map<String, TreeMap<Integer, Float>> clip, float t, float w) {
++        int shirt = 0x3D8BC4;
++        int pants = 0x3A4A7A;
++        int skin = 0xD9A77E;
++        double[] id = identity();
++        box(r, id, 0, 0, -2, 4, 12, 2, pants);   // the right leg (+x)
++        box(r, id, -4, 0, -2, 0, 12, 2, pants);  // the left leg
++        box(r, id, -4, 12, -2, 4, 18, 2, shirt); // the body's lower half
++        double[] upper = about(new double[] {0, 18, 0}, at(clip, "body.bend", t) * w, 0, 0);
++        box(r, upper, -4, 18, -2, 4, 24, 2, shirt);
++        double[] head = mul(upper, about(new double[] {0, 24, 0}, at(clip, "head.pitch", t) * w, at(clip, "head.yaw", t) * w,
++            at(clip, "head.roll", t) * w));
++        box(r, head, -4, 24, -4, 4, 32, 4, skin);
++        double ay = slim ? 21.5 : 22.0;
++        double aw = slim ? 3 : 4;
++        double[] shoulder = mul(upper, mul(move(0, 0, at(clip, "leftArm.z", t) * w), about(new double[] {-5, ay, 0},
++            at(clip, "leftArm.pitch", t) * w, at(clip, "leftArm.yaw", t) * w, at(clip, "leftArm.roll", t) * w)));
++        box(r, shoulder, -5 - aw + 1, ay - 6, -2, -4, ay + 2, 2, shirt);
++        double[] fore = mul(shoulder, about(new double[] {-5, ay - 6, 0}, at(clip, "leftArm.bend", t) * w, 0, 0));
++        box(r, fore, -5 - aw + 1, ay - 12, -2, -4, ay - 6, 2, skin);
++    }
++
++    /** A box (pixels) through a transform, placed facing +z (blocks). */
++    static void box(DragonPreview.Raster r, double[] m, double x0, double y0, double z0, double x1, double y1, double z1, int color) {
++        double[][] c = new double[8][];
++        for (int k = 0; k < 8; k++) {
++            double x = (k & 1) == 0 ? x0 : x1;
++            double y = (k & 2) == 0 ? y0 : y1;
++            double z = (k & 4) == 0 ? z0 : z1;
++            double px = m[0] * x + m[1] * y + m[2] * z + m[3];
++            double py = m[4] * x + m[5] * y + m[6] * z + m[7];
++            double pz = m[8] * x + m[9] * y + m[10] * z + m[11];
++            c[k] = new double[] {-px / 16.0, py / 16.0, -pz / 16.0};
++        }
++        int[][] f = {{0, 1, 3, 2}, {4, 6, 7, 5}, {0, 2, 6, 4}, {1, 5, 7, 3}, {2, 3, 7, 6}, {0, 4, 5, 1}};
++        float[] shade = {0.8F, 0.8F, 0.6F, 0.6F, 1.0F, 0.5F};
++        for (int k = 0; k < 6; k++) {
++            int col = DragonPreview.scale(color, shade[k]);
++            r.tri(c[f[k][0]], c[f[k][1]], c[f[k][2]], null, null, null, col);
++            r.tri(c[f[k][0]], c[f[k][2]], c[f[k][3]], null, null, null, col);
++        }
++    }
++}
+diff --git a/tools/preview/JikiShots.java b/tools/preview/JikiShots.java
+new file mode 100644
+index 0000000..ab13dc7
+--- /dev/null
++++ b/tools/preview/JikiShots.java
+@@ -0,0 +1,42 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++import com.hexhaki.piece.dragon.FireMesh;
++import com.hexhaki.piece.jiki.JikiArt;
++
++/**
++ * The Jiki Jiki no Mi's effects (jiki/JikiArt, the very quads client/jiki/JikiFx draws) in FxPreview, the user's feet at the origin
++ * facing +z: {@code |jstrike:age[:kind]} (kind 1: the heavy crusher, 2: a swing in the air) a strike of the scrap arm landing 1.6 blocks ahead at chest height, {@code
++ * |jfield:age[:push]} the field pushing a blade away 3 blocks ahead, {@code |jturn:age} a bullet turned back 1.5 blocks ahead.
++ */
++public final class JikiShots {
++    private JikiShots() {
++    }
++
++    static boolean shot(FireMesh.Sink sink, double[] eye, String[] move) {
++        double ex = eye[0];
++        double ey = eye[1];
++        double ez = eye[2];
++        double age = move.length > 1 ? Double.parseDouble(move[1]) : 2;
++        int kind = move.length > 2 ? (int) Double.parseDouble(move[2]) : 0;
++        switch (move[0]) {
++            case "jstrike" -> {
++                boolean heavy = kind == 1;
++                JikiArt.strike(sink, -ex, 1.3 - ey, 1.6 - ez, 0, 0, 1, heavy ? 1.3 : 0.8, heavy, kind == 2, age, 11);
++            }
++            case "jfield" -> JikiArt.field(sink, -ex, 1.1 - ey, 3.0 - ez, 0, 1, move.length > 2 ? Double.parseDouble(move[2]) : 0.6, age, 12);
++            case "jturn" -> JikiArt.turnBack(sink, -ex, 1.4 - ey, 1.5 - ez, 0, 0.05, -0.998, 0.6, age, 13);
++            default -> {
++                return false;
++            }
++        }
++        return true;
++    }
++}

@@ -5932,5 +5932,104 @@
         "attenuation_distance": 32
       }
     ]
+  },
+  "piece.suna.gather": {
+    "subtitle": "subtitles.hexhaki.piece.suna.gather",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/suna/gather",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.suna.spada": {
+    "subtitle": "subtitles.hexhaki.piece.suna.spada",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/suna/spada",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.suna.barjan": {
+    "subtitle": "subtitles.hexhaki.piece.suna.barjan",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/suna/barjan",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.suna.sables": {
+    "subtitle": "subtitles.hexhaki.piece.suna.sables",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/suna/sables",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.suna.pesado": {
+    "subtitle": "subtitles.hexhaki.piece.suna.pesado",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/suna/pesado",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.suna.girasole": {
+    "subtitle": "subtitles.hexhaki.piece.suna.girasole",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/suna/girasole",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.suna.secco": {
+    "subtitle": "subtitles.hexhaki.piece.suna.secco",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/suna/secco",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.suna.wave": {
+    "subtitle": "subtitles.hexhaki.piece.suna.wave",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/suna/wave",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.suna.collapse": {
+    "subtitle": "subtitles.hexhaki.piece.suna.collapse",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/suna/collapse",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "piece.suna.scatter": {
+    "subtitle": "subtitles.hexhaki.piece.suna.scatter",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/suna/scatter",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.suna.flight": {
+    "subtitle": "subtitles.hexhaki.piece.suna.flight",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/suna/flight",
+        "attenuation_distance": 24
+      }
+    ]
   }
 }

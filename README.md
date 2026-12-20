@@ -115,11 +115,11 @@ powers, but the sea becomes your enemy: fully under water, your fruit and your m
 | --- | --- |
 | ★★★★★ **Mythical** | Hito Hito no Mi, Model: Nika · Uo Uo no Mi, Model: Seiryu · Tori Tori no Mi, Model: Phoenix |
 | ★★★★☆ **Legendary** | Gura Gura no Mi · Pika Pika no Mi · Mochi Mochi no Mi · Soru Soru no Mi · Neko Neko no Mi, Model: Leopard |
-| ★★★☆☆ **Rare** | Mera Mera no Mi · Hie Hie no Mi · Magu Magu no Mi · Ito Ito no Mi · Ryu Ryu no Mi, Model: Allosaurus |
+| ★★★☆☆ **Rare** | Mera Mera no Mi · Hie Hie no Mi · Magu Magu no Mi · Suna Suna no Mi · Ito Ito no Mi · Ryu Ryu no Mi, Model: Allosaurus |
 | ★★☆☆☆ **Uncommon** | Supa Supa no Mi · Bane Bane no Mi · Bomu Bomu no Mi · Ushi Ushi no Mi, Model: Giraffe |
 | ★☆☆☆☆ **Common** | Noro Noro no Mi · Horo Horo no Mi · Kiro Kiro no Mi · Sube Sube no Mi · Shari Shari no Mi · Beri Beri no Mi · Kuku Kuku no Mi · Fuku Fuku no Mi |
 
-Logia fruits (fire, ice, magma, light) turn your body into their element, so attacks pass through you unless the attacker uses
+Logia fruits (fire, ice, magma, light, sand) turn your body into their element, so attacks pass through you unless the attacker uses
 Haki. Zoan fruits such as the Azure Dragon, the Phoenix, the Leopard, the Allosaurus and the Giraffe turn you into a full 3D
 creature, with a camera over your shoulder for aiming.
 

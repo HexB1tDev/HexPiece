@@ -32,7 +32,8 @@ public final class PieceHooks {
         return name != null && (name.startsWith("pika_") || name.startsWith("uo_") || name.startsWith("gura_") || name.startsWith("magu_") || name.startsWith("hie_") || name.startsWith("ito_") && !name.startsWith("ito_sky_")
             || name.startsWith("ito_") // 3.4.2: the String fruit's own clips
             || name.startsWith("mochi_") // 3.5.5: the Mochi fruit's
-            || name.startsWith("mera_")); // 6.5.7: the Mera fruit's
+            || name.startsWith("mera_") // 6.5.7: the Mera fruit's
+            || name.startsWith("suna_")); // 6.7.6: the Suna fruit's
     }
 
     /**
@@ -61,6 +62,20 @@ public final class PieceHooks {
      */
     public static boolean fruitKeysActive() {
         return FruitClient.active() && SecondaryPreset.fruitLive();
+    }
+
+    /**
+     * 6.7.6: the original's fruit attack and use handlers ({@code FruitKeys.tick}, {@code FruitKeys.interact}) are live: as
+     * {@link #fruitKeysActive}, except with the Suna Suna no Mi, whose attack and use buttons always stay Minecraft's own (swing, mining,
+     * placing, using, eating, blocking and charging items, in fruit mode too). Its moves keep the quick keys ({@code QuickKeys.press}
+     * still asks {@link #fruitKeysActive}) and the triple jump (client/FruitKeyN).
+     */
+    public static boolean fruitMouseActive() {
+        if (!fruitKeysActive()) {
+            return false;
+        }
+        net.minecraft.client.player.LocalPlayer player = net.minecraft.client.Minecraft.m_91087_().f_91074_;
+        return player == null || FruitClient.fruit(player.m_19879_()) != com.hexhaki.fruit.Fruit.SUNA;
     }
 
     /**
@@ -95,6 +110,8 @@ public final class PieceHooks {
         dev.kosmx.playerAnim.api.firstPerson.FirstPersonConfiguration config, String name) {
         if (name != null && (name.startsWith("style_") && !name.startsWith("style_swordsman") || name.startsWith("pika_")
             || name.startsWith("uo_") || name.startsWith("gura_") || name.startsWith("magu_") || name.startsWith("hie_")
+            // 6.7.6: the Suna fruit's moves show both arms in first person, the sand following the right forearm
+            || name.startsWith("suna_")
             // 3.2.7: Dawn Whip's own clip shows the whip's very arms in first person, as gear5_whip does (the owner: first person is fine)
             || name.equals("gear5_dawn_whip")
             // 3.4.4: Goof Ball's spin-up: the arms windmilling in first person before the ball (then client/gear/NikaWhipClient's fists)

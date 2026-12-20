@@ -326,6 +326,7 @@ M net/minecraftforge/client/event/InputEvent$Key getAction ()I                  
 # member names (tsrg maps them to themselves); enum constants keep their names.
 C net/minecraftforge/event/entity/living/LivingHealEvent                             # [forge] event/entity/living/LivingHealEvent.java (cancelable)
 M net/minecraftforge/event/entity/living/LivingHealEvent getAmount ()F                # [forge] same
+M net/minecraftforge/event/entity/living/LivingHealEvent setAmount (F)V               # [forge] same: public void setAmount(float amount)
 M net/minecraftforge/event/entity/living/LivingHealEvent setCanceled (Z)V             # [forge] eventbus Event.setCanceled, the event is @Cancelable
 F net/minecraft/world/effect/MobEffects f_19605_ Lnet/minecraft/world/effect/MobEffect;  # [srg] REGENERATION: yarn StatusEffects.field_5924, obf bfc.j, tsrg 19605
 M net/minecraft/world/entity/LivingEntity m_21223_ ()F                               # [srg] getHealth (declared on bfz; the original calls it through ServerPlayer)

@@ -69,6 +69,8 @@ public final class FruitEnergy {
             // 6.2.7: the Ushi Ushi no Mi's (the hybrid's M1 punches cost nothing, as any M1)
             {"ushi_shigan", "15"}, {"ushi_rankyaku", "20"}, {"ushi_soru", "15"}, {"ushi_one_two", "20"}, {"ushi_bigan", "25"},
             {"ushi_sweep", "30"}, {"ushi_sky", "30"}, {"ushi_axe", "35"},
+            // 6.7.6: the Suna Suna no Mi's (a quarter less on sand or inside Ground Death's desert: SunaMoves.discount)
+            {"suna_spada", "15"}, {"suna_barjan", "18"}, {"suna_sables", "25"}, {"suna_girasole", "30"}, {"suna_death", "55"},
             // 6.2.8: the Neko Neko no Mi's (the human's, the hybrid's, the awakened form's)
             {"lucci_shigan", "15"}, {"lucci_rankyaku", "25"}, {"lucci_soru", "15"}, {"lucci_tekkai", "25"}, {"lucci_kamie", "25"},
             {"lucci_cross", "50"}, {"lucci_barrage", "25"}, {"lucci_rake", "30"}, {"lucci_pounce", "35"}, {"lucci_wheel", "30"},
@@ -130,7 +132,7 @@ public final class FruitEnergy {
             return true;
         }
         Pool pool = pool(player);
-        if (pool.energy + 1.0E-6 >= least(move)) {
+        if (pool.energy + 1.0E-6 >= least(move) * SunaMoves.discount(player, move)) {
             return true;
         }
         long now = player.m_9236_().m_46467_();
@@ -152,7 +154,7 @@ public final class FruitEnergy {
         }
         double amount = "[RMB]".equals(move.key()) && cooldown <= TAP_COOLDOWN ? Math.max(4.0, full * TAP_SHARE) : full;
         Pool pool = pool(player);
-        pool.energy = Math.max(0.0, pool.energy - amount);
+        pool.energy = Math.max(0.0, pool.energy - amount * SunaMoves.discount(player, move));
         pool.spentAt = player.m_9236_().m_46467_();
         sync(player, pool);
     }
@@ -206,7 +208,8 @@ public final class FruitEnergy {
         if (player.m_9236_().m_46467_() - pool.spentAt < PAUSE) {
             return;
         }
-        pool.energy = Math.min(MOST, pool.energy + REFILL);
+        // 6.7.6: dehydration (server/SunaMoves) slows the refill, 14% a stack
+        pool.energy = Math.min(MOST, pool.energy + REFILL * SunaMoves.recovery(player));
         sync(player, pool);
     }
 
