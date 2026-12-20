@@ -135,185 +135,25 @@ public final class HandCoat {
         return amount * t * t * (3.0F - 2.0F * t);
     }
 
-    /** 2.5.3: the gloss's colour (near white, a little cold) and how far toward it each highlight goes: strong, mid, soft. */
-    public static final int GLOSS = 0xDCE2EC;
-    static final float STRONG = 0.86F;
-    static final float MID = 0.55F;
-    static final float SOFT = 0.3F;
-
     /**
-     * 2.5.3: the coated fist is glossy jet black, a white highlight on each knuckle and along the top of the fingers: how much of the gloss pixel ({@code x}, {@code y}) carries (0 none). A few pixels per arm and sleeve: on the fist's end
-     * (the knuckles: two strong, two mid, along its front edge, which is the top of a punching fist), a short streak on the arm's front
-     * face just above the end (the top of the fist), a soft one on the outer side. Scaled for a larger skin (every pixel of a block).
-     */
-    public static float shine(int x, int y, int width, int height, boolean slim) {
-        int scale = width / 64;
-        if (scale <= 0 || amount(x, y, width, height, slim) <= 0.0F) {
-            return 0.0F;
-        }
-        int px = x / scale;
-        int py = y / scale;
-        int arms = height * 2 == width ? 1 : ARMS.length;
-        int w = slim ? 3 : 4;
-        for (int i = 0; i < arms; i++) {
-            int u = ARMS[i][0];
-            int v = ARMS[i][1];
-            boolean left = i == 1 || i == 3;
-            // the fist's end: columns minX..maxX, rows from the back (0) to the front (DEPTH - 1)
-            int ex = px - (u + DEPTH + w);
-            int ez = py - v;
-            if (ex >= 0 && ex < w && ez >= 0 && ez < DEPTH) {
-                // the knuckles: the front edge catches the light all along, one bright spot just behind it
-                int k = left ? w - 1 - ex : ex;
-                if (ez == DEPTH - 1) {
-                    return k == 1 ? STRONG : MID * 0.75F;
-                }
-                if (ez == DEPTH - 2 && k == 2) {
-                    return SOFT;
-                }
-                return 0.0F;
-            }
-            int column = px - u;
-            int row = py - v - DEPTH;
-            if (column < 0 || column >= 2 * DEPTH + 2 * w || row < 0 || row >= HEIGHT) {
-                continue;
-            }
-            // the front face (the top of a punching fist): a short streak running down to the knuckles
-            int front = column - DEPTH;
-            if (front >= 0 && front < w) {
-                int k = left ? w - 1 - front : front;
-                if (row == 10 && k == 1) {
-                    return STRONG * 0.8F;
-                }
-                if (row == 9 && k == 1 || row == 11 && k == 2) {
-                    return MID * 0.7F;
-                }
-                return 0.0F;
-            }
-            // the outer side (the right arm's -x face, the left arm's +x face)
-            int outer = left ? column - DEPTH - w : column;
-            if (outer >= 0 && outer < DEPTH) {
-                if (row == 10 && outer == 1) {
-                    return MID * 0.8F;
-                }
-                if (row == 9 && outer == 2 || row == 11 && outer == 1) {
-                    return SOFT;
-                }
-            }
-            return 0.0F;
-        }
-        return 0.0F;
-    }
-
-    /**
-     * 6.7.3: the steel the coat reflects (neutral grey, so it reads the same whichever order the skin's channels are in), and how far
-     * toward it the reflection bands go: the long band down the front of the arm, the one down its outer side, and the fist's end.
-     */
-    public static final int STEEL = 0x9C9C9C;
-    static final float BAND = 0.30F;
-    static final float SIDE = 0.2F;
-    static final float BACK = 0.14F;
-    static final float FACE = 0.1F;
-
-    /**
-     * 6.7.3: the metal's reflections at pixel ({@code x}, {@code y}) (0 none): a polished black arm catches the light in long bands, so
-     * a soft steel band runs down the front face (the top of a punching fist), fainter ones down the outer side, the inner side and the
-     * back, each brighter toward the fist, and the fist's end carries a little steel all over; the knuckles' gloss ({@link #shine}) sits
-     * on top. Scaled for a
-     * larger skin as {@link #shine} is.
-     */
-    public static float sheen(int x, int y, int width, int height, boolean slim) {
-        int scale = width / 64;
-        if (scale <= 0 || amount(x, y, width, height, slim) <= 0.0F) {
-            return 0.0F;
-        }
-        int px = x / scale;
-        int py = y / scale;
-        int arms = height * 2 == width ? 1 : ARMS.length;
-        int w = slim ? 3 : 4;
-        for (int i = 0; i < arms; i++) {
-            int u = ARMS[i][0];
-            int v = ARMS[i][1];
-            boolean left = i == 1 || i == 3;
-            int ex = px - (u + DEPTH + w);
-            int ez = py - v;
-            if (ex >= 0 && ex < w && ez >= 0 && ez < DEPTH) {
-                return FACE;
-            }
-            int column = px - u;
-            int row = py - v - DEPTH;
-            if (column < 0 || column >= 2 * DEPTH + 2 * w || row < 0 || row >= HEIGHT) {
-                continue;
-            }
-            float toward = 0.45F + 0.55F * row / (HEIGHT - 1.0F);
-            int front = column - DEPTH;
-            if (front >= 0 && front < w) {
-                int k = left ? w - 1 - front : front;
-                return k == 1 ? BAND * toward : k == 2 ? BAND * 0.4F * toward : 0.0F;
-            }
-            int outer = left ? column - DEPTH - w : column;
-            if (outer >= 0 && outer < DEPTH) {
-                return outer == 1 ? SIDE * toward : outer == 2 ? SIDE * 0.35F * toward : 0.0F;
-            }
-            int inner = left ? column : column - DEPTH - w;
-            if (inner >= 0 && inner < DEPTH) {
-                return inner == 2 ? BACK * toward : inner == 1 ? BACK * 0.35F * toward : 0.0F;
-            }
-            int back = column - 2 * DEPTH - w;
-            if (back >= 0 && back < w) {
-                int k = left ? w - 1 - back : back;
-                return k == w - 2 ? BACK * toward : 0.0F;
-            }
-            return 0.0F;
-        }
-        return 0.0F;
-    }
-
-    /**
-     * 2.5.3: {@code pixel} as the coat finishes it at {@code amount} (0..1 of its full black): black ({@link #coat}), then, as the black
-     * sets (none until the pixel is three quarters black), the steel's reflections ({@link #sheen}, 6.7.3) and the knuckles' gloss
-     * ({@link #shine}); its alpha untouched.
+     * {@code pixel} as the coat finishes it at {@code amount} (0..1 of its full black): the black alone ({@link #coat}). The coat
+     * carries no highlight, gloss or reflection of any kind: a set coat is one flat, pure black, its alpha untouched.
      */
     public static int finish(int pixel, int x, int y, int width, int height, boolean slim, float amount) {
-        int black = coat(pixel, amount);
-        float set = Math.max(0.0F, Math.min(1.0F, (amount - 0.75F) / 0.25F));
-        if (set <= 0.0F) {
-            return black;
-        }
-        float sheen = sheen(x, y, width, height, slim);
-        int metal = sheen > 0.0F ? toward(black, STEEL, sheen * set) : black;
-        float shine = shine(x, y, width, height, slim);
-        return shine > 0.0F ? gloss(metal, shine * set) : metal;
-    }
-
-    /** {@code pixel} {@code t} of the way to {@code colour}, its alpha kept. */
-    static int toward(int pixel, int colour, float t) {
-        int out = pixel & 0xFF000000;
-        for (int shift = 0; shift < 24; shift += 8) {
-            int c = (pixel >> shift) & 255;
-            int g = (colour >> shift) & 255;
-            out |= Math.round(c + (g - c) * t) << shift;
-        }
-        return out;
-    }
-
-    /** {@code pixel} {@code t} of the way to {@link #GLOSS}, its alpha kept (channels in either order: the gloss is near grey). */
-    static int gloss(int pixel, float t) {
-        return toward(pixel, GLOSS, t);
+        return coat(pixel, amount);
     }
 
     /**
-     * {@code pixel} (four 8-bit channels, alpha the top byte; the colour channels in either order) {@code amount} of the way to black;
-     * 6.7.3: a deeper black, a twenty-fifth of its own shading kept (a tenth before) over an even base, so the skin's folds barely read
-     * and its colour no longer browns the coat; its alpha untouched (a sleeve's empty pixels stay empty).
+     * {@code pixel} (four 8-bit channels, alpha the top byte; the colour channels in either order) {@code amount} of the way to black.
+     * The full coat is pure black, nothing of the skin's colour or shading left under it, so it reads far darker than any skin it
+     * covers; its alpha untouched (a sleeve's empty pixels stay empty).
      */
     public static int coat(int pixel, float amount) {
         float a = Math.max(0.0F, Math.min(1.0F, amount));
         int out = pixel & 0xFF000000;
         for (int shift = 0; shift < 24; shift += 8) {
             int c = (pixel >> shift) & 255;
-            float dark = c * 0.04F + 5.0F;
-            out |= Math.round(c + (dark - c) * a) << shift;
+            out |= Math.round(c * (1.0F - a)) << shift;
         }
         return out;
     }

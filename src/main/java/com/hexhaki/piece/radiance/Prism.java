@@ -89,6 +89,9 @@ public final class Prism {
             for(int i=0;i<=n;i++){
                 double k=i/(double)n,e=sin(k*PI),q=k*17-t*1.56;
                 V here=flow(p,d,x,y,len,w,t,k,lane,mag);
+                // The rim, warm and white ribbons share one centre line: each inner one is drawn a hair nearer the camera
+                // (scaled toward it, so it lands on the same pixels) so the sorted, depth-written glow pass never ties them.
+                if(j<0)here=here.mul(1-.006*-j);
                 double lobe=.29+.43*pow(.5+.5*cos(q+lane*1.87),2)+.18*e;
                 double grow=mag?.17+.83*ease(k*5):.53+.47*sqrt(max(0,e));
                 double s=w*grow*(lane>0?(.028+.069*lobe)*pow(max(0,e),.61):

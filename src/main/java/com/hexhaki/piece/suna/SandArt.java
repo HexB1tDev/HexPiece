@@ -263,12 +263,15 @@ public final class SandArt {
                     }q(2.4+rand(j),6.2+rand(j),.92);
                 }
             }
-            case PALM->{double f=ease((t+1)/6),d=ease((t-12)/7);
+            case PALM->{double f=ease((t+1)/6),d=ease((t-12)/(CHARGE-12.));
                 if(d<1)funnel(.39*f*(1-d),.83*f*(1-d),true);
                 if(d>0){oy=.27;sphere(.34*d);}}
             case STORM->{double v=stormRadius(t);funnel(v,v*2.46,false);ripple(v*.65,.46,t*.23,.78);}
             case ORB->sphere(radius);
-            case BURST->{double k=1-pow(1-sat(t/14),2);ripple(radius*k,2.1*(1-k)+.75,t*.074,1);erupt(radius*k,.94,3.8*(1-k)+.65);}
+            case BURST->{double k=1-pow(1-sat(t/14),2);ripple(radius*k,2.1*(1-k)+.75,t*.074,1);erupt(radius*k,.94,3.8*(1-k)+.65);
+                // with Haki (key 1 Armament, 2 Ryou) a column of sand thrown high out of the middle; with Ryou a second shock behind the first
+                if(seed>=1)erupt(radius*.24*k,.55,7.5*(1-k)+1.4);
+                if(seed>=2){double k2=1-pow(1-sat((t-4)/15),2);if(k2>0)ripple(radius*1.12*k2,1.7*(1-k2)+.5,t*.061+1.9,.85);}}
             case PIT->whirlpool();
             case DEATH->{
                 if(t>=13&&t<89)cracks(secco(t),.25);

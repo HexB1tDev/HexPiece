@@ -44,7 +44,7 @@ public final class SunaMoves {
     private SunaMoves(){}
     static final Vec3 ZERO=new Vec3(0,0,0);
     static final class State {
-        int held=-1; long since,busy,wet,land,queued=-1;
+        int held=-1; long since,busy,wet,land,queued=-1,reflight;
         boolean flight,own;float previous;
     }
     record Dry(int stacks,long until){}
@@ -61,6 +61,12 @@ public final class SunaMoves {
     public static boolean soaked(ServerPlayer p){
         State s=state(p);if(wet(p))s.wet=now(p)+60;
         return s.wet>now(p);
+    }
+    /** Sables Pesado's burst: how far it reaches with no Haki, with Armament, with Ryou. */
+    static final double[] BURST_REACH={8.5,10.5,13};
+    /** Whether {@code p}'s Armament Haki is on. */
+    static boolean armed(ServerPlayer p){
+        try{return com.hexhaki.data.HakiData.flag(p,"armamentOn");}catch(RuntimeException failure){return false;}
     }
     static double distance(Vec3 a,Vec3 b){return hypot(a.f_82479_-b.f_82479_,a.f_82481_-b.f_82481_);}
     /**
@@ -136,6 +142,9 @@ public final class SunaMoves {
         }else{
             FlightBack.giveBack(p,s.own,s.previous);p.getPersistentData().m_128473_("suna_flying");
             send(p,STREAM,0,p.m_20182_(),ZERO,0,0);
+            // the looping flight pose settled, unless a move's own clip is playing (it ends on its own)
+            if(s.reflight==0&&s.held<0)PikaMoves.animate(p,"suna_recover");
+            s.reflight=0;
         }
     }
     @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent e){
@@ -156,7 +165,12 @@ public final class SunaMoves {
             else if(t%16==0)send(p,STREAM,0,p.m_20182_(),MaguMoves.flat(p),1,28);
         }
         if(s.held>=0&&(t-s.since>=AUTO||s.queued>=0&&t>=s.queued))release(p,s,s.held);
+        // a move cast in flight plays its own clip; once it is over the flight pose comes back
+        if(s.flight&&s.reflight>0&&t>=s.reflight&&s.held<0){s.reflight=0;PikaMoves.animate(p,"suna_flight");}
     }
+    /** How long each Suna clip plays (ticks, its endTick): a move cast in flight hands the flight pose back after it. */
+    static final Map<String,Integer> CLIP_TICKS=Map.of("suna_spada",15,"suna_la_spada",20,"suna_barjan",23,"suna_throw",16,
+        "suna_pesado",21,"suna_girasole",44,"suna_ground_death",98,"suna_recover",3);
     static void input(ServerPlayer p,int kind,int ability){
         if(!p.m_6084_()||p.m_5833_()||Powers.off(p)||!FruitData.owns(p)||FruitData.fruit(p)!=Fruit.SUNA)return;
         State s=state(p);long time=now(p);
@@ -188,10 +202,12 @@ public final class SunaMoves {
     }
     static void release(ServerPlayer p,State s,int i){
         long time=now(p);int held=(int)(time-s.since);
-        boolean strong=(i==0||i==2)&&heavy(held);s.held=-1;
+        boolean strong=i==0&&heavy(held)||i==2&&held>=CHARGE;s.held=-1;
         FruitMove move=SunaKit.MOVES.get(i);
         if(!PikaMoves.ready(p,move)||Powers.off(p)||!FruitData.owns(p)||!FruitData.unlocked(p,move)){
-            send(p,CANCEL,0,p.m_20182_(),ZERO,0,0);PikaMoves.animate(p,"suna_recover");return;
+            send(p,CANCEL,0,p.m_20182_(),ZERO,0,0);PikaMoves.animate(p,"suna_recover");
+            if(s.flight)s.reflight=time+CLIP_TICKS.get("suna_recover");
+            return;
         }
         int delay=STRIKE[i]+(strong?1:0);
         Vec3 aim=i==3?PikaMoves.point(p,32):p.m_20182_();
@@ -202,6 +218,7 @@ public final class SunaMoves {
         }
         String clip=switch(i){case 0->strong?"la_spada":"spada";case 1->"barjan";case 2->strong?"pesado":"throw";case 3->"girasole";default->"ground_death";};
         PikaMoves.cool(p,move,COOLDOWN[i]);PikaMoves.animate(p,"suna_"+clip);
+        if(s.flight)s.reflight=time+CLIP_TICKS.getOrDefault("suna_"+clip,20);
         s.busy=time+(i==4?80:i==3?17:delay+5);
         if(i==0||i==2)send(p,i==0?WIND:PALM,(strong?2:1),p.m_20182_(),MaguMoves.flat(p),strong?2:1,delay+7);
         if(i==1)send(p,WRAP,0,p.m_20182_(),MaguMoves.flat(p),1,16);
@@ -245,7 +262,8 @@ public final class SunaMoves {
                 if(key<4)sound(p,origin,switch(key){case 0->"spada";case 1->"barjan";case 2->heavy?"barjan":"sables";default->"girasole";},
                     key==3?2.2f:heavy?1.32f:1f);
                 if(key==0||key==2)fx(CANCEL,origin,dir,0,0);
-                if(key==0||key==1)origin=footing(l,p.m_20182_());
+                if(key==0)origin=footing(l,p.m_20182_());
+                if(key==1)origin=p.m_20182_();
                 if(key==2){
                     origin=PikaMoves.fingertip(p);
                     dir=heavy?p.m_20154_().m_82490_(1.28):dir.m_82490_(.395);
@@ -301,11 +319,16 @@ public final class SunaMoves {
             boolean end=wall.m_6662_()==HitResult.Type.BLOCK;
             point=end?wall.m_82450_():to;
             if(!end&&t<31&&PikaMoves.foes(p,point,1.35).isEmpty())return true;
-            sound(p,point,"pesado",2.5f); // heard as far as the sphere flies (16 blocks a unit of volume)fx(STOP,point,dir,0,0);fx(BURST,point,dir,8.5,23);
-            ConquerorAura.exploded(p,l,point,8.5); // the Conqueror's lightning thrown out of the burst
-            for(LivingEntity e:PikaMoves.foes(p,point,8.5)){
+            // Haki hardens the sand: with Armament on the burst reaches further and throws a second column, with Ryou further still and
+            // rings out a second shock (the effect's id carries which: 0 none, 1 Armament, 2 Ryou)
+            int haki=ConquerorAura.ryou(p)?2:armed(p)?1:0;
+            double reach=BURST_REACH[haki];
+            sound(p,point,"pesado",2.5f); // heard as far as the sphere flies (16 blocks a unit of volume)
+            fx(STOP,point,dir,0,0);send(p,BURST,haki,point,dir,reach,23);
+            ConquerorAura.exploded(p,l,point,reach); // the Conqueror's lightning thrown out of the burst
+            for(LivingEntity e:PikaMoves.foes(p,point,reach)){
                 Vec3 r=e.m_20182_().m_82546_(point);
-                hit(e,19-7*sat(r.m_82553_()/8.5),2);
+                hit(e,19-7*sat(r.m_82553_()/reach),2);
                 move(e,r.m_82541_().m_82490_(1.03).m_82520_(0,.47,0));
             }return false;
         }

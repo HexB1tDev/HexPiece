@@ -210,7 +210,7 @@ public final class SunaFx implements ClientKit {
             case CUT,FAN->{if(t<21&&t%2==0){puff("fissure",p,0,.12,0,own);puff("edge",p,-m.ax()*1.6,2.4,-m.az()*1.6,own);}}
             case ARC->{if(t<7)for(int j=0;j<2;j++){
                 double r=PI*(t+j*.5)/7,x=cos(r)*6,z=sin(r)*6;
-                puff("barjan",laid(p,-m.az()*x+m.ax()*z,1.15,m.ax()*x+m.az()*z),0,0,0,own);
+                puff("barjan",p,-m.az()*x+m.ax()*z,1.15,m.ax()*x+m.az()*z,own); // Barjan's crescent cuts level from where it is thrown
             }}
             case PALM,WIND,WRAP->{if(t%3==0)puff("palm",p,0,.15,0,false);}
             case STORM->{if(t%2==0){
@@ -218,7 +218,7 @@ public final class SunaFx implements ClientKit {
                 puff("crown",p,r*.88*cos(a),r*2.2,r*.88*sin(a),own);
             }}
             case ORB->{if(t%2==0)puff("pesado",p,cos(a),sin(a),0,own);}
-            case BURST->{if(t<=12)for(int j=0;j<4;j++){double q=a+j*PI/2,r=8.5*(1-pow(1-t/14.,2));puff("shock",p,r*cos(q),.42,r*sin(q),own);}}
+            case BURST->{if(t<=12)for(int j=0;j<4;j++){double q=a+j*PI/2,r=m.size()*(1-pow(1-t/14.,2));puff("shock",p,r*cos(q),.42,r*sin(q),own);}}
             case PIT->{if(t%2==0)for(int j=0;j<2;j++){
                 double q=t*.133+j*PI,r=11*ease((t+1)/11.);
                 puff("girasole",laid(p,r*cos(q),.52,r*sin(q)),0,0,0,own);
@@ -241,7 +241,7 @@ public final class SunaFx implements ClientKit {
     static int ground(int kind){
         return switch(kind){
             case CUT,FAN->SandFrame.ALONG;
-            case TRACK,CRACK,ARC,PIT,DEATH->SandFrame.EXACT;
+            case TRACK,CRACK,PIT,DEATH->SandFrame.EXACT;
             default->SandFrame.NONE;
         };
     }
@@ -296,7 +296,7 @@ public final class SunaFx implements ClientKit {
                         dx=axis.f_82479_;dz=axis.f_82481_;frame.dy=axis.f_82480_;frame.flat=hypot(dx,dz);
                     }
                 }
-                if(kind==PALM&&m.id()!=0)t=m.id()==1?9:24;
+                if(kind==PALM&&m.id()!=0)t=m.id()==1?9:CHARGE;
                 if(kind==STREAM){
                     Entity body=scene.m_6815_(m.user());
                     if(body!=null){Vec3 v=body.m_20184_();if(hypot(v.f_82479_,v.f_82481_)>.04){dx=v.f_82479_;dz=v.f_82481_;}
@@ -342,7 +342,7 @@ public final class SunaFx implements ClientKit {
                     frame.quad(w,a,b,c,d);
                 };
                 frame.x=fist[0];frame.y=fist[1]+.04;frame.z=fist[2];frame.dx=0;frame.dz=-1;frame.dy=0;frame.flat=1;
-                if(m.id()!=0)t=m.id()==1?9:24;
+                if(m.id()!=0)t=m.id()==1?9:CHARGE;
                 new SandArt(scaled,com.hexhaki.piece.client.fx.PieceFx.density()).draw(PALM,t,73,m.size(),m.id());
                 continue;
             }

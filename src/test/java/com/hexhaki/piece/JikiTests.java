@@ -33,7 +33,7 @@ public final class JikiTests {
     static final Path RES = Path.of("src/main/resources/assets/hexhaki/");
     static final String CLIPS = "assets/hexhaki/player_animation/";
     static final List<String> CLIP_NAMES = List.of("scrap_ram", "scrap_swipe", "scrap_backhand", "scrap_crusher", "scrap_open",
-        "scrap_lob", "scrap_launch", "scrap_form", "scrap_fire", "scrap_cannon", "scrap_rest");
+        "scrap_lob", "scrap_launch", "scrap_form", "scrap_fire", "scrap_cannon", "scrap_rest", "scrap_boots");
 
     private JikiTests() {
     }
@@ -197,6 +197,12 @@ public final class JikiTests {
             Check.that(!anyKey(clip, "rightLeg") && !anyKey(clip, "leftLeg"), name + ": the legs left to the game");
             Check.that(anyKey(clip, "rightArm"), name + ": the arm moves");
         }
+        String boots = jar(CLIPS + "scrap_boots.json");
+        Check.that(boots != null && boots.contains("\"isLoop\":true") && boots.contains("\"returnTick\":6"), "the flight pose loops for the whole flight");
+        Matcher bend = Pattern.compile("\"body\":\\{[^}]*\"bend\":(-?\\d+)").matcher(boots == null ? "" : boots);
+        while (bend.find()) {
+            Check.that(Math.abs(Integer.parseInt(bend.group(1))) < 8, "the flight's hunch stays under a straight jacket's cover");
+        }
         String moves = Files.readString(SRC.resolve("server/JikiMoves.java"));
         Check.that(moves.contains("PikaMoves.animate(p,\"scrap_\"+clip)") && moves.contains("PikaMoves.animate(p,\"scrap_rest\")"),
             "each move plays its own clip, and the rest pose ends it");
@@ -207,6 +213,9 @@ public final class JikiTests {
             Check.that(CLIP_NAMES.contains("scrap_" + played.group(1)), "a clip the moves play is in the jar: scrap_" + played.group(1));
         }
         Check.that(n == 5, "the five moves' clips");
+        // Rocket Boots: the flight pose from the lift, looping until the boots land, and the rest pose after
+        Check.that(moves.contains("PikaMoves.animate(p,\"scrap_boots\"); // the flight pose")
+            && moves.contains("send(p,BOOTS,0,p.m_20182_(),NONE,0,0);PikaMoves.animate(p,\"scrap_rest\");"), "the boots' flight pose on and off");
         for (String hit : new String[] {"ram", "swipe", "backhand", "crusher"}) {
             Check.that(moves.contains("\"" + hit + "\"") && CLIP_NAMES.contains("scrap_" + hit), "the Scrap Arm's " + hit);
         }
@@ -372,7 +381,7 @@ public final class JikiTests {
             && ScrapArt.handScale(ForgeClock.RETURN, 30, hand, cannon) == hand && ScrapArt.handScale(ForgeClock.IDLE, 0, hand, cannon) == hand,
             "the arm at its size, the cannon drawn down as it forms and back after");
         for (String clip : new String[] {"scrap_ram", "scrap_swipe", "scrap_backhand", "scrap_crusher", "scrap_open", "scrap_lob", "scrap_launch",
-            "scrap_form", "scrap_fire", "scrap_rest"}) {
+            "scrap_form", "scrap_fire", "scrap_rest", "scrap_boots"}) {
             Check.that(HandMoves.moves(clip), "a first-person hand move for " + clip);
         }
         for (boolean slim : new boolean[] {false, true}) {

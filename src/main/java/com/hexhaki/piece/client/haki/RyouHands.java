@@ -182,7 +182,7 @@ public final class RyouHands {
         pose.m_85849_();
     }
 
-    /** A face of the coat, wound to face OUT (seen from outside the hand), black, as opaque as {@code cover} at each corner. */
+    /** A face of the coat, wound to face OUT (seen from outside the hand), pure black, as opaque as {@code cover} at each corner. */
     static void coat(PoseStack.Pose pose, VertexConsumer buffer, float[] bend, float[] box, float[][] points, float[] cover, float nx, float ny, float nz,
                      int light) {
         float[] e1 = {points[1][0] - points[0][0], points[1][1] - points[0][1], points[1][2] - points[0][2]};
@@ -196,7 +196,7 @@ public final class RyouHands {
         for (int i = 0; i < 4; i++) {
             int k = outward ? i : 3 - i;
             float[] p = bent(bend, box[0], box[1], points[k][0], points[k][1], points[k][2]);
-            buffer.m_252986_(matrix, p[0], p[1], p[2]).m_85950_(0.07F, 0.07F, 0.09F, 0.97F * cover[k]).m_7421_(0.5F, 0.5F)
+            buffer.m_252986_(matrix, p[0], p[1], p[2]).m_85950_(0.0F, 0.0F, 0.0F, cover[k]).m_7421_(0.5F, 0.5F)
                 .m_86008_(OverlayTexture.f_118083_).m_85969_(light).m_252939_(normal, nx, ny, nz).m_5752_();
         }
     }

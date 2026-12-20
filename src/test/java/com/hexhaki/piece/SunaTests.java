@@ -47,6 +47,7 @@ public final class SunaTests {
         buttons();
         rules();
         clips();
+        outer();
         sounds();
         effects();
         meshes();
@@ -116,9 +117,17 @@ public final class SunaTests {
     }
 
     /** The held variants, the fan, the timings, the bonuses, dehydration and the triple tap (the pack's own rules). */
-    static void rules() {
+    static void rules() throws Exception {
         Check.that(Arrays.equals(Suna.COOLDOWN, new int[] {120, 180, 300, 440, 1800}), "cooldowns 6, 9, 15, 22 and 90 seconds");
         Check.that(!Suna.heavy(13) && Suna.heavy(14) && Suna.HOLD == 14, "14 ticks held for the stronger variant");
+        Check.that(Suna.CHARGE > Suna.HOLD + 10 && Suna.CHARGE < Suna.AUTO, "the sand sphere takes longer to charge than Desert La Spada");
+        String moves = Files.readString(SRC.resolve("server/SunaMoves.java"));
+        Check.that(moves.contains("i==2&&held>=CHARGE"), "Sables Pesado only once the sphere is charged");
+        Check.that(moves.contains("\n            fx(STOP,point,dir,0,0);send(p,BURST,haki,point,dir,reach,23);"),
+            "the sphere bursts where it stops (its effect on a line of its own, never behind a comment)");
+        Check.that(moves.contains("BURST_REACH={8.5,10.5,13}") && moves.contains("ConquerorAura.ryou(p)?2:armed(p)?1:0"),
+            "the burst reaches further with Armament, further still with Ryou");
+        Check.that(moves.contains("if(key==1)origin=p.m_20182_();"), "Barjan thrown from the eater's own place");
         Check.that(Suna.blade(20) == 30 && Suna.blade(30) == 30, "the cut reaches 30 blocks and no farther");
         Check.that(Suna.FAN_ANGLES.length == 4 && Suna.FAN_ANGLES[0] == -Suna.FAN_ANGLES[3], "La Spada's four blades in a symmetric fan");
         Check.that(Suna.arc(0, 6.5, 6.5) && Suna.arc(6.5, 0, 6.5) && !Suna.arc(-.1, 0, 6.5), "Barján sweeps the forward half-circle only");
@@ -160,6 +169,33 @@ public final class SunaTests {
     }
 
     /** The twelve clips as the jar holds them: no head keyed; the legs only where the body kneels or braces; every clip the code plays. */
+    /**
+     * A limb turned to sand takes its outer layer with it whoever draws that layer: the outer parts' bits are the game's own
+     * (jacket 1, left sleeve 2, right sleeve 3, left trouser leg 4, right trouser leg 5), each follows its own limb, the players' own
+     * settings come back as every frame ends, and the flat jacket stands in only for a torso that is still drawn.
+     */
+    static void outer() throws Exception {
+        String src = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
+            "src/main/java/com/hexhaki/piece/client/render/OuterLayers.java")), java.nio.charset.StandardCharsets.UTF_8);
+        for (String bit : new String[] {"JACKET = 1 << 1;", "LEFT_SLEEVE = 1 << 2;", "RIGHT_SLEEVE = 1 << 3;", "LEFT_PANTS = 1 << 4;",
+            "RIGHT_PANTS = 1 << 5;"}) {
+            Check.that(src.contains(bit), "the game's own bit: " + bit);
+        }
+        String[][] limbs = {{"f_102810_", "JACKET"}, {"f_102812_", "LEFT_SLEEVE"}, {"f_102811_", "RIGHT_SLEEVE"}, {"f_102814_", "LEFT_PANTS"},
+            {"f_102813_", "RIGHT_PANTS"}};
+        for (String[] limb : limbs) {
+            Check.that(src.contains("if (!model." + limb[0] + ".f_104207_) {\n            mask |= " + limb[1] + ";"),
+                limb[1] + " follows its own limb");
+        }
+        Check.that(src.contains("if (event.phase == TickEvent.Phase.START) {\n            open(event.renderTickTime);\n        } else {\n            close();"),
+            "the settings are given back as each frame ends");
+        Check.that(src.indexOf("close(); // a frame that never reached its end") < src.indexOf("Map<Integer, Integer> last = seen;"),
+            "a frame cut short gives the settings back before the next one takes any");
+        Check.that(src.contains("&& model.f_102810_.f_104207_) {\n            model.f_103378_.f_104207_ = true;"),
+            "the flat jacket only over a torso that is drawn");
+        Check.that(src.contains("\"f_36089_\"") && src.contains("isLoaded(\"skinlayers3d\")"), "the skin settings' key and the voxel layer's mod id");
+    }
+
     static void clips() throws Exception {
         for (String name : CLIP_NAMES) {
             String clip = jar(CLIPS + name + ".json");
@@ -190,6 +226,20 @@ public final class SunaTests {
         for (String clip : CLIP_NAMES) {
             Check.that(com.hexhaki.piece.style.HandMoves.moves(clip), "the first-person hand moves with " + clip);
         }
+        // a move cast in flight hands the flight pose back once its clip is over: the server's lengths are the clips' own
+        Matcher lengths = Pattern.compile("\"(suna_\\w+)\",(\\d+)").matcher(moves.substring(moves.indexOf("CLIP_TICKS=")));
+        int named = 0;
+        while (lengths.find() && named < 8) {
+            String clip = jar(CLIPS + lengths.group(1) + ".json");
+            Check.that(clip != null && clip.contains("\"endTick\":" + lengths.group(2) + ","), "the server's length of " + lengths.group(1));
+            named++;
+        }
+        Check.that(named == 8, "every release clip's length known in flight: " + named);
+        String flight = jar(CLIPS + "suna_flight.json");
+        Check.that(flight != null && flight.contains("\"isLoop\":true") && flight.contains("\"returnTick\":6"),
+            "Sand Flight's pose loops for as long as the flight lasts");
+        Check.that(moves.contains("PikaMoves.animate(p,\"suna_recover\")") && moves.contains("PikaMoves.animate(p,\"suna_flight\");}"),
+            "the flight pose settled on landing and handed back after a move");
     }
 
     /** The eleven sounds: registered, defined in sounds.json with a subtitle each, and their files in the jar. */
@@ -242,7 +292,7 @@ public final class SunaTests {
             "its effects routed to the client (860 to 878)");
         Check.that(Suna.WIND == 860 && Suna.STOP == 878, "its kinds inside the range");
         String moves = Files.readString(SRC.resolve("server/SunaMoves.java"));
-        Check.that(moves.contains("ConquerorAura.exploded(p,l,point,8.5)") && moves.contains("ConquerorAura.exploded(p,l,origin.m_82520_(0,.8,0),12)"),
+        Check.that(moves.contains("ConquerorAura.exploded(p,l,point,reach)") && moves.contains("ConquerorAura.exploded(p,l,origin.m_82520_(0,.8,0),12)"),
             "the Conqueror's lightning thrown out of Pesado's burst and Ground Death's collapse");
         Check.that(moves.split("ConquerorAura\\.mixed\\(", -1).length - 1 >= 6 && moves.contains("ItoMoves.lightning(p,"),
             "and off every other move as it forms and where its sand strikes");

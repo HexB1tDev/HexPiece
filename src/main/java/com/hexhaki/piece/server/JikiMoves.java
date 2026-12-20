@@ -136,13 +136,14 @@ public final class JikiMoves {
         tag.m_128379_("jiki_own",s.own);tag.m_128350_("jiki_speed",s.speed);
         a.f_35936_=true;a.f_35935_=true;a.m_35943_(.091f);
         p.m_6885_();push(p,p.m_20184_().m_82520_(0,.32,0));
+        PikaMoves.animate(p,"scrap_boots"); // the flight pose, looped until the boots land
         send(p,BOOTS,0,p.m_20182_(),p.m_20154_(),1,26);sound(p,p.m_20182_(),"boots");
         ConquerorAura.mixed(p,p.m_20182_().m_82520_(0,.2,0),1.6,5,-.2); // the Conqueror's lightning out of the ignition
     }
     static void land(ServerPlayer p,State s){
         if(s.mode!=BOOTS)return;
         FlightBack.giveBack(p,s.own,s.speed);s.mode=IDLE;p.getPersistentData().m_128473_("jiki_flying");
-        send(p,BOOTS,0,p.m_20182_(),NONE,0,0);
+        send(p,BOOTS,0,p.m_20182_(),NONE,0,0);PikaMoves.animate(p,"scrap_rest");
     }
     @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent e){
         if(e.getEntity() instanceof ServerPlayer p){

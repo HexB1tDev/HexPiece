@@ -91,6 +91,7 @@ public final class JikiHandPreview {
             case ForgeClock.LAUNCH -> "scrap_launch";
             case ForgeClock.FORM -> "scrap_form";
             case ForgeClock.FIRE, ForgeClock.RETURN -> "scrap_fire";
+            case ForgeClock.BOOTS -> "scrap_boots";
             default -> null;
         };
     }

@@ -3,6 +3,7 @@ package net.minecraft.world.entity;
 
 public abstract class Entity {
     /** entityData (1.3.27) */ protected final net.minecraft.network.syncher.SynchedEntityData f_19804_ = null;
+    /** getEntityData (6.8.1) */ public net.minecraft.network.syncher.SynchedEntityData m_20088_() { throw new UnsupportedOperationException(); }
     /** defineSynchedData (1.3.27) */ protected void m_8097_() { throw new UnsupportedOperationException(); }
     /** xo, zo (the position a tick ago; 1.2.2) */ public double f_19854_;
     public double f_19856_;

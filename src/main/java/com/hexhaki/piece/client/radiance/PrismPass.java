@@ -20,7 +20,14 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import static java.lang.Math.*;
 
-/** Render-thread only. Finish debug quads before switching the shared builder to textured vertices. */
+/**
+ * Render-thread only. Finish debug quads before switching the shared builder to textured vertices.
+ *
+ * <p>The cards are drawn as the game's translucent emissive entity layer: alpha blended, full bright, depth tested against the world
+ * but writing no depth. Every card faces the camera on its own ray, so two overlapping cards lie in planes that cross; a card that
+ * wrote depth cut every card drawn after it along that crossing line, and cut the beam's ribbons (drawn later, in the one sorted glow
+ * pass) wherever the card's plane stood in front of them, which read as bars through the light.
+ */
 public final class PrismPass implements Prism.Sheet {
     private static final PrismPass INSTANCE=new PrismPass();
     private static final ResourceLocation ATLAS=ResourceLocation.m_214293_("hexpiece","textures/particle/radiance/aurora.png");
@@ -33,7 +40,7 @@ public final class PrismPass implements Prism.Sheet {
     public static void finish(MultiBufferSource.BufferSource buffers,PoseStack pose){
         Prism.end();
         if(INSTANCE.count==0)return;
-        RenderType type=RenderType.m_110473_(ATLAS);
+        RenderType type=RenderType.m_234338_(ATLAS);
         Bulk.read(pose.m_85850_(),INSTANCE.m,INSTANCE.n);
         VertexConsumer out=buffers.m_6299_(type);
         try{INSTANCE.write(out);}
@@ -43,7 +50,7 @@ public final class PrismPass implements Prism.Sheet {
     public static void finishRaw(MultiBufferSource.BufferSource buffers){
         Prism.end();
         if(INSTANCE.count==0)return;
-        RenderType type=RenderType.m_110473_(ATLAS);
+        RenderType type=RenderType.m_234338_(ATLAS);
         float[] m=INSTANCE.m,n=INSTANCE.n;
         java.util.Arrays.fill(m,0f);java.util.Arrays.fill(n,0f);
         m[0]=m[5]=m[10]=1f;n[0]=n[4]=n[8]=1f;

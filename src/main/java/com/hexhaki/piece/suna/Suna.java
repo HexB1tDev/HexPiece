@@ -37,6 +37,11 @@ public final class Suna {
     public static boolean arc(double forward,double side,double reach){return forward>=-1e-6 && forward*forward+side*side<=reach*reach;}
     public static double jump(double depth){return 1-.95*sat(depth);}
     public static boolean heavy(int ticks){return ticks>=HOLD;}
+    /**
+     * How long C is held for Sables Pesado (ticks): the little vortex on the palm turns into the sphere from tick 12 and the sphere has
+     * grown to its full size here (SandArt's PALM); let go before, the vortex is thrown.
+     */
+    public static final int CHARGE=30;
     public static final class Taps {
         private int n; private long last=-100;
         public boolean press(long t){

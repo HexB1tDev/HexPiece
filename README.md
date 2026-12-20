@@ -125,7 +125,7 @@ creature, with a camera over your shoulder for aiming.
 
 ### Haki
 
-- **Armament Haki** coats your fists and blade in a deep, metallic black. Later, **Ryou** lets your Haki strike through: a tap of J
+- **Armament Haki** coats your fists and blade in a pure, jet black. Later, **Ryou** lets your Haki strike through: a tap of J
   raises the plain coat, and holding J raises Ryou over it.
 - **Observation Haki** senses enemies and dodges their hits. Later, **Future Sight** sees even further ahead.
 - **Conqueror's Haki** is the rarest. When it awakens, a few questions reveal your **Will**: the Protector (red), Strength (purple),

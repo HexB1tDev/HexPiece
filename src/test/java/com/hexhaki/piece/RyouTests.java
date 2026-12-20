@@ -22,8 +22,7 @@ public final class RyouTests {
         bend();
         tint();
         handCoat();
-        gloss();
-        steel();
+        jet();
         press();
         aura();
         skinCheck();
@@ -217,99 +216,30 @@ public final class RyouTests {
         Check.that(!RyouPalette.given(RyouPalette.NEUTRAL | 0xFF000000), "the neutral fallback is never a player's own colour");
     }
 
-    /** 2.5.3: the coat's gloss: a few near-white pixels on each hand, on the hand only, laid on only as the black sets. */
-    static void gloss() {
-        for (boolean slim : new boolean[] {false, true}) {
-            int shiny = 0;
-            for (int y = 0; y < 64; y++) {
-                for (int x = 0; x < 64; x++) {
-                    float shine = com.hexhaki.piece.haki.HandCoat.shine(x, y, 64, 64, slim);
-                    float amount = com.hexhaki.piece.haki.HandCoat.amount(x, y, 64, 64, slim);
-                    Check.that(shine >= 0.0F && shine <= 1.0F, "a gloss is a share");
-                    if (shine > 0.0F) {
-                        shiny++;
-                        Check.that(amount >= 1.0F, "the gloss only where the hand is fully black (" + x + ", " + y + ")");
-                    }
-                    int pixel = 0xFFB08070;
-                    Check.that(com.hexhaki.piece.haki.HandCoat.finish(pixel, x, y, 64, 64, slim, 0.6F)
-                        == com.hexhaki.piece.haki.HandCoat.coat(pixel, 0.6F), "no gloss before the black has set");
-                    int done = com.hexhaki.piece.haki.HandCoat.finish(pixel, x, y, 64, 64, slim, 1.0F);
-                    Check.that(done >>> 24 == 0xFF, "the gloss keeps the alpha");
-                    Check.that(com.hexhaki.piece.haki.HandCoat.finish(0x00B08070, x, y, 64, 64, slim, 1.0F) >>> 24 == 0,
-                        "an empty sleeve pixel stays empty under the gloss");
-                    if (shine > 0.0F) {
-                        Check.that((done & 255) > (com.hexhaki.piece.haki.HandCoat.coat(pixel, 1.0F) & 255) + 40, "a gloss pixel is light");
-                    }
-                }
-            }
-            // per arm and sleeve: the knuckles' edge (the end's front row), its spot, the front streak, the outer side
-            Check.that(shiny >= 4 * 8 && shiny <= 4 * 14, "a handful of gloss pixels on each hand and sleeve (" + shiny + ", slim " + slim + ")");
-            int big = 0;
-            for (int y = 0; y < 128; y++) {
-                for (int x = 0; x < 128; x++) {
-                    if (com.hexhaki.piece.haki.HandCoat.shine(x, y, 128, 128, slim) > 0.0F) {
-                        big++;
-                    }
-                }
-            }
-            Check.that(big == shiny * 4, "a 128 skin's gloss is the same pixels, scaled");
-        }
-    }
-
     /**
-     * 6.7.3: the coat is a deeper black (no brown left from the skin under it) and reads as metal: steel reflections in bands along the
-     * arm, brighter toward the fist, never where the black has not set, never on an empty sleeve pixel, never past a share; the same
-     * pixels on a skin twice the size.
+     * The coat is pure black: a fully set pixel of any skin colour is black with its alpha kept, a pixel on its way is only ever
+     * darker than the skin, and nothing is laid over the black (no gloss, no reflection: finishing is the black alone).
      */
-    static void steel() {
-        int coated = com.hexhaki.piece.haki.HandCoat.coat(0xFFB08070, 1.0F);
-        int r = (coated >> 16) & 255;
-        int b = coated & 255;
-        Check.that(r <= 14 && b <= 14 && Math.abs(r - b) <= 6, "the full coat is a near-black with the skin's tint gone (" + Integer.toHexString(coated) + ")");
-        int light = com.hexhaki.piece.haki.HandCoat.coat(0xFFFFFFFF, 1.0F);
-        Check.that(((light >> 16) & 255) <= 16, "even a white sleeve turns black");
+    static void jet() {
+        for (int pixel : new int[] {0xFFB08070, 0xFFFFFFFF, 0xFF3A2418, 0xFF7090C0, 0x80FFFFFF}) {
+            Check.that(com.hexhaki.piece.haki.HandCoat.coat(pixel, 1.0F) == (pixel & 0xFF000000),
+                "a set coat is pure black over any skin (" + Integer.toHexString(pixel) + ")");
+            int half = com.hexhaki.piece.haki.HandCoat.coat(pixel, 0.5F);
+            for (int shift = 0; shift < 24; shift += 8) {
+                Check.that(((half >> shift) & 255) <= ((pixel >> shift) & 255), "the coat only ever darkens");
+            }
+        }
         for (boolean slim : new boolean[] {false, true}) {
-            int banded = 0;
-            int nearFist = 0;
-            int nearWrist = 0;
             for (int y = 0; y < 64; y++) {
                 for (int x = 0; x < 64; x++) {
-                    float sheen = com.hexhaki.piece.haki.HandCoat.sheen(x, y, 64, 64, slim);
-                    Check.that(sheen >= 0.0F && sheen <= 0.31F, "a reflection is a small share (" + x + ", " + y + ")");
-                    float amount = com.hexhaki.piece.haki.HandCoat.amount(x, y, 64, 64, slim);
-                    if (sheen > 0.0F) {
-                        banded++;
-                        Check.that(amount > 0.0F, "steel only on the coat (" + x + ", " + y + ")");
-                        if (com.hexhaki.piece.haki.HandCoat.shine(x, y, 64, 64, slim) == 0.0F) {
-                            int done = com.hexhaki.piece.haki.HandCoat.finish(0xFFB08070, x, y, 64, 64, slim, 1.0F);
-                            int black = com.hexhaki.piece.haki.HandCoat.coat(0xFFB08070, 1.0F);
-                            Check.that((done & 255) > (black & 255), "a band is lighter than the bare black (" + x + ", " + y + ")");
-                            int dr = (done >> 16) & 255;
-                            int dg = (done >> 8) & 255;
-                            int db = done & 255;
-                            Check.that(Math.max(dr, Math.max(dg, db)) - Math.min(dr, Math.min(dg, db)) <= 8, "the steel is grey, not tinted");
-                            Check.that(Math.max(dr, Math.max(dg, db)) < 0x70, "a reflection, not a gloss: it stays dark");
-                        }
-                        Check.that(com.hexhaki.piece.haki.HandCoat.finish(0x00B08070, x, y, 64, 64, slim, 1.0F) >>> 24 == 0,
-                            "an empty sleeve pixel stays empty under the steel");
+                    for (float amount : new float[] {0.0F, 0.45F, 0.8F, 1.0F}) {
+                        Check.that(com.hexhaki.piece.haki.HandCoat.finish(0xFFB08070, x, y, 64, 64, slim, amount)
+                            == com.hexhaki.piece.haki.HandCoat.coat(0xFFB08070, amount), "no mark laid over the black (" + x + ", " + y + ")");
                     }
-                    Check.that(com.hexhaki.piece.haki.HandCoat.sheen(x * 2, y * 2, 128, 128, slim) == sheen
-                        || com.hexhaki.piece.haki.HandCoat.amount(x, y, 64, 64, slim) == 0.0F, "a 128 skin's steel at the same place");
+                    Check.that(com.hexhaki.piece.haki.HandCoat.finish(0x00B08070, x, y, 64, 64, slim, 1.0F) >>> 24 == 0,
+                        "an empty sleeve pixel stays empty");
                 }
             }
-            for (int[] arm : new int[][] {{40, 16}, {32, 48}}) {
-                int front = arm[0] + 4 + 1;
-                float fist = com.hexhaki.piece.haki.HandCoat.sheen(front, arm[1] + 4 + 11, 64, 64, slim);
-                float wrist = com.hexhaki.piece.haki.HandCoat.sheen(front, arm[1] + 4 + 6, 64, 64, slim);
-                if (fist > 0.0F) {
-                    nearFist++;
-                }
-                if (fist > wrist) {
-                    nearWrist++;
-                }
-            }
-            Check.that(banded >= 4 * 12, "bands down every arm and sleeve (" + banded + ", slim " + slim + ")");
-            Check.that(nearFist == 2 && nearWrist == 2, "the front band brightest toward the fist (slim " + slim + ")");
         }
     }
 

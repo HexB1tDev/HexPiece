@@ -14,6 +14,7 @@ the runtime resources go into the jar:
 
     assets/hexhaki/player_animation/scrap_*.json         the eleven player clips, each head key left out (the player's head always
                                                          follows the look: no clip of a fruit keys it); no clip keys a leg
+    assets/hexhaki/player_animation/scrap_boots.json     Rocket Boots' flight pose, made here (BOOTS below): the pack has none
     assets/hexhaki/sounds/piece/jiki/*.ogg               the twelve sounds (sounds.json names them piece.jiki.*)
     assets/hexpiece/fx/jiki_flux/*.fx                    the eight Photon effects (client/jiki/ScrapPhoton plays them when Photon is
                                                          installed; the scrap meshes draw without it)
@@ -53,9 +54,32 @@ def headless(data):
     return json.dumps(clip, separators=(",", ":")).encode("utf-8")
 
 
+# Rocket Boots' flight pose (degrees; + pitch swings an arm back, + roll the right arm out, - roll the left; a negative bend folds the
+# elbow; the body's bend hunches the torso forward). The arms sweep back and a little out over the first six ticks, then the pose sways
+# gently on the boots' thrust from tick 6 to 30 and loops there for as long as the flight lasts. The torso's hunch stays under eight
+# degrees, so a skin's jacket drawn straight still covers it.
+BOOTS = (
+    (0, {"rightArm": (0, 0, 4, -4), "leftArm": (0, 0, -4, -4), "body": (0, 0, 0, 0)}),
+    (6, {"rightArm": (34, 0, 16, -12), "leftArm": (36, 0, -18, -14), "body": (0, 0, 0, 6)}),
+    (18, {"rightArm": (40, 3, 13, -16), "leftArm": (31, -3, -21, -11), "body": (0, -2, 2, 7)}),
+    (30, {"rightArm": (34, 0, 16, -12), "leftArm": (36, 0, -18, -14), "body": (0, 0, 0, 6)}),
+)
+
+
+def boots():
+    """The flight pose as a looping player clip: arms and torso only (pitch, yaw, roll, bend), never a leg or the head."""
+    moves = []
+    for tick, parts in BOOTS:
+        for part, (pitch, yaw, roll, bend) in parts.items():
+            moves.append({"tick": tick, "easing": "inoutsine", part: {"pitch": pitch, "yaw": yaw, "roll": roll, "bend": bend}})
+    clip = {"version": 3, "name": "scrap_boots", "author": "HexPiece", "emote": {"beginTick": 0, "endTick": 30, "stopTick": 32, "isLoop": True, "returnTick": 6, "degrees": True,
+                                    "easeBeforeKeyframe": True, "moves": moves}}
+    return json.dumps(clip, separators=(",", ":")).encode("utf-8")
+
+
 def assets():
     """{jar entry: bytes}."""
-    out = {}
+    out = {CLIPS + "scrap_boots.json": boots()}
     with zipfile.ZipFile(PACK) as z:
         for info in z.infolist():
             if info.is_dir() or not info.filename.startswith(OVERLAY):

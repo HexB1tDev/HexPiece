@@ -373,12 +373,21 @@ def inside_head(point, sk, pose, margin=0.6):
     return all(abs(sum(rel[i] * ax[i] for i in range(3))) < half for ax, half in axes)
 
 
+# bendy-lib bends a limb or the torso as a mitre: the bent half is pushed out along it by tan(bend / 2) times its depth, so a bend near 180
+# degrees stretches the part without end (Ground Death's folded knees, 6.7.6 to 6.7.9). No clip bends a part further than this.
+MOST_BEND = 135.0
+
+
 def lint(a, step=0.5):
     """Problems a viewer would see, over the whole animation: [(tick, what)]. Model units (1/16 block)."""
     problems = []
     tick = 0.0
     while tick <= a.length() + 1e-9:
         pose = a.pose(tick)
+        for part in ("body", "torso", "rightArm", "leftArm", "rightLeg", "leftLeg"):
+            bend = abs(pose.get(part, {}).get("bend", 0.0))
+            if bend > MOST_BEND:
+                problems.append((tick, f"{part} bent {bend:.0f} degrees: the game stretches it toward the 180 degree mitre"))
         sk = skeleton(pose)
         neck = dist(sk["torso_top"], sk["neck"])
         if neck > 2.2:

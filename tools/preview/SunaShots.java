@@ -111,7 +111,7 @@ public final class SunaShots {
             case "suburst" -> {
                 HieShots.body(sink, -eye[0], -eye[1], 8.0 - eye[2]);
                 f.z = -eye[2] + 8.0;
-                mesh.draw(Suna.BURST, t, 23, 8.5, key);
+                mesh.draw(Suna.BURST, t, 23, key == 2 ? 13 : key == 1 ? 10.5 : 8.5, key); // key: 0 no Haki, 1 Armament, 2 Ryou
             }
             case "supit" -> {
                 HieShots.body(sink, 4.0 - eye[0], -0.4 - eye[1], 12.0 - eye[2]);

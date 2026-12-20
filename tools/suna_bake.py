@@ -40,9 +40,21 @@ RUNTIME = ((CLIPS + "suna_", ".json"), ("assets/hexhaki/sounds/piece/suna/", ".o
 # The clips whose legs stay keyed: the body kneels (Ground Death) or braces low over the pit (Desert Girasole)
 LEGS = ("suna_ground_death", "suna_girasole")
 LEG_PARTS = ("leftLeg", "rightLeg")
+# The game bends a limb as a mitre (bendy-lib): the bent half is pushed out by tan(bend / 2) times its depth, so a bend near 180 degrees
+# stretches the limb without end. Ground Death's kneel folds the knees to 165 and 172: they are held at the deepest bend the game draws
+# cleanly, the thighs lowered to keep the shins off the floor.
+MOST_BEND = 130.0
+# Ground Death's hold (ticks 14 to 80) folded both knees flat under the body, which the game cannot draw: it is held as a one-knee kneel
+# instead, the right knee on the floor with its shin laid back along it, the left foot planted ahead, the body let down only as far as
+# puts the knee on the floor. Every other key of the clip is the pack's own.
+KNEEL = {("rightLeg", "pitch"): 8, ("rightLeg", "bend"): 92, ("leftLeg", "pitch"): -80, ("leftLeg", "bend"): 82, ("body", "y"): -0.254}
+KNEEL_TICKS = range(14, 81)
+# Sand Flight rises into its pose by tick 6 and holds it (swaying) to 26, then let the arms down by 36: in the game it loops on the held
+# pose (6 to 26) for as long as the flight lasts, and the server settles the body when it lands (server/SunaMoves.flight).
+FLIGHT_LOOP = (6, 26)
 
 
-def headless(data, legs):
+def headless(data, legs, kneel=False):
     """A player clip's bytes with every head key left out (and every leg key unless {@code legs}), a move keying nothing else dropped,
     its keys and their order kept."""
     clip = json.loads(data.decode("utf-8"))
@@ -51,9 +63,29 @@ def headless(data, legs):
     moves = []
     for move in emote.get("moves", []):
         move = {k: v for k, v in move.items() if k not in dropped}
+        for part, keys in move.items():
+            if not isinstance(keys, dict):
+                continue
+            if kneel and move.get("tick") in KNEEL_TICKS:
+                for key in keys:
+                    keys[key] = KNEEL.get((part, key), keys[key])
+            if isinstance(keys.get("bend"), (int, float)) and emote.get("degrees", False):
+                keys["bend"] = max(-MOST_BEND, min(MOST_BEND, keys["bend"]))
         if any(k not in ("tick", "easing", "turn") for k in move):
             moves.append(move)
     emote["moves"] = moves
+    return json.dumps(clip, separators=(",", ":")).encode("utf-8")
+
+
+def looped(data, start, end):
+    """A player clip's bytes made to loop from {@code end} back to {@code start}, its keys past {@code end} left out."""
+    clip = json.loads(data.decode("utf-8"))
+    emote = clip.get("emote", clip)
+    emote["moves"] = [m for m in emote["moves"] if m.get("tick", 0) <= end]
+    emote["isLoop"] = True
+    emote["returnTick"] = start
+    emote["endTick"] = end
+    emote["stopTick"] = end + 2
     return json.dumps(clip, separators=(",", ":")).encode("utf-8")
 
 
@@ -70,7 +102,9 @@ def assets():
             data = z.read(info)
             if name.startswith(CLIPS):
                 clip = name[len(CLIPS):-len(".json")]
-                data = headless(data, clip in LEGS)
+                data = headless(data, clip in LEGS, clip == "suna_ground_death")
+                if clip == "suna_flight":
+                    data = looped(data, *FLIGHT_LOOP)
             out[name] = data
     return out
 

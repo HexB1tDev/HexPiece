@@ -367,6 +367,9 @@ public final class HandMoves {
     static final double[][] SCRAP_FORM = {{0, 0, 0, 0, 0, 0, 0}, row(14, SCRAP_AIM)};
     static final double[][] SCRAP_FIRE = {row(0, SCRAP_AIM), {1, 0.17, 0.14, 0.12, -30, 17, -3}, {4, 0.16, 0.1, 0.03, -36, 17, 0},
         row(32, SCRAP_AIM), row(42, SCRAP_AIM), {52, 0, 0, 0, 0, 0, 0}};
+    /** Rocket Boots: the scrap fist drops a little and back as the arms sweep behind on the thrust, and holds there (a faint tremble). */
+    static final double[][] SCRAP_BOOTS = {{0, 0, 0, 0, 0, 0, 0}, {6, 0.03, -0.08, 0.08, 9, 0, -3}};
+
 
     /** A clip's track and how hard the hand trembles once it has got there (0 not at all). */
     record Move(double[][] track, double tremble) {
@@ -548,6 +551,7 @@ public final class HandMoves {
             case "scrap_launch" -> new Move(SCRAP_LAUNCH, 0);
             case "scrap_form" -> new Move(SCRAP_FORM, 0.5);
             case "scrap_fire" -> new Move(SCRAP_FIRE, 0);
+            case "scrap_boots" -> new Move(SCRAP_BOOTS, 0.2);
             case "scrap_rest" -> new Move(ZERO, 0);
             default -> null;
         };
