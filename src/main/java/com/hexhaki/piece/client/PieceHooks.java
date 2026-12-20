@@ -111,8 +111,6 @@ public final class PieceHooks {
         dev.kosmx.playerAnim.api.firstPerson.FirstPersonConfiguration config, String name) {
         if (name != null && (name.startsWith("style_") && !name.startsWith("style_swordsman") || name.startsWith("pika_")
             || name.startsWith("uo_") || name.startsWith("gura_") || name.startsWith("magu_") || name.startsWith("hie_")
-            // 6.7.6: the Suna fruit's moves show both arms in first person, the sand following the right forearm
-            || name.startsWith("suna_")
             // 3.2.7: Dawn Whip's own clip shows the whip's very arms in first person, as gear5_whip does (the owner: first person is fine)
             || name.equals("gear5_dawn_whip")
             // 3.4.4: Goof Ball's spin-up: the arms windmilling in first person before the ball (then client/gear/NikaWhipClient's fists)

@@ -186,7 +186,10 @@ public final class SunaTests {
             Check.that(moves.contains("\"" + clip + "\"") && CLIP_NAMES.contains("suna_" + clip), "the release's clip suna_" + clip + " is in the jar");
         }
         String hooks = Files.readString(SRC.resolve("client/PieceHooks.java"));
-        Check.that(hooks.split("name.startsWith\\(\"suna_\"\\)", -1).length == 3, "its clips on the fruit's layer, both arms shown in first person");
+        Check.that(hooks.split("name.startsWith\\(\"suna_\"\\)", -1).length == 2, "its clips on the fruit's layer (first person: the game's own hand)");
+        for (String clip : CLIP_NAMES) {
+            Check.that(com.hexhaki.piece.style.HandMoves.moves(clip), "the first-person hand moves with " + clip);
+        }
     }
 
     /** The eleven sounds: registered, defined in sounds.json with a subtitle each, and their files in the jar. */

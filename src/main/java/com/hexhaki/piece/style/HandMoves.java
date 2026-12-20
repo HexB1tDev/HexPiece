@@ -315,6 +315,32 @@ public final class HandMoves {
         {10, 0.08, 0, 0.04, -4, -10, -8}, {14, -0.1, 0.04, 0.02, 0, 18, 14}, {16, -0.16, 0.06, 0.02, 0, 24, 18},
         {21, 0.02, -0.08, 0.04, -6, 0, 0}, {25, 0.02, -0.06, 0.04, -4, 0, 0}, {30, 0, 0, 0, 0, 0, 0}};
 
+    /**
+     * 6.7.9, the Suna Suna no Mi's moves seen from the eye (their sand drawn on this hand: client/suna/SunaFx.handPass): the sand
+     * gathered on the raised hand; Desert Spada's cut slashed down and ahead on the strike (4; La Spada's higher and harder, 5); Barjan's
+     * hand swung out right and swept across left with the crescent (6 to 10); Sables' palm held up under its little vortex, thrown out low
+     * along the ground with the storm (6) or driven out behind the sphere (7); Girasole's hand pointed at the spot, then turned palm down
+     * and twisted as the pit spins open (10); Ground Death's hand raised and slammed onto the floor (13), pressed there through the drying
+     * and the sand, pressed again with the collapse (77). The rest ease the hand home.
+     */
+    static final double[][] SUNA_GATHER = {{0, 0, 0, 0, 0, 0, 0}, {4, -0.04, 0.16, -0.12, 28, 6, 0}};
+    static final double[][] SUNA_SPADA = {{0, -0.04, 0.16, -0.12, 28, 6, 0}, {2, -0.02, 0.26, -0.06, 44, 4, 0},
+        {4, -0.16, -0.08, -0.34, -18, 14, -8}, {7, -0.15, -0.07, -0.32, -16, 13, -8}, {15, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SUNA_LA_SPADA = {{0, -0.04, 0.16, -0.12, 28, 6, 0}, {3, -0.02, 0.3, -0.04, 50, 4, 0},
+        {5, -0.2, -0.1, -0.38, -22, 18, -12}, {9, -0.19, -0.09, -0.36, -20, 17, -12}, {20, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SUNA_BARJAN = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.3, 0.06, 0.02, 0, -40, -8}, {6, 0.32, 0.07, 0.03, 0, -44, -8},
+        {10, -0.42, 0.02, -0.2, 0, 44, 14}, {14, -0.44, 0.0, -0.2, 0, 48, 14}, {23, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SUNA_SABLES = {{0, 0, 0, 0, 0, 0, 0}, {5, -0.12, 0.08, -0.06, 20, 8, -4}};
+    static final double[][] SUNA_THROW = {{0, -0.12, 0.08, -0.06, 20, 8, -4}, {3, -0.04, 0.12, 0.06, 26, -4, -8},
+        {6, -0.16, 0.0, -0.36, -4, 12, 0}, {10, -0.15, 0.0, -0.34, -3, 11, 0}, {16, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SUNA_PESADO = {{0, -0.12, 0.08, -0.06, 20, 8, -4}, {4, -0.02, 0.12, 0.04, 24, 0, -6},
+        {7, -0.2, 0.1, -0.42, 8, 14, 0}, {11, -0.18, 0.09, -0.4, 7, 12, 0}, {21, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SUNA_GIRASOLE = {{0, 0, 0, 0, 0, 0, 0}, {3, -0.16, 0.06, -0.3, 4, 12, 0}, {10, -0.16, 0.04, -0.32, -18, 12, -24},
+        {16, -0.16, 0.04, -0.32, -18, 12, -30}, {34, -0.15, 0.05, -0.31, -16, 12, -34}, {44, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SUNA_DEATH = {{0, 0, 0, 0, 0, 0, 0}, {6, 0.0, 0.2, -0.06, 34, 4, 0}, {11, 0.0, 0.24, -0.04, 40, 4, 0},
+        {13, -0.16, -0.1, -0.32, -36, 12, 0}, {17, -0.16, -0.09, -0.31, -34, 12, 0}, {72, -0.16, -0.09, -0.31, -34, 12, 0},
+        {77, -0.16, -0.14, -0.33, -42, 12, 0}, {82, -0.16, -0.09, -0.31, -34, 12, 0}, {98, 0, 0, 0, 0, 0, 0}};
+
     /** A clip's track and how hard the hand trembles once it has got there (0 not at all). */
     record Move(double[][] track, double tremble) {
     }
@@ -475,6 +501,17 @@ public final class HandMoves {
             case "lucci_tekkai" -> new Move(LUCCI_TEKKAI, 0.2);
             case "lucci_kamie" -> new Move(LUCCI_KAMIE, 0);
             case "lucci_cross_cut" -> new Move(LUCCI_CROSS, 0);
+            // 6.7.9: the Suna Suna no Mi's (their tracks above)
+            case "suna_gather" -> new Move(SUNA_GATHER, 0.5);
+            case "suna_spada" -> new Move(SUNA_SPADA, 0);
+            case "suna_la_spada" -> new Move(SUNA_LA_SPADA, 0);
+            case "suna_barjan" -> new Move(SUNA_BARJAN, 0);
+            case "suna_sables" -> new Move(SUNA_SABLES, 0.8);
+            case "suna_throw" -> new Move(SUNA_THROW, 0);
+            case "suna_pesado" -> new Move(SUNA_PESADO, 0);
+            case "suna_girasole" -> new Move(SUNA_GIRASOLE, 0);
+            case "suna_ground_death" -> new Move(SUNA_DEATH, 0);
+            case "suna_recover", "suna_reform", "suna_flight" -> new Move(ZERO, 0);
             default -> null;
         };
     }

@@ -14,6 +14,7 @@ import com.hexhaki.fruit.*;
 import com.hexhaki.piece.boss.BossGuard;
 import com.hexhaki.piece.network.*;
 import com.hexhaki.piece.suna.Suna;
+import com.hexhaki.piece.suna.SandFloor;
 import java.util.*;
 import net.minecraft.server.level.*;
 import net.minecraft.world.damagesource.DamageSource;
@@ -62,6 +63,18 @@ public final class SunaMoves {
         return s.wet>now(p);
     }
     static double distance(Vec3 a,Vec3 b){return hypot(a.f_82479_-b.f_82479_,a.f_82481_-b.f_82481_);}
+    /**
+     * The ground under {@code at}: the moves that run along the floor start on it even when cast in mid-air (up to 24 blocks above it);
+     * with no ground that near, where {@code at} is.
+     */
+    static Vec3 footing(ServerLevel l,Vec3 at){
+        double y=SandFloor.at(l,at.f_82479_,at.f_82480_+.25,at.f_82481_,2,24);
+        return Double.isNaN(y)?at:new Vec3(at.f_82479_,y,at.f_82481_);
+    }
+    /** A line along the floor for a move that travels on it (a cut, the vortex): it climbs steps of up to 3 blocks, drops of up to 12. */
+    static SandFloor.Path path(ServerLevel l,Vec3 from,Vec3 way){
+        return new SandFloor.Path(SandFloor.cells(l),from.f_82479_,from.f_82480_,from.f_82481_,way.f_82479_,way.f_82481_,3,12);
+    }
     static boolean marked(ServerLevel l,Vec3 at){
         for(Field f:fields)if(f.level==l&&l.m_46467_()<f.expires&&distance(at,f.at)<=35&&abs(at.f_82480_-f.at.f_82480_)<=8)return true;
         return false;
@@ -193,8 +206,11 @@ public final class SunaMoves {
         if(i==0||i==2)send(p,i==0?WIND:PALM,(strong?2:1),p.m_20182_(),MaguMoves.flat(p),strong?2:1,delay+7);
         if(i==1)send(p,WRAP,0,p.m_20182_(),MaguMoves.flat(p),1,16);
         if(i==3){
-            Vec3 delta=aim.m_82546_(p.m_20182_());
-            send(p,CRACK,++sequence,p.m_20182_(),delta,hypot(delta.f_82479_,delta.f_82481_),18);
+            // The crack runs from the ground under the caster to the pit, along the floor; its sound starts where it starts.
+            Vec3 from=footing(l,p.m_20182_());
+            Vec3 delta=aim.m_82546_(from);
+            send(p,CRACK,++sequence,from,delta,hypot(delta.f_82479_,delta.f_82481_),18);
+            sound(p,from,"secco",.85f);
         }
         Cast c=new Cast(p,l,i,strong,aim,time+delay);active.add(c);
         if(i==4)send(p,DEATH,c.id,c.origin,c.dir,35,102);
@@ -202,6 +218,7 @@ public final class SunaMoves {
     static final class Cast {
         final ServerPlayer p;final ServerLevel l; final int key,id;final boolean heavy;final long start;
         Vec3 origin,dir,point;double boost;int a,b,collapse;boolean launched;
+        SandFloor.Path route;final SandFloor.Path[] blades=new SandFloor.Path[FAN_ANGLES.length];
         final Set<Integer> struck=new HashSet<>();
         final Map<LivingEntity,Integer> grabbed=new HashMap<>();
         Cast(ServerPlayer p,ServerLevel l,int key,boolean heavy,Vec3 target,long start){
@@ -224,13 +241,15 @@ public final class SunaMoves {
             if(!launched){
                 launched=true;
                 if(key!=4)dir=MaguMoves.flat(p);
-                if(key<4)sound(p,origin,switch(key){case 0->"spada";case 1->"barjan";case 2->heavy?"barjan":"sables";default->"girasole";},heavy?1.32f:1f);
+                // A sound louder than 1 is sent 16 blocks a unit of volume away: the pit's reaches its caster up to 35 blocks off.
+                if(key<4)sound(p,origin,switch(key){case 0->"spada";case 1->"barjan";case 2->heavy?"barjan":"sables";default->"girasole";},
+                    key==3?2.2f:heavy?1.32f:1f);
                 if(key==0||key==2)fx(CANCEL,origin,dir,0,0);
-                if(key==0||key==1)origin=p.m_20182_();
+                if(key==0||key==1)origin=footing(l,p.m_20182_());
                 if(key==2){
                     origin=PikaMoves.fingertip(p);
                     dir=heavy?p.m_20154_().m_82490_(1.28):dir.m_82490_(.395);
-                    if(!heavy)origin=new Vec3(origin.f_82479_,p.m_20186_(),origin.f_82481_);
+                    if(!heavy){origin=footing(l,new Vec3(origin.f_82479_,p.m_20186_(),origin.f_82481_));route=path(l,origin,dir);}
                     point=origin;
                     fx(heavy?ORB:STORM,origin,dir,heavy?1.13:1,heavy?34:88);
                 }
@@ -245,18 +264,27 @@ public final class SunaMoves {
             return switch(key){case 0->spada(t);case 1->barjan(t);case 2->heavy?orb(t):storm(t);case 3->pit(t);default->death(t);};
         }
         boolean spada(int t){
-            for(double angle:heavy?FAN_ANGLES:new double[]{0}){
+            double[] angles=heavy?FAN_ANGLES:new double[]{0};
+            for(int k=0;k<angles.length;k++){
+                double angle=angles[k];
                 Vec3 d=new Vec3(dir.f_82479_*cos(angle)-dir.f_82481_*sin(angle),0,dir.f_82481_*cos(angle)+dir.f_82479_*sin(angle));
                 if(t==0){fx(heavy?FAN:CUT,origin,d,1,24);fx(TRACK,origin,d,30,75);}
-                Vec3 c=origin.m_82549_(d.m_82490_(blade(t)));
+                // The cut runs along the floor: up steps, down slopes, over water; it ends where the floor cannot be followed.
+                if(blades[k]==null)blades[k]=path(l,origin,d);
+                SandFloor.Path floor=blades[k];
+                double reach=min(blade(t),floor.end(blade(t)));
+                Vec3 c=origin.m_82549_(d.m_82490_(reach));c=new Vec3(c.f_82479_,floor.height(reach),c.f_82481_);
                 for(LivingEntity e:PikaMoves.foes(p,c,7.8)){
                     Vec3 diff=e.m_20182_().m_82546_(origin);
                     double along=diff.m_82526_(d),side=diff.f_82479_*d.f_82481_-diff.f_82481_*d.f_82479_;
-                    if(along>=max(0,blade(t)-1.9)&&along<=blade(t)+.5&&along<=30&&abs(side)<(heavy?1.24:.9)+e.m_20205_()*.5
-                      &&diff.f_82480_>=-2.5&&diff.f_82480_<=6&&struck.add(e.m_19879_()))hit(e,heavy?15:11,1);
+                    double rise=e.m_20186_()-floor.height(max(0,min(along,reach)));
+                    if(along>=max(0,blade(t)-1.9)&&along<=reach+.5&&along<=30&&abs(side)<(heavy?1.24:.9)+e.m_20205_()*.5
+                      &&rise>=-2.5&&rise<=6&&struck.add(e.m_19879_()))hit(e,heavy?15:11,1);
                 }
-                if(t>0&&SunaTerrain.edits(l))for(int j=0;j<3;j++)
-                    SunaTerrain.of(l).surface(l,c.m_82549_(d.m_82490_(-.5*j)),0,0,1,start+75);
+                if(t>0&&reach>=blade(t)&&SunaTerrain.edits(l))for(int j=0;j<3;j++){
+                    double back=max(0,reach-.5*j);
+                    SunaTerrain.of(l).surface(l,new Vec3(origin.f_82479_+d.f_82479_*back,floor.height(back),origin.f_82481_+d.f_82481_*back),0,0,1,start+75);
+                }
             }return t<20;
         }
         boolean barjan(int t){
@@ -273,7 +301,7 @@ public final class SunaMoves {
             boolean end=wall.m_6662_()==HitResult.Type.BLOCK;
             point=end?wall.m_82450_():to;
             if(!end&&t<31&&PikaMoves.foes(p,point,1.35).isEmpty())return true;
-            sound(p,point,"pesado",1.55f);fx(STOP,point,dir,0,0);fx(BURST,point,dir,8.5,23);
+            sound(p,point,"pesado",2.5f); // heard as far as the sphere flies (16 blocks a unit of volume)fx(STOP,point,dir,0,0);fx(BURST,point,dir,8.5,23);
             ConquerorAura.exploded(p,l,point,8.5); // the Conqueror's lightning thrown out of the burst
             for(LivingEntity e:PikaMoves.foes(p,point,8.5)){
                 Vec3 r=e.m_20182_().m_82546_(point);
@@ -283,6 +311,7 @@ public final class SunaMoves {
         }
         boolean storm(int t){
             point=origin.m_82549_(dir.m_82490_(t));
+            if(route!=null)point=new Vec3(point.f_82479_,route.height(t*dir.m_82553_()),point.f_82481_); // the vortex rides the floor
             double r=stormRadius(t);
             if(t%12==6)ConquerorAura.mixed(p,point.m_82520_(0,r*1.2,0),r*1.1,4,-r*1.2); // the Conqueror's lightning round the vortex
             for(LivingEntity e:PikaMoves.foes(p,point.m_82520_(0,r*.91,0),r*1.93+1)){
