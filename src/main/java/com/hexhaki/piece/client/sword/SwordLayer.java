@@ -222,9 +222,17 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
         // its ropes (or lets it down into them) it is drawn on its own line on the back, lifted by the pull; over the two ticks it swings
         // free it glides from there into the hand (or back), as tools/sword_anims.py solves and checks it (BladePaths.backLift/backGlide)
         String name = SwordAnims.name(anim, katana);
-        float lift = backLift(name, ticks);
+        // 6.8.5: the naginata hangs on its own line (BackCarry.NAGINATA_*) and comes off it its own way (its "_naginata" clips on
+        // Yoru's timings): the hand holds it where it hangs, then it glides into the hand, by its own windows (sword/SupremePaths)
+        boolean pole = katana.category() == Katana.Category.NAGINATA;
+        float[] glides = name == null ? null : pole ? com.hexhaki.piece.sword.SupremePaths.backGlide(name) : BladePaths.backGlide(name);
+        float lift = pole ? backLift(name == null ? null : com.hexhaki.piece.sword.SupremePaths.backLift(name), ticks) : backLift(name, ticks);
         boolean lifting = !Float.isNaN(lift);
-        float[] glide = lifting ? null : backGlide(name, ticks);
+        float[] glide = lifting ? null : backGlide(glides, ticks);
+        if (pole && glides != null) {
+            // in the hand from the glide's end (off the back) or until its start (onto it), whatever the server's own draw tick
+            drawn = glides[1] > glides[0] ? ticks >= glides[1] : ticks <= glides[1];
+        }
         if (katana == Katana.NAPOLEON) {
             // 5.3.2: Napoleon is never worn on the back: while he is the blade he is in the hand (his hat is on the head)
             drawn = true;
@@ -235,15 +243,20 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
             pose.m_85836_();
             // the upper body's own bend and turn carry it (unlike the saya at the hips)
             model.f_102810_.m_104299_(pose);
-            if (katana.category() != Katana.Category.MACE) {
-                KatanaRenderer.ropes(pose, buffers, light); // 3.9.5 (the owner: "the Mace does not require rope around the body")
+            if (katana.category() != Katana.Category.MACE && !pole) {
+                // 3.9.5: the Kanabo needs no rope round the body; 6.8.5: nor the naginata
+                KatanaRenderer.ropes(pose, buffers, light);
             }
             if (lifting || !drawn && glide == null) {
-                pose.m_252880_((float) BackCarry.GUARD[0] * PX, (float) BackCarry.GUARD[1] * PX, (float) BackCarry.GUARD[2] * PX);
-                pose.m_252781_(Axis.f_252403_.m_252977_((float) -BackCarry.TILT));
-                pose.m_252781_(Axis.f_252529_.m_252977_((float) -BackCarry.LEAN));
+                double[] at = pole ? BackCarry.NAGINATA_GUARD : BackCarry.GUARD;
+                pose.m_252880_((float) at[0] * PX, (float) at[1] * PX, (float) at[2] * PX);
+                pose.m_252781_(Axis.f_252403_.m_252977_((float) -(pole ? BackCarry.NAGINATA_TILT : BackCarry.TILT)));
+                pose.m_252781_(Axis.f_252529_.m_252977_((float) -(pole ? BackCarry.NAGINATA_LEAN : BackCarry.LEAN)));
                 if (lifting) {
                     pose.m_252880_(0.0F, -lift * KatanaRenderer.px(katana), 0.0F);
+                }
+                if (pole) {
+                    pose.m_252880_(0.0F, (float) -BackCarry.NAGINATA_AT * KatanaRenderer.px(katana), 0.0F);
                 }
                 KatanaRenderer.draw(pose, buffers, katana, true, false, light, 0.0F, coat);
             }
@@ -292,7 +305,11 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
 
     /** 2.3.2: while Yoru is lifted out of (or let down into) its ropes, how far up its line it is (model px); NaN otherwise. */
     static float backLift(String animation, float ticks) {
-        float[] pairs = animation == null ? null : BladePaths.backLift(animation);
+        return backLift(animation == null ? null : BladePaths.backLift(animation), ticks);
+    }
+
+    /** 6.8.5: {@link #backLift(String, float)} from the (tick, px) pairs themselves (the naginata's: sword/SupremePaths). */
+    static float backLift(float[] pairs, float ticks) {
         if (pairs == null || ticks < pairs[0] || ticks > pairs[pairs.length - 2]) {
             return Float.NaN;
         }
@@ -311,7 +328,11 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
      * null outside the glide.
      */
     static float[] backGlide(String animation, float ticks) {
-        float[] g = animation == null ? null : BladePaths.backGlide(animation);
+        return backGlide(animation == null ? null : BladePaths.backGlide(animation), ticks);
+    }
+
+    /** 6.8.5: {@link #backGlide(String, float)} from the glide's own samples {@code g} (the naginata's: sword/SupremePaths). */
+    static float[] backGlide(float[] g, float ticks) {
         if (g == null) {
             return null;
         }

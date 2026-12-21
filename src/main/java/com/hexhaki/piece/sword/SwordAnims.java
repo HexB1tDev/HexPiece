@@ -103,6 +103,9 @@ public final class SwordAnims {
         if (own2.isEmpty() && katana.category() == Katana.Category.MACE) {
             return own(base, "_mace"); // 3.8.7: the Mace's heavy cuts, its guard on the shoulder
         }
+        if (own2.isEmpty() && katana.category() == Katana.Category.NAGINATA) {
+            return own(base, "_naginata"); // 6.8.5: the naginata's own cuts, guard and right click (tools/supreme_blades.py)
+        }
         return base + own2;
     }
 
@@ -146,6 +149,9 @@ public final class SwordAnims {
     public static String idle(Katana katana) {
         if (katana != null && katana.category() == Katana.Category.MACE) {
             return own("sword_idle", "_mace"); // 3.8.7 (the owner: "when idle the player rests it on it's right shoulder")
+        }
+        if (katana != null && katana.category() == Katana.Category.NAGINATA) {
+            return own("sword_idle", "_naginata"); // 6.8.5: the naginata stood beside its wielder
         }
         return "sword_idle";
     }

@@ -138,7 +138,7 @@ public final class SlashRenderer {
         Vec3 foot = point(slash, Math.min(along, slash.range())).m_82520_(0.0, SwordRules.slashCentre(slash.height()) - slash.height() / 2.0, 0.0);
         double grown = along / Math.max(0.5, slash.height() * SwordRules.SLASH_BACK);
         return SlashMesh.Frame.of(new double[] {foot.f_82479_ - cam.f_82479_, foot.f_82480_ - cam.f_82480_, foot.f_82481_ - cam.f_82481_},
-            slash.dx(), slash.dz(), slash.height(), grown);
+            slash.dx(), slash.dz(), slash.height(), grown, slash.wide());
     }
 
     /**

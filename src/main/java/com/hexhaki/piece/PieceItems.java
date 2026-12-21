@@ -157,7 +157,7 @@ public final class PieceItems {
         .m_257501_((parameters, output) -> {
             for (int grade = 0; grade < 4; grade++) {
                 for (Katana katana : Katana.values()) {
-                    if (katana.grade().rarity() == grade && !katana.legend()) {
+                    if (katana.grade().rarity() == grade && !katana.rare()) {
                         output.m_246342_(stack(katana));
                     }
                 }
@@ -165,6 +165,8 @@ public final class PieceItems {
             // 2.2.7: the legendary blades last, Yoru at the very end
             output.m_246342_(stack(Katana.GRYPHON));
             output.m_246342_(stack(Katana.YORU));
+            output.m_246342_(stack(Katana.MURAKUMOGIRI)); // 6.8.5: the Supreme Blades
+            output.m_246342_(stack(Katana.YAKUZA_KASEN));
             output.m_246342_(stack(Katana.IRON_MACE)); // 3.8.7
             for (com.hexhaki.piece.gun.Gun gun : com.hexhaki.piece.gun.Gun.values()) {
                 output.m_246342_(new ItemStack(GUNS.get(gun).get(), 1)); // 3.8.8

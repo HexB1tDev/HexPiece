@@ -794,5 +794,8 @@
   "item.hexhaki.sl_lunar_surgeon_feet": "Lunar Surgeon Footwear",
   "item.hexhaki.sl_storm_empress_chest": "Storm Empress Top",
   "item.hexhaki.sl_storm_empress_legs": "Storm Empress Legwear",
-  "item.hexhaki.sl_storm_empress_feet": "Storm Empress Footwear"
+  "item.hexhaki.sl_storm_empress_feet": "Storm Empress Footwear",
+  "subtitles.hexhaki.piece.sword.cane_click": "Cane clicks",
+  "subtitles.hexhaki.piece.sword.cane_draw": "Blade slides out of a cane",
+  "subtitles.hexhaki.piece.sword.cane_sheathe": "Blade slides into a cane"
 }

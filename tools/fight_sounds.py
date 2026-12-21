@@ -80,6 +80,10 @@ EVENTS = {
     "piece.sword.clash": (clips("blade", "clash", 3), 32, None),
     "piece.sword.slash": (clips("fight", "air_blade", 2), 32, None),
     "piece.sword.cut": (clips("blade", "cut", 3), 16, "Blade cuts"),
+    # 6.8.5: Yakuza Kasen's cane: its hidden seam clicking open and shut, the blade gliding out of the wood and back into it
+    "piece.sword.cane_click": (clips("blade", "cane_click", 2), 12, "Cane clicks"),
+    "piece.sword.cane_draw": (clips("blade", "cane_draw", 1), 16, "Blade slides out of a cane"),
+    "piece.sword.cane_sheathe": (clips("blade", "cane_sheathe", 2), 12, "Blade slides into a cane"),
     # 6.1.7: the Gura Gura no Mi (gura/GuraSounds): the air shattering, the ground quaking, deep and reverberant
     "piece.gura.boom": (clips("quake", "boom", 2), 80, None),
     "piece.gura.crack": (clips("quake", "crack", 2), 48, None),

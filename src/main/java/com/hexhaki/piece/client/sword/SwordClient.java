@@ -177,6 +177,7 @@ public final class SwordClient {
             name = SwordAnims.idle(katana(id));
         }
         name = napoleon(name, katana(id));
+        name = naginata(name, katana(id));
         if (playing != null && playing.layer() == layer && playing.anim() == anim && (anim == SwordAnims.NONE || playing.start() == start)
             && java.util.Objects.equals(playing.name(), name)) {
             return;
@@ -220,6 +221,18 @@ public final class SwordClient {
             return name;
         }
         String own = SwordAnims.napoleon(name);
+        return PlayerAnimationRegistry.getAnimation(HexHaki.id(own)) != null ? own : name;
+    }
+
+    /**
+     * 6.8.5: the naginata's own copy of one of Yoru's clips that take it off the back or put it back ("_yoru" to "_naginata",
+     * tools/supreme_blades.py: the same moves, the grip held where the naginata hangs on the back); the server's timings stay Yoru's.
+     */
+    static String naginata(String name, com.hexhaki.piece.sword.Katana katana) {
+        if (name == null || katana == null || katana.category() != com.hexhaki.piece.sword.Katana.Category.NAGINATA || !name.endsWith("_yoru")) {
+            return name;
+        }
+        String own = name.substring(0, name.length() - "_yoru".length()) + "_naginata";
         return PlayerAnimationRegistry.getAnimation(HexHaki.id(own)) != null ? own : name;
     }
 

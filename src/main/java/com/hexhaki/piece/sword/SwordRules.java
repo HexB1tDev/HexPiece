@@ -65,6 +65,16 @@ public final class SwordRules {
      * (it was 3); while it cools, the charged cut is steel alone (its own cooldown).
      */
     public static final int SLASH_COOLDOWN = 600;
+    /**
+     * 6.8.5: the naginata's flying slash, sent off from its Haki slam (server/SwordServer.naginataSlash): Yoru's upright wave much
+     * shorter in range and height, and {@link #NAGINATA_SLASH_WIDE} times as wide (the wall it hits with, the channel it cuts and the
+     * wave drawn alike). It never cuts anyone in half.
+     */
+    public static final double NAGINATA_SLASH_HEIGHT_MIN = 3.0;
+    public static final double NAGINATA_SLASH_HEIGHT_MAX = 14.0;
+    public static final double NAGINATA_SLASH_RANGE_MIN = 8.0;
+    public static final double NAGINATA_SLASH_RANGE_MAX = 36.0;
+    public static final double NAGINATA_SLASH_WIDE = 3.0;
     /** A captain's slash stays the size it was (a pirate captain is not to carve the world). */
     public static final double NPC_SLASH_HEIGHT_MAX = 6.0;
     public static final double NPC_SLASH_RANGE_MAX = 36.0;

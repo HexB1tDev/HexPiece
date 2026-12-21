@@ -1,4 +1,9 @@
 HexPiece's own sound effects, created for HexPiece by HexB1tDev (tools/fight_sounds.py writes their events).
+cane_click1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+cane_click2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+cane_draw1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+cane_sheathe1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+cane_sheathe2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
 clash1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
 clash2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
 clash3.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev

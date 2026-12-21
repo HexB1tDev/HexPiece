@@ -31,6 +31,7 @@ import com.hexhaki.piece.sword.BladePaths;
 import com.hexhaki.piece.sword.Katana;
 import net.minecraft.server.level.ServerLevel;
 import com.hexhaki.piece.sword.KatanaItem;
+import com.hexhaki.piece.sword.SupremePaths;
 import com.hexhaki.piece.sword.SwordAnims;
 import com.hexhaki.piece.sword.SwordCombo;
 import com.hexhaki.piece.sword.SwordMove;
@@ -527,6 +528,19 @@ public final class SwordServer {
 
     static boolean mace(State state) {
         return state != null && state.katana != null && state.katana.category() == Katana.Category.MACE;
+    }
+
+    /** 6.8.5: whether {@code state}'s blade is the naginata (Murakumogiri). */
+    static boolean naginata(State state) {
+        return state != null && state.katana != null && state.katana.category() == Katana.Category.NAGINATA;
+    }
+
+    /**
+     * 6.8.5: whether the right click brings the weapon down on the ground ahead ({@link #maceSlam}): a Kanabo's, and the naginata's
+     * (the Kanabo's slam with no Thunder Bagua; with Armament Haki its own short, wide flying slash besides: {@link #naginataSlash}).
+     */
+    static boolean slams(State state) {
+        return mace(state) || naginata(state);
     }
 
     /**
@@ -1161,7 +1175,7 @@ public final class SwordServer {
         }
         StyleCombat.carry(player, Motion.lunge(1, 0.45), tick);
         double charge = state.releaseCharge;
-        if (mace(state)) {
+        if (slams(state)) {
             maceSlam(player, state, tick);
             return;
         }
@@ -1631,7 +1645,9 @@ public final class SwordServer {
         Vec3 look = StyleCombat.facing(player);
         Vec3 flat = new Vec3(look.f_82479_, 0.0, look.f_82481_);
         flat = flat.m_82553_() < 1.0E-6 ? new Vec3(0.0, 0.0, 1.0) : flat.m_82541_();
-        Vec3 ahead = player.m_20182_().m_82549_(flat.m_82490_(2.3)).m_82520_(0.0, 0.6, 0.0);
+        // 6.8.5: the naginata's head meets the ground where its own clip brings it down, further out than a club's
+        boolean naginata = naginata(state);
+        Vec3 ahead = player.m_20182_().m_82549_(flat.m_82490_(naginata ? SupremePaths.SLAM_AHEAD : 2.3)).m_82520_(0.0, 0.6, 0.0);
         Vec3 ground = IronFist.ground(level, ahead, 1.5, 4.0);
         // after 4.8.2: without Haki a smaller one (was 1.7 + 1.9 x charge)
         double radius = haki ? (1.7 + 1.9 * charge) * 1.5 : 1.15 + 1.25 * charge;
@@ -1662,6 +1678,30 @@ public final class SwordServer {
         Impact.quake(level, ground, 10.0 + 8.0 * charge, 0.4F + 0.3F * (float) charge, 6);
         ConquerorAura.exploded(player, level, ground, radius);
         IronFist.sound(player, ground, com.hexhaki.piece.ironfist.IronSounds.BOOM, 1.1F + 0.5F * (float) charge, 1.05F - 0.2F * (float) charge);
+        if (naginata && haki) {
+            naginataSlash(player, state, ground, flat, charge);
+        }
+    }
+
+    /**
+     * 6.8.5: the naginata's flying slash, sent off from where its Haki slam struck: Yoru's upright wave, a fraction of its range and
+     * height and three times as wide. It cuts a channel through the blocks in its way (the terrain setting obeyed) but never cuts
+     * anyone in half.
+     */
+    static void naginataSlash(ServerPlayer player, State state, Vec3 ground, Vec3 flat, double charge) {
+        double grow = charge * charge;
+        double height = SwordRules.lerp(SwordRules.NAGINATA_SLASH_HEIGHT_MIN, SwordRules.NAGINATA_SLASH_HEIGHT_MAX, grow);
+        double range = SwordRules.lerp(SwordRules.NAGINATA_SLASH_RANGE_MIN, SwordRules.NAGINATA_SLASH_RANGE_MAX, grow);
+        double speed = SwordRules.lerp(SwordRules.SLASH_SPEED, SwordRules.SLASH_SPEED_MAX, charge);
+        double damage = SwordRules.lerp(PieceConfig.get(PieceConfig.SLASH_DAMAGE_MIN, SwordRules.SLASH_DAMAGE_MIN),
+            PieceConfig.get(PieceConfig.SLASH_DAMAGE_MAX, SwordRules.SLASH_DAMAGE_MAX), charge)
+            * edge(state) * PieceRules.masteryDamage(mastery(player)) * BladeServer.sharpen(player, state.katana);
+        // its plane stands on the ground where the head struck (a slash's start is an eye's height up: HakiSlashes)
+        Vec3 from = ground.m_82520_(0.0, player.m_20192_(), 0.0);
+        HakiSlashes.launch(player, from, flat, height, range, speed, (float) damage, state.releaseColor, false,
+            PieceConfig.get(PieceConfig.TERRAIN, true), StyleCombat.style(player), other -> FruitUtil.foe(player, other),
+            SwordRules.NAGINATA_SLASH_WIDE);
+        PieceSounds.play(player, SwordSounds.of(SwordSounds.SLASH, state.katana), (float) (0.8 + 0.5 * charge), SwordSounds.pitch(state.katana));
     }
 
     /** One cut lands on {@code target}: hurt, thrown through the original's impact, stunned, seen (a glint and sparks where it hit). */

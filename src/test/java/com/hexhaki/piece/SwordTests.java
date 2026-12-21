@@ -374,8 +374,66 @@ public final class SwordTests {
             "WiFi Haki's clip keys neither the head nor the legs");
     }
 
+    /**
+     * 6.8.5: the Supreme Blades (input/supreme_blades): as rare as Yoru (never a patrol's, the legendary gold line, the top grade), after
+     * every older blade; Murakumogiri a naginata worn on the back with no rope, its own clips, the Kanabo's slam as its right click and
+     * a short, wide Haki slash that never cuts anyone in half; Yakuza Kasen a katana in everything, its cane its saya at the hip. Yoru
+     * stays uncontested.
+     */
+    static void supreme() {
+        Katana pole = Katana.MURAKUMOGIRI;
+        Katana cane = Katana.YAKUZA_KASEN;
+        Check.that(pole.ordinal() == 29 && cane.ordinal() == 30, "the Supreme Blades after every older blade (sent by ordinal)");
+        Check.that(pole.supreme() && cane.supreme() && pole.rare() && cane.rare() && !Katana.SUNFIRE.rare() && Katana.YORU.rare(),
+            "both as rare as Yoru");
+        Check.that(pole.grade() == com.hexhaki.piece.sword.Grade.SAIJO_O_WAZAMONO && cane.grade() == com.hexhaki.piece.sword.Grade.SAIJO_O_WAZAMONO,
+            "both of the top grade");
+        Check.that(pole.category() == Katana.Category.NAGINATA && pole.carry() == Katana.Carry.BACK && pole.legend() && pole.blackens()
+            && pole.size() == 1.0F && pole.tip() == 40.0F && pole.heel() > 20.0F, "Murakumogiri: a naginata on the back, its head coated");
+        Check.that(cane.category() == Katana.Category.KATANA && cane.carry() == Katana.Carry.HIP && !cane.legend() && cane.blackens()
+            && cane.size() == Katana.SIZE && cane.tip() == 23.6F && cane.heel() == 0.0F, "Yakuza Kasen: a katana, its cane at the hip");
+        Check.that(pole.edge() < Katana.YORU.edge() && pole.reach() < Katana.YORU.reach() && cane.edge() < Katana.YORU.edge()
+            && cane.reach() < Katana.YORU.reach(), "Yoru stays uncontested (" + pole.reach() + ", " + Katana.YORU.reach() + ")");
+        int naginata = com.hexhaki.piece.sword.SwordAnims.of(com.hexhaki.piece.sword.SwordMove.KESA);
+        Check.that("sword_kesa_naginata".equals(com.hexhaki.piece.sword.SwordAnims.name(naginata, pole))
+            && "sword_guard_naginata".equals(com.hexhaki.piece.sword.SwordAnims.name(com.hexhaki.piece.sword.SwordAnims.GUARD, pole))
+            && "sword_charge_naginata".equals(com.hexhaki.piece.sword.SwordAnims.name(com.hexhaki.piece.sword.SwordAnims.CHARGE, pole))
+            && "sword_release_naginata".equals(com.hexhaki.piece.sword.SwordAnims.name(com.hexhaki.piece.sword.SwordAnims.RELEASE, pole))
+            && "sword_idle_naginata".equals(com.hexhaki.piece.sword.SwordAnims.idle(pole))
+            && "sword_draw_yoru".equals(com.hexhaki.piece.sword.SwordAnims.name(com.hexhaki.piece.sword.SwordAnims.DRAW, pole)),
+            "the naginata plays its own clips, and comes off the back on Yoru's timings");
+        Check.that("sword_kesa".equals(com.hexhaki.piece.sword.SwordAnims.name(naginata, cane))
+            && "sword_draw".equals(com.hexhaki.piece.sword.SwordAnims.name(com.hexhaki.piece.sword.SwordAnims.DRAW, cane)),
+            "Yakuza Kasen swings and draws as every katana");
+        for (com.hexhaki.piece.sword.SwordMove move : com.hexhaki.piece.sword.SwordMove.values()) {
+            String name = com.hexhaki.piece.sword.SwordAnims.name(com.hexhaki.piece.sword.SwordAnims.of(move), pole);
+            float[] path = com.hexhaki.piece.sword.BladePaths.of(name);
+            float[] katanas = name.endsWith("_naginata")
+                ? com.hexhaki.piece.sword.BladePaths.of(name.substring(0, name.length() - "_naginata".length())) : null;
+            Check.that(path != null && katanas != null && path.length == katanas.length,
+                name + ": the naginata's cut has its own path, every half tick, on the katanas' timing");
+        }
+        Check.that(com.hexhaki.piece.sword.SupremePaths.backGlide("sword_draw_yoru") != null
+            && com.hexhaki.piece.sword.SupremePaths.backGlide("sword_sheathe_yoru") != null
+            && com.hexhaki.piece.sword.SupremePaths.SLAM_AHEAD > 2.3 && com.hexhaki.piece.sword.SupremePaths.SLAM_AHEAD < 5.0,
+            "the naginata's glide off the back, and its slam further out than a club's (" + com.hexhaki.piece.sword.SupremePaths.SLAM_AHEAD + ")");
+        Check.that(com.hexhaki.piece.sword.SwordRules.NAGINATA_SLASH_RANGE_MAX < com.hexhaki.piece.sword.SwordRules.SLASH_RANGE_MAX / 4.0
+            && com.hexhaki.piece.sword.SwordRules.NAGINATA_SLASH_HEIGHT_MAX < com.hexhaki.piece.sword.SwordRules.SLASH_HEIGHT_MAX
+            && com.hexhaki.piece.sword.SwordRules.NAGINATA_SLASH_WIDE > 1.0, "its slash: much shorter, wider");
+        com.hexhaki.piece.sword.SlashMesh.Frame wide = com.hexhaki.piece.sword.SlashMesh.Frame.of(new double[3], 1, 0, 8.0, 1.0, 3.0);
+        com.hexhaki.piece.sword.SlashMesh.Frame plain = com.hexhaki.piece.sword.SlashMesh.Frame.of(new double[3], 1, 0, 8.0, 1.0);
+        Check.that(Math.abs(wide.across(0.2) - 3.0 * plain.across(0.2)) < 1.0E-9 && plain.wide() == 1.0, "a wide slash is drawn that much wider");
+        for (int rank = 0; rank < 3; rank++) {
+            for (int pick = 0; pick < 60; pick++) {
+                Check.that(!SeaRules.katana(rank, pick).rare(), "no patrol carries a Supreme Blade");
+            }
+        }
+    }
+
     static void katanas() {
-        Check.that(Katana.values().length == 29, "the owner's 25 katanas, 2.2.7's two legendary blades, 3.8.7's mace and 5.3.2's Napoleon");
+        Check.that(Katana.values().length == 31,
+            "the 25 katanas, 2.2.7's two legendary blades, 3.8.7's mace, 5.3.2's Napoleon and 6.8.5's two Supreme Blades");
+        supreme();
         // 5.3.2: Napoleon's blade (the owner's spec: "the same heavy weapon category as Kaido's Kanabo ... Higher damage than Kaido's
         // Kanabo"), never above Yoru, coated with Haki (the owner: "blade gets also coated with haki, remember that")
         Check.that(Katana.NAPOLEON.category() == Katana.Category.MACE && Katana.NAPOLEON.edge() > Katana.IRON_MACE.edge()
@@ -454,7 +512,10 @@ public final class SwordTests {
             Check.that(Math.abs(home[0]) < 0.05F && Math.abs(home[1]) < 0.05F && Math.abs(home[2]) < 0.05F, katana + ": home in its saya");
             if (katana.carry() == Katana.Carry.HIP) {
                 float[] out = com.hexhaki.piece.sword.SayaSlide.at(katana, 10.0F);
-                Check.that(out[2] < -9.0F && out[2] > -10.5F && out[0] > 0.0F, katana + ": drawn out of the mouth, turning with its curve");
+                // the shikomizue's blade is straight: it leaves its cane along a straight line
+                boolean straight = katana == Katana.YAKUZA_KASEN;
+                Check.that(out[2] < -9.0F && out[2] > -10.5F && (straight ? Math.abs(out[0]) < 0.05F : out[0] > 0.0F),
+                    katana + ": drawn out of the mouth, turning with its curve");
             }
         }
         Check.that(com.hexhaki.piece.sword.SayaSlide.at(Katana.GRYPHON, 10.0F)[0] > 2.0F * com.hexhaki.piece.sword.SayaSlide.at(Katana.values()[0], 10.0F)[0],
@@ -834,6 +895,20 @@ public final class SwordTests {
     static void sounds() throws Exception {
         Set<String> all = new HashSet<>(java.util.Arrays.asList(SwordSounds.ALL));
         Check.that(all.size() == SwordSounds.ALL.length, "no sound event twice");
+        // 6.8.5: Yakuza Kasen is drawn from and sheathed in its wooden cane: every draw and sheathing beat sounds of wood, never of steel
+        for (int anim : new int[] {com.hexhaki.piece.sword.SwordAnims.DRAW, com.hexhaki.piece.sword.SwordAnims.SHEATHE}) {
+            int wood = 0;
+            for (SwordSounds.Beat beat : SwordSounds.of(anim, Katana.YAKUZA_KASEN)) {
+                Check.that(!beat.sound().equals(SwordSounds.DRAW) && !beat.sound().equals(SwordSounds.GUARD_CLICK)
+                    && !beat.sound().equals(SwordSounds.SHEATHE), "Yakuza Kasen: no saya's sound in its draw or sheathing");
+                if (beat.sound().startsWith("piece.sword.cane_")) {
+                    wood++;
+                    Check.that(beat.volume() > 0.0F && beat.volume() <= 1.0F, "Yakuza Kasen: its wood heard at a sane volume");
+                }
+            }
+            Check.that(wood >= 2, "Yakuza Kasen: its cane clicks and glides (" + wood + ")");
+        }
+        Check.that(SwordSounds.of(SwordSounds.DRAW, Katana.values()[0]).equals(SwordSounds.DRAW), "every other katana keeps its saya's sounds");
         Pattern end = Pattern.compile("\"endTick\":\\s*(\\d+)");
         Katana[] blades = {null, Katana.values()[0], Katana.GRYPHON, Katana.YORU};
         int heard = 0;
@@ -1695,6 +1770,9 @@ public final class SwordTests {
             } else if (k == com.hexhaki.piece.sword.Katana.IRON_MACE) {
                 Check.that(c == com.hexhaki.piece.sword.Katana.Category.MACE && k.carry() == com.hexhaki.piece.sword.Katana.Carry.BACK,
                     "the Iron Mace is a Mace, worn on the back");
+            } else if (k == com.hexhaki.piece.sword.Katana.MURAKUMOGIRI) {
+                Check.that(c == com.hexhaki.piece.sword.Katana.Category.NAGINATA && k.carry() == com.hexhaki.piece.sword.Katana.Carry.BACK,
+                    "Murakumogiri is a Naginata, worn on the back");
             } else {
                 Check.that(c == com.hexhaki.piece.sword.Katana.Category.KATANA, k + " is a Katana");
             }

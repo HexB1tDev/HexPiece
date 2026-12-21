@@ -91,11 +91,11 @@ public enum BladeTrait {
             case CRIMSON_DAWN, BLOOD_MOON -> BLEED;
             case SILVER_CRANE, PEARL_HERON, COPPER_RONIN -> KEEN;
             case OBSIDIAN_ECLIPSE, MIDNIGHT_LOTUS -> DRAIN;
-            case AZURE_TIDE, BLACKWATER -> TIDE;
+            case AZURE_TIDE, BLACKWATER, MURAKUMOGIRI -> TIDE;
             case JADE_SERPENT, AMBER_WASP, VENOM_ORCHID -> VENOM;
             case SAKURA_VEIL, LOTUS_BLOOM, ROSEGOLD_WHISPER -> SWIFT;
             case FROSTGLASS -> FROST;
-            case ROYAL_AMETHYST, DRAGONBONE, IRON_MACE -> HEAVY;
+            case ROYAL_AMETHYST, DRAGONBONE, IRON_MACE, YAKUZA_KASEN -> HEAVY;
             case COBALT_STORM, STARFALL -> SHOCK;
             case SUNFIRE, IMPERIAL_PHOENIX -> BURN;
             case EMERALD_THORN -> BIND;

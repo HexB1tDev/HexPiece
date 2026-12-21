@@ -89,7 +89,7 @@ public final class BladePaths {
             case "sword_yoko" -> p65();
             case "sword_yoko_mace" -> p66();
             case "sword_yoko_saber" -> p67();
-            default -> null;
+            default -> SupremePaths.of(animation);
         };
     }
 

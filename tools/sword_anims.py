@@ -2432,7 +2432,7 @@ def java_paths():
            " * clients play: its base and its tip (blocks: right, up, forward of the feet, the player's own turn left out), 6 floats a half\n"
            " * tick; the tick the blade leaves the saya (draw) and the tick it is back in (sheath), -1 when it does not.\n */\n"
            "public final class BladePaths {\n    private BladePaths() {\n    }\n\n    public static float[] of(String animation) {\n"
-           "        return switch (animation) {\n" + "\n".join(cases) + "\n            default -> null;\n        };\n    }\n\n"
+           "        return switch (animation) {\n" + "\n".join(cases) + "\n            default -> SupremePaths.of(animation);\n        };\n    }\n\n"
            "    public static int drawTick(String animation) {\n        return switch (animation) {\n" + "\n".join(draws)
            + "\n            default -> -1;\n        };\n    }\n\n    public static int sheathTick(String animation) {\n"
            "        return switch (animation) {\n" + "\n".join(sheaths) + "\n            default -> -1;\n        };\n    }\n\n"

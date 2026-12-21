@@ -55,6 +55,19 @@ public final class KatanaRenderer {
     /** 2.2.7: Yoru, pommel to point (model px). */
     public static final float YORU_LENGTH = 44.0F;
     public static final float MIDDLE = 7.4F;
+    /** 6.8.5: the naginata (Murakumogiri), butt to point, and its middle (model px; its origin is at the middle of its shaft). */
+    public static final float NAGINATA_LENGTH = 72.0F;
+    public static final float NAGINATA_MIDDLE = 4.0F;
+
+    /** 6.8.5: about how long {@code katana} is from pommel to point (model px). */
+    public static float length(Katana katana) {
+        return katana == Katana.MURAKUMOGIRI ? NAGINATA_LENGTH : katana.carry() == Katana.Carry.BACK ? YORU_LENGTH : LENGTH;
+    }
+
+    /** 6.8.5: the middle of {@code katana} sheathed (or, for a blade with no saya, of the whole of it), model px. */
+    public static float middle(Katana katana) {
+        return katana == Katana.MURAKUMOGIRI ? NAGINATA_MIDDLE : MIDDLE;
+    }
     public static final float GRIP = -2.4F;
     static final ResourceLocation WHITE = ResourceLocation.m_214293_("hexhaki", "textures/piece/white.png");
     static final int FULL_BRIGHT = 0xF000F0;
@@ -156,7 +169,9 @@ public final class KatanaRenderer {
                 quads(last, solid, bladeMesh, 0, first, light);
                 quads(last, solid, bladeMesh, end, bladeMesh.quadCount() - end, light);
                 try {
-                    coated(last, solid, bladeMesh, first, bladeMesh.bladeCount, light, coat, Math.max(1.0F, katana.tip()));
+                    // 6.8.5: measured from where the steel starts (the naginata's head is the top of a long shaft)
+                    coated(last, solid, bladeMesh, first, bladeMesh.bladeCount, light, coat, katana.heel(),
+                        Math.max(katana.heel() + 1.0F, katana.tip()));
                 } catch (RuntimeException | LinkageError failure) {
                     quads(last, solid, bladeMesh, first, bladeMesh.bladeCount, light); // 2.6.5: the bare steel, never a hole
                 }
@@ -238,7 +253,7 @@ public final class KatanaRenderer {
             quads(last, solid, mesh, 0, mesh.quadCount(), light);
         } else {
             try {
-                coated(last, solid, mesh, 0, mesh.quadCount(), light, coat, tip);
+                coated(last, solid, mesh, 0, mesh.quadCount(), light, coat, 0.0F, tip);
             } catch (RuntimeException | LinkageError failure) {
                 quads(last, solid, mesh, 0, mesh.quadCount(), light);
             }
@@ -254,7 +269,8 @@ public final class KatanaRenderer {
     static final int COAT_B = 88;
 
     /** 2.6.1: the steel's quads, each vertex as black as the coat has made it ({@link BladeCoat#at}: by how far up the blade it is). */
-    static void coated(PoseStack.Pose pose, VertexConsumer buffer, KatanaMesh mesh, int first, int count, int light, float coat, float tip) {
+    static void coated(PoseStack.Pose pose, VertexConsumer buffer, KatanaMesh mesh, int first, int count, int light, float coat, float heel,
+                       float tip) {
         // 2.7.4: one call a vertex (client/render/Bulk), the pose multiplied in once
         float[] m = new float[12];
         float[] nm = new float[9];
@@ -267,7 +283,7 @@ public final class KatanaRenderer {
             int v = q[i];
             // 2.6.4 (the owner: "the textures should blacken and turn very dark purple on the temper"): the steel multiplied toward a
             // very dark purple, not black: the temper's bright hamon still shows through, deep purple on near black
-            float b = BladeCoat.at(p[v * 3 + 1] / tip, v, coat);
+            float b = BladeCoat.at((p[v * 3 + 1] - heel) / (tip - heel), v, coat);
             int r = Math.round(255.0F - (255.0F - COAT_R) * b);
             int g = Math.round(255.0F - (255.0F - COAT_G) * b);
             int bl = Math.round(255.0F - (255.0F - COAT_B) * b);

@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.8.4"
+VERSION = "6.8.5"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -47,6 +47,9 @@ MACE_KEYS = ["iron_mace"]
 # 5.3.2: Napoleon's blade (sword/Katana.NAPOLEON): no katana model of his own, the Soru Soru no Mi's living hat (sword/NapoleonItem,
 # hexhaki:napoleon, its model under src/main/resources, drawn by client/sword/NapoleonItemRenderer from soru/homies.hom)
 SORU_KEYS = ["napoleon"]
+# 6.8.5: the Supreme Blades (input/supreme_blades/HexPiece-Supreme-Blades-V2.zip, read by tools/supreme_blades.py): the naginata
+# Murakumogiri and the cane sword Yakuza Kasen, after every other blade so the older ones keep their numbers
+SUPREME_KEYS = ["murakumogiri", "yakuza_kasen"]
 # 6.2.4: HexB1tDev's Azure Dragon for the Uo Uo no Mi (one Blockbench project: its 1,244 cubes on a 63-bone rig, its twelve clips and its
 # atlas; input/dragon/NewDragon.zip holds its maker's renders of each clip), never altered: packed at build time by tools/azure_bake.py
 # (the project's pixels scaled to blocks) and cached under build/ by the file's SHA-256. The one and only dragon: the old model is gone.
@@ -372,7 +375,7 @@ def katana_keys():
     from katana_names import KATANAS
     java = (ROOT / "src/main/java/com/hexhaki/piece/sword/Katana.java").read_text(encoding="utf-8")
     keys = re.findall(r'^    [A-Z_]+\("([a-z_]+)", "', java, re.M)
-    if keys != [k for k, _, _ in KATANAS] + LEGEND_KEYS + MACE_KEYS + SORU_KEYS:
+    if keys != [k for k, _, _ in KATANAS] + LEGEND_KEYS + MACE_KEYS + SORU_KEYS + SUPREME_KEYS:
         raise RuntimeError(f"sword/Katana.java lists other blades than tools/katana_names.py, the legendary two and the maces: {keys}")
     return keys[:len(KATANAS)]
 
@@ -429,6 +432,30 @@ def katana_assets():
         entries[f"{KATANA_MODELS}{key}.json"] = (json.dumps(model, indent=2) + "\n").encode("utf-8")
     entries.update(legend_assets())
     entries.update(mace_assets())
+    entries.update(supreme_assets())
+    return entries
+
+
+def supreme_assets():
+    """6.8.5: {jar entry: bytes} for the Supreme Blades: their meshes (the cane's sheath its saya) at every level of detail, their
+    atlases and icons as the pack has them (tools/supreme_blades.py resources), and one item model each, as every blade has."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import supreme_blades
+    if list(supreme_blades.KEYS) != SUPREME_KEYS:
+        raise RuntimeError(f"tools/supreme_blades.py KEYS {supreme_blades.KEYS} differ from build.py SUPREME_KEYS {SUPREME_KEYS}")
+    entries = dict(supreme_blades.resources())
+    for key in SUPREME_KEYS:
+        icon = f"hexhaki:item/katana/{key}_icon"
+        if f"{KATANA_ICONS}{key}_icon.png" not in entries:
+            raise RuntimeError(f"No inventory icon for {key} in the Supreme Blades pack")
+        model = {
+            "loader": "forge:separate_transforms",
+            "gui_light": "front",
+            "textures": {"particle": icon},
+            "base": {"parent": "minecraft:builtin/entity"},
+            "perspectives": {"gui": {"parent": "minecraft:item/generated", "textures": {"layer0": icon}}},
+        }
+        entries[f"{KATANA_MODELS}{key}.json"] = (json.dumps(model, indent=2) + "\n").encode("utf-8")
     return entries
 
 
@@ -2195,6 +2222,8 @@ def check_blade_tips():
     the owner's meshes' own (tools/sword_view.mesh), so a mesh changed is a reach changed."""
     sys.path.insert(0, str(ROOT / "tools"))
     import sword_view
+    import supreme_blades
+    supreme_blades.register()  # 6.8.5: the Supreme Blades' meshes, from their own pack
     src = (ROOT / "src/main/java/com/hexhaki/piece/sword/Katana.java").read_text(encoding="utf-8")
     keys = dict(re.findall(r'^\s+([A-Z_]+)\("([a-z_]+)", "[^"]+", "[^"]*", Grade\.', src, re.M))
     tips = dict(re.findall(r'case ([A-Z_]+) -> ([\d.]+)F;', src))

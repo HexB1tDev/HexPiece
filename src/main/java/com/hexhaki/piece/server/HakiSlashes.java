@@ -89,6 +89,8 @@ public final class HakiSlashes {
         /** 2.2.0: blocks a tick, the plane's thickness, its centre above the start. */
         double speed;
         double thick;
+        /** 6.8.5: how many times a plain slash's width it is: the wall it hits with, the channel it cuts and the wave drawn. */
+        double wide = 1.0;
         double centre;
         float damage;
         /** 6.2.6: its damage as it set out (what is left of it after a clash is a share of this), and its clash ({@link ClashFlights}). */
@@ -112,6 +114,12 @@ public final class HakiSlashes {
     /** A slash sets off from {@code from} along {@code dir} (the aim at release). */
     public static void launch(LivingEntity owner, Vec3 from, Vec3 dir, double height, double range, double speed, float damage, int color,
                               boolean finisher, boolean terrain, DamageSource source, Predicate<LivingEntity> foe) {
+        launch(owner, from, dir, height, range, speed, damage, color, finisher, terrain, source, foe, 1.0);
+    }
+
+    /** 6.8.5: {@link #launch} {@code wide} times as wide as a plain slash (the naginata's). */
+    public static void launch(LivingEntity owner, Vec3 from, Vec3 dir, double height, double range, double speed, float damage, int color,
+                              boolean finisher, boolean terrain, DamageSource source, Predicate<LivingEntity> foe, double wide) {
         if (!(owner.m_9236_() instanceof ServerLevel level)) {
             return;
         }
@@ -125,7 +133,8 @@ public final class HakiSlashes {
         slash.height = height;
         slash.range = range;
         slash.speed = Math.max(0.5, speed);
-        slash.thick = SwordRules.slashThickness(height);
+        slash.wide = Math.max(1.0, wide);
+        slash.thick = SwordRules.slashThickness(height) * slash.wide;
         slash.centre = SwordRules.slashCentre(height);
         slash.damage = damage;
         slash.color = color;
@@ -145,7 +154,7 @@ public final class HakiSlashes {
     static S2CSlash message(Slash slash, double range) {
         return new S2CSlash(slash.id, slash.start.f_82479_, slash.start.f_82480_, slash.start.f_82481_, (float) slash.dir.f_82479_,
             (float) slash.dir.f_82480_, (float) slash.dir.f_82481_, (float) slash.height, (float) range, (float) slash.speed,
-            slash.color, (int) ((slash.level.m_46467_() - slash.age) & 0x3FFFFFFF));
+            slash.color, (int) ((slash.level.m_46467_() - slash.age) & 0x3FFFFFFF), (float) slash.wide);
     }
 
     @SubscribeEvent
@@ -310,7 +319,7 @@ public final class HakiSlashes {
         double[] widths = new double[rows];
         int[] acrosses = new int[rows];
         for (int row = 0; row < rows; row++) {
-            widths[row] = SwordRules.trenchAt(slash.height, (row + 0.5) / rows);
+            widths[row] = SwordRules.trenchAt(slash.height, (row + 0.5) / rows) * slash.wide;
             acrosses[row] = Math.max(1, (int) Math.ceil(widths[row] / SwordRules.TRENCH_MAX - 1.0E-9));
         }
         for (int k = 1; k <= samples; k++) {

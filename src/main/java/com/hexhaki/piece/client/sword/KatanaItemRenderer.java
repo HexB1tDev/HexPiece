@@ -89,10 +89,10 @@ public final class KatanaItemRenderer extends BlockEntityWithoutLevelRenderer {
         pose.m_85836_();
         pose.m_252880_(0.5F, 0.5F + lift, 0.5F);
         pose.m_252781_(Axis.f_252403_.m_252977_(-45.0F));
-        float length = katana.carry() == Katana.Carry.BACK ? KatanaRenderer.YORU_LENGTH : KatanaRenderer.LENGTH;
+        float length = KatanaRenderer.length(katana);
         float scale = fill * 1.41F / (length * KatanaRenderer.px(katana));
         pose.m_85841_(scale, scale, scale);
-        pose.m_252880_(0.0F, -KatanaRenderer.MIDDLE * KatanaRenderer.px(katana), 0.0F);
+        pose.m_252880_(0.0F, -KatanaRenderer.middle(katana) * KatanaRenderer.px(katana), 0.0F);
         KatanaRenderer.draw(pose, buffers, katana, true, true, light, 0.0F);
         pose.m_85849_();
     }

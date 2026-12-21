@@ -43,9 +43,9 @@ HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it
 
 - **24 Devil Fruits**, each with its own moves, 3D effects, animations and sounds, from Common to Mythical.
 - **Haki**: Armament, Observation and Conqueror's Haki, plus Ryou and Future Sight.
-- **Swords for everyone**: 25 katanas, sabers, Yoru and the maces, each fighting with its own cuts, draw and iai in whoever's hand
-  holds it, each learnt on its own through its own **mastery** and each with a **character** of its own, and **Galaxy Impact**,
-  earned through its own quest chain.
+- **Swords for everyone**: 26 katanas, sabers, Yoru, the maces and the naginata Murakumogiri, each fighting with its own cuts, draw
+  and iai in whoever's hand holds it, each learnt on its own through its own **mastery** and each with a **character** of its own,
+  and **Galaxy Impact**, earned through its own quest chain.
 - **Ships**: build your own ship, choose her parts and colours, sail her with your crew, and fight other ships at sea.
 - **A world of islands**: European towns, Greek seaside villages, rivers and coasts spread across the sea.
 - **Pirates and Marines**: crews, ranks, bounties, wanted posters and a wanted level on every island.

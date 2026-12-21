@@ -6166,5 +6166,40 @@
         "attenuation_distance": 44
       }
     ]
+  },
+  "piece.sword.cane_click": {
+    "subtitle": "subtitles.hexhaki.piece.sword.cane_click",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/blade/cane_click1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "hexhaki:piece/blade/cane_click2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "piece.sword.cane_draw": {
+    "subtitle": "subtitles.hexhaki.piece.sword.cane_draw",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/blade/cane_draw1",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "piece.sword.cane_sheathe": {
+    "subtitle": "subtitles.hexhaki.piece.sword.cane_sheathe",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/blade/cane_sheathe1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "hexhaki:piece/blade/cane_sheathe2",
+        "attenuation_distance": 12
+      }
+    ]
   }
 }

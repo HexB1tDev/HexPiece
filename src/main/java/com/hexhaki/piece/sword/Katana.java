@@ -93,7 +93,18 @@ public enum Katana {
         // 5.3.7 (the owner: "I don't want it to mention Big Mom anywhere. I just want it to describe as a sentient hat ... It doesn't
         // need any explanation of the abilities")
         "A sentient bicorne with a soul of his own, a skull grinning on his crest. He watches the world from his master's head, growls at "
-            + "whoever stands against them, and has never once been made to serve anyone he did not choose.", Carry.BACK, 1.70F, 0.0);
+            + "whoever stands against them, and has never once been made to serve anyone he did not choose.", Carry.BACK, 1.70F, 0.0),
+    // 6.8.5: the Supreme Blades (input/supreme_blades, tools/supreme_blades.py), as rare as Yoru (never a patrol's, a legendary's gold
+    // line), after every other blade so the older ones keep their numbers. Murakumogiri, a naginata longer than a man is tall: worn on
+    // the back as Yoru is (no rope), swung two-handed by its butt, its right click the Kanabo's slam; reaching a little short of Yoru,
+    // which stays the strongest blade. Yakuza Kasen, a straight blade hidden in a walking cane: a katana in everything, its cane the
+    // saya at the hip.
+    MURAKUMOGIRI("murakumogiri", "Murakumogiri", "Naginata", Grade.SAIJO_O_WAZAMONO,
+        "A great naginata on a gold shaft longer than a man is tall, a burgundy spiral wound up it and a black-waved hook at its head. One "
+            + "sweep of it is said to have cleared a deck of a hundred men, and to have split the sea beneath them.", Carry.BACK, 1.60F, 0.2),
+    YAKUZA_KASEN("yakuza_kasen", "Yakuza Kasen", "Shikomizue", Grade.SAIJO_O_WAZAMONO,
+        "A plain wooden walking cane to every eye but its owner's: a seam no wider than a hair, and inside it a straight blade bright as a "
+            + "river. It has opened only a few times, and each time the argument was over.", Carry.HIP, Grade.SAIJO_O_WAZAMONO.edge(), 0.0);
 
     /** 2.2.7: where a blade is worn: in its saya at the left hip, or tied on the back with no saya (Yoru). */
     public enum Carry {
@@ -138,7 +149,9 @@ public enum Katana {
      * own animations. Every weapon the owner gives from now on comes with one.
      */
     public enum Category {
-        KATANA("Katana"), SABER("Saber"), MACE("Kanabo"), YORU("Yoru"), GUN("Gun");
+        KATANA("Katana"), SABER("Saber"), MACE("Kanabo"), YORU("Yoru"), GUN("Gun"),
+        /** 6.8.5: Murakumogiri: its own cuts, guard, idle and right click ("_naginata" clips), worn on the back. */
+        NAGINATA("Naginata");
 
         public final String label;
 
@@ -153,6 +166,7 @@ public enum Katana {
             case GRYPHON -> Category.SABER;
             case YORU -> Category.YORU;
             case IRON_MACE, NAPOLEON -> Category.MACE;
+            case MURAKUMOGIRI -> Category.NAGINATA;
             default -> Category.KATANA;
         };
     }
@@ -160,7 +174,21 @@ public enum Katana {
     /** 2.2.7: one of the owner's legendary blades (above every graded katana, never carried by a sea patrol, always drawn in a fight). */
     public boolean legend() {
         return this == GRYPHON || this == YORU || this == IRON_MACE // 3.8.7: the mace too (worn on the back, drawn whenever you fight)
-            || this == NAPOLEON; // 5.3.2: and Napoleon (always out while his blade is)
+            || this == NAPOLEON // 5.3.2: and Napoleon (always out while his blade is)
+            || this == MURAKUMOGIRI; // 6.8.5: worn on the back as Yoru is, so drawn in every fight as Yoru is
+    }
+
+    /**
+     * 6.8.5: one of the Supreme Blades, as rare as Yoru: never a patrol's, its kind line in a legendary's gold. Yakuza Kasen is no
+     * {@link #legend()} for all that: it is drawn from its cane at the hip as a katana is.
+     */
+    public boolean supreme() {
+        return this == MURAKUMOGIRI || this == YAKUZA_KASEN;
+    }
+
+    /** 6.8.5: as rare as the legendary blades: never carried by a sea patrol, set apart in the creative tab. */
+    public boolean rare() {
+        return this.legend() || this.supreme();
     }
 
     /** 2.2.7: what it multiplies a Swordsman cut by (its grade's, or a legendary blade's own). */
@@ -223,7 +251,17 @@ public enum Katana {
             case YORU -> 32.20F;
             case IRON_MACE -> 29.65F;
             case NAPOLEON -> com.hexhaki.piece.soru.NapoleonRules.TIP;
+            case MURAKUMOGIRI -> 40.00F;
+            case YAKUZA_KASEN -> 23.60F;
         };
+    }
+
+    /**
+     * 6.8.5: model px from the guard to where the steel starts: 0 for every blade but the naginata, whose head sits at the top of its
+     * shaft (the Armament coat spreads from here to {@link #tip()}).
+     */
+    public float heel() {
+        return this == MURAKUMOGIRI ? 22.65F : 0.0F;
     }
 
     /** 2.2.7: whether Armament Haki blackens it (Yoru is black already: only its lightning shows). */
@@ -240,6 +278,8 @@ public enum Katana {
             case YORU -> "Yoru  ·  Kokuto (black blade)  ·  the strongest blade";
             case IRON_MACE -> "Kanabo  ·  spiked black iron  ·  throws what it hits";
             case NAPOLEON -> "Kanabo  ·  the sentient bicorne's own blade";
+            case MURAKUMOGIRI -> "Naginata  ·  a supreme blade  ·  swung two-handed";
+            case YAKUZA_KASEN -> "Katana  ·  Shikomizue (cane sword)  ·  a supreme blade";
             default -> "Katana  ·  Hamon: " + this.hamon;
         };
     }

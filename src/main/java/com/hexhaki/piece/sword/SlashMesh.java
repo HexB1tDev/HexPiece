@@ -180,12 +180,23 @@ public final class SlashMesh {
      * Where the wave is: the foot of its cutting line (the trench's bottom under the line, relative to the eye), its flight along the
      * ground and across it, its height, how far it has grown out (0..1: its back and spikes grow in over its first blocks).
      */
-    public record Frame(double[] base, double[] flat, double[] side, double height, double grown) {
+    public record Frame(double[] base, double[] flat, double[] side, double height, double grown, double wide) {
+        /** A plain slash's frame (one slash's width). */
+        public Frame(double[] base, double[] flat, double[] side, double height, double grown) {
+            this(base, flat, side, height, grown, 1.0);
+        }
+
         /** {@code dx, dz}: the flight's direction (any length; straight up or down flies along x). */
         public static Frame of(double[] base, double dx, double dz, double height, double grown) {
+            return of(base, dx, dz, height, grown, 1.0);
+        }
+
+        /** 6.8.5: {@link #of} {@code wide} times as wide across its flight (the naginata's slash). */
+        public static Frame of(double[] base, double dx, double dz, double height, double grown, double wide) {
             double l = Math.sqrt(dx * dx + dz * dz);
             double[] flat = l < 1.0E-6 ? new double[] {1, 0, 0} : new double[] {dx / l, 0, dz / l};
-            return new Frame(base, flat, new double[] {-flat[2], 0, flat[0]}, height, Math.max(0.05, Math.min(1.0, grown)));
+            return new Frame(base, flat, new double[] {-flat[2], 0, flat[0]}, height, Math.max(0.05, Math.min(1.0, grown)),
+                Math.max(1.0, wide));
         }
 
         /** The leading edge's distance ahead of the line at {@code v} up (0 the trench, 1 the peak), in blocks. */
@@ -200,7 +211,7 @@ public final class SlashMesh {
 
         /** The body's half thickness across its flight at {@code v} (blocks). */
         public double across(double v) {
-            return SwordRules.slashThicknessAt(this.height, v) / 2.0;
+            return SwordRules.slashThicknessAt(this.height, v) / 2.0 * this.wide;
         }
 
         /** A point: {@code f} ahead of the line, {@code y} up from the trench, {@code s} to the side. */
@@ -404,8 +415,9 @@ public final class SlashMesh {
      * smoothly (tanh), never reaching its edge. Only the sideways place changes: from the side the wave is the manga's shape as before.
      */
     static void squeeze(Quads q, int from, Frame f) {
-        double body = SwordRules.SLASH_BODY / 2.0;
-        double room = SwordRules.SLASH_WIDTH / 2.0 - body;
+        // 6.8.5: a wider slash (the naginata's) squeezed into its own width
+        double body = SwordRules.SLASH_BODY / 2.0 * f.wide();
+        double room = SwordRules.SLASH_WIDTH / 2.0 * f.wide() - body;
         for (int corner = from * 4; corner < q.n * 4; corner++) {
             int o = corner * 3;
             double s = (q.v[o] - f.base[0]) * f.side[0] + (q.v[o + 2] - f.base[2]) * f.side[2];

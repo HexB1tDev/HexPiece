@@ -50,11 +50,26 @@ public final class SwordSounds {
     public static final String MACE_IRON = "piece.mace.iron";
     public static final String MACE_DRAW = "piece.mace.draw";
     public static final String MACE_SLAM = "piece.mace.slam";
+    /** 6.8.5: Yakuza Kasen's cane: its seam clicking open and shut, the blade gliding out of the wood and back in (no steel ring). */
+    public static final String CANE_CLICK = "piece.sword.cane_click";
+    public static final String CANE_DRAW = "piece.sword.cane_draw";
+    public static final String CANE_SHEATHE = "piece.sword.cane_sheathe";
+    /** How much louder the cane's click plays than a guard's (a short wooden tock reads quieter than the click of a tsuba). */
+    static final float CANE_CLICK_GAIN = 1.45F;
     public static final String[] ALL = {DRAW, DRAW_RING, GUARD_CLICK, SHEATHE, SWING, SWING_HEAVY, SHING, CLASH, SLASH, CUT, MACE_SWING,
-        MACE_SWING_HEAVY, MACE_IRON, MACE_DRAW, MACE_SLAM};
+        MACE_SWING_HEAVY, MACE_IRON, MACE_DRAW, MACE_SLAM, CANE_CLICK, CANE_DRAW, CANE_SHEATHE};
 
     /** 3.9.6: what {@code sound} is for {@code katana}: a mace's own for a blade's (no blade's boom, no saya). */
     public static String of(String sound, Katana katana) {
+        if (katana == Katana.YAKUZA_KASEN) {
+            // 6.8.5: the shikomizue is drawn from and sheathed in wood: its draw and sheathing sound of the cane, not of a saya
+            return switch (sound) {
+                case DRAW -> CANE_DRAW;
+                case GUARD_CLICK -> CANE_CLICK;
+                case SHEATHE -> CANE_SHEATHE;
+                default -> sound;
+            };
+        }
         if (katana == null || katana.category() != Katana.Category.MACE) {
             return sound;
         }
@@ -152,7 +167,9 @@ public final class SwordSounds {
         Beat[] out = new Beat[beats.size()];
         for (int i = 0; i < out.length; i++) {
             Beat b = beats.get(i);
-            out[i] = new Beat(b.tick(), of(b.sound(), katana), b.volume(), b.pitch() * pitch);
+            String sound = of(b.sound(), katana);
+            float volume = CANE_CLICK.equals(sound) ? Math.min(1.0F, b.volume() * CANE_CLICK_GAIN) : b.volume();
+            out[i] = new Beat(b.tick(), sound, volume, b.pitch() * pitch);
         }
         Arrays.sort(out, Comparator.comparingInt(Beat::tick));
         return out;
@@ -196,13 +213,17 @@ public final class SwordSounds {
         return heavy ? SWING_HEAVY : SWING;
     }
 
-    /** How a blade pitches its swings: Yoru's great sword lower, Gryphon's saber a little higher, a katana as it is. */
+    /**
+     * How a blade pitches its swings: Yoru's great sword lower, Murakumogiri's long naginata a little lower, Gryphon's saber a little
+     * higher, a katana as it is.
+     */
     public static float pitch(Katana katana) {
         if (katana == null) {
             return 1.0F;
         }
         return switch (katana) {
             case YORU -> 0.78F;
+            case MURAKUMOGIRI -> 0.86F;
             case GRYPHON -> 1.06F;
             default -> 1.0F;
         };
