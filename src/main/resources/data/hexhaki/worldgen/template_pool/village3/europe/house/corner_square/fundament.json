@@ -1,0 +1,42 @@
+{
+  "name": "hexhaki:village3/europe/house/corner_square/fundament",
+  "fallback": "hexhaki:village3/europe/house/corner_square/fundament",
+  "elements": [
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/house/corner_square/fundament_a",
+        "processors": "hexhaki:village3/set_stone_briques",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/house/corner_square/fundament_b",
+        "processors": "hexhaki:village3/set_stone_briques",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/house/corner_square/fundament_c",
+        "processors": "hexhaki:village3/set_stone_briques",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/house/corner_square/fundament_d",
+        "processors": "hexhaki:village3/set_stone_briques",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    }
+  ]
+}

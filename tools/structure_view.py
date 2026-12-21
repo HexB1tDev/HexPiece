@@ -7,10 +7,10 @@
 # material and claims no rights to it.
 # NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 # See LICENSE, LEGAL.md and CREDITS.md.
-"""5.4.9 (Village 2.0): structure files (Minecraft 1.20.1 structure NBT, gzipped) read and drawn for judging
+"""Structure files (Minecraft 1.20.1 structure NBT, gzipped) read and drawn for judging
 by eye: an isometric view from any of the four corners, each block a cube coloured from its name (by its material's words),
 lit on three faces; jigsaw blocks marked (their connector's name), entities marked (our people). Used on
-the pieces themselves and on whole villages laid out by tools/village2_build.py.
+the pieces themselves and on whole villages laid out by tools/village3_layout.py (tools/village3_build.py's preview).
 
 Usage: python3 tools/structure_view.py OUT.png FILE.nbt [FILE.nbt ...] [--corner=0..3] [--cut=Y]   (--cut: nothing from layer Y up,
 to see inside)
@@ -105,8 +105,31 @@ WORDS = [
 SKIP = {"minecraft:air", "minecraft:structure_void", "minecraft:cave_air", "minecraft:void_air", "minecraft:barrier"}
 
 
+# the sixteen dyes (a dyed block's colour; terracotta's muted)
+DYES = [("light_blue", (58, 175, 217)), ("light_gray", (142, 142, 134)), ("white", (233, 236, 236)), ("orange", (240, 118, 19)),
+        ("magenta", (189, 68, 179)), ("yellow", (248, 197, 39)), ("lime", (112, 185, 25)), ("pink", (237, 141, 172)),
+        ("gray", (62, 68, 71)), ("cyan", (21, 137, 145)), ("purple", (121, 42, 172)), ("blue", (53, 57, 157)),
+        ("brown", (114, 71, 40)), ("green", (84, 109, 27)), ("red", (160, 39, 34)), ("black", (20, 21, 25))]
+DYED = ("wool", "carpet", "concrete", "terracotta", "stained_glass", "bed", "banner", "candle", "shulker", "glazed")
+MORE = [("tuff", (108, 109, 102)), ("calcite", (223, 224, 220)), ("diorite", (190, 190, 192)), ("granite", (150, 105, 85)),
+        ("bone_block", (229, 225, 207)), ("scaffolding", (170, 135, 75)), ("mushroom_stem", (203, 196, 185)),
+        ("mushroom_block", (149, 111, 81)), ("tulip", (230, 120, 90)), ("orchid", (40, 160, 220)), ("allium", (180, 120, 220)),
+        ("daisy", (235, 235, 220)), ("bluet", (220, 225, 235)), ("lily_of_the_valley", (230, 230, 230)), ("hopper", (70, 70, 75)),
+        ("tripwire", (140, 140, 140)), ("bamboo", (195, 175, 85)), ("froglight", (245, 215, 140)), ("shroomlight", (240, 150, 70)),
+        ("decorated_pot", (150, 80, 50)), ("note_block", (110, 75, 50)), ("ore", (125, 125, 125))]
+
+
 def colour(name):
     n = name.split(":", 1)[-1]
+    if any(k in n for k in DYED):
+        for dye, c in DYES:
+            if n.startswith(dye + "_"):
+                if "terracotta" in n and "glazed" not in n:
+                    return tuple(int(v * 0.6 + w * 0.4) for v, w in zip(c, (150, 95, 70)))
+                return c
+    for word, c in MORE:
+        if word in n:
+            return c
     for word, c in WORDS:
         if word in n:
             return c

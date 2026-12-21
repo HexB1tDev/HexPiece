@@ -1,0 +1,114 @@
+{
+  "name": "hexhaki:village3/europe/house/corner_square/roof",
+  "fallback": "hexhaki:village3/europe/house/corner_square/roof",
+  "elements": [
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/house/corner_square/roof/pink",
+        "processors": "hexhaki:village3/roof_colour/pink",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/house/corner_square/roof/silver",
+        "processors": "hexhaki:village3/roof_colour/silver",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/house/corner_square/roof/red",
+        "processors": "hexhaki:village3/roof_colour/red",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/house/corner_square/roof/orange",
+        "processors": "hexhaki:village3/roof_colour/orange",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/house/corner_square/roof/yellow",
+        "processors": "hexhaki:village3/roof_colour/yellow",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/house/corner_square/roof/lime",
+        "processors": "hexhaki:village3/roof_colour/lime",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/house/corner_square/roof/blue",
+        "processors": "hexhaki:village3/roof_colour/blue",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/house/corner_square/roof/magenta",
+        "processors": "hexhaki:village3/roof_colour/magenta",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/house/corner_square/roof/dark_blue",
+        "processors": "hexhaki:village3/roof_colour/dark_blue",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/house/corner_square/roof/pantone",
+        "processors": "hexhaki:village3/roof_colour/chaprach",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/house/corner_square/roof/browny",
+        "processors": "hexhaki:village3/roof_colour/browny",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 7,
+      "element": {
+        "location": "hexhaki:village3/europe/house/corner_square/roof/dark_gray",
+        "processors": "hexhaki:village3/roof_colour/gray",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    }
+  ]
+}

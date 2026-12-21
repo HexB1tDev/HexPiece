@@ -39,7 +39,23 @@ public final class WildTests {
         giants();
         swim();
         water();
+        grounded();
         Check.done("WildTests");
+    }
+
+    /**
+     * The animals stand on the ground: GeckoLib's object renderer centres a model on a block (it moves the frame by 0.5, 0.51, 0.5 before
+     * it draws), and every entity drawn through it here undoes that whole move, the wildlife included, so a model's feet (its geometry's
+     * floor, y 0) meet its hitbox's floor; undoing only 0.01 of the lift left every land animal half a block in the air.
+     */
+    static void grounded() throws Exception {
+        Path client = Path.of("src/main/java/com/hexhaki/piece/client");
+        for (String renderer : new String[] {"wild/WildRenderer.java", "npc/SeaBeastRenderer.java", "boss/BossRenderer.java",
+            "ushi/KakuRenderer.java", "phoenix/PhoenixRenderer.java", "fleet/FleetRenderer.java"}) {
+            String text = Files.readString(client.resolve(renderer));
+            Check.that(text.contains("pose.m_85837_(-0.5, -0.51, -0.5)") && !text.contains("pose.m_85837_(-0.5, -0.01, -0.5)"),
+                renderer + ": GeckoLib's centring undone whole");
+        }
     }
 
     /**

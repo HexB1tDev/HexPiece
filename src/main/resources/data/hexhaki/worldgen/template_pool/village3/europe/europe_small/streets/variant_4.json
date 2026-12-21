@@ -1,0 +1,51 @@
+{
+  "name": "hexhaki:village3/europe/europe_small/streets/variant_4",
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 10,
+      "element": {
+        "location": "hexhaki:village3/europe/europe_small/street/variant_1a_corner",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "terrain_matching",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 10,
+      "element": {
+        "location": "hexhaki:village3/europe/europe_small/street/variant_2a_corner",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "terrain_matching",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 10,
+      "element": {
+        "location": "hexhaki:village3/europe/europe_small/street/variant_3a_corner",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "terrain_matching",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 10,
+      "element": {
+        "location": "hexhaki:village3/europe/europe_small/street/variant_4a_corner",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "terrain_matching",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 10,
+      "element": {
+        "location": "hexhaki:village3/europe/europe_small/street/variant_5a_corner",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "terrain_matching",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+kogtyv-Towny and Village (k-TAV) 1.4, by kogtyv (with Mr_Divar), MIT License (LICENSE, as shipped in the jar).
+Project page: https://modrinth.com/mod/kogtyv-tav
+File: kogtyv-TownyAndVillage-1.4-Fabric-1.20.jar (Minecraft 1.20 to 1.20.6), published 2024-08-19,
+  https://cdn.modrinth.com/data/xXClL8T5/versions/HXqUPXwx/kogtyv-TownyAndVillage-1.4-Fabric-1.20.jar
+  sha512 b197639eb0ff93396c74c217dcae911bbc5226c67a3fad0cc250f0e3292146d439f7461315dc988732700592d50b87035c053b86509b25833c01f255f2ccc237
+Source repository: https://github.com/kogtyv/kogtyv-WOM
+Kept here: the European town (structures and pools under village/europe), the Greek village (village/greece), the villagers' pools and
+pieces they name, every processor list, the loot tables the two name, and their two structure definitions, unaltered. The rest of the
+jar (its other towns, its code) is left out.

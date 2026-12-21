@@ -27,8 +27,11 @@ jobs:
           python-version: '3.13'
       # 2.3.2: the sword poses are checked with the animation tools' own rig (numpy) and the katanas' meshes (Pillow reads nothing
       # here, but tools/sword_view.py imports it)
-      - name: Python packages for the pose checks
-        run: python3 -m pip install --quiet numpy pillow
+      - name: Python packages for the pose checks and the jar's lossless texture compression
+        run: python3 -m pip install --quiet numpy pillow pyoxipng==9.1.1
+      # 6.8.3: build.py encodes oversized sounds again (Vorbis) to keep the jar light
+      - name: ffmpeg for the jar's sounds
+        run: command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg)
       - name: Compile patch and verify mod JAR
         id: build
         run: |

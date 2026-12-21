@@ -1,0 +1,51 @@
+{
+  "name": "hexhaki:village3/greece/village/centers",
+  "fallback": "hexhaki:village3/greece/village/centers",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "location": "hexhaki:village3/greece/village/center/ratush_1",
+        "processors": "minecraft:empty",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "location": "hexhaki:village3/greece/village/center/ratush_and_rynek_2",
+        "processors": "minecraft:empty",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 10,
+      "element": {
+        "location": "hexhaki:village3/greece/village/center/maine_3",
+        "processors": "minecraft:empty",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 10,
+      "element": {
+        "location": "hexhaki:village3/greece/village/center/ratush_4",
+        "processors": "minecraft:empty",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 10,
+      "element": {
+        "location": "hexhaki:village3/greece/village/center/ratush_and_rynek_5",
+        "processors": "minecraft:empty",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    }
+  ]
+}

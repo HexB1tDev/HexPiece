@@ -19,18 +19,17 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * 5.5.0, Village 2.0 (the owner: "Never on the water, always on islands"): a village's start the game finds (Structure.
- * findValidGenerationPoint m_262864_, declared in Structure: world generation and /locate both ask it) is dropped where its heart is not
- * dry island ground (world/VillageGround). Every other structure as it was.
+ * The villages' ground (world/VillageGround): a village's start the game looks for (Structure.findValidGenerationPoint m_262864_,
+ * declared in Structure: world generation and /locate both ask it) is dropped before it is worked out unless it is its island's chosen
+ * start, at the island's heart with dry ground all round. Every other structure as it was.
  */
 @Mixin(value = Structure.class, remap = false)
 public abstract class StructureMixin {
     @Inject(method = "m_262864_(Lnet/minecraft/world/level/levelgen/structure/Structure$GenerationContext;)Ljava/util/Optional;",
-        at = @At("RETURN"), cancellable = true, remap = false)
+        at = @At("HEAD"), cancellable = true, remap = false)
     private void hexpiece$villageOnDryGround(Structure.GenerationContext context,
         CallbackInfoReturnable<Optional<Structure.GenerationStub>> cir) {
-        Optional<Structure.GenerationStub> stub = cir.getReturnValue();
-        if (stub != null && stub.isPresent() && VillageGround.refused((Structure) (Object) this, context, stub.get().f_226669_())) {
+        if (VillageGround.refused((Structure) (Object) this, context)) {
             cir.setReturnValue(Optional.empty());
         }
     }

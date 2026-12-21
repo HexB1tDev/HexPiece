@@ -284,7 +284,7 @@ public final class Clashes {
     }
 
     /**
-     * A clash heard at {@code at}: the blows meeting (louder and deeper the harder), steel ringing when a blade is in it, and two
+     * A clash heard at {@code at}: the blows meeting (louder and deeper the harder), the blades' deep clash when a blade is in it, and two
      * Armament-coated attacks a deeper collision under it.
      */
     static void heard(LivingEntity near, Vec3 at, float power, boolean steel, boolean armament, ClashOutcome.Kind kind) {

@@ -81,16 +81,24 @@ KINDS = {
               "acompressor=threshold=-20dB:ratio=2.5:attack=4:release=140:makeup=2", 0.7, 0.12, 0.35, -2.0, 0.5),
     "hum": ("highpass=f=35:p=2,highpass=f=30,bass=g=5:f=85:w=0.8,acompressor=threshold=-20dB:ratio=3:attack=10:release=200:makeup=3",
             1.4, 0.22, 0.3, -2.0, 0.8),
+    # 6.8.3: the deep set (Six Powers' air techniques and the blades): bass-heavy, the top rolled off so nothing rings, hisses or
+    # reads as metal; a darker room
+    "deep_air": ("highpass=f=38:p=2,lowpass=f=9000:p=2|"
+                 "acompressor=threshold=-18dB:ratio=3.5:attack=2:release=90:makeup=3", 0.8, 0.18, 0.3, -1.5, 0.45),
+    "deep_blade": ("highpass=f=40:p=2,lowpass=f=8500:p=2|"
+                   "acompressor=threshold=-18dB:ratio=3:attack=2:release=90:makeup=3", 1.0, 0.2, 0.3, -1.5, 0.5),
+    "deep_ring": ("highpass=f=36:p=2,lowpass=f=7000:p=2|"
+                  "acompressor=threshold=-20dB:ratio=2.5:attack=3:release=160:makeup=2", 1.6, 0.24, 0.25, -1.5, 1.0),
 }
 KIND = {
     "punch": "impact", "punch_heavy": "impact", "kick": "impact", "kick_heavy": "impact", "haki_hit": "impact",
     "whoosh": "air", "whoosh_heavy": "air", "flame_ignite": "flame", "flame_kick": "flame", "flame_whoosh": "flame",
     "flame_out": "flame", "flame_crackle": "flame",
-    "air_shot": "air", "air_blade": "air", "air_step": "air", "shave": "air",
+    "air_shot": "deep_air", "air_blade": "deep_air", "air_step": "deep_air", "shave": "deep_air",
     "boom": "boom", "smash": "boom", "charge": "hum", "slam": "boom", "rumble": "boom",
     "throw": "air", "dash": "impact", "catch": "impact",
-    "swing": "blade", "swing_heavy": "blade", "cut": "blade", "clash": "ring", "shing": "ring",
-    "draw": "blade", "sheathe": "blade", "click": "blade", "draw_ring": "ring",
+    "swing": "deep_blade", "swing_heavy": "deep_blade", "cut": "deep_blade", "clash": "deep_ring", "shing": "deep_ring",
+    "draw": "deep_blade", "sheathe": "deep_blade", "click": "deep_blade", "draw_ring": "deep_ring",
     # 6.1.7: the Gura Gura no Mi's quakes (sounds/piece/quake): the air shattering, the ground quaking, deep and reverberant
     "quake": "boom", "crumble": "boom", "wave": "boom", "crack": "ring", "hit": "impact",
     # 6.1.9: the wildlife's voices (sounds/piece/wild): calls and cries kept natural, a little room; the sea's sounds underwater
@@ -100,7 +108,7 @@ KIND = {
 
 # the highest momentary loudness (LUFS) of each clip, matched to the mod's present sounds
 TARGET = {"impact": -14.0, "boom": -11.5, "flame": -14.0, "air": -15.0, "blade": -15.0, "ring": -12.0, "hum": -16.0, "voice": -15.0,
-          "water": -17.0}
+          "water": -17.0, "deep_air": -14.5, "deep_blade": -15.0, "deep_ring": -13.0}
 TARGET_NAME = {"punch_heavy": -13.0, "kick_heavy": -13.0, "haki_hit": -13.0, "flame_kick": -13.5, "whoosh": -16.5,
                "rumble": -14.0, "catch": -16.0, "air_step": -16.0, "click": -21.0, "sheathe": -17.0,
                "draw": -16.0, "draw_ring": -14.0, "flame_ignite": -14.5,
@@ -124,7 +132,8 @@ def limit(y):
 
 
 # the most soft-clipping drive (dB) a kind takes on its way to its loudness: impacts take some crunch, blades and rings none
-DRIVE = {"impact": 7.0, "boom": 6.0, "flame": 4.0, "air": 3.0, "blade": 0.0, "ring": 0.0, "hum": 3.0, "voice": 2.0, "water": 2.0}
+DRIVE = {"impact": 7.0, "boom": 6.0, "flame": 4.0, "air": 3.0, "blade": 0.0, "ring": 0.0, "hum": 3.0, "voice": 2.0, "water": 2.0,
+         "deep_air": 4.0, "deep_blade": 2.0, "deep_ring": 1.0}
 LIMIT_MOST = 4.0
 
 
@@ -172,9 +181,11 @@ def impulse(seconds, brightness, seed):
 # 4-10k and 10k+; impacts and booms keep most of their weight in the bass (the bass boost) with a clear smack in the mids
 BANDS = ((30, 150), (150, 600), (600, 1500), (1500, 4000), (4000, 10000), (10000, 20000))
 BALANCE = {"impact": (-2.5, -7, -11, -10, -15, -26), "boom": (-1.5, -7, -12, -13, -19, -32),
-           "flame": (-4, -5, -9, -11, -14, -22), "air": (-6, -6, -8, -8, -10, -18)}
-BALANCE_NAME = {"air_blade": (-8, -8, -8, -6, -7, -14), "air_shot": (-7, -7, -8, -6, -8, -15),
-                "throw": (-3, -5, -9, -11, -15, -24), "dash": (-3, -6, -10, -11, -14, -24),
+           "flame": (-4, -5, -9, -11, -14, -22), "air": (-6, -6, -8, -8, -10, -18),
+           # 6.8.3: the deep set: most of the weight under 150 Hz, enough body in the mids to carry, the top kept low
+           "deep_air": (-2.5, -6, -10, -13, -19, -32), "deep_blade": (-3, -6, -10, -12, -18, -30),
+           "deep_ring": (-2.5, -6, -11, -14, -20, -32)}
+BALANCE_NAME = {"throw": (-3, -5, -9, -11, -15, -24), "dash": (-3, -6, -10, -11, -14, -24),
                 "flame_out": None}
 MOST_BOOST = 12.0
 # compressed sources stop near 16 kHz: the top bands take less boost so nothing harsh or swirly is raised

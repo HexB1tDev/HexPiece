@@ -1,0 +1,15 @@
+{
+  "name": "hexhaki:village3/europe/furniture/chests",
+  "fallback": "hexhaki:village3/europe/furniture/chests",
+  "elements": [
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/chests/chest/double_1",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    }
+  ]
+}

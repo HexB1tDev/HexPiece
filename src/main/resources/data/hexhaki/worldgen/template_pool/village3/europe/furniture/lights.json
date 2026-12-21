@@ -1,0 +1,42 @@
+{
+  "name": "hexhaki:village3/europe/furniture/lights",
+  "fallback": "hexhaki:village3/europe/furniture/lights",
+  "elements": [
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/lights/lamp/yellow",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/lights/lamp/blue",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/lights/torch/yellow",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/lights/torch/blue",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    }
+  ]
+}

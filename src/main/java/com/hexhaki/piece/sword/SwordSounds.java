@@ -18,14 +18,15 @@ import java.util.List;
 
 /**
  * 2.2.9: when the Swordsman's sounds play (pure). 6.0.5: every blade's clip is HexPiece's own sound effect, created for the mod by
- * HexB1tDev ({@code assets/hexhaki/sounds/piece/blade}, tools/fight_sounds.py writes the events): the draw, the ring of steel, the guard
- * click, the sheathing, the light and heavy swings, the cut landing, the clash and the shing; the flying Haki slash hisses away as a
- * blade of air. The sound events are {@code hexhaki:piece.sword.*} ({@code PieceSounds}).
+ * HexB1tDev ({@code assets/hexhaki/sounds/piece/blade}, tools/fight_sounds.py writes the events), deep and heavy since 6.8.3, never
+ * bright or metallic: the draw and the hum after it, the guard against the scabbard, the sheathing, the light and heavy swings, the cut
+ * landing, the clash and the clean cut's boom; the flying Haki slash rushes away as a blade of wind. The sound events are
+ * {@code hexhaki:piece.sword.*} ({@code PieceSounds}).
  *
  * <p>Each animation has its beats, timed to what the blade does in it (BladePaths' noto beats, Yoru's hand-off on the back): the thumb
- * breaking the saya's seal, the blade sliding out, ringing free as it clears the mouth; the chiburi flick, the slide home, the guard
- * clicking against the koiguchi; Yoru's slow, deep pull out of its ropes and the great sweep over the shoulder. The cuts swing on their
- * own windows (the light and the heavy swish, a ring of steel on the heavy ones), the Haki slash rushes the air.
+ * breaking the saya's seal, the blade sliding out, its hum as it clears the mouth; the chiburi flick, the slide home, the guard
+ * knocking against the koiguchi; Yoru's slow, deep pull out of its ropes and the great sweep over the shoulder. The cuts swing on their
+ * own windows (the light and the heavy swish, the clean cut's boom on the heavy ones), the Haki slash rushes the air.
  *
  * <p>Players and NPC swordsmen hear the same beats: each keeps a {@link Cursor} that plays every beat of what its sword is doing once,
  * on its tick ({@link #of(int, Katana)}: the animation's own beats and its cuts' swings, pitched for the blade).
@@ -52,7 +53,7 @@ public final class SwordSounds {
     public static final String[] ALL = {DRAW, DRAW_RING, GUARD_CLICK, SHEATHE, SWING, SWING_HEAVY, SHING, CLASH, SLASH, CUT, MACE_SWING,
         MACE_SWING_HEAVY, MACE_IRON, MACE_DRAW, MACE_SLAM};
 
-    /** 3.9.6: what {@code sound} is for {@code katana}: a mace's own for a blade's (no ring of steel, no saya). */
+    /** 3.9.6: what {@code sound} is for {@code katana}: a mace's own for a blade's (no blade's boom, no saya). */
     public static String of(String sound, Katana katana) {
         if (katana == null || katana.category() != Katana.Category.MACE) {
             return sound;
@@ -104,7 +105,7 @@ public final class SwordSounds {
             case "sword_iai_drawn", "sword_iai_drawn_saber" -> new Beat[] {new Beat(3, SWING, 0.45F, 0.8F), new Beat(5, SHING, 0.4F, 1.25F)};
             case "sword_quick_cut" -> new Beat[] {new Beat(2, SWING, 0.9F, 1.0F),
                 new Beat(3, SWING_HEAVY, 0.9F, 1.1F)};
-            // the charged cut let go (1-3): the deep swish and the steel ringing through it (a Haki slash adds its rush as it flies)
+            // the charged cut let go (1-3): the deep swish and the clean cut's boom through it (a Haki slash adds its rush as it flies)
             case "sword_release" -> new Beat[] {new Beat(1, SWING_HEAVY, 1.0F, 0.95F),
                 new Beat(1, SHING, 0.8F, 0.95F)};
             // the draws from the saya into a cut (the blade clears the mouth at 1-2; the cut's own swing follows)
@@ -125,7 +126,7 @@ public final class SwordSounds {
 
     /**
      * The beats of what a sword is doing: {@link SwordAnims} {@code anim} with {@code katana}. The animation's own beats ({@link
-     * #of(String)}); a move's cuts each swing at the start of their window (heavy: the deep swish and a quieter ring of steel; a long
+     * #of(String)}); a move's cuts each swing at the start of their window (heavy: the deep swish and a quieter boom of the clean cut; a long
      * one, as the Wheel's circle and the Pivot's full turn, swings again halfway). Pitched for the blade ({@link #pitch}), except
      * Yoru's own animations on the back, pitched already. In order of their ticks.
      */

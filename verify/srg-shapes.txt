@@ -105,7 +105,7 @@ f_22284_
 f_22286_
 f_226621_
 f_226627_
-f_226669_
+f_226628_
 f_233553_
 f_233554_
 f_233555_
@@ -583,6 +583,8 @@ m_44015_ (Lcjf;Lbdq;Lcmm;)Ljava/util/Optional;
 m_44043_ (Lacq;)Ljava/util/Optional;
 m_44220_ ()I
 m_45547_ (Lclv;)Leee;
+m_45604_ ()I
+m_45605_ ()I
 m_45756_ (Lbfj;Leed;)Z
 m_45786_ (Lbfj;)Z
 m_45933_ (Lbfj;Leed;)Ljava/util/List;

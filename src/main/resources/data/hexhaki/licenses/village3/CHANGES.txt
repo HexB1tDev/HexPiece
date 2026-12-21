@@ -1,0 +1,17 @@
+HexPiece's villages (data/hexhaki/structures/village3/, worldgen/template_pool/village3/, worldgen/processor_list/village3/) are
+made by tools/village3_build.py from kogtyv-Towny and Village (k-TAV) 1.4 by kogtyv, built with Mr_Divar (MIT License: k_tav_LICENSE.txt;
+where it came from: k_tav_SOURCE.txt; the pack's own notes: k_tav_README.txt).
+
+Used: its European town (europe_small: squares, streets, houses, rooms, facades, roofs, furniture, parks, shops) and its Greek village
+(squares, lanes, houses, shops, farms), with the processor lists they name.
+
+Changed:
+- every name moved from minecraft:village/ into hexhaki:village3/ (pools and pieces) and the processor lists it defines into
+  hexhaki:village3/ (vanilla's processor lists kept);
+- its villagers' spots joined to HexPiece's people (hexhaki:village3/people, HexPiece's own pieces); its villager and dropped-item
+  entities removed;
+- people added: on every square a shipwright, a cook and an innkeeper; in every shop with a smoker a cook; in every European shop of
+  barrels an innkeeper and a pirate;
+- its chests' loot tables replaced by vanilla's village loot tables;
+- the parks' foundation pool references mended (park/ to parks/), a furniture connector's target mended (sairs to stairs), the pools and
+  pieces it names but never had left out.

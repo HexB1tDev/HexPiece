@@ -1,0 +1,723 @@
+{
+  "name": "hexhaki:village3/greece/village/house",
+  "fallback": "hexhaki:village3/greece/village/house",
+  "elements": [
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/small_1",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/small_2",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/small_3",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/small_4",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/small_5",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/small_6",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/small_7",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/small_8",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/medium_1",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/medium_2",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/medium_3",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/medium_4",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/medium_5",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/medium_6",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/big_1",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/big_2",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/big_3",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/big_4",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/shop_medium_1",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/shop_medium_2",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/shop_medium_3",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/shop_triple_1",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/small_calcite_1",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/small_calcite_2",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/small_calcite_3",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/small_calcite_4",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/small_calcite_5",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/small_calcite_6",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/small_calcite_7",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/small_calcite_8",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/medium_calcite_1",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/medium_calcite_2",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/medium_calcite_3",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/medium_calcite_4",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/medium_calcite_5",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/medium_calcite_6",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/medium_calcite_7",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/big_calcite_1",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/big_calcite_2",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/big_calcite_3",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/big_calcite_4",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/big_calcite_5",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/triple_1",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/calcite_decorative_1",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/birch_decorative_1",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/birch_decorative_2",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/birch_decorative_3",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/birch_decorative_4",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/shop_small_1",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/shop_small_2",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/shop_small_3",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/shop_small_4",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/shop_small_5",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/shop_triple_2",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/shop_triple_3",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/tapl_medium_1",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/tapl_medium_2",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/tapl_medium_3",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/tapl_medium_4",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/tapl_medium_5",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/tapl_decor_medium_1",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/tapl_decor_medium_2",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/tapl_decor_medium_3",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/tapl_decor_medium_4",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/tapl_decor_medium_5",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/tapl_calcite_medium_1",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/tapl_calcite_medium_2",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/tapl_calcite_medium_3",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/tapl_calcite_medium_4",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/tapl_calcite_medium_5",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/tapl_decor_calcite_medium_1",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/tapl_decor_calcite_medium_2",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/tapl_decor_calcite_medium_3",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/tapl_decor_calcite_medium_4",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 150,
+      "element": {
+        "location": "hexhaki:village3/greece/village/house/tapl_decor_calcite_medium_5",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 60,
+      "element": {
+        "location": "hexhaki:village3/greece/village/farm/small_1",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 60,
+      "element": {
+        "location": "hexhaki:village3/greece/village/farm/medium_1",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 60,
+      "element": {
+        "location": "hexhaki:village3/greece/village/farm/medium_2",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 60,
+      "element": {
+        "location": "hexhaki:village3/greece/village/farm/big_1",
+        "processors": "hexhaki:village3/ignore_barrier",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    },
+    {
+      "weight": 20,
+      "element": {
+        "element_type": "minecraft:empty_pool_element"
+      }
+    }
+  ]
+}

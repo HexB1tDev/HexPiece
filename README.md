@@ -47,7 +47,7 @@ HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it
   holds it, each learnt on its own through its own **mastery** and each with a **character** of its own, and **Galaxy Impact**,
   earned through its own quest chain.
 - **Ships**: build your own ship, choose her parts and colours, sail her with your crew, and fight other ships at sea.
-- **A world of islands**: towns, villages, rivers and coasts spread across the sea.
+- **A world of islands**: European towns, Greek seaside villages, rivers and coasts spread across the sea.
 - **Pirates and Marines**: crews, ranks, bounties, wanted posters and a wanted level on every island.
 - **Sea living**: 41 wild animals, fishing, more than 580 foods and 800 recipes, and the Sea Living book that explains them all.
 - **Bosses and sea beasts**: a fire-breathing dragon, the Kraken, Sea Kings and an Emperor of the Sea.
@@ -60,6 +60,11 @@ HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it
 - All of the mod's moves use the same keys (`Z` `X` `C` `V` `B` `N` `M`), and Haki has its own keys.
 - The world generates as a sea full of islands.
 - Towns are filled with townspeople, families and children, and the sea is full of wildlife.
+
+**The villages.** HexPiece's towns and villages are built from **kogtyv-Towny and Village (k-TAV)** by **kogtyv** (built with
+Mr_Divar), used under the MIT License: [modrinth.com/mod/kogtyv-tav](https://modrinth.com/mod/kogtyv-tav), source
+[github.com/kogtyv/kogtyv-WOM](https://github.com/kogtyv/kogtyv-WOM). Its licence travels with them inside the mod, and HexPiece's
+changes are listed in [CREDITS.md](CREDITS.md).
 
 <p align="center">
   <img src="docs/readme/requirements.png" alt="Requirements" width="80%">

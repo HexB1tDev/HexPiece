@@ -1,0 +1,20 @@
+{
+  "values": [
+    "minecraft:beach",
+    "minecraft:desert",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:windswept_savanna",
+    "minecraft:badlands",
+    "minecraft:eroded_badlands",
+    "minecraft:wooded_badlands",
+    "minecraft:jungle",
+    "minecraft:sparse_jungle",
+    "minecraft:bamboo_jungle",
+    "minecraft:mangrove_swamp",
+    {
+      "id": "#forge:is_hot/overworld",
+      "required": false
+    }
+  ]
+}

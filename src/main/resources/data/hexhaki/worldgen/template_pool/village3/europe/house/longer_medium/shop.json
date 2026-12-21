@@ -1,0 +1,60 @@
+{
+  "name": "hexhaki:village3/europe/house/longer_medium/shop",
+  "fallback": "hexhaki:village3/europe/house/longer_medium/shop",
+  "elements": [
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/house/longer_medium/shop/variant_1",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/house/longer_medium/shop/variant_2",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/house/longer_medium/shop/variant_3",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/house/longer_medium/shop/variant_4",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/house/longer_medium/shop/variant_5",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/house/longer_medium/shop/variant_6",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    }
+  ]
+}

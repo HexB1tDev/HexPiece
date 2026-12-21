@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.8.2"
+VERSION = "6.8.3"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -1717,10 +1717,93 @@ def assemble():
         elif name not in entries:
             raise RuntimeError(f"The owner's logo is for {name}, which the jar does not have")
         entries[name] = data
+    with zipfile.ZipFile(INPUT) as original:
+        for name in unheard(entries[SOUNDS], original.namelist()):
+            del entries[name]
+    slim(entries)
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(OUTPUT, "w", zipfile.ZIP_DEFLATED) as out:
+    with zipfile.ZipFile(OUTPUT, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as out:
         for name, data in entries.items():
             out.writestr(name, data)
+
+
+def unheard(sounds_json, names):
+    """6.8.3: the original mod's sound files that no event of the merged sounds.json plays any more (HexPiece's own sounds took over
+    their events, or silenced them): the game reaches a sound file only through an event, so these are left out of the jar. A name
+    without a namespace counts as heard in every namespace."""
+    heard = set()
+    for body in json.loads(sounds_json).values():
+        for sound in body.get("sounds", []):
+            if isinstance(sound, dict):
+                if sound.get("type") == "event":
+                    continue
+                sound = sound["name"]
+            space, path = sound.split(":", 1) if ":" in sound else ("*", sound)
+            heard.add((space, path))
+    quiet = []
+    for name in names:
+        match = re.fullmatch(r"assets/([a-z0-9_.-]+)/sounds/(.+)\.ogg", name)
+        if match and (match[1], match[2]) not in heard and ("*", match[2]) not in heard:
+            quiet.append(name)
+    return sorted(quiet)
+
+
+SLIM = BUILD / "slim"
+# Vorbis quality for a sound encoded again, and the share of its size it must save to be replaced: quality 4 is about 128 kbps in
+# stereo, transparent for game sounds; a sound already near it is kept as it is, so it is never encoded twice for nothing.
+SOUND_QUALITY = 4
+SOUND_SAVING = 1 / 6
+
+
+def slim(entries):
+    """6.8.3: the jar kept light. Every PNG HexPiece adds is recompressed losslessly (oxipng: the same pixels in a smaller file; the game
+    decodes every texture to RGBA, so a narrower colour type or palette draws identically), and every Ogg Vorbis sound HexPiece adds is
+    encoded again at SOUND_QUALITY, kept only where that saves SOUND_SAVING of it. The original mod's entries stay byte for byte.
+    Results are cached by content under build/slim, so a rebuild redoes only what changed."""
+    try:
+        import oxipng
+    except ImportError:
+        raise RuntimeError("build.py needs pyoxipng to slim the jar's textures: python3 -m pip install pyoxipng==9.1.1")
+    if shutil.which("ffmpeg") is None:
+        raise RuntimeError("build.py needs ffmpeg (with libvorbis) to slim the jar's sounds")
+    from concurrent.futures import ThreadPoolExecutor
+    with zipfile.ZipFile(INPUT) as original:
+        kept = set(original.namelist())
+    SLIM.mkdir(parents=True, exist_ok=True)
+
+    def one(digest):
+        name, data = unique[digest]
+        kind = name.rsplit(".", 1)[1]
+        cached = SLIM / f"{digest}-{SOUND_QUALITY}.{kind}"
+        if cached.exists():
+            return digest, cached.read_bytes()
+        if kind == "png":
+            made = oxipng.optimize_from_memory(data, level=2, strip=oxipng.StripChunks.safe())
+        else:
+            source = SLIM / f"{digest}.in.ogg"
+            target = SLIM / f"{digest}.out.ogg"
+            source.write_bytes(data)
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(source), "-map", "0:a", "-map_metadata", "-1", "-fflags", "+bitexact",
+                            "-flags:a", "+bitexact", "-c:a", "libvorbis", "-q:a", str(SOUND_QUALITY), str(target)], check=True)
+            made = target.read_bytes()
+            source.unlink()
+            target.unlink()
+            if len(made) > len(data) * (1 - SOUND_SAVING):
+                made = data
+        made = made if len(made) < len(data) else data
+        cached.write_bytes(made)
+        return digest, made
+
+    names = [n for n in entries if n not in kept and n.endswith((".png", ".ogg"))]
+    digests = {n: hashlib.sha256(entries[n]).hexdigest() for n in names}
+    unique = {d: (n, entries[n]) for n, d in digests.items()}
+    before = sum(len(entries[n]) for n in names)
+    with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
+        made = dict(pool.map(one, unique))
+    for name in names:
+        entries[name] = made[digests[name]]
+    after = sum(len(entries[n]) for n in names)
+    print(f"Slimmed {len(names)} textures and sounds: {before / 1e6:.2f} MB to {after / 1e6:.2f} MB")
 
 
 def check_item_atlas():
@@ -1753,9 +1836,12 @@ def check_archive_scope():
         old = set(before.namelist())
         new = set(after.namelist())
         missing = old - new
-        if missing:
-            raise RuntimeError(f"Original entries were removed: {sorted(missing)}")
-        changed = {n for n in old if before.read(n) != after.read(n)}
+        quiet = set(unheard(after.read(SOUNDS), old))
+        if missing - quiet:
+            raise RuntimeError(f"Original entries were removed: {sorted(missing - quiet)}")
+        if quiet - missing:
+            raise RuntimeError(f"Original sounds no event plays are still packed: {sorted(quiet - missing)}")
+        changed = {n for n in old & new if before.read(n) != after.read(n)}
         allowed = PATCHED | {LANG, SOUNDS} | set(OWNER_LOGOS.values()) | set(OWNER_LOGO_FILES.values())
         unexpected = sorted(n for n in changed if n not in allowed and not n.startswith(ANIMATIONS))
         if unexpected:

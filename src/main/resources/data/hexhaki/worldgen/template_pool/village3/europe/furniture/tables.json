@@ -1,0 +1,222 @@
+{
+  "name": "hexhaki:village3/europe/furniture/tables",
+  "fallback": "hexhaki:village3/europe/furniture/tables",
+  "elements": [
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/third/two_1",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/third/two_2",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/third/two_3",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/third/two_4",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/third/two_5",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/third/two_6",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/third/two_7",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/third/two_8",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/third/two_9",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/third/two_10",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/third/two_11",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/third/two_12",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/third/two_13",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/third/two_14",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/third/two_15",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/third/two_16",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/second/one_1",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/second/one_2",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/second/one_3",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/second/one_4",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/second/one_5",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/second/one_6",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/second/one_7",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "location": "hexhaki:village3/europe/furniture/tables/second/one_8",
+        "processors": "hexhaki:village3/village_common",
+        "projection": "rigid",
+        "element_type": "minecraft:legacy_single_pool_element"
+      }
+    }
+  ]
+}

@@ -16,9 +16,9 @@ package com.hexhaki.piece.style;
  * bass, a clear crack in the mids, a short room reverb after them. Pure: names, clips and the choice of a blow's sound
  * ({@link #blow}); PieceSounds registers them.
  *
- * <p>Black Leg kicks, its burning leg roaring on every kick, swing and step while Diable Jambe holds; Six Powers' finger pistols crack
- * the air as they are fired, Storm Leg's blades of cut air hiss away, Moon Walk pops off the air and Shave bursts it; a blow coated
- * with Armament Haki lands with an iron-hard clang.
+ * <p>Black Leg kicks, its burning leg roaring on every kick, swing and step while Diable Jambe holds; Six Powers' sounds are deep and
+ * bass-heavy (6.8.3): finger pistols punch the air as they are fired, Storm Leg's blades of wind roar away, Moon Walk thumps off the
+ * air and Shave rushes it; a blow coated with Armament Haki lands with an iron-hard clang.
  */
 public final class FightSounds {
     private FightSounds() {

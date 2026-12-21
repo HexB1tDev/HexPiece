@@ -46,10 +46,12 @@ HexPiece includes the openly licensed works below. Their licences are kept insid
 
 ### Structures
 
-- **Repurposed Structures** by TelepathicGrunt, licensed under the **LGPL-3.0**. HexPiece's villages are built from its oak village
-  pieces (`data/hexhaki/licenses/village2/`: the licence, the source and the list of changes).
-- **Fisherman's Coast** (formerly The Fisherman House) by NightBeam Studio, licensed under the **Apache License 2.0**
-  (`data/hexhaki/licenses/village2/`: the licence, the notice and the source).
+- **kogtyv-Towny and Village (k-TAV)** 1.4 by **kogtyv** (built with Mr_Divar), licensed under the **MIT License**. HexPiece's
+  European towns and Greek villages are built from its town and village pieces. Downloaded from
+  [Modrinth](https://modrinth.com/mod/kogtyv-tav) (https://modrinth.com/mod/kogtyv-tav); source repository
+  [github.com/kogtyv/kogtyv-WOM](https://github.com/kogtyv/kogtyv-WOM). Its licence, its notes, where it came from and the list of
+  HexPiece's changes (its names moved into HexPiece's, HexPiece's people in place of its villagers, vanilla loot) ship in
+  `data/hexhaki/licenses/village3/`.
 
 ### Font
 

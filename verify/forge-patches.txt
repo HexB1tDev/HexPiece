@@ -380,6 +380,7 @@ scanned net/minecraft/world/item/crafting/ShapedRecipe 0c5fcac49cef7263f651dbddb
 added net/minecraft/world/item/crafting/ShapedRecipe getRecipeHeight int getRecipeHeight()
 added net/minecraft/world/item/crafting/ShapedRecipe getRecipeWidth int getRecipeWidth()
 added net/minecraft/world/item/crafting/ShapedRecipe setCraftingSize void setCraftingSize(int,int)
+scanned net/minecraft/world/level/ChunkPos none
 scanned net/minecraft/world/level/ClipContext af09e6015090d7a655f46ef75bb4168e531026095495ae0124c4fce5ae35e3bf
 added net/minecraft/world/level/ClipContext ClipContext public ClipContext(Vec3,Vec3,ClipContext.Block,ClipContext.Fluid,.jetbrains.annotations.Nullable)
 scanned net/minecraft/world/level/Explosion 1b96d021b84aa0ecbed284a5e67b78df42a862f08005e19943b3c07f3c9d3eb9

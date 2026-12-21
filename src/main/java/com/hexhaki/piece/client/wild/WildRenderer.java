@@ -83,7 +83,7 @@ public class WildRenderer<T extends PathfinderMob & GeoAnimatable & WildBrain.Bo
             float fall = Math.min(1.0F, (body.f_20919_ + partial - 1.0F) / 20.0F * 1.6F);
             pose.m_252781_(Axis.f_252403_.m_252977_((float) Math.sqrt(Math.max(0.0F, fall)) * 90.0F));
         }
-        pose.m_85837_(-0.5, -0.01, -0.5);
+        pose.m_85837_(-0.5, -0.51, -0.5); // GeoObjectRenderer centres a model on a block (0.5, 0.51, 0.5): undone, its feet on the ground
         this.geo.render(pose, body, buffers, null, null, light);
         pose.m_85849_();
         if (this.geo.lit > 0) {
