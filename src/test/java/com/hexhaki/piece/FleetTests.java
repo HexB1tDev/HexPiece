@@ -669,6 +669,32 @@ public final class FleetTests {
         double h = com.hexhaki.piece.fleet.Shipyard.headings(6, 0)[0];
         Check.near(-Math.sin(h), 1.0, 1e-9, "a berth east of the shipwright: her bow east (x)");
         Check.near(Math.cos(h), 0.0, 1e-9, "a berth east of the shipwright: her bow east (z)");
+        // 6.8.4: an inland shipwright (a village at its island's heart) finds the shore along rays, out past BERTH_RANGE
+        for (int r = 0; r < com.hexhaki.piece.fleet.Shipyard.SHORE_RAYS; r += 7) {
+            java.util.List<int[]> ray = com.hexhaki.piece.fleet.Shipyard.ray(r);
+            int[] first = ray.get(0);
+            int[] end = ray.get(ray.size() - 1);
+            Check.near(Math.hypot(first[0], first[1]), com.hexhaki.piece.fleet.Shipyard.BERTH_RANGE, 1.0, "a ray starts where the near search stops");
+            Check.near(Math.hypot(end[0], end[1]), com.hexhaki.piece.fleet.Shipyard.SHORE_RANGE, 1.0, "a ray reaches SHORE_RANGE");
+            double a = 2.0 * Math.PI * r / com.hexhaki.piece.fleet.Shipyard.SHORE_RAYS;
+            Check.that(end[0] * Math.sin(a) + end[1] * Math.cos(a) > 0.99 * com.hexhaki.piece.fleet.Shipyard.SHORE_RANGE, "a ray runs on its heading");
+        }
+        // a village's square lies 94 to 180 blocks from the nearest water (seeds 1-3, 21 villages): the rays reach past it
+        Check.that(com.hexhaki.piece.fleet.Shipyard.SHORE_RANGE >= 200, "the shore is looked for well past a village's dry ground");
+        java.util.List<int[]> shores = com.hexhaki.piece.fleet.Shipyard.shores(java.util.List.of(new int[] {120, 0}, new int[] {60, 5},
+            new int[] {62, 8}, new int[] {-70, 0}, new int[] {0, 90}, new int[] {0, -100}, new int[] {90, 90}, new int[] {-90, -90},
+            new int[] {-100, 60}));
+        Check.that(shores.size() == com.hexhaki.piece.fleet.Shipyard.SHORE_TRIES, "at most SHORE_TRIES shore points are tried");
+        Check.that(shores.get(0)[0] == 60 && shores.get(1)[0] == -70, "the nearest shore first, a point close to one taken skipped");
+        for (int i = 0; i < shores.size(); i++) {
+            for (int j = 0; j < i; j++) {
+                Check.that(Math.hypot(shores.get(i)[0] - shores.get(j)[0], shores.get(i)[1] - shores.get(j)[1])
+                    >= com.hexhaki.piece.fleet.Shipyard.SHORE_APART, "shore points tried lie apart");
+            }
+        }
+        String wright = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/ShipwrightServer.java"));
+        Check.that(wright.contains("Shipyard.shores(found)") && wright.contains("dockDistance(c, ship) <= Shipyard.DOCK")
+            && wright.contains("double d = dockDistance(npc, s);"), "the berth falls back to the shore, and a ship at a berth is at the dock");
         Check.that(com.hexhaki.piece.npc.CivilianRules.lookOf(com.hexhaki.piece.npc.SeaTalk.Trade.SHIPWRIGHT) == 6,
             "the shipwright's look is 6 (tools/village3_build.py SHIPWRIGHT_LOOK)");
         Check.that(com.hexhaki.piece.npc.CivilianRules.trade(6) == com.hexhaki.piece.npc.SeaTalk.Trade.SHIPWRIGHT, "look 6 is a shipwright");

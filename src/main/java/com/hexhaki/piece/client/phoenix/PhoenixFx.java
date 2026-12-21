@@ -724,16 +724,17 @@ public final class PhoenixFx {
             e.wings.overlay = com.hexhaki.piece.client.FormHurt.of(player);
             e.wings.tick = player.f_19797_ + partial;
             float s = (float) (PhoenixRules.SEMI_SCALE * grow * size);
-            // the tails on the lower back, turned back against the body's lean so they stream behind the flight (the back faces the
-            // sky when the body lies flat: unturned, they would stand straight up)
+            // the tails rooted on the lower back and turned there, about their own root, back against the body's lean so they stream
+            // behind the flight (the back faces the sky when the body lies flat: unturned, they would stand straight up)
             e.wings.part = PhoenixRenderer.TAILS;
+            double[] root = PhoenixRules.semiTailRoot();
             pose.m_85836_();
             model.f_102810_.m_104299_(pose);
-            pose.m_85837_(0.0, PhoenixRules.SEMI_DOWN / 16.0, PhoenixRules.SEMI_BACK / 16.0);
+            pose.m_85837_(0.0, PhoenixRules.TAIL_DOWN / 16.0, PhoenixRules.TAIL_BACK / 16.0);
             pose.m_252781_(com.mojang.math.Axis.f_252529_.m_252977_((float) -PhoenixFlight.leanOf(player.m_19879_(), partial)));
             pose.m_85841_(-1.0F, -1.0F, 1.0F);
             pose.m_85841_(s, s, s);
-            pose.m_85837_(-PhoenixRig.WING_ROOT[0] / 16.0, -PhoenixRig.WING_ROOT[1] / 16.0, -PhoenixRig.WING_ROOT[2] / 16.0);
+            pose.m_85837_(-root[0] / 16.0, -root[1] / 16.0, -root[2] / 16.0);
             PhoenixRenderer.draw(pose, e.wings, buffers, light);
             pose.m_85849_();
             // each arm turned into its wing: the wing's root at the shoulder, its line laid down the arm, its feathers trailing behind

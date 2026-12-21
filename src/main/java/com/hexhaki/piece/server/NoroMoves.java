@@ -582,7 +582,7 @@ public final class NoroMoves {
         }
         cool(player, NoroKit.TIMES_UP, 100);
         s.busyUntil = now(player) + 8;
-        animate(player, "hie_partisan_raise");
+        ClipHold.play(player, "hie_partisan_raise", 16); // the hand raised for the snap
         later(player, 4, () -> {
             Vec3 hand = player.m_146892_().m_82520_(0.0, 0.3, 0.0);
             fx(player, SNAP, 0, hand, Vec3.f_82478_, 0, 0, 0);

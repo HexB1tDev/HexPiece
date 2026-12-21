@@ -112,7 +112,7 @@ public final class KiroKit extends FruitKit {
         }
         player.m_7292_(new MobEffectInstance(MobEffects.f_19606_, HEAVY_TICKS, 1, false, false, true));
         player.m_7292_(new MobEffectInstance(MobEffects.f_19597_, HEAVY_TICKS, 1, false, false, true));
-        Lesser.animate(player, "haki_leap_charge"); // both legs bent under the weight
+        Lesser.animate(player, "haki_leap_charge", HEAVY_TICKS); // both legs bent under the weight, as long as it lasts
         Lesser.sound(player, player.m_20182_(), LesserSounds.KIRO_HEAVY, 1.0F, 1.0F);
         Lesser.puff(player, ParticleTypes.f_123759_, player.m_20182_().m_82520_(0, 0.1, 0), 14, 0.6, 0.02);
         Lesser.burst(player, LesserBursts.KIRO_HEAVY, player.m_20182_(), Vec3.f_82478_, 1.0);

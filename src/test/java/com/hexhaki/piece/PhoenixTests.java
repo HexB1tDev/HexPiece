@@ -827,9 +827,16 @@ public final class PhoenixTests {
         double[] left = turned(new double[] {a[0], -a[1], -a[2]}, new double[] {0.0, 1.0, 0.0});
         Check.near(left[0], -r[0], 1.0E-9, "the left wing mirrors the right");
         Check.near(left[1], r[1], 1.0E-9, "the left wing beats with the right");
-        // the beat quickens with the speed: deep and slower hanging, shallow and fast at full speed
-        Check.that(SemiFlight.beatTicks(0.0) >= 12.0 && SemiFlight.beatTicks(SemiFlight.SPRINT) <= 7.0
-            && SemiFlight.beatTicks(SemiFlight.FASTEST) == SemiFlight.beatTicks(SemiFlight.SPRINT), "hanging slower, fast at a sprint");
+        // the beat quickens with the speed: deep and slower hanging, shallower and quicker at full speed, each the full phoenix's own
+        // (its hover one beat a loop, its slow flight one, its fast flight two)
+        PhoenixRig bird = PhoenixRig.get();
+        Check.that(bird != null, "the full phoenix's clips");
+        if (bird != null) {
+            Check.near(SemiFlight.beatTicks(0.0), bird.length(PhoenixRig.HOVER) * 20.0, 1.0E-6, "hanging, the full phoenix's hover beat");
+            Check.near(SemiFlight.beatTicks(SemiFlight.CRUISE), bird.length(PhoenixRig.SLOW) * 20.0, 1.0E-6, "cruising, its slow flight's beat");
+            Check.near(SemiFlight.beatTicks(SemiFlight.SPRINT), bird.length(PhoenixRig.FAST) * 10.0, 1.0E-6, "at a sprint, its fast flight's beat");
+        }
+        Check.that(SemiFlight.beatTicks(SemiFlight.FASTEST) == SemiFlight.beatTicks(SemiFlight.SPRINT), "never quicker than at a sprint");
         for (double v = 0.0; v < SemiFlight.FASTEST; v += 0.05) {
             Check.that(SemiFlight.beatTicks(v + 0.05) <= SemiFlight.beatTicks(v) + 1.0E-9, "never slower as it goes faster: " + v);
         }
@@ -843,5 +850,14 @@ public final class PhoenixTests {
         String fx = Files.readString(SRC.resolve("client/phoenix/PhoenixFx.java"));
         Check.that(fx.contains("m_252977_((float) -PhoenixFlight.leanOf(player.m_19879_(), partial))"),
             "the tails turned back against the lean, streaming behind the flight");
+        // turned about their own root, held on the lower back: however far the body leans they never leave it
+        Check.that(fx.contains("pose.m_85837_(0.0, PhoenixRules.TAIL_DOWN / 16.0, PhoenixRules.TAIL_BACK / 16.0);")
+            && fx.contains("pose.m_85837_(-root[0] / 16.0, -root[1] / 16.0, -root[2] / 16.0);") && !fx.contains("-PhoenixRig.WING_ROOT[1] / 16.0"),
+            "the tails turned about their own root on the lower back");
+        double[] tailRoot = PhoenixRules.semiTailRoot();
+        Check.that(tailRoot[1] == PhoenixRig.TAIL_ROOT[1] + PhoenixRules.SEMI_TAIL_SHIFT[1]
+            && tailRoot[2] == PhoenixRig.TAIL_ROOT[2] + PhoenixRules.SEMI_TAIL_SHIFT[2], "the tails' root as the half form moves them");
+        Check.that(PhoenixRules.TAIL_DOWN >= 9.0 && PhoenixRules.TAIL_DOWN <= 12.0 && PhoenixRules.TAIL_BACK >= 2.0 && PhoenixRules.TAIL_BACK <= 3.5,
+            "the tails on the lower back, at the back's surface");
     }
 }

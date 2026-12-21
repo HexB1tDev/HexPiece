@@ -49,7 +49,63 @@ public final class JikiTests {
         effects();
         meshes();
         cannon();
+        worn();
         Check.done("JikiTests");
+    }
+
+    /**
+     * The third person: the arm rides the body's own right arm (its swing, the clip, the lean) read in the body's pass, the boots are built
+     * on the legs as they are held with their jets straight out of the soles, and the worn armour's right sleeve is left out under the arm.
+     */
+    static void worn() throws Exception {
+        Check.that(!ScrapArt.rigged(ForgeClock.IDLE) && !ScrapArt.rigged(ForgeClock.BOOTS) && ScrapArt.rigged(ForgeClock.PUNCH)
+            && ScrapArt.rigged(ForgeClock.OPEN) && ScrapArt.rigged(ForgeClock.FORM) && ScrapArt.rigged(ForgeClock.FIRE),
+            "only the gestures with a clip of the rig's own leave the body's arm");
+        // two legs 10 blocks out, trailing back 40 degrees and spread apart; the arm far away so only the boots are near them
+        double a = Math.toRadians(40);
+        ScrapArt.V up = new ScrapArt.V(0, Math.cos(a), -Math.sin(a));
+        ScrapArt.V ahead = new ScrapArt.V(0, Math.sin(a), Math.cos(a));
+        ScrapArt.V right = new ScrapArt.V(-0.9375, 0, 0);
+        ScrapArt.V[] soles = {new ScrapArt.V(0.12, 0, 10), new ScrapArt.V(-0.12, 0.05, 10.1)};
+        ScrapArt.V[][] legs = new ScrapArt.V[2][];
+        for (int i = 0; i < 2; i++) {
+            legs[i] = new ScrapArt.V[] {soles[i], right, up.mul(0.9375), ahead.mul(0.9375)};
+        }
+        double[] low = {0};
+        int[] near = {0};
+        boolean[] off = {false};
+        ScrapArt art = new ScrapArt((p, c) -> {
+            for (int j = 0; j < 4; j++) {
+                ScrapArt.V v = new ScrapArt.V(p[j * 3], p[j * 3 + 1], p[j * 3 + 2]);
+                if (Math.abs(v.z() - 10) > 5) {
+                    continue;
+                }
+                near[0]++;
+                ScrapArt.V d0 = v.add(soles[0], -1);
+                ScrapArt.V d1 = v.add(soles[1], -1);
+                ScrapArt.V d = d0.dot(d0) < d1.dot(d1) ? d0 : d1;
+                double h = d.dot(up);
+                ScrapArt.V side = d.add(up, -h);
+                low[0] = Math.min(low[0], h);
+                if (h < -2.1 || h > 0.42 || Math.sqrt(side.dot(side)) > 0.55) {
+                    off[0] = true;
+                }
+            }
+        }, 1);
+        for (double t : new double[] {0, 7.5, 31}) {
+            art.worn(new ScrapArt.V(0, 0, -60), new ScrapArt.V(-1, 0, 0), new ScrapArt.V(0, 1, 0), new ScrapArt.V(0, 0, 1),
+                new ScrapArt.V(0, 0, -60), false, ForgeClock.BOOTS, 0, t, 0, legs);
+        }
+        Check.that(near[0] > 300 && !off[0], "the boots on the feet as the legs are held, nothing of them off the legs' line");
+        Check.that(low[0] < -1.0, "the jets run out of the soles straight down the legs");
+        String fx = Files.readString(SRC.resolve("client/jiki/JikiFx.java"));
+        Check.that(fx.contains("model.f_102811_.m_104299_(pose);") && fx.contains("limbs[i].m_104299_(pose);")
+            && fx.contains("renderer.m_115326_(new Grip(renderer));") && fx.contains("holds.put(p.m_19879_(),new Hold(at,right,up,ahead,legs));"),
+            "the arm and legs read in the body's own pass, on every player renderer");
+        Check.that(fx.contains("art.worn(mix(fr[0],h.at(),w),") && fx.contains("return 1-smooth(age/FOLLOW)*smooth(left/FOLLOW);"),
+            "the arm on the body's arm but in a rigged gesture, blended out of it and back");
+        Check.that(fx.contains("\"f_115291_\"") && fx.contains("{\"f_117071_\",\"f_117072_\"}") && fx.contains("sleeve.f_233556_=true;")
+            && fx.contains("sleeve.forEach((part,v)->part.f_233556_=v);"), "the armour's right sleeve left out under the arm, and given back after");
     }
 
     /** A Legendary Paramecia, last of the fruits, with its lore, name, item and icon. */
@@ -185,7 +241,7 @@ public final class JikiTests {
         return false;
     }
 
-    /** The eleven clips as the jar holds them: no head or leg keyed; every clip the code plays. */
+    /** The clips as the jar holds them: no head keyed, no leg keyed but the flight's; every clip the code plays. */
     static void clips() throws Exception {
         for (String name : CLIP_NAMES) {
             String clip = jar(CLIPS + name + ".json");
@@ -194,7 +250,9 @@ public final class JikiTests {
                 continue;
             }
             Check.that(!anyKey(clip, "head"), name + ": the head follows the look, never keyed");
-            Check.that(!anyKey(clip, "rightLeg") && !anyKey(clip, "leftLeg"), name + ": the legs left to the game");
+            boolean flight = name.equals("scrap_boots");
+            Check.that(flight == (anyKey(clip, "rightLeg") && anyKey(clip, "leftLeg")) && (flight || !anyKey(clip, "rightLeg") && !anyKey(clip, "leftLeg")),
+                name + (flight ? ": the flight holds the legs, never the walking swing" : ": the legs left to the game"));
             Check.that(anyKey(clip, "rightArm"), name + ": the arm moves");
         }
         String boots = jar(CLIPS + "scrap_boots.json");
@@ -203,6 +261,20 @@ public final class JikiTests {
         while (bend.find()) {
             Check.that(Math.abs(Integer.parseInt(bend.group(1))) < 8, "the flight's hunch stays under a straight jacket's cover");
         }
+        // after the lift (tick 6 on) the figure leans into the flight, the legs trail behind it and the arms sweep back
+        Matcher flown = Pattern.compile("\\{\"tick\":(\\d+),\"easing\":\"\\w+\",\"(\\w+)\":\\{\"pitch\":(-?[0-9.]+)").matcher(boots == null ? "" : boots);
+        int held = 0;
+        while (flown.find()) {
+            if (Integer.parseInt(flown.group(1)) < 6) {
+                continue;
+            }
+            double pitch = Double.parseDouble(flown.group(3));
+            String part = flown.group(2);
+            held++;
+            Check.that(part.equals("body") ? pitch <= -15 && pitch >= -40 : pitch >= 5 && pitch <= 35,
+                "scrap_boots tick " + flown.group(1) + ": " + part + (part.equals("body") ? " leans into the flight" : " held behind"));
+        }
+        Check.that(held == 15, "the flight pose keys the arms, the legs and the body at each of its three ticks");
         String moves = Files.readString(SRC.resolve("server/JikiMoves.java"));
         Check.that(moves.contains("PikaMoves.animate(p,\"scrap_\"+clip)") && moves.contains("PikaMoves.animate(p,\"scrap_rest\")"),
             "each move plays its own clip, and the rest pose ends it");

@@ -66,10 +66,14 @@ public final class SemiFlight {
 
     // ------------------------------------------------------------------------------------------------ the wingbeat
 
-    /** One wingbeat (ticks): hanging in the air, at the cruise, and at full speed (each faster than the last). */
-    public static final double BEAT_HANG = 15.0;
-    public static final double BEAT_CRUISE = 10.0;
-    public static final double BEAT_FULL = 6.0;
+    /**
+     * One wingbeat (ticks): hanging in the air, at the cruise, and at full speed (each faster than the last). The full phoenix's own beat,
+     * so the half form flies with the same slow, heavy strokes: its hover beats once in 1.8 seconds, its slow flight once in 1.6 and its
+     * fast flight twice in 1.8 (the pack's hover, slow_flight and fast_flight).
+     */
+    public static final double BEAT_HANG = 36.0;
+    public static final double BEAT_CRUISE = 32.0;
+    public static final double BEAT_FULL = 18.0;
     /** The share of a beat the downstroke takes: the power stroke is the quicker, the wings lifted back more slowly. */
     public static final double DOWNSTROKE = 0.42;
     /** The stroke (degrees above and below level): deep hanging in the air, shallower at full speed. */

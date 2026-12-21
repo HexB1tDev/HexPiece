@@ -502,7 +502,11 @@ public final class SupaMoves {
         player.f_19789_ = 0.0F;
         parts(player, s, mask, ticks + hold + 8);
         fx(player, DASH, target, to, from, hold, 0, ticks);
-        animate(player, clip);
+        if (end == null) {
+            ClipHold.play(player, clip, ticks + hold + 2); // a dash with no clip of its own to end it: its clip ends with it
+        } else {
+            animate(player, clip);
+        }
         sound(player, from, trail == 0 ? SupaSounds.RIP : SupaSounds.DRAW, 1.0F, 1.0F);
         Set<Integer> struck = new HashSet<>();
         for (int k = 1; k <= ticks; k++) {

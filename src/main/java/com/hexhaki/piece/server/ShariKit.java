@@ -95,7 +95,7 @@ public final class ShariKit extends FruitKit {
         Lesser.State s = Lesser.state(player);
         s.driveUntil = Lesser.now(player) + DRIVE_TICKS;
         player.m_7292_(new MobEffectInstance(MobEffects.f_19596_, DRIVE_TICKS, 2, false, false, true));
-        Lesser.animate(player, "shari_drive"); // leant into the ride
+        Lesser.animate(player, "shari_drive", DRIVE_TICKS); // leant into the ride
         Lesser.sound(player, player.m_20182_(), LesserSounds.SHARI_WHEEL, 1.0F, 1.0F);
         wheels(player, LEGS, DRIVE_TICKS);
         Lesser.burst(player, LesserBursts.SHARI_TRAIL, player.m_20182_(), Vec3.f_82478_, 1.0, 0, DRIVE_TICKS); // dust behind the wheels
@@ -139,7 +139,7 @@ public final class ShariKit extends FruitKit {
         long now = Lesser.now(player);
         s.chargeAt = now + CHARGE_WIND;
         s.busyUntil = now + CHARGE_WIND + CHARGE_TICKS;
-        Lesser.animate(player, "shari_drive");
+        Lesser.animate(player, "shari_drive", CHARGE_WIND + CHARGE_TICKS + 4); // leant into the charge, for the charge only
         wheels(player, BALL, CHARGE_WIND + CHARGE_TICKS);
         Lesser.burst(player, LesserBursts.SHARI_TRAIL, player.m_20182_(), Vec3.f_82478_, 1.0, 0, CHARGE_WIND + CHARGE_TICKS);
         Lesser.sound(player, player.m_20182_(), LesserSounds.SHARI_WHEEL, 1.0F, 0.8F);

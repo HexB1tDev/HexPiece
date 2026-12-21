@@ -43,6 +43,8 @@ public final class ScrapArt {
     private double[] rebase;
     /** How far the arm has broken apart (0 whole, 1 scattered away): the powers switched off or back on. */
     private double broken;
+    /** The legs the boots are drawn on, each {sole, right, up, ahead} as the body holds it; null for the upright figure at the feet. */
+    private V[][] legs;
     /** How far the next beam reaches before a block stops it. */
     private double reach=RANGE;
     /** The next beam stops {@code r} blocks out (the first block in its way); {@link ForgeClock#RANGE} in the open. */
@@ -187,32 +189,39 @@ public final class ScrapArt {
         }
         Prism.gather(pt(o),pt(z),r*1.23,time,424,true);
     }
+    /** The rocket boots on the two feet of an upright figure standing at {@code feet}, facing {@code f}. */
     void shoes(V feet,V right,V f,double t){
-        for(int s:new int[]{-1,1}){
-            V o=feet.add(right,s*.137);
-            block(o.add(UP,.082).add(f,.023),right,UP,f,.269,.23,.356,0x35384a);
-            block(o.add(UP,.23),right,UP,f,.28,.16,.29,0x712e39);
-            block(o.add(UP,.287),right,UP,f,.294,.047,.318,0xc7803b);
-            block(o.add(UP,.06).add(f,.152),right,UP,f,.26,.12,.12,0xa84b43);
-            block(o.add(UP,.134).add(f,.186),right,UP,f,.24,.028,.043,0xf4a133);
-            block(o.add(UP,.014),right,UP,f,.279,.046,.33,0x171629);
-            V q=o.add(right,s*.138).add(UP,.17).add(f,-.052);
-            part(6,q,f.mul(s),UP,right.mul(s),.114);
-            V jet=o.add(f,-.058).add(UP,-.037);
-            block(jet,right,UP,f,.188,.132,.209,0x5c5663);
-            block(jet.add(UP,-.041),right,UP,f,.204,.043,.223,0xe68c38);
-            jet=jet.add(UP,-.058);
-            double len=1.22+.16*cos(t*2.3+s)+.1*sin(t*4.6);
-            V end=jet.add(UP,-len).add(f,-.44);
-            Prism.wake(pt(jet),pt(UP.add(f,.38)),.155,len,t,s,false,57);
-            line(jet,end,.152,0,c(0xff7936,.99),c(0xfc4821,.03));
-            line(jet,end.add(UP,.32),.085,0,c(0xffffef,1),c(0xffbe40,.45));flare(jet,.36,.78,EMBER);
-            for(int i=0;i<19*detail;i++){
-                double u=(rand(i+s*4)+.107*t)%1;
-                V v=circ(right,f,i*3.5+t*.34);
-                V a=jet.add(UP,-u*len*1.29).add(f,-.65*u).add(v,.043+u*.19);
-                line(a,a.add(UP,-.22*rand(i-24)).add(f,-.06),.016,0,c(i%2==0?EMBER:0xffeb84,1-u),c(EMBER,.04));
-            }
+        for(int s:new int[]{-1,1})shoe(feet.add(right,s*.137),right,UP,f,s,t);
+    }
+    /**
+     * One rocket boot ({@code s} 1 the right foot, -1 the left): {@code o} the middle of the sole, {@code right} toward the wearer's right,
+     * {@code up} up the leg and {@code f} ahead of the foot, as the leg is held (their length the figure's scale). The boot is built on the
+     * leg's own frame, so it stays on the foot through any pose; its jet runs out of the sole straight down the leg, the thrust's line.
+     */
+    void shoe(V o,V right,V up,V f,int s,double t){
+        block(o.add(up,.082).add(f,.023),right,up,f,.269,.23,.356,0x35384a);
+        block(o.add(up,.23),right,up,f,.28,.16,.29,0x712e39);
+        block(o.add(up,.287),right,up,f,.294,.047,.318,0xc7803b);
+        block(o.add(up,.06).add(f,.152),right,up,f,.26,.12,.12,0xa84b43);
+        block(o.add(up,.134).add(f,.186),right,up,f,.24,.028,.043,0xf4a133);
+        block(o.add(up,.014),right,up,f,.279,.046,.33,0x171629);
+        V q=o.add(right,s*.138).add(up,.17).add(f,-.052);
+        part(6,q,f.mul(s),up,right.mul(s),.114);
+        V jet=o.add(f,-.058).add(up,-.037);
+        block(jet,right,up,f,.188,.132,.209,0x5c5663);
+        block(jet.add(up,-.041),right,up,f,.204,.043,.223,0xe68c38);
+        jet=jet.add(up,-.058);
+        V along=up.unit(),side=right.unit(),ahead=f.unit();
+        double len=1.22+.16*cos(t*2.3+s)+.1*sin(t*4.6);
+        V end=jet.add(along,-len);
+        Prism.wake(pt(jet),pt(along),.155,len,t,s,false,57);
+        line(jet,end,.152,0,c(0xff7936,.99),c(0xfc4821,.03));
+        line(jet,end.add(along,.32),.085,0,c(0xffffef,1),c(0xffbe40,.45));flare(jet,.36,.78,EMBER);
+        for(int i=0;i<19*detail;i++){
+            double u=(rand(i+s*4)+.107*t)%1;
+            V v=circ(side,ahead,i*3.5+t*.34);
+            V a=jet.add(along,-u*len*1.29).add(v,.043+u*.19);
+            line(a,a.add(along,-.22*rand(i-24)),.016,0,c(i%2==0?EMBER:0xffeb84,1-u),c(EMBER,.04));
         }
     }
     /** The pose a gesture holds the arm in at tick {@code t}: {clip, tick, jaws split, fist scattered, barrel tilted toward the aim}. */
@@ -333,6 +342,18 @@ public final class ScrapArt {
         rebase=null;
         draw(base,right,y,z,feet,slim,kind,id,t,first?.78:1,!first,broken);
     }
+    /** Whether a gesture moves the arm by a clip of the rig's own (the fists, the jaws, the lob, the rocket fist, the cannon). */
+    public static boolean rigged(int kind){return pose(kind,0,0)[0]!=0;}
+    /**
+     * The scrap arm in the third person on the frame {@code at}, {@code right}, {@code up}, {@code ahead} (the shoulder line and its frame,
+     * their length the figure's scale), and the rocket boots on {@code legs} (each leg's {sole, right, up, ahead}; null draws them upright
+     * at {@code feet}).
+     */
+    public void worn(V at,V right,V up,V ahead,V feet,boolean slim,int kind,int id,double t,double broken,V[][] legs){
+        rebase=null;this.legs=legs;
+        try{draw(at,right,up,ahead,feet,slim,kind,id,t,1,true,broken);}
+        finally{this.legs=null;}
+    }
     /**
      * The scrap arm seen in the first person, in place of the game's own arm: {@code at} is the game arm's shoulder line and {@code right},
      * {@code up}, {@code ahead} its frame as the game poses its arm (its swing and sway included). The shoulder's own move is undone so the
@@ -384,7 +405,10 @@ public final class ScrapArt {
         finally{this.broken=0;}
         if(broken>=.99)return;
         V f=new V(z.x,0,z.z);f=f.dot(f)<1e-8?z:f.unit();
-        if(kind==BOOTS&&boots)shoes(feet,right,f,t);
+        if(kind==BOOTS&&boots){
+            if(legs==null)shoes(feet,right,f,t);
+            else for(int i=0;i<2;i++)shoe(legs[i][0],legs[i][1],legs[i][2],legs[i][3],i==0?-1:1,t);
+        }
         if(kind==PUNCH){
             double u=(t-HIT[id]+3)/6;
             if(u>0&&u<1)ring(base.add(f,.56).add(UP,-.25),right,f.add(UP,id==3?-1.4:.24).unit(),1.08,.15,0xffb779,.53*sin(PI*u),.62+u*1.6,1.67,22);

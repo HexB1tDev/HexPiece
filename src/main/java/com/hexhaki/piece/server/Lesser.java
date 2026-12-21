@@ -160,6 +160,11 @@ public final class Lesser {
         HakiServerController.animate(player, clip, 1);
     }
 
+    /** A longer clip borrowed for its pose, held only for its move's {@code ticks} (ClipHold). */
+    static void animate(ServerPlayer player, String clip, int ticks) {
+        ClipHold.play(player, clip, ticks);
+    }
+
     /** One of the lesser fruits' sounds (LesserSounds: each one of Minecraft's own). */
     static void sound(ServerPlayer player, Vec3 at, String name, float volume, float pitch) {
         SoundEvent event = com.hexhaki.piece.PieceSounds.event(name);

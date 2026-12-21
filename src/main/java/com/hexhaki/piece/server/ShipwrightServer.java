@@ -134,12 +134,28 @@ public final class ShipwrightServer {
     public static boolean atDock(ServerPlayer player, FleetShip ship) {
         for (Civilian c : player.m_9236_().m_6443_(Civilian.class, player.m_20191_().m_82400_(Shipyard.TALK),
             c -> c.m_6084_() && c.trade() == SeaTalk.Trade.SHIPWRIGHT)) {
-            if (c.m_20280_(player) <= Shipyard.TALK * Shipyard.TALK && ShipyardServer.distance(c, ship) <= Shipyard.DOCK) {
+            if (c.m_20280_(player) <= Shipyard.TALK * Shipyard.TALK && dockDistance(c, ship) <= Shipyard.DOCK) {
                 c.talking(player, player.m_9236_().m_46467_() + HOLD); // they stay by while their dock's work goes on
                 return true;
             }
         }
         return false;
+    }
+
+    /**
+     * How far {@code ship} lies from {@code npc}'s dock (her nearest side): from the shipwright, or from one of their berths (6.8.4: an
+     * inland shipwright's berths lie by the shore, out of DOCK of them).
+     */
+    static double dockDistance(Civilian npc, FleetShip ship) {
+        double d = ShipyardServer.distance(npc, ship);
+        CompoundTag data = npc.getPersistentData();
+        for (String id : ShipTypes.IDS) {
+            if (data.m_128441_(BERTH + "_" + id)) {
+                CompoundTag b = data.m_128469_(BERTH + "_" + id);
+                d = Math.min(d, ShipyardServer.distance(b.m_128459_("X"), b.m_128459_("Y"), b.m_128459_("Z"), ship));
+            }
+        }
+        return d;
     }
 
     /** {@code player}'s own ship nearest the shipwright within the dock, afloat and whole (null: none). */
@@ -150,7 +166,7 @@ public final class ShipwrightServer {
             if (!s.m_6084_() || s.wreck || s.sinkTicks > 0 || !player.m_20148_().equals(s.owner)) {
                 continue;
             }
-            double d = ShipyardServer.distance(npc, s);
+            double d = dockDistance(npc, s);
             if (d <= bestD) {
                 bestD = d;
                 best = s;
@@ -304,32 +320,67 @@ public final class ShipwrightServer {
         }
         int cx = (int) Math.floor(npc.m_20185_());
         int cz = (int) Math.floor(npc.m_20189_());
+        int cy = (int) Math.floor(npc.m_20186_());
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int[] o : Shipyard.berthOrder(Shipyard.BERTH_RANGE, Shipyard.BERTH_STEP)) {
-            int x = cx + o[0];
-            int z = cz + o[1];
-            if (!level.m_46749_(pos.m_122178_(x, (int) Math.floor(npc.m_20186_()), z))) {
+        double[] at = near(level, probe, cx, cy, cz, 0, 0, Shipyard.BERTH_RANGE, pos);
+        if (at == null) {
+            // 6.8.4: no open water near (a village at its island's heart): the berth by the nearest shore
+            List<int[]> found = new ArrayList<>();
+            for (int r = 0; r < Shipyard.SHORE_RAYS; r++) {
+                for (int[] o : Shipyard.ray(r)) {
+                    if (!level.m_46749_(pos.m_122178_(cx + o[0], cy, cz + o[1]))) {
+                        break;
+                    }
+                    if (!Double.isNaN(surface(level, cx + o[0], cz + o[1], pos))) {
+                        found.add(o);
+                        break;
+                    }
+                }
+            }
+            for (int[] shore : Shipyard.shores(found)) {
+                at = near(level, probe, cx, cy, cz, shore[0], shore[1], Shipyard.SHORE_BERTH, pos);
+                if (at != null) {
+                    break;
+                }
+            }
+        }
+        if (at == null) {
+            data.m_128356_(none, now);
+            return null;
+        }
+        CompoundTag b = new CompoundTag();
+        b.m_128347_("X", at[0]);
+        b.m_128347_("Y", at[1]);
+        b.m_128347_("Z", at[2]);
+        b.m_128347_("Yaw", at[3]);
+        data.m_128365_(key, b);
+        data.m_128473_(none);
+        return at;
+    }
+
+    /**
+     * The nearest berth within {@code range} of the point (ox, oz) off the shipwright at (cx, cy, cz), her bow away from the shipwright
+     * (Shipyard.headings), loaded water only (null: none).
+     */
+    static double[] near(ServerLevel level, FleetShip probe, int cx, int cy, int cz, int ox, int oz, int range,
+                         BlockPos.MutableBlockPos pos) {
+        for (int[] o : Shipyard.berthOrder(range, Shipyard.BERTH_STEP)) {
+            int dx = ox + o[0];
+            int dz = oz + o[1];
+            if (!level.m_46749_(pos.m_122178_(cx + dx, cy, cz + dz))) {
                 continue;
             }
-            double surface = surface(level, x, z, pos);
+            double surface = surface(level, cx + dx, cz + dz, pos);
             if (Double.isNaN(surface)) {
                 continue;
             }
-            for (double yaw : Shipyard.headings(o[0], o[1])) {
-                double[] at = {x + 0.5, surface, z + 0.5, yaw};
+            for (double yaw : Shipyard.headings(dx, dz)) {
+                double[] at = {cx + dx + 0.5, surface, cz + dz + 0.5, yaw};
                 if (fits(level, probe, at)) {
-                    CompoundTag b = new CompoundTag();
-                    b.m_128347_("X", at[0]);
-                    b.m_128347_("Y", at[1]);
-                    b.m_128347_("Z", at[2]);
-                    b.m_128347_("Yaw", at[3]);
-                    data.m_128365_(key, b);
-                    data.m_128473_(none);
                     return at;
                 }
             }
         }
-        data.m_128356_(none, now);
         return null;
     }
 

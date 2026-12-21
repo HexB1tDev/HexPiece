@@ -132,6 +132,7 @@ public final class ConquerorAura {
     /** PiecePatch: {@code player} was set playing the clip {@code name} (HakiServerController.animate): most moves spark. */
     public static void moved(ServerPlayer player, String name) {
         try {
+            ClipHold.played(player, name); // every clip passes here: another clip ends a held one
             if (name == null || name.startsWith("__") || !awakened(player)) {
                 return;
             }

@@ -30,11 +30,21 @@ import java.util.Locale;
 public final class Shipyard {
     /** How near the shipwright one must stand to deal with them (blocks). */
     public static final double TALK = 8.0;
-    /** How far from the shipwright a ship may lie and still be at the dock (blocks, her nearest side). */
+    /** How far from the shipwright, or from one of their berths, a ship may lie and still be at the dock (blocks, her nearest side). */
     public static final double DOCK = 48.0;
     /** How far from the shipwright a berth is looked for (blocks) and in what steps. */
     public static final int BERTH_RANGE = 40;
     public static final int BERTH_STEP = 2;
+    /**
+     * 6.8.4: an inland shipwright's (a village at its island's heart, no open water within {@link #BERTH_RANGE}): the shore is looked
+     * for along {@link #SHORE_RAYS} headings out to {@link #SHORE_RANGE} blocks, and a berth within {@link #SHORE_BERTH} of the
+     * nearest open water found, at most {@link #SHORE_TRIES} shore points, each {@link #SHORE_APART} blocks from the others.
+     */
+    public static final int SHORE_RANGE = 240;
+    public static final int SHORE_RAYS = 64;
+    public static final int SHORE_BERTH = 32;
+    public static final int SHORE_TRIES = 6;
+    public static final int SHORE_APART = 16;
     /** The catalog's trade-in: the fraction of her price allowed, and how much her condition weighs in it. */
     public static final double TRADE_FRACTION = 0.55;
     public static final double CONDITION_WEIGHT = 0.5;
@@ -205,6 +215,41 @@ public final class Shipyard {
             c = Integer.compare(a[0], b[0]);
             return c != 0 ? c : Integer.compare(a[1], b[1]);
         });
+        return out;
+    }
+
+    /** The points along heading {@code ray} (of {@link #SHORE_RAYS}) out from the shipwright, past BERTH_RANGE to SHORE_RANGE (dx, dz). */
+    public static List<int[]> ray(int ray) {
+        double a = 2.0 * Math.PI * ray / SHORE_RAYS;
+        List<int[]> out = new ArrayList<>();
+        for (int d = BERTH_RANGE; d <= SHORE_RANGE; d += BERTH_STEP) {
+            out.add(new int[] {(int) Math.round(Math.sin(a) * d), (int) Math.round(Math.cos(a) * d)});
+        }
+        return out;
+    }
+
+    /**
+     * The shore points to look for a berth round, nearest first: of the open water found along each ray (dx, dz), at most SHORE_TRIES,
+     * each SHORE_APART from those taken before it.
+     */
+    public static List<int[]> shores(List<int[]> found) {
+        List<int[]> sorted = new ArrayList<>(found);
+        sorted.sort((a, b) -> Integer.compare(a[0] * a[0] + a[1] * a[1], b[0] * b[0] + b[1] * b[1]));
+        List<int[]> out = new ArrayList<>();
+        for (int[] s : sorted) {
+            boolean near = false;
+            for (int[] t : out) {
+                int dx = s[0] - t[0];
+                int dz = s[1] - t[1];
+                near |= dx * dx + dz * dz < SHORE_APART * SHORE_APART;
+            }
+            if (!near) {
+                out.add(s);
+            }
+            if (out.size() == SHORE_TRIES) {
+                break;
+            }
+        }
         return out;
     }
 

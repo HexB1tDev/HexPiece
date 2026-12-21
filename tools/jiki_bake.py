@@ -12,9 +12,10 @@ The pack (input/jiki_v2/HexPiece-Jiki-Jiki-no-Mi.zip, kept unaltered) holds the 
 overlay/src/main/resources/ beside the editor archive, the Photon projects, the integration notes and the pack's offline tests. Only
 the runtime resources go into the jar:
 
-    assets/hexhaki/player_animation/scrap_*.json         the eleven player clips, each head key left out (the player's head always
-                                                         follows the look: no clip of a fruit keys it); no clip keys a leg
-    assets/hexhaki/player_animation/scrap_boots.json     Rocket Boots' flight pose, made here (BOOTS below): the pack has none
+    assets/hexhaki/player_animation/scrap_*.json         the pack's player clips, each head key left out (the player's head always
+                                                         follows the look: no clip of a fruit keys it); none of them keys a leg
+    assets/hexhaki/player_animation/scrap_boots.json     Rocket Boots' flight pose, made here (BOOTS below): the pack has none; as a
+                                                         flight clip it holds the legs and leans the body
     assets/hexhaki/sounds/piece/jiki/*.ogg               the twelve sounds (sounds.json names them piece.jiki.*)
     assets/hexpiece/fx/jiki_flux/*.fx                    the eight Photon effects (client/jiki/ScrapPhoton plays them when Photon is
                                                          installed; the scrap meshes draw without it)
@@ -54,20 +55,25 @@ def headless(data):
     return json.dumps(clip, separators=(",", ":")).encode("utf-8")
 
 
-# Rocket Boots' flight pose (degrees; + pitch swings an arm back, + roll the right arm out, - roll the left; a negative bend folds the
-# elbow; the body's bend hunches the torso forward). The arms sweep back and a little out over the first six ticks, then the pose sways
-# gently on the boots' thrust from tick 6 to 30 and loops there for as long as the flight lasts. The torso's hunch stays under eight
-# degrees, so a skin's jacket drawn straight still covers it.
+# Rocket Boots' flight pose (degrees; on the arms and legs + pitch swings a limb back, - forward; + roll the right limb out, - the
+# left; a negative bend folds an elbow, a positive one a knee; the body's pitch leans the whole figure, negative into the flight).
+# The figure leans into the thrust, the legs held together and trailing a little behind it with the knees soft (never the walking
+# swing: a flight clip keys the legs, as the Light fruit's does), the arms swept back along the sides. Over the first six ticks it rises
+# into the pose, then sways gently on the boots' thrust from tick 6 to 30 and loops there for as long as the flight lasts.
 BOOTS = (
-    (0, {"rightArm": (0, 0, 4, -4), "leftArm": (0, 0, -4, -4), "body": (0, 0, 0, 0)}),
-    (6, {"rightArm": (34, 0, 16, -12), "leftArm": (36, 0, -18, -14), "body": (0, 0, 0, 6)}),
-    (18, {"rightArm": (40, 3, 13, -16), "leftArm": (31, -3, -21, -11), "body": (0, -2, 2, 7)}),
-    (30, {"rightArm": (34, 0, 16, -12), "leftArm": (36, 0, -18, -14), "body": (0, 0, 0, 6)}),
+    (0, {"rightArm": (0, 0, 4, -4), "leftArm": (0, 0, -4, -4), "body": (0, 0, 0, 0),
+         "rightLeg": (0, 0, 0, 0), "leftLeg": (0, 0, 0, 0)}),
+    (6, {"rightArm": (24, 0, 10, -10), "leftArm": (26, 0, -10, -12), "body": (-24, 0, 0, -4),
+         "rightLeg": (10, 0, 1, 10), "leftLeg": (14, 0, -1, 14)}),
+    (18, {"rightArm": (28, 2, 12, -12), "leftArm": (22, -2, -12, -9), "body": (-27, 0, 1.5, -4),
+          "rightLeg": (13, 0, 1, 14), "leftLeg": (9, 0, -1, 9)}),
+    (30, {"rightArm": (24, 0, 10, -10), "leftArm": (26, 0, -10, -12), "body": (-24, 0, 0, -4),
+          "rightLeg": (10, 0, 1, 10), "leftLeg": (14, 0, -1, 14)}),
 )
 
 
 def boots():
-    """The flight pose as a looping player clip: arms and torso only (pitch, yaw, roll, bend), never a leg or the head."""
+    """The flight pose as a looping player clip: arms, legs and the body (pitch, yaw, roll, bend), never the head."""
     moves = []
     for tick, parts in BOOTS:
         for part, (pitch, yaw, roll, bend) in parts.items():

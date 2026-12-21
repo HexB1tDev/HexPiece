@@ -216,12 +216,21 @@ public final class PhoenixRules {
         }
     }
 
-    /** Where the half form's wings meet the body (the player's model, pixels: below the neck, behind the back's middle). */
     /** Where each wing's root sits on its arm (pixels in the arm's own frame: out from the shoulder's middle, down from its pivot). */
     public static final double ARM_WING_OUT = 1.0;
     public static final double ARM_WING_DOWN = -1.0;
-    public static final double SEMI_DOWN = 4.5;
-    public static final double SEMI_BACK = 2.4;
+    /**
+     * Where the half form's tails meet the body (the player's model, pixels: down from the neck to the lower back, just behind the back's
+     * surface). Their root is held there and they turn about it, so they stay on the back however far the body leans.
+     */
+    public static final double TAIL_DOWN = 11.0;
+    public static final double TAIL_BACK = 2.6;
+
+    /** The tails' root in the phoenix's own frame (pixels) once moved for the half form: PhoenixRig.TAIL_ROOT and {@link #SEMI_TAIL_SHIFT}. */
+    public static double[] semiTailRoot() {
+        return new double[] {PhoenixRig.TAIL_ROOT[0] + SEMI_TAIL_SHIFT[0], PhoenixRig.TAIL_ROOT[1] + SEMI_TAIL_SHIFT[1],
+            PhoenixRig.TAIL_ROOT[2] + SEMI_TAIL_SHIFT[2]};
+    }
 
     /** The flight's speed (the game's creative flight is 0.05): the half form a little quicker, the full phoenix the fastest Zoan. */
     public static final float SEMI_FLY = 0.06F;

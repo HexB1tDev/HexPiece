@@ -126,7 +126,7 @@ public final class KukuKit extends FruitKit {
         for (int i = 0; i < n; i++) {
             give(player, KukuMenu.pick(random), 1); // each one its own random dish
         }
-        Lesser.animate(player, "hie_partisan_raise"); // one arm raised
+        Lesser.animate(player, "hie_partisan_raise", 20); // one arm raised while it cooks
         Lesser.sound(player, player.m_20182_(), LesserSounds.KUKU_COOK, 1.0F, 1.0F);
         Lesser.puff(player, ParticleTypes.f_123762_, NoroMoves.hands(player), 6, 0.15, 0.02);
         Lesser.puff(player, ParticleTypes.f_123748_, NoroMoves.hands(player), 4, 0.2, 0.0);
@@ -141,7 +141,7 @@ public final class KukuKit extends FruitKit {
         }
         player.m_36324_().m_38707_(MEAL_FOOD, MEAL_SATURATION);
         Lesser.state(player).busyUntil = Lesser.now(player) + 12;
-        Lesser.animate(player, "hie_partisan_raise"); // the meal raised to the mouth
+        Lesser.animate(player, "hie_partisan_raise", 24); // the meal raised to the mouth
         Lesser.sound(player, player.m_20182_(), LesserSounds.KUKU_EAT, 1.0F, 1.0F);
         Lesser.puff(player, ParticleTypes.f_123748_, player.m_146892_(), 6, 0.25, 0.0);
         Lesser.burst(player, LesserBursts.KUKU_STEAM, NoroMoves.hands(player), Vec3.f_82478_, 0.7);

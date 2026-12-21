@@ -179,8 +179,13 @@ public final class ShipyardServer {
 
     /** How far {@code player} is from her nearest side (blocks, her frame: across her outline). */
     public static double distance(Entity player, FleetShip ship) {
+        return distance(player.m_20185_(), player.m_20186_(), player.m_20189_(), ship);
+    }
+
+    /** How far the point (x, y, z) is from her nearest side (blocks, her frame: across her outline). */
+    public static double distance(double x, double y, double z, FleetShip ship) {
         double[] l = new double[3];
-        ship.frame.toLocal(player.m_20185_(), player.m_20186_(), player.m_20189_(), l);
+        ship.frame.toLocal(x, y, z, l);
         ShipType t = ship.type;
         double dx = Math.max(0.0, Math.max(t.minX - l[0], l[0] - t.maxX));
         double dz = Math.max(0.0, Math.max(t.minZ - l[2], l[2] - t.maxZ));

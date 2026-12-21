@@ -1,0 +1,96 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece;
+
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * The clips the moves play end with their moves. A move that borrows a longer clip for its pose (an arm raised, a crouch, a ride, a lunge)
+ * holds it only for its own time (server/ClipHold), so no pose carries on after its move: every clip the lesser fruits, the Supa Supa no Mi
+ * and the Noro Noro no Mi play unheld is short and never loops, but the few held clips a release ends.
+ */
+public final class ClipTests {
+    static final Path SERVER = Path.of("src/main/java/com/hexhaki/piece/server/");
+    /** The kits whose every clip is checked. */
+    static final String[] KITS = {"FukuKit", "KukuKit", "KiroKit", "ShariKit", "SubeKit", "BaneKit", "BomuKit", "BeriKit", "SupaMoves", "NoroMoves",
+        "UshiMoves"};
+    /** The longest clip a move plays unheld (ticks): its own pose and its return to rest. */
+    static final int LONGEST = 40;
+    /** Clips held until a button is let go, whose release plays the clip that ends them. */
+    static final Map<String, Set<String>> RELEASED = Map.of("SupaMoves", Set.of("hie_partisan_raise"), "NoroMoves", Set.of("pika_laser_charge"));
+
+    private ClipTests() {
+    }
+
+    public static void main(String[] args) throws Exception {
+        Pattern unheld = Pattern.compile("animate\\(\\w+,\\s*\"([a-z_0-9]+)\"\\)");
+        Pattern held = Pattern.compile("(?:animate|ClipHold\\.play)\\(\\w+,\\s*\"([a-z_0-9]+)\",\\s*([^)]+)\\)");
+        int seen = 0;
+        for (String kit : KITS) {
+            String src = Files.readString(SERVER.resolve(kit + ".java"));
+            Matcher m = unheld.matcher(src);
+            while (m.find()) {
+                String clip = m.group(1);
+                if (clip.startsWith("__") || RELEASED.getOrDefault(kit, Set.of()).contains(clip)) {
+                    continue;
+                }
+                int[] c = clip(clip);
+                Check.that(c != null, kit + ": " + clip + " is a clip");
+                if (c != null) {
+                    seen++;
+                    Check.that(c[0] <= LONGEST && c[1] == 0, kit + ": " + clip + " (" + c[0] + " ticks" + (c[1] == 1 ? ", looping" : "")
+                        + ") played unheld ends with its move");
+                }
+            }
+            Matcher h = held.matcher(src);
+            while (h.find()) {
+                Check.that(clip(h.group(1)) != null, kit + ": the held " + h.group(1) + " is a clip");
+                seen++;
+            }
+        }
+        Check.that(seen > 30, "the kits' clips read: " + seen);
+        String lesser = Files.readString(SERVER.resolve("Lesser.java"));
+        Check.that(lesser.contains("static void animate(ServerPlayer player, String clip, int ticks) {\n        ClipHold.play(player, clip, ticks);"),
+            "a lesser fruit's borrowed clip held for its move");
+        Check.that(Files.readString(SERVER.resolve("KiroKit.java")).contains("Lesser.animate(player, \"haki_leap_charge\", HEAVY_TICKS);"),
+            "the heavy crouch (a looping clip) held for the weight's time only");
+        Check.that(Files.readString(SERVER.resolve("ShariKit.java")).contains("Lesser.animate(player, \"shari_drive\", CHARGE_WIND + CHARGE_TICKS + 4);"),
+            "the wheel charge's ride pose for the charge only");
+        Check.that(Files.readString(SERVER.resolve("SupaMoves.java")).contains("ClipHold.play(player, clip, ticks + hold + 2);"),
+            "a dash's clip ends with the dash (Sparkling Daisy's lunge)");
+        String aura = Files.readString(SERVER.resolve("ConquerorAura.java"));
+        Check.that(aura.contains("ClipHold.played(player, name);") && aura.indexOf("ClipHold.played(player, name);") < aura.indexOf("!awakened(player)"),
+            "every clip the server plays passes the hold, so another clip ends a held one");
+        String hold = Files.readString(SERVER.resolve("ClipHold.java"));
+        Check.that(hold.contains("HakiServerController.animate(player, \"__clear__\", FADE);") && hold.contains("h != null && !h.clip().equals(clip)")
+            && hold.contains("PlayerLoggedOutEvent"), "a held clip faded out at its move's end unless another took over; nothing kept after a log-out");
+        Check.done("ClipTests");
+    }
+
+    /** {length in ticks, 1 if it loops} of a player clip in the jar, or null. */
+    static int[] clip(String name) throws Exception {
+        try (InputStream in = ClipTests.class.getClassLoader().getResourceAsStream("assets/hexhaki/player_animation/" + name + ".json")) {
+            if (in == null) {
+                return null;
+            }
+            String json = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            Matcher end = Pattern.compile("\"endTick\"\\s*:\\s*(\\d+)").matcher(json);
+            return new int[] {end.find() ? Integer.parseInt(end.group(1)) : 0, json.matches("(?s).*\"isLoop\"\\s*:\\s*(true|\"true\").*") ? 1 : 0};
+        }
+    }
+}

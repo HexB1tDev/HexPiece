@@ -35,9 +35,9 @@ fleet_view.VIEWS.setdefault("front", (180, 12))
 fleet_view.VIEWS.setdefault("side", (-90, 8))
 fleet_view.VIEWS.setdefault("chase", (0, 32))
 fleet_view.VIEWS.setdefault("ahead", (180, 32))
-# the wings' root on the arm (pixels, GeckoLib's frame: the geo's x mirrored) and the tails' (PhoenixRig.ARM_WING_ROOT, WING_ROOT)
+# the wings' root on the arm (pixels, GeckoLib's frame: the geo's x mirrored; PhoenixRig.ARM_WING_ROOT); the tails' comes from the dump
+# (PhoenixRules.semiTailRoot)
 ARM_WING_ROOT = np.array([5.4, 32.0, -5.7])
-WING_ROOT = np.array([0.0, 32.0, -5.7])
 ARM_PIVOT = {"right": np.array([-5.0, 2.0, 0.0]), "left": np.array([5.0, 2.0, 0.0])}
 PIVOT = 0.9
 
@@ -135,7 +135,8 @@ def box(lo, hi, colour):
 
 def scene(geo, tex, bones, drawn, arm, k):
     lean, beat, pace, ax, ay, az = arm
-    scale, out_px, down_px, semi_down, semi_back, turn = k
+    scale, out_px, down_px, tail_down, tail_back, turn = k[:6]
+    tail_root = np.array(k[6:9]) / 16.0
     faces = figure(lean)
     for side in ("right", "left"):
         right = side == "right"
@@ -150,10 +151,9 @@ def scene(geo, tex, bones, drawn, arm, k):
             a = FLIP @ (rz(t) @ (scale * (v - root)))
             return r_arm @ (a + offset) + pivot
         faces += placed(part_faces(geo, tex, bones, drawn[side]), chain, lean)
-    root = WING_ROOT / 16.0
-
     def tails(v):
-        return rx(-np.radians(lean)) @ (FLIP @ (scale * (v - root))) + np.array([0.0, semi_down / 16.0, semi_back / 16.0])
+        # rooted on the lower back and turned about that root against the lean (PhoenixFx.wings)
+        return rx(-np.radians(lean)) @ (FLIP @ (scale * (v - tail_root))) + np.array([0.0, tail_down / 16.0, tail_back / 16.0])
     faces += placed(part_faces(geo, tex, bones, drawn["tails"]), tails, lean)
     return faces
 

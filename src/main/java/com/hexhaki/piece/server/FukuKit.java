@@ -113,7 +113,7 @@ public final class FukuKit extends FruitKit {
             return;
         }
         Lesser.state(player).disguiseUntil = Lesser.now(player) + DISGUISE_TICKS;
-        Lesser.animate(player, "hie_partisan_raise"); // one arm raised
+        Lesser.animate(player, "hie_partisan_raise", 20); // one arm raised for the stitch
         Lesser.sound(player, player.m_20182_(), LesserSounds.FUKU_SEW, 1.0F, 1.3F);
         smoke(player);
         sew(player);

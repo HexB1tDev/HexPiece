@@ -50,6 +50,7 @@ public final class PhoenixWingDump {
             System.out.println("A " + lean + " " + beat + " " + pace + " " + out[0] + " " + out[1] + " " + out[2]);
         }
         System.out.println("K " + PhoenixRules.SEMI_SCALE + " " + PhoenixRules.ARM_WING_OUT + " " + PhoenixRules.ARM_WING_DOWN + " "
-            + PhoenixRules.SEMI_DOWN + " " + PhoenixRules.SEMI_BACK + " " + PhoenixRig.armWingTurn());
+            + PhoenixRules.TAIL_DOWN + " " + PhoenixRules.TAIL_BACK + " " + PhoenixRig.armWingTurn() + " " + PhoenixRules.semiTailRoot()[0] + " "
+            + PhoenixRules.semiTailRoot()[1] + " " + PhoenixRules.semiTailRoot()[2]);
     }
 }
