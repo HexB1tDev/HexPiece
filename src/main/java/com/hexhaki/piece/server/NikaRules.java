@@ -12,8 +12,13 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.devilfruit.data.GearData;
 import com.hexhaki.network.GearAction;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 3.2.3 (the owner: "The stretchy moves like M1s and whatsoever, they should all be used in the normal like non-transformed state";
@@ -88,5 +93,20 @@ public final class NikaRules {
      */
     public static boolean stretched(Player player, String flag) {
         return GearData.hasFruit(player);
+    }
+
+    /**
+     * Dawn Gun (the Star Gun, X with Haki in Gear 5) strikes one body only. The original's fist captured every body its path crossed
+     * (DonGunServer.tick); patch/PiecePatch.dawnGunOne has the bodies the fist reaches in a tick come through here nearest first (from
+     * where the fist was the tick before), and the capture loop stop for good once the shot holds one. The body struck is therefore the
+     * first the fist touches, and it is the only one.
+     */
+    public static List<LivingEntity> nearestFirst(List<LivingEntity> found, Vec3 from) {
+        if (found.size() < 2 || from == null) {
+            return found;
+        }
+        List<LivingEntity> out = new ArrayList<>(found);
+        out.sort(Comparator.comparingDouble(entity -> entity.m_20191_().m_82399_().m_82557_(from)));
+        return out;
     }
 }

@@ -24,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
  * Conqueror's Haiku type, the one that has the color of Rio"): Gear 5's storm lance drew its lightning as flat jittered strips of its own
  * (the original's StormLanceVfx.bolt, re-laid every frame). PiecePatch hands every such bolt here instead ({@link #bolt}) and has the
  * lance's own draw ask {@link #draw} first: each becomes the Haki's 3D lightning (haki/Bolt, drawn by HakiBolts as the Conqueror's
- * release is: a black body with a rim in the Ryou colour of the player it is nearest to), re-crackled every other tick so it flickers.
+ * release is: a black body with a blue rim, {@link #BLUE}, the same for every thrower), re-crackled every other tick so it flickers.
  * The lance's rings stay its own.
  */
 public final class LanceLightning {
@@ -34,6 +34,12 @@ public final class LanceLightning {
     private static final List<Pending> PENDING = new ArrayList<>();
     /** At most this many strokes a frame (the lance asks for some forty). */
     static final int MOST = 96;
+    /**
+     * The lance's lightning is always this blue, whoever throws it (never the thrower's Haki colour): the Will of Control's electric
+     * blue by hue, so it glows as thick and bright as every will's lightning (HakiColour.thick), but not that colour exactly, so its glow
+     * stays blue and never fades into the Will of Control's teal-green (HakiColour.fades).
+     */
+    public static final int BLUE = 0x3D63FF;
 
     private LanceLightning() {
     }
@@ -55,8 +61,7 @@ public final class LanceLightning {
             if (level == null) {
                 return;
             }
-            Pending first = PENDING.get(0);
-            int color = HakiBolts.colorOf(HakiBolts.nearestPlayer(level, first.a.f_82479_, first.a.f_82480_, first.a.f_82481_));
+            int color = BLUE;
             long flicker = level.m_46467_() / 2;
             List<Bolt> bolts = new ArrayList<>(PENDING.size() * 2);
             for (Pending p : PENDING) {

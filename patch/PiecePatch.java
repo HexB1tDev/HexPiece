@@ -721,6 +721,7 @@ public final class PiecePatch implements Opcodes {
         }));
         entries.put(THUNDERSTORM + ".class", transform(entries.get(THUNDERSTORM + ".class"), PiecePatch::thunderstormBolts));
         entries.put(STORM_LANCE + ".class", transform(entries.get(STORM_LANCE + ".class"), PiecePatch::lanceBolts));
+        entries.put(DON_GUN + ".class", transform(entries.get(DON_GUN + ".class"), PiecePatch::dawnGunOne));
         entries.put(FRUIT_ANIMATIONS + ".class", transform(entries.get(FRUIT_ANIMATIONS + ".class"), PiecePatch::fruitClips));
         // 5.7.0, the one power system (the owner: "There's 2 different power systems at play ... Haki is meant to be unlocked through
         // quests"): the original's Haki training, its fruit's and the Nika fruit's do nothing; its own gates (the Conqueror's 240
@@ -2044,6 +2045,64 @@ public final class PiecePatch implements Opcodes {
         }
         if (gates != 5) {
             throw new AssertionError("Gear 5's checks are not the ones inspected: " + gates + " of 5");
+        }
+    }
+
+    /** Gear 5's Star Gun with Haki (Dawn Gun): the original's DonGunServer. */
+    static final String DON_GUN = "com/hexhaki/dongun/DonGunServer";
+
+    /**
+     * Dawn Gun strikes a single body. In {@code DonGunServer.tick} the fist, each tick it extends, captured every living body its
+     * swept stretch touched ({@code shot.hit} only kept one from being taken twice). Two changes, each found exactly once or the build
+     * fails: the bodies {@code level.getEntitiesOfClass} returns for the stretch go through {@code NikaRules.nearestFirst} (sorted by
+     * distance from where the fist was, {@code shot.lastTip} as the tick read it), and the loop's own "already struck" test gains
+     * "or the shot already holds a body" ({@code !shot.hit.isEmpty()}), jumping to the loop's continue. The first body the fist
+     * reaches is captured, held and launched as before; no other is touched.
+     */
+    static void dawnGunOne(ClassNode node) {
+        String shot = DON_GUN + "$Shot";
+        MethodNode tick = method(node, "tick", "(Lnet/minecraftforge/event/TickEvent$LevelTickEvent;)V");
+        int from = -1;
+        for (AbstractInsnNode insn = tick.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+            if (insn instanceof FieldInsnNode get && get.getOpcode() == GETFIELD && get.owner.equals(shot) && get.name.equals("lastTip")
+                && nextReal(get) instanceof VarInsnNode store && store.getOpcode() == ASTORE) {
+                if (from >= 0) {
+                    throw new AssertionError("DonGunServer.tick reads shot.lastTip into a local more than once");
+                }
+                from = store.var;
+            }
+        }
+        if (from < 0) {
+            throw new AssertionError("DonGunServer.tick never keeps shot.lastTip");
+        }
+        int sorted = 0;
+        int gated = 0;
+        for (AbstractInsnNode insn = tick.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+            if (insn instanceof MethodInsnNode call && call.name.equals("m_6443_")
+                && call.desc.equals("(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;")) {
+                InsnList order = new InsnList();
+                order.add(new VarInsnNode(ALOAD, from));
+                order.add(new MethodInsnNode(INVOKESTATIC, NIKA_RULES, "nearestFirst",
+                    "(Ljava/util/List;Lnet/minecraft/world/phys/Vec3;)Ljava/util/List;", false));
+                tick.instructions.insert(call, order);
+                sorted++;
+            } else if (insn instanceof FieldInsnNode get && get.getOpcode() == GETFIELD && get.owner.equals(shot) && get.name.equals("hit")
+                && previousReal(get) instanceof VarInsnNode load && load.getOpcode() == ALOAD
+                && nextReal(get) instanceof VarInsnNode body && body.getOpcode() == ALOAD
+                && nextReal(body) instanceof MethodInsnNode uuid && uuid.name.equals("m_20148_")
+                && nextReal(uuid) instanceof MethodInsnNode contains && contains.name.equals("contains")
+                && nextReal(contains) instanceof JumpInsnNode skip && skip.getOpcode() == IFNE) {
+                InsnList held = new InsnList();
+                held.add(new VarInsnNode(ALOAD, load.var));
+                held.add(new FieldInsnNode(GETFIELD, shot, "hit", "Ljava/util/Set;"));
+                held.add(new MethodInsnNode(INVOKEINTERFACE, "java/util/Set", "isEmpty", "()Z", true));
+                held.add(new JumpInsnNode(IFEQ, skip.label));
+                tick.instructions.insertBefore(load, held);
+                gated++;
+            }
+        }
+        if (sorted != 1 || gated != 1) {
+            throw new AssertionError("DonGunServer.tick is not as inspected: " + sorted + " searches, " + gated + " capture tests");
         }
     }
 
