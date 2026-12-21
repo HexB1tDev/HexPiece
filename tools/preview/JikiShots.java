@@ -21,7 +21,8 @@ import com.hexhaki.piece.radiance.Prism;
  * the arm {@code broken} of the way apart (0 whole);
  * jbody:t:kind:pose[:phase[:lift]] the scrap arm and boots on a posed body as client/jiki/JikiFx.Grip reads it (the game's player model and its
  * transforms: the right arm's frame and each leg's sole), pose "walk" (the game's walk swing at full stride, {@code phase} along it) or
- * "fly" (Rocket Boots' flight clip: the lean, the trailing legs, the arms swept back), {@code lift} blocks off the ground;
+ * "fly" (Rocket Boots' flight clip: the lean, the trailing legs, the arms swept back), {@code lift} blocks off the ground; with "own" after it,
+ * the arm is the wearer's own (drawn as the body's) and only the boots are built (client/jiki/JikiFx.draw with no move of the arm playing);
  * jfx:t:kind:size:life[:reach] an effect at tick t (ForgeClock's SAW, ORB, PIT, ROCKET, FLASH, BURST, CUT, SHIELD, IRON), a beam stopped
  * {@code reach} blocks out; a blast (BURST) breaks the floor under it.
  */
@@ -181,6 +182,7 @@ public final class JikiShots {
         boolean fly = move.length > 3 && move[3].equals("fly");
         double phase = move.length > 4 ? Double.parseDouble(move[4]) : 0.0;
         double lift = move.length > 5 ? Double.parseDouble(move[5]) : 0.0;
+        boolean own = move.length > 6 && move[6].equals("own");
         double lean = fly ? Math.toRadians(25 + 1.5 * Math.sin(t * 0.26)) : 0.0;
         double[] root = mul(move(-eye[0], lift - eye[1], -eye[2]), turn(1, Math.PI));
         root = mul(mul(mul(root, move(0, 0.7, 0)), turn(0, -lean)), move(0, -0.7, 0));
@@ -223,6 +225,14 @@ public final class JikiShots {
             legs[i] = new ScrapArt.V[] {sole, at(limbs[i], -1, 0.75, 0).add(sole, -1), at(limbs[i], 0, -0.25, 0).add(sole, -1),
                 at(limbs[i], 0, 0.75, -1).add(sole, -1)};
         }
-        art.worn(a, right, up, ahead, new ScrapArt.V(-eye[0], lift - eye[1], -eye[2]), false, kind, 0, t, 0, legs);
+        ScrapArt.V feet = new ScrapArt.V(-eye[0], lift - eye[1], -eye[2]);
+        if (own) {
+            cube(sink, arm, -3, -2, -2, 4, 12, 4, 0xD9A77E);
+            if (kind == ForgeClock.BOOTS) {
+                art.boots(feet, new ScrapArt.V(0, 0, 1), t, legs);
+            }
+            return;
+        }
+        art.worn(a, right, up, ahead, feet, false, kind, 0, t, 0, legs);
     }
 }

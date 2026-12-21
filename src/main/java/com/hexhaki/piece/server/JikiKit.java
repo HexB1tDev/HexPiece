@@ -15,7 +15,8 @@ import net.minecraft.server.level.ServerPlayer;
 
 /**
  * The Jiki Jiki no Mi, a Legendary Paramecia: Saw Barrage (Z), Scrap Dynamo (X), Rocket Fist (C), Rocket Boots (V), Damned Punk (B,
- * held), the Scrap Arm on the attack button and the Magnetism passive. Every input goes to server/JikiMoves.
+ * held) and the Magnetism passive. The attack and use buttons stay the game's own: the arm is the eater's own arm, the scrap gathering
+ * onto it only for the moves that use it. Every input goes to server/JikiMoves.
  */
 public final class JikiKit extends FruitKit {
     public static final List<FruitMove> MOVES=List.of(
@@ -24,7 +25,6 @@ public final class JikiKit extends FruitKit {
         new FruitMove("Rocket Fist","[C]",0,"jiki_fist","Shoot the fist through walls. The parts pull themselves back together. 10 s."),
         new FruitMove("Rocket Boots","[V]",0,"jiki_boots","Fly for up to 35 s. Press again to land. Other fruit attacks are locked during flight."),
         new FruitMove("Damned Punk","[B] hold",0,"jiki_beam","Form a cannon, hold to charge, release to fire. Root in place, burn and drag enemies through the beam, then detonate. 120 s."),
-        new FruitMove("Scrap Arm","[LMB]",0,null,"Ram, swipe, backhand, crush. The metal stays uncoated, even with Armament active."),
         new FruitMove("Magnetism","passive",0,null,"Send incoming bullets back to their owners. Repel nearby enemies holding metal weapons."));
     @Override public Fruit fruit(){return Fruit.JIKI;}
     @Override public List<FruitMove> moves(){return MOVES;}

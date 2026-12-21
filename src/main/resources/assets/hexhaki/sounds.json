@@ -6068,15 +6068,6 @@
       }
     ]
   },
-  "piece.jiki.strike": {
-    "subtitle": "subtitles.hexhaki.piece.jiki.strike",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/jiki/strike",
-        "attenuation_distance": 24
-      }
-    ]
-  },
   "piece.jiki.return": {
     "subtitle": "subtitles.hexhaki.piece.jiki.return",
     "sounds": [

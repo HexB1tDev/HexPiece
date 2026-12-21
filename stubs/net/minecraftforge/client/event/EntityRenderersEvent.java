@@ -17,5 +17,7 @@ public abstract class EntityRenderersEvent extends net.minecraftforge.eventbus.a
             ? extends net.minecraft.client.model.EntityModel<? extends net.minecraft.world.entity.player.Player>>> R getSkin(String skinName) {
             throw new UnsupportedOperationException();
         }
+
+        public net.minecraft.client.renderer.entity.EntityRendererProvider.Context getContext() { throw new UnsupportedOperationException(); }
     }
 }

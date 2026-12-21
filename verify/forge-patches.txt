@@ -96,6 +96,12 @@ scanned net/minecraft/client/renderer/entity/EntityRendererProvider none
 scanned net/minecraft/client/renderer/entity/HumanoidMobRenderer none
 scanned net/minecraft/client/renderer/entity/LivingEntityRenderer 38940ab48f70b877a3151e7597999b0c4b9ce663f892af9cbd6370ddb9e6dbc5
 scanned net/minecraft/client/renderer/entity/MobRenderer none
+scanned net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer adb8b9eb493284a94d239cc2eb67614026a01144d6b5e4b319f05e555f1b2c7d
+added net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer getArmorModelHook net.minecraft.client.model.Model getArmorModelHook(T,ItemStack,EquipmentSlot,A)
+added net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer getArmorResource ResourceLocation getArmorResource(net.minecraft.world.entity.Entity,ItemStack,EquipmentSlot,String)
+added net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer renderGlint void renderGlint(PoseStack,MultiBufferSource,int,net.minecraft.client.model.Model)
+added net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer renderModel void renderModel(PoseStack,MultiBufferSource,int,ArmorItem,net.minecraft.client.model.Model,boolean,float,float,float,ResourceLocation)
+added net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer renderTrim void renderTrim(ArmorMaterial,PoseStack,MultiBufferSource,int,ArmorTrim,net.minecraft.client.model.Model,boolean)
 scanned net/minecraft/client/renderer/entity/layers/ItemInHandLayer none
 scanned net/minecraft/client/renderer/entity/layers/PlayerItemInHandLayer none
 scanned net/minecraft/client/renderer/entity/layers/RenderLayer none

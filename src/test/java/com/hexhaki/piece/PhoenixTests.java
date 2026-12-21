@@ -652,7 +652,8 @@ public final class PhoenixTests {
         Check.that(cam.contains("public static Vec3 shoulder(Entity entity, Vec3 eye, Vec3 look, double back, boolean front)")
             && cam.contains("double side = type == CameraType.THIRD_PERSON_FRONT ? 0.0 : AIM_SIDE * out;") && !cam.contains("static double aiming("),
             "the dragon always over its shoulder, as it was aiming");
-        Check.that(cam.contains("!com.hexhaki.piece.client.FormView.transformed()") && cam.contains("PhoenixFx.filming(self, partial)")
+        Check.that(cam.contains("boolean form = com.hexhaki.piece.client.FormView.transformed();") && cam.contains("if (!form && !giant) {")
+            && cam.contains("PhoenixFx.filming(self, partial)")
             && cam.contains("AwakenedFx.filming(self)") && cam.contains("AlloFx.filming(self)"),
             "every form's camera turned onto its aim, never over a cutscene's own shot");
         for (String form : new String[] {"client/phoenix/PhoenixFx.java", "client/lucci/LucciFx.java", "client/ushi/UshiFx.java",

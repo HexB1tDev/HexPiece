@@ -60,8 +60,6 @@ public final class NikaJump {
     /** At most one jump in this many ticks; a jump not landed in {@link #LONGEST} ticks is forgotten. */
     static final int GAP = 5;
     static final int LONGEST = 200;
-    /** The giant's size (the original's GearServerController.bodyScale100 is 400 with "gigante"). */
-    static final float GIANT = 4.0F;
 
     static final class Jump {
         long at;
@@ -107,11 +105,21 @@ public final class NikaJump {
             || GearData.integer(player, "grabHeld") != 0;
     }
 
-    /** 3.4.9: bx the body's size (Giant's 4: its ripples are that big; the original's GearServerController.bodyScale100). */
+    /**
+     * The ground rippling round a take-off or a landing, seen by everyone near (bx the body's size, 1). The giant (Gigante, "gigante")
+     * never turns the ground to rubber: its jumps, landings and falls leave the ground as it is.
+     */
     static void ripple(ServerPlayer player, int kind, double radius) {
-        float scale = GearData.flag(player, "gigante") ? GIANT : 1.0F;
+        if (giant(player)) {
+            return;
+        }
         PieceNetwork.around(player, new S2CUoFx(kind, 0, player.m_19879_(), player.m_20185_(), player.m_20186_(), player.m_20189_(), 0, 0, 0,
-            scale, 0, 0, (float) (radius * scale), 0));
+            1.0F, 0, 0, (float) radius, 0));
+    }
+
+    /** Whether {@code player} is Gear 5's giant now (the original's flag). */
+    static boolean giant(ServerPlayer player) {
+        return GearData.flag(player, "gigante");
     }
 
     /** The clip Gear 5 stands or runs in (the original's own GearServerController.idleTrack). */

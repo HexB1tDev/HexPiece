@@ -171,17 +171,25 @@ public final class DragonCamera {
     public static void aimView(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event) {
         Minecraft minecraft = Minecraft.m_91087_();
         Entity self = minecraft.f_91074_;
-        if (self == null || minecraft.f_91066_.m_92176_() != CameraType.THIRD_PERSON_BACK || !com.hexhaki.piece.client.FormView.transformed()) {
+        if (self == null || minecraft.f_91066_.m_92176_() != CameraType.THIRD_PERSON_BACK) {
             return;
         }
         float partial = (float) event.getPartialTick();
+        boolean form = com.hexhaki.piece.client.FormView.transformed();
+        // Gear 5's giant: its shoulder camera turned onto where its blows go (client/gear/GiantCamera)
+        boolean giant = !form && CinematicController.kingsGripCameraPosition(self, partial) == null
+            && com.hexhaki.piece.client.gear.GiantCamera.active(self, partial);
+        if (!form && !giant) {
+            return;
+        }
         if (com.hexhaki.piece.client.phoenix.PhoenixFx.filming(self, partial) || com.hexhaki.piece.client.lucci.AwakenedFx.filming(self)
             || com.hexhaki.piece.client.allo.AlloFx.filming(self)) {
             return;
         }
         boolean dragon = !DragonClient.ENTRIES.isEmpty() && DragonClient.entry(self) != null;
         Vec3 cam = event.getCamera().m_90583_();
-        Vec3 to = aim(self, partial, dragon ? AIM_NEAREST : FORM_NEAREST).m_82546_(cam);
+        Vec3 to = (giant ? com.hexhaki.piece.client.gear.GiantCamera.aim(self, partial) : aim(self, partial, dragon ? AIM_NEAREST : FORM_NEAREST))
+            .m_82546_(cam);
         double flat = Math.sqrt(to.f_82479_ * to.f_82479_ + to.f_82481_ * to.f_82481_);
         if (flat < 1.0E-4) {
             return;

@@ -16,7 +16,7 @@ the runtime resources go into the jar:
                                                          follows the look: no clip of a fruit keys it); none of them keys a leg
     assets/hexhaki/player_animation/scrap_boots.json     Rocket Boots' flight pose, made here (BOOTS below): the pack has none; as a
                                                          flight clip it holds the legs and leans the body
-    assets/hexhaki/sounds/piece/jiki/*.ogg               the twelve sounds (sounds.json names them piece.jiki.*)
+    assets/hexhaki/sounds/piece/jiki/*.ogg               the eleven sounds played (sounds.json names them piece.jiki.*)
     assets/hexpiece/fx/jiki_flux/*.fx                    the eight Photon effects (client/jiki/ScrapPhoton plays them when Photon is
                                                          installed; the scrap meshes draw without it)
     assets/hexpiece/textures/particle/jiki_flux/*.png    the effects' particle textures
@@ -40,6 +40,8 @@ CLIPS = "assets/hexhaki/player_animation/"
 RUNTIME = ((CLIPS + "scrap_", ".json"), ("assets/hexhaki/sounds/piece/jiki/", ".ogg"), ("assets/hexpiece/fx/jiki_flux/", ".fx"),
            ("assets/hexpiece/textures/particle/jiki_flux/", ".png"), ("assets/hexpiece/textures/particle/radiance/", ".png"),
            ("assets/hexpiece/jiki/foundry.bin", ".bin"))
+# The pack's entries left out: the punch's iron slam, played by no move since the attack button is the game's own.
+LEFT_OUT = {"assets/hexhaki/sounds/piece/jiki/strike.ogg"}
 
 
 def headless(data):
@@ -91,7 +93,7 @@ def assets():
             if info.is_dir() or not info.filename.startswith(OVERLAY):
                 continue
             name = info.filename[len(OVERLAY):]
-            if not any(name.startswith(p) and name.endswith(s) for p, s in RUNTIME):
+            if name in LEFT_OUT or not any(name.startswith(p) and name.endswith(s) for p, s in RUNTIME):
                 continue
             data = z.read(info)
             if name.startswith(CLIPS):

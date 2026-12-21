@@ -14,6 +14,9 @@ import com.hexhaki.devilfruit.data.GearData;
 import com.hexhaki.piece.gear.NikaHold;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -36,11 +39,37 @@ public final class GiantHold {
     private GiantHold() {
     }
 
-    /** Where GiantGrab.tick puts the body each tick: its middle in the fist (its feet half its height under it). */
+    /**
+     * How far the giant's hand reaches for a body, in the giant's sizes (from its own eye, FinalServerPatch.attackEye; the original's
+     * 6, 24 blocks for a 4x giant, took bodies far beyond the arm): 2.25, 9 blocks, about 7 along the ground round the giant's feet.
+     */
+    public static final double REACH = 2.25;
+    /** How near the look a body must be to be taken (the cosine; the original's 0.35 took bodies 70 degrees off it): about 45 degrees. */
+    public static final double CONE = 0.7;
+
+    /** Where each giant's held body stood when it was grabbed (it is carried from there into the fist, NikaHold.reach). */
+    record Start(int held, Vec3 at) {
+    }
+
+    static final Map<UUID, Start> STARTS = new HashMap<>();
+
+    /**
+     * Where GiantGrab.tick puts the body each tick: carried from where it stood into the fist over the grab's reach (NikaHold.reach,
+     * the curve every client draws it on), then its middle in the fist (its feet half its height under it).
+     */
     public static Vec3 hand(ServerPlayer player, LivingEntity held) {
         double[] fist = new double[3];
         NikaHold.fist(player.m_20185_(), player.m_20186_(), player.m_20189_(), player.f_20883_, SCALE, SCALE, fist);
-        return new Vec3(fist[0], fist[1] - held.m_20206_() * 0.5, fist[2]);
+        Vec3 in = new Vec3(fist[0], fist[1] - held.m_20206_() * 0.5, fist[2]);
+        Start start = STARTS.get(player.m_20148_());
+        if (start == null || start.held != held.m_19879_()) {
+            return in;
+        }
+        double k = NikaHold.reach(GearData.integer(player, "grabTicks"));
+        if (k >= 1.0) {
+            return in;
+        }
+        return start.at.m_82549_(in.m_82546_(start.at).m_82490_(k));
     }
 
     /**
@@ -57,6 +86,7 @@ public final class GiantHold {
             GearData.integer(player, "grabTicks", 0);
             return;
         }
+        STARTS.put(player.m_20148_(), new Start(held.m_19879_(), held.m_20182_()));
         tell(player, held, 0);
     }
 
@@ -70,6 +100,7 @@ public final class GiantHold {
 
     /** At the start of GiantGrab.clear: if it held a body, everyone near lets go of it. */
     public static void letGo(ServerPlayer player) {
+        STARTS.remove(player.m_20148_());
         if (GearData.integer(player, "grabHeld") != 0) {
             PieceNetwork.around(player, S2CUoFx.of(LET_GO, 0, player.m_19879_()));
         }

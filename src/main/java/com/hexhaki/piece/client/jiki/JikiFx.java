@@ -78,10 +78,20 @@ public final class JikiFx implements ClientKit {
     }
     /** A beam's aim while it fires: a step a tick toward the look, as the server takes it. */
     private static final class Aim{double[] now,before;Aim(double[] d){now=d;before=d;}}
-    /** The arm's switch: the powers on or off, and the tick they last switched (the arm breaks off, or flies back together). */
+    /**
+     * The scrap arm's switch: on while a move that uses the arm plays (the saws, the scrap ball, the rocket fist, the cannon), off the rest
+     * of the time, when the eater's own arm is the game's arm in every way; and the tick it last switched (the scrap gathers onto the arm,
+     * or breaks off it).
+     */
     private static final class Arm{boolean on;long since=-100000;}
-    /** How long the arm takes to break apart, and to come back together (ticks). */
-    static final int BREAK=16,FORGE=14;
+    /** How long the scrap takes to break off the arm after a move, and to gather onto it as a move begins (ticks). */
+    static final int BREAK=16,FORGE=5;
+    /** Whether a gesture is one of the moves the scrap arm makes (the boots are built on the legs, the arm stays the eater's own). */
+    static boolean armMove(Fx f){
+        if(f==null)return false;
+        int k=f.m.kind();
+        return k==OPEN||k==THROW||k==LAUNCH||k==FORM||k==FIRE;
+    }
     /**
      * The first-person arm's size against the third person's: the scrap fist where the game's own fist is; the cannon smaller, kept to the
      * lower right of the view.
@@ -192,13 +202,12 @@ public final class JikiFx implements ClientKit {
         for(AbstractClientPlayer p:scene.m_6907_()){
             int id=p.m_19879_();
             if(FruitClient.fruit(id)!=Fruit.JIKI){arms.remove(id);continue;}
-            boolean on=FruitClient.active(id);
+            boolean on=FruitClient.active(id)&&armMove(gestures.get(id));
             Arm a=arms.get(id);
             if(a==null){a=new Arm();a.on=on;arms.put(id,a);continue;}
             if(a.on==on)continue;
             a.on=on;a.since=clock;
-            if(on)play(p,"piece.jiki.rebuild",.85f,1.05f);
-            else play(p,"piece.jiki.field",.75f,1.35f);
+            if(on)play(p,"piece.jiki.rebuild",.7f,1.2f);
         }
         if(clock%200==0)arms.keySet().removeIf(id->!(scene.m_6815_(id) instanceof AbstractClientPlayer));
         clock++;
@@ -212,18 +221,17 @@ public final class JikiFx implements ClientKit {
     private static boolean eater(AbstractClientPlayer p){
         return !p.m_20145_()&&p.m_6084_()&&FruitClient.fruit(p.m_19879_())==Fruit.JIKI;
     }
-    /** How far the scrap arm is broken apart now: 0 whole, 1 gone (every power off). */
+    /** How far the scrap arm is broken apart now: 0 whole, 1 gone (no move of the arm playing, or every power off). */
     static double broken(AbstractClientPlayer p,float partial){
         Arm a=arms.get(p.m_19879_());
-        if(a==null)return FruitClient.active(p.m_19879_())?0:1;
+        if(a==null)return 1;
         double age=max(0,clock-a.since-1+partial);
         return a.on?1-smooth(age/FORGE):smooth(age/BREAK);
     }
     /** Whether the real arm hides under the scrap one: while the powers are on and the scrap mostly together. */
     static boolean covered(AbstractClientPlayer p,float partial){
         Arm a=arms.get(p.m_19879_());
-        boolean on=a==null?FruitClient.active(p.m_19879_()):a.on;
-        return on&&broken(p,partial)<.35;
+        return a!=null&&a.on&&broken(p,partial)<.35;
     }
     /** The gestures that aim: the body turns to their aim so the arm stays on its shoulder. */
     static boolean aimed(int k){return k==OPEN||k==THROW||k==LAUNCH||k==FORM||k==FIRE;}
@@ -298,7 +306,11 @@ public final class JikiFx implements ClientKit {
         Fx f=gestures.get(p.m_19879_());
         int k=f==null?IDLE:f.m.kind();
         double broken=broken(p,partial);
-        if(broken>=1)return;
+        if(broken>=1){
+            // the arm is the eater's own: in flight only the rocket boots are built, on the legs as they are held
+            if(k==BOOTS)art.boots(feet,facing(p,f,partial),gestureTime(f,k,partial),holdLegs(p));
+            return;
+        }
         boolean slim="slim".equals(p.m_108564_());
         int id=f==null?0:f.m.id();
         double t=gestureTime(f,k,partial);
@@ -324,6 +336,11 @@ public final class JikiFx implements ClientKit {
         return 1-smooth(age/FOLLOW)*smooth(left/FOLLOW);
     }
     private static V mix(V a,V b,double w){return a.mul(1-w).add(b,w);}
+    /** The legs as the body's pass last read them (each {sole, right, up, ahead}), or null. */
+    private static V[][] holdLegs(AbstractClientPlayer p){
+        Hold h=holds.get(p.m_19879_());
+        return h==null?null:h.legs();
+    }
     /**
      * Reads the right arm and the legs as the body is drawn, once the walk's swing, a swing of the hand, the playing clip and the body's lean
      * are all on them (the model's own frame: y down, the front at -z, 1/16 block to the pixel). The shoulder line is the rig's origin (the

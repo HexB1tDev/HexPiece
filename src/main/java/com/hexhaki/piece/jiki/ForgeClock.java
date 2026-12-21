@@ -54,10 +54,11 @@ public final class ForgeClock {
         return new double[]{x/len,y/len,z/len};
     }
     /**
-     * The fruit's sound events (assets/hexhaki/sounds/piece/jiki, registered by PieceSounds): the pack's twelve, then the cannon's hum,
+     * The fruit's sound events (assets/hexhaki/sounds/piece/jiki, registered by PieceSounds): the pack's eleven still played (its punch's
+     * iron slam went with the attack-button combo), then the cannon's hum,
      * the beam's roar and the blast's quake (tools/jiki_sounds.py).
      */
-    public static final String[] SOUNDS={"piece.jiki.ram","piece.jiki.strike","piece.jiki.return","piece.jiki.saw","piece.jiki.field",
+    public static final String[] SOUNDS={"piece.jiki.ram","piece.jiki.return","piece.jiki.saw","piece.jiki.field",
         "piece.jiki.pulse","piece.jiki.fist","piece.jiki.rebuild","piece.jiki.boots","piece.jiki.charge","piece.jiki.beam","piece.jiki.burst",
         "piece.jiki.hum","piece.jiki.roar","piece.jiki.quake"};
 }

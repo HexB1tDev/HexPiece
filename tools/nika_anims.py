@@ -414,15 +414,24 @@ def dawn_pistol():
 
 
 def giant_grab():
-    """3.4.9 (the owner: "The animation of the arm that is not holding a mob should just be normal. It has a strange animation when it
-    really doesn't have to"): Giant's hold, gear5_giant_grab, keys only the holding (right) arm, exactly the original's track (first
-    person shows it: HakiAnimations' OWN_FIRST_PERSON_ARM; gear/NikaHold puts the held body in that fist). The left arm, the head, the
-    torso and the body are left to the game: the free arm swings as it walks, the look is the player's own."""
+    """Giant's grab, gear5_giant_grab: keys only the holding (right) arm (the left arm, the head, the torso and the body are left to the
+    game: the free arm swings as it walks, the look is the player's own; first person shows it: HakiAnimations' OWN_FIRST_PERSON_ARM).
+    A slow, smooth reach: the arm draws back and up a little (to tick 5), swings out past straight (tick 13) and settles straight out
+    at tick 16 (gear/NikaHold.REACH, where the carried body arrives in the fist: NikaHold puts it there), then holds there with a slow
+    squeeze, looping from tick 16."""
     data = load("gear5_giant_grab")
     emote = data["emote"]
-    emote["moves"] = [m for m in emote["moves"] if "rightArm" in m]
-    data["description"] = "Nika: Giant's hold: the right arm reaches out and holds what it caught at full stretch; nothing else keyed."
-    data["author"] = "HexPiece 3.4.9"
+    beats = [(0, "linear", (0.0, -4.0, 0.0, 0.0)), (5, "inoutsine", (-40.0, -30.0, -14.0, -6.0)),
+             (13, "inoutsine", (-96.0, 0.0, 4.0, 0.0)), (16, "inoutsine", (-90.0, 0.0, 0.0, 0.0)),
+             (23, "inoutsine", (-92.0, -4.0, 0.0, 0.0)), (30, "inoutsine", (-90.0, 0.0, 0.0, 0.0))]
+    moves = []
+    for tick, easing, (pitch, bend, yaw, roll) in beats:
+        for channel, value in (("bend", bend), ("pitch", pitch), ("roll", roll), ("yaw", yaw)):
+            moves.append({"tick": tick, "easing": easing, "rightArm": {channel: value}})
+    emote.update({"beginTick": 0, "endTick": 30, "stopTick": 30, "isLoop": True, "returnTick": 16, "moves": moves})
+    data["description"] = ("Nika: Giant's grab: the right arm draws back, reaches slowly out and settles straight out holding what it "
+                           "caught; nothing else keyed.")
+    data["author"] = "HexPiece 6.8.8"
     WRITTEN["gear5_giant_grab"] = data
     save("gear5_giant_grab", data)
     # the throw out of the hold: its own arms and body as they were, the head never keyed (the look is the player's own)

@@ -67,16 +67,20 @@ public final class PieceHooks {
 
     /**
      * 6.7.6: the original's fruit attack and use handlers ({@code FruitKeys.tick}, {@code FruitKeys.interact}) are live: as
-     * {@link #fruitKeysActive}, except with the Suna Suna no Mi, whose attack and use buttons always stay Minecraft's own (swing, mining,
-     * placing, using, eating, blocking and charging items, in fruit mode too). Its moves keep the quick keys ({@code QuickKeys.press}
-     * still asks {@link #fruitKeysActive}) and the triple jump (client/FruitKeyN).
+     * {@link #fruitKeysActive}, except with the Suna Suna no Mi and the Jiki Jiki no Mi, whose attack and use buttons always stay
+     * Minecraft's own (the punch, mining, placing, using, eating, blocking and charging items, in fruit mode too). Their moves keep the
+     * quick keys ({@code QuickKeys.press} still asks {@link #fruitKeysActive}) and the Suna Suna no Mi its triple jump (client/FruitKeyN).
      */
     public static boolean fruitMouseActive() {
         if (!fruitKeysActive()) {
             return false;
         }
         net.minecraft.client.player.LocalPlayer player = net.minecraft.client.Minecraft.m_91087_().f_91074_;
-        return player == null || FruitClient.fruit(player.m_19879_()) != com.hexhaki.fruit.Fruit.SUNA;
+        if (player == null) {
+            return true;
+        }
+        com.hexhaki.fruit.Fruit fruit = FruitClient.fruit(player.m_19879_());
+        return fruit != com.hexhaki.fruit.Fruit.SUNA && fruit != com.hexhaki.fruit.Fruit.JIKI;
     }
 
     /**

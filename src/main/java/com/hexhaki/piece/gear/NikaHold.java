@@ -26,10 +26,10 @@ package com.hexhaki.piece.gear;
  * {@code wide}, up by {@code tall}.
  */
 public final class NikaHold {
-    /** The clip's arm straight out (gear5_giant_grab tick 8): a body grabbed flies into the fist from its own place until then. */
-    public static final int REACH = 8;
-    /** The fly-in starts as the arm leaves the side. */
-    public static final int REACH_FROM = 2;
+    /** The clip's arm settled straight out (gear5_giant_grab tick 16): a body grabbed is carried into the fist from its own place until then. */
+    public static final int REACH = 16;
+    /** The carry starts as the arm swings out of its wind-up (gear5_giant_grab tick 5). */
+    public static final int REACH_FROM = 5;
     /** The server tells the clients again every this many ticks (anyone come near since), and they let go of a hold not heard for 3 times as long. */
     public static final int RESEND = 10;
 
@@ -54,10 +54,12 @@ public final class NikaHold {
         out[2] = z + wide * (cos * FIST_FORWARD - sin * FIST_RIGHT);
     }
 
-    /** How far a grabbed body has flown into the fist {@code age} ticks after the grab (0 where it stood, 1 in the fist): fast, then easing in. */
+    /**
+     * How far a grabbed body has been carried into the fist {@code age} ticks after the grab (0 where it stood, 1 in the fist): eased in
+     * and out (smootherstep), so it is lifted off gently, carried and set into the fist without a jolt at either end.
+     */
     public static double reach(double age) {
         double t = Math.max(0, Math.min(1, (age - REACH_FROM) / (REACH - REACH_FROM)));
-        double u = 1 - t;
-        return 1 - u * u * u;
+        return t * t * t * (t * (t * 6 - 15) + 10);
     }
 }

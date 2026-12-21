@@ -19,7 +19,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
-import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.resources.model.ModelManager;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -28,23 +28,34 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 
 /**
- * Worn armour follows the body it is worn on: a part of the player that a power leaves out of the frame (the Jiki eater's right arm
- * under the magnet arm, the Suna eater's legs turned to sand, a body scattered into sand, any power that takes a limb's place) takes
- * its armour with it. The armour layer sets which of its own parts it draws every time it draws, whatever the body hides, so each
- * player renderer's armour layer is wrapped: just before it draws, its models' parts are left out where the body's own part is
- * hidden (skipDraw, which the layer never touches), and put back as they were after it. Armour drawn on a model of its own reads the
- * same flags from the layer's model it is handed (client/armor/GrandFleetModel, the Grand Fleet's cloth).
+ * Worn armour follows the body it is worn on, in every pose and every animation.
+ *
+ * <p>Bending: worn armour is the game's own armour layer, drawn exactly as PlayerAnimator and bendy-lib draw it for every other
+ * animation mod. The armour models take the body's whole pose when the layer copies the player's model onto them (bendy-lib copies each
+ * limb's elbow or knee fold with it), and PlayerAnimator turns their arms and head with the torso's bend inside the armour model itself,
+ * because it marks the armour layer as no upper part (its ArmorFeatureRendererMixin, on HumanoidArmorLayer's constructor). This layer
+ * IS a HumanoidArmorLayer, built through that same constructor, so PlayerAnimator marks it the same way and the torso's bend is applied
+ * once, never twice: a plain layer wrapped round the armour layer would count as an upper part, the whole armour layer would be turned
+ * by the torso's bend before the armour models turned their own upper parts again (the arms and the helmet twice, the trousers and
+ * boots once), and the body would show through the armour in every bent pose.
+ *
+ * <p>Hidden limbs: a part of the player that a power leaves out of the frame (the Jiki eater's right arm under the magnet arm, the Suna
+ * eater's legs turned to sand, a body scattered into sand, any power that takes a limb's place) takes its armour with it. The armour
+ * layer sets which of its own parts it draws every time it draws, whatever the body hides, so just before it draws, its models' parts
+ * are left out where the body's own part is hidden (skipDraw, which the layer never touches), and put back as they were after it. Armour
+ * drawn on a model of its own reads the same flags from the layer's model it is handed (client/armor/GrandFleetModel, the Grand Fleet's
+ * cloth).
  */
-public final class ArmourFollowsBody<T extends LivingEntity, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
-    private final RenderLayer<T, M> armour;
-    private final List<HumanoidModel<?>> models;
+public final class ArmourFollowsBody<T extends LivingEntity, M extends HumanoidModel<T>, A extends HumanoidModel<T>>
+    extends HumanoidArmorLayer<T, M, A> {
+    private final List<HumanoidModel<?>> models = new ArrayList<>();
     private final List<ModelPart> left = new ArrayList<>();
     private final List<Boolean> was = new ArrayList<>();
 
-    ArmourFollowsBody(RenderLayerParent<T, M> parent, RenderLayer<T, M> armour, List<HumanoidModel<?>> models) {
-        super(parent);
-        this.armour = armour;
-        this.models = models;
+    ArmourFollowsBody(RenderLayerParent<T, M> parent, A inner, A outer, ModelManager manager) {
+        super(parent, inner, outer, manager);
+        this.models.add(inner);
+        this.models.add(outer);
     }
 
     /** The armour model's parts worn over each of the body's own: the head (the helmet's head and hat), the body, the arms, the legs. */
@@ -77,7 +88,7 @@ public final class ArmourFollowsBody<T extends LivingEntity, M extends HumanoidM
             }
         }
         try {
-            this.armour.m_6494_(pose, buffers, light, entity, limbSwing, limbSwingAmount, partial, age, headYaw, headPitch);
+            super.m_6494_(pose, buffers, light, entity, limbSwing, limbSwingAmount, partial, age, headYaw, headPitch);
         } finally {
             for (int i = this.left.size() - 1; i >= 0; i--) {
                 this.left.get(i).f_233556_ = this.was.get(i);
@@ -87,27 +98,26 @@ public final class ArmourFollowsBody<T extends LivingEntity, M extends HumanoidM
         }
     }
 
-    /** Each player renderer's own armour layer (the game's, as it builds it) wrapped, in its place among the layers. */
+    /**
+     * Each player renderer's own armour layer (the game's, exactly that class) replaced in its place among the layers by this one, built
+     * on the same two armour models (the inner one for the trousers, the outer one for the rest).
+     */
     @SuppressWarnings({"rawtypes", "unchecked"})
-    static void wrap(LivingEntityRenderer renderer) {
+    static void replace(LivingEntityRenderer renderer, ModelManager manager) {
         try {
             List layers = ObfuscationReflectionHelper.getPrivateValue(LivingEntityRenderer.class, renderer, "f_115291_");
-            if (layers == null) {
+            if (layers == null || manager == null) {
                 return;
             }
             for (int i = 0; i < layers.size(); i++) {
                 if (layers.get(i) == null || layers.get(i).getClass() != HumanoidArmorLayer.class) {
                     continue;
                 }
-                List<HumanoidModel<?>> models = new ArrayList<>();
-                for (String field : new String[] {"f_117071_", "f_117072_"}) {
-                    Object model = ObfuscationReflectionHelper.getPrivateValue(HumanoidArmorLayer.class, (HumanoidArmorLayer) layers.get(i), field);
-                    if (model instanceof HumanoidModel<?> h) {
-                        models.add(h);
-                    }
-                }
-                if (!models.isEmpty()) {
-                    layers.set(i, new ArmourFollowsBody(renderer, (RenderLayer) layers.get(i), models));
+                HumanoidArmorLayer layer = (HumanoidArmorLayer) layers.get(i);
+                Object inner = ObfuscationReflectionHelper.getPrivateValue(HumanoidArmorLayer.class, layer, "f_117071_");
+                Object outer = ObfuscationReflectionHelper.getPrivateValue(HumanoidArmorLayer.class, layer, "f_117072_");
+                if (inner instanceof HumanoidModel<?> in && outer instanceof HumanoidModel<?> out) {
+                    layers.set(i, new ArmourFollowsBody(renderer, in, out, manager));
                 }
             }
         } catch (RuntimeException unreadable) {
@@ -124,10 +134,11 @@ public final class ArmourFollowsBody<T extends LivingEntity, M extends HumanoidM
         @SubscribeEvent
         @SuppressWarnings("rawtypes")
         public static void addLayers(EntityRenderersEvent.AddLayers event) {
+            ModelManager manager = event.getContext().m_266367_();
             for (String skin : event.getSkins()) {
                 LivingEntityRenderer renderer = event.getSkin(skin);
                 if (renderer != null) {
-                    wrap(renderer);
+                    replace(renderer, manager);
                 }
             }
         }

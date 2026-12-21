@@ -108,7 +108,16 @@ public final class JikiTests {
         Check.that(fx.contains("art.worn(mix(fr[0],h.at(),w),") && fx.contains("return 1-smooth(age/FOLLOW)*smooth(left/FOLLOW);"),
             "the arm on the body's arm but in a rigged gesture, blended out of it and back");
         String armour = Files.readString(SRC.resolve("client/armor/ArmourFollowsBody.java"));
-        Check.that(armour.contains("\"f_115291_\"") && armour.contains("{\"f_117071_\", \"f_117072_\"}") && armour.contains("part.f_233556_ = true;")
+        // the armour layer is the game's own kind (PlayerAnimator marks a HumanoidArmorLayer no upper part, so the torso's bend is applied
+        // once, inside the armour models, as for every other animation mod); a plain layer round it would bend the armour twice
+        Check.that(armour.contains("extends HumanoidArmorLayer<T, M, A>") && armour.contains("super(parent, inner, outer, manager);")
+            && armour.contains("super.m_6494_(pose, buffers, light, entity, limbSwing, limbSwingAmount, partial, age, headYaw, headPitch);")
+            && !armour.contains("extends RenderLayer") && !armour.contains("this.armour.") && !armour.contains("rotateMatrixStack")
+            && armour.contains("\"f_117071_\"") && armour.contains("\"f_117072_\"")
+            && armour.contains("layers.set(i, new ArmourFollowsBody(renderer, in, out, manager));")
+            && armour.contains("ModelManager manager = event.getContext().m_266367_();"),
+            "the players' armour layer a HumanoidArmorLayer itself, on the same inner (trousers) and outer models, never a layer wrapped round it");
+        Check.that(armour.contains("\"f_115291_\"") && armour.contains("part.f_233556_ = true;")
             && armour.contains("this.left.get(i).f_233556_ = this.was.get(i);") && armour.contains("hidden |= !part.f_104207_;"),
             "the armour left out wherever the body's own part is hidden (the right arm and sleeve under the scrap arm), and given back after");
         Check.that(Files.readString(SRC.resolve("client/armor/GrandFleetModel.java")).contains(".f_233556_"),
@@ -174,12 +183,12 @@ public final class JikiTests {
         Check.that(net.contains("PROTOCOL = \"65\""), "the protocol moved on for the new fruit id and its effects");
     }
 
-    /** Z, X, C, V and B held, the Scrap Arm and the passive; each move's energy. */
+    /** Z, X, C, V and B held and the passive (the attack button is the game's own); each move's energy. */
     static void kit() throws Exception {
         List<FruitMove> moves = JikiKit.MOVES;
-        Check.that(moves.size() == 7, "five moves, the Scrap Arm and the passive");
-        String[] keys = {"[Z]", "[X]", "[C]", "[V]", "[B] hold", "[LMB]", "passive"};
-        String[] cooldowns = {"jiki_saw", "jiki_field", "jiki_fist", "jiki_boots", "jiki_beam", null, null};
+        Check.that(moves.size() == 6, "five moves and the passive, no attack-button combo");
+        String[] keys = {"[Z]", "[X]", "[C]", "[V]", "[B] hold", "passive"};
+        String[] cooldowns = {"jiki_saw", "jiki_field", "jiki_fist", "jiki_boots", "jiki_beam", null};
         for (int i = 0; i < moves.size(); i++) {
             FruitMove move = moves.get(i);
             Check.that(move.key().equals(keys[i]) && java.util.Objects.equals(move.cooldown(), cooldowns[i]), move.name() + " on " + keys[i]);
@@ -193,7 +202,13 @@ public final class JikiTests {
         }
         String jikiMoves = Files.readString(SRC.resolve("server/JikiMoves.java"));
         Check.that(jikiMoves.contains("if(s.mode==BOOTS){") && jikiMoves.contains("if(kind==0&&key==moves.get(3).slot()&&time>s.start)land(p,s);\n            return;"),
-            "in flight, V again lands and every other fruit action, the Scrap Arm included, is refused");
+            "in flight, V again lands and every other fruit action is refused");
+        // the attack and use buttons stay the game's own: a plain punch, mining, placing and using items, the fruit's moves on its keys
+        Check.that(jikiMoves.contains("if(s.mode!=IDLE||p.m_20159_()||kind!=0)return;") && !jikiMoves.contains("kind==2")
+            && !jikiMoves.contains("static void punch(") && !jikiMoves.contains("COMBO"), "no attack-button combo on the server");
+        String hooks = Files.readString(SRC.resolve("client/PieceHooks.java"));
+        Check.that(hooks.contains("return fruit != com.hexhaki.fruit.Fruit.SUNA && fruit != com.hexhaki.fruit.Fruit.JIKI;"),
+            "the attack and use buttons are Minecraft's own with the Jiki Jiki no Mi, as with the Suna Suna no Mi");
         Check.that(jikiMoves.contains("FlightBack.giveBack(p,s.own,s.speed)") && jikiMoves.contains("PlayerLoggedInEvent")
             && jikiMoves.contains("PlayerLoggedOutEvent") && jikiMoves.contains("if(s.level!=p.m_9236_()){end(p);return;}")
             && jikiMoves.contains("!com.hexhaki.piece.FruitSea.under(p)"),
@@ -239,7 +254,6 @@ public final class JikiTests {
         Check.that(patch.contains("PiecePatch::bareMetal") && patch.contains("\"com/hexhaki/piece/jiki/BareMetal\", \"flag\"")
             && patch.contains("\"(ZLjava/lang/Object;Ljava/lang/String;)Z\""), "HakiData.flag passes every return through BareMetal.flag");
         Check.that(Files.readString(Path.of("build.py")).contains("\"com/hexhaki/data/HakiData.class\","), "HakiData listed as patched");
-        Check.that(Files.readString(SRC.resolve("server/JikiMoves.java")).contains("BareMetal.strike(p,()->{"), "every Scrap Arm hit runs bare");
         Check.that(Files.readString(SRC.resolve("client/haki/RyouHands.java")).contains("if (!acoc && arm.f_104207_)"),
             "no Armament aura on the hidden right arm");
     }
@@ -331,18 +345,17 @@ public final class JikiTests {
         // Rocket Boots: the flight pose from the lift, looping until the boots land, and the rest pose after
         Check.that(moves.contains("PikaMoves.animate(p,\"scrap_boots\"); // the flight pose")
             && moves.contains("send(p,BOOTS,0,p.m_20182_(),NONE,0,0);PikaMoves.animate(p,\"scrap_rest\");"), "the boots' flight pose on and off");
-        for (String hit : new String[] {"ram", "swipe", "backhand", "crusher"}) {
-            Check.that(moves.contains("\"" + hit + "\"") && CLIP_NAMES.contains("scrap_" + hit), "the Scrap Arm's " + hit);
-        }
         String hooks = Files.readString(SRC.resolve("client/PieceHooks.java"));
         Check.that(hooks.split("name.startsWith\\(\"scrap_\"\\)", -1).length == 2, "its clips on the fruit's layer; the scrap arm drawn in first person");
     }
 
-    /** The twelve sounds: registered, defined in sounds.json with a subtitle each, and their files in the jar. */
+    /** The fourteen sounds: registered, defined in sounds.json with a subtitle each, and their files in the jar. */
     static void sounds() throws Exception {
         String defs = Files.readString(RES.resolve("sounds.json"));
         String lang = Files.readString(RES.resolve("lang/en_us.json"));
-        Check.that(ForgeClock.SOUNDS.length == 15, "fifteen sounds: the pack's twelve, the cannon's hum, the beam's roar, the blast's quake");
+        Check.that(ForgeClock.SOUNDS.length == 14, "fourteen sounds: the pack's eleven played, the cannon's hum, the beam's roar, the blast's quake");
+        Check.that(!defs.contains("piece.jiki.strike") && !lang.contains("piece.jiki.strike") && !inJar("assets/hexhaki/sounds/piece/jiki/strike.ogg"),
+            "the punch's iron slam left out with the attack-button combo");
         for (String name : ForgeClock.SOUNDS) {
             String key = name.substring("piece.jiki.".length());
             Check.that(defs.contains("\"" + name + "\"") && defs.contains("\"hexhaki:piece/jiki/" + key + "\""), name + " defined");
@@ -362,7 +375,7 @@ public final class JikiTests {
             heard.add(client.group(1));
             Check.that(Arrays.asList(ForgeClock.SOUNDS).contains("piece.jiki." + client.group(1)), "a sound the client plays exists: " + client.group(1));
         }
-        Check.that(heard.size() == 15, "every sound played: " + heard);
+        Check.that(heard.size() == 14, "every sound played: " + heard);
         // the blast is heard down the whole beam: a sound packet reaches 16 blocks a unit of volume
         String moves2 = Files.readString(SRC.resolve("server/JikiMoves.java"));
         Matcher blast = Pattern.compile("sound\\(p,end,\"(burst|quake)\",([0-9.]+)f\\)").matcher(moves2);
@@ -399,8 +412,8 @@ public final class JikiTests {
         String moves = Files.readString(SRC.resolve("server/JikiMoves.java"));
         Check.that(moves.contains("ConquerorAura.exploded(p,s.level,end,r)"), "the Conqueror's lightning thrown outward from Damned Punk's blast");
         Check.that(moves.contains("ConquerorAura.exploded(p,s.level,s.field.m_82520_(0,.5,0),FIELD)"), "and out of the scrap ball's landing");
-        Check.that(moves.split("ConquerorAura\\.mixed\\(", -1).length - 1 >= 5 && moves.split("ItoMoves\\.lightning\\(p,", -1).length - 1 >= 3,
-            "and off every other move as it starts and where it lands");
+        Check.that(moves.split("ConquerorAura\\.mixed\\(", -1).length - 1 >= 5 && moves.split("ItoMoves\\.lightning\\(p,", -1).length - 1 >= 2,
+            "and off every other move as it starts and where it lands (the plain punch is the game's own, no fruit move)");
         Check.that(moves.contains("double crater=terrain()?CRATER+CRATER_GROWTH*s.power:0;") && moves.contains("if(crater>0)Craters.open(s.level,p,end,crater);")
             && moves.contains("Craters.open(s.level,p,face,bore);") && moves.contains("return PieceConfig.get(PieceConfig.TERRAIN,true);"),
             "Damned Punk's blast tears a crater and its beam bores through what stops it, where the server lets terrain break");
@@ -452,9 +465,15 @@ public final class JikiTests {
         Check.that(moves.contains("s.aim=new Vec3(aim[0],aim[1],aim[2])") && moves.contains("min(beam(age),reach)"),
             "the beam follows the aim and stops at the first block");
         String fx = Files.readString(SRC.resolve("client/jiki/JikiFx.java"));
-        Check.that(fx.contains("p.f_20883_=yaw;p.f_20884_=yaw;") && fx.contains("FruitClient.active(id)")
+        Check.that(fx.contains("p.f_20883_=yaw;p.f_20884_=yaw;") && fx.contains("boolean on=FruitClient.active(id)&&armMove(gestures.get(id));")
             && fx.contains("public static void arm(RenderArmEvent e)"),
-            "the body turned to the aim, the arm gone with the powers, the first-person arm in the game's arm pass");
+            "the body turned to the aim, the scrap arm only for the moves that use it and gone with the powers, the first-person arm in the"
+            + " game's arm pass");
+        // the eater's own arm the rest of the time, in both views: shown, swinging, holding items as the game's arm does
+        Check.that(fx.contains("return k==OPEN||k==THROW||k==LAUNCH||k==FORM||k==FIRE;") && fx.contains("if(a==null)return 1;")
+            && fx.contains("return a!=null&&a.on&&broken(p,partial)<.35;"), "the scrap gathers onto the arm only for its moves");
+        Check.that(fx.contains("if(k==BOOTS)art.boots(feet,facing(p,f,partial),gestureTime(f,k,partial),holdLegs(p));"),
+            "in flight the rocket boots alone, on the legs as they are held");
         Check.that(fx.contains("?sight(e.getPoseStack()):ScrapArt.muzzle("), "the own beam leaves the first-person cannon's mouth");
         firstPerson();
     }

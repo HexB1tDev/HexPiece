@@ -938,6 +938,50 @@ public final class HudTests {
         for (double t = 0; t < 12; t += 0.25) {
             Check.that(com.hexhaki.piece.gear.NikaHold.reach(t + 0.25) >= com.hexhaki.piece.gear.NikaHold.reach(t), "nika: the fly-in never goes back");
         }
+        // the grab: the hand reaches about 9 blocks from the giant's eye (the original's 24), in a cone about the look, and the body is
+        // carried in smoothly (no jolt where it is lifted or where it lands in the fist) over the arm's own reach
+        double reach = com.hexhaki.piece.server.GiantHold.REACH * com.hexhaki.piece.server.GiantHold.SCALE;
+        Check.that(reach >= 7 && reach <= 10, "nika: the giant's hand reaches " + reach + " blocks, not the original's 24");
+        Check.that(com.hexhaki.piece.server.GiantHold.CONE >= 0.6, "nika: the giant takes what it looks at, not bodies far off its look");
+        Check.that(com.hexhaki.piece.gear.NikaHold.REACH - com.hexhaki.piece.gear.NikaHold.REACH_FROM >= 10, "nika: the carry takes its time");
+        double step = 0.0;
+        for (double t = 0; t < 20; t += 0.5) {
+            step = Math.max(step, com.hexhaki.piece.gear.NikaHold.reach(t + 0.5) - com.hexhaki.piece.gear.NikaHold.reach(t));
+        }
+        Check.that(step < 0.12, "nika: the carry has no jump in it (" + step + " a half tick at most)");
+        Check.that(com.hexhaki.piece.gear.NikaHold.reach(com.hexhaki.piece.gear.NikaHold.REACH_FROM + 0.5) < 0.01
+            && com.hexhaki.piece.gear.NikaHold.reach(com.hexhaki.piece.gear.NikaHold.REACH - 0.5) > 0.99, "nika: the carry eases out and in");
+        try {
+            String grab = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/player_animation/gear5_giant_grab.json"));
+            for (String part : new String[] {"leftArm", "head", "body", "torso", "rightLeg", "leftLeg"}) {
+                Check.that(!grab.contains("\"" + part + "\""), "nika: the grab keys only the holding arm (not " + part + ")");
+            }
+            java.util.regex.Matcher pitch = java.util.regex.Pattern.compile(
+                "\"tick\":\\s*(\\d+),\\s*\"easing\":\\s*\"\\w+\",\\s*\"rightArm\":\\s*\\{\\s*\"pitch\":\\s*(-?[\\d.]+)").matcher(grab);
+            int settled = -1;
+            while (pitch.find()) {
+                if (Double.parseDouble(pitch.group(2)) == -90.0 && settled < 0) {
+                    settled = Integer.parseInt(pitch.group(1));
+                }
+            }
+            java.util.regex.Matcher back = java.util.regex.Pattern.compile("\"returnTick\":\\s*(\\d+)").matcher(grab);
+            int returnTick = back.find() ? Integer.parseInt(back.group(1)) : -1;
+            Check.that(settled == com.hexhaki.piece.gear.NikaHold.REACH && returnTick == settled,
+                "nika: the arm settles straight out (" + settled + ") as the body arrives in the fist, and holds there");
+            String patch = java.nio.file.Files.readString(java.nio.file.Path.of("patch/PiecePatch.java"));
+            Check.that(patch.contains("new FieldInsnNode(GETSTATIC, GIANT_HOLD, d == 6.0 ? \"REACH\" : \"CONE\", \"D\")"),
+                "nika: the giant's grab asks GiantHold for its reach and cone");
+            String camera = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/gear/GiantCamera.java"));
+            String dragon = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/dragon/DragonCamera.java"));
+            Check.that(camera.contains("DragonCamera.shoulder(entity, high, look, BACK * scale, front)")
+                && dragon.contains("com.hexhaki.piece.client.gear.GiantCamera.aim(self, partial)"),
+                "nika: the giant has the shoulder camera, turned onto where it aims");
+            String jump = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/NikaJump.java"));
+            Check.that(jump.contains("        if (giant(player)) {\n            return;\n        }\n        PieceNetwork.around(player, new S2CUoFx(kind"),
+                "nika: the giant's jumps and landings never turn the ground to rubber");
+        } catch (java.io.IOException failure) {
+            throw new AssertionError(failure);
+        }
         Check.that(com.hexhaki.piece.server.GiantHold.HOLD >= 160 && com.hexhaki.piece.server.GiantHold.LET_GO < 180,
             "nika: the hold's kinds are the Nika fruit's (160 to 179, UoFx sends them to NikaHoldClient)");
     }

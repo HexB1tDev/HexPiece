@@ -15,7 +15,6 @@ import com.hexhaki.fruit.*;
 import com.hexhaki.piece.PieceConfig;
 import com.hexhaki.piece.boss.BossGuard;
 import com.hexhaki.piece.network.*;
-import com.hexhaki.piece.jiki.BareMetal;
 import com.hexhaki.fx.Impact;
 import net.minecraft.server.level.*;
 import net.minecraft.world.entity.*;
@@ -31,8 +30,8 @@ import static java.lang.Math.*;
 import static com.hexhaki.piece.jiki.ForgeClock.*;
 
 /**
- * The Jiki Jiki no Mi on the server: the Scrap Arm's four strikes, Saw Barrage (Z), Scrap Dynamo (X), Rocket Fist (C), Rocket Boots (V),
- * Damned Punk (B, held) and the Magnetism passive that turns shots back at their shooters and pushes away anyone holding metal close.
+ * The Jiki Jiki no Mi on the server: Saw Barrage (Z), Scrap Dynamo (X), Rocket Fist (C), Rocket Boots (V), Damned Punk (B, held) and the
+ * Magnetism passive that turns shots back at their shooters and pushes away anyone holding metal close.
  * Timings, ranges and cooldowns are jiki/ForgeClock's; the effects travel as S2CUoFx kinds 920 to 937 to client/jiki/JikiFx. With Ryou
  * and the Conqueror's Haki on, every move throws the Conqueror's lightning (visual only): out of each blow, saw and fist where it
  * lands, out of the scrap ball's landing and its field, out of the boots' ignition, and outward from Damned Punk's final blast.
@@ -40,13 +39,12 @@ import static com.hexhaki.piece.jiki.ForgeClock.*;
 @Mod.EventBusSubscriber(modid="hexhaki")
 public final class JikiMoves {
     static final Vec3 NONE=new Vec3(0,0,0), UP=new Vec3(0,1,0);
-    static final String[] COMBO={"ram","swipe","backhand","crusher"};
     static final Map<UUID,State> all=new HashMap<>();
     static final Map<Projectile,Boolean> bounced=new WeakHashMap<>();
     static final class State {
         final ServerLevel level;
-        int mode,hit,chain,step;
-        long start,comboUntil,last=-1,flightEnd;
+        int mode,hit,step;
+        long start,last=-1,flightEnd;
         boolean queued,own;
         float speed;
         Vec3 aim,anchor,muzzle,landing;
@@ -104,20 +102,13 @@ public final class JikiMoves {
             if(time-s.start>=UNFOLD)fire(p,s,time-s.start);
             return;
         }
-        if(s.mode!=IDLE||p.m_20159_())return;
-        if(kind==2){
-            if(!FruitData.unlocked(p,moves.get(5)))return;
-            if(time>s.comboUntil)s.chain=0;
-            s.hit=s.chain;s.chain=(s.chain+1)%4;
-            pose(p,s,PUNCH,COMBO[s.hit],LENGTH[s.hit]);s.comboUntil=time+LENGTH[s.hit]+14;
-            sound(p,p.m_20182_(),"ram");return;
-        }
-        if(kind!=0)return;
+        // the attack and use buttons are the game's own (client/PieceHooks.fruitMouseActive): the punch is a plain punch
+        if(s.mode!=IDLE||p.m_20159_()||kind!=0)return;
         for(int i=0;i<5;i++){
             FruitMove m=moves.get(i);
             if(key!=m.slot())continue;
             if(!FruitData.unlocked(p,m)||!PikaMoves.ready(p,m))return;
-            s.hit=0;s.chain=0;s.queued=false;
+            s.hit=0;s.queued=false;
             switch(i){
                 case 0 -> pose(p,s,OPEN,"open",OPEN_TICKS);
                 case 1 -> {
@@ -194,23 +185,6 @@ public final class JikiMoves {
             push(b,dir.m_82490_(.63).m_82520_(0,max(.08,b.m_20184_().f_82480_),0));
             send(p,SHIELD,0,StyleCombat.middle(b),dir,1,7);
         }
-    }
-    static void punch(ServerPlayer p,State s){
-        Vec3 a=p.m_20182_().m_82520_(0,1.33,0),d=p.m_20154_();
-        double cos=s.hit==1||s.hit==2?.32:.61;
-        BareMetal.strike(p,()->{
-            boolean landed=false;
-            for(LivingEntity b:PikaMoves.foes(p,a,3.65)){
-                Vec3 middle=StyleCombat.middle(b),v=middle.m_82546_(a);
-                if(v.m_82541_().m_82526_(d)<cos||!PikaMoves.seen(p,a,middle))continue;
-                if(MaguMoves.hurt(p,b,new float[]{5,5.5f,6,9}[s.hit])){
-                    push(b,d.m_82490_(s.hit==3?.88:.17).m_82520_(0,s.hit==3?.32:.08,0));
-                    send(p,IRON,0,middle,d,1,7);landed=true;
-                    ItoMoves.lightning(p,middle); // the Conqueror's lightning where the iron lands
-                }
-            }
-            if(landed)sound(p,a,"strike");
-        });
     }
     static final class Blade{
         final Vec3 o,d;final double limit;double travelled;
@@ -343,10 +317,6 @@ public final class JikiMoves {
         int age=(int)(time-s.start);
         magnet(p,s,time);
         switch(s.mode){
-            case PUNCH -> {
-                if(age==HIT[s.hit])punch(p,s);
-                if(age>=LENGTH[s.hit])s.mode=IDLE;
-            }
             case OPEN -> {
                 for(int i=0;i<3;i++)if(age==bladeTick(i)){
                     Vec3 d=s.aim.m_82549_(right(s.aim).m_82490_((1-i)*.115)).m_82541_();

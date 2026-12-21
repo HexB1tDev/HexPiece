@@ -1760,7 +1760,8 @@ public final class PiecePatch implements Opcodes {
      * {@code GiantGrab.tick} puts the body at {@code GiantHold.hand} (the fist as the model draws it) in place of its own hand(...), and
      * after moving it calls {@code GiantHold.holding(player, held)}; {@code grab} calls {@code GiantHold.grabbed(player, held)} once it
      * has taken the body; {@code clear} first calls {@code GiantHold.letGo(player)}. The clients keep the body in the fist themselves
-     * (client/gear/NikaHoldClient). Exactly one of each, in the locals inspected, or the build fails.
+     * (client/gear/NikaHoldClient). In {@code grab}, the hand's reach (the original's 6 of the giant's sizes) and the cone it takes
+     * bodies in (0.35) become {@code GiantHold.REACH} and {@code CONE}. Exactly one of each, in the locals inspected, or the build fails.
      */
     static void giantHold(ClassNode node) {
         String player = "Lnet/minecraft/server/level/ServerPlayer;";
@@ -1803,6 +1804,24 @@ public final class PiecePatch implements Opcodes {
                 grab.instructions.insert(call, after);
                 grabbed++;
             }
+        }
+        // the hand's reach and the cone it takes bodies in: GiantHold.REACH and CONE in place of the original's 6 sizes and 0.35
+        int reach = 0;
+        int cone = 0;
+        for (AbstractInsnNode insn = grab.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+            if (insn instanceof LdcInsnNode ldc && ldc.cst instanceof Double d && (d == 6.0 || d == 0.35)) {
+                FieldInsnNode ours = new FieldInsnNode(GETSTATIC, GIANT_HOLD, d == 6.0 ? "REACH" : "CONE", "D");
+                grab.instructions.set(ldc, ours);
+                insn = ours;
+                if (d == 6.0) {
+                    reach++;
+                } else {
+                    cone++;
+                }
+            }
+        }
+        if (reach != 1 || cone != 1) {
+            throw new AssertionError("GiantGrab.grab's reach and cone are not as inspected: " + reach + " reaches, " + cone + " cones");
         }
         MethodNode clear = method(node, "clear", "(" + player + ")V");
         InsnList head = new InsnList();

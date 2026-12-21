@@ -370,6 +370,16 @@ public final class ScrapArt {
         finally{this.legs=null;this.fore=null;}
     }
     /**
+     * The rocket boots alone, the arm left the wearer's own: on {@code legs} (each leg's {sole, right, up, ahead}), or upright at
+     * {@code feet} facing {@code dir} when the legs were not read.
+     */
+    public void boots(V feet,V dir,double t,V[][] legs){
+        V f=new V(dir.x,0,dir.z);f=f.dot(f)<1e-8?new V(0,0,1):f.unit();
+        V right=f.cross(UP).unit();
+        if(legs==null)shoes(feet,right,f,t);
+        else for(int i=0;i<2;i++)shoe(legs[i][0],legs[i][1],legs[i][2],legs[i][3],i==0?-1:1,t);
+    }
+    /**
      * The arm's size while it rides the body's own arm: its fist's grip (the middle of the fingers' curl) then sits where the game holds an
      * item in the hand (the fist's centre, 8.5 pixels down the arm), so a held sword or tool goes through the scrap fist; the arm's own
      * gestures (the fists, the jaws, the rocket fist, the cannon) are drawn at full size.
