@@ -167,7 +167,8 @@ public final class ConquerorClashFx {
         float l = (float) Math.max(1.0E-6, Math.hypot(dx, dz));
         try {
             com.hexhaki.piece.client.fx.ClashFx.accept(new S2CClash(0x4343_0000 | (m.id() & 0xFFFF), meet.f_82479_, meet.f_82480_, meet.f_82481_,
-                dx / l, dz / l, 3.0F, m.colorA() | 0xFF000000, m.colorB() | 0xFF000000, m.a(), m.b(), S2CClash.CLASH | S2CClash.OVERWHELMED));
+                dx / l, dz / l, 3.0F, m.colorA() | 0xFF000000, m.colorB() | 0xFF000000, m.a(), m.b(),
+                S2CClash.CLASH | S2CClash.OVERWHELMED | S2CClash.CONQUEROR));
         } catch (RuntimeException failure) {
             // the frame never stops the clash
         }

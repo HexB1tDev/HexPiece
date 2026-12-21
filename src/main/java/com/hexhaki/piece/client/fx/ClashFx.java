@@ -61,9 +61,10 @@ import org.joml.Vector3f;
  * attacks met, the clash in 3D ({@link ClashMesh}, drawn after the particles for its life): the flash, the pressure rings standing on the
  * line they met on (pushed toward the loser of a dominant or overwhelming one), sparks, dust and stones under a hard one, Armament's
  * denser impact and distortion, each power's own burst on its side; two Ryou users' colours tearing out in a sphere of lightning
- * ({@link HakiBolts#clash}). A hit's burst that is no clash keeps its particles ({@link #burst}). On the screens of the two who clashed:
- * HexPiece's impact frame ({@link ImpactSprite}; the Gura ultimate's classic {@link ImpactFrame}), drawn under the HUD, its veil and size
- * times the player's own camera setting ({@link ClashCamera}; at 0 it is not drawn).
+ * ({@link HakiBolts#clash}). A hit's burst that is no clash keeps its particles ({@link #burst}). 6.8.2: an ordinary clash (fists,
+ * blades, powers, a player's or an NPC's) is that air burst alone; only a Conqueror's clash ({@link S2CClash#conqueror}) puts the blue
+ * impact frame ({@link ImpactSprite}) on the screens of the two who clashed (the Gura ultimate keeps its classic {@link ImpactFrame}),
+ * drawn under the HUD, its veil and size times the player's own camera setting ({@link ClashCamera}; at 0 it is not drawn).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class ClashFx {
@@ -79,18 +80,6 @@ public final class ClashFx {
 
     /** The clash on screen: where, how hard, both Ryou colours, its seed, and when it began (client level ticks). */
     record Shown(double x, double y, double z, float power, int colorA, int colorB, long seed, long start, boolean classic) {
-    }
-
-    /**
-     * 3.6.3 (the Mochi fruit's Buzz Cut): HexPiece's own impact frame (3.5.8's sprite; never the classic one here) at {@code at}
-     * on this screen, {@code power} 0 to 3, in {@code color} (RGB).
-     */
-    public static void frame(Vec3 at, float power, int color, long seed) {
-        net.minecraft.client.multiplayer.ClientLevel level = Minecraft.m_91087_().f_91073_;
-        if (level == null || at == null) {
-            return;
-        }
-        shown = new Shown(at.f_82479_, at.f_82480_, at.f_82481_, power, color, color, seed, level.m_46467_(), false);
     }
 
     /** 3.5.8: HexPiece's own impact frame (clash/ImpactSprite, tools/impact_texture.py). */
@@ -126,7 +115,7 @@ public final class ClashFx {
         } catch (RuntimeException failure) {
             // effects never stop the game
         }
-        // 3.5.9: the screen's impact frame only for a clash, and only on the two who clashed (the Gura ultimate's own frame kept)
+        // the screen's impact frame only for a Conqueror's clash (6.8.2), and only on the two who clashed (the Gura ultimate's own kept)
         int self = minecraft.f_91074_ == null ? -1 : minecraft.f_91074_.m_19879_();
         if (!message.framed(self)) {
             return;

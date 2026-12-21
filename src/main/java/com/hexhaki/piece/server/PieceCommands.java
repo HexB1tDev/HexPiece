@@ -117,10 +117,12 @@ public final class PieceCommands {
             player.m_5661_(Component.m_237113_("Every skill point given back: " + ProgressServer.free(player) + " to spend."), false);
             return 1;
         }));
-        // 5.7.0 (the owner: "There will be a command to replace the stats, which is /HP stats space, and then like the number ... from 0
-        // to 5,000"): every attribute's points at once, or one's (each within its own cap)
+        // the attributes' points, 0 to 5000 (each within its own cap): /hp stats all <n> sets every attribute at once (6.8.2), /hp stats
+        // <attribute> <n> one; /hp stats <n> stays as the short form of "all"; /hp stats alone lists them
         com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> stats = Commands.m_82127_("stats").requires(OPERATOR)
             .executes(PieceCommands::statsSay);
+        stats.then(Commands.m_82127_("all").then(Commands.m_82129_("value", IntegerArgumentType.integer(0, 5000))
+            .executes(context -> stats(context, null, IntegerArgumentType.getInteger(context, "value")))));
         stats.then(Commands.m_82129_("value", IntegerArgumentType.integer(0, 5000))
             .executes(context -> stats(context, null, IntegerArgumentType.getInteger(context, "value"))));
         for (com.hexhaki.piece.progress.Attribute a : com.hexhaki.piece.progress.Attribute.values()) {
@@ -212,7 +214,7 @@ public final class PieceCommands {
     /** The lines /hp alone shows: the board for every player, every command for an operator. */
     static final String[] HELP = {
         "§f/hp level <n>§7, §f/hp xp <n>§7, §f/hp respec§7: your level, XP, every skill point back",
-        "§f/hp stats <0-5000>§7: every attribute's points (each within its own cap: Visual 100), §f/hp stats <attribute> <n>§7: one",
+        "§f/hp stats all <0-5000>§7: every attribute's points at once (each within its own cap: Visual 100), §f/hp stats <attribute> <n>§7: one, §f/hp stats§7: the list",
         "§f/hp unlock [power]§7: a Haki power's quests done (every one without a name)",
         "§f/hp op on|off§7: op mode: no cooldowns, no energy spent, every move and Haki open",
         "§f/hp alignment [-100..100]§7: good or evil",
@@ -244,7 +246,7 @@ public final class PieceCommands {
         return 1;
     }
 
-    /** {@code /hp stats [attribute] <n>}: those points set (each within its cap), whatever the level. */
+    /** {@code /hp stats all|<attribute> <n>}: those points set (each within its cap), whatever the level; every attribute's for "all". */
     static int stats(CommandContext<CommandSourceStack> context, com.hexhaki.piece.progress.Attribute a, int value) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().m_81375_();
         ProgressServer.setStats(player, a, value);

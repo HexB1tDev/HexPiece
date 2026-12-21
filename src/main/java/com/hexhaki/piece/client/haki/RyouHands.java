@@ -151,6 +151,12 @@ public final class RyouHands {
         if (!arm.f_104207_ || HakiSkin.blackened(player)) {
             return;
         }
+        // 6.8.2: the shell comes on and goes off with the coat's own clock (HakiSkin.shown), as the blackened skin spreads, never at once
+        float on = Math.max(0.0F, Math.min(1.0F, HakiSkin.shown(player)));
+        float k = on * on * (3.0F - 2.0F * on);
+        if (k <= 0.0F) {
+            return;
+        }
         boolean slim = "slim".equals(player.m_108564_());
         pose.m_85836_();
         arm.m_104299_(pose);
@@ -173,12 +179,12 @@ public final class RyouHands {
             float nx = normals[side][0];
             float nz = normals[side][1];
             float[][] fade = {{a[0], COAT_TOP, a[1]}, {b[0], COAT_TOP, b[1]}, {b[0], WRIST, b[1]}, {a[0], WRIST, a[1]}};
-            coat(last, buffer, bend, box, fade, new float[] {0, 0, 1, 1}, nx, 0, nz, light);
+            coat(last, buffer, bend, box, fade, new float[] {0, 0, k, k}, nx, 0, nz, light);
             float[][] hand = {{a[0], WRIST, a[1]}, {b[0], WRIST, b[1]}, {b[0], y1, b[1]}, {a[0], y1, a[1]}};
-            coat(last, buffer, bend, box, hand, new float[] {1, 1, 1, 1}, nx, 0, nz, light);
+            coat(last, buffer, bend, box, hand, new float[] {k, k, k, k}, nx, 0, nz, light);
         }
         float[][] end = {{x0, y1, z0}, {x1, y1, z0}, {x1, y1, z1}, {x0, y1, z1}};
-        coat(last, buffer, bend, box, end, new float[] {1, 1, 1, 1}, 0, 1, 0, light);
+        coat(last, buffer, bend, box, end, new float[] {k, k, k, k}, 0, 1, 0, light);
         pose.m_85849_();
     }
 

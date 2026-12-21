@@ -25,6 +25,10 @@ import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.opengl.GL11;
 
 /**
@@ -38,6 +42,7 @@ import org.lwjgl.opengl.GL11;
  * while Gear's own skin is on (it blackens the arms itself) it is left as it is. If the skin cannot be read, the player keeps their
  * skin and the hands get the coat drawn over them instead ({@link RyouHands#coating}).
  */
+@Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class HakiSkin {
     /**
      * One player's blackened copy: of which skin, for which arms, under which name, the texture, the skin's own pixels (kept to
@@ -131,6 +136,11 @@ public final class HakiSkin {
             }
             UUID id = player.m_20148_();
             boolean gear = "hexhaki".equals(skin.m_135827_()) && skin.m_135815_().startsWith("dynamic/");
+            if (gear) {
+                GEAR.add(id);
+            } else {
+                GEAR.remove(id);
+            }
             long now = System.nanoTime();
             float progress = progress(id, coated(player) && !gear, now);
             if (gear) {
@@ -176,6 +186,46 @@ public final class HakiSkin {
             RETRY.put(player.m_20148_(), System.nanoTime() + 5_000_000_000L);
             return skin;
         }
+    }
+
+    /**
+     * 6.8.2: the players whose skin {@link #resolve} last saw as the Gear 5 skin (the coat is never laid on it, so its fade stays off).
+     */
+    private static final java.util.Set<UUID> GEAR = new java.util.HashSet<>();
+
+    /**
+     * 6.8.2: every player's fade follows their Haki every client tick, whether or not their skin is asked for. The skin is only asked
+     * for while the player is drawn: in the first person with an item in hand nothing draws the arm while the Haki is off, so the fade
+     * never saw it go off, still counted from the last time it came on, and the next time it came on the black stood at once at its full
+     * spread instead of spreading from the fist.
+     */
+    @SubscribeEvent
+    public static void hakiSkinTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        net.minecraft.client.multiplayer.ClientLevel level = Minecraft.m_91087_().f_91073_;
+        if (level == null) {
+            return;
+        }
+        try {
+            long now = System.nanoTime();
+            for (AbstractClientPlayer player : level.m_6907_()) {
+                UUID id = player.m_20148_();
+                progress(id, coated(player) && !GEAR.contains(id), now);
+            }
+        } catch (RuntimeException failure) {
+            // the coat's clock never stops the game
+        }
+    }
+
+    /**
+     * 6.8.2: how far {@code player}'s coat has spread (0..1) as last counted, without moving its clock: the hands' shell (RyouHands,
+     * where the skin could not be blackened) fades in and out with it as the skin does.
+     */
+    public static float shown(AbstractClientPlayer player) {
+        Fade fade = FADES.get(player.m_20148_());
+        return fade == null ? 0.0F : fade.progress(System.nanoTime());
     }
 
     /** 2.4.7: how far {@code id}'s coat has spread (0..1), its Haki {@code on} or not, the fade turned round where it stood. */
@@ -366,6 +416,7 @@ public final class HakiSkin {
         RETRY.keySet().retainAll(here);
         FAILS.keySet().retainAll(here);
         FADES.keySet().retainAll(here);
+        GEAR.retainAll(here);
     }
 
     private static void clear() {
@@ -375,5 +426,6 @@ public final class HakiSkin {
         RETRY.clear();
         FAILS.clear();
         FADES.clear();
+        GEAR.clear();
     }
 }

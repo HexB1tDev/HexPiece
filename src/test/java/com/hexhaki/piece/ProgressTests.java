@@ -264,6 +264,14 @@ public final class ProgressTests {
         Check.that(Files.readString(Path.of("src/main/resources/assets/hexhaki/lang/en_us.json")).contains("subtitles.hexhaki.piece.level_up"),
             "its subtitle");
         Check.that(read(src + "server/PieceCommands.java").contains("Commands.m_82127_(\"level\").requires(OPERATOR)"), "/hp level for operators");
+        String commands = read(src + "server/PieceCommands.java");
+        Check.that(commands.contains("stats.then(Commands.m_82127_(\"all\").then(Commands.m_82129_(\"value\", IntegerArgumentType.integer(0, 5000))")
+            && commands.contains("stats(context, null, IntegerArgumentType.getInteger(context, \"value\"))))"),
+            "/hp stats all <n>: every attribute at once");
+        Check.that(commands.contains("/hp stats all <0-5000>"), "/hp stats all in the operator's help");
+        for (Attribute a : Attribute.values()) {
+            Check.that(!a.name().equalsIgnoreCase("all"), "no attribute is named like the all of /hp stats all");
+        }
     }
 
     static String read(String path) throws Exception {

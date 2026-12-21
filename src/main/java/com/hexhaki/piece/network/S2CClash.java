@@ -42,6 +42,11 @@ public record S2CClash(int id, double x, double y, double z, float dx, float dz,
     public static final int ARMED_B = 64;
     public static final int A_WINS = 128;
     public static final int B_WINS = 256;
+    /**
+     * 6.8.2: two Conqueror's Haki wills met (client/haki/ConquerorClashFx). Only this clash plays the blue impact frame
+     * (clash/ImpactSprite) on the two who clashed; a clash of fists, blades or powers is its air burst alone (clash/ClashMesh).
+     */
+    public static final int CONQUEROR = 512;
 
     /** As before 6.2.6 (a hit's burst, a fruit's own impact frame): level, an equal outcome, each side's look by its blade. */
     public S2CClash(int id, double x, double y, double z, float dx, float dz, float power, int ryouA, int ryouB, int a, int b, int flags) {
@@ -65,9 +70,16 @@ public record S2CClash(int id, double x, double y, double z, float dx, float dz,
         return (this.flags & CLASH) != 0;
     }
 
-    /** Is the impact frame on the screen of the player {@code self} (an entity id)? A clash's, for the two who clashed. */
+    /**
+     * Is the impact frame on the screen of the player {@code self} (an entity id)? A Conqueror's clash's, for the two who clashed (6.8.2:
+     * never an ordinary clash's); the Gura ultimate's classic frame for all near it.
+     */
     public boolean framed(int self) {
-        return this.classic() || this.clash() && self != -1 && (self == this.a || self == this.b);
+        return this.classic() || this.conqueror() && this.clash() && self != -1 && (self == this.a || self == this.b);
+    }
+
+    public boolean conqueror() {
+        return (this.flags & CONQUEROR) != 0;
     }
 
     public boolean classic() {

@@ -23,6 +23,7 @@ public final class RyouTests {
         tint();
         handCoat();
         jet();
+        spread();
         press();
         aura();
         skinCheck();
@@ -220,6 +221,37 @@ public final class RyouTests {
      * The coat is pure black: a fully set pixel of any skin colour is black with its alpha kept, a pixel on its way is only ever
      * darker than the skin, and nothing is laid over the black (no gloss, no reflection: finishing is the black alone).
      */
+    /**
+     * 6.8.2: the coat spreads from the fist every time the Haki comes on: its clock follows the Haki every client tick, not only when
+     * the skin is drawn (first person, an item in hand: nothing drew the arm while it was off, so it came back on at its full spread),
+     * and the hands' shell fades in on the same clock.
+     */
+    static void spread() throws Exception {
+        String skin = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/haki/HakiSkin.java"));
+        Check.that(skin.contains("@Mod.EventBusSubscriber(modid = \"hexhaki\", value = Dist.CLIENT)")
+            && skin.contains("public static void hakiSkinTick(TickEvent.ClientTickEvent event)")
+            && skin.contains("progress(id, coated(player) && !GEAR.contains(id), now);"), "the coat's clock follows the Haki every tick");
+        String hands = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/haki/RyouHands.java"));
+        Check.that(hands.contains("HakiSkin.shown(player)") && hands.contains("new float[] {k, k, k, k}"), "the shell fades in with it");
+        // the spread itself: at a quarter of the way only the fist has turned, at the end the whole hand
+        int turnedEarly = 0;
+        int turnedLate = 0;
+        int hand = 0;
+        for (int y = 0; y < 64; y++) {
+            for (int x = 0; x < 64; x++) {
+                if (com.hexhaki.piece.haki.HandCoat.amount(x, y, 64, 64, false) <= 0.0F) {
+                    continue;
+                }
+                hand++;
+                turnedEarly += com.hexhaki.piece.haki.HandCoat.at(x, y, 64, 64, false, 0.25F) > 0.5F ? 1 : 0;
+                turnedLate += com.hexhaki.piece.haki.HandCoat.at(x, y, 64, 64, false, 1.0F) > 0.5F ? 1 : 0;
+            }
+        }
+        Check.that(hand > 0 && turnedEarly > 0 && turnedEarly < hand / 2, "a quarter of the way in, only part of the hand is black ("
+            + turnedEarly + " of " + hand + ")");
+        Check.that(turnedLate > hand * 0.8, "at the end the hand is black (" + turnedLate + " of " + hand + ")");
+    }
+
     static void jet() {
         for (int pixel : new int[] {0xFFB08070, 0xFFFFFFFF, 0xFF3A2418, 0xFF7090C0, 0x80FFFFFF}) {
             Check.that(com.hexhaki.piece.haki.HandCoat.coat(pixel, 1.0F) == (pixel & 0xFF000000),

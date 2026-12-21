@@ -1719,11 +1719,18 @@ public final class HudTests {
             Check.that(side >= 700 && side <= 1080 * 1.45 + 1, "the impact frame's size on a 1080p screen (" + side + ")");
         }
         Check.that(com.hexhaki.piece.network.S2CClash.CLASSIC == 8, "the Gura ultimate keeps the old impact frame (S2CClash.CLASSIC)");
-        // 3.5.9: impact frames play only when two attacks clash, and then for both
+        // 6.8.2: the blue impact frame plays only for a Conqueror's clash, and then for both who clashed
         com.hexhaki.piece.network.S2CClash met = new com.hexhaki.piece.network.S2CClash(1, 0, 0, 0, 1, 0, 2, 0, 0, 10, 20,
-            com.hexhaki.piece.network.S2CClash.CLASH);
-        Check.that(met.framed(10) && met.framed(20), "a clash's impact frame plays for both who clashed");
+            com.hexhaki.piece.network.S2CClash.CLASH | com.hexhaki.piece.network.S2CClash.CONQUEROR);
+        Check.that(met.framed(10) && met.framed(20), "a Conqueror's clash's impact frame plays for both who clashed");
         Check.that(!met.framed(30) && !met.framed(-1), "and for no one else");
+        com.hexhaki.piece.network.S2CClash fists = new com.hexhaki.piece.network.S2CClash(3, 0, 0, 0, 1, 0, 3, 0xFFE0242C, 0xFF2A7BFF, 10, 20,
+            com.hexhaki.piece.network.S2CClash.CLASH | com.hexhaki.piece.network.S2CClash.OVERWHELMED);
+        Check.that(!fists.framed(10) && !fists.framed(20), "an ordinary clash (fists, blades, powers, NPCs) is an air burst: no impact frame");
+        Check.that(com.hexhaki.piece.network.S2CClash.CONQUEROR <= Short.MAX_VALUE, "the Conqueror flag fits the message's flag short");
+        String conqueror = text("src/main/java/com/hexhaki/piece/client/haki/ConquerorClashFx.java");
+        Check.that(conqueror.contains("S2CClash.CLASH | S2CClash.OVERWHELMED | S2CClash.CONQUEROR"),
+            "the Conqueror's clash is the one that asks for the impact frame");
         com.hexhaki.piece.network.S2CClash hit = new com.hexhaki.piece.network.S2CClash(2, 0, 0, 0, 1, 0, 2, 0, 0, 10, 20, 0);
         Check.that(!hit.framed(10) && !hit.framed(20), "a hit's burst plays no impact frame");
         Check.that((com.hexhaki.piece.network.S2CClash.CLASH & 0xFF) == com.hexhaki.piece.network.S2CClash.CLASH,
