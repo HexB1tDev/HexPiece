@@ -17,7 +17,10 @@ here from the pack's:
 - every cut: the head left free (no sword animation keys the head), the hips, the bend and the legs driven harder into the blow
   (DRIVE), and the blade turned about its own shaft so the edge leads the cut through its hit window (the pack's clips met the target
   with the back or the flat of the hook in half of them); the turn comes in over the wind-up and goes out over the recovery;
-- the guard and the idle as the pack has them, the head left free;
+- its rest, written here on the game's rig, the head always up to the sky: on the move carried upright in the right hand at the
+  right side, the butt well off the floor (sword_guard_naginata, the right arm alone: the left swings with the walk); standing still
+  its butt planted on the floor beside the right foot (sword_idle_naginata). Every cut starts from that guard and ends in it: its
+  first ticks solved from the guard into the pack's wind-up, its last from the follow-through back up into the guard (cut_ends);
 - its right click, written here on the game's rig (tools/sword_anims.py): both fists on the shaft just above the butt, the whole
   naginata cocked high behind (sword_charge_naginata), then brought over the top and down into the ground ahead, edge first, the
   ground struck on the release's second tick (sword_release_naginata, server/SwordServer's slam).
@@ -26,8 +29,9 @@ Writes src/main/resources/assets/hexhaki/player_animation/sword_*_naginata.json 
 SupremePaths.java (every clip's blade, every half tick, as sword/BladePaths has the other blades', and where the release meets the
 ground).
 
-Usage: python3 tools/supreme_blades.py [--preview DIR]
+Usage: python3 tools/supreme_blades.py [--no-solve] [--only NAME ...]
 """
+import copy
 import hashlib
 import io
 import json
@@ -293,11 +297,325 @@ def cut_clip(name):
     return data
 
 
-def plain_clip(name, own):
-    data = strip_head(pack_clip(name))
-    data["name"] = own
-    data["author"] = "HexPiece"
-    data["description"] = f"Murakumogiri: the {name}"
+# --- the rest: upright, the head to the sky -------------------------------------------------------------------------------------
+
+# Murakumogiri at rest always holds its head straight up to the sky. On the move (sword_guard_naginata) it is carried upright in the
+# right hand at the right side, the forearm level and the butt well off the floor; standing still (sword_idle_naginata) its butt is
+# planted on the floor beside the right foot, the right hand round the shaft at the chest. The guard's fist, blade and edge (layer
+# frame: H px from the neck, D directions; the edge forward and a little out, so the blade's flat shows from behind), and where
+# along the shaft (model px) each fist holds it.
+GUARD_HOLD = ((7.5, 8.0, 4.5), (0.05, 1.0, 0.15), (0.5, 0.0, 1.0))
+GUARD_AT = -22.0
+IDLE_AT = -14.5
+# where the planted butt stands (blocks: right, up, forward of the feet), the way the shaft rises from it and the edge faces (right,
+# up, forward)
+IDLE_BUTT = (0.47, 0.01, 0.14)
+IDLE_LEAN = (0.0, 1.0, 0.04)
+IDLE_EDGE = (0.4, 0.0, 1.0)
+
+
+def _unit(v):
+    v = np.array(v, float)
+    return v / np.linalg.norm(v)
+
+
+def _held(fist, bdir, edir):
+    """A blade beat's (fist, blade, edge), the edge made square to the blade."""
+    b = _unit(bdir)
+    e = np.array(edir, float)
+    return (tuple(float(x) for x in fist), tuple(b), tuple(_unit(e - b * (e @ b))))
+
+
+def _naginata():
+    """Sets the rig and tools/sword_anims up for the naginata (its mesh, its point, the suffix of its clips)."""
+    import sword_anims as sa
+    use(POLE)
+    sa.PROFILE = sa.Blade("naginata", POLE, "_naginata", TIP, TIP_X, 0.0)
+    return sa.PROFILE
+
+
+def guard_hold():
+    """The guard's (fist, blade, edge) in its own layer frame (the guard keys no body: the layer stands straight)."""
+    from sword_anims import D, H
+    f, b, e = GUARD_HOLD
+    return _held(H(*f), D(*b), D(*e))
+
+
+def guard_beat(tick, easing="inoutsine", left=None):
+    """The guard as a beat of another clip, reached along a designed arc: the naginata upright in the right fist at the right side."""
+    import sword_anims as sa
+    from sword_anims import Beat
+    b = Beat(tick, easing, legs=sa.STANCE, blade=guard_hold(), left=dict(left or sa.L_REST))
+    b.slide = _slide(GUARD_AT)
+    return b
+
+
+def planted(tick, easing, body, legs, left, lean=IDLE_LEAN, lift=0.0):
+    """A beat of the idle: the butt planted at IDLE_BUTT (lifted {lift} blocks off it), the shaft rising from it along {lean}, the
+    right fist IDLE_AT up the shaft, the edge along IDLE_EDGE; the fist found from where the butt stands, so it stays put on the floor
+    as the body breathes and shifts its weight over it."""
+    import sword_anims as sa
+    import sword_rig as rig
+    from sword_anims import Beat
+    b = Beat(tick, easing, body=dict(body), legs=legs, left=dict(left))
+    to_layer = np.linalg.inv(rig.layer_to_entity(sa.base_pose(b)))
+    butt = (to_layer @ np.array([IDLE_BUTT[0], IDLE_BUTT[1] + lift, -IDLE_BUTT[2], 1.0]))[:3]
+    d = _unit(to_layer[:3, :3] @ np.array([lean[0], lean[1], -lean[2]]))
+    e = to_layer[:3, :3] @ np.array([IDLE_EDGE[0], IDLE_EDGE[1], -IDLE_EDGE[2]])
+    b.blade = _held(butt + d * (rig.scale() / rig.PX) * (IDLE_AT + 32.0), d, e)
+    b.slide = _slide(IDLE_AT)
+    return b
+
+
+def rest_moves():
+    """The naginata's guard (40 ticks, looping: the right arm alone, the head, the body and the left arm left to the walk) and its idle
+    (80 ticks, looping, the head left free: breathing over the planted naginata, the weight shifting, once lifting it a hand off the
+    floor and setting it down again with a thump)."""
+    import sword_anims as sa
+    from sword_anims import Beat, D, H, Move, leg
+
+    f, bd, ed = GUARD_HOLD
+
+    def carried(tick, easing, fist, bdir):
+        b = Beat(tick, easing, blade=_held(H(*fist), D(*bdir), D(*ed)), left=dict(sa.L_REST))
+        b.slide = _slide(GUARD_AT)
+        return b
+
+    walk = [
+        carried(0, "linear", f, bd),
+        carried(20, "inoutsine", (f[0], f[1] - 0.4, f[2] + 0.2), (bd[0], bd[1], bd[2] + 0.03)),
+        carried(40, "inoutsine", f, bd),
+    ]
+    guard = Move("sword_guard_naginata", 40, walk, "Murakumogiri: carried upright in the right hand at the right side, the head to the "
+                 "sky (the right arm alone: walking, looking round and the free arm stay the game's)", parts=sa.RIGHT, loop=0)
+
+    easy = {"yaw": -6.0, "bend": 2.0}
+    breath = {"yaw": -7.0, "bend": 3.4}
+    shift = {"yaw": -4.0, "bend": 2.5, "roll": 1.5}
+    shift_legs = {"rightLeg": leg(-3, 3, 4), "leftLeg": leg(7, -3, 15)}
+    l_breath = {"pitch": 3.0, "yaw": 0.0, "roll": -10.0, "bend": -13.0}
+    l_sway = {"pitch": 9.0, "yaw": 0.0, "roll": -6.0, "bend": -8.0}
+    lean_in = (-0.03, 1.0, 0.05)
+    beats = [
+        planted(0, "linear", easy, sa.LEGS_EASY, sa.L_REST),
+        planted(20, "inoutsine", breath, sa.LEGS_EASY, l_breath, lean=(0.01, 1.0, 0.05)),
+        planted(40, "inoutsine", easy, sa.LEGS_EASY, sa.L_REST),
+        planted(50, "inoutsine", shift, shift_legs, l_sway, lean=lean_in),
+        # lifted a hand off the floor and set down again: the butt meets the floor fast, the weight dropping a little after it
+        planted(57, "outsine", shift, shift_legs, l_sway, lean=lean_in, lift=0.22),
+        planted(60, "inquad", {"yaw": -4.0, "bend": 3.0, "roll": 1.5}, shift_legs, l_breath, lean=lean_in),
+        planted(64, "outsine", {"yaw": -5.0, "bend": 3.6, "roll": 1.0}, shift_legs, l_breath, lean=lean_in),
+        planted(80, "inoutsine", easy, sa.LEGS_EASY, sa.L_REST),
+    ]
+    idle = Move("sword_idle_naginata", 80, beats, "Murakumogiri: standing with its butt planted beside the right foot, the head to the "
+                "sky: breathing, the weight shifting, once lifted and set down again (the head left free to look)", parts=sa.NO_HEAD,
+                loop=0)
+    for move in (guard, idle):
+        move.keep_name = True
+    return [guard, idle]
+
+
+def _turn(v):
+    """The wrist's turn for (pitch, yaw, roll) degrees, as SwordLayer turns the pose: Rz(roll) Ry(yaw) Rx(pitch)."""
+    import sword_rig as rig
+    return (rig.rz(math.radians(v[2])) @ rig.ry(math.radians(v[1])) @ rig.rx(math.radians(v[0])))[:3, :3]
+
+
+def _blend_off(a, b):
+    """How far (degrees) the game's frames between two written wrists stray from the plain turn between them: it blends the
+    numbers, and two spellings far apart in numbers turn the naginata the long way round."""
+    from scipy.spatial.transform import Rotation, Slerp
+    ra, rb = _turn(a), _turn(b)
+    slerp = Slerp([0.0, 1.0], Rotation.from_matrix(np.stack([ra, rb])))
+    worst = 0.0
+    for u in (0.25, 0.5, 0.75):
+        r = _turn(np.asarray(a) + (np.asarray(b) - np.asarray(a)) * u)
+        d = Rotation.from_matrix(r).inv() * slerp([u])[0]
+        worst = max(worst, float(np.degrees(d.magnitude())))
+    return worst
+
+
+def _respell(values):
+    """A wrist track (pitch, yaw, roll every tick) written so the game, which blends the numbers, turns it only as the naginata turns:
+    from the plain spelling of its first tick, each tick written nearest the one before (the same turn has two spellings, pitch + 180,
+    180 - yaw, roll + 180, each with whole turns added), and ending on the plain spelling too (the guard after it starts on it, and the
+    fade between them blends the numbers): where the nearest chain would end on another, it changes over at the tick where the change
+    shows least (near the yaw's quarter turn the two spellings are nearly the same turn)."""
+    import sword_anims as sa
+
+    def chain(start, i0, first):
+        out = list(start) + [first]
+        for v in values[i0 + 1:]:
+            out.append(np.array(sa._nearest_euler(v, out[-1]), float))
+        return out
+
+    def plain(v):
+        return float(np.max(np.abs(v - sa._canonical(v)))) <= 0.5
+
+    track = chain([], 0, np.array(sa._canonical(values[0]), float))
+    if plain(track[-1]):
+        return track
+    best = None
+    for i in range(1, len(values)):
+        p, y, r = track[i]
+        for cand in ((p, y, r), (p + 180.0, 180.0 - y, r + 180.0)):
+            for dp in (-360.0, 0.0, 360.0):
+                for dy in (-360.0, 0.0, 360.0):
+                    for dr in (-360.0, 0.0, 360.0):
+                        first = np.array([cand[0] + dp, cand[1] + dy, cand[2] + dr])
+                        other = chain(track[:i], i, first)
+                        if plain(other[-1]):
+                            off = _blend_off(track[i - 1], first)
+                            if best is None or off < best[0]:
+                                best = (off, other)
+    if best is None or best[0] > 25.0:
+        raise RuntimeError(f"no clean spelling for the wrist track (the change strays {best[0] if best else None} degrees)")
+    return best[1]
+
+
+# where each cut leaves the turn out of the guard for the pack's own wind-up (one to three ticks before its first hit window opens)
+# and leaves the pack's follow-through for the turn back up into the guard (one to three ticks after its last one closes), the
+# easing of each turn, and whether the fist runs along the shaft with the turn or ahead of it: cut_with_ends tries them all and
+# keeps the cleanest (_flaws)
+JOIN_HEAD = (2, 1, 3)
+JOIN_TAIL = (1, 2, 3)
+JOIN_EASINGS = (("inoutsine", "outsine"), ("linear", "outsine"), ("inoutsine", "inoutsine"))
+
+
+def _flaws(data, ticks):
+    """How badly the clip's frames over the given ticks (every quarter tick, as the game draws them between its keys) run the
+    naginata through the body or the arms (px deep, summed) or its lowest point through the floor (blocks, summed, times 20)."""
+    import anim
+    import sword_rig as rig
+    a = anim.Anim(data)
+    bad = 0.0
+    for t in ticks:
+        q = a.pose(t)
+        bad += sum(by for _, by in rig.sword_hits(q) if by > 0.3)
+        m = rig.blade_matrix(q)
+        bad += 20.0 * max(0.0, 0.05 - min(rig.point(m, (0, y, 0))[1] for y in np.linspace(-32, 40, 19)))
+    return bad
+
+
+def cut_with_ends(name):
+    """The cut (cut_clip) out of the guard and back into it (cut_ends), its joins and easings the cleanest of the ones tried."""
+    windows = CUTS[name]
+    best = None
+    for before in JOIN_HEAD:
+        for after in JOIN_TAIL:
+            for easings in JOIN_EASINGS:
+                for early in (False, True):
+                    j, k = max(2, windows[0][0] - before), windows[-1][1] + after
+                    end = cut_clip(name)["emote"]["endTick"]
+                    if k > end - 2:
+                        continue
+                    try:
+                        data = cut_ends(name, cut_clip(name), j, k, easings, early)
+                    except RuntimeError:
+                        continue
+                    ticks = [x / 4.0 for x in range(0, 4 * j + 1)] + [x / 4.0 for x in range(4 * k, 4 * end + 1)]
+                    bad = _flaws(data, ticks)
+                    if best is None or bad < best[0] - 1e-6:
+                        best = (bad, data, (j, k, easings, early))
+    if best is None:
+        raise RuntimeError(f"{name}: no clean way out of the guard and back into it")
+    print(f"{name}: joins {best[2]}, flaws {best[0]:.2f}", flush=True)
+    return best[1]
+
+
+def cut_ends(name, data, j, k, easings, early=False):
+    """The cut with its first ticks (to j: from the guard into the pack's wind-up) and its last (from k: from the follow-through back
+    up into the guard; easings: of the two turns; early: the fist runs along the shaft ahead of the turn) written every tick: the
+    pack's cuts start and end with the naginata level to the right, and it rests upright. Between the guard and the pack's pose the
+    arms are blended as the game would blend them, and the wrist is set every tick so the naginata itself turns steadily between
+    the two, the short way round (blended, the wrist's numbers swung it through the body); the body and the legs stay the pack's
+    (driven). The wrist's track is then written so it never spins (_respell). Reads the solved guard (sword_guard_naginata.json)."""
+    import anim
+    import sword_anims as sa
+    import sword_rig as rig
+    _naginata()
+    a = anim.Anim(data)
+    end = data["emote"]["endTick"]
+    guard = anim.Anim(read("sword_guard_naginata")).pose(0)
+    item = ("pitch", "yaw", "roll", "y")
+    frames = {t: a.pose(t) for t in range(end + 1)}
+
+    def arm(q, part):
+        return {c: float(q.get(part, {}).get(c, 0.0)) for c in sa.ARM_CH}
+
+    def held(t, q):
+        """frames[t]'s body and legs with q's arms and wrist."""
+        out = dict(frames[t])
+        out.update({"rightArm": arm(q, "rightArm"), "leftArm": arm(q, "leftArm"),
+                    "rightItem": {c: float(q.get("rightItem", {}).get(c, 0.0)) for c in item}})
+        return out
+
+    def rot(m):
+        r = m[:3, :3]
+        return r / np.linalg.norm(r[:, 0])
+
+    from scipy.spatial.transform import Rotation
+    rest = {"rightArm": arm(guard, "rightArm"), "leftArm": dict(sa.L_REST), "rightItem": dict(guard["rightItem"])}
+    grip_rot = rot(rig.GRIP_ROT)
+    segments = ((0, j, easings[0], rest, frames[j]), (k, end, easings[1], frames[k], rest))
+
+    def compose(ways):
+        """Every tick of the clip, the two ends turned the short way round or the long (ways: a bool for each)."""
+        track = {t: held(t, frames[t]) for t in range(end + 1)}
+        for (t0, t1, easing, q0, q1), long in zip(segments, ways):
+            p0, p1 = held(t0, q0), held(t1, q1)
+            r0 = rot(sa._hand_layer(p0))
+            turn = Rotation.from_matrix(r0.T @ rot(sa._hand_layer(p1))).as_rotvec()
+            angle = float(np.linalg.norm(turn))
+            if long:
+                turn = -turn / angle * (2.0 * math.pi - angle)
+            for t in range(t0, t1 + 1):
+                x = (t - t0) / (t1 - t0)
+                u = anim.ease(easing, x)
+                q = held(t, {part: {c: p0[part][c] + (p1[part][c] - p0[part][c]) * u for c in p0[part]}
+                             for part in ("rightArm", "leftArm", "rightItem")})
+                # the fist runs along the shaft early in the turn back to the guard and late in the turn out of it: the long end
+                # below the hand (the pack holds the naginata by its middle) is short while the naginata swings round the body
+                v = (1.0 - (1.0 - x) ** 2 if t0 == k else x * x) if early else u
+                q["rightItem"]["y"] = p0["rightItem"]["y"] + (p1["rightItem"]["y"] - p0["rightItem"]["y"]) * v
+                want = r0 @ Rotation.from_rotvec(turn * u).as_matrix()
+                wz, wy, wx = sa._euler_zyx(rot(rig.fist_frame(q, "right")).T @ want @ grip_rot.T)
+                q["rightItem"].update({"pitch": wx, "yaw": wy, "roll": wz})
+                track[t] = q
+        return track
+
+    def turns(t0, t1, q0, q1):
+        r0, r1 = rot(sa._hand_layer(held(t0, q0))), rot(sa._hand_layer(held(t1, q1)))
+        return math.degrees(Rotation.from_matrix(r0.T @ r1).magnitude())
+
+    # the short way round at both ends, unless no spelling of it turns cleanly (the same turn has two spellings, and a loop out of
+    # the guard and back into it can come home on the other): then an end whose turn is near a half turn goes the long way, which is
+    # nearly as short
+    options = [(False, False)] + [w for w in ((True, False), (False, True), (True, True))
+                                  if all(not long or turns(t0, t1, q0, q1) > 140.0 for (t0, t1, _, q0, q1), long in zip(segments, w))]
+    failure = None
+    for ways in options:
+        track = compose(ways)
+        try:
+            wrists = _respell([[track[t]["rightItem"][c] for c in ("pitch", "yaw", "roll")] for t in range(end + 1)])
+            break
+        except RuntimeError as e:
+            failure = e
+    else:
+        raise RuntimeError(f"{name}: {failure}")
+    for t, v in enumerate(wrists):
+        track[t]["rightItem"].update({"pitch": v[0], "yaw": v[1], "roll": v[2]})
+    parts = {"rightArm": sa.ARM_CH, "leftArm": sa.ARM_CH, "rightItem": item}
+    easing = {(m["tick"], p): m["easing"] for m in data["emote"]["moves"] for p in parts if p in m}
+    moves = [m for m in data["emote"]["moves"] if not any(p in m for p in parts)]
+    for t in range(end + 1):
+        joined = t <= j or t >= k
+        for part, channels in parts.items():
+            moves.append({"tick": t, "easing": "linear" if joined else easing.get((t, part), "linear"),
+                          part: {c: round(float(track[t][part].get(c, 0.0)), 3) for c in channels}})
+    moves.sort(key=lambda m: m["tick"])
+    data["emote"]["moves"] = moves
+    data["description"] += "; from the upright guard and back into it"
     return data
 
 
@@ -318,32 +636,13 @@ def _slide(at):
 
 
 def right_click():
-    """The charge (held from tick 6, looping) and the release (the ground struck on its second tick)."""
-    import anim
+    """The charge (held from tick 6, looping) and the release (the ground struck on its second tick), from the guard and back into it."""
     import sword_anims as sa
     from sword_anims import Beat, D, H, Move, leg
 
-    guard = anim.Anim(plain_clip("guard", "sword_guard_naginata")).pose(0)
-    g_arm = {k: guard["rightArm"][k] for k in sa.ARM_CH}
-    g_wrist = {k: guard["rightItem"][k] for k in ("pitch", "yaw", "roll", "y")}
-    g_left = {k: guard["leftArm"][k] for k in sa.ARM_CH}
-
-    def blade(fist, bdir, edir):
-        b = np.array(bdir, float)
-        b /= np.linalg.norm(b)
-        e = np.array(edir, float)
-        e = e - b * (e @ b)
-        e /= np.linalg.norm(e)
-        return (fist, tuple(b), tuple(e))
-
     def beat(tick, fist, bdir, edir, body, legs, easing="inoutsine", left="pole", at=RIGHT_AT):
-        b = Beat(tick, easing, body=body, legs=legs, blade=blade(fist, bdir, edir), left=left)
+        b = Beat(tick, easing, body=body, legs=legs, blade=_held(fist, bdir, edir), left=left)
         b.slide = _slide(at)
-        return b
-
-    def from_guard(tick, easing="inoutsine"):
-        b = Beat(tick, easing, body={"bend": 0.0}, legs=sa.STANCE, rarm=dict(g_arm), wrist=dict(g_wrist), left=dict(g_left))
-        b.slide = g_wrist["y"]
         return b
 
     wide = {"rightLeg": leg(14, 4, 12), "leftLeg": leg(-20, -4, 20)}
@@ -351,7 +650,7 @@ def right_click():
     raised = (H(1.5, 1.0, 5.5), D(0.8, 1.0, -0.2), D(-0.2, 0.15, 1.0))
     raised_body = {"yaw": -14.0, "bend": -6.0, "y": -0.05}
     charge = [
-        from_guard(0),
+        guard_beat(0),
         beat(6, *raised, raised_body, wide),
         beat(16, H(1.5, 0.5, 5.5), D(0.8, 1.0, -0.32), D(-0.2, 0.25, 1.0), {"yaw": -16.0, "bend": -8.0, "y": -0.07}, wide),
         beat(26, *raised, raised_body, wide),
@@ -367,10 +666,10 @@ def right_click():
              left=flung, at=END_AT),
         beat(5, H(4.0, 9.6, 5.5), D(0.12, 0.05, 1.0), D(0.0, -1.0, 0.0), {"yaw": 7.0, "bend": 25.0, "y": -0.28}, lunge, "outquad",
              left=flung, at=END_AT),
-        # brought back up in front, the head rising off the ground on its way back to the guard
+        # brought back up in front, the head rising off the ground on its way back up into the guard at the right side
         beat(10, H(4.0, 6.0, 5.5), D(0.1, 0.55, 1.0), D(0.0, -1.0, 0.55), {"yaw": 4.0, "bend": 12.0, "y": -0.1}, sa.GUARD_LEGS,
-             left=dict(g_left), at=END_AT),
-        from_guard(15),
+             left=dict(sa.L_REST), at=END_AT),
+        guard_beat(15),
     ]
     return [
         Move("sword_charge", 26, charge, "Murakumogiri: raised high over the right shoulder, both hands at the butt", loop=6),
@@ -395,11 +694,11 @@ def _slides(beats):
 
 
 def solve_right_click(only=None):
-    """Solves the right click's charge and release and the naginata's own draw and sheathing (only: just the moves of those names)."""
+    """Solves the naginata's guard and idle, the right click's charge and release and its own draw and sheathing (only: just the
+    moves of those names)."""
     import sword_anims as sa
     import sword_rig as rig
-    use(POLE)
-    sa.PROFILE = sa.Blade("naginata", POLE, "_naginata", TIP, TIP_X, 0.0)
+    _naginata()
     solve_left = sa.solve_left
 
     def pole_left(beat, q, seed_l, prev=None, mid=None):
@@ -412,9 +711,21 @@ def solve_right_click(only=None):
     sa.densify = lambda beats: _slides(densify(beats))
     sa.SOLVE = False
     names = []
+    moves = rest_moves() + right_click() + back_moves()
+    draw, sheathe = (next(m for m in moves if m.name == n) for n in ("sword_draw_naginata", "sword_sheathe_naginata"))
+    if only is None or {draw.name, sheathe.name} & set(only):
+        # the sheathing once on its own (its lift from the guard), the draw holding that, the sheathing again holding the draw's back
+        first = copy.deepcopy(sheathe)
+        first.mirror = None
+        at = moves.index(draw)
+        moves[at:at] = [first]
+        moves.remove(sheathe)
+        moves.insert(moves.index(draw) + 1, sheathe)
+        if only is not None:
+            only = list(only) + [draw.name, sheathe.name]
     try:
-        for move in right_click() + back_moves():
-            if only and move.name not in only:
+        for move in moves:
+            if only is not None and _written(move) not in only:
                 continue
             sa.write(move)
             name, text, problems = sa.solve_and_write(move)
@@ -444,6 +755,8 @@ BACK_MOVES = {
     "sword_sheathe_yoru": {"hold": (22, 24), "glide": (22, 20)},
     "sword_charge_draw_yoru": {"hold": (2, 3), "glide": (3, 5)},
 }
+# the draw's tick t is the sheathing's tick MIRROR_SUM - t
+MIRROR_SUM = 32
 # where the right hand takes the shaft on the back (model px along it): behind the right hip, the torso turned a little right
 BACK_GRIP = -18.0
 BACK_TURN = {"yaw": -20.0}
@@ -459,23 +772,13 @@ def back_frame(q):
 def back_moves():
     """The naginata's own draw off the back (44 ticks), its sheathing (36) and its draw straight into the charge (26, looping from 6),
     on Yoru's timings: the torso turns a little right, the right hand reaches behind the right hip and closes on the shaft, pulls the
-    naginata off the back out to the right side, its head still up, and carries it up past the right shoulder and down in front into
-    the guard, sliding the grip up the shaft to the fighting hold as the left hand joins; the sheathing the same backwards."""
-    import anim
+    naginata off the back out to the right side, its head still up, lifts it high beside the right shoulder, turning its edge
+    forward, and sets it down into the guard, upright at the right side; the sheathing the same backwards."""
     import sword_anims as sa
     import sword_rig as rig
     from sword_anims import Beat, D, H, Move
 
-    guard = anim.Anim(plain_clip("guard", "sword_guard_naginata")).pose(0)
-    g_arm = {k: guard["rightArm"][k] for k in sa.ARM_CH}
-    g_wrist = {k: guard["rightItem"][k] for k in ("pitch", "yaw", "roll", "y")}
-    g_left = {k: guard["leftArm"][k] for k in sa.ARM_CH}
     held = _slide(BACK_GRIP)
-
-    def from_guard(tick, easing="inoutsine"):
-        b = Beat(tick, easing, body={"bend": 0.0}, legs=sa.STANCE, rarm=dict(g_arm), wrist=dict(g_wrist), left=dict(g_left))
-        b.slide = g_wrist["y"]
-        return b
 
     def relaxed(tick, easing="inoutsine"):
         b = Beat(tick, easing, legs=sa.STANCE, rarm=dict(sa.RELAXED_R), wrist={"pitch": 0.0, "yaw": 0.0, "roll": 0.0},
@@ -496,51 +799,42 @@ def back_moves():
         b.blade = None
         return b
 
-    def held_beat(tick, fist, bdir, edir, slide, body=None, torso=None, left=None, easing="inoutsine"):
-        b = Beat(tick, easing, legs=sa.STANCE, body=body or {}, torso=torso or {},
-                 left=left if left is not None else dict(sa.RELAXED_L))
-        bb = np.array(bdir, float)
-        bb /= np.linalg.norm(bb)
-        ee = np.array(edir, float)
-        ee = ee - bb * (ee @ bb)
-        ee /= np.linalg.norm(ee)
-        b.blade = (fist, tuple(bb), tuple(ee))
+    def held_beat(tick, fist, bdir, edir, slide, body=None, torso=None, easing="inoutsine"):
+        b = Beat(tick, easing, legs=sa.STANCE, body=body or {}, torso=torso or {}, left=dict(sa.RELAXED_L), blade=_held(fist, bdir, edir))
         b.slide = slide
         return b
 
-    # off the back, out to the right side, the head still up; up past the right shoulder; down in front
-    # (the hand stays low on the shaft, by the butt, until the pole is level in the guard: a 4.5-block pole held higher would put
-    # its butt through the floor whenever it stands up)
-    # (the edge faces back, then up, all the way to the guard, which holds it up: no roll on the way)
-    out = (H(7.5, 7.0, -1.5), D(0.2, 1.0, -0.15), D(0.0, 0.0, -1.0))
-    over = (H(5.5, 1.0, 3.5), D(0.05, 1.0, 0.1), D(0.0, 0.0, -1.0))
-    front = (H(4.5, 5.0, 6.0), D(0.1, 0.5, 1.0), D(0.0, 1.0, -0.5))
-    # turning out to the right on its way down into the guard, the hand sliding up the shaft
-    level = (H(5.5, 5.0, 6.5), D(0.5, 0.4, 0.55), D(-0.3, 1.0, 0.0))
+    # off the back, out to the right side, the head still up and the edge out to the right (the hand low on the shaft, by the butt:
+    # a 4.5-block pole held higher would put its butt through the floor whenever it stands up); lifted beside the right shoulder, the
+    # edge turned on round to the front; set down into the guard
+    out = (H(8.0, 7.0, 1.0), D(0.2, 1.0, 0.0), D(1.0, 0.0, -0.3))
+    raised = (H(7.5, 4.0, 3.0), D(0.06, 1.0, 0.08), D(0.4, 0.0, 1.0))
     draw = Move("sword_draw_naginata", 44, [
         relaxed(0),
         reaching(5),
         on_back(8),
         on_back(10),
         held_beat(12, *out, held, body={"yaw": -4.0}, torso={"yaw": -8.0}),
-        held_beat(18, *over, held, body={"yaw": -6.0}),
-        held_beat(26, *front, held, body={"yaw": -2.0}, left=dict(g_left)),
-        held_beat(31, *level, held * 0.5, left=dict(g_left)),
-        from_guard(36),
-        from_guard(44),
-    ], "Murakumogiri: taken off the back from behind the right hip, carried up past the right shoulder and down in front into its "
-       "guard", draw=12)
+        held_beat(22, *raised, held, body={"yaw": -3.0, "bend": -1.5}),
+        guard_beat(32, "outsine"),
+        guard_beat(44),
+    ], "Murakumogiri: taken off the back from behind the right hip, lifted high beside the right shoulder and set down upright at "
+       "the right side", draw=12)
     sheathe = Move("sword_sheathe_naginata", 36, [
-        from_guard(0),
-        held_beat(4, *level, held * 0.5, left=dict(g_left)),
-        held_beat(8, *front, held, body={"yaw": -2.0}, left=dict(g_left)),
-        held_beat(14, *over, held, body={"yaw": -6.0}),
+        guard_beat(0),
+        held_beat(10, *raised, held, body={"yaw": -3.0, "bend": -1.5}),
         held_beat(20, *out, held, body={"yaw": -4.0}, torso={"yaw": -8.0}),
         on_back(22),
         on_back(24),
-        reaching(28),
+        reaching(27),
+        relaxed(32),
         relaxed(36),
-    ], "Murakumogiri: carried up past the right shoulder and laid on the back behind the right hip", sheath=22)
+    ], "Murakumogiri: lifted beside the right shoulder and laid on the back behind the right hip", sheath=22)
+    # the draw is the sheathing backwards (tick t of one is tick MIRROR_SUM - t of the other): the arm is solved where it comes
+    # cleanly in each (the hand by the shoulder and in the guard as the sheathing reaches them from the guard, on the back as the
+    # draw reaches it from the side) and the other holds it there exactly; solve_right_click solves them in that order
+    draw.mirror = ("sword_sheathe_naginata", MIRROR_SUM, (12, MIRROR_SUM))
+    sheathe.mirror = ("sword_draw_naginata", MIRROR_SUM, (22, MIRROR_SUM))
     charge_draw = Move("sword_charge_draw_naginata", 26, [
         relaxed(0),
         reaching(1),
@@ -656,35 +950,45 @@ def write(data):
         handle.write("\n")
 
 
+def _written(move):
+    """The name a move's clip is written under (sword_anims.write gives it the blade's suffix unless it keeps its own)."""
+    return move.name if getattr(move, "keep_name", False) else move.name + "_naginata"
+
+
 def solved_names():
-    """The right click's and the back moves' clip names, as solve_right_click writes them."""
-    return [m.name if getattr(m, "keep_name", False) else m.name + "_naginata" for m in right_click() + back_moves()]
+    """The clip names solve_right_click writes: the guard, the idle, the right click and the back moves."""
+    return [_written(m) for m in rest_moves() + right_click() + back_moves()]
 
 
-def build(preview=None, solve=True):
-    """Writes every naginata clip and SupremePaths; solve=False keeps the solved right click and back moves already written."""
+def read(name):
+    with open(os.path.join(OUT, name + ".json"), encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def build(solve=True, only=None):
+    """Writes every naginata clip and SupremePaths. solve=False keeps every clip already written and rewrites SupremePaths alone;
+    only: solves just the clips of those names, keeping the others as written (several runs can share the work)."""
     import anim
     use(POLE)
+    if solve:
+        for name in CUTS:
+            own = f"sword_{name}_naginata"
+            if only is None or own in only:
+                write(cut_with_ends(name))
+        names = solved_names()
+        solve_right_click(None if only is None else [n for n in only if n in names])
     paths = {}
     report = []
     for name in CUTS:
-        data = cut_clip(name)
-        write(data)
+        data = read(f"sword_{name}_naginata")
         paths[data["name"]] = path(data)
         a = anim.Anim(data)
         for lo, hi in CUTS[name]:
             angles = [edge_angle(a, lo - 1 + k * 0.5) for k in range(2 * (hi - lo + 1) + 1)]
             report.append(f"{name} {lo}-{hi}: edge off the cut " + " ".join(f"{x:.0f}" for x in angles))
-    for name, own in (("guard", "sword_guard_naginata"), ("idle", "sword_idle_naginata")):
-        data = plain_clip(name, own)
-        write(data)
-        paths[own] = path(data)
-    for name in solve_right_click() if solve else solved_names():
-        with open(os.path.join(OUT, name + ".json"), encoding="utf-8") as handle:
-            data = json.load(handle)
-        paths[name] = path(data)
-    with open(os.path.join(OUT, "sword_release_naginata.json"), encoding="utf-8") as handle:
-        ahead, height = slam_ahead(json.load(handle))
+    for name in solved_names():
+        paths[name] = path(read(name))
+    ahead, height = slam_ahead(read("sword_release_naginata"))
     java(paths, ahead, back_glides(), back_holds())
     print("\n".join(report))
     print(f"release: the point {ahead:.2f} blocks ahead, {height:.2f} up, as it meets the ground")
@@ -692,4 +996,5 @@ def build(preview=None, solve=True):
 
 
 if __name__ == "__main__":
-    build(solve="--no-solve" not in sys.argv)
+    args = sys.argv[1:]
+    build(solve="--no-solve" not in args, only=args[args.index("--only") + 1:] if "--only" in args else None)

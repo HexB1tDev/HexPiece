@@ -196,7 +196,7 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
         if (drawn && !sliding) {
             pose.m_85836_();
             hand(pose, player, model, layer, partial, katana);
-            // its black steel only glints (the owner's unsheath reference: white glints running along a black blade)
+            // its black steel only glints (white glints running along a black blade)
             KatanaRenderer.draw(pose, buffers, katana, true, false, light, katana.blackens() ? 1.0F : 0.45F, coat);
             SwordFx.record(player, pose, ticks);
             HakiDraw.held(pose, buffers, player, anim, ticks, partial);
@@ -258,7 +258,8 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
                 if (pole) {
                     pose.m_252880_(0.0F, (float) -BackCarry.NAGINATA_AT * KatanaRenderer.px(katana), 0.0F);
                 }
-                KatanaRenderer.draw(pose, buffers, katana, true, false, light, 0.0F, coat);
+                // 6.8.5: worn on the back it is not in the hand, so no Armament runs into it (the coat is the hand's, once it holds it)
+                KatanaRenderer.draw(pose, buffers, katana, true, false, light, 0.0F, 0.0F);
             }
             pose.m_85849_();
         }
@@ -273,8 +274,9 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
                 pose.m_252781_(Axis.f_252436_.m_252977_(glide[4]));
                 pose.m_252781_(Axis.f_252529_.m_252977_(glide[5]));
             }
-            // its black steel only glints (the owner's unsheath reference: white glints running along a black blade)
-            KatanaRenderer.draw(pose, buffers, katana, true, false, light, katana.blackens() ? 1.0F : 0.45F, coat);
+            // its black steel only glints (white glints running along a black blade); 6.8.5: still
+            // gliding off the back it is not yet held, so it takes the coat only once the hand has it
+            KatanaRenderer.draw(pose, buffers, katana, true, false, light, katana.blackens() ? 1.0F : 0.45F, glide != null ? 0.0F : coat);
             SwordFx.record(player, pose, ticks);
             HakiDraw.held(pose, buffers, player, anim, ticks, partial);
             if (!firstPerson) {

@@ -12,6 +12,7 @@ package com.hexhaki.piece.server;
 
 import java.util.*;
 import com.hexhaki.fruit.*;
+import com.hexhaki.piece.PieceConfig;
 import com.hexhaki.piece.boss.BossGuard;
 import com.hexhaki.piece.network.*;
 import com.hexhaki.piece.jiki.BareMetal;
@@ -63,10 +64,14 @@ public final class JikiMoves {
         return p.m_6084_()&&!p.m_5833_()&&!p.m_213877_()&&!Powers.off(p)&&FruitData.owns(p)&&FruitData.fruit(p)==Fruit.JIKI
             &&!com.hexhaki.piece.FruitSea.under(p);
     }
-    static void send(ServerPlayer p,int k,int id,Vec3 at,Vec3 dir,double size,int life){
+    static void send(ServerPlayer p,int k,int id,Vec3 at,Vec3 dir,double size,int life){send(p,k,id,at,dir,size,life,0);}
+    /** As above, with {@code torn}: the radius of the ground the server tears out there (0: none), whose blocks the clients throw. */
+    static void send(ServerPlayer p,int k,int id,Vec3 at,Vec3 dir,double size,int life,double torn){
         PieceNetwork.around(p,new S2CUoFx(k,id,p.m_19879_(),at.f_82479_,at.f_82480_,at.f_82481_,
-            (float)dir.f_82479_,(float)dir.f_82480_,(float)dir.f_82481_,0,0,0,(float)size,life));
+            (float)dir.f_82479_,(float)dir.f_82480_,(float)dir.f_82481_,(float)torn,0,0,(float)size,life));
     }
+    /** Whether a move may break the ground here (the server's terrain setting; server/Craters keeps to the game's own rules). */
+    static boolean terrain(){return PieceConfig.get(PieceConfig.TERRAIN,true);}
     static void sound(ServerPlayer p,Vec3 at,String key){sound(p,at,key,.83f);}
     /** A sound heard {@code 16 x volume} blocks round (a blast far down the beam reaches the one who fired it). */
     static void sound(ServerPlayer p,Vec3 at,String key,float volume){PikaMoves.sound(p,at,"piece.jiki."+key,volume,1);}
@@ -288,10 +293,14 @@ public final class JikiMoves {
             s.mode=RETURN;s.start=now(p);
             Vec3 end=s.muzzle.m_82549_(s.aim.m_82490_(max(0,reach-.3)));
             double r=4+3*s.power;
-            send(p,BURST,0,end,s.aim,r,23);
+            // the blast tears the ground out round it (grown back as every crater is) and every client throws the torn blocks
+            double crater=terrain()?CRATER+CRATER_GROWTH*s.power:0;
+            send(p,BURST,0,end,s.aim,r,23,crater);
+            if(crater>0)Craters.open(s.level,p,end,crater);
             sound(p,end,"burst",4f);sound(p,end,"quake",4.5f);
-            // the floor rocked under the blast: every screen near it shaken
-            Impact.quake(s.level,end,30+18*s.power,(float)(.75+.25*s.power),22);
+            // the floor rocked under the blast: every screen far round it shaken hard, then a long aftershock
+            Impact.quake(s.level,end,64+40*s.power,(float)(1.45+.55*s.power),34);
+            Impact.quake(s.level,s.anchor,24,(float)(.9+.3*s.power),20);
             ConquerorAura.exploded(p,s.level,end,r); // the Conqueror's lightning thrown outward from the blast, not the beam
             send(p,RETURN,0,s.anchor,s.aim,1,RECOVER);
             for(LivingEntity b:PikaMoves.foes(p,end,r)){
@@ -306,6 +315,16 @@ public final class JikiMoves {
             p.m_6021_(s.anchor.f_82479_,s.anchor.f_82480_,s.anchor.f_82481_);
         push(p,NONE);p.f_19789_=0;
         Vec3 end=s.muzzle.m_82549_(s.aim.m_82490_(min(beam(age),reach)));
+        // the beam rumbles the whole time it fires, and where a block stops it, it eats its way through a little at a time
+        if(age%4==2)Impact.quake(s.level,end,28+14*s.power,(float)(.4+.3*s.power),6);
+        if(reach<RANGE&&beam(age)>=reach&&age%BORE_EVERY==0&&terrain()){
+            double bore=BORE_SIZE+BORE_GROWTH*s.power;
+            Vec3 face=s.muzzle.m_82549_(s.aim.m_82490_(reach+.45));
+            Craters.open(s.level,p,face,bore);
+            send(p,BORE,0,face,s.aim,bore,BORE_EVERY,bore);
+            Impact.quake(s.level,face,20+10*s.power,(float)(.5+.25*s.power),7);
+            if(age%(2*BORE_EVERY)==0)sound(p,face,"quake",1.6f);
+        }
         Vec3 start=s.muzzle.m_82549_(s.aim.m_82490_(-2.28));
         for(LivingEntity b:PikaMoves.crossed(p,start,end,width(s.power))){
             Vec3 delta=end.m_82546_(StyleCombat.middle(b));

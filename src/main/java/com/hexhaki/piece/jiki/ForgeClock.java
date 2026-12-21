@@ -14,7 +14,14 @@ package com.hexhaki.piece.jiki;
 public final class ForgeClock {
     private ForgeClock(){}
     public static final int IDLE=0, PUNCH=920, OPEN=921, SAW=922, THROW=923, ORB=924, PIT=925, LAUNCH=926,
-        ROCKET=927, BOOTS=928, FORM=929, FIRE=930, FLASH=931, BURST=932, SHIELD=933, CUT=934, CLEAR=935, RETURN=936, IRON=937;
+        ROCKET=927, BOOTS=928, FORM=929, FIRE=930, FLASH=931, BURST=932, SHIELD=933, CUT=934, CLEAR=935, RETURN=936, IRON=937, BORE=938;
+    /**
+     * Damned Punk's beam eats into the block that stops it every BORE_EVERY ticks once its head is there (a ball of BORE_SIZE blocks plus
+     * BORE_GROWTH times the charge), so it works its way through a wall a block or so at a time; its final blast tears a crater of
+     * CRATER plus CRATER_GROWTH times the charge. Both grow back as every crater does (server/Craters).
+     */
+    public static final int BORE_EVERY=4;
+    public static final double BORE_SIZE=1.2, BORE_GROWTH=.6, CRATER=2.4, CRATER_GROWTH=2.4;
     public static final int[] LENGTH={14,17,16,22}, HIT={7,9,8,12}, COOLDOWN={120,240,200,500,2400};
     public static final int FLIGHT=700, CYCLE=20, OPEN_TICKS=29, LOB=16, ZONE=100, FIST=17, REBUILD=18;
     public static final int UNFOLD=30, FULL=58, HOLD=600, CHANNEL=32, RECOVER=39;

@@ -100,12 +100,55 @@ public final class JikiTests {
         Check.that(low[0] < -1.0, "the jets run out of the soles straight down the legs");
         String fx = Files.readString(SRC.resolve("client/jiki/JikiFx.java"));
         Check.that(fx.contains("model.f_102811_.m_104299_(pose);") && fx.contains("limbs[i].m_104299_(pose);")
-            && fx.contains("renderer.m_115326_(new Grip(renderer));") && fx.contains("holds.put(p.m_19879_(),new Hold(at,right,up,ahead,legs));"),
+            && fx.contains("renderer.m_115326_(new Grip(renderer));") && fx.contains("holds.put(p.m_19879_(),new Hold(at,right,up,ahead,fore,legs));"),
             "the arm and legs read in the body's own pass, on every player renderer");
+        Check.that(fx.contains("float[] bend=SwordLayer.bend(p,\"rightArm\");") && fx.contains("SwordLayer.bendAbout(pose,.25F,bend[0],bend[1]);"),
+            "the forearm's frame read once the clip has bent the elbow, as the game bends a held item");
+        Check.that(fx.contains(",fore,1-(1-ScrapArt.HELD)*w,feet,"), "the arm at its holding size on the body's arm, full size in its own gestures");
         Check.that(fx.contains("art.worn(mix(fr[0],h.at(),w),") && fx.contains("return 1-smooth(age/FOLLOW)*smooth(left/FOLLOW);"),
             "the arm on the body's arm but in a rigged gesture, blended out of it and back");
-        Check.that(fx.contains("\"f_115291_\"") && fx.contains("{\"f_117071_\",\"f_117072_\"}") && fx.contains("sleeve.f_233556_=true;")
-            && fx.contains("sleeve.forEach((part,v)->part.f_233556_=v);"), "the armour's right sleeve left out under the arm, and given back after");
+        String armour = Files.readString(SRC.resolve("client/armor/ArmourFollowsBody.java"));
+        Check.that(armour.contains("\"f_115291_\"") && armour.contains("{\"f_117071_\", \"f_117072_\"}") && armour.contains("part.f_233556_ = true;")
+            && armour.contains("this.left.get(i).f_233556_ = this.was.get(i);") && armour.contains("hidden |= !part.f_104207_;"),
+            "the armour left out wherever the body's own part is hidden (the right arm and sleeve under the scrap arm), and given back after");
+        Check.that(Files.readString(SRC.resolve("client/armor/GrandFleetModel.java")).contains(".f_233556_"),
+            "armour drawn on a model of its own (the Grand Fleet's cloth) reads the same");
+        held();
+    }
+
+    /**
+     * The arm at its holding size: its fist's grip (the fingers' curl, near the fist's middle) is where the game holds an item, 8.5 pixels
+     * down the arm and a pixel out from its middle line (client/sword/SwordLayer.hand); bent at the elbow, the fist goes with the forearm.
+     */
+    static void held() {
+        double[] lo = new double[3];
+        ScrapArt art = new ScrapArt((p, c) -> {
+            for (int j = 0; j < 4; j++) {
+                if (p[j * 3 + 1] < lo[1]) {
+                    lo[0] = p[j * 3];
+                    lo[1] = p[j * 3 + 1];
+                    lo[2] = p[j * 3 + 2];
+                }
+            }
+        }, 1);
+        ScrapArt.V o = new ScrapArt.V(0, 0, 0);
+        ScrapArt.V x = new ScrapArt.V(1, 0, 0);
+        ScrapArt.V y = new ScrapArt.V(0, 1, 0);
+        ScrapArt.V z = new ScrapArt.V(0, 0, 1);
+        lo[1] = 1e9;
+        art.worn(o, x, y, z, null, ScrapArt.HELD, new ScrapArt.V(0, -1.5, 0), false, ForgeClock.IDLE, 0, 0, 0, null);
+        // the fist spans 0.32 blocks at full size below its knuckles' bottom; its grip sits at the middle of that, scaled
+        double grip = lo[1] + 0.16 * ScrapArt.HELD;
+        Check.that(Math.abs(grip - (-8.5 / 16)) < 1.5 / 16, "the scrap fist's grip where the game holds an item: " + grip);
+        double hanging = lo[1];
+        // the elbow bent a right angle forward, 4 pixels below the shoulder: the fist comes up and out in front
+        double a = Math.toRadians(90);
+        ScrapArt.V el = new ScrapArt.V(0, -0.25, 0);
+        ScrapArt.V up = new ScrapArt.V(0, Math.cos(a), -Math.sin(a));
+        ScrapArt.V[] fore = {el.add(up, 0.25), x, up, new ScrapArt.V(0, Math.sin(a), Math.cos(a))};
+        lo[1] = 1e9;
+        art.worn(o, x, y, z, fore, ScrapArt.HELD, new ScrapArt.V(0, -1.5, 0), false, ForgeClock.IDLE, 0, 0, 0, null);
+        Check.that(lo[1] > hanging + 0.15, "bent at the elbow, the forearm and fist come up with it: " + lo[1] + " from " + hanging);
     }
 
     /** A Legendary Paramecia, last of the fruits, with its lore, name, item and icon. */
@@ -169,7 +212,7 @@ public final class JikiTests {
             "the charge starts small once the cannon unfolds and is full at tick 58");
         Check.that(ForgeClock.beam(5) == ForgeClock.RANGE && ForgeClock.beam(0) < ForgeClock.RANGE, "the beam reaches its full length");
         Check.that(ForgeClock.width(1) > ForgeClock.width(.36), "a fuller charge, a wider beam");
-        Check.that(ForgeClock.PUNCH == 920 && ForgeClock.IRON == 937 && ForgeClock.IDLE == 0, "its effect kinds 920 to 937");
+        Check.that(ForgeClock.PUNCH == 920 && ForgeClock.IRON == 937 && ForgeClock.BORE == 938 && ForgeClock.IDLE == 0, "its effect kinds 920 to 938");
         for (int i = 0; i < 4; i++) {
             Check.that(ForgeClock.HIT[i] < ForgeClock.LENGTH[i], "Scrap Arm strike " + i + " lands inside its clip");
         }
@@ -351,13 +394,22 @@ public final class JikiTests {
         Check.that(!inJar("HexPiece-Scrap-Metal.zip") && !inJar("Photon-Projects/blast.fxproj") && !inJar("install.py")
             && !inJar("tests/simulate.py"), "the editor archive, the projects, the notes and the pack's tests stay out of the jar");
         String route = Files.readString(SRC.resolve("client/dragon/UoFx.java"));
-        Check.that(route.contains("m.kind() >= com.hexhaki.piece.jiki.ForgeClock.PUNCH && m.kind() <= com.hexhaki.piece.jiki.ForgeClock.IRON")
-            && route.contains("com.hexhaki.piece.client.jiki.JikiFx.accept(m)"), "its effects routed to the client (920 to 937)");
+        Check.that(route.contains("m.kind() >= com.hexhaki.piece.jiki.ForgeClock.PUNCH && m.kind() <= com.hexhaki.piece.jiki.ForgeClock.BORE")
+            && route.contains("com.hexhaki.piece.client.jiki.JikiFx.accept(m)"), "its effects routed to the client (920 to 938)");
         String moves = Files.readString(SRC.resolve("server/JikiMoves.java"));
         Check.that(moves.contains("ConquerorAura.exploded(p,s.level,end,r)"), "the Conqueror's lightning thrown outward from Damned Punk's blast");
         Check.that(moves.contains("ConquerorAura.exploded(p,s.level,s.field.m_82520_(0,.5,0),FIELD)"), "and out of the scrap ball's landing");
         Check.that(moves.split("ConquerorAura\\.mixed\\(", -1).length - 1 >= 5 && moves.split("ItoMoves\\.lightning\\(p,", -1).length - 1 >= 3,
             "and off every other move as it starts and where it lands");
+        Check.that(moves.contains("double crater=terrain()?CRATER+CRATER_GROWTH*s.power:0;") && moves.contains("if(crater>0)Craters.open(s.level,p,end,crater);")
+            && moves.contains("Craters.open(s.level,p,face,bore);") && moves.contains("return PieceConfig.get(PieceConfig.TERRAIN,true);"),
+            "Damned Punk's blast tears a crater and its beam bores through what stops it, where the server lets terrain break");
+        Check.that(ForgeClock.BORE_EVERY >= 3 && ForgeClock.BORE_SIZE + ForgeClock.BORE_GROWTH <= 2.0, "the beam eats through a wall slowly");
+        Check.that(moves.contains("Impact.quake(s.level,end,64+40*s.power,(float)(1.45+.55*s.power),34);"), "its blast shakes every screen far round it");
+        String flung = Files.readString(SRC.resolve("client/jiki/FlungBlocks.java"));
+        Check.that(flung.contains("blocks.m_110912_(p.state, pose, buffers, p.light, OverlayTexture.f_118083_);")
+            && Files.readString(SRC.resolve("client/jiki/JikiFx.java")).contains("if(k==BORE||k==BURST&&m.bx()>0){"),
+            "the torn blocks thrown on every client, drawn with the world's own block models");
         int beam = moves.indexOf("static void channel(");
         Check.that(moves.indexOf("ConquerorAura", moves.indexOf("Vec3 start=s.muzzle", beam)) < 0
             || moves.indexOf("ConquerorAura", moves.indexOf("Vec3 start=s.muzzle", beam)) > moves.indexOf("static void tick(", beam),

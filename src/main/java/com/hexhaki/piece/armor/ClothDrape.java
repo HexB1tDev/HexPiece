@@ -69,6 +69,11 @@ public final class ClothDrape {
         public float swell;
         /** The mantle's pitch (degrees, + leans it back from the torso); NaN: the authored rest. */
         public float mantlePitch = Float.NaN;
+        /**
+         * Per part (ClothGeo.BODY to LEFT_LEG): left out of the frame, as the wearer's own part is (a power that takes a limb's place:
+         * client/armor/ArmourFollowsBody).
+         */
+        public final boolean[] hidden = new boolean[5];
 
         public Pose() {
             this.rest(false);
@@ -101,6 +106,7 @@ public final class ClothDrape {
             this.bounce = 0.0F;
             this.swell = 0.0F;
             this.mantlePitch = Float.NaN;
+            java.util.Arrays.fill(this.hidden, false);
             return this;
         }
 
@@ -338,6 +344,9 @@ public final class ClothDrape {
                 continue; // a face with no area draws nothing
             }
             int part = geo.part[q];
+            if (part >= 0 && pose.hidden[part]) {
+                continue;
+            }
             int n = 4;
             for (int k = 0; k < 4; k++) {
                 poly[k][0] = geo.pos[q * 12 + k * 3];

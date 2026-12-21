@@ -12,6 +12,7 @@ package com.hexhaki.piece.client.jiki;
 import com.hexhaki.fruit.*;
 import com.hexhaki.piece.client.LoopSound;
 import com.hexhaki.piece.client.radiance.PrismPass;
+import com.hexhaki.piece.client.sword.SwordLayer;
 import com.hexhaki.fruit.client.*;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.jiki.ScrapArt;
@@ -29,7 +30,6 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
@@ -39,7 +39,6 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import com.hexhaki.fx.client.FxDraw;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.*;
@@ -53,16 +52,18 @@ import static com.hexhaki.piece.jiki.ForgeClock.*;
 /**
  * The Jiki Jiki no Mi on the client: the scrap arm worn in place of the right arm and sleeve (both model widths), the rocket boots, the
  * cannon, and every effect as 3D scrap geometry (jiki/ScrapArt) with the shared glow pass (client/radiance/PrismPass); client/dragon/UoFx
- * hands it S2CUoFx kinds 920 to 937, and client/jiki/ScrapPhoton adds the Photon effects when Photon is installed.
+ * hands it S2CUoFx kinds 920 to 938, and client/jiki/ScrapPhoton adds the Photon effects when Photon is installed.
  * <p>
  * The arm belongs to the body: it turns with the body's own yaw, and while a move aims (the jaws, the lob, the rocket fist, the cannon)
  * the body is turned to the aim so the shoulder never leaves it. Out of those moves the arm rides the body's own right arm as the body
  * is drawn ({@link Grip}): the walk's swing, a swing of the hand, the playing clip and the body's lean move it as they move the arm it
- * takes the place of, and the rocket boots are built on the legs as they are held, their jets out of the soles. The worn armour's right
- * sleeve is left out under it. The beam leaves the barrel's own mouth wherever the body is and swings
- * after the look one step a tick (ForgeClock.turn, the server's own steps); it stops at the first block it meets, and its blast there
- * breaks the floor. In the first person the arm takes the game arm's place through the game's own arm pass (its swing, its sway, held
- * items as ever). With every power off the arm breaks apart and the real arm shows; switched back on, the scrap flies back together.
+ * takes the place of, the forearm bent at the elbow as the clip bends the arm's (so a held sword stays in the scrap fist), and the rocket
+ * boots are built on the legs as they are held, their jets out of the soles. The worn armour's right sleeve is left out with the arm it
+ * covers (client/armor/ArmourFollowsBody). The beam leaves the barrel's own mouth wherever the body is and swings after the look one step
+ * a tick (ForgeClock.turn, the server's own steps); it stops at the first block it meets and eats its way through it a little at a time,
+ * and its blast tears the ground out there; the blocks torn out are thrown ({@link FlungBlocks}). In the first person the arm takes the
+ * game arm's place through the game's own arm pass (its swing, its sway, held items as ever). With every power off the arm breaks apart
+ * and the real arm shows; switched back on, the scrap flies back together.
  */
 @Mod.EventBusSubscriber(modid="hexhaki",value=Dist.CLIENT)
 public final class JikiFx implements ClientKit {
@@ -96,15 +97,11 @@ public final class JikiFx implements ClientKit {
     private static final List<Fx> effects=new ArrayList<>();
     private static final Set<AbstractClientPlayer> visible=new LinkedHashSet<>();
     private static final Map<Integer,Map<ModelPart,Boolean>> hidden=new HashMap<>();
-    /** The worn armour's right sleeves left out of the frame (their skipDraw as it was), by player id. */
-    private static final Map<Integer,Map<ModelPart,Boolean>> sleeves=new HashMap<>();
-    /** Each renderer's armour models: every HumanoidArmorLayer's inner and outer model. */
-    private static final Map<LivingEntityRenderer<?,?>,List<HumanoidModel<?>>> armours=new WeakHashMap<>();
     /**
      * The right arm and legs as the body holds them in this frame (camera relative), read in the body's own pass ({@link Grip}): the shoulder
      * line carried by the arm and the arm's frame, then each leg (left, right) as {sole, right, up, ahead}.
      */
-    private record Hold(V at,V right,V up,V ahead,V[][] legs){}
+    private record Hold(V at,V right,V up,V ahead,V[] fore,V[][] legs){}
     private static final Map<Integer,Hold> holds=new HashMap<>();
     /** How long the arm takes to leave the body's arm for a rigged gesture's own clip, and to come back to it (ticks). */
     static final double FOLLOW=4;
@@ -116,7 +113,7 @@ public final class JikiFx implements ClientKit {
         gestures.clear();effects.clear();visible.clear();aims.clear();arms.clear();clock=0;scene=level;
         hums.values().forEach(LoopSound::end);hums.clear();
         hidden.values().forEach(m->m.forEach((part,old)->part.f_104207_=old));hidden.clear();
-        sleeves.values().forEach(m->m.forEach((part,old)->part.f_233556_=old));sleeves.clear();holds.clear();
+        holds.clear();FlungBlocks.clear();
     }
     public static void accept(S2CUoFx m){
         world(Minecraft.m_91087_().f_91073_);if(scene==null)return;
@@ -129,6 +126,17 @@ public final class JikiFx implements ClientKit {
             if(k==FIRE)aims.put(id,new Aim(unit(m.ax(),m.ay(),m.az())));
             if(k==FORM)hum(id);
             return;
+        }
+        if(k==BORE||k==BURST&&m.bx()>0){
+            // the ground the server tears out there (its radius in bx), thrown out of the struck face toward the one who fired
+            Vec3 at=new Vec3(m.x(),m.y(),m.z()),back=new Vec3(-m.ax(),-m.ay(),-m.az());
+            double torn=m.bx();
+            if(torn>0){
+                // only the blocks well inside the crater's rough edge (server/Craters tears every one within four fifths of it)
+                if(k==BORE)FlungBlocks.toss(scene,at,at.m_82549_(back.m_82490_(1.2)),.8*torn,.34,back,7,m.user()*31+(int)clock,clock);
+                else FlungBlocks.toss(scene,at,at.m_82549_(back.m_82490_(.8)),.8*torn,.62+.05*torn,back,48,m.user()*17+(int)clock,clock);
+            }
+            if(k==BORE)return;
         }
         if(effects.size()>=96)effects.remove(0);
         if(m.ticks()<=0)return;
@@ -168,6 +176,7 @@ public final class JikiFx implements ClientKit {
         Minecraft mc=Minecraft.m_91087_();world(mc.f_91073_);if(scene==null||mc.m_91104_())return;
         effects.removeIf(f->clock-f.born>=(f.m.kind()==BURST?BLAST:f.m.ticks()));
         gestures.values().removeIf(f->clock-f.born>=f.m.ticks());
+        FlungBlocks.tick(clock);
         aims.keySet().removeIf(id->{Fx g=gestures.get(id);return g==null||g.m.kind()!=FIRE;});
         hums.keySet().removeIf(id->{Fx g=gestures.get(id);return g==null||g.m.kind()!=FORM;});
         for(var a:aims.entrySet()){
@@ -254,39 +263,11 @@ public final class JikiFx implements ClientKit {
         for(ModelPart part:new ModelPart[]{model.f_102811_,model.f_103375_}){
             values.putIfAbsent(part,part.f_104207_);part.f_104207_=false;
         }
-        // the armour layer shows its own right arm whatever the body hides (it sets the parts it shows each time), so its sleeve's cubes
-        // are left out instead: skipDraw, which it does not touch
-        var kept=sleeves.computeIfAbsent(id,k->new HashMap<>());
-        for(HumanoidModel<?> armour:armour(e.getRenderer())){
-            ModelPart sleeve=armour.f_102811_;
-            kept.putIfAbsent(sleeve,sleeve.f_233556_);sleeve.f_233556_=true;
-        }
-    }
-    /** The armour models {@code renderer} draws worn armour with; none when its layers cannot be read. */
-    private static List<HumanoidModel<?>> armour(LivingEntityRenderer<?,?> renderer){
-        return armours.computeIfAbsent(renderer,r->{
-            List<HumanoidModel<?>> out=new ArrayList<>();
-            try{
-                List<?> layers=ObfuscationReflectionHelper.getPrivateValue(LivingEntityRenderer.class,r,"f_115291_");
-                for(Object layer:layers==null?List.of():layers){
-                    if(!(layer instanceof HumanoidArmorLayer<?,?,?> a))continue;
-                    for(String field:new String[]{"f_117071_","f_117072_"}){
-                        Object model=ObfuscationReflectionHelper.getPrivateValue(HumanoidArmorLayer.class,a,field);
-                        if(model instanceof HumanoidModel<?> h)out.add(h);
-                    }
-                }
-            }catch(RuntimeException unreadable){
-                out.clear();
-            }
-            return out;
-        });
     }
     @SubscribeEvent(priority=EventPriority.HIGHEST)
     public static void post(RenderLivingEvent.Post<?,?> e){
         var old=hidden.remove(e.getEntity().m_19879_());
         if(old!=null)old.forEach((part,v)->part.f_104207_=v);
-        var sleeve=sleeves.remove(e.getEntity().m_19879_());
-        if(sleeve!=null)sleeve.forEach((part,v)->part.f_233556_=v);
         if(e.getEntity() instanceof AbstractClientPlayer p&&eater(p))visible.add(p);
     }
     /** Quads into a buffer: through {@code matrix}, or as they are (points already in the view's own space) when it is null. */
@@ -329,7 +310,9 @@ public final class JikiFx implements ClientKit {
         }
         double w=follow(f,k,partial);
         V[] fr=ScrapArt.frame(feet,facing(p,f,partial),k,id,t);
-        art.worn(mix(fr[0],h.at(),w),mix(fr[1],h.right(),w),mix(fr[2],h.up(),w),mix(fr[3],h.ahead(),w),feet,slim,k,id,t,broken,h.legs());
+        V[] fore=h.fore()==null?null:new V[]{mix(fr[0],h.fore()[0],w),mix(fr[1],h.fore()[1],w),mix(fr[2],h.fore()[2],w),mix(fr[3],h.fore()[3],w)};
+        art.worn(mix(fr[0],h.at(),w),mix(fr[1],h.right(),w),mix(fr[2],h.up(),w),mix(fr[3],h.ahead(),w),fore,1-(1-ScrapArt.HELD)*w,feet,slim,k,id,t,
+            broken,h.legs());
     }
     /**
      * How far the arm rides the body's own arm (1) rather than the frame a rigged gesture's clip moves it on (0): wholly but in a rigged
@@ -359,6 +342,14 @@ public final class JikiFx implements ClientKit {
             model.f_102811_.m_104299_(pose);
             V at=at(pose,x,y,0);
             V right=at(pose,x-1,y,0).add(at,-1),up=at(pose,x,y-1,0).add(at,-1),ahead=at(pose,x,y,-1).add(at,-1);
+            // the forearm as the playing clip bends it at the elbow (bendy-lib's bend, which the game gives a held item too)
+            float[] bend=SwordLayer.bend(p,"rightArm");
+            V[] fore=null;
+            if(Math.abs(bend[1])>1e-4F){
+                SwordLayer.bendAbout(pose,.25F,bend[0],bend[1]);
+                V o=at(pose,x,y,0);
+                fore=new V[]{o,at(pose,x-1,y,0).add(o,-1),at(pose,x,y-1,0).add(o,-1),at(pose,x,y,-1).add(o,-1)};
+            }
             pose.m_85849_();
             ModelPart[] limbs={model.f_102814_,model.f_102813_};
             V[][] legs=new V[2][];
@@ -369,7 +360,7 @@ public final class JikiFx implements ClientKit {
                 legs[i]=new V[]{sole,at(pose,-1,.75f,0).add(sole,-1),at(pose,0,-.25f,0).add(sole,-1),at(pose,0,.75f,-1).add(sole,-1)};
                 pose.m_85849_();
             }
-            holds.put(p.m_19879_(),new Hold(at,right,up,ahead,legs));
+            holds.put(p.m_19879_(),new Hold(at,right,up,ahead,fore,legs));
         }
         private static V at(PoseStack pose,float x,float y,float z){Vec3 w=FxDraw.world(pose,x,y,z);return new V(w.f_82479_,w.f_82480_,w.f_82481_);}
     }
@@ -474,6 +465,16 @@ public final class JikiFx implements ClientKit {
     @SubscribeEvent public static void stage(RenderLevelStageEvent e){
         if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES)return;
         Minecraft mc=Minecraft.m_91087_();world(mc.f_91073_);
+        if(scene!=null&&!FlungBlocks.empty()){
+            // the thrown blocks first: solid, the world's own models, under the blast's own see-through fire
+            var blocks=mc.m_91269_().m_110104_();
+            try{FlungBlocks.draw(e.getPoseStack(),blocks,mc.m_91289_(),e.getCamera().m_90583_(),clock,e.getPartialTick());}
+            catch(RuntimeException failure){
+                com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: Damned Punk's thrown blocks could not be drawn",failure);
+                FlungBlocks.clear();
+            }
+            blocks.m_109911_();
+        }
         if(scene==null||effects.isEmpty()&&visible.isEmpty()){holds.clear();return;}
         var buffers=mc.m_91269_().m_110104_();RenderType type=RenderType.m_269166_();
         PrismPass.begin(com.hexhaki.piece.client.fx.PieceFx.density()/max(1.,effects.size()/12.));

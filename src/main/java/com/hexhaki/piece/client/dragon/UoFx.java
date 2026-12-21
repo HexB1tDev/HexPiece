@@ -127,8 +127,8 @@ public final class UoFx {
     }
 
     public static void accept(S2CUoFx m) {
-        if (m.kind() >= com.hexhaki.piece.jiki.ForgeClock.PUNCH && m.kind() <= com.hexhaki.piece.jiki.ForgeClock.IRON) {
-            com.hexhaki.piece.client.jiki.JikiFx.accept(m); // 6.7.7: the Jiki Jiki no Mi's (920 to 937)
+        if (m.kind() >= com.hexhaki.piece.jiki.ForgeClock.PUNCH && m.kind() <= com.hexhaki.piece.jiki.ForgeClock.BORE) {
+            com.hexhaki.piece.client.jiki.JikiFx.accept(m); // the Jiki Jiki no Mi's (920 to 938)
             return;
         }
         if (m.kind() >= 860 && m.kind() < 880) {

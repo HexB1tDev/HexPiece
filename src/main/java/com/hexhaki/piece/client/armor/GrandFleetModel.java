@@ -52,6 +52,8 @@ public final class GrandFleetModel extends HumanoidModel<LivingEntity> {
     private final float[] n = new float[9];
     private LivingEntity wearer;
     private boolean failed;
+    /** The armor layer's model left these parts out (skipDraw: client/armor/ArmourFollowsBody), by ClothGeo part. */
+    private final boolean[] skipped = new boolean[5];
 
     public GrandFleetModel(GrandFleet.Piece piece, GrandFleet.Fit fit) {
         super(layer().m_171564_());
@@ -88,6 +90,11 @@ public final class GrandFleetModel extends HumanoidModel<LivingEntity> {
         this.f_102812_.m_104315_(source.f_102812_);
         this.f_102813_.m_104315_(source.f_102813_);
         this.f_102814_.m_104315_(source.f_102814_);
+        this.skipped[ClothGeo.BODY] = source.f_102810_.f_233556_;
+        this.skipped[ClothGeo.RIGHT_ARM] = source.f_102811_.f_233556_;
+        this.skipped[ClothGeo.LEFT_ARM] = source.f_102812_.f_233556_;
+        this.skipped[ClothGeo.RIGHT_LEG] = source.f_102813_.f_233556_;
+        this.skipped[ClothGeo.LEFT_LEG] = source.f_102814_.f_233556_;
         this.wearer = wearer;
     }
 
@@ -108,6 +115,7 @@ public final class GrandFleetModel extends HumanoidModel<LivingEntity> {
         ClothDrape.Pose p = this.pose;
         boolean slim = this.fit == GrandFleet.Fit.ALEX;
         p.rest(slim);
+        System.arraycopy(this.skipped, 0, p.hidden, 0, p.hidden.length);
         read(this.f_102810_, p.part[ClothGeo.BODY]);
         read(this.f_102811_, p.part[ClothGeo.RIGHT_ARM]);
         read(this.f_102812_, p.part[ClothGeo.LEFT_ARM]);

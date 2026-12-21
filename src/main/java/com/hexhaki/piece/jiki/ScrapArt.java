@@ -45,6 +45,11 @@ public final class ScrapArt {
     private double broken;
     /** The legs the boots are drawn on, each {sole, right, up, ahead} as the body holds it; null for the upright figure at the feet. */
     private V[][] legs;
+    /**
+     * The forearm's frame {shoulder line, right, up, ahead} once the elbow is bent (the frame the forearm, the fist and the cannon are drawn
+     * on, so a held item stays in the fist as the game bends it with the forearm); null: the whole arm on the shoulder's frame.
+     */
+    private V[] fore;
     /** How far the next beam reaches before a block stops it. */
     private double reach=RANGE;
     /** The next beam stops {@code r} blocks out (the first block in its way); {@link ForgeClock#RANGE} in the open. */
@@ -104,6 +109,9 @@ public final class ScrapArt {
                 sx=u*(rand(j+71)-.35)*1.6;sz=u*(.4+rand(j+222)*1.6);
                 scale=1-u*.88;
             }
+            // the forearm, the fist and the cannon (every group past the upper arm's) ride the bent forearm's frame
+            boolean lower=group>0&&fore!=null&&!projectile;
+            V o=lower?fore[0]:at,ri=lower?fore[1]:right,uu=lower?fore[2]:up,fw=lower?fore[3]:forward;
             for(var box:bone.boxes()){
                 float[] v=box.vertices();
                 for(int i=0;i<8;i++){
@@ -129,7 +137,7 @@ public final class ScrapArt {
                         double fly=u*(.5+1.3*rand(j+33));
                         rx=cx+tx+fly*(rand(j+61)-.15);ry=cy+ty+fly*(rand(j+12)*.9-.2)-u*u*1.7;rz=cz+tz+fly*(rand(j+48)-.5);
                     }
-                    pts[i]=at.add(right,rx*factor).add(up,ry*factor).add(forward,rz*factor);
+                    pts[i]=o.add(ri,rx*factor).add(uu,ry*factor).add(fw,rz*factor);
                 }
                 metal(group==3?0xe98aff:box.tint());
             }
@@ -350,10 +358,23 @@ public final class ScrapArt {
      * at {@code feet}).
      */
     public void worn(V at,V right,V up,V ahead,V feet,boolean slim,int kind,int id,double t,double broken,V[][] legs){
-        rebase=null;this.legs=legs;
-        try{draw(at,right,up,ahead,feet,slim,kind,id,t,1,true,broken);}
-        finally{this.legs=null;}
+        worn(at,right,up,ahead,null,1,feet,slim,kind,id,t,broken,legs);
     }
+    /**
+     * As {@link #worn(V,V,V,V,V,boolean,int,int,double,double,V[][])}, the forearm on its own bent frame {@code fore} (null: unbent) and the
+     * arm drawn {@code size} times its own size about the shoulder line.
+     */
+    public void worn(V at,V right,V up,V ahead,V[] fore,double size,V feet,boolean slim,int kind,int id,double t,double broken,V[][] legs){
+        rebase=null;this.legs=legs;this.fore=fore;
+        try{draw(at,right,up,ahead,feet,slim,kind,id,t,size,true,broken);}
+        finally{this.legs=null;this.fore=null;}
+    }
+    /**
+     * The arm's size while it rides the body's own arm: its fist's grip (the middle of the fingers' curl) then sits where the game holds an
+     * item in the hand (the fist's centre, 8.5 pixels down the arm), so a held sword or tool goes through the scrap fist; the arm's own
+     * gestures (the fists, the jaws, the rocket fist, the cannon) are drawn at full size.
+     */
+    public static final double HELD=.8;
     /**
      * The scrap arm seen in the first person, in place of the game's own arm: {@code at} is the game arm's shoulder line and {@code right},
      * {@code up}, {@code ahead} its frame as the game poses its arm (its swing and sway included). The shoulder's own move is undone so the
