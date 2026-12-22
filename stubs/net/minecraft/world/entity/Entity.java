@@ -150,4 +150,5 @@ public abstract class Entity {
     /** setSilent (5.4.3: a floating chest's splash is quiet: THE SOUND RULE) */ public void m_20225_(boolean silent) { throw new UnsupportedOperationException(); }
     /** setShiftKeyDown (6.9.2) */ public void m_20260_(boolean down) { throw new UnsupportedOperationException(); }
     /** setSprinting (6.9.2; the original uses it) */ public void m_6858_(boolean sprinting) { throw new UnsupportedOperationException(); }
+    /** thunderHit(level, bolt) */ public void m_8038_(net.minecraft.server.level.ServerLevel level, LightningBolt bolt) { throw new UnsupportedOperationException(); }
 }

@@ -75,6 +75,10 @@ public final class GomuMoves {
     public static final int BAJRANG = 11;
     /** A Gum-Gum Giant's left click (server/GiantRules). */
     public static final int GIANT = 12;
+    /** The storm's lightning (server/StormBolt): called, clicked on, let go of. */
+    public static final int STORM_CALL = 13;
+    public static final int STORM_TAKE = 14;
+    public static final int STORM_LET = 15;
 
     static final int NONE = -1;
     static final int WOUND = 0;
@@ -170,7 +174,17 @@ public final class GomuMoves {
                 }
                 return;
             }
-            if (move == DAWN || move == BAJRANG) {
+            if (move == STORM_TAKE || move == STORM_LET) {
+                if (down && player.m_6084_() && !player.m_5833_()) {
+                    if (move == STORM_TAKE) {
+                        StormBolt.take(player);
+                    } else {
+                        StormBolt.let(player);
+                    }
+                }
+                return;
+            }
+            if (move == DAWN || move == BAJRANG || move == STORM_CALL) {
                 if (down) {
                     awake(player, move);
                 }
@@ -216,11 +230,21 @@ public final class GomuMoves {
         }
     }
 
-    /** Gear 5's Dawn Whip and Bajrang Gun, each on its own key. */
+    /** Whether {@code player} is in Gear 5 with its powers on and nothing of it running. */
+    static boolean free(ServerPlayer player) {
+        return !Powers.off(player) && player.m_6084_() && !player.m_5833_() && GearData.hasFruit(player)
+            && GearData.mode(player) == AbilityMode.DEVIL_FRUIT && GearData.flag(player, "gear5") && !NikaWhip.busy(player)
+            && !BajrangGun.active(player) && !StarGun.busy(player) && !StormBolt.active(player) && !GiantRules.giant(player)
+            && !Knockdowns.down(player);
+    }
+
+    /** Gear 5's Dawn Whip, Bajrang Gun and lightning, each on its own key. */
     static void awake(ServerPlayer player, int move) {
-        if (Powers.off(player) || !player.m_6084_() || player.m_5833_() || !GearData.hasFruit(player)
-            || GearData.mode(player) != AbilityMode.DEVIL_FRUIT || GearServerController.locked(player) || !GearData.flag(player, "gear5")
-            || NikaWhip.busy(player) || BajrangGun.active(player) || StarGun.busy(player) || GiantRules.giant(player)) {
+        if (GearServerController.locked(player) || !free(player)) {
+            return;
+        }
+        if (move == STORM_CALL) {
+            StormBolt.call(player);
             return;
         }
         if (move == DAWN) {

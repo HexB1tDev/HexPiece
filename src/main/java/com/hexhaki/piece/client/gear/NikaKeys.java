@@ -23,6 +23,7 @@ import com.hexhaki.piece.client.gomu.GomuFx;
 import com.hexhaki.piece.gomu.GomuClock;
 import com.hexhaki.piece.network.C2SGomu;
 import com.hexhaki.piece.network.C2SNikaWhip;
+import com.hexhaki.piece.gear.BoltClock;
 import com.hexhaki.piece.gear.NikaGiant;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.server.GomuMoves;
@@ -39,8 +40,9 @@ import net.minecraftforge.fml.common.Mod;
  * ask {@link #tick} first, which does it all. The left and the right click are the game's own in both forms.
  * <p>The base form (server/GomuMoves): Z Jet Pistol (held and let go), X Rocket, C Gatling (held), B Swing (held; a tap pulls its user to
  * the grip), V Gear 5.
- * <p>Gear 5: Z ends it, X Goof Ball (held), C Dawn Whip, V Gum-Gum Gigante (again: out of it), B Rubber World (held), N Star Gun, M the
- * Bajrang Gun. Every move has its own key whether Haki is on or not: Haki only strengthens it.
+ * <p>Gear 5: Z ends it, X Goof Ball (held), C Dawn Whip, V Gum-Gum Gigante (again: out of it), B Rubber World (held; in a thunderstorm, the
+ * look turned straight up: the storm's lightning, client/gear/BoltFx), N Star Gun, M the Bajrang Gun. Every move has its own
+ * key whether Haki is on or not: Haki only strengthens it.
  * <p>The keys are the fruit's quick-slot keys as the player bound them (Z {@code SLOT_6}, X {@code MODE}, C {@code SLOT_7}, V
  * {@code SLOT_8}, B {@code STAR_GUN}), N {@link PieceKeys#FRUIT_N} and M {@link PieceKeys#FRUIT_M}.
  */
@@ -51,6 +53,8 @@ public final class NikaKeys {
     private static boolean xDown;
     private static boolean cDown;
     private static boolean bDown;
+    /** B went down with the look turned to a storm's sky: a bolt was called, and no Rubber World is there to let go of. */
+    private static boolean called;
     /** Which form the held keys were pressed in: they are let go in the same one. */
     private static boolean five;
     private static int bHeld;
@@ -113,7 +117,7 @@ public final class NikaKeys {
             five = GearClientState.gearFive;
         }
         if (five) {
-            awake();
+            awake(minecraft);
         } else {
             base(minecraft);
         }
@@ -189,7 +193,7 @@ public final class NikaKeys {
             letGoGoof();
         }
         if (bDown) {
-            send(GearAction.RUBBER_WORLD_RELEASE);
+            letGoWorld();
         }
         xDown = false;
         bDown = false;
@@ -230,7 +234,7 @@ public final class NikaKeys {
     /** The game tick of the giant's last blow. */
     private static long struck;
 
-    static void awake() {
+    static void awake(Minecraft minecraft) {
         if (pressed(z())) {
             send(GearAction.GEAR_FIVE_TOGGLE);
         }
@@ -258,10 +262,15 @@ public final class NikaKeys {
         tapped = pressed(b());
         down = b().m_90857_();
         if (down && !bDown || tapped && !down && !bDown) {
-            send(GearAction.RUBBER_WORLD_START);
+            called = BoltClock.calls(minecraft.f_91074_.m_146909_(), minecraft.f_91074_.m_9236_().m_46470_());
+            if (called) {
+                send(GomuMoves.STORM_CALL, true);
+            } else {
+                send(GearAction.RUBBER_WORLD_START);
+            }
         }
         if (!down && (bDown || tapped)) {
-            send(GearAction.RUBBER_WORLD_RELEASE);
+            letGoWorld();
         }
         bDown = down;
         if (pressed(PieceKeys.FRUIT_N)) {
@@ -270,6 +279,14 @@ public final class NikaKeys {
         if (pressed(PieceKeys.FRUIT_M)) {
             send(GomuMoves.BAJRANG, true);
         }
+    }
+
+    /** Rubber World let go of, if that is what B began. */
+    static void letGoWorld() {
+        if (!called) {
+            send(GearAction.RUBBER_WORLD_RELEASE);
+        }
+        called = false;
     }
 
     static void letGoGoof() {
@@ -285,7 +302,7 @@ public final class NikaKeys {
                 letGoGoof();
             }
             if (bDown) {
-                send(GearAction.RUBBER_WORLD_RELEASE);
+                letGoWorld();
             }
         } else {
             if (zDown) {

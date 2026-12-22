@@ -127,6 +127,10 @@ public final class UoFx {
     }
 
     public static void accept(S2CUoFx m) {
+        if (m.kind() >= com.hexhaki.piece.gear.BoltClock.FELL && m.kind() <= com.hexhaki.piece.gear.BoltClock.GONE) {
+            com.hexhaki.piece.client.gear.BoltFx.accept(m); // the storm's lightning in Gear 5's hands (1015 to 1018, inside the next range)
+            return;
+        }
         if (m.kind() >= com.hexhaki.piece.gomu.GomuClock.FX && m.kind() <= com.hexhaki.piece.gomu.GomuClock.LAST) {
             com.hexhaki.piece.client.gomu.GomuFx.accept(m); // 6.9.1: the Nika fruit's base form's (1000 to 1019)
             return;

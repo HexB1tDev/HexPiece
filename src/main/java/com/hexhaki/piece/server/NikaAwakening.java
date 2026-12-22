@@ -189,6 +189,7 @@ public final class NikaAwakening {
             return;
         }
         BajrangGun.forget(player);
+        StormBolt.forget(player);
         GomuMoves.end(player, true);
         GearServerController.cancelAll(player);
         HakiFalls.lift(level, player);

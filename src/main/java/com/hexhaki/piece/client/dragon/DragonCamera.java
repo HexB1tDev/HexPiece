@@ -91,6 +91,11 @@ public final class DragonCamera {
             if (bajrang != null) {
                 return bajrang;
             }
+            // the storm's lightning in Gear 5's hands (client/gear/BoltFx)
+            Vec3 bolt = com.hexhaki.piece.client.gear.BoltFx.camera(entity, partial);
+            if (bolt != null) {
+                return bolt;
+            }
             // Galaxy Impact's cutscene (client/ironfist/GalaxyFx, through IronFx)
             Vec3 iron = com.hexhaki.piece.client.ironfist.IronFx.camera(entity, partial);
             if (iron != null) {
@@ -194,7 +199,7 @@ public final class DragonCamera {
         }
         if (com.hexhaki.piece.client.phoenix.PhoenixFx.filming(self, partial) || com.hexhaki.piece.client.lucci.AwakenedFx.filming(self)
             || com.hexhaki.piece.client.allo.AlloFx.filming(self) || com.hexhaki.piece.client.bajrang.BajrangFx.filming()
-            || com.hexhaki.piece.client.gear.NikaWakeFx.filming()) {
+            || com.hexhaki.piece.client.gear.NikaWakeFx.filming() || com.hexhaki.piece.client.gear.BoltFx.filming()) {
             return;
         }
         boolean dragon = !DragonClient.ENTRIES.isEmpty() && DragonClient.entry(self) != null;

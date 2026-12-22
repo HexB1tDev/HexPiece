@@ -440,6 +440,7 @@ m_207386_ (Ldhd$b;)D
 m_207401_ ()D
 m_207402_ ()D
 m_20874_ (Z)V
+m_20879_ (Laig;)V
 m_21008_ (Lbdw;Lcfz;)V
 m_21011_ (Lbdw;Z)V
 m_21023_ (Lbey;)Z
@@ -1046,6 +1047,7 @@ m_7998_ (Lbfj;Z)Z
 m_8009_ (Z)V
 m_8020_ (I)Lcfz;
 m_8024_ ()V
+m_8038_ (Laif;Lbfy;)V
 m_8043_ (Lhs;)Lcfz;
 m_8050_ (II)V
 m_8055_ (Lgu;)Ldcb;

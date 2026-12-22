@@ -251,6 +251,10 @@ final class LogbookData {
                 + " longer reach, far heavier hits, much slower steps, and no other move. The right click snatches up what stands near and hurls it."},
             {GearAbility.RUBBER_WORLD, GearAbility.RUBBER_WORLD.display, b + " hold", true, "The ground near turns to rubber, wider the longer the"
                 + " key is held: from a small pad to a whole arena. Nothing is placed or broken, and it ends on its own."},
+            {GearAbility.RUBBER_WORLD, "Lightning Sling", b + " at the sky", true, "In a thunderstorm, with the view turned straight up, the same key"
+                + " calls lightning down close by and freezes it like rubber, for twenty seconds. A right click on it leaps up, grabs it and swings"
+                + " round it faster and faster; a left click then lets go toward the view, and the blast there is as strong as the swing was fast."
+                + " Anyone else who touches it is struck."},
             {GearAbility.STAR_GUN, GearAbility.STAR_GUN.display, AbilityHud.name(PieceKeys.FRUIT_N), true, "The arm is drawn all the way back and"
                 + " thrown at one target up to fifty blocks away: it folds round the fist, deeper and deeper, until the fist goes through and sends it"
                 + " flying, knocked off its feet. With Haki the fist is coated black and shines."},

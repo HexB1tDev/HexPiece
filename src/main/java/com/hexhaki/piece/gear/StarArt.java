@@ -91,7 +91,9 @@ public final class StarArt {
     static void shine(FireMesh.Sink sink, double ax, double ay, double az, double bx, double by, double bz, double wa, double wb, int rgb, double fa,
                       double fb) {
         line(sink, ax, ay, az, bx, by, bz, wa * 2.6, wb * 2.6, rgb, fa * 0.6, fb * 0.6);
-        line(sink, ax, ay, az, bx, by, bz, wa, wb, WHITE, fa, fb);
+        // the heart a hair nearer the eye than its glow: two lights in one plane would fight for every pixel
+        double k = 0.995;
+        line(sink, ax * k, ay * k, az * k, bx * k, by * k, bz * k, wa, wb, WHITE, fa, fb);
     }
 
     /** A twinkle facing the eye: four long rays, four short. */

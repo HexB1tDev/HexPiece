@@ -845,6 +845,7 @@ public final class BossTests {
         Map.entry("server/SeaShipsServer.java", "spawns a ship's crew"),
         Map.entry("server/SeaSpawner.java", "spawns sea fighters"),
         Map.entry("server/SeaStorms.java", "its lightning bolt"),
+        Map.entry("server/StormBolt.java", "its lightning bolts (bodies thrown down through HakiFalls.knockDown)"),
         Map.entry("server/ShipyardServer.java", "those aboard a ship refitted"),
         Map.entry("server/PieceCommands.java", "an operator's command"),
         Map.entry("server/ShanksHaki.java", "Shanks himself"),

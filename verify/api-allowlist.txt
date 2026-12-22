@@ -947,3 +947,10 @@ M net/minecraftforge/event/level/BlockEvent$BreakEvent getPos ()Lnet/minecraft/c
 M net/minecraftforge/event/level/BlockEvent$EntityPlaceEvent getLevel ()Lnet/minecraft/world/level/LevelAccessor;   # [forge] BlockEvent.java: public LevelAccessor getLevel(), inherited
 M net/minecraftforge/event/level/BlockEvent$EntityPlaceEvent getPos ()Lnet/minecraft/core/BlockPos;   # [forge] BlockEvent.java: public BlockPos getPos(), inherited
 M net/minecraftforge/client/gui/overlay/NamedGuiOverlay id ()Lnet/minecraft/resources/ResourceLocation;   # [forge] 1.20.1 client/gui/overlay/NamedGuiOverlay.java: public record NamedGuiOverlay(ResourceLocation id, IGuiOverlay overlay)
+M net/minecraft/world/entity/Entity m_8038_ (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LightningBolt;)V   # [srg] thunderHit: joined.tsrg bfj "a (Laif;Lbfy;)V m_8038_"; intermediary METHOD bfj (Laif;Lbfy;)V method_5800 (yarn onStruckByLightning)
+M net/minecraft/world/entity/LightningBolt m_20879_ (Lnet/minecraft/server/level/ServerPlayer;)V   # [srg] setCause: joined.tsrg bfy "b (Laig;)V m_20879_"; intermediary METHOD bfy (Laig;)V method_6961 (yarn setChanneler)
+C net/minecraftforge/event/entity/EntityStruckByLightningEvent   # [forge] 1.20.1 event/entity/EntityStruckByLightningEvent.java (@Cancelable, extends EntityEvent; posted by LightningBolt.tick through ForgeEventFactory.onEntityStruckByLightning)
+M net/minecraftforge/event/entity/EntityStruckByLightningEvent setCanceled (Z)V   # [forge] eventbus Event.setCanceled, the event is @Cancelable
+F net/minecraft/sounds/SoundSource WEATHER Lnet/minecraft/sounds/SoundSource;   # [srg] ami.d WEATHER: joined.tsrg ami "d WEATHER 12661" (enum constants keep their names)
+F net/minecraft/world/level/levelgen/Heightmap$Types MOTION_BLOCKING Lnet/minecraft/world/level/levelgen/Heightmap$Types;   # [srg] joined.tsrg dhk$a "e MOTION_BLOCKING"
+M net/minecraftforge/event/entity/EntityStruckByLightningEvent getEntity ()Lnet/minecraft/world/entity/Entity;   # [forge] inherited from EntityEvent.getEntity

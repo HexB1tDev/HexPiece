@@ -49,7 +49,7 @@ public final class NikaRules {
     /** Whether {@code action} goes ahead for {@code player}: Gear 5's own moves, none while another of its moves runs, nor for a giant. */
     public static boolean allowed(ServerPlayer player, GearAction action) {
         return GearData.flag(player, "gear5") && awake(action) && !NikaWhip.busy(player) && !BajrangGun.active(player)
-            && !StarGun.busy(player) && (!GiantRules.giant(player) || GiantRules.alone(action));
+            && !StarGun.busy(player) && !StormBolt.active(player) && (!GiantRules.giant(player) || GiantRules.alone(action));
     }
 
     /**
