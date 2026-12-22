@@ -213,6 +213,7 @@ public final class NikaJump {
     public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         JUMPS.remove(event.getEntity().m_20148_());
         FALLS.remove(event.getEntity().m_20148_());
+        WILLED.remove(event.getEntity().m_20148_());
     }
 
     /** 3.3.8: a death or another dimension forgets the height (no ripple where they come back). */
@@ -226,8 +227,41 @@ public final class NikaJump {
         FALLS.remove(event.getEntity().m_20148_());
     }
 
+    /** How long after the Conqueror's Haki is let out Gear 5 takes its stance again (its longest clip is over by then). */
+    static final int WILL = 60;
+    /** Each Gear 5 player whose Conqueror's clip is the one playing: which. */
+    static final Map<UUID, String> WILLED = WorldMemory.of(new HashMap<>());
+
+    /**
+     * The Conqueror's Haki in Gear 5 (server/ConquerorRelease.animate): its charge, its release, or the charge given up ({@code
+     * __clear__}). Gear 5 always stands or runs in a clip of its own, so its stance comes back once the Conqueror's is over instead of
+     * nothing at all. Whether the clip was played here.
+     */
+    static boolean willed(ServerPlayer player, String name, int fade) {
+        if (!GearData.flag(player, "gear5")) {
+            return false;
+        }
+        if ("__clear__".equals(name)) {
+            HakiServerController.animate(player, idle(player), Math.max(fade, 4));
+            return true;
+        }
+        HakiServerController.animate(player, name, fade);
+        WILLED.put(player.m_20148_(), name);
+        if (!com.hexhaki.data.HakiData.flag(player, "conquerorCharging")) {
+            ItoMoves.later(player, WILL, () -> {
+                if (name.equals(WILLED.remove(player.m_20148_())) && GearData.flag(player, "gear5")) {
+                    HakiServerController.animate(player, idle(player), 6);
+                }
+            });
+        }
+        return true;
+    }
+
     /** patch/PiecePatch, at the head of HakiServerController.animate: {@code player} was set playing {@code name}. */
     public static void played(ServerPlayer player, String name) {
+        if (!WILLED.isEmpty() && !name.equals(WILLED.get(player.m_20148_()))) {
+            WILLED.remove(player.m_20148_()); // another clip took the Conqueror's place: it keeps the body
+        }
         if (JUMPS.isEmpty() || JUMP_CLIP.equals(name) || LAND_CLIP.equals(name)) {
             return;
         }
@@ -249,6 +283,9 @@ public final class NikaJump {
         boolean walk = "gear5_run".equals(name) || "gear5_stance".equals(name) || "__clear__".equals(name);
         if (walk && (NikaAwakening.turning(player) || StarGun.busy(player))) {
             return; // Gear 5 is bursting out of the body, or its arm is out: they put the walk's own clip back when they are over
+        }
+        if (walk && com.hexhaki.data.HakiData.flag(player, "conquerorCharging")) {
+            return; // the Conqueror's Haki gathers in the body: its own clip until it is let out
         }
         if (!JUMPS.isEmpty() && walk) {
             Jump jump = JUMPS.get(player.m_20148_());

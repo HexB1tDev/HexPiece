@@ -62,7 +62,7 @@ public final class StyleInput {
         // 4.2.2: a Swordsman's moves only with the katana selected (without it the game's own defaults apply); the other styles' with
         // the hand empty
         boolean hand = self.style().sword() ? KatanaItem.of(player.m_21205_()) != null : player.m_21205_().m_41619_();
-        return hand && self.chosen() && self.style().choice() && self.style().armed() && !GearClientState.devilFruitMode();
+        return hand && self.chosen() && self.style().choice() && self.style().armed() && !GearClientState.hasFruit;
     }
 
     static boolean swordsman() {
@@ -80,8 +80,8 @@ public final class StyleInput {
 
     /**
      * A blade in the main hand (a katana, a saber, Yoru or a mace; a gun is the gun's own): its cuts, its draw and its iai belong to
-     * whoever holds it, whether or not combat mode is on (6.7.1: no style is needed, as the mace never needed one). In the Gomu
-     * fruit's Devil Fruit mode only Napoleon keeps the buttons; any other blade leaves them to the fruit.
+     * whoever holds it, whether or not combat mode is on (6.7.1: no style is needed, as the mace never needed one), whatever fruit
+     * they ate: only Gear 5 fights without it.
      */
     static boolean bladeInHand(Minecraft minecraft) {
         LocalPlayer player = minecraft.f_91074_;
@@ -91,10 +91,6 @@ public final class StyleInput {
         com.hexhaki.piece.sword.Katana held = KatanaItem.of(player.m_21205_());
         if (GearClientState.hasFruit && (GearClientState.gearFive || GearClientState.transforming())) {
             return false; // Gear 5 fights with the fruit alone (server/NikaRules.alone): a blade strikes as any item does
-        }
-        // 5.3.2: Napoleon held in weapon form takes the M1 and M2 before Prometheus and Zeus: Napoleon's blade swings in Devil Fruit mode too; any other mace there leaves the buttons to the fruit
-        if (GearClientState.devilFruitMode() && held != com.hexhaki.piece.sword.Katana.NAPOLEON) {
-            return false;
         }
         return held != null && held.category() != com.hexhaki.piece.sword.Katana.Category.GUN;
     }
@@ -203,7 +199,7 @@ public final class StyleInput {
         // WiFi Haki (held: its pull; let go: the strike) is the blade's: N on the Abilities' second page (6.7.1: whoever holds a blade;
         // with a kit fruit the page is reached with the secondary-preset key, client/SecondaryPreset)
         boolean wifiHeld = minecraft.f_91074_ != null && minecraft.f_91080_ == null && bladeInHand(minecraft)
-            && SecondaryPreset.style(SecondaryPreset.N) && !GearClientState.devilFruitMode() && PieceKeys.FRUIT_N.m_90857_();
+            && SecondaryPreset.style(SecondaryPreset.N) && PieceKeys.FRUIT_N.m_90857_();
         if (wifiHeld != wifiN) {
             if (wifiHeld) {
                 PieceNetwork.toServer(new C2SSword(C2SSword.WIFI));
@@ -215,7 +211,7 @@ public final class StyleInput {
         // 6.7.1: Galaxy Impact is no style's: M on the Abilities' second page for whoever has it open (client/ironfist/GalaxyFx.open; the
         // server asks the rest, server/IronFist.needs); its arrow keys are GalaxyFx's own
         boolean galaxyDown = minecraft.f_91074_ != null && minecraft.f_91080_ == null && com.hexhaki.piece.client.ironfist.GalaxyFx.open()
-            && SecondaryPreset.style(SecondaryPreset.M) && !GearClientState.devilFruitMode() && !CombatMode.zoan()
+            && SecondaryPreset.style(SecondaryPreset.M) && !CombatMode.zoan()
             && PieceKeys.FRUIT_M.m_90857_();
         if (galaxyDown && !galaxyM) {
             PieceNetwork.toServer(new C2SStyleAction(com.hexhaki.piece.server.IronFist.N_KEY));

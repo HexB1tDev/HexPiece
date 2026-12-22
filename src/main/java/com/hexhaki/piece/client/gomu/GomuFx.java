@@ -186,8 +186,8 @@ public final class GomuFx {
     static long clock;
     static int frame;
     /** One's own moves recharging: until when (clock), and of how long. */
-    static final long[] COOL = new long[4];
-    static final long[] COOL_OF = new long[4];
+    static final long[] COOL = new long[GomuClock.MOVES];
+    static final long[] COOL_OF = new long[GomuClock.MOVES];
 
     private GomuFx() {
     }

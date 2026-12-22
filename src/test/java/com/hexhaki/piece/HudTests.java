@@ -134,14 +134,13 @@ public final class HudTests {
             "Galaxy Impact alone on M once its quest is done");
         Check.that(!has(galaxy, "LMB", "Combo") && !has(galaxy, "RMB", "Heavy Kick"), "no style string or heavy on the fists");
         Check.that(!has(galaxy, "P", "Captain's Log"), "no rows for the page keys: the grey line has them");
-        // the Gomu fruit out of its Devil Fruit mode: R brings that mode, the second page is on the keys themselves
+        // a fruit with every power off: the one key that brings them back
         AbilityPanel.Panel gomu = AbilityPanel.of(bare(true, null, "Gomu Gomu", false, false, true));
-        Check.that(gomu.theme() == AbilityPanel.Theme.FRUIT && has(gomu, "R", "Devil Fruit mode") && gomu.split() == 1
-            && has(gomu, "M", "Galaxy Impact") && row(gomu, "Galaxy Impact").colour() != AbilityPanel.DIM,
-            "the Gomu fruit out of its mode: R for it, then Galaxy Impact on M, lit");
+        Check.that(gomu.theme() == AbilityPanel.Theme.FRUIT && has(gomu, "R hold", "Powers on") && gomu.split() == 1
+            && !has(gomu, "R", "Devil Fruit mode"), "the powers off: R held brings them back; no fruit has a mode to switch");
         AbilityPanel.Panel gear = AbilityPanel.of(bare(false, null, "Gear 5", true, false, true));
         Check.that(has(gear, "G", "Light Beam") && row(gear, "Galaxy Impact").colour() == AbilityPanel.DIM && !has(gear, "Alt+M", "Galaxy Impact"),
-            "in Devil Fruit mode the fruit has the keys: Galaxy Impact listed, dim, never behind Alt");
+            "Gear 5 fights with the fruit alone: Galaxy Impact listed, dim, never behind Alt");
         Check.that(gomu.footer().equals("hold R powers  \u00b7  P log") && gear.footer().equals(gomu.footer()),
             "6.7.2: one board, so the grey line never names another card: " + gomu.footer());
     }

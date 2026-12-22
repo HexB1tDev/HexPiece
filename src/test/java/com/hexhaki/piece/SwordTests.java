@@ -188,11 +188,11 @@ public final class SwordTests {
             new com.hexhaki.piece.ui.AbilitiesPage.Blade(Katana.NAPOLEON, Integer.MAX_VALUE)), null);
         Check.that(max.entries().get(0).key().equals("MAX") && max.progress() == 1.0F, "the top: MAX");
         com.hexhaki.piece.ui.AbilitiesPage.Keys keys = new com.hexhaki.piece.ui.AbilitiesPage.Keys("LMB", "RMB", "N", "M", "");
-        com.hexhaki.piece.ui.LogbookView.Section low = com.hexhaki.piece.ui.AbilitiesPage.section(keys, false, true, false, Katana.SUNFIRE, 4);
-        com.hexhaki.piece.ui.LogbookView.Section high = com.hexhaki.piece.ui.AbilitiesPage.section(keys, false, true, false, Katana.SUNFIRE, 8);
+        com.hexhaki.piece.ui.LogbookView.Section low = com.hexhaki.piece.ui.AbilitiesPage.section(keys, true, false, Katana.SUNFIRE, 4);
+        com.hexhaki.piece.ui.LogbookView.Section high = com.hexhaki.piece.ui.AbilitiesPage.section(keys, true, false, Katana.SUNFIRE, 8);
         Check.that(!low.entries().get(3).open() && low.entries().get(3).lock().contains("Sunfire at mastery 8") && high.entries().get(3).open(),
             "WiFi Haki shut until the blade's mastery 8");
-        Check.that(com.hexhaki.piece.ui.AbilitiesPage.section(keys, false, true, false).entries().get(3).open(), "no blade held: as before");
+        Check.that(com.hexhaki.piece.ui.AbilitiesPage.section(keys, true, false).entries().get(3).open(), "no blade held: as before");
         java.util.Map<String, String> k = new java.util.HashMap<>();
         k.put("attack", "LMB");
         k.put("use", "RMB");

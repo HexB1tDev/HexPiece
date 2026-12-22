@@ -233,8 +233,8 @@ Every key can be changed in **Options → Controls**.
 | `U` | The Gates of Control (only for the Will of Control) |
 | `Y` | At the helm of your own ship: set a course for an island you own |
 
-With the Hito Hito no Mi, Model: Nika, a tap of `R` switches Devil Fruit mode on and off. Without a Devil Fruit, the Abilities are on
-the move keys themselves and `Left Alt` is not needed.
+Every Devil Fruit has the move keys from the moment it is eaten, the Hito Hito no Mi, Model: Nika included. Without one, the Abilities are
+on the move keys themselves and `Left Alt` is not needed.
 
 **Gear 5** comes with a death: instead of dying, the eater of the Nika fruit falls, stirs and stands up again in Gear 5. No key brings
 it. Once it ends, the fruit rests for five minutes, and after that the next death awakens it again. A death in Gear 5, during the rest or in

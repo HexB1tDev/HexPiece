@@ -121,16 +121,15 @@ public final class BattleTests {
         Check.that(lang.contains("\"key.hexpiece.secondary\""), "the key is named in Controls");
         String preset = Files.readString(Path.of(SRC + "client/SecondaryPreset.java"));
         Check.that(preset.contains("PieceKeys.SECONDARY.m_90857_()"), "read as bound now, every tick (a rebound key, keyboard or mouse)");
-        Check.that(preset.contains("FruitClient.owned()") && preset.contains("!GearClientState.hasFruit") && preset.contains("!CombatMode.zoan()")
-            && preset.contains("!CombatMode.powersOff()"), "no secondary preset without a kit fruit, in a Zoan form or with the powers off");
+        Check.that(preset.contains("FruitClient.owned() || GearClientState.hasFruit;") && preset.contains("&& fruit() && !CombatMode.zoan()") && preset.contains("!CombatMode.zoan()")
+            && preset.contains("!CombatMode.powersOff()"), "no secondary preset without a fruit, in a Zoan form or with the powers off");
         Check.that(preset.contains("minecraft.f_91080_ == null && minecraft.m_91302_()") && preset.contains("STATE.release()"),
             "a screen or a lost focus lets every key go");
         Check.that(preset.contains("twin.m_7249_(false)"), "a key the style owns never reaches the original's fruit slot on its letter");
         String hooks = Files.readString(Path.of(SRC + "client/PieceHooks.java"));
         Check.that(hooks.contains("SecondaryPreset.fruitLive()"), "the original's fruit keys ask who owns the key (M1 and M2 per button)");
         String hud = Files.readString(Path.of(SRC + "client/AbilityHud.java"));
-        Check.that(hud.contains("boolean combat = SecondaryPreset.styleNow() && !(GearClientState.hasFruit && GearClientState.devilFruitMode());"),
-            "the board shows which page the keys reach now (6.7.2: the Gomu fruit's Devil Fruit mode holds them)");
+        Check.that(hud.contains("boolean combat = SecondaryPreset.styleNow();"), "the board shows which page the keys reach now");
         String mode = Files.readString(Path.of(SRC + "client/CombatMode.java"));
         Check.that(mode.contains("SecondaryPreset.styleHolds()") && mode.contains("leaving = true"),
             "R's change away from the style waits on the server until the style's held keys are let go");
@@ -382,23 +381,31 @@ public final class BattleTests {
     }
 
     /**
-     * 6.7.1: no fighting style for a player. The kit fruit has Z to M; the Abilities' second page (a held blade's powers, Galaxy Impact)
-     * is reached by holding the secondary-preset key and let go back to the fruit, or is the only page with no kit fruit. A tap of R
-     * is the Gomu fruit's Devil Fruit mode and nothing else; holding R still turns the powers off and on.
+     * 6.7.1: no fighting style for a player. The fruit has Z to M; the Abilities' second page (a held blade's powers, Galaxy Impact)
+     * is reached by holding the secondary-preset key and let go back to the fruit, or is the only page with no fruit. A tap of R does
+     * nothing for anyone, the Nika fruit's eater included; holding R turns the powers off and on.
      */
     static void presetKey() throws Exception {
         String mode = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/CombatMode.java"));
-        String tap = mode.substring(mode.indexOf("static void tap("), mode.indexOf("static void swap("));
-        Check.that(tap.contains("if (!GearClientState.hasFruit) {\n            return;") && tap.contains("GearKeys.switchMode();"),
-            "a tap of R switches Devil Fruit mode for the Gomu fruit, and does nothing for anyone else");
+        Check.that(!mode.contains("static void tap(") && !mode.contains("switchMode"), "a tap of R does nothing");
+        try (java.util.stream.Stream<java.nio.file.Path> all = java.nio.file.Files.walk(java.nio.file.Path.of("src/main/java"))) {
+            for (java.nio.file.Path file : all.filter(p -> p.toString().endsWith(".java")).toList()) {
+                String text = java.nio.file.Files.readString(file);
+                Check.that(!text.contains("GearKeys.switchMode") && !text.contains("GearServerController.switchMode("),
+                    "nothing switches the Nika fruit's keys away: " + file);
+            }
+        }
+        String form = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/Transformed.java"));
+        Check.that(form.contains("GearData.mode(player, com.hexhaki.devilfruit.data.AbilityMode.DEVIL_FRUIT);")
+            && form.indexOf("fruitKeys(player);", form.indexOf("PlayerTickEvent event")) > 0, "the fruit's keys are its eater's from the bite on");
         Check.that(!mode.contains("if (on && FruitClient.owned() && !GearClientState.hasFruit) {"),
             "a kit fruit never takes the keys from the second page by R");
         String hand = mode.substring(mode.indexOf("static void handOver("), mode.indexOf("static void armament("));
         Check.that(!hand.contains("set(false)") && !hand.contains("switchMode"), "a fruit that arrives changes no page");
         String preset = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/SecondaryPreset.java"));
         Check.that(preset.contains("return stylePrimary() != STATE.modifier();") && preset.contains("return !styleNow() || fruitHolds();")
-            && preset.contains("return CombatMode.on() || !com.hexhaki.fruit.client.FruitClient.owned();"),
-            "the secondary-preset key held reaches the second page; let go, the fruit again; with no kit fruit the second page is the keys'");
+            && preset.contains("return CombatMode.on() || !fruit();"),
+            "the secondary-preset key held reaches the second page; let go, the fruit again; with no fruit the second page is the keys'");
         Check.that(preset.contains("(CombatMode.styled() || secondPage(minecraft))")
             && preset.contains("return StyleInput.bladeInHand(minecraft) || com.hexhaki.piece.client.ironfist.GalaxyFx.open();"),
             "the second page is there to reach with a blade in hand or Galaxy Impact open");

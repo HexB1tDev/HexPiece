@@ -59,14 +59,23 @@ public final class Transformed {
     }
 
     /**
-     * 3.7.7: the original's mode key (Devil Fruit mode and back: GearServerController.onAction's switchMode, redirected here by the patch)
-     * refused in a Zoan form (Gear 5 stays in Devil Fruit mode).
+     * The original's switch between Devil Fruit mode and Haki mode (GearServerController.onAction's switchMode, redirected here by the
+     * patch): there is none. The Nika fruit's moves are on the keys as every other fruit's.
      */
     public static void switchMode(ServerPlayer player) {
-        if (zoan(player)) {
-            return;
+        fruitKeys(player);
+    }
+
+    /**
+     * Whoever has the Nika fruit is in what the original calls its Devil Fruit mode (its moves, its rubber and its passives ask for it),
+     * from the bite on and without a word, a sound or a pose of it: a player saved out of it is put back the same way.
+     */
+    static void fruitKeys(ServerPlayer player) {
+        if (GearData.hasFruit(player) && GearData.mode(player) != com.hexhaki.devilfruit.data.AbilityMode.DEVIL_FRUIT) {
+            GearData.mode(player, com.hexhaki.devilfruit.data.AbilityMode.DEVIL_FRUIT);
+            com.hexhaki.devilfruit.gameplay.GearServerController.broadcast(player);
+            com.hexhaki.devilfruit.gameplay.GearServerController.sync(player);
         }
-        com.hexhaki.devilfruit.gameplay.GearServerController.switchMode(player);
     }
 
     @SubscribeEvent
@@ -74,6 +83,7 @@ public final class Transformed {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || player.f_19797_ % EVERY != 0) {
             return;
         }
+        fruitKeys(player);
         // 3.7.7: never the fighting style's stance in a Zoan form (however it came about)
         if (StyleServer.inCombat(player) && zoan(player)) {
             StyleServer.combat(player, false);

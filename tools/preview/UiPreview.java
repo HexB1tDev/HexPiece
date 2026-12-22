@@ -1356,8 +1356,8 @@ public class UiPreview {
             {"Pika Pika, Alt held", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), true,
                 bare(true), "drawn", "Pika Pika", 0xFFFFE070, true, pika, true, true, false, false, haki, 64, 100, true, false, true,
                 "Frostglass", 5)},
-            // the Gomu fruit out of its Devil Fruit mode: R brings it; the second page on the keys themselves
-            {"Gomu Gomu, out of Devil Fruit mode", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), true,
+            // the powers off: R held brings them back
+            {"A fruit with its powers off", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), true,
                 bare(true), null, "Gomu Gomu", 0xFFF2F0E6, false, java.util.List.of(), true, false, false, false, haki, 64, 100)},
             // 2.7.5: the Uo moves on their keys (each by its ability, AbilityHud.kit via LogbookData.moveKey), human and dragon
             {"Uo Uo, human form", new com.hexhaki.piece.ui.AbilityPanel.Input(keys, "Bare Hands", FightingStyle.NONE.colour(), false,

@@ -23,14 +23,14 @@ import java.util.List;
  * The Captain's Log's Abilities page, its second part (pure, tested): every power that is not the fruit's, under the fruit's own
  * sections (6.7.2). A blade's draw and cuts, its charged cut or iai and its quick draw, open to whoever holds one; WiFi Haki with a blade
  * once the Conqueror's Haki is open; Galaxy Impact once its quest chain is done (quest/QuestBook GALAXY_IMPACT). Each line names the key
- * as it is pressed: with a kit fruit holding Z to M, the second page's keys with the modifier held ("Alt+M"). 6.7.4: the Blades section
+ * as it is pressed: with a fruit holding Z to M, the second page's keys with the modifier held ("Alt+M"). 6.7.4: the Blades section
  * after it ({@link #blades}): each blade's own mastery and character (sword/BladeMastery, sword/BladeTrait).
  */
 public final class AbilitiesPage {
     /** The section's red, the Abilities' own (the HUD board's). */
     public static final int RED = AbilityPanel.STYLE_RED;
 
-    /** The keys as bound: the attack and use buttons, N and M, and the modifier ("" when no kit fruit holds the keys). */
+    /** The keys as bound: the attack and use buttons, N and M, and the modifier ("" when no fruit holds the keys). */
     public record Keys(String attack, String use, String n, String m, String modifier) {
         String page(String key) {
             return this.modifier.isEmpty() ? key : this.modifier + "+" + key;
@@ -47,16 +47,16 @@ public final class AbilitiesPage {
     /** The blades' section's colour, the steel's. */
     public static final int STEEL = 0xFF7FB4DC;
 
-    /** The section for a player with ({@code fruit}) or without a Devil Fruit, the Conqueror's Haki open or not, Galaxy Impact earned or not. */
-    public static Section section(Keys keys, boolean fruit, boolean conqueror, boolean galaxy) {
-        return section(keys, fruit, conqueror, galaxy, null, -1);
+    /** The section for a player with a Devil Fruit (a modifier among the {@code keys}) or without, the Conqueror's Haki open or not, Galaxy Impact earned or not. */
+    public static Section section(Keys keys, boolean conqueror, boolean galaxy) {
+        return section(keys, conqueror, galaxy, null, -1);
     }
 
     /**
      * The same, with the blade in the main hand ({@code held}, null for none) at its own mastery {@code level} (6.7.4: the flying slash and
      * WiFi Haki open with it; -1 unknown, read as open).
      */
-    public static Section section(Keys keys, boolean fruit, boolean conqueror, boolean galaxy, Katana held, int level) {
+    public static Section section(Keys keys, boolean conqueror, boolean galaxy, Katana held, int level) {
         boolean wifiBlade = held == null || level < 0 || BladeMastery.open(held, level, BladeMastery.WIFI);
         List<Entry> entries = new ArrayList<>();
         entries.add(Entry.of("Blade: draw and cuts", keys.attack(), "a blade in the main hand",
@@ -81,8 +81,6 @@ public final class AbilitiesPage {
         String reach;
         if (!keys.modifier().isEmpty()) {
             reach = "The fruit holds Z to M; hold " + keys.modifier() + " and these keys reach the powers below instead.";
-        } else if (fruit) {
-            reach = "In Devil Fruit mode (a tap of R) the fruit holds the keys; out of it these powers are on them.";
         } else {
             reach = "No Devil Fruit yet: these powers are on the move keys themselves. A fruit, once eaten, takes Z to M and these move"
                 + " to the keys' second page.";

@@ -36,8 +36,10 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The Nika fruit's keys in Devil Fruit mode. The original's {@code GearKeys.tick} read the Haki keys; patch/PiecePatch.nikaKeys makes it
- * ask {@link #tick} first, which does it all. The left and the right click are the game's own in both forms.
+ * The Nika fruit's keys. The original's {@code GearKeys.tick} read the Haki keys; patch/PiecePatch.nikaKeys makes it ask {@link #tick}
+ * first, which does it all: the fruit has the move keys from the moment it is eaten, as every other fruit (server/Transformed.fruitKeys),
+ * and since the original's key handling goes no further once the fruit has them, Haki's own keys are read here too ({@link #haki}).
+ * The left and the right click are the game's own in both forms.
  * <p>The base form (server/GomuMoves): Z Jet Pistol (held and let go), X Rocket, C Gatling (held), B Swing (held; a tap pulls its user to
  * the grip). Gear 5 has no key: a death brings it (server/NikaAwakening).
  * <p>Gear 5: Z ends it, X Goof Ball (held), C Dawn Whip, V Gum-Gum Gigante (again: out of it), B Rubber World (held; in a thunderstorm, the
@@ -58,6 +60,10 @@ public final class NikaKeys {
     /** Which form the held keys were pressed in: they are let go in the same one. */
     private static boolean five;
     private static int bHeld;
+    /** The Conqueror's key is down and its charge begun: it is let out as the key is let go. */
+    private static boolean will;
+    /** The attack button was down on the last tick (one flying slash a press). */
+    private static boolean swung;
 
     private NikaKeys() {
     }
@@ -99,7 +105,7 @@ public final class NikaKeys {
         return HakiKeys.STAR_GUN;
     }
 
-    /** The original's {@code GearKeys.tick} in Devil Fruit mode: every key read here instead (true: the original's own does nothing). */
+    /** The original's {@code GearKeys.tick} with the fruit eaten: every key read here instead (true: the original's own does nothing). */
     public static boolean tick(Minecraft minecraft) {
         com.hexhaki.patch.GiantGrabClient.tick();
         GearMovement.tick();
@@ -112,8 +118,9 @@ public final class NikaKeys {
             drain();
             return true;
         }
+        haki(minecraft);
         if (five != GearClientState.gearFive) {
-            releaseHeld();
+            letGo();
             five = GearClientState.gearFive;
         }
         if (five) {
@@ -122,6 +129,31 @@ public final class NikaKeys {
             base(minecraft);
         }
         return true;
+    }
+
+    /**
+     * Haki's keys, for this fruit's eater as for anyone: the Conqueror's (held and let go), Observation's, and the flying slash of a
+     * sword swung with Armament on. Nothing begins under a screen or with the powers off; what was begun is let go.
+     */
+    static void haki(Minecraft minecraft) {
+        boolean open = minecraft.f_91080_ == null && !com.hexhaki.binds.client.BindsClient.off() && HakiClientState.enabled;
+        HakiKeys.toggles(open);
+        boolean tapped = pressed(HakiKeys.CONQUEROR);
+        boolean down = open && HakiKeys.CONQUEROR.m_90857_();
+        if (open && (down || tapped) && !will) {
+            HakiKeys.pressHaki(0);
+            will = true;
+        }
+        if (will && !down) {
+            HakiKeys.releaseHaki(0);
+            will = false;
+        }
+        boolean swing = minecraft.f_91066_.f_92096_.m_90857_();
+        if (open && swing && !swung && !GearClientState.gearFive && HakiClientState.armamentOn
+            && minecraft.f_91074_.m_21205_().m_41720_() instanceof net.minecraft.world.item.SwordItem) {
+            HakiKeys.send(com.hexhaki.network.HakiAction.HAKI_BLADE_SLASH);
+        }
+        swung = swing;
     }
 
     /** Whether {@code key} was pressed since the last tick (every press waiting taken). */
@@ -293,8 +325,17 @@ public final class NikaKeys {
         }
     }
 
-    /** Every held move let go (the original's {@code GearKeys.releaseHeld} asks this first). */
+    /** Everything held let go, the Conqueror's charge too (the original's {@code GearKeys.releaseHeld} asks this first). */
     public static void releaseHeld() {
+        if (will && Minecraft.m_91087_().f_91074_ != null) {
+            HakiKeys.releaseHaki(0);
+        }
+        will = false;
+        letGo();
+    }
+
+    /** Every held move of the fruit let go. */
+    static void letGo() {
         if (five) {
             if (xDown) {
                 letGoGoof();
@@ -321,7 +362,7 @@ public final class NikaKeys {
 
     /** Every press waiting on the keys thrown away (the original's {@code GearKeys.drain} asks this first). */
     public static void drain() {
-        for (KeyMapping key : new KeyMapping[] {z(), x(), c(), v(), b(), PieceKeys.FRUIT_N, PieceKeys.FRUIT_M}) {
+        for (KeyMapping key : new KeyMapping[] {z(), x(), c(), v(), b(), PieceKeys.FRUIT_N, PieceKeys.FRUIT_M, HakiKeys.CONQUEROR}) {
             pressed(key);
         }
     }

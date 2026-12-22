@@ -116,8 +116,8 @@ public final class AbilityHud {
     static AbilityPanel.Input input(LocalPlayer player) {
         FightingStyle style = PieceClient.self().style();
         // 6.7.2: whether the keys reach the Abilities' second page now: with a kit fruit while the modifier is held
-        // (client/SecondaryPreset), without one always, except while the Gomu fruit's Devil Fruit mode has the keys
-        boolean combat = SecondaryPreset.styleNow() && !(GearClientState.hasFruit && GearClientState.devilFruitMode());
+        // (client/SecondaryPreset), without one always
+        boolean combat = SecondaryPreset.styleNow();
         // no fighting style for a player (6.7.1): the second page's ninth line is Galaxy Impact, once its quest is done
         // (client/ironfist/GalaxyFx.open)
         List<String> moves = new ArrayList<>();
@@ -150,10 +150,8 @@ public final class AbilityHud {
             fruit = GearClientState.gearFive ? "Gear 5" : "Gomu Gomu";
             // 3.2.3: the Nika fruit's panel is white, transformed or not
             fruitColour = NIKA_WHITE;
-            fruitMode = GearClientState.devilFruitMode();
-            if (fruitMode) {
-                gear(fruitMoves);
-            }
+            fruitMode = true;
+            gear(fruitMoves);
         } else if (FruitClient.owned() && FruitClient.fruit() != null && FruitClient.fruit() != Fruit.NONE) {
             Fruit f = FruitClient.fruit();
             fruit = f.display;
@@ -165,7 +163,7 @@ public final class AbilityHud {
         }
         boolean haki = HakiClientState.enabled || HakiClientState.armament > 0 || HakiClientState.observation > 0 || HakiClientState.conqueror > 0;
         List<AbilityPanel.Move> slots = new ArrayList<>();
-        if (haki && HakiClientState.conqueror > 0 && !(fruitMode && GearClientState.hasFruit)) {
+        if (haki && HakiClientState.conqueror > 0) {
             int[] layout = BindsClient.layout();
             for (int slot = 0; layout != null && slot < layout.length; slot++) {
                 int ability = layout[slot];
@@ -177,7 +175,7 @@ public final class AbilityHud {
         return new AbilityPanel.Input(com.hexhaki.piece.client.dragon.DragonClient.selfOut() ? lockedKeys : keys, style.display(), style.colour(), combat, moves, sword, fruit, fruitColour, fruitMode, fruitMoves, haki,
             HakiClientState.armamentOn, HakiClientState.observationOn || com.hexhaki.piece.client.haki.ObservationClient.held(), HakiClientState.acocOn, slots, HakiClientState.energy,
             HakiClientState.maxEnergy, iai, com.hexhaki.piece.client.haki.FutureSight.on(),
-            fruit != null && !GearClientState.hasFruit, blade == null ? "" : blade.display(), blade == null ? -1
+            fruit != null && !(GearClientState.hasFruit && GearClientState.gearFive), blade == null ? "" : blade.display(), blade == null ? -1
                 : blade == com.hexhaki.piece.sword.Katana.NAPOLEON ? com.hexhaki.piece.sword.BladeMastery.MAX
                 : com.hexhaki.piece.sword.BladeMastery.level(blade, com.hexhaki.piece.sword.BladeMastery.xp(blade)));
     }
@@ -219,8 +217,8 @@ public final class AbilityHud {
     static final int NIKA_WHITE = 0xFFF2F0E6;
 
     /**
-     * The Nika fruit's moves in Devil Fruit mode, on its keys (client/gear/NikaKeys): the base form's, or Gear 5's once transformed, with
-     * what the base form's moves still need to recharge (client/gomu/GomuFx).
+     * The Nika fruit's moves on its keys (client/gear/NikaKeys): the base form's, or Gear 5's once transformed, with what they still need
+     * to recharge (client/gomu/GomuFx).
      */
     static void gear(List<AbilityPanel.Move> out) {
         for (Object[] row : gearKeys()) {
@@ -232,7 +230,7 @@ public final class AbilityHud {
         }
     }
 
-    /** {ability it needs, key, name, the base form's move for its recharge or -1} for each of the Nika fruit's moves in the form it is in. */
+    /** {ability it needs, key, name, the move whose recharge it shows (GomuClock) or -1} for each of the Nika fruit's moves in the form it is in. */
     static Object[][] gearKeys() {
         if (!GearClientState.gearFive) {
             return new Object[][] {
@@ -254,8 +252,8 @@ public final class AbilityHud {
             {GearAbility.WHIP, name(HakiKeys.SLOT_7), "Dawn Whip", -1},
             {GearAbility.GIANT, name(HakiKeys.SLOT_8), GearAbility.GIANT.display, -1},
             {GearAbility.RUBBER_WORLD, name(HakiKeys.STAR_GUN) + " hold", GearAbility.RUBBER_WORLD.display, -1},
-            {GearAbility.STAR_GUN, name(PieceKeys.FRUIT_N), GearAbility.STAR_GUN.display, -1},
-            {GearAbility.GIANT, name(PieceKeys.FRUIT_M), "Bajrang Gun", -1}};
+            {GearAbility.STAR_GUN, name(PieceKeys.FRUIT_N), GearAbility.STAR_GUN.display, com.hexhaki.piece.gomu.GomuClock.STAR},
+            {GearAbility.GIANT, name(PieceKeys.FRUIT_M), "Bajrang Gun", com.hexhaki.piece.gomu.GomuClock.BAJRANG}};
     }
 
     /** The player's name for each key the panel names, as bound in Controls (Forge's modifier included). */

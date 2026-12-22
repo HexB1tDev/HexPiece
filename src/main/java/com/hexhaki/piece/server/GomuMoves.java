@@ -157,6 +157,17 @@ public final class GomuMoves {
         return (HakiData.flag(player, "acocOn") ? 1.75F : 1.4F) + 0.45F * f;
     }
 
+    /** Whether any move of the Nika fruit has {@code player}'s body now, in either form (the Conqueror's Haki waits for it). */
+    static boolean moving(ServerPlayer player) {
+        return GearData.hasFruit(player) && (busy(player) || NikaWhip.busy(player) || BajrangGun.active(player) || StarGun.busy(player)
+            || StormBolt.active(player) || NikaAwakening.turning(player));
+    }
+
+    /** Whether the Conqueror's Haki gathers in {@code player}: no move of the fruit begins until it is let out. */
+    static boolean gathering(ServerPlayer player) {
+        return HakiData.flag(player, "conquerorCharging");
+    }
+
     /** Whether the fruit's eater may use its base form now. */
     static boolean ready(ServerPlayer player) {
         return player.m_6084_() && !player.m_5833_() && GearData.hasFruit(player) && GearData.mode(player) == AbilityMode.DEVIL_FRUIT
@@ -197,7 +208,7 @@ public final class GomuMoves {
                 }
                 return;
             }
-            if (move < 0 || move >= REST.length || !ready(player) || GearServerController.locked(player) || player.m_20159_()) {
+            if (move < 0 || move >= REST.length || !ready(player) || gathering(player) || GearServerController.locked(player) || player.m_20159_()) {
                 return;
             }
             if (s == null) {
@@ -214,8 +225,7 @@ public final class GomuMoves {
                 case GomuClock.FLURRY -> GearAbility.GATLING;
                 default -> GearAbility.PISTOL;
             };
-            if (!GearData.unlocked(player, ability)) {
-                player.m_5661_(Component.m_237113_("\u00a77Devil Fruit mastery " + ability.mastery + " required."), true);
+            if (!learnt(player, ability)) {
                 return;
             }
             switch (move) {
@@ -232,7 +242,7 @@ public final class GomuMoves {
 
     /** Whether {@code player} is in Gear 5 with its powers on and nothing of it running. */
     static boolean free(ServerPlayer player) {
-        return !Powers.off(player) && player.m_6084_() && !player.m_5833_() && GearData.hasFruit(player)
+        return !Powers.off(player) && !gathering(player) && player.m_6084_() && !player.m_5833_() && GearData.hasFruit(player)
             && GearData.mode(player) == AbilityMode.DEVIL_FRUIT && GearData.flag(player, "gear5") && !NikaWhip.busy(player)
             && !BajrangGun.active(player) && !StarGun.busy(player) && !StormBolt.active(player) && !GiantRules.giant(player)
             && !Knockdowns.down(player);
@@ -248,15 +258,42 @@ public final class GomuMoves {
             return;
         }
         if (move == DAWN) {
-            if (GearData.unlocked(player, GearAbility.WHIP)) {
+            if (learnt(player, GearAbility.WHIP)) {
                 NikaWhip.start(player, true);
             }
-        } else if (GearData.unlocked(player, GearAbility.GIANT)
-            && (HakiServerController.noCooldowns(player) || now(player) >= GearData.longValue(player, "cd_bajrang"))) {
+        } else if (learnt(player, GearAbility.GIANT) && rested(player, "cd_bajrang", "The Bajrang Gun")) {
             BajrangGun.begin(player);
         }
         GearServerController.broadcast(player);
         GearServerController.sync(player);
+    }
+
+    /** Whether the fruit's mastery has reached {@code ability}; its key says so when it has not. */
+    static boolean learnt(ServerPlayer player, GearAbility ability) {
+        if (GearData.unlocked(player, ability)) {
+            return true;
+        }
+        player.m_5661_(Component.m_237113_("\u00a77Devil Fruit mastery " + ability.mastery + " required."), true);
+        return false;
+    }
+
+    /** Whether the move that rests until {@code key} (GearData) may be thrown again; its key says how long is left when it may not. */
+    static boolean rested(ServerPlayer player, String key, String name) {
+        long left = GearData.longValue(player, key) - now(player);
+        if (left <= 0 || HakiServerController.noCooldowns(player)) {
+            return true;
+        }
+        long s = (left + 19) / 20;
+        player.m_5661_(Component.m_237113_("\u00a77" + name + " rests: " + s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60), true);
+        return false;
+    }
+
+    /** One's own screen told how long {@code move} still rests ({@code key}: until when, GearData): as it begins, and on coming back. */
+    static void resting(ServerPlayer player, int move, String key) {
+        long left = GearData.longValue(player, key) - now(player);
+        if (left > 0 && !HakiServerController.noCooldowns(player)) {
+            PieceNetwork.sendTo(player, message(player, GomuClock.COOL, move, Vec3.f_82478_, Vec3.f_82478_, 0, 0, 0, 0, (int) Math.min(Integer.MAX_VALUE, left)));
+        }
     }
 
     static void letGo(ServerPlayer player, State s, int move) {

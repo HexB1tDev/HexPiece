@@ -287,6 +287,9 @@ public final class PiecePatch implements Opcodes {
         // silences Haki: its keys, the Haki leap and the server's Haki actions stop asking it
         {"com/hexhaki/client/HakiKeys$ForgeBus", "tick", "com/hexhaki/binds/client/BindsClient", "off", "()Z", HOOKS, "hakiKeysOff", 1},
         {"com/hexhaki/client/HakiKeys$ForgeBus", "movementInput", "com/hexhaki/binds/client/BindsClient", "off", "()Z", HOOKS, "hakiKeysOff", 1},
+        // the Haki leap is there for the Nika fruit's eater too: only Gear 5 moves its own way
+        {"com/hexhaki/client/HakiKeys$ForgeBus", "movementInput", "com/hexhaki/client/devilfruit/GearClientState", "devilFruitMode", "()Z", HOOKS,
+            "gearFeet", 1},
         {CONTROLLER, "onAction", "com/hexhaki/binds/Binds", "off", "(Lnet/minecraft/world/entity/player/Player;)Z", RYOU_SERVER, "hakiOff", 1},
         // 2.2.5 (the owner: "the hexpiece joyboy on/off, is not a thing anymore, anyone by default at max charge shall be able to do that.
         // (keep and override the default max conqueror with the joyboy one since it's better.)", and "At full charge, it should cause
@@ -501,7 +504,7 @@ public final class PiecePatch implements Opcodes {
     /** 2.1.3: methods widened to public (bodies untouched) so HexPiece can call the originals: class, names. */
     static final String[][] WIDENED = {{HAND, "renderArmAura", "renderFirstPerson"}, {COMMANDS, "reply", "root", "giveFruit", "setHasFruit"}, {IMPACT, "drawFlash"},
         {CONTROLLER, "sovereignStrike", "releaseSovereignStrike", "wifiHakiHandPoint", "applyConqueror", "forceMaxConquerorStun",
-            "isConquerorCombatTarget", "scheduleAftershocks"}, {"com/hexhaki/devilfruit/gameplay/GearServerController", "endGearFive", "switchMode",
+            "isConquerorCombatTarget", "scheduleAftershocks"}, {"com/hexhaki/devilfruit/gameplay/GearServerController", "endGearFive",
             "mechanicsCancel", "endGigante", "setCooldown", "punchDamage", "dawnPower", "award"},
         {"com/hexhaki/gameplay/HakiEvents", "catchAndReturnProjectile"}, {VFX, "armamentImpactWorld", "playAtWorld"}};
     /**

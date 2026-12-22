@@ -19,9 +19,9 @@ import java.util.Map;
  * {@code AbilityGuide}, with no mastery bars. 6.7.2: one board, the fruit's moves first, then every other ability gained. With a Devil
  * Fruit the board is the fruit's ({@link Theme#FRUIT}: green and pink with its plants), its moves on top and, under a red ABILITIES
  * heading ({@link Panel#split}), a carried blade's lines, WiFi Haki and Galaxy Impact, the keys that reach them named as they are pressed
- * (the modifier held with a kit fruit: "Alt+M"); without a fruit the board is the Abilities' own, in red ({@link Theme#STYLE}). The
- * lines the keys do not reach now are dim: the fruit's while the modifier turns the keys over, the second page's while the Gomu fruit's
- * Devil Fruit mode has them, a blade's while it is not in the hand. Under the moves one strip of the Haki keys ({@link Chip}: G the
+ * (the modifier held with a fruit: "Alt+M"); without a fruit the board is the Abilities' own, in red ({@link Theme#STYLE}). The
+ * lines the keys do not reach now are dim: the fruit's while the modifier turns the keys over, the second page's in Gear 5, which
+ * fights with the fruit alone, a blade's while it is not in the hand. Under the moves one strip of the Haki keys ({@link Chip}: G the
  * Conqueror's Haki, H Visual Haki, J Armament and Ryou, lit while on); under it the small grey line (R held for the powers, P the
  * Captain's Log). One line a move: the keys the player bound, the move's name, dim when it is locked (with what it needs) or recharging
  * (with the seconds left).
@@ -101,8 +101,8 @@ public final class AbilityPanel {
      * Ryou on), the Haki quick slots (the King's Awakening: the Conqueror's Haki is unlocked); the energy (and its most); {@code iai} (4.8.8:
      * the active blade's right click is the iai, a katana's or a saber's, not the charged cut); {@code futureSight} (5.5.2: Observation's
      * Future Sight lasts now, client/haki/FutureSight: the Visual key says so, lit). 6.7.2: {@code combat} reads as "the keys reach the
-     * Abilities' second page now", {@code fruitMode} as "the fruit's moves are listed" (a kit fruit always; the Gomu fruit in its Devil
-     * Fruit mode, else its one line, R for that mode), {@code modifier} as "a kit fruit holds Z to M, so the second page is reached with
+     * Abilities' second page now", {@code fruitMode} as "the fruit's moves are listed" (always but with a kit fruit's powers off, which
+     * show the key that brings them back), {@code modifier} as "a fruit holds Z to M, so the second page is reached with
      * the modifier held" ({@code second} its key), and {@code sword} "not selected" whenever the blade is not in the main hand.
      */
     public record Input(Map<String, String> keys, String style, int styleColour, boolean combat, List<String> styleMoves, String sword,
@@ -171,8 +171,8 @@ public final class AbilityPanel {
             return new Panel(ABILITIES, in.sword() != null ? note : abilities.isEmpty() ? "none yet" : "", STYLE_RED, energy, abilities,
                 Theme.STYLE, haki(in), footer);
         }
-        // the fruit's part: its moves, dim while the modifier turns the keys over to the second page; the Gomu fruit out of its Devil
-        // Fruit mode shows the one key that brings that mode
+        // the fruit's part: its moves, dim while the modifier turns the keys over to the second page; with every power off the one key
+        // that brings them back
         List<Row> rows = new ArrayList<>();
         if (in.fruitMode()) {
             boolean over = in.modifier() && in.combat();
@@ -181,7 +181,7 @@ public final class AbilityPanel {
                 rows.add(over ? dim(row) : row);
             }
         } else {
-            rows.add(Row.of(key(in, "toggle"), "Devil Fruit mode", FRUIT_NAME));
+            rows.add(Row.of(key(in, "toggle") + " hold", "Powers on", FRUIT_NAME));
         }
         int split = abilities.isEmpty() ? -1 : rows.size();
         rows.addAll(abilities);
@@ -192,7 +192,7 @@ public final class AbilityPanel {
     /**
      * The Abilities' lines, the powers that are not the fruit's: a carried blade's (dim while it is not in the hand), WiFi Haki with it
      * once the Conqueror's Haki is open, Galaxy Impact once its quest is done; a key of the second page named with the modifier when a
-     * kit fruit holds the keys, dim while the Gomu fruit's Devil Fruit mode has them.
+     * fruit holds the keys, dim while Gear 5 fights with the fruit alone.
      */
     static List<Row> abilities(Input in) {
         List<Row> rows = new ArrayList<>();

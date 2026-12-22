@@ -95,6 +95,12 @@ public final class PieceHooks {
         return com.hexhaki.binds.client.BindsClient.off();
     }
 
+    /** {@code HakiKeys$ForgeBus.movementInput}: whether the body moves Gear 5's way instead of Haki's (whose leap is anyone's with Armament). */
+    public static boolean gearFeet() {
+        return com.hexhaki.client.devilfruit.GearClientState.devilFruitMode()
+            && (com.hexhaki.client.devilfruit.GearClientState.gearFive || com.hexhaki.client.devilfruit.GearClientState.transforming());
+    }
+
     /**
      * The original's {@code HakiAnimations.OWN_FIRST_PERSON_ARM.contains(name)}: the clips PlayerAnimator leaves the first person alone
      * for. Its stretching moves (their first person is the stretched arm itself), Dawn Pistol's two clips and Gear 5's clips of

@@ -72,7 +72,7 @@ final class LogbookData {
         com.hexhaki.piece.sword.Katana held = minecraft.f_91074_ == null ? null : com.hexhaki.piece.sword.KatanaItem.of(minecraft.f_91074_.m_21205_());
         fruitPage.add(com.hexhaki.piece.ui.AbilitiesPage.section(new com.hexhaki.piece.ui.AbilitiesPage.Keys(
             AbilityHud.name(minecraft.f_91066_.f_92096_), AbilityHud.name(minecraft.f_91066_.f_92095_), AbilityHud.name(PieceKeys.FRUIT_N),
-            AbilityHud.name(PieceKeys.FRUIT_M), kitFruit ? AbilityHud.name(PieceKeys.SECONDARY) : ""), kitFruit || GearClientState.hasFruit,
+            AbilityHud.name(PieceKeys.FRUIT_M), SecondaryPreset.fruit() ? AbilityHud.name(PieceKeys.SECONDARY) : ""),
             com.hexhaki.client.HakiClientState.conqueror > 0, com.hexhaki.piece.client.ironfist.GalaxyFx.open(), held,
             held == null ? -1 : held == com.hexhaki.piece.sword.Katana.NAPOLEON ? com.hexhaki.piece.sword.BladeMastery.MAX
                 : com.hexhaki.piece.sword.BladeMastery.level(held, com.hexhaki.piece.sword.BladeMastery.xp(held))));
@@ -272,7 +272,7 @@ final class LogbookData {
         return new Section(NIKA, "Mastery " + GearClientState.mastery, AbilityHud.NIKA_WHITE, Math.min(1F, into / (float) cost), List.of(
             "Mastery " + GearClientState.mastery + "/" + GearMastery.MAX_LEVEL + ", " + into + "/" + cost + " XP to the next level.",
             "Rubber in every form: bullets bounce back at whoever fired them.",
-            "A tap of R turns Devil Fruit mode on and off; in it the fruit has the keys. The left and the right click stay the game's own.",
+            "The fruit has the keys from the first bite. The left and the right click stay the game's own.",
             AbilityHud.name(PieceKeys.ARMAMENT) + " is Armament (held: Ryou): with either on the hands are coated black and strike harder. Levels earn"
                 + " points for the upgrades below.",
             "In Gear 5 every jump goes about five blocks high and no fall ever hurts: a fall of more than five blocks ripples the ground"

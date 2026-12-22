@@ -624,7 +624,9 @@ public final class ConquerorRelease {
         } catch (RuntimeException failure) {
             // the original's
         }
-        HakiServerController.animate(player, chosen, fade);
+        if (!NikaJump.willed(player, chosen, fade)) {
+            HakiServerController.animate(player, chosen, fade);
+        }
     }
 
     /** 4.4.6: a clip of the clash's own (server/ConquerorClash), played even while in it. */

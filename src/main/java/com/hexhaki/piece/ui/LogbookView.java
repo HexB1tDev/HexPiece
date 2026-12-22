@@ -774,7 +774,7 @@ public final class LogbookView {
         if (nika) {
             points = 3;
             fruitPage.add(new Section("Hito Hito no Mi, Model Nika", "Level 12", 0xFFE8C26A, 0.4F, List.of("Level 12, 3 points to spend.",
-                "A tap of R turns Devil Fruit mode on and off; in it the fruit has the keys."), List.of(
+                "The fruit has the keys from the first bite."), List.of(
                 Entry.of("Jet Pistol", "Z hold", "in the base form", "The arm pressed into the shoulder and let go.", true, ""),
                 Entry.of("Gear 5", "On death", "in the base form", "The drums of liberation.", true, ""))));
             fruitPage.add(new Section("Upgrades", "3 points free", 0xFFE8C26A, 0.3F, List.of("Spend points on the fruit's techniques."), List.of(
@@ -787,7 +787,7 @@ public final class LogbookView {
                 Entry.of("Light Speed Kick", "X", "tap", "A kick at the speed of light.", true, "").bindable(1),
                 Entry.of("Amaterasu", "C", "hold", "A sphere of light that burns everything it touches.", false, "Fruit mastery 650").bindable(3))));
         }
-        fruitPage.add(AbilitiesPage.section(new AbilitiesPage.Keys("LMB", "RMB", "N", "M", nika ? "" : "Alt"), !nika, true, false));
+        fruitPage.add(AbilitiesPage.section(new AbilitiesPage.Keys("LMB", "RMB", "N", "M", "Alt"), true, false));
         // 6.7.4: a sample of blades learnt, the first in the hand
         fruitPage.add(AbilitiesPage.blades(List.of(new AbilitiesPage.Blade(com.hexhaki.piece.sword.Katana.CRIMSON_DAWN, 1240),
             new AbilitiesPage.Blade(com.hexhaki.piece.sword.Katana.FROSTGLASS, 3900), new AbilitiesPage.Blade(com.hexhaki.piece.sword.Katana.YORU, 140)),

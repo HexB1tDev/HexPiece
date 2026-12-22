@@ -38,10 +38,8 @@ import net.minecraftforge.fml.common.Mod;
  * press is never both. A screen, a lost window focus, a death or a disconnect let every key go at once (each owner sees its release:
  * no charge is left stuck); a rebound key is read as bound now (the modifier included, keyboard key or mouse button alike).
  * <p>
- * The modifier works only with a kit fruit and something on the second page ({@link #available}), outside a fruit's form, with the
- * powers on and no screen open. The Gomu fruit keeps R alone: its Devil Fruit mode is a mode of the original's server controller (its
- * moves are checked against that mode on the server, and entering or leaving it is a switch with its own transition), so it cannot be
- * reached for one key press without a mode switch on every press, which the second page never does.
+ * The modifier works only with a fruit and something on the second page ({@link #available}), outside a fruit's form, with the
+ * powers on and no screen open. The Nika fruit is a fruit like any other here ({@link #fruit}).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class SecondaryPreset {
@@ -99,10 +97,15 @@ public final class SecondaryPreset {
         };
     }
 
-    /** Whether the second page is there to reach: something on it and a kit fruit, outside a fruit's form, powers on. */
+    /** Whether a fruit holds Z to M: one with a kit, or the Nika fruit. */
+    public static boolean fruit() {
+        return com.hexhaki.fruit.client.FruitClient.owned() || GearClientState.hasFruit;
+    }
+
+    /** Whether the second page is there to reach: something on it and a fruit, outside a fruit's form, powers on. */
     static boolean available(Minecraft minecraft) {
         return minecraft.f_91074_ != null && minecraft.f_91080_ == null && (CombatMode.styled() || secondPage(minecraft))
-            && com.hexhaki.fruit.client.FruitClient.owned() && !GearClientState.hasFruit && !CombatMode.zoan() && !CombatMode.powersOff();
+            && fruit() && !CombatMode.zoan() && !CombatMode.powersOff();
     }
 
     /**
@@ -117,11 +120,11 @@ public final class SecondaryPreset {
     }
 
     /**
-     * The primary preset is the "style" side: a fighting style in combat mode (none for players since 6.7.1), or, with no kit fruit to
+     * The primary preset is the "style" side: a fighting style in combat mode (none for players since 6.7.1), or, with no fruit to
      * hold Z to M, the Abilities' second page, reached without the modifier.
      */
     static boolean stylePrimary() {
-        return CombatMode.on() || !com.hexhaki.fruit.client.FruitClient.owned();
+        return CombatMode.on() || !fruit();
     }
 
     /** Whether the modifier is held now (and the secondary preset there to reach). */
@@ -219,7 +222,7 @@ public final class SecondaryPreset {
             told = tell;
             PieceNetwork.toServer(new C2SSecondary(tell));
         }
-        if (!com.hexhaki.fruit.client.FruitClient.active()) {
+        if (!com.hexhaki.fruit.client.FruitClient.active() && !GearClientState.hasFruit) {
             return;
         }
         for (int k = 0; k < KEYS; k++) {

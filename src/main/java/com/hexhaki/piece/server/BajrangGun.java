@@ -211,6 +211,7 @@ public final class BajrangGun {
             (float) (p.rest - ground), t, BajrangClock.THROWN, run.hits, 0.0F, (float) r, (int) (run.over - t)));
         try {
             GearServerController.setCooldown(player, "bajrang", BajrangClock.COOLDOWN);
+            GomuMoves.resting(player, com.hexhaki.piece.gomu.GomuClock.BAJRANG, "cd_bajrang");
         } catch (RuntimeException failure) {
             // a cooldown that cannot be set never stops the move
         }

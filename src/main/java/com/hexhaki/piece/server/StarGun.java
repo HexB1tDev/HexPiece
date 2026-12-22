@@ -94,16 +94,13 @@ public final class StarGun {
 
     /** In place of the original's {@code DonGunServer.start(player)}. */
     public static void start(ServerPlayer player) {
-        if (!GearData.unlocked(player, GearAbility.STAR_GUN) || busy(player) || GomuMoves.busy(player)
-            || GiantRules.giant(player) || !able(player)) {
+        if (busy(player) || GomuMoves.busy(player) || GomuMoves.gathering(player) || GiantRules.giant(player) || !able(player)
+            || !GomuMoves.learnt(player, GearAbility.STAR_GUN) || !GomuMoves.rested(player, "cd_starGun", "Star Gun")) {
             return;
         }
         long now = GomuMoves.now(player);
-        long next = GearData.longValue(player, "cd_starGun");
-        if (!HakiServerController.noCooldowns(player) && next > now) {
-            return;
-        }
         GearData.longValue(player, "cd_starGun", now + Math.max(1, Math.round(REST * (1.0F - 0.32F * GearData.rank01(player, GearUpgrade.TEMPO)))));
+        GomuMoves.resting(player, GomuClock.STAR, "cd_starGun");
         Shot s = new Shot();
         s.since = now;
         s.left = GomuMoves.freeLeft(player);
@@ -302,6 +299,15 @@ public final class StarGun {
     }
 
     // ------------------------------------------------------------------------------------------------------ the ticks
+
+    /** Coming back, one's own board shows again how long Star Gun and the Bajrang Gun still rest. */
+    @SubscribeEvent
+    public static void loggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && GearData.hasFruit(player)) {
+            GomuMoves.resting(player, GomuClock.STAR, "cd_starGun");
+            GomuMoves.resting(player, GomuClock.BAJRANG, "cd_bajrang");
+        }
+    }
 
     @SubscribeEvent
     public static void tick(TickEvent.PlayerTickEvent event) {

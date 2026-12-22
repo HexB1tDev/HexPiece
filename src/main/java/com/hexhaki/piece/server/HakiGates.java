@@ -50,8 +50,8 @@ public final class HakiGates {
         return !HakiData.flag(player, "armamentOn") && refuse(player, QuestBook.ARMAMENT);
     }
 
-    /** PiecePatch, the head of the original's beginConqueror: true stops the charge. */
+    /** PiecePatch, the head of the original's beginConqueror: true stops the charge (its quest not done, or a Nika move under way). */
     public static boolean conquerorLocked(ServerPlayer player) {
-        return refuse(player, QuestBook.CONQUEROR);
+        return refuse(player, QuestBook.CONQUEROR) || GomuMoves.moving(player);
     }
 }

@@ -85,7 +85,9 @@ public final class FruitKeyN {
         boolean can = minecraft.f_91074_ != null && minecraft.f_91080_ == null && PieceHooks.fruitKeysActive() && hasN(minecraft)
             && SecondaryPreset.owner(SecondaryPreset.N) == SecondaryPreset.FRUIT;
         boolean held = can && PieceKeys.FRUIT_N.m_90857_();
-        while (PieceKeys.FRUIT_N.m_90859_()) {
+        // the Nika fruit's Star Gun answers N's presses themselves (client/gear/NikaKeys): they are never taken from it here, whichever
+        // of the two the game asks first
+        while (!com.hexhaki.client.devilfruit.GearClientState.hasFruit && PieceKeys.FRUIT_N.m_90859_()) {
             // the clicks are counted by the key itself: only whether it is held matters here
         }
         if (held && !down) {

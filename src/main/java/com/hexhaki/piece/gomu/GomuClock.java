@@ -66,6 +66,10 @@ public final class GomuClock {
     public static final int ROCKET = 1;
     public static final int FLURRY = 2;
     public static final int ROPE = 3;
+    /** Gear 5's two that rest for minutes: Star Gun and the Bajrang Gun. */
+    public static final int STAR = 4;
+    public static final int BAJRANG = 5;
+    public static final int MOVES = 6;
 
     // ------------------------------------------------------------------------------------------------------ the arm
 

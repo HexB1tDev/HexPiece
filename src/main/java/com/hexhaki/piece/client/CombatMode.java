@@ -38,19 +38,16 @@ import net.minecraftforge.fml.common.Mod;
  * key (client/SecondaryPreset, Left Alt by default), or on the keys themselves with no kit fruit. The style code below stays for a
  * styled profile and is never reached by a player.
  * <p>
- * R: held ({@link #HOLD} ticks) it turns every power off or back on, for every player. Tapped, it switches the Gomu fruit's Devil Fruit
- * mode on and off ({@code GearKeys.switchMode}; a mode of the original's server controller, entered and left with a transition of its
- * own), outside a fruit's form and with the powers on; for every other player a tap does nothing. Armament is a tap of J
+ * R: held ({@link #HOLD} ticks) it turns every power off or back on, for every player. A tap does nothing: no fruit has a mode to
+ * switch, the Nika fruit's moves are on the keys as every other fruit's (server/Transformed.fruitKeys). Armament is a tap of J
  * ({@link PieceKeys#ARMAMENT}), Ryou a hold of it once unlocked (6.7.3: {@link #armament}). R's presses are taken before the original's key handling (a higher priority on the same tick, both use
  * consumeClick), so it never sees them.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class CombatMode {
-    /** Ticks a switch into combat mode waits for the server to end Devil Fruit mode before deciding it was refused. */
-    private static final int SWITCH_GRACE = 40;
     /**
-     * 3.5.9: R held this long (ticks) turns every power and ability off (the fruit's passives stay), or back on; a shorter press is the
-     * tap it always was, acted on when R is let go.
+     * 3.5.9: R held this long (ticks) turns every power and ability off (the fruit's passives stay), or back on; a shorter press does
+     * nothing.
      */
     public static final int HOLD = 12;
     /**
@@ -64,7 +61,6 @@ public final class CombatMode {
     /** 5.5.2: whether a fruit was had last tick, and whether that has been read at all since joining. */
     private static boolean hadFruit;
     private static boolean fruitKnown;
-    private static long switchingUntil;
     private static long pressedAt = -1;
     private static boolean fired;
 
@@ -93,7 +89,6 @@ public final class CombatMode {
     static void reset() {
         on = false;
         leaving = false;
-        switchingUntil = 0;
         pressedAt = -1;
         J.reset();
         fired = false;
@@ -138,7 +133,7 @@ public final class CombatMode {
 
     /** Combat mode is there for a styled player outside Devil Fruit mode. */
     static boolean allowed() {
-        return styled() && !GearClientState.devilFruitMode();
+        return styled() && !GearClientState.hasFruit;
     }
 
     static long now(Minecraft minecraft) {
@@ -166,8 +161,8 @@ public final class CombatMode {
                 set(false); // no style any more (a reset): only the fruit's preset
             }
         } else {
-            if (on && GearClientState.devilFruitMode() && now(minecraft) > switchingUntil) {
-                set(false); // Devil Fruit mode came on another way: the fruit has the keys
+            if (on && GearClientState.hasFruit) {
+                set(false); // the Nika fruit eaten: it has the keys
             }
             if (on && powersOff()) {
                 set(false); // 3.5.9: every power off: no combat mode either
@@ -175,9 +170,9 @@ public final class CombatMode {
             if (on && zoan()) {
                 set(false); // 3.7.7: transformed: only the fruit
             }
-            // never "combat mode off": the style is the primary preset, on again by itself whenever no form, no Devil Fruit mode and
+            // never "combat mode off": the style is the primary preset, on again by itself whenever no form, no Nika fruit and
             // no power switch holds it off (a kit fruit's moves are the secondary preset's, held on Left Alt)
-            if (!on && !powersOff() && !zoan() && !GearClientState.devilFruitMode() && now(minecraft) > switchingUntil) {
+            if (!on && !powersOff() && !zoan() && !GearClientState.hasFruit) {
                 set(true);
             }
         }
@@ -186,12 +181,10 @@ public final class CombatMode {
             pressedAt = -1; // the original drains R under a screen
             return;
         }
-        // 3.5.9: a tap of R acts when it is let go; held HOLD ticks it switches every power off or on instead (5.5.2: for every player:
-        // the original's R, Armament, is J now)
+        // held HOLD ticks R switches every power off or on, for every player (the original's R, Armament, is J now)
         boolean down = HakiKeys.ARMAMENT.m_90857_();
-        int clicks = 0;
         while (HakiKeys.ARMAMENT.m_90859_()) {
-            clicks++;
+            // a tap does nothing: its presses are taken so that the original's own handling never sees them
         }
         long now = now(minecraft);
         if (down && pressedAt < 0) {
@@ -206,19 +199,14 @@ public final class CombatMode {
                 set(false);
             }
         }
-        if (!down && pressedAt >= 0) {
-            if (!fired) {
-                tap(minecraft);
-            }
+        if (!down) {
             pressedAt = -1;
-        } else if (!down && clicks > 0) {
-            tap(minecraft); // pressed and let go within one tick
         }
     }
 
     /**
-     * A fruit that arrives (FruitClient.owned or the Gomu fruit, false then true) is only noted: the style stays the primary preset
-     * and keeps the keys (the fruit's moves on the secondary-preset key; the Gomu fruit's Devil Fruit mode on a tap of R).
+     * A fruit that arrives (FruitClient.owned or the Nika fruit, false then true) is only noted: the style stays the primary preset
+     * and keeps the keys (the fruit's moves on the secondary-preset key).
      */
     static void handOver(Minecraft minecraft) {
         fruitKnown = true;
@@ -252,51 +240,6 @@ public final class CombatMode {
                 HakiKeys.send(HakiAction.ARMAMENT_TOGGLE); // the coat first: the server reads them in order
             }
             HakiKeys.send(HakiAction.ACOC_TOGGLE);
-        }
-    }
-
-    /**
-     * R tapped: the Gomu fruit's Devil Fruit mode on or off (6.7.1: with no style to swap with, straight to the original's mode switch);
-     * nothing for any other player (a kit fruit's moves are on Z to M, the second page on the secondary-preset key).
-     */
-    static void tap(Minecraft minecraft) {
-        if (com.hexhaki.piece.client.dragon.DragonClient.selfOut()) {
-            return; // 2.7.3: the dragon keeps the fruit's preset
-        }
-        if (zoan()) {
-            return;
-        }
-        if (powersOff()) {
-            return;
-        }
-        if (!GearClientState.hasFruit) {
-            return;
-        }
-        if (styled()) {
-            swap(minecraft);
-        } else {
-            GearKeys.switchMode();
-        }
-    }
-
-    /** R with the Gomu fruit: from the style to Devil Fruit mode and back (with no fruit, nothing: the style is always on). */
-    static void swap(Minecraft minecraft) {
-        boolean gear = GearClientState.hasFruit;
-        if (!gear && !FruitClient.owned()) {
-            return;
-        }
-        if (on) {
-            set(false);
-            if (gear && !GearClientState.devilFruitMode()) {
-                GearKeys.switchMode();
-                switchingUntil = now(minecraft) + SWITCH_GRACE; // 4.2.2: the server's Devil Fruit mode awaited before it turns back on
-            }
-        } else {
-            if (gear && GearClientState.devilFruitMode()) {
-                GearKeys.switchMode();
-                switchingUntil = now(minecraft) + SWITCH_GRACE;
-            }
-            set(true);
         }
     }
 

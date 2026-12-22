@@ -311,7 +311,15 @@ public final class GomuTests {
             "other mods' bullets too; the Conqueror's lightning on its blows");
         Check.that(moves.contains("Knockdowns.knocked(") && moves.contains("CrowdControl.hard("), "ragdolls with Haki, holds by the shared rules");
         String keys = Files.readString(SRC.resolve("client/gear/NikaKeys.java"));
-        Check.that(!keys.contains("f_92096_") && !keys.contains("GearAction.PISTOL") && !keys.contains("COIL"), "the clicks are the game's own");
+        Check.that(!keys.contains("GearAction.PISTOL") && !keys.contains("COIL") && !keys.contains("f_92095_")
+            && keys.indexOf("f_92096_") == keys.lastIndexOf("f_92096_"), "the clicks are the game's own");
+        Check.that(keys.contains("haki(minecraft);") && keys.contains("HakiKeys.pressHaki(0);") && keys.contains("HakiKeys.releaseHaki(0);")
+            && keys.contains("HakiKeys.toggles(open);"), "the Conqueror's Haki and Observation answer their keys in both forms");
+        String n = Files.readString(SRC.resolve("client/FruitKeyN.java"));
+        Check.that(n.contains("while (!com.hexhaki.client.devilfruit.GearClientState.hasFruit && PieceKeys.FRUIT_N.m_90859_())"),
+            "N's presses are Star Gun's own: nothing takes them first");
+        Check.that(GomuClock.MOVES == 6 && GomuClock.STAR == 4 && GomuClock.BAJRANG == 5 && moves.contains("static boolean rested("),
+            "Star Gun and the Bajrang Gun show how long they rest, and their keys say it");
         for (String action : new String[] {"GEAR_FIVE_TOGGLE", "WHIP", "GIANT_START", "RUBBER_WORLD_START", "STAR_GUN"}) {
             Check.that(keys.contains("GearAction." + action), "Gear 5's " + action + " has its key");
         }
