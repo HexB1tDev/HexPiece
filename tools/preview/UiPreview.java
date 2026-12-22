@@ -740,6 +740,42 @@ public class UiPreview {
         save(dir, "will-small-intro", 427, 240, c -> com.hexhaki.piece.ui.WillView.draw(c, small, intro, null, 4.0));
     }
 
+    /** An island's market: everything on a merchant's stall, one kind, a small screen, an inn, and a noble with a fruit to buy or none. */
+    static void market(String dir) throws Exception {
+        com.hexhaki.piece.npc.SeaTalk.Trade merchant = com.hexhaki.piece.npc.SeaTalk.Trade.MERCHANT;
+        com.hexhaki.piece.npc.SeaTalk.Trade inn = com.hexhaki.piece.npc.SeaTalk.Trade.INNKEEPER;
+        com.hexhaki.piece.npc.SeaTalk.Trade noble = com.hexhaki.piece.npc.SeaTalk.Trade.NOBLE;
+        Object[][] shots = {{"market", merchant, "minecraft:cocoa_beans", -1, "buy:5", 640, 360}, {"market-yard", merchant, "minecraft:iron_ingot", 2, "sell:5", 640, 360},
+            {"market-small", merchant, "minecraft:wheat", -1, "sell:1", 427, 240}, {"market-inn", inn, "", -1, "row:2", 640, 360},
+            {"market-noble", noble, "", -1, "sell:1", 640, 360}, {"market-noble-none", noble, "", -1, "", 427, 240}};
+        for (Object[] shot : shots) {
+            java.util.List<com.hexhaki.piece.network.S2CMarket.Row> rows = new java.util.ArrayList<>();
+            java.util.Random r = new java.util.Random(6);
+            boolean rich = shot[1] == noble;
+            if (rich && !((String) shot[0]).endsWith("none")) {
+                rows.add(new com.hexhaki.piece.network.S2CMarket.Row("hexhaki:gura_gura_no_mi", "Gura Gura no Mi", 26_140, 1, 0));
+                rows.add(new com.hexhaki.piece.network.S2CMarket.Row("hexhaki:sube_sube_no_mi", "Sube Sube no Mi", 1_460, 1, 0));
+            }
+            for (com.hexhaki.piece.market.Goods.Good g : com.hexhaki.piece.market.Goods.dealt((com.hexhaki.piece.npc.SeaTalk.Trade) shot[1], 11L, 5L, 9L)) {
+                float over = r.nextInt(3) > 0 ? 0.0F : r.nextInt(5) == 0 ? -g.stock() : (float) (r.nextDouble() * 5 - 2);
+                rows.add(new com.hexhaki.piece.network.S2CMarket.Row(g.id(), "", 0, (float) com.hexhaki.piece.market.Market.factor(11L, 5L, g.id(), 9L),
+                    g.sold() ? over : Math.abs(over)));
+            }
+            com.hexhaki.piece.ui.MarketView.State s = new com.hexhaki.piece.ui.MarketView.State(new com.hexhaki.piece.network.S2CMarket(3,
+                rich ? "Aurelio the Noble" : shot[1] == inn ? "Marta the Innkeeper" : "Tomas the Merchant", rich, 862L, 1_084,
+                rich ? "I pay handsomely for Devil Fruits. Bring me one, whole and uneaten, and we shall talk." : "", rows));
+            s.have = id -> Math.floorMod(id.hashCode(), 5) == 0 ? 0 : Math.floorMod(id.hashCode(), 90);
+            s.kind = (Integer) shot[3];
+            if (!((String) shot[2]).isEmpty()) {
+                s.picked = (String) shot[2];
+            }
+            int w = (Integer) shot[5];
+            int h = (Integer) shot[6];
+            com.hexhaki.piece.ui.MarketView.Layout l = com.hexhaki.piece.ui.MarketView.Layout.of(w, h);
+            save(dir, (String) shot[0], w, h, c -> com.hexhaki.piece.ui.MarketView.draw(c, l, s, (String) shot[4]));
+        }
+    }
+
     /**
      * 5.1.2: the shipwright's counter (ui/CounterView, filled as client/fleet/CounterScreen fills it): the Buy tab (a starter one cannot
      * pay for; one with no berth), the Refit tab (one's sloop at the dock; no ship), the Commission tab (the brig for the sloop, asking a
@@ -1470,6 +1506,7 @@ public class UiPreview {
             save(dir, (String) shot[0], w, h, c -> LogbookView.draw(c, layout, LogbookView.sample(0, false), state, (String) shot[4], 7.2));
         }
         com.hexhaki.piece.hexes.MyHexes.set(862L, 48_250L, 12, lines, true);
+        market(dir);
         // the Quests page: nothing picked (how quests work), a quest picked and pinned, the locked and done lists, a kind filter, a
         // faction quest, a small screen
         int act = com.hexhaki.piece.ui.QuestsView.ACTIVE;

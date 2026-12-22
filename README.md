@@ -266,6 +266,12 @@ in them, and a townsperson saved from a fight says thank you with a few.
   in the middle of a fight.
 - **Drop a pouch** puts any amount on the ground, to hand to a friend.
 - Cooks and the merchant fleet sell for Hexes.
+- **Trade.** Merchants, farmers, fishers, dockhands and doctors buy and sell; talk to one and choose **Let's trade**. Innkeepers buy
+  cooked dishes. Every island has its own market: some goods are made there and cheap, others are wanted there and dear. Each lot sold
+  makes the next one cheaper, and a town has only so much coin a day, so the money is in sailing goods to where they are wanted.
+- **Nobles** buy a Devil Fruit a day, from 1,500 Hexes for a common one to 25,000 for a mythical one. The fruit goes back to the sea.
+- Every town has a **mayor**, a noble and its own tradespeople. They keep near their homes, and one who is lost is followed by another a
+  day later.
 
 ### 6. Friends, enemies and crews
 

@@ -260,6 +260,14 @@ public final class SeaTalkServer {
             GalleyServer.open(player, cook);
             return;
         }
+        if (reply.effect() == SeaTalk.Effect.MARKET && npc instanceof Civilian trader) {
+            // the market opens in place of the talk; their words over their head
+            Bubbles.say(npc, reply.line());
+            close(player, npc);
+            trader.talking(player, now + MarketServer.HOLD);
+            MarketServer.open(player, trader);
+            return;
+        }
         switch (reply.effect()) {
             case CLOSE, ANGER, FLEE -> {
                 if (reply.effect() == SeaTalk.Effect.ANGER && npc instanceof SeaFighter fighter) {

@@ -117,7 +117,9 @@ public final class SeaTalk {
         KISS_DIP("Sweep them off their feet."),
         KISS_LIFT("Lift them up."),
         /** A date, the two of them (server/Hearts). */
-        DATE("Let's go somewhere, just us.");
+        DATE("Let's go somewhere, just us."),
+        /** The market (server/MarketServer): with whoever deals in anything. */
+        TRADE("Let's trade.");
 
         /** 4.3.2: the page of other things to say, in its order. */
         public static final Choice[] SOCIAL = {BRAG, JOKE, ADVICE, RUMOURS, COMPLIMENT, DRINK};
@@ -175,7 +177,9 @@ public final class SeaTalk {
         /** The page of kisses. */
         KISSES,
         /** A date: where to, and off they go. */
-        DATE
+        DATE,
+        /** The market opens (server/MarketServer). */
+        MARKET
     }
 
     /**
@@ -267,7 +271,9 @@ public final class SeaTalk {
         FISHER("Fisher"), MERCHANT("Merchant"), SAILOR("Sailor"), SHIPWRIGHT("Shipwright"), INNKEEPER("Innkeeper"), FARMER("Farmer"),
         DOCKHAND("Dockhand"), DOCTOR("Doctor"),
         /** 5.4.7: the cook, who sells a day's menu of the owner's seafood and the cookbook (cooking/Galley). */
-        COOK("Cook");
+        COOK("Cook"),
+        /** The rich of a town, who buy Devil Fruits (market/FruitTrade), and the one who runs it. */
+        NOBLE("Noble"), MAYOR("Mayor");
 
         public final String title;
 
@@ -380,6 +386,16 @@ public final class SeaTalk {
         return new Page(pick(TOPICS_OPENED, c.seed() + c.regard()), choices, labels(c, choices));
     }
 
+    /** Whether {@code trade} deals in anything: goods (market/Goods), or a noble's fruit. */
+    static boolean trades(Trade trade) {
+        return trade == Trade.NOBLE || !com.hexhaki.piece.market.Goods.kinds(trade).isEmpty();
+    }
+
+    /** A noble with a fruit just bought. */
+    public static String fruitBought(int roll) {
+        return pick(FRUIT_BOUGHT, roll);
+    }
+
     /** The answers it allows now on the first page. */
     public static List<Choice> choices(Context c) {
         List<Choice> out = new ArrayList<>();
@@ -410,6 +426,9 @@ public final class SeaTalk {
         }
         if (c.speaker() == Speaker.CIVILIAN && c.trade() == Trade.COOK) {
             out.add(Choice.GALLEY); // 5.4.7: first: what one comes to a cook for
+        }
+        if (c.speaker() == Speaker.CIVILIAN && trades(c.trade())) {
+            out.add(Choice.TRADE);
         }
         out.add(Choice.WHO);
         out.add(Choice.CHAT);
@@ -554,6 +573,8 @@ public final class SeaTalk {
                 : new Reply("I'm no shipwright.", 0, Effect.NONE);
             case GALLEY -> c.trade() == Trade.COOK ? new Reply(pick(GALLEY_OPENED, c.seed() + c.regard()), 0, Effect.GALLEY)
                 : new Reply("I'm no cook. Ask at the kitchen.", 0, Effect.NONE);
+            case TRADE -> trades(c.trade()) ? new Reply(pick(c.trade() == Trade.NOBLE ? NOBLE_OPENED : MARKET_OPENED, c.seed() + c.regard()), 0,
+                Effect.MARKET) : new Reply("I've nothing to trade.", 0, Effect.NONE);
             // 5.4.9: a robbery is the server's (server/RobberyServer: the world decides what comes of it); never answered here
             case ROB -> new Reply("", 0, Effect.CLOSE);
             default -> new Reply("", 0, Effect.CLOSE);
@@ -848,6 +869,12 @@ public final class SeaTalk {
             case DOCKHAND -> "Loading and unloading. My back's been broken twice and I still carry more than anyone.";
             case COOK -> t == Temper.GRUFF ? "I cook what the boats bring in. Fry it, grill it, roll it in rice. Nobody leaves my kitchen hungry."
                 : "I cook! Whatever the fishers haul in, I make it sing. Sushi, chowder, fish and chips... ask me what's on today.";
+            case NOBLE -> t == Temper.GRUFF ? "Work? My grandfather worked. I collect."
+                : pick(new String[] {"I own a little of everything on this island, and I spend it on what is not on this island.",
+                    "I buy Devil Fruits. Not to eat, heavens. To say that I have held one."}, roll);
+            case MAYOR -> t == Temper.GRUFF ? "Roofs, wells, quarrels over fences. That's a mayor's day. Every day."
+                : pick(new String[] {"I run the town. The deeds, the docks, the taxes, and whoever let the goats out again.",
+                    "Every stone here has a paper, and every paper is in my desk. Someone has to keep an island in order."}, roll);
             default -> pick(new String[] {"I patch up whoever comes through the door. Pirate or Marine, blood's the same colour.",
                 "I'm the only doctor for three islands. Try not to need me."}, roll);
         };
@@ -1129,6 +1156,13 @@ public final class SeaTalk {
     static final String[] GALLEY_OPENED = {"Hungry? Here's what's cooking today.", "Fresh off the boats this morning. Have a look.",
         "Sit, eat! Or take it with you, I won't tell.", "Today's menu. Everything caught this morning, I promise."};
     /** 4.3.2: what it says as the page of other things opens, and when it has nothing to say to one of them. */
+    static final String[] MARKET_OPENED = {"Buying or selling? Either suits me.", "Have a look. Prices are fair, whatever my neighbour says.",
+        "What have you brought me? Or what can I send you off with?", "Straight off the cart. See for yourself.",
+        "If the next island makes it, I'm paying well for it.", "Coin first, friendship after. I'm joking. Mostly."};
+    static final String[] NOBLE_OPENED = {"I collect rarities. Ordinary rarities bore me.", "If it has swirls on it, I am listening.",
+        "My cellar holds wine older than this town. What it lacks is fruit.", "Show me something I could not simply order."};
+    static final String[] FRUIT_BOUGHT = {"Exquisite! And no, I shan't be taking a bite.", "Marvellous. My guests will talk of nothing else.",
+        "Worth every Hex. Do not tell my accountant.", "What a colour! It has already lost its shine for me. To the sea with it, then."};
     static final String[] SOCIAL_OPENED = {"Oh? Like what?", "Sure. What's on your mind?", "Go on, then.", "Something else? I'm listening.",
         "Ha. Alright, what is it?"};
     static final String[] SOCIAL_SHRUG = {"Hm. I don't know what to say to that.", "...Sure.", "If you say so."};

@@ -1,0 +1,213 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece;
+
+import com.hexhaki.piece.npc.CivilianRules;
+import com.hexhaki.piece.npc.SeaRules;
+import com.hexhaki.piece.npc.SeaTalk;
+import com.hexhaki.piece.town.Town;
+import com.hexhaki.piece.world.IslandSide;
+import com.hexhaki.piece.world.Islands;
+import com.hexhaki.piece.world.VillageGround;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Random;
+import java.util.UUID;
+
+/** The towns' people: a town is founded, filled and refilled, never past what it is owed; who patrols where; who passes through. */
+public final class TownTests {
+    private static final Path SRC = Path.of("src/main/java/com/hexhaki/piece");
+
+    public static void main(String[] args) throws Exception {
+        founding();
+        years();
+        strolls();
+        written();
+        patrols();
+        islands();
+        wiring();
+        Check.done("TownTests");
+    }
+
+    private static Map<SeaTalk.Trade, Integer> count(Town t) {
+        Map<SeaTalk.Trade, Integer> out = new HashMap<>();
+        for (Town.Home h : t.homes()) {
+            if (h.lost() < 0) {
+                out.merge(h.trade(), 1, Integer::sum);
+            }
+        }
+        return out;
+    }
+
+    static void founding() {
+        Town t = new Town();
+        for (int i = 0; i < Town.LEAST - 1; i++) {
+            t.settle(new UUID(1, i), i, i, 64, 0, 100);
+            Check.that(!t.founded() && t.owed(1_000_000) == null, "a few people are no town");
+        }
+        t.settle(new UUID(1, 50), 6, 9, 64, 0, 100);
+        Check.that(t.founded(), "enough are");
+        Check.that(t.owed(101).trade() == SeaTalk.Trade.MAYOR, "a mayor comes first");
+        t.settle(new UUID(2, 1), CivilianRules.lookOf(SeaTalk.Trade.MAYOR), 0, 64, 0, 101);
+        Check.that(t.owed(102).trade() == SeaTalk.Trade.NOBLE, "then a noble");
+        t.settle(new UUID(2, 2), CivilianRules.lookOf(SeaTalk.Trade.NOBLE), 0, 64, 0, 102);
+        Check.that(t.owed(103) == null, "the rest wait until the town's own have all been met");
+        Check.that(t.owed(102 + 1200) != null, "and no longer");
+        Town.Home again = t.settle(new UUID(2, 2), 17, 40, 70, 40, 5000);
+        Check.that(again.x() == 0 && t.homes().size() == Town.LEAST + 2, "one who lives here keeps the home they had");
+    }
+
+    /** Years of deaths and departures: the posts are always filled again, and a town never grows past what it had and is owed. */
+    static void years() {
+        Random r = new Random(8);
+        Town t = new Town();
+        int built = 30;
+        for (int i = 0; i < built; i++) {
+            t.settle(new UUID(3, i), r.nextInt(CivilianRules.ORDINARY), i, 64, 0, 0);
+        }
+        int most = 0;
+        int id = 0;
+        for (long now = 0; now < 24_000L * 60; now += 200) {
+            Town.Owed owed = t.owed(now);
+            if (owed != null) {
+                int look = CivilianRules.lookOf(owed.trade(), r.nextInt(16));
+                UUID who = new UUID(4, id++);
+                if (owed.open() != null) {
+                    Check.that(owed.trade() == owed.open().trade() && now - owed.open().lost() >= Town.OPEN, "one of the trade, after a day");
+                    t.take(owed.open(), who, look);
+                } else {
+                    t.settle(who, look, 1, 64, 1, now);
+                }
+            }
+            if (r.nextInt(60) == 0) {
+                var homes = t.homes();
+                t.lose(homes.get(r.nextInt(homes.size())).who(), now);
+            }
+            most = Math.max(most, t.homes().size());
+        }
+        Check.that(most <= built + 12, "never more than its own and its posts: " + most);
+        for (long now = 24_000L * 60; now < 24_000L * 70; now += 200) {
+            Town.Owed owed = t.owed(now);
+            if (owed != null) {
+                UUID who = new UUID(5, id++);
+                int look = CivilianRules.lookOf(owed.trade(), id);
+                if (owed.open() != null) {
+                    t.take(owed.open(), who, look);
+                } else {
+                    t.settle(who, look, 1, 64, 1, now);
+                }
+            }
+        }
+        Map<SeaTalk.Trade, Integer> now = count(t);
+        Check.that(t.people() == t.homes().size() && t.people() == most, "left in peace, everyone is back: " + t.people() + " of " + most);
+        Check.that(now.get(SeaTalk.Trade.MAYOR) == 1 && now.get(SeaTalk.Trade.NOBLE) == 1, "one mayor, one noble, ever: " + now);
+        for (SeaTalk.Trade trade : SeaTalk.Trade.values()) {
+            Check.that(trade == SeaTalk.Trade.SAILOR || now.getOrDefault(trade, 0) >= 1, "someone of every trade: " + trade);
+        }
+        Check.that(!t.lose(new UUID(9, 9), 3), "a stranger's death is no loss to it");
+    }
+
+    static void strolls() {
+        Random r = new Random(4);
+        for (boolean night : new boolean[] {false, true}) {
+            double range = Town.about(SeaTalk.Trade.FARMER, night);
+            double x = 0;
+            double z = 0;
+            for (int k = 0; k < 20_000; k++) {
+                double[] to = Town.stroll(x, z, range, r.nextDouble(), r.nextDouble());
+                x = to[0];
+                z = to[1];
+                Check.that(Math.hypot(x, z) <= range + 1.0E-9, "never farther from home than they go about");
+            }
+        }
+        double x = 60;
+        double z = -45;
+        int legs = 0;
+        while (Math.hypot(x, z) > 24 && legs++ < 20) {
+            double[] to = Town.stroll(x, z, 24, r.nextDouble(), r.nextDouble());
+            Check.that(Math.hypot(to[0], to[1]) < Math.hypot(x, z) && Math.hypot(to[0] - x, to[1] - z) <= 75, "one far off turns for home");
+            x = to[0];
+            z = to[1];
+        }
+        Check.that(legs < 20, "and gets there");
+        Check.that(Town.about(SeaTalk.Trade.MAYOR, false) < Town.about(SeaTalk.Trade.FARMER, false), "a mayor stays by the square");
+    }
+
+    static void written() {
+        Town t = new Town();
+        for (int i = 0; i < 9; i++) {
+            t.settle(new UUID(7, i), i, -i * 100, 60 + i, i * 31, 400 + i);
+        }
+        t.lose(new UUID(7, 3), 999);
+        Town back = Town.read(t.text());
+        Check.that(back != null && back.text().equals(t.text()) && back.homes().equals(t.homes()) && back.founded(), "read back as it was");
+        for (String bad : new String[] {"", "1", "x,y", "1,2;who"}) {
+            Check.that(Town.read(bad) == null, "nonsense is refused: " + bad);
+        }
+    }
+
+    static void patrols() {
+        int[] marines = new int[3];
+        for (int k = 0; k < 1000; k++) {
+            for (int side : new int[] {IslandSide.FREE, IslandSide.MARINE, IslandSide.PIRATE}) {
+                marines[side] += SeaRules.patrolSide(side, Faction.PIRATE, k / 1000.0) == Faction.MARINE ? 1 : 0;
+            }
+        }
+        Check.that(marines[IslandSide.MARINE] > 800 && marines[IslandSide.PIRATE] < 200, "an island's holders patrol it");
+        Check.that(marines[IslandSide.FREE] > 700, "free land: a pirate meets the Marines first");
+        Check.that(SeaRules.patrolSide(IslandSide.FREE, Faction.MARINE, 0.1) == Faction.PIRATE, "and a Marine pirates");
+        Check.that(SeaRules.patrolChance(IslandSide.FREE) < SeaRules.patrolChance(IslandSide.MARINE), "fewer on free land");
+    }
+
+    /** The number of an island is the same all over it. */
+    static void islands() {
+        long seed = 20261222L;
+        int seen = 0;
+        for (int i = -6; i <= 6; i++) {
+            for (int j = -6; j <= 6; j++) {
+                double[] is = com.hexhaki.piece.world.IslandField.held(i, j, seed);
+                if (is == null) {
+                    continue;
+                }
+                long id = Islands.id(is[0], is[1], seed);
+                Check.that(id == Islands.of(i, j), "an island is its cell's: " + i + "," + j);
+                for (int k = 0; k < 16; k++) {
+                    double a = Math.PI * k / 8;
+                    double x = is[0] + Math.cos(a) * is[2] * 0.7;
+                    double z = is[1] + Math.sin(a) * is[2] * 0.7;
+                    double[] on = VillageGround.island(x, z, seed);
+                    if (on != null && on[6] == i && on[7] == j) {
+                        Check.that(Islands.id(x, z, seed) == id, "one number all over the island");
+                        seen++;
+                    }
+                }
+            }
+        }
+        Check.that(seen > 200, "islands looked at: " + seen);
+    }
+
+    static void wiring() throws Exception {
+        String towns = Files.readString(SRC.resolve("server/Towns.java"));
+        Check.that(towns.contains("Arrivals.unseen(level, x, z, UNSEEN)") && towns.contains("Math.abs(y - h.y()) <= 1"),
+            "no one appears before anyone's eyes, or on a roof");
+        Check.that(towns.contains("ShipFamily.homeOf(c).isEmpty()") && towns.contains("WorldEvents.TAG"), "a partner aboard is no resident");
+        String c = Files.readString(SRC.resolve("npc/Civilian.java"));
+        Check.that(c.contains("Towns.beat(this, level, now)") && c.contains("Town.stroll("), "townsfolk keep near home");
+        Check.that(CivilianRules.CROWD <= 4 && CivilianRules.CHANCE < 0.4F, "few pass through");
+        for (int look = 14; look < CivilianRules.LOOKS.length; look++) {
+            for (String end : new String[] {"", "_closed"}) {
+                Check.that(Files.exists(Path.of("src/main/resources/assets/hexhaki/textures/piece/npc/civilian_" + look + end + ".png")), "painted: " + look);
+            }
+        }
+    }
+}

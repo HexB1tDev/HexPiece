@@ -70,9 +70,12 @@ HEADS = {
     "civilian": ["human_17", ("human_02", 60), "human_24", ("human_13", 200), ("human_19", 160), ("human_15", 250), ("human_22", 100),
                  ("human_10", 300), ("human_05", 40), ("human_16", 30), ("human_25", 280), ("human_12", 190),
                  # 5.4.7: the cooks, a man and a woman
-                 "human_23", ("human_14", 330)],
+                 "human_23", ("human_14", 330),
+                 # a town's nobles and mayors, a man and a woman each
+                 ("human_18", 20), ("human_04", 0), ("human_08", 30), ("human_10", 0)],
 }
-CIV_LOOKS = [(0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1), (3, 0), (4, 1), (5, 0), (5, 1), (6, 0), (7, 1), (8, 0), (8, 1)]
+CIV_LOOKS = [(0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1), (3, 0), (4, 1), (5, 0), (5, 1), (6, 0), (7, 1), (8, 0), (8, 1),
+             (9, 0), (9, 1), (10, 0), (10, 1)]
 
 
 def rgb(hexcode):
@@ -119,6 +122,13 @@ class Skin:
             for x in range(x0 * K, x1 * K):
                 n = 1.0 + (self.rng.random() - 0.5) * 2 * noise
                 self.put(x, y, mul(c, k * n), a)
+
+    def rect(self, box, c):
+        """A plain patch ({box} in units, half ones too)."""
+        x0, y0, x1, y1 = (int(round(v * K)) for v in box)
+        for y in range(y0, max(y1, y0 + 1)):
+            for x in range(x0, max(x1, x0 + 1)):
+                self.put(x, y, c)
 
     def hline(self, rect, row, c, k=1.0, thick=1):
         """A line across {rect} at unit row {row} (a seam, a hem, a belt edge), {thick} pixels."""
@@ -648,8 +658,110 @@ def chef(s, tone, female):
     toque(s, rgb("f6f4ee"))
 
 
+def cravat(s, c, pin):
+    """A silk cravat at the throat, folded into the shirt, with a pin."""
+    x0, y0, x1, _ = BODY["front"]
+    s.rect((x0 + 2.75, y0, x0 + 5.25, y0 + 1.5), c)
+    s.rect((x0 + 3.25, y0 + 1.5, x0 + 4.75, y0 + 3.25), mul(c, 0.92))
+    s.vline(BODY["front"], 4, mul(c, 0.72), rows=(0.5, 3), thick=1)
+    s.dot(x0 + 3.75, y0 + 1.25, pin)
+
+
+def noble(s, tone, female):
+    """The rich of a town: his a plum velvet coat to the knee with a gold edge over a brocade waistcoat, white breeches and buckled shoes,
+    a top hat; hers a teal silk gown with a gold front panel, long gloves and a wide feathered hat."""
+    gold = rgb("e0b84e")
+    if female:
+        silk = rgb("1f6f78")
+        torso_shirt(s, silk, open_neck=2, tone=tone)
+        for row in (3, 5, 7):
+            s.dot(BODY["front"][0] + 3.75, BODY["front"][1] + row, gold)
+        vest(s, mul(silk, 1.12), gap=2, trim=gold)
+        for arm in (R_ARM, L_ARM):
+            sleeve(s, arm, silk, (0, 5), cuff=gold)
+            bare_arm(s, arm, tone, (5, 7))
+            sleeve(s, arm, rgb("f4f0e6"), (7, 12))
+        for leg in (R_LEG, L_LEG):
+            trousers(s, leg, mul(silk, 0.94), rgb("e0b84e"), 11)
+        apron(s, rgb("d9c48a"), rows=(8, 12), legs=10)
+        belt(s, gold, rgb("fff0c0"))
+        tricorn(s, rgb("17525a"), gold, feather=rgb("f4f0e6"))
+    else:
+        torso_shirt(s, rgb("f6f2ea"))
+        vest(s, rgb("c8a24a"), gap=1, trim=rgb("8a6a24"))
+        cravat(s, rgb("f6f2ea"), rgb("d8404a"))
+        for arm in (R_ARM, L_ARM):
+            sleeve(s, arm, rgb("f6f2ea"), (0, 11))
+            bare_arm(s, arm, tone, (11, 12))
+        coat(s, rgb("4a1f56"), gold, tails=8, gold=gold, buttons=gold)
+        coat_sleeves(s, rgb("4a1f56"), gold)
+        for leg in (R_LEG, L_LEG):
+            trousers(s, leg, rgb("ece6d8"), rgb("17131a"), 10)
+        top_hat(s, rgb("201826"), rgb("7a3a8a"))
+
+
+def mayor(s, tone, female):
+    """The mayor: a sober black (his) or navy (hers) coat, a red sash of office from the shoulder to the hip, a gold chain with its
+    medal; his grey trousers and a bowler, her long grey skirt and her hair as it is."""
+    dark = rgb("22242c") if not female else rgb("22315a")
+    gold = rgb("e6bd4c")
+    torso_shirt(s, rgb("f4f1ea"), collar=rgb("f4f1ea"))
+    vest(s, rgb("5a5e68"), gap=1, trim=rgb("3a3d46"))
+    for arm in (R_ARM, L_ARM):
+        sleeve(s, arm, rgb("f4f1ea"), (0, 11))
+        bare_arm(s, arm, tone, (11, 12))
+    coat(s, dark, mul(dark, 1.35), tails=6 if not female else 9, buttons=gold)
+    coat_sleeves(s, dark, mul(dark, 1.35))
+    # the sash of office over the coat, front and back, and the chain with the town's medal
+    for face, way in (("front", 1), ("back", -1)):
+        x0, y0, x1, y1 = JACKET[face]
+        for step in range(int((y1 - y0) * K)):
+            across = step / ((y1 - y0) * K)
+            left = (x0 + across * 5.5) if way > 0 else (x1 - 2.5 - across * 5.5)
+            shade = 0.88 if step % 4 == 0 else 1.0
+            s.rect((left, y0 + step / K, left + 2.5, y0 + (step + 1) / K), mul(rgb("b8232e"), shade))
+            s.rect((left, y0 + step / K, left + 1.0 / K, y0 + (step + 1) / K), gold)
+            s.rect((left + 2.5 - 1.0 / K, y0 + step / K, left + 2.5, y0 + (step + 1) / K), gold)
+    x0, y0, _, _ = JACKET["front"]
+    for px, py in ((1.5, 0.5), (2, 1.5), (2.5, 2.5), (3, 3.5), (6, 0.5), (5.5, 1.5), (5, 2.5), (4.5, 3.5)):
+        s.dot(x0 + px, y0 + py, gold)
+    s.rect((x0 + 3.25, y0 + 4, x0 + 4.75, y0 + 5.5), gold)
+    s.dot(x0 + 3.75, y0 + 4.5, rgb("fff3c4"))
+    for leg in (R_LEG, L_LEG):
+        trousers(s, leg, rgb("60646e") if not female else rgb("4a4e5a"), rgb("15151a"), 10)
+    if not female:
+        bowler(s, rgb("1c1d24"), rgb("b8232e"))
+
+
+def bowler(s, c, band):
+    """A round low hat: its crown over the head's top, a band, a narrow brim round it."""
+    s.cloth(HAT["top"], c, top=1.5, bottom=1.1)
+    for side in SIDES:
+        s.clear((HAT[side][0], HAT[side][1], HAT[side][2], HAT[side][1] + 3))
+        s.cloth(HAT[side], c, rows=(0, 3), top=1.35, bottom=0.9)
+        s.hline(HAT[side], 1.5, band, thick=K // 2)
+        s.hline(HAT[side], 2.5, mul(c, 1.7), thick=1)
+
+
+def top_hat(s, c, band):
+    """A silk hat: a tall crown with a band at its foot and a brim, shining down its front."""
+    s.cloth(HAT["top"], c, top=1.6, bottom=1.2)
+    for side in SIDES:
+        s.clear((HAT[side][0], HAT[side][1], HAT[side][2], HAT[side][1] + 4))
+        s.cloth(HAT[side], c, rows=(0, 3.5), top=1.4, bottom=0.95)
+        s.hline(HAT[side], 2, band, thick=K // 2 + 1)
+        s.hline(HAT[side], 3, mul(c, 1.9), thick=1)
+    x0, y0, _, _ = HAT["front"]
+    for row in range(int(1.5 * K)):
+        s.put(int((x0 + 2) * K), y0 * K + row, mul(c, 2.8))
+        s.put(int((x0 + 2) * K) + 1, y0 * K + row, mul(c, 2.0))
+
+
 def civilian(s, look, tone):
     trade, female = CIV_LOOKS[look]
+    if trade in (9, 10):
+        (noble if trade == 9 else mayor)(s, tone, female)
+        return
     if look == 0:
         # a fisher: a yellow oilskin vest over a blue shirt, rolled sleeves, rolled grey trousers, rubber boots, a straw hat
         torso_shirt(s, rgb("4a6a9a"))

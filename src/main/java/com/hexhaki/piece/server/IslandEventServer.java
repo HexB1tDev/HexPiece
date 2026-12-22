@@ -191,10 +191,10 @@ public final class IslandEventServer {
         return body.getPersistentData().m_128471_("HexPieceStays");
     }
 
-    /** A townsperson a village cannot do without (its shipwright, innkeeper, cook, doctor): never one an event falls on. */
+    /** A townsperson a village cannot do without (its mayor, shipwright, innkeeper, cook, doctor): never one an event falls on. */
     static boolean service(Civilian civilian) {
         com.hexhaki.piece.npc.SeaTalk.Trade trade = civilian.trade();
-        return trade == com.hexhaki.piece.npc.SeaTalk.Trade.SHIPWRIGHT || trade == com.hexhaki.piece.npc.SeaTalk.Trade.INNKEEPER
+        return trade == com.hexhaki.piece.npc.SeaTalk.Trade.MAYOR || trade == com.hexhaki.piece.npc.SeaTalk.Trade.SHIPWRIGHT || trade == com.hexhaki.piece.npc.SeaTalk.Trade.INNKEEPER
             || trade == com.hexhaki.piece.npc.SeaTalk.Trade.COOK || trade == com.hexhaki.piece.npc.SeaTalk.Trade.DOCTOR;
     }
 

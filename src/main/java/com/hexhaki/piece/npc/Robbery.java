@@ -150,6 +150,14 @@ public final class Robbery {
                 add(out, HexRules.ITEM, 10, 30, roll);
                 seafood(out, 1, 2, 4, roll);
             }
+            case NOBLE -> {
+                add(out, HexRules.ITEM, 150, 300, roll);
+                add(out, "minecraft:gold_ingot", 1, 3, roll);
+            }
+            case MAYOR -> {
+                add(out, HexRules.ITEM, 60, 120, roll);
+                add(out, "minecraft:gold_nugget", 4, 9, roll);
+            }
         }
         if (shaking) {
             List<Take> more = new ArrayList<>();

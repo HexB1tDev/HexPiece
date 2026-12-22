@@ -26,10 +26,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 4.1.9: townsfolk turn up around players in the overworld by day (npc/CivilianRules: how often, how many at most), one to three
- * together, placed as the patrols are (SeaSpawner): on solid ground at the surface, out of any fluid, with room to stand. 6.0.7: never
- * where a player sees them come: on a spot no player sees, CivilianRules.NEAR to FAR out (server/Arrivals), and only round a player at
- * the game (server/Activity).
+ * Travellers in the overworld by day (npc/CivilianRules: how often, how many at most): one or two, on their way across the island, where
+ * no town's own people (server/Towns) are about already. They are set down on solid ground at the surface, out of any fluid, with room
+ * to stand, on a spot no player sees (server/Arrivals), only round a player at the game (server/Activity), and walk on past them.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class CivilianSpawner {
@@ -62,12 +61,21 @@ public final class CivilianSpawner {
         if (spot == null) {
             return;
         }
-        int count = 1 + random.m_188503_(3);
+        double tx = player.m_20185_() - spot[0];
+        double tz = player.m_20189_() - spot[1];
+        double l = Math.max(1.0, Math.sqrt(tx * tx + tz * tz));
+        double side = (random.m_188500_() - 0.5) * 2.0 * CivilianRules.WIDE;
+        double wx = player.m_20185_() + tx / l * CivilianRules.PAST - tz / l * side;
+        double wz = player.m_20189_() + tz / l * CivilianRules.PAST + tx / l * side;
+        int count = 1 + random.m_188503_(2);
         for (int i = 0; i < count; i++) {
             double x = spot[0] + (random.m_188500_() - 0.5) * 6.0;
             double z = spot[1] + (random.m_188500_() - 0.5) * 6.0;
             if (Arrivals.unseen(level, x, z, CivilianRules.NEAR)) {
-                place(level, x, z, random.m_188503_(CivilianRules.LOOKS.length), false);
+                Civilian made = place(level, x, z, random.m_188503_(CivilianRules.ORDINARY), false);
+                if (made != null) {
+                    made.travel(wx + (random.m_188500_() - 0.5) * 4.0, wz + (random.m_188500_() - 0.5) * 4.0, now + CivilianRules.WALK);
+                }
             }
         }
     }
@@ -76,7 +84,11 @@ public final class CivilianSpawner {
     public static Civilian place(ServerLevel level, double x, double z, int look, boolean stays) {
         int bx = (int) Math.floor(x);
         int bz = (int) Math.floor(z);
-        int y = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
+        return stand(level, bx, level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz), bz, look, stays);
+    }
+
+    /** As {@link #place}, standing in the block (bx, y, bz). */
+    static Civilian stand(ServerLevel level, int bx, int y, int bz, int look, boolean stays) {
         BlockState ground = level.m_8055_(BlockPos.m_274561_(bx + 0.5, y - 1, bz + 0.5));
         if (ground.m_60795_() || !ground.m_60819_().m_76178_()) {
             return null;

@@ -43,7 +43,7 @@ public final class HexRules {
     /** What a sunk ship's chests hold in all, least and most, by her tier: a starter, a medium hull, a flagship. */
     static final int[][] CARGO = {{50, 100}, {160, 300}, {500, 900}};
     /** What lies beside the fruit in a buried chest, by its map's rank (common to mythical). */
-    static final int[][] BURIED = {{100, 180}, {200, 340}, {400, 650}, {800, 1200}, {1600, 2400}};
+    public static final int[][] BURIED = {{100, 180}, {200, 340}, {400, 650}, {800, 1200}, {1600, 2400}};
     /** What a legend's chest holds. */
     public static final int LEGEND = 5000;
 

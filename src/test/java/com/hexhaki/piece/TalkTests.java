@@ -112,7 +112,7 @@ public final class TalkTests {
                 int m = 0;
                 for (com.hexhaki.piece.npc.Robbery.Take t : loot) {
                     boolean purse = t.item().equals(com.hexhaki.piece.hexes.HexRules.ITEM);
-                    Check.that(t.count() > 0 && t.count() <= (purse ? 130 : 64), trade + ": " + t);
+                    Check.that(t.count() > 0 && t.count() <= (purse ? trade == SeaTalk.Trade.NOBLE ? 300 : 130 : 64), trade + ": " + t);
                     Check.that(purse || t.item().startsWith("minecraft:") || foods.contains(t.item()), trade + ": a real thing: " + t.item());
                     n += t.count();
                 }

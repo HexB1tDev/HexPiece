@@ -720,7 +720,7 @@ public final class CookingTests {
             "every food registered as an item");
         Check.that(items.contains("SEAFOOD_TAB") && items.contains("\"HexPiece Sea Living\""), "the foods have their creative tab");
         Check.that(com.hexhaki.piece.npc.CivilianRules.lookOf(com.hexhaki.piece.npc.SeaTalk.Trade.COOK) == 12, "the cooks' looks follow the first twelve");
-        Check.that(com.hexhaki.piece.npc.CivilianRules.LOOKS.length == 14 && com.hexhaki.piece.npc.CivilianRules.trade(13)
+        Check.that(com.hexhaki.piece.npc.CivilianRules.ORDINARY == 14 && com.hexhaki.piece.npc.CivilianRules.trade(13)
             == com.hexhaki.piece.npc.SeaTalk.Trade.COOK, "a man and a woman cook");
         for (int look = 12; look <= 13; look++) {
             Check.that(Files.exists(Path.of("src/main/resources/assets/hexhaki/textures/piece/npc/civilian_" + look + ".png"))

@@ -15,6 +15,8 @@ import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.npc.SeaFighter;
 import com.hexhaki.piece.npc.SeaRules;
 import com.hexhaki.piece.style.FightingStyle;
+import com.hexhaki.piece.world.IslandSide;
+import com.hexhaki.piece.world.Islands;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -31,7 +33,8 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * 2.1.1: pirates and marines turn up in patrols around players in the overworld ({@link SeaRules}: how often, how many at most): two
- * or three grunts, sometimes led by an officer, now and then a captain's crew. A player under a flag meets the other side more often.
+ * or three grunts, sometimes led by an officer, now and then a captain's crew: Marines where the Marines hold the island, pirates where
+ * pirates haunt it (world/IslandSide), and fewer of either on free land, the side a player under a flag stands against first.
  * Placed as HexGhoul places its ghouls: on solid ground at the surface, out of any fluid, with room to stand.
  *
  * <p>6.0.7: rarer (SeaRules.PATROL_CHANCE), only round a player at the game (server/Activity), and never seen arriving: a patrol stands
@@ -54,15 +57,15 @@ public final class SeaSpawner {
             return;
         }
         RandomSource random = level.m_213780_();
-        if (random.m_188501_() > SeaRules.PATROL_CHANCE || !Activity.active(player)) {
+        int held = IslandSide.of(Islands.id(player.m_20185_(), player.m_20189_(), level.m_7328_()), level.m_7328_());
+        if (random.m_188501_() > SeaRules.patrolChance(held) || !Activity.active(player)) {
             return;
         }
         AABB around = player.m_20191_().m_82400_(SeaRules.CROWD_RANGE);
         if (level.m_6443_(SeaFighter.class, around, fighter -> fighter.m_6084_()).size() >= SeaRules.CROWD) {
             return;
         }
-        Faction own = ProfileServer.of(player).faction();
-        Faction side = own.choice() && random.m_188501_() < 0.6F ? own.enemy() : (random.m_188499_() ? Faction.PIRATE : Faction.MARINE);
+        Faction side = SeaRules.patrolSide(held, ProfileServer.of(player).faction(), random.m_188500_());
         double[] spot = Arrivals.hidden(level, player, SeaRules.PATROL_NEAR, SeaRules.PATROL_FAR, random);
         if (spot == null) {
             return;

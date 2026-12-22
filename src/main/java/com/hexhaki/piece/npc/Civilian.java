@@ -45,6 +45,12 @@ public class Civilian extends PathfinderMob {
     static final EntityDataAccessor<Integer> GESTURE_START = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
     static final String SAVED = "HexPieceCivilian";
 
+    /** Where it lives ({x, y, z}: server/Towns), or null for one passing through. */
+    private int[] home;
+    /** Passing through: the way it is on, and until when. */
+    private double wayX;
+    private double wayZ;
+    private long wayUntil = -1;
     /** When it looks for its way again. */
     private final PathPace pace = new PathPace();
     private boolean ready;
@@ -173,7 +179,7 @@ public class Civilian extends PathfinderMob {
 
     void restore() {
         CompoundTag data = this.getPersistentData();
-        this.setup(data.m_128441_(SAVED) ? data.m_128469_(SAVED).m_128451_("Look") : this.m_217043_().m_188503_(CivilianRules.LOOKS.length));
+        this.setup(data.m_128441_(SAVED) ? data.m_128469_(SAVED).m_128451_("Look") : this.m_217043_().m_188503_(CivilianRules.ORDINARY));
     }
 
     /** Whether it stands talking with a player at {@code now}. */
@@ -185,6 +191,22 @@ public class Civilian extends PathfinderMob {
     public void talking(LivingEntity with, long until) {
         this.talkWith = with;
         this.talkUntil = until;
+    }
+
+    /** Where it lives ({x, y, z}), or null. */
+    public int[] home() {
+        return this.home;
+    }
+
+    public void home(int[] at) {
+        this.home = at;
+    }
+
+    /** Passing through: on its way to (x, z) until {@code until}. */
+    public void travel(double x, double z, long until) {
+        this.wayX = x;
+        this.wayZ = z;
+        this.wayUntil = until;
     }
 
     /** 4.2.6: it stops running (the Love Kibble). */
@@ -283,6 +305,9 @@ public class Civilian extends PathfinderMob {
         if (PathPace.beat(now, this, 20)) {
             com.hexhaki.piece.server.FamilyServer.npcTick(this, level, now); // 4.2.0: carrying, at her time, she gives birth
         }
+        if (PathPace.beat(now, this, 100)) {
+            com.hexhaki.piece.server.Towns.beat(this, level, now);
+        }
         if (this.busy(level, now)) {
             return; // 5.4.9: its fists up to a robber, or running for a Marine
         }
@@ -322,8 +347,27 @@ public class Civilian extends PathfinderMob {
             return;
         }
         this.talkWith = null;
+        if (now < this.wayUntil && this.home == null) {
+            double dx = this.wayX - this.m_20185_();
+            double dz = this.wayZ - this.m_20189_();
+            double l = Math.sqrt(dx * dx + dz * dz);
+            if (l < 5.0) {
+                this.wayUntil = -1;
+            } else if (PathPace.beat(now, this, 20) && this.m_21573_().m_26571_()) {
+                double leg = Math.min(l, 16.0);
+                this.m_21573_().m_26519_(this.m_20185_() + dx / l * leg, this.m_20186_(), this.m_20189_() + dz / l * leg, 0.8);
+            }
+            return;
+        }
         if (now >= this.nextWander && this.m_21573_().m_26571_()) {
-            this.nextWander = now + 100 + this.m_217043_().m_188503_(160);
+            boolean night = !level.m_46461_();
+            this.nextWander = now + (night ? 260 : 100) + this.m_217043_().m_188503_(160);
+            if (this.home != null) {
+                double[] to = com.hexhaki.piece.town.Town.stroll(this.m_20185_() - this.home[0] - 0.5, this.m_20189_() - this.home[2] - 0.5,
+                    com.hexhaki.piece.town.Town.about(this.trade(), night), this.m_217043_().m_188500_(), this.m_217043_().m_188500_());
+                this.m_21573_().m_26519_(this.home[0] + 0.5 + to[0], this.m_20186_(), this.home[2] + 0.5 + to[1], 0.7);
+                return;
+            }
             double angle = this.m_217043_().m_188500_() * Math.PI * 2;
             double reach = 3 + this.m_217043_().m_188500_() * 6;
             this.m_21573_().m_26519_(this.m_20185_() + Math.cos(angle) * reach, this.m_20186_(), this.m_20189_() + Math.sin(angle) * reach, 0.7);

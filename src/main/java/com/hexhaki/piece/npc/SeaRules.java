@@ -29,6 +29,32 @@ public final class SeaRules {
     /** Patrols: one is tried for each player every PATROL_EVERY ticks with PATROL_CHANCE, never past CROWD fighters within CROWD_RANGE. */
     public static final int PATROL_EVERY = 600;
     public static final float PATROL_CHANCE = 0.12F;
+    /** The share of a held island's patrols that are its holders', and how much rarer patrols are where no one holds the land. */
+    static final double HOLDERS = 0.85;
+    static final float FREE_LAND = 0.5F;
+
+    /** The chance of a patrol on an island of {@code side} (world/IslandSide). */
+    public static float patrolChance(int side) {
+        return side == com.hexhaki.piece.world.IslandSide.FREE ? PATROL_CHANCE * FREE_LAND : PATROL_CHANCE;
+    }
+
+    /**
+     * Whose patrol a player of {@code own} meets on an island of {@code side}: the Marines' where the Marines hold it, pirates where they
+     * haunt it, on free land the other side's more often than not. {@code roll} 0 to 1.
+     */
+    public static Faction patrolSide(int side, Faction own, double roll) {
+        if (side == com.hexhaki.piece.world.IslandSide.MARINE) {
+            return roll < HOLDERS ? Faction.MARINE : Faction.PIRATE;
+        }
+        if (side == com.hexhaki.piece.world.IslandSide.PIRATE) {
+            return roll < HOLDERS ? Faction.PIRATE : Faction.MARINE;
+        }
+        if (own.choice()) {
+            return roll < 0.8 ? own.enemy() : own;
+        }
+        return roll < 0.5 ? Faction.PIRATE : Faction.MARINE;
+    }
+
     public static final int CROWD = 6;
     public static final double CROWD_RANGE = 64.0;
     /**

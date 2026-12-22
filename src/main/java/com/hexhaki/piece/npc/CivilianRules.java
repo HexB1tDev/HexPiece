@@ -18,14 +18,25 @@ public final class CivilianRules {
     /** Each look: {trade (SeaTalk.Trade ordinal), female (1) or not (0)}. */
     public static final int[][] LOOKS = {{0, 0}, {0, 1}, {1, 0}, {1, 1}, {2, 0}, {2, 1}, {3, 0}, {4, 1}, {5, 0}, {5, 1}, {6, 0}, {7, 1},
         // 5.4.7: the cooks, a man and a woman (looks past the first twelve: a townsperson's look is kept, so none already met changes)
-        {8, 0}, {8, 1}};
+        {8, 0}, {8, 1},
+        // a town's nobles and its mayor, a man and a woman each: only ever settled in a town (server/Towns), never passing through
+        {9, 0}, {9, 1}, {10, 0}, {10, 1}};
+    /** How many of the looks are ordinary townsfolk's: anyone's who turns up by chance. */
+    public static final int ORDINARY = 14;
     public static final double HEALTH = 20.0;
     public static final double SPEED = 0.28;
-    /** Townsfolk come by around players: one try per player every EVERY ticks with CHANCE, never past CROWD within CROWD_RANGE. */
-    public static final int EVERY = 500;
-    public static final float CHANCE = 0.45F;
-    public static final int CROWD = 8;
+    /**
+     * Travellers come by on an island by day (server/CivilianSpawner): one try for each player every EVERY ticks with CHANCE, one or two
+     * together, none where CROWD townsfolk are about already within CROWD_RANGE: a town has its own people. They walk on through, PAST
+     * beyond the player and up to WIDE to a side, for at most WALK ticks.
+     */
+    public static final int EVERY = 600;
+    public static final float CHANCE = 0.3F;
+    public static final int CROWD = 4;
     public static final double CROWD_RANGE = 64.0;
+    public static final double PAST = 40.0;
+    public static final double WIDE = 20.0;
+    public static final long WALK = 2400L;
     /** 6.0.7: they come this near to this far out, on a spot no player sees (server/Arrivals). */
     public static final double NEAR = 40.0;
     public static final double FAR = 80.0;
@@ -58,6 +69,21 @@ public final class CivilianRules {
     public static int lookOf(SeaTalk.Trade trade) {
         for (int i = 0; i < LOOKS.length; i++) {
             if (trade(i) == trade) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    /** One of the looks of {@code trade}, a man's or a woman's by {@code roll}. */
+    public static int lookOf(SeaTalk.Trade trade, int roll) {
+        int n = 0;
+        for (int i = 0; i < LOOKS.length; i++) {
+            n += trade(i) == trade ? 1 : 0;
+        }
+        int k = n == 0 ? 0 : Math.floorMod(roll, n);
+        for (int i = 0; i < LOOKS.length; i++) {
+            if (trade(i) == trade && k-- == 0) {
                 return i;
             }
         }

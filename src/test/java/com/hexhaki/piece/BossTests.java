@@ -842,6 +842,7 @@ public final class BossTests {
         Map.entry("server/BlockHomieServer.java", "the user's own homies"),
         Map.entry("server/BountyPosters.java", "its posters"),
         Map.entry("server/CivilianSpawner.java", "spawns villagers"),
+        Map.entry("server/Towns.java", "a townsperson who strayed, home again"),
         Map.entry("server/FamilyServer.java", "a child born"),
         Map.entry("server/ShipFamily.java", "those who live aboard the player's ship"),
         Map.entry("server/SeaShipsServer.java", "spawns a ship's crew"),
