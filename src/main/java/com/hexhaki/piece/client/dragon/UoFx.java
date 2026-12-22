@@ -131,6 +131,10 @@ public final class UoFx {
             com.hexhaki.piece.client.npc.KissFx.accept(m); // a kiss or a hug, for the two in it (1020 to 1022)
             return;
         }
+        if (m.kind() >= com.hexhaki.piece.haki.RageScene.FX && m.kind() <= com.hexhaki.piece.haki.RageScene.RAGING) {
+            com.hexhaki.piece.client.haki.RageFx.accept(m); // a death in the family, and the Rage it leaves (1030 to 1032)
+            return;
+        }
         if (m.kind() >= com.hexhaki.piece.gear.BoltClock.FELL && m.kind() <= com.hexhaki.piece.gear.BoltClock.GONE) {
             com.hexhaki.piece.client.gear.BoltFx.accept(m); // the storm's lightning in Gear 5's hands (1015 to 1018, inside the next range)
             return;

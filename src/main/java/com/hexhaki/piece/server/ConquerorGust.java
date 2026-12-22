@@ -208,11 +208,11 @@ public final class ConquerorGust {
         away = away.m_82556_() < 1.0E-6 ? new Vec3(player.m_20154_().f_82479_, 0.0, player.m_20154_().f_82481_) : away;
         away = away.m_82556_() < 1.0E-6 ? new Vec3(0.0, 0.0, 1.0) : away.m_82541_();
         int points = ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.CONQUEROR);
-        double speed = GustRules.push(mastery) * com.hexhaki.piece.progress.ProgressRules.conquerorPressure(points);
+        double speed = GustRules.push(mastery) * Rage.times(player) * com.hexhaki.piece.progress.ProgressRules.conquerorPressure(points);
         body.m_20256_(new Vec3(away.f_82479_ * speed, GustRules.LIFT, away.f_82481_ * speed));
         body.f_19864_ = true;
         ConquerorClash.spare(body, ConquerorClash.SPARE_AFTER);
-        int stun = (int) Math.round(GustRules.STUN * com.hexhaki.piece.progress.ProgressRules.conquerorStun(points));
+        int stun = (int) Math.round(GustRules.STUN * Rage.times(player) * com.hexhaki.piece.progress.ProgressRules.conquerorStun(points));
         PUSHED.add(new Pushed(level, body, level.m_46467_() + GustRules.STUN_AFTER, stun));
     }
 

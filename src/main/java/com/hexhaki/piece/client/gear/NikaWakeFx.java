@@ -351,7 +351,7 @@ public final class NikaWakeFx {
     private static final Map<Player, Bare> BARE = new IdentityHashMap<>();
 
     /** {@code things} taken out of their places, in order. */
-    private static List<ItemStack> take(List<ItemStack> places) {
+    public static List<ItemStack> take(List<ItemStack> places) {
         List<ItemStack> things = new ArrayList<>(places);
         for (int i = 0; i < places.size(); i++) {
             places.set(i, ItemStack.f_41583_);
@@ -359,7 +359,8 @@ public final class NikaWakeFx {
         return things;
     }
 
-    private static void put(List<ItemStack> places, List<ItemStack> things) {
+    /** Those {@code things} back where they came from. */
+    public static void put(List<ItemStack> places, List<ItemStack> things) {
         for (int i = 0; i < things.size() && i < places.size(); i++) {
             places.set(i, things.get(i));
         }

@@ -261,7 +261,7 @@ public final class ProgressServer {
     public static void apply(ServerPlayer player) {
         int[] s = spent(player);
         modifier(player, Attributes.f_22276_, HEALTH_ID, "HexPiece Vitality", ProgressRules.health(s[Attribute.VITALITY.ordinal()]));
-        modifier(player, Attributes.f_22278_, KNOCKBACK_ID, "HexPiece Endurance", ProgressRules.knockback(s[Attribute.ENDURANCE.ordinal()]));
+        modifier(player, Attributes.f_22278_, KNOCKBACK_ID, "HexPiece Endurance", Math.min(1.0, Rage.times(player) * ProgressRules.knockback(s[Attribute.ENDURANCE.ordinal()])));
         modifier(player, Attributes.f_22286_, LUCK_ID, "HexPiece Expertise", ProgressRules.luck(s[Attribute.EXPERTISE.ordinal()]));
         if (player.m_21223_() > player.m_21233_()) {
             player.m_21153_(player.m_21233_());
@@ -302,7 +302,7 @@ public final class ProgressServer {
             if (com.hexhaki.fruit.FruitData.active(by)) {
                 amount *= (float) ProgressRules.fruit(s[Attribute.FRUIT.ordinal()]);
             } else {
-                amount *= (float) ProgressRules.combat(s[Attribute.COMBAT.ordinal()]);
+                amount *= (float) (Rage.times(by) * ProgressRules.combat(s[Attribute.COMBAT.ordinal()])); // (Rage doubles it)
                 if (com.hexhaki.data.HakiData.flag(by, "armamentOn")) {
                     amount *= (float) ProgressRules.armament(s[Attribute.ARMAMENT.ordinal()]);
                 }
@@ -311,7 +311,7 @@ public final class ProgressServer {
         if (event.getEntity() instanceof ServerPlayer target) {
             int[] s = spent(target);
             amount /= (float) ProgressRules.toughness(s[Attribute.VITALITY.ordinal()]); // 5.7.0: Vitality past its health
-            amount *= (float) (1.0 - ProgressRules.reduction(s[Attribute.ENDURANCE.ordinal()]));
+            amount *= (float) ((1.0 - ProgressRules.reduction(s[Attribute.ENDURANCE.ordinal()])) / Rage.times(target));
             if (com.hexhaki.data.HakiData.flag(target, "armamentOn")) {
                 amount *= (float) (1.0 - ProgressRules.guard(s[Attribute.ARMAMENT.ordinal()]));
             }

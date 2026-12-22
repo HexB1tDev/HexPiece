@@ -66,8 +66,9 @@ public final class PieceNetwork {
      * 70 (6.9.4): the Lightning Sling. 71 (6.9.5): Gear 5's burst (one more effect of the awakening's).
      * 72 (6.9.6): a home aboard (two more answers in a talk: npc/SeaTalk.Choice). 73 (6.9.7): the kisses (six more answers, eight more
      * gestures, their scenes on S2CUoFx 1020 to 1022).
-     * 74 (6.9.8): four more gestures ahead of the kisses', the children's own; Gear 5 without a key. */
-    private static final String PROTOCOL = "74";
+     * 74 (6.9.8): four more gestures ahead of the kisses', the children's own; Gear 5 without a key.
+     * 75 (6.9.9): Rage and the scene it begins with (an effect of its own; S2CUoFx 1030 to 1032). */
+    private static final String PROTOCOL = "75";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

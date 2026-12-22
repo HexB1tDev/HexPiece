@@ -256,6 +256,7 @@ m_118506_ (Lacq;)Lfug;
 m_118513_ (Lacq;)V
 m_120186_ ()V
 m_120367_ (Lfxy;)V
+m_120386_ (Lacq;Lami;)V
 m_120399_ (Lfxy;)V
 m_120403_ (Lfxy;)Z
 m_121878_ ()J
@@ -1033,6 +1034,7 @@ m_7688_ (Lbfz;)Leei;
 m_7695_ (Leij;Lein;IIFFFF)V
 m_7702_ (Lgu;)Lczn;
 m_7731_ (Lgu;Ldcb;I)Z
+m_7755_ ()Lsw;
 m_77762_ ()V
 m_7784_ ()Z
 m_7785_ (DDDLamg;Lami;FFZ)V

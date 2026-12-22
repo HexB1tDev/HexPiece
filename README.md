@@ -279,6 +279,10 @@ Pin up to three quests (the pin on a quest's card) to see them on your screen wh
 moves, your blades and your Conqueror's Haki pass them by. They do have a lot to say about your Devil Fruit, though, and so does everyone
 else who sees it.
 
+**But the sea can still take them.** If your partner, your child or someone who lives aboard dies near you, everything goes silent, and what
+follows is a scene of its own. It leaves you in **Rage** for ten minutes: your Strength, your Endurance and your Conqueror's Haki are doubled,
+lightning leaps off your body, and milk does not cure it.
+
 **A home at sea.** With your ship close by, ask your partner, a child or a close friend to **come live aboard**. They move in for good:
 
 - They have a day of their own on your decks: they sit down, watch the sea from the rail, keep you company at the helm, and sleep in the

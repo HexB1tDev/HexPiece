@@ -78,6 +78,7 @@ public abstract class Entity {
     /** getPose (2.1.2) */ public net.minecraft.world.entity.Pose m_20089_() { throw new UnsupportedOperationException(); }
     /** isShiftKeyDown */ public boolean m_6144_() { throw new UnsupportedOperationException(); }
     /** isAlliedTo */ public boolean m_7307_(Entity other) { throw new UnsupportedOperationException(); }
+    /** getName (6.9.9) */ public net.minecraft.network.chat.Component m_7755_() { throw new UnsupportedOperationException(); }
     /** hasCustomName */ public boolean m_8077_() { throw new UnsupportedOperationException(); }
     /** isPushable (1.3.15) */ public boolean m_6094_() { throw new UnsupportedOperationException(); }
     /** setNoGravity (1.3.15) */ public void m_20242_(boolean noGravity) { throw new UnsupportedOperationException(); }

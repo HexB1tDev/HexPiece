@@ -175,6 +175,7 @@ public final class PieceCommands {
         hp.then(Commands.m_82127_("honor").requires(OPERATOR).then(anyone(Commands.m_82129_("millions", IntegerArgumentType.integer(0, 1_000_000)),
             context -> renown(context, Faction.MARINE, IntegerArgumentType.getInteger(context, "millions")))));
         hp.then(anyone(Commands.m_82127_("awaken").requires(OPERATOR), PieceCommands::awaken));
+        hp.then(anyone(Commands.m_82127_("rage").requires(OPERATOR), PieceCommands::rage));
         hp.then(anyone(Commands.m_82127_("slumber").requires(OPERATOR), PieceCommands::slumber));
         hp.then(anyone(Commands.m_82127_("max").requires(OPERATOR), PieceCommands::max));
         hp.then(Commands.m_82127_("wanted").requires(OPERATOR)
@@ -232,6 +233,7 @@ public final class PieceCommands {
         "§f/hp alignment [-100..100]§7: good or evil",
         "§f/hp fruit give <fruit>§7 (only one the world has free), §fremove§7, §flist§7, §ffree <fruit>",
         "§f/hp awaken§7: the Nika fruit's awakening now, as at its user's first death, §f/hp slumber§7: the fruit asleep again until the next one",
+        "§f/hp rage§7: the scene a death in the family begins, and the Rage it ends in (no one is harmed)",
         "§f/hp will§7 (the questions now), §f/hp will set good|strength|king|control|freedom|fury|ambition§7, §f/hp will reset",
         "§f/hp bounty <millions>§7 (pirates), §f/hp honor <millions>§7 (Marines), §f/hp max§7, §f/hp wanted <0-5>§7, §f/hp reset§7 (the start menu)",
         "§f/hp event [name|stop]§7, §f/hp kraken§7, §f/hp dragon§7, §f/hp shanks§7, §f/hp kibble [count]§7, §f/hp ship forget <player>"};
@@ -256,6 +258,16 @@ public final class PieceCommands {
             return 0;
         }
         NikaAwakening.begin(player);
+        return 1;
+    }
+
+    /** The scene of a death in the family played now, with the nearest of them if one is near, and the Rage it ends in (server/Rage). */
+    static int rage(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = who(context);
+        if (!Rage.show(player)) {
+            say(context, player, "Rage begins on foot, on dry land, in one's own body.");
+            return 0;
+        }
         return 1;
     }
 

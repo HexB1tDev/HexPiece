@@ -149,7 +149,8 @@ public final class SwordClient {
             return;
         }
         S2CSword seen = SEEN.get(id);
-        int anim = seen == null || com.hexhaki.piece.client.gear.NikaWakeFx.held(id) ? SwordAnims.NONE : seen.anim();
+        int anim = seen == null || com.hexhaki.piece.client.gear.NikaWakeFx.held(id)
+            || com.hexhaki.piece.client.haki.RageFx.held(id) ? SwordAnims.NONE : seen.anim();
         int start = seen == null ? 0 : seen.start();
         Playing playing = PLAYING.get(id);
         // 5.3.7 (the owner: "whenever you're holding it, or any other weapon, when you're like on top of Zeus ... the animation has

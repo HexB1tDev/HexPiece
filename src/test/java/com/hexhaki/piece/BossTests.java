@@ -768,7 +768,7 @@ public final class BossTests {
         String effects = Files.readString(Path.of(SRC + "PieceEffects.java"));
         Matcher m = Pattern.compile("EFFECTS\\.register\\(\"(\\w+)\"").matcher(effects);
         while (m.find()) {
-            Check.that(Set.of("transformed", "gloom", "broken_bones").contains(m.group(1)), "the mod's effect " + m.group(1) + " sorted");
+            Check.that(Set.of("transformed", "gloom", "broken_bones", "rage").contains(m.group(1)), "the mod's effect " + m.group(1) + " sorted");
         }
     }
 
@@ -855,6 +855,7 @@ public final class BossTests {
         Map.entry("server/NoroMoves.java", "its own shots (bodies through NoroSlow.slow)"),
         Map.entry("server/HieMoves.java", "freezes through HieFreeze.freeze"),
         Map.entry("server/NikaAwakening.java", "whoever felled its user only loses its aim at a body nothing can harm"),
+        Map.entry("server/Rage.java", "whoever aims at its user only loses that aim at a body nothing can harm"),
         Map.entry("treasure/BuriedChest.java", "its chest"));
 
     static void guardCallSites() throws Exception {

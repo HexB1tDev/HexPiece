@@ -83,6 +83,9 @@ public final class Powers {
         if (NikaAwakening.on(player)) {
             return NikaAwakening.quiet(player);
         }
+        if (Rage.grieving(player)) {
+            return true;
+        }
         return off(player);
     }
 

@@ -34,6 +34,9 @@ public final class PieceEffects {
     /** 3.4.5: Broken Bones, the Gura ultimate's (server/BrokenBones: slowed, the legs giving way at random). */
     public static final RegistryObject<MobEffect> BROKEN_BONES = EFFECTS.register("broken_bones", com.hexhaki.piece.server.BrokenBones::new);
 
+    /** 6.9.9: Rage, what the death of one of a player's family leaves in them (server/Rage). */
+    public static final RegistryObject<MobEffect> RAGE = EFFECTS.register("rage", com.hexhaki.piece.server.Rage::new);
+
     private PieceEffects() {
     }
 

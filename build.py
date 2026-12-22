@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.9.8"
+VERSION = "6.9.9"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -255,6 +255,8 @@ NEW_PREFIXES = (
     "assets/hexhaki/talk/",
     "assets/hexhaki/textures/mob_effect/transformed.png",
     "assets/hexhaki/textures/mob_effect/gloom.png",
+    # 6.9.9: Rage's icon (tools/rage_icon.py)
+    "assets/hexhaki/textures/mob_effect/rage.png",
     # 3.4.5: Broken Bones' icon (tools/bones_icon.py) and the owner's bone-fracture GIF laid out for the X-ray (tools/bones_texture.py)
     "assets/hexhaki/textures/mob_effect/broken_bones.png",
     "assets/hexhaki/textures/gui/broken_bones.png",

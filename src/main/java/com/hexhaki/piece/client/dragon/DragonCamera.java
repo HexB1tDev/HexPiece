@@ -54,6 +54,11 @@ public final class DragonCamera {
             if (kiss != null) {
                 return kiss;
             }
+            // a death in the family (client/haki/RageFx)
+            Vec3 grief = com.hexhaki.piece.client.haki.RageFx.camera(entity, partial);
+            if (grief != null) {
+                return grief;
+            }
             // the Nika fruit's awakening: the fallen body's own eyes, then the view from outside (client/gear/NikaWakeFx)
             Vec3 waking = com.hexhaki.piece.client.gear.NikaWakeFx.camera(entity, partial);
             if (waking != null) {
@@ -203,7 +208,8 @@ public final class DragonCamera {
         }
         if (com.hexhaki.piece.client.phoenix.PhoenixFx.filming(self, partial) || com.hexhaki.piece.client.lucci.AwakenedFx.filming(self)
             || com.hexhaki.piece.client.allo.AlloFx.filming(self) || com.hexhaki.piece.client.bajrang.BajrangFx.filming()
-            || com.hexhaki.piece.client.gear.NikaWakeFx.filming() || com.hexhaki.piece.client.gear.BoltFx.filming()) {
+            || com.hexhaki.piece.client.haki.RageFx.holds() || com.hexhaki.piece.client.gear.NikaWakeFx.filming()
+            || com.hexhaki.piece.client.gear.BoltFx.filming()) {
             return;
         }
         boolean dragon = !DragonClient.ENTRIES.isEmpty() && DragonClient.entry(self) != null;

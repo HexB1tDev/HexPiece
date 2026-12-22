@@ -387,6 +387,17 @@ public final class NikaAwakening {
 
     /** Nothing moves the body: it only falls to the ground under it, and goes with the deck it lies on. */
     static void hold(ServerPlayer player, Run run) {
+        if (still(player, run.x, run.z, run.yaw)) {
+            run.x = player.m_20185_();
+            run.z = player.m_20189_();
+        }
+    }
+
+    /**
+     * {@code player}'s body kept at ({@code x}, {@code z}), turned to {@code yaw}, for a scene: nothing moves it but its fall to the ground.
+     * True: a deck carries it, and its place is where it stands now.
+     */
+    static boolean still(ServerPlayer player, double x, double z, float yaw) {
         Vec3 motion = player.m_20184_();
         if (motion.f_82479_ != 0.0 || motion.f_82481_ != 0.0) {
             player.m_20334_(0.0, motion.f_82480_, 0.0);
@@ -404,11 +415,12 @@ public final class NikaAwakening {
             player.m_6915_();
         }
         if (com.hexhaki.piece.fleet.Decks.onShip(player)) {
-            run.x = player.m_20185_();
-            run.z = player.m_20189_();
-        } else if (Math.hypot(player.m_20185_() - run.x, player.m_20189_() - run.z) > DRIFT) {
-            player.f_8906_.m_9774_(run.x, player.m_20186_(), run.z, run.yaw, 0.0F);
+            return true;
         }
+        if (Math.hypot(player.m_20185_() - x, player.m_20189_() - z) > DRIFT) {
+            player.f_8906_.m_9774_(x, player.m_20186_(), z, yaw, 0.0F);
+        }
+        return false;
     }
 
     static void sound(ServerPlayer player, String name, float volume, float pitch) {
@@ -420,8 +432,13 @@ public final class NikaAwakening {
 
     // -------------------------------------------------------------------------------------------------- nothing reaches it
 
+    /** Whether a scene holds {@code body}: its awakening, or the grief that ends in Rage (server/Rage). */
+    static boolean held(Entity body) {
+        return on(body) || Rage.grieving(body);
+    }
+
     static boolean untouched(Entity body) {
-        if (on(body)) {
+        if (held(body)) {
             return true;
         }
         Long until = SAFE.isEmpty() || body == null ? null : SAFE.get(body.m_20148_());
@@ -439,28 +456,28 @@ public final class NikaAwakening {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void attacked(LivingAttackEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && untouched(player) && !fallen(player)
-            || on(event.getSource().m_7639_())) {
+            || held(event.getSource().m_7639_())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void pushed(LivingKnockBackEvent event) {
-        if (on(event.getEntity())) {
+        if (held(event.getEntity())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void hunted(LivingChangeTargetEvent event) {
-        if (event.getNewTarget() != null && on(event.getNewTarget())) {
+        if (event.getNewTarget() != null && held(event.getNewTarget())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void mounted(EntityMountEvent event) {
-        if (event.isMounting() && (on(event.getEntityMounting()) || on(event.getEntityBeingMounted()))) {
+        if (event.isMounting() && (held(event.getEntityMounting()) || held(event.getEntityBeingMounted()))) {
             event.setCanceled(true);
         }
     }
@@ -488,35 +505,35 @@ public final class NikaAwakening {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void dug(BlockEvent.BreakEvent event) {
-        if (!RUNS.isEmpty() && (on(event.getPlayer()) || beside(event.getLevel(), event.getPos()))) {
+        if (held(event.getPlayer()) || beside(event.getLevel(), event.getPos())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void touches(PlayerInteractEvent.RightClickBlock event) {
-        if (!RUNS.isEmpty() && (on(event.getEntity()) || beside(event.getLevel(), event.getPos()))) {
+        if (held(event.getEntity()) || beside(event.getLevel(), event.getPos())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void uses(PlayerInteractEvent.RightClickItem event) {
-        if (on(event.getEntity())) {
+        if (held(event.getEntity())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void meets(PlayerInteractEvent.EntityInteract event) {
-        if (on(event.getEntity()) || on(event.getTarget())) {
+        if (held(event.getEntity()) || held(event.getTarget())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void strikes(AttackEntityEvent event) {
-        if (on(event.getEntity()) || on(event.getTarget())) {
+        if (held(event.getEntity()) || held(event.getTarget())) {
             event.setCanceled(true);
         }
     }
@@ -524,7 +541,7 @@ public final class NikaAwakening {
     /** Nothing is thrown out of the pack: it is back in it at once. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void tossed(ItemTossEvent event) {
-        if (!(event.getPlayer() instanceof ServerPlayer player) || !on(player) || event.isCanceled()) {
+        if (!(event.getPlayer() instanceof ServerPlayer player) || !held(player) || event.isCanceled()) {
             return;
         }
         ItemStack stack = event.getEntity().m_32055_().m_41777_();

@@ -238,7 +238,7 @@ public final class PvpDamage {
         // 2. offensive progression, 3. Haki (struck or shot by the player itself), 4. the scale
         int[] spent = ProgressServer.spent(attacker);
         double offense = switch (k) {
-            case STYLE -> PvpRules.offense(c, spent[Attribute.COMBAT.ordinal()], ProgressConfig.get().cap(Attribute.COMBAT));
+            case STYLE -> Rage.times(attacker) * PvpRules.offense(c, spent[Attribute.COMBAT.ordinal()], ProgressConfig.get().cap(Attribute.COMBAT));
             case FRUIT, SUMMON -> PvpRules.offense(c, spent[Attribute.FRUIT.ordinal()], ProgressConfig.get().cap(Attribute.FRUIT));
             default -> 1.0;
         };
@@ -303,7 +303,7 @@ public final class PvpDamage {
         double raw = raw(s[Attribute.VITALITY.ordinal()], s[Attribute.ENDURANCE.ordinal()], coated ? s[Attribute.ARMAMENT.ordinal()] : 0);
         double top = raw(ProgressConfig.get().cap(Attribute.VITALITY), ProgressConfig.get().cap(Attribute.ENDURANCE),
             ProgressConfig.get().cap(Attribute.ARMAMENT));
-        return (float) PvpRules.defend(amount, PvpRules.defense(c, raw, top), PvpRules.health(c, target.m_21233_()));
+        return (float) (PvpRules.defend(amount, PvpRules.defense(c, raw, top), PvpRules.health(c, target.m_21233_())) / Rage.times(target));
     }
 
     /** What Vitality's toughness, Endurance and Armament's guard divide a hit by in PvE (ProgressServer.hurt), together. */

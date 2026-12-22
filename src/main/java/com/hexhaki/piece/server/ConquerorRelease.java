@@ -113,7 +113,7 @@ public final class ConquerorRelease {
             long heldAtFull = since == null ? 0L : Math.max(0L, this.tick - since);
             int stun = tap ? ConquerorStun.TAP : ConquerorStun.held(this.alignment, power, heldAtFull);
             // the owner's Progression list: Conqueror's points lengthen its stun (progress/ProgressRules.conquerorStun)
-            this.stun = (int) Math.round(stun * com.hexhaki.piece.progress.ProgressRules.conquerorStun(
+            this.stun = (int) Math.round(stun * Rage.times(player) * com.hexhaki.piece.progress.ProgressRules.conquerorStun(
                 ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.CONQUEROR)));
         }
     }
@@ -123,7 +123,7 @@ public final class ConquerorRelease {
 
     /** The owner's Progression list: how many times as wide {@code player}'s Conqueror's Haki reaches (their Conqueror's points). */
     public static double range(ServerPlayer player) {
-        return com.hexhaki.piece.progress.ProgressRules.conquerorRange(ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.CONQUEROR));
+        return Rage.times(player) * com.hexhaki.piece.progress.ProgressRules.conquerorRange(ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.CONQUEROR));
     }
 
     /** The release's JoyBoy switch: always on. */
