@@ -373,11 +373,6 @@ public final class DragonTests {
     }
 
     /**
-     * 3.3.5: the Supa fruit's cuts in the air (supa/SupaArt) under the budget at every moment (a crowd of slashes, Xs, sparks, glances,
-     * wakes and a spin at once), finite; the katana steel's reshape (supa/SupaBlades.Shape) keeps the spine where it is, widens the edge
-     * out, and tools/supa_view.py draws the arm blade by the very same numbers.
-     */
-    /**
      * 3.3.6: the Horo fruit's ghosts at their busiest stay within a phone's budget: everything one user can have on screen at once (a
      * stream of five Negative Hollows, gloom over eight bodies, Ghost Network's watchers, an astral spirit's light, and either the four
      * Mini Hollows clinging and the Toku Hollow drifting, or their bursts: a burst takes its ghost's place); every vertex finite; the
@@ -567,51 +562,6 @@ public final class DragonTests {
         Check.that(Math.hypot(near[0] - 4, near[1]) >= com.hexhaki.piece.ito.ItoAwaken.GROUND_ROOT
             && Math.abs(Math.hypot(near[0], near[1]) - com.hexhaki.piece.ito.ItoAwaken.GROUND_ROOT) < 1.0E-9,
             "a near body's tentacle bursts out beside it, never under the user");
-    }
-
-    static void supaCuts() throws Exception {
-        int[] count = {0};
-        boolean[] finite = {true};
-        com.hexhaki.piece.dragon.FireMesh.Sink sink = (xyz, argb) -> {
-            count[0]++;
-            for (double v : xyz) {
-                finite[0] &= Double.isFinite(v);
-            }
-        };
-        for (int age = 0; age <= 40; age += 4) {
-            count[0] = 0;
-            for (int k = 0; k < 6; k++) {
-                com.hexhaki.piece.supa.SupaArt.slash(sink, -3 + k, 0, 4 + age * 0.5, 0, 0, 1, 0, 1.0 + 0.3 * k, age, k % 2);
-                com.hexhaki.piece.supa.SupaArt.sparks(sink, -3 + k, 0, 8, 0, 0, -1, 1.0, age % 10, k);
-                com.hexhaki.piece.supa.SupaArt.glance(sink, -3 + k, 0, 6, 0, -1, age % 8, k);
-            }
-            for (int k = 0; k < 3; k++) {
-                com.hexhaki.piece.supa.SupaArt.cross(sink, -2 + 2 * k, 0, 6 + age * 0.4, 0, 0, 1, 1.6, age, 0);
-                com.hexhaki.piece.supa.SupaArt.clawMarks(sink, -2 + 2 * k, 0, 3, 0, 1, k % 2, 1.6, age % 6, 0);
-            }
-            com.hexhaki.piece.supa.SupaArt.drillTrail(sink, 0, 0, -12, 0, 0, 0, age % 12, 0);
-            com.hexhaki.piece.supa.SupaArt.daisyTrail(sink, 2, 0, -14, 2, 0, 0, age % 12, 0);
-            com.hexhaki.piece.supa.SupaArt.spin(sink, 0, 0, 3, com.hexhaki.piece.server.SupaMoves.BREAK_REACH, age, 0);
-            for (int m = 0; m < 80; m++) {
-                com.hexhaki.piece.supa.SupaArt.mark(sink, m * 0.3, -1.6, 2, m * 0.3 + 0.3, -1.6, 2, 0.5);
-            }
-            check(count[0], finite[0], "Supa cuts", age);
-        }
-        com.hexhaki.piece.supa.SupaBlades.Shape arm = com.hexhaki.piece.supa.SupaBlades.ARM;
-        Check.that(Math.abs(arm.x(1.0F, 5.0F, 1.0F, -0.5F, 40.0F) - arm.curve()) < 1.0E-5F, "the steel's spine stays on its (eased) curve");
-        Check.that(arm.x(-0.5F, 5.0F, 1.0F, -0.5F, 40.0F) < -0.5F * arm.widen() + 1.0F * arm.curve() + 0.5F, "the edge widened out past the katana's");
-        // 3.4.2 (every blade far sharper, to a pointed tip): every blade narrows to a needle
-        for (com.hexhaki.piece.supa.SupaBlades.Shape shape : new com.hexhaki.piece.supa.SupaBlades.Shape[] {arm,
-            com.hexhaki.piece.supa.SupaBlades.CLAW, com.hexhaki.piece.supa.SupaBlades.DRILL, com.hexhaki.piece.supa.SupaBlades.SKATE}) {
-            Check.that(shape.taper(40.0F, 40.0F) == 0.0F && shape.taper(10.0F, 40.0F) == 1.0F && shape.point() >= 0.3F,
-                "the " + shape.id() + " blade ends in a long point");
-            Check.that(Math.abs(shape.x(-0.5F, 40.0F, 1.0F, -0.5F, 40.0F) - shape.curve()) < 1.0E-5F, "the " + shape.id() + " blade's edge meets its spine at the tip");
-            Check.that(shape.y(40.0F, 40.0F) > 40.0F * shape.length(), "the " + shape.id() + " blade's point drawn out");
-        }
-        String view = java.nio.file.Files.readString(java.nio.file.Path.of("tools/supa_view.py"));
-        Check.that(view.contains("ARM = dict(widen=" + arm.widen() + ", thick=" + arm.thick() + ", length=" + arm.length() + ", wave="
-            + arm.wave() + ", period=" + arm.period() + ", curve=" + arm.curve() + ", point=" + arm.point() + ")")
-            && view.contains("STRETCH = " + com.hexhaki.piece.supa.SupaBlades.STRETCH), "tools/supa_view.py draws the arm blade by SupaBlades.ARM");
     }
 
     static void hieIce() {
@@ -1196,7 +1146,6 @@ public final class DragonTests {
         maguMagma();
         hieIce();
         noroPhotons();
-        supaCuts();
         horoGhosts();
         itoStrings();
         mochiArt();

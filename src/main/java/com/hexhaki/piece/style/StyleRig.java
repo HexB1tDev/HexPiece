@@ -62,7 +62,7 @@ public final class StyleRig {
     }
 
     /** {@code bent}: the point belongs to the lower half (its joint end turned with it). */
-    static double[] limb(float[][] pose, int part, double dx, double along, double dz, boolean bent) {
+    public static double[] limb(float[][] pose, int part, double dx, double along, double dz, boolean bent) {
         double[] l = LIMB[part];
         double w = pose[part][7];
         double y = l[2] + (l[3] - l[2]) * along;
@@ -120,8 +120,13 @@ public final class StyleRig {
 
     /** A point of the torso (model px from the neck, y down, front -z): its upper half carried by the body's bend. */
     public static double[] torso(float[][] pose, double x, double y, double z) {
+        return torso(pose, x, y, z, y < 6.0);
+    }
+
+    /** {@code upper}: the point belongs to the torso's upper half. */
+    public static double[] torso(float[][] pose, double x, double y, double z, boolean upper) {
         double[] p = {x, y, z};
-        if (y < 6.0) {
+        if (upper) {
             carry(pose, p);
         }
         return place(pose, p);

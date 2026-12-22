@@ -372,6 +372,51 @@ public final class HandMoves {
 
 
     /** A clip's track and how hard the hand trembles once it has got there (0 not at all). */
+    // ---- the Supa Supa no Mi's: a hand that is a blade, always swung edge first (the rows on tools/supa_anims.py's own beats)
+    /** The claws raked down across the view, held there for the next blow, let go. */
+    static final double[][] SUPA_RAKE = {{0, 0, 0, 0, 0, 0, 0}, {1, 0.10, 0.26, 0.04, 34, -14, -10}, {2, -0.18, 0.10, -0.30, 6, 18, 6},
+        {4, -0.40, -0.16, -0.22, -20, 34, 16}, {6, -0.42, -0.18, -0.20, -22, 35, 16}, {14, 0, 0, 0, 0, 0, 0}};
+    /** The other hand's blow: this one swept back to its own side. */
+    static final double[][] SUPA_SWAP = {{0, -0.42, -0.18, -0.20, -22, 35, 16}, {2, -0.06, -0.10, 0.06, -10, 4, 2}, {4, 0.10, -0.06, 0.10, -6, -8, -6},
+        {14, 0, 0, 0, 0, 0, 0}};
+    /** Both hands hauled up from below. */
+    static final double[][] SUPA_LIFT = {{0, 0.10, -0.06, 0.10, -6, -8, -6}, {1, 0.04, -0.26, 0.06, -26, 0, 0}, {2, -0.10, 0.02, -0.30, 10, 10, 0},
+        {4, -0.12, 0.32, -0.16, 46, 8, 0}, {6, -0.12, 0.34, -0.15, 48, 8, 0}, {14, 0, 0, 0, 0, 0, 0}};
+    /** Thrown out level as the body turns once round. */
+    static final double[][] SUPA_ROUND = {{0, -0.12, 0.34, -0.15, 48, 8, 0}, {1, -0.30, 0.02, 0.0, 4, 34, 10}, {3, 0.16, 0.06, -0.26, 2, -24, -14},
+        {7, 0.36, 0.06, -0.10, 0, -46, -22}, {18, 0, 0, 0, 0, 0, 0}};
+    /** Backhanded out of a coil across the chest: a flying slash; the left arm's, this hand thrown back for balance. */
+    static final double[][] SUPA_SLASH = {{0, 0, 0, 0, 0, 0, 0}, {1, -0.38, 0.05, -0.04, 6, 42, 12}, {2, -0.06, 0.08, -0.34, 2, 6, 0},
+        {4, 0.34, 0.06, -0.16, 0, -42, -20}, {7, 0.36, 0.05, -0.14, 0, -46, -22}, {14, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SUPA_OTHER = {{0, 0, 0, 0, 0, 0, 0}, {2, 0.08, -0.05, 0.08, -8, -8, -4}, {7, 0.08, -0.04, 0.08, -7, -8, -4}, {14, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SUPA_COIL = {{0, 0, 0, 0, 0, 0, 0}, {5, -0.42, 0.06, 0.02, 8, 48, 16}};
+    static final double[][] SUPA_RELEASE = {{0, -0.42, 0.06, 0.02, 8, 48, 16}, {1, -0.45, 0.06, 0.05, 8, 52, 17}, {2, -0.10, 0.10, -0.42, 2, 8, 0},
+        {4, 0.42, 0.08, -0.18, 0, -52, -26}, {9, 0.45, 0.07, -0.16, 0, -56, -28}, {18, 0, 0, 0, 0, 0, 0}};
+    /** Atomic Spar: the blades crossed before the eyes, ripped apart. */
+    static final double[][] SUPA_CROSS = {{0, 0, 0, 0, 0, 0, 0}, {3, -0.30, 0.20, -0.10, 38, 26, 34}, {4, -0.34, 0.20, -0.04, 40, 30, 38},
+        {5, 0.02, 0.10, -0.32, 10, -8, 0}, {7, 0.38, 0.02, -0.16, -4, -44, -26}, {11, 0.40, 0.01, -0.14, -4, -46, -28}, {20, 0, 0, 0, 0, 0, 0}};
+    /** Spiral Hollow: drawn back, driven out before the view and held there; the last thrust. */
+    static final double[][] SUPA_DRILL = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.12, -0.04, 0.22, -8, -8, 0}, {5, -0.20, 0.06, -0.34, 6, 10, 0}};
+    static final double[][] SUPA_THRUST = {{0, -0.20, 0.06, -0.34, 6, 10, 0}, {1, 0.02, 0.0, 0.10, 0, 0, 0}, {3, -0.26, 0.08, -0.50, 8, 14, 0},
+        {8, -0.24, 0.07, -0.46, 7, 13, 0}, {16, 0, 0, 0, 0, 0, 0}};
+    /** Skating: the arm swung with each stride, slowly. */
+    static final double[][] SUPA_STRIDE = {{0, 0.10, -0.03, 0.06, -6, -8, -6}, {9, -0.05, 0.03, -0.08, 4, 5, 3}, {18, 0.10, -0.03, 0.06, -6, -8, -6},
+        {27, -0.05, 0.03, -0.08, 4, 5, 3}, {36, 0.10, -0.03, 0.06, -6, -8, -6}};
+    static final double[][] SUPA_SKATE = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.10, -0.03, 0.06, -6, -8, -6}, {13, -0.05, 0.03, -0.08, 4, 5, 3},
+        {22, 0.10, -0.03, 0.06, -6, -8, -6}, {31, -0.05, 0.03, -0.08, 4, 5, 3}, {40, 0.10, -0.03, 0.06, -6, -8, -6}};
+    /** Spider: drawn in, opened out; let go: curled up, thrown wide. */
+    static final double[][] SUPA_STEEL = {{0, 0, 0, 0, 0, 0, 0}, {4, -0.24, 0.12, 0.02, 24, 24, 20}, {7, 0.16, -0.05, -0.04, -6, -20, -12},
+        {11, 0.15, -0.05, -0.04, -6, -19, -12}, {18, 0, 0, 0, 0, 0, 0}};
+    static final double[][] SUPA_BURST = {{0, 0, 0, 0, 0, 0, 0}, {3, -0.30, -0.02, 0.10, 10, 36, 18}, {4, 0.0, 0.08, -0.30, 4, 0, 0},
+        {6, 0.42, 0.12, -0.12, 4, -52, -28}, {10, 0.42, 0.11, -0.12, 4, -52, -28}, {18, 0, 0, 0, 0, 0, 0}};
+    /** Sparkling Daisy: the blade held low across, swung out in passing, held still, let fall. */
+    static final double[][] SUPA_LOW = {{0, 0, 0, 0, 0, 0, 0}, {3, -0.40, -0.08, 0.04, -8, 46, 18}};
+    static final double[][] SUPA_PASS = {{0, -0.40, -0.08, 0.04, -8, 46, 18}, {1, -0.04, 0.02, -0.40, 0, 6, 0}, {3, 0.42, 0.10, -0.14, 6, -52, -26},
+        {13, 0.42, 0.09, -0.13, 5, -51, -26}, {16, 0.20, -0.04, -0.04, -6, -24, -14}, {26, 0, 0, 0, 0, 0, 0}};
+    /** Spar Break: the arm out level while the world goes round, then stopped. */
+    static final double[][] SUPA_WHIRL = {{0, 0, 0, 0, 0, 0, 0}, {4, -0.36, 0.02, 0.06, 4, 42, 14}, {7, 0.30, 0.08, -0.16, 0, -36, -12},
+        {31, 0.30, 0.08, -0.16, 0, -36, -12}, {33, 0.40, 0.10, -0.12, 4, -50, -24}, {43, 0, 0, 0, 0, 0, 0}};
+
     record Move(double[][] track, double tremble) {
     }
 
@@ -413,6 +458,25 @@ public final class HandMoves {
             case "style_black_leg_anti" -> new Move(ANTI, 0);
             case "style_black_leg_hachis" -> new Move(HACHIS, 0);
             case "style_black_leg_ignite" -> new Move(BALANCE, 0);
+            // the Supa fruit (its tracks above)
+            case "supa_claw_1" -> new Move(SUPA_RAKE, 0);
+            case "supa_claw_2" -> new Move(SUPA_SWAP, 0);
+            case "supa_claw_3" -> new Move(SUPA_LIFT, 0);
+            case "supa_claw_4" -> new Move(SUPA_ROUND, 0);
+            case "supa_slash_r" -> new Move(SUPA_SLASH, 0);
+            case "supa_slash_l" -> new Move(SUPA_OTHER, 0);
+            case "supa_draw" -> new Move(SUPA_COIL, 0.5);
+            case "supa_release" -> new Move(SUPA_RELEASE, 0);
+            case "supa_spar" -> new Move(SUPA_CROSS, 0);
+            case "supa_drill" -> new Move(SUPA_DRILL, 0.8);
+            case "supa_drill_end" -> new Move(SUPA_THRUST, 0);
+            case "supa_skate" -> new Move(SUPA_SKATE, 0);
+            case "supa_stride" -> new Move(SUPA_STRIDE, 0);
+            case "supa_spider" -> new Move(SUPA_STEEL, 0);
+            case "supa_burst" -> new Move(SUPA_BURST, 0);
+            case "supa_daisy" -> new Move(SUPA_LOW, 0);
+            case "supa_daisy_cut" -> new Move(SUPA_PASS, 0);
+            case "supa_break" -> new Move(SUPA_WHIRL, 0.3);
             // the Light fruit
             case "pika_laser" -> new Move(POINT_TAP, 0);
             case "pika_laser_charge" -> new Move(POINT, 0.4);

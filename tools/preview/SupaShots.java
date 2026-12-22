@@ -8,144 +8,117 @@
  * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
  * See LICENSE, LEGAL.md and CREDITS.md.
  */
+import com.hexhaki.piece.client.npc.StylePoser;
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.horo.AstralArt;
+import com.hexhaki.piece.style.StyleShow;
 import com.hexhaki.piece.supa.SupaArt;
+import com.hexhaki.piece.supa.SupaRig;
+import com.hexhaki.piece.supa.SupaSteel;
 
 /**
- * 3.3.5: the Supa Supa no Mi's steel (supa/SupaArt) for FxPreview. A stand-in player built as the game builds one (its feet at the
- * scene's middle facing +z, every limb at the player model's own pivot, turned Z then Y then X as ModelPart.translateAndRotate turns it,
- * model y down). The blades on the body are the owner's katana steel: tools/supa_view.py draws those. Shots after the camera:
- * {@code |sclaws:age} a swipe's marks, {@code |sslash:age:scale[:coat]} a flying slash 3 blocks ahead, {@code |scross:age} the X,
- * {@code |sspark:age}, {@code |sglance:age}, {@code |strail:age} Spiral Hollow's wake, {@code |sdaisy:age} Sparkling Daisy's cut,
- * {@code |sspin:age[:coat]} Spar Break.
+ * The Supa Supa no Mi's shots for FxPreview: {@code supa:clip:tick:mask[:coat[:grown[:first]]]} a body in a clip with its blades and their
+ * trails (mask as server/SupaMoves: 1 arm blades, 2 finger blades, 4 drills, 8 skates, 16 Spider's steel), and its cuts in the air by age:
+ * supaslash, supacross, supagash, supabrand, supabloom, supaburst, supacork, supastreaks, supasparks, supaglance.
  */
-public final class SupaShots {
+final class SupaShots {
     private SupaShots() {
     }
 
-    /** A sink drawing a limb's frame into the scene (eye-centred). */
-    static final class Framed implements FireMesh.Sink {
-        FireMesh.Sink out;
-        final double[] m = new double[12];
-        final double[] q = new double[12];
+    /** The steel into the scene, solid. */
+    static SupaSteel.Plates plates(FireMesh.Sink sink) {
+        return (xyz, nrm, argb) -> {
+            boolean was = BajrangShots.solid;
+            BajrangShots.solid = true;
+            sink.quad(xyz, argb);
+            BajrangShots.solid = was;
+        };
+    }
 
-        @Override
-        public void quad(double[] xyz, int[] argb) {
-            for (int k = 0; k < 4; k++) {
-                double x = xyz[k * 3];
-                double y = xyz[k * 3 + 1];
-                double z = xyz[k * 3 + 2];
-                q[k * 3] = m[0] * x + m[1] * y + m[2] * z + m[3];
-                q[k * 3 + 1] = m[4] * x + m[5] * y + m[6] * z + m[7];
-                q[k * 3 + 2] = m[8] * x + m[9] * y + m[10] * z + m[11];
-            }
-            out.quad(q, argb);
+    /** The eye's own axes, looking at the body's middle. */
+    static void view(double[] eye, SupaSteel.Frame f) {
+        double[] back = {eye[0], eye[1] - 1.1, eye[2]};
+        double l = Math.sqrt(back[0] * back[0] + back[1] * back[1] + back[2] * back[2]);
+        for (int k = 0; k < 3; k++) {
+            back[k] /= l;
         }
-
-        /**
-         * The frame of a part pivoted at (px, py, pz) model pixels and turned xRot, yRot, zRot degrees, for a player standing at the
-         * scene's middle facing +z (the renderer: model (x, y, z) -> world (x, 1.501 - y, -z)), seen from {@code eye}; {@code mirror}
-         * flips the part's x (the left arm's blade drawn from the right's).
-         */
-        Framed at(double[] eye, double px, double py, double pz, double xRot, double yRot, double zRot, boolean mirror) {
-            double cx = Math.cos(Math.toRadians(xRot));
-            double sx = Math.sin(Math.toRadians(xRot));
-            double cy = Math.cos(Math.toRadians(yRot));
-            double sy = Math.sin(Math.toRadians(yRot));
-            double cz = Math.cos(Math.toRadians(zRot));
-            double sz = Math.sin(Math.toRadians(zRot));
-            // R = Rz * Ry * Rx
-            double[] rx = {1, 0, 0, 0, cx, -sx, 0, sx, cx};
-            double[] ry = {cy, 0, sy, 0, 1, 0, -sy, 0, cy};
-            double[] rz = {cz, -sz, 0, sz, cz, 0, 0, 0, 1};
-            double[] r = mul(rz, mul(ry, rx));
-            double f = mirror ? -1 : 1;
-            // world = S * (R * (f x, y, z) + t) + (0, 1.501, 0) - eye, S = diag(1, -1, -1)
-            double[] s = {1, -1, -1};
-            double[] t = {px / 16.0, py / 16.0, pz / 16.0};
-            for (int row = 0; row < 3; row++) {
-                m[row * 4] = s[row] * r[row * 3] * f;
-                m[row * 4 + 1] = s[row] * r[row * 3 + 1];
-                m[row * 4 + 2] = s[row] * r[row * 3 + 2];
-                m[row * 4 + 3] = s[row] * t[row] - eye[row];
-            }
-            m[7] += 1.501;
-            return this;
-        }
-
-        static double[] mul(double[] a, double[] b) {
-            double[] c = new double[9];
-            for (int i = 0; i < 3; i++) {
-                for (int j = 0; j < 3; j++) {
-                    c[i * 3 + j] = a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j];
-                }
-            }
-            return c;
+        double h = Math.max(1.0E-6, Math.hypot(back[0], back[2]));
+        double[] right = {back[2] / h, 0, -back[0] / h};
+        double[] up = {back[1] * right[2] - back[2] * right[1], back[2] * right[0] - back[0] * right[2], back[0] * right[1] - back[1] * right[0]};
+        double[][] rows = {right, up, back};
+        for (int r = 0; r < 3; r++) {
+            System.arraycopy(rows[r], 0, f.view, r * 3, 3);
         }
     }
 
-    static final Framed FRAME = new Framed();
-
-    /** A limb's box (model pixels) in the frame. */
-    static void part(Framed f, double x0, double y0, double z0, double x1, double y1, double z1, int rgb) {
-        HieShots.box(f, x0 / 16, y0 / 16, z0 / 16, x1 / 16, y1 / 16, z1 / 16, rgb);
+    static void body(FireMesh.Sink sink, double[] eye, String clip, double tick, int mask, double coat, double grown, double heat) {
+        float[][] pose = clip.equals("none") ? new float[8][8] : StylePoser.sample(clip, (float) tick);
+        StyleShow.Place place = new StyleShow.Place(-eye[0], -eye[1], -eye[2], 0.0);
+        AstralArt.left(RageShots.clear(sink), pose, place);
+        SupaSteel.Frame f = new SupaSteel.Frame();
+        f.coat = coat;
+        f.heat = heat;
+        view(eye, f);
+        SupaSteel.Plates out = plates(sink);
+        if ((mask & 16) != 0) {
+            for (int part = 0; part < SupaSteel.BOXES.length; part++) {
+                skin(out, f, pose, place, part, grown);
+            }
+        }
+        for (int side = 0; side < 2; side++) {
+            boolean right = side == 0;
+            if ((mask & 7) != 0) {
+                SupaRig.frame(pose, false, right, place, f);
+                SupaSteel.arm(out, f, mask, grown, grown, grown, tick * SupaSteel.DRILL_SPIN * (right ? 1 : -1), false);
+            }
+            if ((mask & 8) != 0) {
+                SupaRig.frame(pose, true, right, place, f);
+                SupaSteel.blade(out, f, SupaSteel.SKATE, SupaSteel.SKATE_MOUNT, grown, 1.0);
+            }
+            SupaArt.Cut cut = SupaArt.cut(clip);
+            if (cut != null && (cut.sides() & (right ? 1 : 2)) != 0) {
+                SupaArt.trail(sink, t -> StylePoser.sample(clip, (float) t), cut, tick, right, place, coat, 1.0);
+            }
+        }
     }
 
-    /** The stand-in player, its arms and legs turned (degrees, xRot then zRot each); its parts' frames kept for the blades. */
-    static void player(FireMesh.Sink sink, double[] eye, double rArmX, double rArmZ, double lArmX, double lArmZ, double rLegX, double lLegX) {
-        FRAME.out = sink;
-        part(FRAME.at(eye, 0, 0, 0, 0, 0, 0, false), -4, -8, -4, 4, 0, 4, 0xD9A77E);
-        part(FRAME, -3, -5, -4.3, -1, -4, -4, 0x202020); // the eyes: the face is the model's -z side (the world's +z)
-        part(FRAME, 1, -5, -4.3, 3, -4, -4, 0x202020);
-        part(FRAME.at(eye, 0, 0, 0, 0, 0, 0, false), -4, 0, -2, 4, 12, 2, 0x3C6FB4);
-        part(FRAME.at(eye, -5, 2, 0, rArmX, 0, rArmZ, false), -3, -2, -2, 1, 10, 2, 0xD9A77E);
-        part(FRAME.at(eye, 5, 2, 0, lArmX, 0, lArmZ, false), -1, -2, -2, 3, 10, 2, 0xD9A77E);
-        part(FRAME.at(eye, -1.9, 12, 0, rLegX, 0, 0, false), -2, 0, -2, 2, 12, 2, 0x34407A);
-        part(FRAME.at(eye, 1.9, 12, 0, lLegX, 0, 0, false), -2, 0, -2, 2, 12, 2, 0x34407A);
+    /** One box of Spider's steel, its frame taken from the rig (0 head, 1 torso's upper half, 2 its lower, then arms and legs by halves). */
+    static void skin(SupaSteel.Plates out, SupaSteel.Frame f, float[][] pose, StyleShow.Place place, int part, double grown) {
+        double[] o = new double[3];
+        double[] a = new double[3];
+        place.put(SupaRig.skin(pose, part, 0, 0, 0), o);
+        for (int c = 0; c < 3; c++) {
+            place.put(SupaRig.skin(pose, part, c == 0 ? 1 : 0, c == 1 ? 1 : 0, c == 2 ? 1 : 0), a);
+            for (int r = 0; r < 3; r++) {
+                f.m[r * 4 + c] = a[r] - o[r];
+                f.m[r * 4 + 3] = o[r];
+            }
+        }
+        SupaSteel.skin(out, f, SupaSteel.BOXES[part], SupaSteel.climbed(part, grown), part == 0 ? 0.45 : 0.0);
+        SupaSteel.Mount fin = SupaSteel.fin(part);
+        if (fin != null) {
+            SupaSteel.blade(out, f, SupaSteel.FIN, fin, SupaSteel.finned(part, grown), 1.0);
+        }
     }
 
     static boolean shot(FireMesh.Sink sink, double[] eye, String[] move) {
-        double ex = eye[0];
-        double ey = eye[1];
-        double ez = eye[2];
-        double age = move.length > 1 ? Double.parseDouble(move[1]) : 4;
-        double coat = 0;
+        double x = -eye[0];
+        double y = 1.1 - eye[1];
+        double z = -eye[2];
+        double age = move[0].equals("supa") ? 0 : GomuShots.arg(move, 1, 3);
+        double coat = GomuShots.arg(move, move[0].equals("supa") ? 4 : 2, 0);
         switch (move[0]) {
-            case "sclaws" -> {
-                player(sink, eye, -80, 25, 0, -5, 0, 0);
-                SupaArt.clawMarks(sink, -ex, 1.25 - ey, -ez, 0, 1, 0, 1.5, age, 0);
-            }
-            case "sslash" -> {
-                double scale = move.length > 2 ? Double.parseDouble(move[2]) : 1.0;
-                coat = move.length > 3 ? Double.parseDouble(move[3]) : 0;
-                player(sink, eye, -100, 0, 0, 0, 0, 0);
-                SupaArt.slash(sink, -ex, 1.3 - ey, 3.0 + age * 0.5 - ez, 0, 0, 1, 0.0, scale, age, coat);
-            }
-            case "scross" -> {
-                player(sink, eye, -60, 40, -60, -40, 0, 0);
-                SupaArt.cross(sink, -ex, 1.3 - ey, 2.5 + age * 0.4 - ez, 0, 0, 1, 1.6, age, 0);
-            }
-            case "sspark" -> {
-                player(sink, eye, 0, 0, 0, 0, 0, 0);
-                SupaArt.sparks(sink, -ex, 1.1 - ey, -0.3 - ez, 0, 0, -1, 1.0, age, 7);
-            }
-            case "sglance" -> {
-                player(sink, eye, 0, 0, 0, 0, 0, 0);
-                SupaArt.glance(sink, -ex, 1.1 - ey, -0.3 - ez, 0, -1, age, 9);
-            }
-            case "strail" -> {
-                player(sink, eye, -90, 0, -90, 0, 0, 0);
-                SupaArt.drillTrail(sink, -ex, 1.2 - ey, -10 - ez, -ex, 1.2 - ey, 0.5 - ez, age, 0);
-            }
-            case "sdaisy" -> {
-                player(sink, eye, -90, 0, -90, 0, 0, 0);
-                SupaArt.daisyTrail(sink, -ex, 1.2 - ey, -12 - ez, -ex, 1.2 - ey, 0.3 - ez, age, 0);
-            }
-            case "sspin" -> {
-                coat = move.length > 2 ? Double.parseDouble(move[2]) : 0;
-                player(sink, eye, 0, 80, 0, -80, 0, 0);
-                SupaArt.spin(sink, -ex, 1.1 - ey, -ez, 3.4, age, coat);
-            }
+            case "supa" -> body(sink, eye, move[1], GomuShots.arg(move, 2, 0), Integer.parseInt(move[3]), coat, GomuShots.arg(move, 5, 1), GomuShots.arg(move, 6, 0));
+            case "supaslash" -> SupaArt.crescent(sink, x, y, z + age * 1.5, 0, 0, 1, GomuShots.arg(move, 4, 0.22), GomuShots.arg(move, 3, 1), age, 1.0, coat);
+            case "supacross" -> SupaArt.crossed(sink, x, y, z + age * 1.5, 0, 0, 1, 1.6, age, 1.0, coat);
+            case "supagash" -> SupaArt.gash(sink, x, y, z, 0.5, 1.2, 0.09, age, SupaArt.GASH_LIFE, coat);
+            case "supabrand" -> SupaArt.brand(sink, x, y, z, 0.9, 8, age, coat);
+            case "supabloom" -> SupaArt.bloom(sink, x, y, z, 1.2, age, coat, 3);
+            case "supaburst" -> SupaArt.burst(sink, x, y, z, 4.6, 10, age, coat, 2);
+            case "supacork" -> SupaArt.corkscrew(sink, x, y, z - 5, x, y, z + 1.6, age, 1.0, coat);
+            case "supastreaks" -> SupaArt.streaks(sink, x, y, z - 6, x, y, z, 1.0, coat, 3);
+            case "supasparks" -> SupaArt.sparks(sink, x, y, z, 0, 0.2, 1, 1.0, age, 5);
+            case "supaglance" -> SupaArt.glance(sink, x, y, z, 0, 1, age, 5);
             default -> {
                 return false;
             }

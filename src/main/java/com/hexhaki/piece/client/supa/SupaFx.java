@@ -12,89 +12,139 @@ package com.hexhaki.piece.client.supa;
 
 import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.client.ClientKits;
+import com.hexhaki.piece.client.ClipPace;
+import com.hexhaki.piece.client.LoopSound;
 import com.hexhaki.piece.client.fx.PieceFx;
+import com.hexhaki.piece.client.npc.StylePoser;
 import com.hexhaki.piece.client.sword.BladeCoatClient;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.server.SupaMoves;
+import com.hexhaki.piece.style.StyleShow;
 import com.hexhaki.piece.supa.SupaArt;
+import com.hexhaki.piece.supa.SupaPace;
 import com.hexhaki.piece.supa.SupaSounds;
+import com.hexhaki.piece.supa.SupaSteel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
 /**
- * 3.3.5: the Supa Supa no Mi as every client sees it (server/SupaMoves sends S2CUoFx kinds 200 to 219; client/dragon/UoFx hands them
- * here): which blades each body shows (client/supa/SupaClient draws them from the user's katana steel), the cuts in the air (flying
- * slashes, the X, claw marks, sparks, glances, wakes, Spar Break's spin: supa/SupaArt, drawn once a frame after the particles through
- * the game's own debugQuads type: alpha blended, depth tested, no culling), the skate marks Atomic Spurt leaves (each client its own
- * from the skater's feet), the skate's and the spin's loops (client/LoopSound: faded out the moment they end) and one's own dash.
+ * The Supa Supa no Mi as every client sees it (server/SupaMoves sends S2CUoFx kinds 200 to 219; client/dragon/UoFx hands them here): how
+ * far out each body's blades are ({@link Body}: they grow and slide back, never appear), the trails their edges leave, worked out from the
+ * clip itself (supa/SupaArt.trail), the cuts in the air, the loops of the skates and the whirl, and one's own body in the moves that carry
+ * it: a dash on supa/SupaPace's curve, and Atomic Spurt's skating, which is steered here, on the skater's own client, so it answers at once.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class SupaFx {
-    /** The blade masks (server/SupaMoves has the same). */
+    /** The blade masks (server/SupaMoves has the same), and their places in a body's list. */
     static final int ARMS = 1;
-    static final int CLAWS = 2;
-    static final int DRILLS = 4;
     static final int SKATES = 8;
     static final int STEEL = 16;
+    static final int KINDS = 5;
+    /** How much further out a blade is each tick, by kind, and how much further in (the steel skin climbs and falls slower). */
+    static final float[] OUT = {0.27F, 0.30F, 0.22F, 0.27F, 0.115F};
+    static final float[] IN = {0.22F, 0.22F, 0.20F, 0.20F, 0.14F};
 
     private static long clock;
     private static boolean kitAdded;
 
-    /** A body's blades: which, until when, since when they came out. */
-    record Parts(int mask, long until, long since) {
+    /** A body's blades (arm blades, finger blades, drills, skates, steel skin): out until when, how far out now and a tick ago; its clip. */
+    static final class Body {
+        final long[] until = new long[KINDS];
+        final float[] now = new float[KINDS];
+        final float[] was = new float[KINDS];
+        float stored;
+        String clip = "";
+        long begun;
+        /** The held blade's extra length, eased back after it is let go. */
+        float grown;
+        float grownWas;
+
+        boolean any() {
+            for (int k = 0; k < KINDS; k++) {
+                if (this.now[k] > 0.0F || this.was[k] > 0.0F) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        boolean arms() {
+            return this.now[0] + this.was[0] + this.now[1] + this.was[1] + this.now[2] + this.was[2] > 0.0F;
+        }
+
+        /** How far blade {@code kind} is out: springing out past its length, sliding straight back. */
+        double out(int kind, float partial) {
+            double t = this.was[kind] + (this.now[kind] - this.was[kind]) * partial;
+            return this.now[kind] >= this.was[kind] ? SupaArt.spring(t) : t * t * (3.0 - 2.0 * t);
+        }
+
+        /** How much of the body is steel. */
+        double steel(float partial) {
+            return this.was[4] + (this.now[4] - this.was[4]) * partial;
+        }
+
+        /** How far into the held slash's charge (0 to 1), 0 when none is held. */
+        double charge(float partial) {
+            return this.clip.equals("supa_draw") ? Math.max(0.0, Math.min(1.0, (clock - this.begun + partial) / SupaMoves.CHARGE_FULL)) : 0.0;
+        }
+
+        /** The right arm blade's size: up to two thirds longer as the slash is held. */
+        double grown(float partial) {
+            return 1.0 + 0.66 * (this.grownWas + (this.grown - this.grownWas) * partial);
+        }
+
+        /** The light in the metal: gathering in a held blade, beating once it is full. */
+        double heat(float partial) {
+            double c = this.charge(partial);
+            return c <= 0.0 ? 0.0 : 0.22 * c + (c >= 1.0 ? 0.12 * Math.sin((clock + partial) * 0.9) : 0.0);
+        }
     }
 
-    /** A cut flying: from, its step a tick, its flight, since when, an X or a crescent, its scale, its user's coat. */
-    record Slash(Vec3 from, Vec3 step, int ticks, long born, boolean cross, double scale, double coat) {
+    /** A cut flying: from, its step a tick, its flight, since when, an X or a crescent, its scale, its roll, its user's coat. */
+    record Slash(Vec3 from, Vec3 step, int ticks, long born, boolean cross, double scale, double tilt, double coat) {
     }
 
-    /** One short effect in the world. */
-    record Spot(int kind, Vec3 at, Vec3 a, double bx, double size, long born, int seed, double coat) {
+    /** One short effect in the world; {@code on} the body it follows (-1 none). */
+    record Spot(int kind, Vec3 at, Vec3 a, double bx, double by, double size, long born, int seed, double coat, int on, boolean cross, double life) {
     }
 
-    /** Spar Break round a body: since when, how long, its reach. */
-    record Spin(long born, int ticks, double radius) {
+    /** A dash's wake: whose, where it began and ends, how long it gathers and lasts, Spiral Hollow's or Sparkling Daisy's. */
+    record Wake(int user, Vec3 from, Vec3 to, long born, int wind, int ticks, boolean drill, double coat) {
     }
 
-    /** A skater's last steps: the feet's points (x, z, y each) one a tick, a ring. */
-    static final class Marks {
-        static final int MOST = 40;
-        final double[] left = new double[MOST * 3];
-        final double[] right = new double[MOST * 3];
-        final long[] when = new long[MOST];
-        int head;
-        int count;
-    }
-
-    static final int MOST_SPOTS = 64;
+    static final int MOST_SPOTS = 72;
     static final int MOST_SLASHES = 32;
-    static final Map<Integer, Parts> PARTS = new HashMap<>();
+    static final Map<Integer, Body> BODIES = new HashMap<>();
     static final Map<Integer, Slash> SLASHES = new HashMap<>();
-    static final Map<Integer, Spin> SPINS = new HashMap<>();
-    static final Map<Integer, Marks> MARKS = new HashMap<>();
     private static final List<Spot> SPOTS = new ArrayList<>();
+    private static final List<Wake> WAKES = new ArrayList<>();
     static final double FAR = 160.0;
-    /** How long a skate mark shows (ticks). */
-    static final double MARK_LIFE = 30.0;
+    /** Trails are drawn no further than this. */
+    static final double TRAILS = 72.0;
 
     private SupaFx() {
     }
@@ -108,28 +158,12 @@ public final class SupaFx {
         return entity(id) instanceof AbstractClientPlayer p ? BladeCoatClient.progress(p) : 0.0;
     }
 
-    /** {@code id}'s blades now (0: none). */
-    static int mask(int id) {
-        Parts p = PARTS.get(id);
-        return p == null || clock >= p.until ? 0 : p.mask;
+    static Body body(int id) {
+        return BODIES.get(id);
     }
 
-    /** Whether {@code id} is in Spar Break's spin now. */
-    static boolean spinning(int id) {
-        Spin s = SPINS.get(id);
-        return s != null && clock - s.born < s.ticks;
-    }
-
-    /** Ticks into {@code id}'s spin. */
-    static double spinAge(int id, float partial) {
-        Spin s = SPINS.get(id);
-        return s == null ? 0.0 : clock - s.born + partial;
-    }
-
-    /** Ticks since {@code id}'s blades came out. */
-    static double age(int id, float partial) {
-        Parts p = PARTS.get(id);
-        return p == null ? 0.0 : clock - p.since + partial;
+    static double time(float partial) {
+        return clock % 24000L + partial;
     }
 
     static void add(Spot spot) {
@@ -142,55 +176,71 @@ public final class SupaFx {
     public static void accept(S2CUoFx m) {
         Vec3 at = new Vec3(m.x(), m.y(), m.z());
         Vec3 a = new Vec3(m.ax(), m.ay(), m.az());
+        double coat = coatOf(m.user());
         switch (m.kind()) {
-            case SupaMoves.PARTS -> parts(m.user(), (int) m.bx(), m.ticks());
+            case SupaMoves.PARTS -> parts(m.user(), (int) m.bx(), m.size(), m.ticks());
+            case SupaMoves.CLIP -> clip(m.user(), m.id());
             case SupaMoves.SLASH -> {
                 if (SLASHES.size() < MOST_SLASHES) {
-                    SLASHES.put(m.id(), new Slash(at, a, m.ticks(), clock, m.bx() > 0.5, m.size(), coatOf(m.user())));
+                    SLASHES.put(m.id(), new Slash(at, a, m.ticks(), clock, m.bx() > 0.5, m.size(), m.by(), coat));
                 }
             }
             case SupaMoves.SLASH_END -> {
                 Slash s = SLASHES.remove(m.id());
-                add(new Spot(m.kind(), at, a, m.bx(), m.size(), clock, m.id(), s != null ? s.coat : 0.0));
+                add(new Spot(m.kind(), at, a, m.bx(), m.by(), m.size(), clock, m.id(), coat, -1, s != null && s.cross, SupaArt.SPARK_LIFE));
             }
-            case SupaMoves.SPIN -> {
-                if (m.ticks() <= 0) {
-                    SPINS.remove(m.user());
-                } else {
-                    Long born = clock;
-                    SPINS.put(m.user(), new Spin(born, m.ticks(), m.size()));
-                    com.hexhaki.piece.client.LoopSound.play(SupaSounds.SPIN, entity(m.user()), 1.0F, 1.0F, true, true, 1.0,
-                        () -> SPINS.containsKey(m.user()) && SPINS.get(m.user()).born == born && clock - born < m.ticks());
-                }
-            }
+            case SupaMoves.HIT -> add(new Spot(m.kind(), at, a, m.bx(), m.by(), m.size(), clock, m.id(), coat, -1, false, SupaArt.SPARK_LIFE));
+            case SupaMoves.GLANCE -> add(new Spot(m.kind(), at, a, 0, 0, 0, clock, m.id(), 0.0, -1, false, SupaArt.SPARK_LIFE));
+            case SupaMoves.BURST -> add(new Spot(m.kind(), at, a, m.bx(), 0, m.size(), clock, m.id(), coat, -1, false, SupaArt.BURST_LIFE));
+            case SupaMoves.BRAND -> add(new Spot(m.kind(), at, a, m.ticks(), 0, m.size(), clock, m.id(), coat, m.id(), true, m.ticks() + SupaArt.GASH_LIFE));
+            case SupaMoves.BLOOM -> add(new Spot(m.kind(), at, a, 0, 0, m.size(), clock, m.id(), coat, m.id(), false, SupaArt.BLOOM_LIFE));
             case SupaMoves.DASH -> {
+                WAKES.removeIf(w -> w.user == m.user());
+                WAKES.add(new Wake(m.user(), a, at, clock, (int) m.bx(), m.ticks(), m.by() < 0.5, coat));
                 if (self(m.user())) {
-                    move = Move.dash(at, m.id(), m.ticks(), (int) m.bx());
+                    move = new Move(a, at, (int) m.bx(), m.ticks());
                 }
             }
-            case SupaMoves.CLAW, SupaMoves.SPARK, SupaMoves.GLANCE, SupaMoves.TRAIL, SupaMoves.CROSS -> add(new Spot(m.kind(), at, a, m.bx(),
-                m.size(), clock, m.id(), coatOf(m.user())));
             default -> {
             }
         }
     }
 
-    static void parts(int user, int mask, int ticks) {
-        if (mask == 0 || ticks <= 0) {
-            PARTS.remove(user);
-            return;
+    static void parts(int user, int mask, double stored, int ticks) {
+        Body body = BODIES.computeIfAbsent(user, k -> new Body());
+        if ((mask & 7) != 0) {
+            // one move's blades take the place of the last one's
+            for (int k = 0; k < 3; k++) {
+                body.until[k] = (mask & 1 << k) != 0 ? clock + ticks : Math.min(body.until[k], clock);
+            }
         }
-        Parts was = PARTS.get(user);
-        boolean fresh = was == null || clock >= was.until || (was.mask & mask) != mask;
-        PARTS.put(user, new Parts(mask, clock + ticks, fresh ? clock : was.since));
-        if ((mask & SKATES) != 0 && (was == null || clock >= was.until || (was.mask & SKATES) == 0)) {
-            com.hexhaki.piece.client.LoopSound.play(SupaSounds.SKATE, entity(user), 0.9F, 1.0F, true, true, 1.0,
-                () -> (mask(user) & SKATES) != 0);
+        if ((mask & SKATES) != 0) {
+            boolean fresh = clock >= body.until[3];
+            body.until[3] = clock + ticks;
+            if (fresh && ticks > 0) {
+                LoopSound.play(SupaSounds.SKATE, entity(user), 0.9F, 1.0F, true, true, 1.0, () -> BODIES.get(user) == body && clock < body.until[3]);
+            }
+        }
+        if ((mask & STEEL) != 0) {
+            body.until[4] = clock + ticks;
+            body.stored = (float) stored;
+        }
+    }
+
+    static void clip(int user, int which) {
+        Body body = BODIES.computeIfAbsent(user, k -> new Body());
+        body.clip = which >= 0 && which < SupaArt.CLIPS.size() ? SupaArt.CLIPS.get(which) : "";
+        long begun = body.begun = clock;
+        if (body.clip.equals("supa_break")) {
+            LoopSound.play(SupaSounds.SPIN, entity(user), 1.0F, 1.0F, true, true, 1.0,
+                () -> BODIES.get(user) == body && body.begun == begun && clock - begun < SupaMoves.BREAK_TICKS);
+        } else if (body.clip.equals("supa_drill")) {
+            LoopSound.play(SupaSounds.SPIN, entity(user), 0.8F, 1.35F, true, true, 1.0, () -> BODIES.get(user) == body && clock < body.until[2] - 8);
         }
     }
 
     static boolean self(int id) {
-        net.minecraft.client.player.LocalPlayer self = Minecraft.m_91087_().f_91074_;
+        LocalPlayer self = Minecraft.m_91087_().f_91074_;
         return self != null && self.m_19879_() == id;
     }
 
@@ -201,7 +251,6 @@ public final class SupaFx {
         if (event.phase != TickEvent.Phase.END) {
             return;
         }
-        clock++;
         if (!kitAdded) {
             kitAdded = true;
             ClientKits.KITS.put(Fruit.SUPA, new SupaClient()); // the original has no client kit for it
@@ -211,45 +260,26 @@ public final class SupaFx {
         if (level == null || minecraft.m_91104_()) {
             return;
         }
-        if (move != null) {
-            move(minecraft.f_91074_, level);
-        }
-        SPOTS.removeIf(s -> clock - s.born > life(s) + 1);
-        SLASHES.entrySet().removeIf(e -> clock - e.getValue().born > e.getValue().ticks + 2);
-        SPINS.entrySet().removeIf(e -> clock - e.getValue().born > e.getValue().ticks + 1);
-        PARTS.entrySet().removeIf(e -> clock >= e.getValue().until + 40 || entity(e.getKey()) == null);
-        // the skaters' feet, one point a tick; marks of those who stopped fade and go
-        for (Map.Entry<Integer, Parts> e : PARTS.entrySet()) {
-            if ((mask(e.getKey()) & SKATES) != 0 && entity(e.getKey()) instanceof AbstractClientPlayer p && p.m_20096_()) {
-                Marks marks = MARKS.computeIfAbsent(e.getKey(), k -> new Marks());
-                double yaw = Math.toRadians(p.f_20883_);
-                double sx = Math.cos(yaw) * 0.15;
-                double sz = Math.sin(yaw) * 0.15;
-                int i = marks.head;
-                marks.left[i * 3] = p.m_20185_() + sx;
-                marks.left[i * 3 + 1] = p.m_20186_() + 0.02;
-                marks.left[i * 3 + 2] = p.m_20189_() + sz;
-                marks.right[i * 3] = p.m_20185_() - sx;
-                marks.right[i * 3 + 1] = p.m_20186_() + 0.02;
-                marks.right[i * 3 + 2] = p.m_20189_() - sz;
-                marks.when[i] = clock;
-                marks.head = (i + 1) % Marks.MOST;
-                marks.count = Math.min(Marks.MOST, marks.count + 1);
+        clock++;
+        for (Body body : BODIES.values()) {
+            for (int k = 0; k < KINDS; k++) {
+                body.was[k] = body.now[k];
+                body.now[k] = clock < body.until[k] ? Math.min(1.0F, body.now[k] + OUT[k]) : Math.max(0.0F, body.now[k] - IN[k]);
             }
+            body.grownWas = body.grown;
+            float charge = (float) body.charge(0.0F);
+            body.grown = charge > 0.0F ? charge : Math.max(0.0F, body.grown - 0.14F);
         }
-        MARKS.entrySet().removeIf(e -> e.getValue().count == 0 || clock - e.getValue().when[(e.getValue().head + Marks.MOST - 1) % Marks.MOST]
-            > MARK_LIFE);
-    }
-
-    static double life(Spot s) {
-        return switch (s.kind) {
-            case SupaMoves.CLAW -> SupaArt.CLAW_LIFE;
-            case SupaMoves.SPARK, SupaMoves.SLASH_END -> SupaArt.SPARK_LIFE;
-            case SupaMoves.GLANCE -> SupaArt.GLANCE_LIFE;
-            case SupaMoves.TRAIL -> SupaArt.TRAIL_LIFE;
-            case SupaMoves.CROSS -> SupaArt.CROSS_LIFE;
-            default -> 20;
-        };
+        BODIES.entrySet().removeIf(e -> entity(e.getKey()) == null || !e.getValue().any() && clock - e.getValue().begun > 60);
+        LocalPlayer self = minecraft.f_91074_;
+        if (self != null && move != null) {
+            dash(self);
+        } else if (self != null) {
+            skate(self);
+        }
+        SPOTS.removeIf(s -> clock - s.born > s.life + 1);
+        SLASHES.entrySet().removeIf(e -> clock - e.getValue().born > e.getValue().ticks + 2);
+        WAKES.removeIf(w -> clock - w.born > w.ticks + 8);
     }
 
     // ------------------------------------------------------------------------------------------------------ the drawing
@@ -275,8 +305,8 @@ public final class SupaFx {
 
     @SubscribeEvent
     public static void stage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SPOTS.isEmpty() && SLASHES.isEmpty() && SPINS.isEmpty()
-            && MARKS.isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SPOTS.isEmpty() && SLASHES.isEmpty() && WAKES.isEmpty()
+            && BODIES.isEmpty()) {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
@@ -293,7 +323,7 @@ public final class SupaFx {
         float partial = event.getPartialTick();
         try {
             SINK.buffer = buffers.m_6299_(type);
-            draw(level, cam, partial);
+            draw(minecraft, cam, partial);
         } catch (RuntimeException failure) {
             com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a Supa fruit move could not be drawn", failure);
             clear();
@@ -308,126 +338,165 @@ public final class SupaFx {
         return at.m_82557_(cam) > FAR * FAR;
     }
 
-    static void draw(ClientLevel level, Vec3 cam, float partial) {
+    static void draw(Minecraft minecraft, Vec3 cam, float partial) {
         double cx = cam.f_82479_;
         double cy = cam.f_82480_;
         double cz = cam.f_82481_;
         double now = clock + partial;
-        for (Map.Entry<Integer, Marks> e : MARKS.entrySet()) {
-            Marks m = e.getValue();
-            for (int k = 1; k < m.count; k++) {
-                int i = (m.head - k + Marks.MOST) % Marks.MOST;
-                int j = (m.head - k - 1 + Marks.MOST) % Marks.MOST;
-                double age = now - m.when[i];
-                if (age > MARK_LIFE || m.when[i] - m.when[j] > 2) {
-                    continue;
-                }
-                double alpha = 0.8 * (1.0 - age / MARK_LIFE);
-                SupaArt.mark(SINK, m.left[j * 3] - cx, m.left[j * 3 + 1] - cy, m.left[j * 3 + 2] - cz, m.left[i * 3] - cx, m.left[i * 3 + 1] - cy,
-                    m.left[i * 3 + 2] - cz, alpha);
-                SupaArt.mark(SINK, m.right[j * 3] - cx, m.right[j * 3 + 1] - cy, m.right[j * 3 + 2] - cz, m.right[i * 3] - cx,
-                    m.right[i * 3 + 1] - cy, m.right[i * 3 + 2] - cz, alpha);
-            }
+        for (Map.Entry<Integer, Body> e : BODIES.entrySet()) {
+            trails(minecraft, e.getKey(), e.getValue(), cam, partial);
         }
-        for (Map.Entry<Integer, Spin> e : SPINS.entrySet()) {
-            Entity body = level.m_6815_(e.getKey());
-            if (body == null) {
-                continue;
-            }
-            double x = body.f_19790_ + (body.m_20185_() - body.f_19790_) * partial - cx;
-            double y = body.f_19791_ + (body.m_20186_() - body.f_19791_) * partial - cy + body.m_20206_() * 0.55;
-            double z = body.f_19792_ + (body.m_20189_() - body.f_19792_) * partial - cz;
-            if (x * x + y * y + z * z < FAR * FAR) {
-                SupaArt.spin(SINK, x, y, z, e.getValue().radius, now - e.getValue().born, coatOf(e.getKey()));
-            }
+        for (Wake w : WAKES) {
+            wake(w, cam, partial);
         }
         for (Slash s : SLASHES.values()) {
             double age = now - s.born;
             Vec3 p = s.from.m_82549_(s.step.m_82490_(age));
-            if (far(p, cam)) {
-                continue;
-            }
-            double l = Math.max(1.0E-6, s.step.m_82553_());
-            double ux = s.step.f_82479_ / l;
-            double uy = s.step.f_82480_ / l;
-            double uz = s.step.f_82481_ / l;
-            if (s.cross) {
-                SupaArt.cross(SINK, p.f_82479_ - cx, p.f_82480_ - cy, p.f_82481_ - cz, ux, uy, uz, s.scale, age, s.coat);
-            } else {
-                SupaArt.slash(SINK, p.f_82479_ - cx, p.f_82480_ - cy, p.f_82481_ - cz, ux, uy, uz, 0.0, s.scale, age, s.coat);
+            if (!far(p, cam)) {
+                flying(p, s.step, s.cross, s.scale, s.tilt, age, 1.0, s.coat, cam);
             }
         }
         for (Spot s : SPOTS) {
-            if (far(s.at, cam)) {
+            Vec3 at = s.at;
+            if (s.on >= 0 && entity(s.on) instanceof LivingEntity on) {
+                at = on.m_20318_(partial).m_82520_(0.0, on.m_20206_() * 0.5, 0.0);
+            }
+            if (far(at, cam)) {
                 continue;
             }
             double age = now - s.born;
-            double x = s.at.f_82479_ - cx;
-            double y = s.at.f_82480_ - cy;
-            double z = s.at.f_82481_ - cz;
+            double x = at.f_82479_ - cx;
+            double y = at.f_82480_ - cy;
+            double z = at.f_82481_ - cz;
             switch (s.kind) {
-                case SupaMoves.CLAW -> SupaArt.clawMarks(SINK, x, y, z, s.a.f_82479_, s.a.f_82481_, (int) s.bx, s.size, age, s.coat);
-                case SupaMoves.SPARK -> SupaArt.sparks(SINK, x, y, z, s.a.f_82479_, s.a.f_82480_, s.a.f_82481_, s.size, age, s.seed);
-                case SupaMoves.SLASH_END -> SupaArt.sparks(SINK, x, y, z, -s.a.f_82479_, 0.2, -s.a.f_82481_, 0.5 * s.size, age, s.seed);
+                case SupaMoves.HIT -> {
+                    if (s.by > 0.0) {
+                        SupaArt.gash(SINK, x, y, z, s.bx, s.by, 0.05 + 0.035 * s.by, age, SupaArt.GASH_LIFE, s.coat);
+                    }
+                    SupaArt.sparks(SINK, x, y, z, s.a.f_82479_, s.a.f_82480_ + 0.2, s.a.f_82481_, s.size, age, s.seed);
+                }
                 case SupaMoves.GLANCE -> SupaArt.glance(SINK, x, y, z, s.a.f_82479_, s.a.f_82481_, age, s.seed);
-                case SupaMoves.TRAIL -> {
-                    if (s.bx > 0.5) {
-                        SupaArt.daisyTrail(SINK, x, y, z, s.a.f_82479_ - cx, s.a.f_82480_ - cy, s.a.f_82481_ - cz, age, s.coat);
-                    } else {
-                        SupaArt.drillTrail(SINK, x, y, z, s.a.f_82479_ - cx, s.a.f_82480_ - cy, s.a.f_82481_ - cz, age, s.coat);
+                case SupaMoves.SLASH_END -> {
+                    boolean wall = s.bx > 0.5;
+                    double drift = wall ? 0.0 : age * 0.7;
+                    flying(at.m_82549_(s.a.m_82490_(drift)), s.a, s.cross, s.size, s.by, age + 6.0, 1.0 - age / (wall ? SupaArt.FADE * 0.5 : SupaArt.FADE), s.coat, cam);
+                    if (wall) {
+                        SupaArt.sparks(SINK, x, y, z, -s.a.f_82479_, 0.4, -s.a.f_82481_, Math.min(1.0, 0.6 * s.size), age, s.seed);
+                        SupaArt.gash(SINK, x, y, z, s.by, 0.9 * s.size, 0.07 * s.size, age, SupaArt.GASH_LIFE, s.coat);
                     }
                 }
-                case SupaMoves.CROSS -> {
-                    double l = Math.max(1.0E-6, s.a.m_82553_());
-                    SupaArt.cross(SINK, x, y, z, s.a.f_82479_ / l, s.a.f_82480_ / l, s.a.f_82481_ / l, s.size, age, s.coat);
-                }
+                case SupaMoves.BRAND -> SupaArt.brand(SINK, x, y, z, s.size, s.bx, age, s.coat);
+                case SupaMoves.BLOOM -> SupaArt.bloom(SINK, x, y, z, s.size, age, s.coat, s.seed);
+                case SupaMoves.BURST -> SupaArt.burst(SINK, x, y, z, s.size, (int) s.bx, age, s.coat, s.seed);
                 default -> {
                 }
             }
         }
     }
 
-    // ------------------------------------------------------------------------------------------------------ one's own dash
+    private static void flying(Vec3 p, Vec3 step, boolean cross, double scale, double tilt, double age, double show, double coat, Vec3 cam) {
+        double l = Math.max(1.0E-6, step.m_82553_());
+        double x = p.f_82479_ - cam.f_82479_;
+        double y = p.f_82480_ - cam.f_82480_;
+        double z = p.f_82481_ - cam.f_82481_;
+        if (cross) {
+            SupaArt.crossed(SINK, x, y, z, step.f_82479_ / l, step.f_82480_ / l, step.f_82481_ / l, scale, age, show, coat);
+        } else {
+            SupaArt.crescent(SINK, x, y, z, step.f_82479_ / l, step.f_82480_ / l, step.f_82481_ / l, tilt, scale, age, show, coat);
+        }
+    }
 
-    /** Spiral Hollow's and Sparkling Daisy's dash: one's own body carried to a place over so many ticks, then held. */
+    private static double wrap(double degrees) {
+        double d = degrees % 360.0;
+        return d >= 180.0 ? d - 360.0 : d < -180.0 ? d + 360.0 : d;
+    }
+
+    /** What {@code id}'s edges have just swept in the clip they are in. */
+    private static void trails(Minecraft minecraft, int id, Body body, Vec3 cam, float partial) {
+        SupaArt.Cut cut = SupaArt.cut(body.clip);
+        if (cut == null || !(entity(id) instanceof LivingEntity user)) {
+            return;
+        }
+        double age = clock - body.begun + partial - ClipPace.lag(user, partial);
+        Vec3 feet = user.m_20318_(partial);
+        if (age < cut.from() || age > cut.to() + 4.0 || feet.m_82557_(cam) > TRAILS * TRAILS) {
+            return;
+        }
+        double yaw = user.f_20884_ + wrap(user.f_20883_ - user.f_20884_) * partial;
+        StyleShow.Place place = new StyleShow.Place(feet.f_82479_ - cam.f_82479_, feet.f_82480_ - cam.f_82480_, feet.f_82481_ - cam.f_82481_,
+            Math.toRadians(yaw));
+        // through one's own eyes the arcs pass close: a little fainter, so what is being cut stays in sight
+        boolean own = self(id) && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON;
+        String clip = body.clip;
+        for (int side = 0; side < 2; side++) {
+            if ((cut.sides() & 1 << side) != 0) {
+                SupaArt.trail(SINK, t -> StylePoser.sample(clip, (float) t), cut, age, side == 0, place, coatOf(id), own ? 0.6 : 1.0);
+            }
+        }
+    }
+
+    private static void wake(Wake w, Vec3 cam, float partial) {
+        Entity user = entity(w.user);
+        double age = clock - w.born + partial;
+        if (user == null || age < w.wind || far(w.from, cam)) {
+            return;
+        }
+        double show = SupaArt.smooth(w.wind, w.wind + 2.0, age) * (1.0 - SupaArt.smooth(w.ticks, w.ticks + 7.0, age));
+        Vec3 way = w.to.m_82546_(w.from);
+        double l = Math.max(1.0E-6, way.m_82553_());
+        way = way.m_82490_(1.0 / l);
+        Vec3 from = w.from.m_82520_(0.0, 1.05, 0.0).m_82546_(cam);
+        // the point of the drills, one and a half blocks ahead of the body
+        Vec3 to = user.m_20318_(partial).m_82520_(0.0, 1.05, 0.0).m_82549_(way.m_82490_(w.drill ? 1.7 : 0.2)).m_82546_(cam);
+        if (w.drill) {
+            SupaArt.corkscrew(SINK, from.f_82479_, from.f_82480_, from.f_82481_, to.f_82479_, to.f_82480_, to.f_82481_, age, show, w.coat);
+        }
+        SupaArt.streaks(SINK, from.f_82479_, from.f_82480_, from.f_82481_, to.f_82479_, to.f_82480_, to.f_82481_, show * 0.9, w.coat, w.user);
+    }
+
+    // ------------------------------------------------------------------------------------------------------ one's own body
+
+    /** One's own dash: from where to where, how long it gathers, how long it takes, how far in it is. */
     static final class Move {
-        Vec3 to;
-        int target;
-        Vec3 targetFrom;
-        int left;
-        int hold;
-        boolean holding;
+        final Vec3 from;
+        final Vec3 to;
+        final int wind;
+        final int ticks;
+        int at;
+        Vec3 last = Vec3.f_82478_;
 
-        static Move dash(Vec3 to, int target, int ticks, int hold) {
-            Move m = new Move();
-            m.to = to;
-            m.target = target;
-            Entity e = target >= 0 ? entity(target) : null;
-            m.targetFrom = e != null ? e.m_20182_() : null;
-            m.left = Math.max(1, ticks);
-            m.hold = hold;
-            return m;
+        Move(Vec3 from, Vec3 to, int wind, int ticks) {
+            this.from = from;
+            this.to = to;
+            this.wind = wind;
+            this.ticks = Math.max(1, ticks);
         }
     }
 
     static Move move;
+    /** How long the body slides on after a dash (ticks). */
+    static final int SETTLE = 4;
 
-    static void move(net.minecraft.client.player.LocalPlayer self, ClientLevel level) {
+    static void dash(LocalPlayer self) {
         Move m = move;
-        if (self == null || !self.m_6084_() || self.m_20159_()) {
+        if (!self.m_6084_() || self.m_20159_()) {
             move = null;
             return;
         }
-        Vec3 pos = self.m_20182_();
+        m.at++;
         Vec3 step;
-        if (!m.holding) {
-            step = m.to.m_82546_(pos).m_82490_(1.0 / Math.max(1, m.left));
-            if (--m.left <= 0) {
-                m.holding = true;
+        if (m.at <= m.ticks) {
+            Vec3 there = m.from.m_82549_(m.to.m_82546_(m.from).m_82490_(SupaPace.at(m.at, m.wind, m.ticks)));
+            step = there.m_82546_(self.m_20182_());
+            double l = step.m_82553_();
+            if (l > 3.0) {
+                step = step.m_82490_(3.0 / l);
             }
+            m.last = step;
         } else {
-            step = Vec3.f_82478_;
-            if (--m.hold < 0) {
+            m.last = m.last.m_82490_(0.45);
+            step = new Vec3(m.last.f_82479_, Math.min(0.0, self.m_20184_().f_82480_), m.last.f_82481_);
+            if (m.at > m.ticks + SETTLE) {
                 move = null;
             }
         }
@@ -435,25 +504,83 @@ public final class SupaFx {
         self.f_19789_ = 0.0F;
     }
 
-    @SubscribeEvent
-    public static void steady(net.minecraftforge.client.event.MovementInputUpdateEvent event) {
-        if (move == null || event.getEntity() != Minecraft.m_91087_().f_91074_) {
+    /** The way the skater asks for (level, no longer than 1), and the speed the blades carry now. */
+    private static double wishX;
+    private static double wishZ;
+    private static double skateX;
+    private static double skateZ;
+    private static boolean skating;
+
+    static boolean skates(LocalPlayer self) {
+        Body body = BODIES.get(self.m_19879_());
+        return body != null && clock < body.until[3] && self.m_6084_() && !self.m_20159_() && !self.m_20069_();
+    }
+
+    static void skate(LocalPlayer self) {
+        if (!skates(self)) {
+            skating = false;
+            return;
+        }
+        Vec3 v = self.m_20184_();
+        if (!skating) {
+            skating = true;
+            skateX = v.f_82479_ * 1.6;
+            skateZ = v.f_82481_ * 1.6;
+        }
+        if (self.f_19862_) {
+            // against a wall: only what the wall let through is kept
+            skateX = v.f_82479_;
+            skateZ = v.f_82481_;
+        }
+        double given = Math.hypot(skateX, skateZ);
+        double now = Math.hypot(v.f_82479_, v.f_82481_);
+        if (now > given + 0.1 || now > 0.2 && v.f_82479_ * skateX + v.f_82481_ * skateZ < 0.0) {
+            // thrown by a blow: the skater goes with it, and skates on from there
+            skateX = v.f_82479_;
+            skateZ = v.f_82481_;
+        }
+        double[] next = new double[2];
+        SupaPace.skate(skateX, skateZ, wishX, wishZ, self.m_20096_(), next);
+        skateX = next[0];
+        skateZ = next[1];
+        self.m_20334_(skateX, v.f_82480_, skateZ);
+        self.f_19789_ = 0.0F;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void steer(MovementInputUpdateEvent event) {
+        if (event.getEntity() != Minecraft.m_91087_().f_91074_ || !(event.getEntity() instanceof LocalPlayer self)) {
             return;
         }
         net.minecraft.client.player.Input input = event.getInput();
+        if (move != null) {
+            input.f_108566_ = 0.0F;
+            input.f_108567_ = 0.0F;
+            input.f_108572_ = false;
+            input.f_108573_ = false;
+            return;
+        }
+        if (!skates(self)) {
+            return;
+        }
+        // the skates answer to the way asked for, not the legs: the game's own walking is taken out of it
+        double yaw = Math.toRadians(self.m_146908_());
+        double side = input.f_108566_;
+        double ahead = input.f_108567_;
+        double l = Math.max(1.0, Math.sqrt(side * side + ahead * ahead));
+        wishX = (Math.cos(yaw) * side - Math.sin(yaw) * ahead) / l;
+        wishZ = (Math.sin(yaw) * side + Math.cos(yaw) * ahead) / l;
         input.f_108566_ = 0.0F;
         input.f_108567_ = 0.0F;
-        input.f_108572_ = false;
-        input.f_108573_ = false;
     }
 
     static void clear() {
         SPOTS.clear();
         SLASHES.clear();
-        SPINS.clear();
-        MARKS.clear();
-        PARTS.clear();
+        WAKES.clear();
+        BODIES.clear();
         move = null;
+        skating = false;
     }
 
     @SubscribeEvent

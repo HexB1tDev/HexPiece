@@ -584,7 +584,7 @@ public final class FxPreview {
                 com.hexhaki.piece.pika.LightArt.trail(sink, pts, 20, 0.5, 1.0);
             }
             default -> {
-                if (!BajrangShots.shot(sink, eye, move) && !GomuShots.shot(sink, eye, move) && !StarShots.shot(sink, eye, move) && !BoltShots.shot(sink, eye, move) && !KissShots.shot(sink, eye, move) && !RageShots.shot(sink, eye, move) && !GuraShots.shot(sink, eye, move)) { // the Bajrang Gun's, the Nika base form's, the Gura fruit's
+                if (!(move[0].startsWith("supa") && SupaShots.shot(sink, eye, move)) && !BajrangShots.shot(sink, eye, move) && !GomuShots.shot(sink, eye, move) && !StarShots.shot(sink, eye, move) && !BoltShots.shot(sink, eye, move) && !KissShots.shot(sink, eye, move) && !RageShots.shot(sink, eye, move) && !GuraShots.shot(sink, eye, move)) { // the Bajrang Gun's, the Nika base form's, the Gura fruit's
                     if (!MaguShots.shot(sink, eye, move)) { // 3.1.3: the Magma fruit's (tools/preview/MaguShots)
                         if (!HieShots.shot(sink, eye, move)) { // 3.1.9: the Ice fruit's (tools/preview/HieShots)
                             if (!NikaShots.shot(sink, eye, move)) { // 3.2.6: the Nika fruit's (tools/preview/NikaShots)

@@ -68,8 +68,8 @@ public final class PieceNetwork {
      * gestures, their scenes on S2CUoFx 1020 to 1022).
      * 74 (6.9.8): four more gestures ahead of the kisses', the children's own; Gear 5 without a key.
      * 75 (6.9.9): Rage and the scene it begins with (an effect of its own; S2CUoFx 1030 to 1032).
-     * 76 (7.0.0): one more answer in a talk (a date). */
-    private static final String PROTOCOL = "76";
+     * 76 (7.0.0): one more answer in a talk (a date). 77 (7.0.1): the Supa fruit's effects told anew (S2CUoFx 200 to 209). */
+    private static final String PROTOCOL = "77";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

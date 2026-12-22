@@ -32,7 +32,7 @@ public final class ClipTests {
     /** The longest clip a move plays unheld (ticks): its own pose and its return to rest. */
     static final int LONGEST = 40;
     /** Clips held until a button is let go, whose release plays the clip that ends them. */
-    static final Map<String, Set<String>> RELEASED = Map.of("SupaMoves", Set.of("hie_partisan_raise"), "NoroMoves", Set.of("pika_laser_charge"));
+    static final Map<String, Set<String>> RELEASED = Map.of("SupaMoves", Set.of("supa_draw"), "NoroMoves", Set.of("pika_laser_charge"));
 
     private ClipTests() {
     }
@@ -71,8 +71,8 @@ public final class ClipTests {
             "the heavy crouch (a looping clip) held for the weight's time only");
         Check.that(Files.readString(SERVER.resolve("ShariKit.java")).contains("Lesser.animate(player, \"shari_drive\", CHARGE_WIND + CHARGE_TICKS + 4);"),
             "the wheel charge's ride pose for the charge only");
-        Check.that(Files.readString(SERVER.resolve("SupaMoves.java")).contains("ClipHold.play(player, clip, ticks + hold + 2);"),
-            "a dash's clip ends with the dash (Sparkling Daisy's lunge)");
+        Check.that(Files.readString(SERVER.resolve("SupaMoves.java")).contains("ClipHold.play(player, name, ticks);"),
+            "a dash's clip ends with the dash (Spiral Hollow's drive, Sparkling Daisy's pass)");
         String aura = Files.readString(SERVER.resolve("ConquerorAura.java"));
         Check.that(aura.contains("ClipHold.played(player, name);") && aura.indexOf("ClipHold.played(player, name);") < aura.indexOf("!awakened(player)"),
             "every clip the server plays passes the hold, so another clip ends a held one");
