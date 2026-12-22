@@ -131,6 +131,10 @@ public final class UoFx {
             com.hexhaki.piece.client.gomu.GomuFx.accept(m); // 6.9.1: the Nika fruit's base form's (1000 to 1019)
             return;
         }
+        if (m.kind() >= com.hexhaki.piece.gear.NikaWake.FX && m.kind() <= com.hexhaki.piece.gear.NikaWake.LAST) {
+            com.hexhaki.piece.client.gear.NikaWakeFx.accept(m); // the Nika fruit's awakening (990 to 994)
+            return;
+        }
         if (m.kind() >= com.hexhaki.piece.bajrang.BajrangClock.FX && m.kind() < com.hexhaki.piece.bajrang.BajrangClock.FX + 10) {
             com.hexhaki.piece.client.bajrang.BajrangFx.accept(m); // 6.8.9: the Bajrang Gun's (980 to 989)
             return;

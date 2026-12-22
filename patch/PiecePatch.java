@@ -329,6 +329,14 @@ public final class PiecePatch implements Opcodes {
             POWERS, "toggle", 1},
         // 3.7.7 (the owner: "In no ZOAN transformed state can you switch to Style or any other mode aside from fruit. (Tori, gear 5,
         // dragon, etc)"): the original's mode key (Devil Fruit mode and back) refused while transformed (server/Transformed)
+        // Gear 5 answers once the fruit has awakened (its eater's first death: server/NikaAwakening), whatever the mastery; its key on a
+        // fruit still asleep only says so
+        {"com/hexhaki/devilfruit/gameplay/GearServerController", "toggleGearFive", "com/hexhaki/devilfruit/data/GearData", "unlocked",
+            "(Lnet/minecraft/world/entity/player/Player;Lcom/hexhaki/devilfruit/data/GearAbility;)Z", "com/hexhaki/piece/server/NikaAwakening",
+            "awake", 1},
+        {"com/hexhaki/devilfruit/gameplay/GearServerController", "onAction", "com/hexhaki/patch/GiantGrab", "action",
+            "(Lnet/minecraft/server/level/ServerPlayer;Lcom/hexhaki/network/GearAction;)Z", "com/hexhaki/piece/server/NikaAwakening",
+            "action", 1},
         {"com/hexhaki/devilfruit/gameplay/GearServerController", "onAction", "com/hexhaki/devilfruit/gameplay/GearServerController",
             "switchMode", PLAYER_VOID, "com/hexhaki/piece/server/Transformed", "switchMode", 1},
         {"com/hexhaki/fruit/FruitServer", "attacked", "com/hexhaki/fruit/FruitData", "active", "(Lnet/minecraft/server/level/ServerPlayer;)Z",

@@ -148,4 +148,6 @@ public abstract class Entity {
     /** interact(player, hand) (5.4.3: a floating chest speared) */ public net.minecraft.world.InteractionResult m_6096_(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) { throw new UnsupportedOperationException(); }
     /** isAttackable (5.4.3) */ public boolean m_6097_() { throw new UnsupportedOperationException(); }
     /** setSilent (5.4.3: a floating chest's splash is quiet: THE SOUND RULE) */ public void m_20225_(boolean silent) { throw new UnsupportedOperationException(); }
+    /** setShiftKeyDown (6.9.2) */ public void m_20260_(boolean down) { throw new UnsupportedOperationException(); }
+    /** setSprinting (6.9.2; the original uses it) */ public void m_6858_(boolean sprinting) { throw new UnsupportedOperationException(); }
 }

@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.client;
 
+import com.hexhaki.piece.client.gear.NikaWakeFx;
 import com.hexhaki.piece.client.haki.ConquerorClashFx;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
@@ -46,13 +47,22 @@ public final class BodyLock {
         stunLeft = Math.max(stunLeft, Math.max(0, ticks));
     }
 
+    /** Up again at once, the camera chosen before the fall back (another scene takes the body over). */
+    public static void free() {
+        stunLeft = 0;
+        if (before != null) {
+            Minecraft.m_91087_().f_91066_.m_92157_(before);
+            before = null;
+        }
+    }
+
     public static boolean stunned() {
         return stunLeft > 0;
     }
 
-    /** Whether one's own body is locked now (knocked down, or in a clash). */
+    /** Whether one's own body is locked now (knocked down, in a clash, or held by the Nika fruit's awakening). */
     public static boolean locked() {
-        return stunLeft > 0 || ConquerorClashFx.inClash();
+        return stunLeft > 0 || ConquerorClashFx.inClash() || NikaWakeFx.holds();
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -70,7 +80,8 @@ public final class BodyLock {
             return;
         }
         boolean clash = ConquerorClashFx.inClash();
-        if (clash || stunLeft > 0) {
+        boolean held = NikaWakeFx.holds();
+        if (clash || stunLeft > 0 || held) {
             // M1: a tap of the tug in a clash, nothing knocked down
             while (minecraft.f_91066_.f_92096_.m_90859_()) {
                 if (clash) {
@@ -81,6 +92,16 @@ public final class BodyLock {
             swallow(minecraft.f_91066_.f_92095_);
             for (KeyMapping key : abilityKeys()) {
                 swallow(key);
+            }
+            if (held) {
+                // nothing taken out, thrown, swapped or picked either
+                swallow(minecraft.f_91066_.f_92092_);
+                swallow(minecraft.f_91066_.f_92093_);
+                swallow(minecraft.f_91066_.f_92094_);
+                swallow(minecraft.f_91066_.f_92097_);
+                for (KeyMapping key : minecraft.f_91066_.f_92056_) {
+                    swallow(key);
+                }
             }
         }
         // knocked down: first person (the camera chosen before comes back as they get up)

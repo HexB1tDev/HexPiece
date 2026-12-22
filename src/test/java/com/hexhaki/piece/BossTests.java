@@ -851,6 +851,7 @@ public final class BossTests {
         Map.entry("server/RomanceActs.java", "a partner"),
         Map.entry("server/NoroMoves.java", "its own shots (bodies through NoroSlow.slow)"),
         Map.entry("server/HieMoves.java", "freezes through HieFreeze.freeze"),
+        Map.entry("server/NikaAwakening.java", "whoever felled its user only loses its aim at a body nothing can harm"),
         Map.entry("treasure/BuriedChest.java", "its chest"));
 
     static void guardCallSites() throws Exception {

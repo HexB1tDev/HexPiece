@@ -88,6 +88,11 @@ public final class Knockdowns {
             body.m_20189_(), (float) launch.f_82479_, (float) launch.f_82480_, (float) launch.f_82481_));
     }
 
+    /** {@code body} is no longer knocked down: something else has it from here. */
+    static void lift(LivingEntity body) {
+        DOWN.remove(body.m_19879_());
+    }
+
     /** True while {@code body} is knocked down (in the air off its feet, lying there or getting up). */
     public static boolean down(LivingEntity body) {
         return DOWN.containsKey(body.m_19879_());

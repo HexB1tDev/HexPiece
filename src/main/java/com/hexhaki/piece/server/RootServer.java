@@ -87,6 +87,7 @@ public final class RootServer {
         GearData.setMastery(player, 0);
         GearData.respec(player);
         GearData.hasFruit(player, false);
+        NikaAwakening.sleep(player); // whoever eats the fruit next awakens it again
         GearServerController.broadcast(player);
         GearServerController.sync(player);
     }

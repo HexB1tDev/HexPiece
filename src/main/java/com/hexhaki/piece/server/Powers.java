@@ -78,8 +78,11 @@ public final class Powers {
         return !off(player) && GearData.hasFruit(player);
     }
 
-    /** The head of the Gomu fruit's GearServerController.onAction: nothing while powers are off. */
+    /** The head of the Gomu fruit's GearServerController.onAction: nothing while powers are off, nor through the fruit's awakening but its own end. */
     public static boolean refuse(ServerPlayer player) {
+        if (NikaAwakening.on(player)) {
+            return NikaAwakening.quiet(player);
+        }
         return off(player);
     }
 

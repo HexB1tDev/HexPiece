@@ -4,6 +4,7 @@ package net.minecraftforge.event.entity.player;
 public class PlayerInteractEvent extends PlayerEvent {
     public net.minecraft.world.InteractionHand getHand() { throw new UnsupportedOperationException(); }
 
+    /** 6.9.2 */ public net.minecraft.world.level.Level getLevel() { throw new UnsupportedOperationException(); }
     public void setCancellationResult(net.minecraft.world.InteractionResult result) { throw new UnsupportedOperationException(); }
 
     /** 1.3.25: an item used in the air (the quinque cases open on it). */

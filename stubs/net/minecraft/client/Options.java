@@ -14,4 +14,9 @@ public class Options {
     /** getCameraType */ public CameraType m_92176_() { throw new UnsupportedOperationException(); }
     /** save: options.txt written (2.7.1: the key layout's migration) */ public void m_92169_() { throw new UnsupportedOperationException(); }
     /** setCameraType (2.7.0: the dragon's view) */ public void m_92157_(CameraType type) { throw new UnsupportedOperationException(); }
+    /** keyInventory (6.9.2) */ public KeyMapping f_92092_;
+    /** keySwapOffhand (6.9.2) */ public KeyMapping f_92093_;
+    /** keyDrop (6.9.2) */ public KeyMapping f_92094_;
+    /** keyPickItem (6.9.2) */ public KeyMapping f_92097_;
+    /** keyHotbarSlots (6.9.2) */ public KeyMapping[] f_92056_;
 }

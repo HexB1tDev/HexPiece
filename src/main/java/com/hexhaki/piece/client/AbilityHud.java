@@ -225,7 +225,8 @@ public final class AbilityHud {
             int move = (Integer) row[3];
             long wait = move < 0 ? 0L : com.hexhaki.piece.client.gomu.GomuFx.cooldown(move);
             long of = move < 0 ? 0L : com.hexhaki.piece.client.gomu.GomuFx.cooldownOf(move);
-            out.add(new AbilityPanel.Move((String) row[1], (String) row[2], GearClientState.unlocked(ability) ? "" : "locked", wait, wait > 0 ? of : 0L));
+            out.add(new AbilityPanel.Move((String) row[1], (String) row[2], GearClientState.unlocked(ability)
+                && (ability != GearAbility.GEAR_FIVE || com.hexhaki.piece.client.gear.NikaWakeFx.awake()) ? "" : "locked", wait, wait > 0 ? of : 0L));
         }
     }
 

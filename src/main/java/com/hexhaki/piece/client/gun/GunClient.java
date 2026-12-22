@@ -128,7 +128,7 @@ public final class GunClient {
             return;
         }
         S2CGun seen = SEEN.get(id);
-        int anim = seen == null ? GunAnims.NONE : seen.anim();
+        int anim = seen == null || com.hexhaki.piece.client.gear.NikaWakeFx.held(id) ? GunAnims.NONE : seen.anim();
         int start = seen == null ? 0 : seen.start();
         Playing playing = PLAYING.get(id);
         long now = level.m_46467_();

@@ -50,6 +50,11 @@ public final class DragonCamera {
             return original;
         }
         try {
+            // the Nika fruit's awakening: the fallen body's own eyes, then the view from outside (client/gear/NikaWakeFx)
+            Vec3 waking = com.hexhaki.piece.client.gear.NikaWakeFx.camera(entity, partial);
+            if (waking != null) {
+                return waking;
+            }
             if (!DragonClient.ENTRIES.isEmpty()) {
                 Vec3 dragon = dragon(entity, partial);
                 if (dragon != null) {
@@ -188,7 +193,8 @@ public final class DragonCamera {
             return;
         }
         if (com.hexhaki.piece.client.phoenix.PhoenixFx.filming(self, partial) || com.hexhaki.piece.client.lucci.AwakenedFx.filming(self)
-            || com.hexhaki.piece.client.allo.AlloFx.filming(self) || com.hexhaki.piece.client.bajrang.BajrangFx.filming()) {
+            || com.hexhaki.piece.client.allo.AlloFx.filming(self) || com.hexhaki.piece.client.bajrang.BajrangFx.filming()
+            || com.hexhaki.piece.client.gear.NikaWakeFx.filming()) {
             return;
         }
         boolean dragon = !DragonClient.ENTRIES.isEmpty() && DragonClient.entry(self) != null;

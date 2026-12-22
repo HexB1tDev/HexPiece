@@ -930,3 +930,20 @@ M net/minecraft/world/item/Item m_7203_ (Lnet/minecraft/world/level/Level;Lnet/m
 C net/minecraft/client/renderer/culling/Frustum   # [srg] the second argument of EntityRenderDispatcher.shouldRender: obfuscated fmw in "a (Lbfj;Lfmw;DDD)Z m_114397_"; intermediary CLASS fmw net/minecraft/class_4604 (yarn net/minecraft/client/render/Frustum)
 M net/minecraft/client/renderer/entity/EntityRenderDispatcher m_114397_ (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/culling/Frustum;DDD)Z   # [srg] shouldRender: joined.tsrg fow "a (Lbfj;Lfmw;DDD)Z m_114397_"; intermediary METHOD fow (Lbfj;Lfmw;DDD)Z method_3950 (yarn shouldRender)
 M net/minecraft/world/level/Level m_141937_ ()I   # [srg] getMinBuildHeight: joined.tsrg m_141937_ (LevelHeightAccessor, which Level is through LevelReader), as on ClientLevel and ServerLevel
+# 6.9.2: the Nika fruit's awakening (server/NikaAwakening, client/gear/NikaWakeFx, client/gear/RubberBody, client/BodyLock)
+F net/minecraft/world/entity/player/Inventory f_35974_ Lnet/minecraft/core/NonNullList;   # [srg] items: joined.tsrg byn "i f_35974_"; intermediary FIELD byn Lhn; field_7547 (yarn main)
+F net/minecraft/world/entity/player/Inventory f_35975_ Lnet/minecraft/core/NonNullList;   # [srg] armor: joined.tsrg byn "j f_35975_"; intermediary FIELD byn Lhn; field_7548 (yarn armor)
+F net/minecraft/world/entity/player/Inventory f_35976_ Lnet/minecraft/core/NonNullList;   # [srg] offhand: joined.tsrg byn "k f_35976_"; intermediary FIELD byn Lhn; field_7544 (yarn offHand)
+F net/minecraft/world/entity/player/Inventory f_35977_ I   # [srg] selected: joined.tsrg byn "l f_35977_"; intermediary FIELD byn I field_7545 (yarn selectedSlot)
+M net/minecraft/core/NonNullList size ()I   # [srg] the Java name of java.util.AbstractList.size, which NonNullList (AbstractList) overrides
+M net/minecraft/server/level/ServerPlayer m_20260_ (Z)V   # [srg] setShiftKeyDown: joined.tsrg bfj (Entity) "f (Z)V m_20260_"; intermediary METHOD bfj (Z)V method_5660 (yarn setSneaking), inherited
+M net/minecraft/server/level/ServerPlayer m_5810_ ()V   # [srg] stopUsingItem: joined.tsrg bfz (LivingEntity) "fo ()V m_5810_"; intermediary METHOD bfz ()V method_6021 (yarn clearActiveItem), inherited
+M net/minecraft/server/level/ServerPlayer m_6915_ ()V   # [srg] closeContainer: joined.tsrg byo (Player) "q ()V m_6915_"; intermediary METHOD byo ()V method_7346 (yarn closeHandledScreen), overridden in ServerPlayer
+M net/minecraft/world/entity/item/ItemEntity m_32045_ (Lnet/minecraft/world/item/ItemStack;)V   # [srg] setItem: joined.tsrg bvh "a (Lcfz;)V m_32045_"; intermediary METHOD bvh (Lcfz;)V method_6979 (yarn setStack)
+M net/minecraftforge/event/entity/EntityMountEvent isMounting ()Z   # [forge] 1.20.1 event/entity/EntityMountEvent.java: public boolean isMounting() (the event is @Cancelable)
+M net/minecraftforge/event/entity/player/PlayerInteractEvent$RightClickBlock getLevel ()Lnet/minecraft/world/level/Level;   # [forge] 1.20.1 event/entity/player/PlayerInteractEvent.java: public Level getLevel(), inherited
+M net/minecraftforge/event/level/BlockEvent$BreakEvent getLevel ()Lnet/minecraft/world/level/LevelAccessor;   # [forge] 1.20.1 event/level/BlockEvent.java: public LevelAccessor getLevel(), inherited
+M net/minecraftforge/event/level/BlockEvent$BreakEvent getPos ()Lnet/minecraft/core/BlockPos;   # [forge] BlockEvent.java: public BlockPos getPos(), inherited
+M net/minecraftforge/event/level/BlockEvent$EntityPlaceEvent getLevel ()Lnet/minecraft/world/level/LevelAccessor;   # [forge] BlockEvent.java: public LevelAccessor getLevel(), inherited
+M net/minecraftforge/event/level/BlockEvent$EntityPlaceEvent getPos ()Lnet/minecraft/core/BlockPos;   # [forge] BlockEvent.java: public BlockPos getPos(), inherited
+M net/minecraftforge/client/gui/overlay/NamedGuiOverlay id ()Lnet/minecraft/resources/ResourceLocation;   # [forge] 1.20.1 client/gui/overlay/NamedGuiOverlay.java: public record NamedGuiOverlay(ResourceLocation id, IGuiOverlay overlay)

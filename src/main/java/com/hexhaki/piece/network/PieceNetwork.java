@@ -61,8 +61,9 @@ public final class PieceNetwork {
      * bookmarks and recent pages (C2SSeaBook, 73; S2CSeaBook, 74). 64 (6.7.6): the Suna Suna no Mi (a fruit id an older client does
      * not have, its effects on S2CUoFx 860 to 878). 65 (6.7.7): the Jiki Jiki no Mi (a fruit id an older client does not have, its
      * effects on S2CUoFx 920 to 937). 66 (6.8.9): the Bajrang Gun's keys (C2SBajrang, 77; its effects on S2CUoFx 980 to 989). 67 (6.9.1): the Nika
-     * fruit's keys (C2SGomu, 78; its base form's effects on S2CUoFx 1000 to 1019). */
-    private static final String PROTOCOL = "67";
+     * fruit's keys (C2SGomu, 78; its base form's effects on S2CUoFx 1000 to 1019). 68
+     * (6.9.2): the Nika fruit's awakening (its effects on S2CUoFx 990 to 994). */
+    private static final String PROTOCOL = "68";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

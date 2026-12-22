@@ -1,0 +1,512 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece.server;
+
+import com.hexhaki.data.HakiData;
+import com.hexhaki.devilfruit.data.AbilityMode;
+import com.hexhaki.devilfruit.data.GearAbility;
+import com.hexhaki.devilfruit.data.GearData;
+import com.hexhaki.devilfruit.gameplay.GearServerController;
+import com.hexhaki.gameplay.HakiServerController;
+import com.hexhaki.network.GearAction;
+import com.hexhaki.piece.PieceSounds;
+import com.hexhaki.piece.gear.GearSounds;
+import com.hexhaki.piece.gear.NikaWake;
+import com.hexhaki.piece.network.PieceNetwork;
+import com.hexhaki.piece.network.S2CUoFx;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityMountEvent;
+import net.minecraftforge.event.entity.item.ItemTossEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * The Nika fruit's awakening ({@link NikaWake} has its beats, client/gear/NikaWakeFx shows it). The fruit's eater dies for the first
+ * time: the death does not happen. The body falls flat and lies there, and from then until Gear 5's transformation is over nothing
+ * reaches it: no blow, no push, no grab, no mount, no fire; nobody builds or digs beside it, and its owner neither walks, turns, uses,
+ * throws nor opens anything. The Conqueror's lightning breaks out of it one strand at a time in the colour of its owner's will, it
+ * comes back to life with them, stands up in Gear 2's crouch, and the original's own transformation follows. From then on the fruit is
+ * awake: Gear 5 answers its key, until the fruit is lost. A death in water
+ * or out of the world is a death like any other, and leaves the fruit asleep.
+ */
+@Mod.EventBusSubscriber(modid = "hexhaki")
+public final class NikaAwakening {
+    /** GearData's flag of an awakened fruit. */
+    static final String AWAKE = "awakened";
+    /** Nothing is built, dug or poured this near the body (blocks). */
+    static final double NEAR = 5.0;
+    /** The body is put back once it is this far from where it fell (blocks). */
+    static final double DRIFT = 0.4;
+    /** This far down a falling body is looked for the sea (blocks). */
+    static final int SEA = 96;
+    /** This far under the world the body is let go (blocks). */
+    static final double UNDER = 24.0;
+
+    static final class Run {
+        final ServerLevel level;
+        final long start;
+        final float yaw;
+        double x;
+        double z;
+        boolean changing;
+
+        Run(ServerLevel level, long start, float yaw, double x, double z) {
+            this.level = level;
+            this.start = start;
+            this.yaw = yaw;
+            this.x = x;
+            this.z = z;
+        }
+    }
+
+    private static final Map<UUID, Run> RUNS = WorldMemory.of(new ConcurrentHashMap<>());
+    /** Until when (the world's time) nothing harms whoever just awakened. */
+    private static final Map<UUID, Long> SAFE = WorldMemory.of(new ConcurrentHashMap<>());
+
+    private NikaAwakening() {
+    }
+
+    // -------------------------------------------------------------------------------------------------- what others ask
+
+    /** Whether {@code body} is awakening: nothing moves, stuns or harms it. */
+    public static boolean on(Entity body) {
+        return !RUNS.isEmpty() && body != null && RUNS.containsKey(body.m_20148_());
+    }
+
+    /** Whether no power of {@code player}'s answers (server/Powers): all through the awakening, but the transformation it ends in. */
+    static boolean quiet(Player player) {
+        Run run = RUNS.isEmpty() ? null : RUNS.get(player.m_20148_());
+        return run != null && !run.changing;
+    }
+
+    /** In {@code GearServerController.toggleGearFive}, in place of "is Gear 5 unlocked": once the fruit is awake (or in op mode). */
+    public static boolean awake(Player player, GearAbility ability) {
+        return GearData.hasFruit(player) && (GearData.flag(player, AWAKE) || HakiData.op(player));
+    }
+
+    /** In {@code GearServerController.onAction}, ahead of the giant's grab: Gear 5's key on a fruit still asleep only says so. */
+    public static boolean action(ServerPlayer player, GearAction action) {
+        if (action == GearAction.GEAR_FIVE_TOGGLE && GearData.hasFruit(player) && !GearData.flag(player, "gear5") && !awake(player, GearAbility.GEAR_FIVE)) {
+            player.m_5661_(Component.m_237113_("§7The fruit is still asleep · it awakens the first time its user falls, anywhere but in water."), true);
+            return true;
+        }
+        return com.hexhaki.patch.GiantGrab.action(player, action);
+    }
+
+    /** The fruit put to sleep again (it is lost, or an operator asks): its next eater's first death wakes it. */
+    static void sleep(ServerPlayer player) {
+        GearData.flag(player, AWAKE, false);
+        tell(player);
+    }
+
+    /** Whether the fruit is awake, told to its own eater's screen (the panel of its moves, the logbook). */
+    static void tell(ServerPlayer player) {
+        PieceNetwork.sendTo(player, S2CUoFx.of(NikaWake.AWAKE, awake(player, GearAbility.GEAR_FIVE) ? 1 : 0, player.m_19879_()));
+    }
+
+    // -------------------------------------------------------------------------------------------------- the death that is not one
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void dies(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (on(player)) {
+            if (fallen(player)) {
+                over(player, false);
+                return;
+            }
+            event.setCanceled(true);
+            player.m_21153_(1.0F);
+            return;
+        }
+        if (GearData.hasFruit(player) && !GearData.flag(player, AWAKE) && !GearData.flag(player, "gear5") && !player.m_5833_() && !fallen(player)
+            && !drowned(player)) {
+            event.setCanceled(true);
+            begin(player);
+        }
+    }
+
+    /** Whether {@code player} is out of the world, under it. */
+    static boolean fallen(ServerPlayer player) {
+        return player.m_20186_() < player.m_9236_().m_141937_() - UNDER;
+    }
+
+    /** Whether the sea takes {@code player}: in water, or falling with nothing but water below. The fruit does not wake there: a death it stays, and the fruit sleeps on. */
+    static boolean drowned(ServerPlayer player) {
+        if (player.m_20069_()) {
+            return true;
+        }
+        if (player.m_20096_() || com.hexhaki.piece.fleet.Decks.onShip(player)) {
+            return false;
+        }
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int down = 0; down <= SEA; down++) {
+            at.m_122169_(player.m_20185_(), player.m_20186_() - down, player.m_20189_());
+            net.minecraft.world.level.block.state.BlockState there = player.m_9236_().m_8055_(at);
+            if (there.m_60819_().m_205070_(net.minecraft.tags.FluidTags.f_13131_)) {
+                return true;
+            }
+            if (!there.m_60812_(player.m_9236_(), at).m_83281_()) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /** The awakening from its first beat. */
+    static void begin(ServerPlayer player) {
+        if (!(player.m_9236_() instanceof ServerLevel level) || on(player)) {
+            return;
+        }
+        BajrangGun.forget(player);
+        GomuMoves.end(player, true);
+        GearServerController.cancelAll(player);
+        HakiFalls.lift(level, player);
+        Knockdowns.lift(player);
+        player.m_8127_();
+        player.m_6915_();
+        player.m_5810_();
+        player.m_20095_();
+        player.m_21153_(1.0F);
+        player.m_20334_(0.0, Math.min(0.0, player.m_20184_().f_82480_), 0.0);
+        player.f_19864_ = true;
+        player.f_19789_ = 0.0F;
+        long now = level.m_46467_();
+        GearData.flag(player, AWAKE, true);
+        GearData.mode(player, AbilityMode.DEVIL_FRUIT);
+        GearData.longValue(player, "lockUntil", now + NikaWake.TURN + 1);
+        Run run = new Run(level, now, player.m_146908_(), player.m_20185_(), player.m_20189_());
+        RUNS.put(player.m_20148_(), run);
+        Pins.pin(player, now + NikaWake.OVER);
+        HakiServerController.animate(player, "nika_fallen", 1);
+        PieceNetwork.around(player, message(player, run, 0));
+        GearServerController.broadcast(player);
+        GearServerController.sync(player);
+        for (net.minecraft.world.entity.Mob mob : level.m_45976_(net.minecraft.world.entity.Mob.class, player.m_20191_().m_82400_(32.0))) {
+            if (mob.m_5448_() == player) {
+                mob.m_6710_(null); // what killed it leaves the body where it lies
+            }
+        }
+    }
+
+    static S2CUoFx message(ServerPlayer player, Run run, int over) {
+        return new S2CUoFx(NikaWake.FX, 0, player.m_19879_(), run.x, player.m_20186_(), run.z, run.yaw, 0.0F, 0.0F, over, 0.0F, 0.0F, 0.0F,
+            (int) Math.max(0L, run.level.m_46467_() - run.start));
+    }
+
+    /** The awakening over ({@code whole}: to its end; else cut short, by leaving or by falling out of the world). */
+    static void over(ServerPlayer player, boolean whole) {
+        Run run = RUNS.remove(player.m_20148_());
+        if (run == null) {
+            return;
+        }
+        Pins.unpin(player);
+        PieceNetwork.around(player, message(player, run, 1));
+        tell(player);
+        if (whole) {
+            SAFE.put(player.m_20148_(), run.level.m_46467_() + NikaWake.SAFE);
+        } else {
+            GearData.longValue(player, "lockUntil", 0L);
+            HakiServerController.animate(player, "__clear__", 2);
+        }
+    }
+
+    @SubscribeEvent
+    public static void tick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
+            return;
+        }
+        Run run = RUNS.isEmpty() ? null : RUNS.get(player.m_20148_());
+        if (run == null) {
+            if (player.f_19797_ % 20 == 0 && !GearData.hasFruit(player) && GearData.flag(player, AWAKE)) {
+                sleep(player); // the fruit is gone: whoever eats it next awakens it again
+            }
+            return;
+        }
+        long t = run.level.m_46467_() - run.start;
+        if (player.m_9236_() != run.level || !player.m_6084_() || !GearData.hasFruit(player) || t < 0 || t > NikaWake.OVER + 200 || fallen(player)) {
+            over(player, false);
+            return;
+        }
+        try {
+            step(player, run, (int) t);
+        } catch (RuntimeException failure) {
+            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the Nika fruit's awakening stopped", failure);
+            player.m_21153_(player.m_21233_());
+            over(player, false);
+        }
+    }
+
+    static void step(ServerPlayer player, Run run, int t) {
+        hold(player, run);
+        for (int i = 0; i < NikaWake.HEART.length; i++) {
+            if (t == (int) NikaWake.HEART[i][0]) {
+                sound(player, GearSounds.DRUM, (float) NikaWake.HEART[i][1], 0.8F + 0.012F * i);
+            }
+        }
+        for (int i = 0; i < NikaWake.STRANDS.length; i++) {
+            if (t == NikaWake.STRANDS[i]) {
+                // the life comes back with every strand of the lightning (client/gear/NikaWakeFx throws them)
+                player.m_21153_(Math.max(player.m_21223_(), player.m_21233_() * (i + 1) / (NikaWake.STRANDS.length + 1)));
+            }
+        }
+        if (t == NikaWake.RISE) {
+            HakiServerController.animate(player, "nika_wake", 2);
+            sound(player, GearSounds.WIND, 1.1F, 0.8F);
+        }
+        if (t == NikaWake.CROUCH) {
+            player.m_21153_(player.m_21233_());
+            sound(player, GearSounds.CRACK, 0.7F, 0.7F);
+            sound(player, GearSounds.DRUM_BIG, 1.0F, 0.95F);
+        }
+        for (int pump : NikaWake.PUMPS) {
+            if (t == pump) {
+                sound(player, GearSounds.DRUM_BIG, 0.9F, 1.05F);
+            }
+        }
+        if (t == NikaWake.TURN) {
+            change(player, run);
+        }
+        if (t >= NikaWake.OVER && GearData.integer(player, "transformTick") <= 0) {
+            over(player, true);
+        }
+    }
+
+    /** The original's own transformation, as its key starts it. */
+    static void change(ServerPlayer player, Run run) {
+        GearData.longValue(player, "lockUntil", 0L);
+        GearData.longValue(player, "cd_awaken", 0L);
+        GearData.mode(player, AbilityMode.DEVIL_FRUIT);
+        run.changing = true;
+        if (!GearData.flag(player, "gear5")) {
+            GearServerController.onAction(player, GearAction.GEAR_FIVE_TOGGLE);
+        }
+        if (GearData.integer(player, "transformTick") <= 0 && !GearData.flag(player, "gear5")) {
+            // refused for a reason of its own (a cooldown just set): it still happens
+            GearData.integer(player, "transformTick", 1);
+            GearData.longValue(player, "lockUntil", run.level.m_46467_() + 170L);
+            HakiServerController.animate(player, "gear5_awaken", 4);
+            GearServerController.broadcast(player);
+        }
+    }
+
+    /** Nothing moves the body: it only falls to the ground under it, and goes with the deck it lies on. */
+    static void hold(ServerPlayer player, Run run) {
+        Vec3 motion = player.m_20184_();
+        if (motion.f_82479_ != 0.0 || motion.f_82481_ != 0.0) {
+            player.m_20334_(0.0, motion.f_82480_, 0.0);
+        }
+        player.f_19789_ = 0.0F;
+        player.m_20260_(false);
+        player.m_6858_(false);
+        if (player.m_6060_()) {
+            player.m_20095_();
+        }
+        if (player.m_20159_()) {
+            player.m_8127_();
+        }
+        if (player.f_36096_ != player.f_36095_) {
+            player.m_6915_();
+        }
+        if (com.hexhaki.piece.fleet.Decks.onShip(player)) {
+            run.x = player.m_20185_();
+            run.z = player.m_20189_();
+        } else if (Math.hypot(player.m_20185_() - run.x, player.m_20189_() - run.z) > DRIFT) {
+            player.f_8906_.m_9774_(run.x, player.m_20186_(), run.z, run.yaw, 0.0F);
+        }
+    }
+
+    static void sound(ServerPlayer player, String name, float volume, float pitch) {
+        net.minecraft.sounds.SoundEvent event = PieceSounds.event(name);
+        if (event != null) {
+            player.m_9236_().m_6263_(null, player.m_20185_(), player.m_20186_() + 0.5, player.m_20189_(), event, SoundSource.PLAYERS, volume, pitch);
+        }
+    }
+
+    // -------------------------------------------------------------------------------------------------- nothing reaches it
+
+    static boolean untouched(Entity body) {
+        if (on(body)) {
+            return true;
+        }
+        Long until = SAFE.isEmpty() || body == null ? null : SAFE.get(body.m_20148_());
+        if (until == null) {
+            return false;
+        }
+        long left = until - body.m_9236_().m_46467_();
+        if (left > 0 && left <= NikaWake.SAFE) {
+            return true;
+        }
+        SAFE.remove(body.m_20148_());
+        return false;
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void attacked(LivingAttackEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && untouched(player) && !fallen(player)
+            || on(event.getSource().m_7639_())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void pushed(LivingKnockBackEvent event) {
+        if (on(event.getEntity())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void hunted(LivingChangeTargetEvent event) {
+        if (event.getNewTarget() != null && on(event.getNewTarget())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void mounted(EntityMountEvent event) {
+        if (event.isMounting() && (on(event.getEntityMounting()) || on(event.getEntityBeingMounted()))) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** Whether {@code pos} is beside a body that is awakening. */
+    static boolean beside(net.minecraft.world.level.LevelAccessor level, BlockPos pos) {
+        for (Run run : RUNS.values()) {
+            if (run.level == level) {
+                double dx = pos.m_123341_() + 0.5 - run.x;
+                double dz = pos.m_123343_() + 0.5 - run.z;
+                if (dx * dx + dz * dz < NEAR * NEAR) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void placed(BlockEvent.EntityPlaceEvent event) {
+        if (!RUNS.isEmpty() && beside(event.getLevel(), event.getPos())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void dug(BlockEvent.BreakEvent event) {
+        if (!RUNS.isEmpty() && (on(event.getPlayer()) || beside(event.getLevel(), event.getPos()))) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void touches(PlayerInteractEvent.RightClickBlock event) {
+        if (!RUNS.isEmpty() && (on(event.getEntity()) || beside(event.getLevel(), event.getPos()))) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void uses(PlayerInteractEvent.RightClickItem event) {
+        if (on(event.getEntity())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void meets(PlayerInteractEvent.EntityInteract event) {
+        if (on(event.getEntity()) || on(event.getTarget())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void strikes(AttackEntityEvent event) {
+        if (on(event.getEntity()) || on(event.getTarget())) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** Nothing is thrown out of the pack: it is back in it at once. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void tossed(ItemTossEvent event) {
+        if (!(event.getPlayer() instanceof ServerPlayer player) || !on(player) || event.isCanceled()) {
+            return;
+        }
+        ItemStack stack = event.getEntity().m_32055_().m_41777_();
+        player.m_150109_().m_36054_(stack);
+        if (stack.m_41619_()) {
+            event.setCanceled(true);
+        } else {
+            event.getEntity().m_32045_(stack); // no room for all of it: what is left falls, nothing is lost
+        }
+        player.f_36095_.m_38946_();
+    }
+
+    // -------------------------------------------------------------------------------------------------- coming, going
+
+    @SubscribeEvent
+    public static void loggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            tell(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void respawned(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            tell(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            if (on(player)) {
+                player.m_21153_(player.m_21233_());
+                over(player, false);
+            }
+            SAFE.remove(player.m_20148_());
+        }
+    }
+
+    /** Whoever starts seeing the body sees it as far in as it is. */
+    @SubscribeEvent
+    public static void startTracking(PlayerEvent.StartTracking event) {
+        if (event.getTarget() instanceof ServerPlayer target && event.getEntity() instanceof ServerPlayer viewer) {
+            Run run = RUNS.get(target.m_20148_());
+            if (run != null) {
+                PieceNetwork.sendTo(viewer, message(target, run, 0));
+            }
+        }
+    }
+}

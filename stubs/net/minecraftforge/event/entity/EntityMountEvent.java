@@ -6,4 +6,5 @@ public class EntityMountEvent extends EntityEvent {
     public net.minecraft.world.entity.Entity getEntityMounting() { throw new UnsupportedOperationException(); }
     public net.minecraft.world.entity.Entity getEntityBeingMounted() { throw new UnsupportedOperationException(); }
     public boolean isDismounting() { throw new UnsupportedOperationException(); }
+    public boolean isMounting() { throw new UnsupportedOperationException(); }
 }

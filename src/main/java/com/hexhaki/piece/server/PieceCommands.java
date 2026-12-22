@@ -174,6 +174,8 @@ public final class PieceCommands {
             context -> renown(context, Faction.PIRATE, IntegerArgumentType.getInteger(context, "millions")))));
         hp.then(Commands.m_82127_("honor").requires(OPERATOR).then(anyone(Commands.m_82129_("millions", IntegerArgumentType.integer(0, 1_000_000)),
             context -> renown(context, Faction.MARINE, IntegerArgumentType.getInteger(context, "millions")))));
+        hp.then(anyone(Commands.m_82127_("awaken").requires(OPERATOR), PieceCommands::awaken));
+        hp.then(anyone(Commands.m_82127_("slumber").requires(OPERATOR), PieceCommands::slumber));
         hp.then(anyone(Commands.m_82127_("max").requires(OPERATOR), PieceCommands::max));
         hp.then(Commands.m_82127_("wanted").requires(OPERATOR)
             .then(anyone(Commands.m_82129_("stars", IntegerArgumentType.integer(0, com.hexhaki.piece.wanted.WantedRules.STARS)),
@@ -229,6 +231,7 @@ public final class PieceCommands {
         "§f/hp op on|off§7: op mode: no cooldowns, no energy spent, every move and Haki open",
         "§f/hp alignment [-100..100]§7: good or evil",
         "§f/hp fruit give <fruit>§7 (only one the world has free), §fremove§7, §flist§7, §ffree <fruit>",
+        "§f/hp awaken§7: the Nika fruit's awakening now, as at its user's first death, §f/hp slumber§7: the fruit asleep again until the next one",
         "§f/hp will§7 (the questions now), §f/hp will set good|strength|king|control|freedom|fury|ambition§7, §f/hp will reset",
         "§f/hp bounty <millions>§7 (pirates), §f/hp honor <millions>§7 (Marines), §f/hp max§7, §f/hp wanted <0-5>§7, §f/hp reset§7 (the start menu)",
         "§f/hp event [name|stop]§7, §f/hp kraken§7, §f/hp dragon§7, §f/hp shanks§7, §f/hp kibble [count]§7, §f/hp ship forget <player>"};
@@ -241,6 +244,30 @@ public final class PieceCommands {
                 player.m_5661_(Component.m_237113_(line), false);
             }
         }
+        return 1;
+    }
+
+    /** The Nika fruit's awakening played now for its eater (server/NikaAwakening), awake already or not. */
+    static int awaken(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = who(context);
+        if (!com.hexhaki.devilfruit.data.GearData.hasFruit(player) || NikaAwakening.on(player)
+            || com.hexhaki.devilfruit.data.GearData.flag(player, "gear5") || !player.m_6084_()) {
+            say(context, player, "Only the Nika fruit's eater awakens, out of Gear 5.");
+            return 0;
+        }
+        NikaAwakening.begin(player);
+        return 1;
+    }
+
+    /** The Nika fruit put to sleep again: its eater's next death awakens it. */
+    static int slumber(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = who(context);
+        if (!com.hexhaki.devilfruit.data.GearData.hasFruit(player) || NikaAwakening.on(player)) {
+            say(context, player, "Only the Nika fruit sleeps, in whoever has eaten it.");
+            return 0;
+        }
+        NikaAwakening.sleep(player);
+        say(context, player, "The Nika fruit sleeps: the next death awakens it.");
         return 1;
     }
 

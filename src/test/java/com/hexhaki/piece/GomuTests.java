@@ -264,7 +264,7 @@ public final class GomuTests {
 
     static void wiring() throws Exception {
         String network = Files.readString(SRC.resolve("network/PieceNetwork.java"));
-        Check.that(network.contains("registerMessage(78, C2SGomu.class") && network.contains("PROTOCOL = \"67\""), "its keys told to the server");
+        Check.that(network.contains("registerMessage(78, C2SGomu.class") && network.contains("67 (6.9.1): the Nika"), "its keys told to the server");
         String fx = Files.readString(SRC.resolve("client/dragon/UoFx.java"));
         Check.that(fx.indexOf("client.gomu.GomuFx.accept(m)") > 0
             && fx.indexOf("client.gomu.GomuFx.accept(m)") < fx.indexOf("ConquerorAura.SPARKS"), "its effects routed before the catch-all");

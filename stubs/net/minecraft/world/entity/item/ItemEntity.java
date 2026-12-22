@@ -4,4 +4,5 @@ package net.minecraft.world.entity.item;
 public class ItemEntity extends net.minecraft.world.entity.Entity {
     /** getItem (1.3.29) */ public net.minecraft.world.item.ItemStack m_32055_() { throw new UnsupportedOperationException(); }
     /** setPickUpDelay(ticks) (5.9.4: a spent ship's chest's leftovers lie as a thrown item does) */ public void m_32010_(int ticks) { throw new UnsupportedOperationException(); }
+    /** setItem (6.9.2) */ public void m_32045_(net.minecraft.world.item.ItemStack stack) { throw new UnsupportedOperationException(); }
 }

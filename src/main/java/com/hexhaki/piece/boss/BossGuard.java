@@ -54,7 +54,8 @@ public final class BossGuard {
 
     /** Whether {@code body} is a boss no move may move, hold or stun (it still takes every blow's damage). */
     public static boolean immovable(Entity body) {
-        return body instanceof com.hexhaki.piece.npc.LegendBoss || body instanceof com.hexhaki.piece.npc.SeaBeast
+        return com.hexhaki.piece.server.NikaAwakening.on(body) // the Nika fruit's eater as it awakens
+            || body instanceof com.hexhaki.piece.npc.LegendBoss || body instanceof com.hexhaki.piece.npc.SeaBeast
             || body instanceof com.hexhaki.piece.npc.SeaBeastPart;
     }
 

@@ -2,5 +2,6 @@
 package com.mojang.blaze3d.vertex;
 
 public class DefaultVertexFormat {
+    /** NEW_ENTITY (6.9.2): what every entity's faces are drawn in */ public static final VertexFormat f_85812_ = null;
     /** POSITION_COLOR */ public static final VertexFormat f_85815_ = null;
 }

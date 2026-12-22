@@ -17,6 +17,7 @@
     "client.CameraDryMixin",
     "client.FarBodyMixin",
     "client.HoldWaterMixin",
+    "client.RubberBodyMixin",
     "client.ShipLightMixin",
     "client.SleepAboardMixin",
     "client.WeatherDeckMixin"

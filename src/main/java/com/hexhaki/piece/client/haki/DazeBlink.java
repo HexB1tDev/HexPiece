@@ -46,6 +46,12 @@ public final class DazeBlink {
 
     static void draw(GuiGraphics graphics, int width, int height, float partial) {
         Minecraft minecraft = Minecraft.m_91087_();
+        // the Nika fruit's awakening: the fallen body's own eyes, blinking slowly and closing (gear/NikaWake)
+        double shut = com.hexhaki.piece.client.gear.NikaWakeFx.lids(partial);
+        if (shut > 0.0) {
+            com.hexhaki.piece.ui.DazeView.paint(new com.hexhaki.piece.client.ui.GuiCanvas(graphics, minecraft.f_91062_, null), width, height, shut);
+            return;
+        }
         if (until < 0.0 || minecraft.f_91073_ == null) {
             return;
         }

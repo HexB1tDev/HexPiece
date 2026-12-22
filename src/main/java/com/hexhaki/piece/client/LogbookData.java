@@ -240,8 +240,9 @@ final class LogbookData {
                 + " the key is held. With Haki both hands are coated and strike harder."},
             {GearAbility.PISTOL, "Swing", b + " hold", false, "The hand takes hold of the block in sight, up to 48 blocks away, and the arm carries"
                 + " the user like a rope: the movement keys swing, jump draws the arm in, letting go flings on. A tap pulls straight to the grip."},
-            {GearAbility.GEAR_FIVE, "Gear 5", v, false, "The awakening: hair, cloud and body turned to pure white rubber, with moves of its own on"
-                + " the same keys. In it " + z + " ends it."},
+            {GearAbility.GEAR_FIVE, "Gear 5", v, false, "The fruit sleeps until its user dies for the first time: instead of dying the body falls, stirs"
+                + " like rubber and stands up again, awake. From then on the key turns hair, cloud and body to pure white rubber, with moves of its"
+                + " own on the same keys. In it " + z + " ends it."},
             {GearAbility.WHIP, "Goof Ball", x + " hold", true, "Curled into a rubber ball and bounced about for as long as the key is held."},
             {GearAbility.WHIP, "Dawn Whip", c, true, "A leg stretched and whipped round in a full circle, spinning out of control into the ground"
                 + " before the rubber throws the user back out."},

@@ -14,4 +14,9 @@ public class SheetedDecalTextureGenerator implements VertexConsumer {
     public VertexConsumer m_5483_(double x, double y, double z) { throw new UnsupportedOperationException(); }
     public void m_5752_() { throw new UnsupportedOperationException(); }
     public void m_5954_(float x, float y, float z, float red, float green, float blue, float alpha, float u, float v, int overlay, int light, float nx, float ny, float nz) { throw new UnsupportedOperationException(); }
+    @Override public VertexConsumer m_7122_(int u, int v) { throw new UnsupportedOperationException(); }
+    @Override public VertexConsumer m_7120_(int u, int v) { throw new UnsupportedOperationException(); }
+    @Override public VertexConsumer m_5601_(float x, float y, float z) { throw new UnsupportedOperationException(); }
+    @Override public void m_7404_(int red, int green, int blue, int alpha) { throw new UnsupportedOperationException(); }
+    @Override public void m_141991_() { throw new UnsupportedOperationException(); }
 }

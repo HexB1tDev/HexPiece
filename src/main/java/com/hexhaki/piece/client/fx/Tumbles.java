@@ -91,6 +91,12 @@ public final class Tumbles {
         KNOCKED.put(id, new Knocked(launch.f_82479_ / length, launch.f_82481_ / length, level.m_46467_()));
     }
 
+    /** The body {@code id} neither tumbles nor lies stunned any more: something else shows it from here. */
+    public static void stand(int id) {
+        KNOCKED.remove(id);
+        FALLEN.remove(id);
+    }
+
     /** 6.0.6: true while the body {@code id} is drawn knocked off its feet or down from a stun (client/fx/BlowFx leaves it to this). */
     public static boolean tumbling(int id) {
         return KNOCKED.containsKey(id) || FALLEN.containsKey(id);

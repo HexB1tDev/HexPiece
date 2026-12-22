@@ -7,4 +7,8 @@ public class Inventory {
     /** getItem */ public net.minecraft.world.item.ItemStack m_8020_(int slot) { throw new UnsupportedOperationException(); }
     /** setItem */ public void m_6836_(int slot, net.minecraft.world.item.ItemStack stack) { throw new UnsupportedOperationException(); }
     /** add(stack) (4.2.6: /hexpiece kibble) */ public boolean m_36054_(net.minecraft.world.item.ItemStack stack) { throw new UnsupportedOperationException(); }
+    /** items (6.9.2) */ public final net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> f_35974_ = null;
+    /** armor (6.9.2) */ public final net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> f_35975_ = null;
+    /** offhand (6.9.2) */ public final net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> f_35976_ = null;
+    /** selected (6.9.2) */ public int f_35977_;
 }
