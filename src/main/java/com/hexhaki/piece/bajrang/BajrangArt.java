@@ -67,10 +67,20 @@ public final class BajrangArt {
      * outline and its spreading edge, or 0 for none. {@code fine}: more faces (a big fist near the eye). About 2,600 quads (fine 7,200).
      */
     public static void fist(FireMesh.Sink sink, double x, double y, double z, double[] f, double[] u, double r, double coat, int rim, boolean fine) {
+        fist(sink, x, y, z, f, u, r, coat, rim, BajrangHand.mesh(fine), false);
+    }
+
+    /** As above from {@code mesh}, a right hand or (mirrored) a {@code left} one. */
+    public static void fist(FireMesh.Sink sink, double x, double y, double z, double[] f, double[] u, double r, double coat, int rim,
+                            BajrangHand.Mesh mesh, boolean left) {
         if (r < 0.01 || !frame(f, u)) {
             return;
         }
-        BajrangHand.Mesh mesh = BajrangHand.mesh(fine);
+        if (left) {
+            S[0] = -S[0];
+            S[1] = -S[1];
+            S[2] = -S[2];
+        }
         int count = mesh.vertices();
         if (gridC.length < count) {
             gridP = new double[count * 3];
@@ -97,12 +107,13 @@ public final class BajrangArt {
                 px, py, pz, a, b, c);
         }
         // the mesh turns counter-clockwise in its own frame, which is mirrored in the world's: drawn the other way round
+        // (a left hand is mirrored once more)
         int[] quads = mesh.quads;
         for (int q = 0; q < quads.length; q += 4) {
-            put(0, quads[q + 3]);
-            put(1, quads[q + 2]);
-            put(2, quads[q + 1]);
-            put(3, quads[q]);
+            put(left ? 3 : 0, quads[q + 3]);
+            put(left ? 2 : 1, quads[q + 2]);
+            put(left ? 1 : 2, quads[q + 1]);
+            put(left ? 0 : 3, quads[q]);
             sink.quad(Q, C);
         }
     }

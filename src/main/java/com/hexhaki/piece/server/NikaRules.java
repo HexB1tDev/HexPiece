@@ -21,13 +21,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 3.2.3 (the owner: "The stretchy moves like M1s and whatsoever, they should all be used in the normal like non-transformed state";
- * asked, "All stretch moves"): which of the Nika fruit's moves work without Gear 5. The original refused every move but the
- * transformation unless Gear 5 was up ({@code GearServerController.onAction}) and checked it again in Gatling, Giant and Coil Spring;
- * patch/PiecePatch.gearUntransformed asks here instead. Untransformed: the stretching punch (Pistol), Rocket, Gatling and Coil Spring
- * (3.4.6: no longer the Whip or Giant, the owner's word). Gear 5 only: Goof Ball, Giant, Rubber World, Star Gun, and the Haki versions
- * (Dawn Pistol, Dawn Whip, the
- * Bajrang Gun, the lightning lance), which the original only ever gives in Gear 5 ({@code GearServerController.dawn}).
+ * Which of the Nika fruit's moves the original's controller ({@code GearServerController.onAction}) still runs, and when. The base form's
+ * are HexPiece's own (server/GomuMoves), so nothing of the original's goes ahead without Gear 5 but the transformation itself. In Gear 5:
+ * Goof Ball (the original's whip key: server/NikaWhip), Gum-Gum Gigante, Rubber World and Star Gun; Dawn Whip and the Bajrang Gun have
+ * their own keys (network/C2SGomu). The stretching punch, the Rocket, the Gatling and the Coil Spring of the original are gone from both
+ * forms: the clicks are the game's own.
  */
 public final class NikaRules {
     private NikaRules() {
@@ -48,22 +46,30 @@ public final class NikaRules {
         return player.m_9236_().m_46467_() < GearData.longValue(player, PISTOL_LOCK);
     }
 
-    /** Whether {@code action} goes ahead for {@code player}: in Gear 5 every one, out of it the stretch moves only. */
+    /** Whether {@code action} goes ahead for {@code player}: Gear 5's own moves, none while another of its moves runs. */
     public static boolean allowed(ServerPlayer player, GearAction action) {
-        // 3.4.4: nothing else while Goof Ball, its daze or Dawn Whip runs (server/NikaWhip), nor while the Bajrang Gun runs (server/BajrangGun)
-        return (GearData.flag(player, "gear5") || stretch(action)) && !NikaWhip.busy(player) && !BajrangGun.active(player);
+        return GearData.flag(player, "gear5") && awake(action) && !NikaWhip.busy(player) && !BajrangGun.active(player);
+    }
+
+    /** Gear 5's moves that the original's controller runs (their press and their let go). */
+    public static boolean awake(GearAction action) {
+        return switch (action.name()) {
+            case "WHIP", "GIANT_START", "GIANT_RELEASE", "RUBBER_WORLD_START", "RUBBER_WORLD_RELEASE", "STAR_GUN" -> true;
+            default -> false;
+        };
     }
 
     /**
-     * The stretch moves that work untransformed (their press and their let go). 3.4.6 (the owner: "the goofy ball, that ability that
-     * we just made, it should be only usable in Gear 5 mode, which is the transformation. Same for Giant. Giant is not usable without
-     * the transformation"): the Whip (Goof Ball, Dawn Whip) and Giant (Gigante, its grab, the Bajrang Gun) are Gear 5's only now.
+     * In the original's {@code beginGiant}, in place of {@code dawn(player)} (Gear 5 with Haki on, which made it the Bajrang Gun): never,
+     * so its key is always Gum-Gum Gigante; the Bajrang Gun has its own.
      */
-    public static boolean stretch(GearAction action) {
-        return switch (action.name()) {
-            case "PISTOL", "ROCKET_START", "ROCKET_RELEASE", "GATLING_START", "GATLING_RELEASE", "COIL_START", "COIL_RELEASE" -> true;
-            default -> false;
-        };
+    public static boolean never(ServerPlayer player) {
+        return false;
+    }
+
+    /** In {@code DonGunServer.start}, in place of {@code dawn(player)}: Star Gun goes ahead in Gear 5 with Haki on or off. */
+    public static boolean awakened(ServerPlayer player) {
+        return GearData.flag(player, "gear5");
     }
 
     /**
@@ -87,16 +93,13 @@ public final class NikaRules {
         return ability != com.hexhaki.devilfruit.data.GearAbility.SKY_BOUNCE && GearData.unlocked(player, ability);
     }
 
-    /**
-     * In Gatling's tick, Giant's and Coil Spring's start and Coil Spring's let go, in place of their "Gear 5 is up" check: they go ahead
-     * for anyone with the fruit (transformed or not).
-     */
+    /** In Gatling's tick, Giant's and Coil Spring's start and Coil Spring's let go, in place of their "Gear 5 is up" check: the fruit's eater. */
     public static boolean stretched(Player player, String flag) {
         return GearData.hasFruit(player);
     }
 
     /**
-     * Dawn Gun (the Star Gun, X with Haki in Gear 5) strikes one body only. The original's fist captured every body its path crossed
+     * Star Gun strikes one body only. The original's fist captured every body its path crossed
      * (DonGunServer.tick); patch/PiecePatch.dawnGunOne has the bodies the fist reaches in a tick come through here nearest first (from
      * where the fist was the tick before), and the capture loop stop for good once the shot holds one. The body struck is therefore the
      * first the fist touches, and it is the only one.

@@ -477,6 +477,45 @@ public final class FireMesh {
         }
     }
 
+    /**
+     * A solid ball of toon smoke: billowed by {@code lobes} (0 round, 0.3 a cauliflower), lit from above through three soft tones
+     * ({@code light}, {@code mid}, {@code shade}), rolling with {@code time}. It never thins: a puff goes by shrinking.
+     */
+    public static void cloud(Sink sink, double x, double y, double z, double radius, double lobes, int light, int mid, int shade, double alpha,
+                             double time, int seed) {
+        double dist = Math.sqrt(x * x + y * y + z * z);
+        if (radius < 0.015 || alpha < 0.004 || dist < radius * 1.15) {
+            return;
+        }
+        double size = radius / Math.max(0.5, dist) * quality;
+        int level = size > 0.03 ? 2 : size > 0.008 ? 1 : 0;
+        float[] dirs = DIRS[level];
+        int[] faces = FACES[level];
+        int n = dirs.length / 3;
+        double ox = rand(seed, 1) * 50.0;
+        double oy = rand(seed, 2) * 50.0;
+        double oz = rand(seed, 3) * 50.0;
+        double roll = time * 0.05;
+        for (int i = 0; i < n; i++) {
+            double dx = dirs[i * 3];
+            double dy = dirs[i * 3 + 1];
+            double dz = dirs[i * 3 + 2];
+            double bump = Math.abs(noise(dx * 1.9 + ox, dy * 1.9 + oy - roll, dz * 1.9 + oz, seed));
+            double r = radius * (1.0 - lobes * 0.35 + lobes * bump);
+            P[i * 3] = x + dx * r;
+            P[i * 3 + 1] = y + dy * r;
+            P[i * 3 + 2] = z + dz * r;
+            // the hollows between the billows lie in shade
+            double lit = 0.5 + 0.5 * (dy * 0.85 + dx * 0.3 - dz * 0.25) + (bump - 0.4) * lobes * 1.2;
+            double up = Math.max(0.0, Math.min(1.0, (lit - 0.46) / 0.22));
+            double low = Math.max(0.0, Math.min(1.0, (lit - 0.1) / 0.24));
+            C[i] = argb(alpha, mix(mix(shade, mid, low * low * (3.0 - 2.0 * low)), light, up * up * (3.0 - 2.0 * up)));
+        }
+        for (int f = 0; f < faces.length; f += 3) {
+            tri(sink, P, C, faces[f], faces[f + 1], faces[f + 2]);
+        }
+    }
+
     /** Two unit vectors square to {@code (ux, uy, uz)} (unit) into {@code out} (6). */
     public static void basis(double ux, double uy, double uz, double[] out) {
         double ax = Math.abs(uy) < 0.9 ? 0.0 : 1.0;

@@ -76,7 +76,7 @@ public final class GunShots {
         boolean haki;
         int age;
         int pierced;
-        /** 6.7.7: already sent back once by a Jiki fruit user's magnetism (server/JikiMoves): it is never turned a second time. */
+        /** Already sent back once, by a Jiki fruit user's magnetism or a Nika fruit eater's rubber: it is never turned a second time. */
         boolean jikiReturned;
         final Set<Long> through = new HashSet<>();
         /** The bodies that dodged it (Observation): it flies on past them. */
@@ -89,11 +89,13 @@ public final class GunShots {
     /**
      * 6.7.7: the Jiki Jiki no Mi's magnetism. A native shot that reaches a Jiki fruit user turns back at its shooter's middle, at the
      * same speed, as the user's own shot from that point (a new id, so clients draw a fresh flight), once only. The live record is kept,
-     * so the iterator in {@link #tick} stays valid.
+     * so the iterator in {@link #tick} stays valid. The Nika fruit's rubber body bounces a shot back the same way
+     * (server/GomuMoves.rubber).
      */
     static boolean jikiTurn(Ball ball, ServerPlayer target, Vec3 point) {
+        boolean rubber = GomuMoves.rubber(target);
         if (ball.jikiReturned || target == ball.owner || !ball.owner.m_6084_() || target.m_9236_() != ball.owner.m_9236_()
-                || !JikiMoves.ok(target)) {
+                || !rubber && !JikiMoves.ok(target)) {
             return false;
         }
         Vec3 delta = StyleCombat.middle(ball.owner).m_82546_(point);
@@ -111,8 +113,12 @@ public final class GunShots {
         ball.velocity = dir.m_82490_(ball.velocity.m_82553_());
         PieceNetwork.around(target, new S2CGunShot(S2CGunShot.FLY, ball.id, target.m_19879_(), point.f_82479_, point.f_82480_,
             point.f_82481_, ball.velocity.f_82479_, ball.velocity.f_82480_, ball.velocity.f_82481_, ball.haki, ball.gun.ordinal()));
-        JikiMoves.send(target, com.hexhaki.piece.jiki.ForgeClock.SHIELD, 0, point, dir, 1, 10);
-        JikiMoves.sound(target, point, "return");
+        if (rubber) {
+            GomuMoves.bounced(target, point, dir);
+        } else {
+            JikiMoves.send(target, com.hexhaki.piece.jiki.ForgeClock.SHIELD, 0, point, dir, 1, 10);
+            JikiMoves.sound(target, point, "return");
+        }
         return true;
     }
 
@@ -238,7 +244,7 @@ public final class GunShots {
                 break;
             }
             if (hit instanceof ServerPlayer magnet && jikiTurn(ball, magnet, hitAt)) {
-                return false; // 6.7.7: sent back by the Jiki fruit's magnetism, it flies on from here
+                return false; // sent back by the Jiki fruit's magnetism or the Nika fruit's rubber, it flies on from here
             }
             if (hit instanceof ServerPlayer target && ObservationServer.dodgesBall(target, a)) {
                 ball.missed.add(hit.m_19879_());

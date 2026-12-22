@@ -437,6 +437,14 @@ public final class PiecePatch implements Opcodes {
         // last arm is still out in every mode (the original's own 20-tick lock, cd_pistol, was skipped by its no-cooldown mode)
         {"com/hexhaki/devilfruit/gameplay/GearServerController", "pistol", "com/hexhaki/devilfruit/gameplay/GearServerController", "onCooldown",
             "(Lnet/minecraft/server/level/ServerPlayer;Ljava/lang/String;)Z", "com/hexhaki/piece/server/NikaRules", "armOut", 1},
+        // Gear 5's keys each have one move: the Gigante's never turns into the Bajrang Gun, Star Gun needs no Haki (server/NikaRules)
+        {"com/hexhaki/devilfruit/gameplay/GearServerController", "beginGiant", "com/hexhaki/devilfruit/gameplay/GearServerController", "dawn",
+            "(Lnet/minecraft/server/level/ServerPlayer;)Z", "com/hexhaki/piece/server/NikaRules", "never", 1},
+        {"com/hexhaki/dongun/DonGunServer", "start", "com/hexhaki/devilfruit/gameplay/GearServerController", "dawn",
+            "(Lnet/minecraft/server/level/ServerPlayer;)Z", "com/hexhaki/piece/server/NikaRules", "awakened", 1},
+        // Gear 5's cloud ribbon without the thinner strand inside its arch (gear/NikaRibbon)
+        {"com/hexhaki/client/devilfruit/render/GearCloudLayer", "render", "com/hexhaki/devilfruit/data/GearCloudShape", "build",
+            "(FFFFF)Ljava/util/List;", "com/hexhaki/piece/gear/NikaRibbon", "build", 1},
         {"com/hexhaki/devilfruit/gameplay/GearServerController", "whip", "com/hexhaki/devilfruit/data/GearData", "unlocked",
             "(Lnet/minecraft/world/entity/player/Player;Lcom/hexhaki/devilfruit/data/GearAbility;)Z", "com/hexhaki/piece/server/NikaWhip",
             "unlocked", 1},

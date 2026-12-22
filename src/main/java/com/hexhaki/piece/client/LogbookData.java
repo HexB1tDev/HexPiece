@@ -223,43 +223,53 @@ final class LogbookData {
     }
 
     static Section nika() {
-        // 3.2.3: every move on its key (client/gear/NikaKeys), the Haki versions named, the stretch moves untransformed too
-        Minecraft minecraft = Minecraft.m_91087_();
+        // every move on its key (client/gear/NikaKeys): the base form's (server/GomuMoves), then Gear 5's
+        String z = AbilityHud.name(HakiKeys.SLOT_6);
+        String x = AbilityHud.name(HakiKeys.MODE);
+        String c = AbilityHud.name(HakiKeys.SLOT_7);
+        String v = AbilityHud.name(HakiKeys.SLOT_8);
+        String b = AbilityHud.name(HakiKeys.STAR_GUN);
         Object[][] rows = {
-            {GearAbility.GEAR_FIVE, AbilityHud.name(HakiKeys.SLOT_6)},
-            {GearAbility.PISTOL, AbilityHud.name(minecraft.f_91066_.f_92096_) + " (Dawn Pistol with Haki in Gear 5)"},
-            {GearAbility.ROCKET, AbilityHud.name(HakiKeys.MODE) + " hold"},
-            {GearAbility.STAR_GUN, AbilityHud.name(HakiKeys.MODE) + " with Haki in Gear 5"},
-            {GearAbility.WHIP, AbilityHud.name(HakiKeys.SLOT_7) + " hold, Gear 5 only: Goof Ball (Dawn Whip with Haki)"},
-            {GearAbility.GATLING, AbilityHud.name(HakiKeys.SLOT_8) + " hold"},
-            {GearAbility.GIANT, AbilityHud.name(HakiKeys.STAR_GUN) + " hold, Gear 5 only (Bajrang Gun with Haki)"},
-            {GearAbility.COIL, AbilityHud.name(com.hexhaki.piece.client.PieceKeys.FRUIT_N) + " hold (the lightning lance with Haki in Gear 5)"},
-            {GearAbility.RUBBER_WORLD, AbilityHud.name(com.hexhaki.piece.client.PieceKeys.FRUIT_M) + " hold"}};
+            {GearAbility.PISTOL, "Jet Pistol", z + " hold", false, "The arm is pressed into the shoulder while the key is held and thrown wherever"
+                + " the user looks as it is let go: 10 blocks at a tap, 50 fully held. The user stands still until the arm is back. With Haki the"
+                + " fist is coated black and knocks whoever it strikes off their feet."},
+            {GearAbility.ROCKET, "Rocket", x, false, "Both hands shoot out and hold on to the target in sight (25 blocks at most), stunning it,"
+                + " and the arms pull the user in at full speed to send it flying. With Haki both hands are coated and the target is thrown"
+                + " further, knocked off its feet."},
+            {GearAbility.GATLING, "Gatling", c + " hold", false, "A storm of fists wherever the user looks, up to 10 blocks away, for as long as"
+                + " the key is held. With Haki both hands are coated and strike harder."},
+            {GearAbility.PISTOL, "Swing", b + " hold", false, "The hand takes hold of the block in sight, up to 48 blocks away, and the arm carries"
+                + " the user like a rope: the movement keys swing, jump draws the arm in, letting go flings on. A tap pulls straight to the grip."},
+            {GearAbility.GEAR_FIVE, "Gear 5", v, false, "The awakening: hair, cloud and body turned to pure white rubber, with moves of its own on"
+                + " the same keys. In it " + z + " ends it."},
+            {GearAbility.WHIP, "Goof Ball", x + " hold", true, "Curled into a rubber ball and bounced about for as long as the key is held."},
+            {GearAbility.WHIP, "Dawn Whip", c, true, "A leg stretched and whipped round in a full circle, spinning out of control into the ground"
+                + " before the rubber throws the user back out."},
+            {GearAbility.GIANT, GearAbility.GIANT.display, v, true, "The whole body inflates and stays that way until the key is pressed again:"
+                + " longer reach, far heavier hits, slower steps. The right click snatches up what stands near and hurls it."},
+            {GearAbility.RUBBER_WORLD, GearAbility.RUBBER_WORLD.display, b + " hold", true, "The ground near turns to rubber, wider the longer the"
+                + " key is held: from a small pad to a whole arena. Nothing is placed or broken, and it ends on its own."},
+            {GearAbility.STAR_GUN, GearAbility.STAR_GUN.display, AbilityHud.name(PieceKeys.FRUIT_N), true, "The arm bends out to one target up to"
+                + " fifty blocks away, folds it round the fist and drives it off."},
+            {GearAbility.GIANT, "Bajrang Gun", AbilityHud.name(PieceKeys.FRUIT_M), true, "The fist raised over the world, swollen with every drum"
+                + " hit in time, then brought down on it all."}};
         List<Entry> entries = new ArrayList<>();
         for (Object[] row : rows) {
             GearAbility ability = (GearAbility) row[0];
-            boolean open = GearClientState.unlocked(ability);
-            boolean five = gearFiveOnly(ability);
-            String lock = five ? "Needs Gear 5 and fruit mastery " + ability.mastery : "Needs fruit mastery " + ability.mastery;
-            String info = five ? "in Gear 5" : "in Devil Fruit mode, transformed or not";
-            // the original's text names Giant's old key ([G]); B is its key now (the label rewriter shows it as bound)
-            String text = ability == GearAbility.GIANT ? ability.description.replace("[G]", "[B]") : ability.description;
-            entries.add(Entry.of(ability.display, (String) row[1], info, HakiKeyLabels.live(text), open, lock));
+            boolean five = (Boolean) row[3];
+            entries.add(Entry.of((String) row[1], (String) row[2], five ? "in Gear 5" : "in the base form", (String) row[4],
+                GearClientState.unlocked(ability), "Needs " + (five ? "Gear 5 and " : "") + "fruit mastery " + ability.mastery));
         }
         long into = GearMastery.intoLevel(GearClientState.xp);
         long cost = Math.max(1, GearMastery.nextLevelCost(GearClientState.xp));
         return new Section(NIKA, "Mastery " + GearClientState.mastery, AbilityHud.NIKA_WHITE, Math.min(1F, into / (float) cost), List.of(
             "Mastery " + GearClientState.mastery + "/" + GearMastery.MAX_LEVEL + ", " + into + "/" + cost + " XP to the next level.",
-            "A tap of R turns Devil Fruit mode on and off; in Devil Fruit mode the fruit has the keys: Z for Gear 5, X C V B N M its moves.",
-            AbilityHud.name(PieceKeys.ARMAMENT) + " is Armament (held: Ryou): with either on in Gear 5 the moves become their Haki versions. Levels earn"
+            "Rubber in every form: bullets bounce back at whoever fired them.",
+            "A tap of R turns Devil Fruit mode on and off; in it the fruit has the keys. The left and the right click stay the game's own.",
+            AbilityHud.name(PieceKeys.ARMAMENT) + " is Armament (held: Ryou): with either on the fists are coated black and strike harder. Levels earn"
                 + " points for the upgrades below.",
-            "In Gear 5 every jump bounces about five blocks high off ground that turns to rubber under you, and lands without fall damage."),
+            "In Gear 5 every jump bounces about five blocks high off ground that turns to rubber, and lands without fall damage."),
             entries);
-    }
-
-    /** 3.2.3: every stretch move is thrown untransformed too; these are the Nika moves only Gear 5 has (server/NikaRules). */
-    static boolean gearFiveOnly(GearAbility ability) {
-        return ability == GearAbility.STAR_GUN || ability == GearAbility.RUBBER_WORLD;
     }
 
     static Section upgrades() {

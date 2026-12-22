@@ -711,10 +711,10 @@ public final class LogbookView {
             points = 3;
             fruitPage.add(new Section("Hito Hito no Mi, Model Nika", "Level 12", 0xFFE8C26A, 0.4F, List.of("Level 12, 3 points to spend.",
                 "A tap of R turns Devil Fruit mode on and off; in it the fruit has the keys."), List.of(
-                Entry.of("Gum-Gum Pistol", "LMB", "tap", "A stretching punch.", true, ""),
-                Entry.of("Gear 5", "Z", "toggle", "The drums of liberation.", false, "Needs mastery 600"))));
+                Entry.of("Jet Pistol", "Z hold", "in the base form", "The arm pressed into the shoulder and let go.", true, ""),
+                Entry.of("Gear 5", "V", "in the base form", "The drums of liberation.", false, "Needs mastery 600"))));
             fruitPage.add(new Section("Upgrades", "3 points free", 0xFFE8C26A, 0.3F, List.of("Spend points on the fruit's techniques."), List.of(
-                Entry.upgrade("Elastic Reach", "Pistol and Whip reach further.", 0, 2, 5, 2),
+                Entry.upgrade("Elastic Reach", "The arms reach further.", 0, 2, 5, 2),
                 Entry.upgrade("Rubber Body", "Blunt blows hurt less.", 1, 5, 5, 0))));
         } else {
             fruitPage.add(new Section("Pika Pika no Mi", "Mastery 420", 0xFFFFE070, 0.42F, List.of("Mastery 420.",

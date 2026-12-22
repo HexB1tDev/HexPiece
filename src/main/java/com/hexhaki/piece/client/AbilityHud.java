@@ -216,37 +216,37 @@ public final class AbilityHud {
     static final int NIKA_WHITE = 0xFFF2F0E6;
 
     /**
-     * The Nika fruit's moves in Devil Fruit mode, on its keys (client/gear/NikaKeys: Z X C V B N M since 3.2.3). 3.2.3: the
-     * moves are renamed the moment Haki comes on: with Haki on in Gear 5 ({@code NikaKeys.haki}, as the server's dawn) each row shows its Haki version (Dawn Pistol,
-     * Star Gun on X, Dawn Whip, the Bajrang Gun, the lightning lance); out of Gear 5 the moves only Gear 5 has say so.
+     * The Nika fruit's moves in Devil Fruit mode, on its keys (client/gear/NikaKeys): the base form's, or Gear 5's once transformed, with
+     * what the base form's moves still need to recharge (client/gomu/GomuFx).
      */
     static void gear(List<AbilityPanel.Move> out) {
-        boolean five = GearClientState.gearFive;
         for (Object[] row : gearKeys()) {
-            GearAbility ability = (GearAbility)row[0];
-            String needs = !GearClientState.unlocked(ability) ? "locked" : !five && (Boolean)row[3] ? "Gear 5" : "";
-            out.add(new AbilityPanel.Move((String)row[1], (String)row[2], needs, 0, 0));
+            GearAbility ability = (GearAbility) row[0];
+            int move = (Integer) row[3];
+            long wait = move < 0 ? 0L : com.hexhaki.piece.client.gomu.GomuFx.cooldown(move);
+            long of = move < 0 ? 0L : com.hexhaki.piece.client.gomu.GomuFx.cooldownOf(move);
+            out.add(new AbilityPanel.Move((String) row[1], (String) row[2], GearClientState.unlocked(ability) ? "" : "locked", wait, wait > 0 ? of : 0L));
         }
     }
 
-    /** {ability, key, name, Gear 5 only} for each of the Nika fruit's moves as client/gear/NikaKeys reads them now. */
+    /** {ability it needs, key, name, the base form's move for its recharge or -1} for each of the Nika fruit's moves in the form it is in. */
     static Object[][] gearKeys() {
-        Minecraft minecraft = Minecraft.m_91087_();
-        boolean haki = com.hexhaki.piece.client.gear.NikaKeys.haki();
-        boolean five = GearClientState.gearFive;
+        if (!GearClientState.gearFive) {
+            return new Object[][] {
+                {GearAbility.PISTOL, name(HakiKeys.SLOT_6) + " hold", "Jet Pistol", com.hexhaki.piece.gomu.GomuClock.JET},
+                {GearAbility.ROCKET, name(HakiKeys.MODE), "Rocket", com.hexhaki.piece.gomu.GomuClock.ROCKET},
+                {GearAbility.GATLING, name(HakiKeys.SLOT_7) + " hold", "Gatling", com.hexhaki.piece.gomu.GomuClock.FLURRY},
+                {GearAbility.GEAR_FIVE, name(HakiKeys.SLOT_8), "Gear 5", -1},
+                {GearAbility.PISTOL, name(HakiKeys.STAR_GUN) + " hold", "Swing", com.hexhaki.piece.gomu.GomuClock.ROPE}};
+        }
         return new Object[][] {
-            {GearAbility.GEAR_FIVE, name(HakiKeys.SLOT_6), five ? "Gear 5 (end)" : "Gear 5", false},
-            {GearAbility.PISTOL, name(minecraft.f_91066_.f_92096_), haki ? "Dawn Pistol" : GearAbility.PISTOL.display, false},
-            haki ? new Object[] {GearAbility.STAR_GUN, name(HakiKeys.MODE), GearAbility.STAR_GUN.display, true}
-                : new Object[] {GearAbility.ROCKET, name(HakiKeys.MODE) + " hold", GearAbility.ROCKET.display, false},
-            // 3.4.4: in Gear 5 C is Goof Ball (held), with Haki Dawn Whip; untransformed the plain whip
-            // 3.4.6: Goof Ball and Giant only in Gear 5: dimmed with "Gear 5" untransformed
-            {GearAbility.WHIP, name(HakiKeys.SLOT_7) + (haki ? "" : " hold"), haki ? "Dawn Whip" : "Goof Ball", true},
-            {GearAbility.GATLING, name(HakiKeys.SLOT_8) + " hold", GearAbility.GATLING.display, false},
-            {GearAbility.GIANT, name(HakiKeys.STAR_GUN) + " hold", haki ? "Bajrang Gun" : GearAbility.GIANT.display, true},
-            {GearAbility.COIL, name(PieceKeys.FRUIT_N) + " hold", haki ? "Lightning Lance" : GearAbility.COIL.display, false},
-            // 3.3.2: Sky Bounce (Shift + Space) was removed: Gear 5's own jump bounces now
-            {GearAbility.RUBBER_WORLD, name(PieceKeys.FRUIT_M) + " hold", GearAbility.RUBBER_WORLD.display, true}};
+            {GearAbility.GEAR_FIVE, name(HakiKeys.SLOT_6), "Gear 5 (end)", -1},
+            {GearAbility.WHIP, name(HakiKeys.MODE) + " hold", "Goof Ball", -1},
+            {GearAbility.WHIP, name(HakiKeys.SLOT_7), "Dawn Whip", -1},
+            {GearAbility.GIANT, name(HakiKeys.SLOT_8), GearAbility.GIANT.display, -1},
+            {GearAbility.RUBBER_WORLD, name(HakiKeys.STAR_GUN) + " hold", GearAbility.RUBBER_WORLD.display, -1},
+            {GearAbility.STAR_GUN, name(PieceKeys.FRUIT_N), GearAbility.STAR_GUN.display, -1},
+            {GearAbility.GIANT, name(PieceKeys.FRUIT_M), "Bajrang Gun", -1}};
     }
 
     /** The player's name for each key the panel names, as bound in Controls (Forge's modifier included). */

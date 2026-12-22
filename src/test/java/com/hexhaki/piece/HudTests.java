@@ -333,19 +333,16 @@ public final class HudTests {
      * there, and every fruit move with a cooldown has its energy cost listed (server/FruitEnergy).
      */
     /**
-     * 3.2.3: every stretch move works untransformed: the stretching punch, Rocket, Whip, Gatling, Giant and Coil
-     * Spring (press and let go) go ahead out of Gear 5; Rubber World, Star Gun and the transformation's own toggle are left to the
-     * original's rules (3.3.2: Sky Bounce is gone).
+     * The Nika fruit's moves the original's controller still runs: Gear 5's Goof Ball, Gigante, Rubber World and Star Gun alone (the base
+     * form's are server/GomuMoves'; the stretching click, the original's Rocket, Gatling and Coil Spring are gone).
      */
     static void nika() {
-        // 3.4.6: Goof Ball and Giant only in Gear 5: no Whip, no Giant untransformed
-        java.util.Set<String> stretch = java.util.Set.of("PISTOL", "ROCKET_START", "ROCKET_RELEASE", "GATLING_START", "GATLING_RELEASE",
-            "COIL_START", "COIL_RELEASE");
+        java.util.Set<String> awake = java.util.Set.of("WHIP", "GIANT_START", "GIANT_RELEASE", "RUBBER_WORLD_START", "RUBBER_WORLD_RELEASE", "STAR_GUN");
         for (com.hexhaki.network.GearAction action : com.hexhaki.network.GearAction.values()) {
-            Check.that(com.hexhaki.piece.server.NikaRules.stretch(action) == stretch.contains(action.name()),
-                "nika: " + action + (stretch.contains(action.name()) ? " works untransformed" : " needs Gear 5"));
+            Check.that(com.hexhaki.piece.server.NikaRules.awake(action) == awake.contains(action.name()),
+                "nika: " + action + (awake.contains(action.name()) ? " is Gear 5's" : " is refused"));
         }
-        for (String needed : stretch) {
+        for (String needed : awake) {
             Check.that(java.util.Arrays.stream(com.hexhaki.network.GearAction.values()).anyMatch(a -> a.name().equals(needed)),
                 "nika: the original has " + needed);
         }

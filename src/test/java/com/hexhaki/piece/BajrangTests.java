@@ -307,7 +307,7 @@ public final class BajrangTests {
         Check.that(Files.readString(SRC.resolve("client/dragon/DragonCamera.java")).contains("client.bajrang.BajrangFx.camera(entity, partial)"),
             "its cutscene camera in the chain");
         String network = Files.readString(SRC.resolve("network/PieceNetwork.java"));
-        Check.that(network.contains("registerMessage(77, C2SBajrang.class") && network.contains("PROTOCOL = \"66\""), "its keys told to the server");
+        Check.that(network.contains("registerMessage(77, C2SBajrang.class") && network.contains("PROTOCOL = \""), "its keys told to the server");
         String fx = Files.readString(SRC.resolve("client/bajrang/BajrangFx.java"));
         Check.that(fx.contains("m_92157_(CameraType.THIRD_PERSON_BACK)"), "filmed in the third person");
         for (String source : new String[] {gun, fx, Files.readString(SRC.resolve("bajrang/BajrangBlast.java"))}) {

@@ -127,6 +127,10 @@ public final class UoFx {
     }
 
     public static void accept(S2CUoFx m) {
+        if (m.kind() >= com.hexhaki.piece.gomu.GomuClock.FX && m.kind() <= com.hexhaki.piece.gomu.GomuClock.LAST) {
+            com.hexhaki.piece.client.gomu.GomuFx.accept(m); // 6.9.1: the Nika fruit's base form's (1000 to 1019)
+            return;
+        }
         if (m.kind() >= com.hexhaki.piece.bajrang.BajrangClock.FX && m.kind() < com.hexhaki.piece.bajrang.BajrangClock.FX + 10) {
             com.hexhaki.piece.client.bajrang.BajrangFx.accept(m); // 6.8.9: the Bajrang Gun's (980 to 989)
             return;

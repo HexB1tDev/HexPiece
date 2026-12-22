@@ -120,8 +120,8 @@ public final class NikaWhip {
     }
 
     /**
-     * In the original's {@code GearServerController.whip}, in place of {@code GearData.unlocked(player, WHIP)}: untransformed (or any
-     * other ability) the original's answer; in Gear 5 Goof Ball or Dawn Whip starts here and the original's whip goes no further.
+     * In the original's {@code GearServerController.whip}, in place of {@code GearData.unlocked(player, WHIP)}: in Gear 5 Goof Ball starts
+     * here and the original's whip goes no further (Dawn Whip has its own key: server/GomuMoves.awake).
      */
     public static boolean unlocked(Player player, GearAbility ability) {
         if (!GearData.unlocked(player, ability)) {
@@ -131,10 +131,10 @@ public final class NikaWhip {
             return true;
         }
         if (!GearData.flag(server, "gear5")) {
-            return false; // 3.4.6 (the owner: "it should be only usable in Gear 5 mode"): never untransformed
+            return false; // Gear 5's alone
         }
         try {
-            start(server);
+            start(server, false);
         } catch (RuntimeException failure) {
             com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: Goof Ball / Dawn Whip could not start", failure);
         }
@@ -150,7 +150,8 @@ public final class NikaWhip {
         return GOOFS.containsKey(id) || DAWNS.containsKey(id) || DIZZY.containsKey(id);
     }
 
-    static void start(ServerPlayer player) {
+    /** {@code whip}: Dawn Whip (C), else Goof Ball (X); each has its own key, with Haki on or off. */
+    static void start(ServerPlayer player, boolean whip) {
         UUID id = player.m_20148_();
         long now = player.m_9236_().m_46467_();
         if (busy(player) || GearData.integer(player, "transformTick") > 0 || player.m_20159_()) {
@@ -161,7 +162,7 @@ public final class NikaWhip {
             return;
         }
         int seed = (int) (player.m_217043_().m_188505_() & 0x7FFFFFFF);
-        if (com.hexhaki.devilfruit.gameplay.GearServerController.dawn(player)) {
+        if (whip) {
             Dawn dawn = new Dawn();
             dawn.start = now;
             Vec3 look = player.m_20154_();

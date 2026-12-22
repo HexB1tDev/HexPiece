@@ -56,8 +56,10 @@ public final class BajrangHand {
     /** The grid's step for the near (fine) and the far mesh. */
     static final double FINE_STEP = 0.045;
     static final double COARSE_STEP = 0.075;
+    static final double SMALL_STEP = 0.115;
     private static volatile Mesh fine;
     private static volatile Mesh coarse;
+    private static volatile Mesh small;
     private static final Object FINE_LOCK = new Object();
     private static final Object COARSE_LOCK = new Object();
     private static volatile boolean warming;
@@ -69,6 +71,7 @@ public final class BajrangHand {
         }
         warming = true;
         Thread thread = new Thread(() -> {
+            small();
             coarse();
             fine();
         }, "HexPiece Bajrang fist");
@@ -87,6 +90,16 @@ public final class BajrangHand {
             return m;
         }
         return warming ? coarse() : fine();
+    }
+
+    /** A third mesh with fewer faces still, for many fists at once (the Gatling) and fists far away. */
+    public static synchronized Mesh small() {
+        Mesh m = small;
+        if (m == null) {
+            m = build(SMALL_STEP);
+            small = m;
+        }
+        return m;
     }
 
     static Mesh coarse() {

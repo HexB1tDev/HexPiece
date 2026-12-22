@@ -96,6 +96,9 @@ public final class CombatActions {
         if (Pins.pinned(player, now)) {
             return false; // held in another's cutscene (server/Pins)
         }
+        if (GomuMoves.busy(player)) {
+            return false; // a rubber arm is still out (server/GomuMoves)
+        }
         long handover = StyleServer.handover(player);
         boolean charging = IronFist.committed(player, now) || SixPowers.busy(player) || SwordServer.committed(player);
         return ActionGate.fruitMay(now, handover < 0 ? -1 : handover, 0, charging);

@@ -20,4 +20,5 @@ public abstract class Player extends net.minecraft.world.entity.LivingEntity {
     /** getAbilities (2.7.0: the dragon's flight) */ public Abilities m_150110_() { throw new UnsupportedOperationException(); }
     /** onUpdateAbilities (2.7.0) */ public void m_6885_() { throw new UnsupportedOperationException(); }
     /** displayClientMessage */ public void m_5661_(net.minecraft.network.chat.Component message, boolean actionBar) { throw new UnsupportedOperationException(); }
+    /** isModelPartShown (6.9.1; the original uses it) */ public boolean m_36170_(PlayerModelPart part) { throw new UnsupportedOperationException(); }
 }
