@@ -201,7 +201,7 @@ public final class StarGun {
         double far = Math.max(1.0, line.m_82553_());
         s.way = line.m_82490_(1.0 / far);
         s.reach = Math.max(1.0, far - StarClock.FULL * 0.9 - body.m_20205_() * 0.25);
-        body.m_20153_(); // off whatever it rides
+        body.m_8127_(); // off whatever it rides
         hold(s, now);
         Vec3 at = contact(body);
         HakiServerController.animate(player, s.left ? "nika_star_press_left" : "nika_star_press", 1);
