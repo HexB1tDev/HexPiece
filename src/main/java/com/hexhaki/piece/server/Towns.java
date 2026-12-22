@@ -51,6 +51,8 @@ public final class Towns {
     static final int TRIES = 10;
     /** A resident farther from home than this is home again when no one sees. */
     static final double STRAYED = 72.0;
+    /** As far as that for the mayor and the noble, who keep to their houses (and cannot open its doors from outside). */
+    static final double STRAYED_POST = 14.0;
 
     static final class Saved extends SavedData {
         final Map<Long, Town> towns = new HashMap<>();
@@ -133,10 +135,31 @@ public final class Towns {
         int[] h = c.home();
         double dx = h[0] + 0.5 - c.m_20185_();
         double dz = h[2] + 0.5 - c.m_20189_();
-        if (dx * dx + dz * dz > STRAYED * STRAYED && !c.inTalk(now) && !c.running()
+        double strayed = c.trade() == SeaTalk.Trade.MAYOR || c.trade() == SeaTalk.Trade.NOBLE ? STRAYED_POST : STRAYED;
+        if (dx * dx + dz * dz > strayed * strayed && !c.inTalk(now) && !c.running()
             && Arrivals.unseen(level, c.m_20185_(), c.m_20189_(), UNSEEN) && Arrivals.unseen(level, h[0] + 0.5, h[2] + 0.5, UNSEEN)) {
             c.m_21573_().m_26573_();
             c.m_6021_(h[0] + 0.5, h[1], h[2] + 0.5);
+        }
+    }
+
+    /** A new home for someone of {@code look} on {@code island} (server/TownGrowth). */
+    static void open(ServerLevel level, long island, int look, int x, int y, int z) {
+        Saved saved = saved(level);
+        saved.towns.computeIfAbsent(island, id -> new Town()).open(look, x, y, z);
+        saved.m_77762_();
+    }
+
+    /** The house of {@code island}'s mayor or noble is built: they live at (x, y, z) now, or whoever comes to be it will. */
+    static void house(ServerLevel level, long island, SeaTalk.Trade trade, int x, int y, int z) {
+        Saved saved = saved(level);
+        Town town = saved.towns.computeIfAbsent(island, id -> new Town());
+        java.util.UUID who = town.house(trade, x, y, z);
+        saved.m_77762_();
+        if (who == null) {
+            town.open(CivilianRules.lookOf(trade, level.m_213780_().m_188503_(16)), x, y, z);
+        } else if (level.m_8791_(who) instanceof Civilian c) {
+            c.home(new int[] {x, y, z});
         }
     }
 
@@ -184,6 +207,9 @@ public final class Towns {
             }
             if (made != null) {
                 town.take(h, made.m_20148_(), look);
+            } else {
+                town.last(h);
+                saved.m_77762_();
             }
         } else {
             // by the shipwright's, the cook's and the innkeeper's doors first: the square is where a town meets

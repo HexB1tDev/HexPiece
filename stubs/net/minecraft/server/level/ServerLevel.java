@@ -1,7 +1,7 @@
 // Compile-only API stub (Minecraft 1.20.1 / Forge 47 / PlayerAnimator). Never packaged; see verify/api-allowlist.txt.
 package net.minecraft.server.level;
 
-public class ServerLevel extends net.minecraft.world.level.Level {
+public class ServerLevel extends net.minecraft.world.level.Level implements net.minecraft.world.level.ServerLevelAccessor {
     /** 3.8.3: getSeed (WorldGenLevel's) */ public long m_7328_() { throw new UnsupportedOperationException(); }
 
     /** getMinBuildHeight (2.1.4) */ public int m_141937_() { throw new UnsupportedOperationException(); }

@@ -40,6 +40,8 @@ public final class Town {
     /** An open place stays open this long (ticks); a town's posts are looked over this long after the last new face. */
     public static final long OPEN = 24_000L;
     static final long SETTLED = 1_200L;
+    /** The "lost" of a home no one has lived in yet: someone may come at once. */
+    static final long NEVER = 0L;
     /** What every town has, and how many: the mayor and the noble first, for no town is built with them. */
     static final Object[][] POSTS = {{SeaTalk.Trade.MAYOR, 1}, {SeaTalk.Trade.NOBLE, 1}, {SeaTalk.Trade.MERCHANT, 2},
         {SeaTalk.Trade.SHIPWRIGHT, 1}, {SeaTalk.Trade.INNKEEPER, 1}, {SeaTalk.Trade.COOK, 1}, {SeaTalk.Trade.DOCTOR, 1},
@@ -106,6 +108,30 @@ public final class Town {
         return h;
     }
 
+    /** A new home stands open at (x, y, z) for someone of {@code look}, who may come at once ({@link #owed}). */
+    public void open(int look, int x, int y, int z) {
+        UUID who = UUID.randomUUID();
+        this.homes.put(who, new Home(who, look, x, y, z, NEVER));
+    }
+
+    /** The one of {@code trade}, living here or lost, has their home at (x, y, z) from now on: who, or null if there is none. */
+    public UUID house(SeaTalk.Trade trade, int x, int y, int z) {
+        for (Home h : this.homes.values()) {
+            if (h.trade() == trade) {
+                this.homes.put(h.who, new Home(h.who, h.look, x, y, z, h.lost));
+                return h.who;
+            }
+        }
+        return null;
+    }
+
+    /** No one could come to the open home {@code h} now: the others come first. */
+    public void last(Home h) {
+        if (this.homes.remove(h.who, h)) {
+            this.homes.put(h.who, h);
+        }
+    }
+
     private int of(SeaTalk.Trade trade) {
         int n = 0;
         for (Home h : this.homes.values()) {
@@ -127,7 +153,7 @@ public final class Town {
             }
         }
         for (Home h : this.homes.values()) {
-            if (h.lost >= 0 && now - h.lost >= OPEN) {
+            if (h.lost == NEVER || h.lost > NEVER && now - h.lost >= OPEN) {
                 return new Owed(h.trade(), h);
             }
         }

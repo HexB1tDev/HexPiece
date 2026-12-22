@@ -1,0 +1,4 @@
+The further houses of HexPiece's towns (data/hexhaki/structures/growth/*_row_*.nbt) are made by tools/village_growth.py from the
+same pieces of kogtyv-Towny and Village (k-TAV) 1.4 by kogtyv, built with Mr_Divar (MIT License: k_tav_LICENSE.txt; the source's own
+notes: k_tav_SOURCE.txt, k_tav_README.txt), laid out by their jigsaws, set side by side and closed. The mayors' manors and the nobles'
+estates (*_mayor.nbt, *_noble.nbt) are HexPiece's own (tools/village_halls.py).

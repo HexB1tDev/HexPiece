@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "#hexhaki:growth/natural",
+    "#minecraft:base_stone_overworld",
+    "#minecraft:terracotta",
+    "#minecraft:coal_ores",
+    "#minecraft:iron_ores",
+    "#minecraft:copper_ores",
+    "minecraft:sandstone",
+    "minecraft:red_sandstone",
+    "minecraft:calcite",
+    "minecraft:dripstone_block"
+  ]
+}

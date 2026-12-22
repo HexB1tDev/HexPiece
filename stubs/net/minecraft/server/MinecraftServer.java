@@ -2,6 +2,7 @@
 package net.minecraft.server;
 
 public abstract class MinecraftServer {
+    /** getStructureManager */ public net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager m_236738_() { throw new UnsupportedOperationException(); }
     /** getPlayerList */ public net.minecraft.server.players.PlayerList m_6846_() { throw new UnsupportedOperationException(); }
     /** getAdvancements */ public ServerAdvancementManager m_129889_() { throw new UnsupportedOperationException(); }
     /** overworld (5.4.4: the world's ledger of its devil fruits is kept in its saved data) */ public net.minecraft.server.level.ServerLevel m_129783_() { throw new UnsupportedOperationException(); }

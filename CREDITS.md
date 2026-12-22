@@ -51,7 +51,8 @@ HexPiece includes the openly licensed works below. Their licences are kept insid
   [Modrinth](https://modrinth.com/mod/kogtyv-tav) (https://modrinth.com/mod/kogtyv-tav); source repository
   [github.com/kogtyv/kogtyv-WOM](https://github.com/kogtyv/kogtyv-WOM). Its licence, its notes, where it came from and the list of
   HexPiece's changes (its names moved into HexPiece's, HexPiece's people in place of its villagers, vanilla loot) ship in
-  `data/hexhaki/licenses/village3/`.
+  `data/hexhaki/licenses/village3/`. The towns' further rows of houses are laid out from the same pieces; the mayors' manors and the
+  nobles' estates are HexPiece's own.
 
 ### Font
 

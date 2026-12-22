@@ -194,6 +194,7 @@ scanned net/minecraft/tags/FluidTags 30ea69be491e25e5324585f79303dcf83813bc56c36
 added net/minecraft/tags/FluidTags create TagKey create(ResourceLocation)
 scanned net/minecraft/tags/ItemTags c934cbf56583fddafd5e7c12db7b0d46024ab139d9ed3c4ce0ddaecdec48bb73
 added net/minecraft/tags/ItemTags create TagKey create(ResourceLocation)
+scanned net/minecraft/tags/TagKey none
 scanned net/minecraft/util/KeyDispatchDataCodec none
 scanned net/minecraft/util/RandomSource none
 scanned net/minecraft/world/Container d0136576c344657c8b6829e83e9ce608394eb2f0bf1c2066d9120076f63a9192
@@ -420,11 +421,24 @@ scanned net/minecraft/world/level/block/state/BlockBehaviour 502ea6dd01ee4169ab4
 added net/minecraft/world/level/block/state/BlockBehaviour isAir boolean isAir(BlockState)
 added net/minecraft/world/level/block/state/BlockBehaviour lootFrom BlockBehaviour.Properties lootFrom(java.util.function.Supplier)
 scanned net/minecraft/world/level/block/state/BlockState 001acd132f6f62756d286710bd43266e2e9f66a976cf57e09b058c1ab5beed52
+scanned net/minecraft/world/level/chunk/ChunkAccess bd0f633ee081f47cba5d93dd0034a15444df699f0ff5619bb65f25fbb8fe83f5
+added net/minecraft/world/level/chunk/ChunkAccess findBlocks void findBlocks(java.util.function.BiPredicate,BiConsumer)
 scanned net/minecraft/world/level/levelgen/DensityFunction none
 scanned net/minecraft/world/level/levelgen/Heightmap none
+scanned net/minecraft/world/level/levelgen/structure/BoundingBox none
 scanned net/minecraft/world/level/levelgen/structure/Structure 23ebe956943821420e5255f7aa13f2e1030f5aa9ab9565686539dfb17a87f83c
 added net/minecraft/world/level/levelgen/structure/Structure getModifiedStructureSettings StructureSettings getModifiedStructureSettings()
 added net/minecraft/world/level/levelgen/structure/Structure modifiableStructureInfo net.minecraftforge.common.world.ModifiableStructureInfo modifiableStructureInfo()
+scanned net/minecraft/world/level/levelgen/structure/StructurePiece 7ff7cf80e5acc1cb46bbb1492bd606cf32cbce5986cb472e60c0fd2431d92373
+scanned net/minecraft/world/level/levelgen/structure/StructureStart a3194bd36738d44c29b51c244178c418357c0f42467c72a30d5d89b17f80b756
+scanned net/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings none
+scanned net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate 499c75706c84275be90cd4d0f2ee4fff86379dd4ec67c77206924736e8c02e2a
+removed net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate m_74523_ void m_74523_(ServerLevelAccessor,BlockPos,Mirror,Rotation,BlockPos,BoundingBox,boolean)
+added net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate addEntitiesToWorld void addEntitiesToWorld(ServerLevelAccessor,BlockPos,StructurePlaceSettings)
+added net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate processBlockInfos List processBlockInfos(ServerLevelAccessor,BlockPos,BlockPos,StructurePlaceSettings,List,StructureTemplate)
+added net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate processEntityInfos List processEntityInfos(StructureTemplate,LevelAccessor,BlockPos,StructurePlaceSettings,List)
+added net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate transformedVec3d Vec3 transformedVec3d(StructurePlaceSettings,Vec3)
+scanned net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager none
 scanned net/minecraft/world/level/material/Fluid 5ebc222043b146e88df9db11e44c42a2e3b28abdea17f5d0d12dadc9b8edb1c8
 added net/minecraft/world/level/material/Fluid getFluidType net.minecraftforge.fluids.FluidType getFluidType()
 scanned net/minecraft/world/level/material/FluidState d1de9904ff9c2b1bf00f870df337b5718e7ec9e73787a8f88b7b28cf8cc80903

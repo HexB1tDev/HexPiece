@@ -1,0 +1,30 @@
+# HexPiece: the buildings its towns grow by (tools/village_growth.py): name, town, kind, width, depth, layers under the ground,
+# layers over it, houses, the gate's middle, then its people's spots (who:x:y:z; y from the ground's top block)
+europe_mayor europe mayor 31 32 3 28 1 15 mayor:21:1:16 person:22:1:23
+europe_noble europe noble 37 36 3 19 1 18 noble:15:1:17 person:7:1:25
+greece_mayor greece mayor 29 34 3 16 1 14 mayor:12:2:17 person:13:2:25
+greece_noble greece noble 37 36 3 22 1 18 noble:17:1:27 person:8:1:26
+europe_row_1 europe row 28 20 1 14 4 14 person:14:1:1
+europe_row_2 europe row 21 20 1 14 3 10 person:10:1:1
+europe_row_3 europe row 25 20 1 14 3 12 person:12:1:1
+europe_row_4 europe row 28 20 1 14 4 14 person:14:1:1
+europe_row_5 europe row 23 20 1 14 3 11 person:11:1:1
+europe_row_6 europe row 28 20 1 14 4 14 person:14:1:1
+europe_row_7 europe row 23 20 1 14 3 11 person:11:1:1
+europe_row_8 europe row 25 20 1 14 3 12 person:12:1:1
+europe_row_9 europe row 25 20 1 12 3 12 person:12:1:1
+europe_row_10 europe row 24 20 1 14 4 12 person:12:1:1
+europe_row_11 europe row 25 20 1 14 3 12 person:12:1:1
+europe_row_12 europe row 28 20 1 12 4 14 person:14:1:1
+greece_row_1 greece row 29 12 4 5 3 14 person:14:1:1
+greece_row_2 greece row 33 13 4 7 3 16 person:16:1:1
+greece_row_3 greece row 34 12 4 7 3 17 person:17:1:1
+greece_row_4 greece row 31 13 4 7 3 15 person:15:1:1
+greece_row_5 greece row 31 11 4 7 3 15 person:15:1:1
+greece_row_6 greece row 26 19 4 7 1 13 person:13:1:1
+greece_row_7 greece row 31 13 4 7 3 15 person:15:1:1
+greece_row_8 greece row 31 11 4 7 3 15 person:15:1:1
+greece_row_9 greece row 33 13 4 7 3 16 person:16:1:1
+greece_row_10 greece row 31 11 4 7 3 15 person:15:1:1
+greece_row_11 greece row 34 19 4 5 3 17 person:17:1:1
+greece_row_12 greece row 23 19 4 5 1 11 person:11:1:1
