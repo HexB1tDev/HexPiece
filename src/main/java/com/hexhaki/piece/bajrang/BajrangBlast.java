@@ -52,16 +52,16 @@ public final class BajrangBlast {
         if (age < 9.0) {
             double k = 1.0 - age / 9.0;
             FireMesh.shell(sink, x, y + radius * 0.05, z, radius * (0.3 + 0.25 * Math.min(1.0, age / 3.0)), FLASH, 0.9 * k, 0.3 * k);
-            FireMesh.shell(sink, x, y + radius * 0.05, z, radius * (0.45 + 0.35 * Math.min(1.0, age / 4.0)), SHOCK, 0.35 * k, 0.6 * k);
+            FireMesh.vast(sink, x, y + radius * 0.05, z, radius * (0.45 + 0.35 * Math.min(1.0, age / 4.0)), SHOCK, 0.35 * k, 0.6 * k);
         }
         // the dome of shock racing out, its rim in the Haki's colour
         double grow = outCubic(age / spread);
         double fade = Math.max(0.0, 1.0 - age / (spread + 16.0));
         if (fade > 0.0) {
             double dome = radius * grow;
-            FireMesh.shell(sink, x, y, z, dome, SHOCK, 0.05 * fade, (perfect ? 0.8 : 0.6) * fade);
+            FireMesh.vast(sink, x, y, z, dome, SHOCK, 0.05 * fade, (perfect ? 0.8 : 0.6) * fade);
             if (rim != 0) {
-                FireMesh.shell(sink, x, y, z, dome * 0.97, rim, 0.0, 0.55 * fade);
+                FireMesh.vast(sink, x, y, z, dome * 0.97, rim, 0.0, 0.55 * fade);
             }
         }
         // rings of shock out over the ground

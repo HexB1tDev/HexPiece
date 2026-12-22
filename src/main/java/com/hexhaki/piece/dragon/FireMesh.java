@@ -449,14 +449,23 @@ public final class FireMesh {
 
     /** A soft-edged ball in one colour: {@code centre} alpha in its middle, {@code rim} alpha at its outline (a shock shell: rim > centre). */
     public static void shell(Sink sink, double x, double y, double z, double radius, int rgb, double centre, double rim) {
+        shell(sink, x, y, z, radius, rgb, centre, rim, false);
+    }
+
+    /** The same for a shock dome filling the view (the Bajrang Gun's): its bright rim round, not a polygon, at full quality. */
+    public static void vast(Sink sink, double x, double y, double z, double radius, int rgb, double centre, double rim) {
+        shell(sink, x, y, z, radius, rgb, centre, rim, true);
+    }
+
+    private static void shell(Sink sink, double x, double y, double z, double radius, int rgb, double centre, double rim, boolean vast) {
         if (radius < 0.02 || Math.max(centre, rim) < 0.004) {
             return;
         }
         double dist = Math.sqrt(x * x + y * y + z * z);
         // a glow (clear at its rim) never shows its outline: 80 faces do; a shock shell (bright rim) needs the round outline
         int level = rim > centre || radius > 5.0 ? detail(radius, dist) : Math.min(1, detail(radius, dist));
-        if (level == 2 && rim > centre && radius > 20.0 && quality > 0.6) {
-            level = 3; // a vast dome filling the view: its rim round, not a polygon
+        if (vast && level == 2 && radius > 20.0 && quality > 0.6) {
+            level = 3;
         }
         float[] dirs = DIRS[level];
         int[] faces = FACES[level];
