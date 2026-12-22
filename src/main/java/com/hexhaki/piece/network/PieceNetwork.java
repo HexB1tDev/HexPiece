@@ -71,8 +71,9 @@ public final class PieceNetwork {
      * 76 (7.0.0): one more answer in a talk (a date). 77 (7.0.1): the Supa fruit's effects told anew (S2CUoFx 200 to 209).
      * 78 (7.0.6): the levels redone: S2CAlert (79), the attribute every new point goes into (S2CProgress, C2SProgress).
      * 79 (7.0.7): Hexes, the purse and the bank (S2CHexes 80, C2SHexes 81; a cook's menu priced in them).
-     * 80 (7.0.8): the markets (S2CMarket 82, C2SMarket 83), one more answer in a talk and two more trades. */
-    private static final String PROTOCOL = "80";
+     * 80 (7.0.8): the markets (S2CMarket 82, C2SMarket 83), one more answer in a talk and two more trades.
+     * 81 (7.0.9): the chart of the islands (S2CIslands 84). */
+    private static final String PROTOCOL = "81";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -195,6 +196,8 @@ public final class PieceNetwork {
         // 7.0.8: an island's market and its nobles (server/MarketServer, client/market/MarketScreen)
         CHANNEL.registerMessage(82, S2CMarket.class, S2CMarket::encode, S2CMarket::decode, S2CMarket::handle);
         CHANNEL.registerMessage(83, C2SMarket.class, C2SMarket::encode, C2SMarket::decode, C2SMarket::handle);
+        // 7.0.9: the islands anyone has found (server/IslandServer, the log's Map page)
+        CHANNEL.registerMessage(84, S2CIslands.class, S2CIslands::encode, S2CIslands::decode, S2CIslands::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

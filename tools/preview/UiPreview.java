@@ -740,6 +740,50 @@ public class UiPreview {
         save(dir, "will-small-intro", 427, 240, c -> com.hexhaki.piece.ui.WillView.draw(c, small, intro, null, 4.0));
     }
 
+    /** The Map page: a sea half known, one's own island and another's, an island picked, close by, far off, a small screen, nothing yet. */
+    static void chart(String dir) throws Exception {
+        long seed = 20261222L;
+        java.util.List<com.hexhaki.piece.island.Isle> isles = new java.util.ArrayList<>();
+        int n = 0;
+        for (int i = -4; i <= 4; i++) {
+            for (int j = -3; j <= 3; j++) {
+                double[] is = com.hexhaki.piece.world.IslandField.held(i, j, seed);
+                if (is == null || Math.hypot(i, j) > 3.4) {
+                    continue;
+                }
+                long id = com.hexhaki.piece.world.Islands.of(i, j);
+                n++;
+                int[] town = com.hexhaki.piece.world.VillageGround.chosen(is[0], is[1], seed);
+                isles.add(new com.hexhaki.piece.island.Isle(id, com.hexhaki.piece.world.IslandNames.name(seed, id), (int) is[0], (int) is[1], (float) is[2],
+                    (float) is[3], (float) is[4], (float) is[5], com.hexhaki.piece.world.IslandSide.of(id, seed), town != null, town == null ? 0 : town[0] * 16,
+                    town == null ? 0 : town[1] * 16, town == null ? 0 : 24 + n % 9, "Wheat, Sugar Cane, Iron, Gold", "Salmon, Coal, Emerald, Wool", "HexB1tDev",
+                    n % 7 == 3 ? "HexB1tDev" : n % 7 == 5 ? "Marrow" : "", n % 7 == 3));
+            }
+        }
+        Object[][] shots = {{"chart", 17.0, 0, "chart:sea", 640, 360, true}, {"chart-pick", 13.0, 3, "chart:in", 640, 360, true},
+            {"chart-far", 34.0, 0, "", 640, 360, true}, {"chart-near", 3.0, 3, "", 640, 360, true}, {"chart-small", 17.0, 1, "", 427, 240, true},
+            {"chart-none", 13.0, 0, "", 427, 240, false}};
+        for (Object[] shot : shots) {
+            com.hexhaki.piece.island.Chart.set((Boolean) shot[6] ? isles : java.util.List.of(), true);
+            com.hexhaki.piece.island.Chart.here = true;
+            com.hexhaki.piece.island.Chart.x = isles.get(9).x() + 420;
+            com.hexhaki.piece.island.Chart.z = isles.get(9).z() + 560;
+            com.hexhaki.piece.island.Chart.yaw = 215.0F;
+            LogbookView.State state = new LogbookView.State(LogbookView.MAP);
+            state.chartScale = (Double) shot[1];
+            if ((Integer) shot[2] > 0) {
+                com.hexhaki.piece.island.Isle pick = isles.get((Integer) shot[2] == 3 ? 9 : 10);
+                state.chartPick = pick.id();
+                state.chartX = pick.x() + 150;
+                state.chartZ = pick.z();
+            }
+            int w = (Integer) shot[4];
+            int h = (Integer) shot[5];
+            LogbookView.Layout layout = LogbookView.Layout.of(w, h, LogbookView.MAP);
+            save(dir, (String) shot[0], w, h, c -> LogbookView.draw(c, layout, LogbookView.sample(0, false), state, (String) shot[3], 7.2));
+        }
+    }
+
     /** An island's market: everything on a merchant's stall, one kind, a small screen, an inn, and a noble with a fruit to buy or none. */
     static void market(String dir) throws Exception {
         com.hexhaki.piece.npc.SeaTalk.Trade merchant = com.hexhaki.piece.npc.SeaTalk.Trade.MERCHANT;
@@ -1507,6 +1551,7 @@ public class UiPreview {
         }
         com.hexhaki.piece.hexes.MyHexes.set(862L, 48_250L, 12, lines, true);
         market(dir);
+        chart(dir);
         // the Quests page: nothing picked (how quests work), a quest picked and pinned, the locked and done lists, a kind filter, a
         // faction quest, a small screen
         int act = com.hexhaki.piece.ui.QuestsView.ACTIVE;

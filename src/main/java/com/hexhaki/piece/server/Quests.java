@@ -354,6 +354,20 @@ public final class Quests {
             new ArrayList<>(list(t, "Titles")), t.m_128461_("Title")));
     }
 
+    /** The islands {@code player} has explored, as their quests have counted them (each its number as text). */
+    static Set<String> explored(ServerPlayer player) {
+        Set<String> out = new LinkedHashSet<>();
+        CompoundTag t = tag(player);
+        for (QuestDef q : com.hexhaki.piece.quest.QuestBook.all()) {
+            for (int k = 0; k < q.objectives().size(); k++) {
+                if (q.objectives().get(k).distinct() && q.objectives().get(k).deed() == com.hexhaki.piece.quest.Deed.ISLAND) {
+                    out.addAll(list(t, "D_" + q.id() + "_" + k));
+                }
+            }
+        }
+        return out;
+    }
+
     /** Each player every five seconds: a new rotation of the dailies sent to them as it comes (theirs drawn afresh). */
     @SubscribeEvent
     public static void tick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {

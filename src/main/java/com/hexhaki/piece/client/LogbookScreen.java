@@ -57,7 +57,7 @@ public final class LogbookScreen extends Screen {
     }
 
     private LogbookView.Layout layout() {
-        return LogbookView.Layout.of(this.f_96543_, this.f_96544_);
+        return LogbookView.Layout.of(this.f_96543_, this.f_96544_, this.state.tab);
     }
 
     private double time() {
@@ -90,6 +90,13 @@ public final class LogbookScreen extends Screen {
             this.askCrew();
         }
         this.hold();
+        LocalPlayer me = Minecraft.m_91087_().f_91074_;
+        com.hexhaki.piece.island.Chart.here = me != null && me.m_9236_().m_46472_() == net.minecraft.world.level.Level.f_46428_;
+        if (me != null) {
+            com.hexhaki.piece.island.Chart.x = me.m_20185_();
+            com.hexhaki.piece.island.Chart.z = me.m_20189_();
+            com.hexhaki.piece.island.Chart.yaw = me.m_146908_();
+        }
         GuiCanvas canvas = this.canvas(graphics);
         LogbookView.Layout layout = this.layout();
         LogbookView.Data data = this.data();
@@ -139,9 +146,22 @@ public final class LogbookScreen extends Screen {
         click();
     }
 
+    /** Whether the Map page's sea is held and drawn along. */
+    private boolean dragging;
+
+    @Override
+    public boolean m_7979_(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (this.dragging && this.state.tab == LogbookView.MAP) {
+            com.hexhaki.piece.ui.ChartView.drag(this.state, dragX, dragY);
+            return true;
+        }
+        return super.m_7979_(mouseX, mouseY, button, dragX, dragY);
+    }
+
     @Override
     public boolean m_6348_(double mouseX, double mouseY, int button) {
         this.held = -1;
+        this.dragging = false;
         return super.m_6348_(mouseX, mouseY, button);
     }
 
@@ -218,6 +238,13 @@ public final class LogbookScreen extends Screen {
         } else if (at.startsWith("auto:")) {
             PieceNetwork.toServer(new C2SProgress(C2SProgress.FOCUS, Integer.parseInt(at.substring(5)), 0));
             this.stale();
+        } else if (at.startsWith("chart:")) {
+            if (at.equals("chart:sea")) {
+                this.dragging = true; // the sea itself: held, it is drawn along (and an island picked is let go)
+                this.state.chartPick = null;
+                return true;
+            }
+            com.hexhaki.piece.ui.ChartView.click(this.layout(), this.state, at);
         } else if (at.startsWith("amount:")) {
             this.state.amount = Integer.parseInt(at.substring(7)); // the Bank page's: how much a press moves
         } else if (at.equals("deposit") || at.equals("withdraw") || at.equals("hand")) {
@@ -258,6 +285,10 @@ public final class LogbookScreen extends Screen {
     public boolean m_6050_(double mouseX, double mouseY, double delta) {
         if (this.state.tab == LogbookView.OVERVIEW || this.state.tab == LogbookView.BANK || delta == 0) {
             return false; // the Masteries page holds its eight attributes whole, the Bank its last lines
+        }
+        if (this.state.tab == LogbookView.MAP) {
+            com.hexhaki.piece.ui.ChartView.zoom(this.layout(), this.state, mouseX, mouseY, Math.signum(delta));
+            return true;
         }
         if (this.state.tab == LogbookView.QUESTS) {
             int max = com.hexhaki.piece.ui.QuestsView.maxScroll(this.layout(),

@@ -133,9 +133,9 @@ public final class MenuTests {
     static void rows() {
         LogbookView.Data data = LogbookView.sample(0, false);
         // 5.7.0: no Style & Haki page (the Haki is not a style's)
-        Check.that(LogbookView.TABS.length == 5 && !java.util.Arrays.asList(LogbookView.TABS).contains("Style & Haki")
-            && LogbookView.TABS[LogbookView.FRUIT].equals("Abilities") && LogbookView.TABS[LogbookView.BANK].equals("Bank"),
-            "the log's pages: Masteries, Quests, Abilities, Crew, Bank");
+        Check.that(LogbookView.TABS.length == 6 && !java.util.Arrays.asList(LogbookView.TABS).contains("Style & Haki")
+            && LogbookView.TABS[LogbookView.FRUIT].equals("Abilities") && LogbookView.TABS[LogbookView.BANK].equals("Bank")
+            && LogbookView.TABS[LogbookView.MAP].equals("Map"), "the log's pages: Masteries, Quests, Abilities, Crew, Bank, Map");
         Check.that(data.page(LogbookView.OVERVIEW).isEmpty(), "the overview has no list");
     }
 

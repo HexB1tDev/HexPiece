@@ -27,7 +27,7 @@ public final class Say {
         EVENT(Glyph.EVENT, 0xFFB347), BOSS(Glyph.BOSS, 0xFF6B5E), QUEST(Glyph.SCROLL, 0xF2D9A0), LEVEL(Glyph.STAR, 0xFFD65C),
         SEA(Glyph.WHEEL, 0x7FD3EE), BLADE(Glyph.SWORDS, 0xC9E4F7), LOVE(Glyph.HEART_PINK, 0xFF9CCB), FAMILY(Glyph.HEART_RED, 0xFF8585),
         LOSS(Glyph.CANDLE, 0xB4B8C4), CREW(Glyph.FLAG, 0xF3CE74), BOUNTY(Glyph.POSTER, 0xF3CE74), HONOR(Glyph.ANCHOR, 0x8FBEFF),
-        HAKI(Glyph.HAKI, 0xCF9BFF), FRUIT(Glyph.FRUIT, 0xCF9BFF), TREASURE(Glyph.CHEST, 0xF3CE74), NOTE(Glyph.NOTE, 0xCFE6F7);
+        HAKI(Glyph.HAKI, 0xCF9BFF), FRUIT(Glyph.FRUIT, 0xCF9BFF), TREASURE(Glyph.CHEST, 0xF3CE74), ISLAND(Glyph.ISLAND, 0x9FE0A8), NOTE(Glyph.NOTE, 0xCFE6F7);
 
         public final Glyph symbol;
         public final int colour;

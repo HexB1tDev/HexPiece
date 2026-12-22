@@ -53,6 +53,7 @@ HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it
 - **Bosses and sea beasts**: a fire-breathing dragon, the Kraken, Sea Kings and an Emperor of the Sea.
 - **Quests and levels**: levels up to 5000, skill points, daily quests, long quests and world events.
 - **Hexes**: the money of the sea, a purse to carry and a bank to keep it safe.
+- **Named islands**: every island has its own name, and one great map shows all that anyone has found.
 - **Friends and family**: talk with people, earn their trust, marry, and raise children who learn from you.
 
 **What HexPiece changes in Minecraft**
@@ -272,6 +273,10 @@ in them, and a townsperson saved from a fight says thank you with a few.
 - **Nobles** buy a Devil Fruit a day, from 1,500 Hexes for a common one to 25,000 for a mythical one. The fruit goes back to the sea.
 - Every town has a **mayor**, a noble and its own tradespeople. They keep near their homes, and one who is lost is followed by another a
   day later.
+
+**Islands.** Every island has a name, shown on the screen as you reach it. The first to set foot on one puts it on the chart for everyone.
+The **Map** tab of the Captain's Log (`P`) is that chart: drag to move, scroll to zoom, and click an island to read who holds it, how many
+people live there, how far it is, and which goods are made or wanted there.
 
 ### 6. Friends, enemies and crews
 

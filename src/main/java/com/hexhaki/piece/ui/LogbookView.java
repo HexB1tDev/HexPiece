@@ -37,7 +37,7 @@ import java.util.List;
  * (click one, or press its key, to put the picked ability there).
  */
 public final class LogbookView {
-    public static final String[] TABS = {"Masteries", "Quests", "Abilities", "Crew", "Bank"};
+    public static final String[] TABS = {"Masteries", "Quests", "Abilities", "Crew", "Bank", "Map"};
     /** The first page: the Masteries ({@link MasteriesView}). */
     public static final int OVERVIEW = 0;
     /** The quests ({@link QuestsView}). */
@@ -48,13 +48,16 @@ public final class LogbookView {
     public static final int CREW = 3;
     /** The purse and the bank ({@link BankView}). */
     public static final int BANK = 4;
+    /** The chart of every island anyone has found ({@link ChartView}). */
+    public static final int MAP = 5;
     /** Each page's one line under the tabs: how it works, in a sentence. */
     static final String[] GUIDES = {
         "Every level gives a point. Press a + to spend it, or hold it down to spend many.",
         "Quests open on their own as you level and finish the stage before. Everything you do counts.",
         "The fruit's moves first, then every other power. Pick a move, then a quick slot, to put it on a key.",
         "Sail with friends under one flag: the captain invites, promotes and renames.",
-        "The purse pays and falls with its owner. What lies in the bank stays, whatever happens."};
+        "The purse pays and falls with its owner. What lies in the bank stays, whatever happens.",
+        "Every island anyone has set foot on, drawn for all. Drag to move, scroll to zoom, click an island to read it."};
     static final int HEADING_H = 24;
     static final int ROW_H = 13;
     /** The header's height, the tabs' line's, a tab's width. */
@@ -62,7 +65,7 @@ public final class LogbookView {
     static final int TABS_H = 15;
     static final int TAB_W = 92;
     /** Each tab's symbol. */
-    static final Glyph[] TAB_GLYPHS = {Glyph.STAR, Glyph.SCROLL, Glyph.FRUIT, Glyph.FLAG, Glyph.BANK};
+    static final Glyph[] TAB_GLYPHS = {Glyph.STAR, Glyph.SCROLL, Glyph.FRUIT, Glyph.FLAG, Glyph.BANK, Glyph.MAP};
     /**
      * One line of a list: a move, a technique or an upgrade. {@code key}: its key cap ("G", "Ctrl+R", "M1", "-"); {@code info}: how it
      * is used ("tap or hold", "3.0s recharge"); {@code lock}: what it still needs (shown while not {@code open}); {@code ability}: the
@@ -133,6 +136,11 @@ public final class LogbookView {
         public int questList;
         /** The Bank page's: which amount is picked (BankView.AMOUNTS; the last: all of it). */
         public int amount = BankView.AMOUNTS.length - 1;
+        /** The Map page's: the spot in its middle (NaN: the player's own), blocks to a pixel, the island picked (null: none). */
+        public double chartX = Double.NaN;
+        public double chartZ = Double.NaN;
+        public double chartScale = ChartView.USUAL;
+        public Long chartPick;
 
         public State(int tab) {
             this.tab = tab;
@@ -152,6 +160,16 @@ public final class LogbookView {
             int x0 = (width - w) / 2;
             int y0 = (height - h) / 2;
             return new Layout(width, height, x0, y0, x0 + w, y0 + h);
+        }
+
+        /** The Map page's: nearly the whole screen. */
+        public static Layout wide(int width, int height) {
+            return new Layout(width, height, 4, 4, width - 4, height - 4);
+        }
+
+        /** The place of page {@code tab}. */
+        public static Layout of(int width, int height, int tab) {
+            return tab == MAP ? wide(width, height) : of(width, height);
         }
 
         /** Whether the page's guide line fits under the tabs (not on a short screen). */
@@ -369,6 +387,9 @@ public final class LogbookView {
         if (state.tab == BANK) {
             return BankView.at(l, x, y);
         }
+        if (state.tab == MAP) {
+            return ChartView.at(c, l, state, x, y);
+        }
         List<Section> page = data.page(state.tab);
         List<Row> rows = rows(page);
         int[] list = l.list();
@@ -416,6 +437,8 @@ public final class LogbookView {
             CrewView.draw(c, l, data.crew(), state, hover, time, data.crewAge());
         } else if (state.tab == BANK) {
             BankView.draw(c, l, state, hover);
+        } else if (state.tab == MAP) {
+            ChartView.draw(c, l, state, hover, time);
         } else {
             page(c, l, data, state, hover, time);
         }
@@ -492,6 +515,10 @@ public final class LogbookView {
         if (tab == BANK) {
             return com.hexhaki.piece.hexes.HexRules.brief(com.hexhaki.piece.hexes.MyHexes.purse + com.hexhaki.piece.hexes.MyHexes.bank);
         }
+        if (tab == MAP) {
+            int found = com.hexhaki.piece.island.Chart.isles().size();
+            return found > 0 ? String.valueOf(found) : "";
+        }
         return "";
     }
 
@@ -526,6 +553,9 @@ public final class LogbookView {
     static String hint(Data data, State state, String hover) {
         if (state.tab == BANK) {
             return BankView.hint(state, hover);
+        }
+        if (state.tab == MAP) {
+            return ChartView.hint(state, hover);
         }
         if (state.tab == OVERVIEW) {
             return data.progress().free() > 0 ? "Hold a + to spend many at once."
