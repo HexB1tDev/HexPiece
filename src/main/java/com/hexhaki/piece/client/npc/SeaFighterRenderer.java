@@ -19,6 +19,7 @@ import com.hexhaki.piece.style.StyleMove;
 import com.hexhaki.piece.sword.Katana;
 import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.npc.GesturePose;
+import com.hexhaki.piece.npc.Stature;
 import com.hexhaki.piece.sword.SwordAnims;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -35,6 +36,7 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -164,6 +166,21 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
     }
 
 
+    /** Drawn as big as people are (npc/Stature); Shanks at his own size. */
+    @Override
+    protected void m_7546_(SeaFighter fighter, PoseStack pose, float partial) {
+        if (!(fighter instanceof com.hexhaki.piece.npc.Shanks)) {
+            float wide = Stature.width(fighter.female());
+            pose.m_85841_(wide, Stature.height(fighter.female()), wide);
+        }
+    }
+
+    @Override
+    protected void m_7649_(SeaFighter fighter, Component name, PoseStack pose, MultiBufferSource buffers, int light) {
+        super.m_7649_(fighter, name, pose, buffers, light);
+        WedTag.over(fighter, pose, line -> super.m_7649_(fighter, line, pose, buffers, light));
+    }
+
     /** 2.1.3: ticks after a move's end over which the fighter returns to its own pose (as a player's animation returns by stopTick). */
     static final float RETURN = 5.0F;
 
@@ -214,7 +231,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
             super.m_7392_(fighter, yaw, partial, pose, buffers, light);
             return;
         }
-        float[][] p = shown.anim() == GESTURE ? GesturePose.pose(fighter.gesture(), shown.tick()) : StylePoser.sample(shown.animation(), shown.tick());
+        float[][] p = shown.anim() == GESTURE ? GesturePose.pose(fighter.gesture(), shown.tick(), fighter.female()) : StylePoser.sample(shown.animation(), shown.tick());
         float out = held(shown);
         for (float[] part : p) {
             part[StylePoser.WEIGHT] *= out;
@@ -277,7 +294,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
             float rad = (float) (Math.PI / 180.0);
             float headWeight = p[1][StylePoser.WEIGHT];
             this.f_102808_.f_104203_ += (p[1][3] * rad + headPitch * rad * 0.3F - this.f_102808_.f_104203_) * headWeight;
-            this.f_102808_.f_104204_ += (p[1][4] * rad + netHeadYaw * rad * 0.3F - this.f_102808_.f_104204_) * headWeight;
+            this.f_102808_.f_104204_ += (p[1][4] * rad + GesturePose.look(netHeadYaw) * rad - this.f_102808_.f_104204_) * headWeight;
             this.f_102808_.f_104205_ += (p[1][5] * rad - this.f_102808_.f_104205_) * headWeight;
             apply(this.f_102811_, p[2], 0.45F);
             apply(this.f_102812_, p[3], 0.45F);

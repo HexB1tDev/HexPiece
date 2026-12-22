@@ -1415,6 +1415,7 @@ public final class DeckTests {
         // Refit.unsafe, set clear (client/fleet/FleetClient.placePending) and stood on; the rest stand where they were
         int kept = 0;
         int taken = 0;
+        int clears = 0;
         for (String id : ShipTypes.IDS) {
             ShipType bare = load(id);
             ShipType now = furnished(bare, true);
@@ -1427,6 +1428,10 @@ public final class DeckTests {
                 if (!bare.inside(x, y, z, -com.hexhaki.piece.fleet.DeckNav.W) || Double.isNaN(under) || Math.abs(under - y) > 1e-4) {
                     continue;
                 }
+                int clear = nav.inboard(i);
+                Check.that(Math.abs(nav.ny[clear] - y) < 0.06 && Math.hypot(nav.nx[clear] - x, nav.nz[clear] - z) < 2.0, id + ": a clear spot is near, on the same floor");
+                Check.that(nav.inboard(clear) == clear, id + ": and is one to stay on");
+                clears += clear != i ? 1 : 0;
                 double[] at = {x, y, z};
                 if (com.hexhaki.piece.fleet.Refit.unsafe(SOLVER, now, x, y, z, 0.3, 1.8)) {
                     com.hexhaki.piece.fleet.Refit.place(SOLVER, now, x, y, z, 0.3, 1.8, at);
@@ -1444,6 +1449,7 @@ public final class DeckTests {
                     + ": standing on her at " + fmt(l));
             }
         }
+        Check.that(clears > 500, "spots by a rail or a wall given up for clear ones (" + clears + ")");
         Check.that(kept > 5000 && taken > 100, "kept places tried: " + kept + ", " + taken + " taken by her furniture and set clear");
         Check.that(stood > 20000 && moved > 50000, "spots tried: " + stood + " left standing, " + moved + " in the way and moved");
         Check.that(hurt > moved / 4, "those in the way, left where they were, are hurt (" + hurt + " of " + moved + ")");

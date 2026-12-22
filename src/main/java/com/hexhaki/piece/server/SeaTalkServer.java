@@ -90,6 +90,11 @@ public final class SeaTalkServer {
         if (!(target instanceof SeaFighter) && !(target instanceof Civilian) && !(target instanceof Child)) {
             return;
         }
+        if (RomanceActs.answer(player, (LivingEntity) target)) {
+            event.setCanceled(true); // it leaned in for a kiss: the answer to that, not a talk
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            return;
+        }
         if (gift(player, (LivingEntity) target)) {
             event.setCanceled(true); // 5.6.0: a gift for the player's partner or child, not a talk
             event.setCancellationResult(InteractionResult.SUCCESS);

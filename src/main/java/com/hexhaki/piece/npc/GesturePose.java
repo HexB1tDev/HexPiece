@@ -41,15 +41,38 @@ public final class GesturePose {
     private GesturePose() {
     }
 
-    /** The pose {@code age} ticks into {@code gesture} (all weights 0 for NONE and once it is over). */
+    /** How much of its own look a head keeps under a gesture, and how far that goes at most (degrees). */
+    static final float LOOKS = 0.3F;
+    static final float LOOKS_MOST = 75.0F;
+
+    /**
+     * How far a gesture's head is turned by where the body looks: a share of {@code yaw}, the head's turn from the body (degrees), taken the
+     * short way round. The game hands it over with whole turns still in it (a body that has gone round with its ship), which a share of it
+     * would turn into a head twisted backwards.
+     */
+    public static float look(float yaw) {
+        float turn = yaw % 360.0F;
+        turn = turn > 180.0F ? turn - 360.0F : turn < -180.0F ? turn + 360.0F : turn;
+        return Math.max(-LOOKS_MOST, Math.min(LOOKS_MOST, turn)) * LOOKS;
+    }
+
+    /** As {@link #pose(Gesture, float, boolean)}, of one of a man's size. */
     public static float[][] pose(Gesture gesture, float age) {
+        return pose(gesture, age, false);
+    }
+
+    /**
+     * The pose {@code age} ticks into {@code gesture} (all weights 0 for NONE and once it is over), of a woman or a man: a scene for two is
+     * posed for the size of each (npc/Stature).
+     */
+    public static float[][] pose(Gesture gesture, float age, boolean woman) {
         float[][] p = new float[PARTS][WEIGHT + 1];
         if (gesture == null || gesture == Gesture.NONE || age < 0.0F || age > gesture.ticks) {
             return p;
         }
         float t = age;
         if (gesture.together()) {
-            together(p, gesture, t);
+            together(p, gesture, t, woman);
             return p;
         }
         boolean legs = false;
@@ -410,16 +433,16 @@ public final class GesturePose {
     }
 
     /** The partner's half of a scene for two, from its table of beats ({@link KissTable}, written against the player's clip). */
-    static void together(float[][] p, Gesture gesture, float t) {
+    static void together(float[][] p, Gesture gesture, float t, boolean woman) {
         float[][] beats = switch (gesture) {
-            case LIPS -> KissTable.LIPS;
-            case PARTED -> KissTable.PARTED;
-            case CHEEK -> KissTable.CHEEK;
-            case BROW -> KissTable.BROW;
-            case HAND -> KissTable.HAND;
-            case DIP -> KissTable.DIP;
-            case LIFT -> KissTable.LIFT;
-            default -> KissTable.EMBRACE;
+            case LIPS -> woman ? KissTable.LIPS_HER : KissTable.LIPS;
+            case PARTED -> woman ? KissTable.PARTED_HER : KissTable.PARTED;
+            case CHEEK -> woman ? KissTable.CHEEK_HER : KissTable.CHEEK;
+            case BROW -> woman ? KissTable.BROW_HER : KissTable.BROW;
+            case HAND -> woman ? KissTable.HAND_HER : KissTable.HAND;
+            case DIP -> woman ? KissTable.DIP_HER : KissTable.DIP;
+            case LIFT -> woman ? KissTable.LIFT_HER : KissTable.LIFT;
+            default -> woman ? KissTable.EMBRACE_HER : KissTable.EMBRACE;
         };
         float at = t;
         float last = beats[beats.length - 1][0];

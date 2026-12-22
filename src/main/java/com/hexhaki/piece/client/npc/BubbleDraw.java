@@ -55,7 +55,7 @@ public final class BubbleDraw {
         List<SpeechBubble.Line> lines = new ArrayList<>();
         SpeechBubble.shape(SpeechBubble.wrap(text), rects, lines);
         pose.m_85836_();
-        pose.m_252880_(0.0F, who.m_20206_() + 0.55F, 0.0F);
+        pose.m_252880_(0.0F, who.m_20206_() + 0.55F + WedTag.room(who), 0.0F);
         pose.m_252781_(Axis.f_252436_.m_252977_(yaw));
         pose.m_85841_(-PX * pop, -PX * pop, PX * pop);
         Matrix4f m = pose.m_85850_().m_252922_();

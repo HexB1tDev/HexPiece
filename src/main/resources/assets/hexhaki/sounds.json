@@ -2369,10 +2369,10 @@
         "attenuation_distance": 16
       },
       {
-        "name": "minecraft:entity.villager.celebrate",
+        "name": "minecraft:block.amethyst_block.chime",
         "type": "event",
         "volume": 1.0,
-        "pitch": 1.0,
+        "pitch": 1.2,
         "attenuation_distance": 16
       }
     ]

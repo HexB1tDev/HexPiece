@@ -344,6 +344,21 @@ public final class NikaShots {
                 }
                 smoke(sink, -ex, -ey, -ez, scale, seed);
             }
+            // |nwhite:t: Gear 5 coming over its user t ticks into the awakening: the clip it plays there (nika_wake, then nika_turn) in
+            // art/user_skin.png, turned white by the original's own pattern (GearJacketPattern) as far as gear/NikaWake.white says
+            case "nwhite" -> {
+                double t = move.length > 1 ? Double.parseDouble(move[1]) : com.hexhaki.piece.gear.NikaWake.TURN;
+                boolean turned = t >= com.hexhaki.piece.gear.NikaWake.TURN;
+                double in = t - (turned ? com.hexhaki.piece.gear.NikaWake.TURN : com.hexhaki.piece.gear.NikaWake.RISE);
+                float[][] pose = turned && in > com.hexhaki.piece.gear.NikaWake.BURST_CLIP
+                    ? com.hexhaki.piece.client.npc.StylePoser.sample("gear5_stance", (float) in)
+                    : com.hexhaki.piece.client.npc.StylePoser.sample(turned ? "nika_turn" : "nika_wake", (float) in);
+                com.hexhaki.piece.horo.AstralArt.Skin skin = skin(sink);
+                java.awt.image.BufferedImage own = userSkin;
+                userSkin = whitened(own, com.hexhaki.piece.gear.NikaWake.white(t));
+                com.hexhaki.piece.horo.AstralArt.left(skin, pose, new com.hexhaki.piece.style.StyleShow.Place(-ex, -ey, -ez, 0.0));
+                userSkin = own;
+            }
             case "ndwhip" -> {
                 double t = move.length > 1 ? Double.parseDouble(move[1]) : 16;
                 // |ndwhip:t:fp: one's own first person (with the camera fp:pitch): no body of one's own, no coil or arcs round the eye
@@ -796,6 +811,23 @@ public final class NikaShots {
                 }
             }
         };
+    }
+
+    /** {@code skin} as the original's Gear 5 pattern has turned it at {@code progress}. */
+    static java.awt.image.BufferedImage whitened(java.awt.image.BufferedImage skin, float progress) {
+        java.awt.image.BufferedImage out = new java.awt.image.BufferedImage(64, 64, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        for (int x = 0; x < 64; x++) {
+            for (int y = 0; y < 64; y++) {
+                out.setRGB(x, y, swapped(com.hexhaki.client.devilfruit.render.GearJacketPattern.CLASSIC.pixel(swapped(skin.getRGB(x, y)), x, y,
+                    progress, false, false)));
+            }
+        }
+        return out;
+    }
+
+    /** Red and blue changed over (a picture's ARGB, the game's ABGR). */
+    static int swapped(int c) {
+        return c & 0xFF00FF00 | (c >> 16 & 255) | (c & 255) << 16;
     }
 
     static void texel(double[] q, int k, double[] xyz, double s, double t) {

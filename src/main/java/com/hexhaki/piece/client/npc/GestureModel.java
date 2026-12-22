@@ -36,7 +36,7 @@ final class GestureModel<T extends LivingEntity> extends PlayerModel<T> {
             return null;
         }
         float age = (float) ((body.m_9236_().m_46467_() - start) & 0x3FFFFFFF) + partial;
-        return age > gesture.ticks ? null : GesturePose.pose(gesture, age);
+        return age > gesture.ticks ? null : GesturePose.pose(gesture, age, body instanceof com.hexhaki.piece.npc.Civilian who && who.female());
     }
 
     /** The whole body's part of {@code p}, about the hips, in the frame {@code body} faces. */
@@ -66,7 +66,7 @@ final class GestureModel<T extends LivingEntity> extends PlayerModel<T> {
         float rad = (float) (Math.PI / 180.0);
         float weight = p[1][StylePoser.WEIGHT];
         this.f_102808_.f_104203_ += (p[1][3] * rad + headPitch * rad * 0.3F - this.f_102808_.f_104203_) * weight;
-        this.f_102808_.f_104204_ += (p[1][4] * rad + netHeadYaw * rad * 0.3F - this.f_102808_.f_104204_) * weight;
+        this.f_102808_.f_104204_ += (p[1][4] * rad + GesturePose.look(netHeadYaw) * rad - this.f_102808_.f_104204_) * weight;
         this.f_102808_.f_104205_ += (p[1][5] * rad - this.f_102808_.f_104205_) * weight;
         SeaFighterRenderer.Model.apply(this.f_102811_, p[2], 0.45F);
         SeaFighterRenderer.Model.apply(this.f_102812_, p[3], 0.45F);

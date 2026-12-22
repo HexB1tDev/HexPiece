@@ -12,13 +12,15 @@ package com.hexhaki.piece.npc;
 
 /**
  * A kiss or a hug asked for in the talk's romance page (pure; server/RomanceActs drives it): the partner walks up to the player and stops
- * {@link #NEAR} from them, and the scene for two begins ({@link Kiss}). For a kiss on the lips it leans in and waits for the player's sneak
- * key: pressed, they kiss, for as long as it is held ({@link Kiss#LEAST} to {@link #HOLD_MOST} ticks); walked away from (past
- * {@link #AWAY}) or never answered within {@link #WAIT}, it was left hanging.
+ * {@link #NEAR} from them, and the scene for two begins ({@link Kiss}): what was asked for needs no second key. A kiss on the lips lasts
+ * {@link #LINGER} ticks, longer while the sneak key is held (up to {@link #HOLD_MOST}). Only one that comes of the partner's own accord
+ * (server/Hearts) leans in and waits for an answer, a right click on it or the sneak key; walked away from (past {@link #AWAY}) or never
+ * answered within {@link #WAIT}, it was left hanging, and minds nothing.
  */
 public final class RomanceRules {
-    /** It leans in and waits this long; a kiss is held at most this long. */
+    /** It leans in and waits this long; a kiss lasts this long by itself (its clip's round, so it parts without a jump), at most so long. */
     public static final int WAIT = 160;
+    public static final int LINGER = 74;
     public static final int HOLD_MOST = Kiss.LIPS.ticks() - 20;
     /** It stops this close to them; farther off than AWAY while it waits, they left it hanging; it gives up walking past GIVE_UP. */
     public static final double NEAR = 1.3;
@@ -32,34 +34,19 @@ public final class RomanceRules {
         WAIT, KISS, HANGING
     }
 
-    /** What it says when left hanging (a line in its bubble). */
-    static final String[] HANGING = {"...Really? You're just going to leave me standing here?", "Wow. Okay. I'll remember that.",
-        "*crosses arms* Hmph. Forget it, then.", "I leaned in for nothing? Unbelievable.", "Fine. Be that way.",
-        "You've got some nerve, getting my hopes up like that."};
-
     private RomanceRules() {
     }
 
-    /** Leaning in for {@code waited} ticks, the player's sneak key down or not, {@code distance} blocks off. */
-    public static Lean lean(long waited, boolean sneak, double distance) {
+    /** Leaning in for {@code waited} ticks, answered by the player or not, {@code distance} blocks off. */
+    public static Lean lean(long waited, boolean answered, double distance) {
         if (distance > AWAY) {
             return Lean.HANGING;
         }
-        return sneak ? Lean.KISS : waited >= WAIT ? Lean.HANGING : Lean.WAIT;
+        return answered ? Lean.KISS : waited >= WAIT ? Lean.HANGING : Lean.WAIT;
     }
 
-    /** Whether the kiss on the lips, {@code age} ticks in, ends now. */
+    /** Whether the kiss on the lips, {@code age} ticks in, ends now: by itself, or later with the sneak key held. */
     public static boolean parts(long age, boolean sneak) {
-        return age >= HOLD_MOST || age >= Kiss.LEAST && !sneak;
-    }
-
-    /** Its line when left hanging, for {@code seed}. */
-    public static String hanging(int seed) {
-        return HANGING[Math.floorMod(seed, HANGING.length)];
-    }
-
-    /** Every line here (the tests' word checks). */
-    public static String[] all() {
-        return HANGING.clone();
+        return age >= HOLD_MOST || age >= LINGER && !sneak;
     }
 }

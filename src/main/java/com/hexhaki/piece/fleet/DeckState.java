@@ -83,6 +83,8 @@ public final class DeckState {
     DeckHome home;
     /** When its next stroll may be, and when and where it last made way (a stuck one plans again). */
     public long strollAt;
+    /** How often in a row it was held up on the way to {@link #navGoal} (FleetShip.steer); a new goal begins again. */
+    public int navStuck;
     public long navMovedAt;
     public double navLastX;
     public double navLastZ;

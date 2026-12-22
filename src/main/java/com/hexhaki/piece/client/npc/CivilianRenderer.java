@@ -14,6 +14,7 @@ import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.client.render.FemaleFigure;
 import com.hexhaki.piece.npc.Civilian;
 import com.hexhaki.piece.npc.CivilianRules;
+import com.hexhaki.piece.npc.Stature;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -24,6 +25,7 @@ import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -55,6 +57,19 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
     @Override
     public ResourceLocation m_5478_(Civilian civilian) {
         return SKINS[Math.floorMod(civilian.look(), SKINS.length)];
+    }
+
+    /** Drawn as big as people are (npc/Stature). */
+    @Override
+    protected void m_7546_(Civilian civilian, PoseStack pose, float partial) {
+        float wide = Stature.width(civilian.female());
+        pose.m_85841_(wide, Stature.height(civilian.female()), wide);
+    }
+
+    @Override
+    protected void m_7649_(Civilian civilian, Component name, PoseStack pose, MultiBufferSource buffers, int light) {
+        super.m_7649_(civilian, name, pose, buffers, light);
+        WedTag.over(civilian, pose, line -> super.m_7649_(civilian, line, pose, buffers, light));
     }
 
     /** 4.7.2: what it says out loud, in a speech bubble over its head (client/npc/Bubbles). */

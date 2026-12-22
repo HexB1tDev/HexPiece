@@ -672,6 +672,59 @@ public final class DeckNav {
             }
             at = l[random.nextInt(l.length)];
         }
+        at = this.inboard(at);
         return at == from ? -1 : at;
+    }
+
+    /** How far {@link #inboard} looks for a clear spot (links). */
+    static final int CLEAR_LINKS = 4;
+
+    /** Whether {@code node} is clear of everything: firm floor to walk to on every side of it. */
+    boolean open(int node) {
+        if (!this.firm[node] || this.links[node].length < 8) {
+            return false;
+        }
+        for (int j : this.links[node]) {
+            if (!this.firm[j] || Math.abs(this.ny[j] - this.ny[node]) > 0.05) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Where one stands who means to stay about {@code node}: the clear spot ({@link #open}) nearest it on its own floor, so that nobody
+     * waits pressed against a rail, a wall or a hatch's edge; {@code node} itself where there is none (a narrow stair, a small boat).
+     */
+    public int inboard(int node) {
+        if (node < 0 || this.open(node)) {
+            return node;
+        }
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        seen.add(node);
+        List<Integer> ring = List.of(node);
+        for (int s = 0; s < CLEAR_LINKS; s++) {
+            List<Integer> next = new ArrayList<>();
+            int best = -1;
+            double bestD = Double.MAX_VALUE;
+            for (int i : ring) {
+                for (int j : this.links[i]) {
+                    if (Math.abs(this.ny[j] - this.ny[node]) > 0.05 || !seen.add(j)) {
+                        continue;
+                    }
+                    next.add(j);
+                    double d = sq(this.nx[j] - this.nx[node]) + sq(this.nz[j] - this.nz[node]);
+                    if (d < bestD && this.walk[j] == this.walk[node] && this.open(j)) {
+                        bestD = d;
+                        best = j;
+                    }
+                }
+            }
+            if (best >= 0) {
+                return best;
+            }
+            ring = next;
+        }
+        return node;
     }
 }

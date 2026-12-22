@@ -150,8 +150,53 @@ public final class GomuTests {
         }
         COUNT[0] = 0;
         GomuScene.gatling(out("gatling"), new double[] {-0.3, 1.3, 0}, new double[] {0.3, 1.3, 0}, new double[] {0, 1.6, 0}, new double[] {0, 0, 1},
-            new double[] {-1, 0, 0}, up, 20, 10, 3, -1, false, 1.0, 0xFF2A1A, (xyz, argb) -> sound(xyz, "gatling"), false);
+            new double[] {-1, 0, 0}, up, 20, 10, 3, -1, false, 1.0, 0xFF2A1A, (xyz, argb) -> sound(xyz, "gatling"));
         Check.that(COUNT[0] > 1000 && COUNT[0] < 40000, "gatling: " + COUNT[0] + " faces");
+        near();
+    }
+
+    /**
+     * The Gatling in the first person: its arms bare rubber (the skin of the hand's end alone, whatever the sleeve), slender by the eye, and
+     * the middle of the view open to aim by.
+     */
+    static void near() {
+        for (double reach : new double[] {1.2, 3.0, 6.0, 10.0}) {
+            for (double t = 1.0; t < 40.0; t += 0.7) {
+                double[] beside = {0.0};
+                COUNT[0] = 0;
+                GomuArm.Skin skin = (xyz, n, uv, rgb) -> {
+                    COUNT[0]++;
+                    sound(xyz, "gatling, first person");
+                    for (int k = 0; k < 4; k++) {
+                        Check.that(uv[k * 2] >= 36.0F && uv[k * 2] <= 52.0F && (uv[k * 2 + 1] >= 16.0F && uv[k * 2 + 1] <= 20.0F
+                            || uv[k * 2 + 1] >= 48.0F && uv[k * 2 + 1] <= 52.0F), "bare skin, no sleeve");
+                        double z = xyz[k * 3 + 2];
+                        if (z > 1.0) {
+                            beside[0] = Math.max(beside[0], 0.03 - Math.hypot(xyz[k * 3], xyz[k * 3 + 1]) / z);
+                        }
+                    }
+                };
+                GomuScene.gatlingNear(new GomuScene.Out() {
+                    @Override
+                    public GomuArm.Skin arm() {
+                        return skin;
+                    }
+
+                    @Override
+                    public GomuArm.Skin sleeve() {
+                        return null;
+                    }
+
+                    @Override
+                    public FireMesh.Sink coat() {
+                        return null;
+                    }
+                }, new double[3], new double[] {0, 0, 1}, new double[] {-1, 0, 0}, new double[] {0, 1, 0}, t, reach, 3, -1, false, 0.0, 0, null);
+                Check.that(beside[0] <= 0.0, "the crosshair is clear at " + t + ", " + reach + " blocks off");
+                Check.that(t < 6.0 || COUNT[0] > 300 && COUNT[0] < 6000, "fists in the view: " + COUNT[0]);
+            }
+        }
+        Check.that(!GomuArm.bare && GomuArm.root == 1.0 && GomuArm.thickness == 1.0, "every other arm as it was");
     }
 
     /** The hand at the end of every arm is the player's own: the arm's last rows and its end, square, reaching where the blow lands. */

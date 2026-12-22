@@ -645,7 +645,10 @@ public final class PiecePatch implements Opcodes {
         entries.put(VFX + ".class", transform(entries.get(VFX + ".class"), PiecePatch::lightningPainters));
         // 2.3.4: every skin the original's GearJacketSkin.resolve hands back goes through HakiSkin.resolve (Armament blackens the
         // hands in the skin itself, as Gear 5 whitens it)
-        entries.put(JACKET + ".class", transform(entries.get(JACKET + ".class"), PiecePatch::hakiSkinHook));
+        entries.put(JACKET + ".class", transform(entries.get(JACKET + ".class"), node -> {
+            hakiSkinHook(node);
+            whiteHook(node);
+        }));
         // 2.3.3: HakiFx's bolt (the tap release's, King's Grip's, Thragg's lightning) is the 3D lightning too
         entries.put(HAKI_FX + ".class", transform(entries.get(HAKI_FX + ".class"),
             node -> trampoline(method(node, "bolt", FX_BOLT), LIGHTNING, "fxBolt")));
@@ -974,6 +977,25 @@ public final class PiecePatch implements Opcodes {
         }
         stormHook(method(node, "conquerorRelease", "(FIJ)Lcom/lowdragmc/photon/client/fx/FX;"));
         conquerorTint(node);
+    }
+
+    /** Before each return of {@code GearJacketSkin.progress(player)}: {@code result = NikaWakeFx.whitened(result, player)}. */
+    static void whiteHook(ClassNode node) {
+        MethodNode method = method(node, "progress", "(Lnet/minecraft/client/player/AbstractClientPlayer;)F");
+        int hooks = 0;
+        for (AbstractInsnNode insn = method.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+            if (insn.getOpcode() == FRETURN) {
+                InsnList call = new InsnList();
+                call.add(new VarInsnNode(ALOAD, 0));
+                call.add(new MethodInsnNode(INVOKESTATIC, "com/hexhaki/piece/client/gear/NikaWakeFx", "whitened",
+                    "(FLnet/minecraft/client/player/AbstractClientPlayer;)F", false));
+                method.instructions.insertBefore(insn, call);
+                hooks++;
+            }
+        }
+        if (hooks != 3) {
+            throw new AssertionError("expected the three returns of GearJacketSkin.progress, found " + hooks);
+        }
     }
 
     /** 2.3.4: before each return of {@code GearJacketSkin.resolve(player, skin)}: {@code result = HakiSkin.resolve(player, result)}. */

@@ -18,7 +18,7 @@ package com.hexhaki.piece.family;
  * she says; the father is told at {@link #ALERTS}.
  */
 public final class Pregnancy {
-    /** Conception to birth (game ticks): two Minecraft days. */
+    /** Conception to birth (game ticks): two Minecraft days, the nights slept through counted ({@link #slept}). */
     public static final long TERM = 48000L;
     /** How far along before her belly starts to show. */
     public static final double SHOWS = 0.2;
@@ -38,6 +38,14 @@ public final class Pregnancy {
     /** How far along (0..1) at {@code now}, conceived at {@code conceived} (game ticks). */
     public static double progress(long conceived, long now) {
         return Math.max(0.0, Math.min(1.0, (now - conceived) / (double) TERM));
+    }
+
+    /**
+     * The time slept through: how much further the day has gone ({@code day} ticks) than the game itself ({@code game}) since both were
+     * looked at. A night skipped in a bed counts for a pregnancy and a childhood as any night does.
+     */
+    public static long slept(long game, long day) {
+        return Math.max(0L, Math.min(TERM, day - game));
     }
 
     public static boolean due(long conceived, long now) {

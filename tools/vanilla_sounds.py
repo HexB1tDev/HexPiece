@@ -206,7 +206,7 @@ LORD = {
 # 4.2.6: the Love Kibble fed (server/KibbleServer): a munch and a happy chime
 KIBBLE = {
     "piece.kibble.eat": [("entity.generic.eat", 1.0, 1.1), ("entity.fox.eat", 1.0, 1.0)],
-    "piece.kibble.love": [("entity.player.levelup", 0.6, 1.6), ("entity.villager.celebrate", 1.0, 1.0)],
+    "piece.kibble.love": [("entity.player.levelup", 0.6, 1.6), ("block.amethyst_block.chime", 1.0, 1.2)],
 }
 
 # 6.2.3: the Gates of Control (server/WillGates): the menu opened, a gate bound, cleared; the seals forming, humming; the blast up; the

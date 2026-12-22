@@ -186,6 +186,30 @@ public final class NikaWake {
         return (0.5 * smooth((t - PUMPS[0]) / 5.0) + 0.5 * smooth((t - PUMPS[1]) / 5.0)) * (1.0 - smooth((t - TURN - 1.0) / 5.0));
     }
 
+    /** Gear 5's white and its clothes: from the first pump through the crouch and the burst, whole just before the body is its owner's again. */
+    static final int WHITE_FROM = PUMPS[0];
+    static final int WHITE_TO = OVER - 4;
+    /** With no awakening before it (a body found halfway through one): from the burst alone. */
+    static final int WHITE_ALONE = 60;
+
+    /**
+     * How far Gear 5's white has spread over the body and its clothes {@code t} ticks in (0 to 1): the original spreads it pixel by pixel
+     * and lets the cuffs, the sash and its ribbons grow in along the way (GearJacketPattern, GearOutfitMesh), which all follow this.
+     */
+    public static float white(double t) {
+        return (float) smooth((t - WHITE_FROM) / (WHITE_TO - WHITE_FROM));
+    }
+
+    /** How long a burst with no awakening before it takes to turn the body white. */
+    public static int whiteOver() {
+        return WHITE_ALONE;
+    }
+
+    /** The same for a burst with no awakening before it, {@code s} ticks after it. */
+    public static float whiteAlone(double s) {
+        return (float) smooth(s / WHITE_ALONE);
+    }
+
     /** How strongly the lying body ripples: from nothing to its fullest, gone as it is pulled up. */
     static double stirring(double t) {
         return smooth((t - SHUT) / 34.0) * (1.0 - smooth((t - RISE) / 9.0));

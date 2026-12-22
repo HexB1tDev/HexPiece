@@ -10,7 +10,8 @@
 """The kisses and the embrace of the romance (npc/Gesture, server/RomanceActs): both bodies posed together, so that lips, hands and arms
 meet. The player's half is written as clips (src/main/resources/assets/hexhaki/player_animation/kiss_<name>.json, the whole body: these are
 scenes, not attacks), the partner's as a table for npc/GesturePose (src/main/java/com/hexhaki/piece/npc/KissTable.java: an NPC has no
-elbows and no knees, so its limbs stay straight).
+elbows and no knees, so its limbs stay straight). Each is posed twice, for a partner of a man's size and of a woman's (npc/Stature), and
+each has clips of the player's of its own: kiss_<name>.json and kiss_<name>_her.json.
 
 The two stand FACE blocks apart, facing one another: the player at the origin facing -z, the partner at -z facing back. Every pose is
 authored in each one's own frame; meet() moves the partner's body until the two named spots touch, hand() reaches an arm to a place on
@@ -21,6 +22,7 @@ Usage: python3 tools/kiss_anims.py [--sheet out.png [NAME ...]] [--lint]
 import json
 import math
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -33,6 +35,14 @@ from style_anims import OUT, PARTS, arm, leg, mirror, p  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JAVA = os.path.join(ROOT, "src/main/java/com/hexhaki/piece/npc/KissTable.java")
+
+# how big an NPC is drawn (npc/Stature)
+STATURE = {k: float(v) for k, v in re.findall(r"float (\w+) = ([\d.]+)F;", open(os.path.join(ROOT, "src/main/java/com/hexhaki/piece/npc/Stature.java"),
+                                                                              encoding="utf-8").read())}
+HIS_SIZE = {"tall": STATURE["MAN"], "wide": STATURE["MAN"]}
+HER_SIZE = {"tall": STATURE["WOMAN"], "wide": STATURE["WOMAN"] * STATURE["SLENDER"]}
+# whether the partner being posed is a woman (scenes)
+her = False
 
 # how far apart the two stand (blocks): server/RomanceActs brings the partner here
 FACE = 0.62
@@ -135,6 +145,21 @@ def hand(q, side, target, frame, stiff=0.004):
     return posed(v)
 
 
+def stooped(make, they, mine, theirs, rise=0.0, most=60.0):
+    """{make}(how far the player bends down) with the player's spot as high as theirs, which may come up {rise} blocks itself."""
+    want = head_point(they, theirs)[1] + rise
+    low, high = 0.0, most
+    if head_point(make(0.0), mine)[1] <= want:
+        return make(0.0)
+    for _ in range(24):
+        mid = 0.5 * (low + high)
+        if head_point(make(mid), mine)[1] > want:
+            low = mid
+        else:
+            high = mid
+    return make(high)
+
+
 def of(q, spot, frame):
     """A spot of a chest (model px: y 0 the neck, 12 the hips, z 2 the back) in the player's frame."""
     return seen(torso_point(q, spot), frame)
@@ -142,20 +167,29 @@ def of(q, spot, frame):
 
 # -------------------------------------------------------------------------------------------------------------------------- the poses
 
+# up on the toes for a kiss, at most (blocks): a woman's, who has the player bend down to her
+def toes():
+    return 0.035 if her else 0.09
+
+
 STAND = p(rightArm=arm(0, 0, 4, -4), leftArm=arm(0, 0, -4, -4), rightLeg=leg(0, 1, 2), leftLeg=leg(0, -1, 2))
-THEM = p(rightArm=arm(0, 0, 3), leftArm=arm(0, 0, -3), rightLeg=leg(0, 1), leftLeg=leg(0, -1))
+BY = p(rightArm=arm(0, 0, 3), leftArm=arm(0, 0, -3), rightLeg=leg(0, 1), leftLeg=leg(0, -1))
 
 
 def lips(sway=0.0, pop=0.0, near=1.0, long=0.0):
     """Lips on lips: the player's arms round their waist, theirs round the player's neck, the heads tipped to opposite sides."""
     lean = 5.0 + 2.5 * long
-    you = p(STAND, body={"pitch": -lean * 0.4, "bend": lean, "roll": 1.6 * sway}, head={"pitch": -9 - lean * 0.4, "roll": 13 + 2 * sway, "yaw": 3},
-            rightArm=arm(-50, -20, 14, -42), leftArm=arm(-46, 18, -16, -46), rightLeg=leg(-9, 3, 6), leftLeg=leg(8, -3, 3))
-    you = grounded(you)
-    they = p(THEM, body={"pitch": -lean, "roll": -1.6 * sway}, head={"pitch": -8 + lean * 0.3, "roll": 13 + 2 * sway, "yaw": 3},
+
+    def bent(down):
+        return grounded(p(STAND, body={"pitch": -lean * 0.4, "bend": lean + down, "roll": 1.6 * sway},
+                          head={"pitch": -9 - lean * 0.4 - 0.35 * down, "roll": 13 + 2 * sway, "yaw": 3},
+                          rightArm=arm(-50, -20, 14, -42), leftArm=arm(-46, 18, -16, -46), rightLeg=leg(-9, 3, 6), leftLeg=leg(8, -3, 3)))
+
+    they = p(THEM, body={"pitch": -lean, "roll": -1.6 * sway}, head={"pitch": -8 + lean * 0.3 - (12 if her else 0), "roll": 13 + 2 * sway, "yaw": 3},
              rightArm=arm(-112, -8, 0), leftArm=arm(-115, 8, 0), rightLeg=leg(-lean * 0.7, 1), leftLeg=leg(-lean * 0.7 + 52 * pop, -2))
     they = grounded(they, 0.0)
-    they = meet(you, they, gap=0.012 + 0.16 * (1.0 - near), rise=0.09)
+    you = stooped(bent, they, MOUTH, MOUTH, toes()) if her else bent(0.0)
+    they = meet(you, they, gap=0.012 + 0.16 * (1.0 - near), rise=toes())
     you = hand(you, "right", of(they, (4.6, 8.6, 1.6), THEIRS), MINE)
     you = hand(you, "left", of(they, (-3.6, 5.4, 2.6), THEIRS), MINE)
     they = hand(they, "right", of(you, (5.4, -0.6, 2.5), MINE), THEIRS)
@@ -165,11 +199,15 @@ def lips(sway=0.0, pop=0.0, near=1.0, long=0.0):
 
 def cheek(touch=1.0):
     """Their lips on the player's right cheek: up on the toes, a hand on the player's shoulder; the player turns the cheek to them."""
-    you = grounded(p(STAND, body={"pitch": 0, "bend": 3, "roll": -3}, head={"pitch": 2, "yaw": 20, "roll": -9},
-                     rightArm=arm(-30, -16, 10, -40), leftArm=arm(4, 0, -6, -12), rightLeg=leg(-3, 3, 4), leftLeg=leg(4, -3, 4)))
+    def bent(down):
+        return grounded(p(STAND, body={"pitch": 0, "bend": 3 + down, "roll": -3}, head={"pitch": 2 - 0.3 * down, "yaw": 20, "roll": -9},
+                          rightArm=arm(-30, -16, 10, -40), leftArm=arm(4, 0, -6, -12), rightLeg=leg(-3, 3, 4), leftLeg=leg(4, -3, 4)))
+
     they = p(THEM, body={"pitch": -9, "yaw": -24}, head={"pitch": -14, "roll": 9, "yaw": -14}, rightArm=arm(-88, 0, 0), leftArm=arm(24, 0, 10),
              rightLeg=leg(-9, 1), leftLeg=leg(22, -2))
-    they = meet(you, grounded(they, 0.05), RIGHT_CHEEK, MOUTH, 0.012 + 0.2 * (1.0 - touch), 0.09)
+    they = grounded(they, 0.0 if her else 0.05)
+    you = stooped(bent, they, RIGHT_CHEEK, MOUTH, toes()) if her else bent(0.0)
+    they = meet(you, they, RIGHT_CHEEK, MOUTH, 0.012 + 0.2 * (1.0 - touch), toes())
     you = hand(you, "right", of(they, (4.0, 9.0, 1.5), THEIRS), MINE)
     they = hand(they, "right", of(you, (5.0, -0.4, 0.0), MINE), THEIRS)
     return you, they
@@ -182,7 +220,10 @@ def brow(touch=1.0):
     you = grounded(you, 0.045)
     they = p(THEM, body={"pitch": -7}, head={"pitch": 15}, rightArm=arm(-58, -14, 0), leftArm=arm(-58, 14, 0), rightLeg=leg(-7, 2), leftLeg=leg(-7, -2))
     they = grounded(they)
-    they = meet(you, they, MOUTH, BROW, 0.012 + 0.16 * (1.0 - touch))
+    if her:
+        # her brow as high as the player's lips: her head bowed or lifted to it
+        they["head"]["pitch"] = min(range(-24, 34), key=lambda v: abs(head_point(p(they, head={"pitch": v}), BROW)[1] - head_point(you, MOUTH)[1]))
+    they = meet(you, they, MOUTH, BROW, 0.012 + 0.16 * (1.0 - touch), 0.02 if her else 0.0)
     you = hand(you, "right", seen(head_point(they, (5.4, -1.0, 0.4)), THEIRS), MINE)
     you = hand(you, "left", seen(head_point(they, (-5.4, -1.0, 0.4)), THEIRS), MINE)
     they = hand(they, "right", of(you, (5.8, 9.0, 1.5), MINE), THEIRS)
@@ -250,7 +291,7 @@ def lift(up=1.0, touch=1.0, kick=1.0, turn=0.0):
     you = p(STAND, body={"pitch": 4 * up, "bend": -3}, head={"pitch": -26 * up - 6, "roll": 6}, rightArm=arm(-74, -14, 8, -40), leftArm=arm(-74, 14, -8, -40),
             rightLeg=leg(-6, 5, 8), leftLeg=leg(4, -5, 4))
     you = grounded(you)
-    they = p(THEM, body={"pitch": -12 * up, "y": 0.36 * up}, head={"pitch": 22 * up - 4, "roll": 6}, rightArm=arm(-80, -8, 0), leftArm=arm(-80, 8, 0),
+    they = p(THEM, body={"pitch": -12 * up, "y": (0.48 if her else 0.36) * up}, head={"pitch": 22 * up - 4, "roll": 6}, rightArm=arm(-80, -8, 0), leftArm=arm(-80, 8, 0),
              rightLeg=leg(24 * kick, 2), leftLeg=leg(38 * kick, -2))
     they = meet(you, they, MOUTH, MOUTH, 0.012 + 0.16 * (1.0 - touch), 0.16)
     you = hand(you, "right", of(they, (3.4, 10.4, 2.8), THEIRS), MINE)
@@ -268,7 +309,7 @@ def hug(sway=0.0):
     they = p(THEM, body={"pitch": -5, "roll": -2.4 * sway}, head={"pitch": 6, "roll": -13, "yaw": -8}, rightArm=arm(-104, -14, 0), leftArm=arm(-70, 16, 0),
              rightLeg=leg(-5, 1), leftLeg=leg(-5, -1))
     they = grounded(they)
-    they["body"]["z"] = they["body"].get("z", 0.0) - (FACE - 0.36)
+    they["body"]["z"] = they["body"].get("z", 0.0) - (FACE - (0.34 if her else 0.36))
     they["body"]["x"] = they["body"].get("x", 0.0) + 0.2
     you = hand(you, "right", of(they, (3.0, 8.0, 3.2), THEIRS), MINE)
     you = hand(you, "left", of(they, (-3.0, 4.6, 3.4), THEIRS), MINE)
@@ -344,34 +385,41 @@ def spun():
     return beats
 
 
-END = (STAND, THEM)
-# every scene: the partner's gesture, how long it lasts, where it comes round again (None: it ends), its beats
-SCENES = {
-    "lips": ("LIPS", 74, 26, [(0, "linear", END), (4, "inoutsine", stepping(True)), (9, "inoutsine", lips(near=0.0)), (13, "outsine", lips()),
-                              (20, "outback", lips(0.4, 1.0)), (26, "inoutsine", lips(0.0, 1.0, 1.0, 0.5)), (38, "inoutsine", lips(1.0, 0.9, 1.0, 0.7)),
-                              (50, "inoutsine", lips(0.0, 1.0, 1.0, 0.8)), (62, "inoutsine", lips(-1.0, 0.9, 1.0, 0.7)),
-                              (74, "inoutsine", lips(0.0, 1.0, 1.0, 0.5))]),
-    "lips_end": ("PARTED", 52, None, [(0, "linear", lips(0.0, 1.0, 1.0, 0.5)), (5, "outsine", lips(0.0, 0.3, 0.3)), (11, "inoutsine", brows()),
-                                      (24, "inoutsine", brows()), (31, "inoutsine", opened()), (36, "outsine", glad(1.0)), (40, "insine", glad()),
-                                      (46, "inoutsine", glad(0.0, 0.6)), (52, "inoutsine", END)]),
-    "cheek": ("CHEEK", 60, None, [(0, "linear", END), (4, "inoutsine", stepping(True)), (10, "inoutsine", cheek(0.0)), (14, "outsine", cheek()),
-                                  (25, "linear", cheek()), (30, "inoutsine", cheek(0.0)), (38, "inoutsine", touched()), (52, "linear", touched()),
-                                  (60, "inoutsine", END)]),
-    "brow": ("BROW", 66, None, [(0, "linear", END), (4, "inoutsine", stepping(True)), (11, "inoutsine", brow(0.0)), (16, "outsine", brow()),
-                                (34, "linear", brow()), (40, "inoutsine", brow(0.0)), (47, "inoutsine", opened()), (52, "outsine", glad(0.6)),
-                                (56, "insine", glad()), (66, "inoutsine", END)]),
-    "hand": ("HAND", 76, None, [(0, "linear", END), (12, "inoutsine", knelt(0.0, 0.6)), (18, "linear", knelt(0.0, 0.6)), (26, "inoutsine", knelt(1.0)),
-                                (42, "linear", knelt(1.0)), (49, "inoutsine", knelt(0.0, 1.0)), (60, "linear", knelt(0.0, 1.0)), (68, "inoutsine", glad()),
-                                (76, "inoutsine", END)]),
-    "dip": ("DIP", 88, None, [(0, "linear", END), (4, "inoutsine", stepping(True)), (10, "inoutsine", dip(0.0, 0.2)), (14, "linear", dip(0.0, 0.2)),
-                              (24, "inoutsine", dip(1.0, 0.1)), (30, "outsine", dip()), (54, "linear", dip()), (58, "insine", dip(1.0, 0.2)),
-                              (67, "inoutsine", dip(0.0, 0.2)), (74, "inoutsine", opened()), (78, "outsine", glad(0.8)), (82, "insine", glad()),
-                              (88, "inoutsine", END)]),
-    "lift": ("LIFT", 92, None, spun()),
-    "hug": ("EMBRACE", 70, None, [(0, "linear", END), (4, "inoutsine", stepping(True)), (11, "outsine", hug(0.0)), (22, "inoutsine", hug(1.0)),
-                                  (36, "inoutsine", hug(-1.0)), (50, "inoutsine", hug(0.6)), (56, "inoutsine", hug(0.0)), (63, "inoutsine", opened()),
-                                  (70, "inoutsine", END)]),
-}
+def scenes(woman):
+    """Every scene with a partner of that size: the partner's gesture, how long it lasts, where it comes round again (None: it ends), its beats."""
+    global her, THEM, END
+    her = woman
+    THEM = p(BY, size=HER_SIZE if woman else HIS_SIZE)
+    END = (STAND, THEM)
+    return {
+        "lips": ("LIPS", 74, 26, [(0, "linear", END), (4, "inoutsine", stepping(True)), (9, "inoutsine", lips(near=0.0)), (13, "outsine", lips()),
+                                  (20, "outback", lips(0.4, 1.0)), (26, "inoutsine", lips(0.0, 1.0, 1.0, 0.5)), (38, "inoutsine", lips(1.0, 0.9, 1.0, 0.7)),
+                                  (50, "inoutsine", lips(0.0, 1.0, 1.0, 0.8)), (62, "inoutsine", lips(-1.0, 0.9, 1.0, 0.7)),
+                                  (74, "inoutsine", lips(0.0, 1.0, 1.0, 0.5))]),
+        "lips_end": ("PARTED", 52, None, [(0, "linear", lips(0.0, 1.0, 1.0, 0.5)), (5, "outsine", lips(0.0, 0.3, 0.3)), (11, "inoutsine", brows()),
+                                          (24, "inoutsine", brows()), (31, "inoutsine", opened()), (36, "outsine", glad(1.0)), (40, "insine", glad()),
+                                          (46, "inoutsine", glad(0.0, 0.6)), (52, "inoutsine", END)]),
+        "cheek": ("CHEEK", 60, None, [(0, "linear", END), (4, "inoutsine", stepping(True)), (10, "inoutsine", cheek(0.0)), (14, "outsine", cheek()),
+                                      (25, "linear", cheek()), (30, "inoutsine", cheek(0.0)), (38, "inoutsine", touched()), (52, "linear", touched()),
+                                      (60, "inoutsine", END)]),
+        "brow": ("BROW", 66, None, [(0, "linear", END), (4, "inoutsine", stepping(True)), (11, "inoutsine", brow(0.0)), (16, "outsine", brow()),
+                                    (34, "linear", brow()), (40, "inoutsine", brow(0.0)), (47, "inoutsine", opened()), (52, "outsine", glad(0.6)),
+                                    (56, "insine", glad()), (66, "inoutsine", END)]),
+        "hand": ("HAND", 76, None, [(0, "linear", END), (12, "inoutsine", knelt(0.0, 0.6)), (18, "linear", knelt(0.0, 0.6)), (26, "inoutsine", knelt(1.0)),
+                                    (42, "linear", knelt(1.0)), (49, "inoutsine", knelt(0.0, 1.0)), (60, "linear", knelt(0.0, 1.0)), (68, "inoutsine", glad()),
+                                    (76, "inoutsine", END)]),
+        "dip": ("DIP", 88, None, [(0, "linear", END), (4, "inoutsine", stepping(True)), (10, "inoutsine", dip(0.0, 0.2)), (14, "linear", dip(0.0, 0.2)),
+                                  (24, "inoutsine", dip(1.0, 0.1)), (30, "outsine", dip()), (54, "linear", dip()), (58, "insine", dip(1.0, 0.2)),
+                                  (67, "inoutsine", dip(0.0, 0.2)), (74, "inoutsine", opened()), (78, "outsine", glad(0.8)), (82, "insine", glad()),
+                                  (88, "inoutsine", END)]),
+        "lift": ("LIFT", 92, None, spun()),
+        "hug": ("EMBRACE", 70, None, [(0, "linear", END), (4, "inoutsine", stepping(True)), (11, "outsine", hug(0.0)), (22, "inoutsine", hug(1.0)),
+                                      (36, "inoutsine", hug(-1.0)), (50, "inoutsine", hug(0.6)), (56, "inoutsine", hug(0.0)), (63, "inoutsine", opened()),
+                                      (70, "inoutsine", END)]),
+    }
+
+
+SCENES = {False: scenes(False), True: scenes(True)}
 
 
 def between(beats, t, whose):
@@ -386,6 +434,8 @@ def between(beats, t, whose):
                 for c in PARTS[part]:
                     u, v = one[whose].get(part, {}).get(c, 0.0), two[whose].get(part, {}).get(c, 0.0)
                     out.setdefault(part, {})[c] = u + (v - u) * k
+            if "size" in one[whose]:
+                out["size"] = one[whose]["size"]
             return out
     return beats[-1][2][whose]
 
@@ -403,9 +453,10 @@ ROW = (("body", ("x", "y", "z", "pitch", "yaw", "roll")), ("head", ("pitch", "ya
        ("leftArm", ("pitch", "yaw", "roll")), ("rightLeg", ("pitch", "yaw", "roll")), ("leftLeg", ("pitch", "yaw", "roll")))
 
 
-def clip(name):
-    """The player's half, a clip of the whole body."""
-    _, ticks, again, beats = SCENES[name]
+def clip(name, woman):
+    """The player's half, a clip of the whole body, with a partner of that size; its name."""
+    _, ticks, again, beats = SCENES[woman][name]
+    called = "kiss_" + name + ("_her" if woman else "")
     moves = []
     whole = 0.0
     for tick, easing, (you, _) in beats:
@@ -423,12 +474,13 @@ def clip(name):
                     value -= 720.0
                 moves.append({"tick": tick, "easing": eased, part: {c: round(float(value), 3)}})
     moves.sort(key=lambda m: m["tick"])
-    data = {"version": 3, "name": "kiss_" + name, "author": "HexB1tDev", "description": "Romance: " + WHAT[name] + ".",
+    data = {"version": 3, "name": called, "author": "HexB1tDev", "description": "Romance: " + WHAT[name] + ".",
             "emote": {"beginTick": 0, "endTick": ticks, "stopTick": ticks + (0 if again else 4), "isLoop": again is not None,
                       "returnTick": again or 0, "degrees": True, "easeBeforeKeyframe": True, "moves": moves}}
-    with open(os.path.join(OUT, "kiss_" + name + ".json"), "w", encoding="utf-8") as handle:
+    with open(os.path.join(OUT, called + ".json"), "w", encoding="utf-8") as handle:
         json.dump(data, handle, indent=1)
         handle.write("\n")
+    return called
 
 
 def table():
@@ -438,9 +490,11 @@ def table():
            " * (kiss_*.json) so that the two of them meet. A row a beat: its tick, its easing (0 linear, 1 in and out, 2 in, 3 out, 4 out past the",
            " * mark and back), the body's place (blocks) and turn, then the head's, the right and left arms' and the right and left legs' (degrees).",
            " */", "final class KissTable {", "    /** How far apart the two stand (blocks). */", f"    static final double FACE = {FACE};", ""]
-    for name, (gesture, ticks, again, beats) in SCENES.items():
-        out.append(f"    /** {WHAT[name][0].upper() + WHAT[name][1:]}: {ticks} ticks" + (f", round again from {again}. */" if again else ". */"))
-        out.append(f"    static final float[][] {gesture} = {{")
+    for woman, name in [(w, n) for w in (False, True) for n in SCENES[w]]:
+        gesture, ticks, again, beats = SCENES[woman][name]
+        out.append(f"    /** {WHAT[name][0].upper() + WHAT[name][1:]}: {ticks} ticks" + (f", round again from {again}" if again else "")
+                   + (" (a woman's). */" if woman else ". */"))
+        out.append(f"    static final float[][] {gesture}{'_HER' if woman else ''} = {{")
         for tick, easing, (_, they) in beats:
             row = [f"{they.get(part, {}).get(c, 0.0):.3f}F" for part, channels in ROW for c in channels]
             row = [v.replace("-0.000F", "0.0F").replace(".000F", ".0F") for v in row]
@@ -459,20 +513,21 @@ def table():
 def main():
     if "--sheet" in sys.argv:
         at = sys.argv.index("--sheet")
-        strips(sys.argv[at + 1], sys.argv[at + 2:] or list(SCENES))
+        strips(sys.argv[at + 1], sys.argv[at + 2:] or list(SCENES[True]))
         return
-    for name in SCENES:
-        clip(name)
-        problems = anim.lint(anim.load(os.path.join(OUT, "kiss_" + name + ".json")))
-        print("wrote kiss_" + name, problems[:3], len(problems))
+    for woman in (False, True):
+        for name in SCENES[woman]:
+            called = clip(name, woman)
+            problems = anim.lint(anim.load(os.path.join(OUT, called + ".json")))
+            print("wrote", called, problems[:3], len(problems))
     table()
 
 
 def strips(out, names):
     from PIL import Image
     rows = []
-    for name in names:
-        _, ticks, _, beats = SCENES[name]
+    for woman, name in [(w, n) for n in names for w in (False, True)]:
+        _, ticks, _, beats = SCENES[woman][name]
         every = max(3, ticks // 14)
         rows.append([(f"{name} {t}", (between(beats, t, 0), between(beats, t, 1))) for t in range(0, ticks + 1, every)])
     sheets = []

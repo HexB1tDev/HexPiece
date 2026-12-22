@@ -2393,7 +2393,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             }
             st.navSpeed = CHASE_SPEED;
         } else if (owner != null) {
-            mob.m_21563_().m_24960_(owner, 10.0F, 30.0F);
+            DeckHome.look(mob, owner.m_20185_(), owner.m_20188_(), owner.m_20189_());
             if (nav == null) {
                 return;
             }
@@ -2441,6 +2441,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (now - st.navMovedAt >= 20) {
             if (moved < 0.05 * 0.05) {
                 st.navPath = null;
+                st.navStuck++;
                 return;
             }
             st.navMovedAt = now;
@@ -2585,6 +2586,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         st.navFailed = st.navPath == null;
         st.navOf = nav;
         st.navIndex = 0;
+        if (st.navGoal != goal) {
+            st.navStuck = 0;
+        }
         st.navGoal = goal;
         st.navPlanned = now;
         st.navLead = lead;

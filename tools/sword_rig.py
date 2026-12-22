@@ -106,11 +106,12 @@ GRIP_ROT = rz(-math.pi / 2) @ rx(-math.pi / 2)
 
 
 def body_to_entity(pose):
-    """Model space (px, y down, before the body bend) -> E (blocks)."""
+    """Model space (px, y down, before the body bend) -> E (blocks); an NPC's own size (npc/Stature) in the pose's "size"."""
     b = pose.get("body", {})
     m = tr(b.get("x", 0.0), b.get("y", 0.0) + 0.7, b.get("z", 0.0)) @ rz(rad(b.get("roll", 0.0))) @ ry(rad(b.get("yaw", 0.0))) \
         @ rx(rad(b.get("pitch", 0.0))) @ tr(0, -0.7, 0)
-    return m @ sc(-1, -1, 1) @ sc(0.9375) @ tr(0, -1.501, 0) @ sc(PX)
+    wide, tall = pose.get("size", {}).get("wide", 0.9375), pose.get("size", {}).get("tall", 0.9375)
+    return m @ sc(-1, -1, 1) @ sc(wide, tall, wide) @ tr(0, -1.501, 0) @ sc(PX)
 
 
 def body_bend(pose):

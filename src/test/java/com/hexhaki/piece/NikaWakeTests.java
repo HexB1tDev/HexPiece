@@ -32,6 +32,7 @@ public final class NikaWakeTests {
         camera();
         rubber();
         strands();
+        white();
         clips();
         wiring();
         Check.done("NikaWakeTests");
@@ -175,6 +176,23 @@ public final class NikaWakeTests {
         Check.that(tallest > 2.3 && shortest < 1.35, "pulled up tall, landing short: " + tallest + ", " + shortest);
         Check.that(NikaWake.flushed(NikaWake.CROUCH) == 0.0 && NikaWake.flushed(NikaWake.PUMPS[1] + 6) == 1.0 && NikaWake.flushed(NikaWake.OVER) == 0.0,
             "the blood comes with the pumps and goes with the change");
+    }
+
+    /** Gear 5's white spreads over the body and its clothes from the first pump on, never all at once, and is whole before the end. */
+    static void white() throws Exception {
+        Check.that(NikaWake.white(0) == 0.0F && NikaWake.white(NikaWake.PUMPS[0]) == 0.0F && NikaWake.white(NikaWake.OVER) == 1.0F, "none, then all");
+        float last = 0.0F;
+        for (double t = NikaWake.RISE; t <= NikaWake.OVER; t += 1.0) {
+            float now = NikaWake.white(t);
+            Check.that(now >= last && now - last < 0.03F, "a little more each tick, never a jump: " + t);
+            last = now;
+        }
+        Check.that(NikaWake.white(NikaWake.TURN) > 0.4F && NikaWake.white(NikaWake.TURN) < 0.7F, "about half of it as Gear 5 bursts out");
+        Check.that(NikaWake.whiteAlone(0) == 0.0F && NikaWake.whiteAlone(NikaWake.whiteOver()) == 1.0F, "a burst alone turns it white by itself");
+        String fx = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/gear/NikaWakeFx.java"));
+        Check.that(fx.contains("whole > 0.0F || t < NikaWake.TURN ? NikaWake.white(t) : 0.0F"), "Gear 5 ended early: no white left");
+        String patch = java.nio.file.Files.readString(java.nio.file.Path.of("patch/PiecePatch.java"));
+        Check.that(patch.contains("whiteHook(node);") && patch.contains("\"whitened\""), "the original's own answer goes through it");
     }
 
     /** One strand at a time: each is gone before the next breaks out. */

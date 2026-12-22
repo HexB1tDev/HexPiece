@@ -197,9 +197,6 @@ public final class TalkTests {
                 Check.that(!low.matches(".*\\b" + word + "\\b.*"), "romance line: nothing of HexGhoul's world (" + word + "): " + said);
             }
         }
-        for (String said : RomanceRules.all()) {
-            line(said, "left hanging");
-        }
         int seed = 0;
         for (SeaTalk.Temper temper : SeaTalk.Temper.values()) {
             for (int regard : new int[] {0, SeaBonds.FRIEND, 90}) {
@@ -247,12 +244,13 @@ public final class TalkTests {
         SeaTalk.Context foe = new SeaTalk.Context(SeaTalk.Speaker.MARINE, SeaTalk.Temper.DUTIFUL, 0, true, "Hina", 4, null, Faction.PIRATE, 90, false,
             false, false, true, 0, false, false, true, new SeaTalk.Family(true, 0, false, false, -1.0, false, null));
         Check.that(!SeaTalk.open(foe).choices().contains(SeaTalk.Choice.FLIRT), "no flirting with the other side's fighters");
-        // leaning in for one on the lips: the sneak key answers it, held it lasts; walked away from or never answered, left hanging
+        // one of its own accord leans in and waits: a right click or the sneak key answers it; walked away from or never answered, left hanging.
+        // one that was asked for needs no key at all: it begins and ends by itself, the sneak key held only makes it last
         Check.that(RomanceRules.lean(10, false, 1.0) == RomanceRules.Lean.WAIT, "it waits");
-        Check.that(RomanceRules.lean(10, true, 1.0) == RomanceRules.Lean.KISS, "sneaking: they kiss");
+        Check.that(RomanceRules.lean(10, true, 1.0) == RomanceRules.Lean.KISS, "answered: they kiss");
         Check.that(RomanceRules.lean(10, true, RomanceRules.AWAY + 1) == RomanceRules.Lean.HANGING, "walked off: hanging");
         Check.that(RomanceRules.lean(RomanceRules.WAIT, false, 1.0) == RomanceRules.Lean.HANGING, "never answered: hanging");
-        Check.that(!RomanceRules.parts(5, false) && RomanceRules.parts(Kiss.LEAST, false), "a tap: a short kiss, never cut off as the lips meet");
+        Check.that(!RomanceRules.parts(Kiss.LEAST, false) && RomanceRules.parts(RomanceRules.LINGER, false), "with no key held: a whole kiss, then they part");
         Check.that(!RomanceRules.parts(300, true) && RomanceRules.parts(RomanceRules.HOLD_MOST, true), "held for as long as they like, to a limit");
     }
 

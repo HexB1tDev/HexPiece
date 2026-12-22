@@ -24,6 +24,8 @@ public final class NpcTests {
         shanks();
         gestures();
         gestureClearance();
+        looks();
+        statures();
         for (String side : new String[] {"pirate", "marine"}) {
             for (int look = 0; look < SeaRules.LOOKS.length; look++) {
                 Check.that(Files.exists(Path.of("src/main/resources/assets/hexhaki/textures/piece/npc/" + side + "_" + look + ".png")),
@@ -93,6 +95,27 @@ public final class NpcTests {
      * 2.4 px into the head). The lint of tools/gesture_preview.py; the old LOOKOUT had its hand 1.3 px deep in the face.
      */
     static final double HEAD_IN = 0.4;
+
+    /** A head's own look under a gesture: a share of it, the short way round however often its body has gone about. */
+    static void looks() {
+        for (float yaw = -170.0F; yaw <= 170.0F; yaw += 10.0F) {
+            float once = com.hexhaki.piece.npc.GesturePose.look(yaw);
+            Check.that(Math.abs(once) <= 22.5F && once * yaw >= 0.0F, "never far round, to the side it looks to (" + yaw + ")");
+            for (int turns = -3; turns <= 3; turns++) {
+                Check.near(com.hexhaki.piece.npc.GesturePose.look(yaw + 360.0F * turns), once, 1e-3, turns + " whole turns change nothing at " + yaw);
+            }
+        }
+        Check.near(com.hexhaki.piece.npc.GesturePose.look(20.0F), 6.0, 1e-4, "a small look: a share of it");
+    }
+
+    /** A man as big as a player is drawn, a woman smaller and slenderer; their boxes with them, a door's height never passed. */
+    static void statures() {
+        Check.near(com.hexhaki.piece.npc.Stature.height(false), 0.9375, 1e-6, "a man: a player's size");
+        Check.that(com.hexhaki.piece.npc.Stature.height(true) == 0.86F && com.hexhaki.piece.npc.Stature.width(true) < 0.86F, "a woman: smaller, a little slenderer");
+        Check.that(com.hexhaki.piece.npc.Stature.box(false) == 1.0F && 1.8F * com.hexhaki.piece.npc.Stature.box(true) > 1.5F, "their boxes");
+        // drawn over her box by no more than a player is over theirs
+        Check.that(2.0 * com.hexhaki.piece.npc.Stature.height(true) / (1.8 * com.hexhaki.piece.npc.Stature.box(true)) < 1.12, "her box as tall as she is");
+    }
 
     static void gestureClearance() {
         for (com.hexhaki.piece.npc.Gesture g : com.hexhaki.piece.npc.Gesture.values()) {

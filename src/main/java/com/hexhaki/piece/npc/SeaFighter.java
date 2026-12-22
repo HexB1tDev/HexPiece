@@ -44,11 +44,13 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -66,8 +68,10 @@ import net.minecraft.world.phys.Vec3;
  * the players who sail under the other flag (and whoever strikes it), and fights with the very moves players do: the same strings,
  * signatures and specials, landed through the same combat ({@link StyleCombat}) and drawn with the same choreography on every client.
  */
-public class SeaFighter extends PathfinderMob implements SeaNpc {
+public class SeaFighter extends PathfinderMob implements SeaNpc, Wed {
     static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
+    /** The player it is married to ({@link Wed}). */
+    static final EntityDataAccessor<String> WED = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135030_);
     static final EntityDataAccessor<Integer> STYLE = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
     /** The move under way (its ordinal + 1; 0: none) and the game tick it began (mod 2^30), for every client's pose. */
     static final EntityDataAccessor<Integer> MOVE = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
@@ -171,6 +175,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
     protected void m_8097_() {
         super.m_8097_();
         this.f_19804_.m_135372_(LOOK, 0);
+        this.f_19804_.m_135372_(WED, "");
         this.f_19804_.m_135372_(STYLE, FightingStyle.BLACK_LEG.ordinal());
         this.f_19804_.m_135372_(MOVE, 0);
         this.f_19804_.m_135372_(MOVE_START, 0);
@@ -333,6 +338,35 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         return this.seaRank >= 0 ? this.seaRank : this.rank() * 2;
     }
 
+    /** The look its box was made for (a woman's is smaller: {@link Stature}). */
+    private int sized = -1;
+
+    @Override
+    public void m_8119_() {
+        if (this.look() != this.sized) {
+            this.sized = this.look();
+            this.m_6210_();
+        }
+        super.m_8119_();
+    }
+
+    @Override
+    public EntityDimensions m_6972_(Pose pose) {
+        return super.m_6972_(pose).m_20388_(Stature.box(this.female()));
+    }
+
+    @Override
+    public String wedTo() {
+        return this.f_19804_.m_135370_(WED);
+    }
+
+    /** Married, the name tag has the name alone, the player's over it; the rank is theirs still. */
+    @Override
+    public void wed(String player) {
+        this.f_19804_.m_135381_(WED, player);
+        this.m_6593_(com.hexhaki.piece.chat.Chat.of(player.isEmpty() ? this.title() : SeaNames.given(this.m_20148_().hashCode(), this.female())));
+    }
+
     /** 4.5.3: its name (its rank). */
     public String title() {
         return SeaRules.seaTitle(this.faction(), this.seaRank());
@@ -352,7 +386,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         this.m_21051_(Attributes.f_22276_).m_22100_(SeaRules.health(this.seaRank));
         this.m_21051_(Attributes.f_22279_).m_22100_(SeaRules.SPEED[rank]);
         this.m_21153_(this.m_21233_());
-        this.m_6593_(com.hexhaki.piece.chat.Chat.of(this.title()));
+        this.wed(com.hexhaki.piece.server.FamilyServer.spouse(this));
         CompoundTag saved = new CompoundTag();
         saved.m_128405_("Look", look);
         saved.m_128405_("Rank", this.seaRank);
@@ -634,23 +668,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
             return;
         }
         if (this.foe == null) {
-            if (com.hexhaki.piece.server.RomanceActs.tick(this, level, now)) {
-                return; // 4.7.3: a kiss or a hug asked for
-            }
-            if (com.hexhaki.piece.server.Hearts.walks(this, level, now)) {
-                return; // on a date with their player
-            }
-            // 4.1.9: talking, it stands and faces whoever it talks with; sailing with a player, it follows them
-            if (this.talkWith != null && now < this.talkUntil && this.talkWith.m_6084_()) {
-                this.m_21573_().m_26573_();
-                this.m_21563_().m_24960_(this.talkWith, 30.0F, 30.0F);
-                return;
-            }
-            this.talkWith = null;
-            if (this.marching(level, now)) {
-                return; // 6.0.7: called in from out of sight, on its way
-            }
-            if (this.followLeader(level, now)) {
+            if (this.withOthers(level, now)) {
                 return;
             }
             if (this.idle(now)) {
@@ -682,6 +700,24 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
     }
 
     // ------------------------------------------------------------------------------------------------------ 4.1.9: talk, sailing with a player
+
+    /**
+     * With no foe about, what it does with others before anything of its own, whatever it fights with: a kiss or a hug asked for
+     * (server/RomanceActs), a date (server/Hearts), a talk (it stands and faces them), a march, following the player it sails with. True
+     * while one of them drives it.
+     */
+    private boolean withOthers(ServerLevel level, long now) {
+        if (com.hexhaki.piece.server.RomanceActs.tick(this, level, now) || com.hexhaki.piece.server.Hearts.walks(this, level, now)) {
+            return true;
+        }
+        if (this.inTalk(now)) {
+            this.m_21573_().m_26573_();
+            this.m_21563_().m_24960_(this.talkWith, 30.0F, 30.0F);
+            return true;
+        }
+        this.talkWith = null;
+        return this.marching(level, now) || this.followLeader(level, now);
+    }
 
     /** Whether it stands talking with a player at {@code now}. */
     public boolean inTalk(long now) {
@@ -1196,11 +1232,12 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
             this.drawn = false;
         }
         if (this.foe == null) {
-            if (this.drawn && this.sheathingUntil < 0 && now - this.idleSince >= 30) {
-                this.sheathingUntil = now + SwordRules.SHEATHE_TICKS;
+            if (this.drawn && this.sheathingUntil < 0 && (now - this.idleSince >= 30 || this.inTalk(now)
+                || com.hexhaki.piece.server.RomanceActs.holds(this))) {
+                this.sheathingUntil = now + SwordRules.SHEATHE_TICKS; // the blade put away, at once for a talk or a kiss
             }
-            if (this.marching(level, now)) {
-                return; // 6.0.7: called in from out of sight, on its way
+            if (this.withOthers(level, now)) {
+                return;
             }
             if (!this.drawn && this.idle(now)) {
                 return;

@@ -26,6 +26,9 @@ public final class KissShots {
     private KissShots() {
     }
 
+    /** The partner of these pictures is a woman (civilian_1). */
+    static final boolean HER = true;
+
     static BufferedImage partner;
     static BufferedImage closed;
 
@@ -65,14 +68,22 @@ public final class KissShots {
         double t = GomuShots.arg(move, 2, 0.0);
         double at = kiss == Kiss.LIPS && !parted && t > 74.0 ? Kiss.AGAIN + (t - Kiss.AGAIN) % 48.0 : t;
         // the bodies are drawn before every effect, as the game draws its entities
+        double[] feet = {-eye[0], -eye[1], Kiss.FACE - eye[2]};
+        double[] sized = {1.0, 1.0};
         AstralArt.Skin skin = NikaShots.skin((xyz, argb) -> {
             boolean was = BajrangShots.solid;
             BajrangShots.solid = true;
-            sink.quad(xyz, argb);
+            // the partner at their own size about their feet (npc/Stature), the art's own being the player's
+            var own = xyz.clone();
+            for (int i = 0; i < own.length; i++) {
+                double k = i % 3 == 1 ? sized[1] : sized[0];
+                own[i] = (float) (feet[i % 3] + (xyz[i] - feet[i % 3]) * k);
+            }
+            sink.quad(own, argb);
             BajrangShots.solid = was;
         });
-        AstralArt.left(skin, BoltShots.pose(parted ? Kiss.PARTED : kiss.clip, at), new StyleShow.Place(-eye[0], -eye[1], -eye[2], 0.0));
-        float[][] theirs = GesturePose.pose(parted ? Gesture.PARTED : kiss.gesture, (float) t);
+        AstralArt.left(skin, BoltShots.pose(parted ? Kiss.parted(HER) : kiss.clip(HER), at), new StyleShow.Place(-eye[0], -eye[1], -eye[2], 0.0));
+        float[][] theirs = GesturePose.pose(parted ? Gesture.PARTED : kiss.gesture, (float) t, HER);
         float[][] posed = new float[8][8];
         for (int part = 0; part < 8; part++) {
             for (int c = 0; c < 7; c++) {
@@ -84,6 +95,8 @@ public final class KissShots {
         StyleShow.Place place = new StyleShow.Place(-eye[0], -eye[1], Kiss.FACE - eye[2], Math.PI);
         try {
             NikaShots.userSkin = partner;
+            sized[0] = com.hexhaki.piece.npc.Stature.width(HER) / com.hexhaki.piece.npc.Stature.MAN;
+            sized[1] = com.hexhaki.piece.npc.Stature.height(HER) / com.hexhaki.piece.npc.Stature.MAN;
             AstralArt.slim = true;
             AstralArt.left(skin, posed, place);
             if (parted ? t < 24 : kiss.touching(t)) {
@@ -93,9 +106,11 @@ public final class KissShots {
         } finally {
             AstralArt.slim = false;
             NikaShots.userSkin = mine;
+            sized[0] = 1.0;
+            sized[1] = 1.0;
         }
         double[] lips = new double[3];
-        kiss.lips(t, lips);
+        kiss.lips(t, HER, lips);
         double into = parted ? 60.0 + t : t;
         KissArt.draw(sink, -lips[0] - eye[0], lips[1] - eye[1], lips[2] - eye[2], 0.0, into, kiss.touch, parted ? 63.0 : kiss == Kiss.LIPS ? 1.0E6 : kiss.apart,
             kiss == Kiss.HUG ? 0.6 : 1.0, 77);

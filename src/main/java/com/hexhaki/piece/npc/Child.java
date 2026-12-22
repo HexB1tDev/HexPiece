@@ -329,6 +329,7 @@ public class Child extends PathfinderMob {
             this.restore(now);
         }
         if (PathPace.beat(now, this, 40)) {
+            com.hexhaki.piece.server.FamilyServer.keep(this.saved(), "Born", level, now); // a night slept through is a day older too
             this.grow(now);
         }
         ServerPlayer parent = this.parentSeen(level, now);

@@ -30,6 +30,7 @@ import java.util.Set;
 public final class FamilyTests {
     public static void main(String[] args) {
         pregnancy();
+        nights();
         growingUp();
         romance();
         child();
@@ -78,6 +79,33 @@ public final class FamilyTests {
             TalkTests.line(Pregnancy.felt(i), "what she feels " + i);
             TalkTests.line(Pregnancy.told(i, "Mira"), "what the father is told " + i);
             Check.that(Pregnancy.told(i, "Mira").contains("Mira"), "the father is told by her name");
+        }
+    }
+
+    /** A night slept through moves the day and not the game: it counts, so she gives birth two days on by the sun, sleeping or not. */
+    static void nights() {
+        Check.that(Pregnancy.slept(20L, 20L) == 0L && Pregnancy.slept(20L, 0L) == 0L && Pregnancy.slept(20L, -9000L) == 0L,
+            "awake, with the sun held still or set back: nothing slept");
+        Check.that(Pregnancy.slept(20L, 11020L) == 11000L && Pregnancy.slept(20L, 900000L) == Pregnancy.TERM, "a night slept, and never more than her term");
+        for (boolean sleeps : new boolean[] {false, true}) {
+            long game = 5000L;
+            long day = 6000L;
+            long conceived = game;
+            long from = day;
+            long seenGame = game;
+            long seenDay = day;
+            while (!Pregnancy.due(conceived, game)) {
+                game += 20L;
+                day += 20L;
+                if (sleeps && day % 24000L >= 13000L) {
+                    day += 24000L - day % 24000L; // to bed: the morning after, the game no further
+                }
+                conceived -= Pregnancy.slept(game - seenGame, day - seenDay);
+                seenGame = game;
+                seenDay = day;
+                Check.that(day - from <= Pregnancy.TERM + 12000L, "she gives birth");
+            }
+            Check.that(day - from >= Pregnancy.TERM && (!sleeps || game - 5000L < 30000L), "two days by the sun, " + (sleeps ? "the nights slept" : "awake"));
         }
     }
 

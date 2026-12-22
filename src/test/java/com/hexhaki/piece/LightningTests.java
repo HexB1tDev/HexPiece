@@ -41,11 +41,38 @@ public final class LightningTests {
         stunView();
         conquerorStun();
         conquerorMix();
+        sparks();
         lightningSounds();
         culled();
         solid3d();
         lance();
         Check.done("LightningTests");
+    }
+
+    /** What sparks off the Conqueror's user is the release's own lightning cut short: its thickness where it leaves the body, its burn. */
+    static void sparks() {
+        double least = 1.0E9;
+        double most = 0.0;
+        for (ConquerorStorm.Strand strand : ConquerorStorm.release(500, 5L, false)) {
+            most = Math.max(most, strand.widths()[strand.widths().length / 4]);
+            least = Math.min(least, strand.duration());
+        }
+        for (long seed = 0; seed < 60; seed++) {
+            for (List<Bolt> bolts : List.of(com.hexhaki.piece.haki.ConquerorSparks.body(4, 1.8, 0.6, seed),
+                com.hexhaki.piece.haki.ConquerorSparks.blade(new double[] {0, 1, 0}, new double[] {0, 1, 2}, 6, 0.0, seed))) {
+                Check.that(bolts.size() >= 8 && bolts.size() <= 24, "a few bolts, each a body and its rim: " + bolts.size());
+                double thick = 0.0;
+                int burn = 0;
+                for (Bolt bolt : bolts) {
+                    burn = Math.max(burn, bolt.duration);
+                    for (float w : bolt.widths) {
+                        thick = Math.max(thick, w);
+                    }
+                }
+                Check.that(thick > 0.1 && thick < 0.25 && thick < most * 1.5, "as thick as the release where it leaves the body: " + thick + ", " + most);
+                Check.that(burn >= least - 2, "burning as long: " + burn + " of " + least);
+            }
+        }
     }
 
     static void jag() {

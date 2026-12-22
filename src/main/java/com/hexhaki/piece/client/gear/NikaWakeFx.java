@@ -61,6 +61,8 @@ public final class NikaWakeFx {
     }
 
     private static final Map<Integer, Run> RUNS = new HashMap<>();
+    /** Bodies Gear 5 burst out of with no awakening seen before it: when (on {@link #clock}). */
+    private static final Map<Integer, Long> ALONE = new HashMap<>();
     private static long clock;
     /** The player's own camera, before this one took over. */
     private static CameraType saved;
@@ -77,6 +79,9 @@ public final class NikaWakeFx {
         Minecraft minecraft = Minecraft.m_91087_();
         if (m.kind() == NikaWake.BURST) {
             com.hexhaki.piece.client.gomu.GomuFx.turned(m.user(), new Vec3(m.x(), m.y(), m.z()), m.ticks());
+            if (!RUNS.containsKey(m.user())) {
+                ALONE.put(m.user(), clock);
+            }
             return;
         }
         if (m.kind() != NikaWake.FX || minecraft.f_91073_ == null) {
@@ -118,6 +123,25 @@ public final class NikaWakeFx {
         return clock - run.born + partial;
     }
 
+    /**
+     * patch/PiecePatch, before each return of {@code GearJacketSkin.progress(player)}: how far Gear 5's white and its clothes have come
+     * over {@code player}. Gear 5 takes hold in one burst, so the original's own answer ({@code whole}) jumps from none to all: through
+     * the awakening it is spread over its beats instead ({@link NikaWake#white}), and a body already in Gear 5 keeps all of it.
+     */
+    public static float whitened(float whole, net.minecraft.client.player.AbstractClientPlayer player) {
+        if (RUNS.isEmpty() && ALONE.isEmpty()) {
+            return whole;
+        }
+        float partial = Minecraft.m_91087_().m_91296_();
+        Run run = RUNS.get(player.m_19879_());
+        if (run != null) {
+            double t = time(run, partial);
+            return whole > 0.0F || t < NikaWake.TURN ? NikaWake.white(t) : 0.0F;
+        }
+        Long burst = whole > 0.0F ? ALONE.get(player.m_19879_()) : null;
+        return burst == null ? whole : Math.min(whole, NikaWake.whiteAlone(clock - burst + partial));
+    }
+
     /** How far shut one's own eyes are (0 open, 1 shut). */
     public static double lids(float partial) {
         Run own = own();
@@ -140,6 +164,7 @@ public final class NikaWakeFx {
             return;
         }
         clock++;
+        ALONE.values().removeIf(at -> clock - at > NikaWake.whiteOver());
         if (RUNS.isEmpty()) {
             restore();
             return;
@@ -424,6 +449,7 @@ public final class NikaWakeFx {
     @SubscribeEvent
     public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
         RUNS.clear();
+        ALONE.clear();
         restore();
     }
 }

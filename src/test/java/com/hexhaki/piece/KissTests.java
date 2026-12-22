@@ -40,10 +40,11 @@ public final class KissTests {
     }
 
     static void clips() throws Exception {
-        Set<Gesture> own = new HashSet<>();
-        for (Kiss kiss : Kiss.values()) {
-            String clip = Files.readString(CLIPS.resolve(kiss.clip + ".json"));
-            Check.that(own.add(kiss.gesture) && kiss.gesture.together(), kiss + ": a scene of its own for the partner");
+        Set<String> own = new HashSet<>();
+        for (int i = 0; i < Kiss.values().length * 2; i++) {
+            Kiss kiss = Kiss.values()[i / 2];
+            String clip = Files.readString(CLIPS.resolve(kiss.clip(i % 2 == 1) + ".json"));
+            Check.that(own.add(kiss.clip(i % 2 == 1)) && (i % 2 == 1 || own.add(kiss.gesture.name())) && kiss.gesture.together(), kiss + ": a scene of its own for the partner");
             Check.that(kiss.touch > Kiss.STEP && kiss.touch < kiss.apart && kiss.apart <= kiss.ticks(), kiss + ": they come together, then part");
             if (kiss == Kiss.LIPS) {
                 Check.that(clip.contains("\"isLoop\": true") && clip.contains("\"returnTick\": " + Kiss.AGAIN), "the kiss on the lips goes on while held");
@@ -53,17 +54,21 @@ public final class KissTests {
             }
             Check.that(Kiss.byOrdinal(kiss.ordinal()) == kiss, "read back from the wire");
         }
-        Check.that(Files.readString(CLIPS.resolve(Kiss.PARTED + ".json")).contains("\"endTick\": " + Gesture.PARTED.ticks), "the parting's halves alike");
+        for (boolean woman : new boolean[] {false, true}) {
+            Check.that(Files.readString(CLIPS.resolve(Kiss.parted(woman) + ".json")).contains("\"endTick\": " + Gesture.PARTED.ticks), "the parting's halves alike");
+        }
         Check.that(Kiss.byOrdinal(-1) == Kiss.LIPS && Kiss.byOrdinal(99) == Kiss.LIPS, "a number out of range is no crash");
     }
 
     /** No part jumps from one tick to the next (a turn is taken the short way round), the held kiss's round included. */
     static void flow() {
-        for (Kiss kiss : Kiss.values()) {
+        for (int i = 0; i < Kiss.values().length * 2; i++) {
+            Kiss kiss = Kiss.values()[i / 2];
+            boolean woman = i % 2 == 1;
             float last = kiss == Kiss.LIPS ? 200.0F : kiss.ticks();
-            float[][] before = GesturePose.pose(kiss.gesture, 1.0F);
+            float[][] before = GesturePose.pose(kiss.gesture, 1.0F, woman);
             for (float t = 1.5F; t <= last; t += 0.5F) {
-                float[][] now = GesturePose.pose(kiss.gesture, t);
+                float[][] now = GesturePose.pose(kiss.gesture, t, woman);
                 for (int part = 0; part < GesturePose.PARTS; part++) {
                     for (int c = 0; c < 6; c++) {
                         double a = before[part][c] * before[part][GesturePose.WEIGHT];
@@ -100,8 +105,9 @@ public final class KissTests {
     }
 
     static void hold() {
-        Check.that(!RomanceRules.parts(Kiss.LEAST - 1, false), "a tap is still a whole kiss");
-        Check.that(RomanceRules.parts(Kiss.LEAST, false) && !RomanceRules.parts(200, true), "it lasts as long as the key is held");
+        Check.that(!RomanceRules.parts(RomanceRules.LINGER - 1, false) && RomanceRules.parts(RomanceRules.LINGER, false), "by itself: a whole kiss");
+        Check.that(RomanceRules.LINGER > Kiss.LEAST && (RomanceRules.LINGER - Kiss.AGAIN) % 48 == 0, "parting where its round begins: no jump");
+        Check.that(!RomanceRules.parts(200, true), "it lasts as long as the key is held");
         Check.that(RomanceRules.parts(RomanceRules.HOLD_MOST, true) && RomanceRules.HOLD_MOST < Kiss.LIPS.ticks(), "and never for good");
     }
 
@@ -136,6 +142,10 @@ public final class KissTests {
             "the scene's camera and its word from the server");
         Check.that(source("client/BodyLock.java").contains("KissFx.holds()"), "the keys are held through it");
         String server = source("server/RomanceActs.java");
+        Check.that(server.contains("if (!act.own) {\n                        together(npc, player, act, now);"), "asked for, it needs no second key");
+        Check.that(source("server/SeaTalkServer.java").contains("RomanceActs.answer("), "one of its own accord is answered by a right click");
+        String fighter = source("npc/SeaFighter.java");
+        Check.that(fighter.split("this\\.withOthers\\(level, now\\)", -1).length == 3, "swordsmen and brawlers alike come for a kiss, talk and follow");
         Check.that(server.contains("setForcedPose(null)") && server.contains("tell(Kiss.OFF") && server.contains("ServerStoppingEvent"),
             "a scene cut short lets go of both");
         Check.that(server.contains("UPRIGHT.containsKey(act.player)"), "one scene at a time for a player");

@@ -39,9 +39,10 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * A kiss or a hug asked for on the talk's romance page (npc/SeaTalk), acted out: the partner walks up to the player, and the two of them play
  * a scene together (npc/Kiss: the partner's half its gesture, the player's a clip of the whole body), brought face to face, held still and
- * filmed on the player's own screen (client/npc/KissFx), its line after. For a kiss on the lips it leans in first and waits for the sneak
- * key, and the kiss lasts as long as the key is held; left hanging, it folds its arms and says so. A blow to either ends it at once; a
- * pirate or a Marine drops it the moment it has a foe, a townsperson when it runs.
+ * filmed on the player's own screen (client/npc/KissFx), its line after. Asked for, it happens by itself once they are together, and the sneak
+ * key held makes a kiss on the lips last longer. One that comes to the player of its own accord (server/Hearts) leans in first and waits for
+ * an answer: a right click on it, or the sneak key. A blow to either ends it at once; a pirate or a Marine drops it the moment it has a foe, a
+ * townsperson when it runs.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class RomanceActs {
@@ -57,8 +58,10 @@ public final class RomanceActs {
         long since;
         /** When it last went on (an act whose partner is gone from the world goes on no more). */
         long seen;
-        /** Whether the key has been up since it leaned in (one held down from before is no answer). */
+        /** Whether the sneak key has been up since it leaned in (one held down from before is no answer). */
         boolean up;
+        /** Answered by a right click ({@link #answer}). */
+        boolean answered;
         boolean said;
         /** Come of its own accord (server/Hearts): left hanging, it minds nothing. */
         boolean own;
@@ -134,7 +137,7 @@ public final class RomanceActs {
                         return true;
                     }
                     mob.m_21573_().m_26573_();
-                    if (act.kiss != Kiss.LIPS) {
+                    if (!act.own) {
                         together(npc, player, act, now);
                         return true;
                     }
@@ -142,24 +145,19 @@ public final class RomanceActs {
                     act.since = now;
                     act.up = !player.m_6144_();
                     gesture(npc, Gesture.KISS, now);
-                    player.m_5661_(Component.m_237113_("\u00a7dSneak: a kiss, for as long as it is held"), true);
+                    player.m_5661_(Component.m_237113_("\u00a7dRight click or sneak: a kiss"), true);
                     return true;
                 }
                 case WAIT -> {
                     mob.m_21573_().m_26573_();
                     boolean sneak = player.m_6144_();
                     act.up |= !sneak;
-                    switch (RomanceRules.lean(now - act.since, sneak && act.up, distance)) {
+                    switch (RomanceRules.lean(now - act.since, act.answered || sneak && act.up, distance)) {
                         case KISS -> together(npc, player, act, now);
                         case HANGING -> {
-                            if (act.own) {
-                                Hearts.say(npc, player, "left", 0);
-                                end(npc, player, now);
-                                return false;
-                            }
-                            // left hanging: arms folded, chin away
-                            play(npc, act, Gesture.CROSS, now);
-                            Bubbles.say(npc, RomanceRules.hanging((int) (now ^ npc.m_19879_())));
+                            Hearts.say(npc, player, "left", 0); // it minds nothing
+                            end(npc, player, now);
+                            return false;
                         }
                         default -> {
                         }
@@ -176,7 +174,7 @@ public final class RomanceActs {
                     beside(mob, player, act, age);
                     if (act.kiss == Kiss.LIPS) {
                         if (RomanceRules.parts(age, player.m_6144_())) {
-                            HakiServerController.animate(player, Kiss.PARTED, 4);
+                            HakiServerController.animate(player, Kiss.parted(FamilyServer.female(npc)), 4);
                             tell(Kiss.PART, npc, player, act, Gesture.PARTED.ticks);
                             play(npc, act, Gesture.PARTED, now);
                         }
@@ -227,7 +225,7 @@ public final class RomanceActs {
         // the sneak key holds the kiss: the body stands up straight under it
         player.setForcedPose(Pose.STANDING);
         UPRIGHT.put(act.player, act);
-        HakiServerController.animate(player, act.kiss.clip, 4);
+        HakiServerController.animate(player, act.kiss.clip(FamilyServer.female(npc)), 4);
         gesture(npc, act.kiss.gesture, now);
         tell(Kiss.ON, npc, player, act, act.kiss.ticks());
     }
@@ -270,6 +268,16 @@ public final class RomanceActs {
     public static LivingEntity comesTo(LivingEntity npc) {
         Act act = ACTS.get(npc.m_19879_());
         return act != null && act.stage == Stage.WALK && npc.m_9236_() instanceof ServerLevel level ? ShanksHaki.find(level, act.player) : null;
+    }
+
+    /** {@code player} right clicked {@code npc} while it leaned in to them: a kiss; false if it was not waiting for one. */
+    public static boolean answer(ServerPlayer player, LivingEntity npc) {
+        Act act = ACTS.get(npc.m_19879_());
+        if (act == null || act.stage != Stage.WAIT || !act.player.equals(player.m_20148_())) {
+            return false;
+        }
+        act.answered = true;
+        return true;
     }
 
     /** Whether it stands with a player for a kiss or a hug now. */

@@ -136,7 +136,7 @@ public final class TogetherTests {
             "a date is asked for on the romance page, and no older answer has moved");
         String hearts = source("server/Hearts.java");
         Check.that(hearts.contains("RomanceActs.own(player, partner)") && !hearts.contains("RomanceActs.start("), "nothing is done to the player they do not answer");
-        Check.that(source("server/RomanceActs.java").contains("if (act.own)"), "a kiss not taken is no matter");
+        Check.that(source("server/RomanceActs.java").contains("if (!act.own)"), "a kiss not taken is no matter");
         for (String brain : new String[] {"npc/Civilian.java", "npc/SeaFighter.java"}) {
             Check.that(source(brain).contains("Hearts.walks(this, level, now)"), brain + ": they follow on a date");
         }

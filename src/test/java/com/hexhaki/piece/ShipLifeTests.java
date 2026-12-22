@@ -36,6 +36,7 @@ public final class ShipLifeTests {
         decks();
         lines();
         talk();
+        still();
         Check.done("ShipLifeTests");
     }
 
@@ -107,6 +108,15 @@ public final class ShipLifeTests {
             }
         }
         Check.that(lines.lines().size() >= 150, "many lines: " + lines.lines().size());
+    }
+
+    /** One standing still aboard keeps still: its head turned by one mind at a time, no walk against what holds it up, nobody in another's spot. */
+    static void still() throws Exception {
+        java.nio.file.Path src = java.nio.file.Path.of("src/main/java/com/hexhaki/piece/fleet");
+        String home = java.nio.file.Files.readString(src.resolve("DeckHome.java"));
+        Check.that(home.contains("m_186069_()") && home.split("m_24946_\\(|m_24950_\\(", -1).length == 2, "the ship turns a head only through look(), when it looks at nothing");
+        Check.that(home.contains("st.navStuck >= HELD_UP") && home.contains("taken(ship, mob, nav, this.goal)"), "held up, it gives up; a spot is one person's");
+        Check.that(java.nio.file.Files.readString(src.resolve("FleetShip.java")).contains("navStuck"), "the walk counts what holds it up");
     }
 
     static void talk() {

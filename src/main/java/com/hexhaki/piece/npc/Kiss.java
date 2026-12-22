@@ -31,7 +31,11 @@ public enum Kiss {
     /** A kiss on the lips lasts this long at least (from its first tick); where its hold comes round again; the scene that ends it. */
     public static final int LEAST = 26;
     public static final int AGAIN = 26;
-    public static final String PARTED = "kiss_lips_end";
+    private static final String PARTED = "kiss_lips_end";
+    /** What a clip's name ends in that is posed against a woman's size (npc/Stature, tools/kiss_anims.py). */
+    private static final String HER = "_her";
+    /** How much lower the lips meet with a woman, the player bending down to her (blocks). */
+    static final double LOWER = 0.07;
     /** The scenes' kinds on the wire (network/S2CUoFx: id the partner, user the player, ax the way the player faces, bx which kiss): on, parted, cut short. */
     public static final int FX = 1020;
     public static final int ON = FX;
@@ -42,7 +46,7 @@ public enum Kiss {
     public static final double BACK = 9.0;
 
     public final Gesture gesture;
-    public final String clip;
+    private final String clip;
     /** The lips meet, and part (ticks). */
     public final int touch;
     public final int apart;
@@ -61,6 +65,24 @@ public enum Kiss {
         this.off = off;
         this.round = round;
         this.drift = drift;
+    }
+
+    /** The player's clip for it, with a partner who is a woman or a man. */
+    public String clip(boolean woman) {
+        return woman ? this.clip + HER : this.clip;
+    }
+
+    /** The player's clip of the kiss on the lips let go. */
+    public static String parted(boolean woman) {
+        return woman ? PARTED + HER : PARTED;
+    }
+
+    /** As {@link #lips(double, double[])}, with a partner who is a woman or a man. */
+    public void lips(double t, boolean woman, double[] out) {
+        this.lips(t, out);
+        if (woman && (this == LIPS || this == CHEEK || this == BROW)) {
+            out[1] -= LOWER;
+        }
     }
 
     /** How long it lasts (ticks); the kiss on the lips until the player lets go. */

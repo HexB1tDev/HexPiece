@@ -40,6 +40,15 @@ final class DeckHome {
     static final double INTO = 1.8;
     /** How long one waits before looking for a way again when there was none (ticks). */
     static final int AGAIN = 100;
+    /** Held up this often on the way to a spot, one gives it up; near enough to it (blocks across), it does as well as the spot. */
+    static final int HELD_UP = 2;
+    static final double AS_GOOD = 1.6;
+    /** Beside a player it goes along with, one stops this near them and sets out again once they are so far off (blocks across). */
+    static final double BY = 1.5;
+    static final double OFF = 2.6;
+    /** Two do not stand on one spot: this far apart at the least (blocks across), a few spots tried. */
+    static final double APART = 0.9;
+    static final int TRIES = 6;
 
     ShipLife.Doing doing;
     long spell = Long.MIN_VALUE;
@@ -87,6 +96,12 @@ final class DeckHome {
             }
             double[] o = new double[3];
             ship.frame.toLocal(kisses.m_20185_(), kisses.m_20186_(), kisses.m_20189_(), o);
+            double off = Math.hypot(o[0] - l[0], o[2] - l[2]);
+            if (RomanceActs.comesTo(mob) == null && Math.abs(o[1] - l[1]) < 1.2 && (off <= BY || st.navPath == null && off <= OFF)) {
+                st.navPath = null; // by their side: it stands there, looking at them
+                look(mob, kisses.m_20185_(), kisses.m_20188_(), kisses.m_20189_());
+                return HOLD;
+            }
             int goal = nav.nearest(o[0], o[1], o[2], 1.5);
             if (goal >= 0 && (st.navPath == null || goal != st.navGoal) && now - st.navPlanned >= 5) {
                 ship.plan(nav, st, mob, l, goal, DeckLead.NONE, now);
@@ -145,6 +160,17 @@ final class DeckHome {
             return HOLD;
         }
         if (st.navPath == null) {
+            if (st.navStuck >= HELD_UP && st.navGoal == h.goal) {
+                // something holds it up on the way there, time and again: from here will do, or something else instead
+                st.navStuck = 0;
+                if ((h.doing == ShipLife.Doing.RAIL || h.doing == ShipLife.Doing.HELM) && dx * dx + dz * dz <= AS_GOOD * AS_GOOD) {
+                    h.arrived = true;
+                    return HOLD;
+                }
+                h.doing = ShipLife.Doing.STROLL;
+                h.goal = -1;
+                return FREE;
+            }
             if (now < h.tryAt) {
                 return HOLD;
             }
@@ -187,16 +213,26 @@ final class DeckHome {
             }
             case RAIL -> {
                 // her side abreast of some place along her, the sea beyond it to look at
-                double side = random.nextBoolean() ? 1.0 : -1.0;
-                double along = ship.type.minZ + (ship.type.maxZ - ship.type.minZ) * (0.15 + 0.7 * random.nextDouble());
-                this.lookX = side * 200.0;
-                this.lookZ = along;
-                this.goal = nav.toward(from, side * (ship.type.maxX + 6.0), ship.type.deckY, along);
+                for (int t = 0; t < TRIES; t++) {
+                    double side = random.nextBoolean() ? 1.0 : -1.0;
+                    double along = ship.type.minZ + (ship.type.maxZ - ship.type.minZ) * (0.15 + 0.7 * random.nextDouble());
+                    this.lookX = side * 200.0;
+                    this.lookZ = along;
+                    this.goal = nav.inboard(nav.toward(from, side * (ship.type.maxX + 6.0), ship.type.deckY, along));
+                    if (!taken(ship, mob, nav, this.goal)) {
+                        break;
+                    }
+                }
             }
             case HELM -> {
                 ShipType.Point helm = ship.stationPoint(0);
                 if (helm != null) {
-                    this.goal = nav.beside(helm.x(), helm.y(), helm.z(), random);
+                    for (int t = 0; t < TRIES; t++) {
+                        this.goal = nav.inboard(nav.beside(helm.x(), helm.y(), helm.z(), random));
+                        if (!taken(ship, mob, nav, this.goal)) {
+                            break;
+                        }
+                    }
                     this.lookX = helm.x();
                     this.lookZ = helm.z();
                 }
@@ -208,6 +244,27 @@ final class DeckHome {
         if (this.goal < 0) {
             this.doing = ShipLife.Doing.STROLL;
         }
+    }
+
+    /** Whether someone else aboard stands on {@code node} or is on the way to it. */
+    private static boolean taken(FleetShip ship, Mob mob, DeckNav nav, int node) {
+        if (node < 0) {
+            return false;
+        }
+        double[] at = new double[3];
+        for (Entity e : ship.aboard) {
+            if (e == mob || !(e instanceof LivingEntity)) {
+                continue;
+            }
+            ship.frame.toLocal(e.m_20185_(), e.m_20186_(), e.m_20189_(), at);
+            DeckHome other = Decks.state(e).home;
+            if (Math.abs(at[1] - nav.ny[node]) < 1.5 && Math.hypot(at[0] - nav.nx[node], at[2] - nav.nz[node]) < APART
+                || other != null && other.nav == nav && other.goal >= 0 && Math.abs(nav.ny[other.goal] - nav.ny[node]) < 1.5
+                && Math.hypot(nav.nx[other.goal] - nav.nx[node], nav.nz[other.goal] - nav.nz[node]) < APART) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** There: into the bed, onto the seat, or standing with a face to what it came to look at. */
@@ -240,7 +297,17 @@ final class DeckHome {
         }
         double[] w = new double[3];
         ship.frame.toWorld(this.lookX, 0.0, this.lookZ, w);
-        mob.m_21563_().m_24946_(w[0], mob.m_20188_(), w[2]);
+        look(mob, w[0], mob.m_20188_(), w[2]);
+    }
+
+    /**
+     * A look of the ship's giving, only while the mob has none of its own: its goals (a glance at a player near it) turn its head every
+     * other tick, so a look set over theirs each tick swung the head to and fro between the two.
+     */
+    static void look(Mob mob, double x, double y, double z) {
+        if (!mob.m_21563_().m_186069_()) {
+            mob.m_21563_().m_24946_(x, y, z);
+        }
     }
 
     /** Kept lying in its bed as she sails and turns; false when it can lie there no longer (a refit, a player in it). */

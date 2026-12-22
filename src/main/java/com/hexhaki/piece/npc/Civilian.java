@@ -17,10 +17,12 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -36,8 +38,10 @@ import net.minecraft.world.phys.AABB;
  * its own ({@link SeaTalk}). It wanders and looks at whoever passes, stops to talk (server/SeaTalkServer), and runs from fights: from
  * whoever strikes it, and from any pirate or marine fighting near it. It never fights.
  */
-public class Civilian extends PathfinderMob {
+public class Civilian extends PathfinderMob implements Wed {
     static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
+    /** The player it is married to ({@link Wed}). */
+    static final EntityDataAccessor<String> WED = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135030_);
     /** 4.7.3: its gesture as every client sees it (a kiss, a hug: server/RomanceActs), and since when (game ticks mod 2^30). */
     static final EntityDataAccessor<Integer> GESTURE = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
     /** Whose power it stands looking at (null: no one's). */
@@ -82,6 +86,7 @@ public class Civilian extends PathfinderMob {
     protected void m_8097_() {
         super.m_8097_();
         this.f_19804_.m_135372_(LOOK, 0);
+        this.f_19804_.m_135372_(WED, "");
         this.f_19804_.m_135372_(GESTURE, 0);
         this.f_19804_.m_135372_(GESTURE_START, 0);
     }
@@ -154,6 +159,35 @@ public class Civilian extends PathfinderMob {
         return CivilianRules.female(this.look());
     }
 
+    /** The look its box was made for (a woman's is smaller: {@link Stature}). */
+    private int sized = -1;
+
+    @Override
+    public void m_8119_() {
+        if (this.look() != this.sized) {
+            this.sized = this.look();
+            this.m_6210_();
+        }
+        super.m_8119_();
+    }
+
+    @Override
+    public EntityDimensions m_6972_(Pose pose) {
+        return super.m_6972_(pose).m_20388_(Stature.box(this.female()));
+    }
+
+    @Override
+    public String wedTo() {
+        return this.f_19804_.m_135370_(WED);
+    }
+
+    /** Married, the name tag has the name alone, the player's over it; the trade is theirs still. */
+    @Override
+    public void wed(String player) {
+        this.f_19804_.m_135381_(WED, player);
+        this.m_6593_(Component.m_237113_(player.isEmpty() ? this.title() : SeaNames.given(this.seed(), this.female())));
+    }
+
     public SeaTalk.Trade trade() {
         return CivilianRules.trade(this.look());
     }
@@ -170,7 +204,7 @@ public class Civilian extends PathfinderMob {
 
     public void setup(int look) {
         this.f_19804_.m_135381_(LOOK, Math.floorMod(look, CivilianRules.LOOKS.length));
-        this.m_6593_(Component.m_237113_(SeaNames.given(this.seed(), this.female()) + " the " + this.trade().title));
+        this.wed(com.hexhaki.piece.server.FamilyServer.spouse(this));
         CompoundTag saved = new CompoundTag();
         saved.m_128405_("Look", this.look());
         this.getPersistentData().m_128365_(SAVED, saved);

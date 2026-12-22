@@ -515,7 +515,7 @@ public final class SeaTalk {
                 out.add("Kiss " + c.given() + ".");
             } else if (choice.kiss() != null) {
                 out.add(switch (choice.kiss()) {
-                    case LIPS -> "Kiss " + c.given() + " on the lips. (sneak: hold it)";
+                    case LIPS -> "Kiss " + c.given() + " on the lips.";
                     case CHEEK -> "Ask for one on the cheek.";
                     case BROW -> "Kiss " + c.given() + "'s forehead.";
                     case HAND -> "Kneel and kiss " + c.given() + "'s hand.";

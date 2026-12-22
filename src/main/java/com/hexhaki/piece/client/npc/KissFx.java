@@ -403,7 +403,7 @@ public final class KissFx {
                     continue;
                 }
                 double t = clock - run.born + partial;
-                run.kiss.lips(t, LIPS);
+                run.kiss.lips(t, minecraft.f_91073_.m_6815_(run.npc) instanceof LivingEntity npc && com.hexhaki.piece.server.FamilyServer.female(npc), LIPS);
                 Vec3 at = place(player.m_20318_(partial), run.yaw, LIPS).m_82546_(cam);
                 KissArt.draw(SINK, at.f_82479_, at.f_82480_, at.f_82481_, run.yaw, t, run.kiss.touch, run.apart(), run.kiss == Kiss.HUG ? 0.6 : 1.0,
                     run.npc * 31 + (int) run.born);

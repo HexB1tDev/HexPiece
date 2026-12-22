@@ -1163,12 +1163,15 @@ public final class GomuFx {
             EYE[1] = eye.f_82480_;
             EYE[2] = eye.f_82481_;
             across(look, body.f_20885_);
-            shoulder(camera, cam, r, body, false, inside, partial, S);
-            shoulder(camera, cam, r, body, true, inside, partial, L);
             PASS.outer = false;
             double ending = r.ended < 0 ? -1.0 : now - r.ended;
-            GomuScene.gatling(PASS, S, L, EYE, LOOK, SIDE, TOP, t, Math.max(1.2, r.reach), r.seed, ending, slim, coat, rim, PASS.skin ? null : SINK,
-                inside);
+            if (inside) {
+                GomuScene.gatlingNear(PASS, EYE, LOOK, SIDE, TOP, t, Math.max(1.2, r.reach), r.seed, ending, slim, coat, rim, PASS.skin ? null : SINK);
+                return;
+            }
+            shoulder(camera, cam, r, body, false, false, partial, S);
+            shoulder(camera, cam, r, body, true, false, partial, L);
+            GomuScene.gatling(PASS, S, L, EYE, LOOK, SIDE, TOP, t, Math.max(1.2, r.reach), r.seed, ending, slim, coat, rim, PASS.skin ? null : SINK);
             return;
         }
         GomuArm.thickness = inside ? GomuArm.NEAR : 1.0;

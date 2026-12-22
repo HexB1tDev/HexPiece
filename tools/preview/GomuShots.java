@@ -123,8 +123,13 @@ public final class GomuShots {
                     body(sink, eye, true, true);
                 }
                 double[] ey = {-eye[0], 1.62 - eye[1], -eye[2]};
-                GomuScene.gatling(out(sink), shoulder(eye, false, fp), shoulder(eye, true, fp), ey, UPRIGHT[2], UPRIGHT[1], UPRIGHT[0], t, arg(move, 4, 10.0),
-                    SEED, arg(move, 3, -1.0), true, coat, coat > 0 ? 0xFF2A1A : 0, sink, fp);
+                if (fp) {
+                    GomuScene.gatlingNear(out(sink), ey, UPRIGHT[2], UPRIGHT[1], UPRIGHT[0], t, arg(move, 4, 10.0), SEED, arg(move, 3, -1.0), true, coat,
+                        coat > 0 ? 0xFF2A1A : 0, air);
+                } else {
+                    GomuScene.gatling(out(sink), shoulder(eye, false, false), shoulder(eye, true, false), ey, UPRIGHT[2], UPRIGHT[1], UPRIGHT[0], t,
+                        arg(move, 4, 10.0), SEED, arg(move, 3, -1.0), true, coat, coat > 0 ? 0xFF2A1A : 0, sink);
+                }
                 HieShots.body(sink, -eye[0], -eye[1], arg(move, 4, 10.0) + 0.5 - eye[2]);
             }
             case "gswing" -> {

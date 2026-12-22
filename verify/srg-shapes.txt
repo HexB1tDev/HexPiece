@@ -48,6 +48,7 @@ f_12490_
 f_131099_
 f_13131_
 f_135028_
+f_135030_
 f_135042_
 f_144282_
 f_171162_
@@ -367,6 +368,7 @@ m_175515_ (Lacp;)Lhr;
 m_178520_ (I)Lts;
 m_179683_ ()Z
 m_179684_ ()Z
+m_186069_ ()Z
 m_188499_ ()Z
 m_188500_ ()D
 m_188501_ ()F
@@ -435,6 +437,7 @@ m_20323_ ()V
 m_20334_ (DDD)V
 m_20351_ (Lbfj;)V
 m_20372_ (Lbfj;DDD)V
+m_20388_ (F)Lbfk;
 m_20395_ (FF)Lbfk;
 m_204029_ (Lanl;)Z
 m_204117_ (Lanl;)Z
@@ -1038,12 +1041,37 @@ m_7523_ (Lbwe;Leij;FFF)V
 m_7523_ (Lbwi;Leij;FFF)V
 m_7523_ (Lfiv;Leij;FFF)V
 m_7527_ ()Lhn;
+m_7546_ (Lbfz;Leij;F)V
+m_7546_ (Lbrg;Leij;F)V
+m_7546_ (Lbro;Leij;F)V
+m_7546_ (Lbsd;Leij;F)V
+m_7546_ (Lbtk;Leij;F)V
+m_7546_ (Lbuv;Leij;F)V
+m_7546_ (Lbvk;Leij;F)V
+m_7546_ (Lbvl;Leij;F)V
+m_7546_ (Lbvn;Leij;F)V
+m_7546_ (Lbvo;Leij;F)V
+m_7546_ (Lbvw;Leij;F)V
+m_7546_ (Lbvx;Leij;F)V
+m_7546_ (Lbvy;Leij;F)V
+m_7546_ (Lbwb;Leij;F)V
+m_7546_ (Lbwe;Leij;F)V
+m_7546_ (Lbwl;Leij;F)V
+m_7546_ (Lbwp;Leij;F)V
+m_7546_ (Lbws;Leij;F)V
+m_7546_ (Lbwv;Leij;F)V
+m_7546_ (Lbyb;Leij;F)V
+m_7546_ (Lbyh;Leij;F)V
+m_7546_ (Lfiv;Leij;F)V
 m_76170_ ()Z
 m_76178_ ()Z
 m_76182_ ()F
 m_7626_ (Lcfz;)Lsw;
 m_7639_ ()Lbfj;
 m_7640_ ()Lbfj;
+m_7649_ (Lbfj;Lsw;Leij;Lfjx;I)V
+m_7649_ (Lbva;Lsw;Leij;Lfjx;I)V
+m_7649_ (Lfiv;Lsw;Leij;Lfjx;I)V
 m_7654_ ()Lnet/minecraft/server/MinecraftServer;
 m_7678_ (DDDFF)V
 m_7688_ (Lbfz;)Leei;

@@ -13,6 +13,7 @@ package com.hexhaki.piece.client.npc;
 import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.family.ChildRules;
 import com.hexhaki.piece.npc.Child;
+import com.hexhaki.piece.npc.Stature;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -58,7 +59,7 @@ public final class ChildRenderer extends HumanoidMobRenderer<Child, PlayerModel<
     /** Drawn as big as it has grown. */
     @Override
     public void m_7392_(Child child, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
-        float size = ChildRules.size(child.days());
+        float size = ChildRules.size(child.days()) * Stature.height(child.female()); // grown, as big as its own people (npc/Stature)
         pose.m_85836_();
         pose.m_85841_(size, size, size);
         GestureModel.pose = GestureModel.of(child, child.gesture(), child.gestureStart(), partial);

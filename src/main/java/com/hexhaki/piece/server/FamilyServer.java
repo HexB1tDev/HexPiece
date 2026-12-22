@@ -87,7 +87,15 @@ public final class FamilyServer {
         return data.m_128441_(COUPLE) ? data.m_128469_(COUPLE).m_128461_("Partner") : "";
     }
 
-    static boolean female(LivingEntity npc) {
+    /** The name of the player {@code npc} is married to ("" none). */
+    public static String spouse(LivingEntity npc) {
+        CompoundTag data = npc.getPersistentData();
+        CompoundTag theirs = data.m_128441_(COUPLE) ? data.m_128469_(COUPLE) : null;
+        return theirs != null && theirs.m_128451_("Stage") == MARRIED ? theirs.m_128461_("PartnerName") : "";
+    }
+
+    /** Whether {@code npc} is a woman (both sides know their looks). */
+    public static boolean female(LivingEntity npc) {
         return npc instanceof Civilian civilian ? civilian.female() : npc instanceof SeaFighter fighter && fighter.female();
     }
 
@@ -137,6 +145,9 @@ public final class FamilyServer {
         theirs.m_128359_("PartnerName", player.m_36316_().getName());
         theirs.m_128405_("Stage", stage);
         npc.getPersistentData().m_128379_("HexPieceStays", true);
+        if (npc instanceof com.hexhaki.piece.npc.Wed one) {
+            one.wed(spouse(npc));
+        }
         if (stage == MARRIED) {
             // the family's island (where they wed): "Safe Haven" asks for the wanted stars there to cool
             mine.m_128356_("HomeIsland", com.hexhaki.piece.wanted.WantedRules.island(npc.m_20185_(), npc.m_20189_()));
@@ -166,6 +177,21 @@ public final class FamilyServer {
         } else {
             data.m_128365_(CARRYING, pregnancy);
         }
+    }
+
+    /**
+     * The day's own clock kept up with: a night slept through moves the time of day, not the game's, so what {@code of} counts from
+     * ({@code since}: game ticks) is set back by as much. True if it was. (Looked at once a second, and again after any time away.)
+     */
+    public static boolean keep(CompoundTag of, String since, ServerLevel level, long now) {
+        long day = level.m_46468_();
+        long slept = of.m_128441_("SeenDay") ? Pregnancy.slept(now - of.m_128454_("SeenAt"), day - of.m_128454_("SeenDay")) : 0L;
+        of.m_128356_("SeenAt", now);
+        of.m_128356_("SeenDay", day);
+        if (slept > 0L) {
+            of.m_128356_(since, of.m_128454_(since) - slept);
+        }
+        return slept > 0L;
     }
 
     /** How far along {@code mother} is (0..1), or -1 if she is not carrying. */
@@ -218,11 +244,12 @@ public final class FamilyServer {
         // she carries: what she feels, her belly told around her now and then, the birth
         CompoundTag c = carrying(player);
         if (c != null) {
+            boolean slept = keep(c, "Conceived", level, now);
             long conceived = c.m_128454_("Conceived");
             int alerted = alert(c.m_128451_("Alerted"), Pregnancy.progress(conceived, now), i -> Say.to(player, Say.Look.FAMILY, "",
                 Pregnancy.felt(i)));
             c.m_128405_("Alerted", alerted);
-            if (now % 200 == 0) {
+            if (slept || now % 200 == 0) {
                 PieceNetwork.around(player, new S2CBelly(player.m_20148_(), conceived));
             }
             if (Pregnancy.due(conceived, now) && player.m_6084_()) {
@@ -231,8 +258,10 @@ public final class FamilyServer {
         }
         // his partner carries: he is told as her time goes on; at her time, that the child is born
         CompoundTag mine = family(player);
-        long expecting = mine.m_128441_("Expecting") ? mine.m_128454_("Expecting") : -1L;
-        if (expecting >= 0L) {
+        boolean waits = mine.m_128441_("Expecting") && mine.m_128454_("Expecting") != -1L;
+        if (waits) {
+            keep(mine, "Expecting", level, now);
+            long expecting = mine.m_128454_("Expecting");
             String partner = mine.m_128461_("PartnerName");
             mine.m_128405_("Alerted", alert(mine.m_128451_("Alerted"), Pregnancy.progress(expecting, now), i -> Say.to(player,
                 Say.Look.FAMILY, "", Pregnancy.told(i, partner))));
@@ -261,8 +290,14 @@ public final class FamilyServer {
     /** An NPC's own tick (a townsperson's, a fighter's), once a second: carrying, at her time, she gives birth. */
     public static void npcTick(LivingEntity npc, ServerLevel level, long now) {
         CompoundTag c = carrying(npc);
-        if (c != null && Pregnancy.due(c.m_128454_("Conceived"), now) && npc.m_6084_()) {
+        if (c == null) {
+            return;
+        }
+        boolean slept = keep(c, "Conceived", level, now);
+        if (Pregnancy.due(c.m_128454_("Conceived"), now) && npc.m_6084_()) {
             birth(level, npc, c);
+        } else if (slept) {
+            PieceNetwork.around(npc, new S2CBelly(npc.m_20148_(), c.m_128454_("Conceived")));
         }
     }
 
