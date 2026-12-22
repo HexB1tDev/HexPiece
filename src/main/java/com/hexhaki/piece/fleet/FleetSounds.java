@@ -55,8 +55,10 @@ public final class FleetSounds {
     public static final String CRATE_CATCH = "piece.fleet.crate_catch";
     /** 6.0.8: a whirlpool's roar (Minecraft's own whirlpool and rain, pitched down), heard round it as it turns. */
     public static final String WHIRLPOOL = "piece.fleet.whirlpool";
+    /** The deck scrubbed with a long brush (Minecraft's own brush). */
+    public static final String SCRUB = "piece.fleet.scrub";
     public static final String[] ALL = {CANNON, STEP, SPLASH, SAILS, ANCHOR, HIT, SINK, REPAIR, SAILING, FILL_BOTTLE, FILL_BUCKET, LOAD, DRY,
-        LAMP_ON, LAMP_OUT, SPEAR_THROW, SPEAR_SPLASH, SPEAR_BITE, SPEAR_REEL, CRATE_CATCH, WHIRLPOOL};
+        LAMP_ON, LAMP_OUT, SPEAR_THROW, SPEAR_SPLASH, SPEAR_BITE, SPEAR_REEL, CRATE_CATCH, WHIRLPOOL, SCRUB};
 
     private FleetSounds() {
     }

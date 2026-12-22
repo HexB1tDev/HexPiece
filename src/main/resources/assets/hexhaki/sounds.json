@@ -3053,6 +3053,18 @@
       }
     ]
   },
+  "piece.fleet.scrub": {
+    "subtitle": "subtitles.hexhaki.piece.fleet.scrub",
+    "sounds": [
+      {
+        "name": "minecraft:item.brush.brushing.generic",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.75,
+        "attenuation_distance": 16
+      }
+    ]
+  },
   "piece.fleet.lamp_on": {
     "subtitle": "subtitles.hexhaki.piece.fleet.lamp_on",
     "sounds": [

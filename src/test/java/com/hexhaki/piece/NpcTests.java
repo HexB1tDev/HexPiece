@@ -214,6 +214,9 @@ public final class NpcTests {
             if (g == com.hexhaki.piece.npc.Gesture.NONE) {
                 continue;
             }
+            if (com.hexhaki.piece.npc.DeckBrush.held(g)) {
+                continue; // the deck brush's are one chain, each from the last one's pose (ShipLifeTests.brush)
+            }
             Check.that(g.ticks >= 30, g + ": long enough to be seen");
             float[][] start = com.hexhaki.piece.npc.GesturePose.pose(g, 0.0F);
             float[][] end = com.hexhaki.piece.npc.GesturePose.pose(g, g.ticks);

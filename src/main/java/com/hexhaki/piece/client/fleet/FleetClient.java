@@ -633,7 +633,8 @@ public final class FleetClient {
             }
             int last = guns ? Math.min(ship.stations() - 1, ship.type.guns.size()) : ship.stations() - 1;
             for (int i = guns ? 1 : 0; i <= last; i++) {
-                if (!guns && ship.stationRider[i] >= 0) {
+                if (!guns && ship.stationRider[i] >= 0 && !(ship.isGun(i) && !ship.natural
+                    && level.m_6815_(ship.stationRider[i]) instanceof net.minecraft.world.entity.Mob)) { // (one of her own people makes room)
                     continue;
                 }
                 com.hexhaki.piece.fleet.Seats.Seat seat = ship.seat(i);

@@ -68,7 +68,7 @@ import net.minecraft.world.phys.Vec3;
  * the players who sail under the other flag (and whoever strikes it), and fights with the very moves players do: the same strings,
  * signatures and specials, landed through the same combat ({@link StyleCombat}) and drawn with the same choreography on every client.
  */
-public class SeaFighter extends PathfinderMob implements SeaNpc, Wed {
+public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts {
     static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
     /** The player it is married to ({@link Wed}). */
     static final EntityDataAccessor<String> WED = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135030_);
@@ -255,11 +255,13 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed {
         return this.f_19804_.m_135370_(SWORD_START);
     }
 
-    /** 2.3.3: its idle gesture as every client sees it (NONE: none), and since when (game ticks mod 2^30). */
+    /** Its gesture as every client sees it (NONE: none), and since when (game ticks mod 2^30). */
+    @Override
     public Gesture gesture() {
         return Gesture.byOrdinal(this.f_19804_.m_135370_(GESTURE));
     }
 
+    @Override
     public int gestureStart() {
         return this.f_19804_.m_135370_(GESTURE_START);
     }
@@ -309,7 +311,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed {
         }
     }
 
-    /** 4.7.3: does {@code gesture} from {@code now} (a kiss, a hug: server/RomanceActs; NONE: stops). */
+    @Override
     public void act(Gesture gesture, long now) {
         this.setGesture(gesture, now);
         if (gesture == Gesture.NONE) {
@@ -628,7 +630,8 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed {
         }
         long now = level.m_46467_();
         if (PathPace.beat(now, this, 20)) {
-            com.hexhaki.piece.server.FamilyServer.npcTick(this, level, now); // 4.2.0: carrying, at her time, she gives birth
+            com.hexhaki.piece.server.FamilyServer.npcTick(this, level, now); // carrying, at her time, she gives birth
+            com.hexhaki.piece.server.ShipFamily.brush(this, now);
         }
         if (PathPace.beat(now, this, 100)) {
             com.hexhaki.piece.server.SeaShipsServer.crewCheck(this, level); // 5.3.8: a ship's crew whose ship is gone is its own again
@@ -771,6 +774,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed {
 
     /** 4.2.7: it runs from {@code from} for its life (TERROR_RUN ticks; again while they are near), fighting no one. */
     public void flee(LivingEntity from, long now) {
+        if (com.hexhaki.piece.server.ShipFamily.stands(this)) {
+            return;
+        }
         if (this.runFrom != from) {
             com.hexhaki.piece.server.NpcBarks.event(this, "flee", 1.0); // 4.7.2: running for its life
         }

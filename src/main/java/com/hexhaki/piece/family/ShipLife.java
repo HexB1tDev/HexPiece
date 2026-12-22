@@ -13,8 +13,8 @@ package com.hexhaki.piece.family;
 /**
  * Life aboard: the rules by which a player's partner, children and close friends live on the player's ship (pure; server/ShipFamily keeps
  * who lives there, fleet/DeckHome walks them about her decks). Each has a day of its own: up in the morning, a while at one thing and
- * then another (a seat, the rail and the sea beyond it, company by the helm, a turn about the decks), to bed at night, the children
- * first. A storm sends them inside her, a fight below.
+ * then another (her decks scrubbed, a seat, the rail and the sea beyond it, company by the helm, a turn about the whole of her), to bed at
+ * night, the children first. A storm sends them inside her; in a fight the grown man her guns (fleet/HomeGuns) and the rest go below.
  */
 public final class ShipLife {
     /** What one who lives aboard is doing. */
@@ -29,8 +29,10 @@ public final class ShipLife {
         HELM,
         /** Below, out of harm's way. */
         BELOW,
-        /** About the decks. */
-        STROLL
+        /** About her, from one end to the other and below, a stop at each place. */
+        STROLL,
+        /** Scrubbing her decks with the long brush, spot by spot. */
+        CLEAN
     }
 
     /** How the voyage stands with one of them now: the time of day (0 to 23999), a thunderstorm, a hit on her hull not long ago. */
@@ -91,14 +93,15 @@ public final class ShipLife {
             return Doing.BELOW;
         }
         int roll = Math.floorMod(mix(spell * 0x9E3779B97F4A7C15L + seed), 100);
-        // the grown sit and watch the sea the most; a child is seldom still
-        int sits = child ? 14 : 34;
-        int rail = sits + (child ? 24 : 28);
-        int helm = rail + (child ? 22 : 16);
+        // the grown keep her clean and watch the sea; a child is seldom still, and helps now and then
+        int sits = child ? 12 : 18;
+        int rail = sits + (child ? 20 : 20);
+        int helm = rail + (child ? 16 : 12);
+        int clean = helm + (child ? 14 : 27);
         if (roll < sits) {
             return seat ? Doing.SEAT : Doing.RAIL;
         }
-        return roll < rail ? Doing.RAIL : roll < helm ? Doing.HELM : Doing.STROLL;
+        return roll < rail ? Doing.RAIL : roll < helm ? Doing.HELM : roll < clean ? Doing.CLEAN : Doing.STROLL;
     }
 
     /** A blow of {@code amount} on one aboard their home with {@code health} left: never the last one. */
@@ -116,7 +119,9 @@ public final class ShipLife {
 
     /** What the voyage brings that they speak of (talk/aboard.txt's situations). */
     public enum Word {
-        MOVEIN, FULL, ASHORE, DEPART, LAND, OPENSEA, FAST, STORM, CALM, BATTLE, WON, MORNING, NIGHT, IDLE, KISSED, SUNK, BACK;
+        MOVEIN, FULL, ASHORE, DEPART, LAND, OPENSEA, FAST, STORM, CALM, BATTLE, WON, MORNING, NIGHT, IDLE, KISSED, SUNK, BACK,
+        /** To her guns; no cannonball left for them; a sea beast in sight; a fish or a dolphin by her side; at the scrubbing. */
+        GUNS, EMPTY, BEAST, FISH, CLEAN;
 
         public String key() {
             return this.name().toLowerCase(java.util.Locale.ROOT);

@@ -196,6 +196,8 @@ scanned net/minecraft/tags/ItemTags c934cbf56583fddafd5e7c12db7b0d46024ab139d9ed
 added net/minecraft/tags/ItemTags create TagKey create(ResourceLocation)
 scanned net/minecraft/util/KeyDispatchDataCodec none
 scanned net/minecraft/util/RandomSource none
+scanned net/minecraft/world/Container d0136576c344657c8b6829e83e9ce608394eb2f0bf1c2066d9120076f63a9192
+added net/minecraft/world/Container stillValidBlockEntity boolean stillValidBlockEntity(BlockEntity,Player,double)
 scanned net/minecraft/world/ContainerHelper none
 scanned net/minecraft/world/Difficulty none
 scanned net/minecraft/world/InteractionHand none

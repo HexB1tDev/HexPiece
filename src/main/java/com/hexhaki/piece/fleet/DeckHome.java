@@ -11,11 +11,15 @@
 package com.hexhaki.piece.fleet;
 
 import com.hexhaki.piece.family.ShipLife;
+import com.hexhaki.piece.npc.Acts;
+import com.hexhaki.piece.npc.DeckBrush;
+import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.server.Hearts;
 import com.hexhaki.piece.server.RomanceActs;
 import com.hexhaki.piece.server.ShipFamily;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -46,6 +50,12 @@ final class DeckHome {
     /** Beside a player it goes along with, one stops this near them and sets out again once they are so far off (blocks across). */
     static final double BY = 1.5;
     static final double OFF = 2.6;
+    /** Going about her, one stops at each place this long, and as much again at the most (ticks). */
+    static final int STOP = 50;
+    /** Scrubbing: the way to the next spot at most (links), the pace there, how far ahead of the feet the bristles go (blocks). */
+    static final int SCRUB_LINKS = 9;
+    static final double SCRUB_SPEED = 0.55;
+    static final double BRUSH = 0.95;
     /** Two do not stand on one spot: this far apart at the least (blocks across), a few spots tried. */
     static final double APART = 0.9;
     static final int TRIES = 6;
@@ -63,6 +73,9 @@ final class DeckHome {
     double lookZ;
     boolean arrived;
     long tryAt;
+    /** Until when it stays where it has come to, before the next place of a stroll or of the scrubbing; which way it scrubs (her frame, radians). */
+    long until;
+    double way;
 
     private DeckHome() {
     }
@@ -78,14 +91,18 @@ final class DeckHome {
     static int steer(FleetShip ship, Mob mob, DeckState st, DeckNav nav, double[] l, ServerLevel level, long now) {
         LivingEntity kisses = RomanceActs.comesTo(mob) != null ? RomanceActs.comesTo(mob) : Hearts.follows(mob);
         boolean out = Hearts.out(mob);
-        boolean home = ShipFamily.livesAboard(mob, ship);
+        boolean home = ShipFamily.atHome(mob, ship);
         if (!home && kisses == null && !out && !RomanceActs.holds(mob) && !ShipFamily.talking(mob, now)) {
             up(ship, mob, st);
             return FREE;
         }
         DeckHome h = of(st);
+        if (h.doing != ShipLife.Doing.CLEAN) {
+            brushDown(mob, now);
+        }
         if (kisses != null || out || RomanceActs.holds(mob) || ShipFamily.talking(mob, now)) {
             // someone to attend to: out of bed or off the seat, to them, and still while it lasts
+            brushDown(mob, now);
             if (kisses != null || mob.m_5803_()) {
                 up(ship, mob, st);
             }
@@ -112,13 +129,19 @@ final class DeckHome {
         if (nav == null) {
             return HOLD;
         }
+        if (mob instanceof Acts body && body.gesture() != Gesture.NONE && !DeckBrush.held(body.gesture()) && !body.gesture().together()
+            && !body.gesture().over((now - body.gestureStart()) & 0x3FFFFFFF)) {
+            st.navMovedAt = now; // a yawn, a look at something: it stands for it, and goes on
+            return HOLD;
+        }
         if (h.nav != nav) {
             // her graph is new (just come aboard, or a refit): whatever was chosen on the old one is chosen again
             h.nav = nav;
             h.spell = Long.MIN_VALUE;
             up(ship, mob, st);
         }
-        ShipLife.Sea sea = new ShipLife.Sea(level.m_46468_(), level.m_46470_(), ship.hitAt != Long.MIN_VALUE && now - ship.hitAt < ShipLife.CALM_AFTER);
+        ShipLife.Sea sea = new ShipLife.Sea(level.m_46468_(), level.m_46470_(), ship.threatened()
+            || ship.hitAt != Long.MIN_VALUE && now - ship.hitAt < ShipLife.CALM_AFTER);
         int seed = mob.m_20148_().hashCode();
         boolean child = ShipFamily.young(mob);
         long spell = ShipLife.spell(now, seed);
@@ -136,16 +159,32 @@ final class DeckHome {
             h.battle = sea.battle();
             if (!keeps) {
                 up(ship, mob, st);
+                brushDown(mob, now);
                 h.choose(ship, mob, nav, l, ShipLife.doing(sea, spell, seed, child, freeBed(ship, mob, level, l) >= 0, freeSeat(ship, l) >= 0), level);
                 st.navPath = null;
                 st.navFailed = false;
             }
         }
-        if (h.doing == ShipLife.Doing.STROLL || h.goal < 0) {
+        if (h.goal < 0) {
             return FREE;
         }
         if (mob.m_20202_() == ship) {
             return HOLD; // sitting
+        }
+        if (h.arrived && (h.doing == ShipLife.Doing.STROLL || h.doing == ShipLife.Doing.CLEAN)) {
+            if (h.doing == ShipLife.Doing.CLEAN) {
+                if (!brushing(mob)) {
+                    h.until = now; // it put the brush down for something: it takes it up at the next spot
+                }
+                h.scrub(ship, mob, level, now);
+            }
+            if (now < h.until) {
+                return HOLD;
+            }
+            h.onward(ship, mob, nav, l, level, now);
+            if (h.goal < 0) {
+                return FREE;
+            }
         }
         if (h.arrived) {
             h.face(ship, mob);
@@ -156,7 +195,7 @@ final class DeckHome {
         boolean there = dx * dx + dz * dz <= DeckNav.REACHED * DeckNav.REACHED * 2.0 && Math.abs(nav.ny[h.goal] - l[1]) < 0.9;
         if (there) {
             st.navPath = null;
-            h.arrive(ship, mob, st, level);
+            h.arrive(ship, mob, st, level, now);
             return HOLD;
         }
         if (st.navPath == null) {
@@ -167,9 +206,10 @@ final class DeckHome {
                     h.arrived = true;
                     return HOLD;
                 }
+                brushDown(mob, now);
                 h.doing = ShipLife.Doing.STROLL;
-                h.goal = -1;
-                return FREE;
+                h.goal = nav.anywhere(nav.nearest(l[0], l[1], l[2], 1.0), new java.util.Random(level.m_213780_().m_188505_()));
+                return h.goal < 0 ? FREE : HOLD;
             }
             if (now < h.tryAt) {
                 return HOLD;
@@ -178,11 +218,16 @@ final class DeckHome {
             ship.plan(nav, st, mob, l, h.goal, DeckLead.NONE, now);
             if (st.navPath == null) {
                 h.tryAt = now + AGAIN; // no walk there from here
+                brushDown(mob, now);
                 h.doing = ShipLife.Doing.STROLL;
+                h.goal = -1;
                 return FREE;
             }
         }
-        st.navSpeed = h.doing == ShipLife.Doing.BELOW ? HURRY : SPEED;
+        if (h.doing == ShipLife.Doing.CLEAN) {
+            carry(mob, now);
+        }
+        st.navSpeed = h.doing == ShipLife.Doing.BELOW ? HURRY : h.doing == ShipLife.Doing.CLEAN && brushing(mob) ? SCRUB_SPEED : SPEED;
         return WALK;
     }
 
@@ -239,10 +284,101 @@ final class DeckHome {
             }
             case BELOW -> this.goal = below(nav, from);
             default -> {
+                for (int t = 0; t < TRIES; t++) {
+                    this.goal = nav.anywhere(from, random);
+                    if (this.goal < 0 || !taken(ship, mob, nav, this.goal)) {
+                        break;
+                    }
+                }
             }
         }
         if (this.goal < 0) {
             this.doing = ShipLife.Doing.STROLL;
+        }
+    }
+
+    /** From one place of a stroll, or one spot of the scrubbing, to the next. */
+    private void onward(FleetShip ship, Mob mob, DeckNav nav, double[] l, ServerLevel level, long now) {
+        java.util.Random random = new java.util.Random(level.m_213780_().m_188505_());
+        int from = nav.nearest(l[0], l[1], l[2], 1.0);
+        this.arrived = false;
+        this.tryAt = 0L;
+        for (int t = 0; t < TRIES; t++) {
+            this.goal = this.doing == ShipLife.Doing.CLEAN ? nav.stroll(from, SCRUB_LINKS, random) : nav.anywhere(from, random);
+            if (this.goal < 0 || !taken(ship, mob, nav, this.goal)) {
+                break;
+            }
+        }
+        if (this.doing == ShipLife.Doing.CLEAN) {
+            if (this.goal < 0) {
+                brushDown(mob, now);
+            } else {
+                carry(mob, now);
+            }
+        }
+    }
+
+    /** At a spot to scrub: the brush goes where there is floor for it, away from the walls. */
+    private void begin(FleetShip ship, Mob mob, long now) {
+        java.util.Random random = new java.util.Random(now * 31L + mob.m_19879_());
+        this.way = Math.toRadians(mob.f_20883_ - ship.yawDegrees()); // (her bow is at -z of her frame)
+        for (int t = 0; t < 8; t++) {
+            double at = t == 0 ? this.way : random.nextDouble() * Math.PI * 2.0;
+            if (this.nav.ahead(this.goal, Math.sin(at), -Math.cos(at), BRUSH)) {
+                this.way = at;
+                break;
+            }
+        }
+        this.until = now + Gesture.SWEEP.ticks - 1; // (the brush never out of its hands between two spots)
+        if (mob instanceof Acts body) {
+            body.act(Gesture.SWEEP, now);
+        }
+    }
+
+    /** One tick of the scrubbing: turned to it as she turns, water and the bristles' sound under every stroke. */
+    private void scrub(FleetShip ship, Mob mob, ServerLevel level, long now) {
+        float to = (float) Math.toDegrees(this.way) + ship.yawDegrees();
+        float off = ((to - mob.f_20883_) % 360.0F + 540.0F) % 360.0F - 180.0F;
+        float yaw = mob.f_20883_ + Math.max(-12.0F, Math.min(12.0F, off));
+        mob.m_146922_(yaw);
+        mob.f_20883_ = yaw;
+        mob.m_5616_(yaw);
+        long t = Gesture.SWEEP.ticks - (this.until - now);
+        if (t > 8 && this.until - now > 10 && t % 9 == 0) {
+            double a = Math.toRadians(yaw);
+            level.m_8767_(ParticleTypes.f_123769_, mob.m_20185_() - Math.sin(a) * BRUSH, mob.m_20186_() + 0.05, mob.m_20189_() + Math.cos(a) * BRUSH,
+                4, 0.16, 0.02, 0.16, 0.02);
+            FleetSounds.at(level, mob.m_20185_(), mob.m_20186_(), mob.m_20189_(), FleetSounds.SCRUB, 0.55F, t % 18 == 0 ? 0.8F : 0.95F);
+        }
+    }
+
+    static boolean brushing(Mob mob) {
+        return mob instanceof Acts body && DeckBrush.held(body.gesture());
+    }
+
+    /** On the way to the next spot: the brush carried, taken up first if {@code mob} does not have it. */
+    private static void carry(Mob mob, long now) {
+        if (!(mob instanceof Acts body)) {
+            return;
+        }
+        Gesture gesture = body.gesture();
+        long left = gesture.ticks - 1 - ((now - body.gestureStart()) & 0x3FFFFFFF);
+        if (!DeckBrush.held(gesture) || gesture == Gesture.STOW) {
+            body.act(Gesture.TAKE, now);
+        } else if (gesture == Gesture.SWEEP || left <= 0) {
+            body.act(Gesture.CARRY, now);
+        }
+    }
+
+    /** The brush put away, if {@code mob} has it (called until it has: {@link ShipFamily#brush} sees to the rest). */
+    static void brushDown(Mob mob, long now) {
+        if (brushing(mob)) {
+            Acts body = (Acts) mob;
+            if (body.gesture() != Gesture.STOW) {
+                body.act(Gesture.STOW, now);
+            } else if (body.gesture().over((now - body.gestureStart()) & 0x3FFFFFFF)) {
+                body.act(Gesture.NONE, now);
+            }
         }
     }
 
@@ -268,8 +404,16 @@ final class DeckHome {
     }
 
     /** There: into the bed, onto the seat, or standing with a face to what it came to look at. */
-    private void arrive(FleetShip ship, Mob mob, DeckState st, ServerLevel level) {
+    private void arrive(FleetShip ship, Mob mob, DeckState st, ServerLevel level, long now) {
         this.arrived = true;
+        if (this.doing == ShipLife.Doing.STROLL) {
+            this.until = now + STOP + level.m_213780_().m_188503_(STOP);
+            return;
+        }
+        if (this.doing == ShipLife.Doing.CLEAN) {
+            this.begin(ship, mob, now);
+            return;
+        }
         if (this.doing == ShipLife.Doing.BED) {
             if (!bedFree(ship, mob, level, this.place)) {
                 this.spell = Long.MIN_VALUE;

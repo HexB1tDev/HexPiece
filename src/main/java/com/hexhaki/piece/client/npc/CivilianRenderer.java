@@ -52,6 +52,7 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
         super(context, new GestureModel<>(context.m_174023_(ModelLayers.f_171166_), true), 0.5F);
         this.m_115326_(new Blink(this));
         this.m_115326_(new Bust(this));
+        this.m_115326_(new BrushLayer<>(this));
     }
 
     @Override

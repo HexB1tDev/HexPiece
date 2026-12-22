@@ -676,6 +676,45 @@ public final class DeckNav {
         return at == from ? -1 : at;
     }
 
+    /** How many places {@link #anywhere} thinks of, and the way it wants between where one is and where one goes (blocks). */
+    static final int THOUGHTS = 3;
+    static final double AWAY = 4.0;
+
+    /**
+     * Somewhere else aboard her for one at {@code from}, wherever its walk leads: the farthest of a few clear spots at random, so that who
+     * goes about her sees the whole of her, her cabins and hold too; -1 if there is nowhere.
+     */
+    public int anywhere(int from, java.util.Random random) {
+        if (from < 0) {
+            return -1;
+        }
+        int best = -1;
+        double bestD = 1.0;
+        for (int t = 0, found = 0; t < 60 && found < THOUGHTS; t++) {
+            int node = random.nextInt(this.nx.length);
+            if (this.walk[node] != this.walk[from] || !this.firm[node]) {
+                continue;
+            }
+            node = this.inboard(node);
+            if (!this.open(node)) {
+                continue;
+            }
+            double d = sq(this.nx[node] - this.nx[from]) + sq(this.nz[node] - this.nz[from]) + 4.0 * sq(this.ny[node] - this.ny[from]);
+            found += d >= AWAY * AWAY ? 1 : 0; // (a spot nearer by is taken only where there is none farther off: a small boat)
+            if (d > bestD) {
+                bestD = d;
+                best = node;
+            }
+        }
+        return best;
+    }
+
+    /** Whether there is floor on {@code node}'s own level {@code away} blocks from it towards (dx, dz) (a unit vector, her frame). */
+    public boolean ahead(int node, double dx, double dz, double away) {
+        int there = this.nearest(this.nx[node] + dx * away, this.ny[node], this.nz[node] + dz * away, CELL);
+        return there >= 0 && Math.abs(this.ny[there] - this.ny[node]) < 0.05;
+    }
+
     /** How far {@link #inboard} looks for a clear spot (links). */
     static final int CLEAR_LINKS = 4;
 

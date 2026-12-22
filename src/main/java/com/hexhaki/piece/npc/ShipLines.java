@@ -93,6 +93,12 @@ public final class ShipLines {
         return out;
     }
 
+    /** {@code line} with what was seen in its {it} ("a cod", "an octopus": {@code name} as the game has it). */
+    public static String it(String line, String name) {
+        String called = name.toLowerCase(Locale.ROOT);
+        return line.replace("{it}", (called.isEmpty() || "aeiou".indexOf(called.charAt(0)) < 0 ? "a " : "an ") + called);
+    }
+
     /** One of them for {@code roll}, the player called {@code called}; "" if there is none. */
     public String pick(String who, ShipLife.Word word, String temper, int roll, String called) {
         List<String> found = this.find(who, word, temper);

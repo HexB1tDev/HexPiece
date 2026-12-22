@@ -16,6 +16,9 @@ import com.hexhaki.piece.fleet.ShipHomeProbe;
 import com.hexhaki.piece.fleet.ShipType;
 import com.hexhaki.piece.fleet.ShipTypes;
 import com.hexhaki.piece.npc.SeaTalk;
+import com.hexhaki.piece.npc.DeckBrush;
+import com.hexhaki.piece.npc.Gesture;
+import com.hexhaki.piece.npc.GesturePose;
 import com.hexhaki.piece.npc.ShipLines;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -37,6 +40,8 @@ public final class ShipLifeTests {
         lines();
         talk();
         still();
+        brush();
+        guns();
         Check.done("ShipLifeTests");
     }
 
@@ -52,7 +57,7 @@ public final class ShipLifeTests {
                 did.add(d);
                 Check.that(ShipLife.doing(new ShipLife.Sea(6000L, false, false), spell, seed, false, true, false) != ShipLife.Doing.SEAT, "no seat, no sitting");
             }
-            Check.that(did.size() == 4, "a day of many things: " + did);
+            Check.that(did.size() == 5, "a day of many things: " + did);
             Check.that(ShipLife.doing(new ShipLife.Sea(18000L, false, false), 3, seed, false, true, true) == ShipLife.Doing.BED, "to bed");
             Check.that(ShipLife.doing(new ShipLife.Sea(18000L, false, true), 3, seed, false, true, true) == ShipLife.Doing.BELOW, "a fight wakes them");
             Check.that(ShipLife.doing(new ShipLife.Sea(6000L, true, false), 3, seed, true, true, true) == ShipLife.Doing.BELOW, "out of the storm");
@@ -100,7 +105,8 @@ public final class ShipLifeTests {
         for (ShipLines.Line line : lines.lines()) {
             Check.that(List.of(ShipLines.WHO).contains(line.who()) && words.contains(line.word()) && tempers.containsAll(line.tempers()), "known: " + line);
             Check.that(seen.add(line.text()), "no line twice: " + line.text());
-            Check.that(!line.text().replace("{player}", "").contains("{"), "nothing left unfilled: " + line.text());
+            Check.that(!line.text().replace("{player}", "").replace("{it}", "").contains("{"), "nothing left unfilled: " + line.text());
+            Check.that(!line.text().contains("{it}") || List.of("fish", "beast").contains(line.word()), "only what is seen has a name: " + line.text());
         }
         for (String who : ShipLines.WHO) {
             for (ShipLife.Word w : ShipLife.Word.values()) {
@@ -108,6 +114,91 @@ public final class ShipLifeTests {
             }
         }
         Check.that(lines.lines().size() >= 150, "many lines: " + lines.lines().size());
+    }
+
+    /** The deck brush through the whole of the scrubbing: both fists on the shaft, the bristles on the planks, the arms never through the body. */
+    static void brush() {
+        Check.that(ShipLines.it("Look, {it}!", "Octopus").equals("Look, an octopus!") && ShipLines.it("{it}", "Cod").equals("a cod"), "its article");
+        double least = 99.0;
+        double most = -99.0;
+        for (double t = 0.0; t <= Gesture.SWEEP.ticks; t += 0.25) {
+            float[][] p = GesturePose.pose(Gesture.SWEEP, (float) t);
+            double[] right = {Math.toRadians(p[2][3]), Math.toRadians(p[2][4]), Math.toRadians(p[2][5])};
+            double[][] lies = DeckBrush.lies(Gesture.SWEEP, t, right);
+            Check.that(p[2][7] == 1.0F, "the right hand never lets go");
+            for (double[] v : lies) {
+                for (double c : v) {
+                    Check.that(Double.isFinite(c), "somewhere: " + t);
+                }
+            }
+            double lean = Math.toRadians(-p[0][3]);
+            double foot = (lies[0][1] - 12.0) * Math.cos(lean) - lies[0][2] * Math.sin(lean) + 12.0;
+            Check.that(foot < 24.01 && foot > 22.3, "over the planks at " + t + ": " + foot);
+            if (DeckBrush.both(Gesture.SWEEP, t) >= 1.0) {
+                Check.that(Math.abs(foot - 24.0) < 0.05, "on the planks at " + t + ": " + foot);
+                double ahead = -((lies[0][1] - 12.0) * Math.sin(lean) + lies[0][2] * Math.cos(lean));
+                least = Math.min(least, ahead);
+                most = Math.max(most, ahead);
+                Check.that(ahead > 4.5, "before the feet: " + ahead);
+                Check.that(p[3][7] == 1.0F, "both hands at it");
+                for (int side : new int[] {-1, 1}) {
+                    double[] fist = DeckBrush.fist(side, Math.toRadians(p[side < 0 ? 2 : 3][3]), Math.toRadians(p[side < 0 ? 2 : 3][4]), 0.0);
+                    double[] off = {fist[0] - lies[0][0], fist[1] - lies[0][1], fist[2] - lies[0][2]};
+                    double along = off[0] * lies[1][0] + off[1] * lies[1][1] + off[2] * lies[1][2];
+                    double away = Math.sqrt(Math.max(0.0, off[0] * off[0] + off[1] * off[1] + off[2] * off[2] - along * along));
+                    Check.that(away < 0.05 && along > 8.0 && along < DeckBrush.LENGTH + 1.0, "the fist on the shaft at " + t + ": " + away + ", " + along);
+                    Check.that(fist[2] < -3.2, "before the chest: " + fist[2]);
+                }
+            }
+        }
+        Check.that(most - least > 6.0, "a stroke worth the name: " + least + " to " + most);
+        // one chain: taken up, carried, scrubbed with, carried, put away, each from the last one's pose, from the body's own and back to it
+        double[][] chain = {{Gesture.TAKE.ordinal(), 0.0}, {Gesture.TAKE.ordinal(), Gesture.TAKE.ticks - 1.0E-3}, {Gesture.CARRY.ordinal(), 0.0},
+            {Gesture.CARRY.ordinal(), 400.0}, {Gesture.SWEEP.ordinal(), 0.0}, {Gesture.SWEEP.ordinal(), Gesture.SWEEP.ticks - 1.0E-3},
+            {Gesture.CARRY.ordinal(), 0.0}, {Gesture.STOW.ordinal(), 0.0}, {Gesture.STOW.ordinal(), Gesture.STOW.ticks - 1.0E-3}};
+        for (int i = 0; i < chain.length; i++) {
+            float[][] p = GesturePose.pose(Gesture.byOrdinal((int) chain[i][0]), (float) chain[i][1]);
+            boolean rest = i == 0 || i == chain.length - 1;
+            for (int part = 0; part < GesturePose.PARTS; part++) {
+                double want = part == 2 && !rest ? 1.0 : 0.0;
+                for (int c = 3; c < 6; c++) {
+                    double shown = p[part][c] * p[part][7];
+                    double held = want * (c == 3 ? -47.0 : c == 4 ? -12.0 : 0.0);
+                    Check.that(Math.abs(shown - held) < 0.6, "from pose to pose, link " + i + ", part " + part + ": " + shown + " for " + held);
+                }
+            }
+        }
+        for (Gesture g : new Gesture[] {Gesture.TAKE, Gesture.CARRY, Gesture.SWEEP, Gesture.STOW}) {
+            float[][] was = GesturePose.pose(g, 0.0F);
+            for (float t = 1.0F; t < Math.min(g.ticks, 200); t++) {
+                float[][] p = GesturePose.pose(g, t);
+                for (int part = 0; part < GesturePose.PARTS; part++) {
+                    for (int c = 3; c < 6; c++) {
+                        Check.that(Math.abs(p[part][c] * p[part][7] - was[part][c] * was[part][7]) < 11.0F, g + ": no snap at " + t + ", part " + part);
+                    }
+                }
+                was = p;
+            }
+        }
+        Check.that(!DeckBrush.shown(Gesture.TAKE, 0.0) && DeckBrush.shown(Gesture.TAKE, 11.0) && DeckBrush.shown(Gesture.STOW, 0.0)
+            && !DeckBrush.shown(Gesture.STOW, 11.0) && DeckBrush.shown(Gesture.SWEEP, 0.0), "seen in the hand, not at a hanging arm");
+        float[][] carried = GesturePose.pose(Gesture.CARRY, 30.0F);
+        Check.that(carried[4][7] == 0.0F && carried[5][7] == 0.0F && carried[3][7] == 0.0F && carried[2][7] == 1.0F, "carried in one hand, the legs walking");
+        int[] faces = {0};
+        DeckBrush.draw((xyz, argb) -> faces[0]++, DeckBrush.lies(Gesture.CARRY, 30.0, new double[] {-0.8, -0.2, 0.0}), 1.0);
+        Check.that(faces[0] == 12 * 6, "a shaft, a block, five tufts: " + faces[0]);
+    }
+
+    /** A player's own people at the guns: only with an enemy, only with balls, never in the player's place, never into their own. */
+    static void guns() throws Exception {
+        java.nio.file.Path src = java.nio.file.Path.of("src/main/java/com/hexhaki/piece/fleet");
+        String guns = java.nio.file.Files.readString(src.resolve("HomeGuns.java"));
+        Check.that(guns.contains("ship.natural || ship.owner == null") && guns.contains("instanceof Player") && guns.contains("!clear(ship, level, foe)")
+            && guns.contains("balls || ship.gunLoad[g] > 0"), "their rules");
+        String ship = java.nio.file.Files.readString(src.resolve("FleetShip.java"));
+        Check.that(ship.contains("HomeGuns.tick(this, level)") && ship.contains("HomeGuns.work(this, level, g, hand, l, aim)")
+            && ship.contains("this.leavePost(hand)"), "asked every tick, a player given the gun");
+        Check.that(ship.contains("this.gunLoad[g] = Gunnery.afterShot(this.gunLoad[g], firing, false)"), "a ball spent a barrel");
     }
 
     /** One standing still aboard keeps still: its head turned by one mind at a time, no walk against what holds it up, nobody in another's spot. */

@@ -49,6 +49,7 @@ public final class ChildRenderer extends HumanoidMobRenderer<Child, PlayerModel<
     public ChildRenderer(EntityRendererProvider.Context context) {
         super(context, new GestureModel<>(context.m_174023_(ModelLayers.f_171162_), false), 0.3F);
         this.m_115326_(new Blink(this));
+        this.m_115326_(new BrushLayer<>(this));
     }
 
     @Override

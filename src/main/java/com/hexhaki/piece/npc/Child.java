@@ -41,7 +41,7 @@ import net.minecraft.world.level.Level;
  * with what it learned: whoever strikes them or it, a blow as hard as its fighting and its Haki ({@link ChildRules#damage}). Younger,
  * it runs from a blow. It never goes away when no one is near.
  */
-public class Child extends PathfinderMob {
+public class Child extends PathfinderMob implements Acts {
     static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(Child.class, EntityDataSerializers.f_135028_);
     /** How old it is, in hundredths of a day (its size on every client). */
     static final EntityDataAccessor<Integer> GROWTH = SynchedEntityData.m_135353_(Child.class, EntityDataSerializers.f_135028_);
@@ -93,17 +93,21 @@ public class Child extends PathfinderMob {
         this.f_19804_.m_135372_(GESTURE_START, 0);
     }
 
+    @Override
     public Gesture gesture() {
         return Gesture.byOrdinal(this.f_19804_.m_135370_(GESTURE));
     }
 
-    /** Game ticks mod 2^30. */
+    @Override
     public int gestureStart() {
         return this.f_19804_.m_135370_(GESTURE_START);
     }
 
-    /** Does {@code gesture} from {@code now} (NONE: stops). */
-    void act(Gesture gesture, long now) {
+    @Override
+    public void act(Gesture gesture, long now) {
+        if (DeckBrush.held(gesture)) {
+            this.marvels = null; // at work, it looks at that
+        }
         this.f_19804_.m_135381_(GESTURE, gesture.ordinal());
         this.f_19804_.m_135381_(GESTURE_START, (int) (now & 0x3FFFFFFF));
     }
@@ -220,6 +224,9 @@ public class Child extends PathfinderMob {
 
     /** 4.2.8: it runs from {@code from} for a while (a sea king, the Lord of the Coast, near). */
     public void run(LivingEntity from, long now) {
+        if (com.hexhaki.piece.server.ShipFamily.stands(this)) {
+            return;
+        }
         this.runFrom = from;
         this.runUntil = now + 100;
         this.talkWith = null;
@@ -331,6 +338,7 @@ public class Child extends PathfinderMob {
         if (PathPace.beat(now, this, 40)) {
             com.hexhaki.piece.server.FamilyServer.keep(this.saved(), "Born", level, now); // a night slept through is a day older too
             this.grow(now);
+            com.hexhaki.piece.server.ShipFamily.brush(this, now);
         }
         ServerPlayer parent = this.parentSeen(level, now);
         ChildRules.Age age = this.age();

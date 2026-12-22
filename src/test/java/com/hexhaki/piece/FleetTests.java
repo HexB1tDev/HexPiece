@@ -4247,7 +4247,7 @@ public final class FleetTests {
         Check.that(ship.contains("if (!this.helmManned(level)) {") && ship.contains("this.headed && this.helmManned(level) ? SeaShips.rudder"),
             "sea crews: no helmsman at her helm, her sails come in and her rudder goes amidships");
         Check.that(ship.contains("continue; // no one at it: silent") && ship.contains("this.layOn(level, g, f, l, aim, gunner)")
-            && ship.contains("private void layOn(ServerLevel level, int g, FleetShip f, double[] l, double[] aim, Mob gunner)"),
+            && ship.contains("    void layOn(ServerLevel level, int g, FleetShip f, double[] l, double[] aim, Mob gunner)"),
             "sea crews: a gun no one mans is silent; the sea's own guns are laid only by their gunners");
         Check.that(ship.contains("CrewPosts.founders(this.mustered, alive.size())") && ship.contains("this.founder();"),
             "sea crews: her whole crew dead, she goes down");

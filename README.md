@@ -325,10 +325,14 @@ lightning leaps off your body, and milk does not cure it.
 
 **A home at sea.** With your ship close by, ask your partner, a child or a close friend to **come live aboard**. They move in for good:
 
-- They have a day of their own on your decks: they sit down, watch the sea from the rail, keep you company at the helm, and sleep in the
-  ship's beds at night. Bigger ships have room for more friends.
-- They notice the voyage: setting sail, land in sight, storms, battles, morning and night, and each of them has something to say about it.
-- In a storm or a battle they go below. Nothing that hits them aboard is ever fatal, and if the ship goes down, all of them come back on your
+- They have a day of their own all over your ship, cabins and hold included: they scrub the decks with a long brush, sit down, watch the sea
+  from the rail, keep you company at the helm, and sleep in the ship's beds at night. Bigger ships have room for more friends.
+- They notice the voyage: setting sail, land in sight, storms, battles, morning and night, the fish by the hull and the sea beast far too
+  close to it, and each of them has something to say about it.
+- **They man your cannons.** When an enemy ship, a hunting sea beast or the Kraken comes for you, the grown ones run to the guns that bear on
+  it, load them with the **cannonballs in your ship's chests** and fire. Walk up to any gun and they leave it to you. With no cannonballs
+  left they tell you so.
+- In a storm, or with nothing to do in a battle, they go below. Nothing that hits them aboard is ever fatal, and if the ship goes down, all of them come back on your
   next one.
 - They talk to one another, too: your partner with your children, your friends over cards, and all of them about you.
 - A child born aboard grows up aboard. Whoever wants to live ashore again can ask to be set down at the next shore.

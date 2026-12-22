@@ -38,7 +38,7 @@ import net.minecraft.world.phys.AABB;
  * its own ({@link SeaTalk}). It wanders and looks at whoever passes, stops to talk (server/SeaTalkServer), and runs from fights: from
  * whoever strikes it, and from any pirate or marine fighting near it. It never fights.
  */
-public class Civilian extends PathfinderMob implements Wed {
+public class Civilian extends PathfinderMob implements Wed, Acts {
     static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
     /** The player it is married to ({@link Wed}). */
     static final EntityDataAccessor<String> WED = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135030_);
@@ -91,11 +91,13 @@ public class Civilian extends PathfinderMob implements Wed {
         this.f_19804_.m_135372_(GESTURE_START, 0);
     }
 
-    /** 4.7.3: its gesture (NONE: none), and since when (game ticks mod 2^30). */
+    /** Its gesture (NONE: none), and since when (game ticks mod 2^30). */
+    @Override
     public Gesture gesture() {
         return Gesture.byOrdinal(this.f_19804_.m_135370_(GESTURE));
     }
 
+    @Override
     public int gestureStart() {
         return this.f_19804_.m_135370_(GESTURE_START);
     }
@@ -138,8 +140,11 @@ public class Civilian extends PathfinderMob implements Wed {
         return true;
     }
 
-    /** 4.7.3: does {@code gesture} from {@code now} (NONE: stops). */
+    @Override
     public void act(Gesture gesture, long now) {
+        if (DeckBrush.held(gesture)) {
+            this.marvels = null; // at work, it looks at that
+        }
         this.f_19804_.m_135381_(GESTURE, gesture.ordinal());
         this.f_19804_.m_135381_(GESTURE_START, (int) (now & 0x3FFFFFFF));
     }
@@ -318,6 +323,9 @@ public class Civilian extends PathfinderMob implements Wed {
 
     /** Runs from {@code from} for a while (an insult it was scared by, a blow, a fight near it). */
     public void run(LivingEntity from, long now) {
+        if (com.hexhaki.piece.server.ShipFamily.stands(this)) {
+            return;
+        }
         this.runFrom = from;
         this.runUntil = now + CivilianRules.RUN_TICKS;
         this.talkWith = null;
@@ -337,7 +345,8 @@ public class Civilian extends PathfinderMob implements Wed {
         }
         long now = level.m_46467_();
         if (PathPace.beat(now, this, 20)) {
-            com.hexhaki.piece.server.FamilyServer.npcTick(this, level, now); // 4.2.0: carrying, at her time, she gives birth
+            com.hexhaki.piece.server.FamilyServer.npcTick(this, level, now); // carrying, at her time, she gives birth
+            com.hexhaki.piece.server.ShipFamily.brush(this, now);
         }
         if (PathPace.beat(now, this, 100)) {
             com.hexhaki.piece.server.Towns.beat(this, level, now);

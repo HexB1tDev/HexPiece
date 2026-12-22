@@ -420,6 +420,11 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable {
         cry("spooked", 3.0F);
     }
 
+    /** Whom it hunts now, or null (the server's). */
+    public LivingEntity prey() {
+        return this.target;
+    }
+
     public boolean fleeing() {
         return this.fleeUntil >= 0;
     }

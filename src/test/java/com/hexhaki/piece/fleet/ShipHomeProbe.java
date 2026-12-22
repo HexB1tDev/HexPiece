@@ -53,6 +53,40 @@ public final class ShipHomeProbe {
             + ", deck " + t.deckY + ", below " + (below < 0 ? "none" : String.format(java.util.Locale.ROOT, "%.2f", nav.ny[below]));
     }
 
+    /** What keeps one who goes about her from seeing the whole of her, or null. */
+    private static String about(ShipType t, DeckNav nav, int from) {
+        java.util.Random random = new java.util.Random(11);
+        double low = nav.nz[from];
+        double high = low;
+        double walked = 0.0;
+        int at = from;
+        long begun = System.nanoTime();
+        for (int i = 0; i < 60; i++) {
+            int to = nav.anywhere(at, random);
+            if (to < 0) {
+                break;
+            }
+            int[] path = nav.path(at, to);
+            if (path == null) {
+                return "nowhere to walk to from " + at;
+            }
+            for (int k = 1; k < path.length; k++) {
+                walked += Math.hypot(nav.nx[path[k]] - nav.nx[path[k - 1]], nav.nz[path[k]] - nav.nz[path[k - 1]]);
+            }
+            low = Math.min(low, nav.nz[to]);
+            high = Math.max(high, nav.nz[to]);
+            at = to;
+            int scrub = nav.stroll(at, DeckHome.SCRUB_LINKS, random);
+            if (scrub >= 0 && nav.path(at, scrub) == null) {
+                return "no way to the next spot to scrub";
+            }
+        }
+        double took = (System.nanoTime() - begun) / 60.0E6;
+        System.out.printf(java.util.Locale.ROOT, "    about her: %.1f of %.1f blocks along her, %.0f blocks walked, %.2f ms a walk%n", high - low,
+            t.maxZ - t.minZ, walked, took);
+        return t.maxZ - t.minZ > 14.0 && high - low < (t.maxZ - t.minZ) * 0.45 ? "only a part of her walked: " + (high - low) : null;
+    }
+
     /** What is wrong with her as a home, or null. */
     public static String wrong(ShipType t, DeckNav nav) {
         int from = from(t, nav);
@@ -77,6 +111,10 @@ public final class ShipHomeProbe {
                     return "no way to her rail at " + side + " " + u;
                 }
             }
+        }
+        String far = about(t, nav, from);
+        if (far != null) {
+            return far;
         }
         return nav.beside(nav.nx[from], nav.ny[from], nav.nz[from], new java.util.Random(4)) < 0 ? "no place by her helm" : null;
     }

@@ -1238,7 +1238,15 @@ public final class FleetShip extends Entity implements GeoAnimatable {
 
     /** The server: a player takes a station (she rides her there); false if it is taken or she cannot. */
     public boolean takeStation(ServerPlayer player, int station) {
-        if (station < 0 || station >= this.stationRider.length || this.stationRider[station] >= 0 || player.m_20159_() || this.sinkTicks > 0) {
+        if (station < 0 || station >= this.stationRider.length || player.m_20159_() || this.sinkTicks > 0) {
+            return false;
+        }
+        if (!this.natural && this.isGun(station) && this.stationRider[station] >= 0
+            && player.m_9236_().m_6815_(this.stationRider[station]) instanceof Mob hand) {
+            this.leavePost(hand); // one of her own people at it (fleet/HomeGuns) makes room for a player
+            this.stationRider[station] = -1;
+        }
+        if (this.stationRider[station] >= 0) {
             return false;
         }
         if (this.natural && !this.isSeat(station)) {
@@ -1483,6 +1491,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if ((this.age + this.m_19879_()) % DeckLead.FETCH_EVERY == 0) {
             this.fetchPets(level); // 5.9.2
         }
+        HomeGuns.tick(this, level);
         this.guns(level);
         this.chartTick(level);
     }
@@ -1868,7 +1877,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     }
 
     /** 5.4.2: one of her crew off his post (off the gun he mans, if he does), with none. */
-    private void leavePost(Mob m) {
+    void leavePost(Mob m) {
         this.posts.remove(m.m_20148_());
         if (m.m_20202_() == this) {
             m.m_8127_();
@@ -1876,7 +1885,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     }
 
     /** 5.4.2: the foe one of her crew fights, if it is aboard her and at his elbow (fleet/CrewPosts.BOARDER), else null. */
-    private LivingEntity boarderNear(Mob m) {
+    LivingEntity boarderNear(Mob m) {
         LivingEntity foe = m instanceof com.hexhaki.piece.npc.SeaFighter fighter ? fighter.foeNow() : m.m_5448_();
         if (foe == null || !foe.m_6084_() || foe.m_20280_(m) > CrewPosts.BOARDER * CrewPosts.BOARDER) {
             return null;
@@ -1885,9 +1894,28 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         return aboard ? foe : null;
     }
 
-    /** 5.4.2: one of her own crew mans his post (her helm, a gun): rides her there as a player at it does; false if he cannot now. */
+    /** On a player's ship: the enemy her people see about her now (fleet/HomeGuns; a ship or a creature, null none), and her age then. */
+    Entity homeFoe;
+    int homeFoeAt = -1;
+    /** Whether there is a fight on her own decks. */
+    boolean boarded;
+
+    /** Whether one of a player's ship's people is at a gun of hers, or on the way to it (fleet/HomeGuns). */
+    public boolean atGuns(Mob mob) {
+        return this.posts.containsKey(mob.m_20148_());
+    }
+
+    /** Whether her people have an enemy in sight, or aboard. */
+    public boolean threatened() {
+        return this.boarded || this.homeFoe != null && this.homeFoe.m_6084_();
+    }
+
+    /**
+     * One of her crew mans his post (her helm, a gun), on a player's ship one of the people who live aboard a gun dealt to them: rides her
+     * there as a player at it does; false if he cannot now.
+     */
     public boolean takePost(Mob mob, int station) {
-        if (!this.natural || station < 0 || station >= this.stationRider.length || this.isSeat(station) || this.stationRider[station] >= 0
+        if (!this.natural && !this.isGun(station) || station < 0 || station >= this.stationRider.length || this.isSeat(station) || this.stationRider[station] >= 0
             || mob.m_20159_() || this.sinkTicks > 0) {
             return false;
         }
@@ -2348,7 +2376,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             chasing = false;
             target = null;
         }
-        Integer post = chasing || !this.natural ? null : this.posts.get(mob.m_20148_());
+        Integer post = chasing ? null : this.posts.get(mob.m_20148_());
         boolean sitting = mob instanceof TamableAnimal pet && pet.m_21827_();
         boolean side = !chasing && post == null && !sitting && target != null
             && DeckLead.toSide(false, Math.sqrt(mob.m_20280_(target)));
@@ -2360,7 +2388,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 owner = null; // by them (or not yet far enough off to set out)
             }
         }
-        int home = this.natural || chasing || side ? DeckHome.FREE : DeckHome.steer(this, mob, st, nav, l, level, now);
+        int home = this.natural || chasing || side || post != null ? DeckHome.FREE : DeckHome.steer(this, mob, st, nav, l, level, now);
         if (home == DeckHome.HOLD) {
             return; // doing what it came to do: asleep, sitting, at the rail, with someone
         }
@@ -2667,6 +2695,13 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             if (e == null) {
                 continue; // no one at it: silent
             }
+            if (!this.natural && e instanceof Mob hand) {
+                HomeGuns.work(this, level, g, hand, l, aim);
+                if (CrewPosts.stroke(this.gunReload[g])) {
+                    hand.m_21011_(net.minecraft.world.InteractionHand.MAIN_HAND, false);
+                }
+                continue;
+            }
             if (this.natural && e instanceof Mob gunner) {
                 if (f != null) {
                     this.layOn(level, g, f, l, aim, gunner); // 5.3.9, 5.4.2: by her gunner at it
@@ -2754,7 +2789,18 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      * spread; fired once laid and its reload done, every barrel, never short of balls. 5.4.2: only by {@code gunner}, her sailor at it,
      * who looks down it at her foe.
      */
-    private void layOn(ServerLevel level, int g, FleetShip f, double[] l, double[] aim, Mob gunner) {
+    void layOn(ServerLevel level, int g, FleetShip f, double[] l, double[] aim, Mob gunner) {
+        double[] at = {f.frame.x, f.frame.y + Math.min(1.5, Math.max(0.5, f.type.deckY * 0.5)), f.frame.z};
+        // her foe's way less her own (her deck's way goes with the ball), over the ball's flight
+        this.layAt(level, g, at, (f.frame.x - f.before.x) - (this.frame.x - this.before.x), (f.frame.z - f.before.z) - (this.frame.z - this.before.z),
+            this.radius() + f.radius(), l, aim, gunner);
+    }
+
+    /**
+     * Gun {@code g} laid by {@code gunner} on {@code at} (the world), which goes ({@code vx}, {@code vz}) a tick as her deck sees it, within
+     * reach {@code room} past the two of them ({@link SeaBattle#inRange}), and fired once it is.
+     */
+    void layAt(ServerLevel level, int g, double[] at, double vx, double vz, double room, double[] l, double[] aim, Mob gunner) {
         if (this.spreadYaw.length != this.gunYaw.length) {
             this.spreadYaw = new float[this.gunYaw.length];
             this.spreadPitch = new float[this.gunYaw.length];
@@ -2765,16 +2811,12 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         double[] w = new double[3];
         GunAim.muzzle(this.type, gun, gun.muzzles().get(0), Math.toRadians(this.gunYaw[g]), Math.toRadians(this.gunPitch[g]), 0.0, pos, dir);
         this.frame.toWorld(pos[0], pos[1], pos[2], w);
-        double room = this.radius() + f.radius();
-        double tx = f.frame.x;
-        double ty = f.frame.y + Math.min(1.5, Math.max(0.5, f.type.deckY * 0.5));
-        double tz = f.frame.z;
+        double tx = at[0];
+        double ty = at[1];
+        double tz = at[2];
         if (!SeaBattle.inRange(Math.hypot(tx - this.frame.x, tz - this.frame.z), room)) {
             return;
         }
-        // her foe's way less her own (her deck's way goes with the ball), over the ball's flight
-        double vx = (f.frame.x - f.before.x) - (this.frame.x - this.before.x);
-        double vz = (f.frame.z - f.before.z) - (this.frame.z - this.before.z);
         double el = SeaBattle.elevation(Math.hypot(tx - w[0], tz - w[2]), ty - w[1], SHOT_SPEED);
         if (Double.isNaN(el)) {
             return;
@@ -2805,7 +2847,14 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         this.gunYaw[g] += Math.max(-SLEW, Math.min(SLEW, yaw - this.gunYaw[g]));
         this.gunPitch[g] += Math.max(-SLEW, Math.min(SLEW, pitch - this.gunPitch[g]));
         if (this.gunReload[g] == 0 && Math.abs(yaw - this.gunYaw[g]) < SeaBattle.LAID && Math.abs(pitch - this.gunPitch[g]) < SeaBattle.LAID) {
-            this.volley(level, g, gun.muzzles().size(), null);
+            int firing = this.natural ? gun.muzzles().size() : Gunnery.firing(this.gunLoad[g], gun.muzzles().size(), false);
+            if (firing == 0) {
+                return;
+            }
+            this.volley(level, g, firing, null);
+            if (!this.natural) {
+                this.gunLoad[g] = Gunnery.afterShot(this.gunLoad[g], firing, false);
+            }
             this.gunReload[g] = SeaBattle.RELOAD;
             java.util.Random r = new java.util.Random(this.m_20148_().getMostSignificantBits() ^ ((long) this.age << 8) ^ g);
             this.spreadYaw[g] = (float) (r.nextGaussian() * SeaBattle.SPREAD_YAW);
@@ -2843,6 +2892,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             Aboard.deckVelocity(this.frame, ahead, w[0], w[1], w[2], s, pos);
             FleetShot shot = new FleetShot(com.hexhaki.piece.PieceEntities.FLEET_SHOT.get(), level);
             shot.launch(gunner, this, w[0], w[1], w[2], d[0] * SHOT_SPEED + pos[0], d[1] * SHOT_SPEED, d[2] * SHOT_SPEED + pos[2]);
+            if (gunner == null && !this.natural) {
+                shot.crewed(this.owner);
+            }
             level.m_7967_(shot);
             FleetSounds.cannon(level, w[0], w[1], w[2]);
             FleetSounds.smoke(level, w[0], w[1], w[2], d[0], d[1], d[2]);

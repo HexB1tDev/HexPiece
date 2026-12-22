@@ -75,6 +75,10 @@ public final class GesturePose {
             together(p, gesture, t, woman);
             return p;
         }
+        if (DeckBrush.held(gesture)) {
+            scrub(p, gesture, t);
+            return p;
+        }
         boolean legs = false;
         switch (gesture) {
             case LOOKOUT -> {
@@ -509,6 +513,36 @@ public final class GesturePose {
         p[part][PITCH] = pitch;
         p[part][YAW] = yaw;
         p[part][ROLL] = roll;
+    }
+
+    /**
+     * At the deck with a long brush: the right hand up on the shaft throughout, the left one lower on it while it scrubs, the body bent over
+     * it and swaying with the strokes from side to side, the eyes on the bristles; on the way to the next spot only the right arm is held.
+     */
+    static void scrub(float[][] p, Gesture gesture, float t) {
+        float both = (float) DeckBrush.both(gesture, t);
+        double[] right = DeckBrush.reach(-1, t);
+        double[] left = DeckBrush.reach(1, t);
+        arm(p, RIGHT_ARM, mix(-47.0F, (float) right[0], both), mix(-12.0F, (float) right[1], both), 0.0F);
+        arm(p, LEFT_ARM, (float) left[0], (float) left[1], 0.0F);
+        p[RIGHT_ARM][WEIGHT] = (float) DeckBrush.grip(gesture, t);
+        p[LEFT_ARM][WEIGHT] = both;
+        if (both <= 0.0F) {
+            return;
+        }
+        float lean = (float) DeckBrush.lean(gesture, t);
+        float out = (float) DeckBrush.stroke(t);
+        p[BODY][PITCH] = -lean;
+        p[BODY][YAW] = both * 9.0F * (float) Math.sin(t * Math.PI / DeckBrush.STROKE * 0.5);
+        p[BODY][WEIGHT] = 1.0F;
+        // one foot ahead of the other, the back one's heel rising as the weight goes out over the brush
+        p[RIGHT_LEG][PITCH] = -lean + both * 15.0F;
+        p[LEFT_LEG][PITCH] = -lean - both * 13.0F;
+        p[RIGHT_LEG][WEIGHT] = both;
+        p[LEFT_LEG][WEIGHT] = both;
+        p[HEAD][PITCH] = 18.0F - 5.0F * out;
+        p[HEAD][YAW] = -6.0F;
+        p[HEAD][WEIGHT] = both;
     }
 
     /** HexGhoul's folded arms: both forearms across the chest. */

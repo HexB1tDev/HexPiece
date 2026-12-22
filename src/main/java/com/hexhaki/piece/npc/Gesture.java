@@ -82,7 +82,13 @@ public enum Gesture {
     PARTED(52),
     CHEEK(60), BROW(66), HAND(76), DIP(88), LIFT(92), EMBRACE(70),
     /** A bow to whoever owns the island (server/Realm): a hand to the heart, the other arm out behind, down from the hips, and up again. */
-    BOW(58);
+    BOW(58),
+    /** Aboard a ship: her deck scrubbed on the spot, both hands to a long brush ({@link DeckBrush}), five strokes. */
+    SWEEP(106),
+    /** The brush in the right hand on the way to the next spot, the legs and the left arm walking; held until it is ended. */
+    CARRY(1200),
+    /** The brush taken up, and put away: from the body's own pose to the carrying of it, and back. */
+    TAKE(12), STOW(12);
 
     /** How long it lasts (ticks). */
     public final int ticks;

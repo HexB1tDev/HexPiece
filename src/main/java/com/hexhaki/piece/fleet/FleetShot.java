@@ -45,6 +45,8 @@ public class FleetShot extends Entity {
 
     private UUID owner;
     private int fromShip = -1;
+    /** Fired by the people of its owner's ship (fleet/HomeGuns), not by the owner's own hand. */
+    private boolean crewed;
     public int age;
     /** The ship its flight met this tick, if a hull was what it met. */
     private FleetShip hitShip;
@@ -69,6 +71,12 @@ public class FleetShot extends Entity {
         this.f_19855_ = y;
         this.f_19856_ = z;
         this.m_20334_(vx, vy, vz);
+    }
+
+    /** A ball fired by the people of {@code owner}'s ship: the owner's in everything but their Haki. */
+    void crewed(UUID owner) {
+        this.owner = owner;
+        this.crewed = true;
     }
 
     @Override
@@ -182,7 +190,7 @@ public class FleetShot extends Entity {
             beast.m_6469_(gunner != null ? beast.m_269291_().m_269333_(gunner) : beast.m_269291_().m_287172_(),
                 (float) (beast.m_21233_() * com.hexhaki.piece.boss.BossRules.BEAST_BALL));
         }
-        if (gunner != null) {
+        if (gunner != null && !this.crewed) {
             com.hexhaki.piece.server.ConquerorAura.exploded(gunner, level, at, BLAST * 1.2);
         }
         this.m_146870_();

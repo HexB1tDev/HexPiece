@@ -50,6 +50,12 @@ public final class ShipFamily {
     static final int WORD_GAP = 160;
     static final int IDLE_GAP = 1500;
     static final double HEARD = 24.0;
+    /** How long between two words of the fish by her side (at the least, and as much again at the most), and of one same sea beast (ticks). */
+    static final int FISH_GAP = 2400;
+    static final int BEAST_GAP = 3600;
+    /** How far off a fish and a sea beast are seen from her deck (blocks). */
+    static final double FISH_SEEN = 18.0;
+    static final double BEAST_SEEN = 80.0;
     /** How near a kiss another of them must be to see it (blocks). */
     static final double SEEN = 14.0;
     /** How far land is looked for round her (blocks). */
@@ -63,6 +69,11 @@ public final class ShipFamily {
         LivingEntity answers;
         ShipLife.Word answered;
         long answerAt;
+        /** When a fish may be spoken of again; the sea beast last spoken of (entity id), and when; when a gun last went without a ball. */
+        long fishAt;
+        int beast = -1;
+        long beastAt;
+        long emptyAt = Long.MIN_VALUE / 2;
     }
 
     private static final Map<UUID, Voyage> VOYAGES = WorldMemory.of(new HashMap<>());
@@ -85,6 +96,89 @@ public final class ShipFamily {
     /** Whether {@code npc} lives aboard {@code ship}. */
     public static boolean livesAboard(LivingEntity npc, FleetShip ship) {
         return ship.owner != null && !ship.natural && kind(npc) && ship.owner.toString().equals(homeOf(npc));
+    }
+
+    /**
+     * Whether {@code npc} goes about {@code ship} as at home: it lives aboard, or it is of her owner's own (their partner, their child, one who
+     * sails with them) and has come along, unless it was told to keep by their side.
+     */
+    public static boolean atHome(LivingEntity npc, FleetShip ship) {
+        if (livesAboard(npc, ship)) {
+            return true;
+        }
+        if (ship.owner == null || ship.natural || !kind(npc)) {
+            return false;
+        }
+        String owner = ship.owner.toString();
+        if (npc instanceof Child child) {
+            return !child.following() && child.parent().equals(owner);
+        }
+        if (npc instanceof SeaFighter fighter && (fighter.following() || fighter.leader().equals(owner))) {
+            return !fighter.following();
+        }
+        return FamilyServer.partnerOf(npc).equals(owner);
+    }
+
+    /** Everyone of {@code ship}'s aboard her now: who is at home on her, and who sails with her owner; at her seats and guns too. */
+    public static List<Mob> people(FleetShip ship, ServerLevel level) {
+        List<Mob> out = new ArrayList<>();
+        for (net.minecraft.world.entity.Entity e : ship.aboard) {
+            if (e instanceof Mob mob && mob.m_6084_() && ours(mob, ship)) {
+                out.add(mob);
+            }
+        }
+        for (int rider : ship.stationRider) {
+            if (rider >= 0 && level.m_6815_(rider) instanceof Mob mob && mob.m_6084_() && ours(mob, ship) && !out.contains(mob)) {
+                out.add(mob);
+            }
+        }
+        return out;
+    }
+
+    private static boolean ours(Mob mob, FleetShip ship) {
+        return atHome(mob, ship) || ship.owner != null && !ship.natural && kind(mob) && mob instanceof SeaFighter fighter
+            && fighter.leader().equals(ship.owner.toString());
+    }
+
+    /** Whether one of a ship's people can man a gun now: grown, not with child, nobody to attend to. */
+    public static boolean gunner(Mob mob, long now) {
+        return !young(mob) && FamilyServer.carrying(mob) == null && !talking(mob, now) && !RomanceActs.holds(mob) && RomanceActs.comesTo(mob) == null
+            && !Hearts.out(mob);
+    }
+
+    /** What the one at a gun says when there is no cannonball left aboard ("" if that was said just now). */
+    public static String outOfBalls(Mob hand, FleetShip ship, ServerLevel level) {
+        Voyage v = VOYAGES.computeIfAbsent(ship.m_20148_(), id -> new Voyage());
+        long now = level.m_46467_();
+        if (now - v.emptyAt < ShipLife.SPELL) {
+            return "";
+        }
+        v.emptyAt = now;
+        return line(hand, level.m_7654_().m_6846_().m_11259_(ship.owner), ShipLife.Word.EMPTY);
+    }
+
+    /** The deck brush is a ship's: {@code mob}, off her with it in hand, puts it away; once put away it is out of mind. */
+    public static <T extends Mob & com.hexhaki.piece.npc.Acts> void brush(T mob, long now) {
+        com.hexhaki.piece.npc.Gesture gesture = mob.gesture();
+        if (!com.hexhaki.piece.npc.DeckBrush.held(gesture)) {
+            return;
+        }
+        if (gesture == com.hexhaki.piece.npc.Gesture.STOW) {
+            if (gesture.over((now - mob.gestureStart()) & 0x3FFFFFFF)) {
+                mob.act(com.hexhaki.piece.npc.Gesture.NONE, now);
+            }
+        } else if (Decks.aboard(mob) == null) {
+            mob.act(com.hexhaki.piece.npc.Gesture.STOW, now);
+        }
+    }
+
+    /** Whether {@code npc} is aboard a ship it is at home on: whatever scares it, there is nowhere to run to, and her people hold together. */
+    public static boolean stands(LivingEntity npc) {
+        if (npc.m_9236_().f_46443_) {
+            return false;
+        }
+        FleetShip ship = npc.m_20202_() instanceof FleetShip seat ? seat : Decks.aboard(npc);
+        return ship != null && atHome(npc, ship);
     }
 
     /** Whether {@code mob} is a child still (to bed early, seldom sitting). */
@@ -203,7 +297,7 @@ public final class ShipFamily {
             LivingEntity other = v.answers;
             v.answers = null;
             if (other.m_6084_() && !other.m_5803_()) {
-                Bubbles.say(other, line(other, level.m_7654_().m_6846_().m_11259_(ship.owner), v.answered));
+                Bubbles.say(other, line(other, level.m_7654_().m_6846_().m_11259_(ship.owner), other instanceof Mob mob ? fits(mob, ship, v.answered) : v.answered));
             }
         }
         if ((now + ship.m_19879_()) % LOOK_EVERY != 0) {
@@ -227,8 +321,9 @@ public final class ShipFamily {
                 ship.bringAboard(mob);
             }
         }
-        if (!hers.isEmpty()) {
-            speak(ship, level, v, hers, now);
+        List<Mob> people = people(ship, level);
+        if (!people.isEmpty()) {
+            speak(ship, level, v, people, now);
         }
     }
 
@@ -237,9 +332,12 @@ public final class ShipFamily {
         long time = Math.floorMod(level.m_46468_(), 24000L);
         ShipLife.Watch watch = new ShipLife.Watch(Math.abs(ship.motion.speed) > 0.03, ship.motion.sails >= com.hexhaki.piece.fleet.ShipMotion.SAILS_MAX
             && ship.motion.speed > 0.1, now % 100 < LOOK_EVERY || v.watch == null ? land(ship, level) : v.watch.land(), level.m_46470_(),
-            ship.hitAt != Long.MIN_VALUE && now - ship.hitAt < ShipLife.CALM_AFTER, time < 13000L);
+            ship.threatened() || ship.hitAt != Long.MIN_VALUE && now - ship.hitAt < ShipLife.CALM_AFTER, time < 13000L);
         ShipLife.Word word = ShipLife.noticed(v.watch, watch);
         v.watch = watch;
+        if (word == null && now - v.spokeAt >= WORD_GAP && !watch.storm() && sights(ship, level, v, hers, now, watch.battle())) {
+            return;
+        }
         if (word == null && now >= v.idleAt && !watch.battle()) {
             word = v.idleAt == 0L ? null : ShipLife.Word.IDLE;
             v.idleAt = now + IDLE_GAP + level.m_213780_().m_188503_(IDLE_GAP);
@@ -258,12 +356,100 @@ public final class ShipFamily {
         }
         ServerPlayer owner = level.m_7654_().m_6846_().m_11259_(ship.owner);
         Mob first = awake.remove(level.m_213780_().m_188503_(awake.size()));
-        Bubbles.say(first, line(first, owner, word));
+        Bubbles.say(first, line(first, owner, fits(first, ship, word)));
         v.spokeAt = now;
         if (!awake.isEmpty()) {
             v.answers = awake.get(level.m_213780_().m_188503_(awake.size()));
             v.answered = word;
             v.answerAt = now + 60;
+        }
+    }
+
+    /** {@code word} as {@code mob} has it: at a gun it does not speak of hiding, nor at the scrubbing of idling. */
+    private static ShipLife.Word fits(Mob mob, FleetShip ship, ShipLife.Word word) {
+        if (word == ShipLife.Word.BATTLE && ship.atGuns(mob)) {
+            return ShipLife.Word.GUNS;
+        }
+        return word == ShipLife.Word.IDLE && mob instanceof com.hexhaki.piece.npc.Acts body
+            && com.hexhaki.piece.npc.DeckBrush.held(body.gesture()) ? ShipLife.Word.CLEAN : word;
+    }
+
+    /**
+     * What swims about her: a sea beast at the surface, or a fish, a dolphin, a whale by her side, seen by one of them out on deck, who points
+     * at it and says so. True if one did.
+     */
+    private static boolean sights(FleetShip ship, ServerLevel level, Voyage v, List<Mob> hers, long now, boolean battle) {
+        double sea = level.m_5736_();
+        LivingEntity seen = null;
+        ShipLife.Word word = ShipLife.Word.BEAST;
+        for (com.hexhaki.piece.npc.SeaBeast beast : level.m_6443_(com.hexhaki.piece.npc.SeaBeast.class, ship.m_20191_().m_82400_(BEAST_SEEN),
+            b -> b.m_6084_() && b.head().f_82480_ > sea - 1.5)) {
+            if (beast.m_19879_() != v.beast || now - v.beastAt >= BEAST_GAP) {
+                seen = beast;
+                break;
+            }
+        }
+        if (seen == null) {
+            if (battle || now < v.fishAt) {
+                return false;
+            }
+            word = ShipLife.Word.FISH;
+            v.fishAt = v.fishAt == 0L ? now + FISH_GAP / 4 : now + LOOK_EVERY * 5L; // looked for again in a while
+            double best = FISH_SEEN * FISH_SEEN;
+            for (net.minecraft.world.entity.animal.WaterAnimal fish : level.m_6443_(net.minecraft.world.entity.animal.WaterAnimal.class,
+                ship.m_20191_().m_82400_(FISH_SEEN * 0.7), f -> f.m_6084_() && f.m_20186_() > sea - 6.0)) {
+                for (Mob mob : hers) {
+                    double d = fish.m_20280_(mob);
+                    if (d < best) {
+                        best = d;
+                        seen = fish;
+                    }
+                }
+            }
+            if (seen == null) {
+                return false;
+            }
+        }
+        Mob teller = null;
+        double best = Double.MAX_VALUE;
+        double[] l = new double[3];
+        for (Mob mob : hers) {
+            ship.frame.toLocal(mob.m_20185_(), mob.m_20186_(), mob.m_20189_(), l);
+            double d = mob.m_20280_(seen);
+            if (d < best && l[1] >= ship.type.deckY - 0.8 && !mob.m_5803_() && !ship.atGuns(mob) && !talking(mob, now) && !RomanceActs.holds(mob)
+                && heard(mob, level)) {
+                best = d;
+                teller = mob;
+            }
+        }
+        if (teller == null) {
+            return false;
+        }
+        if (word == ShipLife.Word.BEAST) {
+            v.beast = seen.m_19879_();
+            v.beastAt = now;
+        } else {
+            v.fishAt = now + FISH_GAP + level.m_213780_().m_188503_(FISH_GAP);
+        }
+        if (teller.m_20202_() == null) {
+            points(teller, seen, now);
+        }
+        Bubbles.say(teller, ShipLines.it(line(teller, level.m_7654_().m_6846_().m_11259_(ship.owner), word), seen.m_7755_().getString()));
+        v.spokeAt = now;
+        return true;
+    }
+
+    /** {@code mob} turns to {@code at} and points at it. */
+    private static void points(Mob mob, LivingEntity at, long now) {
+        if (mob instanceof com.hexhaki.piece.npc.Acts body && com.hexhaki.piece.npc.DeckBrush.held(body.gesture())) {
+            return; // both hands full: it only says so
+        }
+        if (mob instanceof Civilian civilian) {
+            civilian.marvel(at, com.hexhaki.piece.npc.Gesture.POINT, now);
+        } else if (mob instanceof Child child) {
+            child.marvel(at, com.hexhaki.piece.npc.Gesture.POINT, now);
+        } else if (mob instanceof SeaFighter fighter) {
+            fighter.greet(at, com.hexhaki.piece.npc.Gesture.POINT);
         }
     }
 

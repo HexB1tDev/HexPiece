@@ -1,10 +1,10 @@
 # What those who live aboard a player's ship say of the voyage (npc/ShipLines, server/ShipFamily).
 # who word tempers | line
 #   who: partner, friend, child, grown (a child grown up)
-#   word: movein full ashore depart land opensea fast storm calm battle won morning night idle kissed sunk back
+#   word: movein full ashore depart land opensea fast storm calm battle won morning night idle kissed sunk back guns empty beast fish clean
 #   tempers: kind timid gruff chatty shrewd (townsfolk), rowdy cunning loyal (pirates), dutiful stern easy (marines), cheerful shy cheeky
 #            (children); a comma list, or *
-#   {player} what they call the player
+#   {player} what they call the player; {it} what was seen in the sea, with its article ("a cod", "an octopus": fish and beast alone)
 
 # ------------------------------------------------------------------ a partner
 partner movein * | Live with you, out there? I packed a bag the day we met.
@@ -332,3 +332,81 @@ grown idle shy | I like it best when it's all of us and nobody's in a hurry.
 grown kissed * | You know I'm standing right here. Both of you know that.
 grown sunk * | We're all safe, {player}. I counted heads, like you showed me.
 grown back * | New ship, same crew. That's all I wanted.
+
+# ------------------------------------------------------------------ at the guns, on lookout, at the scrubbing
+partner guns * | You steer, love. I've got this one.
+partner guns * | Nobody sinks the bed I sleep in. Loading!
+partner guns * | Hold her steady, {player}! I nearly have them!
+partner guns timid | I'm shaking. I'm also aiming. Both can be true!
+partner guns rowdy | My turn! Oh, I have waited ALL WEEK for this!
+partner guns gruff | Get your head down. I'm shooting.
+partner guns shrewd | Do you know what a cannonball costs? They're about to.
+partner empty * | We're out of cannonballs! Tell me there's another chest!
+partner empty * | Empty! Love, we need more shot aboard, and soon!
+partner empty chatty | No more cannonballs! I KNEW I should have written a list!
+partner beast * | {player}... tell me you see that too. Tell me that's {it}.
+partner beast * | Don't look down. Actually, do. Is that {it}?!
+partner beast * | That's {it}, love. That is a very big reason to sail faster.
+partner beast rowdy | Look at the SIZE of it! Can we keep it?
+partner beast timid | It's looking at us. Why is it looking at us?
+partner fish * | Look, look, right there by the hull! It's {it}!
+partner fish * | Oh! Come and see, there's {it} swimming along with us.
+partner fish * | I just saw {it}. It looked at me like I owed it money.
+partner fish kind | Hello, little one! There's {it} down here, {player}.
+partner fish shrewd | That's {it}. Fresh, that's worth a pretty berry at the market.
+partner fish gruff | Huh. Would you look at that, {it}. That's dinner, that is.
+partner clean * | Lift your feet, Captain. I've only just done that bit.
+partner clean * | There. You could eat off these planks. Please don't.
+partner clean * | How does this much sand get aboard when we LIVE on water?
+partner clean gruff | Boots. Off. I mean it.
+partner clean chatty | If you wanted to help, there IS a second brush. I'm only saying.
+friend guns * | On the gun, Captain! Point me at them!
+friend guns * | Loaded! Somebody shout when they're close! ...They're close!
+friend guns * | I've only ever done this with a broom handle. Here goes!
+friend guns rowdy | EAT IRON, you barnacles!
+friend guns timid | I'd like it noted that I did NOT volunteer!
+friend guns dutiful | Gun manned, Captain. Firing as she bears.
+friend empty * | That was the last ball! What do I throw now, my lunch?
+friend empty * | Out of shot! There's nothing left in the chests!
+friend empty shrewd | We're dry. Next port, buy cannonballs. Lots.
+friend beast * | Captain? CAPTAIN! That's {it}, off the side!
+friend beast * | Please tell me that's an island. It's not, is it. It's {it}.
+friend beast gruff | That's {it}. Don't splash about.
+friend beast chatty | My uncle always said he'd seen {it}. We all laughed. I should write to him.
+friend fish * | There's {it} down there! Anyone got a line?
+friend fish * | Hey, {it}! That's good luck, that is. Probably.
+friend fish * | We've got company. The small, wet kind. Looks like {it}.
+friend fish gruff | I see {it}. It's seen me. We've agreed to leave it there.
+friend clean * | Swab the deck, they said. See the world, they said.
+friend clean * | Mind the wet bit! No, the OTHER wet bit!
+friend clean * | You could shave in the shine on this plank.
+friend clean dutiful | Decks first, breakfast after. That's how it's done.
+friend clean rowdy | I used to rob ships. Now I polish one. Life, eh?
+child guns * | I'm gonna help! ...Okay, I'm gonna help from down HERE.
+child guns * | Boom! Do it again! Do it again!
+child empty * | We ran out of cannonballs! Can we shoot the potatoes?
+child empty * | No more balls? Not even ONE?
+child beast * | {player}! {player}! It's {it}! It's HUGE!
+child beast * | Is that {it}? Can I pet it? Why not?
+child beast shy | I don't like how big that is. Can I hold your hand?
+child beast cheeky | I bet you I could ride it.
+child fish * | A fish! A fish! I saw {it}!
+child fish * | {player}, look! It's {it}! I'm calling it Gerald the Second!
+child fish * | There's {it}! Hi! HI! It can't hear me. HI!
+child fish shy | Shhh... there's {it}. Don't scare it.
+child fish cheeky | I'm gonna jump in and get {it}. Kidding! ...Maybe.
+child clean * | I'm helping! Look how much water I used!
+child clean * | If I finish the whole deck, do I get a sword?
+child clean cheeky | I wrote my name in the soap. You can't be mad, it's gone now.
+child clean cheerful | Swish, swish, swish! I'm the captain of the floor!
+grown guns * | I've got this gun. Watch the other side!
+grown guns * | You taught me to stand my ground, {player}. So I'm standing.
+grown guns * | Bring her round a touch and I'll put one through their sails!
+grown empty * | Nothing left to load! We should have filled the chests!
+grown empty * | Dry gun! I'm out of cannonballs!
+grown beast * | {player}, off the side. That's {it}. Slowly now.
+grown beast * | When I was small I'd have wanted to pet that. That's {it}!
+grown fish * | There's {it} riding our wake. They do that when she's sailing well.
+grown fish * | Look, {it}. I used to name all of them, remember?
+grown clean * | I've got the decks today. Go on, sit down for once.
+grown clean * | Still the same loose plank. I've known that plank all my life.
