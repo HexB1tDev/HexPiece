@@ -12,6 +12,7 @@ package com.hexhaki.piece.client.gear;
 
 import com.hexhaki.piece.client.LoopSound;
 import com.hexhaki.piece.client.fx.PieceFx;
+import com.hexhaki.piece.client.gomu.GomuFx;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.gear.GearSounds;
 import com.hexhaki.piece.gear.NikaDawn;
@@ -352,10 +353,11 @@ public final class NikaWhipClient {
                     boolean slim = "slim".equals(player.m_108564_());
                     if (e.getKey() == own && firstPerson) {
                         look(player, partial);
-                        NikaGoof.firstPerson(null, SKIN, age, e.getValue().seed, slim, F[0], F[1], F[2], U[0], U[1], U[2], R[0], R[1], R[2]);
+                        NikaGoof.firstPerson(null, SKIN, age, e.getValue().seed, slim, F[0], F[1], F[2], U[0], U[1], U[2], R[0], R[1], R[2],
+                            GomuFx.coated(e.getKey()), 0);
                     } else {
-                        NikaGoof.limbs(SKIN, feet.f_82479_ - cam.f_82479_, feet.f_82480_ + NikaGoof.MIDDLE - cam.f_82480_,
-                            feet.f_82481_ - cam.f_82481_, age, e.getValue().seed, slim);
+                        NikaGoof.limbs(SKIN, null, feet.f_82479_ - cam.f_82479_, feet.f_82480_ + NikaGoof.MIDDLE - cam.f_82480_,
+                            feet.f_82481_ - cam.f_82481_, age, e.getValue().seed, slim, GomuFx.coated(e.getKey()), 0);
                     }
                     SKIN.end();
                 }
@@ -375,7 +377,8 @@ public final class NikaWhipClient {
                     }
                     SKIN.use(gearSkin(player));
                     SKIN.light = LevelRenderer.m_109541_(level, BlockPos.m_274561_(feet.f_82479_, feet.f_82480_ + 1.0, feet.f_82481_));
-                    NikaDawn.leg(SKIN, place(player, cam, partial), age, "slim".equals(player.m_108564_()), NikaDawn.COAT);
+                    NikaDawn.leg(SKIN, place(player, cam, partial), age, "slim".equals(player.m_108564_()),
+                        GomuFx.coated(e.getKey()) ? NikaDawn.COAT : NikaDawn.BARE);
                     SKIN.end();
                 }
             }
@@ -393,7 +396,7 @@ public final class NikaWhipClient {
     }
 
     /** The player's Gear 5 skin as the original draws the body in it (its white skin; Armament's black through HakiSkin). */
-    static net.minecraft.resources.ResourceLocation gearSkin(AbstractClientPlayer player) {
+    public static net.minecraft.resources.ResourceLocation gearSkin(AbstractClientPlayer player) {
         net.minecraft.resources.ResourceLocation skin = player.m_108560_();
         try {
             net.minecraft.resources.ResourceLocation gear = com.hexhaki.client.devilfruit.render.GearJacketSkin.resolve(player, skin);
@@ -454,7 +457,8 @@ public final class NikaWhipClient {
             }
             if (e.getKey() == own && firstPerson) {
                 look(player, partial);
-                NikaGoof.firstPerson(SINK, null, age, e.getValue().seed, false, F[0], F[1], F[2], U[0], U[1], U[2], R[0], R[1], R[2]);
+                NikaGoof.firstPerson(SINK, null, age, e.getValue().seed, "slim".equals(player.m_108564_()), F[0], F[1], F[2], U[0], U[1], U[2], R[0], R[1],
+                    R[2], GomuFx.coated(e.getKey()), GomuFx.rim(e.getKey()));
                 continue;
             }
             Vec3 feet = player.m_20318_(partial);
@@ -462,6 +466,11 @@ public final class NikaWhipClient {
                 continue;
             }
             NikaGoof.ball(SINK, feet.f_82479_ - cx, feet.f_82480_ + NikaGoof.MIDDLE - cy, feet.f_82481_ - cz, age, e.getValue().seed);
+            int rim = GomuFx.rim(e.getKey());
+            if (rim != 0) {
+                NikaGoof.limbs(null, SINK, feet.f_82479_ - cx, feet.f_82480_ + NikaGoof.MIDDLE - cy, feet.f_82481_ - cz, age, e.getValue().seed,
+                    "slim".equals(player.m_108564_()), true, rim);
+            }
         }
         for (Map.Entry<Integer, double[]> e : DIZZY.entrySet()) {
             if (e.getKey() == own && firstPerson || !(level.m_6815_(e.getKey()) instanceof AbstractClientPlayer player)) {
@@ -494,7 +503,10 @@ public final class NikaWhipClient {
             }
             if (age >= NikaDawn.LEG_OUT) {
                 com.hexhaki.piece.style.StyleShow.Place place = place(player, cam, partial);
-                NikaDawn.legGlow(SINK, place, age, NikaDawn.LEG_GLOW);
+                int rim = GomuFx.rim(e.getKey());
+                if (rim != 0) {
+                    NikaDawn.legGlow(SINK, place, age, rim); // the Ryou's own colour round the coated leg
+                }
                 NikaDawn.smear(SINK, place, age, dawn.seed);
             }
             if (age > NikaDawn.IMPACT && age < NikaDawn.DRILL) {

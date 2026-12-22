@@ -27,26 +27,19 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 3.3.2 (the owner: "shift + space ability is removed, default jumping is much higher and always does the jump animation we're doing,
- * it always turns the ground into rubber for the player using the fruit"; asked, "Gear 5 only" and "About 5 blocks"): Gear 5's jump on
- * one's own client, where the body is moved.
+ * Gear 5's jump on one's own client, where the body is moved.
  * <ul>
  *   <li>Sky Bounce is gone: the original's Shift + Space (GearMovement.movementInput) asks {@link #usable} whether Sky Bounce may go, and
  *       it never may; Shift + Space is an ordinary jump.</li>
- *   <li>Every jump in Gear 5 goes {@link RubberJump#LIFT} faster up (about 4.9 blocks; not while transforming, as the giant, in the
- *       Bajrang Gun, flying, riding or in water), the server is told (C2SNikaJump: the clip, the ripples everyone else sees, no fall
- *       damage), and the ground under it springs up and ripples at once on this screen (client/gear/RubberWorldDraw), and again where
- *       it lands.</li>
+ *   <li>Every jump in Gear 5 goes {@link RubberJump#LIFT} faster up (about 4.9 blocks; not while transforming, in the Bajrang Gun,
+ *       flying, riding or in water) and the server is told (C2SNikaJump: the clip, no fall damage).</li>
+ *   <li>The ground ripples only where a fall of more than {@link RubberJump#FALL_MIN} blocks ends, at once on this screen
+ *       (client/gear/RubberWorldDraw), as server/NikaJump has everyone else see it; never under the giant.</li>
  * </ul>
- * 3.3.8 (the owner: "every fall should make the floor ripple"): any landing in Gear 5 from {@link RubberJump#FALL_MIN} blocks or more
- * over the feet ripples here at once, as server/NikaJump has everyone else see it (the Bajrang Gun's fall, a ledge, the bounding run).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class NikaJumpClient {
-    /** A jump in the air, its ticks so far (its landing ripples here at once). */
-    private static boolean airborne;
-    private static int airTicks;
-    /** 3.3.8: in the air in Gear 5, the highest the feet have been (NaN on the ground). */
+    /** In the air in Gear 5, the highest the feet have been (NaN on the ground). */
     private static double peak = Double.NaN;
 
     private NikaJumpClient() {
@@ -66,9 +59,6 @@ public final class NikaJumpClient {
         Vec3 v = player.m_20184_();
         player.m_20334_(v.f_82479_, RubberJump.lifted(v.f_82480_), v.f_82481_);
         PieceNetwork.toServer(new C2SNikaJump());
-        RubberWorldDraw.hop(player.m_20185_(), player.m_20186_(), player.m_20189_(), false, size(player));
-        airborne = true;
-        airTicks = 0;
     }
 
     /**
@@ -97,7 +87,6 @@ public final class NikaJumpClient {
         }
         LocalPlayer player = Minecraft.m_91087_().f_91074_;
         if (player == null) {
-            airborne = false;
             peak = Double.NaN;
             return;
         }
@@ -110,19 +99,8 @@ public final class NikaJumpClient {
                 peak = Double.isNaN(peak) ? y : Math.max(peak, y);
             }
         }
-        if (airborne) {
-            airTicks++;
-            if (airTicks > 200) {
-                airborne = false;
-            } else if (airTicks >= 3 && ground) {
-                airborne = false;
-                peak = Double.NaN;
-                RubberWorldDraw.hop(player.m_20185_(), y, player.m_20189_(), true, size(player));
-                return;
-            }
-        }
         if (ground && !Double.isNaN(peak)) {
-            if (peak - y >= RubberJump.FALL_MIN && GearClientState.gearFive && !airborne) {
+            if (RubberJump.ripples(peak, y) && GearClientState.gearFive && !NikaKeys.giant()) {
                 RubberWorldDraw.hop(player.m_20185_(), y, player.m_20189_(), true, size(player));
             }
             peak = Double.NaN;

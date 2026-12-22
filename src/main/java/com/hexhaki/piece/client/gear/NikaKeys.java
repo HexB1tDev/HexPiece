@@ -14,6 +14,7 @@ import com.hexhaki.client.HakiClientState;
 import com.hexhaki.client.HakiKeys;
 import com.hexhaki.client.devilfruit.GearClientState;
 import com.hexhaki.client.devilfruit.GearMovement;
+import com.hexhaki.client.devilfruit.RemoteGearStates;
 import com.hexhaki.network.GearAction;
 import com.hexhaki.network.HakiNetwork;
 import com.hexhaki.network.msg.C2SGearAction;
@@ -22,10 +23,16 @@ import com.hexhaki.piece.client.gomu.GomuFx;
 import com.hexhaki.piece.gomu.GomuClock;
 import com.hexhaki.piece.network.C2SGomu;
 import com.hexhaki.piece.network.C2SNikaWhip;
+import com.hexhaki.piece.gear.NikaGiant;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.server.GomuMoves;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 /**
  * The Nika fruit's keys in Devil Fruit mode. The original's {@code GearKeys.tick} read the Haki keys; patch/PiecePatch.nikaKeys makes it
@@ -169,9 +176,67 @@ public final class NikaKeys {
         pressed(PieceKeys.FRUIT_M);
     }
 
+    /** Whether one's own body is a Gum-Gum Giant's (or growing into one). */
+    public static boolean giant() {
+        Minecraft minecraft = Minecraft.m_91087_();
+        RemoteGearStates.State state = minecraft.f_91074_ == null ? null : RemoteGearStates.get(minecraft.f_91074_.m_19879_());
+        return GearClientState.gearFive && state != null && state.gearFive && state.targetScale > 1.05F;
+    }
+
+    /** A giant has its fists alone: the left click strikes with the game's own swing (server/GiantRules), the right click grabs. */
+    static void giants() {
+        if (xDown) {
+            letGoGoof();
+        }
+        if (bDown) {
+            send(GearAction.RUBBER_WORLD_RELEASE);
+        }
+        xDown = false;
+        bDown = false;
+        if (pressed(v())) {
+            send(GearAction.GIANT_START);
+            send(GearAction.GIANT_RELEASE);
+        }
+        pressed(x());
+        pressed(c());
+        pressed(b());
+        pressed(PieceKeys.FRUIT_N);
+        pressed(PieceKeys.FRUIT_M);
+    }
+
+    /** The giant's left click: never at what stands before its user's own small eyes, but from the giant's. */
+    @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
+    public static final class Clicks {
+        private Clicks() {
+        }
+
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
+        public static void click(InputEvent.InteractionKeyMappingTriggered event) {
+            if (!event.isAttack() || !giant()) {
+                return;
+            }
+            event.setCanceled(true);
+            Minecraft minecraft = Minecraft.m_91087_();
+            long now = minecraft.f_91073_ == null ? 0L : minecraft.f_91073_.m_46467_();
+            boolean ready = now - struck >= NikaGiant.EVERY || now < struck;
+            event.setSwingHand(ready);
+            if (ready) {
+                struck = now;
+                send(GomuMoves.GIANT, true);
+            }
+        }
+    }
+
+    /** The game tick of the giant's last blow. */
+    private static long struck;
+
     static void awake() {
         if (pressed(z())) {
             send(GearAction.GEAR_FIVE_TOGGLE);
+        }
+        if (giant()) {
+            giants();
+            return;
         }
         // Goof Ball: spun while X is held
         boolean tapped = pressed(x());

@@ -403,7 +403,7 @@ public final class HudTests {
             Check.that(keys >= 6 && wound >= 30, "dawnPistol: " + name + " winds the body up (" + wound + ")");
         }
         int pow = com.hexhaki.piece.server.NikaPistol.POW;
-        Check.that(pow >= 160 && pow < 180 && pow != com.hexhaki.piece.server.NikaJump.HOP && pow != com.hexhaki.piece.server.NikaJump.LAND
+        Check.that(pow >= 160 && pow < 180 && pow != com.hexhaki.piece.server.NikaJump.LAND
             && pow != com.hexhaki.piece.server.GiantHold.HOLD && pow != com.hexhaki.piece.server.GiantHold.LET_GO, "dawnPistol: the POW's own Nika kind");
         int[] quads = new int[1];
         com.hexhaki.piece.dragon.FireMesh.Sink count = (xyz, argb) -> quads[0]++;
@@ -506,7 +506,7 @@ public final class HudTests {
         for (int i = 0; i < kinds.length; i++) {
             int k = kinds[i];
             Check.that(k == 165 + i, "goofWhip: kind " + k + " in order from 165");
-            Check.that(k != com.hexhaki.piece.server.NikaPistol.POW && k != com.hexhaki.piece.server.NikaJump.HOP
+            Check.that(k != com.hexhaki.piece.server.NikaPistol.POW
                 && k != com.hexhaki.piece.server.NikaJump.LAND && k != com.hexhaki.piece.server.GiantHold.HOLD
                 && k != com.hexhaki.piece.server.GiantHold.LET_GO && k < 180, "goofWhip: kind " + k + " is its own");
         }
@@ -680,8 +680,9 @@ public final class HudTests {
             // 3.3.8: the ripples lift higher, about twice as much: the first ring lifts about twice 3.3.2's
             Check.that(most > (landing ? 0.85 : 1.0), "rubberJump: 3.3.8's ripples lift about twice as high (" + most + ")");
         }
-        Check.that(com.hexhaki.piece.gear.RubberJump.FALL_MIN >= 1.5 && com.hexhaki.piece.gear.RubberJump.FALL_MIN <= 2.5,
-            "rubberJump: a real fall ripples the landing, a step down does not");
+        Check.that(!com.hexhaki.piece.gear.RubberJump.ripples(peak, 0.0), "rubberJump: a jump on level ground leaves the ground still");
+        Check.that(!com.hexhaki.piece.gear.RubberJump.ripples(69.0, 64.0) && com.hexhaki.piece.gear.RubberJump.ripples(69.1, 64.0),
+            "rubberJump: only a fall of more than five blocks ripples the landing");
         Check.that(com.hexhaki.piece.gear.RubberJump.hop(0, 0, 1.5, false) > 0.4, "rubberJump: the take-off's ground springs up under the feet");
         Check.that(com.hexhaki.piece.gear.RubberJump.hop(0.3, 0, 1, true) < 0.05, "rubberJump: the landing feet's own footing stays still");
         Check.that(com.hexhaki.piece.gear.RubberWave.toss(0.01) == 0, "rubberJump: a still ground throws nothing");
@@ -974,8 +975,10 @@ public final class HudTests {
                 && dragon.contains("com.hexhaki.piece.client.gear.GiantCamera.aim(self, partial)"),
                 "nika: the giant has the shoulder camera, turned onto where it aims");
             String jump = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/NikaJump.java"));
-            Check.that(jump.contains("        if (giant(player)) {\n            return;\n        }\n        PieceNetwork.around(player, new S2CUoFx(kind"),
+            Check.that(jump.contains("        if (giant(player)) {\n            return;\n        }\n        PieceNetwork.around(player, new S2CUoFx(LAND"),
                 "nika: the giant's jumps and landings never turn the ground to rubber");
+            Check.that(java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/gear/NikaJumpClient.java"))
+                .contains("GearClientState.gearFive && !NikaKeys.giant()"), "nika: nor on the giant's own screen");
         } catch (java.io.IOException failure) {
             throw new AssertionError(failure);
         }

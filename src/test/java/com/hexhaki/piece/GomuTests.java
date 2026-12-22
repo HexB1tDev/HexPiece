@@ -283,7 +283,7 @@ public final class GomuTests {
         String patch = Files.readString(Path.of("patch/PiecePatch.java"));
         Check.that(patch.contains("\"com/hexhaki/piece/gear/NikaRibbon\", \"build\", 1}"), "the ribbon's extra strand gone");
         Check.that(patch.contains("\"com/hexhaki/piece/server/NikaRules\", \"never\", 1}")
-            && patch.contains("\"com/hexhaki/piece/server/NikaRules\", \"awakened\", 1}"), "Gigante and Star Gun each on their own key");
+            && patch.contains("\"com/hexhaki/piece/server/StarGun\", \"start\"}"), "Gigante and Star Gun each on their own key");
         Check.that(Files.readString(SRC.resolve("server/CombatActions.java")).contains("GomuMoves.busy(player)"), "nothing else while an arm is out");
         for (String file : new String[] {"gomu/GomuArt.java", "gomu/GomuScene.java", "client/gomu/GomuFx.java"}) {
             Check.that(!Files.readString(SRC.resolve(file)).contains("impactLines"), "no black impact lines");

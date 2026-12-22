@@ -106,6 +106,9 @@ public final class CombatActions {
 
     /** Whether a fighting-style move may start now: the fruit's last press past its startup, no fruit key held. */
     public static boolean styleMay(ServerPlayer player) {
+        if (NikaRules.alone(player)) {
+            return false; // Gear 5 fights with the fruit alone
+        }
         if (OpMode.on(player)) {
             return true;
         }

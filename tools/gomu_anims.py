@@ -18,6 +18,11 @@ Writes src/main/resources/assets/hexhaki/player_animation/gomu_<move>.json:
 - gomu_gatling: leaning in, the shoulders drumming from side to side; round and round.
 - gomu_swing (and _left): hanging from the arm, the free arm trailing; round and round.
 - gomu_swing_off: the grip let go, both arms thrown wide, then loose.
+- nika_star_wind (and _left): Star Gun drawn back, the shoulder pulled all the way behind, the free hand out ahead, the body wound up in
+  the fist's three breaths, trembling at the last; holds.
+- nika_star_throw (and _left): the whole body whipped round after the fist, held at the end of it.
+- nika_star_press (and _left): leaning into the press, more and more, shaking with it.
+- nika_star_through (and _left): thrown on as the fist goes through, rocked back as the arm snaps in, then loose.
 
 Usage: python3 tools/gomu_anims.py
 """
@@ -108,6 +113,45 @@ def main():
                                 (3, "outback", p(rightArm=arm(-70, -12, 84, -14), leftArm=mirror(arm(-70, -12, 84, -14)), body={"bend": -12})),
                                 (14, "inoutsine", LOOSE)],
          "Nika: Swing's grip let go, the arms thrown wide.")
+    star()
+
+
+# gear/StarClock's beats
+STAR_WIND = 26
+STAR_BEND = 50
+
+
+def star():
+    drawn = arm(62, -14, 24, -20)
+    ahead = arm(-86, 16, -8, -10)
+
+    def back(yaw, bend, shake=0.0):
+        return p(rightArm=drawn, leftArm=dict(ahead, pitch=-86 + 3 * shake, roll=-8 - 2 * shake), body={"yaw": yaw + shake, "bend": bend + 0.6 * shake})
+    third = STAR_WIND / 3.0
+    both_sides("nika_star_wind", 34, [(0, "linear", LOOSE), (round(third * 0.7), "outback", back(-30, -4)), (round(third), "inoutsine", back(-28, -3)),
+                                      (round(third * 1.7), "outback", back(-44, -9)), (round(third * 2), "inoutsine", back(-41, -8)),
+                                      (round(third * 2.7), "outback", back(-60, -15)), (STAR_WIND - 1, "inoutsine", back(-62, -16, 1)),
+                                      (STAR_WIND + 1, "inoutsine", back(-62, -16, -1)), (30, "inoutsine", back(-62, -16, 1)),
+                                      (32, "inoutsine", back(-62, -16, -1)), (34, "inoutsine", back(-62, -16, 1))],
+               "Nika: Star Gun drawn back, the body wound up behind the fist.", STAR_WIND - 1)
+    out = arm(-92, 2, 0, 0)
+    whipped = p(rightArm=out, leftArm=arm(58, 10, -34, -40), body={"yaw": 58, "bend": 24})
+    held = p(rightArm=out, leftArm=arm(48, 8, -30, -36), body={"yaw": 50, "bend": 19})
+    both_sides("nika_star_throw", 60, [(0, "linear", back(-62, -16)), (2, "outexpo", whipped), (7, "inoutsine", held), (60, "linear", held)],
+               "Nika: Star Gun thrown, the whole body whipped round after the fist.")
+
+    def lean(u, side):
+        shake = (0.6 + 2.2 * u) * side
+        return p(rightArm=dict(out, roll=shake), leftArm=arm(48 + 12 * u, 8, -30 - 10 * u + shake, -36 - 30 * u),
+                 body={"yaw": 50 + 10 * u + shake, "bend": 19 + 13 * u + 0.4 * shake})
+    beats = [(0, "linear", held), (2, "outback", p(held, body={"yaw": 40, "bend": 12}))]
+    beats += [(t, "inoutsine", lean(t / STAR_BEND, 1 if k % 2 else -1)) for k, t in enumerate(range(5, STAR_BEND + 12, 3))]
+    both_sides("nika_star_press", beats[-1][0], beats, "Nika: Star Gun pressing, the body leaning into it, shaking.")
+    rocked = p(rightArm=arm(24, 0, 14, -96), leftArm=arm(-26, 4, -18, -40), body={"yaw": -18, "bend": -9})
+    both_sides("nika_star_through", 30, [(0, "linear", lean(1.0, 0)), (2, "outexpo", p(rightArm=out, leftArm=arm(76, 10, -46, -30), body={"yaw": 72, "bend": 36})),
+                                         (8, "inoutsine", held), (15, "inoutsine", rocked), (22, "inoutsine", p(rocked, body={"yaw": -5, "bend": 3})),
+                                         (30, "inoutsine", LOOSE)],
+               "Nika: Star Gun gone through, thrown on after it, then rocked back as the arm snaps in.")
 
 
 if __name__ == "__main__":

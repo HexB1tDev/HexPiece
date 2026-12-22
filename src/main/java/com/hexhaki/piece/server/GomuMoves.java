@@ -73,6 +73,8 @@ public final class GomuMoves {
     /** Gear 5's keys that come through here (gomu/GomuClock's four are the base form's). */
     public static final int DAWN = 10;
     public static final int BAJRANG = 11;
+    /** A Gum-Gum Giant's left click (server/GiantRules). */
+    public static final int GIANT = 12;
 
     static final int NONE = -1;
     static final int WOUND = 0;
@@ -162,6 +164,12 @@ public final class GomuMoves {
 
     public static void key(ServerPlayer player, int move, boolean down, double x, double y, double z) {
         try {
+            if (move == GIANT) {
+                if (down) {
+                    GiantRules.punch(player);
+                }
+                return;
+            }
             if (move == DAWN || move == BAJRANG) {
                 if (down) {
                     awake(player, move);
@@ -212,7 +220,7 @@ public final class GomuMoves {
     static void awake(ServerPlayer player, int move) {
         if (Powers.off(player) || !player.m_6084_() || player.m_5833_() || !GearData.hasFruit(player)
             || GearData.mode(player) != AbilityMode.DEVIL_FRUIT || GearServerController.locked(player) || !GearData.flag(player, "gear5")
-            || NikaWhip.busy(player) || BajrangGun.active(player)) {
+            || NikaWhip.busy(player) || BajrangGun.active(player) || StarGun.busy(player) || GiantRules.giant(player)) {
             return;
         }
         if (move == DAWN) {

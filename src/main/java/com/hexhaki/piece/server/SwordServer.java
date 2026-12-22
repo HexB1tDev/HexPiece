@@ -325,7 +325,7 @@ public final class SwordServer {
     }
 
     static boolean ready(ServerPlayer player, State state) {
-        return state.katana != null && (swordsman(player) || maceInHand(player, state)) && free(player, state);
+        return state.katana != null && !NikaRules.alone(player) && (swordsman(player) || maceInHand(player, state)) && free(player, state);
     }
 
     /**
@@ -433,7 +433,7 @@ public final class SwordServer {
             return;
         }
         if (action == C2SSword.WIFI) {
-            if (!Clashes.staggered(player, now) && !SoruMoves.ikoku(player)) {
+            if (!Clashes.staggered(player, now) && !SoruMoves.ikoku(player) && !NikaRules.alone(player)) {
                 HakiQuick.wifi(player); // 5.5.2: the Swordsman's N, WiFi Haki (no quick slot: K, L and H have no key any more)
             }
             return;

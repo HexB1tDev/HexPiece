@@ -243,15 +243,17 @@ final class LogbookData {
             {GearAbility.GEAR_FIVE, "Gear 5", v, false, "The fruit sleeps until its user dies for the first time: instead of dying the body falls, stirs"
                 + " like rubber and stands up again, awake. From then on the key turns hair, cloud and body to pure white rubber, with moves of its"
                 + " own on the same keys. In it " + z + " ends it."},
-            {GearAbility.WHIP, "Goof Ball", x + " hold", true, "Curled into a rubber ball and bounced about for as long as the key is held."},
+            {GearAbility.WHIP, "Goof Ball", x + " hold", true, "Curled into a rubber ball and bounced about for as long as the key is held."
+                + " With Haki the fists are coated black."},
             {GearAbility.WHIP, "Dawn Whip", c, true, "A leg stretched and whipped round in a full circle, spinning out of control into the ground"
-                + " before the rubber throws the user back out."},
+                + " before the rubber throws the user back out. With Haki the leg is coated black."},
             {GearAbility.GIANT, GearAbility.GIANT.display, v, true, "The whole body inflates and stays that way until the key is pressed again:"
-                + " longer reach, far heavier hits, slower steps. The right click snatches up what stands near and hurls it."},
+                + " longer reach, far heavier hits, much slower steps, and no other move. The right click snatches up what stands near and hurls it."},
             {GearAbility.RUBBER_WORLD, GearAbility.RUBBER_WORLD.display, b + " hold", true, "The ground near turns to rubber, wider the longer the"
                 + " key is held: from a small pad to a whole arena. Nothing is placed or broken, and it ends on its own."},
-            {GearAbility.STAR_GUN, GearAbility.STAR_GUN.display, AbilityHud.name(PieceKeys.FRUIT_N), true, "The arm bends out to one target up to"
-                + " fifty blocks away, folds it round the fist and drives it off."},
+            {GearAbility.STAR_GUN, GearAbility.STAR_GUN.display, AbilityHud.name(PieceKeys.FRUIT_N), true, "The arm is drawn all the way back and"
+                + " thrown at one target up to fifty blocks away: it folds round the fist, deeper and deeper, until the fist goes through and sends it"
+                + " flying, knocked off its feet. With Haki the fist is coated black and shines."},
             {GearAbility.GIANT, "Bajrang Gun", AbilityHud.name(PieceKeys.FRUIT_M), true, "The fist raised over the world, swollen with every drum"
                 + " hit in time, then brought down on it all."}};
         List<Entry> entries = new ArrayList<>();
@@ -269,7 +271,8 @@ final class LogbookData {
             "A tap of R turns Devil Fruit mode on and off; in it the fruit has the keys. The left and the right click stay the game's own.",
             AbilityHud.name(PieceKeys.ARMAMENT) + " is Armament (held: Ryou): with either on the fists are coated black and strike harder. Levels earn"
                 + " points for the upgrades below.",
-            "In Gear 5 every jump bounces about five blocks high off ground that turns to rubber, and lands without fall damage."),
+            "In Gear 5 every jump goes about five blocks high and no fall ever hurts: a fall of more than five blocks ripples the ground"
+                + " like rubber. Swords, their styles and Galaxy Impact rest until it ends."),
             entries);
     }
 

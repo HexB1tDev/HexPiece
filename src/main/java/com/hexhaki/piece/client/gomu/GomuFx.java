@@ -17,6 +17,10 @@ import com.hexhaki.piece.gomu.GomuArt;
 import com.hexhaki.piece.gomu.GomuClock;
 import com.hexhaki.piece.gomu.GomuScene;
 import com.hexhaki.piece.gomu.GomuSwing;
+import com.hexhaki.piece.client.gear.StarBend;
+import com.hexhaki.piece.client.radiance.PrismPass;
+import com.hexhaki.piece.gear.StarArt;
+import com.hexhaki.piece.gear.StarClock;
 import com.hexhaki.piece.network.C2SGomu;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
@@ -89,6 +93,11 @@ public final class GomuFx {
     static final int SWING = 5;
     /** The arms on their way back from where they held on. */
     static final int BACK = 6;
+    /** Star Gun (Gear 5): drawn back, thrown, pressing into a body, gone through and on its way back. */
+    static final int STAR_WIND = 7;
+    static final int STAR = 8;
+    static final int STAR_PRESS = 9;
+    static final int STAR_BACK = 10;
 
     /** How far a user is drawn. */
     static final double SEEN = 160.0;
@@ -117,6 +126,10 @@ public final class GomuFx {
         double leanedWas;
         double facing = Double.NaN;
         Vec3 last;
+        /** Star Gun: when the fist was thrown and how far then, and how far past its last place it goes through. */
+        long thrown;
+        double flown;
+        double past;
 
         Run(int user, int seed) {
             this.user = user;
@@ -137,8 +150,17 @@ public final class GomuFx {
                 case FLY -> GomuClock.ROCKET_MOST + 12.0;
                 case STORM -> this.ended < 0 ? GomuClock.GATLING_MOST + 20.0 : this.ended - this.born + GomuClock.GATLING_BACK;
                 case BACK -> GomuClock.ROCKET_BACK + GomuClock.JET_SETTLE;
+                case STAR_WIND -> StarClock.WIND + 20.0;
+                case STAR -> StarClock.out(this.reach) + 10.0;
+                case STAR_PRESS -> StarClock.BEND + 12.0;
+                case STAR_BACK -> StarClock.off(this.reach);
                 default -> 1.0E9;
             };
+        }
+
+        /** Whether it is Star Gun, the awakened body's own. */
+        boolean star() {
+            return this.what >= STAR_WIND;
         }
 
         boolean arm(boolean left) {
@@ -153,6 +175,9 @@ public final class GomuFx {
     static final int BANG = 0;
     static final int JAB = 1;
     static final int BOUNCE = 2;
+    /** Star Gun gone through a body, or landed on nothing (its rim: whether it shines). */
+    static final int THROUGH = 3;
+    static final int SPENT = 4;
 
     static final Map<Integer, Run> RUNS = new HashMap<>();
     static final List<Burst> BURSTS = new ArrayList<>();
@@ -214,6 +239,13 @@ public final class GomuFx {
                 burst(new Burst(BOUNCE, at, way, clock, 1.0, 0, user + (int) clock, GomuArt.BOUNCE_LIFE));
                 return;
             }
+            case GomuClock.STAR_OFF -> {
+                boolean body = m.id() == 1;
+                burst(new Burst(body ? THROUGH : SPENT, at, way, clock, 1.0, haki ? 1 : 0, user * 31 + (int) clock, StarArt.BURST_LIFE));
+                if (body && run != null) {
+                    StarBend.flung(run.target, haki, way);
+                }
+            }
             default -> {
             }
         }
@@ -223,6 +255,9 @@ public final class GomuFx {
             }
             if (self(user) && run.what == SWING) {
                 fling(run, false);
+            }
+            if (run.what == STAR_PRESS) {
+                StarBend.free(run.target);
             }
             if (m.id() == 1 || run.what == WIND || run.what == JET) {
                 RUNS.remove(user);
@@ -234,7 +269,7 @@ public final class GomuFx {
             return;
         }
         if (run == null || run.what == BACK || run.what == STORM && run.ended >= 0) {
-            if (m.kind() == GomuClock.LAND) {
+            if (m.kind() == GomuClock.LAND || m.kind() == GomuClock.STAR_HOLD || m.kind() == GomuClock.STAR_OFF) {
                 return;
             }
             run = new Run(user, user * 7919 + (int) clock);
@@ -282,6 +317,39 @@ public final class GomuFx {
                 }
                 run.both = true;
                 run.reach = m.size();
+            }
+            case GomuClock.STAR_WIND -> {
+                run.become(STAR_WIND, clock);
+                run.both = false;
+                run.left = m.id() == 1;
+            }
+            case GomuClock.STAR_FIRE -> {
+                run.become(STAR, clock);
+                run.both = false;
+                run.left = m.id() == 1;
+                run.way = way;
+                run.reach = Math.max(0.5, m.size());
+                run.to = at.m_82549_(way.m_82490_(run.reach));
+                run.thrown = clock;
+                run.flown = run.reach;
+            }
+            case GomuClock.STAR_HOLD -> {
+                run.become(STAR_PRESS, clock);
+                run.target = m.id();
+                run.way = way;
+                run.reach = Math.max(0.5, m.size());
+                run.to = at;
+                if (m.bz() < 0.5F) {
+                    StarBend.struck(m.id(), at, way);
+                }
+            }
+            case GomuClock.STAR_OFF -> {
+                boolean body = m.id() == 1;
+                run.become(STAR_BACK, clock);
+                run.way = way;
+                // where the fist was, pressed in: it goes through from there
+                run.reach = Math.max(0.5, m.size()) + (body ? StarClock.DEEP : 0.0);
+                run.past = body ? StarClock.PAST : m.bx() > 0.5F ? 0.25 : 0.8;
             }
             case GomuClock.SWING -> {
                 run.become(SWING, clock);
@@ -401,7 +469,7 @@ public final class GomuFx {
     static boolean up;
 
     static boolean rooted(Run r) {
-        return r != null && (r.what == JET || r.what == GRAB || r.what == FLY || r.what == SWING && roped);
+        return r != null && (r.what == JET || r.what == GRAB || r.what == FLY || r.what == SWING && roped || r.what >= STAR);
     }
 
     @SubscribeEvent
@@ -422,7 +490,7 @@ public final class GomuFx {
             input.f_108567_ = 0.0F;
             input.f_108572_ = false;
             input.f_108573_ = false;
-        } else if (r.what == WIND || r.what == STORM && r.ended < 0) {
+        } else if (r.what == WIND || r.what == STAR_WIND || r.what == STORM && r.ended < 0) {
             input.f_108566_ *= 0.35F;
             input.f_108567_ *= 0.35F;
             input.f_108572_ = false;
@@ -435,7 +503,7 @@ public final class GomuFx {
         }
         long t = clock - r.born;
         switch (r.what) {
-            case JET, GRAB -> {
+            case JET, GRAB, STAR, STAR_PRESS, STAR_BACK -> {
                 self.m_20334_(0.0, 0.0, 0.0);
                 self.f_19789_ = 0.0F;
             }
@@ -633,6 +701,14 @@ public final class GomuFx {
                 kick = -5.0 * GomuClock.smooth(t / GomuClock.JET_FULL);
             } else if (r.what == JET && t < 7.0) {
                 kick = (5.0 + 7.0 * r.charge) * Math.sin(Math.PI * t / 7.0);
+            } else if (r.what == STAR_WIND) {
+                kick = -9.0 * GomuClock.smooth(t / StarClock.WIND);
+            } else if (r.what == STAR) {
+                kick = 14.0 * Math.sin(Math.PI * Math.min(1.0, t / 7.0));
+            } else if (r.what == STAR_PRESS) {
+                kick = -8.0 * GomuClock.smooth(t / StarClock.BEND) + 0.9 * StarClock.trembling(t) * Math.sin(t * 5.3);
+            } else if (r.what == STAR_BACK && t < 9.0) {
+                kick = 15.0 * Math.sin(Math.PI * Math.sqrt(t / 9.0));
             } else if (r.what == FLY) {
                 kick = 16.0 * GomuClock.smooth(t / 3.0);
             } else if (r.what == BACK && t < 6.0 && r.both) {
@@ -734,7 +810,7 @@ public final class GomuFx {
 
     /** Which way the body faces in the move (degrees). */
     static float facing(Run r, Player player, float partial) {
-        if (r.what == JET && r.way != null && r.way.f_82479_ * r.way.f_82479_ + r.way.f_82481_ * r.way.f_82481_ > 0.01) {
+        if ((r.what == JET || r.what >= STAR) && r.way != null && r.way.f_82479_ * r.way.f_82479_ + r.way.f_82481_ * r.way.f_82481_ > 0.01) {
             return (float) Math.toDegrees(Math.atan2(-r.way.f_82479_, r.way.f_82481_));
         }
         if (r.what == SWING && !Double.isNaN(r.facing)) {
@@ -906,9 +982,15 @@ public final class GomuFx {
     static final Pass PASS = new Pass();
 
     /** {@code user}'s Ryou colour round the coat when Ryou is on, else 0 (the Armament's black alone). */
-    static int rim(int user) {
+    public static int rim(int user) {
         com.hexhaki.client.RemoteHakiStates.State state = com.hexhaki.client.RemoteHakiStates.get(user);
         return state != null && state.ryuo() ? com.hexhaki.piece.client.haki.RyouColors.aura(user) & 0xFFFFFF : 0;
+    }
+
+    /** Whether {@code user} has Armament or Ryou on, as this client knows it. */
+    public static boolean coated(int user) {
+        com.hexhaki.client.RemoteHakiStates.State state = com.hexhaki.client.RemoteHakiStates.get(user);
+        return state != null && (state.armament() || state.ryuo());
     }
 
     @SubscribeEvent
@@ -941,6 +1023,7 @@ public final class GomuFx {
             } else {
                 SINK.matrix = pose.m_85850_().m_252922_();
                 SINK.buffer = buffers.m_6299_(type);
+                PrismPass.begin(FireMesh.quality); // Star Gun's soft glows
             }
             for (Run r : RUNS.values()) {
                 if (!(level.m_6815_(r.user) instanceof AbstractClientPlayer body) || body.m_20145_() || body.m_5833_()
@@ -951,7 +1034,7 @@ public final class GomuFx {
                 PASS.skin = skin;
                 RenderType own = null;
                 if (skin) {
-                    own = RenderType.m_110473_(body.m_108560_());
+                    own = RenderType.m_110473_(r.star() ? com.hexhaki.piece.client.gear.NikaWhipClient.gearSkin(body) : body.m_108560_());
                     SKIN.buffer = buffers.m_6299_(own);
                     SKIN.light = LevelRenderer.m_109541_(level, BlockPos.m_274446_(body.m_20299_(partial)));
                 }
@@ -962,6 +1045,7 @@ public final class GomuFx {
             }
             if (!skin) {
                 bursts(cam, now);
+                StarBend.trails(SINK, level, cam, partial);
             }
         } catch (RuntimeException failure) {
             com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the Nika fruit's arms could not be drawn", failure);
@@ -970,6 +1054,9 @@ public final class GomuFx {
         }
         if (!skin && SINK.buffer != null) {
             buffers.m_109912_(type);
+        }
+        if (!skin) {
+            PrismPass.finish(buffers, pose);
         }
         SINK.buffer = null;
         SKIN.buffer = null;
@@ -989,6 +1076,8 @@ public final class GomuFx {
             switch (b.kind()) {
                 case BANG -> GomuArt.bang(SINK, at.f_82479_, at.f_82480_, at.f_82481_, w.f_82479_, w.f_82480_, w.f_82481_, age, b.size(), b.rim(), b.seed());
                 case JAB -> GomuArt.jab(SINK, at.f_82479_, at.f_82480_, at.f_82481_, w.f_82479_, w.f_82480_, w.f_82481_, age, b.size(), b.rim(), b.seed());
+                case THROUGH, SPENT -> StarArt.burst(at.m_82553_() < 5.0 ? NEAR : SINK, at.f_82479_, at.f_82480_, at.f_82481_, w.f_82479_, w.f_82480_, w.f_82481_, age,
+                    b.kind() == THROUGH, b.rim() == 1, b.seed());
                 default -> GomuArt.bounce(SINK, at.f_82479_, at.f_82480_, at.f_82481_, w.f_82479_, w.f_82480_, w.f_82481_, age, b.seed());
             }
         }
@@ -1062,7 +1151,10 @@ public final class GomuFx {
         }
         boolean inside = inside(minecraft, camera, r);
         double coat = !r.haki ? 0.0 : r.what == JET || r.what == FLY || r.what == BACK ? 1.0 : GomuClock.smooth(t / 5.0);
-        if (!PASS.skin && coat <= 0.0 && r.what != WIND && r.what != JET && r.what != FLY && r.what != STORM) {
+        if (r.star()) {
+            coat = !r.haki ? 0.0 : r.what == STAR_WIND ? GomuClock.smooth(t / 14.0) : 1.0;
+        }
+        if (!PASS.skin && coat <= 0.0 && r.what != WIND && r.what != JET && r.what != FLY && r.what != STORM && !r.star()) {
             return; // nothing of it glows
         }
         int rim = coat > 0.0 ? rim(r.user) : 0;
@@ -1136,6 +1228,10 @@ public final class GomuFx {
                 TOP[2] = 0.0;
             }
             SHAPE.clear();
+            if (r.star()) {
+                star(level, cam, r, body, slim, inside, look, eye, t, coat, rim, detail, partial, left, air);
+                continue;
+            }
             switch (r.what) {
                 case WIND -> {
                     to(eye.m_82549_(look.m_82490_(40.0)));
@@ -1211,6 +1307,102 @@ public final class GomuFx {
     }
 
     static final double[] TOP = new double[3];
+    private static final double[] PLACE = new double[3];
+
+    /** Star Gun's arm, its fist and its light (gear/StarClock, gear/StarArt); the shoulder already in {@link #S}. */
+    static void star(ClientLevel level, Vec3 cam, Run r, AbstractClientPlayer body, boolean slim, boolean inside, Vec3 look, Vec3 eye, double t,
+                     double coat, int rim, int detail, float partial, boolean left, FireMesh.Sink air) {
+        double fx;
+        double fy;
+        double fz;
+        double size;
+        double twist = 0.4;
+        double turn = 0.0;
+        if (r.what == STAR_WIND) {
+            to(eye.m_82549_(look.m_82490_(40.0)));
+            turn = 1.0;
+            size = StarClock.swelling(t);
+            twist = -0.6;
+        } else if (r.what == STAR) {
+            to(r.to.m_82546_(cam));
+            turn = StarClock.turning(t);
+            size = StarClock.thrown(t, r.reach);
+            twist = -0.6 + 0.6 * Math.min(1.0, t / StarClock.out(r.reach));
+        } else if (r.what == STAR_PRESS) {
+            to(r.to.m_82546_(cam));
+            size = StarClock.FULL * (1.0 + 0.03 * Math.sin(t * 2.6));
+            twist = 0.4 * Math.min(1.0, t / StarClock.BEND);
+        } else {
+            D[0] = r.way.f_82479_;
+            D[1] = r.way.f_82480_;
+            D[2] = r.way.f_82481_;
+            size = StarClock.shrinking(t, r.reach);
+        }
+        fx = D[0];
+        fy = D[1];
+        fz = D[2];
+        if (inside) {
+            // beside the eye the fist is held where it can be seen, small, and goes out from there
+            if (r.what == STAR_WIND) {
+                hold(0.64 + 0.02 * Math.sin(t * 2.7));
+                size *= 0.42;
+            } else if (r.what == STAR) {
+                hold(Math.max(0.64, StarClock.fist(t, r.reach)));
+            }
+        } else if (r.what == STAR_WIND || r.what == STAR) {
+            StarClock.drawn(r.what == STAR_WIND ? t : StarClock.WIND, PLACE);
+            hold(r.what == STAR_WIND ? -PLACE[0] : StarClock.fist(t, r.reach));
+            // away from the body, and up
+            double flat = Math.max(1.0E-4, Math.sqrt(D[0] * D[0] + D[2] * D[2]));
+            double ax = -D[2] / flat * (left ? -1.0 : 1.0);
+            double az = D[0] / flat * (left ? -1.0 : 1.0);
+            M[0] += ax * PLACE[1] * turn;
+            M[1] += PLACE[2] * turn;
+            M[2] += az * PLACE[1] * turn;
+            if (r.what == STAR_WIND) {
+                // the fist trails at the end of the arm flung back
+                double x = M[0] - S[0];
+                double y = M[1] - S[1];
+                double z = M[2] - S[2];
+                double l = Math.max(1.0E-4, Math.sqrt(x * x + y * y + z * z));
+                fx = x / l;
+                fy = y / l;
+                fz = z / l;
+            } else if (turn > 0.0) {
+                double a = Math.PI * turn;
+                fx = D[0] * Math.cos(a) + ax * Math.sin(a);
+                fy = D[1] * Math.cos(a);
+                fz = D[2] * Math.cos(a) + az * Math.sin(a);
+                double l = Math.max(1.0E-4, Math.sqrt(fx * fx + fy * fy + fz * fz));
+                fx /= l;
+                fy /= l;
+                fz /= l;
+            }
+        }
+        if (r.what == STAR_PRESS) {
+            hold(r.reach + StarClock.pressed(t));
+            StarClock.taut(t, r.reach, SHAPE);
+        } else if (r.what == STAR_BACK) {
+            hold(StarClock.gone(t, r.reach, r.past));
+            StarClock.slack(t, r.reach, r.past, SHAPE);
+        }
+        GomuScene.limb(PASS, S, M, fx, fy, fz, TOP, twist, size, SHAPE, left, slim, coat, rim, detail);
+        if (PASS.skin) {
+            return;
+        }
+        if (r.what == STAR_WIND) {
+            StarArt.gather(air, M[0], M[1], M[2], fx, fy, fz, t, size, inside ? 0.45 : 1.0, r.haki, r.seed);
+            return;
+        }
+        if (r.what == STAR_PRESS) {
+            Vec3 at = r.to.m_82546_(cam);
+            StarArt.press(SINK, at.f_82479_, at.f_82480_, at.f_82481_, D[0], D[1], D[2], t, r.haki, r.seed);
+        }
+        double since = clock + partial - r.thrown;
+        if (since < StarClock.out(r.flown) + 12.0) {
+            StarArt.flight(air, S[0], S[1], S[2], D[0], D[1], D[2], since, r.what == STAR ? r.reach : r.flown, r.haki, r.seed);
+        }
+    }
 
     /** The bare fist's colour: the skin's own at the hand. */
     static void tone(boolean left, boolean slim) {

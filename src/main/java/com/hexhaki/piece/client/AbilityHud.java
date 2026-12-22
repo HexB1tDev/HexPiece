@@ -131,6 +131,9 @@ public final class AbilityHud {
             || blade.category() == com.hexhaki.piece.sword.Katana.Category.SABER);
         // whoever carries a blade has its lines (6.7.1: no style needed); they come out with the blade in the main hand, so a blade
         // carried but not held reads "not selected" (its lines dim), whatever its sheath is doing
+        if (GearClientState.hasFruit && GearClientState.gearFive) {
+            blade = null; // Gear 5 fights with the fruit alone (server/NikaRules.alone)
+        }
         if (blade != null) {
             int anim = SwordClient.anim(player.m_19879_());
             sword = anim == SwordAnims.NONE ? "sheathed" : anim == SwordAnims.DRAW ? "drawing" : anim == SwordAnims.SHEATHE ? "sheathing" : "drawn";
@@ -239,6 +242,9 @@ public final class AbilityHud {
                 {GearAbility.GATLING, name(HakiKeys.SLOT_7) + " hold", "Gatling", com.hexhaki.piece.gomu.GomuClock.FLURRY},
                 {GearAbility.GEAR_FIVE, name(HakiKeys.SLOT_8), "Gear 5", -1},
                 {GearAbility.PISTOL, name(HakiKeys.STAR_GUN) + " hold", "Swing", com.hexhaki.piece.gomu.GomuClock.ROPE}};
+        }
+        if (com.hexhaki.piece.client.gear.NikaKeys.giant()) {
+            return new Object[][] {{GearAbility.GIANT, name(Minecraft.m_91087_().f_91066_.f_92095_), "Grab", -1}}; // a giant has nothing else
         }
         return new Object[][] {
             {GearAbility.GEAR_FIVE, name(HakiKeys.SLOT_6), "Gear 5 (end)", -1},

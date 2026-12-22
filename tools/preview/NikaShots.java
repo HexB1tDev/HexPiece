@@ -43,6 +43,9 @@ import com.hexhaki.piece.gear.RubberWave;
  * where a crest rises under one standing on the real, flat ground; the game's gravity and drag; a fixed seed for the sideways throw).
  */
 public final class NikaShots {
+    /** -Dcoated=true: with Armament and the Ryou on. */
+    static final boolean COATED = Boolean.getBoolean("coated");
+
     private NikaShots() {
     }
 
@@ -284,7 +287,8 @@ public final class NikaShots {
                 boolean slim = move.length > 2 && move[2].equals("slim");
                 HieShots.body(sink, 2.4 - ex, -ey, 0.6 - ez);
                 com.hexhaki.piece.gear.NikaGoof.ball(sink, -ex, NikaGoof.MIDDLE - ey, -ez, age, 11);
-                NikaGoof.limbs(skin(sink), -ex, NikaGoof.MIDDLE - ey, -ez, age, 11, slim);
+                NikaGoof.limbs(skin(sink), null, -ex, NikaGoof.MIDDLE - ey, -ez, age, 11, slim, COATED, 0);
+                NikaGoof.limbs(null, sink, -ex, NikaGoof.MIDDLE - ey, -ez, age, 11, slim, COATED, COATED ? 0xFF3018 : 0);
             }
             case "ngoofpop" -> {
                 double age = move.length > 1 ? Double.parseDouble(move[1]) : 2;
@@ -302,7 +306,8 @@ public final class NikaShots {
                 double pr = Math.toRadians(move.length > 2 ? Double.parseDouble(move[2]) : 10);
                 double fy = -Math.sin(pr);
                 double fz = Math.cos(pr);
-                NikaGoof.firstPerson(sink, skin(sink), age, 11, false, 0, fy, fz, 0, fz, -fy, -1, 0, 0);
+                NikaGoof.firstPerson(null, skin(sink), age, 11, true, 0, fy, fz, 0, fz, -fy, -1, 0, 0, COATED, 0);
+                NikaGoof.firstPerson(sink, null, age, 11, true, 0, fy, fz, 0, fz, -fy, -1, 0, 0, COATED, COATED ? 0xFF3018 : 0);
             }
             // 3.4.4: Dawn Whip, the user at the middle facing +z (a stand-in body; tools/anim_preview.py shows the clip): |ncoil:age the
             // wind-up; |nsmear:age (ticks after the wind-up) the release's smear with a body struck at the leg's reach ahead; |ncrack:age
@@ -348,8 +353,10 @@ public final class NikaShots {
                 if (!fp) {
                     com.hexhaki.piece.horo.AstralArt.left(skin(sink), pose, place);
                 }
-                NikaDawn.leg(skin(sink), place, t, false, NikaDawn.COAT);
-                NikaDawn.legGlow(sink, place, t, NikaDawn.LEG_GLOW);
+                NikaDawn.leg(skin(sink), place, t, false, COATED ? NikaDawn.COAT : NikaDawn.BARE);
+                if (COATED) {
+                    NikaDawn.legGlow(sink, place, t, 0xFF3018);
+                }
                 NikaDawn.smear(sink, place, t, 5);
                 if (fp) {
                     NikaDawn.firstPerson(sink, t - NikaDawn.WIND, 5, 0, -Math.sin(Math.toRadians(20)), Math.cos(Math.toRadians(20)), 0,

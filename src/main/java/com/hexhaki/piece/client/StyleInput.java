@@ -89,6 +89,9 @@ public final class StyleInput {
             return false;
         }
         com.hexhaki.piece.sword.Katana held = KatanaItem.of(player.m_21205_());
+        if (GearClientState.hasFruit && (GearClientState.gearFive || GearClientState.transforming())) {
+            return false; // Gear 5 fights with the fruit alone (server/NikaRules.alone): a blade strikes as any item does
+        }
         // 5.3.2: Napoleon held in weapon form takes the M1 and M2 before Prometheus and Zeus: Napoleon's blade swings in Devil Fruit mode too; any other mace there leaves the buttons to the fruit
         if (GearClientState.devilFruitMode() && held != com.hexhaki.piece.sword.Katana.NAPOLEON) {
             return false;

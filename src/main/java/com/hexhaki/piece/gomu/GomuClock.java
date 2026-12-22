@@ -47,6 +47,14 @@ public final class GomuClock {
     public static final int REFLECT = FX + 9;
     /** One's own move recharging: id the move, ticks how long (only the user is told). */
     public static final int COOL = FX + 10;
+    /** Star Gun (gear/StarClock, server/StarGun): the arm drawn back: id the arm, by Haki. */
+    public static final int STAR_WIND = FX + 11;
+    /** Thrown: x y z the shoulder, the way, size how far, id the arm, by Haki, bz whether a block stops it. */
+    public static final int STAR_FIRE = FX + 12;
+    /** Pressing into a body: id the body, x y z where, the way, size how far it was, by Haki, bz 1 for one that never bends (a boss). */
+    public static final int STAR_HOLD = FX + 13;
+    /** Gone through: x y z where, the way, id 1 with the body flung off it, by Haki, size how far, bx 1 on a wall. */
+    public static final int STAR_OFF = FX + 14;
     public static final int LAST = FX + 19;
 
     public static final int HIT_JET = 0;

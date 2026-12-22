@@ -46,9 +46,18 @@ public final class NikaRules {
         return player.m_9236_().m_46467_() < GearData.longValue(player, PISTOL_LOCK);
     }
 
-    /** Whether {@code action} goes ahead for {@code player}: Gear 5's own moves, none while another of its moves runs. */
+    /** Whether {@code action} goes ahead for {@code player}: Gear 5's own moves, none while another of its moves runs, nor for a giant. */
     public static boolean allowed(ServerPlayer player, GearAction action) {
-        return GearData.flag(player, "gear5") && awake(action) && !NikaWhip.busy(player) && !BajrangGun.active(player);
+        return GearData.flag(player, "gear5") && awake(action) && !NikaWhip.busy(player) && !BajrangGun.active(player)
+            && !StarGun.busy(player) && (!GiantRules.giant(player) || GiantRules.alone(action));
+    }
+
+    /**
+     * Whether {@code player} fights with the fruit alone: in Gear 5, and while it takes hold, no blade's cut, draw or charge, no fighting
+     * style and no Galaxy Impact starts (server/CombatActions, server/SwordServer). A blade in the hand strikes as any item does.
+     */
+    public static boolean alone(Player player) {
+        return GearData.hasFruit(player) && (GearData.flag(player, "gear5") || GearData.integer(player, "transformTick") > 0);
     }
 
     /** Gear 5's moves that the original's controller runs (their press and their let go). */
@@ -65,11 +74,6 @@ public final class NikaRules {
      */
     public static boolean never(ServerPlayer player) {
         return false;
-    }
-
-    /** In {@code DonGunServer.start}, in place of {@code dawn(player)}: Star Gun goes ahead in Gear 5 with Haki on or off. */
-    public static boolean awakened(ServerPlayer player) {
-        return GearData.flag(player, "gear5");
     }
 
     /**
@@ -99,10 +103,8 @@ public final class NikaRules {
     }
 
     /**
-     * Star Gun strikes one body only. The original's fist captured every body its path crossed
-     * (DonGunServer.tick); patch/PiecePatch.dawnGunOne has the bodies the fist reaches in a tick come through here nearest first (from
-     * where the fist was the tick before), and the capture loop stop for good once the shot holds one. The body struck is therefore the
-     * first the fist touches, and it is the only one.
+     * Star Gun strikes one body only (server/StarGun): the bodies its fist reaches in a tick, nearest first from where the fist was the
+     * tick before, so the one struck is the first the fist touches.
      */
     public static List<LivingEntity> nearestFirst(List<LivingEntity> found, Vec3 from) {
         if (found.size() < 2 || from == null) {

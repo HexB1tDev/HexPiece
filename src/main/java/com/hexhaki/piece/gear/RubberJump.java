@@ -23,13 +23,13 @@ package com.hexhaki.piece.gear;
  *       at the landing two rings ripple out round the feet (the footing itself stays still). Only ever up, like the Rubber World's own
  *       ground (gear/RubberWave): client/gear/RubberWorldDraw draws copies of the ground's blocks lifted out of the real ground.</li>
  * </ul>
- * 3.3.8 (the owner: the ripples "should be higher like lift more"; asked, "Both" and "About 2x"): the take-off's spring and every ring
- * twice as high (a landing's first ring about 1.6 blocks), and a landing after any fall of {@link #FALL_MIN} blocks or more ripples too
- * (server/NikaJump, client/gear/NikaJumpClient: "every fall should make the floor ripple", the Bajrang Gun's fall included).
+ * 3.3.8: the take-off's spring and every ring twice as high (a landing's first ring about 1.6 blocks).
+ * <p>6.9.3: a jump by itself leaves the ground as it is. The ground ripples only where a fall of more than {@link #FALL_MIN} blocks ends
+ * ({@link #ripples}), however the body got up there: a jump on level ground stays under that. No fall ever hurts in Gear 5.
  */
 public final class RubberJump {
-    /** A fall from at least this high above the landing (blocks) ripples the ground round the feet. */
-    public static final double FALL_MIN = 2.0;
+    /** Only a fall of more than this (blocks, from the highest point to the landing) ripples the ground round the feet. */
+    public static final double FALL_MIN = 5.0;
     /** The upward speed added to a Gear 5 jump (blocks a tick). */
     public static final double LIFT = 0.48;
     /** How far the ripples reach at the take-off and at the landing (blocks). */
@@ -51,6 +51,11 @@ public final class RubberJump {
     static final double[] LAND_AMP = {1.6, 0.8};
 
     private RubberJump() {
+    }
+
+    /** Whether a landing at {@code y} ripples the ground, the feet having been as high as {@code peak}. */
+    public static boolean ripples(double peak, double y) {
+        return peak - y > FALL_MIN;
     }
 
     /**

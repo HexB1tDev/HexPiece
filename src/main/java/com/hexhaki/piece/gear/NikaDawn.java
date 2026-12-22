@@ -85,8 +85,9 @@ public final class NikaDawn {
     /** The leg's own length (blocks: the model's 12 px at 0.9375) and how much thicker the rubber leg is drawn (to read at 10 blocks). */
     static final double LEG_REST = 12.0 / 16.0 * 0.9375;
     static final double LEG_THICK = 1.3;
-    /** The Haki coat over the striking leg (as Dawn Pistol's fist: the skin's texel times this). */
-    public static final int COAT = 0x3A3248;
+    /** Armament's black over the striking leg, only with Haki on (the skin's texel times this), and the leg's own skin without it. */
+    public static final int COAT = 0x15151A;
+    public static final int BARE = 0xFFFFFF;
 
     /** How far the leg reaches {@code t} ticks into the move (0: not out). */
     public static double legLength(double t) {
@@ -166,8 +167,6 @@ public final class NikaDawn {
         return true;
     }
 
-    /** The Haki's glow round the striking leg (the house's Haki look: a dark coat outlined in light), violet. */
-    public static final int LEG_GLOW = 0xB08CFF;
     static final int GLOW_SIDES = 8;
     static final double[] RING_A = new double[GLOW_SIDES * 3];
     static final double[] RING_B = new double[GLOW_SIDES * 3];

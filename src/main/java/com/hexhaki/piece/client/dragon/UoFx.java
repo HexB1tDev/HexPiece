@@ -215,7 +215,7 @@ public final class UoFx {
             com.hexhaki.piece.client.ito.ItoFx.accept(m); // 3.3.7: the Ito fruit's (240 to 255)
             return;
         }
-        if (m.kind() == com.hexhaki.piece.server.NikaJump.HOP || m.kind() == com.hexhaki.piece.server.NikaJump.LAND) {
+        if (m.kind() == com.hexhaki.piece.server.NikaJump.LAND) {
             com.hexhaki.piece.client.gear.RubberWorldDraw.accept(m); // 3.3.2: Gear 5's jump turning the ground to rubber
             return;
         }

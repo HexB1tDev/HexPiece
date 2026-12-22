@@ -445,11 +445,9 @@ public final class PiecePatch implements Opcodes {
         // last arm is still out in every mode (the original's own 20-tick lock, cd_pistol, was skipped by its no-cooldown mode)
         {"com/hexhaki/devilfruit/gameplay/GearServerController", "pistol", "com/hexhaki/devilfruit/gameplay/GearServerController", "onCooldown",
             "(Lnet/minecraft/server/level/ServerPlayer;Ljava/lang/String;)Z", "com/hexhaki/piece/server/NikaRules", "armOut", 1},
-        // Gear 5's keys each have one move: the Gigante's never turns into the Bajrang Gun, Star Gun needs no Haki (server/NikaRules)
+        // Gear 5's keys each have one move: the Gigante's never turns into the Bajrang Gun (server/NikaRules)
         {"com/hexhaki/devilfruit/gameplay/GearServerController", "beginGiant", "com/hexhaki/devilfruit/gameplay/GearServerController", "dawn",
             "(Lnet/minecraft/server/level/ServerPlayer;)Z", "com/hexhaki/piece/server/NikaRules", "never", 1},
-        {"com/hexhaki/dongun/DonGunServer", "start", "com/hexhaki/devilfruit/gameplay/GearServerController", "dawn",
-            "(Lnet/minecraft/server/level/ServerPlayer;)Z", "com/hexhaki/piece/server/NikaRules", "awakened", 1},
         // Gear 5's cloud ribbon without the thinner strand inside its arch (gear/NikaRibbon)
         {"com/hexhaki/client/devilfruit/render/GearCloudLayer", "render", "com/hexhaki/devilfruit/data/GearCloudShape", "build",
             "(FFFFF)Ljava/util/List;", "com/hexhaki/piece/gear/NikaRibbon", "build", 1},
@@ -461,6 +459,9 @@ public final class PiecePatch implements Opcodes {
         // "grabThrown" (the original's arc and vanilla explosion never follow) and launches the body flat in a straight line instead
         {"com/hexhaki/patch/GiantGrab", "release", "com/hexhaki/devilfruit/data/GearData", "integer",
             "(Lnet/minecraft/world/entity/player/Player;Ljava/lang/String;I)V", "com/hexhaki/piece/server/GiantThrow", "integer", 2},
+        // A Gum-Gum Giant walks on its own weight and never bounds (server/GiantRules)
+        {"com/hexhaki/devilfruit/gameplay/GearServerController", "tickBouncyWalk", "com/hexhaki/devilfruit/gameplay/GearServerController",
+            "mechanicsCharging", "(Lnet/minecraft/server/level/ServerPlayer;)Z", "com/hexhaki/piece/server/GiantRules", "heavy", 1},
         // 3.3.2: Gear 5's walk switches its run and its stance as the body leaves and touches the ground: through server/NikaJump, which
         // holds them back while the jump's laughing skip plays
         {"com/hexhaki/devilfruit/gameplay/GearServerController", "tickBouncyWalk", "com/hexhaki/gameplay/HakiServerController", "animate",
@@ -549,6 +550,8 @@ public final class PiecePatch implements Opcodes {
         // start (reached once Gear 5, the Haki and the cooldown are checked) begins it, and the original's own phases never start
         {"com/hexhaki/devilfruit/gameplay/GearServerController", "beginBajrang", "(Lnet/minecraft/server/level/ServerPlayer;)V",
             "com/hexhaki/piece/server/BajrangGun", "begin"},
+        // Star Gun is HexPiece's own (server/StarGun): the original's shots never begin
+        {"com/hexhaki/dongun/DonGunServer", "start", "(Lnet/minecraft/server/level/ServerPlayer;)V", "com/hexhaki/piece/server/StarGun", "start"},
     };
     /** 2.1.3: once Ryou is unlocked, switching Armament on brings it (RyouServer.afterArmament runs before every return). */
     static final String[] AFTER_ARMAMENT = {CONTROLLER, "toggleArmament", "(Lnet/minecraft/server/level/ServerPlayer;)V", RYOU_SERVER, "afterArmament"};
@@ -739,7 +742,6 @@ public final class PiecePatch implements Opcodes {
         }));
         entries.put(THUNDERSTORM + ".class", transform(entries.get(THUNDERSTORM + ".class"), PiecePatch::thunderstormBolts));
         entries.put(STORM_LANCE + ".class", transform(entries.get(STORM_LANCE + ".class"), PiecePatch::lanceBolts));
-        entries.put(DON_GUN + ".class", transform(entries.get(DON_GUN + ".class"), PiecePatch::dawnGunOne));
         entries.put(FRUIT_ANIMATIONS + ".class", transform(entries.get(FRUIT_ANIMATIONS + ".class"), PiecePatch::fruitClips));
         // 5.7.0, the one power system (the owner: "There's 2 different power systems at play ... Haki is meant to be unlocked through
         // quests"): the original's Haki training, its fruit's and the Nika fruit's do nothing; its own gates (the Conqueror's 240
@@ -780,7 +782,7 @@ public final class PiecePatch implements Opcodes {
                 }
             }
         }
-        if (quieted < 40) {
+        if (quieted < 39) { // 40 before Star Gun's own start took the place of the original's (server/StarGun)
             throw new AssertionError("only " + quieted + " action bar messages found in the original");
         }
         // the original's handlers and ticks report a failure and go on (patch/Guarded); the classes they are in, listed for the build
@@ -1901,16 +1903,20 @@ public final class PiecePatch implements Opcodes {
     }
 
     /**
-     * 3.3.0 (the owner: "Rubber world, we need the world to actually physically bounce like rubber"): the head of {@code GearVfx.play
-     * (S2CGearFx)} tells {@code client/gear/RubberWorldDraw.play(message)} first (it keeps the RUBBER_FIELD fields and draws their ground
-     * rolling in waves).
+     * The head of {@code GearVfx.play(S2CGearFx)} asks {@code client/gear/RubberWorldDraw.play(message)} first: it keeps the RUBBER_FIELD
+     * fields and draws their ground rolling in waves, and for those the original's own effect (a white ring and smoke) is left out.
      */
     static void rubberWorld(ClassNode node) {
         MethodNode play = method(node, "play", "(Lcom/hexhaki/network/msg/S2CGearFx;)V");
         InsnList head = new InsnList();
         head.add(new VarInsnNode(ALOAD, 0));
-        head.add(new MethodInsnNode(INVOKESTATIC, "com/hexhaki/piece/client/gear/RubberWorldDraw", "play", "(Lcom/hexhaki/network/msg/S2CGearFx;)V",
+        head.add(new MethodInsnNode(INVOKESTATIC, "com/hexhaki/piece/client/gear/RubberWorldDraw", "play", "(Lcom/hexhaki/network/msg/S2CGearFx;)Z",
             false));
+        LabelNode on = new LabelNode();
+        head.add(new JumpInsnNode(IFEQ, on));
+        head.add(new InsnNode(RETURN));
+        head.add(on);
+        head.add(new FrameNode(F_SAME, 0, null, 0, null));
         play.instructions.insert(head);
     }
 
@@ -2096,64 +2102,6 @@ public final class PiecePatch implements Opcodes {
         }
         if (gates != 5) {
             throw new AssertionError("Gear 5's checks are not the ones inspected: " + gates + " of 5");
-        }
-    }
-
-    /** Gear 5's Star Gun with Haki (Dawn Gun): the original's DonGunServer. */
-    static final String DON_GUN = "com/hexhaki/dongun/DonGunServer";
-
-    /**
-     * Dawn Gun strikes a single body. In {@code DonGunServer.tick} the fist, each tick it extends, captured every living body its
-     * swept stretch touched ({@code shot.hit} only kept one from being taken twice). Two changes, each found exactly once or the build
-     * fails: the bodies {@code level.getEntitiesOfClass} returns for the stretch go through {@code NikaRules.nearestFirst} (sorted by
-     * distance from where the fist was, {@code shot.lastTip} as the tick read it), and the loop's own "already struck" test gains
-     * "or the shot already holds a body" ({@code !shot.hit.isEmpty()}), jumping to the loop's continue. The first body the fist
-     * reaches is captured, held and launched as before; no other is touched.
-     */
-    static void dawnGunOne(ClassNode node) {
-        String shot = DON_GUN + "$Shot";
-        MethodNode tick = method(node, "tick", "(Lnet/minecraftforge/event/TickEvent$LevelTickEvent;)V");
-        int from = -1;
-        for (AbstractInsnNode insn = tick.instructions.getFirst(); insn != null; insn = insn.getNext()) {
-            if (insn instanceof FieldInsnNode get && get.getOpcode() == GETFIELD && get.owner.equals(shot) && get.name.equals("lastTip")
-                && nextReal(get) instanceof VarInsnNode store && store.getOpcode() == ASTORE) {
-                if (from >= 0) {
-                    throw new AssertionError("DonGunServer.tick reads shot.lastTip into a local more than once");
-                }
-                from = store.var;
-            }
-        }
-        if (from < 0) {
-            throw new AssertionError("DonGunServer.tick never keeps shot.lastTip");
-        }
-        int sorted = 0;
-        int gated = 0;
-        for (AbstractInsnNode insn = tick.instructions.getFirst(); insn != null; insn = insn.getNext()) {
-            if (insn instanceof MethodInsnNode call && call.name.equals("m_6443_")
-                && call.desc.equals("(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;")) {
-                InsnList order = new InsnList();
-                order.add(new VarInsnNode(ALOAD, from));
-                order.add(new MethodInsnNode(INVOKESTATIC, NIKA_RULES, "nearestFirst",
-                    "(Ljava/util/List;Lnet/minecraft/world/phys/Vec3;)Ljava/util/List;", false));
-                tick.instructions.insert(call, order);
-                sorted++;
-            } else if (insn instanceof FieldInsnNode get && get.getOpcode() == GETFIELD && get.owner.equals(shot) && get.name.equals("hit")
-                && previousReal(get) instanceof VarInsnNode load && load.getOpcode() == ALOAD
-                && nextReal(get) instanceof VarInsnNode body && body.getOpcode() == ALOAD
-                && nextReal(body) instanceof MethodInsnNode uuid && uuid.name.equals("m_20148_")
-                && nextReal(uuid) instanceof MethodInsnNode contains && contains.name.equals("contains")
-                && nextReal(contains) instanceof JumpInsnNode skip && skip.getOpcode() == IFNE) {
-                InsnList held = new InsnList();
-                held.add(new VarInsnNode(ALOAD, load.var));
-                held.add(new FieldInsnNode(GETFIELD, shot, "hit", "Ljava/util/Set;"));
-                held.add(new MethodInsnNode(INVOKEINTERFACE, "java/util/Set", "isEmpty", "()Z", true));
-                held.add(new JumpInsnNode(IFEQ, skip.label));
-                tick.instructions.insertBefore(load, held);
-                gated++;
-            }
-        }
-        if (sorted != 1 || gated != 1) {
-            throw new AssertionError("DonGunServer.tick is not as inspected: " + sorted + " searches, " + gated + " capture tests");
         }
     }
 

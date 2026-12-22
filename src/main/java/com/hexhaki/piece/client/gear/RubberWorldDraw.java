@@ -49,9 +49,9 @@ import net.minecraftforge.fml.common.Mod;
  * standing in a field is drawn lifted by the ground under it (it rides the waves). Columns are found once each (at most
  * {@link #LOOKUPS} new a frame) and kept, on a grid round the field, while it lasts.
  *
- * <p>3.3.2: Gear 5's jump turns the ground to rubber for a moment ({@link #hop}: gear/RubberJump.hop): under the take-off it springs up
- * after the feet and ripples out, and ripples again round the landing. One's own jumps come from client/gear/NikaJumpClient at once,
- * everyone else's from the server (server/NikaJump.HOP and LAND); each is a small field of its own, drawn first, kept apart from Rubber
+ * <p>In Gear 5 the end of a fall of more than five blocks turns the ground to rubber for a moment ({@link #hop}: gear/RubberJump.hop): it
+ * ripples out round the feet. One's own landings come from client/gear/NikaJumpClient at once, everyone else's from the server
+ * (server/NikaJump.LAND); each is a small field of its own, drawn first, kept apart from Rubber
  * World's ({@link #MOST_HOPS} at most).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
@@ -123,10 +123,13 @@ public final class RubberWorldDraw {
     private RubberWorldDraw() {
     }
 
-    /** At the head of the original's GearVfx.play: a Rubber World field begun, or said again. */
-    public static void play(S2CGearFx message) {
+    /**
+     * At the head of the original's GearVfx.play: a Rubber World field begun, or said again. True for one: the original's own effect for it,
+     * a white ring on the ground and white smoke every second, is not played, the rolling ground being the whole of the look.
+     */
+    public static boolean play(S2CGearFx message) {
         if (message.kind() != S2CGearFx.Kind.RUBBER_FIELD.ordinal()) {
-            return;
+            return false;
         }
         double now = clock(0.0F);
         for (Field f : FIELDS) {
@@ -134,7 +137,7 @@ public final class RubberWorldDraw {
             double dz = f.z - message.z();
             if (dx * dx + dz * dz < 2.25 && Math.abs(f.y - message.y()) < 1.5 && now <= f.end) {
                 f.heard = now;
-                return;
+                return true;
             }
         }
         if (FIELDS.size() >= 6) {
@@ -152,6 +155,7 @@ public final class RubberWorldDraw {
         f.born = now;
         f.heard = now;
         FIELDS.add(f);
+        return true;
     }
 
     /** A Gear 5 jump's take-off (or landing) at the feet (x, y, z): the ground there turns to rubber for a moment. */
@@ -184,13 +188,13 @@ public final class RubberWorldDraw {
         HOPS.add(f);
     }
 
-    /** server/NikaJump's HOP and LAND (from client/dragon/UoFx): someone else's jump (one's own rippled already, at once). */
+    /** server/NikaJump's LAND (from client/dragon/UoFx): someone else's landing (one's own rippled already, at once). */
     public static void accept(S2CUoFx m) {
         LocalPlayer self = Minecraft.m_91087_().f_91074_;
         if (self != null && self.m_19879_() == m.user()) {
             return;
         }
-        hop(m.x(), m.y(), m.z(), m.kind() == NikaJump.LAND, m.bx() > 1.0F ? m.bx() : 1.0);
+        hop(m.x(), m.y(), m.z(), true, m.bx() > 1.0F ? m.bx() : 1.0);
     }
 
     /** How high the ground rises {@code r} from field {@code f}'s middle at {@code angle}, {@code t} ticks after it began. */

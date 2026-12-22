@@ -63,7 +63,7 @@ public final class PieceNetwork {
      * effects on S2CUoFx 920 to 937). 66 (6.8.9): the Bajrang Gun's keys (C2SBajrang, 77; its effects on S2CUoFx 980 to 989). 67 (6.9.1): the Nika
      * fruit's keys (C2SGomu, 78; its base form's effects on S2CUoFx 1000 to 1019). 68
      * (6.9.2): the Nika fruit's awakening (its effects on S2CUoFx 990 to 994). */
-    private static final String PROTOCOL = "68";
+    private static final String PROTOCOL = "69";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

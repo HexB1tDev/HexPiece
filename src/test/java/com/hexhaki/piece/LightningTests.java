@@ -1371,7 +1371,7 @@ public final class LightningTests {
 
     /**
      * Gear 5's lightning lance: the same bolt as before, always blue whoever throws it (never the thrower's Haki colour), glowing as
-     * thick as every will's lightning without the Will of Control's teal fade. Dawn Gun strikes one body only (PiecePatch.dawnGunOne).
+     * thick as every will's lightning without the Will of Control's teal fade. Star Gun strikes one body only (server/StarGun).
      */
     static void lance() {
         int blue = com.hexhaki.piece.client.haki.LanceLightning.BLUE;
@@ -1389,9 +1389,8 @@ public final class LightningTests {
             Check.that(!source.contains("colorOf(") && !source.contains("nearestPlayer(") && source.contains("int color = BLUE;")
                 && source.contains("ConquerorStorm.strike(a, b, w, 0.45F, color, 0.0F, 8, 0.0F, seed)"),
                 "the lance keeps its bolt and never takes a player's Haki colour");
-            String patch = java.nio.file.Files.readString(java.nio.file.Path.of("patch/PiecePatch.java"));
-            Check.that(patch.contains("transform(entries.get(DON_GUN + \".class\"), PiecePatch::dawnGunOne)")
-                && patch.contains("\"nearestFirst\"") && patch.contains("\"isEmpty\", \"()Z\""), "Dawn Gun is patched to strike one body");
+            String star = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/StarGun.java"));
+            Check.that(star.contains("NikaRules.nearestFirst(") && star.contains("press(player, s, met.get(0), now)"), "Star Gun strikes the first body alone");
         } catch (java.io.IOException failure) {
             throw new AssertionError(failure);
         }

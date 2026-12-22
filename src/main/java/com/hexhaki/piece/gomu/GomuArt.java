@@ -48,12 +48,12 @@ public final class GomuArt {
     }
 
     /** A ball of toon smoke. */
-    static void puff(FireMesh.Sink sink, double x, double y, double z, double r, double age, int seed) {
+    public static void puff(FireMesh.Sink sink, double x, double y, double z, double r, double age, int seed) {
         FireMesh.cloud(sink, x, y, z, r, 0.34, WHITE, SMOKE_MID, SMOKE_SHADE, 1.0, age, seed);
     }
 
     /** As FireMesh.ring, round enough to stand right beside the eye. */
-    static void ring(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double radius, double width, double rise,
+    public static void ring(FireMesh.Sink sink, double x, double y, double z, double ux, double uy, double uz, double radius, double width, double rise,
                      int rgb, double alpha) {
         if (alpha < 0.004 || radius < 0.02) {
             return;

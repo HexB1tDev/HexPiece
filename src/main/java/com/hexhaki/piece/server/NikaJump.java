@@ -26,13 +26,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 3.3.2 (the owner: "shift + space ability is removed, default jumping is much higher and always does the jump animation we're doing,
- * it always turns the ground into rubber for the player using the fruit, basically world of rubber on every jump"; asked, "Gear 5
- * only" and "About 5 blocks"): Gear 5's jump on the server. The player's own client lifts the jump (client/gear/NikaJumpClient: the
- * body is the client's to move) and says so here ({@link #jumped}); then:
+ * Gear 5's jump on the server. The player's own client lifts the jump (client/gear/NikaJumpClient: the body is the client's to move)
+ * and says so here ({@link #jumped}); then:
  * <ul>
- *   <li>everyone near sees the ground under the take-off spring up and ripple like rubber ({@link #HOP}: client/gear/RubberWorldDraw),
- *       and again round the landing ({@link #LAND});</li>
  *   <li>the body plays gear5_jump (Gear 5's laughing skip, held through the air) unless a move of the fruit is busy, then at the landing
  *       gear5_land and Gear 5's stance after it (or straight back to its run when it bounds on, as the original's walk does);</li>
  *   <li>no fall damage from the jump.</li>
@@ -42,16 +38,13 @@ import net.minecraftforge.fml.common.Mod;
  * (the landing puts the right one back). Any other clip (a move thrown in the air) takes over: the head of HakiServerController.animate
  * tells {@link #played}, and the landing then leaves it alone.
  *
- * <p>3.3.8 (the owner: "falling from Bajarang gun doesnt make the body ripple when the player falls (every fall should make the floor
- * ripple)"): every landing in Gear 5 from {@link RubberJump#FALL_MIN} blocks or more over the feet ripples the ground round them
- * ({@link #LAND}), however the body got up there: the Bajrang Gun's fall, the original's bounding run, a ledge, a throw ({@link #FALLS}:
- * each airborne Gear 5 player's highest point). A jump's own landing still ripples once, from its {@link Jump}.
+ * <p>The ground ripples like rubber ({@link #LAND}) only where a fall of more than {@link RubberJump#FALL_MIN} blocks ends in Gear 5,
+ * however the body got up there: a high jump down, the Bajrang Gun, the bounding run, a ledge, a throw ({@link #FALLS}: each airborne
+ * Gear 5 player's highest point). A jump on level ground leaves the ground as it is.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class NikaJump {
-    /** S2CUoFx kinds (the Nika fruit's 160 to 179): the ground springing and rippling round a take-off and round a landing (user, x y z
-     * the feet). */
-    public static final int HOP = 162;
+    /** S2CUoFx kind (of the Nika fruit's 160 to 179): the ground rippling round a landing (user, x y z the feet). */
     public static final int LAND = 163;
     static final String JUMP_CLIP = "gear5_jump";
     static final String LAND_CLIP = "gear5_land";
@@ -89,7 +82,6 @@ public final class NikaJump {
         }
         Jump jump = new Jump();
         jump.at = now;
-        ripple(player, HOP, RubberJump.HOP_RADIUS);
         if (!busy(player)) {
             HakiServerController.animate(player, JUMP_CLIP, 1);
             jump.clip = true;
@@ -106,15 +98,15 @@ public final class NikaJump {
     }
 
     /**
-     * The ground rippling round a take-off or a landing, seen by everyone near (bx the body's size, 1). The giant (Gigante, "gigante")
+     * The ground rippling round a landing, seen by everyone near (bx the body's size, 1). The giant (Gigante, "gigante")
      * never turns the ground to rubber: its jumps, landings and falls leave the ground as it is.
      */
-    static void ripple(ServerPlayer player, int kind, double radius) {
+    static void ripple(ServerPlayer player) {
         if (giant(player)) {
             return;
         }
-        PieceNetwork.around(player, new S2CUoFx(kind, 0, player.m_19879_(), player.m_20185_(), player.m_20186_(), player.m_20189_(), 0, 0, 0,
-            1.0F, 0, 0, (float) radius, 0));
+        PieceNetwork.around(player, new S2CUoFx(LAND, 0, player.m_19879_(), player.m_20185_(), player.m_20186_(), player.m_20189_(), 0, 0, 0,
+            1.0F, 0, 0, (float) RubberJump.LAND_RADIUS, 0));
     }
 
     /** Whether {@code player} is Gear 5's giant now (the original's flag). */
@@ -158,7 +150,6 @@ public final class NikaJump {
             }
             jump.landed = true;
             jump.until = now + LAND_TICKS;
-            ripple(player, LAND, RubberJump.LAND_RADIUS);
             if (!jump.clip || !GearData.flag(player, "gear5")) {
                 JUMPS.remove(player.m_20148_());
             } else if (GearData.flag(player, "bounding")) {
@@ -179,8 +170,8 @@ public final class NikaJump {
     }
 
     /**
-     * 3.3.8: a Gear 5 player in the air is followed to their highest point; landing {@link RubberJump#FALL_MIN} or more under it, the
-     * ground ripples round the feet (unless a jump of theirs is landing now: it ripples on its own). Flying, riding or water forget it.
+     * A Gear 5 player in the air is followed to their highest point; landing more than {@link RubberJump#FALL_MIN} blocks under it, the
+     * ground ripples round the feet, whether they jumped, were thrown or walked off a ledge. Flying, riding or water forget it.
      */
     static void falls(ServerPlayer player, boolean ground) {
         UUID id = player.m_20148_();
@@ -201,17 +192,16 @@ public final class NikaJump {
             return;
         }
         Double peak = FALLS.remove(id);
-        if (peak == null || peak - y < RubberJump.FALL_MIN || !GearData.flag(player, "gear5")) {
+        if (peak == null || !RubberJump.ripples(peak, y) || !GearData.flag(player, "gear5")) {
             return;
         }
-        Jump jump = JUMPS.get(id);
-        if (jump != null && !jump.landed) {
-            return;
-        }
-        ripple(player, LAND, RubberJump.LAND_RADIUS);
+        ripple(player);
     }
 
-    /** No fall damage from a Gear 5 jump (the body is rubber; the landing ripples instead). */
+    /**
+     * No fall damage from a jump begun in Gear 5, even if it ends after it. Any other fall in Gear 5 never hurts either: the original's
+     * own GearEvents.fall calls it off from every height, and bounces the body.
+     */
     @SubscribeEvent
     public static void fall(LivingFallEvent event) {
         if (!JUMPS.isEmpty() && event.getEntity() instanceof ServerPlayer player && JUMPS.containsKey(player.m_20148_())) {

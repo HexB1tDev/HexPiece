@@ -240,6 +240,16 @@ public final class NikaGoof {
      * go out; the head pops out of the top now and then.
      */
     public static void limbs(AstralArt.Skin skin, double x, double y, double z, double age, int seed, boolean slim) {
+        limbs(skin, null, x, y, z, age, seed, slim, false, 0);
+    }
+
+    /**
+     * As {@link #limbs(AstralArt.Skin, double, double, double, double, int, boolean)}; {@code coated}: the arms' outer part, fist and
+     * forearm, black with Armament. Into {@code light} instead (a pass of its own, {@code skin} null) go only the {@code rim} (the Ryou's
+     * colour) round those coated fists.
+     */
+    public static void limbs(AstralArt.Skin skin, FireMesh.Sink light, double x, double y, double z, double age, int seed, boolean slim,
+                             boolean coated, int rim) {
         double g = grow(age);
         if (g < 0.3) {
             return;
@@ -260,7 +270,15 @@ public final class NikaGoof {
             double length = 12.0 * PX * LIMB_SCALE * (1.0 + 0.55 * e);
             double tip = RADIUS * (0.5 + 1.25 * e) * g;
             double roll = FireMesh.rand(seed + cycle, k + 11) * Math.PI * 2.0;
-            box(skin, faces, x, y, z, DIR[0], DIR[1], DIR[2], tip - length, tip, width, depth, roll);
+            if (skin != null) {
+                box(skin, faces, x, y, z, DIR[0], DIR[1], DIR[2], tip - length, tip, width, depth, roll);
+            }
+            if (arm && coated) {
+                coat(skin, light, faces, x, y, z, DIR[0], DIR[1], DIR[2], tip - length, tip, width, depth, roll, rim);
+            }
+        }
+        if (skin == null) {
+            return;
         }
         // the head, popping out of the top for five ticks in every fourteen, looking about
         double h = (age + seed % 7) % 14.0;
@@ -285,6 +303,49 @@ public final class NikaGoof {
      */
     static void box(AstralArt.Skin skin, int[][] faces, double x, double y, double z, double ax, double ay, double az, double from, double to,
                     double width, double depth, double roll) {
+        corners(x, y, z, ax, ay, az, from, to, width, depth, roll);
+        faces(skin, faces, 64.0F, 0xFFFFFFFF, 0.0);
+    }
+
+    /** Armament's black over an arm, and how much of the arm it covers from the fist up. */
+    static final int COAT = 0xFF15151A;
+    static final double COATED = 0.6;
+    /** How far the coat stands off the arm (blocks), and its rim (a share of the arm's own width). */
+    static final double COAT_OFF = 0.012;
+    static final double RIM_OFF = 0.15;
+
+    /**
+     * The Armament over the outer part of one arm of {@link #box}'s shape: into {@code skin} the black coat just over it, or, with no skin,
+     * into {@code light} its rim: the far faces of a box a little bigger, so only an edge of {@code rim} shows round the black.
+     */
+    static void coat(AstralArt.Skin skin, FireMesh.Sink light, int[][] faces, double x, double y, double z, double ax, double ay, double az, double from,
+                     double to, double width, double depth, double roll, int rim) {
+        double start = to - (to - from) * COATED;
+        if (skin != null) {
+            corners(x, y, z, ax, ay, az, start, to + COAT_OFF, width + COAT_OFF * 2.0, depth + COAT_OFF * 2.0, roll);
+            faces(skin, faces, 64.0F, COAT, 1.0 - COATED);
+            return;
+        }
+        if (light == null || rim == 0) {
+            return;
+        }
+        double off = width * RIM_OFF;
+        corners(x, y, z, ax, ay, az, start, to + off, width + off * 2.0, depth + off * 2.0, roll);
+        middle();
+        int argb = FireMesh.argb(0.9, rim);
+        for (int[] face : faces) {
+            for (int k = 0; k < 4; k++) {
+                System.arraycopy(CORNERS, face[k] * 3, XYZ, k * 3, 3);
+            }
+            if (normal() && facing() > 0.0) {
+                FireMesh.quad(light, XYZ[0], XYZ[1], XYZ[2], argb, XYZ[3], XYZ[4], XYZ[5], argb, XYZ[6], XYZ[7], XYZ[8], argb, XYZ[9], XYZ[10], XYZ[11],
+                    argb);
+            }
+        }
+    }
+
+    static void corners(double x, double y, double z, double ax, double ay, double az, double from, double to, double width, double depth,
+                        double roll) {
         FireMesh.basis(ax, ay, az, B);
         double c = Math.cos(roll);
         double s = Math.sin(roll);
@@ -303,7 +364,6 @@ public final class NikaGoof {
             CORNERS[k * 3 + 1] = y + ay * along + sy * side + fy * front;
             CORNERS[k * 3 + 2] = z + az * along + sz * side + fz * front;
         }
-        faces(skin, faces, 64.0F);
     }
 
     /** The head: a cube {@code size} across, its crown up, its face turned to ({@code fx}, 0, {@code fz}), its middle at x y z. */
@@ -319,53 +379,87 @@ public final class NikaGoof {
             CORNERS[k * 3 + 1] = y - down;
             CORNERS[k * 3 + 2] = z + sz * side + fz * front;
         }
-        faces(skin, HEAD, 64.0F);
+        faces(skin, HEAD, 64.0F, 0xFFFFFFFF, 0.0);
     }
 
-    /** The faces of the box in {@link #CORNERS} turned to the eye (the origin), with their skin rectangles and outward normals. */
-    static void faces(AstralArt.Skin skin, int[][] faces, float texture) {
-        double mx = 0;
-        double my = 0;
-        double mz = 0;
+    /** The middle of {@link #CORNERS}, and the last face's outward normal and middle. */
+    private static final double[] MID = new double[3];
+    private static final double[] NORMAL = new double[3];
+    private static final double[] FACE = new double[3];
+
+    static void middle() {
+        MID[0] = 0;
+        MID[1] = 0;
+        MID[2] = 0;
         for (int k = 0; k < 8; k++) {
-            mx += CORNERS[k * 3] / 8;
-            my += CORNERS[k * 3 + 1] / 8;
-            mz += CORNERS[k * 3 + 2] / 8;
+            MID[0] += CORNERS[k * 3] / 8;
+            MID[1] += CORNERS[k * 3 + 1] / 8;
+            MID[2] += CORNERS[k * 3 + 2] / 8;
         }
-        int argb = 0xFFFFFFFF;
+    }
+
+    /** The outward normal of the face in {@link #XYZ}; false when it has no size. */
+    static boolean normal() {
+        double ax = XYZ[3] - XYZ[0];
+        double ay = XYZ[4] - XYZ[1];
+        double az = XYZ[5] - XYZ[2];
+        double bx = XYZ[9] - XYZ[0];
+        double by = XYZ[10] - XYZ[1];
+        double bz = XYZ[11] - XYZ[2];
+        double nx = ay * bz - az * by;
+        double ny = az * bx - ax * bz;
+        double nz = ax * by - ay * bx;
+        double nl = Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (nl < 1.0E-12) {
+            return false;
+        }
+        for (int k = 0; k < 3; k++) {
+            FACE[k] = (XYZ[k] + XYZ[6 + k]) * 0.5;
+        }
+        double out = nx * (FACE[0] - MID[0]) + ny * (FACE[1] - MID[1]) + nz * (FACE[2] - MID[2]) < 0 ? -1.0 / nl : 1.0 / nl;
+        NORMAL[0] = nx * out;
+        NORMAL[1] = ny * out;
+        NORMAL[2] = nz * out;
+        return true;
+    }
+
+    /** Over 0: that face is turned away from the eye (the origin). */
+    static double facing() {
+        return NORMAL[0] * FACE[0] + NORMAL[1] * FACE[1] + NORMAL[2] * FACE[2];
+    }
+
+    /**
+     * The faces of the box in {@link #CORNERS} turned to the eye (the origin), with their skin rectangles and outward normals, in
+     * {@code argb}; {@code cut}: the box is only the part of its limb from there on (0 the whole of it), so its sides show only that part of
+     * their rectangles.
+     */
+    static void faces(AstralArt.Skin skin, int[][] faces, float texture, int argb, double cut) {
+        middle();
         for (int[] face : faces) {
             for (int k = 0; k < 4; k++) {
                 System.arraycopy(CORNERS, face[k] * 3, XYZ, k * 3, 3);
             }
-            double ax = XYZ[3] - XYZ[0];
-            double ay = XYZ[4] - XYZ[1];
-            double az = XYZ[5] - XYZ[2];
-            double bx = XYZ[9] - XYZ[0];
-            double by = XYZ[10] - XYZ[1];
-            double bz = XYZ[11] - XYZ[2];
-            double nx = ay * bz - az * by;
-            double ny = az * bx - ax * bz;
-            double nz = ax * by - ay * bx;
-            double nl = Math.sqrt(nx * nx + ny * ny + nz * nz);
-            if (nl < 1.0E-12) {
-                continue;
-            }
-            double cx = (XYZ[0] + XYZ[6]) * 0.5;
-            double cy = (XYZ[1] + XYZ[7]) * 0.5;
-            double cz = (XYZ[2] + XYZ[8]) * 0.5;
-            double out = nx * (cx - mx) + ny * (cy - my) + nz * (cz - mz) < 0 ? -1.0 / nl : 1.0 / nl;
-            if ((nx * cx + ny * cy + nz * cz) * out > 0.0) {
+            if (!normal() || facing() > 0.0) {
                 continue; // turned away from the eye
             }
+            float v0 = face[5];
+            float v1 = face[7];
+            if ((face[0] & 2) != (face[3] & 2)) { // a side: its rectangle runs along the limb
+                if ((face[0] & 2) == 0) {
+                    v0 += (v1 - v0) * (float) cut;
+                } else {
+                    v1 += (v0 - v1) * (float) cut;
+                }
+            }
             UV[0] = face[4] / texture;
-            UV[1] = face[5] / texture;
+            UV[1] = v0 / texture;
             UV[2] = face[6] / texture;
-            UV[3] = face[5] / texture;
+            UV[3] = v0 / texture;
             UV[4] = face[6] / texture;
-            UV[5] = face[7] / texture;
+            UV[5] = v1 / texture;
             UV[6] = face[4] / texture;
-            UV[7] = face[7] / texture;
-            skin.quad(XYZ, UV, argb, nx * out, ny * out, nz * out);
+            UV[7] = v1 / texture;
+            skin.quad(XYZ, UV, argb, NORMAL[0], NORMAL[1], NORMAL[2]);
         }
     }
 
@@ -460,10 +554,10 @@ public final class NikaGoof {
     /**
      * One's own first person inside the ball ({@code age} ticks after it formed): churning puffs framing the view (left, right, below,
      * the corners), turning round the look, and the user's own fists jabbing in from the lower corners in turn. The view's frame:
-     * forward ({@code f}), up ({@code u}) and right ({@code r}), unit, eye-relative.
+     * forward ({@code f}), up ({@code u}) and right ({@code r}), unit, eye-relative. {@code coated} and {@code rim} as {@link #limbs}' own.
      */
     public static void firstPerson(FireMesh.Sink sink, AstralArt.Skin skin, double age, int seed, boolean slim, double fx, double fy, double fz,
-                                   double ux, double uy, double uz, double rx, double ry, double rz) {
+                                   double ux, double uy, double uz, double rx, double ry, double rz, boolean coated, int rim) {
         double g = grow(age);
         if (sink != null) {
             FireMesh.palette(CLOUD);
@@ -484,7 +578,7 @@ public final class NikaGoof {
                 FireMesh.palette(FireMesh.BAND);
             }
         }
-        if (skin != null) {
+        if (skin != null || coated && rim != 0) {
             for (int k = 0; k < 2; k++) {
                 double phase = age / (PUNCH * 0.5) + k * 0.5;
                 double e = reach(phase - Math.floor(phase));
@@ -506,7 +600,14 @@ public final class NikaGoof {
                 double length = 12.0 * PX;
                 double out = 0.25 + 0.6 * e;
                 int[][] faces = k == 0 ? (slim ? SLIM_RIGHT : ARM_RIGHT) : (slim ? SLIM_LEFT : ARM_LEFT);
-                box(skin, faces, bx, by, bz, ax, ay, az, out - length, out, (slim ? 3.0 : 4.0) * PX, 4.0 * PX, side > 0 ? 0.0 : Math.PI);
+                double wide = (slim ? 3.0 : 4.0) * PX;
+                double roll = side > 0 ? 0.0 : Math.PI;
+                if (skin != null) {
+                    box(skin, faces, bx, by, bz, ax, ay, az, out - length, out, wide, 4.0 * PX, roll);
+                }
+                if (coated) {
+                    coat(skin, sink, faces, bx, by, bz, ax, ay, az, out - length, out, wide, 4.0 * PX, roll, rim);
+                }
             }
         }
     }

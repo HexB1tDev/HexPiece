@@ -11,8 +11,11 @@
 package com.hexhaki.piece.mixin.client;
 
 import com.hexhaki.piece.client.gear.RubberBody;
+import com.hexhaki.piece.client.gear.StarBend;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
@@ -25,7 +28,9 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public abstract class RubberBodyMixin {
     @ModifyVariable(method = "m_7392_(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;"
         + "Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("HEAD"), argsOnly = true, remap = false)
-    private MultiBufferSource hexpiece$rubber(MultiBufferSource buffers) {
+    private MultiBufferSource hexpiece$rubber(MultiBufferSource buffers, LivingEntity body, float yaw, float partial, PoseStack pose,
+                                              MultiBufferSource given, int light) {
+        StarBend.open(body, pose, partial);
         return RubberBody.wrap(buffers);
     }
 }
