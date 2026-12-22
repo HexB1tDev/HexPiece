@@ -12,6 +12,7 @@ package com.hexhaki.piece.mixin.client;
 
 import com.hexhaki.piece.client.bajrang.BajrangFx;
 import com.hexhaki.piece.client.gear.BoltFx;
+import com.hexhaki.piece.client.phoenix.PhoenixFx;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.world.entity.Entity;
@@ -23,14 +24,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * A body the size of a player's is no longer drawn past some 64 to 100 blocks (EntityRenderDispatcher.shouldRender m_114397_ asks it how
  * far it is seen). The Bajrang Gun's user hangs 120 blocks up, filmed from as far off: drawn all the same while the move lasts.
- * So is the body swung round the storm's lightning, drawn up to twenty blocks from its own place.
+ * So is the body swung round the storm's lightning, drawn up to twenty blocks from its own place,
+ * and the full phoenix, ten blocks from wing to wing round a player's own small box.
  */
 @Mixin(value = EntityRenderDispatcher.class, remap = false)
 public abstract class FarBodyMixin {
     @Inject(method = "m_114397_(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/culling/Frustum;DDD)Z", at = @At("HEAD"),
         cancellable = true, remap = false)
     private void hexpiece$farBody(Entity entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> cir) {
-        if (BajrangFx.inOne(entity) || BoltFx.inOne(entity)) {
+        if (BajrangFx.inOne(entity) || BoltFx.inOne(entity) || PhoenixFx.wide(entity)) {
             cir.setReturnValue(true);
         }
     }

@@ -242,7 +242,11 @@ public final class AbilityHud {
                 {GearAbility.PISTOL, name(HakiKeys.STAR_GUN) + " hold", "Swing", com.hexhaki.piece.gomu.GomuClock.ROPE}};
         }
         if (com.hexhaki.piece.client.gear.NikaKeys.giant()) {
-            return new Object[][] {{GearAbility.GIANT, name(Minecraft.m_91087_().f_91066_.f_92095_), "Grab", -1}}; // a giant has nothing else
+            // a giant strikes and grabs with its hands alone; the same key it grew by shrinks it again
+            return new Object[][] {
+                {GearAbility.GIANT, name(HakiKeys.SLOT_8), GearAbility.GIANT.display + " (end)", -1},
+                {GearAbility.GIANT, name(Minecraft.m_91087_().f_91066_.f_92095_), "Grab", -1},
+                {GearAbility.GEAR_FIVE, name(HakiKeys.SLOT_6), "Gear 5 (end)", -1}};
         }
         return new Object[][] {
             {GearAbility.GEAR_FIVE, name(HakiKeys.SLOT_6), "Gear 5 (end)", -1},

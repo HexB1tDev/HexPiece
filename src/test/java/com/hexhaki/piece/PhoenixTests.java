@@ -70,7 +70,17 @@ public final class PhoenixTests {
             "the regeneration: due at 20 s, not a tick sooner, never at full health, once until the next wound");
         Check.that(PhoenixRules.CREW_SHARE > 0.0F && PhoenixRules.CREW_SHARE <= 0.1F, "a crewmate mends a small portion of its health");
         Check.that(PhoenixRules.FLAMES_REACH == 15.0, "Blue Flames: about 15 blocks");
-        Check.that(PhoenixRules.RUSH_DASH == 5.0, "Flame Rush: a dash of about 5 blocks");
+        Check.that(PhoenixRules.RUSH_DASH == 14.0, "Flame Rush: a dash of about 14 blocks");
+        double run = 0.0;
+        double last = Double.MAX_VALUE;
+        for (int t = 0; t < PhoenixRules.RUSH_TICKS; t++) {
+            double step = PhoenixRules.rushStep(t);
+            Check.that(step > 0.0 && step <= last + 1.0E-9, "Flame Rush: fastest as it starts, never a stop on the way (" + t + ")");
+            last = step;
+            run += step;
+        }
+        Check.that(Math.abs(run - PhoenixRules.RUSH_DASH) < 1.0E-6 && PhoenixRules.rushStep(PhoenixRules.RUSH_TICKS) == 0.0,
+            "Flame Rush: its steps add up to the whole dash (" + run + ")");
         Check.that(PhoenixRules.BULLET_SPEED <= 0.6 && PhoenixRules.BULLET_CONE >= 20.0 && PhoenixRules.BULLET_FIRE > 0,
             "Phoenix Bullets: slow, scattered through a cone, burning on hit");
         Check.that(PhoenixRules.FLAMES_END < com.hexhaki.piece.soru.ConquestRules.radius(0.0) && PhoenixRules.FLAMES_REACH
@@ -261,6 +271,32 @@ public final class PhoenixTests {
         return rig;
     }
 
+    /** Majestic Kick: the body still but for its dash, which ends with the foot (or the talon) on the foe, whatever way it comes from. */
+    static void kick(PhoenixRig rig) {
+        double[] toe = rig.talonAt(PhoenixRules.FULL_SCALE);
+        Check.that(toe[0] > 1.0 && toe[0] < 6.0, "the talon reaches out ahead of the bird (" + toe[0] + ")");
+        for (boolean full : new boolean[] {false, true}) {
+            int moving = 0;
+            for (int t = 0; t < PhoenixRules.kickEnd(full); t++) {
+                boolean held = PhoenixRules.kickHeld(full, t);
+                Check.that(held == (t < PhoenixRules.kickIgnite(full) || t >= PhoenixRules.kickHit(full)), "still before and after the dash (" + t + ")");
+                moving += held ? 0 : 1;
+            }
+            Check.that(moving == PhoenixRules.KICK_DASH && !PhoenixRules.kickHeld(full, PhoenixRules.kickEnd(full)), "the dash alone moves it, and the end lets go");
+            for (double a = 0.0; a < 6.3; a += 0.7) {
+                double wx = Math.cos(a);
+                double wz = Math.sin(a);
+                double[] aim = {10.0, 70.0, -4.0};
+                double[] stop = PhoenixRules.kickStop(full, aim, wx, wz, 0.3, toe);
+                double before = (aim[0] - stop[0]) * wx + (aim[2] - stop[2]) * wz;
+                double aside = (aim[0] - stop[0]) * wz - (aim[2] - stop[2]) * wx;
+                double reach = full ? toe[0] : 0.9;
+                Check.that(Math.abs(aside) < 1.0E-6 && before > reach && before - 0.3 - reach < 1.0, "it stops square before the foe, the foot on it ("
+                    + before + ")");
+            }
+        }
+    }
+
     /** HexB1tDev's model as the game reads it: every cube and bone, every clip, the points the moves strike from in their own bones. */
     static void model() throws Exception {
         PhoenixRig rig = rig();
@@ -282,8 +318,14 @@ public final class PhoenixTests {
         for (double t = 0; t < 1.8; t += 0.3) {
             air.seconds = t;
             double chest = rig.point(rig.matrices(rig.pose(air)), "torso", PhoenixRig.CHEST)[1] * PhoenixRules.FULL_SCALE;
-            Check.that(chest > 0.4 && chest < 1.6, "hovering, its body at the player's middle, the clip's lift taken out (" + chest + ")");
+            Check.that(chest > 0.8 && chest < 2.6, "hovering, its body at the player's own height, the clip's lift taken out (" + chest + ")");
         }
+        // Morning Sun is wholly ahead of the beak, whatever its size: its flames never reach back to the head
+        for (double c = 0.0; c <= 1.0; c += 0.1) {
+            double ball = PhoenixRules.sunBall(c);
+            Check.that(PhoenixRules.sunAhead(ball) > ball * PhoenixRules.SUN_REACH, "Morning Sun hangs ahead of the beak at " + c);
+        }
+        kick(rig);
         // the points lie on their bones: the talon ahead of and under the foot, the beak far ahead of the chest, the mouth before it
         double[][] rest = rig.matrices(new java.util.HashMap<>());
         double[] talon = rig.point(rest, "R_toe_1", PhoenixRig.TALON_R);
@@ -295,9 +337,9 @@ public final class PhoenixTests {
         Check.that(beak[2] < chest[2] - 2.0 && mouth[2] < beak[2], "the beak far ahead of the chest, the mouth's ball before it");
         Check.that(within(geo, "R_toe_1", PhoenixRig.TALON_R, 1.5) && within(geo, "head", PhoenixRig.BEAK_TIP, 1.5)
             && within(geo, "R_foot", PhoenixRig.FOOT_R, 2.5) && within(geo, "R_shank", PhoenixRig.SHIN_R, 2.5), "each point inside (or on) its bone's cubes");
-        // its size: a wingspan of about six blocks beside the player
+        // its size: a wingspan of about ten blocks beside the player
         double span = rig.point(rest, "R_hand_fire", PhoenixRig.WING_TIP_R)[0] - rig.point(rest, "L_hand_fire", PhoenixRig.WING_TIP_L)[0];
-        Check.that(span * PhoenixRules.FULL_SCALE > 4.5 && span * PhoenixRules.FULL_SCALE < 8.0, "the full phoenix's span (" + span
+        Check.that(span * PhoenixRules.FULL_SCALE > 8.5 && span * PhoenixRules.FULL_SCALE < 12.0, "the full phoenix's span (" + span
             * PhoenixRules.FULL_SCALE + " blocks)");
         // the server's moments: the talon kick reaches forward at its blow, the beak lifts as it opens
         double[] k0 = rig.point(PhoenixRig.TALON, 0.0, "R_toe_1", PhoenixRig.TALON_R);

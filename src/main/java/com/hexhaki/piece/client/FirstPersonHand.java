@@ -100,6 +100,24 @@ public final class FirstPersonHand {
         }
     }
 
+    /**
+     * The hand the game draws in first person hangs in the game's own pose, straight at the elbow, whatever clip plays on the body: the
+     * model is told so right before it is posed for the hand (PlayerAnimator would lay the clip's arm over it).
+     */
+    public static void straight(net.minecraft.client.player.AbstractClientPlayer player) {
+        if (Minecraft.m_91087_().m_91290_().m_114382_(player) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer renderer
+            && renderer.m_7200_() instanceof dev.kosmx.playerAnim.impl.IPlayerModel model) {
+            model.playerAnimator_prepForFirstPersonRender();
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void arm(net.minecraftforge.client.event.RenderArmEvent event) {
+        if (!event.isCanceled()) {
+            straight(event.getPlayer());
+        }
+    }
+
     /** The move put on the stack: shifted, then turned about the hand (yaw, pitch, roll). */
     static void push(PoseStack pose, double[] m) {
         double[] p = HandMoves.PIVOT;

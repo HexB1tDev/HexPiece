@@ -105,7 +105,7 @@ public final class PhoenixRules {
     }
 
     /** The full phoenix's size (the model's own blocks times this) and the half form's wings' and tails'. */
-    public static final double FULL_SCALE = 0.55;
+    public static final double FULL_SCALE = 1.0;
     public static final double SEMI_SCALE = 0.45;
 
     static double clamp(double x) {
@@ -346,8 +346,27 @@ public final class PhoenixRules {
     public static final int KICK_IGNITE_FULL = 16;
     public static final int KICK_HIT_FULL = KICK_IGNITE_FULL + KICK_DASH;
     public static final int KICK_END_FULL = KICK_HIT_FULL + 18;
-    /** The kick lands this far short of the target's middle (blocks). */
+    /** The half form's kick lands this far short of the target's middle, its feet this far under it (blocks). */
     public static final double KICK_SHORT = 1.4;
+    public static final double KICK_UNDER = 1.0;
+    /** The full phoenix's talon stops this far short of the target's middle (blocks). */
+    public static final double KICK_TALON = 0.35;
+
+    /**
+     * Where the kicker's feet are as the kick lands: {@code aim} the target's middle, ({@code wx}, {@code wz}) the flat way to it (unit),
+     * {@code half} the target's half width. The half form a leg's length off it; the full phoenix where its talon, {@code toe} off its
+     * feet at the blow (blocks: forward, up; its own size counted), meets the target's near side.
+     */
+    public static double[] kickStop(boolean full, double[] aim, double wx, double wz, double half, double[] toe) {
+        double back = full ? toe[0] + KICK_TALON + half : KICK_SHORT + half;
+        double under = full ? toe[1] : KICK_UNDER;
+        return new double[] {aim[0] - wx * back, aim[1] - under, aim[2] - wz * back};
+    }
+
+    /** Whether the kicker is held where it is {@code t} ticks after the lock: every moment of the move but the dash. */
+    public static boolean kickHeld(boolean full, double t) {
+        return t >= 0.0 && t < kickEnd(full) && (t < kickIgnite(full) || t >= kickHit(full));
+    }
     public static final float KICK_DAMAGE = 15.0F;
     public static final float KICK_DAMAGE_FULL = 22.0F;
     /** The throw, as Thunder Bagua throws its foe (times the Conqueror's clash's speed), and how long the one thrown stays down. */
@@ -377,13 +396,27 @@ public final class PhoenixRules {
 
     // ------------------------------------------------------------------------------------------------------ the full phoenix: M1, X, C
 
-    /** Flame Rush: a dash of about five blocks along the look, burning whoever it meets; again after {@link #RUSH_GAP}. */
-    public static final double RUSH_DASH = 5.0;
-    public static final int RUSH_TICKS = 5;
-    public static final double RUSH_WIDTH = 1.5;
+    /** Flame Rush: a dash of about fourteen blocks along the look, burning whoever it meets; again after {@link #RUSH_GAP}. */
+    public static final double RUSH_DASH = 14.0;
+    public static final int RUSH_TICKS = 9;
+    /** How near its line a body is struck (blocks): the phoenix's own breast and the wings' roots. */
+    public static final double RUSH_WIDTH = 2.2;
+    /** What is left of its speed as it ends (a share of its last tick's): it glides on out of the dash. */
+    public static final double RUSH_CARRY = 0.6;
     public static final float RUSH_DAMAGE = 3.0F;
     public static final int RUSH_FIRE = 2;
-    public static final int RUSH_GAP = 14;
+    public static final int RUSH_GAP = 16;
+
+    /** How far along the dash the phoenix is {@code t} ticks into it (0 to 1): flung out, easing toward its end. */
+    public static double rushAt(double t) {
+        double u = clamp(t / RUSH_TICKS);
+        return 1.0 - (1.0 - u) * Math.sqrt(1.0 - u);
+    }
+
+    /** The dash's step (blocks) in the tick after {@code t}. */
+    public static double rushStep(double t) {
+        return RUSH_DASH * (rushAt(t + 1.0) - rushAt(t));
+    }
 
     /** The tornado: wings beaten while X is held ({@link #TWISTER_CHARGE} to charge, it takes a while), then it rises round the bird. */
     public static final int TWISTER_CHARGE = 30;
@@ -445,10 +478,22 @@ public final class PhoenixRules {
         return clamp((held - SUN_LEAST * 0.5) / (SUN_FULL - SUN_LEAST * 0.5));
     }
 
-    /** The ball's radius at the beak at {@code charge} (blocks of the world). */
+    /** The ball's radius before the beak at {@code charge} (blocks of the world). */
     public static double sunBall(double charge) {
         return 0.35 + 1.45 * charge;
     }
+
+    /**
+     * How far ahead of the beak's tip, along the look, the ball's middle hangs for a ball of {@code radius}: its fire's own reach and a
+     * gap past the beak, so it grows forward out of the open beak and never back over the head.
+     */
+    public static double sunAhead(double radius) {
+        return radius * SUN_REACH + SUN_GAP;
+    }
+
+    /** How far the ball's fire licks out of it (times its radius), and the clear air between it and the beak (blocks). */
+    public static final double SUN_REACH = 1.35;
+    public static final double SUN_GAP = 1.0;
 
     /** The explosion's radius at {@code charge}. */
     public static double sunBlast(double charge) {

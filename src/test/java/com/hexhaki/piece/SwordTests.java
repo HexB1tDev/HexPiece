@@ -38,6 +38,7 @@ public final class SwordTests {
     static final Path ANIMATIONS = Path.of("src/main/resources/assets/hexhaki/player_animation");
 
     public static void main(String[] args) throws Exception {
+        names();
         categories();
         katanas();
         moves();
@@ -372,6 +373,29 @@ public final class SwordTests {
             "WiFi Haki's clip holds while the key is (tools/wifi_anims.py)");
         Check.that(!json.contains("\"head\"") && !json.contains("\"rightLeg\"") && !json.contains("\"leftLeg\""),
             "WiFi Haki's clip keys neither the head nor the legs");
+    }
+
+    /** Every blade, gun, armour piece and creature registered has a name of its own in the language file, its blade's the one it is known by. */
+    static void names() throws Exception {
+        String lang = Files.readString(Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
+        for (Katana katana : Katana.values()) {
+            String key = katana == Katana.NAPOLEON ? "napoleon" : "katana_" + katana.key();
+            Check.that(lang.contains("\"item.hexhaki." + key + "\": \"" + katana.display()), katana + " is named " + katana.display());
+        }
+        for (com.hexhaki.piece.gun.Gun gun : com.hexhaki.piece.gun.Gun.values()) {
+            Check.that(lang.contains("\"item.hexhaki.gun_" + gun.key() + "\": \""), gun + " has a name");
+        }
+        for (com.hexhaki.piece.armor.GrandFleet.Piece piece : com.hexhaki.piece.armor.GrandFleet.pieces()) {
+            Check.that(lang.contains("\"item.hexhaki." + piece.itemId() + "\": \""), piece.itemId() + " has a name");
+        }
+        java.util.regex.Matcher made = java.util.regex.Pattern.compile("ENTITIES\\.register\\(\\s*\"([a-z0-9_]+)\"").matcher(
+            Files.readString(Path.of("src/main/java/com/hexhaki/piece/PieceEntities.java")));
+        int creatures = 0;
+        while (made.find()) {
+            creatures++;
+            Check.that(lang.contains("\"entity.hexhaki." + made.group(1) + "\": \""), made.group(1) + " has a name");
+        }
+        Check.that(creatures > 15, "the registered creatures are read (" + creatures + ")");
     }
 
     /**

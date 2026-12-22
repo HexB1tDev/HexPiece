@@ -51,8 +51,8 @@ import org.joml.Matrix4f;
  * 3.4.4: Goof Ball and Dawn Whip on every client (server/NikaWhip's S2CUoFx kinds 165 to 172; client/dragon/UoFx routes them here):
  * <ul>
  *   <li>Goof Ball: from {@link NikaGoof#SPIN} ticks after it starts the body is not drawn (RenderPlayerEvent.Pre cancelled, as the Horo
- *       spirit's) and the ball is (gear/NikaGoof: the cloud, then the limbs in the user's Gear 5 skin, the original's
- *       GearJacketSkin.resolve, the white skin the body wears); its spin loops through LoopSound while it lasts; the bursts where its
+ *       spirit's) and the ball is (gear/NikaGoof: the cloud, then the limbs in the user's Gear 5 skin, {@link
+ *       #gearSkin}, the white skin the body wears); its spin loops through LoopSound while it lasts; the bursts where its
  *       punches land; the pop; the dizzy stars over the head after it (and one's own view swaying a little). One's own first person:
  *       no hands, the cloud round the view and one's own Gear 5 fists jabbing in;</li>
  *   <li>Dawn Whip: the wind-up's tension lines, the smear of the leg sweeping round, the crack on each body struck, the overspin's
@@ -395,15 +395,13 @@ public final class NikaWhipClient {
         SINK.buffer = null;
     }
 
-    /** The player's Gear 5 skin as the original draws the body in it (its white skin; Armament's black through HakiSkin). */
+    /**
+     * The skin the body wears now, Gear 5's white and Armament's black already on it: the game's own answer passes through the original's
+     * GearJacketSkin and through HakiSkin (hexhaki.mixins GearJacketSkinMixin). It is never put through them a second time: either would
+     * take its own copy for a new skin and let go of the very texture it had just answered with.
+     */
     public static net.minecraft.resources.ResourceLocation gearSkin(AbstractClientPlayer player) {
-        net.minecraft.resources.ResourceLocation skin = player.m_108560_();
-        try {
-            net.minecraft.resources.ResourceLocation gear = com.hexhaki.client.devilfruit.render.GearJacketSkin.resolve(player, skin);
-            return gear != null ? gear : skin;
-        } catch (RuntimeException failure) {
-            return skin;
-        }
+        return player.m_108560_();
     }
 
     /** An angle's difference brought into -180 to 180 degrees. */

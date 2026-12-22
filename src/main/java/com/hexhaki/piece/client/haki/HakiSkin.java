@@ -112,6 +112,9 @@ public final class HakiSkin {
     private static long swept;
     static final long SWEEP_NANOS = 10_000_000_000L;
 
+    /** Where the blackened copies are registered. */
+    static final String COPIES = "dynamic/haki_hands/";
+
     private HakiSkin() {
     }
 
@@ -135,6 +138,9 @@ public final class HakiSkin {
                 sweep(minecraft.f_91073_);
             }
             UUID id = player.m_20148_();
+            if ("hexhaki".equals(skin.m_135827_()) && skin.m_135815_().startsWith(COPIES)) {
+                return skin; // a copy made here already: asked twice, it is answered as it is, never let go of
+            }
             boolean gear = "hexhaki".equals(skin.m_135827_()) && skin.m_135815_().startsWith("dynamic/");
             if (gear) {
                 GEAR.add(id);
@@ -292,7 +298,7 @@ public final class HakiSkin {
         NativeImage copy = new NativeImage(width, height, false);
         copy.m_85054_(base);
         DynamicTexture texture = new DynamicTexture(copy);
-        ResourceLocation location = new ResourceLocation("hexhaki", "dynamic/haki_hands/" + id);
+        ResourceLocation location = new ResourceLocation("hexhaki", COPIES + id);
         textures.m_118495_(location, texture);
         return new Entry(skin, slim, location, texture, base, pixels, amounts, reveals, source);
     }

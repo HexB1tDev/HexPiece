@@ -240,6 +240,27 @@ public final class GearFiveTests {
         return Files.readString(SRC.resolve(name));
     }
 
+    /** The first person of Gear 5 keeps its hands: standing and running are clips of the body alone, and no skin is made over twice. */
+    static void firstPerson() throws Exception {
+        for (String clip : com.hexhaki.piece.gear.GearClips.BODY_ONLY) {
+            try (InputStream in = GearFiveTests.class.getClassLoader().getResourceAsStream("assets/hexhaki/player_animation/" + clip + ".json")) {
+                Check.that(in != null, clip + " is a clip of the mod's");
+            }
+        }
+        for (String own : new String[] {"gear5_stance", "gear5_run"}) {
+            Check.that(com.hexhaki.piece.gear.GearClips.BODY_ONLY.contains(own), own + " never puts the player's hands away");
+        }
+        Check.that(source("client/PieceHooks.java").contains("GearClips.BODY_ONLY.contains(clip)"), "the clips of the body alone leave the first person to the game");
+        String hand = source("client/FirstPersonHand.java");
+        Check.that(hand.contains("playerAnimator_prepForFirstPersonRender()") && source("client/haki/RyouHands.java").contains("FirstPersonHand.straight(player);"),
+            "the hand in first person hangs straight, with Haki and without");
+        Check.that(!source("client/gear/NikaWhipClient.java").contains("GearJacketSkin.resolve(") && source("client/haki/HakiSkin.java").contains("COPIES"),
+            "the whip's arms wear the player's skin as it is drawn, never one made over twice");
+        String hud = source("client/AbilityHud.java");
+        String giant = hud.substring(hud.indexOf("NikaKeys.giant()"), hud.indexOf("Dawn Whip", hud.indexOf("NikaKeys.giant()")));
+        Check.that(giant.contains("GearAbility.GIANT.display + \" (end)\"") && giant.contains("Gear 5 (end)"), "the giant's panel names the key it shrinks back with");
+    }
+
     static void wiring() throws Exception {
         Check.that(GomuClock.STAR_OFF <= GomuClock.LAST && GomuClock.STAR_WIND > GomuClock.FX + 10, "Star Gun's messages reach the client");
         String patch = Files.readString(Path.of("patch/PiecePatch.java"));
@@ -267,6 +288,7 @@ public final class GearFiveTests {
         Check.that(world.contains("public static boolean play(S2CGearFx message)") && patch.contains("\"play\", \"(Lcom/hexhaki/network/msg/S2CGearFx;)Z\""),
             "Rubber World without its white ring");
         String jump = source("server/NikaJump.java");
+        firstPerson();
         Check.that(jump.contains("!RubberJump.ripples(peak, y)") && !jump.contains("HOP") && !source("client/gear/NikaJumpClient.java").contains("false, size(player)"),
             "no jump ripples the ground by itself");
     }

@@ -381,6 +381,15 @@ public final class PhoenixRig {
         return new double[] {m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7], m[8] * x + m[9] * y + m[10] * z + m[11]};
     }
 
+    /** The moment of the talon kick's clip its claws reach out farthest: the blow (seconds). */
+    public static final double TALON_BLOW = 0.84;
+
+    /** Where the kicking talon is off the bird's feet at the blow, for a bird drawn at {@code scale}: {forward, up} (blocks). */
+    public double[] talonAt(double scale) {
+        double[] p = point(TALON, TALON_BLOW, "R_toe_1", TALON_R);
+        return new double[] {-p[2] * scale, p[1] * scale};
+    }
+
     /** As above for one moment of one clip (in the air). */
     public double[] point(String clip, double time, String bone, double[] px) {
         return point(matrices(at(clip, time)), bone, px);

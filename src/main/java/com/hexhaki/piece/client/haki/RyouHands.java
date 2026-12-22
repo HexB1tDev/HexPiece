@@ -105,6 +105,7 @@ public final class RyouHands {
         boolean right = right(player, arm); // 2.7.0: the arm's own side (the flag is "first person", always 1 here)
         if (Minecraft.m_91087_().m_91290_().m_114382_(player) instanceof PlayerRenderer renderer) {
             DRAWING_ARM++;
+            com.hexhaki.piece.client.FirstPersonHand.straight(player);
             try {
                 if (right) {
                     renderer.m_117770_(pose, buffers, light, player);

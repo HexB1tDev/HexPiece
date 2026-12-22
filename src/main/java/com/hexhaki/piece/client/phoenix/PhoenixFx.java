@@ -66,7 +66,7 @@ import org.joml.Vector3f;
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class PhoenixFx {
     /** One's own camera behind the full phoenix's eyes (blocks), on the look's own line so the crosshair stays true. */
-    static final double BACK = 9.0;
+    static final double BACK = 14.0;
     /** Effects farther than this from the camera are not drawn (blocks). */
     static final double FAR = 96.0;
     /** A move's clip of the full phoenix blended in and out over these (seconds). */
@@ -96,6 +96,9 @@ public final class PhoenixFx {
         float yaw;
         double scale;
         double tilt;
+        /** How far its lean along its flight is levelled out for a move aimed from its beak or its talon (0 to 1; now and a tick ago). */
+        double level;
+        double levelO;
         long rushStart = -1;
         Vec3 rushWay = new Vec3(0, 0, 1);
         long gatherStart = -1;
@@ -115,6 +118,10 @@ public final class PhoenixFx {
         final int target;
         final boolean full;
         final long start;
+        /** Where one's own body was as its dash began (null before it), and the target: its middle and half its width as last seen. */
+        Vec3 from;
+        Vec3 foe;
+        double half = 0.3;
 
         Kick(int user, int target, boolean full, long start) {
             this.user = user;
@@ -188,6 +195,11 @@ public final class PhoenixFx {
     public static boolean inForm(int id) {
         Entry e = ENTRIES.isEmpty() ? null : ENTRIES.get(id);
         return e != null && PhoenixRules.humanHidden(e.phase, clock - e.since);
+    }
+
+    /** Whether {@code body} is the full phoenix: its wings reach far past the player's own box, so it is drawn when that is off screen. */
+    public static boolean wide(Entity body) {
+        return !ENTRIES.isEmpty() && inForm(body.m_19879_());
     }
 
     static Vec3 unit(Vec3 v) {
@@ -347,8 +359,19 @@ public final class PhoenixFx {
             e.airO = e.air;
             boolean aloft = player.m_150110_().f_35935_ || !player.m_20096_();
             e.air += ((aloft ? 1.0 : 0.0) - e.air) * 0.25;
+            e.levelO = e.level;
+            Kick k = KICKS.get(en.getKey());
+            boolean aimed = e.sunStart >= 0 || k != null && k.full && clock - k.start < PhoenixRules.kickEnd(true);
+            e.level += ((aimed ? 1.0 : 0.0) - e.level) * 0.35;
         }
         keepAloft(minecraft);
+        for (Kick k : KICKS.values()) {
+            Entity target = level.m_6815_(k.target);
+            if (target != null) {
+                k.foe = target.m_20182_().m_82520_(0.0, target.m_20206_() * 0.5, 0.0);
+                k.half = target.m_20205_() * 0.5;
+            }
+        }
         KICKS.values().removeIf(k -> clock - k.start > PhoenixRules.kickEnd(k.full) + 20);
         BULLETS.values().removeIf(b -> clock - b.born() > b.life());
         SUNS.values().removeIf(b -> clock - b.born() > b.life() + 2);
@@ -387,6 +410,26 @@ public final class PhoenixFx {
             Vec3 v = self.m_20184_();
             self.m_20256_(new Vec3(v.f_82479_, Math.max(v.f_82480_, 0.16), v.f_82481_));
         }
+    }
+
+    /** The middle of the one {@code k} is thrown at: where it is now, or where it was last seen (null: never). */
+    static Vec3 aim(Kick k) {
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        Entity target = level == null ? null : level.m_6815_(k.target);
+        return target == null ? k.foe : target.m_20182_().m_82520_(0.0, target.m_20206_() * 0.5, 0.0);
+    }
+
+    /** The full phoenix's talon at the blow, {forward, up} off its feet (blocks). */
+    static double[] talon() {
+        PhoenixRig rig = PhoenixRig.get();
+        return rig == null ? new double[] {2.0, 0.6} : rig.talonAt(PhoenixRules.FULL_SCALE);
+    }
+
+    /** Whether Majestic Kick has one's own body now: nothing else is done and nothing moves it until it is over (client/BodyLock asks). */
+    public static boolean holds() {
+        Player self = KICKS.isEmpty() ? null : Minecraft.m_91087_().f_91074_;
+        Kick k = self == null ? null : KICKS.get(self.m_19879_());
+        return k != null && clock - k.start < PhoenixRules.kickEnd(k.full);
     }
 
     // ------------------------------------------------------------------------------------------------------ the full phoenix drawn
@@ -570,7 +613,7 @@ public final class PhoenixFx {
             Vec3 motion = player.m_20318_(partial).m_82546_(player.m_20318_(partial - 1.0F));
             double flat = Math.sqrt(motion.f_82479_ * motion.f_82479_ + motion.f_82481_ * motion.f_82481_);
             double tilt = world ? Math.max(-40.0, Math.min(30.0, Math.toDegrees(Math.atan2(motion.f_82480_, Math.max(0.15, flat))))) * air
-                * smooth((flat + Math.abs(motion.f_82480_)) / 0.3) : 0.0;
+                * smooth((flat + Math.abs(motion.f_82480_)) / 0.3) * (1.0 - (e.levelO + (e.level - e.levelO) * partial)) : 0.0;
             e.matrices = rig.matrices(e.body.pose);
             e.feet = player.m_20318_(partial);
             e.yaw = yaw;
@@ -616,7 +659,7 @@ public final class PhoenixFx {
         switch (PhoenixRules.fireShape(c.phase(), t)) {
             case PhoenixRules.FIRE_BIRD -> {
                 pts = birdShape(p, partial);
-                size = 0.3;
+                size = 0.55 * PhoenixRules.FULL_SCALE;
             }
             case PhoenixRules.FIRE_WINGS -> {
                 pts = PhoenixArt.wingShape(feet.f_82479_, feet.f_82480_, feet.f_82481_, yaw);
@@ -876,7 +919,7 @@ public final class PhoenixFx {
         int ignite = PhoenixRules.kickIgnite(k.full);
         int hit = PhoenixRules.kickHit(k.full);
         int end = PhoenixRules.kickEnd(k.full);
-        double size = k.full ? 2.4 : 1.0;
+        double size = k.full ? 3.6 : 1.0;
         Vec3 body = self.m_20318_(partial);
         Vec3 foe = target.m_20318_(partial).m_82520_(0.0, target.m_20206_() * 0.5, 0.0);
         Vec3 to = foe.m_82546_(body);
@@ -1081,7 +1124,7 @@ public final class PhoenixFx {
             if (level.m_6815_(r.user()) instanceof Player p && !far(p.m_20318_(partial), cam)) {
                 Vec3 feet = p.m_20318_(partial);
                 Entry e = ENTRIES.get(r.user());
-                double height = e != null && PhoenixRules.full(e.phase) ? 1.6 : p.m_20206_();
+                double height = e != null && PhoenixRules.full(e.phase) ? 2.9 * PhoenixRules.FULL_SCALE : p.m_20206_();
                 PhoenixArt.regen(SINK, feet.f_82479_ - cx, feet.f_82480_ - cy, feet.f_82481_ - cz, height, now - r.born(), r.life(), r.user() * 7);
             }
         }
@@ -1106,7 +1149,7 @@ public final class PhoenixFx {
                 e.rushStart = -1;
             } else {
                 Vec3 chest = bird(e, "torso", PhoenixRig.CHEST);
-                Vec3 at = chest != null ? chest : feet.m_82520_(0.0, 0.9, 0.0);
+                Vec3 at = chest != null ? chest : feet.m_82520_(0.0, PhoenixRig.CHEST[1] / 16.0 * PhoenixRules.FULL_SCALE, 0.0);
                 PhoenixArt.rush(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, e.rushWay.f_82479_, e.rushWay.f_82480_, e.rushWay.f_82481_,
                     PhoenixRules.FULL_SCALE * 1.8, age, id * 3);
             }
@@ -1126,10 +1169,12 @@ public final class PhoenixFx {
         }
         if (e.sunStart >= 0 && PhoenixRules.full(e.phase)) {
             double held = now - e.sunStart;
-            Vec3 mouth = bird(e, "head", PhoenixRig.MOUTH);
-            if (mouth != null) {
-                PhoenixArt.sunBall(SINK, mouth.f_82479_ - cx, mouth.f_82480_ - cy, mouth.f_82481_ - cz,
-                    PhoenixRules.sunBall(PhoenixRules.sunCharge(held)) * smooth(held / 4.0), held, id * 9);
+            Vec3 beak = bird(e, "head", PhoenixRig.BEAK_TIP);
+            if (beak != null) {
+                // out before the open beak along the look, farther as it grows: the whole ball ahead of the head
+                double ball = PhoenixRules.sunBall(PhoenixRules.sunCharge(held)) * smooth(held / 4.0);
+                Vec3 mouth = beak.m_82549_(p.m_20252_(partial).m_82490_(PhoenixRules.sunAhead(ball)));
+                PhoenixArt.sunBall(SINK, mouth.f_82479_ - cx, mouth.f_82480_ - cy, mouth.f_82481_ - cz, ball, held, id * 9);
             }
         }
         Kick k = KICKS.get(id);

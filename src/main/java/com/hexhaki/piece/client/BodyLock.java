@@ -62,9 +62,14 @@ public final class BodyLock {
         return stunLeft > 0;
     }
 
-    /** Whether one's own body is locked now (knocked down, in a clash, held by the Nika fruit's awakening, or in a kiss). */
+    /** Whether one's own body is locked now (knocked down, in a clash, or in a scene that has it: {@link #scene}). */
     public static boolean locked() {
-        return stunLeft > 0 || ConquerorClashFx.inClash() || NikaWakeFx.holds() || KissFx.holds() || RageFx.holds();
+        return stunLeft > 0 || ConquerorClashFx.inClash() || scene();
+    }
+
+    /** Whether a scene has one's own body: the Nika fruit's awakening, a kiss, Rage, or the Phoenix's Majestic Kick. */
+    static boolean scene() {
+        return NikaWakeFx.holds() || KissFx.holds() || RageFx.holds() || com.hexhaki.piece.client.phoenix.PhoenixFx.holds();
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -82,7 +87,7 @@ public final class BodyLock {
             return;
         }
         boolean clash = ConquerorClashFx.inClash();
-        boolean held = NikaWakeFx.holds() || KissFx.holds() || RageFx.holds();
+        boolean held = scene();
         if (clash || stunLeft > 0 || held) {
             // M1: a tap of the tug in a clash, nothing knocked down
             while (minecraft.f_91066_.f_92096_.m_90859_()) {

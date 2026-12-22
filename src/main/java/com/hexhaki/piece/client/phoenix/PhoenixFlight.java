@@ -92,6 +92,9 @@ public final class PhoenixFlight {
             return;
         }
         PhoenixFx.Entry e = PhoenixFx.ENTRIES.get(self.m_19879_());
+        if (e != null && !self.m_20159_() && drive(self, e, event.getInput())) {
+            return;
+        }
         if (e == null || !steered(e.phase) || self.m_20159_() || !self.m_150110_().f_35935_) {
             last = null;
             return;
@@ -110,6 +113,70 @@ public final class PhoenixFlight {
         net.minecraft.world.phys.Vec3 look = self.m_20154_();
         double[] v = SemiFlight.step(went, look.f_82479_, look.f_82480_, look.f_82481_, c);
         self.m_20334_(v[0], v[1], v[2]);
+    }
+
+    /**
+     * The moves that carry one's own body, flown here: the client moves its own player, so what a server pushes is lost to the wings'
+     * steering a tick later. Majestic Kick holds the body still where the move was cast, carries it in on the target over the dash (it
+     * always ends where its foot, or the full phoenix's talon, meets the target: PhoenixRules.kickStop) and holds it again to the end,
+     * turned to the target throughout; Flame Rush flings it along its line and lets it glide on. Whether one of them has the body now.
+     */
+    static boolean drive(net.minecraft.client.player.LocalPlayer self, PhoenixFx.Entry e, net.minecraft.client.player.Input in) {
+        PhoenixFx.Kick k = PhoenixFx.KICKS.get(self.m_19879_());
+        double t = k == null ? -1.0 : PhoenixFx.clock - k.start;
+        if (k != null && t < PhoenixRules.kickEnd(k.full)) {
+            free(in);
+            net.minecraft.world.phys.Vec3 at = self.m_20182_();
+            net.minecraft.world.phys.Vec3 aim = PhoenixFx.aim(k);
+            net.minecraft.world.phys.Vec3 v = net.minecraft.world.phys.Vec3.f_82478_;
+            if (aim != null) {
+                net.minecraft.world.phys.Vec3 to = aim.m_82546_(k.from == null ? at : k.from);
+                double flat = Math.sqrt(to.f_82479_ * to.f_82479_ + to.f_82481_ * to.f_82481_);
+                double yaw = Math.toRadians(self.m_146908_());
+                double wx = flat < 1.0E-3 ? -Math.sin(yaw) : to.f_82479_ / flat;
+                double wz = flat < 1.0E-3 ? Math.cos(yaw) : to.f_82481_ / flat;
+                if (t < PhoenixRules.kickHit(k.full)) {
+                    float want = (float) Math.toDegrees(Math.atan2(-wx, wz));
+                    float turn = want - self.m_146908_();
+                    turn -= 360.0F * Math.round(turn / 360.0F);
+                    self.m_146922_(self.m_146908_() + turn * 0.5F);
+                    self.m_146926_(self.m_146909_() * 0.7F);
+                }
+                if (!PhoenixRules.kickHeld(k.full, t)) {
+                    if (k.from == null) {
+                        k.from = at;
+                    }
+                    double[] stop = PhoenixRules.kickStop(k.full, new double[] {aim.f_82479_, aim.f_82480_, aim.f_82481_}, wx, wz,
+                        k.half, PhoenixFx.talon());
+                    double u = PhoenixRules.kickDash(k.full, t + 1.0);
+                    v = new net.minecraft.world.phys.Vec3(k.from.f_82479_ + (stop[0] - k.from.f_82479_) * u - at.f_82479_,
+                        k.from.f_82480_ + (stop[1] - k.from.f_82480_) * u - at.f_82480_,
+                        k.from.f_82481_ + (stop[2] - k.from.f_82481_) * u - at.f_82481_);
+                }
+            }
+            self.m_20256_(v);
+            last = null;
+            return true;
+        }
+        double r = e.rushStart < 0 ? -1.0 : PhoenixFx.clock - e.rushStart;
+        if (r >= 0.0 && r < PhoenixRules.RUSH_TICKS && PhoenixRules.full(e.phase)) {
+            free(in);
+            self.m_20256_(e.rushWay.m_82490_(PhoenixRules.rushStep(r)));
+            // the wings take over at the speed it ends with
+            net.minecraft.world.phys.Vec3 on = e.rushWay.m_82490_(PhoenixRules.rushStep(PhoenixRules.RUSH_TICKS - 1) * PhoenixRules.RUSH_CARRY);
+            net.minecraft.world.phys.Vec3 end = self.m_20182_().m_82549_(self.m_20184_()).m_82546_(on);
+            last = new double[] {end.f_82479_, end.f_82480_, end.f_82481_};
+            return true;
+        }
+        return false;
+    }
+
+    /** The movement keys let go for this tick. */
+    static void free(net.minecraft.client.player.Input in) {
+        in.f_108567_ = 0.0F;
+        in.f_108566_ = 0.0F;
+        in.f_108572_ = false;
+        in.f_108573_ = false;
     }
 
     /** The camera banks a little into the phoenix's turns in flight, the faster the turn the more (never past a few degrees), and levels out. */
@@ -217,7 +284,9 @@ public final class PhoenixFlight {
         double[] l = LEANS.computeIfAbsent(player.m_19879_(), k -> new double[9]);
         l[1] = l[0];
         l[3] = l[2];
-        l[0] += (SemiFlight.lean(dx, dy, dz) - l[0]) * 0.25;
+        PhoenixFx.Kick kick = PhoenixFx.KICKS.get(player.m_19879_());
+        boolean kicking = kick != null && PhoenixFx.clock - kick.start < PhoenixRules.kickEnd(kick.full);
+        l[0] += ((kicking ? 0.0 : SemiFlight.lean(dx, dy, dz)) - l[0]) * (kicking ? 0.5 : 0.25); // the kick has a pose of its own
         double speed = Math.sqrt(dx * dx + dy * dy + dz * dz);
         l[6] = l[5];
         l[5] += 1.0 / SemiFlight.beatTicks(speed);

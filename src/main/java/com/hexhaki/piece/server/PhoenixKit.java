@@ -52,7 +52,7 @@ public final class PhoenixKit extends FruitKit {
             + " into a talon of blue flame, then dashes in and delivers a gigantic talon kick that sends the foe flying through blocks.");
     // ------------------------------------------------------------------------------------------------------ the full phoenix
     public static final FruitMove RUSH = new FruitMove("Phoenix: Flame Rush", "[LMB]", 0, "phoenix_rush",
-        "Full phoenix: it burns brighter and dashes about 5 blocks where it is pointed, burning everything in its way.");
+        "Full phoenix: it burns brighter and dashes about 14 blocks where it is pointed, burning everything in its way.");
     public static final FruitMove TWISTER = new FruitMove("Phoenix: Blue Tornado", "[X] hold", 0, "phoenix_twister",
         "Full phoenix, held: the wings beat until it is charged, then keep beating a great tornado of blue and yellow flame up round the"
             + " phoenix for as long as the key is held, stunning everything it takes and spiralling it up round its walls.");

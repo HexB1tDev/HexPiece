@@ -207,6 +207,8 @@ public final class PhoenixMoves {
         Kick kick;
         long rushFrom = -1;
         Vec3 rushWay = Vec3.f_82478_;
+        /** Where the body was last tick of the dash. */
+        Vec3 rushAt = Vec3.f_82478_;
         final Set<Integer> rushStruck = new HashSet<>();
         long twisterFrom = -1;
         long twisterUp = -1;
@@ -796,11 +798,17 @@ public final class PhoenixMoves {
         }
         long t = now - k.start;
         LivingEntity target = k.target;
-        if (!target.m_6084_() || target.m_9236_() != level || t > PhoenixRules.kickEnd(k.full)) {
+        boolean gone = !target.m_6084_() || target.m_9236_() != level;
+        if (gone || t > PhoenixRules.kickEnd(k.full)) {
             if (k.holding && !k.landed) {
                 Pins.unpin(target);
             }
             s.kick = null;
+            if (gone && !k.landed) {
+                // nobody left to kick: the move and its cutscene end here
+                s.busyUntil = now;
+                ItoMoves.fx(player, KICK, -1, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0);
+            }
             return;
         }
         int hitAt = PhoenixRules.kickHit(k.full);
@@ -811,28 +819,13 @@ public final class PhoenixMoves {
         Vec3 to = aim.m_82546_(k.from);
         Vec3 flat = new Vec3(to.f_82479_, 0.0, to.f_82481_);
         Vec3 way = flat.m_82556_() < 1.0E-6 ? StyleCombat.facing(player) : flat.m_82541_();
-        if (t < PhoenixRules.kickIgnite(k.full)) {
-            // the leg set alight (the full phoenix rearing up on its wings): hanging still in the air
-            player.m_20256_(new Vec3(0.0, k.full && t < 8 ? 0.06 : 0.0, 0.0));
-            player.f_19864_ = true;
-            return;
-        }
-        if (!k.landed && t < hitAt) {
-            // the dash: in on the target, the kicking foot meeting it
-            Vec3 stop = aim.m_82546_(way.m_82490_(PhoenixRules.KICK_SHORT + target.m_20205_() * 0.5))
-                .m_82520_(0.0, -(k.full ? 0.9 : 1.0), 0.0);
-            double u = PhoenixRules.kickDash(k.full, t + 1);
-            Vec3 want = k.from.m_82549_(stop.m_82546_(k.from).m_82490_(u));
-            player.m_20256_(want.m_82546_(player.m_20182_()));
-            player.f_19864_ = true;
-            return;
-        }
-        if (!k.landed) {
+        // the kicker's own client holds it still, carries it in and holds it again (client/phoenix/PhoenixFlight.drive): a push from here
+        // would only fight that; the blow falls on its own tick
+        player.f_19789_ = 0.0F;
+        if (!k.landed && t >= hitAt) {
             k.landed = true;
             Pins.unpin(target);
             land(player, level, k, way);
-            player.m_20256_(way.m_82490_(-0.15).m_82520_(0.0, 0.1, 0.0));
-            player.f_19864_ = true;
         }
     }
 
@@ -872,6 +865,7 @@ public final class PhoenixMoves {
         s.busyUntil = now + PhoenixRules.RUSH_TICKS + 2;
         s.rushFrom = now;
         s.rushWay = player.m_20154_().m_82541_();
+        s.rushAt = player.m_20182_();
         s.rushStruck.clear();
         ItoMoves.fx(player, RUSH, 0, player.m_20182_(), s.rushWay, 0, 0, 0, PhoenixRules.RUSH_TICKS);
         clip(player, PhoenixRig.BEAT, 0.5, 0.95, ONCE);
@@ -880,22 +874,26 @@ public final class PhoenixMoves {
         ItoMoves.lightning(player, player.m_20182_().m_82520_(0.0, 1.0, 0.0));
     }
 
+    /** The dash as the server sees it runs this much longer (ticks: the way to the client and back), and reaches this far ahead (blocks). */
+    static final int RUSH_LATE = 4;
+    static final double RUSH_AHEAD = 2.0;
+
     static void rushTick(ServerPlayer player, State s, long now) {
         if (s.rushFrom < 0) {
             return;
         }
         long t = now - s.rushFrom;
-        if (t >= PhoenixRules.RUSH_TICKS) {
+        if (t >= PhoenixRules.RUSH_TICKS + RUSH_LATE) {
             s.rushFrom = -1;
-            player.m_20256_(player.m_20184_().m_82490_(0.25));
-            player.f_19864_ = true;
             return;
         }
-        double step = PhoenixRules.RUSH_DASH / PhoenixRules.RUSH_TICKS;
-        Vec3 from = player.m_20182_().m_82520_(0.0, 0.9, 0.0);
-        player.m_20256_(s.rushWay.m_82490_(step));
-        player.f_19864_ = true;
-        Vec3 to = from.m_82549_(s.rushWay.m_82490_(step * 1.5));
+        // the player's own client flies the dash (client/phoenix/PhoenixFlight.drive); what lies between where it was and where it is now,
+        // and what its beak is about to reach, is struck
+        Vec3 at = player.m_20182_();
+        double chest = PhoenixRig.CHEST[1] / 16.0 * PhoenixRules.FULL_SCALE;
+        Vec3 from = s.rushAt.m_82520_(0.0, chest, 0.0);
+        Vec3 to = at.m_82520_(0.0, chest, 0.0).m_82549_(s.rushWay.m_82490_(RUSH_AHEAD));
+        s.rushAt = at;
         ShipStrikes.line(player, from, to, PhoenixRules.RUSH_WIDTH * 0.6, PhoenixRules.RUSH_DAMAGE);
         for (LivingEntity body : along(player, from, to, PhoenixRules.RUSH_WIDTH)) {
             if (s.rushStruck.add(body.m_19879_()) && hit(player, body, PhoenixRules.RUSH_DAMAGE, s.rushWay.m_82490_(0.6).m_82520_(0.0, 0.2, 0.0),
@@ -1059,7 +1057,16 @@ public final class PhoenixMoves {
         s.busyUntil = now + 10;
         cool(player, PhoenixKit.SUN, PhoenixRules.SUN_COOL);
         Vec3 look = player.m_20154_().m_82541_();
-        Vec3 mouth = model(player, PhoenixRig.BEAK, 0.7, "head", PhoenixRig.MOUTH, player.m_146892_().m_82549_(look.m_82490_(2.0)));
+        Vec3 beak = model(player, PhoenixRig.BEAK, 0.7, "head", PhoenixRig.BEAK_TIP, player.m_146892_().m_82549_(look.m_82490_(2.0)));
+        Vec3 mouth = beak.m_82549_(look.m_82490_(PhoenixRules.sunAhead(PhoenixRules.sunBall(charge)))); // before the beak, as it is charged
+        Vec3 near = wall((ServerLevel) player.m_9236_(), player, player.m_146892_(), mouth);
+        if (near != null) {
+            mouth = near.m_82546_(look.m_82490_(0.2)); // a wall right before the beak: it starts at the wall and bursts there
+        }
+        List<LivingEntity> close = along(player, player.m_146892_(), mouth, PhoenixRules.sunBall(charge) * 0.6);
+        if (!close.isEmpty()) {
+            mouth = StyleCombat.middle(close.get(0)); // a foe between the eyes and the ball is met first, never passed over
+        }
         Vec3 v = look.m_82490_(PhoenixRules.SUN_SPEED);
         Sun sun = new Sun(++seeds, mouth, v, charge, now);
         s.suns.add(sun);

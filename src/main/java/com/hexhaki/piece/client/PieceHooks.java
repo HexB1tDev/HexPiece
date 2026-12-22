@@ -96,21 +96,21 @@ public final class PieceHooks {
     }
 
     /**
-     * 2.8.2 (the owner: "give the current M1s a first person (some are missing, like 6 powers, black leg, water kungfu and iron
-     * first)"): the original plays every animation in first person with both arms hidden ({@code HakiAnimations.playRemote}), so a
-     * style's blows, the Light fruit's and the Uo Uo no Mi's human moves showed nothing there. Those now show the arms as they move (as
-     * the Swordsman's swings do); the kicks' legs are drawn by client/FirstPersonLegs. Everything else keeps the original's choice.
-     */
-    /**
-     * 3.3.9: the original's {@code HakiAnimations.OWN_FIRST_PERSON_ARM.contains(name)} (its stretching moves: first person is the
-     * original's own stretched arm, PlayerAnimator left out of it), with Dawn Pistol's two clips added: their first person is exactly
-     * the Pistol's (the owner: "The first person is fine").
+     * The original's {@code HakiAnimations.OWN_FIRST_PERSON_ARM.contains(name)}: the clips PlayerAnimator leaves the first person alone
+     * for. Its stretching moves (their first person is the stretched arm itself), Dawn Pistol's two clips and Gear 5's clips of
+     * the whole body (gear/GearClips).
      */
     public static boolean ownFirstPerson(java.util.Set<?> own, Object name) {
         return own.contains(name) || com.hexhaki.piece.server.NikaPistol.CLIP_RIGHT.equals(name)
-            || com.hexhaki.piece.server.NikaPistol.CLIP_LEFT.equals(name);
+            || com.hexhaki.piece.server.NikaPistol.CLIP_LEFT.equals(name)
+            || name instanceof String clip && com.hexhaki.piece.gear.GearClips.BODY_ONLY.contains(clip);
     }
 
+    /**
+     * The original plays every other animation in first person with both arms hidden ({@code HakiAnimations.playRemote}). A style's blows,
+     * the Light fruit's and the Uo Uo no Mi's human moves show the arms as they move there, as the Swordsman's swings do (the kicks' legs
+     * are drawn by client/FirstPersonLegs); everything else keeps the original's choice.
+     */
     public static dev.kosmx.playerAnim.api.firstPerson.FirstPersonConfiguration firstPersonArms(
         dev.kosmx.playerAnim.api.firstPerson.FirstPersonConfiguration config, String name) {
         if (name != null && (name.startsWith("style_") && !name.startsWith("style_swordsman") || name.startsWith("pika_")
