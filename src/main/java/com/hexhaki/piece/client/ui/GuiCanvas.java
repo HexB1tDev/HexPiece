@@ -48,12 +48,16 @@ public final class GuiCanvas implements UiCanvas {
 
     @Override
     public void text(String text, int x, int y, int argb, boolean shadow) {
+        if (com.hexhaki.piece.chat.Glyph.in(text)) {
+            this.graphics.m_280614_(this.font, com.hexhaki.piece.chat.Chat.of(text), x, y, argb, shadow); // the mod's own symbols: their own font
+            return;
+        }
         this.graphics.m_280056_(this.font, text, x, y, argb, shadow);
     }
 
     @Override
     public int width(String text) {
-        return this.font.m_92895_(text);
+        return com.hexhaki.piece.chat.Glyph.in(text) ? this.font.m_92852_(com.hexhaki.piece.chat.Chat.of(text)) : this.font.m_92895_(text);
     }
 
     @Override

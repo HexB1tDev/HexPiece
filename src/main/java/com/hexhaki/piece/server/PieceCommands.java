@@ -190,7 +190,7 @@ public final class PieceCommands {
         }
         events.then(Commands.m_82127_("stop").executes(context -> {
             boolean stopped = WorldEvents.stop(context.getSource().m_81375_());
-            context.getSource().m_81375_().m_5661_(Component.m_237113_(stopped ? "The event is over." : "No event is on."), false);
+            Say.to(context.getSource().m_81375_(), Say.Look.NOTE, "", stopped ? "The event is over." : "No event is on.");
             return stopped ? 1 : 0;
         }));
         hp.then(events);
@@ -198,13 +198,13 @@ public final class PieceCommands {
         hp.then(Commands.m_82127_("kraken").requires(OPERATOR).executes(context -> {
             ServerPlayer player = context.getSource().m_81375_();
             boolean up = player.m_9236_() instanceof net.minecraft.server.level.ServerLevel level && BossServer.kraken(level, player, true) != null;
-            player.m_5661_(Component.m_237113_(up ? "The Kraken rises." : "No deep water before you for it."), false);
+            Say.to(player, Say.BOSS, "", up ? "The Kraken rises." : "No deep water ahead for it.");
             return up ? 1 : 0;
         }));
         hp.then(Commands.m_82127_("dragon").requires(OPERATOR).executes(context -> {
             ServerPlayer player = context.getSource().m_81375_();
             boolean up = player.m_9236_() instanceof net.minecraft.server.level.ServerLevel level && BossServer.dragon(level, player, true) != null;
-            player.m_5661_(Component.m_237113_(up ? "Pyrrhax lands." : "No dry ground before you for it."), false);
+            Say.to(player, Say.BOSS, "", up ? "Pyrrhax lands." : "No dry ground ahead for it.");
             return up ? 1 : 0;
         }));
         hp.then(Commands.m_82127_("shanks").requires(OPERATOR).executes(PieceCommands::shanks));
@@ -240,10 +240,10 @@ public final class PieceCommands {
 
     static int help(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().m_81375_();
-        player.m_5661_(Component.m_237113_("§e/hp board§7: to your ship, wherever she is"), false);
+        Say.to(player, Say.Look.NOTE, "/hp board", "back aboard, wherever the ship is");
         if (context.getSource().m_6761_(2)) {
             for (String line : HELP) {
-                player.m_5661_(Component.m_237113_(line), false);
+                Say.raw(player, line);
             }
         }
         return 1;
@@ -320,7 +320,7 @@ public final class PieceCommands {
             Component line = Component.m_237113_("§e" + player.m_36316_().getName() + "§r: " + text);
             context.getSource().m_288197_(() -> line, false);
         } else {
-            player.m_5661_(Component.m_237113_(text), false);
+            Say.to(player, Say.Look.NOTE, "", text);
         }
     }
 
@@ -471,7 +471,7 @@ public final class PieceCommands {
         com.hexhaki.piece.treasure.FruitLedger ledger = TreasureServer.ledger(level);
         int out = 0;
         for (String key : com.hexhaki.piece.treasure.FruitLedger.keys()) {
-            player.m_5661_(Component.m_237113_("§7" + key.toLowerCase(java.util.Locale.ROOT) + ": " + where(level, ledger.entry(key))), false);
+            Say.to(player, Say.Look.FRUIT, key.toLowerCase(java.util.Locale.ROOT), where(level, ledger.entry(key)));
             out++;
         }
         return out;
@@ -498,8 +498,7 @@ public final class PieceCommands {
             return 0;
         }
         boolean freed = TreasureServer.ledger(level).forget(key);
-        player.m_5661_(Component.m_237113_(freed ? "§7" + key.toLowerCase(java.util.Locale.ROOT) + " is free again: a new map may lead to it."
-            : "§7" + key.toLowerCase(java.util.Locale.ROOT) + " was already free."), false);
+        Say.to(player, Say.Look.FRUIT, key.toLowerCase(java.util.Locale.ROOT), freed ? "free again: a new map may lead to it" : "already free");
         return freed ? 1 : 0;
     }
 
@@ -545,7 +544,7 @@ public final class PieceCommands {
         com.hexhaki.piece.event.WorldEvent e) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer player = context.getSource().m_81375_();
         boolean on = WorldEvents.start(player, e);
-        player.m_5661_(Component.m_237113_(on ? "The event has begun." : "No place for that event here (try nearer an island, or at sea)."), false);
+        Say.to(player, Say.EVENT, "", on ? "The event has begun." : "No place for that event here (try nearer an island, or at sea).");
         return on ? 1 : 0;
     }
 

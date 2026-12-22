@@ -109,9 +109,10 @@ public class Shanks extends SeaFighter {
             .m_22268_(Attributes.f_22278_, 0.8);
     }
 
-    /** 4.6.9: his tag before his name: the pirate skull and his rank, Emperor Of The Sea (PieceRules' casing, the owner's). */
+    /** The tag before his name: a pirate's symbol and his rank, Emperor Of The Sea (chat/Markup). */
     public static String tag() {
-        return com.hexhaki.piece.PieceRules.PIRATE_TAG + " " + com.hexhaki.piece.PieceRules.rankName(com.hexhaki.piece.Faction.PIRATE, RANK) + " ";
+        return com.hexhaki.piece.chat.ChatName.side(com.hexhaki.piece.Faction.PIRATE)
+            + com.hexhaki.piece.PieceRules.rankName(com.hexhaki.piece.Faction.PIRATE, RANK) + " ";
     }
 
     /** 4.6.5: a man, whatever look a save holds. */
@@ -140,10 +141,8 @@ public class Shanks extends SeaFighter {
         this.m_21051_(Attributes.f_22276_).m_22100_(HEALTH);
         this.m_21051_(Attributes.f_22279_).m_22100_(SPEED);
         this.m_21153_(this.m_21233_());
-        // 4.6.9 (the owner: "Shanks should have the title of Emperor of the Sea, like in red, just like the pirates have the rank"): his
-        // tag as a pirate player's title before the name (server/NameTitles): the skull and his rank in red, then "Shanks"
-        this.m_6593_(net.minecraft.network.chat.Component.m_237113_(tag()).m_130940_(net.minecraft.ChatFormatting.RED)
-            .m_7220_(net.minecraft.network.chat.Component.m_237113_("Shanks")));
+        // his rank before his name, as a pirate player's is
+        this.m_6593_(com.hexhaki.piece.chat.Chat.of(tag() + "\u00a7fShanks"));
     }
 
     /** 4.6.5: the one he beat in a clash and spared (server/ShanksHaki.won): not his foe again until they strike him again. */

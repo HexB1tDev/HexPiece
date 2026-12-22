@@ -259,7 +259,7 @@ public final class WillTests {
             "a gate key left on K from before is moved to U once");
         String press = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/WillGateKey.java"));
         Check.that(press.contains("asked |= down && !wasDown;"), "its press read from its held state too, so a shared key still opens the gates");
-        Check.that(will.contains("(the gate key, U by default)"), "the Will of Control told its key");
+        Check.that(will.contains("opened with the gate key"), "the Will of Control told its key");
         String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
         Check.that(lang.contains("\"key.hexpiece.will_gates\": \"Gates of Control\""), "the gate key named");
         for (String sound : com.hexhaki.piece.server.WillGates.SOUNDS) {

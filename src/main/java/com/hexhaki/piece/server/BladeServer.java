@@ -83,7 +83,7 @@ public final class BladeServer {
         for (int l = was + 1; l <= now; l++) {
             String opens = BladeMastery.opens(katana, l);
             Say.to(player, Say.BLADE, katana.display() + " " + l, BladeMastery.rank(l) + (opens.isEmpty()
-                ? " §7(its cuts a little sharper)" : " §7opens " + opens) + " §8│ §7log P › Abilities");
+                ? " §7(its cuts a little sharper)" : " §7(opens " + opens + ")"));
         }
         if (now > was) {
             com.hexhaki.piece.PieceSounds.play(player, com.hexhaki.piece.progress.ProgressRules.SOUND, 0.8F, 1.25F);

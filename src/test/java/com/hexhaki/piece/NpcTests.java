@@ -231,8 +231,10 @@ public final class NpcTests {
             Check.that(seen[r] > 0 && seen[r] < seen[r - 1], "rank " + r + " rarer than " + (r - 1) + " (" + seen[r] + " < " + seen[r - 1] + ")");
         }
         Check.that(seen[PieceRules.LOCKED] == 0 && seen[PieceRules.LOCKED + 1] == 0, "no Emperor, King, Admiral or Fleet Admiral");
-        Check.that(SeaRules.seaTitle(com.hexhaki.piece.Faction.PIRATE, 4).equals(PieceRules.PIRATE_TAG + " Super-Nova")
-            && SeaRules.seaTitle(com.hexhaki.piece.Faction.MARINE, 5).equals("Vice Admiral"), "named by its rank, as a player's title");
+        String pirate = SeaRules.seaTitle(com.hexhaki.piece.Faction.PIRATE, 4);
+        String marine = SeaRules.seaTitle(com.hexhaki.piece.Faction.MARINE, 5);
+        Check.that(pirate.startsWith(com.hexhaki.piece.chat.Glyph.SKULL.toString()) && pirate.endsWith("Super-Nova")
+            && marine.startsWith(com.hexhaki.piece.chat.Glyph.ANCHOR.toString()) && marine.endsWith("Vice Admiral"), "named by its rank, as a player's");
         Check.that(SeaRules.health(5) > SeaRules.health(4) && SeaRules.health(4) > SeaRules.health(3), "the higher, the tougher");
         Check.that(PieceRules.renownForRank(5) > PieceRules.renownForRank(0), "and worth more");
     }

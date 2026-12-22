@@ -2,6 +2,7 @@
 package net.minecraft.client.gui;
 
 public class Font {
+    /** width(FormattedText) (7.0.5) */ public int m_92852_(net.minecraft.network.chat.FormattedText text) { throw new UnsupportedOperationException(); }
     /** width(String) */ public int m_92895_(String text) { throw new UnsupportedOperationException(); }
     /** 1.3.38: drawInBatch(String, x, y, colour, shadow, matrix, buffers, mode, background, light) */
     public int m_271703_(String text, float x, float y, int colour, boolean shadow, org.joml.Matrix4f matrix,

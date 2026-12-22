@@ -124,10 +124,9 @@ public final class WillServer {
         FORCED.remove(player.m_20148_());
         RyouServer.ensure(player);
         RyouServer.retell(player);
-        player.m_5661_(Component.m_237113_("Your Conqueror's will: " + will.title + "."), false);
-        player.m_5661_(Component.m_237113_("What drives it: " + String.join("; ", will.deeds) + "."), false);
+        Say.to(player, Say.Look.HAKI, will.title, String.join("; ", will.deeds));
         if (will == ConquerorWill.CONTROL) {
-            player.m_5661_(Component.m_237113_("The Will of Control commands the Gates of Control (the gate key, U by default)."), false);
+            Say.to(player, Say.Look.HAKI, "Gates of Control", "opened with the gate key \u00a77(U unless changed)");
         }
     }
 

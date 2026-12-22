@@ -299,7 +299,7 @@ public final class FamilyTests {
         Check.that(KibbleRules.ALL_TOPICS == (1 << 6) - 1 && SeaTalk.Choice.TOPIC_6.topic() == 5, "every one of the six topics told");
         Check.that(KibbleRules.ADMIN == 2, "an operator's level feeds it");
         Check.that(SeaBonds.band(SeaBonds.MOST) == SeaBonds.Band.FRIEND, "fed: the fullest trust");
-        Check.that(KibbleRules.told("Ann", false).contains("Ann") && KibbleRules.told("Tom", true).contains("lesson"), "what the player is told");
+        Check.that(KibbleRules.told(false).contains("heels") && KibbleRules.told(true).contains("lesson"), "what the player is told");
         // fed by a pirate, a Marine talks with them as with its own side: the family's pages open (married), never the insult
         SeaTalk.Context married = new SeaTalk.Context(SeaTalk.Speaker.MARINE, SeaTalk.Temper.of(SeaTalk.Speaker.MARINE, 7), 1, true, "Ann", 7, null,
             Faction.MARINE, SeaBonds.MOST, true, true, false, true, KibbleRules.ALL_TOPICS, false, false, true,

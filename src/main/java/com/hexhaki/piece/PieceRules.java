@@ -128,20 +128,6 @@ public final class PieceRules {
     /** 4.5.1 (the owner: "help civilians"): felling what was attacking a townsperson, for a pirate's bounty or a marine's honor. */
     public static final long HELP_CIVILIAN = 1_000_000L;
 
-    /**
-     * 4.5.1 (the owner: "Titles before the name ... Pirates: (Color Red) (Custom pirate tag before the name)"): what goes before a
-     * player's name: a pirate's skull tag and title, a marine's rank; nothing for a drifter.
-     */
-    public static String namePrefix(Faction faction, long renown) {
-        if (faction == Faction.PIRATE) {
-            return PIRATE_TAG + " " + title(faction, renown) + " ";
-        }
-        return faction == Faction.MARINE ? title(faction, renown) + " " : "";
-    }
-
-    /** The pirate tag: a skull and crossbones (Minecraft's font draws it). */
-    public static final String PIRATE_TAG = "\u2620";
-
     /** Berries as the wanted posters print them: 1,234,000. */
     public static String berries(long amount) {
         return String.format(java.util.Locale.ROOT, "%,d", amount);

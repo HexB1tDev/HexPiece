@@ -94,7 +94,7 @@ public final class HomieTalkServer {
     static void say(ServerPlayer player, Talk t, HomieTalk.Line line, long now) {
         t.last = now;
         t.lastText = line.text();
-        player.m_5661_(Component.m_237113_(HomieTalk.chat(line, parent(player))), false);
+        Say.raw(player, HomieTalk.chat(line, parent(player)));
     }
 
     /** Every tick of the eater's (server/SoruMoves.tick): an exchange's next line, their wounds, the idle chatter. */

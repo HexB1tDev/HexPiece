@@ -335,11 +335,11 @@ public class Child extends PathfinderMob {
         ChildRules.Age age = this.age();
         if (this.grownTo != null && age != this.grownTo && parent != null) {
             // it grew up a stage: its parent is told
-            parent.m_5661_(Component.m_237113_("\u00a7d\u2764 " + this.given() + switch (age) {
-                case CHILD -> " is walking and talking now!";
-                case TEEN -> " is a teenager now. Haki can be taught.";
-                default -> " is all grown up, and fights at your side.";
-            }), false);
+            com.hexhaki.piece.server.Say.to(parent, com.hexhaki.piece.server.Say.Look.FAMILY, this.given(), switch (age) {
+                case CHILD -> "walking and talking already";
+                case TEEN -> "a teenager now, old enough to learn Haki";
+                default -> "all grown up, and ready to fight alongside the family";
+            });
         }
         this.grownTo = age;
         if (this.runFrom != null && now < this.runUntil && this.runFrom.m_6084_()) {

@@ -256,11 +256,11 @@ public final class BossServer {
         }
         double y = "kraken".equals(kind) ? level.m_5736_() + 0.5 : boss.m_20186_() + 1.0;
         com.hexhaki.piece.fleet.FloatingCrate.throwUp(level, boss.m_20185_(), y + 2.0, boss.m_20189_(), 0.0, 0.35, 0.0, stacks, BossRules.CHEST_RANK);
-        String name = "kraken".equals(kind) ? "The Kraken" : "Pyrrhax, the Crimson Tyrant,";
+        String name = "kraken".equals(kind) ? "The Kraken" : "Pyrrhax, the Crimson Tyrant";
         for (ServerPlayer p : level.m_6907_()) {
             // 5.6.7: only to those who fought it or saw it fall, never the whole server
             if (boss.hurtBy().contains(p.m_20148_()) || p.m_20280_(boss) < 128.0 * 128.0) {
-                Say.to(p, Say.BOSS, "kraken".equals(kind) ? "Kraken" : "Pyrrhax", name + " has fallen! §7A mythical chest lies where it fell.");
+                Say.to(p, Say.BOSS, name, "fallen, a mythical chest where it fell");
             }
         }
         for (UUID id : boss.hurtBy()) {

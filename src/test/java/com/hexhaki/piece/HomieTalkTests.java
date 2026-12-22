@@ -244,6 +244,6 @@ public final class HomieTalkTests {
             "an empty hand's sneaking right click at a block gives it a soul");
         Check.that(!kit.contains("Holding Napoleon, sneak") && kit.contains("In fruit mode, sneak and right-click a block"),
             "the move's text says so");
-        Check.that(server.contains("m_5661_(") && server.contains(", false)"), "in the chat, to the eater alone");
+        Check.that(server.contains("Say.raw(player, HomieTalk.chat("), "in the chat, to the eater alone");
     }
 }

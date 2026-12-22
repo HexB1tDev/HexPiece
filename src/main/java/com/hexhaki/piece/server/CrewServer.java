@@ -158,14 +158,14 @@ public final class CrewServer {
     }
 
     static void chat(ServerPlayer player, String text) {
-        player.m_5661_(Component.m_237113_(text), false);
+        Say.to(player, Say.Look.CREW, "", text);
     }
 
     static void tellCrew(MinecraftServer server, CrewStore.Crew c, String text) {
         for (UUID who : c.members.keySet()) {
             ServerPlayer p = server.m_6846_().m_11259_(who);
             if (p != null) {
-                chat(p, "[" + c.name + "] " + text);
+                Say.to(p, Say.Look.CREW, c.name, text);
             }
         }
     }
@@ -213,7 +213,7 @@ public final class CrewServer {
                 }
                 if (why == null) {
                     CrewStore.Crew made = store.found(name, side(player), me, nameOf(player));
-                    chat(player, "You founded the " + made.name + ", and you are its captain. Invite your crew from this page.");
+                    Say.to(player, Say.Look.CREW, made.name, "founded, and in need of hands \u00a77(invite them from this page)");
                     changed(server, List.of(me));
                     return;
                 }
@@ -225,7 +225,7 @@ public final class CrewServer {
                     String old = c.name;
                     c.name = name;
                     store.m_77762_();
-                    tellCrew(server, c, "The " + old + " sails as the " + name + " now.");
+                    tellCrew(server, c, "the new name of the " + old);
                     changed(server, c.members.keySet());
                     return;
                 }
@@ -250,7 +250,7 @@ public final class CrewServer {
                 if (why == null) {
                     store.invite(whoId, c, nameOf(player), now + CrewRules.INVITE_TICKS);
                     say(player, "You invited " + nameOf(who) + " aboard");
-                    chat(who, nameOf(player) + " invites you to join the " + c.name + ". Open your log (P), the Crew page, to answer.");
+                    Say.to(who, Say.Look.CREW, c.name, nameOf(player) + " offers a place aboard \u00a77(log P, the Crew page)");
                     sync(who, null);
                     sync(player, null);
                     return;
@@ -270,7 +270,7 @@ public final class CrewServer {
                 }
                 if (why == null) {
                     store.join(to, me, nameOf(player));
-                    tellCrew(server, to, nameOf(player) + " joined the crew.");
+                    tellCrew(server, to, nameOf(player) + " joined");
                     changed(server, to.members.keySet());
                     return;
                 }
@@ -289,7 +289,7 @@ public final class CrewServer {
                 } else {
                     Set<UUID> told = new LinkedHashSet<>(c.members.keySet());
                     store.leave(c, me);
-                    chat(player, "You left the " + c.name + ".");
+                    Say.to(player, Say.Look.CREW, c.name, "left behind");
                     if (store.byId(c.id) != null) {
                         tellCrew(server, c, nameOf(player) + " left the crew."
                             + (role == CrewRules.Role.CAPTAIN ? " " + c.nameOf(c.captain()) + " is its captain now." : ""));
@@ -314,23 +314,23 @@ public final class CrewServer {
                     switch (op) {
                         case CrewRules.Op.KICK -> {
                             store.leave(c, whoId);
-                            tellCrew(server, c, nameOf(player) + " put " + name + " out of the crew.");
+                            tellCrew(server, c, nameOf(player) + " put " + name + " ashore");
                             ServerPlayer gone = server.m_6846_().m_11259_(whoId);
                             if (gone != null) {
-                                chat(gone, nameOf(player) + " put you out of the " + c.name + ".");
+                                Say.to(gone, Say.Look.CREW, c.name, nameOf(player) + " took the place aboard away");
                             }
                         }
                         case CrewRules.Op.PROMOTE -> {
                             store.place(c, whoId, CrewRules.Role.OFFICER);
-                            tellCrew(server, c, name + " is an officer now.");
+                            tellCrew(server, c, name + " is an officer now");
                         }
                         case CrewRules.Op.DEMOTE -> {
                             store.place(c, whoId, CrewRules.Role.HAND);
-                            tellCrew(server, c, name + " is a deckhand now.");
+                            tellCrew(server, c, name + " is a deckhand now");
                         }
                         default -> {
                             store.place(c, whoId, CrewRules.Role.CAPTAIN);
-                            tellCrew(server, c, nameOf(player) + " handed the captaincy to " + name + ".");
+                            tellCrew(server, c, name + " is captain now, by " + nameOf(player) + "'s hand");
                         }
                     }
                     changed(server, told);
@@ -342,7 +342,7 @@ public final class CrewServer {
                     why = "Only the captain disbands the crew";
                 } else {
                     Set<UUID> told = new LinkedHashSet<>(c.members.keySet());
-                    tellCrew(server, c, nameOf(player) + " disbanded the crew.");
+                    tellCrew(server, c, "disbanded by " + nameOf(player));
                     store.disband(c);
                     changed(server, told);
                     return;
@@ -356,7 +356,7 @@ public final class CrewServer {
                 } else {
                     c.banner = flag.clone();
                     store.m_77762_();
-                    tellCrew(server, c, nameOf(player) + " set the crew's banner. Fly it from the hammer's Flag tab.");
+                    tellCrew(server, c, "a new banner, by " + nameOf(player) + "'s hand \u00a77(the hammer's Flag tab flies it)");
                     changed(server, c.members.keySet());
                     return;
                 }

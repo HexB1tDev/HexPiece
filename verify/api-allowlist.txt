@@ -962,3 +962,20 @@ M net/minecraftforge/event/entity/living/MobEffectEvent$Applicable getEffectInst
 M net/minecraftforge/event/entity/living/MobEffectEvent$Applicable getEntity ()Lnet/minecraft/world/entity/LivingEntity;   # [forge] inherited from LivingEvent.getEntity
 M net/minecraftforge/event/entity/living/MobEffectEvent$Applicable setResult (Lnet/minecraftforge/eventbus/api/Event$Result;)V   # [forge] eventbus Event.setResult, the event @HasResult
 M net/minecraft/world/effect/MobEffect m_19483_ ()Lnet/minecraft/world/effect/MobEffectCategory;   # [srg] getCategory: joined.tsrg bey (MobEffect) "f ()Lbez; m_19483_ 19483"
+
+# --- 7.0.5: the chat's own symbols (chat/Chat, client/ChatLook, client/ui/GuiCanvas); names matched through FabricMC yarn 1.20.1 -> intermediary -> joined.tsrg
+M net/minecraft/network/chat/Style m_131136_ (Ljava/lang/Boolean;)Lnet/minecraft/network/chat/Style;   # [srg] withBold: joined.tsrg ts "a (Ljava/lang/Boolean;)Lts; m_131136_"; yarn Style.withBold
+M net/minecraft/network/chat/Style m_131155_ (Ljava/lang/Boolean;)Lnet/minecraft/network/chat/Style;   # [srg] withItalic: joined.tsrg ts "b (Ljava/lang/Boolean;)Lts; m_131155_"; yarn Style.withItalic
+M net/minecraft/network/chat/Style m_131150_ (Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/network/chat/Style;   # [srg] withFont: joined.tsrg ts "a (Lacq;)Lts; m_131150_"; yarn Style.withFont
+C net/minecraft/network/chat/ComponentContents   # [srg] joined.tsrg sx, Component.getContents's own type
+C net/minecraft/network/chat/contents/TranslatableContents   # [srg] joined.tsrg ug; Forge 1.20.1 patches/minecraft/net/minecraft/network/chat/contents/TranslatableContents.java.patch
+M net/minecraft/network/chat/Component m_214077_ ()Lnet/minecraft/network/chat/ComponentContents;   # [srg] getContents: joined.tsrg sw "b ()Lsx; m_214077_"; yarn Text.getContent
+M net/minecraft/network/chat/contents/TranslatableContents m_237508_ ()Ljava/lang/String;   # [srg] getKey: joined.tsrg ug "a ()Ljava/lang/String; m_237508_"; yarn TranslatableTextContent.getKey
+M net/minecraft/network/chat/contents/TranslatableContents m_237523_ ()[Ljava/lang/Object;   # [srg] getArgs: joined.tsrg ug "c ()[Ljava/lang/Object; m_237523_"; yarn TranslatableTextContent.getArgs
+M net/minecraft/client/gui/GuiGraphics m_280614_ (Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;IIIZ)I   # [srg] drawString: joined.tsrg eox "a (Leov;Lsw;IIIZ)I m_280614_"; yarn DrawContext.drawText
+M net/minecraft/client/gui/Font m_92852_ (Lnet/minecraft/network/chat/FormattedText;)I   # [srg] width: joined.tsrg eov "a (Lta;)I m_92852_"; yarn TextRenderer.getWidth
+C net/minecraftforge/client/event/ClientChatReceivedEvent   # [forge] 1.20.1 client/event/ClientChatReceivedEvent.java
+C net/minecraftforge/client/event/ClientChatReceivedEvent$System   # [forge] the same file: public static class System extends ClientChatReceivedEvent
+M net/minecraftforge/client/event/ClientChatReceivedEvent$System getMessage ()Lnet/minecraft/network/chat/Component;   # [forge] ClientChatReceivedEvent.getMessage
+M net/minecraftforge/client/event/ClientChatReceivedEvent$System setMessage (Lnet/minecraft/network/chat/Component;)V   # [forge] ClientChatReceivedEvent.setMessage; ForgeHooksClient.onClientSystemChat returns it
+M net/minecraftforge/client/event/ClientChatReceivedEvent$System isOverlay ()Z   # [forge] ClientChatReceivedEvent.System.isOverlay

@@ -621,8 +621,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                     }
                 }
                 this.recovered.clear();
-                p.m_5661_(net.minecraft.network.chat.Component.m_237113_("Her furniture that found no place aboard her is in your hands: "
-                    + "set it anywhere on her floors"), false);
+                if (p instanceof ServerPlayer owner) {
+                    com.hexhaki.piece.server.Say.to(owner, com.hexhaki.piece.server.Say.SEA, this.type.name,
+                        "furniture that found no place aboard is back in the pack");
+                }
             }
         }
     }

@@ -73,7 +73,7 @@ public final class ProfileServer {
     public static void create(ServerPlayer player, Gender gender, Faction faction, FightingStyle style) {
         CompoundTag root = root(player);
         if (root.m_128471_("Chosen")) {
-            player.m_5661_(Component.m_237113_("You have already set sail. An operator can let you choose again with /hp reset."), false);
+            Say.to(player, Say.Look.NOTE, "", "Already at sea. \u00a77An operator can open the choice again with /hp reset.");
             return;
         }
         if (!gender.choice() || !faction.choice()) {
@@ -87,8 +87,8 @@ public final class ProfileServer {
         RyouServer.ensure(player);
         hakiOn(player); // 5.5.2: Haki is on the moment the start menu is finished (no /hp haki on)
         sync(player);
-        String side = faction == Faction.PIRATE ? "a pirate" : "a marine";
-        player.m_5661_(Component.m_237113_("You set sail as " + side + "."), false);
+        Say.to(player, faction == Faction.PIRATE ? Say.Look.BOUNTY : Say.Look.HONOR, "Set sail",
+            faction == Faction.PIRATE ? "a pirate, with the whole sea ahead" : "a marine, sworn to the seas' peace");
     }
 
     /**
@@ -130,8 +130,7 @@ public final class ProfileServer {
         String before = profile.title();
         String now = PieceRules.title(profile.faction(), after);
         if (!now.equals(before)) {
-            player.m_5661_(Component.m_237113_(profile.faction() == Faction.PIRATE ? "The world now calls you: " + now : "Promoted to " + now + "!"),
-                false);
+            Say.to(player, Say.Look.HONOR, "Promoted", now);
         }
         sync(player);
     }
@@ -152,8 +151,7 @@ public final class ProfileServer {
             return after;
         }
         String now = PieceRules.title(profile.faction(), after);
-        player.m_5661_(Component.m_237113_(profile.faction() == Faction.PIRATE ? "Bounty: " + PieceRules.berries(after) + " berries. The world "
-            + "now calls you: " + now : "Honor: " + PieceRules.berries(after) + ". Your rank: " + now), false);
+        Say.to(player, Say.Look.HONOR, "Honor " + PieceRules.berries(after), now);
         sync(player);
         return after;
     }

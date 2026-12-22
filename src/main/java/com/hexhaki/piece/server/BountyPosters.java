@@ -99,7 +99,7 @@ public final class BountyPosters {
         root.m_128356_(POSTED, bounty);
         root.m_128356_(POSTED_DAY, today(player));
         ProfileServer.sync(player);
-        player.m_5661_(Component.m_237113_("Your bounty is now " + PieceRules.berries(bounty) + " berries."), false);
+        Say.to(player, Say.Look.BOUNTY, "Bounty " + PieceRules.berries(bounty), PieceRules.title(Faction.PIRATE, bounty));
         NpcBarks.bounty(player); // 4.7.5: the sea's people near say so
     }
 
@@ -113,11 +113,9 @@ public final class BountyPosters {
         ProfileServer.sync(player);
         String was = PieceRules.title(Faction.PIRATE, before);
         String now = PieceRules.title(Faction.PIRATE, bounty);
-        player.m_5661_(Component.m_237113_("A new wanted poster: " + PieceRules.berries(bounty) + " berries. A seagull is bringing it."), false);
+        Say.to(player, Say.Look.BOUNTY, "Bounty " + PieceRules.berries(bounty), (now.equals(was) ? now : "now " + now)
+            + " \u00a77(a seagull brings the poster)");
         NpcBarks.bounty(player); // 4.7.5: the sea's people near say so
-        if (!now.equals(was)) {
-            player.m_5661_(Component.m_237113_("The world now calls you: " + now), false);
-        }
         int seed = java.util.concurrent.ThreadLocalRandom.current().nextInt();
         ItemStack poster = WantedPosterItem.of(com.hexhaki.piece.PieceItems.WANTED_POSTER.get(), player.m_36316_().getName(), now, bounty);
         FLIGHTS.put(player.m_20148_(), new Flight(player.m_9236_().m_46467_(), seed, poster));

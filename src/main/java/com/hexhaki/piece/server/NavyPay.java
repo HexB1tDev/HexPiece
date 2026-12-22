@@ -41,9 +41,8 @@ public final class NavyPay {
         give(player, "minecraft:iron_ingot", pay[0]);
         give(player, "minecraft:gold_ingot", pay[1]);
         give(player, "minecraft:diamond", pay[2]);
-        player.m_5661_(Component.m_237113_("§9The Navy's purse for sinking the pirate " + (ship.name.isBlank() ? ship.type.name : ship.name)
-            + ": §f" + pay[0] + " iron, " + pay[1] + " gold" + (pay[2] > 0 ? ", " + pay[2] + (pay[2] == 1 ? " diamond" : " diamonds") : "")),
-            false);
+        Say.to(player, Say.Look.HONOR, "Navy's purse", pay[0] + " iron, " + pay[1] + " gold" + (pay[2] > 0 ? ", " + pay[2]
+            + (pay[2] == 1 ? " diamond" : " diamonds") : "") + " \u00a77for sinking the " + (ship.name.isBlank() ? ship.type.name : ship.name));
     }
 
     static void give(ServerPlayer player, String id, int count) {

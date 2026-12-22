@@ -465,8 +465,7 @@ public final class ShipyardServer {
             left++;
         }
         if (left > 0) {
-            player.m_5661_(Component.m_237113_(left + (left == 1 ? " piece" : " pieces") + " of her furniture found no place in the "
-                + next.name + ": in your hands"), false);
+            Say.to(player, Say.SEA, next.name, left + (left == 1 ? " piece" : " pieces") + " of furniture found no place aboard \u00a77(back in the pack)");
         }
         for (java.util.Map.Entry<String, String> e : ship.options.entrySet()) {
             if (next.optionBones.containsKey(e.getKey()) && next.optionBones.get(e.getKey()).containsKey(e.getValue())) {

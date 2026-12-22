@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "7.0.4"
+VERSION = "7.0.5"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -98,10 +98,12 @@ PATCHED = {
     "com/hexhaki/HexHaki.class",
     # 6.7.7: HakiData.flag reads Armament as off inside one Scrap Arm hit (PiecePatch.bareMetal, jiki/BareMetal)
     "com/hexhaki/data/HakiData.class",
-    # 5.7.0 (the owner: "ONE power system"; "why the fuck are hotbar messages a thing?"): the original's mastery gains trampolined to
-    # server/OnePower (HakiProgression's award, its passive gain and its unlocks; Gear 5's XP), and the action-bar lines it still wrote
-    # (PiecePatch.quietBar) quieted
+    # 5.7.0: the original's mastery gains trampolined to server/OnePower (HakiProgression's award, its passive gain and its unlocks; Gear
+    # 5's XP), and its messages (PiecePatch.messages): none on the action bar, its chat lines said by server/OldLines
     "com/hexhaki/gameplay/HakiProgression.class",
+    # 7.0.5: what a fruit eaten says, in the chat's own look (server/OldLines)
+    "com/hexhaki/fruit/FruitItem.class",
+    "com/hexhaki/devilfruit/NikaFruitItem.class",
     "com/hexhaki/devilfruit/data/GearData.class",
     "com/hexhaki/dongun/DonGunServer.class",
     "com/hexhaki/fruit/pika/LightKit.class",
@@ -189,6 +191,10 @@ NEW_PREFIXES = (
     "data/hexhaki/",
     # 3.8.3: the archipelago world generation (tools/archipelago_data.py): the overworld's terrain inputs replaced
     "data/minecraft/worldgen/density_function/overworld/",
+    # 7.0.5: the chat: how a player's line reads (their name with what stands before it, a colon, their words) and the mod's own symbols,
+    # drawn as a font (tools/glyphs.py)
+    "data/minecraft/chat_type/chat.json",
+    "assets/hexhaki/font/", "assets/hexhaki/textures/font/",
     "assets/hexhaki/dragon/",
     # 6.1.9: HexB1tDev's wildlife (tools/animals_bake.py: input/animals baked into GeckoLib's own files)
     "assets/hexhaki/geo/wild/", "assets/hexhaki/animations/wild/", "assets/hexhaki/textures/entity/wild/",

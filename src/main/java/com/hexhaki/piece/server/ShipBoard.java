@@ -227,14 +227,14 @@ public final class ShipBoard {
     }
 
     static void tell(ServerPlayer player, String text) {
-        player.m_5661_(Component.m_237113_(text), false); // a command's answer, in the chat (5.7.0: no hotbar messages)
+        Say.to(player, Say.SEA, "", text);
     }
 
     /** {@code /hp ship forget <player>} (operators): every berth of theirs struck off (a ship stuck in their name). */
     public static int forget(ServerPlayer target, ServerPlayer by) {
         int n = ShipBerths.forgetOwner(target.m_284548_().m_7654_(), target.m_20148_());
-        by.m_5661_(Component.m_237113_(n == 0 ? target.m_36316_().getName() + " has no ship noted"
-            : n + (n == 1 ? " ship" : " ships") + " of " + target.m_36316_().getName() + "'s struck off: they may have a new one"), false);
+        Say.to(by, Say.SEA, "", n == 0 ? target.m_36316_().getName() + " has no ship noted"
+            : n + (n == 1 ? " ship" : " ships") + " of " + target.m_36316_().getName() + "'s struck off: they may have a new one");
         return n;
     }
 }

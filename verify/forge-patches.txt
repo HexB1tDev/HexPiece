@@ -142,6 +142,7 @@ added net/minecraft/network/FriendlyByteBuf writeItemStack FriendlyByteBuf write
 scanned net/minecraft/network/chat/Component none
 scanned net/minecraft/network/chat/MutableComponent none
 scanned net/minecraft/network/chat/Style none
+scanned net/minecraft/network/chat/contents/TranslatableContents 683788ae9c7ef160b0fe819543ae14a128cae93e5600cffa02a31e2c308beadf
 scanned net/minecraft/network/protocol/game/ServerboundMovePlayerPacket none
 scanned net/minecraft/network/syncher/EntityDataSerializers adfbb6197f9274ef51886c82349819cafdc5a9a9d8671cfb0ef5de17ad15ed1f
 scanned net/minecraft/network/syncher/SynchedEntityData 41ede564950c5be5ecaf2a1337446a9a58ee841d004ef8e74d9d1a9bc30af4ac

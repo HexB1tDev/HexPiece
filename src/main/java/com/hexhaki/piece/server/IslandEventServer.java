@@ -248,25 +248,24 @@ public final class IslandEventServer {
         }
     }
 
+    /** A townsperson's name's colour in the chat. */
+    static final int TOWN = 0xF2D9A0;
+
     /** {@code who} shouts {@code line}: everyone within IslandEvents.HEARD hears it, with its name and side. */
     static void shout(ServerLevel level, LivingEntity who, String line) {
-        String name;
-        String colour;
+        String said;
         if (who instanceof SeaFighter fighter) {
-            name = fighter.title() + " " + com.hexhaki.piece.npc.SeaNames.given(fighter.m_20148_().hashCode(),
-                fighter.female());
-            colour = fighter.faction() == Faction.MARINE ? "§9" : "§c";
+            said = Say.speech(fighter.faction(), com.hexhaki.piece.PieceRules.rankName(fighter.faction(), fighter.seaRank()) + " "
+                + com.hexhaki.piece.npc.SeaNames.given(fighter.m_20148_().hashCode(), fighter.female()), line);
         } else if (who instanceof Civilian civilian) {
-            name = civilian.trade().title + " " + com.hexhaki.piece.npc.SeaNames.given(civilian.m_20148_().hashCode(), civilian.female());
-            colour = "§e";
+            said = Say.speech(civilian.trade().title + " " + com.hexhaki.piece.npc.SeaNames.given(civilian.m_20148_().hashCode(),
+                civilian.female()), TOWN, line);
         } else {
-            name = "Someone";
-            colour = "§e";
+            said = Say.speech("Someone", TOWN, line);
         }
-        Component said = Component.m_237113_(colour + name + "§7: §f" + line);
         for (ServerPlayer near : level.m_6443_(ServerPlayer.class, who.m_20191_().m_82400_(IslandEvents.HEARD),
             p -> p.m_20280_(who) < IslandEvents.HEARD * IslandEvents.HEARD)) {
-            near.m_5661_(said, false);
+            Say.raw(near, said);
         }
     }
 }

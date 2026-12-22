@@ -4,6 +4,7 @@ package net.minecraft.client.gui;
 public class GuiGraphics {
     /** pose */ public com.mojang.blaze3d.vertex.PoseStack m_280168_() { throw new UnsupportedOperationException(); }
     /** drawString(font, text, x, y, color, shadow) */ public int m_280056_(Font font, String text, int x, int y, int color, boolean shadow) { throw new UnsupportedOperationException(); }
+    /** drawString(font, component, x, y, color, shadow) (7.0.5) */ public int m_280614_(Font font, net.minecraft.network.chat.Component text, int x, int y, int color, boolean shadow) { throw new UnsupportedOperationException(); }
     /** drawCenteredString(font, text, centerX, y, color) */ public void m_280137_(Font font, String text, int centerX, int y, int color) { throw new UnsupportedOperationException(); }
     /** drawManaged: batches every draw inside into one flush */ public void m_286007_(Runnable draws) { throw new UnsupportedOperationException(); }
     /** renderItem(stack, x, y) (1.3.41: the cookbook's slots) */ public void m_280480_(net.minecraft.world.item.ItemStack stack, int x, int y) { throw new UnsupportedOperationException(); }

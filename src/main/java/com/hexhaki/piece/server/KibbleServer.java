@@ -119,7 +119,7 @@ public final class KibbleServer {
             }
             FamilyServer.join(player, npc, FamilyServer.MARRIED);
         }
-        player.m_5661_(Component.m_237113_(KibbleRules.told(name, child)), false);
+        Say.to(player, Say.Look.LOVE, name, KibbleRules.told(child));
         return true;
     }
 }

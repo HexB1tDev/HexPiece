@@ -773,21 +773,26 @@ public final class PiecePatch implements Opcodes {
             }
             throw new AssertionError("missing ClientKits.KITS");
         }));
-        // 5.7.0 (the owner: "why the fuck are hotbar messages a thing?"): every message the original put on the action bar is dropped
+        // the original's messages: none on the action bar, and its few lines for the chat said in the mod's own look (server/OldLines)
         int quieted = 0;
+        int retold = 0;
         for (Map.Entry<String, byte[]> entry : entries.entrySet()) {
             String name = entry.getKey();
             if (name.startsWith("com/hexhaki/") && name.endsWith(".class") && new String(entry.getValue(), java.nio.charset.StandardCharsets.ISO_8859_1).contains("m_5661_")) {
-                int[] n = new int[1];
-                byte[] out = transform(entry.getValue(), node -> n[0] = quietBar(node));
-                if (n[0] > 0) {
+                int[][] n = new int[1][];
+                byte[] out = transform(entry.getValue(), node -> n[0] = messages(node));
+                if (n[0][0] + n[0][1] > 0) {
                     entry.setValue(out);
-                    quieted += n[0];
+                    quieted += n[0][0];
+                    retold += n[0][1];
                 }
             }
         }
         if (quieted < 39) { // 40 before Star Gun's own start took the place of the original's (server/StarGun)
             throw new AssertionError("only " + quieted + " action bar messages found in the original");
+        }
+        if (retold != 7) {
+            throw new AssertionError(retold + " chat lines found in the original, not the 7 inspected");
         }
         // the original's handlers and ticks report a failure and go on (patch/Guarded); the classes they are in, listed for the build
         java.util.Set<String> guarded = new java.util.TreeSet<>();
@@ -2304,23 +2309,27 @@ public final class PiecePatch implements Opcodes {
     }
 
     /**
-     * 5.7.0: every {@code displayClientMessage(component, true)} (an action bar message, SRG m_5661_) in {@code node} dropped: its
-     * literal {@code true} and the call become two pops (the player and the message). Returns how many.
+     * Every {@code displayClientMessage(component, overlay)} (SRG m_5661_) in {@code node}: an action bar message (a literal {@code true})
+     * is dropped, the call and its literal becoming two pops (the player and the message); a line for the chat (a literal {@code false}) is
+     * handed to server/OldLines, which says it in the mod's own look or not at all. Returns how many of each.
      */
-    static int quietBar(ClassNode node) {
-        int n = 0;
+    static int[] messages(ClassNode node) {
+        int[] n = new int[2];
         for (MethodNode method : node.methods) {
             for (AbstractInsnNode insn = method.instructions.getFirst(); insn != null; insn = insn.getNext()) {
                 if (insn instanceof MethodInsnNode call && call.name.equals("m_5661_") && call.desc.equals("(Lnet/minecraft/network/chat/Component;Z)V")
-                    && call.getOpcode() == INVOKEVIRTUAL) {
+                    && call.getOpcode() == INVOKEVIRTUAL && call.owner.equals("net/minecraft/server/level/ServerPlayer")) {
                     AbstractInsnNode before = call.getPrevious();
                     if (before != null && before.getOpcode() == ICONST_1) {
-                        InsnNode first = new InsnNode(POP);
-                        method.instructions.set(before, first);
-                        InsnNode second = new InsnNode(POP);
-                        method.instructions.set(call, second);
-                        insn = second;
-                        n++;
+                        method.instructions.set(before, new InsnNode(POP));
+                        insn = new InsnNode(POP);
+                        method.instructions.set(call, insn);
+                        n[0]++;
+                    } else if (before != null && before.getOpcode() == ICONST_0) {
+                        insn = new MethodInsnNode(INVOKESTATIC, "com/hexhaki/piece/server/OldLines", "say",
+                            "(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/network/chat/Component;Z)V", false);
+                        method.instructions.set(call, insn);
+                        n[1]++;
                     }
                 }
             }

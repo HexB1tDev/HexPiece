@@ -19,8 +19,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 4.5.1: the title before a player's name on this client (over their head, in the player list's chat lines): as server/NameTitles
- * writes it, from what this client was told of them (PieceClient: their side and renown). Refreshed when their profile comes.
+ * The rank before a player's name on this client, over their head: as server/NameTitles writes it (chat/ChatName), from what this client
+ * was told of them (PieceClient: their side and renown). Refreshed when their profile comes.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class NameTitlesClient {
@@ -34,16 +34,14 @@ public final class NameTitlesClient {
         }
         S2CProfile seen = PieceClient.seen(event.getEntity().m_19879_());
         if (seen != null && seen.faction() != 0) {
-            event.setDisplayname(com.hexhaki.piece.server.NameTitles.titled(event.getDisplayname(),
-                com.hexhaki.piece.Faction.byOrdinal(seen.faction()), seen.renown()));
+            event.setDisplayname(com.hexhaki.piece.server.NameTitles.titled(com.hexhaki.piece.chat.ChatName.rank(
+                com.hexhaki.piece.Faction.byOrdinal(seen.faction()), seen.renown()), event.getDisplayname()));
         }
     }
 
     /**
-     * 4.5.7 (the owner, of their own name and title floating over their head in third person: "it shouldn't be visible to the player ...
-     * It's just like adding something to the username"): one's own name tag is never drawn on one's own screen. Minecraft never draws it
-     * itself; another mod on the owner's side did (its blue diamond is not HexPiece's), with the title in it. Run last, so it holds
-     * whatever such a mod allowed. Everyone else still sees the title over this player's head.
+     * One's own name tag is never drawn on one's own screen. Minecraft never draws it itself; another mod may, with the rank in it. Run
+     * last, so it holds whatever such a mod allowed. Everyone else still sees the rank over this player's head.
      */
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void ownTag(net.minecraftforge.client.event.RenderNameTagEvent event) {

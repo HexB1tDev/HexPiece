@@ -119,10 +119,10 @@ public final class SeaRules {
         return Math.max(0, Math.min(2, seaRank / 2));
     }
 
-    /** An NPC's name: its rank in the players' table (a pirate's with the skull tag, as the players' title before their name). */
+    /** An NPC's name: its rank in the players' table under their side's symbol and in its colour, as before a player's name (chat/Markup). */
     public static String seaTitle(Faction side, int seaRank) {
         String name = com.hexhaki.piece.PieceRules.rankName(side, Math.max(0, Math.min(com.hexhaki.piece.PieceRules.LOCKED - 1, seaRank)));
-        return side == Faction.PIRATE ? com.hexhaki.piece.PieceRules.PIRATE_TAG + " " + name : name;
+        return com.hexhaki.piece.chat.ChatName.side(side) + name;
     }
 
     /** Its health: its tier's, a fifth more for the higher rank of the tier. */

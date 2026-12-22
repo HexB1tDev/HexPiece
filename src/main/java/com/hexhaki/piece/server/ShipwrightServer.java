@@ -254,10 +254,8 @@ public final class ShipwrightServer {
         FleetShip.starterFurniture(player); // 5.2.4: her bench and stove, to set anywhere aboard her
         double dx = at[0] - npc.m_20185_();
         double dz = at[2] - npc.m_20189_();
-        player.m_5661_(Component.m_237113_("§6" + npc.title() + ": §fYour " + t.name + " is moored at the berth, "
-            + Math.round(Math.sqrt(dx * dx + dz * dz)) + " blocks " + compass(dx, dz) + " of the yard (" + Math.round(at[0]) + ", "
-            + Math.round(at[2]) + "). Her helm is yours. Her joiner's bench and cast iron stove are in your pack: set them anywhere on her "
-            + "floors."), false);
+        Say.to(player, Say.SEA, t.name, "moored " + Math.round(Math.sqrt(dx * dx + dz * dz)) + " blocks " + compass(dx, dz)
+            + " of the yard \u00a77(" + Math.round(at[0]) + ", " + Math.round(at[2]) + ")\u00a7f, her bench and stove in the pack");
     }
 
     static void hammer(ServerPlayer player) {

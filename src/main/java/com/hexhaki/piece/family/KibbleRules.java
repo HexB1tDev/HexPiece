@@ -37,9 +37,8 @@ public final class KibbleRules {
     }
 
     /** What the player is told when {@code name} ate it: married (a grown man or woman of the sea) or, their own child, everything taught. */
-    public static String told(String name, boolean child) {
-        return child ? "§d❤ " + name + " gobbles the Love Kibble. Every lesson mastered, and they adore you."
-            : "§d❤ " + name + " gobbles the Love Kibble and is head over heels for you.";
+    public static String told(boolean child) {
+        return child ? "gobbles the Love Kibble: every lesson mastered" : "gobbles the Love Kibble, head over heels";
     }
 
     /** The tooltip's lines. */

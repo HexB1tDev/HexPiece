@@ -55,7 +55,7 @@ public final class RootServer {
         if (told != null && now - told < REFUSED && now >= told) {
             return; // the key held down: said once
         }
-        Say.to(player, Say.SEA, "Magical Root", "§7There is no Devil Fruit in this body to tear out.");
+        Say.to(player, Say.Look.FRUIT, "Magical Root", "no Devil Fruit in this body to tear out");
     }
 
     /** Every Devil Fruit in {@code player} torn out and free in the world again; how many there were. */
@@ -69,8 +69,8 @@ public final class RootServer {
             }
             boolean freed = TreasureServer.ledger(player.m_284548_()).lost(key, player.m_20148_());
             torn++;
-            player.m_5661_(Component.m_237113_(Say.line(Say.SEA, "Magical Root", "")).m_7220_(name).m_7220_(Component.m_237113_(freed
-                ? " §7is torn out and lost to the sea: a treasure map may lead to it again." : " §7is torn out and gone.")), false);
+            Say.to(player, Say.Look.FRUIT, name.getString(), freed ? "torn out and lost to the sea \u00a77(a treasure map may lead to it again)"
+                : "torn out and gone");
             if (torn == 1) {
                 seen(player, FruitLedger.NIKA.equals(key) ? NIKA_COLOUR : Fruit.valueOf(key).colour & 0xFFFFFF);
             }

@@ -913,7 +913,7 @@ public final class WorldEvents {
                     man.setup(man.look(), style, style.sword() ? SeaRules.katana(2, random.m_188503_(64)) : null, SeaRules.seaRank(2, 0.995));
                     man.m_21051_(Attributes.f_22276_).m_22100_(man.m_21233_() * Math.min(3.0, 1.5 + 0.25 * s.players));
                     man.m_21153_(man.m_21233_());
-                    man.m_6593_(Component.m_237113_("§cWanted: §f" + man.title()));
+                    man.m_6593_(com.hexhaki.piece.chat.Chat.of(com.hexhaki.piece.chat.Glyph.POSTER + " " + man.title()));
                     track(s, man, TARGET);
                     for (int g = 0; g < s.leftA; g++) {
                         double gx = x + random.m_188500_() * 4.0 - 2.0;
@@ -1061,7 +1061,7 @@ public final class WorldEvents {
             }
             if (!has && first != null) {
                 first.getPersistentData().m_128356_(WARES, s.serial);
-                first.m_6593_(Component.m_237113_("§6Merchant §f" + first.title()));
+                first.m_6593_(com.hexhaki.piece.chat.Chat.of("§6Merchant §f" + first.title()));
             }
             if (first != null && level.m_46467_() % 400L == 0L) {
                 Bubbles.say(first, "Rare goods! Come aboard and see!");
@@ -1442,8 +1442,8 @@ public final class WorldEvents {
         if (!f[2].isEmpty() && count > 0) {
             Quests.give(hand, f[2], count);
         }
-        Say.to(hand, Say.EVENT, e.title, "Your share: §e" + xp + " XP§f, §a" + emeralds + " emeralds"
-            + (!f[2].isEmpty() && count > 0 ? "§f and §6the top hand's prize!" : ""));
+        Say.to(hand, Say.EVENT, e.title, xp + " XP, " + emeralds + " emeralds"
+            + (!f[2].isEmpty() && count > 0 ? " and the top hand's prize" : ""));
     }
 
     static long parse(String s) {

@@ -295,9 +295,9 @@ public final class StyleTests {
             Check.that(PieceRules.nextTitle(Faction.MARINE, from[i]) == (i + 1 < from.length ? from[i + 1] : -1), "the next rank");
         }
         Check.that(PieceRules.top(Faction.PIRATE) == 5_000_000_000L && PieceRules.top(Faction.MARINE) == 5_000_000_000L, "the top: 5 billion");
-        Check.that(PieceRules.namePrefix(Faction.PIRATE, 150_000_000L).equals(PieceRules.PIRATE_TAG + " Super-Nova ")
-            && PieceRules.namePrefix(Faction.MARINE, 800_000_000L).equals("Vice Admiral ") && PieceRules.namePrefix(Faction.UNSET, 9L).isEmpty(),
-            "the title before the name: a pirate's tag and title, a marine's rank, nothing for a drifter");
+        Check.that(com.hexhaki.piece.chat.Markup.plain(com.hexhaki.piece.chat.ChatName.rank(Faction.PIRATE, 150_000_000L)).equals(" Super-Nova ")
+            && com.hexhaki.piece.chat.Markup.plain(com.hexhaki.piece.chat.ChatName.rank(Faction.MARINE, 800_000_000L)).equals(" Vice Admiral ")
+            && com.hexhaki.piece.chat.ChatName.rank(Faction.UNSET, 9L).isEmpty(), "the rank before the name, nothing for a drifter");
         Check.that(PieceRules.rankName(Faction.PIRATE, PieceRules.LOCKED).equals("Emperor Of The Sea")
             && PieceRules.rankName(Faction.MARINE, PieceRules.LOCKED).equals("Admiral"), "locked from Emperor and Admiral up");
         Check.that(PieceRules.top(Faction.UNSET) == 0L, "a drifter has no top");
@@ -876,7 +876,7 @@ public final class StyleTests {
             "a player's saved style is read as none");
         String create = profile.substring(profile.indexOf("public static void create("), profile.indexOf("public static void reset("));
         Check.that(create.contains("if (!gender.choice() || !faction.choice()) {") && create.contains("root.m_128405_(\"Style\", FightingStyle.NONE.code());")
-            && create.contains("\"You set sail as \" + side + \".\"") && !create.contains("style.display()"),
+            && create.contains("\"Set sail\"") && !create.contains("style.display()"),
             "setting sail needs a gender and a side, stores no style and names none");
         String server = source("server/StyleServer.java");
         String press = server.substring(server.indexOf("public static void press("));

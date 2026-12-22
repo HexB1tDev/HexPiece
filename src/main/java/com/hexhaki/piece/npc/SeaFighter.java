@@ -352,7 +352,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         this.m_21051_(Attributes.f_22276_).m_22100_(SeaRules.health(this.seaRank));
         this.m_21051_(Attributes.f_22279_).m_22100_(SeaRules.SPEED[rank]);
         this.m_21153_(this.m_21233_());
-        this.m_6593_(Component.m_237113_(this.title()));
+        this.m_6593_(com.hexhaki.piece.chat.Chat.of(this.title()));
         CompoundTag saved = new CompoundTag();
         saved.m_128405_("Look", look);
         saved.m_128405_("Rank", this.seaRank);

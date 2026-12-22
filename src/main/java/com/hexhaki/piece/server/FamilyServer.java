@@ -145,9 +145,9 @@ public final class FamilyServer {
         Quests.post(player, stage == MARRIED ? com.hexhaki.piece.quest.Deed.MARRY : com.hexhaki.piece.quest.Deed.DATE,
             npc.m_20148_().toString(), 1);
         if (stage == MARRIED) {
-            player.m_5661_(Component.m_237113_("§6❤ You and " + name(npc) + " are married."), false);
+            Say.to(player, Say.Look.FAMILY, "Married", name(npc) + ", for good");
         } else {
-            player.m_5661_(Component.m_237113_("§d❤ You and " + name(npc) + " are together now."), false);
+            Say.to(player, Say.Look.LOVE, "Together", name(npc) + " said yes");
         }
     }
 
@@ -219,8 +219,8 @@ public final class FamilyServer {
         CompoundTag c = carrying(player);
         if (c != null) {
             long conceived = c.m_128454_("Conceived");
-            int alerted = alert(c.m_128451_("Alerted"), Pregnancy.progress(conceived, now), i -> player.m_5661_(Component.m_237113_(
-                "§d" + Pregnancy.felt(i)), false));
+            int alerted = alert(c.m_128451_("Alerted"), Pregnancy.progress(conceived, now), i -> Say.to(player, Say.Look.FAMILY, "",
+                Pregnancy.felt(i)));
             c.m_128405_("Alerted", alerted);
             if (now % 200 == 0) {
                 PieceNetwork.around(player, new S2CBelly(player.m_20148_(), conceived));
@@ -234,11 +234,11 @@ public final class FamilyServer {
         long expecting = mine.m_128441_("Expecting") ? mine.m_128454_("Expecting") : -1L;
         if (expecting >= 0L) {
             String partner = mine.m_128461_("PartnerName");
-            mine.m_128405_("Alerted", alert(mine.m_128451_("Alerted"), Pregnancy.progress(expecting, now), i -> player.m_5661_(
-                Component.m_237113_("§d" + Pregnancy.told(i, partner)), false)));
+            mine.m_128405_("Alerted", alert(mine.m_128451_("Alerted"), Pregnancy.progress(expecting, now), i -> Say.to(player,
+                Say.Look.FAMILY, "", Pregnancy.told(i, partner))));
             if (Pregnancy.due(expecting, now)) {
                 mine.m_128356_("Expecting", -1L);
-                player.m_5661_(Component.m_237113_("§d❤ " + partner + "'s time has come: your child is born. Go home to them."), false);
+                Say.to(player, Say.Look.FAMILY, "A child is born", partner + " waits at home with the baby");
             }
         }
     }
@@ -303,7 +303,7 @@ public final class FamilyServer {
                 PieceNetwork.sendTo(player, new S2CScene(S2CScene.BIRTH, "Some time later...", (motherPlays ? "You gave birth to " : motherName
                     + " gave birth to ") + what));
             } else {
-                player.m_5661_(Component.m_237113_("§d❤ " + motherName + " had the baby: " + what + " Come home."), false);
+                Say.to(player, Say.Look.FAMILY, "A child is born", motherName + " had " + what);
             }
         }
     }
@@ -328,7 +328,7 @@ public final class FamilyServer {
         if (dead instanceof Child child && dead.m_9236_() instanceof ServerLevel there) {
             for (ServerPlayer player : there.m_6907_()) {
                 if (player.m_20148_().toString().equals(child.parent())) {
-                    player.m_5661_(Component.m_237113_("\u00a77Your " + (child.female() ? "daughter " : "son ") + child.given() + " has died."), false);
+                    Say.to(player, Say.Look.LOSS, child.given(), "a " + (child.female() ? "daughter" : "son") + " lost, never forgotten");
                 }
             }
             return;
@@ -340,7 +340,7 @@ public final class FamilyServer {
         for (ServerPlayer player : level.m_6907_()) {
             if (player.m_20148_().toString().equals(partner) && dead.m_20148_().toString().equals(family(player).m_128461_("Partner"))) {
                 ProfileServer.root(player).m_128473_(FAMILY);
-                player.m_5661_(Component.m_237113_("§7" + name(dead) + " is gone. You will miss them."), false);
+                Say.to(player, Say.Look.LOSS, name(dead), "gone, and dearly missed");
             }
         }
     }

@@ -339,7 +339,8 @@ public final class ShipFamily {
         for (Mob mob : hers(ship, level)) {
             ship.rise(mob);
             if (word.isEmpty() || who(mob).equals("partner")) {
-                word = "<" + (mob instanceof Child child ? child.given() : FamilyServer.name(mob)) + "> " + line(mob, owner, ShipLife.Word.SUNK);
+                word = Say.speech(mob instanceof Child child ? child.given() : FamilyServer.name(mob), Say.Look.FAMILY.colour,
+                    line(mob, owner, ShipLife.Word.SUNK));
             }
             CompoundTag tag = new CompoundTag();
             if (mob.m_20223_(tag)) {
@@ -353,8 +354,8 @@ public final class ShipFamily {
         }
         kept.m_77762_();
         if (owner != null) {
-            owner.m_5661_(Component.m_237113_(word), false);
-            owner.m_5661_(Component.m_237113_("\u00a7bEveryone who lived aboard made it to the longboat. They will be back on the next ship."), false);
+            Say.raw(owner, word);
+            Say.to(owner, Say.SEA, "Safe in the longboat", "everyone who lived aboard returns with the next ship");
         }
     }
 

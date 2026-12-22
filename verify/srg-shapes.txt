@@ -45,6 +45,7 @@ f_123797_
 f_123804_
 f_123816_
 f_12490_
+f_131099_
 f_13131_
 f_135028_
 f_135042_
@@ -305,6 +306,9 @@ m_130259_ ()Ljava/util/UUID;
 m_130938_ (Ljava/util/function/UnaryOperator;)Ltj;
 m_130940_ (Ln;)Ltj;
 m_130944_ ([Ln;)Ltj;
+m_131136_ (Ljava/lang/Boolean;)Lts;
+m_131150_ (Lacq;)Lts;
+m_131155_ (Ljava/lang/Boolean;)Lts;
 m_134129_ (D)D
 m_134131_ (F)F
 m_134140_ (D)D
@@ -469,6 +473,7 @@ m_213780_ ()Lapf;
 m_213811_ (Lcmm;Lgu;Ldxe;Lapf;)V
 m_213877_ ()Z
 m_214023_ ()Laou;
+m_214077_ ()Lsx;
 m_214293_ (Ljava/lang/String;Ljava/lang/String;)Lacq;
 m_21523_ ()Z
 m_21525_ ()Z
@@ -500,6 +505,8 @@ m_234338_ (Lacq;)Lfkf;
 m_235150_ ()Lapf;
 m_237113_ (Ljava/lang/String;)Ltj;
 m_237115_ (Ljava/lang/String;)Ltj;
+m_237508_ ()Ljava/lang/String;
+m_237523_ ()[Ljava/lang/Object;
 m_246342_ (Lcfz;)V
 m_246945_ (Lacp;)Lhg;
 m_247087_ ()Z
@@ -556,6 +563,7 @@ m_280411_ (Lacq;IIIIFFIIII)V
 m_280480_ (Lcfz;II)V
 m_280509_ (IIIII)V
 m_280588_ (IIII)V
+m_280614_ (Leov;Lsw;IIIZ)I
 m_280618_ ()V
 m_284242_ (Lcls;Lgu;)Ldxi;
 m_284548_ ()Laif;
@@ -817,6 +825,7 @@ m_6162_ ()Z
 m_6210_ ()V
 m_6230_ ()Lciz;
 m_6263_ (Lbyo;DDDLamg;Lami;FF)V
+m_6270_ (Lts;)Ltj;
 m_6299_ (Lfkf;)Lein;
 m_6325_ (II)Lddx;
 m_6325_ (II)Ldei;
@@ -1150,6 +1159,7 @@ m_92176_ ()Lena;
 m_9236_ ()Lcmd;
 m_9236_ ()Lcmm;
 m_92577_ (Ldcb;Lclp;Lgu;I)I
+m_92852_ (Lta;)I
 m_92895_ (Ljava/lang/String;)I
 m_93076_ ()Lepj;
 m_93814_ ()I
