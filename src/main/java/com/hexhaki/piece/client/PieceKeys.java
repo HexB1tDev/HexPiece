@@ -59,6 +59,12 @@ public final class PieceKeys {
      */
     public static final KeyMapping WILL_GATES = new KeyMapping("key.hexpiece.will_gates", InputConstants.Type.KEYSYM, 85, "key.categories.hexhaki");
 
+    /**
+     * At the helm of a ship: the list of one's own islands to sail to (client/island/VoyageClient). Y by default, a letter no other key of
+     * the mod, the original or the game uses; it does nothing anywhere else.
+     */
+    public static final KeyMapping COURSE = new KeyMapping("key.hexpiece.course", InputConstants.Type.KEYSYM, 89, CATEGORY);
+
     private PieceKeys() {
     }
 
@@ -74,5 +80,6 @@ public final class PieceKeys {
         event.register(ARMAMENT);
         event.register(WILL_GATES);
         event.register(SECONDARY);
+        event.register(COURSE);
     }
 }

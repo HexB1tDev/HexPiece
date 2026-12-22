@@ -419,6 +419,9 @@ public final class WorldEvents {
         return true;
     }
 
+    /** The events of an island that bring fighters to it. */
+    static final java.util.Set<WorldEvent> FIGHT = java.util.EnumSet.of(WorldEvent.BLOCKADE, WorldEvent.MANHUNT, WorldEvent.RAID);
+
     /** Its place: (x, z) and reach, its island if any. */
     static boolean place(ServerLevel level, State s, WorldEvent e, ServerPlayer anchor, RandomSource random) {
         long seed = level.m_7328_();
@@ -459,6 +462,9 @@ public final class WorldEvents {
                 for (int di = -span; di <= span; di++) {
                     for (int dj = -span; dj <= span; dj++) {
                         double[] isl = IslandField.held(ci + di, cj + dj, seed);
+                        if (isl != null && FIGHT.contains(e) && Realm.deed(level, WantedRules.island(isl[0], isl[1])) != null) {
+                            continue; // no Marine and no pirate comes to an island that is someone's own
+                        }
                         if (isl == null || want >= 0 && com.hexhaki.piece.world.IslandSide.of(WantedRules.island(isl[0], isl[1]), seed) != want) {
                             continue;
                         }

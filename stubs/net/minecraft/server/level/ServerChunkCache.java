@@ -2,5 +2,6 @@
 package net.minecraft.server.level;
 
 public class ServerChunkCache {
+    /** addRegionTicket (7.1.0) */ public <T> void m_8387_(TicketType<T> type, net.minecraft.world.level.ChunkPos pos, int distance, T key) { throw new UnsupportedOperationException(); }
     /** getGenerator (4.1.94) */ public net.minecraft.world.level.chunk.ChunkGenerator m_8481_() { throw new UnsupportedOperationException(); }
 }

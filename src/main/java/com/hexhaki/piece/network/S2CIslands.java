@@ -27,25 +27,7 @@ public record S2CIslands(boolean whole, List<Isle> isles) {
         int n = Math.min(MOST, m.isles.size());
         buf.writeInt(n);
         for (int i = 0; i < n; i++) {
-            Isle s = m.isles.get(i);
-            S2CHexes.number(buf, s.id());
-            S2CShipwright.str(buf, s.name());
-            buf.writeInt(s.x());
-            buf.writeInt(s.z());
-            buf.writeFloat(s.radius());
-            buf.writeFloat(s.a());
-            buf.writeFloat(s.b());
-            buf.writeFloat(s.c());
-            buf.writeByte(s.side());
-            buf.writeBoolean(s.town());
-            buf.writeInt(s.townX());
-            buf.writeInt(s.townZ());
-            buf.writeInt(s.people());
-            S2CShipwright.str(buf, s.made());
-            S2CShipwright.str(buf, s.wanted());
-            S2CShipwright.str(buf, s.finder());
-            S2CShipwright.str(buf, s.owner());
-            buf.writeBoolean(s.mine());
+            write(buf, m.isles.get(i));
         }
     }
 
@@ -54,11 +36,37 @@ public record S2CIslands(boolean whole, List<Isle> isles) {
         int n = Math.max(0, Math.min(MOST, buf.readInt()));
         List<Isle> isles = new ArrayList<>();
         for (int i = 0; i < n; i++) {
-            isles.add(new Isle(S2CHexes.number(buf), S2CShipwright.str(buf), buf.readInt(), buf.readInt(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
-                buf.readFloat(), buf.readByte(), buf.readBoolean(), buf.readInt(), buf.readInt(), buf.readInt(), S2CShipwright.str(buf),
-                S2CShipwright.str(buf), S2CShipwright.str(buf), S2CShipwright.str(buf), buf.readBoolean()));
+            isles.add(read(buf));
         }
         return new S2CIslands(whole, isles);
+    }
+
+    static void write(FriendlyByteBuf buf, Isle s) {
+        S2CHexes.number(buf, s.id());
+        S2CShipwright.str(buf, s.name());
+        buf.writeInt(s.x());
+        buf.writeInt(s.z());
+        buf.writeFloat(s.radius());
+        buf.writeFloat(s.a());
+        buf.writeFloat(s.b());
+        buf.writeFloat(s.c());
+        buf.writeByte(s.side());
+        buf.writeBoolean(s.town());
+        buf.writeInt(s.townX());
+        buf.writeInt(s.townZ());
+        buf.writeInt(s.people());
+        S2CShipwright.str(buf, s.made());
+        S2CShipwright.str(buf, s.wanted());
+        S2CShipwright.str(buf, s.finder());
+        S2CShipwright.str(buf, s.owner());
+        buf.writeBoolean(s.mine());
+        buf.writeInt(s.tax());
+    }
+
+    static Isle read(FriendlyByteBuf buf) {
+        return new Isle(S2CHexes.number(buf), S2CShipwright.str(buf), buf.readInt(), buf.readInt(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
+            buf.readFloat(), buf.readByte(), buf.readBoolean(), buf.readInt(), buf.readInt(), buf.readInt(), S2CShipwright.str(buf),
+            S2CShipwright.str(buf), S2CShipwright.str(buf), S2CShipwright.str(buf), buf.readBoolean(), buf.readInt());
     }
 
     public static void handle(S2CIslands m, Supplier<NetworkEvent.Context> supplier) {

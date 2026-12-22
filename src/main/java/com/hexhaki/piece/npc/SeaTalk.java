@@ -119,7 +119,9 @@ public final class SeaTalk {
         /** A date, the two of them (server/Hearts). */
         DATE("Let's go somewhere, just us."),
         /** The market (server/MarketServer): with whoever deals in anything. */
-        TRADE("Let's trade.");
+        TRADE("Let's trade."),
+        /** The island's deed (server/Realm): with its mayor. */
+        DEED("Let's talk about the island.");
 
         /** 4.3.2: the page of other things to say, in its order. */
         public static final Choice[] SOCIAL = {BRAG, JOKE, ADVICE, RUMOURS, COMPLIMENT, DRINK};
@@ -179,7 +181,9 @@ public final class SeaTalk {
         /** A date: where to, and off they go. */
         DATE,
         /** The market opens (server/MarketServer). */
-        MARKET
+        MARKET,
+        /** The island's deed is brought out (server/Realm). */
+        DEED
     }
 
     /**
@@ -430,6 +434,9 @@ public final class SeaTalk {
         if (c.speaker() == Speaker.CIVILIAN && trades(c.trade())) {
             out.add(Choice.TRADE);
         }
+        if (c.speaker() == Speaker.CIVILIAN && c.trade() == Trade.MAYOR) {
+            out.add(Choice.DEED);
+        }
         out.add(Choice.WHO);
         out.add(Choice.CHAT);
         out.add(Choice.NEWS);
@@ -573,6 +580,8 @@ public final class SeaTalk {
                 : new Reply("I'm no shipwright.", 0, Effect.NONE);
             case GALLEY -> c.trade() == Trade.COOK ? new Reply(pick(GALLEY_OPENED, c.seed() + c.regard()), 0, Effect.GALLEY)
                 : new Reply("I'm no cook. Ask at the kitchen.", 0, Effect.NONE);
+            case DEED -> c.trade() == Trade.MAYOR ? new Reply(pick(DEED_SHOWN, c.seed() + c.regard()), 0, Effect.DEED)
+                : new Reply("That's the mayor's business.", 0, Effect.NONE);
             case TRADE -> trades(c.trade()) ? new Reply(pick(c.trade() == Trade.NOBLE ? NOBLE_OPENED : MARKET_OPENED, c.seed() + c.regard()), 0,
                 Effect.MARKET) : new Reply("I've nothing to trade.", 0, Effect.NONE);
             // 5.4.9: a robbery is the server's (server/RobberyServer: the world decides what comes of it); never answered here
@@ -1156,6 +1165,8 @@ public final class SeaTalk {
     static final String[] GALLEY_OPENED = {"Hungry? Here's what's cooking today.", "Fresh off the boats this morning. Have a look.",
         "Sit, eat! Or take it with you, I won't tell.", "Today's menu. Everything caught this morning, I promise."};
     /** 4.3.2: what it says as the page of other things opens, and when it has nothing to say to one of them. */
+    static final String[] DEED_SHOWN = {"The deed? It hangs behind my desk. Here, have a look.", "Every stone and every tree of it is written down right here.",
+        "Sit down. This is the part of the job I like."};
     static final String[] MARKET_OPENED = {"Buying or selling? Either suits me.", "Have a look. Prices are fair, whatever my neighbour says.",
         "What have you brought me? Or what can I send you off with?", "Straight off the cart. See for yourself.",
         "If the next island makes it, I'm paying well for it.", "Coin first, friendship after. I'm joking. Mostly."};

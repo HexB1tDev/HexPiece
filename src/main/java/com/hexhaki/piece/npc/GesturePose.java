@@ -297,6 +297,19 @@ public final class GesturePose {
                 p[BODY][Y] = t < 6.0F ? 0.0625F * (float) Math.sin(Math.PI * t / 6.0) : 0.0F;
                 legs = true;
             }
+            case BOW -> {
+                // down from the hips over straight legs, one foot drawn back, the head after it; held a moment, up again and the eyes last
+                float hand = smooth(t / 8.0F);
+                float down = smooth((t - 3.0F) / 12.0F) * (1.0F - smooth((t - 34.0F) / 13.0F));
+                float eyes = smooth((t - 5.0F) / 10.0F) * (1.0F - smooth((t - 38.0F) / 13.0F));
+                arm(p, RIGHT_ARM, -58.0F * hand, -50.0F * hand, 0.0F);
+                arm(p, LEFT_ARM, 26.0F * down, 0.0F, -30.0F * down - 4.0F);
+                legs = true;
+                p[BODY][PITCH] = -40.0F * down;
+                p[RIGHT_LEG][PITCH] = -32.0F * down;
+                p[LEFT_LEG][PITCH] = -46.0F * down;
+                p[HEAD][PITCH] = 22.0F * eyes;
+            }
             case GASP -> {
                 // thrown back with the arms flung wide in four ticks; then both hands meet before the mouth, and it dares to look
                 float start = smooth(t / 4.0F);

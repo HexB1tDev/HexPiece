@@ -28,6 +28,8 @@ public abstract class Entity {
     /** xo */ public double f_19790_;
     /** yo */ public double f_19791_;
     /** zo */ public double f_19792_;
+    /** remove (7.1.0) */ public void m_142687_(RemovalReason reason) { throw new UnsupportedOperationException(); }
+    /** setUUID (7.1.0) */ public void m_20084_(java.util.UUID id) { throw new UnsupportedOperationException(); }
     /** getRemovalReason (5.4.4: a fruit's item gone for good frees it) */ public RemovalReason m_146911_() { throw new UnsupportedOperationException(); }
     /** 5.4.4: why an entity left its level (the names are Mojang's: an enum's constants keep them) */
     public enum RemovalReason { KILLED, DISCARDED, UNLOADED_TO_CHUNK, UNLOADED_WITH_PLAYER, CHANGED_DIMENSION }

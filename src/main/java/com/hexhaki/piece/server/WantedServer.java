@@ -98,8 +98,8 @@ public final class WantedServer {
 
     /** {@code player} commits {@code crime} where they stand. */
     public static void crime(ServerPlayer player, WantedRules.Crime crime) {
-        if (player.m_7500_() || player.m_5833_()) {
-            return;
+        if (player.m_7500_() || player.m_5833_() || Realm.lord(player)) {
+            return; // (on their own island, or their crewmate's, no one is wanted)
         }
         Record record = RECORDS.computeIfAbsent(player.m_20148_(), id -> new Record());
         long island = WantedRules.island(player.m_20185_(), player.m_20189_());
@@ -198,10 +198,15 @@ public final class WantedServer {
         int here = 0;
         int away = 0;
         double cooled = 0.0;
+        boolean lord = Realm.lord(player);
         for (Iterator<Map.Entry<Long, Heat>> it = record.islands.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Long, Heat> entry = it.next();
             Heat heat = entry.getValue();
             boolean on = WantedRules.on(player.m_20185_(), player.m_20189_(), entry.getKey(), shape(level, entry.getKey()));
+            if (on && lord) {
+                it.remove(); // the island is theirs now: what they did on it is forgotten
+                continue;
+            }
             if (on) {
                 heat.left = -1;
                 here = Math.max(here, WantedRules.stars(heat.heat));

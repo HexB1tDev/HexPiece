@@ -326,6 +326,8 @@ m_141991_ ()V
 m_142095_ ()Z
 m_142391_ ()Z
 m_142582_ (Lbfj;)Z
+m_142687_ (Lbfj$c;)V
+m_143340_ (Lgu;)Z
 m_146870_ ()V
 m_146892_ ()Leei;
 m_146898_ ()Z
@@ -400,6 +402,7 @@ m_20142_ ()Z
 m_20145_ ()Z
 m_20146_ ()I
 m_20148_ ()Ljava/util/UUID;
+m_20153_ ()V
 m_20154_ ()Leei;
 m_20159_ ()Z
 m_20182_ ()Leei;
@@ -411,6 +414,7 @@ m_20188_ ()D
 m_20189_ ()D
 m_20191_ ()Leed;
 m_20192_ ()F
+m_20197_ ()Ljava/util/List;
 m_20202_ ()Lbfj;
 m_20205_ ()F
 m_20206_ ()F
@@ -1045,6 +1049,9 @@ m_7678_ (DDDFF)V
 m_7688_ (Lbfz;)Leei;
 m_7695_ (Leij;Lein;IIFFFF)V
 m_7702_ (Lgu;)Lczn;
+m_7726_ ()Laid;
+m_7726_ ()Ldeb;
+m_7726_ ()Lfeu;
 m_7731_ (Lgu;Ldcb;I)Z
 m_7755_ ()Lsw;
 m_77762_ ()V
@@ -1105,6 +1112,7 @@ m_82556_ ()D
 m_82557_ (Leei;)D
 m_83281_ ()Z
 m_83299_ ()Ljava/util/List;
+m_8387_ (Laik;Lclt;ILjava/lang/Object;)V
 m_83941_ (IIZ)V
 m_83947_ (Z)V
 m_83975_ ()I
@@ -1168,6 +1176,7 @@ m_92895_ (Ljava/lang/String;)I
 m_93076_ ()Lepj;
 m_93814_ ()I
 m_93815_ ()D
+m_9465_ (Ljava/lang/String;Ljava/util/Comparator;I)Laik;
 m_9598_ ()Lhs;
 m_96637_ ()Z
 m_96638_ ()Z

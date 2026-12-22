@@ -13,10 +13,10 @@ package com.hexhaki.piece.island;
 /**
  * An island on the chart: its number, its name, its shape (world/IslandField: its middle, its radius, its coast's three phases), who holds
  * it (world/IslandSide), its town's place ({@code town} false: it has none) and people, what is made there and what is wanted there, who
- * found it, and whose it is ("" no one's; {@code mine}: the one who looks at the chart).
+ * found it, and whose it is ("" no one's; {@code mine}: the one who looks at the chart), and the tax its people pay a day.
  */
 public record Isle(long id, String name, int x, int z, float radius, float a, float b, float c, int side, boolean town, int townX, int townZ,
-                   int people, String made, String wanted, String finder, String owner, boolean mine) {
+                   int people, String made, String wanted, String finder, String owner, boolean mine, int tax) {
     /** As world/IslandField has it. */
     public double[] shape() {
         return new double[] {this.x, this.z, this.radius, this.a, this.b, this.c};

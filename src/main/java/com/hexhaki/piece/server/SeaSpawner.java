@@ -57,7 +57,11 @@ public final class SeaSpawner {
             return;
         }
         RandomSource random = level.m_213780_();
-        int held = IslandSide.of(Islands.id(player.m_20185_(), player.m_20189_(), level.m_7328_()), level.m_7328_());
+        long island = Islands.id(player.m_20185_(), player.m_20189_(), level.m_7328_());
+        if (Realm.deed(level, island) != null) {
+            return; // someone's own land: no Marine and no pirate sets foot on it
+        }
+        int held = IslandSide.of(island, level.m_7328_());
         if (random.m_188501_() > SeaRules.patrolChance(held) || !Activity.active(player)) {
             return;
         }

@@ -163,6 +163,9 @@ added net/minecraft/server/MinecraftServer getTickTime long[] getTickTime(Resour
 added net/minecraft/server/MinecraftServer getWorldArray ServerLevel[] getWorldArray()
 added net/minecraft/server/MinecraftServer markWorldsDirty void markWorldsDirty()
 added net/minecraft/server/MinecraftServer resetStatusCache void resetStatusCache(ServerStatus)
+scanned net/minecraft/server/level/ServerChunkCache 33b55c10db4ed3c6738cb36ec89d4751b45bfc31846ae0c20e399ff5785ab9e7
+added net/minecraft/server/level/ServerChunkCache addRegionTicket void addRegionTicket(TicketType,ChunkPos,int,T,boolean)
+added net/minecraft/server/level/ServerChunkCache removeRegionTicket void removeRegionTicket(TicketType,ChunkPos,int,T,boolean)
 scanned net/minecraft/server/level/ServerLevel 9da199969072548a2aae546db661cf72d57515c27b26eef53e6f59774376e201
 added net/minecraft/server/level/ServerLevel getPartEntities java.util.Collection getPartEntities()
 added net/minecraft/server/level/ServerLevel initCapabilities void initCapabilities()
@@ -176,6 +179,7 @@ added net/minecraft/server/level/ServerPlayer refreshTabListName void refreshTab
 added net/minecraft/server/level/ServerPlayer setTabListFooter void setTabListFooter(Component)
 added net/minecraft/server/level/ServerPlayer setTabListHeader void setTabListHeader(Component)
 added net/minecraft/server/level/ServerPlayer setTabListHeaderFooter void setTabListHeaderFooter(Component,Component)
+scanned net/minecraft/server/level/TicketType none
 scanned net/minecraft/server/network/ServerGamePacketListenerImpl e86c8cce34a8dac11922340fd5ddbddcb365d8f0c46b5f7e233c3b1bef3b223f
 added net/minecraft/server/network/ServerGamePacketListenerImpl testPlayerCanReach boolean testPlayerCanReach(BlockPos)
 scanned net/minecraft/server/players/PlayerList 6dccb12513f52659ed08b12176bda8ed4fbe5782cb521e9326f11ac9cc48ce6c

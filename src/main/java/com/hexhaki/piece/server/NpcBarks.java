@@ -337,8 +337,8 @@ public final class NpcBarks {
                 chosenSpeaker = speaker;
             }
         }
-        if (chosen == null) {
-            return;
+        if (chosen == null || Realm.king(player, chosen)) {
+            return; // (the island's owner is greeted as such: server/Realm)
         }
         List<String> lines = SeaLines.get().find(chosenSpeaker, "react", band, temper(chosen, chosenSpeaker));
         if (lines.isEmpty()) {

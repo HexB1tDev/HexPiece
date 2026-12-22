@@ -281,7 +281,7 @@ public final class AbilityHud {
     }
 
     /** A key as a short cap: "R", "LMB", "Ctrl+F". */
-    static String name(KeyMapping key) {
+    public static String name(KeyMapping key) {
         if (key == null) {
             return "-";
         }

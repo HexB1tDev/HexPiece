@@ -3063,6 +3063,23 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         tag.m_128365_("fleet_chart", chartTag(this.chart)); // 5.2.1
     }
 
+    /**
+     * She again, not in the world yet: all that is saved of her, under her own id (server/Voyage: she is taken far off as a save and a load
+     * would take her). Null if she cannot be made.
+     */
+    public FleetShip again(ServerLevel level) {
+        net.minecraftforge.registries.RegistryObject<EntityType<FleetShip>> kind = com.hexhaki.piece.PieceEntities.FLEET.get(this.type.bare.id);
+        FleetShip next = kind == null ? null : kind.get().m_20615_(level);
+        if (next == null) {
+            return null;
+        }
+        CompoundTag tag = new CompoundTag();
+        this.m_7380_(tag);
+        next.m_7378_(tag);
+        next.m_20084_(this.m_20148_());
+        return next;
+    }
+
     /** 5.2.1: her journey as saved (and carried across a trade-up): her track, its lines' starts, her land and its kinds. */
     public static CompoundTag chartTag(Chart chart) {
         CompoundTag t = new CompoundTag();

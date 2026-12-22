@@ -91,7 +91,7 @@ public final class IslandTests {
                 if (is != null) {
                     long id = Islands.of(i, j);
                     isles.add(new Isle(id, IslandNames.name(seed, id), (int) is[0], (int) is[1], (float) is[2], (float) is[3], (float) is[4], (float) is[5],
-                        0, true, (int) is[0], (int) is[1], 9, "Wheat", "Iron", "Ada", "", false));
+                        0, true, (int) is[0], (int) is[1], 9, "Wheat", "Iron", "Ada", "", false, 0));
                 }
             }
         }

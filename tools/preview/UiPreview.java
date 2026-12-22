@@ -757,8 +757,41 @@ public class UiPreview {
                 isles.add(new com.hexhaki.piece.island.Isle(id, com.hexhaki.piece.world.IslandNames.name(seed, id), (int) is[0], (int) is[1], (float) is[2],
                     (float) is[3], (float) is[4], (float) is[5], com.hexhaki.piece.world.IslandSide.of(id, seed), town != null, town == null ? 0 : town[0] * 16,
                     town == null ? 0 : town[1] * 16, town == null ? 0 : 24 + n % 9, "Wheat, Sugar Cane, Iron, Gold", "Salmon, Coal, Emerald, Wool", "HexB1tDev",
-                    n % 7 == 3 ? "HexB1tDev" : n % 7 == 5 ? "Marrow" : "", n % 7 == 3));
+                    n % 7 == 3 ? "HexB1tDev" : n % 7 == 5 ? "Marrow" : "", n % 7 == 3, 1120));
             }
+        }
+        com.hexhaki.piece.island.Isle sold = isles.stream().filter(i -> i.town() && i.owner().isEmpty()).findFirst().get();
+        com.hexhaki.piece.island.Isle own = isles.stream().filter(i -> i.town() && i.mine()).findFirst().get();
+        Object[][] deeds = {{"deed", sold, 39500L, 61200L, 640, 360, "buy"}, {"deed-short", sold, 39500L, 18250L, 427, 240, null},
+            {"deed-own", own, 0L, 5000L, 640, 360, null}, {"deed-small", sold, 39500L, -1L, 320, 200, null}};
+        for (Object[] shot : deeds) {
+            int w = (Integer) shot[4];
+            int h = (Integer) shot[5];
+            com.hexhaki.piece.network.S2CDeed deed = new com.hexhaki.piece.network.S2CDeed(1, (com.hexhaki.piece.island.Isle) shot[1], (Long) shot[2],
+                (Long) shot[3], 0, 12480L);
+            save(dir, (String) shot[0], w, h, c -> com.hexhaki.piece.ui.DeedView.draw(c, com.hexhaki.piece.ui.DeedView.Layout.of(w, h), deed,
+                (String) shot[6], 7.2));
+        }
+        java.util.List<com.hexhaki.piece.island.Isle> known = isles;
+        for (Object[] shot : new Object[][] {{"helm", 640, 360, "sail"}, {"helm-small", 320, 200, "isle:1"}, {"helm-none", 427, 240, null}}) {
+            int w = (Integer) shot[1];
+            int h = (Integer) shot[2];
+            com.hexhaki.piece.ui.VoyageView.State helm = new com.hexhaki.piece.ui.VoyageView.State(
+                shot[0].equals("helm-none") ? java.util.List.of() : known, own.x() + 300, own.z() + 700);
+            save(dir, (String) shot[0], w, h, c -> {
+                c.fill(0, 0, w, h, 0xFF2C5F86);
+                com.hexhaki.piece.ui.VoyageView.hint(c, "Y", w / 2, 6);
+                com.hexhaki.piece.ui.VoyageView.draw(c, com.hexhaki.piece.ui.VoyageView.Layout.of(w, h, helm.isles.size()), helm, (String) shot[3]);
+            });
+        }
+        // (the last two: in, and the dark lifting again)
+        Object[][] voyages = {{"voyage-1", 1.4, -1.0, 640, 360}, {"voyage-2", 4.6, -1.0, 640, 360}, {"voyage-3", 7.4, 0.8, 640, 360},
+            {"voyage-small", 3.0, -1.0, 427, 240}, {"voyage-veil", 0.62, -1.0, 427, 240}};
+        for (Object[] shot : voyages) {
+            int w = (Integer) shot[3];
+            int h = (Integer) shot[4];
+            com.hexhaki.piece.ui.VoyageView.Crossing v = new com.hexhaki.piece.ui.VoyageView.Crossing(own.x() - 5200, own.z() + 2300, own, known);
+            save(dir, (String) shot[0], w, h, c -> com.hexhaki.piece.ui.VoyageView.crossing(c, w, h, v, (Double) shot[1], (Double) shot[2], true, -1.0));
         }
         Object[][] shots = {{"chart", 17.0, 0, "chart:sea", 640, 360, true}, {"chart-pick", 13.0, 3, "chart:in", 640, 360, true},
             {"chart-far", 34.0, 0, "", 640, 360, true}, {"chart-near", 3.0, 3, "", 640, 360, true}, {"chart-small", 17.0, 1, "", 427, 240, true},

@@ -231,6 +231,7 @@ Every key can be changed in **Options → Controls**.
 | Hold `R` | Turn every power off or back on |
 | `P` | The Captain's Log: masteries, quests, abilities, your crew and the bank |
 | `U` | The Gates of Control (only for the Will of Control) |
+| `Y` | At the helm of your own ship: set a course for an island you own |
 
 With the Hito Hito no Mi, Model: Nika, a tap of `R` switches Devil Fruit mode on and off. Without a Devil Fruit, the Abilities are on
 the move keys themselves and `Left Alt` is not needed.
@@ -277,6 +278,16 @@ in them, and a townsperson saved from a fight says thank you with a few.
 **Islands.** Every island has a name, shown on the screen as you reach it. The first to set foot on one puts it on the chart for everyone.
 The **Map** tab of the Captain's Log (`P`) is that chart: drag to move, scroll to zoom, and click an island to read who holds it, how many
 people live there, how far it is, and which goods are made or wanted there.
+
+**Owning an island.** The mayor of a town sells the island it stands on: talk to them and choose **Let's talk about the island**. The price
+follows its size and its homes, every further island costs more than the last, and it is paid from the bank and the purse together. An
+island with no town has no mayor and is not for sale. An owner gets:
+
+- **Tax**, every day of the world, from everyone who lives there, into the bank. It waits up to seven days for an owner who is away.
+- **A people of their own**, who bow, greet their owner as royalty and bring a small gift once a day.
+- **Peace.** No Marine patrol, pirate or raid comes to the island, and neither its owner nor their crew is ever wanted on it.
+- **A way home.** At the helm of your own ship, press `Y` and choose the island: the ship crosses the sea to its coast with everyone and
+  everything aboard. Her crew rests two minutes between two voyages, and she cannot leave in the middle of a fight.
 
 ### 6. Friends, enemies and crews
 

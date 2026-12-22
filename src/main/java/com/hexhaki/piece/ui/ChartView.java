@@ -102,7 +102,7 @@ public final class ChartView {
 
     static int[] card(LogbookView.Layout l, Isle i) {
         int[] b = sea(l);
-        int tall = i != null && i.town() ? 168 : 104;
+        int tall = i != null && i.town() ? i.mine() ? 179 : 168 : 104;
         int w = Math.min(CARD, (b[2] - b[0]) * 2 / 5);
         return new int[] {b[2] - w - 5, b[1] + 5, b[2] - 5, Math.min(b[3] - 5, b[1] + 5 + tall)};
     }
@@ -175,7 +175,7 @@ public final class ChartView {
             return x + r < b[0] || x - r > b[2] || y + r < b[1] || y - r > b[3];
         });
         for (Isle i : isles) {
-            isle(c, l, s, b, i, hover != null && hover.equals("chart:isle:" + i.id()) || i.id() == (s.chartPick == null ? Long.MIN_VALUE : s.chartPick), time);
+            isle(c, b, i, px(l, s, i.x()), py(l, s, i.z()), s.chartScale, hover != null && hover.equals("chart:isle:" + i.id()) || i.id() == (s.chartPick == null ? Long.MIN_VALUE : s.chartPick), time);
         }
         names(c, l, s, b, isles, hover);
         player(c, l, s, b, time);
@@ -238,11 +238,8 @@ public final class ChartView {
         }
     }
 
-    /** Island {@code i}: the shelf, the shallows, its owner's colour round it, the beach, the grass, woods and hills, its town. */
-    static void isle(UiCanvas c, LogbookView.Layout l, LogbookView.State s, int[] b, Isle i, boolean lit, double time) {
-        double x = px(l, s, i.x());
-        double y = py(l, s, i.z());
-        double k = s.chartScale;
+    /** Island {@code i} with its middle at (x, y), {@code k} blocks to a pixel, nothing outside {@code b}: the shelf, the shallows, its owner's colour round it, the beach, the grass, woods and hills, its town. */
+    static void isle(UiCanvas c, int[] b, Isle i, double x, double y, double k, boolean lit, double time) {
         double r = i.radius() / k;
         coast(c, b, i, x, y, k, 150 / k + 1.5, 1.0, 0xFF174460);
         coast(c, b, i, x, y, k, 65 / k + 0.8, 1.0, 0xFF1F6480);
@@ -280,8 +277,8 @@ public final class ChartView {
             }
         }
         if (i.town() && r > 9) {
-            double tx = px(l, s, i.townX());
-            double ty = py(l, s, i.townZ());
+            double tx = x + (i.townX() - i.x()) / k;
+            double ty = y + (i.townZ() - i.z()) / k;
             double u = Math.max(1.0, Math.min(3.2, 26 / k));
             for (int n = 0; n < 3; n++) {
                 double hx = tx + (n - 1) * u * 2.5;
@@ -439,6 +436,9 @@ public final class ChartView {
         y = fact(c, "Land", i.mine() ? "Yours" : i.side() == IslandSide.MARINE ? "Marines" : i.side() == IslandSide.PIRATE ? "Pirates" : "Free", x, y, w);
         y = fact(c, "Across", count(Math.round(i.radius() * 2 / 10.0) * 10) + " blocks", x, y, w);
         y = fact(c, "People", i.people() > 0 ? String.valueOf(i.people()) : i.town() ? "Not met yet" : "None", x, y, w);
+        if (i.mine()) {
+            y = fact(c, "Tax a day", count(i.tax()), x, y, w);
+        }
         if (Chart.here) {
             double dx = i.x() - Chart.x;
             double dz = i.z() - Chart.z;
@@ -457,7 +457,7 @@ public final class ChartView {
         }
     }
 
-    private static int fact(UiCanvas c, String name, String value, int x, int y, int w) {
+    static int fact(UiCanvas c, String name, String value, int x, int y, int w) {
         c.text(name, x, y, DeckUi.FAINT, false);
         String v = c.fit(value, w - c.width(name) - 6);
         c.text(v, x + w - c.width(v), y, DeckUi.TEXT, false);

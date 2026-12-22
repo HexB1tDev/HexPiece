@@ -139,6 +139,8 @@ public final class SeaTalkServer {
         SeaTalk.Page page = SeaTalk.open(c);
         // 4.2.8 (the owner: "NPCs to be scared of, sea kings"): a sea king about: it can think of nothing else
         String scared = SeaBeastServer.about(npc) ? SeaTalk.seaKing(c) : null;
+        String royal = scared == null ? Realm.hello(player, npc, c) : null;
+        scared = royal == null ? scared : royal;
         send(player, npc, c, scared == null ? page : new SeaTalk.Page(scared, page.choices(), page.labels()), Mode.MAIN);
         return true;
     }
@@ -266,6 +268,14 @@ public final class SeaTalkServer {
             close(player, npc);
             trader.talking(player, now + MarketServer.HOLD);
             MarketServer.open(player, trader);
+            return;
+        }
+        if (reply.effect() == SeaTalk.Effect.DEED && npc instanceof Civilian mayor) {
+            // the deed is brought out in place of the talk
+            Bubbles.say(npc, reply.line());
+            close(player, npc);
+            mayor.talking(player, now + Realm.HOLD);
+            Realm.open(player, mayor);
             return;
         }
         switch (reply.effect()) {

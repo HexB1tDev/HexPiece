@@ -72,8 +72,9 @@ public final class PieceNetwork {
      * 78 (7.0.6): the levels redone: S2CAlert (79), the attribute every new point goes into (S2CProgress, C2SProgress).
      * 79 (7.0.7): Hexes, the purse and the bank (S2CHexes 80, C2SHexes 81; a cook's menu priced in them).
      * 80 (7.0.8): the markets (S2CMarket 82, C2SMarket 83), one more answer in a talk and two more trades.
-     * 81 (7.0.9): the chart of the islands (S2CIslands 84). */
-    private static final String PROTOCOL = "81";
+     * 81 (7.0.9): the chart of the islands (S2CIslands 84).
+     * 82 (7.1.0): the islands' deeds (S2CDeed 85, C2SDeed 86), the voyage by ship (S2CVoyage 87, C2SVoyage 88), an island's tax on the chart, one more answer in a talk and one more gesture. */
+    private static final String PROTOCOL = "82";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -198,6 +199,12 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(83, C2SMarket.class, C2SMarket::encode, C2SMarket::decode, C2SMarket::handle);
         // 7.0.9: the islands anyone has found (server/IslandServer, the log's Map page)
         CHANNEL.registerMessage(84, S2CIslands.class, S2CIslands::encode, S2CIslands::decode, S2CIslands::handle);
+        // 7.1.0: an island's deed (server/Realm, client/island/DeedScreen)
+        CHANNEL.registerMessage(85, S2CDeed.class, S2CDeed::encode, S2CDeed::decode, S2CDeed::handle);
+        CHANNEL.registerMessage(86, C2SDeed.class, C2SDeed::encode, C2SDeed::decode, C2SDeed::handle);
+        // and a voyage to an island of one's own (server/Voyage, client/island/VoyageClient)
+        CHANNEL.registerMessage(87, S2CVoyage.class, S2CVoyage::encode, S2CVoyage::decode, S2CVoyage::handle);
+        CHANNEL.registerMessage(88, C2SVoyage.class, C2SVoyage::encode, C2SVoyage::decode, C2SVoyage::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

@@ -100,6 +100,20 @@ public final class PieceCommands {
                 say(context, player, com.hexhaki.piece.hexes.HexRules.say(HexServer.purse(player)) + " in the purse.");
                 return 1;
             })));
+        // the island stood on made the player's own, or no one's again (server/Realm)
+        hp.then(Commands.m_82127_("island").requires(OPERATOR)
+            .then(anyone(Commands.m_82127_("claim"), context -> {
+                ServerPlayer player = who(context);
+                boolean done = Realm.claim(player);
+                say(context, player, done ? "The island is " + player.m_36316_().getName() + "'s." : "No island here.");
+                return done ? 1 : 0;
+            }))
+            .then(anyone(Commands.m_82127_("free"), context -> {
+                ServerPlayer player = who(context);
+                boolean done = Realm.free(player);
+                say(context, player, done ? "The island is no one's again." : "This island is no one's.");
+                return done ? 1 : 0;
+            })));
         // 6.7.4: the held blade's own mastery set to a level (server/BladeServer)
         hp.then(Commands.m_82127_("blade").requires(OPERATOR)
             .then(anyone(Commands.m_82129_("value", IntegerArgumentType.integer(0, com.hexhaki.piece.sword.BladeMastery.MAX)), context -> {

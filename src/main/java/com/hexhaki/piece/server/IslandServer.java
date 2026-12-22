@@ -101,7 +101,7 @@ public final class IslandServer {
     }
 
     /** {@code island} as {@code player}'s chart shows it, or null if it is no island. */
-    static Isle isle(ServerLevel level, long island) {
+    static Isle isle(ServerPlayer player, ServerLevel level, long island) {
         double[] is = WantedServer.shape(level.m_7654_().m_129783_(), island);
         Atlas.Found f = saved(level).atlas.of(island);
         if (is == null || f == null) {
@@ -109,9 +109,11 @@ public final class IslandServer {
         }
         long seed = level.m_7328_();
         Town town = Towns.town(level, island);
+        com.hexhaki.piece.island.Deeds.Deed deed = Realm.deed(level, island);
         return new Isle(island, name(level, island), (int) is[0], (int) is[1], (float) is[2], (float) is[3], (float) is[4], (float) is[5],
             IslandSide.of(island, seed), f.town(), f.townX(), f.townZ(), town == null ? 0 : town.people(), goods(seed, island, Market.MADE),
-            goods(seed, island, Market.WANTED), f.by(), "", false);
+            goods(seed, island, Market.WANTED), f.by(), deed == null ? "" : deed.name(), deed != null && deed.owner().equals(player.m_20148_()),
+            Realm.tax(level, island));
     }
 
     /** The first few goods of {@code island} that are {@code ware} there (market/Market: made, or wanted), "Wheat, Iron". */
@@ -138,11 +140,18 @@ public final class IslandServer {
         return true;
     }
 
+    /** {@code island} on the chart whatever happens (its deed is brought out, or signed): found by {@code player} if by no one before. */
+    static void known(ServerLevel level, long island, ServerPlayer player) {
+        if (find(level.m_7654_().m_129783_(), island, player.m_36316_().getName())) {
+            told(level, island);
+        }
+    }
+
     /** The one island's place on everyone's chart, drawn again. */
     static void told(ServerLevel level, long island) {
-        Isle isle = isle(level, island);
-        if (isle != null) {
-            for (ServerPlayer p : level.m_7654_().m_6846_().m_11314_()) {
+        for (ServerPlayer p : level.m_7654_().m_6846_().m_11314_()) {
+            Isle isle = isle(p, level, island);
+            if (isle != null) {
                 PieceNetwork.sendTo(p, new S2CIslands(false, List.of(isle)));
             }
         }
@@ -173,18 +182,19 @@ public final class IslandServer {
             }
         }
         if (first || welcome) {
-            Isle isle = isle(level, island);
+            Isle isle = isle(player, level, island);
             if (isle != null) {
-                PieceNetwork.sendTo(player, S2CAlert.of(AlertView.Kind.ISLAND, first ? "DISCOVERED" : "", isle.name(), held(isle.side()),
+                PieceNetwork.sendTo(player, S2CAlert.of(AlertView.Kind.ISLAND, first ? "DISCOVERED" : "", isle.name(), held(isle),
                     isle.people() > 0 ? isle.people() + " people live here" : isle.town() ? "A town stands here" : "No one lives here"));
                 PieceNetwork.sendTo(player, new S2CIslands(false, List.of(isle)));
             }
         }
     }
 
-    /** Who holds an island of {@code side}, in a few words. */
-    public static String held(int side) {
-        return side == IslandSide.MARINE ? "Held by the Marines" : side == IslandSide.PIRATE ? "Pirates' haunt" : "Free land";
+    /** Who holds {@code isle}, in a few words. */
+    public static String held(Isle isle) {
+        int side = isle.side();
+        return isle.mine() ? "Your territory" : !isle.owner().isEmpty() ? isle.owner() + "'s island" : side == IslandSide.MARINE ? "Held by the Marines" : side == IslandSide.PIRATE ? "Pirates' haunt" : "Free land";
     }
 
     /** At a login: the islands a player had explored before the chart was kept, and the whole chart. */
@@ -206,7 +216,7 @@ public final class IslandServer {
         }
         List<Isle> all = new ArrayList<>();
         for (long island : saved(over).atlas.islands()) {
-            Isle isle = isle(over, island);
+            Isle isle = isle(player, over, island);
             if (isle != null) {
                 all.add(isle);
             }

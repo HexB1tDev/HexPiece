@@ -80,7 +80,9 @@ public enum Gesture {
     LIPS(600),
     /** The kiss ending: brow to brow, let go, glad. */
     PARTED(52),
-    CHEEK(60), BROW(66), HAND(76), DIP(88), LIFT(92), EMBRACE(70);
+    CHEEK(60), BROW(66), HAND(76), DIP(88), LIFT(92), EMBRACE(70),
+    /** A bow to whoever owns the island (server/Realm): a hand to the heart, the other arm out behind, down from the hips, and up again. */
+    BOW(58);
 
     /** How long it lasts (ticks). */
     public final int ticks;
@@ -155,7 +157,7 @@ public enum Gesture {
 
     /** Whether it is one half of a scene for two ({@link Kiss}): the other one's body plays the other half. */
     public boolean together() {
-        return this.ordinal() >= LIPS.ordinal();
+        return this.ordinal() >= LIPS.ordinal() && this.ordinal() <= EMBRACE.ordinal();
     }
 
     /** True if it is over {@code age} ticks in. */
