@@ -368,20 +368,26 @@ class Deck:
         self.cubes = [c for c in shown_cubes(geo) if c.hi[1] > floor + 0.02 and c.lo[1] < floor + 3.4]
         self.solids = [Prism(s) for s in solids]
         self.taken = []  # the boxes of the places laid so far
+        # the same two, as columns: what a box may meet is found among them all at once
+        self.lows = np.array([c.lo for c in self.cubes]).reshape(-1, 3)
+        self.highs = np.array([c.hi for c in self.cubes]).reshape(-1, 3)
+        self.upright = np.array([(q.cx, q.cz, q.y0, q.y1, q.ux, q.uz, q.a, q.b) for q in self.solids]).reshape(-1, 8).T
 
     def clashes(self, box, tol=GAP):
         """What the box meets: one of her parts, one of her solids (the game's test: points set in from its faces) or a place laid."""
-        for c in self.cubes:
-            if not (np.any(c.hi < box.lo - tol) or np.any(c.lo > box.hi + tol)) and sf.sat(c, box, tol):
-                return c.name
+        for i in np.flatnonzero(((self.highs >= box.lo - tol) & (self.lows <= box.hi + tol)).all(axis=1)):
+            if sf.sat(self.cubes[i], box, tol):
+                return self.cubes[i].name
         inset = 0.06
+        cx, cz, y0, y1, ux, uz, a, b = self.upright
         for u in (-box.half[0] + inset, 0.0, box.half[0] - inset):
             for v in (-box.half[2] + inset, 0.0, box.half[2] - inset):
                 for h in (-box.half[1] + inset, 0.0, box.half[1] - inset):
                     p = box.centre + box.axes[0] * u + box.axes[2] * v + np.array([0.0, h, 0.0])
-                    for q in self.solids:
-                        if q.has(p[0], p[1], p[2]):
-                            return q.id
+                    dx, dz = p[0] - cx, p[2] - cz  # Prism.has, of every solid of hers at once
+                    met = np.flatnonzero((y0 <= p[1]) & (p[1] <= y1) & (np.abs(dx * ux + dz * uz) <= a) & (np.abs(-dx * uz + dz * ux) <= b))
+                    if met.size:
+                        return self.solids[met[0]].id
         for other in self.taken:
             if sf.sat(other, box, tol * 0.5):
                 return "a place laid before"

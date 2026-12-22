@@ -152,24 +152,33 @@ def surface(geo, under=None):
     return top
 
 
-def blocked(solids, x, y, z):
+def at_height(solids, y):
+    """A ship's solids that stand at height y, each as (x, z, half x, half z, cos, sin) of its turn: what free() walks along."""
+    out = []
     for s in solids:
         c, h = s["center"], s["half"]
-        ry = (s.get("rotation_xyz") or [0, 0, 0])[1]
-        dx, dz = x - c[0], z - c[2]
-        a = math.radians(ry)
-        lx = dx * math.cos(a) - dz * math.sin(a)
-        lz = dx * math.sin(a) + dz * math.cos(a)
-        if abs(lx) <= h[0] and abs(y - c[1]) <= h[1] and abs(lz) <= h[2]:
+        if abs(y - c[1]) <= h[1]:
+            a = math.radians((s.get("rotation_xyz") or [0, 0, 0])[1])
+            out.append((c[0], c[2], h[0], h[2], math.cos(a), math.sin(a)))
+    return out
+
+
+def blocked(standing, x, z):
+    """Whether one of {@code standing} (at_height) covers (x, z)."""
+    for cx, cz, hx, hz, cos, sin in standing:
+        dx, dz = x - cx, z - cz
+        if abs(dx * cos - dz * sin) <= hx and abs(dx * sin + dz * cos) <= hz:
             return True
     return False
 
 
 def free(solids, x, y, z, dx, dz, start, most=1.6, step=0.04):
     """How much open floor lies along (dx, dz) from {@code start} blocks off (x, y, z) before her first solid (up to most - start)."""
+    # only what stands within the walk's reach: a solid further off than its own corner cannot cover any of its steps
+    standing = [s for s in at_height(solids, y) if math.hypot(x - s[0], z - s[1]) <= most + math.hypot(s[2], s[3]) + 0.01]
     t = start
     while t < most:
-        if blocked(solids, x + dx * t, y, z + dz * t):
+        if blocked(standing, x + dx * t, z + dz * t):
             return t - start
         t += step
     return most - start

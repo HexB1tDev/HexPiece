@@ -26,6 +26,7 @@ Minecraft class referenced was scanned, and that every mixin target that is not 
 
 Run it when build.py says a class was not scanned (needs GitHub raw files):  python3 tools/forge_patches.py   (after a build: build/classes)
 """
+import functools
 import hashlib
 import os
 import re
@@ -33,6 +34,7 @@ import subprocess
 import sys
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BRANCH = "1.20.1"
@@ -122,8 +124,8 @@ def referenced(classes):
     for base, _, names in os.walk(os.path.join(classes, "com", "hexhaki", "piece")):
         files += [os.path.join(base, n) for n in names if n.endswith(".class")]
     owners = set()
-    for i in range(0, len(files), 200):
-        out = subprocess.run(["javap", "-c", "-p"] + files[i:i + 200], capture_output=True, text=True, check=True).stdout
+    import srg_shapes
+    for out in srg_shapes.javap([["-c", "-p"] + files[i:i + 200] for i in range(0, len(files), 200)]):
         for owner, _ in REF.findall(out):
             owners.add(outer(owner))
         # a Minecraft class one of ours extends, though no SRG member of it is called: its overrides only work if Forge's patch keeps
@@ -147,19 +149,23 @@ def mixin_targets(path):
     return targets, names
 
 
+@functools.lru_cache(maxsize=None)
+def parent(cls, stubs):
+    """The Minecraft class {@code cls} extends, as the stubs give it (they mirror Minecraft's own: what HexPiece compiles against)."""
+    path = os.path.join(stubs, cls + ".class")
+    if not os.path.exists(path):
+        return None
+    text = subprocess.run(["javap", "-p", path], capture_output=True, text=True).stdout
+    m = re.search(r"class [\w.$]+(?:<.*?>)? extends (net\.minecraft\.[\w.$]+)", text)
+    return outer(m.group(1).replace(".", "/")) if m else None
+
+
 def supers(cls, stubs):
-    """{cls's superclasses} as the stubs give them (the stubs mirror Minecraft's own: what HexPiece compiles against)."""
+    """{cls's superclasses}."""
     out = set()
-    while True:
-        path = os.path.join(stubs, cls + ".class")
-        if not os.path.exists(path):
-            return out
-        text = subprocess.run(["javap", "-p", path], capture_output=True, text=True).stdout
-        m = re.search(r"class [\w.$]+(?:<.*?>)? extends (net\.minecraft\.[\w.$]+)", text)
-        if not m:
-            return out
-        cls = outer(m.group(1).replace(".", "/"))
+    while (cls := parent(cls, stubs)) is not None and cls not in out:
         out.add(cls)
+    return out
 
 
 def fetch(cls):
@@ -185,8 +191,10 @@ def main():
     classes = os.path.join(ROOT, "build", "classes")
     stubs = os.path.join(ROOT, "build", "stubs")
     owners = referenced(classes)
-    for o in list(owners):
-        owners |= supers(o, stubs)
+    with ThreadPoolExecutor(4) as pool:
+        for more in pool.map(lambda o: supers(o, stubs), sorted(owners)):
+            owners = owners | more
+        list(pool.map(fetch, sorted(owners)))  # every patch at hand first, four at a time
     lines = ["# tools/forge_patches.py: what Forge's 1.20.1 patches change in the Minecraft classes HexPiece touches (build.py check_forge_patches)"]
     for cls in sorted(owners):
         patch = fetch(cls)

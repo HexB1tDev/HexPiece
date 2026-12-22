@@ -18,6 +18,7 @@ obfuscated; each referenced field), and build.py (check_srg_shapes) checks every
 Run it when build.py says a reference is not in the file (needs GitHub raw files, or a joined.tsrg given):
   python3 tools/srg_shapes.py [path/to/joined.tsrg]      (after a build: it reads build/classes)
 """
+import functools
 import os
 import re
 import subprocess
@@ -30,32 +31,39 @@ OUT = os.path.join(ROOT, "verify", "srg-shapes.txt")
 REF = re.compile(r"// (?:Method|InterfaceMethod|Field) ([\w/$]+)\.(m_\d+_|f_\d+_):(\S+)")
 
 
+def javap(commands):
+    """What javap says for each of the argument lists, in their order: as many at once as there are processors, four at most."""
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max(1, min(4, os.cpu_count() or 1))) as pool:
+        return list(pool.map(lambda args: subprocess.run(["javap"] + args, capture_output=True, text=True, check=True).stdout, commands))
+
+
+@functools.lru_cache(maxsize=None)
 def references(classes):
-    """Every SRG member referenced by HexPiece's classes under classes: {(name, descriptor)}."""
+    """Every SRG member referenced by HexPiece's classes under classes: {(name, descriptor)}. Read once a run: the build asks twice."""
     files = []
     for base, _, names in os.walk(os.path.join(classes, "com", "hexhaki", "piece")):
         files += [os.path.join(base, n) for n in names if n.endswith(".class")]
     found = set()
-    for i in range(0, len(files), 200):
-        out = subprocess.run(["javap", "-c", "-p"] + files[i:i + 200], capture_output=True, text=True, check=True).stdout
+    parts = [files[i:i + 200] for i in range(0, len(files), 200)]
+    for out in javap([["-c", "-p"] + part for part in parts]):
         for _, name, desc in REF.findall(out):
             found.add((name, desc))
-        # 4.9.5: and every SRG-named method HexPiece's classes declare (an override of Minecraft's: a wrong id would override nothing)
-        out = subprocess.run(["javap", "-p", "-s"] + files[i:i + 200], capture_output=True, text=True, check=True).stdout
+    # 4.9.5: and every SRG-named method HexPiece's classes declare (an override of Minecraft's: a wrong id would override nothing)
+    for out in javap([["-p", "-s"] + part for part in parts]):
         for name, desc in MEMBER.findall(out):
             found.add((name, desc))
     # 4.9.5: the mixins (com/hexhaki/piece/mixin, no refmap): their targets are SRG names in annotation strings, and their @Shadow
     # members are SRG-named fields and methods of their own; each must exist in 1.20.1 as written
     mixins = [f for f in files if os.sep + "mixin" + os.sep in f]
-    for f in mixins:
-        out = subprocess.run(["javap", "-v", "-p", f], capture_output=True, text=True, check=True).stdout
+    for out in javap([["-v", "-p", f] for f in mixins]):
         for name, desc in MIXIN_TARGET.findall(out):
             found.add((name, desc))
         for name in FIELD_TARGET.findall(out):
             found.add((name, ""))
         for name, desc in MEMBER.findall(out):
             found.add((name, desc))
-    return found
+    return frozenset(found)
 
 
 # a mixin's field named in its annotations (an @Accessor's target): "f_46017_"
