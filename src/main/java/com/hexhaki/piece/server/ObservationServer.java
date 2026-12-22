@@ -140,10 +140,9 @@ public final class ObservationServer {
         }
     }
 
-    /** As the original's Haki actions: alive, not a spectator, Haki on, powers on, not in a last stand. */
+    /** As the original's Haki actions: alive, not a spectator, Haki on, powers on. */
     static boolean can(ServerPlayer player) {
-        return player.m_6084_() && !player.m_5833_() && HakiData.enabled(player) && !Binds.off(player)
-            && HakiData.longValue(player, "lastStandUntil") <= player.m_9236_().m_46467_();
+        return player.m_6084_() && !player.m_5833_() && HakiData.enabled(player) && !Binds.off(player);
     }
 
     /** The original's {@code toggleObservation} (J's old action, and the Ability Book's): J is held now; the old switch stays off. */

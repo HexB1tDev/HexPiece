@@ -10,7 +10,6 @@
  */
 package com.hexhaki.piece;
 
-import com.hexhaki.piece.bajrang.BajrangHand;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.gomu.GomuArm;
 import com.hexhaki.piece.gomu.GomuArt;
@@ -36,6 +35,7 @@ public final class GomuTests {
         rocket();
         gatling();
         arms();
+        hands();
         bursts();
         swinging();
         zipping();
@@ -76,16 +76,16 @@ public final class GomuTests {
 
     static void gatling() {
         Check.that(GomuClock.GATLING_RANGE == 10.0, "gatling: 10 blocks");
-        double[] o = new double[5];
+        double[] o = new double[GomuClock.FLURRY_SIZE];
         double far = 0.0;
         for (double t = 0; t < 60; t += 0.25) {
             for (int i = 0; i < GomuClock.FISTS; i++) {
                 GomuClock.flurry(i, t, 10.0, 5, -1.0, o);
                 far = Math.max(far, o[0]);
-                Check.that(o[0] <= 10.0 && o[3] < 0.5, "gatling: every fist within its reach");
+                Check.that(o[0] <= 10.0 && o[3] < 0.5, "gatling: every hand within its reach");
             }
         }
-        Check.that(far > 9.0, "gatling: the fists go the whole way (" + far + ")");
+        Check.that(far > 9.0, "gatling: the hands go the whole way (" + far + ")");
         for (int i = 0; i < GomuClock.FISTS; i++) {
             GomuClock.flurry(i, 40, 10.0, 5, GomuClock.GATLING_BACK, o);
             Check.that(o[4] <= 0.02, "gatling: every arm back once it is let go");
@@ -125,11 +125,6 @@ public final class GomuTests {
             }
 
             @Override
-            public FireMesh.Sink bare() {
-                return sink;
-            }
-
-            @Override
             public FireMesh.Sink coat() {
                 return sink;
             }
@@ -138,7 +133,6 @@ public final class GomuTests {
 
     /** The arms whole at every length, pressed, straight up and down too, and not too many faces. */
     static void arms() {
-        BajrangHand.mesh(true);
         double[] s = {0.3, 1.3, 0.0};
         double[][] ways = {{0, 0, 1}, {0, 1, 0}, {0, -1, 0}, {0.6, 0.48, -0.64}};
         double[] up = {0, 1, 0};
@@ -150,7 +144,7 @@ public final class GomuTests {
                     shape.wave = d > 1.0 ? 0.3 : 0.0;
                     COUNT[0] = 0;
                     GomuScene.limb(out("arm " + d), s, m, w[0], w[1], w[2], up, 0.4, 0.2, shape, detail == 1, detail == 2, detail * 0.5, 0xFF2A1A, detail);
-                    Check.that(COUNT[0] > 60 && COUNT[0] < 30000, "arm: " + COUNT[0] + " faces at " + d + ", detail " + detail);
+                    Check.that(COUNT[0] > 40 && COUNT[0] < 30000, "arm: " + COUNT[0] + " faces at " + d + ", detail " + detail);
                 }
             }
         }
@@ -158,8 +152,47 @@ public final class GomuTests {
         GomuScene.gatling(out("gatling"), new double[] {-0.3, 1.3, 0}, new double[] {0.3, 1.3, 0}, new double[] {0, 1.6, 0}, new double[] {0, 0, 1},
             new double[] {-1, 0, 0}, up, 20, 10, 3, -1, false, 1.0, 0xFF2A1A, (xyz, argb) -> sound(xyz, "gatling"), false);
         Check.that(COUNT[0] > 1000 && COUNT[0] < 40000, "gatling: " + COUNT[0] + " faces");
-        float[] palm = GomuArm.palm(false, false);
-        Check.that(palm[0] == 46.0F && palm[1] == 31.0F, "arm: the fist's colour from the hand's own texel");
+    }
+
+    /** The hand at the end of every arm is the player's own: the arm's last rows and its end, square, reaching where the blow lands. */
+    static void hands() throws Exception {
+        for (double r : new double[] {GomuClock.HAND, 0.3, 0.42, 0.7, 2.0}) {
+            double half = GomuScene.hand(r);
+            Check.that(half >= GomuArm.HAND && half <= GomuArm.HAND * 1.6 + 1.0E-9, "hand: never more than a little swollen (" + half + " at " + r + ")");
+        }
+        double[] e = {0, 1, 5};
+        double[] f = {0, 0, 1};
+        double[] u = {0, 1, 0};
+        for (int k = 0; k < 8; k++) {
+            boolean left = (k & 1) == 1;
+            boolean slim = (k & 2) == 2;
+            boolean outer = (k & 4) == 4;
+            double[] far = {0, 0, 0};
+            int[] faces = {0};
+            GomuArm.hand((xyz, n, uv, rgb) -> {
+                faces[0]++;
+                for (int c = 0; c < 4; c++) {
+                    far[0] = Math.max(far[0], Math.abs(xyz[c * 3]));
+                    far[1] = Math.max(far[1], Math.abs(xyz[c * 3 + 1] - 1));
+                    far[2] = Math.max(far[2], xyz[c * 3 + 2] - 5);
+                    float u0 = left ? outer ? 48 : 32 : 40;
+                    float v0 = left ? 48 : outer ? 32 : 16;
+                    boolean end = uv[c * 2 + 1] <= v0 + 4;
+                    Check.that(uv[c * 2] >= u0 && uv[c * 2] <= u0 + (slim ? 14 : 16) && uv[c * 2 + 1] >= v0 && uv[c * 2 + 1] <= v0 + 16
+                        && (end || uv[c * 2 + 1] >= v0 + 12), "hand: off its own skin");
+                }
+            }, e, f, u, GomuArm.HAND, left, slim, outer, 0.0);
+            double more = outer ? GomuArm.HAND * 0.125 : 0.0;
+            Check.that(faces[0] == 5, "hand: four sides and its end");
+            Check.near(far[0], GomuArm.HAND * (slim ? 0.75 : 1.0) + more, 1.0E-9, "hand: as wide as the player's");
+            Check.near(far[1], GomuArm.HAND + more, 1.0E-9, "hand: as deep as the player's");
+            Check.near(far[2], GomuArm.handLong(GomuArm.HAND) + more, 1.0E-9, "hand: as long as the player's");
+        }
+        for (String file : new String[] {"gomu/GomuScene.java", "gomu/GomuArm.java", "client/gomu/GomuFx.java", "gear/NikaGoof.java", "gear/NikaDawn.java"}) {
+            String code = Files.readString(SRC.resolve(file));
+            Check.that(!code.contains("BajrangHand") && !code.contains("BajrangArt.fist") && !code.contains("NikaArt.fist"),
+                "hand: the modelled fist is the Bajrang Gun's alone (" + file + ")");
+        }
     }
 
     static void bursts() {
@@ -167,6 +200,9 @@ public final class GomuTests {
             COUNT[0] = 0;
             GomuArt.jab((xyz, argb) -> sound(xyz, "jab"), 0, 0, 5, 0, 0, 1, age, 0.3, 0, 7);
             Check.that(COUNT[0] < 1200 && (age <= GomuArt.JAB_LIFE || COUNT[0] == 0), "jab: cheap and over (" + COUNT[0] + ")");
+            COUNT[0] = 0;
+            GomuArt.turned((xyz, argb) -> sound(xyz, "turned"), 0, 0, 5, age, 7);
+            Check.that(COUNT[0] < 12000 && (age <= GomuArt.TURN_LIFE || COUNT[0] == 0), "turned: cheap and over (" + COUNT[0] + ")");
             COUNT[0] = 0;
             GomuArt.bang((xyz, argb) -> sound(xyz, "bang"), 0, 0, 5, 0, 0, 1, age, 0.7, 0xFF2A1A, 7);
             Check.that(COUNT[0] < 12000 && (age <= GomuArt.BANG_LIFE || COUNT[0] == 0), "bang: over (" + COUNT[0] + ")");

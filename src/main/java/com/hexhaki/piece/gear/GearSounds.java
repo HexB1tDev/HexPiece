@@ -14,7 +14,7 @@ package com.hexhaki.piece.gear;
  * 3.2.3 (the owner, on Gear 5's transformation: "if you could give the transformation just the drum sounds and just get rid of the music
  * because of copyright, that would be perfect"): the Nika fruit's own sound events ({@code hexhaki:piece.gear.*}, the merged sounds.json;
  * the clips in assets/hexhaki/sounds/piece/gear, every one a CC0 recording from Freesound.org, cut by tools/gear_sounds.py, credited in
- * its SOURCES.txt). Pure: names only (PieceSounds registers them; server/GearDrums plays them on the chest pounding's beats).
+ * its SOURCES.txt). Pure: names only (PieceSounds registers them; server/NikaAwakening plays the drums).
  */
 public final class GearSounds {
     private GearSounds() {

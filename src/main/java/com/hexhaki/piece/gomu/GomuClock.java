@@ -14,7 +14,7 @@ import com.hexhaki.piece.dragon.FireMesh;
 
 /**
  * The Nika fruit's base form in numbers, shared by the server (server/GomuMoves), every client (client/gomu/GomuFx) and the tests: Jet
- * Pistol's reach and the arm's place through its flight, the Rocket's grapple and flight, the Gatling's fists, the Swing's rope. Pure.
+ * Pistol's reach and the arm's place through its flight, the Rocket's grapple and flight, the Gatling's hands, the Swing's rope. Pure.
  * Times are ticks (parts of one too), lengths blocks.
  */
 public final class GomuClock {
@@ -235,46 +235,56 @@ public final class GomuClock {
     // ------------------------------------------------------------------------------------------------------ Gatling
 
     public static final double GATLING_RANGE = 10.0;
-    /** The longest it can be held, and how many fists fly at once. */
+    /** The longest it can be held, and how many hands fly at once. */
     public static final int GATLING_MOST = 100;
-    public static final int FISTS = 12;
-    /** One fist out and back. */
-    public static final double BEAT = 3.6;
-    /** How far from the look's line a fist lands at full reach, and how long the first and last fists take to come and go. */
-    public static final double SPREAD = 1.25;
-    /** A Gatling fist's radius at full reach. */
+    public static final int FISTS = 16;
+    /** One hand out and back, and how much of that it takes to get out, and is held out until. */
+    public static final double BEAT = 4.0;
+    static final double OUT = 0.36;
+    static final double HELD = 0.46;
+    /** How far from the look's line a hand lands at full reach, and how long the first and last hands take to come and go. */
+    public static final double SPREAD = 1.3;
+    /** A Gatling blow's radius at full reach. */
     public static final double FIST = 0.42;
     public static final double RAMP = 5.0;
     public static final double GATLING_BACK = 5.0;
+    /** What {@link #flurry} fills in. */
+    public static final int FLURRY_SIZE = 8;
 
     /**
-     * Fist {@code i} of the Gatling {@code t} in, reaching {@code reach}: how far along the look, how far aside and up, its radius, and how
-     * much it is there (0 not at all), into {@code out} (5). {@code ending}: how long ago it was let go, or negative.
+     * Hand {@code i} of the Gatling {@code t} in, reaching {@code reach}, into {@code out} ({@link #FLURRY_SIZE}): how far along the look, how
+     * far aside and up, its blow's radius, how much it is there (0 not at all), how far it is screwed round (radians), how far out it is (0
+     * to 1), and how long it has been all the way out (ticks, negative: not yet). {@code ending}: how long ago it was let go, or negative.
+     * One after another they land evenly all over the storm's round (each the golden angle on from the last), never twice in one place.
      */
     public static void flurry(int i, double t, double reach, int seed, double ending, double[] out) {
         double at = t + i * BEAT / FISTS;
         int round = (int) Math.floor(at / BEAT);
         double u = at / BEAT - round;
-        int own = seed * 31 + i * 7919 + round * 104729;
+        // which punch of the whole storm it is
+        int nth = round * FISTS + (FISTS - i);
         double along;
-        if (u < 0.42) {
-            double v = u / 0.42;
-            along = 1.0 - (1.0 - v) * (1.0 - v);
+        if (u < OUT) {
+            double v = 1.0 - u / OUT;
+            along = 1.0 - v * v * v;
         } else {
-            double v = (u - 0.42) / 0.58;
+            double v = clamp((u - HELD) / (1.0 - HELD), 0.0, 1.0);
             along = 1.0 - v * v;
         }
-        double far = reach * (0.82 + 0.18 * FireMesh.rand(own, 1));
-        double a = FireMesh.rand(own, 2) * Math.PI * 2.0;
-        double off = SPREAD * Math.sqrt(FireMesh.rand(own, 3)) * (0.3 + 0.7 * reach / GATLING_RANGE);
+        double far = reach * (0.88 + 0.12 * FireMesh.rand(seed + nth, 1));
+        double a = (seed & 63) + nth * 2.399963229728653;
+        double off = SPREAD * Math.sqrt(0.06 + 0.94 * ((nth * 0.6180339887498949) % 1.0)) * (0.3 + 0.7 * reach / GATLING_RANGE);
         double grown = clamp((t - i * RAMP / FISTS) / 2.0, 0.0, 1.0);
-        double gone = ending < 0.0 ? 1.0 : clamp(1.0 - (ending - i * 0.12) / (GATLING_BACK - 1.5), 0.0, 1.0);
+        double gone = ending < 0.0 ? 1.0 : clamp(1.0 - (ending - i * 0.09) / (GATLING_BACK - 1.5), 0.0, 1.0);
         double there = Math.min(grown, gone);
         out[0] = PULLED + (far - PULLED) * along * there;
         out[1] = Math.cos(a) * off * along;
         out[2] = Math.sin(a) * off * 0.8 * along;
         out[3] = HAND + (FIST - HAND) * along;
         out[4] = there;
+        out[5] = ((i & 1) == 1 ? 1.5 : -1.5) * (1.0 - along) + ((i & 1) == 1 ? 0.2 : -0.2);
+        out[6] = along * there;
+        out[7] = (u - OUT) * BEAT;
     }
 
     // ------------------------------------------------------------------------------------------------------ Swing

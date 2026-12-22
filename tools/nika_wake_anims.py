@@ -15,6 +15,8 @@ these key every part: the body is out of its player's hands from the fall to the
   nika_wake (NikaWake.RISE ticks, then held): pulled up by the chest like rubber, whipped upright past itself and down into the
   crouch of Gear 2: the legs wide, one fist planted on the ground, the other hand on its knee.
 </ul>
+  nika_turn (NikaWake.BURST_CLIP ticks): Gear 5 bursting out of the body, at the end of the awakening and on its key ever after: no head
+    and no leg, so its user walks, runs or jumps right through it.
 
 Usage: python3 tools/nika_wake_anims.py
 """
@@ -25,13 +27,17 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import anim  # noqa: E402
 import style_anims  # noqa: E402
-from style_anims import arm, leg, p, rest, write  # noqa: E402
+from gura_anims import write_parts  # noqa: E402
+from style_anims import arm, leg, mirror, p, rest, write  # noqa: E402
 
 # gear/NikaWake's beats
 FALL = 14
 LIES = 200
 RISE = 24
 HELD = 60
+# Gear 5's burst: the body flings itself open (NikaWake.OPEN), and the whole of it (NikaWake.BURST_CLIP)
+OPEN = 3
+BURST = 26
 
 STAND = p(rightArm=arm(0, 0, 4, -4), leftArm=arm(0, 0, -4, -4), rightLeg=leg(0, 1, 2), leftLeg=leg(0, -1, 2))
 # flat on the back: the limbs thrown out, one knee a little up, the face to the sky (the back on the ground, the deeper head sunk in it)
@@ -139,7 +145,21 @@ def wake():
     return beats
 
 
+def turn():
+    """Curled up tight on itself, flung wide open past its own reach, rung out like rubber, then loose in Gear 5's stance."""
+    curled = p(rightArm=arm(-62, 40, -26, -112), leftArm=mirror(arm(-62, 40, -26, -112)), body={"bend": 42})
+    star = p(rightArm=arm(-152, 0, -44, 0), leftArm=mirror(arm(-152, 0, -44, 0)), body={"bend": -26})
+    back = p(rightArm=arm(-118, 6, -66, -22), leftArm=mirror(arm(-118, 6, -66, -22)), body={"bend": -10, "yaw": 7})
+    ring = p(rightArm=arm(-140, 0, -54, -8), leftArm=mirror(arm(-140, 0, -54, -8)), body={"bend": -20, "yaw": -6})
+    drop = p(rightArm=arm(-22, 8, 52, -26), leftArm=mirror(arm(-22, 8, 52, -26)), body={"bend": 9})
+    loose = p(rightArm=arm(-6, 4, 16, -14), leftArm=mirror(arm(-6, 4, 16, -14)), body={"bend": 3})
+    return [(0, "linear", curled), (OPEN, "insine", p(curled, body={"bend": 48})), (OPEN + 2, "outexpo", star), (OPEN + 6, "inoutsine", back),
+            (OPEN + 10, "inoutsine", ring), (OPEN + 16, "inoutsine", drop), (BURST, "outback", loose)]
+
+
 def main():
+    write_parts("nika_turn", BURST, turn(), "Nika: Gear 5 bursting out of the body: curled up, flung wide open, loose as rubber.",
+                ("body", "torso", "rightArm", "leftArm"), 6)
     write("nika_fallen", LIES, fallen(), "Nika's awakening: the body gives way and falls flat on its back.", stop_extra=12)
     write("nika_wake", RISE + HELD, wake(), "Nika's awakening: pulled up off the ground like rubber into the crouch of Gear 2.", stop_extra=6)
     for name in style_anims.WRITTEN:

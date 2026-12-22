@@ -54,7 +54,7 @@ import net.minecraftforge.fml.common.Mod;
  *   <li>LivingHurtEvent LOWEST, {@link #reachedArmour}: what reaches armour is noted.</li>
  *   <li>Armour, enchantments and absorption (the game's).</li>
  *   <li>LivingDamageEvent HIGH, {@link #armour}: a PvP hit keeps at least PvpRules.Curves.armorFloor of what reached armour; then the
- *       original's rubber body and last stand.</li>
+ *       original's rubber body.</li>
  * </ol>
  * Damage dealt to a mob, a boss, an NPC or wildlife (or by one) never enters the layer. A hit is resolved once: it is noted by its event
  * ({@link #RESOLVING}) and a second pass on the same event changes nothing.
@@ -324,7 +324,7 @@ public final class PvpDamage {
         PENDING.put(target.m_19879_(), new Pending(event.getSource(), r.attacker(), event.getAmount(), target.m_6103_()));
     }
 
-    /** Armour's share capped for a PvP hit (before the original's rubber body and last stand). */
+    /** Armour's share capped for a PvP hit (before the original's rubber body). */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void armour(LivingDamageEvent event) {
         if (PENDING.isEmpty()) {

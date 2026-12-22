@@ -78,7 +78,7 @@ import org.joml.Vector3f;
  * The Nika fruit's base form as every client sees it (server/GomuMoves tells what runs, S2CUoFx kinds {@link GomuClock#FX} and on): the
  * rubber arms in the user's own skin, stretched from the shoulders its body is posed with ({@link Shoulders}) to where the move has them
  * (gomu/GomuScene, gomu/GomuClock), the model's own arms not drawn meanwhile; in the first person from beside the camera. The skin is
- * drawn with the entities; Armament's black fists, the bursts, smoke and stars (gomu/GomuArt) with the effects.
+ * drawn with the entities; what glows of Armament's black hands, the bursts, smoke and stars (gomu/GomuArt) with the effects.
  *
  * <p>The user's own client also moves its own body: still while a punch is out, along the arms in the Rocket, on the arm in the Swing and
  * flung on when it lets go ({@link GomuSwing}).
@@ -178,6 +178,8 @@ public final class GomuFx {
     /** Star Gun gone through a body, or landed on nothing (its rim: whether it shines). */
     static final int THROUGH = 3;
     static final int SPENT = 4;
+    /** Gear 5 bursting out of a body. */
+    static final int TURN = 5;
 
     static final Map<Integer, Run> RUNS = new HashMap<>();
     static final List<Burst> BURSTS = new ArrayList<>();
@@ -198,6 +200,14 @@ public final class GomuFx {
     static Run own() {
         LocalPlayer self = Minecraft.m_91087_().f_91074_;
         return self == null || RUNS.isEmpty() ? null : RUNS.get(self.m_19879_());
+    }
+
+    /** Gear 5 bursts out of {@code user}'s body as it flings itself open (client/gear/NikaWakeFx): where that body is by then. */
+    public static void turned(int user, Vec3 feet, int seed) {
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        Entity body = level == null ? null : level.m_6815_(user);
+        Vec3 at = body == null ? feet : body.m_20182_().m_82549_(body.m_20184_().m_82490_(com.hexhaki.piece.gear.NikaWake.OPEN));
+        burst(new Burst(TURN, at, new Vec3(0.0, 1.0, 0.0), clock + com.hexhaki.piece.gear.NikaWake.OPEN, 1.0, 0, seed, GomuArt.TURN_LIFE));
     }
 
     /** What is left of {@code move}'s rest (ticks), and how long it was. */
@@ -903,14 +913,12 @@ public final class GomuFx {
 
     // ------------------------------------------------------------------------------------------------------ the drawing
 
-    /** The skin's quads and the bare fists': into the player's own skin, lit as the player is. */
-    public static final class SkinWriter implements GomuArm.Skin, FireMesh.Sink {
+    /** The skin's quads: into the player's own skin, lit as the player is. */
+    public static final class SkinWriter implements GomuArm.Skin {
         public VertexConsumer buffer;
         public final float[] m = new float[12];
         public final float[] n = new float[9];
         public int light;
-        float u;
-        float v;
 
         @Override
         public void quad(double[] xyz, double[] normals, float[] uv, int[] rgb) {
@@ -919,16 +927,6 @@ public final class GomuFx {
                 Bulk.vertex(this.buffer, this.m, this.n, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2],
                     ((c >> 16) & 255) / 255.0F, ((c >> 8) & 255) / 255.0F, (c & 255) / 255.0F, 1.0F, uv[k * 2] / 64.0F, uv[k * 2 + 1] / 64.0F,
                     OverlayTexture.f_118083_, this.light, (float) normals[k * 3], (float) normals[k * 3 + 1], (float) normals[k * 3 + 2]);
-            }
-        }
-
-        @Override
-        public void quad(double[] xyz, int[] argb) {
-            for (int k = 0; k < 4; k++) {
-                int c = argb[k];
-                Bulk.vertex(this.buffer, this.m, this.n, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2],
-                    ((c >> 16) & 255) / 255.0F, ((c >> 8) & 255) / 255.0F, (c & 255) / 255.0F, 1.0F, this.u, this.v, OverlayTexture.f_118083_,
-                    this.light, 0.0F, 1.0F, 0.0F);
             }
         }
     }
@@ -953,7 +951,7 @@ public final class GomuFx {
     static final SkinWriter SKIN = new SkinWriter();
     static final Writer SINK = new Writer();
 
-    /** The one pass's outs: the skin with the entities, the black fists with the effects. */
+    /** The one pass's outs: the skin with the entities, what glows of the coat with the effects. */
     static final class Pass implements GomuScene.Out {
         boolean skin;
         boolean outer;
@@ -966,11 +964,6 @@ public final class GomuFx {
         @Override
         public GomuArm.Skin sleeve() {
             return this.skin && this.outer ? SKIN : null;
-        }
-
-        @Override
-        public FireMesh.Sink bare() {
-            return this.skin ? SKIN : null;
         }
 
         @Override
@@ -1076,6 +1069,7 @@ public final class GomuFx {
             switch (b.kind()) {
                 case BANG -> GomuArt.bang(SINK, at.f_82479_, at.f_82480_, at.f_82481_, w.f_82479_, w.f_82480_, w.f_82481_, age, b.size(), b.rim(), b.seed());
                 case JAB -> GomuArt.jab(SINK, at.f_82479_, at.f_82480_, at.f_82481_, w.f_82479_, w.f_82480_, w.f_82481_, age, b.size(), b.rim(), b.seed());
+                case TURN -> GomuArt.turned(at.m_82553_() < 6.0 ? NEAR : SINK, at.f_82479_, at.f_82480_, at.f_82481_, age, b.seed());
                 case THROUGH, SPENT -> StarArt.burst(at.m_82553_() < 5.0 ? NEAR : SINK, at.f_82479_, at.f_82480_, at.f_82481_, w.f_82479_, w.f_82480_, w.f_82481_, age,
                     b.kind() == THROUGH, b.rim() == 1, b.seed());
                 default -> GomuArt.bounce(SINK, at.f_82479_, at.f_82480_, at.f_82481_, w.f_82479_, w.f_82480_, w.f_82481_, age, b.seed());
@@ -1172,7 +1166,6 @@ public final class GomuFx {
             shoulder(camera, cam, r, body, false, inside, partial, S);
             shoulder(camera, cam, r, body, true, inside, partial, L);
             PASS.outer = false;
-            tone(false, slim);
             double ending = r.ended < 0 ? -1.0 : now - r.ended;
             GomuScene.gatling(PASS, S, L, EYE, LOOK, SIDE, TOP, t, Math.max(1.2, r.reach), r.seed, ending, slim, coat, rim, PASS.skin ? null : SINK,
                 inside);
@@ -1216,7 +1209,6 @@ public final class GomuFx {
             }
             shoulder(camera, cam, r, body, left, inside, partial, S);
             PASS.outer = body.m_36170_(left ? PlayerModelPart.LEFT_SLEEVE : PlayerModelPart.RIGHT_SLEEVE);
-            tone(left, slim);
             if (inside) {
                 Vector3f above = camera.m_253028_();
                 TOP[0] = above.x;
@@ -1402,13 +1394,6 @@ public final class GomuFx {
         if (since < StarClock.out(r.flown) + 12.0) {
             StarArt.flight(air, S[0], S[1], S[2], D[0], D[1], D[2], since, r.what == STAR ? r.reach : r.flown, r.haki, r.seed);
         }
-    }
-
-    /** The bare fist's colour: the skin's own at the hand. */
-    static void tone(boolean left, boolean slim) {
-        float[] palm = GomuArm.palm(left, slim);
-        SKIN.u = palm[0] / 64.0F;
-        SKIN.v = palm[1] / 64.0F;
     }
 
     /** The unit way from the shoulder ({@link #S}) to {@code at} (beside the camera), into {@link #D}; how far it is. */

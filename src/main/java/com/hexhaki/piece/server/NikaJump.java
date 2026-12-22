@@ -246,7 +246,11 @@ public final class NikaJump {
         if (NikaWhip.holds(player, name)) {
             return; // 3.4.4: Goof Ball, its daze or Dawn Whip is playing its own clip
         }
-        if (!JUMPS.isEmpty() && ("gear5_run".equals(name) || "gear5_stance".equals(name) || "__clear__".equals(name))) {
+        boolean walk = "gear5_run".equals(name) || "gear5_stance".equals(name) || "__clear__".equals(name);
+        if (walk && (NikaAwakening.turning(player) || StarGun.busy(player))) {
+            return; // Gear 5 is bursting out of the body, or its arm is out: they put the walk's own clip back when they are over
+        }
+        if (!JUMPS.isEmpty() && walk) {
             Jump jump = JUMPS.get(player.m_20148_());
             if (jump != null && jump.clip) {
                 return;

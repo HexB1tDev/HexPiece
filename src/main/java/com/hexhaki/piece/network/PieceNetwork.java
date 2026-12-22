@@ -62,8 +62,9 @@ public final class PieceNetwork {
      * not have, its effects on S2CUoFx 860 to 878). 65 (6.7.7): the Jiki Jiki no Mi (a fruit id an older client does not have, its
      * effects on S2CUoFx 920 to 937). 66 (6.8.9): the Bajrang Gun's keys (C2SBajrang, 77; its effects on S2CUoFx 980 to 989). 67 (6.9.1): the Nika
      * fruit's keys (C2SGomu, 78; its base form's effects on S2CUoFx 1000 to 1019). 68
-     * (6.9.2): the Nika fruit's awakening (its effects on S2CUoFx 990 to 994). */
-    private static final String PROTOCOL = "70";
+     * (6.9.2): the Nika fruit's awakening (its effects on S2CUoFx 990 to 994). 69 (6.9.3): Star Gun (the base form's effects grown).
+     * 70 (6.9.4): the Lightning Sling. 71 (6.9.5): Gear 5's burst (one more effect of the awakening's). */
+    private static final String PROTOCOL = "71";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

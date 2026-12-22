@@ -16,7 +16,7 @@ import com.hexhaki.piece.dragon.FireMesh;
  * The Nika fruit's base form's effects, cartoon solids drawn from the same flat bands as every fruit's: the bang where a rubber fist
  * lands (a golden burst of spikes, tumbling stars, puffs of toon smoke, white rings of shock), the pop the fist leaves the shoulder
  * with, the rings of air it punches through on its way, the air pressed in front of it, the wind drawn into a punch being wound up, the
- * rubber rippling where a bullet bounces off it. With Haki on the burst is a flash of white light with the Ryou's colour round it. Pure:
+ * rubber rippling where a bullet bounces off it, Gear 5 bursting out of a body. With Haki on the burst is a flash of white light with the Ryou's colour round it. Pure:
  * eye-centred coordinates into a FireMesh.Sink.
  */
 public final class GomuArt {
@@ -232,6 +232,57 @@ public final class GomuArt {
             FireMesh.quad(sink, x + ux * from * 0.3, y + uy * from * 0.3, z + uz * from * 0.3, foot, SPIKE[m * 3], SPIKE[m * 3 + 1],
                 SPIKE[m * 3 + 2], side, SPIKE[k * 3], SPIKE[k * 3 + 1], SPIKE[k * 3 + 2], side, SPIKE[k * 3], SPIKE[k * 3 + 1],
                 SPIKE[k * 3 + 2], side);
+        }
+    }
+
+    /** How long Gear 5's burst out of a body lasts. */
+    public static final double TURN_LIFE = 24.0;
+
+    /**
+     * Gear 5 bursting out of a body standing at ({@code x}, {@code y}, {@code z}) {@code age} ticks ago: a flash, white toon smoke whirled
+     * out of it in a rising spiral, a crown of it thrown up, two rings of air round its middle and golden stars tumbling out.
+     */
+    public static void turned(FireMesh.Sink sink, double x, double y, double z, double age, int seed) {
+        if (age < 0.0 || age > TURN_LIFE) {
+            return;
+        }
+        double mid = y + 1.0;
+        if (age < 4.0) {
+            double u = age / 4.0;
+            FireMesh.shell(sink, x, mid, z, 0.9 + 1.1 * u, WHITE, 0.7 * (1.0 - u), 0.0);
+        }
+        for (int k = 0; k < 2; k++) {
+            double u = (age - k * 2.0) / 9.0;
+            if (u > 0.0 && u < 1.0) {
+                ring(sink, x, mid + 0.25 * k, z, 0.0, 1.0, 0.0, 0.6 + (3.1 - 0.8 * k) * (1.0 - (1.0 - u) * (1.0 - u)), 0.5 * (1.0 - 0.5 * u), 0.3,
+                    k == 0 ? WHITE : YELLOW, 0.8 * (1.0 - u));
+            }
+        }
+        double u = age / TURN_LIFE;
+        double out = 1.0 - Math.pow(1.0 - u, 3.0);
+        for (int k = 0; k < 16; k++) {
+            // the spiral: each puff a little higher and a little further round than the last
+            double part = (k + 0.5) / 16.0;
+            double a = k * 2.0 * Math.PI / 8.0 + 1.5 * out + 0.4 * frac(seed, k);
+            double go = 0.35 + (1.5 + 0.9 * frac(seed, k + 20)) * out;
+            double r = (0.3 + 0.22 * frac(seed, k + 40)) * Math.sin(Math.PI * Math.min(1.0, 0.28 + 0.72 * u));
+            puff(sink, x + Math.cos(a) * go, y + 0.25 + 1.5 * part + 0.5 * out, z + Math.sin(a) * go, r, age, seed + k * 13);
+        }
+        for (int k = 0; k < 6; k++) {
+            double a = (k + frac(seed, k + 60)) * Math.PI / 3.0;
+            double go = 0.2 + 0.75 * out;
+            double r = (0.26 + 0.12 * frac(seed, k + 80)) * Math.sin(Math.PI * Math.min(1.0, 0.25 + 0.75 * u));
+            puff(sink, x + Math.cos(a) * go, y + 1.7 + (1.1 + 0.5 * frac(seed, k + 100)) * out, z + Math.sin(a) * go, r, age, seed + 300 + k * 17);
+        }
+        for (int k = 0; k < 8; k++) {
+            double life = 14.0 + 8.0 * frac(seed, k + 120);
+            if (age > life) {
+                continue;
+            }
+            double a = (k + frac(seed, k + 140)) * Math.PI / 4.0;
+            double go = 0.4 + (0.2 + 0.08 * frac(seed, k + 160)) * age * (1.0 - 0.018 * age);
+            double r = (0.13 + 0.08 * frac(seed, k + 180)) * Math.min(1.0, age / 1.5) * (1.0 - GomuClock.smooth((age - life + 5.0) / 5.0));
+            star(sink, x + Math.cos(a) * go, mid + 0.4 + 0.16 * age - 0.012 * age * age, z + Math.sin(a) * go, r, age * 0.3 + k, age * 0.17 + k * 1.7, GOLD, YELLOW);
         }
     }
 

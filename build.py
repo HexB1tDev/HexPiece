@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.9.4"
+VERSION = "6.9.5"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -134,8 +134,11 @@ PATCHED = {
     "com/hexhaki/devilfruit/gameplay/GearServerController.class",  # 3.1.5: its effects throw the Conqueror's lightning (gearLightning)
     # 3.2.3: the Nika fruit on the fruit keys Z X C V B N M (nikaKeys), its stretch moves untransformed (gearUntransformed), drums
     "com/hexhaki/client/devilfruit/GearKeys.class",
-    # 3.2.4: the transformation in about four seconds (its clock twice a tick: gearFast, gearFastClient)
+    # what the server last said of a body, on a clock that stops with the game (PiecePatch.pausedClock, client/PlayClock)
     "com/hexhaki/client/devilfruit/RemoteGearStates.class",
+    "com/hexhaki/client/devilfruit/RemoteGearStates$State.class",
+    "com/hexhaki/client/RemoteHakiStates.class",
+    "com/hexhaki/client/devilfruit/RubberBendStates$Bend.class",
     # 3.3.2: Sky Bounce gone (GearMovement's Shift + Space), Rubber World on everyone else (GearFields' bounce emptied), Buoyancy's text
     "com/hexhaki/client/devilfruit/GearMovement.class",
     "com/hexhaki/devilfruit/gameplay/GearFields.class",
@@ -309,7 +312,7 @@ RENAMED = {LANG: {"key.categories.hexhaki", "key.hexhaki.mastery", "key.hexhaki.
            SOUNDS: {"acoc_on", "acoc_off", "conqueror_charge", "conqueror_release", "conqueror_supreme_blast", "conqueror_supreme_rumble",
                     "conqueror_supreme_snap",
                     # 3.2.3 (the owner: "give the transformation just the drum sounds and just get rid of the music because of
-                    # copyright"): Gear 5's transformation music silenced (the drums are server/GearDrums')
+                    # copyright"): Gear 5's transformation music silenced (the drum is server/NikaAwakening's)
                     "gear5_ambient_transformation",
                     # 3.4.9 (the owner: "a sound redesign for most of the abilities ... mostly like cartoony sounds"): Gear 5's moves on
                     # cartoon CC0 recordings (gear/GearSounds.REDONE, tools/gear_sounds.py)
@@ -1828,11 +1831,18 @@ def assemble():
     with zipfile.ZipFile(INPUT) as original:
         for name in unheard(entries[SOUNDS], original.namelist()):
             del entries[name]
+    for clip in UNPLAYED:
+        del entries[f"{ANIMATIONS}{clip}.json"]
     slim(entries)
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(OUTPUT, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as out:
         for name, data in entries.items():
             out.writestr(name, data)
+
+
+# The original's clips that nothing plays any more (check_archive_scope proves that no class names them), left out of the jar: Gear 5's
+# long transformation (server/NikaAwakening.turn takes hold in one burst) and the Last Stand (PiecePatch.noLastStand).
+UNPLAYED = ("conqueror_last_stand", "gear5_awaken")
 
 
 def unheard(sounds_json, names):
@@ -1944,11 +1954,14 @@ def check_archive_scope():
         old = set(before.namelist())
         new = set(after.namelist())
         missing = old - new
-        quiet = set(unheard(after.read(SOUNDS), old))
+        quiet = set(unheard(after.read(SOUNDS), old)) | {f"{ANIMATIONS}{clip}.json" for clip in UNPLAYED}
         if missing - quiet:
             raise RuntimeError(f"Original entries were removed: {sorted(missing - quiet)}")
         if quiet - missing:
-            raise RuntimeError(f"Original sounds no event plays are still packed: {sorted(quiet - missing)}")
+            raise RuntimeError(f"Original sounds and clips nothing plays are still packed: {sorted(quiet - missing)}")
+        named = sorted(n for n in new if n.endswith(".class") and any(clip.encode() in after.read(n) for clip in UNPLAYED))
+        if named:
+            raise RuntimeError(f"Clips left out of the jar are still named by: {named}")
         changed = {n for n in old & new if before.read(n) != after.read(n)}
         guarded = set(GUARDED_LIST.read_text(encoding="utf-8").split())
         allowed = PATCHED | guarded | {LANG, SOUNDS} | set(OWNER_LOGOS.values()) | set(OWNER_LOGO_FILES.values())

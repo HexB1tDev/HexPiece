@@ -248,6 +248,16 @@ public final class GearFiveTests {
         String star = source("server/StarGun.java");
         Check.that(star.contains("BossGuard.immovable(body)") && star.contains("Knockdowns.knocked(body, thrown)") && star.contains("ConquerorAura.exploded("),
             "a boss is never held or thrown; anyone else is knocked off their feet; the lightning breaks out of the burst");
+        String able = star.substring(star.indexOf("static boolean able("), star.indexOf("// ----", star.indexOf("static boolean able(")));
+        Check.that(able.contains("GearData.flag(player, \"gear5\")") && !able.contains("!GearData.flag(player, \"gear5\")") && !star.contains("GomuMoves.ready("),
+            "Star Gun is Gear 5's: never asked for by the base form's rule");
+        String turn = source("server/NikaAwakening.java");
+        Check.that(patch.contains("\"com/hexhaki/piece/server/NikaAwakening\", \"toggle\"}") && patch.contains("\"com/hexhaki/piece/server/NikaAwakening\", \"settle\"}")
+            && turn.contains("animate(player, \"nika_turn\"") && !turn.contains("gear5_awaken")
+            && !Files.exists(Path.of("src/main/resources/assets/hexhaki/player_animation/gear5_awaken.json")), "Gear 5 takes hold in one burst, never the old change");
+        Check.that(patch.contains("\"lethalLastStand\"") && patch.contains("PiecePatch::noLastStand"), "no last stand: a death is a death");
+        Check.that(patch.contains("RemoteGearStates\", 3}") && patch.contains("RemoteHakiStates\", 2}") && source("client/PlayClock.java").contains("m_91104_()"),
+            "nothing is forgotten while the game is paused");
         String rules = source("server/NikaRules.java");
         Check.that(rules.contains("!StarGun.busy(player)") && rules.contains("GiantRules"), "one move at a time, and none but its own for the giant");
         Check.that(source("server/SwordServer.java").contains("NikaRules.alone(") && source("server/CombatActions.java").contains("NikaRules.alone("),

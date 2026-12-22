@@ -39,7 +39,7 @@ public final class BajrangClock {
 
     public static final int CROUCH = 8;
     public static final int TOP = 48;
-    public static final double HEIGHT = 160.0;
+    public static final double HEIGHT = 120.0;
     /** How the leap eases out: its first tick's climb is this times the height over the leap's ticks (kept under 9 blocks a tick). */
     public static final double EASE = 2.2;
     /** Ticks the fist takes to balloon once the top is reached. */

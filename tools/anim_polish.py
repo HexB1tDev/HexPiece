@@ -51,7 +51,7 @@ LOOP_WORDS = ("charge", "idle", "stance", "float", "fly", "run", "walk", "ready"
 # 2.4.7: the Conqueror's charge and releases are tools/conqueror_anims.py's own (this pass leaves them alone)
 GENERATED = {"conqueror_gear5_charge", "supreme_conqueror_release", "conqueror_gear5_release",
              # 3.2.4: the Nika fruit's reworked ones are tools/nika_anims.py's (run it after this pass)
-             "gear5_awaken", "gear5_pistol", "gear5_gatling", "gear5_stance", "gear5_bajrang_charge", "gear5_bajrang_slam",
+             "gear5_pistol", "gear5_gatling", "gear5_stance", "gear5_bajrang_charge", "gear5_bajrang_slam",
              "gear5_dawn_whip", "gear5_bounce",
              # 3.4.9: Giant's hold keys only its holding arm (tools/nika_anims.giant_grab)
              "gear5_giant_grab", "gear5_giant_throw"}

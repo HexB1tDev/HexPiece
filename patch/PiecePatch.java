@@ -329,11 +329,7 @@ public final class PiecePatch implements Opcodes {
             POWERS, "toggle", 1},
         // 3.7.7 (the owner: "In no ZOAN transformed state can you switch to Style or any other mode aside from fruit. (Tori, gear 5,
         // dragon, etc)"): the original's mode key (Devil Fruit mode and back) refused while transformed (server/Transformed)
-        // Gear 5 answers once the fruit has awakened (its eater's first death: server/NikaAwakening), whatever the mastery; its key on a
-        // fruit still asleep only says so
-        {"com/hexhaki/devilfruit/gameplay/GearServerController", "toggleGearFive", "com/hexhaki/devilfruit/data/GearData", "unlocked",
-            "(Lnet/minecraft/world/entity/player/Player;Lcom/hexhaki/devilfruit/data/GearAbility;)Z", "com/hexhaki/piece/server/NikaAwakening",
-            "awake", 1},
+        // Gear 5's key on a fruit still asleep only says so (server/NikaAwakening)
         {"com/hexhaki/devilfruit/gameplay/GearServerController", "onAction", "com/hexhaki/patch/GiantGrab", "action",
             "(Lnet/minecraft/server/level/ServerPlayer;Lcom/hexhaki/network/GearAction;)Z", "com/hexhaki/piece/server/NikaAwakening",
             "action", 1},
@@ -535,7 +531,7 @@ public final class PiecePatch implements Opcodes {
             "com/hexhaki/piece/progress/FruitUnlocks", "unlocked"},
         // 2.4.4 (the owner: "whenever haki stun lands on the entity or player, no matter if it's modded or not, I want that entity to
         // ragdoll and like fall ... instead of the current animation, that makes them like just like look up weird"): every stun's
-        // knockdown (the release, the tap, the full charge, a charging user, the last stand) is a fall (HakiFalls), not the swimming pose
+        // knockdown (the release, the tap, the full charge, a charging user) is a fall (HakiFalls), not the swimming pose
         // and the player knockdown animations
         {CONTROLLER, "knockDown", "(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;IZ)V",
             "com/hexhaki/piece/server/HakiFalls", "knockDown"},
@@ -550,6 +546,12 @@ public final class PiecePatch implements Opcodes {
         // start (reached once Gear 5, the Haki and the cooldown are checked) begins it, and the original's own phases never start
         {"com/hexhaki/devilfruit/gameplay/GearServerController", "beginBajrang", "(Lnet/minecraft/server/level/ServerPlayer;)V",
             "com/hexhaki/piece/server/BajrangGun", "begin"},
+        // Gear 5 takes hold in one burst (server/NikaAwakening.turn): the original's long transformation, begun by its key and played by
+        // its own ticks, never starts; a body saved in the middle of it is simply in Gear 5
+        {"com/hexhaki/devilfruit/gameplay/GearServerController", "toggleGearFive", "(Lnet/minecraft/server/level/ServerPlayer;)V",
+            "com/hexhaki/piece/server/NikaAwakening", "toggle"},
+        {"com/hexhaki/devilfruit/gameplay/GearServerController", "tickTransform", "(Lnet/minecraft/server/level/ServerPlayer;)V",
+            "com/hexhaki/piece/server/NikaAwakening", "settle"},
         // Star Gun is HexPiece's own (server/StarGun): the original's shots never begin
         {"com/hexhaki/dongun/DonGunServer", "start", "(Lnet/minecraft/server/level/ServerPlayer;)V", "com/hexhaki/piece/server/StarGun", "start"},
     };
@@ -717,7 +719,10 @@ public final class PiecePatch implements Opcodes {
             armamentClip(node); // 4.8.3: no Armament clip with a weapon in hand
         }));
         entries.put(GEAR_KEYS + ".class", transform(entries.get(GEAR_KEYS + ".class"), PiecePatch::nikaKeys));
-        entries.put(REMOTE_GEAR + ".class", transform(entries.get(REMOTE_GEAR + ".class"), PiecePatch::gearFastClient));
+        for (Object[] clock : PAUSED_CLOCKS) {
+            entries.put(clock[0] + ".class", transform(entries.get(clock[0] + ".class"), node -> pausedClock(node, (int) clock[1])));
+        }
+        entries.put(HAKI_EVENTS + ".class", transform(entries.get(HAKI_EVENTS + ".class"), PiecePatch::noLastStand));
         entries.put(BAJRANG_LAYER + ".class", transform(entries.get(BAJRANG_LAYER + ".class"), PiecePatch::nikaFist));
         entries.put(RUBBER_LIMB_LAYER + ".class", transform(entries.get(RUBBER_LIMB_LAYER + ".class"), PiecePatch::pistolArm));
         entries.put(GIANT_GRAB + ".class", transform(entries.get(GIANT_GRAB + ".class"), PiecePatch::giantHold));
@@ -725,9 +730,7 @@ public final class PiecePatch implements Opcodes {
         entries.put(RUBBER_BEND_DEFORMER + ".class", transform(entries.get(RUBBER_BEND_DEFORMER + ".class"), PiecePatch::starRubberDeformer));
         entries.put(GEAR_SERVER + ".class", transform(entries.get(GEAR_SERVER + ".class"), node -> {
             gearLightning(node);
-            gearDrums(node);
             gearUntransformed(node);
-            gearFast(node);
             dawnWhip(node);
             dawnPistol(node);
             rubberChaos(node);
@@ -1516,38 +1519,6 @@ public final class PiecePatch implements Opcodes {
         fx.instructions.insert(call);
     }
 
-    /** 3.2.3: Gear 5's transformation drums (server/GearDrums). */
-    static final String GEAR_DRUMS = "com/hexhaki/piece/server/GearDrums";
-
-    /**
-     * 3.2.3 (the owner: "give the transformation just the drum sounds and just get rid of the music because of copyright"): on each of the
-     * chest pounding's beats ({@code GearTiming.DRUM_STRIKES}) {@code GearServerController.tickTransform} played two of the game's own
-     * sounds ({@code SoundEvents.f_12316_} then {@code f_12090_}) through its {@code sound(player, event, volume, pitch)}: the first call
-     * now goes to {@code GearDrums.beat} (a CC0 drum), the second to {@code GearDrums.under} (nothing: one drum a beat). The music itself
-     * is silenced in sounds.json. Exactly one call after each of the two fields, or the build fails.
-     */
-    static void gearDrums(ClassNode node) {
-        MethodNode tick = method(node, "tickTransform", "(Lnet/minecraft/server/level/ServerPlayer;)V");
-        String sound = "(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/sounds/SoundEvent;FF)V";
-        Map<String, String> to = Map.of("f_12316_", "beat", "f_12090_", "under");
-        Map<String, Integer> done = new java.util.HashMap<>();
-        for (AbstractInsnNode insn = tick.instructions.getFirst(); insn != null; insn = insn.getNext()) {
-            if (insn instanceof FieldInsnNode field && field.getOpcode() == GETSTATIC && field.owner.equals("net/minecraft/sounds/SoundEvents")
-                && to.containsKey(field.name)) {
-                for (AbstractInsnNode next = insn.getNext(); next != null; next = next.getNext()) {
-                    if (next instanceof MethodInsnNode call && call.owner.equals(GEAR_SERVER) && call.name.equals("sound") && call.desc.equals(sound)) {
-                        tick.instructions.set(call, new MethodInsnNode(INVOKESTATIC, GEAR_DRUMS, to.get(field.name), sound, false));
-                        done.merge(field.name, 1, Integer::sum);
-                        break;
-                    }
-                }
-            }
-        }
-        if (!done.equals(Map.of("f_12316_", 1, "f_12090_", 1))) {
-            throw new AssertionError("Gear 5's beat sounds are not the ones inspected: " + done);
-        }
-    }
-
     /** 3.2.3: the Nika fruit's keys (client/gear/NikaKeys). */
     static final String GEAR_KEYS = "com/hexhaki/client/devilfruit/GearKeys";
     static final String NIKA_KEYS = "com/hexhaki/piece/client/gear/NikaKeys";
@@ -1574,55 +1545,56 @@ public final class PiecePatch implements Opcodes {
         }
     }
 
-    /** 3.2.4: the client's clock of a Gear 5 transformation (RemoteGearStates.advance). */
-    static final String REMOTE_GEAR = "com/hexhaki/client/devilfruit/RemoteGearStates";
+    /** The client's tables of what the server last said of a body, each with how many times it reads the computer's clock. */
+    static final Object[][] PAUSED_CLOCKS = {{"com/hexhaki/client/devilfruit/RemoteGearStates", 3}, {"com/hexhaki/client/devilfruit/RemoteGearStates$State", 1},
+        {"com/hexhaki/client/RemoteHakiStates", 2}, {"com/hexhaki/client/devilfruit/RubberBendStates", 1},
+        {"com/hexhaki/client/devilfruit/RubberBendStates$Bend", 1}};
 
     /**
-     * 3.2.4 (the owner, asked: the transformation "Shorten to about 4 s"): the transformation runs on its own clock ({@code GearData
-     * "transformTick"}, 1 to 170, its beats at fixed ticks: the burst at 34, the drums at 40 to 96, the leap at 129, the landing at 164;
-     * the clients read the same clock for the clouds, the white skin and the chatter). Running that clock twice a tick halves it
-     * everywhere at once: {@code GearServerController.tick} calls {@code tickTransform} a second time right after the first (it returns
-     * at once when the transformation ended in the first), so every beat still lands on its own tick of the clock, 85 game ticks in all
-     * (tools/nika_anims.py's gear5_awaken is 85 ticks with the same beats). Exactly one call, or the build fails.
+     * A table that forgets a body the server has been silent about for some seconds reads client/PlayClock, which stops while the game is
+     * paused, in place of the computer's clock. Exactly {@code times} calls, or the build fails.
      */
-    static void gearFast(ClassNode node) {
-        MethodNode tick = method(node, "tick", "(Lnet/minecraft/server/level/ServerPlayer;)V");
+    static void pausedClock(ClassNode node, int times) {
         int calls = 0;
-        for (AbstractInsnNode insn = tick.instructions.getFirst(); insn != null; insn = insn.getNext()) {
-            if (insn instanceof MethodInsnNode call && call.owner.equals(GEAR_SERVER) && call.name.equals("tickTransform")) {
-                InsnList again = new InsnList();
-                MethodInsnNode second = new MethodInsnNode(INVOKESTATIC, GEAR_SERVER, "tickTransform", call.desc, false);
-                again.add(new VarInsnNode(ALOAD, 0));
-                again.add(second);
-                tick.instructions.insert(call, again);
-                calls++;
-                insn = second;
+        for (MethodNode method : node.methods) {
+            for (AbstractInsnNode insn = method.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                if (insn instanceof MethodInsnNode call && call.owner.equals("java/lang/System") && call.name.equals("currentTimeMillis")) {
+                    call.owner = "com/hexhaki/piece/client/PlayClock";
+                    call.name = "millis";
+                    calls++;
+                }
             }
         }
-        if (calls != 1) {
-            throw new AssertionError("Gear 5's transformation clock is not called as inspected: " + calls);
+        if (calls != times) {
+            throw new AssertionError(node.name + " reads the clock " + calls + " times, not " + times);
         }
     }
 
+    static final String HAKI_EVENTS = "com/hexhaki/gameplay/HakiEvents";
+
     /**
-     * 3.2.4: between the server's updates each client moves its own copy of the clock on ({@code RemoteGearStates.advance}: {@code
-     * state.transformTick + 1} a tick, the clouds and the white skin following it): it moves by 2, as the server's now does. Exactly one
-     * step, or the build fails.
+     * The original's last stand (a dying player's last words in the chat, seconds of storm, a blast, then the death) is gone: its handler
+     * and everything only it runs are taken out, and its tick says no player is in one. A death is a death.
      */
-    static void gearFastClient(ClassNode node) {
-        MethodNode advance = method(node, "advance", null);
-        int steps = 0;
-        for (AbstractInsnNode insn = advance.instructions.getFirst(); insn != null; insn = insn.getNext()) {
-            if (insn instanceof FieldInsnNode field && field.getOpcode() == GETFIELD && field.name.equals("transformTick")
-                && nextReal(field) instanceof InsnNode one && one.getOpcode() == ICONST_1 && nextReal(one) != null
-                && nextReal(one).getOpcode() == IADD) {
-                advance.instructions.set(one, new InsnNode(ICONST_2));
-                steps++;
-            }
+    static void noLastStand(ClassNode node) {
+        java.util.Set<String> gone = java.util.Set.of("lethalLastStand", "beginLastStand", "releaseLastStandFinalBlast",
+            "lambda$releaseLastStandFinalBlast$2", "lambda$tickLastStand$1");
+        int before = node.methods.size();
+        node.methods.removeIf(method -> gone.contains(method.name));
+        if (before - node.methods.size() != gone.size()) {
+            throw new AssertionError("HakiEvents' last stand is not as inspected: " + (before - node.methods.size()));
         }
-        if (steps != 1) {
-            throw new AssertionError("RemoteGearStates.advance's transformation step is not the one inspected: " + steps);
+        MethodNode tick = method(node, "tickLastStand", "(Lnet/minecraft/server/level/ServerPlayer;)Z");
+        InsnList never = new InsnList();
+        never.add(new InsnNode(ICONST_0));
+        never.add(new InsnNode(IRETURN));
+        tick.instructions = never;
+        tick.tryCatchBlocks.clear();
+        if (tick.localVariables != null) {
+            tick.localVariables.clear();
         }
+        tick.visibleLocalVariableAnnotations = null;
+        tick.invisibleLocalVariableAnnotations = null;
     }
 
     /**

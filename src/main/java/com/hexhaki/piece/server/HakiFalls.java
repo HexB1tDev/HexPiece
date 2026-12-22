@@ -31,7 +31,7 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * 2.4.4: every Haki stun's knockdown ({@link StunFall}; the original's {@code HakiServerController.knockDown}, which every stun goes
- * through: the Conqueror's release, its tap, its full charge, running into a charging user, the last stand's blast, is replaced by
+ * through: the Conqueror's release, its tap, its full charge, running into a charging user, is replaced by
  * {@link #knockDown}: {@code patch/PiecePatch} TRAMPOLINES). The original forced the swimming pose on the body (on anything but a player:
  * its head tipped back, "look up weird", the owner) and played a player its knockdown animations; now every body, players and every
  * mob, modded or not, falls down and lies there stunned: it is kept in the original's forced stun (frozen, its aim and path dropped)

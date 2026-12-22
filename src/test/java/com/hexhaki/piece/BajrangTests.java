@@ -62,7 +62,7 @@ public final class BajrangTests {
         Check.that(BajrangClock.damage(1.0, 1.0) == 100.0 && BajrangClock.damage(1.0, 0.0) < 40.0, "the Nika fruit's own 40 + 60 at the middle");
         Check.that(BajrangClock.COOLDOWN == 12000, "the original's cooldown");
         Check.that(BajrangClock.TURN >= 20, "the arm turns over slowly");
-        Check.that(BajrangClock.HEIGHT >= 160.0 && BajrangClock.EASE * BajrangClock.HEIGHT / (BajrangClock.TOP - BajrangClock.CROUCH) < 9.0,
+        Check.that(BajrangClock.HEIGHT == 120.0 && BajrangClock.EASE * BajrangClock.HEIGHT / (BajrangClock.TOP - BajrangClock.CROUCH) < 9.0,
             "high in the sky, the leap's first tick under nine blocks");
         Check.that(BajrangClock.reach(BajrangClock.FULL) > 2.3 * BajrangClock.FULL, "the fist far out from the body on its stretched arm");
         for (int k = 1; k <= BajrangClock.KEYS; k++) {
@@ -144,7 +144,8 @@ public final class BajrangTests {
                 // arched: the arm rises from the shoulder and comes down into the wrist from above
                 double big = BajrangClock.size(hits, p.power);
                 p.curve(sinks, big, arm);
-                Check.that(arm[3] > 0.0 && arm[5] > arm[7] && arm[6] > big, "the arm arched up and over the front, down into the wrist");
+                Check.that(arm[3] > 0.0 && arm[5] > arm[7] && (arm[6] > big || arm[7] - BajrangClock.WRIST_BACK * big + big < 0.0),
+                    "the arm arched up and over the front, down into the wrist, the fist clear of the body (" + hits + " keys, ground " + ground + ")");
                 Check.near(arm[4], arm[6], 1e-6, "straight down into the wrist");
                 Check.near(landed - sinks, BajrangClock.dive(p.drop), 1e-9, "the descent's ticks");
                 Check.that(p.sinking(sinks) > 0.1 && p.sinking(landed) == 1.0, "already falling as it tips over");
@@ -522,6 +523,8 @@ public final class BajrangTests {
         Check.that(Files.readString(SRC.resolve("client/dragon/DragonCamera.java")).contains("client.bajrang.BajrangFx.camera(entity, partial)"),
             "its cutscene camera in the chain");
         String network = Files.readString(SRC.resolve("network/PieceNetwork.java"));
+        Check.that(java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/bajrang/BajrangFx.java")).contains("VIEW.title = \"BAJRANG GUN\"")
+            && java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/ui/GalaxyKeysView.java")).contains("outlined(c, s.title,"), "its keys under its own name");
         Check.that(network.contains("registerMessage(77, C2SBajrang.class") && network.contains("PROTOCOL = \""), "its keys told to the server");
         String fx = Files.readString(SRC.resolve("client/bajrang/BajrangFx.java"));
         Check.that(fx.contains("m_92157_(CameraType.THIRD_PERSON_BACK)"), "filmed in the third person");

@@ -51,12 +51,12 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * The Nika fruit's awakening ({@link NikaWake} has its beats, client/gear/NikaWakeFx shows it). The fruit's eater dies for the first
- * time: the death does not happen. The body falls flat and lies there, and from then until Gear 5's transformation is over nothing
+ * time: the death does not happen. The body falls flat and lies there, and from then until Gear 5 has taken hold nothing
  * reaches it: no blow, no push, no grab, no mount, no fire; nobody builds or digs beside it, and its owner neither walks, turns, uses,
  * throws nor opens anything. The Conqueror's lightning breaks out of it one strand at a time in the colour of its owner's will, it
- * comes back to life with them, stands up in Gear 2's crouch, and the original's own transformation follows. From then on the fruit is
- * awake: Gear 5 answers its key, until the fruit is lost. A death in water
- * or out of the world is a death like any other, and leaves the fruit asleep.
+ * comes back to life with them, stands up in Gear 2's crouch, and Gear 5 bursts out of it ({@link #turn}). From then on the fruit is
+ * awake: its key brings Gear 5 at once, in the same burst, until the fruit is lost. A death in water or out of the world is a death like
+ * any other, and leaves the fruit asleep.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class NikaAwakening {
@@ -70,6 +70,8 @@ public final class NikaAwakening {
     static final int SEA = 96;
     /** This far under the world the body is let go (blocks). */
     static final double UNDER = 24.0;
+    /** How long no move answers once Gear 5 bursts out of the body (ticks). */
+    static final int BUSY = 10;
 
     static final class Run {
         final ServerLevel level;
@@ -91,6 +93,8 @@ public final class NikaAwakening {
     private static final Map<UUID, Run> RUNS = WorldMemory.of(new ConcurrentHashMap<>());
     /** Until when (the world's time) nothing harms whoever just awakened. */
     private static final Map<UUID, Long> SAFE = WorldMemory.of(new ConcurrentHashMap<>());
+    /** Until when (the world's time) the burst's own clip plays, before the walk's comes back. */
+    private static final Map<UUID, Long> TURNING = WorldMemory.of(new ConcurrentHashMap<>());
 
     private NikaAwakening() {
     }
@@ -102,13 +106,13 @@ public final class NikaAwakening {
         return !RUNS.isEmpty() && body != null && RUNS.containsKey(body.m_20148_());
     }
 
-    /** Whether no power of {@code player}'s answers (server/Powers): all through the awakening, but the transformation it ends in. */
+    /** Whether no power of {@code player}'s answers (server/Powers): all through the awakening, until Gear 5 takes hold. */
     static boolean quiet(Player player) {
         Run run = RUNS.isEmpty() ? null : RUNS.get(player.m_20148_());
         return run != null && !run.changing;
     }
 
-    /** In {@code GearServerController.toggleGearFive}, in place of "is Gear 5 unlocked": once the fruit is awake (or in op mode). */
+    /** Whether Gear 5 answers {@code player}: once the fruit is awake (or in op mode). */
     public static boolean awake(Player player, GearAbility ability) {
         return GearData.hasFruit(player) && (GearData.flag(player, AWAKE) || HakiData.op(player));
     }
@@ -120,6 +124,52 @@ public final class NikaAwakening {
             return true;
         }
         return com.hexhaki.patch.GiantGrab.action(player, action);
+    }
+
+    /** Gear 5's key (in place of the original's {@code GearServerController.toggleGearFive}): it ends, or takes hold at once. */
+    public static void toggle(ServerPlayer player) {
+        if (GearData.flag(player, "gear5")) {
+            TURNING.remove(player.m_20148_());
+            GearServerController.endGearFive(player, true);
+            return;
+        }
+        long now = player.m_9236_().m_46467_();
+        if (awake(player, GearAbility.GEAR_FIVE) && (HakiServerController.noCooldowns(player) || GearData.longValue(player, "cd_awaken") <= now)) {
+            turn(player);
+        }
+    }
+
+    /** In place of the original's {@code GearServerController.tickTransform}: a body saved halfway through that change is simply in Gear 5. */
+    public static void settle(ServerPlayer player) {
+        turn(player);
+    }
+
+    /**
+     * Gear 5 takes hold: the body curls up and bursts open white, in a whirl of cartoon smoke and stars (client/gear/NikaWakeFx,
+     * gomu/GomuArt.turned) on one deep drum. It is in Gear 5 from the first tick, and free to move all through.
+     */
+    static void turn(ServerPlayer player) {
+        long now = player.m_9236_().m_46467_();
+        GomuMoves.end(player, true);
+        GearData.flag(player, "gear5", true);
+        GearData.integer(player, "transformTick", 0);
+        GearData.longValue(player, "lockUntil", now + BUSY);
+        TURNING.put(player.m_20148_(), now + NikaWake.BURST_CLIP);
+        HakiServerController.animate(player, "nika_turn", 2);
+        PieceNetwork.around(player, new S2CUoFx(NikaWake.BURST, 0, player.m_19879_(), player.m_20185_(), player.m_20186_(), player.m_20189_(), 0.0F, 0.0F,
+            0.0F, 0.0F, 0.0F, 0.0F, 0.0F, player.m_217043_().m_188503_(1 << 20)));
+        sound(player, GearSounds.DRUM_BIG, 1.5F, 0.95F);
+        sound(player, GearSounds.GOOF_POP, 1.0F, 0.8F);
+        ConquerorAura.mixed(player, player.m_20182_().m_82520_(0.0, 1.0, 0.0), 1.6, 2, -1.0);
+        GearServerController.award(player, 15);
+        GearServerController.impulse(player, -0.3F);
+        GearServerController.broadcast(player);
+        GearServerController.sync(player);
+    }
+
+    /** Whether Gear 5 is bursting out of {@code player} right now. */
+    static boolean turning(ServerPlayer player) {
+        return !TURNING.isEmpty() && TURNING.containsKey(player.m_20148_());
     }
 
     /** The fruit put to sleep again (it is lost, or an operator asks): its next eater's first death wakes it. */
@@ -247,6 +297,13 @@ public final class NikaAwakening {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
             return;
         }
+        Long until = TURNING.isEmpty() ? null : TURNING.get(player.m_20148_());
+        if (until != null && player.m_9236_().m_46467_() >= until) {
+            TURNING.remove(player.m_20148_());
+            if (GearData.flag(player, "gear5") && !StarGun.busy(player) && !NikaWhip.busy(player) && !BajrangGun.active(player)) {
+                HakiServerController.animate(player, NikaJump.idle(player), 5);
+            }
+        }
         Run run = RUNS.isEmpty() ? null : RUNS.get(player.m_20148_());
         if (run == null) {
             if (player.f_19797_ % 20 == 0 && !GearData.hasFruit(player) && GearData.flag(player, AWAKE)) {
@@ -298,26 +355,18 @@ public final class NikaAwakening {
         if (t == NikaWake.TURN) {
             change(player, run);
         }
-        if (t >= NikaWake.OVER && GearData.integer(player, "transformTick") <= 0) {
+        if (t >= NikaWake.OVER) {
             over(player, true);
         }
     }
 
-    /** The original's own transformation, as its key starts it. */
+    /** The awakening ends in Gear 5. */
     static void change(ServerPlayer player, Run run) {
-        GearData.longValue(player, "lockUntil", 0L);
         GearData.longValue(player, "cd_awaken", 0L);
         GearData.mode(player, AbilityMode.DEVIL_FRUIT);
         run.changing = true;
         if (!GearData.flag(player, "gear5")) {
-            GearServerController.onAction(player, GearAction.GEAR_FIVE_TOGGLE);
-        }
-        if (GearData.integer(player, "transformTick") <= 0 && !GearData.flag(player, "gear5")) {
-            // refused for a reason of its own (a cooldown just set): it still happens
-            GearData.integer(player, "transformTick", 1);
-            GearData.longValue(player, "lockUntil", run.level.m_46467_() + 170L);
-            HakiServerController.animate(player, "gear5_awaken", 4);
-            GearServerController.broadcast(player);
+            turn(player);
         }
     }
 
@@ -497,6 +546,7 @@ public final class NikaAwakening {
                 over(player, false);
             }
             SAFE.remove(player.m_20148_());
+            TURNING.remove(player.m_20148_());
         }
     }
 

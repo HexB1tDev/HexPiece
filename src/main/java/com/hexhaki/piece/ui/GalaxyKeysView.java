@@ -20,6 +20,8 @@ package com.hexhaki.piece.ui;
 public final class GalaxyKeysView {
     /** What the row shows. */
     public static final class State {
+        /** The move whose keys these are. */
+        public String title = "GALAXY IMPACT";
         public int[] keys = new int[10];
         public int hits;
         /** The key the run broke on, or -1. */
@@ -101,7 +103,7 @@ public final class GalaxyKeysView {
         int titleY = y - size - 22;
         if (on) {
             int glow = ClashBarView.mix(GOLD, WHITE, 0.25 + 0.25 * Math.sin(s.age * 0.35));
-            ClashBarView.outlined(c, "GALAXY IMPACT", cx, titleY, ClashBarView.withAlpha(glow, alpha), 1.3F);
+            ClashBarView.outlined(c, s.title, cx, titleY, ClashBarView.withAlpha(glow, alpha), 1.3F);
             if (s.hits == 0) {
                 c.centered("Arrow keys or W A S D", cx, y + size / 2 + 9, ClashBarView.withAlpha(0xFFD8D0E8, alpha * 3 / 4), true);
             }

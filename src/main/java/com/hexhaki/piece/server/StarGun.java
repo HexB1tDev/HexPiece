@@ -12,6 +12,7 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.data.HakiData;
 import com.hexhaki.data.HakiType;
+import com.hexhaki.devilfruit.data.AbilityMode;
 import com.hexhaki.devilfruit.data.GearAbility;
 import com.hexhaki.devilfruit.data.GearData;
 import com.hexhaki.devilfruit.data.GearUpgrade;
@@ -93,7 +94,7 @@ public final class StarGun {
 
     /** In place of the original's {@code DonGunServer.start(player)}. */
     public static void start(ServerPlayer player) {
-        if (!GearData.unlocked(player, GearAbility.STAR_GUN) || !GearData.flag(player, "gear5") || busy(player) || GomuMoves.busy(player)
+        if (!GearData.unlocked(player, GearAbility.STAR_GUN) || busy(player) || GomuMoves.busy(player)
             || GiantRules.giant(player) || !able(player)) {
             return;
         }
@@ -122,9 +123,11 @@ public final class StarGun {
         ConquerorAura.mixed(player, mid, 1.2, 3, -1.2);
     }
 
-    /** Whether {@code player} may throw it, or go on with it. */
+    /** Whether {@code player} may throw it, or go on with it: in Gear 5 with its powers on, standing free of any hold or mount. */
     static boolean able(ServerPlayer player) {
-        return GomuMoves.ready(player) && !player.m_20159_();
+        return player.m_6084_() && !player.m_5833_() && GearData.hasFruit(player) && GearData.mode(player) == AbilityMode.DEVIL_FRUIT
+            && GearData.flag(player, "gear5") && !Powers.off(player) && !Knockdowns.down(player) && !Pins.pinned(player, GomuMoves.now(player))
+            && !player.m_20159_();
     }
 
     // ------------------------------------------------------------------------------------------------------ the throw
@@ -309,7 +312,7 @@ public final class StarGun {
             return;
         }
         try {
-            if (!able(player) || !GearData.flag(player, "gear5")) {
+            if (!able(player)) {
                 end(player);
                 return;
             }
@@ -332,6 +335,7 @@ public final class StarGun {
                 default -> {
                     if (now - s.since >= StarClock.off(s.reach)) {
                         SHOTS.remove(player.m_20148_());
+                        HakiServerController.animate(player, NikaJump.idle(player), 5);
                     }
                 }
             }
@@ -347,9 +351,7 @@ public final class StarGun {
             return;
         }
         GomuMoves.fx(player, GomuClock.END, 1, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0, 0);
-        if (GearData.integer(player, "transformTick") == 0) {
-            HakiServerController.animate(player, "__clear__", 3);
-        }
+        HakiServerController.animate(player, NikaJump.idle(player), 3);
     }
 
     @SubscribeEvent

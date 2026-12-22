@@ -16,15 +16,16 @@ package com.hexhaki.piece.gear;
  * closing on the sky, slower with every blink ({@link #lids}). Five seconds in ({@link #SHUT}) they shut, and seen from outside the
  * body starts to ripple and swell like rubber ({@link #warp}), one strand of the Conqueror's lightning at a time breaking out of it
  * ({@link #STRANDS}, five in all) on the beat of the drums. Then it is pulled up off the ground by the chest, whips upright and drops
- * into the crouch of Gear 2 ({@link #RISE}, {@link #CROUCH}), and Gear 5's own transformation begins ({@link #TURN}).
+ * into the crouch of Gear 2 ({@link #RISE}, {@link #CROUCH}), and Gear 5 bursts out of it ({@link #TURN}).
  *
  * <p>Places are in the body's own frame round its feet: right, up, ahead (blocks).
  */
 public final class NikaWake {
-    /** S2CUoFx kinds: a run (ticks: how far in it is, ax: the facing in degrees, bx: 1 as it ends), a strand (ticks: its seed), awake or not (ticks: 1 or 0). */
+    /** S2CUoFx kinds: a run (ticks: how far in it is, ax: the facing in degrees, bx: 1 as it ends), a strand (ticks: its seed), awake or not (ticks: 1 or 0), Gear 5 bursting out of a body (ticks: its seed). */
     public static final int FX = 990;
     public static final int STRAND = FX + 1;
     public static final int AWAKE = FX + 2;
+    public static final int BURST = FX + 3;
     public static final int LAST = FX + 4;
 
     /** The body hits the ground, and lies still (ticks). */
@@ -32,11 +33,11 @@ public final class NikaWake {
     public static final int FALL = 14;
     /** The eyes shut for good; the body is seen from outside, and stirs. */
     public static final int SHUT = 100;
-    /** Pulled up off the ground; crouched as in Gear 2; the original's transformation begins, and how long it takes. */
+    /** Pulled up off the ground; crouched as in Gear 2; Gear 5 bursts out, and how long until the body is its owner's again. */
     public static final int RISE = 180;
     public static final int CROUCH = RISE + 20;
     public static final int TURN = RISE + 84;
-    public static final int CHANGE = 86;
+    public static final int CHANGE = 46;
     public static final int OVER = TURN + CHANGE;
     /** From here the camera goes round behind the body, where the player's own is, so that nothing jumps as it is handed back. */
     static final int HOME = OVER - 28;
@@ -47,6 +48,10 @@ public final class NikaWake {
     /** The heart: each beat's tick and loudness, two by two, faint through the closing eyes and on every strand after. */
     public static final double[][] HEART = {{50, 0.22}, {56, 0.16}, {74, 0.34}, {80, 0.26}, {95, 0.48}, {101, 0.4}, {108, 0.62}, {114, 0.45},
         {122, 0.72}, {128, 0.5}, {136, 0.82}, {142, 0.58}, {150, 0.92}, {156, 0.66}, {164, 1.05}, {170, 0.8}, {176, 1.2}};
+
+    /** Gear 5's burst: how far into its clip the body flings itself open, and how long the clip is (tools/nika_wake_anims.py). */
+    public static final int OPEN = 3;
+    public static final int BURST_CLIP = 26;
 
     /** How long the body is still held safe once awake (ticks). */
     public static final int SAFE = 40;
@@ -116,13 +121,13 @@ public final class NikaWake {
     // -------------------------------------------------------------------------------------------------- the camera
 
     /** The turn round the body from straight ahead of it (degrees, to its right), how far off, how high, and the height it looks at. */
-    private static final double[][] ROUND = {{SHUT, 62}, {RISE - 4, 112}, {RISE + 24, 34}, {TURN, 20}, {TURN + 26, 8}, {HOME, 0},
+    private static final double[][] ROUND = {{SHUT, 62}, {RISE - 4, 112}, {RISE + 24, 34}, {TURN, 20}, {HOME, 0},
         {OVER, 180}};
-    private static final double[][] OFF = {{SHUT, 3.7}, {RISE - 4, 2.9}, {RISE + 12, 4.3}, {RISE + 26, 3.2}, {TURN, 2.5}, {TURN + 22, 3.7},
+    private static final double[][] OFF = {{SHUT, 3.7}, {RISE - 4, 2.9}, {RISE + 12, 4.3}, {RISE + 26, 3.2}, {TURN, 2.5}, {TURN + 10, 3.7},
         {HOME, 4.1}, {OVER, 4.0}};
-    private static final double[][] HIGH = {{SHUT, 2.0}, {RISE - 4, 1.05}, {RISE + 14, 1.3}, {RISE + 26, 0.7}, {TURN, 0.6}, {TURN + 22, 1.1},
+    private static final double[][] HIGH = {{SHUT, 2.0}, {RISE - 4, 1.05}, {RISE + 14, 1.3}, {RISE + 26, 0.7}, {TURN, 0.6}, {TURN + 10, 1.1},
         {HOME, 1.4}, {OVER, 1.62}};
-    private static final double[][] LOOK = {{SHUT, 0.3}, {RISE, 0.4}, {RISE + 14, 1.1}, {RISE + 24, 0.72}, {TURN, 0.75}, {TURN + 22, 1.15},
+    private static final double[][] LOOK = {{SHUT, 0.3}, {RISE, 0.4}, {RISE + 14, 1.1}, {RISE + 24, 0.72}, {TURN, 0.75}, {TURN + 10, 1.15},
         {HOME, 1.2}, {OVER, 1.62}};
     /** How far behind the feet the middle of what it looks at is. */
     private static final double[][] BACK = {{SHUT, 0.25}, {RISE, 0.25}, {RISE + 18, 0.0}};
@@ -169,7 +174,7 @@ public final class NikaWake {
 
     /** The blood through the skin: from the first pump, fuller with the second, gone into the white of Gear 5 (0 to 1). */
     public static double flushed(double t) {
-        return (0.5 * smooth((t - PUMPS[0]) / 5.0) + 0.5 * smooth((t - PUMPS[1]) / 5.0)) * (1.0 - smooth((t - TURN - 8.0) / 16.0));
+        return (0.5 * smooth((t - PUMPS[0]) / 5.0) + 0.5 * smooth((t - PUMPS[1]) / 5.0)) * (1.0 - smooth((t - TURN - 1.0) / 5.0));
     }
 
     /** How strongly the lying body ripples: from nothing to its fullest, gone as it is pulled up. */

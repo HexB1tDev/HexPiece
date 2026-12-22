@@ -49,8 +49,8 @@ import net.minecraftforge.fml.common.Mod;
  * The Nika fruit's awakening as every client sees it (server/NikaAwakening tells when it begins, S2CUoFx kinds {@link NikaWake#FX} and
  * on; {@link NikaWake} has its beats). On every screen: the body lying where it fell, rippling and swelling like rubber (client/gear/
  * RubberBody), a strand of the Conqueror's lightning at a time breaking out of it in the colour of its owner's will, then stretched
- * upright and crouched in steam with the blood in its skin; all it wears and holds is left out of the picture from the death until the
- * transformation is over. On its owner's own: through the body's own eyes, falling over backwards and closing on the sky, then filmed
+ * upright and crouched in steam with the blood in its skin; all it wears and holds is left out of the picture from the death until Gear 5
+ * has taken hold. On its owner's own: through the body's own eyes, falling over backwards and closing on the sky, then filmed
  * from outside; the keys, the look and the screens held, the bars out of the way.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
@@ -79,6 +79,10 @@ public final class NikaWakeFx {
         Minecraft minecraft = Minecraft.m_91087_();
         if (m.kind() == NikaWake.AWAKE) {
             awake = m.id() != 0;
+            return;
+        }
+        if (m.kind() == NikaWake.BURST) {
+            com.hexhaki.piece.client.gomu.GomuFx.turned(m.user(), new Vec3(m.x(), m.y(), m.z()), m.ticks());
             return;
         }
         if (m.kind() != NikaWake.FX || minecraft.f_91073_ == null) {
@@ -182,7 +186,7 @@ public final class NikaWakeFx {
                     0.6F + 0.1F * i);
             }
         }
-        if (t >= NikaWake.CROUCH && t < NikaWake.TURN + 12) {
+        if (t >= NikaWake.CROUCH && t < NikaWake.TURN + 3) {
             double hot = NikaWake.flushed(t);
             steam(feet, PieceFx.count((float) (0.5 + 2.0 * hot)), 0.03 + 0.03 * hot);
             for (int pump : NikaWake.PUMPS) {

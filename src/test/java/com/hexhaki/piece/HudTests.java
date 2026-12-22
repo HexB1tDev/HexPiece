@@ -765,7 +765,7 @@ public final class HudTests {
             Check.that(new java.io.File("src/main/resources/assets/hexhaki/player_animation/" + clip + ".json").exists(),
                 "nika: Toon Force's " + clip + " is a real clip");
         }
-        for (String clip : new String[] {"gear5_awaken", "gear5_lance_charge", "gear5_lance_throw", "pika_beam", "__clear__"}) {
+        for (String clip : new String[] {"nika_turn", "gear5_lance_charge", "gear5_lance_throw", "pika_beam", "__clear__"}) {
             Check.that(com.hexhaki.piece.gear.ToonForce.score(clip) == null, "nika: no Toon Force on " + clip);
         }
         com.hexhaki.piece.gear.ToonForce.Score rocket = com.hexhaki.piece.gear.ToonForce.score("gear5_rocket");

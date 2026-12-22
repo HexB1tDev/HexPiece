@@ -232,19 +232,19 @@ final class LogbookData {
         Object[][] rows = {
             {GearAbility.PISTOL, "Jet Pistol", z + " hold", false, "The arm is pressed into the shoulder while the key is held and thrown wherever"
                 + " the user looks as it is let go: 10 blocks at a tap, 50 fully held. The user stands still until the arm is back. With Haki the"
-                + " fist is coated black and knocks whoever it strikes off their feet."},
+                + " hand is coated black and knocks whoever it strikes off their feet."},
             {GearAbility.ROCKET, "Rocket", x, false, "Both hands shoot out and hold on to the target in sight (25 blocks at most), stunning it,"
                 + " and the arms pull the user in at full speed to send it flying. With Haki both hands are coated and the target is thrown"
                 + " further, knocked off its feet."},
-            {GearAbility.GATLING, "Gatling", c + " hold", false, "A storm of fists wherever the user looks, up to 10 blocks away, for as long as"
+            {GearAbility.GATLING, "Gatling", c + " hold", false, "A storm of rubber punches wherever the user looks, up to 10 blocks away, for as long as"
                 + " the key is held. With Haki both hands are coated and strike harder."},
             {GearAbility.PISTOL, "Swing", b + " hold", false, "The hand takes hold of the block in sight, up to 48 blocks away, and the arm carries"
                 + " the user like a rope: the movement keys swing, jump draws the arm in, letting go flings on. A tap pulls straight to the grip."},
             {GearAbility.GEAR_FIVE, "Gear 5", v, false, "The fruit sleeps until its user dies for the first time: instead of dying the body falls, stirs"
-                + " like rubber and stands up again, awake. From then on the key turns hair, cloud and body to pure white rubber, with moves of its"
+                + " like rubber and stands up again, awake. From then on the key brings it at once, in one burst: pure white rubber, with moves of its"
                 + " own on the same keys. In it " + z + " ends it."},
             {GearAbility.WHIP, "Goof Ball", x + " hold", true, "Curled into a rubber ball and bounced about for as long as the key is held."
-                + " With Haki the fists are coated black."},
+                + " With Haki the hands are coated black."},
             {GearAbility.WHIP, "Dawn Whip", c, true, "A leg stretched and whipped round in a full circle, spinning out of control into the ground"
                 + " before the rubber throws the user back out. With Haki the leg is coated black."},
             {GearAbility.GIANT, GearAbility.GIANT.display, v, true, "The whole body inflates and stays that way until the key is pressed again:"
@@ -256,8 +256,8 @@ final class LogbookData {
                 + " round it faster and faster; a left click then lets go toward the view, and the blast there is as strong as the swing was fast."
                 + " Anyone else who touches it is struck."},
             {GearAbility.STAR_GUN, GearAbility.STAR_GUN.display, AbilityHud.name(PieceKeys.FRUIT_N), true, "The arm is drawn all the way back and"
-                + " thrown at one target up to fifty blocks away: it folds round the fist, deeper and deeper, until the fist goes through and sends it"
-                + " flying, knocked off its feet. With Haki the fist is coated black and shines."},
+                + " thrown at one target up to fifty blocks away: it folds round the hand, deeper and deeper, until the hand goes through and sends it"
+                + " flying, knocked off its feet. With Haki the hand is coated black and shines."},
             {GearAbility.GIANT, "Bajrang Gun", AbilityHud.name(PieceKeys.FRUIT_M), true, "The fist raised over the world, swollen with every drum"
                 + " hit in time, then brought down on it all."}};
         List<Entry> entries = new ArrayList<>();
@@ -273,7 +273,7 @@ final class LogbookData {
             "Mastery " + GearClientState.mastery + "/" + GearMastery.MAX_LEVEL + ", " + into + "/" + cost + " XP to the next level.",
             "Rubber in every form: bullets bounce back at whoever fired them.",
             "A tap of R turns Devil Fruit mode on and off; in it the fruit has the keys. The left and the right click stay the game's own.",
-            AbilityHud.name(PieceKeys.ARMAMENT) + " is Armament (held: Ryou): with either on the fists are coated black and strike harder. Levels earn"
+            AbilityHud.name(PieceKeys.ARMAMENT) + " is Armament (held: Ryou): with either on the hands are coated black and strike harder. Levels earn"
                 + " points for the upgrades below.",
             "In Gear 5 every jump goes about five blocks high and no fall ever hurts: a fall of more than five blocks ripples the ground"
                 + " like rubber. Swords, their styles and Galaxy Impact rest until it ends."),

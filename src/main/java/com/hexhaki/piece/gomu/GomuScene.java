@@ -10,27 +10,23 @@
  */
 package com.hexhaki.piece.gomu;
 
-import com.hexhaki.piece.bajrang.BajrangArt;
-import com.hexhaki.piece.bajrang.BajrangHand;
 import com.hexhaki.piece.dragon.FireMesh;
 
 /**
- * The base form's arms and fists put together, the same for the game (client/gomu/GomuFx) and the previews: a rubber arm in the player's
- * own skin with its fist at the end, bare (the skin's own colour, shaded in bands) or coated in Armament (black steel, the Ryou's colour
- * round it), and the Gatling's storm of them. Eye-centred coordinates; pure.
+ * The Nika fruit's stretched arms put together, the same for the game (client/gomu/GomuFx) and the previews: a rubber arm in the player's
+ * own skin with the player's own hand at the end, bare or coated in Armament (black, a steel light on its edges, the Ryou's colour round
+ * it), and the Gatling's storm of them. The modelled fist is the Bajrang Gun's alone (bajrang/BajrangArt). Eye-centred coordinates; pure.
  */
 public final class GomuScene {
     private GomuScene() {
     }
 
-    /** What the arms are drawn with: the skin's quads, the bare fists (coloured quads the hand's own texel multiplies), the solid black. */
+    /** What the arms are drawn with: the skin's quads, and what glows of the coat. */
     public interface Out {
         /** The arm's own layer of the skin, and its outer one (null when the player hides it). */
         GomuArm.Skin arm();
 
         GomuArm.Skin sleeve();
-
-        FireMesh.Sink bare();
 
         FireMesh.Sink coat();
     }
@@ -38,93 +34,87 @@ public final class GomuScene {
     static final double[] E = new double[3];
     static final double[] F = new double[3];
     static final double[] U = new double[3];
+    /** How far past the middle of a blow of radius 1 the hand's end is: where the blow lands. */
+    static final double FRONT = 0.85;
+
+    /** Half the width of the hand of a blow of radius {@code r} (blocks): the player's own, at most a little swollen by the hardest. */
+    public static double hand(double r) {
+        return GomuArm.HAND * (1.0 + 0.6 * GomuClock.clamp((r - GomuClock.HAND) / 0.5, 0.0, 1.0));
+    }
 
     /**
-     * One arm from the shoulder {@code s} to the fist whose middle is at {@code m}, its radius {@code r}, the knuckles along ({@code fx},
-     * {@code fy}, {@code fz}) (unit), the back of the hand toward {@code up} turned {@code twist} radians round the knuckles' way.
+     * One arm from the shoulder {@code s} to the hand of a blow whose middle is at {@code m} and whose radius is {@code r}, the hand along
+     * ({@code fx}, {@code fy}, {@code fz}) (unit), its back toward {@code up} turned {@code twist} radians round its way.
      * {@code coat} 0 to 1: how far Armament has spread over it; {@code rim} the Ryou's colour or 0; {@code detail} 0 the fewest faces, 1, 2.
      */
     public static void limb(Out out, double[] s, double[] m, double fx, double fy, double fz, double[] up, double twist, double r, GomuArm.Shape shape,
                             boolean left, boolean slim, double coat, int rim, int detail) {
-        // the arm runs into the back of the fist
-        E[0] = m[0] - fx * r * 0.85;
-        E[1] = m[1] - fy * r * 0.85;
-        E[2] = m[2] - fz * r * 0.85;
-        double wrist = BajrangHand.WRIST_RADIUS * r;
-        boolean few = detail == 0;
-        if (out.arm() != null) {
-            GomuArm.arm(out.arm(), s, E, up, shape, left, slim, false, wrist, coat, few);
-        }
-        if (out.sleeve() != null && !few) {
-            GomuArm.arm(out.sleeve(), s, E, up, shape, left, slim, true, wrist, coat, false);
-        }
-        fist(out, m, fx, fy, fz, up, twist, r, left, coat, rim, detail);
-    }
-
-    /** The fist alone. */
-    public static void fist(Out out, double[] m, double fx, double fy, double fz, double[] up, double twist, double r, boolean left, double coat, int rim,
-                            int detail) {
+        double half = hand(r) * (0.35 + 0.65 * GomuArm.thickness);
+        double tall = GomuArm.handLong(half);
+        double back = Math.max(tall * 0.5, r * FRONT) - tall;
         F[0] = fx;
         F[1] = fy;
         F[2] = fz;
-        // the back of the hand square to the knuckles' way, turned round it
+        for (int c = 0; c < 3; c++) {
+            E[c] = m[c] + F[c] * back;
+        }
+        // the back of the hand square to its way, turned round it
         double d = up[0] * fx + up[1] * fy + up[2] * fz;
         double ux = up[0] - fx * d;
         double uy = up[1] - fy * d;
         double uz = up[2] - fz * d;
+        double l = Math.sqrt(ux * ux + uy * uy + uz * uz);
+        if (l < 1.0E-5) {
+            ux = Math.abs(fy) > 0.9 ? 1.0 : 0.0;
+            uy = Math.abs(fy) > 0.9 ? 0.0 : 1.0;
+            uz = 0.0;
+            d = ux * fx + uy * fy;
+            ux -= fx * d;
+            uy -= fy * d;
+            uz -= fz * d;
+            l = Math.sqrt(ux * ux + uy * uy + uz * uz);
+        }
+        ux /= l;
+        uy /= l;
+        uz /= l;
         double c = Math.cos(twist);
         double n = Math.sin(twist);
         U[0] = ux * c + (fy * uz - fz * uy) * n;
         U[1] = uy * c + (fz * ux - fx * uz) * n;
         U[2] = uz * c + (fx * uy - fy * ux) * n;
-        BajrangHand.Mesh mesh = detail == 0 ? BajrangHand.small() : BajrangHand.mesh(detail > 1);
-        if (coat < 1.0 && out.bare() != null) {
-            BajrangArt.fist(out.bare(), m[0], m[1], m[2], F, U, r, 0.0, 0, mesh, left);
+        boolean few = detail == 0;
+        GomuArm.turn = twist;
+        try {
+            if (out.arm() != null) {
+                GomuArm.arm(out.arm(), s, E, up, shape, left, slim, false, half, coat, few);
+                GomuArm.hand(out.arm(), E, F, U, half, left, slim, false, coat);
+            }
+            if (out.sleeve() != null && !few) {
+                GomuArm.arm(out.sleeve(), s, E, up, shape, left, slim, true, half, coat, false);
+                GomuArm.hand(out.sleeve(), E, F, U, half, left, slim, true, coat);
+            }
+        } finally {
+            GomuArm.turn = 0.0;
         }
         if (coat > 0.0 && out.coat() != null) {
-            // the black runs from the knuckles back over the skin: only the coated part is drawn, a hair over it
-            double over = coat < 1.0 ? 1.012 : 1.0;
-            BajrangArt.fist(coat < 1.0 ? spread(out.coat(), coat) : out.coat(), m[0], m[1], m[2], F, U, r * over, 1.0, rim, mesh, left);
+            GomuArm.shine(out.coat(), E, F, U, half, slim, GomuClock.smooth(coat), rim);
         }
     }
 
-    private static final class Spread implements FireMesh.Sink {
-        FireMesh.Sink to;
-        int alpha;
-        final int[] c = new int[4];
-
-        @Override
-        public void quad(double[] xyz, int[] argb) {
-            for (int k = 0; k < 4; k++) {
-                this.c[k] = this.alpha << 24 | argb[k] & 0xFFFFFF;
-            }
-            this.to.quad(xyz, this.c);
-        }
-    }
-
-    private static final Spread SPREAD = new Spread();
-
-    /** The coat coming on: the black fading in over the skin. */
-    static FireMesh.Sink spread(FireMesh.Sink to, double coat) {
-        SPREAD.to = to;
-        SPREAD.alpha = (int) Math.round(254.0 * GomuClock.smooth(coat));
-        return SPREAD;
-    }
-
-    static final double[] FLURRY = new double[5];
+    static final double[] FLURRY = new double[GomuClock.FLURRY_SIZE];
     static final double[] M = new double[3];
     static final double[] FROM = new double[3];
-    static final GomuArm.Shape STRAIGHT = new GomuArm.Shape();
+    static final GomuArm.Shape BOWED = new GomuArm.Shape();
 
     /**
-     * The Gatling {@code t} in: its fists flying from the two shoulders ({@code right}, {@code left}) along the look ({@code lx}, {@code ly},
-     * {@code lz}) from the eye's line ({@code ex}, {@code ey}, {@code ez}: where it starts), {@code side} the way to the user's right,
-     * {@code up} square to both, {@code reach} how far they go, {@code ending} how long ago it was let go (negative: still held); {@code near}: the first person's, its
-     * arms rounder and thinner, their roots kept low.
+     * The Gatling {@code t} in: its hands flying from the two shoulders ({@code right}, {@code left}) along the look ({@code look}) from the
+     * eye's line ({@code eye}: where it starts), {@code side} the way to the user's right, {@code up} square to both, {@code reach} how far
+     * they go, {@code ending} how long ago it was let go (negative: still held). Every arm bows out of the storm's middle on its way and
+     * comes back into it, so together they are a bulb of rubber round the look's line, open in its middle. {@code near}: the first person's,
+     * its arms slender and all but straight, from under both corners of the view.
      */
     public static void gatling(Out out, double[] right, double[] left, double[] eye, double[] look, double[] side, double[] up, double t, double reach,
                                int seed, double ending, boolean slim, double coat, int rim, FireMesh.Sink fx, boolean near) {
-        STRAIGHT.clear();
         for (int i = 0; i < GomuClock.FISTS; i++) {
             GomuClock.flurry(i, t, reach, seed, ending, FLURRY);
             if (FLURRY[4] <= 0.02) {
@@ -132,36 +122,80 @@ public final class GomuScene {
             }
             boolean l = (i & 1) == 1;
             double[] s = l ? left : right;
-            // each arm out of its own spot round the shoulder, so they fan out of it
-            double jx = (FireMesh.rand(seed + i, 7) - 0.5) * 0.16;
-            double jy = (FireMesh.rand(seed + i, 8) - 0.5) * 0.2 - (near ? 0.12 : 0.0);
+            double lane = (l ? -1.0 : 1.0) * (near ? 0.1 + 0.42 * FireMesh.rand(seed + i, 7) : 0.03 * FireMesh.rand(seed + i, 7));
+            double drop = (FireMesh.rand(seed + i, 8) - 0.5) * (near ? 0.16 : 0.03) - (near ? 0.42 : 0.0);
+            if (near) {
+                // each arm on its own side of the look, so the middle of the view stays open
+                FLURRY[1] = (l ? -1.0 : 1.0) * (0.12 + 0.95 * Math.abs(FLURRY[1]));
+            }
+            double off = Math.max(1.0E-4, Math.hypot(FLURRY[1], FLURRY[2]));
+            // bowed to its own side of the storm, the way it lands off the line
+            double bow = (near ? 0.1 : 0.5) * FLURRY[6] * Math.min(1.0, reach / 6.0);
+            double bs = bow * (FLURRY[1] / off + (l ? -0.5 : 0.5));
+            double bu = bow * (near ? -1.0 : FLURRY[2] / off);
+            BOWED.clear();
+            BOWED.bx = side[0] * bs + up[0] * bu;
+            BOWED.by = side[1] * bs + up[1] * bu;
+            BOWED.bz = side[2] * bs + up[2] * bu;
             for (int k = 0; k < 3; k++) {
-                FROM[k] = s[k] + side[k] * jx + up[k] * jy;
+                FROM[k] = s[k] + side[k] * lane + up[k] * drop;
                 double line = eye[k] + look[k] * FLURRY[0] + side[k] * FLURRY[1] + up[k] * FLURRY[2];
                 // out of the shoulder and onto the look's line as it goes
                 double join = GomuClock.smooth(FLURRY[0] / Math.min(4.0, reach));
-                double own = s[k] + look[k] * FLURRY[0] + side[k] * (jx + FLURRY[1] * 0.3) + up[k] * (jy + FLURRY[2] * 0.3);
+                double own = s[k] + look[k] * FLURRY[0] + side[k] * (lane + FLURRY[1] * 0.3) + up[k] * (drop + FLURRY[2] * 0.3);
                 M[k] = own + (line - own) * join;
             }
             double dx = M[0] - FROM[0];
             double dy = M[1] - FROM[1];
             double dz = M[2] - FROM[2];
             double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (d < 0.1) {
+            if (d < STUB) {
                 continue;
             }
             dx /= d;
             dy /= d;
             dz /= d;
-            GomuArm.thickness = near ? 0.72 : 1.0;
-            GomuArm.soft = near;
-            limb(out, FROM, M, dx, dy, dz, up, l ? 0.35 : -0.35, FLURRY[3], STRAIGHT, l, slim, coat, rim, 0);
-            GomuArm.thickness = 1.0;
-            GomuArm.soft = false;
-            if (fx != null && FLURRY[0] > reach * 0.35) {
-                // the air a fist this fast drags with it
-                FireMesh.streak(fx, M[0] + dx * 0.1, M[1] + dy * 0.1 + 0.0, M[2] + dz * 0.1, dx, dy, dz, 1.4, 0.035, 0xDDEBFF, 0.55);
+            // the hand comes in along the end of the bow, not along the straight line to the shoulder
+            double hx = dx - 4.0 * BOWED.bx / d;
+            double hy = dy - 4.0 * BOWED.by / d;
+            double hz = dz - 4.0 * BOWED.bz / d;
+            double hl = Math.sqrt(hx * hx + hy * hy + hz * hz);
+            GomuArm.thickness = near ? 0.36 : 0.85;
+            try {
+                limb(out, FROM, M, hx / hl, hy / hl, hz / hl, up, FLURRY[5], FLURRY[3], BOWED, l, slim, coat, rim, 0);
+            } finally {
+                GomuArm.thickness = 1.0;
+            }
+            if (fx == null) {
+                continue;
+            }
+            double landed = FLURRY[7];
+            if (landed < 0.0 && FLURRY[0] > reach * 0.3) {
+                // the air a hand this fast drags with it
+                for (int k = 0; k < 2; k++) {
+                    double at = (k - 0.5) * 0.16;
+                    FireMesh.streak(fx, M[0] + side[0] * at, M[1] + side[1] * at, M[2] + side[2] * at, hx / hl, hy / hl, hz / hl, 1.7, 0.03, 0xE8F1FF, 0.6);
+                }
+            } else if (landed >= 0.0 && landed < POP) {
+                // where it is all the way out, the air snaps
+                double u = landed / POP;
+                GomuArt.ring(fx, M[0] + dx * 0.3, M[1] + dy * 0.3, M[2] + dz * 0.3, -dx, -dy, -dz, 0.14 + 0.5 * (1.0 - (1.0 - u) * (1.0 - u)),
+                    0.16 * (1.0 - 0.5 * u), 0.1, rim != 0 && (i & 2) == 0 ? rim : 0xFFFFFF, 0.8 * (1.0 - u));
+            }
+        }
+        if (fx != null && ending < 0.0) {
+            // rings of air driven down the middle of it, one after another
+            for (int k = 0; k < 3; k++) {
+                double u = (t * 0.16 + k / 3.0) % 1.0;
+                double at = reach * (0.22 + 0.78 * u);
+                GomuArt.ring(fx, eye[0] + look[0] * at, eye[1] + look[1] * at - 0.2 * (1.0 - u), eye[2] + look[2] * at, -look[0], -look[1], -look[2],
+                    (0.75 + 0.75 * u) * Math.min(1.0, 0.4 + reach / 12.0), 0.22, 0.16, 0xFFFFFF, 0.4 * Math.sin(Math.PI * u) * Math.min(1.0, t / 5.0));
             }
         }
     }
+
+    /** An arm of the storm shorter than this is lost among the others at the shoulder (blocks): it is not drawn. */
+    static final double STUB = 1.0;
+    /** How long the air's snap at the end of a punch is seen (ticks). */
+    static final double POP = 1.9;
 }

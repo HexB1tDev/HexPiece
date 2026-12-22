@@ -92,7 +92,7 @@ public final class StarShots {
                 m[2] = s[2] - w[2] * d[0];
             }
             double[] f = fp ? w : GomuShots.unit(m, s);
-            GomuScene.limb(GomuShots.out(sink), s, m, f[0], f[1], f[2], up, -0.6, r, shape, false, false, coat, rim, 2);
+            GomuScene.limb(GomuShots.out(sink), s, m, f[0], f[1], f[2], up, -0.6, r, shape, false, true, coat, rim, 2);
             StarArt.gather(light, m[0], m[1], m[2], f[0], f[1], f[2], t, r, k, haki, SEED);
             target(sink, eye, feet, -1.0, -1.0);
             return;
@@ -107,21 +107,21 @@ public final class StarShots {
             m[1] += p[2] * turn;
             double a = Math.PI * turn;
             double[] f = {w[0] * Math.cos(a) - Math.sin(a), w[1] * Math.cos(a), w[2] * Math.cos(a)};
-            GomuScene.limb(GomuShots.out(sink), s, m, f[0], f[1], f[2], up, -0.6 + 0.6 * thrown / out, StarClock.thrown(thrown, far), shape, false, false, coat,
+            GomuScene.limb(GomuShots.out(sink), s, m, f[0], f[1], f[2], up, -0.6 + 0.6 * thrown / out, StarClock.thrown(thrown, far), shape, false, true, coat,
                 rim, 2);
             target(sink, eye, feet, -1.0, -1.0);
         } else if (gone < 0.0) {
             along(m, s, w, far + StarClock.pressed(struck));
             StarClock.taut(struck, far, shape);
             GomuScene.limb(GomuShots.out(sink), s, m, w[0], w[1], w[2], up, 0.4 * struck / StarClock.BEND, StarClock.FULL * (1.0 + 0.03 * Math.sin(struck * 2.6)),
-                shape, false, false, coat, rim, 2);
+                shape, false, true, coat, rim, 2);
             target(sink, eye, feet, struck, -1.0);
             StarArt.press(light, at[0], at[1], at[2], w[0], w[1], w[2], struck, haki, SEED);
         } else {
             double from = far + StarClock.DEEP;
             along(m, s, w, StarClock.gone(gone, from, StarClock.PAST));
             StarClock.slack(gone, from, StarClock.PAST, shape);
-            GomuScene.limb(GomuShots.out(sink), s, m, w[0], w[1], w[2], up, 0.4, StarClock.shrinking(gone, from), shape, false, false, coat, rim, 2);
+            GomuScene.limb(GomuShots.out(sink), s, m, w[0], w[1], w[2], up, 0.4, StarClock.shrinking(gone, from), shape, false, true, coat, rim, 2);
             double[] line = new double[3 * 14];
             for (int k = 0; k < 14; k++) {
                 double a = Math.max(0.0, gone - k);

@@ -556,6 +556,10 @@ heard(IronSounds.SLAM, 1.0F, 0.55F);
 
     private static final GalaxyKeysView.State VIEW = new GalaxyKeysView.State();
 
+    static {
+        VIEW.title = "BAJRANG GUN";
+    }
+
     /** The keys over everything else while they run, and a moment after (its verdict). */
     static void keysOverlay(net.minecraft.client.gui.GuiGraphics graphics, int width, int height, float partial) {
         GalaxyKeys k = keys;

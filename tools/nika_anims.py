@@ -13,17 +13,12 @@ pounding on the chest is cool, but the rest of it is horrible"; asked, the trans
 fruit feels like a cartoon, like Bugs Bunny"; "The first person is fine ... we don't have to be touching that").
 
 Writes src/main/resources/assets/hexhaki/player_animation/gear5_<move>.json over tools/anim_polish.py's (which leaves OWNED alone):
-- gear5_awaken: the transformation in 85 ticks (patch/PiecePatch.gearFast runs its clock twice a tick: every beat of the original's
-  170-tick clock lands at half its tick). The drums of liberation pounded on the chest on the five beats (20, 27, 34, 41, 48: the
-  server's drums), right, left, right, left, then both; the body going loose like rubber; a deep crouch; the launch at 64 (the server
-  throws the body up) with the arms flung up in a star; the float leaning back with the arms wide; the squash landing at 82; Gear 5's
-  stance at 85. Cartoon timing: big anticipation, a one-tick hit, an overshooting rebound.
 - gear5_pistol, gear5_gatling, gear5_stance: their arms exactly as they were (first person shows them: client HakiAnimations'
   OWN_FIRST_PERSON_ARM), the head never keyed (the look is the player's own: the stance froze it), and the wobble gone (the punch swung
   the body 13 degrees forward then 17 back, twisted the torso 10 each way and turned the head 15; the Gatling twisted both every three
   ticks): the punch leans into the hit once and settles, the Gatling leans in steady with a small twist, the stance keeps its rubbery
   bob without the sideways sway.
-No clip keys the head; the transformation keys no leg (the body is held where it stands by the server).
+No clip keys the head. Gear 5 taking hold is tools/nika_wake_anims.py's (nika_turn).
 
 Usage: python3 tools/nika_anims.py
 """
@@ -35,19 +30,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gura_anims import write_parts  # noqa: E402
 from style_anims import OUT as ANIM_DIR, PARTS, WRITTEN, arm, leg, mirror, p  # noqa: E402
 
-OWNED = {"gear5_awaken", "gear5_pistol", "gear5_gatling", "gear5_stance", "gear5_bajrang_charge", "gear5_bajrang_slam", "gear5_dawn_whip",
+OWNED = {"gear5_pistol", "gear5_gatling", "gear5_stance", "gear5_bajrang_charge", "gear5_bajrang_slam", "gear5_dawn_whip",
          "gear5_bounce", "gear5_jump", "gear5_land", "gear5_dawn_pistol", "gear5_dawn_pistol_left", "gear5_goof_spin",
          "gear5_goof_dizzy", "gear5_dawn_pop", "gear5_giant_grab",
          "gear5_giant_throw"}
-
-# the transformation's beats on the real clock (the original's 170-tick clock at double speed: patch/PiecePatch.gearFast)
-LENGTH = 85
-BURST = 17
-BEATS = (20, 27, 34, 41, 48)
-LOOSE_END = 53
-JUMP = 64
-FLOAT_END = 73
-LAND = 82
 
 BODY_ARMS = ("body", "torso", "rightArm", "leftArm")
 
@@ -55,57 +41,6 @@ BODY_ARMS = ("body", "torso", "rightArm", "leftArm")
 def both(right, **extra):
     """A pose with the right arm {right} and the left its mirror."""
     return p(rightArm=right, leftArm=mirror(right), **extra)
-
-
-def awaken():
-    rest = both(arm(0, 0, 6, -6), body={"bend": 0})
-    stagger = both(arm(12, 0, 10, -14), body={"bend": 22, "roll": 3})  # the first heartbeat: the body hunches
-    coil = both(arm(34, -10, 44, -70), body={"bend": 34})  # power drawn in: fists clenched low and back
-    burst = both(arm(-30, 10, 82, -12), body={"bend": 8})  # it bursts out of him: arms flung wide
-    wide = arm(-6, -24, 86, -64)  # a pounding arm wound far out to the side and back (the chest puffed out)
-    pound = arm(-30, 32, -40, -110)  # the fist slammed onto the chest, at the sternum
-    rebound = arm(-28, 26, -24, -98)
-    guard = arm(-22, 10, 38, -72)  # the arm not pounding this beat: low, ready for its own
-    beats = [(0, "linear", rest), (5, "outback", stagger), (13, "inoutsine", coil), (BURST, "outexpo", burst)]
-    sides = ("right", "left", "right", "left", "both")
-    for k, (t, side) in enumerate(zip(BEATS, sides)):
-        lean = 14 + 3 * k  # every beat harder
-        if side == "both":
-            hit = p(rightArm=pound, leftArm=mirror(pound), body={"bend": lean + 8})
-            up = p(rightArm=wide, leftArm=mirror(wide), body={"bend": -10})
-            back = p(rightArm=rebound, leftArm=mirror(rebound), body={"bend": lean + 2})
-        elif side == "right":
-            hit = p(rightArm=pound, leftArm=mirror(guard), body={"bend": lean, "roll": -5, "yaw": -6})
-            up = p(rightArm=wide, leftArm=mirror(guard), body={"bend": -6, "roll": 4, "yaw": 10})
-            back = p(hit, rightArm=rebound)
-        else:
-            hit = p(rightArm=guard, leftArm=mirror(pound), body={"bend": lean, "roll": 5, "yaw": 6})
-            up = p(rightArm=guard, leftArm=mirror(wide), body={"bend": -6, "roll": -4, "yaw": -10})
-            back = p(hit, leftArm=mirror(rebound))
-        beats.append((t - 3, "outsine", up))
-        beats.append((t, "outexpo", hit))
-        beats.append((t + 2, "outback", back))
-    # loose as rubber: the arms flop, the body wobbles like jelly
-    flop = both(arm(18, 0, 14, -4), body={"bend": 14, "roll": 12})
-    flop2 = both(arm(10, 0, 22, -10), body={"bend": 10, "roll": -12})
-    beats += [(50, "inoutsine", flop), (52, "inoutsine", flop2), (LOOSE_END, "inoutsine", p(flop, body={"bend": 12, "roll": 4}))]
-    # the crouch: everything wound down and back (anticipation)
-    crouch = both(arm(52, 0, 36, -24), body={"bend": 38})
-    beats += [(58, "outsine", crouch), (JUMP - 1, "linear", p(crouch, body={"bend": 42}))]
-    # the launch: a star, arched back
-    star = both(arm(-160, 0, -30, 0), body={"bend": -18})  # (arm up: a negative roll spreads it out)
-    beats.append((JUMP, "outexpo", star))
-    # the float: leaning back, arms wide, a lazy rock
-    spread = both(arm(-24, 10, 88, -18), body={"bend": -22, "roll": 5})
-    spread2 = both(arm(-18, 10, 92, -24), body={"bend": -20, "roll": -5})
-    beats += [(JUMP + 4, "outsine", spread), (FLOAT_END - 2, "inoutsine", spread2)]
-    # the fall: arms up a little, then the squash landing, then Gear 5's stance
-    fall = both(arm(-70, 8, 96, -10), body={"bend": -8})
-    squash = both(arm(18, 10, 62, -30), body={"bend": 30})
-    stand = both(arm(-12, 8, 26, -24), body={"bend": 2})
-    beats += [(LAND - 2, "insine", fall), (LAND, "outexpo", squash), (LENGTH, "outback", stand)]
-    write_parts("gear5_awaken", LENGTH, beats, "Nika: Gear 5's awakening in four seconds: the drums of liberation pounded on the chest, "
-                "the body loose as rubber, the leap and the landing.", BODY_ARMS)
 
 
 # ------------------------------------------------------------------------------------------------------ the calmed clips
@@ -497,7 +432,6 @@ def land():
 
 
 def main():
-    awaken()
     calmed()
     bajrang()
     dawn_whip()

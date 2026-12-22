@@ -9,7 +9,6 @@
  * See LICENSE, LEGAL.md and CREDITS.md.
  */
 
-import com.hexhaki.piece.bajrang.BajrangHand;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.gomu.GomuArm;
 import com.hexhaki.piece.gomu.GomuArt;
@@ -58,7 +57,7 @@ public final class GomuShots {
                 double[] w = aim(s, eye, 0.0);
                 double d = GomuClock.pulled(t);
                 double[] m = {s[0] + w[0] * d, s[1] + w[1] * d, s[2] + w[2] * d};
-                GomuScene.limb(out(sink), s, m, w[0], w[1], w[2], UPRIGHT[0], -1.4, GomuClock.woundRadius(t), new GomuArm.Shape(), false, false, coat,
+                GomuScene.limb(out(sink), s, m, w[0], w[1], w[2], UPRIGHT[0], -1.4, GomuClock.woundRadius(t), new GomuArm.Shape(), false, true, coat,
                     coat > 0 ? 0xFF2A1A : 0, 2);
                 GomuArt.wound(air, m[0], m[1], m[2], w[0], w[1], w[2], t, 0.8, SEED);
             }
@@ -76,7 +75,7 @@ public final class GomuShots {
                 GomuArm.Shape shape = new GomuArm.Shape();
                 GomuClock.shape(t, reach, shape);
                 double r = GomuClock.radius(t, reach, charge);
-                GomuScene.limb(out(sink), s, m, w[0], w[1], w[2], UPRIGHT[0], GomuClock.twist(t, reach), r, shape, false, false, coat,
+                GomuScene.limb(out(sink), s, m, w[0], w[1], w[2], UPRIGHT[0], GomuClock.twist(t, reach), r, shape, false, true, coat,
                     coat > 0 ? 0xFF2A1A : 0, 2);
                 if (!fp) {
                     GomuArt.pop(sink, s[0], s[1], s[2], w[0], w[1], w[2], t, 0.42, SEED);
@@ -110,7 +109,7 @@ public final class GomuShots {
                     shape.wave = fly ? 0.0 : 0.12 * (1.0 - k);
                     shape.phase = t * 2.2;
                     shape.by = fly ? 0.0 : -0.02 * reach * k;
-                    GomuScene.limb(out(sink), s, m, w[0], w[1], w[2], UPRIGHT[0], left ? 0.35 : -0.35, 0.17 + 0.1 * k, shape, left, false, coat,
+                    GomuScene.limb(out(sink), s, m, w[0], w[1], w[2], UPRIGHT[0], left ? 0.35 : -0.35, 0.17 + 0.1 * k, shape, left, true, coat,
                         coat > 0 ? 0xFF2A1A : 0, 2);
                 }
                 HieShots.body(sink, -eye[0], -eye[1], reach + 0.25 - eye[2]);
@@ -125,7 +124,7 @@ public final class GomuShots {
                 }
                 double[] ey = {-eye[0], 1.62 - eye[1], -eye[2]};
                 GomuScene.gatling(out(sink), shoulder(eye, false, fp), shoulder(eye, true, fp), ey, UPRIGHT[2], UPRIGHT[1], UPRIGHT[0], t, arg(move, 4, 10.0),
-                    SEED, arg(move, 3, -1.0), false, coat, coat > 0 ? 0xFF2A1A : 0, sink, fp);
+                    SEED, arg(move, 3, -1.0), true, coat, coat > 0 ? 0xFF2A1A : 0, sink, fp);
                 HieShots.body(sink, -eye[0], -eye[1], arg(move, 4, 10.0) + 0.5 - eye[2]);
             }
             case "gswing" -> {
@@ -140,7 +139,7 @@ public final class GomuShots {
                 GomuArm.Shape shape = new GomuArm.Shape();
                 shape.wave = 0.25 * (1.0 - k);
                 shape.phase = t * 2.0;
-                GomuScene.limb(out(sink), s, m, w[0], w[1], w[2], UPRIGHT[0], 0.0, 0.2, shape, false, false, 0.0, 0, 2);
+                GomuScene.limb(out(sink), s, m, w[0], w[1], w[2], UPRIGHT[0], 0.0, 0.2, shape, false, true, 0.0, 0, 2);
             }
             case "gjab" -> GomuArt.jab(sink, -eye[0], 1.3 - eye[1], -eye[2], 0, 0, 1, t, arg(move, 2, 0.3), arg(move, 3, 0) > 0 ? 0xFF2A1A : 0, SEED);
             case "gbounce" -> {
@@ -160,8 +159,11 @@ public final class GomuShots {
                     }
                 }
             }
-            case "gfist" -> GomuScene.fist(out(sink), new double[] {-eye[0], 1.2 - eye[1], -eye[2]}, 0, 0, 1, UPRIGHT[0], 0.0, 0.5, arg(move, 3, 0) > 0,
-                arg(move, 2, 0), 0xFF2A1A, (int) t);
+            case "gturn" -> {
+                // Gear 5's burst out of the body t ticks after its key (the body's own clip: tools/anim_preview.py on nika_turn.json)
+                body(sink, eye, false, false);
+                GomuArt.turned(sink, -eye[0], -eye[1], -eye[2], t - com.hexhaki.piece.gear.NikaWake.OPEN, SEED);
+            }
             default -> {
                 return false;
             }
@@ -202,7 +204,7 @@ public final class GomuShots {
         }, com.hexhaki.piece.client.npc.StylePoser.sample("none", 0.0F), new com.hexhaki.piece.style.StyleShow.Place(-eye[0], -eye[1], -eye[2], 0.0));
     }
 
-    /** The arms in the skin's own texels, the bare fists in the hand's colour, the coat as it is. */
+    /** The arms in the skin's own texels, the coat as it is. */
     static GomuScene.Out out(FireMesh.Sink sink) {
         if (skin == null) {
             try {
@@ -210,7 +212,6 @@ public final class GomuShots {
             } catch (java.io.IOException failure) {
                 throw new IllegalStateException(failure);
             }
-            BajrangHand.mesh(true);
         }
         GomuArm.Skin arm = (xyz, n, uv, rgb) -> texels(sink, xyz, n, uv, rgb);
         return new GomuScene.Out() {
@@ -222,19 +223,6 @@ public final class GomuShots {
             @Override
             public GomuArm.Skin sleeve() {
                 return arm;
-            }
-
-            @Override
-            public FireMesh.Sink bare() {
-                float[] at = GomuArm.palm(false, false);
-                int tone = skin.getRGB((int) at[0], (int) at[1]) & 0xFFFFFF;
-                return (xyz, argb) -> {
-                    int[] c = new int[4];
-                    for (int k = 0; k < 4; k++) {
-                        c[k] = 0xFF000000 | times(argb[k], tone, 1.0);
-                    }
-                    sink.quad(xyz, c);
-                };
             }
 
             @Override
@@ -278,7 +266,11 @@ public final class GomuShots {
                         q[k * 3 + a] = at(p[a], p[3 + a], p[6 + a], p[9 + a], st[k][0], st[k][1]);
                     }
                 }
+                // the skin is drawn before every effect, as the game draws its entities
+                boolean was = BajrangShots.solid;
+                BajrangShots.solid = true;
                 sink.quad(q, new int[] {c, c, c, c});
+                BajrangShots.solid = was;
             }
         }
     }
