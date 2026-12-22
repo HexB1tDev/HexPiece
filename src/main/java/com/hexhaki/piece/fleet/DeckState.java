@@ -79,6 +79,8 @@ public final class DeckState {
     /** 5.9.2: whether its last plan found no walk (planned again only now and then: fleet/DeckLead.replan). */
     public boolean navFailed;
     public double navSpeed = 1.0;
+    /** One who lives aboard: what it is doing about her decks (fleet/DeckHome). */
+    DeckHome home;
     /** When its next stroll may be, and when and where it last made way (a stuck one plans again). */
     public long strollAt;
     public long navMovedAt;

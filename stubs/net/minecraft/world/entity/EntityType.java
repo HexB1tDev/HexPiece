@@ -9,6 +9,8 @@ public class EntityType<T extends Entity> {
 
     /** create(level) */ public T m_20615_(net.minecraft.world.level.Level level) { throw new UnsupportedOperationException(); }
 
+    /** create(tag, level) */ public static java.util.Optional<Entity> m_20642_(net.minecraft.nbt.CompoundTag tag, net.minecraft.world.level.Level level) { throw new UnsupportedOperationException(); }
+
     public interface EntityFactory<T extends Entity> {
         /** create(type, level) */ T m_20721_(EntityType<T> type, net.minecraft.world.level.Level level);
     }

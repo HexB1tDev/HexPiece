@@ -269,6 +269,15 @@ Pin up to three quests (the pin on a quest's card) to see them on your screen wh
 - Your child follows you and **grows up** over time: toddler, child, teen and grown. Teach them a lesson once a day; a grown child
   **fights beside you** with what you taught them.
 
+**A home at sea.** With your ship close by, ask your partner, a child or a close friend to **come live aboard**. They move in for good:
+
+- They have a day of their own on your decks: they sit down, watch the sea from the rail, keep you company at the helm, and sleep in the
+  ship's beds at night. Bigger ships have room for more friends.
+- They notice the voyage: setting sail, land in sight, storms, battles, morning and night, and each of them has something to say about it.
+- In a storm or a battle they go below. Nothing that hits them aboard is ever fatal, and if the ship goes down, all of them come back on your
+  next one.
+- A child born aboard grows up aboard. Whoever wants to live ashore again can ask to be set down at the next shore.
+
 <p align="center">
   <img src="docs/readme/important.png" alt="Important" width="80%">
 </p>

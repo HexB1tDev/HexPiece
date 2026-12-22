@@ -522,7 +522,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
                             float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
             // 4.6.5: never on Shanks (the shut eyes are the sea's fighters' faces, not his)
             if (fighter.m_20145_() || fighter instanceof com.hexhaki.piece.npc.Shanks
-                || !com.hexhaki.piece.npc.Blinks.shut(fighter.m_19879_() * 31 + 7, ageInTicks)) {
+                || !fighter.m_5803_() && !com.hexhaki.piece.npc.Blinks.shut(fighter.m_19879_() * 31 + 7, ageInTicks)) {
                 return;
             }
             try {

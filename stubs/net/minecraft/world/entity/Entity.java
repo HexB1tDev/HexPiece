@@ -73,6 +73,7 @@ public abstract class Entity {
     /** isVisuallySwimming (5.8.5: the player's renderer lets a swimming body's model down and back by it) */ public boolean m_6067_() { throw new UnsupportedOperationException(); }
     /** isSprinting */ public boolean m_20142_() { throw new UnsupportedOperationException(); }
     /** isCrouching */ public boolean m_6047_() { throw new UnsupportedOperationException(); }
+    /** save(tag) */ public boolean m_20223_(net.minecraft.nbt.CompoundTag tag) { throw new UnsupportedOperationException(); }
     /** isPassenger */ public boolean m_20159_() { throw new UnsupportedOperationException(); }
     /** getPose (2.1.2) */ public net.minecraft.world.entity.Pose m_20089_() { throw new UnsupportedOperationException(); }
     /** isShiftKeyDown */ public boolean m_6144_() { throw new UnsupportedOperationException(); }

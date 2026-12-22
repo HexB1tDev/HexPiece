@@ -74,7 +74,7 @@ public final class ChildRenderer extends HumanoidMobRenderer<Child, PlayerModel<
         @Override
         public void m_6494_(PoseStack pose, MultiBufferSource buffers, int light, Child child, float limbSwing, float limbSwingAmount,
                             float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
-            if (child.m_20145_() || !com.hexhaki.piece.npc.Blinks.shut(child.m_19879_() * 31 + 11, ageInTicks)) {
+            if (child.m_20145_() || !child.m_5803_() && !com.hexhaki.piece.npc.Blinks.shut(child.m_19879_() * 31 + 11, ageInTicks)) {
                 return;
             }
             try {

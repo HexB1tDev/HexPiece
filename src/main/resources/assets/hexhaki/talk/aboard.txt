@@ -1,0 +1,334 @@
+# What those who live aboard a player's ship say of the voyage (npc/ShipLines, server/ShipFamily).
+# who word tempers | line
+#   who: partner, friend, child, grown (a child grown up)
+#   word: movein full ashore depart land opensea fast storm calm battle won morning night idle kissed sunk back
+#   tempers: kind timid gruff chatty shrewd (townsfolk), rowdy cunning loyal (pirates), dutiful stern easy (marines), cheerful shy cheeky
+#            (children); a comma list, or *
+#   {player} what they call the player
+
+# ------------------------------------------------------------------ a partner
+partner movein * | Live with you, out there? I packed a bag the day we met.
+partner movein * | Our own ship, our own sea. Yes. Yes, of course I'm coming.
+partner movein * | Home was never a house to me. It's wherever you drop anchor.
+partner movein timid | I get a little seasick... but I'd miss you more. I'm coming.
+partner movein gruff | Took you long enough to ask. Which bunk's mine?
+partner movein chatty | Finally! I've already decided where the flowers go. And the curtains. Do ships have curtains?
+partner movein shrewd | No rent, a sea view and you? I've made worse deals.
+partner movein rowdy | HA! The two of us and the whole ocean! Try and stop us!
+partner full * | With what ship, love? Bring her in close and ask me again.
+partner full * | I'd say yes in a heartbeat. But there has to be a deck to stand on first.
+partner ashore * | A while on dry land? All right. I'll step off with you at the next shore.
+partner ashore * | I'll miss the waves at night. Set me down when we land, then.
+partner depart * | There she goes. I never get tired of that first pull of the sails.
+partner depart * | Anchor's up! Come here, wave goodbye with me.
+partner depart * | Off again. Where are you taking me this time?
+partner depart chatty | Did we bring the bread? Tell me we brought the bread. {player}?
+partner depart timid | *holds the rail with both hands* ...Okay. Okay. I'm ready now.
+partner land * | Land! Look, just there, under the clouds!
+partner land * | An island. Do you think they have a market? I want to see it with you.
+partner land * | Solid ground tonight? I'm holding you to a walk on the beach.
+partner land shrewd | Land ahead. Let me do the bargaining this time.
+partner opensea * | Nothing but blue now. Just us.
+partner opensea * | I can't see the shore any more. Funny, I don't mind.
+partner opensea * | Look at that horizon. It goes all the way round.
+partner fast * | Faster! My hair's a disaster and I don't care!
+partner fast * | Feel that? She's flying!
+partner fast timid | Is it... is it supposed to lean like this?
+partner storm * | Here it comes. Don't you dare stay up here being brave without me.
+partner storm * | That's a big sky. Come below soon, please.
+partner storm gruff | Weather's turning. Tie something down. Yourself, preferably.
+partner calm * | It's passing. We're still here. We're always still here.
+partner calm * | Hear that? Nothing. My favourite sound after a storm.
+partner battle * | We're hit! I'll be below. You come back to me, understood?
+partner battle * | They're firing on our HOME. Make them sorry, {player}!
+partner battle timid | I'm not scared. I'm not. ...Please win quickly.
+partner battle rowdy | Give 'em both sides! Nobody shoots at my bedroom!
+partner won * | Is it over? Are you hurt? Let me look at you.
+partner won * | Still floating. Still yours. Come here.
+partner morning * | Morning, love. The sea's gold. Come see.
+partner morning * | You were up before me again. Did you even sleep?
+partner morning chatty | I dreamt we had a cat. We should get a cat. Good morning!
+partner night * | Come to bed soon. The stars will still be there tomorrow.
+partner night * | It rocks you to sleep, doesn't it? Goodnight, {player}.
+partner night * | One more look at the stars. Then you're coming with me.
+partner idle * | I used to watch ships leave from the shore. Now I'm on one. With you.
+partner idle * | If someone had told me I'd live at sea, I'd have laughed. Look at me now.
+partner idle * | I mended your other shirt. Don't ask what happened to the first one.
+partner idle * | Teach me to steer one day? I promise to miss most of the rocks.
+partner idle * | A gull stole my breakfast. I respect it.
+partner idle * | We've got salt in everything we own. I think I like it.
+partner idle * | You look good at that helm, you know. Eyes forward, Captain.
+partner idle kind | I put a blanket by the helm. For the cold watches.
+partner idle gruff | This rail needs sanding. I'll do it. You'd only do it wrong.
+partner idle shrewd | I counted the stores. We eat well for a week, or badly for three.
+partner kissed * | Mm. You taste like salt.
+partner kissed * | Do that again when nobody's steering.
+partner sunk * | The ship's gone, love. We're not. That's the part that matters.
+partner back * | A new deck under us. Let's name the bunk before anyone else does.
+partner back * | I told everyone in that longboat you'd come for us. Every night.
+partner movein dutiful | Permission to come aboard, then. For good, if you'll have me.
+partner movein stern | I run a tidy cabin. You'll learn to like it.
+partner movein easy | Sea air, naps, you. I was sold at the naps.
+partner movein loyal | I'd follow you off the edge of the map. A ship is easy.
+partner movein cunning | I already hid two of my bags aboard. I knew you'd ask.
+partner movein kind | I'll bring the good blankets. It gets cold out there, and you never notice.
+partner full gruff | No ship, no me. Fetch her and we'll talk.
+partner ashore kind | I could use a garden for a while. Put me down where there's grass.
+partner depart loyal | Say the word and I'll haul the line myself.
+partner depart gruff | You forgot to coil that rope. I coiled it.
+partner depart easy | Wake me when we get wherever it is.
+partner depart kind | I waved to the harbour master. He looked lonely.
+partner land rowdy | LAND! First one to the tavern pays nothing!
+partner land kind | I see smoke from the chimneys. Somebody's cooking supper.
+partner land stern | Land. I want eyes on that shore before anyone gets off.
+partner land easy | Oh good, a beach. I was starting to forget how those work.
+partner opensea loyal | No shore, no roads, no way back. Suits me, if it's with you.
+partner opensea chatty | Do you ever think about how deep it is? I do. I've been doing it since breakfast.
+partner fast rowdy | MORE SAIL! WE'VE GOT MORE SAIL, RIGHT?!
+partner fast kind | Look at your face. You love this.
+partner fast gruff | If you break the mast, you're sleeping under it.
+partner storm chatty | One, two, three, four... that thunder was close. That was very close, {player}.
+partner storm rowdy | HA! Is that the best the sky's got?!
+partner storm kind | I lit the lamp below, so you can find your way down.
+partner storm dutiful | Hatches closed, lamps out. I've seen to it. Now you.
+partner calm chatty | Everything I own is wet. Everything you own is wet. I found a fish in my boot.
+partner calm kind | Sit down a minute. You held that wheel all night.
+partner battle dutiful | I know the drill. Below, stay low, count heads. Go!
+partner battle kind | Don't you do anything stupid. ...Anything stupider.
+partner battle loyal | You fight. I'll keep the lamps lit for you.
+partner won rowdy | THAT'S my captain! Did you see their faces?!
+partner won gruff | There's a hole in my kitchen. Worth it.
+partner won timid | You're here. Okay. You're here. I'm going to hold on for a minute.
+partner morning gruff | Coffee's on. Don't talk to me until I've had it.
+partner morning timid | I watched the sun come up by myself. I should've woken you. Tomorrow I will.
+partner morning easy | Is it morning? Again? It was morning yesterday.
+partner morning kind | I saved you the warm half of the blanket.
+partner night chatty | I counted two hundred stars and lost my place. Come help me start again.
+partner night shrewd | Lamps cost oil, love. Come to bed.
+partner night loyal | I'll sleep when you do. So hurry up.
+partner idle * | Do you remember where we first talked? I do. You had food on your face.
+partner idle * | When you're old and you can't climb the rigging, I'll still be here laughing at you.
+partner idle * | I keep finding your socks. How are there always three?
+partner idle * | If I ever fall in, I expect you to jump after me. Dramatically.
+partner idle * | I wrote our names under the table. Very small. Go and look.
+partner idle * | Come stand here a minute. No reason. I just like you here.
+partner idle * | One day we'll tell someone about all this, and they won't believe a word.
+partner idle timid | I wasn't sure I could do this. Live out here. I think I can.
+partner idle loyal | They can keep their treasure. I've got mine.
+partner idle rowdy | I arm-wrestled the mast. It cheated.
+partner idle cunning | I've been marking the coves nobody watches. In case we ever need one.
+partner idle dutiful | I checked the ropes twice. Then once more, for you.
+partner idle stern | You're smiling. Good. Keep doing that.
+partner idle easy | Best seat on the ship is right here, next to me. Just saying.
+partner kissed * | The gulls are staring. Let them.
+partner kissed * | That's one way to make me forget what I was cross about.
+partner sunk gruff | Well. That's one way to get out of sanding the rail.
+partner sunk kind | Everyone's here, I counted twice. Come and find us.
+partner back rowdy | HAHA! You can sink the ship, you can't sink US!
+partner back kind | You look tired. Did you sleep at all without us?
+
+# ------------------------------------------------------------------ a friend
+friend movein * | Live aboard? With you? Give me a moment to fetch my things!
+friend movein * | I've looked at that sea my whole life. About time I got on it.
+friend movein * | A berth of my own on your ship? You won't regret it.
+friend movein timid | M-me? On a ship? ...Yes. Before I change my mind. Yes.
+friend movein gruff | Hmph. Somebody ought to keep that deck clean.
+friend movein chatty | Really?! I have to tell everyone! I'll write to them! Every port!
+friend movein shrewd | Free passage and good company. Deal.
+friend full * | I would, but there's no room aboard for me right now.
+friend full * | Where would I sleep? In a barrel? Ask me when there's space.
+friend ashore * | Home again, is it? Put me off when we next make land.
+friend ashore * | It's been a fine voyage. I'll step off at the next shore.
+friend depart * | Anchor's up! Off we go!
+friend depart * | And there goes the harbour. Goodbye, solid ground.
+friend depart * | Where to, Captain?
+friend land * | Land ahead! I can smell the cooking fires!
+friend land * | An island! Think they know who we are?
+friend land gruff | Land. Try not to park her on it.
+friend opensea * | That's the last of the shore, then. Big old sea.
+friend opensea * | Nothing out there but water. And whatever lives in it.
+friend fast * | She's really moving now! Hold on to your hat!
+friend fast * | Ha! My old village never went this fast!
+friend storm * | I don't like that sky. I'll be below if anyone wants me.
+friend storm * | Thunder! Get the washing in! Do we have washing?
+friend storm timid | Nope. Nope, nope, nope. Going below.
+friend calm * | Well, we didn't drown. I call that a good day.
+friend calm * | Blue sky again. I kissed the mast. Don't tell anyone.
+friend battle * | We're under fire! Everyone who isn't a hero, below!
+friend battle * | That was a cannon! That was an actual cannon!
+friend battle gruff | Oi! We LIVE here!
+friend won * | Did we win? Tell me we won.
+friend won * | I counted. Everybody's still got all their arms and legs.
+friend morning * | Morning, Captain! She rocked like a cradle all night.
+friend morning * | Up with the sun. Never did that ashore.
+friend night * | I'm turning in. Wake me if we hit something.
+friend night * | Look at those stars. You never see that many over a town.
+friend idle * | My mother thinks I'm a baker. I should write to her.
+friend idle * | I haven't fallen in once this week. Personal best.
+friend idle * | There's a knot here I didn't tie and can't untie. It's ours forever now.
+friend idle * | Strange. I sleep badly on land now. Too still.
+friend idle * | I saw something big under us earlier. I've decided it was a cloud.
+friend idle chatty | So then the fish said... no, wait, I have to start from the beginning.
+friend idle shrewd | You know what this ship needs? A shop.
+friend idle kind | Eat something today, will you? You've been at that helm for hours.
+friend kissed * | Oh, get a cabin, you two!
+friend sunk * | She was a good ship. We'll have another.
+friend back * | A fresh deck! Smells of tar and good decisions.
+friend back * | Permission to come aboard? Again?
+friend movein kind | You'd have me? Then I'll cook. You all look half starved.
+friend movein rowdy | Finally, a ship with some sense! Where do I drop my bag?
+friend movein dutiful | I'll earn my keep, Captain. You have my word.
+friend movein easy | Is there a hammock? If there's a hammock, I'm in.
+friend movein loyal | You never had to ask twice.
+friend ashore chatty | I've got SO many stories for them back home. They'll have to sit down.
+friend depart kind | Everyone's aboard? Everyone's eaten? Then off we go.
+friend depart timid | Bye, land. Please still be there later.
+friend depart rowdy | Loose the sails! Somewhere out there is a drink with my name on it!
+friend land chatty | Land! Oh, I bet they have news. I bet they have NEW news.
+friend land timid | Is it a friendly island? How do you tell from here?
+friend land shrewd | New island, new prices. Leave the talking to me.
+friend opensea timid | It's very big. Has it always been this big?
+friend opensea rowdy | Now we're sailing! Nobody to tell us to keep it down!
+friend fast gruff | My hat. That was my hat.
+friend fast rowdy | FASTER! I want to overtake a seagull!
+friend storm rowdy | Let it rain! I needed a wash anyway!
+friend storm gruff | My knee said this was coming. Nobody listens to my knee.
+friend calm gruff | Deck's a pond. I'll get the mop.
+friend calm kind | Is everyone all right? Hands up if you're all right.
+friend battle timid | Oh no. Oh no, oh no, oh no.
+friend battle rowdy | FINALLY! Something to shout at!
+friend won gruff | Took out my window, they did. I'd just cleaned it.
+friend won chatty | Did you see that last shot? I didn't. I had my eyes shut. But did you SEE it?
+friend morning chatty | Good morning! I dreamt about soup! What did you dream about?
+friend morning gruff | Who sings at sunrise? Was that you? Stop it.
+friend morning kind | There's porridge below. Real porridge. Go on.
+friend night timid | Does anyone else hear that creaking? ...It's just the ship? You're sure?
+friend night easy | Night, Captain. I'm off to do what I do best.
+friend idle * | Back home they still think the sea ends somewhere. I'd love to show them.
+friend idle * | I've started talking to the figurehead. She's a good listener.
+friend idle * | Whoever finished the pickles owes me an apology. And pickles.
+friend idle * | You two are sweet together, you know. The whole ship thinks so.
+friend idle timid | I went halfway up the mast today. Halfway! Then I came back down.
+friend idle gruff | Somebody's been moving my chair. I know my chair.
+friend idle rowdy | Teach the little ones to swear? Me? Never. ...What did they say?
+friend idle dutiful | All quiet, Captain. I've walked her twice round.
+friend idle loyal | You ever need someone at your back, you shout. That's all.
+friend kissed * | I saw nothing! I was looking at that very interesting cloud!
+friend kissed * | About time. We had a bet going.
+friend back chatty | We told stories in that longboat the whole night. You were in most of them.
+
+# ------------------------------------------------------------------ a child
+child movein * | We're gonna live on the SHIP?! For real?!
+child movein * | Can I have the top bunk? Is there a top bunk?!
+child movein * | I'm a sailor now! {player}, look! I'm a sailor!
+child movein shy | ...Will you be there too? The whole time? Okay. Then yes.
+child movein cheeky | I'm the captain now. You can be second.
+child full * | But where's the ship, {player}? I don't see it!
+child ashore * | Aww. Do we have to? Okay... next time we land.
+child ashore * | Can we come back tomorrow? And the day after?
+child depart * | We're moving! WE'RE MOVING!
+child depart * | Bye, island! Bye, crab! Bye, other crab!
+child depart cheeky | Full speed! That's an order!
+child land * | LAND HO! I saw it first! I saw it first!
+child land * | An island! Can we dig? There's gotta be treasure!
+child opensea * | Where did all the land go?
+child opensea * | How deep is it, {player}? Deeper than you? Deeper than TWO of you?
+child fast * | WHEEEEE!
+child fast * | Faster, {player}! FASTER!
+child storm * | The sky's growling, {player}...
+child storm * | I'm not scared. I just wanna go inside. Because I'm cold.
+child storm cheeky | Is that all you've got, storm?! ...Okay, I'm going inside.
+child calm * | It stopped! I told it to stop and it stopped!
+child calm * | Can I come out now?
+child battle * | {player}! They're shooting at us!
+child battle * | I'll hide in the best spot. Don't tell them where!
+child won * | Did you beat them? Did you beat ALL of them?
+child won * | That was so loud. Can we do it again? ...No? Okay.
+child morning * | Wake up, wake up! The sun's in the water!
+child morning * | I dreamed I was a fish. A really strong one.
+child night * | I'm not sleepy. I'm not... *yawns* ...not even a little.
+child night * | Goodnight, {player}. Goodnight, ship. Goodnight, sea kings.
+child idle * | I spit off the side and it took AGES to land.
+child idle * | When I'm big, I'm gonna have a ship with TWO flags.
+child idle * | I named all the seagulls. They're all called Gerald.
+child idle * | {player}, are we pirates? Is it a secret?
+child idle * | I can almost reach the wheel now. Almost.
+child idle shy | I like it here. It's like the whole house is being rocked.
+child idle cheeky | I bet I can climb to the top. Bet you can't stop me.
+child kissed * | Eww! You're doing it AGAIN!
+child sunk * | Is the ship sleeping now?
+child back * | New ship! New ship! I'm picking my bunk first!
+child back * | I rowed the longboat! A bit. Mostly I was the lookout.
+child movein cheerful | YES! I'm gonna tell the fish! I'm gonna tell ALL the fish!
+child movein cheeky | Do I still have to wash? On a SHIP? There's water EVERYWHERE.
+child full cheeky | Silly {player}. You forgot the ship!
+child ashore shy | Will you visit? Promise?
+child depart cheerful | Goodbye, everyone! We're going to find something AMAZING!
+child depart shy | Can I hold your sleeve? Just until it stops wobbling.
+child land cheerful | I can see a tree! And another tree! And ANOTHER one!
+child land shy | Are there other kids there? Do you think they'd play with me?
+child land cheeky | I claim this island! It's mine now. You can visit.
+child opensea cheerful | It's blue there, and there, and there, and THERE!
+child opensea shy | It's really quiet out here. I like it.
+child fast cheeky | I'm not even holding on! Look! ...Okay, I'm holding on a bit.
+child fast shy | My tummy's flying!
+child storm cheerful | The clouds are playing drums!
+child storm shy | {player}? Can you come too?
+child calm cheerful | A rainbow! Can we sail under it? Please? PLEASE?
+child calm shy | You weren't scared, so I wasn't either. Mostly.
+child battle cheeky | Get 'em, {player}! Get the one with the silly hat!
+child battle shy | I'll look after the others. I'm brave. I'm brave.
+child won cheerful | WE WON! WE WON! I helped! I cheered!
+child won cheeky | If I had a cannon, it'd be over way faster.
+child morning cheeky | I've been awake for HOURS. I already explored everything. Twice.
+child morning shy | I had a bad dream, but then I heard the waves.
+child night cheeky | Five more minutes. Captain's orders. MY orders.
+child night shy | Can the lamp stay on? Just a little one?
+child idle * | Can fish see us? What do they think we are?
+child idle * | I'm going to draw the whole sea. I need more blue.
+child idle * | When I'm grown up I'll sail YOU around, and you can nap.
+child idle * | I found a splinter! It's a really good one! Look!
+child idle * | How many islands are there? Have you been to ALL of them?
+child idle * | Tell me the story of how you two met again. The long one.
+child idle cheerful | I taught a crab to wave! Or it was angry. It waved, though!
+child idle cheeky | I tied your boots together. Just so you know. Later you'll know.
+child idle shy | I made you this. It's a knot. It's a love knot, but only a small one.
+child kissed * | Mom! Dad! There are GULLS watching!
+child kissed cheeky | I'm telling the whole crew.
+child kissed shy | *covers eyes, peeks through fingers*
+child sunk cheeky | I went down with the ship! Almost! Well, I got my feet wet.
+child back cheeky | Dibs on EVERYTHING.
+
+# ------------------------------------------------------------------ a grown child
+grown movein * | Back aboard with you? I thought you'd never ask, {player}.
+grown movein * | My old bunk still there? I'm a bit taller than I was.
+grown movein cheeky | Fine, but I'm not going to bed when you say any more.
+grown full * | I'd come, {player}. I just don't see a ship to come to.
+grown ashore * | I think I want to see a town for a while. Drop me when we land?
+grown ashore * | I'll write. I will. Every port, I promise.
+grown depart * | I'll take the line, {player}. You taught me, remember?
+grown depart * | Feels like being little again, every time she pulls away.
+grown land * | Land ahead. I still want to shout it first.
+grown land * | Island off the bow. I'll go ashore with whoever needs watching.
+grown opensea * | No land in sight. I used to be scared of this part.
+grown fast * | She's quick today. You still grin when she does that, you know.
+grown storm * | Get below, {player}. I can hold a rope as well as you can.
+grown storm * | Remember when I hid under your coat for these?
+grown calm * | That's the worst of it gone. You did well. We did well.
+grown battle * | I'm too old to hide below, {player}. ...All right, all right. But I'm grumbling.
+grown battle * | They picked the wrong family.
+grown won * | Is everyone all right? Say something, {player}.
+grown won * | One day they'll tell stories about that one. I'll make sure they get it right.
+grown morning * | Morning, {player}. I let you sleep. You needed it.
+grown night * | Get some rest. You're not as young as you think you are.
+grown night * | Goodnight, {player}. Funny, saying it the other way round.
+grown idle * | I found the mark on the mast where you measured me. I was so SMALL.
+grown idle * | You never told me how hard this was. Running a ship. Running all of us.
+grown idle * | If I have a ship one day, I'm naming her after you.
+grown idle * | I still can't beat you at anything. It's getting embarrassing.
+grown idle * | Thanks for never making me live somewhere the ground stays still.
+grown idle cheerful | I met somebody, last port. Don't make that face, {player}!
+grown idle shy | I like it best when it's all of us and nobody's in a hurry.
+grown kissed * | You know I'm standing right here. Both of you know that.
+grown sunk * | We're all safe, {player}. I counted heads, like you showed me.
+grown back * | New ship, same crew. That's all I wanted.

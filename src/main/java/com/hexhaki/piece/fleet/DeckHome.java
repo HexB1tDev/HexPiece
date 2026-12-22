@@ -1,0 +1,360 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece.fleet;
+
+import com.hexhaki.piece.family.ShipLife;
+import com.hexhaki.piece.server.RomanceActs;
+import com.hexhaki.piece.server.ShipFamily;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * One who lives aboard (server/ShipFamily) about the ship: what the hour has them do (family/ShipLife), walked to over her own graph
+ * (fleet/DeckNav) and done there: lying in a bed of hers as a player does (fleet/Beds), sitting at a seat station of hers (fleet/Seats), at
+ * her rail with their face to the sea, beside her helm, below. The server's; fleet/FleetShip asks it before a mob's own strolling.
+ */
+final class DeckHome {
+    /** What is left to do this tick: nothing (it stays where it is), follow the path in its state, or its ordinary strolling. */
+    static final int HOLD = 0;
+    static final int WALK = 1;
+    static final int FREE = 2;
+
+    static final double SPEED = 0.75;
+    static final double HURRY = 1.15;
+    /** How close to a bed or a seat one must have come over the graph to get into it (blocks across). */
+    static final double INTO = 1.8;
+    /** How long one waits before looking for a way again when there was none (ticks). */
+    static final int AGAIN = 100;
+
+    ShipLife.Doing doing;
+    long spell = Long.MIN_VALUE;
+    /** Whether it was chosen for the night, and in a fight: chosen again as either changes. */
+    boolean night;
+    boolean battle;
+    /** Where it leads: a node of the graph, the bed or the seat station there, the point looked at from it (her frame). */
+    DeckNav nav;
+    int goal = -1;
+    int place = -1;
+    double lookX;
+    double lookZ;
+    boolean arrived;
+    long tryAt;
+
+    private DeckHome() {
+    }
+
+    static DeckHome of(DeckState st) {
+        if (st.home == null) {
+            st.home = new DeckHome();
+        }
+        return st.home;
+    }
+
+    /** One tick of {@code mob}'s life aboard {@code ship} ({@code l}: where it stands in her frame). */
+    static int steer(FleetShip ship, Mob mob, DeckState st, DeckNav nav, double[] l, ServerLevel level, long now) {
+        LivingEntity kisses = RomanceActs.comesTo(mob);
+        boolean home = ShipFamily.livesAboard(mob, ship);
+        if (!home && kisses == null && !RomanceActs.holds(mob) && !ShipFamily.talking(mob, now)) {
+            up(ship, mob, st);
+            return FREE;
+        }
+        DeckHome h = of(st);
+        if (kisses != null || RomanceActs.holds(mob) || ShipFamily.talking(mob, now)) {
+            // someone to attend to: out of bed or off the seat, to them, and still while it lasts
+            if (kisses != null || mob.m_5803_()) {
+                up(ship, mob, st);
+            }
+            h.spell = Long.MIN_VALUE;
+            if (kisses == null || nav == null) {
+                st.navPath = null;
+                return HOLD;
+            }
+            double[] o = new double[3];
+            ship.frame.toLocal(kisses.m_20185_(), kisses.m_20186_(), kisses.m_20189_(), o);
+            int goal = nav.nearest(o[0], o[1], o[2], 1.5);
+            if (goal >= 0 && (st.navPath == null || goal != st.navGoal) && now - st.navPlanned >= 5) {
+                ship.plan(nav, st, mob, l, goal, DeckLead.NONE, now);
+            }
+            st.navSpeed = SPEED;
+            return WALK;
+        }
+        if (nav == null) {
+            return HOLD;
+        }
+        if (h.nav != nav) {
+            // her graph is new (just come aboard, or a refit): whatever was chosen on the old one is chosen again
+            h.nav = nav;
+            h.spell = Long.MIN_VALUE;
+            up(ship, mob, st);
+        }
+        ShipLife.Sea sea = new ShipLife.Sea(level.m_46468_(), level.m_46470_(), ship.hitAt != Long.MIN_VALUE && now - ship.hitAt < ShipLife.CALM_AFTER);
+        int seed = mob.m_20148_().hashCode();
+        boolean child = ShipFamily.young(mob);
+        long spell = ShipLife.spell(now, seed);
+        boolean asleep = mob.m_5803_();
+        boolean bedtime = ShipLife.night(sea.time(), seed, child) && !sea.battle();
+        if (asleep && bedtime && lies(ship, mob, st, level)) {
+            return HOLD;
+        }
+        if (h.spell != spell || asleep || h.night != bedtime || h.battle != sea.battle()) {
+            // through the night one stays on the way to the bed, or on the seat, it chose at dusk
+            boolean keeps = bedtime && h.night && !asleep && h.battle == sea.battle() && h.spell != Long.MIN_VALUE && h.goal >= 0
+                && (h.doing == ShipLife.Doing.BED || mob.m_20202_() == ship);
+            h.spell = spell;
+            h.night = bedtime;
+            h.battle = sea.battle();
+            if (!keeps) {
+                up(ship, mob, st);
+                h.choose(ship, mob, nav, l, ShipLife.doing(sea, spell, seed, child, freeBed(ship, mob, level, l) >= 0, freeSeat(ship, l) >= 0), level);
+                st.navPath = null;
+                st.navFailed = false;
+            }
+        }
+        if (h.doing == ShipLife.Doing.STROLL || h.goal < 0) {
+            return FREE;
+        }
+        if (mob.m_20202_() == ship) {
+            return HOLD; // sitting
+        }
+        if (h.arrived) {
+            h.face(ship, mob);
+            return HOLD;
+        }
+        double dx = nav.nx[h.goal] - l[0];
+        double dz = nav.nz[h.goal] - l[2];
+        boolean there = dx * dx + dz * dz <= DeckNav.REACHED * DeckNav.REACHED * 2.0 && Math.abs(nav.ny[h.goal] - l[1]) < 0.9;
+        if (there) {
+            st.navPath = null;
+            h.arrive(ship, mob, st, level);
+            return HOLD;
+        }
+        if (st.navPath == null) {
+            if (now < h.tryAt) {
+                return HOLD;
+            }
+            h.tryAt = now + 10;
+            ship.plan(nav, st, mob, l, h.goal, DeckLead.NONE, now);
+            if (st.navPath == null) {
+                h.tryAt = now + AGAIN; // no walk there from here
+                h.doing = ShipLife.Doing.STROLL;
+                return FREE;
+            }
+        }
+        st.navSpeed = h.doing == ShipLife.Doing.BELOW ? HURRY : SPEED;
+        return WALK;
+    }
+
+    /** Where {@code what} leads on her decks from where {@code mob} stands. */
+    private void choose(FleetShip ship, Mob mob, DeckNav nav, double[] l, ShipLife.Doing what, ServerLevel level) {
+        this.doing = what;
+        this.goal = -1;
+        this.place = -1;
+        this.arrived = false;
+        this.tryAt = 0L;
+        java.util.Random random = new java.util.Random(level.m_213780_().m_188505_());
+        int from = nav.nearest(l[0], l[1], l[2], 1.0);
+        switch (what) {
+            case BED -> {
+                this.place = freeBed(ship, mob, level, l);
+                if (this.place >= 0) {
+                    ShipType.Point bed = ship.type.beds().get(this.place);
+                    this.goal = nav.nearest(bed.x(), bed.y() - 0.6, bed.z(), INTO);
+                }
+            }
+            case SEAT -> {
+                this.place = freeSeat(ship, l);
+                if (this.place >= 0) {
+                    double[] out = new double[3];
+                    ship.leavePoint(this.place, out);
+                    this.goal = nav.nearest(out[0], out[1], out[2], INTO);
+                }
+            }
+            case RAIL -> {
+                // her side abreast of some place along her, the sea beyond it to look at
+                double side = random.nextBoolean() ? 1.0 : -1.0;
+                double along = ship.type.minZ + (ship.type.maxZ - ship.type.minZ) * (0.15 + 0.7 * random.nextDouble());
+                this.lookX = side * 200.0;
+                this.lookZ = along;
+                this.goal = nav.toward(from, side * (ship.type.maxX + 6.0), ship.type.deckY, along);
+            }
+            case HELM -> {
+                ShipType.Point helm = ship.stationPoint(0);
+                if (helm != null) {
+                    this.goal = nav.beside(helm.x(), helm.y(), helm.z(), random);
+                    this.lookX = helm.x();
+                    this.lookZ = helm.z();
+                }
+            }
+            case BELOW -> this.goal = below(nav, from);
+            default -> {
+            }
+        }
+        if (this.goal < 0) {
+            this.doing = ShipLife.Doing.STROLL;
+        }
+    }
+
+    /** There: into the bed, onto the seat, or standing with a face to what it came to look at. */
+    private void arrive(FleetShip ship, Mob mob, DeckState st, ServerLevel level) {
+        this.arrived = true;
+        if (this.doing == ShipLife.Doing.BED) {
+            if (!bedFree(ship, mob, level, this.place)) {
+                this.spell = Long.MIN_VALUE;
+                return;
+            }
+            ShipType.Point bed = ship.type.beds().get(this.place);
+            double[] at = new double[3];
+            double[] w = new double[3];
+            Beds.lie(bed, at);
+            ship.frame.toWorld(at[0], at[1], at[2], w);
+            mob.m_5802_(BlockPos.m_274446_(new Vec3(w[0], w[1], w[2])));
+            st.bedShip = ship.m_19879_();
+            st.bedIndex = this.place;
+            lies(ship, mob, st, level);
+        } else if (this.doing == ShipLife.Doing.SEAT) {
+            if (!ship.seatOne(mob, this.place)) {
+                this.spell = Long.MIN_VALUE;
+            }
+        }
+    }
+
+    private void face(FleetShip ship, Mob mob) {
+        if (this.doing != ShipLife.Doing.RAIL && this.doing != ShipLife.Doing.HELM) {
+            return;
+        }
+        double[] w = new double[3];
+        ship.frame.toWorld(this.lookX, 0.0, this.lookZ, w);
+        mob.m_21563_().m_24946_(w[0], mob.m_20188_(), w[2]);
+    }
+
+    /** Kept lying in its bed as she sails and turns; false when it can lie there no longer (a refit, a player in it). */
+    private static boolean lies(FleetShip ship, Mob mob, DeckState st, ServerLevel level) {
+        if (st.bedShip != ship.m_19879_() || !bedFree(ship, mob, level, st.bedIndex)) {
+            return false;
+        }
+        ShipType.Point bed = ship.type.beds().get(st.bedIndex);
+        double[] at = new double[3];
+        double[] w = new double[3];
+        Beds.lie(bed, at);
+        ship.frame.toWorld(at[0], at[1], at[2], w);
+        mob.m_6034_(w[0], w[1], w[2]);
+        mob.m_20334_(0.0, 0.0, 0.0);
+        mob.f_19789_ = 0.0F;
+        float yaw = Beds.bodyYaw(ship.yawDegrees(), bed);
+        mob.m_146922_(yaw);
+        mob.m_5616_(yaw);
+        mob.f_20883_ = yaw;
+        st.navPath = null;
+        return true;
+    }
+
+    /** Up from a bed (set down on the floor beside it) or a seat. */
+    static void up(FleetShip ship, Mob mob, DeckState st) {
+        if (mob.m_20202_() == ship && ship.isSeat(ship.stationOf(mob))) {
+            mob.m_8127_();
+        }
+        if (!mob.m_5803_() || st.bedShip < 0) {
+            return;
+        }
+        int index = st.bedIndex;
+        st.bedShip = -1;
+        mob.m_5796_();
+        DeckNav nav = DeckNav.of(ship.type);
+        List<ShipType.Point> beds = ship.type.beds();
+        if (nav == null || index < 0 || index >= beds.size()) {
+            return;
+        }
+        ShipType.Point bed = beds.get(index);
+        int node = nav.nearest(bed.x(), bed.y() - 1.0, bed.z(), FleetServer.WAKE_REACH);
+        if (node < 0) {
+            return;
+        }
+        double[] w = new double[3];
+        ship.frame.toWorld(nav.nx[node], nav.ny[node] + 0.001, nav.nz[node], w);
+        mob.m_6034_(w[0], w[1], w[2]);
+    }
+
+    /** The free bed of hers nearest a point of her frame, -1 none. */
+    private static int freeBed(FleetShip ship, Mob mob, ServerLevel level, double[] l) {
+        List<ShipType.Point> beds = ship.type.beds();
+        int best = -1;
+        double bestD = Double.MAX_VALUE;
+        for (int i = 0; i < beds.size(); i++) {
+            double d = Math.hypot(beds.get(i).x() - l[0], beds.get(i).z() - l[2]) + Math.abs(beds.get(i).y() - l[1]);
+            if (d < bestD && bedFree(ship, mob, level, i)) {
+                bestD = d;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    /** Whether no player and no one else lies in her bed {@code index} or is on the way to it. */
+    private static boolean bedFree(FleetShip ship, Mob mob, ServerLevel level, int index) {
+        if (index < 0 || index >= ship.type.beds().size()) {
+            return false;
+        }
+        for (Entity e : ship.aboard) {
+            if (e == mob || !(e instanceof LivingEntity living)) {
+                continue;
+            }
+            DeckState st = Decks.state(e);
+            if (living.m_5803_() && st.bedShip == ship.m_19879_() && st.bedIndex == index
+                || !(e instanceof ServerPlayer) && st.home != null && st.home.doing == ShipLife.Doing.BED && st.home.place == index) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The free seat station of hers nearest a point of her frame, -1 none. */
+    private static int freeSeat(FleetShip ship, double[] l) {
+        List<Seats.Seat> seats = ship.type.seats();
+        int best = -1;
+        double bestD = Double.MAX_VALUE;
+        for (int i = 0; i < seats.size(); i++) {
+            int station = ship.seatStation(i);
+            double d = Math.hypot(seats.get(i).x() - l[0], seats.get(i).z() - l[2]) + Math.abs(seats.get(i).y() - l[1]);
+            if (d < bestD && ship.vacant(station)) {
+                bestD = d;
+                best = station;
+            }
+        }
+        return best;
+    }
+
+    /** The lowest floor of the walk {@code from} is on, nearest her middle: below, or the well of an open boat. */
+    static int below(DeckNav nav, int from) {
+        if (from < 0) {
+            return -1;
+        }
+        int walk = nav.walk(from);
+        int best = -1;
+        double bestD = Double.MAX_VALUE;
+        for (int i = 0; i < nav.size(); i++) {
+            if (nav.walk(i) != walk || !nav.firm[i]) {
+                continue;
+            }
+            double d = nav.ny[i] * 100.0 + Math.hypot(nav.nx[i], nav.nz[i]);
+            if (d < bestD) {
+                bestD = d;
+                best = i;
+            }
+        }
+        return best;
+    }
+}

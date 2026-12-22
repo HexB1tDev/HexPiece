@@ -1,0 +1,155 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece.family;
+
+/**
+ * Life aboard: the rules by which a player's partner, children and close friends live on the player's ship (pure; server/ShipFamily keeps
+ * who lives there, fleet/DeckHome walks them about her decks). Each has a day of its own: up in the morning, a while at one thing and
+ * then another (a seat, the rail and the sea beyond it, company by the helm, a turn about the decks), to bed at night, the children
+ * first. A storm sends them inside her, a fight below.
+ */
+public final class ShipLife {
+    /** What one who lives aboard is doing. */
+    public enum Doing {
+        /** Asleep in one of her beds. */
+        BED,
+        /** Sitting on one of her seats or a piece of her furniture. */
+        SEAT,
+        /** At her side, looking out over the sea. */
+        RAIL,
+        /** Keeping the helm company. */
+        HELM,
+        /** Below, out of harm's way. */
+        BELOW,
+        /** About the decks. */
+        STROLL
+    }
+
+    /** How the voyage stands with one of them now: the time of day (0 to 23999), a thunderstorm, a hit on her hull not long ago. */
+    public record Sea(long time, boolean storm, boolean battle) {
+    }
+
+    /** One spell of the day (ticks): what they are doing is chosen again at each. */
+    public static final int SPELL = 700;
+    /** When the first of the grown go to bed (time of day), over how long the others follow, and when the children do. */
+    public static final long BEDTIME = 13200L;
+    public static final long BEDTIME_SPREAD = 1800L;
+    public static final long CHILD_BEDTIME = 12600L;
+    /** When they get up (the time of day), each a little apart. */
+    public static final long UP = 22600L;
+    public static final long UP_SPREAD = 1200L;
+    /** How long after the last hit on her hull a fight is over (ticks). */
+    public static final int CALM_AFTER = 300;
+    /** How much one must trust the player to live aboard without being their partner. */
+    public static final int TRUST = com.hexhaki.piece.npc.SeaBonds.FRIEND;
+    /** How far from the player's ship one may be asked aboard (blocks). */
+    public static final double ASK_REACH = 96.0;
+    /** How near the ship one of hers must be to be brought back aboard (blocks), and how near the player one going ashore is set down. */
+    public static final double FETCH = 104.0;
+    public static final double ASHORE = 48.0;
+    /** The least health a blow leaves one who is aboard their home. */
+    public static final float SPARED = 1.0F;
+
+    private ShipLife() {
+    }
+
+    /** How many friends (a partner and children not counted) a ship of {@code tier} has room for. */
+    public static int friends(int tier) {
+        return Math.max(2, Math.min(8, 1 + tier * 2));
+    }
+
+    /** Whether it is time for one (their {@code seed}) to be in bed. */
+    public static boolean night(long time, int seed, boolean child) {
+        long t = Math.floorMod(time, 24000L);
+        long to = child ? CHILD_BEDTIME : BEDTIME + Math.floorMod(seed * 31L, BEDTIME_SPREAD);
+        long up = UP + Math.floorMod(seed * 17L, UP_SPREAD);
+        return t >= to && t < up;
+    }
+
+    /** Which spell of the day it is for one (each changes at its own time). */
+    public static long spell(long now, int seed) {
+        return Math.floorDiv(now + Math.floorMod(seed, SPELL), SPELL);
+    }
+
+    /** What one does in spell {@code spell}, of what she has to offer. */
+    public static Doing doing(Sea sea, long spell, int seed, boolean child, boolean bed, boolean seat) {
+        if (sea.battle()) {
+            return Doing.BELOW;
+        }
+        if (night(sea.time(), seed, child)) {
+            return bed ? Doing.BED : seat ? Doing.SEAT : Doing.BELOW;
+        }
+        if (sea.storm()) {
+            return Doing.BELOW;
+        }
+        int roll = Math.floorMod(mix(spell * 0x9E3779B97F4A7C15L + seed), 100);
+        // the grown sit and watch the sea the most; a child is seldom still
+        int sits = child ? 14 : 34;
+        int rail = sits + (child ? 24 : 28);
+        int helm = rail + (child ? 22 : 16);
+        if (roll < sits) {
+            return seat ? Doing.SEAT : Doing.RAIL;
+        }
+        return roll < rail ? Doing.RAIL : roll < helm ? Doing.HELM : Doing.STROLL;
+    }
+
+    /** A blow of {@code amount} on one aboard their home with {@code health} left: never the last one. */
+    public static float spared(float amount, float health) {
+        return Math.max(0.0F, Math.min(amount, health - SPARED));
+    }
+
+    static int mix(long v) {
+        long x = (v ^ v >>> 30) * 0xBF58476D1CE4E5B9L;
+        x = (x ^ x >>> 27) * 0x94D049BB133111EBL;
+        return (int) (x ^ x >>> 31);
+    }
+
+    // ------------------------------------------------------------------------------------------------------ what they notice
+
+    /** What the voyage brings that they speak of (talk/aboard.txt's situations). */
+    public enum Word {
+        MOVEIN, FULL, ASHORE, DEPART, LAND, OPENSEA, FAST, STORM, CALM, BATTLE, WON, MORNING, NIGHT, IDLE, KISSED, SUNK, BACK;
+
+        public String key() {
+            return this.name().toLowerCase(java.util.Locale.ROOT);
+        }
+    }
+
+    /** The voyage as it was looked at: under way, full sail, land in sight, a storm, a fight, daylight. */
+    public record Watch(boolean sailing, boolean fast, boolean land, boolean storm, boolean battle, boolean day) {
+    }
+
+    /** What has changed from {@code was} to {@code now} worth a word, the most pressing first; null if nothing. */
+    public static Word noticed(Watch was, Watch now) {
+        if (was == null) {
+            return null;
+        }
+        if (now.battle() != was.battle()) {
+            return now.battle() ? Word.BATTLE : Word.WON;
+        }
+        if (now.battle()) {
+            return null;
+        }
+        if (now.storm() != was.storm()) {
+            return now.storm() ? Word.STORM : Word.CALM;
+        }
+        if (now.sailing() && !was.sailing()) {
+            return Word.DEPART;
+        }
+        if (now.sailing() && now.land() != was.land()) {
+            return now.land() ? Word.LAND : Word.OPENSEA;
+        }
+        if (now.fast() && !was.fast()) {
+            return Word.FAST;
+        }
+        return now.day() == was.day() ? null : now.day() ? Word.MORNING : Word.NIGHT;
+    }
+}

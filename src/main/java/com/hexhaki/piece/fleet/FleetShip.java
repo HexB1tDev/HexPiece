@@ -980,6 +980,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (this.health <= 0.0F) {
             com.hexhaki.piece.server.NavyPay.sunk(this, by); // 5.4.9: a Marine who sinks a pirate of the sea's is paid in ores
             com.hexhaki.piece.server.ProgressServer.sunk(this, by); // the progression system: XP for a ship sunk
+            com.hexhaki.piece.server.ShipFamily.sunk(this);
             this.sinkTicks = 1;
             com.hexhaki.piece.server.Wreck.sunk(this); // 5.6.7: her crew wrecked: no word, no swimming
             com.hexhaki.piece.server.WorldEvents.shipSunk(this, by); // phase 6: one of an event's ships gone down
@@ -1418,6 +1419,13 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 this.stationRider[i] = -1;
             }
         }
+        if (this.age % 20 == 1 && !this.natural) {
+            for (Entity rider : new ArrayList<>(this.m_20197_())) {
+                if (rider instanceof Mob && this.stationOf(rider) < 0) {
+                    rider.m_8127_(); // saved sitting aboard and loaded with her: her stations are not kept, so on their feet again
+                }
+            }
+        }
         boolean held = this.held(level);
         if (held) {
             // 6.0.9: her owner away and no player aboard her: she lies where she is, at anchor with her sails in (immortal() keeps
@@ -1463,6 +1471,13 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 this.steer(mob, level);
             }
         }
+        for (int i = 0; i < this.stationRider.length; i++) {
+            // one who lives aboard and sits: whether they get up (fleet/DeckHome); riding her, they are not among those carried
+            if (this.stationRider[i] >= 0 && this.isSeat(i) && level.m_6815_(this.stationRider[i]) instanceof Mob sitter) {
+                this.steer(sitter, level);
+            }
+        }
+        com.hexhaki.piece.server.ShipFamily.tick(this, level);
         if ((this.age + this.m_19879_()) % DeckLead.FETCH_EVERY == 0) {
             this.fetchPets(level); // 5.9.2
         }
@@ -1880,6 +1895,61 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         return true;
     }
 
+    /** One who lives aboard sits down at her seat station {@code station}; false if it is taken or they cannot. */
+    boolean seatOne(Mob mob, int station) {
+        if (!this.vacant(station) || mob.m_20159_()) {
+            return false;
+        }
+        this.stationRider[station] = mob.m_19879_();
+        if (!mob.m_7998_(this, true)) {
+            this.stationRider[station] = -1;
+            return false;
+        }
+        return true;
+    }
+
+    /** Whether {@code station} is a seat of hers with no one on it. */
+    boolean vacant(int station) {
+        return this.sinkTicks == 0 && station >= 0 && station < this.stationRider.length && this.isSeat(station) && this.stationRider[station] < 0;
+    }
+
+    /** {@code mob} up from the bed or the seat of hers it is in. */
+    public void rise(Mob mob) {
+        DeckHome.up(this, mob, Decks.state(mob));
+    }
+
+    /** Whether her decks can be walked yet (her walking graph is built). */
+    public boolean walkable() {
+        return this.solid() && DeckNav.of(this.type) != null;
+    }
+
+    /** {@code mob} set down on her deck by her helm, or beside it where there is room; nothing while her graph is being built. */
+    public void bringAboard(Mob mob) {
+        DeckNav nav = DeckNav.of(this.type);
+        ShipType.Point helm = this.stationPoint(0);
+        if (nav == null || helm == null || !this.solid()) {
+            return;
+        }
+        int spot = nav.beside(helm.x(), helm.y(), helm.z(), new java.util.Random(mob.m_217043_().m_188505_()));
+        if (spot < 0) {
+            spot = nav.nearest(helm.x(), helm.y(), helm.z(), 3.0);
+        }
+        if (spot < 0) {
+            return;
+        }
+        double[] w = new double[3];
+        this.frame.toWorld(nav.nx[spot], nav.ny[spot] + 0.001, nav.nz[spot], w);
+        mob.m_7678_(w[0], w[1], w[2], mob.m_146908_(), 0.0F);
+        mob.m_20334_(0.0, 0.0, 0.0);
+        mob.f_19789_ = 0.0F;
+        mob.m_21573_().m_26573_();
+        DeckState st = Decks.state(mob);
+        st.aboard = this.m_19879_();
+        st.navPath = null;
+        st.navLead = DeckLead.NONE;
+        st.home = null;
+    }
+
     /**
      * 5.4.2: her whole crew dead (fleet/CrewPosts.founders: a ship whose whole crew is killed goes down): with no
      * one to work her pumps or sail her, she founders: she sinks as a ship whose hull is gone does.
@@ -1889,6 +1959,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             return;
         }
         this.health = 0.0F;
+        com.hexhaki.piece.server.ShipFamily.sunk(this);
         this.sinkTicks = 1;
         com.hexhaki.piece.server.WorldEvents.shipSunk(this, null); // phase 6: an event's ship foundered
         this.blownUp = false;
@@ -2242,7 +2313,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      * decks (not a pet told to sit). While her graph is still being built, straight at its target.
      */
     private void steer(Mob mob, ServerLevel level) {
-        if (!(mob instanceof PathfinderMob) || !(mob.m_21573_() instanceof GroundPathNavigation) || mob.m_20159_()) {
+        if (!(mob instanceof PathfinderMob) || !(mob.m_21573_() instanceof GroundPathNavigation)
+            || mob.m_20159_() && (mob.m_20202_() != this || !this.isSeat(this.stationOf(mob)))) {
             return;
         }
         DeckState st = Decks.state(mob);
@@ -2284,7 +2356,13 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 owner = null; // by them (or not yet far enough off to set out)
             }
         }
-        if (chasing || side) {
+        int home = this.natural || chasing || side ? DeckHome.FREE : DeckHome.steer(this, mob, st, nav, l, level, now);
+        if (home == DeckHome.HOLD) {
+            return; // doing what it came to do: asleep, sitting, at the rail, with someone
+        }
+        if (home == DeckHome.WALK) {
+            owner = null;
+        } else if (chasing || side) {
             double reach = mob.m_20205_() * 2.0 + target.m_20205_() * 0.5 + 0.25;
             mob.m_21563_().m_24960_(target, 30.0F, 30.0F);
             if (mob.m_20280_(target) <= reach * reach) {
@@ -2376,6 +2454,12 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      * theirs, alive, not told to sit, not on a lead, riding nothing, with no foe of its own, and a walker (a flier finds its own way).
      */
     static boolean keepsBy(Mob mob, Player owner) {
+        if (mob instanceof com.hexhaki.piece.npc.Child child) {
+            return child.following() && child.parent().equals(owner.m_20148_().toString());
+        }
+        if (mob instanceof com.hexhaki.piece.npc.SeaFighter fighter) {
+            return fighter.following() && fighter.leader().equals(owner.m_20148_().toString());
+        }
         if (!(mob instanceof TamableAnimal pet) || !pet.m_21824_() || pet.m_21827_() || pet.m_21523_() || pet.m_20159_() || !pet.m_6084_()
             || !(pet.m_21573_() instanceof GroundPathNavigation)) {
             return false;
@@ -2491,7 +2575,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     }
 
     /** A path over her graph for a mob from where it stands (her frame) to a node, or none. */
-    private void plan(DeckNav nav, DeckState st, Mob mob, double[] l, int goal, int lead, long now) {
+    void plan(DeckNav nav, DeckState st, Mob mob, double[] l, int goal, int lead, long now) {
         int from = nav.nearest(l[0], l[1], l[2], 1.0);
         st.navPath = from < 0 || goal < 0 ? null : nav.path(from, goal);
         st.navFailed = st.navPath == null;

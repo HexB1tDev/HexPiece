@@ -465,11 +465,9 @@ public final class FleetServer {
     /** Her bed holds her while she is asleep in it on a ship afloat (there is no bed block under her: the ship's bed is hers). */
     @SubscribeEvent
     public static void bedHolds(net.minecraftforge.event.entity.player.SleepingLocationCheckEvent event) {
-        if (!(event.getEntity() instanceof Player p)) {
-            return;
-        }
-        DeckState st = Decks.state(p);
-        if (st.bedShip < 0) {
+        net.minecraft.world.entity.LivingEntity p = event.getEntity();
+        DeckState st = p instanceof Player || p instanceof net.minecraft.world.entity.Mob ? Decks.state(p) : null;
+        if (st == null || st.bedShip < 0) {
             return;
         }
         FleetShip ship = Decks.ship(p.m_9236_(), st.bedShip);

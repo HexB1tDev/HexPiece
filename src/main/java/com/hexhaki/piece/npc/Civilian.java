@@ -136,6 +136,11 @@ public class Civilian extends PathfinderMob {
         this.setup(data.m_128441_(SAVED) ? data.m_128469_(SAVED).m_128451_("Look") : this.m_217043_().m_188503_(CivilianRules.LOOKS.length));
     }
 
+    /** Whether it stands talking with a player at {@code now}. */
+    public boolean inTalk(long now) {
+        return this.talkWith != null && now < this.talkUntil && this.talkWith.m_6084_();
+    }
+
     /** Talking with {@code with} until {@code until}: it stands and faces them. */
     public void talking(LivingEntity with, long until) {
         this.talkWith = with;
@@ -290,7 +295,7 @@ public class Civilian extends PathfinderMob {
     /** Struck, it runs from whoever struck it. */
     @Override
     public boolean m_6469_(DamageSource source, float amount) {
-        boolean hurt = super.m_6469_(source, amount);
+        boolean hurt = super.m_6469_(source, com.hexhaki.piece.server.ShipFamily.spared(this, source, amount));
         if (hurt && source.m_7639_() instanceof LivingEntity attacker && attacker != this && this.m_9236_() != null) {
             if (attacker == this.brawlWith && this.m_21223_() > this.m_21233_() * CivilianRules.BRAWL_HURT) {
                 return hurt; // 5.4.9: its fists up, it takes a blow and fights on

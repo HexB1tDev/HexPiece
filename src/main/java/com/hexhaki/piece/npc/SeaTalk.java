@@ -105,7 +105,10 @@ public final class SeaTalk {
         // 5.4.7 (the owner: "They're going to be able to be bought from a cook in a village"): a cook's menu
         GALLEY("What's cooking?"),
         // 5.4.9 (the owner: "better rob mechanics on NPCs"): a pirate robs a townsperson (npc/Robbery, server/RobberyServer)
-        ROB("Hand over your valuables.");
+        ROB("Hand over your valuables."),
+        /** Living aboard the player's ship (server/ShipFamily): asked to, and to live ashore again. */
+        ABOARD("Come live aboard with me."),
+        ASHORE("Let's find you a home ashore.");
 
         /** 4.3.2: the page of other things to say, in its order. */
         public static final Choice[] SOCIAL = {BRAG, JOKE, ADVICE, RUMOURS, COMPLIMENT, DRINK};
@@ -150,7 +153,9 @@ public final class SeaTalk {
         /** 5.1.2: the shipwright's counter opens (server/ShipwrightServer). */
         SHIPYARD,
         /** 5.4.7: the cook's menu opens (server/GalleyServer). */
-        GALLEY
+        GALLEY,
+        /** They move aboard the player's ship; they ask to be set down ashore. */
+        MOVE_IN, MOVE_OUT
     }
 
     /**
@@ -161,7 +166,20 @@ public final class SeaTalk {
      */
     public record Context(Speaker speaker, Temper temper, int rank, boolean female, String given, int seed, Trade trade, Faction player,
                           int regard, boolean ally, boolean following, boolean chattedToday, boolean asked, int learned, boolean newsToday,
-                          boolean kindToday, boolean allyRoom, Family family, Standing standing) {
+                          boolean kindToday, boolean allyRoom, Family family, Standing standing, int home) {
+        /** No ship of the player's near to live on. */
+        public Context(Speaker speaker, Temper temper, int rank, boolean female, String given, int seed, Trade trade, Faction player, int regard,
+                       boolean ally, boolean following, boolean chattedToday, boolean asked, int learned, boolean newsToday, boolean kindToday,
+                       boolean allyRoom, Family family, Standing standing) {
+            this(speaker, temper, rank, female, given, seed, trade, player, regard, ally, following, chattedToday, asked, learned, newsToday,
+                kindToday, allyRoom, family, standing, 0);
+        }
+
+        /** Whether it lives aboard the player's ship. */
+        public boolean aboard() {
+            return this.home == 2;
+        }
+
         public Context(Speaker speaker, Temper temper, int rank, boolean female, String given, int seed, Trade trade, Faction player, int regard,
                        boolean ally, boolean following, boolean chattedToday, boolean asked, int learned, boolean newsToday, boolean kindToday,
                        boolean allyRoom) {
@@ -351,7 +369,10 @@ public final class SeaTalk {
             out.add(Choice.TEACH);
             out.add(Choice.NEWS);
             out.add(Choice.KIND_WORD);
-            out.add(c.following() ? Choice.STAY : Choice.FOLLOW);
+            if (!c.aboard()) {
+                out.add(c.following() ? Choice.STAY : Choice.FOLLOW);
+            }
+            home(c, out);
             out.add(Choice.LEAVE);
             return out;
         }
@@ -403,7 +424,8 @@ public final class SeaTalk {
             }
         }
         out.add(Choice.MORE);
-        if (!c.ally() && !f.partner()) {
+        home(c, out);
+        if (!c.ally() && !f.partner() && !c.aboard()) {
             if (c.player() == Faction.PIRATE && c.speaker() == Speaker.CIVILIAN) {
                 out.add(Choice.ROB); // 5.4.9: its own choice (it was the insult's words for a pirate before a townsperson)
             }
@@ -411,6 +433,15 @@ public final class SeaTalk {
         }
         out.add(Choice.LEAVE);
         return out;
+    }
+
+    /** To live aboard the player's ship, or ashore again (what {@code home} allows: server/ShipFamily.offered). */
+    private static void home(Context c, List<Choice> out) {
+        if (c.home() == 1) {
+            out.add(Choice.ABOARD);
+        } else if (c.home() == 2) {
+            out.add(Choice.ASHORE);
+        }
     }
 
     /** The words on each answer (a topic's question, the invitation in the speaker's own terms). */
@@ -447,6 +478,10 @@ public final class SeaTalk {
 
     /** What it says back to {@code choice}. */
     public static Reply answer(Context c, Choice choice) {
+        if (choice == Choice.ABOARD || choice == Choice.ASHORE) {
+            boolean may = c.home() == (choice == Choice.ABOARD ? 1 : 2);
+            return new Reply("", 0, !may ? Effect.NONE : choice == Choice.ABOARD ? Effect.MOVE_IN : Effect.MOVE_OUT); // (its words: ShipFamily)
+        }
         if (c.speaker() == Speaker.CHILD) {
             return childAnswer(c, choice);
         }

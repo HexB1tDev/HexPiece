@@ -279,6 +279,7 @@ public final class FamilyServer {
                 mother.m_146908_(), 0.0F);
             child.born(look, given, parent, motherPlays ? motherName : fatherName, motherPlays, motherPlays ? fatherName : motherName, now);
             level.m_7967_(child);
+            ShipFamily.born(mother, child, parent);
         }
         String what = (daughter ? "a girl. Her" : "a boy. His") + " name is " + given + ".";
         for (ServerPlayer player : level.m_6907_()) {

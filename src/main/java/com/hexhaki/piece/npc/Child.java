@@ -239,6 +239,11 @@ public class Child extends PathfinderMob {
         }
     }
 
+    /** Whether it stands talking with a player at {@code now}. */
+    public boolean inTalk(long now) {
+        return this.talkWith != null && now < this.talkUntil && this.talkWith.m_6084_();
+    }
+
     public void talking(LivingEntity with, long until) {
         this.talkWith = with;
         this.talkUntil = until;
@@ -307,7 +312,7 @@ public class Child extends PathfinderMob {
             return;
         }
         this.talkWith = null;
-        if (parent != null && this.following()) {
+        if (parent != null && this.following() && com.hexhaki.piece.server.ShipFamily.homeOf(this).isEmpty()) {
             double distance = Math.sqrt(parent.m_20280_(this));
             if (distance > ChildRules.CATCH_UP) {
                 this.m_6021_(parent.m_20185_() + (this.m_217043_().m_188500_() - 0.5) * 2.0, parent.m_20186_(),
@@ -370,7 +375,7 @@ public class Child extends PathfinderMob {
     /** Struck: too young to fight, it runs from whoever struck it. */
     @Override
     public boolean m_6469_(DamageSource source, float amount) {
-        boolean hurt = super.m_6469_(source, amount);
+        boolean hurt = super.m_6469_(source, com.hexhaki.piece.server.ShipFamily.spared(this, source, amount));
         if (hurt && this.blow() <= 0.0F && source.m_7639_() instanceof LivingEntity attacker && attacker != this && this.m_9236_() != null) {
             this.runFrom = attacker;
             this.runUntil = this.m_9236_().m_46467_() + RUN_TICKS;

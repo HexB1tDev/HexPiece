@@ -134,7 +134,7 @@ public final class RomanceActs {
                         case KISSED -> {
                             play(npc, act, Gesture.KISSED, now);
                             hearts(level, npc, player, 8);
-                            Bubbles.say(npc, SeaRomance.kissed(temper(npc), (int) (now ^ npc.m_19879_())));
+                            Bubbles.say(npc, ShipFamily.kissed(npc, player, SeaRomance.kissed(temper(npc), (int) (now ^ npc.m_19879_()))));
                         }
                         default -> {
                             // left hanging: arms folded, chin away
@@ -157,6 +157,17 @@ public final class RomanceActs {
             ACTS.remove(npc.m_19879_()); // a kiss never stops the game
             return false;
         }
+    }
+
+    /** The player {@code npc} is on its way to for a kiss or a hug, or null (aboard a ship her own graph walks it there: fleet/DeckHome). */
+    public static LivingEntity comesTo(LivingEntity npc) {
+        Act act = ACTS.get(npc.m_19879_());
+        return act != null && act.stage == Stage.WALK && npc.m_9236_() instanceof ServerLevel level ? ShanksHaki.find(level, act.player) : null;
+    }
+
+    /** Whether it stands with a player for a kiss or a hug now. */
+    public static boolean holds(LivingEntity npc) {
+        return ACTS.containsKey(npc.m_19879_());
     }
 
     /** It plays {@code gesture} out, then the act is over. */

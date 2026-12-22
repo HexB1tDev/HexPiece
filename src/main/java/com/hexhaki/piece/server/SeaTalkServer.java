@@ -114,7 +114,8 @@ public final class SeaTalkServer {
             GalleyServer.open(player, merchant);
             return true;
         }
-        if (npc instanceof Civilian && WantedServer.stars(player) > 0 && FamilyServer.stage(player, npc) == 0) {
+        if (npc instanceof Civilian && WantedServer.stars(player) > 0 && FamilyServer.stage(player, npc) == 0
+            && !ShipFamily.homeOf(npc).equals(player.m_20148_().toString())) {
             // 5.6.0 (the owner's Progression list: "Civilian interactions and quest availability should react to the player's wanted
             // status on the current island"): townsfolk shy from one the Marines hunt here (a partner never does)
             Bubbles.say(npc, WANTED_LINES[Math.floorMod(npc.m_20148_().hashCode() + (int) (day(player)), WANTED_LINES.length)]);
@@ -191,6 +192,12 @@ public final class SeaTalkServer {
             case LESSONS -> {
                 SeaTalk.Page lessons = SeaTalk.lessons(after);
                 send(player, npc, after, new SeaTalk.Page(reply.line(), lessons.choices(), lessons.labels()), Mode.LESSONS);
+                return;
+            }
+            case MOVE_IN, MOVE_OUT -> {
+                String said = reply.effect() == SeaTalk.Effect.MOVE_IN ? ShipFamily.moveIn(player, npc) : ShipFamily.moveOut(player, npc);
+                send(player, npc, after, new SeaTalk.Page(said, List.of(SeaTalk.Choice.LEAVE), List.of("")), Mode.MAIN);
+                TALKING.put(player.m_20148_(), new Talking(npcId, List.of(), Mode.MAIN));
                 return;
             }
             case KISS, HUG -> {
@@ -382,7 +389,8 @@ public final class SeaTalkServer {
         return new SeaTalk.Context(speaker, SeaTalk.Temper.of(speaker, seed), rank, female, given, seed, trade, flag,
             bond.m_128451_("Regard"), ally, following, bond.m_128451_("Chat") == (int) day, bond.m_128471_("Asked"), bond.m_128451_("Learned"),
             bond.m_128451_("News") == (int) day, bond.m_128451_("Kind") == (int) day, allies(player) < MOST_ALLIES, family,
-            new com.hexhaki.piece.Standing(ProfileServer.of(player).faction(), ProfileServer.of(player).renown()));
+            new com.hexhaki.piece.Standing(ProfileServer.of(player).faction(), ProfileServer.of(player).renown()),
+            ShipFamily.offered(player, npc, bond.m_128451_("Regard")));
     }
 
     /** What happened in the talk kept on the NPC: the trust's change, its name asked, a topic told, today's chat, news, kind word. */

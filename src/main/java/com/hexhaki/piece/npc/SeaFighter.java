@@ -667,6 +667,11 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
 
     // ------------------------------------------------------------------------------------------------------ 4.1.9: talk, sailing with a player
 
+    /** Whether it stands talking with a player at {@code now}. */
+    public boolean inTalk(long now) {
+        return this.talkWith != null && now < this.talkUntil && this.talkWith.m_6084_();
+    }
+
     /** Talking with {@code with} until {@code until} (game ticks): it stands and faces them. */
     public void talking(LivingEntity with, long until) {
         this.talkWith = with;
@@ -1294,7 +1299,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
                 amount *= 0.2F;
             }
         }
-        boolean hurt = super.m_6469_(source, amount);
+        boolean hurt = super.m_6469_(source, com.hexhaki.piece.server.ShipFamily.spared(this, source, amount));
         if (hurt && source.m_7639_() instanceof LivingEntity attacker && attacker != this && this.foeOrRevenge(attacker)) {
             this.foe = attacker;
         }
