@@ -48,9 +48,9 @@ import net.minecraftforge.fml.common.Mod;
 public final class ConquerorGust {
     /** The tap's cooldown (ticks): GustRules', for ConquerorRelease.cooldown. */
     public static final long COOLDOWN = GustRules.COOLDOWN;
-    private static final Map<UUID, Gust> GUSTS = new HashMap<>();
+    private static final Map<UUID, Gust> GUSTS = WorldMemory.of(new HashMap<>());
     /** Bodies pushed, felled once the push has carried them ({@link GustRules#STUN_AFTER} ticks on). */
-    private static final List<Pushed> PUSHED = new ArrayList<>();
+    private static final List<Pushed> PUSHED = WorldMemory.of(new ArrayList<>());
 
     private record Gust(ServerPlayer player, long started, long seed) {
     }

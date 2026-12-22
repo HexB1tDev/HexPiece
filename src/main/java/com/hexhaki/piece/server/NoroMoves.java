@@ -115,9 +115,9 @@ public final class NoroMoves {
     record Mirror(ServerPlayer owner, ServerLevel level, NoroMirror glass, long until, int seed) {
     }
 
-    private static final Map<UUID, State> STATES = new HashMap<>();
-    private static final List<UoMoves.Live> LIVE = new ArrayList<>();
-    static final List<Mirror> MIRRORS = new ArrayList<>();
+    private static final Map<UUID, State> STATES = WorldMemory.of(new HashMap<>());
+    private static final List<UoMoves.Live> LIVE = WorldMemory.of(new ArrayList<>());
+    static final List<Mirror> MIRRORS = WorldMemory.of(new ArrayList<>());
     private static int seeds;
 
     private NoroMoves() {
@@ -144,7 +144,7 @@ public final class NoroMoves {
     }
 
     /** Per user and event: the tick its window began and how many played in it ({@link #sounds}). */
-    private static final Map<String, long[]> HEARD = new HashMap<>();
+    private static final Map<String, long[]> HEARD = WorldMemory.of(new HashMap<>());
 
     /**
      * 3.3.4: at most {@code most} of one event of one user's in any {@code gap} ticks: a crowd slowed by the Slow Field or released by

@@ -49,7 +49,7 @@ public final class CombatActions {
 
     /** The M2 button's slot among the held fruit keys (ability slots are 0 and up). */
     static final int USE = -1;
-    private static final Map<UUID, Fruit> FRUIT = new HashMap<>();
+    private static final Map<UUID, Fruit> FRUIT = WorldMemory.of(new HashMap<>());
 
     private CombatActions() {
     }

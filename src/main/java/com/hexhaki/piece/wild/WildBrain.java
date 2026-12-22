@@ -10,8 +10,10 @@
  */
 package com.hexhaki.piece.wild;
 
+import com.hexhaki.piece.npc.PathPace;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.player.Player;
@@ -69,8 +71,13 @@ public final class WildBrain {
         com.hexhaki.piece.anim.Gait gait();
     }
 
+    /** The ticks between two looks round for a player, and before water is looked for again where there was none. */
+    static final int LOOK_EVERY = 10;
+    static final int NO_WATER = 40;
+
     final Body body;
     final WildKind kind;
+    final PathPace pace = new PathPace();
     LivingEntity target;
     long lastBlow;
     long nextRoam;
@@ -146,7 +153,8 @@ public final class WildBrain {
             this.chase(now);
             return;
         }
-        if (this.kind.temper == WildKind.Temper.DEFENSIVE && this.kind.warn != null && now >= this.nextWarn && this.body.action() == NONE) {
+        if (this.kind.temper == WildKind.Temper.DEFENSIVE && this.kind.warn != null && now >= this.nextWarn && this.body.action() == NONE
+            && PathPace.beat(now, self, LOOK_EVERY)) {
             Player near = this.nearest(WildRules.WARN_RANGE);
             if (near != null) {
                 this.nextWarn = now + WildRules.WARN_EVERY;
@@ -172,7 +180,7 @@ public final class WildBrain {
                 self.m_6710_(null);
             }
         }
-        if (this.target != null || !this.kind.fights() || this.peaceful()) {
+        if (this.target != null || !this.kind.fights() || !PathPace.beat(now, self, LOOK_EVERY) || this.peaceful()) {
             return;
         }
         if (this.kind.temper == WildKind.Temper.HOSTILE) {
@@ -202,9 +210,9 @@ public final class WildBrain {
         PathfinderMob self = this.self();
         Player best = null;
         double bestD = range * range;
-        for (Player p : self.m_9236_().m_6443_(Player.class, self.m_20191_().m_82400_(range), x -> x.m_6084_() && !x.m_7500_() && !x.m_5833_())) {
+        for (Player p : ((ServerLevel) self.m_9236_()).m_6907_()) {
             double d = p.m_20280_(self);
-            if (d < bestD && self.m_142582_(p)) {
+            if (d < bestD && p.m_6084_() && !p.m_7500_() && !p.m_5833_() && self.m_142582_(p)) {
                 bestD = d;
                 best = p;
             }
@@ -232,8 +240,8 @@ public final class WildBrain {
         }
         if (this.kind.sea) {
             this.swim(t.m_20182_().m_82520_(0, t.m_20206_() * 0.5, 0), WildRules.RUN);
-        } else if (now % 10 == 0 || self.m_21573_().m_26571_()) {
-            self.m_21573_().m_5624_(t, WildRules.RUN);
+        } else {
+            this.pace.chase(self, t, WildRules.RUN, now, 5);
         }
     }
 
@@ -274,8 +282,8 @@ public final class WildBrain {
         Vec3 to = at.m_82549_(away.m_82490_(WildRules.FLEE_FAR));
         if (this.kind.sea) {
             this.swim(to, WildRules.RUN);
-        } else if (this.now() % 10 == 0 || self.m_21573_().m_26571_()) {
-            self.m_21573_().m_26519_(to.f_82479_, to.f_82480_, to.f_82481_, WildRules.RUN);
+        } else {
+            this.pace.go(self, to.f_82479_, to.f_82480_, to.f_82481_, WildRules.RUN, this.now(), 5);
         }
     }
 
@@ -283,9 +291,9 @@ public final class WildBrain {
     void roam(long now) {
         PathfinderMob self = this.self();
         if (this.kind.sea) {
-            if (this.swimTo == null || now >= this.nextRoam || this.swimTo.m_82557_(self.m_20182_()) < 4.0) {
-                this.nextRoam = now + WildRules.ROAM_EVERY + self.m_217043_().m_188503_(WildRules.ROAM_SPREAD);
+            if (now >= this.nextRoam || this.swimTo != null && this.swimTo.m_82557_(self.m_20182_()) < 4.0) {
                 this.swimTo = this.waterNear();
+                this.nextRoam = now + (this.swimTo == null ? NO_WATER : WildRules.ROAM_EVERY + self.m_217043_().m_188503_(WildRules.ROAM_SPREAD));
             }
             if (this.swimTo != null) {
                 this.swim(this.swimTo, 1.0);

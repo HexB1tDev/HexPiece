@@ -34,6 +34,13 @@ import net.minecraft.world.level.Level;
  * (ItoMoves.knightBurst). It is never kept: a knight whose weaver is gone (a reload, a logout) unravels on its next tick.
  */
 public class StringKnight extends PathfinderMob {
+    /** When it looks for its way again. */
+    private final com.hexhaki.piece.npc.PathPace pace = new com.hexhaki.piece.npc.PathPace();
+
+    public com.hexhaki.piece.npc.PathPace pace() {
+        return this.pace;
+    }
+
     /** Its weaver's entity id (the skin it wears), whether its strings are Haki-coated, its last lash (1 + which; 0 none) and when. */
     static final EntityDataAccessor<Integer> WEAVER = SynchedEntityData.m_135353_(StringKnight.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> COAT = SynchedEntityData.m_135353_(StringKnight.class, EntityDataSerializers.f_135028_);

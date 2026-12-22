@@ -69,7 +69,7 @@ public final class WantedServer {
         int shownCooled = -1;
     }
 
-    private static final Map<UUID, Record> RECORDS = new HashMap<>();
+    private static final Map<UUID, Record> RECORDS = WorldMemory.of(new HashMap<>());
     static final String STRUCK = "HexPieceWantedStruck";
 
     private WantedServer() {

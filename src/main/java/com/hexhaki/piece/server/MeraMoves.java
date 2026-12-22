@@ -155,10 +155,10 @@ public final class MeraMoves {
     record Stuck(ServerPlayer owner, LivingEntity body, int seed, long until) {
     }
 
-    private static final Map<UUID, State> STATES = new HashMap<>();
-    private static final List<UoMoves.Live> LIVE = new ArrayList<>();
-    private static final List<Field> FIELDS = new ArrayList<>();
-    private static final List<Stuck> LODGED = new ArrayList<>();
+    private static final Map<UUID, State> STATES = WorldMemory.of(new HashMap<>());
+    private static final List<UoMoves.Live> LIVE = WorldMemory.of(new ArrayList<>());
+    private static final List<Field> FIELDS = WorldMemory.of(new ArrayList<>());
+    private static final List<Stuck> LODGED = WorldMemory.of(new ArrayList<>());
     private static int seeds;
     private static int frames = (1 << 30) + (1 << 29) + (1 << 26);
 
@@ -471,7 +471,7 @@ public final class MeraMoves {
     }
 
     /** Which foe each lit firefly of a user flies at: shared out, the nearest first. */
-    static final Map<UUID, Map<Integer, Integer>> CHOSEN = new HashMap<>();
+    static final Map<UUID, Map<Integer, Integer>> CHOSEN = WorldMemory.of(new HashMap<>());
 
     /** One firefly. */
     static final class Fly implements UoMoves.Live {

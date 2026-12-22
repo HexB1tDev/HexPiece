@@ -162,9 +162,9 @@ public final class SoruMoves {
     static final String RIDE_MARK = "HexPieceSoruRide";
     /** No fall damage on the first landing after getting off, for this long at most (ticks). */
     static final int RIDE_SOFT = 600;
-    private static final Map<UUID, Long> SOFT = new HashMap<>();
+    private static final Map<UUID, Long> SOFT = WorldMemory.of(new HashMap<>());
 
-    private static final Map<UUID, State> STATES = new HashMap<>();
+    private static final Map<UUID, State> STATES = WorldMemory.of(new HashMap<>());
 
     private SoruMoves() {
     }

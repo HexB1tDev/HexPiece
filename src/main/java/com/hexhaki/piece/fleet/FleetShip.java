@@ -1437,7 +1437,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (moving && this.type.worn().ice()) {
             this.breakIce(level, next); // 5.5.4: an armoured icebreaker's bow breaks the ice before her
         }
-        if (moving && this.blocked(level, next) > 0 && this.blocked(level, next) >= this.blocked(level, this.frame)) {
+        int ahead = moving ? this.blocked(level, next) : 0;
+        if (ahead > 0 && ahead >= this.blocked(level, this.frame)) {
             // aground, or into a dock or another ship: she stops where she is
             this.motion.speed = 0.0;
             this.motion.yawRate = 0.0;
@@ -1616,6 +1617,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 com.hexhaki.piece.treasure.TreasureRules.rank(this.type.tier, r::m_188503_), r);
         }
         int mapIn = map == null ? -1 : r.m_188503_(n);
+        // 6.9.0: seldom, a Magical Root in one of the others (treasure/TreasureRules.ROOT_SHIP)
+        int rootIn = n > 0 && com.hexhaki.piece.treasure.TreasureRules.root(com.hexhaki.piece.treasure.TreasureRules.rootShip(this.type.tier),
+            r::m_188503_) ? (mapIn < 0 ? r.m_188503_(n) : (mapIn + 1) % n) : -1;
         for (int k = 0; k < n; k++) {
             double[] at = CrateLoot.overSide(this.type, k, n, solver);
             this.frame.toWorld(at[0], at[1], at[2], from);
@@ -1628,6 +1632,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 // the map's chest takes the map's rank (its look says what it holds)
                 stacks.add(r.m_188503_(stacks.size() + 1), map);
                 rank = Math.max(rank, ((com.hexhaki.piece.treasure.TreasureMapItem) map.m_41720_()).rank);
+            }
+            if (k == rootIn) {
+                stacks.add(r.m_188503_(stacks.size() + 1), new net.minecraft.world.item.ItemStack(com.hexhaki.piece.PieceItems.MAGICAL_ROOT.get(), 1));
+                rank = Math.max(rank, ChestArt.LEGENDARY);
             }
             FloatingCrate.throwUp(level, from[0], from[1], from[2], (out[0] - from[0]) * push, CrateLoot.UP + r.m_188500_() * CrateLoot.UP_MORE,
                 (out[2] - from[2]) * push, stacks, rank);

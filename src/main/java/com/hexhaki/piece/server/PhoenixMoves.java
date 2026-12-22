@@ -218,9 +218,9 @@ public final class PhoenixMoves {
         final List<Pool> pools = new ArrayList<>();
     }
 
-    private static final Map<UUID, State> STATES = new HashMap<>();
+    private static final Map<UUID, State> STATES = WorldMemory.of(new HashMap<>());
     /** When each crewmate was last mended by each user: no more often than CREW_GAP. */
-    private static final Map<String, Long> MENDED = new HashMap<>();
+    private static final Map<String, Long> MENDED = WorldMemory.of(new HashMap<>());
     private static int seeds;
 
     private PhoenixMoves() {
@@ -965,6 +965,9 @@ public final class PhoenixMoves {
         double grown = PhoenixRules.twisterShare(up, -1.0);
         for (LivingEntity body : ItoMoves.foes(player, foot.m_82520_(0.0, PhoenixRules.TWISTER_HEIGHT * 0.5, 0.0),
             PhoenixRules.TWISTER_RADIUS + PhoenixRules.TWISTER_HEIGHT * 0.5)) {
+            if (s.twisterUp < 0) {
+                return; // ended by the last blow
+            }
             Vec3 rel = body.m_20182_().m_82546_(foot);
             double flat = Math.sqrt(rel.f_82479_ * rel.f_82479_ + rel.f_82481_ * rel.f_82481_);
             if (s.spun.containsKey(body.m_19879_()) || rel.f_82480_ < -1.5 || rel.f_82480_ > PhoenixRules.TWISTER_HEIGHT * grown
@@ -979,11 +982,15 @@ public final class PhoenixMoves {
                     PhoenixRules.TWISTER_FIRE); // a boss is burnt where it stands
             }
         }
-        for (Iterator<Spin> it = s.spun.values().iterator(); it.hasNext(); ) {
-            Spin sp = it.next();
+        // over a copy: a blow answered (thorns, a counter) can kill the phoenix, whose tornado then lets go of everyone in it
+        for (Map.Entry<Integer, Spin> held : List.copyOf(s.spun.entrySet())) {
+            if (s.twisterUp < 0) {
+                return;
+            }
+            Spin sp = held.getValue();
             LivingEntity body = sp.body;
             if (!body.m_6084_() || body.m_9236_() != player.m_9236_()) {
-                it.remove();
+                s.spun.remove(held.getKey());
                 continue;
             }
             sp.angle += PhoenixRules.TWISTER_SPIN;

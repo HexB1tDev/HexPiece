@@ -42,6 +42,7 @@ public final class TreasureTests {
         view();
         lid();
         wiring();
+        root();
         Check.done("TreasureTests");
     }
 
@@ -410,6 +411,37 @@ public final class TreasureTests {
         Check.that(TreasureTests.class.getResource("/assets/hexhaki/textures/item/treasure/mythical.png") != null
             && TreasureTests.class.getResource("/assets/hexhaki/models/item/treasure_map_mythical.json") != null,
             "the maps' icons and models are in the jar");
+    }
+
+    /** 6.9.0: the Magical Root: rare wherever it is found, and the fruit it tears out is a map's to find again. */
+    static void root() throws Exception {
+        java.util.Random r = new java.util.Random(690);
+        int[] chances = {TreasureRules.rootShip(1), TreasureRules.rootShip(2), TreasureRules.rootShip(3), TreasureRules.ROOT_BURIED, TreasureRules.ROOT_BEAST};
+        for (int k = 0; k < chances.length; k++) {
+            Check.that(chances[k] > 0 && (k == 0 || chances[k] > chances[k - 1]), "the better the chest, the likelier a root");
+            int found = 0;
+            for (int i = 0; i < 200_000; i++) {
+                found += TreasureRules.root(chances[k], r::nextInt) ? 1 : 0;
+            }
+            Check.near(found / 200_000.0, chances[k] / 1000.0, 0.004, "a root " + chances[k] + " times in a thousand");
+        }
+        Check.that(TreasureRules.rootShip(3) <= 30, "a flagship's root is about as rare as a mythical map");
+        java.util.UUID eater = new java.util.UUID(6, 9);
+        for (String key : FruitLedger.keys()) {
+            FruitLedger ledger = new FruitLedger();
+            ledger.eaten(key, eater);
+            Check.that(!ledger.free(FruitLedger.rank(key)).contains(key), key + " eaten is in no chest");
+            Check.that(!ledger.lost(key, new java.util.UUID(1, 1)) && ledger.lost(key, eater), key + " torn out of its eater, and of no one else");
+            Check.that(ledger.free(FruitLedger.rank(key)).contains(key) && ledger.map(key, new java.util.UUID(2, 2), 10, 10),
+                key + " torn out is buried under a new map's X");
+        }
+        String server = read("server/RootServer.java");
+        Check.that(server.contains("FruitServer.removeFruit(player)") && server.contains("GearData.hasFruit(player, false)")
+            && server.contains(".lost(key, player.m_20148_())"), "the root tears out an enum's fruit and the Nika fruit, and frees them");
+        Check.that(read("fleet/FleetShip.java").contains("TreasureRules.rootShip(this.type.tier)") && read("server/BossServer.java").contains("TreasureRules.ROOT_BEAST")
+            && read("treasure/BuriedChest.java").contains("TreasureRules.ROOT_BURIED"), "found in the chests of ships, beasts and buried treasure");
+        Check.that(TreasureTests.class.getResource("/assets/hexhaki/textures/item/magical_root.png") != null
+            && TreasureTests.class.getResource("/assets/hexhaki/models/item/magical_root.json") != null, "the root's icon and model are in the jar");
     }
 
     static String read(String path) throws Exception {

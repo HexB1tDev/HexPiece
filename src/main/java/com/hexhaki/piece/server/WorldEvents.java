@@ -104,7 +104,7 @@ public final class WorldEvents {
      * EventInfo.OUTCOME_SHOWN from when it comes, and the five-second sync, telling it again and again, kept it on the HUD of all who saw
      * it until the next event. Forgotten at login and logout, so one logging in is always told.
      */
-    private static final Map<UUID, EventInfo> TOLD = new HashMap<>();
+    private static final Map<UUID, EventInfo> TOLD = WorldMemory.of(new HashMap<>());
 
     private WorldEvents() {
     }
@@ -1349,6 +1349,7 @@ public final class WorldEvents {
                 top = p.getKey();
             }
         }
+        s.phase = NONE; // over before anyone is paid: nothing the rewards or the clearing away do counts for it
         CrewStore crews = CrewServer.store(server);
         for (Map.Entry<UUID, Double> p : shares.entrySet()) {
             ServerPlayer hand = server.m_6846_().m_11259_(p.getKey());

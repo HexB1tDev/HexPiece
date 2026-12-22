@@ -73,8 +73,8 @@ public final class DragonServer {
     static final double GUST_SPEED = 0.42;
     static final int GUST_EVERY = 70;
 
-    private static final Map<UUID, State> STATES = new HashMap<>();
-    private static final Map<UUID, Long> RESTING = new HashMap<>();
+    private static final Map<UUID, State> STATES = WorldMemory.of(new HashMap<>());
+    private static final Map<UUID, Long> RESTING = WorldMemory.of(new HashMap<>());
 
     private DragonServer() {
     }
@@ -159,7 +159,7 @@ public final class DragonServer {
         SOFT.put(player.m_20148_(), player.m_9236_().m_46467_() + SOFT_LANDING);
     }
 
-    private static final Map<UUID, Long> SOFT = new HashMap<>();
+    private static final Map<UUID, Long> SOFT = WorldMemory.of(new HashMap<>());
 
     static void sound(ServerPlayer player, String name, float volume, float pitch) {
         // 2.8.6: the dragon's own sounds (dragon/UoSounds) first, the original's by their plain names otherwise

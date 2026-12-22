@@ -64,6 +64,11 @@ public final class LesserBursts {
     public static final int FUKU_CLOTH = 18;
     /** A Fuku change: a poof of smoke with scraps of cloth tumbling out of it. */
     public static final int FUKU_POOF = 19;
+    /**
+     * The Magical Root eaten (treasure/MagicalRootItem): roots climb the body, draw the fruit's power (its colour the tint) out of the
+     * chest, out before the eyes along its way, and tear it free there: it flies away into the sky.
+     */
+    public static final int UPROOT = 20;
 
     /** The air's whites. */
     public static final int AIR_WHITE = 0xF4F8FC;
@@ -135,13 +140,14 @@ public final class LesserBursts {
             case BERI_POP -> 12;
             case FUKU_CLOTH -> 28;
             case FUKU_POOF -> 26;
+            case UPROOT -> 52;
             default -> 20;
         };
     }
 
     /** Whether a burst of {@code style} is drawn round its user where they are now (it moves with them). */
     public static boolean follows(int style) {
-        return style == SUBE_SHEEN || style == FUKU_CLOTH;
+        return style == SUBE_SHEEN || style == FUKU_CLOTH || style == UPROOT;
     }
 
     /**
@@ -225,6 +231,7 @@ public final class LesserBursts {
             case BERI_POP -> beriPop(sink, x, y, z, size, age, life, seed);
             case FUKU_CLOTH -> fukuCloth(sink, x, y, z, age, life, seed);
             case FUKU_POOF -> fukuPoof(sink, x, y, z, age, life, seed);
+            case UPROOT -> uproot(sink, x, y, z, wx, wz, rgb, age, life, seed);
             default -> {
             }
         }
@@ -1206,5 +1213,187 @@ public final class LesserBursts {
             FireMesh.quad(sink, px - cx, py - sz * 0.6, pz - cs, c, px + cs, py + sz * 0.3, pz - cx, c, px + cx, py + sz * 0.6, pz + cs, c2,
                 px - cs, py - sz * 0.3, pz + cx, c2);
         }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------ the Magical Root
+
+    /** The root's bark (its dark side and its light), and the light in its grooves. */
+    static final int BARK = 0x5A2E22;
+    static final int BARK_LIGHT = 0xB87A3E;
+    static final int SAP = 0x46EC96;
+    /** When the power is torn free (ticks), and where: how high over the feet and how far before the body (the eater's own eyes see it). */
+    static final double TORN = 26.0;
+    static final double TORN_HIGH = 2.05;
+    static final double TORN_AHEAD = 1.75;
+
+    /** How far the power is out of the chest (0 to 1): a slow pull, then all at once. */
+    static double power(double age) {
+        return smooth((age - 6.0) / (TORN - 8.0));
+    }
+
+    static void uproot(FireMesh.Sink sink, double x, double y, double z, double wx, double wz, int rgb, double age, double life, int seed) {
+        double pull = power(age);
+        double high = 1.15 + (TORN_HIGH - 1.15) * pull;
+        double wl = Math.sqrt(wx * wx + wz * wz);
+        double fx = wl < 1.0E-6 ? 0.0 : wx / wl;
+        double fz = wl < 1.0E-6 ? 1.0 : wz / wl;
+        // the power now, less the feet
+        double ox = fx * TORN_AHEAD * pull;
+        double oz = fz * TORN_AHEAD * pull;
+        double after = age - TORN;
+        int roots = 4;
+        // the roots: up round the legs and the body, then out from it, closing in on the power they hold; let go, they whip back and wither
+        double grown = ease(age / 15.0);
+        double wither = after <= 0.0 ? 0.0 : clamp(after / 13.0);
+        if (wither < 1.0) {
+            int n = (int) Math.max(12, 26 * Math.min(1.0, FireMesh.quality + 0.2));
+            for (int k = 0; k < roots; k++) {
+                double start = Math.PI * 2.0 * k / roots + r(seed, k) * 0.6;
+                double px = 0.0;
+                double py = 0.0;
+                double pz = 0.0;
+                double pr = 0.0;
+                int pc = 0;
+                double top = 1.75 * grown;
+                for (int i = 0; i <= n; i++) {
+                    double t = (double) i / n;
+                    double h = top * t;
+                    double a = start + h * 2.1 + Math.sin(age * 0.16 + k) * 0.10;
+                    // clear of the legs and the body
+                    double wide = 0.52 + 0.05 * Math.sin(h * 5.0 + k) + 0.35 * ease(wither) * t;
+                    double cx = Math.cos(a) * wide;
+                    double cy = h + 0.02 - 0.35 * ease(wither) * t;
+                    double cz = Math.sin(a) * wide;
+                    // from the shoulders on out to the power, each to its own side of it, the tips curled round it
+                    double reach = smooth((t - 0.52) / 0.44) * grown * (1.0 - ease(after / 5.0));
+                    double grip = age * 0.10 + k * Math.PI * 2.0 / roots + (t - 0.8) * 5.0;
+                    double hold = 0.17 + 0.25 * (1.0 - t);
+                    double gx = ox - fz * Math.cos(grip) * hold;
+                    double gy = high + Math.sin(grip) * hold;
+                    double gz = oz + fx * Math.cos(grip) * hold;
+                    double back = 0.9 * (1.0 - t);
+                    cx = x + cx + (gx - fx * back - cx) * reach;
+                    cy = y + cy + (gy - cy) * reach;
+                    cz = z + cz + (gz - fz * back - cz) * reach;
+                    double thick = (0.062 * (1.0 - 0.72 * t) + 0.008) * (1.0 - 0.75 * wither) * (1.0 + 0.16 * Math.sin(h * 17.0 + k * 2.0));
+                    // bark, lit as it turns, the sap's light running up it
+                    double lit = 0.5 + 0.5 * Math.sin(a * 2.0 + 0.8);
+                    double run = Math.pow(Math.max(0.0, Math.sin((t * 1.6 - age * 0.07 + k * 0.25) * Math.PI * 2.0)), 2.0);
+                    int c = FireMesh.mix(FireMesh.mix(BARK, BARK_LIGHT, 0.15 + 0.75 * lit), FireMesh.mix(SAP, 0xFFFFFF, 0.35 * run), 0.9 * run);
+                    c = FireMesh.argb(1.0 - wither, c);
+                    if (i > 0) {
+                        FireMesh.tube(sink, px, py, pz, cx, cy, cz, pr, thick, pc, c, BARK, 0.18, 1.0 - wither, 0.0, 0.0, seed + i);
+                    }
+                    pc = c;
+                    px = cx;
+                    py = cy;
+                    pz = cz;
+                    pr = thick;
+                }
+            }
+        }
+        // the ground they broke out of: a low ring of their light
+        if (age < 16.0) {
+            FireMesh.ring(sink, x, y + 0.05, z, 0, 1, 0, 0.35 + 0.95 * ease(age / 16.0), 0.35, 0.08, SAP, 0.6 * (1.0 - age / 16.0));
+        }
+        int pale = FireMesh.mix(rgb, 0xFFFFFF, 0.45);
+        if (after <= 0.0) {
+            // the power drawn out: small and dim in the chest, whole and trembling overhead
+            double out = smooth((age - 4.0) / 14.0);
+            double strain = 1.0 + 0.07 * Math.sin(age * 2.3) * out;
+            double size = (0.10 + 0.17 * out) * strain;
+            FireMesh.shell(sink, x + ox, y + high, z + oz, size * 2.3, rgb, 0.42 * out, 0.0);
+            orb(sink, x + ox, y + high, z + oz, size, rgb, out, age);
+            // threads of it still holding on to the chest, thinner the farther it is drawn
+            double thread = clamp(pull * 3.0) * clamp((TORN - age) / 5.0);
+            for (int k = 0; k < 3 && thread > 0.02; k++) {
+                double bow = 0.10 * Math.sin(age * 0.7 + k * 2.1);
+                double a = k * 2.094 + age * 0.12;
+                double mx = x + ox * 0.5 - fz * Math.cos(a) * bow;
+                double my = y + 1.2 + (high - 1.2) * 0.5 + Math.sin(a) * bow;
+                double mz = z + oz * 0.5 + fx * Math.cos(a) * bow;
+                int c = FireMesh.argb(1.0, pale);
+                FireMesh.tube(sink, x, y + 1.2, z, mx, my, mz, 0.035, 0.018, c, c, rgb, 0.5, 0.8 * thread, 0.0, 0.0, seed + k);
+                FireMesh.tube(sink, mx, my, mz, x + ox, y + high, z + oz, 0.018, 0.045, c, c, rgb, 0.5, 0.8 * thread, 0.0, 0.0, seed + k + 9);
+            }
+            // light gathering in from the body
+            for (int k = 0; k < 9; k++) {
+                int sd = seed * 19 + k;
+                double cycle = (age * 0.075 + r(sd, 1)) % 1.0;
+                double a = r(sd, 2) * 6.283 + age * 0.05;
+                double d = 0.75 * (1.0 - cycle);
+                double from = 0.3 + 1.5 * r(sd, 3);
+                double dy = y + from + (high - from) * cycle;
+                FireMesh.streak(sink, x + ox * cycle + Math.cos(a) * d, dy, z + oz * cycle + Math.sin(a) * d, ox - Math.cos(a) * 0.5, high - from,
+                    oz - Math.sin(a) * 0.5, 0.30, 0.018,
+                    pale, out * Math.sin(cycle * Math.PI));
+            }
+            return;
+        }
+        // torn free: a flash and a ring of its light, sparks off it, and the power itself away into the sky, faster and faster
+        double u = clamp(after / (life - TORN));
+        double cx = x + ox;
+        double cy = y + TORN_HIGH;
+        double cz = z + oz;
+        if (after < 6.0) {
+            FireMesh.shell(sink, cx, cy, cz, 0.35 + 0.75 * ease(after / 6.0), pale, 0.9 * (1.0 - after / 6.0), 0.0);
+        }
+        FireMesh.ring(sink, cx, cy, cz, 0, 1, 0, 0.25 + 1.5 * ease(after / 11.0), 0.20, 0.10, pale, 0.8 * Math.pow(clamp(1.0 - after / 11.0), 1.3));
+        double gone = clamp((after - 12.0) / 10.0);
+        double side = Math.atan2(fz, fx) + (r(seed, 40) - 0.5) * 0.7;
+        double[] last = null;
+        for (int k = 0; k <= 7; k++) {
+            double[] at = away(after - k * 0.9, side);
+            if (last != null) {
+                double near = 1.0 - (k - 1) / 7.0;
+                double far = 1.0 - k / 7.0;
+                FireMesh.tube(sink, cx + last[0], cy + last[1], cz + last[2], cx + at[0], cy + at[1], cz + at[2], 0.19 * near, 0.19 * far,
+                    FireMesh.argb(1.0, FireMesh.mix(rgb, 0xFFFFFF, 0.5 * near)), FireMesh.argb(1.0, FireMesh.mix(rgb, 0xFFFFFF, 0.5 * far)), rgb, 0.4,
+                    0.75 * near * near * (1.0 - gone), 0.0, 0.0, seed + k);
+            }
+            last = at;
+        }
+        double[] head = away(after, side);
+        double size = 0.27 * (1.0 - 0.35 * u);
+        FireMesh.shell(sink, cx + head[0], cy + head[1], cz + head[2], size * 2.3, rgb, 0.45 * (1.0 - gone), 0.0);
+        orb(sink, cx + head[0], cy + head[1], cz + head[2], size, rgb, 1.0 - gone, age);
+        for (int k = 0; k < 16; k++) {
+            int sd = seed * 23 + k;
+            double a = Math.PI * 2.0 * (k + r(sd, 1) * 0.8) / 16.0;
+            double e = -0.2 + 1.1 * r(sd, 2);
+            double sp = 0.13 + 0.10 * r(sd, 3);
+            double w = clamp(after / 15.0);
+            double way = sp * after * (1.0 - 0.4 * w);
+            FireMesh.streak(sink, cx + Math.cos(a) * Math.cos(e) * way, cy + Math.sin(e) * way - 0.0035 * after * after, cz + Math.sin(a) * Math.cos(e) * way,
+                Math.cos(a) * Math.cos(e) * sp, Math.sin(e) * sp - 0.007 * after, Math.sin(a) * Math.cos(e) * sp, 0.42 * (1.0 - 0.6 * w), 0.022,
+                k % 3 == 0 ? SAP : rgb, 1.0 - w);
+        }
+        for (int k = 0; k < 10; k++) {
+            int sd = seed * 31 + k;
+            double a = r(sd, 1) * 6.283;
+            double d = 0.3 + 0.6 * r(sd, 2);
+            double twinkle = 0.5 + 0.5 * Math.sin(after * 0.9 + k * 1.7);
+            glint(sink, x + Math.cos(a) * d, y + 0.3 + 2.2 * r(sd, 3) + 0.03 * after, z + Math.sin(a) * d, 0.15 * (1.0 - u), k % 2 == 0 ? SAP : pale,
+                (1.0 - u) * twinkle);
+        }
+    }
+
+    /** The power itself at a point: a white-hot heart in a skin of its colour, a thin bright turning ring round it. */
+    static void orb(FireMesh.Sink sink, double x, double y, double z, double size, int rgb, double alpha, double age) {
+        FireMesh.shell(sink, x, y, z, size, rgb, 0.30 * alpha, 0.85 * alpha);
+        FireMesh.shell(sink, x, y, z, size * 0.78, 0xFFFFFF, 0.95 * alpha, 0.15 * alpha);
+        double tilt = 0.5 + 0.2 * Math.sin(age * 0.11);
+        double a = age * 0.23;
+        FireMesh.ring(sink, x, y, z, Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt), size * 1.45, size * 0.22, 0.0,
+            FireMesh.mix(rgb, 0xFFFFFF, 0.55), 0.8 * alpha);
+    }
+
+    /** Where the power is {@code t} ticks after it was torn free, from where it was: a breath still, then away along {@code side} and up. */
+    static double[] away(double t, double side) {
+        double f = Math.max(0.0, t - 2.0);
+        double up = 0.019 * f * f;
+        double out = 0.026 * f * f;
+        double curl = 0.22 * Math.sin(f * 0.45) * clamp(f / 6.0);
+        return new double[] {Math.cos(side) * out - Math.sin(side) * curl, up, Math.sin(side) * out + Math.cos(side) * curl};
     }
 }

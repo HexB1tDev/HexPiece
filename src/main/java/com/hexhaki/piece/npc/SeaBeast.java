@@ -439,10 +439,10 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable {
         long now = level.m_46467_();
         unstunned();
         this.m_20242_(this.m_20069_() || this.script == BREACHING);
-        if (now % 4 == 0) {
+        if (PathPace.beat(now, this, 4)) {
             avoided(level);
         }
-        if (now % 10 == 0) {
+        if (PathPace.beat(now, this, 10)) {
             scares(level, now);
         }
         if (now >= this.nextSound && this.m_217043_().m_188501_() < 0.01F) {

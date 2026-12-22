@@ -79,9 +79,9 @@ public final class ConquerorRelease {
      */
     public static final float FULL_STRIKE = 2.1F;
     /** The seed of each player's release just sent, by entity id (taken by the fissures in the same tick). */
-    private static final Map<Integer, Long> SEEDS = new HashMap<>();
+    private static final Map<Integer, Long> SEEDS = WorldMemory.of(new HashMap<>());
     /** 2.4.9: the game tick each charging player's charge filled (a full charge's stun grows with how long G is held after). */
-    private static final Map<UUID, Long> FULL_SINCE = new HashMap<>();
+    private static final Map<UUID, Long> FULL_SINCE = WorldMemory.of(new HashMap<>());
     /** 2.4.9: the radial release being let out now (between its visual and its sounds, in one tick), or null. */
     static Release current;
 
@@ -266,7 +266,7 @@ public final class ConquerorRelease {
     record Held(double x, double y, double z, long until) {
     }
 
-    private static final Map<UUID, Held> HELD = new HashMap<>();
+    private static final Map<UUID, Held> HELD = WorldMemory.of(new HashMap<>());
 
     static void hold(ServerPlayer player, float power) {
         int ticks = ConquerorStorm.holdTicks(power);

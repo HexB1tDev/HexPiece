@@ -130,9 +130,9 @@ public final class MaguMoves {
     record Pool(ServerLevel level, ServerPlayer owner, Vec3 at, double radius, long until) {
     }
 
-    private static final Map<UUID, State> STATES = new HashMap<>();
-    private static final List<UoMoves.Live> LIVE = new ArrayList<>();
-    private static final List<Pool> POOLS = new ArrayList<>();
+    private static final Map<UUID, State> STATES = WorldMemory.of(new HashMap<>());
+    private static final List<UoMoves.Live> LIVE = WorldMemory.of(new ArrayList<>());
+    private static final List<Pool> POOLS = WorldMemory.of(new ArrayList<>());
     private static int seeds;
     private static int frames = (1 << 30) + (1 << 29);
 

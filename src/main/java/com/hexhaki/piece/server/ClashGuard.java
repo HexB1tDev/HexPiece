@@ -36,7 +36,7 @@ public final class ClashGuard {
     record Shield(int from, long until) {
     }
 
-    static final Map<Integer, Shield> SHIELDS = new HashMap<>();
+    static final Map<Integer, Shield> SHIELDS = WorldMemory.of(new HashMap<>());
     /** The body a residual hit is being dealt to right now (the hit's handlers run inside the call), else -1. */
     private static int residualTo = -1;
 

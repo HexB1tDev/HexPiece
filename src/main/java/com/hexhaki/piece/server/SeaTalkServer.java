@@ -74,7 +74,7 @@ public final class SeaTalkServer {
         record Talking(int npc, List<SeaTalk.Choice> offered, Mode mode) {
     }
 
-    private static final Map<UUID, Talking> TALKING = new HashMap<>();
+    private static final Map<UUID, Talking> TALKING = WorldMemory.of(new HashMap<>());
 
     private SeaTalkServer() {
     }

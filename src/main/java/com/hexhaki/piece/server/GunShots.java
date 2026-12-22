@@ -60,7 +60,7 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class GunShots {
-    private static final List<Ball> ACTIVE = new ArrayList<>();
+    private static final List<Ball> ACTIVE = WorldMemory.of(new ArrayList<>());
     private static int nextId = 1;
     /** How finely a Haki ball's line is walked for the blocks it goes through (blocks). */
     static final double WALK = 0.2;

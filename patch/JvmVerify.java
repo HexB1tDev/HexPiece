@@ -20,15 +20,17 @@ import java.util.List;
  * every class the patch changed is linked here by the JVM itself, as the game links it, from the built jar over the compile-only stubs:
  * its own verifier checks its bytecode and stack map frames. A VerifyError fails the build. A class that cannot be linked for want of
  * something the stubs leave out, or whose static start-up the stubs refuse, has passed verification all the same or is reported.
- * Usage: JvmVerify output.jar stub-classes-dir changed-list.txt
+ * Usage: JvmVerify output.jar stub-classes-dir changed-list.txt...
  */
 public final class JvmVerify {
     public static void main(String[] args) throws Exception {
         URL[] urls = {Path.of(args[0]).toUri().toURL(), Path.of(args[1]).toUri().toURL()};
-        List<String> classes = new ArrayList<>();
-        for (String line : Files.readAllLines(Path.of(args[2]))) {
-            if (line.trim().endsWith(".class") && !line.contains("module-info")) {
-                classes.add(line.trim().substring(0, line.trim().length() - ".class".length()).replace('/', '.'));
+        java.util.Set<String> classes = new java.util.TreeSet<>();
+        for (int i = 2; i < args.length; i++) {
+            for (String line : Files.readAllLines(Path.of(args[i]))) {
+                if (line.trim().endsWith(".class") && !line.contains("module-info")) {
+                    classes.add(line.trim().substring(0, line.trim().length() - ".class".length()).replace('/', '.'));
+                }
             }
         }
         int verified = 0;

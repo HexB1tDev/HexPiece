@@ -34,6 +34,13 @@ import java.util.function.IntUnaryOperator;
 public final class TreasureRules {
     /** The chance (percent) a sunk ship of tier 1, 2, 3 leaves a treasure map. */
     public static final int[] CHANCE = {0, 12, 22, 38};
+    /**
+     * The chance (in a thousand) of a Magical Root (treasure/MagicalRootItem): in one of the chests of a sunk ship of tier 1, 2, 3, beside
+     * the fruit in a chest of buried treasure, and in a legendary beast's chest. A flagship's is about as rare as a mythical map.
+     */
+    public static final int[] ROOT_SHIP = {0, 4, 10, 25};
+    public static final int ROOT_BURIED = 50;
+    public static final int ROOT_BEAST = 200;
     /** A map's rank's weights (common to mythical) from a ship of tier 1, 2, 3. */
     public static final int[][] WEIGHTS = {
         {0, 0, 0, 0, 0},
@@ -55,6 +62,16 @@ public final class TreasureRules {
     /** Whether a sunk ship of {@code tier} leaves a map. */
     public static boolean found(int tier, IntUnaryOperator rand) {
         return rand.applyAsInt(100) < CHANCE[Math.max(1, Math.min(3, tier))];
+    }
+
+    /** Whether a chest whose chance is {@code chance} in a thousand holds a Magical Root. */
+    public static boolean root(int chance, IntUnaryOperator rand) {
+        return rand.applyAsInt(1000) < chance;
+    }
+
+    /** The chance (in a thousand) of a sunk ship of {@code tier}. */
+    public static int rootShip(int tier) {
+        return ROOT_SHIP[Math.max(1, Math.min(3, tier))];
     }
 
     /** A map's rank (0 common to 4 mythical) from a ship of {@code tier}. */

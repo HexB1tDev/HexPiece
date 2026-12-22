@@ -100,7 +100,7 @@ public final class FruitEnergy {
         long deniedAt = Long.MIN_VALUE / 4; // 4.7.0: never MIN_VALUE (now - it overflowed: the out-of-energy notice never came)
     }
 
-    private static final Map<UUID, Pool> POOLS = new HashMap<>();
+    private static final Map<UUID, Pool> POOLS = WorldMemory.of(new HashMap<>());
 
     private FruitEnergy() {
     }

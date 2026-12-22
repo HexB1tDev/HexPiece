@@ -44,6 +44,13 @@ import net.minecraft.world.level.block.state.BlockState;
  * it turns back at once.
  */
 public class BlockHomie extends PathfinderMob {
+    /** When it looks for its way again. */
+    private final com.hexhaki.piece.npc.PathPace pace = new com.hexhaki.piece.npc.PathPace();
+
+    public com.hexhaki.piece.npc.PathPace pace() {
+        return this.pace;
+    }
+
     /** Its block (Block.getId), when it was born (the server's game time, mod 2^30), and its last punch's start and fist (0 right, 1 left). */
     static final EntityDataAccessor<Integer> BLOCK = SynchedEntityData.m_135353_(BlockHomie.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> BORN = SynchedEntityData.m_135353_(BlockHomie.class, EntityDataSerializers.f_135028_);

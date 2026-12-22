@@ -767,6 +767,20 @@ public final class PiecePatch implements Opcodes {
         if (quieted < 40) {
             throw new AssertionError("only " + quieted + " action bar messages found in the original");
         }
+        // the original's handlers and ticks report a failure and go on (patch/Guarded); the classes they are in, listed for the build
+        java.util.Set<String> guarded = new java.util.TreeSet<>();
+        for (Map.Entry<String, byte[]> entry : entries.entrySet()) {
+            if (entry.getKey().startsWith("com/hexhaki/") && entry.getKey().endsWith(".class")) {
+                int[] count = {0};
+                byte[] out = transform(entry.getValue(), node -> count[0] = Guarded.guard(node));
+                if (count[0] > 0) {
+                    entry.setValue(out);
+                    guarded.add(entry.getKey());
+                }
+            }
+        }
+        Files.createDirectories(output.toAbsolutePath().getParent());
+        Files.write(output.resolveSibling("guarded.txt"), guarded);
         entries.put("META-INF/mods.toml", modsToml(entries.get("META-INF/mods.toml"), version));
         entries.put("META-INF/MANIFEST.MF", manifest(entries.get("META-INF/MANIFEST.MF"), version));
         Files.createDirectories(output.toAbsolutePath().getParent());

@@ -43,9 +43,9 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class IslandEventServer {
-    private static final Map<UUID, Long> LAST = new HashMap<>();
+    private static final Map<UUID, Long> LAST = WorldMemory.of(new HashMap<>());
     /** 6.0.7: those an event set upon and are not to die of it, by id: who set upon them, until when. */
-    private static final Map<UUID, Quarrel> SPARED = new HashMap<>();
+    private static final Map<UUID, Quarrel> SPARED = WorldMemory.of(new HashMap<>());
 
     record Quarrel(List<SeaFighter> attackers, long until) {
     }

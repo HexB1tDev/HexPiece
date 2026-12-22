@@ -46,9 +46,9 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class BossServer {
     /** The live bosses by kind ("kraken", "dragon"), and when each kind may come again (game time). */
-    private static final Map<String, UUID> LIVE = new HashMap<>();
+    private static final Map<String, UUID> LIVE = WorldMemory.of(new HashMap<>());
     private static final Map<String, Long> REST_UNTIL = new HashMap<>();
-    private static final Map<UUID, Long> LOOKED = new HashMap<>();
+    private static final Map<UUID, Long> LOOKED = WorldMemory.of(new HashMap<>());
 
     private BossServer() {
     }
@@ -250,6 +250,9 @@ public final class BossServer {
         ItemStack scroll = TreasureServer.draw(level, boss.m_20185_(), boss.m_20189_(), BossRules.SCROLL_RANK, r);
         if (scroll != null && !scroll.m_41619_()) {
             stacks.add(r.m_188503_(stacks.size() + 1), scroll);
+        }
+        if (com.hexhaki.piece.treasure.TreasureRules.root(com.hexhaki.piece.treasure.TreasureRules.ROOT_BEAST, r::m_188503_)) {
+            stacks.add(r.m_188503_(stacks.size() + 1), new ItemStack(com.hexhaki.piece.PieceItems.MAGICAL_ROOT.get(), 1));
         }
         double y = "kraken".equals(kind) ? level.m_5736_() + 0.5 : boss.m_20186_() + 1.0;
         com.hexhaki.piece.fleet.FloatingCrate.throwUp(level, boss.m_20185_(), y + 2.0, boss.m_20189_(), 0.0, 0.35, 0.0, stacks, BossRules.CHEST_RANK);

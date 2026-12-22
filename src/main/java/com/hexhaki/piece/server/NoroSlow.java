@@ -93,7 +93,7 @@ public final class NoroSlow {
         }
     }
 
-    static final Map<Integer, Slow> SLOWED = new HashMap<>();
+    static final Map<Integer, Slow> SLOWED = WorldMemory.of(new HashMap<>());
     private static boolean releasing;
 
     private NoroSlow() {

@@ -56,9 +56,9 @@ public final class ShanksHaki {
         }
     }
 
-    static final Map<Integer, Charge> CHARGES = new HashMap<>();
+    static final Map<Integer, Charge> CHARGES = WorldMemory.of(new HashMap<>());
     /** 4.6.9: when his last threatened line was said (by his entity id, game tick). */
-    static final Map<Integer, Long> SAID = new HashMap<>();
+    static final Map<Integer, Long> SAID = WorldMemory.of(new HashMap<>());
 
     private ShanksHaki() {
     }

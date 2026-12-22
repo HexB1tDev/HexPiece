@@ -154,14 +154,14 @@ public final class ConquerorClash {
     record Dust(ServerLevel level, double x, double y, double z, long until) {
     }
 
-    static final java.util.List<Dust> DUSTS = new java.util.ArrayList<>();
+    static final java.util.List<Dust> DUSTS = WorldMemory.of(new java.util.ArrayList<>());
     static final int DUST_TICKS = 50;
 
-    static final Map<Integer, Clash> CLASHES = new HashMap<>();
-    static final Map<UUID, Clash> BY_PLAYER = new HashMap<>();
-    static final Map<Integer, Blast> BLASTS = new HashMap<>();
+    static final Map<Integer, Clash> CLASHES = WorldMemory.of(new HashMap<>());
+    static final Map<UUID, Clash> BY_PLAYER = WorldMemory.of(new HashMap<>());
+    static final Map<Integer, Blast> BLASTS = WorldMemory.of(new HashMap<>());
     /** When each charging player began to charge (game tick). */
-    static final Map<UUID, Long> CHARGING_SINCE = new HashMap<>();
+    static final Map<UUID, Long> CHARGING_SINCE = WorldMemory.of(new HashMap<>());
     static int next = 1;
 
     private ConquerorClash() {
@@ -396,7 +396,7 @@ public final class ConquerorClash {
     /** 5.5.3: ticks after a Conqueror's throw lands, or its gust's push, that a fall never hurts its body. */
     public static final int SPARE_AFTER = 100;
     /** 5.5.3: bodies whose falls do not hurt, by entity id: until which game tick. */
-    static final Map<Integer, Long> SPARED = new HashMap<>();
+    static final Map<Integer, Long> SPARED = WorldMemory.of(new HashMap<>());
 
     /**
      * 5.5.3: {@code body}, thrown or pushed by a Conqueror's Haki (which never deals damage itself), takes no fall

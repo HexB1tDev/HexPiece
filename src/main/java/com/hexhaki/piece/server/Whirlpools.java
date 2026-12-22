@@ -50,7 +50,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class Whirlpools {
     /** The last try for each ship (her UUID: game time), so a ship with many aboard is no likelier to meet one. */
-    private static final Map<UUID, Long> TRIED = new HashMap<>();
+    private static final Map<UUID, Long> TRIED = WorldMemory.of(new HashMap<>());
     /** The server thread's scratch for WhirlRules.push. */
     private static final double[] PUSH = new double[3];
 

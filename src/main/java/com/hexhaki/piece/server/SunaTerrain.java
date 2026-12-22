@@ -30,6 +30,8 @@ final class SunaTerrain extends SavedData {
     record Column(int x,int z,double d){}
     private final Map<BlockPos,Lease> leases=new LinkedHashMap<>();
     private long next=Long.MAX_VALUE;
+    /** The blocks put back a tick at most: a desert is thousands, and each is a light update and a chunk redrawn on every client near. */
+    static final int RESTORE_BUDGET=240;
     private static final Set<String> SOIL=Set.of("grass_block","dirt","coarse_dirt","podzol","rooted_dirt",
         "stone","granite","andesite","diorite","gravel","mycelium","sandstone","red_sandstone","terracotta","sand","red_sand");
     static final List<Column> DISK=new ArrayList<>();
@@ -97,24 +99,30 @@ final class SunaTerrain extends SavedData {
             return;
         }
     }
+    /** The leases run out, put back oldest first (from the middle outward) within {@link #RESTORE_BUDGET}; a plant once its ground is back. */
     void restore(ServerLevel l,long time){
         if(time<next)return;
         next=Long.MAX_VALUE;
+        int left=RESTORE_BUDGET;
         List<Map.Entry<BlockPos,Lease>> plants=new ArrayList<>();
         for(var it=leases.entrySet().iterator();it.hasNext();){
             var pair=it.next();BlockPos pos=pair.getKey();Lease e=pair.getValue();
             if(e.until>time){next=Math.min(next,e.until);continue;}
+            if(left<=0){next=time+1;break;}
             if(!l.m_46749_(pos)){next=Math.min(next,time+20);continue;}
             if(Block.m_49956_(l.m_8055_(pos))==e.expected){
                 BlockState s=Block.m_49803_(e.before);
-                if(!s.m_60838_(l,pos))plants.add(Map.entry(pos,e));
+                if(!s.m_60838_(l,pos)){
+                    if(leases.containsKey(new BlockPos(pos.m_123341_(),pos.m_123342_()-1,pos.m_123343_()))){next=Math.min(next,time+5);continue;}
+                    plants.add(Map.entry(pos,e));
+                }
                 else if(l.m_8055_(pos).m_60795_()&&!l.m_6443_(net.minecraft.world.entity.LivingEntity.class,
                     new net.minecraft.world.phys.AABB(pos.m_123341_(),pos.m_123342_(),pos.m_123343_(),
                         pos.m_123341_()+1,pos.m_123342_()+1,pos.m_123343_()+1),b->b.m_6084_()).isEmpty()){
                     next=Math.min(next,time+10);continue;
                 }else if(!l.m_7731_(pos,s,18)){next=Math.min(next,time+20);continue;}
             }
-            it.remove();m_77762_();
+            it.remove();m_77762_();left--;
         }
         for(var pair:plants){
             BlockPos p=pair.getKey();

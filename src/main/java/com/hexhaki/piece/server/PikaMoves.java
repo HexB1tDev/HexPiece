@@ -188,8 +188,8 @@ public final class PikaMoves {
         return s.lightSince >= 0 || now < s.dashUntil;
     }
 
-    private static final Map<UUID, State> STATES = new HashMap<>();
-    private static final List<UoMoves.Live> LIVE = new ArrayList<>();
+    private static final Map<UUID, State> STATES = WorldMemory.of(new HashMap<>());
+    private static final List<UoMoves.Live> LIVE = WorldMemory.of(new ArrayList<>());
     private static int next;
 
     private PikaMoves() {

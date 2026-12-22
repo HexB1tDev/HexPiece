@@ -110,11 +110,11 @@ public final class NikaWhip {
         long lastLightning;
     }
 
-    static final Map<UUID, Goof> GOOFS = new HashMap<>();
-    static final Map<UUID, Dawn> DAWNS = new HashMap<>();
+    static final Map<UUID, Goof> GOOFS = WorldMemory.of(new HashMap<>());
+    static final Map<UUID, Dawn> DAWNS = WorldMemory.of(new HashMap<>());
     /** The dazed after Goof Ball: until when. */
-    static final Map<UUID, Long> DIZZY = new HashMap<>();
-    static final Map<UUID, Long> REST = new HashMap<>();
+    static final Map<UUID, Long> DIZZY = WorldMemory.of(new HashMap<>());
+    static final Map<UUID, Long> REST = WorldMemory.of(new HashMap<>());
 
     private NikaWhip() {
     }

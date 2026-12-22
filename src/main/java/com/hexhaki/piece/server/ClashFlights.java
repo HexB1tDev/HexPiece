@@ -138,7 +138,7 @@ public final class ClashFlights {
         }
     }
 
-    static final List<Flight> FLIGHTS = new ArrayList<>();
+    static final List<Flight> FLIGHTS = WorldMemory.of(new ArrayList<>());
     private static int next;
 
     private ClashFlights() {

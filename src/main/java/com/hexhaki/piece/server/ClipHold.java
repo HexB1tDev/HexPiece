@@ -33,7 +33,7 @@ public final class ClipHold {
     private record Held(String clip, long until) {
     }
 
-    private static final Map<UUID, Held> HELD = new HashMap<>();
+    private static final Map<UUID, Held> HELD = WorldMemory.of(new HashMap<>());
 
     private ClipHold() {
     }

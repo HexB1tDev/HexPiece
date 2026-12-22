@@ -84,11 +84,11 @@ public final class BajrangGun {
         }
     }
 
-    static final Map<UUID, Run> RUNS = new HashMap<>();
+    static final Map<UUID, Run> RUNS = WorldMemory.of(new HashMap<>());
     private static int seeds;
     /** After the move the fall is forgiven this long (ticks), whatever the drop. */
     static final int SAFE_AFTER = 80;
-    private static final Map<UUID, Long> SAFE = new HashMap<>();
+    private static final Map<UUID, Long> SAFE = WorldMemory.of(new HashMap<>());
 
     private BajrangGun() {
     }

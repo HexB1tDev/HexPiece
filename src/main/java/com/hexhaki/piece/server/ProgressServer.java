@@ -63,7 +63,7 @@ public final class ProgressServer {
     static final UUID LUCK_ID = UUID.fromString("6f1b8e3a-5d2c-4c8e-9a51-0b7e2f6d4a12");
     /** How long one player's victim gives no XP again (ticks: ten minutes). */
     static final long SAME_VICTIM = 12_000L;
-    private static final Map<String, Long> VICTIMS = new HashMap<>();
+    private static final Map<String, Long> VICTIMS = WorldMemory.of(new HashMap<>());
 
     private ProgressServer() {
     }
@@ -320,7 +320,7 @@ public final class ProgressServer {
     }
 
     /** Each player's Haki energy at the end of their last tick (Armament's durability). */
-    private static final Map<UUID, Float> ENERGY = new HashMap<>();
+    private static final Map<UUID, Float> ENERGY = WorldMemory.of(new HashMap<>());
 
     /**
      * Armament's durability (Armament, normal and Ryou, adds strength, protection and durability): while the coat is on,

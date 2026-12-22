@@ -55,7 +55,7 @@ public final class Fissures {
         final List<double[]> supports = new ArrayList<>();
     }
 
-    private static final List<Opening> OPEN = new ArrayList<>();
+    private static final List<Opening> OPEN = WorldMemory.of(new ArrayList<>());
 
     private Fissures() {
     }

@@ -170,8 +170,8 @@ public final class HieMoves {
         long skateFrom = -1;
     }
 
-    private static final Map<UUID, State> STATES = new HashMap<>();
-    private static final List<UoMoves.Live> LIVE = new ArrayList<>();
+    private static final Map<UUID, State> STATES = WorldMemory.of(new HashMap<>());
+    private static final List<UoMoves.Live> LIVE = WorldMemory.of(new ArrayList<>());
     private static int seeds;
     private static int frames = (1 << 30) + (1 << 29) + (1 << 27);
 

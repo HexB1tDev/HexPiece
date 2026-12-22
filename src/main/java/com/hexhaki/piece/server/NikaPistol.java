@@ -54,7 +54,7 @@ public final class NikaPistol {
     /** A Dawn Pistol thrown lands within this many ticks (the Pistol's wind-up 6 and reach 4, and some slack), or never. */
     static final int WINDOW = 24;
 
-    static final Map<UUID, Long> THROWN = new HashMap<>();
+    static final Map<UUID, Long> THROWN = WorldMemory.of(new HashMap<>());
 
     private NikaPistol() {
     }
@@ -152,7 +152,7 @@ public final class NikaPistol {
     public static final int STRAIGHT = 8;
     public static final double CRATER = 2.4;
 
-    static final java.util.List<UoMoves.Live> LIVE = new java.util.ArrayList<>();
+    static final java.util.List<UoMoves.Live> LIVE = WorldMemory.of(new java.util.ArrayList<>());
 
     /**
      * 3.4.0: the struck body held where it was struck (its motion stopped every tick) until {@code until}, the fist stretching its skin out

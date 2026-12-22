@@ -41,7 +41,7 @@ public final class SeaStorms {
     /** Minecraft's lightning bolt. */
     static final ResourceLocation BOLT = new ResourceLocation("minecraft", "lightning_bolt");
     /** The last roll for each ship (her UUID: game time): one a ship, however many are aboard. */
-    private static final Map<UUID, Long> ROLLED = new HashMap<>();
+    private static final Map<UUID, Long> ROLLED = WorldMemory.of(new HashMap<>());
 
     private SeaStorms() {
     }

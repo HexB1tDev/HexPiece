@@ -56,6 +56,8 @@ public class Child extends PathfinderMob {
     static final int SWING = 18;
     static final int RUN_TICKS = 80;
 
+    /** When it looks for its way again. */
+    private final PathPace pace = new PathPace();
     private boolean ready;
     private long nextWander;
     private long nextBlow;
@@ -248,7 +250,7 @@ public class Child extends PathfinderMob {
         if (parent.isEmpty()) {
             return null;
         }
-        if (this.parentSeen == null || now % 40 == 0 || !this.parentSeen.m_6084_()) {
+        if (this.parentSeen == null || PathPace.beat(now, this, 40) || !this.parentSeen.m_6084_()) {
             this.parentSeen = null;
             for (ServerPlayer player : level.m_6907_()) {
                 if (parent.equals(player.m_20148_().toString())) {
@@ -270,7 +272,7 @@ public class Child extends PathfinderMob {
         if (!this.ready) {
             this.restore(now);
         }
-        if (now % 40 == 0) {
+        if (PathPace.beat(now, this, 40)) {
             this.grow(now);
         }
         ServerPlayer parent = this.parentSeen(level, now);
@@ -285,7 +287,7 @@ public class Child extends PathfinderMob {
         }
         this.grownTo = age;
         if (this.runFrom != null && now < this.runUntil && this.runFrom.m_6084_()) {
-            if (now % 10 == 0) {
+            if (PathPace.beat(now, this, 10)) {
                 double dx = this.m_20185_() - this.runFrom.m_20185_();
                 double dz = this.m_20189_() - this.runFrom.m_20189_();
                 double l = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));
@@ -312,9 +314,7 @@ public class Child extends PathfinderMob {
                     parent.m_20189_() + (this.m_217043_().m_188500_() - 0.5) * 2.0);
                 this.m_21573_().m_26573_();
             } else if (distance > ChildRules.NEAR) {
-                if (now % 10 == 0) {
-                    this.m_21573_().m_5624_(parent, distance > 8.0 ? 1.3 : 1.0);
-                }
+                this.pace.chase(this, parent, distance > 8.0 ? 1.3 : 1.0, now, 10);
             } else {
                 this.m_21573_().m_26573_();
             }
@@ -355,9 +355,7 @@ public class Child extends PathfinderMob {
         this.m_21563_().m_24960_(foe, 30.0F, 30.0F);
         double distance = Math.sqrt(foe.m_20280_(this));
         if (distance > REACH) {
-            if (now % 5 == 0) {
-                this.m_21573_().m_5624_(foe, 1.35);
-            }
+            this.pace.chase(this, foe, 1.35, now, 5);
             return;
         }
         this.m_21573_().m_26573_();

@@ -149,10 +149,10 @@ public final class HoroMoves {
         long networkUntil = -1;
     }
 
-    private static final Map<UUID, State> STATES = new HashMap<>();
-    private static final List<UoMoves.Live> LIVE = new ArrayList<>();
-    private static final Map<String, long[]> HEARD = new HashMap<>();
-    private static final Map<UUID, Long> BOLTS = new HashMap<>();
+    private static final Map<UUID, State> STATES = WorldMemory.of(new HashMap<>());
+    private static final List<UoMoves.Live> LIVE = WorldMemory.of(new ArrayList<>());
+    private static final Map<String, long[]> HEARD = WorldMemory.of(new HashMap<>());
+    private static final Map<UUID, Long> BOLTS = WorldMemory.of(new HashMap<>());
     private static int seeds;
 
     private HoroMoves() {

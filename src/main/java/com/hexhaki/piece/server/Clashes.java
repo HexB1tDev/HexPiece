@@ -59,7 +59,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class Clashes {
     /** Who is recovering from a clash, by entity id: until which game tick (no new blow meanwhile). */
-    private static final Map<Integer, Long> STAGGERED = new HashMap<>();
+    private static final Map<Integer, Long> STAGGERED = WorldMemory.of(new HashMap<>());
     /** Every attack that has landed or clashed, every pair that met: each interaction resolved once. */
     static final ClashLedger LEDGER = new ClashLedger();
     /** How far past the blow's own reach others are looked for (the longest blow one could be throwing back). */

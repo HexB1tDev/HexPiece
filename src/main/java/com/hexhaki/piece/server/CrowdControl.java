@@ -34,7 +34,7 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class CrowdControl {
-    private static final Map<UUID, CrowdRules.Track> TRACKS = new HashMap<>();
+    private static final Map<UUID, CrowdRules.Track> TRACKS = WorldMemory.of(new HashMap<>());
 
     private CrowdControl() {
     }

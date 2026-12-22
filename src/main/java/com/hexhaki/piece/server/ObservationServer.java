@@ -83,8 +83,8 @@ public final class ObservationServer {
     /** Ticks after a dodge in which the same blow's other hits miss too (a sweep, a move's several hits in one moment). */
     static final int SAME_BLOW = 2;
 
-    static final Set<UUID> HELD = new HashSet<>();
-    static final Map<UUID, Long> DODGED = new HashMap<>();
+    static final Set<UUID> HELD = WorldMemory.of(new HashSet<>());
+    static final Map<UUID, Long> DODGED = WorldMemory.of(new HashMap<>());
     /** 4.9.4: a gun's ball whose dodge was rolled and missed this tick (its blow is not rolled again when it lands): who, and when. */
     private static UUID rolled;
     private static long rolledAt = Long.MIN_VALUE;

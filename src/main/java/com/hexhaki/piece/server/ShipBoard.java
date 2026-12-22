@@ -60,7 +60,7 @@ public final class ShipBoard {
         float yaw, float pitch, long until) {
     }
 
-    static final Map<UUID, Pending> PENDING = new HashMap<>();
+    static final Map<UUID, Pending> PENDING = WorldMemory.of(new HashMap<>());
 
     /** Whether {@code s} is one of {@code owner}'s ships afloat now (not a wreck, not sinking, not the sea's own). */
     static boolean afloat(FleetShip s, UUID owner) {

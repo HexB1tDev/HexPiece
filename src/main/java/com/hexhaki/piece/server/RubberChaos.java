@@ -59,9 +59,9 @@ public final class RubberChaos {
         UUID user;
     }
 
-    static final List<Field> FIELDS = new ArrayList<>();
+    static final List<Field> FIELDS = WorldMemory.of(new ArrayList<>());
     /** By entity id: the tick a body may be thrown again. */
-    static final Map<Integer, Long> NEXT = new HashMap<>();
+    static final Map<Integer, Long> NEXT = WorldMemory.of(new HashMap<>());
 
     private RubberChaos() {
     }

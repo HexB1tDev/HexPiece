@@ -68,7 +68,7 @@ public final class Scars {
     static final int BLOCK_BREAK = 2001;
     /** A 4x4 painting's farthest support block is about 2.1 blocks from its centre. */
     static final double HANGING_CLEARANCE = 2.6;
-    private static final Map<ServerLevel, Scars> LEVELS = new IdentityHashMap<>();
+    private static final Map<ServerLevel, Scars> LEVELS = WorldMemory.of(new IdentityHashMap<>());
 
     private final ServerLevel level;
     private final ScarLedger<BlockState> ledger = new ScarLedger<>();

@@ -51,7 +51,7 @@ public final class GiantHold {
     record Start(int held, Vec3 at) {
     }
 
-    static final Map<UUID, Start> STARTS = new HashMap<>();
+    static final Map<UUID, Start> STARTS = WorldMemory.of(new HashMap<>());
 
     /**
      * Where GiantGrab.tick puts the body each tick: carried from where it stood into the fist over the grab's reach (NikaHold.reach,

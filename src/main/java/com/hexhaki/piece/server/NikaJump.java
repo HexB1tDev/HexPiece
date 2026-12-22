@@ -69,9 +69,9 @@ public final class NikaJump {
         long until;
     }
 
-    static final Map<UUID, Jump> JUMPS = new HashMap<>();
+    static final Map<UUID, Jump> JUMPS = WorldMemory.of(new HashMap<>());
     /** 3.3.8: each Gear 5 player in the air, the highest their feet have been since they left the ground. */
-    static final Map<UUID, Double> FALLS = new HashMap<>();
+    static final Map<UUID, Double> FALLS = WorldMemory.of(new HashMap<>());
 
     private NikaJump() {
     }

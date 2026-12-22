@@ -16,6 +16,7 @@ import com.hexhaki.piece.quest.QuestDef.Objective;
 import com.hexhaki.piece.quest.QuestDef.Reward;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +29,8 @@ import java.util.Map;
  */
 public final class QuestBook {
     private static final Map<String, QuestDef> ALL = new LinkedHashMap<>();
+    /** The quests by the deeds they count, made when first asked for ({@link #counting}). */
+    private static volatile Map<Deed, List<QuestDef>> counting;
 
     static {
         // ------------------------------------------------------------------------------------------------- Combat & Reputation
@@ -302,6 +305,25 @@ public final class QuestBook {
         if (ALL.putIfAbsent(q.id(), q) != null) {
             throw new IllegalStateException("two quests with the id " + q.id());
         }
+        counting = null;
+    }
+
+    /** The quests with an objective of {@code deed}, in the book's order: a deed is weighed against these alone. */
+    public static List<QuestDef> counting(Deed deed) {
+        Map<Deed, List<QuestDef>> by = counting;
+        if (by == null) {
+            by = new EnumMap<>(Deed.class);
+            for (QuestDef q : ALL.values()) {
+                for (Objective o : q.objectives()) {
+                    List<QuestDef> quests = by.computeIfAbsent(o.deed(), d -> new ArrayList<>());
+                    if (!quests.contains(q)) {
+                        quests.add(q);
+                    }
+                }
+            }
+            counting = by;
+        }
+        return Collections.unmodifiableList(by.getOrDefault(deed, List.of()));
     }
 
     public static QuestDef get(String id) {

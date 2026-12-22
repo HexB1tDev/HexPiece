@@ -1035,7 +1035,7 @@ public final class HudTests {
             }
         };
         int styles = 0;
-        for (int style = com.hexhaki.piece.lesser.LesserBursts.KIRO_LIGHT; style <= com.hexhaki.piece.lesser.LesserBursts.FUKU_POOF; style++) {
+        for (int style = com.hexhaki.piece.lesser.LesserBursts.KIRO_LIGHT; style <= com.hexhaki.piece.lesser.LesserBursts.UPROOT; style++) {
             if (style == com.hexhaki.piece.lesser.LesserBursts.SHARI_TRAIL) {
                 continue; // nothing of its own: the client leaves dust behind the wheels
             }
@@ -1064,7 +1064,7 @@ public final class HudTests {
             Check.that(quads[0] == 0, "bursts: style " + style + " gone after its life");
             styles++;
         }
-        Check.that(styles == 18, "bursts: every style looked at (" + styles + ")");
+        Check.that(styles == 19, "bursts: every style looked at (" + styles + ")");
         // the bomb flies as server/BomuKit throws it
         double[] p = {0, 0, 0};
         double[] v = {0.3, 0.4, 1.2};
@@ -1137,7 +1137,7 @@ public final class HudTests {
             "eye clip: wider round what wraps the body");
         Check.near(clip.of(com.hexhaki.piece.lesser.LesserBursts.BOMU_BLAST).near, near, 1e-12, "eye clip: a blast clipped at NEAR");
         // every style from the user's own eye: no corner of a drawn quad within the clip, every alpha a real byte
-        for (int style = com.hexhaki.piece.lesser.LesserBursts.KIRO_LIGHT; style <= com.hexhaki.piece.lesser.LesserBursts.FUKU_POOF; style++) {
+        for (int style = com.hexhaki.piece.lesser.LesserBursts.KIRO_LIGHT; style <= com.hexhaki.piece.lesser.LesserBursts.UPROOT; style++) {
             double size = style == com.hexhaki.piece.lesser.LesserBursts.KIRO_CRUSH ? com.hexhaki.piece.server.KiroKit.PRESS_RADIUS
                 : style == com.hexhaki.piece.lesser.LesserBursts.BOMU_BLAST ? com.hexhaki.piece.server.BomuKit.DETONATION_POWER : 1.0;
             int life = style == com.hexhaki.piece.lesser.LesserBursts.BOMU_BOMB ? 61 : style == com.hexhaki.piece.lesser.LesserBursts.SUBE_SLIDE

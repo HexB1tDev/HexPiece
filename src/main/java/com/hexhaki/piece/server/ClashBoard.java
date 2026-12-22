@@ -38,7 +38,7 @@ public final class ClashBoard {
     public record Meta(com.hexhaki.piece.clash.Attack.Weight weight, double charge, com.hexhaki.piece.clash.Attack.Look look) {
     }
 
-    private static final Map<UUID, Swing> SWINGS = new HashMap<>();
+    private static final Map<UUID, Swing> SWINGS = WorldMemory.of(new HashMap<>());
     /** Blows long gone are let go of this many ticks after they could have landed. */
     static final long FORGET = 100L;
 

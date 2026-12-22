@@ -75,7 +75,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class BlockHomieServer {
     /** Ticks between two infusions (a held button sends a click every four). */
     static final long GAP = 10L;
-    private static final Map<UUID, Long> NEXT = new HashMap<>();
+    private static final Map<UUID, Long> NEXT = WorldMemory.of(new HashMap<>());
 
     private BlockHomieServer() {
     }
@@ -260,9 +260,7 @@ public final class BlockHomieServer {
             double d = Math.sqrt(foe.m_20280_(homie));
             double reach = BlockHomieRules.REACH + (foe.m_20205_() + homie.m_20205_()) * 0.5;
             if (d > reach) {
-                if (now % 5 == 0) {
-                    homie.m_21573_().m_5624_(foe, BlockHomieRules.RUN);
-                }
+                homie.pace().chase(homie, foe, BlockHomieRules.RUN, now, 5);
                 return;
             }
             homie.m_21573_().m_26573_();
@@ -273,9 +271,7 @@ public final class BlockHomieServer {
             return;
         }
         if (fromOwner > BlockHomieRules.STRAY) {
-            if (now % 10 == 0) {
-                homie.m_21573_().m_5624_(owner, BlockHomieRules.RUN); // follows its owner
-            }
+            homie.pace().chase(homie, owner, BlockHomieRules.RUN, now, 10); // follows its owner
         } else {
             homie.m_21563_().m_24960_(owner, 10.0F, 30.0F);
             if (now >= homie.nextWander() && homie.m_21573_().m_26571_()) {
@@ -318,7 +314,7 @@ public final class BlockHomieServer {
             || foe instanceof BlockHomie || !FruitUtil.foe(owner, foe))) {
             foe = null;
         }
-        if (foe != null && now % 20 != 0) {
+        if (!com.hexhaki.piece.npc.PathPace.beat(now, homie, foe == null ? 5 : 20)) {
             return foe;
         }
         SoruMoves.State s = SoruMoves.state(owner);

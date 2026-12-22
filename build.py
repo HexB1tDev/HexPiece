@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.8.9"
+VERSION = "6.9.0"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -82,6 +82,8 @@ STUBS = BUILD / "stubs"
 CLASSES = BUILD / "classes"
 TEST_CLASSES = BUILD / "test-classes"
 CHANGED_LIST = BUILD / "changed.txt"
+# the classes whose handlers and ticks the build guards (patch/Guarded): the original's (written by PiecePatch), then the expansion's
+GUARDED_LIST = BUILD / "guarded.txt"
 EXPORTS = [
     "--add-exports", "java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED",
     "--add-exports", "java.base/jdk.internal.org.objectweb.asm.tree=ALL-UNNAMED",
@@ -278,6 +280,9 @@ NEW_PREFIXES = (
     # 3.6.9: the Tori Tori no Mi, Model: Phoenix's item
     "assets/hexhaki/models/item/tori_tori_no_mi.json",
     "assets/hexhaki/textures/item/tori_tori_no_mi.png",
+    # 6.9.0: the Magical Root (tools/root_icon.py)
+    "assets/hexhaki/models/item/magical_root.json",
+    "assets/hexhaki/textures/item/magical_root.png",
     # 4.2.6: the Love Kibble (tools/kibble_icon.py)
     "assets/hexhaki/models/item/love_kibble.json",
     "assets/hexhaki/textures/item/love_kibble.png",
@@ -327,6 +332,24 @@ IMU_ASSETS = (
 
 def run(*args):
     subprocess.run([str(a) for a in args], cwd=ROOT, check=True)
+
+
+def run_together(commands):
+    """Runs commands that do not depend on each other side by side, as many at once as there are processors (at most four: each is a
+    Java machine of its own); what each says is printed whole, in the order given. The first that fails fails the build."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def quietly(args):
+        return subprocess.run([str(a) for a in args], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+    failed = None
+    with ThreadPoolExecutor(max(1, min(4, os.cpu_count() or 1))) as pool:
+        for args, done in zip(commands, pool.map(quietly, commands)):
+            print(done.stdout, end="", flush=True)
+            if done.returncode and failed is None:
+                failed = subprocess.CalledProcessError(done.returncode, [str(a) for a in args])
+    if failed is not None:
+        raise failed
 
 
 def sources(directory):
@@ -1004,6 +1027,24 @@ def check_old_lord():
 HULL_SHELL_CACHE = BUILD / "hull-shells"
 
 
+MODEL_TOOLS = ("cabin_walls", "fleet_merge", "hull_shells", "middle_deck", "ship_fixes")
+
+
+def tools_behind(*names):
+    """6.9.0: the source of the named tools and of every tool they import in turn, in name order: what a kept model is made with. (Another
+    tool changing, an icon's generator for one, leaves the kept models as they are.)"""
+    found, waiting = {}, list(names)
+    while waiting:
+        name = waiting.pop()
+        file = ROOT / "tools" / (name + ".py")
+        if name in found or not file.exists():
+            continue
+        found[name] = file.read_bytes()
+        for line in re.findall(r"^[ \t]*(?:import|from)[ \t]+([^\n#;]+)", found[name].decode("utf-8"), re.M):
+            waiting += re.findall(r"\w+", line)
+    return b"\0".join(name.encode() + b"\0" + found[name] for name in sorted(found))
+
+
 def ship_model(job):
     """5.5.4: one model of one ship through every step her own takes ({@code job}: ship, her rig's model with her rail lanterns out, her
     outfit patches, her fitting choices): her fittings merged in (tools/fleet_merge.py), her sheets' faces, her middle floor
@@ -1048,7 +1089,7 @@ def shell_model(job):
     sys.path.insert(0, str(ROOT / "tools"))
     import hull_shells
     ship, base, outfits, options, cubes = job
-    tools = b"".join(f.read_bytes() for f in sorted((ROOT / "tools").glob("*.py")))
+    tools = tools_behind(*MODEL_TOOLS)
     key = hull_shells.key(ship, base, tools, inspect.getsource(sheet_faces), inspect.getsource(banner_rows), inspect.getsource(ship_model),
                           json.dumps(cubes), *[p for o in outfits for p in o], *[p for o in options for p in o])
     cache = HULL_SHELL_CACHE / (key + ".json")
@@ -1065,6 +1106,35 @@ def shell_model(job):
     tmp.replace(cache)
     kept["mended"] = made["mended"]
     return kept
+
+
+RIG_MODEL_CACHE = BUILD / "rig-models"
+
+
+def rig_model(job):
+    """6.9.0: a ship's model in one of her rigs (ship_model), kept under build/rig-models by a hash of all it is made from, as the hull
+    shells' models are (shell_model): a rebuild need not mend her again."""
+    import inspect
+    sys.path.insert(0, str(ROOT / "tools"))
+    import hull_shells
+    ship, base, outfits, options = job
+    tools = tools_behind(*MODEL_TOOLS)
+    key = hull_shells.key(ship, base, tools, inspect.getsource(sheet_faces), inspect.getsource(banner_rows), inspect.getsource(ship_model),
+                          inspect.getsource(rig_model), *[p for o in outfits for p in o], *[p for o in options for p in o])
+    cache = RIG_MODEL_CACHE / (key + ".json")
+    if cache.exists():
+        kept = json.loads(cache.read_text(encoding="utf-8"))
+        for name in ("mended", "painted"):
+            kept[name] = kept[name].encode()
+        return kept
+    made = ship_model(job)
+    # (one made now and one read from the cache compare the same)
+    kept = json.loads(json.dumps({k: v for k, v in made.items() if k not in ("mended", "painted")}))
+    RIG_MODEL_CACHE.mkdir(parents=True, exist_ok=True)
+    tmp = cache.with_suffix(".tmp%d" % os.getpid())
+    tmp.write_text(json.dumps(dict(kept, mended=made["mended"].decode(), painted=made["painted"].decode())), encoding="utf-8")
+    tmp.replace(cache)
+    return dict(kept, mended=made["mended"], painted=made["painted"])
 
 
 def hull_shell_assets(out, definitions, ship_rigs, shell_inputs, geos):
@@ -1156,6 +1226,7 @@ def fleet_assets():
     import deck_lantern
     import fleet_icon
     import middle_deck
+    import multiprocessing
     out = {}
     geos = {}
     ship_rigs = {}
@@ -1183,6 +1254,9 @@ def fleet_assets():
             ns, path = resource.split(":", 1)
             return f"HexPiece_Fleet/assets/{ns}/{path}"
 
+        # 6.9.0: every ship's model in each of her rigs, made side by side (rig_model)
+        jobs = []
+        fitted = {}
         for ship in ships:
             definition = json.loads(pack.read(f"HexPiece_Fleet/definitions/{ship}.json"))
             # 5.0.4: every outfit slot's patch and every fitting choice merged in as bones of their own (tools/fleet_merge.py)
@@ -1199,16 +1273,22 @@ def fleet_assets():
             for rig in catalog.get("rigs", {}).get(ship, []):
                 if rig["id"] != "working":
                     rigs.append(rig)
+            for rig in rigs:
+                # 5.2.5: her own rail lanterns out of her model: the deck lantern made of them is crafted and set on her squares
+                # (tools/deck_lantern.py, tools/dockyard_assets.py)
+                base, _ = deck_lantern.unlit(pack.read(asset(rig["geo"])))
+                jobs.append((ship, base, outfits, options))
+            fitted[ship] = (definition, outfits, options, rigs)
+        with multiprocessing.get_context("fork").Pool(min(4, os.cpu_count() or 1)) as pool:
+            models = iter(list(zip(jobs, pool.map(rig_model, jobs, chunksize=1))))
+        for ship in ships:
+            definition, outfits, options, rigs = fitted[ship]
             outfit_bones = option_bones = None
             rig_models = {}
             ship_rigs[ship] = rig_models
             for rig in rigs:
                 geo_entry = asset(rig["geo"])
-                # 5.2.5 (the owner, testing 5.2.2: "these ship lights ... they should not all appear at once. They are a thing that
-                # also needs to be crafted and placed ... this is a requirement"): her own rail lanterns out of her model; the deck
-                # lantern made of them is crafted and set on her squares (tools/deck_lantern.py, tools/dockyard_assets.py)
-                base, _ = deck_lantern.unlit(pack.read(geo_entry))
-                made = ship_model((ship, base, outfits, options))
+                (_, base, _, _), made = next(models)
                 merged, ob, pb, painted = made["mended"], made["outfit_bones"], made["option_bones"], made["painted"]
                 rig_models[rig["id"]] = (geo_entry[len("HexPiece_Fleet/"):], merged)
                 if rig["id"] == "working":
@@ -1869,7 +1949,8 @@ def check_archive_scope():
         if quiet - missing:
             raise RuntimeError(f"Original sounds no event plays are still packed: {sorted(quiet - missing)}")
         changed = {n for n in old & new if before.read(n) != after.read(n)}
-        allowed = PATCHED | {LANG, SOUNDS} | set(OWNER_LOGOS.values()) | set(OWNER_LOGO_FILES.values())
+        guarded = set(GUARDED_LIST.read_text(encoding="utf-8").split())
+        allowed = PATCHED | guarded | {LANG, SOUNDS} | set(OWNER_LOGOS.values()) | set(OWNER_LOGO_FILES.values())
         unexpected = sorted(n for n in changed if n not in allowed and not n.startswith(ANIMATIONS))
         if unexpected:
             raise RuntimeError(f"Unexpected changes to original entries: {unexpected}")
@@ -2279,7 +2360,7 @@ def main():
         clean(directory)
 
     run("java", "-m", "jdk.compiler/com.sun.tools.javac.Main", *EXPORTS, "-nowarn", "-d", TOOLS,
-        "patch/PiecePatch.java", "patch/PieceVerify.java", "patch/JvmVerify.java")
+        "patch/PiecePatch.java", "patch/PieceVerify.java", "patch/JvmVerify.java", "patch/Guarded.java", "patch/LoopVerify.java")
     run("java", *EXPORTS, "-cp", TOOLS, "PiecePatch", INPUT, BASE, VERSION)
 
     javac("--release", "17", "-d", STUBS, *sources("stubs"))
@@ -2287,13 +2368,19 @@ def main():
     if main_sources:
         run("javac", "-encoding", "UTF-8", "-proc:none", "-Xlint:all", "-Xlint:-options", "-Xlint:-classfile", "-Xlint:-serial",
             "-Xlint:-processing", "-Werror", "--release", "17", "-cp", f"{BASE}{os.pathsep}{STUBS}", "-d", CLASSES, *main_sources)
+    run("java", *EXPORTS, "-cp", TOOLS, "Guarded", CLASSES, GUARDED_LIST)
 
     assemble()
     CHANGED_LIST.write_text("\n".join(sorted(n for n in changed_entries() if n.endswith(".class"))) + "\n", encoding="utf-8")
-    run("java", *EXPORTS, "-cp", TOOLS, "PieceVerify", OUTPUT, INPUT, STUBS, CHANGED_LIST,
-        ROOT / "verify" / "api-allowlist.txt", ROOT / "verify" / "hexghoul-allowlist.txt")
-    # 2.8.9: the patched classes linked by the JVM's own verifier (2.8.8's missing stack map frame crashed the game at load)
-    run("java", "-cp", TOOLS, "JvmVerify", OUTPUT, STUBS, CHANGED_LIST)
+    run_together([
+        ["java", *EXPORTS, "-cp", TOOLS, "PieceVerify", OUTPUT, INPUT, STUBS, CHANGED_LIST,
+         ROOT / "verify" / "api-allowlist.txt", ROOT / "verify" / "hexghoul-allowlist.txt"],
+        # 2.8.9: the patched classes linked by the JVM's own verifier (2.8.8's missing stack map frame crashed the game at load)
+        ["java", "-cp", TOOLS, "JvmVerify", OUTPUT, STUBS, CHANGED_LIST, GUARDED_LIST],
+        # nothing in the mod can stop a server from inside an event or a tick, and no loop's body changes what it goes through
+        ["java", *EXPORTS, "-cp", TOOLS, "Guarded", "--check", OUTPUT],
+        ["java", *EXPORTS, "-cp", TOOLS, "LoopVerify", OUTPUT],
+    ])
     added, animations = check_archive_scope()
     check_item_atlas()
     check_srg_shapes()
@@ -2315,9 +2402,9 @@ def main():
         javac("--release", "17", "-cp", os.pathsep.join(map(str, (CLASSES, BASE, STUBS))), "-d", TEST_CLASSES, *test_sources)
         suites = sorted(p.relative_to(ROOT / "src/test/java").with_suffix("").as_posix().replace("/", ".")
                         for p in (ROOT / "src/test/java").rglob("*Tests.java"))
-        for suite in suites:
-            # 5.0.4: the built jar last: its generated data (the fleet's definitions as the game reads them) for the tests
-            run("java", "-ea", "-cp", os.pathsep.join(map(str, (TEST_CLASSES, CLASSES, BASE, STUBS, OUTPUT))), suite)
+        # 5.0.4: the built jar last: its generated data (the fleet's definitions as the game reads them) for the tests
+        path = os.pathsep.join(map(str, (TEST_CLASSES, CLASSES, BASE, STUBS, OUTPUT)))
+        run_together([["java", "-ea", "-cp", path, suite] for suite in suites])
 
     print(f"Verified {OUTPUT.name}: {added} new entries, {animations} original animations reworked, every external reference proven, "
           f"the Imu fruit gone (assets kept), {len(suites)} test suites pass.")

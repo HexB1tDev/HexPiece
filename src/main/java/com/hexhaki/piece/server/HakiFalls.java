@@ -58,7 +58,7 @@ public final class HakiFalls {
     record Down(ServerLevel level, long start, long until, float dx, float dz, long seed) {
     }
 
-    private static final Map<Integer, Down> DOWN = new HashMap<>();
+    private static final Map<Integer, Down> DOWN = WorldMemory.of(new HashMap<>());
     /** Each level's last Haki release: where (x, z) and when. */
     private static final Map<ServerLevel, double[]> RELEASES = new WeakHashMap<>();
 

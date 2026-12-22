@@ -38,7 +38,7 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class GunServer {
-    private static final Map<UUID, Hold> HOLDS = new HashMap<>();
+    private static final Map<UUID, Hold> HOLDS = WorldMemory.of(new HashMap<>());
 
     static final class Hold {
         int gun = -1;

@@ -62,7 +62,7 @@ public class CrateHook extends Entity {
     static final EntityDataAccessor<Integer> STATE = SynchedEntityData.m_135353_(CrateHook.class, EntityDataSerializers.f_135028_);
 
     /** The server: each thrower's spear out (one at a time). */
-    static final Map<UUID, CrateHook> OUT = new HashMap<>();
+    static final Map<UUID, CrateHook> OUT = com.hexhaki.piece.server.WorldMemory.of(new HashMap<>());
 
     private int age;
 

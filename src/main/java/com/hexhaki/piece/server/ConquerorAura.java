@@ -77,9 +77,9 @@ public final class ConquerorAura {
     /** On its own: a look every this many ticks, and the chance it sparks then. */
     static final int IDLE_EVERY = 20;
     static final double IDLE_CHANCE = 0.5;
-    private static final Map<UUID, Long> NEXT = new HashMap<>();
+    private static final Map<UUID, Long> NEXT = WorldMemory.of(new HashMap<>());
     /** 2.9.5: the players whose charge the clients are holding the sound of. */
-    private static final java.util.Set<UUID> CHARGING = new java.util.HashSet<>();
+    private static final java.util.Set<UUID> CHARGING = WorldMemory.of(new java.util.HashSet<>());
 
     private ConquerorAura() {
     }
@@ -270,7 +270,7 @@ public final class ConquerorAura {
 
     /** 3.1.5: at most one small explosion's lightning a player this often (ticks); a big one (radius 4 and up) always throws it. */
     static final int BLAST_GAP = 6;
-    private static final Map<UUID, Long> BLAST_NEXT = new HashMap<>();
+    private static final Map<UUID, Long> BLAST_NEXT = WorldMemory.of(new HashMap<>());
 
     /**
      * 3.1.5 (the owner: "If the player has Conqueror's Haki and, like, in Rio activated, every move pretty much releases the exact

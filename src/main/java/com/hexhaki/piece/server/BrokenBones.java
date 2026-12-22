@@ -47,7 +47,7 @@ public final class BrokenBones extends MobEffect {
     static final double SLOW = -0.15;
     static final String SLOW_ID = "6b2e9c41-0d7f-4a53-9e18-3c5a7f20b8d4";
     /** Each body's next fall (game time). */
-    static final Map<UUID, Long> NEXT = new HashMap<>();
+    static final Map<UUID, Long> NEXT = WorldMemory.of(new HashMap<>());
 
     public BrokenBones() {
         super(MobEffectCategory.HARMFUL, 0xD8CDB4);

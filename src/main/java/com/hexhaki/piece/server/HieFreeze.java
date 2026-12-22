@@ -99,11 +99,11 @@ public final class HieFreeze {
     /** After it thaws, a body is not frozen again by a lasting field (Ice Age's) for this many ticks. */
     public static final int GRACE = 20;
 
-    private static final Map<Integer, Hold> HELD = new HashMap<>();
+    private static final Map<Integer, Hold> HELD = WorldMemory.of(new HashMap<>());
     /** Each frosted body's frost: {hits, the tick of the last, the tick of the last punch}. */
-    private static final Map<Integer, long[]> FROST = new HashMap<>();
+    private static final Map<Integer, long[]> FROST = WorldMemory.of(new HashMap<>());
     /** The tick each body last thawed. */
-    private static final Map<Integer, Long> THAWED = new HashMap<>();
+    private static final Map<Integer, Long> THAWED = WorldMemory.of(new HashMap<>());
 
     private HieFreeze() {
     }

@@ -51,8 +51,8 @@ public final class WillServer {
     static final long AGAIN = 1200L;
 
     /** When each player may be asked again (game time), and who was asked by an operator's command (awakened or not). */
-    static final Map<UUID, Long> NEXT = new HashMap<>();
-    static final Set<UUID> FORCED = new HashSet<>();
+    static final Map<UUID, Long> NEXT = WorldMemory.of(new HashMap<>());
+    static final Set<UUID> FORCED = WorldMemory.of(new HashSet<>());
 
     private WillServer() {
     }

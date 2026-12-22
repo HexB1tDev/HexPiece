@@ -362,7 +362,8 @@ public final class FxPreview {
                 }
                 double life = style == com.hexhaki.piece.lesser.LesserBursts.SUBE_SLIDE ? 26 : style == com.hexhaki.piece.lesser.LesserBursts.BOMU_BOMB
                     ? 60 : com.hexhaki.piece.lesser.LesserBursts.life(style, size);
-                com.hexhaki.piece.lesser.LesserBursts.draw(out, style, -eye[0], by - eye[1], ahead - eye[2], w[0], w[1], w[2], size, 0xC9D3DD, age, life,
+                com.hexhaki.piece.lesser.LesserBursts.draw(out, style, -eye[0], by - eye[1], ahead - eye[2], w[0], w[1], w[2], size,
+                    style == com.hexhaki.piece.lesser.LesserBursts.UPROOT ? 0xFF5A24 : 0xC9D3DD, age, life,
                     w[0] * walked - eye[0], -eye[1], w[2] * walked - eye[2], 7);
             }
             // the Gates of Control (haki/GateArt): gseal:age[:rough] (the seal forming on flat or stepped ground round the point),

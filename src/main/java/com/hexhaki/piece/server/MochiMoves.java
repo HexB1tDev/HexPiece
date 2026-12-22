@@ -273,10 +273,10 @@ public final class MochiMoves {
         int powerSide;
     }
 
-    private static final Map<UUID, State> STATES = new HashMap<>();
-    private static final List<UoMoves.Live> LIVE = new ArrayList<>();
+    private static final Map<UUID, State> STATES = WorldMemory.of(new HashMap<>());
+    private static final List<UoMoves.Live> LIVE = WorldMemory.of(new ArrayList<>());
     /** Who is stuck until when (a body is stuck once at a time). */
-    private static final Map<Integer, Long> STUCK_UNTIL = new HashMap<>();
+    private static final Map<Integer, Long> STUCK_UNTIL = WorldMemory.of(new HashMap<>());
     private static int seeds;
 
     private MochiMoves() {

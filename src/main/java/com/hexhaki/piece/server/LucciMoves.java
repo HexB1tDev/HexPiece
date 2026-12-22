@@ -91,7 +91,7 @@ public final class LucciMoves {
         double heldAhead;
     }
 
-    private static final Map<UUID, State> STATES = new HashMap<>();
+    private static final Map<UUID, State> STATES = WorldMemory.of(new HashMap<>());
     private static int seeds;
 
     private LucciMoves() {

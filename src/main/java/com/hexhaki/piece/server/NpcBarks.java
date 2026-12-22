@@ -57,9 +57,9 @@ public final class NpcBarks {
     /** An NPC shouts again only after this (ticks). */
     static final long GAP = 80;
 
-    static final Map<String, Long> SEEN = new HashMap<>();
-    static final Map<UUID, Long> LAST = new HashMap<>();
-    static final Map<Integer, Long> NEXT = new HashMap<>();
+    static final Map<String, Long> SEEN = WorldMemory.of(new HashMap<>());
+    static final Map<UUID, Long> LAST = WorldMemory.of(new HashMap<>());
+    static final Map<Integer, Long> NEXT = WorldMemory.of(new HashMap<>());
 
     private NpcBarks() {
     }

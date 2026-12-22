@@ -92,7 +92,8 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
     private long nextWander;
     private long nextGesture = -1;
     private long gestureStart;
-    private int retarget;
+    /** When it looks for its way again. */
+    private final PathPace pace = new PathPace();
     LivingEntity foe;
     private final Map<StyleMove, Long> cooldowns = new EnumMap<>(StyleMove.class);
     private final Set<Integer> struck = new HashSet<>();
@@ -529,8 +530,8 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         boolean aboard = this.getPersistentData().m_128441_(com.hexhaki.piece.server.SeaShipsServer.CREW);
         if (aboard || distance < MarineGuns.HOLD) {
             this.m_21573_().m_26573_();
-        } else if (now % 5 == 0) {
-            this.m_21573_().m_5624_(this.foe, 1.0);
+        } else {
+            this.pace.chase(this, this.foe, 1.0, now, 5);
         }
         this.face(this.foe);
         if (now < this.gunLoaded) {
@@ -579,10 +580,10 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
             this.restore();
         }
         long now = level.m_46467_();
-        if (now % 20 == 0) {
+        if (PathPace.beat(now, this, 20)) {
             com.hexhaki.piece.server.FamilyServer.npcTick(this, level, now); // 4.2.0: carrying, at her time, she gives birth
         }
-        if (now % 100 == 37) {
+        if (PathPace.beat(now, this, 100)) {
             com.hexhaki.piece.server.SeaShipsServer.crewCheck(this, level); // 5.3.8: a ship's crew whose ship is gone is its own again
         }
         if (this.paused(level, now)) {
@@ -594,8 +595,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
             }
             this.foe = null;
         }
-        if (--this.retarget <= 0) {
-            this.retarget = 10;
+        if (PathPace.beat(now, this, 10)) {
             LivingEntity found = this.findFoe();
             if (found != null) {
                 if (found != this.foe) {
@@ -654,9 +654,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
             return; // 5.6.7: a Marine with a gun shoots from where it stands
         }
         if (distance > SeaRules.STRIKE) {
-            if (now % 5 == 0) {
-                this.m_21573_().m_5624_(this.foe, this.rank() == 0 ? 1.15 : 1.25);
-            }
+            this.pace.chase(this, this.foe, this.rank() == 0 ? 1.15 : 1.25, now, 5);
             return;
         }
         this.m_21573_().m_26573_();
@@ -731,9 +729,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
             this.runFrom = null; // caught and spoken to: it stands, shaking, and answers
             return false;
         }
-        if (this.faction() == Faction.PIRATE && now % 10 == 0 && (this.talkWith == null || now >= this.talkUntil)) {
-            for (ServerPlayer player : level.m_6443_(ServerPlayer.class, this.m_20191_().m_82400_(TERROR), p -> p.m_20280_(this) < TERROR * TERROR)) {
-                if (this.dreads(player)) {
+        if (this.faction() == Faction.PIRATE && PathPace.beat(now, this, 10) && (this.talkWith == null || now >= this.talkUntil)) {
+            for (ServerPlayer player : level.m_6907_()) {
+                if (player.m_20280_(this) < TERROR * TERROR && player.m_6084_() && !player.m_5833_() && this.dreads(player)) {
                     this.flee(player, now);
                     break;
                 }
@@ -743,7 +741,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
             this.runFrom = null;
             return false;
         }
-        if (now % 10 == 0) {
+        if (PathPace.beat(now, this, 10)) {
             double dx = this.m_20185_() - this.runFrom.m_20185_();
             double dz = this.m_20189_() - this.runFrom.m_20189_();
             double l = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));
@@ -911,7 +909,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         if (this.leader.isEmpty()) {
             return null;
         }
-        if (this.leaderSeen == null || now % 40 == 0 || !this.leaderSeen.m_6084_()) {
+        if (this.leaderSeen == null || PathPace.beat(now, this, 40) || !this.leaderSeen.m_6084_()) {
             this.leaderSeen = null;
             for (ServerPlayer player : level.m_6907_()) {
                 if (this.leader.equals(player.m_20148_().toString())) {
@@ -936,12 +934,10 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
             return true;
         }
         if (distance > FOLLOW_NEAR) {
-            if (now % 10 == 0) {
-                this.m_21573_().m_5624_(leader, distance > 10.0 ? 1.25 : 1.0);
-            }
+            this.pace.chase(this, leader, distance > 10.0 ? 1.25 : 1.0, now, 10);
         } else {
             this.m_21573_().m_26573_();
-            if (now % 20 == 0) {
+            if (PathPace.beat(now, this, 20)) {
                 this.m_21563_().m_24960_(leader, 20.0F, 20.0F);
             }
         }
@@ -1210,9 +1206,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
             return;
         }
         if (distance > SeaRules.STRIKE + 0.4) {
-            if (now % 5 == 0) {
-                this.m_21573_().m_5624_(this.foe, this.rank() == 0 ? 1.15 : 1.25);
-            }
+            this.pace.chase(this, this.foe, this.rank() == 0 ? 1.15 : 1.25, now, 5);
             return;
         }
         this.m_21573_().m_26573_();

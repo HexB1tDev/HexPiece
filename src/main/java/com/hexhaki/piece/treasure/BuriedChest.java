@@ -141,6 +141,15 @@ public final class BuriedChest extends Entity {
         if (!finder.m_150109_().m_36054_(fruit)) {
             finder.m_36176_(fruit, false);
         }
+        if (TreasureRules.root(TreasureRules.ROOT_BURIED, level.m_213780_()::m_188503_)) {
+            // 6.9.0: seldom, a Magical Root lies beside the fruit
+            ItemStack root = new ItemStack(com.hexhaki.piece.PieceItems.MAGICAL_ROOT.get(), 1);
+            Component found = root.m_41786_();
+            if (!finder.m_150109_().m_36054_(root)) {
+                finder.m_36176_(root, false);
+            }
+            finder.m_5661_(Component.m_237113_("§a").m_7220_(found).m_7220_(Component.m_237113_("§7: it lay beside the fruit.")), false);
+        }
         String rank = com.hexhaki.piece.FruitRanks.Rank.values()[this.rank()].line();
         finder.m_5661_(Component.m_237113_(rank + " §7").m_7220_(name).m_7220_(Component.m_237113_("§7: the world's one, and yours.")), false);
         com.hexhaki.piece.server.ProgressServer.treasure(finder); // the owner's Progression list: XP for a treasure found

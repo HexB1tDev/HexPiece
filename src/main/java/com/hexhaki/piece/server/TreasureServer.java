@@ -72,7 +72,7 @@ public final class TreasureServer {
     public static final double PLACE_NEAR = 96.0;
     /** The ledger's changes so far, and the count each player's client has seen. */
     private static int version;
-    private static final Map<UUID, Integer> SENT = new HashMap<>();
+    private static final Map<UUID, Integer> SENT = WorldMemory.of(new HashMap<>());
 
     private TreasureServer() {
     }

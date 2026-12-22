@@ -274,10 +274,10 @@ public final class ItoMoves {
         long surgeryNext;
     }
 
-    private static final Map<UUID, State> STATES = new HashMap<>();
-    private static final List<UoMoves.Live> LIVE = new ArrayList<>();
-    private static final Map<String, long[]> HEARD = new HashMap<>();
-    private static final Map<UUID, Long> BOLTS = new HashMap<>();
+    private static final Map<UUID, State> STATES = WorldMemory.of(new HashMap<>());
+    private static final List<UoMoves.Live> LIVE = WorldMemory.of(new ArrayList<>());
+    private static final Map<String, long[]> HEARD = WorldMemory.of(new HashMap<>());
+    private static final Map<UUID, Long> BOLTS = WorldMemory.of(new HashMap<>());
     static final int BOLT_GAP = 4;
     private static int seeds;
 
@@ -953,7 +953,7 @@ public final class ItoMoves {
         if (foe != null && (!foe.m_6084_() || foe.m_9236_() != level || foe.m_20280_(knight) > 24 * 24 || foe == owner)) {
             foe = null;
         }
-        if (foe == null || now % 10 == 0) {
+        if (com.hexhaki.piece.npc.PathPace.beat(now, knight, foe == null ? 5 : 10)) {
             LivingEntity nearest = null;
             double best = Double.MAX_VALUE;
             for (LivingEntity body : foes(owner, knight.m_20182_(), KNIGHT_SEEK)) {
@@ -981,9 +981,7 @@ public final class ItoMoves {
             knight.m_21563_().m_24960_(foe, 30.0F, 30.0F);
             double d = Math.sqrt(foe.m_20280_(knight));
             if (d > KNIGHT_REACH + foe.m_20205_() * 0.5) {
-                if (now % 5 == 0) {
-                    knight.m_21573_().m_5624_(foe, 1.35);
-                }
+                knight.pace().chase(knight, foe, 1.35, now, 5);
                 return;
             }
             knight.m_21573_().m_26573_();
@@ -994,9 +992,7 @@ public final class ItoMoves {
             return;
         }
         if (fromOwner > KNIGHT_STRAY) {
-            if (now % 10 == 0) {
-                knight.m_21573_().m_5624_(owner, 1.25); // follows its weaver
-            }
+            knight.pace().chase(knight, owner, 1.25, now, 10); // follows its weaver
         } else if (now >= knight.nextWander() && knight.m_21573_().m_26571_()) {
             // roams round its weaver
             knight.nextWander(now + 50 + knight.m_217043_().m_188503_(70));

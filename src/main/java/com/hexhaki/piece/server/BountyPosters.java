@@ -53,7 +53,7 @@ public final class BountyPosters {
     record Flight(long start, int seed, ItemStack poster) {
     }
 
-    private static final Map<UUID, Flight> FLIGHTS = new HashMap<>();
+    private static final Map<UUID, Flight> FLIGHTS = WorldMemory.of(new HashMap<>());
 
     private BountyPosters() {
     }

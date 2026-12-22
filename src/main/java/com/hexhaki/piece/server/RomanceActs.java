@@ -59,7 +59,7 @@ public final class RomanceActs {
         }
     }
 
-    static final Map<Integer, Act> ACTS = new HashMap<>();
+    static final Map<Integer, Act> ACTS = WorldMemory.of(new HashMap<>());
 
     private RomanceActs() {
     }

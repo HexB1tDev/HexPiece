@@ -50,7 +50,7 @@ public final class Knockdowns {
         }
     }
 
-    private static final Map<Integer, Down> DOWN = new HashMap<>();
+    private static final Map<Integer, Down> DOWN = WorldMemory.of(new HashMap<>());
 
     private Knockdowns() {
     }

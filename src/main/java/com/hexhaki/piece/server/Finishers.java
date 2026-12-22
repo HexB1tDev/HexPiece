@@ -54,7 +54,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class Finishers {
     /** The bodies under the finisher, by entity id. */
-    private static final Map<Integer, Dying> DYING = new HashMap<>();
+    private static final Map<Integer, Dying> DYING = WorldMemory.of(new HashMap<>());
     /** The finisher's own killing blow is landing (nothing else gets through to a body under it). */
     private static boolean killing;
     /** The most bodies held at once (a slash through a crowd still finishes each). */

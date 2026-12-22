@@ -76,7 +76,7 @@ public final class StyleServer {
         int closing = -1;
     }
 
-    private static final Map<UUID, State> STATES = new HashMap<>();
+    private static final Map<UUID, State> STATES = WorldMemory.of(new HashMap<>());
 
     private StyleServer() {
     }
@@ -613,7 +613,7 @@ public final class StyleServer {
     }
 
     /** 4.5.1: when each player last earned renown for helping a townsperson (game time), and how often they may. */
-    static final java.util.Map<java.util.UUID, Long> HELPED = new java.util.HashMap<>();
+    static final java.util.Map<java.util.UUID, Long> HELPED = WorldMemory.of(new java.util.HashMap<>());
     static final long HELP_EVERY = 600L;
 
     /** 2.1.2: someone who starts seeing a player in combat mode sees their stance too. */

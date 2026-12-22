@@ -74,13 +74,13 @@ public final class PvpDamage {
     }
 
     /** The hurt events being resolved now (an event is resolved once). */
-    private static final Map<LivingHurtEvent, Resolved> RESOLVING = new IdentityHashMap<>();
+    private static final Map<LivingHurtEvent, Resolved> RESOLVING = WorldMemory.of(new IdentityHashMap<>());
     /** The PvP hits between their hurt and their damage, by target id (let go each tick). */
-    private static final Map<Integer, Pending> PENDING = new HashMap<>();
+    private static final Map<Integer, Pending> PENDING = WorldMemory.of(new HashMap<>());
     /** The damage sources of fighting styles, swords and weapons, and the mastery factor already in their damage. */
     private static final Map<DamageSource, Float> STYLE = new WeakHashMap<>();
     /** A move's own Armament bonus this tick, by its user: {the tick, the factor} (taken back out of a PvP hit, see {@link #ownHaki}). */
-    private static final Map<UUID, float[]> OWN_HAKI = new HashMap<>();
+    private static final Map<UUID, float[]> OWN_HAKI = WorldMemory.of(new HashMap<>());
 
     /**
      * A move's own bonus for its user's Haki ({@code factor} when {@code on}): what it deals, the bonus noted for this tick, so a PvP hit
@@ -100,9 +100,9 @@ public final class PvpDamage {
     }
 
     /** The burst pools (pvp/PvpRules.burst), by attacker and target. */
-    private static final Map<UUID, Map<UUID, Pool>> POOLS = new HashMap<>();
+    private static final Map<UUID, Map<UUID, Pool>> POOLS = WorldMemory.of(new HashMap<>());
     /** Each player's last PvP hit taken: by whom and when (a burn or chill after it is that player's). */
-    private static final Map<UUID, Object[]> LAST = new HashMap<>();
+    private static final Map<UUID, Object[]> LAST = WorldMemory.of(new HashMap<>());
 
     private PvpDamage() {
     }

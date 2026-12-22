@@ -24,7 +24,7 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class Pins {
-    private static final Map<Integer, Long> PINNED = new HashMap<>();
+    private static final Map<Integer, Long> PINNED = WorldMemory.of(new HashMap<>());
 
     private Pins() {
     }

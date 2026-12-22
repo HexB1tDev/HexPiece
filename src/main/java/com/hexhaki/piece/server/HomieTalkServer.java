@@ -47,7 +47,7 @@ public final class HomieTalkServer {
         final ArrayDeque<Object[]> queue = new ArrayDeque<>();
     }
 
-    private static final Map<UUID, Talk> TALKS = new HashMap<>();
+    private static final Map<UUID, Talk> TALKS = WorldMemory.of(new HashMap<>());
 
     static Talk talk(ServerPlayer player) {
         return TALKS.computeIfAbsent(player.m_20148_(), id -> new Talk());

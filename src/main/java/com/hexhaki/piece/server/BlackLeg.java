@@ -60,7 +60,7 @@ public final class BlackLeg {
         boolean secondary;
     }
 
-    private static final Map<UUID, State> STATES = new HashMap<>();
+    private static final Map<UUID, State> STATES = WorldMemory.of(new HashMap<>());
 
     private BlackLeg() {
     }

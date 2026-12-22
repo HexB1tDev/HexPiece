@@ -79,11 +79,11 @@ public final class AlloServer {
         double share = -1.0;
     }
 
-    private static final Map<UUID, State> FORMS = new HashMap<>();
-    private static final Map<UUID, Long> RESTING = new HashMap<>();
+    private static final Map<UUID, State> FORMS = WorldMemory.of(new HashMap<>());
+    private static final Map<UUID, Long> RESTING = WorldMemory.of(new HashMap<>());
     /** Z down: when it went down, and whether its hold has been acted on (1). */
-    private static final Map<UUID, long[]> Z_DOWN = new HashMap<>();
-    private static final Map<UUID, Fury> FURY = new HashMap<>();
+    private static final Map<UUID, long[]> Z_DOWN = WorldMemory.of(new HashMap<>());
+    private static final Map<UUID, Fury> FURY = WorldMemory.of(new HashMap<>());
 
     private AlloServer() {
     }

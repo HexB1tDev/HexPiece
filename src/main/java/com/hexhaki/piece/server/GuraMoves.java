@@ -154,8 +154,8 @@ public final class GuraMoves {
         long ultSince = -1;
     }
 
-    private static final Map<UUID, State> STATES = new HashMap<>();
-    private static final List<UoMoves.Live> LIVE = new ArrayList<>();
+    private static final Map<UUID, State> STATES = WorldMemory.of(new HashMap<>());
+    private static final List<UoMoves.Live> LIVE = WorldMemory.of(new ArrayList<>());
     private static int seeds;
     private static int frames = (1 << 30) + (1 << 28);
 
@@ -199,7 +199,7 @@ public final class GuraMoves {
      * tsunami's two waves are one sound); every move plays one sound where it struck several at once.
      */
     static final int SOUND_GAP = 12;
-    private static final java.util.Map<String, Long> HEARD = new java.util.HashMap<>();
+    private static final java.util.Map<String, Long> HEARD = WorldMemory.of(new java.util.HashMap<>());
 
     static void sound(ServerPlayer player, Vec3 at, String name, float volume, float pitch) {
         SoundEvent event = com.hexhaki.piece.PieceSounds.event(name);

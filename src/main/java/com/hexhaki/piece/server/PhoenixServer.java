@@ -66,13 +66,13 @@ public final class PhoenixServer {
         float oldSpeed = 0.05F;
     }
 
-    private static final Map<UUID, State> FORMS = new HashMap<>();
-    private static final Map<UUID, Long> RESTING = new HashMap<>();
-    private static final Map<UUID, Long> SOFT = new HashMap<>();
+    private static final Map<UUID, State> FORMS = WorldMemory.of(new HashMap<>());
+    private static final Map<UUID, Long> RESTING = WorldMemory.of(new HashMap<>());
+    private static final Map<UUID, Long> SOFT = WorldMemory.of(new HashMap<>());
     /** When Z went down (its hold timed here: a tap acts as it is let go, a hold acts once it is long enough); [1] 1 once it acted. */
-    private static final Map<UUID, long[]> Z_DOWN = new HashMap<>();
+    private static final Map<UUID, long[]> Z_DOWN = WorldMemory.of(new HashMap<>());
     /** The regeneration: {last wound (tick), 1 once healed since}. */
-    private static final Map<UUID, long[]> WOUNDS = new HashMap<>();
+    private static final Map<UUID, long[]> WOUNDS = WorldMemory.of(new HashMap<>());
 
     private PhoenixServer() {
     }

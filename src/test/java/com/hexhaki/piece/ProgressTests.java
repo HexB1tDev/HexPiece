@@ -265,10 +265,17 @@ public final class ProgressTests {
             "its subtitle");
         Check.that(read(src + "server/PieceCommands.java").contains("Commands.m_82127_(\"level\").requires(OPERATOR)"), "/hp level for operators");
         String commands = read(src + "server/PieceCommands.java");
-        Check.that(commands.contains("stats.then(Commands.m_82127_(\"all\").then(Commands.m_82129_(\"value\", IntegerArgumentType.integer(0, 5000))")
+        Check.that(commands.contains("stats.then(Commands.m_82127_(\"all\").then(anyone(Commands.m_82129_(\"value\", IntegerArgumentType.integer(0, 5000))")
             && commands.contains("stats(context, null, IntegerArgumentType.getInteger(context, \"value\"))))"),
             "/hp stats all <n>: every attribute at once");
         Check.that(commands.contains("/hp stats all <0-5000>"), "/hp stats all in the operator's help");
+        // every command that sets something of a player's takes a player's name at its end (the server's console has no player of its own)
+        for (String own : new String[] {"static int stats(", "static int statsSay(", "static int hakiUnlock(", "static int fruitGive(",
+            "static int willSet(", "static int willReset(", "static int max(", "static int renown(", "static int wanted(", "static int reset("}) {
+            int at = commands.indexOf(own);
+            String body = commands.substring(at, commands.indexOf("\n    }\n", at));
+            Check.that(at > 0 && body.contains("who(context)") && !body.contains("getSource().m_81375_()"), own + "...) runs for the player named");
+        }
         for (Attribute a : Attribute.values()) {
             Check.that(!a.name().equalsIgnoreCase("all"), "no attribute is named like the all of /hp stats all");
         }

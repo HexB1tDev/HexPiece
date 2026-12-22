@@ -64,7 +64,7 @@ public class BoardingHook extends Entity {
     static final DeckSolver SOLVER = new DeckSolver();
 
     /** The server: each thrower's hook out (one at a time). */
-    static final Map<UUID, BoardingHook> OUT = new HashMap<>();
+    static final Map<UUID, BoardingHook> OUT = com.hexhaki.piece.server.WorldMemory.of(new HashMap<>());
 
     private int age;
     private int hookedAt = -1;

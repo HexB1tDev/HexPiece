@@ -115,6 +115,8 @@ shopping list to your screen while you gather.
 
 There is **one of each Devil Fruit per world**. When nobody owns a fruit, a treasure map can lead to it. Eating one gives you its
 powers, but the sea becomes your enemy: fully under water, your fruit and your movement fail you.
+A rare **Magical Root**, found in the chests of sunk ships, buried treasure and legendary beasts, tears a fruit out of its eater and
+gives it back to the world.
 
 | Rank | Fruits |
 | --- | --- |

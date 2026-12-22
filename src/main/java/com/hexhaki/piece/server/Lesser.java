@@ -123,7 +123,7 @@ public final class Lesser {
         }
     }
 
-    private static final Map<UUID, State> STATES = new HashMap<>();
+    private static final Map<UUID, State> STATES = WorldMemory.of(new HashMap<>());
 
     private Lesser() {
     }

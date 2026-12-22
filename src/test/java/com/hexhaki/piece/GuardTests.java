@@ -1,0 +1,136 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece;
+
+import com.hexhaki.piece.server.GuardedCommand;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.net.URI;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Stream;
+
+/**
+ * A failure inside the mod never reaches the game: every guarded handler of the built classes is really called with nothing to work on
+ * (the worst it can be given) and none may throw; a command that never ends or cannot be linked is reported and ends; what nothing can go
+ * on from is still thrown on.
+ */
+public final class GuardTests {
+    private static final List<String> REPORTS = new ArrayList<>();
+
+    public static void main(String[] args) throws Exception {
+        Guard.report = (text, failure) -> REPORTS.add(text + " " + failure);
+        reports();
+        handlers();
+        commands();
+        Check.done("GuardTests");
+    }
+
+    static void reports() {
+        Check.that(Guard.reported(1) && !Guard.reported(2) && !Guard.reported(1199) && Guard.reported(1200), "a place failing every tick is"
+            + " written once a minute");
+        for (int i = 0; i < 1200; i++) {
+            Guard.failed(new IllegalStateException("again"), "a tick");
+        }
+        Check.that(REPORTS.size() == 2 && REPORTS.get(0).contains("a tick") && REPORTS.get(0).contains("again"), "the place and the cause"
+            + " are in the report: " + REPORTS);
+        Check.that(!Guard.fatal(new StackOverflowError()) && !Guard.fatal(new NoClassDefFoundError()) && Guard.fatal(new OutOfMemoryError()),
+            "a call without end and a missing class are left undone; out of memory is not hidden");
+        boolean thrown = false;
+        try {
+            Guard.failed(new OutOfMemoryError("test"), "memory");
+        } catch (OutOfMemoryError e) {
+            thrown = true;
+        }
+        Check.that(thrown, "out of memory is thrown on");
+        REPORTS.clear();
+    }
+
+    /** Every {@code name$body} the build made has its handler called with nulls. */
+    static void handlers() throws Exception {
+        int called = 0;
+        int unstarted = 0;
+        for (String root : List.of("com/hexhaki/piece/Guard.class", "com/hexhaki/fruit/FruitServer.class")) {
+            for (String name : classes(root)) {
+                Class<?> type;
+                try {
+                    type = Class.forName(name, false, GuardTests.class.getClassLoader());
+                    for (Method body : type.getDeclaredMethods()) {
+                        if (!body.getName().endsWith("$body") || !Modifier.isStatic(body.getModifiers())) {
+                            continue;
+                        }
+                        Method handler = type.getDeclaredMethod(body.getName().substring(0, body.getName().length() - 5), body.getParameterTypes());
+                        handler.setAccessible(true);
+                        try {
+                            handler.invoke(null, new Object[handler.getParameterCount()]);
+                            called++;
+                        } catch (InvocationTargetException e) {
+                            throw new AssertionError(name + "." + handler.getName() + " lets a failure out", e.getCause());
+                        } catch (ExceptionInInitializerError | NoClassDefFoundError e) {
+                            unstarted++; // its class starts only inside the game
+                        }
+                    }
+                } catch (NoClassDefFoundError e) {
+                    unstarted++; // built on a class the tests do not have
+                }
+            }
+        }
+        System.out.println("  " + called + " handlers called with nothing, " + REPORTS.size() + " reported, " + unstarted + " start only in the game");
+        Check.that(called > 250, "the build's handlers are guarded and were called: " + called);
+        Check.that(REPORTS.size() > 150, "those that had to fail did, and said so: " + REPORTS.size());
+        Check.that(REPORTS.stream().anyMatch(r -> r.contains("UoMoves.uoTick")), "each report names its place");
+        REPORTS.clear();
+    }
+
+    /** The names of the classes beside {@code known}, in its directory or jar, under com/hexhaki and outside the client's packages. */
+    static List<String> classes(String known) throws Exception {
+        URI uri = GuardTests.class.getClassLoader().getResource(known).toURI();
+        if (uri.getScheme().equals("jar")) {
+            try (FileSystem jar = FileSystems.newFileSystem(uri, java.util.Map.of())) {
+                return names(jar.getPath("/com/hexhaki"), jar.getPath("/"));
+            }
+        }
+        Path root = Path.of(uri);
+        for (int i = 0; i < known.split("/").length; i++) {
+            root = root.getParent();
+        }
+        return names(root.resolve("com/hexhaki"), root);
+    }
+
+    static List<String> names(Path under, Path root) throws Exception {
+        try (Stream<Path> walk = Files.walk(under)) {
+            return walk.map(p -> root.relativize(p).toString().replace('\\', '/')).filter(n -> n.endsWith(".class") && !n.contains("/client/"))
+                .map(n -> n.substring(0, n.length() - 6).replace('/', '.')).sorted().toList();
+        }
+    }
+
+    static void commands() throws Exception {
+        Check.that(GuardedCommand.run(context -> 7) == 7, "a command that works answers as it did");
+        Check.that(GuardedCommand.run(context -> endless(1)) == 0, "a command that calls itself without end ends");
+        Check.that(GuardedCommand.run(context -> {
+            throw new NoSuchMethodError("test");
+        }) == 0, "a command that cannot be linked ends");
+        Check.that(GuardedCommand.run(context -> {
+            throw new IllegalStateException("test");
+        }) == 0, "a command that fails ends");
+        Check.that(REPORTS.size() == 1 && REPORTS.get(0).contains("/hp test") && REPORTS.get(0).contains("StackOverflowError"), "the log names"
+            + " the command and the cause: " + REPORTS);
+    }
+
+    static int endless(int n) {
+        return endless(n + 1) + 1;
+    }
+}

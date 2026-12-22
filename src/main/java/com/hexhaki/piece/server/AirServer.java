@@ -72,7 +72,7 @@ public final class AirServer {
         }
     }
 
-    private static final List<Bullet> FLYING = new ArrayList<>();
+    private static final List<Bullet> FLYING = WorldMemory.of(new ArrayList<>());
     private static int next;
 
     private AirServer() {

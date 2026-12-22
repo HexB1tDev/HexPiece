@@ -92,6 +92,9 @@ public final class PieceItems {
                 () -> new com.hexhaki.piece.treasure.TreasureMapItem(r)));
         }
     }
+    /** 6.9.0: the Magical Root (treasure/MagicalRootItem): eaten, it tears the Devil Fruit out of its eater. */
+    public static final RegistryObject<Item> MAGICAL_ROOT = ITEMS.register(com.hexhaki.piece.treasure.MagicalRootItem.ID,
+        com.hexhaki.piece.treasure.MagicalRootItem::new);
     /** 5.1.1: the fittings as kits one carries aboard and fits (fleet/FittingKitItem; hexhaki:&lt;kind&gt;). */
     public static final Map<String, RegistryObject<Item>> KIT_ITEMS = new java.util.LinkedHashMap<>();
 
@@ -254,6 +257,7 @@ public final class PieceItems {
         .m_257737_(() -> new ItemStack(COOKBOOK.get(), 1))
         .m_257501_((parameters, output) -> {
             output.m_246342_(new ItemStack(COOKBOOK.get(), 1));
+            output.m_246342_(new ItemStack(MAGICAL_ROOT.get(), 1));
             for (RegistryObject<Item> food : SEAFOOD.values()) {
                 output.m_246342_(new ItemStack(food.get(), 1));
             }

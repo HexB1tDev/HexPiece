@@ -79,7 +79,7 @@ public final class WillGates {
         static final Gate EMPTY = new Gate(false, "", 0, 0, 0, "");
     }
 
-    private static final Map<UUID, Ritual> RITUALS = new HashMap<>();
+    private static final Map<UUID, Ritual> RITUALS = WorldMemory.of(new HashMap<>());
 
     private WillGates() {
     }

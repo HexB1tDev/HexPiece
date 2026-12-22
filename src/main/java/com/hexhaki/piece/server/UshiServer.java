@@ -54,8 +54,8 @@ public final class UshiServer {
         long since;
     }
 
-    private static final Map<UUID, State> HYBRID = new HashMap<>();
-    private static final Map<UUID, Long> RESTING = new HashMap<>();
+    private static final Map<UUID, State> HYBRID = WorldMemory.of(new HashMap<>());
+    private static final Map<UUID, Long> RESTING = WorldMemory.of(new HashMap<>());
 
     private UshiServer() {
     }

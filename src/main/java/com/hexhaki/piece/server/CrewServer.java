@@ -58,7 +58,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class CrewServer {
     /** The fewest ticks between two refreshes a player asks for. */
     static final int REFRESH_GAP = 10;
-    private static final Map<UUID, Long> ASKED = new HashMap<>();
+    private static final Map<UUID, Long> ASKED = WorldMemory.of(new HashMap<>());
 
     private CrewServer() {
     }

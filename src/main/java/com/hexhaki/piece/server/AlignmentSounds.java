@@ -44,7 +44,7 @@ public final class AlignmentSounds {
     /** Heard this far: the sounds' own reach (48 blocks in sounds.json) times this. */
     static final float VOLUME = 1.6F;
     /** The players whose voice line has played in the charge they are holding. */
-    private static final Set<UUID> VOICED = new HashSet<>();
+    private static final Set<UUID> VOICED = WorldMemory.of(new HashSet<>());
 
     private AlignmentSounds() {
     }

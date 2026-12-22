@@ -50,7 +50,7 @@ public final class SeaBeastServer {
     static final double FAR = 160.0;
     /** No other beast within this far of the player: one at a time about each player. */
     static final double APART = 220.0;
-    private static final List<SeaBeast> ABOUT = new ArrayList<>();
+    private static final List<SeaBeast> ABOUT = WorldMemory.of(new ArrayList<>());
 
     private SeaBeastServer() {
     }

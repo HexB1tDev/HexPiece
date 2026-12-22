@@ -51,7 +51,7 @@ public final class Activity {
         long active;
     }
 
-    private static final Map<UUID, Seen> SEEN = new HashMap<>();
+    private static final Map<UUID, Seen> SEEN = WorldMemory.of(new HashMap<>());
 
     private Activity() {
     }

@@ -538,6 +538,7 @@ m_284242_ (Lcls;Lgu;)Ldxi;
 m_284548_ ()Laif;
 m_286007_ (Ljava/lang/Runnable;)V
 m_287172_ ()Lben;
+m_288197_ (Ljava/util/function/Supplier;Z)V
 m_32010_ (I)V
 m_32055_ ()Lcfz;
 m_35942_ ()F
@@ -552,6 +553,7 @@ m_38707_ (IF)V
 m_38758_ (F)Lcbc$a;
 m_38760_ (I)Lcbc$a;
 m_38762_ (Lbfa;F)Lcbc$a;
+m_38765_ ()Lcbc$a;
 m_38766_ ()Lcbc$a;
 m_38767_ ()Lcbc;
 m_38946_ ()V
@@ -1025,6 +1027,7 @@ m_8097_ ()V
 m_8099_ ()V
 m_8119_ ()V
 m_8127_ ()V
+m_81352_ (Lsw;)V
 m_81375_ ()Laig;
 m_82127_ (Ljava/lang/String;)Lcom/mojang/brigadier/builder/LiteralArgumentBuilder;
 m_82129_ (Ljava/lang/String;Lcom/mojang/brigadier/arguments/ArgumentType;)Lcom/mojang/brigadier/builder/RequiredArgumentBuilder;

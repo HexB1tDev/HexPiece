@@ -87,7 +87,7 @@ public final class AwakenedMoves {
         float yaw;
     }
 
-    private static final Map<UUID, State> STATES = new HashMap<>();
+    private static final Map<UUID, State> STATES = WorldMemory.of(new HashMap<>());
     private static int seeds;
 
     private AwakenedMoves() {
@@ -282,7 +282,11 @@ public final class AwakenedMoves {
             k++;
         }
         if ((t - AwakenedRules.PISTOL_OPEN) % AwakenedRules.PISTOL_EVERY == 0) {
-            for (LivingEntity body : s.caught) {
+            // over a copy: a blow answered (thorns, a counter) can kill the striker, whose fruit then lets go of everyone caught
+            for (LivingEntity body : List.copyOf(s.caught)) {
+                if (s.pistolFrom < 0) {
+                    return;
+                }
                 Vec3 at = StyleCombat.middle(body).m_82549_(f.m_82490_(-body.m_20205_() * 0.5));
                 if (LucciMoves.hit(player, body, LucciMoves.haki(player, AwakenedRules.PISTOL_JAB), Vec3.f_82478_, null)) {
                     fx(player, JAB, at, f, 0, 0);

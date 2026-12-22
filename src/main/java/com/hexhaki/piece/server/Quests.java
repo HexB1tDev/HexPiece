@@ -167,18 +167,20 @@ public final class Quests {
             return;
         }
         WorldEvents.deed(player, deed, detail, count); // phase 6: what the deed is worth to the event on now
+        List<QuestDef> counting = QuestBook.counting(deed);
+        if (counting.isEmpty()) {
+            return;
+        }
         CompoundTag t = tag(player);
-        Set<String> done = list(t, "Done");
+        dailies(player, t); // a new rotation begins before anything is counted
         boolean changed = false;
-        for (QuestDef q : QuestBook.all()) {
-            if (done.contains(q.id()) || !open(player, q)) {
-                continue;
-            }
+        for (QuestDef q : counting) {
             boolean counts = false;
             for (QuestDef.Objective o : q.objectives()) {
                 counts |= o.counts(deed, detail);
             }
-            if (!counts) {
+            // what is done is read again for each: a reward's own deeds (a level gained) can finish a quest meanwhile
+            if (!counts || list(t, "Done").contains(q.id()) || !open(player, q)) {
                 continue;
             }
             int[] c = Arrays.copyOf(t.m_128465_("P_" + q.id()), q.objectives().size());
@@ -197,7 +199,7 @@ public final class Quests {
                 }
             }
             if (com.hexhaki.piece.quest.QuestProgress.complete(q, c)) {
-                complete(player, t, q, done);
+                complete(player, t, q);
             }
         }
         if (changed) {
@@ -236,7 +238,8 @@ public final class Quests {
     }
 
     /** {@code q} done: paid once, kept done for good, its progress and memory cleared, untracked. */
-    static void complete(ServerPlayer player, CompoundTag t, QuestDef q, Set<String> done) {
+    static void complete(ServerPlayer player, CompoundTag t, QuestDef q) {
+        Set<String> done = list(t, "Done");
         done.add(q.id());
         list(t, "Done", done);
         t.m_128473_("P_" + q.id());
@@ -368,7 +371,7 @@ public final class Quests {
     }
 
     /** Each player's ship and where she was at their last look (phase 5: blocks sailed). */
-    private static final java.util.Map<java.util.UUID, double[]> SAILING = new java.util.HashMap<>();
+    private static final java.util.Map<java.util.UUID, double[]> SAILING = WorldMemory.of(new java.util.HashMap<>());
 
     /**
      * Phase 5, every five seconds: an island stood on (on its land, out of the water: ISLAND, its number), the emeralds carried

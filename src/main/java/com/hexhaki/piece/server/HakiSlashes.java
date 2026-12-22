@@ -74,7 +74,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class HakiSlashes {
     /** Ticks a slash may keep cutting after its flight (2.2.4: the wave's wider trench takes longer within the same budgets). */
     static final int LINGER = 120;
-    private static final List<Slash> ACTIVE = new ArrayList<>();
+    private static final List<Slash> ACTIVE = WorldMemory.of(new ArrayList<>());
     private static int nextId = 1;
 
     static final class Slash {

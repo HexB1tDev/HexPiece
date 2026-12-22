@@ -59,7 +59,7 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class SeaShipsServer {
-    private static final Map<UUID, Long> NEXT = new HashMap<>();
+    private static final Map<UUID, Long> NEXT = WorldMemory.of(new HashMap<>());
 
     private SeaShipsServer() {
     }

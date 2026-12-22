@@ -90,9 +90,9 @@ public final class NapoleonServer {
         }
     }
 
-    private static final Map<UUID, Turn> TURNS = new HashMap<>();
+    private static final Map<UUID, Turn> TURNS = WorldMemory.of(new HashMap<>());
     /** 5.3.3: an X just ended in the blade: when its clip is let go (the Kanabo's stance already under it, NapoleonRules.HANDOVER). */
-    private static final Map<UUID, Long> HANDOVERS = new HashMap<>();
+    private static final Map<UUID, Long> HANDOVERS = WorldMemory.of(new HashMap<>());
 
     private NapoleonServer() {
     }
@@ -411,8 +411,9 @@ public final class NapoleonServer {
      * stand or an allay, never left on the ground at death (taken off the body before anything drops, given back at the respawn).
      */
 
-    /** Napoleons kept through a death until the respawn, by player. */
-    private static final Map<UUID, ItemStack> KEPT = new HashMap<>();
+    /** The Napoleon kept through a death until the respawn, in the player's own data: saved with them, so leaving the game at the death
+     *  screen loses nothing. */
+    static final String KEPT = "HexPieceNapoleonKept";
 
     /** Every Napoleon in {@code menu}'s own slots (not the player's inventory, not a result slot: those are only what a recipe would
      *  make; not a crafting table's grid, where he is dyed) given back to {@code player}. */
@@ -515,7 +516,7 @@ public final class NapoleonServer {
         if (slot >= 0) {
             ItemStack napoleon = inventory.m_8020_(slot);
             NapoleonItem.form(napoleon, NapoleonRules.HAT, 0L);
-            KEPT.put(player.m_20148_(), napoleon.m_41777_());
+            ProfileServer.root(player).m_128365_(KEPT, napoleon.m_41739_(new CompoundTag()));
         }
         for (int i = 0; i < inventory.m_6643_(); i++) {
             if (NapoleonItem.is(inventory.m_8020_(i))) {
@@ -527,9 +528,10 @@ public final class NapoleonServer {
     /** The respawn: the Napoleon kept through the death back on the head (or in the pack). */
     @SubscribeEvent
     public static void respawned(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            ItemStack napoleon = KEPT.remove(player.m_20148_());
-            if (napoleon != null && find(player) < 0) {
+        if (event.getEntity() instanceof ServerPlayer player && ProfileServer.root(player).m_128441_(KEPT)) {
+            ItemStack napoleon = ItemStack.m_41712_(ProfileServer.root(player).m_128469_(KEPT));
+            ProfileServer.root(player).m_128473_(KEPT);
+            if (NapoleonItem.is(napoleon) && find(player) < 0) {
                 giveBack(player, napoleon);
             }
         }
@@ -570,6 +572,5 @@ public final class NapoleonServer {
     static void clear() {
         TURNS.clear();
         HANDOVERS.clear();
-        KEPT.clear();
     }
 }

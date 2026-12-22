@@ -188,7 +188,7 @@ public final class SwordServer {
         long clashStart = -1;
     }
 
-    private static final Map<UUID, State> STATES = new HashMap<>();
+    private static final Map<UUID, State> STATES = WorldMemory.of(new HashMap<>());
 
     private SwordServer() {
     }
@@ -522,7 +522,7 @@ public final class SwordServer {
      * each one's grace ends, the server's clock).
      */
     static final int MACE_GRACE = 40;
-    static final Map<java.util.UUID, Long> GRACE = new java.util.HashMap<>();
+    static final Map<java.util.UUID, Long> GRACE = WorldMemory.of(new java.util.HashMap<>());
     /** After 4.8.2: with Armament Haki a mace's blow throws this many times as far as a blade's, flat along the swing, no stun. */
     static final double MACE_HAKI_THROW = 4.0;
 

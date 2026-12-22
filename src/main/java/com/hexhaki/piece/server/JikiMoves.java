@@ -39,8 +39,8 @@ import static com.hexhaki.piece.jiki.ForgeClock.*;
 @Mod.EventBusSubscriber(modid="hexhaki")
 public final class JikiMoves {
     static final Vec3 NONE=new Vec3(0,0,0), UP=new Vec3(0,1,0);
-    static final Map<UUID,State> all=new HashMap<>();
-    static final Map<Projectile,Boolean> bounced=new WeakHashMap<>();
+    static final Map<UUID,State> all=WorldMemory.of(new HashMap<>());
+    static final Map<Projectile,Boolean> bounced=WorldMemory.of(new WeakHashMap<>());
     static final class State {
         final ServerLevel level;
         int mode,hit,step;

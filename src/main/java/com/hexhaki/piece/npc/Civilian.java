@@ -43,6 +43,8 @@ public class Civilian extends PathfinderMob {
     static final EntityDataAccessor<Integer> GESTURE_START = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
     static final String SAVED = "HexPieceCivilian";
 
+    /** When it looks for its way again. */
+    private final PathPace pace = new PathPace();
     private boolean ready;
     private long nextWander;
     private long runUntil = -1;
@@ -179,9 +181,7 @@ public class Civilian extends PathfinderMob {
                 return false;
             }
             this.m_21563_().m_24960_(foe, 30.0F, 30.0F);
-            if (now % 10 == 0) {
-                this.m_21573_().m_5624_(foe, CivilianRules.RUN_SPEED * 0.85);
-            }
+            this.pace.chase(this, foe, CivilianRules.RUN_SPEED * 0.85, now, 10);
             if (now >= this.nextPunch && this.m_20280_(foe) <= CivilianRules.PUNCH_REACH * CivilianRules.PUNCH_REACH) {
                 this.nextPunch = now + CivilianRules.PUNCH_EVERY;
                 this.m_6674_(net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -209,9 +209,7 @@ public class Civilian extends PathfinderMob {
                 this.run(robber, now);
                 return false;
             }
-            if (now % 10 == 0) {
-                this.m_21573_().m_5624_(marine, CivilianRules.RUN_SPEED);
-            }
+            this.pace.chase(this, marine, CivilianRules.RUN_SPEED, now, 10);
             return true;
         }
         return false;
@@ -233,13 +231,13 @@ public class Civilian extends PathfinderMob {
             this.restore();
         }
         long now = level.m_46467_();
-        if (now % 20 == 0) {
+        if (PathPace.beat(now, this, 20)) {
             com.hexhaki.piece.server.FamilyServer.npcTick(this, level, now); // 4.2.0: carrying, at her time, she gives birth
         }
         if (this.busy(level, now)) {
             return; // 5.4.9: its fists up to a robber, or running for a Marine
         }
-        if (now % 20 == 0 && now >= this.runUntil) {
+        if (PathPace.beat(now, this, 20) && now >= this.runUntil) {
             // a fight near it: it runs from the one fighting
             AABB around = this.m_20191_().m_82400_(CivilianRules.FIGHT_NEAR);
             for (SeaFighter fighter : level.m_6443_(SeaFighter.class, around, SeaFighter::fighting)) {
@@ -251,7 +249,7 @@ public class Civilian extends PathfinderMob {
             }
         }
         if (this.runFrom != null && now < this.runUntil && this.runFrom.m_6084_()) {
-            if (now % 10 == 0) {
+            if (PathPace.beat(now, this, 10)) {
                 double dx = this.m_20185_() - this.runFrom.m_20185_();
                 double dz = this.m_20189_() - this.runFrom.m_20189_();
                 double l = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));

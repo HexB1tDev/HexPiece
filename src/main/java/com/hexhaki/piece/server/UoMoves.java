@@ -22,7 +22,6 @@ import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -87,7 +86,7 @@ public final class UoMoves {
         ServerLevel level();
     }
 
-    private static final List<Live> LIVE = new ArrayList<>();
+    private static final List<Live> LIVE = WorldMemory.of(new ArrayList<>());
 
     /** Another power's lasting work run with these (server/WillGates' gates). */
     static void live(Live live) {
@@ -97,8 +96,8 @@ public final class UoMoves {
     record Flame(ServerPlayer player, long start) {
     }
 
-    private static final Map<UUID, Flame> FLAMING = new HashMap<>();
-    private static final Map<UUID, Long> CHARGING = new HashMap<>();
+    private static final Map<UUID, Flame> FLAMING = WorldMemory.of(new HashMap<>());
+    private static final Map<UUID, Long> CHARGING = WorldMemory.of(new HashMap<>());
     private static int next;
 
     private UoMoves() {
@@ -1002,15 +1001,19 @@ public final class UoMoves {
             }
         }
         if (!FLAMING.isEmpty()) {
-            for (Iterator<Map.Entry<UUID, Flame>> it = FLAMING.entrySet().iterator(); it.hasNext(); ) {
-                Flame flame = it.next().getValue();
+            // over a copy: a blow answered (thorns, a counter) can kill the dragon, whose flame then ends
+            for (Map.Entry<UUID, Flame> burning : List.copyOf(FLAMING.entrySet())) {
+                if (!FLAMING.containsKey(burning.getKey())) {
+                    continue;
+                }
+                Flame flame = burning.getValue();
                 ServerPlayer player = flame.player();
                 if (player.m_9236_() != level) {
                     continue;
                 }
                 long held = now - flame.start();
                 if (DragonServer.phase(player) != DragonForm.DRAGON || held > FLAME_MAX || !player.m_6084_()) {
-                    it.remove();
+                    FLAMING.remove(burning.getKey());
                     stopFlame(player);
                     continue;
                 }

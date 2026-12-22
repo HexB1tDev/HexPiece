@@ -58,10 +58,10 @@ public final class LucciServer {
         boolean awakenNext;
     }
 
-    private static final Map<UUID, State> FORMS = new HashMap<>();
-    private static final Map<UUID, Long> RESTING = new HashMap<>();
+    private static final Map<UUID, State> FORMS = WorldMemory.of(new HashMap<>());
+    private static final Map<UUID, Long> RESTING = WorldMemory.of(new HashMap<>());
     /** When Z went down (its hold timed here: a tap acts as it is let go, a hold of AWAKEN_HOLD awakens); fired once it has acted. */
-    private static final Map<UUID, long[]> Z_DOWN = new HashMap<>();
+    private static final Map<UUID, long[]> Z_DOWN = WorldMemory.of(new HashMap<>());
 
     private LucciServer() {
     }

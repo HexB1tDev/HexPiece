@@ -49,11 +49,11 @@ public final class SunaMoves {
     }
     record Dry(int stacks,long until){}
     record Field(ServerLevel level,Vec3 at,long expires){}
-    static final Map<UUID,State> states=new HashMap<>();
-    static final Map<LivingEntity,Dry> dry=new WeakHashMap<>();
-    static final Map<LivingEntity,Double> sinking=new WeakHashMap<>();
-    static final List<Cast> active=new ArrayList<>();
-    static final List<Field> fields=new ArrayList<>();
+    static final Map<UUID,State> states=WorldMemory.of(new HashMap<>());
+    static final Map<LivingEntity,Dry> dry=WorldMemory.of(new WeakHashMap<>());
+    static final Map<LivingEntity,Double> sinking=WorldMemory.of(new WeakHashMap<>());
+    static final List<Cast> active=WorldMemory.of(new ArrayList<>());
+    static final List<Field> fields=WorldMemory.of(new ArrayList<>());
     static int sequence;
     static State state(ServerPlayer p){return states.computeIfAbsent(p.m_20148_(),k->new State());}
     static long now(LivingEntity p){return p.m_9236_().m_46467_();}

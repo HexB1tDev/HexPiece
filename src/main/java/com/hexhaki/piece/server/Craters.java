@@ -60,7 +60,7 @@ public final class Craters {
         }
     }
 
-    private static final List<Crater> OPENING = new ArrayList<>();
+    private static final List<Crater> OPENING = WorldMemory.of(new ArrayList<>());
 
     private Craters() {
     }
