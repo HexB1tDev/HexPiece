@@ -1,0 +1,104 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece;
+
+import com.hexhaki.piece.npc.Gesture;
+import com.hexhaki.piece.npc.PowerLines;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * A player's family (server/Kin): out of the reach of everything that player does; and what people make of a Devil Fruit's power
+ * (npc/PowerLines, server/PowerTalk): everybody has something to say of every power, in their own voice, and answers with their body.
+ */
+public final class KinTests {
+    private static final Path SRC = Path.of("src/main/java/com/hexhaki/piece");
+    static final String[][] TEMPERS = {{"civilian", "kind", "timid", "gruff", "chatty", "shrewd"}, {"pirate", "rowdy", "cunning", "loyal"},
+        {"marine", "dutiful", "stern", "easy"}, {"kid", "cheerful", "shy", "cheeky"}, {"child", "cheerful", "shy", "cheeky"}, {"grown", "cheerful", "shy", "cheeky"},
+        {"partner", "kind", "timid", "gruff", "chatty", "shrewd", "rowdy", "cunning", "loyal", "dutiful", "stern", "easy"},
+        {"friend", "kind", "timid", "gruff", "chatty", "shrewd", "rowdy", "cunning", "loyal", "dutiful", "stern", "easy"}};
+
+    public static void main(String[] args) throws Exception {
+        lines();
+        bodies();
+        shield();
+        Check.done("KinTests");
+    }
+
+    static String source(String name) throws Exception {
+        return Files.readString(SRC.resolve(name));
+    }
+
+    static void lines() throws Exception {
+        PowerLines all = PowerLines.get();
+        Set<String> who = new HashSet<>(Arrays.asList(PowerLines.WHO));
+        Set<String> powers = new HashSet<>(Arrays.asList(PowerLines.POWERS));
+        Set<String> heard = new HashSet<>();
+        Check.that(all.lines().size() >= 340, "the lines are there: " + all.lines().size());
+        for (PowerLines.Line line : all.lines()) {
+            Check.that(who.contains(line.who()) && powers.contains(line.power()), "known: " + line);
+            Check.that(!line.text().isEmpty() && line.text().length() <= 130, "fits a bubble: " + line.text());
+            Check.that(heard.add(line.who() + line.power() + line.text()), "said once: " + line.text());
+            Check.that(!line.text().replace("{player}", "").contains("{"), "nothing left to fill in: " + line.text());
+            for (String temper : line.tempers()) {
+                Check.that(Arrays.stream(TEMPERS).anyMatch(row -> row[0].equals(line.who()) && Arrays.asList(row).contains(temper)), "a temper of theirs: " + line);
+            }
+        }
+        for (String[] row : TEMPERS) {
+            for (String power : PowerLines.POWERS) {
+                for (int i = 1; i < row.length; i++) {
+                    List<String> found = all.find(row[0], power, row[i]);
+                    Check.that(found.size() >= 2, row[0] + " (" + row[i] + ") has something to say of " + power);
+                    Check.that(!all.pick(row[0], power, row[i], 12345 * i, "Dad").contains("{"), "the player is named");
+                }
+            }
+        }
+        // the Nika fruit's own words outnumber any other fruit's many times over
+        long nika = all.lines().stream().filter(l -> Set.of("nika", "awaken", "gear5", "giant", "stargun", "bolt", "bajrang").contains(l.power())).count();
+        Check.that(nika > 150, "above all the Nika fruit: " + nika);
+        Check.that(PowerLines.power("gura_kaishin").equals("gura") && PowerLines.power("bomu_kick").equals(PowerLines.ODD), "a move's fruit from its key");
+    }
+
+    static void bodies() {
+        for (String who : PowerLines.WHO) {
+            for (String power : PowerLines.POWERS) {
+                for (double roll = 0.0; roll < 1.0; roll += 0.1) {
+                    Gesture gesture = PowerLines.gesture(who, power, roll);
+                    Check.that(gesture != Gesture.NONE && !gesture.together(), who + " answers " + power);
+                    Check.that(gesture != Gesture.DANCE || power.equals("gear5") && !who.equals("marine"), "danced to Gear 5's drums alone, by no Marine");
+                }
+            }
+            Check.that(who.equals("marine") || PowerLines.gesture(who, "gear5", 0.3) == Gesture.DANCE, who + " dances to the drums");
+        }
+    }
+
+    static void shield() throws Exception {
+        String kin = source("server/Kin.java");
+        Check.that(kin.contains("child.parent()") && kin.contains("ShipFamily.homeOf(mob)") && kin.contains("FamilyServer.partnerOf(mob)"), "partner, children, those aboard");
+        Check.that(kin.contains("LivingAttackEvent event") && kin.contains("LivingTickEvent event") && kin.contains("MobEffectEvent.Applicable event"),
+            "no blow, no push, no effect");
+        Check.that(Files.readString(Path.of("patch/PiecePatch.java")).contains("PiecePatch::kin"), "the one rule of whom a move takes asks first");
+        for (String[] asks : new String[][] {{"server/ConquerorRelease.java", "!Kin.of(source, body)"}, {"server/HakiFalls.java", "Kin.of(by, body) || Kin.shielded(body)"},
+            {"server/HieFreeze.java", "Kin.of(owner, body)"}, {"server/ConquerorClash.java", "Kin.of(clash.a, e) || Kin.of(clash.b, e)"},
+            {"server/GunShots.java", "!Kin.of(ball.owner, e)"}, {"server/StormBolt.java", "Kin.of(player, body)"}, {"server/RubberChaos.java", "!Kin.of(f.user, e)"}}) {
+            Check.that(source(asks[0]).contains(asks[1]), asks[0] + " passes the family by");
+        }
+        for (String great : new String[] {"BajrangGun", "StormBolt", "StarGun", "NikaAwakening"}) {
+            Check.that(source("server/" + great + ".java").contains("PowerTalk.great(player, "), great + " is seen");
+        }
+        Check.that(source("server/FruitEnergy.java").contains("PowerTalk.used(player, ") && source("server/GomuMoves.java").contains("PowerTalk.used(player, \"nika\""),
+            "every fruit's moves are seen");
+    }
+}

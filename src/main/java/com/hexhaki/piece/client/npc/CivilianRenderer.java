@@ -47,7 +47,7 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
     }
 
     public CivilianRenderer(EntityRendererProvider.Context context) {
-        super(context, new Model(context.m_174023_(ModelLayers.f_171166_), true), 0.5F);
+        super(context, new GestureModel<>(context.m_174023_(ModelLayers.f_171166_), true), 0.5F);
         this.m_115326_(new Blink(this));
         this.m_115326_(new Bust(this));
     }
@@ -71,68 +71,16 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
      */
     void posed(Civilian civilian, float yaw, float partial, com.mojang.blaze3d.vertex.PoseStack pose,
                net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
-        com.hexhaki.piece.npc.Gesture gesture = civilian.gesture();
-        float age = gesture == com.hexhaki.piece.npc.Gesture.NONE ? -1.0F
-            : (float) ((civilian.m_9236_().m_46467_() - civilian.gestureStart()) & 0x3FFFFFFF) + partial;
-        if (age < 0.0F || age > gesture.ticks) {
-            Model.pose = null;
-            super.m_7392_(civilian, yaw, partial, pose, buffers, light);
-            return;
-        }
-        float[][] p = com.hexhaki.piece.npc.GesturePose.pose(gesture, age);
-        float[] body = p[0].clone();
-        for (int channel = 0; channel < StylePoser.WEIGHT; channel++) {
-            body[channel] *= p[0][StylePoser.WEIGHT];
-        }
-        float bodyYaw = civilian.f_20884_ + (civilian.f_20883_ - civilian.f_20884_) * partial;
+        GestureModel.pose = GestureModel.of(civilian, civilian.gesture(), civilian.gestureStart(), partial);
         pose.m_85836_();
-        pose.m_252781_(com.mojang.math.Axis.f_252436_.m_252977_(-bodyYaw));
-        pose.m_252880_(-body[0], body[1], -body[2]);
-        pose.m_252880_(0.0F, 0.7F, 0.0F);
-        pose.m_252781_(com.mojang.math.Axis.f_252403_.m_252977_(-body[5]));
-        pose.m_252781_(com.mojang.math.Axis.f_252436_.m_252977_(body[4]));
-        pose.m_252781_(com.mojang.math.Axis.f_252529_.m_252977_(-body[3] + body[6] * 0.5F));
-        pose.m_252880_(0.0F, -0.7F, 0.0F);
-        pose.m_252781_(com.mojang.math.Axis.f_252436_.m_252977_(bodyYaw));
-        Model.pose = p;
         try {
+            if (GestureModel.pose != null) {
+                GestureModel.turn(pose, GestureModel.pose, civilian, partial);
+            }
             super.m_7392_(civilian, yaw, partial, pose, buffers, light);
         } finally {
-            Model.pose = null;
+            GestureModel.pose = null;
             pose.m_85849_();
-        }
-    }
-
-    /** 4.7.3: the slim body, posed by its gesture as SeaFighterRenderer.Model poses a fighter's. */
-    static final class Model extends PlayerModel<Civilian> {
-        /** The pose of the townsperson drawn now (the render thread's alone), or null. */
-        static float[][] pose;
-
-        Model(net.minecraft.client.model.geom.ModelPart root, boolean slim) {
-            super(root, slim);
-        }
-
-        @Override
-        public void m_6973_(Civilian civilian, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-            super.m_6973_(civilian, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-            float[][] p = pose;
-            if (p == null) {
-                return;
-            }
-            float rad = (float) (Math.PI / 180.0);
-            float headWeight = p[1][StylePoser.WEIGHT];
-            this.f_102808_.f_104203_ += (p[1][3] * rad + headPitch * rad * 0.3F - this.f_102808_.f_104203_) * headWeight;
-            this.f_102808_.f_104204_ += (p[1][4] * rad + netHeadYaw * rad * 0.3F - this.f_102808_.f_104204_) * headWeight;
-            this.f_102808_.f_104205_ += (p[1][5] * rad - this.f_102808_.f_104205_) * headWeight;
-            SeaFighterRenderer.Model.apply(this.f_102811_, p[2], 0.45F);
-            SeaFighterRenderer.Model.apply(this.f_102812_, p[3], 0.45F);
-            SeaFighterRenderer.Model.apply(this.f_102813_, p[4], 0.45F);
-            SeaFighterRenderer.Model.apply(this.f_102814_, p[5], 0.45F);
-            this.f_102809_.m_104315_(this.f_102808_);
-            this.f_103375_.m_104315_(this.f_102811_);
-            this.f_103374_.m_104315_(this.f_102812_);
-            this.f_103377_.m_104315_(this.f_102813_);
-            this.f_103376_.m_104315_(this.f_102814_);
         }
     }
 

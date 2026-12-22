@@ -104,6 +104,11 @@ public final class NpcBarks {
         }
     }
 
+    /** {@code npc} has just spoken: nothing of its own to say for a while. */
+    static void quiet(LivingEntity npc) {
+        NEXT.put(npc.m_19879_(), npc.m_9236_().m_46467_() + GAP);
+    }
+
     /** "pirate", "marine", "civilian", or null (a child, anyone else). */
     static String speaker(LivingEntity npc) {
         if (npc instanceof SeaFighter fighter) {

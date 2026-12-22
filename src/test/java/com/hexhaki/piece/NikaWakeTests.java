@@ -27,6 +27,7 @@ public final class NikaWakeTests {
 
     public static void main(String[] args) throws Exception {
         beats();
+        rest();
         eyes();
         camera();
         rubber();
@@ -55,6 +56,19 @@ public final class NikaWakeTests {
             }
             Check.that(beaten, "every strand breaks out on a beat: " + at);
         }
+    }
+
+    /** Which deaths awaken the fruit: any out of Gear 5, once the five minutes after the last are over; the others end that rest. */
+    static void rest() throws Exception {
+        Check.that(NikaWake.REST == 5 * 60 * 20, "five minutes");
+        Check.that(NikaWake.wakes(false, 0, false), "asleep or rested: the death awakens it");
+        Check.that(!NikaWake.wakes(true, 0, false), "a death in Gear 5 is a death");
+        Check.that(!NikaWake.wakes(false, 1, false) && !NikaWake.wakes(false, NikaWake.REST, false), "a death during the rest is a death");
+        Check.that(!NikaWake.wakes(false, 0, true), "a death in the sea is a death");
+        String server = source("server/NikaAwakening.java");
+        Check.that(server.contains("priority = EventPriority.LOWEST)\n    public static void died(LivingDeathEvent event)"),
+            "the rest ends after Gear 5's own end has written its own");
+        Check.that(server.contains("+ NikaWake.REST);"), "five minutes from Gear 5's end");
     }
 
     /** Open as it dies, shut at the thump, two slow blinks each opening less, shut for good, then open on the view from outside. */
@@ -206,7 +220,7 @@ public final class NikaWakeTests {
             "EntityPlaceEvent", "BreakEvent", "RightClickBlock", "RightClickItem", "EntityInteract", "AttackEntityEvent", "ItemTossEvent"}) {
             Check.that(server.contains(guard + " event)"), "the body is held against " + guard);
         }
-        Check.that(server.contains("&& !drowned(player)) {") && server.contains("if (player.m_20069_()) {\n            return true;"),
+        Check.that(server.contains("fallen(player) || drowned(player))) {") && server.contains("if (player.m_20069_()) {\n            return true;"),
             "a death in water is a death, and the fruit sleeps on");
         String client = source("client/gear/NikaWakeFx.java");
         Check.that(client.contains("take(pack.f_35975_)") && client.contains("put(pack.f_35975_, bare.armour)"), "the armour is left out of the picture and put back");
@@ -218,10 +232,15 @@ public final class NikaWakeTests {
         Check.that(source("server/Powers.java").contains("NikaAwakening.quiet(player)"), "no power answers");
         Check.that(source("boss/BossGuard.java").contains("NikaAwakening.on(body)"), "no move takes hold of it");
         Check.that(source("server/RootServer.java").contains("NikaAwakening.sleep(player)"), "a fruit torn out sleeps again");
-        Check.that(source("network/PieceNetwork.java").contains("PROTOCOL = \"73\""), "an older client is told to update");
+        Check.that(source("network/PieceNetwork.java").contains("PROTOCOL = \"74\""), "an older client is told to update");
         String patch = Files.readString(Path.of("patch/PiecePatch.java"));
         Check.that(patch.contains("\"toggleGearFive\", \"(Lnet/minecraft/server/level/ServerPlayer;)V\"")
-            && source("server/NikaAwakening.java").contains("if (awake(player, GearAbility.GEAR_FIVE) && "), "Gear 5 asks whether the fruit is awake");
+            && source("server/NikaAwakening.java").contains("return action == GearAction.GEAR_FIVE_TOGGLE && !GearData.flag(player, \"gear5\") || "),
+            "no key brings Gear 5");
+        String keys = source("client/gear/NikaKeys.java");
+        Check.that(keys.indexOf("GEAR_FIVE_TOGGLE") > keys.indexOf("static void awake(Minecraft minecraft)")
+            && !source("client/AbilityHud.java").contains("\"Gear 5\", ") && source("client/LogbookData.java").contains("\"Gear 5\", \"On death\""),
+            "nor does any screen offer one");
         String mixins = Files.readString(Path.of("src/main/resources/hexpiece.mixins.json"));
         Check.that(mixins.contains("client.RubberBodyMixin"), "the body is drawn as rubber");
     }

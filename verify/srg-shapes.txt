@@ -371,6 +371,7 @@ m_19090_ (Ljava/lang/Object;)Lbdy;
 m_19092_ (Ljava/lang/Object;Z)Lbdy;
 m_19100_ (Ljava/lang/Object;)Lbdy;
 m_19385_ ()Ljava/lang/String;
+m_19483_ ()Lbez;
 m_19544_ ()Lbey;
 m_19557_ ()I
 m_19564_ ()I

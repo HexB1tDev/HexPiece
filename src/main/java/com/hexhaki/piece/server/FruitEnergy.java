@@ -147,6 +147,9 @@ public final class FruitEnergy {
 
     /** {@code move} began with a {@code cooldown}-tick cooldown: its energy is spent (a tap's share for a quick right-click). */
     public static void spend(ServerPlayer player, FruitMove move, int cooldown) {
+        if (move != null && move.cooldown() != null) {
+            PowerTalk.used(player, com.hexhaki.piece.npc.PowerLines.power(move.cooldown()), cost(move)); // whoever sees it has a word to say
+        }
         if (player.m_7500_() || player.m_5833_() || OpMode.on(player)) {
             return;
         }

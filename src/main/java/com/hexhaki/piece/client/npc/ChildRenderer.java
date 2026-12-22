@@ -46,7 +46,7 @@ public final class ChildRenderer extends HumanoidMobRenderer<Child, PlayerModel<
     }
 
     public ChildRenderer(EntityRendererProvider.Context context) {
-        super(context, new PlayerModel<>(context.m_174023_(ModelLayers.f_171162_), false), 0.3F);
+        super(context, new GestureModel<>(context.m_174023_(ModelLayers.f_171162_), false), 0.3F);
         this.m_115326_(new Blink(this));
     }
 
@@ -61,8 +61,16 @@ public final class ChildRenderer extends HumanoidMobRenderer<Child, PlayerModel<
         float size = ChildRules.size(child.days());
         pose.m_85836_();
         pose.m_85841_(size, size, size);
-        super.m_7392_(child, yaw, partial, pose, buffers, light);
-        pose.m_85849_();
+        GestureModel.pose = GestureModel.of(child, child.gesture(), child.gestureStart(), partial);
+        try {
+            if (GestureModel.pose != null) {
+                GestureModel.turn(pose, GestureModel.pose, child, partial); // what it makes of a power it sees (server/PowerTalk)
+            }
+            super.m_7392_(child, yaw, partial, pose, buffers, light);
+        } finally {
+            GestureModel.pose = null;
+            pose.m_85849_();
+        }
         Bubbles.draw(child, partial, pose, buffers, light); // 4.7.2: what it says out loud
     }
 

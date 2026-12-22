@@ -228,8 +228,7 @@ public final class AbilityHud {
             int move = (Integer) row[3];
             long wait = move < 0 ? 0L : com.hexhaki.piece.client.gomu.GomuFx.cooldown(move);
             long of = move < 0 ? 0L : com.hexhaki.piece.client.gomu.GomuFx.cooldownOf(move);
-            out.add(new AbilityPanel.Move((String) row[1], (String) row[2], GearClientState.unlocked(ability)
-                && (ability != GearAbility.GEAR_FIVE || com.hexhaki.piece.client.gear.NikaWakeFx.awake()) ? "" : "locked", wait, wait > 0 ? of : 0L));
+            out.add(new AbilityPanel.Move((String) row[1], (String) row[2], GearClientState.unlocked(ability) ? "" : "locked", wait, wait > 0 ? of : 0L));
         }
     }
 
@@ -240,7 +239,6 @@ public final class AbilityHud {
                 {GearAbility.PISTOL, name(HakiKeys.SLOT_6) + " hold", "Jet Pistol", com.hexhaki.piece.gomu.GomuClock.JET},
                 {GearAbility.ROCKET, name(HakiKeys.MODE), "Rocket", com.hexhaki.piece.gomu.GomuClock.ROCKET},
                 {GearAbility.GATLING, name(HakiKeys.SLOT_7) + " hold", "Gatling", com.hexhaki.piece.gomu.GomuClock.FLURRY},
-                {GearAbility.GEAR_FIVE, name(HakiKeys.SLOT_8), "Gear 5", -1},
                 {GearAbility.PISTOL, name(HakiKeys.STAR_GUN) + " hold", "Swing", com.hexhaki.piece.gomu.GomuClock.ROPE}};
         }
         if (com.hexhaki.piece.client.gear.NikaKeys.giant()) {

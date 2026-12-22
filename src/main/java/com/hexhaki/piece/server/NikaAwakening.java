@@ -10,9 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
-import com.hexhaki.data.HakiData;
 import com.hexhaki.devilfruit.data.AbilityMode;
-import com.hexhaki.devilfruit.data.GearAbility;
 import com.hexhaki.devilfruit.data.GearData;
 import com.hexhaki.devilfruit.gameplay.GearServerController;
 import com.hexhaki.gameplay.HakiServerController;
@@ -23,6 +21,7 @@ import com.hexhaki.piece.gear.NikaWake;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
@@ -50,18 +49,17 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The Nika fruit's awakening ({@link NikaWake} has its beats, client/gear/NikaWakeFx shows it). The fruit's eater dies for the first
- * time: the death does not happen. The body falls flat and lies there, and from then until Gear 5 has taken hold nothing
+ * The Nika fruit's awakening ({@link NikaWake} has its beats, client/gear/NikaWakeFx shows it). The fruit's eater dies: the death does not
+ * happen. The body falls flat and lies there, and from then until Gear 5 has taken hold nothing
  * reaches it: no blow, no push, no grab, no mount, no fire; nobody builds or digs beside it, and its owner neither walks, turns, uses,
  * throws nor opens anything. The Conqueror's lightning breaks out of it one strand at a time in the colour of its owner's will, it
- * comes back to life with them, stands up in Gear 2's crouch, and Gear 5 bursts out of it ({@link #turn}). From then on the fruit is
- * awake: its key brings Gear 5 at once, in the same burst, until the fruit is lost. A death in water or out of the world is a death like
- * any other, and leaves the fruit asleep.
+ * comes back to life with them, stands up in Gear 2's crouch, and Gear 5 bursts out of it ({@link #turn}).
+ * <p>A death is the only way into Gear 5: no key brings it. Once it is over the fruit rests for five minutes ({@link NikaWake#REST}), and
+ * after that the next death awakens it again. A death in Gear 5, during the rest, in water or out of the world is a death like any other: the
+ * rest is over with it, so that the next one awakens the fruit ({@link NikaWake#wakes}).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class NikaAwakening {
-    /** GearData's flag of an awakened fruit. */
-    static final String AWAKE = "awakened";
     /** Nothing is built, dug or poured this near the body (blocks). */
     static final double NEAR = 5.0;
     /** The body is put back once it is this far from where it fell (blocks). */
@@ -96,6 +94,11 @@ public final class NikaAwakening {
     /** Until when (the world's time) the burst's own clip plays, before the walk's comes back. */
     private static final Map<UUID, Long> TURNING = WorldMemory.of(new ConcurrentHashMap<>());
 
+    /** Those in Gear 5 as of the last tick. */
+    private static final Set<UUID> GEARED = WorldMemory.of(ConcurrentHashMap.newKeySet());
+    /** Those whose fruit rests, as they were last told. */
+    private static final Set<UUID> RESTING = WorldMemory.of(ConcurrentHashMap.newKeySet());
+
     private NikaAwakening() {
     }
 
@@ -112,31 +115,22 @@ public final class NikaAwakening {
         return run != null && !run.changing;
     }
 
-    /** Whether Gear 5 answers {@code player}: once the fruit is awake (or in op mode). */
-    public static boolean awake(Player player, GearAbility ability) {
-        return GearData.hasFruit(player) && (GearData.flag(player, AWAKE) || HakiData.op(player));
-    }
-
-    /** In {@code GearServerController.onAction}, ahead of the giant's grab: Gear 5's key on a fruit still asleep only says so. */
+    /** In {@code GearServerController.onAction}, ahead of the giant's grab: no key brings Gear 5, only a death does ({@link #dies}). */
     public static boolean action(ServerPlayer player, GearAction action) {
-        if (action == GearAction.GEAR_FIVE_TOGGLE && GearData.hasFruit(player) && !GearData.flag(player, "gear5") && !awake(player, GearAbility.GEAR_FIVE)) {
-            player.m_5661_(Component.m_237113_("§7The fruit is still asleep · it awakens the first time its user falls, anywhere but in water."), true);
-            return true;
-        }
-        return com.hexhaki.patch.GiantGrab.action(player, action);
+        return action == GearAction.GEAR_FIVE_TOGGLE && !GearData.flag(player, "gear5") || com.hexhaki.patch.GiantGrab.action(player, action);
     }
 
-    /** Gear 5's key (in place of the original's {@code GearServerController.toggleGearFive}): it ends, or takes hold at once. */
+    /** Gear 5's own key (in place of the original's {@code GearServerController.toggleGearFive}): it ends Gear 5, and nothing else. */
     public static void toggle(ServerPlayer player) {
         if (GearData.flag(player, "gear5")) {
             TURNING.remove(player.m_20148_());
             GearServerController.endGearFive(player, true);
-            return;
         }
-        long now = player.m_9236_().m_46467_();
-        if (awake(player, GearAbility.GEAR_FIVE) && (HakiServerController.noCooldowns(player) || GearData.longValue(player, "cd_awaken") <= now)) {
-            turn(player);
-        }
+    }
+
+    /** What is left of the fruit's rest after Gear 5 (ticks). */
+    static long rest(ServerPlayer player) {
+        return HakiServerController.noCooldowns(player) ? 0L : Math.max(0L, GearData.longValue(player, "cd_awaken") - player.m_9236_().m_46467_());
     }
 
     /** In place of the original's {@code GearServerController.tickTransform}: a body saved halfway through that change is simply in Gear 5. */
@@ -172,15 +166,10 @@ public final class NikaAwakening {
         return !TURNING.isEmpty() && TURNING.containsKey(player.m_20148_());
     }
 
-    /** The fruit put to sleep again (it is lost, or an operator asks): its next eater's first death wakes it. */
+    /** The fruit's rest over at once (a death, the fruit lost, an operator's word): the next death awakens it. */
     static void sleep(ServerPlayer player) {
-        GearData.flag(player, AWAKE, false);
-        tell(player);
-    }
-
-    /** Whether the fruit is awake, told to its own eater's screen (the panel of its moves, the logbook). */
-    static void tell(ServerPlayer player) {
-        PieceNetwork.sendTo(player, S2CUoFx.of(NikaWake.AWAKE, awake(player, GearAbility.GEAR_FIVE) ? 1 : 0, player.m_19879_()));
+        GearData.longValue(player, "cd_awaken", 0L);
+        RESTING.remove(player.m_20148_());
     }
 
     // -------------------------------------------------------------------------------------------------- the death that is not one
@@ -199,10 +188,37 @@ public final class NikaAwakening {
             player.m_21153_(1.0F);
             return;
         }
-        if (GearData.hasFruit(player) && !GearData.flag(player, AWAKE) && !GearData.flag(player, "gear5") && !player.m_5833_() && !fallen(player)
-            && !drowned(player)) {
+        if (GearData.hasFruit(player) && !player.m_5833_()
+            && NikaWake.wakes(GearData.flag(player, "gear5"), rest(player), fallen(player) || drowned(player))) {
             event.setCanceled(true);
             begin(player);
+        }
+    }
+
+    /** A death that is one: the rest is over with it and the fruit sleeps, whatever Gear 5's own end just wrote (it ends on this event too). */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void died(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && GearData.hasFruit(player)) {
+            GEARED.remove(player.m_20148_());
+            sleep(player);
+        }
+    }
+
+    /** Gear 5 ended, however it did: the fruit rests from here, five minutes whatever its Tempo. */
+    static void rests(ServerPlayer player) {
+        boolean on = GearData.hasFruit(player) && GearData.flag(player, "gear5");
+        if (on) {
+            GEARED.add(player.m_20148_());
+        } else if (!GEARED.isEmpty() && GEARED.remove(player.m_20148_()) && player.m_6084_() && GearData.hasFruit(player)) {
+            GearData.longValue(player, "cd_awaken", player.m_9236_().m_46467_() + NikaWake.REST);
+        }
+        if (player.f_19797_ % 20 == 0 && !on && player.m_6084_() && GearData.hasFruit(player)) {
+            boolean resting = rest(player) > 0;
+            if (resting && RESTING.add(player.m_20148_())) {
+                player.m_5661_(Component.m_237113_("\u00a77The fruit rests for five minutes \u00b7 a death before then is final."), true);
+            } else if (!resting && RESTING.remove(player.m_20148_())) {
+                player.m_5661_(Component.m_237113_("\u00a7fThe fruit is rested \u00b7 the next death awakens it."), true);
+            }
         }
     }
 
@@ -253,7 +269,6 @@ public final class NikaAwakening {
         player.f_19864_ = true;
         player.f_19789_ = 0.0F;
         long now = level.m_46467_();
-        GearData.flag(player, AWAKE, true);
         GearData.mode(player, AbilityMode.DEVIL_FRUIT);
         GearData.longValue(player, "lockUntil", now + NikaWake.TURN + 1);
         Run run = new Run(level, now, player.m_146908_(), player.m_20185_(), player.m_20189_());
@@ -283,7 +298,6 @@ public final class NikaAwakening {
         }
         Pins.unpin(player);
         PieceNetwork.around(player, message(player, run, 1));
-        tell(player);
         if (whole) {
             SAFE.put(player.m_20148_(), run.level.m_46467_() + NikaWake.SAFE);
         } else {
@@ -297,6 +311,7 @@ public final class NikaAwakening {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
             return;
         }
+        rests(player);
         Long until = TURNING.isEmpty() ? null : TURNING.get(player.m_20148_());
         if (until != null && player.m_9236_().m_46467_() >= until) {
             TURNING.remove(player.m_20148_());
@@ -306,9 +321,6 @@ public final class NikaAwakening {
         }
         Run run = RUNS.isEmpty() ? null : RUNS.get(player.m_20148_());
         if (run == null) {
-            if (player.f_19797_ % 20 == 0 && !GearData.hasFruit(player) && GearData.flag(player, AWAKE)) {
-                sleep(player); // the fruit is gone: whoever eats it next awakens it again
-            }
             return;
         }
         long t = run.level.m_46467_() - run.start;
@@ -346,6 +358,9 @@ public final class NikaAwakening {
             player.m_21153_(player.m_21233_());
             sound(player, GearSounds.CRACK, 0.7F, 0.7F);
             sound(player, GearSounds.DRUM_BIG, 1.0F, 0.95F);
+        }
+        if (t == NikaWake.PUMPS[0]) {
+            PowerTalk.great(player, "awaken", 4); // up again, and laughing: whoever is there sees it
         }
         for (int pump : NikaWake.PUMPS) {
             if (t == pump) {
@@ -525,26 +540,15 @@ public final class NikaAwakening {
     // -------------------------------------------------------------------------------------------------- coming, going
 
     @SubscribeEvent
-    public static void loggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            tell(player);
-        }
-    }
-
-    @SubscribeEvent
-    public static void respawned(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            tell(player);
-        }
-    }
-
-    @SubscribeEvent
     public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             if (on(player)) {
                 player.m_21153_(player.m_21233_());
                 over(player, false);
             }
+            rests(player);
+            GEARED.remove(player.m_20148_());
+            RESTING.remove(player.m_20148_());
             SAFE.remove(player.m_20148_());
             TURNING.remove(player.m_20148_());
         }

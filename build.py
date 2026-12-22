@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "6.9.7"
+VERSION = "6.9.8"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -129,6 +129,7 @@ PATCHED = {
     "com/hexhaki/client/render/HakiPhysiqueLayer.class",
     "com/hexhaki/client/render/HakiChestLayer.class",
     "com/hexhaki/gameplay/HakiServerController.class",
+    "com/hexhaki/fruit/FruitUtil.class",  # whom a player's moves take: never their own family (server/Kin)
     "com/hexhaki/gameplay/HakiEvents.class",  # the Observation rework: its shot hook catches for J's holder, its catch made public
     "com/hexhaki/client/devilfruit/render/GearCloudLayer.class",  # 6.9.1: the cloud ribbon without its inner strand (gear/NikaRibbon)
     "com/hexhaki/devilfruit/gameplay/GearServerController.class",  # 3.1.5: its effects throw the Conqueror's lightning (gearLightning)

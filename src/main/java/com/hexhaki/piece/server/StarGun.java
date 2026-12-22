@@ -163,6 +163,7 @@ public final class StarGun {
         s.since = now;
         s.fist = 0.0;
         HakiServerController.animate(player, s.left ? "nika_star_throw_left" : "nika_star_throw", 1);
+        PowerTalk.great(player, "stargun", 2);
         GomuMoves.fx(player, GomuClock.STAR_FIRE, s.left ? 1 : 0, s.from, s.way, 0, s.haki ? 1 : 0, s.wall ? 1 : 0, s.reach, 0);
         Vec3 mid = player.m_20182_().m_82520_(0, 1.2, 0);
         GomuMoves.sound(player, mid, ModSounds.GEAR5_PISTOL.get(), 1.4F, 0.8F);

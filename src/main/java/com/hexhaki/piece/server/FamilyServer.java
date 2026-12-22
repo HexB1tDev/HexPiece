@@ -81,6 +81,12 @@ public final class FamilyServer {
         return data.m_128469_(COUPLE);
     }
 
+    /** The id of the player who is {@code npc}'s partner ("" none); nothing is written into it to find out. */
+    public static String partnerOf(LivingEntity npc) {
+        CompoundTag data = npc.getPersistentData();
+        return data.m_128441_(COUPLE) ? data.m_128469_(COUPLE).m_128461_("Partner") : "";
+    }
+
     static boolean female(LivingEntity npc) {
         return npc instanceof Civilian civilian ? civilian.female() : npc instanceof SeaFighter fighter && fighter.female();
     }

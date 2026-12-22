@@ -125,8 +125,8 @@ public final class HieFreeze {
      */
     public static boolean freeze(ServerPlayer owner, LivingEntity body, int ticks, boolean ball) {
         if (!(body.m_9236_() instanceof ServerLevel level) || !body.m_6084_() || ticks <= 0
-            || com.hexhaki.piece.boss.BossGuard.immovable(body)) {
-            return false; // a boss is never frozen (it still takes the blow)
+            || com.hexhaki.piece.boss.BossGuard.immovable(body) || Kin.of(owner, body)) {
+            return false; // a boss is never frozen (it still takes the blow), nor the user's own family
         }
         long now = level.m_46467_();
         Hold old = HELD.get(body.m_19879_());

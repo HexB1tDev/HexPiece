@@ -722,6 +722,7 @@ public final class PiecePatch implements Opcodes {
         for (Object[] clock : PAUSED_CLOCKS) {
             entries.put(clock[0] + ".class", transform(entries.get(clock[0] + ".class"), node -> pausedClock(node, (int) clock[1])));
         }
+        entries.put(FRUIT_UTIL + ".class", transform(entries.get(FRUIT_UTIL + ".class"), PiecePatch::kin));
         entries.put(HAKI_EVENTS + ".class", transform(entries.get(HAKI_EVENTS + ".class"), PiecePatch::noLastStand));
         entries.put(BAJRANG_LAYER + ".class", transform(entries.get(BAJRANG_LAYER + ".class"), PiecePatch::nikaFist));
         entries.put(RUBBER_LIMB_LAYER + ".class", transform(entries.get(RUBBER_LIMB_LAYER + ".class"), PiecePatch::pistolArm));
@@ -1568,6 +1569,28 @@ public final class PiecePatch implements Opcodes {
         if (calls != times) {
             throw new AssertionError(node.name + " reads the clock " + calls + " times, not " + times);
         }
+    }
+
+    static final String FRUIT_UTIL = "com/hexhaki/fruit/FruitUtil";
+
+    /**
+     * {@code FruitUtil.foe(player, body)}, the one rule of whom a player's moves take, first asks {@code Kin.of(player, body)}: a player's
+     * own family is never a foe of theirs. The original's rule stays as it is behind it.
+     */
+    static void kin(ClassNode node) {
+        MethodNode foe = method(node, "foe", "(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/entity/Entity;)Z");
+        InsnList head = new InsnList();
+        head.add(new VarInsnNode(ALOAD, 0));
+        head.add(new VarInsnNode(ALOAD, 1));
+        head.add(new MethodInsnNode(INVOKESTATIC, "com/hexhaki/piece/server/Kin", "of",
+            "(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity;)Z", false));
+        LabelNode theirs = new LabelNode();
+        head.add(new JumpInsnNode(IFEQ, theirs));
+        head.add(new InsnNode(ICONST_0));
+        head.add(new InsnNode(IRETURN));
+        head.add(theirs);
+        head.add(new FrameNode(F_SAME, 0, null, 0, null));
+        foe.instructions.insert(head);
     }
 
     static final String HAKI_EVENTS = "com/hexhaki/gameplay/HakiEvents";

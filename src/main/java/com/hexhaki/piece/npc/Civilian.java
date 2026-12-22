@@ -40,6 +40,8 @@ public class Civilian extends PathfinderMob {
     static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
     /** 4.7.3: its gesture as every client sees it (a kiss, a hug: server/RomanceActs), and since when (game ticks mod 2^30). */
     static final EntityDataAccessor<Integer> GESTURE = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
+    /** Whose power it stands looking at (null: no one's). */
+    private LivingEntity marvels;
     static final EntityDataAccessor<Integer> GESTURE_START = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
     static final String SAVED = "HexPieceCivilian";
 
@@ -98,6 +100,31 @@ public class Civilian extends PathfinderMob {
         if (!this.gesture().together()) {
             super.m_6138_();
         }
+    }
+
+    /** {@code gesture} at {@code at}, a power seen (server/PowerTalk): it stands and looks for as long as that lasts. */
+    public void marvel(LivingEntity at, Gesture gesture, long now) {
+        if (this.runFrom != null || this.gesture() != Gesture.NONE) {
+            return;
+        }
+        this.marvels = at;
+        this.act(gesture, now);
+    }
+
+    /** Whether such a gesture holds it now; one that is over is dropped. */
+    private boolean marvelling(long now) {
+        Gesture shown = this.gesture();
+        if (this.marvels == null || shown == Gesture.NONE || shown.together()) {
+            return false;
+        }
+        if (shown.over((now - this.gestureStart()) & 0x3FFFFFFF) || !this.marvels.m_6084_()) {
+            this.act(Gesture.NONE, now);
+            this.marvels = null;
+            return false;
+        }
+        this.m_21573_().m_26573_();
+        this.m_21563_().m_24960_(this.marvels, 30.0F, 30.0F);
+        return true;
     }
 
     /** 4.7.3: does {@code gesture} from {@code now} (NONE: stops). */
@@ -238,6 +265,10 @@ public class Civilian extends PathfinderMob {
         this.runFrom = from;
         this.runUntil = now + CivilianRules.RUN_TICKS;
         this.talkWith = null;
+        if (this.marvels != null) {
+            this.act(Gesture.NONE, now);
+            this.marvels = null;
+        }
     }
 
     @Override
@@ -278,6 +309,9 @@ public class Civilian extends PathfinderMob {
         this.runFrom = null;
         if (com.hexhaki.piece.server.RomanceActs.tick(this, level, now)) {
             return; // 4.7.3: a kiss or a hug asked for
+        }
+        if (this.marvelling(now)) {
+            return;
         }
         if (this.talkWith != null && now < this.talkUntil && this.talkWith.m_6084_()) {
             this.m_21573_().m_26573_();

@@ -288,6 +288,9 @@ public final class GomuMoves {
 
     /** {@code move} rests: {@link #REST} ticks from now, shortened by the fruit's Tempo; its user's screen is told. */
     static void cool(ServerPlayer player, State s, int move, long now) {
+        if (!GearData.flag(player, "gear5")) {
+            PowerTalk.used(player, "nika", 30); // in Gear 5 whoever is near speaks of that (server/PowerTalk.drums)
+        }
         if (HakiServerController.noCooldowns(player)) {
             return;
         }

@@ -232,6 +232,10 @@ Every key can be changed in **Options → Controls**.
 With the Hito Hito no Mi, Model: Nika, a tap of `R` switches Devil Fruit mode on and off. Without a Devil Fruit, the Abilities are on
 the move keys themselves and `Left Alt` is not needed.
 
+**Gear 5** comes with a death: instead of dying, the eater of the Nika fruit falls, stirs and stands up again in Gear 5. No key brings
+it. Once it ends, the fruit rests for five minutes, and after that the next death awakens it again. A death in Gear 5, during the rest or in
+water is a real one, and the one after it awakens the fruit.
+
 The **Abilities board** on the left of the screen lists everything at once: the Devil Fruit's moves first, then, under a red
 heading, every other ability gained (a held blade's moves, WiFi Haki, Galaxy Impact), each with the key that throws it. The
 **Abilities** page of the Captain's Log lists the same with what each one does and what a locked one still needs.
@@ -270,6 +274,10 @@ Pin up to three quests (the pin on a quest's card) to see them on your screen wh
 - A married couple can start a family. A baby arrives **two Minecraft days** later. Female players can carry a child too.
 - Your child follows you and **grows up** over time: toddler, child, teen and grown. Teach them a lesson once a day; a grown child
   **fights beside you** with what you taught them.
+
+**Your powers never hurt them.** Your partner, your children and everyone living aboard your ship are safe from everything you do: your
+moves, your blades and your Conqueror's Haki pass them by. They do have a lot to say about your Devil Fruit, though, and so does everyone
+else who sees it.
 
 **A home at sea.** With your ship close by, ask your partner, a child or a close friend to **come live aboard**. They move in for good:
 

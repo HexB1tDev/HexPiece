@@ -1,0 +1,381 @@
+# What the sea's people and a player's own family say of a Devil Fruit's power used in front of them (npc/PowerLines, server/PowerTalk).
+# who power tempers | line
+#   who: civilian, pirate, marine, kid (someone's child), and the player's own: partner, friend, child (still small), grown
+#   power: gura hie magu noro supa horo ito mochi pika uo ushi suna jiki lucci allo mera phoenix soru odd (a stranger fruit still),
+#          dragon (its great form), any (whatever has no line of its own), and the Nika fruit's: nika (rubber), awaken (Gear 5 taking
+#          hold), gear5 (while it lasts), giant, stargun, bolt (the lightning caught), bajrang
+#   tempers: kind timid gruff chatty shrewd (townsfolk), rowdy cunning loyal (pirates), dutiful stern easy (marines), cheerful shy cheeky
+#            (children); a comma list, or *
+#   {player} what they call the player
+
+# ------------------------------------------------------------------ whatever has no line of its own
+civilian any * | Was that... a Devil Fruit?!
+civilian any * | People can't just do that. People can NOT just do that.
+civilian any * | My grandmother told me about powers like that. I never believed her.
+civilian any timid | I'll just... stand over here. Far over here.
+civilian any gruff | Do that away from my roof, would you?
+civilian any chatty | Did you see that?! Somebody else saw that, right?!
+civilian any shrewd | A power like that is worth a fortune. Or a very big bounty.
+civilian any kind | Please be careful with that. For your own sake too.
+pirate any * | Heh. So that's a Devil Fruit up close.
+pirate any * | And can't swim a stroke, I bet. Fair trade.
+pirate any rowdy | HA! Do it again! Bigger!
+pirate any cunning | Remind me to stay on your good side.
+pirate any loyal | With that on our side, who'd dare come at us?
+pirate any * | I ate a strange fruit once. All I got was a stomach ache.
+marine any * | A Devil Fruit user. Eyes open, everyone.
+marine any * | That's going in the report.
+marine any dutiful | Ability user confirmed. Keep your distance!
+marine any stern | Power without discipline is a hazard. Remember that.
+marine any easy | Whoa. They don't pay me enough to stand this close.
+kid any * | Whoooa! Do it again!
+kid any * | How did you DO that?!
+kid any shy | *peeks out from behind their hands*
+kid any cheeky | I could do that. If I wanted to.
+kid any cheerful | That was the best thing I've ever seen!
+partner any * | I will never get used to you doing that. I love it.
+partner any * | Show-off. ...Do it once more?
+partner any * | Every time I think I know you, you go and do something like that.
+partner any timid | It's okay. It's okay. It's only you. It's okay.
+partner any gruff | Very pretty. You're fixing whatever you just broke.
+partner any chatty | See that? That one's MINE. That's who I kiss goodnight!
+partner any shrewd | You know, there's a crowd forming. We could charge for this.
+partner any kind | Are your hands all right? Let me see. Don't overdo it, love.
+friend any * | And to think I knew you before all that.
+friend any * | Remind me never to beat you at cards again.
+friend any * | You do that like other people sneeze.
+friend any timid | I know you'd never hurt us. My knees don't know it yet.
+friend any gruff | Fine. That one was impressive. Don't let it go to your head.
+child any * | That's my {player}!
+child any * | {player}, teach me! Teach me teach me teach me!
+child any shy | *holds on to your sleeve* Again?
+child any cheeky | When I'm big mine's going to be bigger.
+child any cheerful | Nobody else's {player} can do THAT!
+grown any * | Still got it, {player}.
+grown any * | I used to try that in front of the mirror. Never once worked.
+grown any * | One day I'll stand next to you and not look small.
+
+# ------------------------------------------------------------------ the great and terrible ones
+civilian gura * | The ground! The ground just moved!
+civilian gura * | It cracked the AIR. How do you crack the air?!
+civilian gura gruff | My plates! Every last one of my plates!
+civilian gura timid | Is it over? Is the island still here?
+pirate gura * | That's the power that can end the world, they say. I believe them now.
+pirate gura rowdy | EARTHQUAAAKE! HAHA!
+pirate gura loyal | I heard only one man ever carried that. Respect.
+marine gura * | Tremors! Get everyone off the waterfront, now!
+marine gura stern | That fruit should have died with its last owner.
+kid gura * | The sky has a crack in it! Look, look!
+partner gura * | You shook the whole island. I shook a bit too, if I'm honest.
+partner gura * | One day you'll sneeze and we'll need a new house.
+partner gura gruff | That was the good shelf. THAT was the good shelf.
+child gura * | {player} broke the sky! {player} can fix it, right?
+child gura cheeky | It wasn't me this time! It was {player}!
+civilian hie * | It's freezing! It was summer a second ago!
+civilian hie * | Look at the ice... it's beautiful. And very, very sharp.
+civilian hie shrewd | Ice, in this heat? I'd sell that by the bucket.
+pirate hie * | Brr! Careful, my rum's frozen solid!
+marine hie * | That cold... there was an Admiral like that once.
+kid hie * | ICE! Can we slide on it? Please can we slide on it?
+partner hie * | You make the coldest things and you've got the warmest hands. Explain that.
+partner hie * | Come here. I'm freezing, and it's your fault.
+child hie * | Snowball fight! Everyone against {player}!
+child hie shy | Can you make me a little ice bird?
+civilian magu * | Lava! LAVA! Out of the street!
+civilian magu * | I can feel the heat from here. My eyebrows can feel it!
+civilian magu timid | No no no no no. Not the houses. Please.
+pirate magu * | Magma. I've seen what that does to a ship. Steer clear, lads.
+marine magu * | That power... I've only seen it on our own side.
+marine magu stern | Absolute heat. Show some absolute control as well.
+kid magu * | It's like a volcano but it's a PERSON!
+partner magu * | Hot. No, I mean... you know what I mean. Mind the garden!
+partner magu * | Please tell me those are your old boots.
+child magu * | Don't step in it, don't step in it! The floor is really lava!
+child magu cheerful | Can we cook dinner on it, {player}?
+civilian pika * | I blinked and you were over there!
+civilian pika * | So bright... like looking straight into the sun.
+pirate pika * | Fast as light. How do you even run from that?
+marine pika * | Light itself! Shield your eyes!
+kid pika * | You're all glowy!
+partner pika * | You light up a room. I used to say that as a compliment. Now it's just true.
+partner pika * | Slow down, sunshine. Some of us still walk.
+child pika * | {player} is my night light!
+child pika cheeky | No fair playing tag like that!
+civilian mera * | Fire! Somebody fetch some wa... oh. It's you.
+civilian mera * | It dances for you, that fire. Look at it.
+civilian mera gruff | Straw roofs, friend. STRAW. ROOFS.
+pirate mera * | Ha! Now that's how you light a cook fire!
+pirate mera loyal | That flame's got a will of its own. I knew a story about a man like that.
+marine mera * | Flames! Bucket line, move!
+kid mera * | Fireworks! Do the little ones again!
+partner mera * | My own little campfire. Come and sit with me later.
+partner mera * | You're warm, you know that? Not just because of the fire.
+child mera * | Can we roast marshmallows on {player}?
+child mera shy | It's pretty. It doesn't hurt you?
+
+# ------------------------------------------------------------------ the beasts
+civilian uo * | It breathed FIRE. That's a dragon. That's a real, actual dragon!
+civilian uo * | The clouds are turning. Is that you doing that?!
+pirate uo * | I've crossed half the sea and never seen a dragon. Until now.
+marine uo * | All units, dragon! I repeat, DRAGON!
+kid uo * | RAWR! I'm a dragon too! RAWR!
+partner uo * | Other people come home with flowers. Mine comes home with scales.
+child uo * | Can I ride you? Can I ride you round the island?
+civilian dragon * | It's as long as the whole harbour...
+civilian dragon * | Everybody look up. No, further up. FURTHER up.
+civilian dragon timid | It looked at me. It LOOKED at me.
+civilian dragon gruff | And where does it plan to land? Not on my cabbages!
+pirate dragon * | Mother of the seas. I take back every tall tale I ever laughed at.
+pirate dragon rowdy | THAT'S A DRAGON! WE KNOW A DRAGON!
+marine dragon * | Send word to headquarters. Tell them to send... everyone.
+marine dragon easy | Nope. Not my shift.
+kid dragon * | Dragon! Dragon! DRAGON!
+partner dragon * | There's the love of my life. All hundred meters of them.
+partner dragon * | You've got a cloud on your nose, darling. Lower. Lower.
+friend dragon * | I had soup with that. Yesterday. With THAT.
+child dragon * | THAT'S MY {player}! The dragon! That one's MINE!
+child dragon shy | You're still you up there, right? Wave if it's you!
+grown dragon * | You used to tell me dragons weren't real. While being one.
+civilian ushi * | Is that... a giraffe? A giraffe that kicks?
+civilian ushi * | I'm trying very hard not to laugh. It just broke a wall. I'm not laughing.
+pirate ushi * | HA! A giraffe! ...Why is it so strong?
+kid ushi * | What a long neck! Can you see my house from up there?
+partner ushi * | You look ridiculous. You look wonderful. Come down here so I can reach.
+child ushi * | Giraffe ride! Giraffe ride!
+civilian lucci * | A leopard! Nobody run. They chase you if you run.
+civilian lucci timid | Nice kitty. Good kitty. Very, very big kitty.
+pirate lucci * | Quiet feet, sharp claws. That's the kind that gets you at night.
+marine lucci * | Those techniques... I didn't see anything. None of us saw anything.
+kid lucci * | Big cat! Can I pet it?
+partner lucci * | If you scratch the furniture again you're sleeping on deck.
+partner lucci * | Don't purr at me. ...All right, do purr at me.
+child lucci * | Here, kitty kitty! It's okay, it's just {player}!
+civilian allo * | TEETH! So many teeth!
+civilian allo * | Aren't those supposed to have died out?!
+pirate allo * | That's not a beast. That's what beasts have nightmares about.
+marine allo * | Ancient Zoan! Fall back and form up!
+kid allo * | DINOSAUR! IT'S A DINOSAUR! IT'S A REAL ONE!
+partner allo * | I packed lunch. I see now that I did not pack enough lunch.
+child allo * | I told everyone {player} was a dinosaur and nobody BELIEVED me!
+child allo cheeky | Roar at my teacher! Just once! Just a little one!
+civilian phoenix * | Blue flames... and they don't burn. They're beautiful.
+civilian phoenix * | That wound just closed. I saw it close!
+civilian phoenix kind | They say a phoenix watches over people. I think I believe it.
+pirate phoenix * | A bird that won't stay down. Now that's a pirate's fruit.
+marine phoenix * | It heals as fast as we hit it? Then why are we hitting it?
+kid phoenix * | Pretty bird! Pretty bluebird!
+partner phoenix * | Those wings. I could look at them all day. I think I will.
+partner phoenix * | You always come back to me. I suppose now I know how.
+child phoenix * | Can I keep a feather?
+child phoenix shy | It's warm. It's like a hug, but blue.
+
+# ------------------------------------------------------------------ the strange ones
+civilian noro * | Whyyy aaam I taaalking sooo slooow?
+civilian noro * | Everything went... slow. And then it didn't. I need to sit down.
+partner noro * | If you can stop a moment, stop this one. Right here.
+child noro * | Do me! Do meee! Dooo... meee!
+civilian supa * | Your arms are swords. Your ARMS. Are SWORDS.
+civilian supa shrewd | Ever thought of a career in carpentry?
+pirate supa * | Never needs a weapon, never gets searched. Clever fruit.
+kid supa * | Can you cut my apple? Can you cut my apple with your FOOT?
+partner supa * | Careful with the hugs, sharp one.
+child supa * | {player} is a sword! I'm a sword too! Shing!
+civilian horo * | I feel... so... sad. I'm sorry I was ever born. ...Wait, what?
+civilian horo timid | Ghosts. Of course. Why not. Ghosts.
+pirate horo * | Cannons I can take. Swords I can take. Not ghosts!
+kid horo * | The ghost waved at me!
+partner horo * | Your little ghosts keep stealing the blanket. I counted three last night.
+child horo * | I named that one Boo. And that one's also Boo.
+civilian ito * | My arm just moved. I didn't move it!
+civilian ito * | Threads... they're everywhere. Nobody touch anything!
+pirate ito * | Strings. I once knew a king with strings like that. Nasty piece of work.
+marine ito * | Watch for the threads! Don't let them reach you!
+partner ito * | Since you're so good with thread, there's a pile of socks at home.
+child ito * | Make my teddy dance! Make him dance!
+civilian mochi * | Is that... rice cake? Is the street covered in rice cake?
+civilian mochi shrewd | Waste of perfectly good mochi, that.
+pirate mochi * | Laugh all you want. That stuff stopped a cannonball.
+kid mochi * | Can I eat it? Can I eat just a corner?
+partner mochi * | There's mochi in my hair again. There is ALWAYS mochi in my hair.
+child mochi * | I'm stuck! This is the best day ever!
+civilian suna * | Sand! In my eyes, in my tea, in everything!
+civilian suna * | The flowers dried up in a blink. Please, not the well!
+pirate suna * | A desert out at sea. Now I've seen it all.
+partner suna * | You're bringing half a beach into the house. Again.
+child suna * | Build me a castle! A real one, with a real door!
+civilian jiki * | My spoons! Come back here with my spoons!
+civilian jiki gruff | The nails are coming out of my fence. Stop that at once.
+marine jiki * | Hold on to your rifles! HOLD ON TO YOUR RIFLES!
+pirate jiki * | There goes my sword. And my belt buckle. Oh no.
+partner jiki * | I always said you were attractive.
+child jiki * | {player} caught all the forks!
+civilian soru * | It talked. The candle TALKED.
+civilian soru timid | Don't let it take my soul. I'm using it!
+pirate soru * | Souls. I'll gamble with anything but that.
+kid soru * | The cloud has a face! Hello, cloud!
+partner soru * | You had my heart already. You can leave my soul where it is.
+child soru * | The sun winked at me! The little one! It winked!
+civilian odd * | That's a Devil Fruit? That's... I'm not sure what that is.
+civilian odd * | Of all the powers in the sea, you got that one. And it works!
+pirate odd * | I've seen strange, friend. That's stranger.
+partner odd * | You're the oddest person I ever fell for. Never change.
+child odd * | Mine! I want that one! I want exactly that one!
+
+# ------------------------------------------------------------------ the Nika fruit: rubber
+civilian nika * | Your arm! It just went... all the way over THERE!
+civilian nika * | That's not how arms work. That is not how arms work!
+civilian nika * | Stretchy. All right. A stretchy person. Fine. I'm fine.
+civilian nika kind | Doesn't it hurt, stretching like that?
+civilian nika chatty | Boing! Did you hear it? It actually went boing!
+civilian nika gruff | Hands to yourself. That goes double for you, across the street.
+civilian nika shrewd | You could pick apples without a ladder. Just a thought.
+civilian nika timid | It snapped back. I flinched. It's fine. I always flinch.
+pirate nika * | Rubber. They all laughed at rubber, once.
+pirate nika * | A rubber fist hits like a cannon. Ask me how I know.
+pirate nika rowdy | STRETCH IT! STREEETCH IT!
+pirate nika cunning | Bullets bounce off you, don't they. Good to know.
+pirate nika loyal | There's something about that power. Makes you want to follow it.
+marine nika * | A rubber body? Blunt force is useless! Switch to blades!
+marine nika * | We've had a file on that fruit for a very long time.
+marine nika easy | Did anyone else want to laugh? No? Just me, then.
+kid nika * | Stretchyyy! Do your cheeks! Do your cheeks!
+kid nika * | Can you reach the moon?
+kid nika cheerful | Boing! Boing! BOING!
+partner nika * | You could just walk over, you know, instead of throwing an arm round me from across the road.
+partner nika * | There's no hiding from your hugs, is there?
+partner nika * | If you steal food off my plate from the other room ONE more time...
+partner nika gruff | You're going to put someone's eye out. Beautifully, but still.
+partner nika chatty | Do the thing with your cheeks! Everybody, watch the thing with the cheeks!
+friend nika * | Never play tag with that one. Trust me.
+child nika * | Swing me! Swing me round and round!
+child nika * | {player}, get my ball off the roof! You don't even have to stand up!
+child nika * | Why don't MY arms do that? I pulled and pulled!
+child nika cheeky | I bet you can't touch that cloud. I bet you a cookie.
+child nika shy | Do the long hug. The one that goes round twice.
+grown nika * | I was the only kid whose bedtime hug came through the window.
+
+# ------------------------------------------------------------------ the Nika fruit: Gear 5 taking hold
+civilian awaken * | They fell. They were down. And now they're... laughing?
+civilian awaken * | Do you hear that? Those drums... where are those drums coming from?
+civilian awaken * | I was crying a second ago. Why am I smiling?
+civilian awaken kind | Oh, thank goodness. Oh, look at you! You're shining!
+civilian awaken timid | It's a heartbeat. That's not a drum. That's a HEARTBEAT.
+civilian awaken gruff | I don't get misty. That's the salt in the air. ...Look at that, though.
+civilian awaken chatty | White hair! Clouds! DRUMS! Is anyone else seeing this?!
+civilian awaken shrewd | Remember this day. We'll be telling this one for the rest of our lives.
+pirate awaken * | Those drums... my grandfather spoke of those drums.
+pirate awaken * | The Warrior of Liberation. It's real. It was always real.
+pirate awaken rowdy | GET UUUUP! HA HA HA! THEY GOT UP!
+pirate awaken cunning | Every king on this sea just felt a chill. Mark my words.
+pirate awaken loyal | I'd follow that laugh off the edge of the world.
+marine awaken * | It was down. It was DOWN! What is that thing?!
+marine awaken * | That heartbeat... headquarters will want to know about this. At once.
+marine awaken dutiful | Hold the line! H-hold the... why is it laughing?
+marine awaken stern | Do not listen to the drums. Do NOT tap your foot, soldier!
+marine awaken easy | You know what? I'm going to put my sword down for a minute.
+kid awaken * | They're all white and fluffy like a cloud!
+kid awaken * | Do you hear the drums? Dum-dum! Dum-da-dum!
+partner awaken * | Don't you EVER do that to me again! ...Are you laughing? I'm crying and you're LAUGHING?!
+partner awaken * | I thought I'd lost you. I really thought... oh, you idiot. You wonderful idiot.
+partner awaken * | There it is. That heartbeat. I'd know it anywhere.
+partner awaken timid | You weren't breathing. You weren't breathing, and then the drums...
+partner awaken gruff | Get up. Get UP. ...There you are. Never scare me like that.
+partner awaken chatty | For once in my life I don't have any words. Look at you.
+partner awaken kind | You're all light. Go on, love. Go and set them free.
+partner awaken shrewd | I'd have bet everything I own on you getting up. I always would.
+friend awaken * | You were done for! You were... why are you DANCING?!
+friend awaken * | I should be frightened. I've never felt less frightened in my life.
+child awaken * | {player} got up! I KNEW it! I knew you'd get up!
+child awaken * | {player}? Your hair went white. It's so pretty.
+child awaken shy | I was scared. Then I heard your heart. Now I'm not.
+child awaken cheeky | See? SEE?! Nobody beats my {player}!
+child awaken cheerful | The drums! It's {player}'s drums!
+grown awaken * | When I was little I thought that sound was the sea. It was you.
+grown awaken * | Don't do that. My heart stopped as well. And mine doesn't play drums.
+
+# ------------------------------------------------------------------ the Nika fruit: Gear 5 while it lasts
+civilian gear5 * | I can't stop smiling! Why can't I stop smiling?!
+civilian gear5 * | The ground's gone bouncy. The GROUND has gone BOUNCY.
+civilian gear5 * | Their eyes popped right out of their head and went back in!
+civilian gear5 * | Is that person RUNNING on the air?
+civilian gear5 * | It's like a fairground and a thunderstorm had a baby.
+civilian gear5 kind | Hearing that laugh, I feel twenty years younger.
+civilian gear5 timid | I'm not even scared. I'm scared of how not scared I am.
+civilian gear5 gruff | My foot's tapping by itself. Tell no one.
+civilian gear5 chatty | Dum-dum, da-da-dum! It's in my head now! It's in everybody's head!
+civilian gear5 shrewd | They're bending the rules of the world, and the world's laughing along.
+pirate gear5 * | The most ridiculous power on the seas. That's what they call it.
+pirate gear5 * | Freedom. That's what that looks like. That's what we all set sail for.
+pirate gear5 rowdy | DUM-DUM! DA-DA-DUM! EVERYBODY!
+pirate gear5 cunning | You can't outwit someone who doesn't care about sense.
+pirate gear5 loyal | Dance, you dogs! When those drums play, we DANCE!
+marine gear5 * | How are we meant to arrest a cartoon?!
+marine gear5 * | It took the blow, blew up like a balloon and LAUGHED at us!
+marine gear5 dutiful | Sir? Sir, the ground is rubber, sir.
+marine gear5 stern | Whoever is humming that beat, stop. That is an order. ...I said stop, me.
+marine gear5 easy | Off the record? Best fight I've ever lost.
+kid gear5 * | I want to bounce too! Bounce me too!
+kid gear5 * | Hahahaha! Their face! Look at their FACE!
+kid gear5 cheerful | Dum-dum-da-dum! Dum-dum-da-dum!
+partner gear5 * | Look at you, laughing like that. That's who I fell for.
+partner gear5 * | You're the silliest god I ever kissed.
+partner gear5 * | Come down here and dance with me, cloud-head!
+partner gear5 * | Your heart's so loud. I could fall asleep to it. I do, actually.
+partner gear5 timid | I'm bouncing. I don't want to be bouncing. ...No, I do. I do!
+partner gear5 gruff | You've got a cloud round your neck and you look absurd. Don't take it off.
+partner gear5 chatty | Everyone, that's my sweetheart up there! The bouncy one! The one with the CLOUD!
+partner gear5 kind | You make people feel free just by laughing. Do you even know that?
+friend gear5 * | I came for a quiet walk. I'm dancing. HOW am I dancing?
+friend gear5 * | That laugh ought to be bottled and sold.
+child gear5 * | Hahaha! {player}, do the eyes again! Do the EYES!
+child gear5 * | I'm dancing! Look, {player}, I'm dancing!
+child gear5 * | Can we live like this ALL the time?
+child gear5 shy | *giggles, and giggles, and cannot stop*
+child gear5 cheeky | You look so silly! ...Make me look silly too!
+child gear5 cheerful | {player} is the SUN!
+grown gear5 * | I'm a grown up. I'm not going to dance. ...Oh, come ON, then!
+grown gear5 * | Other people have a quiet family. I wouldn't swap.
+
+# ------------------------------------------------------------------ the Nika fruit: its great moves
+civilian giant * | They're bigger than the lighthouse!
+civilian giant * | Don't step back! Please, please don't step back!
+civilian giant gruff | You're blocking the sun. My tomatoes need that sun.
+pirate giant * | A giant! No, wait, it's just... them. As a giant. That's worse!
+marine giant * | Aim for the... the... oh, what's the use.
+kid giant * | YOU'RE SO BIIIIG!
+partner giant * | How am I supposed to reach you for a kiss up THERE?
+child giant * | Pick me up! Pick me up! I want to touch the clouds!
+grown giant * | And I used to think you were tall when I was five.
+civilian stargun * | That fist just turned into a shooting star!
+civilian stargun * | Make a wish! Quick, make a wish!
+pirate stargun * | A punch that shines like a star. I'd frame that, if it didn't kill me.
+marine stargun * | Incoming star! I can't believe I just said that!
+kid stargun * | A shooting star! I wished for another one!
+partner stargun * | You caught me a star. Most people just say they will.
+child stargun * | I wished for a cookie. Did it work?
+civilian bolt * | They CAUGHT it. They caught the LIGHTNING!
+civilian bolt * | You don't grab a thunderbolt! Nobody grabs a thunderbolt!
+civilian bolt timid | I was hiding from the storm. The storm should hide from THEM.
+pirate bolt * | Swinging on lightning. SWINGING. ON. LIGHTNING.
+pirate bolt rowdy | WOOOO! HOLD ON TIIIIGHT!
+marine bolt * | They've got hold of the sky. Permission to go home?
+kid bolt * | I want to swing on the lightning! It's my turn!
+partner bolt * | I said come in out of the storm, not go up INTO it!
+partner bolt * | Normal people wait for the thunder to pass. Mine takes it for a spin.
+friend bolt * | Of course you did. Of course you grabbed it.
+child bolt * | {player} is riding the thunder! Hahaha!
+child bolt shy | I used to be scared of lightning. Now it's just your swing.
+civilian bajrang * | That's not a fist. That's a whole island up there!
+civilian bajrang * | The sky's gone dark. That's a HAND. The dark is a HAND!
+civilian bajrang timid | Is that going to come down? Where is that going to come down?!
+civilian bajrang gruff | I have JUST rebuilt that wall.
+pirate bajrang * | A fist as big as an island. Somebody's having a very bad day.
+pirate bajrang rowdy | BRING IT DOOOOWN!
+marine bajrang * | Abandon position! ABANDON THE WHOLE ISLAND!
+marine bajrang stern | No training covers this. Run.
+kid bajrang * | That's the biggest hand in the whole world!
+partner bajrang * | Whoever you're angry at, I almost feel sorry for them.
+partner bajrang * | Mind the house, love. Mind. The. HOUSE.
+friend bajrang * | I'm just going to stand right next to you. Safest place there is.
+child bajrang * | Give it a high five! {player}, high five the ISLAND!
+grown bajrang * | I've seen that my whole life, and I still duck.

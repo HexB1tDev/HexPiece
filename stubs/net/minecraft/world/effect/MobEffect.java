@@ -10,6 +10,9 @@ public class MobEffect {
     public MobEffect m_19472_(net.minecraft.world.entity.ai.attributes.Attribute attribute, String id, double amount,
                               net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation operation) { throw new UnsupportedOperationException(); }
 
+    /** getCategory (6.9.8) */
+    public MobEffectCategory m_19483_() { throw new UnsupportedOperationException(); }
+
     /** isDurationEffectTick(duration, amplifier) (3.3.6: Gloom renews the blindness it causes) */
     public boolean m_6584_(int duration, int amplifier) { throw new UnsupportedOperationException(); }
 

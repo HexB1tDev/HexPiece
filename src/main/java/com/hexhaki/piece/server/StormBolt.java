@@ -219,6 +219,7 @@ public final class StormBolt {
         player.f_19789_ = 0.0F;
         send(player, BoltClock.TAKEN, bolt, bolt.foot, from.m_82546_(bolt.foot), 0.0F);
         HakiServerController.animate(player, "nika_bolt_leap", 4);
+        PowerTalk.great(player, "bolt", 3);
         GearServerController.broadcast(player);
     }
 
@@ -330,7 +331,7 @@ public final class StormBolt {
         double[] at = new double[2];
         for (Entity body : bolt.level.m_45976_(LivingEntity.class, new AABB(f.f_82479_ - wide, f.f_82480_ - 1.0, f.f_82481_ - wide,
             f.f_82479_ + wide, f.f_82480_ + 15.0, f.f_82481_ + wide))) {
-            if (body == player || !body.m_6084_() || body.m_5833_()) {
+            if (body == player || !body.m_6084_() || body.m_5833_() || Kin.of(player, body)) {
                 continue;
             }
             for (double up = 0.0; up <= body.m_20206_(); up += 0.6) {

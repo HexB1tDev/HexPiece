@@ -555,6 +555,7 @@ public final class ConquerorRelease {
             // pass each other, the one charging never felled before a clash can begin
         }
         return body != source && (body instanceof Mob || body instanceof Player) && body != source.m_20202_() && body.m_20202_() != source
+            && !Kin.of(source, body) // nor does it ever touch the releaser's own family
             && !CrewServer.mates(source, body); // 5.5.5: the Conqueror's Haki passes one's crewmates by (its gust too)
     }
 

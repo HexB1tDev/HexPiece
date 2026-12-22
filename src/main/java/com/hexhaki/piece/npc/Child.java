@@ -45,6 +45,11 @@ public class Child extends PathfinderMob {
     static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(Child.class, EntityDataSerializers.f_135028_);
     /** How old it is, in hundredths of a day (its size on every client). */
     static final EntityDataAccessor<Integer> GROWTH = SynchedEntityData.m_135353_(Child.class, EntityDataSerializers.f_135028_);
+    /** What it does with its body (a {@link Gesture}'s ordinal) and since when (game ticks mod 2^30). */
+    static final EntityDataAccessor<Integer> GESTURE = SynchedEntityData.m_135353_(Child.class, EntityDataSerializers.f_135028_);
+    static final EntityDataAccessor<Integer> GESTURE_START = SynchedEntityData.m_135353_(Child.class, EntityDataSerializers.f_135028_);
+    /** Whose power it stands looking at (null: no one's). */
+    private LivingEntity marvels;
     static final String SAVED = "HexPieceChild";
     /** How many looks: the first half daughters'. */
     public static final int LOOKS = 12;
@@ -84,6 +89,48 @@ public class Child extends PathfinderMob {
         super.m_8097_();
         this.f_19804_.m_135372_(LOOK, 0);
         this.f_19804_.m_135372_(GROWTH, 0);
+        this.f_19804_.m_135372_(GESTURE, 0);
+        this.f_19804_.m_135372_(GESTURE_START, 0);
+    }
+
+    public Gesture gesture() {
+        return Gesture.byOrdinal(this.f_19804_.m_135370_(GESTURE));
+    }
+
+    /** Game ticks mod 2^30. */
+    public int gestureStart() {
+        return this.f_19804_.m_135370_(GESTURE_START);
+    }
+
+    /** Does {@code gesture} from {@code now} (NONE: stops). */
+    void act(Gesture gesture, long now) {
+        this.f_19804_.m_135381_(GESTURE, gesture.ordinal());
+        this.f_19804_.m_135381_(GESTURE_START, (int) (now & 0x3FFFFFFF));
+    }
+
+    /** {@code gesture} at {@code at}, a power seen (server/PowerTalk): it stands and looks for as long as that lasts. */
+    public void marvel(LivingEntity at, Gesture gesture, long now) {
+        if (this.runFrom != null || this.gesture() != Gesture.NONE) {
+            return;
+        }
+        this.marvels = at;
+        this.act(gesture, now);
+    }
+
+    /** Whether such a gesture holds it now; one that is over is dropped. */
+    private boolean marvelling(long now) {
+        Gesture shown = this.gesture();
+        if (this.marvels == null || shown == Gesture.NONE || shown.together()) {
+            return false;
+        }
+        if (shown.over((now - this.gestureStart()) & 0x3FFFFFFF) || !this.marvels.m_6084_()) {
+            this.act(Gesture.NONE, now);
+            this.marvels = null;
+            return false;
+        }
+        this.m_21573_().m_26573_();
+        this.m_21563_().m_24960_(this.marvels, 30.0F, 30.0F);
+        return true;
     }
 
     @Override
@@ -176,6 +223,10 @@ public class Child extends PathfinderMob {
         this.runFrom = from;
         this.runUntil = now + 100;
         this.talkWith = null;
+        if (this.marvels != null) {
+            this.act(Gesture.NONE, now);
+            this.marvels = null;
+        }
     }
 
     /** 4.7.7: whether it is running now (server/NpcBarks: a running child says nothing). */
@@ -304,6 +355,9 @@ public class Child extends PathfinderMob {
         LivingEntity foe = this.foe(parent);
         if (foe != null) {
             this.defend(foe, now);
+            return;
+        }
+        if (this.marvelling(now)) {
             return;
         }
         if (this.talkWith != null && now < this.talkUntil && this.talkWith.m_6084_()) {

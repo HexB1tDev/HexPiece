@@ -39,7 +39,7 @@ import net.minecraftforge.fml.common.Mod;
  * The Nika fruit's keys in Devil Fruit mode. The original's {@code GearKeys.tick} read the Haki keys; patch/PiecePatch.nikaKeys makes it
  * ask {@link #tick} first, which does it all. The left and the right click are the game's own in both forms.
  * <p>The base form (server/GomuMoves): Z Jet Pistol (held and let go), X Rocket, C Gatling (held), B Swing (held; a tap pulls its user to
- * the grip), V Gear 5.
+ * the grip). Gear 5 has no key: a death brings it (server/NikaAwakening).
  * <p>Gear 5: Z ends it, X Goof Ball (held), C Dawn Whip, V Gum-Gum Gigante (again: out of it), B Rubber World (held; in a thunderstorm, the
  * look turned straight up: the storm's lightning, client/gear/BoltFx), N Star Gun, M the Bajrang Gun. Every move has its own
  * key whether Haki is on or not: Haki only strengthens it.
@@ -156,9 +156,7 @@ public final class NikaKeys {
             send(GomuClock.FLURRY, false);
         }
         cDown = down;
-        if (pressed(v())) {
-            send(GearAction.GEAR_FIVE_TOGGLE);
-        }
+        pressed(v()); // no move of the base form is on it: Gear 5 comes with a death alone (server/NikaAwakening)
         // Swing: held on the arm while B is held; a tap pulls its user to the grip
         tapped = pressed(b());
         down = b().m_90857_();

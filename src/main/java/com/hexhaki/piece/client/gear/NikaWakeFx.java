@@ -62,8 +62,6 @@ public final class NikaWakeFx {
 
     private static final Map<Integer, Run> RUNS = new HashMap<>();
     private static long clock;
-    /** Whether one's own fruit is awake (the server's word). */
-    private static boolean awake;
     /** The player's own camera, before this one took over. */
     private static CameraType saved;
     /** The faint blood-warm white of the steam. */
@@ -77,10 +75,6 @@ public final class NikaWakeFx {
 
     public static void accept(S2CUoFx m) {
         Minecraft minecraft = Minecraft.m_91087_();
-        if (m.kind() == NikaWake.AWAKE) {
-            awake = m.id() != 0;
-            return;
-        }
         if (m.kind() == NikaWake.BURST) {
             com.hexhaki.piece.client.gomu.GomuFx.turned(m.user(), new Vec3(m.x(), m.y(), m.z()), m.ticks());
             return;
@@ -102,11 +96,6 @@ public final class NikaWakeFx {
             BodyLock.free();
             cinema(minecraft);
         }
-    }
-
-    /** Whether one's own fruit has awakened: its Gear 5 answers. */
-    public static boolean awake() {
-        return awake;
     }
 
     static Run own() {
@@ -434,7 +423,6 @@ public final class NikaWakeFx {
     @SubscribeEvent
     public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
         RUNS.clear();
-        awake = false;
         restore();
     }
 }

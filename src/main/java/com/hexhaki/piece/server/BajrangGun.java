@@ -142,6 +142,7 @@ public final class BajrangGun {
         player.f_19789_ = 0.0F;
         send(player, run, BajrangClock.BEGUN, feet, (float) path.fx, (float) path.fz, 0, 0.0F, BajrangClock.KEYS_MOST);
         HakiServerController.animate(player, "bajrang_rise", 4);
+        PowerTalk.great(player, "bajrang", 3);
         player.m_5661_(Component.m_237113_("\u00a7c\u00a7lBAJRANG GUN"), true);
         sound(player, feet, IronSounds.RUMBLE, 1.2F, 0.6F);
         GearServerController.broadcast(player);

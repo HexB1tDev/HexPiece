@@ -259,7 +259,7 @@ public final class PieceCommands {
         return 1;
     }
 
-    /** The Nika fruit put to sleep again: its eater's next death awakens it. */
+    /** The Nika fruit's rest over: its eater's next death awakens it. */
     static int slumber(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = who(context);
         if (!com.hexhaki.devilfruit.data.GearData.hasFruit(player) || NikaAwakening.on(player)) {
@@ -267,7 +267,7 @@ public final class PieceCommands {
             return 0;
         }
         NikaAwakening.sleep(player);
-        say(context, player, "The Nika fruit sleeps: the next death awakens it.");
+        say(context, player, "The Nika fruit is rested: the next death awakens it.");
         return 1;
     }
 

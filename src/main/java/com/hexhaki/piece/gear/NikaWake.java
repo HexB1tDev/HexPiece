@@ -12,7 +12,7 @@ package com.hexhaki.piece.gear;
 
 /**
  * The Nika fruit's awakening, beat by beat (pure: server/NikaAwakening runs it, client/gear/NikaWakeFx shows it, tested in {@code
- * NikaWakeTests}). The first death of the fruit's eater is not the end: the body falls flat on its back ({@link #FALL}), its own eyes
+ * NikaWakeTests}). A death of the fruit's eater is not the end when the fruit may wake ({@link #wakes}): the body falls flat on its back ({@link #FALL}), its own eyes
  * closing on the sky, slower with every blink ({@link #lids}). Five seconds in ({@link #SHUT}) they shut, and seen from outside the
  * body starts to ripple and swell like rubber ({@link #warp}), one strand of the Conqueror's lightning at a time breaking out of it
  * ({@link #STRANDS}, five in all) on the beat of the drums. Then it is pulled up off the ground by the chest, whips upright and drops
@@ -21,10 +21,9 @@ package com.hexhaki.piece.gear;
  * <p>Places are in the body's own frame round its feet: right, up, ahead (blocks).
  */
 public final class NikaWake {
-    /** S2CUoFx kinds: a run (ticks: how far in it is, ax: the facing in degrees, bx: 1 as it ends), a strand (ticks: its seed), awake or not (ticks: 1 or 0), Gear 5 bursting out of a body (ticks: its seed). */
+    /** S2CUoFx kinds: a run (ticks: how far in it is, ax: the facing in degrees, bx: 1 as it ends), a strand (ticks: its seed), Gear 5 bursting out of a body (ticks: its seed). */
     public static final int FX = 990;
     public static final int STRAND = FX + 1;
-    public static final int AWAKE = FX + 2;
     public static final int BURST = FX + 3;
     public static final int LAST = FX + 4;
 
@@ -55,6 +54,16 @@ public final class NikaWake {
 
     /** How long the body is still held safe once awake (ticks). */
     public static final int SAFE = 40;
+    /** How long the fruit rests once Gear 5 is over (ticks: five minutes). */
+    public static final int REST = 6000;
+
+    /**
+     * Whether a death brings the awakening instead: out of Gear 5, the rest after the last one over ({@code left}: what is left of it, in
+     * ticks), and not in the sea. Any other death is a death: it ends the rest, so the next one awakens it.
+     */
+    public static boolean wakes(boolean gearFive, long left, boolean sea) {
+        return !gearFive && left <= 0 && !sea;
+    }
 
     private NikaWake() {
     }

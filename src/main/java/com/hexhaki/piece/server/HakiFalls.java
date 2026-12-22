@@ -86,8 +86,9 @@ public final class HakiFalls {
      */
     public static void knockDown(ServerLevel level, LivingEntity body, int ticks, boolean lastStand, net.minecraft.world.entity.Entity by,
                                  boolean counted) {
-        if (level == null || body == null || !body.m_6084_() || body.m_213877_() || com.hexhaki.piece.boss.BossGuard.immovable(body)) {
-            return; // a boss (a legend or a sea beast) never falls
+        if (level == null || body == null || !body.m_6084_() || body.m_213877_() || com.hexhaki.piece.boss.BossGuard.immovable(body)
+            || Kin.of(by, body) || Kin.shielded(body)) {
+            return; // a boss (a legend or a sea beast) never falls; nor does a player's family to that player
         }
         if (!counted) {
             int asked = ticks;

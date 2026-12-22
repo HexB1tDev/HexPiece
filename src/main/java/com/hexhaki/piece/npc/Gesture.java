@@ -68,6 +68,14 @@ public enum Gesture {
     KISSED(30),
     /** 4.7.3, HexGhoul's: the hug: both arms out and around, leaning in, the head on one side. */
     HUG(50),
+    /** A power seen (server/PowerTalk): a start back, both hands up before the face, peering over them. */
+    GASP(58),
+    /** The arm flung out and up at it, a jab, a second one: look at that! */
+    POINT(60),
+    /** Both fists up, hopping for joy. */
+    CHEER(66),
+    /** To Gear 5's drums: bouncing from foot to foot, an arm up and then the other, the knees high (eight beats of {@link GesturePose#BEAT}). */
+    DANCE(112),
     /** The partner's half of each scene of {@link Kiss}, against the player's own clip ({@link KissTable}): on the lips, held. */
     LIPS(600),
     /** The kiss ending: brow to brow, let go, glad. */

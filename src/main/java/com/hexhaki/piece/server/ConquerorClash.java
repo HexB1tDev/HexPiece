@@ -615,8 +615,8 @@ public final class ConquerorClash {
         List<Entity> caught = new ArrayList<>();
         for (Entity e : clash.level.m_45933_(null, box)) {
             if (clash.has(e) || BLASTS.containsKey(e.m_19879_()) || e.m_5833_() || !e.m_6084_() || e.m_20159_() || busy(e)
-                || com.hexhaki.piece.boss.BossGuard.immovable(e)) {
-                continue; // a boss stands in the clash's wind
+                || com.hexhaki.piece.boss.BossGuard.immovable(e) || Kin.of(clash.a, e) || Kin.of(clash.b, e)) {
+                continue; // a boss stands in the clash's wind; it parts round the family of either of the two
             }
             if (ConquerorClashRules.caught(e.m_20182_().m_82554_(clash.middle), clash.radius)) {
                 caught.add(e);

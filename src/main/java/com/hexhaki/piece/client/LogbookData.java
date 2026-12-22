@@ -240,9 +240,9 @@ final class LogbookData {
                 + " the key is held. With Haki both hands are coated and strike harder."},
             {GearAbility.PISTOL, "Swing", b + " hold", false, "The hand takes hold of the block in sight, up to 48 blocks away, and the arm carries"
                 + " the user like a rope: the movement keys swing, jump draws the arm in, letting go flings on. A tap pulls straight to the grip."},
-            {GearAbility.GEAR_FIVE, "Gear 5", v, false, "The fruit sleeps until its user dies for the first time: instead of dying the body falls, stirs"
-                + " like rubber and stands up again, awake. From then on the key brings it at once, in one burst: pure white rubber, with moves of its"
-                + " own on the same keys. In it " + z + " ends it."},
+            {GearAbility.GEAR_FIVE, "Gear 5", "On death", false, "Instead of dying the body falls, stirs like rubber and stands up again in pure white rubber, with"
+                + " moves of its own on the same keys. " + z + " ends it, and the fruit rests for five minutes. Once rested, the next death brings Gear 5"
+                + " again. A death in Gear 5, during the rest or in water is final, and the one after it awakens the fruit."},
             {GearAbility.WHIP, "Goof Ball", x + " hold", true, "Curled into a rubber ball and bounced about for as long as the key is held."
                 + " With Haki the hands are coated black."},
             {GearAbility.WHIP, "Dawn Whip", c, true, "A leg stretched and whipped round in a full circle, spinning out of control into the ground"
@@ -265,7 +265,7 @@ final class LogbookData {
             GearAbility ability = (GearAbility) row[0];
             boolean five = (Boolean) row[3];
             entries.add(Entry.of((String) row[1], (String) row[2], five ? "in Gear 5" : "in the base form", (String) row[4],
-                GearClientState.unlocked(ability), "Needs " + (five ? "Gear 5 and " : "") + "fruit mastery " + ability.mastery));
+                ability == GearAbility.GEAR_FIVE || GearClientState.unlocked(ability), "Needs " + (five ? "Gear 5 and " : "") + "fruit mastery " + ability.mastery));
         }
         long into = GearMastery.intoLevel(GearClientState.xp);
         long cost = Math.max(1, GearMastery.nextLevelCost(GearClientState.xp));

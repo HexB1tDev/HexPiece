@@ -65,8 +65,9 @@ public final class PieceNetwork {
      * (6.9.2): the Nika fruit's awakening (its effects on S2CUoFx 990 to 994). 69 (6.9.3): Star Gun (the base form's effects grown).
      * 70 (6.9.4): the Lightning Sling. 71 (6.9.5): Gear 5's burst (one more effect of the awakening's).
      * 72 (6.9.6): a home aboard (two more answers in a talk: npc/SeaTalk.Choice). 73 (6.9.7): the kisses (six more answers, eight more
-     * gestures, their scenes on S2CUoFx 1020 to 1022). */
-    private static final String PROTOCOL = "73";
+     * gestures, their scenes on S2CUoFx 1020 to 1022).
+     * 74 (6.9.8): four more gestures ahead of the kisses', the children's own; Gear 5 without a key. */
+    private static final String PROTOCOL = "74";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

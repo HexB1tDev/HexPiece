@@ -111,7 +111,7 @@ public final class RubberChaos {
         double t = now - f.born;
         double end = f.end - f.born;
         RandomSource random = level.m_213780_();
-        for (LivingEntity body : level.m_6443_(LivingEntity.class, box, e -> e.m_6084_() && !e.m_5833_() && !e.m_20148_().equals(f.user))) {
+        for (LivingEntity body : level.m_6443_(LivingEntity.class, box, e -> e.m_6084_() && !e.m_5833_() && !e.m_20148_().equals(f.user) && !Kin.of(f.user, e))) {
             if (!body.m_20096_() || body.m_20159_() || body instanceof Player p && p.m_150110_().f_35935_) {
                 continue;
             }

@@ -35,6 +35,8 @@ public final class GesturePose {
     static final int ROLL = 5;
     static final float IN = 7.0F;
     static final float OUT = 9.0F;
+    /** A step of the dance (ticks). */
+    static final float BEAT = 7.0F;
 
     private GesturePose() {
     }
@@ -294,6 +296,73 @@ public final class GesturePose {
                 p[HEAD][ROLL] = 11.5F;
                 p[BODY][Y] = t < 6.0F ? 0.0625F * (float) Math.sin(Math.PI * t / 6.0) : 0.0F;
                 legs = true;
+            }
+            case GASP -> {
+                // thrown back with the arms flung wide in four ticks; then both hands meet before the mouth, and it dares to look
+                float start = smooth(t / 4.0F);
+                float hide = smooth((t - 9.0F) / 7.0F);
+                float peek = smooth((t - 30.0F) / 8.0F);
+                float shiver = (float) Math.sin(t * 1.9) * hide * (1.0F - peek);
+                float pitch = mix(-38.0F, -108.0F + 9.0F * peek, hide) * start + shiver;
+                float yaw = mix(0.0F, 33.0F - 9.0F * peek, hide);
+                float roll = mix(62.0F, 0.0F, hide) * start;
+                arm(p, RIGHT_ARM, pitch, -yaw, roll);
+                arm(p, LEFT_ARM, pitch - 2.0F * shiver, yaw, -roll);
+                legs = true;
+                p[RIGHT_LEG][PITCH] = 17.0F * start;
+                p[LEFT_LEG][PITCH] = -7.0F * start;
+                p[BODY][PITCH] = (11.0F - 7.0F * peek) * start;
+                p[BODY][Y] = t < 6.0F ? 0.09F * (float) Math.sin(Math.PI * t / 6.0) : 0.0F;
+                p[HEAD][PITCH] = -9.0F * start * (1.0F - hide) + 7.0F * hide - 6.0F * peek;
+                p[HEAD][ROLL] = 8.0F * peek;
+            }
+            case POINT -> {
+                float out = eased(4, Math.min(1.0F, t / 7.0F));
+                float jab = t > 14.0F && t < 30.0F ? (float) Math.abs(Math.sin((t - 14.0F) * Math.PI / 8.0)) : 0.0F;
+                float turned = smooth((t - 30.0F) / 5.0F) * (1.0F - smooth((t - 44.0F) / 6.0F));
+                arm(p, RIGHT_ARM, -121.0F * out + 9.0F * jab, 8.0F * out, 0.0F);
+                arm(p, LEFT_ARM, 8.0F, 0.0F, -20.0F * out);
+                legs = true;
+                p[RIGHT_LEG][PITCH] = -9.0F * out;
+                p[LEFT_LEG][PITCH] = 9.0F * out;
+                p[BODY][PITCH] = -4.0F * out - 2.0F * jab;
+                p[BODY][Y] = 0.03F * jab;
+                // a look round at whoever stands beside it: did you see?
+                p[HEAD][YAW] = 34.0F * turned;
+                p[HEAD][PITCH] = -12.0F * out + 10.0F * turned;
+            }
+            case CHEER -> {
+                float hop = (float) Math.abs(Math.sin(t * Math.PI / 9.0));
+                float pump = (float) Math.sin(t * Math.PI / 4.5);
+                arm(p, RIGHT_ARM, -158.0F + 13.0F * pump, 0.0F, -19.0F); // raised, an arm opens the other way
+                arm(p, LEFT_ARM, -158.0F - 13.0F * pump, 0.0F, 19.0F);
+                legs = true;
+                p[RIGHT_LEG][PITCH] = 20.0F * hop;
+                p[LEFT_LEG][PITCH] = 12.0F * hop;
+                p[RIGHT_LEG][ROLL] = 4.0F;
+                p[LEFT_LEG][ROLL] = -4.0F;
+                p[BODY][Y] = 0.17F * hop;
+                p[HEAD][PITCH] = -14.0F + 5.0F * pump;
+            }
+            case DANCE -> {
+                // one foot to the other on every beat, the knee thrown up, the arm of that side with it, the whole body leaning into it
+                float side = (float) Math.sin(t * Math.PI / BEAT);
+                float bounce = Math.abs(side);
+                float right = Math.max(0.0F, side);
+                float left = Math.max(0.0F, -side);
+                arm(p, RIGHT_ARM, -44.0F - 112.0F * right, 0.0F, 30.0F - 52.0F * right);
+                arm(p, LEFT_ARM, -44.0F - 112.0F * left, 0.0F, -30.0F + 52.0F * left);
+                legs = true;
+                p[RIGHT_LEG][PITCH] = -46.0F * left + 6.0F * right;
+                p[LEFT_LEG][PITCH] = -46.0F * right + 6.0F * left;
+                p[RIGHT_LEG][ROLL] = 5.0F;
+                p[LEFT_LEG][ROLL] = -5.0F;
+                p[BODY][Y] = 0.12F * bounce;
+                p[BODY][X] = 0.05F * side;
+                p[BODY][ROLL] = 8.0F * side;
+                p[BODY][YAW] = 16.0F * (float) Math.sin(t * Math.PI / (BEAT * 4.0));
+                p[HEAD][ROLL] = -9.0F * side;
+                p[HEAD][PITCH] = -8.0F + 7.0F * (1.0F - bounce);
             }
             default -> {
                 return p;
