@@ -17,7 +17,7 @@ import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.lucci.AwakenedArt;
 import com.hexhaki.piece.lucci.AwakenedRules;
 import com.hexhaki.piece.lucci.DemiseArt;
-import com.hexhaki.piece.lucci.LucciArt;
+import com.hexhaki.piece.lucci.FangArt;
 import com.hexhaki.piece.lucci.LucciBodies;
 import com.hexhaki.piece.lucci.LucciForm;
 import com.hexhaki.piece.lucci.LucciRules;
@@ -390,7 +390,7 @@ public final class LucciTests {
                 Check.that(g == 0.0F || g == 1.0F, "a form never swells or shrinks: it is swapped at once inside the smoke");
             }
         }
-        String art = Files.readString(SRC.resolve("lucci/LucciArt.java"));
+        String art = Files.readString(SRC.resolve("lucci/FangArt.java"));
         Check.that(!art.contains("static void halo(") && !form.contains("HALO_") && !fx.contains("halo"), "no ring of flame round the head");
         DragonPose pose = new DragonPose(m);
         LucciForm.pose(m, pose, new LucciForm.Motion(), 0.5F);
@@ -683,29 +683,43 @@ public final class LucciTests {
         long peak = 0;
         for (double age = 0.0; age <= 20.0; age += 0.5) {
             count[0] = 0;
-            LucciArt.fang(sink, 0, 1.5, 4 + age, 0, 0, 1, -1, 0, 0, LucciRules.RAKE_WIDTH, age, 0.0, false, true, 3);
-            LucciArt.fang(sink, 0, 1.5, 4 + age, 0, 0, 1, -0.8, 0.6, 0, LucciRules.CROSS_WIDTH, age, 0.0, true, false, 4);
-            LucciArt.cone(sink, 0, 2, 1, 0, 0, 1, LucciRules.ROKU_REACH, LucciRules.ROKU_HALF, age, true, 5);
-            LucciArt.afterimage(sink, 1, 0, 0, LucciRules.AWAKENED_HEIGHT, 1, 0, age, 7);
+            FangArt.fang(sink, 0, 1.5, 4 + age, 0, 0, 1, -1, 0, 0, LucciRules.RAKE_WIDTH, age, 0.0, false, true, true, 3);
+            FangArt.fang(sink, 0, 1.5, 4 + age, 0, 0, 1, -0.8, 0.6, 0, LucciRules.CROSS_WIDTH, age, 0.0, true, false, false, 4);
+            FangArt.king(sink, 0, 2, 1, 0, 0, 1, LucciRules.ROKU_REACH, LucciRules.ROKU_HALF, age, true, 5);
+            FangArt.slip(sink, 1, 0, 0, LucciRules.AWAKENED_HEIGHT, 1, 0, age, FangArt.VIOLET, 7);
+            FangArt.quake(sink, 0, 0, 5, LucciRules.TEKKAI_RADIUS, 0x7FB238, age, FangArt.STEEL, 8);
+            FangArt.rend(sink, 0, 1.5, 5, 0, 0, 1, 1.0, 1.0, age, FangArt.AMBER, 9);
+            FangArt.flurry(sink, 0, 1.8, 1, 0, 0, 1, LucciRules.BARRAGE_REACH, false, age, FangArt.STEEL, 10);
+            FangArt.sweep(sink, 0, 1.4, 3, 0, 1, 2.7, 0.3, 1, age, FangArt.AMBER, 11);
+            FangArt.ward(sink, 0, 1.4, 3, 0, 0, 1, age, FangArt.AMBER, 12);
+            FangArt.burst(sink, 0, 0, 3, 0, 1, age, FangArt.STEEL, 13);
+            FangArt.launch(sink, 0, 1, 3, 0, 0, 1, LucciRules.RAKE_WIDTH, age, FangArt.STEEL, 14);
+            FangArt.cut(sink, 0, 1, 5, 0, 0, 1, 1, 0, 0, age, FangArt.STEEL, 15);
+            FangArt.ring(sink, 0, 1, 5, 0, 0, 1, 1.3, age, FangArt.STEEL, 16);
+            FangArt.pierce(sink, 0, 1, 5, 0, 0, 1, 1.0, age, FangArt.AMBER, 17);
             peak = Math.max(peak, count[0]);
         }
         // the awakened kit: each effect within the budget on its own, and the busiest moment of the ultimate (the beam over the ground
         // it has struck and a shock running out from it) together
         long most = 0;
         long ult = 0;
-        for (int k = 0; k < 9; k++) {
+        for (int k = 0; k < 13; k++) {
             for (double age = 0.0; age <= 80.0; age += 0.5) {
                 count[0] = 0;
                 switch (k) {
-                    case 0 -> AwakenedArt.six(sink, 0, 1.6, 6, 0, 0, 1, 4, age, 1);
-                    case 1 -> AwakenedArt.jab(sink, 0, 1.6, 6, 0, 0, 1, age, 2);
-                    case 2 -> AwakenedArt.thrust(sink, 0, 1.6, 6, 0, 0, 1, age, 3);
-                    case 3 -> AwakenedArt.blast(sink, 0, 1.4, 6, AwakenedRules.SONIC_RADIUS, age, 4);
-                    case 4 -> com.hexhaki.piece.sixpowers.SixArt.yoru(sink, 0, 1.6, 6, 0, 0, 1, 1, 0, 0, AwakenedRules.SONIC_WIDTH, age, 0.0, false,
-                        5);
-                    case 5 -> AwakenedArt.starburst(sink, 0, 1.2, 6, age, 6);
+                    case 0 -> FangArt.six(sink, 0, 1.6, 6, 0, 0, 1, 4, age, 1);
+                    case 1 -> FangArt.jab(sink, 0, 1.6, 6, 0, 0, 1, age, 2);
+                    case 2 -> FangArt.lance(sink, 0, 1.6, 6, 0, 0, 1, age, 3);
+                    case 3 -> FangArt.blast(sink, 0, 1.4, 6, AwakenedRules.SONIC_RADIUS, age, 4);
+                    case 4 -> FangArt.sonic(sink, 0, 1.6, 6 + age, 0, 0, 1, 1, 0, 0, AwakenedRules.SONIC_WIDTH, age * AwakenedRules.SONIC_SPEED, age,
+                        0.0, 5);
+                    case 5 -> FangArt.doom(sink, 0, 1.2, 6, 0, 1, age, 6);
                     case 6 -> DemiseArt.launch(sink, 0, 1.2, 6, age, 7);
                     case 7 -> DemiseArt.finale(sink, 0, 0, 8, age, 9);
+                    case 9 -> FangArt.kick(sink, 0, 1.4, 6, 0, 0, 1, age, 10);
+                    case 10 -> FangArt.dash(sink, 0, 1.6, -9, 0, 1.6, 6, age, 11);
+                    case 11 -> FangArt.cross(sink, 0, 1.4, 6, 0, 0, 1, 1.6, age, 12);
+                    case 12 -> FangArt.crash(sink, 0, 1.4, 6, age, 13);
                     default -> {
                         // the beam's busiest: the beam itself, its foot struck, a shock running out
                         DemiseArt.beam(sink, 0, 28, 8, 0, 0, 8, DemiseArt.BEAM * 1.4, age * 0.1, 1.0, age, 9);
@@ -714,7 +728,7 @@ public final class LucciTests {
                         DemiseArt.flare(sink, 0, 1, 8, 3.6, DemiseArt.RED, 0.9);
                     }
                 }
-                if (k < 8) {
+                if (k != 8) {
                     most = Math.max(most, count[0]);
                 } else {
                     ult = Math.max(ult, count[0]);
@@ -727,11 +741,28 @@ public final class LucciTests {
         Check.that(finite[0], "every effect's geometry finite");
         Check.that(peak > 100 && peak < 12000, "the leopard's effects at once within the budget: " + peak + " quads");
         count[0] = 0;
-        LucciArt.cone(sink, 0, 0, 0, 0, 0, 1, 6, 30, LucciArt.CONE_LIFE + 1, false, 1);
-        LucciArt.fang(sink, 0, 0, 0, 0, 0, 1, -1, 0, 0, 4, 3, 1.0, false, true, 1);
-        AwakenedArt.six(sink, 0, 0, 0, 0, 0, 1, 4, AwakenedArt.TUNNEL_LIFE + 1, 1);
-        AwakenedArt.blast(sink, 0, 0, 0, 3, AwakenedArt.BOLT_BURST_LIFE + 1, 1);
-        AwakenedArt.starburst(sink, 0, 0, 0, AwakenedArt.STAR_LIFE + 1, 1);
+        FangArt.king(sink, 0, 0, 0, 0, 0, 1, 6, 30, FangArt.KING_LIFE + 1, false, 1);
+        FangArt.fang(sink, 0, 0, 0, 0, 0, 1, -1, 0, 0, 4, 3, 1.0, false, true, false, 1);
+        FangArt.rend(sink, 0, 0, 0, 0, 0, 1, 1.0, 1.0, FangArt.REND_LIFE + 1, FangArt.AMBER, 1);
+        FangArt.pierce(sink, 0, 0, 0, 0, 0, 1, 1.0, FangArt.PIERCE_LIFE + 1, FangArt.AMBER, 1);
+        FangArt.flurry(sink, 0, 0, 0, 0, 0, 1, 4, false, FangArt.FLURRY_LIFE + 1, FangArt.STEEL, 1);
+        FangArt.sweep(sink, 0, 0, 0, 0, 1, 2.7, 0.3, 1, FangArt.SWEEP_LIFE + 1, FangArt.AMBER, 1);
+        FangArt.ward(sink, 0, 0, 0, 0, 0, 1, FangArt.WARD_LIFE + 1, FangArt.AMBER, 1);
+        FangArt.ring(sink, 0, 0, 0, 0, 0, 1, 1.0, FangArt.RING_LIFE + 1, FangArt.STEEL, 1);
+        FangArt.burst(sink, 0, 0, 0, 0, 1, FangArt.BURST_LIFE + 1, FangArt.STEEL, 1);
+        FangArt.launch(sink, 0, 0, 0, 0, 0, 1, 4, FangArt.LAUNCH_LIFE + 1, FangArt.STEEL, 1);
+        FangArt.slip(sink, 0, 0, 0, 2, 1, 0, FangArt.SLIP_LIFE + 1, FangArt.STEEL, 1);
+        FangArt.quake(sink, 0, 0, 0, 3, 0x7FB238, FangArt.QUAKE_LIFE + 1, FangArt.STEEL, 1);
+        FangArt.cut(sink, 0, 0, 0, 0, 0, 1, 1, 0, 0, FangArt.CUT_LIFE + 1, FangArt.STEEL, 1);
+        FangArt.lance(sink, 0, 0, 0, 0, 0, 1, FangArt.LANCE_LIFE + 1, 1);
+        FangArt.jab(sink, 0, 0, 0, 0, 0, 1, FangArt.PIERCE_LIFE + 1, 1);
+        FangArt.kick(sink, 0, 0, 0, 0, 0, 1, FangArt.KICK_LIFE + 1, 1);
+        FangArt.dash(sink, 0, 0, 0, 0, 0, 5, FangArt.DASH_LIFE + 1, 1);
+        FangArt.cross(sink, 0, 0, 0, 0, 0, 1, 1.6, FangArt.REND_LIFE + 1, 1);
+        FangArt.crash(sink, 0, 0, 0, FangArt.CRASH_LIFE + 1, 1);
+        FangArt.six(sink, 0, 0, 0, 0, 0, 1, 4, FangArt.SIX_LIFE + 1, 1);
+        FangArt.blast(sink, 0, 0, 0, 3, FangArt.BLAST_LIFE + 1, 1);
+        FangArt.doom(sink, 0, 0, 0, 0, 1, FangArt.DOOM_LIFE + 1, 1);
         DemiseArt.finale(sink, 0, 0, 0, DemiseArt.FINALE_LIFE + 1, 1);
         DemiseArt.impact(sink, 0, 0, 0, DemiseArt.IMPACT_LIFE + 1, 1);
         DemiseArt.launch(sink, 0, 0, 0, DemiseArt.LAUNCH_LIFE + 1, 1);
@@ -756,7 +787,9 @@ public final class LucciTests {
             "the fruit's messages reach its client before the Conqueror's catch-all");
         Check.that(com.hexhaki.piece.server.LucciServer.FORM == 780 && com.hexhaki.piece.server.LucciMoves.LAUNCH < 800, "its messages within 780 to 799");
         String fx = Files.readString(SRC.resolve("client/lucci/LucciFx.java"));
-        Check.that(fx.contains("LucciArt.fang(") && !fx.contains("SixArt.blade("), "its blades are its own, never the old crescent");
+        Check.that(fx.contains("FangArt.fang(") && !fx.contains("SixArt."), "its blades are its own, never the Six Powers'");
+        Check.that(fx.contains("case DEMISE -> UshiArt.ring(") && fx.contains("AwakenedFx.demise(m.user())"),
+            "Heaven's Demise keeps its own rings while every other blow is the leopard's");
         String awake = Files.readString(SRC.resolve("server/AwakenedMoves.java"));
         Check.that(awake.contains("BossGuard.immovable(body)") && awake.contains("CrowdControl.allow(") && awake.contains("Pins.pin(")
             && awake.contains("ConquerorAura.exploded(") && awake.contains("ItoMoves.lightning(") && !awake.contains("piece.client."),
@@ -770,6 +803,12 @@ public final class LucciTests {
         String afx = Files.readString(SRC.resolve("client/lucci/AwakenedFx.java"));
         Check.that(afx.contains("AwakenedArt.trail(") && afx.contains("CameraType.THIRD_PERSON_BACK") && fx.contains("AwakenedFx.accept("),
             "the cutscenes filmed in the third person, their trails drawn off the clip");
+        Check.that(afx.contains("AwakenedMoves.WALL && !demise(m.user()) ? CRASH") && afx.contains("AwakenedArt.wall(") && afx.contains("AwakenedArt.flash("),
+            "Heaven's Demise's ground and its blows keep their own look");
+        for (String move : new String[] {"six", "jab", "lance", "kick", "sonic", "blast", "dash", "cross", "doom", "crash", "flurry", "sweep"}) {
+            Check.that(afx.contains("FangArt." + move + "("), "the kit draws " + move);
+        }
+        Check.that(moves.contains("AwakenedMoves.FLURRY") && moves.contains("AwakenedMoves.SWEEP"), "Leopard Barrage's fists and Fang Wheel's kicks are seen");
         String mode = Files.readString(SRC.resolve("client/CombatMode.java"));
         Check.that(mode.contains("LucciFx.selfPhase() != com.hexhaki.piece.lucci.LucciForm.HUMAN") && mode.contains("UshiFx.selfHybrid()"),
             "in any fruit's form the style tab is locked");

@@ -100,7 +100,7 @@ public final class AwakenedRules {
     /** The bolt's reach round its line, the burst's radius. */
     public static final double SONIC_HALF = 2.4;
     public static final double SONIC_RADIUS = 4.5;
-    /** The span of Sonic Kick's blade: Storm Leg's blade of air (sixpowers/SixArt.yoru), bigger than the widest Storm Leg. */
+    /** The span of Sonic Kick's blade of air (lucci/FangArt.sonic), wider than the widest Storm Leg. */
     public static final double SONIC_WIDTH = 10.5;
     public static final float SONIC_DAMAGE = 12.0F;
     public static final float SONIC_BLAST = 9.0F;

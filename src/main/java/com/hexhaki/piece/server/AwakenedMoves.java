@@ -36,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
  * input/neko_v3): Six Styles on the attack button, Finger Pistol held on X, Sonic Kick on C, Infinity Drive on V and the ultimate,
  * Heaven's Demise, on B. The two cutscenes take a foe in sight, hold it where the clip puts it (a boss is never moved: its door asks the
  * guard), keep the user where it stands, and leave the one caught able to neither move nor use a power (server/Pins) until they end.
- * Effects go out as S2CUoFx 793 to 796 (client/lucci/LucciFx draws them with lucci/AwakenedArt); the blows are the fruit's own damage
+ * Effects go out as S2CUoFx 793 to 796 (client/lucci/LucciFx draws them with lucci/FangArt and lucci/DemiseArt); the blows are the fruit's own damage
  * through server/LucciMoves' helpers, with the Conqueror's lightning on every one and out of every burst.
  */
 public final class AwakenedMoves {
@@ -66,6 +66,9 @@ public final class AwakenedMoves {
     public static final int FINALE = 12;
     /** One of Infinity Drive's blows: claw scratches and black fire (the leopard's own, never a cartoon star). */
     public static final int CLAW = 13;
+    /** The hybrid's own, sent the same way: Leopard Barrage's fists of air down the lane, a kick of Fang Wheel swung round the body. */
+    public static final int FLURRY = 14;
+    public static final int SWEEP = 15;
 
     public static final int SCENE_DRIVE = 1;
     public static final int SCENE_DEMISE = 2;

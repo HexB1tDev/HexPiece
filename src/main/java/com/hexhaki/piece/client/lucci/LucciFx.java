@@ -17,7 +17,7 @@ import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.dragon.DragonModel;
 import com.hexhaki.piece.dragon.DragonPose;
 import com.hexhaki.piece.dragon.FireMesh;
-import com.hexhaki.piece.lucci.LucciArt;
+import com.hexhaki.piece.lucci.FangArt;
 import com.hexhaki.piece.lucci.LucciBodies;
 import com.hexhaki.piece.lucci.LucciForm;
 import com.hexhaki.piece.lucci.LucciRules;
@@ -66,7 +66,7 @@ import org.joml.Vector3f;
  * clip once awakened), a flinch when hurt and, now and then at rest, one of its idle one-shots. Awakened, its black flame ribbon is
  * part of its body, posed by every clip and always there, black fire burning along it. One's own camera pulled back to see the form
  * whole, the hands hidden. The moves' effects (server/LucciMoves, S2CUoFx 780 to
- * 799) as 3D geometry (lucci/LucciArt, ushi/UshiArt, sixpowers/SixArt) and, where the form slipped away, a fading ghost of its body.
+ * 799) as 3D geometry (lucci/FangArt) and, where the form slipped away, a fading ghost of its body.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class LucciFx {
@@ -132,8 +132,12 @@ public final class LucciFx {
     record Puff(Vec3 at, double radius, long born, int seed) {
     }
 
-    record Ring(Vec3 at, Vec3 d, double size, long born, int seed) {
+    /** {@code what} kind of ring it is (server/LucciMoves LIGHT and on), {@code dark} the awakened form's. */
+    record Ring(Vec3 at, Vec3 d, double size, int what, boolean dark, long born, int seed) {
     }
+
+    /** A ring of shock out of Heaven's Demise, whose look is its own. */
+    static final int DEMISE = 9;
 
     record Burst(Vec3 at, Vec3 d, double size, double half, boolean dark, long born, int seed) {
     }
@@ -168,15 +172,18 @@ public final class LucciFx {
             this.haki = haki;
             this.dark = dark;
             this.born = born;
-            double[] f = Rankyaku.frame(d.f_82479_, d.f_82480_, d.f_82481_);
-            // the span turned about the flight by the tilt (Cross Cut's X, Six Fangs' fan)
-            double t = Math.toRadians(tilt);
-            double ux = f[1] * d.f_82481_ - f[2] * d.f_82480_;
-            double uy = f[2] * d.f_82479_ - f[0] * d.f_82481_;
-            double uz = f[0] * d.f_82480_ - f[1] * d.f_82479_;
-            this.span = new double[] {f[0] * Math.cos(t) + ux * Math.sin(t), f[1] * Math.cos(t) + uy * Math.sin(t),
-                f[2] * Math.cos(t) + uz * Math.sin(t)};
+            this.span = tilted(d, tilt);
         }
+    }
+
+    /** The span of a blade flying along {@code d}: level, turned about the flight by {@code tilt} degrees (Cross Cut's X). */
+    static double[] tilted(Vec3 d, double tilt) {
+        double[] f = Rankyaku.frame(d.f_82479_, d.f_82480_, d.f_82481_);
+        double t = Math.toRadians(tilt);
+        double ux = f[1] * d.f_82481_ - f[2] * d.f_82480_;
+        double uy = f[2] * d.f_82479_ - f[0] * d.f_82481_;
+        double uz = f[0] * d.f_82480_ - f[1] * d.f_82479_;
+        return new double[] {f[0] * Math.cos(t) + ux * Math.sin(t), f[1] * Math.cos(t) + uy * Math.sin(t), f[2] * Math.cos(t) + uz * Math.sin(t)};
     }
 
     static final Map<Integer, Entry> ENTRIES = new HashMap<>();
@@ -269,17 +276,22 @@ public final class LucciFx {
                     e.faceUntil = m.ticks() > 0 ? clock + m.ticks() : -1;
                 }
             }
-            case LucciMoves.RING -> add(RINGS, new Ring(at, unit(a), m.size(), clock, m.id()));
-            case LucciMoves.LAUNCH -> add(LAUNCHES, new Ring(at, unit(a), m.size(), clock, m.id()));
-            case LucciMoves.DUST -> add(DUSTS, new Ring(at, unit(a), m.size(), clock, m.id()));
-            case LucciMoves.CUT -> add(CUTS, new Ring(at, unit(a), 0, clock, m.id()));
+            case LucciMoves.RING -> {
+                boolean demise = AwakenedFx.demise(m.user());
+                add(RINGS, new Ring(at, unit(a), demise ? m.bx() > 0.5F ? 1.3 : 0.7 : m.size(), demise ? DEMISE : (int) m.bx(), dark(e), clock, m.id()));
+            }
+            case LucciMoves.LAUNCH -> add(LAUNCHES, new Ring(at, unit(a), m.size(), 0, dark(e), clock, m.id()));
+            case LucciMoves.DUST -> add(DUSTS, new Ring(at, unit(a), m.size(), 0, dark(e), clock, m.id()));
+            case LucciMoves.CUT -> {
+                Blade b = BLADES.get(m.id());
+                add(CUTS, new Ring(at, unit(a), b == null ? 0.0 : b.tilt, b != null && b.haki ? 1 : 0, dark(e), clock, m.id()));
+            }
             case LucciMoves.SLIP -> slip(m, at, unit(a));
             case LucciMoves.CONE -> add(CONES, new Burst(at, unit(a), m.size(), m.bx(), m.by() > 0.5F, clock, m.id()));
             case LucciMoves.STOMP -> add(STOMPS, new Slam(at, m.size(), ground(at), clock, m.id()));
             case LucciMoves.BLADE -> {
                 if (BLADES.size() < MOST) {
-                    boolean dark = e != null && LucciForm.awakened(e.phase);
-                    BLADES.put(m.id(), new Blade(m.id(), at, unit(a), m.bx(), m.size(), m.by(), m.bz() > 0.5F, dark, clock));
+                    BLADES.put(m.id(), new Blade(m.id(), at, unit(a), m.bx(), m.size(), m.by(), m.bz() > 0.5F, dark(e), clock));
                 }
             }
             case LucciMoves.BLADE_END -> {
@@ -290,6 +302,21 @@ public final class LucciFx {
             }
             default -> AwakenedFx.accept(m, e); // the awakened kit's (793 to 796)
         }
+    }
+
+    /** Whether an effect is the awakened form's (violet running into black, never the hybrid's steel and amber). */
+    static boolean dark(Entry e) {
+        return e != null && LucciForm.awakened(e.phase);
+    }
+
+    /** The light an effect's blades of air are drawn in. */
+    static int[] air(boolean dark) {
+        return dark ? FangArt.VIOLET : FangArt.STEEL;
+    }
+
+    /** The light the leopard's own blows are drawn in. */
+    static int[] blow(boolean dark) {
+        return dark ? FangArt.VIOLET : FangArt.AMBER;
     }
 
     /** The colour of the ground under {@code at} (its map colour), for the stomp's dust. */
@@ -358,7 +385,7 @@ public final class LucciFx {
 
     /** A slip: wisps where the body stood and, for a form, a ghost of its body there as it was. */
     static void slip(S2CUoFx m, Vec3 at, Vec3 d) {
-        add(SLIPS, new Ring(at, d, m.size(), clock, m.id()));
+        add(SLIPS, new Ring(at, d, m.size(), 0, dark(ENTRIES.get(m.user())), clock, m.id()));
         ghost(m.user(), d, m.size(), at, m.id());
     }
 
@@ -429,14 +456,14 @@ public final class LucciFx {
         AwakenedFx.tick();
         PUFFS.removeIf(p -> clock - p.born() > UshiArt.PUFF_LIFE);
         CLOUDS.removeIf(p -> clock - p.born() > com.hexhaki.piece.lucci.LeopardInk.SMOKE_LIFE);
-        RINGS.removeIf(p -> clock - p.born() > UshiArt.RING_LIFE);
-        LAUNCHES.removeIf(p -> clock - p.born() > UshiArt.PRESSURE_LIFE);
-        DUSTS.removeIf(p -> clock - p.born() > UshiArt.DASH_LIFE);
-        CUTS.removeIf(p -> clock - p.born() > 8);
-        SLIPS.removeIf(p -> clock - p.born() > LucciArt.AFTER_LIFE);
+        RINGS.removeIf(p -> clock - p.born() > Math.max(UshiArt.RING_LIFE, FangArt.REND_LIFE));
+        LAUNCHES.removeIf(p -> clock - p.born() > FangArt.LAUNCH_LIFE);
+        DUSTS.removeIf(p -> clock - p.born() > FangArt.BURST_LIFE);
+        CUTS.removeIf(p -> clock - p.born() > FangArt.CUT_LIFE);
+        SLIPS.removeIf(p -> clock - p.born() > FangArt.SLIP_LIFE);
         GHOSTS.removeIf(p -> clock - p.born() > GHOST_LIFE);
-        CONES.removeIf(p -> clock - p.born() > LucciArt.CONE_LIFE);
-        STOMPS.removeIf(p -> clock - p.born() > UshiArt.SLAM_LIFE);
+        CONES.removeIf(p -> clock - p.born() > FangArt.KING_LIFE);
+        STOMPS.removeIf(p -> clock - p.born() > FangArt.QUAKE_LIFE);
         BLADES.values().removeIf(b -> b.ended >= 0 && clock - b.ended > 5 || clock - b.born > 60);
     }
 
@@ -1040,46 +1067,64 @@ public final class LucciFx {
             }
         }
         for (Ring r : RINGS) {
-            if (!far(r.at(), cam)) {
-                UshiArt.ring(SINK, r.at().f_82479_ - cx, r.at().f_82480_ - cy, r.at().f_82481_ - cz, r.d().f_82479_, r.d().f_82480_, r.d().f_82481_,
-                    r.size(), clock - r.born() + partial, r.seed());
+            if (far(r.at(), cam)) {
+                continue;
+            }
+            double x = r.at().f_82479_ - cx;
+            double y = r.at().f_82480_ - cy;
+            double z = r.at().f_82481_ - cz;
+            double age = clock - r.born() + partial;
+            Vec3 d = r.d();
+            switch (r.what()) {
+                case DEMISE -> UshiArt.ring(SINK, x, y, z, d.f_82479_, d.f_82480_, d.f_82481_, r.size(), age, r.seed());
+                case LucciMoves.AIR -> FangArt.ring(SINK, x, y, z, d.f_82479_, d.f_82480_, d.f_82481_, r.size(), age, air(r.dark()), r.seed());
+                case LucciMoves.WARD -> FangArt.ward(SINK, x, y, z, d.f_82479_, d.f_82480_, d.f_82481_, age, blow(r.dark()), r.seed());
+                default -> {
+                    if (r.what() == LucciMoves.HEAVY && !r.dark()) {
+                        // the hybrid's heavy blows are its claws; the awakened form's moves draw their own (AwakenedFx)
+                        FangArt.rend(SINK, x, y, z, d.f_82479_, d.f_82480_, d.f_82481_, FireMesh.rand(r.seed(), 3) < 0.5 ? 1.05 : 2.1, r.size(), age,
+                            FangArt.AMBER, r.seed());
+                    } else {
+                        FangArt.pierce(SINK, x, y, z, d.f_82479_, d.f_82480_, d.f_82481_, r.size(), age, blow(r.dark()), r.seed());
+                    }
+                }
             }
         }
         for (Ring r : LAUNCHES) {
             if (!far(r.at(), cam)) {
-                UshiArt.pressure(SINK, r.at().f_82479_ - cx, r.at().f_82480_ - cy, r.at().f_82481_ - cz, r.d().f_82479_, r.d().f_82480_,
-                    r.d().f_82481_, clock - r.born() + partial, r.seed());
+                FangArt.launch(SINK, r.at().f_82479_ - cx, r.at().f_82480_ - cy, r.at().f_82481_ - cz, r.d().f_82479_, r.d().f_82480_,
+                    r.d().f_82481_, r.size(), clock - r.born() + partial, air(r.dark()), r.seed());
             }
         }
         for (Ring r : DUSTS) {
             if (!far(r.at(), cam)) {
-                UshiArt.dash(SINK, r.at().f_82479_ - cx, r.at().f_82480_ - cy, r.at().f_82481_ - cz, r.d().f_82479_, r.d().f_82481_,
-                    clock - r.born() + partial, r.seed());
+                FangArt.burst(SINK, r.at().f_82479_ - cx, r.at().f_82480_ - cy, r.at().f_82481_ - cz, r.d().f_82479_, r.d().f_82481_,
+                    clock - r.born() + partial, air(r.dark()), r.seed());
             }
         }
         for (Ring r : SLIPS) {
             if (!far(r.at(), cam)) {
-                LucciArt.afterimage(SINK, r.at().f_82479_ - cx, r.at().f_82480_ - cy, r.at().f_82481_ - cz, r.size(), r.d().f_82479_, r.d().f_82481_,
-                    clock - r.born() + partial, r.seed());
+                FangArt.slip(SINK, r.at().f_82479_ - cx, r.at().f_82480_ - cy, r.at().f_82481_ - cz, r.size(), r.d().f_82479_, r.d().f_82481_,
+                    clock - r.born() + partial, air(r.dark()), r.seed());
             }
         }
         for (Ring c : CUTS) {
             if (!far(c.at(), cam)) {
-                double[] f = Rankyaku.frame(c.d().f_82479_, c.d().f_82480_, c.d().f_82481_);
-                SixArt.cut(SINK, c.at().f_82479_ - cx, c.at().f_82480_ - cy, c.at().f_82481_ - cz, c.d().f_82479_, c.d().f_82480_, c.d().f_82481_,
-                    f[0], f[1], f[2], clock - c.born() + partial, false, c.seed());
+                double[] span = tilted(c.d(), c.size());
+                FangArt.cut(SINK, c.at().f_82479_ - cx, c.at().f_82480_ - cy, c.at().f_82481_ - cz, c.d().f_82479_, c.d().f_82480_, c.d().f_82481_,
+                    span[0], span[1], span[2], clock - c.born() + partial, c.what() == 1 ? FangArt.COATED : air(c.dark()), c.seed());
             }
         }
         for (Burst b : CONES) {
             if (!far(b.at(), cam)) {
-                LucciArt.cone(SINK, b.at().f_82479_ - cx, b.at().f_82480_ - cy, b.at().f_82481_ - cz, b.d().f_82479_, b.d().f_82480_, b.d().f_82481_,
+                FangArt.king(SINK, b.at().f_82479_ - cx, b.at().f_82480_ - cy, b.at().f_82481_ - cz, b.d().f_82479_, b.d().f_82480_, b.d().f_82481_,
                     b.size(), b.half(), clock - b.born() + partial, b.dark(), b.seed());
             }
         }
         for (Slam s : STOMPS) {
             if (!far(s.at(), cam)) {
-                UshiArt.slam(SINK, s.at().f_82479_ - cx, s.at().f_82480_ - cy, s.at().f_82481_ - cz, s.radius(), s.rgb(), clock - s.born() + partial,
-                    s.seed());
+                FangArt.quake(SINK, s.at().f_82479_ - cx, s.at().f_82480_ - cy, s.at().f_82481_ - cz, s.radius(), s.rgb(), clock - s.born() + partial,
+                    FangArt.STEEL, s.seed());
             }
         }
         for (Blade b : BLADES.values()) {
@@ -1090,8 +1135,8 @@ public final class LucciFx {
                 continue;
             }
             double fade = b.ended >= 0 ? (clock - b.ended + partial) / 5.0 : run >= b.reach ? (age - b.reach / LucciRules.BLADE_SPEED) / 5.0 : 0.0;
-            LucciArt.fang(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, b.d.f_82479_, b.d.f_82480_, b.d.f_82481_, b.span[0],
-                b.span[1], b.span[2], b.width, age, Math.max(0.0, Math.min(1.0, fade)), b.haki, b.dark, b.seed);
+            FangArt.fang(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, b.d.f_82479_, b.d.f_82480_, b.d.f_82481_, b.span[0],
+                b.span[1], b.span[2], b.width, age, Math.max(0.0, Math.min(1.0, fade)), b.haki, b.dark, b.width >= LucciRules.RAKE_WIDTH, b.seed);
         }
         AwakenedFx.draw(SINK, cam, partial);
     }

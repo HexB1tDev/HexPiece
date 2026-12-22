@@ -13,12 +13,10 @@ package com.hexhaki.piece.lucci;
 import com.hexhaki.piece.dragon.FireMesh;
 
 /**
- * The awakened leopard's cel-shaded effect shapes, matched to HexB1tDev's recordings of the moves: anime clouds in flat bands of violet
- * (a deep base, a violet body, a lavender light and a pale highlight), paint splashes and droplets, long pointed bands of light with a
- * white core edged in lavender and fringed with thorns of black flame, sweeps of those bands curving round a blow, and the tunnel of black
- * flame filled with violet lightning that a heavy thrust drives through. Positions relative to the eye (FireMesh's convention); the flat
- * shapes stand square to the line of sight, as the recordings' flat cel shapes do, at their place in the world. Pure: the tests count what
- * each draws.
+ * The cel-shaded shapes of Heaven's Demise and of the leopard's changes: clouds in flat bands of violet (a deep base, a violet body, a
+ * lavender light and a pale highlight), pointed spikes, red crosses and stars of a blow, the white smoke a form is swapped inside.
+ * Positions relative to the eye (FireMesh's convention); the flat shapes stand square to the line of sight at their place in the world.
+ * Pure: the tests count what each draws.
  */
 public final class LeopardInk {
     private LeopardInk() {
@@ -162,60 +160,6 @@ public final class LeopardInk {
     }
 
     /**
-     * An anime cloud billowing out of ({@code x}, {@code y}, {@code z}) along ({@code dx}, {@code dy}, {@code dz}) (unit): {@code n} lobes
-     * thrown out and swelling, {@code size} the biggest lobe, {@code reach} how far they go; {@code age} of {@code life} ticks, the lobes
-     * shrinking and thinning to nothing as it ends.
-     */
-    public static void cloud(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, int n, double size, double reach,
-                             double age, double life, int seed) {
-        if (age < 0.0 || age > life) {
-            return;
-        }
-        double u = age / life;
-        double grow = 1.0 - (1.0 - Math.min(1.0, age / 4.0)) * (1.0 - Math.min(1.0, age / 4.0));
-        double shrink = u < 0.55 ? 1.0 : 1.0 - (u - 0.55) / 0.45;
-        double[] b = new double[6];
-        FireMesh.basis(dx, dy, dz, b);
-        for (int i = 0; i < n; i++) {
-            double a = Math.PI * 2.0 * r(seed, i + 10);
-            double spread = (0.25 + 0.75 * r(seed, i + 20)) * reach * 0.45;
-            double on = (0.15 + 0.85 * r(seed, i + 30)) * reach * grow;
-            double px = x + dx * on + (b[0] * Math.cos(a) + b[3] * Math.sin(a)) * spread * grow;
-            double py = y + dy * on + (b[1] * Math.cos(a) + b[4] * Math.sin(a)) * spread * grow + 0.3 * u;
-            double pz = z + dz * on + (b[2] * Math.cos(a) + b[5] * Math.sin(a)) * spread * grow;
-            double rr = size * (0.45 + 0.55 * r(seed, i + 40)) * (0.4 + 0.6 * grow) * shrink;
-            lobe(sink, px, py, pz, rr, 0.97, seed * 31 + i);
-        }
-    }
-
-    /**
-     * Paint splashes and droplets thrown out of ({@code x}, ...) along ({@code dx}, ...): {@code n} flat blobs in violet and lavender,
-     * flung {@code reach} and falling, shrinking as they go.
-     */
-    public static void droplets(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, int n, double size, double reach,
-                                double age, double life, int seed) {
-        if (age < 0.0 || age > life) {
-            return;
-        }
-        double u = age / life;
-        double[] b = new double[6];
-        FireMesh.basis(dx, dy, dz, b);
-        for (int i = 0; i < n; i++) {
-            double a = Math.PI * 2.0 * r(seed, i + 50);
-            double cone = 0.2 + 0.7 * r(seed, i + 60);
-            double v = 0.45 + 0.55 * r(seed, i + 70);
-            double out = reach * v * (1.0 - (1.0 - u) * (1.0 - u));
-            double ox = dx + (b[0] * Math.cos(a) + b[3] * Math.sin(a)) * cone;
-            double oy = dy + (b[1] * Math.cos(a) + b[4] * Math.sin(a)) * cone;
-            double oz = dz + (b[2] * Math.cos(a) + b[5] * Math.sin(a)) * cone;
-            double fall = 1.6 * u * u;
-            double rr = size * (0.3 + 0.7 * r(seed, i + 80)) * (1.0 - 0.7 * u);
-            int rgb = i % 3 == 0 ? LAVENDER : i % 3 == 1 ? VIOLET : DEEP;
-            blob(sink, x + ox * out, y + oy * out - fall, z + oz * out, rr, 2 + i % 3, rgb, 0.95, seed * 17 + i);
-        }
-    }
-
-    /**
      * A band of light from A to B, {@code width} across at its widest and pointed at both ends, standing square to the line of sight about
      * its own line: a white core in a lavender body fading to violet at its edges; {@code thorns}: black flame thorns along both edges.
      */
@@ -305,128 +249,6 @@ public final class LeopardInk {
         }
     }
 
-    /**
-     * A sweep of {@code n} bands curving round ({@code x}, {@code y}, {@code z}) about the axis ({@code ax}, {@code ay}, {@code az}) (unit):
-     * from {@code start} through {@code sweep} radians, {@code radius} out, the bands stacked along the axis {@code spacing} apart; it opens
-     * along its sweep as {@code age} runs and fades by {@code life}.
-     */
-    public static void sweep(FireMesh.Sink sink, double x, double y, double z, double ax, double ay, double az, double start, double sweep,
-                             double radius, int n, double spacing, double width, double age, double life, boolean thorns, int seed) {
-        if (age < 0.0 || age > life) {
-            return;
-        }
-        double u = age / life;
-        double open = Math.min(1.0, 0.35 + age / 3.0);
-        double alpha = u < 0.6 ? 1.0 : 1.0 - (u - 0.6) / 0.4;
-        double[] b = new double[6];
-        FireMesh.basis(ax, ay, az, b);
-        for (int k = 0; k < n; k++) {
-            double off = (k - (n - 1) * 0.5) * spacing + (r(seed, k) - 0.5) * spacing * 0.6;
-            double rr = radius * (0.85 + 0.3 * r(seed, k + 20));
-            double s0 = start + sweep * 0.1 * r(seed, k + 30);
-            double s1 = s0 + sweep * open * (0.7 + 0.3 * r(seed, k + 40));
-            int segs = 4;
-            for (int i = 0; i < segs; i++) {
-                double a0 = s0 + (s1 - s0) * i / segs;
-                double a1 = s0 + (s1 - s0) * (i + 1) / segs;
-                double p0x = x + (b[0] * Math.cos(a0) + b[3] * Math.sin(a0)) * rr + ax * off;
-                double p0y = y + (b[1] * Math.cos(a0) + b[4] * Math.sin(a0)) * rr + ay * off;
-                double p0z = z + (b[2] * Math.cos(a0) + b[5] * Math.sin(a0)) * rr + az * off;
-                double p1x = x + (b[0] * Math.cos(a1) + b[3] * Math.sin(a1)) * rr + ax * off;
-                double p1y = y + (b[1] * Math.cos(a1) + b[4] * Math.sin(a1)) * rr + ay * off;
-                double p1z = z + (b[2] * Math.cos(a1) + b[5] * Math.sin(a1)) * rr + az * off;
-                double w = width * (0.6 + 0.4 * r(seed, k + 50)) * Math.sin(Math.PI * (i + 0.5) / segs);
-                band(sink, p0x, p0y, p0z, p1x, p1y, p1z, w, alpha, thorns && i % 2 == 0, seed * 7 + k * 5 + i);
-            }
-        }
-    }
-
-    /**
-     * The tunnel of black flame a heavy thrust drives through from ({@code x}, ...) along ({@code dx}, ...) (unit): a black tube
-     * {@code length} long and {@code radius} round, ragged at its rim, violet lightning racing over its skin, spikes of light shooting out of
-     * its far end; it is punched out as {@code age} runs and burns away by {@code life}.
-     */
-    public static void tunnel(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double length, double radius,
-                              double age, double life, int seed) {
-        if (age < 0.0 || age > life) {
-            return;
-        }
-        double u = age / life;
-        double run = length * Math.min(1.0, 0.25 + age / 3.0);
-        double alpha = u < 0.55 ? 0.95 : 0.95 * (1.0 - (u - 0.55) / 0.45);
-        double rr = radius * (0.7 + 0.3 * Math.min(1.0, age / 2.0));
-        int ink = INK;
-        FireMesh.tube(sink, x, y, z, x + dx * run, y + dy * run, z + dz * run, rr * 0.85, rr, ink, ink, NIGHT, 0.5, alpha, 0.12, age, seed);
-        double[] b = new double[6];
-        FireMesh.basis(dx, dy, dz, b);
-        // the ragged black rim at its mouth, and violet lightning racing all over its skin
-        FireMesh.ring(sink, x, y, z, dx, dy, dz, rr * 1.15, rr * 0.5, -rr * 0.3, NIGHT, alpha * 0.9);
-        for (int k = 0; k < 18; k++) {
-            double a = Math.PI * 2.0 * (k + r(seed, k)) / 18;
-            double ox = b[0] * Math.cos(a) + b[3] * Math.sin(a);
-            double oy = b[1] * Math.cos(a) + b[4] * Math.sin(a);
-            double oz = b[2] * Math.cos(a) + b[5] * Math.sin(a);
-            double from = run * 0.08 * r(seed, k + 20);
-            double to = run * (0.55 + 0.45 * r(seed, k + 30));
-            double sr = rr * (1.02 + 0.06 * r(seed, k + 35));
-            AwakenedArt.crackle(sink, x + ox * sr + dx * from, y + oy * sr + dy * from, z + oz * sr + dz * from, x + ox * sr + dx * to,
-                y + oy * sr + dy * to, z + oz * sr + dz * to, 16, 0.55, 0.045, k % 3 == 0 ? WHITE : PALE, VIOLET, alpha,
-                seed * 13 + k + (int) age * 7);
-        }
-        // spikes of light shot out of its far end
-        for (int k = 0; k < 6; k++) {
-            double a = Math.PI * 2.0 * r(seed, k + 40);
-            double off = rr * 0.6 * r(seed, k + 50);
-            double ox = (b[0] * Math.cos(a) + b[3] * Math.sin(a)) * off;
-            double oy = (b[1] * Math.cos(a) + b[4] * Math.sin(a)) * off;
-            double oz = (b[2] * Math.cos(a) + b[5] * Math.sin(a)) * off;
-            double ex = x + dx * run + ox;
-            double ey = y + dy * run + oy;
-            double ez = z + dz * run + oz;
-            double sl = radius * (1.5 + 1.5 * r(seed, k + 60));
-            band(sink, ex, ey, ez, ex + dx * sl, ey + dy * sl, ez + dz * sl, radius * 0.22, alpha, false, seed + k);
-        }
-    }
-
-    /** A white-hot flash where a blow lands: a burst of white over the body struck and a four-pointed glint. */
-    public static void flash(FireMesh.Sink sink, double x, double y, double z, double size, double age, int seed) {
-        if (age < 0.0 || age > 5.0) {
-            return;
-        }
-        double f = 1.0 - age / 5.0;
-        blob(sink, x, y, z, size * (0.7 + 0.3 * f), 5, WHITE, 0.95 * f, seed);
-        face(x, y, z, F);
-        double gl = size * 1.6 * f;
-        for (int k = 0; k < 2; k++) {
-            double vx = k == 0 ? F[0] : F[3];
-            double vy = k == 0 ? F[1] : F[4];
-            double vz = k == 0 ? F[2] : F[5];
-            band(sink, x - vx * gl, y - vy * gl, z - vz * gl, x + vx * gl, y + vy * gl, z + vz * gl, size * 0.12, f, false, seed + k);
-        }
-    }
-    /**
-     * A sheet of {@code n} bands shot along ({@code dx}, ...) (unit) through ({@code x}, ...), side by side along ({@code sx}, ...) (unit)
-     * {@code spacing} apart: each starts a little behind the point, races on past it {@code length} and fades by {@code life}.
-     */
-    public static void sheet(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double sx, double sy, double sz,
-                             int n, double spacing, double length, double width, double age, double life, boolean thorns, int seed) {
-        if (age < 0.0 || age > life) {
-            return;
-        }
-        double u = age / life;
-        double alpha = u < 0.55 ? 1.0 : 1.0 - (u - 0.55) / 0.45;
-        double go = 1.0 - (1.0 - Math.min(1.0, age / 5.0)) * (1.0 - Math.min(1.0, age / 5.0));
-        for (int k = 0; k < n; k++) {
-            double o = (k - (n - 1) * 0.5) * spacing + (r(seed, k) - 0.5) * spacing * 0.7;
-            double start = -1.3 + 2.2 * go + (r(seed, k + 10) - 0.5) * 0.8;
-            double len = length * (0.6 + 0.5 * r(seed, k + 20));
-            double ax = x + dx * start + sx * o;
-            double ay = y + dy * start + sy * o;
-            double az = z + dz * start + sz * o;
-            double w = width * (0.55 + 0.6 * r(seed, k + 30));
-            band(sink, ax, ay, az, ax + dx * len, ay + dy * len, az + dz * len, w, alpha, thorns, seed * 11 + k);
-        }
-    }
     public static final int RED = 0xFF2A3D;
     public static final int CRIMSON = 0xA8081E;
     public static final int GOLD = 0xFFCF43;
@@ -472,73 +294,6 @@ public final class LeopardInk {
         }
     }
 
-    /**
-     * A hooked curl of red flame at ({@code x}, ...): a curved pointed stroke {@code size} long bending round, flying out along
-     * ({@code dx}, ...) as {@code age} runs (the finger pistol's red curls), fading by {@code life}.
-     */
-    public static void curl(FireMesh.Sink sink, double x, double y, double z, double dx, double dy, double dz, double size, double age, double life,
-                            int seed) {
-        if (age < 0.0 || age > life) {
-            return;
-        }
-        double u = age / life;
-        double alpha = 1.0 - u * u;
-        face(x, y, z, F);
-        double turn = (r(seed, 1) < 0.5 ? -1 : 1) * (1.6 + 1.2 * r(seed, 2));
-        double a0 = Math.PI * 2.0 * r(seed, 3);
-        double out = size * 0.8 * Math.min(1.0, age / 3.0);
-        double cx = x + dx * out;
-        double cy = y + dy * out;
-        double cz = z + dz * out;
-        int segs = 5;
-        double rad = size * 0.45;
-        for (int i = 0; i < segs; i++) {
-            double t0 = i / (double) segs;
-            double t1 = (i + 1) / (double) segs;
-            double b0 = a0 + turn * t0;
-            double b1 = a0 + turn * t1;
-            double r0 = rad * (1.0 - 0.35 * t0);
-            double r1 = rad * (1.0 - 0.35 * t1);
-            double p0x = cx + (F[0] * Math.cos(b0) + F[3] * Math.sin(b0)) * r0;
-            double p0y = cy + (F[1] * Math.cos(b0) + F[4] * Math.sin(b0)) * r0;
-            double p0z = cz + (F[2] * Math.cos(b0) + F[5] * Math.sin(b0)) * r0;
-            double p1x = cx + (F[0] * Math.cos(b1) + F[3] * Math.sin(b1)) * r1;
-            double p1y = cy + (F[1] * Math.cos(b1) + F[4] * Math.sin(b1)) * r1;
-            double p1z = cz + (F[2] * Math.cos(b1) + F[5] * Math.sin(b1)) * r1;
-            double w = size * 0.09 * (1.0 - t0);
-            spike(sink, p0x, p0y, p0z, p1x, p1y, p1z, w, RED, CRIMSON, alpha);
-        }
-    }
-
-    /** A blot of black flame splashed over ({@code x}, ...): a jagged ink star, {@code size} across, with red spikes thrust out of it. */
-    public static void blot(FireMesh.Sink sink, double x, double y, double z, double size, double age, double life, int seed) {
-        if (age < 0.0 || age > life) {
-            return;
-        }
-        double u = age / life;
-        double alpha = u < 0.5 ? 0.97 : 0.97 * (1.0 - (u - 0.5) / 0.5);
-        double grow = Math.min(1.0, 0.4 + age / 3.0);
-        face(x, y, z, F);
-        int n = 14;
-        for (int i = 0; i < n; i++) {
-            double a = Math.PI * 2.0 * (i + r(seed, i)) / n;
-            double len = size * grow * (0.6 + 0.9 * r(seed, i + 20));
-            double ex = x + (F[0] * Math.cos(a) + F[3] * Math.sin(a)) * len;
-            double ey = y + (F[1] * Math.cos(a) + F[4] * Math.sin(a)) * len;
-            double ez = z + (F[2] * Math.cos(a) + F[5] * Math.sin(a)) * len;
-            spike(sink, x, y, z, ex, ey, ez, size * 0.28 * grow, INK, INK, alpha);
-        }
-        blob(sink, x, y, z, size * 0.55 * grow, 6, INK, alpha, seed);
-        for (int i = 0; i < 6; i++) {
-            double a = Math.PI * 2.0 * r(seed, i + 40);
-            double len = size * grow * (1.1 + 0.9 * r(seed, i + 50));
-            double ex = x + (F[0] * Math.cos(a) + F[3] * Math.sin(a)) * len;
-            double ey = y + (F[1] * Math.cos(a) + F[4] * Math.sin(a)) * len;
-            double ez = z + (F[2] * Math.cos(a) + F[5] * Math.sin(a)) * len;
-            spike(sink, x + (ex - x) * 0.4, y + (ey - y) * 0.4, z + (ez - z) * 0.4, ex, ey, ez, size * 0.07, RED, CRIMSON, alpha);
-        }
-    }
-
     /** Red splatter thrown out of ({@code x}, ...): flat red blobs and red barbs flung out and falling. */
     public static void splatter(FireMesh.Sink sink, double x, double y, double z, int n, double size, double reach, double age, double life,
                                 int seed) {
@@ -571,39 +326,6 @@ public final class LeopardInk {
     public static final int CYAN = 0x7FE6FF;
     public static final int ICE = 0xD8F7FF;
 
-    /** A thick zigzag of red lightning outlined in black flame from A to B (the sonic burst's), new every few ticks. */
-    public static void zigzag(FireMesh.Sink sink, double ax, double ay, double az, double bx, double by, double bz, double width, double alpha,
-                              int seed) {
-        AwakenedArt.crackle(sink, ax, ay, az, bx, by, bz, 7, 0.7, width * 2.4, INK, INK, alpha, seed);
-        double l = Math.sqrt(ax * ax + ay * ay + az * az);
-        double e = 1.0 - 0.03 / Math.max(0.05, l);
-        AwakenedArt.crackle(sink, ax * e, ay * e, az * e, bx * e, by * e, bz * e, 7, 0.7, width, RED, RED, alpha, seed);
-    }
-
-    /**
-     * A great flower of pink light flashed open over ({@code x}, ...): petals in pink and orchid with lighter hearts, {@code size}
-     * across, gone in a few ticks (the sonic burst's first moment).
-     */
-    public static void petals(FireMesh.Sink sink, double x, double y, double z, double size, double age, int seed) {
-        if (age < 0.0 || age > 6.0) {
-            return;
-        }
-        double f = age < 2.0 ? 1.0 : 1.0 - (age - 2.0) / 4.0;
-        double grow = 0.6 + 0.4 * Math.min(1.0, age / 2.0);
-        face(x, y, z, F);
-        int n = 6;
-        double l = Math.sqrt(x * x + y * y + z * z);
-        for (int i = 0; i < n; i++) {
-            double a = Math.PI * 2.0 * (i + r(seed, i) * 0.4) / n;
-            double off = size * 0.45 * grow;
-            double px = x + (F[0] * Math.cos(a) + F[3] * Math.sin(a)) * off;
-            double py = y + (F[1] * Math.cos(a) + F[4] * Math.sin(a)) * off;
-            double pz = z + (F[2] * Math.cos(a) + F[5] * Math.sin(a)) * off;
-            blob(sink, px, py, pz, size * 0.42 * grow, 2, ORCHID, 0.85 * f, seed + i);
-            blob(sink, toward(px, l, 0.02), toward(py, l, 0.02), toward(pz, l, 0.02), size * 0.32 * grow, 2, PINK, 0.85 * f, seed + i + 20);
-        }
-        blob(sink, toward(x, l, 0.04), toward(y, l, 0.04), toward(z, l, 0.04), size * 0.35 * grow, 5, WHITE, 0.95 * f, seed + 40);
-    }
     public static final int YELLOW = 0xFFE24A;
     public static final int SUN = 0xFFF6B8;
     public static final int SMEAR = 0x3A3B4A;
@@ -669,42 +391,6 @@ public final class LeopardInk {
         }
     }
 
-    /**
-     * A great arching splash of lavender thrown up round ({@code x}, ...) (its ground): cloud lobes standing in an arch {@code radius} round,
-     * rising and spreading as {@code age} runs, golden needles shooting up inside it; gone by {@code life}.
-     */
-    public static void dome(FireMesh.Sink sink, double x, double y, double z, double radius, double age, double life, int seed) {
-        if (age < 0.0 || age > life) {
-            return;
-        }
-        double u = age / life;
-        double grow = 1.0 - (1.0 - Math.min(1.0, age / 6.0)) * (1.0 - Math.min(1.0, age / 6.0));
-        double shrink = u < 0.6 ? 1.0 : 1.0 - (u - 0.6) / 0.4;
-        int n = 16;
-        for (int i = 0; i < n; i++) {
-            double a = Math.PI * 2.0 * (i + r(seed, i) * 0.5) / n;
-            double e = Math.PI * 0.5 * (0.1 + 0.8 * r(seed, i + 10));
-            double rr = radius * grow * (0.85 + 0.25 * r(seed, i + 20));
-            double px = x + Math.cos(a) * Math.cos(e) * rr;
-            double py = y + Math.sin(e) * rr * 1.1;
-            double pz = z + Math.sin(a) * Math.cos(e) * rr;
-            lobe(sink, px, py, pz, radius * (0.2 + 0.12 * r(seed, i + 30)) * (0.5 + 0.5 * grow) * shrink, 0.96, seed * 7 + i, VIOLET, LAVENDER,
-                PALE, WHITE);
-        }
-        if (u < 0.7) {
-            double f = 1.0 - u / 0.7;
-            for (int i = 0; i < 18; i++) {
-                double a = Math.PI * 2.0 * r(seed, i + 40);
-                double d = radius * 0.7 * Math.sqrt(r(seed, i + 50));
-                double h0 = 0.1 + radius * 0.5 * grow * r(seed, i + 60);
-                double h1 = h0 + 0.8 + radius * 0.5 * r(seed, i + 70);
-                double px = x + Math.cos(a) * d;
-                double pz = z + Math.sin(a) * d;
-                spike(sink, px, y + h1, pz, px, y + h0, pz, 0.05, SUN, GOLD, f);
-            }
-        }
-    }
-
     /** Ticks a change's cloud of smoke lasts. */
     public static final double SMOKE_LIFE = 18.0;
 
@@ -738,53 +424,4 @@ public final class LeopardInk {
         }
     }
 
-    /**
-     * A claw scratch of purple flame torn from A to B ({@code ux}, ... the side its licks of flame rise to): it rips across in its first two
-     * ticks, a deep violet glow round a violet stroke with a pale heart, pointed at both ends and widest near its start, licks of flame
-     * curling off its edge and embers drifting from it; it burns down and thins away over {@code life}.
-     */
-    public static void scratch(FireMesh.Sink sink, double ax, double ay, double az, double bx, double by, double bz, double ux, double uy,
-                               double uz, double width, double age, double life, int seed) {
-        if (age < 0.0 || age > life) {
-            return;
-        }
-        double drawn = Math.min(1.0, age / 2.0);
-        double u = age / life;
-        double fade = u < 0.45 ? 1.0 : 1.0 - (u - 0.45) / 0.55;
-        double ex = ax + (bx - ax) * drawn;
-        double ey = ay + (by - ay) * drawn;
-        double ez = az + (bz - az) * drawn;
-        double w = width * (0.55 + 0.45 * fade);
-        DemiseArt.line(sink, ax, ay, az, ex, ey, ez, ux, uy, uz, 0.06, w * 3.2, DEEP, NIGHT, 0.55 * fade);
-        DemiseArt.line(sink, ax, ay, az, ex, ey, ez, ux, uy, uz, 0.06, w * 1.7, VIOLET, DEEP, 0.97 * fade);
-        DemiseArt.line(sink, ax, ay, az, ex, ey, ez, ux, uy, uz, 0.06, w * 0.7, PALE, LAVENDER, fade);
-        double dx = ex - ax;
-        double dy = ey - ay;
-        double dz = ez - az;
-        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (len < 0.05) {
-            return;
-        }
-        // licks of flame off its edge, flickering up and dying as their cycle runs
-        for (int k = 0; k < 4; k++) {
-            double t = 0.15 + 0.7 * (k + r(seed, k)) / 4.0;
-            double phase = ((age * 0.35 + r(seed, k + 10)) % 1.0);
-            double lift = 0.45 * 4.0 * t * (1.0 - t) * 0.06 * len;
-            double px = ax + dx * t + ux * (w * 0.6 + lift);
-            double py = ay + dy * t + uy * (w * 0.6 + lift);
-            double pz = az + dz * t + uz * (w * 0.6 + lift);
-            double h = (0.18 + 0.2 * r(seed, k + 20)) * (1.0 - phase) * fade;
-            if (h < 0.02) {
-                continue;
-            }
-            spike(sink, px, py, pz, px + ux * h + dx / len * h * 0.4, py + uy * h + dy / len * h * 0.4, pz + uz * h + dz / len * h * 0.4,
-                w * 0.9, k % 2 == 0 ? VIOLET : LAVENDER, DEEP, 0.9 * fade);
-        }
-        for (int k = 0; k < 5; k++) {
-            double t = r(seed, k + 30);
-            double rise = (age * 0.05 + r(seed, k + 40)) % 0.6;
-            FireMesh.streak(sink, ax + dx * t + ux * (0.1 + rise), ay + dy * t + uy * (0.1 + rise) + rise * 0.4, az + dz * t + uz * (0.1 + rise),
-                ux, uy + 0.5, uz, 0.12, 0.025, k % 2 == 0 ? LAVENDER : PALE, 0.85 * fade * (1.0 - rise / 0.6));
-        }
-    }
 }

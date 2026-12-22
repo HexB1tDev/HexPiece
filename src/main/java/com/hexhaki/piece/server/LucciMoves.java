@@ -54,6 +54,11 @@ public final class LucciMoves {
     public static final int CLIP = 781;
     /** A ring of shock where a blow lands: a its way, size its radius, bx 1 heavy. */
     public static final int RING = 782;
+    /** What a {@link #RING} is: a light blow through a body, a heavy one torn through it, the air alone, a blow stopped on Iron Guard. */
+    public static final int LIGHT = 0;
+    public static final int HEAVY = 1;
+    public static final int AIR = 2;
+    public static final int WARD = 3;
     /** A blade of air: id its seed, a its flight, bx its width, by its tilt (degrees), size its reach, ticks its flight; bz Armament. */
     public static final int BLADE = 783;
     /** A blade stopped: id its seed, x, y, z where. */
@@ -270,7 +275,7 @@ public final class LucciMoves {
         Vec3 at = StyleCombat.middle(body).m_82549_(d.m_82490_(-body.m_20205_() * 0.5));
         boolean landed = hit(player, body, haki(player, damage), push, weight);
         if (landed) {
-            ItoMoves.fx(player, RING, ++seeds, at, d, heavy ? 1 : 0, 0, heavy ? 1.3 : 0.7, 0);
+            ItoMoves.fx(player, RING, ++seeds, at, d, heavy ? HEAVY : LIGHT, 0, heavy ? 1.0 : 0.8, 0);
             ItoMoves.sound(player, at, sound, 1.0F, 0.9F + player.m_217043_().m_188501_() * 0.15F);
             ItoMoves.lightning(player, at);
         }
@@ -450,7 +455,7 @@ public final class LucciMoves {
             stagger(player, body, LucciRules.SHIGAN_INTERRUPT);
         } else {
             Vec3 air = from.m_82549_(d.m_82490_(1.6));
-            ItoMoves.fx(player, RING, ++seeds, air, d, 0, 0, 0.4, 0);
+            ItoMoves.fx(player, RING, ++seeds, air, d, LIGHT, 0, 0.6, 0);
             ItoMoves.lightning(player, air);
         }
         ItoMoves.sound(player, from, FightSounds.AIR_SHOT, 0.7F, 1.4F);
@@ -549,7 +554,7 @@ public final class LucciMoves {
         ItoMoves.cool(player, LucciKit.KAMIE, LucciRules.KAMIE_COOL);
         s.kamieUntil = now + LucciRules.KAMIE_WINDOW;
         s.busyUntil = now + LucciRules.KAMIE_WINDOW;
-        ItoMoves.fx(player, RING, ++seeds, player.m_20182_().m_82520_(0.0, 0.05, 0.0), new Vec3(0, 1, 0), 0, 0, 0.6, 0);
+        ItoMoves.fx(player, RING, ++seeds, player.m_20182_().m_82520_(0.0, 0.05, 0.0), new Vec3(0, 1, 0), AIR, 0, 0.6, 0);
         ItoMoves.sound(player, ItoMoves.chest(player), FightSounds.WHOOSH, 0.5F, 1.6F);
         int generation = s.generation;
         later(player, LucciRules.KAMIE_WINDOW + 1, () -> {
@@ -643,6 +648,7 @@ public final class LucciMoves {
             later(player, pulses[i], () -> {
                 Vec3 d = StyleCombat.facing(player);
                 Vec3 from = chest(player, 0.3);
+                AwakenedMoves.fx(player, AwakenedMoves.FLURRY, from, d, last ? 1 : 0, LucciRules.BARRAGE_REACH);
                 for (LivingEntity body : lane(player, from, d, LucciRules.BARRAGE_REACH, LucciRules.BARRAGE_HALF)) {
                     if (last) {
                         strike(player, body, LucciRules.BARRAGE_FINAL, thrown(d, LucciRules.BARRAGE_THROW), Hit.Weight.HEAVY, d, true,
@@ -745,8 +751,11 @@ public final class LucciMoves {
         float[] kicks = LucciForm.HYBRID_KICKS;
         for (int i = 0; i < kicks.length; i++) {
             boolean last = i == kicks.length - 1;
+            int turn = i;
             later(player, Math.round(kicks[i] * 20.0F), () -> {
                 Vec3 f = StyleCombat.facing(player);
+                AwakenedMoves.fx(player, AwakenedMoves.SWEEP, chest(player, 0.0).m_82520_(0.0, last ? 0.0 : 0.25 * (turn % 3 - 1), 0.0), f, turn,
+                    last ? 3.4 : 2.7);
                 ItoMoves.sound(player, chest(player, 0.5), last ? FightSounds.WHOOSH_HEAVY : FightSounds.WHOOSH, 0.7F, last ? 0.8F : 1.15F);
                 for (LivingEntity body : arc(player, LucciRules.WHEEL_REACH, LucciRules.WHEEL_ARC)) {
                     Vec3 d = way(player, player.m_20182_(), body.m_20182_());
@@ -885,7 +894,7 @@ public final class LucciMoves {
                     // met and spent in the clash: it breaks up where they met, harming no one
                     spent[0] = true;
                     ItoMoves.fx(player, BLADE_END, seed, met.at(), d, 0, 0, 0, 0);
-                    ItoMoves.fx(player, RING, ++seeds, met.at(), d, 1, 0, 1.3, 0);
+                    ItoMoves.fx(player, RING, ++seeds, met.at(), d, AIR, 0, 1.3, 0);
                     ConquerorAura.exploded(player, level, met.at(), 1.5);
                     ClashFlights.close(clash);
                     return;
@@ -984,7 +993,7 @@ public final class LucciMoves {
         }
         event.setAmount(event.getAmount() * LucciRules.GUARD_KEEPS);
         Vec3 at = chest(player, 0.6);
-        ItoMoves.fx(player, RING, ++seeds, at, way(player, at, by.m_20182_().m_82520_(0.0, 1.0, 0.0)), 1, 0, 0.9, 0);
+        ItoMoves.fx(player, RING, ++seeds, at, way(player, at, by.m_20182_().m_82520_(0.0, 1.0, 0.0)), WARD, 0, 0.9, 0);
         ItoMoves.sound(player, at, "piece.iron.slam", 0.6F, 1.3F);
         LivingEntity attacker = melee(player, event.getSource());
         if (attacker != null) {

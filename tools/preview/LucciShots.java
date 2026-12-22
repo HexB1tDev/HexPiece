@@ -13,13 +13,12 @@ import com.hexhaki.piece.lucci.AwakenedArt;
 import com.hexhaki.piece.lucci.AwakenedRules;
 import com.hexhaki.piece.lucci.DemiseArt;
 import com.hexhaki.piece.lucci.DemiseScene;
-import com.hexhaki.piece.lucci.LucciArt;
+import com.hexhaki.piece.lucci.FangArt;
 import com.hexhaki.piece.lucci.LucciForm;
 import com.hexhaki.piece.lucci.LucciRules;
-import com.hexhaki.piece.ushi.UshiArt;
 
 /**
- * The Neko Neko no Mi's art in LucciPreview's shots (lucci/LucciArt, the very quads client/lucci/LucciFx draws), the form at the origin
+ * The Neko Neko no Mi's art in LucciPreview's shots (lucci/FangArt, the very quads client/lucci/LucciFx draws), the form at the origin
  * facing +z: {@code |fang:age:width[:tilt][:d][:h]} a blade of air in flight (d the awakened form's black flame, h Armament), {@code
  * |cone:age[:d]} Rokuogan's shockwave from the fists, {@code |burst:age} Black Mane Breaker's, {@code |after:age} a slip's afterimage,
  * {@code |halo} the black flame ribbon round the awakened head (sized as the game sizes it), {@code |stomp:age} Tekkai Breaker's dust, {@code |ring:age} a
@@ -55,36 +54,55 @@ public final class LucciShots {
                 double width = move.length > 2 ? Double.parseDouble(move[2]) : LucciRules.RANKYAKU_WIDTH;
                 double tilt = move.length > 3 && !move[3].equals("d") && !move[3].equals("h") ? Math.toRadians(Double.parseDouble(move[3])) : 0.0;
                 double z = 1.2 + LucciRules.BLADE_SPEED * age;
-                LucciArt.fang(sink, -ex, 1.5 - ey, z - ez, 0, 0, 1, -Math.cos(tilt), Math.sin(tilt), 0, width, age, 0.0, haki, dark, 5);
+                FangArt.fang(sink, -ex, 1.5 - ey, z - ez, 0, 0, 1, -Math.cos(tilt), Math.sin(tilt), 0, width, age, 0.0, haki, dark,
+                    width >= LucciRules.RAKE_WIDTH, 5);
             }
-            case "cone" -> LucciArt.cone(sink, -ex, 1.9 - ey, 1.0 - ez, 0, 0, 1, LucciRules.ROKU_REACH, LucciRules.ROKU_HALF, age, dark, 6);
-            case "after" -> LucciArt.afterimage(sink, -1.6 - ex, -ey, -ez, LucciRules.AWAKENED_HEIGHT, 1, 0, age, 8);
-            // 6.3.0: the awakened leopard's own moves (lucci/AwakenedArt), the one caught as the figure (LucciPreview's third part)
+            case "cone" -> FangArt.king(sink, -ex, 1.9 - ey, 1.0 - ez, 0, 0, 1, LucciRules.ROKU_REACH, LucciRules.ROKU_HALF, age, dark, 6);
+            case "after" -> FangArt.slip(sink, -1.6 - ex, -ey, -ez, dark ? LucciRules.AWAKENED_HEIGHT : 2.6, 1, 0, age,
+                dark ? FangArt.VIOLET : FangArt.STEEL, 8);
+            case "pierce" -> FangArt.pierce(sink, -ex, 1.4 - ey, 2.2 - ez, 0, 0, 1, move.length > 2 ? Double.parseDouble(move[2]) : 1.0, age,
+                dark ? FangArt.VIOLET : FangArt.AMBER, 11);
+            case "rend" -> FangArt.rend(sink, -ex, 1.4 - ey, 2.2 - ez, 0, 0, 1, move.length > 2 ? Double.parseDouble(move[2]) : 0.9, 1.15, age,
+                dark ? FangArt.VIOLET : FangArt.AMBER, 12);
+            case "flurry" -> FangArt.flurry(sink, 0.1 - ex, 1.8 - ey, 0.6 - ez, 0, 0, 1, LucciRules.BARRAGE_REACH + 0.6,
+                move.length > 2 && move[2].equals("1"), age, FangArt.STEEL, 13);
+            case "sweep" -> {
+                int k = move.length > 2 ? Integer.parseInt(move[2]) : 0;
+                FangArt.sweep(sink, -ex, 1.3 - ey, -ez, 0, 1, 2.7, k % 2 == 0 ? 0.35 : -0.35, k % 2 == 0 ? 1 : -1, age, FangArt.AMBER, 14 + k);
+            }
+            case "ward" -> FangArt.ward(sink, -ex, 1.7 - ey, 0.9 - ez, 0, 0, 1, age, FangArt.AMBER, 15);
+            case "ring" -> FangArt.ring(sink, -ex, 1.4 - ey, 1.5 - ez, 0, 0, 1, 1.3, age, FangArt.STEEL, 11);
+            case "burst" -> FangArt.burst(sink, -ex, -ey, -ez, 0, 1, age, dark ? FangArt.VIOLET : FangArt.STEEL, 16);
+            case "leave" -> FangArt.launch(sink, -ex, 1.5 - ey, 1.2 - ez, 0, 0, 1, move.length > 2 ? Double.parseDouble(move[2]) : 4.5, age, FangArt.STEEL, 17);
+            case "cut" -> FangArt.cut(sink, -ex, 1.3 - ey, 2.2 - ez, 0, 0, 1, 1, 0, 0, age, FangArt.STEEL, 18);
+            case "stomp" -> FangArt.quake(sink, -ex, -ey, -ez, move.length > 2 ? Double.parseDouble(move[2]) : LucciRules.TEKKAI_RADIUS, 0x7FB238, age,
+                FangArt.STEEL, 10);
+            // 6.3.0: the awakened leopard's own moves, the one caught as the figure (LucciPreview's third part)
             case "six" -> {
                 int step = move.length > 2 ? Integer.parseInt(move[2]) : 0;
                 double[] h = hand(step);
-                AwakenedArt.six(sink, h[0] - ex, h[1] - ey, h[2] + 0.4 - ez, 0, 0, 1, step, age, 20 + step);
+                FangArt.six(sink, h[0] - ex, h[1] - ey, h[2] + 0.4 - ez, 0, 0, 1, step, age, 20 + step);
             }
-            case "jab" -> AwakenedArt.jab(sink, 0.2 - ex, 1.6 - ey, 1.9 - ez, 0, 0, 1, age, 21);
+            case "jab" -> FangArt.jab(sink, 0.2 - ex, 1.6 - ey, 1.9 - ez, 0, 0, 1, age, 21);
             case "jabs" -> {
                 // the hold: a jab every two ticks, five alive at once
                 for (int k = 0; k < 5; k++) {
-                    AwakenedArt.jab(sink, 0.2 - ex, 1.6 - ey, 1.9 - ez, 0, 0, 1, age + 2.0 * k, 21 + k * 7);
+                    FangArt.jab(sink, 0.2 - ex, 1.6 - ey, 1.9 - ez, 0, 0, 1, age + 2.0 * k, 21 + k * 7);
                 }
             }
-            case "thrust" -> AwakenedArt.thrust(sink, -ex, 1.5 - ey, 2.0 - ez, 0, 0, 1, age, 22);
-            case "wall" -> AwakenedArt.wall(sink, -ex, 1.0 - ey, 3.0 - ez, age, 23);
-            case "kick" -> AwakenedArt.kick(sink, -ex, 1.4 - ey, 1.2 - ez, 0, 0, 1, age, 24);
+            case "thrust" -> FangArt.lance(sink, -ex, 1.5 - ey, 2.0 - ez, 0, 0, 1, age, 22);
+            case "wall" -> FangArt.crash(sink, -ex, 1.0 - ey, 3.0 - ez, age, 23);
+            case "kick" -> FangArt.kick(sink, -ex, 1.4 - ey, 1.2 - ez, 0, 0, 1, age, 24);
             case "bolt" -> {
-                // Sonic Kick: Storm Leg's blade of air, bigger, {@code age} ticks into its flight
-                double z = 1.5 + AwakenedRules.SONIC_SPEED * age;
-                com.hexhaki.piece.sixpowers.SixArt.yoru(sink, -ex, 1.4 - ey, z - ez, 0, 0, 1, 1, 0, 0, AwakenedRules.SONIC_WIDTH, age, 0.0, false, 25);
+                // Sonic Kick's bolt {@code age} ticks into its flight
+                double run = AwakenedRules.SONIC_SPEED * age;
+                FangArt.sonic(sink, -ex, 1.4 - ey, 1.5 + run - ez, 0, 0, 1, 1, 0, 0, AwakenedRules.SONIC_WIDTH, run, age, 0.0, 25);
             }
-            case "blast" -> AwakenedArt.blast(sink, -ex, 1.4 - ey, 3.0 - ez, AwakenedRules.SONIC_RADIUS, age, 26);
-            case "dash" -> AwakenedArt.dash(sink, -ex, 1.6 - ey, -9.0 - ez, -ex, 1.6 - ey, -0.5 - ez, age, 27);
+            case "blast" -> FangArt.blast(sink, -ex, 1.4 - ey, 3.0 - ez, AwakenedRules.SONIC_RADIUS, age, 26);
+            case "dash" -> FangArt.dash(sink, -ex, 1.6 - ey, -9.0 - ez, -ex, 1.6 - ey, -0.5 - ez, age, 27);
             case "flash" -> AwakenedArt.flash(sink, -ex, 1.5 - ey, 1.7 - ez, 0, 0, 1, 1.4, age, 28);
-            case "star" -> AwakenedArt.starburst(sink, -ex, 1.2 - ey, 2.0 - ez, age, 29);
-            case "claw" -> AwakenedArt.claw(sink, -ex, 1.4 - ey, 2.0 - ez, 0, 0, 1, move.length > 2 ? Double.parseDouble(move[2]) : 1.0, age, 31);
+            case "star" -> FangArt.doom(sink, -ex, 1.2 - ey, 2.0 - ez, 0, 1, age, 29);
+            case "claw" -> FangArt.cross(sink, -ex, 1.4 - ey, 2.0 - ez, 0, 0, 1, move.length > 2 ? Double.parseDouble(move[2]) : 1.0, age, 31);
             case "launch" -> DemiseArt.launch(sink, -ex, 1.4 - ey, 2.0 - ez, age, 30);
             case "hit" -> DemiseArt.hit(sink, -ex, 1.2 - ey, -ez, 0.7, 0, 0.7, age, 31 + (int) (move.length > 2 ? Double.parseDouble(move[2]) : 0));
             case "step" -> {
@@ -187,8 +205,6 @@ public final class LucciShots {
                 }
                 LucciShots.at(clip, seconds, "hips");
             }
-            case "stomp" -> UshiArt.slam(sink, -ex, -ey, -ez, LucciRules.TEKKAI_RADIUS, 0x7FB238, age, 10);
-            case "ring" -> UshiArt.ring(sink, -ex, 1.4 - ey, 1.5 - ez, 0, 0, 1, 1.3, age, 11);
             default -> {
                 return false;
             }

@@ -52,7 +52,7 @@ public final class LucciRules {
     public static final double SHIGAN_PUSH = 0.05;
     /**
      * Rankyaku: one blade thrown as the foot cuts across the body (the clip lucci_rankyaku). The leopard's blades are its own, far bigger
-     * and wilder than the Six Powers' Storm Leg (2.5 blocks uncharged): lucci/LucciArt.fang.
+     * and wilder than the Six Powers' Storm Leg (2.5 blocks uncharged): lucci/FangArt.fang.
      */
     public static final double RANKYAKU_RANGE = 18.0;
     public static final double RANKYAKU_WIDTH = 4.5;

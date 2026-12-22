@@ -17,6 +17,7 @@ import com.hexhaki.piece.lucci.AwakenedArt;
 import com.hexhaki.piece.lucci.AwakenedRules;
 import com.hexhaki.piece.lucci.DemiseArt;
 import com.hexhaki.piece.lucci.DemiseScene;
+import com.hexhaki.piece.lucci.FangArt;
 import com.hexhaki.piece.lucci.LucciForm;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.server.AwakenedMoves;
@@ -37,7 +38,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The awakened leopard's own kit on every client (server/AwakenedMoves sends it, S2CUoFx 793 to 796; lucci/AwakenedArt draws it): the
+ * The awakened leopard's own kit on every client (server/AwakenedMoves sends it, S2CUoFx 793 to 796; lucci/FangArt draws it, lucci/DemiseArt Heaven's Demise): the
  * moves' effects, Sonic Kick's bolt in flight, and the two cutscenes. In a cutscene the limbs' places are kept every tick off the form
  * as client/lucci/LucciFx draws it, so the Sky Walk's trails of light, its rings on the air, the gold crown at the top of the sky, the
  * flame gathered on the raised hands and the dive's pillar all follow HexB1tDev's own clip. One's own cutscene is filmed in the third
@@ -47,6 +48,8 @@ import net.minecraftforge.fml.common.Mod;
 public final class AwakenedFx {
     /** The client's own effects (besides the server's {@link AwakenedMoves} ones): a Sky Walk's step on the air. */
     static final int STEP = 100;
+    /** A thrown body meeting a wall, outside Heaven's Demise. */
+    static final int CRASH = 101;
     /** The limbs kept for the trails: the hands, the feet, the hips. */
     static final String[] LIMBS = {"hand_r", "hand_l", "foot_r", "foot_l", "hips"};
     static final int TRAIL = 8;
@@ -127,7 +130,11 @@ public final class AwakenedFx {
         Vec3 at = new Vec3(m.x(), m.y(), m.z());
         Vec3 a = new Vec3(m.ax(), m.ay(), m.az());
         switch (m.kind()) {
-            case AwakenedMoves.AWAKE -> add(new Fx((int) m.bx(), at, a, m.by(), m.size(), clock(), m.id()));
+            case AwakenedMoves.AWAKE -> {
+                int type = (int) m.bx();
+                // the ground struck in Heaven's Demise keeps that scene's own look
+                add(new Fx(type == AwakenedMoves.WALL && !demise(m.user()) ? CRASH : type, at, a, m.by(), m.size(), clock(), m.id()));
+            }
             case AwakenedMoves.BOLT -> {
                 if (BOLTS.size() < MOST) {
                     BOLTS.put(m.id(), new Bolt(at, LucciFx.unit(a), m.size(), clock()));
@@ -144,6 +151,12 @@ public final class AwakenedFx {
             default -> {
             }
         }
+    }
+
+    /** Whether {@code user} is in Heaven's Demise. */
+    static boolean demise(int user) {
+        Scene s = SCENES.get(user);
+        return s != null && s.kind == AwakenedMoves.SCENE_DEMISE;
     }
 
     static void add(Fx fx) {
@@ -219,20 +232,23 @@ public final class AwakenedFx {
 
     static double life(int type) {
         return switch (type) {
-            case AwakenedMoves.SIX -> AwakenedArt.TUNNEL_LIFE;
-            case AwakenedMoves.JAB -> AwakenedArt.JAB_LIFE;
-            case AwakenedMoves.THRUST -> AwakenedArt.FINAL_LIFE;
+            case AwakenedMoves.SIX -> FangArt.SIX_LIFE;
+            case AwakenedMoves.JAB -> FangArt.PIERCE_LIFE;
+            case AwakenedMoves.THRUST -> FangArt.LANCE_LIFE;
             case AwakenedMoves.WALL -> AwakenedArt.WALL_LIFE;
-            case AwakenedMoves.KICK -> AwakenedArt.KICK_LIFE;
-            case AwakenedMoves.BLAST -> AwakenedArt.BOLT_BURST_LIFE;
-            case AwakenedMoves.DASH -> AwakenedArt.DASH_LIFE;
+            case AwakenedMoves.KICK -> FangArt.KICK_LIFE;
+            case AwakenedMoves.BLAST -> FangArt.BLAST_LIFE;
+            case AwakenedMoves.DASH -> FangArt.DASH_LIFE;
             case AwakenedMoves.FLASH -> AwakenedArt.FLASH_LIFE;
-            case AwakenedMoves.STAR -> AwakenedArt.STAR_LIFE;
+            case AwakenedMoves.STAR -> FangArt.DOOM_LIFE;
             case AwakenedMoves.ORB -> DemiseArt.LAUNCH_LIFE;
             case AwakenedMoves.STRIKE -> DemiseArt.HIT_LIFE;
             case AwakenedMoves.DEMISE -> DemiseArt.IMPACT_LIFE;
             case AwakenedMoves.FINALE -> DemiseArt.FINALE_LIFE;
-            case AwakenedMoves.CLAW -> AwakenedArt.CLAW_LIFE;
+            case AwakenedMoves.CLAW -> FangArt.REND_LIFE;
+            case AwakenedMoves.FLURRY -> FangArt.FLURRY_LIFE;
+            case AwakenedMoves.SWEEP -> FangArt.SWEEP_LIFE;
+            case CRASH -> FangArt.CRASH_LIFE;
             case STEP -> DemiseArt.STEP_LIFE;
             default -> 1.0;
         };
@@ -305,20 +321,28 @@ public final class AwakenedFx {
             double z = f.at().f_82481_ - cz;
             Vec3 u = LucciFx.unit(f.a());
             switch (f.type()) {
-                case AwakenedMoves.SIX -> AwakenedArt.six(sink, x, y, z, u.f_82479_, u.f_82480_, u.f_82481_, (int) f.extra(), age, f.seed());
-                case AwakenedMoves.JAB -> AwakenedArt.jab(sink, x, y, z, u.f_82479_, u.f_82480_, u.f_82481_, age, f.seed());
-                case AwakenedMoves.THRUST -> AwakenedArt.thrust(sink, x, y, z, u.f_82479_, u.f_82480_, u.f_82481_, age, f.seed());
+                case AwakenedMoves.SIX -> FangArt.six(sink, x, y, z, u.f_82479_, u.f_82480_, u.f_82481_, (int) f.extra(), age, f.seed());
+                case AwakenedMoves.JAB -> FangArt.jab(sink, x, y, z, u.f_82479_, u.f_82480_, u.f_82481_, age, f.seed());
+                case AwakenedMoves.THRUST -> FangArt.lance(sink, x, y, z, u.f_82479_, u.f_82480_, u.f_82481_, age, f.seed());
                 case AwakenedMoves.WALL -> AwakenedArt.wall(sink, x, y, z, age, f.seed());
-                case AwakenedMoves.KICK -> AwakenedArt.kick(sink, x, y, z, u.f_82479_, u.f_82480_, u.f_82481_, age, f.seed());
-                case AwakenedMoves.BLAST -> AwakenedArt.blast(sink, x, y, z, f.size(), age, f.seed());
-                case AwakenedMoves.DASH -> AwakenedArt.dash(sink, x, y, z, x + f.a().f_82479_, y + f.a().f_82480_, z + f.a().f_82481_, age, f.seed());
+                case AwakenedMoves.KICK -> FangArt.kick(sink, x, y, z, u.f_82479_, u.f_82480_, u.f_82481_, age, f.seed());
+                case AwakenedMoves.BLAST -> FangArt.blast(sink, x, y, z, f.size(), age, f.seed());
+                case AwakenedMoves.DASH -> FangArt.dash(sink, x, y, z, x + f.a().f_82479_, y + f.a().f_82480_, z + f.a().f_82481_, age, f.seed());
                 case AwakenedMoves.FLASH -> AwakenedArt.flash(sink, x, y, z, u.f_82479_, u.f_82480_, u.f_82481_, f.size(), age, f.seed());
-                case AwakenedMoves.STAR -> AwakenedArt.starburst(sink, x, y, z, age, f.seed());
+                case AwakenedMoves.STAR -> FangArt.doom(sink, x, y, z, u.f_82479_, u.f_82481_, age, f.seed());
                 case AwakenedMoves.ORB -> DemiseArt.launch(sink, x, y, z, age, f.seed());
                 case AwakenedMoves.STRIKE -> DemiseArt.hit(sink, x, y, z, u.f_82479_, u.f_82480_, u.f_82481_, age, f.seed());
                 case AwakenedMoves.DEMISE -> DemiseArt.impact(sink, x, y, z, age, f.seed());
                 case AwakenedMoves.FINALE -> DemiseArt.finale(sink, x, y, z, age, f.seed());
-                case AwakenedMoves.CLAW -> AwakenedArt.claw(sink, x, y, z, u.f_82479_, u.f_82480_, u.f_82481_, f.size(), age, f.seed());
+                case AwakenedMoves.CLAW -> FangArt.cross(sink, x, y, z, u.f_82479_, u.f_82480_, u.f_82481_, f.size(), age, f.seed());
+                case AwakenedMoves.FLURRY -> FangArt.flurry(sink, x, y, z, u.f_82479_, u.f_82480_, u.f_82481_, f.size(), f.extra() > 0.5, age,
+                    FangArt.STEEL, f.seed());
+                case AwakenedMoves.SWEEP -> {
+                    int k = (int) f.extra();
+                    FangArt.sweep(sink, x, y, z, u.f_82479_, u.f_82481_, f.size(), k % 2 == 0 ? 0.32 : -0.32, k % 2 == 0 ? 1 : -1, age, FangArt.AMBER,
+                        f.seed());
+                }
+                case CRASH -> FangArt.crash(sink, x, y, z, age, f.seed());
                 case STEP -> DemiseArt.step(sink, x, y, z, age, f.seed());
                 default -> {
                 }
@@ -333,10 +357,10 @@ public final class AwakenedFx {
                 continue;
             }
             double fade = b.ended >= 0 ? (now - b.ended + partial) / 3.0 : 0.0;
-            // Storm Leg's blade of air, bigger: it bursts where it ends (the server's BLAST there)
+            // the awakened blade of air: it bursts where it ends (the server's BLAST there)
             double[] f = com.hexhaki.piece.sixpowers.Rankyaku.frame(b.d.f_82479_, b.d.f_82480_, b.d.f_82481_);
-            com.hexhaki.piece.sixpowers.SixArt.yoru(sink, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, b.d.f_82479_, b.d.f_82480_,
-                b.d.f_82481_, f[0], f[1], f[2], AwakenedRules.SONIC_WIDTH, age, Math.max(0.0, Math.min(1.0, fade)), false, en.getKey());
+            FangArt.sonic(sink, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, b.d.f_82479_, b.d.f_82480_, b.d.f_82481_, f[0], f[1], f[2],
+                AwakenedRules.SONIC_WIDTH, run, age, Math.max(0.0, Math.min(1.0, fade)), en.getKey());
         }
         for (Map.Entry<Integer, Scene> en : SCENES.entrySet()) {
             Scene s = en.getValue();
@@ -360,7 +384,7 @@ public final class AwakenedFx {
                         pts[(k + 1) * 3 + 1] = l.trail[i][k * 3 + 1] - cy;
                         pts[(k + 1) * 3 + 2] = l.trail[i][k * 3 + 2] - cz;
                     }
-                    AwakenedArt.trail(sink, pts, l.count + 1, demise ? 0.24 : 0.16, i % 2 == 0 ? AwakenedArt.GOLD : 0xEAF4FF, 0.9);
+                    AwakenedArt.trail(sink, pts, l.count + 1, demise ? 0.24 : 0.2, i % 2 == 0 ? demise ? AwakenedArt.GOLD : 0x8A4BFF : 0xEAF4FF, 0.9);
                 }
             }
             if (!demise) {

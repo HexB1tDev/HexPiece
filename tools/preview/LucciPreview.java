@@ -29,7 +29,7 @@ import javax.imageio.ImageIO;
 /**
  * The Neko Neko no Mi's forms and moves off-game, to judge them: the game's own model files (tools/lucci_bake.py's), posed by the
  * game's own {@link LucciForm#pose}, placed as client/lucci/LucciFx places them (facing +z, {@link LucciForm#SCALE}), rasterised as
- * DragonPreview draws an entity (the awakened form's black flame ribbon with it, one body), the moves' art (lucci/LucciArt) blended over
+ * DragonPreview draws an entity (the awakened form's black flame ribbon with it, one body), the moves' art (lucci/FangArt) blended over
  * it as FxPreview blends quads. A ground with a block grid and a player-sized figure give the scale.
  *
  * <p>java LucciPreview BAKE_DIR OUT.png [--size=WxH] shot ...; a shot {@code model:clip:seconds:camYaw:camPitch:dist[:unused[:targetY[:targetZ]]]}
