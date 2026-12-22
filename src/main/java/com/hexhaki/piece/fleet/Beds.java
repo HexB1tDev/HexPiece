@@ -111,6 +111,93 @@ public final class Beds {
         return (float) (yaw < -180.0 ? yaw + 360.0 : yaw >= 180.0 ? yaw - 360.0 : yaw);
     }
 
+    /**
+     * Two single beds are a couple's bed when they stand right beside each other: middles no farther apart than this across them (blocks: a bed
+     * is 1.52 wide, and less than one of her squares is left between them), nor nearer, their heads this level with each other, on one
+     * floor, facing one way.
+     */
+    static final double PAIR = 2.02;
+    static final double PAIR_LEAST = 0.6;
+    static final double PAIR_LEVEL = 0.6;
+
+    /** For each of {@code beds} the one it makes a couple's bed with, -1 for a single one; the closest two first, none in two pairs. */
+    public static int[] pairs(List<ShipType.Point> beds) {
+        int n = beds.size();
+        int[] out = new int[n];
+        java.util.Arrays.fill(out, -1);
+        while (true) {
+            int a = -1;
+            int b = -1;
+            double least = Double.MAX_VALUE;
+            for (int i = 0; i < n; i++) {
+                for (int j = i + 1; j < n; j++) {
+                    double d = out[i] >= 0 || out[j] >= 0 ? Double.NaN : beside(beds.get(i), beds.get(j));
+                    if (d < least) {
+                        least = d;
+                        a = i;
+                        b = j;
+                    }
+                }
+            }
+            if (a < 0) {
+                return out;
+            }
+            out[a] = b;
+            out[b] = a;
+        }
+    }
+
+    /** How far {@code b}'s middle is from {@code a}'s if the two stand side by side, else NaN. */
+    static double beside(ShipType.Point a, ShipType.Point b) {
+        if (Math.abs(a.y() - b.y()) > 0.3 || Math.abs(Math.IEEEremainder(facing(a) - facing(b), 360.0)) > 5.0) {
+            return Double.NaN;
+        }
+        double f = Math.toRadians(facing(a));
+        double dx = b.x() - a.x();
+        double dz = b.z() - a.z();
+        double along = Math.abs(dx * Math.sin(f) - dz * Math.cos(f));
+        double across = Math.abs(dx * Math.cos(f) + dz * Math.sin(f));
+        return along <= PAIR_LEVEL && across >= PAIR_LEAST && across <= PAIR ? across : Double.NaN;
+    }
+
+    /** Whose bed is looked for: a child's, the captain's own partner's, anyone else's. */
+    public enum Who {
+        CHILD, PARTNER, FRIEND
+    }
+
+    /**
+     * The bed one goes to, of those {@code free} (their way there in {@code way}, blocks), -1 none: a partner to the half beside the captain
+     * lying in the other ({@code captain}: the bed they lie in, -1 none), else to a couple's bed neither half of which another has, else to a
+     * single one; everyone else to a single one, and into a couple's bed only while no partner of the captain's is at home ({@code couple}).
+     */
+    public static int choose(Who who, boolean[] free, double[] way, int[] pairs, int captain, boolean couple) {
+        if (who == Who.PARTNER && captain >= 0 && captain < pairs.length && pairs[captain] >= 0 && free[pairs[captain]]) {
+            return pairs[captain];
+        }
+        int best = -1;
+        double least = Double.MAX_VALUE;
+        for (int i = 0; i < free.length; i++) {
+            if (!free[i]) {
+                continue;
+            }
+            boolean twin = pairs[i] >= 0;
+            double cost = way[i];
+            if (who == Who.PARTNER) {
+                cost += twin && free[pairs[i]] ? 0.0 : twin ? 2000.0 : 1000.0;
+            } else if (twin) {
+                if (couple) {
+                    continue;
+                }
+                cost += 1000.0;
+            }
+            if (cost < least) {
+                least = cost;
+                best = i;
+            }
+        }
+        return best;
+    }
+
     /** The bed nearest a point of her frame within {@code reach} blocks, -1 none. */
     public static int nearest(ShipType t, double x, double y, double z, double reach) {
         List<ShipType.Point> beds = t.beds();

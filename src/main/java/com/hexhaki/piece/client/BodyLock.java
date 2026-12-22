@@ -67,9 +67,9 @@ public final class BodyLock {
         return stunLeft > 0 || ConquerorClashFx.inClash() || scene();
     }
 
-    /** Whether a scene has one's own body: the Nika fruit's awakening, a kiss, Rage, or the Phoenix's Majestic Kick. */
+    /** Whether a scene has one's own body: the Nika fruit's awakening, a kiss, Rage, the Phoenix's Majestic Kick, or a bed they rest in. */
     static boolean scene() {
-        return NikaWakeFx.holds() || KissFx.holds() || RageFx.holds() || com.hexhaki.piece.client.phoenix.PhoenixFx.holds();
+        return NikaWakeFx.holds() || KissFx.holds() || RageFx.holds() || com.hexhaki.piece.client.phoenix.PhoenixFx.holds() || RestClient.holds();
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

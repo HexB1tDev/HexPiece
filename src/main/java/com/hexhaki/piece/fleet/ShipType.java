@@ -214,6 +214,16 @@ public final class ShipType {
         }
         return this.beds;
     }
+
+    private int[] bedPairs;
+
+    /** For each of her beds the one set right beside it (the two a couple's: fleet/Beds.pairs), -1 a single one. */
+    public synchronized int[] bedPairs() {
+        if (this.bedPairs == null) {
+            this.bedPairs = Beds.pairs(this.beds());
+        }
+        return this.bedPairs;
+    }
     public final Map<String, String> parents = new LinkedHashMap<>();
 
     /** 5.0.4: an outfit slot by its socket, or null. */

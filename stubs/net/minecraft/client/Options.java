@@ -4,6 +4,7 @@ package net.minecraft.client;
 public class Options {
     /** keyUse */ public KeyMapping f_92095_;
     /** keyJump (1.0.20: the launcher is M1 with jump held) */ public KeyMapping f_92089_;
+    /** keyShift */ public KeyMapping f_92090_;
     /** keyAttack */ public KeyMapping f_92096_;
     /** keyUp (forward, W) */ public KeyMapping f_92085_;
     /** keySprint (1.0.29: Centipede Dominion rushes) */ public KeyMapping f_92091_;

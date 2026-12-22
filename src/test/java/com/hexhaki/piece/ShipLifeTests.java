@@ -42,6 +42,7 @@ public final class ShipLifeTests {
         still();
         brush();
         guns();
+        beds();
         Check.done("ShipLifeTests");
     }
 
@@ -187,6 +188,20 @@ public final class ShipLifeTests {
         int[] faces = {0};
         DeckBrush.draw((xyz, argb) -> faces[0]++, DeckBrush.lies(Gesture.CARRY, 30.0, new double[] {-0.8, -0.2, 0.0}), 1.0);
         Check.that(faces[0] == 12 * 6, "a shaft, a block, five tufts: " + faces[0]);
+    }
+
+    /** Beds: which are a couple's, who goes to which, and when one only lies in them. */
+    static void beds() throws Exception {
+        com.hexhaki.piece.fleet.BedProbe.pairs();
+        com.hexhaki.piece.fleet.BedProbe.chosen();
+        com.hexhaki.piece.fleet.BedProbe.placed();
+        for (long t = -24000L; t < 48000L; t += 10L) {
+            long day = Math.floorMod(t, 24000L);
+            Check.that(com.hexhaki.piece.family.Rest.byDay(t, false, false) == (day < 12542L || day >= 23460L), "clear weather at " + t);
+            Check.that(!com.hexhaki.piece.family.Rest.byDay(t, true, true), "a thunderstorm is slept through");
+            Check.that(!com.hexhaki.piece.family.Rest.byDay(t, true, false) || com.hexhaki.piece.family.Rest.byDay(t, false, false)
+                || day >= 23460L, "rain only shortens the day");
+        }
     }
 
     /** A player's own people at the guns: only with an enemy, only with balls, never in the player's place, never into their own. */

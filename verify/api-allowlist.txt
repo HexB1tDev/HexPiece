@@ -995,3 +995,10 @@ M net/minecraft/world/entity/ai/control/LookControl m_186069_ ()Z   # [srg] isLo
 F net/minecraft/network/syncher/EntityDataSerializers f_135030_ Lnet/minecraft/network/syncher/EntityDataSerializer;   # [srg] STRING: joined.tsrg aca "e f_135030_"; intermediary field_13326, yarn TrackedDataHandlerRegistry.STRING
 M net/minecraft/client/renderer/entity/LivingEntityRenderer m_7546_ (Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;F)V   # [srg] scale: joined.tsrg fpz "a (Lbfz;Leij;F)V m_7546_"; intermediary method_4042, yarn LivingEntityRenderer.scale
 M net/minecraft/world/entity/Entity m_6972_ (Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/entity/EntityDimensions;   # [srg] getDimensions: joined.tsrg bfj "a (Lbgl;)Lbfk; m_6972_"; intermediary method_18377, yarn Entity.getDimensions
+
+# --- 7.1.4: lying in a bed by day (server/RestServer, client/RestClient) -----
+C net/minecraftforge/event/entity/player/SleepingTimeCheckEvent   # [forge] 1.20.1 event/entity/player/SleepingTimeCheckEvent.java "@HasResult public class SleepingTimeCheckEvent extends PlayerEvent" (ForgeEventFactory.fireSleepingTimeCheck, from ServerPlayer.startSleepInBed and Player.tick in place of !Level.isDay(): ServerPlayer.java.patch, Player.java.patch)
+M net/minecraft/world/entity/player/Player m_6145_ (ZZ)V   # [srg] stopSleepInBed: joined.tsrg byo "a (ZZ)V m_6145_"; intermediary METHOD byo (ZZ)V method_7358 (yarn PlayerEntity.wakeUp); Forge's Player.java.patch calls it so
+M net/minecraft/server/level/ServerPlayer m_6145_ (ZZ)V   # [srg] stopSleepInBed: ServerPlayer's own override of Player.m_6145_ above (yarn ServerPlayerEntity.wakeUp (ZZ)V method_7358)
+F net/minecraft/client/Options f_92090_ Lnet/minecraft/client/KeyMapping;   # [srg] keyShift: joined.tsrg enr "C  f_92090_"; intermediary FIELD enr Lenl; field_1832 (yarn GameOptions.sneakKey)
+C net/minecraft/client/gui/screens/InBedChatScreen   # [srg] etz = intermediary class_423 (yarn SleepingChatScreen), Mojang's name for the sleeper's screen

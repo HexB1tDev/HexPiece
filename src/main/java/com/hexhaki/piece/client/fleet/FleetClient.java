@@ -156,6 +156,10 @@ public final class FleetClient {
             } else if (st.bedShip >= 0 && (p.m_5803_() || !st.bedAsleep)) {
                 // asleep in her bed (or told so and Minecraft's word that she sleeps not here yet): held in it as she sails
                 st.bedAsleep |= p.m_5803_();
+                if (com.hexhaki.piece.client.RestClient.rests(p) && Decks.ship(level, st.bedShip) != null) {
+                    carriedTurn = (float) com.hexhaki.piece.fleet.Frame.turnDegrees(Decks.ship(level, st.bedShip).before, Decks.ship(level, st.bedShip).frame);
+                    p.m_146922_(p.m_146908_() + carriedTurn);
+                }
                 inBed(p, st, level);
             } else if (p.m_20202_() instanceof FleetShip ship) {
                 carryTurn(p, ship);
@@ -287,10 +291,12 @@ public final class FleetClient {
         p.m_20334_(0.0, 0.0, 0.0);
         float was = com.hexhaki.piece.fleet.Beds.bodyYaw(Math.toDegrees(ship.before.yaw), bed);
         float yaw = com.hexhaki.piece.fleet.Beds.bodyYaw(ship.yawDegrees(), bed);
-        p.m_146922_(yaw);
+        if (!com.hexhaki.piece.client.RestClient.rests(p)) {
+            p.m_146922_(yaw);
+            p.f_19859_ = was;
+        }
         p.m_5616_(yaw);
         p.f_20883_ = yaw;
-        p.f_19859_ = was;
         p.f_20884_ = was;
         p.f_20886_ = was;
     }
@@ -511,7 +517,7 @@ public final class FleetClient {
     public static void bedView(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event) {
         Minecraft mc = Minecraft.m_91087_();
         LocalPlayer p = mc.f_91074_;
-        if (p == null || mc.m_91288_() != p || !p.m_5803_() || Decks.state(p).bedShip < 0
+        if (p == null || mc.m_91288_() != p || !p.m_5803_() || Decks.state(p).bedShip < 0 || com.hexhaki.piece.client.RestClient.rests(p)
             || mc.f_91066_.m_92176_() != net.minecraft.client.CameraType.FIRST_PERSON) {
             return;
         }
@@ -552,6 +558,8 @@ public final class FleetClient {
             p.f_19859_ -= carriedTurn;
             p.f_20884_ -= carriedTurn;
             p.f_20886_ -= carriedTurn;
+        } else if (carriedTurn != 0.0F && st.bedShip >= 0 && p.m_5803_()) {
+            p.f_19859_ -= carriedTurn;
         } else if (carriedTurn != 0.0F && p.m_20159_()) {
             p.f_19859_ -= carriedTurn;
             p.f_20884_ -= carriedTurn;
@@ -562,6 +570,7 @@ public final class FleetClient {
             return;
         }
         if (st.bedShip >= 0 && p.m_5803_()) {
+            // (at rest the look is their own, turned with her: drawn from before her turn, as on her deck)
             // held in her bed again once Minecraft's own tick is done, so the sleeper lies still as she moves. Held only at the tick's
             // start, her tick then took her old place as where she was (its setOldPosAndRot), let her fall 0.08 onto the mattress and
             // turned her body toward that move: drawn sinking and snapping back twenty times a second, in steps while her ship glides.

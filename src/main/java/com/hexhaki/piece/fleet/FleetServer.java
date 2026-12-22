@@ -238,6 +238,10 @@ public final class FleetServer {
                 return;
             }
         }
+        if (m.action() == C2SFleet.RISE) {
+            com.hexhaki.piece.server.RestServer.rise(p);
+            return;
+        }
         if (m.action() == C2SFleet.SLEEP) {
             sleep(p, Decks.ship(p.m_9236_(), m.ship()), m.index());
             return;
@@ -399,9 +403,9 @@ public final class FleetServer {
     }
 
     /**
-     * 5.0.1: a ship's beds can be slept in: she lies down in a bed of
-     * hers, as in Minecraft's own (at night or in a thunderstorm, no monster about, the bed not taken), and lies there as the ship sails
-     * and turns; the night passes when everyone sleeps, as anywhere. She wakes beside it (her walking graph's nearest floor).
+     * A ship's beds can be lain in, as Minecraft's own: at night or in a thunderstorm to sleep (no monster about, the bed not taken), by day
+     * to rest (server/RestServer). A sleeper lies there as the ship sails and turns; the night passes when everyone sleeps, as anywhere, and
+     * they get up beside the bed (her walking graph's nearest floor).
      */
     public static void sleep(ServerPlayer p, FleetShip ship, int bed) {
         if (ship == null || !ship.solid() || p.m_20159_() || p.m_5803_() || bed < 0 || bed >= ship.type.beds().size()) {
@@ -426,12 +430,10 @@ public final class FleetServer {
             return;
         }
         ServerLevel level = (ServerLevel) p.m_9236_();
-        if (level.m_46461_() && !level.m_46470_()) {
-            return;
-        }
+        boolean day = com.hexhaki.piece.server.RestServer.day(level);
         net.minecraft.world.phys.AABB around = new net.minecraft.world.phys.AABB(w[0] - 8.0, w[1] - 5.0, w[2] - 8.0, w[0] + 8.0, w[1] + 5.0,
             w[2] + 8.0);
-        if (!level.m_6443_(net.minecraft.world.entity.Mob.class, around, m -> m instanceof net.minecraft.world.entity.monster.Enemy).isEmpty()) {
+        if (!day && !level.m_6443_(net.minecraft.world.entity.Mob.class, around, m -> m instanceof net.minecraft.world.entity.monster.Enemy).isEmpty()) {
             return;
         }
         for (ServerPlayer other : level.m_6443_(ServerPlayer.class, around, o -> o != p && o.m_5803_())) {
@@ -452,7 +454,9 @@ public final class FleetServer {
         p.m_5616_(yaw);
         p.f_20883_ = yaw;
         ((com.hexhaki.piece.mixin.PlayerAccessor) (Object) p).hexpiece$setSleepCounter(0);
-        level.m_8878_();
+        if (!day) {
+            level.m_8878_();
+        }
         st.saidShip = ship.m_19879_();
         st.saidX = lie[0];
         st.saidY = lie[1];

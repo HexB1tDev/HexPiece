@@ -327,6 +327,8 @@ lightning leaps off your body, and milk does not cure it.
 
 - They have a day of their own all over your ship, cabins and hold included: they scrub the decks with a long brush, sit down, watch the sea
   from the rail, keep you company at the helm, and sleep in the ship's beds at night. Bigger ships have room for more friends.
+- **They know whose bed is whose.** A single bed is for the children and for friends. Two single beds set right next to each other are a
+  couple's bed: your partner takes one half, and lies down beside you whenever you lie in the other, day or night.
 - They notice the voyage: setting sail, land in sight, storms, battles, morning and night, the fish by the hull and the sea beast far too
   close to it, and each of them has something to say about it.
 - **They man your cannons.** When an enemy ship, a hunting sea beast or the Kraken comes for you, the grown ones run to the guns that bear on

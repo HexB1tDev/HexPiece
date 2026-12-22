@@ -1305,7 +1305,7 @@ public final class Dockyard {
         String name = name(p.id());
         return switch (p.behavior()) {
             case LAMP -> (dark ? "Light the " : "Put out the ") + name; // 5.2.0
-            case BED -> "Sleep in the " + name;
+            case BED -> "Lie down in the " + name;
             case SEAT -> "Sit on the " + name; // 5.1.9
             case WASHSTAND -> "Fill a bottle or a bucket at the " + name;
             case NAVIGATION -> "Read her position at the " + name;
@@ -1316,7 +1316,7 @@ public final class Dockyard {
     /** What a piece does, in a few words (its item's tooltip and the hint over the hotbar). */
     public static String does(Piece p) {
         return switch (p.behavior()) {
-            case BED -> "A bed: sleep in it at night";
+            case BED -> "A bed: sleep in it at night, rest in it by day; two side by side are a couple's";
             case CRAFTING -> "A crafting bench";
             case FURNACE -> "A stove: it smelts and cooks like a furnace";
             case SMOKER -> "A galley range: it cooks food like a smoker";

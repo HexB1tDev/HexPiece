@@ -76,6 +76,8 @@ final class DeckHome {
     /** Until when it stays where it has come to, before the next place of a stroll or of the scrubbing; which way it scrubs (her frame, radians). */
     long until;
     double way;
+    /** Whether it lies down, or is on its way to, beside the captain ({@link #beside}). */
+    boolean joins;
 
     private DeckHome() {
     }
@@ -147,20 +149,23 @@ final class DeckHome {
         long spell = ShipLife.spell(now, seed);
         boolean asleep = mob.m_5803_();
         boolean bedtime = ShipLife.night(sea.time(), seed, child) && !sea.battle();
-        if (asleep && bedtime && lies(ship, mob, st, level)) {
+        int half = sea.battle() ? -1 : beside(ship, mob, level);
+        if (asleep && (half < 0 ? bedtime : st.bedIndex == half) && lies(ship, mob, st, level)) {
             return HOLD;
         }
-        if (h.spell != spell || asleep || h.night != bedtime || h.battle != sea.battle()) {
+        if (h.spell != spell || asleep || h.night != bedtime || h.battle != sea.battle() || h.joins != half >= 0) {
             // through the night one stays on the way to the bed, or on the seat, it chose at dusk
             boolean keeps = bedtime && h.night && !asleep && h.battle == sea.battle() && h.spell != Long.MIN_VALUE && h.goal >= 0
-                && (h.doing == ShipLife.Doing.BED || mob.m_20202_() == ship);
+                && (h.doing == ShipLife.Doing.BED || mob.m_20202_() == ship) && (half < 0 || h.doing == ShipLife.Doing.BED && h.place == half);
             h.spell = spell;
             h.night = bedtime;
             h.battle = sea.battle();
+            h.joins = half >= 0;
             if (!keeps) {
                 up(ship, mob, st);
                 brushDown(mob, now);
-                h.choose(ship, mob, nav, l, ShipLife.doing(sea, spell, seed, child, freeBed(ship, mob, level, l) >= 0, freeSeat(ship, l) >= 0), level);
+                h.choose(ship, mob, nav, l, half >= 0 ? ShipLife.Doing.BED
+                    : ShipLife.doing(sea, spell, seed, child, freeBed(ship, mob, level, l) >= 0, freeSeat(ship, l) >= 0), level);
                 st.navPath = null;
                 st.navFailed = false;
             }
@@ -501,19 +506,48 @@ final class DeckHome {
         mob.m_6034_(w[0], w[1], w[2]);
     }
 
-    /** The free bed of hers nearest a point of her frame, -1 none. */
+    /** The bed of hers {@code mob}, at a point of her frame, goes to ({@link Beds#choose}), -1 none. */
     private static int freeBed(FleetShip ship, Mob mob, ServerLevel level, double[] l) {
         List<ShipType.Point> beds = ship.type.beds();
-        int best = -1;
-        double bestD = Double.MAX_VALUE;
-        for (int i = 0; i < beds.size(); i++) {
-            double d = Math.hypot(beds.get(i).x() - l[0], beds.get(i).z() - l[2]) + Math.abs(beds.get(i).y() - l[1]);
-            if (d < bestD && bedFree(ship, mob, level, i)) {
-                bestD = d;
-                best = i;
-            }
+        if (beds.isEmpty()) {
+            return -1;
         }
-        return best;
+        boolean[] free = new boolean[beds.size()];
+        double[] way = new double[beds.size()];
+        for (int i = 0; i < free.length; i++) {
+            free[i] = bedFree(ship, mob, level, i);
+            way[i] = Math.hypot(beds.get(i).x() - l[0], beds.get(i).z() - l[2]) + 3.0 * Math.abs(beds.get(i).y() - l[1]);
+        }
+        boolean couple = false;
+        for (Entity e : ship.aboard) {
+            couple |= e instanceof Mob other && partner(ship, other) && ShipFamily.atHome(other, ship);
+        }
+        Beds.Who who = ShipFamily.young(mob) ? Beds.Who.CHILD : partner(ship, mob) ? Beds.Who.PARTNER : Beds.Who.FRIEND;
+        return Beds.choose(who, free, way, ship.type.bedPairs(), captainBed(ship, level), couple);
+    }
+
+    /** Whether {@code mob} is the partner of {@code ship}'s owner. */
+    private static boolean partner(FleetShip ship, Mob mob) {
+        return ship.owner != null && com.hexhaki.piece.server.FamilyServer.partnerOf(mob).equals(ship.owner.toString());
+    }
+
+    /** The bed of hers her owner lies in, asleep or at rest, -1 none. */
+    private static int captainBed(FleetShip ship, ServerLevel level) {
+        if (ship.owner == null || !(level.m_46003_(ship.owner) instanceof ServerPlayer captain) || !captain.m_5803_()) {
+            return -1;
+        }
+        DeckState st = Decks.state(captain);
+        return st.bedShip == ship.m_19879_() && st.bedIndex >= 0 && st.bedIndex < ship.type.beds().size() ? st.bedIndex : -1;
+    }
+
+    /** The half of a couple's bed beside her owner, lying in the other, for their partner {@code mob}, at any hour; -1 otherwise. */
+    private static int beside(FleetShip ship, Mob mob, ServerLevel level) {
+        if (!partner(ship, mob)) {
+            return -1;
+        }
+        int captain = captainBed(ship, level);
+        int half = captain < 0 ? -1 : ship.type.bedPairs()[captain];
+        return half >= 0 && bedFree(ship, mob, level, half) ? half : -1;
     }
 
     /** Whether no player and no one else lies in her bed {@code index} or is on the way to it. */

@@ -26,12 +26,14 @@ public record C2SFleet(int action, int ship, int index) {
     public static final int ANCHOR = 2;
     /** 4.9.9: mend her hull with the wooden planks in hand (sneaking, aboard). */
     public static final int REPAIR = 3;
-    /** 5.0.1: lie down in bed {@code index} of hers (at night, as on land). */
+    /** 5.0.1: lie down in bed {@code index} of hers (as on land: to sleep at night, to rest by day). */
     public static final int SLEEP = 4;
     /** 5.0.4: open her installed cargo chest at outfit slot {@code index}. */
     public static final int CHEST = 5;
     /** 5.1.8: load a cannonball from one's hands into her gun at station {@code index} (fleet/Gunnery). */
     public static final int LOAD = 6;
+    /** Up from a bed, a ship's or any other, one rests in by day (server/RestServer). */
+    public static final int RISE = 7;
 
     public static void encode(C2SFleet m, FriendlyByteBuf b) {
         b.writeByte(m.action);

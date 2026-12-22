@@ -106,6 +106,8 @@ public final class DeckState {
      */
     public int bedLost;
     public int bedIndex;
+    /** The server: whether this player lies in a bed without sleeping (server/RestServer). */
+    public boolean rests;
     public double bedX;
     public double bedY;
     public double bedZ;
