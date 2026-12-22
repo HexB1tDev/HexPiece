@@ -48,14 +48,11 @@ public final class GomuArm {
     /** A single arm beside the eye: thinner, so it leaves the view open. */
     public static final double NEAR = 0.8;
     /**
-     * How thick the arm is at its shoulder, of its thickness at the hand (1: as thick): an arm beginning beside the eye would fill the view
-     * with its near end, so there it is a forearm behind the hand, drawn out to a slender cord. And whether all of it is {@code bare} rubber, the skin on the hand's own end: an arm stretches out of its sleeve.
+     * How thick the arm is at its shoulder, of its thickness further out (1: as thick): an arm beginning beside the eye would fill the view
+     * with its near end. It is whole again {@link #WHOLE} of the way to the hand.
      */
     public static double root = 1.0;
-    static final double FOREARM = 0.45;
-    /** How much of what is behind the forearm it takes to thin to the cord. */
-    static final double DRAWN = 0.75;
-    public static boolean bare;
+    static final double WHOLE = 0.5;
     static boolean soft;
     /** How far the wrist is turned round the arm's way beside the shoulder (radians): the rubber is screwed round evenly with it. */
     static double turn;
@@ -136,7 +133,7 @@ public final class GomuArm {
         double funnel = Math.max(1.0E-3, Math.min(2.4 * wrist, 0.6 * len));
         double bend = Math.sqrt(shape.bx * shape.bx + shape.by * shape.by + shape.bz * shape.bz);
         // an arm screwed round its way needs its rings as a bent one does: over one long stretch its sides would cross
-        boolean curved = bend > 0.02 || shape.wave > 0.01 || few && Math.abs(turn) > 0.3;
+        boolean curved = bend > 0.02 || shape.wave > 0.01 || root < 1.0 || few && Math.abs(turn) > 0.3;
         boolean pressed = len < 0.62;
         int n = places(len, funnel, curved, pressed, few);
         for (int j = 0; j <= n; j++) {
@@ -203,10 +200,9 @@ public final class GomuArm {
             double tw = hw * TEXEL * grow;
             double td = hd * TEXEL * grow;
             if (root < 1.0) {
-                // a forearm nearly as thick as the hand, then the cord it is drawn out to
-                double fore = Math.pow(1.0 - GomuClock.clamp((left0 - FOREARM) / (DRAWN * Math.max(0.1, total - FOREARM)), 0.0, 1.0), 1.7);
-                tw = tw * root + (wrist * hw / 2.0 * 0.86 - tw * root) * fore;
-                td = td * root + (wrist * hd / 2.0 * 0.86 - td * root) * fore;
+                double whole = root + (1.0 - root) * GomuClock.smooth(at / (WHOLE * Math.max(0.1, total)));
+                tw *= whole;
+                td *= whole;
             }
             tw += (wrist * hw / 2.0 - tw) * flare;
             td += (wrist * hd / 2.0 - td) * flare;
@@ -289,20 +285,6 @@ public final class GomuArm {
             }
             return n - 1;
         }
-        if (root < 1.0) {
-            // the cord, the forearm's round end, the forearm, the wrist
-            double fall = DRAWN * Math.max(0.1, len - FOREARM);
-            double[] back = {len, FOREARM + fall, FOREARM + fall * 0.7, FOREARM + fall * 0.45, FOREARM + fall * 0.22, FOREARM, FOREARM * 0.5, 0.0};
-            double last = -1.0;
-            for (double b : back) {
-                double u = 1.0 - b / len;
-                if (u > last + 1.0E-3) {
-                    UU[n++] = Math.max(0.0, u);
-                    last = u;
-                }
-            }
-            return n - 1;
-        }
         double upper = Math.min(SLEEVE, len * 0.4);
         int first = few ? 1 : 4;
         for (int i = 0; i <= first; i++) {
@@ -356,13 +338,6 @@ public final class GomuArm {
             float ub = from + w * (left ? 1.0F - f1 : f1);
             float va = v0 + rowA;
             float vb = v0 + rowB;
-            if (bare) {
-                // the four rows of the hand's end, along the whole arm
-                ua = u0 + 4.0F + wide + wide * f0;
-                ub = u0 + 4.0F + wide + wide * f1;
-                va = v0 - 4.0F + 4.0F * (float) (rowA / FOREARM_ROWS);
-                vb = v0 - 4.0F + 4.0F * (float) (rowB / FOREARM_ROWS);
-            }
             corner(0, a, an, i, ua, va, ca);
             corner(1, a, an, i + 1, ub, va, ca);
             corner(2, b, bn, i + 1, ub, vb, cb);
@@ -427,7 +402,7 @@ public final class GomuArm {
             float b;
             float top;
             float low;
-            if (side < 4 && !bare) {
+            if (side < 4) {
                 int sheet = left && (side & 1) == 0 ? 2 - side : side;
                 float from = u0 + (sheet == 0 ? 0.0F : sheet == 1 ? 4.0F : sheet == 2 ? 4.0F + wide : 8.0F + wide);
                 float w = (sheet & 1) == 0 ? 4.0F : wide;

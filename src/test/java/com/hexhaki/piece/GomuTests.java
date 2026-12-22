@@ -155,48 +155,73 @@ public final class GomuTests {
         near();
     }
 
+    /** The skin's places the Gatling's arms wear, in whole texels, as everyone else or as its own user sees it; every corner to {@code each}. */
+    static java.util.Set<Long> worn(boolean near, double t, double reach, double coat, java.util.function.Consumer<double[]> each, java.util.Set<Integer> colours) {
+        java.util.Set<Long> out = new java.util.TreeSet<>();
+        GomuArm.Skin skin = (xyz, n, uv, rgb) -> {
+            COUNT[0]++;
+            sound(xyz, "gatling");
+            for (int k = 0; k < 4; k++) {
+                out.add((long) Math.round(uv[k * 2]) * 1000L + Math.round(uv[k * 2 + 1]));
+                colours.add(rgb[k]);
+                each.accept(new double[] {xyz[k * 3], xyz[k * 3 + 1], xyz[k * 3 + 2]});
+            }
+        };
+        GomuScene.Out arms = new GomuScene.Out() {
+            @Override
+            public GomuArm.Skin arm() {
+                return skin;
+            }
+
+            @Override
+            public GomuArm.Skin sleeve() {
+                return null;
+            }
+
+            @Override
+            public FireMesh.Sink coat() {
+                return null;
+            }
+        };
+        double[] look = {0, 0, 1};
+        double[] side = {-1, 0, 0};
+        double[] up = {0, 1, 0};
+        if (near) {
+            GomuScene.gatlingNear(arms, new double[3], look, side, up, t, reach, 3, -1, false, coat, 0, null);
+        } else {
+            GomuScene.gatling(arms, new double[] {-0.29, -0.33, 0}, new double[] {0.29, -0.33, 0}, new double[3], look, side, up, t, reach, 3, -1, false, coat, 0,
+                null);
+        }
+        return out;
+    }
+
     /**
-     * The Gatling in the first person: its arms bare rubber (the skin of the hand's end alone, whatever the sleeve), slender by the eye, and
-     * the middle of the view open to aim by.
+     * The Gatling in the first person is the third person's: the same arms in the same skin, sleeve and hand, the same Armament on them; and
+     * the middle of the view is open to aim by.
      */
     static void near() {
         for (double reach : new double[] {1.2, 3.0, 6.0, 10.0}) {
-            for (double t = 1.0; t < 40.0; t += 0.7) {
+            for (double t = 6.0; t < 40.0; t += 0.7) {
+                String when = " at " + t + ", " + reach + " blocks off";
                 double[] beside = {0.0};
                 COUNT[0] = 0;
-                GomuArm.Skin skin = (xyz, n, uv, rgb) -> {
-                    COUNT[0]++;
-                    sound(xyz, "gatling, first person");
-                    for (int k = 0; k < 4; k++) {
-                        Check.that(uv[k * 2] >= 36.0F && uv[k * 2] <= 52.0F && (uv[k * 2 + 1] >= 16.0F && uv[k * 2 + 1] <= 20.0F
-                            || uv[k * 2 + 1] >= 48.0F && uv[k * 2 + 1] <= 52.0F), "bare skin, no sleeve");
-                        double z = xyz[k * 3 + 2];
-                        if (z > 1.0) {
-                            beside[0] = Math.max(beside[0], 0.03 - Math.hypot(xyz[k * 3], xyz[k * 3 + 1]) / z);
-                        }
+                java.util.Set<Integer> own = new java.util.HashSet<>();
+                java.util.Set<Long> seen = worn(true, t, reach, 1.0, p -> {
+                    if (p[2] > 0.6) {
+                        beside[0] = Math.max(beside[0], 0.015 - Math.hypot(p[0], p[1]) / p[2]);
                     }
-                };
-                GomuScene.gatlingNear(new GomuScene.Out() {
-                    @Override
-                    public GomuArm.Skin arm() {
-                        return skin;
-                    }
-
-                    @Override
-                    public GomuArm.Skin sleeve() {
-                        return null;
-                    }
-
-                    @Override
-                    public FireMesh.Sink coat() {
-                        return null;
-                    }
-                }, new double[3], new double[] {0, 0, 1}, new double[] {-1, 0, 0}, new double[] {0, 1, 0}, t, reach, 3, -1, false, 0.0, 0, null);
-                Check.that(beside[0] <= 0.0, "the crosshair is clear at " + t + ", " + reach + " blocks off");
-                Check.that(t < 6.0 || COUNT[0] > 300 && COUNT[0] < 6000, "fists in the view: " + COUNT[0]);
+                }, own);
+                Check.that(COUNT[0] > 300 && COUNT[0] < 9000, "arms in the view" + when + ": " + COUNT[0]);
+                Check.that(beside[0] <= 0.0, "the crosshair is clear" + when);
+                java.util.Set<Integer> others = new java.util.HashSet<>();
+                java.util.Set<Long> theirs = worn(false, t, reach, 1.0, p -> { }, others);
+                java.util.Set<Long> strange = new java.util.TreeSet<>(seen);
+                strange.removeAll(theirs);
+                Check.that(reach < 3.0 || strange.isEmpty(), "the first person's arms wear what the third person's do" + when + ": " + strange);
+                Check.that(own.contains(0x15151A) && others.contains(0x15151A), "the Armament's black on both" + when);
             }
         }
-        Check.that(!GomuArm.bare && GomuArm.root == 1.0 && GomuArm.thickness == 1.0, "every other arm as it was");
+        Check.that(GomuArm.root == 1.0 && GomuArm.thickness == 1.0, "every other arm as it was");
     }
 
     /** The hand at the end of every arm is the player's own: the arm's last rows and its end, square, reaching where the blow lands. */

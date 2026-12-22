@@ -121,6 +121,13 @@ public final class GomuScene {
             }
             boolean l = (i & 1) == 1;
             double[] s = l ? left : right;
+            if (near) {
+                // each side's arms keep to their side, and none lands on the line itself: the middle is left open to aim through
+                double was = Math.max(1.0E-4, Math.hypot(FLURRY[1], FLURRY[2]));
+                double open = 1.0 + NEAR_OPEN * FLURRY[6] / was;
+                FLURRY[1] = (l ? -1.0 : 1.0) * (Math.abs(FLURRY[1]) * open + NEAR_APART * FLURRY[6]);
+                FLURRY[2] *= open;
+            }
             double lane = (l ? -1.0 : 1.0) * 0.03 * FireMesh.rand(seed + i, 7);
             double drop = (FireMesh.rand(seed + i, 8) - 0.5) * 0.03;
             double off = Math.max(1.0E-4, Math.hypot(FLURRY[1], FLURRY[2]));
@@ -155,11 +162,13 @@ public final class GomuScene {
             double hy = dy - 4.0 * BOWED.by / d;
             double hz = dz - 4.0 * BOWED.bz / d;
             double hl = Math.sqrt(hx * hx + hy * hy + hz * hz);
-            GomuArm.thickness = 0.85;
+            GomuArm.thickness = near ? NEAR_THICK * (0.55 + 0.45 * GomuClock.clamp((reach - 1.5) / 5.0, 0.0, 1.0)) : 0.85;
+            GomuArm.root = near ? NEAR_ROOT : 1.0;
             try {
                 limb(out, FROM, M, hx / hl, hy / hl, hz / hl, up, FLURRY[5], FLURRY[3], BOWED, l, slim, coat, rim, 0);
             } finally {
                 GomuArm.thickness = 1.0;
+                GomuArm.root = 1.0;
             }
             if (fx == null) {
                 continue;
@@ -178,7 +187,7 @@ public final class GomuScene {
                     0.16 * (1.0 - 0.5 * u), 0.1, rim != 0 && (i & 2) == 0 ? rim : 0xFFFFFF, 0.8 * (1.0 - u));
             }
         }
-        if (fx != null && ending < 0.0) {
+        if (fx != null && ending < 0.0 && !near) {
             // rings of air driven down the middle of it, one after another
             for (int k = 0; k < 3; k++) {
                 double u = (t * 0.16 + k / 3.0) % 1.0;
@@ -189,79 +198,36 @@ public final class GomuScene {
         }
     }
 
-    /** The first person's storm: how thick its arms are at the hand, how much thicker all the way out, how thin
-     * beside the eye; its open middle (blocks at full reach). */
-    static final double NEAR_THICK = 0.72;
-    static final double NEAR_FAR = 1.5;
-    static final double NEAR_ROOT = 0.09;
-    static final double NEAR_OPEN = 0.42;
-    static final double NEAR_STUB = 0.45;
-
     /**
-     * The Gatling as its own user sees it, {@code t} in: fists, big and square, leaping from round the view's lower edge to all round the
-     * look's line and back, left and right by turns, the middle left open to aim by. Its arms are bare rubber drawn out to slender cords
-     * toward the eye ({@link GomuArm#root}, {@link GomuArm#bare}), so what fills the view is the fists. As {@link #gatling}'s otherwise.
+     * The Gatling as its own user sees it: the very arms everyone else sees ({@link #gatling}), the same skin, hands, bows and beat, only
+     * their shoulders moved down and out of the view's lower corners and the arms slighter there, so their near ends do not fill it.
      */
     public static void gatlingNear(Out out, double[] eye, double[] look, double[] side, double[] up, double t, double reach, int seed, double ending,
                                    boolean slim, double coat, int rim, FireMesh.Sink fx) {
-        for (int i = 0; i < GomuClock.FISTS; i++) {
-            GomuClock.flurry(i, t, reach, seed, ending, FLURRY);
-            if (FLURRY[4] <= 0.02) {
-                continue;
-            }
-            boolean l = (i & 1) == 1;
-            double s = l ? -1.0 : 1.0;
-            double out0 = FLURRY[6];
-            // where it lands: all round the line, never on it; where it comes from: the view's lower edge, out of sight
-            double ax = s * (NEAR_OPEN + 0.95 * Math.abs(FLURRY[1])) * out0;
-            double ay = 1.25 * FLURRY[2];
-            double x0 = s * (0.3 + 0.5 * FireMesh.rand(seed + i, 7));
-            double y0 = -0.3 - 0.34 * FireMesh.rand(seed + i, 8);
-            for (int k = 0; k < 3; k++) {
-                FROM[k] = eye[k] + look[k] * 0.1 + side[k] * x0 + up[k] * y0;
-                M[k] = eye[k] + look[k] * (0.1 + FLURRY[0]) + side[k] * (x0 * (1.0 - out0) + ax) + up[k] * (y0 * (1.0 - out0) + ay);
-            }
-            double dx = M[0] - FROM[0];
-            double dy = M[1] - FROM[1];
-            double dz = M[2] - FROM[2];
-            double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (d < NEAR_STUB) {
-                continue;
-            }
-            dx /= d;
-            dy /= d;
-            dz /= d;
-            GomuArm.thickness = NEAR_THICK * (1.0 + NEAR_FAR * out0 * GomuClock.clamp((reach - 2.0) / 8.0, 0.0, 1.0));
-            GomuArm.root = NEAR_ROOT;
-            GomuArm.bare = true;
-            try {
-                limb(out, FROM, M, dx, dy, dz, up, FLURRY[5], 0.5, BOWED.clear(), l, slim, coat, rim, 0);
-            } finally {
-                GomuArm.thickness = 1.0;
-                GomuArm.root = 1.0;
-                GomuArm.bare = false;
-            }
-            if (fx == null) {
-                continue;
-            }
-            double landed = FLURRY[7];
-            if (landed < 0.0) {
-                // the air a fist this fast drags with it
-                for (int k = 0; k < 3; k++) {
-                    double a = k * 2.1 + i;
-                    double sx = Math.cos(a) * 0.2;
-                    double sy = Math.sin(a) * 0.2;
-                    FireMesh.streak(fx, M[0] + side[0] * sx + up[0] * sy, M[1] + side[1] * sx + up[1] * sy, M[2] + side[2] * sx + up[2] * sy, dx, dy, dz,
-                        1.0 + 1.6 * out0, 0.022, 0xF2F7FF, 0.7);
-                }
-            } else if (landed < POP) {
-                // where it is all the way out, the air snaps
-                double u = landed / POP;
-                GomuArt.ring(fx, M[0] + dx * 0.35, M[1] + dy * 0.35, M[2] + dz * 0.35, -dx, -dy, -dz, 0.2 + 0.42 * (1.0 - (1.0 - u) * (1.0 - u)),
-                    0.1 * (1.0 - 0.6 * u), 0.06, rim != 0 && (i & 2) == 0 ? rim : 0xFFFFFF, 0.75 * (1.0 - u));
-            }
+        for (int k = 0; k < 3; k++) {
+            NEAR_RIGHT[k] = eye[k] + side[k] * NEAR_OUT - up[k] * NEAR_DOWN - look[k] * NEAR_BACK;
+            NEAR_LEFT[k] = eye[k] - side[k] * NEAR_OUT - up[k] * NEAR_DOWN - look[k] * NEAR_BACK;
+        }
+        near = true;
+        try {
+            gatling(out, NEAR_RIGHT, NEAR_LEFT, eye, look, side, up, t, reach, seed, ending, slim, coat, rim, fx);
+        } finally {
+            near = false;
         }
     }
+
+    static final double[] NEAR_RIGHT = new double[3];
+    static final double[] NEAR_LEFT = new double[3];
+    static final double NEAR_OUT = 0.62;
+    static final double NEAR_DOWN = 0.62;
+    static final double NEAR_BACK = 0.1;
+    /** How thick an arm is there, of its own thickness. */
+    static final double NEAR_ROOT = 0.4;
+    /** How thick beside the third person's all along, how far off the look's line its hands land at the least, and off its middle. */
+    static final double NEAR_THICK = 0.68;
+    static final double NEAR_OPEN = 0.16;
+    static final double NEAR_APART = 0.16;
+    static boolean near;
 
     /** An arm of the storm shorter than this is lost among the others at the shoulder (blocks): it is not drawn. */
     static final double STUB = 1.0;
