@@ -25,11 +25,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.RegistryObject;
 
 /**
- * 5.4.7 (the owner: "They're going to be able to be bought from a cook in a village"): a cook's menu on the server. A townsperson of the
- * cook's trade (npc/Civilian, server/SeaTalkServer's "What's cooking?") opens it: the cookbook and the day's dishes (cooking/Galley.menu,
- * the cook's own and the day's), each at its price in Hexes. Every word is checked here again, whatever the menu showed: the same cook
- * alive and within {@link Galley#REACH}, the day's menu found again, the dish on it, the Hexes (a creative player pays nothing); what is
- * bought goes into the pack, what does not fit dropped at one's feet.
+ * A cook's menu on the server. A townsperson of the cook's trade (npc/Civilian, server/SeaTalkServer's "What's cooking?") opens it: the
+ * cookbook and the day's dishes (cooking/Galley.menu, the cook's own and the day's), each at its price in Hexes. Every word is checked here
+ * again, whatever the menu showed: the same cook alive and within {@link Galley#REACH}, the day's menu found again, the dish on it, the
+ * Hexes (a creative player pays nothing); what is bought goes into the pack, what does not fit dropped at one's feet.
  */
 public final class GalleyServer {
     /** How long the cook stands by the player after each word at the menu (ticks). */
@@ -60,7 +59,7 @@ public final class GalleyServer {
         }
         if (action == Galley.LEAVE) {
             if (level.m_6815_(npcId) instanceof Civilian c) {
-                c.talking(null, -1); // the menu closed: the cook back to their kitchen
+                c.letGo(player); // the menu closed: the cook back to their kitchen
             }
             return;
         }

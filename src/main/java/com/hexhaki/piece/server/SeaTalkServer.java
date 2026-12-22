@@ -36,14 +36,13 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 4.1.9 (the owner: "copy the system of dialog from HexGhoul, make it ours ... add marine/pirate specific dialog"): talking with pirates,
- * marines and civilians, the server's half (HexGhoul's GhoulNpcTalk made HexPiece's). A right click on one opens the talk (never with the
- * other side's fighters, never with one in a fight or one that hates the player): its pages come from npc/SeaTalk, its trust in each
- * player is kept on it (its persistent data, by the player's UUID: the trust, whether they asked its name, the topics it told them,
- * the days they last chatted, heard its news, said a kind word), and each answer does what it says: the topics' page, sailing with the
- * player (a fighter of their side: it follows them and fights whoever strikes them), holding, parting, a grudge, running away.
- * 4.2.0: courting, marrying and the night together (server/FamilyServer), and talking with the player's own child (npc/Child): only its
- * parent may, and it learns what they teach it on its lessons' page.
+ * Talking with pirates, marines and civilians, the server's half (HexGhoul's GhoulNpcTalk made HexPiece's). A right click on one opens the
+ * talk (never with the other side's fighters, never with one in a fight or one that hates the player): its pages come from npc/SeaTalk, its
+ * trust in each player is kept on it (its persistent data, by the player's UUID: the trust, whether they asked its name, the topics it told
+ * them, the days they last chatted, heard its news, said a kind word), and each answer does what it says: the topics' page, sailing with
+ * the player (a fighter of their side: it follows them and fights whoever strikes them), holding, parting, a grudge, running away. 4.2.0:
+ * courting, marrying and the night together (server/FamilyServer), and talking with the player's own child (npc/Child): only its parent
+ * may, and it learns what they teach it on its lessons' page.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class SeaTalkServer {
@@ -123,13 +122,12 @@ public final class SeaTalkServer {
         }
         if (npc instanceof Civilian && WantedServer.stars(player) > 0 && FamilyServer.stage(player, npc) == 0
             && !ShipFamily.homeOf(npc).equals(player.m_20148_().toString())) {
-            // 5.6.0 (the owner's Progression list: "Civilian interactions and quest availability should react to the player's wanted
-            // status on the current island"): townsfolk shy from one the Marines hunt here (a partner never does)
+            // Townsfolk shy from one the Marines hunt here (a partner never does)
             Bubbles.say(npc, WANTED_LINES[Math.floorMod(npc.m_20148_().hashCode() + (int) (day(player)), WANTED_LINES.length)]);
             return true;
         }
         if (npc instanceof Child) {
-            // the owner's Progression list ("Interact with your children", "Family Bonds"): a talk with one's child, once a day a child
+            // A talk with one's child, once a day a child
             CompoundTag mine = talks(npc);
             String key = "Talked_" + player.m_20148_();
             if (mine.m_128451_(key) != (int) day(player)) {
@@ -142,7 +140,7 @@ public final class SeaTalkServer {
             return false;
         }
         SeaTalk.Page page = SeaTalk.open(c);
-        // 4.2.8 (the owner: "NPCs to be scared of, sea kings"): a sea king about: it can think of nothing else
+        // A sea king about: it can think of nothing else
         String scared = SeaBeastServer.about(npc) ? SeaTalk.seaKing(c) : null;
         String royal = scared == null ? Realm.hello(player, npc, c) : null;
         scared = royal == null ? scared : royal;
@@ -365,19 +363,19 @@ public final class SeaTalkServer {
             : npc instanceof Child child ? child.look() : 0;
         PieceNetwork.sendTo(player, new S2CSeaTalk(npc.m_19879_(), c.given(), SeaTalk.title(c), c.temper().label, c.speaker().ordinal(), look,
             c.regard(), c.ally(), SeaTalk.tag(c), mode.ordinal(), page.line(), choices, labels));
-        // 4.7.2 (the owner: "the speech bubbles showing up for everyone, like when they say something"): said out loud, over its head
+        // Said out loud, over its head
         Bubbles.say(npc, page.line());
     }
 
-    /** Ends the talk: the screen closed, the NPC free to go. */
+    /** Ends {@code player}'s talk: the screen closed, the NPC free to go (unless another player has its ear by now). */
     static void close(ServerPlayer player, LivingEntity npc) {
         TALKING.remove(player.m_20148_());
         if (npc instanceof SeaFighter fighter) {
-            fighter.talking(null, -1);
+            fighter.letGo(player);
         } else if (npc instanceof Civilian civilian) {
-            civilian.talking(null, -1);
+            civilian.letGo(player);
         } else if (npc instanceof Child child) {
-            child.talking(null, -1);
+            child.letGo(player);
         }
         PieceNetwork.sendTo(player, new S2CSeaTalk(npc == null ? -1 : npc.m_19879_(), "", "", "", 0, 0, 0, false, "", 0, "", new int[0],
             new String[0]));
@@ -449,8 +447,8 @@ public final class SeaTalkServer {
             Quests.post(player, com.hexhaki.piece.quest.Deed.CHAT, npc.m_20148_().toString(), 1); // a civilian warmed (the dailies)
         }
         if (before < SeaBonds.FRIEND && bond.m_128451_("Regard") >= SeaBonds.FRIEND && npc instanceof com.hexhaki.piece.npc.Civilian) {
-            // the owner's Progression list: a civilian befriended (once a crossing: a friend lost and won again counts again, its
-            // "different civilians" quests count each civilian once)
+            // A civilian befriended (once a crossing: a friend lost and won again counts again, its "different civilians" quests count each
+            // civilian once)
             Quests.post(player, com.hexhaki.piece.quest.Deed.BEFRIEND, npc.m_20148_().toString(), 1);
         }
         switch (choice) {
@@ -483,10 +481,9 @@ public final class SeaTalkServer {
     static final int GIFT_REGARD = 6;
 
     /**
-     * 5.6.0 (the owner's Progression list: "Give your partner a gift", "Prepare a meal for your family", "Family Provider", "Romantic
-     * Dinner"): a right-click on one's partner or one's own child with something to give in hand: a meal (anything to eat), flowers or a
-     * gem. Once a day each: taken from the hand, their trust up a little, a word of thanks, the family's quests told (FAMILY_GIFT
-     * "partner:meal", "child:flowers", ...); true if it was a gift (the talk is not opened then).
+     * A right-click on one's partner or one's own child with something to give in hand: a meal (anything to eat), flowers or a gem. Once a
+     * day each: taken from the hand, their trust up a little, a word of thanks, the family's quests told (FAMILY_GIFT "partner:meal",
+     * "child:flowers", ...); true if it was a gift (the talk is not opened then).
      */
     static boolean gift(ServerPlayer player, LivingEntity npc) {
         net.minecraft.world.item.ItemStack held = player.m_21205_();

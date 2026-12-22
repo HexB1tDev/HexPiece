@@ -1,6 +1,6 @@
 {
   "type": "forge:add_spawns",
-  "biomes": "#forge:is_snowy",
+  "biomes": "#hexhaki:wild/snowy",
   "spawners": {
     "type": "hexhaki:amber_tusk_mammoth",
     "weight": 2,

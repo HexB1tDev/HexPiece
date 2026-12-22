@@ -13,6 +13,12 @@ public interface GeoRenderer<T extends software.bernie.geckolib.core.animatable.
         throw new UnsupportedOperationException();
     }
 
+    /** 7.1.7: GeoRenderer.java:293 default void renderCube(PoseStack poseStack, GeoCube cube, VertexConsumer buffer, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) */
+    default void renderCube(com.mojang.blaze3d.vertex.PoseStack poseStack, software.bernie.geckolib.cache.object.GeoCube cube,
+                            com.mojang.blaze3d.vertex.VertexConsumer buffer, int packedLight, int packedOverlay, float red, float green,
+                            float blue, float alpha) {
+        throw new UnsupportedOperationException();
+    }
     /** 5.2.0: GeoRenderer.java:322 default void createVerticesOfQuad(GeoQuad quad, Matrix4f poseState, Vector3f normal, VertexConsumer buffer, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) */
     default void createVerticesOfQuad(software.bernie.geckolib.cache.object.GeoQuad quad, org.joml.Matrix4f poseState, org.joml.Vector3f normal,
                                       com.mojang.blaze3d.vertex.VertexConsumer buffer, int packedLight, int packedOverlay, float red, float green,

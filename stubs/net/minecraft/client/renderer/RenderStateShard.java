@@ -13,6 +13,15 @@ public abstract class RenderStateShard {
 
     public static class ShaderStateShard extends RenderStateShard {
         private ShaderStateShard() { super(null, null, null); }
+        public ShaderStateShard(java.util.function.Supplier<ShaderInstance> shader) { super(null, null, null); }
+    }
+
+    public static class EmptyTextureStateShard extends RenderStateShard {
+        public EmptyTextureStateShard(Runnable setup, Runnable clear) { super(null, setup, clear); }
+    }
+
+    public static class TextureStateShard extends EmptyTextureStateShard {
+        public TextureStateShard(net.minecraft.resources.ResourceLocation texture, boolean blur, boolean mipmap) { super(null, null); }
     }
 
     public static class TransparencyStateShard extends RenderStateShard {

@@ -10,12 +10,17 @@
  */
 package com.hexhaki.piece.client.fleet;
 
+import com.hexhaki.piece.client.fx.Shaders;
+import com.hexhaki.piece.fleet.FaceCull;
 import com.hexhaki.piece.fleet.LightCover;
 import com.hexhaki.piece.fleet.SailBacks;
 import com.hexhaki.piece.fleet.ShipLight;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.List;
+import java.util.ArrayList;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import org.joml.Matrix4f;
@@ -23,6 +28,9 @@ import org.joml.Vector3f;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.cache.object.GeoCube;
 import software.bernie.geckolib.cache.object.GeoQuad;
 import software.bernie.geckolib.cache.object.GeoVertex;
 import software.bernie.geckolib.core.animatable.GeoAnimatable;
@@ -30,20 +38,23 @@ import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoObjectRenderer;
 
 /**
- * 5.2.0 (the owner's list: "lanterns lighting the ship at night (no particles)"): GeckoLib's object renderer, each vertex of a ship's
- * model and furniture given her lights' block light (fleet/ShipLight, read just off its face, in her frame) over the light at her
- * origin Minecraft gives the whole ship. A face Minecraft's own shader would light only at its corners is cut into squares about a block
- * wide where her light reaches it (a long deck plank lit in its middle, not only at its ends), its texture and corners laid over them
- * as GeckoLib lays the whole face. Where no light of hers reaches, a face is drawn whole, exactly as GeckoLib draws it.
+ * GeckoLib's object renderer for the ships, their furniture and their carvings, with two things of its own.
  *
- * <p>5.5.6 (the ships' lag, the parked 5.2.8 work finished): its squares drawn in as few stretches as show its light (fleet/LightCover:
- * a slope of light across many squares is one quad), and a face's cut kept ({@link Lit}) while her lights, the light about her and the
- * face's place in her frame stay as they were: her hull, decks and furniture are cut once, not every frame (a sail that moves is cut
- * again as it moves).</p>
+ * <p>Only what can be seen is laid down ({@link #renderCubesOfBone}, fleet/FaceCull): a bone or a cube past the picture's edges is
+ * passed over whole, and of a cube closed and solid on all six sides (its texture has no hole there: client/fleet/SolidPixels) only the
+ * faces turned to the viewer, the others lying behind them. Each cube's corners are kept with its own turn already in them
+ * ({@link Cube}), so a frame turns only bones. A shader pack's shadow pass, seen from the sun, and a menu's flat view draw everything.
+ *
+ * <p>Each vertex is given her lights' block light (fleet/ShipLight, read just off its face, in her frame) over the light at her origin
+ * Minecraft gives the whole ship. A face Minecraft's own shader would light only at its corners is cut into squares about a block wide
+ * where her light reaches it (a long deck plank lit in its middle, not only at its ends), its texture and corners laid over them as
+ * GeckoLib lays the whole face. The squares are drawn in as few stretches as show the light (fleet/LightCover), and a face's cut is kept
+ * ({@link Lit}) while her lights, the light about her and the face's place in her frame stay as they were. Where no light of hers
+ * reaches, a face is drawn whole, exactly as GeckoLib draws it.
  *
  * <p>On a flagship the back face of each banner sail (fleet/SailBacks) is kept aside as it is drawn, lit as any face, and put down
  * after her model in its leather ({@link #putBacks}): the leather is its own texture, and a second buffer is only asked for once hers
- * is done.</p>
+ * is done.
  */
 class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
     /** A lit face's squares: about this wide (blocks), at most this many along a side. */
@@ -53,21 +64,73 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
     /** How far about a face her light is looked for before it is cut (blocks): its cube's other faces cut alike, no seam between them. */
     static final double AROUND = 2.0;
 
+    /** A face as it is laid down: its corners, texture and normal in its bone's frame, its cube's own turn in them. */
+    static final class Face {
+        final float[] at = new float[12];
+        final float[] uv = new float[8];
+        final Vector3f normal;
+        /** Whether it is turned as a sail's back is, and the flag tile it lies in among {@code tiles} (-1 none). */
+        final boolean aft;
+        List<int[]> tiles;
+        int tile;
+        /** Its plane, out of its cube: {@code ox x + oy y + oz z = od} (closed cubes only). */
+        double ox;
+        double oy;
+        double oz;
+        double od;
+
+        Face(Vector3f normal, boolean aft) {
+            this.normal = normal;
+            this.aft = aft;
+        }
+    }
+
+    /** A cube as it is laid down, in a ball about its middle; {@code odd}: left to GeckoLib (a sheet with no thickness). */
+    static final class Cube {
+        GeoCube odd;
+        Face[] faces;
+        /** Six solid sides with room between them: a face turned away has another before it. */
+        boolean closed;
+        double x;
+        double y;
+        double z;
+        double radius;
+    }
+
+    /** A bone's cubes, in a ball about them all. */
+    static final class Cubes {
+        Cube[] all;
+        double x;
+        double y;
+        double z;
+        double radius;
+    }
+
     private ShipLight field;
     private Matrix4f toShip;
-    private Matrix4f lastPose;
-    private Matrix4f combined;
-    /** Scratch (the render thread alone draws): a point, the corners as drawn and in her frame, a face's uvs, its squares' lights. */
+    /** Whether only what is seen is drawn now, the projection and view it is judged by, and the judge. */
+    private boolean culls;
+    private final float[] picture = new float[16];
+    private final FaceCull cull = new FaceCull();
+    /** The texture whose holes are looked for when a model's cubes are first met (null: none known, no cube counts as closed). */
+    private SolidPixels solid;
+    /** Every bone met, its cubes as laid down (a reload of the resources makes new bones: the old are let go past {@link #MOST_BONES}). */
+    private final Map<GeoBone, Cubes> bones = new IdentityHashMap<>();
+    private final Map<GeoQuad, Face> odd = new IdentityHashMap<>();
+    static final int MOST_BONES = 8_192;
+    /** Scratch (the render thread alone draws): the pose now and into her frame, a point, the corners as drawn and in her frame. */
+    private final float[] mat = new float[16];
+    private final float[] shipMat = new float[16];
+    private final float[] toShipMat = new float[16];
     private final Vector3f point = new Vector3f();
     private final float[] cam = new float[12];
     private final double[] at = new double[12];
-    private final float[] uv = new float[8];
     private final double[] p = new double[3];
     private int[] lights = new int[64];
     private int[] stretches = new int[256];
 
     /**
-     * 5.5.6: a face as last cut: where it was (her frame), the light about her it was cut over ({@code block}: Minecraft's block light at
+     * A face as last cut: where it was (her frame), the light about her it was cut over ({@code block}: Minecraft's block light at
      * her origin), drawn whole (her light far from it), or its stretches (i0, j0, i1, j1 and the four corners' lights, each) on its
      * {@code ns} by {@code nt} squares.
      */
@@ -87,23 +150,255 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
     static final int PLACES = 8;
     static final int MOST_FACES = 60_000;
     /** Each field's cut faces (a field is her lights as laid, immutable: new lights, a new field; an old one goes with its cuts). */
-    private final Map<ShipLight, IdentityHashMap<GeoQuad, Lit[]>> cuts = new WeakHashMap<>();
-    private IdentityHashMap<GeoQuad, Lit[]> faces;
+    private final Map<ShipLight, IdentityHashMap<Face, Lit[]>> cuts = new WeakHashMap<>();
+    private IdentityHashMap<Face, Lit[]> faces;
 
     LitGeo(GeoModel<T> model) {
         super(model);
     }
 
-    /** Her lights for what is drawn next ({@code shipPose}: her frame's matrix now, as the pose stack holds it), or none (null). */
+    /**
+     * Her lights for what is drawn next ({@code shipPose}: her frame's matrix now, as the pose stack holds it), or none (null). With a
+     * frame she is drawn in the world, only what is seen of her; with none (null) in a menu, whole.
+     */
     void light(ShipLight field, Matrix4f shipPose) {
         this.field = field;
-        this.lastPose = null;
-        this.combined = null;
         this.toShip = field == null ? null : new Matrix4f(shipPose).invert();
+        if (this.toShip != null) {
+            this.toShip.get(this.toShipMat);
+        }
         this.faces = field == null ? null : this.cuts.computeIfAbsent(field, k -> new IdentityHashMap<>());
         if (this.faces != null && this.faces.size() > MOST_FACES) {
             this.faces.clear(); // (never grows without end: a model swinging through many places)
         }
+        this.culls = shipPose != null && !Shaders.shadowPass();
+        if (this.culls) {
+            new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).get(this.picture);
+        }
+    }
+
+    /** The pack's own texture of what is drawn next ("textures/entity/ship/x.png" of hexpiece): where it has holes. */
+    void solid(ResourceLocation texture) {
+        this.solid = SolidPixels.of(texture);
+    }
+
+    @Override
+    public void renderCubesOfBone(PoseStack pose, GeoBone bone, VertexConsumer buffer, int packedLight, int packedOverlay, float red, float green,
+                                  float blue, float alpha) {
+        if (bone.isHidden()) {
+            return;
+        }
+        Cubes cubes = this.bones.get(bone);
+        if (cubes == null) {
+            if (this.bones.size() > MOST_BONES) {
+                this.bones.clear();
+                this.odd.clear();
+            }
+            cubes = laid(bone, this.solid);
+            this.bones.put(bone, cubes);
+        }
+        if (cubes.all.length == 0) {
+            return;
+        }
+        PoseStack.Pose now = pose.m_85850_();
+        this.pose(now.m_252922_());
+        boolean eye = false;
+        if (this.culls) {
+            this.cull.set(this.picture, this.mat);
+            if (this.cull.hides(cubes.x, cubes.y, cubes.z, cubes.radius)) {
+                return;
+            }
+            eye = this.cull.hasEye();
+        }
+        for (Cube cube : cubes.all) {
+            if (this.culls && this.cull.hides(cube.x, cube.y, cube.z, cube.radius)) {
+                continue;
+            }
+            if (cube.odd != null) {
+                pose.m_85836_();
+                this.renderCube(pose, cube.odd, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+                pose.m_85849_();
+                this.pose(now.m_252922_());
+                continue;
+            }
+            boolean some = eye && cube.closed;
+            double most = 0.0;
+            if (some) {
+                most = -Double.MAX_VALUE;
+                for (Face face : cube.faces) {
+                    most = Math.max(most, this.cull.ahead(face.ox, face.oy, face.oz, face.od));
+                }
+            }
+            for (Face face : cube.faces) {
+                if (some && !FaceCull.sees(this.cull.ahead(face.ox, face.oy, face.oz, face.od), most)) {
+                    continue;
+                }
+                Vector3f n = now.m_252943_().transform(this.point.set(face.normal.x, face.normal.y, face.normal.z));
+                this.face(face, n.x, n.y, n.z, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+            }
+        }
+    }
+
+    /** The pose the faces to come are drawn in, and the same into her frame if she has lights. */
+    private void pose(Matrix4f pose) {
+        pose.get(this.mat);
+        if (this.field != null) {
+            for (int c = 0; c < 4; c++) {
+                for (int r = 0; r < 4; r++) {
+                    this.shipMat[c * 4 + r] = this.toShipMat[r] * this.mat[c * 4] + this.toShipMat[4 + r] * this.mat[c * 4 + 1]
+                        + this.toShipMat[8 + r] * this.mat[c * 4 + 2] + this.toShipMat[12 + r] * this.mat[c * 4 + 3];
+                }
+            }
+        }
+    }
+
+    /** {@code bone}'s cubes with their own turns in their corners. */
+    static Cubes laid(GeoBone bone, SolidPixels solid) {
+        List<GeoCube> cubes = bone.getCubes();
+        Cubes out = new Cubes();
+        out.all = new Cube[cubes.size()];
+        double[] box = none();
+        for (int k = 0; k < out.all.length; k++) {
+            Cube cube = laid(cubes.get(k), solid);
+            out.all[k] = cube;
+            widen(box, cube.x - cube.radius, cube.y - cube.radius, cube.z - cube.radius);
+            widen(box, cube.x + cube.radius, cube.y + cube.radius, cube.z + cube.radius);
+        }
+        out.x = (box[0] + box[3]) / 2.0;
+        out.y = (box[1] + box[4]) / 2.0;
+        out.z = (box[2] + box[5]) / 2.0;
+        for (Cube cube : out.all) {
+            out.radius = Math.max(out.radius, cube.radius
+                + Math.sqrt(square(cube.x - out.x) + square(cube.y - out.y) + square(cube.z - out.z)));
+        }
+        return out;
+    }
+
+    /** GeckoLib's own turn of a cube: about its pivot, by z, then y, then x (RenderUtils.rotateMatrixAroundCube). */
+    static Cube laid(GeoCube cube, SolidPixels solid) {
+        Cube out = new Cube();
+        Vec3 turn = cube.rotation();
+        double cx = Math.cos(turn.f_82479_);
+        double sx = Math.sin(turn.f_82479_);
+        double cy = Math.cos(turn.f_82480_);
+        double sy = Math.sin(turn.f_82480_);
+        double cz = Math.cos(turn.f_82481_);
+        double sz = Math.sin(turn.f_82481_);
+        double[] r = {cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx, sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx,
+            -sy, cy * sx, cy * cx};
+        double px = cube.pivot().f_82479_ / 16.0;
+        double py = cube.pivot().f_82480_ / 16.0;
+        double pz = cube.pivot().f_82481_ / 16.0;
+        GeoQuad[] quads = cube.quads();
+        List<Face> faces = new ArrayList<>(6);
+        double[] box = none();
+        boolean plain = true;
+        int sides = 0;
+        boolean closed = solid != null;
+        for (GeoQuad quad : quads) {
+            if (quad == null) {
+                continue;
+            }
+            GeoVertex[] v = quad.vertices();
+            plain &= v.length == 4;
+            for (GeoVertex vertex : v) {
+                Vector3f p = vertex.position();
+                double x = p.x - px;
+                double y = p.y - py;
+                double z = p.z - pz;
+                widen(box, px + r[0] * x + r[1] * y + r[2] * z, py + r[3] * x + r[4] * y + r[5] * z, pz + r[6] * x + r[7] * y + r[8] * z);
+            }
+            if (v.length != 4) {
+                continue;
+            }
+            Vector3f n = quad.normal();
+            Face face = new Face(new Vector3f((float) (r[0] * n.x + r[1] * n.y + r[2] * n.z), (float) (r[3] * n.x + r[4] * n.y + r[5] * n.z),
+                (float) (r[6] * n.x + r[7] * n.y + r[8] * n.z)), quad.direction() != null && quad.direction().m_122431_() == SailBacks.BACK_Z);
+            for (int c = 0; c < 4; c++) {
+                Vector3f p = v[c].position();
+                double x = p.x - px;
+                double y = p.y - py;
+                double z = p.z - pz;
+                face.at[c * 3] = (float) (px + r[0] * x + r[1] * y + r[2] * z);
+                face.at[c * 3 + 1] = (float) (py + r[3] * x + r[4] * y + r[5] * z);
+                face.at[c * 3 + 2] = (float) (pz + r[6] * x + r[7] * y + r[8] * z);
+                face.uv[c * 2] = v[c].texU();
+                face.uv[c * 2 + 1] = v[c].texV();
+            }
+            faces.add(face);
+            sides |= quad.direction() == null ? 0 : 1 << quad.direction().ordinal();
+            closed = closed && solid.whole(face.uv);
+        }
+        out.x = (box[0] + box[3]) / 2.0;
+        out.y = (box[1] + box[4]) / 2.0;
+        out.z = (box[2] + box[5]) / 2.0;
+        out.radius = quads.length == 0 || box[0] > box[3] ? 0.0
+            : Math.sqrt(square(box[3] - box[0]) + square(box[4] - box[1]) + square(box[5] - box[2])) / 2.0;
+        Vec3 size = cube.size();
+        if (!plain || size.f_82479_ == 0.0 || size.f_82480_ == 0.0 || size.f_82481_ == 0.0) {
+            out.odd = cube; // GeckoLib turns a sheet's normal as it sees fit
+            return out;
+        }
+        out.faces = faces.toArray(new Face[0]);
+        out.closed = closed && faces.size() == 6 && sides == 63;
+        if (out.closed) {
+            double mx = 0.0;
+            double my = 0.0;
+            double mz = 0.0;
+            for (Face face : out.faces) {
+                for (int c = 0; c < 4; c++) {
+                    mx += face.at[c * 3] / 24.0;
+                    my += face.at[c * 3 + 1] / 24.0;
+                    mz += face.at[c * 3 + 2] / 24.0;
+                }
+            }
+            for (Face face : out.faces) {
+                out.closed &= plane(face, mx, my, mz);
+            }
+        }
+        return out;
+    }
+
+    /** {@code face}'s plane turned out of its cube, whose middle is (mx, my, mz); false if the cube has no room behind it. */
+    private static boolean plane(Face face, double mx, double my, double mz) {
+        float[] a = face.at;
+        double ux = a[3] - a[0];
+        double uy = a[4] - a[1];
+        double uz = a[5] - a[2];
+        double vx = a[9] - a[0];
+        double vy = a[10] - a[1];
+        double vz = a[11] - a[2];
+        double nx = uy * vz - uz * vy;
+        double ny = uz * vx - ux * vz;
+        double nz = ux * vy - uy * vx;
+        double len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (!(len > 1.0E-9)) {
+            return false;
+        }
+        double deep = (nx * (a[0] - mx) + ny * (a[1] - my) + nz * (a[2] - mz)) / len;
+        double out = deep < 0.0 ? -1.0 / len : 1.0 / len;
+        face.ox = nx * out;
+        face.oy = ny * out;
+        face.oz = nz * out;
+        face.od = face.ox * a[0] + face.oy * a[1] + face.oz * a[2];
+        return Math.abs(deep) > 1.0E-4;
+    }
+
+    private static double[] none() {
+        return new double[] {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
+    }
+
+    private static void widen(double[] box, double x, double y, double z) {
+        box[0] = Math.min(box[0], x);
+        box[1] = Math.min(box[1], y);
+        box[2] = Math.min(box[2], z);
+        box[3] = Math.max(box[3], x);
+        box[4] = Math.max(box[4], y);
+        box[5] = Math.max(box[5], z);
+    }
+
+    private static double square(double a) {
+        return a * a;
     }
 
     /** A leather face's vertex as kept: position, colour, the leather's u and v, overlay and light (their bits), normal. */
@@ -127,22 +422,22 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
         this.backTile = -1;
     }
 
-    /** The flag tile {@code quad} lies in if it is a sail's backed face (its back side, its middle in a flag tile), else -1. */
-    int backTile(GeoQuad quad) {
-        if (this.backTiles == null || quad.direction() == null || quad.direction().m_122431_() != SailBacks.BACK_Z) {
+    /** The flag tile {@code face} lies in if it is a sail's backed face (its back side, its middle in a flag tile), else -1. */
+    int backTile(Face face) {
+        if (this.backTiles == null || !face.aft) {
             return -1;
         }
-        GeoVertex[] v = quad.vertices();
-        if (v.length == 0) {
-            return -1;
+        if (face.tiles != this.backTiles) {
+            float u = 0.0F;
+            float w = 0.0F;
+            for (int c = 0; c < 4; c++) {
+                u += face.uv[c * 2];
+                w += face.uv[c * 2 + 1];
+            }
+            face.tile = SailBacks.tile(this.backTiles, u / 4 * this.atlasW, w / 4 * this.atlasH);
+            face.tiles = this.backTiles;
         }
-        float u = 0.0F;
-        float w = 0.0F;
-        for (GeoVertex vertex : v) {
-            u += vertex.texU();
-            w += vertex.texV();
-        }
-        return SailBacks.tile(this.backTiles, u / v.length * this.atlasW, w / v.length * this.atlasH);
+        return face.tile;
     }
 
     /** One vertex: into {@code buffer}, or kept for the leather if the face being drawn is backed (its uv laid across the leather). */
@@ -193,13 +488,13 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
         }
     }
 
+    /** A cube left to GeckoLib: its face as GeckoLib has turned it. */
     @Override
     public void createVerticesOfQuad(GeoQuad quad, Matrix4f pose, Vector3f normal, VertexConsumer buffer, int packedLight, int packedOverlay,
                                      float red, float green, float blue, float alpha) {
         GeoVertex[] v = quad.vertices();
-        this.backTile = this.backTiles == null ? -1 : this.backTile(quad);
-        ShipLight f = this.field;
-        if (f == null || v.length != 4) {
+        if (v.length != 4) {
+            this.backTile = -1;
             for (GeoVertex vertex : v) {
                 Vector3f q = pose.transformPosition(this.load(vertex.position()));
                 this.put(buffer, q.x, q.y, q.z, red, green, blue, alpha, vertex.texU(), vertex.texV(), packedOverlay, packedLight, normal.x, normal.y,
@@ -207,52 +502,53 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
             }
             return;
         }
-        if (pose != this.lastPose) {
-            this.lastPose = pose;
-            this.combined = new Matrix4f(this.toShip).mul(pose);
+        Face face = this.odd.get(quad);
+        if (face == null) {
+            face = new Face(normal, quad.direction() != null && quad.direction().m_122431_() == SailBacks.BACK_Z);
+            for (int c = 0; c < 4; c++) {
+                Vector3f p = v[c].position();
+                face.at[c * 3] = p.x;
+                face.at[c * 3 + 1] = p.y;
+                face.at[c * 3 + 2] = p.z;
+                face.uv[c * 2] = v[c].texU();
+                face.uv[c * 2 + 1] = v[c].texV();
+            }
+            this.odd.put(quad, face);
         }
+        this.pose(pose);
+        this.face(face, normal.x, normal.y, normal.z, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+    }
+
+    /** One face in the pose last told ({@link #pose}), {@code (nx, ny, nz)} its normal as drawn. */
+    private void face(Face face, float nx, float ny, float nz, VertexConsumer buffer, int packedLight, int packedOverlay, float red, float green,
+                      float blue, float alpha) {
+        this.backTile = this.backTile(face);
         // the four corners as drawn (camera space) and in her frame (where her light is read)
         float[] cam = this.cam;
-        double[] at = this.at;
-        double minX = Double.MAX_VALUE;
-        double minY = Double.MAX_VALUE;
-        double minZ = Double.MAX_VALUE;
-        double maxX = -Double.MAX_VALUE;
-        double maxY = -Double.MAX_VALUE;
-        double maxZ = -Double.MAX_VALUE;
-        for (int c = 0; c < 4; c++) {
-            Vector3f q = pose.transformPosition(this.load(v[c].position()));
-            cam[c * 3] = q.x;
-            cam[c * 3 + 1] = q.y;
-            cam[c * 3 + 2] = q.z;
-            Vector3f s = this.combined.transformPosition(this.load(v[c].position()));
-            at[c * 3] = s.x;
-            at[c * 3 + 1] = s.y;
-            at[c * 3 + 2] = s.z;
-            minX = Math.min(minX, s.x);
-            minY = Math.min(minY, s.y);
-            minZ = Math.min(minZ, s.z);
-            maxX = Math.max(maxX, s.x);
-            maxY = Math.max(maxY, s.y);
-            maxZ = Math.max(maxZ, s.z);
-        }
-        int sky = packedLight & 0xFFFF0000;
-        int block = packedLight & 0xFFFF;
-        Lit lit = this.kept(quad, at, block);
-        if (lit == null) {
-            lit = this.cut(quad, f, normal, at, block, minX, minY, minZ, maxX, maxY, maxZ);
-        }
-        if (lit.whole) {
+        float[] uv = face.uv;
+        turn(this.mat, face.at, cam);
+        ShipLight f = this.field;
+        if (f == null) {
             for (int c = 0; c < 4; c++) {
-                this.put(buffer, cam[c * 3], cam[c * 3 + 1], cam[c * 3 + 2], red, green, blue, alpha, v[c].texU(), v[c].texV(), packedOverlay,
-                    packedLight, normal.x, normal.y, normal.z);
+                this.put(buffer, cam[c * 3], cam[c * 3 + 1], cam[c * 3 + 2], red, green, blue, alpha, uv[c * 2], uv[c * 2 + 1], packedOverlay,
+                    packedLight, nx, ny, nz);
             }
             return;
         }
-        float[] uv = this.uv;
-        for (int c = 0; c < 4; c++) {
-            uv[c * 2] = v[c].texU();
-            uv[c * 2 + 1] = v[c].texV();
+        double[] at = this.at;
+        turn(this.shipMat, face.at, at);
+        int sky = packedLight & 0xFFFF0000;
+        int block = packedLight & 0xFFFF;
+        Lit lit = this.kept(face, at, block);
+        if (lit == null) {
+            lit = this.cut(face, f, nx, ny, nz, at, block);
+        }
+        if (lit.whole) {
+            for (int c = 0; c < 4; c++) {
+                this.put(buffer, cam[c * 3], cam[c * 3 + 1], cam[c * 3 + 2], red, green, blue, alpha, uv[c * 2], uv[c * 2 + 1], packedOverlay,
+                    packedLight, nx, ny, nz);
+            }
+            return;
         }
         double[] q = this.p;
         int[] d = lit.data;
@@ -268,14 +564,14 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
                 float u = (float) bilerp(uv[0], uv[2], uv[4], uv[6], s, t);
                 float vv = (float) bilerp(uv[1], uv[3], uv[5], uv[7], s, t);
                 this.put(buffer, (float) q[0], (float) q[1], (float) q[2], red, green, blue, alpha, u, vv, packedOverlay, sky | d[o + 4 + c],
-                    normal.x, normal.y, normal.z);
+                    nx, ny, nz);
             }
         }
     }
 
-    /** 5.5.6: this face's cut as kept, if it is where it was (her frame) under the same light about her; else null. */
-    Lit kept(GeoQuad quad, double[] at, int block) {
-        Lit[] places = this.faces.get(quad);
+    /** This face's cut as kept, if it is where it was (her frame) under the same light about her; else null. */
+    Lit kept(Face face, double[] at, int block) {
+        Lit[] places = this.faces.get(face);
         if (places == null) {
             return null;
         }
@@ -296,16 +592,29 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
         return true;
     }
 
-    /** 5.5.6: the face cut where it is now (her light read at its squares' corners, then covered in stretches) and kept. */
-    Lit cut(GeoQuad quad, ShipLight f, Vector3f normal, double[] at, int block, double minX, double minY, double minZ, double maxX,
-            double maxY, double maxZ) {
+    /** The face cut where it is now (her light read at its squares' corners, then covered in stretches) and kept. */
+    Lit cut(Face face, ShipLight f, float fx, float fy, float fz, double[] at, int block) {
+        double minX = Double.MAX_VALUE;
+        double minY = Double.MAX_VALUE;
+        double minZ = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE;
+        double maxY = -Double.MAX_VALUE;
+        double maxZ = -Double.MAX_VALUE;
+        for (int c = 0; c < 4; c++) {
+            minX = Math.min(minX, at[c * 3]);
+            minY = Math.min(minY, at[c * 3 + 1]);
+            minZ = Math.min(minZ, at[c * 3 + 2]);
+            maxX = Math.max(maxX, at[c * 3]);
+            maxY = Math.max(maxY, at[c * 3 + 1]);
+            maxZ = Math.max(maxZ, at[c * 3 + 2]);
+        }
         Lit lit = new Lit();
         System.arraycopy(at, 0, lit.at, 0, 12);
         lit.block = block;
         lit.whole = !f.reaches(minX - AROUND, minY - AROUND, minZ - AROUND, maxX + AROUND, maxY + AROUND, maxZ + AROUND);
         if (!lit.whole) {
             // her frame's normal: the face's as drawn, turned back
-            Vector3f n = this.toShip.transformDirection(this.point.set(normal.x, normal.y, normal.z));
+            Vector3f n = this.toShip.transformDirection(this.point.set(fx, fy, fz));
             double len = Math.sqrt(n.x * n.x + n.y * n.y + n.z * n.z);
             double nx = len > 1e-6 ? n.x / len : 0.0;
             double ny = len > 1e-6 ? n.y / len : 1.0;
@@ -349,10 +658,10 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
                 lit.data[o + 7] = lights[j1 * w + i0];
             }
         }
-        Lit[] places = this.faces.get(quad);
+        Lit[] places = this.faces.get(face);
         if (places == null) {
             places = new Lit[PLACES];
-            this.faces.put(quad, places);
+            this.faces.put(face, places);
         }
         int free = -1;
         for (int k = 0; k < places.length && free < 0; k++) {
@@ -369,6 +678,29 @@ class LitGeo<T extends GeoAnimatable> extends GeoObjectRenderer<T> {
     /** A vertex's place copied into the scratch point (GeckoLib's own is never changed). */
     Vector3f load(Vector3f v) {
         return this.point.set(v.x, v.y, v.z);
+    }
+
+    /** Four corners through a matrix as JOML writes it out. */
+    static void turn(float[] m, float[] at, float[] out) {
+        for (int c = 0; c < 12; c += 3) {
+            float x = at[c];
+            float y = at[c + 1];
+            float z = at[c + 2];
+            out[c] = m[0] * x + m[4] * y + m[8] * z + m[12];
+            out[c + 1] = m[1] * x + m[5] * y + m[9] * z + m[13];
+            out[c + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
+        }
+    }
+
+    static void turn(float[] m, float[] at, double[] out) {
+        for (int c = 0; c < 12; c += 3) {
+            float x = at[c];
+            float y = at[c + 1];
+            float z = at[c + 2];
+            out[c] = m[0] * x + m[4] * y + m[8] * z + m[12];
+            out[c + 1] = m[1] * x + m[5] * y + m[9] * z + m[13];
+            out[c + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
+        }
     }
 
     static double dist(double[] at, int a, int b) {

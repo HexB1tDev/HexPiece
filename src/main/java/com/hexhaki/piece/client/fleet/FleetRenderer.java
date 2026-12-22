@@ -29,11 +29,11 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
 /**
- * 4.9.5: a ship of the fleet drawn: the owner's GeckoLib model (client/fleet/FleetModel) in her frame between her last two ticks (her
- * render space is her gameplay frame: origin amidships at the waterline, +X starboard, -Z bow; turned to her heading by 180 - yaw about
- * up, GeckoLib's own block-centring undone), and the sea kept out of her hull: a depth-only plane at the waterline over the inside of
- * her hull's outline, just above and just below the water's surface (Minecraft's own water mask, as a boat's), so neither the deck's
- * hatches nor her hold show the sea's surface inside her.
+ * 4.9.5: a ship of the fleet drawn: its GeckoLib model (client/fleet/FleetModel) in her frame between her last two ticks (her render space
+ * is her gameplay frame: origin amidships at the waterline, +X starboard, -Z bow; turned to her heading by 180 - yaw about up, GeckoLib's
+ * own block-centring undone), and the sea kept out of her hull: a depth-only plane at the waterline over the inside of her hull's outline,
+ * just above and just below the water's surface (Minecraft's own water mask, as a boat's), so neither the deck's hatches nor her hold show
+ * the sea's surface inside her.
  */
 public class FleetRenderer extends EntityRenderer<FleetShip> {
     /** The mask's planes above and below the water's surface (blocks), its inset from her hull's skin, its steps along her length. */
@@ -69,14 +69,14 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         if (ship.sinkTicks == 0) {
             this.mask(ship.type, pose, buffers); // sinking, the sea comes in
         }
-        // 5.5.2 (the owner: "optimize the ships to make sure they don't lag"): how far off her hull the viewer is: her lights and her
-        // furniture only drawn near enough to be made out (fleet/ShipDetail)
+        // How far off her hull the viewer is: her lights and her furniture only drawn near enough to be made out (fleet/ShipDetail)
         double off = off(ship);
         // 5.2.0: her lanterns, lamps and stoves alight light her model and her furniture, vertex by vertex (client/fleet/ShipLights)
         ShipLight lights = com.hexhaki.piece.fleet.ShipDetail.lights(off) ? ShipLights.field(ship) : null;
         Matrix4f frame = new Matrix4f(pose.m_85850_().m_252922_()); // (copied: the pose is moved on below)
         pose.m_85836_();
         pose.m_85837_(-0.5, -0.51, -0.5);
+        this.geo.solid(this.texture);
         this.geo.light(lights, frame);
         this.backs(ship);
         try {
@@ -121,9 +121,8 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
     }
 
     /**
-     * 5.2.4 (the owner: "the entire boat like wobbles ... The issue is the furniture isn't wobbling with it"): {@code pose} moved as her
-     * hull's bone ({@code bone}: fleet/ShipPose.HULL's pose) moves her model, as GeckoLib does it (RenderUtils.prepMatrixForBone about her
-     * origin: moved, turned about z, y, x, scaled): fleet/ShipPose.swayed's.
+     * {@code pose} moved as her hull's bone ({@code bone}: fleet/ShipPose.HULL's pose) moves her model, as GeckoLib does it
+     * (RenderUtils.prepMatrixForBone about her origin: moved, turned about z, y, x, scaled): fleet/ShipPose.swayed's.
      */
     static void hull(PoseStack pose, double[] bone) {
         pose.m_85837_(-bone[3] / 16.0, bone[4] / 16.0, bone[5] / 16.0);
@@ -145,6 +144,7 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
      */
     public void menu(FleetShip ship, PoseStack pose, MultiBufferSource buffers, int light) {
         ship.renderPartial = 1.0F;
+        this.geo.solid(this.texture);
         pose.m_85836_();
         pose.m_85836_();
         pose.m_85837_(-0.5, -0.51, -0.5);

@@ -1,6 +1,6 @@
 {
   "type": "forge:add_spawns",
-  "biomes": "#forge:is_plains",
+  "biomes": "#hexhaki:wild/plains",
   "spawners": {
     "type": "hexhaki:cinder_plains_bison",
     "weight": 3,

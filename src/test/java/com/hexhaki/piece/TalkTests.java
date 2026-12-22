@@ -24,13 +24,12 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 4.1.9 (the owner: "copy the system of dialog from HexGhoul, make it ours, remove every ghoul dialog and add marine/pirate specific
- * dialog ... new civilian mob"): the talk with pirates, marines and civilians (npc/SeaTalk, SeaBonds, SeaNames, CivilianRules).
+ * The talk with pirates, marines and civilians (npc/SeaTalk, SeaBonds, SeaNames, CivilianRules).
  */
 public final class TalkTests {
     static final String[] GHOUL = {"ghoul", "kagune", "kakugan", "ccg", "anteiku", "dove", "human flesh", "rc cell"};
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         everyVoice();
         whoTalks();
         crew();
@@ -39,7 +38,25 @@ public final class TalkTests {
         standing();
         romance();
         robbery();
+        oneAtATime();
         Check.done("TalkTests");
+    }
+
+    /** A player's word that a talk is over ends their own talk alone: the one whom an NPC talks with by then keeps it. */
+    static void oneAtATime() throws Exception {
+        java.nio.file.Path src = java.nio.file.Path.of("src/main/java/com/hexhaki/piece/");
+        for (String npc : new String[] {"SeaFighter", "Civilian", "Child"}) {
+            String code = java.nio.file.Files.readString(src.resolve("npc/" + npc + ".java"));
+            int at = code.indexOf("public void letGo(LivingEntity who)");
+            Check.that(at > 0 && code.substring(at, Math.min(code.length(), at + 160)).contains("this.talkWith == who"),
+                npc + " is let go only by whom they talk with");
+        }
+        for (String server : new String[] {"SeaTalkServer", "GalleyServer", "ShipwrightServer", "MarketServer"}) {
+            String code = java.nio.file.Files.readString(src.resolve("server/" + server + ".java"));
+            Check.that(code.contains("letGo(player)") && !code.contains(".talking(null"), server + " ends the asking player's talk alone");
+        }
+        String gun = java.nio.file.Files.readString(src.resolve("server/GunServer.java"));
+        Check.that(gun.contains("Double.isFinite(aim."), "a flintlock's aim that is no number is not fired along");
     }
 
     static SeaTalk.Context context(SeaTalk.Speaker speaker, SeaTalk.Temper temper, Faction player, int regard, boolean ally, int seed) {
@@ -49,13 +66,10 @@ public final class TalkTests {
     }
 
     /**
-     * 5.4.9 (the owner: "better rob mechanics on NPCs ... After robbing an NPC once ... you shouldn't be able to rob them again ...
-     * chances of the NPC running away to call a marine if anyone is nearby, or them fighting back if the player isn't, like, a big pirate
-     * ... if the pirate is like an emperor ... then they shouldn't ... As a marine, you shouldn't be able to rob people, but ... gain ...
-     * ores by sinking pirate ships"): npc/Robbery's rules. A pirate is offered it before a townsperson, nobody else; tried once, it is
-     * ALREADY whatever the roll; an Emperor's bounty is handed everything, shaking; no Marine near, no running for one; the timid never
-     * fight; the bigger the bounty, the fewer fight; every trade hands over something real (the owner's seafood by its id); the Navy pays
-     * more for a bigger pirate.
+     * The rules of robbing people (npc/Robbery). A pirate is offered it before a townsperson, nobody else; tried once, it is ALREADY
+     * whatever the roll; an Emperor's bounty is handed everything, shaking; no Marine near, no running for one; the timid never fight; the
+     * bigger the bounty, the fewer fight; every trade hands over something real (the seafood by its id); the Navy pays more for a bigger
+     * pirate.
      */
     static void robbery() {
         for (SeaTalk.Temper temper : SeaTalk.Temper.values()) {
@@ -184,9 +198,8 @@ public final class TalkTests {
     }
 
     /**
-     * 4.7.3 (the owner: "It's just copying the Romance tab from Hex Ghoul"): HexGhoul's romance in the talk: a flirt for one who could fall
-     * for the player, a partner's romance page (I love you, a kiss, a hug, talking about us), every line of it in every temper's voice,
-     * nothing of HexGhoul's world left in it; the kiss's rules HexGhoul's.
+     * HexGhoul's romance in the talk: a flirt for one who could fall for the player, a partner's romance page (I love you, a kiss, a hug,
+     * talking about us), every line of it in every temper's voice, nothing of HexGhoul's world left in it; the kiss's rules HexGhoul's.
      */
     static void romance() {
         String[] foreign = {"village", "tokyo", "ward", "eto", "kaneki", "touka"};
@@ -366,10 +379,8 @@ public final class TalkTests {
     }
 
     /**
-     * 4.2.7 (the owner: "reactions to every different like rank for every single thing ... pirates ... terrified of you, and I mean
-     * terrified if you reach admiral ... thousands ... of interactions"): every speaker has words for every band it talks to, in every
-     * temper, in every situation; the bands and titles by renown; a pirate before an Admiral begs and runs; the great are let off what a
-     * small name is not; famous names find crews sooner.
+     * Every speaker has words for every band it talks to, in every temper, in every situation; the bands and titles by renown; a pirate
+     * before an Admiral begs and runs; the great are let off what a small name is not; famous names find crews sooner.
      */
     static void standing() {
         SeaLines lines;
@@ -391,7 +402,7 @@ public final class TalkTests {
             Check.that(speakers.contains(line.speaker()) && situations.contains(line.situation()), "a known speaker and situation: " + line);
             for (String band : line.bands()) {
                 Check.that(java.util.Arrays.asList(bandsOf(line.speaker())).contains(band), line.speaker() + " talks to " + band + ": " + line);
-                // 4.5.1: a marine's honor is counted like a bounty now (the owner: "Bounty/Honor"): spoken of the same way
+                // A marine's honor is counted like a bounty: spoken of the same way
                 Check.that(!line.text().contains("{figure}") || !band.equals("n"), "a bounty or an honor only for one with a flag: " + line);
             }
             for (String temper : line.tempers()) {
@@ -434,8 +445,8 @@ public final class TalkTests {
                 }
             }
         }
-        // 4.7.2 (the owner: "more voice lines, more events"): every fighter's temper has every fighter's shout, every townsperson's theirs,
-        // at least two ways each, whoever is near (band "n" stands for anyone: the shouts are written for every band)
+        // Every fighter's temper has every fighter's shout, every townsperson's theirs, at least two ways each, whoever is near (band "n"
+        // stands for anyone: the shouts are written for every band)
         for (String speaker : new String[] {"pirate", "marine", "civilian"}) {
             String[] events = speaker.equals("civilian") ? SeaLines.TOWN_EVENTS : SeaLines.FIGHTER_EVENTS;
             for (String temper : tempersOf(speaker)) {
@@ -466,7 +477,7 @@ public final class TalkTests {
             && !lines.find("pirate", "react", "m4", "rowdy").isEmpty(), "reactions to the greatest names");
         Check.that(sentences.size() >= 2000, "thousands of things said (" + sentences.size() + " distinct)");
         Check.that(lines.lines().size() >= 1000, "a thousand hand-written lines and more (" + lines.lines().size() + ")");
-        // 4.3.3 (the owner: "more interactions"): the page of other things, from the first page, its answers, its way back
+        // The page of other things, from the first page, its answers, its way back
         for (SeaTalk.Temper temper : SeaTalk.Temper.values()) {
             if (temper.speaker == SeaTalk.Speaker.CHILD) {
                 continue;
@@ -571,7 +582,7 @@ public final class TalkTests {
     /** Renown in each band (every title it holds). */
     static long[] renownsOf(String band) {
         return switch (band) {
-            // 4.5.1: every title of the owner's tables in its band
+            // Every title of the tables in its band
             case "p0" -> new long[] {0L, 1_000_000L, 10_000_000L, 15_000_000L};
             case "p1" -> new long[] {20_000_000L, 45_000_000L, 80_000_000L};
             case "p2" -> new long[] {100_000_000L, 300_000_000L, 600_000_000L};

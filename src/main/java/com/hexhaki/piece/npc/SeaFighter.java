@@ -63,10 +63,10 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 2.1.1 (the owner: "Add pirate NPCS and Marines"): a pirate or a marine (its side is its entity type). Grunts, officers and captains
- * ({@link SeaRules}), each with a look (a skin, a man or a woman) and a fighting style of its side. It hunts the other side's fighters and
- * the players who sail under the other flag (and whoever strikes it), and fights with the very moves players do: the same strings,
- * signatures and specials, landed through the same combat ({@link StyleCombat}) and drawn with the same choreography on every client.
+ * A pirate or a marine (its side is its entity type). Grunts, officers and captains ({@link SeaRules}), each with a look (a skin, a man or
+ * a woman) and a fighting style of its side. It hunts the other side's fighters and the players who sail under the other flag (and whoever
+ * strikes it), and fights with the very moves players do: the same strings, signatures and specials, landed through the same combat ({@link
+ * StyleCombat}) and drawn with the same choreography on every client.
  */
 public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts {
     static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
@@ -122,9 +122,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts {
     /** 2.3.6: when its sword's cut was met in a clash (the recoil plays from then; -1 none). */
     private long clashAt = -1;
     /**
-     * 4.1.9 (the owner: "copy the system of dialog from HexGhoul"): the one it is talking with and until when (it stands and faces them);
-     * the player it sails with (their UUID, "" none; server/SeaTalkServer), whether it follows them, the player it holds a grudge against
-     * (an insult it took to heart: it fights them, flag or not) and until when.
+     * The one it is talking with and until when (it stands and faces them); the player it sails with (their UUID, "" none;
+     * server/SeaTalkServer), whether it follows them, the player it holds a grudge against (an insult it took to heart: it fights them,
+     * flag or not) and until when.
      */
     private long talkUntil = -1;
     private LivingEntity talkWith;
@@ -273,9 +273,8 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts {
     }
 
     /**
-     * 2.3.3 (the owner: "the NPCS ... can have the same ambient animations as HexGhoul"): with no foe, now and then, standing still, a
-     * gesture of its side's ({@link Gesture#pick}); it stands for it (no wandering off mid-gesture) and is gone the moment a foe is
-     * found. Otherwise it wanders as before. True if it is standing for a gesture.
+     * With no foe, now and then, standing still, a gesture of its side's ({@link Gesture#pick}); it stands for it (no wandering off
+     * mid-gesture) and is gone the moment a foe is found. Otherwise it wanders as before. True if it is standing for a gesture.
      */
     boolean idle(long now) {
         if (this.nextGesture < 0) {
@@ -476,12 +475,12 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts {
         if (other == this.foe || this.grudged(other)) {
             return true;
         }
-        // 5.0.9 (the owner's rework file: Fuku Fuku's Disguise "temporarily allows the user to avoid detection by ordinary hostile faction
-        // NPCs"): a grunt or an officer takes no notice of a player in plain clothes (a captain sees through it; a fight already on stays on)
+        // Fuku Fuku's Disguise: a grunt or an officer takes no notice of a player in plain clothes (a captain sees through it; a fight
+        // already on stays on)
         if (this.rank() < 2 && other instanceof ServerPlayer disguised && com.hexhaki.piece.server.FukuKit.disguised(disguised)) {
             return false;
         }
-        // 4.2.9 (the owner: "every time they see the player, they'll go hunt them"): a Marine hunts a player wanted where they are
+        // A Marine hunts a player wanted where they are
         if (this.faction() == Faction.MARINE && other instanceof ServerPlayer wanted && com.hexhaki.piece.server.WantedServer.hunted(wanted)) {
             return true;
         }
@@ -736,6 +735,13 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts {
         }
     }
 
+    /** {@code who} walks away or closes the screen: it is free again, unless it stands with somebody else by now. */
+    public void letGo(LivingEntity who) {
+        if (this.talkWith == who) {
+            this.talking(null, -1);
+        }
+    }
+
     /** The player it sails with ("" none), and whether it follows them now. */
     public String leader() {
         return this.leader;
@@ -760,8 +766,8 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts {
     }
 
     /**
-     * 4.2.7 (the owner: "pirates ... terrified of you, and I mean terrified if you reach admiral"): a pirate before a player who is an
-     * Admiral or the Fleet Admiral (not one it sails with: the Love Kibble's devoted): it never fights them, it runs.
+     * A pirate before a player who is an Admiral or the Fleet Admiral (not one it sails with: the Love Kibble's devoted): it never fights
+     * them, it runs.
      */
     boolean dreads(LivingEntity other) {
         if (this.faction() != Faction.PIRATE || !(other instanceof ServerPlayer player) || player.m_7500_() || player.m_5833_()
@@ -1198,8 +1204,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts {
                 this.idleSince = now;
             } else {
                 StyleCombat.carry(this, com.hexhaki.piece.style.Motion.lunge(1, 0.45), tick);
-                // 4.8.8 (the owner: "the only blade that can do the swipe, the big swipe that cuts people in half ... is strictly
-                // Yoru"): a captain's charged cut flies as a Haki slash only off Yoru; with any other blade it is the steel cut
+                // A captain's charged cut flies as a Haki slash only off Yoru; with any other blade it is the steel cut
                 if (this.slashes(katana) && tick == 2) {
                     Vec3 aim = this.foe == null ? StyleCombat.facing(this) : this.foe.m_146892_().m_82546_(this.m_146892_()).m_82541_();
                     double c = this.releaseCharge;

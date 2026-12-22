@@ -27,6 +27,7 @@ public abstract class RenderType extends RenderStateShard {
         public static class CompositeStateBuilder {
             private CompositeStateBuilder() { }
             /** setShaderState */ public CompositeStateBuilder m_173292_(ShaderStateShard shader) { throw new UnsupportedOperationException(); }
+            /** setTextureState (7.1.7) */ public CompositeStateBuilder m_173290_(EmptyTextureStateShard texture) { throw new UnsupportedOperationException(); }
             /** setTransparencyState */ public CompositeStateBuilder m_110685_(TransparencyStateShard transparency) { throw new UnsupportedOperationException(); }
             /** setCullState */ public CompositeStateBuilder m_110661_(CullStateShard cull) { throw new UnsupportedOperationException(); }
             /** setWriteMaskState */ public CompositeStateBuilder m_110687_(WriteMaskStateShard mask) { throw new UnsupportedOperationException(); }

@@ -12,7 +12,8 @@
   folder's SOURCES.txt, their names, spawn eggs' names and subtitles in lang/en_us.json;
 - each spawn egg's item model (the game's egg template, tinted by Forge);
 - where they spawn: one Forge biome modifier per species and biome tag (data/hexhaki/forge/biome_modifier/wild_<id>_<n>.json),
-  by TAGS, so every biome a mod tags so (Biomes O' Plenty, TerraBlender's) has them too, at low weights in small groups;
+  by TAGS, so every biome a mod tags so (Biomes O' Plenty, TerraBlender's) has them too, at low weights in small groups; the biomes
+  a mod leaves out of the shared tags are named in HexPiece's own wider ones (WIDER, data/hexhaki/tags/worldgen/biome/wild/);
 - what they drop (data/hexhaki/loot_tables/entities/<id>.json): 6.4.3, HexB1tDev's Sea Living drops (tools/sea_living.py drops(): five
   a species, each its own pool rolled once, a chance and an inclusive count, no Looting bonus), replacing the first placeholder items.
 
@@ -139,6 +140,18 @@ SPECIES = {
               ["#minecraft:is_deep_ocean"], 1, (1, 1)),
 }
 
+# shared biome tags widened: Biomes O' Plenty puts these overworld biomes in no land tag, so no animal of any kind would live there.
+# An entry of a mod that is not installed is skipped (required: false).
+WIDER = {
+    "#minecraft:is_forest": ("forest", ["forested_field", "old_growth_woodland"]),
+    "#forge:is_plains": ("plains", ["origin_valley", "forested_field"]),
+    "#forge:is_snowy": ("snowy", ["wintry_origin_valley"]),
+    "#minecraft:is_jungle": ("jungle", ["tropics"]),
+    "#minecraft:is_savanna": ("savanna", ["volcanic_plains", "wasteland_steppe"]),
+    "#minecraft:is_badlands": ("badlands", ["volcanic_plains", "volcano", "wasteland", "wasteland_steppe"]),
+}
+
+
 # how far each use carries (blocks): calls far, cries less, the sea's sounds near
 DISTANCE = {"ambient": 32, "hurt": 24, "death": 24, "attack": 24, "warn": 28}
 
@@ -181,6 +194,9 @@ def main():
         lang = json.load(h)
     for key in [k for k in sounds if k.startswith("piece.wild.")]:
         del sounds[key]
+    for tag, (name, biomes) in WIDER.items():
+        write_json(os.path.join(DATA, "tags", "worldgen", "biome", "wild", f"{name}.json"), {
+            "replace": False, "values": [tag] + [{"id": f"biomesoplenty:{b}", "required": False} for b in biomes]})
     used = []
     drops_of = sea_living.drops()
     for sid, (name, sea, uses, tags, weight, group) in SPECIES.items():
@@ -197,7 +213,7 @@ def main():
         write_json(os.path.join(ASSETS, "models", "item", f"{sid}_spawn_egg.json"), {"parent": "minecraft:item/template_spawn_egg"})
         for n, tag in enumerate(tags, 1):
             write_json(os.path.join(DATA, "forge", "biome_modifier", f"wild_{sid}_{n}.json"), {
-                "type": "forge:add_spawns", "biomes": tag,
+                "type": "forge:add_spawns", "biomes": f"#hexhaki:wild/{WIDER[tag][0]}" if tag in WIDER else tag,
                 "spawners": {"type": f"hexhaki:{sid}", "weight": weight, "minCount": group[0], "maxCount": group[1]}})
         write_json(os.path.join(DATA, "loot_tables", "entities", f"{sid}.json"), loot(drops_of[sid]))
     write_json(sounds_path, sounds)

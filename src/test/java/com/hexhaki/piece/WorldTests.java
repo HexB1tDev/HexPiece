@@ -24,6 +24,7 @@ public final class WorldTests {
     public static void main(String[] args) {
         rivers();
         islands();
+        remembered();
         wanted();
         events();
         villages();
@@ -32,9 +33,9 @@ public final class WorldTests {
     }
 
     /**
-     * 3.9.5 (the owner: "the islands are way too fucking close, sometimes merged together"): the placed islands (world/IslandField) are
-     * never closer, coast to coast, than twice the gap (each island's furthest reach, lobes and shelf included, held off its neighbours);
-     * the sea between is open sea; some cells have none; the land is a small share; the field stays within its bounds.
+     * The placed islands (world/IslandField) are never closer, coast to coast, than twice the gap (each island's furthest reach, lobes and
+     * shelf included, held off its neighbours); the sea between is open sea; some cells have none; the land is a small share; the field
+     * stays within its bounds.
      */
     static void islands() {
         double reach = 1.0 + 0.2 + 0.13 + 0.07;
@@ -78,6 +79,42 @@ public final class WorldTests {
                 }
             }
             Check.that(land > n * 0.015 && land < n * 0.1, "seed " + seed + ": the land a small share (" + (100.0 * land / n) + "%)");
+        }
+    }
+
+    /**
+     * The islands and the rivers world generation remembers from column to column (IslandField, RiverField) are the ones it would work
+     * out anew: asked for by four threads at once, in two worlds, over cells that share a place in memory, every answer is the same.
+     */
+    static void remembered() {
+        int n = 6000;
+        double[][] at = new double[n][];
+        SplittableRandom random = new SplittableRandom(11);
+        for (int i = 0; i < n; i++) {
+            double wide = i % 3 == 0 ? 4.0e6 : 3.0e4;
+            at[i] = new double[] {(random.nextDouble() - 0.5) * wide, (random.nextDouble() - 0.5) * wide, i % 2 == 0 ? 5L : -77L};
+        }
+        double[] alone = new double[n * 2];
+        for (int i = 0; i < n; i++) {
+            alone[i * 2] = com.hexhaki.piece.world.IslandField.field(at[i][0], at[i][1], (long) at[i][2]);
+            alone[i * 2 + 1] = RiverField.field(at[i][0], at[i][1], (long) at[i][2]);
+        }
+        java.util.concurrent.atomic.AtomicInteger other = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.stream.IntStream.range(0, n * 4).parallel().forEach(k -> {
+            int i = (int) ((k * 7919L) % n);
+            if (com.hexhaki.piece.world.IslandField.field(at[i][0], at[i][1], (long) at[i][2]) != alone[i * 2]
+                || RiverField.field(at[i][0], at[i][1], (long) at[i][2]) != alone[i * 2 + 1]) {
+                other.incrementAndGet();
+            }
+        });
+        Check.that(other.get() == 0, "every thread is told the same land (" + other.get() + " answers differ)");
+        for (int i = -4; i <= 4; i++) {
+            double[] is = com.hexhaki.piece.world.IslandField.held(i, 1, 5L);
+            if (is != null) {
+                double r = is[2];
+                is[2] = -1.0;
+                Check.that(com.hexhaki.piece.world.IslandField.held(i, 1, 5L)[2] == r, "an island handed out is a copy: no one changes the land");
+            }
         }
     }
 
@@ -152,9 +189,7 @@ public final class WorldTests {
     }
 
     /**
-     * 4.2.9 (the owner: "a wanted system like in GTA with like the stars ... if you get away from the island that you're currently hunted
-     * on, like leave for a while and then come back, it's fine. If not, the marine just appear, not directly in front of the player"): the
-     * stars by heat, the islands, the cooling away, the reinforcements never in front of the player and more the more stars.
+     * The stars by heat, the islands, the cooling away, the reinforcements never in front of the player and more the more stars.
      */
     static void wanted() {
         Check.that(com.hexhaki.piece.wanted.WantedRules.stars(0) == 0, "no crime, no star");
@@ -234,8 +269,7 @@ public final class WorldTests {
     }
 
     /**
-     * 4.3.0 (the owner: "random events in the island ... a pirate or a marine can be like killing a pirate that was like walking by"): every
-     * kind has someone set upon and someone after them, its shouts and answers; it is put in the player's sight, not on top of them.
+     * Every kind has someone set upon and someone after them, its shouts and answers; it is put in the player's sight, not on top of them.
      */
     static void events() {
         for (com.hexhaki.piece.world.IslandEvents.Kind kind : com.hexhaki.piece.world.IslandEvents.Kind.values()) {
@@ -248,7 +282,7 @@ public final class WorldTests {
             }
         }
         Check.that(com.hexhaki.piece.world.IslandEvents.Kind.AMBUSH.marines >= 1 && com.hexhaki.piece.world.IslandEvents.Kind.AMBUSH.pirates == 1,
-            "the owner's own: Marines on a pirate walking by");
+            "an ambush: Marines on a pirate walking by");
         java.util.Set<com.hexhaki.piece.world.IslandEvents.Kind> seen = java.util.EnumSet.noneOf(com.hexhaki.piece.world.IslandEvents.Kind.class);
         for (double roll = 0; roll < 1.0; roll += 0.01) {
             seen.add(com.hexhaki.piece.world.IslandEvents.Kind.of(roll));
@@ -471,8 +505,7 @@ public final class WorldTests {
     }
 
     /**
-     * 4.5.2 (the owner: "it only gets updated every 5 minecraft day cycles, when it does a wanted poster is dropped from a seagull that
-     * flies over the player then disappears"): the poster's days, the seagull's flight, the poster's sheet.
+     * The poster's days, the seagull's flight, the poster's sheet.
      */
     static void posters() {
         Check.that(com.hexhaki.piece.wanted.BountyPosting.day(0) == 0 && com.hexhaki.piece.wanted.BountyPosting.day(23_999) == 0
@@ -494,7 +527,7 @@ public final class WorldTests {
         Check.that(com.hexhaki.piece.wanted.GullFlight.alpha(com.hexhaki.piece.wanted.GullFlight.FLIGHT) == 0.0
             && com.hexhaki.piece.wanted.GullFlight.alpha(com.hexhaki.piece.wanted.GullFlight.DROP) == 1.0, "solid over the player, gone at the end");
         Check.that(com.hexhaki.piece.wanted.GullFlight.holding(10) && !com.hexhaki.piece.wanted.GullFlight.holding(60), "the poster let go at the drop");
-        // 4.6.2: the owner's layout: WANTED, the name in capitals, the bounty with its dash, the rank, MARINE; everything on the paper
+        // The layout: WANTED, the name in capitals, the bounty with its dash, the rank, MARINE; everything on the paper
         for (String[] c : new String[][] {{"HexB1t", "152000000", "Super-Nova"}, {"Monkey_D_Explorer", "5564800000", "King Of The Pirates"},
             {"Al", "0", "Grunt"}}) {
             com.hexhaki.piece.wanted.PosterSheet.Sheet sheet = com.hexhaki.piece.wanted.PosterSheet.of(c[0], Long.parseLong(c[1]), c[2], false);

@@ -33,13 +33,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 /**
- * 4.2.0 (the owner: "being able to teach your kid this and that"): a player's child (HexGhoul's ChildNpc made HexPiece's), born of a
- * player and their partner (server/FamilyServer): a daughter or a son in one of its kind's skins (textures/piece/npc/child_<look>.png,
- * 0 to 5 daughters, 6 to 11 sons, HexGhoul's own), its name, its parents. It grows up over eight Minecraft days ({@link ChildRules.Age}:
- * a toddler, a child, a teen, grown; drawn bigger as it does), follows its parent or waits where it was told, talks with them (its own
- * lines, npc/SeaTalk), and learns what they teach it, a lesson a day each ({@link ChildRules.Lesson}). Grown, it fights beside its parent
- * with what it learned: whoever strikes them or it, a blow as hard as its fighting and its Haki ({@link ChildRules#damage}). Younger,
- * it runs from a blow. It never goes away when no one is near.
+ * A player's child (HexGhoul's ChildNpc made HexPiece's), born of a player and their partner (server/FamilyServer): a daughter or a son in
+ * one of its kind's skins (textures/piece/npc/child_<look>.png, 0 to 5 daughters, 6 to 11 sons, HexGhoul's own), its name, its parents. It
+ * grows up over eight Minecraft days ({@link ChildRules.Age}: a toddler, a child, a teen, grown; drawn bigger as it does), follows its
+ * parent or waits where it was told, talks with them (its own lines, npc/SeaTalk), and learns what they teach it, a lesson a day each
+ * ({@link ChildRules.Lesson}). Grown, it fights beside its parent with what it learned: whoever strikes them or it, a blow as hard as its
+ * fighting and its Haki ({@link ChildRules#damage}). Younger, it runs from a blow. It never goes away when no one is near.
  */
 public class Child extends PathfinderMob implements Acts {
     static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(Child.class, EntityDataSerializers.f_135028_);
@@ -305,6 +304,13 @@ public class Child extends PathfinderMob implements Acts {
     public void talking(LivingEntity with, long until) {
         this.talkWith = with;
         this.talkUntil = until;
+    }
+
+    /** {@code who} walks away or closes the screen: it is free again, unless it stands with somebody else by now. */
+    public void letGo(LivingEntity who) {
+        if (this.talkWith == who) {
+            this.talking(null, -1);
+        }
     }
 
     /** Its parent who plays, if it can see them (in this world). */

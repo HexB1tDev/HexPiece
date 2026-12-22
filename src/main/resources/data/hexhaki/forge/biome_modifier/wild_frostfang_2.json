@@ -1,6 +1,6 @@
 {
   "type": "forge:add_spawns",
-  "biomes": "#forge:is_snowy",
+  "biomes": "#hexhaki:wild/snowy",
   "spawners": {
     "type": "hexhaki:frostfang",
     "weight": 6,

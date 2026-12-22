@@ -3,5 +3,6 @@ package net.minecraft.client.renderer;
 
 public class GameRenderer {
     /** getPositionColorShader */ public static ShaderInstance m_172811_() { throw new UnsupportedOperationException(); }
+    /** getPositionTexColorShader (7.1.7) */ public static ShaderInstance m_172820_() { throw new UnsupportedOperationException(); }
     /** getMainCamera */ public net.minecraft.client.Camera m_109153_() { throw new UnsupportedOperationException(); }
 }

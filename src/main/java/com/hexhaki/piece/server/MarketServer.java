@@ -175,7 +175,7 @@ public final class MarketServer {
         }
         if (m.op() == C2SMarket.LEAVE) {
             if (level.m_6815_(m.npc()) instanceof Civilian c) {
-                c.talking(null, -1);
+                c.letGo(player);
             }
             return;
         }

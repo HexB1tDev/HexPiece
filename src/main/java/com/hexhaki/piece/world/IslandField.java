@@ -11,14 +11,11 @@
 package com.hexhaki.piece.world;
 
 /**
- * 3.9.5 (the owner: "The world generation is not adapting to Terra Blender and Biomes of Plenty well ... the islands are way too fucking
- * close, sometimes merged together"; before: "should be more apart, you should need to travel to find islands, theres too many"): the
- * archipelago's islands placed, not left to a noise. The world is cut into cells {@link #CELL} blocks wide; most cells hold one island
+ * The archipelago's islands placed, not left to a noise. The world is cut into cells {@link #CELL} blocks wide; most cells hold one island
  * ({@link #EMPTY} of them none: open sea), its middle jittered at most {@link #JITTER} of a cell from the cell's middle, its size and its
- * coast's shape seeded (a lobed outline, {@link #LOBES}). Each island's size is held to {@link #APART} of the way to its nearest
- * neighbour less {@link #GAP}, so two islands are always far apart and can never merge, whatever biome mods (TerraBlender, Biomes O'
- * Plenty) place on them. Pure: the density function {@code hexhaki:island_field} (world/IslandLines) reads it per column, the tests
- * check it.
+ * coast's shape seeded (a lobed outline, {@link #LOBES}). Each island's size is held to {@link #APART} of the way to its nearest neighbour
+ * less {@link #GAP}, so two islands are always far apart and can never merge, whatever biome mods (TerraBlender, Biomes O' Plenty) place on
+ * them. Pure: the density function {@code hexhaki:island_field} (world/IslandLines) reads it per column, the tests check it.
  *
  * <p>Its value: {@link #SEA} out at sea, rising across a shelf {@link #SHELF} blocks wide to {@link #COAST} at the coast and on to
  * {@link #PEAK} inland: data/hexhaki/worldgen/density_function/islands.json adds a little of the vanilla continents for a ragged coast,
@@ -32,6 +29,8 @@ public final class IslandField {
     public static final double LARGEST = 760.0;
     /** The lobes' shares of the radius (2, 3 and 5 lobes round the island). */
     static final double[] LOBES = {0.2, 0.13, 0.07};
+    /** A coast's furthest from its middle, in radii: every lobe at its fullest (a hair over, for the rounding). */
+    static final double WIDEST = 1.0 + LOBES[0] + LOBES[1] + LOBES[2] + 1.0E-9;
     public static final double APART = 0.5;
     public static final double GAP = 260.0;
     public static final double SHELF = 260.0;
@@ -54,8 +53,34 @@ public final class IslandField {
         return new double[] {cx, cz, Math.min(LARGEST, r), unit(h, 5) * 6.2832, unit(h, 6) * 6.2832, unit(h, 7) * 6.2832};
     }
 
+    /** A cell's island as worked out ({@code is} never changed, null at sea). */
+    private record Cell(int i, int j, long seed, double[] is) {
+    }
+
+    /**
+     * The cells last asked for: world generation asks for the same nine at every column, from several threads. A cell is put down whole
+     * and never changed, so a thread that misses another's only works it out again.
+     */
+    private static final Cell[] KEPT = new Cell[1024];
+
+    /** {@link #held}, remembered: the array is shared and must not be written to. */
+    static double[] kept(int i, int j, long seed) {
+        int slot = (i * 31 + j) & (KEPT.length - 1);
+        Cell cell = KEPT[slot];
+        if (cell == null || cell.i != i || cell.j != j || cell.seed != seed) {
+            cell = new Cell(i, j, seed, make(i, j, seed));
+            KEPT[slot] = cell;
+        }
+        return cell.is;
+    }
+
     /** The island of cell (i, j) with its radius held clear of its neighbours (APART of the way to the nearest, less GAP). */
     public static double[] held(int i, int j, long seed) {
+        double[] is = kept(i, j, seed);
+        return is == null ? null : is.clone();
+    }
+
+    private static double[] make(int i, int j, long seed) {
         double[] me = island(i, j, seed);
         if (me == null) {
             return null;
@@ -96,13 +121,16 @@ public final class IslandField {
         double best = 0.0;
         for (int di = -1; di <= 1; di++) {
             for (int dj = -1; dj <= 1; dj++) {
-                double[] is = held(ci + di, cj + dj, seed);
+                double[] is = kept(ci + di, cj + dj, seed);
                 if (is == null) {
                     continue;
                 }
                 double dx = x - is[0];
                 double dz = z - is[1];
                 double d = Math.sqrt(dx * dx + dz * dz);
+                if (d > is[2] * WIDEST + SHELF) {
+                    continue; // past its shelf whichever way its lobes lie
+                }
                 double r = radius(is, Math.atan2(dz, dx));
                 if (d > r + SHELF) {
                     continue;

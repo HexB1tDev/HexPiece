@@ -35,11 +35,10 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 /**
- * 2.1.2 (the owner: "since we use photon, add water particles to fish man, air particles for swings of moves and air blade"): HexPiece's
- * particles on Photon, ported from HexGhoul's {@code RcFx} (itself from Hex God of Death's {@code DeathFx}): no vanilla particle types.
- * A particle is a {@link Mote}: a white sprite ({@code textures/piece/particle}, HexGhoul's, plus a water drop) tinted per particle,
- * with drag and weight, wandering a little, fading between two colours as it grows or shrinks. Emitters are pooled, capped and batched
- * per tick and sprite. {@link #later} runs a piece of an effect a few ticks on (a bullet's splash when it arrives). Client-only, visual.
+ * HexPiece's particles on Photon, ported from HexGhoul's {@code RcFx} (itself from Hex God of Death's {@code DeathFx}): no vanilla particle
+ * types. A particle is a {@link Mote}: a white sprite ({@code textures/piece/particle}, HexGhoul's, plus a water drop) tinted per particle,
+ * with drag and weight, wandering a little, fading between two colours as it grows or shrinks. Emitters are pooled, capped and batched per
+ * tick and sprite. {@link #later} runs a piece of an effect a few ticks on (a bullet's splash when it arrives). Client-only, visual.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class PieceFx {
@@ -91,9 +90,9 @@ public final class PieceFx {
     public static final double CLEARANCE = 0.9;
 
     /**
-     * 2.3.8 (the owner: "Sharkman Karate makes a player's whole screen completely white"): true if a particle {@code size} blocks
-     * across at {@code at} would sit in the first-person eye (within {@link #CLEARANCE} and its size of it): a spray puff or a water drop
-     * spawned at a fighter's own face fills the whole view with its tint. Such particles are not spawned.
+     * True if a particle {@code size} blocks across at {@code at} would sit in the first-person eye (within {@link #CLEARANCE} and its size
+     * of it): a spray puff or a water drop spawned at a fighter's own face fills the whole view with its tint. Such particles are not
+     * spawned.
      */
     public static boolean inFace(Vec3 at, double size) {
         Minecraft minecraft = Minecraft.m_91087_();
@@ -222,6 +221,7 @@ public final class PieceFx {
         ORIGINS.clear();
         BATCH.clear();
         LATER.clear();
+        PhotonBurst.reloaded();
     }
 
     /** A particle as a small body: drag, weight, wander, a colour fade, a size change, an opening over its first ticks. */

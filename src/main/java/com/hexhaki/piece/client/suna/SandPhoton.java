@@ -10,54 +10,14 @@
  */
 package com.hexhaki.piece.client.suna;
 
-import java.lang.reflect.*;
-import java.util.HashSet;
-import java.util.Set;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.resources.ResourceLocation;
+import com.hexhaki.piece.client.fx.PhotonBurst;
 
-/** Photon 1.20.1 FXRuntime. The bridge keeps the offline build independent of Photon.
- * Each grain burst is world-space. Do not retain hundreds of per-block effect bindings.
- * Only methods are cached so a resource reload can replace every effect. */
+/** The Photon accents, played by client/fx/PhotonBurst.
+ * Each grain burst is world-space. Do not retain hundreds of per-block effect bindings. */
 final class SandPhoton {
-    private static Method get,make,root,position,emit;
-    private static Constructor<?> vector;
-    private static Class<?> effect;
-    private static boolean disabled;
-    private static final Set<String> missing=new HashSet<>();
     private SandPhoton(){}
-    private static void bind() throws ReflectiveOperationException{
-        String pkg="com.lowdragmc.photon.client.";
-        Class<?> v=Class.forName("org.joml.Vector3f");
-        vector=v.getConstructor(float.class,float.class,float.class);
-        effect=Class.forName(pkg+"fx.IEffect");
-        get=Class.forName(pkg+"fx.FXHelper").getMethod("getFX",ResourceLocation.class);
-        make=get.getReturnType().getMethod("createRuntime");
-        root=make.getReturnType().getMethod("getRoot");
-        position=Class.forName(pkg+"gameobject.IFXObject").getMethod("updatePos",v);
-        emit=make.getReturnType().getMethod("emmit",effect);
-    }
     static void puff(ClientLevel level,String name,double x,double y,double z){
-        if(disabled)return;
-        try{
-            if(emit==null)bind();
-            Object fx=get.invoke(null,new ResourceLocation("hexpiece","suna/"+name));
-            if(fx==null){
-                if(missing.add(name))System.err.println("[HexPiece] Photon could not load suna/"+name);
-                return;
-            }
-            Object runtime=make.invoke(fx);
-            position.invoke(root.invoke(runtime),vector.newInstance((float)x,(float)y,(float)z));
-            Object anchor=Proxy.newProxyInstance(effect.getClassLoader(),new Class<?>[]{effect},(self,method,args)->switch(method.getName()){
-                case "getLevel"->level;
-                case "hashCode"->System.identityHashCode(self);
-                case "equals"->self==args[0];
-                case "toString"->"Suna "+name;
-                default->null;
-            });
-            emit.invoke(runtime,anchor);
-        }catch(ReflectiveOperationException|LinkageError|RuntimeException e){
-            disabled=true;System.err.println("[HexPiece] Suna Photon binding unavailable. Keeping sand meshes. "+e);
-        }
+        PhotonBurst.play(level,"suna/"+name,x,y,z);
     }
 }

@@ -27,11 +27,9 @@ import org.joml.Matrix4f;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * 5.1.6 (the owner's cabin collection, its Integration.md: "For local vertex p in blocks, apply shipTransform *
- * translate(socket.position_blocks) * rotateY(socket.yaw_degrees) * p ... through the existing Gecko renderer"): a ship's furniture
- * drawn in her frame, each piece the collection's own GeckoLib model (assets/hexpiece/geo/dockyard, its lit one for a stove alight) on
- * the collection's texture (5.2.5: or its own), at its place and turned by its place's yaw, exactly as fleet/Dockyard places its solid and aims at it.
- * One stand-in a model (no controllers: a piece does not move).
+ * A ship's furniture drawn in her frame, each piece the collection's own GeckoLib model (assets/hexpiece/geo/dockyard, its lit one for a
+ * stove alight) on the collection's texture (5.2.5: or its own), at its place and turned by its place's yaw, exactly as fleet/Dockyard
+ * places its solid and aims at it. One stand-in a model (no controllers: a piece does not move).
  */
 final class Furnishing implements GeoAnimatable {
     /** Never fetched (no controllers), but GeckoLib asks: one of the fleet's own clips. */
@@ -102,6 +100,7 @@ final class Furnishing implements GeoAnimatable {
             }
             pose.m_85837_(-0.5, -0.51, -0.5); // GeoObjectRenderer centres a model on a block: undone
             try {
+                renderer.solid(of(piece.geo(), piece.texture()).texture);
                 renderer.render(pose, of(lit ? piece.litGeo() : piece.geo(), piece.texture()), buffers, null, null, glows ? light | LIT : light);
             } catch (RuntimeException failure) {
                 // a model missing from the pack: that piece is not drawn, never her whole ship

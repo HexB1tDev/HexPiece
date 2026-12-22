@@ -87,6 +87,9 @@ official page. **HexPiece never includes or re-uploads them.** Every one belongs
 | [playerAnimator](https://www.curseforge.com/minecraft/mc-mods/playeranimator) | 1.0.0+ | Client |
 | [Bendy Lib](https://www.curseforge.com/minecraft/mc-mods/bendy-lib) | 4.0.0+ | Client |
 
+**Works alongside** TerraBlender and Biomes O' Plenty, Embeddium, and shader packs through Oculus 1.8.0 or newer. None of them is
+required.
+
 **How to install**
 
 1. Install Minecraft 1.20.1 and Forge 47.4.10 or newer.

@@ -519,51 +519,137 @@ public final class DeckNav {
         if (from == to) {
             return new int[] {from};
         }
-        int n = this.nx.length;
-        double[] g = new double[n];
-        int[] came = new int[n];
-        Arrays.fill(g, Double.MAX_VALUE);
-        Arrays.fill(came, -1);
-        boolean[] closed = new boolean[n];
-        PriorityQueue<double[]> open = new PriorityQueue<>((a, b) -> Double.compare(a[0], b[0]));
-        g[from] = 0.0;
-        open.add(new double[] {h(from, to), from});
-        int opened = 0;
-        while (!open.isEmpty() && opened < SEARCH) {
-            int i = (int) open.poll()[1];
-            if (closed[i]) {
-                continue;
+        if (this.walk[from] < this.walk[to]) {
+            return null; // (walks are numbered from the far end: no link leads to a higher number, so no way there)
+        }
+        return SEARCHES.get().path(this, from, to);
+    }
+
+    private static final ThreadLocal<Search> SEARCHES = ThreadLocal.withInitial(Search::new);
+
+    /** One thread's search over any ship's graph: its lists are kept from path to path and hold only what this one's mark is on. */
+    private static final class Search {
+        private int[] marked = new int[0];
+        private int mark;
+        private boolean[] closed;
+        private double[] walked;
+        private double[] left;
+        private int[] came;
+        /** The open nodes, a heap by their reckoned length (a node may be in it more than once), those of the same length as put in. */
+        private double[] keys = new double[256];
+        private int[] nodes = new int[256];
+        private int size;
+
+        int[] path(DeckNav nav, int from, int to) {
+            int n = nav.nx.length;
+            if (this.marked.length < n) {
+                this.marked = new int[n];
+                this.closed = new boolean[n];
+                this.walked = new double[n];
+                this.left = new double[n];
+                this.came = new int[n];
+                this.mark = 0;
             }
-            if (i == to) {
-                List<Integer> back = new ArrayList<>();
-                for (int k = to; k >= 0; k = came[k]) {
-                    back.add(k);
-                    if (k == from) {
-                        break;
-                    }
-                }
-                int[] path = new int[back.size()];
-                for (int k = 0; k < path.length; k++) {
-                    path[k] = back.get(back.size() - 1 - k);
-                }
-                return path;
+            if (++this.mark <= 0) {
+                Arrays.fill(this.marked, 0);
+                this.mark = 1;
             }
-            closed[i] = true;
-            opened++;
-            for (int j : this.links[i]) {
-                if (closed[j]) {
+            this.size = 0;
+            this.meet(nav, from, to);
+            this.walked[from] = 0.0;
+            this.put(this.left[from], from);
+            int opened = 0;
+            while (this.size > 0 && opened < SEARCH) {
+                int i = this.take();
+                if (this.closed[i]) {
                     continue;
                 }
-                double step = Math.sqrt(sq(this.nx[j] - this.nx[i]) + sq(this.ny[j] - this.ny[i]) + sq(this.nz[j] - this.nz[i]))
-                    * (this.firm[j] ? 1.0 : EDGE_COST);
-                if (g[i] + step < g[j]) {
-                    g[j] = g[i] + step;
-                    came[j] = i;
-                    open.add(new double[] {g[j] + h(j, to), j});
+                if (i == to) {
+                    return this.back(from, to);
+                }
+                this.closed[i] = true;
+                opened++;
+                for (int j : nav.links[i]) {
+                    if (this.marked[j] != this.mark) {
+                        this.meet(nav, j, to);
+                    } else if (this.closed[j]) {
+                        continue;
+                    }
+                    double step = Math.sqrt(sq(nav.nx[j] - nav.nx[i]) + sq(nav.ny[j] - nav.ny[i]) + sq(nav.nz[j] - nav.nz[i]))
+                        * (nav.firm[j] ? 1.0 : EDGE_COST);
+                    double way = this.walked[i] + step;
+                    if (way < this.walked[j]) {
+                        this.walked[j] = way;
+                        this.came[j] = i;
+                        this.put(way + this.left[j], j);
+                    }
                 }
             }
+            return null;
         }
-        return null;
+
+        private void meet(DeckNav nav, int node, int to) {
+            this.marked[node] = this.mark;
+            this.closed[node] = false;
+            this.walked[node] = Double.MAX_VALUE;
+            this.came[node] = -1;
+            this.left[node] = nav.h(node, to);
+        }
+
+        private int[] back(int from, int to) {
+            int n = 1;
+            for (int k = to; k != from; k = this.came[k]) {
+                n++;
+            }
+            int[] path = new int[n];
+            for (int k = to; n > 0; k = this.came[k]) {
+                path[--n] = k;
+            }
+            return path;
+        }
+
+        private void put(double key, int node) {
+            if (this.size == this.keys.length) {
+                this.keys = Arrays.copyOf(this.keys, this.size * 2);
+                this.nodes = Arrays.copyOf(this.nodes, this.size * 2);
+            }
+            int k = this.size++;
+            while (k > 0) {
+                int up = (k - 1) >>> 1;
+                if (key >= this.keys[up]) {
+                    break;
+                }
+                this.keys[k] = this.keys[up];
+                this.nodes[k] = this.nodes[up];
+                k = up;
+            }
+            this.keys[k] = key;
+            this.nodes[k] = node;
+        }
+
+        private int take() {
+            int first = this.nodes[0];
+            int n = --this.size;
+            double key = this.keys[n];
+            int node = this.nodes[n];
+            int k = 0;
+            int half = n >>> 1;
+            while (k < half) {
+                int child = 2 * k + 1;
+                if (child + 1 < n && this.keys[child] > this.keys[child + 1]) {
+                    child++;
+                }
+                if (key <= this.keys[child]) {
+                    break;
+                }
+                this.keys[k] = this.keys[child];
+                this.nodes[k] = this.nodes[child];
+                k = child;
+            }
+            this.keys[k] = key;
+            this.nodes[k] = node;
+            return first;
+        }
     }
 
     private double h(int a, int b) {

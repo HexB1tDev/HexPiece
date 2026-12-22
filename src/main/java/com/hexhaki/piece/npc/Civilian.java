@@ -33,10 +33,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 4.1.9 (the owner: "new civilian mob (like humans in hexghoul)"): a townsperson: a fisher, a merchant, a sailor, a shipwright, an
- * innkeeper, a farmer, a dockhand or a doctor ({@link CivilianRules}: its look is dressed for its trade), a man or a woman, with a temper of
- * its own ({@link SeaTalk}). It wanders and looks at whoever passes, stops to talk (server/SeaTalkServer), and runs from fights: from
- * whoever strikes it, and from any pirate or marine fighting near it. It never fights.
+ * A townsperson: a fisher, a merchant, a sailor, a shipwright, an innkeeper, a farmer, a dockhand or a doctor ({@link CivilianRules}: its
+ * look is dressed for its trade), a man or a woman, with a temper of its own ({@link SeaTalk}). It wanders and looks at whoever passes,
+ * stops to talk (server/SeaTalkServer), and runs from fights: from whoever strikes it, and from any pirate or marine fighting near it. It
+ * never fights.
  */
 public class Civilian extends PathfinderMob implements Wed, Acts {
     static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
@@ -230,6 +230,13 @@ public class Civilian extends PathfinderMob implements Wed, Acts {
     public void talking(LivingEntity with, long until) {
         this.talkWith = with;
         this.talkUntil = until;
+    }
+
+    /** {@code who} walks away or closes the screen: it is free again, unless it stands with somebody else by now. */
+    public void letGo(LivingEntity who) {
+        if (this.talkWith == who) {
+            this.talking(null, -1);
+        }
     }
 
     /** Where it lives ({x, y, z}), or null. */

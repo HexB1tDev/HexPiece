@@ -15,10 +15,13 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.Arrays;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -41,8 +44,14 @@ import org.joml.Vector3f;
  * drawn once, at the very end of the particle stage, as a single batch sorted far to near: after the water and ice in
  * every graphics mode; under Fabulous graphics into the particles' own target, which the game composites against water, glass and
  * clouds pixel by pixel by depth (a glow under the sea reads under it, one above it over it); depth tested and depth written, so
- * the clouds and rain drawn after it stay behind it, and sorted, so one move never cuts another. Shader packs see one plain
- * translucent position-and-colour type. A writer called outside that window (the hand, the menus) draws directly, as before.
+ * the clouds and rain drawn after it stay behind it, and sorted, so one move never cuts another. A writer called outside that
+ * window (the hand, the menus) draws directly, as before.
+ *
+ * <p>Under a shader pack two passes run at other times than the game's own. The first-person hand is drawn in the middle of the
+ * level, through a projection of its own: from its event until the level's next stage nothing is kept, or an effect on the fist would
+ * be drawn again through the world's projection and slide off the hand. The shadow map is drawn before the sky: a glow drawn into it
+ * would darken the ground under it, so see-through quads are dropped there while solid ones (a stretched arm) cast their shadow. And
+ * a pack that shades plain coloured quads as overlays gets the textured type instead (see {@link Shaders#plainQuadsDimmed}).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class Glow {
@@ -56,6 +65,8 @@ public final class Glow {
     private static boolean open;
     /** Whether the window has reached the particle stage (the water and ice are drawn). */
     private static boolean late;
+    /** Whether the first-person hand is being drawn inside the window (a shader pack's hand pass). */
+    private static boolean hand;
     private static final Vector3f V = new Vector3f(0.0F, 0.0F, 0.0F);
 
     private Glow() {
@@ -63,18 +74,22 @@ public final class Glow {
 
     /** Whether the writers are being collected now (between the sky and the end of the particle stage). */
     public static boolean on() {
-        return open;
+        return open && !hand;
     }
 
     /**
      * Keeps one whole quad: four corners as {@code xyz} (x, y, z each) in {@code matrix}'s space, their colours as ARGB. Before the
      * particle stage (an effect drawn with the entities) only a see-through quad is kept: an opaque one is right where it is, with
-     * the solid things, ahead of the water.
+     * the solid things, ahead of the water. In a shader pack's shadow pass a see-through quad is dropped: light casts no shadow.
      *
      * @return false when the quad is not kept: the caller draws it itself
      */
     public static boolean take(Matrix4f matrix, double[] xyz, int[] argb) {
-        if (!open || vertices + 4 > MOST_QUADS * 4 || !late && (argb[0] & argb[1] & argb[2] & argb[3]) >>> 24 == 255) {
+        boolean solid = (argb[0] & argb[1] & argb[2] & argb[3]) >>> 24 == 255;
+        if (!open || hand) {
+            return !solid && Shaders.shadowPass();
+        }
+        if (vertices + 4 > MOST_QUADS * 4 || !late && solid) {
             return false;
         }
         room(4);
@@ -88,12 +103,16 @@ public final class Glow {
 
     /**
      * Keeps one corner of a quad; a writer gives the four corners of each quad in a row. The limit is judged on a quad's first
-     * corner only, so a quad is always kept whole or drawn whole by its writer.
+     * corner only, so a quad is always kept whole or drawn whole by its writer. These writers give light alone (lightning, slashes,
+     * air, tracers), so a shader pack's shadow pass gets none of it.
      *
      * @return false when nothing is collected now: the caller draws the corner itself
      */
     public static boolean vertex(Matrix4f matrix, float x, float y, float z, float r, float g, float b, float a) {
-        if (!open || (vertices & 3) == 0 && vertices + 4 > MOST_QUADS * 4) {
+        if (!open || hand) {
+            return Shaders.shadowPass();
+        }
+        if ((vertices & 3) == 0 && vertices + 4 > MOST_QUADS * 4) {
             return false;
         }
         room(1);
@@ -126,11 +145,32 @@ public final class Glow {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void glowOpen(RenderLevelStageEvent event) {
         RenderLevelStageEvent.Stage stage = event.getStage();
-        if (stage == RenderLevelStageEvent.Stage.AFTER_SKY || stage == RenderLevelStageEvent.Stage.AFTER_PARTICLES && !open) {
+        stage(stage == RenderLevelStageEvent.Stage.AFTER_SKY, stage == RenderLevelStageEvent.Stage.AFTER_PARTICLES);
+    }
+
+    /** A stage of the level's drawing has come: the hand's pass, if one ran inside the window, is over. */
+    static void stage(boolean sky, boolean particles) {
+        hand = false;
+        if (sky || particles && !open) {
             vertices = 0;
             open = true;
         }
-        late = stage == RenderLevelStageEvent.Stage.AFTER_PARTICLES;
+        late = particles;
+    }
+
+    /** The first-person hand begins: before any of its effects, also when another mod has cancelled the hand itself. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    public static void glowHand(RenderHandEvent event) {
+        handPass();
+    }
+
+    static void handPass() {
+        hand = open;
+    }
+
+    /** How many corners are kept now. */
+    static int kept() {
+        return vertices;
     }
 
     /** Closes the window last of all in the particle stage and draws what it kept as one sorted batch. */
@@ -146,11 +186,17 @@ public final class Glow {
         }
         try {
             MultiBufferSource.BufferSource buffers = Minecraft.m_91087_().m_91269_().m_110104_();
-            VertexConsumer out = buffers.m_6299_(Types.GLOW);
+            boolean textured = Shaders.plainQuadsDimmed();
+            RenderType type = textured ? Types.GLOW_TEXTURED : Types.GLOW;
+            VertexConsumer out = buffers.m_6299_(type);
             for (int v = 0, i = 0; v < vertices; v++, i += STRIDE) {
-                out.m_5483_(data[i], data[i + 1], data[i + 2]).m_85950_(data[i + 3], data[i + 4], data[i + 5], data[i + 6]).m_5752_();
+                out.m_5483_(data[i], data[i + 1], data[i + 2]);
+                if (textured) {
+                    out.m_7421_(0.5F, 0.5F);
+                }
+                out.m_85950_(data[i + 3], data[i + 4], data[i + 5], data[i + 6]).m_5752_();
             }
-            buffers.m_109912_(Types.GLOW);
+            buffers.m_109912_(type);
         } catch (RuntimeException failure) {
             // one frame's effects never stop the game
         } finally {
@@ -170,6 +216,16 @@ public final class Glow {
         static final RenderType GLOW = RenderType.m_173215_("hexpiece_glow", DefaultVertexFormat.f_85815_, VertexFormat.Mode.QUADS, 256, false,
             true, RenderType.CompositeState.m_110628_()
                 .m_173292_(RenderStateShard.f_173104_)
+                .m_110685_(RenderStateShard.f_110139_)
+                .m_110661_(RenderStateShard.f_110110_)
+                .m_110675_(RenderStateShard.f_110126_)
+                .m_110691_(false));
+
+        /** The same with a white texture, for a shader pack that reads plain coloured quads as overlays. */
+        static final RenderType GLOW_TEXTURED = RenderType.m_173215_("hexpiece_glow_textured", DefaultVertexFormat.f_85819_,
+            VertexFormat.Mode.QUADS, 256, false, true, RenderType.CompositeState.m_110628_()
+                .m_173292_(new RenderStateShard.ShaderStateShard(GameRenderer::m_172820_))
+                .m_173290_(new RenderStateShard.TextureStateShard(ResourceLocation.m_214293_("hexhaki", "textures/piece/white.png"), false, false))
                 .m_110685_(RenderStateShard.f_110139_)
                 .m_110661_(RenderStateShard.f_110110_)
                 .m_110675_(RenderStateShard.f_110126_)

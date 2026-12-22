@@ -27,11 +27,10 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 5.7.6 (the full review: "reduce lag"): the bosses and the Kraken's bubbles this client has loaded, kept from its level's own join and
- * leave (Forge 1.20.1 posts both on the client too: ClientLevel.addEntity, and its EntityCallbacks.onTrackingEnd), so that the Kraken's
- * effects (KrakenFx) and the boss bars (BossFx) search the world for them only while one is loaded. Before, every frame searched 160
- * blocks round the view twice and 96 round the player once, with no boss anywhere. Only ever more searching than needed, never less: one
- * held a moment too long costs the old search, and a boss is never missed.
+ * The bosses and the Kraken's bubbles this client has loaded, kept from its level's own join and leave (Forge 1.20.1 posts both on the
+ * client too: ClientLevel.addEntity, and its EntityCallbacks.onTrackingEnd), so that the Kraken's effects (KrakenFx), Pyrrhax's breath
+ * (client/dragon/UoFx) and the boss bars (BossFx) search the world for them only while one is loaded, not at every frame. Only ever more
+ * searching than needed, never less: one held a moment too long costs the old search, and a boss is never missed.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class BossWatch {
@@ -63,7 +62,7 @@ public final class BossWatch {
     }
 
     /** Whether no boss and no bubble is loaded in the level shown (one removed unseen, or left in a level since swapped, is let go). */
-    static boolean none() {
+    public static boolean none() {
         if (LOADED.isEmpty()) {
             return true;
         }

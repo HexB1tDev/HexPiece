@@ -5,6 +5,10 @@
     "#minecraft:sand",
     "minecraft:gravel",
     "minecraft:clay",
-    "minecraft:snow_block"
+    "minecraft:snow_block",
+    {
+      "id": "biomesoplenty:dried_salt",
+      "required": false
+    }
   ]
 }

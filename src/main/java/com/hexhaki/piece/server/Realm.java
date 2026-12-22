@@ -192,7 +192,7 @@ public final class Realm {
             return;
         }
         if (m.op() != C2SDeed.BUY) {
-            mayor.talking(null, -1);
+            mayor.letGo(player);
             return;
         }
         if (!mayor.m_6084_() || !player.m_6084_() || player.m_5833_() || mayor.m_20280_(player) > Galley.REACH * Galley.REACH) {
@@ -217,7 +217,7 @@ public final class Realm {
             return;
         }
         PieceNetwork.sendTo(player, new S2CDeed(-1, null, 0, 0, 0, 0));
-        mayor.talking(null, -1);
+        mayor.letGo(player);
         own(player, level, island, price);
         mayor.marvel(player, Gesture.BOW, level.m_46467_());
         Bubbles.say(mayor, RoyalLines.hello(level.m_213780_().m_188503_(1000), player.m_36316_().getName(), lady(player)));

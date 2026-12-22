@@ -10,26 +10,17 @@
  */
 package com.hexhaki.piece.client.jiki;
 
-import java.lang.reflect.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.network.S2CUoFx;
 import static com.hexhaki.piece.jiki.ForgeClock.*;
-import java.util.HashSet;
-import java.util.Set;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.resources.ResourceLocation;
+import com.hexhaki.piece.client.fx.PhotonBurst;
 
-/** Photon 1.20.1 FXRuntime. The bridge keeps the offline build independent of Photon.
- * Each flash lives briefly at an existing attack cue, in world space.
- * Only methods are cached so a resource reload can replace every effect. */
+/** The Photon accents, played by client/fx/PhotonBurst.
+ * Each flash lives briefly at an existing attack cue, in world space. */
 final class ScrapPhoton {
-    private static Method get,make,root,position,emit;
-    private static Constructor<?> vector;
-    private static Class<?> effect;
-    private static boolean disabled;
-    private static final Set<String> missing=new HashSet<>();
     private ScrapPhoton(){}
     private static long lastTick=Long.MIN_VALUE;
     private static int used;
@@ -48,7 +39,6 @@ final class ScrapPhoton {
         }
     }
     static void cue(String name,Vec3 p,double clearance,long tick){
-        if(disabled)return;
         ClientLevel level=Minecraft.m_91087_().f_91073_;
         if(level==null||!PieceFx.near(p,78)||PieceFx.inFace(p,clearance))return;
         if(lastTick!=tick){used=0;lastTick=tick;}
@@ -57,38 +47,7 @@ final class ScrapPhoton {
         used++;
         puff(level,name,p.f_82479_,p.f_82480_,p.f_82481_);
     }
-    private static void bind() throws ReflectiveOperationException{
-        String pkg="com.lowdragmc.photon.client.";
-        Class<?> v=Class.forName("org.joml.Vector3f");
-        vector=v.getConstructor(float.class,float.class,float.class);
-        effect=Class.forName(pkg+"fx.IEffect");
-        get=Class.forName(pkg+"fx.FXHelper").getMethod("getFX",ResourceLocation.class);
-        make=get.getReturnType().getMethod("createRuntime");
-        root=make.getReturnType().getMethod("getRoot");
-        position=Class.forName(pkg+"gameobject.IFXObject").getMethod("updatePos",v);
-        emit=make.getReturnType().getMethod("emmit",effect);
-    }
     static void puff(ClientLevel level,String name,double x,double y,double z){
-        if(disabled)return;
-        try{
-            if(emit==null)bind();
-            Object fx=get.invoke(null,ResourceLocation.m_214293_("hexpiece","jiki_flux/"+name));
-            if(fx==null){
-                if(missing.add(name))System.err.println("[HexPiece] Photon could not load jiki_flux/"+name);
-                return;
-            }
-            Object runtime=make.invoke(fx);
-            position.invoke(root.invoke(runtime),vector.newInstance((float)x,(float)y,(float)z));
-            Object anchor=Proxy.newProxyInstance(effect.getClassLoader(),new Class<?>[]{effect},(self,method,args)->switch(method.getName()){
-                case "getLevel"->level;
-                case "hashCode"->System.identityHashCode(self);
-                case "equals"->self==args[0];
-                case "toString"->"Jiki "+name;
-                default->null;
-            });
-            emit.invoke(runtime,anchor);
-        }catch(ReflectiveOperationException|LinkageError|RuntimeException e){
-            disabled=true;System.err.println("[HexPiece] Jiki Photon binding unavailable. Keeping scrap geometry. "+e);
-        }
+        PhotonBurst.play(level,"jiki_flux/"+name,x,y,z);
     }
 }

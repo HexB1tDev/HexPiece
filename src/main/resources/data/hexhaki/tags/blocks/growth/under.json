@@ -10,6 +10,25 @@
     "minecraft:sandstone",
     "minecraft:red_sandstone",
     "minecraft:calcite",
-    "minecraft:dripstone_block"
+    "minecraft:dripstone_block",
+    "minecraft:basalt",
+    "minecraft:smooth_basalt",
+    "minecraft:magma_block",
+    {
+      "id": "biomesoplenty:white_sandstone",
+      "required": false
+    },
+    {
+      "id": "biomesoplenty:orange_sandstone",
+      "required": false
+    },
+    {
+      "id": "biomesoplenty:black_sandstone",
+      "required": false
+    },
+    {
+      "id": "biomesoplenty:thermal_calcite",
+      "required": false
+    }
   ]
 }

@@ -29,12 +29,11 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 3.8.8: the guns on the server (the owner's category Gun: "all weapons only shoot 1 bullet at a time, and auto reloads after"). Anyone
- * holding a gun in the main hand: taken in hand it is spun into the relaxed hold ({@link GunAnims#DRAW}); M1 ({@code network/C2SGun},
- * with the point under the crosshair) from the hold, loaded, raises it ({@link GunAnims#FIRE}, the clip of the look's pitch) and
- * {@link GunRules#AIM} ticks later fires one ball ({@link GunShots}); {@link GunRules#RELOAD_FROM} ticks after that the reload plays
- * ({@link GunAnims#RELOAD}) and at its end it is loaded again. Put away mid-reload, it comes back empty and reloads after its draw. What
- * it is doing goes to everyone near ({@link S2CGun}).
+ * The guns on the server: one ball at a time, loaded again by itself. Anyone holding a gun in the main hand: taken in hand it is spun into
+ * the relaxed hold ({@link GunAnims#DRAW}); M1 ({@code network/C2SGun}, with the point under the crosshair) from the hold, loaded, raises
+ * it ({@link GunAnims#FIRE}, the clip of the look's pitch) and {@link GunRules#AIM} ticks later fires one ball ({@link GunShots}); {@link
+ * GunRules#RELOAD_FROM} ticks after that the reload plays ({@link GunAnims#RELOAD}) and at its end it is loaded again. Put away mid-reload,
+ * it comes back empty and reloads after its draw. What it is doing goes to everyone near ({@link S2CGun}).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class GunServer {
@@ -124,7 +123,8 @@ public final class GunServer {
             || GunItem.of(player.m_21205_()) == null || player.m_5833_() || !player.m_6084_()) {
             return;
         }
-        hold.aim = aim;
+        // a point that is no number answers "no" to every check of shoot's: the ball goes along the look instead
+        hold.aim = Double.isFinite(aim.f_82479_) && Double.isFinite(aim.f_82480_) && Double.isFinite(aim.f_82481_) ? aim : null;
         hold.fired = false;
         set(player, hold, GunAnims.FIRE + GunAnims.bucket(player.m_146909_()), now(player));
     }

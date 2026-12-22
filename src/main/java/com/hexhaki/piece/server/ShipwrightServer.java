@@ -94,7 +94,7 @@ public final class ShipwrightServer {
         }
         if (action == Shipyard.LEAVE) {
             if (player.m_9236_().m_6815_(npcId) instanceof Civilian c) {
-                c.talking(null, -1); // the counter closed: the shipwright free to go about the yard
+                c.letGo(player); // the counter closed: the shipwright free to go about the yard
             }
             return;
         }
@@ -224,7 +224,7 @@ public final class ShipwrightServer {
         }
         String id = starters.get(index);
         ShipType t = ShipTypes.get(id);
-        String oneShip = ShipBoard.oneShipBlocked(player); // 5.4.9 (the owner: "capped at one ship per player"): before anything is paid
+        String oneShip = ShipBoard.oneShipBlocked(player); // one ship a player: judged before anything is paid
         if (oneShip != null) {
             ShipyardServer.tell(player, oneShip);
             return;
@@ -249,7 +249,7 @@ public final class ShipwrightServer {
         ship.owner = player.m_20148_();
         ship.refit();
         level.m_7967_(ship);
-        Quests.post(player, com.hexhaki.piece.quest.Deed.SHIP_BUY, ship.type.id, 1); // the owner's Progression list: a ship bought
+        Quests.post(player, com.hexhaki.piece.quest.Deed.SHIP_BUY, ship.type.id, 1); // the quests: a ship bought
         FleetSounds.launch(ship);
         FleetShip.starterFurniture(player); // 5.2.4: her bench and stove, to set anywhere aboard her
         double dx = at[0] - npc.m_20185_();

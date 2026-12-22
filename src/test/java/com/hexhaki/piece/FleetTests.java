@@ -345,7 +345,7 @@ public final class FleetTests {
         Check.near(com.hexhaki.piece.fleet.LightCover.shown(0, 16, 32, 16, 0, 1), 16, 1e-9, "v3 at (0, 1)");
         Check.near(com.hexhaki.piece.fleet.LightCover.shown(0, 16, 32, 16, 0.5, 0.5), 16, 1e-9, "the middle, on the diagonal");
         String geo = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/client/fleet/LitGeo.java"));
-        Check.that(geo.contains("LightCover.cover(") && geo.contains("this.kept(quad, at, block)"), "LitGeo draws stretches and keeps its cuts");
+        Check.that(geo.contains("LightCover.cover(") && geo.contains("this.kept(face, at, block)"), "LitGeo draws stretches and keeps its cuts");
         Check.that(!geo.contains("for (int j = 0; j < nt; j++) {\n            for (int i = 0; i < ns; i++) {"), "no square-by-square drawing left");
         String eye = java.nio.file.Files.readString(java.nio.file.Path.of("tools/deck_eye.py"));
         Check.that(eye.contains("def cover(") && eye.contains("def shown("), "deck_eye draws the stretches as the game does (--cover=1)");

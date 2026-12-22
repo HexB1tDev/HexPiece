@@ -26,23 +26,26 @@ import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * 5.2.6: her figurehead carving (fleet/Figureheads) drawn on her bow: the owner's model fitted to her hull (its cubes "already in ship
- * bind space": the packs' START_HERE.txt), at her origin and moved with her hull's bone exactly as her own figurehead is (every hull's
- * {@code figurehead} bone and its parents pivot at her origin, unturned: tools/figureheads.py checks it), on her own texture as painted
- * (client/fleet/ShipTextures: her paint and livery on it too) and lit by her lights as her model is. Her own figurehead bone is hidden
- * meanwhile (client/fleet/FleetModel). One stand-in a model (no controllers: a carving does not move of itself).
+ * 5.2.6: her figurehead carving (fleet/Figureheads) drawn on her bow: a model fitted to her hull (its cubes in her own frame already), at
+ * her origin and moved with her hull's bone exactly as her own figurehead is (every hull's {@code figurehead} bone and its parents pivot at
+ * her origin, unturned: tools/figureheads.py checks it), on her own texture as painted (client/fleet/ShipTextures: her paint and livery on
+ * it too) and lit by her lights as her model is. Her own figurehead bone is hidden meanwhile (client/fleet/FleetModel). One stand-in a
+ * model (no controllers: a carving does not move of itself).
  */
 final class Carving implements GeoAnimatable {
     private static final Map<String, Carving> MODELS = new HashMap<>();
     private static LitGeo<Carving> renderer;
 
     final ResourceLocation model;
+    /** Her hull's atlas as the pack gives it (client/fleet/SolidPixels). */
+    private final ResourceLocation atlas;
     /** Her texture as drawn now (set before each draw: the render thread alone draws). */
     ResourceLocation texture;
     private AnimatableInstanceCache cache;
 
-    private Carving(ResourceLocation model) {
+    private Carving(ResourceLocation model, String hull) {
         this.model = model;
+        this.atlas = new ResourceLocation("hexpiece", "textures/entity/ship/" + hull + ".png");
     }
 
     /**
@@ -56,11 +59,12 @@ final class Carving implements GeoAnimatable {
             return;
         }
         String geo = Figureheads.geo(ship.type.bare.id, id);
-        Carving carving = MODELS.computeIfAbsent(geo, g -> new Carving(Furnishing.location(g)));
+        Carving carving = MODELS.computeIfAbsent(geo, g -> new Carving(Furnishing.location(g), ship.type.bare.id));
         carving.texture = texture;
         if (renderer == null) {
             renderer = new LitGeo<>(new Model());
         }
+        renderer.solid(carving.atlas);
         renderer.light(lights, frame);
         pose.m_85836_();
         pose.m_85837_(-0.5, -0.51, -0.5); // GeoObjectRenderer centres a model on a block: undone, as for her own

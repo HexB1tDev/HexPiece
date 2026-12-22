@@ -755,10 +755,12 @@ public final class UoFx {
             UoFire.fireball(SINK, now.f_82479_ - cx, now.f_82480_ - cy, now.f_82481_ - cz, v.f_82479_, v.f_82480_, v.f_82481_, 0.55, age,
                 Math.min(age * 1.2, 5.0), false, (int) e.born + e.delay);
         }
-        // 5.6.3: Pyrrhax the Red Dragon breathes the dragon fruit's own fire, from its
-        // fire socket: ahead of it on the ground, poured down from the air
-        for (com.hexhaki.piece.npc.RedDragon dragon : level.m_6443_(com.hexhaki.piece.npc.RedDragon.class,
-            new net.minecraft.world.phys.AABB(cx - FAR, cy - FAR, cz - FAR, cx + FAR, cy + FAR, cz + FAR), d -> d.m_6084_())) {
+        // Pyrrhax the Red Dragon breathes the dragon fruit's own fire, from its fire socket: ahead of it on the ground, poured down
+        // from the air (looked for only while a boss is loaded)
+        List<com.hexhaki.piece.npc.RedDragon> dragons = com.hexhaki.piece.client.boss.BossWatch.none() ? List.of()
+            : level.m_6443_(com.hexhaki.piece.npc.RedDragon.class,
+                new net.minecraft.world.phys.AABB(cx - FAR, cy - FAR, cz - FAR, cx + FAR, cy + FAR, cz + FAR), d -> d.m_6084_());
+        for (com.hexhaki.piece.npc.RedDragon dragon : dragons) {
             double[] b = dragon.breath(partial);
             if (b == null) {
                 continue;

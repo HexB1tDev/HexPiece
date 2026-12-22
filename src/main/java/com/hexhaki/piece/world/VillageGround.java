@@ -79,7 +79,7 @@ public final class VillageGround {
         double most = 0.0;
         for (int di = -1; di <= 1; di++) {
             for (int dj = -1; dj <= 1; dj++) {
-                double[] is = IslandField.held(ci + di, cj + dj, seed);
+                double[] is = IslandField.kept(ci + di, cj + dj, seed);
                 if (is == null) {
                     continue;
                 }

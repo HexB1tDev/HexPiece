@@ -11,22 +11,19 @@
 package com.hexhaki.piece.world;
 
 import java.util.SplittableRandom;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 3.8.3: where the archipelago's rivers run (the owner: "every single river IS CONNECTED TO THE SEA no matter what, it's meant to be
- * made for a boat travel/exploration type of thing"). Pure, seeded by the world's seed; read by the density function
+ * Where the archipelago's rivers run: every river is open to the sea at both ends, for a boat to sail through. Pure, seeded by the
+ * world's seed; read by the density function
  * {@code hexhaki:river_lines} ({@link RiverLines}), whose value is the overworld's ridges (data/minecraft/worldgen/density_function/
  * overworld/ridges.json): 0 on a river's line, rising to 1 {@link #VALLEY} blocks from it, so the game's own valleys, river biomes and
  * river channels lie along these lines (the channel kept under the sea level along its whole line: offset.json's cap).
  *
- * <p>4.0.0: each island's own rivers (world/IslandField places the islands). Before, three families of endless wavy lines crossed the
- * whole world: every river reached the sea, but they cut straight across the islands, ran along just inside a coast and cut thin strips
- * off it, and where two met at a shallow angle they opened a lake over half an island. Now each island has one river crossing it from
- * sea to sea through its middle ({@link #TWO}: a big one has two, crossing once near its middle at {@link #CROSS_LEAST} to
- * {@link #CROSS_MOST} degrees). A river is a chord through the island, bent gently ({@link #BEND} of the island's radius at most), its
- * two ends well out at sea past the island's furthest coast and its shelf: it is open at both ends (no ring, no lake), it reaches the
- * sea both ways (a boat goes through), and it never runs along a coast (it crosses each coast once).
+ * <p>Each island has its own (world/IslandField places the islands): one river crossing it from sea to sea through its middle ({@link
+ * #TWO}: a big one has two, crossing once near its middle at {@link #CROSS_LEAST} to {@link #CROSS_MOST} degrees). A river is a chord
+ * through the island, bent gently ({@link #BEND} of the island's radius at most), its two ends well out at sea past the island's furthest
+ * coast and its shelf: it is open at both ends (no ring, no lake), it reaches the sea both ways (a boat goes through), and it never runs
+ * along a coast (it crosses each coast once).
  */
 public final class RiverField {
     /** How far from a river's line the valley reaches (blocks): the field rises from 0 on the line to 1 there. */
@@ -75,33 +72,26 @@ public final class RiverField {
     }
 
     private static final River[] NONE = new River[0];
-    /** Each cell's rivers, by world seed and cell (a few thousand kept: the world generation asks for the same cells over and over). */
-    private static final ConcurrentHashMap<Long, River[]> KEPT = new ConcurrentHashMap<>();
-    private static volatile long keptSeed;
+
+    /** A cell's rivers as laid (never changed). */
+    private record Cell(int i, int j, long seed, River[] rivers) {
+    }
+
+    /** The cells last asked for (as world/IslandField keeps its islands: put down whole, read by several threads without a lock). */
+    private static final Cell[] KEPT = new Cell[1024];
 
     private RiverField() {
     }
 
-    static long key(int i, int j) {
-        return ((long) i << 32) ^ (j & 0xFFFFFFFFL);
-    }
-
     /** The rivers of cell (i, j)'s island (none if the cell is open sea). */
     public static River[] rivers(int i, int j, long seed) {
-        if (keptSeed != seed) {
-            KEPT.clear();
-            keptSeed = seed;
+        int slot = (i * 31 + j) & (KEPT.length - 1);
+        Cell cell = KEPT[slot];
+        if (cell == null || cell.i != i || cell.j != j || cell.seed != seed) {
+            cell = new Cell(i, j, seed, make(i, j, seed));
+            KEPT[slot] = cell;
         }
-        River[] kept = KEPT.get(key(i, j));
-        if (kept != null) {
-            return kept;
-        }
-        River[] made = make(i, j, seed);
-        if (KEPT.size() > 4096) {
-            KEPT.clear();
-        }
-        KEPT.put(key(i, j), made);
-        return made;
+        return cell.rivers;
     }
 
     static River[] make(int i, int j, long seed) {
