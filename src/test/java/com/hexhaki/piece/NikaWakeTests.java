@@ -232,7 +232,7 @@ public final class NikaWakeTests {
         Check.that(source("server/Powers.java").contains("NikaAwakening.quiet(player)"), "no power answers");
         Check.that(source("boss/BossGuard.java").contains("NikaAwakening.on(body)"), "no move takes hold of it");
         Check.that(source("server/RootServer.java").contains("NikaAwakening.sleep(player)"), "a fruit torn out sleeps again");
-        Check.that(source("network/PieceNetwork.java").contains("PROTOCOL = \"75\""), "an older client is told to update");
+        Check.that(source("network/PieceNetwork.java").contains("PROTOCOL = \"76\""), "an older client is told to update");
         String patch = Files.readString(Path.of("patch/PiecePatch.java"));
         Check.that(patch.contains("\"toggleGearFive\", \"(Lnet/minecraft/server/level/ServerPlayer;)V\"")
             && source("server/NikaAwakening.java").contains("return action == GearAction.GEAR_FIVE_TOGGLE && !GearData.flag(player, \"gear5\") || "),

@@ -637,6 +637,9 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
             if (com.hexhaki.piece.server.RomanceActs.tick(this, level, now)) {
                 return; // 4.7.3: a kiss or a hug asked for
             }
+            if (com.hexhaki.piece.server.Hearts.walks(this, level, now)) {
+                return; // on a date with their player
+            }
             // 4.1.9: talking, it stands and faces whoever it talks with; sailing with a player, it follows them
             if (this.talkWith != null && now < this.talkUntil && this.talkWith.m_6084_()) {
                 this.m_21573_().m_26573_();

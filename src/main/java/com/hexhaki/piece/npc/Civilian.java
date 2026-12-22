@@ -310,6 +310,9 @@ public class Civilian extends PathfinderMob {
         if (com.hexhaki.piece.server.RomanceActs.tick(this, level, now)) {
             return; // 4.7.3: a kiss or a hug asked for
         }
+        if (com.hexhaki.piece.server.Hearts.walks(this, level, now)) {
+            return; // on a date with their player
+        }
         if (this.marvelling(now)) {
             return;
         }

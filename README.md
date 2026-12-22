@@ -270,6 +270,11 @@ Pin up to three quests (the pin on a quest's card) to see them on your screen wh
 - Once they trust you enough, you can **flirt** with them, then **date** them: hug, kiss, hold hands and talk about the future.
 - There are **six kisses** to choose from: on the lips, the cheek, the forehead or the hand, a kiss in a dip, and one lifted off the ground.
   For a kiss on the lips, wait until your partner leans in, then **hold the sneak key**: the kiss lasts as long as you hold it.
+- **Go on a date**, once a day: at the rail of your ship, under the stars, at sunset, dancing in the rain, down by the water or over a meal
+  you made. They follow you to the right place, and the evening ends with a kiss, if you want one.
+- Your partner has a heart of their own. They say sweet things out of nowhere, come over and lean in for a kiss, and bring you a gift every
+  ten days you are together. **Flirt with someone else in front of them** and there are no more kisses until you make up: say you love them,
+  or bring a gift.
 - When their trust is high enough, **ask them to marry you**.
 - A married couple can start a family. A baby arrives **two Minecraft days** later. Female players can carry a child too.
 - Your child follows you and **grows up** over time: toddler, child, teen and grown. Teach them a lesson once a day; a grown child
@@ -290,6 +295,7 @@ lightning leaps off your body, and milk does not cure it.
 - They notice the voyage: setting sail, land in sight, storms, battles, morning and night, and each of them has something to say about it.
 - In a storm or a battle they go below. Nothing that hits them aboard is ever fatal, and if the ship goes down, all of them come back on your
   next one.
+- They talk to one another, too: your partner with your children, your friends over cards, and all of them about you.
 - A child born aboard grows up aboard. Whoever wants to live ashore again can ask to be set down at the next shore.
 
 <p align="center">

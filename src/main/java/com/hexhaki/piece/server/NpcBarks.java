@@ -130,6 +130,8 @@ public final class NpcBarks {
     /** 4.7.4: how likely a player has an NPC near them say something unprompted, each look ({@link #LOOK_EVERY}): about once a minute. */
     static final double IDLE_CHANCE = 0.025;
     static final double IDLE_REACH = 12.0;
+    /** The same for a player badly hurt: about every ten seconds. */
+    static final double WOUNDED_CHANCE = 0.15;
 
     /** A comrade fallen: the nearest of its side near it cries out. 4.7.4: a player fallen: the nearest of the sea's people near it. */
     @SubscribeEvent
@@ -208,7 +210,7 @@ public final class NpcBarks {
                     continue;
                 }
                 react(level, player, now);
-                if (player.m_217043_().m_188500_() < IDLE_CHANCE) {
+                if (player.m_217043_().m_188500_() < (player.m_21223_() < player.m_21233_() * 0.35F ? WOUNDED_CHANCE : IDLE_CHANCE)) {
                     idle(level, player);
                 }
             }
@@ -227,8 +229,10 @@ public final class NpcBarks {
         boolean shanks = !level.m_6443_(com.hexhaki.piece.npc.Shanks.class, player.m_20191_().m_82400_(SHANKS_NEAR),
             com.hexhaki.piece.npc.Shanks::m_6084_).isEmpty();
         long time = Math.floorMod(level.m_46468_(), 24000L);
-        String word = SeaLines.idleWord(shanks, level.m_46470_(), level.m_46471_(), time >= 13000L && time < 23000L,
-            player.m_217043_().m_188500_());
+        String word = SeaLines.idleWord(shanks, level.m_46470_(), level.m_46471_(), time, player.m_217043_().m_188500_());
+        if (player.m_21223_() < player.m_21233_() * 0.35F) {
+            word = "wounded"; // whatever they were going to say, they see the player badly hurt
+        }
         List<LivingEntity> near = level.m_6443_(LivingEntity.class, player.m_20191_().m_82400_(IDLE_REACH), e -> e.m_6084_()
             && (e instanceof SeaFighter fighter && !fighter.busy() || e instanceof Civilian civilian && !civilian.running()
             || e instanceof com.hexhaki.piece.npc.Child child && !child.running()) && !(e instanceof com.hexhaki.piece.npc.Shanks));

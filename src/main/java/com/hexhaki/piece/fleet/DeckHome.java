@@ -11,6 +11,7 @@
 package com.hexhaki.piece.fleet;
 
 import com.hexhaki.piece.family.ShipLife;
+import com.hexhaki.piece.server.Hearts;
 import com.hexhaki.piece.server.RomanceActs;
 import com.hexhaki.piece.server.ShipFamily;
 import java.util.List;
@@ -66,14 +67,15 @@ final class DeckHome {
 
     /** One tick of {@code mob}'s life aboard {@code ship} ({@code l}: where it stands in her frame). */
     static int steer(FleetShip ship, Mob mob, DeckState st, DeckNav nav, double[] l, ServerLevel level, long now) {
-        LivingEntity kisses = RomanceActs.comesTo(mob);
+        LivingEntity kisses = RomanceActs.comesTo(mob) != null ? RomanceActs.comesTo(mob) : Hearts.follows(mob);
+        boolean out = Hearts.out(mob);
         boolean home = ShipFamily.livesAboard(mob, ship);
-        if (!home && kisses == null && !RomanceActs.holds(mob) && !ShipFamily.talking(mob, now)) {
+        if (!home && kisses == null && !out && !RomanceActs.holds(mob) && !ShipFamily.talking(mob, now)) {
             up(ship, mob, st);
             return FREE;
         }
         DeckHome h = of(st);
-        if (kisses != null || RomanceActs.holds(mob) || ShipFamily.talking(mob, now)) {
+        if (kisses != null || out || RomanceActs.holds(mob) || ShipFamily.talking(mob, now)) {
             // someone to attend to: out of bed or off the seat, to them, and still while it lasts
             if (kisses != null || mob.m_5803_()) {
                 up(ship, mob, st);

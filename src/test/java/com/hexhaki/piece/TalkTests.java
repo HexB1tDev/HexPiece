@@ -452,7 +452,8 @@ public final class TalkTests {
             for (String band : bandsOf("child")) {
                 Check.that(lines.find("child", "react", band, temper).size() >= 2, "a " + temper + " child reacts to " + band + " two ways or more");
             }
-            for (String word : new String[] {"idle", "rain", "storm", "night", "shanks", "haki", "bounty", "playerfell", "playerwon", "seakingslain"}) {
+            for (String word : new String[] {"idle", "rain", "storm", "night", "shanks", "haki", "bounty", "playerfell", "playerwon", "seakingslain", "morning", "evening",
+                "wounded"}) {
                 Check.that(lines.find("child", word, "n", temper).size() >= 2, "a " + temper + " child says " + word + " two ways or more");
             }
         }

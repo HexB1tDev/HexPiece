@@ -173,6 +173,17 @@ public final class SeaTalkServer {
             return;
         }
         SeaTalk.Reply reply = SeaTalk.answer(c, choice);
+        if (choice == SeaTalk.Choice.FLIRT) {
+            Hearts.flirted(player, npc); // their partner may be looking on
+        }
+        if (c.family().partner() && Hearts.hurt(npc)) {
+            // still hurt by a flirt with somebody else: the three words make it up, and until then there is no kiss and no hug
+            if (choice == SeaTalk.Choice.LOVE_YOU) {
+                reply = new SeaTalk.Reply(Hearts.madeUp(player, npc), 0, reply.effect());
+            } else if (reply.effect() == SeaTalk.Effect.KISS || reply.effect() == SeaTalk.Effect.HUG || reply.effect() == SeaTalk.Effect.KISSES) {
+                reply = new SeaTalk.Reply(Hearts.line(npc, player, "sulk", 0), 0, SeaTalk.Effect.ROMANCE);
+            }
+        }
         // 4.3.2: a joke, a compliment, a drink: the trust they bring, once a day each
         if (SeaTalk.socialRegard(choice) != 0 && bond(npc, player, c.speaker(), c.player()).m_128451_("S" + choice.name()) == (int) day(player)) {
             reply = new SeaTalk.Reply(reply.line(), 0, reply.effect());
@@ -199,6 +210,11 @@ public final class SeaTalkServer {
             case MOVE_IN, MOVE_OUT -> {
                 String said = reply.effect() == SeaTalk.Effect.MOVE_IN ? ShipFamily.moveIn(player, npc) : ShipFamily.moveOut(player, npc);
                 send(player, npc, after, new SeaTalk.Page(said, List.of(SeaTalk.Choice.LEAVE), List.of("")), Mode.MAIN);
+                TALKING.put(player.m_20148_(), new Talking(npcId, List.of(), Mode.MAIN));
+                return;
+            }
+            case DATE -> {
+                send(player, npc, after, new SeaTalk.Page(Hearts.ask(player, npc), List.of(SeaTalk.Choice.LEAVE), List.of("")), Mode.MAIN);
                 TALKING.put(player.m_20148_(), new Talking(npcId, List.of(), Mode.MAIN));
                 return;
             }
@@ -459,7 +475,7 @@ public final class SeaTalkServer {
         if (kind == null) {
             return false;
         }
-        boolean partner = npc instanceof Civilian && FamilyServer.stage(player, npc) > 0;
+        boolean partner = !(npc instanceof Child) && FamilyServer.stage(player, npc) > 0;
         boolean child = npc instanceof Child c && c.parent().equals(player.m_20148_().toString());
         if (!partner && !child) {
             return false;
@@ -470,6 +486,17 @@ public final class SeaTalkServer {
         }
         int day = (int) day(player);
         String name = partner ? FamilyServer.name(npc) : ((Child) npc).given();
+        // a gift makes up for a flirt with somebody else, and a meal is what a date over one waits for, whatever was given today
+        String forgiven = partner ? Hearts.madeUp(player, npc) : "";
+        if (!forgiven.isEmpty()) {
+            Bubbles.say(npc, forgiven);
+        }
+        if (partner && kind.equals("meal") && Hearts.fed(player, npc) && bond.m_128441_("Gift") && bond.m_128451_("Gift") == day) {
+            if (!player.m_150110_().f_35937_) {
+                held.m_41774_(1);
+            }
+            return true;
+        }
         if (bond.m_128451_("Gift") == day && bond.m_128441_("Gift")) {
             return true;
         }
@@ -522,6 +549,26 @@ public final class SeaTalkServer {
         }
         String uuid = player.m_20148_().toString();
         return level.m_6443_(SeaFighter.class, player.m_20191_().m_82400_(ALLIES_RANGE), f -> f.m_6084_() && uuid.equals(f.leader())).size();
+    }
+
+    /** Whether {@code player} is in a talk now. */
+    static boolean talking(ServerPlayer player) {
+        Talking talking = TALKING.get(player.m_20148_());
+        return talking != null && player.m_9236_().m_6815_(talking.npc()) instanceof LivingEntity npc && npc.m_6084_() && npc.m_20280_(player) <= REACH * REACH;
+    }
+
+    /** Whether a player is talking with {@code npc} now. */
+    static boolean talksWith(LivingEntity npc) {
+        if (!(npc.m_9236_() instanceof ServerLevel level)) {
+            return false;
+        }
+        for (Map.Entry<UUID, Talking> one : TALKING.entrySet()) {
+            ServerPlayer player = one.getValue().npc() == npc.m_19879_() ? ShanksHaki.find(level, one.getKey()) : null;
+            if (player != null && npc.m_20280_(player) <= REACH * REACH) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** A player left: their talk ends. */

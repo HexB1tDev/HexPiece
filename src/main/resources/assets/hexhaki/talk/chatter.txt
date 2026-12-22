@@ -1,0 +1,157 @@
+# What the sea's people say to one another with a player near enough to hear it (npc/Chatter, server/ChatterServer).
+# first second when | first says | second says | first says ...
+#   who: civilian, pirate, marine, kid (someone's child), and the listening player's own: partner, friend, child (still small), grown
+#   when: any morning day evening night rain storm sea (aboard a ship) ashore
+#   {player} what the one speaking calls the player ("Mom", "Dad", or their name)
+
+# ------------------------------------------------------------------ townsfolk
+civilian civilian any | Is that your goat on my roof again? | She likes the view. | She's EATING the view.
+civilian civilian any | You owe me three berries. | I owe you two. | And now it's four.
+civilian civilian any | My cousin says he saw a mermaid. | Your cousin says that every week. | This time she waved.
+civilian civilian any | How's the leg? | Tells me when it rains. Better than any almanac. | And today? | Today it says sit down.
+civilian civilian any | I'm thinking of leaving. Seeing the world. | You said that last year. | Last year I didn't have a hat for it.
+civilian civilian any | They say a new Emperor's coming up. | They always say that. | One day they'll be right, and you'll be sorry.
+civilian civilian any | What would you do with a hundred million berries? | Fix the well. | You're no fun. | You drink from that well.
+civilian civilian any | You're humming again. | I'm in a good mood. | It's unsettling.
+civilian civilian any | Did you hear what happened at the harbour? | No, what? | Oh, I was hoping you'd tell me.
+civilian civilian any | He asked me to dance. | And? | I said I'd think about it. I've been thinking very loudly ever since.
+civilian civilian any | I found a coin with a skull on it. | Put it back. | Where? | Wherever it was HAPPY.
+civilian civilian any | You've got flour on your nose. | It's the fashion. | It's really not.
+civilian civilian any | Would you ever eat a Devil Fruit? | And never swim again? | You can't swim now. | Then I've nothing to lose, have I?
+civilian civilian any | My boy wants to be a pirate. | Mine wants to be a Marine. | Well. Dinner's going to be interesting in ten years.
+civilian civilian any | Lend me your ladder? | You still have my ladder. | Oh. Then lend me your saw.
+civilian civilian any | The old lighthouse was lit last night. | Nobody's lived there for years. | That's what I'm TELLING you.
+civilian civilian morning | Up early. | The bread doesn't bake itself. | I keep hoping.
+civilian civilian morning | Good morning! | Is it? | It could be, if you let it.
+civilian civilian morning | Sleep well? | The gulls had an argument on my roof. | Who won? | Not me.
+civilian civilian day | Hot one today. | You said that yesterday. | It was hot yesterday, too.
+civilian civilian day | How much for the melons? | For you? Double. | You wound me. | I remember last summer.
+civilian civilian day | The merchant ship's late. | Storm, maybe. | Or pirates. | You always say pirates. | I'm always nearly right.
+civilian civilian evening | Look at that sky. | Like someone set the sea on fire. | That's nicer than what I was going to say.
+civilian civilian evening | Coming to the tavern? | I shouldn't. | That's not a no. | It never is.
+civilian civilian evening | Home already? | My feet decided. I just went with them.
+civilian civilian night | You're up late. | Couldn't sleep. | Me neither. | Tea on the bench, then? | You read my mind.
+civilian civilian night | Did you hear that? | It's the wind. | The wind doesn't cough.
+civilian civilian rain | You'll catch your death out here. | So will you. | I have a hat. | That's a bucket.
+civilian civilian rain | My washing was nearly dry. | The sky heard you say that this morning. | I'll whisper next time.
+civilian civilian storm | Did you tie the boats down? | I thought you did! | ...Run.
+civilian civilian storm | My grandmother used to sing through storms. | Did it help? | It covered the thunder. She was very loud.
+
+# ------------------------------------------------------------------ townsfolk and those with a flag
+civilian marine any | Officer, someone stole my chicken! | Describe the chicken. | Round. Judgmental.
+civilian marine any | Is it safe to sail east? | Safer than west. | What's west? | You don't want to know what's west.
+civilian marine any | You lot ever sleep? | We take turns. | Whose turn is it? | Never mine.
+civilian marine day | Tea, officer? | I'm on duty. | It's only tea. | ...Two sugars.
+civilian pirate any | You're not going to rob me, are you? | Do you have anything? | No. | Then what a lovely day we're both having.
+civilian pirate any | Are you a real pirate? | Are you a real baker? | Yes. | Then yes. Got any bread?
+civilian pirate any | Is it true you people bury treasure? | If I told you, I'd have to dig it up again.
+civilian pirate evening | You're loud, you know. | It's called singing. | Is it?
+civilian kid any | Shouldn't you be at your lessons? | Shouldn't you be at work? | ...Fair.
+civilian kid any | Put the crab down. | He's my friend. | He's pinching you. | He's a good friend.
+kid civilian any | When I grow up I'm going to be King of the Pirates! | And who'll look after your mother? | She can be Queen of the Pirates!
+kid civilian day | Can I have an apple? | What do you say? | Can I have two apples?
+
+# ------------------------------------------------------------------ children of the village
+kid kid any | You be the Marine, I'll be the pirate. | I was the Marine LAST time! | Okay. We're both pirates.
+kid kid any | I bet I can hold my breath longer. | Bet you can't. | ... | ... | Okay, stop, you're going purple.
+kid kid any | My dad fought a Sea King. | My dad fought TWO. | You don't even have a boat.
+kid kid any | I found a stick. | That's a good stick. | It's a SWORD now.
+kid kid any | If I had a Devil Fruit I'd turn into a whale. | You couldn't swim. | A flying whale.
+kid kid morning | Race you to the pier! | You always start before you say it! | That's called strategy!
+kid kid night | Are you scared of the dark? | No. Are you? | No. Hold my hand anyway.
+kid kid rain | Puddle! | PUDDLE! | We're going to be in so much trouble. | Worth it.
+
+# ------------------------------------------------------------------ pirates
+pirate pirate any | What's the plan, then? | Same as always. | Shout and run at it? | Shout and run at it.
+pirate pirate any | I had a dream we found the One Piece. | What was it? | You woke me up before I opened it.
+pirate pirate any | My bounty went up! | By how much? | Ten berries. | Drinks are on you, moneybags.
+pirate pirate any | You ever miss home? | Every now and then. | And what do you do? | I look at you idiots and it passes.
+pirate pirate any | Who ate the last of the meat? | Wasn't me. | You're holding the bone. | I'm investigating.
+pirate pirate any | If I die, you can have my boots. | They've got holes. | That's where the memories get out.
+pirate pirate any | You cheated at cards last night. | So did you. | I know. That's how I noticed.
+pirate pirate any | How'd you get that scar? | Fought off three Marines! | Really? | ...I fell off the bunk.
+pirate pirate evening | One more song? | You only know one song. | And I know it WELL.
+pirate pirate night | Look at them stars. | Can you steer by 'em? | No, but they're pretty.
+pirate pirate storm | THIS IS THE LIFE! | WE'RE GOING TO DROWN! | BOTH CAN BE TRUE!
+pirate pirate sea | Land smells different from out here. | Like what? | Like rules.
+
+# ------------------------------------------------------------------ marines
+marine marine any | Boots polished? | Twice. | The sergeant will still find something. | He always does. It's a gift.
+marine marine any | You ever let one go? | A pirate? | Mm. | ...Once. He had his kid with him. | I never heard that.
+marine marine any | Paperwork or patrol? | Patrol. | It's raining Sea Kings out there. | Patrol.
+marine marine any | They changed the bounty posters again. | He looks worse. | He IS worse.
+marine marine any | What'll you do when you retire? | Open a little restaurant. | You burn water. | People will come to see it.
+marine marine day | Eyes on the horizon. | I count four sails and a seagull. | Log the seagull. | Already named him.
+marine marine night | Who goes there! | It's me. You share a bunk with me. | Password. | "Go to sleep."
+marine marine rain | Justice doesn't stop for rain. | Justice has a better coat than I do.
+marine marine evening | Quiet watch. | Don't say that. | Say what? | THAT. Now something's going to happen.
+
+# ------------------------------------------------------------------ a player's own family among themselves
+partner child any | Did you wash your hands? | Yes! | Both of them? | ...One of them.
+partner child any | Who drew on the map? | It was the kraken. | The kraken can't spell your name.
+partner child any | Tell me what you want to be. | Like {player}! | Brave? | No, LOUD!
+partner child any | Come here, you've got jam on your face. | I'm saving it. | For what? | Later.
+partner child night | Bed, little one. | One more story! | You've had three. | I'm growing. I need four.
+partner child night | Are the stars asleep? | No, they keep watch for us. | Like {player}? | Just like that.
+partner child morning | Good morning, sleepyhead. | I dreamed I could fly! | And where did you go? | Here. I came back for breakfast.
+partner child storm | Hold on to me. It's only noise. | It's a LOT of noise. | Then we'll be louder. Ready? | AAAAAH!
+partner child sea | See that? That's a whale. | Can we keep it? | Where would it sleep? | In {player}'s bunk!
+partner child rain | Boots on if you're going out! | They ARE on! | On the right feet. | ...These are the only feet I have.
+child partner any | Why do you look at {player} like that? | Like what? | All squishy. | ...You'll understand when you're older. | Ew.
+child partner any | How did you two meet? | Well, one day somebody walked up to me and just would not stop talking. | That sounds like {player}.
+child partner evening | Is it dinner yet? | Soon. | Is it soon yet?
+partner grown any | You've got taller again. | You say that every week. | And every week I'm right.
+partner grown any | You fight just like {player}. | Thanks! | It wasn't entirely a compliment. Mind your left side.
+partner grown any | Anyone you like, on the last island? | We are NOT talking about this. | So there is someone.
+grown partner any | You two are embarrassing, you know that? | We've earned it. | You were holding hands during a cannonade.
+grown partner sea | You never get tired of this? | Of the sea? Sometimes. Of the company, never.
+grown partner evening | Sit down, I'll cook tonight. | Who are you, and what have you done with my child?
+child child any | {player} likes me best. | {player} likes us the same. | Then why did I get the bigger fish? | Because you CRIED about it.
+child child any | Let's build a raft. | We live on a ship. | A raft for the ship!
+child child any | You're it! | We weren't even playing! | You're STILL it!
+child child night | Are you awake? | No. | Me neither.
+child child storm | I'm not scared. | Me neither. | ...Can I come in your bunk? | I was already in yours.
+grown child any | Watch my feet, not my hands. | Like this? | Like that! Who taught you? | You did. Just now.
+grown child any | You're too small to steer. | I'm not small, I'm far away. | You're standing on my foot.
+child grown any | When I'm big, will you still be bigger? | Always. That's the rule. | Who made the rule? | Someone big.
+child grown night | Did {player} sing to you too? | Every night. | Was it always that bad? | Always. I miss it.
+grown grown any | Bet I land the next hit before you. | Loser scrubs the deck. | You'd better start looking for the mop.
+grown grown any | We should do something for {player}. | Like what? | ...Breakfast? | We're both terrible at breakfast. | It's the thought.
+
+# ------------------------------------------------------------------ friends aboard, and the family
+friend friend any | Whose turn is it to cook? | Yours. | We had my cooking yesterday. | Then mine. For everybody's safety.
+friend friend any | Best island so far? | The one with the hot springs. | We got chased off that one. | Best THREE minutes of my life.
+friend friend any | You snore, you know. | I do not. | The gulls answer you.
+friend friend any | Think we'll ever go back? | To the village? | Mm. | Someday. To visit. This is home now.
+friend friend any | You ever regret saying yes? To coming aboard? | Once a storm. | And after? | Never after.
+friend friend morning | Coffee? | You're a hero. | It's yesterday's. | You're a monster.
+friend friend night | Quiet tonight. | I like it. | Me too. | ... | You're ruining it by smiling so loud.
+friend friend sea | How far to the next island? | A day. Maybe two. | You said that a day ago. | And look how right I was. Maybe.
+friend friend storm | If we go down, I want you to know I broke your mug. | THAT was you?!
+friend friend evening | Cards? | Only if we play for buttons. | You already have all my buttons.
+partner friend any | Is {player} always this reckless? | You married into it. | I was hoping you'd say no.
+partner friend any | Thank you for looking after {player} before I came along. | Someone had to. Your turn now. No returns.
+partner friend any | What was {player} like when you met? | Loud. Hungry. Couldn't tie a knot. | So nothing's changed.
+partner friend sea | You keep the course, I'll keep {player} out of trouble. | I've got the easy job, then.
+partner friend evening | They're staring at the horizon again. | Let them. That look's how we got here.
+friend partner any | You two should get a night to yourselves. I'll mind the ship. | You'd do that? | I'd do it for the QUIET.
+friend partner any | You make {player} happier, you know. | You think so? | They hum now. It's awful. Don't stop.
+friend child any | Want to learn a sailor's knot? | Yes! | Over, under, through... and that's my beard. | It's a GOOD knot!
+friend child any | Who's the captain? | {player}! | And who's second? | ME! | ...That explains the new orders.
+friend child sea | What do you see up there? | Water! | And over there? | More water! | Best lookout we've ever had.
+child friend any | Tell me about the big fight! | Which one? | The one you ran away from! | ...I was repositioning.
+friend grown any | I remember when you couldn't reach the wheel. | Now I steer better than you. | I taught you too well.
+friend grown any | Careful with that blade. | I know what I'm doing. | That's exactly what {player} says, right before the bang.
+
+# ------------------------------------------------------------------ the family ashore, among others
+partner civilian ashore | How much for the blue cloth? | For the captain's sweetheart? Half. | Then I'll take twice as much.
+partner civilian ashore | Is it always this quiet here? | It was. Then your ship came in.
+civilian partner ashore | Is that one yours? | That one's mine. | The one climbing the well? | ...That one's mine.
+civilian partner ashore | How do you live with the danger? | The same way you live without it. A day at a time.
+friend civilian ashore | Know a good place to eat? | You're standing in front of it. | I'm standing in front of a barrel. | It's a very good barrel.
+child kid ashore | I live on a SHIP. | No way. | Yes way. We have a cannon. | ...Do you want to be my best friend?
+kid child ashore | Is {player} really a hero? | Yes! And last night {player} got stuck in a hammock.
+child kid any | Wanna see something cool? | What? | ... | That's just your tooth. | It's LOOSE!
+grown marine ashore | Afternoon, officer. | Do I know you? | No, sir. | You've got a familiar face. | I get that a lot. Bye!
+partner marine ashore | Is something wrong, officer? | Just looking for a certain captain. | Never heard of them. Lovely buttons.
+partner pirate any | You sail with {player}? You must be brave. | Someone has to be. {player}'s busy being loud.

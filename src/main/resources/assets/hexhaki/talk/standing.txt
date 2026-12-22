@@ -2197,3 +2197,105 @@ child lore5 * * | Once upon a time, a boy with a straw hat... no wait, a red hat
 child lore5 * cheerful | There's a giant who lives on an island with dinosaurs and he's been fighting for a HUNDRED years!
 child lore5 * shy | ...there's a mermaid who sings to the lonely sailors so they're not lonely anymore.
 child lore5 * cheeky | Once there was a kid who was really cool and it was ME. The end!
+
+# ================================================================== 7.0.0: the hours of the day, and a player badly hurt nearby ("wounded")
+civilian morning * * | Morning! Smell that? Fresh bread. Get there before I do.
+civilian morning * * | The boats went out before dawn. They'll be back hungry.
+civilian morning * * | Another day. Let's see what the tide brought in.
+civilian morning * kind | Good morning, dear. Did you sleep at all?
+civilian morning * kind | I put some milk out for the cats. And for whoever else is hungry.
+civilian morning * timid | N-nothing burned down overnight. That's a good start.
+civilian morning * timid | I love it when it's this early. Nobody shouts.
+civilian morning * gruff | Too bright. Too early. Too many gulls.
+civilian morning * gruff | Work won't do itself. I checked.
+civilian morning * chatty | You will not BELIEVE the dream I had. There was a crab in a hat!
+civilian morning * chatty | Good morning! Good morning! Oh, and good morning to you, too!
+civilian morning * shrewd | First at the market, first at the bargains.
+civilian morning * shrewd | Fish is cheapest before breakfast. Remember that.
+civilian evening * * | There goes the sun. Lamps out, everyone. I mean on. Lamps ON.
+civilian evening * * | Smells like somebody's making stew.
+civilian evening * * | A good day. Nobody fell in the well.
+civilian evening * kind | Come in if it gets cold. There's always a chair.
+civilian evening * kind | I like this hour. Everyone's on their way home to someone.
+civilian evening * timid | I should get inside before it's properly dark.
+civilian evening * timid | The shadows get so long...
+civilian evening * gruff | My back's done. The rest of me's just following orders.
+civilian evening * gruff | If those children kick that ball at my shutters once more...
+civilian evening * chatty | Meet me at the tavern, I have SO much to tell you. Nothing happened, but still!
+civilian evening * chatty | Look at that sky! Someone should paint it. Not me, I tried. It looked like soup.
+civilian evening * shrewd | Counted the till twice. Came out better the second time.
+civilian evening * shrewd | Last chance on the melons! Tomorrow they're jam!
+civilian wounded * * | You're bleeding! Somebody help them!
+civilian wounded * * | Sit down before you fall down!
+civilian wounded * * | Is there a doctor? There has to be a doctor!
+civilian wounded * kind | Oh, you poor thing. Here, lean on me.
+civilian wounded * timid | That's a lot of blood. That's... I need to sit down.
+civilian wounded * gruff | You look like something the tide spat out. Go eat something.
+civilian wounded * chatty | What HAPPENED to you?! No, don't talk! But what HAPPENED?!
+civilian wounded * shrewd | You're no good to anyone dead, friend. Patch yourself up.
+civilian idle * * | I keep a lamp in the window. You never know who's out there looking for a light.
+civilian idle * * | My father built this street. Crooked, like him.
+civilian idle * * | If you see a grey cat, tell her dinner was an hour ago.
+civilian idle * * | One of these days I'm going to learn to swim.
+civilian idle * * | Somebody painted a moustache on every poster in town. Even the Admiral's.
+civilian idle * kind | Everyone's carrying something heavy. It doesn't cost anything to be gentle.
+civilian idle * kind | I knitted a scarf for the lighthouse. It looked cold.
+civilian idle * timid | If I stand very still, maybe nobody will ask me anything.
+civilian idle * timid | I heard a noise. It was me. I made the noise.
+civilian idle * gruff | I've got one good knee, and you're all getting on it.
+civilian idle * gruff | In my day the sea had manners.
+civilian idle * chatty | So THEN she said, and you won't believe this, she said... wait, who was I talking to?
+civilian idle * chatty | I know a secret. I know eleven, actually. Ask me about any of them.
+civilian idle * shrewd | Everything's for sale. It's only a question of when I admit it.
+civilian idle * shrewd | A wise man buys rope before the storm and sells it during.
+pirate morning * * | Who let the sun in?
+pirate morning * * | Morning, dogs! Who's cooking? Not him. Anyone but him.
+pirate morning * * | Good wind today. I can feel it in my teeth.
+pirate morning * rowdy | RISE AND SHINE! ...Ow. My head. Rise quietly.
+pirate morning * rowdy | I'm so hungry I could eat a Sea King! For STARTERS!
+pirate morning * cunning | Early hours are the best hours. Guards yawn.
+pirate morning * loyal | Everybody still here? Good. Then it's a good morning.
+pirate evening * * | Pour one out for the ones who didn't make it. Then pour one for me.
+pirate evening * * | Red sky. Good omen. Or a bad one. I always forget.
+pirate evening * rowdy | SUN'S DOWN, CUPS UP!
+pirate evening * rowdy | Who's got the fiddle? Somebody get the fiddle!
+pirate evening * cunning | It's getting dark. Now the day really starts.
+pirate evening * loyal | Another day we all came back from. That's worth a drink.
+pirate wounded * * | Oi, you're leaking!
+pirate wounded * * | That's a nasty one. Bite on something and keep breathing.
+pirate wounded * rowdy | HA! You should see the other guy! ...There IS another guy, right?
+pirate wounded * cunning | Limping's bad for business. Get that seen to.
+pirate wounded * loyal | On your feet, mate! Nobody dies on my watch!
+marine morning * * | Morning roll call. I'm here. That's all I can promise.
+marine morning * * | Flag's up, boots are on. Let's keep the peace.
+marine morning * dutiful | All quiet through the night, sir! I mean... whoever you are!
+marine morning * stern | The sun rises on time. So should you.
+marine morning * easy | Five more minutes. Tell the sea I said five more minutes.
+marine evening * * | Shift's nearly over. Please, nobody start anything.
+marine evening * * | Lamps lit, harbour clear.
+marine evening * dutiful | Evening report: nothing to report. I reported it twice.
+marine evening * stern | Dusk. That's when they come. Stay sharp.
+marine evening * easy | If I squint, this almost looks like a holiday.
+marine wounded * * | You need a medic! Medic!
+marine wounded * * | Sit. Pressure on the wound. That's an order.
+marine wounded * dutiful | Civilian... or whatever you are... wounded! I need bandages here!
+marine wounded * stern | Dying is not permitted at this post. Get treatment.
+marine wounded * easy | Whoa, whoa. Easy. Sit down before I have to carry you.
+child morning * cheerful | It's MORNING! Everyone get up, it's MORNING!
+child morning * cheerful | I'm going to catch the biggest fish today!
+child morning * shy | *yawns* ...Hi.
+child morning * shy | I had a good dream. You were in it.
+child morning * cheeky | I was up before you! I win!
+child morning * cheeky | I already ate breakfast. Twice. Don't tell.
+child evening * cheerful | Can we stay out until the first star? Pleeease?
+child evening * cheerful | The sky's all orange! Look! LOOK!
+child evening * shy | Can we go home soon? Together?
+child evening * shy | I like it when the lamps come on.
+child evening * cheeky | It's not bedtime. The sun's still a LITTLE bit up.
+child evening * cheeky | If I don't yawn, you can't make me go to bed. *yawns* That didn't count.
+child wounded * cheerful | You've got a boo-boo! A BIG one!
+child wounded * cheerful | Don't worry! I'll get a bandage! I'll get ALL the bandages!
+child wounded * shy | Please don't be hurt... please...
+child wounded * shy | *holds on tight* You're going to be okay, right?
+child wounded * cheeky | You're supposed to DODGE! I could have dodged!
+child wounded * cheeky | That's nothing. ...It's nothing, right?

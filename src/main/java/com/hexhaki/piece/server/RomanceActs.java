@@ -60,6 +60,8 @@ public final class RomanceActs {
         /** Whether the key has been up since it leaned in (one held down from before is no answer). */
         boolean up;
         boolean said;
+        /** Come of its own accord (server/Hearts): left hanging, it minds nothing. */
+        boolean own;
         /** The way the player faces in the scene, and where the partner stood as it began. */
         float yaw;
         Vec3 from = Vec3.f_82478_;
@@ -82,6 +84,21 @@ public final class RomanceActs {
     /** {@code npc} comes to {@code player} for {@code kiss} (or the hug). */
     public static void start(ServerPlayer player, LivingEntity npc, Kiss kiss) {
         ACTS.put(npc.m_19879_(), new Act(player.m_20148_(), kiss, npc.m_9236_().m_46467_()));
+    }
+
+    /** {@code npc} comes to {@code player} of its own accord and leans in: a kiss only if the player answers it. */
+    static void own(ServerPlayer player, LivingEntity npc) {
+        Act act = new Act(player.m_20148_(), Kiss.LIPS, npc.m_9236_().m_46467_());
+        act.own = true;
+        ACTS.put(npc.m_19879_(), act);
+    }
+
+    /** {@code npc} folds its arms at {@code player} and looks away. */
+    static void sulks(ServerPlayer player, LivingEntity npc) {
+        long now = npc.m_9236_().m_46467_();
+        Act act = new Act(player.m_20148_(), Kiss.LIPS, now);
+        ACTS.put(npc.m_19879_(), act);
+        play(npc, act, Gesture.CROSS, now);
     }
 
     /** Each tick of its brain: true while a kiss or a hug drives it (it walks, stands, waits, plays it out). */
@@ -135,6 +152,11 @@ public final class RomanceActs {
                     switch (RomanceRules.lean(now - act.since, sneak && act.up, distance)) {
                         case KISS -> together(npc, player, act, now);
                         case HANGING -> {
+                            if (act.own) {
+                                Hearts.say(npc, player, "left", 0);
+                                end(npc, player, now);
+                                return false;
+                            }
                             // left hanging: arms folded, chin away
                             play(npc, act, Gesture.CROSS, now);
                             Bubbles.say(npc, RomanceRules.hanging((int) (now ^ npc.m_19879_())));

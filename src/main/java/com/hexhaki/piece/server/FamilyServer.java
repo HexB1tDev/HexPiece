@@ -130,6 +130,8 @@ public final class FamilyServer {
         mine.m_128359_("Partner", npc.m_20148_().toString());
         mine.m_128359_("PartnerName", name(npc));
         mine.m_128405_("Stage", stage);
+        mine.m_128356_(stage == MARRIED ? "Wed" : "Since", SeaTalkServer.day(player)); // the days are counted from here (server/Hearts)
+        mine.m_128356_(stage == MARRIED ? "WedCounted" : "SinceCounted", 0L);
         CompoundTag theirs = couple(npc);
         theirs.m_128359_("Partner", player.m_20148_().toString());
         theirs.m_128359_("PartnerName", player.m_36316_().getName());

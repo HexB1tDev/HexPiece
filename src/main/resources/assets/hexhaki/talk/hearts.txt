@@ -1,0 +1,207 @@
+# What a player's partner says of their own accord (npc/HeartLines, server/Hearts).
+# word tempers | line
+#   word: love (out of nowhere), lean (coming over for a kiss), left (the kiss not taken: no harm done), days (so many days together),
+#         wed (so many days married), jealous (the player flirted with someone else in front of them), sulk (still hurt), forgiven,
+#         and their dates: ask_X (where to), wait_X (not there yet), X1 X2 X3 (the date itself, in order), end_X (its last words), X being
+#         sea, stars, sunset, rain, shore, meal; done (there was one today already), broken (the player left)
+#   tempers: kind timid gruff chatty shrewd (townsfolk), rowdy cunning loyal (pirates), dutiful stern easy (marines); a comma list, or *
+#   {player} the player's name, {days} the days
+
+# ------------------------------------------------------------------ out of nowhere
+love * | Hey. Nothing. I just like looking at you.
+love * | You're here. Good. Stay a while.
+love * | I was just thinking about you. I usually am.
+love * | Do you know you smile when you think no one's looking?
+love * | If you're busy, I'll wait. I'm good at waiting for you.
+love * | You've got salt in your hair. Don't you dare wash it out.
+love * | Some days I still can't believe you talked to me first.
+love kind | Have you eaten today? Really eaten? I worry.
+love kind | You look tired, love. Sit with me a minute.
+love timid | I... um. I'm glad it's you. That's all. Bye. I'm not leaving, I just said bye.
+love timid | I practised saying something sweet and now I've forgotten all of it.
+love gruff | You're not hurt, are you? ...Good. That's all I wanted.
+love gruff | I fixed your boots. Don't make a thing of it.
+love chatty | I told the baker about us. And the fishmonger. And a man I didn't know.
+love chatty | So I was thinking about you, and then I walked into a door. That's your fault, by the way.
+love shrewd | I've done the sums. You're still the best deal I ever made.
+love shrewd | They offered me gold to say where you were. I asked for more, took it, and lied.
+love rowdy | HEY! Everyone! That one's MINE! ...What? They should know!
+love rowdy | Let's go break something and then hold hands about it.
+love cunning | I had an escape plan for every person I've ever met. Except you.
+love cunning | I stole you something. Then I put it back. See what you do to me?
+love loyal | Wherever you're going next, I've already packed.
+love loyal | My blade, my back, my last biscuit. All yours.
+love dutiful | I wrote you into my daily report again. I had to start over.
+love dutiful | Permission to stand very close to you?
+love stern | You were late. I counted. ...Don't tell anyone I counted.
+love stern | I don't say it often. So listen when I do. I love you.
+love easy | You, me, no orders. Best posting I've ever had.
+love easy | I'd salute you, but I'd rather hold your hand.
+
+# ------------------------------------------------------------------ coming over for a kiss
+lean * | Come here a second.
+lean * | Don't move. I want something.
+lean * | I've been wanting to do this all day.
+lean * | You forgot something this morning. Me.
+lean timid | I'm going to be brave now. Please hold still.
+lean gruff | Quit standing there looking like that.
+lean chatty | Shh. For once I'm not going to talk. Ready?
+lean shrewd | You owe me one from yesterday. With interest.
+lean rowdy | Brace yourself, sailor!
+lean cunning | Close your eyes. No tricks. Well, one.
+lean loyal | One for luck. Then one because I want to.
+lean dutiful,stern | That's an order. Stand still.
+lean easy | Nobody's watching. And if they are, so what.
+lean kind | Come here, love. You look like you need one.
+
+left * | Later, then. I'm not going anywhere.
+left * | Busy? That's all right. I'll collect it tonight.
+left * | *smiles* I'll try again when you're not saving the world.
+left * | Mm. You owe me one now.
+left timid | T-that's okay! Another time! I'm fine!
+left gruff | Hmph. Your loss.
+left chatty | Okay, but I'm telling you, it was going to be a REALLY good one.
+left rowdy | HA! Playing hard to get? I like it!
+left cunning | Patience is my best quality. That and my hands.
+left easy,dutiful | As you were, then. Kiss postponed.
+
+# ------------------------------------------------------------------ the days they count
+days * | {days} days, {player}. I counted. Here, I got you something.
+days * | Do you know what today is? {days} days since you asked me. Hold out your hand.
+days * | {days} days together, and I'd do every one of them again. This is for you.
+days chatty | Happy {days} days! I nearly told you yesterday! And the day before! Open it, open it!
+days gruff | {days} days. Didn't think I'd remember, did you? Here. Take it.
+days timid | It's... it's been {days} days. I made a note. Several notes. This is for you.
+days rowdy | {days} DAYS! And nobody's died! Much! Catch!
+wed * | {days} days married. You're still the best thing that ever came in with the tide. Here.
+wed * | {days} days since we said yes. I'd say it again right now. This is for you.
+wed * | Happy {days} days, my heart. I hid this from you all week.
+wed gruff | {days} days with your snoring. Wouldn't trade it. Here.
+wed chatty | {days} days a married couple! Can you believe it? I can! I tell everyone! Here!
+wed stern,dutiful | {days} days of marriage. An exemplary record. I'm... very happy. Take this.
+
+# ------------------------------------------------------------------ jealous
+jealous * | I'm standing RIGHT here.
+jealous * | Oh, don't mind me. I'm only the one who loves you.
+jealous * | Funny. That's exactly what you said to me.
+jealous * | *folds arms* Go on. Finish the sentence. I'll wait.
+jealous timid | Oh. I... I'll just look at the wall, then.
+jealous gruff | Say that again. Slowly. Looking at me.
+jealous chatty | I have so many things to say that I can't pick one! That's how angry I am!
+jealous shrewd | Interesting. I'm adding this to the bill.
+jealous rowdy | OI! You've got ONE of those, and it's ME!
+jealous cunning | Smile all you like. I know where they sleep. And where you sleep.
+jealous loyal | I'd have taken a cannonball for you today. I'm reconsidering.
+jealous dutiful,stern | We will be discussing this. At length.
+jealous easy | Wow. Okay. Even I felt that one.
+sulk * | Kisses are for people who don't flirt in front of me.
+sulk * | No. I'm still cross. Say something nice first.
+sulk * | You know what you did. Bring flowers. Or an apology. Or both.
+sulk timid | I'm not angry. I'm just... quietly sad over here.
+sulk gruff | Not in the mood. Wonder why.
+sulk chatty | I'm not talking to you. Starting now. ...Now. ...From NOW.
+sulk rowdy | Go kiss the anchor!
+sulk stern,dutiful | Request denied.
+forgiven * | ...You're lucky I love you. Come here. But never again.
+forgiven * | Hmph. Fine. You're forgiven. Mostly.
+forgiven * | You mean it? ...All right. All right. I can't stay cross with that face.
+forgiven chatty | Okay I forgive you, I forgave you ages ago, I was just waiting for you to ASK!
+forgiven gruff | ...Yeah. Well. Me too. Now stop looking at me like that.
+forgiven timid | Really? Only me? ...Okay. Okay. Good.
+forgiven rowdy | HA! Took you long enough! I love you too, you idiot!
+
+# ------------------------------------------------------------------ a date: where to
+ask_sea * | A date? We've got the best seat in the world right here. Stand at the rail with me.
+ask_sea * | No walls, no crew, just the rail and the two of us. Come and look at the water.
+ask_stars * | It's a clear night. Take me somewhere with no roof. I want to see all of them.
+ask_stars * | Let's go and look at the stars. Find us a spot under the open sky.
+ask_sunset * | The sun's going down. Quick, somewhere we can see the sky!
+ask_sunset * | Watch the sunset with me? Out in the open, where nothing's in the way.
+ask_rain * | It's raining. Don't you dare go inside. Dance with me out there!
+ask_rain * | Everyone's hiding from the rain. Let's not. Come out under it with me.
+ask_shore * | Walk me down to the water? I want to put my feet in.
+ask_shore * | The shore. Just us and the waves. Lead the way.
+ask_meal * | Feed me! Cook something, anything, and bring it to me. Then it's a date.
+ask_meal * | Let's eat together. You bring the food, I'll bring the company.
+wait_sea * | To the rail, silly. I want to see the water go by.
+wait_stars * | Not here. Somewhere without a roof.
+wait_sunset * | I can't see the sky from here. Come on, before it's gone!
+wait_rain * | You're hiding! Out in the rain, that's the whole point!
+wait_shore * | I can hear the waves. Closer. Right down to the water.
+wait_meal * | I can't eat promises. Hand me something you'd cook for yourself.
+done * | Again? We've had today. Ask me tomorrow, and I'll say yes tomorrow, too.
+done * | You're spoiling me. One a day, or I'll never get anything done.
+broken * | You left me standing there. ...Next time, stay till the end.
+broken * | Oh. I suppose the date's over, then.
+
+# ------------------------------------------------------------------ at the rail
+sea1 * | Listen. That's her talking to the hull. I fall asleep to that now.
+sea1 * | Lean on the rail with me. There. Now nobody's captain of anything.
+sea1 * | I used to stand on the shore and wonder what this felt like.
+sea2 * | If you could turn the wheel right now and go anywhere, where would it be?
+sea2 * | When I was small I thought the horizon was a wall. You took me through it.
+sea2 * | Everything I own fits in one trunk down there. I've never felt richer.
+sea3 * | One day, when we're old, let's do exactly this. Same rail. Worse knees.
+sea3 * | I don't need the treasure, you know. I just want to be there when you find it.
+end_sea * | I'd marry this view if I didn't already have you.
+end_sea * | Thank you for bringing me out here. Not today. In general.
+
+# ------------------------------------------------------------------ under the stars
+stars1 * | There they are. All of them. Move closer, I'm cold. I'm not cold. Move closer.
+stars1 * | See those three in a row? My mother said they're a ship that never found land.
+stars1 * | It's so quiet you can almost hear them.
+stars2 * | Pick one. Any one. That one's ours now.
+stars2 * | Do you think somebody out there is looking at us and making a wish?
+stars2 * | I tried to count them once. I got to two hundred and fell in love with you instead.
+stars3 * | If we ever get lost, look at that one. I'll be looking at it too.
+stars3 * | I'm not afraid of the dark any more. You did that.
+end_stars * | Let's stay until one falls. ...There. I'm not telling you what I wished for.
+end_stars * | Best roof I've ever slept under.
+
+# ------------------------------------------------------------------ the sunset
+sunset1 * | Look at that. As if somebody spilled it.
+sunset1 * | My favourite part's coming. Just before it touches the water.
+sunset1 * | Shh. Watch.
+sunset2 * | The light's all over your face. No, don't move. Let me look.
+sunset2 * | Every day ends like this somewhere. And we never stop to see it.
+sunset2 * | When it's gone, there's one green flash. Sailors swear on it. Don't blink.
+sunset3 * | Another day where we both came home. That's all I ever ask it for.
+sunset3 * | Goodnight, sun. We'll take it from here.
+end_sunset * | I blinked. You'll have to bring me back tomorrow.
+end_sunset * | That was ours. Nobody else saw it quite like that.
+
+# ------------------------------------------------------------------ in the rain
+rain1 * | We're going to be SOAKED! I don't care! Come on!
+rain1 * | There's no music. Listen to the roofs, that's the drum!
+rain1 * | One, two, three... ow, that was my foot. One, two, three!
+rain2 * | Everybody's staring out of their windows. Let them! Spin!
+rain2 * | You're terrible at this. Me too. Don't stop!
+rain2 * | I haven't laughed like this since I was a kid.
+rain3 * | Your hair! Look at your hair! ...Look at mine, then, go on, laugh!
+rain3 * | If we catch a cold, we catch it together.
+end_rain * | I'm dripping. I'm freezing. I've never been happier.
+end_rain * | From now on, whenever it rains, I'm going to think of this.
+
+# ------------------------------------------------------------------ by the water
+shore1 * | Ooh, it's cold! No, it's lovely. No, it's COLD!
+shore1 * | Look, our footprints. Two in, two out.
+shore1 * | I found a shell. It's broken. I'm keeping it, it's from today.
+shore2 * | Do you think the sea remembers us? All the times we crossed her?
+shore2 * | When I was little I put a letter in a bottle. It just said "come and find me". And you did.
+shore2 * | Smell that. Salt, and wood smoke, and you.
+shore3 * | Let's build something here one day. Small. With a big window.
+shore3 * | Everything I'm scared of is out there. And everything I love is right here.
+end_shore * | I've got sand everywhere. Worth it.
+end_shore * | Same time tomorrow? I'm joking. ...I'm not joking.
+
+# ------------------------------------------------------------------ something to eat
+meal1 * | You made this? For me? Wait, don't talk, I'm eating.
+meal1 * | Mmm. Oh, that's good. Sit down, sit down, share it with me.
+meal1 * | Nobody ever cooked for me before you. I'm not crying. It's the steam.
+meal2 * | My mother always said: marry the one who feeds you. Clever woman.
+meal2 * | You take the last bite. ...No, wait, I changed my mind.
+meal2 * | We should do this every night. Table, candle, no explosions.
+meal3 * | You've got a little something on your chin. No, there. No. Let me.
+meal3 * | I'm so full I couldn't fight a kitten.
+end_meal * | You can cook for me for the rest of my life. That's an offer.
+end_meal * | I'll wash up. ...Tomorrow. Stay here a minute.

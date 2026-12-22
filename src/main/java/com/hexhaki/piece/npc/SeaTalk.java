@@ -115,12 +115,14 @@ public final class SeaTalk {
         KISS_BROW("On the forehead."),
         KISS_HAND("On the hand."),
         KISS_DIP("Sweep them off their feet."),
-        KISS_LIFT("Lift them up.");
+        KISS_LIFT("Lift them up."),
+        /** A date, the two of them (server/Hearts). */
+        DATE("Let's go somewhere, just us.");
 
         /** 4.3.2: the page of other things to say, in its order. */
         public static final Choice[] SOCIAL = {BRAG, JOKE, ADVICE, RUMOURS, COMPLIMENT, DRINK};
         /** 4.7.3: the romance page (HexGhoul's "Be sweet to NAME. (romance)"), and talking about the two of them. */
-        public static final Choice[] ROMANCE = {LOVE_YOU, KISS, HUG, US};
+        public static final Choice[] ROMANCE = {LOVE_YOU, KISS, HUG, DATE, US};
         /** The page of kisses, as npc/Kiss has them. */
         public static final Choice[] KISSES = {KISS_LIPS, KISS_CHEEK, KISS_BROW, KISS_HAND, KISS_DIP, KISS_LIFT};
         public static final Choice[] ABOUT_US = {US_LOVE, US_MET, US_FUTURE, US_JEALOUS, US_DANGER, US_SWEET};
@@ -171,7 +173,9 @@ public final class SeaTalk {
         /** They move aboard the player's ship; they ask to be set down ashore. */
         MOVE_IN, MOVE_OUT,
         /** The page of kisses. */
-        KISSES
+        KISSES,
+        /** A date: where to, and off they go. */
+        DATE
     }
 
     /**
@@ -511,7 +515,7 @@ public final class SeaTalk {
             return childAnswer(c, choice);
         }
         switch (choice) {
-            case KISS_LIPS, KISS_CHEEK, KISS_BROW, KISS_HAND, KISS_DIP, KISS_LIFT, FLIRT, SWEET, LOVE_YOU, KISS, HUG, US, US_LOVE, US_MET, US_FUTURE, US_JEALOUS, US_DANGER, US_SWEET -> {
+            case KISS_LIPS, KISS_CHEEK, KISS_BROW, KISS_HAND, KISS_DIP, KISS_LIFT, FLIRT, SWEET, LOVE_YOU, KISS, HUG, DATE, US, US_LOVE, US_MET, US_FUTURE, US_JEALOUS, US_DANGER, US_SWEET -> {
                 return romance(c, choice);
             }
             case COURT -> {
@@ -1045,6 +1049,7 @@ public final class SeaTalk {
             case KISS -> new Reply(SeaRomance.which(c.temper(), roll), 0, Effect.KISSES);
             case KISS_LIPS, KISS_CHEEK, KISS_BROW, KISS_HAND, KISS_DIP, KISS_LIFT -> new Reply("", 0, Effect.KISS);
             case HUG -> new Reply("", 0, Effect.HUG);
+            case DATE -> new Reply("", 0, Effect.DATE);
             case US -> new Reply(pick(US_OPENED, roll), 0, Effect.ABOUT_US);
             default -> new Reply(SeaRomance.about(c.temper(), SeaRomance.Topic.values()[choice.ordinal() - Choice.US_LOVE.ordinal()], roll),
                 0, Effect.ABOUT_US);
