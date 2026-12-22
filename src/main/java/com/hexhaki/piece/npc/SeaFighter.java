@@ -291,6 +291,19 @@ public class SeaFighter extends PathfinderMob implements SeaNpc {
         return false;
     }
 
+    /** In a kiss or a hug it is not pushed, and pushes no one: the two stand closer than bodies do. */
+    @Override
+    public boolean m_6094_() {
+        return !this.gesture().together() && super.m_6094_();
+    }
+
+    @Override
+    protected void m_6138_() {
+        if (!this.gesture().together()) {
+            super.m_6138_();
+        }
+    }
+
     /** 4.7.3: does {@code gesture} from {@code now} (a kiss, a hug: server/RomanceActs; NONE: stops). */
     public void act(Gesture gesture, long now) {
         this.setGesture(gesture, now);

@@ -12,6 +12,7 @@ package com.hexhaki.piece.client;
 
 import com.hexhaki.piece.client.gear.NikaWakeFx;
 import com.hexhaki.piece.client.haki.ConquerorClashFx;
+import com.hexhaki.piece.client.npc.KissFx;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -60,9 +61,9 @@ public final class BodyLock {
         return stunLeft > 0;
     }
 
-    /** Whether one's own body is locked now (knocked down, in a clash, or held by the Nika fruit's awakening). */
+    /** Whether one's own body is locked now (knocked down, in a clash, held by the Nika fruit's awakening, or in a kiss). */
     public static boolean locked() {
-        return stunLeft > 0 || ConquerorClashFx.inClash() || NikaWakeFx.holds();
+        return stunLeft > 0 || ConquerorClashFx.inClash() || NikaWakeFx.holds() || KissFx.holds();
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -80,7 +81,7 @@ public final class BodyLock {
             return;
         }
         boolean clash = ConquerorClashFx.inClash();
-        boolean held = NikaWakeFx.holds();
+        boolean held = NikaWakeFx.holds() || KissFx.holds();
         if (clash || stunLeft > 0 || held) {
             // M1: a tap of the tug in a clash, nothing knocked down
             while (minecraft.f_91066_.f_92096_.m_90859_()) {
@@ -166,6 +167,6 @@ public final class BodyLock {
         input.f_108566_ = 0.0F;
         input.f_108567_ = 0.0F;
         input.f_108572_ = false;
-        input.f_108573_ = false;
+        input.f_108573_ &= KissFx.holds() && stunLeft == 0; // (the sneak key holds a kiss: server/RomanceActs)
     }
 }

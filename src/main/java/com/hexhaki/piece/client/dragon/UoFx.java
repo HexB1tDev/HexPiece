@@ -127,6 +127,10 @@ public final class UoFx {
     }
 
     public static void accept(S2CUoFx m) {
+        if (m.kind() >= com.hexhaki.piece.npc.Kiss.FX && m.kind() <= com.hexhaki.piece.npc.Kiss.OFF) {
+            com.hexhaki.piece.client.npc.KissFx.accept(m); // a kiss or a hug, for the two in it (1020 to 1022)
+            return;
+        }
         if (m.kind() >= com.hexhaki.piece.gear.BoltClock.FELL && m.kind() <= com.hexhaki.piece.gear.BoltClock.GONE) {
             com.hexhaki.piece.client.gear.BoltFx.accept(m); // the storm's lightning in Gear 5's hands (1015 to 1018, inside the next range)
             return;

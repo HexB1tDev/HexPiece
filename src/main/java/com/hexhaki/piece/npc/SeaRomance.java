@@ -326,6 +326,49 @@ public final class SeaRomance {
         {"You're every love song I ever hummed alone.", "If I could, I'd write your name in the stars.", "I love the grand moments. I love the way you turn up on an ordinary morning even more."}
     };
 
+    /** Asked for a kiss: which one? */
+    static final String[][] WHICH = {
+        // CHEERFUL
+        {"Ooh! Which kind? I like all the kinds!", "A kiss? Yes! Pick a good one!", "*already leaning in* Where do you want it?"},
+        // SHY
+        {"*looks around quickly* ...Here? Okay. Which... which one?", "*nods, very pink* ...You choose.", "...I was hoping you'd ask. Don't make me say where."},
+        // BOLD
+        {"Finally. Well? Don't just stand there looking at my mouth.", "Go on. Surprise me.", "You want one? Come and take it."},
+        // KIND
+        {"Always. Which one do you need today?", "Come here, love. What sort of day was it? A forehead one or a proper one?", "Of course. You never have to ask."},
+        // GRUMPY
+        {"Now? ...Fine. Be quick. Or don't.", "Hmph. Which one, then. I haven't got all day. ...I've got all day.", "If anyone from work sees this, I'm blaming you."},
+        // FLIRTY
+        {"Mm. That depends. How well have you behaved?", "I know which one I'd pick. Let's see if you're clever.", "Careful. You ask for one and you'll be here all evening."},
+        // DREAMY
+        {"*smiles slowly* Kiss me like the tide's coming in.", "I was thinking about one just now. Did you hear me?", "Any of them. They all taste of salt out here anyway."},
+        // NERVOUS
+        {"Oh! Yes. Okay. Do I close my eyes first? I close my eyes first.", "W-which one? No, don't tell me. No, tell me!", "I had something clever ready for this and it's gone."},
+        // PLAYFUL
+        {"Pick a card, any card! They're all kisses.", "That'll be one berry. Two if you want me speechless.", "Catch me first. ...Okay, you caught me. Which one?"},
+        // STOIC
+        {"...Come here, then.", "*steps closer without a word*", "Yes. Whichever you like. I'm not going anywhere."},
+        // SARCASTIC
+        {"Oh, look who needs something from me. Which model would you like?", "Let me check my schedule. ...It's just you all day. Tragic.", "I suppose I could be talked into it. Talk fast."},
+        // ROMANTIC
+        {"Every one I have is yours. Choose.", "Make it one they'd write a song about.", "I've been saving one for you since this morning."}
+    };
+
+    /** Just after each of npc/Kiss, in its order (lips, cheek, brow, hand, dip, lift), whoever they are. */
+    static final String[][] AFTER = {
+        {"*doesn't open their eyes yet* ...One second. I'm keeping that one.", "Your nose is cold. The rest of you isn't.", "...Okay. Now I can face the day.",
+            "If the ship sinks right now, I'm fine with it.", "You held on longer this time. I noticed."},
+        {"There. Now you have to walk around with it.", "*grins* You always turn your face just right.", "That one's for luck. The next one costs you dinner.",
+            "You've gone red. It suits you.", "Got you. You weren't even looking."},
+        {"*closes their eyes* ...That one always gets me.", "Every time you do that I forget what I was worried about.", "You had to go up on your toes. I saw.",
+            "Nobody ever did that for me before you.", "Leave your hands there a bit longer."},
+        {"Get up, you fool. ...No, wait. Stay there a second.", "On one knee? People will think you're asking me something.", "*hides a laugh behind the other hand* Who taught you manners?",
+            "Such a gentle pirate. Your secret's safe with me.", "I'm never washing this hand. Don't quote me on that."},
+        {"You dropped me two inches and kissed me before I could complain. Clever.", "*breathless* Warn me next time. ...Actually, don't.", "I trusted your arms with my whole back there. Worth it.",
+            "My hat, my dignity and my knees are all somewhere on the floor.", "Somebody has been practising that. Who with? ...The mop? Good."},
+        {"Put me down! ...Not yet. Now. ...No, once more round.", "The whole world went past twice and I only looked at you.", "*laughing* I'm dizzy, and it isn't the spinning.",
+            "You're stronger than you look. And you look strong.", "One day I'm lifting you. Start eating less."}};
+
     /** Kissed by its partner. */
     static final String[][] KISSED = {
         // CHEERFUL
@@ -512,6 +555,16 @@ public final class SeaRomance {
         };
     }
 
+    /** What it says asked for a kiss, in its voice. */
+    public static String which(SeaTalk.Temper temper, int seed) {
+        return pick(WHICH[voice(temper)], seed);
+    }
+
+    /** What it says after {@code kiss}: of that very kiss as often as not, or as its voice always has it. */
+    public static String after(Kiss kiss, SeaTalk.Temper temper, int seed) {
+        return kiss == Kiss.HUG ? hugged(temper, seed) : (seed & 1) == 0 ? pick(AFTER[kiss.ordinal()], seed >> 1) : kissed(temper, seed >> 1);
+    }
+
     public static String kissed(SeaTalk.Temper temper, int seed) {
         return pick(KISSED[voice(temper)], seed);
     }
@@ -536,7 +589,7 @@ public final class SeaRomance {
     public static java.util.List<String> all() {
         java.util.List<String> out = new java.util.ArrayList<>(java.util.List.of(LOVES));
         for (String[][] table : new String[][][] {STRANGER_FLIRT, WARM_FLIRT, CLOSE_FLIRT, NOT_TYPE, LOVE_OPEN, MET, FUTURE, JEALOUS, DANGER,
-            SWEET, KISSED, LOVED, HUGGED, PROPOSED, WALK}) {
+            SWEET, WHICH, AFTER, KISSED, LOVED, HUGGED, PROPOSED, WALK}) {
             for (String[] row : table) {
                 out.addAll(java.util.List.of(row));
             }

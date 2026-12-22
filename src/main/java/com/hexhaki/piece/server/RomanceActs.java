@@ -10,8 +10,13 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.devilfruit.data.GearData;
+import com.hexhaki.gameplay.HakiServerController;
+import com.hexhaki.piece.network.PieceNetwork;
+import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.npc.Civilian;
 import com.hexhaki.piece.npc.Gesture;
+import com.hexhaki.piece.npc.Kiss;
 import com.hexhaki.piece.npc.RomanceRules;
 import com.hexhaki.piece.npc.SeaFighter;
 import com.hexhaki.piece.npc.SeaRomance;
@@ -19,40 +24,48 @@ import com.hexhaki.piece.npc.SeaTalk;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 4.7.3 (the owner: "I also never told you to get rid of the romance tab ... You can no longer kiss NPCs or anything like that"; "It's just
- * copying the Romance tab from Hex Ghoul"): a kiss or a hug asked for on the talk's romance page (npc/SeaTalk), done HexGhoul's way
- * (its EtoBrain walkUp, kiss and endKiss; the rules are npc/RomanceRules): the partner walks up to the player; a hug is given at once, with
- * hearts and a line in its bubble; for a kiss it leans in and waits for the player's sneak (a tap: a peck; held: it blushes and holds the
- * kiss until it comes up), hearts between their faces and its line after; left hanging, it folds its arms and says so. A pirate or a
- * Marine drops it the moment it has a foe, a townsperson when it runs.
+ * A kiss or a hug asked for on the talk's romance page (npc/SeaTalk), acted out: the partner walks up to the player, and the two of them play
+ * a scene together (npc/Kiss: the partner's half its gesture, the player's a clip of the whole body), brought face to face, held still and
+ * filmed on the player's own screen (client/npc/KissFx), its line after. For a kiss on the lips it leans in first and waits for the sneak
+ * key, and the kiss lasts as long as the key is held; left hanging, it folds its arms and says so. A blow to either ends it at once; a
+ * pirate or a Marine drops it the moment it has a foe, a townsperson when it runs.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class RomanceActs {
     enum Stage {
-        WALK, WAIT, BLUSH, PLAY
+        WALK, WAIT, SCENE, PLAY
     }
 
     static final class Act {
         final UUID player;
-        final boolean kiss;
+        final Kiss kiss;
         final long began;
         Stage stage = Stage.WALK;
         long since;
-        int held;
+        /** When it last went on (an act whose partner is gone from the world goes on no more). */
+        long seen;
+        /** Whether the key has been up since it leaned in (one held down from before is no answer). */
+        boolean up;
+        boolean said;
+        /** The way the player faces in the scene, and where the partner stood as it began. */
+        float yaw;
+        Vec3 from = Vec3.f_82478_;
         Gesture playing = Gesture.NONE;
 
-        Act(UUID player, boolean kiss, long began) {
+        Act(UUID player, Kiss kiss, long began) {
             this.player = player;
             this.kiss = kiss;
             this.began = began;
@@ -60,12 +73,14 @@ public final class RomanceActs {
     }
 
     static final Map<Integer, Act> ACTS = WorldMemory.of(new HashMap<>());
+    /** The players whose bodies a scene holds upright, each with the scene. */
+    static final Map<UUID, Act> UPRIGHT = WorldMemory.of(new HashMap<>());
 
     private RomanceActs() {
     }
 
-    /** {@code npc} comes to {@code player} for a kiss ({@code kiss}) or a hug. */
-    public static void start(ServerPlayer player, LivingEntity npc, boolean kiss) {
+    /** {@code npc} comes to {@code player} for {@code kiss} (or the hug). */
+    public static void start(ServerPlayer player, LivingEntity npc, Kiss kiss) {
         ACTS.put(npc.m_19879_(), new Act(player.m_20148_(), kiss, npc.m_9236_().m_46467_()));
     }
 
@@ -79,16 +94,19 @@ public final class RomanceActs {
             ServerPlayer player = ShanksHaki.find(level, act.player);
             if (player == null || !player.m_6084_() || now - act.began > RomanceRules.MOST
                 || npc instanceof SeaFighter fighter && fighter.fighting()) {
-                end(npc, now);
+                end(npc, player, now);
                 return false;
             }
+            act.seen = now;
             Mob mob = (Mob) npc;
             double distance = Math.sqrt(npc.m_20280_(player));
-            mob.m_21563_().m_24960_(player, 30.0F, 30.0F);
+            if (act.stage != Stage.SCENE) {
+                mob.m_21563_().m_24960_(player, 30.0F, 30.0F);
+            }
             switch (act.stage) {
                 case WALK -> {
                     if (distance > RomanceRules.GIVE_UP) {
-                        end(npc, now);
+                        end(npc, player, now);
                         return false;
                     }
                     if (distance > RomanceRules.NEAR) {
@@ -99,57 +117,66 @@ public final class RomanceActs {
                         return true;
                     }
                     mob.m_21573_().m_26573_();
-                    if (!act.kiss) {
-                        play(npc, act, Gesture.HUG, now);
-                        hearts(level, npc, player, 6);
-                        Bubbles.say(npc, SeaRomance.hugged(temper(npc), (int) (now ^ npc.m_19879_())));
+                    if (act.kiss != Kiss.LIPS) {
+                        together(npc, player, act, now);
                         return true;
                     }
                     act.stage = Stage.WAIT;
                     act.since = now;
-                    act.held = 0;
+                    act.up = !player.m_6144_();
                     gesture(npc, Gesture.KISS, now);
+                    player.m_5661_(Component.m_237113_("\u00a7dSneak: a kiss, for as long as it is held"), true);
                     return true;
                 }
-                case WAIT, BLUSH -> {
+                case WAIT -> {
                     mob.m_21573_().m_26573_();
-                    boolean shift = player.m_6047_();
-                    int released = !shift && act.held > 0 ? act.held : 0;
-                    act.held = shift ? act.held + 1 : 0;
-                    RomanceRules.Kiss before = act.stage == Stage.WAIT ? RomanceRules.Kiss.WAIT : RomanceRules.Kiss.BLUSH;
-                    RomanceRules.Kiss after = RomanceRules.kiss(before, now - act.since, shift, act.held, released, distance);
-                    if (after == before) {
-                        if (before == RomanceRules.Kiss.BLUSH && now % 15 == 0) {
-                            hearts(level, npc, player, 1);
-                        }
-                        return true;
-                    }
-                    switch (after) {
-                        case BLUSH -> {
-                            act.stage = Stage.BLUSH;
-                            act.since = now;
-                            gesture(npc, Gesture.BLUSH, now);
-                            hearts(level, npc, player, 3);
-                        }
-                        case KISSED -> {
-                            play(npc, act, Gesture.KISSED, now);
-                            hearts(level, npc, player, 8);
-                            Bubbles.say(npc, ShipFamily.kissed(npc, player, SeaRomance.kissed(temper(npc), (int) (now ^ npc.m_19879_()))));
-                        }
-                        default -> {
+                    boolean sneak = player.m_6144_();
+                    act.up |= !sneak;
+                    switch (RomanceRules.lean(now - act.since, sneak && act.up, distance)) {
+                        case KISS -> together(npc, player, act, now);
+                        case HANGING -> {
                             // left hanging: arms folded, chin away
                             play(npc, act, Gesture.CROSS, now);
                             Bubbles.say(npc, RomanceRules.hanging((int) (now ^ npc.m_19879_())));
+                        }
+                        default -> {
+                        }
+                    }
+                    return true;
+                }
+                case SCENE -> {
+                    mob.m_21573_().m_26573_();
+                    long age = now - act.since;
+                    if (player.f_20916_ > 0 || npc.f_20916_ > 0 || distance > RomanceRules.AWAY || player.m_20159_() || busy(player)) {
+                        end(npc, player, now);
+                        return false;
+                    }
+                    beside(mob, player, act, age);
+                    if (act.kiss == Kiss.LIPS) {
+                        if (RomanceRules.parts(age, player.m_6144_())) {
+                            HakiServerController.animate(player, Kiss.PARTED, 4);
+                            tell(Kiss.PART, npc, player, act, Gesture.PARTED.ticks);
+                            play(npc, act, Gesture.PARTED, now);
+                        }
+                    } else {
+                        say(npc, player, act, age >= act.kiss.apart + 6);
+                        if (age >= act.kiss.ticks()) {
+                            end(npc, player, now);
+                            return false;
                         }
                     }
                     return true;
                 }
                 default -> {
                     mob.m_21573_().m_26573_();
-                    if (now - act.since < act.playing.ticks) {
+                    long age = now - act.since;
+                    if (act.playing == Gesture.PARTED) {
+                        say(npc, player, act, age >= 26);
+                    }
+                    if (age < act.playing.ticks) {
                         return true;
                     }
-                    end(npc, now);
+                    end(npc, player, now);
                     return false;
                 }
             }
@@ -157,6 +184,64 @@ public final class RomanceActs {
             ACTS.remove(npc.m_19879_()); // a kiss never stops the game
             return false;
         }
+    }
+
+    /** Something else has the player's body: a clash, a knock-down. */
+    static boolean busy(ServerPlayer player) {
+        return ConquerorClash.busy(player) || HakiFalls.down(player);
+    }
+
+    /** The scene for the two of them begins. */
+    static void together(LivingEntity npc, ServerPlayer player, Act act, long now) {
+        if (player.m_20159_() || busy(player) || UPRIGHT.containsKey(act.player)) {
+            end(npc, player, now);
+            return;
+        }
+        Vec3 way = npc.m_20182_().m_82546_(player.m_20182_());
+        act.yaw = way.m_165925_() < 1.0E-4 ? player.m_146908_() : (float) Math.toDegrees(Math.atan2(-way.f_82479_, way.f_82481_));
+        act.from = way;
+        act.stage = Stage.SCENE;
+        act.since = now;
+        // the sneak key holds the kiss: the body stands up straight under it
+        player.setForcedPose(Pose.STANDING);
+        UPRIGHT.put(act.player, act);
+        HakiServerController.animate(player, act.kiss.clip, 4);
+        gesture(npc, act.kiss.gesture, now);
+        tell(Kiss.ON, npc, player, act, act.kiss.ticks());
+    }
+
+    /** The partner's last step, to its place in front of the player, and facing them from there on. */
+    static void beside(Mob mob, ServerPlayer player, Act act, long age) {
+        float back = act.yaw + 180.0F;
+        mob.m_146922_(back);
+        mob.f_20883_ = back;
+        mob.f_20885_ = back;
+        if (age > Kiss.STEP) {
+            return;
+        }
+        double a = Math.toRadians(act.yaw);
+        double k = age / (double) Kiss.STEP;
+        double x = act.from.f_82479_ + (-Math.sin(a) * Kiss.FACE - act.from.f_82479_) * k;
+        double z = act.from.f_82481_ + (Math.cos(a) * Kiss.FACE - act.from.f_82481_) * k;
+        Vec3 by = new Vec3(player.m_20185_() + x - mob.m_20185_(), 0.0, player.m_20189_() + z - mob.m_20189_());
+        if (mob.m_9236_().m_45756_(mob, mob.m_20191_().m_82383_(by))) {
+            mob.m_6034_(mob.m_20185_() + by.f_82479_, mob.m_20186_(), mob.m_20189_() + by.f_82481_);
+        }
+    }
+
+    /** What it says of it, once, when it is time. */
+    static void say(LivingEntity npc, ServerPlayer player, Act act, boolean time) {
+        if (!time || act.said) {
+            return;
+        }
+        act.said = true;
+        String line = SeaRomance.after(act.kiss, temper(npc), (int) (act.since * 7 ^ npc.m_19879_()));
+        Bubbles.say(npc, act.kiss == Kiss.HUG ? line : ShipFamily.kissed(npc, player, line));
+    }
+
+    static void tell(int kind, LivingEntity npc, ServerPlayer player, Act act, int ticks) {
+        PieceNetwork.around(player, new S2CUoFx(kind, npc.m_19879_(), player.m_19879_(), player.m_20185_(), player.m_20186_(), player.m_20189_(),
+            act.yaw, 0.0F, 0.0F, act.kiss.ordinal(), 0.0F, 0.0F, 1.0F, ticks));
     }
 
     /** The player {@code npc} is on its way to for a kiss or a hug, or null (aboard a ship her own graph walks it there: fleet/DeckHome). */
@@ -178,11 +263,26 @@ public final class RomanceActs {
         gesture(npc, gesture, now);
     }
 
-    /** The act over: any gesture of it dropped. */
-    static void end(LivingEntity npc, long now) {
+    /** The act over: any gesture of it dropped, the player's body its own again. */
+    static void end(LivingEntity npc, ServerPlayer player, long now) {
         Act act = ACTS.remove(npc.m_19879_());
-        if (act != null) {
-            gesture(npc, Gesture.NONE, now);
+        if (act == null) {
+            return;
+        }
+        gesture(npc, Gesture.NONE, now);
+        if (player == null) {
+            return;
+        }
+        boolean whole = act.stage == Stage.PLAY || act.stage == Stage.SCENE && now - act.since >= act.kiss.ticks();
+        if (act.stage == Stage.SCENE && !whole) {
+            tell(Kiss.OFF, npc, player, act, 0);
+        }
+        if ((act.stage == Stage.SCENE || act.playing == Gesture.PARTED) && !busy(player)) {
+            if (GearData.flag(player, "gear5")) {
+                HakiServerController.animate(player, "gear5_stance", 4);
+            } else if (!whole) {
+                HakiServerController.animate(player, "__clear__", 4);
+            }
         }
     }
 
@@ -202,16 +302,22 @@ public final class RomanceActs {
         return SeaTalk.Temper.of(who, npc.m_20148_().hashCode());
     }
 
-    /** HexGhoul's hearts between their faces. */
-    static void hearts(ServerLevel level, LivingEntity npc, LivingEntity other, int count) {
-        Vec3 a = npc.m_20182_();
-        Vec3 b = other.m_20182_();
-        level.m_8767_(ParticleTypes.f_123750_, (a.f_82479_ + b.f_82479_) * 0.5, a.f_82480_ + 1.75, (a.f_82481_ + b.f_82481_) * 0.5, count, 0.3,
-            0.25, 0.3, 0.02);
+    /** A body is let go the moment its scene is over, however it ended (the partner gone from the world, too). */
+    @SubscribeEvent
+    public static void upright(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || UPRIGHT.isEmpty() || !(event.player instanceof ServerPlayer player)) {
+            return;
+        }
+        Act act = UPRIGHT.get(player.m_20148_());
+        if (act != null && (act.stage != Stage.SCENE || !ACTS.containsValue(act) || player.m_9236_().m_46467_() - act.seen > 5)) {
+            UPRIGHT.remove(player.m_20148_());
+            player.setForcedPose(null);
+        }
     }
 
     @SubscribeEvent
     public static void stopping(ServerStoppingEvent event) {
         ACTS.clear();
+        UPRIGHT.clear();
     }
 }

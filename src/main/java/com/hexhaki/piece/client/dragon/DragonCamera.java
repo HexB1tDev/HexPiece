@@ -50,6 +50,10 @@ public final class DragonCamera {
             return original;
         }
         try {
+            Vec3 kiss = com.hexhaki.piece.client.npc.KissFx.camera(entity, partial);
+            if (kiss != null) {
+                return kiss;
+            }
             // the Nika fruit's awakening: the fallen body's own eyes, then the view from outside (client/gear/NikaWakeFx)
             Vec3 waking = com.hexhaki.piece.client.gear.NikaWakeFx.camera(entity, partial);
             if (waking != null) {

@@ -16,6 +16,7 @@ import com.hexhaki.piece.npc.SeaLines;
 import com.hexhaki.piece.npc.SeaNames;
 import com.hexhaki.piece.npc.SeaTalk;
 import com.hexhaki.piece.npc.SeaRomance;
+import com.hexhaki.piece.npc.Kiss;
 import com.hexhaki.piece.npc.RomanceRules;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -218,15 +219,25 @@ public final class TalkTests {
                 Check.that(page.choices().containsAll(List.of(SeaTalk.Choice.ROMANCE)) && page.choices().contains(SeaTalk.Choice.BACK),
                     temper + ": the romance page: I love you, a kiss, a hug, us, back");
                 Check.that(page.labels().contains("Kiss Nami.") && page.labels().contains("Hug Nami."), temper + ": the kiss and hug by name");
-                Check.that(SeaTalk.answer(loved, SeaTalk.Choice.KISS).effect() == SeaTalk.Effect.KISS
-                    && SeaTalk.answer(loved, SeaTalk.Choice.HUG).effect() == SeaTalk.Effect.HUG, temper + ": a kiss and a hug are acted, not said");
+                Check.that(SeaTalk.answer(loved, SeaTalk.Choice.KISS).effect() == SeaTalk.Effect.KISSES, temper + ": a kiss: which one?");
+                line(SeaTalk.answer(loved, SeaTalk.Choice.KISS).line(), temper + " asked for a kiss");
+                SeaTalk.Page kisses = SeaTalk.kisses(loved);
+                Check.that(kisses.choices().containsAll(List.of(SeaTalk.Choice.KISSES)) && kisses.choices().contains(SeaTalk.Choice.BACK)
+                    && kisses.labels().size() == kisses.choices().size(), temper + ": the page of kisses");
+                for (int i = 0; i < SeaTalk.Choice.KISSES.length; i++) {
+                    SeaTalk.Choice one = SeaTalk.Choice.KISSES[i];
+                    Check.that(one.kiss() == Kiss.values()[i] && SeaTalk.answer(loved, one).effect() == SeaTalk.Effect.KISS
+                        && SeaTalk.answer(alone, one).effect() == SeaTalk.Effect.NONE, temper + " " + one + ": acted, and only by a partner");
+                    line(SeaRomance.after(one.kiss(), temper, seed), temper + " after " + one);
+                }
+                Check.that(SeaTalk.answer(loved, SeaTalk.Choice.HUG).effect() == SeaTalk.Effect.HUG, temper + ": a hug is acted, not said");
                 line(SeaTalk.answer(loved, SeaTalk.Choice.LOVE_YOU).line(), temper + " told I love you");
                 for (SeaTalk.Choice topic : SeaTalk.Choice.ABOUT_US) {
                     SeaTalk.Reply reply = SeaTalk.answer(loved, topic);
                     line(reply.line(), temper + " " + topic);
                     Check.that(reply.effect() == SeaTalk.Effect.ABOUT_US, temper + " " + topic + ": stays on the page about us");
                 }
-                Check.that(SeaTalk.answer(alone, SeaTalk.Choice.KISS).effect() != SeaTalk.Effect.KISS, temper + ": no kiss before they are together");
+                Check.that(SeaTalk.answer(alone, SeaTalk.Choice.KISS).effect() != SeaTalk.Effect.KISSES, temper + ": no kiss before they are together");
                 line(SeaRomance.kissed(temper, seed), temper + " kissed");
                 line(SeaRomance.hugged(temper, seed), temper + " hugged");
             }
@@ -235,14 +246,13 @@ public final class TalkTests {
         SeaTalk.Context foe = new SeaTalk.Context(SeaTalk.Speaker.MARINE, SeaTalk.Temper.DUTIFUL, 0, true, "Hina", 4, null, Faction.PIRATE, 90, false,
             false, false, true, 0, false, false, true, new SeaTalk.Family(true, 0, false, false, -1.0, false, null));
         Check.that(!SeaTalk.open(foe).choices().contains(SeaTalk.Choice.FLIRT), "no flirting with the other side's fighters");
-        // HexGhoul's kiss: a tap is a peck, held it blushes, let go it is kissed; walked away from or never answered, left hanging
-        Check.that(RomanceRules.kiss(RomanceRules.Kiss.WAIT, 10, false, 0, 3, 1.0) == RomanceRules.Kiss.KISSED, "a tap: a peck");
-        Check.that(RomanceRules.kiss(RomanceRules.Kiss.WAIT, 10, true, RomanceRules.TAP, 0, 1.0) == RomanceRules.Kiss.BLUSH, "held: a blush");
-        Check.that(RomanceRules.kiss(RomanceRules.Kiss.BLUSH, 40, false, 0, 30, 1.0) == RomanceRules.Kiss.KISSED, "let go: kissed");
-        Check.that(RomanceRules.kiss(RomanceRules.Kiss.BLUSH, RomanceRules.HOLD_MOST, true, 600, 0, 1.0) == RomanceRules.Kiss.KISSED, "held too long: kissed");
-        Check.that(RomanceRules.kiss(RomanceRules.Kiss.WAIT, 10, false, 0, 0, RomanceRules.AWAY + 1) == RomanceRules.Kiss.HANGING, "walked off: hanging");
-        Check.that(RomanceRules.kiss(RomanceRules.Kiss.WAIT, RomanceRules.WAIT, false, 0, 0, 1.0) == RomanceRules.Kiss.HANGING, "never answered: hanging");
-        Check.that(RomanceRules.kiss(RomanceRules.Kiss.WAIT, 10, false, 0, 0, 1.0) == RomanceRules.Kiss.WAIT, "it waits");
+        // leaning in for one on the lips: the sneak key answers it, held it lasts; walked away from or never answered, left hanging
+        Check.that(RomanceRules.lean(10, false, 1.0) == RomanceRules.Lean.WAIT, "it waits");
+        Check.that(RomanceRules.lean(10, true, 1.0) == RomanceRules.Lean.KISS, "sneaking: they kiss");
+        Check.that(RomanceRules.lean(10, true, RomanceRules.AWAY + 1) == RomanceRules.Lean.HANGING, "walked off: hanging");
+        Check.that(RomanceRules.lean(RomanceRules.WAIT, false, 1.0) == RomanceRules.Lean.HANGING, "never answered: hanging");
+        Check.that(!RomanceRules.parts(5, false) && RomanceRules.parts(Kiss.LEAST, false), "a tap: a short kiss, never cut off as the lips meet");
+        Check.that(!RomanceRules.parts(300, true) && RomanceRules.parts(RomanceRules.HOLD_MOST, true), "held for as long as they like, to a limit");
     }
 
     /** The other side's fighters never talk; one that hates the player never does; civilians talk to anyone. */

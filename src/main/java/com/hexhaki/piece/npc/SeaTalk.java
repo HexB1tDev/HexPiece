@@ -108,12 +108,21 @@ public final class SeaTalk {
         ROB("Hand over your valuables."),
         /** Living aboard the player's ship (server/ShipFamily): asked to, and to live ashore again. */
         ABOARD("Come live aboard with me."),
-        ASHORE("Let's find you a home ashore.");
+        ASHORE("Let's find you a home ashore."),
+        /** Which kiss (npc/Kiss, in its order). */
+        KISS_LIPS("On the lips."),
+        KISS_CHEEK("On my cheek."),
+        KISS_BROW("On the forehead."),
+        KISS_HAND("On the hand."),
+        KISS_DIP("Sweep them off their feet."),
+        KISS_LIFT("Lift them up.");
 
         /** 4.3.2: the page of other things to say, in its order. */
         public static final Choice[] SOCIAL = {BRAG, JOKE, ADVICE, RUMOURS, COMPLIMENT, DRINK};
         /** 4.7.3: the romance page (HexGhoul's "Be sweet to NAME. (romance)"), and talking about the two of them. */
         public static final Choice[] ROMANCE = {LOVE_YOU, KISS, HUG, US};
+        /** The page of kisses, as npc/Kiss has them. */
+        public static final Choice[] KISSES = {KISS_LIPS, KISS_CHEEK, KISS_BROW, KISS_HAND, KISS_DIP, KISS_LIFT};
         public static final Choice[] ABOUT_US = {US_LOVE, US_MET, US_FUTURE, US_JEALOUS, US_DANGER, US_SWEET};
 
         private final String text;
@@ -124,6 +133,11 @@ public final class SeaTalk {
 
         public String text() {
             return this.text;
+        }
+
+        /** Which kiss it asks for, or null. */
+        public Kiss kiss() {
+            return this.ordinal() >= KISS_LIPS.ordinal() && this.ordinal() <= KISS_LIFT.ordinal() ? Kiss.byOrdinal(this.ordinal() - KISS_LIPS.ordinal()) : null;
         }
 
         public static Choice byOrdinal(int ordinal) {
@@ -155,7 +169,9 @@ public final class SeaTalk {
         /** 5.4.7: the cook's menu opens (server/GalleyServer). */
         GALLEY,
         /** They move aboard the player's ship; they ask to be set down ashore. */
-        MOVE_IN, MOVE_OUT
+        MOVE_IN, MOVE_OUT,
+        /** The page of kisses. */
+        KISSES
     }
 
     /**
@@ -467,6 +483,15 @@ public final class SeaTalk {
                 out.add("Be sweet to " + c.given() + ". (romance)"); // 4.7.3: HexGhoul's words
             } else if (choice == Choice.KISS) {
                 out.add("Kiss " + c.given() + ".");
+            } else if (choice.kiss() != null) {
+                out.add(switch (choice.kiss()) {
+                    case LIPS -> "Kiss " + c.given() + " on the lips. (sneak: hold it)";
+                    case CHEEK -> "Ask for one on the cheek.";
+                    case BROW -> "Kiss " + c.given() + "'s forehead.";
+                    case HAND -> "Kneel and kiss " + c.given() + "'s hand.";
+                    case DIP -> "Dip " + c.given() + " and steal one.";
+                    default -> "Lift " + c.given() + " up and spin.";
+                });
             } else if (choice == Choice.HUG) {
                 out.add("Hug " + c.given() + ".");
             } else {
@@ -486,7 +511,7 @@ public final class SeaTalk {
             return childAnswer(c, choice);
         }
         switch (choice) {
-            case FLIRT, SWEET, LOVE_YOU, KISS, HUG, US, US_LOVE, US_MET, US_FUTURE, US_JEALOUS, US_DANGER, US_SWEET -> {
+            case KISS_LIPS, KISS_CHEEK, KISS_BROW, KISS_HAND, KISS_DIP, KISS_LIFT, FLIRT, SWEET, LOVE_YOU, KISS, HUG, US, US_LOVE, US_MET, US_FUTURE, US_JEALOUS, US_DANGER, US_SWEET -> {
                 return romance(c, choice);
             }
             case COURT -> {
@@ -984,6 +1009,14 @@ public final class SeaTalk {
         return new Page(pick(ROMANCE_OPENED, c.seed() + c.regard()), choices, labels(c, choices));
     }
 
+    /** Which kiss: every one of npc/Kiss, and back to the romance page. */
+    public static Page kisses(Context c) {
+        List<Choice> choices = new ArrayList<>(List.of(Choice.KISSES));
+        choices.add(Choice.BACK);
+        choices.add(Choice.LEAVE);
+        return new Page(SeaRomance.which(c.temper(), c.seed() + c.regard()), choices, labels(c, choices));
+    }
+
     /** 4.7.3: talking about the two of them (HexGhoul's partner's topics), and back to the romance page. */
     public static Page aboutUs(Context c) {
         List<Choice> choices = new ArrayList<>(List.of(Choice.ABOUT_US));
@@ -1009,7 +1042,8 @@ public final class SeaTalk {
         return switch (choice) {
             case SWEET -> new Reply(pick(ROMANCE_OPENED, roll), 0, Effect.ROMANCE);
             case LOVE_YOU -> new Reply(SeaRomance.loved(c.temper(), roll), 0, Effect.ROMANCE);
-            case KISS -> new Reply("", 0, Effect.KISS);
+            case KISS -> new Reply(SeaRomance.which(c.temper(), roll), 0, Effect.KISSES);
+            case KISS_LIPS, KISS_CHEEK, KISS_BROW, KISS_HAND, KISS_DIP, KISS_LIFT -> new Reply("", 0, Effect.KISS);
             case HUG -> new Reply("", 0, Effect.HUG);
             case US -> new Reply(pick(US_OPENED, roll), 0, Effect.ABOUT_US);
             default -> new Reply(SeaRomance.about(c.temper(), SeaRomance.Topic.values()[choice.ordinal() - Choice.US_LOVE.ordinal()], roll),

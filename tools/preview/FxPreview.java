@@ -170,7 +170,7 @@ public final class FxPreview {
         String[] halves = shot.split("\\|");
         String[] move = halves.length > 1 ? halves[1].split(":") : new String[] {"none"};
         // the Bajrang Gun's cutscene filmed by its own camera (tools/preview/BajrangShots.camera)
-        String[] p = (move[0].equals("bcut") ? BajrangShots.camera(move) : move[0].equals("boltcut") || move[0].equals("boltnear") ? BoltShots.camera(move) : halves[0]).split(":");
+        String[] p = (move[0].equals("bcut") ? BajrangShots.camera(move) : move[0].equals("kiss") ? KissShots.camera(move) : move[0].equals("boltcut") || move[0].equals("boltnear") ? BoltShots.camera(move) : halves[0]).split(":");
         DragonPreview.dug = move[0].equals("bcut") || move[0].equals("bscene");
         DragonPreview.mouth = move[0].equals("breath") || move[0].equals("orb") || move[0].equals("roar") || move[0].equals("fbeam") ? 1.0F : 0.0F;
         DragonPreview.bite = move[0].equals("bite") ? Float.parseFloat(move[1]) : -1.0F;
@@ -584,7 +584,7 @@ public final class FxPreview {
                 com.hexhaki.piece.pika.LightArt.trail(sink, pts, 20, 0.5, 1.0);
             }
             default -> {
-                if (!BajrangShots.shot(sink, eye, move) && !GomuShots.shot(sink, eye, move) && !StarShots.shot(sink, eye, move) && !BoltShots.shot(sink, eye, move) && !GuraShots.shot(sink, eye, move)) { // the Bajrang Gun's, the Nika base form's, the Gura fruit's
+                if (!BajrangShots.shot(sink, eye, move) && !GomuShots.shot(sink, eye, move) && !StarShots.shot(sink, eye, move) && !BoltShots.shot(sink, eye, move) && !KissShots.shot(sink, eye, move) && !GuraShots.shot(sink, eye, move)) { // the Bajrang Gun's, the Nika base form's, the Gura fruit's
                     if (!MaguShots.shot(sink, eye, move)) { // 3.1.3: the Magma fruit's (tools/preview/MaguShots)
                         if (!HieShots.shot(sink, eye, move)) { // 3.1.9: the Ice fruit's (tools/preview/HieShots)
                             if (!NikaShots.shot(sink, eye, move)) { // 3.2.6: the Nika fruit's (tools/preview/NikaShots)

@@ -338,6 +338,7 @@ m_150942_ (Lcfz;Lcfz;)Z
 m_151558_ ()I
 m_155947_ ()Z
 m_164861_ (Ljava/util/function/Function;Ljava/util/function/Supplier;Ljava/lang/String;)Ldyj;
+m_165925_ ()D
 m_166384_ ()V
 m_166779_ (Leio$b;Leio;)V
 m_167685_ ()Ldxg;
@@ -805,6 +806,7 @@ m_6097_ ()Z
 m_6103_ ()F
 m_6117_ ()Z
 m_6122_ (IIII)Lein;
+m_6138_ ()V
 m_6144_ ()Z
 m_6147_ ()Z
 m_6153_ ()V

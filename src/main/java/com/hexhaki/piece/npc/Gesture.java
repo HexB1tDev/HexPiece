@@ -67,7 +67,12 @@ public enum Gesture {
     /** 4.7.3, HexGhoul's: kissed: the hands clasped at the chest, a happy bounce, the head tipped. */
     KISSED(30),
     /** 4.7.3, HexGhoul's: the hug: both arms out and around, leaning in, the head on one side. */
-    HUG(50);
+    HUG(50),
+    /** The partner's half of each scene of {@link Kiss}, against the player's own clip ({@link KissTable}): on the lips, held. */
+    LIPS(600),
+    /** The kiss ending: brow to brow, let go, glad. */
+    PARTED(52),
+    CHEEK(60), BROW(66), HAND(76), DIP(88), LIFT(92), EMBRACE(70);
 
     /** How long it lasts (ticks). */
     public final int ticks;
@@ -137,7 +142,12 @@ public enum Gesture {
 
     /** 4.7.3: whether it follows another at once, from its pose, with no fade in (the blush and the kissed follow the kiss). */
     public boolean follows() {
-        return this == BLUSH || this == KISSED;
+        return this == BLUSH || this == KISSED || this == PARTED;
+    }
+
+    /** Whether it is one half of a scene for two ({@link Kiss}): the other one's body plays the other half. */
+    public boolean together() {
+        return this.ordinal() >= LIPS.ordinal();
     }
 
     /** True if it is over {@code age} ticks in. */

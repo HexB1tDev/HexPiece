@@ -1,0 +1,104 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.horo.AstralArt;
+import com.hexhaki.piece.npc.Gesture;
+import com.hexhaki.piece.npc.GesturePose;
+import com.hexhaki.piece.npc.Kiss;
+import com.hexhaki.piece.npc.KissArt;
+import com.hexhaki.piece.style.StyleShow;
+import java.awt.image.BufferedImage;
+
+/**
+ * The romance's scenes for two (npc/Kiss) for FxPreview, the player (art/user_skin.png) at the scene's middle facing +z, the partner in
+ * front: {@code |kiss:NAME:t[:side]} through the scene's own camera, {@code |kissat:NAME:t} from the shot's own; NAME one of npc/Kiss, or
+ * PARTED (the kiss on the lips let go).
+ */
+public final class KissShots {
+    private KissShots() {
+    }
+
+    static BufferedImage partner;
+    static BufferedImage closed;
+
+    static Kiss kiss(String[] move) {
+        return move[1].equals("PARTED") ? Kiss.LIPS : Kiss.valueOf(move[1]);
+    }
+
+    /** The scene's own camera as an {@code e:} shot (its yaw 0 from +z). */
+    static String camera(String[] move) {
+        double[] cam = new double[3];
+        double[] aim = new double[3];
+        double t = GomuShots.arg(move, 2, 0.0) + (move[1].equals("PARTED") ? 90.0 : 0.0);
+        kiss(move).camera(t, (int) GomuShots.arg(move, 3, 1.0), cam, aim);
+        // the player's right is -x
+        double dx = -(cam[0] - aim[0]);
+        double dy = cam[1] - aim[1];
+        double dz = cam[2] - aim[2];
+        double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        return String.format(java.util.Locale.ROOT, "e:%.3f:%.3f:%.3f:%.3f:%.3f:%.3f", Math.toDegrees(Math.atan2(dx, dz)),
+            Math.toDegrees(Math.asin(dy / dist)), dist, -aim[0], aim[1], aim[2]);
+    }
+
+    static boolean shot(FireMesh.Sink sink, double[] eye, String[] move) {
+        if (!move[0].startsWith("kiss")) {
+            return false;
+        }
+        try {
+            if (partner == null) {
+                partner = javax.imageio.ImageIO.read(new java.io.File("src/main/resources/assets/hexhaki/textures/piece/npc/civilian_1.png"));
+                closed = javax.imageio.ImageIO.read(new java.io.File("src/main/resources/assets/hexhaki/textures/piece/npc/civilian_1_closed.png"));
+            }
+        } catch (java.io.IOException failure) {
+            throw new IllegalStateException(failure);
+        }
+        boolean parted = move[1].equals("PARTED");
+        Kiss kiss = kiss(move);
+        double t = GomuShots.arg(move, 2, 0.0);
+        double at = kiss == Kiss.LIPS && !parted && t > 74.0 ? Kiss.AGAIN + (t - Kiss.AGAIN) % 48.0 : t;
+        // the bodies are drawn before every effect, as the game draws its entities
+        AstralArt.Skin skin = NikaShots.skin((xyz, argb) -> {
+            boolean was = BajrangShots.solid;
+            BajrangShots.solid = true;
+            sink.quad(xyz, argb);
+            BajrangShots.solid = was;
+        });
+        AstralArt.left(skin, BoltShots.pose(parted ? Kiss.PARTED : kiss.clip, at), new StyleShow.Place(-eye[0], -eye[1], -eye[2], 0.0));
+        float[][] theirs = GesturePose.pose(parted ? Gesture.PARTED : kiss.gesture, (float) t);
+        float[][] posed = new float[8][8];
+        for (int part = 0; part < 8; part++) {
+            for (int c = 0; c < 7; c++) {
+                posed[part][c] = theirs[part][c] * theirs[part][7];
+            }
+            posed[part][7] = 1.0F;
+        }
+        BufferedImage mine = NikaShots.userSkin;
+        StyleShow.Place place = new StyleShow.Place(-eye[0], -eye[1], Kiss.FACE - eye[2], Math.PI);
+        try {
+            NikaShots.userSkin = partner;
+            AstralArt.slim = true;
+            AstralArt.left(skin, posed, place);
+            if (parted ? t < 24 : kiss.touching(t)) {
+                NikaShots.userSkin = closed;
+                AstralArt.left(skin, posed, place);
+            }
+        } finally {
+            AstralArt.slim = false;
+            NikaShots.userSkin = mine;
+        }
+        double[] lips = new double[3];
+        kiss.lips(t, lips);
+        double into = parted ? 60.0 + t : t;
+        KissArt.draw(sink, -lips[0] - eye[0], lips[1] - eye[1], lips[2] - eye[2], 0.0, into, kiss.touch, parted ? 63.0 : kiss == Kiss.LIPS ? 1.0E6 : kiss.apart,
+            kiss == Kiss.HUG ? 0.6 : 1.0, 77);
+        return true;
+    }
+}

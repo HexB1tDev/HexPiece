@@ -46,6 +46,10 @@ public final class GesturePose {
             return p;
         }
         float t = age;
+        if (gesture.together()) {
+            together(p, gesture, t);
+            return p;
+        }
         boolean legs = false;
         switch (gesture) {
             case LOOKOUT -> {
@@ -321,6 +325,61 @@ public final class GesturePose {
         p[HEAD][PITCH] = -18.3F;
         p[BODY][Y] = 0.6F / 16.0F;
         p[BODY][ROLL] = 2.0F * (float) Math.sin(t * 0.12);
+    }
+
+    /** The partner's half of a scene for two, from its table of beats ({@link KissTable}, written against the player's clip). */
+    static void together(float[][] p, Gesture gesture, float t) {
+        float[][] beats = switch (gesture) {
+            case LIPS -> KissTable.LIPS;
+            case PARTED -> KissTable.PARTED;
+            case CHEEK -> KissTable.CHEEK;
+            case BROW -> KissTable.BROW;
+            case HAND -> KissTable.HAND;
+            case DIP -> KissTable.DIP;
+            case LIFT -> KissTable.LIFT;
+            default -> KissTable.EMBRACE;
+        };
+        float at = t;
+        float last = beats[beats.length - 1][0];
+        if (gesture == Gesture.LIPS && at > last) {
+            at = Kiss.AGAIN + (at - Kiss.AGAIN) % (last - Kiss.AGAIN);
+        }
+        int i = 1;
+        while (i < beats.length - 1 && at > beats[i][0]) {
+            i++;
+        }
+        float[] from = beats[i - 1];
+        float[] to = beats[i];
+        float k = eased((int) to[1], Math.max(0.0F, Math.min(1.0F, (at - from[0]) / (to[0] - from[0]))));
+        float w = envelope(gesture, t);
+        for (int c = 0; c < 6; c++) {
+            p[BODY][c] = mix(from[2 + c], to[2 + c], k);
+        }
+        // the lift's two whole turns done: the same facing, with nothing left to unwind as it eases out
+        p[BODY][YAW] = p[BODY][YAW] >= 719.99F ? p[BODY][YAW] - 720.0F : p[BODY][YAW];
+        for (int part = HEAD; part <= LEFT_LEG; part++) {
+            for (int c = 0; c < 3; c++) {
+                int column = 8 + (part - 1) * 3 + c;
+                p[part][PITCH + c] = mix(from[column], to[column], k);
+            }
+        }
+        for (int part = BODY; part <= LEFT_LEG; part++) {
+            p[part][WEIGHT] = w;
+        }
+    }
+
+    /** {@link KissTable}'s easings (PlayerAnimator's own, so both halves move alike). */
+    static float eased(int how, float t) {
+        return switch (how) {
+            case 1 -> (float) ((1.0 - Math.cos(Math.PI * t)) * 0.5);
+            case 2 -> (float) (1.0 - Math.cos(Math.PI * t * 0.5));
+            case 3 -> (float) Math.sin(Math.PI * t * 0.5);
+            case 4 -> {
+                double u = 1.0 - t;
+                yield (float) (1.0 - u * u * (2.70158 * u - 1.70158));
+            }
+            default -> t;
+        };
     }
 
     /** 4.7.3: how far the top half leans in for a kiss, and blushing (degrees: HexGhoul's 0.34 and 0.4 radians). */

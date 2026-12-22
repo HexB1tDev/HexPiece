@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * A body the size of a player's is no longer drawn past some 64 to 100 blocks (EntityRenderDispatcher.shouldRender m_114397_ asks it how
- * far it is seen). The Bajrang Gun's user hangs 160 blocks up, filmed from as far off: drawn all the same while the move lasts.
+ * far it is seen). The Bajrang Gun's user hangs 120 blocks up, filmed from as far off: drawn all the same while the move lasts.
  * So is the body swung round the storm's lightning, drawn up to twenty blocks from its own place.
  */
 @Mixin(value = EntityRenderDispatcher.class, remap = false)

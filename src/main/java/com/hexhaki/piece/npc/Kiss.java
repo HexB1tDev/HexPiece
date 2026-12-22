@@ -1,0 +1,123 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece.npc;
+
+/**
+ * The kisses and the embrace of the talk's romance page, as scenes for two (pure): the partner's gesture ({@link KissTable}), the player's
+ * clip, when the lips touch, and the camera that films them. The bodies stand {@link #FACE} blocks apart, facing one another
+ * (server/RomanceActs brings the partner there, client/npc/KissFx keeps every screen's two together). A kiss on the lips is held for as
+ * long as the player holds the sneak key; every other scene runs its own length.
+ */
+public enum Kiss {
+    LIPS(Gesture.LIPS, "kiss_lips", 12, 600, 1.42, 2.5, 74.0, 12.0),
+    CHEEK(Gesture.CHEEK, "kiss_cheek", 14, 26, 1.44, 2.45, 48.0, 14.0),
+    BROW(Gesture.BROW, "kiss_brow", 16, 36, 1.44, 2.45, 72.0, 14.0),
+    HAND(Gesture.HAND, "kiss_hand", 26, 43, 1.12, 2.95, 104.0, -18.0),
+    DIP(Gesture.DIP, "kiss_dip", 30, 55, 1.1, 2.95, 82.0, 16.0),
+    LIFT(Gesture.LIFT, "kiss_lift", 50, 67, 1.4, 3.35, 88.0, 10.0),
+    HUG(Gesture.EMBRACE, "kiss_hug", 11, 56, 1.32, 2.6, 60.0, 44.0);
+
+    /** How far apart they stand, and how long the partner takes over the last step to there (ticks). */
+    public static final double FACE = KissTable.FACE;
+    public static final int STEP = 5;
+    /** A kiss on the lips lasts this long at least (from its first tick); where its hold comes round again; the scene that ends it. */
+    public static final int LEAST = 26;
+    public static final int AGAIN = 26;
+    public static final String PARTED = "kiss_lips_end";
+    /** The scenes' kinds on the wire (network/S2CUoFx: id the partner, user the player, ax the way the player faces, bx which kiss): on, parted, cut short. */
+    public static final int FX = 1020;
+    public static final int ON = FX;
+    public static final int PART = FX + 1;
+    public static final int OFF = FX + 2;
+    /** The camera's way out from the player's own and back to it (ticks). */
+    public static final double SWEEP = 11.0;
+    public static final double BACK = 9.0;
+
+    public final Gesture gesture;
+    public final String clip;
+    /** The lips meet, and part (ticks). */
+    public final int touch;
+    public final int apart;
+    /** What the camera looks at (blocks over the ground), how far off, where round them it begins (degrees from ahead) and how far it drifts. */
+    final double height;
+    final double off;
+    final double round;
+    final double drift;
+
+    Kiss(Gesture gesture, String clip, int touch, int apart, double height, double off, double round, double drift) {
+        this.gesture = gesture;
+        this.clip = clip;
+        this.touch = touch;
+        this.apart = apart;
+        this.height = height;
+        this.off = off;
+        this.round = round;
+        this.drift = drift;
+    }
+
+    /** How long it lasts (ticks); the kiss on the lips until the player lets go. */
+    public int ticks() {
+        return this.gesture.ticks;
+    }
+
+    public static Kiss byOrdinal(int ordinal) {
+        Kiss[] all = values();
+        return ordinal >= 0 && ordinal < all.length ? all[ordinal] : LIPS;
+    }
+
+    /** Whether they kiss {@code t} ticks in (their eyes shut, hearts between them). */
+    public boolean touching(double t) {
+        return t >= this.touch && t < this.apart;
+    }
+
+    /** Where the lips meet, in the player's frame (blocks: right, up, ahead): the hearts' place (tools/kiss_anims.py's poses have it). */
+    public void lips(double t, double[] out) {
+        switch (this) {
+            case CHEEK -> set(out, 0.32, 1.51, 0.05);
+            case HAND -> set(out, 0.0, 1.1, 0.47);
+            case DIP -> set(out, 0.0, 1.2, 0.6);
+            case LIFT -> set(out, 0.0, 1.65, 0.05);
+            default -> set(out, 0.0, 1.53, 0.3);
+        }
+    }
+
+    private static void set(double[] out, double x, double y, double z) {
+        out[0] = x;
+        out[1] = y;
+        out[2] = z;
+    }
+
+    /** How far the camera is out (0 the player's own, 1 the scene's) {@code t} ticks in, with {@code left} to go. */
+    public static double out(double t, double left) {
+        return Math.min(smooth(t / SWEEP), smooth(left / BACK));
+    }
+
+    /**
+     * The camera {@code t} ticks in, in the player's frame (blocks: right, up, ahead): its place into {@code cam}, what it looks at into
+     * {@code aim}; {@code side} 1 from the player's right, -1 from the left (whichever has the room).
+     */
+    public void camera(double t, int side, double[] cam, double[] aim) {
+        double long_ = this == LIPS ? 200.0 : this.gesture.ticks;
+        double turn = Math.toRadians(this.round + this.drift * Math.min(1.0, t / long_));
+        double near = this.off - 0.3 * smooth((t - this.touch) / 40.0);
+        aim[0] = 0.0;
+        aim[1] = this.height;
+        aim[2] = FACE * 0.5 + (this == DIP ? 0.25 * smooth((t - 14.0) / 10.0) * smooth((68.0 - t) / 10.0) : this == HAND ? 0.2 : 0.0);
+        cam[0] = side * Math.sin(turn) * near;
+        cam[1] = aim[1] + 0.16 + (this == LIFT ? 0.1 : 0.0);
+        cam[2] = aim[2] - Math.cos(turn) * near;
+    }
+
+    static double smooth(double t) {
+        double u = Math.max(0.0, Math.min(1.0, t));
+        return u * u * (3.0 - 2.0 * u);
+    }
+}

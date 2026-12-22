@@ -11,17 +11,15 @@
 package com.hexhaki.piece.npc;
 
 /**
- * 4.7.3 (the owner: "It's just copying the Romance tab from Hex Ghoul, bro. That's all it takes. It's just copying, adapting it"): a kiss
- * and a hug asked for in the talk's romance page, HexGhoul's way (its EtoRules kiss, pure): the partner walks up to the player and stops
- * {@link #NEAR} from them. A hug is given at once. For a kiss it leans in and waits: a tap of the sneak key (shorter than {@link #TAP}
- * ticks) is a peck; held longer it blushes and holds the kiss until the key comes up (at most {@link #HOLD_MOST}); walked away from (past
- * {@link #AWAY}) or never answered within {@link #WAIT}, it was left hanging (server/RomanceActs drives it).
+ * A kiss or a hug asked for in the talk's romance page (pure; server/RomanceActs drives it): the partner walks up to the player and stops
+ * {@link #NEAR} from them, and the scene for two begins ({@link Kiss}). For a kiss on the lips it leans in and waits for the player's sneak
+ * key: pressed, they kiss, for as long as it is held ({@link Kiss#LEAST} to {@link #HOLD_MOST} ticks); walked away from (past
+ * {@link #AWAY}) or never answered within {@link #WAIT}, it was left hanging.
  */
 public final class RomanceRules {
-    /** It leans in and waits this long; a sneak shorter than TAP is a peck, longer it blushes and holds it, at most HOLD_MOST. */
+    /** It leans in and waits this long; a kiss is held at most this long. */
     public static final int WAIT = 160;
-    public static final int TAP = 8;
-    public static final int HOLD_MOST = 600;
+    public static final int HOLD_MOST = Kiss.LIPS.ticks() - 20;
     /** It stops this close to them; farther off than AWAY while it waits, they left it hanging; it gives up walking past GIVE_UP. */
     public static final double NEAR = 1.3;
     public static final double AWAY = 4.0;
@@ -29,9 +27,9 @@ public final class RomanceRules {
     /** The whole act is dropped after this long (ticks), whatever happened. */
     public static final int MOST = 1200;
 
-    /** Where a kiss is. */
-    public enum Kiss {
-        WAIT, BLUSH, KISSED, HANGING
+    /** What the one leaning in does next: waits, kisses, or is left hanging. */
+    public enum Lean {
+        WAIT, KISS, HANGING
     }
 
     /** What it says when left hanging (a line in its bubble). */
@@ -42,30 +40,17 @@ public final class RomanceRules {
     private RomanceRules() {
     }
 
-    /**
-     * The kiss one tick on (HexGhoul's EtoRules.kiss): {@code waited} ticks since it leaned in, the sneak key down now and held {@code held}
-     * ticks so far, {@code released} the ticks it was held if it came up this tick (0: it did not), {@code distance} how far off they are.
-     */
-    public static Kiss kiss(Kiss now, long waited, boolean shift, int held, int released, double distance) {
-        if (now == Kiss.WAIT) {
-            if (released > 0) {
-                return Kiss.KISSED;
-            }
-            if (shift && held >= TAP) {
-                return Kiss.BLUSH;
-            }
-            return distance > AWAY || waited >= WAIT && !shift ? Kiss.HANGING : Kiss.WAIT;
+    /** Leaning in for {@code waited} ticks, the player's sneak key down or not, {@code distance} blocks off. */
+    public static Lean lean(long waited, boolean sneak, double distance) {
+        if (distance > AWAY) {
+            return Lean.HANGING;
         }
-        if (now == Kiss.BLUSH) {
-            if (!shift) {
-                return Kiss.KISSED;
-            }
-            if (distance > AWAY) {
-                return Kiss.HANGING;
-            }
-            return waited >= HOLD_MOST ? Kiss.KISSED : Kiss.BLUSH;
-        }
-        return now;
+        return sneak ? Lean.KISS : waited >= WAIT ? Lean.HANGING : Lean.WAIT;
+    }
+
+    /** Whether the kiss on the lips, {@code age} ticks in, ends now. */
+    public static boolean parts(long age, boolean sneak) {
+        return age >= HOLD_MOST || age >= Kiss.LEAST && !sneak;
     }
 
     /** Its line when left hanging, for {@code seed}. */

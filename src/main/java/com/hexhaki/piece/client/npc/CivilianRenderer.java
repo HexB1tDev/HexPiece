@@ -144,7 +144,8 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
         @Override
         public void m_6494_(PoseStack pose, MultiBufferSource buffers, int light, Civilian civilian, float limbSwing, float limbSwingAmount,
                             float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
-            if (civilian.m_20145_() || !civilian.m_5803_() && !com.hexhaki.piece.npc.Blinks.shut(civilian.m_19879_() * 31 + 7, ageInTicks)) {
+            if (civilian.m_20145_() || !civilian.m_5803_() && !KissFx.shut(civilian.gesture(),
+                ((civilian.m_9236_().m_46467_() - civilian.gestureStart()) & 0x3FFFFFFF) + partialTick) && !com.hexhaki.piece.npc.Blinks.shut(civilian.m_19879_() * 31 + 7, ageInTicks)) {
                 return;
             }
             try {

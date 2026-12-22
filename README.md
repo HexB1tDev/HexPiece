@@ -264,6 +264,8 @@ Pin up to three quests (the pin on a quest's card) to see them on your screen wh
 
 - Become close friends with a townsperson, or a fighter of your side, by talking with them often and treating them well.
 - Once they trust you enough, you can **flirt** with them, then **date** them: hug, kiss, hold hands and talk about the future.
+- There are **six kisses** to choose from: on the lips, the cheek, the forehead or the hand, a kiss in a dip, and one lifted off the ground.
+  For a kiss on the lips, wait until your partner leans in, then **hold the sneak key**: the kiss lasts as long as you hold it.
 - When their trust is high enough, **ask them to marry you**.
 - A married couple can start a family. A baby arrives **two Minecraft days** later. Female players can carry a child too.
 - Your child follows you and **grows up** over time: toddler, child, teen and grown. Teach them a lesson once a day; a grown child

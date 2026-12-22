@@ -1,0 +1,146 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece;
+
+import com.hexhaki.piece.npc.Gesture;
+import com.hexhaki.piece.npc.GesturePose;
+import com.hexhaki.piece.npc.Kiss;
+import com.hexhaki.piece.npc.KissArt;
+import com.hexhaki.piece.npc.RomanceRules;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * The romance's scenes for two (npc/Kiss, KissTable, KissArt, server/RomanceActs, client/npc/KissFx): both halves of each last as long as
+ * one another, the partner's flows without a jump, the camera keeps clear of both bodies and of the ground, the kiss on the lips lasts as
+ * long as it is held, and everything a scene takes from the player is given back.
+ */
+public final class KissTests {
+    private static final Path CLIPS = Path.of("src/main/resources/assets/hexhaki/player_animation");
+    private static final Path SRC = Path.of("src/main/java/com/hexhaki/piece");
+
+    public static void main(String[] args) throws Exception {
+        clips();
+        flow();
+        camera();
+        hold();
+        hearts();
+        wiring();
+        Check.done("KissTests");
+    }
+
+    static void clips() throws Exception {
+        Set<Gesture> own = new HashSet<>();
+        for (Kiss kiss : Kiss.values()) {
+            String clip = Files.readString(CLIPS.resolve(kiss.clip + ".json"));
+            Check.that(own.add(kiss.gesture) && kiss.gesture.together(), kiss + ": a scene of its own for the partner");
+            Check.that(kiss.touch > Kiss.STEP && kiss.touch < kiss.apart && kiss.apart <= kiss.ticks(), kiss + ": they come together, then part");
+            if (kiss == Kiss.LIPS) {
+                Check.that(clip.contains("\"isLoop\": true") && clip.contains("\"returnTick\": " + Kiss.AGAIN), "the kiss on the lips goes on while held");
+            } else {
+                Check.that(clip.contains("\"endTick\": " + kiss.ticks()) && clip.contains("\"isLoop\": false"),
+                    kiss + ": the player's half as long as the partner's");
+            }
+            Check.that(Kiss.byOrdinal(kiss.ordinal()) == kiss, "read back from the wire");
+        }
+        Check.that(Files.readString(CLIPS.resolve(Kiss.PARTED + ".json")).contains("\"endTick\": " + Gesture.PARTED.ticks), "the parting's halves alike");
+        Check.that(Kiss.byOrdinal(-1) == Kiss.LIPS && Kiss.byOrdinal(99) == Kiss.LIPS, "a number out of range is no crash");
+    }
+
+    /** No part jumps from one tick to the next (a turn is taken the short way round), the held kiss's round included. */
+    static void flow() {
+        for (Kiss kiss : Kiss.values()) {
+            float last = kiss == Kiss.LIPS ? 200.0F : kiss.ticks();
+            float[][] before = GesturePose.pose(kiss.gesture, 1.0F);
+            for (float t = 1.5F; t <= last; t += 0.5F) {
+                float[][] now = GesturePose.pose(kiss.gesture, t);
+                for (int part = 0; part < GesturePose.PARTS; part++) {
+                    for (int c = 0; c < 6; c++) {
+                        double a = before[part][c] * before[part][GesturePose.WEIGHT];
+                        double b = now[part][c] * now[part][GesturePose.WEIGHT];
+                        double step = c < 3 ? Math.abs(b - a) : Math.abs(Math.IEEEremainder(b - a, 360.0));
+                        Check.that(step < (c < 3 ? 0.3 : 32.0), kiss + " at " + t + ": part " + part + " channel " + c + " jumps by " + step);
+                    }
+                }
+                before = now;
+            }
+        }
+    }
+
+    static void camera() {
+        double[] cam = new double[3];
+        double[] aim = new double[3];
+        double[] lips = new double[3];
+        for (Kiss kiss : Kiss.values()) {
+            int last = kiss == Kiss.LIPS ? 300 : kiss.ticks();
+            for (int side = -1; side <= 1; side += 2) {
+                for (int t = 0; t <= last; t++) {
+                    kiss.camera(t, side, cam, aim);
+                    kiss.lips(t, lips);
+                    double toPlayer = Math.hypot(cam[0], cam[2]);
+                    double toPartner = Math.hypot(cam[0], cam[2] - Kiss.FACE);
+                    Check.that(toPlayer > 1.4 && toPartner > 1.4, kiss + ": the camera clear of both of them");
+                    Check.that(cam[1] > 0.6 && cam[0] * side > 0.0, kiss + ": over the ground, on the side it was given");
+                    Check.that(Math.abs(lips[1] - aim[1]) < 0.5, kiss + ": the kiss in the picture's middle");
+                }
+            }
+            Check.that(Kiss.out(0.0, 100.0) == 0.0 && Kiss.out(50.0, 50.0) == 1.0 && Kiss.out(50.0, 0.0) == 0.0,
+                "it leaves the player's own camera and comes back to it");
+        }
+    }
+
+    static void hold() {
+        Check.that(!RomanceRules.parts(Kiss.LEAST - 1, false), "a tap is still a whole kiss");
+        Check.that(RomanceRules.parts(Kiss.LEAST, false) && !RomanceRules.parts(200, true), "it lasts as long as the key is held");
+        Check.that(RomanceRules.parts(RomanceRules.HOLD_MOST, true) && RomanceRules.HOLD_MOST < Kiss.LIPS.ticks(), "and never for good");
+    }
+
+    static void hearts() {
+        for (Kiss kiss : Kiss.values()) {
+            int[] quads = new int[1];
+            for (double t = 0.0; t <= 120.0; t += 1.5) {
+                double at = t;
+                int before = quads[0];
+                KissArt.draw((xyz, argb) -> {
+                    quads[0]++;
+                    for (double v : xyz) {
+                        Check.that(Double.isFinite(v) && Math.abs(v) < 8.0, kiss + ": the hearts stay about the two of them");
+                    }
+                }, 0.0, 0.0, 3.0, 40.0, t, kiss.touch, Math.min(kiss.apart, 80), 1.0, 5);
+                Check.that(at >= kiss.touch || quads[0] == before, kiss + ": no heart before the kiss");
+                Check.that(quads[0] - before < 4000, kiss + ": light on the screen");
+            }
+            Check.that(quads[0] > 0, kiss + ": it has its hearts");
+        }
+    }
+
+    static String source(String name) throws Exception {
+        return Files.readString(SRC.resolve(name));
+    }
+
+    static void wiring() throws Exception {
+        String fx = source("client/npc/KissFx.java");
+        Check.that(fx.contains("THIRD_PERSON_BACK") && fx.contains("restore();") && fx.contains("stands ? Pose.STANDING : null"),
+            "filmed in the third person; the camera and the body given back");
+        Check.that(source("client/dragon/DragonCamera.java").contains("KissFx.camera(") && source("client/dragon/UoFx.java").contains("KissFx.accept("),
+            "the scene's camera and its word from the server");
+        Check.that(source("client/BodyLock.java").contains("KissFx.holds()"), "the keys are held through it");
+        String server = source("server/RomanceActs.java");
+        Check.that(server.contains("setForcedPose(null)") && server.contains("tell(Kiss.OFF") && server.contains("ServerStoppingEvent"),
+            "a scene cut short lets go of both");
+        Check.that(server.contains("UPRIGHT.containsKey(act.player)"), "one scene at a time for a player");
+        for (String body : new String[] {"npc/Civilian.java", "npc/SeaFighter.java"}) {
+            Check.that(source(body).contains("!this.gesture().together() && super.m_6094_()"), body + ": not pushed out of a kiss");
+        }
+    }
+}

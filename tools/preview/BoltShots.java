@@ -172,6 +172,9 @@ public final class BoltShots {
             case "outcubic" -> 3;
             case "inoutsine" -> 4;
             case "outback" -> 5;
+            case "insine" -> 6;
+            case "outsine" -> 7;
+            case "constant" -> 8;
             default -> 0;
         };
     }
@@ -182,6 +185,9 @@ public final class BoltShots {
             case 3 -> 1.0 - Math.pow(1.0 - x, 3);
             case 4 -> 0.5 - 0.5 * Math.cos(Math.PI * x);
             case 5 -> 1.0 + 2.70158 * Math.pow(x - 1.0, 3) + 1.70158 * Math.pow(x - 1.0, 2);
+            case 6 -> 1.0 - Math.cos(Math.PI * x * 0.5);
+            case 7 -> Math.sin(Math.PI * x * 0.5);
+            case 8 -> x < 1.0 ? 0.0 : 1.0;
             default -> x;
         };
     }

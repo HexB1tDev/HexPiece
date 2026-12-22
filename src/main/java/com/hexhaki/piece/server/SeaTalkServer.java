@@ -62,7 +62,9 @@ public final class SeaTalkServer {
         /** 4.3.2: the page of other things to say. */
         SOCIAL,
         /** 4.7.3: HexGhoul's romance page, and talking about the two of them. */
-        ROMANCE, ABOUT_US
+        ROMANCE, ABOUT_US,
+        /** Which kiss. */
+        KISSES
     }
 
     /** A talk under way: with which NPC, the answers offered, which page is open. */
@@ -203,7 +205,12 @@ public final class SeaTalkServer {
             case KISS, HUG -> {
                 // 4.7.3: HexGhoul's: the talk ends and the partner comes to them for it (server/RomanceActs)
                 close(player, npc);
-                RomanceActs.start(player, npc, reply.effect() == SeaTalk.Effect.KISS);
+                RomanceActs.start(player, npc, choice.kiss() != null ? choice.kiss() : com.hexhaki.piece.npc.Kiss.HUG);
+                return;
+            }
+            case KISSES -> {
+                SeaTalk.Page kisses = SeaTalk.kisses(after);
+                send(player, npc, after, new SeaTalk.Page(reply.line(), kisses.choices(), kisses.labels()), Mode.KISSES);
                 return;
             }
             case ROMANCE, ABOUT_US -> {
@@ -213,7 +220,7 @@ public final class SeaTalkServer {
                 return;
             }
             default -> {
-                if (talking.mode() == Mode.ABOUT_US && reply.effect() == SeaTalk.Effect.BACK) {
+                if ((talking.mode() == Mode.ABOUT_US || talking.mode() == Mode.KISSES) && reply.effect() == SeaTalk.Effect.BACK) {
                     // 4.7.3: back from talking about the two of them: the romance page
                     SeaTalk.Page romance = SeaTalk.romance(after);
                     send(player, npc, after, new SeaTalk.Page(reply.line(), romance.choices(), romance.labels()), Mode.ROMANCE);
