@@ -24,4 +24,19 @@ rubber in the player's own skin.
   `N` Star Gun, `M` the Bajrang Gun.
 - The cloud ribbon has lost the extra strand inside its arch.
 
+## The Bajrang Gun
+- The arm and the giant fist wear the player's own skin, spread over their whole size, until the Haki coats them.
+- The giant fist is a true right hand on the right arm: held up, the curled fingers face forward; coming down, the knuckles strike first.
+  It was set on the wrong way round.
+- It no longer turns on its way. The thin arm arches up and over, and the fist falls forward and straight down, right below the player.
+- Every matched arrow makes the fist far bigger and its blast reach further. A perfect run swells it to 64 blocks across, more than twice
+  the size it was, with a blast 80 blocks around it.
+- The fist always meets the ground, however high the player is, and drives into it: 35 blocks deep after a perfect run. The hole opens as
+  the fist sinks and keeps its shape, knuckles, fingers and thumb. Half a minute later the ground closes again from the bottom up.
+- Whoever is caught under the fist and survives is pressed down to the very bottom.
+- The hole is made and closed a few chunks at a time, to keep it light on servers and players alike.
+- The leap goes twice as high, 160 blocks into the sky, and the fist is held straight overhead.
+- The player stays in the sky while the fist sinks slowly to the ground on its stretched arm. The camera looks down into the shape it has
+  left, and the player floats down beside it.
+
 The Abilities panel and the logbook list each form's moves on their keys, with what the base form's still need to recharge.

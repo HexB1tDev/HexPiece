@@ -80,6 +80,19 @@ public final class LoopSound extends AbstractTickableSoundInstance {
         return sound;
     }
 
+    /**
+     * {@code event} once on {@code entity}, as loud wherever the camera is (the game hears from the camera, and a cutscene's stands far off
+     * from the body): a cutscene's own sounds, on the screen of the one who sees it.
+     */
+    public static void scene(SoundEvent event, Entity entity, float volume, float pitch) {
+        if (event == null || entity == null) {
+            return;
+        }
+        LoopSound sound = new LoopSound(event, entity, volume, pitch, false, () -> true, 1.0, 1.0F);
+        sound.f_119580_ = SoundInstance.Attenuation.NONE;
+        Minecraft.m_91087_().m_91106_().m_120367_(sound);
+    }
+
     void place() {
         this.f_119575_ = this.entity.m_20185_();
         this.f_119576_ = this.entity.m_20186_() + this.up;

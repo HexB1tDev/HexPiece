@@ -12,9 +12,12 @@ package com.hexhaki.piece.client.bajrang;
 
 import com.hexhaki.piece.bajrang.BajrangCamera;
 import com.hexhaki.piece.bajrang.BajrangClock;
+import com.hexhaki.piece.bajrang.BajrangGround;
 import com.hexhaki.piece.bajrang.BajrangPath;
 import com.hexhaki.piece.bajrang.BajrangScene;
 import com.hexhaki.piece.client.fx.PieceFx;
+import com.hexhaki.piece.client.gomu.GomuFx;
+import com.hexhaki.piece.client.render.Bulk;
 import com.hexhaki.piece.client.ui.GuiCanvas;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.gear.GearSounds;
@@ -24,6 +27,7 @@ import com.hexhaki.piece.network.C2SBajrang;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.ui.GalaxyKeysView;
+import com.hexhaki.registry.ModSounds;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.HashMap;
@@ -34,14 +38,17 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
@@ -127,6 +134,8 @@ public final class BajrangFx {
     static CameraType saved;
     /** How far the blast's white is seen, and how long it stays. */
     static final double SEEN = 600.0;
+    /** How far the fog stands off while the cutscene films (blocks). */
+    static final float CLEAR = 520.0F;
     static final double WHITE_TICKS = 14.0;
     /** Past this the body is not drawn on the path (it is somewhere else altogether). */
     static final double FAR_FROM_PATH = 30.0;
@@ -182,7 +191,7 @@ public final class BajrangFx {
                 }
                 run.hits = hits;
                 run.hitAt = -1.0;
-                run.path.thrown(release, hits, m.y());
+                run.path.thrown(release, hits, m.y(), m.ax(), m.y() + m.ay());
             }
             default -> {
                 RUNS.remove(user);
@@ -223,12 +232,15 @@ public final class BajrangFx {
                 release(own, minecraft);
             }
         }
+        if (own != null) {
+            hear(own, clock - own.born);
+        }
         ride(minecraft.f_91074_);
         RUNS.values().removeIf(r -> clock > r.over() + 5 || level.m_6815_(r.user) == null);
         cinema(minecraft);
     }
 
-    /** One's own run over: told to the server, the fist on its way (the ground under the shoulder found here as the server finds it). */
+    /** One's own run over: told to the server, the fist on its way (the ground found here as the server finds it, whose word then counts). */
     static void release(Run own, Minecraft minecraft) {
         if (own.path.released()) {
             return;
@@ -240,19 +252,67 @@ public final class BajrangFx {
         }
         own.hits = hits;
         own.hitAt = -1.0;
-        own.path.thrown(clock - own.born, hits, ground(minecraft, own.path, hits));
+        double r = BajrangClock.size(hits, BajrangClock.power(hits));
+        double ground = BajrangGround.under(minecraft.f_91073_, own.path, r);
+        own.path.thrown(clock - own.born, hits, Double.isNaN(ground) ? own.path.y : ground, Double.isNaN(ground) ? 0.0 : BajrangClock.deep(r),
+            BajrangGround.beside(minecraft.f_91073_, own.path, r, own.path.y));
     }
 
-    /** The ground under where the fist lands (out in front, under the arched arm's wrist). */
-    static double ground(Minecraft minecraft, BajrangPath path, int hits) {
-        Vec3 from = new Vec3(path.landX(hits), path.y + BajrangClock.HEIGHT, path.landZ(hits));
-        BlockHitResult hit = minecraft.f_91073_.m_45547_(new ClipContext(from, from.m_82520_(0, -(BajrangClock.HEIGHT + 64.0), 0),
-            ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, minecraft.f_91074_));
-        return hit.m_6662_() == HitResult.Type.BLOCK ? hit.m_82450_().f_82480_ : path.y;
+    /** One of the cutscene's own sounds, on one's own screen (the server plays them to everyone else where they happen). */
+    static void heard(String name, float volume, float pitch) {
+        heard(com.hexhaki.piece.PieceSounds.event(name), volume, pitch);
+    }
+
+    static void heard(SoundEvent event, float volume, float pitch) {
+        com.hexhaki.piece.client.LoopSound.scene(event, Minecraft.m_91087_().f_91074_, volume, pitch);
+    }
+
+    /**
+     * What is heard of one's own Bajrang Gun {@code t} ticks in, from its top on (server/BajrangGun plays the crouch and the leap to all):
+     * the camera stands far off from the body and from the blast, so each is played as loud wherever it is.
+     */
+    static void hear(Run own, long t) {
+        if (t == BajrangClock.TOP) {
+            heard(ModSounds.GEAR5_BAJRANG_CHARGE.get(), 1.0F, 0.9F);
+        }
+        BajrangPath p = own.path;
+        if (!p.released()) {
+            return;
+        }
+        boolean perfect = BajrangClock.perfect(p.power);
+        long since = t - Math.round(p.release);
+        long falls = BajrangClock.windup(p.power);
+        long lands = BajrangClock.strikes(p.power, p.drop);
+        if (since == 1) {
+            if (perfect) {
+                heard(IronSounds.CHARGE, 1.0F, 0.5F);
+            } else {
+                heard(IronSounds.IRON, 1.0F, 0.8F);
+            }
+        }
+        if (since == falls) {
+            heard(ModSounds.GEAR5_BAJRANG_SLAM.get(), 1.0F, 0.8F);
+            heard(IronSounds.HEAVY, 0.9F, 0.6F);
+        }
+        if (since == falls + BajrangClock.TURN) {
+            heard(IronSounds.RUMBLE, 1.0F, 0.5F);
+        }
+        if (since == lands) {
+            heard(ModSounds.GEAR5_BAJRANG_IMPACT.get(), 1.0F, perfect ? 0.8F : 1.0F);
+            heard(IronSounds.BOOM, 1.0F, perfect ? 0.5F : 0.7F);
+            heard(IronSounds.RUMBLE, 1.0F, 0.45F);
+            heard(IronSounds.SMASH, 0.8F, 0.5F);
+        }
+        if (since == lands + BajrangClock.digging(p.deep)) {
+            heard(IronSounds.SMASH, 1.0F, 0.4F);
+        }
+        if (since == lands + BajrangClock.hang(p.power)) {
+            heard(GearSounds.CRACK, 1.0F, 0.7F);
+        }
     }
 
     static void missed(Minecraft minecraft) {
-        com.hexhaki.piece.client.LoopSound.play(IronSounds.SLAM, minecraft.f_91074_, 1.0F, 0.55F, false, false, 1.0, () -> true);
+heard(IronSounds.SLAM, 1.0F, 0.55F);
     }
 
     /** The keys pressed while they run: the arrow keys or W, A, S and D (and nothing else is done with them meanwhile). */
@@ -274,8 +334,7 @@ public final class BajrangFx {
                 own.hit(hits, clock);
             }
             // a drum of liberation on every key (the server has everyone else hear it)
-            com.hexhaki.piece.client.LoopSound.play(hits >= GalaxyKeys.COUNT ? GearSounds.DRUM_BIG : GearSounds.DRUM, minecraft.f_91074_, 1.0F,
-                0.8F + 0.04F * hits, false, false, 1.0, () -> true);
+            heard(hits >= GalaxyKeys.COUNT ? GearSounds.DRUM_BIG : GearSounds.DRUM, 1.0F, 0.8F + 0.04F * hits);
             if (hits < GalaxyKeys.COUNT && hits > told) {
                 told = hits;
                 PieceNetwork.toServer(new C2SBajrang(hits, false));
@@ -303,7 +362,7 @@ public final class BajrangFx {
             return;
         }
         double t = clock - own.born;
-        Vec3 want = new Vec3(own.path.x, own.path.feetY(t + 1.0), own.path.z);
+        Vec3 want = new Vec3(own.path.bodyX(t + 1.0), own.path.feetY(t + 1.0), own.path.bodyZ(t + 1.0));
         Vec3 step = want.m_82546_(self.m_20182_());
         self.m_20334_(step.f_82479_, step.f_82480_, step.f_82481_);
         self.f_19789_ = 0.0F;
@@ -392,7 +451,8 @@ public final class BajrangFx {
         return s == null ? null : com.hexhaki.piece.client.dragon.DragonCamera.shot(entity, s[1], s[0]);
     }
 
-    @SubscribeEvent
+    /** Before the original's shaking, so the blast shakes the cutscene too. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void angles(ViewportEvent.ComputeCameraAngles event) {
         Minecraft minecraft = Minecraft.m_91087_();
         float partial = (float) event.getPartialTick();
@@ -408,6 +468,20 @@ public final class BajrangFx {
         }
         event.setYaw((float) Math.toDegrees(Math.atan2(-to.f_82479_, to.f_82481_)));
         event.setPitch((float) Math.max(-89.0, Math.min(89.0, -Math.toDegrees(Math.atan2(to.f_82480_, flat)))));
+    }
+
+    /** Whether {@code entity} is in a Bajrang Gun: drawn however far off it is (mixin/client/FarBodyMixin). */
+    public static boolean inOne(Entity entity) {
+        return !RUNS.isEmpty() && RUNS.containsKey(entity.m_19879_());
+    }
+
+    /** The cutscene's camera stands far off, past the fog of a short view distance: pushed back while it films. */
+    @SubscribeEvent
+    public static void fog(ViewportEvent.RenderFog event) {
+        if (filming() && event.getType() == FogType.NONE && event.getFarPlaneDistance() < CLEAR) {
+            event.setFarPlaneDistance(CLEAR);
+            event.setCanceled(true);
+        }
     }
 
     /** The leap widens the view as the body shoots up, and the blast does for a moment. */
@@ -543,6 +617,7 @@ public final class BajrangFx {
     }
 
     static final Writer SINK = new Writer();
+    static final BajrangScene.Out EFFECTS = new BajrangScene.Out(null, null, false, SINK);
 
     /** {@code user}'s Ryou colour round the coat when Ryou is on, else 0 (the Armament's black alone). */
     static int rim(int user) {
@@ -550,9 +625,13 @@ public final class BajrangFx {
         return state != null && state.ryuo() ? com.hexhaki.piece.client.haki.RyouColors.aura(user) & 0xFFFFFF : 0;
     }
 
+    static final GomuFx.SkinWriter SKIN = new GomuFx.SkinWriter();
+
+    /** The arm and the fist in the user's own skin with the entities, then the coat over them, the air and the blast with the effects. */
     @SubscribeEvent
     public static void stage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || RUNS.isEmpty()) {
+        boolean skin = event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES;
+        if (!skin && event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || RUNS.isEmpty()) {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
@@ -563,18 +642,31 @@ public final class BajrangFx {
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = minecraft.m_91269_().m_110104_();
         RenderType type = RenderType.m_269166_();
-        SINK.matrix = pose.m_85850_().m_252922_();
+        if (skin) {
+            Bulk.read(pose.m_85850_(), SKIN.m, SKIN.n);
+        } else {
+            SINK.matrix = pose.m_85850_().m_252922_();
+        }
         FireMesh.quality = Math.max(0.35, PieceFx.density());
         Vec3 cam = event.getCamera().m_90583_();
         double now = clock + event.getPartialTick();
         try {
-            SINK.buffer = buffers.m_6299_(type);
+            SINK.buffer = skin ? null : buffers.m_6299_(type);
             for (Run r : RUNS.values()) {
                 double t = now - r.born;
                 if (t < 0.0 || now > r.over() || cam.m_82557_(new Vec3(r.path.x, r.path.feetY(t), r.path.z)) > SEEN * SEEN) {
                     continue;
                 }
-                BajrangScene.draw(SINK, r.path, t, r.shown(now), rim(r.user), r.seed, cam.f_82479_, cam.f_82480_, cam.f_82481_, null);
+                if (!skin) {
+                    BajrangScene.draw(EFFECTS, r.path, t, r.shown(now), rim(r.user), r.seed, cam.f_82479_, cam.f_82480_, cam.f_82481_);
+                } else if (level.m_6815_(r.user) instanceof AbstractClientPlayer body && !body.m_20145_() && !body.m_5833_()) {
+                    RenderType own = RenderType.m_110473_(body.m_108560_());
+                    SKIN.buffer = buffers.m_6299_(own);
+                    SKIN.light = LevelRenderer.m_109541_(level, BlockPos.m_274446_(body.m_20299_(event.getPartialTick())));
+                    BajrangScene.draw(new BajrangScene.Out(SKIN, body.m_36170_(PlayerModelPart.RIGHT_SLEEVE) ? SKIN : null,
+                        "slim".equals(body.m_108564_()), null), r.path, t, r.shown(now), 0, r.seed, cam.f_82479_, cam.f_82480_, cam.f_82481_);
+                    buffers.m_109912_(own);
+                }
             }
         } catch (RuntimeException failure) {
             com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the Bajrang Gun could not be drawn", failure);
@@ -585,6 +677,7 @@ public final class BajrangFx {
             buffers.m_109912_(type);
         }
         SINK.buffer = null;
+        SKIN.buffer = null;
     }
 
     // ------------------------------------------------------------------------------------------------------ the body
@@ -623,9 +716,9 @@ public final class BajrangFx {
         }
         Changed c = new Changed();
         Vec3 at = player.m_20318_(partial);
-        double dx = r.path.x - at.f_82479_;
+        double dx = r.path.bodyX(t) - at.f_82479_;
         double dy = r.path.feetY(t) - at.f_82480_;
-        double dz = r.path.z - at.f_82481_;
+        double dz = r.path.bodyZ(t) - at.f_82481_;
         if (dx * dx + dy * dy + dz * dz < FAR_FROM_PATH * FAR_FROM_PATH) {
             c.dx = dx;
             c.dy = dy;

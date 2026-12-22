@@ -14,7 +14,11 @@ import com.hexhaki.devilfruit.data.GearData;
 import com.hexhaki.devilfruit.gameplay.GearServerController;
 import com.hexhaki.fx.Impact;
 import com.hexhaki.gameplay.HakiServerController;
+import com.hexhaki.piece.bajrang.BajrangArt;
 import com.hexhaki.piece.bajrang.BajrangClock;
+import com.hexhaki.piece.bajrang.BajrangGround;
+import com.hexhaki.piece.bajrang.BajrangHand;
+import com.hexhaki.piece.bajrang.BajrangImprint;
 import com.hexhaki.piece.bajrang.BajrangPath;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.gear.GearSounds;
@@ -39,9 +43,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Abilities;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -56,11 +58,13 @@ import net.minecraftforge.fml.common.Mod;
  * <p>The move is a cutscene with a key run, the same on every screen (bajrang/BajrangClock, bajrang/BajrangPath): the user coils and
  * leaps into the sky, the right fist balloons overhead and the keys come up on the user's screen (client/bajrang/BajrangFx). Every key hit
  * is told here ({@link #keys}): the fist swells and its Armament coat spreads for all to see, the Conqueror's lightning crackling round it
- * (with the Conqueror's Haki and Ryou on). The run's end throws it: the fist swung over the front and down, the user diving on top of it,
- * and where it lands the blast: a crater torn out (grown back later), every foe in reach struck by the Nika fruit's own punch scaled by the
- * keys hit and thrown out from it, the ships in reach struck as by an ultimate, the ground shaken, and the Conqueror's lightning thrown
- * outward from the blast (POINT ONE; visual only). A broken run throws a smaller, weaker fist and plays no cinematic on the user's screen.
- * The server throws the fist by itself if the keys never end.
+ * (with the Conqueror's Haki and Ryou on). The run's end throws it: the fist tips over the front and sinks slowly alone while the user
+ * stays in the sky, and where it meets the ground (bajrang/BajrangGround) the blast goes off: every foe in reach struck by the Nika
+ * fruit's own punch scaled by the keys hit and thrown out from it, the ships in reach struck as by an ultimate, the ground shaken, and
+ * the Conqueror's lightning thrown outward from the blast (POINT ONE; visual only). The fist drives on into the ground and leaves its own
+ * shape there ({@link BajrangPit}, grown back later); whoever it caught on the way or under it, and still lives, is pressed down with it
+ * to the very bottom ({@link #press}). A broken run throws a smaller, weaker fist and plays no cinematic on the user's screen. The
+ * server throws the fist by itself if the keys never end.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class BajrangGun {
@@ -75,7 +79,12 @@ public final class BajrangGun {
         long landed = -1;
         long over = -1;
         boolean mayfly;
+        BajrangPit pit;
+        /** No hole may be made here (the world's rules, or nothing to dig). */
+        boolean dry;
         final Set<Integer> struck = new HashSet<>();
+        /** Who the fist caught and presses down, and where in the hole each is taken (x, z). */
+        final Map<Integer, double[]> pressed = new HashMap<>();
 
         Run(long begun, int seed, BajrangPath path) {
             this.begun = begun;
@@ -86,6 +95,13 @@ public final class BajrangGun {
 
     static final Map<UUID, Run> RUNS = WorldMemory.of(new HashMap<>());
     private static int seeds;
+    /** How loud the fist is up in the sky, to be heard on the ground under it. */
+    static final float HIGH_UP = 14.0F;
+    /** More ticks than any throw lasts. */
+    static final int LONGEST_THROW = 480;
+    /** How near the fist's skin a body is caught by it (blocks), and how far round it on the ground one is still pulled under it. */
+    static final double CAUGHT = 1.0;
+    static final double PULLED = 3.0;
     /** After the move the fall is forgiven this long (ticks), whatever the drop. */
     static final int SAFE_AFTER = 80;
     private static final Map<UUID, Long> SAFE = WorldMemory.of(new HashMap<>());
@@ -120,7 +136,8 @@ public final class BajrangGun {
         Run run = new Run(now, ++seeds, path);
         RUNS.put(player.m_20148_(), run);
         // the original's other Gear 5 moves locked for as long as the move could last
-        GearData.longValue(player, "lockUntil", now + BajrangClock.KEYS_MOST + BajrangClock.after(1.0, BajrangClock.HEIGHT) + 20);
+        GearData.longValue(player, "lockUntil", now + BajrangClock.KEYS_MOST + LONGEST_THROW);
+        BajrangImprint.warm();
         fly(player, run, true);
         player.f_19789_ = 0.0F;
         send(player, run, BajrangClock.BEGUN, feet, (float) path.fx, (float) path.fz, 0, 0.0F, BajrangClock.KEYS_MOST);
@@ -154,7 +171,7 @@ public final class BajrangGun {
         // the drums of liberation on every key, heard by everyone else (the user's own client plays its own at once)
         SoundEvent drum = com.hexhaki.piece.PieceSounds.event(GearSounds.DRUM);
         if (drum != null) {
-            player.m_9236_().m_6263_(player, fist.f_82479_, fist.f_82480_, fist.f_82481_, drum, SoundSource.PLAYERS, 1.4F, 0.8F + 0.04F * n);
+            player.m_9236_().m_6263_(player, fist.f_82479_, fist.f_82480_, fist.f_82481_, drum, SoundSource.PLAYERS, HIGH_UP, 0.8F + 0.04F * n);
         }
         ConquerorAura.mixed(player, fist, 4.0 + path(run, t), 2 + n / 3, -2.0, false, 1.0 + 0.1 * n);
     }
@@ -175,19 +192,22 @@ public final class BajrangGun {
         long now = now(player);
         long t = now - run.begun;
         BajrangPath p = run.path;
-        double top = p.y + BajrangClock.HEIGHT;
-        double ground = ground(level, player, p.landX(hits), top, p.landZ(hits), p.y);
-        p.thrown(t, hits, ground);
+        double r = BajrangClock.size(hits, BajrangClock.power(hits));
+        double ground = BajrangGround.under(level, p, r);
+        // as deep as the ground goes: never through the bottom of the world (over nothing at all: the height it was thrown from)
+        double deep = Double.isNaN(ground) ? 0.0 : Math.min(BajrangClock.deep(r), Math.max(0.0, ground - level.m_141937_() - 1.0));
+        ground = Double.isNaN(ground) ? p.y : ground;
+        p.thrown(t, hits, ground, deep, BajrangGround.beside(level, p, r, p.y));
         run.hits = p.hits;
         run.release = t;
         run.slam = t + BajrangClock.windup(p.power);
         run.landed = t + BajrangClock.strikes(p.power, p.drop);
-        run.over = t + BajrangClock.after(p.power, p.drop);
+        run.over = (long) Math.ceil(p.over());
         GearData.longValue(player, "lockUntil", run.begun + run.over + 5);
         boolean perfect = BajrangClock.perfect(p.power);
         Vec3 fist = fist(run, t);
-        send(player, run, BajrangClock.THROWN, new Vec3(p.landX(), ground, p.landZ()), (float) p.drop, (float) t, run.hits,
-            (float) BajrangClock.size(run.hits, p.power), (int) (run.over - t));
+        PieceNetwork.around(player, new S2CUoFx(BajrangClock.FX, run.seed, player.m_19879_(), p.landX(), ground, p.landZ(), (float) deep,
+            (float) (p.rest - ground), t, BajrangClock.THROWN, run.hits, 0.0F, (float) r, (int) (run.over - t)));
         try {
             GearServerController.setCooldown(player, "bajrang", BajrangClock.COOLDOWN);
         } catch (RuntimeException failure) {
@@ -195,20 +215,12 @@ public final class BajrangGun {
         }
         if (perfect) {
             HakiServerController.animate(player, "bajrang_gather", 4);
-            sound(player, fist, GearSounds.DRUM_BIG, 2.2F, 0.8F);
-            sound(player, fist, IronSounds.CHARGE, 2.0F, 0.5F);
+            carried(player, fist, GearSounds.DRUM_BIG, HIGH_UP, 0.8F);
+            carried(player, fist, IronSounds.CHARGE, HIGH_UP, 0.5F);
             ConquerorAura.mixed(player, fist, 18.0, 6, -4.0, false, 2.4);
         } else {
-            sound(player, fist, IronSounds.IRON, 1.2F, 0.8F);
+            carried(player, fist, IronSounds.IRON, HIGH_UP, 0.8F);
         }
-    }
-
-    /** The ground's height under the shoulder, from the top of the leap down (water's surface counts); where it began if none. */
-    static double ground(ServerLevel level, ServerPlayer player, double x, double top, double z, double fallback) {
-        Vec3 from = new Vec3(x, top, z);
-        BlockHitResult hit = level.m_45547_(new ClipContext(from, from.m_82520_(0, -(BajrangClock.HEIGHT + 64.0), 0), ClipContext.Block.COLLIDER,
-            ClipContext.Fluid.ANY, player));
-        return hit.m_6662_() == HitResult.Type.BLOCK ? hit.m_82450_().f_82480_ : fallback;
     }
 
     // ------------------------------------------------------------------------------------------------------ the tick
@@ -257,7 +269,7 @@ public final class BajrangGun {
         }
         if (t == BajrangClock.TOP) {
             HakiServerController.animate(player, "bajrang_hold", 4);
-            sound(player, fist(run, t), ModSounds.GEAR5_BAJRANG_CHARGE.get(), 2.0F, 0.9F);
+            carried(player, fist(run, t), ModSounds.GEAR5_BAJRANG_CHARGE.get(), HIGH_UP, 0.9F);
         }
         if (run.release < 0) {
             if (t > BajrangClock.TOP && (t - BajrangClock.TOP) % 8 == 0) {
@@ -279,20 +291,38 @@ public final class BajrangGun {
         }
         if (t == run.slam) {
             HakiServerController.animate(player, "bajrang_slam", 4);
-            sound(player, fist(run, t), ModSounds.GEAR5_BAJRANG_SLAM.get(), 2.4F, 0.8F);
-            sound(player, fist(run, t), IronSounds.HEAVY, 2.0F, 0.6F);
+            carried(player, fist(run, t), ModSounds.GEAR5_BAJRANG_SLAM.get(), HIGH_UP, 0.8F);
+            carried(player, fist(run, t), IronSounds.HEAVY, HIGH_UP, 0.6F);
         }
         if (t == run.slam + BajrangClock.TURN) {
             // the arm pointing straight down: the fist starts to sink, a deep rumble under it
-            sound(player, fist(run, t), IronSounds.RUMBLE, 2.2F, 0.5F);
+            carried(player, fist(run, t), IronSounds.RUMBLE, HIGH_UP, 0.5F);
+        }
+        if (run.pit == null && !run.dry && t >= run.landed - BajrangPit.BEFORE && t <= run.landed) {
+            run.pit = BajrangPit.open(level, player, p, run.begun);
+            run.dry = run.pit == null;
+        }
+        if (t >= run.slam && t <= run.landed && ((t - run.slam) % 2 == 0 || t == run.landed)) {
+            grab(player, run, level, t);
         }
         if (t == run.landed) {
             blast(player, run, level);
+        }
+        press(run, level, t);
+        if (t == run.landed + BajrangClock.digging(p.deep)) {
+            // driven all the way in
+            Vec3 at = new Vec3(p.landX(), p.ground, p.landZ());
+            carried(player, at, IronSounds.SMASH, 6.0F, 0.4F);
+            Impact.quake(level, at, 90.0, (float) (0.3 + 0.4 * p.power), 14);
         }
         if (t > run.landed && t <= run.landed + BajrangClock.spread(p.power) + 3 && (t - run.landed) % 3 == 0) {
             wave(player, run, level, t - run.landed);
         }
         if (t == run.landed + BajrangClock.hang(p.power)) {
+            // the arm snaps back up to the user
+            carried(player, player.m_20182_(), GearSounds.CRACK, HIGH_UP, 0.7F);
+        }
+        if (t == (long) Math.ceil(p.lets())) {
             HakiServerController.animate(player, "bajrang_down", 4);
         }
         if (t >= run.over) {
@@ -307,12 +337,16 @@ public final class BajrangGun {
         double r = BajrangClock.size(run.hits, p.power);
         double reach = BajrangClock.blast(r, p.power);
         Vec3 at = new Vec3(p.landX(), p.ground, p.landZ());
-        sound(player, at, ModSounds.GEAR5_BAJRANG_IMPACT.get(), 3.0F, perfect ? 0.8F : 1.0F);
-        sound(player, at, IronSounds.BOOM, (float) (1.6 + 1.6 * p.power), perfect ? 0.5F : 0.7F);
-        sound(player, at, IronSounds.RUMBLE, (float) (1.2 + 2.0 * p.power), 0.45F);
-        sound(player, at, IronSounds.SMASH, 2.0F, 0.5F);
+        carried(player, at, ModSounds.GEAR5_BAJRANG_IMPACT.get(), perfect ? 10.0F : 5.0F, perfect ? 0.8F : 1.0F);
+        carried(player, at, IronSounds.BOOM, (float) (3.0 + 7.0 * p.power), perfect ? 0.5F : 0.7F);
+        carried(player, at, IronSounds.RUMBLE, (float) (3.0 + 7.0 * p.power), 0.45F);
+        carried(player, at, IronSounds.SMASH, 4.0F, 0.5F);
         Impact.quake(level, at, 160.0 * (0.35 + 0.65 * p.power), (float) (0.4 + 0.6 * p.power), perfect ? 40 : 16);
-        crater(player, level, at, r, p.power);
+        if (player.m_20182_().m_82554_(at) > 60.0) {
+            // the user, watching from high up, out of the ground's own shaking
+            Impact.quake(level, player.m_20182_(), 12.0, (float) (0.4 + 0.6 * p.power), perfect ? 40 : 16);
+        }
+        broken(player, level, at, r, p);
         try {
             GearServerController.award(player, perfect ? 45 : 25);
         } catch (RuntimeException failure) {
@@ -333,12 +367,7 @@ public final class BajrangGun {
         double radius = reach * Math.min(1.0, (age + 3.0) / BajrangClock.spread(p.power));
         Vec3 at = new Vec3(p.landX(), p.ground, p.landZ());
         ShipStrikes.sphere(player, at, radius, (float) (com.hexhaki.piece.fleet.ShipBlows.ULTIMATE_BLOW * (perfect ? 1.0 : p.power)));
-        float gear = 1.0F;
-        try {
-            gear = GearServerController.punchDamage(player, 1.0F) * GearServerController.dawnPower(player);
-        } catch (RuntimeException failure) {
-            // the original's scaling missing: the move's own damage
-        }
+        float gear = gear(player);
         for (LivingEntity body : ItoMoves.foes(player, at, radius + 2.0)) {
             if (body == player || !run.struck.add(body.m_19879_())) {
                 continue;
@@ -360,47 +389,135 @@ public final class BajrangGun {
         }
     }
 
-    /** The crater torn out under the fist, deepest in its middle, ragged at its edge, grown back later; the ground round it broken. */
-    static void crater(ServerPlayer player, ServerLevel level, Vec3 at, double r, double power) {
-        boolean perfect = BajrangClock.perfect(power);
-        double crater = BajrangClock.crater(r, power);
-        double deep = BajrangClock.depth(r, power);
-        double reach = BajrangClock.blast(r, power);
-        double speed = reach / BajrangClock.spread(power);
-        int cx = (int) Math.floor(at.f_82479_);
-        int cy = (int) Math.floor(at.f_82480_ - 0.01);
-        int cz = (int) Math.floor(at.f_82481_);
-        List<int[]> cells = new ArrayList<>();
-        int n = (int) crater + 2;
-        for (int x = -n; x <= n; x++) {
-            for (int z = -n; z <= n; z++) {
-                double d = Math.sqrt(x * x + z * z);
-                double edge = crater * (0.85 + 0.3 * Craters.noise(cx + x, 0, cz + z));
-                if (d > edge) {
-                    continue;
-                }
-                double depth = deep * (0.75 + 0.5 * Craters.noise(cx + x, 3, cz + z)) * Math.sqrt(Math.max(0.0, 1.0 - (d / edge) * (d / edge)));
-                int order = (int) (d / speed);
-                for (int y = -(int) Math.round(depth); y <= (perfect ? 5 : 3); y++) {
-                    cells.add(new int[] {cx + x, cy + y, cz + z, order});
-                }
-            }
-        }
-        int scatter = perfect ? 400 : 60;
-        for (int k = 0; k < scatter; k++) {
-            double a = 2 * Math.PI * FireMesh.rand(cx + k, 1);
-            double d = crater + (reach - crater) * Math.sqrt(FireMesh.rand(cz + k, 2));
-            int x = cx + (int) Math.round(Math.cos(a) * d);
-            int z = cz + (int) Math.round(Math.sin(a) * d);
-            if (FireMesh.rand(k, 9) > (d < reach * 0.6 ? 1.0 : 0.35)) {
+    /**
+     * Everyone the fist has met by {@code t}, on its way down or under it as it lands: struck as at the blast's very middle, and, still
+     * alive, pressed down with it from then on. A boss is struck and stays where it is.
+     */
+    static void grab(ServerPlayer player, Run run, ServerLevel level, long t) {
+        BajrangPath p = run.path;
+        double r = p.radius(t, run.hits);
+        double a = p.angle(t);
+        Vec3 fist = fist(run, t);
+        double[] f = new double[3];
+        double[] u = new double[3];
+        p.way(a, f);
+        p.back(a, u);
+        double[] s = BajrangArt.thumb(f, u);
+        boolean lands = t == run.landed;
+        float damage = (float) (BajrangClock.damage(p.power, 1.0) * gear(player));
+        for (LivingEntity body : ItoMoves.foes(player, fist, r * 1.7 + PULLED)) {
+            if (body == player || run.struck.contains(body.m_19879_())) {
                 continue;
             }
-            int order = (int) (d / speed);
-            for (int y = -1; y <= 3; y++) {
-                cells.add(new int[] {x, cy + y, z, order});
+            Vec3 d = body.m_20182_().m_82520_(0, body.m_20206_() * 0.5, 0).m_82546_(fist).m_82490_(1.0 / r);
+            double skin = BajrangHand.distance(d.f_82479_ * f[0] + d.f_82480_ * f[1] + d.f_82481_ * f[2],
+                d.f_82479_ * u[0] + d.f_82480_ * u[1] + d.f_82481_ * u[2], d.f_82479_ * s[0] + d.f_82480_ * s[1] + d.f_82481_ * s[2]) * r;
+            boolean under = lands && Math.abs(body.m_20186_() - p.ground) < 0.5 * r + 4.0
+                && BajrangImprint.under(p.across(body.m_20185_(), body.m_20189_()), p.aside(body.m_20185_(), body.m_20189_()), PULLED / r);
+            if (skin > CAUGHT + body.m_20205_() * 0.5 && !under) {
+                continue;
+            }
+            run.struck.add(body.m_19879_());
+            if (LucciMoves.hit(player, body, damage, new Vec3(0, -0.6, 0), Hit.Weight.HEAVY) && body.m_6084_()
+                && !com.hexhaki.piece.boss.BossGuard.immovable(body)) {
+                run.pressed.put(body.m_19879_(), new double[] {body.m_20185_(), body.m_20189_()});
+                HakiFalls.knockDown(level, body, (int) (run.landed - t) + BajrangClock.hang(p.power) + 40, false);
             }
         }
-        IronFist.dig(level, player, cells, 1.0, Craters.REPAIR + 600);
+    }
+
+    /** How strong the Nika fruit's own punch is on {@code player} (the original's scaling). */
+    static float gear(ServerPlayer player) {
+        try {
+            return GearServerController.punchDamage(player, 1.0F) * GearServerController.dawnPower(player);
+        } catch (RuntimeException failure) {
+            return 1.0F; // the original's scaling missing: the move's own damage
+        }
+    }
+
+    /**
+     * Whoever the fist caught, {@code t} ticks in: kept right under its knuckles as it falls, driven into the ground with it, drawn in
+     * toward the deepest of the hole, and at the very bottom when it rests. Let go once the fist is hauled back out.
+     */
+    static void press(Run run, ServerLevel level, long t) {
+        BajrangPath p = run.path;
+        if (run.pressed.isEmpty() || t > run.landed + BajrangClock.hang(p.power)) {
+            return;
+        }
+        double r = p.radius(t, run.hits);
+        Vec3 fist = fist(run, t);
+        Vec3 later = fist(run, t + 1.0);
+        boolean down = t >= run.landed + BajrangClock.digging(p.deep);
+        run.pressed.entrySet().removeIf(held -> {
+            if (!(level.m_6815_(held.getKey()) instanceof LivingEntity body) || !body.m_6084_()) {
+                return true;
+            }
+            if (body.m_20159_()) {
+                body.m_8127_();
+            }
+            body.f_19789_ = 0.0F;
+            double[] to = held.getValue();
+            if (run.pit != null && to.length == 2) {
+                // the hole is known: the deepest place near is where it ends up
+                double[] deepest = run.pit.deepest(to[0], to[1], body.m_20205_());
+                to = deepest == null ? new double[] {to[0], to[1], 0.0} : new double[] {deepest[0], deepest[1], 1.0};
+                held.setValue(to);
+            }
+            double floor = run.pit == null ? p.ground : run.pit.bottom(to[0], to[1]);
+            if (Double.isNaN(floor)) {
+                floor = p.ground;
+            }
+            double low = BajrangImprint.low(p.across(to[0], to[1]), p.aside(to[0], to[1]));
+            double face = low <= BajrangImprint.NONE ? BajrangHand.FRONT : low;
+            // under the fist's face now and a tick on
+            double y = Math.max(floor, fist.f_82480_ - face * r - 1.0);
+            double soon = Math.max(floor, later.f_82480_ - face * r - 1.0);
+            double k = down ? 1.0 : t < run.landed ? 0.1 : 0.3;
+            double x = body.m_20185_() + (to[0] - body.m_20185_()) * k;
+            double z = body.m_20189_() + (to[1] - body.m_20189_()) * k;
+            if (t < run.landed && body.m_20186_() < y) {
+                return false; // the fist has not come down to it yet
+            }
+            if (run.pit != null) {
+                run.pit.clear(x, body.m_20186_(), z, body.m_20205_(), body.m_20206_(), soon);
+            }
+            double off = Math.max(Math.abs(body.m_20186_() - y), Math.hypot(body.m_20185_() - x, body.m_20189_() - z));
+            if (body instanceof ServerPlayer && !(down ? off > 1.2 : off > 5.0)) {
+                // a player's own screen carries it down smoothly; put right only when it has fallen behind
+                body.m_20334_(down ? 0.0 : x - body.m_20185_(), soon - body.m_20186_(), down ? 0.0 : z - body.m_20189_());
+                body.f_19864_ = true;
+            } else if (!(body instanceof ServerPlayer) || !down || t % 4 == 0) {
+                body.m_20334_(0.0, 0.0, 0.0);
+                body.m_6021_(x, y, z);
+            }
+            return false;
+        });
+    }
+
+    /** The ground round the hole broken here and there, out to the blast's edge, as the shock passes (never where the user comes down). */
+    static void broken(ServerPlayer player, ServerLevel level, Vec3 at, double r, BajrangPath p) {
+        boolean perfect = BajrangClock.perfect(p.power);
+        double reach = BajrangClock.blast(r, p.power);
+        double speed = reach / BajrangClock.spread(p.power);
+        int cx = (int) Math.floor(at.f_82479_);
+        int cz = (int) Math.floor(at.f_82481_);
+        List<int[]> cells = new ArrayList<>();
+        int scatter = perfect ? 300 : 60;
+        for (int k = 0; k < scatter; k++) {
+            double a = 2 * Math.PI * FireMesh.rand(cx + k, 1);
+            double d = r * 1.3 + (reach - r * 1.3) * Math.sqrt(FireMesh.rand(cz + k, 2));
+            int x = cx + (int) Math.round(Math.cos(a) * d);
+            int z = cz + (int) Math.round(Math.sin(a) * d);
+            if (FireMesh.rand(k, 9) > (d < reach * 0.6 ? 1.0 : 0.35) || Math.hypot(x - p.restX(), z - p.restZ()) < 4.0) {
+                continue;
+            }
+            int top = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+            int order = (int) (d / speed);
+            for (int y = 0; y <= (k & 1); y++) {
+                cells.add(new int[] {x, top - y, z, order});
+            }
+        }
+        IronFist.dig(level, player, cells, 1.0, Craters.REPAIR);
     }
 
     /** The move's end: the air and the original's moves given back, the user standing again. */
@@ -474,8 +591,9 @@ public final class BajrangGun {
 
     /**
      * The move's effect phase to everyone near (network/S2CUoFx kind {@link BajrangClock#FX}, read by client/bajrang/BajrangFx): BEGUN at
-     * the feet, ({@code ax}, {@code az}) the facing; HIT at the fist, {@code hits} hit; THROWN at the ground struck under the shoulder,
-     * {@code ax} the dive's drop, {@code az} the run's end (ticks after the start), {@code size} the fist's radius as it lands; CUT.
+     * the feet, ({@code ax}, {@code az}) the facing; HIT at the fist, {@code hits} hit; CUT. {@link #throwIt} sends THROWN itself: at the
+     * ground struck, {@code ax} how deep the fist drives in, {@code ay} how much higher the ground is where the user comes down, {@code
+     * az} the run's end (ticks after the start), {@code size} the fist's radius as it lands.
      */
     static void send(ServerPlayer player, Run run, int phase, Vec3 at, float ax, float az, int hits, float size, int ticks) {
         PieceNetwork.around(player, new S2CUoFx(BajrangClock.FX, run.seed, player.m_19879_(), at.f_82479_, at.f_82480_, at.f_82481_, ax, 0.0F, az,
@@ -489,6 +607,20 @@ public final class BajrangGun {
     static void sound(ServerPlayer player, Vec3 at, SoundEvent event, float volume, float pitch) {
         if (event != null) {
             player.m_9236_().m_6263_(null, at.f_82479_, at.f_82480_, at.f_82481_, event, SoundSource.PLAYERS, volume, pitch);
+        }
+    }
+
+    /**
+     * The same to everyone but the user, whose own screen plays the cutscene's sounds (client/bajrang/BajrangFx.hear): from high in the
+     * sky a sound carries to the ground below only this loud ({@link #HIGH_UP}: sixteen blocks for every one of it).
+     */
+    static void carried(ServerPlayer player, Vec3 at, String name, float volume, float pitch) {
+        carried(player, at, com.hexhaki.piece.PieceSounds.event(name), volume, pitch);
+    }
+
+    static void carried(ServerPlayer player, Vec3 at, SoundEvent event, float volume, float pitch) {
+        if (event != null) {
+            player.m_9236_().m_6263_(player, at.f_82479_, at.f_82480_, at.f_82481_, event, SoundSource.PLAYERS, volume, pitch);
         }
     }
 }

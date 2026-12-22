@@ -38,10 +38,10 @@ BODY = ("yaw", "roll", "bend")
 KEYED = ("body", "torso", "rightArm", "leftArm")
 # bajrang/BajrangClock's beats
 CROUCH = 8
-TOP = 30
+TOP = 48
 GATHER = 16
-TURN = 40
-DOWN = 24
+TURN = 52
+DOWN = 55
 WRITTEN = {}
 
 
@@ -108,7 +108,7 @@ def slam():
     beats = [(0, "linear", over), (12, "inoutsine", over), (TURN, "inoutsine", down), (TURN + 6, "inoutsine", held)]
     # held through the descent and the hang (server/BajrangGun plays bajrang_down when the fist lets go)
     write("bajrang_slam", TURN + 6, beats, "The Bajrang Gun: the arm arched slowly over the front, hunched over the fist as "
-          "it sinks.", hold=120)
+          "it sinks.", hold=200)
 
 
 def down():
@@ -116,7 +116,7 @@ def down():
     easing = p(body={"bend": 8}, rightArm=arm(-20, 0, 8, -6), leftArm=arm(10, 0, -12, -10))
     rest = p(body={"bend": 0}, rightArm=arm(0, 0, 4, -4), leftArm=arm(0, 0, -4, -4))
     beats = [(0, "linear", held), (DOWN // 2, "inoutsine", easing), (DOWN, "inoutsine", rest)]
-    write("bajrang_down", DOWN, beats, "The Bajrang Gun: let down after the blast, straightening.")
+    write("bajrang_down", DOWN, beats, "The Bajrang Gun: let down after the blast, straightening.", hold=90)
 
 
 def main():

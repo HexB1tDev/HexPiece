@@ -76,9 +76,9 @@ public final class FireMesh {
 
     // ------------------------------------------------------------------------------------------------------ the spheres
 
-    /** Unit icospheres: 20, 80 and 320 faces (their corners' directions, then their faces' corner indices). */
-    static final float[][] DIRS = new float[3][];
-    static final int[][] FACES = new int[3][];
+    /** Unit icospheres: 20, 80, 320 and 1280 faces (their corners' directions, then their faces' corner indices). */
+    static final float[][] DIRS = new float[4][];
+    static final int[][] FACES = new int[4][];
 
     static {
         double t = (1.0 + Math.sqrt(5.0)) / 2.0;
@@ -92,7 +92,7 @@ public final class FireMesh {
             verts.add(new double[] {p[0] / l, p[1] / l, p[2] / l});
         }
         int[] faces = f;
-        for (int level = 0; level < 3; level++) {
+        for (int level = 0; level < 4; level++) {
             DIRS[level] = new float[verts.size() * 3];
             for (int i = 0; i < verts.size(); i++) {
                 for (int k = 0; k < 3; k++) {
@@ -100,7 +100,7 @@ public final class FireMesh {
                 }
             }
             FACES[level] = faces;
-            if (level == 2) {
+            if (level == 3) {
                 break;
             }
             java.util.Map<Long, Integer> mid = new java.util.HashMap<>();
@@ -179,8 +179,10 @@ public final class FireMesh {
 
     static final double[] XYZ = new double[12];
     static final int[] ARGB = new int[4];
-    static final double[] P = new double[162 * 3];
-    static final int[] C = new int[162];
+    /** As many corners as the finest sphere has. */
+    static final int MOST = 642;
+    static final double[] P = new double[MOST * 3];
+    static final int[] C = new int[MOST];
 
     public static void tri(Sink sink, double[] p, int[] c, int a, int b, int d) {
         XYZ[0] = p[a * 3];
@@ -366,7 +368,7 @@ public final class FireMesh {
         }
     }
 
-    static final double[] H = new double[162];
+    static final double[] H = new double[MOST];
     static final double[] POLY = new double[8 * 4];
     static final double[] CLIP = new double[8 * 4];
 
@@ -453,6 +455,9 @@ public final class FireMesh {
         double dist = Math.sqrt(x * x + y * y + z * z);
         // a glow (clear at its rim) never shows its outline: 80 faces do; a shock shell (bright rim) needs the round outline
         int level = rim > centre || radius > 5.0 ? detail(radius, dist) : Math.min(1, detail(radius, dist));
+        if (level == 2 && rim > centre && radius > 20.0 && quality > 0.6) {
+            level = 3; // a vast dome filling the view: its rim round, not a polygon
+        }
         float[] dirs = DIRS[level];
         int[] faces = FACES[level];
         int n = dirs.length / 3;

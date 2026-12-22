@@ -5,8 +5,8 @@
  "description": "The Bajrang Gun: the coil and the leap into the sky, the right arm thrown up.",
  "emote": {
   "beginTick": 0,
-  "endTick": 30,
-  "stopTick": 38,
+  "endTick": 48,
+  "stopTick": 56,
   "isLoop": false,
   "returnTick": 0,
   "degrees": true,
@@ -538,105 +538,105 @@
     }
    },
    {
-    "tick": 30,
+    "tick": 48,
     "easing": "inoutsine",
     "body": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 30,
+    "tick": 48,
     "easing": "inoutsine",
     "body": {
      "roll": 0.0
     }
    },
    {
-    "tick": 30,
+    "tick": 48,
     "easing": "inoutsine",
     "body": {
      "bend": -4.0
     }
    },
    {
-    "tick": 30,
+    "tick": 48,
     "easing": "inoutsine",
     "torso": {
      "pitch": 0.0
     }
    },
    {
-    "tick": 30,
+    "tick": 48,
     "easing": "inoutsine",
     "torso": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 30,
+    "tick": 48,
     "easing": "inoutsine",
     "torso": {
      "roll": 0.0
     }
    },
    {
-    "tick": 30,
+    "tick": 48,
     "easing": "inoutsine",
     "torso": {
      "bend": 0.0
     }
    },
    {
-    "tick": 30,
+    "tick": 48,
     "easing": "inoutsine",
     "rightArm": {
      "pitch": -172.0
     }
    },
    {
-    "tick": 30,
+    "tick": 48,
     "easing": "inoutsine",
     "rightArm": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 30,
+    "tick": 48,
     "easing": "inoutsine",
     "rightArm": {
      "roll": 6.0
     }
    },
    {
-    "tick": 30,
+    "tick": 48,
     "easing": "inoutsine",
     "rightArm": {
      "bend": 0.0
     }
    },
    {
-    "tick": 30,
+    "tick": 48,
     "easing": "inoutsine",
     "leftArm": {
      "pitch": -28.0
     }
    },
    {
-    "tick": 30,
+    "tick": 48,
     "easing": "inoutsine",
     "leftArm": {
      "yaw": -8.0
     }
    },
    {
-    "tick": 30,
+    "tick": 48,
     "easing": "inoutsine",
     "leftArm": {
      "roll": -64.0
     }
    },
    {
-    "tick": 30,
+    "tick": 48,
     "easing": "inoutsine",
     "leftArm": {
      "bend": -38.0

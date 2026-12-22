@@ -4,4 +4,5 @@ package net.minecraft.client.renderer.entity;
 public class EntityRenderDispatcher {
     /** getRenderer(entity) (1.2.1) */ public <T extends net.minecraft.world.entity.Entity> EntityRenderer<? super T> m_114382_(T entity) { throw new UnsupportedOperationException(); }
     /** onResourceManagerReload (1.2.1): every entity renderer made again from the registered providers */ public void m_6213_(net.minecraft.server.packs.resources.ResourceManager manager) { throw new UnsupportedOperationException(); }
+    /** shouldRender (6.9.1): mixin/client/FarBodyMixin's target */ public <E extends net.minecraft.world.entity.Entity> boolean m_114397_(E entity, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) { throw new UnsupportedOperationException(); }
 }

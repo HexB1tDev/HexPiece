@@ -22,7 +22,7 @@ import java.util.PriorityQueue;
  * @param <S> the remembered block state
  */
 public final class ScarLedger<S> {
-    public static final int MAX_SCARS = 60_000;
+    public static final int MAX_SCARS = 200_000;
 
     public static final class Scar<S> {
         public final long position;
@@ -57,7 +57,9 @@ public final class ScarLedger<S> {
     }
 
     private final Map<Long, Scar<S>> scars = new HashMap<>();
-    private final PriorityQueue<Scar<S>> due = new PriorityQueue<>((a, b) -> Long.compare(a.restoreAt, b.restoreAt));
+    /** By their time; those of one tick the lowest first (a position's height is its low twelve bits), so sand finds its support there. */
+    private final PriorityQueue<Scar<S>> due = new PriorityQueue<>((a, b) -> a.restoreAt != b.restoreAt ? Long.compare(a.restoreAt, b.restoreAt)
+        : Long.compare(a.position << 52, b.position << 52));
 
     public boolean contains(long position) {
         return this.scars.containsKey(position);

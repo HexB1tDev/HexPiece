@@ -11,15 +11,18 @@
 package com.hexhaki.piece.bajrang;
 
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.gomu.GomuArm;
 
 /**
  * The Bajrang Gun drawn whole at one moment (pure, previewable: tools/preview/BajrangShots; client/bajrang/BajrangFx draws it in the
- * world): the stretched right arm from the shoulder, the fist ({@link BajrangArt}) along {@link BajrangPath}, the air torn round it on
- * its way down and the blast where it lands ({@link BajrangBlast}). Coordinates relative to the eye ({@code ex}, {@code ey}, {@code ez}).
+ * world): the stretched right arm from the shoulder and the fist ({@link BajrangArt}) along {@link BajrangPath}, in the player's own
+ * skin, the Armament coat over them as it spreads, the air torn round the fist on its way down and the blast where it lands ({@link
+ * BajrangBlast}). Coordinates relative to the eye ({@code ex}, {@code ey}, {@code ez}).
  */
 public final class BajrangScene {
-    /** Past this distance from the eye (blocks) the fist is drawn in its coarser mesh. */
+    /** Past this distance from the eye (blocks, and this many of its radii more) the fist is drawn in its coarser mesh. */
     public static final double FINE = 70.0;
+    static final double FINE_RADII = 5.0;
 
     private BajrangScene() {
     }
@@ -41,29 +44,15 @@ public final class BajrangScene {
         return Math.min(1.0, first + 0.85 * shown / BajrangClock.KEYS);
     }
 
-    /**
-     * How far the forearm is turned in from the back of the hand facing the swing's outside (radians): a little while it is held up, so
-     * the camera in front on the right sees the thumb wrapped over the fingers, and a little more by the end of the arm's turn down, so
-     * the low camera on the right sees the knuckles' row and the thumb as the fist sinks.
-     */
-    static final double TWIST = -0.6;
-    static final double TWIST_DOWN = -0.8;
-
-    /** The forearm's turn {@code t} ticks in. */
-    static double twist(BajrangPath path, double t) {
-        if (!path.released()) {
-            return TWIST;
-        }
-        double from = path.release + BajrangClock.windup(path.power);
-        return TWIST + (TWIST_DOWN - TWIST) * BajrangClock.smooth((t - from) / BajrangClock.TURN);
+    /** What it is drawn with: the player's skin's quads and its sleeve's (each null: not drawn), and the effects' (null: not drawn). */
+    public record Out(GomuArm.Skin skin, GomuArm.Skin sleeve, boolean slim, FireMesh.Sink effects) {
     }
 
     /**
      * Draws it {@code t} ticks in: {@code shown} keys hit (eased), {@code rim} the Ryou's colour (0: Armament alone), {@code seed} its
-     * effects' seed. Returns the fist's middle and radius in {@code fistOut} (x, y, z, r; world).
+     * effects' seed.
      */
-    public static void draw(FireMesh.Sink sink, BajrangPath path, double t, double shown, int rim, int seed, double ex, double ey, double ez,
-                            double[] fistOut) {
+    public static void draw(Out out, BajrangPath path, double t, double shown, int rim, int seed, double ex, double ey, double ez) {
         double[] s = new double[3];
         double[] c = new double[3];
         double[] f = new double[3];
@@ -74,43 +63,42 @@ public final class BajrangScene {
         path.fist(t, r, c);
         path.way(a, f);
         path.back(a, u);
-        // the forearm turned in a little, so the cutscene's camera (in front, on the right) sees the thumb wrapped over the fingers
-        double tx = f[1] * u[2] - f[2] * u[1];
-        double ty = f[2] * u[0] - f[0] * u[2];
-        double tz = f[0] * u[1] - f[1] * u[0];
-        double twist = twist(path, t);
-        double ct = Math.cos(twist);
-        double st = Math.sin(twist);
-        u[0] = u[0] * ct + tx * st;
-        u[1] = u[1] * ct + ty * st;
-        u[2] = u[2] * ct + tz * st;
-        if (fistOut != null) {
-            fistOut[0] = c[0];
-            fistOut[1] = c[1];
-            fistOut[2] = c[2];
-            fistOut[3] = r;
-        }
         double coat = coat(path, t, shown);
-        // the arm (straight, or arched up and over) runs into the middle of the wrist's rounded end, a little thinner than the wrist so
+        // the arm (straight, or bowed over the front) runs into the middle of the wrist's rounded end, a little thinner than the wrist so
         // it never shows through the hand
         double dx = c[0] - ex;
         double dy = c[1] - ey;
         double dz = c[2] - ez;
-        boolean fine = dx * dx + dy * dy + dz * dz < (FINE + r) * (FINE + r);
-        double a0 = path.start(t);
-        BajrangArt.arm(sink, s[0] - ex, s[1] - ey, s[2] - ez, path.fx, path.fz, a0, a - a0, path.length(t, r),
-            0.88 * BajrangHand.WRIST_RADIUS * r, coat, rim);
-        BajrangArt.fist(sink, dx, dy, dz, f, u, r, coat, rim, fine);
+        boolean fine = dx * dx + dy * dy + dz * dz < (FINE + FINE_RADII * r) * (FINE + FINE_RADII * r);
+        double[] curve = new double[8];
+        path.curve(t, r, curve);
+        double wrist = 0.88 * BajrangHand.WRIST_RADIUS * r;
+        BajrangHand.Mesh mesh = BajrangHand.mesh(fine);
+        for (int layer = 0; layer < 2; layer++) {
+            GomuArm.Skin skin = layer == 0 ? out.skin : out.sleeve;
+            if (skin != null) {
+                BajrangArt.arm(null, skin, out.slim, layer == 1, s[0] - ex, s[1] - ey, s[2] - ez, path.fx, path.fz, curve, wrist, coat, 0);
+                if (coat < 1.0) {
+                    BajrangArt.skin(skin, dx, dy, dz, f, u, r, out.slim, layer == 1, mesh);
+                }
+            }
+        }
+        FireMesh.Sink sink = out.effects;
+        if (sink == null) {
+            return;
+        }
+        BajrangArt.arm(sink, null, false, false, s[0] - ex, s[1] - ey, s[2] - ez, path.fx, path.fz, curve, wrist, coat, rim);
+        BajrangArt.coat(sink, dx, dy, dz, f, u, r, coat, rim, mesh);
         if (!path.released()) {
             return;
         }
         double age = t - path.landed();
         if (age >= 0.0) {
             if (age < BajrangBlast.LIFE) {
-                double radius = BajrangClock.blast(BajrangClock.size(path.hits, path.power), path.power);
+                double radius = BajrangClock.blast(path.size(), path.power);
                 BajrangBlast.draw(sink, path.landX() - ex, path.ground - ey, path.landZ() - ez, radius, age, path.power, rim, seed);
             }
-        } else if (t > path.release + BajrangClock.windup(path.power) + BajrangClock.TURN * 0.8) {
+        } else if (t > path.release + BajrangClock.windup(path.power) + BajrangClock.TURN * 0.7) {
             BajrangBlast.dive(sink, dx, dy, dz, r, t, seed);
         }
     }

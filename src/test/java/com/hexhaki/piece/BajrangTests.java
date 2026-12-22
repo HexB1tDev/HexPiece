@@ -14,6 +14,7 @@ import com.hexhaki.piece.bajrang.BajrangArt;
 import com.hexhaki.piece.bajrang.BajrangCamera;
 import com.hexhaki.piece.bajrang.BajrangClock;
 import com.hexhaki.piece.bajrang.BajrangHand;
+import com.hexhaki.piece.bajrang.BajrangImprint;
 import com.hexhaki.piece.bajrang.BajrangPath;
 import com.hexhaki.piece.bajrang.BajrangScene;
 import com.hexhaki.piece.dragon.FireMesh;
@@ -37,8 +38,11 @@ public final class BajrangTests {
         clock();
         path();
         fist();
+        right();
         hand();
+        drawn();
         camera();
+        ground();
         clips();
         wiring();
         Check.done("BajrangTests");
@@ -58,9 +62,17 @@ public final class BajrangTests {
         Check.that(BajrangClock.damage(1.0, 1.0) == 100.0 && BajrangClock.damage(1.0, 0.0) < 40.0, "the Nika fruit's own 40 + 60 at the middle");
         Check.that(BajrangClock.COOLDOWN == 12000, "the original's cooldown");
         Check.that(BajrangClock.TURN >= 20, "the arm turns over slowly");
-        Check.that(BajrangClock.HEIGHT >= 75.0 && BajrangClock.EASE * BajrangClock.HEIGHT / (BajrangClock.TOP - BajrangClock.CROUCH) < 9.0,
+        Check.that(BajrangClock.HEIGHT >= 160.0 && BajrangClock.EASE * BajrangClock.HEIGHT / (BajrangClock.TOP - BajrangClock.CROUCH) < 9.0,
             "high in the sky, the leap's first tick under nine blocks");
-        Check.that(BajrangClock.reach(BajrangClock.FULL) > 2.8 * BajrangClock.FULL, "the fist far out from the body on its stretched arm");
+        Check.that(BajrangClock.reach(BajrangClock.FULL) > 2.3 * BajrangClock.FULL, "the fist far out from the body on its stretched arm");
+        for (int k = 1; k <= BajrangClock.KEYS; k++) {
+            double was = BajrangClock.size(k - 1, BajrangClock.power(k - 1));
+            double r = BajrangClock.size(k, BajrangClock.power(k));
+            Check.that(r >= was + 1.9, "every key a far bigger fist (" + k + ": " + was + " to " + r + ")");
+            Check.that(BajrangClock.blast(r, BajrangClock.power(k)) >= BajrangClock.blast(was, BajrangClock.power(k - 1)) + 3.8,
+                "every key a blast that reaches further (" + k + ")");
+        }
+        Check.that(BajrangClock.FULL >= 7.0 * BajrangClock.FIRST, "a perfect run's fist vast");
         Check.near(BajrangClock.sunk(0.0), 0.0, 1e-12, "the descent from rest");
         Check.near(BajrangClock.sunk(1.0), 1.0, 1e-12, "the descent's end");
     }
@@ -82,40 +94,91 @@ public final class BajrangTests {
                 if (p.drop > 2.0) {
                     Check.near(c[1] - BajrangClock.SINK * r, ground, 1e-6, "the fist meets the ground as it lands (" + hits + " keys, ground " + ground + ")");
                 }
-                Check.near(c[0], p.landX(), 1e-6, "out in front where it lands");
-                Check.near(c[2], p.landZ(), 1e-6, "out in front where it lands");
-                Check.that((p.landX() - p.shoulderX()) * 0.6 + (p.landZ() - p.shoulderZ()) * 0.8 > BajrangClock.size(hits, p.power),
-                    "the arched arm sets the fist down well in front of the body");
-                Check.near(p.feetY(p.over()), ground, 1e-6, "the body let down onto the ground");
+                Check.near(c[0], p.landX(), 1e-6, "lands where the blast goes off");
+                Check.near(c[2], p.landZ(), 1e-6, "lands where the blast goes off");
+                Check.that(Math.hypot(p.landX() - p.x, p.landZ() - p.z) < 0.5, "directly below the body");
+                Check.near(p.feetY(p.over()), ground, 1e-6, "the body let down to the ground");
+                Check.near(p.bodyX(p.over()), p.restX(), 1e-6, "behind the hole");
+                Check.near(p.bodyZ(p.over()), p.restZ(), 1e-6, "behind the hole");
+                Check.that((p.restX() - p.landX()) * 0.6 + (p.restZ() - p.landZ()) * 0.8 < 0.0, "behind, so it faces the hole");
+                // the knuckles driven in as deep as they go, and resting there
+                double end = landed + BajrangClock.digging(p.deep);
+                p.fist(end, r, c);
+                Check.near(c[1] - BajrangClock.SINK * r, ground - p.deep, 1e-6, "driven " + p.deep + " blocks into the ground");
+                Check.that(end < landed + BajrangClock.hang(p.power) - 10.0, "at rest in the hole before the arm snaps back");
+                double deeper = 0.0;
+                for (double t = landed; t <= end; t += 1.0) {
+                    Check.that(p.dugIn(t) >= deeper - 1e-9 && p.dugIn(t) - deeper < 4.0, "only ever deeper, never at a jump (" + t + ")");
+                    deeper = p.dugIn(t);
+                }
+                for (double t = BajrangClock.TOP; t <= landed + BajrangClock.hang(p.power) + BajrangClock.RECALL; t += 1.0) {
+                    Check.near(p.feetY(t), BajrangClock.HEIGHT, 1e-9, "the body stays in the sky while the fist falls (" + t + ")");
+                }
+                double[] arm = new double[8];
+                p.curve(p.over(), BajrangClock.HAND, arm);
+                Check.near(arm[6], 0.0, 1e-9, "the arm hanging at the side at the end");
+                Check.near(arm[7], -BajrangClock.arm(BajrangClock.HAND), 1e-9, "the arm back to its own length at the end");
                 Check.that(p.radius(p.over(), hits) < 0.5, "the fist a hand again at the end");
                 Check.near(p.angle(landed), Math.PI, 1e-9, "the arm straight down as it lands");
-                // the arm turns over slowly and comes to rest pointing straight down, then the fist sinks slowly and level under it
+                // held dead still while the keys run, then it only tips forward over the front, never back, and falls
+                for (double t = BajrangClock.TOP; t <= p.release + BajrangClock.windup(p.power); t += 0.5) {
+                    Check.near(p.angle(t), 0.0, 1e-9, "held still, straight overhead (" + t + ")");
+                }
                 double sinks = p.release + BajrangClock.windup(p.power) + BajrangClock.TURN;
-                Check.near(p.angle(sinks), Math.PI, 1e-9, "the arm turned straight down before the fist sinks");
+                Check.near(p.angle(sinks), Math.PI, 1e-9, "the fist tipped all the way over by the end of its turn");
                 Check.that(Math.abs(p.angle(sinks - 1.0) - Math.PI) < 0.03, "the turn eases to rest");
                 // the fist rotates smoothly: never more than a few degrees a tick, its way and its place never jumping
                 double[] was = null;
                 for (double t = p.release; t <= sinks; t += 0.5) {
                     double[] now = new double[3];
                     p.fist(t, p.radius(t, hits), now);
-                    Check.that(Math.abs(p.angle(t + 0.5) - p.angle(t)) < Math.toRadians(4.5), "a slow, even turn (" + t + ")");
+                    Check.that(Math.abs(p.angle(t + 0.5) - p.angle(t)) < Math.toRadians(3.6), "a slow, even turn (" + t + ")");
+                    Check.that(p.angle(t + 0.5) >= p.angle(t) - 1e-9, "forward and down, never back (" + t + ")");
                     if (was != null) {
                         double d = Math.sqrt((now[0] - was[0]) * (now[0] - was[0]) + (now[1] - was[1]) * (now[1] - was[1])
                             + (now[2] - was[2]) * (now[2] - was[2]));
-                        Check.that(d < 3.0, "the fist never jumps as the arm arches (" + t + ": " + d + ")");
+                        Check.that(d < 1.0 + 0.1 * r, "the fist never jumps as the arm arches (" + t + ": " + d + ")");
                     }
                     was = now;
                 }
                 // arched: the arm rises from the shoulder and comes down into the wrist from above
-                Check.that(p.start(sinks) < 0.5 && p.length(sinks, BajrangClock.size(hits, p.power))
-                    > BajrangClock.arm(BajrangClock.size(hits, p.power)) * 1.5, "the arm arched up and over, stretched further");
+                double big = BajrangClock.size(hits, p.power);
+                p.curve(sinks, big, arm);
+                Check.that(arm[3] > 0.0 && arm[5] > arm[7] && arm[6] > big, "the arm arched up and over the front, down into the wrist");
+                Check.near(arm[4], arm[6], 1e-6, "straight down into the wrist");
                 Check.near(landed - sinks, BajrangClock.dive(p.drop), 1e-9, "the descent's ticks");
+                Check.that(p.sinking(sinks) > 0.1 && p.sinking(landed) == 1.0, "already falling as it tips over");
                 double before = Double.MAX_VALUE;
-                for (double t = sinks; t <= landed; t += 1.0) {
+                double out = Double.MAX_VALUE;
+                for (double t = p.release; t <= landed; t += 1.0) {
                     double[] at = new double[3];
                     p.fist(t, p.radius(t, hits), at);
-                    Check.near(at[0], p.landX(), 1e-6, "level and straight down as it sinks");
-                    Check.near(at[2], p.landZ(), 1e-6, "level and straight down as it sinks");
+                    double ahead = (at[0] - p.landX()) * 0.6 + (at[2] - p.landZ()) * 0.8;
+                    Check.near((at[0] - p.landX()) * 0.8 - (at[2] - p.landZ()) * 0.6, 0.0, 1e-6, "never off to the side");
+                    Check.that(ahead > -1e-6, "in front of the body or under it, never behind");
+                    if (t >= sinks) {
+                        Check.near(p.angle(t), Math.PI, 1e-9, "level as it sinks");
+                        Check.that(ahead <= out + 1e-9, "from out in front in underneath the body");
+                        out = ahead;
+                    }
+                    // the body never inside the fist as it passes
+                    double fr = p.radius(t, hits);
+                    double[] way = new double[3];
+                    double[] up = new double[3];
+                    p.way(p.angle(t), way);
+                    p.back(p.angle(t), up);
+                    double[] thumb = BajrangArt.thumb(way, up);
+                    for (double h = 0.0; h <= 1.8; h += 0.9) {
+                        double bx = (p.x - at[0]) / fr;
+                        double by = (p.feetY(t) + h - at[1]) / fr;
+                        double bz = (p.z - at[2]) / fr;
+                        double d = BajrangHand.distance(bx * thumb[0] + by * thumb[1] + bz * thumb[2], bx * up[0] + by * up[1] + bz * up[2],
+                            bx * way[0] + by * way[1] + bz * way[2]) * fr;
+                        Check.that(d > 1.0, "the fist passes clear of the body (" + hits + " keys, " + t + ": " + d + ")");
+                    }
+                    if (t < sinks) {
+                        continue;
+                    }
                     Check.that(at[1] <= before + 1e-9, "only ever down");
                     Check.that(before == Double.MAX_VALUE || before - at[1] <= 2.0 * Math.max(1.0, p.drop / BajrangClock.DIVE_MOST) + 1e-6,
                         "a slow descent (" + (before - at[1]) + " blocks in a tick)");
@@ -125,7 +188,9 @@ public final class BajrangTests {
                     Check.that(landed - sinks >= 24.0, "the fist takes over a second to sink on open ground (" + (landed - sinks) + ")");
                 }
                 for (double t = 0; t < p.over(); t += 0.5) {
-                    Check.that(Math.abs(p.feetY(t + 0.5) - p.feetY(t)) < 5.5, "never faster than the server lets a player move (" + t + ")");
+                    Check.that(Math.abs(p.feetY(t + 0.5) - p.feetY(t)) < 5.5
+                        && Math.hypot(p.bodyX(t + 0.5) - p.bodyX(t), p.bodyZ(t + 0.5) - p.bodyZ(t)) < 1.0,
+                        "never faster than the server lets a player move (" + t + ")");
                 }
             }
         }
@@ -164,6 +229,73 @@ public final class BajrangTests {
             "the coat spreads with every key");
         p.thrown(BajrangClock.KEYS_FROM + 20, 4, 0.0);
         Check.near(BajrangScene.coat(p, p.release + BajrangClock.SNAP, 4), 1.0, 1e-9, "wholly coated once thrown");
+    }
+
+    /**
+     * A right hand on the right arm, thrown palm down: held overhead the curled fingers face forward and the thumb is on the inside,
+     * straight ahead the back of the hand is up, pointing down it faces forward, the thumb still on the inside.
+     */
+    static void right() {
+        double[] f = new double[3];
+        double[] u = new double[3];
+        for (double[] facing : new double[][] {{0, 1}, {1, 0}, {-0.6, 0.8}}) {
+            BajrangPath p = new BajrangPath(0, 0, 0, facing[0], facing[1]);
+            double[] shoulder = new double[3];
+            p.shoulder(0, shoulder);
+            // Minecraft's right of a body facing (fx, fz) is (-fz, fx)
+            Check.that(-facing[1] * shoulder[0] + facing[0] * shoulder[2] > 0.3, "the arm grows from the right shoulder");
+            for (int k = 0; k <= 12; k++) {
+                double a = Math.PI * k / 12.0;
+                p.way(a, f);
+                p.back(a, u);
+                double[] thumb = BajrangArt.thumb(f, u);
+                double inside = facing[1] * thumb[0] - facing[0] * thumb[2];
+                Check.near(inside, 1.0, 1e-9, "the thumb on the inside at " + a);
+            }
+            p.back(0.0, u);
+            Check.near(u[0] * facing[0] + u[2] * facing[1], -1.0, 1e-9, "held overhead: the curled fingers forward");
+            p.back(Math.PI / 2.0, u);
+            Check.near(u[1], 1.0, 1e-9, "straight ahead: the back of the hand up");
+            p.back(Math.PI, u);
+            Check.near(u[0] * facing[0] + u[2] * facing[1], 1.0, 1e-9, "pointing down: the back of the hand forward");
+        }
+        Check.that(BajrangHand.distance(0.55, -0.48, 0.4) < BajrangHand.distance(0.55, -0.48, -0.75), "the thumb on the thumb's side");
+    }
+
+    /** Drawn at every moment, from near, from the cutscene's distance and from far off: whole, never a corner nowhere, never too much. */
+    static void drawn() {
+        for (int hits : new int[] {0, 6, 10}) {
+            BajrangPath p = new BajrangPath(0, 64, 0, 0, 1);
+            p.thrown(BajrangClock.KEYS_FROM + 40, hits, 64.0);
+            for (double[] eye : new double[][] {{0, 226, -6}, {90, 180, 40}, {-300, 90, 120}}) {
+                for (double t = 0; t < p.over(); t += 1.5) {
+                    int[] quads = new int[1];
+                    int[] worn = new int[1];
+                    FireMesh.Sink sink = (xyz, argb) -> {
+                        quads[0]++;
+                        for (double v : xyz) {
+                            if (!Double.isFinite(v) || Math.abs(v) > 2000.0) {
+                                throw new AssertionError("a corner nowhere: " + v);
+                            }
+                        }
+                    };
+                    boolean slim = hits == 6;
+                    com.hexhaki.piece.gomu.GomuArm.Skin skin = (xyz, normals, uv, rgb) -> {
+                        worn[0]++;
+                        sink.quad(xyz, rgb);
+                        for (int k = 0; k < 4; k++) {
+                            // the right arm's own part of the skin and nothing else of it
+                            if (!(uv[k * 2] >= 40.0F && uv[k * 2] <= (slim ? 54.0F : 56.0F) && uv[k * 2 + 1] >= 16.0F && uv[k * 2 + 1] <= 48.0F)) {
+                                throw new AssertionError("off the arm's skin: " + uv[k * 2] + ", " + uv[k * 2 + 1]);
+                            }
+                        }
+                    };
+                    BajrangScene.draw(new BajrangScene.Out(skin, skin, slim, sink), p, t, hits, 0xFF2A1A, 7, eye[0], eye[1], eye[2]);
+                    Check.that(quads[0] > 1000 && quads[0] < 34000, "drawn at " + t + " (" + hits + " keys): " + quads[0] + " faces");
+                    Check.that(worn[0] > 0, "in the player's own skin at " + t);
+                }
+            }
+        }
     }
 
     /** The hand's mesh: closed (every edge between two faces, once each way round), every face turned outward, inside its box. */
@@ -238,11 +370,87 @@ public final class BajrangTests {
         p.thrown(BajrangClock.KEYS_FROM + 32, 10, 64.0);
         Check.that(BajrangCamera.shot(p, p.landed() + 1, 10, cam, aim) == 0.0, "a perfect run filmed through the blast");
         Check.that(BajrangCamera.shot(p, p.over(), 10, cam, aim) >= 1.0, "the player's own camera back at the end");
+        Check.that(BajrangCamera.shot(p, p.lets(), 10, cam, aim) == 0.0 && cam[1] > 100.0 && aim[1] < 64.0, "looking down into the hole the fist has left");
         BajrangPath broken = new BajrangPath(0, 64, 0, 1, 0);
         broken.thrown(BajrangClock.KEYS_FROM + 9, 3, 64.0);
         Check.that(BajrangCamera.shot(broken, broken.release + BajrangCamera.BLEND_BACK, 3, cam, aim) >= 1.0,
             "a broken run: the player's own camera");
     }
+
+    /** The hole: the fist's own shape, some thirty-five blocks deep, its creases standing, and clear of where the user comes down. */
+    static void ground() {
+        Check.that(BajrangClock.deep(BajrangClock.FULL) == 35.0 && BajrangClock.deep(BajrangClock.FIRST) < 6.0, "deeper with every key, 35 blocks at most");
+        BajrangPath p = new BajrangPath(100.5, 64.0, -40.5, 0.6, 0.8);
+        p.thrown(BajrangClock.KEYS_FROM + 40, 10, 64.0);
+        double r = p.size();
+        double deepest = Double.MAX_VALUE;
+        int columns = 0;
+        int blocks = 0;
+        for (int x = -50; x <= 50; x++) {
+            for (int z = -50; z <= 50; z++) {
+                double low = BajrangImprint.low(p.across(100.5 + x, -40.5 + z), p.aside(100.5 + x, -40.5 + z));
+                if (low <= BajrangImprint.NONE) {
+                    continue;
+                }
+                columns++;
+                double bottom = p.bottom(low);
+                blocks += (int) Math.max(0.0, 64.0 - bottom);
+                deepest = Math.min(deepest, bottom);
+                Check.that(Math.hypot(100.5 + x - p.restX(), -40.5 + z - p.restZ()) > 3.0, "solid ground where the user comes down");
+            }
+        }
+        Check.near(deepest, 64.0 - 35.0, 1.0, "35 blocks deep where the knuckles struck");
+        Check.that(columns > 1200 && blocks > 25000 && blocks < 90000, "a hole of " + columns + " columns, " + blocks + " blocks");
+        // the hand's own skin: the hole is never wider than the fist, and no deeper
+        for (double b = -0.9; b <= 0.8; b += 0.05) {
+            for (double c = -1.1; c <= 1.1; c += 0.05) {
+                double low = BajrangImprint.low(b, c);
+                Check.that(low <= BajrangImprint.NONE || BajrangHand.distance(low - 0.03, b, c) < 0.02, "inside the fist (" + b + ", " + c + ")");
+            }
+        }
+        // four fingers side by side with the ground standing between them, the thumb across under the first two
+        for (int k = 0; k < 4; k++) {
+            Check.that(BajrangImprint.low(0.1, FINGERS[k]) > 0.6, "finger " + k + " pressed in");
+        }
+        for (double crease : new double[] {0.375, 0.005, -0.355}) {
+            Check.that(BajrangImprint.low(0.1, crease) < BajrangImprint.low(0.1, crease + 0.15) - 0.1
+                && BajrangImprint.low(0.1, crease) < BajrangImprint.low(0.1, crease - 0.15) - 0.1, "the ground standing between the fingers (" + crease + ")");
+        }
+        Check.that(BajrangImprint.low(-0.5, 0.4) > 0.5 && BajrangImprint.low(-0.5, 0.4) > BajrangImprint.low(-0.375, 0.4) + 0.05, "the thumb under them");
+        Check.that(BajrangImprint.under(1.05 * 0.5, 0.56, 0.1) && !BajrangImprint.under(2.0, 0.0, 0.1), "near the fist or far from it");
+        // the skin on the knuckles' face, the back of the hand and the wrist: the hand's end of the arm's texture
+        float[] uv = new float[2];
+        BajrangArt.texel(0.75, 0.0, 0.0, 4, false, false, uv, 0);
+        Check.that(uv[0] > 48.0F && uv[0] < 52.0F && uv[1] > 16.0F && uv[1] < 20.0F, "the knuckles' face the end of the arm");
+        BajrangArt.texel(0.0, 0.5, 0.0, 1, false, false, uv, 0);
+        Check.that(uv[0] > 44.0F && uv[0] < 48.0F && uv[1] > 29.9F && uv[1] < 32.0F, "the back of the hand the arm's front, its hand's rows");
+    }
+
+    /** The hole opens with the fist: each tick a slice of it, never the whole at once, and none before the skin is near. */
+    static void progressive() {
+        for (int hits : new int[] {10, 5}) {
+            BajrangPath p = new BajrangPath(100.5, 64.0, -40.5, 0.6, 0.8);
+            p.thrown(BajrangClock.KEYS_FROM + 40, hits, 64.0);
+            double r = p.size();
+            double[] c = new double[3];
+            double[] ahead = new double[3];
+            double before = 0.0;
+            int slices = 0;
+            for (double t = p.landed() - 4.0; t <= p.landed() + BajrangClock.digging(p.deep); t += 1.0) {
+                p.fist(t, r, c);
+                p.fist(t + 2.0, r, ahead);
+                double deep = Math.max(0.0, 64.0 - (c[1] - BajrangHand.FRONT * r));
+                Check.that(c[1] - ahead[1] < 10.0, "torn at most a few blocks ahead of the skin (" + t + ")");
+                Check.that(deep - before < p.deep * 0.2 + 0.5, "a slice of its depth a tick (" + t + ")");
+                slices += deep > before + 1e-6 ? 1 : 0;
+                before = deep;
+            }
+            Check.near(before, p.deep, 0.5, "all of it once the fist rests");
+            Check.that(slices >= 14, "opened over " + slices + " ticks");
+        }
+    }
+
+    static final double[] FINGERS = {0.56, 0.19, -0.18, -0.53};
 
     static String jar(String name) throws Exception {
         try (InputStream in = BajrangTests.class.getClassLoader().getResourceAsStream(name)) {
@@ -281,7 +489,7 @@ public final class BajrangTests {
         Check.that(((Number) emote(jar(CLIPS + "bajrang_down.json")).get("endTick")).intValue() == BajrangClock.DOWN, "the way down lasts its beat");
         java.util.Map<?, ?> slam = emote(jar(CLIPS + "bajrang_slam.json"));
         Check.that(((Number) slam.get("endTick")).intValue() >= BajrangClock.TURN
-            && ((Number) slam.get("stopTick")).intValue() >= BajrangClock.TURN + BajrangClock.DIVE_MOST + BajrangClock.HANG,
+            && ((Number) slam.get("stopTick")).intValue() >= BajrangClock.TURN + BajrangClock.DIVE_MOST + BajrangClock.HANG + BajrangClock.RECALL,
             "the slam lasts the arm's turn and is held while the fist sinks and rests");
         Check.that(Boolean.TRUE.equals(emote(jar(CLIPS + "bajrang_hold.json")).get("isLoop")), "the hold loops while the keys run");
         String gun = Files.readString(SRC.resolve("server/BajrangGun.java"));
@@ -299,7 +507,14 @@ public final class BajrangTests {
         String gun = Files.readString(SRC.resolve("server/BajrangGun.java"));
         Check.that(gun.contains("ConquerorAura.exploded(player, level,") && gun.contains("ConquerorAura.mixed("),
             "the Conqueror's lightning out of the blast and round the fist");
-        Check.that(gun.contains("IronFist.dig(") && gun.contains("Craters.REPAIR"), "the crater grows back");
+        Check.that(gun.contains("IronFist.dig(") && gun.contains("Craters.REPAIR"), "the ground broken round the hole grows back");
+        String pit = Files.readString(SRC.resolve("server/BajrangPit.java"));
+        Check.that(pit.contains("IronFist.griefing(level)") && pit.contains("scars.hollow(") && pit.contains("Craters.REPAIR"),
+            "the hole obeys the world's rules and protection, and grows back");
+        Check.that(pit.contains("Math.floor(c[1] - this.low[column] * r)") && pit.contains("% TURNS != 0L") && pit.contains("done >= MOST")
+            && pit.contains("/ SLAB) * STEP + turn(x, z)"), "torn no deeper than the fist has come, a share of the chunks a tick, and closed the same way");
+        progressive();
+        Check.that(gun.contains("BajrangGround.under(level, p, r)") && gun.contains("run.pit.deepest("), "the ground found, survivors taken to the bottom");
         Check.that(gun.contains("ShipStrikes.sphere("), "ships in the blast struck");
         Check.that(Files.readString(SRC.resolve("server/NikaRules.java")).contains("!BajrangGun.active(player)"), "no other Nika move meanwhile");
         Check.that(Files.readString(SRC.resolve("server/NikaJump.java")).contains("BajrangGun.active(player)"), "no rubber jump meanwhile");
@@ -310,6 +525,7 @@ public final class BajrangTests {
         Check.that(network.contains("registerMessage(77, C2SBajrang.class") && network.contains("PROTOCOL = \""), "its keys told to the server");
         String fx = Files.readString(SRC.resolve("client/bajrang/BajrangFx.java"));
         Check.that(fx.contains("m_92157_(CameraType.THIRD_PERSON_BACK)"), "filmed in the third person");
+        Check.that(fx.contains("RenderType.m_110473_(body.m_108560_())"), "the arm and the fist in the player's own skin");
         for (String source : new String[] {gun, fx, Files.readString(SRC.resolve("bajrang/BajrangBlast.java"))}) {
             Check.that(!source.contains("impactLines"), "no black impact lines");
         }

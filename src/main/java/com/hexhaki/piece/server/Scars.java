@@ -63,6 +63,9 @@ public final class Scars {
     static final int DESTROY_BUDGET = 240;
     static final int CHECK_BUDGET = 12_000;
     static final int RESTORE_BUDGET = 200;
+    /** More blocks torn out than any other move leaves, and what is put back a tick while there are. */
+    static final int VAST = 6_000;
+    static final int VAST_BUDGET = 640;
     static final long RESTORE_MIN = 300L;
     static final long RESTORE_JITTER = 200L;
     static final int BLOCK_BREAK = 2001;
@@ -271,6 +274,55 @@ public final class Scars {
         return TORN;
     }
 
+    /**
+     * One block of a vast hole (server/BajrangPit, which keeps its own time over it): as {@link #tear}, put back at {@code restoreAt} to
+     * the tick, without its crumbs; water and lava standing in it are taken out too, or under the sea ({@code water}) the hole is
+     * left full of water.
+     */
+    int hollow(LivingEntity owner, BlockPos pos, List<double[]> supports, boolean water, long restoreAt) {
+        BlockState state = this.level.m_8055_(pos);
+        if (state.m_60795_()) {
+            return LEFT;
+        }
+        long key = pos.m_121878_();
+        if (this.ledger.contains(key)) {
+            return LEFT;
+        }
+        for (double[] support : supports) {
+            double dx = pos.m_123341_() + 0.5 - support[0];
+            double dy = pos.m_123342_() + 0.5 - support[1];
+            double dz = pos.m_123343_() + 0.5 - support[2];
+            if (dx * dx + dy * dy + dz * dz < HANGING_CLEARANCE * HANGING_CLEARANCE) {
+                return LEFT;
+            }
+        }
+        boolean fluid = state.m_60734_() == Blocks.f_49990_ || state.m_60734_() == Blocks.f_49991_;
+        if (fluid ? water : !this.carvable(state, pos)) {
+            return LEFT;
+        }
+        ServerPlayer player = owner instanceof ServerPlayer p ? p : null;
+        if (pos.m_123342_() <= this.level.m_141937_() || pos.m_123342_() >= this.level.m_151558_() - 1
+            || player != null && !this.level.m_7966_(player, pos)) {
+            return REFUSED;
+        }
+        if (player != null) {
+            BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(this.level, pos, state, player);
+            MinecraftForge.EVENT_BUS.post(event);
+            if (event.isCanceled()) {
+                return REFUSED;
+            }
+        }
+        if (!this.ledger.record(key, state, restoreAt)) {
+            return LEFT;
+        }
+        BlockState to = water ? Blocks.f_49990_.m_49966_() : Blocks.f_50016_.m_49966_();
+        if (water) {
+            this.swapped.put(key, to);
+        }
+        this.level.m_7731_(pos, to, SILENT);
+        return TORN;
+    }
+
     private boolean carvable(BlockState state, BlockPos pos) {
         if (state.m_60795_() || !state.m_60819_().m_76178_() || state.m_155947_()) {
             return false;
@@ -288,8 +340,10 @@ public final class Scars {
     private void restoreDue() {
         long now = this.level.m_46467_();
         int restored = 0;
+        // a vast hole (server/BajrangPit) closes a chunk's layers at a time, all in one tick: one mesh rebuild instead of several
+        int most = this.ledger.size() > VAST ? VAST_BUDGET : RESTORE_BUDGET;
         ScarLedger.Scar<BlockState> scar;
-        while (restored < RESTORE_BUDGET && (scar = this.ledger.poll(now)) != null) {
+        while (restored < most && (scar = this.ledger.poll(now)) != null) {
             BlockPos pos = BlockPos.m_122022_(scar.position);
             if (!this.level.m_46805_(pos)) {
                 this.ledger.defer(scar, now + 100L, false);

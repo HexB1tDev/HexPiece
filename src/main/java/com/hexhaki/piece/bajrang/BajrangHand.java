@@ -44,6 +44,38 @@ public final class BajrangHand {
             this.quads = quads;
         }
 
+        private byte[] sides;
+
+        /**
+         * Which side of the hand each face is on, as a box round it would have it: 0 the little finger's side, 1 the back, 2 the thumb's
+         * side, 3 the palm, 4 the knuckles' front.
+         */
+        public synchronized byte[] sides() {
+            if (this.sides == null) {
+                byte[] out = new byte[this.faces()];
+                for (int q = 0; q < out.length; q++) {
+                    double a = 0.0;
+                    double b = 0.0;
+                    double c = 0.0;
+                    for (int k = 0; k < 4; k++) {
+                        int v = this.quads[q * 4 + k] * 3;
+                        a += this.normals[v];
+                        b += this.normals[v + 1];
+                        c += this.normals[v + 2];
+                    }
+                    if (a > Math.abs(b) && a > Math.abs(c)) {
+                        out[q] = 4;
+                    } else if (Math.abs(b) > Math.abs(c)) {
+                        out[q] = (byte) (b > 0.0 ? 1 : 3);
+                    } else {
+                        out[q] = (byte) (c > 0.0 ? 2 : 0);
+                    }
+                }
+                this.sides = out;
+            }
+            return this.sides;
+        }
+
         public int vertices() {
             return this.points.length / 3;
         }

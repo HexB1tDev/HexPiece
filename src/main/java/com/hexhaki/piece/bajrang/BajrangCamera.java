@@ -12,11 +12,13 @@ package com.hexhaki.piece.bajrang;
 
 /**
  * The Bajrang Gun's cutscene camera on the user's own screen (pure, previewable: tools/preview/BajrangShots renders its shots;
- * client/bajrang/BajrangFx films with it), all in the third person and placed by the way the user faced: a low shot in front of the
- * coiled body, the leap filmed from the ground, the fist ballooning overhead seen from below, then a slow turn round the body and the fist
- * while the keys run. A perfect run: pushed in on the fist as it swells to its fullest and is drawn back, the arm's turn over the front
- * filmed from the side, then down low by where it will land, looking up at the fist as it sinks slowly and level out of the sky, a wide
- * turn round the blast, and back to the player's own camera for the way down. A broken run goes straight back to the player's own camera.
+ * client/bajrang/BajrangFx films with it), all in the third person and all from one bearing, in front on the right of the way the user
+ * faced ({@link #BEARING}): the camera draws back, closes in and follows up and down, but never turns round the body or the fist. A low
+ * shot of the coiled body, the leap filmed from under it, the fist ballooning overhead and growing in the frame with every key. A
+ * perfect run: the fist at its fullest, then falling forward over the front and down, the camera drawn back so the user in the sky and
+ * the fist sinking in underneath are both in the frame until it lands, a wide shot of the blast as it drives into the ground, then, as
+ * it is hauled back out, a shot from above into the shape it has left there, held while the user floats down to its edge, and back to
+ * the player's own camera as they land. A broken run goes straight back to the player's own camera.
  */
 public final class BajrangCamera {
     /** How long the blends between the shots last (ticks). */
@@ -24,13 +26,20 @@ public final class BajrangCamera {
     public static final double BLEND_BACK = 12.0;
     /** How much faster the aim comes back to the player's own than the camera's place does. */
     public static final double AIM_BACK = 1.6;
-    /** The wide turn round the blast: how long it takes to pull out (ticks). */
+    /** The wide shot of the blast: how long it takes to pull out (ticks). */
     public static final double WIDE_TICKS = 22.0;
-    /** How long the camera takes to come down from the turn's shot to the low one by where the fist lands (ticks). */
-    public static final double CRANE = 14.0;
-    /** The low shot by where the fist lands: its height over the ground, and how far over the landed fist's middle it looks (fist radii). */
-    static final double LOW = 0.6;
-    static final double UP = 0.35;
+    /** How long before the end the player's own camera starts to come back (ticks). */
+    public static final double LANDING = 22.0;
+    /** How long the camera takes to rise over the hole as the fist leaves it (ticks). */
+    public static final double OVER_TICKS = 20.0;
+    /** How long the blend from the tipping fist's shot into the descent's lasts (ticks). */
+    public static final double SINKING = 20.0;
+
+    /**
+     * The one bearing every shot is taken from (from the facing toward the right): in front on the right. The camera never turns round
+     * the fist, so all it is seen to do is tip forward and fall.
+     */
+    static final double BEARING = Math.toRadians(48.0);
 
     private BajrangCamera() {
     }
@@ -49,22 +58,30 @@ public final class BajrangCamera {
 
     /** Below in front and to the right, looking up past the body at the fist ballooning overhead. */
     static Shot swell(double r, double t) {
-        return new Shot(Math.toRadians(55.0) + 0.006 * (t - BajrangClock.TOP), 12.0 + 2.4 * r, -4.0, 0.7);
+        return new Shot(BEARING, 13.0 + 2.2 * r, -4.0, 0.62);
     }
 
-    /** The keys' slow turn round the body and the fist. */
+    /** The keys' shot: the body and the fist, the fist filling more of the frame with every key. */
     static Shot keys(double r, double t) {
-        return new Shot(Math.toRadians(70.0) + 0.006 * (t - BajrangClock.TOP), 14.0 + 2.6 * r, -2.0 - 0.2 * r, 0.64);
+        return new Shot(BEARING, 14.0 + 1.75 * r, -2.0 - 0.2 * r, 0.56);
     }
 
-    /** A perfect run: pushed in low on the fist as it swells to its fullest and is drawn back. */
+    /** A perfect run: low on the fist as it swells to its fullest. */
     static Shot gather(double r) {
-        return new Shot(Math.toRadians(35.0), 13.0 + 2.8 * r, -3.0, 0.64);
+        return new Shot(BEARING, 14.0 + 1.8 * r, -2.0 - 0.3 * r, 0.56);
     }
 
-    /** The swing over the front, from the right side. */
+    /** The fist tipping forward over the front. */
     static Shot swing(double r) {
-        return new Shot(Math.toRadians(90.0), 15.0 + 3.8 * r, 1.0, 0.45);
+        return new Shot(BEARING, 24.0 + 2.9 * r, 1.0, 0.45);
+    }
+
+    /**
+     * The descent, {@code down} of the way through it, from the right: the user hanging in the sky at the arm's one end and the fist
+     * sinking in underneath at the other, both in the frame all the way down.
+     */
+    static Shot sink(double r, double down) {
+        return new Shot(BEARING, 26.0 + (2.7 + 1.0 * down) * r, -8.0 - 0.5 * r - 36.0 * down, 0.55 + 0.03 * down);
     }
 
     /** Before the throw, the shot {@code t} ticks in: the swell's, blended into the keys'. */
@@ -111,15 +128,13 @@ public final class BajrangCamera {
      * Returns how much of the player's own camera is blended in over it: 0 the shot alone, 1 the player's own camera alone.
      */
     public static double shot(BajrangPath p, double t, double shown, double[] cam, double[] aim) {
-        double fx = p.fx;
-        double fz = p.fz;
-        double rx = -p.fz;
-        double rz = p.fx;
+        double bx = p.fx * Math.cos(BEARING) - p.fz * Math.sin(BEARING);
+        double bz = p.fz * Math.cos(BEARING) + p.fx * Math.sin(BEARING);
         double body = p.feetY(t);
         if (t < BajrangClock.CROUCH) {
-            // the crouch: low in front and to the left, pushing in on the coiled body
-            double out = 4.6 - 0.6 * BajrangClock.smooth(t / BajrangClock.CROUCH);
-            set(cam, p.x + fx * out - rx * 1.5, p.y + 0.45, p.z + fz * out - rz * 1.5);
+            // the crouch: low beside the front, pushing in on the coiled body
+            double out = 4.8 - 0.6 * BajrangClock.smooth(t / BajrangClock.CROUCH);
+            set(cam, p.x + bx * out, p.y + 0.45, p.z + bz * out);
             set(aim, p.x, body + 0.9, p.z);
             return 0.0;
         }
@@ -128,7 +143,7 @@ public final class BajrangCamera {
             double u = (t - BajrangClock.CROUCH) / (BajrangClock.TOP - BajrangClock.CROUCH);
             double lag = (body - p.y) * 0.85 * BajrangClock.smooth((t - BajrangClock.CROUCH) / 6.0);
             double out = 9.0 + 3.0 * u;
-            set(cam, p.x + fx * out - rx * 4.0, p.y + 1.2 + lag, p.z + fz * out - rz * 4.0);
+            set(cam, p.x + bx * out, p.y + 1.2 + lag, p.z + bz * out);
             set(aim, p.x, body + 1.0, p.z);
             if (t > BajrangClock.TOP - BLEND) {
                 // blended into the swell's shot under the body
@@ -160,38 +175,39 @@ public final class BajrangCamera {
         }
         double s = since - windup;
         if (s < BajrangClock.TURN) {
-            place(gather(radius).mix(swing(radius), s / 10.0), p, t, p.hits, cam, aim);
+            place(gather(radius).mix(swing(radius), s / 14.0), p, t, p.hits, cam, aim);
             return 0.0;
         }
         double landed = p.landed();
         double gx = p.landX();
         double gz = p.landZ();
-        double side = 3.8 * radius + 15.0;
-        // low, off to the side of where the fist will land: the same place films the landing
-        double[] near = {gx + rx * side + fx * 4.0, p.ground + radius * LOW, gz + rz * side + fz * 4.0};
+        double dive = Math.max(1.0, landed - p.release - windup - BajrangClock.TURN);
         if (t < landed) {
-            // the camera comes down from the turn's shot and holds still, looking up at the fist sinking slowly and level out of the sky
-            // the aim follows only a fifth of the fist's way down, so the fist is seen sinking through the frame to where it lands
-            double[] fist = new double[3];
-            p.fist(t, radius, fist);
-            double low = p.ground + radius * (BajrangClock.SINK + UP);
-            double[] look = {gx, low + (fist[1] - low) * 0.2, gz};
-            place(swing(radius), p, t, p.hits, cam, aim);
-            double crane = Math.min(CRANE, Math.max(1.0, BajrangClock.dive(p.drop) - 2.0));
-            double down = BajrangClock.smooth((s - BajrangClock.TURN) / crane);
-            lerp(cam, near, down, cam);
-            lerp(aim, look, down, aim);
+            double u = (s - BajrangClock.TURN) / dive;
+            place(swing(radius).mix(sink(radius, BajrangClock.smooth(u)), (s - BajrangClock.TURN) / Math.min(SINKING, dive)), p, t, p.hits, cam, aim);
             return 0.0;
         }
+        double[] near = new double[3];
+        double[] look = new double[3];
+        place(sink(radius, 1.0), p, landed, p.hits, near, look);
         double a = t - landed;
         double blast = BajrangClock.blast(BajrangClock.size(p.hits, p.power), p.power);
-        double turn = Math.atan2(rz, rx) + 0.004 * a;
-        double wide = blast * 1.5 + 20.0;
-        double[] far = {gx + Math.cos(turn) * wide, p.ground + blast * 0.45 + 10.0, gz + Math.sin(turn) * wide};
+        double turn = Math.atan2(near[2] - gz, near[0] - gx);
+        double wide = blast * 1.5 + 24.0;
+        double[] far = {gx + Math.cos(turn) * wide, p.ground + blast * 0.5 + 34.0, gz + Math.sin(turn) * wide};
         double out = BajrangClock.smooth((a - 2.0) / WIDE_TICKS);
         lerp(near, far, out, cam);
-        set(aim, gx, p.ground + radius * (BajrangClock.SINK + UP * (1.0 - out)) + (2.0 - radius * 0.35) * out, gz);
-        // the way down: back to the player's own camera
-        return BajrangClock.smooth((a - BajrangClock.hang(p.power) + 4.0) / 16.0);
+        double r = p.size();
+        lerp(look, new double[] {gx, p.ground + 2.4 * r, gz}, out, aim);
+        // up over the hole as the fist is hauled out of it, looking down into its shape
+        double over = BajrangClock.smooth((a - BajrangClock.hang(p.power) + 6.0) / OVER_TICKS);
+        if (over > 0.0) {
+            // sinking slowly closer while the user comes down
+            double high = r * (1.6 - 0.35 * BajrangClock.smooth((t - p.lets()) / Math.max(1.0, p.over() - p.lets()))) + 9.0;
+            lerp(cam, new double[] {gx + Math.cos(turn) * high * 0.55, p.ground + high, gz + Math.sin(turn) * high * 0.55}, over, cam);
+            lerp(aim, new double[] {gx, p.ground - 0.4 * p.deep, gz}, over, aim);
+        }
+        // back to the player's own camera as the body comes into the frame and lands
+        return BajrangClock.smooth((t - p.over() + LANDING) / (LANDING - 3.0));
     }
 }

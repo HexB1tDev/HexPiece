@@ -5,8 +5,8 @@
  "description": "The Bajrang Gun: the arm arched slowly over the front, hunched over the fist as it sinks.",
  "emote": {
   "beginTick": 0,
-  "endTick": 46,
-  "stopTick": 166,
+  "endTick": 58,
+  "stopTick": 258,
   "isLoop": false,
   "returnTick": 0,
   "degrees": true,
@@ -223,210 +223,210 @@
     }
    },
    {
-    "tick": 40,
+    "tick": 52,
     "easing": "inoutsine",
     "body": {
      "yaw": 3.0
     }
    },
    {
-    "tick": 40,
+    "tick": 52,
     "easing": "inoutsine",
     "body": {
      "roll": 0.0
     }
    },
    {
-    "tick": 40,
+    "tick": 52,
     "easing": "inoutsine",
     "body": {
      "bend": 30.0
     }
    },
    {
-    "tick": 40,
+    "tick": 52,
     "easing": "inoutsine",
     "torso": {
      "pitch": 0.0
     }
    },
    {
-    "tick": 40,
+    "tick": 52,
     "easing": "inoutsine",
     "torso": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 40,
+    "tick": 52,
     "easing": "inoutsine",
     "torso": {
      "roll": 0.0
     }
    },
    {
-    "tick": 40,
+    "tick": 52,
     "easing": "inoutsine",
     "torso": {
      "bend": 0.0
     }
    },
    {
-    "tick": 40,
+    "tick": 52,
     "easing": "inoutsine",
     "rightArm": {
      "pitch": -80.0
     }
    },
    {
-    "tick": 40,
+    "tick": 52,
     "easing": "inoutsine",
     "rightArm": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 40,
+    "tick": 52,
     "easing": "inoutsine",
     "rightArm": {
      "roll": 6.0
     }
    },
    {
-    "tick": 40,
+    "tick": 52,
     "easing": "inoutsine",
     "rightArm": {
      "bend": 0.0
     }
    },
    {
-    "tick": 40,
+    "tick": 52,
     "easing": "inoutsine",
     "leftArm": {
      "pitch": 44.0
     }
    },
    {
-    "tick": 40,
+    "tick": 52,
     "easing": "inoutsine",
     "leftArm": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 40,
+    "tick": 52,
     "easing": "inoutsine",
     "leftArm": {
      "roll": -30.0
     }
    },
    {
-    "tick": 40,
+    "tick": 52,
     "easing": "inoutsine",
     "leftArm": {
      "bend": -22.0
     }
    },
    {
-    "tick": 46,
+    "tick": 58,
     "easing": "inoutsine",
     "body": {
      "yaw": 2.0
     }
    },
    {
-    "tick": 46,
+    "tick": 58,
     "easing": "inoutsine",
     "body": {
      "roll": 0.0
     }
    },
    {
-    "tick": 46,
+    "tick": 58,
     "easing": "inoutsine",
     "body": {
      "bend": 26.0
     }
    },
    {
-    "tick": 46,
+    "tick": 58,
     "easing": "inoutsine",
     "torso": {
      "pitch": 0.0
     }
    },
    {
-    "tick": 46,
+    "tick": 58,
     "easing": "inoutsine",
     "torso": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 46,
+    "tick": 58,
     "easing": "inoutsine",
     "torso": {
      "roll": 0.0
     }
    },
    {
-    "tick": 46,
+    "tick": 58,
     "easing": "inoutsine",
     "torso": {
      "bend": 0.0
     }
    },
    {
-    "tick": 46,
+    "tick": 58,
     "easing": "inoutsine",
     "rightArm": {
      "pitch": -82.0
     }
    },
    {
-    "tick": 46,
+    "tick": 58,
     "easing": "inoutsine",
     "rightArm": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 46,
+    "tick": 58,
     "easing": "inoutsine",
     "rightArm": {
      "roll": 6.0
     }
    },
    {
-    "tick": 46,
+    "tick": 58,
     "easing": "inoutsine",
     "rightArm": {
      "bend": 0.0
     }
    },
    {
-    "tick": 46,
+    "tick": 58,
     "easing": "inoutsine",
     "leftArm": {
      "pitch": 36.0
     }
    },
    {
-    "tick": 46,
+    "tick": 58,
     "easing": "inoutsine",
     "leftArm": {
      "yaw": 0.0
     }
    },
    {
-    "tick": 46,
+    "tick": 58,
     "easing": "inoutsine",
     "leftArm": {
      "roll": -34.0
     }
    },
    {
-    "tick": 46,
+    "tick": 58,
     "easing": "inoutsine",
     "leftArm": {
      "bend": -26.0

@@ -278,6 +278,8 @@ public final class DragonPreview {
      * the share of each pixel's samples something solid was drawn on.
      */
     static boolean bare;
+    /** A shot that draws its own ground (tools/preview/BajrangShots' hole in it). */
+    static boolean dug;
     /** A flat sky of this colour instead of the gradient, or -1: two renders over black and white recover the blended effects' alpha. */
     static int matte = -1;
     /** 2.7.2: the jaw and the bite for the next shots (--mouth=, --bite=). */
@@ -386,7 +388,7 @@ public final class DragonPreview {
         }
 
         void ground(double y) {
-            if (bare) {
+            if (bare || dug) {
                 return;
             }
             for (int px = 0; px < this.w; px++) {

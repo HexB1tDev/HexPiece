@@ -171,6 +171,7 @@ public final class FxPreview {
         String[] move = halves.length > 1 ? halves[1].split(":") : new String[] {"none"};
         // the Bajrang Gun's cutscene filmed by its own camera (tools/preview/BajrangShots.camera)
         String[] p = (move[0].equals("bcut") ? BajrangShots.camera(move) : halves[0]).split(":");
+        DragonPreview.dug = move[0].equals("bcut") || move[0].equals("bscene");
         DragonPreview.mouth = move[0].equals("breath") || move[0].equals("orb") || move[0].equals("roar") || move[0].equals("fbeam") ? 1.0F : 0.0F;
         DragonPreview.bite = move[0].equals("bite") ? Float.parseFloat(move[1]) : -1.0F;
         if (p[0].equals("m")) {
@@ -237,7 +238,7 @@ public final class FxPreview {
             double mx = (q[0] + q[3] + q[6] + q[9]) / 4.0;
             double my = (q[1] + q[4] + q[7] + q[10]) / 4.0;
             double mz = (q[2] + q[5] + q[8] + q[11]) / 4.0;
-            list.add(new Quad(q, argb.clone(), mx * mx + my * my + mz * mz));
+            list.add(new Quad(q, argb.clone(), mx * mx + my * my + mz * mz + (BajrangShots.solid ? 1.0E7 : 0.0)));
         };
         double mx = mouth[0] - eye[0];
         double my = mouth[1] - eye[1];

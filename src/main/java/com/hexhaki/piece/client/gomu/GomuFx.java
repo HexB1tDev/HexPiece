@@ -828,11 +828,11 @@ public final class GomuFx {
     // ------------------------------------------------------------------------------------------------------ the drawing
 
     /** The skin's quads and the bare fists': into the player's own skin, lit as the player is. */
-    static final class SkinWriter implements GomuArm.Skin, FireMesh.Sink {
-        VertexConsumer buffer;
-        final float[] m = new float[12];
-        final float[] n = new float[9];
-        int light;
+    public static final class SkinWriter implements GomuArm.Skin, FireMesh.Sink {
+        public VertexConsumer buffer;
+        public final float[] m = new float[12];
+        public final float[] n = new float[9];
+        public int light;
         float u;
         float v;
 
