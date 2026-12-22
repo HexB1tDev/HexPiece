@@ -1,0 +1,3115 @@
+diff --git a/build.py b/build.py
+index f9b8c49e4d06952afa000bebe060cdf96a41af6b..c23159338fe1b9275b73ac435dd34bee8d8d4647 100644
+--- a/build.py
++++ b/build.py
+@@ -35,7 +35,7 @@ import sys
+ import zipfile
+ 
+ ROOT = Path(__file__).resolve().parent
+-VERSION = "7.0.9"
++VERSION = "7.1.0"
+ INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
+ EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
+ # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
+diff --git a/src/main/java/com/hexhaki/piece/client/AbilityHud.java b/src/main/java/com/hexhaki/piece/client/AbilityHud.java
+index 6291bdc5e711860b3200c909f2fbd8cd7ce4db36..05087e411c55c9c8910c46109ef117f4f6d241db 100644
+--- a/src/main/java/com/hexhaki/piece/client/AbilityHud.java
++++ b/src/main/java/com/hexhaki/piece/client/AbilityHud.java
+@@ -281,7 +281,7 @@ public final class AbilityHud {
+     }
+ 
+     /** A key as a short cap: "R", "LMB", "Ctrl+F". */
+-    static String name(KeyMapping key) {
++    public static String name(KeyMapping key) {
+         if (key == null) {
+             return "-";
+         }
+diff --git a/src/main/java/com/hexhaki/piece/client/PieceKeys.java b/src/main/java/com/hexhaki/piece/client/PieceKeys.java
+index 7b731139c197c74b0edaafeceedbe2252b12892a..2ce3f762145b410f0bfc0efb8c1611598cfb980d 100644
+--- a/src/main/java/com/hexhaki/piece/client/PieceKeys.java
++++ b/src/main/java/com/hexhaki/piece/client/PieceKeys.java
+@@ -59,6 +59,12 @@ public final class PieceKeys {
+      */
+     public static final KeyMapping WILL_GATES = new KeyMapping("key.hexpiece.will_gates", InputConstants.Type.KEYSYM, 85, "key.categories.hexhaki");
+ 
++    /**
++     * At the helm of a ship: the list of one's own islands to sail to (client/island/VoyageClient). Y by default, a letter no other key of
++     * the mod, the original or the game uses; it does nothing anywhere else.
++     */
++    public static final KeyMapping COURSE = new KeyMapping("key.hexpiece.course", InputConstants.Type.KEYSYM, 89, CATEGORY);
++
+     private PieceKeys() {
+     }
+ 
+@@ -74,5 +80,6 @@ public final class PieceKeys {
+         event.register(ARMAMENT);
+         event.register(WILL_GATES);
+         event.register(SECONDARY);
++        event.register(COURSE);
+     }
+ }
+diff --git a/src/main/java/com/hexhaki/piece/client/fleet/HullBar.java b/src/main/java/com/hexhaki/piece/client/fleet/HullBar.java
+index 82289cba09e3d77d64c09d00999aa95bc4aee72c..8a285ea90f926b1af170522d5808f3e8b792c42a 100644
+--- a/src/main/java/com/hexhaki/piece/client/fleet/HullBar.java
++++ b/src/main/java/com/hexhaki/piece/client/fleet/HullBar.java
+@@ -130,6 +130,7 @@ public final class HullBar {
+         LocalPlayer player = mc.f_91074_;
+         GuiCanvas canvas = new GuiCanvas(graphics, mc.f_91062_, player == null ? null : player.m_108560_());
+         HullBarView.draw(canvas, width, height, top, ship.barName(), ship.health, ship.maxHealth, alpha > 0 ? alert : null, line, alpha);
++        com.hexhaki.piece.client.island.VoyageClient.hint(canvas, player, width / 2, top + 20);
+     }
+ 
+     @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+diff --git a/src/main/java/com/hexhaki/piece/client/island/DeedScreen.java b/src/main/java/com/hexhaki/piece/client/island/DeedScreen.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..f0849efdfad56c809824311b5ef0b2b6a38e61b2
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/client/island/DeedScreen.java
+@@ -0,0 +1,83 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.client.island;
++
++import com.hexhaki.piece.client.ui.GuiCanvas;
++import com.hexhaki.piece.network.C2SDeed;
++import com.hexhaki.piece.network.PieceNetwork;
++import com.hexhaki.piece.network.S2CDeed;
++import com.hexhaki.piece.ui.DeedView;
++import net.minecraft.client.Minecraft;
++import net.minecraft.client.gui.GuiGraphics;
++import net.minecraft.client.gui.screens.Screen;
++import net.minecraft.network.chat.Component;
++
++/** An island's deed (ui/DeedView) on the screen: laid out and put away by the server (server/Realm). */
++public final class DeedScreen extends Screen {
++    private S2CDeed deed;
++    private final long openedAt = System.currentTimeMillis();
++
++    DeedScreen(S2CDeed deed) {
++        super(Component.m_237113_("Deed"));
++        this.deed = deed;
++    }
++
++    public static void accept(S2CDeed message) {
++        Minecraft mc = Minecraft.m_91087_();
++        if (message.mayor() < 0) {
++            if (mc.f_91080_ instanceof DeedScreen) {
++                mc.m_91152_(null);
++            }
++            return;
++        }
++        if (mc.f_91080_ instanceof DeedScreen open && open.deed.mayor() == message.mayor()) {
++            open.deed = message;
++            return;
++        }
++        mc.m_91152_(new DeedScreen(message));
++    }
++
++    private DeedView.Layout layout() {
++        return DeedView.Layout.of(this.f_96543_, this.f_96544_);
++    }
++
++    @Override
++    public void m_88315_(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
++        graphics.m_280509_(0, 0, this.f_96543_, this.f_96544_, 0x90000000);
++        DeedView.Layout l = this.layout();
++        DeedView.draw(new GuiCanvas(graphics, Minecraft.m_91087_().f_91062_, null), l, this.deed, DeedView.at(l, this.deed, mouseX, mouseY),
++            (System.currentTimeMillis() - this.openedAt) / 1000.0);
++    }
++
++    @Override
++    public boolean m_6375_(double mouseX, double mouseY, int button) {
++        String at = button == 0 ? DeedView.at(this.layout(), this.deed, mouseX, mouseY) : null;
++        if ("close".equals(at)) {
++            Minecraft.m_91087_().m_91152_(null);
++            return true;
++        }
++        if ("buy".equals(at) && DeedView.ready(this.deed)) {
++            PieceNetwork.toServer(new C2SDeed(this.deed.mayor(), C2SDeed.BUY, this.deed.price()));
++            return true;
++        }
++        return at != null;
++    }
++
++    @Override
++    public void m_7861_() {
++        PieceNetwork.toServer(new C2SDeed(this.deed.mayor(), C2SDeed.LEAVE, 0L));
++    }
++
++    @Override
++    public boolean m_7043_() {
++        return false;
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/client/island/HelmScreen.java b/src/main/java/com/hexhaki/piece/client/island/HelmScreen.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..0062cd363ae864e21b41dfce077de037d11cbada
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/client/island/HelmScreen.java
+@@ -0,0 +1,90 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.client.island;
++
++import com.hexhaki.piece.client.PieceKeys;
++import com.hexhaki.piece.client.ui.GuiCanvas;
++import com.hexhaki.piece.fleet.FleetShip;
++import com.hexhaki.piece.island.Chart;
++import com.hexhaki.piece.network.C2SVoyage;
++import com.hexhaki.piece.network.PieceNetwork;
++import com.hexhaki.piece.ui.VoyageView;
++import net.minecraft.client.Minecraft;
++import net.minecraft.client.gui.GuiGraphics;
++import net.minecraft.client.gui.screens.Screen;
++import net.minecraft.network.chat.Component;
++
++/** The helmsman's list of their islands (ui/VoyageView) on the screen. */
++public final class HelmScreen extends Screen {
++    private final VoyageView.State state;
++
++    HelmScreen(FleetShip ship) {
++        super(Component.m_237113_("Set a course"));
++        this.state = new VoyageView.State(Chart.isles(), ship.frame.x, ship.frame.z);
++    }
++
++    private VoyageView.Layout layout() {
++        return VoyageView.Layout.of(this.f_96543_, this.f_96544_, this.state.isles.size());
++    }
++
++    @Override
++    public void m_88315_(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
++        Minecraft mc = Minecraft.m_91087_();
++        if (VoyageClient.helm(mc.f_91074_) == null) {
++            mc.m_91152_(null); // let go of the wheel
++            return;
++        }
++        graphics.m_280509_(0, 0, this.f_96543_, this.f_96544_, 0x90000000);
++        VoyageView.Layout l = this.layout();
++        VoyageView.draw(new GuiCanvas(graphics, mc.f_91062_, null), l, this.state, VoyageView.at(l, this.state, mouseX, mouseY));
++    }
++
++    @Override
++    public boolean m_6375_(double mouseX, double mouseY, int button) {
++        String at = button == 0 ? VoyageView.at(this.layout(), this.state, mouseX, mouseY) : null;
++        if (at == null) {
++            return false;
++        }
++        if (at.startsWith("isle:")) {
++            this.state.picked = Integer.parseInt(at.substring(5));
++            return true;
++        }
++        if (at.equals("sail")) {
++            if (!this.state.ready()) {
++                return true;
++            }
++            PieceNetwork.toServer(new C2SVoyage(this.state.isles.get(this.state.picked).id()));
++        }
++        Minecraft.m_91087_().m_91152_(null);
++        return true;
++    }
++
++    @Override
++    public boolean m_6050_(double mouseX, double mouseY, double by) {
++        VoyageView.scroll(this.layout(), this.state, by > 0 ? -1 : 1);
++        return true;
++    }
++
++    /** The key that opened it shuts it. */
++    @Override
++    public boolean m_7933_(int key, int scan, int modifiers) {
++        if (PieceKeys.COURSE.m_90832_(key, scan)) {
++            Minecraft.m_91087_().m_91152_(null);
++            return true;
++        }
++        return super.m_7933_(key, scan, modifiers);
++    }
++
++    @Override
++    public boolean m_7043_() {
++        return false;
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/client/island/VoyageClient.java b/src/main/java/com/hexhaki/piece/client/island/VoyageClient.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..cc99fbc170b8fabcc191a2b176f18a5c3bba712e
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/client/island/VoyageClient.java
+@@ -0,0 +1,129 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.client.island;
++
++import com.hexhaki.piece.client.AbilityHud;
++import com.hexhaki.piece.client.PieceKeys;
++import com.hexhaki.piece.client.ui.GuiCanvas;
++import com.hexhaki.piece.fleet.Decks;
++import com.hexhaki.piece.fleet.FleetShip;
++import com.hexhaki.piece.island.Chart;
++import com.hexhaki.piece.island.Isle;
++import com.hexhaki.piece.network.S2CVoyage;
++import com.hexhaki.piece.ui.UiCanvas;
++import com.hexhaki.piece.ui.VoyageView;
++import net.minecraft.client.Minecraft;
++import net.minecraft.client.gui.GuiGraphics;
++import net.minecraft.client.player.LocalPlayer;
++import net.minecraftforge.api.distmarker.Dist;
++import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
++import net.minecraftforge.event.TickEvent;
++import net.minecraftforge.eventbus.api.SubscribeEvent;
++import net.minecraftforge.fml.common.Mod;
++
++/**
++ * A voyage to an island of one's own as this client sees it (server/Voyage): the key at the helm that opens the list of them
++ * (HelmScreen), and the crossing (ui/VoyageView), drawn over everything until this client's player stands on the ship at her new place.
++ */
++@Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
++public final class VoyageClient {
++    /** The longest the chart stays after word that she is in (seconds): however slowly the sea there comes up, the world is shown. */
++    static final double LONGEST = 11.0;
++
++    private static VoyageView.Crossing crossing;
++    private static long begun;
++    private static long ended;
++    private static long shown;
++    private static boolean in;
++
++    private VoyageClient() {
++    }
++
++    /** The ship {@code player} steers, or null. */
++    static FleetShip helm(LocalPlayer player) {
++        return player != null && player.m_20202_() instanceof FleetShip ship && ship.stationOf(player) == 0 ? ship : null;
++    }
++
++    public static void told(S2CVoyage m) {
++        long now = System.currentTimeMillis();
++        if (m.kind() == S2CVoyage.BEGUN) {
++            Isle to = Chart.of(m.island());
++            if (to != null) {
++                crossing = new VoyageView.Crossing(m.x(), m.z(), to, Chart.isles());
++                begun = now;
++                ended = 0L;
++                shown = 0L;
++                in = false;
++                Minecraft mc = Minecraft.m_91087_();
++                if (mc.f_91080_ != null) {
++                    mc.m_91152_(null);
++                }
++            }
++        } else if (crossing != null && ended == 0L) {
++            ended = now;
++            in = m.kind() == S2CVoyage.IN;
++        }
++    }
++
++    @SubscribeEvent
++    public static void courseTick(TickEvent.ClientTickEvent event) {
++        if (event.phase != TickEvent.Phase.END) {
++            return;
++        }
++        Minecraft mc = Minecraft.m_91087_();
++        if (mc.f_91073_ == null) {
++            crossing = null;
++        }
++        FleetShip ship = helm(mc.f_91074_);
++        while (PieceKeys.COURSE.m_90859_()) {
++            if (ship != null && !ship.natural && mc.f_91080_ == null && crossing == null) {
++                mc.m_91152_(new HelmScreen(ship));
++            }
++        }
++        if (crossing != null && ended != 0L && shown == 0L) {
++            double since = (System.currentTimeMillis() - ended) / 1000.0;
++            // the dark is not lifted before one stands on her deck again
++            if (since >= VoyageView.closed(in) && (!in || since > LONGEST || mc.f_91074_ != null && Decks.aboard(mc.f_91074_) != null)) {
++                shown = System.currentTimeMillis();
++            }
++        }
++    }
++
++    static void draw(GuiGraphics graphics, int width, int height) {
++        Minecraft mc = Minecraft.m_91087_();
++        long now = System.currentTimeMillis();
++        if (crossing != null) {
++            if (!VoyageView.crossing(new GuiCanvas(graphics, mc.f_91062_, null), width, height, crossing, (now - begun) / 1000.0,
++                ended == 0L ? -1.0 : (now - ended) / 1000.0, in, shown == 0L ? -1.0 : (now - shown) / 1000.0)) {
++                crossing = null;
++            }
++        }
++    }
++
++    /** At the helm, for one with an island: the key that opens the list, under her hull strip (client/fleet/HullBar). */
++    public static void hint(UiCanvas canvas, LocalPlayer player, int cx, int y) {
++        FleetShip ship = helm(player);
++        if (ship != null && !ship.natural && crossing == null && Chart.isles().stream().anyMatch(Isle::mine)) {
++            VoyageView.hint(canvas, AbilityHud.name(PieceKeys.COURSE), cx, y);
++        }
++    }
++
++    @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
++    public static final class Overlay {
++        private Overlay() {
++        }
++
++        @SubscribeEvent
++        public static void voyageOverlay(RegisterGuiOverlaysEvent event) {
++            event.registerAboveAll("hexpiece_voyage", (gui, graphics, partialTick, width, height) -> draw(graphics, width, height));
++        }
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/fleet/FleetShip.java b/src/main/java/com/hexhaki/piece/fleet/FleetShip.java
+index 12abc7e819e830c26fbf7dfff11cdd1c7d6dcff4..6c8bdaf13887f0783aac3b9b37e12aee1fc76bf2 100644
+--- a/src/main/java/com/hexhaki/piece/fleet/FleetShip.java
++++ b/src/main/java/com/hexhaki/piece/fleet/FleetShip.java
+@@ -3063,6 +3063,23 @@ public final class FleetShip extends Entity implements GeoAnimatable {
+         tag.m_128365_("fleet_chart", chartTag(this.chart)); // 5.2.1
+     }
+ 
++    /**
++     * She again, not in the world yet: all that is saved of her, under her own id (server/Voyage: she is taken far off as a save and a load
++     * would take her). Null if she cannot be made.
++     */
++    public FleetShip again(ServerLevel level) {
++        net.minecraftforge.registries.RegistryObject<EntityType<FleetShip>> kind = com.hexhaki.piece.PieceEntities.FLEET.get(this.type.bare.id);
++        FleetShip next = kind == null ? null : kind.get().m_20615_(level);
++        if (next == null) {
++            return null;
++        }
++        CompoundTag tag = new CompoundTag();
++        this.m_7380_(tag);
++        next.m_7378_(tag);
++        next.m_20084_(this.m_20148_());
++        return next;
++    }
++
+     /** 5.2.1: her journey as saved (and carried across a trade-up): her track, its lines' starts, her land and its kinds. */
+     public static CompoundTag chartTag(Chart chart) {
+         CompoundTag t = new CompoundTag();
+diff --git a/src/main/java/com/hexhaki/piece/island/DeedRules.java b/src/main/java/com/hexhaki/piece/island/DeedRules.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..d08a88977bd49ee65568b697cc9718c145646e6f
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/island/DeedRules.java
+@@ -0,0 +1,53 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.island;
++
++import com.hexhaki.piece.npc.SeaTalk;
++
++/**
++ * What an island costs and what it brings (pure). The price is its land and its homes: a large island with a full town costs the most, and
++ * homes standing open for a day count as well, so nobody is worth more to a buyer dead. Every further island costs half the first price
++ * more. Its people pay tax every day by what they earn: an island pays itself back in about forty days of the world.
++ */
++public final class DeedRules {
++    static final double LAND = 50.0;
++    static final int HOME = 700;
++    static final double FURTHER = 0.5;
++    /** A town's tax is kept for its owner so many days while they are away, and no longer. */
++    public static final int KEPT = 7;
++
++    private DeedRules() {
++    }
++
++    /** An island of {@code radius} blocks with {@code homes} homes, for one who owns {@code owned} already. */
++    public static long price(double radius, int homes, int owned) {
++        double worth = (radius * LAND + homes * HOME) * (1.0 + FURTHER * Math.max(0, owned));
++        return Math.max(1L, Math.round(worth / 500.0)) * 500L;
++    }
++
++    /** What one of {@code trade} pays a day. */
++    public static int tax(SeaTalk.Trade trade) {
++        return switch (trade) {
++            case NOBLE -> 150;
++            case MERCHANT, SHIPWRIGHT -> 80;
++            case INNKEEPER, DOCTOR -> 65;
++            case COOK -> 55;
++            case FARMER, FISHER, DOCKHAND -> 40;
++            case MAYOR -> 0; // the owner's own servant now
++            default -> 30;
++        };
++    }
++
++    /** The days' tax due to an owner who was last paid on {@code paid}: at most {@link #KEPT}. */
++    public static int due(int paid, int today) {
++        return Math.max(0, Math.min(KEPT, today - paid));
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/island/Deeds.java b/src/main/java/com/hexhaki/piece/island/Deeds.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..fc511ca3f620e3fc2c2e2e20dbf388b378c66770
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/island/Deeds.java
+@@ -0,0 +1,89 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.island;
++
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.UUID;
++
++/** Whose the islands are (pure). */
++public final class Deeds {
++    /**
++     * One island's: its owner and their name, the day it was bought and for how much, the last day it paid its tax and all it has paid, and
++     * the last day its people brought their owner a gift.
++     */
++    public record Deed(UUID owner, String name, int bought, long price, int paid, long earned, int gift) {
++        public Deed called(String now) {
++            return new Deed(this.owner, now, this.bought, this.price, this.paid, this.earned, this.gift);
++        }
++
++        public Deed taxed(int today, long amount) {
++            return new Deed(this.owner, this.name, this.bought, this.price, today, this.earned + amount, this.gift);
++        }
++
++        public Deed gifted(int today) {
++            return new Deed(this.owner, this.name, this.bought, this.price, this.paid, this.earned, today);
++        }
++    }
++
++    private final Map<Long, Deed> deeds = new LinkedHashMap<>();
++
++    public Deed of(long island) {
++        return this.deeds.get(island);
++    }
++
++    public void put(long island, Deed deed) {
++        this.deeds.put(island, deed);
++    }
++
++    public boolean free(long island) {
++        return this.deeds.remove(island) != null;
++    }
++
++    /** The islands of {@code owner}, in the order they were bought. */
++    public List<Long> of(UUID owner) {
++        List<Long> out = new ArrayList<>();
++        for (Map.Entry<Long, Deed> one : this.deeds.entrySet()) {
++            if (one.getValue().owner.equals(owner)) {
++                out.add(one.getKey());
++            }
++        }
++        return out;
++    }
++
++    /** As it is saved. */
++    public String text() {
++        StringBuilder out = new StringBuilder();
++        for (Map.Entry<Long, Deed> one : this.deeds.entrySet()) {
++            Deed d = one.getValue();
++            out.append(out.length() > 0 ? ";" : "").append(one.getKey()).append(',').append(d.owner).append(',').append(d.name.replaceAll("[,;]", ""))
++                .append(',').append(d.bought).append(',').append(d.price).append(',').append(d.paid).append(',').append(d.earned).append(',').append(d.gift);
++        }
++        return out.toString();
++    }
++
++    /** Read back; what cannot be read is left out. */
++    public static Deeds read(String text) {
++        Deeds all = new Deeds();
++        for (String part : text.split(";")) {
++            String[] p = part.split(",");
++            try {
++                all.deeds.put(Long.parseLong(p[0]), new Deed(UUID.fromString(p[1]), p[2], Integer.parseInt(p[3]), Long.parseLong(p[4]),
++                    Integer.parseInt(p[5]), Long.parseLong(p[6]), Integer.parseInt(p[7])));
++            } catch (RuntimeException unreadable) {
++                // the other islands keep their owners
++            }
++        }
++        return all;
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/island/Isle.java b/src/main/java/com/hexhaki/piece/island/Isle.java
+index 0321aebaf1c736e0c837537966d83d5effc8e048..fcf9dd79cf101606282f3024a1521aca6a7667b8 100644
+--- a/src/main/java/com/hexhaki/piece/island/Isle.java
++++ b/src/main/java/com/hexhaki/piece/island/Isle.java
+@@ -13,10 +13,10 @@ package com.hexhaki.piece.island;
+ /**
+  * An island on the chart: its number, its name, its shape (world/IslandField: its middle, its radius, its coast's three phases), who holds
+  * it (world/IslandSide), its town's place ({@code town} false: it has none) and people, what is made there and what is wanted there, who
+- * found it, and whose it is ("" no one's; {@code mine}: the one who looks at the chart).
++ * found it, and whose it is ("" no one's; {@code mine}: the one who looks at the chart), and the tax its people pay a day.
+  */
+ public record Isle(long id, String name, int x, int z, float radius, float a, float b, float c, int side, boolean town, int townX, int townZ,
+-                   int people, String made, String wanted, String finder, String owner, boolean mine) {
++                   int people, String made, String wanted, String finder, String owner, boolean mine, int tax) {
+     /** As world/IslandField has it. */
+     public double[] shape() {
+         return new double[] {this.x, this.z, this.radius, this.a, this.b, this.c};
+diff --git a/src/main/java/com/hexhaki/piece/island/VoyageRules.java b/src/main/java/com/hexhaki/piece/island/VoyageRules.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..407bea0d99688aeb8ac0c560bdebd8403ec36747
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/island/VoyageRules.java
+@@ -0,0 +1,71 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.island;
++
++import com.hexhaki.piece.world.IslandField;
++import java.util.ArrayList;
++import java.util.Comparator;
++import java.util.List;
++
++/** A voyage by ship to an island of one's own (pure): where she may come in, how long it takes and how long she rests after it. */
++public final class VoyageRules {
++    /** Ticks: her rest between two, the shortest crossing, how long one place is waited for, and the whole before it is given up. */
++    public static final int REST = 2400;
++    public static final int LEAST = 110;
++    public static final int EACH = 600;
++    public static final int MOST = 1300;
++    /** Off the coast at first, and how much farther out she tries from there (blocks past her own reach). */
++    static final double OFF = 40.0;
++    public static final double[] OUT = {0.0, 24.0, 48.0, 72.0, 96.0};
++    /** Nearer than this to the coast there is nowhere to sail to: she is there. */
++    static final double THERE = 260.0;
++    /** To either side of the way her town looks out (radians), the nearest first. */
++    static final double[] ROUND = {0.0, 0.2, -0.2, 0.45, -0.45, 0.8, -0.8, 1.25, -1.25, 1.8, -1.8, 2.5, -2.5, Math.PI};
++
++    private VoyageRules() {
++    }
++
++    /** One place to come in at: a point off the coast, and the way out to sea from it. */
++    public record Place(double x, double z, double outX, double outZ) {
++        /** Her heading there (Frame's: radians, 0 toward +z): her bow to the island. */
++        public double yaw() {
++            return Math.atan2(this.outX, -this.outZ);
++        }
++    }
++
++    /** The places round {@code isle} for a ship of {@code reach} blocks from her middle, the nearest to its town first. */
++    public static List<Place> places(Isle isle, double reach) {
++        double first = isle.town() ? Math.atan2(isle.townZ() - isle.z(), isle.townX() - isle.x()) : 0.0;
++        List<Place> out = new ArrayList<>();
++        for (double turn : ROUND) {
++            double a = first + turn;
++            double d = IslandField.coast(isle.shape(), a) + reach + OFF;
++            out.add(new Place(isle.x() + Math.cos(a) * d, isle.z() + Math.sin(a) * d, Math.cos(a), Math.sin(a)));
++        }
++        if (isle.town()) {
++            out.sort(Comparator.comparingDouble(p -> Math.hypot(p.x() - isle.townX(), p.z() - isle.townZ())));
++        }
++        return out;
++    }
++
++    /** Whether a ship at (x, z) lies off {@code isle} already. */
++    public static boolean there(Isle isle, double x, double z) {
++        double dx = x - isle.x();
++        double dz = z - isle.z();
++        return Math.hypot(dx, dz) < IslandField.coast(isle.shape(), Math.atan2(dz, dx)) + THERE;
++    }
++
++    /** {@code ticks} as "m:ss". */
++    public static String left(long ticks) {
++        long s = Math.max(1L, (ticks + 19L) / 20L);
++        return s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60;
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/network/C2SDeed.java b/src/main/java/com/hexhaki/piece/network/C2SDeed.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..8544bfccf36740fe17b819784b0f07f2e185f3ac
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/network/C2SDeed.java
+@@ -0,0 +1,42 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.network;
++
++import com.hexhaki.piece.server.Realm;
++import java.util.function.Supplier;
++import net.minecraft.network.FriendlyByteBuf;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraftforge.network.NetworkEvent;
++
++/** A player's word over an island's deed (client/island/DeedScreen to server/Realm): bought at {@code price} as shown, or put away. */
++public record C2SDeed(int mayor, int op, long price) {
++    public static final int BUY = 0;
++    public static final int LEAVE = 1;
++
++    public static void encode(C2SDeed m, FriendlyByteBuf buf) {
++        buf.writeInt(m.mayor);
++        buf.writeByte(m.op);
++        S2CHexes.number(buf, m.price);
++    }
++
++    public static C2SDeed decode(FriendlyByteBuf buf) {
++        return new C2SDeed(buf.readInt(), buf.readByte(), S2CHexes.number(buf));
++    }
++
++    public static void handle(C2SDeed message, Supplier<NetworkEvent.Context> supplier) {
++        NetworkEvent.Context context = supplier.get();
++        ServerPlayer sender = context.getSender();
++        if (sender != null) {
++            context.enqueueWork(() -> Realm.asked(sender, message));
++        }
++        context.setPacketHandled(true);
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/network/C2SVoyage.java b/src/main/java/com/hexhaki/piece/network/C2SVoyage.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..76bf7cfd7cc39a47bd5e88b4e6cdbc4015ea53f7
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/network/C2SVoyage.java
+@@ -0,0 +1,37 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.network;
++
++import com.hexhaki.piece.server.Voyage;
++import java.util.function.Supplier;
++import net.minecraft.network.FriendlyByteBuf;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraftforge.network.NetworkEvent;
++
++/** The helmsman's course: to an island of theirs (client/island/HelmScreen to server/Voyage). */
++public record C2SVoyage(long island) {
++    public static void encode(C2SVoyage m, FriendlyByteBuf buf) {
++        S2CHexes.number(buf, m.island);
++    }
++
++    public static C2SVoyage decode(FriendlyByteBuf buf) {
++        return new C2SVoyage(S2CHexes.number(buf));
++    }
++
++    public static void handle(C2SVoyage message, Supplier<NetworkEvent.Context> supplier) {
++        NetworkEvent.Context context = supplier.get();
++        ServerPlayer sender = context.getSender();
++        if (sender != null) {
++            context.enqueueWork(() -> Voyage.asked(sender, message.island()));
++        }
++        context.setPacketHandled(true);
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/network/PieceNetwork.java b/src/main/java/com/hexhaki/piece/network/PieceNetwork.java
+index 5f2787d08b130f974d642182aed11220e64ef3b2..056e0a2f5d1af953bb39177d517de203d65914ab 100644
+--- a/src/main/java/com/hexhaki/piece/network/PieceNetwork.java
++++ b/src/main/java/com/hexhaki/piece/network/PieceNetwork.java
+@@ -72,8 +72,9 @@ public final class PieceNetwork {
+      * 78 (7.0.6): the levels redone: S2CAlert (79), the attribute every new point goes into (S2CProgress, C2SProgress).
+      * 79 (7.0.7): Hexes, the purse and the bank (S2CHexes 80, C2SHexes 81; a cook's menu priced in them).
+      * 80 (7.0.8): the markets (S2CMarket 82, C2SMarket 83), one more answer in a talk and two more trades.
+-     * 81 (7.0.9): the chart of the islands (S2CIslands 84). */
+-    private static final String PROTOCOL = "81";
++     * 81 (7.0.9): the chart of the islands (S2CIslands 84).
++     * 82 (7.1.0): the islands' deeds (S2CDeed 85, C2SDeed 86), the voyage by ship (S2CVoyage 87, C2SVoyage 88), an island's tax on the chart, one more answer in a talk and one more gesture. */
++    private static final String PROTOCOL = "82";
+     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
+         PROTOCOL::equals);
+     private static boolean initialized;
+@@ -198,6 +199,12 @@ public final class PieceNetwork {
+         CHANNEL.registerMessage(83, C2SMarket.class, C2SMarket::encode, C2SMarket::decode, C2SMarket::handle);
+         // 7.0.9: the islands anyone has found (server/IslandServer, the log's Map page)
+         CHANNEL.registerMessage(84, S2CIslands.class, S2CIslands::encode, S2CIslands::decode, S2CIslands::handle);
++        // 7.1.0: an island's deed (server/Realm, client/island/DeedScreen)
++        CHANNEL.registerMessage(85, S2CDeed.class, S2CDeed::encode, S2CDeed::decode, S2CDeed::handle);
++        CHANNEL.registerMessage(86, C2SDeed.class, C2SDeed::encode, C2SDeed::decode, C2SDeed::handle);
++        // and a voyage to an island of one's own (server/Voyage, client/island/VoyageClient)
++        CHANNEL.registerMessage(87, S2CVoyage.class, S2CVoyage::encode, S2CVoyage::decode, S2CVoyage::handle);
++        CHANNEL.registerMessage(88, C2SVoyage.class, C2SVoyage::encode, C2SVoyage::decode, C2SVoyage::handle);
+     }
+ 
+     public static void sendTo(ServerPlayer receiver, Object message) {
+diff --git a/src/main/java/com/hexhaki/piece/network/S2CDeed.java b/src/main/java/com/hexhaki/piece/network/S2CDeed.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..a26a92d0cb43c805b767a5bcc322654350ec045a
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/network/S2CDeed.java
+@@ -0,0 +1,49 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.network;
++
++import com.hexhaki.piece.island.Isle;
++import java.util.function.Supplier;
++import net.minecraft.network.FriendlyByteBuf;
++import net.minecraftforge.api.distmarker.Dist;
++import net.minecraftforge.fml.DistExecutor;
++import net.minecraftforge.network.NetworkEvent;
++
++/**
++ * An island's deed, laid out by its mayor (server/Realm to client/island/DeedScreen): the island, its price for this player (0: not for
++ * sale), what they have in the bank and the purse (-1: a creative player, who pays nothing), how many islands they own, and what this one
++ * has paid them so far. {@code mayor} -1: the deed is put away again.
++ */
++public record S2CDeed(int mayor, Isle isle, long price, long funds, int owned, long earned) {
++    public static void encode(S2CDeed m, FriendlyByteBuf buf) {
++        buf.writeInt(m.mayor);
++        if (m.mayor < 0) {
++            return;
++        }
++        S2CIslands.write(buf, m.isle);
++        S2CHexes.number(buf, m.price);
++        S2CHexes.number(buf, m.funds);
++        buf.writeInt(m.owned);
++        S2CHexes.number(buf, m.earned);
++    }
++
++    public static S2CDeed decode(FriendlyByteBuf buf) {
++        int mayor = buf.readInt();
++        return mayor < 0 ? new S2CDeed(-1, null, 0, 0, 0, 0)
++            : new S2CDeed(mayor, S2CIslands.read(buf), S2CHexes.number(buf), S2CHexes.number(buf), buf.readInt(), S2CHexes.number(buf));
++    }
++
++    public static void handle(S2CDeed message, Supplier<NetworkEvent.Context> supplier) {
++        NetworkEvent.Context context = supplier.get();
++        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.island.DeedScreen.accept(message)));
++        context.setPacketHandled(true);
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/network/S2CIslands.java b/src/main/java/com/hexhaki/piece/network/S2CIslands.java
+index af9326328bbc7135ed73c29b49f249e7881c6969..f5f66cb39dc8805fdf6b62a39b4fe14248af7a07 100644
+--- a/src/main/java/com/hexhaki/piece/network/S2CIslands.java
++++ b/src/main/java/com/hexhaki/piece/network/S2CIslands.java
+@@ -27,25 +27,7 @@ public record S2CIslands(boolean whole, List<Isle> isles) {
+         int n = Math.min(MOST, m.isles.size());
+         buf.writeInt(n);
+         for (int i = 0; i < n; i++) {
+-            Isle s = m.isles.get(i);
+-            S2CHexes.number(buf, s.id());
+-            S2CShipwright.str(buf, s.name());
+-            buf.writeInt(s.x());
+-            buf.writeInt(s.z());
+-            buf.writeFloat(s.radius());
+-            buf.writeFloat(s.a());
+-            buf.writeFloat(s.b());
+-            buf.writeFloat(s.c());
+-            buf.writeByte(s.side());
+-            buf.writeBoolean(s.town());
+-            buf.writeInt(s.townX());
+-            buf.writeInt(s.townZ());
+-            buf.writeInt(s.people());
+-            S2CShipwright.str(buf, s.made());
+-            S2CShipwright.str(buf, s.wanted());
+-            S2CShipwright.str(buf, s.finder());
+-            S2CShipwright.str(buf, s.owner());
+-            buf.writeBoolean(s.mine());
++            write(buf, m.isles.get(i));
+         }
+     }
+ 
+@@ -54,13 +36,39 @@ public record S2CIslands(boolean whole, List<Isle> isles) {
+         int n = Math.max(0, Math.min(MOST, buf.readInt()));
+         List<Isle> isles = new ArrayList<>();
+         for (int i = 0; i < n; i++) {
+-            isles.add(new Isle(S2CHexes.number(buf), S2CShipwright.str(buf), buf.readInt(), buf.readInt(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
+-                buf.readFloat(), buf.readByte(), buf.readBoolean(), buf.readInt(), buf.readInt(), buf.readInt(), S2CShipwright.str(buf),
+-                S2CShipwright.str(buf), S2CShipwright.str(buf), S2CShipwright.str(buf), buf.readBoolean()));
++            isles.add(read(buf));
+         }
+         return new S2CIslands(whole, isles);
+     }
+ 
++    static void write(FriendlyByteBuf buf, Isle s) {
++        S2CHexes.number(buf, s.id());
++        S2CShipwright.str(buf, s.name());
++        buf.writeInt(s.x());
++        buf.writeInt(s.z());
++        buf.writeFloat(s.radius());
++        buf.writeFloat(s.a());
++        buf.writeFloat(s.b());
++        buf.writeFloat(s.c());
++        buf.writeByte(s.side());
++        buf.writeBoolean(s.town());
++        buf.writeInt(s.townX());
++        buf.writeInt(s.townZ());
++        buf.writeInt(s.people());
++        S2CShipwright.str(buf, s.made());
++        S2CShipwright.str(buf, s.wanted());
++        S2CShipwright.str(buf, s.finder());
++        S2CShipwright.str(buf, s.owner());
++        buf.writeBoolean(s.mine());
++        buf.writeInt(s.tax());
++    }
++
++    static Isle read(FriendlyByteBuf buf) {
++        return new Isle(S2CHexes.number(buf), S2CShipwright.str(buf), buf.readInt(), buf.readInt(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
++            buf.readFloat(), buf.readByte(), buf.readBoolean(), buf.readInt(), buf.readInt(), buf.readInt(), S2CShipwright.str(buf),
++            S2CShipwright.str(buf), S2CShipwright.str(buf), S2CShipwright.str(buf), buf.readBoolean(), buf.readInt());
++    }
++
+     public static void handle(S2CIslands m, Supplier<NetworkEvent.Context> supplier) {
+         NetworkEvent.Context context = supplier.get();
+         context.enqueueWork(() -> Chart.set(m.isles, m.whole));
+diff --git a/src/main/java/com/hexhaki/piece/network/S2CVoyage.java b/src/main/java/com/hexhaki/piece/network/S2CVoyage.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..66d4a78192fef9a33cc52dc75bf8709b22dd0638
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/network/S2CVoyage.java
+@@ -0,0 +1,41 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.network;
++
++import java.util.function.Supplier;
++import net.minecraft.network.FriendlyByteBuf;
++import net.minecraftforge.api.distmarker.Dist;
++import net.minecraftforge.fml.DistExecutor;
++import net.minecraftforge.network.NetworkEvent;
++
++/** A voyage as those aboard see it (server/Voyage to client/island/VoyageClient): begun from (x, z) to {@code island}, come in, or off. */
++public record S2CVoyage(int kind, long island, int x, int z) {
++    public static final int BEGUN = 0;
++    public static final int IN = 1;
++    public static final int OFF = 2;
++
++    public static void encode(S2CVoyage m, FriendlyByteBuf buf) {
++        buf.writeByte(m.kind);
++        S2CHexes.number(buf, m.island);
++        buf.writeInt(m.x);
++        buf.writeInt(m.z);
++    }
++
++    public static S2CVoyage decode(FriendlyByteBuf buf) {
++        return new S2CVoyage(buf.readByte(), S2CHexes.number(buf), buf.readInt(), buf.readInt());
++    }
++
++    public static void handle(S2CVoyage message, Supplier<NetworkEvent.Context> supplier) {
++        NetworkEvent.Context context = supplier.get();
++        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.hexhaki.piece.client.island.VoyageClient.told(message)));
++        context.setPacketHandled(true);
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/npc/Gesture.java b/src/main/java/com/hexhaki/piece/npc/Gesture.java
+index f1cc9b9f82fd57cff0284c36bce3d59a479fb659..24b063d95449d70162bfaa6af302a70766b796f4 100644
+--- a/src/main/java/com/hexhaki/piece/npc/Gesture.java
++++ b/src/main/java/com/hexhaki/piece/npc/Gesture.java
+@@ -80,7 +80,9 @@ public enum Gesture {
+     LIPS(600),
+     /** The kiss ending: brow to brow, let go, glad. */
+     PARTED(52),
+-    CHEEK(60), BROW(66), HAND(76), DIP(88), LIFT(92), EMBRACE(70);
++    CHEEK(60), BROW(66), HAND(76), DIP(88), LIFT(92), EMBRACE(70),
++    /** A bow to whoever owns the island (server/Realm): a hand to the heart, the other arm out behind, down from the hips, and up again. */
++    BOW(58);
+ 
+     /** How long it lasts (ticks). */
+     public final int ticks;
+@@ -155,7 +157,7 @@ public enum Gesture {
+ 
+     /** Whether it is one half of a scene for two ({@link Kiss}): the other one's body plays the other half. */
+     public boolean together() {
+-        return this.ordinal() >= LIPS.ordinal();
++        return this.ordinal() >= LIPS.ordinal() && this.ordinal() <= EMBRACE.ordinal();
+     }
+ 
+     /** True if it is over {@code age} ticks in. */
+diff --git a/src/main/java/com/hexhaki/piece/npc/GesturePose.java b/src/main/java/com/hexhaki/piece/npc/GesturePose.java
+index e53c391928ba5f927d45546af1b1a51da77bfe88..c4b31328ecebf86003c9caed4f33e789cd187326 100644
+--- a/src/main/java/com/hexhaki/piece/npc/GesturePose.java
++++ b/src/main/java/com/hexhaki/piece/npc/GesturePose.java
+@@ -297,6 +297,19 @@ public final class GesturePose {
+                 p[BODY][Y] = t < 6.0F ? 0.0625F * (float) Math.sin(Math.PI * t / 6.0) : 0.0F;
+                 legs = true;
+             }
++            case BOW -> {
++                // down from the hips over straight legs, one foot drawn back, the head after it; held a moment, up again and the eyes last
++                float hand = smooth(t / 8.0F);
++                float down = smooth((t - 3.0F) / 12.0F) * (1.0F - smooth((t - 34.0F) / 13.0F));
++                float eyes = smooth((t - 5.0F) / 10.0F) * (1.0F - smooth((t - 38.0F) / 13.0F));
++                arm(p, RIGHT_ARM, -58.0F * hand, -50.0F * hand, 0.0F);
++                arm(p, LEFT_ARM, 26.0F * down, 0.0F, -30.0F * down - 4.0F);
++                legs = true;
++                p[BODY][PITCH] = -40.0F * down;
++                p[RIGHT_LEG][PITCH] = -32.0F * down;
++                p[LEFT_LEG][PITCH] = -46.0F * down;
++                p[HEAD][PITCH] = 22.0F * eyes;
++            }
+             case GASP -> {
+                 // thrown back with the arms flung wide in four ticks; then both hands meet before the mouth, and it dares to look
+                 float start = smooth(t / 4.0F);
+diff --git a/src/main/java/com/hexhaki/piece/npc/RoyalLines.java b/src/main/java/com/hexhaki/piece/npc/RoyalLines.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..b63582a2faef41f5218f55cdcd02a5812bd3b8ac
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/npc/RoyalLines.java
+@@ -0,0 +1,67 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.npc;
++
++/** What an island's people say to whoever owns it (pure): in passing, as a talk opens, and with a gift in their hands. */
++public final class RoyalLines {
++    static final String[] PASSING = {"Make way! Make way for {lord} {player}!", "Good day, {lord}. The island is in fine shape, as you see.",
++        "Long live {lord} {player}!", "Look, that's {player}! They own the whole island!", "An honour, {lord}. Truly.",
++        "We sleep well since the island is yours, {lord}.", "Not a Marine in sight, not a pirate either. Bless you, {lord}.",
++        "My taxes are paid, {lord}! Ask anyone!", "If you need anything, {lord}, anything at all, knock on my door.",
++        "Stand up straight, everyone, it's {lord} {player}!", "I told my cousin I live on {player}'s island. She was green with envy.",
++        "The best table at the inn is yours, {lord}. Always.", "You walk among us like anyone. That's why we like you, {lord}.",
++        "Finally, someone who keeps the trouble off our shores.", "Three cheers for {lord} {player}!",
++        "I named my goat after you, {lord}. She's a very good goat.", "Mind the step, {lord}. I'll have it mended by morning.",
++        "They sing about you down at the docks, {lord}. Mostly in tune."};
++    static final String[] TIMID = {"{Lord}! I, um. Good day. Sorry. Good day!", "Was that a bow? Did I bow right? Oh no.",
++        "{Lord} {player} looked at me. At me!", "I swept the whole street in case you came by, {lord}."};
++    static final String[] NIGHT = {"Out so late, {lord}? The whole island sleeps safe because of you.", "Good night, {lord}. The lamps on your road are lit.",
++        "A quiet night on your island, {lord}. Just as you like it."};
++    static final String[] MAYOR = {"The books are in order, {lord}. Every Hex of tax is in your bank.", "{Lord} {player}! Your island thrives.",
++        "I only look after the place, {lord}. It is yours.", "Not one complaint this week, {lord}. Well. One. About the gulls."};
++    static final String[] NOBLE = {"{Lord} {player}. One so rarely meets an equal out here.", "Splendid island you have, {lord}. I should know, I tried to buy it.",
++        "I pay more tax than the whole street, {lord}. You're welcome."};
++    static final String[] CHILD = {"Are you the king of the island?", "When I grow up I want an island too!", "My mom says I have to bow. Like this?",
++        "Is all of this yours? Even the beach? Even the crabs?"};
++    static final String[] HELLO = {"{Lord} {player}! To what do I owe the honour?", "{Lord}. Whatever you need, it's yours.",
++        "You didn't have to come yourself, {lord}! I'd have come to you.", "Please, {lord}, sit, sit! Shall I bring something to drink?",
++        "{Lord} {player}, at my door! Wait until I tell the others."};
++    static final String[] GIFT = {"For you, {lord}. It isn't much, but it's made here, on your island.", "{Lord}! Please, take this. From all of us.",
++        "We put this aside for you, {lord}. Don't say no.", "A little something, {lord}. For keeping us safe."};
++
++    private RoyalLines() {
++    }
++
++    /** In passing: {@code trade} null for a child. */
++    public static String passing(SeaTalk.Trade trade, SeaTalk.Temper temper, boolean night, int roll, String player, boolean lady) {
++        String[] from = trade == null ? CHILD : trade == SeaTalk.Trade.MAYOR ? MAYOR : trade == SeaTalk.Trade.NOBLE ? NOBLE
++            : night && Math.floorMod(roll, 2) == 0 ? NIGHT : temper == SeaTalk.Temper.TIMID && Math.floorMod(roll, 3) != 0 ? TIMID : PASSING;
++        return fill(from[Math.floorMod(roll / 7, from.length)], player, lady);
++    }
++
++    public static String hello(int roll, String player, boolean lady) {
++        return fill(HELLO[Math.floorMod(roll, HELLO.length)], player, lady);
++    }
++
++    public static String gift(int roll, String player, boolean lady) {
++        return fill(GIFT[Math.floorMod(roll, GIFT.length)], player, lady);
++    }
++
++    static String fill(String line, String player, boolean lady) {
++        return line.replace("{lord} {player}", lady ? "Lady " + player : "Lord " + player).replace("{Lord} {player}", lady ? "Lady " + player : "Lord " + player)
++            .replace("{lord}", lady ? "my lady" : "my lord").replace("{Lord}", lady ? "My lady" : "My lord").replace("{player}", player);
++    }
++
++    /** Every line, for the tests. */
++    public static String[][] all() {
++        return new String[][] {PASSING, TIMID, NIGHT, MAYOR, NOBLE, CHILD, HELLO, GIFT};
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/npc/SeaTalk.java b/src/main/java/com/hexhaki/piece/npc/SeaTalk.java
+index c752eea6a40f35c1944050b44ca639dced95936a..61f6e36dd8a1ad16137de8f500d0259fb416a5b8 100644
+--- a/src/main/java/com/hexhaki/piece/npc/SeaTalk.java
++++ b/src/main/java/com/hexhaki/piece/npc/SeaTalk.java
+@@ -119,7 +119,9 @@ public final class SeaTalk {
+         /** A date, the two of them (server/Hearts). */
+         DATE("Let's go somewhere, just us."),
+         /** The market (server/MarketServer): with whoever deals in anything. */
+-        TRADE("Let's trade.");
++        TRADE("Let's trade."),
++        /** The island's deed (server/Realm): with its mayor. */
++        DEED("Let's talk about the island.");
+ 
+         /** 4.3.2: the page of other things to say, in its order. */
+         public static final Choice[] SOCIAL = {BRAG, JOKE, ADVICE, RUMOURS, COMPLIMENT, DRINK};
+@@ -179,7 +181,9 @@ public final class SeaTalk {
+         /** A date: where to, and off they go. */
+         DATE,
+         /** The market opens (server/MarketServer). */
+-        MARKET
++        MARKET,
++        /** The island's deed is brought out (server/Realm). */
++        DEED
+     }
+ 
+     /**
+@@ -430,6 +434,9 @@ public final class SeaTalk {
+         if (c.speaker() == Speaker.CIVILIAN && trades(c.trade())) {
+             out.add(Choice.TRADE);
+         }
++        if (c.speaker() == Speaker.CIVILIAN && c.trade() == Trade.MAYOR) {
++            out.add(Choice.DEED);
++        }
+         out.add(Choice.WHO);
+         out.add(Choice.CHAT);
+         out.add(Choice.NEWS);
+@@ -573,6 +580,8 @@ public final class SeaTalk {
+                 : new Reply("I'm no shipwright.", 0, Effect.NONE);
+             case GALLEY -> c.trade() == Trade.COOK ? new Reply(pick(GALLEY_OPENED, c.seed() + c.regard()), 0, Effect.GALLEY)
+                 : new Reply("I'm no cook. Ask at the kitchen.", 0, Effect.NONE);
++            case DEED -> c.trade() == Trade.MAYOR ? new Reply(pick(DEED_SHOWN, c.seed() + c.regard()), 0, Effect.DEED)
++                : new Reply("That's the mayor's business.", 0, Effect.NONE);
+             case TRADE -> trades(c.trade()) ? new Reply(pick(c.trade() == Trade.NOBLE ? NOBLE_OPENED : MARKET_OPENED, c.seed() + c.regard()), 0,
+                 Effect.MARKET) : new Reply("I've nothing to trade.", 0, Effect.NONE);
+             // 5.4.9: a robbery is the server's (server/RobberyServer: the world decides what comes of it); never answered here
+@@ -1156,6 +1165,8 @@ public final class SeaTalk {
+     static final String[] GALLEY_OPENED = {"Hungry? Here's what's cooking today.", "Fresh off the boats this morning. Have a look.",
+         "Sit, eat! Or take it with you, I won't tell.", "Today's menu. Everything caught this morning, I promise."};
+     /** 4.3.2: what it says as the page of other things opens, and when it has nothing to say to one of them. */
++    static final String[] DEED_SHOWN = {"The deed? It hangs behind my desk. Here, have a look.", "Every stone and every tree of it is written down right here.",
++        "Sit down. This is the part of the job I like."};
+     static final String[] MARKET_OPENED = {"Buying or selling? Either suits me.", "Have a look. Prices are fair, whatever my neighbour says.",
+         "What have you brought me? Or what can I send you off with?", "Straight off the cart. See for yourself.",
+         "If the next island makes it, I'm paying well for it.", "Coin first, friendship after. I'm joking. Mostly."};
+diff --git a/src/main/java/com/hexhaki/piece/server/IslandServer.java b/src/main/java/com/hexhaki/piece/server/IslandServer.java
+index 79432575caeefad719d8ad714a589ee98a1d276f..b43dd9ed7f587f87a65ab6046f6c4c967f4984f6 100644
+--- a/src/main/java/com/hexhaki/piece/server/IslandServer.java
++++ b/src/main/java/com/hexhaki/piece/server/IslandServer.java
+@@ -101,7 +101,7 @@ public final class IslandServer {
+     }
+ 
+     /** {@code island} as {@code player}'s chart shows it, or null if it is no island. */
+-    static Isle isle(ServerLevel level, long island) {
++    static Isle isle(ServerPlayer player, ServerLevel level, long island) {
+         double[] is = WantedServer.shape(level.m_7654_().m_129783_(), island);
+         Atlas.Found f = saved(level).atlas.of(island);
+         if (is == null || f == null) {
+@@ -109,9 +109,11 @@ public final class IslandServer {
+         }
+         long seed = level.m_7328_();
+         Town town = Towns.town(level, island);
++        com.hexhaki.piece.island.Deeds.Deed deed = Realm.deed(level, island);
+         return new Isle(island, name(level, island), (int) is[0], (int) is[1], (float) is[2], (float) is[3], (float) is[4], (float) is[5],
+             IslandSide.of(island, seed), f.town(), f.townX(), f.townZ(), town == null ? 0 : town.people(), goods(seed, island, Market.MADE),
+-            goods(seed, island, Market.WANTED), f.by(), "", false);
++            goods(seed, island, Market.WANTED), f.by(), deed == null ? "" : deed.name(), deed != null && deed.owner().equals(player.m_20148_()),
++            Realm.tax(level, island));
+     }
+ 
+     /** The first few goods of {@code island} that are {@code ware} there (market/Market: made, or wanted), "Wheat, Iron". */
+@@ -138,11 +140,18 @@ public final class IslandServer {
+         return true;
+     }
+ 
++    /** {@code island} on the chart whatever happens (its deed is brought out, or signed): found by {@code player} if by no one before. */
++    static void known(ServerLevel level, long island, ServerPlayer player) {
++        if (find(level.m_7654_().m_129783_(), island, player.m_36316_().getName())) {
++            told(level, island);
++        }
++    }
++
+     /** The one island's place on everyone's chart, drawn again. */
+     static void told(ServerLevel level, long island) {
+-        Isle isle = isle(level, island);
+-        if (isle != null) {
+-            for (ServerPlayer p : level.m_7654_().m_6846_().m_11314_()) {
++        for (ServerPlayer p : level.m_7654_().m_6846_().m_11314_()) {
++            Isle isle = isle(p, level, island);
++            if (isle != null) {
+                 PieceNetwork.sendTo(p, new S2CIslands(false, List.of(isle)));
+             }
+         }
+@@ -173,18 +182,19 @@ public final class IslandServer {
+             }
+         }
+         if (first || welcome) {
+-            Isle isle = isle(level, island);
++            Isle isle = isle(player, level, island);
+             if (isle != null) {
+-                PieceNetwork.sendTo(player, S2CAlert.of(AlertView.Kind.ISLAND, first ? "DISCOVERED" : "", isle.name(), held(isle.side()),
++                PieceNetwork.sendTo(player, S2CAlert.of(AlertView.Kind.ISLAND, first ? "DISCOVERED" : "", isle.name(), held(isle),
+                     isle.people() > 0 ? isle.people() + " people live here" : isle.town() ? "A town stands here" : "No one lives here"));
+                 PieceNetwork.sendTo(player, new S2CIslands(false, List.of(isle)));
+             }
+         }
+     }
+ 
+-    /** Who holds an island of {@code side}, in a few words. */
+-    public static String held(int side) {
+-        return side == IslandSide.MARINE ? "Held by the Marines" : side == IslandSide.PIRATE ? "Pirates' haunt" : "Free land";
++    /** Who holds {@code isle}, in a few words. */
++    public static String held(Isle isle) {
++        int side = isle.side();
++        return isle.mine() ? "Your territory" : !isle.owner().isEmpty() ? isle.owner() + "'s island" : side == IslandSide.MARINE ? "Held by the Marines" : side == IslandSide.PIRATE ? "Pirates' haunt" : "Free land";
+     }
+ 
+     /** At a login: the islands a player had explored before the chart was kept, and the whole chart. */
+@@ -206,7 +216,7 @@ public final class IslandServer {
+         }
+         List<Isle> all = new ArrayList<>();
+         for (long island : saved(over).atlas.islands()) {
+-            Isle isle = isle(over, island);
++            Isle isle = isle(player, over, island);
+             if (isle != null) {
+                 all.add(isle);
+             }
+diff --git a/src/main/java/com/hexhaki/piece/server/NpcBarks.java b/src/main/java/com/hexhaki/piece/server/NpcBarks.java
+index 965c849b8a5fbfb681e52916b2f0c35e017227f8..3d8118b0a315f87af08a1ec8e5900a3f34f81a0f 100644
+--- a/src/main/java/com/hexhaki/piece/server/NpcBarks.java
++++ b/src/main/java/com/hexhaki/piece/server/NpcBarks.java
+@@ -337,8 +337,8 @@ public final class NpcBarks {
+                 chosenSpeaker = speaker;
+             }
+         }
+-        if (chosen == null) {
+-            return;
++        if (chosen == null || Realm.king(player, chosen)) {
++            return; // (the island's owner is greeted as such: server/Realm)
+         }
+         List<String> lines = SeaLines.get().find(chosenSpeaker, "react", band, temper(chosen, chosenSpeaker));
+         if (lines.isEmpty()) {
+diff --git a/src/main/java/com/hexhaki/piece/server/PieceCommands.java b/src/main/java/com/hexhaki/piece/server/PieceCommands.java
+index 13475b4c87684465f0af48027d470ab3345313ab..2c044da6428cd388e3ab50db19b0ec74cb54d6aa 100644
+--- a/src/main/java/com/hexhaki/piece/server/PieceCommands.java
++++ b/src/main/java/com/hexhaki/piece/server/PieceCommands.java
+@@ -100,6 +100,20 @@ public final class PieceCommands {
+                 say(context, player, com.hexhaki.piece.hexes.HexRules.say(HexServer.purse(player)) + " in the purse.");
+                 return 1;
+             })));
++        // the island stood on made the player's own, or no one's again (server/Realm)
++        hp.then(Commands.m_82127_("island").requires(OPERATOR)
++            .then(anyone(Commands.m_82127_("claim"), context -> {
++                ServerPlayer player = who(context);
++                boolean done = Realm.claim(player);
++                say(context, player, done ? "The island is " + player.m_36316_().getName() + "'s." : "No island here.");
++                return done ? 1 : 0;
++            }))
++            .then(anyone(Commands.m_82127_("free"), context -> {
++                ServerPlayer player = who(context);
++                boolean done = Realm.free(player);
++                say(context, player, done ? "The island is no one's again." : "This island is no one's.");
++                return done ? 1 : 0;
++            })));
+         // 6.7.4: the held blade's own mastery set to a level (server/BladeServer)
+         hp.then(Commands.m_82127_("blade").requires(OPERATOR)
+             .then(anyone(Commands.m_82129_("value", IntegerArgumentType.integer(0, com.hexhaki.piece.sword.BladeMastery.MAX)), context -> {
+diff --git a/src/main/java/com/hexhaki/piece/server/Realm.java b/src/main/java/com/hexhaki/piece/server/Realm.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..6540df57a7084f1ce79e4e9746006b08c2869135
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/server/Realm.java
+@@ -0,0 +1,407 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.server;
++
++import com.hexhaki.piece.cooking.Galley;
++import com.hexhaki.piece.hexes.HexRules;
++import com.hexhaki.piece.island.DeedRules;
++import com.hexhaki.piece.island.Deeds;
++import com.hexhaki.piece.island.Isle;
++import com.hexhaki.piece.market.Pack;
++import com.hexhaki.piece.network.C2SDeed;
++import com.hexhaki.piece.network.PieceNetwork;
++import com.hexhaki.piece.network.S2CAlert;
++import com.hexhaki.piece.network.S2CDeed;
++import com.hexhaki.piece.npc.Child;
++import com.hexhaki.piece.npc.Civilian;
++import com.hexhaki.piece.npc.Gesture;
++import com.hexhaki.piece.npc.RoyalLines;
++import com.hexhaki.piece.npc.SeaBonds;
++import com.hexhaki.piece.npc.SeaFighter;
++import com.hexhaki.piece.npc.SeaTalk;
++import com.hexhaki.piece.town.Town;
++import com.hexhaki.piece.ui.AlertView;
++import com.hexhaki.piece.world.Islands;
++import com.hexhaki.piece.world.VillageGround;
++import java.util.Collections;
++import java.util.HashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.UUID;
++import net.minecraft.nbt.CompoundTag;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.world.entity.LivingEntity;
++import net.minecraft.world.entity.Mob;
++import net.minecraft.world.item.Item;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.level.Level;
++import net.minecraft.world.level.saveddata.SavedData;
++import net.minecraftforge.event.TickEvent;
++import net.minecraftforge.event.entity.player.PlayerEvent;
++import net.minecraftforge.eventbus.api.SubscribeEvent;
++import net.minecraftforge.fml.common.Mod;
++
++/**
++ * Islands that are someone's own (island/Deeds, kept with the world). The mayor of a town sells the island it stands on, paid by draft
++ * from the bank; everyone hears of it. From then on its people pay their owner tax every day of the world, into the bank; they bow,
++ * greet them as their lord or lady and bring them something small once a day; no Marine and no pirate comes to it, and those about it
++ * leave; and neither its owner nor their crew is ever wanted there.
++ */
++@Mod.EventBusSubscriber(modid = "hexhaki")
++public final class Realm {
++    static final String DATA = "hexhaki_deeds";
++    /** How long a mayor stands by an open deed (ticks). */
++    static final long HOLD = 2400L;
++    /** How near its owner is greeted (blocks); the quiet between two greetings, and before the same one greets them again (ticks). */
++    static final double REACH = 9.0;
++    static final int GAP = 170;
++    static final int MORE = 260;
++    static final long AGAIN = 6000L;
++    /** How far about their owner the fighters still on an island are sent away, never before anyone's eyes nearer than this. */
++    static final double CLEARED = 96.0;
++    static final double UNSEEN = 20.0;
++    /** What the people bring: an item and how many. */
++    static final Object[][] GIFTS = {{"minecraft:bread", 3}, {"minecraft:apple", 4}, {"minecraft:cooked_cod", 3}, {"minecraft:pumpkin_pie", 2},
++        {"minecraft:sweet_berries", 8}, {"minecraft:honey_bottle", 1}, {"minecraft:cooked_chicken", 2}, {"minecraft:cookie", 6}};
++
++    static final class Saved extends SavedData {
++        Deeds deeds = new Deeds();
++
++        static Saved load(CompoundTag tag) {
++            Saved saved = new Saved();
++            StringBuilder text = new StringBuilder();
++            int n = tag.m_128451_("Pages");
++            for (int i = 0; i < n; i++) {
++                text.append(tag.m_128461_("Page" + i));
++            }
++            saved.deeds = Deeds.read(text.toString());
++            return saved;
++        }
++
++        @Override
++        public CompoundTag m_7176_(CompoundTag tag) {
++            String text = this.deeds.text();
++            int page = 16_000;
++            int n = (text.length() + page - 1) / page;
++            for (int i = 0; i < n; i++) {
++                tag.m_128359_("Page" + i, text.substring(i * page, Math.min(text.length(), (i + 1) * page)));
++            }
++            tag.m_128405_("Pages", n);
++            return tag;
++        }
++    }
++
++    /** When each owner is next greeted, and when each of their people last did. */
++    private static final Map<UUID, Long> NEXT = WorldMemory.of(new HashMap<>());
++    private static final Map<Integer, Long> GREETED = WorldMemory.of(new HashMap<>());
++
++    private Realm() {
++    }
++
++    private static Saved saved(ServerLevel any) {
++        return any.m_7654_().m_129783_().m_8895_().m_164861_(Saved::load, Saved::new, DATA);
++    }
++
++    // ------------------------------------------------------------------------------------------------------ whose it is
++
++    /** {@code island}'s deed, or null while it is no one's. */
++    public static Deeds.Deed deed(ServerLevel any, long island) {
++        return saved(any).deeds.of(island);
++    }
++
++    /** The islands of {@code owner}. */
++    public static List<Long> of(ServerLevel any, UUID owner) {
++        return saved(any).deeds.of(owner);
++    }
++
++    /** The deed of the island {@code body} stands on, or null. */
++    private static Deeds.Deed under(LivingEntity body) {
++        if (!(body.m_9236_() instanceof ServerLevel level) || level.m_46472_() != Level.f_46428_
++            || VillageGround.island(body.m_20185_(), body.m_20189_(), level.m_7328_()) == null) {
++            return null;
++        }
++        return deed(level, Islands.id(body.m_20185_(), body.m_20189_(), level.m_7328_()));
++    }
++
++    /** Whether {@code player} stands on their own island, or on a crewmate's. */
++    public static boolean lord(ServerPlayer player) {
++        Deeds.Deed d = under(player);
++        return d != null && (d.owner().equals(player.m_20148_())
++            || CrewServer.store(((ServerLevel) player.m_9236_()).m_7654_()).mates(d.owner(), player.m_20148_()));
++    }
++
++    /** Whether {@code npc} is one of {@code player}'s own people: at home on an island of theirs, and no one of their family. */
++    public static boolean king(ServerPlayer player, LivingEntity npc) {
++        if (!(npc instanceof Civilian) && !(npc instanceof Child) || Kin.of(player, npc)) {
++            return false;
++        }
++        Deeds.Deed d = under(npc);
++        return d != null && d.owner().equals(player.m_20148_());
++    }
++
++    /** What {@code island}'s people pay a day. */
++    public static int tax(ServerLevel any, long island) {
++        Town town = Towns.town(any, island);
++        int sum = 0;
++        if (town != null) {
++            for (Town.Home h : town.homes()) {
++                sum += h.lost() < 0 ? DeedRules.tax(h.trade()) : 0;
++            }
++        }
++        return sum;
++    }
++
++    // ------------------------------------------------------------------------------------------------------ the deed
++
++    /** {@code mayor}'s island's deed laid out for {@code player}. */
++    public static void open(ServerPlayer player, Civilian mayor) {
++        if (!(player.m_9236_() instanceof ServerLevel level) || level.m_46472_() != Level.f_46428_) {
++            return;
++        }
++        long island = Islands.id(mayor.m_20185_(), mayor.m_20189_(), level.m_7328_());
++        IslandServer.known(level, island, player);
++        Isle isle = IslandServer.isle(player, level, island);
++        if (isle == null) {
++            ShipyardServer.tell(player, "There is no island here to own");
++            return;
++        }
++        Deeds.Deed d = deed(level, island);
++        PieceNetwork.sendTo(player, new S2CDeed(mayor.m_19879_(), isle, d == null ? price(player, level, island, isle) : 0L,
++            player.m_150110_().f_35937_ ? -1L : HexServer.total(player), of(level, player.m_20148_()).size(),
++            d != null && isle.mine() ? d.earned() : 0L));
++    }
++
++    private static long price(ServerPlayer player, ServerLevel level, long island, Isle isle) {
++        Town town = Towns.town(level, island);
++        return DeedRules.price(isle.radius(), town == null ? 0 : town.homes().size(), of(level, player.m_20148_()).size());
++    }
++
++    /** {@code player}'s word over the deed. */
++    public static void asked(ServerPlayer player, C2SDeed m) {
++        if (!(player.m_9236_() instanceof ServerLevel level) || level.m_46472_() != Level.f_46428_
++            || !(level.m_6815_(m.mayor()) instanceof Civilian mayor) || mayor.trade() != SeaTalk.Trade.MAYOR) {
++            return;
++        }
++        if (m.op() != C2SDeed.BUY) {
++            mayor.talking(null, -1);
++            return;
++        }
++        if (!mayor.m_6084_() || !player.m_6084_() || player.m_5833_() || mayor.m_20280_(player) > Galley.REACH * Galley.REACH) {
++            ShipyardServer.tell(player, "Stand by the mayor to sign");
++            return;
++        }
++        long island = Islands.id(mayor.m_20185_(), mayor.m_20189_(), level.m_7328_());
++        Isle isle = IslandServer.isle(player, level, island);
++        if (isle == null || deed(level, island) != null) {
++            open(player, mayor); // sold to someone else meanwhile: the deed as it stands now
++            return;
++        }
++        long price = price(player, level, island, isle);
++        if (price != m.price()) {
++            ShipyardServer.tell(player, "The price has changed");
++            open(player, mayor);
++            return;
++        }
++        if (!HexServer.draft(player, price, isle.name())) {
++            ShipyardServer.tell(player, HexRules.say(price - HexServer.total(player)) + " short");
++            open(player, mayor);
++            return;
++        }
++        PieceNetwork.sendTo(player, new S2CDeed(-1, null, 0, 0, 0, 0));
++        mayor.talking(null, -1);
++        own(player, level, island, price);
++        mayor.marvel(player, Gesture.BOW, level.m_46467_());
++        Bubbles.say(mayor, RoyalLines.hello(level.m_213780_().m_188503_(1000), player.m_36316_().getName(), lady(player)));
++    }
++
++    /** {@code island} is {@code player}'s from now on: everyone hears of it. */
++    static void own(ServerPlayer player, ServerLevel level, long island, long price) {
++        Saved saved = saved(level);
++        int today = HexServer.day(level);
++        String name = player.m_36316_().getName();
++        saved.deeds.put(island, new Deeds.Deed(player.m_20148_(), name, today, price, today, 0L, -1));
++        saved.m_77762_();
++        IslandServer.known(level, island, player);
++        String isle = IslandServer.name(level, island);
++        for (ServerPlayer p : level.m_7654_().m_6846_().m_11314_()) {
++            Say.to(p, Say.Look.REALM, isle, p == player ? "is your island now" : "belongs to " + name + " now");
++        }
++        int tax = tax(level, island);
++        PieceNetwork.sendTo(player, S2CAlert.of(AlertView.Kind.OWNED, "TERRITORY CLAIMED", isle, "The whole island is yours",
++            tax > 0 ? HexRules.say(tax) + " of tax a day" : ""));
++        IslandServer.told(level, island);
++    }
++
++    /** {@code /hp island claim}: the island {@code player} stands on is theirs, for nothing; false if there is none. */
++    static boolean claim(ServerPlayer player) {
++        ServerLevel level = (ServerLevel) player.m_9236_();
++        if (level.m_46472_() != Level.f_46428_ || VillageGround.island(player.m_20185_(), player.m_20189_(), level.m_7328_()) == null) {
++            return false;
++        }
++        own(player, level, Islands.id(player.m_20185_(), player.m_20189_(), level.m_7328_()), 0L);
++        return true;
++    }
++
++    /** {@code /hp island free}: the island {@code player} stands on is no one's again; false if it was no one's. */
++    static boolean free(ServerPlayer player) {
++        ServerLevel level = (ServerLevel) player.m_9236_();
++        long island = Islands.id(player.m_20185_(), player.m_20189_(), level.m_7328_());
++        if (level.m_46472_() != Level.f_46428_ || !saved(level).deeds.free(island)) {
++            return false;
++        }
++        saved(level).m_77762_();
++        IslandServer.told(level, island);
++        return true;
++    }
++
++    // ------------------------------------------------------------------------------------------------------ its tax
++
++    /** Every day of the world an owner on the server is paid what their islands owe them, straight into the bank. */
++    private static void paid(ServerPlayer p, ServerLevel over) {
++        Saved saved = saved(over);
++        int today = HexServer.day(over);
++        long sum = 0L;
++        int paid = 0;
++        int days = 0;
++        String last = "";
++        for (long island : saved.deeds.of(p.m_20148_())) {
++            Deeds.Deed d = saved.deeds.of(island);
++            int due = DeedRules.due(d.paid(), today);
++            if (due <= 0) {
++                continue;
++            }
++            long amount = (long) due * tax(over, island);
++            saved.deeds.put(island, d.taxed(today, amount));
++            saved.m_77762_();
++            if (amount > 0) {
++                last = IslandServer.name(over, island);
++                HexServer.credit(over, p.m_20148_(), amount, "Tax: " + last);
++                sum += amount;
++                paid++;
++                days = Math.max(days, due);
++            }
++        }
++        if (sum > 0) {
++            Say.to(p, Say.Look.REALM, "Tax day", HexRules.say(sum) + " from " + (paid == 1 ? last : paid + " islands")
++                + (days > 1 ? " for " + days + " days" : "") + " \u00a77(in the bank)");
++        }
++    }
++
++    // ------------------------------------------------------------------------------------------------------ its people
++
++    static boolean lady(ServerPlayer player) {
++        return ProfileServer.of(player).gender().female();
++    }
++
++    /** How one of their people opens a talk with {@code player}, or null where their own words are better (a friend, one who is hurt). */
++    static String hello(ServerPlayer player, LivingEntity npc, SeaTalk.Context c) {
++        if (!(npc instanceof Civilian) || c.family().partner() || c.regard() <= SeaBonds.SOURED || !king(player, npc)) {
++            return null;
++        }
++        return RoyalLines.hello(npc.m_217043_().m_188503_(1000), player.m_36316_().getName(), lady(player));
++    }
++
++    @SubscribeEvent
++    public static void realmTick(TickEvent.PlayerTickEvent event) {
++        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || player.f_19797_ % 20 != 13
++            || !(player.m_9236_() instanceof ServerLevel level)) {
++            return;
++        }
++        if (player.f_19797_ % 100 == 13) {
++            paid(player, level.m_7654_().m_129783_());
++        }
++        if (!player.m_6084_() || player.m_5833_()) {
++            return;
++        }
++        Deeds.Deed d = under(player);
++        if (d == null) {
++            return;
++        }
++        long now = level.m_46467_();
++        if (player.f_19797_ % 100 == 13) {
++            clear(level, player);
++        }
++        if (d.owner().equals(player.m_20148_()) && now >= NEXT.getOrDefault(player.m_20148_(), 0L)) {
++            greet(level, player, d, now);
++        }
++    }
++
++    /** Whoever is by and has not lately bows to {@code player}, and one of them says something; the first of the day brings a gift. */
++    private static void greet(ServerLevel level, ServerPlayer player, Deeds.Deed d, long now) {
++        List<LivingEntity> near = PowerTalk.watching(level, player, REACH);
++        near.removeIf(e -> !king(player, e) || now - GREETED.getOrDefault(e.m_19879_(), Long.MIN_VALUE / 2) < AGAIN);
++        if (near.isEmpty()) {
++            return;
++        }
++        Collections.shuffle(near);
++        NEXT.put(player.m_20148_(), now + GAP + player.m_217043_().m_188503_(MORE));
++        String name = player.m_36316_().getName();
++        boolean lady = lady(player);
++        LivingEntity first = near.get(0);
++        for (int i = 0; i < Math.min(3, near.size()); i++) {
++            GREETED.put(near.get(i).m_19879_(), now);
++            PowerTalk.act(near.get(i), player, Gesture.BOW, now);
++        }
++        NpcBarks.quiet(first);
++        int roll = player.m_217043_().m_188503_(1 << 20);
++        int today = HexServer.day(level);
++        if (first instanceof Civilian && d.gift() != today) {
++            long island = Islands.id(player.m_20185_(), player.m_20189_(), level.m_7328_());
++            Object[] gift = GIFTS[roll % GIFTS.length];
++            Item item = Pack.item((String) gift[0]);
++            if (item != null) {
++                saved(level).deeds.put(island, d.gifted(today));
++                saved(level).m_77762_();
++                ItemStack stack = new ItemStack(item, (Integer) gift[1]);
++                Bubbles.say(first, RoyalLines.gift(roll, name, lady));
++                if (!player.m_150109_().m_36054_(stack)) {
++                    player.m_36176_(stack, false);
++                }
++                return;
++            }
++        }
++        boolean night = Math.floorMod(level.m_46468_(), 24000L) > 13000L;
++        Bubbles.say(first, RoyalLines.passing(first instanceof Civilian c ? c.trade() : null, first instanceof Civilian
++            ? SeaTalk.Temper.of(SeaTalk.Speaker.CIVILIAN, first.m_20148_().hashCode()) : null, night, roll, name, lady));
++    }
++
++    /** The Marines and the pirates still about on an island that is someone's own go, once no one sees them. */
++    private static void clear(ServerLevel level, ServerPlayer player) {
++        for (SeaFighter f : level.m_6443_(SeaFighter.class, player.m_20191_().m_82400_(CLEARED), f -> f.m_6084_() && f.free())) {
++            CompoundTag data = f.getPersistentData();
++            if (!f.leader().isEmpty() || data.m_128471_("HexPieceStays") || data.m_128441_(SeaShipsServer.CREW) || data.m_128441_(WorldEvents.TAG)
++                || !ShipFamily.homeOf(f).isEmpty() || !FamilyServer.couple(f).m_128461_("Partner").isEmpty() || under(f) == null
++                || !Arrivals.unseen(level, f.m_20185_(), f.m_20189_(), UNSEEN)) {
++                continue;
++            }
++            f.m_146870_();
++        }
++    }
++
++    /** An owner's name as it is now. */
++    @SubscribeEvent
++    public static void realmLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
++        if (!(event.getEntity() instanceof ServerPlayer player) || !(player.m_9236_() instanceof ServerLevel level)) {
++            return;
++        }
++        Saved saved = saved(level);
++        String name = player.m_36316_().getName();
++        for (long island : saved.deeds.of(player.m_20148_())) {
++            Deeds.Deed d = saved.deeds.of(island);
++            if (!d.name().equals(name)) {
++                saved.deeds.put(island, d.called(name));
++                saved.m_77762_();
++                IslandServer.told(level, island);
++            }
++        }
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/server/Say.java b/src/main/java/com/hexhaki/piece/server/Say.java
+index f226f8c54d71e5fdfd9ed986ec749feb483fb50e..fa9edcf247c89d1fad693b7161709ce07dcefda9 100644
+--- a/src/main/java/com/hexhaki/piece/server/Say.java
++++ b/src/main/java/com/hexhaki/piece/server/Say.java
+@@ -27,7 +27,7 @@ public final class Say {
+         EVENT(Glyph.EVENT, 0xFFB347), BOSS(Glyph.BOSS, 0xFF6B5E), QUEST(Glyph.SCROLL, 0xF2D9A0), LEVEL(Glyph.STAR, 0xFFD65C),
+         SEA(Glyph.WHEEL, 0x7FD3EE), BLADE(Glyph.SWORDS, 0xC9E4F7), LOVE(Glyph.HEART_PINK, 0xFF9CCB), FAMILY(Glyph.HEART_RED, 0xFF8585),
+         LOSS(Glyph.CANDLE, 0xB4B8C4), CREW(Glyph.FLAG, 0xF3CE74), BOUNTY(Glyph.POSTER, 0xF3CE74), HONOR(Glyph.ANCHOR, 0x8FBEFF),
+-        HAKI(Glyph.HAKI, 0xCF9BFF), FRUIT(Glyph.FRUIT, 0xCF9BFF), TREASURE(Glyph.CHEST, 0xF3CE74), ISLAND(Glyph.ISLAND, 0x9FE0A8), NOTE(Glyph.NOTE, 0xCFE6F7);
++        HAKI(Glyph.HAKI, 0xCF9BFF), FRUIT(Glyph.FRUIT, 0xCF9BFF), TREASURE(Glyph.CHEST, 0xF3CE74), ISLAND(Glyph.ISLAND, 0x9FE0A8), REALM(Glyph.CROWN, 0xFFD65C), NOTE(Glyph.NOTE, 0xCFE6F7);
+ 
+         public final Glyph symbol;
+         public final int colour;
+diff --git a/src/main/java/com/hexhaki/piece/server/SeaSpawner.java b/src/main/java/com/hexhaki/piece/server/SeaSpawner.java
+index 6c0cfc6a188e27aee9706474f15adc26c3b62d39..700e2c99db813325da1ae1b3f0b8c08aa43fa953 100644
+--- a/src/main/java/com/hexhaki/piece/server/SeaSpawner.java
++++ b/src/main/java/com/hexhaki/piece/server/SeaSpawner.java
+@@ -57,7 +57,11 @@ public final class SeaSpawner {
+             return;
+         }
+         RandomSource random = level.m_213780_();
+-        int held = IslandSide.of(Islands.id(player.m_20185_(), player.m_20189_(), level.m_7328_()), level.m_7328_());
++        long island = Islands.id(player.m_20185_(), player.m_20189_(), level.m_7328_());
++        if (Realm.deed(level, island) != null) {
++            return; // someone's own land: no Marine and no pirate sets foot on it
++        }
++        int held = IslandSide.of(island, level.m_7328_());
+         if (random.m_188501_() > SeaRules.patrolChance(held) || !Activity.active(player)) {
+             return;
+         }
+diff --git a/src/main/java/com/hexhaki/piece/server/SeaTalkServer.java b/src/main/java/com/hexhaki/piece/server/SeaTalkServer.java
+index caf08258bb2fa2906b070aaea65be3327c1379a5..addbfc94f585371ac4364658e2e71a45b97b945e 100644
+--- a/src/main/java/com/hexhaki/piece/server/SeaTalkServer.java
++++ b/src/main/java/com/hexhaki/piece/server/SeaTalkServer.java
+@@ -139,6 +139,8 @@ public final class SeaTalkServer {
+         SeaTalk.Page page = SeaTalk.open(c);
+         // 4.2.8 (the owner: "NPCs to be scared of, sea kings"): a sea king about: it can think of nothing else
+         String scared = SeaBeastServer.about(npc) ? SeaTalk.seaKing(c) : null;
++        String royal = scared == null ? Realm.hello(player, npc, c) : null;
++        scared = royal == null ? scared : royal;
+         send(player, npc, c, scared == null ? page : new SeaTalk.Page(scared, page.choices(), page.labels()), Mode.MAIN);
+         return true;
+     }
+@@ -268,6 +270,14 @@ public final class SeaTalkServer {
+             MarketServer.open(player, trader);
+             return;
+         }
++        if (reply.effect() == SeaTalk.Effect.DEED && npc instanceof Civilian mayor) {
++            // the deed is brought out in place of the talk
++            Bubbles.say(npc, reply.line());
++            close(player, npc);
++            mayor.talking(player, now + Realm.HOLD);
++            Realm.open(player, mayor);
++            return;
++        }
+         switch (reply.effect()) {
+             case CLOSE, ANGER, FLEE -> {
+                 if (reply.effect() == SeaTalk.Effect.ANGER && npc instanceof SeaFighter fighter) {
+diff --git a/src/main/java/com/hexhaki/piece/server/Voyage.java b/src/main/java/com/hexhaki/piece/server/Voyage.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..bf2a97ff60f05cb9fad1014b40deccd852556405
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/server/Voyage.java
+@@ -0,0 +1,307 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.server;
++
++import com.hexhaki.piece.fleet.Decks;
++import com.hexhaki.piece.fleet.FleetShip;
++import com.hexhaki.piece.fleet.Frame;
++import com.hexhaki.piece.fleet.SeaShips;
++import com.hexhaki.piece.island.Deeds;
++import com.hexhaki.piece.island.Isle;
++import com.hexhaki.piece.island.VoyageRules;
++import com.hexhaki.piece.network.PieceNetwork;
++import com.hexhaki.piece.network.S2CFleetPlace;
++import com.hexhaki.piece.network.S2CVoyage;
++import java.util.ArrayList;
++import java.util.HashMap;
++import java.util.Iterator;
++import java.util.LinkedHashSet;
++import java.util.List;
++import java.util.Map;
++import java.util.Set;
++import java.util.UUID;
++import net.minecraft.core.BlockPos;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.server.level.TicketType;
++import net.minecraft.world.entity.Entity;
++import net.minecraft.world.level.ChunkPos;
++import net.minecraft.world.level.Level;
++import net.minecraftforge.event.TickEvent;
++import net.minecraftforge.eventbus.api.SubscribeEvent;
++import net.minecraftforge.fml.common.Mod;
++
++/**
++ * A ship taken to the waters off an island of her helmsman's own (server/Realm), with everyone and everything aboard. While those aboard
++ * see the crossing on a chart (client/island/VoyageClient), the sea off that island is loaded, before its town first, until a place is
++ * found with deep water round her whole length. Then she goes over as she would be saved and loaded: made again there from her own data
++ * under her own id, so her chests, her fittings, her berth and everyone's home aboard stay as they are, and each one aboard is set on the
++ * very spot of her deck where they stood. Nothing moves until that place is found; with none, she stays where she is.
++ */
++@Mod.EventBusSubscriber(modid = "hexhaki")
++public final class Voyage {
++    /** Keeps the sea there loaded: it lets go by itself five seconds after it was last renewed. */
++    private static final TicketType<Integer> ROOM = TicketType.m_9465_("hexpiece_voyage", Integer::compare, 100);
++    /** Ticks after a ball or a blow on her hull in which she cannot slip away. */
++    static final int HIT = 200;
++    /** How far round her a chest of hers may stand open (blocks). */
++    static final double OPEN = 96.0;
++
++    /** One under way. */
++    static final class Trip {
++        final int serial;
++        final ServerLevel level;
++        final UUID ship;
++        final UUID captain;
++        final Isle isle;
++        final List<VoyageRules.Place> places;
++        final long begun;
++        final List<ServerPlayer> told = new ArrayList<>();
++        int at;
++        long since;
++
++        Trip(int serial, ServerLevel level, UUID ship, UUID captain, Isle isle, List<VoyageRules.Place> places, long begun) {
++            this.serial = serial;
++            this.level = level;
++            this.ship = ship;
++            this.captain = captain;
++            this.isle = isle;
++            this.places = places;
++            this.begun = begun;
++            this.since = begun;
++        }
++    }
++
++    private static final Map<UUID, Trip> TRIPS = WorldMemory.of(new HashMap<>());
++    /** Until when each ship rests. */
++    private static final Map<UUID, Long> RESTS = WorldMemory.of(new HashMap<>());
++    private static int serial;
++
++    private Voyage() {
++    }
++
++    /** {@code player}, at a helm, would sail to {@code island}. */
++    public static void asked(ServerPlayer player, long island) {
++        if (!(player.m_20202_() instanceof FleetShip ship) || ship.stationOf(player) != 0 || !(player.m_9236_() instanceof ServerLevel level)
++            || TRIPS.containsKey(ship.m_20148_())) {
++            return;
++        }
++        Deeds.Deed deed = level.m_46472_() == Level.f_46428_ ? Realm.deed(level, island) : null;
++        Isle isle = deed == null || !deed.owner().equals(player.m_20148_()) ? null : IslandServer.isle(player, level, island);
++        String why = isle == null ? "That island is not in these waters" : refused(player, ship, level, isle);
++        if (why != null) {
++            ShipyardServer.tell(player, why);
++            return;
++        }
++        long now = level.m_46467_();
++        Trip trip = new Trip(++serial, level, ship.m_20148_(), player.m_20148_(), isle, VoyageRules.places(isle, ship.radius()), now);
++        for (Entity e : aboard(ship)) {
++            if (e instanceof ServerPlayer p) {
++                trip.told.add(p);
++                PieceNetwork.sendTo(p, new S2CVoyage(S2CVoyage.BEGUN, island, (int) ship.frame.x, (int) ship.frame.z));
++            }
++        }
++        TRIPS.put(trip.ship, trip);
++    }
++
++    /** Why she cannot leave now, or null. */
++    private static String refused(ServerPlayer player, FleetShip ship, ServerLevel level, Isle isle) {
++        if (ship.natural || !ship.solid()) {
++            return "She cannot sail now";
++        }
++        if (VoyageRules.there(isle, ship.frame.x, ship.frame.z)) {
++            return "Already off " + isle.name();
++        }
++        long rest = RESTS.getOrDefault(ship.m_20148_(), 0L) - level.m_46467_();
++        if (rest > 0 && !player.m_150110_().f_35937_) {
++            return "The crew rests for " + VoyageRules.left(rest);
++        }
++        return trouble(ship, level);
++    }
++
++    /** What aboard her keeps her here, or null: a fight, or someone asleep. */
++    private static String trouble(FleetShip ship, ServerLevel level) {
++        if (ship.hitAt > level.m_46467_() - HIT) {
++            return "Not under fire";
++        }
++        for (Entity e : aboard(ship)) {
++            if (e instanceof ServerPlayer p) {
++                if (p.m_5803_()) {
++                    return "Someone aboard is asleep";
++                }
++                if (p.m_21188_() != null && !p.m_150110_().f_35937_) {
++                    return "Not in the middle of a fight";
++                }
++            }
++        }
++        return null;
++    }
++
++    /** Everyone and everything on her decks and at her stations. */
++    private static Set<Entity> aboard(FleetShip ship) {
++        Set<Entity> all = new LinkedHashSet<>(ship.aboard);
++        all.addAll(ship.m_20197_());
++        all.removeIf(e -> e.m_213877_() || e instanceof FleetShip || e.m_9236_() != ship.m_9236_());
++        return all;
++    }
++
++    @SubscribeEvent
++    public static void voyageTick(TickEvent.ServerTickEvent event) {
++        if (event.phase != TickEvent.Phase.END || TRIPS.isEmpty()) {
++            return;
++        }
++        Iterator<Trip> it = new ArrayList<>(TRIPS.values()).iterator();
++        while (it.hasNext()) {
++            Trip trip = it.next();
++            String end = step(trip);
++            if (end == null) {
++                continue;
++            }
++            TRIPS.remove(trip.ship);
++            boolean in = end.isEmpty();
++            for (ServerPlayer p : trip.told) {
++                if (!p.m_213877_()) {
++                    PieceNetwork.sendTo(p, new S2CVoyage(in ? S2CVoyage.IN : S2CVoyage.OFF, trip.isle.id(), 0, 0));
++                    if (!in) {
++                        ShipyardServer.tell(p, end);
++                    }
++                }
++            }
++        }
++    }
++
++    /** One tick of {@code trip}: null while it goes on, "" once she is there, else why it is off. */
++    private static String step(Trip trip) {
++        if (!(trip.level.m_8791_(trip.ship) instanceof FleetShip ship) || !ship.solid()) {
++            return "The voyage is off";
++        }
++        Entity captain = trip.level.m_8791_(trip.captain);
++        if (captain == null || !captain.m_6084_() || captain.m_20202_() != ship || ship.stationOf(captain) != 0) {
++            return "No one is at the helm";
++        }
++        String trouble = trouble(ship, trip.level);
++        if (trouble != null) {
++            return trouble;
++        }
++        ship.motion.sails = 0;
++        ship.motion.anchored = true;
++        long now = trip.level.m_46467_();
++        if (trip.at >= trip.places.size() || now - trip.begun > VoyageRules.MOST) {
++            return "No way in to " + trip.isle.name() + " was found";
++        }
++        VoyageRules.Place place = trip.places.get(trip.at);
++        double half = ship.radius() + SeaShips.ROOM + 2.0;
++        double mid = VoyageRules.OUT[VoyageRules.OUT.length - 1] / 2.0;
++        int cx = (int) Math.floor((place.x() + place.outX() * mid) / 16.0);
++        int cz = (int) Math.floor((place.z() + place.outZ() * mid) / 16.0);
++        int reach = (int) Math.ceil((half + mid) / 16.0) + 1;
++        if ((now - trip.since) % 40 == 0) {
++            // (two chunks more than are looked at: those then tick, and whoever is set down there is at once part of the world)
++            trip.level.m_7726_().m_8387_(ROOM, new ChunkPos(cx, cz), reach + 2, trip.serial);
++        }
++        if (now - trip.begun < VoyageRules.LEAST) {
++            return null;
++        }
++        if (!loaded(trip.level, cx, cz, reach)) {
++            if (now - trip.since > VoyageRules.EACH) {
++                trip.at++;
++                trip.since = now + 1;
++            }
++            return null;
++        }
++        for (double out : VoyageRules.OUT) {
++            double x = place.x() + place.outX() * out;
++            double z = place.z() + place.outZ() * out;
++            double y = SeaShipsServer.surface(trip.level, x, z);
++            if (Double.isNaN(y) || !SeaShipsServer.open(trip.level, ship.type, x, z)
++                || ship.blocked(trip.level, new Frame(x, y, z, place.yaw())) > 0 || !trip.level.m_143340_(BlockPos.m_274561_(x, y, z))) {
++                continue;
++            }
++            return cross(ship, trip.level, x, y, z, place.yaw()) ? "" : "The voyage is off";
++        }
++        trip.at++;
++        trip.since = now + 1;
++        return null;
++    }
++
++    private static boolean loaded(ServerLevel level, int cx, int cz, int reach) {
++        for (int dx = -reach; dx <= reach; dx++) {
++            for (int dz = -reach; dz <= reach; dz++) {
++                if (!level.m_46749_(new BlockPos((cx + dx) * 16 + 8, level.m_5736_(), (cz + dz) * 16 + 8))) {
++                    return false;
++                }
++            }
++        }
++        return true;
++    }
++
++    /** One aboard: where they stand in her frame, and which way they face from her bow. */
++    private record Place(Entity body, double x, double y, double z, float turn) {
++    }
++
++    /** She and everyone aboard, over to (x, y, z). False if the world would not have her: she is where she was, and so are they. */
++    private static boolean cross(FleetShip ship, ServerLevel level, double x, double y, double z, double yaw) {
++        // a chest of hers left open would go on in the hands of whoever looks into it: every one shut before she is written down
++        for (ServerPlayer p : level.m_6907_()) {
++            if (p.m_20280_(ship) < OPEN * OPEN) {
++                p.m_6915_();
++            }
++        }
++        List<Place> places = new ArrayList<>();
++        double[] l = new double[3];
++        Set<Entity> all = aboard(ship);
++        for (Entity e : all) {
++            if (e.m_20202_() != null && e.m_20202_() != ship && !(e instanceof ServerPlayer)) {
++                continue; // (it rides one of the others, and goes over with it)
++            }
++            int station = ship.stationOf(e);
++            if (station < 0 || !ship.leavePoint(station, l)) {
++                ship.frame.toLocal(e.m_20185_(), e.m_20186_(), e.m_20189_(), l);
++            }
++            places.add(new Place(e, l[0], l[1], l[2], e.m_146908_() - ship.yawDegrees()));
++        }
++        FleetShip next = ship.again(level);
++        if (next == null) {
++            return false;
++        }
++        Frame was = new Frame().set(ship.frame);
++        next.place(x, y, z, yaw);
++        ship.m_20153_();
++        ship.m_142687_(Entity.RemovalReason.CHANGED_DIMENSION); // gone from there, not from the world: her berth and her things are kept
++        boolean there = level.m_7967_(next);
++        if (!there) {
++            next = ship.again(level);
++            next.place(was.x, was.y, was.z, was.yaw);
++            level.m_7967_(next);
++        }
++        next.motion.sails = 0;
++        next.motion.speed = 0.0;
++        next.motion.anchored = true;
++        double[] w = new double[3];
++        for (Place p : places) {
++            next.frame.toWorld(p.x(), p.y(), p.z(), w);
++            float facing = next.yawDegrees() + p.turn();
++            if (p.body() instanceof ServerPlayer player) {
++                Decks.state(player).saidShip = -1;
++                player.m_8999_(level, w[0], w[1] + 0.5, w[2], facing, player.m_146909_());
++                PieceNetwork.sendTo(player, new S2CFleetPlace(next.m_20148_(), p.x(), p.y(), p.z(), p.turn()));
++            } else {
++                p.body().m_146922_(facing);
++                p.body().m_6021_(w[0], w[1] + 0.05, w[2]);
++            }
++        }
++        ShipBerths.note(next, level);
++        if (there) {
++            RESTS.put(next.m_20148_(), level.m_46467_() + VoyageRules.REST);
++        }
++        return there;
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/server/WantedServer.java b/src/main/java/com/hexhaki/piece/server/WantedServer.java
+index 88bd8a82c4fd4b94903e208c9d4799cf9c6791cf..7de5ccbf63c611addbfbcb1c0b6f1754f919ae0a 100644
+--- a/src/main/java/com/hexhaki/piece/server/WantedServer.java
++++ b/src/main/java/com/hexhaki/piece/server/WantedServer.java
+@@ -98,8 +98,8 @@ public final class WantedServer {
+ 
+     /** {@code player} commits {@code crime} where they stand. */
+     public static void crime(ServerPlayer player, WantedRules.Crime crime) {
+-        if (player.m_7500_() || player.m_5833_()) {
+-            return;
++        if (player.m_7500_() || player.m_5833_() || Realm.lord(player)) {
++            return; // (on their own island, or their crewmate's, no one is wanted)
+         }
+         Record record = RECORDS.computeIfAbsent(player.m_20148_(), id -> new Record());
+         long island = WantedRules.island(player.m_20185_(), player.m_20189_());
+@@ -198,10 +198,15 @@ public final class WantedServer {
+         int here = 0;
+         int away = 0;
+         double cooled = 0.0;
++        boolean lord = Realm.lord(player);
+         for (Iterator<Map.Entry<Long, Heat>> it = record.islands.entrySet().iterator(); it.hasNext(); ) {
+             Map.Entry<Long, Heat> entry = it.next();
+             Heat heat = entry.getValue();
+             boolean on = WantedRules.on(player.m_20185_(), player.m_20189_(), entry.getKey(), shape(level, entry.getKey()));
++            if (on && lord) {
++                it.remove(); // the island is theirs now: what they did on it is forgotten
++                continue;
++            }
+             if (on) {
+                 heat.left = -1;
+                 here = Math.max(here, WantedRules.stars(heat.heat));
+diff --git a/src/main/java/com/hexhaki/piece/server/WorldEvents.java b/src/main/java/com/hexhaki/piece/server/WorldEvents.java
+index 5199300e70329a314716f1dc105f32c057a0097a..86211cb6030b4eb86ab93b6d408299c58303b780 100644
+--- a/src/main/java/com/hexhaki/piece/server/WorldEvents.java
++++ b/src/main/java/com/hexhaki/piece/server/WorldEvents.java
+@@ -419,6 +419,9 @@ public final class WorldEvents {
+         return true;
+     }
+ 
++    /** The events of an island that bring fighters to it. */
++    static final java.util.Set<WorldEvent> FIGHT = java.util.EnumSet.of(WorldEvent.BLOCKADE, WorldEvent.MANHUNT, WorldEvent.RAID);
++
+     /** Its place: (x, z) and reach, its island if any. */
+     static boolean place(ServerLevel level, State s, WorldEvent e, ServerPlayer anchor, RandomSource random) {
+         long seed = level.m_7328_();
+@@ -459,6 +462,9 @@ public final class WorldEvents {
+                 for (int di = -span; di <= span; di++) {
+                     for (int dj = -span; dj <= span; dj++) {
+                         double[] isl = IslandField.held(ci + di, cj + dj, seed);
++                        if (isl != null && FIGHT.contains(e) && Realm.deed(level, WantedRules.island(isl[0], isl[1])) != null) {
++                            continue; // no Marine and no pirate comes to an island that is someone's own
++                        }
+                         if (isl == null || want >= 0 && com.hexhaki.piece.world.IslandSide.of(WantedRules.island(isl[0], isl[1]), seed) != want) {
+                             continue;
+                         }
+diff --git a/src/main/java/com/hexhaki/piece/ui/ChartView.java b/src/main/java/com/hexhaki/piece/ui/ChartView.java
+index 75b1026bd7a64e82dc12bb4e12b748c600f38f8d..b1100ab001c795c47ad7cab8d46dfa3e44da0cd3 100644
+--- a/src/main/java/com/hexhaki/piece/ui/ChartView.java
++++ b/src/main/java/com/hexhaki/piece/ui/ChartView.java
+@@ -102,7 +102,7 @@ public final class ChartView {
+ 
+     static int[] card(LogbookView.Layout l, Isle i) {
+         int[] b = sea(l);
+-        int tall = i != null && i.town() ? 168 : 104;
++        int tall = i != null && i.town() ? i.mine() ? 179 : 168 : 104;
+         int w = Math.min(CARD, (b[2] - b[0]) * 2 / 5);
+         return new int[] {b[2] - w - 5, b[1] + 5, b[2] - 5, Math.min(b[3] - 5, b[1] + 5 + tall)};
+     }
+@@ -175,7 +175,7 @@ public final class ChartView {
+             return x + r < b[0] || x - r > b[2] || y + r < b[1] || y - r > b[3];
+         });
+         for (Isle i : isles) {
+-            isle(c, l, s, b, i, hover != null && hover.equals("chart:isle:" + i.id()) || i.id() == (s.chartPick == null ? Long.MIN_VALUE : s.chartPick), time);
++            isle(c, b, i, px(l, s, i.x()), py(l, s, i.z()), s.chartScale, hover != null && hover.equals("chart:isle:" + i.id()) || i.id() == (s.chartPick == null ? Long.MIN_VALUE : s.chartPick), time);
+         }
+         names(c, l, s, b, isles, hover);
+         player(c, l, s, b, time);
+@@ -238,11 +238,8 @@ public final class ChartView {
+         }
+     }
+ 
+-    /** Island {@code i}: the shelf, the shallows, its owner's colour round it, the beach, the grass, woods and hills, its town. */
+-    static void isle(UiCanvas c, LogbookView.Layout l, LogbookView.State s, int[] b, Isle i, boolean lit, double time) {
+-        double x = px(l, s, i.x());
+-        double y = py(l, s, i.z());
+-        double k = s.chartScale;
++    /** Island {@code i} with its middle at (x, y), {@code k} blocks to a pixel, nothing outside {@code b}: the shelf, the shallows, its owner's colour round it, the beach, the grass, woods and hills, its town. */
++    static void isle(UiCanvas c, int[] b, Isle i, double x, double y, double k, boolean lit, double time) {
+         double r = i.radius() / k;
+         coast(c, b, i, x, y, k, 150 / k + 1.5, 1.0, 0xFF174460);
+         coast(c, b, i, x, y, k, 65 / k + 0.8, 1.0, 0xFF1F6480);
+@@ -280,8 +277,8 @@ public final class ChartView {
+             }
+         }
+         if (i.town() && r > 9) {
+-            double tx = px(l, s, i.townX());
+-            double ty = py(l, s, i.townZ());
++            double tx = x + (i.townX() - i.x()) / k;
++            double ty = y + (i.townZ() - i.z()) / k;
+             double u = Math.max(1.0, Math.min(3.2, 26 / k));
+             for (int n = 0; n < 3; n++) {
+                 double hx = tx + (n - 1) * u * 2.5;
+@@ -439,6 +436,9 @@ public final class ChartView {
+         y = fact(c, "Land", i.mine() ? "Yours" : i.side() == IslandSide.MARINE ? "Marines" : i.side() == IslandSide.PIRATE ? "Pirates" : "Free", x, y, w);
+         y = fact(c, "Across", count(Math.round(i.radius() * 2 / 10.0) * 10) + " blocks", x, y, w);
+         y = fact(c, "People", i.people() > 0 ? String.valueOf(i.people()) : i.town() ? "Not met yet" : "None", x, y, w);
++        if (i.mine()) {
++            y = fact(c, "Tax a day", count(i.tax()), x, y, w);
++        }
+         if (Chart.here) {
+             double dx = i.x() - Chart.x;
+             double dz = i.z() - Chart.z;
+@@ -457,7 +457,7 @@ public final class ChartView {
+         }
+     }
+ 
+-    private static int fact(UiCanvas c, String name, String value, int x, int y, int w) {
++    static int fact(UiCanvas c, String name, String value, int x, int y, int w) {
+         c.text(name, x, y, DeckUi.FAINT, false);
+         String v = c.fit(value, w - c.width(name) - 6);
+         c.text(v, x + w - c.width(v), y, DeckUi.TEXT, false);
+diff --git a/src/main/java/com/hexhaki/piece/ui/DeedView.java b/src/main/java/com/hexhaki/piece/ui/DeedView.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..b92609526d185314915251a5904d57c90f0f31e9
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/ui/DeedView.java
+@@ -0,0 +1,134 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.ui;
++
++import com.hexhaki.piece.chat.Glyph;
++import com.hexhaki.piece.hexes.HexRules;
++import com.hexhaki.piece.island.DeedRules;
++import com.hexhaki.piece.island.Isle;
++import com.hexhaki.piece.network.S2CDeed;
++import com.hexhaki.piece.world.IslandSide;
++
++/**
++ * An island's deed as its mayor lays it out (pure), in the look of the Captain's Log: the island drawn at the left as the chart draws it,
++ * what it is and what owning it brings at the right, and the price under them. One already sold says whose it is; one's own, what it has
++ * paid so far.
++ */
++public final class DeedView {
++    static final int GOLD = 0xFFFFD862;
++    static final int HEAD = 40;
++
++    public record Layout(int x0, int y0, int x1, int y1) {
++        public static Layout of(int width, int height) {
++            int w = Math.min(404, width - 12);
++            int h = Math.min(218, height - 12);
++            return new Layout((width - w) / 2, (height - h) / 2, (width - w) / 2 + w, (height - h) / 2 + h);
++        }
++
++        int[] close() {
++            return new int[] {this.x1 - 17, this.y0 + 6, this.x1 - 6, this.y0 + 17};
++        }
++
++        int foot() {
++            return this.y1 - 30;
++        }
++
++        /** The island's picture. */
++        int[] map() {
++            int side = Math.min(this.foot() - this.y0 - HEAD - 14, (this.x1 - this.x0) * 42 / 100);
++            return new int[] {this.x0 + 9, this.y0 + HEAD + 7, this.x0 + 9 + side, this.foot() - 7};
++        }
++
++        int[] buy() {
++            return new int[] {this.x1 - 9 - Math.min(150, (this.x1 - this.x0) / 2 - 20), this.y1 - 24, this.x1 - 9, this.y1 - 6};
++        }
++    }
++
++    private DeedView() {
++    }
++
++    /** Whether it can be signed: for sale, and there is money enough. */
++    public static boolean ready(S2CDeed d) {
++        return d.price() > 0 && (d.funds() < 0 || d.funds() >= d.price());
++    }
++
++    /** "close", "buy", or null. */
++    public static String at(Layout l, S2CDeed d, double x, double y) {
++        if (LogbookView.inside(l.close(), x, y)) {
++            return "close";
++        }
++        return d.price() > 0 && LogbookView.inside(l.buy(), x, y) ? "buy" : null;
++    }
++
++    public static void draw(UiCanvas c, Layout l, S2CDeed d, String hover, double time) {
++        Isle i = d.isle();
++        DeckUi.panel(c, l.x0, l.y0, l.x1, l.y1);
++        DeckUi.header(c, l.x0 + 1, l.y0 + 1, l.x1 - 1, l.y0 + HEAD);
++        DeckUi.badge(c, i.owner().isEmpty() ? Glyph.ISLAND : Glyph.CROWN, l.x0 + 9, l.y0 + 9, 22, 2, 0xDDB257);
++        String over = i.mine() ? "Your territory" : !i.owner().isEmpty() ? "Owned by " + i.owner() : "Deed of ownership";
++        c.bigText(c.fit(i.name(), (l.x1 - l.x0 - 150) * 2 / 3), l.x0 + 37, l.y0 + 7, i.mine() ? GOLD : DeckUi.TEXT, true, 1.5F);
++        c.text(over, l.x0 + 37, l.y0 + 24, DeckUi.DIM, false);
++        String label = i.mine() ? "PAID SO FAR" : d.price() > 0 ? "PRICE" : "";
++        String sum = i.mine() ? HexRules.brief(d.earned()) : d.price() > 0 ? count(d.price()) : "";
++        if (!label.isEmpty()) {
++            int right = l.x1 - 24;
++            c.text(label, right - c.width(label), l.y0 + 9, DeckUi.BRASS_DARK, false);
++            String worth = Glyph.HEX + sum;
++            c.text(worth, right - c.width(worth), l.y0 + 20, GOLD, false);
++        }
++        DeckUi.closeButton(c, l.close(), "close".equals(hover));
++
++        int[] b = l.map();
++        c.gradient(b[0], b[1], b[2], b[3], 0xFF16405C, 0xFF0D2A42);
++        double k = Math.max(i.radius() * 2.75 / Math.min(b[2] - b[0], b[3] - b[1]), 1.0);
++        ChartView.isle(c, b, i, (b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0, k, false, time);
++        DeckUi.border(c, b[0], b[1], b[2], b[3], i.mine() ? GOLD : DeckUi.BRASS_DARK);
++
++        int x = b[2] + 11;
++        int w = l.x1 - 10 - x;
++        int y = b[1];
++        y = ChartView.fact(c, "Land", i.mine() ? "Yours" : !i.owner().isEmpty() ? "Private" : i.side() == IslandSide.MARINE ? "Marines"
++            : i.side() == IslandSide.PIRATE ? "Pirates" : "Free", x, y, w);
++        y = ChartView.fact(c, "Across", count(Math.round(i.radius() * 2 / 10.0) * 10) + " blocks", x, y, w);
++        y = ChartView.fact(c, "People", String.valueOf(i.people()), x, y, w);
++        y = ChartView.fact(c, "Tax a day", count(i.tax()) + " Hexes", x, y, w);
++        y += 3;
++        DeckUi.rule(c, x, y, l.x1 - 10);
++        y += 6;
++        Object[][] brings = {{Glyph.HEX, "Everyone who lives there pays tax each day, into the bank"}, {Glyph.CROWN, "Its people treat their owner as royalty"},
++            {Glyph.SHIELD, "No Marines and no pirates come ashore"}, {Glyph.POSTER, "No wanted stars on its soil, for the owner and their crew"}};
++        for (Object[] one : brings) {
++            if (y + 9 > l.foot() - 3) {
++                break;
++            }
++            DeckUi.symbol(c, (Glyph) one[0], x, y - 1, 1);
++            y = c.wrap((String) one[1], x + 14, y, w - 14, DeckUi.TEXT, 10, y + 20 > l.foot() - 3 ? 1 : 2) + 3;
++        }
++
++        DeckUi.rule(c, l.x0 + 1, l.foot(), l.x1 - 1);
++        int foot = l.y1 - 19;
++        if (d.price() > 0) {
++            boolean ready = ready(d);
++            String have = d.funds() < 0 ? "Free in creative" : ready ? "Bank and purse: " + count(d.funds())
++                : count(d.price() - d.funds()) + " Hexes short";
++            c.text(c.fit(have, l.buy()[0] - l.x0 - 16), l.x0 + 10, foot, ready ? DeckUi.DIM : DeckUi.RED, false);
++            DeckUi.button(c, l.buy(), "Buy " + (c.width("Buy " + i.name()) < l.buy()[2] - l.buy()[0] - 12 ? i.name() : "the island"), true, ready,
++                "buy".equals(hover));
++        } else {
++            c.text(c.fit(i.mine() ? "Tax comes in every day, and waits " + DeedRules.KEPT + " days for an owner who is away."
++                : "This island is not for sale.", l.x1 - l.x0 - 20), l.x0 + 10, foot, DeckUi.DIM, false);
++        }
++    }
++
++    static String count(long n) {
++        return ChartView.count(n);
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/ui/VoyageView.java b/src/main/java/com/hexhaki/piece/ui/VoyageView.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..f19662e021030bf6839f6de94ecb2b8d76f4b42b
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/ui/VoyageView.java
+@@ -0,0 +1,320 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.ui;
++
++import com.hexhaki.piece.chat.Glyph;
++import com.hexhaki.piece.island.Isle;
++import com.hexhaki.piece.island.VoyageRules;
++import com.hexhaki.piece.world.IslandField;
++import java.util.ArrayList;
++import java.util.Comparator;
++import java.util.List;
++
++/**
++ * Sailing to one's own islands (pure). At the helm, a list of them, the nearest first, each with how far off it lies and which way
++ * ({@link #draw}). Under way, the crossing: a chart over the whole screen, the ship on her dotted course from where she lay to the island,
++ * the wake behind her, the name of where she is bound under it ({@link #crossing}).
++ */
++public final class VoyageView {
++    static final int GOLD = 0xFFFFD862;
++    static final int HEAD = 38;
++    static final int ROW = 26;
++    /** Seconds: the dark coming and going at either end of the crossing, and the way she makes before word comes that she is there. */
++    public static final double DARK = 0.45;
++    static final double SAIL = 6.0;
++    static final double DOCK = 0.9;
++
++    /** What the list knows: one's islands, the one picked, where the ship lies, how far the list is scrolled. */
++    public static final class State {
++        public final List<Isle> isles = new ArrayList<>();
++        public int picked;
++        public int scroll;
++        public double x;
++        public double z;
++
++        public State(List<Isle> known, double x, double z) {
++            this.x = x;
++            this.z = z;
++            for (Isle i : known) {
++                if (i.mine()) {
++                    this.isles.add(i);
++                }
++            }
++            this.isles.sort(Comparator.comparingDouble(i -> Math.hypot(i.x() - x, i.z() - z)));
++            // the nearest she is not off already
++            while (this.picked < this.isles.size() - 1 && this.there(this.picked)) {
++                this.picked++;
++            }
++        }
++
++        public boolean there(int k) {
++            return VoyageRules.there(this.isles.get(k), this.x, this.z);
++        }
++
++        public boolean ready() {
++            return this.picked < this.isles.size() && !this.there(this.picked);
++        }
++    }
++
++    public record Layout(int x0, int y0, int x1, int y1) {
++        public static Layout of(int width, int height, int isles) {
++            int w = Math.min(290, width - 12);
++            int h = Math.min(HEAD + 12 + Math.max(3, Math.min(6, isles)) * ROW + 32, height - 12);
++            return new Layout((width - w) / 2, (height - h) / 2, (width - w) / 2 + w, (height - h) / 2 + h);
++        }
++
++        int[] close() {
++            return new int[] {this.x1 - 17, this.y0 + 6, this.x1 - 6, this.y0 + 17};
++        }
++
++        int foot() {
++            return this.y1 - 30;
++        }
++
++        int shown() {
++            return Math.max(1, (this.foot() - this.y0 - HEAD - 8) / ROW);
++        }
++
++        int[] row(int k) {
++            int y = this.y0 + HEAD + 6 + k * ROW;
++            return new int[] {this.x0 + 8, y, this.x1 - 12, y + ROW - 3};
++        }
++
++        int[] sail() {
++            return new int[] {this.x1 - 9 - 92, this.y1 - 24, this.x1 - 9, this.y1 - 6};
++        }
++    }
++
++    private VoyageView() {
++    }
++
++    public static void scroll(Layout l, State s, int by) {
++        s.scroll = Math.max(0, Math.min(Math.max(0, s.isles.size() - l.shown()), s.scroll + by));
++    }
++
++    /** "close", "sail", "isle:k", or null. */
++    public static String at(Layout l, State s, double x, double y) {
++        if (LogbookView.inside(l.close(), x, y)) {
++            return "close";
++        }
++        for (int k = 0; k < Math.min(l.shown(), s.isles.size() - s.scroll); k++) {
++            if (LogbookView.inside(l.row(k), x, y)) {
++                return "isle:" + (k + s.scroll);
++            }
++        }
++        return !s.isles.isEmpty() && LogbookView.inside(l.sail(), x, y) ? "sail" : null;
++    }
++
++    public static void draw(UiCanvas c, Layout l, State s, String hover) {
++        DeckUi.panel(c, l.x0, l.y0, l.x1, l.y1);
++        DeckUi.header(c, l.x0 + 1, l.y0 + 1, l.x1 - 1, l.y0 + HEAD);
++        DeckUi.badge(c, Glyph.WHEEL, l.x0 + 9, l.y0 + 8, 22, 2, 0xDDB257);
++        c.bigText("Set a course", l.x0 + 37, l.y0 + 7, DeckUi.TEXT, true, 1.5F);
++        c.text(s.isles.isEmpty() ? "To an island of one's own" : "Everyone aboard comes along", l.x0 + 37, l.y0 + 23, DeckUi.DIM, false);
++        DeckUi.closeButton(c, l.close(), "close".equals(hover));
++        if (s.isles.isEmpty()) {
++            int mid = (l.x0 + l.x1) / 2;
++            c.centered("No island to call home yet.", mid, l.y0 + HEAD + 26, DeckUi.TEXT, false);
++            c.centered("The mayor of any town sells theirs.", mid, l.y0 + HEAD + 39, DeckUi.DIM, false);
++        }
++        for (int k = 0; k < Math.min(l.shown(), s.isles.size() - s.scroll); k++) {
++            int n = k + s.scroll;
++            Isle i = s.isles.get(n);
++            int[] b = l.row(k);
++            boolean there = s.there(n);
++            DeckUi.card(c, b, n == s.picked, ("isle:" + n).equals(hover));
++            DeckUi.symbol(c, Glyph.CROWN, b[0] + 6, b[1] + 7, 1);
++            double dx = i.x() - s.x;
++            double dz = i.z() - s.z;
++            String far = there ? "Here" : ChartView.count(Math.round(Math.hypot(dx, dz) / 100.0) * 100) + " " + ChartView.bearing(dx, dz);
++            c.text(c.fit(i.name(), b[2] - b[0] - 34 - c.width(far)), b[0] + 20, b[1] + 3, there ? DeckUi.DIM : GOLD, false);
++            c.text(i.town() ? i.people() + (i.people() == 1 ? " soul" : " people") + ", " + ChartView.count(i.tax()) + " Hexes a day" : "No town", b[0] + 20, b[1] + 13,
++                DeckUi.DIM, false);
++            c.text(far, b[2] - 7 - c.width(far), b[1] + 8, there ? DeckUi.DIM : DeckUi.TEXT, false);
++        }
++        if (s.isles.size() > l.shown()) {
++            DeckUi.scrollbar(c, l.x1 - 8, l.y0 + HEAD + 6, l.foot() - 4, l.shown(), s.isles.size(), s.scroll, s.isles.size() - l.shown());
++        }
++        DeckUi.rule(c, l.x0 + 1, l.foot(), l.x1 - 1);
++        if (!s.isles.isEmpty()) {
++            c.text(c.fit("Her crew rests " + VoyageRules.REST / 1200 + " minutes after.", l.sail()[0] - l.x0 - 16), l.x0 + 10, l.y1 - 19, DeckUi.FAINT, false);
++        }
++        DeckUi.button(c, l.sail(), "Set sail", true, s.ready(), "sail".equals(hover));
++    }
++
++    /** The key that opens the list, shown at the helm to one with an island: a cap with its letter and a word, centred at {@code cx}. */
++    public static void hint(UiCanvas c, String key, int cx, int y) {
++        String word = "Set a course";
++        int cap = Math.max(13, c.width(key) + 8);
++        int w = cap + 5 + c.width(word);
++        int x = cx - w / 2;
++        DeckUi.round(c, x, y, x + cap, y + 13, 2, 0xE0202B39);
++        DeckUi.outline(c, x, y, x + cap, y + 13, 2, DeckUi.BRASS);
++        c.text(key, x + (cap - c.width(key)) / 2 + (key.length() == 1 ? 1 : 0), y + 3, DeckUi.BRASS_LIGHT, false);
++        c.text(word, x + cap + 5, y + 3, DeckUi.TEXT, true);
++    }
++
++    // ------------------------------------------------------------------------------------------------------ the crossing
++
++    /** One under way: from where to which island, the islands about, and when (seconds since it began) word came of its end (-1: not yet). */
++    public record Crossing(double x, double z, Isle to, List<Isle> about) {
++    }
++
++    /**
++     * The crossing {@code age} seconds in; {@code over} seconds since its end was known (below 0: not yet), {@code in} whether she came in
++     * (else it is off), {@code gone} seconds since the world could be seen again (below 0: not yet). False once nothing is left to draw.
++     */
++    public static boolean crossing(UiCanvas c, int w, int h, Crossing v, double age, double over, boolean in, double gone) {
++        if (gone > DARK * 1.6) {
++            return false;
++        }
++        if (age < DARK) {
++            c.fill(0, 0, w, h, dark(age / DARK));
++            return true;
++        }
++        if (gone >= 0) {
++            c.fill(0, 0, w, h, dark(1.0 - gone / (DARK * 1.6)));
++            return true;
++        }
++        chart(c, w, h, v, age, over, in);
++        double veil = 1.0 - (age - DARK) / DARK;
++        double end = in ? DOCK : 0.0;
++        if (over >= end) {
++            veil = Math.max(veil, (over - end) / DARK);
++        }
++        if (veil > 0) {
++            c.fill(0, 0, w, h, dark(veil));
++        }
++        return true;
++    }
++
++    /** Seconds after its end is known before the chart is dark again, and the world may be shown. */
++    public static double closed(boolean in) {
++        return (in ? DOCK : 0.0) + DARK;
++    }
++
++    private static int dark(double much) {
++        return (int) Math.round(255 * FamilyScene.smooth(much)) << 24 | 0x04070C;
++    }
++
++    /** How far along her course she is (0 to 1): most of the way by herself, the last of it once she is in. */
++    static double way(double age, double over, boolean in) {
++        double t = Math.max(0.0, age - DARK) - Math.max(0.0, over);
++        double alone = 0.86 * (1.0 - Math.exp(-Math.max(0.0, t) / SAIL * 2.4));
++        return over < 0 || !in ? alone : alone + (1.0 - alone) * FamilyScene.smooth(over / DOCK);
++    }
++
++    private static void chart(UiCanvas c, int w, int h, Crossing v, double age, double over, boolean in) {
++        int[] all = {0, 0, w, h};
++        c.gradient(0, 0, w, h, 0xFF143A54, 0xFF0A1E30);
++        // both ends in sight: the island at the right third, or wherever it truly lies
++        double dx = v.to.x() - v.x;
++        double dz = v.to.z() - v.z;
++        double far = Math.max(1.0, Math.hypot(dx, dz));
++        double room = IslandField.coast(v.to.shape(), Math.atan2(-dz, -dx));
++        double k = Math.max(4.0, Math.max(Math.abs(dx) / (w * 0.54), Math.abs(dz) / (h * 0.42)));
++        k = Math.max(k, v.to.radius() / (h * 0.2));
++        double mx = v.x + dx * 0.5;
++        double mz = v.z + dz * 0.5;
++        double cx = w / 2.0;
++        double cy = h * 0.45;
++        waves(c, w, h, mx, mz, k, age);
++        for (Isle i : v.about) {
++            double x = cx + (i.x() - mx) / k;
++            double y = cy + (i.z() - mz) / k;
++            double r = i.radius() * 1.5 / k + 10;
++            if (i.id() != v.to.id() && x + r > 0 && x - r < w && y + r > 0 && y - r < h) {
++                ChartView.isle(c, all, i, x, y, k, false, age);
++            }
++        }
++        double tx = cx + (v.to.x() - mx) / k;
++        double ty = cy + (v.to.z() - mz) / k;
++        ChartView.isle(c, all, v.to, tx, ty, k, false, age);
++        // her course: a slow bend, from where she lay to just off the coast
++        double sx = cx + (v.x - mx) / k;
++        double sy = cy + (v.z - mz) / k;
++        double stop = Math.max(0.0, 1.0 - (room / k + 21.0) / (far / k));
++        double ex = sx + (tx - sx) * stop;
++        double ey = sy + (ty - sy) * stop;
++        double bend = Math.min(26.0, Math.hypot(ex - sx, ey - sy) * 0.16);
++        double nx = -(ey - sy);
++        double ny = ex - sx;
++        double nl = Math.max(1.0, Math.hypot(nx, ny));
++        double qx = (sx + ex) / 2 + nx / nl * bend;
++        double qy = (sy + ey) / 2 + ny / nl * bend;
++        double way = way(age, over, in);
++        int dots = (int) Math.max(6, Math.hypot(ex - sx, ey - sy) / 8.0);
++        for (int n = 0; n <= dots; n++) {
++            double t = n / (double) dots;
++            double x = curve(sx, qx, ex, t);
++            double y = curve(sy, qy, ey, t);
++            boolean done = t < way;
++            c.shape(new float[] {(float) x - 1.4F, (float) x, (float) x + 1.4F, (float) x}, new float[] {(float) y, (float) y - 1.4F, (float) y, (float) y + 1.4F},
++                done ? 0x55FFE6A6 : 0xE0FFE6A6);
++        }
++        double x = curve(sx, qx, ex, way);
++        double y = curve(sy, qy, ey, way);
++        double wx = curve(sx, qx, ex, Math.min(1.0, way + 0.02)) - curve(sx, qx, ex, Math.max(0.0, way - 0.02));
++        ship(c, x, y, wx < 0, age);
++        c.gradient(0, h - 92, w, h - 40, 0x0004070C, 0xD804070C);
++        c.fill(0, h - 40, w, h, 0xD804070C);
++        String name = v.to.name();
++        c.bigCentered(name, w / 2, h - 52, GOLD, true, 2.0F);
++        c.centered(over >= 0 ? in ? "Land ho!" : "" : "Under sail" + ".".repeat(1 + (int) (age * 2.2) % 3), w / 2, h - 30, 0xFFD9E9F2, true);
++    }
++
++    private static double curve(double a, double q, double b, double t) {
++        return (1 - t) * (1 - t) * a + 2 * (1 - t) * t * q + t * t * b;
++    }
++
++    private static void waves(UiCanvas c, int w, int h, double mx, double mz, double k, double time) {
++        for (int gx = 0; gx <= w / 46 + 1; gx++) {
++            for (int gy = 0; gy <= h / 30 + 1; gy++) {
++                long n = (gx * 73_856_093L ^ gy * 19_349_663L) * 0x9E3779B97F4A7C15L;
++                n ^= n >>> 31;
++                int x = gx * 46 + (int) (n & 31) - 10;
++                int y = gy * 30 + (int) (n >>> 8 & 15) + (int) Math.round(Math.sin(time * 1.1 + (n >>> 16 & 7)) * 1.4);
++                int ink = 0x2EA8DCF5;
++                c.fill(x, y + 1, x + 2, y + 2, ink);
++                c.fill(x + 2, y, x + 4, y + 1, ink);
++                c.fill(x + 4, y + 1, x + 6, y + 2, ink);
++            }
++        }
++    }
++
++    /** A small ship at (x, y), her bow to the right (or {@code left}), rocking, foam at her bow. */
++    private static void ship(UiCanvas c, double x, double y, boolean left, double time) {
++        float side = left ? -1 : 1;
++        c.push();
++        c.translate((float) x, (float) (y + Math.sin(time * 3.1) * 0.8));
++        float lean = (float) Math.sin(time * 2.3) * 0.5F;
++        shape(c, side, 0xFF20415A, -11, 5.4F, 11, 5.4F, 8, 7.2F, -8, 7.2F);
++        shape(c, side, 0xFF4A2B16, -9, -1, -9.6F, -3.4F, -6, -3.4F, -5, -1, 10.5F, -2.2F, 7, 5, -6.5F, 5);
++        shape(c, side, 0xFF8A5428, -8.4F, -0.2F, -8.8F, -2.6F, -6.6F, -2.6F, -5.4F, -0.2F, 9, -1.2F, 6.3F, 4.1F, -6, 4.1F);
++        shape(c, side, 0xFFC98C46, -5.4F, -0.2F, 9, -1.2F, 8.5F, 0.2F, -5.6F, 1.1F);
++        shape(c, side, 0xFF4A2B16, -0.6F, -15, 0.6F, -15, 0.6F, 0, -0.6F, 0);
++        shape(c, side, 0xFFB9AE94, -5.6F, -13, 5.6F, -13.6F, 7.4F + lean, -8, 6.2F, -3, -5.4F, -2.6F, -3.8F + lean, -8);
++        shape(c, side, 0xFFF6EFDC, -4.8F, -12.2F, 5, -12.8F, 6.6F + lean, -8, 5.5F, -3.8F, -4.5F, -3.4F, -3 + lean, -8);
++        shape(c, side, 0xFFFFCE54, 0.6F, -18.6F, 0.6F, -15, -5.4F, -16.4F + lean);
++        shape(c, side, 0xCCEAF6FC, 8, 5.4F, 12.5F + lean, 4.2F, 11, 6.4F, 6.5F, 6.6F);
++        c.pop();
++    }
++
++    private static void shape(UiCanvas c, float side, int argb, float... at) {
++        float[] xs = new float[at.length / 2];
++        float[] ys = new float[at.length / 2];
++        for (int k = 0; k < xs.length; k++) {
++            xs[k] = at[k * 2] * side;
++            ys[k] = at[k * 2 + 1];
++        }
++        c.shape(xs, ys, argb);
++    }
++}
+diff --git a/src/main/resources/assets/hexhaki/lang/en_us.json b/src/main/resources/assets/hexhaki/lang/en_us.json
+index 0cc90a219e31f06baa4f172b0a8f6fb59ad3362e..ebb92adab7cd76c48b35857fff06923b94cafb30 100644
+--- a/src/main/resources/assets/hexhaki/lang/en_us.json
++++ b/src/main/resources/assets/hexhaki/lang/en_us.json
+@@ -10,6 +10,7 @@
+   "key.hexpiece.fruit_n": "Move N",
+   "key.hexpiece.fruit_m": "Move M",
+   "key.hexpiece.secondary": "Abilities, second page (hold)",
++  "key.hexpiece.course": "Set a course (at the helm)",
+   "entity.hexhaki.pirate": "Pirate",
+   "entity.hexhaki.shanks": "Shanks",
+   "entity.hexhaki.marine": "Marine",
+diff --git a/src/test/java/com/hexhaki/piece/IslandTests.java b/src/test/java/com/hexhaki/piece/IslandTests.java
+index f52ae9f3843b3fe1f2e1ad4479ec197b0aa50c2c..ff01e5da282324a7f6063758970810d02e706d1b 100644
+--- a/src/test/java/com/hexhaki/piece/IslandTests.java
++++ b/src/test/java/com/hexhaki/piece/IslandTests.java
+@@ -91,7 +91,7 @@ public final class IslandTests {
+                 if (is != null) {
+                     long id = Islands.of(i, j);
+                     isles.add(new Isle(id, IslandNames.name(seed, id), (int) is[0], (int) is[1], (float) is[2], (float) is[3], (float) is[4], (float) is[5],
+-                        0, true, (int) is[0], (int) is[1], 9, "Wheat", "Iron", "Ada", "", false));
++                        0, true, (int) is[0], (int) is[1], 9, "Wheat", "Iron", "Ada", "", false, 0));
+                 }
+             }
+         }
+diff --git a/src/test/java/com/hexhaki/piece/RealmTests.java b/src/test/java/com/hexhaki/piece/RealmTests.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..ef4c252f04ded977b8a3d171e7f8a829192cbbba
+--- /dev/null
++++ b/src/test/java/com/hexhaki/piece/RealmTests.java
+@@ -0,0 +1,267 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece;
++
++import com.hexhaki.piece.island.DeedRules;
++import com.hexhaki.piece.island.Deeds;
++import com.hexhaki.piece.island.Isle;
++import com.hexhaki.piece.island.VoyageRules;
++import com.hexhaki.piece.npc.Gesture;
++import com.hexhaki.piece.npc.GesturePose;
++import com.hexhaki.piece.npc.RoyalLines;
++import com.hexhaki.piece.npc.SeaTalk;
++import com.hexhaki.piece.ui.DeedView;
++import com.hexhaki.piece.ui.VoyageView;
++import com.hexhaki.piece.world.IslandField;
++import com.hexhaki.piece.world.Islands;
++import com.hexhaki.piece.world.VillageGround;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.UUID;
++
++/** Islands of one's own: their price and tax, whose they are, the deed's page, what their people say, and the voyage to them by ship. */
++public final class RealmTests {
++    private static final Path SRC = Path.of("src/main/java/com/hexhaki/piece");
++
++    public static void main(String[] args) throws Exception {
++        money();
++        deeds();
++        people();
++        deedPage();
++        places();
++        course();
++        crossing();
++        wiring();
++        Check.done("RealmTests");
++    }
++
++    static void money() {
++        Check.that(DeedRules.price(258, 14, 0) >= 20_000 && DeedRules.price(760, 34, 0) <= 65_000, "an island is dear, never out of reach: "
++            + DeedRules.price(258, 14, 0) + " to " + DeedRules.price(760, 34, 0));
++        long before = 0;
++        for (int owned = 0; owned < 6; owned++) {
++            long price = DeedRules.price(442, 24, owned);
++            Check.that(price > before && price % 500 == 0, "every further island costs more, in round sums: " + price);
++            before = price;
++        }
++        Check.that(DeedRules.price(442, 24, -3) == DeedRules.price(442, 24, 0) && DeedRules.price(0, 0, 0) >= 500, "never for nothing");
++        // a town's day: it pays its price back in a matter of weeks of play, neither at once nor never
++        SeaTalk.Trade[] trades = SeaTalk.Trade.values();
++        for (int homes = 12; homes <= 34; homes += 2) {
++            int sum = DeedRules.tax(SeaTalk.Trade.NOBLE) + DeedRules.tax(SeaTalk.Trade.MAYOR);
++            for (int n = 2; n < homes; n++) {
++                sum += DeedRules.tax(trades[n % 9]);
++            }
++            double days = DeedRules.price(442, homes, 0) / (double) sum;
++            Check.that(days > 20 && days < 75, homes + " homes pay it back in " + days + " days");
++        }
++        Check.that(DeedRules.tax(SeaTalk.Trade.MAYOR) == 0, "the mayor works for the owner");
++        for (SeaTalk.Trade t : trades) {
++            Check.that(t == SeaTalk.Trade.MAYOR || DeedRules.tax(t) > 0, t + " pays");
++        }
++        Check.that(DeedRules.due(10, 10) == 0 && DeedRules.due(10, 9) == 0 && DeedRules.due(10, 11) == 1 && DeedRules.due(10, 400) == DeedRules.KEPT,
++            "a day's tax a day, a week's at most, never one twice");
++    }
++
++    static void deeds() {
++        UUID ada = new UUID(1, 2);
++        UUID bo = new UUID(3, 4);
++        Deeds all = new Deeds();
++        Check.that(all.of(5L) == null && all.of(ada).isEmpty() && !all.free(5L) && all.text().isEmpty(), "no one's at first");
++        all.put(Islands.of(-3, 8), new Deeds.Deed(ada, "Ada", 12, 41_500, 12, 0, -1));
++        all.put(Islands.of(2, 2), new Deeds.Deed(bo, "Bo;,", 13, 30_000, 13, 0, -1));
++        all.put(Islands.of(0, -1), new Deeds.Deed(ada, "Ada", 20, 60_000, 20, 0, -1));
++        all.put(Islands.of(-3, 8), all.of(Islands.of(-3, 8)).taxed(14, 2_240).gifted(14));
++        Deeds back = Deeds.read(all.text());
++        Check.that(back.text().equals(all.text()) && back.of(ada).equals(List.of(Islands.of(-3, 8), Islands.of(0, -1))), "kept as it was, in order");
++        Deeds.Deed one = back.of(Islands.of(-3, 8));
++        Check.that(one.paid() == 14 && one.earned() == 2_240 && one.gift() == 14 && one.price() == 41_500 && one.bought() == 12, "every part of it");
++        Check.that(back.of(Islands.of(2, 2)).name().equals("Bo"), "no name breaks the page");
++        Check.that(one.called("Ava").owner().equals(ada) && one.called("Ava").name().equals("Ava"), "a new name, the same owner");
++        Check.that(back.free(Islands.of(2, 2)) && back.of(bo).isEmpty() && back.of(ada).size() == 2, "given up");
++        Deeds torn = Deeds.read("nonsense;" + all.text() + ";1,2,3");
++        Check.that(torn.of(ada).size() == 2 && torn.of(bo).size() == 1, "a torn entry costs only itself");
++        Check.that(Deeds.read("").text().isEmpty(), "an empty page");
++    }
++
++    static void people() {
++        for (String[] set : RoyalLines.all()) {
++            for (String line : set) {
++                Check.that(line.length() <= 90, "short enough for a bubble: " + line);
++            }
++        }
++        for (int roll = 0; roll < 4000; roll += 13) {
++            for (boolean lady : new boolean[] {false, true}) {
++                for (SeaTalk.Trade t : new SeaTalk.Trade[] {null, SeaTalk.Trade.MAYOR, SeaTalk.Trade.NOBLE, SeaTalk.Trade.COOK}) {
++                    String said = RoyalLines.passing(t, roll % 2 == 0 ? SeaTalk.Temper.TIMID : null, roll % 3 == 0, roll, "Ada", lady);
++                    Check.that(!said.contains("{") && !said.contains("}"), "every word filled in: " + said);
++                    Check.that(!lady || !said.contains("lord") && !said.contains("Lord"), "a lady is no lord: " + said);
++                }
++                Check.that(!RoyalLines.hello(roll, "Ada", lady).contains("{") && !RoyalLines.gift(roll, "Ada", lady).contains("{"), "nor in a talk or a gift");
++            }
++        }
++        Check.that(!Gesture.BOW.idle() && !Gesture.BOW.together() && !Gesture.BOW.follows(), "a bow is no idle habit and no scene for two");
++        float[][] low = GesturePose.pose(Gesture.BOW, 26.0F);
++        Check.that(low[0][3] < -30.0F && low[4][3] < -20.0F && low[5][3] < -20.0F && low[1][3] > 10.0F,
++            "bent forward from the hips over straight legs, the eyes down");
++        // the mayor's word: only a mayor has a deed to show
++        List<SeaTalk.Choice> all = List.of(SeaTalk.Choice.values());
++        Check.that(all.get(all.size() - 1) == SeaTalk.Choice.DEED, "the newest answer last: they are sent by number");
++    }
++
++    static Isle isle(int i, int j, long seed, boolean mine) {
++        double[] is = IslandField.held(i, j, seed);
++        int[] town = VillageGround.chosen(is[0], is[1], seed);
++        return new Isle(Islands.of(i, j), "Hermit's Haven", (int) is[0], (int) is[1], (float) is[2], (float) is[3], (float) is[4], (float) is[5], 1, town != null,
++            town == null ? 0 : town[0] * 16, town == null ? 0 : town[1] * 16, 24, "", "", "Ada", mine ? "Ada" : "", mine, 1120);
++    }
++
++    static List<Isle> isles(boolean mine) {
++        List<Isle> out = new ArrayList<>();
++        for (int i = -5; i <= 5; i++) {
++            for (int j = -5; j <= 5; j++) {
++                if (IslandField.held(i, j, 99L) != null) {
++                    out.add(isle(i, j, 99L, mine));
++                }
++            }
++        }
++        return out;
++    }
++
++    static void deedPage() {
++        Isle i = isles(false).get(0);
++        for (int[] size : new int[][] {{320, 200}, {427, 240}, {640, 360}, {960, 540}}) {
++            DeedView.Layout l = DeedView.Layout.of(size[0], size[1]);
++            Check.that(l.x0() >= 0 && l.y0() >= 0 && l.x1() <= size[0] && l.y1() <= size[1], "on the screen at " + size[0]);
++            for (long funds : new long[] {-1, 100, 90_000}) {
++                com.hexhaki.piece.network.S2CDeed d = new com.hexhaki.piece.network.S2CDeed(4, i, 39_500, funds, 0, 0);
++                Check.that(DeedView.ready(d) == (funds != 100), "signed only with the money there");
++                DeedView.draw(new MenuTests.Measure(), l, d, "buy", 1.0);
++                boolean found = false;
++                for (int x = l.x0(); x < l.x1(); x += 3) {
++                    found |= "buy".equals(DeedView.at(l, d, x, l.y1() - 14));
++                }
++                Check.that(found, "a button to sign with");
++            }
++            com.hexhaki.piece.network.S2CDeed sold = new com.hexhaki.piece.network.S2CDeed(4, isles(true).get(0), 0, 90_000, 1, 2_000);
++            Check.that(!DeedView.ready(sold), "one's own is not for sale");
++            for (int x = l.x0(); x < l.x1(); x += 3) {
++                Check.that(!"buy".equals(DeedView.at(l, sold, x, l.y1() - 14)), "and has no button");
++            }
++            DeedView.draw(new MenuTests.Measure(), l, sold, null, 1.0);
++        }
++    }
++
++    static void places() {
++        for (Isle i : isles(true)) {
++            for (double reach : new double[] {14, 32, 58}) {
++                List<VoyageRules.Place> all = VoyageRules.places(i, reach);
++                Check.that(all.size() >= 12, "all the way round");
++                for (VoyageRules.Place p : all) {
++                    for (double out : VoyageRules.OUT) {
++                        double x = p.x() + p.outX() * out;
++                        double z = p.z() + p.outZ() * out;
++                        Check.that(IslandField.field(x, z, 99L) < IslandField.COAST && VillageGround.island(x, z, 99L) == null, "at sea, off every island");
++                        Check.that(VoyageRules.there(i, x, z), "and off this one: there");
++                    }
++                    double yaw = p.yaw();
++                    Check.that(-Math.sin(yaw) * p.outX() + Math.cos(yaw) * p.outZ() < -0.999, "her bow to the land");
++                }
++                if (i.town()) {
++                    double best = Double.MAX_VALUE;
++                    for (VoyageRules.Place p : all) {
++                        best = Math.min(best, Math.hypot(p.x() - i.townX(), p.z() - i.townZ()));
++                    }
++                    double first = Math.hypot(all.get(0).x() - i.townX(), all.get(0).z() - i.townZ());
++                    Check.that(first < best + 160, "her town's own waters first: " + first + " against " + best);
++                }
++            }
++            Check.that(!VoyageRules.there(i, i.x() + 3000, i.z() + 900), "far off is not there");
++        }
++        Check.that(VoyageRules.left(2400).equals("2:00") && VoyageRules.left(1).equals("0:01") && VoyageRules.left(1190).equals("1:00"), "a time to read");
++        Check.that(VoyageRules.LEAST < VoyageRules.EACH && VoyageRules.EACH * 2 < VoyageRules.MOST, "more than one place gets its turn");
++    }
++
++    static void course() {
++        List<Isle> known = isles(true);
++        known.addAll(isles(false));
++        Isle home = known.get(3);
++        VoyageView.State s = new VoyageView.State(known, home.x() + home.radius() + 90, home.z());
++        Check.that(s.isles.size() == isles(true).size() && s.isles.stream().allMatch(Isle::mine), "one's own alone");
++        double far = -1;
++        for (Isle i : s.isles) {
++            double d = Math.hypot(i.x() - s.x, i.z() - s.z);
++            Check.that(d >= far, "the nearest first");
++            far = d;
++        }
++        Check.that(s.there(0) && s.picked == 1 && s.ready(), "off one already: the next is picked");
++        s.picked = 0;
++        Check.that(!s.ready(), "no sailing to where she is");
++        VoyageView.State none = new VoyageView.State(isles(false), 0, 0);
++        Check.that(none.isles.isEmpty() && !none.ready(), "no island, no course");
++        for (int[] size : new int[][] {{320, 200}, {427, 240}, {640, 360}}) {
++            VoyageView.Layout l = VoyageView.Layout.of(size[0], size[1], s.isles.size());
++            Check.that(l.x0() >= 0 && l.y0() >= 0 && l.x1() <= size[0] && l.y1() <= size[1], "on the screen");
++            VoyageView.scroll(l, s, 1000);
++            String last = "";
++            boolean sail = false;
++            for (int y = l.y0(); y < l.y1(); y++) {
++                String at = VoyageView.at(l, s, l.x0() + 40, y);
++                last = at != null && at.startsWith("isle:") ? at : last;
++                sail |= "sail".equals(VoyageView.at(l, s, l.x1() - 40, y));
++            }
++            Check.that(last.equals("isle:" + (s.isles.size() - 1)) && sail, "scrolled to the last of them, the button in reach: " + last);
++            VoyageView.scroll(l, s, -1000);
++            Check.that(s.scroll == 0, "and back");
++            VoyageView.draw(new MenuTests.Measure(), l, s, "sail");
++            VoyageView.draw(new MenuTests.Measure(), VoyageView.Layout.of(size[0], size[1], 0), none, null);
++        }
++    }
++
++    static void crossing() {
++        List<Isle> known = isles(true);
++        VoyageView.Crossing v = new VoyageView.Crossing(known.get(0).x() + 4000, known.get(0).z() - 2500, known.get(0), known);
++        for (double age = 0; age < 20; age += 0.21) {
++            Check.that(VoyageView.crossing(new MenuTests.Measure(), 640, 360, v, age, -1, false, -1), "on for as long as she sails");
++        }
++        for (boolean in : new boolean[] {true, false}) {
++            for (double over = 0; over < VoyageView.closed(in) + 3; over += 0.11) {
++                Check.that(VoyageView.crossing(new MenuTests.Measure(), 640, 360, v, 6 + over, over, in, -1), "and until she may be seen");
++            }
++            Check.that(!VoyageView.crossing(new MenuTests.Measure(), 640, 360, v, 12, 3, in, VoyageView.DARK * 2), "then gone");
++        }
++        // she and the island at the same spot of the chart, right beside it, a very long way off: always something to draw
++        for (double[] from : new double[][] {{0, 0}, {300, 20}, {0, 900}, {90_000, -40_000}}) {
++            Check.that(VoyageView.crossing(new MenuTests.Measure(), 427, 240,
++                new VoyageView.Crossing(known.get(0).x() + from[0], known.get(0).z() + from[1], known.get(0), known), 3, -1, false, -1), "from anywhere");
++        }
++    }
++
++    static void wiring() throws Exception {
++        String realm = Files.readString(SRC.resolve("server/Realm.java"));
++        Check.that(realm.contains("HexServer.draft(player, price, isle.name())") && realm.contains("if (price != m.price())")
++            && realm.contains("mayor.trade() != SeaTalk.Trade.MAYOR"), "the server prices it, asks the mayor and takes the money itself");
++        Check.that(realm.contains("saved.deeds.put(island, d.taxed(today, amount));"), "a day taxed is written down as it is paid");
++        Check.that(Files.readString(SRC.resolve("server/SeaSpawner.java")).contains("Realm.deed(level, island) != null"), "no patrol comes ashore");
++        Check.that(Files.readString(SRC.resolve("server/WorldEvents.java")).contains("FIGHT.contains(e) && Realm.deed("), "no raid, blockade or manhunt");
++        String wanted = Files.readString(SRC.resolve("server/WantedServer.java"));
++        Check.that(wanted.contains("|| Realm.lord(player)") && wanted.contains("if (on && lord)"), "no crime and no stars at home");
++        String voyage = Files.readString(SRC.resolve("server/Voyage.java"));
++        Check.that(voyage.indexOf("p.m_6915_();") > 0 && voyage.indexOf("p.m_6915_();") < voyage.indexOf("ship.again(level)"),
++            "every chest shut before she is written down: nothing is taken twice");
++        Check.that(voyage.indexOf("m_142687_(Entity.RemovalReason.CHANGED_DIMENSION)") < voyage.indexOf("level.m_7967_(next)"),
++            "gone from there before she is anywhere else, under the one id");
++        Check.that(Files.readString(SRC.resolve("fleet/FleetShip.java")).contains("next.m_20084_(this.m_20148_());"), "the same ship to her crew, her berth and her homes");
++        Check.that(Files.readString(SRC.resolve("client/PieceKeys.java")).contains("\"key.hexpiece.course\", InputConstants.Type.KEYSYM, 89"), "Y, free elsewhere");
++    }
++}
+diff --git a/stubs/net/minecraft/server/level/ServerChunkCache.java b/stubs/net/minecraft/server/level/ServerChunkCache.java
+index 3d2425158ac6557f9e11f338821d79023561e349..160f88650b7a17bb208e5fbf394f7233cebb2d1f 100644
+--- a/stubs/net/minecraft/server/level/ServerChunkCache.java
++++ b/stubs/net/minecraft/server/level/ServerChunkCache.java
+@@ -2,5 +2,6 @@
+ package net.minecraft.server.level;
+ 
+ public class ServerChunkCache {
++    /** addRegionTicket (7.1.0) */ public <T> void m_8387_(TicketType<T> type, net.minecraft.world.level.ChunkPos pos, int distance, T key) { throw new UnsupportedOperationException(); }
+     /** getGenerator (4.1.94) */ public net.minecraft.world.level.chunk.ChunkGenerator m_8481_() { throw new UnsupportedOperationException(); }
+ }
+diff --git a/stubs/net/minecraft/server/level/ServerLevel.java b/stubs/net/minecraft/server/level/ServerLevel.java
+index 19df4c33570e1e4ad770d31aafc9378e05c062af..55f62083f417c4e1676daf4a47d7680c25d17e13 100644
+--- a/stubs/net/minecraft/server/level/ServerLevel.java
++++ b/stubs/net/minecraft/server/level/ServerLevel.java
+@@ -18,6 +18,7 @@ public class ServerLevel extends net.minecraft.world.level.Level {
+     /** sendParticles */ public <T extends net.minecraft.core.particles.ParticleOptions> int m_8767_(T type, double x, double y, double z,
+         int count, double dx, double dy, double dz, double speed) { throw new UnsupportedOperationException(); }
+     /** sendParticles to one player (4.1.82: a trial's bodies marked for their own player only) */ public <T extends net.minecraft.core.particles.ParticleOptions> boolean m_8624_(ServerPlayer player, T particle, boolean force, double x, double y, double z, int count, double dx, double dy, double dz, double speed) { throw new UnsupportedOperationException(); }
++    /** isPositionEntityTicking (7.1.0) */ public boolean m_143340_(net.minecraft.core.BlockPos pos) { throw new UnsupportedOperationException(); }
+     /** getChunkSource (4.1.94: the overworld's generator, PlaceClaims.overworld) */ public ServerChunkCache m_7726_() { throw new UnsupportedOperationException(); }
+     /** structureManager (4.1.94: the place a position stands in, ControlStructures.startAt) */ public net.minecraft.world.level.StructureManager m_215010_() { throw new UnsupportedOperationException(); }
+     /** updateSleepingPlayerList (5.0.1) */ public void m_8878_() { throw new UnsupportedOperationException(); }
+diff --git a/stubs/net/minecraft/server/level/TicketType.java b/stubs/net/minecraft/server/level/TicketType.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..b2eaef786df57c8684fd1b1debba0452f935c5de
+--- /dev/null
++++ b/stubs/net/minecraft/server/level/TicketType.java
+@@ -0,0 +1,6 @@
++// Compile-only API stub (Minecraft 1.20.1 / Forge 47 / PlayerAnimator). Never packaged; see verify/api-allowlist.txt.
++package net.minecraft.server.level;
++
++public class TicketType<T> {
++    /** create(name, comparator, timeout) (7.1.0: the sea off an island kept loaded for a voyage) */ public static <T> TicketType<T> m_9465_(String name, java.util.Comparator<T> comparator, int timeout) { throw new UnsupportedOperationException(); }
++}
+diff --git a/stubs/net/minecraft/world/entity/Entity.java b/stubs/net/minecraft/world/entity/Entity.java
+index 2f48b80ee2030fe664ca1ed404adc478e4052328..ec5d828a6754032697d7b961a54a0c1b11702ace 100644
+--- a/stubs/net/minecraft/world/entity/Entity.java
++++ b/stubs/net/minecraft/world/entity/Entity.java
+@@ -28,6 +28,8 @@ public abstract class Entity {
+     /** xo */ public double f_19790_;
+     /** yo */ public double f_19791_;
+     /** zo */ public double f_19792_;
++    /** remove (7.1.0) */ public void m_142687_(RemovalReason reason) { throw new UnsupportedOperationException(); }
++    /** setUUID (7.1.0) */ public void m_20084_(java.util.UUID id) { throw new UnsupportedOperationException(); }
+     /** getRemovalReason (5.4.4: a fruit's item gone for good frees it) */ public RemovalReason m_146911_() { throw new UnsupportedOperationException(); }
+     /** 5.4.4: why an entity left its level (the names are Mojang's: an enum's constants keep them) */
+     public enum RemovalReason { KILLED, DISCARDED, UNLOADED_TO_CHUNK, UNLOADED_WITH_PLAYER, CHANGED_DIMENSION }
+diff --git a/tools/preview/UiPreview.java b/tools/preview/UiPreview.java
+index d1915987fb78fa6945ccb7c26700dd0af4d6c0f8..e91c17346ac1285c13b512637a59530c8aa01d77 100644
+--- a/tools/preview/UiPreview.java
++++ b/tools/preview/UiPreview.java
+@@ -757,9 +757,42 @@ public class UiPreview {
+                 isles.add(new com.hexhaki.piece.island.Isle(id, com.hexhaki.piece.world.IslandNames.name(seed, id), (int) is[0], (int) is[1], (float) is[2],
+                     (float) is[3], (float) is[4], (float) is[5], com.hexhaki.piece.world.IslandSide.of(id, seed), town != null, town == null ? 0 : town[0] * 16,
+                     town == null ? 0 : town[1] * 16, town == null ? 0 : 24 + n % 9, "Wheat, Sugar Cane, Iron, Gold", "Salmon, Coal, Emerald, Wool", "HexB1tDev",
+-                    n % 7 == 3 ? "HexB1tDev" : n % 7 == 5 ? "Marrow" : "", n % 7 == 3));
++                    n % 7 == 3 ? "HexB1tDev" : n % 7 == 5 ? "Marrow" : "", n % 7 == 3, 1120));
+             }
+         }
++        com.hexhaki.piece.island.Isle sold = isles.stream().filter(i -> i.town() && i.owner().isEmpty()).findFirst().get();
++        com.hexhaki.piece.island.Isle own = isles.stream().filter(i -> i.town() && i.mine()).findFirst().get();
++        Object[][] deeds = {{"deed", sold, 39500L, 61200L, 640, 360, "buy"}, {"deed-short", sold, 39500L, 18250L, 427, 240, null},
++            {"deed-own", own, 0L, 5000L, 640, 360, null}, {"deed-small", sold, 39500L, -1L, 320, 200, null}};
++        for (Object[] shot : deeds) {
++            int w = (Integer) shot[4];
++            int h = (Integer) shot[5];
++            com.hexhaki.piece.network.S2CDeed deed = new com.hexhaki.piece.network.S2CDeed(1, (com.hexhaki.piece.island.Isle) shot[1], (Long) shot[2],
++                (Long) shot[3], 0, 12480L);
++            save(dir, (String) shot[0], w, h, c -> com.hexhaki.piece.ui.DeedView.draw(c, com.hexhaki.piece.ui.DeedView.Layout.of(w, h), deed,
++                (String) shot[6], 7.2));
++        }
++        java.util.List<com.hexhaki.piece.island.Isle> known = isles;
++        for (Object[] shot : new Object[][] {{"helm", 640, 360, "sail"}, {"helm-small", 320, 200, "isle:1"}, {"helm-none", 427, 240, null}}) {
++            int w = (Integer) shot[1];
++            int h = (Integer) shot[2];
++            com.hexhaki.piece.ui.VoyageView.State helm = new com.hexhaki.piece.ui.VoyageView.State(
++                shot[0].equals("helm-none") ? java.util.List.of() : known, own.x() + 300, own.z() + 700);
++            save(dir, (String) shot[0], w, h, c -> {
++                c.fill(0, 0, w, h, 0xFF2C5F86);
++                com.hexhaki.piece.ui.VoyageView.hint(c, "Y", w / 2, 6);
++                com.hexhaki.piece.ui.VoyageView.draw(c, com.hexhaki.piece.ui.VoyageView.Layout.of(w, h, helm.isles.size()), helm, (String) shot[3]);
++            });
++        }
++        // (the last two: in, and the dark lifting again)
++        Object[][] voyages = {{"voyage-1", 1.4, -1.0, 640, 360}, {"voyage-2", 4.6, -1.0, 640, 360}, {"voyage-3", 7.4, 0.8, 640, 360},
++            {"voyage-small", 3.0, -1.0, 427, 240}, {"voyage-veil", 0.62, -1.0, 427, 240}};
++        for (Object[] shot : voyages) {
++            int w = (Integer) shot[3];
++            int h = (Integer) shot[4];
++            com.hexhaki.piece.ui.VoyageView.Crossing v = new com.hexhaki.piece.ui.VoyageView.Crossing(own.x() - 5200, own.z() + 2300, own, known);
++            save(dir, (String) shot[0], w, h, c -> com.hexhaki.piece.ui.VoyageView.crossing(c, w, h, v, (Double) shot[1], (Double) shot[2], true, -1.0));
++        }
+         Object[][] shots = {{"chart", 17.0, 0, "chart:sea", 640, 360, true}, {"chart-pick", 13.0, 3, "chart:in", 640, 360, true},
+             {"chart-far", 34.0, 0, "", 640, 360, true}, {"chart-near", 3.0, 3, "", 640, 360, true}, {"chart-small", 17.0, 1, "", 427, 240, true},
+             {"chart-none", 13.0, 0, "", 427, 240, false}};
+diff --git a/verify/api-allowlist.txt b/verify/api-allowlist.txt
+index 3bc6c72a2b3295590a38be46939e0b7085f02807..a07f170c70083b95b2715d9598cf1459ec515f03 100644
+--- a/verify/api-allowlist.txt
++++ b/verify/api-allowlist.txt
+@@ -829,6 +829,7 @@ M net/minecraftforge/event/entity/EntityLeaveLevelEvent getEntity ()Lnet/minecra
+ M net/minecraft/world/entity/Entity m_146911_ ()Lnet/minecraft/world/entity/Entity$RemovalReason;   # [srg] getRemovalReason: joined.tsrg bfj "dE ()Lbfj$c; m_146911_ 146911"; intermediary METHOD bfj ()Lbfj$c; dE method_35049 (yarn Entity.getRemovalReason): only a kill or a discard frees a fruit, never an unload
+ F net/minecraft/world/entity/Entity$RemovalReason KILLED Lnet/minecraft/world/entity/Entity$RemovalReason;   # [srg] joined.tsrg bfj$c (C_507_$C_141065_) "a KILLED 146951"; intermediary FIELD bfj$c a field_26998 (yarn Entity.RemovalReason.KILLED)
+ F net/minecraft/world/entity/Entity$RemovalReason DISCARDED Lnet/minecraft/world/entity/Entity$RemovalReason;   # [srg] joined.tsrg bfj$c "b DISCARDED 146952"; intermediary FIELD bfj$c b field_26999 (yarn Entity.RemovalReason.DISCARDED)
++F net/minecraft/world/entity/Entity$RemovalReason CHANGED_DIMENSION Lnet/minecraft/world/entity/Entity$RemovalReason;   # [srg] joined.tsrg bfj$c "e CHANGED_DIMENSION 146955" (an enum's constant keeps its name, as KILLED and DISCARDED above)
+ M net/minecraft/server/MinecraftServer m_129783_ ()Lnet/minecraft/server/level/ServerLevel;   # [srg] overworld: joined.tsrg MinecraftServer "D ()Laif; m_129783_ 129783"; intermediary METHOD MinecraftServer ()Laif; D method_30002 (yarn MinecraftServer.getOverworld): the world's ledger kept with the overworld's data
+ M net/minecraft/world/level/saveddata/SavedData <init> ()V   # [srg] joined.tsrg dyj (C_2764_, SavedData) "<init> ()V <init> 164758"; intermediary class_18 (yarn PersistentState()): the ledger's saved data
+ 
+@@ -984,3 +985,9 @@ M net/minecraftforge/event/entity/player/EntityItemPickupEvent getItem ()Lnet/mi
+ M net/minecraft/world/entity/LivingEntity m_7938_ (Lnet/minecraft/world/entity/Entity;I)V   # [srg] take: joined.tsrg bfz "a (Lbfj;I)V m_7938_"; intermediary method_6103, yarn LivingEntity.sendPickup
+ F net/minecraft/world/level/GameRules f_46133_ Lnet/minecraft/world/level/GameRules$Key;   # [srg] RULE_KEEPINVENTORY: joined.tsrg cmi "d f_46133_"; intermediary field_19389, yarn GameRules.KEEP_INVENTORY
+ M net/minecraft/world/entity/Entity m_20146_ ()I   # [srg] getAirSupply: joined.tsrg bfj "()I m_20146_"; intermediary method_5669, yarn Entity.getAir
++C net/minecraft/server/level/TicketType   # [srg] joined.tsrg "aik net/minecraft/src/C_18_"; intermediary class_3230, yarn ChunkTicketType (Mojang: TicketType)
++M net/minecraft/server/level/TicketType m_9465_ (Ljava/lang/String;Ljava/util/Comparator;I)Lnet/minecraft/server/level/TicketType;   # [srg] create: joined.tsrg aik "a (Ljava/lang/String;Ljava/util/Comparator;I)Laik; m_9465_"; intermediary method_20628, yarn ChunkTicketType.create
++M net/minecraft/server/level/ServerChunkCache m_8387_ (Lnet/minecraft/server/level/TicketType;Lnet/minecraft/world/level/ChunkPos;ILjava/lang/Object;)V   # [srg] addRegionTicket: joined.tsrg aid "a (Laik;Lclt;ILjava/lang/Object;)V m_8387_"; intermediary method_17297, yarn ServerChunkManager.addTicket (removeTicket is b, m_8438_)
++M net/minecraft/server/level/ServerLevel m_143340_ (Lnet/minecraft/core/BlockPos;)Z   # [srg] isPositionEntityTicking: joined.tsrg aif "e (Lgu;)Z m_143340_"; intermediary method_37118, yarn ServerWorld.shouldTickEntity
++M net/minecraft/world/entity/Entity m_142687_ (Lnet/minecraft/world/entity/Entity$RemovalReason;)V   # [srg] remove: joined.tsrg bfj "a (Lbfj$c;)V m_142687_"; intermediary method_5650, yarn Entity.remove
++M net/minecraft/world/entity/Entity m_20084_ (Ljava/util/UUID;)V   # [srg] setUUID: joined.tsrg bfj "a_ (Ljava/util/UUID;)V m_20084_"; intermediary method_5826, yarn Entity.setUuid
+diff --git a/verify/forge-patches.txt b/verify/forge-patches.txt
+index cede11882b82f9a8c13ee1338c0af646bd3ea186..d1147d0cac8757f6e38e96753b2d88372cbdfbf6 100644
+--- a/verify/forge-patches.txt
++++ b/verify/forge-patches.txt
+@@ -163,6 +163,9 @@ added net/minecraft/server/MinecraftServer getTickTime long[] getTickTime(Resour
+ added net/minecraft/server/MinecraftServer getWorldArray ServerLevel[] getWorldArray()
+ added net/minecraft/server/MinecraftServer markWorldsDirty void markWorldsDirty()
+ added net/minecraft/server/MinecraftServer resetStatusCache void resetStatusCache(ServerStatus)
++scanned net/minecraft/server/level/ServerChunkCache 33b55c10db4ed3c6738cb36ec89d4751b45bfc31846ae0c20e399ff5785ab9e7
++added net/minecraft/server/level/ServerChunkCache addRegionTicket void addRegionTicket(TicketType,ChunkPos,int,T,boolean)
++added net/minecraft/server/level/ServerChunkCache removeRegionTicket void removeRegionTicket(TicketType,ChunkPos,int,T,boolean)
+ scanned net/minecraft/server/level/ServerLevel 9da199969072548a2aae546db661cf72d57515c27b26eef53e6f59774376e201
+ added net/minecraft/server/level/ServerLevel getPartEntities java.util.Collection getPartEntities()
+ added net/minecraft/server/level/ServerLevel initCapabilities void initCapabilities()
+@@ -176,6 +179,7 @@ added net/minecraft/server/level/ServerPlayer refreshTabListName void refreshTab
+ added net/minecraft/server/level/ServerPlayer setTabListFooter void setTabListFooter(Component)
+ added net/minecraft/server/level/ServerPlayer setTabListHeader void setTabListHeader(Component)
+ added net/minecraft/server/level/ServerPlayer setTabListHeaderFooter void setTabListHeaderFooter(Component,Component)
++scanned net/minecraft/server/level/TicketType none
+ scanned net/minecraft/server/network/ServerGamePacketListenerImpl e86c8cce34a8dac11922340fd5ddbddcb365d8f0c46b5f7e233c3b1bef3b223f
+ added net/minecraft/server/network/ServerGamePacketListenerImpl testPlayerCanReach boolean testPlayerCanReach(BlockPos)
+ scanned net/minecraft/server/players/PlayerList 6dccb12513f52659ed08b12176bda8ed4fbe5782cb521e9326f11ac9cc48ce6c
+diff --git a/verify/srg-shapes.txt b/verify/srg-shapes.txt
+index 6a80d1819d2fc17fc13a0f239b1d602249b8e57b..5a3ceac76523362e966fb9ab37a033a4d4fa9ab8 100644
+--- a/verify/srg-shapes.txt
++++ b/verify/srg-shapes.txt
+@@ -326,6 +326,8 @@ m_141991_ ()V
+ m_142095_ ()Z
+ m_142391_ ()Z
+ m_142582_ (Lbfj;)Z
++m_142687_ (Lbfj$c;)V
++m_143340_ (Lgu;)Z
+ m_146870_ ()V
+ m_146892_ ()Leei;
+ m_146898_ ()Z
+@@ -400,6 +402,7 @@ m_20142_ ()Z
+ m_20145_ ()Z
+ m_20146_ ()I
+ m_20148_ ()Ljava/util/UUID;
++m_20153_ ()V
+ m_20154_ ()Leei;
+ m_20159_ ()Z
+ m_20182_ ()Leei;
+@@ -411,6 +414,7 @@ m_20188_ ()D
+ m_20189_ ()D
+ m_20191_ ()Leed;
+ m_20192_ ()F
++m_20197_ ()Ljava/util/List;
+ m_20202_ ()Lbfj;
+ m_20205_ ()F
+ m_20206_ ()F
+@@ -1045,6 +1049,9 @@ m_7678_ (DDDFF)V
+ m_7688_ (Lbfz;)Leei;
+ m_7695_ (Leij;Lein;IIFFFF)V
+ m_7702_ (Lgu;)Lczn;
++m_7726_ ()Laid;
++m_7726_ ()Ldeb;
++m_7726_ ()Lfeu;
+ m_7731_ (Lgu;Ldcb;I)Z
+ m_7755_ ()Lsw;
+ m_77762_ ()V
+@@ -1105,6 +1112,7 @@ m_82556_ ()D
+ m_82557_ (Leei;)D
+ m_83281_ ()Z
+ m_83299_ ()Ljava/util/List;
++m_8387_ (Laik;Lclt;ILjava/lang/Object;)V
+ m_83941_ (IIZ)V
+ m_83947_ (Z)V
+ m_83975_ ()I
+@@ -1168,6 +1176,7 @@ m_92895_ (Ljava/lang/String;)I
+ m_93076_ ()Lepj;
+ m_93814_ ()I
+ m_93815_ ()D
++m_9465_ (Ljava/lang/String;Ljava/util/Comparator;I)Laik;
+ m_9598_ ()Lhs;
+ m_96637_ ()Z
+ m_96638_ ()Z

@@ -1,0 +1,1678 @@
+From edfa3772f361e6c13af4efdfad938fa8adb7fac3 Mon Sep 17 00:00:00 2001
+From: HexB1tDev <349790590+HexB1tDev@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 18:24:37 +0000
+Subject: [PATCH] HexPiece 7.0.9: named islands and the great map
+
+Every island has a name, shown on the screen of whoever reaches it. The first to set foot on one discovers it for everyone, and the
+Captain's Log has a full-screen chart of the known sea with every discovered island in its real shape.
+---
+ .github/release-notes-7.0.9.md                |  16 +
+ README.md                                     |   5 +
+ build.py                                      |   2 +-
+ .../hexhaki/piece/client/LogbookScreen.java   |  33 +-
+ .../java/com/hexhaki/piece/island/Atlas.java  |  63 ++
+ .../java/com/hexhaki/piece/island/Chart.java  |  47 ++
+ .../java/com/hexhaki/piece/island/Isle.java   |  24 +
+ .../hexhaki/piece/network/PieceNetwork.java   |   7 +-
+ .../com/hexhaki/piece/network/S2CIslands.java |  69 +++
+ .../hexhaki/piece/server/IslandServer.java    | 216 +++++++
+ .../java/com/hexhaki/piece/server/Quests.java |  14 +
+ .../java/com/hexhaki/piece/server/Say.java    |   2 +-
+ .../java/com/hexhaki/piece/ui/ChartView.java  | 572 ++++++++++++++++++
+ .../com/hexhaki/piece/ui/LogbookView.java     |  36 +-
+ .../com/hexhaki/piece/world/IslandNames.java  |  57 ++
+ .../java/com/hexhaki/piece/IslandTests.java   | 157 +++++
+ .../java/com/hexhaki/piece/MenuTests.java     |   6 +-
+ tools/preview/UiPreview.java                  |  45 ++
+ 18 files changed, 1360 insertions(+), 11 deletions(-)
+ create mode 100644 .github/release-notes-7.0.9.md
+ create mode 100644 src/main/java/com/hexhaki/piece/island/Atlas.java
+ create mode 100644 src/main/java/com/hexhaki/piece/island/Chart.java
+ create mode 100644 src/main/java/com/hexhaki/piece/island/Isle.java
+ create mode 100644 src/main/java/com/hexhaki/piece/network/S2CIslands.java
+ create mode 100644 src/main/java/com/hexhaki/piece/server/IslandServer.java
+ create mode 100644 src/main/java/com/hexhaki/piece/ui/ChartView.java
+ create mode 100644 src/main/java/com/hexhaki/piece/world/IslandNames.java
+ create mode 100644 src/test/java/com/hexhaki/piece/IslandTests.java
+
+diff --git a/.github/release-notes-7.0.9.md b/.github/release-notes-7.0.9.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..c09f28ea953b6befec777d52327f96d8a0b91900
+--- /dev/null
++++ b/.github/release-notes-7.0.9.md
+@@ -0,0 +1,16 @@
++# HexPiece 7.0.9: named islands and the great map
++
++**Islands**
++- Every island has a name of its own, the same for everyone in that world.
++- Reaching an island shows its name on the screen, with who holds it and how many people live there.
++- The first to set foot on an island discovers it. The chat announces it, and it goes on the chart for every player.
++
++**The Map**
++- The Captain's Log (`P`) has a new page, **Map**: a chart of the whole known sea across the full screen, with every discovered island drawn
++  in its real shape, its town where it stands, and its name.
++- Drag to move, scroll to zoom, and press the arrow to return to the player's own place.
++- Clicking an island opens its card: who holds it, its size, its people, its distance and direction, and which goods are made or wanted
++  there.
++- Islands explored before this version are on the chart from the first login.
++
++HexPiece 7.0.9 must be installed on both the server and every client.
+diff --git a/README.md b/README.md
+index 20c0e732d943b4d2604933711467ef6c449e4bfa..f22f1fcc94bd6f2940f79233eaaae579e4a1eda2 100644
+--- a/README.md
++++ b/README.md
+@@ -53,6 +53,7 @@ HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it
+ - **Bosses and sea beasts**: a fire-breathing dragon, the Kraken, Sea Kings and an Emperor of the Sea.
+ - **Quests and levels**: levels up to 5000, skill points, daily quests, long quests and world events.
+ - **Hexes**: the money of the sea, a purse to carry and a bank to keep it safe.
++- **Named islands**: every island has its own name, and one great map shows all that anyone has found.
+ - **Friends and family**: talk with people, earn their trust, marry, and raise children who learn from you.
+ 
+ **What HexPiece changes in Minecraft**
+@@ -273,6 +274,10 @@ in them, and a townsperson saved from a fight says thank you with a few.
+ - Every town has a **mayor**, a noble and its own tradespeople. They keep near their homes, and one who is lost is followed by another a
+   day later.
+ 
++**Islands.** Every island has a name, shown on the screen as you reach it. The first to set foot on one puts it on the chart for everyone.
++The **Map** tab of the Captain's Log (`P`) is that chart: drag to move, scroll to zoom, and click an island to read who holds it, how many
++people live there, how far it is, and which goods are made or wanted there.
++
+ ### 6. Friends, enemies and crews
+ 
+ - **Talk to people** by right-clicking them. Townspeople, Pirates and Marines remember you. Each one has a **trust** level, from
+diff --git a/build.py b/build.py
+index b9a01b65ad779936597ff921bf4270d004c13e51..f9b8c49e4d06952afa000bebe060cdf96a41af6b 100644
+--- a/build.py
++++ b/build.py
+@@ -35,7 +35,7 @@ import sys
+ import zipfile
+ 
+ ROOT = Path(__file__).resolve().parent
+-VERSION = "7.0.8"
++VERSION = "7.0.9"
+ INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
+ EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
+ # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
+diff --git a/src/main/java/com/hexhaki/piece/client/LogbookScreen.java b/src/main/java/com/hexhaki/piece/client/LogbookScreen.java
+index d840d59ac7a17d58fcf27b25f0ceec8547c113eb..30eb0be66b70b868fed24565f7e89bb3a86cd147 100644
+--- a/src/main/java/com/hexhaki/piece/client/LogbookScreen.java
++++ b/src/main/java/com/hexhaki/piece/client/LogbookScreen.java
+@@ -57,7 +57,7 @@ public final class LogbookScreen extends Screen {
+     }
+ 
+     private LogbookView.Layout layout() {
+-        return LogbookView.Layout.of(this.f_96543_, this.f_96544_);
++        return LogbookView.Layout.of(this.f_96543_, this.f_96544_, this.state.tab);
+     }
+ 
+     private double time() {
+@@ -90,6 +90,13 @@ public final class LogbookScreen extends Screen {
+             this.askCrew();
+         }
+         this.hold();
++        LocalPlayer me = Minecraft.m_91087_().f_91074_;
++        com.hexhaki.piece.island.Chart.here = me != null && me.m_9236_().m_46472_() == net.minecraft.world.level.Level.f_46428_;
++        if (me != null) {
++            com.hexhaki.piece.island.Chart.x = me.m_20185_();
++            com.hexhaki.piece.island.Chart.z = me.m_20189_();
++            com.hexhaki.piece.island.Chart.yaw = me.m_146908_();
++        }
+         GuiCanvas canvas = this.canvas(graphics);
+         LogbookView.Layout layout = this.layout();
+         LogbookView.Data data = this.data();
+@@ -139,9 +146,22 @@ public final class LogbookScreen extends Screen {
+         click();
+     }
+ 
++    /** Whether the Map page's sea is held and drawn along. */
++    private boolean dragging;
++
++    @Override
++    public boolean m_7979_(double mouseX, double mouseY, int button, double dragX, double dragY) {
++        if (this.dragging && this.state.tab == LogbookView.MAP) {
++            com.hexhaki.piece.ui.ChartView.drag(this.state, dragX, dragY);
++            return true;
++        }
++        return super.m_7979_(mouseX, mouseY, button, dragX, dragY);
++    }
++
+     @Override
+     public boolean m_6348_(double mouseX, double mouseY, int button) {
+         this.held = -1;
++        this.dragging = false;
+         return super.m_6348_(mouseX, mouseY, button);
+     }
+ 
+@@ -218,6 +238,13 @@ public final class LogbookScreen extends Screen {
+         } else if (at.startsWith("auto:")) {
+             PieceNetwork.toServer(new C2SProgress(C2SProgress.FOCUS, Integer.parseInt(at.substring(5)), 0));
+             this.stale();
++        } else if (at.startsWith("chart:")) {
++            if (at.equals("chart:sea")) {
++                this.dragging = true; // the sea itself: held, it is drawn along (and an island picked is let go)
++                this.state.chartPick = null;
++                return true;
++            }
++            com.hexhaki.piece.ui.ChartView.click(this.layout(), this.state, at);
+         } else if (at.startsWith("amount:")) {
+             this.state.amount = Integer.parseInt(at.substring(7)); // the Bank page's: how much a press moves
+         } else if (at.equals("deposit") || at.equals("withdraw") || at.equals("hand")) {
+@@ -259,6 +286,10 @@ public final class LogbookScreen extends Screen {
+         if (this.state.tab == LogbookView.OVERVIEW || this.state.tab == LogbookView.BANK || delta == 0) {
+             return false; // the Masteries page holds its eight attributes whole, the Bank its last lines
+         }
++        if (this.state.tab == LogbookView.MAP) {
++            com.hexhaki.piece.ui.ChartView.zoom(this.layout(), this.state, mouseX, mouseY, Math.signum(delta));
++            return true;
++        }
+         if (this.state.tab == LogbookView.QUESTS) {
+             int max = com.hexhaki.piece.ui.QuestsView.maxScroll(this.layout(),
+                 com.hexhaki.piece.ui.QuestsView.rows(this.data().quests(), this.state));
+diff --git a/src/main/java/com/hexhaki/piece/island/Atlas.java b/src/main/java/com/hexhaki/piece/island/Atlas.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..63b8ef7f5f4d3054670111db19cccb43c44a2348
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/island/Atlas.java
+@@ -0,0 +1,63 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.island;
++
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++
++/** The islands anyone has found (pure), in the order they were: who found each, on which day, and where its town stands. */
++public final class Atlas {
++    /** One found: by whom, on the world's day {@code day}, its town at (townX, townZ) if it has one. */
++    public record Found(String by, int day, boolean town, int townX, int townZ) {
++    }
++
++    private final Map<Long, Found> found = new LinkedHashMap<>();
++
++    public Found of(long island) {
++        return this.found.get(island);
++    }
++
++    public List<Long> islands() {
++        return new ArrayList<>(this.found.keySet());
++    }
++
++    /** {@code island} is found: true if no one had before. */
++    public boolean find(long island, Found by) {
++        return this.found.putIfAbsent(island, by) == null;
++    }
++
++    /** As it is saved. */
++    public String text() {
++        StringBuilder out = new StringBuilder();
++        for (Map.Entry<Long, Found> one : this.found.entrySet()) {
++            Found f = one.getValue();
++            out.append(out.length() > 0 ? ";" : "").append(one.getKey()).append(',').append(f.by.replaceAll("[,;]", "")).append(',').append(f.day)
++                .append(',').append(f.town ? 1 : 0).append(',').append(f.townX).append(',').append(f.townZ);
++        }
++        return out.toString();
++    }
++
++    /** Read back; what cannot be read is left out. */
++    public static Atlas read(String text) {
++        Atlas a = new Atlas();
++        for (String part : text.split(";")) {
++            String[] p = part.split(",");
++            try {
++                a.found.put(Long.parseLong(p[0]), new Found(p[1], Integer.parseInt(p[2]), p[3].equals("1"), Integer.parseInt(p[4]), Integer.parseInt(p[5])));
++            } catch (RuntimeException unreadable) {
++                // the rest of the chart is still good
++            }
++        }
++        return a;
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/island/Chart.java b/src/main/java/com/hexhaki/piece/island/Chart.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..4312df997790ceb4b59f41bf08ee94349be6a940
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/island/Chart.java
+@@ -0,0 +1,47 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.island;
++
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Map;
++import java.util.concurrent.ConcurrentSkipListMap;
++
++/** The client's copy of the chart, as the server last sent it (network/S2CIslands), and where its player is (plain data, no client class). */
++public final class Chart {
++    private static final Map<Long, Isle> ISLES = new ConcurrentSkipListMap<>();
++    /** Whether the player is on the chart's sea now, where, and which way they face (degrees, as the game counts them). */
++    public static volatile boolean here;
++    public static volatile double x;
++    public static volatile double z;
++    public static volatile float yaw;
++
++    private Chart() {
++    }
++
++    /** {@code isles} drawn on it; {@code whole}: they are all of them. */
++    public static void set(List<Isle> isles, boolean whole) {
++        if (whole) {
++            ISLES.clear();
++        }
++        for (Isle i : isles) {
++            ISLES.put(i.id(), i);
++        }
++    }
++
++    public static List<Isle> isles() {
++        return new ArrayList<>(ISLES.values());
++    }
++
++    public static Isle of(long id) {
++        return ISLES.get(id);
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/island/Isle.java b/src/main/java/com/hexhaki/piece/island/Isle.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..0321aebaf1c736e0c837537966d83d5effc8e048
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/island/Isle.java
+@@ -0,0 +1,24 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.island;
++
++/**
++ * An island on the chart: its number, its name, its shape (world/IslandField: its middle, its radius, its coast's three phases), who holds
++ * it (world/IslandSide), its town's place ({@code town} false: it has none) and people, what is made there and what is wanted there, who
++ * found it, and whose it is ("" no one's; {@code mine}: the one who looks at the chart).
++ */
++public record Isle(long id, String name, int x, int z, float radius, float a, float b, float c, int side, boolean town, int townX, int townZ,
++                   int people, String made, String wanted, String finder, String owner, boolean mine) {
++    /** As world/IslandField has it. */
++    public double[] shape() {
++        return new double[] {this.x, this.z, this.radius, this.a, this.b, this.c};
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/network/PieceNetwork.java b/src/main/java/com/hexhaki/piece/network/PieceNetwork.java
+index 22fa32fe305affc377f7cfe8d053a58a018b8f90..5f2787d08b130f974d642182aed11220e64ef3b2 100644
+--- a/src/main/java/com/hexhaki/piece/network/PieceNetwork.java
++++ b/src/main/java/com/hexhaki/piece/network/PieceNetwork.java
+@@ -71,8 +71,9 @@ public final class PieceNetwork {
+      * 76 (7.0.0): one more answer in a talk (a date). 77 (7.0.1): the Supa fruit's effects told anew (S2CUoFx 200 to 209).
+      * 78 (7.0.6): the levels redone: S2CAlert (79), the attribute every new point goes into (S2CProgress, C2SProgress).
+      * 79 (7.0.7): Hexes, the purse and the bank (S2CHexes 80, C2SHexes 81; a cook's menu priced in them).
+-     * 80 (7.0.8): the markets (S2CMarket 82, C2SMarket 83), one more answer in a talk and two more trades. */
+-    private static final String PROTOCOL = "80";
++     * 80 (7.0.8): the markets (S2CMarket 82, C2SMarket 83), one more answer in a talk and two more trades.
++     * 81 (7.0.9): the chart of the islands (S2CIslands 84). */
++    private static final String PROTOCOL = "81";
+     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
+         PROTOCOL::equals);
+     private static boolean initialized;
+@@ -195,6 +196,8 @@ public final class PieceNetwork {
+         // 7.0.8: an island's market and its nobles (server/MarketServer, client/market/MarketScreen)
+         CHANNEL.registerMessage(82, S2CMarket.class, S2CMarket::encode, S2CMarket::decode, S2CMarket::handle);
+         CHANNEL.registerMessage(83, C2SMarket.class, C2SMarket::encode, C2SMarket::decode, C2SMarket::handle);
++        // 7.0.9: the islands anyone has found (server/IslandServer, the log's Map page)
++        CHANNEL.registerMessage(84, S2CIslands.class, S2CIslands::encode, S2CIslands::decode, S2CIslands::handle);
+     }
+ 
+     public static void sendTo(ServerPlayer receiver, Object message) {
+diff --git a/src/main/java/com/hexhaki/piece/network/S2CIslands.java b/src/main/java/com/hexhaki/piece/network/S2CIslands.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..af9326328bbc7135ed73c29b49f249e7881c6969
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/network/S2CIslands.java
+@@ -0,0 +1,69 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.network;
++
++import com.hexhaki.piece.island.Chart;
++import com.hexhaki.piece.island.Isle;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.function.Supplier;
++import net.minecraft.network.FriendlyByteBuf;
++import net.minecraftforge.network.NetworkEvent;
++
++/** Islands for the client's chart (server/IslandServer to island/Chart): all of them ({@code whole}, at a login), or one that changed. */
++public record S2CIslands(boolean whole, List<Isle> isles) {
++    static final int MOST = 4000;
++
++    public static void encode(S2CIslands m, FriendlyByteBuf buf) {
++        buf.writeBoolean(m.whole);
++        int n = Math.min(MOST, m.isles.size());
++        buf.writeInt(n);
++        for (int i = 0; i < n; i++) {
++            Isle s = m.isles.get(i);
++            S2CHexes.number(buf, s.id());
++            S2CShipwright.str(buf, s.name());
++            buf.writeInt(s.x());
++            buf.writeInt(s.z());
++            buf.writeFloat(s.radius());
++            buf.writeFloat(s.a());
++            buf.writeFloat(s.b());
++            buf.writeFloat(s.c());
++            buf.writeByte(s.side());
++            buf.writeBoolean(s.town());
++            buf.writeInt(s.townX());
++            buf.writeInt(s.townZ());
++            buf.writeInt(s.people());
++            S2CShipwright.str(buf, s.made());
++            S2CShipwright.str(buf, s.wanted());
++            S2CShipwright.str(buf, s.finder());
++            S2CShipwright.str(buf, s.owner());
++            buf.writeBoolean(s.mine());
++        }
++    }
++
++    public static S2CIslands decode(FriendlyByteBuf buf) {
++        boolean whole = buf.readBoolean();
++        int n = Math.max(0, Math.min(MOST, buf.readInt()));
++        List<Isle> isles = new ArrayList<>();
++        for (int i = 0; i < n; i++) {
++            isles.add(new Isle(S2CHexes.number(buf), S2CShipwright.str(buf), buf.readInt(), buf.readInt(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
++                buf.readFloat(), buf.readByte(), buf.readBoolean(), buf.readInt(), buf.readInt(), buf.readInt(), S2CShipwright.str(buf),
++                S2CShipwright.str(buf), S2CShipwright.str(buf), S2CShipwright.str(buf), buf.readBoolean()));
++        }
++        return new S2CIslands(whole, isles);
++    }
++
++    public static void handle(S2CIslands m, Supplier<NetworkEvent.Context> supplier) {
++        NetworkEvent.Context context = supplier.get();
++        context.enqueueWork(() -> Chart.set(m.isles, m.whole));
++        context.setPacketHandled(true);
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/server/IslandServer.java b/src/main/java/com/hexhaki/piece/server/IslandServer.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..79432575caeefad719d8ad714a589ee98a1d276f
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/server/IslandServer.java
+@@ -0,0 +1,216 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.server;
++
++import com.hexhaki.piece.island.Atlas;
++import com.hexhaki.piece.island.Isle;
++import com.hexhaki.piece.market.Goods;
++import com.hexhaki.piece.market.Market;
++import com.hexhaki.piece.network.PieceNetwork;
++import com.hexhaki.piece.network.S2CAlert;
++import com.hexhaki.piece.network.S2CIslands;
++import com.hexhaki.piece.town.Town;
++import com.hexhaki.piece.ui.AlertView;
++import com.hexhaki.piece.wanted.WantedRules;
++import com.hexhaki.piece.world.IslandNames;
++import com.hexhaki.piece.world.IslandSide;
++import com.hexhaki.piece.world.Islands;
++import com.hexhaki.piece.world.VillageGround;
++import java.util.ArrayList;
++import java.util.HashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.UUID;
++import net.minecraft.nbt.CompoundTag;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.world.level.Level;
++import net.minecraft.world.level.saveddata.SavedData;
++import net.minecraftforge.event.TickEvent;
++import net.minecraftforge.event.entity.player.PlayerEvent;
++import net.minecraftforge.eventbus.api.SubscribeEvent;
++import net.minecraftforge.fml.common.Mod;
++
++/**
++ * The islands on the server: each has a name (world/IslandNames), shown on the screen of whoever reaches it; the first to reach one puts it
++ * on the chart for everyone (island/Atlas, kept with the world; the log's Map page). A coast crossed back and forth names the island once.
++ */
++@Mod.EventBusSubscriber(modid = "hexhaki")
++public final class IslandServer {
++    static final String DATA = "hexhaki_islands";
++    /** How often a player's place is looked at (ticks), and how long they must have been away to be welcomed again. */
++    static final int EVERY = 20;
++    static final long AWAY = 2400L;
++    /** How many goods the chart names of those made on an island and those wanted there. */
++    static final int NAMED = 4;
++
++    static final class Saved extends SavedData {
++        Atlas atlas = new Atlas();
++
++        static Saved load(CompoundTag tag) {
++            Saved saved = new Saved();
++            int n = tag.m_128451_("Pages");
++            StringBuilder text = new StringBuilder();
++            for (int i = 0; i < n; i++) {
++                text.append(tag.m_128461_("Page" + i));
++            }
++            saved.atlas = Atlas.read(text.toString());
++            return saved;
++        }
++
++        /** In pages: a tag's text holds only so much. */
++        @Override
++        public CompoundTag m_7176_(CompoundTag tag) {
++            String text = this.atlas.text();
++            int page = 16_000;
++            int n = (text.length() + page - 1) / page;
++            for (int i = 0; i < n; i++) {
++                tag.m_128359_("Page" + i, text.substring(i * page, Math.min(text.length(), (i + 1) * page)));
++            }
++            tag.m_128405_("Pages", n);
++            return tag;
++        }
++    }
++
++    /** Where a player last was: the island, and when they left its land (-1: still on it). */
++    private static final class Stay {
++        long island;
++        long left = -1;
++    }
++
++    private static final Map<UUID, Stay> STAYS = WorldMemory.of(new HashMap<>());
++
++    private IslandServer() {
++    }
++
++    private static Saved saved(ServerLevel any) {
++        return any.m_7654_().m_129783_().m_8895_().m_164861_(Saved::load, Saved::new, DATA);
++    }
++
++    /** The name of {@code island}. */
++    public static String name(ServerLevel any, long island) {
++        return IslandNames.name(any.m_7654_().m_129783_().m_7328_(), island);
++    }
++
++    /** {@code island} as {@code player}'s chart shows it, or null if it is no island. */
++    static Isle isle(ServerLevel level, long island) {
++        double[] is = WantedServer.shape(level.m_7654_().m_129783_(), island);
++        Atlas.Found f = saved(level).atlas.of(island);
++        if (is == null || f == null) {
++            return null;
++        }
++        long seed = level.m_7328_();
++        Town town = Towns.town(level, island);
++        return new Isle(island, name(level, island), (int) is[0], (int) is[1], (float) is[2], (float) is[3], (float) is[4], (float) is[5],
++            IslandSide.of(island, seed), f.town(), f.townX(), f.townZ(), town == null ? 0 : town.people(), goods(seed, island, Market.MADE),
++            goods(seed, island, Market.WANTED), f.by(), "", false);
++    }
++
++    /** The first few goods of {@code island} that are {@code ware} there (market/Market: made, or wanted), "Wheat, Iron". */
++    static String goods(long seed, long island, double ware) {
++        List<String> out = new ArrayList<>();
++        for (Goods.Good g : Goods.all()) {
++            if (g.sold() && g.id().startsWith("minecraft:") && Market.ware(seed, island, g.id()) == ware && out.size() < NAMED) {
++                out.add(g.name());
++            }
++        }
++        return String.join(", ", out);
++    }
++
++    /** Puts {@code island} on the chart for {@code by}; true if no one had found it. */
++    private static boolean find(ServerLevel level, long island, String by) {
++        double[] is = WantedServer.shape(level, island);
++        Saved saved = saved(level);
++        if (is == null || saved.atlas.of(island) != null) {
++            return false;
++        }
++        int[] town = VillageGround.chosen(is[0], is[1], level.m_7328_());
++        saved.atlas.find(island, new Atlas.Found(by, HexServer.day(level), town != null, town == null ? 0 : town[0] * 16, town == null ? 0 : town[1] * 16));
++        saved.m_77762_();
++        return true;
++    }
++
++    /** The one island's place on everyone's chart, drawn again. */
++    static void told(ServerLevel level, long island) {
++        Isle isle = isle(level, island);
++        if (isle != null) {
++            for (ServerPlayer p : level.m_7654_().m_6846_().m_11314_()) {
++                PieceNetwork.sendTo(p, new S2CIslands(false, List.of(isle)));
++            }
++        }
++    }
++
++    @SubscribeEvent
++    public static void islandTick(TickEvent.PlayerTickEvent event) {
++        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || !(player.m_9236_() instanceof ServerLevel level)
++            || level.m_46472_() != Level.f_46428_ || player.f_19797_ % EVERY != 7 || player.m_5833_()) {
++            return;
++        }
++        long now = level.m_46467_();
++        double[] is = VillageGround.island(player.m_20185_(), player.m_20189_(), level.m_7328_());
++        Stay stay = STAYS.computeIfAbsent(player.m_20148_(), id -> new Stay());
++        if (is == null) {
++            stay.left = stay.left < 0 ? now : stay.left;
++            return;
++        }
++        long island = Islands.of((long) is[6], (long) is[7]);
++        boolean welcome = stay.island != island || stay.left >= 0 && now - stay.left > AWAY;
++        stay.island = island;
++        stay.left = -1;
++        boolean first = find(level, island, player.m_36316_().getName());
++        if (first) {
++            told(level, island);
++            for (ServerPlayer p : level.m_7654_().m_6846_().m_11314_()) {
++                Say.to(p, Say.Look.ISLAND, name(level, island), p == player ? "On the chart now, for everyone" : "Found by " + player.m_36316_().getName());
++            }
++        }
++        if (first || welcome) {
++            Isle isle = isle(level, island);
++            if (isle != null) {
++                PieceNetwork.sendTo(player, S2CAlert.of(AlertView.Kind.ISLAND, first ? "DISCOVERED" : "", isle.name(), held(isle.side()),
++                    isle.people() > 0 ? isle.people() + " people live here" : isle.town() ? "A town stands here" : "No one lives here"));
++                PieceNetwork.sendTo(player, new S2CIslands(false, List.of(isle)));
++            }
++        }
++    }
++
++    /** Who holds an island of {@code side}, in a few words. */
++    public static String held(int side) {
++        return side == IslandSide.MARINE ? "Held by the Marines" : side == IslandSide.PIRATE ? "Pirates' haunt" : "Free land";
++    }
++
++    /** At a login: the islands a player had explored before the chart was kept, and the whole chart. */
++    @SubscribeEvent
++    public static void islandsLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
++        if (!(event.getEntity() instanceof ServerPlayer player) || !(player.m_9236_() instanceof ServerLevel level)) {
++            return;
++        }
++        ServerLevel over = level.m_7654_().m_129783_();
++        for (String seen : Quests.explored(player)) {
++            try {
++                long island = Long.parseLong(seen);
++                if (find(over, island, player.m_36316_().getName())) {
++                    told(over, island);
++                }
++            } catch (NumberFormatException other) {
++                // not an island's number
++            }
++        }
++        List<Isle> all = new ArrayList<>();
++        for (long island : saved(over).atlas.islands()) {
++            Isle isle = isle(over, island);
++            if (isle != null) {
++                all.add(isle);
++            }
++        }
++        PieceNetwork.sendTo(player, new S2CIslands(true, all));
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/server/Quests.java b/src/main/java/com/hexhaki/piece/server/Quests.java
+index f9c04071e8cca2ee174bcd9c5b7addac52bc4865..244ca3953da78949e27a8d21d7975eaca4c0f982 100644
+--- a/src/main/java/com/hexhaki/piece/server/Quests.java
++++ b/src/main/java/com/hexhaki/piece/server/Quests.java
+@@ -354,6 +354,20 @@ public final class Quests {
+             new ArrayList<>(list(t, "Titles")), t.m_128461_("Title")));
+     }
+ 
++    /** The islands {@code player} has explored, as their quests have counted them (each its number as text). */
++    static Set<String> explored(ServerPlayer player) {
++        Set<String> out = new LinkedHashSet<>();
++        CompoundTag t = tag(player);
++        for (QuestDef q : com.hexhaki.piece.quest.QuestBook.all()) {
++            for (int k = 0; k < q.objectives().size(); k++) {
++                if (q.objectives().get(k).distinct() && q.objectives().get(k).deed() == com.hexhaki.piece.quest.Deed.ISLAND) {
++                    out.addAll(list(t, "D_" + q.id() + "_" + k));
++                }
++            }
++        }
++        return out;
++    }
++
+     /** Each player every five seconds: a new rotation of the dailies sent to them as it comes (theirs drawn afresh). */
+     @SubscribeEvent
+     public static void tick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
+diff --git a/src/main/java/com/hexhaki/piece/server/Say.java b/src/main/java/com/hexhaki/piece/server/Say.java
+index d748c9ea40d861c022c697131c1601fb71611ed1..f226f8c54d71e5fdfd9ed986ec749feb483fb50e 100644
+--- a/src/main/java/com/hexhaki/piece/server/Say.java
++++ b/src/main/java/com/hexhaki/piece/server/Say.java
+@@ -27,7 +27,7 @@ public final class Say {
+         EVENT(Glyph.EVENT, 0xFFB347), BOSS(Glyph.BOSS, 0xFF6B5E), QUEST(Glyph.SCROLL, 0xF2D9A0), LEVEL(Glyph.STAR, 0xFFD65C),
+         SEA(Glyph.WHEEL, 0x7FD3EE), BLADE(Glyph.SWORDS, 0xC9E4F7), LOVE(Glyph.HEART_PINK, 0xFF9CCB), FAMILY(Glyph.HEART_RED, 0xFF8585),
+         LOSS(Glyph.CANDLE, 0xB4B8C4), CREW(Glyph.FLAG, 0xF3CE74), BOUNTY(Glyph.POSTER, 0xF3CE74), HONOR(Glyph.ANCHOR, 0x8FBEFF),
+-        HAKI(Glyph.HAKI, 0xCF9BFF), FRUIT(Glyph.FRUIT, 0xCF9BFF), TREASURE(Glyph.CHEST, 0xF3CE74), NOTE(Glyph.NOTE, 0xCFE6F7);
++        HAKI(Glyph.HAKI, 0xCF9BFF), FRUIT(Glyph.FRUIT, 0xCF9BFF), TREASURE(Glyph.CHEST, 0xF3CE74), ISLAND(Glyph.ISLAND, 0x9FE0A8), NOTE(Glyph.NOTE, 0xCFE6F7);
+ 
+         public final Glyph symbol;
+         public final int colour;
+diff --git a/src/main/java/com/hexhaki/piece/ui/ChartView.java b/src/main/java/com/hexhaki/piece/ui/ChartView.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..75b1026bd7a64e82dc12bb4e12b748c600f38f8d
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/ui/ChartView.java
+@@ -0,0 +1,572 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.ui;
++
++import com.hexhaki.piece.chat.Glyph;
++import com.hexhaki.piece.island.Chart;
++import com.hexhaki.piece.island.Isle;
++import com.hexhaki.piece.world.IslandField;
++import com.hexhaki.piece.world.IslandSide;
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.Comparator;
++import java.util.List;
++import java.util.Random;
++
++/**
++ * The Captain's Log's Map page (pure): the known sea across the whole screen, every island anyone has found drawn in its own shape with its
++ * beach, its woods and its town, its name under it. An island someone owns has its coast in their colour and a crown; one's own is gold.
++ * Dragged, zoomed about the mouse, and an island picked reads on a card at the right. The player is the arrow.
++ */
++public final class ChartView {
++    /** Blocks to a pixel: as it opens, the closest, the farthest, and one step of the wheel. */
++    public static final double USUAL = 17.0;
++    public static final double CLOSEST = 1.6;
++    public static final double FARTHEST = 90.0;
++    static final double STEP = 1.22;
++    static final int SPOKES = 56;
++    static final int CARD = 158;
++    static final int GOLD = 0xFFFFCE54;
++    /** The colours of others' lands, one to an owner. */
++    static final int[] FLAGS = {0xFFE4705F, 0xFF6FB1F0, 0xFFC08CEB, 0xFF77D6A6, 0xFFF09A4E, 0xFFEE82B6, 0xFF62D3D6};
++
++    private ChartView() {
++    }
++
++    /** The sea's place on the page. */
++    static int[] sea(LogbookView.Layout l) {
++        return new int[] {l.x0() + 6, l.y0() + LogbookView.HEAD + LogbookView.TABS_H + 5 + (l.guide() ? 14 : 0), l.x1() - 6, l.y1() - 21};
++    }
++
++    static double midX(LogbookView.State s) {
++        return Double.isNaN(s.chartX) ? Chart.here ? Chart.x : around()[0] : s.chartX;
++    }
++
++    static double midZ(LogbookView.State s) {
++        return Double.isNaN(s.chartZ) ? Chart.here ? Chart.z : around()[1] : s.chartZ;
++    }
++
++    /** Where to look when the player is not on this sea: the first island found. */
++    private static double[] around() {
++        List<Isle> isles = Chart.isles();
++        return isles.isEmpty() ? new double[] {0, 0} : new double[] {isles.get(0).x(), isles.get(0).z()};
++    }
++
++    static double px(LogbookView.Layout l, LogbookView.State s, double x) {
++        int[] b = sea(l);
++        return (b[0] + b[2]) / 2.0 + (x - midX(s)) / s.chartScale;
++    }
++
++    static double py(LogbookView.Layout l, LogbookView.State s, double z) {
++        int[] b = sea(l);
++        return (b[1] + b[3]) / 2.0 + (z - midZ(s)) / s.chartScale;
++    }
++
++    /** The map drawn along by (dx, dy) pixels. */
++    public static void drag(LogbookView.State s, double dx, double dy) {
++        double x = midX(s) - dx * s.chartScale;
++        double z = midZ(s) - dy * s.chartScale;
++        s.chartX = Math.max(-3.0E7, Math.min(3.0E7, x));
++        s.chartZ = Math.max(-3.0E7, Math.min(3.0E7, z));
++    }
++
++    /** Closer ({@code by} 1) or farther (-1) about the mouse: what is under it stays under it. */
++    public static void zoom(LogbookView.Layout l, LogbookView.State s, double mx, double my, double by) {
++        int[] b = sea(l);
++        double ox = mx - (b[0] + b[2]) / 2.0;
++        double oy = my - (b[1] + b[3]) / 2.0;
++        double before = s.chartScale;
++        double after = Math.max(CLOSEST, Math.min(FARTHEST, before * Math.pow(STEP, -by)));
++        if (after == before) {
++            return;
++        }
++        double x = midX(s) + ox * (before - after);
++        double z = midZ(s) + oy * (before - after);
++        s.chartScale = after;
++        s.chartX = x;
++        s.chartZ = z;
++    }
++
++    static int[] tool(LogbookView.Layout l, int k) {
++        int[] b = sea(l);
++        return new int[] {b[0] + 5, b[1] + 5 + k * 17, b[0] + 20, b[1] + 20 + k * 17};
++    }
++
++    static int[] card(LogbookView.Layout l, Isle i) {
++        int[] b = sea(l);
++        int tall = i != null && i.town() ? 168 : 104;
++        int w = Math.min(CARD, (b[2] - b[0]) * 2 / 5);
++        return new int[] {b[2] - w - 5, b[1] + 5, b[2] - 5, Math.min(b[3] - 5, b[1] + 5 + tall)};
++    }
++
++    /** "chart:in", "chart:out", "chart:here", "chart:isle:&lt;id&gt;", "chart:card" (the card: nothing under it), "chart:sea", or null. */
++    public static String at(UiCanvas c, LogbookView.Layout l, LogbookView.State s, double x, double y) {
++        int[] b = sea(l);
++        if (!LogbookView.inside(b, x, y)) {
++            return null;
++        }
++        String[] tools = {"chart:in", "chart:out", "chart:here"};
++        for (int k = 0; k < tools.length; k++) {
++            if (LogbookView.inside(tool(l, k), x, y)) {
++                return tools[k];
++            }
++        }
++        if (s.chartPick != null && Chart.of(s.chartPick) != null && LogbookView.inside(card(l, Chart.of(s.chartPick)), x, y)) {
++            return "chart:card";
++        }
++        for (Isle i : Chart.isles()) {
++            double dx = x - px(l, s, i.x());
++            double dy = y - py(l, s, i.z());
++            double coast = IslandField.coast(i.shape(), Math.atan2(dy, dx)) / s.chartScale;
++            if (Math.sqrt(dx * dx + dy * dy) <= Math.max(6.0, coast + 2.0)) {
++                return "chart:isle:" + i.id();
++            }
++        }
++        return "chart:sea";
++    }
++
++    public static void click(LogbookView.Layout l, LogbookView.State s, String at) {
++        int[] b = sea(l);
++        if (at.equals("chart:in") || at.equals("chart:out")) {
++            zoom(l, s, (b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0, at.equals("chart:in") ? 2 : -2);
++        } else if (at.equals("chart:here")) {
++            s.chartX = Double.NaN;
++            s.chartZ = Double.NaN;
++            s.chartScale = USUAL;
++        } else if (at.startsWith("chart:isle:")) {
++            s.chartPick = Long.parseLong(at.substring(11));
++        }
++    }
++
++    static String hint(LogbookView.State s, String hover) {
++        if ("chart:here".equals(hover)) {
++            return "Back to where the arrow is.";
++        }
++        if (hover != null && hover.startsWith("chart:isle:")) {
++            Isle i = Chart.of(Long.parseLong(hover.substring(11)));
++            return i == null ? "" : i.name() + ": click to read it.";
++        }
++        int found = Chart.isles().size();
++        return found == 0 ? "" : found == 1 ? "One island known." : found + " islands known.";
++    }
++
++    /** The colour of {@code i}'s owner (0: no one's). */
++    static int flag(Isle i) {
++        return i.mine() ? GOLD : i.owner().isEmpty() ? 0 : FLAGS[Math.floorMod(i.owner().hashCode(), FLAGS.length)];
++    }
++
++    public static void draw(UiCanvas c, LogbookView.Layout l, LogbookView.State s, String hover, double time) {
++        int[] b = sea(l);
++        c.gradient(b[0], b[1], b[2], b[3], 0xFF123149, 0xFF0B2135);
++        lines(c, l, s, b, time);
++        List<Isle> isles = Chart.isles();
++        isles.removeIf(i -> {
++            double r = i.radius() * 1.5 / s.chartScale + 12;
++            double x = px(l, s, i.x());
++            double y = py(l, s, i.z());
++            return x + r < b[0] || x - r > b[2] || y + r < b[1] || y - r > b[3];
++        });
++        for (Isle i : isles) {
++            isle(c, l, s, b, i, hover != null && hover.equals("chart:isle:" + i.id()) || i.id() == (s.chartPick == null ? Long.MIN_VALUE : s.chartPick), time);
++        }
++        names(c, l, s, b, isles, hover);
++        player(c, l, s, b, time);
++        DeckUi.border(c, b[0], b[1], b[2], b[3], DeckUi.RULE);
++        String[] signs = {"+", "-", ""};
++        String[] ids = {"chart:in", "chart:out", "chart:here"};
++        for (int k = 0; k < 3; k++) {
++            int[] t = tool(l, k);
++            DeckUi.button(c, t, signs[k], false, true, ids[k].equals(hover));
++            if (k == 2) {
++                arrow(c, t, (t[0] + t[2]) / 2.0, (t[1] + t[3]) / 2.0 + 0.5, 180.0F, 4.2, 0xFFFFFFFF, 0);
++            }
++        }
++        rule(c, s, b);
++        Isle picked = s.chartPick == null ? null : Chart.of(s.chartPick);
++        if (picked != null) {
++            read(c, card(l, picked), picked);
++        } else {
++            rose(c, b[2] - 25, b[1] + 27, 15);
++        }
++        if (Chart.isles().isEmpty()) {
++            c.centered("Nothing is on the chart yet.", (b[0] + b[2]) / 2, (b[1] + b[3]) / 2 - 24, DeckUi.TEXT, true);
++            c.centered("The first to reach an island draws it here for everyone.", (b[0] + b[2]) / 2, (b[1] + b[3]) / 2 - 12, DeckUi.DIM, true);
++        }
++    }
++
++    /** The chart's own lines, a square every so many blocks, and small waves between them, all moving with the sea. */
++    static void lines(UiCanvas c, LogbookView.Layout l, LogbookView.State s, int[] b, double time) {
++        double every = 500.0;
++        while (every / s.chartScale < 46) {
++            every *= 2;
++        }
++        double left = midX(s) - (b[2] - b[0]) / 2.0 * s.chartScale;
++        double top = midZ(s) - (b[3] - b[1]) / 2.0 * s.chartScale;
++        for (double x = Math.ceil(left / every) * every; px(l, s, x) < b[2]; x += every) {
++            int at = (int) Math.round(px(l, s, x));
++            c.fill(at, b[1], at + 1, b[3], x == 0 ? 0x33BFE4FF : 0x16BFE4FF);
++        }
++        for (double z = Math.ceil(top / every) * every; py(l, s, z) < b[3]; z += every) {
++            int at = (int) Math.round(py(l, s, z));
++            c.fill(b[0], at, b[2], at + 1, z == 0 ? 0x33BFE4FF : 0x16BFE4FF);
++        }
++        double step = every / 2;
++        for (double x = Math.floor(left / step) * step; px(l, s, x) < b[2]; x += step) {
++            for (double z = Math.floor(top / step) * step; py(l, s, z) < b[3]; z += step) {
++                long h = Double.doubleToLongBits(x * 31.7 + z * 17.3 + 5.1) * 0x9E3779B97F4A7C15L;
++                h ^= h >>> 29;
++                if ((h & 3) != 0) {
++                    continue;
++                }
++                int wx = (int) Math.round(px(l, s, x + ((h >>> 8 & 255) / 255.0) * step));
++                int wy = (int) Math.round(py(l, s, z + ((h >>> 16 & 255) / 255.0) * step) + Math.sin(time * 0.9 + (h >>> 24 & 7)));
++                if (wx > b[0] + 1 && wx + 7 < b[2] && wy > b[1] + 1 && wy + 2 < b[3]) {
++                    int ink = 0x2EA8DCF5;
++                    c.fill(wx, wy + 1, wx + 2, wy + 2, ink);
++                    c.fill(wx + 2, wy, wx + 4, wy + 1, ink);
++                    c.fill(wx + 4, wy + 1, wx + 6, wy + 2, ink);
++                }
++            }
++        }
++    }
++
++    /** Island {@code i}: the shelf, the shallows, its owner's colour round it, the beach, the grass, woods and hills, its town. */
++    static void isle(UiCanvas c, LogbookView.Layout l, LogbookView.State s, int[] b, Isle i, boolean lit, double time) {
++        double x = px(l, s, i.x());
++        double y = py(l, s, i.z());
++        double k = s.chartScale;
++        double r = i.radius() / k;
++        coast(c, b, i, x, y, k, 150 / k + 1.5, 1.0, 0xFF174460);
++        coast(c, b, i, x, y, k, 65 / k + 0.8, 1.0, 0xFF1F6480);
++        int flag = flag(i);
++        if (flag != 0) {
++            int glow = (int) Math.round(70 + 30 * Math.sin(time * 2.2));
++            coast(c, b, i, x, y, k, Math.min(5.0, 2.4 + r * 0.06) + 1.5, 1.0, glow << 24 | flag & 0xFFFFFF);
++            coast(c, b, i, x, y, k, 2.0, 1.0, flag);
++        } else if (lit) {
++            coast(c, b, i, x, y, k, 1.6, 1.0, 0xFFF3F7FA);
++        }
++        coast(c, b, i, x, y, k, 0, 1.0, 0xFFE6D09A);
++        if (r < 4) {
++            return;
++        }
++        coast(c, b, i, x, y, k, 0, 0.87, i.mine() ? 0xFF8DB259 : 0xFF7DAA5C);
++        coast(c, b, i, x - r * 0.04, y - r * 0.05, k, 0, 0.7, i.mine() ? 0xFF7DA34C : 0xFF6E9C51);
++        // woods and hills, the same on every look: small clumps, dark at the foot, lit at the crown
++        Random at = new Random(i.id() * 0x9E3779B97F4A7C15L);
++        int clumps = (int) Math.min(k < 7 ? 90 : 34, (5 + i.radius() / 22) * (k < 7 ? 2.6 : 1.0));
++        for (int n = 0; n < clumps; n++) {
++            double a = at.nextDouble() * Math.PI * 2;
++            double out = Math.sqrt(at.nextDouble()) * 0.76;
++            boolean hill = at.nextInt(5) == 0;
++            double d = IslandField.coast(i.shape(), a) / k * out;
++            double size = Math.max(1.0, (hill ? 34 : 20) / k * (0.8 + at.nextDouble() * 0.6));
++            double cx = x + Math.cos(a) * d;
++            double cy = y + Math.sin(a) * d;
++            if (hill && size > 1.6) {
++                poly(c, b, new double[] {cx - size * 1.2, cx, cx + size * 1.2}, new double[] {cy + size * 0.6, cy - size, cy + size * 0.6}, 0xFF8D8A78);
++                poly(c, b, new double[] {cx - size * 1.2, cx, cx - size * 0.1}, new double[] {cy + size * 0.6, cy - size, cy + size * 0.6}, 0xFFB0AC98);
++            } else {
++                blob(c, b, cx, cy + size * 0.35, size, 0xFF3F6B3A);
++                blob(c, b, cx - size * 0.15, cy, size * 0.8, 0xFF578A48);
++            }
++        }
++        if (i.town() && r > 9) {
++            double tx = px(l, s, i.townX());
++            double ty = py(l, s, i.townZ());
++            double u = Math.max(1.0, Math.min(3.2, 26 / k));
++            for (int n = 0; n < 3; n++) {
++                double hx = tx + (n - 1) * u * 2.5;
++                double hy = ty + (n == 1 ? -u : u * 0.6);
++                box(c, b, hx - u, hy, hx + u, hy + u * 1.3, 0xFFF1E6CE);
++                poly(c, b, new double[] {hx - u * 1.4, hx, hx + u * 1.4}, new double[] {hy, hy - u * 1.3, hy}, 0xFFC4523F);
++            }
++        }
++    }
++
++    /** The names under the islands, the picked, the owned and the largest first; one that would lie over another is left out. */
++    static void names(UiCanvas c, LogbookView.Layout l, LogbookView.State s, int[] b, List<Isle> isles, String hover) {
++        List<Isle> order = new ArrayList<>(isles);
++        order.sort(Comparator.comparingInt((Isle i) -> ("chart:isle:" + i.id()).equals(hover) || Long.valueOf(i.id()).equals(s.chartPick) ? 0
++            : i.mine() ? 1 : !i.owner().isEmpty() ? 2 : 3).thenComparing(i -> -i.radius()));
++        List<int[]> taken = new ArrayList<>();
++        if (s.chartPick != null && Chart.of(s.chartPick) != null) {
++            taken.add(card(l, Chart.of(s.chartPick)));
++        }
++        for (int k = 0; k < 3; k++) {
++            taken.add(tool(l, k));
++        }
++        if (Chart.here) {
++            int ax = (int) Math.round(px(l, s, Chart.x));
++            int ay = (int) Math.round(py(l, s, Chart.z));
++            taken.add(new int[] {ax - 8, ay - 8, ax + 8, ay + 8});
++        }
++        for (Isle i : order) {
++            boolean owned = i.mine() || !i.owner().isEmpty();
++            String mark = owned ? Glyph.CROWN + " " : i.side() == IslandSide.MARINE ? Glyph.ANCHOR + " " : i.side() == IslandSide.PIRATE ? Glyph.SKULL + " " : "";
++            String name = mark + i.name();
++            String under = i.mine() ? "Your territory" : owned ? i.owner() + "'s" : "";
++            int w = Math.max(c.width(name), c.width(under));
++            double foot = IslandField.coast(i.shape(), Math.PI / 2) / s.chartScale;
++            int x = (int) Math.round(px(l, s, i.x()));
++            int y = (int) Math.round(py(l, s, i.z()) + Math.max(4, foot)) + 5;
++            int tall = under.isEmpty() ? 9 : 19;
++            double head = IslandField.coast(i.shape(), -Math.PI / 2) / s.chartScale;
++            int above = (int) Math.round(py(l, s, i.z()) - Math.max(4, head)) - 5 - tall;
++            int[] low = {x - w / 2 - 2, y - 1, x + w / 2 + 2, y + tall};
++            int[] high = {x - w / 2 - 2, above - 1, x + w / 2 + 2, above + tall};
++            // under its island, or over it where something lies in the way
++            if (!free(b, taken, low)) {
++                if (!free(b, taken, high)) {
++                    continue;
++                }
++                y = above;
++            }
++            taken.add(y == above ? high : low);
++            c.centered(name, x, y, i.mine() ? 0xFFFFE19A : 0xFFF4F1E4, true);
++            if (!under.isEmpty()) {
++                c.centered(under, x, y + 10, flag(i), true);
++            }
++        }
++    }
++
++    private static boolean free(int[] b, List<int[]> taken, int[] box) {
++        return box[0] > b[0] && box[2] < b[2] && box[1] > b[1] && box[3] < b[3] && taken.stream().noneMatch(t -> crosses(t, box));
++    }
++
++    private static boolean crosses(int[] a, int[] b) {
++        return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
++    }
++
++    /** The player: an arrow the way they face, a ring spreading from it; off the page, at its edge, pointing to where they are. */
++    static void player(UiCanvas c, LogbookView.Layout l, LogbookView.State s, int[] b, double time) {
++        if (!Chart.here) {
++            return;
++        }
++        double x = px(l, s, Chart.x);
++        double y = py(l, s, Chart.z);
++        boolean on = x > b[0] + 8 && x < b[2] - 8 && y > b[1] + 8 && y < b[3] - 8;
++        float yaw = Chart.yaw;
++        if (!on) {
++            double cx = (b[0] + b[2]) / 2.0;
++            double cy = (b[1] + b[3]) / 2.0;
++            double dx = x - cx;
++            double dy = y - cy;
++            double fit = Math.min((b[2] - b[0]) / 2.0 - 12, 1.0E9) / Math.max(1.0, Math.abs(dx));
++            fit = Math.min(fit, ((b[3] - b[1]) / 2.0 - 12) / Math.max(1.0, Math.abs(dy)));
++            x = cx + dx * fit;
++            y = cy + dy * fit;
++            yaw = (float) Math.toDegrees(Math.atan2(-dx, dy));
++        } else {
++            double t = time * 0.55 % 1.0;
++            ring(c, b, x, y, 5 + t * 13, (int) Math.round(150 * (1 - t)) << 24 | 0xFFE9A8);
++        }
++        arrow(c, b, x, y, yaw, 7.0, 0xFFFF5D4A, 0xFF3A0E0A);
++    }
++
++    /** An arrowhead at (x, y) pointing the way {@code yaw} faces (0 down the chart: south), {@code r} long, rimmed with {@code rim} (0: none). */
++    static void arrow(UiCanvas c, int[] b, double x, double y, float yaw, double r, int argb, int rim) {
++        double a = Math.toRadians(yaw);
++        double fx = -Math.sin(a);
++        double fy = Math.cos(a);
++        for (int pass = rim == 0 ? 1 : 0; pass < 2; pass++) {
++            double k = pass == 0 ? r + 2.0 : r;
++            double wide = pass == 0 ? 0.86 : 0.72;
++            poly(c, b, new double[] {x + fx * k, x - fx * k * 0.8 - fy * k * wide, x - fx * k * 0.3, x - fx * k * 0.8 + fy * k * wide},
++                new double[] {y + fy * k, y - fy * k * 0.8 + fx * k * wide, y - fy * k * 0.3, y - fy * k * 0.8 - fx * k * wide}, pass == 0 ? rim : argb);
++        }
++    }
++
++    /** How far a length on the chart is. */
++    static void rule(UiCanvas c, LogbookView.State s, int[] b) {
++        int[] tries = {10_000, 5_000, 2_500, 1_000, 500, 250, 100, 50};
++        int blocks = 50;
++        for (int t : tries) {
++            if (t / s.chartScale <= 100) {
++                blocks = t;
++                break;
++            }
++        }
++        int w = (int) Math.round(blocks / s.chartScale);
++        int x = b[0] + 8;
++        int y = b[3] - 9;
++        String far = count(blocks) + " blocks";
++        DeckUi.round(c, x - 4, y - 9, x + w + 9 + c.width(far), y + 6, 3, 0xA0081522);
++        c.fill(x, y, x + w, y + 1, 0xFFD9E9F2);
++        c.fill(x, y - 3, x + 1, y + 1, 0xFFD9E9F2);
++        c.fill(x + w - 1, y - 3, x + w, y + 1, 0xFFD9E9F2);
++        c.text(far, x + w + 5, y - 5, 0xFFD9E9F2, true);
++    }
++
++    /** A compass rose: eight points, the north one red. */
++    static void rose(UiCanvas c, int cx, int cy, int r) {
++        int[] all = {0, 0, 10_000, 10_000};
++        for (int k = 0; k < 8; k++) {
++            double a = Math.PI / 4 * k;
++            double len = k % 2 == 0 ? r : r * 0.55;
++            double fx = Math.sin(a);
++            double fy = -Math.cos(a);
++            double w = r * 0.17;
++            poly(c, all, new double[] {cx + fx * len, cx + fy * w, cx}, new double[] {cy + fy * len, cy - fx * w, cy}, k == 0 ? 0xFFF0705E : 0xFFE9DDBD);
++            poly(c, all, new double[] {cx + fx * len, cx - fy * w, cx}, new double[] {cy + fy * len, cy + fx * w, cy}, k == 0 ? 0xFFB7402F : 0xFFA99A74);
++        }
++        c.centered("N", cx + 1, cy - r - 9, 0xFFF4F1E4, true);
++    }
++
++    /** The card of the island picked. */
++    static void read(UiCanvas c, int[] b, Isle i) {
++        DeckUi.round(c, b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1, 3, 0xFF07101A);
++        DeckUi.round(c, b[0], b[1], b[2], b[3], 3, 0xF0172537, 0xF0101B29);
++        int flag = flag(i);
++        c.fill(b[0] + 3, b[1], b[2] - 3, b[1] + 1, flag == 0 ? DeckUi.BRASS : flag);
++        int x = b[0] + 8;
++        int w = b[2] - b[0] - 16;
++        int y = b[1] + 8;
++        y = c.wrap(i.name(), x, y, w, flag == 0 ? DeckUi.TEXT : flag, 11, 2);
++        String whose = i.mine() ? "Your territory" : !i.owner().isEmpty() ? "Owned by " + i.owner() : "Found by " + i.finder();
++        c.text(c.fit(whose, w), x, y, DeckUi.DIM, false);
++        y += 13;
++        DeckUi.rule(c, x, y, b[2] - 8);
++        y += 6;
++        y = fact(c, "Land", i.mine() ? "Yours" : i.side() == IslandSide.MARINE ? "Marines" : i.side() == IslandSide.PIRATE ? "Pirates" : "Free", x, y, w);
++        y = fact(c, "Across", count(Math.round(i.radius() * 2 / 10.0) * 10) + " blocks", x, y, w);
++        y = fact(c, "People", i.people() > 0 ? String.valueOf(i.people()) : i.town() ? "Not met yet" : "None", x, y, w);
++        if (Chart.here) {
++            double dx = i.x() - Chart.x;
++            double dz = i.z() - Chart.z;
++            double far = Math.hypot(dx, dz);
++            y = fact(c, "Distance", far < i.radius() ? "Here" : count(Math.round(far / 10) * 10) + " " + bearing(dx, dz), x, y, w);
++        }
++        y += 3;
++        String[][] goods = {{"Made here", i.made()}, {"Wanted here", i.wanted()}};
++        for (String[] g : goods) {
++            if (!i.town() || g[1].isEmpty() || y + 20 > b[3] - 4) {
++                continue;
++            }
++            c.text(g[0], x, y, DeckUi.BRASS_DARK, false);
++            y += 10;
++            y = c.wrap(g[1], x, y, w, DeckUi.TEXT, 10, Math.max(1, Math.min(2, (b[3] - 4 - y) / 10))) + 3;
++        }
++    }
++
++    private static int fact(UiCanvas c, String name, String value, int x, int y, int w) {
++        c.text(name, x, y, DeckUi.FAINT, false);
++        String v = c.fit(value, w - c.width(name) - 6);
++        c.text(v, x + w - c.width(v), y, DeckUi.TEXT, false);
++        return y + 11;
++    }
++
++    /** "2,450". */
++    static String count(long n) {
++        return String.format(java.util.Locale.ROOT, "%,d", n);
++    }
++
++    /** The way (dx, dz) lies: "N", "NE" (north is -z). */
++    static String bearing(double dx, double dz) {
++        String[] names = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
++        return names[Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(dx, -dz)) / 45.0), 8)];
++    }
++
++    // ------------------------------------------------------------------------------------------------- shapes, held inside a box
++
++    /** {@code i}'s outline filled: {@code share} of its coast, {@code more} pixels past it. */
++    static void coast(UiCanvas c, int[] b, Isle i, double x, double y, double scale, double more, double share, int argb) {
++        double[] xs = new double[SPOKES];
++        double[] ys = new double[SPOKES];
++        double[] shape = i.shape();
++        for (int k = 0; k < SPOKES; k++) {
++            double a = Math.PI * 2 * k / SPOKES;
++            // the coast's own small bays, over the island's large ones
++            double ragged = 1.0 + 0.035 * Math.sin(a * 9 + shape[3] * 5) + 0.025 * Math.sin(a * 14 + shape[4] * 7);
++            double r = Math.max(1.5, IslandField.coast(shape, a) * ragged / scale * share + more);
++            xs[k] = x + Math.cos(a) * r;
++            ys[k] = y + Math.sin(a) * r;
++        }
++        poly(c, b, xs, ys, argb);
++    }
++
++    static void blob(UiCanvas c, int[] b, double x, double y, double r, int argb) {
++        double[] xs = new double[8];
++        double[] ys = new double[8];
++        for (int k = 0; k < 8; k++) {
++            xs[k] = x + Math.cos(Math.PI / 4 * k + 0.39) * r;
++            ys[k] = y + Math.sin(Math.PI / 4 * k + 0.39) * r;
++        }
++        poly(c, b, xs, ys, argb);
++    }
++
++    static void ring(UiCanvas c, int[] b, double x, double y, double r, int argb) {
++        for (int k = 0; k < 24; k++) {
++            double a = Math.PI * 2 * k / 24;
++            int px = (int) Math.round(x + Math.cos(a) * r);
++            int py = (int) Math.round(y + Math.sin(a) * r);
++            box(c, b, px, py, px + 1, py + 1, argb);
++        }
++    }
++
++    static void box(UiCanvas c, int[] b, double x0, double y0, double x1, double y1, int argb) {
++        int a0 = Math.max(b[0], (int) Math.round(x0));
++        int a1 = Math.min(b[2], Math.max((int) Math.round(x0) + 1, (int) Math.round(x1)));
++        int c0 = Math.max(b[1], (int) Math.round(y0));
++        int c1 = Math.min(b[3], Math.max((int) Math.round(y0) + 1, (int) Math.round(y1)));
++        if (a0 < a1 && c0 < c1) {
++            c.fill(a0, c0, a1, c1, argb);
++        }
++    }
++
++    /** Any outline filled a pixel's row at a time, nothing outside {@code b}; rows alike are filled as one. */
++    static void poly(UiCanvas c, int[] b, double[] xs, double[] ys, int argb) {
++        double top = Double.MAX_VALUE;
++        double low = -Double.MAX_VALUE;
++        for (double y : ys) {
++            top = Math.min(top, y);
++            low = Math.max(low, y);
++        }
++        int n = xs.length;
++        double[] cuts = new double[n];
++        int from = Math.max(b[1], (int) Math.floor(top));
++        int to = Math.min(b[3], (int) Math.ceil(low));
++        int[] run = {0, 0};
++        int since = from;
++        for (int row = from; row <= to; row++) {
++            int[] span = {0, 0};
++            if (row < to) {
++                double y = row + 0.5;
++                int count = 0;
++                for (int i = 0; i < n; i++) {
++                    int j = (i + 1) % n;
++                    if (ys[i] <= y != ys[j] <= y) {
++                        cuts[count++] = xs[i] + (y - ys[i]) / (ys[j] - ys[i]) * (xs[j] - xs[i]);
++                    }
++                }
++                Arrays.sort(cuts, 0, count);
++                if (count == 2) {
++                    span = new int[] {Math.max(b[0], (int) Math.round(cuts[0])), Math.min(b[2], (int) Math.round(cuts[1]))};
++                } else {
++                    for (int k = 0; k + 1 < count; k += 2) {
++                        int x0 = Math.max(b[0], (int) Math.round(cuts[k]));
++                        int x1 = Math.min(b[2], (int) Math.round(cuts[k + 1]));
++                        if (x1 > x0) {
++                            c.fill(x0, row, x1, row + 1, argb);
++                        }
++                    }
++                }
++            }
++            if (span[0] != run[0] || span[1] != run[1] || row == to) {
++                if (run[1] > run[0]) {
++                    c.fill(run[0], since, run[1], row, argb);
++                }
++                run = span;
++                since = row;
++            }
++        }
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/ui/LogbookView.java b/src/main/java/com/hexhaki/piece/ui/LogbookView.java
+index d3b4c764859fb816d660aa7b5af418d1917f3744..f04a6a564b53d50e56cd3d1e7b90a503c6c4cd15 100644
+--- a/src/main/java/com/hexhaki/piece/ui/LogbookView.java
++++ b/src/main/java/com/hexhaki/piece/ui/LogbookView.java
+@@ -37,7 +37,7 @@ import java.util.List;
+  * (click one, or press its key, to put the picked ability there).
+  */
+ public final class LogbookView {
+-    public static final String[] TABS = {"Masteries", "Quests", "Abilities", "Crew", "Bank"};
++    public static final String[] TABS = {"Masteries", "Quests", "Abilities", "Crew", "Bank", "Map"};
+     /** The first page: the Masteries ({@link MasteriesView}). */
+     public static final int OVERVIEW = 0;
+     /** The quests ({@link QuestsView}). */
+@@ -48,13 +48,16 @@ public final class LogbookView {
+     public static final int CREW = 3;
+     /** The purse and the bank ({@link BankView}). */
+     public static final int BANK = 4;
++    /** The chart of every island anyone has found ({@link ChartView}). */
++    public static final int MAP = 5;
+     /** Each page's one line under the tabs: how it works, in a sentence. */
+     static final String[] GUIDES = {
+         "Every level gives a point. Press a + to spend it, or hold it down to spend many.",
+         "Quests open on their own as you level and finish the stage before. Everything you do counts.",
+         "The fruit's moves first, then every other power. Pick a move, then a quick slot, to put it on a key.",
+         "Sail with friends under one flag: the captain invites, promotes and renames.",
+-        "The purse pays and falls with its owner. What lies in the bank stays, whatever happens."};
++        "The purse pays and falls with its owner. What lies in the bank stays, whatever happens.",
++        "Every island anyone has set foot on, drawn for all. Drag to move, scroll to zoom, click an island to read it."};
+     static final int HEADING_H = 24;
+     static final int ROW_H = 13;
+     /** The header's height, the tabs' line's, a tab's width. */
+@@ -62,7 +65,7 @@ public final class LogbookView {
+     static final int TABS_H = 15;
+     static final int TAB_W = 92;
+     /** Each tab's symbol. */
+-    static final Glyph[] TAB_GLYPHS = {Glyph.STAR, Glyph.SCROLL, Glyph.FRUIT, Glyph.FLAG, Glyph.BANK};
++    static final Glyph[] TAB_GLYPHS = {Glyph.STAR, Glyph.SCROLL, Glyph.FRUIT, Glyph.FLAG, Glyph.BANK, Glyph.MAP};
+     /**
+      * One line of a list: a move, a technique or an upgrade. {@code key}: its key cap ("G", "Ctrl+R", "M1", "-"); {@code info}: how it
+      * is used ("tap or hold", "3.0s recharge"); {@code lock}: what it still needs (shown while not {@code open}); {@code ability}: the
+@@ -133,6 +136,11 @@ public final class LogbookView {
+         public int questList;
+         /** The Bank page's: which amount is picked (BankView.AMOUNTS; the last: all of it). */
+         public int amount = BankView.AMOUNTS.length - 1;
++        /** The Map page's: the spot in its middle (NaN: the player's own), blocks to a pixel, the island picked (null: none). */
++        public double chartX = Double.NaN;
++        public double chartZ = Double.NaN;
++        public double chartScale = ChartView.USUAL;
++        public Long chartPick;
+ 
+         public State(int tab) {
+             this.tab = tab;
+@@ -154,6 +162,16 @@ public final class LogbookView {
+             return new Layout(width, height, x0, y0, x0 + w, y0 + h);
+         }
+ 
++        /** The Map page's: nearly the whole screen. */
++        public static Layout wide(int width, int height) {
++            return new Layout(width, height, 4, 4, width - 4, height - 4);
++        }
++
++        /** The place of page {@code tab}. */
++        public static Layout of(int width, int height, int tab) {
++            return tab == MAP ? wide(width, height) : of(width, height);
++        }
++
+         /** Whether the page's guide line fits under the tabs (not on a short screen). */
+         public boolean guide() {
+             return this.y1 - this.y0 >= 250;
+@@ -369,6 +387,9 @@ public final class LogbookView {
+         if (state.tab == BANK) {
+             return BankView.at(l, x, y);
+         }
++        if (state.tab == MAP) {
++            return ChartView.at(c, l, state, x, y);
++        }
+         List<Section> page = data.page(state.tab);
+         List<Row> rows = rows(page);
+         int[] list = l.list();
+@@ -416,6 +437,8 @@ public final class LogbookView {
+             CrewView.draw(c, l, data.crew(), state, hover, time, data.crewAge());
+         } else if (state.tab == BANK) {
+             BankView.draw(c, l, state, hover);
++        } else if (state.tab == MAP) {
++            ChartView.draw(c, l, state, hover, time);
+         } else {
+             page(c, l, data, state, hover, time);
+         }
+@@ -492,6 +515,10 @@ public final class LogbookView {
+         if (tab == BANK) {
+             return com.hexhaki.piece.hexes.HexRules.brief(com.hexhaki.piece.hexes.MyHexes.purse + com.hexhaki.piece.hexes.MyHexes.bank);
+         }
++        if (tab == MAP) {
++            int found = com.hexhaki.piece.island.Chart.isles().size();
++            return found > 0 ? String.valueOf(found) : "";
++        }
+         return "";
+     }
+ 
+@@ -527,6 +554,9 @@ public final class LogbookView {
+         if (state.tab == BANK) {
+             return BankView.hint(state, hover);
+         }
++        if (state.tab == MAP) {
++            return ChartView.hint(state, hover);
++        }
+         if (state.tab == OVERVIEW) {
+             return data.progress().free() > 0 ? "Hold a + to spend many at once."
+                 : "Pick an attribute to read it.";
+diff --git a/src/main/java/com/hexhaki/piece/world/IslandNames.java b/src/main/java/com/hexhaki/piece/world/IslandNames.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..6bd8b274f47c249a700d11e173911bd4ae4d7153
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/world/IslandNames.java
+@@ -0,0 +1,57 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.world;
++
++import java.util.Random;
++
++/**
++ * An island's name (pure): made up from the world's seed and the island's number, the same for everyone, for good. Half are a word of
++ * their own ("Calomora", "Port Verin", "Isle of Tessane"), half two plain ones ("Lantern Cay", "Widow's Rest").
++ */
++public final class IslandNames {
++    private static final String[] HEAD = {"Ba", "Bel", "Cal", "Cor", "Dar", "Del", "El", "Fen", "Gal", "Hal", "Ish", "Jor", "Kal", "Lor", "Mar", "Mel",
++        "Nor", "Or", "Pel", "Quil", "Ros", "Sal", "Ser", "Tal", "Tes", "Ul", "Val", "Ver", "Wen", "Yas", "Zan", "Tir"};
++    private static final String[] HEART = {"a", "e", "i", "o", "u", "an", "ar", "el", "en", "im", "or", "ov"};
++    private static final String[] TAIL = {"dale", "dos", "gard", "lune", "mar", "mere", "mora", "na", "ness", "quay", "ra", "rin", "sane", "sola", "ta",
++        "tora", "vane", "via", "wick", "zel"};
++    private static final String[] FIRST = {"Amber", "Anchor", "Barnacle", "Basalt", "Bellwether", "Candle", "Cinder", "Copper", "Coral", "Crab Claw",
++        "Driftwood", "Ember", "Farewell", "Feather", "Fiddler's", "Fog Bell", "Gannet", "Ginger", "Gull", "Half Moon", "Harpoon", "Hermit's", "Ivory",
++        "Kettle", "Lantern", "Lazy Tide", "Lemon", "Long Tooth", "Marigold", "Merry Widow", "Midnight", "Old Salt", "Oyster", "Paper Boat", "Pearl",
++        "Pepper", "Pelican", "Quiet", "Red Kite", "Rusty Key", "Saffron", "Sailmaker's", "Seven Bells", "Silver Fin", "Sleeping", "Stormglass",
++        "Sugar", "Sunken Bell", "Tangle", "Thistle", "Tortoise", "Turtledove", "Velvet", "Whisper", "White Heron", "Widow's", "Windmill"};
++    private static final String[] LAST = {"Atoll", "Bay", "Bluff", "Cay", "Cove", "Haven", "Head", "Hook", "Isle", "Key", "Landing", "Point", "Reach",
++        "Rest", "Rock", "Shoal", "Sound", "Strand"};
++
++    private IslandNames() {
++    }
++
++    public static String name(long seed, long island) {
++        long h = (seed ^ 0x51AB1E5EA5L) * 0x9E3779B97F4A7C15L ^ island * 0xC2B2AE3D27D4EB4FL;
++        h ^= h >>> 32;
++        Random r = new Random(h * 0xD6E8FEB86659FD93L);
++        r.nextInt();
++        if (r.nextBoolean()) {
++            return pick(FIRST, r) + " " + pick(LAST, r);
++        }
++        String word = pick(HEAD, r) + pick(HEART, r) + pick(TAIL, r);
++        return switch (r.nextInt(7)) {
++            case 0 -> "Port " + word;
++            case 1 -> "Isle of " + word;
++            case 2 -> word + " Cay";
++            case 3 -> "Saint " + word;
++            default -> word;
++        };
++    }
++
++    private static String pick(String[] of, Random r) {
++        return of[r.nextInt(of.length)];
++    }
++}
+diff --git a/src/test/java/com/hexhaki/piece/IslandTests.java b/src/test/java/com/hexhaki/piece/IslandTests.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..f52ae9f3843b3fe1f2e1ad4479ec197b0aa50c2c
+--- /dev/null
++++ b/src/test/java/com/hexhaki/piece/IslandTests.java
+@@ -0,0 +1,157 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece;
++
++import com.hexhaki.piece.island.Atlas;
++import com.hexhaki.piece.island.Chart;
++import com.hexhaki.piece.island.Isle;
++import com.hexhaki.piece.ui.ChartView;
++import com.hexhaki.piece.ui.ClashFont;
++import com.hexhaki.piece.ui.LogbookView;
++import com.hexhaki.piece.world.IslandField;
++import com.hexhaki.piece.world.IslandNames;
++import com.hexhaki.piece.world.Islands;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.ArrayList;
++import java.util.HashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.Random;
++
++/** The islands: their names, the chart everyone shares, and the Map page (dragged, zoomed, picked). */
++public final class IslandTests {
++    private static final Path SRC = Path.of("src/main/java/com/hexhaki/piece");
++
++    public static void main(String[] args) throws Exception {
++        names();
++        atlas();
++        page();
++        wiring();
++        Check.done("IslandTests");
++    }
++
++    static void names() {
++        Map<String, Integer> seen = new HashMap<>();
++        int n = 0;
++        int longest = 0;
++        for (int i = -30; i <= 30; i++) {
++            for (int j = -30; j <= 30; j++) {
++                String name = IslandNames.name(77L, Islands.of(i, j));
++                Check.that(name.equals(IslandNames.name(77L, Islands.of(i, j))), "an island keeps its name");
++                Check.that(name.matches("[A-Z][A-Za-z' ]+") && !name.contains("  ") && name.length() >= 4, "a name to be read: " + name);
++                longest = Math.max(longest, name.length());
++                seen.merge(name, 1, Integer::sum);
++                n++;
++            }
++        }
++        Check.that(longest <= 22, "none too long for the screen: " + longest);
++        Check.that(seen.size() > n * 0.6, "names are seldom shared: " + seen.size() + " of " + n);
++        // no two near one another: within three cells every way
++        int alike = 0;
++        for (int i = -30; i <= 27; i++) {
++            for (int j = -30; j <= 27; j++) {
++                for (int d = 1; d < 16; d++) {
++                    alike += IslandNames.name(77L, Islands.of(i, j)).equals(IslandNames.name(77L, Islands.of(i + d % 4, j + d / 4))) ? 1 : 0;
++                }
++            }
++        }
++        Check.that(alike < 40, "and hardly ever by neighbours: " + alike);
++        Check.that(!IslandNames.name(77L, 5L).equals(IslandNames.name(78L, 5L)) || !IslandNames.name(77L, 6L).equals(IslandNames.name(78L, 6L)),
++            "another world, other names");
++        Check.that(ClashFont.width("Widow's Rest") > 0, "the alert's letters write them");
++    }
++
++    static void atlas() {
++        Atlas a = new Atlas();
++        Check.that(a.find(-7L, new Atlas.Found("Ada", 3, true, -400, 1200)), "the first finds it");
++        Check.that(!a.find(-7L, new Atlas.Found("Bo", 4, false, 0, 0)) && a.of(-7L).by().equals("Ada"), "no one else does");
++        for (long k = 0; k < 900; k++) {
++            a.find(k * 0x100000001L, new Atlas.Found("P" + k, (int) k, k % 2 == 0, (int) k * 9, -(int) k));
++        }
++        Atlas back = Atlas.read(a.text());
++        Check.that(back.text().equals(a.text()) && back.islands().equals(a.islands()) && back.of(-7L).equals(a.of(-7L)), "read back as it was");
++        Check.that(Atlas.read("").islands().isEmpty() && Atlas.read("5,x;;7,Ada,1,1,2,3").islands().equals(List.of(7L)), "what cannot be read is left out");
++    }
++
++    static void page() {
++        long seed = 9L;
++        List<Isle> isles = new ArrayList<>();
++        for (int i = -3; i <= 3; i++) {
++            for (int j = -3; j <= 3; j++) {
++                double[] is = IslandField.held(i, j, seed);
++                if (is != null) {
++                    long id = Islands.of(i, j);
++                    isles.add(new Isle(id, IslandNames.name(seed, id), (int) is[0], (int) is[1], (float) is[2], (float) is[3], (float) is[4], (float) is[5],
++                        0, true, (int) is[0], (int) is[1], 9, "Wheat", "Iron", "Ada", "", false));
++                }
++            }
++        }
++        Chart.set(isles, true);
++        Chart.here = true;
++        Chart.x = isles.get(5).x();
++        Chart.z = isles.get(5).z();
++        Random r = new Random(3);
++        for (int[] size : new int[][] {{320, 200}, {427, 240}, {640, 360}, {960, 540}}) {
++            LogbookView.Layout l = LogbookView.Layout.of(size[0], size[1], LogbookView.MAP);
++            LogbookView.State s = new LogbookView.State(LogbookView.MAP);
++            LogbookView.Layout page = LogbookView.Layout.of(size[0], size[1], LogbookView.BANK);
++            Check.that(l.x1() - l.x0() >= page.x1() - page.x0() && l.y1() - l.y0() >= page.y1() - page.y0(), "the map takes the whole screen");
++            // in the middle: the player, on their island
++            int mx = size[0] / 2;
++            int first = -1;
++            int last = -1;
++            for (int y = 0; y < size[1]; y++) {
++                if (("chart:isle:" + isles.get(5).id()).equals(ChartView.at(null, l, s, mx, y))) {
++                    first = first < 0 ? y : first;
++                    last = y;
++                }
++            }
++            // the island's middle: its edge is a pixel or two wider than its land, whatever the zoom
++            int my = (first + last) / 2;
++            Check.that(first > 0 && last > first, "the island one stands on is under the arrow");
++            ChartView.click(l, s, "chart:isle:" + isles.get(5).id());
++            Check.that(s.chartPick == isles.get(5).id(), "an island is picked");
++            boolean card = false;
++            for (int x = size[0] / 2; x < size[0]; x++) {
++                for (int y = 0; y < size[1]; y += 5) {
++                    card |= "chart:card".equals(ChartView.at(null, l, s, x, y));
++                }
++            }
++            Check.that(card, "its card lies over the sea");
++            s.chartPick = null;
++            // zoomed about the mouse: the island under it stays under it, in and out, never past the ends
++            for (int k = 0; k < 200; k++) {
++                ChartView.zoom(l, s, mx, my, r.nextBoolean() ? 1 : -1);
++                Check.that(s.chartScale >= ChartView.CLOSEST && s.chartScale <= ChartView.FARTHEST, "within its ends");
++            }
++            Check.that(("chart:isle:" + isles.get(5).id()).equals(ChartView.at(null, l, s, mx, my)), "zooming holds what is under the mouse");
++            ChartView.click(l, s, "chart:here");
++            Check.that(Double.isNaN(s.chartX) && s.chartScale == ChartView.USUAL, "back to the arrow");
++            ChartView.drag(s, 50, -30);
++            Check.that(Math.abs(s.chartX - (Chart.x - 50 * ChartView.USUAL)) < 1.0E-6 && Math.abs(s.chartZ - (Chart.z + 30 * ChartView.USUAL)) < 1.0E-6,
++                "drawn along by the hand");
++            Check.that(ChartView.at(null, l, s, 0, 0) == null, "nothing outside the sea");
++        }
++        Chart.set(List.of(isles.get(0)), false);
++        Check.that(Chart.isles().size() == isles.size(), "one drawn again is not one more");
++        Chart.set(List.of(), true);
++    }
++
++    static void wiring() throws Exception {
++        String server = Files.readString(SRC.resolve("server/IslandServer.java"));
++        for (String need : new String[] {"AlertView.Kind.ISLAND", "Say.Look.ISLAND", "Quests.explored(player)", "new S2CIslands(true, all)", "AWAY"}) {
++            Check.that(server.contains(need), "the server: " + need);
++        }
++        Check.that(Files.readString(SRC.resolve("network/PieceNetwork.java")).contains("registerMessage(84, S2CIslands.class"), "its message is known");
++        Check.that(LogbookView.TABS[LogbookView.MAP].equals("Map"), "the log has its page");
++    }
++}
+diff --git a/src/test/java/com/hexhaki/piece/MenuTests.java b/src/test/java/com/hexhaki/piece/MenuTests.java
+index 2c4f075521ee1f3daaadcfe64fde393c418cbcbf..dfa1bf179540971d25fbbb829dc5ed31cc2d1033 100644
+--- a/src/test/java/com/hexhaki/piece/MenuTests.java
++++ b/src/test/java/com/hexhaki/piece/MenuTests.java
+@@ -133,9 +133,9 @@ public final class MenuTests {
+     static void rows() {
+         LogbookView.Data data = LogbookView.sample(0, false);
+         // 5.7.0: no Style & Haki page (the Haki is not a style's)
+-        Check.that(LogbookView.TABS.length == 5 && !java.util.Arrays.asList(LogbookView.TABS).contains("Style & Haki")
+-            && LogbookView.TABS[LogbookView.FRUIT].equals("Abilities") && LogbookView.TABS[LogbookView.BANK].equals("Bank"),
+-            "the log's pages: Masteries, Quests, Abilities, Crew, Bank");
++        Check.that(LogbookView.TABS.length == 6 && !java.util.Arrays.asList(LogbookView.TABS).contains("Style & Haki")
++            && LogbookView.TABS[LogbookView.FRUIT].equals("Abilities") && LogbookView.TABS[LogbookView.BANK].equals("Bank")
++            && LogbookView.TABS[LogbookView.MAP].equals("Map"), "the log's pages: Masteries, Quests, Abilities, Crew, Bank, Map");
+         Check.that(data.page(LogbookView.OVERVIEW).isEmpty(), "the overview has no list");
+     }
+ 
+diff --git a/tools/preview/UiPreview.java b/tools/preview/UiPreview.java
+index 5bb00887b784f15b26de5d4407fc744cea20fd70..d1915987fb78fa6945ccb7c26700dd0af4d6c0f8 100644
+--- a/tools/preview/UiPreview.java
++++ b/tools/preview/UiPreview.java
+@@ -740,6 +740,50 @@ public class UiPreview {
+         save(dir, "will-small-intro", 427, 240, c -> com.hexhaki.piece.ui.WillView.draw(c, small, intro, null, 4.0));
+     }
+ 
++    /** The Map page: a sea half known, one's own island and another's, an island picked, close by, far off, a small screen, nothing yet. */
++    static void chart(String dir) throws Exception {
++        long seed = 20261222L;
++        java.util.List<com.hexhaki.piece.island.Isle> isles = new java.util.ArrayList<>();
++        int n = 0;
++        for (int i = -4; i <= 4; i++) {
++            for (int j = -3; j <= 3; j++) {
++                double[] is = com.hexhaki.piece.world.IslandField.held(i, j, seed);
++                if (is == null || Math.hypot(i, j) > 3.4) {
++                    continue;
++                }
++                long id = com.hexhaki.piece.world.Islands.of(i, j);
++                n++;
++                int[] town = com.hexhaki.piece.world.VillageGround.chosen(is[0], is[1], seed);
++                isles.add(new com.hexhaki.piece.island.Isle(id, com.hexhaki.piece.world.IslandNames.name(seed, id), (int) is[0], (int) is[1], (float) is[2],
++                    (float) is[3], (float) is[4], (float) is[5], com.hexhaki.piece.world.IslandSide.of(id, seed), town != null, town == null ? 0 : town[0] * 16,
++                    town == null ? 0 : town[1] * 16, town == null ? 0 : 24 + n % 9, "Wheat, Sugar Cane, Iron, Gold", "Salmon, Coal, Emerald, Wool", "HexB1tDev",
++                    n % 7 == 3 ? "HexB1tDev" : n % 7 == 5 ? "Marrow" : "", n % 7 == 3));
++            }
++        }
++        Object[][] shots = {{"chart", 17.0, 0, "chart:sea", 640, 360, true}, {"chart-pick", 13.0, 3, "chart:in", 640, 360, true},
++            {"chart-far", 34.0, 0, "", 640, 360, true}, {"chart-near", 3.0, 3, "", 640, 360, true}, {"chart-small", 17.0, 1, "", 427, 240, true},
++            {"chart-none", 13.0, 0, "", 427, 240, false}};
++        for (Object[] shot : shots) {
++            com.hexhaki.piece.island.Chart.set((Boolean) shot[6] ? isles : java.util.List.of(), true);
++            com.hexhaki.piece.island.Chart.here = true;
++            com.hexhaki.piece.island.Chart.x = isles.get(9).x() + 420;
++            com.hexhaki.piece.island.Chart.z = isles.get(9).z() + 560;
++            com.hexhaki.piece.island.Chart.yaw = 215.0F;
++            LogbookView.State state = new LogbookView.State(LogbookView.MAP);
++            state.chartScale = (Double) shot[1];
++            if ((Integer) shot[2] > 0) {
++                com.hexhaki.piece.island.Isle pick = isles.get((Integer) shot[2] == 3 ? 9 : 10);
++                state.chartPick = pick.id();
++                state.chartX = pick.x() + 150;
++                state.chartZ = pick.z();
++            }
++            int w = (Integer) shot[4];
++            int h = (Integer) shot[5];
++            LogbookView.Layout layout = LogbookView.Layout.of(w, h, LogbookView.MAP);
++            save(dir, (String) shot[0], w, h, c -> LogbookView.draw(c, layout, LogbookView.sample(0, false), state, (String) shot[3], 7.2));
++        }
++    }
++
+     /** An island's market: everything on a merchant's stall, one kind, a small screen, an inn, and a noble with a fruit to buy or none. */
+     static void market(String dir) throws Exception {
+         com.hexhaki.piece.npc.SeaTalk.Trade merchant = com.hexhaki.piece.npc.SeaTalk.Trade.MERCHANT;
+@@ -1507,6 +1551,7 @@ public class UiPreview {
+         }
+         com.hexhaki.piece.hexes.MyHexes.set(862L, 48_250L, 12, lines, true);
+         market(dir);
++        chart(dir);
+         // the Quests page: nothing picked (how quests work), a quest picked and pinned, the locked and done lists, a kind filter, a
+         // faction quest, a small screen
+         int act = com.hexhaki.piece.ui.QuestsView.ACTIVE;
+-- 
+2.43.0
+
