@@ -1408,6 +1408,14 @@ public class UiPreview {
             com.hexhaki.piece.ui.XpView.draw(c, 10, 24, 135, 0.3, 0.55, 0.8);
             com.hexhaki.piece.ui.HealthBarView.draw(c, 10, 26, 34F, 40F, 0F, 24, 0, 0.0, 0.0);
         });
+        // Hexes gained and paid, over where the food bar is (its row drawn as a plain strip)
+        save(dir, "hexes-line", 120, 70, 4, c -> {
+            c.fill(0, 0, 120, 70, 0xFF5E8A4A);
+            c.fill(29, 24, 110, 33, 0xFF6B4A2A);
+            c.fill(29, 56, 110, 65, 0xFF6B4A2A);
+            com.hexhaki.piece.ui.HexView.draw(c, 110, 21, 312, 4_174, 0.6);
+            com.hexhaki.piece.ui.HexView.draw(c, 110, 53, -1_600, 1_248_250, 0.6);
+        });
     }
 
     static void masteries(String dir) throws Exception {
@@ -1442,6 +1450,26 @@ public class UiPreview {
             LogbookView.Layout layout = LogbookView.Layout.of(w, h);
             save(dir, (String) shot[0], w, h, c -> LogbookView.draw(c, layout, data, state, (String) shot[2], 7.2));
         }
+        // the Bank page: a captain with savings, all or a thousand picked, a small screen, nothing owned yet
+        java.util.List<com.hexhaki.piece.hexes.Account.Line> lines = new java.util.ArrayList<>();
+        Object[][] did = {{450L, "Pirate Raid", 12}, {-75L, "Bought: Sea Living", 12}, {312L, "Found", 12}, {38L, "Thanks from Marta the Farmer", 11},
+            {-1240L, "Dropped in defeat", 11}, {1600L, "Terror of the Seas", 10}, {925L, "Buried treasure", 9}, {-225L, "Bought: Deck Cannon Kit", 9},
+            {64L, "Taken by force", 8}, {-100L, "Handed over", 7}, {5000L, "Found", 5}, {-1600L, "Bought: Devil Fruit Map", 4}};
+        for (Object[] one : did) {
+            lines.add(new com.hexhaki.piece.hexes.Account.Line((Long) one[0], (String) one[1], (Integer) one[2]));
+        }
+        Object[][] banks = {{"bank", 3862L, 48_250L, 4, "deposit", 640, 360, true}, {"bank-some", 3862L, 1_248_250L, 2, "withdraw", 640, 360, true},
+            {"bank-small", 862L, 48_250L, 1, "hand", 427, 240, true}, {"bank-none", 0L, 0L, 4, "amount:1", 640, 360, false}};
+        for (Object[] shot : banks) {
+            com.hexhaki.piece.hexes.MyHexes.set((Long) shot[1], (Long) shot[2], 12, (Boolean) shot[7] ? lines : java.util.List.of(), true);
+            LogbookView.State state = new LogbookView.State(LogbookView.BANK);
+            state.amount = (Integer) shot[3];
+            int w = (Integer) shot[5];
+            int h = (Integer) shot[6];
+            LogbookView.Layout layout = LogbookView.Layout.of(w, h);
+            save(dir, (String) shot[0], w, h, c -> LogbookView.draw(c, layout, LogbookView.sample(0, false), state, (String) shot[4], 7.2));
+        }
+        com.hexhaki.piece.hexes.MyHexes.set(862L, 48_250L, 12, lines, true);
         // the Quests page: nothing picked (how quests work), a quest picked and pinned, the locked and done lists, a kind filter, a
         // faction quest, a small screen
         int act = com.hexhaki.piece.ui.QuestsView.ACTIVE;
@@ -2036,15 +2064,15 @@ public class UiPreview {
     static void galley(String dir) throws Exception {
         java.util.List<String> menu = com.hexhaki.piece.cooking.Galley.menu(1234567, 12);
         Object[][] shots = {
-            {"galley-menu", 480, 270, 5, 14, "buy:5"},
-            {"galley-cookbook", 480, 270, 0, 14, "buy:1"},
-            {"galley-poor", 480, 270, 8, 0, "dish:3"},
+            {"galley-menu", 480, 270, 5, 350, "buy:5"},
+            {"galley-cookbook", 480, 270, 0, 350, "buy:1"},
+            {"galley-poor", 480, 270, 8, 12, "dish:3"},
             {"galley-creative", 480, 270, 12, -1, null},
-            {"galley-small", 427, 240, 3, 2, "buy:1"},
-            {"galley-tiny", 320, 200, 15, 6, null},
+            {"galley-small", 427, 240, 3, 50, "buy:1"},
+            {"galley-tiny", 320, 200, 15, 150, null},
             // 5.6.1: a merchant of the merchant fleet (her wares: fittings, stores, furniture, catches, grand dishes, a fruit map)
-            {"galley-merchant", 480, 270, 0, 30, "buy:1"},
-            {"galley-merchant-map", 480, 270, 14, 40, "buy:1"}};
+            {"galley-merchant", 480, 270, 0, 750, "buy:1"},
+            {"galley-merchant-map", 480, 270, 14, 1000, "buy:1"}};
         java.util.List<String> wares = com.hexhaki.piece.cooking.Galley.wares(5);
         for (Object[] shot : shots) {
             boolean merchant = ((String) shot[0]).contains("merchant");

@@ -111,8 +111,9 @@ public final class TalkTests {
                 int n = 0;
                 int m = 0;
                 for (com.hexhaki.piece.npc.Robbery.Take t : loot) {
-                    Check.that(t.count() > 0 && t.count() <= 64, trade + ": " + t);
-                    Check.that(t.item().startsWith("minecraft:") || foods.contains(t.item()), trade + ": a real thing: " + t.item());
+                    boolean purse = t.item().equals(com.hexhaki.piece.hexes.HexRules.ITEM);
+                    Check.that(t.count() > 0 && t.count() <= (purse ? 130 : 64), trade + ": " + t);
+                    Check.that(purse || t.item().startsWith("minecraft:") || foods.contains(t.item()), trade + ": a real thing: " + t.item());
                     n += t.count();
                 }
                 for (com.hexhaki.piece.npc.Robbery.Take t : shaking) {

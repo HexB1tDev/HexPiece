@@ -17,19 +17,17 @@ import java.util.Random;
 /**
  * 5.4.7 (the owner: "They're going to be able to be bought from a cook in a village"): a cook's counter, pure. Each cook sells the
  * cookbook and a day's menu of the owner's foods ({@link #menu}: a few from every part of the cookbook, picked by the cook and the day,
- * so two cooks, or one cook on two days, offer different dishes), each at its chapter's price in emeralds (cooking/Seafood: {@code cost}
- * emeralds for {@code lot}). The server (server/GalleyServer) finds the menu again at every word; nothing the counter shows is trusted.
+ * so two cooks, or one cook on two days, offer different dishes), each at its chapter's price in Hexes (cooking/Seafood: {@code cost},
+ * HexRules.GEM Hexes each, for {@code lot}). The server (server/GalleyServer) finds the menu again at every word; nothing the counter shows is trusted.
  */
 public final class Galley {
-    /** The cookbook's id and price (emeralds), always first on the menu. */
+    /** The cookbook's id and price (Hexes), always first on the menu. */
     public static final String COOKBOOK = "cookbook";
-    public static final int COOKBOOK_COST = 3;
+    public static final int COOKBOOK_COST = 75;
     /** How near the cook one must stand to buy (blocks). */
     public static final double REACH = 8.0;
     /** A day's menu: how many from each chapter (Seafood.CHAPTERS' order: no raw cuts or materials, the dishes and the pantry). */
     static final int[] PER_CHAPTER = {0, 2, 1, 2, 3, 3, 1, 0, 0};
-    /** The emerald's id. */
-    public static final String EMERALD = "minecraft:emerald";
     /** A word at the counter (network/C2SGalley): buy, the counter closed; how many lots one buys at a word, at most. */
     public static final int BUY = 0;
     public static final int LEAVE = 1;
@@ -52,7 +50,7 @@ public final class Galley {
         return out;
     }
 
-    /** {cost in emeralds, how many one gets} for {@code id}, or null if no cook sells it. */
+    /** {cost in Hexes, how many one gets} for {@code id}, or null if no cook sells it. */
     public static int[] price(String id) {
         if (COOKBOOK.equals(id)) {
             return new int[] {COOKBOOK_COST, 1};
@@ -62,7 +60,7 @@ public final class Galley {
             return new int[] {ware.cost(), ware.lot()};
         }
         Seafood.Food food = Seafood.of(id);
-        return food == null ? null : new int[] {food.cost(), food.lot()};
+        return food == null ? null : new int[] {food.cost() * com.hexhaki.piece.hexes.HexRules.GEM, food.lot()};
     }
 
     /** How many lots of {@code id} one buys at a word, asked {@code times}: 1 to {@link #MOST_TIMES}, the cookbook one at a time. */
@@ -72,9 +70,9 @@ public final class Galley {
         return one ? 1 : Math.max(1, Math.min(MOST_TIMES, times));
     }
 
-    /** How many of its {@code lot} one may buy with {@code emeralds} (times: 0 if one cannot pay once). */
-    public static int affords(int emeralds, int cost) {
-        return cost <= 0 ? 0 : emeralds / cost;
+    /** How many of its {@code lot} one may buy with {@code hexes} (times: 0 if one cannot pay once). */
+    public static int affords(long hexes, int cost) {
+        return cost <= 0 ? 0 : (int) Math.min(Integer.MAX_VALUE, hexes / cost);
     }
 
     /**
@@ -85,22 +83,22 @@ public final class Galley {
     public static final String WARE = "ware:";
     public static final String MAP = "ware:map";
     /** The map's own price and the item it shows as. */
-    public static final int MAP_COST = 64;
+    public static final int MAP_COST = 1600;
     public static final String MAP_ITEM = "hexhaki:treasure_map_legendary";
     /** A piece of furniture's price. */
-    public static final int FURNITURE_COST = 6;
+    public static final int FURNITURE_COST = 150;
 
-    /** A ware: its item, name, what it is for, price in emeralds for {@code lot}. */
+    /** A ware: its item, name, what it is for, price in Hexes for {@code lot}. */
     public record Ware(String item, String name, String about, int cost, int lot) {
     }
 
     public static final List<Ware> WARES = List.of(
-        new Ware("hexhaki:deck_cannon_kit", "Deck Cannon Kit", "For a deck gun slot", 9, 1),
-        new Ware("hexhaki:triple_turret_kit", "Triple Turret Kit", "For her great gun slot", 24, 1),
-        new Ware("hexhaki:fleet_cannonball", "Cannonballs", "Shot for her guns", 2, 16),
-        new Ware("minecraft:gunpowder", "Gunpowder", "For fittings and guns", 2, 8),
-        new Ware("minecraft:iron_ingot", "Iron", "For fittings and hulls", 3, 8),
-        new Ware("minecraft:white_wool", "Sailcloth", "Wool for a new rig", 2, 8));
+        new Ware("hexhaki:deck_cannon_kit", "Deck Cannon Kit", "For a deck gun slot", 225, 1),
+        new Ware("hexhaki:triple_turret_kit", "Triple Turret Kit", "For her great gun slot", 600, 1),
+        new Ware("hexhaki:fleet_cannonball", "Cannonballs", "Shot for her guns", 50, 16),
+        new Ware("minecraft:gunpowder", "Gunpowder", "For fittings and guns", 50, 8),
+        new Ware("minecraft:iron_ingot", "Iron", "For fittings and hulls", 75, 8),
+        new Ware("minecraft:white_wool", "Sailcloth", "Wool for a new rig", 50, 8));
 
     /** The wares of the merchant fleet of event {@code serial}: the same for every merchant of that fleet. */
     public static List<String> wares(long serial) {
@@ -152,10 +150,10 @@ public final class Galley {
         return Math.floorDiv(gameTime, 24000L);
     }
 
-    /** The word at the counter after a sale ("2 Salmon Nigiri: 1 emerald"; a creative player's "on the house"). */
+    /** The word at the counter after a sale ("2 Salmon Nigiri: 25 Hexes"; a creative player's "on the house"). */
     public static String receipt(String id, int lot, int cost) {
         Ware ware = ware(id);
         String name = COOKBOOK.equals(id) ? "Sea Living" : ware != null ? ware.name() : Seafood.title(id);
-        return (lot > 1 ? lot + " " : "") + name + ": " + (cost <= 0 ? "on the house" : cost + (cost == 1 ? " emerald" : " emeralds"));
+        return (lot > 1 ? lot + " " : "") + name + ": " + (cost <= 0 ? "on the house" : com.hexhaki.piece.hexes.HexRules.say(cost));
     }
 }

@@ -218,6 +218,12 @@ public final class LogbookScreen extends Screen {
         } else if (at.startsWith("auto:")) {
             PieceNetwork.toServer(new C2SProgress(C2SProgress.FOCUS, Integer.parseInt(at.substring(5)), 0));
             this.stale();
+        } else if (at.startsWith("amount:")) {
+            this.state.amount = Integer.parseInt(at.substring(7)); // the Bank page's: how much a press moves
+        } else if (at.equals("deposit") || at.equals("withdraw") || at.equals("hand")) {
+            int op = at.equals("deposit") ? com.hexhaki.piece.network.C2SHexes.DEPOSIT : at.equals("withdraw")
+                ? com.hexhaki.piece.network.C2SHexes.WITHDRAW : com.hexhaki.piece.network.C2SHexes.HAND;
+            PieceNetwork.toServer(new com.hexhaki.piece.network.C2SHexes(op, com.hexhaki.piece.ui.BankView.amount(this.state)));
         } else if (at.equals("spread")) {
             PieceNetwork.toServer(new C2SProgress(C2SProgress.SPREAD, -1, 0));
             this.stale();
@@ -250,8 +256,8 @@ public final class LogbookScreen extends Screen {
 
     @Override
     public boolean m_6050_(double mouseX, double mouseY, double delta) {
-        if (this.state.tab == LogbookView.OVERVIEW || delta == 0) {
-            return false; // the Masteries page holds its eight attributes whole
+        if (this.state.tab == LogbookView.OVERVIEW || this.state.tab == LogbookView.BANK || delta == 0) {
+            return false; // the Masteries page holds its eight attributes whole, the Bank its last lines
         }
         if (this.state.tab == LogbookView.QUESTS) {
             int max = com.hexhaki.piece.ui.QuestsView.maxScroll(this.layout(),

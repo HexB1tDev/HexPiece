@@ -52,6 +52,7 @@ HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it
 - **Sea living**: 41 wild animals, fishing, more than 580 foods and 800 recipes, and the Sea Living book that explains them all.
 - **Bosses and sea beasts**: a fire-breathing dragon, the Kraken, Sea Kings and an Emperor of the Sea.
 - **Quests and levels**: levels up to 5000, skill points, daily quests, long quests and world events.
+- **Hexes**: the money of the sea, a purse to carry and a bank to keep it safe.
 - **Friends and family**: talk with people, earn their trust, marry, and raise children who learn from you.
 
 **What HexPiece changes in Minecraft**
@@ -227,7 +228,7 @@ Every key can be changed in **Options → Controls**.
 | `H` | Visual (Observation) Haki |
 | `G` | Conqueror's Haki |
 | Hold `R` | Turn every power off or back on |
-| `P` | The Captain's Log: masteries, quests, abilities and your crew |
+| `P` | The Captain's Log: masteries, quests, abilities, your crew and the bank |
 | `U` | The Gates of Control (only for the Will of Control) |
 
 With the Hito Hito no Mi, Model: Nika, a tap of `R` switches Devil Fruit mode on and off. Without a Devil Fruit, the Abilities are on
@@ -255,7 +256,18 @@ level and finish the stage before it, and from then on everything you do counts 
 
 Pin up to three quests (the pin on a quest's card) to see them on your screen while you play.
 
-### 5. Friends, enemies and crews
+### 5. Hexes
+
+**Hexes** are the money of the sea. Quests, world events, buried treasure, the cargo of a sunk ship and every beaten pirate or Marine pay
+in them, and a townsperson saved from a fight says thank you with a few.
+
+- What you carry is your **purse**. Shops take what is in it, and it **falls where you die**, for anyone to pick up.
+- The **Bank** tab of the Captain's Log (`P`) keeps the rest safe: deposit, withdraw, and read what came and went. It takes no deposit
+  in the middle of a fight.
+- **Drop a pouch** puts any amount on the ground, to hand to a friend.
+- Cooks and the merchant fleet sell for Hexes.
+
+### 6. Friends, enemies and crews
 
 - **Talk to people** by right-clicking them. Townspeople, Pirates and Marines remember you. Each one has a **trust** level, from
   enemy to friend, that grows when you chat, ask about them and say kind words, and drops when you are rude or hurt them.
@@ -265,7 +277,7 @@ Pin up to three quests (the pin on a quest's card) to see them on your screen wh
   island long enough for the stars to cool down.
 - Players form **crews** from the Crew page of the Captain's Log: one captain, officers and deckhands, all of the same side.
 
-### 6. Starting a family
+### 7. Starting a family
 
 - Become close friends with a townsperson, or a fighter of your side, by talking with them often and treating them well.
 - Once they trust you enough, you can **flirt** with them, then **date** them: hug, kiss, hold hands and talk about the future.

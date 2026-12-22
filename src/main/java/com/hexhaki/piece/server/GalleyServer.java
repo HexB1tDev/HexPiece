@@ -27,8 +27,8 @@ import net.minecraftforge.registries.RegistryObject;
 /**
  * 5.4.7 (the owner: "They're going to be able to be bought from a cook in a village"): a cook's menu on the server. A townsperson of the
  * cook's trade (npc/Civilian, server/SeaTalkServer's "What's cooking?") opens it: the cookbook and the day's dishes (cooking/Galley.menu,
- * the cook's own and the day's), each at its price in emeralds. Every word is checked here again, whatever the menu showed: the same cook
- * alive and within {@link Galley#REACH}, the day's menu found again, the dish on it, the emeralds (a creative player pays nothing); what is
+ * the cook's own and the day's), each at its price in Hexes. Every word is checked here again, whatever the menu showed: the same cook
+ * alive and within {@link Galley#REACH}, the day's menu found again, the dish on it, the Hexes (a creative player pays nothing); what is
  * bought goes into the pack, what does not fit dropped at one's feet.
  */
 public final class GalleyServer {
@@ -44,8 +44,8 @@ public final class GalleyServer {
             return;
         }
         List<String> menu = menu(level, npc);
-        int emeralds = player.m_150110_().f_35937_ ? -1 : ShipyardServer.count(player.m_150109_(), Galley.EMERALD);
-        PieceNetwork.sendTo(player, new S2CGalley(npc.m_19879_(), npc.title(), menu, emeralds));
+        long hexes = player.m_150110_().f_35937_ ? -1L : HexServer.purse(player);
+        PieceNetwork.sendTo(player, new S2CGalley(npc.m_19879_(), npc.title(), menu, hexes));
     }
 
     /** What {@code npc} sells: a cook's menu of the day, or a merchant of the merchant fleet's wares (phase 6). */
@@ -110,7 +110,8 @@ public final class GalleyServer {
                 return;
             }
         }
-        if (!ShipyardServer.pay(player, List.of(new Shipwright.Part(Galley.EMERALD, cost)))) {
+        if (!HexServer.pay(player, cost, "Bought: " + (Galley.ware(id) != null ? Galley.ware(id).name() : Galley.COOKBOOK.equals(id) ? "Sea Living"
+            : com.hexhaki.piece.cooking.Seafood.title(id)))) {
             return; // what is missing told by pay
         }
         if (WorldEvents.merchant(npc)) {
@@ -121,7 +122,8 @@ public final class GalleyServer {
         if (!bought.m_41619_()) {
             player.m_36176_(bought, false); // what does not fit, at one's feet
         }
-        Quests.post(player, com.hexhaki.piece.quest.Deed.TRADE, npc.m_20148_().toString(), 1);    }
+        Quests.post(player, com.hexhaki.piece.quest.Deed.TRADE, npc.m_20148_().toString(), 1);
+    }
 
     /** The item of a dish on the menu (null: none). */
     static Item item(String id) {

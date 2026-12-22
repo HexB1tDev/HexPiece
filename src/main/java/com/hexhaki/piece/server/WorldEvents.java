@@ -143,7 +143,7 @@ public final class WorldEvents {
         CompoundTag map;
         boolean mapGiven;
         String outcome = "";
-        /** Rewards owed to hands offline at an event's end: "xp,emeralds,prize,count". */
+        /** Rewards owed to hands offline at an event's end: "xp,hexes,prize,count". */
         final Map<UUID, String> owed = new HashMap<>();
         // live, never saved
         final Map<UUID, Integer> alive = new HashMap<>();
@@ -1246,9 +1246,11 @@ public final class WorldEvents {
     static void spill(ServerLevel level, FleetShip ship) {
         RandomSource r = level.m_213780_();
         String side = ship.type == null ? "pirate" : ship.type.side;
+        int[] hexes = com.hexhaki.piece.hexes.HexRules.cargo(3, 4, r::m_188503_);
         for (int k = 0; k < 4; k++) {
             List<String[]> drawn = com.hexhaki.piece.fleet.CrateLoot.roll(3, side, r::m_188503_);
             List<ItemStack> stacks = com.hexhaki.piece.fleet.FloatingCrate.stacks(drawn);
+            stacks.add(0, com.hexhaki.piece.hexes.HexItem.of(hexes[k]));
             double a = k * Math.PI * 0.5 + r.m_188500_();
             com.hexhaki.piece.fleet.FloatingCrate.throwUp(level, ship.m_20185_() + Math.cos(a) * 6.0, ship.m_20186_() + 3.0,
                 ship.m_20189_() + Math.sin(a) * 6.0, Math.cos(a) * 0.12, 0.3, Math.sin(a) * 0.12, stacks,
@@ -1307,8 +1309,8 @@ public final class WorldEvents {
         return com.hexhaki.piece.cooking.Galley.wares(state(level.m_7654_()).serial);
     }
 
-    /** A purchase from the merchant fleet ({@code emeralds} paid). */
-    public static void bought(ServerPlayer p, int emeralds) {
+    /** A purchase from the merchant fleet ({@code hexes} paid). */
+    public static void bought(ServerPlayer p, int hexes) {
         if (!(p.m_9236_() instanceof ServerLevel level)) {
             return;
         }
@@ -1316,7 +1318,7 @@ public final class WorldEvents {
         if (on(s) != WorldEvent.MERCHANT_FLEET) {
             return;
         }
-        give(level, s, p, 10.0 + Math.max(0, emeralds));
+        give(level, s, p, 10.0 + Math.max(0, hexes) / (double) com.hexhaki.piece.hexes.HexRules.GEM);
         s.done++;
         s.met |= s.done >= s.target;
         s.m_77762_();
@@ -1359,7 +1361,7 @@ public final class WorldEvents {
                 mates += !other.equals(p.getKey()) && crews.mates(p.getKey(), other) ? 1 : 0;
             }
             boolean bonus = EventRules.bonus(e, side, s.met, s.winner);
-            long[] r = EventRules.reward(p.getValue(), total, shares.size(), set.xp(), set.emeralds(), s.difficulty, bonus, mates);
+            long[] r = EventRules.reward(p.getValue(), total, shares.size(), set.xp(), set.hexes(), s.difficulty, bonus, mates);
             boolean prize = p.getKey().equals(top);
             String owed = r[0] + "," + r[1] + "," + (prize ? e.prize : "") + "," + (prize ? e.prizeCount : 0);
             if (hand != null) {
@@ -1424,25 +1426,23 @@ public final class WorldEvents {
         s.m_77762_();
     }
 
-    /** {@code hand}'s share paid ("xp,emeralds,prize,count"). */
+    /** {@code hand}'s share paid ("xp,hexes,prize,count"). */
     static void pay(ServerPlayer hand, WorldEvent e, String owed) {
         String[] f = owed.split(",", -1);
         if (f.length < 4) {
             return;
         }
         long xp = parse(f[0]);
-        long emeralds = parse(f[1]);
+        long hexes = parse(f[1]);
         if (xp > 0) {
             ProgressServer.award(hand, xp, "the " + e.title);
         }
-        if (emeralds > 0) {
-            Quests.give(hand, "minecraft:emerald", (int) Math.min(Integer.MAX_VALUE, emeralds));
-        }
+        HexServer.earn(hand, hexes, e.title);
         int count = (int) parse(f[3]);
         if (!f[2].isEmpty() && count > 0) {
             Quests.give(hand, f[2], count);
         }
-        Say.to(hand, Say.EVENT, e.title, xp + " XP, " + emeralds + " emeralds"
+        Say.to(hand, Say.EVENT, e.title, xp + " XP, " + com.hexhaki.piece.hexes.HexRules.say(hexes)
             + (!f[2].isEmpty() && count > 0 ? " and the top hand's prize" : ""));
     }
 

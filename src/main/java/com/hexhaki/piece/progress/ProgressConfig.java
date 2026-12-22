@@ -95,19 +95,19 @@ public final class ProgressConfig {
     public int eventsCountdown = 180;
     public final Map<String, EventSetting> events = new LinkedHashMap<>();
 
-    /** An event's settings: on at all, its length (real minutes), an average share's XP and emeralds, the least level to take part. */
-    public record EventSetting(boolean on, int minutes, double xp, int emeralds, int level) {
+    /** An event's settings: on at all, its length (real minutes), an average share's XP and Hexes, the least level to take part. */
+    public record EventSetting(boolean on, int minutes, double xp, int hexes, int level) {
     }
 
     /** {@code e}'s settings (its defaults unless the file says otherwise). */
     public EventSetting event(com.hexhaki.piece.event.WorldEvent e) {
         EventSetting s = this.events.get(e.key());
-        return s != null ? s : new EventSetting(true, e.minutes, e.xp, e.emeralds, e.level);
+        return s != null ? s : new EventSetting(true, e.minutes, e.xp, e.hexes, e.level);
     }
 
     public ProgressConfig() {
         for (com.hexhaki.piece.event.WorldEvent e : com.hexhaki.piece.event.WorldEvent.values()) {
-            this.events.put(e.key(), new EventSetting(true, e.minutes, e.xp, e.emeralds, e.level));
+            this.events.put(e.key(), new EventSetting(true, e.minutes, e.xp, e.hexes, e.level));
         }
         this.xp.put("kill_per_health", 0.5);
         this.xp.put("npc_factor", 2.0);
@@ -246,7 +246,9 @@ public final class ProgressConfig {
                     EventSetting d = c.events.get(e.key());
                     boolean on = one.get("on") instanceof Boolean b ? b : d.on();
                     c.events.put(e.key(), new EventSetting(on, (int) num(one.get("minutes"), d.minutes(), 1, 240),
-                        num(one.get("xp"), d.xp(), 0, 1e7), (int) num(one.get("emeralds"), d.emeralds(), 0, 10_000),
+                        num(one.get("xp"), d.xp(), 0, 1e7), (int) (one.get("hexes") == null && one.get("emeralds") != null
+                        ? num(one.get("emeralds"), 0, 0, 10_000) * com.hexhaki.piece.hexes.HexRules.GEM // a file from before Hexes
+                        : num(one.get("hexes"), d.hexes(), 0, 250_000)),
                         (int) num(one.get("min_level"), d.level(), 1, 100_000)));
                 }
             }
@@ -329,7 +331,7 @@ public final class ProgressConfig {
         for (Map.Entry<String, EventSetting> e : this.events.entrySet()) {
             EventSetting v = e.getValue();
             s.append(",\n    \"").append(e.getKey()).append("\": {\"on\": ").append(v.on()).append(", \"minutes\": ").append(v.minutes())
-                .append(", \"xp\": ").append(n(v.xp())).append(", \"emeralds\": ").append(v.emeralds()).append(", \"min_level\": ")
+                .append(", \"xp\": ").append(n(v.xp())).append(", \"hexes\": ").append(v.hexes()).append(", \"min_level\": ")
                 .append(v.level()).append('}');
         }
         s.append("},\n");

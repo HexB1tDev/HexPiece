@@ -50,7 +50,7 @@ public final class Seafood {
     /**
      * One item: its id (hexhaki:&lt;id&gt;), chapter, way ({@link #CATCH}, {@link #CRAFT}, {@link #COOK}, {@link #SMOKE}), how many a
      * recipe makes, its ingredients (an item id, "minecraft:..." for Minecraft's own and a bare id for ours, or "#group": any of the
-     * group's), the hunger and saturation it gives, a cook's price ({@code cost} emeralds for {@code lot}), how often it bites on a hook
+     * group's), the hunger and saturation it gives, a cook's price ({@code cost} times HexRules.GEM Hexes for {@code lot}), how often it bites on a hook
      * (0: never), its flags (plain: no food; snack, bowl, poison), the animal (its entity id) or outfit it comes from ("-": none), how
      * many stack, and its name (the pack's, as the language file has it).
      */

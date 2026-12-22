@@ -103,7 +103,7 @@ public class FloatingCrate extends Entity {
                 new net.minecraft.resources.ResourceLocation(one[0]));
             int count = Integer.parseInt(one[1]);
             if (item != null && count > 0) {
-                out.add(new ItemStack(item, count));
+                out.add(com.hexhaki.piece.hexes.HexItem.stack(item, count));
             }
         }
         return out;

@@ -85,7 +85,7 @@ public final class EventTests {
             Check.that(e.title.equals(titles[i]), "named as the owner did: " + titles[i]);
             Check.that(!e.about.isEmpty() && !e.objective(5).isEmpty() && !e.how("").isEmpty() && !e.how("PIRATE").isEmpty()
                 && !e.how("MARINE").isEmpty(), e + ": its words");
-            Check.that(e.minutes >= 5 && e.minutes <= 30 && e.xp > 0 && e.emeralds > 0 && e.level >= 1 && e.prizeCount >= 1
+            Check.that(e.minutes >= 5 && e.minutes <= 30 && e.xp > 0 && e.hexes > 0 && e.level >= 1 && e.prizeCount >= 1
                 && e.prize.contains(":"), e + ": its defaults");
             Check.that(WorldEvent.of(e.ordinal()) == e, e + ": by its number");
         }
@@ -113,7 +113,7 @@ public final class EventTests {
     /** Rewards by contribution: an average share the event's own, more for more (capped), the bonus, crewmates, none under the bar. */
     static void rewards() {
         long[] average = EventRules.reward(100, 400, 4, 1000, 10, 1.0, false, 0);
-        Check.that(average[0] == 1000 && average[1] == 10, "an average share: the event's XP and emeralds");
+        Check.that(average[0] == 1000 && average[1] == 10, "an average share: the event's XP and Hexes");
         long[] top = EventRules.reward(1000, 1100, 10, 1000, 10, 1.0, false, 0);
         Check.that(top[0] == Math.round(1000 * EventRules.MOST_SHARE), "the top share capped at " + EventRules.MOST_SHARE + " times the average");
         long[] small = EventRules.reward(10, 1000, 2, 1000, 10, 1.0, false, 0);
@@ -190,7 +190,7 @@ public final class EventTests {
         ProgressConfig c = ProgressConfig.read(edited);
         Check.that(c.eventsEveryMin == 5 && c.eventsEveryMax == 5 && c.eventsCountdown == 30, "the clock's settings, held in order");
         ProgressConfig.EventSetting raid = c.event(WorldEvent.RAID);
-        Check.that(!raid.on() && raid.minutes() == 240 && raid.xp() == 50 && raid.emeralds() == 0 && raid.level() == 7, "an event's settings, held");
+        Check.that(!raid.on() && raid.minutes() == 240 && raid.xp() == 50 && raid.hexes() == 0 && raid.level() == 7, "an event's settings, held");
         Check.that(c.event(WorldEvent.COOKING).equals(d.event(WorldEvent.COOKING)), "the rest at their defaults");
     }
 

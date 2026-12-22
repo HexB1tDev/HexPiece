@@ -253,9 +253,7 @@ public final class Quests {
         QuestDef.Reward r = q.reward();
         Say.to(player, Say.QUEST, q.title(), "done \u00a77(" + r.line() + ")");
         com.hexhaki.piece.PieceSounds.play(player, com.hexhaki.piece.progress.ProgressRules.SOUND, 0.7F, 1.2F);
-        if (r.emeralds() > 0) {
-            give(player, "minecraft:emerald", r.emeralds());
-        }
+        HexServer.earn(player, r.hexes(), q.title());
         for (String item : r.items()) {
             int cut = item.lastIndexOf(' ');
             give(player, item.substring(0, cut), Integer.parseInt(item.substring(cut + 1)));
@@ -374,7 +372,7 @@ public final class Quests {
     private static final java.util.Map<java.util.UUID, double[]> SAILING = WorldMemory.of(new java.util.HashMap<>());
 
     /**
-     * Phase 5, every five seconds: an island stood on (on its land, out of the water: ISLAND, its number), the emeralds carried
+     * Phase 5, every five seconds: an island stood on (on its land, out of the water: ISLAND, its number), the Hexes owned
      * (WEALTH), and the blocks the ship under them has sailed since the last look (SAIL; aboard the same ship, never a jump of a
      * teleport's size).
      */
@@ -390,7 +388,7 @@ public final class Quests {
                 post(player, com.hexhaki.piece.quest.Deed.ISLAND, String.valueOf(island), 1);
             }
         }
-        post(player, com.hexhaki.piece.quest.Deed.WEALTH, "", ShipyardServer.count(player.m_150109_(), "minecraft:emerald"));
+        post(player, com.hexhaki.piece.quest.Deed.WEALTH, "", (int) Math.min(Integer.MAX_VALUE, HexServer.total(player)));
         com.hexhaki.piece.fleet.FleetShip ship = com.hexhaki.piece.fleet.Decks.aboard(player);
         if (ship == null && player.m_20202_() instanceof com.hexhaki.piece.fleet.FleetShip riding) {
             ship = riding; // at her helm or a gun

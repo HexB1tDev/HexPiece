@@ -1634,6 +1634,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 com.hexhaki.piece.treasure.TreasureRules.rank(this.type.tier, r::m_188503_), r);
         }
         int mapIn = map == null ? -1 : r.m_188503_(n);
+        int[] hexes = com.hexhaki.piece.hexes.HexRules.cargo(this.type.tier, n, r::m_188503_); // her strongbox, shared among them
         // 6.9.0: seldom, a Magical Root in one of the others (treasure/TreasureRules.ROOT_SHIP)
         int rootIn = n > 0 && com.hexhaki.piece.treasure.TreasureRules.root(com.hexhaki.piece.treasure.TreasureRules.rootShip(this.type.tier),
             r::m_188503_) ? (mapIn < 0 ? r.m_188503_(n) : (mapIn + 1) % n) : -1;
@@ -1644,6 +1645,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             double push = CrateLoot.OUT + r.m_188500_() * CrateLoot.OUT_MORE;
             java.util.List<String[]> drawn = CrateLoot.roll(this.type.tier, this.type.side, r::m_188503_);
             java.util.List<net.minecraft.world.item.ItemStack> stacks = FloatingCrate.stacks(drawn);
+            stacks.add(0, com.hexhaki.piece.hexes.HexItem.of(hexes[k]));
             int rank = CrateLoot.rank(drawn);
             if (k == mapIn) {
                 // the map's chest takes the map's rank (its look says what it holds)

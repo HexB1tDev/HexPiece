@@ -12,13 +12,14 @@ package com.hexhaki.piece.ui;
 
 import com.hexhaki.piece.cooking.Galley;
 import com.hexhaki.piece.cooking.Seafood;
+import com.hexhaki.piece.hexes.HexRules;
 import java.util.List;
 
 /**
  * 5.4.7 (the owner: "They're going to be able to be bought from a cook in a village"): a cook's menu (pure; drawn by
  * client/cooking/GalleyScreen, previewed by tools/preview/UiPreview). A chalkboard in a wooden frame: "Today's Menu" chalked over it, the
  * cook's name under that; the day's dishes (the cookbook first) in a grid on its left, the one picked on its right, large, with what it
- * fills, how it is made (as the cookbook has it) and its price; "Buy" and "Buy 5" under it, or why one cannot; the emeralds one carries at
+ * fills, how it is made (as the cookbook has it) and its price; "Buy" and "Buy 5" under it, or why one cannot; the Hexes one carries at
  * its foot.
  */
 public final class GalleyView {
@@ -45,17 +46,17 @@ public final class GalleyView {
     public static final class State {
         public String keeper = "";
         public List<String> menu = List.of();
-        /** The emeralds one carries (-1: a creative player's: all free). */
-        public int emeralds;
+        /** The Hexes one carries (-1: a creative player's: all free). */
+        public long hexes;
         public int picked;
 
         public State() {
         }
 
-        public void fill(String keeper, List<String> menu, int emeralds) {
+        public void fill(String keeper, List<String> menu, long hexes) {
             this.keeper = keeper == null ? "" : keeper;
             this.menu = menu == null ? List.of() : List.copyOf(menu);
-            this.emeralds = emeralds;
+            this.hexes = hexes;
             this.picked = Math.max(0, Math.min(Math.max(0, this.menu.size() - 1), this.picked));
         }
     }
@@ -178,7 +179,7 @@ public final class GalleyView {
         return state.menu.isEmpty() ? null : state.menu.get(Math.max(0, Math.min(state.menu.size() - 1, state.picked)));
     }
 
-    /** How many lots {@code times} costs in emeralds, or -1 if the dish is unknown. */
+    /** How many lots {@code times} costs in Hexes, or -1 if the dish is unknown. */
     static int cost(String id, int times) {
         int[] price = Galley.price(id);
         return price == null ? -1 : price[0] * Galley.times(id, times);
@@ -190,11 +191,11 @@ public final class GalleyView {
         if (id == null || cost(id, times) < 0) {
             return "Nothing on the menu";
         }
-        if (state.emeralds < 0) {
+        if (state.hexes < 0) {
             return "";
         }
-        int need = cost(id, times) - state.emeralds;
-        return need > 0 ? "Need " + need + " more " + (need == 1 ? "emerald" : "emeralds") : "";
+        long need = cost(id, times) - state.hexes;
+        return need > 0 ? HexRules.say(need) + " short" : "";
     }
 
     /** A click on {@code at}: the screen's own part (a dish picked: true); a purchase is the screen's to send. */
@@ -228,13 +229,13 @@ public final class GalleyView {
         return Galley.COOKBOOK.equals(id) ? "Sea Living" : ware != null ? ware.name() : Seafood.title(id);
     }
 
-    /** The price as the menu chalks it ("4 for 1 emerald", "3 emeralds"). */
+    /** The price as the menu chalks it ("4 for 25 Hexes", "75 Hexes"). */
     static String price(String id) {
         int[] p = Galley.price(id);
         if (p == null) {
             return "";
         }
-        return (p[1] > 1 ? p[1] + " for " : "") + p[0] + (p[0] == 1 ? " emerald" : " emeralds");
+        return (p[1] > 1 ? p[1] + " for " : "") + HexRules.say(p[0]);
     }
 
     public static void draw(UiCanvas c, Layout layout, State state, String hover, double seconds) {
@@ -270,12 +271,11 @@ public final class GalleyView {
         }
         drawGrid(c, layout, state, hover);
         drawPicked(c, layout, state, hover);
-        // the foot: one's emeralds
+        // the foot: one's purse
         int footY = b[3] - 14;
-        c.item(Galley.EMERALD, b[0] + 8, footY - 4, 14);
-        String purse = state.emeralds < 0 ? "Creative: on the house" : "You have " + state.emeralds
-            + (state.emeralds == 1 ? " emerald" : " emeralds");
-        c.text(c.fit(purse, split - b[0] - 30), b[0] + 26, footY, state.emeralds == 0 ? PINK : CHALK, false);
+        DeckUi.symbol(c, com.hexhaki.piece.chat.Glyph.HEX, b[0] + 11, footY - 1, 1);
+        String purse = state.hexes < 0 ? "Creative: on the house" : "In the purse: " + HexRules.say(state.hexes);
+        c.text(c.fit(purse, split - b[0] - 30), b[0] + 26, footY, state.hexes == 0 ? PINK : CHALK, false);
         int[] x = layout.close();
         c.centered("x", (x[0] + x[2]) / 2, x[1] + 2, "close".equals(hover) ? PINK : FADED, false);
     }
@@ -369,7 +369,7 @@ public final class GalleyView {
             c.centered(c.fit(why, width), cx, priceY + 11, PINK, false);
         } else if (!book && overMany && p != null) {
             int times = Galley.times(id, MANY);
-            c.centered(c.fit(p[1] * times + " for " + p[0] * times + " emeralds", width), cx, priceY + 11, GREEN, false);
+            c.centered(c.fit(p[1] * times + " for " + HexRules.say((long) p[0] * times), width), cx, priceY + 11, GREEN, false);
         }
     }
 

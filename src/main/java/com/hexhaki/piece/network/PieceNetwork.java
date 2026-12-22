@@ -69,8 +69,9 @@ public final class PieceNetwork {
      * 74 (6.9.8): four more gestures ahead of the kisses', the children's own; Gear 5 without a key.
      * 75 (6.9.9): Rage and the scene it begins with (an effect of its own; S2CUoFx 1030 to 1032).
      * 76 (7.0.0): one more answer in a talk (a date). 77 (7.0.1): the Supa fruit's effects told anew (S2CUoFx 200 to 209).
-     * 78 (7.0.6): the levels redone: S2CAlert (79), the attribute every new point goes into (S2CProgress, C2SProgress). */
-    private static final String PROTOCOL = "78";
+     * 78 (7.0.6): the levels redone: S2CAlert (79), the attribute every new point goes into (S2CProgress, C2SProgress).
+     * 79 (7.0.7): Hexes, the purse and the bank (S2CHexes 80, C2SHexes 81; a cook's menu priced in them). */
+    private static final String PROTOCOL = "79";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -187,6 +188,9 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(78, C2SGomu.class, C2SGomu::encode, C2SGomu::decode, C2SGomu::handle);
         // 7.0.6: a few large words on the screen (server/ProgressServer, a level gained)
         CHANNEL.registerMessage(79, S2CAlert.class, S2CAlert::encode, S2CAlert::decode, S2CAlert::handle);
+        // 7.0.7: Hexes, the purse and the bank (server/HexServer, the log's Bank page)
+        CHANNEL.registerMessage(80, S2CHexes.class, S2CHexes::encode, S2CHexes::decode, S2CHexes::handle);
+        CHANNEL.registerMessage(81, C2SHexes.class, C2SHexes::encode, C2SHexes::decode, C2SHexes::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

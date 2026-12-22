@@ -430,7 +430,7 @@ public final class QuestsView {
         }
         if (y2 + 22 <= l.bottom()) {
             DeckUi.label(c, "Reward", d[0], y2 + 2, d[1]);
-            c.wrap("XP and emeralds by your share of the points; more if its objective is met; more with crewmates who take part; "
+            c.wrap("XP and Hexes by your share of the points; more if its objective is met; more with crewmates who take part; "
                 + "the top hand's prize too.", d[0], y2 + 14, w, DeckUi.BRASS_LIGHT, 10, Math.max(1, (l.bottom() - y2 - 14) / 10));
         }
     }
@@ -780,7 +780,7 @@ public final class QuestsView {
         if (y + 22 <= limit) {
             DeckUi.label(c, "Reward", d[0], y, d[1]);
             QuestDef.Reward r = q.kind() == QuestDef.Kind.DAILY
-                ? new QuestDef.Reward(com.hexhaki.piece.quest.Dailies.xp(q, level), q.reward().emeralds(), q.reward().items(), q.reward().title())
+                ? new QuestDef.Reward(com.hexhaki.piece.quest.Dailies.xp(q, level), q.reward().hexes(), q.reward().items(), q.reward().title())
                 : q.reward();
             String when = q.kind() == QuestDef.Kind.DAILY ? " (gone when the day turns)" : q.kind() == QuestDef.Kind.FACTION
                 ? " (new ones each week)" : "";

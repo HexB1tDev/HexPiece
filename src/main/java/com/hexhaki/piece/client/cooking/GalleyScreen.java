@@ -24,7 +24,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * 5.4.7: a cook's menu (ui/GalleyView draws it; server/GalleyServer fills it, network/S2CGalley, and answers it, network/C2SGalley). A
- * dish clicked is picked; "Buy" and "Buy 5" send the word, and the server's answer (the emeralds left) refreshes the board. Escape
+ * dish clicked is picked; "Buy" and "Buy 5" send the word, and the server's answer (the Hexes left) refreshes the board. Escape
  * closes it, and the cook goes back to their kitchen.
  */
 public final class GalleyScreen extends Screen {
@@ -35,7 +35,7 @@ public final class GalleyScreen extends Screen {
     GalleyScreen(S2CGalley data) {
         super(Component.m_237113_("Cook"));
         this.data = data;
-        this.state.fill(data.keeper(), data.menu(), data.emeralds());
+        this.state.fill(data.keeper(), data.menu(), data.hexes());
     }
 
     /** The server's word: the menu opened, or told again after a purchase. */
@@ -43,7 +43,7 @@ public final class GalleyScreen extends Screen {
         Minecraft mc = Minecraft.m_91087_();
         if (mc.f_91080_ instanceof GalleyScreen open && open.data.npc() == message.npc()) {
             open.data = message;
-            open.state.fill(message.keeper(), message.menu(), message.emeralds());
+            open.state.fill(message.keeper(), message.menu(), message.hexes());
             return;
         }
         mc.m_91152_(new GalleyScreen(message));

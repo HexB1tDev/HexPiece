@@ -18,27 +18,27 @@ package com.hexhaki.piece.event;
  */
 public enum WorldEvent {
     SEA_BEASTS("Sea Beast Invasion", "Powerful sea beasts have risen in these waters. Beat them back before they scatter.",
-        Where.SEA, Goal.ALL, 20, 15, 1600, 18, "minecraft:diamond", 2),
+        Where.SEA, Goal.ALL, 20, 15, 1600, 450, "minecraft:diamond", 2),
     BLOCKADE("Marine Blockade", "Marine ships have closed round an island. Pirates: sink them or slip ashore. Marines: hold the line.",
-        Where.ISLAND, Goal.PIRATE, 30, 15, 1800, 20, "hexhaki:triple_turret_kit", 1),
+        Where.ISLAND, Goal.PIRATE, 30, 15, 1800, 500, "hexhaki:triple_turret_kit", 1),
     RAID("Pirate Raid", "Pirates are raiding an island's townsfolk. Drive every raider off. Pirates may join the plunder instead.",
-        Where.ISLAND, Goal.NOT_PIRATE, 15, 12, 1200, 14, "minecraft:golden_apple", 2),
+        Where.ISLAND, Goal.NOT_PIRATE, 15, 12, 1200, 350, "minecraft:golden_apple", 2),
     TREASURE_FLEET("Treasure Fleet", "A treasure ship heavy with rare crates is under way. Sink her and reel in what she carries.",
-        Where.SEA, Goal.ALL, 20, 15, 1500, 16, "minecraft:diamond", 3),
+        Where.SEA, Goal.ALL, 20, 15, 1500, 400, "minecraft:diamond", 3),
     FRUIT_EXPEDITION("Devil Fruit Expedition", "A map to a rare devil fruit waits on an island: the first ashore takes it. Dig up the "
-        + "fruit before time runs out.", Where.ISLAND, Goal.ALL, 25, 20, 1400, 16, "minecraft:diamond", 2),
+        + "fruit before time runs out.", Where.ISLAND, Goal.ALL, 25, 20, 1400, 400, "minecraft:diamond", 2),
     MANHUNT("Manhunt", "A notorious pirate is hiding on an island. Hunt him down. Pirates on that island: escape the Marines sent "
-        + "after you.", Where.ISLAND, Goal.ALL, 30, 12, 1500, 16, "minecraft:diamond", 2),
+        + "after you.", Where.ISLAND, Goal.ALL, 30, 12, 1500, 400, "minecraft:diamond", 2),
     COOKING("Cooking Festival", "The seas are cooking together: make the festival's five dishes, as many as you can.",
-        Where.ANYWHERE, Goal.ALL, 1, 20, 900, 10, "hexhaki:cookbook", 1),
+        Where.ANYWHERE, Goal.ALL, 1, 20, 900, 250, "hexhaki:cookbook", 1),
     RESCUE("Emergency Rescue", "A ship is sinking. Climb aboard and mend her hull with planks before she goes down.",
-        Where.SEA, Goal.ALL, 10, 10, 1000, 12, "minecraft:diamond", 1),
+        Where.SEA, Goal.ALL, 10, 10, 1000, 300, "minecraft:diamond", 1),
     NAVAL_BATTLE("Naval Battle", "Two fleets have met at sea. Join your side and sink the other's ships.",
-        Where.SEA, Goal.SIDES, 40, 15, 2000, 22, "hexhaki:triple_turret_kit", 1),
+        Where.SEA, Goal.SIDES, 40, 15, 2000, 550, "hexhaki:triple_turret_kit", 1),
     FESTIVAL("Island Festival", "An island is celebrating. Trade, cook, talk with its folk and give gifts there. No robbing!",
-        Where.ISLAND, Goal.ALL, 1, 20, 900, 10, "minecraft:cake", 1),
+        Where.ISLAND, Goal.ALL, 1, 20, 900, 250, "minecraft:cake", 1),
     MERCHANT_FLEET("Merchant Fleet", "Merchant ships have anchored off an island with rare goods, ingredients and ship fittings. "
-        + "Board them and buy.", Where.COAST, Goal.ALL, 1, 20, 700, 6, "hexhaki:deck_cannon_kit", 1);
+        + "Board them and buy.", Where.COAST, Goal.ALL, 1, 20, 700, 150, "hexhaki:deck_cannon_kit", 1);
 
     /** Where an event happens. */
     public enum Where {
@@ -68,15 +68,15 @@ public enum WorldEvent {
     public final String about;
     public final Where where;
     public final Goal goal;
-    /** The defaults: the least level to take part, its length (real minutes), the XP and emeralds of an average share, the top hand's prize. */
+    /** The defaults: the least level to take part, its length (real minutes), the XP and Hexes of an average share, the top hand's prize. */
     public final int level;
     public final int minutes;
     public final double xp;
-    public final int emeralds;
+    public final int hexes;
     public final String prize;
     public final int prizeCount;
 
-    WorldEvent(String title, String about, Where where, Goal goal, int level, int minutes, double xp, int emeralds, String prize,
+    WorldEvent(String title, String about, Where where, Goal goal, int level, int minutes, double xp, int hexes, String prize,
         int prizeCount) {
         this.title = title;
         this.about = about;
@@ -85,7 +85,7 @@ public enum WorldEvent {
         this.level = level;
         this.minutes = minutes;
         this.xp = xp;
-        this.emeralds = emeralds;
+        this.hexes = hexes;
         this.prize = prize;
         this.prizeCount = prizeCount;
     }

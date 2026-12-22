@@ -133,8 +133,9 @@ public final class MenuTests {
     static void rows() {
         LogbookView.Data data = LogbookView.sample(0, false);
         // 5.7.0: no Style & Haki page (the Haki is not a style's)
-        Check.that(LogbookView.TABS.length == 4 && !java.util.Arrays.asList(LogbookView.TABS).contains("Style & Haki")
-            && LogbookView.TABS[LogbookView.FRUIT].equals("Abilities"), "the log's pages: Masteries, Quests, Abilities, Crew");
+        Check.that(LogbookView.TABS.length == 5 && !java.util.Arrays.asList(LogbookView.TABS).contains("Style & Haki")
+            && LogbookView.TABS[LogbookView.FRUIT].equals("Abilities") && LogbookView.TABS[LogbookView.BANK].equals("Bank"),
+            "the log's pages: Masteries, Quests, Abilities, Crew, Bank");
         Check.that(data.page(LogbookView.OVERVIEW).isEmpty(), "the overview has no list");
     }
 
@@ -211,7 +212,9 @@ public final class MenuTests {
             LogbookView.Layout s = LogbookView.Layout.of(size[0], size[1]);
             Check.that(s.top() < s.bottom() - 100 && s.list()[1] < s.detail()[0], "a body with room in its two columns at " + size[0]);
             for (int t = 0; t < LogbookView.TABS.length; t++) {
-                Check.that(s.tab(t)[2] < s.close()[0], "the tabs clear of the X at " + size[0]);
+                int[] box = s.tab(t);
+                Check.that((box[2] < s.close()[0] || box[1] > s.close()[3]) && box[2] <= s.x1() - 4, "the tabs clear of the X, inside the log at " + size[0]);
+                Check.that(t == 0 || box[0] >= s.tab(t - 1)[2], "no tab over another at " + size[0]);
             }
         }
     }

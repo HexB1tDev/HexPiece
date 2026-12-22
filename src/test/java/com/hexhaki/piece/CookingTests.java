@@ -240,12 +240,12 @@ public final class CookingTests {
         }
         Check.that(chapters.equals(Set.of("cooked", "smoked", "pantry", "galley", "house_specials", "captains_table")),
             "a menu has something of every chapter a cook sells: " + chapters);
-        Check.that(java.util.Arrays.equals(Galley.price(Galley.COOKBOOK), new int[] {Galley.COOKBOOK_COST, 1}), "the cookbook: 3 emeralds");
+        Check.that(java.util.Arrays.equals(Galley.price(Galley.COOKBOOK), new int[] {Galley.COOKBOOK_COST, 1}), "the cookbook at its price");
         Check.that(Galley.price("no_such_dish") == null, "nothing else is sold");
         Check.that(Galley.times(Galley.COOKBOOK, 5) == 1 && Galley.times("sl_rice", 50) == Galley.MOST_TIMES
             && Galley.times("sl_rice", -3) == 1, "one cookbook at a time; at most eight lots at a word");
         Check.that(Galley.day(23999) == 0 && Galley.day(24000) == 1, "a day is 24000 ticks");
-        Check.that(Galley.receipt("sl_rice", 4, 1).contains("Rice") && Galley.receipt("sl_rice", 4, 1).endsWith(": 1 emerald"),
+        Check.that(Galley.receipt("sl_rice", 4, 1).contains("Rice") && Galley.receipt("sl_rice", 4, 1).endsWith(": 1 Hex"),
             "the receipt names what was bought: " + Galley.receipt("sl_rice", 4, 1));
         Check.that(Galley.receipt(Galley.COOKBOOK, 1, 0).equals("Sea Living: on the house"), "a creative player's: on the house");
     }
@@ -674,11 +674,11 @@ public final class CookingTests {
             GalleyView.Layout layout = GalleyView.Layout.of(size[0], size[1]);
             Check.that(layout.x0() >= 0 && layout.y0() >= 0 && layout.x1() <= size[0] && layout.y1() <= size[1],
                 "the menu fits a " + size[0] + "x" + size[1] + " screen");
-            for (int emeralds : new int[] {-1, 0, 3, 64}) {
+            for (long hexes : new long[] {-1L, 0L, 70L, 1_600L, 999_999_999_999L}) {
                 for (int i = 0; i < menu.size(); i++) {
                     GalleyView.State state = new GalleyView.State();
                     state.picked = i;
-                    state.fill("Marta the Cook", menu, emeralds);
+                    state.fill("Marta the Cook", menu, hexes);
                     for (String hover : new String[] {null, "buy:1", "buy:" + GalleyView.MANY}) {
                         Lines lines = new Lines();
                         GalleyView.draw(lines, layout, state, hover, 0.0);
@@ -686,8 +686,8 @@ public final class CookingTests {
                         if (why == null) {
                             why = lines.outside(layout.x0(), layout.y0(), layout.x1(), layout.y1());
                         }
-                        Check.that(why == null, "the menu at " + size[0] + "x" + size[1] + ", " + menu.get(i) + ", " + emeralds
-                            + " emeralds, " + hover + ": " + why);
+                        Check.that(why == null, "the menu at " + size[0] + "x" + size[1] + ", " + menu.get(i) + ", " + hexes
+                            + " Hexes, " + hover + ": " + why);
                     }
                 }
             }
@@ -695,11 +695,11 @@ public final class CookingTests {
         GalleyView.State state = new GalleyView.State();
         state.fill("Marta the Cook", menu, 0);
         state.picked = 1;
-        Check.that(!GalleyView.blocked(state, 1).isEmpty(), "with no emeralds a dish cannot be bought");
+        Check.that(!GalleyView.blocked(state, 1).isEmpty(), "with no Hexes a dish cannot be bought");
         state.fill("Marta the Cook", menu, -1);
         Check.that(GalleyView.blocked(state, GalleyView.MANY).isEmpty(), "a creative player buys anything");
-        state.fill("Marta the Cook", menu, 64);
-        Check.that(GalleyView.blocked(state, 1).isEmpty(), "with emeralds enough, it can");
+        state.fill("Marta the Cook", menu, 1_600L);
+        Check.that(GalleyView.blocked(state, 1).isEmpty(), "with Hexes enough, it can");
         GalleyView.Layout counter = GalleyView.Layout.of(480, 270);
         int[] pic = GalleyView.picture(counter);
         Check.that("book".equals(GalleyView.at(counter, state, (pic[0] + pic[2]) / 2.0, (pic[1] + pic[3]) / 2.0)),
@@ -729,9 +729,9 @@ public final class CookingTests {
         }
         Check.that(src(main + "server/SeaTalkServer.java").contains("GalleyServer.open(player, cook)"), "\"What's cooking?\" opens the menu");
         String server = src(main + "server/GalleyServer.java");
-        Check.that(server.contains("Galley.menu(npc.seed(), Galley.day(level.m_46467_()))") && server.contains("ShipyardServer.pay(")
+        Check.that(server.contains("Galley.menu(npc.seed(), Galley.day(level.m_46467_()))") && server.contains("HexServer.pay(")
             && server.contains("c.trade() == SeaTalk.Trade.COOK") && server.contains("Galley.REACH"),
-            "the server finds the menu again, checks the cook and takes the emeralds itself");
+            "the server finds the menu again, checks the cook and takes the Hexes itself");
         java.util.regex.Matcher protocol = java.util.regex.Pattern.compile("PROTOCOL = \"(\\d+)\"").matcher(src(main + "network/PieceNetwork.java"));
         Check.that(protocol.find() && Integer.parseInt(protocol.group(1)) >= 51, "the protocol moved on for the menu's messages (51 or later)");
         Check.that(src(main + "cooking/CookbookItem.java").contains("DistExecutor.unsafeRunWhenOn(Dist.CLIENT"), "the book opens on the client only");

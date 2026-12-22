@@ -20,11 +20,11 @@ import net.minecraftforge.network.NetworkEvent;
 
 /**
  * 5.4.7: a cook's menu as the server finds it for one player (server/GalleyServer; opened or refreshed by client/cooking/GalleyScreen):
- * the cook ({@code npc}, their name), the day's menu (the cookbook first, then the dishes: cooking/Galley.menu) and how many emeralds the
+ * the cook ({@code npc}, their name), the day's menu (the cookbook first, then the dishes: cooking/Galley.menu) and how many Hexes the
  * player carries (-1: a creative player, who pays nothing). Every string is bounded on the wire (S2CShipwright's, at most {@link #MOST}
  * dishes).
  */
-public record S2CGalley(int npc, String keeper, List<String> menu, int emeralds) {
+public record S2CGalley(int npc, String keeper, List<String> menu, long hexes) {
     static final int MOST = 40;
 
     public static void encode(S2CGalley m, FriendlyByteBuf buf) {
@@ -35,7 +35,7 @@ public record S2CGalley(int npc, String keeper, List<String> menu, int emeralds)
         for (int i = 0; i < n; i++) {
             S2CShipwright.str(buf, m.menu.get(i));
         }
-        buf.writeInt(m.emeralds);
+        S2CHexes.number(buf, m.hexes);
     }
 
     public static S2CGalley decode(FriendlyByteBuf buf) {
@@ -46,7 +46,7 @@ public record S2CGalley(int npc, String keeper, List<String> menu, int emeralds)
         for (int i = 0; i < n; i++) {
             menu.add(S2CShipwright.str(buf));
         }
-        return new S2CGalley(npc, keeper, menu, buf.readInt());
+        return new S2CGalley(npc, keeper, menu, S2CHexes.number(buf));
     }
 
     public static void handle(S2CGalley message, Supplier<NetworkEvent.Context> supplier) {

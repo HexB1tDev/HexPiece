@@ -979,3 +979,8 @@ C net/minecraftforge/client/event/ClientChatReceivedEvent$System   # [forge] the
 M net/minecraftforge/client/event/ClientChatReceivedEvent$System getMessage ()Lnet/minecraft/network/chat/Component;   # [forge] ClientChatReceivedEvent.getMessage
 M net/minecraftforge/client/event/ClientChatReceivedEvent$System setMessage (Lnet/minecraft/network/chat/Component;)V   # [forge] ClientChatReceivedEvent.setMessage; ForgeHooksClient.onClientSystemChat returns it
 M net/minecraftforge/client/event/ClientChatReceivedEvent$System isOverlay ()Z   # [forge] ClientChatReceivedEvent.System.isOverlay
+C net/minecraftforge/event/entity/player/EntityItemPickupEvent   # [forge] 1.20.1 event/entity/player/EntityItemPickupEvent.java "public class EntityItemPickupEvent extends PlayerEvent", @Cancelable (posted by ItemEntity.playerTouch, ForgeEventFactory.onItemPickup)
+M net/minecraftforge/event/entity/player/EntityItemPickupEvent getItem ()Lnet/minecraft/world/entity/item/ItemEntity;   # [forge] the same file: public ItemEntity getItem()
+M net/minecraft/world/entity/LivingEntity m_7938_ (Lnet/minecraft/world/entity/Entity;I)V   # [srg] take: joined.tsrg bfz "a (Lbfj;I)V m_7938_"; intermediary method_6103, yarn LivingEntity.sendPickup
+F net/minecraft/world/level/GameRules f_46133_ Lnet/minecraft/world/level/GameRules$Key;   # [srg] RULE_KEEPINVENTORY: joined.tsrg cmi "d f_46133_"; intermediary field_19389, yarn GameRules.KEEP_INVENTORY
+M net/minecraft/world/entity/Entity m_20146_ ()I   # [srg] getAirSupply: joined.tsrg bfj "()I m_20146_"; intermediary method_5669, yarn Entity.getAir

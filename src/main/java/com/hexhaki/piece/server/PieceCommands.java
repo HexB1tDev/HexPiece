@@ -92,6 +92,14 @@ public final class PieceCommands {
                 say(context, player, "Level " + ProgressServer.level(player) + ", " + ProgressServer.free(player) + " skill points free.");
                 return 1;
             })));
+        // the Hexes in the purse set to an amount (server/HexServer)
+        hp.then(Commands.m_82127_("hexes").requires(OPERATOR)
+            .then(anyone(Commands.m_82129_("amount", IntegerArgumentType.integer(0, 1_000_000_000)), context -> {
+                ServerPlayer player = who(context);
+                HexServer.set(player, IntegerArgumentType.getInteger(context, "amount"));
+                say(context, player, com.hexhaki.piece.hexes.HexRules.say(HexServer.purse(player)) + " in the purse.");
+                return 1;
+            })));
         // 6.7.4: the held blade's own mastery set to a level (server/BladeServer)
         hp.then(Commands.m_82127_("blade").requires(OPERATOR)
             .then(anyone(Commands.m_82129_("value", IntegerArgumentType.integer(0, com.hexhaki.piece.sword.BladeMastery.MAX)), context -> {
@@ -235,7 +243,7 @@ public final class PieceCommands {
         "§f/hp awaken§7: the Nika fruit's awakening now, as at its user's first death, §f/hp slumber§7: the fruit asleep again until the next one",
         "§f/hp rage§7: the scene a death in the family begins, and the Rage it ends in (no one is harmed)",
         "§f/hp will§7 (the questions now), §f/hp will set good|strength|king|control|freedom|fury|ambition§7, §f/hp will reset",
-        "§f/hp bounty <millions>§7 (pirates), §f/hp honor <millions>§7 (Marines), §f/hp max§7, §f/hp wanted <0-5>§7, §f/hp reset§7 (the start menu)",
+        "§f/hp bounty <millions>§7 (pirates), §f/hp honor <millions>§7 (Marines), §f/hp max§7, §f/hp wanted <0-5>§7, §f/hp hexes <amount>§7, §f/hp reset§7 (the start menu)",
         "§f/hp event [name|stop]§7, §f/hp kraken§7, §f/hp dragon§7, §f/hp shanks§7, §f/hp kibble [count]§7, §f/hp ship forget <player>"};
 
     static int help(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {

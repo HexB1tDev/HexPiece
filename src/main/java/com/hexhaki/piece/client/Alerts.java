@@ -28,7 +28,7 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * The alerts on the screen (ui/AlertView), one after the other as the server sends them (network/S2CAlert), and the XP just earned over
  * the health bar (ui/XpView). Nothing plays under an open menu: an alert waits until it is closed, and levels gained close together are
- * told as one.
+ * told as one. Over the food bar, for a moment, the Hexes that came or went (ui/HexView).
  */
 public final class Alerts {
     private static final Deque<AlertView.Alert> WAITING = new ArrayDeque<>();
@@ -44,6 +44,12 @@ public final class Alerts {
     private static long gained;
     private static double from;
     private static long gainedAt;
+
+    // the Hexes: how many were last known in all, on which login, what just came or went, and when
+    private static long purse = -1L;
+    private static int login = -1;
+    private static long change;
+    private static long changedAt;
 
     private Alerts() {
     }
@@ -74,10 +80,14 @@ public final class Alerts {
         }
         GuiCanvas canvas = new GuiCanvas(graphics, mc.f_91062_, null);
         earned(now);
+        counted(now);
         if (!player.m_7500_() && !player.m_5833_()) {
             int y = height - 51 - (player.m_21230_() > 0 ? 10 : 0)
                 - (com.hexhaki.fruit.client.FruitClient.fruit(player.m_19879_()) == com.hexhaki.fruit.Fruit.SORU ? 14 : 0);
             XpView.draw(canvas, width / 2 - 91, y, gained, from, share(), (now - gainedAt) / 1000.0);
+            boolean deep = player.m_20146_() < player.m_6062_(); // under the bubbles' row while there are any
+            com.hexhaki.piece.ui.HexView.draw(canvas, width / 2 + 91, height - 42 - (deep ? 10 : 0), change, com.hexhaki.piece.hexes.MyHexes.purse,
+                (now - changedAt) / 1000.0);
         }
         if (mc.f_91080_ != null) {
             drawnAt = 0L;
@@ -116,6 +126,18 @@ public final class Alerts {
         logins = Mine.logins;
         level = l;
         xp = x;
+    }
+
+    /** What came into the purse or went out of it since it was last looked at (moved to or from the bank: neither). */
+    private static void counted(long now) {
+        long p = com.hexhaki.piece.hexes.MyHexes.purse;
+        long all = p + com.hexhaki.piece.hexes.MyHexes.bank;
+        if (purse >= 0L && all != purse && login == com.hexhaki.piece.hexes.MyHexes.logins) {
+            change = (now - changedAt < com.hexhaki.piece.ui.HexView.LENGTH * 1000.0 ? change : 0L) + all - purse;
+            changedAt = now;
+        }
+        login = com.hexhaki.piece.hexes.MyHexes.logins;
+        purse = all;
     }
 
     @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)

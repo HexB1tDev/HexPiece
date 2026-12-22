@@ -11,6 +11,7 @@
 package com.hexhaki.piece.npc;
 
 import com.hexhaki.piece.cooking.Seafood;
+import com.hexhaki.piece.hexes.HexRules;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntUnaryOperator;
@@ -27,7 +28,7 @@ import java.util.function.IntUnaryOperator;
  * ({@link #DARE_NOT} and over) and it hands everything over, shaking ({@link #SHAKING}, more of it); else, by chance, it hands it over and
  * runs ({@link #HAND_OVER}), runs off to fetch the Marine nearest ({@link #FETCH}, only with one within reach), or puts up its fists
  * ({@link #FIGHT}); the bigger the bounty, the fewer dare. What it hands over is its trade's ({@link #loot}): a cook's dishes of the
- * owner's seafood, a fisher's catch, a shipwright's timber and iron, a merchant's emeralds and gold... Each answer is said in its temper's
+ * owner's seafood, a fisher's catch, a shipwright's timber and iron, a merchant's Hexes and gold... Each answer is said in its temper's
  * own words ({@link #line}), several each.
  */
 public final class Robbery {
@@ -94,7 +95,7 @@ public final class Robbery {
     }
 
     /**
-     * What it hands over, by its trade (half again and some emeralds more, {@code shaking}): Minecraft's own things of its trade, and for a
+     * What it hands over, by its trade (half again and some Hexes more, {@code shaking}): Minecraft's own things of its trade, and for a
      * cook, a fisher and an innkeeper the owner's seafood (cooking/Seafood: the catch for a fisher, dishes for the others). {@code roll}
      * gives 0 to n-1.
      */
@@ -102,51 +103,51 @@ public final class Robbery {
         List<Take> out = new ArrayList<>();
         switch (trade) {
             case FISHER -> {
-                add(out, "minecraft:emerald", 1, 3, roll);
+                add(out, HexRules.ITEM, 10, 30, roll);
                 seafood(out, 0, 3, 6, roll);
                 add(out, "minecraft:string", 2, 5, roll);
             }
             case MERCHANT -> {
-                add(out, "minecraft:emerald", 4, 9, roll);
+                add(out, HexRules.ITEM, 40, 90, roll);
                 add(out, "minecraft:gold_nugget", 5, 12, roll);
                 if (roll.applyAsInt(3) == 0) {
                     out.add(new Take("minecraft:gold_ingot", 1));
                 }
             }
             case SAILOR -> {
-                add(out, "minecraft:emerald", 2, 5, roll);
+                add(out, HexRules.ITEM, 20, 50, roll);
                 add(out, "minecraft:gunpowder", 1, 3, roll);
                 add(out, "minecraft:string", 2, 4, roll);
             }
             case SHIPWRIGHT -> {
                 add(out, "minecraft:oak_planks", 8, 16, roll);
                 add(out, "minecraft:iron_ingot", 1, 3, roll);
-                add(out, "minecraft:emerald", 1, 3, roll);
+                add(out, HexRules.ITEM, 10, 30, roll);
             }
             case INNKEEPER -> {
-                add(out, "minecraft:emerald", 3, 6, roll);
+                add(out, HexRules.ITEM, 30, 60, roll);
                 seafood(out, 1, 1, 2, roll);
                 add(out, "minecraft:honey_bottle", 1, 2, roll);
             }
             case FARMER -> {
                 add(out, "minecraft:wheat", 4, 10, roll);
                 add(out, roll.applyAsInt(2) == 0 ? "minecraft:carrot" : "minecraft:potato", 3, 8, roll);
-                add(out, "minecraft:emerald", 1, 2, roll);
+                add(out, HexRules.ITEM, 10, 20, roll);
             }
             case DOCKHAND -> {
                 add(out, "minecraft:iron_nugget", 4, 10, roll);
-                add(out, "minecraft:emerald", 1, 3, roll);
+                add(out, HexRules.ITEM, 10, 30, roll);
                 add(out, "minecraft:string", 1, 3, roll);
             }
             case DOCTOR -> {
-                add(out, "minecraft:emerald", 2, 5, roll);
+                add(out, HexRules.ITEM, 20, 50, roll);
                 add(out, "minecraft:glistering_melon_slice", 1, 2, roll);
                 if (roll.applyAsInt(4) == 0) {
                     out.add(new Take("minecraft:golden_apple", 1));
                 }
             }
             case COOK -> {
-                add(out, "minecraft:emerald", 1, 3, roll);
+                add(out, HexRules.ITEM, 10, 30, roll);
                 seafood(out, 1, 2, 4, roll);
             }
         }
@@ -155,7 +156,7 @@ public final class Robbery {
             for (Take t : out) {
                 more.add(new Take(t.item(), t.count() + (t.count() + 1) / 2));
             }
-            more.add(new Take("minecraft:emerald", 2 + roll.applyAsInt(4)));
+            more.add(new Take(HexRules.ITEM, 20 + roll.applyAsInt(41)));
             return merged(more);
         }
         return merged(out);

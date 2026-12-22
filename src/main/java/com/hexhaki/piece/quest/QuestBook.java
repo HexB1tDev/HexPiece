@@ -35,146 +35,146 @@ public final class QuestBook {
     static {
         // ------------------------------------------------------------------------------------------------- Combat & Reputation
         lt("lt_beasts_all", "Scourge of the Deep", "Beat every kind of sea beast there is.", Category.COMBAT,
-            List.of(Objective.distinct(Deed.KILL, "beast:", 4, "Sea beast kinds beaten")), Reward.of(6000, 30).titled("Scourge of the Deep"));
+            List.of(Objective.distinct(Deed.KILL, "beast:", 4, "Sea beast kinds beaten")), Reward.of(6000, 750).titled("Scourge of the Deep"));
         lt("lt_foes_100", "A Hundred Foes", "Beat a hundred pirates or Marines of the other side.", Category.COMBAT,
-            List.of(Objective.of(Deed.KILL, "npc:", 100, "Enemy fighters beaten")), Reward.of(2500, 10));
+            List.of(Objective.of(Deed.KILL, "npc:", 100, "Enemy fighters beaten")), Reward.of(2500, 250));
         lt("lt_foes_1000", "A Thousand Foes", "Beat a thousand of them.", Category.COMBAT,
-            List.of(Objective.of(Deed.KILL, "npc:", 1000, "Enemy fighters beaten")), Reward.of(25000, 64).titled("Thousand Foes"));
+            List.of(Objective.of(Deed.KILL, "npc:", 1000, "Enemy fighters beaten")), Reward.of(25000, 1600).titled("Thousand Foes"));
         lt("lt_renown_10m", "A Name on the Sea", "Earn 10,000,000 in bounty or honor.", Category.COMBAT,
-            List.of(Objective.of(Deed.RENOWN, 10_000, "Thousands earned")), Reward.of(4000, 12));
+            List.of(Objective.of(Deed.RENOWN, 10_000, "Thousands earned")), Reward.of(4000, 300));
         lt("lt_renown_100m", "Feared and Famous", "Earn 100,000,000 in bounty or honor.", Category.COMBAT,
-            List.of(Objective.of(Deed.RENOWN, 100_000, "Thousands earned")), Reward.of(15000, 32));
+            List.of(Objective.of(Deed.RENOWN, 100_000, "Thousands earned")), Reward.of(15000, 800));
         lt("lt_renown_1b", "One Billion", "Earn 1,000,000,000 in bounty or honor.", Category.COMBAT,
-            List.of(Objective.of(Deed.RENOWN, 1_000_000, "Thousands earned")), Reward.of(60000, 64).titled("Billion"));
+            List.of(Objective.of(Deed.RENOWN, 1_000_000, "Thousands earned")), Reward.of(60000, 1600).titled("Billion"));
         // its id and deed kept for saved progress (6.7.1: no fighting style for a player; Combat's full mastery posts it)
         lt("lt_style_master", "Master of Combat", "Bring Combat to its full mastery.", Category.COMBAT,
-            List.of(Objective.of(Deed.MASTERED, "style:", 1, "Combat mastered")), Reward.of(12000, 24).titled("Master"));
+            List.of(Objective.of(Deed.MASTERED, "style:", 1, "Combat mastered")), Reward.of(12000, 600).titled("Master"));
         lt("lt_haki_master", "Haki Without Equal", "Bring one kind of Haki to its full mastery.", Category.HAKI,
-            List.of(Objective.of(Deed.MASTERED, "haki:", 1, "Haki mastered")), Reward.of(15000, 32));
+            List.of(Objective.of(Deed.MASTERED, "haki:", 1, "Haki mastered")), Reward.of(15000, 800));
         lt("lt_dodges_500", "Untouchable", "Dodge five hundred blows with Observation.", Category.HAKI,
-            List.of(Objective.of(Deed.DODGE, 500, "Blows dodged")), Reward.of(5000, 12));
+            List.of(Objective.of(Deed.DODGE, 500, "Blows dodged")), Reward.of(5000, 300));
         // ------------------------------------------------------------------------------------------------- Naval Progression
         lt("lt_first_ship", "Your First Ship", "Buy a ship from a shipwright.", Category.NAVAL,
-            List.of(Objective.of(Deed.SHIP_BUY, 1, "Ships bought")), Reward.of(800, 4));
+            List.of(Objective.of(Deed.SHIP_BUY, 1, "Ships bought")), Reward.of(800, 100));
         lt("lt_first_sink", "First Blood at Sea", "Sink an enemy ship.", Category.NAVAL,
-            List.of(Objective.of(Deed.SINK, 1, "Ships sunk")), Reward.of(1000, 4));
+            List.of(Objective.of(Deed.SINK, 1, "Ships sunk")), Reward.of(1000, 100));
         lt("lt_sink_100", "Terror of the Seas", "Sink a hundred enemy ships.", Category.NAVAL,
-            List.of(Objective.of(Deed.SINK, 100, "Ships sunk")), Reward.of(30000, 64).titled("Terror of the Seas"));
+            List.of(Objective.of(Deed.SINK, 100, "Ships sunk")), Reward.of(30000, 1600).titled("Terror of the Seas"));
         lt("lt_crates_250", "Salvager", "Claim two hundred and fifty crates from wrecks.", Category.NAVAL,
-            List.of(Objective.of(Deed.CRATE, 250, "Crates claimed")), Reward.of(8000, 24));
+            List.of(Objective.of(Deed.CRATE, 250, "Crates claimed")), Reward.of(8000, 600));
         lt("lt_repair_10k", "Shipwright's Hands", "Mend 10,000 of hull.", Category.NAVAL,
-            List.of(Objective.of(Deed.REPAIR, 10_000, "Hull mended")), Reward.of(6000, 16));
+            List.of(Objective.of(Deed.REPAIR, 10_000, "Hull mended")), Reward.of(6000, 400));
         lt("lt_fit_out", "Fitted Out", "Install six different fittings on your ships.", Category.NAVAL,
-            List.of(Objective.distinct(Deed.SHIP_FIT, "", 6, "Fittings installed")), Reward.of(3000, 10));
+            List.of(Objective.distinct(Deed.SHIP_FIT, "", 6, "Fittings installed")), Reward.of(3000, 250));
         lt("lt_living_space", "Home at Sea", "Set eight different pieces of furniture aboard.", Category.NAVAL,
-            List.of(Objective.distinct(Deed.FURNISH, "", 8, "Pieces set aboard")), Reward.of(2500, 8));
+            List.of(Objective.distinct(Deed.FURNISH, "", 8, "Pieces set aboard")), Reward.of(2500, 200));
         // ------------------------------------------------------------------------------------------------- Exploration & Professions
         lt("lt_first_fruit", "A Fruit by the Map", "Find a Devil Fruit with a treasure map.", Category.EXPLORATION,
-            List.of(Objective.of(Deed.TREASURE, "fruit", 1, "Fruits found")), Reward.of(2000, 8));
+            List.of(Objective.of(Deed.TREASURE, "fruit", 1, "Fruits found")), Reward.of(2000, 200));
         lt("lt_fruits_3", "Fruit Hunter", "Find three Devil Fruits with treasure maps.", Category.EXPLORATION,
-            List.of(Objective.of(Deed.TREASURE, "fruit", 3, "Fruits found")), Reward.of(9000, 24).titled("Fruit Hunter"));
+            List.of(Objective.of(Deed.TREASURE, "fruit", 3, "Fruits found")), Reward.of(9000, 600).titled("Fruit Hunter"));
         int[] foods = {10, 50, 100, 250, 500};
         String[] chefs = {"Galley Hand", "Line Cook", "Ship's Cook", "Head Chef", "Master of the Seas' Kitchens"};
         long[] xp = {600, 2500, 6000, 15000, 40000};
-        int[] gems = {2, 6, 12, 24, 64};
+        int[] pay = {50, 150, 300, 600, 1600};
         for (int i = 0; i < foods.length; i++) {
             lt("lt_foods_" + foods[i], chefs[i], "Cook " + foods[i] + " different foods.", Category.PROFESSIONS,
                 List.of(Objective.of(Deed.COOK, "new:", foods[i], "Different foods cooked")),
-                i == foods.length - 1 ? Reward.of(xp[i], gems[i]).titled("Master Chef") : Reward.of(xp[i], gems[i]));
+                i == foods.length - 1 ? Reward.of(xp[i], pay[i]).titled("Master Chef") : Reward.of(xp[i], pay[i]));
         }
         lt("lt_trades_100", "Merchant", "Trade with civilians and cooks a hundred times.", Category.PROFESSIONS,
-            List.of(Objective.of(Deed.TRADE, 100, "Trades")), Reward.of(4000, 12));
+            List.of(Objective.of(Deed.TRADE, 100, "Trades")), Reward.of(4000, 300));
         lt("lt_fish_200", "Old Salt", "Reel in two hundred catches.", Category.PROFESSIONS,
-            List.of(Objective.of(Deed.FISH, 200, "Catches")), Reward.of(3000, 8));
+            List.of(Objective.of(Deed.FISH, 200, "Catches")), Reward.of(3000, 200));
         // ------------------------------------------------------------------------------------------------- Relationships & Family
         lt("rf_first_friend", "First Impressions", "Befriend a civilian.", Category.RELATIONSHIPS,
-            List.of(Objective.of(Deed.BEFRIEND, 1, "Friends made")), Reward.of(500, 2));
+            List.of(Objective.of(Deed.BEFRIEND, 1, "Friends made")), Reward.of(500, 50));
         lt("rf_ten_friends", "Making Connections", "Befriend ten different civilians.", Category.RELATIONSHIPS,
-            List.of(Objective.distinct(Deed.BEFRIEND, "", 10, "Different friends")), Reward.of(3000, 8));
+            List.of(Objective.distinct(Deed.BEFRIEND, "", 10, "Different friends")), Reward.of(3000, 200));
         lt("rf_dating", "A Special Someone", "Start courting a civilian.", Category.RELATIONSHIPS,
-            List.of(Objective.of(Deed.DATE, 1, "Courted")), Reward.of(1000, 4));
+            List.of(Objective.of(Deed.DATE, 1, "Courted")), Reward.of(1000, 100));
         lt("rf_marry", "A Promise for Life", "Marry the one you love.", Category.FAMILY,
-            List.of(Objective.of(Deed.MARRY, 1, "Married")), Reward.of(4000, 12).titled("Wed"));
+            List.of(Objective.of(Deed.MARRY, 1, "Married")), Reward.of(4000, 300).titled("Wed"));
         lt("rf_first_child", "A New Beginning", "Welcome your first son or daughter.", Category.FAMILY,
-            List.of(Objective.of(Deed.CHILD, 1, "Children born")), Reward.of(4000, 12));
+            List.of(Objective.of(Deed.CHILD, 1, "Children born")), Reward.of(4000, 300));
         lt("rf_three_children", "Growing Family", "Raise three children.", Category.FAMILY,
-            List.of(Objective.of(Deed.CHILD, 3, "Children born")), Reward.of(9000, 24).titled("Head of the Family"));
+            List.of(Objective.of(Deed.CHILD, 3, "Children born")), Reward.of(9000, 600).titled("Head of the Family"));
         // ------------------------------------------------------------------------------------------------- phase 5: the rest of section 6
         lt("lt_islands_5", "Island Hopper", "Set foot on five different islands.", Category.EXPLORATION,
-            List.of(Objective.distinct(Deed.ISLAND, "", 5, "Islands explored")), Reward.of(2000, 6));
+            List.of(Objective.distinct(Deed.ISLAND, "", 5, "Islands explored")), Reward.of(2000, 150));
         lt("lt_islands_25", "Cartographer", "Set foot on twenty-five different islands.", Category.EXPLORATION,
-            List.of(Objective.distinct(Deed.ISLAND, "", 25, "Islands explored")), Reward.of(12000, 32).titled("Cartographer"));
+            List.of(Objective.distinct(Deed.ISLAND, "", 25, "Islands explored")), Reward.of(12000, 800).titled("Cartographer"));
         lt("lt_sail_10k", "Sea Legs", "Sail 10,000 blocks.", Category.NAVAL,
-            List.of(Objective.of(Deed.SAIL, 10_000, "Blocks sailed")), Reward.of(3000, 8));
+            List.of(Objective.of(Deed.SAIL, 10_000, "Blocks sailed")), Reward.of(3000, 200));
         lt("lt_sail_100k", "Grand Voyager", "Sail 100,000 blocks.", Category.NAVAL,
-            List.of(Objective.of(Deed.SAIL, 100_000, "Blocks sailed")), Reward.of(20000, 48).titled("Grand Voyager"));
+            List.of(Objective.of(Deed.SAIL, 100_000, "Blocks sailed")), Reward.of(20000, 1200).titled("Grand Voyager"));
         lt("lt_wanted_3", "Wanted Everywhere", "Be wanted on three different islands.", Category.COMBAT,
-            List.of(Objective.distinct(Deed.WANTED, "", 3, "Islands wanted on")), Reward.of(2500, 6));
+            List.of(Objective.distinct(Deed.WANTED, "", 3, "Islands wanted on")), Reward.of(2500, 150));
         lt("lt_clear_3", "Clean Slate", "Let your wanted stars cool on three different islands.", Category.COMBAT,
-            List.of(Objective.distinct(Deed.WANTED_CLEAR, "", 3, "Islands cleared")), Reward.of(3000, 8));
-        lt("lt_wealth", "Treasure Hoard", "Carry 256 emeralds at once.", Category.PROFESSIONS,
-            List.of(Objective.reach(Deed.WEALTH, "", 256, "Emeralds carried")), Reward.of(5000, 0).with("minecraft:diamond", 4));
+            List.of(Objective.distinct(Deed.WANTED_CLEAR, "", 3, "Islands cleared")), Reward.of(3000, 200));
+        lt("lt_wealth", "Treasure Hoard", "Own 10,000 Hexes at once, carried or banked.", Category.PROFESSIONS,
+            List.of(Objective.reach(Deed.WEALTH, "", 10_000, "Hexes owned")), Reward.of(5000, 0).with("minecraft:diamond", 4));
         // the legendary bosses: a one-time quest each, beaten once, for good
         lt("lt_kraken", "Terror of the Deep", "Beat the Kraken: its eight tentacles, then the beast itself.", Category.COMBAT,
-            List.of(Objective.of(Deed.KILL, "boss:kraken", 1, "The Kraken beaten")), Reward.of(25000, 64).titled("Kraken Slayer"));
+            List.of(Objective.of(Deed.KILL, "boss:kraken", 1, "The Kraken beaten")), Reward.of(25000, 1600).titled("Kraken Slayer"));
         lt("lt_dragon", "The Crimson Tyrant", "Beat Pyrrhax, the Red Dragon of the islands.", Category.COMBAT,
-            List.of(Objective.of(Deed.KILL, "boss:dragon", 1, "Pyrrhax beaten")), Reward.of(25000, 64).titled("Dragonslayer"));
+            List.of(Objective.of(Deed.KILL, "boss:dragon", 1, "Pyrrhax beaten")), Reward.of(25000, 1600).titled("Dragonslayer"));
         lt("lt_rare_fish", "Lucky Line", "Reel in five of the sea's treasures.", Category.PROFESSIONS,
-            List.of(Objective.of(Deed.FISH, "rare", 5, "Rare catches")), Reward.of(3500, 10));
+            List.of(Objective.of(Deed.FISH, "rare", 5, "Rare catches")), Reward.of(3500, 250));
         lt("rf_romantic_dinner", "Romantic Dinner", "Share three meals with your partner (a meal in hand, right-click them).",
-            Category.RELATIONSHIPS, List.of(Objective.of(Deed.FAMILY_GIFT, "partner:meal", 3, "Meals shared")), Reward.of(2500, 6));
+            Category.RELATIONSHIPS, List.of(Objective.of(Deed.FAMILY_GIFT, "partner:meal", 3, "Meals shared")), Reward.of(2500, 150));
         lt("rf_true_love", "True Love", "Win your partner's whole heart.", Category.RELATIONSHIPS,
-            List.of(Objective.of(Deed.DEVOTED, 1, "Their whole heart")), Reward.of(6000, 16).titled("Beloved"));
+            List.of(Objective.of(Deed.DEVOTED, 1, "Their whole heart")), Reward.of(6000, 400).titled("Beloved"));
         add(new QuestDef("rf_home", "A Place to Call Home", "Married, set a bed aboard your ship: a home for your family at sea.",
             Kind.LONG_TERM, Category.FAMILY, List.of(Objective.of(Deed.FURNISH, "*bed", 1, "Beds set aboard")), 1, "",
-            Reward.of(3500, 10), "rf_marry", ""));
+            Reward.of(3500, 250), "rf_marry", ""));
         lt("rf_provider", "Family Provider", "Give your family twenty gifts or meals.", Category.FAMILY,
-            List.of(Objective.of(Deed.FAMILY_GIFT, 20, "Gifts and meals")), Reward.of(5000, 16));
+            List.of(Objective.of(Deed.FAMILY_GIFT, 20, "Gifts and meals")), Reward.of(5000, 400));
         lt("rf_bonds", "Family Bonds", "Spend time with your children on thirty days.", Category.FAMILY,
-            List.of(Objective.of(Deed.FAMILY_TALK, 30, "Days with them")), Reward.of(6000, 16).titled("Devoted Parent"));
+            List.of(Objective.of(Deed.FAMILY_TALK, 30, "Days with them")), Reward.of(6000, 400).titled("Devoted Parent"));
         add(new QuestDef("rf_safe_haven", "Safe Haven", "Married, let your wanted stars cool on the island your family lives on.",
-            Kind.LONG_TERM, Category.FAMILY, List.of(Objective.of(Deed.HOME_SAFE, 1, "Your family's island cleared")), 1, "", Reward.of(3000, 8),
+            Kind.LONG_TERM, Category.FAMILY, List.of(Objective.of(Deed.HOME_SAFE, 1, "Your family's island cleared")), 1, "", Reward.of(3000, 200),
             "rf_marry", ""));
         // ------------------------------------------------------------------------------------------------- phase 5: faction quests
         // (each side's, and the neutral ones for anyone; done again every week, Quests' weekly turn)
         faction("fq_raid", "PIRATE", "Raid the Marines", "Sink three Marine ships.", Category.NAVAL,
-            Objective.of(Deed.SINK, "sea:marine", 3, "Marine ships sunk"), Reward.of(1800, 10));
+            Objective.of(Deed.SINK, "sea:marine", 3, "Marine ships sunk"), Reward.of(1800, 250));
         faction("fq_escape", "PIRATE", "Slip the Net", "Let your wanted stars on an island cool.", Category.COMBAT,
-            Objective.of(Deed.WANTED_CLEAR, 1, "Islands escaped"), Reward.of(900, 6));
+            Objective.of(Deed.WANTED_CLEAR, 1, "Islands escaped"), Reward.of(900, 150));
         faction("fq_rob", "PIRATE", "Light Purses", "Rob three civilians.", Category.COMBAT,
-            Objective.of(Deed.ROB, 3, "Civilians robbed"), Reward.of(900, 6));
+            Objective.of(Deed.ROB, 3, "Civilians robbed"), Reward.of(900, 150));
         faction("fq_bounty", "PIRATE", "A Bigger Poster", "Earn 500,000 bounty.", Category.COMBAT,
-            Objective.of(Deed.RENOWN, "pirate", 500, "Thousands earned"), Reward.of(1200, 8));
+            Objective.of(Deed.RENOWN, "pirate", 500, "Thousands earned"), Reward.of(1200, 200));
         faction("fq_officers", "PIRATE", "Brass Buttons", "Beat five Marine officers.", Category.COMBAT,
-            Objective.of(Deed.KILL, "npc:marine:officer", 5, "Marine officers beaten"), Reward.of(1500, 8));
+            Objective.of(Deed.KILL, "npc:marine:officer", 5, "Marine officers beaten"), Reward.of(1500, 200));
         faction("fq_cargo", "PIRATE", "Sunken Cargo", "Reel in ten crates from wrecks.", Category.NAVAL,
-            Objective.of(Deed.CRATE, 10, "Crates"), Reward.of(1200, 8));
+            Objective.of(Deed.CRATE, 10, "Crates"), Reward.of(1200, 200));
         faction("fq_hunt", "MARINE", "Wanted Men", "Beat three pirate captains.", Category.COMBAT,
-            Objective.of(Deed.KILL, "npc:pirate:captain", 3, "Pirate captains beaten"), Reward.of(1800, 10));
+            Objective.of(Deed.KILL, "npc:pirate:captain", 3, "Pirate captains beaten"), Reward.of(1800, 250));
         faction("fq_defend", "MARINE", "Keep the Peace", "Beat fifteen pirates.", Category.COMBAT,
-            Objective.of(Deed.KILL, "npc:pirate", 15, "Pirates beaten"), Reward.of(1200, 8));
+            Objective.of(Deed.KILL, "npc:pirate", 15, "Pirates beaten"), Reward.of(1200, 200));
         faction("fq_sink", "MARINE", "Scuttle Them", "Sink three pirate ships.", Category.NAVAL,
-            Objective.of(Deed.SINK, "sea:pirate", 3, "Pirate ships sunk"), Reward.of(1800, 10));
+            Objective.of(Deed.SINK, "sea:pirate", 3, "Pirate ships sunk"), Reward.of(1800, 250));
         faction("fq_honor", "MARINE", "For Justice", "Earn 500,000 honor.", Category.COMBAT,
-            Objective.of(Deed.RENOWN, "marine", 500, "Thousands earned"), Reward.of(1200, 8));
+            Objective.of(Deed.RENOWN, "marine", 500, "Thousands earned"), Reward.of(1200, 200));
         faction("fq_beasts", "MARINE", "Guard the Coast", "Beat a sea beast threatening the islands.", Category.COMBAT,
-            Objective.of(Deed.KILL, "beast:", 1, "Sea beasts beaten"), Reward.of(2000, 12));
+            Objective.of(Deed.KILL, "beast:", 1, "Sea beasts beaten"), Reward.of(2000, 300));
         faction("fq_escort", "MARINE", "Escort Duty", "Sail 2,000 blocks within 64 of a passenger ship, guarding her.", Category.NAVAL,
-            Objective.of(Deed.SAIL, "escort", 2000, "Blocks sailed as escort"), Reward.of(1000, 6));
+            Objective.of(Deed.SAIL, "escort", 2000, "Blocks sailed as escort"), Reward.of(1000, 150));
         faction("fq_explore", "", "Charting", "Set foot on three different islands.", Category.EXPLORATION,
-            Objective.distinct(Deed.ISLAND, "", 3, "Islands"), Reward.of(800, 4));
+            Objective.distinct(Deed.ISLAND, "", 3, "Islands"), Reward.of(800, 100));
         faction("fq_friends", "", "Good Neighbours", "Warm five different civilians to you.", Category.RELATIONSHIPS,
-            Objective.distinct(Deed.CHAT, "", 5, "Civilians warmed"), Reward.of(700, 4));
+            Objective.distinct(Deed.CHAT, "", 5, "Civilians warmed"), Reward.of(700, 100));
         faction("fq_trade", "", "Merchant's Week", "Trade ten times.", Category.PROFESSIONS,
-            Objective.of(Deed.TRADE, 10, "Trades"), Reward.of(800, 6));
+            Objective.of(Deed.TRADE, 10, "Trades"), Reward.of(800, 150));
         faction("fq_meals", "", "Feed the Crew", "Cook ten dishes.", Category.PROFESSIONS,
-            Objective.of(Deed.COOK, 10, "Dishes"), Reward.of(700, 4));
+            Objective.of(Deed.COOK, 10, "Dishes"), Reward.of(700, 100));
         faction("fq_treasure", "", "Buried Riches", "Dig up a buried treasure.", Category.EXPLORATION,
-            Objective.of(Deed.TREASURE, 1, "Treasures"), Reward.of(1500, 8));
+            Objective.of(Deed.TREASURE, 1, "Treasures"), Reward.of(1500, 200));
         faction("fq_maintain", "", "Shipshape", "Mend 1,000 of hull.", Category.NAVAL,
-            Objective.of(Deed.REPAIR, 1000, "Hull mended"), Reward.of(800, 6));
+            Objective.of(Deed.REPAIR, 1000, "Hull mended"), Reward.of(800, 150));
         faction("fq_fruit", "", "A Devil's Bounty", "Find a Devil Fruit with a map.", Category.EXPLORATION,
-            Objective.of(Deed.TREASURE, "fruit", 1, "Fruits found"), Reward.of(3000, 12));
+            Objective.of(Deed.TREASURE, "fruit", 1, "Fruits found"), Reward.of(3000, 300));
     }
 
     static void faction(String id, String side, String title, String about, Category category, Objective objective, Reward reward) {
@@ -207,56 +207,56 @@ public final class QuestBook {
         chain(ARMAMENT, 25, "Normal Armament", new Object[][] {
             {"Hard Lessons", "Toughen the body the hard way: fight and win, again and again.",
                 List.of(Objective.of(Deed.KILL, "npc:", 25, "Enemy fighters beaten"), Objective.of(Deed.KILL, "mob", 50, "Creatures beaten")),
-                Reward.of(2500, 6)},
+                Reward.of(2500, 150)},
             {"Grit", "Stand against the officers of the other side.",
-                List.of(Objective.of(Deed.KILL, "*:officer", 5, "Officers beaten")), Reward.of(3500, 8)},
+                List.of(Objective.of(Deed.KILL, "*:officer", 5, "Officers beaten")), Reward.of(3500, 200)},
             {"Trial: The Unbreakable", "Beat a captain of the other side. Your will hardens into Armament.",
-                List.of(Objective.of(Deed.KILL, "*:captain", 1, "Captains beaten")), Reward.of(6000, 16).titled("Iron Will")}});
+                List.of(Objective.of(Deed.KILL, "*:captain", 1, "Captains beaten")), Reward.of(6000, 400).titled("Iron Will")}});
         chain(OBSERVATION, 50, "Visual Haki", new Object[][] {
             {"Stillness", "Learn patience at the rail and among people.",
                 List.of(Objective.of(Deed.FISH, 30, "Catches"), Objective.distinct(Deed.CHAT, "", 10, "Civilians who warmed to you")),
-                Reward.of(5000, 8)},
+                Reward.of(5000, 200)},
             {"Read the Fight", "Fight until you feel the blows before they come.",
-                List.of(Objective.of(Deed.KILL, "npc:", 60, "Enemy fighters beaten")), Reward.of(7000, 12)},
+                List.of(Objective.of(Deed.KILL, "npc:", 60, "Enemy fighters beaten")), Reward.of(7000, 300)},
             {"Trial: Ten Eyes", "Beat five officers of the other side. Their every move speaks to you now.",
-                List.of(Objective.of(Deed.KILL, "*:officer", 5, "Officers beaten")), Reward.of(10000, 20).titled("Far-Sighted")}});
+                List.of(Objective.of(Deed.KILL, "*:officer", 5, "Officers beaten")), Reward.of(10000, 500).titled("Far-Sighted")}});
         chain(CONQUEROR, 100, "Conqueror's Haki", new Object[][] {
             {"A Name to Fear", "Earn 1,000,000 in bounty or honor.",
-                List.of(Objective.of(Deed.RENOWN, 1000, "Thousands earned")), Reward.of(12000, 16)},
+                List.of(Objective.of(Deed.RENOWN, 1000, "Thousands earned")), Reward.of(12000, 400)},
             {"Command the Field", "Beat five captains of the other side.",
-                List.of(Objective.of(Deed.KILL, "*:captain", 5, "Captains beaten")), Reward.of(16000, 24)},
+                List.of(Objective.of(Deed.KILL, "*:captain", 5, "Captains beaten")), Reward.of(16000, 600)},
             {"Trial: The King of the Deep", "Beat a sea beast. Something in you that was asleep wakes.",
-                List.of(Objective.of(Deed.KILL, "beast:", 1, "Sea beasts beaten")), Reward.of(25000, 32).titled("Born King")}});
+                List.of(Objective.of(Deed.KILL, "beast:", 1, "Sea beasts beaten")), Reward.of(25000, 800).titled("Born King")}});
         chain(RYOU, 175, "Ryou", new Object[][] {
             {"Master of the Coat", "Put 80 points into Armament (your log, P: Masteries).",
-                List.of(Objective.reach(Deed.MASTERY, "attr:ARMAMENT", 80, "Armament points")), Reward.of(20000, 24)},
+                List.of(Objective.reach(Deed.MASTERY, "attr:ARMAMENT", 80, "Armament points")), Reward.of(20000, 600)},
             {"Coated Fists", "Beat fifty enemy fighters with Armament on.",
-                List.of(Objective.of(Deed.KILL_COATED, "npc:", 50, "Beaten with Armament on")), Reward.of(28000, 32)},
+                List.of(Objective.of(Deed.KILL_COATED, "npc:", 50, "Beaten with Armament on")), Reward.of(28000, 800)},
             {"Trial: Through the Hide", "Beat a sea beast with Armament on. Your Haki flows past the skin.",
-                List.of(Objective.of(Deed.KILL_COATED, "beast:", 1, "Sea beasts beaten coated")), Reward.of(40000, 48).titled("Flowing Haki")}});
+                List.of(Objective.of(Deed.KILL_COATED, "beast:", 1, "Sea beasts beaten coated")), Reward.of(40000, 1200).titled("Flowing Haki")}});
         chain(FUTURE_SIGHT, 250, "Advanced Visual", new Object[][] {
             {"Deep Listening", "Put 60 points into Visual (your log, P: Masteries).",
-                List.of(Objective.reach(Deed.MASTERY, "attr:VISUAL", 60, "Visual points")), Reward.of(35000, 32)},
+                List.of(Objective.reach(Deed.MASTERY, "attr:VISUAL", 60, "Visual points")), Reward.of(35000, 800)},
             {"Untouched", "Dodge three hundred blows with Observation.",
-                List.of(Objective.of(Deed.DODGE, 300, "Blows dodged")), Reward.of(45000, 40)},
+                List.of(Objective.of(Deed.DODGE, 300, "Blows dodged")), Reward.of(45000, 1000)},
             {"Trial: A Step Ahead", "Beat ten captains of the other side. You see what comes before it does.",
-                List.of(Objective.of(Deed.KILL, "*:captain", 10, "Captains beaten")), Reward.of(60000, 64).titled("Seer")}});
+                List.of(Objective.of(Deed.KILL, "*:captain", 10, "Captains beaten")), Reward.of(60000, 1600).titled("Seer")}});
         chain(ADVANCED_CONQUEROR, 350, "Advanced Conqueror's Haki", new Object[][] {
             {"An Emperor's Will", "Put 150 points into Conqueror (your log, P: Masteries).",
-                List.of(Objective.reach(Deed.MASTERY, "attr:CONQUEROR", 150, "Conqueror points")), Reward.of(60000, 48)},
+                List.of(Objective.reach(Deed.MASTERY, "attr:CONQUEROR", 150, "Conqueror points")), Reward.of(60000, 1200)},
             {"Lord of the Seas", "Beat five sea beasts.",
-                List.of(Objective.of(Deed.KILL, "beast:", 5, "Sea beasts beaten")), Reward.of(80000, 64)},
+                List.of(Objective.of(Deed.KILL, "beast:", 5, "Sea beasts beaten")), Reward.of(80000, 1600)},
             {"Trial: The Red Hair", "Beat Shanks. Only then is the Supreme King's Haki yours to coat with.",
-                List.of(Objective.of(Deed.KILL, "shanks", 1, "Shanks beaten")), Reward.of(120000, 64).titled("Supreme King")}});
+                List.of(Objective.of(Deed.KILL, "shanks", 1, "Shanks beaten")), Reward.of(120000, 1600).titled("Supreme King")}});
         chain(GALAXY_IMPACT, 200, "Galaxy Impact", Category.COMBAT, "pq_" + RYOU + "_3", new Object[][] {
             {"Iron and Will", "Put 100 points into Armament and 50 into Conqueror (your log, P: Masteries).",
                 List.of(Objective.reach(Deed.MASTERY, "attr:ARMAMENT", 100, "Armament points"),
-                    Objective.reach(Deed.MASTERY, "attr:CONQUEROR", 50, "Conqueror points")), Reward.of(30000, 32)},
+                    Objective.reach(Deed.MASTERY, "attr:CONQUEROR", 50, "Conqueror points")), Reward.of(30000, 800)},
             {"A Hundred Fists", "Beat a hundred enemy fighters with Armament on.",
-                List.of(Objective.of(Deed.KILL_COATED, "npc:", 100, "Beaten with Armament on")), Reward.of(40000, 40)},
+                List.of(Objective.of(Deed.KILL_COATED, "npc:", 100, "Beaten with Armament on")), Reward.of(40000, 1000)},
             {"Trial: Through the Sky", "Beat a legendary boss with Armament on. Your fist splits the sky.",
                 List.of(Objective.of(Deed.KILL_COATED, "boss:", 1, "Legendary bosses beaten coated")),
-                Reward.of(60000, 64).titled("Galaxy Fist")}});
+                Reward.of(60000, 1600).titled("Galaxy Fist")}});
     }
 
     /**

@@ -17,7 +17,7 @@ import java.util.List;
  * Phase 6 (the owner's timed world events): the rules, pure. When the next event comes, how hard it is for who is online, how many of
  * its foes, what a deed is worth to it, and what each hand's share of its rewards comes to. server/WorldEvents runs them.
  *
- * <p>Rewards by contribution: an average share of the points earns the event's XP and emeralds (scaled by its difficulty); more earns
+ * <p>Rewards by contribution: an average share of the points earns the event's XP and Hexes (scaled by its difficulty); more earns
  * more, up to {@link #MOST_SHARE} times the average, less earns less, down to {@link #LEAST_SHARE}; under {@link #QUALIFY} points earns
  * nothing (no reward for showing up). The objective met: {@link #SUCCESS} times for its side. Crewmates who each earned a share:
  * {@link #CREW_BONUS} more for every other crewmate who did too, up to {@link #CREW_MOST}. The top hand takes the event's prize too.
@@ -231,11 +231,11 @@ public final class EventRules {
     }
 
     /**
-     * One hand's reward: {xp, emeralds} for {@code points} of a total {@code total} among {@code qualified} hands with a share, the
-     * event's {@code xp} and {@code emeralds} for an average share, at {@code difficulty}, {@code bonus} the success's, {@code crewmates}
+     * One hand's reward: {xp, hexes} for {@code points} of a total {@code total} among {@code qualified} hands with a share, the
+     * event's {@code xp} and {@code hexes} for an average share, at {@code difficulty}, {@code bonus} the success's, {@code crewmates}
      * the other crewmates with a share. {0, 0} under {@link #QUALIFY}.
      */
-    public static long[] reward(double points, double total, int qualified, double xp, int emeralds, double difficulty, boolean bonus,
+    public static long[] reward(double points, double total, int qualified, double xp, int hexes, double difficulty, boolean bonus,
         int crewmates) {
         if (points < QUALIFY || total <= 0.0 || qualified <= 0) {
             return new long[] {0L, 0L};
@@ -244,7 +244,7 @@ public final class EventRules {
         double share = Math.max(LEAST_SHARE, Math.min(MOST_SHARE, points / average));
         double scale = share * Math.max(1.0, Math.min(HARDEST, difficulty)) * (bonus ? SUCCESS : 1.0)
             * (1.0 + Math.min(CREW_MOST, CREW_BONUS * Math.max(0, crewmates)));
-        return new long[] {Math.round(xp * scale), Math.max(1L, Math.round(emeralds * scale))};
+        return new long[] {Math.round(xp * scale), Math.max(1L, Math.round(hexes * scale))};
     }
 
     /** "2:59", "1h 04m" (seconds). */

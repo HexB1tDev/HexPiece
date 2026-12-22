@@ -244,7 +244,7 @@ public final class BossServer {
         for (String[] item : BossRules.CHEST) {
             net.minecraft.world.item.Item it = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation(item[0]));
             if (it != null) {
-                stacks.add(new ItemStack(it, Integer.parseInt(item[1])));
+                stacks.add(com.hexhaki.piece.hexes.HexItem.stack(it, Integer.parseInt(item[1])));
             }
         }
         ItemStack scroll = TreasureServer.draw(level, boss.m_20185_(), boss.m_20189_(), BossRules.SCROLL_RANK, r);

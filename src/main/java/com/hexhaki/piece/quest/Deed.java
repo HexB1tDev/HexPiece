@@ -84,6 +84,6 @@ public enum Deed {
     HOME_SAFE,
     /** Phase 5: the player's partner's trust at its top (detail the partner's UUID). */
     DEVOTED,
-    /** Phase 5: the emeralds the player carries (count: how many; a value reached). */
+    /** Phase 5: the Hexes the player owns, carried and banked (count: how many; a value reached). */
     WEALTH
 }

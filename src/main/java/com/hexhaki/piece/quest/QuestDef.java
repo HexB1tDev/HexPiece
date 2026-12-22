@@ -96,30 +96,30 @@ public record QuestDef(String id, String title, String about, Kind kind, Categor
         }
     }
 
-    /** What a quest gives: XP, emeralds (the sea's money), items ("id count" each), a title. */
-    public record Reward(long xp, int emeralds, List<String> items, String title) {
-        public static Reward of(long xp, int emeralds) {
-            return new Reward(xp, emeralds, List.of(), "");
+    /** What a quest gives: XP, Hexes, items ("id count" each), a title. */
+    public record Reward(long xp, long hexes, List<String> items, String title) {
+        public static Reward of(long xp, long hexes) {
+            return new Reward(xp, hexes, List.of(), "");
         }
 
         public Reward with(String item, int count) {
             List<String> more = new java.util.ArrayList<>(this.items);
             more.add(item + " " + count);
-            return new Reward(this.xp, this.emeralds, List.copyOf(more), this.title);
+            return new Reward(this.xp, this.hexes, List.copyOf(more), this.title);
         }
 
         public Reward titled(String title) {
-            return new Reward(this.xp, this.emeralds, this.items, title);
+            return new Reward(this.xp, this.hexes, this.items, title);
         }
 
-        /** In a line ("1,200 XP, 6 emeralds, a Treasure Map, the title Sea Wolf"). */
+        /** In a line ("1,200 XP, 150 Hexes, a Treasure Map, the title Sea Wolf"). */
         public String line() {
             StringBuilder s = new StringBuilder();
             if (this.xp > 0) {
                 s.append(String.format(java.util.Locale.ROOT, "%,d XP", this.xp));
             }
-            if (this.emeralds > 0) {
-                s.append(s.length() == 0 ? "" : ", ").append(this.emeralds).append(this.emeralds == 1 ? " emerald" : " emeralds");
+            if (this.hexes > 0) {
+                s.append(s.length() == 0 ? "" : ", ").append(com.hexhaki.piece.hexes.HexRules.say(this.hexes));
             }
             for (String item : this.items) {
                 int cut = item.lastIndexOf(' ');

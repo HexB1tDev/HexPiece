@@ -22,7 +22,7 @@ import java.util.List;
 /**
  * The Captain's Log, the P menu (pure: drawn on a {@link UiCanvas}, previewed by tools/preview/UiPreview), in the deck theme
  * ({@link DeckUi}) the shipyard shares: one navy glass panel over the dimmed world. Its header carries the player's flag, name, level,
- * side and title, and their bounty (a Marine's honor); under it four text tabs, each with its count, and a one-line guide to the page
+ * side and title, and their bounty (a Marine's honor); under it the text tabs, each with its count, and a one-line guide to the page
  * open; along the foot what a click does now and the page's buttons.
  * <ul>
  *   <li>Masteries ({@link MasteriesView}): the level, the skill points and the eight attributes, each Haki in chains until its quest is
@@ -31,12 +31,13 @@ import java.util.List;
  *   <li>Abilities (6.7.2): the fruit's moves, its mastery and the quick slots (a kit fruit), or the Nika fruit's techniques and the
  *       upgrades its points buy (with a respec); then every power that is not the fruit's ({@link AbilitiesPage}).</li>
  *   <li>Crew ({@link CrewView}).</li>
+ *   <li>Bank ({@link BankView}): the Hexes carried and kept, and the last that came and went.</li>
  * </ul>
  * A list page is a scrolling list of sections on the left and the picked line in detail on the right, the nine quick slots under it
  * (click one, or press its key, to put the picked ability there).
  */
 public final class LogbookView {
-    public static final String[] TABS = {"Masteries", "Quests", "Abilities", "Crew"};
+    public static final String[] TABS = {"Masteries", "Quests", "Abilities", "Crew", "Bank"};
     /** The first page: the Masteries ({@link MasteriesView}). */
     public static final int OVERVIEW = 0;
     /** The quests ({@link QuestsView}). */
@@ -45,12 +46,15 @@ public final class LogbookView {
     public static final int FRUIT = 2;
     /** The crew ({@link CrewView}). */
     public static final int CREW = 3;
+    /** The purse and the bank ({@link BankView}). */
+    public static final int BANK = 4;
     /** Each page's one line under the tabs: how it works, in a sentence. */
     static final String[] GUIDES = {
         "Every level gives a point. Press a + to spend it, or hold it down to spend many.",
         "Quests open on their own as you level and finish the stage before. Everything you do counts.",
         "The fruit's moves first, then every other power. Pick a move, then a quick slot, to put it on a key.",
-        "Sail with friends under one flag: the captain invites, promotes and renames."};
+        "Sail with friends under one flag: the captain invites, promotes and renames.",
+        "The purse pays and falls with its owner. What lies in the bank stays, whatever happens."};
     static final int HEADING_H = 24;
     static final int ROW_H = 13;
     /** The header's height, the tabs' line's, a tab's width. */
@@ -58,7 +62,7 @@ public final class LogbookView {
     static final int TABS_H = 15;
     static final int TAB_W = 92;
     /** Each tab's symbol. */
-    static final Glyph[] TAB_GLYPHS = {Glyph.STAR, Glyph.SCROLL, Glyph.FRUIT, Glyph.FLAG};
+    static final Glyph[] TAB_GLYPHS = {Glyph.STAR, Glyph.SCROLL, Glyph.FRUIT, Glyph.FLAG, Glyph.BANK};
     /**
      * One line of a list: a move, a technique or an upgrade. {@code key}: its key cap ("G", "Ctrl+R", "M1", "-"); {@code info}: how it
      * is used ("tap or hold", "3.0s recharge"); {@code lock}: what it still needs (shown while not {@code open}); {@code ability}: the
@@ -127,6 +131,8 @@ public final class LogbookView {
         public String questPick = "";
         public int questFilter = -1;
         public int questList;
+        /** The Bank page's: which amount is picked (BankView.AMOUNTS; the last: all of it). */
+        public int amount = BankView.AMOUNTS.length - 1;
 
         public State(int tab) {
             this.tab = tab;
@@ -360,6 +366,9 @@ public final class LogbookView {
         if (state.tab == CREW) {
             return CrewView.at(c, l, data.crew(), state, x, y, data.crewAge());
         }
+        if (state.tab == BANK) {
+            return BankView.at(l, x, y);
+        }
         List<Section> page = data.page(state.tab);
         List<Row> rows = rows(page);
         int[] list = l.list();
@@ -405,6 +414,8 @@ public final class LogbookView {
             QuestsView.draw(c, l, data.quests(), state, hover, time);
         } else if (state.tab == CREW) {
             CrewView.draw(c, l, data.crew(), state, hover, time, data.crewAge());
+        } else if (state.tab == BANK) {
+            BankView.draw(c, l, state, hover);
         } else {
             page(c, l, data, state, hover, time);
         }
@@ -424,7 +435,7 @@ public final class LogbookView {
             }
             leftmost = b[0];
         }
-        String hint = hint(data, state);
+        String hint = hint(data, state, hover);
         if (!hint.isEmpty()) {
             c.text(c.fit(hint, leftmost - l.x0 - 20), l.x0 + 10, l.y1 - 16, DeckUi.FAINT, false);
         }
@@ -478,6 +489,9 @@ public final class LogbookView {
         if (tab == CREW) {
             return data.crew().members().isEmpty() ? "" : String.valueOf(data.crew().members().size());
         }
+        if (tab == BANK) {
+            return com.hexhaki.piece.hexes.HexRules.brief(com.hexhaki.piece.hexes.MyHexes.purse + com.hexhaki.piece.hexes.MyHexes.bank);
+        }
         return "";
     }
 
@@ -486,12 +500,21 @@ public final class LogbookView {
         int colour = open ? DeckUi.BRASS_LIGHT : hover ? DeckUi.TEXT : DeckUi.DIM;
         DeckUi.pill(c, b, open, hover);
         int bw = badge.isEmpty() ? 0 : c.width(badge) + 7;
+        boolean dot = false;
         if (c.width(text) + bw > b[2] - b[0] - 4) {
-            text = text.substring(0, 1); // no room for its word: its symbol
+            if (c.width(text) <= b[2] - b[0] - 4) {
+                dot = loud && bw > 0; // no room for its count: its word, and a brass dot when points wait
+                bw = 0;
+            } else {
+                text = text.substring(0, 1); // no room for its word: its symbol
+            }
         }
         int x = (b[0] + b[2] - c.width(text) - bw) / 2;
         int ty = b[1] + (b[3] - b[1] - 8) / 2;
         c.text(text, x, ty, colour, false);
+        if (dot) {
+            DeckUi.round(c, b[2] - 6, b[1] + 1, b[2] - 1, b[1] + 6, 1, DeckUi.BRASS);
+        }
         if (bw > 0) {
             int bx = x + c.width(text) + 4;
             DeckUi.round(c, bx, ty - 2, bx + bw - 1, ty + 9, 2, loud ? DeckUi.BRASS : 0xFF2C3D55);
@@ -500,7 +523,10 @@ public final class LogbookView {
     }
 
     /** The line along the bottom: what a click or a key does on this page now. */
-    static String hint(Data data, State state) {
+    static String hint(Data data, State state, String hover) {
+        if (state.tab == BANK) {
+            return BankView.hint(state, hover);
+        }
         if (state.tab == OVERVIEW) {
             return data.progress().free() > 0 ? "Hold a + to spend many at once."
                 : "Pick an attribute to read it.";

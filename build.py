@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "7.0.6"
+VERSION = "7.0.7"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -184,6 +184,9 @@ PATCHED = {
 # New entries may only live under these prefixes.
 NEW_PREFIXES = (
     "com/hexhaki/piece/",
+    # the Hexes' icons (tools/hex_icons.py)
+    "assets/hexhaki/models/item/hexes",
+    "assets/hexhaki/textures/item/hexes",
     "assets/hexhaki/textures/piece/",
     "assets/hexhaki/player_animation/",
     "assets/hexhaki/sounds/piece/",

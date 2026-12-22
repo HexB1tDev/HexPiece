@@ -131,6 +131,8 @@ public final class BuriedChest extends Entity {
         level.m_6263_(null, this.m_20185_(), this.m_20186_() + 0.5, this.m_20189_(),
             net.minecraft.sounds.SoundEvent.m_262824_(new net.minecraft.resources.ResourceLocation("minecraft", "block.chest.open")),
             SoundSource.BLOCKS, 1.0F, 0.9F + level.m_213780_().m_188501_() * 0.1F);
+        com.hexhaki.piece.server.HexServer.earn(finder, com.hexhaki.piece.hexes.HexRules.buried(this.rank(), level.m_213780_()::m_188503_),
+            "Buried treasure");
         FruitLedger ledger = com.hexhaki.piece.server.TreasureServer.ledger(level);
         ItemStack fruit = this.token != null && ledger.dug(this.key, this.token)
             ? com.hexhaki.piece.server.TreasureServer.fruit(this.key, this.token) : ItemStack.f_41583_;

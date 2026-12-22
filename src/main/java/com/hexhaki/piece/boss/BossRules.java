@@ -319,7 +319,7 @@ public final class BossRules {
     public static final List<String[]> CHEST = List.of(
         new String[] {"minecraft:diamond", "8"},
         new String[] {"minecraft:netherite_ingot", "2"},
-        new String[] {"minecraft:emerald", "32"},
+        new String[] {com.hexhaki.piece.hexes.HexRules.ITEM, String.valueOf(com.hexhaki.piece.hexes.HexRules.LEGEND)},
         new String[] {"minecraft:enchanted_golden_apple", "1"},
         new String[] {"minecraft:golden_apple", "6"},
         new String[] {"minecraft:gold_block", "4"});

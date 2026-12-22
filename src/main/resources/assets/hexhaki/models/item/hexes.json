@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "hexhaki:item/hexes_few"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "hexhaki:item/hexes_few"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "hexhaki:item/hexes_handful"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 3
+      },
+      "model": "hexhaki:item/hexes_pouch"
+    }
+  ]
+}

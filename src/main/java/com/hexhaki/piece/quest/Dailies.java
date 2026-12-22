@@ -47,37 +47,37 @@ public final class Dailies {
 
     static {
         add("cook_five", "Five Dishes", "Cook five dishes today.", Category.PROFESSIONS, Objective.of(Deed.COOK, 5, "Dishes cooked"),
-            Reward.of(250, 2), w -> true);
+            Reward.of(250, 50), w -> true);
         add("fish_ten", "The Day's Catch", "Reel in ten catches.", Category.PROFESSIONS, Objective.of(Deed.FISH, 10, "Catches"),
-            Reward.of(220, 2), w -> true);
+            Reward.of(220, 50), w -> true);
         add("repair", "Patch Her Up", "Mend 500 of a ship's hull.", Category.NAVAL, Objective.of(Deed.REPAIR, 500, "Hull mended"),
-            Reward.of(300, 3), Who::ship);
+            Reward.of(300, 75), Who::ship);
         add("sink_one", "Raider", "Sink a ship of the sea's.", Category.NAVAL, Objective.of(Deed.SINK, "sea:", 1, "Ships sunk"),
-            Reward.of(500, 4), w -> w.ship() && w.level() >= 10);
+            Reward.of(500, 100), w -> w.ship() && w.level() >= 10);
         add("crates", "Flotsam", "Claim three crates from wrecks.", Category.NAVAL, Objective.of(Deed.CRATE, 3, "Crates"),
-            Reward.of(280, 3), w -> w.level() >= 5);
+            Reward.of(280, 75), w -> w.level() >= 5);
         add("beast", "Sea Beast Hunt", "Beat a sea beast.", Category.COMBAT, Objective.of(Deed.KILL, "beast:", 1, "Sea beasts beaten"),
-            Reward.of(900, 6).with("minecraft:gold_ingot", 3), w -> w.level() >= 30);
+            Reward.of(900, 150).with("minecraft:gold_ingot", 3), w -> w.level() >= 30);
         add("foes_ten", "Ten Foes", "Beat ten pirates or Marines of the other side.", Category.COMBAT,
-            Objective.of(Deed.KILL, "npc:", 10, "Enemy fighters beaten"), Reward.of(400, 3), w -> w.level() >= 8);
+            Objective.of(Deed.KILL, "npc:", 10, "Enemy fighters beaten"), Reward.of(400, 75), w -> w.level() >= 8);
         add("trade_five", "Market Day", "Trade with five different civilians or cooks.", Category.PROFESSIONS,
-            Objective.distinct(Deed.TRADE, "", 5, "Different traders"), Reward.of(260, 3), w -> true);
+            Objective.distinct(Deed.TRADE, "", 5, "Different traders"), Reward.of(260, 75), w -> true);
         add("rob_one", "Light Fingers", "Rob a civilian.", Category.COMBAT, Objective.of(Deed.ROB, 1, "Civilians robbed"),
-            Reward.of(300, 2), w -> "PIRATE".equals(w.side()));
+            Reward.of(300, 50), w -> "PIRATE".equals(w.side()));
         add("kind_words", "A Kind Word", "Talk warmly with three different civilians.", Category.RELATIONSHIPS,
-            Objective.distinct(Deed.CHAT, "", 3, "Civilians warmed to you"), Reward.of(200, 2), w -> true);
+            Objective.distinct(Deed.CHAT, "", 3, "Civilians warmed to you"), Reward.of(200, 50), w -> true);
         add("renown", "Make a Name", "Earn 100,000 in bounty or honor.", Category.COMBAT, Objective.of(Deed.RENOWN, 100, "Thousands earned"),
-            Reward.of(350, 3), w -> !w.side().isEmpty() && w.level() >= 5);
+            Reward.of(350, 75), w -> !w.side().isEmpty() && w.level() >= 5);
         add("dodges", "Feel It Coming", "Dodge ten blows with Observation.", Category.HAKI, Objective.of(Deed.DODGE, 10, "Blows dodged"),
-            Reward.of(350, 3), Who::observation);
+            Reward.of(350, 75), Who::observation);
         add("fit_out", "A Ship's Improvement", "Install a fitting on your ship.", Category.NAVAL, Objective.of(Deed.SHIP_FIT, 1, "Fittings"),
-            Reward.of(300, 3), Who::ship);
+            Reward.of(300, 75), Who::ship);
         add("treasure", "X Marks the Spot", "Dig up a buried treasure.", Category.EXPLORATION, Objective.of(Deed.TREASURE, 1, "Treasures"),
-            Reward.of(700, 6).with("minecraft:diamond", 1), w -> w.level() >= 15);
+            Reward.of(700, 150).with("minecraft:diamond", 1), w -> w.level() >= 15);
         add("new_food", "Something New", "Cook a food you have never made.", Category.PROFESSIONS,
-            Objective.of(Deed.COOK, "new:", 1, "New foods"), Reward.of(300, 2), w -> true);
+            Objective.of(Deed.COOK, "new:", 1, "New foods"), Reward.of(300, 50), w -> true);
         add("hunt", "Clear the Path", "Beat twenty creatures of the night.", Category.COMBAT, Objective.of(Deed.KILL, "mob", 20, "Creatures beaten"),
-            Reward.of(280, 2), w -> true);
+            Reward.of(280, 50), w -> true);
     }
 
     private Dailies() {
