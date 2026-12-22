@@ -694,6 +694,11 @@ public final class StyleTests {
     }
 
     static void sixPowers() throws Exception {
+        // the air steps reach the server: their codes (from GEPPO_KEY) are past every Galaxy Impact code, and the Galaxy branch stops short
+        Check.that(com.hexhaki.piece.server.IronFist.GALAXY_HIT + com.hexhaki.piece.ironfist.IronMove.IMPACT_KEYS
+            < com.hexhaki.piece.server.SixPowers.GEPPO_KEY, "Galaxy Impact's codes end below the air steps'");
+        Check.that(Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/StyleServer.java"))
+            .contains("code >= IronFist.GALAXY && code < SixPowers.GEPPO_KEY"), "an air step is never taken for a Galaxy Impact key");
         Check.that(com.hexhaki.piece.sixpowers.Geppo.STEPS >= 4 && com.hexhaki.piece.sixpowers.Geppo.STEPS <= 8, "Moon Walk: a few kicks");
         for (int k = 1; k < com.hexhaki.piece.sixpowers.Geppo.STEPS; k++) {
             Check.that(com.hexhaki.piece.sixpowers.Geppo.up(k) < com.hexhaki.piece.sixpowers.Geppo.up(k - 1)
@@ -882,7 +887,7 @@ public final class StyleTests {
         Check.that(combat.contains("if (on && (!profile.chosen() || !profile.style().choice() || !profile.style().armed())) {"),
             "no combat mode without a style");
         String iron = server.substring(server.indexOf("public static void ironInput("), server.indexOf("public static void press("));
-        int galaxy = iron.indexOf("if (code == IronFist.N_KEY || code >= IronFist.GALAXY) {");
+        int galaxy = iron.indexOf("if (code == IronFist.N_KEY || code >= IronFist.GALAXY && code < SixPowers.GEPPO_KEY) {");
         Check.that(galaxy > 0 && galaxy < iron.indexOf("FightingStyle.SIX_POWERS") && iron.contains("!CombatActions.styleMay(player)"),
             "Galaxy Impact before any style check: whoever has it unlocked throws it, the fruit's move let go first");
         String input = source("client/StyleInput.java");

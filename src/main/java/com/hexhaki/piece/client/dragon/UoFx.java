@@ -127,6 +127,10 @@ public final class UoFx {
     }
 
     public static void accept(S2CUoFx m) {
+        if (m.kind() >= com.hexhaki.piece.bajrang.BajrangClock.FX && m.kind() < com.hexhaki.piece.bajrang.BajrangClock.FX + 10) {
+            com.hexhaki.piece.client.bajrang.BajrangFx.accept(m); // 6.8.9: the Bajrang Gun's (980 to 989)
+            return;
+        }
         if (m.kind() >= com.hexhaki.piece.jiki.ForgeClock.PUNCH && m.kind() <= com.hexhaki.piece.jiki.ForgeClock.BORE) {
             com.hexhaki.piece.client.jiki.JikiFx.accept(m); // the Jiki Jiki no Mi's (920 to 938)
             return;

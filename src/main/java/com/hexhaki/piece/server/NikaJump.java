@@ -102,7 +102,7 @@ public final class NikaJump {
         return GearData.flag(player, "gatling") || GearData.flag(player, "rocketing") || GearData.flag(player, "coilHeld")
             || GearData.flag(player, "lanceHolding") || GearData.flag(player, "giantHeld")
             || GearData.flag(player, "rubberWorldHeld") || GearData.integer(player, "bajrangPhase") != 0
-            || GearData.integer(player, "grabHeld") != 0;
+            || GearData.integer(player, "grabHeld") != 0 || BajrangGun.active(player);
     }
 
     /**

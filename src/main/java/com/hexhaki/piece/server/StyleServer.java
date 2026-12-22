@@ -188,7 +188,8 @@ public final class StyleServer {
         if (!profile.chosen() || !player.m_6084_() || player.m_5833_()) {
             return;
         }
-        if (code == IronFist.N_KEY || code >= IronFist.GALAXY) {
+        // Galaxy Impact's codes run from GALAXY up to GALAXY_HIT and its ten keys; the air steps' (SixPowers.GEPPO_KEY and up) go on below
+        if (code == IronFist.N_KEY || code >= IronFist.GALAXY && code < SixPowers.GEPPO_KEY) {
             // 6.7.1: Galaxy Impact belongs to no style: whoever has it unlocked (IronFist.needs) throws it from the Abilities' second
             // page; its arrow keys and its end come in as GALAXY codes. 6.7.2: only once its quest chain is done (quest/QuestBook)
             if (HakiGates.refuse(player, com.hexhaki.piece.quest.QuestBook.GALAXY_IMPACT)) {

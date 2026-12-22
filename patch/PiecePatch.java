@@ -488,7 +488,8 @@ public final class PiecePatch implements Opcodes {
     /** 2.1.3: methods widened to public (bodies untouched) so HexPiece can call the originals: class, names. */
     static final String[][] WIDENED = {{HAND, "renderArmAura", "renderFirstPerson"}, {COMMANDS, "reply", "root", "giveFruit", "setHasFruit"}, {IMPACT, "drawFlash"},
         {CONTROLLER, "sovereignStrike", "releaseSovereignStrike", "wifiHakiHandPoint", "applyConqueror", "forceMaxConquerorStun",
-            "isConquerorCombatTarget", "scheduleAftershocks"}, {"com/hexhaki/devilfruit/gameplay/GearServerController", "endGearFive", "switchMode"},
+            "isConquerorCombatTarget", "scheduleAftershocks"}, {"com/hexhaki/devilfruit/gameplay/GearServerController", "endGearFive", "switchMode",
+            "mechanicsCancel", "endGigante", "setCooldown", "punchDamage", "dawnPower", "award"},
         {"com/hexhaki/gameplay/HakiEvents", "catchAndReturnProjectile"}, {VFX, "armamentImpactWorld", "playAtWorld"}};
     /**
      * 2.2.5: int constants: class, method, from, to, how many. The Conqueror's supreme (JoyBoy) release asked for mastery 1000: any
@@ -528,6 +529,10 @@ public final class PiecePatch implements Opcodes {
             "legacyToggle"},
         {"com/hexhaki/gameplay/HakiEvents", "observationProjectileImpact", "(Lnet/minecraftforge/event/entity/ProjectileImpactEvent;)V",
             "com/hexhaki/piece/server/ObservationServer", "projectile"},
+        // the Bajrang Gun is HexPiece's own (server/BajrangGun: a cutscene with a key run, a Haki-coated fist, the blast): the original's
+        // start (reached once Gear 5, the Haki and the cooldown are checked) begins it, and the original's own phases never start
+        {"com/hexhaki/devilfruit/gameplay/GearServerController", "beginBajrang", "(Lnet/minecraft/server/level/ServerPlayer;)V",
+            "com/hexhaki/piece/server/BajrangGun", "begin"},
     };
     /** 2.1.3: once Ryou is unlocked, switching Armament on brings it (RyouServer.afterArmament runs before every return). */
     static final String[] AFTER_ARMAMENT = {CONTROLLER, "toggleArmament", "(Lnet/minecraft/server/level/ServerPlayer;)V", RYOU_SERVER, "afterArmament"};
@@ -545,13 +550,10 @@ public final class PiecePatch implements Opcodes {
         {"com/hexhaki/client/render/HakiChestLayer", "render", 0.3575F, 0.10F, 1},
     };
     /**
-     * 3.4.9 (the owner: the Bajrang Gun is "still jumping too high up, so I think we just reduce the blocks that the player jumps high,
-     * like a little lower"): double constants, class, method, from, to, how many, and the named constant kept in step (or null). The
-     * climb's top, 75 blocks over where it began, becomes 55 (the slam's reach is measured down to the ground, so it follows).
+     * Double constants, class, method, from, to, how many, and the named constant kept in step (or null). None at present: the Bajrang
+     * Gun's climb, the last one, is HexPiece's own (server/BajrangGun, bajrang/BajrangClock.HEIGHT).
      */
-    static final Object[][] DOUBLES = {
-        {"com/hexhaki/devilfruit/gameplay/GearServerController", "beginBajrang", 75.0, 55.0, 1, "BAJRANG_ALTITUDE"},
-    };
+    static final Object[][] DOUBLES = {};
     /** The physique's named constants, kept in step with {@link #FLOATS} (class, field, value). */
     static final Object[][] FLOAT_FIELDS = {
         {"com/hexhaki/client/render/HakiPhysiqueLayer", "MAX_ARM_GAIN", 0.07F},

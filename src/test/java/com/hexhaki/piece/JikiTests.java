@@ -180,7 +180,8 @@ public final class JikiTests {
         Check.that(icon != null && icon.getWidth() == 64 && icon.getHeight() == 64 && (icon.getRGB(0, 0) >>> 24) == 0,
             "its icon, the pack's transparent 64 x 64");
         String net = Files.readString(SRC.resolve("network/PieceNetwork.java"));
-        Check.that(net.contains("PROTOCOL = \"65\""), "the protocol moved on for the new fruit id and its effects");
+        java.util.regex.Matcher protocol = java.util.regex.Pattern.compile("PROTOCOL = \"(\\d+)\"").matcher(net);
+        Check.that(protocol.find() && Integer.parseInt(protocol.group(1)) >= 65, "the protocol moved on for the new fruit id and its effects");
     }
 
     /** Z, X, C, V and B held and the passive (the attack button is the game's own); each move's energy. */

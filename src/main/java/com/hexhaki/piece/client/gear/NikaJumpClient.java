@@ -77,7 +77,7 @@ public final class NikaJumpClient {
      */
     static boolean may(LocalPlayer player) {
         if (!GearClientState.gearFive || GearClientState.transforming() || player.m_150110_().f_35935_ || player.m_20159_()
-            || com.hexhaki.piece.FruitSea.under(player)) {
+            || com.hexhaki.piece.FruitSea.under(player) || com.hexhaki.piece.client.bajrang.BajrangFx.riding()) {
             return false;
         }
         RemoteGearStates.State state = RemoteGearStates.get(player.m_19879_());

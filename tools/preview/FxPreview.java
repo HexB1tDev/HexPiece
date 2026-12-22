@@ -168,8 +168,9 @@ public final class FxPreview {
 
     static BufferedImage render(String shot) {
         String[] halves = shot.split("\\|");
-        String[] p = halves[0].split(":");
         String[] move = halves.length > 1 ? halves[1].split(":") : new String[] {"none"};
+        // the Bajrang Gun's cutscene filmed by its own camera (tools/preview/BajrangShots.camera)
+        String[] p = (move[0].equals("bcut") ? BajrangShots.camera(move) : halves[0]).split(":");
         DragonPreview.mouth = move[0].equals("breath") || move[0].equals("orb") || move[0].equals("roar") || move[0].equals("fbeam") ? 1.0F : 0.0F;
         DragonPreview.bite = move[0].equals("bite") ? Float.parseFloat(move[1]) : -1.0F;
         if (p[0].equals("m")) {
@@ -579,7 +580,7 @@ public final class FxPreview {
                 com.hexhaki.piece.pika.LightArt.trail(sink, pts, 20, 0.5, 1.0);
             }
             default -> {
-                if (!GuraShots.shot(sink, eye, move)) { // 3.1.1: the Gura fruit's (tools/preview/GuraShots)
+                if (!BajrangShots.shot(sink, eye, move) && !GuraShots.shot(sink, eye, move)) { // the Bajrang Gun's (tools/preview/BajrangShots), the Gura fruit's
                     if (!MaguShots.shot(sink, eye, move)) { // 3.1.3: the Magma fruit's (tools/preview/MaguShots)
                         if (!HieShots.shot(sink, eye, move)) { // 3.1.9: the Ice fruit's (tools/preview/HieShots)
                             if (!NikaShots.shot(sink, eye, move)) { // 3.2.6: the Nika fruit's (tools/preview/NikaShots)

@@ -50,8 +50,8 @@ public final class NikaRules {
 
     /** Whether {@code action} goes ahead for {@code player}: in Gear 5 every one, out of it the stretch moves only. */
     public static boolean allowed(ServerPlayer player, GearAction action) {
-        // 3.4.4: nothing else while Goof Ball, its daze or Dawn Whip runs (server/NikaWhip)
-        return (GearData.flag(player, "gear5") || stretch(action)) && !NikaWhip.busy(player);
+        // 3.4.4: nothing else while Goof Ball, its daze or Dawn Whip runs (server/NikaWhip), nor while the Bajrang Gun runs (server/BajrangGun)
+        return (GearData.flag(player, "gear5") || stretch(action)) && !NikaWhip.busy(player) && !BajrangGun.active(player);
     }
 
     /**

@@ -81,6 +81,11 @@ public final class DragonCamera {
             if (mochi != null) {
                 return mochi;
             }
+            // the Bajrang Gun's cutscene (client/bajrang/BajrangFx)
+            Vec3 bajrang = com.hexhaki.piece.client.bajrang.BajrangFx.camera(entity, partial);
+            if (bajrang != null) {
+                return bajrang;
+            }
             // Galaxy Impact's cutscene (client/ironfist/GalaxyFx, through IronFx)
             Vec3 iron = com.hexhaki.piece.client.ironfist.IronFx.camera(entity, partial);
             if (iron != null) {
@@ -183,7 +188,7 @@ public final class DragonCamera {
             return;
         }
         if (com.hexhaki.piece.client.phoenix.PhoenixFx.filming(self, partial) || com.hexhaki.piece.client.lucci.AwakenedFx.filming(self)
-            || com.hexhaki.piece.client.allo.AlloFx.filming(self)) {
+            || com.hexhaki.piece.client.allo.AlloFx.filming(self) || com.hexhaki.piece.client.bajrang.BajrangFx.filming()) {
             return;
         }
         boolean dragon = !DragonClient.ENTRIES.isEmpty() && DragonClient.entry(self) != null;
