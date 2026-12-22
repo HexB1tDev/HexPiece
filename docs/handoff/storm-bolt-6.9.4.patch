@@ -1,0 +1,6030 @@
+diff --git a/src/main/java/com/hexhaki/piece/gear/BoltArt.java b/src/main/java/com/hexhaki/piece/gear/BoltArt.java
+new file mode 100644
+index 0000000..05bea98
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/gear/BoltArt.java
+@@ -0,0 +1,544 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.gear;
++
++import com.hexhaki.piece.dragon.FireMesh;
++
++/**
++ * The light round the storm's lightning in Gear 5's hands (pure, drawn round the eye at the origin): the bolt itself (gear/BoltShape, the
++ * game's own), the clear blue sheet its legs leave as they sweep round, the thin ring of the hands' way broken into dashes, the clouds
++ * lighting up behind, small bolts falling from them, the blue aura of the flight and the blast at its end. Everything hangs in the air.
++ */
++public final class BoltArt {
++    static final int WHITE = 0xFFFFFF;
++    static final int PALE = 0xBFE9FF;
++    static final int SKY = 0x5CC2FF;
++    static final int BLUE = 0x2473FF;
++    static final int DEEP = 0x123FD0;
++    /** How far back in time the sheet reaches (ticks), in how many pieces. */
++    static final double SHEET = 3.4;
++    static final int PIECES = 10;
++
++    private static final double[] V = new double[3];
++    private static final double[] W = new double[3];
++    private static final double[] TOP = new double[2];
++    private static final double[] BODY = new double[8];
++    private static final double[] BASIS = new double[6];
++
++    private BoltArt() {
++    }
++
++    static double sat(double v) {
++        return Math.max(0.0, Math.min(1.0, v));
++    }
++
++    // ------------------------------------------------------------------------------------------------------ the bolt
++
++    /**
++     * The bolt waiting {@code age} ticks after it fell (its foot at {@code x y z}): the game's own, stiff at first, then quivering like
++     * rubber plucked; {@code left} ticks until it is gone; {@code aimed} (0 to 1) as its user looks at it, near enough to take hold of it.
++     */
++    public static void waiting(FireMesh.Sink sink, BoltShape bolt, double x, double y, double z, double age, double left, double aimed) {
++        double alpha = sat(age / 2.0) * sat(left / 14.0);
++        double plucked = 0.55 * Math.exp(-Math.max(0.0, age - 4.0) / 26.0) + 0.10 + 0.16 * aimed;
++        bolt.bent(0, -1, 0, 0.0).sway(age < 3.0 ? 0.0 : plucked, age * 0.55);
++        // struck: brighter than the game's for a moment, as its flicker is
++        double flash = 1.0 + 1.6 * Math.exp(-age / 3.0);
++        bolt.draw(sink, x, y, z, alpha * Math.min(3.0, flash + 0.5 * aimed));
++        if (aimed > 0.02) {
++            // two arcs of light closing round it at the hands' height
++            bolt.place(0, 1.7, TOP);
++            for (int k = 0; k < 2; k++) {
++                FireMesh.arc(sink, x + TOP[0], y + 1.7, z + TOP[1], 0, 1, 0, 1.25 - 0.15 * aimed, 0.10, age * 0.22 + k * Math.PI, 2.3, 0.05, PALE, alpha * aimed);
++            }
++        }
++    }
++
++    /** The bolt held, bent and swung, {@code t} after the click, the eye at ({@code ex}, {@code ey}, {@code ez}), {@code alpha} of it left. */
++    public static void held(FireMesh.Sink sink, BoltClock.Run r, BoltShape bolt, double t, double ex, double ey, double ez, double alpha) {
++        r.vertex(t, V);
++        double straight = t < BoltClock.GRAB ? 0.0 : StarArt.ease((t - BoltClock.GRAB) / 7.0);
++        double sway;
++        if (t < BoltClock.GRAB) {
++            sway = 0.10;
++        } else if (t < BoltClock.SPIN) {
++            sway = 0.9 * Math.exp(-(t - BoltClock.GRAB) / 5.0) + 0.05 + (t >= BoltClock.SNAP ? 0.8 * Math.exp(-(t - BoltClock.SNAP) / 3.0) : 0.0);
++        } else {
++            double s = t - BoltClock.SPIN;
++            // drawn in to the first quick turns it is all one blur of quivering light
++            sway = 0.10 + 0.95 * Math.exp(-(s - 13.0) * (s - 13.0) / 40.0);
++        }
++        if (r.released()) {
++            double a = t - r.release;
++            sway += 1.6 * Math.exp(-a / 5.0);
++            straight *= 1.0;
++            alpha *= sat(1.0 - (a - 6.0) / 12.0);
++        }
++        double flash = 1.0 + 1.5 * Math.exp(-Math.abs(t - BoltClock.GRAB) / 2.5);
++        bolt.bent(V[0] - r.x, V[1] - r.y, V[2] - r.z, straight).sway(sway, t * 1.9);
++        bolt.draw(sink, r.x - ex, r.y - ey, r.z - ez, alpha * flash * (1.0 + 0.6 * straight));
++        if (straight > 0.0 && alpha > 0.02) {
++            // stretched thin it is hot: a blue glow all along both legs
++            double vx = V[0] - ex;
++            double vy = V[1] - ey;
++            double vz = V[2] - ez;
++            double glow = 0.55 * straight * alpha;
++            double fx = r.x - ex;
++            double fy = r.y - ey;
++            double fz = r.z - ez;
++            double top = 2.0 * (V[1] - r.y);
++            glow(sink, vx, vy, vz, fx, fy, fz, 1.05, 1.05, glow, glow * 0.8);
++            glow(sink, vx, vy, vz, fx, fy + top, fz, 1.05, 1.25, glow, glow * 0.8);
++            glow(sink, fx, fy + top, fz, fx, fy + BoltShape.TALL, fz, 1.25, 1.6, glow * 0.8, glow * 0.3);
++        }
++    }
++
++    /** The blue light along a leg, a little behind it as the eye sees it, in short lengths (so nothing of it is drawn over the bolt). */
++    private static void glow(FireMesh.Sink sink, double ax, double ay, double az, double bx, double by, double bz, double wa, double wb, double fa,
++                             double fb) {
++        int cut = 8;
++        for (int k = 0; k < cut; k++) {
++            double u = k / (double) cut;
++            double v = (k + 1.0) / cut;
++            double x0 = ax + (bx - ax) * u;
++            double y0 = ay + (by - ay) * u;
++            double z0 = az + (bz - az) * u;
++            double x1 = ax + (bx - ax) * v;
++            double y1 = ay + (by - ay) * v;
++            double z1 = az + (bz - az) * v;
++            double k0 = 1.0 + 1.3 / Math.max(1.0, Math.sqrt(x0 * x0 + y0 * y0 + z0 * z0));
++            double k1 = 1.0 + 1.3 / Math.max(1.0, Math.sqrt(x1 * x1 + y1 * y1 + z1 * z1));
++            StarArt.line(sink, x0 * k0, y0 * k0, z0 * k0, x1 * k1, y1 * k1, z1 * k1, wa + (wb - wa) * u, wa + (wb - wa) * v, BLUE, fa + (fb - fa) * u,
++                fa + (fb - fa) * v);
++        }
++    }
++
++    // ------------------------------------------------------------------------------------------------------ the spin
++
++    /**
++     * What the swing leaves in the air, {@code t} after the click: the clear blue sheet between the legs now and the legs a moment ago,
++     * and the hands' way round, a thin bright ring that breaks into dashes behind them, longer the faster they go.
++     */
++    public static void swept(FireMesh.Sink sink, BoltClock.Run r, double t, double ex, double ey, double ez, double alpha, int seed) {
++        double now = r.released() ? Math.min(t, r.release) : t;
++        double fade = alpha * (r.released() ? sat(1.0 - (t - r.release) / 7.0) : 1.0);
++        if (now < BoltClock.PULLED || fade < 0.02) {
++            return;
++        }
++        double power = BoltClock.power(now);
++        double tx = r.x - ex;
++        double tz = r.z - ez;
++        double fx = r.x - ex;
++        double fy = r.y - ey;
++        double fz = r.z - ez;
++        double let = r.release;
++        r.release = -1.0;
++        try {
++            double back = now < BoltClock.SPIN ? 2.2 : SHEET;
++            if (now > BoltClock.SPIN) {
++                back = Math.min(back, 1.15 / BoltClock.speed(now - BoltClock.SPIN)); // never wider than the eye takes for one leg's wake
++            }
++            r.vertex(now, V);
++            double ty = r.y + 2.0 * (V[1] - r.y) - ey;
++            for (int k = 0; k < PIECES; k++) {
++                double then = Math.max(BoltClock.PULLED, now - back * (k + 1.0) / PIECES);
++                r.vertex(then, W);
++                double u0 = k / (double) PIECES;
++                double u1 = (k + 1.0) / PIECES;
++                double a0 = 0.34 * fade * (1.0 - u0) * (1.0 - u0);
++                double a1 = 0.34 * fade * (1.0 - u1) * (1.0 - u1);
++                sheet(sink, V, W, ex, ey, ez, fx, fy, fz, a0, a1, 1.0);
++                sheet(sink, V, W, ex, ey, ez, tx, ty, tz, a0, a1, 1.0);
++                System.arraycopy(W, 0, V, 0, 3);
++            }
++            if (now > BoltClock.SPIN) {
++                double s = now - BoltClock.SPIN;
++                double long0 = Math.min(5.9, 0.9 + 6.5 * power + s * 0.05); // how much of the ring is still seen (radians)
++                double a = BoltClock.turned(s);
++                double radius = BoltClock.radius(s);
++                r.axis(now, W);
++                double cx = W[0] - ex;
++                double cy = W[1] - ey;
++                double cz = W[2] - ez;
++                double at = 0.0;
++                int dash = 0;
++                while (at < long0) {
++                    // whole near the hands, shorter and further apart behind them; each dash keeps its own place on the ring
++                    double length = (0.95 - 0.55 * at / long0) * (0.5 + 0.8 * StarArt.rand(seed, dash * 3));
++                    double gap = 0.035 + 0.16 * (at / long0) * StarArt.rand(seed, dash * 3 + 1);
++                    double end = Math.min(long0, at + length);
++                    ringPart(sink, r, cx, cy, cz, a - at, a - end, radius, fade * (1.0 - 0.75 * at / long0), 0.15 + 0.07 * power);
++                    at = end + gap;
++                    dash++;
++                }
++            }
++        } finally {
++            r.release = let;
++        }
++    }
++
++    private static void sheet(FireMesh.Sink sink, double[] a, double[] b, double ex, double ey, double ez, double tx, double ty, double tz, double a0,
++                              double a1, double far) {
++        double ax = a[0] - ex;
++        double ay = a[1] - ey;
++        double az = a[2] - ez;
++        double bx = b[0] - ex;
++        double by = b[1] - ey;
++        double bz = b[2] - ez;
++        int cut = 6;
++        for (int k = 0; k < cut; k++) {
++            // brightest by the hand, deeper blue toward its end
++            double u = k / (double) cut;
++            double v = (k + 1.0) / cut;
++            int cu = FireMesh.mix(SKY, DEEP, Math.min(1.0, u * 1.3));
++            int cv = FireMesh.mix(SKY, DEEP, Math.min(1.0, v * 1.3));
++            double fu = 1.0 - (1.0 - 0.8 * far) * u;
++            double fv = 1.0 - (1.0 - 0.8 * far) * v;
++            FireMesh.quad(sink, ax + (tx - ax) * u, ay + (ty - ay) * u, az + (tz - az) * u, FireMesh.argb(a0 * fu, cu), bx + (tx - bx) * u,
++                by + (ty - by) * u, bz + (tz - bz) * u, FireMesh.argb(a1 * fu, cu), bx + (tx - bx) * v, by + (ty - by) * v, bz + (tz - bz) * v,
++                FireMesh.argb(a1 * fv, cv), ax + (tx - ax) * v, ay + (ty - ay) * v, az + (tz - az) * v, FireMesh.argb(a0 * fv, cv));
++        }
++    }
++
++    private static void ringPart(FireMesh.Sink sink, BoltClock.Run r, double cx, double cy, double cz, double from, double to, double radius,
++                                 double alpha, double width) {
++        int steps = Math.max(2, (int) Math.ceil(Math.abs(from - to) / 0.13));
++        double px = 0.0;
++        double pz = 0.0;
++        double pw = 0.0;
++        for (int k = 0; k <= steps; k++) {
++            double u = k / (double) steps;
++            double a = from + (to - from) * u;
++            double x = cx + (r.sideX * Math.cos(a) - r.sideZ * Math.sin(a)) * radius;
++            double z = cz + (r.sideZ * Math.cos(a) + r.sideX * Math.sin(a)) * radius;
++            double w = width * Math.min(1.0, 5.0 * Math.min(u, 1.0 - u) + 0.05);
++            if (k > 0) {
++                StarArt.shine(sink, px, cy, pz, x, cy, z, pw, w, SKY, alpha, alpha);
++            }
++            px = x;
++            pz = z;
++            pw = w;
++        }
++    }
++
++    /** The clouds lighting up behind the first quick turns, and now and then as the ring grows (soft light, client/radiance's glows). */
++    public static void clouds(BoltClock.Run r, double t, double ex, double ey, double ez, int seed) {
++        double s = t - BoltClock.SPIN;
++        if (s < 0.0 || r.released() && t > r.release + 6.0) {
++            return;
++        }
++        double burst = Math.exp(-(s - 13.0) * (s - 13.0) / 26.0);
++        for (int k = 0; k < 7; k++) {
++            double a = StarArt.rand(seed, 40 + k) * Math.PI * 2.0;
++            double d = (0.3 + StarArt.rand(seed, 50 + k)) * 9.0;
++            double beat = Math.floor(s / 9.0) + k * 3.0;
++            double on = StarArt.rand(seed + (int) beat, 60 + k) > 0.72 ? Math.sin(Math.PI * (s / 9.0 - Math.floor(s / 9.0))) * 0.5 : 0.0;
++            double light = Math.max(burst, on * BoltClock.power(t));
++            if (light < 0.03) {
++                continue;
++            }
++            double x = r.x + Math.cos(a) * d - ex;
++            double y = r.y + BoltClock.HIGH + 2.0 + 5.0 * StarArt.rand(seed, 70 + k) - ey;
++            double z = r.z + Math.sin(a) * d - ez;
++            StarArt.gas(x, y, z, k % 3 == 0 ? PALE : SKY, 5.0 + 4.0 * StarArt.rand(seed, 80 + k), 0.34 * light);
++        }
++        if (burst > 0.05) {
++            StarArt.gas(r.x - ex, r.y + BoltClock.HIGH + 0.5 - ey, r.z - ez, WHITE, 6.5, 0.5 * burst);
++        }
++        // the cloud it whips up round itself, white with the light inside, torn off as the ring opens
++        double a = s - 8.0;
++        if (a > 0.0 && a < 26.0) {
++            int puffs = StarArt.many(34, 16);
++            for (int k = 0; k < puffs; k++) {
++                double turn = k * Math.PI * 2.0 * 0.618 + BoltClock.turned(s) * 0.25;
++                double u = a / (11.0 + 13.0 * StarArt.rand(seed, k + 120));
++                if (u >= 1.0) {
++                    continue;
++                }
++                double d = (1.0 + 12.0 * Math.sqrt((k + 0.5) / puffs)) * (0.55 + 0.6 * StarArt.ease(u));
++                double big = (1.8 + 1.9 * StarArt.rand(seed, k + 130)) * (0.6 + 0.6 * u);
++                double light = Math.min(1.0, a / 2.5) * (1.0 - StarArt.ease(u));
++                StarArt.gas(r.x + Math.cos(turn) * d - ex, r.y + BoltClock.HIGH + 0.6 + 1.6 * (StarArt.rand(seed, k + 140) - 0.5) - ey,
++                    r.z + Math.sin(turn) * d - ez, k % 3 == 0 ? WHITE : FireMesh.mix(SKY, PALE, StarArt.rand(seed, k + 150)), big, 0.85 * light);
++            }
++        }
++    }
++
++    /** Small bolts of the game's own shape falling from the clouds round the ring once it is fast ({@code t} after the click). */
++    public static void falling(FireMesh.Sink sink, BoltClock.Run r, double t, double ex, double ey, double ez, int seed) {
++        double s = t - BoltClock.SPIN;
++        if (s < 34.0 || r.released() && t > r.release) {
++            return;
++        }
++        for (int lane = 0; lane < 2; lane++) {
++            double every = 13.0;
++            double at = (s + lane * 6.5) / every;
++            int beat = (int) Math.floor(at);
++            double age = (at - beat) * every;
++            if (age > 6.0) {
++                continue;
++            }
++            int own = seed * 31 + beat * 7 + lane;
++            double a = StarArt.rand(own, 1) * Math.PI * 2.0;
++            double d = 20.0 + 18.0 * StarArt.rand(own, 2);
++            double high = BoltClock.HIGH + 9.0;
++            double scale = high / BoltShape.TALL;
++            // two flickers, each its own bolt, as the game's
++            BoltShape bolt = new BoltShape(own * 9176L + (age < 3.0 ? 0 : 1));
++            double light = age < 3.0 ? 1.0 - age / 3.6 : 1.0 - (age - 3.0) / 3.2;
++            double x = r.x + Math.cos(a) * d - ex;
++            double z = r.z + Math.sin(a) * d - ez;
++            bolt.draw(sink, x, r.y - ey, z, scale, 0, 1, 0, 2.6 * light);
++            StarArt.gas(x, r.y + high - ey, z, SKY, 5.0, 0.4 * light);
++        }
++    }
++
++    /** The bolt grabbed ({@code age} ticks ago, at {@code x y z}): light bursting out between the fingers. */
++    public static void grabbed(FireMesh.Sink sink, double x, double y, double z, double age, int seed) {
++        if (age < 0.0 || age > 12.0) {
++            return;
++        }
++        double u = age / 12.0;
++        StarArt.gas(x, y, z, SKY, 2.6 + 2.0 * u, 0.6 * (1.0 - u));
++        FireMesh.shell(sink, x, y, z, 0.4 + 3.4 * StarArt.ease(u * 1.4), SKY, 0.0, 0.7 * (1.0 - u) * (1.0 - u));
++        StarArt.glint(sink, x, y, z, 2.6 * (1.0 - u) + 0.3, 0.4, SKY, (1.0 - u));
++        int many = StarArt.many(16, 8);
++        for (int k = 0; k < many; k++) {
++            double a = StarArt.rand(seed, k * 3) * Math.PI * 2.0;
++            double b = Math.asin(StarArt.rand(seed, k * 3 + 1) * 2.0 - 1.0);
++            double d = 0.5 + (2.0 + 2.6 * StarArt.rand(seed, k * 3 + 2)) * (1.0 - (1.0 - u) * (1.0 - u));
++            double dx = Math.cos(a) * Math.cos(b);
++            double dy = Math.sin(b);
++            double dz = Math.sin(a) * Math.cos(b);
++            StarArt.splinter(sink, x + dx * d, y + dy * d, z + dz * d, dx, dy, dz, 1.0 * (1.0 - u) + 0.1, 0.05, SKY, 1.0 - u);
++        }
++    }
++
++    // ------------------------------------------------------------------------------------------------------ the flight
++
++    /**
++     * The blue aura round the body flying ({@code t} after the click): a long teardrop of light ahead of its hands and far behind its feet,
++     * arcs of shock torn off it, and the game's own lightning trailing after it.
++     */
++    public static void flight(FireMesh.Sink sink, BoltClock.Run r, double t, double ex, double ey, double ez, int seed) {
++        if (!r.released() || t < r.release || t > r.hit() + 1.0) {
++            return;
++        }
++        double a = t - r.release;
++        double on = StarArt.ease(a / 3.0);
++        r.body(t, BODY);
++        double x = BODY[0] + BODY[3] * 1.4 - ex;
++        double y = BODY[1] + BODY[4] * 1.4 - ey;
++        double z = BODY[2] + BODY[5] * 1.4 - ez;
++        double wx = BODY[3];
++        double wy = BODY[4];
++        double wz = BODY[5];
++        double fast = StarArt.ease((a - BoltClock.COIL) / 3.0);
++        double behind = 1.5 + 8.5 * fast;
++        FireMesh.basis(wx, wy, wz, BASIS);
++        StarArt.gas(x, y, z, SKY, 3.4, 0.5 * on);
++        StarArt.gas(x - wx * 4.0 * fast, y - wy * 4.0 * fast, z - wz * 4.0 * fast, BLUE, 3.2, 0.4 * on);
++        // the teardrop: two skins, the inner one pale
++        for (int skin = 0; skin < 2; skin++) {
++            double r0 = (skin == 0 ? 1.55 : 1.05) * on * (1.0 + 0.06 * Math.sin(t * 4.1 + skin));
++            int rgb = skin == 0 ? BLUE : SKY;
++            int steps = 13;
++            int sides = StarArt.many(18, 10);
++            for (int i = 0; i < steps; i++) {
++                double u0 = i / (double) steps;
++                double u1 = (i + 1.0) / steps;
++                double l0 = 2.3 - (2.3 + behind * (skin == 0 ? 1.0 : 0.6)) * u0;
++                double l1 = 2.3 - (2.3 + behind * (skin == 0 ? 1.0 : 0.6)) * u1;
++                double w0 = r0 * profile(u0);
++                double w1 = r0 * profile(u1);
++                double s0 = 0.30 * on * (1.0 - u0) + 0.02;
++                double s1 = 0.30 * on * (1.0 - u1);
++                for (int k = 0; k < sides; k++) {
++                    double b0 = k * Math.PI * 2.0 / sides;
++                    double b1 = (k + 1.0) * Math.PI * 2.0 / sides;
++                    // its tongues flicker backward along it
++                    double f0 = 1.0 + 0.22 * u0 * Math.sin(b0 * 3.0 + t * 2.7 - u0 * 9.0);
++                    double f1 = 1.0 + 0.22 * u0 * Math.sin(b1 * 3.0 + t * 2.7 - u0 * 9.0);
++                    double g0 = 1.0 + 0.22 * u1 * Math.sin(b0 * 3.0 + t * 2.7 - u1 * 9.0);
++                    double g1 = 1.0 + 0.22 * u1 * Math.sin(b1 * 3.0 + t * 2.7 - u1 * 9.0);
++                    int c0 = FireMesh.argb(s0, rgb);
++                    int c1 = FireMesh.argb(s1, rgb);
++                    FireMesh.quad(sink, at(0, x, wx, l0, b0, w0 * f0), at(1, y, wy, l0, b0, w0 * f0), at(2, z, wz, l0, b0, w0 * f0), c0,
++                        at(0, x, wx, l0, b1, w0 * f1), at(1, y, wy, l0, b1, w0 * f1), at(2, z, wz, l0, b1, w0 * f1), c0,
++                        at(0, x, wx, l1, b1, w1 * g1), at(1, y, wy, l1, b1, w1 * g1), at(2, z, wz, l1, b1, w1 * g1), c1,
++                        at(0, x, wx, l1, b0, w1 * g0), at(1, y, wy, l1, b0, w1 * g0), at(2, z, wz, l1, b0, w1 * g0), c1);
++                }
++            }
++        }
++        if (fast > 0.05) {
++            // rings of shock left where it broke the air
++            for (int k = 0; k < 4; k++) {
++                double back = (a * BoltClock.SPEED + k * 6.0) % 24.0;
++                double u = back / 24.0;
++                FireMesh.ring(sink, x - wx * back, y - wy * back, z - wz * back, -wx, -wy, -wz, 1.4 + 3.4 * u, 0.5, 0.35, PALE, 0.5 * fast * (1.0 - u));
++            }
++            // the bolt's own lightning dragged after the hands
++            for (int k = 0; k < 3; k++) {
++                BoltShape tail = new BoltShape(seed * 131L + k + (long) Math.floor(t / 2.0) * 17L);
++                double b = k * 2.1 + t * 0.7;
++                tail.draw(sink, at(0, x, wx, 1.0, b, 0.9), at(1, y, wy, 1.0, b, 0.9), at(2, z, wz, 1.0, b, 0.9), 0.055, -wx, -wy, -wz, 3.4 * fast);
++            }
++            int many = StarArt.many(18, 8);
++            for (int k = 0; k < many; k++) {
++                double back = (StarArt.rand(seed, k) * 20.0 + a * 11.0) % 20.0;
++                double b = StarArt.rand(seed, k + 90) * Math.PI * 2.0;
++                double d = 0.9 + 2.2 * StarArt.rand(seed, k + 180);
++                StarArt.shine(sink, at(0, x, wx, 3.0 - back, b, d), at(1, y, wy, 3.0 - back, b, d), at(2, z, wz, 3.0 - back, b, d),
++                    at(0, x, wx, -1.6 - back, b, d), at(1, y, wy, -1.6 - back, b, d), at(2, z, wz, -1.6 - back, b, d), 0.045, 0.0, SKY,
++                    0.7 * fast * (1.0 - back / 20.0), 0.0);
++            }
++        }
++    }
++
++    private static double at(int axis, double from, double way, double along, double turn, double out) {
++        return from + way * along + (BASIS[axis] * Math.cos(turn) + BASIS[axis + 3] * Math.sin(turn)) * out;
++    }
++
++    /** The teardrop's width along it: round ahead, drawn out behind. */
++    static double profile(double u) {
++        return u < 0.16 ? Math.sqrt(sat(u / 0.16) * (2.0 - sat(u / 0.16))) : Math.pow(1.0 - (u - 0.16) / 0.84, 0.75);
++    }
++
++    // ------------------------------------------------------------------------------------------------------ the blast
++
++    /**
++     * The massive blast where it lands, {@code age} ticks ago, at ({@code x}, {@code y}, {@code z}), {@code size} blocks across its half:
++     * white, then blue domes of shock one in another, rings torn off it, the game's lightning flung out of it on every side and falling on
++     * it from the sky, and the smoke lit blue from inside.
++     */
++    public static void blast(FireMesh.Sink sink, double x, double y, double z, double age, double size, int seed) {
++        if (age < 0.0 || age >= BoltClock.BLAST_LIFE) {
++            return;
++        }
++        double open = 1.0 - Math.pow(1.0 - sat(age / 9.0), 3.0);
++        double white = sat(1.0 - age / 7.0);
++        StarArt.gas(x, y, z, WHITE, size * (0.5 + 0.5 * open), 0.9 * white);
++        StarArt.gas(x, y, z, SKY, size * (0.6 + 0.9 * open), 0.55 * sat(1.0 - age / 20.0));
++        StarArt.gas(x, y + size * 0.1, z, BLUE, size * 1.5, 0.30 * sat(1.0 - age / 34.0));
++        // the heart: blue light packed with white, no edge to it
++        for (int k = 0; k < 6; k++) {
++            double turn = k * Math.PI / 3.0;
++            double d = size * 0.42 * open;
++            StarArt.gas(x + Math.cos(turn) * d, y + size * 0.1 * (k % 2), z + Math.sin(turn) * d, k % 2 == 0 ? WHITE : PALE, size * 0.55, 0.7 * sat(1.0 - age / 13.0));
++        }
++        for (int k = 0; k < 3; k++) {
++            double a = age - k * 3.0;
++            if (a <= 0.0 || a > 17.0) {
++                continue;
++            }
++            double u = a / 17.0;
++            double go = 1.0 - (1.0 - u) * (1.0 - u);
++            FireMesh.vast(sink, x, y, z, size * (0.25 + (1.25 - 0.18 * k) * go), k == 1 ? BLUE : SKY, 0.03 * (1.0 - u), 0.8 * (1.0 - u) * (1.0 - u));
++        }
++        for (int k = 0; k < 4; k++) {
++            double a = age - 1.0 - k * 2.0;
++            if (a <= 0.0 || a > 16.0) {
++                continue;
++            }
++            double u = a / 16.0;
++            double go = 1.0 - Math.pow(1.0 - u, 2.4);
++            double tilt = k == 0 ? 0.0 : 0.5 + 0.5 * StarArt.rand(seed, k);
++            double turn = StarArt.rand(seed, k + 7) * Math.PI * 2.0;
++            FireMesh.ring(sink, x, y, z, Math.sin(tilt) * Math.cos(turn), Math.cos(tilt), Math.sin(tilt) * Math.sin(turn), size * (0.4 + (1.75 - 0.15 * k) * go),
++                size * 0.22 * (1.0 - 0.6 * u), size * 0.05, k % 2 == 0 ? WHITE : PALE, 0.85 * (1.0 - u));
++        }
++        // the game's lightning: flung out on every side, and struck down on it from the sky
++        int out = StarArt.many(14, 9);
++        for (int k = 0; k < out; k++) {
++            double born = 1.0 + 13.0 * StarArt.rand(seed, k + 20) * (k < 6 ? 0.1 : 1.0);
++            double a = age - born;
++            if (a < 0.0 || a > 6.5) {
++                continue;
++            }
++            double turn = (k + StarArt.rand(seed, k + 40)) * Math.PI * 2.0 * 0.618;
++            double up = -0.25 + 1.15 * StarArt.rand(seed, k + 60);
++            double flat = Math.sqrt(Math.max(0.0, 1.0 - up * up));
++            BoltShape bolt = new BoltShape(seed * 977L + k * 13L + (a < 3.0 ? 0L : 5L));
++            double light = a < 3.0 ? 1.0 - a / 4.5 : 1.0 - (a - 3.0) / 3.5;
++            bolt.draw(sink, x, y, z, size * (1.5 + 0.7 * StarArt.rand(seed, k + 80)) / BoltShape.TALL, Math.cos(turn) * flat, up, Math.sin(turn) * flat, 3.0 * light);
++        }
++        for (int k = 0; k < 4; k++) {
++            double a = age - k * 4.0;
++            if (a < 0.0 || a > 7.0) {
++                continue;
++            }
++            double turn = StarArt.rand(seed, k + 100) * Math.PI * 2.0;
++            double d = k == 0 ? 0.0 : size * (0.5 + 0.8 * StarArt.rand(seed, k + 110));
++            BoltShape bolt = new BoltShape(seed * 31L + k * 7L + (a < 3.0 ? 0L : 3L));
++            bolt.draw(sink, x + Math.cos(turn) * d, y - size * 0.15, z + Math.sin(turn) * d, 3.0 * (a < 3.0 ? 1.0 - a / 5.0 : 1.0 - (a - 3.0) / 4.0));
++        }
++        // splinters of light, and the smoke lit from inside
++        int many = StarArt.many(46, 20);
++        for (int k = 0; k < many; k++) {
++            double u = age / (14.0 + 14.0 * StarArt.rand(seed, k + 200));
++            if (u >= 1.0) {
++                continue;
++            }
++            double turn = StarArt.rand(seed, k + 300) * Math.PI * 2.0;
++            double up = StarArt.rand(seed, k + 400) * 1.5 - 0.5;
++            double flat = Math.sqrt(Math.max(0.0, 1.0 - Math.min(1.0, up * up)));
++            double d = size * (0.3 + 1.9 * (1.0 - (1.0 - u) * (1.0 - u)) * (0.5 + 0.5 * StarArt.rand(seed, k + 500)));
++            double dx = Math.cos(turn) * flat;
++            double dz = Math.sin(turn) * flat;
++            double dy = Math.min(1.0, up);
++            StarArt.splinter(sink, x + dx * d, y + dy * d - 3.0 * u * u, z + dz * d, dx, dy - 0.5 * u, dz, size * 0.22 * (1.0 - u) + 0.1, size * 0.012, SKY, 1.0 - u);
++        }
++        int puffs = StarArt.many(44, 20);
++        for (int k = 0; k < puffs; k++) {
++            double life = 15.0 + 12.0 * StarArt.rand(seed, k + 600);
++            double a = age - 2.0;
++            double turn = k * Math.PI * 2.0 * 0.618;
++            double up = StarArt.rand(seed, k + 700);
++            double go = 1.0 - Math.pow(1.0 - Math.min(1.0, Math.max(0.0, a) / 13.0), 3.0);
++            double d = size * (0.25 + 0.95 * go * Math.sqrt((k + 0.5) / puffs)) * (1.0 - 0.4 * up);
++            double px = x + Math.cos(turn) * d;
++            double py = y - size * 0.10 + size * (0.62 * up + 0.012 * Math.max(0.0, a)) * go;
++            double pz = z + Math.sin(turn) * d;
++            if (a > 0.0 && a < life) {
++                double u = a / life;
++                double big = size * (0.12 + 0.13 * StarArt.rand(seed, k + 800)) * Math.min(1.0, a / 3.0) * (1.0 - StarArt.ease((u - 0.4) / 0.6));
++                double lit = sat(1.0 - age / 18.0);
++                FireMesh.cloud(sink, px, py, pz, big, 0.3, FireMesh.mix(0xC6D6E8, 0xF2FCFF, lit), FireMesh.mix(0x8398B4, 0x7CCBFF, lit),
++                    FireMesh.mix(0x4A5C7A, 0x2468E8, lit), 1.0, age * 0.4 + k, seed + k);
++            }
++            if (k % 3 == 0 && a > 5.0) {
++                // what is left of it: the light in the air, thinning
++                StarArt.gas(px, py + size * 0.05, pz, k % 2 == 0 ? SKY : PALE, size * 0.42, 0.26 * StarArt.ease((a - 5.0) / 6.0) * sat((BoltClock.BLAST_LIFE - age) / 14.0));
++            }
++        }
++    }
++
++    /** Where the blow would land, seen by its user alone while they aim: a thin circle of light turned to the eye, closing as it winds up. */
++    public static void mark(FireMesh.Sink sink, double x, double y, double z, double t, double power) {
++        double d = Math.sqrt(x * x + y * y + z * z);
++        if (d < 2.0) {
++            return;
++        }
++        double r = d * (0.075 - 0.02 * power);
++        double w = d * 0.0045;
++        // drawn half way to the eye and half as large, so no slope cuts it
++        x *= 0.5;
++        y *= 0.5;
++        z *= 0.5;
++        r *= 0.5;
++        w *= 0.5;
++        FireMesh.basis(x / d * 2.0, y / d * 2.0, z / d * 2.0, BASIS);
++        for (int k = 0; k < 3; k++) {
++            StarArt.sweep(sink, x, y, z, BASIS, r, t * (0.10 + 0.25 * power) + k * Math.PI * 2.0 / 3.0, 1.5, w, SKY, 0.95);
++        }
++        StarArt.glint(sink, x, y, z, r * 0.35, 0.0, SKY, 0.9);
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/gear/BoltClock.java b/src/main/java/com/hexhaki/piece/gear/BoltClock.java
+new file mode 100644
+index 0000000..7dda8be
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/gear/BoltClock.java
+@@ -0,0 +1,506 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.gear;
++
++import com.hexhaki.piece.gomu.GomuClock;
++
++/**
++ * The storm's lightning in Gear 5's hands, its beats and its paths (pure: server/StormBolt, client/gear/BoltFx and the previews play
++ * these very numbers). A bolt of the game's own falls beside the user and stays, frozen like rubber ({@link #HANG}). Taken hold of, the
++ * user leaps to its middle ({@link #HIGH}), grabs it ({@link #GRAB}), is carried on past it so that it bends into two straight legs
++ * meeting in his hands ({@link #PULLED}), is whipped across to its other side ({@link #SNAP}) and swings round on it, faster and faster
++ * ({@link #SPIN} on). Let go of ({@link #READY} at the earliest), it slings him where he looks.
++ * <p>The body as drawn flies round on the ring; the user's own place stays on the bolt's axis all the while ({@link #seat}), so no
++ * server ever sees a body moving faster than it allows.
++ */
++public final class BoltClock {
++    /**
++     * Its beats as every client is told them (network/S2CUoFx's kinds, server/StormBolt to client/gear/BoltFx): fallen at ({@code x y z});
++     * taken hold of (its foot, {@code a} where its user stood off it); let go of (the place it will strike, {@code size} the ticks since it
++     * was taken); gone. The message's {@code id} is the bolt's seed.
++     */
++    public static final int FELL = GomuClock.FX + 15;
++    public static final int TAKEN = FELL + 1;
++    public static final int LET = FELL + 2;
++    public static final int GONE = FELL + 3;
++    /** How long a bolt stays in its place, untouched (ticks). */
++    public static final int HANG = 400;
++    /** How far before its user it falls, and how far off they may be to take hold of it (blocks). */
++    public static final double AHEAD = 6.0;
++    public static final double REACH = 9.0;
++    /** How far up the look must be turned for the key to call it (degrees of pitch: straight up is -90). */
++    public static final float SKYWARD = -78.0F;
++    /** How high the bolt is grabbed (blocks over the ground), the middle of what is seen of it. */
++    public static final double HIGH = 26.0;
++    /** The beats, from the grab's click. */
++    public static final int CROUCH = 5;
++    public static final int GRAB = 21;
++    public static final int PULLED = 50;
++    public static final int SNAP = 55;
++    public static final int SPIN = 62;
++    public static final int READY = SPIN + 16;
++    /** How long it takes to spin at full speed, and how long it may be held. */
++    public static final int WHIRL = 80;
++    public static final int MOST = SPIN + 240;
++    /** How far to either side it is drawn, and how wide the ring grows. */
++    public static final double PULL = 20.0;
++    public static final double RADIUS = 12.5;
++    public static final double RISE = 4.0;
++    /** The turn at first and at full speed (radians a tick). */
++    public static final double SLOW = 0.10;
++    public static final double FAST = 1.05;
++    /** Let go: the body coils this long, then flies at this speed (blocks a tick), this far at most. */
++    public static final int COIL = 3;
++    public static final double SPEED = 8.0;
++    public static final double FAR = 100.0;
++    /** After the blast the body hangs in it, the camera comes back, and it is over. */
++    public static final int STAY = 8;
++    public static final int AFTER = 40;
++    /** How far behind the axis the camera stands while the user aims, and over it. */
++    public static final double BEHIND = 24.0;
++    /** From the hands on the bolt to the feet of the body stretched out behind them (blocks). */
++    public static final double LENGTH = 1.92;
++    /** How far from the bolt's middle the hands close on it: its own half width, until it is stretched thin. */
++    static final double GRIP = 0.62;
++    public static final double BLAST_LIFE = 40.0;
++
++    private BoltClock() {
++    }
++
++    /** How much of its full speed the ring has, {@code t} after the grab's click (0 to 1): the blow's strength too. */
++    public static double power(double t) {
++        return GomuClock.clamp((t - SPIN) / WHIRL, 0.0, 1.0);
++    }
++
++    /** How far the body has turned round the axis {@code s} after it began to. */
++    public static double turned(double s) {
++        if (s <= 0.0) {
++            return 0.0;
++        }
++        double u = Math.min(1.0, s / WHIRL);
++        double out = SLOW * Math.min(s, WHIRL) + (FAST - SLOW) * WHIRL * Math.pow(u, 2.5) / 2.5;
++        return s > WHIRL ? out + FAST * (s - WHIRL) : out;
++    }
++
++    /** How fast it turns then (radians a tick). */
++    public static double speed(double s) {
++        return SLOW + (FAST - SLOW) * Math.pow(GomuClock.clamp(s / WHIRL, 0.0, 1.0), 1.5);
++    }
++
++    /** How wide the ring is then: drawn in for the first quick turns, then wider and wider. */
++    public static double radius(double s) {
++        double in = PULL + (3.2 - PULL) * GomuClock.smooth(s / 13.0);
++        return in + (RADIUS - 3.2) * GomuClock.smooth((s - 11.0) / 62.0);
++    }
++
++    /**
++     * A body's own axes as {@link Run#body} has it: its left (0 to 2), its up, along to its head (3 to 5), and the way its chest faces (6
++     * to 8). Upright it faces as it is told; tipped forward its chest turns to the ground, tipped back to the sky.
++     */
++    public static double[] axes(double[] b) {
++        double ux = b[3];
++        double uy = b[4];
++        double uz = b[5];
++        // the facing carried along by the turn that takes straight up onto the way the head points
++        double k = (uz * b[6] - ux * b[7]) / Math.max(1.0E-3, 1.0 + uy);
++        double fx = b[6] * uy + uz * k;
++        double fy = -(ux * b[6] + uz * b[7]);
++        double fz = b[7] * uy - ux * k;
++        return new double[] {uy * fz - uz * fy, uz * fx - ux * fz, ux * fy - uy * fx, ux, uy, uz, fx, fy, fz};
++    }
++
++    /** One bolt taken hold of: where it stands, who took it from where, and, let go of, where they fly. */
++    public static final class Run {
++        public final long seed;
++        /** The bolt's foot. */
++        public final double x;
++        public final double y;
++        public final double z;
++        /** Where the user's feet were. */
++        public final double fromX;
++        public final double fromY;
++        public final double fromZ;
++        /** From the bolt toward the user, level. */
++        public final double sideX;
++        public final double sideZ;
++        /** Where the bolt itself is at the height it is grabbed, off its foot. */
++        public final double jagX;
++        public final double jagZ;
++        /** Let go of (ticks after the click), or -1; where to, and the way there. */
++        public double release = -1.0;
++        public double toX;
++        public double toY;
++        public double toZ;
++        public double wayX;
++        public double wayY;
++        public double wayZ;
++        public double far;
++
++        public Run(long seed, double x, double y, double z, double fromX, double fromY, double fromZ) {
++            this.seed = seed;
++            this.x = x;
++            this.y = y;
++            this.z = z;
++            this.fromX = fromX;
++            this.fromY = fromY;
++            this.fromZ = fromZ;
++            double dx = fromX - x;
++            double dz = fromZ - z;
++            double d = Math.sqrt(dx * dx + dz * dz);
++            this.sideX = d < 1.0E-3 ? 1.0 : dx / d;
++            this.sideZ = d < 1.0E-3 ? 0.0 : dz / d;
++            double[] at = new double[2];
++            new BoltShape(seed).middle(HIGH, at);
++            this.jagX = at[0];
++            this.jagZ = at[1];
++        }
++
++        /** Let go of {@code t} after the click, to land at ({@code toX}, {@code toY}, {@code toZ}). */
++        public void let(double t, double toX, double toY, double toZ) {
++            double[] c = new double[3];
++            axis(t, c);
++            this.release = t;
++            this.toX = toX;
++            this.toY = toY;
++            this.toZ = toZ;
++            double dx = toX - c[0];
++            double dy = toY - c[1];
++            double dz = toZ - c[2];
++            this.far = Math.max(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz));
++            this.wayX = dx / this.far;
++            this.wayY = dy / this.far;
++            this.wayZ = dz / this.far;
++        }
++
++        public boolean released() {
++            return this.release >= 0.0;
++        }
++
++        /** When it lands (ticks after the click, whole), and when it is all over. */
++        public int hit() {
++            return (int) Math.ceil(this.release + COIL + Math.max(3.0, this.far / SPEED));
++        }
++
++        public int over() {
++            return hit() + AFTER;
++        }
++
++        /** The middle of the ring: the bolt's axis, at the hands' height. */
++        public void axis(double t, double[] out) {
++            double s = Math.max(0.0, (released() ? Math.min(t, this.release) : t) - SPIN);
++            out[0] = this.x;
++            out[1] = this.y + HIGH + RISE * GomuClock.smooth(s / 70.0);
++            out[2] = this.z;
++        }
++
++        /** Where the bolt is held (its two legs meet): on the bolt itself until it is grabbed. */
++        public void vertex(double t, double[] out) {
++            double at = released() ? Math.min(t, this.release) : t;
++            axis(at, out);
++            if (at <= GRAB) {
++                out[0] += this.jagX;
++                out[2] += this.jagZ;
++            } else if (at < SPIN) {
++                double k;
++                if (at < PULLED) {
++                    double u = (at - GRAB) / (PULLED - GRAB);
++                    k = -(1.0 - Math.pow(1.0 - u, 2.6)); // thrown past it, slower and slower as it stretches
++                    k += 0.012 * u * Math.sin(at * 3.1); // trembling
++                } else if (at < SNAP) {
++                    k = -1.0 + 2.0 * GomuClock.smooth((at - PULLED) / (SNAP - PULLED));
++                } else {
++                    double a = at - SNAP;
++                    k = 1.0 + 0.10 * Math.exp(-a / 2.6) * Math.sin(a * 1.5);
++                    k += (1.0 - k) * GomuClock.smooth((a - 4.0) / 3.0);
++                }
++                double jag = Math.max(0.0, 1.0 - (at - GRAB) / 6.0);
++                out[0] += this.sideX * PULL * k + this.jagX * jag;
++                out[2] += this.sideZ * PULL * k + this.jagZ * jag;
++            } else {
++                double a = turned(at - SPIN);
++                double r = radius(at - SPIN);
++                out[0] += (this.sideX * Math.cos(a) - this.sideZ * Math.sin(a)) * r;
++                out[2] += (this.sideZ * Math.cos(a) + this.sideX * Math.sin(a)) * r;
++            }
++            if (released()) {
++                // sprung back to its axis, quivering
++                double a = t - this.release;
++                double k = Math.exp(-a / 3.0) * Math.cos(a * 1.35);
++                axis(t, SCRATCH);
++                out[0] = SCRATCH[0] + (out[0] - SCRATCH[0]) * k;
++                out[2] = SCRATCH[2] + (out[2] - SCRATCH[2]) * k;
++            }
++        }
++
++        private final double[] SCRATCH = new double[3];
++        private final double[] HAND = new double[3];
++        private final double[] NEXT = new double[3];
++
++        /** Where the user's own feet are: from the ground to the axis, there while it spins, and along the way once let go. */
++        public void seat(double t, double[] out) {
++            if (t <= CROUCH) {
++                out[0] = this.fromX;
++                out[1] = this.fromY;
++                out[2] = this.fromZ;
++                return;
++            }
++            if (released() && t > this.release) {
++                axis(this.release, out);
++                double u = GomuClock.clamp((t - this.release - COIL) / (hit() - this.release - COIL), 0.0, 1.0);
++                double gone = Math.max(0.0, this.far - 1.6) * (0.12 * u * u + 0.88 * u);
++                out[0] += this.wayX * gone;
++                out[1] += this.wayY * gone - 0.9 * (1.0 - u);
++                out[2] += this.wayZ * gone;
++                return;
++            }
++            axis(t, out);
++            out[1] -= 0.9;
++            if (t < GRAB) {
++                double u = (t - CROUCH) / (GRAB - CROUCH);
++                double up = 1.0 - (1.0 - u) * (1.0 - u);
++                double on = GomuClock.smooth(u);
++                out[0] = this.fromX + (out[0] - this.fromX) * on;
++                out[1] = this.fromY + (out[1] - this.fromY) * up;
++                out[2] = this.fromZ + (out[2] - this.fromZ) * on;
++            }
++        }
++
++        /**
++         * The body as drawn: its feet ({@code out} 0 to 2), the way its head points from them (3 to 5, unit) and the way it faces as it
++         * stands (6 and 7: level, x and z). Upright on the ground, leaning into the leap, hanging outward from both hands on the bolt from
++         * the grab on, and along its flight, chest down, once let go.
++         */
++        public void body(double t, double[] out) {
++            if (t < GRAB) {
++                double u = GomuClock.clamp((t - CROUCH) / (GRAB - CROUCH), 0.0, 1.0);
++                seat(t, out);
++                vertex(GRAB, this.HAND);
++                this.HAND[0] += this.sideX * GRIP;
++                this.HAND[2] += this.sideZ * GRIP;
++                double lean = Math.toRadians(68.0) * GomuClock.smooth(u * 1.6 - 0.1);
++                double hx = -this.sideX * Math.sin(lean);
++                double hy = Math.cos(lean);
++                double hz = -this.sideZ * Math.sin(lean);
++                double on = GomuClock.smooth((u - 0.35) / 0.65);
++                out[0] += (this.HAND[0] - hx * LENGTH - out[0]) * on;
++                out[1] += (this.HAND[1] - hy * LENGTH - out[1]) * on;
++                out[2] += (this.HAND[2] - hz * LENGTH - out[2]) * on;
++                head(out, hx, hy, hz, -this.sideX, -this.sideZ);
++                return;
++            }
++            double at = released() ? Math.min(t, this.release) : t;
++            vertexHeld(at, this.HAND);
++            // both hands on it over the head, the body flung outward off the bend: the head points in to the bolt, the feet away from it
++            double hx;
++            double hz;
++            double hy;
++            double fx = -this.sideX;
++            double fz = -this.sideZ;
++            if (at < PULLED) {
++                // the legs swing under the hands and out past them, as off a bar
++                double lean = Math.toRadians(68.0 - 152.0 * GomuClock.smooth((at - GRAB) / 10.0));
++                hx = -this.sideX * Math.sin(lean);
++                hz = -this.sideZ * Math.sin(lean);
++                hy = Math.cos(lean);
++            } else {
++                double turn;
++                double droop;
++                if (at < SPIN) {
++                    turn = Math.PI * GomuClock.smooth((at - PULLED) / (SNAP - PULLED));
++                    droop = Math.toRadians(6.0);
++                } else {
++                    // held out by the turning, dragged a little behind it; the feet hang lower while it is slow
++                    double s = at - SPIN;
++                    turn = Math.PI + turned(s) - 0.22 * GomuClock.smooth(s / 12.0);
++                    droop = Math.toRadians(6.0 + 20.0 * GomuClock.smooth(s / 12.0) * (1.0 - power(at)) + 3.0 * Math.sin(s * 0.21));
++                }
++                double c = Math.cos(turn);
++                double n = Math.sin(turn);
++                fx = -(this.sideX * c - this.sideZ * n);
++                fz = -(this.sideZ * c + this.sideX * n);
++                hx = -fx * Math.cos(droop);
++                hz = -fz * Math.cos(droop);
++                hy = Math.sin(droop);
++            }
++            double l = Math.sqrt(hx * hx + hy * hy + hz * hz);
++            hx /= l;
++            hy /= l;
++            hz /= l;
++            double off = LENGTH + 0.12 + (GRIP - 0.12) * (1.0 - GomuClock.smooth((at - GRAB) / 7.0));
++            out[0] = this.HAND[0] - hx * off;
++            out[1] = this.HAND[1] - hy * off;
++            out[2] = this.HAND[2] - hz * off;
++            if (released() && t > this.release) {
++                // round toward its way, then onto its own flight
++                double turn = GomuClock.smooth((t - this.release) / COIL);
++                hx += (this.wayX - hx) * turn;
++                hy += (this.wayY - hy) * turn;
++                hz += (this.wayZ - hz) * turn;
++                l = Math.sqrt(hx * hx + hy * hy + hz * hz);
++                if (l < 0.05) {
++                    hx = this.wayX;
++                    hy = this.wayY;
++                    hz = this.wayZ;
++                    l = 1.0;
++                }
++                hx /= l;
++                hy /= l;
++                hz /= l;
++                seat(t, this.NEXT);
++                double on = GomuClock.smooth((t - this.release - 1.0) / 5.0);
++                double nx = this.NEXT[0] - hx * 0.9;
++                double ny = this.NEXT[1] + 0.9 - hy * 0.9;
++                double nz = this.NEXT[2] - hz * 0.9;
++                out[0] += (nx - out[0]) * on;
++                out[1] += (ny - out[1]) * on;
++                out[2] += (nz - out[2]) * on;
++                double up = GomuClock.smooth((t - hit()) / STAY); // upright again after the blast
++                if (up > 0.0) {
++                    hx *= 1.0 - up;
++                    hz *= 1.0 - up;
++                    hy += (1.0 - hy) * up;
++                    l = Math.max(1.0E-6, Math.sqrt(hx * hx + hy * hy + hz * hz));
++                    hx /= l;
++                    hy /= l;
++                    hz /= l;
++                    out[0] += (this.NEXT[0] - out[0]) * up;
++                    out[1] += (this.NEXT[1] - out[1]) * up;
++                    out[2] += (this.NEXT[2] - out[2]) * up;
++                }
++                double flat = Math.sqrt(this.wayX * this.wayX + this.wayZ * this.wayZ);
++                if (flat > 0.05) {
++                    // the chest round to its way too, the shorter side
++                    double from = Math.atan2(fz, fx);
++                    double by = from + turn * Math.IEEEremainder(Math.atan2(this.wayZ, this.wayX) - from, Math.PI * 2.0);
++                    fx = Math.cos(by);
++                    fz = Math.sin(by);
++                }
++                head(out, hx, hy, hz, fx, fz);
++                return;
++            }
++            head(out, hx, hy, hz, fx, fz);
++        }
++
++        /** The place the hands hold, before it is let go of. */
++        private void vertexHeld(double t, double[] out) {
++            double let = this.release;
++            this.release = -1.0;
++            vertex(t, out);
++            this.release = let;
++        }
++
++        private static void head(double[] out, double hx, double hy, double hz, double fx, double fz) {
++            out[3] = hx;
++            out[4] = hy;
++            out[5] = hz;
++            double l = Math.sqrt(fx * fx + fz * fz);
++            out[6] = l < 1.0E-6 ? 1.0 : fx / l;
++            out[7] = l < 1.0E-6 ? 0.0 : fz / l;
++        }
++
++        /**
++         * The camera {@code t} in, the user looking along ({@code lx}, {@code ly}, {@code lz}): its place and what it looks at. The bolt
++         * from its side, wide; close on the hands as they close on it; wide again as it is bent and whipped across; then behind the ring's
++         * middle along the look, so the user aims; and after the body as it flies. Returns how much of it is the player's own camera again.
++         */
++        public double camera(double t, double lx, double ly, double lz, double[] cam, double[] aim) {
++            double sx = -this.sideZ;
++            double sz = this.sideX;
++            if (t < GRAB - 5) {
++                put(cam, this.x + sx * 31.0 + this.sideX * 5.0, this.y + HIGH - 13.0, this.z + sz * 31.0 + this.sideZ * 5.0);
++                double u = GomuClock.smooth(t / (GRAB - 5.0));
++                put(aim, this.x + this.sideX * 2.0, this.y + 8.0 + (HIGH - 9.0) * u, this.z + this.sideZ * 2.0);
++                return 0.0;
++            }
++            if (t < GRAB + 7) {
++                // beside the shoulder, the hands closing on it and the light breaking out between the fingers
++                double u = (t - GRAB + 5.0) / 12.0;
++                double gx = this.x + this.jagX;
++                double gz = this.z + this.jagZ;
++                put(cam, gx + sx * (2.6 - 0.4 * u) + this.sideX * 4.4, this.y + HIGH + 0.7, gz + sz * (2.6 - 0.4 * u) + this.sideZ * 4.4);
++                put(aim, gx + this.sideX * 0.75, this.y + HIGH - 0.1, gz + this.sideZ * 0.75);
++                return 0.0;
++            }
++            // wide on the whole of it
++            double wide = 37.0 - 3.0 * GomuClock.smooth((t - GRAB - 7.0) / 30.0);
++            double wx = this.x + sx * wide;
++            double wy = this.y + HIGH - 6.0;
++            double wz = this.z + sz * wide;
++            axis(t, this.SCRATCH);
++            double on = GomuClock.smooth((t - SPIN - 4.0) / 11.0);
++            if (on <= 0.0) {
++                put(cam, wx, wy, wz);
++                put(aim, this.x, this.y + HIGH, this.z);
++                return 0.0;
++            }
++            double cx;
++            double cy;
++            double cz;
++            double dx = lx;
++            double dy = ly;
++            double dz = lz;
++            if (released() && t > this.release) {
++                seat(t, this.NEXT);
++                double near = BEHIND + (12.0 - BEHIND) * GomuClock.smooth((t - this.release) / 7.0);
++                near += 36.0 * GomuClock.smooth((t - hit() + 1.0) / 6.0); // back out of the blast, the whole of it seen
++                double turn = GomuClock.smooth((t - this.release) / 4.0);
++                dx += (this.wayX - dx) * turn;
++                dy += (this.wayY - dy) * turn;
++                dz += (this.wayZ - dz) * turn;
++                double l = Math.max(1.0E-6, Math.sqrt(dx * dx + dy * dy + dz * dz));
++                dx /= l;
++                dy /= l;
++                dz /= l;
++                cx = this.NEXT[0] - dx * near;
++                cy = this.NEXT[1] + 0.9 - dy * near + 1.6;
++                cz = this.NEXT[2] - dz * near;
++            } else {
++                cx = this.SCRATCH[0] - lx * BEHIND;
++                cy = this.SCRATCH[1] - ly * BEHIND + 1.6;
++                cz = this.SCRATCH[2] - lz * BEHIND;
++            }
++            if (on < 1.0) {
++                // round the bolt from its side to behind it, the shorter way, never through it
++                double from = Math.atan2(wz - this.z, wx - this.x);
++                double to = Math.atan2(cz - this.z, cx - this.x);
++                double turn = Math.IEEEremainder(to - from, Math.PI * 2.0);
++                double wideOut = Math.hypot(wx - this.x, wz - this.z);
++                double out = wideOut + (Math.hypot(cx - this.x, cz - this.z) - wideOut) * on;
++                put(cam, this.x + Math.cos(from + turn * on) * out, wy + (cy - wy) * on, this.z + Math.sin(from + turn * on) * out);
++            } else {
++                put(cam, cx, cy, cz);
++            }
++            // the aim from the bolt's middle to straight along the look
++            double way = GomuClock.smooth((on - 0.55) / 0.45);
++            double mx = this.x - cam[0];
++            double my = this.y + HIGH - cam[1];
++            double mz = this.z - cam[2];
++            double ml = Math.max(1.0E-6, Math.sqrt(mx * mx + my * my + mz * mz));
++            put(aim, cam[0] + (mx / ml + (dx - mx / ml) * way) * 40.0, cam[1] + (my / ml + (dy - my / ml) * way) * 40.0,
++                cam[2] + (mz / ml + (dz - mz / ml) * way) * 40.0);
++            return released() ? GomuClock.smooth((t - hit() - 18.0) / (AFTER - 20.0)) : 0.0;
++        }
++
++        /** Where the aiming camera stands for a look, which is where the sight's line begins: on both sides the same. */
++        public void sight(double t, double lx, double ly, double lz, double[] out) {
++            axis(t, out);
++            out[0] -= lx * BEHIND;
++            out[1] -= ly * BEHIND - 1.6;
++            out[2] -= lz * BEHIND;
++        }
++
++        private static void put(double[] out, double x, double y, double z) {
++            out[0] = x;
++            out[1] = y;
++            out[2] = z;
++        }
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/gear/BoltShape.java b/src/main/java/com/hexhaki/piece/gear/BoltShape.java
+new file mode 100644
+index 0000000..edd8c8a
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/gear/BoltShape.java
+@@ -0,0 +1,227 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.gear;
++
++import com.hexhaki.piece.dragon.FireMesh;
++import java.util.Random;
++
++/**
++ * The game's own lightning, and the same made of rubber (pure). Every number of the bolt's shape is LightningBoltRenderer's: eight lengths
++ * of sixteen blocks, the trunk stepping up to five blocks aside at each and two branches up to fifteen, four boxes one in another; its
++ * random steps are the game's for the same seed. The game adds its light (0.45, 0.45, 0.5 at 0.3 a box) to what is behind; here the same
++ * brightness against a storm's sky is reached by blending, as everywhere in this mod. {@link #bent}: drawn at one place, the trunk becomes two straight legs from
++ * the sky to the hand and from the hand to the ground, the branches fading; {@link #sway}: it quivers.
++ */
++public final class BoltShape {
++    /** The lengths, how high each is, the light's colour and how much of it each face of a box blends in. */
++    static final int STEPS = 8;
++    static final double STEP = 16.0;
++    public static final double TALL = STEPS * STEP;
++    public static final int COLOUR = 0xDDE0FF;
++    public static final double ALPHA = 0.16;
++
++    /** The trunk's and the two branches' places at every sixteen blocks from the ground up (x, z), NaN where a branch is not. */
++    private final double[][] nodes = new double[3][(STEPS + 1) * 2];
++    /** Where it is held (off its foot), how far it has straightened (0 to 1), how it quivers. */
++    private double handX;
++    private double handY = -1.0;
++    private double handZ;
++    private double straight;
++    private double sway;
++    private double phase;
++    private double thin = 1.0;
++
++    public BoltShape(long seed) {
++        float[] xs = new float[STEPS];
++        float[] zs = new float[STEPS];
++        float x = 0.0F;
++        float z = 0.0F;
++        Random random = new Random(seed); // the game's own generator, step for step
++        for (int i = STEPS - 1; i >= 0; i--) {
++            xs[i] = x;
++            zs[i] = z;
++            x += random.nextInt(11) - 5;
++            z += random.nextInt(11) - 5;
++        }
++        random = new Random(seed);
++        for (int k = 0; k < 3; k++) {
++            java.util.Arrays.fill(this.nodes[k], Double.NaN);
++            int from = STEPS - 1 - k;
++            int to = k > 0 ? from - 2 : 0;
++            float a = xs[from] - x;
++            float b = zs[from] - z;
++            this.nodes[k][(from + 1) * 2] = a;
++            this.nodes[k][(from + 1) * 2 + 1] = b;
++            for (int i = from; i >= to; i--) {
++                if (k == 0) {
++                    a += random.nextInt(11) - 5;
++                    b += random.nextInt(11) - 5;
++                } else {
++                    a += random.nextInt(31) - 15;
++                    b += random.nextInt(31) - 15;
++                }
++                this.nodes[k][i * 2] = a;
++                this.nodes[k][i * 2 + 1] = b;
++            }
++        }
++    }
++
++    /** The trunk's place {@code high} blocks up, as the game draws it. */
++    public void middle(double high, double[] out) {
++        double at = Math.max(0.0, Math.min(STEPS - 1.0E-6, high / STEP));
++        int i = (int) at;
++        double u = at - i;
++        out[0] = this.nodes[0][i * 2] + (this.nodes[0][i * 2 + 2] - this.nodes[0][i * 2]) * u;
++        out[1] = this.nodes[0][i * 2 + 1] + (this.nodes[0][i * 2 + 3] - this.nodes[0][i * 2 + 1]) * u;
++    }
++
++    /** Held at ({@code x}, {@code y}, {@code z}) off its foot, {@code straight} of the way (0 the game's own bolt, 1 two straight legs). */
++    public BoltShape bent(double x, double y, double z, double straight) {
++        this.handX = x;
++        this.handY = y;
++        this.handZ = z;
++        this.straight = Math.max(0.0, Math.min(1.0, straight));
++        this.thin = 1.0 - 0.55 * this.straight;
++        return this;
++    }
++
++    /** It quivers by {@code sway} blocks, at {@code phase}. */
++    public BoltShape sway(double sway, double phase) {
++        this.sway = sway;
++        this.phase = phase;
++        return this;
++    }
++
++    /** Branch {@code k}'s place at {@code high} (x, z off the foot), as it is held and quivering now. */
++    public void place(int k, double high, double[] out) {
++        double at = Math.max(0.0, Math.min(STEPS - 1.0E-6, high / STEP));
++        int i = (int) at;
++        double u = at - i;
++        double x = this.nodes[k][i * 2] + (this.nodes[k][i * 2 + 2] - this.nodes[k][i * 2]) * u;
++        double z = this.nodes[k][i * 2 + 1] + (this.nodes[k][i * 2 + 3] - this.nodes[k][i * 2 + 1]) * u;
++        if (this.straight > 0.0) {
++            // from the ground to the hand, and from the hand to as far over it, in the clouds, where it is straight up again
++            double v = high <= this.handY ? high / this.handY : Math.max(0.0, 2.0 - high / this.handY);
++            double lx = this.handX * v;
++            double lz = this.handZ * v;
++            x += (lx - x) * this.straight;
++            z += (lz - z) * this.straight;
++        }
++        if (this.sway > 0.0) {
++            // still at its foot, at its top, and where it is held
++            double still = Math.min(1.0, high / 6.0) * Math.min(1.0, (TALL - high) / 20.0);
++            if (this.straight > 0.0) {
++                double off = Math.min(1.0, Math.abs(high - this.handY) / 6.0);
++                still *= 1.0 - this.straight * (1.0 - off);
++            }
++            x += this.sway * still * Math.sin(high * 0.42 + this.phase);
++            z += this.sway * still * Math.cos(high * 0.37 - this.phase * 1.13);
++        }
++        out[0] = x;
++        out[1] = z;
++    }
++
++    private final double[] A = new double[2];
++    private final double[] B = new double[2];
++
++    /** The bolt, its foot at ({@code x}, {@code y}, {@code z}) (eye-relative), {@code alpha} of the game's own strength. */
++    public void draw(FireMesh.Sink sink, double x, double y, double z, double alpha) {
++        draw(sink, x, y, z, 1.0, 0.0, 1.0, 0.0, alpha);
++    }
++
++    /**
++     * The same {@code scale} times its size, standing along ({@code ux}, {@code uy}, {@code uz}) (unit) instead of straight up: only
++     * lightning thrown about by a blast does.
++     */
++    public void draw(FireMesh.Sink sink, double x, double y, double z, double scale, double ux, double uy, double uz, double alpha) {
++        if (alpha < 0.01) {
++            return;
++        }
++        double ax = 1.0;
++        double ay = 0.0;
++        double az = 0.0;
++        double bx = 0.0;
++        double by = 0.0;
++        double bz = 1.0;
++        if (ux != 0.0 || uz != 0.0 || uy < 0.0) {
++            double[] basis = new double[6];
++            FireMesh.basis(ux, uy, uz, basis);
++            ax = basis[0];
++            ay = basis[1];
++            az = basis[2];
++            bx = basis[3];
++            by = basis[4];
++            bz = basis[5];
++        }
++        boolean rubber = this.straight > 0.0 || this.sway > 0.0;
++        int cut = rubber ? 6 : 1;
++        // held, its corners are where the hand is and where it is straight up again
++        double[] at = new double[STEPS * cut + 3];
++        for (int k = 0; k <= STEPS * cut; k++) {
++            at[k] = k * STEP / cut;
++        }
++        int many = STEPS * cut + 1;
++        if (this.straight > 0.0) {
++            at[many++] = this.handY;
++            at[many++] = this.handY * 2.0;
++            java.util.Arrays.sort(at, 0, many);
++        }
++        for (int k = 0; k < 3; k++) {
++            double strength = alpha * (k == 0 ? 1.0 : 1.0 - this.straight);
++            if (strength < 0.02) {
++                continue;
++            }
++            int from = STEPS - 1 - k;
++            int to = k > 0 ? from - 2 : 0;
++            for (int i = many - 2; i >= 0; i--) {
++                double low = at[i];
++                double high = at[i + 1];
++                if (low < to * STEP - 1.0E-6 || high > (from + 1) * STEP + 1.0E-6 || high - low < 1.0E-6) {
++                    continue;
++                }
++                place(k, low + 1.0E-7, this.A);
++                place(k, high - 1.0E-7, this.B);
++                for (int j = 0; j < 4; j++) {
++                    // stretched, it is white at its heart and blue at its skin
++                    double hot = this.straight * (1.0 - j / 3.0);
++                    int rgb = FireMesh.mix(FireMesh.mix(COLOUR, 0x9FD4FF, this.straight * j / 3.0), 0xFFFFFF, hot);
++                    int argb = FireMesh.argb(Math.min(0.62, ALPHA * strength * (1.0 + 1.6 * hot)), rgb);
++                    double wide = 0.1 + j * 0.2;
++                    double wl = wide * (k == 0 ? (low / STEP - 1.0) * 0.1 + 1.0 : 1.0) * this.thin;
++                    double wh = wide * (k == 0 ? (high / STEP - 1.0) * 0.1 + 1.0 : 1.0) * this.thin;
++                    side(sink, x, y, z, scale, ux, uy, uz, ax, ay, az, bx, by, bz, low, high, wl, wh, false, false, true, false, argb);
++                    side(sink, x, y, z, scale, ux, uy, uz, ax, ay, az, bx, by, bz, low, high, wl, wh, true, false, true, true, argb);
++                    side(sink, x, y, z, scale, ux, uy, uz, ax, ay, az, bx, by, bz, low, high, wl, wh, true, true, false, true, argb);
++                    side(sink, x, y, z, scale, ux, uy, uz, ax, ay, az, bx, by, bz, low, high, wl, wh, false, true, false, false, argb);
++                }
++            }
++        }
++    }
++
++    private void side(FireMesh.Sink sink, double x, double y, double z, double s, double ux, double uy, double uz, double ax, double ay, double az,
++                      double bx, double by, double bz, double low, double high, double wl, double wh, boolean p, boolean q, boolean r, boolean t,
++                      int argb) {
++        double x0 = (this.A[0] + (p ? wl : -wl)) * s;
++        double z0 = (this.A[1] + (q ? wl : -wl)) * s;
++        double x1 = (this.B[0] + (p ? wh : -wh)) * s;
++        double z1 = (this.B[1] + (q ? wh : -wh)) * s;
++        double x2 = (this.B[0] + (r ? wh : -wh)) * s;
++        double z2 = (this.B[1] + (t ? wh : -wh)) * s;
++        double x3 = (this.A[0] + (r ? wl : -wl)) * s;
++        double z3 = (this.A[1] + (t ? wl : -wl)) * s;
++        double l = low * s;
++        double h = high * s;
++        FireMesh.quad(sink, x + ax * x0 + bx * z0 + ux * l, y + ay * x0 + by * z0 + uy * l, z + az * x0 + bz * z0 + uz * l, argb,
++            x + ax * x1 + bx * z1 + ux * h, y + ay * x1 + by * z1 + uy * h, z + az * x1 + bz * z1 + uz * h, argb,
++            x + ax * x2 + bx * z2 + ux * h, y + ay * x2 + by * z2 + uy * h, z + az * x2 + bz * z2 + uz * h, argb,
++            x + ax * x3 + bx * z3 + ux * l, y + ay * x3 + by * z3 + uy * l, z + az * x3 + bz * z3 + uz * l, argb);
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/gear/StarArt.java b/src/main/java/com/hexhaki/piece/gear/StarArt.java
+index 2d73675..6bf3d04 100644
+--- a/src/main/java/com/hexhaki/piece/gear/StarArt.java
++++ b/src/main/java/com/hexhaki/piece/gear/StarArt.java
+@@ -91,7 +91,9 @@ public final class StarArt {
+     static void shine(FireMesh.Sink sink, double ax, double ay, double az, double bx, double by, double bz, double wa, double wb, int rgb, double fa,
+                       double fb) {
+         line(sink, ax, ay, az, bx, by, bz, wa * 2.6, wb * 2.6, rgb, fa * 0.6, fb * 0.6);
+-        line(sink, ax, ay, az, bx, by, bz, wa, wb, WHITE, fa, fb);
++        // the heart a hair nearer the eye than its glow: two lights in one plane would fight for every pixel
++        double k = 0.995;
++        line(sink, ax * k, ay * k, az * k, bx * k, by * k, bz * k, wa, wb, WHITE, fa, fb);
+     }
+ 
+     /** A twinkle facing the eye: four long rays, four short. */
+diff --git a/src/main/java/com/hexhaki/piece/server/GomuMoves.java b/src/main/java/com/hexhaki/piece/server/GomuMoves.java
+index 9f8c7d7..bd29c11 100644
+--- a/src/main/java/com/hexhaki/piece/server/GomuMoves.java
++++ b/src/main/java/com/hexhaki/piece/server/GomuMoves.java
+@@ -75,6 +75,10 @@ public final class GomuMoves {
+     public static final int BAJRANG = 11;
+     /** A Gum-Gum Giant's left click (server/GiantRules). */
+     public static final int GIANT = 12;
++    /** The storm's lightning (server/StormBolt): called, clicked on, let go of. */
++    public static final int STORM_CALL = 13;
++    public static final int STORM_TAKE = 14;
++    public static final int STORM_LET = 15;
+ 
+     static final int NONE = -1;
+     static final int WOUND = 0;
+@@ -170,7 +174,17 @@ public final class GomuMoves {
+                 }
+                 return;
+             }
+-            if (move == DAWN || move == BAJRANG) {
++            if (move == STORM_TAKE || move == STORM_LET) {
++                if (down && player.m_6084_() && !player.m_5833_()) {
++                    if (move == STORM_TAKE) {
++                        StormBolt.take(player);
++                    } else {
++                        StormBolt.let(player);
++                    }
++                }
++                return;
++            }
++            if (move == DAWN || move == BAJRANG || move == STORM_CALL) {
+                 if (down) {
+                     awake(player, move);
+                 }
+@@ -216,11 +230,21 @@ public final class GomuMoves {
+         }
+     }
+ 
+-    /** Gear 5's Dawn Whip and Bajrang Gun, each on its own key. */
++    /** Whether {@code player} is in Gear 5 with its powers on and nothing of it running. */
++    static boolean free(ServerPlayer player) {
++        return !Powers.off(player) && player.m_6084_() && !player.m_5833_() && GearData.hasFruit(player)
++            && GearData.mode(player) == AbilityMode.DEVIL_FRUIT && GearData.flag(player, "gear5") && !NikaWhip.busy(player)
++            && !BajrangGun.active(player) && !StarGun.busy(player) && !StormBolt.active(player) && !GiantRules.giant(player)
++            && !Knockdowns.down(player);
++    }
++
++    /** Gear 5's Dawn Whip, Bajrang Gun and lightning, each on its own key. */
+     static void awake(ServerPlayer player, int move) {
+-        if (Powers.off(player) || !player.m_6084_() || player.m_5833_() || !GearData.hasFruit(player)
+-            || GearData.mode(player) != AbilityMode.DEVIL_FRUIT || GearServerController.locked(player) || !GearData.flag(player, "gear5")
+-            || NikaWhip.busy(player) || BajrangGun.active(player) || StarGun.busy(player) || GiantRules.giant(player)) {
++        if (GearServerController.locked(player) || !free(player)) {
++            return;
++        }
++        if (move == STORM_CALL) {
++            StormBolt.call(player);
+             return;
+         }
+         if (move == DAWN) {
+diff --git a/src/main/java/com/hexhaki/piece/server/NikaJump.java b/src/main/java/com/hexhaki/piece/server/NikaJump.java
+index 11d21fc..81d9925 100644
+--- a/src/main/java/com/hexhaki/piece/server/NikaJump.java
++++ b/src/main/java/com/hexhaki/piece/server/NikaJump.java
+@@ -94,7 +94,7 @@ public final class NikaJump {
+         return GearData.flag(player, "gatling") || GearData.flag(player, "rocketing") || GearData.flag(player, "coilHeld")
+             || GearData.flag(player, "lanceHolding") || GearData.flag(player, "giantHeld")
+             || GearData.flag(player, "rubberWorldHeld") || GearData.integer(player, "bajrangPhase") != 0
+-            || GearData.integer(player, "grabHeld") != 0 || BajrangGun.active(player);
++            || GearData.integer(player, "grabHeld") != 0 || BajrangGun.active(player) || StormBolt.active(player);
+     }
+ 
+     /**
+diff --git a/src/main/java/com/hexhaki/piece/server/NikaRules.java b/src/main/java/com/hexhaki/piece/server/NikaRules.java
+index e81a629..3b58d23 100644
+--- a/src/main/java/com/hexhaki/piece/server/NikaRules.java
++++ b/src/main/java/com/hexhaki/piece/server/NikaRules.java
+@@ -49,7 +49,7 @@ public final class NikaRules {
+     /** Whether {@code action} goes ahead for {@code player}: Gear 5's own moves, none while another of its moves runs, nor for a giant. */
+     public static boolean allowed(ServerPlayer player, GearAction action) {
+         return GearData.flag(player, "gear5") && awake(action) && !NikaWhip.busy(player) && !BajrangGun.active(player)
+-            && !StarGun.busy(player) && (!GiantRules.giant(player) || GiantRules.alone(action));
++            && !StarGun.busy(player) && !StormBolt.active(player) && (!GiantRules.giant(player) || GiantRules.alone(action));
+     }
+ 
+     /**
+diff --git a/src/main/java/com/hexhaki/piece/server/StormBolt.java b/src/main/java/com/hexhaki/piece/server/StormBolt.java
+new file mode 100644
+index 0000000..d04bc94
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/server/StormBolt.java
+@@ -0,0 +1,539 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.server;
++
++import com.hexhaki.devilfruit.data.GearAbility;
++import com.hexhaki.devilfruit.data.GearData;
++import com.hexhaki.devilfruit.gameplay.GearServerController;
++import com.hexhaki.fx.Impact;
++import com.hexhaki.gameplay.HakiServerController;
++import com.hexhaki.piece.gear.BoltClock;
++import com.hexhaki.piece.gear.BoltShape;
++import com.hexhaki.piece.gear.GearSounds;
++import com.hexhaki.piece.ironfist.IronSounds;
++import com.hexhaki.piece.network.PieceNetwork;
++import com.hexhaki.piece.network.S2CUoFx;
++import com.hexhaki.piece.style.Hit;
++import java.util.HashMap;
++import java.util.Map;
++import java.util.UUID;
++import net.minecraft.network.chat.Component;
++import net.minecraft.resources.ResourceLocation;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.sounds.SoundEvent;
++import net.minecraft.sounds.SoundSource;
++import net.minecraft.world.entity.Entity;
++import net.minecraft.world.entity.EntityType;
++import net.minecraft.world.entity.LightningBolt;
++import net.minecraft.world.entity.LivingEntity;
++import net.minecraft.world.entity.player.Abilities;
++import net.minecraft.world.level.ClipContext;
++import net.minecraft.world.level.levelgen.Heightmap;
++import net.minecraft.world.phys.AABB;
++import net.minecraft.world.phys.BlockHitResult;
++import net.minecraft.world.phys.HitResult;
++import net.minecraft.world.phys.Vec3;
++import net.minecraftforge.event.TickEvent;
++import net.minecraftforge.event.entity.EntityStruckByLightningEvent;
++import net.minecraftforge.event.entity.living.LivingDeathEvent;
++import net.minecraftforge.event.entity.player.PlayerEvent;
++import net.minecraftforge.eventbus.api.SubscribeEvent;
++import net.minecraftforge.fml.common.Mod;
++
++/**
++ * Gear 5's lightning, on the server (gear/BoltClock holds its beats and paths, client/gear/BoltFx shows it).
++ * <ul>
++ *   <li>Called in a thunderstorm by Rubber World's key with the look turned straight up ({@link #call}): a bolt of the game's own strikes
++ *       the open ground just ahead, with everything the game's own does, and stays where it fell, turned to rubber, for {@link
++ *       BoltClock#HANG} ticks.</li>
++ *   <li>It is its caller's alone. Anyone else in it, or taking hold of it, is struck as by the game's lightning; the caller never is.</li>
++ *   <li>Taken hold of ({@link #take}), it carries its caller up to its middle and round and round, faster and faster; let go of ({@link
++ *       #let}, or by itself at {@link BoltClock#MOST}), it slings them where they look, and the blast there is as strong as the ring was
++ *       fast: every foe in it struck and thrown off its feet, the ships in it struck, the ground torn open (it closes again:
++ *       server/Craters), the Conqueror's lightning thrown outward from it.</li>
++ * </ul>
++ */
++@Mod.EventBusSubscriber(modid = "hexhaki")
++public final class StormBolt {
++    /** Its rest (ticks), shortened by the fruit's Tempo; none is counted unless a bolt fell. */
++    static final int REST = 1200;
++    /** How near the bolt's middle a body is in it, and how often the same body is struck. */
++    static final double IN_IT = 0.95;
++    static final int AGAIN = 20;
++    /** After it the fall is forgiven this long. */
++    static final int SAFE_AFTER = 120;
++
++    static final class Bolt {
++        final ServerLevel level;
++        final int seed;
++        final Vec3 foot;
++        final long born;
++        final BoltShape shape;
++        final Map<Integer, Long> struck = new HashMap<>();
++        /** Taken hold of (game time), or -1. */
++        long taken = -1;
++        BoltClock.Run run;
++        boolean mayfly;
++
++        Bolt(ServerLevel level, int seed, Vec3 foot, long born) {
++            this.level = level;
++            this.seed = seed;
++            this.foot = foot;
++            this.born = born;
++            this.shape = new BoltShape(seed);
++        }
++    }
++
++    private static final Map<UUID, Bolt> BOLTS = WorldMemory.of(new HashMap<>());
++    private static final Map<UUID, Long> SAFE = WorldMemory.of(new HashMap<>());
++    private static final ResourceLocation BOLT = ResourceLocation.m_214293_("minecraft", "lightning_bolt");
++    private static final ResourceLocation THUNDER = ResourceLocation.m_214293_("minecraft", "entity.lightning_bolt.thunder");
++    private static final ResourceLocation CRACK = ResourceLocation.m_214293_("minecraft", "entity.lightning_bolt.impact");
++
++    private StormBolt() {
++    }
++
++    /** Whether {@code player} holds a bolt now (nothing else of Gear 5 starts meanwhile). */
++    public static boolean active(ServerPlayer player) {
++        Bolt bolt = BOLTS.get(player.m_20148_());
++        return bolt != null && bolt.taken >= 0;
++    }
++
++    static long now(ServerPlayer player) {
++        return player.m_9236_().m_46467_();
++    }
++
++    // ------------------------------------------------------------------------------------------------------ called
++
++    /** The key, the look turned to the sky (server/GomuMoves has checked Gear 5 and that nothing else of it runs). */
++    static void call(ServerPlayer player) {
++        ServerLevel level = (ServerLevel) player.m_9236_();
++        long now = now(player);
++        if (BOLTS.containsKey(player.m_20148_()) || !GearData.unlocked(player, GearAbility.RUBBER_WORLD) || player.m_20159_()
++            || player.m_146909_() > BoltClock.SKYWARD + 6.0F) {
++            return;
++        }
++        if (!level.m_46470_()) {
++            player.m_5661_(Component.m_237113_("\u00a77Only a thunderstorm answers."), true);
++            return;
++        }
++        if (now < GearData.longValue(player, "cd_stormBolt") && !HakiServerController.noCooldowns(player)) {
++            player.m_5661_(Component.m_237113_("\u00a77The sky is still charging: "
++                + (GearData.longValue(player, "cd_stormBolt") - now + 19) / 20 + "s"), true);
++            return;
++        }
++        Vec3 foot = place(level, player);
++        if (foot == null) {
++            player.m_5661_(Component.m_237113_("\u00a77No open sky here."), true);
++            return;
++        }
++        if (!HakiServerController.noCooldowns(player)) {
++            GearServerController.setCooldown(player, "stormBolt", REST);
++        }
++        int seed = player.m_217043_().m_188503_(1 << 24);
++        Bolt bolt = new Bolt(level, seed, foot, now);
++        BOLTS.put(player.m_20148_(), bolt);
++        if (bolt(level) instanceof LightningBolt real) {
++            real.m_6034_(foot.f_82479_, foot.f_82480_, foot.f_82481_);
++            real.m_20879_(player);
++            level.m_7967_(real);
++        }
++        send(player, BoltClock.FELL, bolt, foot, Vec3.f_82478_, 0.0F);
++        sound(player, foot, com.hexhaki.piece.PieceSounds.event(GearSounds.WIND), 2.0F, 0.6F);
++    }
++
++    /** Open ground just ahead of {@code player}, near its own height, the sky over it (else nearer, else to a side), or null. */
++    static Vec3 place(ServerLevel level, ServerPlayer player) {
++        double yaw = Math.toRadians(player.m_146908_());
++        for (double far : new double[] {BoltClock.AHEAD, BoltClock.AHEAD - 2.0, BoltClock.AHEAD + 2.0}) {
++            for (int side = 0; side < 7; side++) {
++                double a = yaw + (side + 1) / 2 * (side % 2 == 0 ? -1 : 1) * Math.toRadians(35.0);
++                double x = Math.floor(player.m_20185_() - Math.sin(a) * far) + 0.5;
++                double z = Math.floor(player.m_20189_() + Math.cos(a) * far) + 0.5;
++                int top = level.m_6924_(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z));
++                if (Math.abs(top - player.m_20186_()) <= 7.0) {
++                    return new Vec3(x, top, z);
++                }
++            }
++        }
++        return null;
++    }
++
++    private static Entity bolt(ServerLevel level) {
++        EntityType<?> type = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(BOLT);
++        return type == null ? null : type.m_20615_(level);
++    }
++
++    /** The caller is never struck by lightning while a bolt of theirs stands (nor by the bolt itself as it falls). */
++    @SubscribeEvent
++    public static void struck(EntityStruckByLightningEvent event) {
++        if (event.getEntity() instanceof ServerPlayer player && BOLTS.containsKey(player.m_20148_())) {
++            event.setCanceled(true);
++        }
++    }
++
++    // ------------------------------------------------------------------------------------------------------ taken hold of
++
++    /** A right click on a bolt: the clicker's own is taken hold of, anyone else's strikes them. */
++    static void take(ServerPlayer player) {
++        Bolt own = BOLTS.get(player.m_20148_());
++        long now = now(player);
++        if (own != null && own.taken < 0 && own.level == player.m_9236_() && near(player, own) < BoltClock.REACH + 2.0) {
++            begin(player, own, now);
++            return;
++        }
++        for (Map.Entry<UUID, Bolt> e : BOLTS.entrySet()) {
++            Bolt bolt = e.getValue();
++            if (bolt != own && bolt.taken < 0 && bolt.level == player.m_9236_() && near(player, bolt) < BoltClock.REACH + 2.0) {
++                strike(bolt, player, now);
++                return;
++            }
++        }
++    }
++
++    static double near(ServerPlayer player, Bolt bolt) {
++        double dx = player.m_20185_() - bolt.foot.f_82479_;
++        double dz = player.m_20189_() - bolt.foot.f_82481_;
++        double dy = player.m_20186_() - bolt.foot.f_82480_;
++        return dy < -8.0 || dy > BoltClock.HIGH ? Double.MAX_VALUE : Math.sqrt(dx * dx + dz * dz);
++    }
++
++    private static void begin(ServerPlayer player, Bolt bolt, long now) {
++        if (!GearData.flag(player, "gear5") || player.m_20159_() || !GomuMoves.free(player) || GearServerController.locked(player)) {
++            return;
++        }
++        Vec3 from = player.m_20182_();
++        bolt.taken = now;
++        bolt.run = new BoltClock.Run(bolt.seed, bolt.foot.f_82479_, bolt.foot.f_82480_, bolt.foot.f_82481_, from.f_82479_, from.f_82480_, from.f_82481_);
++        GearData.longValue(player, "lockUntil", now + BoltClock.MOST + 80);
++        fly(player, bolt, true);
++        player.f_19789_ = 0.0F;
++        send(player, BoltClock.TAKEN, bolt, bolt.foot, from.m_82546_(bolt.foot), 0.0F);
++        HakiServerController.animate(player, "nika_bolt_leap", 4);
++        GearServerController.broadcast(player);
++    }
++
++    /** The left click: let go of toward where the user looks, once it turns. */
++    static void let(ServerPlayer player) {
++        Bolt bolt = BOLTS.get(player.m_20148_());
++        if (bolt == null || bolt.taken < 0 || bolt.run.released()) {
++            return;
++        }
++        long t = now(player) - bolt.taken;
++        if (t >= BoltClock.READY) {
++            sling(player, bolt, t);
++        }
++    }
++
++    private static void sling(ServerPlayer player, Bolt bolt, long t) {
++        Vec3 to = aimed(player, bolt, t);
++        bolt.run.let(t, to.f_82479_, to.f_82480_, to.f_82481_);
++        GearData.longValue(player, "lockUntil", now(player) + bolt.run.over() - t + 5);
++        send(player, BoltClock.LET, bolt, to, Vec3.f_82478_, (float) t);
++        HakiServerController.animate(player, "nika_bolt_dash", 4);
++        Vec3 at = axis(bolt, t);
++        sound(player, at, com.hexhaki.piece.PieceSounds.event(GearSounds.CRACK), 5.0F, 0.7F);
++        sound(player, at, com.hexhaki.piece.PieceSounds.event(IronSounds.DASH), 6.0F, 0.6F);
++        sound(player, at, vanilla(CRACK), 5.0F, 1.2F);
++        ConquerorAura.mixed(player, at, 6.0, 4, -8.0, false, 1.6);
++    }
++
++    static Vec3 axis(Bolt bolt, double t) {
++        double[] c = new double[3];
++        bolt.run.axis(t, c);
++        return new Vec3(c[0], c[1], c[2]);
++    }
++
++    /**
++     * Where the user's look meets the world from the ring's middle (the camera stands behind it on the same line): a foe near the line,
++     * else the first block, else the end of the flight.
++     */
++    static Vec3 aimed(ServerPlayer player, Bolt bolt, double t) {
++        double[] c = new double[3];
++        Vec3 look = player.m_20154_();
++        bolt.run.sight(t, look.f_82479_, look.f_82480_, look.f_82481_, c);
++        Vec3 from = new Vec3(c[0], c[1], c[2]).m_82549_(look.m_82490_(BoltClock.BEHIND));
++        Vec3 end = from.m_82549_(look.m_82490_(BoltClock.FAR));
++        BlockHitResult wall = bolt.level.m_45547_(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
++        double reach = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_().m_82554_(from) : BoltClock.FAR;
++        Vec3 best = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_() : end;
++        double score = Double.MAX_VALUE;
++        for (LivingEntity body : ItoMoves.foes(player, from.m_82549_(look.m_82490_(reach * 0.5)), reach * 0.5 + 4.0)) {
++            Vec3 rel = body.m_20182_().m_82520_(0.0, body.m_20206_() * 0.5, 0.0).m_82546_(from);
++            double along = rel.m_82526_(look);
++            if (along < 4.0 || along > reach + 3.0) {
++                continue;
++            }
++            double off = rel.m_82546_(look.m_82490_(along)).m_82553_();
++            if (off < body.m_20205_() * 0.5 + 1.0 + along * 0.03 && off + along * 0.02 < score) {
++                score = off + along * 0.02;
++                best = from.m_82549_(rel);
++            }
++        }
++        return best;
++    }
++
++    // ------------------------------------------------------------------------------------------------------ the tick
++
++    @SubscribeEvent
++    public static void tick(TickEvent.PlayerTickEvent event) {
++        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
++            return;
++        }
++        Long safe = SAFE.get(player.m_20148_());
++        if (safe != null) {
++            if (now(player) < safe) {
++                player.f_19789_ = 0.0F;
++            } else {
++                SAFE.remove(player.m_20148_());
++            }
++        }
++        Bolt bolt = BOLTS.get(player.m_20148_());
++        if (bolt == null) {
++            return;
++        }
++        if (!player.m_6084_() || player.m_9236_() != bolt.level || !GearData.hasFruit(player) || !GearData.flag(player, "gear5")) {
++            forget(player);
++            return;
++        }
++        try {
++            if (bolt.taken < 0) {
++                stand(player, bolt);
++            } else {
++                hold(player, bolt);
++            }
++        } catch (RuntimeException failure) {
++            com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the lightning in Gear 5's hands stopped", failure);
++            forget(player);
++        }
++    }
++
++    /** The bolt waiting: whoever else is in it is struck. */
++    private static void stand(ServerPlayer player, Bolt bolt) {
++        long age = now(player) - bolt.born;
++        if (age > BoltClock.HANG) {
++            BOLTS.remove(player.m_20148_());
++            send(player, BoltClock.GONE, bolt, bolt.foot, Vec3.f_82478_, 0.0F);
++            return;
++        }
++        if (age < 4 || age % 2 != 0) {
++            return;
++        }
++        Vec3 f = bolt.foot;
++        double wide = 6.0; // the trunk steps aside at most five blocks in its first sixteen
++        double[] at = new double[2];
++        for (Entity body : bolt.level.m_45976_(LivingEntity.class, new AABB(f.f_82479_ - wide, f.f_82480_ - 1.0, f.f_82481_ - wide,
++            f.f_82479_ + wide, f.f_82480_ + 15.0, f.f_82481_ + wide))) {
++            if (body == player || !body.m_6084_() || body.m_5833_()) {
++                continue;
++            }
++            for (double up = 0.0; up <= body.m_20206_(); up += 0.6) {
++                bolt.shape.place(0, Math.max(0.0, body.m_20186_() + up - f.f_82480_), at);
++                double dx = body.m_20185_() - f.f_82479_ - at[0];
++                double dz = body.m_20189_() - f.f_82481_ - at[1];
++                double reach = IN_IT + body.m_20205_() * 0.5;
++                if (dx * dx + dz * dz < reach * reach) {
++                    strike(bolt, (LivingEntity) body, now(player));
++                    break;
++                }
++            }
++        }
++    }
++
++    /** {@code body} struck as by the game's own lightning (its damage, its fire, whatever else it does to that body). */
++    private static void strike(Bolt bolt, LivingEntity body, long now) {
++        Long last = bolt.struck.get(body.m_19879_());
++        if (last != null && now - last < AGAIN) {
++            return;
++        }
++        bolt.struck.put(body.m_19879_(), now);
++        if (bolt(bolt.level) instanceof LightningBolt real) {
++            real.m_6034_(body.m_20185_(), body.m_20186_(), body.m_20189_());
++            body.m_8038_(bolt.level, real);
++        }
++        SoundEvent crack = vanilla(CRACK);
++        if (crack != null) {
++            bolt.level.m_6263_(null, body.m_20185_(), body.m_20186_(), body.m_20189_(), crack, SoundSource.WEATHER, 1.0F, 1.3F);
++        }
++    }
++
++    /** The bolt held: its beats, by the ticks since it was taken hold of. */
++    private static void hold(ServerPlayer player, Bolt bolt) {
++        long t = now(player) - bolt.taken;
++        BoltClock.Run r = bolt.run;
++        player.f_19789_ = 0.0F;
++        if (!r.released()) {
++            Vec3 hands = axis(bolt, t);
++            if (t == BoltClock.CROUCH) {
++                Vec3 from = new Vec3(r.fromX, r.fromY, r.fromZ);
++                sound(player, from, com.hexhaki.piece.PieceSounds.event(IronSounds.DASH), 1.6F, 1.1F);
++                sound(player, from, com.hexhaki.piece.PieceSounds.event(GearSounds.WIND), 1.4F, 1.0F);
++            } else if (t == BoltClock.GRAB) {
++                HakiServerController.animate(player, "nika_bolt_hold", 4);
++                sound(player, hands, vanilla(CRACK), 4.0F, 1.0F);
++                sound(player, hands, com.hexhaki.piece.PieceSounds.event(GearSounds.WIND), 4.0F, 0.5F);
++                ConquerorAura.mixed(player, hands, 5.0, 3, -6.0, false, 1.2);
++            } else if (t == BoltClock.PULLED) {
++                sound(player, hands, com.hexhaki.piece.PieceSounds.event(GearSounds.CRACK), 4.0F, 0.8F);
++                sound(player, hands, com.hexhaki.piece.PieceSounds.event(IronSounds.SWING), 5.0F, 0.6F);
++            } else if (t == BoltClock.SPIN + 10) {
++                // the clouds light up round the first quick turns
++                sound(player, hands, vanilla(THUNDER), 6.0F, 1.0F);
++                Impact.quake(bolt.level, hands, 40.0, 0.35F, 12);
++            }
++            if (t == BoltClock.READY) {
++                player.m_5661_(Component.m_237113_("\u00a7b\u00a7lLEFT CLICK \u00a7r\u00a77strikes where the view points"), true);
++            }
++            if (t > BoltClock.SPIN && t % Math.max(3, Math.round(16 - 12 * BoltClock.power(t))) == 0) {
++                double power = BoltClock.power(t);
++                sound(player, hands, com.hexhaki.piece.PieceSounds.event(IronSounds.SWING), (float) (2.0 + 2.5 * power), (float) (0.6 + 0.8 * power));
++            }
++            if (t > BoltClock.SPIN && t % 24 == 0) {
++                double power = BoltClock.power(t);
++                ConquerorAura.mixed(player, hands, 5.0 + 5.0 * power, 2 + (int) (3 * power), -8.0, false, 1.0 + power);
++                if (power > 0.4) {
++                    sound(player, hands, vanilla(THUNDER), 4.0F, 1.2F);
++                }
++            }
++            if (t >= BoltClock.MOST) {
++                sling(player, bolt, t);
++            }
++            return;
++        }
++        if (t == r.hit()) {
++            blast(player, bolt);
++            HakiServerController.animate(player, "nika_bolt_land", 4);
++        }
++        if (t >= r.hit() + BoltClock.STAY) {
++            BOLTS.remove(player.m_20148_());
++            fly(player, bolt, false);
++            SAFE.put(player.m_20148_(), now(player) + SAFE_AFTER);
++            GearData.longValue(player, "lockUntil", 0L);
++            GearServerController.broadcast(player);
++        }
++    }
++
++    /** How far the blast reaches for a ring at {@code power} (blocks), and what it does at its middle. */
++    static double reach(double power) {
++        return 9.0 + 9.0 * power;
++    }
++
++    static double damage(double power, double fall) {
++        return (28.0 + 42.0 * power) * (0.4 + 0.6 * fall);
++    }
++
++    private static void blast(ServerPlayer player, Bolt bolt) {
++        BoltClock.Run r = bolt.run;
++        ServerLevel level = bolt.level;
++        double power = BoltClock.power(r.release);
++        double reach = reach(power);
++        Vec3 at = new Vec3(r.toX, r.toY, r.toZ);
++        sound(player, at, vanilla(THUNDER), 10.0F, 0.8F);
++        sound(player, at, vanilla(CRACK), 8.0F, 0.6F);
++        sound(player, at, com.hexhaki.piece.PieceSounds.event(IronSounds.BOOM), 8.0F, 0.6F);
++        sound(player, at, com.hexhaki.piece.PieceSounds.event(IronSounds.RUMBLE), 6.0F, 0.5F);
++        Impact.quake(level, at, 70.0 + 60.0 * power, (float) (0.5 + 0.5 * power), 24);
++        ShipStrikes.sphere(player, at, reach, (float) (com.hexhaki.piece.fleet.ShipBlows.ULTIMATE_BLOW * (0.4 + 0.6 * power)));
++        float gear = BajrangGun.gear(player);
++        Vec3 way = new Vec3(r.wayX, 0.0, r.wayZ);
++        for (LivingEntity body : ItoMoves.foes(player, at, reach)) {
++            Vec3 away = body.m_20182_().m_82520_(0.0, body.m_20206_() * 0.5, 0.0).m_82546_(at);
++            double d = away.m_82553_();
++            double fall = Math.max(0.0, 1.0 - d / reach);
++            // outward from the blast, and on along the way it came
++            Vec3 out = (d < 0.05 ? way : away.m_82490_(1.0 / d)).m_82490_(1.2 + 1.8 * fall).m_82549_(way.m_82490_(0.7 * fall))
++                .m_82520_(0.0, 0.6 + 0.6 * fall, 0.0);
++            if (LucciMoves.hit(player, body, (float) damage(power, fall) * gear, out, Hit.Weight.HEAVY)) {
++                HakiFalls.knockDown(level, body, (int) (30 + 50 * fall), false);
++            }
++        }
++        Craters.open(level, player, at, 3.5 + 4.0 * power);
++        IronFist.debris(player, at, reach * 0.8, 1.2, 16);
++        // the Conqueror's lightning thrown outward from the blast (visual only)
++        ConquerorAura.exploded(player, level, at.m_82520_(0.0, 1.5, 0.0), Math.min(12.0, reach * 0.7));
++        ConquerorAura.mixed(player, at.m_82520_(0.0, 2.0, 0.0), reach * 1.2, 6 + (int) (6 * power), -2.0, false, 1.6 + power);
++    }
++
++    // ------------------------------------------------------------------------------------------------------ its end
++
++    /** Cut short, or the bolt left standing taken away (death, a log out, another world, Gear 5 over): gone from every screen. */
++    public static void forget(ServerPlayer player) {
++        Bolt bolt = BOLTS.remove(player.m_20148_());
++        if (bolt == null) {
++            return;
++        }
++        send(player, BoltClock.GONE, bolt, bolt.foot, Vec3.f_82478_, 0.0F);
++        if (bolt.taken >= 0) {
++            fly(player, bolt, false);
++            GearData.longValue(player, "lockUntil", 0L);
++            if (player.m_6084_()) {
++                SAFE.put(player.m_20148_(), now(player) + SAFE_AFTER);
++                HakiServerController.animate(player, GearData.flag(player, "gear5") ? "gear5_stance" : "__clear__", 4);
++            }
++        }
++    }
++
++    @SubscribeEvent
++    public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
++        if (event.getEntity() instanceof ServerPlayer player) {
++            forget(player);
++            SAFE.remove(player.m_20148_());
++        }
++    }
++
++    @SubscribeEvent
++    public static void changedWorld(PlayerEvent.PlayerChangedDimensionEvent event) {
++        if (event.getEntity() instanceof ServerPlayer player) {
++            forget(player);
++        }
++    }
++
++    @SubscribeEvent
++    public static void died(LivingDeathEvent event) {
++        if (event.getEntity() instanceof ServerPlayer player) {
++            forget(player);
++        }
++    }
++
++    // ------------------------------------------------------------------------------------------------------ helpers
++
++    /** Lets the user hang in the air while the bolt carries them (so no server kicks a floating fighter), or gives it back. */
++    private static void fly(ServerPlayer player, Bolt bolt, boolean on) {
++        Abilities abilities = player.m_150110_();
++        if (on) {
++            bolt.mayfly = abilities.f_35936_;
++            abilities.f_35936_ = true;
++            abilities.f_35935_ = false;
++        } else {
++            abilities.f_35936_ = player.m_7500_() || player.m_5833_() || bolt.mayfly;
++            if (!abilities.f_35936_) {
++                abilities.f_35935_ = false;
++            }
++        }
++        player.m_6885_();
++    }
++
++    /** One of its beats to everyone near: {@code a} what goes with it (TAKEN: where the user stood off its foot; LET: ({@code at}) the
++     * place struck, {@code size} the ticks since it was taken). */
++    private static void send(ServerPlayer player, int kind, Bolt bolt, Vec3 at, Vec3 a, float size) {
++        PieceNetwork.around(player, new S2CUoFx(kind, bolt.seed, player.m_19879_(), at.f_82479_, at.f_82480_, at.f_82481_, (float) a.f_82479_,
++            (float) a.f_82480_, (float) a.f_82481_, 0.0F, 0.0F, 0.0F, size, 0));
++    }
++
++    private static SoundEvent vanilla(ResourceLocation name) {
++        return net.minecraftforge.registries.ForgeRegistries.SOUND_EVENTS.getValue(name);
++    }
++
++    private static void sound(ServerPlayer player, Vec3 at, SoundEvent event, float volume, float pitch) {
++        BajrangGun.sound(player, at, event, volume, pitch);
++    }
++}
+diff --git a/src/main/resources/assets/hexhaki/player_animation/nika_bolt_dash.json b/src/main/resources/assets/hexhaki/player_animation/nika_bolt_dash.json
+new file mode 100644
+index 0000000..05d1ccd
+--- /dev/null
++++ b/src/main/resources/assets/hexhaki/player_animation/nika_bolt_dash.json
+@@ -0,0 +1,857 @@
++{
++ "version": 3,
++ "name": "nika_bolt_dash",
++ "author": "HexPiece 2.1.1",
++ "description": "Gear 5 and the lightning: let go, straight as an arrow behind both fists.",
++ "emote": {
++  "beginTick": 0,
++  "endTick": 7,
++  "stopTick": 67,
++  "isLoop": false,
++  "returnTick": 0,
++  "degrees": true,
++  "easeBeforeKeyframe": true,
++  "moves": [
++   {
++    "tick": 0,
++    "easing": "linear",
++    "body": {
++     "x": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "body": {
++     "y": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "body": {
++     "z": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "body": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "body": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "body": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "body": {
++     "bend": -5.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "torso": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "torso": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "torso": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "torso": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "head": {
++     "pitch": -10.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "head": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "head": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightArm": {
++     "pitch": -172.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightArm": {
++     "roll": 5.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightArm": {
++     "bend": -8.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftArm": {
++     "pitch": -172.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftArm": {
++     "roll": -5.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftArm": {
++     "bend": -8.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightLeg": {
++     "pitch": 7.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightLeg": {
++     "roll": 3.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightLeg": {
++     "bend": 10.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftLeg": {
++     "pitch": -4.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftLeg": {
++     "roll": -3.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftLeg": {
++     "bend": 16.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "body": {
++     "x": 0.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "body": {
++     "y": 0.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "body": {
++     "z": 0.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "body": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "body": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "body": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "body": {
++     "bend": 14.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "torso": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "torso": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "torso": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "torso": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "head": {
++     "pitch": -30.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "head": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "head": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "rightArm": {
++     "pitch": -128.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "rightArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "rightArm": {
++     "roll": 14.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "rightArm": {
++     "bend": -58.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "leftArm": {
++     "pitch": -128.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "leftArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "leftArm": {
++     "roll": -14.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "leftArm": {
++     "bend": -58.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "rightLeg": {
++     "pitch": -26.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "rightLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "rightLeg": {
++     "roll": 3.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "rightLeg": {
++     "bend": 52.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "leftLeg": {
++     "pitch": -18.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "leftLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "leftLeg": {
++     "roll": -3.0
++    }
++   },
++   {
++    "tick": 2,
++    "easing": "outquad",
++    "leftLeg": {
++     "bend": 44.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "body": {
++     "x": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "body": {
++     "y": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "body": {
++     "z": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "body": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "body": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "body": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "body": {
++     "bend": -4.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "torso": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "torso": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "torso": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "torso": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "head": {
++     "pitch": -46.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "head": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "head": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "rightArm": {
++     "pitch": -178.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "rightArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "rightArm": {
++     "roll": 3.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "rightArm": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "leftArm": {
++     "pitch": -178.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "leftArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "leftArm": {
++     "roll": -3.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "leftArm": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "rightLeg": {
++     "pitch": 4.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "rightLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "rightLeg": {
++     "roll": 2.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "rightLeg": {
++     "bend": 3.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "leftLeg": {
++     "pitch": 2.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "leftLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "leftLeg": {
++     "roll": -2.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outcubic",
++    "leftLeg": {
++     "bend": 5.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "body": {
++     "x": 0.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "body": {
++     "y": 0.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "body": {
++     "z": 0.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "body": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "body": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "body": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "body": {
++     "bend": -4.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "torso": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "torso": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "torso": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "torso": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "head": {
++     "pitch": -46.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "head": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "head": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "rightArm": {
++     "pitch": -178.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "rightArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "rightArm": {
++     "roll": 3.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "rightArm": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "leftArm": {
++     "pitch": -178.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "leftArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "leftArm": {
++     "roll": -3.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "leftArm": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "rightLeg": {
++     "pitch": 4.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "rightLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "rightLeg": {
++     "roll": 2.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "rightLeg": {
++     "bend": 3.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "leftLeg": {
++     "pitch": 2.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "leftLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "leftLeg": {
++     "roll": -2.0
++    }
++   },
++   {
++    "tick": 7,
++    "easing": "linear",
++    "leftLeg": {
++     "bend": 5.0
++    }
++   }
++  ]
++ }
++}
+diff --git a/src/main/resources/assets/hexhaki/player_animation/nika_bolt_hold.json b/src/main/resources/assets/hexhaki/player_animation/nika_bolt_hold.json
+new file mode 100644
+index 0000000..18a122e
+--- /dev/null
++++ b/src/main/resources/assets/hexhaki/player_animation/nika_bolt_hold.json
+@@ -0,0 +1,647 @@
++{
++ "version": 3,
++ "name": "nika_bolt_hold",
++ "author": "HexPiece 2.1.1",
++ "description": "Gear 5 and the lightning: held on by both hands, the body streaming behind.",
++ "emote": {
++  "beginTick": 0,
++  "endTick": 12,
++  "stopTick": 12,
++  "isLoop": true,
++  "returnTick": 0,
++  "degrees": true,
++  "easeBeforeKeyframe": true,
++  "moves": [
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "body": {
++     "x": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "body": {
++     "y": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "body": {
++     "z": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "body": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "body": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "body": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "body": {
++     "bend": -3.5
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "torso": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "torso": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "torso": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "torso": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "head": {
++     "pitch": -10.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "head": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "head": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "rightArm": {
++     "pitch": -172.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "rightArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "rightArm": {
++     "roll": 6.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "rightArm": {
++     "bend": -8.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "leftArm": {
++     "pitch": -172.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "leftArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "leftArm": {
++     "roll": -4.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "leftArm": {
++     "bend": -8.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "pitch": 7.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "roll": 3.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "bend": 8.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "pitch": -4.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "roll": -3.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "bend": 18.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "body": {
++     "x": 0.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "body": {
++     "y": 0.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "body": {
++     "z": 0.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "body": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "body": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "body": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "body": {
++     "bend": -6.5
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "torso": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "torso": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "torso": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "torso": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "head": {
++     "pitch": -10.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "head": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "head": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "rightArm": {
++     "pitch": -172.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "rightArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "rightArm": {
++     "roll": 4.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "rightArm": {
++     "bend": -8.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "leftArm": {
++     "pitch": -172.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "leftArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "leftArm": {
++     "roll": -6.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "leftArm": {
++     "bend": -8.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "pitch": -4.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "roll": 3.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "bend": 18.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "pitch": 7.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "roll": -3.0
++    }
++   },
++   {
++    "tick": 6,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "bend": 8.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "body": {
++     "x": 0.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "body": {
++     "y": 0.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "body": {
++     "z": 0.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "body": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "body": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "body": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "body": {
++     "bend": -3.5
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "torso": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "torso": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "torso": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "torso": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "head": {
++     "pitch": -10.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "head": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "head": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "rightArm": {
++     "pitch": -172.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "rightArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "rightArm": {
++     "roll": 6.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "rightArm": {
++     "bend": -8.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "leftArm": {
++     "pitch": -172.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "leftArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "leftArm": {
++     "roll": -4.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "leftArm": {
++     "bend": -8.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "pitch": 7.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "roll": 3.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "bend": 8.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "pitch": -4.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "roll": -3.0
++    }
++   },
++   {
++    "tick": 12,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "bend": 18.0
++    }
++   }
++  ]
++ }
++}
+diff --git a/src/main/resources/assets/hexhaki/player_animation/nika_bolt_land.json b/src/main/resources/assets/hexhaki/player_animation/nika_bolt_land.json
+new file mode 100644
+index 0000000..1fa55c7
+--- /dev/null
++++ b/src/main/resources/assets/hexhaki/player_animation/nika_bolt_land.json
+@@ -0,0 +1,857 @@
++{
++ "version": 3,
++ "name": "nika_bolt_land",
++ "author": "HexPiece 2.1.1",
++ "description": "Gear 5 and the lightning: thrown open by the blast, then loose.",
++ "emote": {
++  "beginTick": 0,
++  "endTick": 30,
++  "stopTick": 36,
++  "isLoop": false,
++  "returnTick": 0,
++  "degrees": true,
++  "easeBeforeKeyframe": true,
++  "moves": [
++   {
++    "tick": 0,
++    "easing": "linear",
++    "body": {
++     "x": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "body": {
++     "y": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "body": {
++     "z": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "body": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "body": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "body": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "body": {
++     "bend": -4.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "torso": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "torso": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "torso": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "torso": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "head": {
++     "pitch": -46.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "head": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "head": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightArm": {
++     "pitch": -178.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightArm": {
++     "roll": 3.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightArm": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftArm": {
++     "pitch": -178.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftArm": {
++     "roll": -3.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftArm": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightLeg": {
++     "pitch": 4.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightLeg": {
++     "roll": 2.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightLeg": {
++     "bend": 3.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftLeg": {
++     "pitch": 2.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftLeg": {
++     "roll": -2.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftLeg": {
++     "bend": 5.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "body": {
++     "x": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "body": {
++     "y": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "body": {
++     "z": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "body": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "body": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "body": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "body": {
++     "bend": -12.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "torso": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "torso": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "torso": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "torso": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "head": {
++     "pitch": -14.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "head": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "head": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "rightArm": {
++     "pitch": -60.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "rightArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "rightArm": {
++     "roll": 74.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "rightArm": {
++     "bend": -14.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "leftArm": {
++     "pitch": -52.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "leftArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "leftArm": {
++     "roll": -80.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "leftArm": {
++     "bend": -18.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "rightLeg": {
++     "pitch": -24.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "rightLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "rightLeg": {
++     "roll": 14.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "rightLeg": {
++     "bend": 34.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "leftLeg": {
++     "pitch": 14.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "leftLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "leftLeg": {
++     "roll": -14.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "outcubic",
++    "leftLeg": {
++     "bend": 26.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "body": {
++     "x": 0.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "body": {
++     "y": 0.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "body": {
++     "z": 0.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "body": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "body": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "body": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "body": {
++     "bend": 4.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "torso": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "torso": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "torso": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "torso": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "head": {
++     "pitch": 6.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "head": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "head": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "rightArm": {
++     "pitch": -18.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "rightArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "rightArm": {
++     "roll": 34.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "rightArm": {
++     "bend": -16.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "leftArm": {
++     "pitch": -14.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "leftArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "leftArm": {
++     "roll": -36.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "leftArm": {
++     "bend": -18.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "pitch": -12.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "roll": 6.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "bend": 22.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "pitch": 6.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "roll": -6.0
++    }
++   },
++   {
++    "tick": 14,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "bend": 16.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "body": {
++     "x": 0.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "body": {
++     "y": 0.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "body": {
++     "z": 0.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "body": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "body": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "body": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "body": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "torso": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "torso": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "torso": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "torso": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "head": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "head": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "head": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "rightArm": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "rightArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "rightArm": {
++     "roll": 4.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "rightArm": {
++     "bend": -4.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "leftArm": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "leftArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "leftArm": {
++     "roll": -4.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "leftArm": {
++     "bend": -4.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "roll": 1.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "bend": 2.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "roll": -1.0
++    }
++   },
++   {
++    "tick": 30,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "bend": 2.0
++    }
++   }
++  ]
++ }
++}
+diff --git a/src/main/resources/assets/hexhaki/player_animation/nika_bolt_leap.json b/src/main/resources/assets/hexhaki/player_animation/nika_bolt_leap.json
+new file mode 100644
+index 0000000..a2fb791
+--- /dev/null
++++ b/src/main/resources/assets/hexhaki/player_animation/nika_bolt_leap.json
+@@ -0,0 +1,1277 @@
++{
++ "version": 3,
++ "name": "nika_bolt_leap",
++ "author": "HexPiece 2.1.1",
++ "description": "Gear 5 and the lightning: the leap to its middle, both hands reaching for it.",
++ "emote": {
++  "beginTick": 0,
++  "endTick": 21,
++  "stopTick": 29,
++  "isLoop": false,
++  "returnTick": 0,
++  "degrees": true,
++  "easeBeforeKeyframe": true,
++  "moves": [
++   {
++    "tick": 0,
++    "easing": "linear",
++    "body": {
++     "x": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "body": {
++     "y": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "body": {
++     "z": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "body": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "body": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "body": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "body": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "torso": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "torso": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "torso": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "torso": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "head": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "head": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "head": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightArm": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightArm": {
++     "roll": 4.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightArm": {
++     "bend": -4.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftArm": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftArm": {
++     "roll": -4.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftArm": {
++     "bend": -4.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightLeg": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightLeg": {
++     "roll": 1.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "rightLeg": {
++     "bend": 2.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftLeg": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftLeg": {
++     "roll": -1.0
++    }
++   },
++   {
++    "tick": 0,
++    "easing": "linear",
++    "leftLeg": {
++     "bend": 2.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "body": {
++     "x": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "body": {
++     "y": -3.2
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "body": {
++     "z": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "body": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "body": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "body": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "body": {
++     "bend": 26.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "torso": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "torso": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "torso": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "torso": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "head": {
++     "pitch": -34.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "head": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "head": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "rightArm": {
++     "pitch": 46.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "rightArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "rightArm": {
++     "roll": 14.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "rightArm": {
++     "bend": -14.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "leftArm": {
++     "pitch": 46.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "leftArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "leftArm": {
++     "roll": -14.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "leftArm": {
++     "bend": -14.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "rightLeg": {
++     "pitch": -34.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "rightLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "rightLeg": {
++     "roll": 4.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "rightLeg": {
++     "bend": 58.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "leftLeg": {
++     "pitch": -20.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "leftLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "leftLeg": {
++     "roll": -4.0
++    }
++   },
++   {
++    "tick": 4,
++    "easing": "outquad",
++    "leftLeg": {
++     "bend": 50.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "body": {
++     "x": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "body": {
++     "y": -3.2
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "body": {
++     "z": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "body": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "body": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "body": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "body": {
++     "bend": 26.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "torso": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "torso": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "torso": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "torso": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "head": {
++     "pitch": -34.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "head": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "head": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "rightArm": {
++     "pitch": 46.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "rightArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "rightArm": {
++     "roll": 14.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "rightArm": {
++     "bend": -14.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "leftArm": {
++     "pitch": 46.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "leftArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "leftArm": {
++     "roll": -14.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "leftArm": {
++     "bend": -14.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "rightLeg": {
++     "pitch": -34.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "rightLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "rightLeg": {
++     "roll": 4.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "rightLeg": {
++     "bend": 58.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "leftLeg": {
++     "pitch": -20.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "leftLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "leftLeg": {
++     "roll": -4.0
++    }
++   },
++   {
++    "tick": 5,
++    "easing": "linear",
++    "leftLeg": {
++     "bend": 50.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "body": {
++     "x": 0.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "body": {
++     "y": 0.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "body": {
++     "z": 0.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "body": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "body": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "body": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "body": {
++     "bend": -10.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "torso": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "torso": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "torso": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "torso": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "head": {
++     "pitch": -30.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "head": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "head": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "rightArm": {
++     "pitch": -150.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "rightArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "rightArm": {
++     "roll": 20.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "rightArm": {
++     "bend": -10.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "leftArm": {
++     "pitch": -138.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "leftArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "leftArm": {
++     "roll": -24.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "leftArm": {
++     "bend": -18.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "rightLeg": {
++     "pitch": 16.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "rightLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "rightLeg": {
++     "roll": 3.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "rightLeg": {
++     "bend": 8.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "leftLeg": {
++     "pitch": -26.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "leftLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "leftLeg": {
++     "roll": -3.0
++    }
++   },
++   {
++    "tick": 9,
++    "easing": "outcubic",
++    "leftLeg": {
++     "bend": 46.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "body": {
++     "x": 0.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "body": {
++     "y": 0.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "body": {
++     "z": 0.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "body": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "body": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "body": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "body": {
++     "bend": -8.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "torso": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "torso": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "torso": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "torso": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "head": {
++     "pitch": -36.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "head": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "head": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "rightArm": {
++     "pitch": -164.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "rightArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "rightArm": {
++     "roll": 17.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "rightArm": {
++     "bend": -4.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "leftArm": {
++     "pitch": -164.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "leftArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "leftArm": {
++     "roll": -17.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "leftArm": {
++     "bend": -4.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "pitch": 12.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "roll": 4.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "rightLeg": {
++     "bend": 20.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "pitch": 2.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "roll": -4.0
++    }
++   },
++   {
++    "tick": 18,
++    "easing": "inoutsine",
++    "leftLeg": {
++     "bend": 34.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "body": {
++     "x": 0.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "body": {
++     "y": 0.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "body": {
++     "z": 0.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "body": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "body": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "body": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "body": {
++     "bend": -5.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "torso": {
++     "pitch": 0.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "torso": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "torso": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "torso": {
++     "bend": 0.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "head": {
++     "pitch": -10.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "head": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "head": {
++     "roll": 0.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "rightArm": {
++     "pitch": -172.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "rightArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "rightArm": {
++     "roll": 5.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "rightArm": {
++     "bend": -8.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "leftArm": {
++     "pitch": -172.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "leftArm": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "leftArm": {
++     "roll": -5.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "leftArm": {
++     "bend": -8.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "rightLeg": {
++     "pitch": 7.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "rightLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "rightLeg": {
++     "roll": 3.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "rightLeg": {
++     "bend": 10.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "leftLeg": {
++     "pitch": -4.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "leftLeg": {
++     "yaw": 0.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "leftLeg": {
++     "roll": -3.0
++    }
++   },
++   {
++    "tick": 21,
++    "easing": "outback",
++    "leftLeg": {
++     "bend": 16.0
++    }
++   }
++  ]
++ }
++}
+diff --git a/stubs/net/minecraft/world/entity/Entity.java b/stubs/net/minecraft/world/entity/Entity.java
+index 7f6a7b3..edd0f96 100644
+--- a/stubs/net/minecraft/world/entity/Entity.java
++++ b/stubs/net/minecraft/world/entity/Entity.java
+@@ -150,4 +150,5 @@ public abstract class Entity {
+     /** setSilent (5.4.3: a floating chest's splash is quiet: THE SOUND RULE) */ public void m_20225_(boolean silent) { throw new UnsupportedOperationException(); }
+     /** setShiftKeyDown (6.9.2) */ public void m_20260_(boolean down) { throw new UnsupportedOperationException(); }
+     /** setSprinting (6.9.2; the original uses it) */ public void m_6858_(boolean sprinting) { throw new UnsupportedOperationException(); }
++    /** thunderHit(level, bolt) */ public void m_8038_(net.minecraft.server.level.ServerLevel level, LightningBolt bolt) { throw new UnsupportedOperationException(); }
+ }
+diff --git a/stubs/net/minecraft/world/entity/LightningBolt.java b/stubs/net/minecraft/world/entity/LightningBolt.java
+index 3ff6b27..1f656b5 100644
+--- a/stubs/net/minecraft/world/entity/LightningBolt.java
++++ b/stubs/net/minecraft/world/entity/LightningBolt.java
+@@ -1,7 +1,8 @@
+ // Compile-only API stub (Minecraft 1.20.1 / Forge 47 / PlayerAnimator). Never packaged; see verify/api-allowlist.txt.
+ package net.minecraft.world.entity;
+ 
+-/** 6.0.8: Minecraft's lightning bolt (server/SeaStorms) */
++/** Minecraft's lightning bolt (server/SeaStorms, server/StormBolt) */
+ public class LightningBolt extends Entity {
+     /** setVisualOnly(visualOnly) */ public void m_20874_(boolean visualOnly) { throw new UnsupportedOperationException(); }
++    /** setCause(player) */ public void m_20879_(net.minecraft.server.level.ServerPlayer player) { throw new UnsupportedOperationException(); }
+ }
+diff --git a/stubs/net/minecraftforge/event/entity/EntityStruckByLightningEvent.java b/stubs/net/minecraftforge/event/entity/EntityStruckByLightningEvent.java
+new file mode 100644
+index 0000000..05082d6
+--- /dev/null
++++ b/stubs/net/minecraftforge/event/entity/EntityStruckByLightningEvent.java
+@@ -0,0 +1,6 @@
++// Compile-only API stub (Minecraft 1.20.1 / Forge 47 / PlayerAnimator). Never packaged; see verify/api-allowlist.txt.
++package net.minecraftforge.event.entity;
++
++/** Forge's (cancelable): an entity about to be struck by lightning (server/StormBolt) */
++public class EntityStruckByLightningEvent extends EntityEvent {
++}
+diff --git a/tools/nika_bolt_anims.py b/tools/nika_bolt_anims.py
+new file mode 100644
+index 0000000..17befa6
+--- /dev/null
++++ b/tools/nika_bolt_anims.py
+@@ -0,0 +1,100 @@
++# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++#
++# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++# material and claims no rights to it.
++# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++# See LICENSE, LEGAL.md and CREDITS.md.
++"""
++Gear 5 with a storm's lightning in its hands (gear/BoltClock): the body's clips, written here.
++
++Writes src/main/resources/assets/hexhaki/player_animation/nika_bolt_<part>.json in tools/style_anims.py's conventions. Unlike an attack
++clip these key every part: the body flies, and client/gear/BoltFx turns the whole of it along its way (the head leading).
++<ul>
++  nika_bolt_leap (BoltClock.GRAB ticks and held): the crouch, the leap, both hands reaching out for the bolt.
++  nika_bolt_hold (looping): stretched out behind both hands closed on the bolt, the legs streaming after.
++  nika_bolt_dash (BoltClock.COIL ticks and held): coiled, then straight as an arrow, both fists ahead.
++  nika_bolt_land: thrown open by the blast, floating down loose.
++</ul>
++
++Usage: python3 tools/nika_bolt_anims.py
++"""
++import json
++import os
++import sys
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import style_anims  # noqa: E402
++from style_anims import OUT, arm, leg, p, write  # noqa: E402
++
++# gear/BoltClock's beats
++CROUCH = 5
++GRAB = 21
++COIL = 3
++
++STAND = p(rightArm=arm(0, 0, 4, -4), leftArm=arm(0, 0, -4, -4), rightLeg=leg(0, 1, 2), leftLeg=leg(0, -1, 2))
++# both hands closed on it over the head, the elbows a little loose, the head back to look along the arms
++HELD = p(body={"bend": -5}, head={"pitch": -10}, rightArm=arm(-172, 0, 5, -8), leftArm=arm(-172, 0, -5, -8), rightLeg=leg(7, 3, 10),
++         leftLeg=leg(-4, -3, 16))
++
++
++def leap():
++    coil = p(body={"bend": 26, "y": -3.2}, head={"pitch": -34}, rightArm=arm(46, 0, 14, -14), leftArm=arm(46, 0, -14, -14),
++             rightLeg=leg(-34, 4, 58), leftLeg=leg(-20, -4, 50))
++    thrown = p(body={"bend": -10}, head={"pitch": -30}, rightArm=arm(-150, 0, 20, -10), leftArm=arm(-138, 0, -24, -18), rightLeg=leg(16, 3, 8),
++               leftLeg=leg(-26, -3, 46))
++    reaching = p(body={"bend": -8}, head={"pitch": -36}, rightArm=arm(-164, 0, 17, -4), leftArm=arm(-164, 0, -17, -4), rightLeg=leg(12, 4, 20),
++                 leftLeg=leg(2, -4, 34))
++    beats = [(0, "linear", STAND), (CROUCH - 1, "outquad", coil), (CROUCH, "linear", coil), (CROUCH + 4, "outcubic", thrown),
++             (GRAB - 3, "inoutsine", reaching), (GRAB, "outback", HELD)]
++    write("nika_bolt_leap", GRAB, beats, "Gear 5 and the lightning: the leap to its middle, both hands reaching for it.", stop_extra=8)
++
++
++def hold():
++    def kick(s):
++        return p(body={"bend": -5 + 1.5 * s}, head={"pitch": -10}, rightArm=arm(-172, 0, 5 + s, -8), leftArm=arm(-172, 0, -5 + s, -8),
++                 rightLeg=leg(1.5 + 5.5 * s, 3, 13 - 5 * s), leftLeg=leg(1.5 - 5.5 * s, -3, 13 + 5 * s))
++    beats = [(0, "inoutsine", kick(1)), (6, "inoutsine", kick(-1)), (12, "inoutsine", kick(1))]
++    write("nika_bolt_hold", 12, beats, "Gear 5 and the lightning: held on by both hands, the body streaming behind.", stop_extra=0)
++    path = os.path.join(OUT, "nika_bolt_hold.json")
++    with open(path, encoding="utf-8") as handle:
++        data = json.load(handle)
++    data["emote"]["isLoop"] = True
++    data["emote"]["stopTick"] = data["emote"]["endTick"]
++    with open(path, "w", encoding="utf-8") as handle:
++        json.dump(data, handle, indent=1)
++        handle.write("\n")
++
++
++def dash():
++    coil = p(body={"bend": 14}, head={"pitch": -30}, rightArm=arm(-128, 0, 14, -58), leftArm=arm(-128, 0, -14, -58), rightLeg=leg(-26, 3, 52),
++             leftLeg=leg(-18, -3, 44))
++    arrow = p(body={"bend": -4}, head={"pitch": -46}, rightArm=arm(-178, 0, 3, 0), leftArm=arm(-178, 0, -3, 0), rightLeg=leg(4, 2, 3),
++              leftLeg=leg(2, -2, 5))
++    beats = [(0, "linear", HELD), (COIL - 1, "outquad", coil), (COIL + 1, "outcubic", arrow), (COIL + 4, "linear", arrow)]
++    write("nika_bolt_dash", COIL + 4, beats, "Gear 5 and the lightning: let go, straight as an arrow behind both fists.", stop_extra=60)
++
++
++def land():
++    arrow = p(body={"bend": -4}, head={"pitch": -46}, rightArm=arm(-178, 0, 3, 0), leftArm=arm(-178, 0, -3, 0), rightLeg=leg(4, 2, 3),
++              leftLeg=leg(2, -2, 5))
++    opened = p(body={"bend": -12}, head={"pitch": -14}, rightArm=arm(-60, 0, 74, -14), leftArm=arm(-52, 0, -80, -18), rightLeg=leg(-24, 14, 34),
++               leftLeg=leg(14, -14, 26))
++    loose = p(body={"bend": 4}, head={"pitch": 6}, rightArm=arm(-18, 0, 34, -16), leftArm=arm(-14, 0, -36, -18), rightLeg=leg(-12, 6, 22),
++              leftLeg=leg(6, -6, 16))
++    beats = [(0, "linear", arrow), (5, "outcubic", opened), (14, "inoutsine", loose), (30, "inoutsine", STAND)]
++    write("nika_bolt_land", 30, beats, "Gear 5 and the lightning: thrown open by the blast, then loose.", stop_extra=6)
++
++
++def main():
++    leap()
++    hold()
++    dash()
++    land()
++    for name in style_anims.WRITTEN:
++        print("wrote", name)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tools/preview/BoltShots.java b/tools/preview/BoltShots.java
+new file mode 100644
+index 0000000..2e980eb
+--- /dev/null
++++ b/tools/preview/BoltShots.java
+@@ -0,0 +1,213 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++
++import com.hexhaki.piece.dragon.FireMesh;
++import com.hexhaki.piece.gear.BoltArt;
++import com.hexhaki.piece.gear.BoltClock;
++import com.hexhaki.piece.gear.BoltShape;
++import com.hexhaki.piece.horo.AstralArt;
++import com.hexhaki.piece.radiance.Prism;
++import com.hexhaki.piece.style.StyleShow;
++import java.util.ArrayList;
++import java.util.List;
++
++/**
++ * Gear 5's lightning for FxPreview (run with --night), the bolt's foot at the scene's middle, the user come from +x:
++ * {@code |boltcut:t[:release[:pitch]]} the whole of it at t ticks after the click, filmed by its own camera, the user aiming along +z
++ * (down by pitch degrees); {@code |boltnear:...} close on the body; {@code |boltat:...} the same from the shot's own camera; {@code |boltwait:age:aimed} the bolt waiting;
++ * {@code |boltblast:age:size} the blast alone.
++ */
++public final class BoltShots {
++    private BoltShots() {
++    }
++
++    static final long SEED = 20261L;
++    static final double FROM = 6.0;
++
++    static BoltClock.Run run(String[] move) {
++        BoltClock.Run r = new BoltClock.Run(SEED, 0, 0, 0, FROM, 0, 0);
++        double release = GomuShots.arg(move, 2, -1.0);
++        double pitch = Math.toRadians(GomuShots.arg(move, 3, 24.0));
++        if (release >= 0.0) {
++            double[] c = new double[3];
++            r.axis(release, c);
++            double go = c[1] / Math.sin(pitch);
++            r.let(release, c[0], 0.0, c[2] + go * Math.cos(pitch));
++        }
++        return r;
++    }
++
++    /** The cutscene's own camera as an {@code e:} shot. */
++    static String camera(String[] move) {
++        BoltClock.Run r = run(move);
++        double pitch = Math.toRadians(GomuShots.arg(move, 3, 24.0));
++        double[] cam = new double[3];
++        double[] aim = new double[3];
++        r.camera(GomuShots.arg(move, 1, 0.0), 0.0, -Math.sin(pitch), Math.cos(pitch), cam, aim);
++        if (move[0].equals("boltnear")) {
++            // close on the body, from the side the cutscene films it
++            double[] b = new double[8];
++            r.body(GomuShots.arg(move, 1, 0.0), b);
++            double d = Math.sqrt(Math.pow(cam[0] - b[0], 2) + Math.pow(cam[1] - b[1], 2) + Math.pow(cam[2] - b[2], 2));
++            for (int k = 0; k < 3; k++) {
++                aim[k] = b[k] + b[k + 3];
++                cam[k] = aim[k] + (cam[k] - b[k]) / d * 5.5;
++            }
++        }
++        double dx = cam[0] - aim[0];
++        double dy = cam[1] - aim[1];
++        double dz = cam[2] - aim[2];
++        double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
++        return String.format(java.util.Locale.ROOT, "e:%.3f:%.3f:%.3f:%.3f:%.3f:%.3f", Math.toDegrees(Math.atan2(dx, dz)),
++            Math.toDegrees(Math.asin(dy / dist)), dist, aim[0], aim[1], aim[2]);
++    }
++
++    static boolean shot(FireMesh.Sink sink, double[] eye, String[] move) {
++        if (!move[0].startsWith("bolt")) {
++            return false;
++        }
++        double t = GomuShots.arg(move, 1, 0.0);
++        List<double[]> quads = new ArrayList<>();
++        List<int[]> colours = new ArrayList<>();
++        FireMesh.Sink light = (xyz, argb) -> {
++            quads.add(xyz.clone());
++            colours.add(argb.clone());
++        };
++        Prism.begin(JikiShots.cards(sink), 1);
++        try {
++            if (move[0].equals("boltwait")) {
++                BoltArt.waiting(light, new BoltShape(SEED), -eye[0], -eye[1], -eye[2], t, 300, GomuShots.arg(move, 2, 0.0));
++                body(sink, eye, new double[] {FROM, 0, 0, 0, 1, 0, -1, 0}, "none", 0);
++            } else if (move[0].equals("boltblast")) {
++                BoltArt.blast(light, -eye[0], 1.0 - eye[1], -eye[2], t, GomuShots.arg(move, 2, 14.0), 7);
++            } else {
++                all(sink, light, eye, run(move), t, Math.toRadians(GomuShots.arg(move, 3, 24.0)));
++            }
++        } finally {
++            Prism.end();
++        }
++        for (int k = 0; k < quads.size(); k++) {
++            sink.quad(quads.get(k), colours.get(k));
++        }
++        return true;
++    }
++
++    static void all(FireMesh.Sink sink, FireMesh.Sink light, double[] eye, BoltClock.Run r, double t, double pitch) {
++        BoltShape bolt = new BoltShape(SEED);
++        double[] b = new double[8];
++        r.body(t, b);
++        String clip = t < BoltClock.GRAB ? "nika_bolt_leap" : !r.released() || t < r.release ? "nika_bolt_hold" : t < r.hit() ? "nika_bolt_dash"
++            : "nika_bolt_land";
++        double at = t < BoltClock.GRAB ? t : !r.released() || t < r.release ? (t - BoltClock.GRAB) % 12.0 : t < r.hit() ? t - r.release : t - r.hit();
++        body(sink, eye, b, clip, at);
++        BoltArt.clouds(r, t, eye[0], eye[1], eye[2], 5);
++        BoltArt.swept(light, r, t, eye[0], eye[1], eye[2], 1.0, 5);
++        BoltArt.held(light, r, bolt, t, eye[0], eye[1], eye[2], 1.0);
++        BoltArt.falling(light, r, t, eye[0], eye[1], eye[2], 5);
++        double[] v = new double[3];
++        r.vertex(BoltClock.GRAB, v);
++        BoltArt.grabbed(light, v[0] - eye[0], v[1] - eye[1], v[2] - eye[2], t - BoltClock.GRAB, 5);
++        BoltArt.flight(light, r, t, eye[0], eye[1], eye[2], 5);
++        if (r.released()) {
++            BoltArt.blast(light, r.toX - eye[0], r.toY - eye[1], r.toZ - eye[2], t - r.hit(), 9.0 + 9.0 * BoltClock.power(r.release), 5);
++        } else if (t > BoltClock.READY) {
++            r.sight(t, 0, -Math.sin(pitch), Math.cos(pitch), v);
++            double go = v[1] / Math.sin(pitch);
++            BoltArt.mark(light, v[0] - eye[0], -eye[1], v[2] + go * Math.cos(pitch) - eye[2], t, BoltClock.power(t));
++        }
++    }
++
++    private static final List<String> PARTS = List.of("body", "head", "rightArm", "leftArm", "rightLeg", "leftLeg");
++    private static final List<String> CHANNELS = List.of("x", "y", "z", "pitch", "yaw", "roll", "bend");
++    private static final java.util.regex.Pattern MOVE = java.util.regex.Pattern.compile(
++        "\\{\\s*\"tick\":\\s*([\\d.]+),\\s*\"easing\":\\s*\"(\\w+)\",\\s*\"(\\w+)\":\\s*\\{\\s*\"(\\w+)\":\\s*(-?[\\d.]+)");
++
++    /** The clip's own file ({@code player_animation/<clip>.json}) at {@code tick}, as client/npc/StylePoser lays a pose out. */
++    static float[][] pose(String clip, double tick) {
++        float[][] pose = new float[8][8];
++        for (float[] part : pose) {
++            part[7] = 1.0F;
++        }
++        String text;
++        try {
++            text = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/player_animation", clip + ".json"));
++        } catch (java.io.IOException missing) {
++            return pose;
++        }
++        java.util.Map<Integer, List<double[]>> keys = new java.util.HashMap<>();
++        java.util.regex.Matcher m = MOVE.matcher(text);
++        while (m.find()) {
++            int part = PARTS.indexOf(m.group(3));
++            if (part >= 0) {
++                keys.computeIfAbsent(part * 8 + CHANNELS.indexOf(m.group(4)), k -> new ArrayList<>())
++                    .add(new double[] {Double.parseDouble(m.group(1)), Double.parseDouble(m.group(5)), ease(m.group(2))});
++            }
++        }
++        keys.forEach((k, list) -> {
++            double v = list.get(list.size() - 1)[1];
++            for (int i = 0; i < list.size(); i++) {
++                double[] b = list.get(i);
++                if (tick <= b[0]) {
++                    double[] a = i == 0 ? b : list.get(i - 1);
++                    double u = b[0] > a[0] ? (tick - a[0]) / (b[0] - a[0]) : 1.0;
++                    v = a[1] + (b[1] - a[1]) * eased((int) b[2], u);
++                    break;
++                }
++            }
++            pose[k / 8][k % 8] = (float) v;
++        });
++        return pose;
++    }
++
++    private static int ease(String name) {
++        return switch (name) {
++            case "outquad" -> 2;
++            case "outcubic" -> 3;
++            case "inoutsine" -> 4;
++            case "outback" -> 5;
++            default -> 0;
++        };
++    }
++
++    private static double eased(int ease, double x) {
++        return switch (ease) {
++            case 2 -> 1.0 - (1.0 - x) * (1.0 - x);
++            case 3 -> 1.0 - Math.pow(1.0 - x, 3);
++            case 4 -> 0.5 - 0.5 * Math.cos(Math.PI * x);
++            case 5 -> 1.0 + 2.70158 * Math.pow(x - 1.0, 3) + 1.70158 * Math.pow(x - 1.0, 2);
++            default -> x;
++        };
++    }
++
++    /** The user's body at {@code b} (gear/BoltClock.Run.body), its own axes turned as the game turns it. */
++    static void body(FireMesh.Sink sink, double[] eye, double[] b, String clip, double at) {
++        double[] axes = BoltClock.axes(b);
++        double[] from = new double[3];
++        FireMesh.Sink turned = (xyz, argb) -> {
++            double[] q = new double[12];
++            for (int k = 0; k < 4; k++) {
++                double x = xyz[k * 3] - from[0];
++                double y = xyz[k * 3 + 1] - from[1];
++                double z = xyz[k * 3 + 2] - from[2];
++                for (int a = 0; a < 3; a++) {
++                    q[k * 3 + a] = b[a] - eye[a] + axes[a] * x + axes[a + 3] * y + axes[a + 6] * z;
++                }
++            }
++            sink.quad(q, argb);
++        };
++        // the eye's place in the body's own axes: only the faces turned to it are drawn
++        for (int k = 0; k < 6; k++) {
++            java.util.Arrays.fill(from, 0.0);
++            from[k / 2] = k % 2 == 0 ? 60.0 : -60.0;
++            AstralArt.left(NikaShots.skin(turned), pose(clip, at), new StyleShow.Place(from[0], from[1], from[2], 0.0));
++        }
++    }
++}
+diff --git a/tools/preview/FxPreview.java b/tools/preview/FxPreview.java
+index 0024afb..51f6685 100644
+--- a/tools/preview/FxPreview.java
++++ b/tools/preview/FxPreview.java
+@@ -170,7 +170,7 @@ public final class FxPreview {
+         String[] halves = shot.split("\\|");
+         String[] move = halves.length > 1 ? halves[1].split(":") : new String[] {"none"};
+         // the Bajrang Gun's cutscene filmed by its own camera (tools/preview/BajrangShots.camera)
+-        String[] p = (move[0].equals("bcut") ? BajrangShots.camera(move) : halves[0]).split(":");
++        String[] p = (move[0].equals("bcut") ? BajrangShots.camera(move) : move[0].equals("boltcut") || move[0].equals("boltnear") ? BoltShots.camera(move) : halves[0]).split(":");
+         DragonPreview.dug = move[0].equals("bcut") || move[0].equals("bscene");
+         DragonPreview.mouth = move[0].equals("breath") || move[0].equals("orb") || move[0].equals("roar") || move[0].equals("fbeam") ? 1.0F : 0.0F;
+         DragonPreview.bite = move[0].equals("bite") ? Float.parseFloat(move[1]) : -1.0F;
+@@ -215,6 +215,8 @@ public final class FxPreview {
+                 if (r.depth[i] == Float.MAX_VALUE) {
+                     int y = i / r.w;
+                     r.rgb[i] = DragonPreview.mix(0x1A1030, 0x3B2A5E, y / (float) r.h);
++                } else if (move[0].startsWith("bolt")) {
++                    r.rgb[i] = DragonPreview.mix(0x0C1018, r.rgb[i], 0.35F); // the ground under a storm
+                 }
+             }
+         }
+@@ -582,7 +584,7 @@ public final class FxPreview {
+                 com.hexhaki.piece.pika.LightArt.trail(sink, pts, 20, 0.5, 1.0);
+             }
+             default -> {
+-                if (!BajrangShots.shot(sink, eye, move) && !GomuShots.shot(sink, eye, move) && !StarShots.shot(sink, eye, move) && !GuraShots.shot(sink, eye, move)) { // the Bajrang Gun's, the Nika base form's, the Gura fruit's
++                if (!BajrangShots.shot(sink, eye, move) && !GomuShots.shot(sink, eye, move) && !StarShots.shot(sink, eye, move) && !BoltShots.shot(sink, eye, move) && !GuraShots.shot(sink, eye, move)) { // the Bajrang Gun's, the Nika base form's, the Gura fruit's
+                     if (!MaguShots.shot(sink, eye, move)) { // 3.1.3: the Magma fruit's (tools/preview/MaguShots)
+                         if (!HieShots.shot(sink, eye, move)) { // 3.1.9: the Ice fruit's (tools/preview/HieShots)
+                             if (!NikaShots.shot(sink, eye, move)) { // 3.2.6: the Nika fruit's (tools/preview/NikaShots)
+diff --git a/verify/api-allowlist.txt b/verify/api-allowlist.txt
+index 5f172b1..60cc959 100644
+--- a/verify/api-allowlist.txt
++++ b/verify/api-allowlist.txt
+@@ -947,3 +947,10 @@ M net/minecraftforge/event/level/BlockEvent$BreakEvent getPos ()Lnet/minecraft/c
+ M net/minecraftforge/event/level/BlockEvent$EntityPlaceEvent getLevel ()Lnet/minecraft/world/level/LevelAccessor;   # [forge] BlockEvent.java: public LevelAccessor getLevel(), inherited
+ M net/minecraftforge/event/level/BlockEvent$EntityPlaceEvent getPos ()Lnet/minecraft/core/BlockPos;   # [forge] BlockEvent.java: public BlockPos getPos(), inherited
+ M net/minecraftforge/client/gui/overlay/NamedGuiOverlay id ()Lnet/minecraft/resources/ResourceLocation;   # [forge] 1.20.1 client/gui/overlay/NamedGuiOverlay.java: public record NamedGuiOverlay(ResourceLocation id, IGuiOverlay overlay)
++M net/minecraft/world/entity/Entity m_8038_ (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LightningBolt;)V   # [srg] thunderHit: joined.tsrg bfj "a (Laif;Lbfy;)V m_8038_"; intermediary METHOD bfj (Laif;Lbfy;)V method_5800 (yarn onStruckByLightning)
++M net/minecraft/world/entity/LightningBolt m_20879_ (Lnet/minecraft/server/level/ServerPlayer;)V   # [srg] setCause: joined.tsrg bfy "b (Laig;)V m_20879_"; intermediary METHOD bfy (Laig;)V method_6961 (yarn setChanneler)
++C net/minecraftforge/event/entity/EntityStruckByLightningEvent   # [forge] 1.20.1 event/entity/EntityStruckByLightningEvent.java (@Cancelable, extends EntityEvent; posted by LightningBolt.tick through ForgeEventFactory.onEntityStruckByLightning)
++M net/minecraftforge/event/entity/EntityStruckByLightningEvent setCanceled (Z)V   # [forge] eventbus Event.setCanceled, the event is @Cancelable
++F net/minecraft/sounds/SoundSource WEATHER Lnet/minecraft/sounds/SoundSource;   # [srg] ami.d WEATHER: joined.tsrg ami "d WEATHER 12661" (enum constants keep their names)
++F net/minecraft/world/level/levelgen/Heightmap$Types MOTION_BLOCKING Lnet/minecraft/world/level/levelgen/Heightmap$Types;   # [srg] joined.tsrg dhk$a "e MOTION_BLOCKING"
++M net/minecraftforge/event/entity/EntityStruckByLightningEvent getEntity ()Lnet/minecraft/world/entity/Entity;   # [forge] inherited from EntityEvent.getEntity
+diff --git a/verify/srg-shapes.txt b/verify/srg-shapes.txt
+index 3001de0..0b2fd42 100644
+--- a/verify/srg-shapes.txt
++++ b/verify/srg-shapes.txt
+@@ -440,6 +440,7 @@ m_207386_ (Ldhd$b;)D
+ m_207401_ ()D
+ m_207402_ ()D
+ m_20874_ (Z)V
++m_20879_ (Laig;)V
+ m_21008_ (Lbdw;Lcfz;)V
+ m_21011_ (Lbdw;Z)V
+ m_21023_ (Lbey;)Z
+@@ -1046,6 +1047,7 @@ m_7998_ (Lbfj;Z)Z
+ m_8009_ (Z)V
+ m_8020_ (I)Lcfz;
+ m_8024_ ()V
++m_8038_ (Laif;Lbfy;)V
+ m_8043_ (Lhs;)Lcfz;
+ m_8050_ (II)V
+ m_8055_ (Lgu;)Ldcb;
