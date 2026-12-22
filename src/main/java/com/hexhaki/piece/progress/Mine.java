@@ -11,13 +11,18 @@
 package com.hexhaki.piece.progress;
 
 /**
- * The owner's Progression list, phase 1: the client's copy of its own player's level, XP and spent points, as the server last sent them
+ * The levels on the client: its copy of its own player's level, XP and spent points, as the server last sent them
  * (network/S2CProgress; plain data, no client class: the log's Masteries page, the health bar's level, the fruit moves' locks read it).
  */
 public final class Mine {
     public static volatile int level = 1;
     public static volatile long xp;
     public static volatile int[] spent = new int[Attribute.values().length];
+
+    /** The attribute every new point goes into on its own (its ordinal, -1 none). */
+    public static volatile int focus = -1;
+    /** Counts the copies that came with a login: the XP they bring was not just earned (client/XpHud). */
+    public static volatile int logins;
 
     private Mine() {
     }

@@ -112,7 +112,7 @@ final class LogbookData {
         }
         return new com.hexhaki.piece.ui.MasteriesView.Progress(level, com.hexhaki.piece.progress.Mine.xp,
             top ? 0L : com.hexhaki.piece.progress.ProgressRules.toNext(level), com.hexhaki.piece.progress.Mine.spent.clone(),
-            com.hexhaki.piece.progress.Mine.free(), locked);
+            com.hexhaki.piece.progress.Mine.free(), locked, com.hexhaki.piece.progress.Mine.focus);
     }
 
     /** A quick slot's key as a short cap ("G", "Ctrl+B"). */

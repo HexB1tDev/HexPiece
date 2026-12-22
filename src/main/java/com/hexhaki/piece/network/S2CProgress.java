@@ -23,7 +23,7 @@ import net.minecraftforge.network.NetworkEvent;
  * with the server's progression config as its file reads ({@code config}, or "" when it is unchanged: sent as they log in). Kept as
  * progress/Mine and ProgressConfig's current one: plain data, the handler runs on the client's thread.
  */
-public record S2CProgress(int level, long xp, int[] spent, String config) {
+public record S2CProgress(int level, long xp, int[] spent, int focus, String config) {
     /** The longest config sent (characters). */
     static final int MAX_CONFIG = 60_000;
 
@@ -36,6 +36,7 @@ public record S2CProgress(int level, long xp, int[] spent, String config) {
         for (int i = 0; i < n; i++) {
             buf.writeInt(m.spent[i]);
         }
+        buf.writeByte(m.focus);
         String c = m.config == null ? "" : m.config.length() > MAX_CONFIG ? "" : m.config;
         buf.writeInt(c.length());
         for (int i = 0; i < c.length(); i++) {
@@ -52,12 +53,13 @@ public record S2CProgress(int level, long xp, int[] spent, String config) {
         for (int i = 0; i < n; i++) {
             spent[i] = buf.readInt();
         }
+        int focus = buf.readByte();
         int len = Math.max(0, Math.min(MAX_CONFIG, buf.readInt()));
         StringBuilder c = new StringBuilder(len);
         for (int i = 0; i < len; i++) {
             c.append((char) buf.readShort());
         }
-        return new S2CProgress(level, high << 31 | low, spent, c.toString());
+        return new S2CProgress(level, high << 31 | low, spent, focus, c.toString());
     }
 
     public static void handle(S2CProgress m, Supplier<NetworkEvent.Context> supplier) {
@@ -71,6 +73,8 @@ public record S2CProgress(int level, long xp, int[] spent, String config) {
                 }
             }
             Mine.set(m.level(), m.xp(), m.spent());
+            Mine.focus = m.focus();
+            Mine.logins += m.config().isEmpty() ? 0 : 1;
         });
         context.setPacketHandled(true);
     }

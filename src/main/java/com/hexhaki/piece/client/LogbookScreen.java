@@ -17,6 +17,7 @@ import com.hexhaki.network.msg.C2SGearUpgrade;
 import com.hexhaki.piece.client.ui.GuiCanvas;
 import com.hexhaki.piece.crew.CrewRules;
 import com.hexhaki.piece.network.C2SCrew;
+import com.hexhaki.piece.network.C2SProgress;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.ui.CrewView;
 import com.hexhaki.piece.ui.LogbookView;
@@ -88,6 +89,7 @@ public final class LogbookScreen extends Screen {
         if (this.state.tab == LogbookView.CREW && System.currentTimeMillis() - this.crewAskedAt > CREW_EVERY_MS) {
             this.askCrew();
         }
+        this.hold();
         GuiCanvas canvas = this.canvas(graphics);
         LogbookView.Layout layout = this.layout();
         LogbookView.Data data = this.data();
@@ -101,12 +103,46 @@ public final class LogbookScreen extends Screen {
     private void tab(int tab) {
         this.state.tab = (tab + LogbookView.TABS.length) % LogbookView.TABS.length;
         this.state.scroll = 0;
-        this.state.picked = 0;
+        this.state.picked = this.state.tab == LogbookView.OVERVIEW ? -1 : 0;
         this.state.renaming = false;
         this.state.armed = "";
         if (this.state.tab == LogbookView.CREW) {
             this.askCrew();
         }
+    }
+
+    /** The attribute whose + is held down (-1 none), since when, and when it last put points in (ms). */
+    private int held = -1;
+    private long heldAt;
+    private long heldLast;
+    static final long HOLD_AFTER_MS = 350L;
+    static final long HOLD_EVERY_MS = 90L;
+
+    private void spend(int attribute, int count) {
+        PieceNetwork.toServer(new C2SProgress(C2SProgress.SPEND, attribute, count));
+        this.stale();
+    }
+
+    /** A + held down: points going in, more and more of them (MasteriesView.heldStep), while there are any to spend. */
+    private void hold() {
+        long now = System.currentTimeMillis();
+        if (this.held < 0 || now - this.heldLast < HOLD_EVERY_MS) {
+            return;
+        }
+        com.hexhaki.piece.progress.Attribute a = com.hexhaki.piece.progress.Attribute.byOrdinal(this.held);
+        if (this.state.tab != LogbookView.OVERVIEW || a == null || this.data().progress().room(a) <= 0) {
+            this.held = -1;
+            return;
+        }
+        this.heldLast = now;
+        this.spend(this.held, com.hexhaki.piece.ui.MasteriesView.heldStep(now - this.heldAt));
+        click();
+    }
+
+    @Override
+    public boolean m_6348_(double mouseX, double mouseY, int button) {
+        this.held = -1;
+        return super.m_6348_(mouseX, mouseY, button);
     }
 
     /** How often the open Crew page asks for a fresh copy (ms). */
@@ -167,16 +203,23 @@ public final class LogbookScreen extends Screen {
             String next = com.hexhaki.piece.ui.QuestsView.nextTitle(com.hexhaki.piece.ui.QuestsView.titles, com.hexhaki.piece.ui.QuestsView.title);
             PieceNetwork.toServer(new com.hexhaki.piece.network.C2SQuest("title:" + next, true));
         } else if (at.startsWith("attr:")) {
-            this.state.picked = Integer.parseInt(at.substring(5)); // 5.5.7: an attribute picked on the Masteries page
+            this.state.picked = Integer.parseInt(at.substring(5)); // an attribute picked on the Masteries page (-1 the medal: none)
         } else if (at.startsWith("plus:") || at.startsWith("spend:")) {
-            // 5.5.7: points spent (Shift on a +: five); the server spends only what is free
+            // points spent, and more for as long as a + (or the +1) is held; the server spends only what is free
             int attribute = at.startsWith("plus:") ? Integer.parseInt(at.substring(5)) : this.state.picked;
-            // on a card's + Shift puts in ten, Ctrl a hundred, both a thousand
             int count = at.startsWith("plus:") ? (Screen.m_96638_() ? 10 : 1) * (Screen.m_96637_() ? 100 : 1) : Integer.parseInt(at.substring(6));
-            if (at.startsWith("plus:")) {
-                this.state.picked = attribute;
+            this.state.picked = attribute;
+            this.spend(attribute, count);
+            if (count == 1) {
+                this.held = attribute;
+                this.heldAt = System.currentTimeMillis();
+                this.heldLast = this.heldAt + HOLD_AFTER_MS - HOLD_EVERY_MS;
             }
-            PieceNetwork.toServer(new com.hexhaki.piece.network.C2SProgress(attribute, count));
+        } else if (at.startsWith("auto:")) {
+            PieceNetwork.toServer(new C2SProgress(C2SProgress.FOCUS, Integer.parseInt(at.substring(5)), 0));
+            this.stale();
+        } else if (at.equals("spread")) {
+            PieceNetwork.toServer(new C2SProgress(C2SProgress.SPREAD, -1, 0));
             this.stale();
         } else if (at.startsWith("tab:")) {
             this.tab(Integer.parseInt(at.substring(4)));
@@ -277,7 +320,7 @@ public final class LogbookScreen extends Screen {
                 }
                 if (this.state.tab == LogbookView.OVERVIEW) {
                     int n = com.hexhaki.piece.progress.Attribute.values().length;
-                    this.state.picked = this.state.picked < 0 ? 0 : (this.state.picked + (keyCode == 264 ? 1 : -1) + n) % n;
+                    this.state.picked = this.state.picked < 0 ? (keyCode == 264 ? 0 : n - 1) : (this.state.picked + (keyCode == 264 ? 1 : -1) + n) % n;
                     return true;
                 }
                 List<LogbookView.Row> rows = LogbookView.rows(this.data().page(this.state.tab));

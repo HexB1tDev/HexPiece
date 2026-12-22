@@ -12,6 +12,7 @@ package com.hexhaki.piece.ui;
 
 import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.Gender;
+import com.hexhaki.piece.chat.Glyph;
 import com.hexhaki.piece.PieceProfile;
 import com.hexhaki.piece.PieceRules;
 import com.hexhaki.piece.style.FightingStyle;
@@ -46,7 +47,7 @@ public final class LogbookView {
     public static final int CREW = 3;
     /** Each page's one line under the tabs: how it works, in a sentence. */
     static final String[] GUIDES = {
-        "Every level gives a skill point to spend. A Haki stays in chains until its quest is done.",
+        "Every level gives a point. Press a + to spend it, or hold it down to spend many.",
         "Quests open on their own as you level and finish the stage before. Everything you do counts.",
         "The fruit's moves first, then every other power. Pick a move, then a quick slot, to put it on a key.",
         "Sail with friends under one flag: the captain invites, promotes and renames."};
@@ -55,7 +56,9 @@ public final class LogbookView {
     /** The header's height, the tabs' line's, a tab's width. */
     static final int HEAD = 31;
     static final int TABS_H = 15;
-    static final int TAB_W = 78;
+    static final int TAB_W = 92;
+    /** Each tab's symbol. */
+    static final Glyph[] TAB_GLYPHS = {Glyph.STAR, Glyph.SCROLL, Glyph.FRUIT, Glyph.FLAG};
     /**
      * One line of a list: a move, a technique or an upgrade. {@code key}: its key cap ("G", "Ctrl+R", "M1", "-"); {@code info}: how it
      * is used ("tap or hold", "3.0s recharge"); {@code lock}: what it still needs (shown while not {@code open}); {@code ability}: the
@@ -127,6 +130,7 @@ public final class LogbookView {
 
         public State(int tab) {
             this.tab = tab;
+            this.picked = tab == OVERVIEW ? -1 : 0; // the Masteries open on the player at a glance
         }
     }
 
@@ -150,9 +154,10 @@ public final class LogbookView {
         }
 
         public int[] tab(int index) {
-            int x = this.x0 + 8 + index * TAB_W;
+            int w = Math.min(TAB_W, (this.x1 - this.x0 - 14) / TABS.length);
+            int x = this.x0 + 8 + index * w;
             int y = this.y0 + HEAD + 1;
-            return new int[] {x, y, x + TAB_W - 6, y + TABS_H};
+            return new int[] {x, y, x + w - 4, y + TABS_H};
         }
 
         /** The close button, top right. */
@@ -292,6 +297,9 @@ public final class LogbookView {
         if (tab == CREW) {
             out.addAll(CrewView.buttons(data.crew()));
         }
+        if (tab == OVERVIEW && data.progress().free() > 1) {
+            out.add(new String[] {"spread", "Spread evenly"});
+        }
         if (tab != OVERVIEW && slotted(data.page(tab))) {
             out.add(new String[] {"reset", "Reset Slots"});
         }
@@ -384,7 +392,7 @@ public final class LogbookView {
         DeckUi.panel(c, l.x0, l.y0, l.x1, l.y1);
         header(c, l, data, time);
         for (int i = 0; i < TABS.length; i++) {
-            tab(c, l.tab(i), TABS[i], badge(data, i), state.tab == i, ("tab:" + i).equals(hover), i == OVERVIEW);
+            tab(c, l.tab(i), TAB_GLYPHS[i] + " " + TABS[i], badge(data, i), state.tab == i, ("tab:" + i).equals(hover), i == OVERVIEW);
         }
         DeckUi.rule(c, l.x0 + 1, l.y0 + HEAD + TABS_H + 1, l.x1 - 1);
         if (l.guide()) {
@@ -476,26 +484,26 @@ public final class LogbookView {
     /** A tab with its badge after its word; {@code loud}: the badge in brass (points waiting to be spent). */
     static void tab(UiCanvas c, int[] b, String text, String badge, boolean open, boolean hover, boolean loud) {
         int colour = open ? DeckUi.BRASS_LIGHT : hover ? DeckUi.TEXT : DeckUi.DIM;
+        DeckUi.pill(c, b, open, hover);
         int bw = badge.isEmpty() ? 0 : c.width(badge) + 7;
+        if (c.width(text) + bw > b[2] - b[0] - 4) {
+            text = text.substring(0, 1); // no room for its word: its symbol
+        }
         int x = (b[0] + b[2] - c.width(text) - bw) / 2;
-        int ty = b[1] + (b[3] - b[1] - 8) / 2 + 1;
+        int ty = b[1] + (b[3] - b[1] - 8) / 2;
         c.text(text, x, ty, colour, false);
         if (bw > 0) {
             int bx = x + c.width(text) + 4;
-            c.fill(bx, ty - 2, bx + bw - 1, ty + 9, loud ? DeckUi.BRASS : 0xFF243246);
+            DeckUi.round(c, bx, ty - 2, bx + bw - 1, ty + 9, 2, loud ? DeckUi.BRASS : 0xFF2C3D55);
             c.text(badge, bx + 3, ty, loud ? DeckUi.BRASS_INK : open ? DeckUi.BRASS_LIGHT : DeckUi.DIM, false);
-        }
-        if (open) {
-            c.fill(b[0] + 1, b[3] - 2, b[2] - 1, b[3], DeckUi.BRASS);
-        } else if (hover) {
-            c.fill(b[0] + 3, b[3] - 1, b[2] - 3, b[3], DeckUi.FAINT);
         }
     }
 
     /** The line along the bottom: what a click or a key does on this page now. */
     static String hint(Data data, State state) {
         if (state.tab == OVERVIEW) {
-            return data.progress().free() > 0 ? "A + spends 1 point: Shift 10, Ctrl 100, both 1000." : "Pick an attribute to read it.";
+            return data.progress().free() > 0 ? "Hold a + to spend many at once."
+                : "Pick an attribute to read it.";
         }
         if (state.tab == CREW) {
             return CrewView.hint(data.crew(), state);

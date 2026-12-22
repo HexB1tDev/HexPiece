@@ -13,8 +13,8 @@ package com.hexhaki.piece.ui;
 /**
  * 6.6.3: the deck theme, HexPiece's dark menu style (pure: drawn on a {@link UiCanvas}): deep navy glass panels over the world, thin
  * slate rules, warm white text, brass for what is chosen and what can be pressed, red for what is missing and green for what is had.
- * One look for every menu that uses it: a panel with a brass hairline along its top, a header, text tabs underlined in brass, flat cards,
- * brass buttons, item tiles and progress bars.
+ * One look for every menu that uses it (rounded in 7.0.6): soft-cornered panels with a brass hairline along the top, pill tabs that carry
+ * the mod's own symbols (chat/Glyph), soft cards, buttons with a lit face and a darker lip under it, item tiles and round-ended bars.
  */
 public final class DeckUi {
     private DeckUi() {
@@ -42,23 +42,82 @@ public final class DeckUi {
     public static final int GREEN = 0xFF7FCF8E;
     public static final int SEA = 0xFF3FA2B4;
 
+    /** How far each row of a soft corner is drawn in, from its first, by the corner's size (0 to 3). */
+    private static final int[][] CORNERS = {{}, {1}, {2, 1}, {3, 1, 1}};
+
+    /** A box with soft corners of size {@code r} (1 to 3), no pixel of it filled twice (so a clear colour stays even). */
+    public static void round(UiCanvas c, int x0, int y0, int x1, int y1, int r, int argb) {
+        round(c, x0, y0, x1, y1, r, argb, argb);
+    }
+
+    /** The same, graded from {@code top} to {@code low}. */
+    public static void round(UiCanvas c, int x0, int y0, int x1, int y1, int r, int top, int low) {
+        int[] in = CORNERS[Math.max(0, Math.min(Math.min(3, r), Math.min(x1 - x0, y1 - y0) / 2))];
+        for (int k = 0; k < in.length; k++) {
+            c.fill(x0 + in[k], y0 + k, x1 - in[k], y0 + k + 1, top);
+            c.fill(x0 + in[k], y1 - k - 1, x1 - in[k], y1 - k, low);
+        }
+        if (y1 - y0 > 2 * in.length) {
+            if (top == low) {
+                c.fill(x0, y0 + in.length, x1, y1 - in.length, top);
+            } else {
+                c.gradient(x0, y0 + in.length, x1, y1 - in.length, top, low);
+            }
+        }
+    }
+
+    /** A soft-cornered outline, one pixel wide. */
+    public static void outline(UiCanvas c, int x0, int y0, int x1, int y1, int r, int argb) {
+        int[] in = CORNERS[Math.max(0, Math.min(Math.min(3, r), Math.min(x1 - x0, y1 - y0) / 2))];
+        int first = in.length == 0 ? 0 : in[0];
+        c.fill(x0 + first, y0, x1 - first, y0 + 1, argb);
+        c.fill(x0 + first, y1 - 1, x1 - first, y1, argb);
+        for (int k = 1; k < in.length; k++) {
+            // each row from where it starts to where the row before it did
+            int to = Math.max(in[k] + 1, in[k - 1]);
+            c.fill(x0 + in[k], y0 + k, x0 + to, y0 + k + 1, argb);
+            c.fill(x1 - to, y0 + k, x1 - in[k], y0 + k + 1, argb);
+            c.fill(x0 + in[k], y1 - k - 1, x0 + to, y1 - k, argb);
+            c.fill(x1 - to, y1 - k - 1, x1 - in[k], y1 - k, argb);
+        }
+        int from = Math.max(1, in.length);
+        c.fill(x0, y0 + from, x0 + 1, y1 - from, argb);
+        c.fill(x1 - 1, y0 + from, x1, y1 - from, argb);
+    }
+
+    /** One of the mod's symbols {@code size} times its own nine pixels, its top left at ({@code x}, {@code y}). */
+    public static void symbol(UiCanvas c, com.hexhaki.piece.chat.Glyph g, int x, int y, int size) {
+        // (a symbol stands a pixel over a letter's top)
+        c.bigText(g.toString(), x, y + size, 0xFFFFFFFF, false, size);
+    }
+
+    /** A symbol on a soft square of its own colour (an attribute's, a tab's, a rumour's): the menus' badge. */
+    public static void badge(UiCanvas c, com.hexhaki.piece.chat.Glyph g, int x, int y, int box, int size, int rgb) {
+        int dark = 0xFF000000 | (rgb >> 2 & 0x3F3F3F) + 0x0A0E14;
+        round(c, x, y, x + box, y + box, 2, dark);
+        outline(c, x, y, x + box, y + box, 2, 0xFF000000 | (rgb >> 1 & 0x7F7F7F) + 0x101418);
+        int in = (box - 9 * size) / 2;
+        symbol(c, g, x + in, y + in, size);
+    }
+
     /** Behind a menu: the world darkened, more toward the foot. */
     public static void scrim(UiCanvas c, int x0, int y0, int x1, int y1) {
         c.gradient(x0, y0, x1, y1, SCRIM_TOP, SCRIM_LOW);
     }
 
-    /** A panel: navy glass, a slate edge, a brass hairline along its top and a soft shadow under it. */
+    /** A panel: navy glass with soft corners, a slate edge, a brass hairline along its top and a soft shadow under it. */
     public static void panel(UiCanvas c, int x0, int y0, int x1, int y1) {
-        c.fill(x0 + 3, y0 + 4, x1 + 3, y1 + 4, 0x50000000);
-        c.fill(x0, y0, x1, y1, PANEL);
-        border(c, x0, y0, x1, y1, PANEL_EDGE);
-        c.fill(x0 + 1, y0, x1 - 1, y0 + 1, BRASS_DARK);
+        round(c, x0 + 3, y0 + 4, x1 + 3, y1 + 4, 3, 0x50000000);
+        round(c, x0, y0, x1, y1, 3, PANEL);
+        outline(c, x0, y0, x1, y1, 3, PANEL_EDGE);
+        c.fill(x0 + 3, y0, x1 - 3, y0 + 1, BRASS_DARK);
         c.fill(x0 + 24, y0, x1 - 24, y0 + 1, BRASS);
     }
 
     /** A panel's header band (from its top to {@code y1}), ruled off under it. */
     public static void header(UiCanvas c, int x0, int y0, int x1, int y1) {
-        c.gradient(x0 + 1, y0 + 1, x1 - 1, y1, HEADER, PANEL);
+        c.fill(x0 + 2, y0 + 1, x1 - 2, y0 + 3, HEADER);
+        c.gradient(x0 + 1, y0 + 3, x1 - 1, y1, HEADER, PANEL);
         c.fill(x0 + 1, y1, x1 - 1, y1 + 1, RULE);
     }
 
@@ -84,51 +143,58 @@ public final class DeckUi {
         }
     }
 
-    /** A text tab: dim, white under the mouse, brass and underlined when open. Returns nothing: its box is the caller's. */
+    /** A pill tab: dim, white under the mouse, a lit pill with brass words when open. Returns nothing: its box is the caller's. */
     public static void tab(UiCanvas c, int[] b, String text, boolean open, boolean hover) {
-        int colour = open ? BRASS_LIGHT : hover ? TEXT : DIM;
-        c.centered(text, (b[0] + b[2]) / 2, b[1] + (b[3] - b[1] - 8) / 2 + 1, colour, false);
+        pill(c, b, open, hover);
+        c.centered(text, (b[0] + b[2]) / 2, b[1] + (b[3] - b[1] - 8) / 2 + 1, open ? BRASS_LIGHT : hover ? TEXT : DIM, false);
+    }
+
+    /** A tab's pill (none while it is neither open nor under the mouse). */
+    public static void pill(UiCanvas c, int[] b, boolean open, boolean hover) {
         if (open) {
-            c.fill(b[0] + 1, b[3] - 2, b[2] - 1, b[3], BRASS);
+            round(c, b[0], b[1], b[2], b[3] - 1, 2, 0xFF2B3B55, 0xFF1D293B);
+            outline(c, b[0], b[1], b[2], b[3] - 1, 2, BRASS_DARK);
         } else if (hover) {
-            c.fill(b[0] + 3, b[3] - 1, b[2] - 3, b[3], FAINT);
+            round(c, b[0], b[1], b[2], b[3] - 1, 2, 0xFF1A2432);
         }
     }
 
-    /** A flat card: lighter under the mouse, brass-edged when chosen. */
+    /** A soft card: lighter under the mouse, brass-edged when chosen. */
     public static void card(UiCanvas c, int[] b, boolean chosen, boolean hover) {
-        c.fill(b[0], b[1], b[2], b[3], chosen ? CARD_ON : hover ? CARD_HOVER : CARD);
-        border(c, b[0], b[1], b[2], b[3], chosen ? BRASS : hover ? 0xFF33445A : CARD_EDGE);
+        int face = chosen ? CARD_ON : hover ? CARD_HOVER : CARD;
+        round(c, b[0], b[1], b[2], b[3], 2, face + 0x060809, face);
+        outline(c, b[0], b[1], b[2], b[3], 2, chosen ? BRASS : hover ? 0xFF3C506A : CARD_EDGE);
     }
 
     /** A sunken well (behind a display, a bar, a typed field). */
     public static void well(UiCanvas c, int[] b) {
-        c.fill(b[0], b[1], b[2], b[3], WELL);
-        border(c, b[0], b[1], b[2], b[3], RULE);
+        round(c, b[0], b[1], b[2], b[3], 2, WELL);
+        outline(c, b[0], b[1], b[2], b[3], 2, RULE);
     }
 
     /**
-     * A button. {@code primary}: brass, dark words (the one thing a panel is for: Craft, Trade up, Apply); else an outlined one.
-     * Disabled: flat slate, faint words. Lit a shade under the mouse.
+     * A button, soft-cornered, its face lit from above and a darker lip under it. {@code primary}: brass, dark words (the one thing a
+     * panel is for: Craft, Trade up, Apply); else slate. Disabled: flat, faint words. Lit a shade under the mouse.
      */
     public static void button(UiCanvas c, int[] b, String text, boolean primary, boolean enabled, boolean hover) {
         int w = b[2] - b[0];
         String t = c.fit(text, w - 6);
-        int ty = b[1] + (b[3] - b[1] - 8) / 2 + 1;
+        int ty = b[1] + (b[3] - b[1] - 8) / 2 + (b[3] - b[1] > 11 ? 0 : 1);
         if (!enabled) {
-            c.fill(b[0], b[1], b[2], b[3], 0xFF161D27);
-            border(c, b[0], b[1], b[2], b[3], 0xFF222C39);
+            round(c, b[0], b[1], b[2], b[3], 2, 0xFF161D27);
+            outline(c, b[0], b[1], b[2], b[3], 2, 0xFF222C39);
             c.centered(t, (b[0] + b[2]) / 2, ty, FAINT, false);
             return;
         }
         if (primary) {
-            c.gradient(b[0], b[1], b[2], b[3], hover ? 0xFFF5D687 : BRASS_LIGHT, hover ? 0xFFD3A447 : 0xFFC29438);
-            border(c, b[0], b[1], b[2], b[3], hover ? 0xFFFFE7A8 : 0xFF7E5E24);
-            c.fill(b[0] + 1, b[1] + 1, b[2] - 1, b[1] + 2, 0x40FFFFFF);
+            round(c, b[0], b[1], b[2], b[3], 2, hover ? 0xFFFFE6A0 : 0xFFF6D88C, hover ? 0xFFE0B252 : 0xFFD0A03E);
+            outline(c, b[0], b[1], b[2], b[3], 2, hover ? 0xFFFFF0C4 : 0xFF8A6828);
+            c.fill(b[0] + 2, b[3] - 2, b[2] - 2, b[3] - 1, 0xFF9A7432);
             c.centered(t, (b[0] + b[2]) / 2, ty, BRASS_INK, false);
         } else {
-            c.fill(b[0], b[1], b[2], b[3], hover ? 0xFF223044 : 0xFF19222F);
-            border(c, b[0], b[1], b[2], b[3], hover ? BRASS : 0xFF3A4A5E);
+            round(c, b[0], b[1], b[2], b[3], 2, hover ? 0xFF31435E : 0xFF273447, hover ? 0xFF24334A : 0xFF1B2635);
+            outline(c, b[0], b[1], b[2], b[3], 2, hover ? BRASS : 0xFF41536A);
+            c.fill(b[0] + 2, b[3] - 2, b[2] - 2, b[3] - 1, 0xFF131B27);
             c.centered(t, (b[0] + b[2]) / 2, ty, hover ? BRASS_LIGHT : TEXT, false);
         }
     }
@@ -136,8 +202,8 @@ public final class DeckUi {
     /** A small square close button (an X drawn in two strokes). */
     public static void closeButton(UiCanvas c, int[] b, boolean hover) {
         if (hover) {
-            c.fill(b[0], b[1], b[2], b[3], 0xFF2A1A1C);
-            border(c, b[0], b[1], b[2], b[3], RED);
+            round(c, b[0], b[1], b[2], b[3], 2, 0xFF2A1A1C);
+            outline(c, b[0], b[1], b[2], b[3], 2, RED);
         }
         int colour = hover ? RED : DIM;
         float m = 3.5F;
@@ -145,10 +211,10 @@ public final class DeckUi {
         PirateUi.line(c, b[0] + m, b[3] - m, b[2] - m, b[1] + m, 1.3F, colour);
     }
 
-    /** A progress bar: a well, filled from the left to {@code value} (0..1) in {@code top}/{@code low}, a light line along its top. */
+    /** A progress bar: a round-ended well, filled from the left to {@code value} (0..1) in {@code top}/{@code low}, a light line along its top. */
     public static void bar(UiCanvas c, int x0, int y0, int x1, int y1, double value, int top, int low) {
-        c.fill(x0, y0, x1, y1, WELL);
-        border(c, x0, y0, x1, y1, 0xFF26313F);
+        round(c, x0, y0, x1, y1, 1, WELL);
+        outline(c, x0, y0, x1, y1, 1, 0xFF2A3646);
         int fill = x0 + 1 + (int) Math.round((x1 - x0 - 2) * Math.max(0.0, Math.min(1.0, value)));
         if (fill > x0 + 1) {
             c.gradient(x0 + 1, y0 + 1, fill, y1 - 1, top, low);

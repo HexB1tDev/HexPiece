@@ -214,8 +214,110 @@ public final class ProgressRules {
         };
     }
 
+    /** One thing an attribute's points do: its name and its value now. */
+    public record Stat(String label, String value) {
+    }
+
+    /** Each thing {@code points} in {@code a} do, one by one (the Masteries tab's table). */
+    public static java.util.List<Stat> stats(Attribute a, int points) {
+        return switch (a) {
+            case VITALITY -> toughness(cap(a)) > 1.0
+                ? java.util.List.of(new Stat("Health", "+" + fmt(health(points))), new Stat("Toughness", "x" + fmt(toughness(points))))
+                : java.util.List.of(new Stat("Health", "+" + fmt(health(points))));
+            case ENDURANCE -> java.util.List.of(new Stat("Damage taken", "-" + pct(reduction(points))),
+                new Stat("Knockback held", pct(knockback(points))));
+            case COMBAT -> java.util.List.of(new Stat("Fists and blades", "+" + pct(combat(points) - 1)));
+            case ARMAMENT -> java.util.List.of(new Stat("Coated blows", "+" + pct(armament(points) - 1)),
+                new Stat("Damage taken, coated", "-" + pct(guard(points))), new Stat("Coat lasts", "+" + pct(durability(points) - 1)));
+            case VISUAL -> java.util.List.of(new Stat("Blows dodged", pct(dodge(points))), new Stat("Arrows caught", pct(catchArrow(points))),
+                new Stat("Blocks sensed", "+" + fmt(senseRange(points))));
+            case CONQUEROR -> java.util.List.of(new Stat("Reach", "+" + pct(conquerorRange(points) - 1)),
+                new Stat("Stun", "+" + pct(conquerorStun(points) - 1)), new Stat("Pressure", "+" + pct(conquerorPressure(points) - 1)));
+            case FRUIT -> java.util.List.of(new Stat("Fruit damage", "+" + pct(fruit(points) - 1)));
+            case EXPERTISE -> java.util.List.of(new Stat("Cooking and repairs", "+" + pct(workSpeed(points) - 1) + " speed"),
+                new Stat("Hull mended a plank", "+" + pct(repairYield(points) - 1)), new Stat("Fishing luck", "+" + fmt(luck(points))));
+        };
+    }
+
+    /** What {@code points} in {@code a} do in two words (an attribute's tile). */
+    public static String brief(Attribute a, int points) {
+        return switch (a) {
+            case VITALITY -> "+" + fmt(health(points)) + " health";
+            case ENDURANCE -> pct(reduction(points)) + " tougher";
+            case COMBAT -> "+" + pct(combat(points) - 1) + " damage";
+            case ARMAMENT -> "+" + pct(armament(points) - 1) + " coated";
+            case VISUAL -> pct(dodge(points)) + " dodge";
+            case CONQUEROR -> "+" + pct(conquerorRange(points) - 1) + " reach";
+            case FRUIT -> "+" + pct(fruit(points) - 1) + " power";
+            case EXPERTISE -> "+" + pct(workSpeed(points) - 1) + " speed";
+        };
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------- the ranks
+
+    /**
+     * An attribute's ranks: the points each begins at. A mark of how far it has come, nothing more: its effect grows with every point, and
+     * its bar fills to the next rank, so it is always going somewhere in sight.
+     */
+    private static final int[] RANKS = {10, 25, 50, 100, 250, 500, 1000, 2500, 5000};
+    private static final int[] SHORT_RANKS = {10, 25, 50, 75, 100};
+
+    static int[] ranks(Attribute a) {
+        return cap(a) <= 100 ? SHORT_RANKS : RANKS;
+    }
+
+    /** The rank {@code points} in {@code a} reach (0 none yet). */
+    public static int rank(Attribute a, int points) {
+        int r = 0;
+        for (int at : ranks(a)) {
+            r += points >= Math.min(at, cap(a)) ? 1 : 0;
+        }
+        return r;
+    }
+
+    /** The points {@code a}'s next rank begins at (its cap at the last). */
+    public static int nextRank(Attribute a, int points) {
+        for (int at : ranks(a)) {
+            if (points < Math.min(at, cap(a))) {
+                return Math.min(at, cap(a));
+            }
+        }
+        return cap(a);
+    }
+
+    /** How far {@code points} are from the last rank of {@code a} to the next (0 to 1). */
+    public static double toRank(Attribute a, int points) {
+        int next = nextRank(a, points);
+        int from = 0;
+        for (int at : ranks(a)) {
+            from = at <= points && at < next ? at : from;
+        }
+        return next <= from ? 1.0 : Math.max(0.0, Math.min(1.0, (points - from) / (double) (next - from)));
+    }
+
+    /** {@code spent} with {@code free} points more, each into the lowest attribute that is {@code open} and has room. */
+    public static int[] spread(int[] spent, boolean[] open, int free) {
+        int[] out = spent.clone();
+        for (int n = 0; n < free; n++) {
+            int low = -1;
+            for (Attribute a : Attribute.values()) {
+                int i = a.ordinal();
+                if (i < out.length && open[i] && out[i] < cap(a) && (low < 0 || out[i] < out[low])) {
+                    low = i;
+                }
+            }
+            if (low < 0) {
+                break;
+            }
+            out[low]++;
+        }
+        return out;
+    }
+
+    /** A share in hundredths: whole from ten up, a tenth under it ("0.3%"), so a first point is seen to do something. */
     static String pct(double share) {
-        return Math.round(share * 100.0) + "%";
+        double p = share * 100.0;
+        return p > 0.0 && p < 9.95 ? fmt(Math.max(0.1, p)) + "%" : Math.round(p) + "%";
     }
 
     static String fmt(double v) {

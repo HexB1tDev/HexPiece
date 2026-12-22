@@ -36,6 +36,8 @@ public final class ProgressTests {
         effects();
         config();
         fruitKeys();
+        ranks();
+        alert();
         page();
         bar();
         wiring();
@@ -184,6 +186,66 @@ public final class ProgressTests {
         }
     }
 
+    /** Ranks, the table of what an attribute does, points spread evenly, and a held + putting in more and more. */
+    static void ranks() {
+        for (Attribute a : Attribute.values()) {
+            int cap = ProgressRules.cap(a);
+            int last = 0;
+            for (int p = 0; p <= cap; p++) {
+                int r = ProgressRules.rank(a, p);
+                Check.that(r == last || r == last + 1, a + " climbs a rank at a time (" + p + ")");
+                last = r;
+                double to = ProgressRules.toRank(a, p);
+                Check.that(to >= 0.0 && to <= 1.0 && ProgressRules.nextRank(a, p) >= p, a + "'s bar within itself (" + p + ")");
+            }
+            Check.that(ProgressRules.rank(a, 0) == 0 && ProgressRules.rank(a, 10) == 1 && ProgressRules.toRank(a, 0) == 0.0
+                && ProgressRules.nextRank(a, cap) == cap && ProgressRules.toRank(a, cap) == 1.0, a + ": none at nothing, the first at ten, whole at the top");
+            Check.that(!ProgressRules.stats(a, 0).isEmpty() && ProgressRules.stats(a, 0).size() <= 3
+                && ProgressRules.stats(a, 0).size() == ProgressRules.stats(a, cap).size(), a + ": one to three things it does, always the same");
+            Check.that(!ProgressRules.brief(a, 1).equals(ProgressRules.brief(a, 0)), a + ": a first point is seen: " + ProgressRules.brief(a, 1));
+            Check.that(MasteriesView.symbol(a) != null, a + " has its symbol");
+        }
+        boolean[] open = {true, true, true, true, false, false, true, true};
+        int[] even = ProgressRules.spread(new int[] {6, 2, 4, 1, 0, 0, 5, 0}, open, 10);
+        int sum = 0;
+        for (int v : even) {
+            sum += v;
+        }
+        Check.that(sum == 28 && even[4] == 0 && even[5] == 0 && even[0] == 6 && even[7] >= 4 && even[3] >= 4, "the lowest first, none in chains: "
+            + java.util.Arrays.toString(even));
+        Check.that(java.util.Arrays.equals(ProgressRules.spread(new int[8], new boolean[8], 5), new int[8]), "none open: none spent");
+        int most = 0;
+        for (long t = 0; t < 6000; t += 90) {
+            int n = MasteriesView.heldStep(t);
+            Check.that(n >= most, "held longer, never fewer at once");
+            most = n;
+        }
+        Check.that(MasteriesView.heldStep(0) == 1 && most >= 100, "a press puts in one, a long hold a hundred and more at once");
+    }
+
+    /** The alert: nothing before or after its time, on the screen at every size, a level's arrows either side of its words. */
+    static void alert() {
+        for (com.hexhaki.piece.ui.AlertView.Kind kind : com.hexhaki.piece.ui.AlertView.Kind.values()) {
+            com.hexhaki.piece.ui.AlertView.Alert a = new com.hexhaki.piece.ui.AlertView.Alert(kind, "OVER", "LEVEL 5000", "+1 point to spend",
+                "New quest: Something Long Enough To Matter");
+            for (int[] size : new int[][] {{320, 200}, {427, 240}, {960, 540}, {1920, 1080}}) {
+                for (double t = -0.2; t < kind.length + 0.4; t += 0.05) {
+                    Measure m = new Measure();
+                    com.hexhaki.piece.ui.AlertView.draw(m, size[0], size[1], a, t);
+                    boolean none = m.minX > m.maxX;
+                    Check.that(t >= 0.0 && t <= kind.length || none, kind + ": nothing outside its time");
+                    Check.that(none || m.minX >= 0 && m.maxX <= size[0] && m.minY >= 0 && m.maxY <= size[1] * 0.5,
+                        kind + " on the top half at " + size[0] + "x" + size[1] + ": " + m.minX + ".." + m.maxX + ", " + m.minY + ".." + m.maxY);
+                }
+            }
+        }
+        for (double t = -1.0; t < com.hexhaki.piece.ui.XpView.LENGTH + 1.0; t += 0.05) {
+            Measure m = new Measure();
+            com.hexhaki.piece.ui.XpView.draw(m, 100, 200, 1_250_000L, 0.2, 1.4, t);
+            Check.that(m.minX > m.maxX || m.minX >= 100 && m.maxY <= 200 && m.maxX <= 200, "the XP over the health bar");
+        }
+    }
+
     /** The Masteries page: each attribute's row and its + where drawn, the spend buttons, every row above the bottom at every size. */
     static void page() {
         LogbookView.Data data = LogbookView.sample(0, false);
@@ -202,6 +264,22 @@ public final class ProgressTests {
             }
             s.picked = Attribute.FRUIT.ordinal();
             Check.that(LogbookView.at(new Measure(), l, data, s, l.x0() + 1, l.y0() + 1) == null, "nothing in the corner");
+            Check.that("attr:-1".equals(MasteriesView.at(l, p, s, l.list()[0] + 10, l.top() + 10)), "the medal: the player at a glance");
+            for (Attribute a : Attribute.values()) {
+                LogbookView.State one = new LogbookView.State(LogbookView.OVERVIEW);
+                one.picked = a.ordinal();
+                java.util.Set<String> found = new java.util.TreeSet<>();
+                for (int y = l.top(); y < l.bottom(); y += 2) {
+                    for (int x = l.detail()[0]; x < l.detail()[1]; x += 2) {
+                        String at = MasteriesView.at(l, p, one, x, y);
+                        if (at != null) {
+                            found.add(at);
+                        }
+                    }
+                }
+                Check.that(p.locked(a) ? found.isEmpty() : found.equals(java.util.Set.of("spend:1", "spend:10", "spend:100", "spend:5000",
+                    "auto:" + (p.focus() == a.ordinal() ? -1 : a.ordinal()))), a + "'s buttons at " + size[0] + "x" + size[1] + ": " + found);
+            }
             MasteriesView.Progress none = new MasteriesView.Progress(p.level(), p.xp(), p.toNext(), p.spent(), 0);
             int[] row = rowBox(l, 0);
             Check.that(("attr:0").equals(MasteriesView.at(l, none, s, row[2] - 6, (row[1] + row[3]) / 2.0)), "no points free: no +");
@@ -259,6 +337,11 @@ public final class ProgressTests {
             && read(src + "client/HealthBar.java").contains("gui.leftHeight += 10"), "the hearts replaced by the bar, the rows above kept in place");
         String net = read(src + "network/PieceNetwork.java");
         Check.that(net.contains("registerMessage(64, S2CProgress.class") && net.contains("registerMessage(65, C2SProgress.class"), "the messages");
+        Check.that(net.contains("registerMessage(79, S2CAlert.class") && read(src + "server/ProgressServer.java").contains("AlertView.Kind.LEVEL")
+            && read(src + "client/Alerts.java").contains("registerAboveAll(\"hexpiece_alerts\""), "a level gained: told on the screen");
+        String screen = read(src + "client/LogbookScreen.java");
+        Check.that(screen.contains("C2SProgress.FOCUS") && screen.contains("C2SProgress.SPREAD") && screen.contains("MasteriesView.heldStep(")
+            && read(src + "server/ProgressServer.java").contains("Math.min(got, Math.min(free(player)"), "Auto, spread and a held +; Auto spends only what is free");
         String sounds = Files.readString(Path.of("src/main/resources/assets/hexhaki/sounds.json"));
         Check.that(sounds.contains("\"" + ProgressRules.SOUND + "\"") && sounds.contains("minecraft:entity.player.levelup"), "the level-up chime");
         Check.that(Files.readString(Path.of("src/main/resources/assets/hexhaki/lang/en_us.json")).contains("subtitles.hexhaki.piece.level_up"),

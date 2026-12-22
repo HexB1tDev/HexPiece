@@ -80,18 +80,75 @@ public class UiPreview {
             java.awt.FontMetrics m = this.g.getFontMetrics();
             int at = x;
             for (int i = 0; i < text.length(); i++) {
-                String ch = String.valueOf(text.charAt(i));
-                int cell = advance(text.charAt(i));
-                this.g.drawString(ch, at + Math.max(0, (cell - 1 - m.stringWidth(ch)) / 2), baseline);
+                char ch = text.charAt(i);
+                int cell = advance(ch);
+                if (com.hexhaki.piece.chat.Glyph.is(ch)) {
+                    // the mod's own symbols, in their own colours (a pixel over a letter's top)
+                    int k = ch - com.hexhaki.piece.chat.Glyph.values()[0].character;
+                    java.awt.Composite was = this.g.getComposite();
+                    this.g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, this.g.getColor().getAlpha() / 255F));
+                    this.g.drawImage(symbols(), at, baseline - 8, at + 9, baseline + 1, k % 16 * 9, k / 16 * 9, k % 16 * 9 + 9, k / 16 * 9 + 9, null);
+                    this.g.setComposite(was);
+                } else if (ASCII != null) {
+                    if (ch == '\u00b7') {
+                        this.g.fillRect(at, baseline - 3, 1, 1);
+                        at += cell;
+                        continue;
+                    }
+                    int k = ch < 256 ? ch : '?';
+                    for (int p = 0; p < 64; p++) {
+                        if (ASCII.getRGB(k % 16 * 8 + p % 8, k / 16 * 8 + p / 8) >>> 24 != 0) {
+                            this.g.fillRect(at + p % 8, baseline - 7 + p / 8, 1, 1);
+                        }
+                    }
+                } else {
+                    String one = String.valueOf(ch);
+                    this.g.drawString(one, at + Math.max(0, (cell - 1 - m.stringWidth(one)) / 2), baseline);
+                }
                 at += cell;
             }
         }
 
-        /** A glyph's advance in Minecraft's default font (its ascii sheet: a glyph's width and one pixel). */
+        /** The game's own letters (its ascii.png, given with -Dascii=...: it is not kept here), or null: this machine's font stands in. */
+        static final BufferedImage ASCII = sheet(System.getProperty("ascii"));
+        private static BufferedImage symbols;
+
+        static BufferedImage sheet(String path) {
+            try {
+                return path == null ? null : ImageIO.read(new File(path));
+            } catch (java.io.IOException missing) {
+                return null;
+            }
+        }
+
+        static BufferedImage symbols() {
+            if (symbols == null) {
+                symbols = sheet("src/main/resources/assets/hexhaki/textures/font/glyphs.png");
+            }
+            return symbols;
+        }
+
+        /** The last column with ink of a cell of {@code sheet}. */
+        static int right(BufferedImage sheet, int x, int y, int cell) {
+            for (int i = cell - 1; i >= 0; i--) {
+                for (int k = 0; k < cell; k++) {
+                    if (sheet.getRGB(x + i, y + k) >>> 24 != 0) {
+                        return i;
+                    }
+                }
+            }
+            return 0;
+        }
+
+        /** A glyph's advance in Minecraft's default font (its ascii sheet: a glyph's width and one pixel), or a symbol's. */
         static int advance(char ch) {
+            if (com.hexhaki.piece.chat.Glyph.is(ch)) {
+                int k = ch - com.hexhaki.piece.chat.Glyph.values()[0].character;
+                return right(symbols(), k % 16 * 9, k / 16 * 9, 9) + 2;
+            }
             return switch (ch) {
                 case ' ', '"', '(', ')', '*', 'I', '[', ']', 't', '{', '}' -> 4;
-                case '!', '\'', ',', '.', ':', ';', 'i', '|' -> 2;
+                case '!', '\'', ',', '.', ':', ';', 'i', '|', '\u00b7' -> 2;
                 case '`', 'l' -> 3;
                 case '<', '>', 'f', 'k' -> 5;
                 case '@', '~' -> 7;
@@ -557,16 +614,14 @@ public class UiPreview {
 
     /** {@code up}: the image's pixels made {@code up} x {@code up} blocks (1 when the drawing scales itself). */
     static void save(String dir, String name, int w, int h, int up, java.util.function.Consumer<UiCanvas> draw) throws Exception {
-        BufferedImage image = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = image.createGraphics();
+        // drawn at its full size, as the game's own GUI scale does: a quarter of a pixel shows
+        BufferedImage big = new BufferedImage(w * up, h * up, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = big.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
         g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 8));
+        g.scale(up, up);
         draw.accept(new ImageCanvas(g));
         g.dispose();
-        BufferedImage big = new BufferedImage(w * up, h * up, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D bg = big.createGraphics();
-        bg.drawImage(image.getScaledInstance(w * up, h * up, Image.SCALE_REPLICATE), 0, 0, null);
-        bg.dispose();
         ImageIO.write(big, "png", new File(dir, name + ".png"));
     }
 
@@ -1333,6 +1388,28 @@ public class UiPreview {
         }
     }
 
+    /** The alerts at moments of their life over a bright sea, and the XP line over the health bar. */
+    static void alerts(String dir) throws Exception {
+        com.hexhaki.piece.ui.AlertView.Alert level = new com.hexhaki.piece.ui.AlertView.Alert(com.hexhaki.piece.ui.AlertView.Kind.LEVEL, "",
+            "LEVEL 24", "+1 point to spend", "New quest: A Name on the Sea");
+        com.hexhaki.piece.ui.AlertView.Alert isle = new com.hexhaki.piece.ui.AlertView.Alert(com.hexhaki.piece.ui.AlertView.Kind.ISLAND,
+            "DISCOVERED", "Coral Hollow", "Nobody's land yet", "");
+        Object[][] shots = {{"alert-level-a", level, 0.12}, {"alert-level-b", level, 0.3}, {"alert-level-c", level, 0.7}, {"alert-level-d", level, 1.4},
+            {"alert-level-e", level, 3.1}, {"alert-island", isle, 1.2}};
+        for (Object[] shot : shots) {
+            save(dir, (String) shot[0], 427, 130, 3, c -> {
+                c.gradient(0, 0, 427, 90, 0xFF86B4E0, 0xFFBFD8EA);
+                c.gradient(0, 90, 427, 130, 0xFF3A7AA8, 0xFF245A84);
+                com.hexhaki.piece.ui.AlertView.draw(c, 427, 240, (com.hexhaki.piece.ui.AlertView.Alert) shot[1], (Double) shot[2]);
+            });
+        }
+        save(dir, "xp", 120, 40, 4, c -> {
+            c.fill(0, 0, 120, 40, 0xFF5E8A4A);
+            com.hexhaki.piece.ui.XpView.draw(c, 10, 24, 135, 0.3, 0.55, 0.8);
+            com.hexhaki.piece.ui.HealthBarView.draw(c, 10, 26, 34F, 40F, 0F, 24, 0, 0.0, 0.0);
+        });
+    }
+
     static void masteries(String dir) throws Exception {
         new File(dir).mkdirs();
         Object[][] shots = {
@@ -1341,6 +1418,8 @@ public class UiPreview {
             {"masteries-vitality", 0, "plus:0", -1, 640, 360},
             {"masteries-glance", -1, "attr:2", 0, 640, 360},
             {"masteries-small", 4, "", -1, 427, 240},
+            {"masteries-small-glance", -1, "", -1, 427, 240},
+            {"masteries-small-fruit", 6, "", -1, 427, 240},
             // 5.7.0: a Haki in chains picked (its quest named), and Combat with every spend button
             {"masteries-locked", 5, "attr:5", -1, 640, 360},
             {"masteries-spend", 2, "spend:10", -1, 640, 360},
@@ -1351,7 +1430,7 @@ public class UiPreview {
             if ((Integer) shot[3] >= 0) {
                 int[] spent = p.spent().clone();
                 spent[0] += p.free();
-                p = new com.hexhaki.piece.ui.MasteriesView.Progress(p.level(), p.xp(), p.toNext(), spent, 0, p.locked());
+                p = new com.hexhaki.piece.ui.MasteriesView.Progress(p.level(), p.xp(), p.toNext(), spent, 0, p.locked(), p.focus());
             }
             LogbookView.Data data = new LogbookView.Data(base.name(), base.profile(), base.fruit(),
                 base.fruitPage(), base.slotKeys(), base.slotNames(), base.slotAbilities(), base.points(),
@@ -1549,6 +1628,7 @@ public class UiPreview {
             return;
         }
         if (args.length > 1 && args[1].equals("masteries")) {
+            alerts(dir);
             masteries(dir); // 5.5.7: the Masteries page and the health bar
             return;
         }

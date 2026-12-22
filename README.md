@@ -204,7 +204,8 @@ fly.
   ships and finishing quests. Levels go up to **5000**.
 - Every level gives you **one skill point**. Spend it in the **Captain's Log** (`P`) on eight attributes: **Vitality** (health),
   **Endurance** (less damage taken), **Combat** (fists and swords), **Armament**, **Visual**, **Conqueror**, **Fruit**
-  (Devil Fruit damage) and **Expertise** (cooking, fishing and repairs).
+  (Devil Fruit damage) and **Expertise** (cooking, fishing and repairs). Press a `+` to spend a point, hold it to spend many.
+  **Auto** sends every new point to one attribute, **Spread evenly** shares them all out.
 - Your fruit's moves open as you put points into **Fruit**: the `Z` move at once, then `X` at 5 points, `C` at 10, `V` at 20, `B`
   at 30, and the awakening at 50.
 - Each Haki power opens with its own **quest chain**, which starts at a set level: Armament at 25, Visual Haki at 50, Conqueror's

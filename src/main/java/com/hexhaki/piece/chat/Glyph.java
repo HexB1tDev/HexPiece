@@ -17,7 +17,7 @@ package com.hexhaki.piece.chat;
  */
 public enum Glyph {
     HEART_PINK, HEART_RED, HEART_BROKEN, SKULL, ANCHOR, FLAG, EVENT, BOSS, SCROLL, STAR, ARROW_UP, SWORDS, WHEEL, POSTER, HAKI, FRUIT,
-    CANDLE, CHEST, HEX, BANK, CROWN, ISLAND, MAP, BELL, GIFT, HOUSE, NOTE, LOCK, CHECK, STRENGTH;
+    CANDLE, CHEST, HEX, BANK, CROWN, ISLAND, MAP, BELL, GIFT, HOUSE, NOTE, LOCK, CHECK, STRENGTH, SHIELD, GAUNTLET, EYE, TOOLS, PLUS;
 
     /** The first symbol's character: a private one, which no language writes. */
     static final char FIRST = '\uE7A0';

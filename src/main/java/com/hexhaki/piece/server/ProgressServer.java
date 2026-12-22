@@ -151,7 +151,16 @@ public final class ProgressServer {
         return Math.max(0, ProgressRules.points(level(player)) - used);
     }
 
-    /** {@code xp} more for {@code player} ({@code why}: shown with a level gained); the levels it reaches, told and sent. */
+    /** The attribute every new point goes into on its own (null none, or one that takes no more). */
+    public static Attribute focus(ServerPlayer player) {
+        Attribute a = Attribute.byOrdinal(tag(player).m_128451_("Focus") - 1);
+        return a != null && OnePower.open(player, a) && points(player, a) < ProgressRules.cap(a) ? a : null;
+    }
+
+    /**
+     * {@code xp} more for {@code player} ({@code why}: shown with a level gained); the levels it reaches, told on their screen
+     * (ui/AlertView) with what they bring: the points, or where Auto put them, and the first quest they open.
+     */
     public static void award(ServerPlayer player, double xp, String why) {
         long gain = Math.round(xp);
         if (gain <= 0 || player.m_213877_()) {
@@ -164,8 +173,28 @@ public final class ProgressServer {
         t.m_128356_("Xp", after[1]);
         if (after[0] > before) {
             int got = (int) after[0] - before;
-            Say.to(player, Say.LEVEL, "Level " + after[0], "+" + got + (got == 1 ? " skill point" : " skill points")
-                + " §7to spend: log P › Masteries" + (why == null || why.isEmpty() ? "" : " (" + why + ")"));
+            String text = "+" + got + (got == 1 ? " point to spend" : " points to spend");
+            String note = "";
+            Attribute auto = focus(player);
+            if (auto != null) {
+                int[] s = spent(player);
+                int had = s[auto.ordinal()];
+                int n = Math.min(got, Math.min(free(player), ProgressRules.cap(auto) - had));
+                s[auto.ordinal()] = had + n;
+                t.m_128385_("Spent", s);
+                apply(player);
+                text = "+" + n + " " + auto.display;
+                note = ProgressRules.rank(auto, had + n) > ProgressRules.rank(auto, had)
+                    ? auto.display + " reached rank " + ProgressRules.rank(auto, had + n) : "";
+            }
+            com.hexhaki.piece.PieceProfile p = ProfileServer.of(player);
+            com.hexhaki.piece.quest.QuestDef opens = com.hexhaki.piece.ui.MasteriesView.opened(p.faction().choice() ? p.faction().name() : "",
+                before + 1, (int) after[0]);
+            if (note.isEmpty()) {
+                note = opens != null ? "New quest: " + opens.title() : why == null ? "" : why;
+            }
+            PieceNetwork.sendTo(player, com.hexhaki.piece.network.S2CAlert.of(com.hexhaki.piece.ui.AlertView.Kind.LEVEL, "", "LEVEL " + after[0],
+                text, note));
             com.hexhaki.piece.PieceSounds.play(player, ProgressRules.SOUND, 0.9F, 1.0F);
         }
         sync(player);
@@ -174,9 +203,32 @@ public final class ProgressServer {
         }
     }
 
+    /** The Masteries page asks (network/C2SProgress): points spent, Auto set or taken off, or every free point spread evenly. */
+    public static void asked(ServerPlayer player, int op, int attribute, int count) {
+        switch (op) {
+            case com.hexhaki.piece.network.C2SProgress.FOCUS -> {
+                Attribute a = Attribute.byOrdinal(attribute);
+                tag(player).m_128405_("Focus", a == null || !OnePower.open(player, a) ? 0 : a.ordinal() + 1);
+                sync(player);
+            }
+            case com.hexhaki.piece.network.C2SProgress.SPREAD -> {
+                boolean[] open = new boolean[Attribute.values().length];
+                for (Attribute a : Attribute.values()) {
+                    open[a.ordinal()] = OnePower.open(player, a);
+                }
+                tag(player).m_128385_("Spent", ProgressRules.spread(spent(player), open, free(player)));
+                apply(player);
+                sync(player);
+            }
+            case com.hexhaki.piece.network.C2SProgress.SPEND -> spend(player, attribute, count);
+            default -> {
+            }
+        }
+    }
+
     /**
-     * C2SProgress: {@code count} points into {@code attribute}, as many as are free and as its cap takes; none into a Haki its quests have
-     * not opened (5.7.0: "you should not be able to level it up until you unlocked it").
+     * {@code count} points into {@code attribute}, as many as are free and as its cap takes; none into a Haki its quests have not opened.
+     * A rank reached chimes.
      */
     public static void spend(ServerPlayer player, int attribute, int count) {
         Attribute a = Attribute.byOrdinal(attribute);
@@ -186,8 +238,12 @@ public final class ProgressServer {
             return;
         }
         int[] s = spent(player);
+        boolean ranked = ProgressRules.rank(a, s[a.ordinal()] + n) > ProgressRules.rank(a, s[a.ordinal()]);
         s[a.ordinal()] += n;
         tag(player).m_128385_("Spent", s);
+        if (ranked) {
+            com.hexhaki.piece.PieceSounds.play(player, ProgressRules.SOUND, 0.5F, 1.5F);
+        }
         apply(player);
         sync(player);
     }
@@ -247,12 +303,13 @@ public final class ProgressServer {
 
     /** The player's level, XP and points sent to them. */
     public static void sync(ServerPlayer player) {
-        PieceNetwork.sendTo(player, new S2CProgress(level(player), xp(player), spent(player), ""));
+        PieceNetwork.sendTo(player, new S2CProgress(level(player), xp(player), spent(player), tag(player).m_128451_("Focus") - 1, ""));
     }
 
     /** The same with the server's config (as they log in: what the client shows and locks by). */
     public static void syncAll(ServerPlayer player) {
-        PieceNetwork.sendTo(player, new S2CProgress(level(player), xp(player), spent(player), ProgressConfig.get().write()));
+        PieceNetwork.sendTo(player, new S2CProgress(level(player), xp(player), spent(player), tag(player).m_128451_("Focus") - 1,
+            ProgressConfig.get().write()));
     }
 
     // ---------------------------------------------------------------------------------------------------------------- the effects

@@ -338,6 +338,56 @@ gwGgggGwG
 gwG...GwG
 .GG...GG.
 ........."""),
+    ("SHIELD", """
+.wwwwwww.
+wSSSBBBBw
+wSSSBBBBw
+wSSSBBBBw
+wBBBSSSbw
+wBBBSSSbw
+.wBBSSbw.
+..wBSbw..
+...www..."""),
+    ("GAUNTLET", """
+.VVVVVVV.
+VGkGkGkGV
+VGkGkGkGV
+VkkkkkkkV
+VgGGGkkkV
+VkkkkkkkV
+.VGkkkkV.
+.VGkkkkV.
+.VVVVVVV."""),
+    ("EYE", """
+..BBBBB..
+.BWWWWWB.
+BWWSBSWWB
+BWSBkBSWB
+BWBkkkBWB
+BWSBkBSWB
+BWWSBSWWB
+.BWWWWWB.
+..BBBBB.."""),
+    ("TOOLS", """
+.wwwwwgg.
+wWWWWwggg
+wwwwwgggg
+.gg.NN.gg
+....Nn...
+....Nn...
+....Nn...
+....Nn...
+....nn..."""),
+    ("PLUS", """
+.........
+...YYy...
+...YCy...
+.YYYYYYy.
+.YCCCCYy.
+.yyYYyyy.
+...YYy...
+...yyy...
+........."""),
 ]
 
 
