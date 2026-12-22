@@ -337,36 +337,7 @@ public final class PhoenixRules {
     /** The lock: the first foe along the look within this (blocks), within {@link #KICK_AIM} of the line. */
     public static final double KICK_RANGE = 24.0;
     public static final double KICK_AIM = 1.25;
-    /** The half form: the leg set alight as the camera closes on it, the dash, the blow, the end (ticks from the lock). */
-    public static final int KICK_IGNITE = 12;
-    public static final int KICK_DASH = 10;
-    public static final int KICK_HIT = KICK_IGNITE + KICK_DASH;
-    public static final int KICK_END = KICK_HIT + 16;
-    /** The full phoenix: rearing up on beating wings first, its talon catching fire, then the same dash and blow. */
-    public static final int KICK_IGNITE_FULL = 16;
-    public static final int KICK_HIT_FULL = KICK_IGNITE_FULL + KICK_DASH;
-    public static final int KICK_END_FULL = KICK_HIT_FULL + 18;
-    /** The half form's kick lands this far short of the target's middle, its feet this far under it (blocks). */
-    public static final double KICK_SHORT = 1.4;
-    public static final double KICK_UNDER = 1.0;
-    /** The full phoenix's talon stops this far short of the target's middle (blocks). */
-    public static final double KICK_TALON = 0.35;
-
-    /**
-     * Where the kicker's feet are as the kick lands: {@code aim} the target's middle, ({@code wx}, {@code wz}) the flat way to it (unit),
-     * {@code half} the target's half width. The half form a leg's length off it; the full phoenix where its talon, {@code toe} off its
-     * feet at the blow (blocks: forward, up; its own size counted), meets the target's near side.
-     */
-    public static double[] kickStop(boolean full, double[] aim, double wx, double wz, double half, double[] toe) {
-        double back = full ? toe[0] + KICK_TALON + half : KICK_SHORT + half;
-        double under = full ? toe[1] : KICK_UNDER;
-        return new double[] {aim[0] - wx * back, aim[1] - under, aim[2] - wz * back};
-    }
-
-    /** Whether the kicker is held where it is {@code t} ticks after the lock: every moment of the move but the dash. */
-    public static boolean kickHeld(boolean full, double t) {
-        return t >= 0.0 && t < kickEnd(full) && (t < kickIgnite(full) || t >= kickHit(full));
-    }
+    /** The blow (its beats, path and camera: {@link KickScene}, the same for both forms). */
     public static final float KICK_DAMAGE = 15.0F;
     public static final float KICK_DAMAGE_FULL = 22.0F;
     /** The throw, as Thunder Bagua throws its foe (times the Conqueror's clash's speed), and how long the one thrown stays down. */
@@ -375,24 +346,6 @@ public final class PhoenixRules {
     public static final int KICK_DOWN = 50;
     public static final int KICK_COOL = 300;
     public static final int KICK_COOL_FULL = 340;
-
-    public static int kickIgnite(boolean full) {
-        return full ? KICK_IGNITE_FULL : KICK_IGNITE;
-    }
-
-    public static int kickHit(boolean full) {
-        return full ? KICK_HIT_FULL : KICK_HIT;
-    }
-
-    public static int kickEnd(boolean full) {
-        return full ? KICK_END_FULL : KICK_END;
-    }
-
-    /** How far along the dash the kicker is {@code t} ticks after the lock (0 before it, 1 at the blow): quick out, quicker in. */
-    public static double kickDash(boolean full, double t) {
-        double u = clamp((t - kickIgnite(full)) / KICK_DASH);
-        return u * u * (0.6 + 0.4 * u);
-    }
 
     // ------------------------------------------------------------------------------------------------------ the full phoenix: M1, X, C
 

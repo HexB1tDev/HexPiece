@@ -12,6 +12,7 @@ package com.hexhaki.piece;
 
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.phoenix.KickScene;
 import com.hexhaki.piece.phoenix.PhoenixArt;
 import com.hexhaki.piece.phoenix.PhoenixRig;
 import com.hexhaki.piece.phoenix.PhoenixRules;
@@ -245,22 +246,53 @@ public final class PhoenixTests {
         Check.near(Math.toDegrees(Math.asin(level[1])), PhoenixRules.FLAMES_PITCH, 1.0E-6, "a vortex lying on its side: its pitch kept near level");
     }
 
-    /** Majestic Kick: the leg lit, then the dash from nothing to the blow, in order; the full form's longer. */
+    /** Majestic Kick's scene: its beats in order, the body and the camera never jumping but at a cut, everything back as it was at its end. */
     static void kick() {
-        for (boolean full : new boolean[] {false, true}) {
-            Check.that(PhoenixRules.kickDash(full, PhoenixRules.kickIgnite(full)) == 0.0 && PhoenixRules.kickDash(full, PhoenixRules.kickHit(full))
-                == 1.0, "the dash starts after the leg is lit and meets the target at the blow");
-            double last = 0.0;
-            boolean on = true;
-            for (double t = 0; t <= PhoenixRules.kickHit(full); t += 0.5) {
-                double u = PhoenixRules.kickDash(full, t);
-                on &= u >= last - 1.0E-12;
-                last = u;
-            }
-            Check.that(on, "the dash never turns back");
-            Check.that(PhoenixRules.kickEnd(full) > PhoenixRules.kickHit(full) + 10, "time after the blow to see it land");
+        int[] beats = {0, KickScene.LIGHT, KickScene.RISE, KickScene.APEX, KickScene.DIVE, KickScene.CONTACT, KickScene.HIT, KickScene.CLEAR, KickScene.HOME,
+            KickScene.OVER};
+        for (int i = 1; i < beats.length; i++) {
+            Check.that(beats[i] > beats[i - 1], "the kick's beats in order");
         }
-        Check.that(PhoenixRules.KICK_IGNITE_FULL > PhoenixRules.KICK_IGNITE, "the full phoenix rears up on its wings first");
+        Check.that(KickScene.OVER >= 100, "a scene of five seconds and more, in both forms");
+        Check.that(KickScene.rise(KickScene.RISE) == 0.0 && KickScene.rise(KickScene.APEX) == 1.0 && KickScene.fall(KickScene.DIVE) == 0.0
+            && KickScene.fall(KickScene.CONTACT) == 1.0 && KickScene.spring(KickScene.HIT) == 0.0 && KickScene.spring(KickScene.CLEAR) == 1.0,
+            "up, down and off again, each on its beats");
+        Check.that(KickScene.lean(KickScene.CONTACT) == KickScene.lean(KickScene.HIT) && KickScene.tilt(KickScene.CONTACT) == KickScene.tilt(KickScene.HIT),
+            "the kicker still while the foot is on the body");
+        Check.that(Math.floorMod((int) Math.round(KickScene.lean(KickScene.OVER)), 360) == 0 && KickScene.tilt(KickScene.OVER) == 0.0
+            && KickScene.talonShare(KickScene.OVER) == 0.0 && KickScene.beatShare(KickScene.OVER) == 0.0 && KickScene.fire(KickScene.OVER) == 0.0
+            && KickScene.home(KickScene.OVER) == 1.0 && KickScene.bars(KickScene.OVER) == 0.0 && KickScene.fov(KickScene.OVER) == 0.0
+            && KickScene.white(KickScene.OVER) == 0.0 && KickScene.bars(0.0) == 0.0, "the scene hands everything back as it was");
+        Check.that(KickScene.fire(KickScene.RISE) > 0.75 && KickScene.fire(KickScene.CONTACT) > 0.99, "the leg ablaze before it climbs, hardest as it lands");
+        for (boolean full : new boolean[] {false, true}) {
+            double[] toe = full ? rig().talonAt(PhoenixRules.FULL_SCALE, KickScene.REARED) : KickScene.FOOT;
+            double[] stop = KickScene.stop(0.3, 1.8, toe);
+            double[] at = new double[2];
+            double[] cam = new double[3];
+            double[] aim = new double[3];
+            double[] cam0 = new double[3];
+            double[] aim0 = new double[3];
+            java.util.Set<Integer> cuts = new java.util.HashSet<>();
+            for (int c : KickScene.CUTS) {
+                cuts.add(c);
+            }
+            for (int k = 0; k <= KickScene.OVER * 10; k++) {
+                double t = k / 10.0;
+                KickScene.path(full, t, new double[] {-9.0, 0.4}, stop, KickScene.line(full), at);
+                at[1] -= full ? KickScene.sunk(t, 1.8, toe) : 0.0;
+                KickScene.camera(full, t, 0.3, 1.8, at, cam, aim);
+                double far = Math.sqrt(Math.pow(cam[0] - aim[0], 2) + Math.pow(cam[1] - aim[1], 2) + Math.pow(cam[2] - aim[2], 2));
+                Check.that(far > 1.0 && far < 40.0, "the camera stands off what it films at " + t + " (" + far + ")");
+                if (k > 0 && !(k % 10 == 0 && cuts.contains(k / 10))) {
+                    double step = Math.max(Math.abs(cam[0] - cam0[0]), Math.max(Math.abs(cam[1] - cam0[1]), Math.abs(cam[2] - cam0[2])));
+                    double look = Math.max(Math.abs(aim[0] - aim0[0]), Math.max(Math.abs(aim[1] - aim0[1]), Math.abs(aim[2] - aim0[2])));
+                    Check.that(step < 0.6 && look < 0.6, "the camera moves on and never jumps within a shot, " + (full ? "full" : "half") + " at " + t + " ("
+                        + step + ", " + look + ")");
+                }
+                System.arraycopy(cam, 0, cam0, 0, 3);
+                System.arraycopy(aim, 0, aim0, 0, 3);
+            }
+        }
         Check.that(PhoenixRules.KICK_THROW_FULL > PhoenixRules.KICK_THROW && PhoenixRules.KICK_THROW >= 1.0, "thrown as Thunder Bagua throws");
         Check.that(PhoenixRules.KICK_RANGE >= 16.0, "it locks on from afar");
     }
@@ -271,30 +303,54 @@ public final class PhoenixTests {
         return rig;
     }
 
-    /** Majestic Kick: the body still but for its dash, which ends with the foot (or the talon) on the foe, whatever way it comes from. */
+    /** Majestic Kick's path: dead still where it was cast, then up, down onto the foe with the foot (or the talon) on it, and off it. */
     static void kick(PhoenixRig rig) {
-        double[] toe = rig.talonAt(PhoenixRules.FULL_SCALE);
-        Check.that(toe[0] > 1.0 && toe[0] < 6.0, "the talon reaches out ahead of the bird (" + toe[0] + ")");
+        double[] talon = rig.talonAt(PhoenixRules.FULL_SCALE, KickScene.REARED);
+        double[] level = rig.talonAt(PhoenixRules.FULL_SCALE, 0.0);
+        double[] plain = rig.talonAt(PhoenixRules.FULL_SCALE);
+        Check.that(Math.abs(level[0] - plain[0]) < 1.0E-9 && Math.abs(level[1] - plain[1]) < 1.0E-9, "the talon untilted where the clip has it");
+        Check.that(talon[0] > 0.5 && talon[1] > plain[1], "reared back, its talon ahead of it and raised (" + talon[0] + ", " + talon[1] + ")");
+        // the half form's sole at the blow, by its own clip and the scene's lean
+        float[][] pose = com.hexhaki.piece.client.npc.StylePoser.sample("phoenix_majestic", KickScene.CONTACT + 0.5F);
+        double[] sole = com.hexhaki.piece.style.StyleRig.limb(pose, com.hexhaki.piece.style.StyleRig.RIGHT_LEG, 1.0, 0.0);
+        double a = Math.toRadians(KickScene.lean(KickScene.CONTACT));
+        double ahead = (sole[1] - 0.9) * Math.sin(a) + sole[2] * Math.cos(a);
+        double up = (sole[1] - 0.9) * Math.cos(a) - sole[2] * Math.sin(a) + 0.9;
+        Check.that(Math.abs(ahead - KickScene.FOOT[0]) < 0.2 && Math.abs(up - KickScene.FOOT[1]) < 0.2, "the sole where the scene puts it on the foe ("
+            + ahead + ", " + up + ")");
         for (boolean full : new boolean[] {false, true}) {
-            int moving = 0;
-            for (int t = 0; t < PhoenixRules.kickEnd(full); t++) {
-                boolean held = PhoenixRules.kickHeld(full, t);
-                Check.that(held == (t < PhoenixRules.kickIgnite(full) || t >= PhoenixRules.kickHit(full)), "still before and after the dash (" + t + ")");
-                moving += held ? 0 : 1;
-            }
-            Check.that(moving == PhoenixRules.KICK_DASH && !PhoenixRules.kickHeld(full, PhoenixRules.kickEnd(full)), "the dash alone moves it, and the end lets go");
-            for (double a = 0.0; a < 6.3; a += 0.7) {
-                double wx = Math.cos(a);
-                double wz = Math.sin(a);
-                double[] aim = {10.0, 70.0, -4.0};
-                double[] stop = PhoenixRules.kickStop(full, aim, wx, wz, 0.3, toe);
-                double before = (aim[0] - stop[0]) * wx + (aim[2] - stop[2]) * wz;
-                double aside = (aim[0] - stop[0]) * wz - (aim[2] - stop[2]) * wx;
-                double reach = full ? toe[0] : 0.9;
-                Check.that(Math.abs(aside) < 1.0E-6 && before > reach && before - 0.3 - reach < 1.0, "it stops square before the foe, the foot on it ("
-                    + before + ")");
+            double[] toe = full ? talon : KickScene.FOOT;
+            for (double[] foe : new double[][] {{0.3, 1.8}, {0.7, 1.4}, {0.2, 0.7}, {2.0, 6.0}}) {
+                double[] stop = KickScene.stop(foe[0], foe[1], toe);
+                Check.that(stop[1] >= -foe[1] * 0.5 - 1.0E-9, "never carried under the ground the foe stands on");
+                double[] from = {-12.0, 1.0};
+                double[] at = new double[2];
+                double[] last = null;
+                double top = 0.0;
+                for (double t = 0.0; t <= KickScene.OVER; t += 0.25) {
+                    KickScene.path(full, t, from, stop, KickScene.line(full), at);
+                    if (t <= KickScene.RISE) {
+                        Check.that(at[0] == from[0] && at[1] == from[1], "stopped dead where it was cast until it climbs (" + t + ")");
+                    }
+                    if (t >= KickScene.CONTACT && t <= KickScene.HIT) {
+                        double foot = at[0] + toe[0];
+                        double high = at[1] + toe[1] - KickScene.sunk(t, foe[1], toe);
+                        Check.that(Math.abs(foot + foe[0]) < 1.0E-9 && Math.abs(high) < 1.0E-9, "the foot on the foe's middle, and there until the blow");
+                    }
+                    if (last != null) {
+                        Check.that(Math.hypot(at[0] - last[0], at[1] - last[1]) < 1.6, "it never leaps from one place to another (" + t + ")");
+                    }
+                    last = at.clone();
+                    top = Math.max(top, at[1]);
+                }
+                Check.that(top > stop[1] + 5.0, "high over the foe before it falls (" + top + ")");
+                Check.that(at[0] < stop[0] - 2.0 && at[1] > stop[1] + 1.0, "sprung back off it at the end");
             }
         }
+    }
+
+    static String fxSource() throws java.io.IOException {
+        return Files.readString(Path.of("src/main/java/com/hexhaki/piece/client/phoenix/PhoenixFx.java"));
     }
 
     /** HexB1tDev's model as the game reads it: every cube and bone, every clip, the points the moves strike from in their own bones. */
@@ -548,13 +604,14 @@ public final class PhoenixTests {
         Map<String, Object> kick = emote("phoenix_majestic");
         Check.that(keyed(bullets, PhoenixRules.BULLETS_AT, "rightArm"), "Phoenix Bullets: the arm pointed out as the first bullet leaves");
         Check.that(keyed(flames, PhoenixRules.FLAMES_AT, "rightArm"), "Blue Flames: the arm thrust out as the vortex leaves");
-        Check.that(keyed(kick, PhoenixRules.KICK_HIT, "rightLeg") && keyed(kick, PhoenixRules.KICK_IGNITE, "rightLeg"),
-            "Majestic Kick: the knee drawn up as the leg is lit, kicked out as it lands");
-        Check.that(((Number) kick.get("endTick")).intValue() == PhoenixRules.KICK_END, "Majestic Kick's clip as long as the move");
+        for (int beat : new int[] {KickScene.LIGHT, KickScene.RISE, KickScene.APEX, KickScene.DIVE, KickScene.CONTACT, KickScene.HIT, KickScene.CLEAR}) {
+            Check.that(keyed(kick, beat, "rightLeg") && keyed(kick, beat, "head"), "Majestic Kick's body on the scene's own beats (" + beat + ")");
+        }
+        Check.that(((Number) kick.get("endTick")).intValue() == KickScene.OVER, "Majestic Kick's clip as long as the scene");
         for (String name : new String[] {"phoenix_bullets", "phoenix_blue_flames", "phoenix_majestic", "phoenix_semi_hover", "phoenix_semi_fly",
             "phoenix_semi_quick", "phoenix_semi_fast"}) {
             Map<String, Object> e = emote(name);
-            Check.that(!anyKey(e, "head"), name + ": no clip of the fruit keys the head");
+            Check.that(!anyKey(e, "head") || name.equals("phoenix_majestic"), name + ": no clip of the fruit but its cutscene keys the head");
         }
         Check.that(!anyKey(bullets, "rightLeg") && !anyKey(flames, "leftLeg") && anyKey(kick, "rightLeg"), "only the kick of the moves keys the legs");
         int lastLength = Integer.MAX_VALUE;
@@ -723,6 +780,11 @@ public final class PhoenixTests {
         // the kick is the grab: it never takes a crewmate, and its blow never mends
         int target = moves.indexOf("static LivingEntity target(");
         Check.that(target >= 0 && moves.substring(target, target + 900).contains("!CrewServer.mates(player, other)"), "Majestic Kick never locks a crewmate");
+        String flown = Files.readString(Path.of("src/main/java/com/hexhaki/piece/client/phoenix/PhoenixFlight.java"));
+        Check.that(flown.contains("k.feet(t + 1.0)") && moves.contains("s.busyUntil = now + KickScene.OVER;") && moves.contains("int hitAt = KickScene.HIT;")
+            && fxSource().contains("KickScene.camera(k.full, t, k.half, k.tall, at, CAM, AIM);"), "the server, the flight and the camera on the one scene");
+        Check.that(moves.contains("static boolean filmed(LivingEntity body)") && Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/PhoenixServer.java"))
+            .contains("PhoenixMoves.filmed(body)"), "nobody else's blow reaches the two of the scene");
         int land = moves.indexOf("static void land(");
         int landEnd = moves.indexOf("// ------", land);
         String grab = moves.substring(land, landEnd);

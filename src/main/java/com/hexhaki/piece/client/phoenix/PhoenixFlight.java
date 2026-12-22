@@ -11,6 +11,7 @@
 package com.hexhaki.piece.client.phoenix;
 
 import com.hexhaki.HexHaki;
+import com.hexhaki.piece.phoenix.KickScene;
 import com.hexhaki.piece.phoenix.PhoenixRules;
 import com.hexhaki.piece.phoenix.SemiFlight;
 import dev.kosmx.playerAnim.api.TransformType;
@@ -117,44 +118,31 @@ public final class PhoenixFlight {
 
     /**
      * The moves that carry one's own body, flown here: the client moves its own player, so what a server pushes is lost to the wings'
-     * steering a tick later. Majestic Kick holds the body still where the move was cast, carries it in on the target over the dash (it
-     * always ends where its foot, or the full phoenix's talon, meets the target: PhoenixRules.kickStop) and holds it again to the end,
-     * turned to the target throughout; Flame Rush flings it along its line and lets it glide on. Whether one of them has the body now.
+     * steering a tick later. Majestic Kick has the body from the moment it is cast: stopped dead where it was, then along the scene's own
+     * path (phoenix/KickScene.path) up over the target, down on it and back off it, turned to it throughout; Flame Rush flings it along
+     * its line and lets it glide on. Whether one of them has the body now.
      */
     static boolean drive(net.minecraft.client.player.LocalPlayer self, PhoenixFx.Entry e, net.minecraft.client.player.Input in) {
         PhoenixFx.Kick k = PhoenixFx.KICKS.get(self.m_19879_());
-        double t = k == null ? -1.0 : PhoenixFx.clock - k.start;
-        if (k != null && t < PhoenixRules.kickEnd(k.full)) {
+        double t = k == null ? -1.0 : k.time(0.0F);
+        if (k != null && t < KickScene.OVER) {
             free(in);
             net.minecraft.world.phys.Vec3 at = self.m_20182_();
-            net.minecraft.world.phys.Vec3 aim = PhoenixFx.aim(k);
-            net.minecraft.world.phys.Vec3 v = net.minecraft.world.phys.Vec3.f_82478_;
-            if (aim != null) {
-                net.minecraft.world.phys.Vec3 to = aim.m_82546_(k.from == null ? at : k.from);
-                double flat = Math.sqrt(to.f_82479_ * to.f_82479_ + to.f_82481_ * to.f_82481_);
-                double yaw = Math.toRadians(self.m_146908_());
-                double wx = flat < 1.0E-3 ? -Math.sin(yaw) : to.f_82479_ / flat;
-                double wz = flat < 1.0E-3 ? Math.cos(yaw) : to.f_82481_ / flat;
-                if (t < PhoenixRules.kickHit(k.full)) {
-                    float want = (float) Math.toDegrees(Math.atan2(-wx, wz));
-                    float turn = want - self.m_146908_();
-                    turn -= 360.0F * Math.round(turn / 360.0F);
-                    self.m_146922_(self.m_146908_() + turn * 0.5F);
-                    self.m_146926_(self.m_146909_() * 0.7F);
-                }
-                if (!PhoenixRules.kickHeld(k.full, t)) {
-                    if (k.from == null) {
-                        k.from = at;
-                    }
-                    double[] stop = PhoenixRules.kickStop(k.full, new double[] {aim.f_82479_, aim.f_82480_, aim.f_82481_}, wx, wz,
-                        k.half, PhoenixFx.talon());
-                    double u = PhoenixRules.kickDash(k.full, t + 1.0);
-                    v = new net.minecraft.world.phys.Vec3(k.from.f_82479_ + (stop[0] - k.from.f_82479_) * u - at.f_82479_,
-                        k.from.f_82480_ + (stop[1] - k.from.f_82480_) * u - at.f_82480_,
-                        k.from.f_82481_ + (stop[2] - k.from.f_82481_) * u - at.f_82481_);
-                }
+            if (!k.own) {
+                k.own = true;
+                k.from = at; // where its own client has it, not where the server last saw it: no step back as it stops
             }
-            self.m_20256_(v);
+            float turn = k.yaw() - self.m_146908_();
+            turn -= 360.0F * Math.round(turn / 360.0F);
+            self.m_146922_(self.m_146908_() + turn * 0.5F);
+            self.m_146926_(self.m_146909_() * 0.7F);
+            net.minecraft.world.entity.player.Abilities abilities = self.m_150110_();
+            if (t >= KickScene.RISE && abilities.f_35936_ && !abilities.f_35935_) {
+                abilities.f_35935_ = true; // off the ground on its wings
+                ((net.minecraft.world.entity.player.Player) self).m_6885_();
+            }
+            net.minecraft.world.phys.Vec3 to = k.feet(t + 1.0);
+            self.m_20256_(to == null ? net.minecraft.world.phys.Vec3.f_82478_ : to.m_82546_(at));
             last = null;
             return true;
         }
@@ -271,10 +259,26 @@ public final class PhoenixFlight {
      */
     static final Map<Integer, double[]> LEANS = new HashMap<>();
 
+    /** The lean {@code id} was last flying with (degrees). */
+    static double flown(int id) {
+        double[] l = LEANS.get(id);
+        return l == null ? 0.0 : l[0];
+    }
+
     /** How far {@code id}'s body leans along its flight now (degrees, 0 upright, 90 flat), 0 if it is not flying as the half form. */
     static double leanOf(int id, float partial) {
         double[] l = LEANS.isEmpty() ? null : LEANS.get(id);
-        return l == null ? 0.0 : l[1] + (l[0] - l[1]) * partial;
+        if (l == null) {
+            return 0.0;
+        }
+        PhoenixFx.Kick kick = PhoenixFx.KICKS.isEmpty() ? null : PhoenixFx.KICKS.get(id);
+        double t = kick == null ? -1.0 : kick.time(partial);
+        if (t < 0.0 || t >= KickScene.OVER) {
+            return l[1] + (l[0] - l[1]) * partial;
+        }
+        // the kick turns the body itself, out of the lean it was flying with
+        double lean = KickScene.lean(t) + kick.leaned * (1.0 - PhoenixFx.smooth(t / 5.0));
+        return lean > 180.0 ? lean - 360.0 : lean;
     }
 
     static void leanTick(AbstractClientPlayer player) {
@@ -285,8 +289,8 @@ public final class PhoenixFlight {
         l[1] = l[0];
         l[3] = l[2];
         PhoenixFx.Kick kick = PhoenixFx.KICKS.get(player.m_19879_());
-        boolean kicking = kick != null && PhoenixFx.clock - kick.start < PhoenixRules.kickEnd(kick.full);
-        l[0] += ((kicking ? 0.0 : SemiFlight.lean(dx, dy, dz)) - l[0]) * (kicking ? 0.5 : 0.25); // the kick has a pose of its own
+        boolean kicking = kick != null && kick.time(0.0F) < KickScene.OVER;
+        l[0] = kicking ? 0.0 : l[0] + (SemiFlight.lean(dx, dy, dz) - l[0]) * 0.25; // the kick's own lean: leanOf
         double speed = Math.sqrt(dx * dx + dy * dy + dz * dz);
         l[6] = l[5];
         l[5] += 1.0 / SemiFlight.beatTicks(speed);
@@ -311,9 +315,9 @@ public final class PhoenixFlight {
             return;
         }
         float partial = event.getPartialTick();
-        double pitch = l[1] + (l[0] - l[1]) * partial;
+        double pitch = leanOf(event.getEntity().m_19879_(), partial);
         double roll = l[3] + (l[2] - l[3]) * partial;
-        if (pitch < 0.2 && Math.abs(roll) < 0.2) {
+        if (Math.abs(pitch) < 0.2 && Math.abs(roll) < 0.2) {
             return;
         }
         AbstractClientPlayer body = (AbstractClientPlayer) event.getEntity();
@@ -398,7 +402,7 @@ public final class PhoenixFlight {
             }
             Vec3f body = this.clip.get3DTransform("body", TransformType.ROTATION, tickDelta, Vec3f.ZERO);
             double[] l = LEANS.get(this.id);
-            float lean = l == null ? 0.0F : (float) Math.toRadians(Math.min(100.0, l[1] + (l[0] - l[1]) * tickDelta));
+            float lean = l == null ? 0.0F : (float) Math.toRadians(Math.min(100.0, leanOf(this.id, tickDelta)));
             return new Vec3f(value.getX() + body.getX() - lean, value.getY(), value.getZ());
         }
 

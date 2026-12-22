@@ -49,7 +49,8 @@ public final class PhoenixKit extends FruitKit {
     // ------------------------------------------------------------------------------------------------------ the half form
     public static final FruitMove KICK = new FruitMove("Majestic Kick", "[X]", 0, "phoenix_kick",
         "Half form: locks onto the foe pointed at (\"No target in range\" when there is none) and holds it in place while the leg turns"
-            + " into a talon of blue flame, then dashes in and delivers a gigantic talon kick that sends the foe flying through blocks.");
+            + " into a talon of blue flame, then climbs over it on one beat of the wings, turns over and falls on it foot first: a gigantic talon"
+            + " kick that sends the foe flying through blocks.");
     // ------------------------------------------------------------------------------------------------------ the full phoenix
     public static final FruitMove RUSH = new FruitMove("Phoenix: Flame Rush", "[LMB]", 0, "phoenix_rush",
         "Full phoenix: it burns brighter and dashes about 14 blocks where it is pointed, burning everything in its way.");
@@ -60,8 +61,8 @@ public final class PhoenixKit extends FruitKit {
         "Full phoenix, held: it looks up and opens its beak, gathering a ball of blue and yellow flame that grows the longer it is held;"
             + " let go, the ball flies where it is aimed and bursts in a great explosion that leaves the floor burning.");
     public static final FruitMove KICK_FULL = new FruitMove("Phoenix: Majestic Kick", "[V]", 0, "phoenix_kick_full",
-        "Full phoenix: as the half form's, rearing up on beating wings as its talon catches fire, then a harder talon kick that sends the"
-            + " foe flying through blocks.");
+        "Full phoenix: as the half form's, from higher up, reared back in the air with its burning talon ahead of it: a harder kick that sends"
+            + " the foe flying through blocks.");
 
     public static final List<FruitMove> HUMAN = List.of(FORM, BULLETS, FLAMES, AWAKEN, REGEN, MENDING);
     public static final List<FruitMove> SEMI = List.of(FORM, KICK, AWAKEN, REGEN, MENDING);

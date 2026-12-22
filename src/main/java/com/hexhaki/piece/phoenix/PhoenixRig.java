@@ -214,7 +214,14 @@ public final class PhoenixRig {
         public String action;
         public double actionTime;
         public double actionWeight;
+        /** A second clip laid over that one on the wings alone (null: none), its time and its weight. */
+        public String wings;
+        public double wingsTime;
+        public double wingsWeight;
     }
+
+    /** Both wings, everything under them too. */
+    static final List<String> WINGS = List.of("R_arm", "L_arm");
 
     /** The speeds (blocks a tick) at which the walk, the flight and the fast flight are the pose. */
     public static final double WALK_SPEED = 0.2;
@@ -257,7 +264,10 @@ public final class PhoenixRig {
         add(out, FAST, s.seconds, w[4]);
         add(out, GLIDE, s.seconds, w[5]);
         if (s.action != null && s.actionWeight > 1.0E-4) {
-            replace(out, s.action, s.actionTime, s.actionWeight);
+            replace(out, s.action, s.actionTime, s.actionWeight, null);
+        }
+        if (s.wings != null && s.wingsWeight > 1.0E-4) {
+            replace(out, s.wings, s.wingsTime, s.wingsWeight, WINGS);
         }
         double[] root = out.get("root");
         if (root != null) {
@@ -318,7 +328,8 @@ public final class PhoenixRig {
         }
     }
 
-    void replace(Map<String, double[]> out, String name, double time, double w) {
+    /** {@code name}'s pose at {@code time} in place of what is there, by {@code w}; on {@code only} (null: every bone) and what is under them. */
+    void replace(Map<String, double[]> out, String name, double time, double w, List<String> only) {
         ShipClips.Clip c = this.clips.get(name);
         if (c == null) {
             return;
@@ -326,7 +337,7 @@ public final class PhoenixRig {
         double t = c.time(time);
         for (ShipClips.Track track : c.tracks()) {
             double[] p = out.get(track.bone());
-            if (p == null) {
+            if (p == null || only != null && !under(track.bone(), only)) {
                 continue;
             }
             if (track.rotation() != null) {
@@ -389,6 +400,19 @@ public final class PhoenixRig {
         double[] p = point(TALON, TALON_BLOW, "R_toe_1", TALON_R);
         return new double[] {-p[2] * scale, p[1] * scale};
     }
+
+    /**
+     * As above with the bird's nose {@code tilt} degrees up, turned about the point the renderer turns it about ({@link #TURNED}).
+     */
+    public double[] talonAt(double scale, double tilt) {
+        double[] p = point(TALON, TALON_BLOW, "R_toe_1", TALON_R);
+        double a = Math.toRadians(tilt);
+        double y = p[1] - TURNED;
+        return new double[] {-(y * Math.sin(a) + p[2] * Math.cos(a)) * scale, (y * Math.cos(a) - p[2] * Math.sin(a) + TURNED) * scale};
+    }
+
+    /** The height the flying bird is turned about (blocks of the model). */
+    public static final double TURNED = (CHEST[1] - FLIGHT_LIFT) / 16.0;
 
     /** As above for one moment of one clip (in the air). */
     public double[] point(String clip, double time, String bone, double[] px) {

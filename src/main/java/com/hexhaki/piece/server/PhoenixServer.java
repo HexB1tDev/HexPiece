@@ -316,6 +316,15 @@ public final class PhoenixServer {
 
     // ------------------------------------------------------------------------------------------------------ the regeneration
 
+    /** Majestic Kick's cutscene is between its kicker and its target: nobody else's blow reaches either through it. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void filmed(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+        net.minecraft.world.entity.LivingEntity body = event.getEntity();
+        if (!body.m_9236_().f_46443_ && !event.getSource().m_269533_(net.minecraft.tags.DamageTypeTags.f_268738_) && PhoenixMoves.filmed(body)) {
+            event.setCanceled(true);
+        }
+    }
+
     /** A wound on a Phoenix eater: its twenty seconds start again. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void wounded(LivingHurtEvent event) {

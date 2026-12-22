@@ -15,6 +15,7 @@ import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.FruitUtil;
 import com.hexhaki.piece.dragon.UoSounds;
 import com.hexhaki.piece.phoenix.PhoenixRig;
+import com.hexhaki.piece.phoenix.KickScene;
 import com.hexhaki.piece.phoenix.PhoenixRules;
 import com.hexhaki.piece.style.FightSounds;
 import com.hexhaki.piece.style.Hit;
@@ -767,20 +768,50 @@ public final class PhoenixMoves {
             return;
         }
         cool(player, move, full ? PhoenixRules.KICK_COOL_FULL : PhoenixRules.KICK_COOL);
-        s.busyUntil = now + PhoenixRules.kickEnd(full);
-        boolean holding = lock(player, target, PhoenixRules.kickHit(full) + 2);
+        s.busyUntil = now + KickScene.OVER;
+        boolean holding = lock(player, target, KickScene.HIT + 2);
         if (holding) {
-            Pins.pin(target, now + PhoenixRules.kickHit(full) + 2); // held in the kick's cutscene: no power of its own meanwhile
+            Pins.pin(target, now + KickScene.HIT + 2); // held in the kick's cutscene: no power of its own meanwhile
         }
-        s.kick = new Kick(target, full, now, player.m_20182_(), holding);
+        Kick k = new Kick(target, full, now, player.m_20182_(), holding);
+        s.kick = k;
         ItoMoves.fx(player, KICK, target.m_19879_(), player.m_20182_(), Vec3.f_82478_, full ? 1 : 0, 0, 0, 0);
         if (!full) {
             ItoMoves.animate(player, "phoenix_majestic");
         }
-        ItoMoves.sound(player, player.m_20182_(), FightSounds.FLAME_IGNITE, 1.0F, full ? 0.7F : 0.9F);
-        if (full) {
-            ItoMoves.sound(player, player.m_20182_(), UoSounds.GUST, 1.0F, 0.9F);
+        float deep = full ? 0.8F : 1.0F;
+        // the wings beat to a stop, the leg catches and roars, the climb, the turn at its top, the fall, the foot on the body
+        ItoMoves.sound(player, player.m_20182_(), UoSounds.GUST, 0.9F, deep);
+        beat(player, k, KickScene.LIGHT, FightSounds.FLAME_IGNITE, 1.1F, 0.9F * deep);
+        beat(player, k, KickScene.LIGHT + 13, FightSounds.FLAME_IGNITE, 0.7F, 0.7F * deep);
+        beat(player, k, KickScene.RISE, UoSounds.GUST, 1.2F, 0.85F * deep);
+        beat(player, k, KickScene.RISE + 1, UoSounds.WHOOSH, 1.0F, 0.8F * deep);
+        beat(player, k, KickScene.APEX + 4, FightSounds.WHOOSH_HEAVY, 0.7F, 0.8F * deep);
+        beat(player, k, KickScene.DIVE, FightSounds.FLAME_WHOOSH, 1.3F, 0.8F * deep);
+        beat(player, k, KickScene.CONTACT, FightSounds.KICK_HEAVY, 1.0F, 0.75F * deep);
+    }
+
+    /** One of the kick's sounds on its beat, heard from where the kicker is then; none once the kick is over. */
+    private static void beat(ServerPlayer player, Kick k, int at, String sound, float loud, float pitch) {
+        later(player, at, () -> {
+            if (state(player).kick == k) {
+                ItoMoves.sound(player, player.m_20182_(), sound, loud, pitch);
+            }
+        });
+    }
+
+    /**
+     * Whether Majestic Kick's cutscene keeps {@code body} from everyone else's blows: its kicker, whose hands are not their own until its
+     * end, and the one it holds, until the kick itself lands.
+     */
+    static boolean filmed(LivingEntity body) {
+        for (Map.Entry<UUID, State> e : STATES.entrySet()) {
+            Kick k = e.getValue().kick;
+            if (k != null && (e.getKey().equals(body.m_20148_()) || k.holding && !k.landed && k.target == body)) {
+                return true;
+            }
         }
+        return false;
     }
 
     /** {@code target} locked in place for the kick's cutscene: never a boss, a player only through the shared crowd control. */
@@ -799,7 +830,7 @@ public final class PhoenixMoves {
         long t = now - k.start;
         LivingEntity target = k.target;
         boolean gone = !target.m_6084_() || target.m_9236_() != level;
-        if (gone || t > PhoenixRules.kickEnd(k.full)) {
+        if (gone || t > KickScene.OVER) {
             if (k.holding && !k.landed) {
                 Pins.unpin(target);
             }
@@ -811,7 +842,7 @@ public final class PhoenixMoves {
             }
             return;
         }
-        int hitAt = PhoenixRules.kickHit(k.full);
+        int hitAt = KickScene.HIT;
         if (k.holding && t <= hitAt) {
             place(target, k.held, Vec3.f_82478_); // locked where it stood through the cutscene
         }
@@ -819,8 +850,8 @@ public final class PhoenixMoves {
         Vec3 to = aim.m_82546_(k.from);
         Vec3 flat = new Vec3(to.f_82479_, 0.0, to.f_82481_);
         Vec3 way = flat.m_82556_() < 1.0E-6 ? StyleCombat.facing(player) : flat.m_82541_();
-        // the kicker's own client holds it still, carries it in and holds it again (client/phoenix/PhoenixFlight.drive): a push from here
-        // would only fight that; the blow falls on its own tick
+        // the kicker's own client carries it through the scene (client/phoenix/PhoenixFlight.drive): a push from here would only fight that;
+        // the blow falls on its own tick
         player.f_19789_ = 0.0F;
         if (!k.landed && t >= hitAt) {
             k.landed = true;

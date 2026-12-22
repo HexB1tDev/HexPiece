@@ -40,9 +40,15 @@ BULLETS_END = 20
 BULLETS_LENGTH = 28
 FLAMES_AT = 9
 FLAMES_LENGTH = 30
-KICK_IGNITE = 12
-KICK_HIT = 22
-KICK_END = 38
+# Majestic Kick's beats (phoenix/KickScene)
+KICK_LIGHT = 10
+KICK_RISE = 34
+KICK_APEX = 46
+KICK_DIVE = 58
+KICK_CONTACT = 66
+KICK_HIT = 70
+KICK_CLEAR = 86
+KICK_OVER = 108
 AUTHOR = "HexPiece"
 FLY_PARTS = ("body", "torso", "rightArm", "leftArm", "rightLeg", "leftLeg")
 LIMBS = ("body", "torso", "rightArm", "leftArm", "rightLeg", "leftLeg")
@@ -73,8 +79,9 @@ def keyframes(tick, easing, q, parts):
     return out
 
 
-def emote(name, duration, moves, description, stop_extra=4):
-    moves = [m for m in moves if "head" not in m]
+def emote(name, duration, moves, description, stop_extra=4, whole=False):
+    """A clip from its keys; the head keyed only where the {whole} body is the scene's."""
+    moves = [m for m in moves if whole or "head" not in m]
     moves.sort(key=lambda m: m["tick"])
     save(name, {"version": 3, "emote": {"beginTick": 0, "endTick": duration, "stopTick": duration + stop_extra, "isLoop": False,
                                         "returnTick": 0, "degrees": True, "easeBeforeKeyframe": True, "moves": moves}}, description)
@@ -122,22 +129,59 @@ HOVER_BODY = {"body": {"pitch": -6, "bend": 2, "y": 0.0, "roll": 0, "yaw": 0}}
 
 
 def majestic():
-    flying = p(HANG, HOVER_BODY, rightArm=arm(16, 0, 14, -10), leftArm=mirror(arm(16, 0, 14, -10)))
-    coil = p(flying, rightArm=arm(40, 0, 34, -24), leftArm=mirror(arm(40, 0, 34, -24)), rightLeg=leg(-96, 4, 104),
-             leftLeg=leg(14, -4, 18), body={"pitch": 4, "bend": 10})
-    coiled = p(coil, rightLeg=leg(-104, 6, 112), body={"pitch": 6, "bend": 12})
-    drive = p(rightArm=arm(56, 0, 28, -10), leftArm=mirror(arm(56, 0, 28, -10)), rightLeg=leg(-70, 2, 34), leftLeg=leg(22, -4, 12),
-              body={"pitch": -18, "bend": 0, "y": 0.0, "roll": 0, "yaw": 0})
-    strike = p(rightArm=arm(30, 0, 64, -6), leftArm=mirror(arm(30, 0, 64, -6)), rightLeg=leg(-92, 0, 0), leftLeg=leg(26, -4, 10),
-               body={"pitch": 14, "bend": -6, "y": 0.0, "roll": 0, "yaw": 0})
-    after = p(strike, rightLeg=leg(-80, 0, 8), body={"pitch": 10, "bend": -4})
-    beats = [(0, "linear", flying), (4, "outsine", coil), (KICK_IGNITE, "linear", coiled), (KICK_IGNITE + 6, "insine", drive),
-             (KICK_HIT, "outexpo", strike), (KICK_HIT + 5, "linear", after), (KICK_END, "inoutsine", flying)]
+    """Majestic Kick (phoenix/KickScene has its beats and turns the whole body: client/phoenix/PhoenixFlight.lean): the limbs and the head.
+    The arms are the wings."""
+    def wings(pitch, yaw, roll):
+        return {"rightArm": arm(pitch, yaw, roll, 0), "leftArm": mirror(arm(pitch, yaw, roll, 0))}
+
+    def body(pitch=0.0, bend=0.0):
+        return {"body": {"pitch": pitch, "bend": bend, "y": 0.0, "roll": 0, "yaw": 0}}
+
+    def head(pitch):
+        return {"head": {"pitch": pitch, "yaw": 0, "roll": 0}}
+    flying = p(HANG, wings(-16, 0, 90), body(), head(0))
+    flare = p(wings(-48, 0, 106), body(bend=8), head(12), rightLeg=leg(-34, 3, 46), leftLeg=leg(-14, -3, 34))
+    settle = p(wings(-10, 0, 78), body(bend=2), head(6), rightLeg=leg(-26, 3, 44), leftLeg=leg(8, -3, 16))
+    drawn = p(wings(4, 0, 62), body(bend=8), head(14), rightLeg=leg(-98, 5, 112), leftLeg=leg(12, -4, 20))
+    held = p(wings(10, 0, 56), body(bend=11), head(4), rightLeg=leg(-106, 5, 118), leftLeg=leg(14, -4, 24))
+    gather = p(wings(-30, 0, 122), body(bend=16), head(-6), rightLeg=leg(-92, 5, 116), leftLeg=leg(-20, -4, 50))
+    launch = p(wings(14, 0, 22), body(bend=-6), head(-22), rightLeg=leg(10, 2, 8), leftLeg=leg(16, -2, 22))
+    top = p(wings(-20, 0, 128), body(bend=-4), head(26), rightLeg=leg(-18, 3, 26), leftLeg=leg(4, -3, 40))
+    tuck = p(wings(-62, 0, 44), body(bend=30), head(34), rightLeg=leg(-112, 5, 124), leftLeg=leg(-104, -5, 120))
+    spear = p(wings(34, 0, 66), body(bend=6), head(46), rightLeg=leg(-3, 0, 0), leftLeg=leg(-74, -6, 112))
+    drive = p(wings(46, 0, 48), body(bend=8), head(50), rightLeg=leg(-6, 0, 0), leftLeg=leg(-82, -6, 118))
+    contact = p(wings(18, 0, 84), body(bend=20), head(48), rightLeg=leg(-10, 0, 16), leftLeg=leg(-88, -6, 122))
+    through = p(wings(6, 0, 96), body(bend=4), head(44), rightLeg=leg(2, 0, 0), leftLeg=leg(-70, -6, 108))
+    off = p(wings(-52, 0, 60), body(bend=26), head(24), rightLeg=leg(-100, 5, 116), leftLeg=leg(-94, -5, 112))
+    opened = p(wings(-26, 0, 118), body(bend=-4), head(10), rightLeg=leg(-10, 3, 22), leftLeg=leg(4, -3, 30))
+    beats = [
+        (0, "linear", flying),
+        (4, "outcubic", flare),
+        (KICK_LIGHT, "inoutsine", settle),
+        (KICK_LIGHT + 12, "inoutsine", drawn),
+        (KICK_RISE - 5, "inoutsine", held),
+        (KICK_RISE, "outsine", gather),
+        (KICK_RISE + 4, "outcubic", launch),
+        (KICK_APEX, "inoutsine", top),
+        (KICK_APEX + 5, "inoutsine", tuck),
+        (KICK_DIVE - 3, "linear", tuck),
+        (KICK_DIVE, "outcubic", spear),
+        (KICK_CONTACT - 1, "linear", drive),
+        (KICK_CONTACT, "linear", contact),
+        (KICK_HIT, "linear", contact),
+        (KICK_HIT + 1, "outcubic", through),
+        (KICK_HIT + 3, "linear", through),
+        (KICK_HIT + 6, "inoutsine", off),
+        (KICK_HIT + 10, "linear", off),
+        (KICK_CLEAR, "outsine", opened),
+        (KICK_CLEAR + 8, "inoutsine", settle),
+        (KICK_OVER, "inoutsine", flying),
+    ]
     moves = []
     for tick, easing, q in beats:
-        moves += keyframes(tick, easing, q, LIMBS)
-    emote("phoenix_majestic", KICK_END, moves, "Tori Tori, Model: Phoenix: Majestic Kick, the knee drawn up as the leg becomes a talon of"
-          " blue flame, driven at the foe through the dash and kicked straight out as it lands.")
+        moves += keyframes(tick, easing, q, LIMBS + ("head",))
+    emote("phoenix_majestic", KICK_OVER, moves, "Tori Tori, Model: Phoenix: Majestic Kick, the wings flared to a stop, the knee drawn up as the"
+          " leg becomes a talon of blue flame, over at the top of the climb and down on the foe foot first, and back off it.", whole=True)
 
 
 def flight():

@@ -15,6 +15,7 @@ import com.hexhaki.fruit.client.ClientKits;
 import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.network.S2CUoFx;
+import com.hexhaki.piece.phoenix.KickScene;
 import com.hexhaki.piece.phoenix.PhoenixArt;
 import com.hexhaki.piece.phoenix.PhoenixRig;
 import com.hexhaki.piece.phoenix.PhoenixRules;
@@ -42,10 +43,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -59,8 +63,8 @@ import org.joml.Vector3f;
  * them, leaning into its climbs and dives) is drawn in place of each player who is it, opening out of a body of blue fire as it comes and
  * closing back into it as it goes; one's own camera pulled back to see the whole bird ({@link #camera}) and the hands hidden. The half
  * form's arms are the model's own wings and its tails ride on the lower back (client/phoenix/PhoenixClient.renderBody, {@link #wings}), and
- * its player never stands: its flight is kept on. Majestic Kick films its own kicker in the third person ({@link #shot}: the camera closes
- * on the leg as it turns to fire, pulls out to follow the dash onto the target and widens as the kick lands), then hands the camera back.
+ * its player never stands: its flight is kept on. Majestic Kick is a cutscene (phoenix/KickScene) filmed for its
+ * own kicker in the third person ({@link #shot}), the keys, the look and the panels held through it, and then the camera is handed back.
  * Every move's effects (server/PhoenixMoves, S2CUoFx 400 to 419) are drawn as 3D fire (phoenix/PhoenixArt).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
@@ -112,23 +116,112 @@ public final class PhoenixFx {
         }
     }
 
-    /** Majestic Kick as this client sees it. */
+    /** Majestic Kick as this client sees it (phoenix/KickScene): the scene's frame laid between where it was cast and its target. */
     static final class Kick {
         final int user;
-        final int target;
         final boolean full;
+        final int target;
         final long start;
-        /** Where one's own body was as its dash began (null before it), and the target: its middle and half its width as last seen. */
+        /** Where the kicker was as it was cast ({@link #own}: as its own client had it), and the lean it was flying with then. */
         Vec3 from;
+        boolean own;
+        final double leaned;
+        /** The target's middle (now and a tick ago) until the blow, half its width and its height; the flat way to it. */
         Vec3 foe;
+        Vec3 foeO;
         double half = 0.3;
+        double tall = 1.8;
+        Vec3 way;
+        /** How long the fall is (blocks; less where something is in the way), and whether the blow has landed. */
+        double line = -1.0;
+        boolean struck;
 
-        Kick(int user, int target, boolean full, long start) {
+        Kick(int user, int target, boolean full, long start, Vec3 from, Vec3 way) {
             this.user = user;
             this.target = target;
             this.full = full;
             this.start = start;
+            this.from = from;
+            this.way = way;
+            this.leaned = PhoenixFlight.flown(user);
         }
+
+        double time(float partial) {
+            return clock - this.start + partial;
+        }
+
+        /** The target as it is now, and the way to it, until it is struck. */
+        void see(ClientLevel level) {
+            Entity body = level.m_6815_(this.target);
+            if (body != null && !this.struck && this.time(0.0F) <= KickScene.HIT) {
+                this.foeO = this.foe;
+                this.half = body.m_20205_() * 0.5;
+                this.tall = body.m_20206_();
+                this.foe = body.m_20182_().m_82520_(0.0, this.tall * 0.5, 0.0);
+                Vec3 to = this.foe.m_82546_(this.from);
+                double flat = Math.sqrt(to.f_82479_ * to.f_82479_ + to.f_82481_ * to.f_82481_);
+                if (flat > 1.0) {
+                    this.way = new Vec3(to.f_82479_ / flat, 0.0, to.f_82481_ / flat);
+                }
+            } else {
+                this.foeO = this.foe;
+            }
+        }
+
+        Vec3 aim(float partial) {
+            return this.foe == null ? this.from.m_82549_(this.way.m_82490_(8.0)) : this.foeO == null ? this.foe : lerp(this.foeO, this.foe, partial);
+        }
+
+        float yaw() {
+            return (float) Math.toDegrees(Math.atan2(-this.way.f_82479_, this.way.f_82481_));
+        }
+
+        /** {@code at} ({right, up, along} of the target's middle {@code aim}) in the world. */
+        Vec3 world(Vec3 aim, double right, double up, double along) {
+            return aim.m_82520_(-this.way.f_82481_ * right + this.way.f_82479_ * along, up, this.way.f_82479_ * right + this.way.f_82481_ * along);
+        }
+
+        /** The kicker's feet by the scene {@code t} ticks in, or null while the target has not been seen. */
+        Vec3 feet(double t) {
+            if (this.foe == null) {
+                return null;
+            }
+            double[] stop = KickScene.stop(this.half, this.tall, toe(this.full));
+            if (this.line < 0.0 && t >= KickScene.RISE) {
+                this.line = this.room(stop);
+            }
+            Vec3 off = this.from.m_82546_(this.foe);
+            double along = off.f_82479_ * this.way.f_82479_ + off.f_82481_ * this.way.f_82481_;
+            double aside = off.f_82481_ * this.way.f_82479_ - off.f_82479_ * this.way.f_82481_;
+            double[] at = new double[2];
+            KickScene.path(this.full, t, new double[] {along, off.f_82480_}, stop, this.line < 0.0 ? KickScene.line(this.full) : this.line, at);
+            return this.world(this.foe, aside * (1.0 - KickScene.rise(t)), at[1], at[0]);
+        }
+
+        /** How long a fall there is room for: the whole of it, or as far as the first thing over the target. */
+        private double room(double[] stop) {
+            double whole = KickScene.line(this.full);
+            Minecraft minecraft = Minecraft.m_91087_();
+            if (minecraft.f_91074_ == null) {
+                return whole;
+            }
+            double[] apex = KickScene.apex(whole, stop);
+            Vec3 low = this.world(this.foe, 0.0, stop[1] + 1.0, stop[0]);
+            Vec3 high = this.world(this.foe, 0.0, apex[1] + 1.0, apex[0]);
+            Vec3 clear = com.hexhaki.piece.client.dragon.DragonCamera.clip(minecraft.f_91074_, low, high);
+            return Math.max(2.0, Math.min(whole, clear.m_82554_(low) - 0.6));
+        }
+    }
+
+    private static final double[] REARED = {2.0, 1.2};
+
+    /** The foot that meets the target, off the kicker's own feet {ahead, up} (blocks). */
+    static double[] toe(boolean full) {
+        if (!full) {
+            return KickScene.FOOT;
+        }
+        PhoenixRig rig = PhoenixRig.get();
+        return rig == null ? REARED : rig.talonAt(PhoenixRules.FULL_SCALE, KickScene.REARED);
     }
 
     record Shot(Vec3 from, Vec3 v, long born, int life, double charge, int seed) {
@@ -255,10 +348,16 @@ public final class PhoenixFx {
                 if (m.id() < 0) {
                     KICKS.remove(m.user());
                 } else {
-                    KICKS.put(m.user(), new Kick(m.user(), m.id(), m.bx() > 0.5F, clock));
+                    kick(m.user(), m.id(), m.bx() > 0.5F, at);
                 }
             }
-            case PhoenixMoves.KICK_HIT -> add(KICK_HITS, new Burst(at, unit(a), m.bx() > 0.5F ? 1.0 : 0.0, clock, m.id()));
+            case PhoenixMoves.KICK_HIT -> {
+                add(KICK_HITS, new Burst(at, unit(a), m.bx() > 0.5F ? 1.0 : 0.0, clock, m.id()));
+                Kick k = KICKS.get(m.user());
+                if (k != null) {
+                    k.struck = true;
+                }
+            }
             case PhoenixMoves.RUSH -> {
                 if (e != null) {
                     e.rushStart = clock;
@@ -361,18 +460,16 @@ public final class PhoenixFx {
             e.air += ((aloft ? 1.0 : 0.0) - e.air) * 0.25;
             e.levelO = e.level;
             Kick k = KICKS.get(en.getKey());
-            boolean aimed = e.sunStart >= 0 || k != null && k.full && clock - k.start < PhoenixRules.kickEnd(true);
+            boolean aimed = e.sunStart >= 0 || k != null && k.full && k.time(0.0F) < KickScene.OVER;
             e.level += ((aimed ? 1.0 : 0.0) - e.level) * 0.35;
         }
         keepAloft(minecraft);
         for (Kick k : KICKS.values()) {
-            Entity target = level.m_6815_(k.target);
-            if (target != null) {
-                k.foe = target.m_20182_().m_82520_(0.0, target.m_20206_() * 0.5, 0.0);
-                k.half = target.m_20205_() * 0.5;
-            }
+            k.see(level);
+            beat(level, k);
         }
-        KICKS.values().removeIf(k -> clock - k.start > PhoenixRules.kickEnd(k.full) + 20);
+        KICKS.values().removeIf(k -> k.time(0.0F) > KickScene.OVER + 10);
+        cinema(minecraft);
         BULLETS.values().removeIf(b -> clock - b.born() > b.life());
         SUNS.values().removeIf(b -> clock - b.born() > b.life() + 2);
         BURSTS.removeIf(b -> clock - b.born() > PhoenixArt.BURST_LIFE);
@@ -412,24 +509,40 @@ public final class PhoenixFx {
         }
     }
 
-    /** The middle of the one {@code k} is thrown at: where it is now, or where it was last seen (null: never). */
-    static Vec3 aim(Kick k) {
+    /** {@code user}'s Majestic Kick begins, on {@code target}, from {@code at}. */
+    private static void kick(int user, int target, boolean full, Vec3 at) {
         ClientLevel level = Minecraft.m_91087_().f_91073_;
-        Entity target = level == null ? null : level.m_6815_(k.target);
-        return target == null ? k.foe : target.m_20182_().m_82520_(0.0, target.m_20206_() * 0.5, 0.0);
+        if (level == null) {
+            return;
+        }
+        double yaw = level.m_6815_(user) instanceof Player p ? Math.toRadians(p.m_146908_()) : 0.0;
+        Kick k = new Kick(user, target, full, clock, at, new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw)));
+        k.see(level);
+        KICKS.put(user, k);
+        cinema(Minecraft.m_91087_());
     }
 
-    /** The full phoenix's talon at the blow, {forward, up} off its feet (blocks). */
-    static double[] talon() {
-        PhoenixRig rig = PhoenixRig.get();
-        return rig == null ? new double[] {2.0, 0.6} : rig.talonAt(PhoenixRules.FULL_SCALE);
+    /** The scene's own bursts of flame: one that throws it down at the target, one as the foot meets the body. */
+    private static void beat(ClientLevel level, Kick k) {
+        int t = (int) (clock - k.start);
+        if (t != KickScene.DIVE && t != KickScene.CONTACT || k.foe == null || !(level.m_6815_(k.user) instanceof Player p)) {
+            return;
+        }
+        double a = Math.toRadians(KickScene.FALL);
+        double size = k.full ? 1.1 : 0.9;
+        if (t == KickScene.DIVE) {
+            Vec3 back = new Vec3(-k.way.f_82479_ * Math.cos(a), Math.sin(a), -k.way.f_82481_ * Math.cos(a));
+            add(BURSTS, new Burst(p.m_20182_().m_82520_(0.0, k.full ? 1.75 : 1.1, 0.0).m_82549_(back.m_82490_(0.6 * size)), back, 0.8 * size, clock, ++seeds));
+        } else {
+            add(BURSTS, new Burst(k.world(k.foe, 0.0, 0.0, -k.half - 0.05), k.way, size, clock, ++seeds));
+        }
     }
 
     /** Whether Majestic Kick has one's own body now: nothing else is done and nothing moves it until it is over (client/BodyLock asks). */
     public static boolean holds() {
         Player self = KICKS.isEmpty() ? null : Minecraft.m_91087_().f_91074_;
         Kick k = self == null ? null : KICKS.get(self.m_19879_());
-        return k != null && clock - k.start < PhoenixRules.kickEnd(k.full);
+        return k != null && k.time(0.0F) < KickScene.OVER;
     }
 
     // ------------------------------------------------------------------------------------------------------ the full phoenix drawn
@@ -452,25 +565,8 @@ public final class PhoenixFx {
         return Math.min(e.to, e.from + elapsed);
     }
 
-    /** {@code e}'s move now: {clip time, weight}, or null; the kick's own choreography first. */
-    static double[] action(Entry e, int id, float partial, String[] clip) {
-        Kick k = KICKS.get(id);
-        if (k != null && k.full) {
-            double t = (clock - k.start + partial);
-            int ignite = PhoenixRules.kickIgnite(true);
-            int hit = PhoenixRules.kickHit(true);
-            double w = Math.min(smooth(t / 3.0), 1.0 - smooth((t - PhoenixRules.kickEnd(true)) / 6.0));
-            if (t < ignite) {
-                // rearing up on beating wings as the talon catches fire
-                clip[0] = PhoenixRig.BEAT;
-                return new double[] {0.84 * t / ignite, w};
-            }
-            clip[0] = PhoenixRig.TALON;
-            if (t < hit) {
-                return new double[] {0.28 + 0.56 * PhoenixRules.kickDash(true, t), w};
-            }
-            return new double[] {Math.min(1.4, 0.84 + (t - hit) / 20.0), w};
-        }
+    /** {@code e}'s move now: {clip time, weight}, or null. */
+    static double[] action(Entry e, float partial, String[] clip) {
         if (e.clip < 0 || e.clip >= PhoenixRig.CLIPS.size()) {
             return null;
         }
@@ -499,18 +595,16 @@ public final class PhoenixFx {
         return d >= 180.0 ? d - 360.0 : d < -180.0 ? d + 360.0 : d;
     }
 
-    /** The way the bird faces: the look's, or the kick's target's while it kicks. */
+    /** The way the bird faces: the look's, turned to the kick's target while it kicks. */
     static float facing(Player player, float partial) {
-        Kick k = KICKS.get(player.m_19879_());
-        ClientLevel level = Minecraft.m_91087_().f_91073_;
-        Entity target = k == null || level == null ? null : level.m_6815_(k.target);
-        if (k != null && target != null && clock - k.start + partial < PhoenixRules.kickHit(k.full) + 6) {
-            Vec3 to = target.m_20318_(partial).m_82546_(player.m_20318_(partial));
-            if (to.f_82479_ * to.f_82479_ + to.f_82481_ * to.f_82481_ > 1.0E-4) {
-                return (float) Math.toDegrees(Math.atan2(-to.f_82479_, to.f_82481_));
-            }
-        }
-        return yaw(player, partial);
+        float yaw = yaw(player, partial);
+        Kick k = KICKS.isEmpty() ? null : KICKS.get(player.m_19879_());
+        return k == null ? yaw : yaw + (float) (wrap(k.yaw() - yaw) * turned(k.time(partial)));
+    }
+
+    /** How far the kicker is turned to its target by the scene and not by its own look (0 to 1). */
+    static double turned(double t) {
+        return Math.min(smooth(t / 5.0), 1.0 - KickScene.home(t));
     }
 
     /** {@code e}'s full phoenix pose this frame. */
@@ -526,12 +620,22 @@ public final class PhoenixFx {
         s.climb = dy;
         s.air = semi ? 1.0 : e.airO + (e.air - e.airO) * partial;
         if (!semi) {
+            Kick k = KICKS.isEmpty() ? null : KICKS.get(player.m_19879_());
             String[] clip = new String[1];
-            double[] act = action(e, player.m_19879_(), partial, clip);
+            double[] act = k != null && k.time(partial) < KickScene.OVER ? null : action(e, partial, clip);
             if (act != null) {
                 s.action = clip[0];
                 s.actionTime = act[0];
                 s.actionWeight = act[1];
+            } else if (k != null) {
+                // the kick: its talon's clip on the whole bird, its wings' own beats over that
+                double t = k.time(partial);
+                s.action = PhoenixRig.TALON;
+                s.actionTime = KickScene.talon(t);
+                s.actionWeight = KickScene.talonShare(t);
+                s.wings = PhoenixRig.BEAT;
+                s.wingsTime = KickScene.beat(t);
+                s.wingsWeight = KickScene.beatShare(t);
             }
             if (e.phase == PhoenixRules.FULL_IN && s.action == null) {
                 // opening out of the fire: one great beat of the wings
@@ -581,6 +685,50 @@ public final class PhoenixFx {
         }
     }
 
+    /** The half form's own turns while the kick turns it (now and a tick ago: body, head), put back after it is drawn. */
+    private static Player turnedOne;
+    private static final float[] TURNS = new float[4];
+
+    /** Majestic Kick in the half form: the body drawn square to its target, however its look came to it. */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void turnBody(RenderPlayerEvent.Pre event) {
+        unturn();
+        Player player = event.getEntity();
+        Kick k = KICKS.isEmpty() || event.isCanceled() ? null : KICKS.get(player.m_19879_());
+        if (k == null || k.full) {
+            return;
+        }
+        double share = turned(k.time(event.getPartialTick()));
+        if (share <= 0.0) {
+            return;
+        }
+        turnedOne = player;
+        TURNS[0] = player.f_20883_;
+        TURNS[1] = player.f_20884_;
+        TURNS[2] = player.f_20885_;
+        TURNS[3] = player.f_20886_;
+        float to = k.yaw();
+        player.f_20883_ += (float) (wrap(to - player.f_20883_) * share);
+        player.f_20884_ = player.f_20883_;
+        player.f_20885_ += (float) (wrap(to - player.f_20885_) * share);
+        player.f_20886_ = player.f_20885_;
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void turnBack(RenderPlayerEvent.Post event) {
+        unturn();
+    }
+
+    private static void unturn() {
+        if (turnedOne != null) {
+            turnedOne.f_20883_ = TURNS[0];
+            turnedOne.f_20884_ = TURNS[1];
+            turnedOne.f_20885_ = TURNS[2];
+            turnedOne.f_20886_ = TURNS[3];
+            turnedOne = null;
+        }
+    }
+
     /** A player in the full phoenix: drawn as the bird (in the world, and small in the inventory's portrait), never as the human. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void hideHuman(RenderPlayerEvent.Pre event) {
@@ -614,12 +762,19 @@ public final class PhoenixFx {
             double flat = Math.sqrt(motion.f_82479_ * motion.f_82479_ + motion.f_82481_ * motion.f_82481_);
             double tilt = world ? Math.max(-40.0, Math.min(30.0, Math.toDegrees(Math.atan2(motion.f_82480_, Math.max(0.15, flat))))) * air
                 * smooth((flat + Math.abs(motion.f_82480_)) / 0.3) * (1.0 - (e.levelO + (e.level - e.levelO) * partial)) : 0.0;
+            Kick kick = world && !KICKS.isEmpty() ? KICKS.get(player.m_19879_()) : null;
+            double sunk = 0.0;
+            if (kick != null && kick.time(partial) < KickScene.OVER) {
+                tilt += KickScene.tilt(kick.time(partial));
+                sunk = KickScene.sunk(kick.time(partial), kick.tall, toe(true));
+            }
             e.matrices = rig.matrices(e.body.pose);
-            e.feet = player.m_20318_(partial);
+            e.feet = player.m_20318_(partial).m_82520_(0.0, -sunk, 0.0);
             e.yaw = yaw;
             e.scale = scale;
             e.tilt = tilt;
             pose.m_85836_();
+            pose.m_85837_(0.0, -sunk, 0.0);
             pose.m_252781_(Axis.f_252436_.m_252977_(180.0F - yaw));
             if (Math.abs(tilt) > 0.01) {
                 double pivot = PhoenixRig.CHEST[1] / 16.0 * scale - PhoenixRig.FLIGHT_LIFT / 16.0 * scale * air;
@@ -798,7 +953,7 @@ public final class PhoenixFx {
             }
             Kick k = KICKS.get(player.m_19879_());
             if (k != null && !k.full && size >= 1.0) {
-                talonLeg(pose, buffers, model, k, partial);
+                talonLeg(pose, buffers, model, player, k, partial);
             }
         } catch (RuntimeException failure) {
             com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: the phoenix's wings could not be drawn", failure);
@@ -830,9 +985,8 @@ public final class PhoenixFx {
      * Majestic Kick's leg turned into a talon of blue flame on the leg the game draws (the player's clip poses it): its knee, foot and
      * toes carried into the view by the leg's own transform, the fire drawn there (view space: FireMesh's eye is the view's origin).
      */
-    static void talonLeg(PoseStack pose, MultiBufferSource buffers, PlayerModel<AbstractClientPlayer> model, Kick k, float partial) {
-        double t = clock - k.start + partial;
-        double power = smooth(t / PhoenixRules.KICK_IGNITE) * (1.0 - smooth((t - PhoenixRules.KICK_END + 6.0) / 6.0));
+    static void talonLeg(PoseStack pose, MultiBufferSource buffers, PlayerModel<AbstractClientPlayer> model, AbstractClientPlayer player, Kick k, float partial) {
+        double power = KickScene.fire(k.time(partial));
         if (power < 0.02) {
             return;
         }
@@ -840,8 +994,12 @@ public final class PhoenixFx {
         model.f_102813_.m_104299_(pose);
         Matrix4f m = pose.m_85850_().m_252922_();
         Vector3f knee = m.transformPosition(new Vector3f(0.0F, 6.0F / 16.0F, 0.0F));
-        Vector3f foot = m.transformPosition(new Vector3f(0.0F, 12.0F / 16.0F, -0.5F / 16.0F));
-        Vector3f toe = m.transformPosition(new Vector3f(0.0F, 12.0F / 16.0F, -6.0F / 16.0F));
+        // the shin where the clip's bent knee has it (bendy-lib bends the leg's box about its middle)
+        float[] bend = com.hexhaki.piece.client.sword.SwordLayer.bend(player, "rightLeg");
+        float[] sole = com.hexhaki.piece.haki.ArmBend.bent(bend[0], bend[1], -2.0F, 2.0F, 0.0F, 0.0F, 12.0F / 16.0F, -0.5F / 16.0F);
+        float[] tip = com.hexhaki.piece.haki.ArmBend.bent(bend[0], bend[1], -2.0F, 2.0F, 0.0F, 0.0F, 12.0F / 16.0F, -6.0F / 16.0F);
+        Vector3f foot = m.transformPosition(new Vector3f(sole[0], sole[1], sole[2]));
+        Vector3f toe = m.transformPosition(new Vector3f(tip[0], tip[1], tip[2]));
         pose.m_85849_();
         FireMesh.quality = Math.max(0.35, PieceFx.density());
         LEG.buffer = buffers.m_6299_(RenderType.m_269166_());
@@ -903,53 +1061,54 @@ public final class PhoenixFx {
         return a.m_82549_(b.m_82546_(a).m_82490_(t));
     }
 
+    private static CameraType saved;
+
+    /** Filmed from outside from its first tick to its last; the camera chosen before comes back with its end. */
+    static void cinema(Minecraft minecraft) {
+        if (!holds()) {
+            restore();
+            return;
+        }
+        if (saved == null) {
+            saved = minecraft.f_91066_.m_92176_();
+        }
+        if (minecraft.f_91066_.m_92176_() != CameraType.THIRD_PERSON_BACK) {
+            minecraft.f_91066_.m_92157_(CameraType.THIRD_PERSON_BACK);
+        }
+    }
+
+    static void restore() {
+        if (saved != null) {
+            Minecraft.m_91087_().f_91066_.m_92157_(saved);
+            saved = null;
+        }
+    }
+
+    private static final double[] CAM = new double[3];
+    private static final double[] AIM = new double[3];
+
     /**
-     * Majestic Kick filmed for its own kicker, in the third person: {camera, what it looks at}, or null when it is not filmed. The leg (or
-     * the talon) close up from the front and side as it catches fire; pulled out behind and beside the kicker to follow the dash with the
-     * target in view; wide on the target as the kick lands; then eased back to the player's own camera.
+     * Majestic Kick filmed for its own kicker (KickScene.camera): {camera, what it looks at}, or null when it is not filmed; eased home to
+     * the player's own camera at its end.
      */
     static Vec3[] shot(Entity self, float partial) {
-        Kick k = KICKS.get(self.m_19879_());
-        ClientLevel level = Minecraft.m_91087_().f_91073_;
-        Entity target = k == null || level == null ? null : level.m_6815_(k.target);
-        if (target == null) {
+        Kick k = KICKS.isEmpty() || self == null ? null : KICKS.get(self.m_19879_());
+        double t = k == null ? -1.0 : k.time(partial);
+        if (t < 0.0 || t >= KickScene.OVER) {
             return null;
         }
-        double t = clock - k.start + partial;
-        int ignite = PhoenixRules.kickIgnite(k.full);
-        int hit = PhoenixRules.kickHit(k.full);
-        int end = PhoenixRules.kickEnd(k.full);
-        double size = k.full ? 3.6 : 1.0;
-        Vec3 body = self.m_20318_(partial);
-        Vec3 foe = target.m_20318_(partial).m_82520_(0.0, target.m_20206_() * 0.5, 0.0);
-        Vec3 to = foe.m_82546_(body);
-        Vec3 flat = new Vec3(to.f_82479_, 0.0, to.f_82481_);
-        Vec3 f = flat.m_82556_() < 1.0E-6 ? self.m_20252_(partial) : flat.m_82541_();
-        Vec3 right = new Vec3(-f.f_82481_, 0.0, f.f_82479_);
-        Vec3 leg = body.m_82520_(0.0, 0.55 * size, 0.0).m_82549_(f.m_82490_(0.35 * size));
-        Vec3[] close = {leg.m_82549_(f.m_82490_(1.6 * size)).m_82549_(right.m_82490_(1.5 * size)).m_82520_(0.0, 0.35 * size, 0.0), leg};
-        Vec3[] follow = {body.m_82549_(f.m_82490_(-4.0 * size)).m_82549_(right.m_82490_(2.6 * size)).m_82520_(0.0, 1.8 * size, 0.0),
-            lerp(body.m_82520_(0.0, size, 0.0), foe, 0.6)};
-        Vec3[] wide = {foe.m_82549_(f.m_82490_(-7.0 - 3.0 * size)).m_82549_(right.m_82490_(5.0 + size)).m_82520_(0.0, 2.6 + size, 0.0), foe};
-        if (t < ignite) {
-            double in = smooth(t / 4.0);
-            Vec3[] plain = plain(self, partial);
-            return new Vec3[] {lerp(plain[0], close[0], in), lerp(plain[1], close[1], in)};
-        }
-        if (t < hit) {
-            double u = smooth((t - ignite) / 4.0);
-            return new Vec3[] {lerp(close[0], follow[0], u), lerp(close[1], follow[1], u)};
-        }
-        if (t < end - 6) {
-            double u = smooth((t - hit) / 5.0);
-            return new Vec3[] {lerp(follow[0], wide[0], u), lerp(follow[1], wide[1], u)};
-        }
-        double back = smooth((t - (end - 6)) / 10.0);
-        if (back >= 1.0) {
-            return null;
+        Vec3 foe = k.aim(partial);
+        Vec3 off = self.m_20318_(partial).m_82546_(foe);
+        double[] at = {off.f_82479_ * k.way.f_82479_ + off.f_82481_ * k.way.f_82481_,
+            off.f_82480_ - (k.full ? KickScene.sunk(t, k.tall, toe(true)) : 0.0)};
+        KickScene.camera(k.full, t, k.half, k.tall, at, CAM, AIM);
+        Vec3[] scene = {k.world(foe, CAM[0], CAM[1], CAM[2]), k.world(foe, AIM[0], AIM[1], AIM[2])};
+        double home = KickScene.home(t);
+        if (home <= 0.0) {
+            return scene;
         }
         Vec3[] plain = plain(self, partial);
-        return new Vec3[] {lerp(wide[0], plain[0], back), lerp(wide[1], plain[1], back)};
+        return new Vec3[] {lerp(scene[0], plain[0], home), lerp(scene[1], plain[1], home)};
     }
 
     /** The player's own camera as it would be (its own third-person place, the point it looks at). */
@@ -979,11 +1138,52 @@ public final class PhoenixFx {
         if (flat < 1.0E-4 && Math.abs(to.f_82480_) < 1.0E-4) {
             return;
         }
-        event.setYaw((float) Math.toDegrees(Math.atan2(-to.f_82479_, to.f_82481_)));
-        event.setPitch((float) Math.max(-89.0, Math.min(89.0, -Math.toDegrees(Math.atan2(to.f_82480_, flat)))));
+        double t = KICKS.get(minecraft.f_91074_.m_19879_()).time(partial);
+        double shaken = KickScene.shaken(t) * 2.2;
+        event.setYaw((float) (Math.toDegrees(Math.atan2(-to.f_82479_, to.f_82481_)) + shaken * Math.sin(t * 2.7)));
+        event.setPitch((float) Math.max(-89.0, Math.min(89.0, -Math.toDegrees(Math.atan2(to.f_82480_, flat)) + shaken * Math.sin(t * 3.4 + 1.0))));
+        event.setRoll((float) (shaken * 0.7 * Math.sin(t * 2.2 + 2.0)));
     }
 
-    /** The view widens as the kick lands, and narrows a little on the leg as it catches fire. */
+    /** The bars, the hotbar and the panels are out of the way; the picture's own frame and the chat stay. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void bars(RenderGuiOverlayEvent.Pre event) {
+        if (holds() && event.getOverlay() != VanillaGuiOverlay.CHAT_PANEL.type() && !event.getOverlay().id().m_135815_().equals("hexpiece_kick")) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** The scene's frame: its black bars, and the white of the blow. */
+    static void frame(net.minecraft.client.gui.GuiGraphics graphics, int width, int height, float partial) {
+        Player self = KICKS.isEmpty() ? null : Minecraft.m_91087_().f_91074_;
+        Kick k = self == null ? null : KICKS.get(self.m_19879_());
+        double t = k == null ? -1.0 : k.time(partial);
+        if (t < 0.0 || t >= KickScene.OVER) {
+            return;
+        }
+        int bar = (int) Math.round(height * 0.11 * KickScene.bars(t));
+        if (bar > 0) {
+            graphics.m_280509_(0, 0, width, bar, 0xFF000000);
+            graphics.m_280509_(0, height - bar, width, height, 0xFF000000);
+        }
+        int white = (int) (255 * KickScene.white(t));
+        if (white > 3) {
+            graphics.m_280509_(0, 0, width, height, white << 24 | 0xFFFFFF);
+        }
+    }
+
+    @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+    public static final class Overlay {
+        private Overlay() {
+        }
+
+        @SubscribeEvent
+        public static void registerKickOverlay(RegisterGuiOverlaysEvent event) {
+            event.registerBelowAll("hexpiece_kick", (gui, graphics, partialTick, width, height) -> frame(graphics, width, height, partialTick));
+        }
+    }
+
+    /** The view drawn in on the leg as it burns, wide through the fall and at the blow. */
     @SubscribeEvent
     public static void fov(ViewportEvent.ComputeFov event) {
         Minecraft minecraft = Minecraft.m_91087_();
@@ -991,10 +1191,7 @@ public final class PhoenixFx {
         if (k == null || !event.usedConfiguredFov()) {
             return;
         }
-        double t = clock - k.start + event.getPartialTick();
-        int hit = PhoenixRules.kickHit(k.full);
-        double kick = t < PhoenixRules.kickIgnite(k.full) ? -8.0 * smooth(t / 5.0) : t < hit ? -8.0 * (1.0 - smooth((t - hit + 6.0) / 6.0))
-            : 18.0 * Math.sin(Math.PI * Math.min(1.0, (t - hit) / 14.0)) * (1.0 - smooth((t - hit) / 20.0));
+        double kick = KickScene.fov(k.time((float) event.getPartialTick()));
         if (Math.abs(kick) > 0.01) {
             event.setFOV(event.getFOV() + kick);
         }
@@ -1004,6 +1201,7 @@ public final class PhoenixFx {
     public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
         ENTRIES.clear();
         KICKS.clear();
+        restore();
         BULLETS.clear();
         SUNS.clear();
         BURSTS.clear();
@@ -1091,6 +1289,9 @@ public final class PhoenixFx {
                     now - v.born(), v.seed());
             }
         }
+        for (Kick k : KICKS.values()) {
+            dive(k, cam, cx, cy, cz, partial);
+        }
         for (Burst b : KICK_HITS) {
             if (!far(b.at(), cam)) {
                 PhoenixArt.kickBurst(SINK, b.at().f_82479_ - cx, b.at().f_82480_ - cy, b.at().f_82481_ - cz, b.way().f_82479_, b.way().f_82480_,
@@ -1141,6 +1342,24 @@ public final class PhoenixFx {
     }
 
     /** What one player's own moves put round its body: the rush's blaze, the tornado, Morning Sun in the beak, the full form's lit talon. */
+    /** The fall's fire round the kicker, from the kick-off in the air until the blow. */
+    static void dive(Kick k, Vec3 cam, double cx, double cy, double cz, float partial) {
+        double age = k.time(partial) - KickScene.DIVE;
+        ClientLevel level = Minecraft.m_91087_().f_91073_;
+        if (age < 0.0 || age > KickScene.HIT - KickScene.DIVE || level == null || !(level.m_6815_(k.user) instanceof Player p)) {
+            return;
+        }
+        Vec3 feet = p.m_20318_(partial);
+        double ahead = k.full ? 0.4 : KickScene.FOOT[0];
+        double up = k.full ? 1.4 - KickScene.sunk(k.time(partial), k.tall, toe(true)) : KickScene.FOOT[1];
+        Vec3 at = feet.m_82520_(k.way.f_82479_ * ahead, up, k.way.f_82481_ * ahead);
+        if (!far(at, cam)) {
+            double a = Math.toRadians(KickScene.FALL);
+            PhoenixArt.rush(SINK, at.f_82479_ - cx, at.f_82480_ - cy, at.f_82481_ - cz, k.way.f_82479_ * Math.cos(a), -Math.sin(a), k.way.f_82481_ * Math.cos(a),
+                k.full ? PhoenixRules.FULL_SCALE * 1.6 : 0.42, age, k.user * 13 + 5);
+        }
+    }
+
     static void moves(int id, Entry e, Player p, double cx, double cy, double cz, double now, float partial) {
         Vec3 feet = p.m_20318_(partial);
         if (e.rushStart >= 0) {
@@ -1179,8 +1398,7 @@ public final class PhoenixFx {
         }
         Kick k = KICKS.get(id);
         if (k != null && k.full && PhoenixRules.full(e.phase)) {
-            double t = now - k.start;
-            double power = smooth(t / 8.0) * (1.0 - smooth((t - PhoenixRules.KICK_END_FULL + 6.0) / 6.0));
+            double power = KickScene.fire(k.time(partial));
             Vec3 shin = bird(e, "R_shank", PhoenixRig.SHIN_R);
             Vec3 foot = bird(e, "R_foot", PhoenixRig.FOOT_R);
             Vec3 toe = bird(e, "R_toe_1", PhoenixRig.TALON_R);
