@@ -32,7 +32,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 2.4.1: the Six Powers finger pistol with Armament Haki shoots (the owner: "(finger pistol with haki shoots projectiles)"): as the
+ * 2.4.1: the Six Powers finger pistol with Armament Haki shoots: as the
  * finger is driven in, a bullet of Haki-hardened air leaves it along the look ({@link #shoot}), {@link #SPEED} blocks a tick for
  * {@link #RANGE} blocks; it strikes the first foe along its path (hurt, a light throw) or the first block, and is gone. Every client
  * near sees it fly and strike ({@link S2CWater#AIR_SHOT}, {@link S2CWater#AIR_HIT}; {@code client/fx/AirFx}).
@@ -180,7 +180,7 @@ public final class AirServer {
         double wallAt = wall != null && wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_().m_82554_(from) / Math.max(1.0E-6, to.m_82554_(from))
             : Double.MAX_VALUE;
         Vec3 dir = bullet.velocity.m_82541_();
-        // 5.4.0: a ship's hull stops it before a body or a block behind it, and takes it (Armament Haki's air: the owner's "using Haki")
+        // 5.4.0: a ship's hull stops it before a body or a block behind it, and takes it (Armament Haki's air)
         Vec3 hull = ShipStrikes.hull(bullet.user, from, to, STRIKES);
         if (hull != null) {
             double hullAt = hull.m_82554_(from) / Math.max(1.0E-6, to.m_82554_(from));

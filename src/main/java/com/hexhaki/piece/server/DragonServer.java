@@ -36,8 +36,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 2.7.0: the Uo Uo no Mi's dragon form on the server (the owner: "make Z a button to transform"; "make sure it's perfectly
- * controllable, no fuck ups, it should be as smooth as flying in creative"). Z (the kit's one move, {@link UoKit}) turns the human
+ * 2.7.0: the Uo Uo no Mi's dragon form on the server, flown as smoothly as in creative. Z (the kit's one move, {@link UoKit}) turns the human
  * into the dragon ({@link DragonForm#FORMING}, then {@link DragonForm#DRAGON}) and back ({@link DragonForm#UNFORMING}); a press during
  * either change is ignored.
  * <p>
@@ -50,8 +49,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class DragonServer {
     /**
-     * Creative flight's speed is 0.05 (sprinting doubles it, as in creative). 2.9.0 (the owner: "The dragon is way too fast. Like this
-     * flying speed is ridiculously fast"): 0.07 before, now a little under creative's own: a body this big glides.
+     * Creative flight's speed is 0.05 (sprinting doubles it, as in creative). This is a little under creative's own: a body this big glides.
      */
     public static final float FLY_SPEED = 0.04F;
     /** After the dragon goes, no fall damage for this long (ticks); its rest is server/MoveRests'. */

@@ -20,12 +20,10 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 
 /**
- * 2.7.8 (the owner: "better the Lightfruit in every way, make it cooler, more dramatic, better animations, fix broken areas of it (its
- * terrible in every single way). Do a deep research about Kizaru One piece, copy his moves and how he uses them exactly."): the Pika
- * Pika no Mi rebuilt after Borsalino, in place of the original's LightKit (HexPiece registers it over it). His moves as he uses them:
+ * The Pika Pika no Mi rebuilt after Borsalino, in place of the original's LightKit (HexPiece registers it over it). His moves as he uses them:
  * kicks at the speed of light, lasers from a fingertip, Yata no Kagami (light formed between the hands, and he goes along it),
  * Yasakani no Magatama (up in the air, arms crossed, a torrent of light from both hands), Ama no Murakumo (a sword of solid light),
- * "have you ever been kicked at the speed of light?", and Egghead's clones of light. Keys as the owner set them for every fruit (Z X
+ * "have you ever been kicked at the speed of light?", and Egghead's clones of light. Keys as every fruit's (Z X
  * C V B, the attack and use buttons). The Logia body (blows pass through as light unless coated in Armament) is the original's
  * FruitServer's; this kit adds the flash and the moves (server/PikaMoves); 2.9.9: no flight (only Z, as light).
  */
@@ -81,8 +79,8 @@ public final class PikaKit extends FruitKit {
     }
 
     /**
-     * The flight the original gave the Light fruit (double-tap jump). 2.9.9 (the owner: "why can light fly? The only flight should be
-     * through Z."): never given any more; called with false to take away what an older version gave.
+     * The flight the original gave the Light fruit (double-tap jump). The only flight is Z's:
+     * this one is never given any more; called with false to take away what an older version gave.
      */
     static void flight(ServerPlayer player, boolean on) {
         if (player.m_7500_() || player.m_5833_()) {

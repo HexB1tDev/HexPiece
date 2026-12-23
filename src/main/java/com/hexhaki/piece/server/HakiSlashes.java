@@ -51,9 +51,8 @@ import net.minecraftforge.fml.common.Mod;
  * changes per tick, deduplicate affected positions and impose finite projectile range and lifetime."
  * <ul>
  *   <li>2.2.4: the wave's body ({@code SlashMesh}) is the plane's thickness: {@link SwordRules#slashThicknessAt} at each height (9 blocks
- *       in the ground at full charge, thinning to its peak); each row of the trench is that wide. 2.4.9 (the owner: "the sword slash
- *       width on all charges should always be 1 block wide, 1x1, never more"): the wall it hits with is one block thick, the trench one
- *       block wide, the wave drawn no wider, at every charge.</li>
+ *       in the ground at full charge, thinning to its peak); each row of the trench is that wide. At every charge the wall it hits with is one block thick, the trench one
+ *       block wide, the wave drawn no wider.</li>
  *   <li>The slash is a vertical plane {@code height} tall and {@link SwordRules#slashThickness} thick, standing up from a little under
  *       its owner's feet ({@link SwordRules#slashCentre}; 2.2.0: up to 64 blocks tall, flying up to 220), flying {@code speed} blocks a
  *       tick for {@code range} blocks; everything whose body that plane passes through is hit
@@ -62,7 +61,7 @@ import net.minecraftforge.fml.common.Mod;
  *       once (deduplicated), in the order the plane reaches it; air and fluids are passed; any block the game can break at all is cut,
  *       whatever its hardness or tool (obsidian too); an unbreakable one (bedrock, a hardness below 0) stops its row there, as does a
  *       break a protection mod cancels ({@link BlockEvent.BreakEvent}, posted as the player who cut it), so nothing behind them in that
- *       row is cut; unloaded chunks and the world's height limits stop it too. 2.3.3 (the owner): the trench is at most
+ *       row is cut; unloaded chunks and the world's height limits stop it too. The trench is at most
  *       {@link SwordRules#TRENCH_MAX} wide, and a cut block is torn out through {@link Scars}: nothing dropped, block entities left
  *       alone, everything grown back 15 to 25 seconds later. Pirates cut terrain only while the mobGriefing rule allows it.</li>
  *   <li>At most {@link SwordRules#CUT_CHECKS_PER_TICK} cells looked at and {@link PieceConfig#CUT_BREAKS} blocks broken per slash per
@@ -314,7 +313,7 @@ public final class HakiSlashes {
             sx /= sl;
             sz /= sl;
         }
-        // 2.2.4: each row as wide as the wave's body at its height; 2.4.9 (the owner: "1 block wide, 1x1, never more"): at most
+        // 2.2.4: each row as wide as the wave's body at its height; at most
         // SwordRules.TRENCH_MAX (one block): one cell a row, on the line
         double[] widths = new double[rows];
         int[] acrosses = new int[rows];
@@ -340,8 +339,7 @@ public final class HakiSlashes {
     }
 
     /**
-     * Cuts the waiting cells, within the per-slash and the shared budgets. 2.3.3 (the owner: "it should repair itself afterwards and
-     * should not drop blocks"): through {@link Scars}: nothing dropped, nothing with a block entity touched, paintings' and frames'
+     * Cuts the waiting cells, within the per-slash and the shared budgets. Through {@link Scars}: nothing dropped, nothing with a block entity touched, paintings' and frames'
      * walls left, every block grown back 15 to 25 seconds later; a block nothing may cut (bedrock, a protected one) still stops its row.
      */
     static void cut(Slash slash, int[] budget) {

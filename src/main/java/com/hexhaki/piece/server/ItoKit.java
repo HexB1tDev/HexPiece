@@ -18,9 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 
 /**
- * 3.3.7 (the owner: "New Rare Fruit: Ito Ito No Mi (Rare) The Strings Fruit ... Research Do Flamingo's Devil fruit, get reference gifs,
- * reuse already in the game first person and third person animations"; the keys asked and accepted "As proposed", the Birdcage "40
- * blocks, 45 s": docs/handoff 8zzc): Donquixote Doflamingo's Ito Ito no Mi, a Paramecia. The moves are server/ItoMoves, the strings
+ * Donquixote Doflamingo's Ito Ito no Mi, the strings, a Rare Paramecia (its Birdcage 40 blocks wide for 45 s). The moves are server/ItoMoves, the strings
  * ito/ItoArt.
  */
 public final class ItoKit extends FruitKit {

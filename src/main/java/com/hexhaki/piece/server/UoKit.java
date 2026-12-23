@@ -17,8 +17,8 @@ import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * 2.7.0: the Uo Uo no Mi's kit in the original's fruit system (its enum's UO, PiecePatch.uoFruit). 2.7.2: its moves (the owner's, in
- * his own words in each description): in human form X Air Pressure, C Blast Breath, V Wind Force, B Dragon Embers; Z the dragon form;
+ * 2.7.0: the Uo Uo no Mi's kit in the original's fruit system (its enum's UO, PiecePatch.uoFruit). Its moves:
+ * in human form X Air Pressure, C Blast Breath, V Wind Force, B Dragon Embers; Z the dragon form;
  * in dragon form M1 (held) the fire breath, X (held) the charged Blast Breath, C the Gigantic Bite. A move's "[key]" is its quick
  * slot (Binds' letters: B Z C V X are slots 4 to 8); a key shared by a human and a dragon move is the form's (server/UoMoves). The
  * quick keys answer in fruit mode only (2.7.1).

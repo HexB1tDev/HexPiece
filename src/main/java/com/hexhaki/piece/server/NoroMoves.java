@@ -39,7 +39,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 3.3.4: the Noro Noro no Mi's moves (server/NoroKit; the keys the owner accepted, docs/handoff 8zw). Foxy's Noroma photons as pink-violet
+ * 3.3.4: the Noro Noro no Mi's moves (server/NoroKit). Foxy's Noroma photons as pink-violet
  * rings of light: every one that touches a body or a shot slows it for 30 seconds (server/NoroSlow). What everyone sees is one small
  * {@link S2CUoFx} (kinds {@link #SHOT} to {@link #SNAP}, 180 to 199) and every client draws the photons from it (client/noro/NoroFx,
  * noro/NoroArt); the beam each client traces itself from the user's own look (the same blocks, the same mirrors: noro/NoroMirror).
@@ -72,8 +72,7 @@ public final class NoroMoves {
     /** Time's Up: the user's snap (user), x, y, z the hand. */
     public static final int SNAP = 192;
     /**
-     * 3.4.2 (the owner: "Noro Noro No Mi Z move should be a held Large cone infront of the player not multiple projectiles anything caught
-     * in that beam is slowed in time. While holding the key the beam cannot be reaimed"): Noroma Spread held: user, a its way (fixed at the
+     * Noroma Spread held, one large cone that cannot be aimed anew while it is held: user, a its way (fixed at the
      * press), size its reach, bx its half angle (degrees), ticks the longest hold; CONE_OFF (user) when let go.
      */
     public static final int CONE_ON = 193;

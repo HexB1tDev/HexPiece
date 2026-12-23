@@ -11,15 +11,10 @@
 package com.hexhaki.piece.soru;
 
 /**
- * 5.3.6, M: Maser Cannon (the owner's spec: "Ultimate ability combining all three special Homies. Napoleon transforms into his weapon
- * form. Prometheus switches to his aggressive attack model and surrounds Napoleon's blade with intense animated flames. Zeus switches to
- * his black thundercloud attack model and surrounds the blade with violent deep-purple lightning. All three Homies combine their power
- * into one devastating attack. After a brief charging period, the player releases an enormous concentrated beam of combined elemental
- * energy ... Consumes three stored souls. Long cooldown. Player animation: Hold Napoleon forward with both hands during charging and
- * firing. After execution, Prometheus and Zeus immediately return to their normal models and positions. Napoleon returns to whichever form
- * he was using before the ability was activated"): its numbers (pure). Napoleon comes into the hand as for Ikoku Sovereignty
- * ({@link IkokuRules}'s FROM_* and its steps), the homies gather round his blade while it charges ({@link #CHARGE}), the beam pours for
- * {@link #FIRE} ticks, then everyone goes back.
+ * M, Maser Cannon: the ultimate of the three special homies, its numbers (pure). Napoleon comes into the hand as for Ikoku Sovereignty
+ * ({@link IkokuRules}'s FROM_* and its steps); Prometheus's flames and Zeus's purple lightning gather round his blade while it charges
+ * ({@link #CHARGE}), held forward in both hands; the beam of all three pours for {@link #FIRE} ticks; then everyone goes back to the form
+ * and the place they had. It takes three stored souls and rests long.
  */
 public final class MaserRules {
     /** What it costs and how long it cools (ticks). */

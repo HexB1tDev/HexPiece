@@ -29,9 +29,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 5.3.5, C: Ikoku Sovereignty (the owner's spec: "Napoleon transforms into his weapon form, and the player performs a powerful forward
- * slash, releasing an enormous travelling shockwave ... Pierces multiple enemies ... Strong wind pressure. Screen shake. Returns Napoleon
- * to his previous state after execution"). Napoleon is called into the right hand wherever he is (off the head, out of the pack, a hat in
+ * 5.3.5, C: Ikoku Sovereignty (a powerful forward slash whose enormous shockwave travels on, piercing everyone on its way; Napoleon
+ * goes back afterwards to where he was). Napoleon is called into the right hand wherever he is (off the head, out of the pack, a hat in
  * the hand) and his blade snaps out, or he is already the blade there; the swing (soru_ikoku) lets a great crescent of pressure go at
  * {@link IkokuRules#LAUNCH} that flies along the flat look, cutting through everyone it meets (each once: hurt, thrown along its way) and
  * pushing everyone beside it out of its way, the ground shaking under the swing; then his blade goes back into his crown and he hops back
@@ -69,7 +68,7 @@ final class IkokuServer {
         SoruMoves.State s = SoruMoves.state(player);
         if (s.move != null || s.ride != null || NapoleonServer.turning(player) || SwordServer.fighting(player)
             || !ItoMoves.ready(player, SoruKit.IKOKU)) {
-            return; // the owner: "Never interrupt an active Devil Fruit ability"
+            return; // a move under way is never interrupted
         }
         int slot = NapoleonServer.find(player);
         if (slot < 0) {
@@ -165,7 +164,7 @@ final class IkokuServer {
         float damage = IkokuRules.HURT;
         UoMoves.live(new Wave(player, level, move.id, from, flat, damage));
         SoruMoves.fx(player, SoruMoves.IKOKU, move.id, from, flat, SoruMoves.IKOKU_WAVE, IkokuRules.WIDTH, IkokuRules.LIFE);
-        // the owner's own heavy Kanabo swing, deeper: the moment's one sound (his snap was the one before it)
+        // the heavy Kanabo swing, deeper: the moment's one sound (his snap was the one before it)
         PieceSounds.playAt(player, from.f_82479_, from.f_82480_, from.f_82481_, com.hexhaki.piece.sword.SwordSounds.MACE_SWING_HEAVY, 3.0F,
             0.72F);
         com.hexhaki.fx.Impact.quake(level, player.m_20182_(), 22.0, 0.55F, 14);

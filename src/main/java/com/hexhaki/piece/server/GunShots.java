@@ -52,7 +52,7 @@ import net.minecraftforge.fml.common.Mod;
  *       stops it, as does a block nothing breaks. It still stops in the first body.</li>
  *   <li>A ball never leaves loaded chunks, and every one is gone when the server stops.</li>
  *   <li>4.9.4: each gun's own ball (GunRules.Spec): the Marine Longarm's flies faster and flatter and goes through two blocks even
- *       without Haki (torn as a Haki ball tears them), twenty with it, "insanely fast".</li>
+ *       without Haki (torn as a Haki ball tears them), twenty with it, much faster.</li>
  *   <li>a ball reaching a player whose Visual Haki is on is dodged at their chance (server/ObservationServer.dodgesBall: the part of the
  *       body it would strike moves out of its line); a dodged ball flies on past them, as if they were never there.</li>
  * </ul>
@@ -264,8 +264,7 @@ public final class GunShots {
     }
 
     /**
-     * 3.9.3 (the owner: "The pistol bullets with haki on are not going through any blocks ( I asked to go through at least 10 blocks)"):
-     * the balls went through, but inside the blocks, unseen. Now each block a Haki ball goes through bursts (its own break, seen and
+     * Each block a Haki ball goes through bursts (its own break, seen and
      * heard) and is torn out of its way as a crater's are (server/Scars: nothing dropped, protected and claimed blocks left, grown back
      * {@link Craters#REPAIR} later; the world's mobGriefing rule obeyed as Craters obeys it): the ball leaves a tunnel.
      */

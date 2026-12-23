@@ -35,8 +35,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 5.5.3 (the owner: "G tap- from now on theres no lightning nothing it's a strong gust of wind (3d wind) that blows in a cone infront of
- * the player, mobs/npcs/players with weaker conqueror than the player are stunned for 2 seconds and pushed back."): the tap of G. The
+ * The tap of G: no lightning, a strong gust of wind in a cone before the player that pushes back and stuns for 2 seconds everyone whose
+ * Conqueror's Haki is weaker. The
  * releaser leans into it (the stare's clip, conqueror_tap_stare: no legs); {@link GustRules#AT} ticks later the will blows out as wind:
  * a cone {@link GustRules#HALF} degrees either side of the look, as far as the releaser's Conqueror's mastery reaches
  * ({@link GustRules#range}). Every mob, NPC and player in it, in clear sight, whose Conqueror's Haki is weaker (or who has none:
@@ -64,7 +64,7 @@ public final class ConquerorGust {
     /** G tapped (server/ConquerorRelease.visual): the lean begins; the wind blows {@link GustRules#AT} ticks on. */
     public static void begin(ServerPlayer player, long seed) {
         if (HakiGates.refuse(player, com.hexhaki.piece.quest.QuestBook.CONQUEROR)) {
-            return; // 5.5.9: the Conqueror's Haki opens with its quest (the owner's Progression list)
+            return; // 5.5.9: the Conqueror's Haki opens with its quest
         }
         GUSTS.put(player.m_20148_(), new Gust(player, player.m_9236_().m_46467_(), seed));
     }
@@ -140,7 +140,7 @@ public final class ConquerorGust {
     /** The wind let out: drawn and heard by every client near, every weaker body in its cone pushed back, then felled. */
     static void blow(ServerPlayer player, ServerLevel level, long seed) {
         int mastery = HakiData.mastery(player, HakiType.CONQUEROR);
-        double range = GustRules.range(mastery) * ConquerorRelease.range(player); // the owner's Progression list: Conqueror's points
+        double range = GustRules.range(mastery) * ConquerorRelease.range(player); // (Conqueror's points)
         Vec3 eye = player.m_146892_();
         Vec3 look = player.m_20154_();
         Vec3 from = eye.m_82520_(0.0, -GustRules.DROP, 0.0).m_82549_(look.m_82490_(GustRules.AHEAD));

@@ -109,7 +109,7 @@ public final class HieMoves {
     /** Ice Time: reach, the lunge's speed (blocks a tick), how long they stay frozen. */
     static final double TIME_RANGE = 12.0;
     static final double TIME_SPEED = 2.4;
-    /** 3.2.2 (the owner: Ice Time "meant to be one of the most satisfying abilities"): held 3.5 s, then it shatters. */
+    /** Ice Time holds 3.5 s, then it shatters. */
     static final int TIME_HOLD = 70;
     /** Ice Ball: the gathering (ticks), the orb's speed and reach, the prison's radius and how long it holds. */
     public static final int GATHER_TICKS = 7;
@@ -138,7 +138,7 @@ public final class HieMoves {
      */
     public static final int GROUND_BACK = 160;
     /**
-     * 3.2.2 (the owner: "it's meant to freeze everyone, like, in there"; "anything that comes in there should freeze"): while Ice Age's
+     * While Ice Age's
      * ground lies there, every so many ticks everyone in its cone who is not frozen (and did not just thaw) freezes for so long.
      */
     static final int AGE_FIELD_EVERY = 4;
@@ -570,8 +570,7 @@ public final class HieMoves {
     }
 
     /**
-     * The ball of ice where the orb landed: 3.2.2 (the owner: "the ice sometimes melts"; "in a crystal like you had before that then
-     * shatters") a ball of cut crystal {@link #BALL_RADIUS} round, sat on the ground under it, drawn by every client (hie/HieArt.prison),
+     * The ball of ice where the orb landed: a ball of cut crystal {@link #BALL_RADIUS} round, sat on the ground under it, drawn by every client (hie/HieArt.prison),
      * everyone in it frozen inside; its cracks run over it before it shatters (the Conqueror's lightning out of that shattering, with Haki).
      * No block of the world changes.
      */
@@ -600,7 +599,7 @@ public final class HieMoves {
     // ------------------------------------------------------------------------------------------------------ the frozen ground
 
     /**
-     * 3.1.9 (the owner: "The ground can also turn into like actual ice blocks"; asked, "Real ice ground"): the column of ground at
+     * Real ice ground: the column of ground at
      * ({@code x}, {@code z}) near height {@code y} frozen: its top block (the first solid block or still water from 5 over {@code y} to 9
      * under) swapped to packed ice (the sea's surface frozen into ice to walk on; a plant on it torn out first; trees' leaves left), then
      * {@code ridge} blocks of ice stacked on it where no one stands; all put back after {@code back} ticks (server/Scars). Returns the
@@ -999,7 +998,7 @@ public final class HieMoves {
             return;
         }
         hurt(player, attacker, 3.0F);
-        // 3.2.2 (the owner: "whenever an entity punches you that doesn't have Haki on, their limbs that they hit with like turn blue"):
+        // whoever strikes the ice without Haki has the limb that struck turn blue:
         // the frost starts at the arm that struck
         HieFreeze.frost(player, attacker, 1, true);
         Vec3 at = StyleCombat.middle(attacker).m_82549_(StyleCombat.middle(player)).m_82490_(0.5);
@@ -1028,7 +1027,7 @@ public final class HieMoves {
     }
 
     /**
-     * The passive (refs 80, 81: the sea freezing under his bicycle; the owner: "I'm not stopping you from using Minecraft stuff"): still
+     * The passive (refs 80, 81: the sea freezing under his bicycle): still
      * water under the feet (stepped onto, or fallen onto from a little height) freezes into the game's own frosted ice in a small disc
      * round them, as the Frost Walker's does, and melts back into water a few seconds later (server/Scars puts the water back). Sneaking
      * lets him sink in; already in the water, nothing freezes round him.

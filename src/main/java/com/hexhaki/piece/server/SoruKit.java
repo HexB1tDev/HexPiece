@@ -18,7 +18,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * 5.2.8 (the owner's input/soru spec, "Soru Soru no Mi — Soul-Soul Fruit"): Big Mom's fruit, a Legendary Paramecia. Prometheus the sun
+ * The Soru Soru no Mi (specified in input/soru), Big Mom's fruit, a Legendary Paramecia. Prometheus the sun
  * floats at the right shoulder and Zeus the thundercloud at the left (in fruit mode), each in its normal model until it attacks; the
  * souls taken fill the soul bar (seven). 5.2.8: M1 Prometheus's fire, the right click Zeus's barrage, Z Soul Pocus and the homies'
  * own strikes; 5.2.9: V Heavenly Fire; 5.3.0: B Thundercloud Rider; 5.3.1: N Heavenly Feuer Blitz; 5.3.2: X Napoleon

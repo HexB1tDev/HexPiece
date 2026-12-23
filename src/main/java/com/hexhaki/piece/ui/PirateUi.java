@@ -29,8 +29,7 @@ public final class PirateUi {
     public static final int INK = 0xFF35261A;
     public static final int INK_SOFT = 0xFF6A5640;
     public static final int RED = 0xFFB8322A;
-    // 5.6.7 (the owner: "white and blue is not it, make it simpler without animated backgrounds, red & cream with ropes, and pirate
-    // things"): the Captain's Log's palette: a deep red, cream parchment, brown ink, hemp rope.
+    // the parchment pages' palette: a deep red, cream parchment, brown ink, hemp rope
     public static final int LOG_RED = 0xFF8E1C1C;
     public static final int LOG_RED_DARK = 0xFF55100E;
     public static final int LOG_RED_LIGHT = 0xFFE9BFA6;

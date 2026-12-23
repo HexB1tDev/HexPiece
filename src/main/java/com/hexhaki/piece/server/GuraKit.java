@@ -19,11 +19,10 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 
 /**
- * 3.1.1 (the owner: "Now do Gura Gura, get reference gifs from white beard and black beard both"; shown the move set, "Go ahead", and
- * for the landing quake "Add it"): the Gura Gura no Mi, which the original names (Fruit.GURA, its item and lore) but gives no moves at
+ * The Gura Gura no Mi, which the original names (Fruit.GURA, its item and lore) but gives no moves at
  * all (Fruits' empty kit). Whitebeard's and Blackbeard's quakes as the references in docs/handoff/gura-ref show them: the quake bubble
  * round the fist, the air cracking like glass where it strikes, the shock racing out, the ground torn into craters and rifts, the
- * tsunami, the island shaken. Keys as the owner set them for every fruit (Z X C V B, the attack and use buttons); the attack button is
+ * tsunami, the island shaken. Keys as every fruit's (Z X C V B, the attack and use buttons); the attack button is
  * the game's own punch (client/gura/GuraFx gives it back, as the Light fruit's since 3.0.4). The moves are server/GuraMoves.
  */
 public final class GuraKit extends FruitKit {

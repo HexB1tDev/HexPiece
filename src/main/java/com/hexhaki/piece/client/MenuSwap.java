@@ -21,8 +21,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 2.1.1: the mastery key opens the Captain's Log ({@link LogbookScreen}) where the original opened its Ability Book. 2.2.4 (the owner:
- * "there's two different types of GUI ... put them all on the same thing ... check the fruit mastery GUI. It's still old"): the log is
+ * 2.1.1: the mastery key opens the Captain's Log ({@link LogbookScreen}) where the original opened its Ability Book. The log is
  * the one menu, so every one of the original's menus opens it instead, on its own page: the Ability Book on the overview, the Haki
  * Techniques on Style &amp; Haki, the Gear mastery screen (the mastery key in the Nika fruit's Devil Fruit mode) on the Devil Fruit.
  */

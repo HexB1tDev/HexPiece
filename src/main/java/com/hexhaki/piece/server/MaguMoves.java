@@ -498,9 +498,7 @@ public final class MaguMoves {
     // ------------------------------------------------------------------------------------------------------ X: Ryusei Kazan
 
     /**
-     * Ryusei Kazan (refs 17, 18, 20). 3.1.5 (the owner: "It should be like you hold X, and the more you hold X, the more fireballs you
-     * throw at the sky. When you let go, that's when they fall. It should be the exact amount of fireballs you fire to the sky fall to the
-     * floor. Um, Same design and all"): while X is held, a fist of magma is punched up into the sky every {@link #THROW_EVERY} ticks (at
+     * Ryusei Kazan (refs 17, 18, 20). While X is held, a fist of magma is punched up into the sky every {@link #THROW_EVERY} ticks (at
      * most {@link #THROWS_MOST}; magu_sky pumps the fist with each); let go and exactly as many fall like meteors where he looks, one
      * every {@link #FALL_EVERY} ticks, {@link #RAIN_SPREAD} blocks round, each bursting into fire and leaving a little burning ground.
      */
@@ -570,8 +568,7 @@ public final class MaguMoves {
     /**
      * Inugami Guren (ref 01, the hounds of magma blooming out of him): both arms thrust out and a giant hound's head of magma surges out
      * ({@link #HOUND_SPEED} blocks a tick for {@link #HOUND_LIFE} ticks), jaws snapping: whoever it bites is burned and carried in its
-     * jaws; at the end it bursts into a flood of magma (a blast, the ground burning) and they are thrown down. 3.1.5 (the owner: "it
-     * should go where the player is aiming, not directly in front of the player. So, because if I aim down, it's not going down"): it
+     * jaws; at the end it bursts into a flood of magma (a blast, the ground burning) and they are thrown down. It
      * flies straight along the aim, up or down, and bursts where it runs into the ground or a wall.
      */
     static void hound(ServerPlayer player, State s, long now) {
@@ -789,7 +786,7 @@ public final class MaguMoves {
     // ------------------------------------------------------------------------------------------------------ the body of magma
 
     /**
-     * The passive (the owner: "Add it"): a blow passed through the magma body without Haki (the original's Logia) burns the one who struck
+     * The passive: a blow passed through the magma body without Haki (the original's Logia) burns the one who struck
      * it bare-handed (the attacker is the blow itself, near).
      */
     static void dodged(ServerPlayer player, DamageSource source) {

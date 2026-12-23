@@ -24,10 +24,8 @@ package com.hexhaki.piece.gun;
  * block it meets; with Armament Haki on it flies pure black {@link #HAKI_SPEED} blocks a tick, straight, through up to {@link #PIERCE}
  * blocks.
  *
- * <p>4.9.4: each gun's own numbers ({@link Spec}, {@link #of}): the flintlock's are the constants below; the owner's Marine Longarm
- * (the owner: "this one however takes longer to load but deals more damage by default without haki projectiles go through 2 blocks
- * (MAX) and with haki on, the projectile is insanely fast ... with haki the bullet goes through 20 blocks and deals more damage as well
- * (more than the pistol with haki on)") is {@link #LONGARM}: shouldered in {@code aim} ticks, a long muzzle-loader's reload, a faster and
+ * <p>4.9.4: each gun's own numbers ({@link Spec}, {@link #of}): the flintlock's are the constants below; the Marine Longarm,
+ * slower to load and harder hitting, through 2 blocks without Haki and 20 with it, is {@link #LONGARM}: shouldered in {@code aim} ticks, a long muzzle-loader's reload, a faster and
  * flatter ball that goes through {@link Spec#pierce} blocks even without Haki, a Haki ball {@link #LONGARM_HAKI_SPEED} blocks a tick.
  */
 public final class GunRules {

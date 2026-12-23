@@ -17,9 +17,7 @@ import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * 3.3.4 (the owner: "New common Fruits ... Noro Noro No Mi (Common) ... It allows the user to emit "Noroma" photon beams that
- * drastically slow down whatever they hit for 30 seconds"; the keys asked and accepted as proposed, docs/handoff 8zw): Foxy's Noro Noro
- * no Mi, a Paramecia. Keys as every fruit's (the attack button the game's own punch: client/noro/NoroFx); the moves are
+ * Foxy's Noro Noro no Mi, a Common Paramecia: Noroma photon beams that slow down whatever they hit for 30 seconds. Keys as every fruit's (the attack button the game's own punch: client/noro/NoroFx); the moves are
  * server/NoroMoves, the slowdown and its stored blows server/NoroSlow.
  */
 public final class NoroKit extends FruitKit {

@@ -17,9 +17,7 @@ import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * 3.3.6 (the owner: "Horo Horo No Mi (common) ... Negative Hollow ... Mini Hollow / Ghost Bomb ... Toku Hollow ... Ghost Doppelgänger &
- * Astral Projection ... Ghost Network"; the keys asked and accepted as proposed, docs/handoff 8zw): Perona's Horo Horo no Mi, a
- * Paramecia. The attack button is the game's own punch (client/horo/HoroFx); the moves are server/HoroMoves, the ghosts horo/HoroArt.
+ * Perona's Horo Horo no Mi, a Common Paramecia: Negative Hollow, Mini Hollow, Toku Hollow, Astral Projection, Ghost Network. The attack button is the game's own punch (client/horo/HoroFx); the moves are server/HoroMoves, the ghosts horo/HoroArt.
  */
 public final class HoroKit extends FruitKit {
     public static final FruitMove NEGATIVE = new FruitMove("Negative Hollow", "[RMB]", 0, "horo_negative",

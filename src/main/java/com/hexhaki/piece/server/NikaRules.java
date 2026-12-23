@@ -36,8 +36,7 @@ public final class NikaRules {
     static final String PISTOL_LOCK = "cd_pistol";
 
     /**
-     * 3.4.9 (the owner: the M1s "should have a cooldown, otherwise you can just spam it and cancel the animation, which isn't should
-     * not be possible. You shouldn't be able to punch until the arm is fully returned to your body to avoid lag"): in place of the
+     * No punch until the last one's arm is back at the body: in place of the
      * Pistol's {@code onCooldown(player, "pistol")} in GearServerController.pistol: true while the last arm thrown is still out (until
      * the tick the original's own lock ends), in every mode; the original's no-cooldown mode (HakiServerController.noCooldowns) skipped
      * it, so every click restarted the punch and threw another arm.
@@ -78,8 +77,7 @@ public final class NikaRules {
 
     /**
      * 3.4.4: in Gear 5 the original's whip never gets this far (server/NikaWhip runs Goof Ball and Dawn Whip), so its clip is its own.
-     * 3.2.7 (the owner: "Dawn Whip needs a complete rework. That move has to be entirely scrapped and redone ... he actually rotates
-     * like a cartoon character. I think that the player's feet should also rotate like a cartoon character"): the whip's clip, in place of
+     * The whip's clip, in place of
      * the original's {@code animate(player, "gear5_whip", priority)} in {@code GearServerController.whip}: with Haki on in Gear 5 (the
      * original's {@code dawn}: Gear 5 with Armament or Ryou on) the cartoon spin {@code gear5_dawn_whip} (tools/nika_anims.py), else the
      * whip as it was.
@@ -90,7 +88,7 @@ public final class NikaRules {
     }
 
     /**
-     * 3.3.2 (the owner: "shift + space ability is removed"): in GearServerController's mechanicsAction (Shift + Space's press) and
+     * In GearServerController's mechanicsAction (Shift + Space's press) and
      * skyBounce, in place of {@code GearData.unlocked(player, ability)}: Sky Bounce is never unlocked; anything else as it was.
      */
     public static boolean unlocked(Player player, com.hexhaki.devilfruit.data.GearAbility ability) {

@@ -31,7 +31,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 5.3.6, M: Maser Cannon (the owner's spec, soru/MaserRules): the three special homies' ultimate. Three souls; Napoleon called into the
+ * 5.3.6, M: Maser Cannon (soru/MaserRules): the three special homies' ultimate. Three souls; Napoleon called into the
  * hand as for Ikoku Sovereignty (wherever he is; the item never moves: client/soru/IkokuFx draws him), held forward in both hands
  * (soru_maser); Prometheus enraged and Zeus his black thundercloud gather round his blade (client/soru/SoruFx), its flames and its
  * deep-purple lightning winding round it as it charges ({@link MaserRules#CHARGE} ticks, the feet planted); then the beam pours from his
@@ -71,7 +71,7 @@ final class MaserServer {
         SoruMoves.State s = SoruMoves.state(player);
         if (!SoruMoves.free(player, s) || s.ride != null || player.m_20159_() || NapoleonServer.turning(player)
             || SwordServer.fighting(player) || !ItoMoves.ready(player, SoruKit.MASER)) {
-            return; // the owner: "Never interrupt an active Devil Fruit ability"
+            return; // a move under way is never interrupted
         }
         int slot = NapoleonServer.find(player);
         if (slot < 0) {
@@ -143,7 +143,7 @@ final class MaserServer {
         int fireEnd = MaserRules.CHARGE + MaserRules.FIRE;
         if (t < MaserRules.CHARGE) {
             // 5.3.7: aimed freely while it charges (the beam leaves where the look is at the let-go; then the look is held there:
-            // client/dragon/AimLock, the owner's "it should be locked once you let go")
+            // client/dragon/AimLock)
             move.yaw = player.m_146908_();
             move.pitch = player.m_146909_();
         }
@@ -157,7 +157,7 @@ final class MaserServer {
             pour(player, level, move, t - MaserRules.CHARGE);
         }
         if (!move.calmed && t >= fireEnd) {
-            // the owner: "After execution, Prometheus and Zeus immediately return to their normal models and positions"
+            // Prometheus and Zeus go back to their usual models and places at once
             move.calmed = true;
             SoruMoves.rage(player, s, true, false);
             SoruMoves.rage(player, s, false, false);

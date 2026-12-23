@@ -26,16 +26,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 3.1.6, the Gura Gura no Mi's ultimate, on N (3.1.7; the owner's "end key" was the N key). The owner (verbatim, with docs/handoff/gura-ref/ultimate-whitebeard-punch.gif:
- * Whitebeard, the right fist cocked high beside his head in a bright white bubble): "the user pulls the fist, like the right fist, like
- * back, like more to the left, like a little further away from the face, but like around that area. He charges up, and like this is a
- * charge move. It's not a tap. It's no option to be a tap. You have to charge it fully for it to activate. It's basically the right click
- * on steroids ... It charges the bubble around the fist and gets bigger and bigger ... and then it's released. The entire floor in front
- * like bends and breaks into like squares ... it just shatters everything in front of it ... a massive like right click, basically, with
- * a bigger, wider range and like in a big cone in front of the user, causing the floor to like shift and like go up and like break into
- * many fissures and just up and down. Like the cooldown of this move should be absolutely gigantic. It should be like 5 minutes cooldown.
- * If Haki is activated, I feel like the lightning from Conqueror, the thick lightning, should like shoot everywhere from like where the
- * floor is breaking, and actually also stun and all, like just make this an absolutely crazy move."
+ * The Gura Gura no Mi's ultimate, on N, after Whitebeard's punch (docs/handoff/gura-ref/ultimate-whitebeard-punch.gif): the right fist cocked
+ * high beside the head in a bright white bubble that grows and grows, then driven out. It has no tap: only a full charge lets it go. The
+ * whole ground in a big cone before the user bends, breaks into squares and shifts up and down in many fissures; with Haki the Conqueror's
+ * lightning shoots from everywhere the ground breaks, and stuns. Its rest is by far the longest of the fruit's.
  *
  * <p>Held (N, client/FruitKeyN): gura_ult_charge, the bubble ({@link #BUBBLE}) swelling on the cocked fist for {@link #FULL}
  * ticks, the ground trembling more and more round the feet, the player slowed. Let go before it is full: nothing (no tap, no cooldown).
@@ -108,8 +102,7 @@ public final class GuraUltimate {
         if (held >= 3 && held % 5 == 0) {
             ConquerorAura.mixed(player, GuraMoves.fist(player), 1.4 + 2.6 * g, 3 + (int) (5 * g), -1.6, true, 1.0 + 0.6 * g);
         }
-        // 5.0.3 (the owner: "before the move is fully charged, there's a small crack like that appears in front of the fist for no
-        // reason. It's not meant to if the move is not even charged or released"): no crack in the air at full charge (it flared there
+        // no crack in the air at full charge (it flared there
         // while still held); the air cracks only when the fist is driven out (strike)
     }
 
@@ -195,7 +188,7 @@ public final class GuraUltimate {
                     } else {
                         GuraMoves.downOnLanding(level, body, DOWN);
                     }
-                    // 3.4.5 (the owner's Broken Bones): stunned and down as above, then the effect; a player sees their bones break
+                    // Broken Bones: stunned and down as above, then the effect; a player sees their bones break
                     BrokenBones.struck(level, body, haki ? STUN : DOWN);
                 }
                 ConquerorAura.mixed(player, com.hexhaki.piece.server.StyleCombat.middle(body), 2.6, 5, -1.0, false, 1.6);
@@ -224,8 +217,7 @@ public final class GuraUltimate {
     static final long BEND_BACK = 1200L;
 
     /**
-     * 3.1.8 (the owner, with Blackbeard's "Tremor Crush!": "the ground should like subside ... parts of it should lift, other parts should
-     * like go down ... it should fucking bend the terrain where it passed"): the real ground bent as the wave reaches it, column by
+     * Blackbeard's "Tremor Crush!": the real ground bent as the wave reaches it, column by
      * column ({@link Heave#bend}: 3.2.2 a trench pressed into the cone, arcs stepped across it, its sides heaved up, squares lifted or sunk), within
      * Scars' blocks-a-tick budget (the rest the next tick), all of it growing back {@link #BEND_BACK} ticks later. A sunk column loses its
      * top blocks and gets its own surface back at the bottom (the grass goes down with it); a lifted one is built up from the block

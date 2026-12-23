@@ -7,8 +7,7 @@
 # material and claims no rights to it.
 # NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 # See LICENSE, LEGAL.md and CREDITS.md.
-"""The pirates' and marines' skins (2.3.2: remade; the owner: "the Marines and Pirate skins are shit and need to be recreated and bettered,
-you CAN take skins from HexGhoul"; "the NPCS are all alex").
+"""The people's skins: pirates, marines and townspeople.
 
 Each skin is a 128 px Alex (slim-armed) player skin: the head and hair are a HexGhoul villager's (art/npc/human_NN.png, see
 art/npc/SOURCES.txt), the clothes are painted here, shaded cloth with folds, seams, belts and boots; the bare forearms and hands take the
@@ -16,7 +15,7 @@ face's own skin tone. Beside each skin, <side>_<look>_closed.png: the same face'
 over the skin when it blinks.
 
 Pirates: bandanas and headscarves, striped shirts, open vests, sashes, baggy trousers, boots; their officers long coats; their captains a
-red or black captain's coat with gold, a tricorn with the skull. Marines: they wear the owner's Marine outfit (armor) over the skin, so
+red or black captain's coat with gold, a tricorn with the skull. Marines: they wear the Marine outfit (armor) over the skin, so
 theirs is the uniform under it (white shirt, navy trousers, black boots) with nothing in the skin's outer layer where the outfit goes:
 vanilla's outer layer stands 0.25 px off the body, outside the outfit's tight shirt, and would show through it.
 
@@ -57,8 +56,8 @@ L_PANTS = {k: (a - 16, b, c - 16, d) for k, (a, b, c, d) in L_LEG.items()}
 SIDES = ("right", "front", "left", "back")
 
 # the looks (SeaRules.LOOKS): rank, female; and each one's head
-# 4.1.9 (the owner: "add more skins"): four more of each side (a man and a woman grunt, a man and a woman officer), and the civilians;
-# a face used twice has its hair turned to another colour (head, degrees of hue)
+# (the last four of each side: a man and a woman grunt, a man and a woman officer); a face used twice has its hair turned to another
+# colour (head, degrees of hue)
 LOOKS = [(0, 0), (0, 0), (0, 1), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1), (0, 0), (0, 1), (1, 0), (1, 1)]
 HEADS = {
     "pirate": ["human_19", "human_22", "human_15", "human_03", "human_23", "human_14", "human_08", "human_02", "human_07", "human_01",
@@ -557,7 +556,7 @@ def marine(s, look, tone):
         trousers(s, leg, rgb("27386b"), rgb("17171b"), 9)
 
 
-# --- 4.1.9: the civilians (the owner: "new civilian mob (like humans in hexghoul)") -------------------------------------------------------
+# --- the civilians -------------------------------------------------------------------------------------------------------------------
 
 def apron(s, c, rows=(5, 12), legs=4):
     """An apron over the front: the torso's lower front on the outer layer, on down the front of the legs; ties round the sides."""

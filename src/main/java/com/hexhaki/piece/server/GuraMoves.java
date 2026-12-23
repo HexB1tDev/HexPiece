@@ -192,9 +192,8 @@ public final class GuraMoves {
     }
 
     /**
-     * 5.0.3 (the owner: "the Gura Gura no Mi still has like some fucking sounds that it should not be there. Like they're playing at the
-     * same time as like the new ones"): one sound a moment. A sound of a user's is not played again within {@link #SOUND_GAP} ticks of
-     * the same one (a rift's or a cone's crumbling, heard every few ticks, was a pile of the owner's long recordings over each other; the
+     * One sound a moment. A sound of a user's is not played again within {@link #SOUND_GAP} ticks of
+     * the same one (a rift's or a cone's crumbling, heard every few ticks, was a pile of long recordings over each other; the
      * tsunami's two waves are one sound); every move plays one sound where it struck several at once.
      */
     static final int SOUND_GAP = 12;
@@ -247,9 +246,7 @@ public final class GuraMoves {
     }
 
     /**
-     * 3.1.3 (the owner: "with Haki activated on the Gura fruit ... it needs a bit more potency when Haki is activated. Like every move
-     * should have their range vastly increased ... Currently I think it's good where the damage is, but I think it needs a bit more
-     * visual destruction, more impacts to the moves ... The Gura is insanely strong in the show"): with Ryou on, every Gura move reaches
+     * With Ryou on, every Gura move reaches
      * {@link #HAKI_RANGE} times as far and tears up more of the ground (more and bigger craters, a wider and deeper rift, bigger quakes);
      * the damage stays.
      */
@@ -725,9 +722,7 @@ public final class GuraMoves {
     // ------------------------------------------------------------------------------------------------------ C: the tsunami
 
     /**
-     * The tsunami, 3.1.2 (the owner: "it never sends a wave straight forward. He smashes both his arms to the side, each one to the left,
-     * one to the right, and then two waves come from both left and right, slowly growing ... where's the water coming from? ... This move
-     * should not work unless you're near water"; refs 29, 51: the tsunamis rising either side of Marineford's bay): only with a big body
+     * The tsunami (refs 29, 51: the tsunamis rising either side of Marineford's bay): only with a big body
      * of water near ({@link #WATER_LEAST} columns of it within {@link #WATER_RADIUS} blocks; else a word and no cooldown); both arms
      * smashed out to the sides (gura_tsunami, the air cracked at both fists on tick 4), and two walls of water rise
      * {@link #TSUNAMI_SIDE} blocks to his left and right ({@link #TSUNAMI_LENGTH} long along his way, {@link #TSUNAMI_HEIGHT} high,
@@ -1241,7 +1236,7 @@ public final class GuraMoves {
     // ------------------------------------------------------------------------------------------------------ the passive: landing quakes
 
     /**
-     * The landing quake (the owner, asked: "Add it"; ref 50, the foot set down): a hard landing (a fall of {@link #TREMOR_FALL} blocks
+     * The landing quake (ref 50, the foot set down): a hard landing (a fall of {@link #TREMOR_FALL} blocks
      * and more) quakes the ground round the feet, a ring that throws back whoever stands near; no fall damage ever (GuraKit.immune).
      */
     static void tremor(ServerPlayer player, State s, float fall) {

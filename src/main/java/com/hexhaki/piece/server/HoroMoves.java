@@ -45,11 +45,10 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 3.3.6: the Horo Horo no Mi's moves (server/HoroKit; the keys the owner accepted, docs/handoff 8zw). What everyone sees is one small
+ * 3.3.6: the Horo Horo no Mi's moves (server/HoroKit). What everyone sees is one small
  * {@link S2CUoFx} (kinds {@link #GHOST} to {@link #NETWORK}, 220 to 239) and every client draws the ghosts from it (client/horo/HoroFx,
  * horo/HoroArt): a Negative Hollow's flight from where and which way, a Mini Hollow's target (each client flies it there and keeps it
- * on), the Toku Hollow's drift, the astral spirit's body, the network. The animations are the mod's own (the owner: "simple reused
- * animations already in the mod"): hie_partisan_throw, pika_laser_charge/end, hie_pheasant, hie_ball_gather/throw, hie_partisan_raise,
+ * on), the Toku Hollow's drift, the astral spirit's body, the network. The animations are ones the mod already has: hie_partisan_throw, pika_laser_charge/end, hie_pheasant, hie_ball_gather/throw, hie_partisan_raise,
  * magu_rise.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
@@ -82,7 +81,7 @@ public final class HoroMoves {
     public static final int GHOST_FLIGHT = 45;
     public static final double GHOST_SIZE = 0.75;
     static final double GHOST_REACH = 1.1;
-    /** Despair: how long the body is down (the owner chose a short fall, then Gloom: server/Gloom), and the Gloom's length. */
+    /** Despair: how long the body is down (a short fall, then Gloom: server/Gloom), and the Gloom's length. */
     public static final int DOWN_TICKS = 40;
     public static final int DESPAIR_TICKS = Gloom.TICKS;
     /** Mini Hollows: how many, how far they look for foes, their life, their burst. */
@@ -254,7 +253,7 @@ public final class HoroMoves {
             boom(player, s); // the second press: it explodes
             return;
         }
-        // 3.4.2 (the owner: "the Projection ... can use fruit moves"): the spirit uses the fruit as the body does
+        // the spirit uses the fruit as the body does
         if (busy(s, now) || player.m_20159_()) {
             return;
         }
@@ -350,7 +349,7 @@ public final class HoroMoves {
 
     /**
      * {@code body} passed through by a Negative Hollow: down in despair for a moment ({@link #DOWN_TICKS}), then in Gloom (server/Gloom:
-     * blind, slow, its attacks missing 8 times in 10) for {@link #DESPAIR_TICKS} (the owner's choices).
+     * blind, slow, its attacks missing 8 times in 10) for {@link #DESPAIR_TICKS}.
      */
     static void despair(ServerPlayer user, LivingEntity body) {
         if (com.hexhaki.piece.boss.BossGuard.immovable(body)) {
@@ -526,8 +525,8 @@ public final class HoroMoves {
     }
 
     /**
-     * The spirit is untouchable (only the void reaches it). 3.4.2 (the owner: "in this form the user can do everything normal from
-     * minecraft, but cant use style or haki at all"): it strikes, mines and uses things as anyone does (3.3.6 cancelled its blows); its
+     * The spirit is untouchable (only the void reaches it). It strikes, mines and uses
+     * things as anyone does; its
      * fighting style, sword moves and Haki are refused (network/C2SStyleAction, C2SSword, RyouServer.hakiOff).
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -535,7 +534,7 @@ public final class HoroMoves {
         if (STATES.isEmpty() || forwarding) {
             return;
         }
-        // 3.4.2 (the owner: "the Projection IS IMMORTAL"): nothing harms the spirit (the void sends it back to its body: tick)
+        // nothing harms the spirit (the void sends it back to its body: tick)
         if (event.getEntity() instanceof ServerPlayer target && astral(target)) {
             event.setCanceled(true);
         }
@@ -551,8 +550,7 @@ public final class HoroMoves {
     }
 
     /**
-     * A blow on the body left behind (3.4.2, the owner: "the user's real body left behind is very much damageable, and if killed the
-     * projection dies too"): it lands on its owner, whose own spirit cannot strike it.
+     * A blow on the body left behind (it can be hurt, and its death is the projection's too): it lands on its owner, whose own spirit cannot strike it.
      */
     public static void bodyHurt(com.hexhaki.piece.horo.AstralBody body, net.minecraft.world.damagesource.DamageSource source, float amount) {
         ServerPlayer owner = body.owner();

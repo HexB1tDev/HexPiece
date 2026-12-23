@@ -27,11 +27,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 5.6.6 (the owner's Progression list, its last item: "/hp and /hexpiece will both be erased. /hp will now be the main and only command,
- * add only usefull things with simple commands strictly basic things that are needed to cheat stats, fruit, will, bounty/honor etc."):
- * HexPiece's one command, /hp. The original's /hexpiece and /hp are gone (its registration, trampolined here by patch/PiecePatch, adds
+ * HexPiece's one command, /hp: the few simple things an operator needs to set stats, fruits, wills, bounties and honor. The original's /hexpiece and /hp are gone (its registration, trampolined here by patch/PiecePatch, adds
  * nothing: {@link #original}); of its commands only Haki mastery, the fruit's mastery, respec and removal and op mode live on, under this
- * /hp. Every player: {@code board} (to their ship, server/ShipBoard: the owner's own 5.4.9 command). Operators only, everything else:
+ * /hp. Every player: {@code board} (to their ship, server/ShipBoard). Operators only, everything else:
  * <ul>
  * <li>stats: {@code level}, {@code xp}, {@code respec} (the skill points), {@code haki <all|armament|observation|conqueror> <0-1000>},
  * {@code haki unlock [power]} (its quest chain done: phase 4's gates), {@code op on|off}, {@code style <0-1000>}, {@code alignment};</li>
@@ -41,7 +39,7 @@ import net.minecraftforge.fml.common.Mod;
  * <li>bounty and honor: {@code bounty <millions>} (pirates), {@code honor <millions>} (Marines), {@code max} (the top of the side, the
  * style mastered), {@code wanted <0-5>}, {@code reset} (the start menu again: gender, flag, style);</li>
  * <li>what nothing else gives: {@code event} (a timed world event), {@code kraken}, {@code dragon} (the legendary bosses), {@code shanks}
- * (the Conqueror's trial's foe: the owner, 4.6.4, "not spawnable by any means unless it's a command"), {@code kibble} (the Love Kibble,
+ * (the Conqueror's trial's foe, spawned by nothing but his trial and this), {@code kibble} (the Love Kibble,
  * an operator's item), {@code ship forget <player>} (a ship stuck in a player's name struck off).</li>
  * </ul>
  */
@@ -60,7 +58,7 @@ public final class PieceCommands {
      * /hexpiece and /hp are gone; the few of its commands kept are under HexPiece's ({@link #hp}).
      */
     public static void original(RegisterCommandsEvent event) {
-        // the owner: "/hp and /hexpiece will both be erased"
+        // (/hp is HexPiece's own)
     }
 
     /**
@@ -204,7 +202,7 @@ public final class PieceCommands {
             .then(anyone(Commands.m_82129_("stars", IntegerArgumentType.integer(0, com.hexhaki.piece.wanted.WantedRules.STARS)),
                 context -> wanted(context, IntegerArgumentType.getInteger(context, "stars")))));
         hp.then(anyone(Commands.m_82127_("reset").requires(OPERATOR), PieceCommands::reset));
-        // phase 6 (the owner's timed world events): an operator starts one now (by name, or one at random), or ends the one on
+        // timed world events: an operator starts one now (by name, or one at random), or ends the one on
         com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> events = Commands.m_82127_("event").requires(OPERATOR)
             .executes(context -> worldEvent(context, null));
         for (com.hexhaki.piece.event.WorldEvent e : com.hexhaki.piece.event.WorldEvent.values()) {
@@ -216,7 +214,7 @@ public final class PieceCommands {
             return stopped ? 1 : 0;
         }));
         hp.then(events);
-        // the owner's legendary bosses ("it can be triggered with a special command ... /hp kraken"): operators call one up before them
+        // the legendary bosses: operators call one up before them
         hp.then(Commands.m_82127_("kraken").requires(OPERATOR).executes(context -> {
             ServerPlayer player = context.getSource().m_81375_();
             boolean up = player.m_9236_() instanceof net.minecraft.server.level.ServerLevel level && BossServer.kraken(level, player, true) != null;

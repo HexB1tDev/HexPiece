@@ -17,9 +17,7 @@ import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * 3.5.5 (the owner: "Next research katakuris mochi fruit and add it ... Legendary fruit"): Charlotte Katakuri's Mochi Mochi no Mi, a
- * Special Paramecia. 3.6.3 (the owner: "I WANT THE OTHER MOVES, all of them, I want yours gone"; their answers: "Dough base + V2
- * awakened", keep the left-click punches): the moves are the reference's (docs/handoff/next-ai-3.6.0.md M and N), the art our own. The
+ * Charlotte Katakuri's Mochi Mochi no Mi, a Legendary Special Paramecia. The moves are the reference's (docs/handoff/next-ai-3.6.0.md M and N), the art our own. The
  * moves are server/MochiMoves, the art mochi/MochiArt, MochiDraw and MochiV2. M turns on the Awakening: its own set, the reference's
  * DoughV2 (3.6.4), in the same keys.
  */

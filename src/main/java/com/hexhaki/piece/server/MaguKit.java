@@ -18,9 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 
 /**
- * 3.1.3 (the owner: "Now do the same as you did with the Gurunomi for the Magunomi, the Magma fruit that is already in the game but has
- * no abilities as well. Search for Akainu's feats and gifts for reference and make his abilities. Make sure not to animate the feet";
- * shown the move set, "Go ahead", and the passive, "Add it"): the Magu Magu no Mi, which the original names (Fruit.MAGU, a Logia, its
+ * The Magu Magu no Mi, which the original names (Fruit.MAGU, a Logia, its
  * item and lore) but gives no moves. Akainu's magma as docs/handoff/magu-ref shows it: Dai Funka's giant fist, Meigo's fist through the
  * chest, Ryusei Kazan's rain of magma, the hounds of Inugami Guren, the ground boiling and bursting, the body melting into magma. Keys
  * as for every fruit (Z X C V B, the attack and use buttons); the attack button is the game's own punch (client/magu/MaguFx). The moves
@@ -91,7 +89,7 @@ public final class MaguKit extends FruitKit {
         MaguMoves.dodged(player, source);
     }
 
-    /** The passive (the owner: "Add it"): fire and lava never hurt the magma body. */
+    /** The passive: fire and lava never hurt the magma body. */
     @Override
     public boolean immune(ServerPlayer player, DamageSource source) {
         return source.m_269533_(net.minecraft.tags.DamageTypeTags.f_268745_);
