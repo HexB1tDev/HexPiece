@@ -416,6 +416,8 @@ m_20148_ ()Ljava/util/UUID;
 m_20153_ ()V
 m_20154_ ()Leei;
 m_20159_ ()Z
+m_20160_ ()Z
+m_20177_ (Lbyo;)Z
 m_20182_ ()Leei;
 m_20183_ ()Lgu;
 m_20184_ ()Leei;
@@ -547,6 +549,7 @@ m_252977_ (F)Lorg/joml/Quaternionf;
 m_252986_ (Lorg/joml/Matrix4f;FFF)Lein;
 m_253028_ ()Lorg/joml/Vector3f;
 m_253058_ ()Lorg/joml/Vector3f;
+m_253208_ ()Lorg/joml/Quaternionf;
 m_25352_ (ILbmv;)V
 m_254849_ (Lbfj;DDDFLcmm$a;)Lcme;
 m_257501_ (Lcef$b;)Lcef$a;
@@ -578,6 +581,7 @@ m_274446_ (Lho;)Lgu;
 m_274545_ (Leox;IIIFFLbfz;)V
 m_274561_ (DDD)Lgu;
 m_276093_ (Lacp;)Z
+m_278726_ ()F
 m_280024_ (IIIIII)V
 m_280056_ (Leov;Ljava/lang/String;IIIZ)I
 m_280091_ ()Lfjx$a;
@@ -1217,6 +1221,7 @@ m_91298_ ()Leoo;
 m_91302_ ()Z
 m_91385_ ()Legv;
 m_91397_ ()Lfyx;
+m_91404_ ()Z
 m_91466_ ()Lec;
 m_91474_ (Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Laig;
 m_92147_ (Lami;)F

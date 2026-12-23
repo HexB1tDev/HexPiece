@@ -202,7 +202,22 @@ when you are ready, the bosses wait:
 
 ![The five warlords beside a sailor](docs/images/warlords-1.0.4.png)
 
-Every boss has its own battle theme, heard by every player within 384 blocks.
+Pyrrhax and the Kraken each have a battle theme of their own, heard by every player within 384 blocks.
+
+#### The Dread
+
+Once the Kraken, Pyrrhax and all five warlords have each been beaten once, the **Dread** opens on the log's **Legend** tab: five depths,
+each harder than the last. The great foes a player wakes come at the depth that player has set.
+
+| Depth | Health | Blows | Rests | Stars on each fighter | Hexes | XP on top |
+| --- | --- | --- | --- | --- | --- | --- |
+| I | 1.4x | 1.4x | 10% shorter | none | 4,000 | half a level |
+| II | 1.8x | 2x | 20% shorter | 1 every 13 s | 8,000 | 80% of a level |
+| III | 2.3x | 2.8x | 30% shorter | 2 every 11 s | 14,000 | 120% of a level |
+| IV | 3x | 3.8x | 40% shorter | 3 every 9 s | 22,000 | 180% of a level |
+| V | 4x | 5x | half as long | 4 every 7 s | 35,000 | 260% of a level |
+
+Three different foes beaten at one depth open the next, and from the third depth on every chest holds a Magical Root.
 
 ### Gallery
 
@@ -287,6 +302,12 @@ again. A death in Gear 5, during the rest or in water is a real one, and the one
 The **Abilities board** on the left of the screen lists everything at once: the Devil Fruit's moves first, then, under a red
 heading, every other ability gained (a held blade's moves, a katana's WiFi Haki, Galaxy Impact), each with the key that throws it. The
 **Abilities** page of the Captain's Log lists the same with what each one does and what a locked one still needs.
+
+- The **Legend** tab holds what there is to win after that: **titles**, won by quests and worn over the name in bronze, silver, gold or
+  crimson; **auras**, thirteen of them, won by great deeds or bought with skill points, worn for everyone near to see; and the **Dread**, the
+  harder versions of the great foes. Titles and auras change nothing but the look.
+
+![The Legend tab and five of the thirteen auras](docs/images/legend-1.0.5.png)
 
 ### 4. Quests
 

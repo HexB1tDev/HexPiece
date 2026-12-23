@@ -57,6 +57,9 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable,
     static final EntityDataAccessor<Integer> MARK_Z = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> REACH = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
 
+    /** How deep a Dread it came at (legend/Dread; 0: as it always is). */
+    static final EntityDataAccessor<Integer> DREAD = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
+
     protected final BossPose pose;
     private AnimatableInstanceCache cache;
     /** The frame's share of a tick (its renderer sets it). */
@@ -94,6 +97,21 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable,
         this.f_19804_.m_135372_(MARK_Y, 0);
         this.f_19804_.m_135372_(MARK_Z, -1000);
         this.f_19804_.m_135372_(REACH, 0);
+        this.f_19804_.m_135372_(DREAD, 0);
+    }
+
+    /** It comes at {@code depth} (before its health is set). */
+    public void dread(int depth) {
+        this.f_19804_.m_135381_(DREAD, com.hexhaki.piece.legend.Dread.clamp(depth));
+    }
+
+    public int dread() {
+        return this.f_19804_.m_135370_(DREAD);
+    }
+
+    /** {@code ticks} of rest between two of its moves, as short as its Dread makes them. */
+    protected int rest(int ticks) {
+        return com.hexhaki.piece.legend.Dread.rest(ticks, this.dread());
     }
 
     /**
@@ -175,14 +193,15 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable,
         this.f_19804_.m_135381_(SCALE, (int) Math.round(scale * 100.0));
     }
 
-    /** How far out it stands (world/Seas.far): a legend is as terrible as the sea it shows itself in. */
+    /** How far out it stands (world/Seas.far): a legend is as terrible as the sea it shows itself in, a dread one as the farthest. */
     private double far() {
-        return com.hexhaki.piece.server.SeasServer.far(this.m_9236_(), this.m_20185_(), this.m_20189_());
+        return this.dread() > 0 ? com.hexhaki.piece.world.Seas.FARTHEST
+            : com.hexhaki.piece.server.SeasServer.far(this.m_9236_(), this.m_20185_(), this.m_20189_());
     }
 
     @Override
     public double might() {
-        return com.hexhaki.piece.world.Seas.damage(this.far());
+        return com.hexhaki.piece.world.Seas.damage(this.far()) * com.hexhaki.piece.legend.Dread.blow(this.dread());
     }
 
     @Override
@@ -498,6 +517,10 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable,
             this.m_21195_(MobEffects.f_19613_);
             this.getPersistentData().m_128473_("HexHakiForcedConquerorStunUntil");
         }
+        if (this.f_19797_ % 20 == 0 && this.m_9236_() instanceof ServerLevel level && this.m_6084_() && !this.quiet()
+            && !(this instanceof KrakenTentacle)) {
+            com.hexhaki.piece.server.Dreadfall.watch(this, this.dread(), level, BossRules.INTRO_REACH * 0.6);
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------ the bosses' guard
@@ -564,6 +587,7 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable,
         super.m_7380_(tag);
         tag.m_128405_("BossIntro", Math.max(0, this.introUntil - this.f_19797_));
         tag.m_128405_("BossScale", this.f_19804_.m_135370_(SCALE));
+        tag.m_128405_("BossDread", this.dread());
     }
 
     @Override
@@ -571,6 +595,7 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable,
         super.m_7378_(tag);
         this.introUntil = this.f_19797_ + tag.m_128451_("BossIntro");
         this.f_19804_.m_135381_(SCALE, Math.max(100, tag.m_128451_("BossScale")));
+        this.dread(tag.m_128451_("BossDread"));
     }
 
     // ------------------------------------------------------------------------------------------------------ GeckoLib

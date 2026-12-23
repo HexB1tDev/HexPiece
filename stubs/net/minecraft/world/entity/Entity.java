@@ -75,6 +75,8 @@ public abstract class Entity {
     /** isSwimming */ public boolean m_6069_() { throw new UnsupportedOperationException(); }
     /** isVisuallySwimming (5.8.5: the player's renderer lets a swimming body's model down and back by it) */ public boolean m_6067_() { throw new UnsupportedOperationException(); }
     /** isSprinting */ public boolean m_20142_() { throw new UnsupportedOperationException(); }
+    /** isInvisibleTo (1.0.5) */ public boolean m_20177_(net.minecraft.world.entity.player.Player player) { throw new UnsupportedOperationException(); }
+    /** getNameTagOffsetY (1.0.5) */ public float m_278726_() { throw new UnsupportedOperationException(); }
     /** isCrouching */ public boolean m_6047_() { throw new UnsupportedOperationException(); }
     /** saveWithoutId(tag) */ public net.minecraft.nbt.CompoundTag m_20240_(net.minecraft.nbt.CompoundTag tag) { throw new UnsupportedOperationException(); }
     /** save(tag) */ public boolean m_20223_(net.minecraft.nbt.CompoundTag tag) { throw new UnsupportedOperationException(); }

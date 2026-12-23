@@ -158,7 +158,7 @@ public final class ProgressServer {
         for (int s : spent(player)) {
             used += s;
         }
-        return Math.max(0, ProgressRules.points(level(player)) - used - FruitPoints.spent(player));
+        return Math.max(0, ProgressRules.points(level(player)) - used - FruitPoints.spent(player) - LegendServer.spent(player));
     }
 
     /** The attribute every new point goes into on its own (null none, or one that takes no more). */
@@ -276,10 +276,14 @@ public final class ProgressServer {
         t.m_128405_("Level", l);
         t.m_128356_("Xp", 0L);
         int[] s = spent(player);
-        int room = ProgressRules.points(l) - FruitPoints.spent(player);
+        if (LegendServer.spent(player) > ProgressRules.points(l)) {
+            LegendServer.clear(player);
+        }
+        int all = ProgressRules.points(l) - LegendServer.spent(player);
+        int room = all - FruitPoints.spent(player);
         if (room < 0) {
             FruitPoints.clear(player); // fewer points than the fruit's moves cost: they are given back whole
-            room = ProgressRules.points(l);
+            room = all;
         }
         for (int i = s.length - 1; i >= 0; i--) {
             int over = 0;

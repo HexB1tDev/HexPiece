@@ -52,6 +52,6 @@ public final class Mine {
         for (int v : spent) {
             used += v;
         }
-        return Math.max(0, ProgressRules.points(level) - used - FruitShop.spent(fruit, moves));
+        return Math.max(0, ProgressRules.points(level) - used - FruitShop.spent(fruit, moves) - com.hexhaki.piece.legend.Aura.spent(com.hexhaki.piece.legend.MyLegend.bought));
     }
 }

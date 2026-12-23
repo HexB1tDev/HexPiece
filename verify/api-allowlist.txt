@@ -1041,3 +1041,13 @@ M net/minecraft/client/Options m_92147_ (Lnet/minecraft/sounds/SoundSource;)F   
 F net/minecraft/sounds/SoundSource MASTER Lnet/minecraft/sounds/SoundSource;   # [srg] ami.a MASTER: joined.tsrg ami "a MASTER" (enum constants keep their names)
 M net/minecraft/world/entity/Entity m_20240_ (Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;   # [srg] saveWithoutId: joined.tsrg bfj "f (Lqr;)Lqr; m_20240_"; intermediary METHOD bfj (Lqr;)Lqr; method_5647 (yarn writeNbt)
 M net/minecraft/world/entity/Entity m_20340_ (Z)V   # [srg] setCustomNameVisible: joined.tsrg bfj "n (Z)V m_20340_"; intermediary METHOD bfj (Z)V method_5880 (yarn setCustomNameVisible)
+
+# --- 1.0.5: the title worn, a line over a player's name (client/NameTitlesClient) -------------------------------------------------------
+M net/minecraft/client/Minecraft m_91404_ ()Z   # [srg] renderNames: joined.tsrg enn "J ()Z m_91404_"; intermediary METHOD enn ()Z method_1498 (yarn isHudEnabled)
+M net/minecraft/world/entity/Entity m_20177_ (Lnet/minecraft/world/entity/player/Player;)Z   # [srg] isInvisibleTo: joined.tsrg bfj "d (Lbyo;)Z m_20177_"; intermediary METHOD bfj (Lbyo;)Z method_5756 (yarn isInvisibleTo)
+M net/minecraft/world/entity/Entity m_278726_ ()F   # [srg] getNameTagOffsetY: joined.tsrg bfj "df ()F m_278726_"; intermediary METHOD bfj ()F method_51152 (yarn getNameLabelHeight)
+M net/minecraft/client/renderer/entity/EntityRenderDispatcher m_253208_ ()Lorg/joml/Quaternionf;   # [srg] cameraOrientation: joined.tsrg fow "b ()Lorg/joml/Quaternionf; m_253208_"; intermediary METHOD fow method_24197 (yarn getRotation)
+M net/minecraftforge/client/event/RenderNameTagEvent getPoseStack ()Lcom/mojang/blaze3d/vertex/PoseStack;   # [forge] 1.20.1 client/event/RenderNameTagEvent.java "public PoseStack getPoseStack()"; posted by EntityRenderer.render in the entity's own pose
+M net/minecraftforge/client/event/RenderNameTagEvent getMultiBufferSource ()Lnet/minecraft/client/renderer/MultiBufferSource;   # [forge] same "public MultiBufferSource getMultiBufferSource()"
+M net/minecraftforge/client/event/RenderNameTagEvent getPackedLight ()I   # [forge] same "public int getPackedLight()"
+M net/minecraftforge/eventbus/api/Event getResult ()Lnet/minecraftforge/eventbus/api/Event$Result;   # [forge] EventBus 6.0 api/Event.java "public Result getResult()"

@@ -18,15 +18,20 @@ import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 /**
- * A player's HexPiece profile as a client sees it: gender, side and style for everyone that player is seen by; the masteries, renown,
- * whether the start menu was done and (2.4.6) the alignment only for the player themselves ({@code full}).
+ * A player's HexPiece profile as a client sees it: gender, side, style, renown (the rank before their name), the title and the aura they
+ * wear for everyone that player is seen by; the masteries, whether the start menu was done and the alignment only for the player
+ * themselves ({@code full}).
  */
-public record S2CProfile(int entity, int gender, int faction, int style, boolean full, boolean chosen, int[] mastery, long renown, int alignment) {
+public record S2CProfile(int entity, int gender, int faction, int style, boolean full, boolean chosen, int[] mastery, long renown, int alignment,
+                         String title, String aura) {
     public static void encode(S2CProfile message, FriendlyByteBuf buffer) {
         buffer.writeInt(message.entity);
         buffer.writeByte(message.gender);
         buffer.writeByte(message.faction);
         buffer.writeByte(message.style);
+        buffer.m_130103_(message.renown);
+        S2CSeaTalk.text(buffer, message.title);
+        S2CSeaTalk.text(buffer, message.aura);
         buffer.writeBoolean(message.full);
         if (message.full) {
             buffer.writeBoolean(message.chosen);
@@ -34,7 +39,6 @@ public record S2CProfile(int entity, int gender, int faction, int style, boolean
             for (int value : message.mastery) {
                 buffer.writeShort(value);
             }
-            buffer.m_130103_(message.renown);
             buffer.writeByte(message.alignment);
         }
     }
@@ -44,17 +48,19 @@ public record S2CProfile(int entity, int gender, int faction, int style, boolean
         int gender = buffer.readByte();
         int faction = buffer.readByte();
         int style = buffer.readByte();
+        long renown = buffer.m_130258_();
+        String title = S2CSeaTalk.text(buffer);
+        String aura = S2CSeaTalk.text(buffer);
         boolean full = buffer.readBoolean();
         if (!full) {
-            return new S2CProfile(entity, gender, faction, style, false, false, new int[0], 0L, 0);
+            return new S2CProfile(entity, gender, faction, style, false, false, new int[0], renown, 0, title, aura);
         }
         boolean chosen = buffer.readBoolean();
         int[] mastery = new int[Math.max(0, Math.min(32, buffer.readByte()))];
         for (int i = 0; i < mastery.length; i++) {
             mastery[i] = buffer.readShort();
         }
-        long renown = buffer.m_130258_();
-        return new S2CProfile(entity, gender, faction, style, true, chosen, mastery, renown, buffer.readByte());
+        return new S2CProfile(entity, gender, faction, style, true, chosen, mastery, renown, buffer.readByte(), title, aura);
     }
 
     public static void handle(S2CProfile message, Supplier<NetworkEvent.Context> supplier) {

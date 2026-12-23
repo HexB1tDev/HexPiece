@@ -81,7 +81,7 @@ public final class FruitPoints {
      * set lower.
      */
     static void settle(ServerPlayer player) {
-        int used = 0;
+        int used = LegendServer.spent(player);
         for (int s : ProgressServer.spent(player)) {
             used += s;
         }

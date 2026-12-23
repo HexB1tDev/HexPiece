@@ -249,7 +249,7 @@ public final class RedDragon extends LegendBoss {
         if (!this.met && foe != null) {
             // one met before its entrance was made (an old world's): its intro and its roar as it stands
             this.met = true;
-            this.intro(BossRules.DRAGON, BossRules.DRAGON_TITLE);
+            this.intro(BossRules.DRAGON, com.hexhaki.piece.legend.Dread.title(this.dread(), BossRules.DRAGON_TITLE));
             this.roarShow();
         }
         String clip = this.clip();
@@ -408,7 +408,7 @@ public final class RedDragon extends LegendBoss {
         this.m_20256_(new Vec3(0.0, Math.min(0.0, this.m_20184_().f_82480_), 0.0)); // anchored where it lands: its clip flies it in
         int age = this.f_19797_ - this.modeAt;
         if (age == 1) {
-            this.intro(BossRules.DRAGON, BossRules.DRAGON_TITLE, BossRules.ENTER_MOST);
+            this.intro(BossRules.DRAGON, com.hexhaki.piece.legend.Dread.title(this.dread(), BossRules.DRAGON_TITLE), BossRules.ENTER_MOST);
         }
         if (age == 1 || age == 20) {
             this.sound(BossSounds.WINGS, 6.0F, 0.6F); // its two wingbeats as it comes in
@@ -710,7 +710,7 @@ public final class RedDragon extends LegendBoss {
         this.struck = false;
         this.play(useLeft ? "claw_slap_l" : "claw_slap_r");
         this.face(body.m_20182_(), 20.0F);
-        this.nextClaw = this.f_19797_ + BossRules.CLAW_EVERY;
+        this.nextClaw = this.f_19797_ + this.rest(BossRules.CLAW_EVERY);
         this.nextMove = Math.max(this.nextMove, this.f_19797_ + 24);
         this.sound(BossSounds.WINGS, 3.0F, 1.35F);
     }
@@ -740,7 +740,7 @@ public final class RedDragon extends LegendBoss {
     void tail() {
         this.struck = false;
         this.play("tail_sweep");
-        this.nextTail = this.f_19797_ + BossRules.TAIL_EVERY;
+        this.nextTail = this.f_19797_ + this.rest(BossRules.TAIL_EVERY);
         this.nextMove = Math.max(this.nextMove, this.f_19797_ + 30);
         this.sound(BossSounds.WINGS, 3.5F, 0.8F);
     }
@@ -774,7 +774,7 @@ public final class RedDragon extends LegendBoss {
         this.play("paw_slam");
         this.struck = false;
         this.sprang = false;
-        this.nextSlam = this.f_19797_ + BossRules.PAW_SLAM_EVERY;
+        this.nextSlam = this.f_19797_ + this.rest(BossRules.PAW_SLAM_EVERY);
         this.nextMove = this.f_19797_ + (int) Math.ceil(BossMotion.SLAM_SPRING * 20.0 + (BossMotion.LANDED - BossMotion.SLAM_FALL) * 20.0) + 10;
         this.sound(BossSounds.WINGS, 3.0F, 0.6F);
     }
@@ -847,7 +847,7 @@ public final class RedDragon extends LegendBoss {
         this.chargeHits = 0;
         this.chargeLast.clear();
         this.thrown = false;
-        this.nextCharge = this.f_19797_ + BossRules.CHARGE_EVERY + this.m_217043_().m_188503_(400);
+        this.nextCharge = this.f_19797_ + this.rest(BossRules.CHARGE_EVERY + this.m_217043_().m_188503_(400));
         this.nextMove = this.f_19797_ + 20;
         this.sound(BossSounds.DRAGON_ROAR, 5.0F, 0.8F);
     }

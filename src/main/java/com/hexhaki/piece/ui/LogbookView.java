@@ -30,6 +30,7 @@ import java.util.List;
  *   <li>Haki ({@link HakiView}): the three Haki, each with its points and its stages, in chains until its quests are done.</li>
  *   <li>Fruit ({@link FruitView}): the Devil Fruit eaten, each of its moves opened with skill points, and the quick slots.</li>
  *   <li>Quests ({@link QuestsView}): the quests open, in chains or done, each tracked on the HUD from its own row.</li>
+ *   <li>Legend ({@link LegendView}): the titles, the auras and the Dread.</li>
  *   <li>Abilities ({@link AbilitiesPage}): every power that is not the fruit's, and the blades.</li>
  *   <li>Crew ({@link CrewView}).</li>
  *   <li>Bank ({@link BankView}): the Hexes carried and kept, and the last that came and went.</li>
@@ -38,9 +39,9 @@ import java.util.List;
  * (click one, or press its key, to put the picked ability there).
  */
 public final class LogbookView {
-    public static final String[] TABS = {"Masteries", "Haki", "Fruit", "Quests", "Abilities", "Crew", "Bank", "Map"};
+    public static final String[] TABS = {"Masteries", "Haki", "Fruit", "Quests", "Legend", "Abilities", "Crew", "Bank", "Map"};
     /** The tabs' words where the full ones have no room. */
-    static final String[] SHORT = {"Stats", "Haki", "Fruit", "Quests", "Powers", "Crew", "Bank", "Map"};
+    static final String[] SHORT = {"Stats", "Haki", "Fruit", "Quests", "Legend", "Powers", "Crew", "Bank", "Map"};
     /** The first page: the Masteries ({@link MasteriesView}). */
     public static final int OVERVIEW = 0;
     /** The three Haki ({@link HakiView}). */
@@ -49,20 +50,23 @@ public final class LogbookView {
     public static final int FRUIT = 2;
     /** The quests ({@link QuestsView}). */
     public static final int QUESTS = 3;
+    /** The titles, the auras and the Dread ({@link LegendView}). */
+    public static final int LEGEND = 4;
     /** Every power that is not the fruit's ({@link AbilitiesPage}). */
-    public static final int ABILITIES = 4;
+    public static final int ABILITIES = 5;
     /** The crew ({@link CrewView}). */
-    public static final int CREW = 5;
+    public static final int CREW = 6;
     /** The purse and the bank ({@link BankView}). */
-    public static final int BANK = 6;
+    public static final int BANK = 7;
     /** The chart of every island anyone has found ({@link ChartView}). */
-    public static final int MAP = 7;
+    public static final int MAP = 8;
     /** Each page's one line under the tabs: how it works, in a sentence. */
     static final String[] GUIDES = {
         "Every level gives a point. Press a + to spend it, or hold it down to spend many.",
         "Three Haki, each opened by its quests. Points make them reach further and burn less.",
         "Points open the fruit's moves, one by one. Lose the fruit and they all come back.",
         "Quests open on their own as you level and finish the stage before. Everything you do counts.",
+        "Titles and auras, won by great deeds and worn for all to see, and how hard the great foes come.",
         "Every power that is not the fruit's: blades, WiFi Haki, Galaxy Impact, and how far each blade has come.",
         "Sail with friends under one flag: the captain invites, promotes and renames.",
         "The purse pays and falls with its owner. What lies in the bank stays, whatever happens.",
@@ -74,7 +78,7 @@ public final class LogbookView {
     static final int TABS_H = 15;
     static final int TAB_W = 92;
     /** Each tab's symbol. */
-    static final Glyph[] TAB_GLYPHS = {Glyph.STAR, Glyph.HAKI, Glyph.FRUIT, Glyph.SCROLL, Glyph.SWORDS, Glyph.FLAG, Glyph.BANK, Glyph.MAP};
+    static final Glyph[] TAB_GLYPHS = {Glyph.STAR, Glyph.HAKI, Glyph.FRUIT, Glyph.SCROLL, Glyph.CROWN, Glyph.SWORDS, Glyph.FLAG, Glyph.BANK, Glyph.MAP};
     /**
      * One line of a list: a move, a technique or an upgrade. {@code key}: its key cap ("G", "Ctrl+R", "M1", "-"); {@code info}: how it
      * is used ("tap or hold", "3.0s recharge"); {@code lock}: what it still needs (shown while not {@code open}); {@code ability}: the
@@ -149,6 +153,9 @@ public final class LogbookView {
         public String questPick = "";
         public int questFilter = -1;
         public int questList;
+        /** The Legend page's: the list shown (LegendView.TITLES, AURAS, DREAD) and each one's line picked (-1: what is worn or set). */
+        public int legendList;
+        public final int[] legendPick = {-1, -1, -1};
         /** The Bank page's: which amount is picked (BankView.AMOUNTS; the last: all of it). */
         public int amount = BankView.AMOUNTS.length - 1;
         /** The Map page's: the spot in its middle (NaN: the player's own), blocks to a pixel, the island picked (null: none). */
@@ -401,6 +408,9 @@ public final class LogbookView {
         if (state.tab == QUESTS) {
             return QuestsView.at(c, l, data.quests(), state, x, y);
         }
+        if (state.tab == LEGEND) {
+            return LegendView.at(l, state, x, y);
+        }
         if (state.tab == CREW) {
             return CrewView.at(c, l, data.crew(), state, x, y, data.crewAge());
         }
@@ -455,6 +465,8 @@ public final class LogbookView {
         } else if (state.tab == QUESTS) {
             QuestsView.side = data.profile().faction().choice() ? data.profile().faction().name() : "";
             QuestsView.draw(c, l, data.quests(), state, hover, time);
+        } else if (state.tab == LEGEND) {
+            LegendView.draw(c, l, data, state, hover, time);
         } else if (state.tab == CREW) {
             CrewView.draw(c, l, data.crew(), state, hover, time, data.crewAge());
         } else if (state.tab == BANK) {
@@ -534,6 +546,9 @@ public final class LogbookView {
             int open = QuestsView.count(data.quests(), QuestsView.ACTIVE);
             return open > 0 ? String.valueOf(open) : "";
         }
+        if (tab == LEGEND) {
+            return QuestsView.titles.isEmpty() ? "" : String.valueOf(QuestsView.titles.size());
+        }
         if (tab == CREW) {
             return data.crew().members().isEmpty() ? "" : String.valueOf(data.crew().members().size());
         }
@@ -585,6 +600,9 @@ public final class LogbookView {
         if (state.tab == OVERVIEW) {
             return data.progress().free() > 0 ? "Hold a + to spend many at once."
                 : "Pick a mastery to read it.";
+        }
+        if (state.tab == LEGEND) {
+            return LegendView.hint(state);
         }
         if (state.tab == CREW) {
             return CrewView.hint(data.crew(), state);

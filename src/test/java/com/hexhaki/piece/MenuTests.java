@@ -131,7 +131,7 @@ public final class MenuTests {
 
     static void rows() {
         LogbookView.Data data = LogbookView.sample(0, false);
-        Check.that(String.join(" ", LogbookView.TABS).equals("Masteries Haki Fruit Quests Abilities Crew Bank Map")
+        Check.that(String.join(" ", LogbookView.TABS).equals("Masteries Haki Fruit Quests Legend Abilities Crew Bank Map")
             && LogbookView.TABS[LogbookView.HAKI].equals("Haki") && LogbookView.TABS[LogbookView.FRUIT].equals("Fruit")
             && LogbookView.TABS[LogbookView.ABILITIES].equals("Abilities") && LogbookView.TABS[LogbookView.BANK].equals("Bank")
             && LogbookView.TABS[LogbookView.MAP].equals("Map"), "the log's pages, the Haki before the Fruit");

@@ -12,6 +12,7 @@ package com.hexhaki.piece.npc;
 
 import com.hexhaki.piece.boss.BossGuard;
 import com.hexhaki.piece.boss.BossRules;
+import com.hexhaki.piece.legend.Dread;
 import com.hexhaki.piece.npc.WarlordRules.Act;
 import com.hexhaki.piece.npc.WarlordRules.Who;
 import com.hexhaki.piece.server.WarlordMoves;
@@ -55,6 +56,8 @@ public class Warlord extends PathfinderMob {
     static final EntityDataAccessor<Integer> SINCE = SynchedEntityData.m_135353_(Warlord.class, EntityDataSerializers.f_135028_);
     /** What each blow is divided by, in hundredths (BossRules.scale: a creature keeps no more than 1024). */
     static final EntityDataAccessor<Integer> SCALE = SynchedEntityData.m_135353_(Warlord.class, EntityDataSerializers.f_135028_);
+    /** How deep a Dread he fights at (legend/Dread; 0: as he always is). */
+    static final EntityDataAccessor<Integer> DREAD = SynchedEntityData.m_135353_(Warlord.class, EntityDataSerializers.f_135028_);
     public static final int CALM = -3;
     public static final int RISING = -2;
     public static final int STANDING = -1;
@@ -98,6 +101,7 @@ public class Warlord extends PathfinderMob {
         this.f_19804_.m_135372_(ACT, CALM);
         this.f_19804_.m_135372_(SINCE, 0);
         this.f_19804_.m_135372_(SCALE, 100);
+        this.f_19804_.m_135372_(DREAD, 0);
     }
 
     public static AttributeSupplier.Builder attributes() {
@@ -131,6 +135,15 @@ public class Warlord extends PathfinderMob {
         this.m_21051_(Attributes.f_22276_).m_22100_(health / scale);
         this.m_21153_(this.m_21233_());
         this.f_19804_.m_135381_(SCALE, (int) Math.round(scale * 100.0));
+    }
+
+    /** How deep a Dread he fights at: that of whoever he took on. */
+    public int dread() {
+        return this.f_19804_.m_135370_(DREAD);
+    }
+
+    public void dread(int depth) {
+        this.f_19804_.m_135381_(DREAD, Dread.clamp(depth));
     }
 
     private void look(float yaw) {
@@ -215,6 +228,9 @@ public class Warlord extends PathfinderMob {
             this.wait(level, now);
             return;
         }
+        if (this.act() != RISING && PathPace.beat(now, this, 20)) {
+            com.hexhaki.piece.server.Dreadfall.watch(this, this.dread(), level, WarlordRules.LEASH);
+        }
         if (com.hexhaki.piece.server.WarlordHaki.tick(this, level, now)) {
             return;
         }
@@ -294,6 +310,7 @@ public class Warlord extends PathfinderMob {
         this.foe = who;
         this.foeSeen = now;
         this.body(RISING);
+        this.dread(who instanceof ServerPlayer p ? com.hexhaki.piece.server.LegendServer.depth(p) : 0);
         WarlordServer.taken(this, level);
     }
 
@@ -306,7 +323,8 @@ public class Warlord extends PathfinderMob {
         this.rested = new long[this.rested.length];
         this.play.end();
         this.m_21573_().m_26573_();
-        this.m_21153_(this.m_21233_());
+        this.dread(0);
+        this.health(this.who().health);
         this.m_7678_(this.home.f_82479_, this.home.f_82480_, this.home.f_82481_, this.homeYaw, 0.0F);
         this.body(CALM);
     }
@@ -411,7 +429,7 @@ public class Warlord extends PathfinderMob {
         this.body(place);
         this.play.begin(act);
         this.last = place;
-        this.rested[place] = now + Math.round((act.rest() + act.ticks()) * (this.turned ? WarlordRules.HASTE : 1.0));
+        this.rested[place] = now + Math.round((Dread.rest(act.rest(), this.dread()) + act.ticks()) * (this.turned ? WarlordRules.HASTE : 1.0));
         if (act.shout() != null) {
             com.hexhaki.piece.server.Bubbles.say(this, act.shout());
         }
@@ -427,7 +445,7 @@ public class Warlord extends PathfinderMob {
         if (t >= act.ticks()) {
             this.play.end();
             this.body(STANDING);
-            this.nextAct = now + Math.round(this.who().pause * (this.turned ? WarlordRules.HASTE : 1.0));
+            this.nextAct = now + Math.round(Dread.rest(this.who().pause, this.dread()) * (this.turned ? WarlordRules.HASTE : 1.0));
         }
     }
 

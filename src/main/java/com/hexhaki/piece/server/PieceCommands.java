@@ -295,7 +295,7 @@ public final class PieceCommands {
         "§f/hp rage§7: the scene a death in the family begins, and the Rage it ends in (no one is harmed)",
         "§f/hp will§7 (the questions now), §f/hp will set good|strength|king|control|freedom|fury|ambition§7, §f/hp will reset",
         "§f/hp bounty <millions>§7 (pirates), §f/hp honor <millions>§7 (Marines), §f/hp max§7, §f/hp wanted <0-5>§7, §f/hp hexes <amount>§7, §f/hp reset§7 (the start menu)",
-        "§f/hp event [name|stop]§7, §f/hp kraken§7, §f/hp dragon§7, §f/hp ground kraken|dragon§7 (its place on the map), §f/hp kibble [count]§7, §f/hp ship forget <player>"};
+        "§f/hp event [name|stop]§7, §f/hp kraken§7, §f/hp dragon§7, §f/hp ground kraken|dragon§7 (its place on the map), §f/hp warlord <name> [here|go]§7, §f/hp kibble [count]§7, §f/hp ship forget <player>"};
 
     static int help(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().m_81375_();

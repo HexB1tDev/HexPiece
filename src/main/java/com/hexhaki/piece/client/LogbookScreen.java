@@ -246,9 +246,17 @@ public final class LogbookScreen extends Screen {
             boolean on = at.startsWith("qtrack:");
             PieceNetwork.toServer(new com.hexhaki.piece.network.C2SQuest(at.substring(on ? 7 : 9), on));
         } else if (at.equals("title")) {
-            // the next earned title worn (after the last: none)
-            String next = com.hexhaki.piece.ui.QuestsView.nextTitle(com.hexhaki.piece.ui.QuestsView.titles, com.hexhaki.piece.ui.QuestsView.title);
-            PieceNetwork.toServer(new com.hexhaki.piece.network.C2SQuest("title:" + next, true));
+            this.tab(LogbookView.LEGEND); // every title, on its own page
+            com.hexhaki.piece.ui.LegendView.open(this.state, com.hexhaki.piece.ui.LegendView.TITLES);
+        } else if (at.startsWith("legend:")) {
+            this.state.time = this.time();
+            String ask = com.hexhaki.piece.ui.LegendView.click(this.state, at, data.progress().free());
+            if (ask != null) {
+                PieceNetwork.toServer(new com.hexhaki.piece.network.C2SQuest(ask, true));
+                this.stale();
+                chime();
+                return true;
+            }
         } else if (at.startsWith("attr:")) {
             this.state.picked = Integer.parseInt(at.substring(5)); // a mastery picked on the Masteries page (-1 the medal: none)
         } else if (at.startsWith("plus:") || at.startsWith("spend:")) {
@@ -344,6 +352,11 @@ public final class LogbookScreen extends Screen {
             this.state.scroll = Math.max(0, Math.min(max, this.state.scroll - (int) Math.signum(delta) * 2));
             return true;
         }
+        if (this.state.tab == LogbookView.LEGEND) {
+            int max = com.hexhaki.piece.ui.LegendView.maxScroll(this.layout(), this.state);
+            this.state.scroll = Math.max(0, Math.min(max, this.state.scroll - (int) Math.signum(delta) * 2));
+            return true;
+        }
         if (this.state.tab == LogbookView.CREW) {
             int max = CrewView.maxScroll(this.layout(), CrewView.rows(this.data().crew()));
             this.state.scroll = Math.max(0, Math.min(max, this.state.scroll - (int) Math.signum(delta) * 2));
@@ -406,6 +419,10 @@ public final class LogbookScreen extends Screen {
             case 264, 265 -> { // down, up
                 if (this.state.tab == LogbookView.QUESTS) {
                     com.hexhaki.piece.ui.QuestsView.step(this.layout(), this.data().quests(), this.state, keyCode == 264 ? 1 : -1);
+                    return true;
+                }
+                if (this.state.tab == LogbookView.LEGEND) {
+                    com.hexhaki.piece.ui.LegendView.step(this.layout(), this.state, keyCode == 264 ? 1 : -1);
                     return true;
                 }
                 if (this.state.tab == LogbookView.OVERVIEW) {

@@ -305,9 +305,6 @@ public final class QuestTests {
         s = seen(home);
         QuestProgress.advance(home, c, s, Deed.FURNISH, "captains_single_bed", 1);
         Check.that(c[0] == 1, "a bed (any bed piece) set aboard");
-        Check.that(QuestsView.nextTitle(List.of("A", "B"), "").equals("A") && QuestsView.nextTitle(List.of("A", "B"), "A").equals("B")
-            && QuestsView.nextTitle(List.of("A", "B"), "B").isEmpty() && QuestsView.nextTitle(List.of(), "").isEmpty(),
-            "titles worn in turn, then none");
         String src = "src/main/java/com/hexhaki/piece/";
         String talk = Files.readString(Path.of(src + "server/SeaTalkServer.java"));
         Check.that(talk.contains("Deed.FAMILY_GIFT") && talk.contains("Deed.FAMILY_TALK") && talk.contains("Deed.DEVOTED")

@@ -132,7 +132,7 @@ public final class MasteriesView {
 
     /**
      * "attr:N" (an attribute's tile, -1 the medal), "plus:N" (its +), "spend:1/10/100/5000", "auto:N" (every new point there, or no more),
-     * "title" (the next title worn), or null.
+     * "title" (the Legend page, at the titles), or null.
      */
     public static String at(LogbookView.Layout l, Progress p, LogbookView.State s, double x, double y) {
         if (!picked(s) && !QuestsView.titles.isEmpty() && LogbookView.inside(titleButton(l), x, y)) {

@@ -20,7 +20,8 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * The rank before a player's name on this client, over their head: as server/NameTitles writes it (chat/ChatName), from what this client
- * was told of them (PieceClient: their side and renown). Refreshed when their profile comes.
+ * was told of them (PieceClient: their side and renown). Refreshed when their profile comes. The title they wear stands a line over it, in
+ * its metal (legend/Titles).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class NameTitlesClient {
@@ -48,6 +49,43 @@ public final class NameTitlesClient {
         Minecraft minecraft = Minecraft.m_91087_();
         if (minecraft.f_91074_ != null && event.getEntity() == minecraft.f_91074_) {
             event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+        }
+    }
+
+    /** A name tag's line (blocks), as the game sets one line over another. */
+    static final float LINE = 9.0F * 1.15F * 0.025F;
+    /** How far a name tag is drawn, and one of someone who sneaks (blocks). */
+    static final double FAR = 64.0;
+    static final double FAR_SNEAKING = 32.0;
+
+    /** The title {@code event}'s player wears, a line over their name, wherever that is drawn. */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void title(net.minecraftforge.client.event.RenderNameTagEvent event) {
+        if (!(event.getEntity() instanceof net.minecraft.world.entity.player.Player who) || event.getResult() == net.minecraftforge.eventbus.api.Event.Result.DENY) {
+            return;
+        }
+        S2CProfile seen = PieceClient.seen(who.m_19879_());
+        Minecraft minecraft = Minecraft.m_91087_();
+        if (seen == null || seen.title().isEmpty() || minecraft.f_91074_ == null || who == minecraft.f_91074_ || who == minecraft.m_91288_()
+            || !Minecraft.m_91404_() || who.m_20177_(minecraft.f_91074_) || who.m_20160_()) {
+            return;
+        }
+        double far = who.m_6047_() ? FAR_SNEAKING : FAR;
+        if (minecraft.f_91063_.m_109153_().m_90583_().m_82557_(who.m_20182_()) > far * far) {
+            return;
+        }
+        com.mojang.blaze3d.vertex.PoseStack pose = event.getPoseStack();
+        pose.m_85836_();
+        try {
+            pose.m_252880_(0.0F, who.m_278726_() + LINE, 0.0F);
+            pose.m_252781_(minecraft.m_91290_().m_253208_());
+            pose.m_85841_(-0.025F, -0.025F, 0.025F);
+            net.minecraft.client.gui.Font font = minecraft.f_91062_;
+            float x = -font.m_92895_(seen.title()) / 2.0F;
+            font.m_271703_(seen.title(), x, 0.0F, com.hexhaki.piece.legend.Titles.colour(seen.title()), false, pose.m_85850_().m_252922_(), event.getMultiBufferSource(),
+                net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0x40000000, event.getPackedLight());
+        } finally {
+            pose.m_85849_();
         }
     }
 

@@ -77,15 +77,6 @@ public final class QuestsView {
         title = worn == null ? "" : worn;
     }
 
-    /** The title after {@code worn} among {@code earned} ("" after the last: none worn). */
-    public static String nextTitle(List<String> earned, String worn) {
-        if (earned.isEmpty()) {
-            return "";
-        }
-        int at = earned.indexOf(worn);
-        return at + 1 >= earned.size() ? (at < 0 ? earned.get(0) : "") : earned.get(at + 1);
-    }
-
     /** 5.5.9: whether the quest opening {@code power} (QuestBook's) is done, as the server last said (the client's locks). */
     public static boolean unlocked(String power) {
         for (Line l : latest) {

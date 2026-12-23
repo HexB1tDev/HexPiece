@@ -302,7 +302,7 @@ public final class WarlordMoves {
     // ------------------------------------------------------------------------------------------------------ the blows
 
     static float power(Warlord w, Blow b) {
-        return (float) (w.who().damage * b.power());
+        return (float) (com.hexhaki.piece.legend.Dread.warlordBlow(w.who().damage, w.dread()) * b.power());
     }
 
     static DamageSource source(Warlord w) {

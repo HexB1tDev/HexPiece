@@ -12,6 +12,7 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.boss.BossRules;
+import com.hexhaki.piece.legend.Dread;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CBossIntro;
 import com.hexhaki.piece.network.S2CBossShake;
@@ -86,9 +87,13 @@ public final class BossServer {
         return rest == null || now >= rest || rest - now > BossRules.REST * 2;
     }
 
-    /** A legend's toughness at (x, z): for the players near, and for the sea it shows itself in (world/Seas.legend). */
-    static double toughness(ServerLevel level, double x, double z) {
-        return BossRules.toughness(near(level, x, z, 96.0)) * com.hexhaki.piece.world.Seas.legend(SeasServer.far(level, x, z));
+    /**
+     * A legend's toughness at (x, z): for the players near, and for the sea it shows itself in (world/Seas.legend); at a depth of the
+     * Dread the farthest sea's, and as much more as the depth makes it.
+     */
+    static double toughness(ServerLevel level, double x, double z, int dread) {
+        double far = dread > 0 ? com.hexhaki.piece.world.Seas.FARTHEST : SeasServer.far(level, x, z);
+        return BossRules.toughness(near(level, x, z, 96.0)) * com.hexhaki.piece.world.Seas.legend(far) * Dread.health(dread);
     }
 
     static int near(ServerLevel level, double x, double z, double reach) {
@@ -117,7 +122,8 @@ public final class BossServer {
                     return null;
                 }
                 k.m_7678_(x, level.m_5736_() - 0.5, z, (float) Math.toDegrees(a) + 180.0F, 0.0F);
-                k.setup(toughness(level, x, z));
+                k.dread(LegendServer.depth(p));
+                k.setup(toughness(level, x, z, k.dread()));
                 level.m_7967_(k);
                 LIVE.put("kraken", k.m_20148_());
                 return k;
@@ -157,7 +163,8 @@ public final class BossServer {
                     dragon.m_7678_(x + 0.5, y, z + 0.5, (float) Math.toDegrees(a) + 180.0F, 0.0F);
                     dragon.f_20883_ = (float) Math.toDegrees(a) + 180.0F;
                     dragon.f_20885_ = dragon.f_20883_;
-                    dragon.setup(toughness(level, x, z));
+                    dragon.dread(LegendServer.depth(p));
+                    dragon.setup(toughness(level, x, z, dragon.dread()));
                     dragon.enter();
                     level.m_7967_(dragon);
                     LIVE.put("dragon", dragon.m_20148_());
@@ -234,7 +241,10 @@ public final class BossServer {
         if (scroll != null && !scroll.m_41619_()) {
             stacks.add(r.m_188503_(stacks.size() + 1), scroll);
         }
-        if (com.hexhaki.piece.treasure.TreasureRules.root(com.hexhaki.piece.treasure.TreasureRules.ROOT_BEAST, r::m_188503_)) {
+        if (boss.dread() > 0) {
+            stacks.add(com.hexhaki.piece.hexes.HexItem.of(Dread.hexes(boss.dread())));
+        }
+        if (boss.dread() >= Dread.ROOT || com.hexhaki.piece.treasure.TreasureRules.root(com.hexhaki.piece.treasure.TreasureRules.ROOT_BEAST, r::m_188503_)) {
             stacks.add(r.m_188503_(stacks.size() + 1), new ItemStack(com.hexhaki.piece.PieceItems.MAGICAL_ROOT.get(), 1));
         }
         double y = "kraken".equals(kind) ? level.m_5736_() + 0.5 : boss.m_20186_() + 1.0;
@@ -243,7 +253,7 @@ public final class BossServer {
         for (ServerPlayer p : level.m_6907_()) {
             // 5.6.7: only to those who fought it or saw it fall, never the whole server
             if (boss.hurtBy().contains(p.m_20148_()) || p.m_20280_(boss) < 128.0 * 128.0) {
-                Say.to(p, Say.BOSS, name, "fallen, a mythical chest where it fell");
+                Say.to(p, Say.BOSS, name, (boss.dread() > 0 ? "fallen at " + Dread.label(boss.dread()) : "fallen") + ", a mythical chest where it fell");
             }
         }
         for (UUID id : boss.hurtBy()) {
@@ -254,7 +264,9 @@ public final class BossServer {
                     // 6.7.2: each fighter with Armament on as it falls, not only the last blow's (Galaxy Impact's trial)
                     Quests.post(p, com.hexhaki.piece.quest.Deed.KILL_COATED, "boss:" + kind, 1);
                 }
-                ProgressServer.award(p, com.hexhaki.piece.progress.ProgressConfig.get().xp("legend") * boss.worth(), "a legend beaten");
+                ProgressServer.award(p, com.hexhaki.piece.progress.ProgressConfig.get().xp("legend") * boss.worth()
+                    + Dread.xp(boss.dread(), ProgressServer.level(p)), "a legend beaten");
+                LegendServer.beaten(p, "boss:" + kind, boss.dread());
             }
         }
     }

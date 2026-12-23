@@ -1572,6 +1572,23 @@ public class UiPreview {
         });
     }
 
+    /** The Legend page: its three lists, won and not, at two sizes. */
+    static void legend(String dir) throws Exception {
+        com.hexhaki.piece.ui.LegendView.sample();
+        Object[][] shots = {{"legend-titles", 0, -1, "legend:do", 640, 360, 7.2}, {"legend-title-far", 0, 9, "legend:row:3", 640, 360, 7.2},
+            {"legend-aura", 1, -1, "", 640, 360, 7.2}, {"legend-aura-tyrant", 1, 5, "", 640, 360, 6.1}, {"legend-aura-moon", 1, 7, "", 640, 360, 6.1},
+            {"legend-aura-buy", 1, 9, "legend:do", 640, 360, 6.1}, {"legend-dread", 2, -1, "", 640, 360, 7.2}, {"legend-dread-0", 2, 0, "", 640, 360, 7.2},
+            {"legend-dread-5", 2, 5, "", 640, 360, 7.2}, {"legend-titles-small", 0, -1, "", 427, 240, 7.2}, {"legend-aura-small", 1, 12, "", 427, 240, 7.2},
+            {"legend-dread-small", 2, 3, "", 427, 240, 7.2}, {"legend-big", 1, 12, "", 960, 540, 7.2}};
+        for (Object[] shot : shots) {
+            LogbookView.State state = new LogbookView.State(LogbookView.LEGEND);
+            state.legendList = (Integer) shot[1];
+            state.legendPick[state.legendList] = (Integer) shot[2];
+            LogbookView.Layout layout = LogbookView.Layout.of((Integer) shot[4], (Integer) shot[5]);
+            save(dir, (String) shot[0], (Integer) shot[4], (Integer) shot[5], c -> LogbookView.draw(c, layout, LogbookView.sample(0, false), state, (String) shot[3], (Double) shot[6]));
+        }
+    }
+
     static void masteries(String dir) throws Exception {
         new File(dir).mkdirs();
         Object[][] shots = {
@@ -1671,6 +1688,7 @@ public class UiPreview {
             LogbookView.Layout small = LogbookView.Layout.of(427, 240);
             save(dir, "masteries-titles-small", 427, 240, c -> LogbookView.draw(c, small, data, state, "", 7.2));
         }
+        legend(dir);
         com.hexhaki.piece.ui.QuestsView.titles(java.util.List.of(), "");
         // 5.6.1: the timed world event on the HUD (coming, on, over) over the tracked quests, and on the Quests tab
         long when = System.currentTimeMillis();

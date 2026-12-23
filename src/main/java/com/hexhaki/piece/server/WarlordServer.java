@@ -13,6 +13,7 @@ package com.hexhaki.piece.server;
 import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.boss.BossRules;
+import com.hexhaki.piece.legend.Dread;
 import com.hexhaki.piece.fleet.CrateLoot;
 import com.hexhaki.piece.fleet.FloatingCrate;
 import com.hexhaki.piece.hexes.HexItem;
@@ -299,8 +300,8 @@ public final class WarlordServer {
         for (ServerPlayer p : level.m_6907_()) {
             players += w.fair(p) && p.m_20280_(w) < WarlordRules.LEASH * WarlordRules.LEASH ? 1 : 0;
         }
-        w.health(w.who().health * BossRules.toughness(players));
-        BossServer.intro(level, w, w.who().label.toUpperCase(java.util.Locale.ROOT), w.who().title, WarlordRules.INTRO);
+        w.health(Dread.warlordHealth(w.who().health, w.dread()) * BossRules.toughness(players));
+        BossServer.intro(level, w, w.who().label.toUpperCase(java.util.Locale.ROOT), Dread.title(w.dread(), w.who().title), WarlordRules.INTRO);
         String[] hello = WarlordRules.hello(w.who());
         Bubbles.say(w, hello[w.m_217043_().m_188503_(hello.length)]);
     }
@@ -318,7 +319,10 @@ public final class WarlordServer {
         RandomSource r = level.m_213780_();
         List<ItemStack> stacks = new ArrayList<>();
         stacks.addAll(FloatingCrate.stacks(List.<String[]>of(new String[] {TreasureBlades.item(who.blade), "1"})));
-        stacks.add(HexItem.of(who.hexes));
+        stacks.add(HexItem.of(who.hexes + Dread.hexes(w.dread())));
+        if (w.dread() >= Dread.ROOT) {
+            stacks.add(new ItemStack(com.hexhaki.piece.PieceItems.MAGICAL_ROOT.get(), 1));
+        }
         int rank = who == Who.SOJIN ? 3 : BossRules.CHEST_RANK;
         for (ItemStack more : FloatingCrate.stacks(CrateLoot.stores(rank, who.side == Faction.MARINE ? "marine" : "pirate", r::m_188503_))) {
             stacks.add(more);
@@ -326,7 +330,7 @@ public final class WarlordServer {
         FloatingCrate.throwUp(level, w.m_20185_(), w.m_20186_() + 2.0, w.m_20189_(), 0.0, 0.35, 0.0, stacks, rank);
         for (ServerPlayer p : level.m_6907_()) {
             if (w.hurtBy().contains(p.m_20148_()) || p.m_20280_(w) < 96.0 * 96.0) {
-                Say.to(p, Say.BOSS, who.label, "beaten, the blade in a chest where the fight ended");
+                Say.to(p, Say.BOSS, who.label, (w.dread() > 0 ? "beaten at " + Dread.label(w.dread()) : "beaten") + ", the blade in a chest where the fight ended");
             }
         }
         for (UUID id : w.hurtBy()) {
@@ -336,7 +340,9 @@ public final class WarlordServer {
                 if (com.hexhaki.data.HakiData.flag(p, "armamentOn")) {
                     Quests.post(p, Deed.KILL_COATED, "warlord:" + who.key, 1);
                 }
-                ProgressServer.award(p, ProgressConfig.get().xp("legend") * who.worth, "a warlord beaten");
+                double worth = w.dread() > 0 ? Math.max(who.worth, com.hexhaki.piece.world.Seas.worth(com.hexhaki.piece.world.Seas.FARTHEST)) : who.worth;
+                ProgressServer.award(p, ProgressConfig.get().xp("legend") * worth + Dread.xp(w.dread(), ProgressServer.level(p)), "a warlord beaten");
+                LegendServer.beaten(p, "warlord:" + who.key, w.dread());
             }
         }
         if (HERE.get(who.keep) == w) {

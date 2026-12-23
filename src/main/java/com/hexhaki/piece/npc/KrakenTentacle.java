@@ -91,6 +91,7 @@ public final class KrakenTentacle extends LegendBoss {
     public void setup(Kraken kraken, int index, double toughness) {
         this.kraken = kraken.m_20148_();
         this.f_19804_.m_135381_(INDEX, index);
+        this.dread(kraken.dread());
         this.health(BossRules.TENTACLE_HEALTH * toughness);
         this.play("emerge");
         this.nextSlam = this.f_19797_ + 60 + index * 9;
@@ -161,7 +162,7 @@ public final class KrakenTentacle extends LegendBoss {
         } else {
             this.play("slam");
         }
-        this.nextSlam = this.f_19797_ + BossRules.SLAM_EVERY + this.m_217043_().m_188503_(40);
+        this.nextSlam = this.f_19797_ + this.rest(BossRules.SLAM_EVERY + this.m_217043_().m_188503_(40));
     }
 
     void face(Vec3 at, float most) {

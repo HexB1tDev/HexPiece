@@ -129,6 +129,17 @@ public final class QuestBook {
                 List.of(Objective.of(Deed.KILL, "warlord:" + who.key, 1, who.label + " beaten")),
                 Reward.of(who.hexes / 2, (int) Math.min(1600, Math.round(800 * who.worth))).titled(who.honour));
         }
+        lt("lt_warlords", "Five Empty Thrones", "Beat all five warlords in their strongholds.", Category.COMBAT,
+            List.of(Objective.distinct(Deed.KILL, "warlord:", 5, "Warlords beaten")), Reward.of(40000, 1600).titled("Throne Breaker"));
+        // the Dread (legend/Dread): the seven great foes again, harder; each depth counts for those before it
+        lt("lt_dread_1", "Into the Dread", "Beat three different great foes at Dread I or deeper.", Category.COMBAT,
+            List.of(Objective.distinct(Deed.KILL, "dread:1:", 3, "Beaten at Dread I")), Reward.of(40000, 1600).titled("Dreadwalker"));
+        lt("lt_dread_3", "No Light Left", "Beat three different great foes at Dread III or deeper.", Category.COMBAT,
+            List.of(Objective.distinct(Deed.KILL, "dread:3:", 3, "Beaten at Dread III")), Reward.of(100000, 1600).titled("Eclipse"));
+        lt("lt_dread_5", "Sovereign of the Seas", "Beat all seven great foes at Dread V.", Category.COMBAT,
+            List.of(Objective.distinct(Deed.KILL, "dread:5:", 7, "Beaten at Dread V")), Reward.of(400000, 1600).titled("Sovereign of the Seas"));
+        lt("lt_fortune", "A Captain's Fortune", "Own 250,000 Hexes at once, carried or banked.", Category.PROFESSIONS,
+            List.of(Objective.reach(Deed.WEALTH, "", 250_000, "Hexes owned")), Reward.of(30000, 0).titled("Magnate"));
         lt("lt_rare_fish", "Lucky Line", "Reel in five of the sea's treasures.", Category.PROFESSIONS,
             List.of(Objective.of(Deed.FISH, "rare", 5, "Rare catches")), Reward.of(3500, 250));
         lt("rf_romantic_dinner", "Romantic Dinner", "Share three meals with your partner (a meal in hand, right-click them).",

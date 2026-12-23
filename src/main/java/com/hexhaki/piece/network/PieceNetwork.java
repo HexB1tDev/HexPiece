@@ -79,8 +79,9 @@ public final class PieceNetwork {
      * 87 (1.0.1): the Energy bar (S2CEnergy), points into Haki and a fruit's moves one by one (C2SProgress, S2CProgress), Visual Haki a
      * switch with Future Sight's warnings (C2SObservation, S2CPerceive), its dodges (S2CDodge 90).
      * 88 (1.0.3): the legends' grounds on the map (S2CGrounds 91), the Devil Fruit Dealer (one more trade).
-     * 89 (1.0.4): the warlords' strongholds on the map (S2CWarlords 92). */
-    private static final String PROTOCOL = "89";
+     * 89 (1.0.4): the warlords' strongholds on the map (S2CWarlords 92).
+     * 90 (1.0.5): a player's legend, its Dread and auras (S2CLegend 93); the renown, title and aura of everyone seen (S2CProfile). */
+    private static final String PROTOCOL = "90";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -216,6 +217,7 @@ public final class PieceNetwork {
         // 1.0.3: where a legend may show itself now (server/BossGroundServer, the log's Map page)
         CHANNEL.registerMessage(91, S2CGrounds.class, S2CGrounds::encode, S2CGrounds::decode, S2CGrounds::handle);
         CHANNEL.registerMessage(92, S2CWarlords.class, S2CWarlords::encode, S2CWarlords::decode, S2CWarlords::handle);
+        CHANNEL.registerMessage(93, S2CLegend.class, S2CLegend::encode, S2CLegend::decode, S2CLegend::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

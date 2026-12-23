@@ -303,10 +303,14 @@ public final class Quests {
             t.m_128359_("Title", name);
         }
         sync(player);
+        ProfileServer.sync(player); // the title over their head is everyone's to see
     }
 
     /** C2SQuest: a quest tracked on the HUD (or not), at most {@link QuestsView#TRACKED}. */
     public static void track(ServerPlayer player, String id, boolean on) {
+        if (LegendServer.asked(player, id)) {
+            return;
+        }
         if (id.startsWith("title:")) {
             wear(player, id.substring(6)); // phase 5: a title worn
             return;
@@ -352,6 +356,7 @@ public final class Quests {
         PieceNetwork.sendTo(player, new S2CQuests(lines, com.hexhaki.piece.quest.Dailies.left(now(player)),
             com.hexhaki.piece.quest.Dailies.weekLeft(now(player)), ProgressServer.level(player),
             new ArrayList<>(list(t, "Titles")), t.m_128461_("Title")));
+        LegendServer.sync(player);
     }
 
     /** The islands {@code player} has explored, as their quests have counted them (each its number as text). */

@@ -275,7 +275,7 @@ public final class Kraken extends LegendBoss {
             default -> {
             }
         }
-        this.nextAttack = this.f_19797_ + (int) Math.ceil(this.pose.length(next) * 20.0) + 25 + this.m_217043_().m_188503_(35);
+        this.nextAttack = this.f_19797_ + (int) Math.ceil(this.pose.length(next) * 20.0) + this.rest(25 + this.m_217043_().m_188503_(35));
     }
 
     /** It turns toward {@code at} by at most {@code most} degrees. */
@@ -399,7 +399,7 @@ public final class Kraken extends LegendBoss {
         }
         this.f_19804_.m_135381_(RISEN, 1);
         this.play("surface");
-        this.intro(BossRules.KRAKEN, BossRules.KRAKEN_TITLE);
+        this.intro(BossRules.KRAKEN, com.hexhaki.piece.legend.Dread.title(this.dread(), BossRules.KRAKEN_TITLE));
         this.sound(BossSounds.EMERGE, 4.0F, 0.45F);
         this.roar();
         level.m_8767_(ParticleTypes.f_123769_, this.m_20185_(), level.m_5736_() + 0.5, this.m_20189_(), 400, 10.0, 1.2, 10.0, 0.7);

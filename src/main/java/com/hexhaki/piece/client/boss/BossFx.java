@@ -120,19 +120,21 @@ public final class BossFx {
     static List<BossBarView.Bar> bars(Minecraft mc) {
         List<BossBarView.Bar> out = new ArrayList<>();
         for (LegendBoss b : mc.f_91073_.m_6443_(LegendBoss.class, mc.f_91074_.m_20191_().m_82400_(BARS_REACH), e -> e.m_6084_())) {
+            String depth = b.dread() > 0 ? com.hexhaki.piece.legend.Dread.label(b.dread()).toUpperCase(java.util.Locale.ROOT) + "  " : "";
             if (b instanceof KrakenTentacle t) {
                 out.add(new BossBarView.Bar("Tentacle", b.healthShown(), b.healthMost(), t.index()));
             } else if (b instanceof Kraken k && k.risen()) {
-                out.add(new BossBarView.Bar("KRAKEN", b.healthShown(), b.healthMost(), -1));
+                out.add(new BossBarView.Bar(depth + "KRAKEN", b.healthShown(), b.healthMost(), -1));
             } else if (b instanceof Kraken k) {
-                out.add(new BossBarView.Bar("KRAKEN", k.tentaclesDown(), 8, BossBarView.HIDDEN)); // 5.6.7: its tentacles, one at a time
+                out.add(new BossBarView.Bar(depth + "KRAKEN", k.tentaclesDown(), 8, BossBarView.HIDDEN)); // 5.6.7: its tentacles, one at a time
             } else if (b instanceof RedDragon) {
-                out.add(new BossBarView.Bar("PYRRHAX, THE CRIMSON TYRANT", b.healthShown(), b.healthMost(), -1));
+                out.add(new BossBarView.Bar(depth + "PYRRHAX, THE CRIMSON TYRANT", b.healthShown(), b.healthMost(), -1));
             }
         }
         for (com.hexhaki.piece.npc.Warlord w : mc.f_91073_.m_6443_(com.hexhaki.piece.npc.Warlord.class, mc.f_91074_.m_20191_().m_82400_(BARS_REACH),
             e -> e.m_6084_() && e.fighting())) {
-            out.add(new BossBarView.Bar(w.who().label.toUpperCase(java.util.Locale.ROOT) + ", " + w.who().title, w.healthShown(), w.healthMost(), -1));
+            String depth = w.dread() > 0 ? com.hexhaki.piece.legend.Dread.label(w.dread()).toUpperCase(java.util.Locale.ROOT) + "  " : "";
+            out.add(new BossBarView.Bar(depth + w.who().label.toUpperCase(java.util.Locale.ROOT) + ", " + w.who().title, w.healthShown(), w.healthMost(), -1));
         }
         return out;
     }
