@@ -259,7 +259,7 @@ public final class TalkTests {
             false, false, true, 0, false, false, true, new SeaTalk.Family(true, 0, false, false, -1.0, false, null));
         Check.that(!SeaTalk.open(foe).choices().contains(SeaTalk.Choice.FLIRT), "no flirting with the other side's fighters");
         // one of its own accord leans in and waits: a right click or the sneak key answers it; walked away from or never answered, left hanging.
-        // one that was asked for needs no key at all: it begins and ends by itself, the sneak key held only makes it last
+        // any kind but the one on the lips, asked for, needs no key at all: it begins and ends by itself, the sneak key held only makes it last
         Check.that(RomanceRules.lean(10, false, 1.0) == RomanceRules.Lean.WAIT, "it waits");
         Check.that(RomanceRules.lean(10, true, 1.0) == RomanceRules.Lean.KISS, "answered: they kiss");
         Check.that(RomanceRules.lean(10, true, RomanceRules.AWAY + 1) == RomanceRules.Lean.HANGING, "walked off: hanging");
