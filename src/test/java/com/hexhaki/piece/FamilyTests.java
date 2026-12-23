@@ -22,10 +22,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * 4.2.0 (the owner: "We're gonna also have the pregnancy system from ... the Hex Ghoul mod ... the same belly model whenever you get
- * pregnant. Female players being able to be pregnant, npcs as well, being able to teach your kid this and that"): courting, marrying, a
- * pregnancy and its belly, a child growing up and learning (family/Pregnancy, family/ChildRules, npc/SeaTalk's family pages,
- * ui/FamilyScene).
+ * Courting, marrying, a pregnancy and its belly, a child growing up and learning (family/Pregnancy, family/ChildRules, npc/SeaTalk's family
+ * pages, ui/FamilyScene).
  */
 public final class FamilyTests {
     public static void main(String[] args) {
@@ -304,10 +302,8 @@ public final class FamilyTests {
     }
 
     /**
-     * 4.2.6 (the owner: "an item ... admin only, that does not drop anywhere, named like the love kibble ... instantly full relationship,
-     * instantly married to you, and like everything maxed"): the Love Kibble: in no loot table nor creative tab, given only by command, its
-     * texture, model and name; fed, the trust at its most and every topic told, which a talk then shows (the fullest band, the family's
-     * pages for a married couple, its flag no bar).
+     * The Love Kibble: in no loot table nor creative tab, given only by command, its texture, model and name; fed, the trust at its most
+     * and every topic told, which a talk then shows (the fullest band, the family's pages for a married couple, its flag no bar).
      */
     static void kibble() {
         String root = "src/main/resources/";
@@ -327,7 +323,8 @@ public final class FamilyTests {
         Check.that(KibbleRules.ALL_TOPICS == (1 << 6) - 1 && SeaTalk.Choice.TOPIC_6.topic() == 5, "every one of the six topics told");
         Check.that(KibbleRules.ADMIN == 2, "an operator's level feeds it");
         Check.that(SeaBonds.band(SeaBonds.MOST) == SeaBonds.Band.FRIEND, "fed: the fullest trust");
-        Check.that(KibbleRules.told(false).contains("heels") && KibbleRules.told(true).contains("lesson"), "what the player is told");
+        Check.that(KibbleRules.told(false, false).contains("heels") && KibbleRules.told(true, false).contains("lesson")
+            && KibbleRules.told(false, true).contains("friend"), "what the player is told; another player's spouse: a friend and no more");
         // fed by a pirate, a Marine talks with them as with its own side: the family's pages open (married), never the insult
         SeaTalk.Context married = new SeaTalk.Context(SeaTalk.Speaker.MARINE, SeaTalk.Temper.of(SeaTalk.Speaker.MARINE, 7), 1, true, "Ann", 7, null,
             Faction.MARINE, SeaBonds.MOST, true, true, false, true, KibbleRules.ALL_TOPICS, false, false, true,

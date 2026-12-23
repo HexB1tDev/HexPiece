@@ -16,12 +16,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 4.1.9 (the owner: "copy the system of dialog from HexGhoul, make it ours, remove every ghoul dialog and add marine/pirate specific
- * dialog"): talking with a pirate, a marine or a civilian (pure, tested). HexGhoul's system made HexPiece's: a conversation is pages,
- * what the NPC says and what the player can answer ({@link Choice}); what it says depends on who it is ({@link Speaker}, its rank or its
- * trade), its temper (each its own voice), how it stands with the player ({@link SeaBonds}) and the flag the player sails under; every
- * answer is a {@link Reply}: its words, what it does to the NPC's trust, and what the server does then ({@link Effect}). The other side's
- * fighters never talk to a player (they fight); a fighter of the player's own side can be asked to sail with them.
+ * Talking with a pirate, a marine or a civilian (pure, tested). HexGhoul's system made HexPiece's: a conversation is pages, what the NPC
+ * says and what the player can answer ({@link Choice}); what it says depends on who it is ({@link Speaker}, its rank or its trade), its
+ * temper (each its own voice), how it stands with the player ({@link SeaBonds}) and the flag the player sails under; every answer is a
+ * {@link Reply}: its words, what it does to the NPC's trust, and what the server does then ({@link Effect}). The other side's fighters
+ * never talk to a player (they fight); a fighter of the player's own side can be asked to sail with them.
  */
 public final class SeaTalk {
     /** Who is talking. */
@@ -74,12 +73,12 @@ public final class SeaTalk {
         PART("Go your own way."),
         INSULT("Get out of my sight."),
         LEAVE("Farewell."),
-        // 4.2.0 (the owner: "the pregnancy system from ... the Hex Ghoul mod"): romance, a family, teaching a child
+        // Romance, a family, teaching a child
         COURT("Will you be mine?"),
         PROPOSE("Marry me."),
         FAMILY("Let's start a family."),
         TEACH("Let me teach you something."),
-        // 4.3.2 (the owner: "Continue add more fucking lines, more interactions"): the page of other things to say
+        // The page of other things to say
         MORE("Let's talk about something else."),
         BRAG("Do you know who I am?"),
         JOKE("Tell me a joke."),
@@ -87,7 +86,7 @@ public final class SeaTalk {
         RUMOURS("What do people say about me?"),
         COMPLIMENT("You're alright, you know that?"),
         DRINK("Let's have a drink!"),
-        // 4.7.3 (the owner: "the romance tab ... It's just copying the Romance tab from Hex Ghoul"): HexGhoul's romance (npc/SeaRomance)
+        // HexGhoul's romance (npc/SeaRomance)
         FLIRT("You look good today."),
         SWEET("Be sweet. (romance)"),
         LOVE_YOU("I love you."),
@@ -102,9 +101,9 @@ public final class SeaTalk {
         US_SWEET("Tell me something sweet."),
         // 5.1.2 (the pack's prompt: the shipwright as "the survival entry point to sailing"): a shipwright's counter
         SHIPYARD("Let's talk ships."),
-        // 5.4.7 (the owner: "They're going to be able to be bought from a cook in a village"): a cook's menu
+        // A cook's menu
         GALLEY("What's cooking?"),
-        // 5.4.9 (the owner: "better rob mechanics on NPCs"): a pirate robs a townsperson (npc/Robbery, server/RobberyServer)
+        // A pirate robs a townsperson (npc/Robbery, server/RobberyServer)
         ROB("Hand over your valuables."),
         /** Living aboard the player's ship (server/ShipFamily): asked to, and to live ashore again. */
         ABOARD("Come live aboard with me."),
@@ -222,7 +221,7 @@ public final class SeaTalk {
                 kindToday, allyRoom, family, Standing.NONE);
         }
 
-        /** 4.2.7 (the owner: "pirates ... terrified of you, and I mean terrified if you reach admiral"): a pirate before an Admiral. */
+        /** A pirate before an Admiral. */
         public boolean terrified() {
             return this.speaker == Speaker.PIRATE && this.standing.admiral();
         }
@@ -274,7 +273,7 @@ public final class SeaTalk {
     public enum Trade {
         FISHER("Fisher"), MERCHANT("Merchant"), SAILOR("Sailor"), SHIPWRIGHT("Shipwright"), INNKEEPER("Innkeeper"), FARMER("Farmer"),
         DOCKHAND("Dockhand"), DOCTOR("Doctor"),
-        /** 5.4.7: the cook, who sells a day's menu of the owner's seafood and the cookbook (cooking/Galley). */
+        /** 5.4.7: the cook, who sells a day's menu of seafood and the cookbook (cooking/Galley). */
         COOK("Cook"),
         /** The rich of a town, who buy Devil Fruits (market/FruitTrade), and the one who runs it. */
         NOBLE("Noble"), MAYOR("Mayor");
@@ -447,11 +446,12 @@ public final class SeaTalk {
             if (c.ally()) {
                 out.add(c.following() ? Choice.STAY : Choice.FOLLOW);
                 out.add(Choice.PART);
-            } else if (c.regard() >= Math.min(SeaBonds.FRIENDLY, inviteAt(c))) {
+            } else if (!c.family().taken() && c.regard() >= Math.min(SeaBonds.FRIENDLY, inviteAt(c))) {
                 out.add(Choice.INVITE);
             }
         }
-        // 4.2.0: romance, with a man or a woman who can (a townsperson, or a fighter of the player's own side)
+        // 4.2.0: romance, with a man or a woman who can (a townsperson, or a fighter of the player's own side); 7.1.8: with another
+        // player's partner or spouse nothing of it is offered, and nothing of it answered (court, propose, romance): a friend at most
         Family f = c.family();
         boolean can = f.opposite() && (c.speaker() == Speaker.CIVILIAN || c.sameSide());
         if (can && !f.taken()) {
@@ -936,6 +936,9 @@ public final class SeaTalk {
         if (c.speaker() == Speaker.CIVILIAN || !c.sameSide()) {
             return new Reply("That life isn't for me.", 0, Effect.NONE);
         }
+        if (c.family().taken()) {
+            return new Reply(pick(SAILS_TAKEN, c.seed() + c.regard()), 0, Effect.NONE); // 7.1.8: another player's: their place is with them
+        }
         if (c.regard() < inviteAt(c)) {
             return new Reply(c.speaker() == Speaker.PIRATE ? "Sail with you? We've barely shared a drink. Earn it first."
                 : "I appreciate the offer, but I don't know you well enough yet.", 0, Effect.NONE);
@@ -1033,8 +1036,8 @@ public final class SeaTalk {
     }
 
     /**
-     * 4.7.3 (the owner: "It's just copying the Romance tab from Hex Ghoul"): the romance page, HexGhoul's: "I love you.", a kiss, a hug,
-     * talking about the two of them; the ring and the family as on the first page; back.
+     * The romance page, HexGhoul's: "I love you.", a kiss, a hug, talking about the two of them; the ring and the family as on the first
+     * page; back.
      */
     public static Page romance(Context c) {
         List<Choice> choices = new ArrayList<>(List.of(Choice.ROMANCE));
@@ -1104,10 +1107,15 @@ public final class SeaTalk {
         "That's for someone I'm with. We're not, yet."};
     static final String[] FLIRT_TAKEN = {"I'm spoken for. Flattered, though.", "Careful. Someone's waiting for me at home.",
         "You're sweet. But my heart's already taken."};
+    /** 7.1.8: asked by a player who has a partner already; asked to sail with a player who is not its partner. */
+    static final String[] HAS_ANOTHER = {"And the one waiting for you at home? No.", "You've got someone already. Be good to them.",
+        "I don't share, and I don't steal. Go home."};
+    static final String[] SAILS_TAKEN = {"My place is with someone else. But I'll drink to your voyage.",
+        "I'm spoken for, and I sail where they sail. Fair winds, friend.", "Someone's waiting for me. Come by and visit us sometime."};
 
     /**
-     * 4.3.2 (the owner: "more interactions"): the page of other things to say (bragging, a joke, advice, what people say about the player,
-     * a compliment, a drink), and the way back.
+     * The page of other things to say (bragging, a joke, advice, what people say about the player, a compliment, a drink), and the way
+     * back.
      */
     public static Page social(Context c) {
         List<Choice> choices = new ArrayList<>(List.of(Choice.SOCIAL));
@@ -1186,7 +1194,7 @@ public final class SeaTalk {
 
     // ---------------------------------------------------------------- 4.2.0: romance, a family
 
-    /** The tag under its name: a child following or waiting, a partner, a spouse, one expecting; "" for anyone else. */
+    /** The tag under its name: a child following or waiting, a partner, a spouse, one expecting, another player's; "" for anyone else. */
     public static String tag(Context c) {
         if (c.speaker() == Speaker.CHILD) {
             return c.following() ? "FOLLOWS YOU" : "WAITS HERE";
@@ -1195,7 +1203,7 @@ public final class SeaTalk {
         if (f.married()) {
             return f.expecting() >= 0.0 ? "EXPECTING" : c.female() ? "YOUR WIFE" : "YOUR HUSBAND";
         }
-        return f.partner() ? "YOUR PARTNER" : "";
+        return f.partner() ? "YOUR PARTNER" : f.taken() ? "SPOKEN FOR" : "";
     }
 
     /** What a partner or a spouse says first (the mother of the two expecting: how far along); null for anyone else. */
@@ -1229,9 +1237,33 @@ public final class SeaTalk {
             "You came back! Good. Stay a while?"}, c.seed() + c.regard());
     }
 
+    /**
+     * 7.1.8: why nothing romantic can begin between the two (null: it can): it is another player's partner or spouse, the player has
+     * a partner of their own, or it is no match. Asked again as the answer is given, not only as the choice is offered: of two players
+     * talking with one person at once, the second to ask is told of the first.
+     */
+    static Reply closed(Context c) {
+        Family f = c.family();
+        int roll = c.seed() * 31 + c.regard() * 7;
+        if (f.taken()) {
+            return new Reply(pick(FLIRT_TAKEN, roll), 0, Effect.NONE);
+        }
+        if (f.playerTaken()) {
+            return new Reply(pick(HAS_ANOTHER, roll), 0, Effect.NONE);
+        }
+        if (!f.opposite() || c.speaker() != Speaker.CIVILIAN && !c.sameSide()) {
+            return new Reply(SeaRomance.flirt(c.temper(), c.regard(), false, roll), 0, Effect.NONE);
+        }
+        return null;
+    }
+
     static Reply court(Context c) {
         if (c.family().partner()) {
             return new Reply("I'm already yours, silly.", 0, Effect.NONE);
+        }
+        Reply no = closed(c);
+        if (no != null) {
+            return no;
         }
         if (c.regard() < SeaBonds.ROMANCE) {
             return new Reply(switch (c.speaker()) {
@@ -1258,6 +1290,13 @@ public final class SeaTalk {
     static Reply propose(Context c) {
         if (c.family().married()) {
             return new Reply("We're already married, remember?", 0, Effect.NONE);
+        }
+        Reply no = closed(c);
+        if (no != null) {
+            return no;
+        }
+        if (!c.family().partner()) {
+            return new Reply(pick(NOT_YET, c.seed()), 0, Effect.NONE);
         }
         if (c.regard() < SeaBonds.MARRY) {
             return new Reply(pick(new String[] {"Marry? I... let's wait a little longer. I want to be sure.",

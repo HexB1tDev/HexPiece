@@ -411,6 +411,9 @@ public class UiPreview {
                 new com.hexhaki.piece.Standing(Faction.PIRATE, 120_000_000L), "social", -1},
             {"talk-full", "civilian_5", com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN, com.hexhaki.piece.npc.SeaTalk.Temper.KIND,
                 new com.hexhaki.piece.Standing(Faction.PIRATE, 0), "open", -1},
+            // 7.1.8: another player's spouse: a friend, nothing romantic to press, and the tag says why
+            {"talk-taken", "civilian_5", com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN, com.hexhaki.piece.npc.SeaTalk.Temper.KIND,
+                new com.hexhaki.piece.Standing(Faction.PIRATE, 0), "open", -1},
             // 4.2.8: a sea king about
             {"talk-seaking", "civilian_7", com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN, com.hexhaki.piece.npc.SeaTalk.Temper.CHATTY,
                 com.hexhaki.piece.Standing.NONE, "seaking", -1},
@@ -424,7 +427,8 @@ public class UiPreview {
             com.hexhaki.piece.Standing st = (com.hexhaki.piece.Standing) shot[4];
             String what = (String) shot[5];
             int seed = ((String) shot[1]).hashCode();
-            boolean full = shot[0].equals("talk-full"); // 4.3.3: the first page with every answer it can offer (courting too)
+            boolean taken = shot[0].equals("talk-taken");
+            boolean full = taken || shot[0].equals("talk-full"); // 4.3.3: the first page with every answer it can offer (courting too)
             // the longest it may say: over seeds, the longest line of the kind asked
             com.hexhaki.piece.npc.SeaTalk.Context best = null;
             String line = "";
@@ -432,7 +436,7 @@ public class UiPreview {
                 com.hexhaki.piece.npc.SeaTalk.Context c = new com.hexhaki.piece.npc.SeaTalk.Context(speaker, temper, 1, false,
                     com.hexhaki.piece.npc.SeaNames.given(seed + s, false), seed + s, speaker == com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN
                     ? com.hexhaki.piece.npc.SeaTalk.Trade.of(s) : null, st.side(), full ? 50 : 0, false, false, false, false, 0, false, false, true,
-                    full ? new com.hexhaki.piece.npc.SeaTalk.Family(true, 0, false, false, -1.0, false, null) : com.hexhaki.piece.npc.SeaTalk.Family.NONE,
+                    full ? new com.hexhaki.piece.npc.SeaTalk.Family(true, 0, taken, false, -1.0, false, null) : com.hexhaki.piece.npc.SeaTalk.Family.NONE,
                     st);
                 String said = switch (what) {
                     case "who" -> com.hexhaki.piece.npc.SeaTalk.answer(c, com.hexhaki.piece.npc.SeaTalk.Choice.WHO).line();
@@ -1716,25 +1720,25 @@ public class UiPreview {
             LogbookView.Layout layout = LogbookView.Layout.of(w, h);
             save(dir, (String) shot[0], w, h, c -> LogbookView.draw(c, layout, data, state, (String) shot[3], 7.2));
         }
-        // the hammer's Flag tab with the crew's row (a captain: both buttons; a deckhand of a crew with no banner)
-        Object[][] flags = {{"crew-flag", true, true, "crew:fly", 640, 360}, {"crew-flag-small", false, false, "", 427, 240}};
+        // the hammer's Flag tab aboard a crew's ship: its captain's to draw on; closed to a deckhand, under the crew's banner
+        Object[][] flags = {{"crew-flag", true, "tool:fill", 640, 360}, {"crew-flag-closed", false, "", 640, 360},
+            {"crew-flag-small", false, "", 427, 240}};
         for (Object[] shot : flags) {
             com.hexhaki.piece.fleet.ShipType bare = com.hexhaki.piece.fleet.ShipTypes.get("vermilion_wyrm");
             com.hexhaki.piece.ui.ShipyardView.State state = new com.hexhaki.piece.ui.ShipyardView.State();
             java.util.function.ToIntFunction<String> have = m -> 64;
+            state.crew = captain.name();
+            state.bannerLocked = com.hexhaki.piece.crew.CrewRules.bannerRefused(captain.name(),
+                (Boolean) shot[1] ? com.hexhaki.piece.crew.CrewRules.Role.CAPTAIN : com.hexhaki.piece.crew.CrewRules.Role.HAND);
             com.hexhaki.piece.ui.ShipyardView.fill(state, bare, "working", java.util.Set.of(), java.util.Map.of(), 1.0F, false, false, false, have,
-                com.hexhaki.piece.fleet.ShipLook.originalPaint(bare), com.hexhaki.piece.fleet.ShipLook.blankFlag(), "", atlas(bare.id), ATLAS_W, ATLAS_H);
+                com.hexhaki.piece.fleet.ShipLook.originalPaint(bare), captain.banner(), "", atlas(bare.id), ATLAS_W, ATLAS_H);
             yardTab(state, FLAG_TAB);
-            state.crewIn = true;
-            state.crewBanner = (Boolean) shot[1] ? captain.banner() : null;
-            state.crewSets = (Boolean) shot[2];
-            int w = (Integer) shot[4];
-            int h = (Integer) shot[5];
+            int w = (Integer) shot[3];
+            int h = (Integer) shot[4];
             CreationView.Layout layout = CreationView.Layout.of(w, h);
-            com.hexhaki.piece.ui.ShipyardView.click(layout, state, "crew:fly", 0, 0);
             save(dir, (String) shot[0], w, h, c -> {
                 c.fill(0, 0, w, h, 0xFF1F3A55);
-                com.hexhaki.piece.ui.ShipyardView.draw(c, layout, state, (String) shot[3], 6.5);
+                com.hexhaki.piece.ui.ShipyardView.draw(c, layout, state, (String) shot[2], 6.5);
             });
         }
     }

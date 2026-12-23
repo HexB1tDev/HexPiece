@@ -18,8 +18,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 5.5.5 (the fleet pack's crews, built fresh from the parked 5.1.4 blueprint; the owner: "/hp will now be the main and only command",
- * so a crew is run from the Crew page of the log, P): the rules of a crew, pure. A crew has one captain, officers and deckhands, at
+ * 5.5.5: the rules of a crew, pure. A crew is run from the Crew page of the log (P), never by a command. A crew has one captain, officers and deckhands, at
  * most {@link #MEMBERS_MAX}; its name is {@link #NAME_MIN} to {@link #NAME_MAX} letters, no two alike; it sails for one side (its
  * founder's: a pirate crew, a Marine crew), and only players of that side join it. Who may do what: {@link #may}.
  */
@@ -62,13 +61,15 @@ public final class CrewRules {
     public enum Act {
         /** Rename the crew; promote or demote a member; hand over the captaincy; disband. */
         RENAME, PROMOTE, DEMOTE, CAPTAINCY, DISBAND,
-        /** Invite a player; set the crew's banner; build on a crewmate's own ship (not the captain's: every member builds on hers). */
-        INVITE, BANNER, REFIT,
+        /** Invite a player; build on a crewmate's own ship (not the captain's: every member builds on hers). */
+        INVITE, REFIT,
+        /** Choose the banner every ship of the crew flies ({@link #bannerRefused}). */
+        BANNER,
         /** Put a member out of the crew. */
         KICK
     }
 
-    /** What a press on the Crew page or the hammer's Flag tab asks of the server (network/C2SCrew, server/CrewServer.act). */
+    /** What a press on the Crew page asks of the server (network/C2SCrew, server/CrewServer.act). */
     public static final class Op {
         public static final int REFRESH = 0;
         public static final int FOUND = 1;
@@ -82,8 +83,7 @@ public final class CrewRules {
         public static final int DEMOTE = 9;
         public static final int CAPTAINCY = 10;
         public static final int DISBAND = 11;
-        public static final int BANNER = 12;
-        public static final int COUNT = 13;
+        public static final int COUNT = 12;
 
         private Op() {
         }
@@ -94,7 +94,7 @@ public final class CrewRules {
 
     /**
      * Whether one in {@code role} may do {@code act} (to a member in {@code target}, for PROMOTE, DEMOTE, CAPTAINCY and KICK; null for
-     * the rest). The captain does everything; an officer invites, sets the banner, works on crewmates' ships and puts out deckhands; a
+     * the rest). The captain does everything; an officer invites, works on crewmates' ships and puts out deckhands; a
      * deckhand only sails with them. One never acts on oneself here (leaving is its own thing), nor on the captain.
      */
     public static boolean may(Role role, Act act, Role target) {
@@ -102,13 +102,22 @@ public final class CrewRules {
             return false;
         }
         return switch (act) {
-            case RENAME, DISBAND -> role == Role.CAPTAIN;
+            case RENAME, DISBAND, BANNER -> role == Role.CAPTAIN;
             case PROMOTE -> role == Role.CAPTAIN && target == Role.HAND;
             case DEMOTE -> role == Role.CAPTAIN && target == Role.OFFICER;
             case CAPTAINCY -> role == Role.CAPTAIN && target != null && target != Role.CAPTAIN;
-            case INVITE, BANNER, REFIT -> role == Role.CAPTAIN || role == Role.OFFICER;
+            case INVITE, REFIT -> role == Role.CAPTAIN || role == Role.OFFICER;
             case KICK -> target != null && target != Role.CAPTAIN && (role == Role.CAPTAIN || role == Role.OFFICER && target == Role.HAND);
         };
+    }
+
+    /**
+     * 7.1.8: why one may not choose the flag of a ship (null: one may). A ship whose owner sails with a crew flies that crew's banner, her
+     * captain's to choose and nobody else's, on every ship of the crew alike; one with no crew flies her owner's own. {@code mine}: one's
+     * place in her owner's crew (null: not in it); {@code crew}: that crew's name ("": her owner is in none).
+     */
+    public static String bannerRefused(String crew, Role mine) {
+        return crew == null || crew.isEmpty() || may(mine, Act.BANNER, null) ? null : "Only the captain chooses the banner";
     }
 
     /** What one may do aboard a player's ship ({@link #aboard}). */

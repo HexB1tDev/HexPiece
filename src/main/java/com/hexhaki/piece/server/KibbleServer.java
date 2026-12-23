@@ -35,14 +35,15 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 4.2.6 (the owner: "an item for like a custom item, like admin only, that does not drop anywhere, named like the love kibble ... That
- * when you give to an NPC, they're instantly full relationship, instantly married to you, and like everything maxed"): the Love Kibble
- * fed (family/KibbleRules). An operator right-clicks one of the sea's people with it in their main hand (before the talk opens):
+ * The Love Kibble fed (family/KibbleRules). An operator right-clicks one of the sea's people with it in their main hand (before the talk
+ * opens):
  * <ul>
  *   <li>a pirate, a marine or a townsperson: its trust in them at the most ({@link SeaBonds#MOST}), its name told, every topic told,
  *       DEVOTED (theirs whatever flag either flies: it talks with them as with its own side), married to them at once
  *       (server/FamilyServer.join); a fighter forgives every grudge and sails with them, following (their ally even under the other
  *       flag); a townsperson stops running;</li>
+ *   <li>another player's partner or spouse (7.1.8): a friend for good, its trust at the most and every topic told, and no more than
+ *       that: it stays theirs, and in their crew;</li>
  *   <li>their own child: its trust at the most, every lesson mastered (another's child will not take it).</li>
  * </ul>
  * Hearts burst over it, it munches; one kibble is eaten (none in creative). Anyone else (not an operator) is told it is not theirs to give.
@@ -103,7 +104,8 @@ public final class KibbleServer {
         bond.m_128405_("Regard", SeaBonds.MOST);
         bond.m_128379_("Asked", true);
         bond.m_128405_("Learned", KibbleRules.ALL_TOPICS);
-        bond.m_128379_(KibbleRules.DEVOTED, true);
+        boolean taken = FamilyServer.taken(npc, player);
+        bond.m_128379_(KibbleRules.DEVOTED, !taken);
         boolean child = npc instanceof Child;
         String name;
         if (npc instanceof Child kid) {
@@ -113,13 +115,15 @@ public final class KibbleServer {
             name = SeaNames.given(npc.m_20148_().hashCode(), c.female());
             if (npc instanceof SeaFighter fighter) {
                 fighter.forgive();
-                fighter.sail(uuid, true);
+                if (!taken) {
+                    fighter.sail(uuid, true);
+                }
             } else if (npc instanceof Civilian civilian) {
                 civilian.calm();
             }
             FamilyServer.join(player, npc, FamilyServer.MARRIED);
         }
-        Say.to(player, Say.Look.LOVE, name, KibbleRules.told(child));
+        Say.to(player, Say.Look.LOVE, name, KibbleRules.told(child, taken));
         return true;
     }
 }

@@ -31,9 +31,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 4.2.0 (the owner: "We're gonna also have the pregnancy system from ... the Hex Ghoul mod ... the same belly model whenever you get
- * pregnant. Female players being able to be pregnant, npcs as well, being able to teach your kid this and that"): a player's family,
- * the server's half (HexGhoul's Pregnancies and Romance made HexPiece's). Each is kept on whoever it belongs to, so it goes where they go:
+ * A player's family, the server's half (HexGhoul's Pregnancies and Romance made HexPiece's). Each is kept on whoever it belongs to, so it
+ * goes where they go:
  * <ul>
  *   <li>a couple, a player and a townsperson or a fighter of their side, a man and a woman (npc/SeaTalk: courted, then married): on the
  *   player ({@code Family} in their HexPiece data: the partner's UUID, name, whether a woman, the stage) and on the NPC
@@ -132,8 +131,14 @@ public final class FamilyServer {
         return mine.m_128451_("Stage") == MARRIED && mine.m_128441_("HomeIsland") ? mine.m_128454_("HomeIsland") : null;
     }
 
-    /** {@code player} and {@code npc} now at {@code stage}; it stays in the world from now on. */
-    public static void join(ServerPlayer player, LivingEntity npc, int stage) {
+    /**
+     * {@code player} and {@code npc} now at {@code stage}; it stays in the world from now on. Never with another player's partner or spouse
+     * (7.1.8: false, and nothing changes): the one place a couple is written, so no path can take one from another player.
+     */
+    public static boolean join(ServerPlayer player, LivingEntity npc, int stage) {
+        if (taken(npc, player)) {
+            return false;
+        }
         CompoundTag mine = family(player);
         mine.m_128359_("Partner", npc.m_20148_().toString());
         mine.m_128359_("PartnerName", name(npc));
@@ -152,13 +157,24 @@ public final class FamilyServer {
             // the family's island (where they wed): "Safe Haven" asks for the wanted stars there to cool
             mine.m_128356_("HomeIsland", com.hexhaki.piece.wanted.WantedRules.island(npc.m_20185_(), npc.m_20189_()));
         }
-        // the owner's Progression list: courting and marriage (each quest pays once, ever: a divorce and a new marriage never again)
+        // the Progression list: courting and marriage (each quest pays once, ever: a divorce and a new marriage never again)
         Quests.post(player, stage == MARRIED ? com.hexhaki.piece.quest.Deed.MARRY : com.hexhaki.piece.quest.Deed.DATE,
             npc.m_20148_().toString(), 1);
         if (stage == MARRIED) {
             Say.to(player, Say.Look.FAMILY, "Married", name(npc) + ", for good");
         } else {
             Say.to(player, Say.Look.LOVE, "Together", name(npc) + " said yes");
+        }
+        return true;
+    }
+
+    /**
+     * 7.1.8: a couple from before no one could be won away from another player: {@code player}'s family still names {@code npc}, who is
+     * another player's now. Theirs is over, and they are free to love again.
+     */
+    static void settle(ServerPlayer player, LivingEntity npc) {
+        if (taken(npc, player) && npc.m_20148_().toString().equals(family(player).m_128461_("Partner"))) {
+            ProfileServer.root(player).m_128473_(FAMILY);
         }
     }
 
@@ -329,7 +345,7 @@ public final class FamilyServer {
             if (!player.m_20148_().toString().equals(parent)) {
                 continue;
             }
-            // the owner's Progression list: a child born (A New Beginning, Growing Family)
+            // the Progression list: a child born (A New Beginning, Growing Family)
             Quests.post(player, com.hexhaki.piece.quest.Deed.CHILD, child != null ? child.m_20148_().toString() : given + now, 1);
             if (!motherPlays) {
                 family(player).m_128356_("Expecting", -1L);
@@ -356,7 +372,10 @@ public final class FamilyServer {
         }
     }
 
-    /** A partner dies: the player who loved them is told, and free. A child dies: its parent is told. */
+    /**
+     * A partner dies: the player who loved them is told, and free, wherever they are; one who is off the server then as they come back
+     * ({@link Lost}). A child dies: its parent is told.
+     */
     @SubscribeEvent
     public static void partnerLost(LivingDeathEvent event) {
         LivingEntity dead = event.getEntity();
@@ -372,11 +391,70 @@ public final class FamilyServer {
             return;
         }
         String partner = couple(dead).m_128461_("Partner");
-        for (ServerPlayer player : level.m_6907_()) {
-            if (player.m_20148_().toString().equals(partner) && dead.m_20148_().toString().equals(family(player).m_128461_("Partner"))) {
-                ProfileServer.root(player).m_128473_(FAMILY);
-                Say.to(player, Say.Look.LOSS, name(dead), "gone, and dearly missed");
+        if (partner.isEmpty()) {
+            return;
+        }
+        for (ServerPlayer player : level.m_7654_().m_6846_().m_11314_()) {
+            if (player.m_20148_().toString().equals(partner)) {
+                widowed(player, dead.m_20148_().toString(), name(dead));
+                return;
             }
+        }
+        Lost lost = lost(level);
+        lost.told.put(partner, new String[] {dead.m_20148_().toString(), name(dead)});
+        lost.m_77762_();
+    }
+
+    /** {@code player}'s partner of UUID {@code npc} (as text) has died: told, and free (nothing if their family names someone else). */
+    private static void widowed(ServerPlayer player, String npc, String name) {
+        if (npc.equals(family(player).m_128461_("Partner"))) {
+            ProfileServer.root(player).m_128473_(FAMILY);
+            Say.to(player, Say.Look.LOSS, name, "gone, and dearly missed");
+        }
+    }
+
+    /** One whose partner died while they were away hears of it as they come back. */
+    @SubscribeEvent
+    public static void familyLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.m_9236_() instanceof ServerLevel level) {
+            Lost lost = lost(level);
+            String[] gone = lost.told.remove(player.m_20148_().toString());
+            if (gone != null) {
+                lost.m_77762_();
+                widowed(player, gone[0], gone[1]);
+            }
+        }
+    }
+
+    static Lost lost(ServerLevel any) {
+        return any.m_7654_().m_129783_().m_8895_().m_164861_(Lost::load, Lost::new, "hexpiece_lost_partners");
+    }
+
+    /** 7.1.8: partners who died while the player who loved them was off the server: by that player, who it was and their name. */
+    static final class Lost extends net.minecraft.world.level.saveddata.SavedData {
+        final java.util.Map<String, String[]> told = new java.util.LinkedHashMap<>();
+
+        static Lost load(CompoundTag tag) {
+            Lost lost = new Lost();
+            for (int i = 0; i < tag.m_128451_("n"); i++) {
+                CompoundTag one = tag.m_128469_("p" + i);
+                lost.told.put(one.m_128461_("player"), new String[] {one.m_128461_("partner"), one.m_128461_("name")});
+            }
+            return lost;
+        }
+
+        @Override
+        public CompoundTag m_7176_(CompoundTag tag) {
+            int n = 0;
+            for (java.util.Map.Entry<String, String[]> e : this.told.entrySet()) {
+                CompoundTag one = new CompoundTag();
+                one.m_128359_("player", e.getKey());
+                one.m_128359_("partner", e.getValue()[0]);
+                one.m_128359_("name", e.getValue()[1]);
+                tag.m_128365_("p" + n++, one);
+            }
+            tag.m_128405_("n", n);
+            return tag;
         }
     }
 }

@@ -51,7 +51,7 @@ public final class CrewTests {
         Check.done("CrewTests");
     }
 
-    /** Who may do what: the captain everything, an officer invites, sets the banner, refits and puts out deckhands, a deckhand nothing. */
+    /** Who may do what: the captain everything, an officer invites, refits and puts out deckhands, a deckhand nothing. */
     static void rules() {
         for (Act act : Act.values()) {
             Check.that(!CrewRules.may(null, act, Role.HAND), "no crew: " + act + " refused");
@@ -68,10 +68,14 @@ public final class CrewTests {
             && !CrewRules.may(Role.CAPTAIN, Act.CAPTAINCY, Role.CAPTAIN), "the captaincy goes to an officer or a deckhand");
         Check.that(CrewRules.may(Role.CAPTAIN, Act.KICK, Role.OFFICER) && CrewRules.may(Role.CAPTAIN, Act.KICK, Role.HAND)
             && !CrewRules.may(Role.CAPTAIN, Act.KICK, Role.CAPTAIN), "the captain puts out anyone but the captain");
-        for (Act act : new Act[] {Act.INVITE, Act.BANNER, Act.REFIT}) {
+        for (Act act : new Act[] {Act.INVITE, Act.REFIT}) {
             Check.that(CrewRules.may(Role.OFFICER, act, null), "an officer may " + act);
         }
-        for (Act act : new Act[] {Act.RENAME, Act.DISBAND, Act.PROMOTE, Act.DEMOTE, Act.CAPTAINCY}) {
+        // 7.1.8: the banner is the captain's alone to choose; a ship of no crew flies her owner's own
+        Check.that(CrewRules.bannerRefused("Straw Hats", Role.CAPTAIN) == null && CrewRules.bannerRefused("Straw Hats", Role.OFFICER) != null
+            && CrewRules.bannerRefused("Straw Hats", Role.HAND) != null && CrewRules.bannerRefused("Straw Hats", null) != null
+            && CrewRules.bannerRefused("", null) == null, "the crew's banner: its captain chooses it, nobody else");
+        for (Act act : new Act[] {Act.RENAME, Act.DISBAND, Act.BANNER, Act.PROMOTE, Act.DEMOTE, Act.CAPTAINCY}) {
             Check.that(!CrewRules.may(Role.OFFICER, act, Role.HAND), "an officer may not " + act);
         }
         Check.that(CrewRules.may(Role.OFFICER, Act.KICK, Role.HAND) && !CrewRules.may(Role.OFFICER, Act.KICK, Role.OFFICER)
@@ -372,7 +376,7 @@ public final class CrewTests {
         Check.that(net.contains("registerMessage(62, S2CCrew.class") && net.contains("registerMessage(63, C2SCrew.class")
             && protocol.find() && Integer.parseInt(protocol.group(1)) >= 52, "the crew's messages on the channel, its protocol moved on");
         for (String op : new String[] {"FOUND", "RENAME", "INVITE", "ACCEPT", "DECLINE", "LEAVE", "KICK", "PROMOTE", "DEMOTE", "CAPTAINCY",
-            "DISBAND", "BANNER", "REFRESH"}) {
+            "DISBAND", "REFRESH"}) {
             Check.that(server.contains("CrewRules.Op." + op), "the server answers " + op);
         }
         Check.that(LogbookView.TABS[LogbookView.CREW].equals("Crew"), "the log's Crew page");

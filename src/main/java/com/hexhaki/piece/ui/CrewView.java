@@ -75,7 +75,7 @@ public final class CrewView {
             return CrewRules.may(this.role(), act, target == null ? null : CrewRules.Role.byOrdinal(target.role()));
         }
 
-        Member member(String id) {
+        public Member member(String id) {
             for (Member m : this.members) {
                 if (m.id().equals(id)) {
                     return m;
@@ -123,7 +123,7 @@ public final class CrewView {
         "Crewmates never hurt one another or each other's ships, and the Conqueror's Haki spares them.",
         "Your crew's name sails with your ship, over her hull bar.",
         "The captain and officers may work on a crewmate's ship with the shipwright's hammer.",
-        "One banner for the whole crew: set it and fly it from the hammer's Flag tab.",
+        "Every member may have a ship, and every ship flies the captain's banner.",
     };
 
     private CrewView() {
@@ -758,8 +758,8 @@ public final class CrewView {
         int[] b = banner(l);
         flag(c, b, d.banner());
         int tx = b[2] + 8;
-        c.wrap(d.banner() == null ? (d.may(CrewRules.Act.BANNER, null) ? "Set the crew's banner from the hammer's Flag tab." : "No banner yet: the captain or an officer sets it.")
-            : "Fly it from the hammer's Flag tab.", tx, b[1], det[1] - tx, TEXT, 10, d.may(CrewRules.Act.RENAME, null) ? 2 : 3);
+        c.wrap(d.may(CrewRules.Act.BANNER, null) ? "The captain's banner, on every ship of the crew: draw it with the hammer (Style, Flag)."
+            : d.banner() == null ? "No banner yet: the captain draws it." : "The captain's banner, on every ship of the crew.", tx, b[1], det[1] - tx, TEXT, 10, d.may(CrewRules.Act.RENAME, null) ? 2 : 3);
         if (d.may(CrewRules.Act.RENAME, null) && !s.renaming) {
             button(c, rename(l), "Rename", "crew:rename".equals(hover), true);
         }

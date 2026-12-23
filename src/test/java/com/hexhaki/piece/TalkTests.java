@@ -37,6 +37,7 @@ public final class TalkTests {
         civilians();
         standing();
         romance();
+        spokenFor();
         robbery();
         oneAtATime();
         Check.done("TalkTests");
@@ -265,6 +266,63 @@ public final class TalkTests {
         Check.that(RomanceRules.lean(RomanceRules.WAIT, false, 1.0) == RomanceRules.Lean.HANGING, "never answered: hanging");
         Check.that(!RomanceRules.parts(Kiss.LEAST, false) && RomanceRules.parts(RomanceRules.LINGER, false), "with no key held: a whole kiss, then they part");
         Check.that(!RomanceRules.parts(300, true) && RomanceRules.parts(RomanceRules.HOLD_MOST, true), "held for as long as they like, to a limit");
+    }
+
+    /**
+     * 7.1.8: another player's partner or spouse: a friend, and nothing more. Whatever their trust, nothing romantic is offered on any page,
+     * and every romantic word there is, asked all the same (two players talking with one person at once), is turned down.
+     */
+    static void spokenFor() {
+        java.util.EnumSet<SeaTalk.Choice> romantic = java.util.EnumSet.of(SeaTalk.Choice.COURT, SeaTalk.Choice.PROPOSE, SeaTalk.Choice.FAMILY,
+            SeaTalk.Choice.FLIRT, SeaTalk.Choice.SWEET, SeaTalk.Choice.LOVE_YOU, SeaTalk.Choice.KISS, SeaTalk.Choice.HUG, SeaTalk.Choice.DATE,
+            SeaTalk.Choice.US);
+        romantic.addAll(List.of(SeaTalk.Choice.ROMANCE));
+        romantic.addAll(List.of(SeaTalk.Choice.KISSES));
+        romantic.addAll(List.of(SeaTalk.Choice.ABOUT_US));
+        java.util.EnumSet<SeaTalk.Effect> never = java.util.EnumSet.of(SeaTalk.Effect.PARTNER, SeaTalk.Effect.MARRY, SeaTalk.Effect.NIGHT,
+            SeaTalk.Effect.KISS, SeaTalk.Effect.KISSES, SeaTalk.Effect.HUG, SeaTalk.Effect.DATE, SeaTalk.Effect.ROMANCE, SeaTalk.Effect.ABOUT_US);
+        int seed = 0;
+        for (SeaTalk.Speaker speaker : new SeaTalk.Speaker[] {SeaTalk.Speaker.CIVILIAN, SeaTalk.Speaker.PIRATE, SeaTalk.Speaker.MARINE}) {
+            for (SeaTalk.Temper temper : SeaTalk.Temper.values()) {
+                for (int regard : new int[] {0, SeaBonds.FRIEND, SeaBonds.MOST}) {
+                    seed++;
+                    Faction flag = speaker == SeaTalk.Speaker.MARINE ? Faction.MARINE : Faction.PIRATE;
+                    SeaTalk.Context theirs = new SeaTalk.Context(speaker, temper, 0, true, "Nami", seed, speaker == SeaTalk.Speaker.CIVILIAN
+                        ? SeaTalk.Trade.of(seed) : null, flag, regard, false, false, false, true, 0, false, false, true,
+                        new SeaTalk.Family(true, 0, true, false, -1.0, false, null));
+                    String who = speaker + " " + temper + " " + regard;
+                    List<SeaTalk.Choice> offered = SeaTalk.open(theirs).choices();
+                    Check.that(java.util.Collections.disjoint(offered, romantic), who + ": nothing romantic offered to another player's: " + offered);
+                    Check.that(!offered.contains(SeaTalk.Choice.INVITE), who + ": not asked away from their own");
+                    Check.that(SeaTalk.tag(theirs).equals("SPOKEN FOR"), who + ": the talk says why");
+                    for (SeaTalk.Choice one : romantic) {
+                        SeaTalk.Reply reply = SeaTalk.answer(theirs, one);
+                        Check.that(!never.contains(reply.effect()) && reply.regard() <= 0 && !reply.line().isEmpty(),
+                            who + ": " + one + " turned down: " + reply);
+                        line(reply.line(), who + " " + one);
+                    }
+                    Check.that(SeaTalk.answer(theirs, SeaTalk.Choice.INVITE).effect() == SeaTalk.Effect.NONE, who + ": stays with their own");
+                    Check.that(offered.contains(SeaTalk.Choice.CHAT) && offered.contains(SeaTalk.Choice.MORE), who + ": a friend to talk with");
+                    SeaTalk.Reply chat = SeaTalk.answer(theirs, SeaTalk.Choice.CHAT);
+                    Check.that(chat.regard() == SeaBonds.CHAT, who + ": and their friendship grows: " + chat);
+                    // the player with a partner of their own; no match: no yes either, however much they are trusted
+                    for (SeaTalk.Family f : new SeaTalk.Family[] {new SeaTalk.Family(true, 0, false, true, -1.0, false, null),
+                        new SeaTalk.Family(false, 0, false, false, -1.0, false, null)}) {
+                        SeaTalk.Context no = new SeaTalk.Context(speaker, temper, 0, true, "Nami", seed, speaker == SeaTalk.Speaker.CIVILIAN
+                            ? SeaTalk.Trade.of(seed) : null, flag, regard, false, false, false, true, 0, false, false, true, f);
+                        for (SeaTalk.Choice one : new SeaTalk.Choice[] {SeaTalk.Choice.COURT, SeaTalk.Choice.PROPOSE}) {
+                            SeaTalk.Reply reply = SeaTalk.answer(no, one);
+                            Check.that(reply.effect() == SeaTalk.Effect.NONE, who + ": " + one + " turned down: " + f);
+                            line(reply.line(), who + " " + one);
+                        }
+                    }
+                }
+            }
+        }
+        // the first of two to ask has the yes
+        SeaTalk.Context free = new SeaTalk.Context(SeaTalk.Speaker.CIVILIAN, SeaTalk.Temper.KIND, 0, true, "Nami", 3, SeaTalk.Trade.of(3),
+            Faction.PIRATE, SeaBonds.MOST, false, false, false, true, 0, false, false, true, new SeaTalk.Family(true, 0, false, false, -1.0, false, null));
+        Check.that(SeaTalk.answer(free, SeaTalk.Choice.COURT).effect() == SeaTalk.Effect.PARTNER, "one who is free says yes");
     }
 
     /** The other side's fighters never talk; one that hates the player never does; civilians talk to anyone. */

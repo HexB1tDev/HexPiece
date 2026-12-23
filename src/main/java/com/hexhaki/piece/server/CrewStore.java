@@ -35,7 +35,7 @@ public class CrewStore extends SavedData {
         public final Faction side;
         public final LinkedHashMap<UUID, CrewRules.Role> members = new LinkedHashMap<>();
         public final Map<UUID, String> names = new LinkedHashMap<>();
-        /** Its banner (ShipLook's flag cells), or null for none yet. */
+        /** Its banner, flown by every ship of its members' (ShipLook's flag cells; its captain's choice), or null for none yet. */
         public byte[] banner;
 
         Crew(String id, String name, Faction side) {

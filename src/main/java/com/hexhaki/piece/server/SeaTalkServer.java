@@ -135,6 +135,7 @@ public final class SeaTalkServer {
                 Quests.post(player, com.hexhaki.piece.quest.Deed.FAMILY_TALK, npc.m_20148_().toString(), 1);
             }
         }
+        FamilyServer.settle(player, npc);
         SeaTalk.Context c = context(player, npc);
         if (c == null || !SeaTalk.talks(c)) {
             return false;
@@ -198,7 +199,10 @@ public final class SeaTalkServer {
         long now = player.m_9236_().m_46467_();
         switch (reply.effect()) {
             case PARTNER, MARRY -> {
-                FamilyServer.join(player, npc, reply.effect() == SeaTalk.Effect.MARRY ? FamilyServer.MARRIED : FamilyServer.PARTNER);
+                if (!FamilyServer.join(player, npc, reply.effect() == SeaTalk.Effect.MARRY ? FamilyServer.MARRIED : FamilyServer.PARTNER)) {
+                    close(player, npc); // another player's by now
+                    return;
+                }
                 after = context(player, npc);
             }
             case NIGHT -> {

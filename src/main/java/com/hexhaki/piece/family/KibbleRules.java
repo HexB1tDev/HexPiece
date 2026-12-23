@@ -11,9 +11,7 @@
 package com.hexhaki.piece.family;
 
 /**
- * 4.2.6 (the owner: "we need an item for like a custom item, like admin only, that does not drop anywhere, named like the love kibble
- * ... That when you give to an NPC, they're instantly full relationship, instantly married to you, and like everything maxed"): the Love
- * Kibble's rules (pure; FamilyTests). Never dropped, never in a loot table nor a creative tab: an operator gets it by command
+ * The Love Kibble's rules (pure; FamilyTests). Never dropped, never in a loot table nor a creative tab: an operator gets it by command
  * ({@code /hp kibble}, or {@code /give @s hexhaki:love_kibble}) and only an operator can feed it (server/KibbleServer).
  */
 public final class KibbleRules {
@@ -36,9 +34,12 @@ public final class KibbleRules {
     private KibbleRules() {
     }
 
-    /** What the player is told when {@code name} ate it: married (a grown man or woman of the sea) or, their own child, everything taught. */
-    public static String told(boolean child) {
-        return child ? "gobbles the Love Kibble: every lesson mastered" : "gobbles the Love Kibble, head over heels";
+    /**
+     * What the player is told when it was eaten: married (a grown man or woman of the sea); their own child, everything taught; another
+     * player's partner ({@code taken}), a friend and no more.
+     */
+    public static String told(boolean child, boolean taken) {
+        return taken ? "gobbles the Love Kibble: a friend for life, and spoken for" : child ? "gobbles the Love Kibble: every lesson mastered" : "gobbles the Love Kibble, head over heels";
     }
 
     /** The tooltip's lines. */

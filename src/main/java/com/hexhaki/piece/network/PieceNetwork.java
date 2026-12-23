@@ -42,7 +42,7 @@ public final class PieceNetwork {
      * releaser held still; the release's storm drawn in waves (both sides draw it from its seed). 35 (4.5.2): S2CGull (44), the wanted
      * poster seagull; S2CProfile's renown seen by everyone (4.5.1). 36 (4.6.9): S2CLock (45), a knocked-down player locked. 37 (4.7.2): S2CBubble (46), an NPC's
      * words in a speech bubble. 38: the Observation rework: C2SObservation (47), J held; S2CPerceive (48), who the holder feels. 39 (4.9.5):
-     * the old block-built ships gone (36 to 40 never used again); the owner's fleet: S2CFleet (49), the ships' frames and who stands on
+     * the old block-built ships gone (36 to 40 never used again); the fleet: S2CFleet (49), the ships' frames and who stands on
      * them where; C2SFleetMove (50), a player's move on a ship in her frame; C2SFleet (51), the stations, the guns and the anchor; S2CFleetPlace
      * (52), a player put on a deck in her frame. 40 (4.9.9): S2CFleet carries her hull (4.9.7 changed it without a new number: a
      * 4.9.5 or 4.9.6 side and a later one are now refused at login, not left misreading it); C2SFleet's REPAIR. 41 (5.0.1): sleeping
@@ -74,7 +74,7 @@ public final class PieceNetwork {
      * 80 (7.0.8): the markets (S2CMarket 82, C2SMarket 83), one more answer in a talk and two more trades.
      * 81 (7.0.9): the chart of the islands (S2CIslands 84).
      * 82 (7.1.0): the islands' deeds (S2CDeed 85, C2SDeed 86), the voyage by ship (S2CVoyage 87, C2SVoyage 88), an island's tax on the chart, one more answer in a talk and one more gesture. */
-    private static final String PROTOCOL = "82";
+    private static final String PROTOCOL = "83";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -145,10 +145,10 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(45, S2CLock.class, S2CLock::encode, S2CLock::decode, S2CLock::handle);
         // 4.7.2: an NPC's words in a speech bubble for everyone near (client/npc/Bubbles)
         CHANNEL.registerMessage(46, S2CBubble.class, S2CBubble::encode, S2CBubble::decode, S2CBubble::handle);
-        // the owner's Observation rework: J held (server/ObservationServer), the tiny flames (client/haki/ObservationFlames)
+        // the Observation rework: J held (server/ObservationServer), the tiny flames (client/haki/ObservationFlames)
         CHANNEL.registerMessage(47, C2SObservation.class, C2SObservation::encode, C2SObservation::decode, C2SObservation::handle);
         CHANNEL.registerMessage(48, S2CPerceive.class, S2CPerceive::encode, S2CPerceive::decode, S2CPerceive::handle);
-        // 4.9.5: the owner's fleet (fleet/FleetShip, fleet/FleetServer, client/fleet/FleetClient)
+        // 4.9.5: the fleet (fleet/FleetShip, fleet/FleetServer, client/fleet/FleetClient)
         CHANNEL.registerMessage(49, S2CFleet.class, S2CFleet::encode, S2CFleet::decode, S2CFleet::handle);
         CHANNEL.registerMessage(50, C2SFleetMove.class, C2SFleetMove::encode, C2SFleetMove::decode, C2SFleetMove::handle);
         CHANNEL.registerMessage(51, C2SFleet.class, C2SFleet::encode, C2SFleet::decode, C2SFleet::handle);
@@ -167,10 +167,10 @@ public final class PieceNetwork {
         // 5.5.5: the crews (server/CrewServer, the log's Crew page ui/CrewView, the hammer's Flag tab)
         CHANNEL.registerMessage(62, S2CCrew.class, S2CCrew::encode, S2CCrew::decode, S2CCrew::handle);
         CHANNEL.registerMessage(63, C2SCrew.class, C2SCrew::encode, C2SCrew::decode, C2SCrew::handle);
-        // 5.5.7: the owner's Progression list, the levels and the attributes (server/ProgressServer, the log's Masteries page)
+        // 5.5.7: the Progression list, the levels and the attributes (server/ProgressServer, the log's Masteries page)
         CHANNEL.registerMessage(64, S2CProgress.class, S2CProgress::encode, S2CProgress::decode, S2CProgress::handle);
         CHANNEL.registerMessage(65, C2SProgress.class, C2SProgress::encode, C2SProgress::decode, C2SProgress::handle);
-        // 5.5.8: the owner's Progression list, the quests (server/Quests, the log's Quests page, the HUD's tracked quests)
+        // 5.5.8: the Progression list, the quests (server/Quests, the log's Quests page, the HUD's tracked quests)
         CHANNEL.registerMessage(66, S2CQuests.class, S2CQuests::encode, S2CQuests::decode, S2CQuests::handle);
         CHANNEL.registerMessage(67, C2SQuest.class, C2SQuest::encode, C2SQuest::decode, C2SQuest::handle);
         CHANNEL.registerMessage(68, S2CEvent.class, S2CEvent::encode, S2CEvent::decode, S2CEvent::handle);

@@ -53,7 +53,7 @@ public final class ShipyardView {
      * how many one carries, and where it goes ("2 × 3 squares of her floor", "a wall of hers", fleet/Dockyard.where).
      */
     /**
-     * 5.2.6: one of the owner's carvings in the Figurehead tab: its id, name and group, whether it is colossal, what its button does for
+     * 5.2.6: one of the carvings in the Figurehead tab: its id, name and group, whether it is colossal, what its button does for
      * her now (fleet/Figureheads.press), what that takes and how many one carries.
      */
     public record Carve(String id, String name, String group, boolean colossal, int press, List<Cost> cost, int held, List<Cost> carve) {
@@ -129,12 +129,11 @@ public final class ShipyardView {
         public int[] paint = new int[0];
         public byte[] flag = com.hexhaki.piece.fleet.ShipLook.blankFlag();
         /**
-         * 5.5.5: the crew's banner (null: none set, or no crew), whether one is in a crew, and whether one may set its banner (its
-         * captain or an officer): the Flag tab's crew row.
+         * 7.1.8: her owner's crew's name ("": none), whose banner she flies with every other ship of it, and why one may not choose that
+         * banner (null: one may: its captain, or a ship of no crew's owner): the Flag tab is then closed to change.
          */
-        public byte[] crewBanner;
-        public boolean crewIn;
-        public boolean crewSets;
+        public String crew = "";
+        public String bannerLocked;
         /** Whether the draft differs from her look as applied. */
         public boolean changed;
         public final List<String> groupNames = new ArrayList<>();
@@ -233,7 +232,8 @@ public final class ShipyardView {
     /**
      * 5.0.5: the same with her look: her applied paint and flag (null: as built), her name, and her atlas (ARGB, w x h; null if it
      * cannot be read: the groups' colours then grey) for the groups' colours as built and the flag's cloth. The draft starts from her
-     * look the first time (and again for a new hull); after that it is the menu's until applied or reverted.
+     * look the first time (and again for a new hull); after that it is the menu's until applied or reverted. 7.1.8: a flag not drawn on
+     * here, or not one's to choose ({@link State#bannerLocked}), stays what she flies as that changes (her crew's new banner).
      */
     public static List<Integer> fill(State s, com.hexhaki.piece.fleet.ShipType bare, String rig, java.util.Set<String> installed,
         java.util.Map<String, String> options, float health, boolean creative, boolean sinking, boolean manned,
@@ -268,6 +268,13 @@ public final class ShipyardView {
             pickGroup(s, 0);
             s.undo.clear();
             s.redo.clear();
+        }
+        if (s.bannerLocked != null || java.util.Arrays.equals(s.flag, s.appliedFlag)) {
+            if (!java.util.Arrays.equals(s.flag, appliedFlag)) {
+                s.flag = appliedFlag.clone();
+                s.undo.clear();
+                s.redo.clear();
+            }
         }
         s.changed = !java.util.Arrays.equals(s.paint, applied) || !java.util.Arrays.equals(s.flag, appliedFlag);
         s.appliedPaint = applied;
@@ -1251,27 +1258,14 @@ public final class ShipyardView {
         return new int[] {x, sw[3] + 4, x + w, sw[3] + 18};
     }
 
-    /** 5.5.5: the Flag tab's crew row (under the tools): Fly the crew's banner, Make it the crew's banner. */
-    static int[] crewButton(CreationView.Layout l, int i) {
-        int[] box = styleBox(l);
-        int[] tb = toolButton(l, 0);
-        int half = (box[0] + box[2]) / 2;
-        return i == 0 ? new int[] {box[0], tb[3] + 4, half - 2, tb[3] + 18} : new int[] {half + 2, tb[3] + 4, box[2], tb[3] + 18};
-    }
-
-    /** Whether the crew row is shown (in a crew, with room above Apply). */
-    static boolean crewRow(CreationView.Layout l, State s) {
-        return s.crewIn && crewButton(l, 0)[3] + 2 <= applyButton(l)[1];
+    /** Whether {@code what} (a press or a key of the Flag tab's) would change a banner that is not one's to choose. */
+    static boolean lockedPress(State s, String what) {
+        return s.bannerLocked != null && (what.startsWith("cell:") || what.startsWith("pal:") || what.startsWith("tool:"));
     }
 
     static String atFlag(CreationView.Layout l, State s, double x, double y) {
-        if (crewRow(l, s)) {
-            if (s.crewBanner != null && CreationView.inside(crewButton(l, 0), x, y)) {
-                return "crew:fly";
-            }
-            if (s.crewSets && CreationView.inside(crewButton(l, 1), x, y)) {
-                return "crew:set";
-            }
+        if (s.bannerLocked != null) {
+            return null;
         }
         int[] cv = canvas(l);
         if (CreationView.inside(cv, x, y)) {
@@ -1348,6 +1342,9 @@ public final class ShipyardView {
      */
     public static boolean click(CreationView.Layout l, State s, String what, double x, double y) {
         l = frame(l, s);
+        if (what != null && lockedPress(s, what)) {
+            return true;
+        }
         if (what == null) {
             s.hexEdit = false;
             return false;
@@ -1402,11 +1399,6 @@ public final class ShipyardView {
         }
         if (what.startsWith("pal:")) {
             s.colour = (byte) Integer.parseInt(what.substring(4));
-            return true;
-        }
-        if (what.equals("crew:fly") && s.crewBanner != null) {
-            remember(s); // 5.5.5: the crew's banner as her draft (Apply flies it)
-            s.flag = s.crewBanner.clone();
             return true;
         }
         if (what.startsWith("tool:")) {
@@ -1527,8 +1519,7 @@ public final class ShipyardView {
 
     /** Each flag cell's cloth colour as built (the mean of its 3 x 3 pixels of the ensign), ARGB. */
     static int[] clothColours(int[] atlas, int w, int h) {
-        // 5.1.4 (the owner: "the skull is always in the back"): the canvas's cloth is the ensign's own plain cloth, folds and all, no
-        // emblem: what the drawn flag shows on her (fleet/ShipLook)
+        // The canvas's cloth is the ensign's own plain cloth, folds and all, no emblem: what the drawn flag shows on her (fleet/ShipLook)
         int n = com.hexhaki.piece.fleet.ShipLook.FLAG_W * com.hexhaki.piece.fleet.ShipLook.FLAG_H;
         int[] out = new int[n];
         int field = com.hexhaki.piece.fleet.ShipLook.field(atlas, w, h, com.hexhaki.piece.fleet.ShipLook.flagRect());
@@ -1616,14 +1607,15 @@ public final class ShipyardView {
             default -> switch (s.style) {
                 case FIGUREHEAD -> "Click a carving to try it on her bow";
                 case SHAPE -> "Click a hull to try it on her";
-                case FLAG -> "Flies on her ensign and fills her sails";
+                case FLAG -> s.bannerLocked != null ? s.bannerLocked : "Draw it, then Apply" + (s.crew.isEmpty() ? "" : ": the whole crew flies it");
                 default -> "Try colours and fittings on her: Apply keeps them";
             };
         };
         if (hover != null && hover.startsWith("cancel:")) {
             foot = "Take it out of the workshop: its materials come back to you";
         }
-        c.text(c.fit(foot, l.x1() - l.x0() - 20), l.x0() + 10, l.y1() - 15, DeckUi.FAINT, false);
+        boolean why = s.tab == STYLE && s.style == FLAG && s.bannerLocked != null;
+        c.text(c.fit(foot, l.x1() - l.x0() - 20), l.x0() + 10, l.y1() - 15, why ? DeckUi.BRASS : DeckUi.FAINT, false);
     }
 
     static String workshopFoot(State s, String hover) {
@@ -2111,7 +2103,9 @@ public final class ShipyardView {
             } else if (over) {
                 c.fill(b[0], b[1], b[2], b[3], DeckUi.CARD_HOVER);
             }
-            c.centered(STYLES[i], (b[0] + b[2]) / 2, b[1] + 3, open ? DeckUi.BRASS_LIGHT : over ? DeckUi.TEXT : DeckUi.DIM, false);
+            boolean closed = i == FLAG && s.bannerLocked != null;
+            c.centered(STYLES[i], (b[0] + b[2]) / 2, b[1] + 3, closed ? DeckUi.FAINT : open ? DeckUi.BRASS_LIGHT : over ? DeckUi.TEXT : DeckUi.DIM,
+                false);
         }
         switch (s.style) {
             case PAINT -> paint(c, l, s, hover);
@@ -2387,33 +2381,34 @@ public final class ShipyardView {
             if (on) {
                 DeckUi.border(c, q[0] - 1, q[1] - 1, q[2] + 1, q[3] + 1, DeckUi.BRASS);
             }
+            if (s.bannerLocked != null) {
+                c.fill(q[0] - 1, q[1] - 1, q[2] + 1, q[3] + 1, LOCKED);
+            }
         }
         for (int i = 0; i < TOOLS.length; i++) {
             int[] b = toolButton(l, i);
             String id = TOOLS[i];
             boolean active = (id.equals("brush") && s.tool == BRUSH) || (id.equals("big") && s.tool == BIG) || (id.equals("fill") && s.tool == FILL)
                 || (id.equals("mirror") && s.mirror);
-            boolean enabled = !(id.equals("undo") && s.undo.isEmpty()) && !(id.equals("redo") && s.redo.isEmpty());
+            boolean enabled = s.bannerLocked == null && !(id.equals("undo") && s.undo.isEmpty()) && !(id.equals("redo") && s.redo.isEmpty());
+            active &= enabled;
             String label = id.equals("clear") && s.clearArmed >= 0 && s.time <= s.clearArmed ? "Sure?" : TOOL_NAMES[i];
             DeckUi.button(c, b, c.fit(label, b[2] - b[0] - 2), false, enabled, active || ("tool:" + id).equals(hover));
         }
-        // 5.5.5: the crew's banner: flown from here, set from here by the captain or an officer
-        int[] tb = toolButton(l, 0);
+        // 5.1.7: where it flies: on her ensign and the whole of her sails; 7.1.8: a crew's banner, on every ship of the crew
         int[] box = styleBox(l);
-        int under = tb[3];
-        if (crewRow(l, s)) {
-            int[] fly = crewButton(l, 0);
-            int[] set = crewButton(l, 1);
-            DeckUi.button(c, fly, c.fit(s.crewBanner == null ? "No crew banner yet" : "Fly the crew's banner",
-                fly[2] - fly[0] - 2), false, s.crewBanner != null, "crew:fly".equals(hover));
-            DeckUi.button(c, set, c.fit("Make this the crew's", set[2] - set[0] - 2), false, s.crewSets, "crew:set".equals(hover));
-            under = fly[3];
-        }
-        // 5.1.7: where it flies (the owner: "It's like the entire fucking sail is the flag")
+        int under = toolButton(l, 0)[3];
         if (under + 14 <= applyButton(l)[1]) {
-            c.centered(c.fit("Flies on her ensign and fills her sails", box[2] - box[0]), (box[0] + box[2]) / 2, under + 5,
-                DeckUi.DIM, false);
+            c.centered(c.fit(flies(s), box[2] - box[0]), (box[0] + box[2]) / 2, under + 5, DeckUi.DIM, false);
         }
+    }
+
+    /** The dark laid over what is closed to change. */
+    static final int LOCKED = 0xB00A0F16;
+
+    /** 7.1.8: where the flag shown flies. */
+    static String flies(State s) {
+        return s.crew.isEmpty() ? "Flies on her ensign and fills her sails" : "Flies on every ship of the " + s.crew;
     }
 
     static String tierName(int tier) {

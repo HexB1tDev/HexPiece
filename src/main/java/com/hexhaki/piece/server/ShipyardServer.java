@@ -30,7 +30,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 5.0.4 (the owner: a hammer "to change the upgrades like with a custom menu"): the shipwright's hammer's actions on the server
+ * 5.0.4: the shipwright's hammer's actions on the server
  * (network/C2SShipyard; the menu is client/fleet/ShipyardScreen): fitting a slot (a deck cannon, a triple turret, a berth, a cargo
  * chest), taking it off, setting her rig, choosing a fitting (her figurehead, ...) and trading her up to her line's next hull. Every one
  * checked here, whatever the menu showed: her owner (or anyone, for a ship with none; an operator always), within {@link Shipwright#REACH}
@@ -137,7 +137,8 @@ public final class ShipyardServer {
 
     /**
      * 5.0.5: her new look from the menu's Apply (network/C2SShipLook): her paint, flag and name, checked against her type (malformed:
-     * ignored) and her owner, reach and state as every other change; free (her look changes nothing of how she sails or fights).
+     * ignored) and her owner, reach and state as every other change; free (her look changes nothing of how she sails or fights). 7.1.8:
+     * a crew's ship flies the crew's banner, its captain's to choose: from anyone else her flag is left as it is, the rest taken.
      */
     public static void look(ServerPlayer player, int shipId, int[] paint, byte[] flag, String name) {
         if (!(player.m_9236_() instanceof ServerLevel level) || !(level.m_6815_(shipId) instanceof FleetShip ship) || !ship.m_6084_()) {
@@ -152,7 +153,9 @@ public final class ShipyardServer {
             return;
         }
         ship.paint = paint.clone();
-        ship.flag = flag.clone();
+        if (CrewServer.bannerRefused(player, ship) == null) {
+            CrewServer.hoist(player, ship, flag);
+        }
         ship.name = ShipLook.cleanName(name);
         ship.refit();
         tell(player, "Her new look is set");
@@ -246,7 +249,7 @@ public final class ShipyardServer {
         ship.refit();
         FleetSounds.repair(ship, player);
         tell(player, Shipwright.kindName(slot.kind()) + " fitted (" + Shipwright.slotName(socket) + ")");
-        Quests.post(player, com.hexhaki.piece.quest.Deed.SHIP_FIT, slot.kind(), 1); // the owner's Progression list: a fitting
+        Quests.post(player, com.hexhaki.piece.quest.Deed.SHIP_FIT, slot.kind(), 1); // the Progression list: a fitting
     }
 
     /** A kit given back (when a fitting comes off). */
@@ -296,7 +299,7 @@ public final class ShipyardServer {
     }
 
     /**
-     * 5.5.4 (the owner's list: "the hull collection"): her hull refitted to the shape {@code id}, paid in materials
+     * 5.5.4: her hull refitted to the shape {@code id}, paid in materials
      * (Shipwright.shell), when {@link #shellBlocked} has nothing against it; her damage kept as a share of the new hull's strength.
      */
     static void shell(ServerPlayer player, ServerLevel level, FleetShip ship, String id) {
@@ -427,8 +430,7 @@ public final class ShipyardServer {
             return;
         }
         grown.owner = ship.owner != null ? ship.owner : player.m_20148_();
-        // 5.4.9 (the owner: "Please double check also that the ships are able to be upgraded to the bigger version safely"): one plan,
-        // the one FleetTests.upgradeKeepsAll proves keeps everything (fleet/Shipwright.carry)
+        // One plan, the one FleetTests.upgradeKeepsAll proves keeps everything (fleet/Shipwright.carry)
         grown.furniture.clear();
         Shipwright.Carry plan = Shipwright.carry(ship.type.bare, next, ship.installed, ship.rooms(), ship.furniture, grown.rooms());
         List<Shipwright.Part> back = new ArrayList<>();
@@ -515,9 +517,8 @@ public final class ShipyardServer {
     }
 
     /**
-     * 5.1.8, 5.2.4 (the owner: "No more auto place ... You can craft them from the menu, but you have to ... place them all manually"):
-     * the menu's Furniture tab: {@code piece} made from its materials (paid from one's inventory; creative: free) into one's inventory,
-     * to set anywhere aboard her by hand. Her owner alone, within reach (as every other change, {@link #refused}).
+     * 5.1.8, The menu's Furniture tab: {@code piece} made from its materials (paid from one's inventory; creative: free) into one's
+     * inventory, to set anywhere aboard her by hand. Her owner alone, within reach (as every other change, {@link #refused}).
      */
     static void furnish(ServerPlayer player, FleetShip ship, String piece) {
         Item item = com.hexhaki.piece.PieceItems.furniture(piece);

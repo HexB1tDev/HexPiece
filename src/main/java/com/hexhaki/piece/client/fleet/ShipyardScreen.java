@@ -95,20 +95,20 @@ public final class ShipyardScreen extends Screen {
         // 5.1.3: her livery's atlas (the paint's colours as built and the flag's cloth from it), her sail cloth
         this.state.livery = ship.livery;
         this.state.sails = ship.sails;
+        // 7.1.8: a crew's ship flies the crew's banner, its captain's to choose (server/CrewServer checks it again)
+        com.hexhaki.piece.ui.CrewView.Data crew = com.hexhaki.piece.ui.CrewView.latest;
+        boolean mates = crew.in() && ship.owner != null && crew.member(ship.owner.toString()) != null;
+        this.state.crew = ship.crewName;
+        this.state.bannerLocked = com.hexhaki.piece.crew.CrewRules.bannerRefused(ship.crewName, mates ? crew.role() : null);
         String atlasName = ShipTextures.atlasName(ship.type.id, ship.livery >= 0 && ship.livery < ship.type.bare.liveries.size()
             ? ship.type.bare.liveries.get(ship.livery) : "standard");
         int[] atlas = ShipTextures.base(atlasName);
         int[] size = atlas == null ? new int[] {0, 0} : ShipTextures.size(atlasName);
         List<Integer> rows = ShipyardView.fill(this.state, ship.type.bare, ship.rig, ship.installed, ship.options,
             ship.maxHealth <= 0 ? 0.0F : ship.health / ship.maxHealth, p != null && p.m_150110_().f_35937_, ship.sinkTicks > 0, manned,
-            material -> p == null ? 0 : ShipyardServer.count(p.m_150109_(), material), ship.paint, ship.flag, ship.name, atlas, size[0], size[1]);
+            material -> p == null ? 0 : ShipyardServer.count(p.m_150109_(), material), ship.paint, ship.flownFlag(), ship.name, atlas, size[0], size[1]);
         this.order.clear();
         this.order.addAll(rows);
-        // 5.5.5: the crew's banner for the Flag tab (network/S2CCrew)
-        com.hexhaki.piece.ui.CrewView.Data crew = com.hexhaki.piece.ui.CrewView.latest;
-        this.state.crewIn = crew.in();
-        this.state.crewBanner = crew.in() && crew.banner() != null ? crew.banner().clone() : null;
-        this.state.crewSets = crew.may(com.hexhaki.piece.crew.CrewRules.Act.BANNER, null);
         // 5.1.8, 5.2.4: her furniture (the Furniture tab): what each piece is made of, where it goes, how many one carries
         List<String[]> pieces = new ArrayList<>();
         for (Dockyard.Piece piece : Dockyard.pieces()) {
@@ -195,10 +195,7 @@ public final class ShipyardScreen extends Screen {
         if (ShipyardView.click(layout, this.state, at, mouseX, mouseY)) {
             return true;
         }
-        if (at.equals("crew:set")) {
-            // 5.5.5: the flag drawn here as the crew's banner (server/CrewServer checks the press)
-            PieceNetwork.toServer(new com.hexhaki.piece.network.C2SCrew(com.hexhaki.piece.crew.CrewRules.Op.BANNER, "", this.state.flag.clone()));
-        } else if (at.equals("apply")) {
+        if (at.equals("apply")) {
             PieceNetwork.toServer(new C2SShipLook(ship.m_19879_(), this.state.paint.clone(), this.state.flag.clone(), this.state.shipName));
         } else if (at.equals("name-save")) {
             this.saveName(ship);

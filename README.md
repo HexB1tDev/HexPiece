@@ -304,6 +304,8 @@ island with no town has no mayor and is not for sale. An owner gets:
 - Hitting Marines, townspeople or children on an island gives you **wanted stars** there. Marines hunt you until you leave the
   island long enough for the stars to cool down.
 - Players form **crews** from the Crew page of the Captain's Log: one captain, officers and deckhands, all of the same side.
+- Every member can own a ship, one each, and every ship of the crew flies the **captain's banner**. Only the captain chooses it, with the
+  hammer (Style, Flag).
 
 ### 7. Starting a family
 
@@ -317,6 +319,7 @@ island with no town has no mayor and is not for sale. An owner gets:
   ten days you are together. **Flirt with someone else in front of them** and there are no more kisses until you make up: say you love them,
   or bring a gift.
 - When their trust is high enough, **ask them to marry you**.
+- Someone who is with another player can be a friend, but never more: the talk shows **Spoken for** under their name.
 - A married couple can start a family. A baby arrives **two Minecraft days** later, the nights you sleep through included. Female players can carry a child too.
 - Your child follows you and **grows up** over time: toddler, child, teen and grown. Teach them a lesson once a day; a grown child
   **fights beside you** with what you taught them.

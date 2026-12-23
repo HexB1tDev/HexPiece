@@ -99,7 +99,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     public java.util.UUID owner;
     /**
      * 5.0.5: her look (fleet/ShipLook): her paint (a colour for each paint group of her type, ShipLook.ORIGINAL for her own), her flag
-     * (32 x 16 cells) and her name ("": her hull's). Saved and synced with her outfit.
+     * (32 x 16 cells) and her name ("": her hull's). Saved and synced with her outfit. 7.1.8: the flag is her own; while her owner sails
+     * with a crew that has a banner she flies that ({@link #crewFlag}), and her own again once they part.
      */
     public int[] paint = new int[0];
     public byte[] flag = ShipLook.blankFlag();
@@ -659,6 +660,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         tag.m_128385_("flag", packFlag(this.flag));
         tag.m_128359_("name", this.name);
         tag.m_128359_("crew", this.crewName); // 5.5.5: her owner's crew's name (server/CrewServer), shown over her hull bar
+        if (this.crewFlag != null) {
+            tag.m_128385_("crewflag", packFlag(this.crewFlag)); // 7.1.8: and its banner, flown in place of her own flag
+        }
         tag.m_128405_("livery", this.livery);
         tag.m_128405_("sails", this.sails);
         // 5.1.5: her furniture and her stoves alight
@@ -725,11 +729,20 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     /** How often the server looks again at her owner's crew (ticks; server/CrewServer also stamps her at once on a change). */
     static final int CREW_EVERY = 40;
 
-    /** 5.5.5, the server: her owner's crew's name as {@code name}, sent to every client if it changed. */
-    public void crewStamp(String name) {
+    /** 7.1.8: her owner's crew's banner (null: no crew, or one with none yet), stamped with {@link #crewName} and synced as it is. */
+    public byte[] crewFlag;
+
+    /** 7.1.8: the flag she flies: her crew's banner, else her own. */
+    public byte[] flownFlag() {
+        return this.crewFlag != null ? this.crewFlag : this.flag;
+    }
+
+    /** 5.5.5, the server: her owner's crew's name and banner as {@code name} and {@code banner}, sent to every client if they changed. */
+    public void crewStamp(String name, byte[] banner) {
         String clean = name == null ? "" : name;
-        if (!clean.equals(this.crewName)) {
+        if (!clean.equals(this.crewName) || !java.util.Arrays.equals(banner, this.crewFlag)) {
             this.crewName = clean;
+            this.crewFlag = banner == null ? null : banner.clone();
             this.f_19804_.m_135381_(OUTFIT, this.outfitTag());
         }
     }
@@ -754,7 +767,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     }
 
     public byte[] drawnFlag() {
-        return this.previewFlag != null ? this.previewFlag : this.flag;
+        return this.previewFlag != null ? this.previewFlag : this.flownFlag();
     }
 
     /** 5.2.6: her figurehead as drawn now: the menu's trial on the client while it is open, else hers ("": her own). */
@@ -796,6 +809,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         this.flag = ShipLook.valid(bare, this.paint, flag) ? flag : ShipLook.blankFlag();
         this.name = ShipLook.cleanName(tag.m_128461_("name"));
         this.crewName = com.hexhaki.piece.crew.CrewRules.cleanName(tag.m_128461_("crew"));
+        byte[] banner = tag.m_128441_("crewflag") ? unpackFlag(tag.m_128465_("crewflag")) : null;
+        this.crewFlag = banner != null && ShipLook.valid(bare, this.paint, banner) ? banner : null;
         // 5.1.3: her livery and sail cloth, as built where not hers to have
         int livery = tag.m_128451_("livery");
         int sails = tag.m_128451_("sails");
@@ -1421,7 +1436,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             com.hexhaki.piece.server.ShipBerths.note(this, level); // 5.4.8: where she is, for her crew logging back in
         }
         if (this.age % CREW_EVERY == 3) {
-            this.crewStamp(com.hexhaki.piece.server.CrewServer.crewName(level, this.owner)); // 5.5.5: her owner's crew, as it is now
+            com.hexhaki.piece.server.CrewServer.stamp(this, level); // 5.5.5: her owner's crew, as it is now
         }
         for (int i = 0; i < this.stationRider.length; i++) {
             Entity rider = this.stationRider[i] < 0 ? null : level.m_6815_(this.stationRider[i]);

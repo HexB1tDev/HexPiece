@@ -40,8 +40,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 5.5.5 (the fleet pack's crews, built fresh from the parked 5.1.4 blueprint; the owner: "/hp will now be the main and only command"):
- * the crews on the server, run from the log's Crew page (network/C2SCrew), every press checked here whatever the page showed
+ * 5.5.5: the crews on the server, run from the log's Crew page (network/C2SCrew), every press checked here whatever the page showed
  * (crew/CrewRules.may). The crews are kept with the world (server/CrewStore). Each member on the server is sent their crew
  * (network/S2CCrew) as they log in and on every change, and the page asks again every two seconds while open (its candidates'
  * distances).
@@ -51,8 +50,9 @@ import net.minecraftforge.fml.common.Mod;
  * by (ConquerorRelease.felled); the captain's ship is the crew's official ship, where every member builds, sails, mans the guns and
  * sleeps, and on a member's own ship the crew sails and the captain and officers build ({@link #refusedAboard}, crew/CrewRules.aboard,
  * 6.0.9); anyone outside the crew may do none of it aboard, though they may fight her; every ship a member owns carries
- * the crew's name over her hull bar (FleetShip.crewName, {@link #crewName}); an officer sets the crew's banner, which any member may
- * fly (the hammer's Flag tab).</p>
+ * the crew's name over her hull bar (FleetShip.crewName, {@link #crewName}) and, 7.1.8, flies the crew's one banner in place of her own
+ * flag: its captain's to choose, on any of the crew's ships, from the hammer's Flag tab ({@link #hoist}), closed to every other member
+ * ({@link #bannerRefused}). Every member may own a ship: one each, whatever the crew (server/ShipBoard.oneShipBlocked).</p>
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class CrewServer {
@@ -148,10 +148,48 @@ public final class CrewServer {
         return refusedAboard(player, ship, right) == null;
     }
 
-    /** {@code player}'s crew's banner (null: no crew, or none set). */
-    public static byte[] banner(ServerPlayer player) {
-        CrewStore.Crew c = store(server(player)).of(player.m_20148_());
-        return c == null || c.banner == null ? null : c.banner.clone();
+    // ------------------------------------------------------------------------------------------------------ the banner
+
+    /**
+     * 7.1.8: {@code ship} marked with her owner's crew as it is now: its name over her hull bar and its banner on her (no crew, or none
+     * chosen yet: her own flag). A crew with no banner yet takes the flag its captain's ship flies, once she flies one.
+     */
+    public static void stamp(FleetShip ship, ServerLevel level) {
+        CrewStore store = store(level.m_7654_());
+        CrewStore.Crew c = store.of(ship.owner);
+        if (c != null && c.banner == null && !ship.natural && ship.owner.equals(c.captain()) && ShipLook.drawn(ship.flag)) {
+            raise(level.m_7654_(), c, ship.flag);
+        }
+        ship.crewStamp(c == null ? "" : c.name, c == null ? null : c.banner);
+    }
+
+    /** {@code flag} from now on the banner of crew {@code c}: on every ship of its members' at once (one far off as she loads: {@link #stamp}). */
+    private static void raise(MinecraftServer server, CrewStore.Crew c, byte[] flag) {
+        c.banner = flag.clone();
+        store(server).m_77762_();
+        tellCrew(server, c, "a new banner, flown by every ship of the crew");
+        changed(server, c.members.keySet());
+    }
+
+    /** 7.1.8: why {@code player} may not choose the flag {@code ship} flies (null: they may): crew/CrewRules.bannerRefused. */
+    public static String bannerRefused(ServerPlayer player, FleetShip ship) {
+        CrewStore.Crew c = store(server(player)).of(ship.owner);
+        return c == null ? null : CrewRules.bannerRefused(c.name, c.role(player.m_20148_()));
+    }
+
+    /**
+     * 7.1.8: {@code flag} hoisted on {@code ship} from the hammer's Flag tab: a crew's ship, by its captain ({@link #bannerRefused}): the
+     * crew's banner, on all its ships; the captain's own ship keeps it as her own flag too. A ship of no crew: her own flag.
+     */
+    public static void hoist(ServerPlayer player, FleetShip ship, byte[] flag) {
+        MinecraftServer server = server(player);
+        CrewStore.Crew c = store(server).of(ship.owner);
+        if (c == null || player.m_20148_().equals(ship.owner)) {
+            ship.flag = flag.clone();
+        }
+        if (c != null && !java.util.Arrays.equals(flag, c.banner) && (c.banner != null || ShipLook.drawn(flag))) {
+            raise(server, c, flag);
+        }
     }
 
     static void say(ServerPlayer player, String text) {
@@ -186,8 +224,8 @@ public final class CrewServer {
         return ProfileServer.of(player).faction();
     }
 
-    /** A press of {@code player}'s on the Crew page or the hammer's Flag tab (network/C2SCrew): checked, done, told. */
-    public static void act(ServerPlayer player, int op, String text, byte[] flag) {
+    /** A press of {@code player}'s on the Crew page (network/C2SCrew): checked, done, told. */
+    public static void act(ServerPlayer player, int op, String text) {
         MinecraftServer server = server(player);
         CrewStore store = store(server);
         long now = now(server);
@@ -348,19 +386,6 @@ public final class CrewServer {
                     return;
                 }
             }
-            case CrewRules.Op.BANNER -> {
-                if (!CrewRules.may(role, CrewRules.Act.BANNER, null)) {
-                    why = c == null ? "You are in no crew" : "Only the captain and officers set the crew's banner";
-                } else if (!bannerFits(flag)) {
-                    why = "That banner cannot be flown";
-                } else {
-                    c.banner = flag.clone();
-                    store.m_77762_();
-                    tellCrew(server, c, "a new banner, by " + nameOf(player) + "'s hand \u00a77(the hammer's Flag tab flies it)");
-                    changed(server, c.members.keySet());
-                    return;
-                }
-            }
             default -> {
                 return;
             }
@@ -372,18 +397,6 @@ public final class CrewServer {
     }
 
     /** Whether {@code flag} is a banner's cells (the flag's size, each a cloth or a palette colour). */
-    static boolean bannerFits(byte[] flag) {
-        if (flag == null || flag.length != ShipLook.FLAG_W * ShipLook.FLAG_H) {
-            return false;
-        }
-        for (byte b : flag) {
-            if (b < 0 || b > ShipLook.PALETTE.length) {
-                return false;
-            }
-        }
-        return true;
-    }
-
     /** After a change: everyone in {@code who} on the server told their crew again, and every ship they own stamped with it. */
     static void changed(MinecraftServer server, Collection<UUID> who) {
         Set<UUID> set = new HashSet<>(who);
@@ -396,7 +409,7 @@ public final class CrewServer {
         for (ServerLevel level : server.m_129785_()) {
             for (FleetShip ship : Decks.ships(level)) {
                 if (ship.owner != null && set.contains(ship.owner)) {
-                    ship.crewStamp(crewName(level, ship.owner));
+                    stamp(ship, level);
                 }
             }
         }
