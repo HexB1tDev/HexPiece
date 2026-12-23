@@ -941,6 +941,7 @@ public final class BossTests {
         Map.entry("fleet/FleetShip.java", "a ship's crew, pets and those aboard (the deck physics: BossGuard.OWN)"),
         Map.entry("fleet/BoardingHook.java", "its own hook"),
         Map.entry("fleet/DeckHome.java", "those who live aboard the player's ship, in her beds"),
+        Map.entry("server/SunServer.java", "townsfolk and partners on their own towels"),
         Map.entry("fleet/CrateHook.java", "its own hook"),
         Map.entry("fleet/FloatingCrate.java", "its own crate"),
         Map.entry("fleet/Whirlpool.java", "its own whirlpool"),

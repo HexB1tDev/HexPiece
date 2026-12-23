@@ -38,7 +38,7 @@ import net.minecraft.world.phys.AABB;
  * stops to talk (server/SeaTalkServer), and runs from fights: from whoever strikes it, and from any pirate or marine fighting near it. It
  * never fights.
  */
-public class Civilian extends PathfinderMob implements Wed, Acts {
+public class Civilian extends PathfinderMob implements Wed, Bathes {
     /** 1: it has no trade (any more), and goes in clothes of its own. */
     static final EntityDataAccessor<Integer> PLAIN = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
@@ -49,6 +49,8 @@ public class Civilian extends PathfinderMob implements Wed, Acts {
     /** Whose power it stands looking at (null: no one's). */
     private LivingEntity marvels;
     static final EntityDataAccessor<Integer> GESTURE_START = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
+    /** The swimwear it has on ({@link Swim#outfit}), 0: its own clothes. */
+    static final EntityDataAccessor<Integer> SWIMWEAR = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
     static final String SAVED = "HexPieceCivilian";
 
     /** Where it lives ({x, y, z}: server/Towns), or null for one passing through. */
@@ -92,6 +94,7 @@ public class Civilian extends PathfinderMob implements Wed, Acts {
         this.f_19804_.m_135372_(WED, "");
         this.f_19804_.m_135372_(GESTURE, 0);
         this.f_19804_.m_135372_(GESTURE_START, 0);
+        this.f_19804_.m_135372_(SWIMWEAR, 0);
     }
 
     /** Its gesture (NONE: none), and since when (game ticks mod 2^30). */
@@ -103,6 +106,16 @@ public class Civilian extends PathfinderMob implements Wed, Acts {
     @Override
     public int gestureStart() {
         return this.f_19804_.m_135370_(GESTURE_START);
+    }
+
+    @Override
+    public int swimwear() {
+        return this.f_19804_.m_135370_(SWIMWEAR);
+    }
+
+    @Override
+    public void swimwear(int outfit) {
+        this.f_19804_.m_135381_(SWIMWEAR, outfit);
     }
 
     /** In a kiss or a hug it is not pushed, and pushes no one: the two stand closer than bodies do. */
@@ -386,6 +399,7 @@ public class Civilian extends PathfinderMob implements Wed, Acts {
             com.hexhaki.piece.server.SeaShipsServer.crewCheck(this, level);
             com.hexhaki.piece.server.Towns.beat(this, level, now);
         }
+        com.hexhaki.piece.server.SunServer.watch(this, now);
         if (this.busy(level, now)) {
             return; // 5.4.9: its fists up to a robber, or running for a Marine
         }
@@ -425,6 +439,9 @@ public class Civilian extends PathfinderMob implements Wed, Acts {
             return;
         }
         this.talkWith = null;
+        if (com.hexhaki.piece.server.SunServer.tick(this, level, now)) {
+            return; // on the beach
+        }
         if (now < this.wayUntil && this.home == null) {
             double dx = this.wayX - this.m_20185_();
             double dz = this.wayZ - this.m_20189_();

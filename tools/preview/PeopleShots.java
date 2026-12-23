@@ -1,0 +1,129 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+import com.hexhaki.piece.npc.CivilianRules;
+import com.hexhaki.piece.npc.Gesture;
+import com.hexhaki.piece.npc.GesturePose;
+import com.hexhaki.piece.npc.SeaRules;
+import com.hexhaki.piece.npc.Swim;
+import com.hexhaki.piece.npc.Walk;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import javax.imageio.ImageIO;
+
+/**
+ * Sheets of the sea's people as the game draws them ({@link People}): {@code PeopleShots OUT.png COLUMNS WxH SHOT...}; OUT ending in "/":
+ * a folder of frames, one a shot. A shot is {@code sun:GESTURE:t:LOOK:VIEW[:day]} (somebody on their towel), {@code walk:WALK:swing:LOOK:VIEW}
+ * (somebody walking their own way),
+ * {@code stand:NONE:0:LOOK:VIEW[:day]} (somebody in swimwear), VIEW the camera's yaw about them.
+ */
+public final class PeopleShots {
+    private PeopleShots() {
+    }
+
+    public static void main(String[] args) throws Exception {
+        String[] size = args[2].split("x");
+        int w = Integer.parseInt(size[0]);
+        int h = Integer.parseInt(size[1]);
+        ExecutorService pool = Executors.newFixedThreadPool(3);
+        List<Future<BufferedImage>> shots = new ArrayList<>();
+        for (int i = 3; i < args.length; i++) {
+            String[] shot = args[i].split(":");
+            shots.add(pool.submit((Callable<BufferedImage>) () -> draw(shot, w, h)));
+        }
+        pool.shutdown();
+        if (args[0].endsWith("/")) {
+            new File(args[0]).mkdirs();
+            for (int i = 0; i < shots.size(); i++) {
+                ImageIO.write(shots.get(i).get(), "png", new File(args[0], String.format("f%04d.png", i)));
+            }
+            return;
+        }
+        int columns = Math.min(Integer.parseInt(args[1]), shots.size());
+        BufferedImage sheet = new BufferedImage(w * columns, h * ((shots.size() + columns - 1) / columns), BufferedImage.TYPE_INT_RGB);
+        for (int i = 0; i < shots.size(); i++) {
+            sheet.getGraphics().drawImage(shots.get(i).get(), i % columns * w, i / columns * h, null);
+        }
+        ImageIO.write(sheet, "png", new File(args[0]));
+    }
+
+    static double arg(String[] shot, int i, double or) {
+        return shot.length > i ? Double.parseDouble(shot[i]) : or;
+    }
+
+    /** A body in {@code look} ("civilian_3", "pirate_2"), its size and bust its number's. */
+    static People.Body body(String look) {
+        People.Body b = new People.Body();
+        b.look = look;
+        int n = Integer.parseInt(look.substring(look.indexOf('_') + 1));
+        b.woman = look.startsWith("civilian") ? CivilianRules.female(n) : SeaRules.LOOKS[n][1] == 1;
+        b.seed = look.hashCode() * 0x9E3779B1;
+        return b;
+    }
+
+    static void ground(People.Canvas to, int a, int b) {
+        for (int x = -6; x < 6; x++) {
+            for (int z = -6; z < 6; z++) {
+                to.quad(new double[][] {{x, 0, z}, {x + 1, 0, z}, {x + 1, 0, z + 1}, {x, 0, z + 1}}, null, null, (x + z & 1) == 0 ? a : b, false);
+            }
+        }
+    }
+
+    static BufferedImage draw(String[] shot, int w, int h) throws Exception {
+        People.Canvas to = new People.Canvas(w, h, 2);
+        to.sky(0x7FB8E6, 0xD6ECF5);
+        People.Body body = body(shot[3]);
+        double view = Math.toRadians(arg(shot, 4, 35.0));
+        double t = arg(shot, 2, 0.0);
+        if (shot[0].equals("sun")) {
+            Gesture gesture = Gesture.valueOf(shot[1]);
+            to.aim(new double[] {Math.sin(view) * 2.5, 1.5, Math.cos(view) * 2.5}, new double[] {0, 0.25, -0.1}, 45);
+            ground(to, 0xE3D6A2, 0xDCCE97);
+            body.outfit = Swim.outfit(body.woman, body.seed, (long) arg(shot, 5, 0.0));
+            body.pose = GesturePose.pose(gesture, (float) t, body.woman);
+            body.shut = gesture == Gesture.SUN && t > 44 && t < 860;
+            towel(to, body, gesture, t);
+        } else if (shot[0].equals("stand")) {
+            to.aim(new double[] {Math.sin(view) * 3.0, 1.35, Math.cos(view) * 3.0}, new double[] {0, 0.88, 0}, 38);
+            ground(to, 0xE3D6A2, 0xDCCE97);
+            body.outfit = Swim.outfit(body.woman, body.seed, (long) arg(shot, 5, 0.0));
+            if (shot[1].endsWith(".png")) { // a skin of a file, on the figure of LOOK
+                body.dress = shot[1];
+                body.outfit = 0;
+            }
+        } else {
+            to.aim(new double[] {Math.sin(view) * 3.4, 1.3, Math.cos(view) * 3.4}, new double[] {0, 0.88, 0}, 38);
+            ground(to, 0x7FA05A, 0x789954);
+            body.walk = shot[1].equals("NONE") ? null : Walk.valueOf(shot[1]);
+            body.swing = (float) t;
+            body.amount = 0.75F;
+        }
+        body.draw(to);
+        return to.image();
+    }
+
+    /** client/npc/SwimWear.towel's numbers. */
+    static void towel(People.Canvas to, People.Body body, Gesture gesture, double age) {
+        double out = gesture == Gesture.SETTLE ? age / 11 : gesture == Gesture.RISE ? (gesture.ticks - age) / 11 : 1;
+        out = Math.max(0, Math.min(1, out));
+        out = out * out * (3 - 2 * out);
+        double far = -1.12 + 1.96 * out;
+        double v = (16 + 32 * out) / 64;
+        BufferedImage sheet = People.image(People.SKINS + "swim_" + Swim.sheet(body.outfit) + ".png");
+        to.quad(new double[][] {{-0.4, 0.022, -1.12}, {-0.4, 0.022, far}, {0.4, 0.022, far}, {0.4, 0.022, -1.12}},
+            new double[][] {{56 / 64.0, 0.25}, {56 / 64.0, v}, {1, v}, {1, 0.25}}, sheet, Swim.towel(body.outfit), true);
+    }
+}

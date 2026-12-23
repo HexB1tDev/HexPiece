@@ -59,6 +59,17 @@ public final class ShipLifeTests {
                 Check.that(ShipLife.doing(new ShipLife.Sea(6000L, false, false), spell, seed, false, true, false) != ShipLife.Doing.SEAT, "no seat, no sitting");
             }
             Check.that(did.size() == 5, "a day of many things: " + did);
+            int suns = 0;
+            for (long spell = 0; spell < 300; spell++) {
+                suns += ShipLife.suns(ShipLife.Doing.STROLL, spell, seed, false, true) ? 1 : 0;
+                Check.that(!ShipLife.suns(ShipLife.Doing.STROLL, spell, seed, true, true), "a child plays on");
+                Check.that(!ShipLife.suns(ShipLife.Doing.STROLL, spell, seed, false, false), "no sun, no towel");
+                Check.that(!ShipLife.suns(ShipLife.Doing.BED, spell, seed, false, true) && !ShipLife.suns(ShipLife.Doing.BELOW, spell, seed, false, true),
+                    "neither out of bed nor in a fight");
+                Check.that(ShipLife.suns(ShipLife.Doing.STROLL, spell, seed, false, true) == ShipLife.suns(ShipLife.Doing.RAIL, spell - spell % 3, seed, false, true),
+                    "a while in the sun is three spells long");
+            }
+            Check.that(suns > 25 && suns < 130, "now and then in the sun: " + suns + " of 300");
             Check.that(ShipLife.doing(new ShipLife.Sea(18000L, false, false), 3, seed, false, true, true) == ShipLife.Doing.BED, "to bed");
             Check.that(ShipLife.doing(new ShipLife.Sea(18000L, false, true), 3, seed, false, true, true) == ShipLife.Doing.BELOW, "a fight wakes them");
             Check.that(ShipLife.doing(new ShipLife.Sea(6000L, true, false), 3, seed, true, true, true) == ShipLife.Doing.BELOW, "out of the storm");

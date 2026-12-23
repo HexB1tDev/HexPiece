@@ -23,6 +23,7 @@ public final class NpcTests {
         seaRanks();
         gestures();
         gestureClearance();
+        swimwear();
         looks();
         statures();
         builds();
@@ -177,6 +178,63 @@ public final class NpcTests {
         }
     }
 
+    /** Swimwear (npc/Swim) and the while in the sun: each cut and colour somebody's, a day's choice kept through it, children never. */
+    static void swimwear() {
+        java.util.Set<Integer> women = new java.util.HashSet<>();
+        java.util.Set<Integer> men = new java.util.HashSet<>();
+        java.util.Set<Integer> colours = new java.util.HashSet<>();
+        int wanted = 0;
+        for (int i = 0; i < 4000; i++) {
+            int seed = i * 0x9E3779B1;
+            int hers = com.hexhaki.piece.npc.Swim.outfit(true, seed, i % 9);
+            int his = com.hexhaki.piece.npc.Swim.outfit(false, seed, i % 9);
+            Check.that(hers > 0 && his > 0, "0 is no swimwear at all");
+            Check.that(com.hexhaki.piece.npc.Swim.sheet(hers) < com.hexhaki.piece.npc.Swim.WOMEN, "a woman's cut on a woman");
+            Check.that(com.hexhaki.piece.npc.Swim.sheet(his) >= com.hexhaki.piece.npc.Swim.WOMEN, "a man's on a man");
+            Check.that(com.hexhaki.piece.npc.Swim.colour(hers) != com.hexhaki.piece.npc.Swim.towel(hers), "the suit told from the towel");
+            Check.that(hers == com.hexhaki.piece.npc.Swim.outfit(true, seed, i % 9), "one suit a day");
+            women.add(com.hexhaki.piece.npc.Swim.sheet(hers));
+            men.add(com.hexhaki.piece.npc.Swim.sheet(his));
+            colours.add(com.hexhaki.piece.npc.Swim.colour(hers));
+            boolean some = false;
+            for (long time = 0; time < 24000L; time += 100L) {
+                boolean wants = com.hexhaki.piece.npc.Swim.wants(seed, 3L, time);
+                some |= wants;
+                Check.that(!wants || com.hexhaki.piece.npc.Swim.sunny(time, false), "only while the sun is up: " + time);
+            }
+            wanted += some ? 1 : 0;
+        }
+        Check.that(women.size() == com.hexhaki.piece.npc.Swim.WOMEN && men.size() == com.hexhaki.piece.npc.Swim.MEN, "every cut is worn: " + women + men);
+        Check.that(colours.size() == com.hexhaki.piece.npc.Swim.COLOURS.length, "in every colour");
+        Check.that(wanted > 1600 && wanted < 2800, "about every other day: " + wanted + " of 4000");
+        Check.that(!com.hexhaki.piece.npc.Swim.sunny(6000L, true) && !com.hexhaki.piece.npc.Swim.sunny(18000L, false), "neither rain nor night");
+        for (int n = 0; n < com.hexhaki.piece.npc.Swim.WOMEN + com.hexhaki.piece.npc.Swim.MEN; n++) {
+            Check.that(java.nio.file.Files.exists(java.nio.file.Path.of("src/main/resources/assets/hexhaki/textures/piece/npc/swim_" + n + ".png")), "sheet " + n);
+        }
+        for (String side : new String[] {"pirate_12", "marine_12", "civilian_" + com.hexhaki.piece.npc.CivilianRules.LOOKS.length}) {
+            int count = Integer.parseInt(side.substring(side.indexOf('_') + 1));
+            for (int n = 0; n < count; n++) {
+                String skin = side.substring(0, side.indexOf('_') + 1) + n + "_swim.png";
+                Check.that(java.nio.file.Files.exists(java.nio.file.Path.of("src/main/resources/assets/hexhaki/textures/piece/npc/" + skin)), skin);
+            }
+        }
+        Check.that(!com.hexhaki.piece.npc.Bathes.class.isAssignableFrom(com.hexhaki.piece.npc.Child.class), "never a child");
+        // one pose in the sun ends where the next begins
+        com.hexhaki.piece.npc.Gesture[][] after = {{com.hexhaki.piece.npc.Gesture.SETTLE, com.hexhaki.piece.npc.Gesture.LOUNGE},
+            {com.hexhaki.piece.npc.Gesture.LOUNGE, com.hexhaki.piece.npc.Gesture.SUN}, {com.hexhaki.piece.npc.Gesture.SUN, com.hexhaki.piece.npc.Gesture.LOUNGE},
+            {com.hexhaki.piece.npc.Gesture.LOUNGE, com.hexhaki.piece.npc.Gesture.RISE}};
+        for (com.hexhaki.piece.npc.Gesture[] pair : after) {
+            float[][] end = com.hexhaki.piece.npc.GesturePose.pose(pair[0], pair[0].ticks);
+            float[][] begin = com.hexhaki.piece.npc.GesturePose.pose(pair[1], 0.0F);
+            for (int part = 0; part < end.length; part++) {
+                for (int channel = 0; channel < end[part].length; channel++) {
+                    Check.near(end[part][channel], begin[part][channel], 0.05, pair[0] + " into " + pair[1] + ": part " + part + ", channel " + channel);
+                }
+            }
+        }
+        Check.near(com.hexhaki.piece.npc.GesturePose.pose(com.hexhaki.piece.npc.Gesture.RISE, com.hexhaki.piece.npc.Gesture.RISE.ticks)[0][7], 0.0, 1e-6, "up again");
+    }
+
     static void gestureClearance() {
         for (com.hexhaki.piece.npc.Gesture g : com.hexhaki.piece.npc.Gesture.values()) {
             if (g == com.hexhaki.piece.npc.Gesture.NONE) {
@@ -277,12 +335,13 @@ public final class NpcTests {
             if (com.hexhaki.piece.npc.DeckBrush.held(g)) {
                 continue; // the deck brush's are one chain, each from the last one's pose (ShipLifeTests.brush)
             }
-            Check.that(g.ticks >= 30, g + ": long enough to be seen");
+            boolean chain = g.sun(); // so are those in the sun, each from the last one's pose (swimwear())
+            Check.that(chain || g.ticks >= 30, g + ": long enough to be seen");
             float[][] start = com.hexhaki.piece.npc.GesturePose.pose(g, 0.0F);
             float[][] end = com.hexhaki.piece.npc.GesturePose.pose(g, g.ticks);
             float[][] after = com.hexhaki.piece.npc.GesturePose.pose(g, g.ticks + 1.0F);
             for (int part = 0; part < com.hexhaki.piece.npc.GesturePose.PARTS; part++) {
-                Check.that((g.follows() || start[part][com.hexhaki.piece.npc.GesturePose.WEIGHT] < 1.0E-4F)
+                Check.that(chain || (g.follows() || start[part][com.hexhaki.piece.npc.GesturePose.WEIGHT] < 1.0E-4F)
                     && end[part][com.hexhaki.piece.npc.GesturePose.WEIGHT] < 1.0E-4F
                     && after[part][com.hexhaki.piece.npc.GesturePose.WEIGHT] == 0.0F, g + ": eases in from and out to the fighter's own pose");
             }
@@ -297,7 +356,7 @@ public final class NpcTests {
                 Check.that(Math.abs(p[1][3]) <= 30.0F && Math.abs(p[1][4]) <= 45.0F && Math.abs(p[1][5]) <= 20.0F, g + ": a head a neck can turn");
             }
             float[][] mid = com.hexhaki.piece.npc.GesturePose.pose(g, g.ticks * 0.5F);
-            Check.that(mid[2][com.hexhaki.piece.npc.GesturePose.WEIGHT] > 0.99F, g + ": fully shown in its middle");
+            Check.that(chain || mid[2][com.hexhaki.piece.npc.GesturePose.WEIGHT] > 0.99F, g + ": fully shown in its middle");
         }
     }
 
@@ -338,8 +397,19 @@ public final class NpcTests {
             if (name.endsWith("_closed") || name.endsWith("_gear") || name.startsWith("warlord")) {
                 continue;
             }
+            if (name.startsWith("swim_")) {
+                continue; // a sheet of swimwear
+            }
             java.awt.image.BufferedImage skin = javax.imageio.ImageIO.read(file);
             int k = skin.getWidth() / 64;
+            if (name.endsWith("_swim")) {
+                java.awt.image.BufferedImage own = javax.imageio.ImageIO.read(java.util.stream.Stream.of("_own.png", ".png")
+                    .map(end -> new java.io.File(at, name.replace("_swim", "") + end)).filter(java.io.File::exists).findFirst().orElseThrow());
+                for (int i = 0; i < 64 * k * 16 * k; i++) {
+                    Check.that(skin.getRGB(i % (64 * k), i / (64 * k)) == own.getRGB(i % (64 * k), i / (64 * k)), name + ": the same head in swimwear");
+                }
+                continue;
+            }
             int[] face = new int[256];
             for (int i = 0; i < 256; i++) {
                 face[i] = skin.getRGB((8 * 2 + i % 16) * k / 2, (8 * 2 + i / 16) * k / 2);

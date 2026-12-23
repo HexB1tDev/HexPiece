@@ -88,7 +88,15 @@ public enum Gesture {
     /** The brush in the right hand on the way to the next spot, the legs and the left arm walking; held until it is ended. */
     CARRY(1200),
     /** The brush taken up, and put away: from the body's own pose to the carrying of it, and back. */
-    TAKE(12), STOW(12);
+    TAKE(12), STOW(12),
+    /** In the sun (server/SunServer), one after the other: down onto a towel from standing ({@link #LOUNGE}'s pose at the end of it), */
+    SETTLE(20),
+    /** sitting up, the weight back on both hands, the legs out before, the face turned into the light and then about, */
+    LOUNGE(700),
+    /** flat on the back, an arm under the head, breathing slowly (from sitting up and back to it), */
+    SUN(900),
+    /** and up again. */
+    RISE(16);
 
     /** How long it lasts (ticks). */
     public final int ticks;
@@ -164,6 +172,11 @@ public enum Gesture {
     /** Whether it is one half of a scene for two ({@link Kiss}): the other one's body plays the other half. */
     public boolean together() {
         return this.ordinal() >= LIPS.ordinal() && this.ordinal() <= EMBRACE.ordinal();
+    }
+
+    /** Whether it is one of those in the sun: on a towel, or getting down to it or up from it. */
+    public boolean sun() {
+        return this.ordinal() >= SETTLE.ordinal() && this.ordinal() <= RISE.ordinal();
     }
 
     /** True if it is over {@code age} ticks in. */

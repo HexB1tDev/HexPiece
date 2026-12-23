@@ -65,6 +65,8 @@ public final class ClothDrape {
         /** A woman's bust, and its tip's bounce (pixels up). */
         public boolean female;
         public float bounce;
+        /** How full the bust is, of FemaleBody's own (npc/Build.chest). */
+        public float full = 1.0F;
         /** How far she is carrying (0 to 1: the belly's swell). */
         public float swell;
         /** The mantle's pitch (degrees, + leans it back from the torso); NaN: the authored rest. */
@@ -104,6 +106,7 @@ public final class ClothDrape {
             }
             this.female = false;
             this.bounce = 0.0F;
+            this.full = 1.0F;
             this.swell = 0.0F;
             this.mantlePitch = Float.NaN;
             java.util.Arrays.fill(this.hidden, false);
@@ -324,7 +327,7 @@ public final class ClothDrape {
             return 0.0F;
         }
         float front = Math.min(1.0F, (FRONT_START - z) / (FRONT_START - FRONT_FULL));
-        float bust = pose.female ? bust(y, pose.bounce) * ramp(x, SIDE_FULL, SIDE_END) : 0.0F;
+        float bust = pose.female ? bust(y, pose.bounce) * pose.full * ramp(x, SIDE_FULL, SIDE_END) : 0.0F;
         float belly = belly(y, pose.swell) * ramp(x, BELLY_SIDE_FULL, BELLY_SIDE_END);
         return Math.max(bust, belly) * front;
     }

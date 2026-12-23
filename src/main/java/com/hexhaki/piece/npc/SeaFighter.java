@@ -68,7 +68,7 @@ import net.minecraft.world.phys.Vec3;
  * strikes it), and fights with the very moves players do: the same strings, signatures and specials, landed through the same combat ({@link
  * StyleCombat}) and drawn with the same choreography on every client.
  */
-public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts, com.hexhaki.piece.world.Seas.Born {
+public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, com.hexhaki.piece.world.Seas.Born {
     static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
     /** The player it is married to ({@link Wed}). */
     static final EntityDataAccessor<String> WED = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135030_);
@@ -86,6 +86,8 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts, com.
     /** 2.3.3: what it is doing with its body while idle ({@link Gesture} ordinal) and since when (game ticks mod 2^30). */
     static final EntityDataAccessor<Integer> GESTURE = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> GESTURE_START = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
+    /** The swimwear it has on ({@link Swim#outfit}), 0: its own clothes. */
+    static final EntityDataAccessor<Integer> SWIMWEAR = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
     static final String SAVED = "HexPieceFighter";
 
     private boolean ready;
@@ -186,6 +188,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts, com.
         this.f_19804_.m_135372_(AIM_AT, -1);
         this.f_19804_.m_135372_(GESTURE, 0);
         this.f_19804_.m_135372_(GESTURE_START, 0);
+        this.f_19804_.m_135372_(SWIMWEAR, 0);
     }
 
     @Override
@@ -282,7 +285,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts, com.
         }
         Gesture shown = this.gesture();
         if (shown != Gesture.NONE) {
-            if (!shown.over(now - this.gestureStart)) {
+            if (shown.sun() || !shown.over(now - this.gestureStart)) { // (one in the sun is server/SunServer's)
                 return true;
             }
             this.setGesture(Gesture.NONE, now);
@@ -295,6 +298,21 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts, com.
             return true;
         }
         return false;
+    }
+
+    @Override
+    public int seed() {
+        return this.m_20148_().hashCode();
+    }
+
+    @Override
+    public int swimwear() {
+        return this.f_19804_.m_135370_(SWIMWEAR);
+    }
+
+    @Override
+    public void swimwear(int outfit) {
+        this.f_19804_.m_135381_(SWIMWEAR, outfit);
     }
 
     /** In a kiss or a hug it is not pushed, and pushes no one: the two stand closer than bodies do. */
@@ -559,7 +577,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts, com.
 
     /** 4.7.2: turns to {@code other} and does {@code gesture} now (a salute to a great officer: server/NpcBarks). */
     public void greet(LivingEntity other, Gesture gesture) {
-        if (this.foe != null || this.move != null || this.m_9236_() == null) {
+        if (this.foe != null || this.move != null || this.m_9236_() == null || this.gesture().sun()) {
             return;
         }
         this.face(other);
@@ -658,6 +676,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts, com.
         if (PathPace.beat(now, this, 100)) {
             com.hexhaki.piece.server.SeaShipsServer.crewCheck(this, level); // 5.3.8: a ship's crew whose ship is gone is its own again
         }
+        com.hexhaki.piece.server.SunServer.watch(this, now);
         if (this.paused(level, now)) {
             return;
         }
@@ -741,7 +760,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts, com.
             return true;
         }
         this.talkWith = null;
-        return this.marching(level, now) || this.followLeader(level, now);
+        return this.marching(level, now) || this.followLeader(level, now) || com.hexhaki.piece.server.SunServer.tick(this, level, now);
     }
 
     /** Whether it stands talking with a player at {@code now}. */
@@ -753,7 +772,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts, com.
     public void talking(LivingEntity with, long until) {
         this.talkWith = with;
         this.talkUntil = until;
-        if (with != null) {
+        if (with != null && !this.gesture().sun()) { // (up from a towel at its own pace: SunServer.watch)
             this.endGesture(until);
         }
     }

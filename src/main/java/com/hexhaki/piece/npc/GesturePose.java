@@ -79,6 +79,10 @@ public final class GesturePose {
             scrub(p, gesture, t);
             return p;
         }
+        if (gesture.sun()) {
+            sun(p, gesture, t);
+            return p;
+        }
         boolean legs = false;
         switch (gesture) {
             case LOOKOUT -> {
@@ -492,6 +496,9 @@ public final class GesturePose {
     }
 
     /** 4.7.3: how far the top half leans in for a kiss, and blushing (degrees: HexGhoul's 0.34 and 0.4 radians). */
+    /** How far down the hips go to lie flat on the ground, and to sit on it (blocks). */
+    static final float LIE = -0.555F;
+    static final float SIT = -0.58F;
     static final float KISS_LEAN = 19.5F;
     static final float BLUSH_LEAN = 22.9F;
 
@@ -543,6 +550,63 @@ public final class GesturePose {
         p[HEAD][PITCH] = 18.0F - 5.0F * out;
         p[HEAD][YAW] = -6.0F;
         p[HEAD][WEIGHT] = both;
+    }
+
+    /**
+     * On a towel in the sun: sat down onto it and risen from it by the weight of the pose, lain back and sat up again by a turn from the one
+     * pose to the other; each begins and ends as the next does, so nothing jumps between them.
+     */
+    static void sun(float[][] p, Gesture gesture, float t) {
+        lounge(p, gesture == Gesture.LOUNGE ? t : 0.0F);
+        float w = gesture == Gesture.SETTLE ? smooth(t / gesture.ticks) : gesture == Gesture.RISE ? 1.0F - smooth(t / gesture.ticks) : 1.0F;
+        if (gesture == Gesture.SUN) {
+            float[][] flat = new float[PARTS][WEIGHT + 1];
+            lying(flat, t);
+            float back = smooth(Math.min(t, gesture.ticks - t) / 30.0F);
+            for (int part = 0; part < PARTS; part++) {
+                for (int channel = 0; channel < WEIGHT; channel++) {
+                    p[part][channel] = mix(p[part][channel], flat[part][channel], back);
+                }
+            }
+        }
+        for (float[] part : p) {
+            part[WEIGHT] = w;
+        }
+    }
+
+    /** One slow breath in and out (ticks): both poses are whole numbers of them long. */
+    static final float BREATH = 100.0F;
+
+    /** Sitting up, leaning back on both hands. */
+    private static void lounge(float[][] p, float t) {
+        float breath = (float) Math.sin(t * Math.PI * 2.0 / BREATH);
+        float foot = (float) Math.sin(t * Math.PI * 2.0 / 35.0);
+        p[BODY][PITCH] = 24.0F + 1.2F * breath;
+        p[BODY][Y] = SIT;
+        arm(p, RIGHT_ARM, 51.0F - 1.2F * breath, 0.0F, 15.0F);
+        arm(p, LEFT_ARM, 51.0F - 1.2F * breath, 0.0F, -15.0F);
+        p[HEAD][PITCH] = keyed(t, new float[] {0.0F, 230.0F, 560.0F}, new float[] {-20.0F, 6.0F, -20.0F}, 24.0F);
+        p[HEAD][YAW] = keyed(t, new float[] {0.0F, 230.0F, 400.0F, 560.0F}, new float[] {0.0F, 28.0F, -26.0F, 0.0F}, 22.0F);
+        p[RIGHT_LEG][PITCH] = -66.0F - 1.2F * breath;
+        p[LEFT_LEG][PITCH] = -66.0F - 1.2F * breath;
+        p[RIGHT_LEG][ROLL] = 4.0F + 2.0F * foot;
+        p[LEFT_LEG][ROLL] = -4.0F - 2.0F * foot;
+    }
+
+    /** On the back, the right arm up under the head; now and then a knee drawn up a little, the head rolled from one cheek to the other. */
+    private static void lying(float[][] p, float t) {
+        float breath = (float) Math.sin(t * Math.PI * 2.0 / BREATH);
+        float knee = keyed(t, new float[] {0.0F, 260.0F, 620.0F}, new float[] {0.0F, 1.0F, 0.0F}, 26.0F);
+        p[BODY][PITCH] = 90.0F;
+        p[BODY][Y] = LIE + 0.006F * breath;
+        arm(p, RIGHT_ARM, -168.0F, 0.0F, -34.0F + 1.5F * breath);
+        arm(p, LEFT_ARM, -4.0F + 1.5F * breath, 0.0F, -13.0F);
+        p[HEAD][PITCH] = 23.0F; // (on the arm under it)
+        p[HEAD][YAW] = keyed(t, new float[] {0.0F, 330.0F, 600.0F}, new float[] {12.0F, -22.0F, 14.0F}, 36.0F);
+        p[RIGHT_LEG][PITCH] = -1.0F - 24.0F * knee;
+        p[LEFT_LEG][PITCH] = -1.0F;
+        p[RIGHT_LEG][ROLL] = 4.0F;
+        p[LEFT_LEG][ROLL] = -5.0F;
     }
 
     /** HexGhoul's folded arms: both forearms across the chest. */

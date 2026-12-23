@@ -32,7 +32,9 @@ public final class ShipLife {
         /** About her, from one end to the other and below, a stop at each place. */
         STROLL,
         /** Scrubbing her decks with the long brush, spot by spot. */
-        CLEAN
+        CLEAN,
+        /** On a towel on her open deck, in swimwear. */
+        SUN
     }
 
     /** How the voyage stands with one of them now: the time of day (0 to 23999), a thunderstorm, a hit on her hull not long ago. */
@@ -102,6 +104,16 @@ public final class ShipLife {
             return seat ? Doing.SEAT : Doing.RAIL;
         }
         return roll < rail ? Doing.RAIL : roll < helm ? Doing.HELM : roll < clean ? Doing.CLEAN : Doing.STROLL;
+    }
+
+    /** How many spells in the sun one stays, and how many such whiles in a hundred one takes. */
+    static final int SUN_SPELLS = 3;
+    static final int SUNS = 24;
+
+    /** Whether one of the grown lies in the sun in spell {@code spell} instead of {@code instead}, a clear day of no trouble. */
+    public static boolean suns(Doing instead, long spell, int seed, boolean child, boolean sunny) {
+        return sunny && !child && instead != Doing.BED && instead != Doing.BELOW
+            && Math.floorMod(mix(Math.floorDiv(spell, SUN_SPELLS) * 0xD6E8FEB86659FD93L + seed * 31L), 100) < SUNS;
     }
 
     /** A blow of {@code amount} on one aboard their home with {@code health} left: never the last one. */

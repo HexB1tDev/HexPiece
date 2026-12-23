@@ -85,6 +85,11 @@ public final class FemaleFigure {
 
     /** The same, {@code size} of its own depth (npc/Build.chest: each townswoman's, pirate's and Marine's own). */
     public static void bust(ModelPart torso, PoseStack pose, VertexConsumer consumer, int light, float bounce, float size, boolean jacket) {
+        bust(torso, pose, consumer, light, bounce, size, jacket, 0xFFFFFF);
+    }
+
+    /** The same, the texture in the colour {@code tint}. */
+    public static void bust(ModelPart torso, PoseStack pose, VertexConsumer consumer, int light, float bounce, float size, boolean jacket, int tint) {
         pose.m_85836_();
         torso.m_104299_(pose);
         Matrix4f m = pose.m_85850_().m_252922_();
@@ -98,10 +103,10 @@ public final class FemaleFigure {
         float front = FemaleBody.BUST_FRONT - grow;
         float out = FemaleBody.BUST_FRONT + (FemaleBody.BUST_OUT - FemaleBody.BUST_FRONT) * size - grow;
         float v0 = jacket ? 36.0F : 20.0F;
-        quad(consumer, m, n, light, v0, new float[][] {{x0, top, front}, {x1, top, front}, {x1, tip, out}, {x0, tip, out}}, 0.0F, -0.8F, -1.0F);
-        quad(consumer, m, n, light, v0, new float[][] {{x0, tip, out}, {x1, tip, out}, {x1, bottom, front}, {x0, bottom, front}}, 0.0F, 0.6F, -1.0F);
+        quad(consumer, m, n, light, tint, v0, new float[][] {{x0, top, front}, {x1, top, front}, {x1, tip, out}, {x0, tip, out}}, 0.0F, -0.8F, -1.0F);
+        quad(consumer, m, n, light, tint, v0, new float[][] {{x0, tip, out}, {x1, tip, out}, {x1, bottom, front}, {x0, bottom, front}}, 0.0F, 0.6F, -1.0F);
         for (float x : new float[] {x0, x1}) {
-            quad(consumer, m, n, light, v0, new float[][] {{x, top, front}, {x, tip, out}, {x, bottom, front}, {x, bottom, front}}, Math.signum(x),
+            quad(consumer, m, n, light, tint, v0, new float[][] {{x, top, front}, {x, tip, out}, {x, bottom, front}, {x, bottom, front}}, Math.signum(x),
                 0.0F, 0.0F);
         }
         pose.m_85849_();
@@ -114,6 +119,11 @@ public final class FemaleFigure {
      * torso as far as family/Pregnancy.BELLY_OUT at its fullest, with its sides.
      */
     public static void belly(ModelPart torso, PoseStack pose, VertexConsumer consumer, int light, float swell, boolean jacket) {
+        belly(torso, pose, consumer, light, swell, jacket, 0xFFFFFF);
+    }
+
+    /** The same, the texture in the colour {@code tint}. */
+    public static void belly(ModelPart torso, PoseStack pose, VertexConsumer consumer, int light, float swell, boolean jacket, int tint) {
         if (!(swell > 0.01F)) {
             return;
         }
@@ -134,9 +144,9 @@ public final class FemaleFigure {
             float yb = profile[i + 1][0];
             float zb = front - profile[i + 1][1] * out - (profile[i + 1][1] > 0 ? grow : 0);
             float ny = (zb - za) / Math.max(0.01F, yb - ya);
-            quad(consumer, m, n, light, v0, new float[][] {{x0, ya, za}, {x1, ya, za}, {x1, yb, zb}, {x0, yb, zb}}, 0.0F, ny, -1.0F);
+            quad(consumer, m, n, light, tint, v0, new float[][] {{x0, ya, za}, {x1, ya, za}, {x1, yb, zb}, {x0, yb, zb}}, 0.0F, ny, -1.0F);
             for (float x : new float[] {x0, x1}) {
-                quad(consumer, m, n, light, v0, new float[][] {{x, ya, front}, {x, ya, za}, {x, yb, zb}, {x, yb, front}}, Math.signum(x), 0.0F,
+                quad(consumer, m, n, light, tint, v0, new float[][] {{x, ya, front}, {x, ya, za}, {x, yb, zb}, {x, yb, front}}, Math.signum(x), 0.0F,
                     0.0F);
             }
         }
@@ -146,13 +156,13 @@ public final class FemaleFigure {
     /** HexGhoul's belly profile: down the torso (model pixels from the shoulders), how far out (of its fullest). */
     public static final float[][] BELLY_PROFILE = FemaleBody.BELLY_PROFILE;
 
-    private static void quad(VertexConsumer consumer, Matrix4f m, Matrix3f n, int light, float v0, float[][] corners, float nx, float ny,
+    private static void quad(VertexConsumer consumer, Matrix4f m, Matrix3f n, int light, int tint, float v0, float[][] corners, float nx, float ny,
                              float nz) {
         for (float[] c : corners) {
             float across = Math.max(-4.0F, Math.min(4.0F, c[0]));
             float u = (24.0F + across - (nx != 0.0F ? Math.signum(across) * 0.25F : 0.0F)) / 64.0F;
             float v = (v0 + c[1]) / 64.0F;
-            consumer.m_252986_(m, c[0] / 16.0F, c[1] / 16.0F, c[2] / 16.0F).m_6122_(255, 255, 255, 255).m_7421_(u, v)
+            consumer.m_252986_(m, c[0] / 16.0F, c[1] / 16.0F, c[2] / 16.0F).m_6122_(tint >> 16 & 255, tint >> 8 & 255, tint & 255, 255).m_7421_(u, v)
                 .m_86008_(OverlayTexture.f_118083_).m_85969_(light).m_252939_(n, nx, ny, nz).m_5752_();
         }
     }

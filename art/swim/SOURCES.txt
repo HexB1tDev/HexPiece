@@ -1,0 +1,4 @@
+The people's swimwear (tools/swim_skins.py).
+bikini.png: supplied by HexB1tDev. Its top is the halter of textures/piece/npc/swim_0.png, its cloth lifted to greys so that it takes any
+colour; its skin gives every body in swimwear its shading, and its rows are where every woman's top sits.
+The other cuts, the men's shorts and the towels are painted by tools/swim_skins.py.

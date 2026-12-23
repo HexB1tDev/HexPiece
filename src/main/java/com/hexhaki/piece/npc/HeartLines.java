@@ -30,7 +30,7 @@ import java.util.Set;
 public final class HeartLines {
     public static final String PATH = "/assets/hexhaki/talk/hearts.txt";
     /** The words that are not a date's. */
-    public static final String[] WORDS = {"love", "lean", "left", "days", "wed", "jealous", "sulk", "forgiven", "done", "broken"};
+    public static final String[] WORDS = {"love", "lean", "left", "days", "wed", "jealous", "sulk", "forgiven", "done", "broken", "sun"};
 
     /** One line: of what, in which tempers (empty: any), its words. */
     public record Line(String word, Set<String> tempers, String text) {

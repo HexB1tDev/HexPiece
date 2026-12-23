@@ -12,6 +12,9 @@ package com.hexhaki.piece.fleet;
 
 import com.hexhaki.piece.family.ShipLife;
 import com.hexhaki.piece.npc.Acts;
+import com.hexhaki.piece.npc.Bathes;
+import com.hexhaki.piece.npc.Swim;
+import com.hexhaki.piece.server.SunServer;
 import com.hexhaki.piece.npc.DeckBrush;
 import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.server.Hearts;
@@ -59,6 +62,9 @@ final class DeckHome {
     /** Two do not stand on one spot: this far apart at the least (blocks across), a few spots tried. */
     static final double APART = 0.9;
     static final int TRIES = 6;
+    /** A towel on her deck: how far it reaches to either end (blocks), and how many spots are looked at for it. */
+    static final double TOWEL = 1.0;
+    static final int TOWEL_TRIES = 120;
 
     ShipLife.Doing doing;
     long spell = Long.MIN_VALUE;
@@ -102,6 +108,9 @@ final class DeckHome {
         if (h.doing != ShipLife.Doing.CLEAN) {
             brushDown(mob, now);
         }
+        if (h.doing != ShipLife.Doing.SUN && mob instanceof Bathes) {
+            SunServer.dress((Mob & Bathes) mob, now);
+        }
         if (kisses != null || out || RomanceActs.holds(mob) || ShipFamily.talking(mob, now)) {
             // someone to attend to: out of bed or off the seat, to them, and still while it lasts
             brushDown(mob, now);
@@ -132,6 +141,7 @@ final class DeckHome {
             return HOLD;
         }
         if (mob instanceof Acts body && body.gesture() != Gesture.NONE && !DeckBrush.held(body.gesture()) && !body.gesture().together()
+            && !body.gesture().sun()
             && !body.gesture().over((now - body.gestureStart()) & 0x3FFFFFFF)) {
             st.navMovedAt = now; // a yawn, a look at something: it stands for it, and goes on
             return HOLD;
@@ -155,7 +165,7 @@ final class DeckHome {
         }
         if (h.spell != spell || asleep || h.night != bedtime || h.battle != sea.battle() || h.joins != half >= 0) {
             // through the night one stays on the way to the bed, or on the seat, it chose at dusk
-            boolean keeps = bedtime && h.night && !asleep && h.battle == sea.battle() && h.spell != Long.MIN_VALUE && h.goal >= 0
+            boolean keeps = h.basking(sea, spell, seed, child, level) && half < 0 || bedtime && h.night && !asleep && h.battle == sea.battle() && h.spell != Long.MIN_VALUE && h.goal >= 0
                 && (h.doing == ShipLife.Doing.BED || mob.m_20202_() == ship) && (half < 0 || h.doing == ShipLife.Doing.BED && h.place == half);
             h.spell = spell;
             h.night = bedtime;
@@ -164,8 +174,12 @@ final class DeckHome {
             if (!keeps) {
                 up(ship, mob, st);
                 brushDown(mob, now);
-                h.choose(ship, mob, nav, l, half >= 0 ? ShipLife.Doing.BED
-                    : ShipLife.doing(sea, spell, seed, child, freeBed(ship, mob, level, l) >= 0, freeSeat(ship, l) >= 0), level);
+                ShipLife.Doing next = half >= 0 ? ShipLife.Doing.BED
+                    : ShipLife.doing(sea, spell, seed, child, freeBed(ship, mob, level, l) >= 0, freeSeat(ship, l) >= 0);
+                if (mob instanceof Bathes && ShipLife.suns(next, spell, seed, child, !sea.battle() && Swim.sunny(sea.time(), level.m_46471_()))) {
+                    next = ShipLife.Doing.SUN;
+                }
+                h.choose(ship, mob, nav, l, next, level);
                 st.navPath = null;
                 st.navFailed = false;
             }
@@ -190,6 +204,16 @@ final class DeckHome {
             if (h.goal < 0) {
                 return FREE;
             }
+        }
+        if (h.arrived && h.doing == ShipLife.Doing.SUN) {
+            if (!Swim.sunny(sea.time(), level.m_46471_())) {
+                h.spell = Long.MIN_VALUE; // the rain, or the evening
+                h.doing = ShipLife.Doing.STROLL;
+                return HOLD;
+            }
+            st.navMovedAt = now;
+            SunServer.lie((Mob & Bathes) mob, level, now, (float) Math.toDegrees(h.way) + ship.yawDegrees());
+            return HOLD;
         }
         if (h.arrived) {
             h.face(ship, mob);
@@ -288,6 +312,7 @@ final class DeckHome {
                 }
             }
             case BELOW -> this.goal = below(nav, from);
+            case SUN -> this.goal = this.towel(ship, mob, nav, from, random, level);
             default -> {
                 for (int t = 0; t < TRIES; t++) {
                     this.goal = nav.anywhere(from, random);
@@ -300,6 +325,43 @@ final class DeckHome {
         if (this.goal < 0) {
             this.doing = ShipLife.Doing.STROLL;
         }
+    }
+
+    /** Whether it lies in the sun, or is on its way to it, and stays for this spell as well. */
+    private boolean basking(ShipLife.Sea sea, long spell, int seed, boolean child, ServerLevel level) {
+        return this.doing == ShipLife.Doing.SUN && this.goal >= 0 && this.spell != Long.MIN_VALUE && !sea.battle() && !sea.storm()
+            && ShipLife.suns(ShipLife.Doing.STROLL, spell, seed, child, Swim.sunny(sea.time(), level.m_46471_()));
+    }
+
+    /** A spot of her open deck with room to lie along her or across her ({@link #way}), nothing of hers over it and no one near it; -1 none. */
+    private int towel(FleetShip ship, Mob mob, DeckNav nav, int from, java.util.Random random, ServerLevel level) {
+        if (from < 0) {
+            return -1;
+        }
+        int walk = nav.walk(from);
+        double[] w = new double[3];
+        for (int t = 0; t < TOWEL_TRIES; t++) {
+            int node = random.nextInt(nav.size());
+            if (nav.walk(node) != walk || !nav.open(node) || nav.ny[node] < ship.type.deckY - 0.6) {
+                continue;
+            }
+            ship.frame.toWorld(nav.nx[node], nav.ny[node], nav.nz[node], w);
+            if (Decks.deckTop(level, w[0], w[2]) > w[1] + 1.0) {
+                continue; // a deck or a roof of hers over it
+            }
+            double at = random.nextInt(4) * Math.PI / 2.0;
+            double dx = Math.sin(at);
+            double dz = -Math.cos(at);
+            boolean room = true;
+            for (double off = -TOWEL; off <= TOWEL && room; off += 0.25) {
+                room = nav.ahead(node, dx * off + dz * 0.3, dz * off - dx * 0.3, 1.0) && nav.ahead(node, dx * off - dz * 0.3, dz * off + dx * 0.3, 1.0);
+            }
+            if (room && !taken(ship, mob, nav, node)) {
+                this.way = at;
+                return node;
+            }
+        }
+        return -1;
     }
 
     /** From one place of a stroll, or one spot of the scrubbing, to the next. */

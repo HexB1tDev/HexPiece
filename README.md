@@ -405,6 +405,8 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
 ![Townspeople, each with a face, a build and clothes of their own](docs/images/people-1.0.6.png)
 
 - No two adults are alike: each has a face, a build and a walk of their own, and a person's walk suits their temper.
+- On clear days townspeople near the sea put on **swimwear** and lie in the sun on the beach. A player's partner does too, ashore or on the
+  open deck of their ship.
 - **Talk to people** by right-clicking them. Townspeople, Pirates and Marines remember you. Each one has a **trust** level, from
   enemy to friend, that grows when you chat, ask about them and say kind words, and drops when you are rude or hurt them.
 - A fighter of your own side who trusts you can be asked to **sail with you**. They follow you and fight whoever attacks you.

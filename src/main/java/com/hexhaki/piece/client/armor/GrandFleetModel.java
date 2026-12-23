@@ -141,6 +141,7 @@ public final class GrandFleetModel extends HumanoidModel<LivingEntity> {
             }
         } else if (entity instanceof com.hexhaki.piece.npc.SeaFighter fighter) {
             p.female = fighter.female();
+            p.full = com.hexhaki.piece.npc.Build.of(fighter.m_20148_(), true).chest();
         }
         float partial = Minecraft.m_91087_().m_91296_();
         if (entity != null && this.piece.slot() == GrandFleet.Slot.CHEST) {

@@ -3,7 +3,8 @@
 #   word: love (out of nowhere), lean (coming over for a kiss), left (the kiss not taken: no harm done), days (so many days together),
 #         wed (so many days married), jealous (the player flirted with someone else in front of them), sulk (still hurt), forgiven,
 #         and their dates: ask_X (where to), wait_X (not there yet), X1 X2 X3 (the date itself, in order), end_X (its last words), X being
-#         sea, stars, sunset, rain, shore, meal; done (there was one today already), broken (the player left)
+#         sea, stars, sunset, rain, shore, meal; done (there was one today already), broken (the player left);
+#         sun (on a towel in the sun, the player near)
 #   tempers: kind timid gruff chatty shrewd (townsfolk), rowdy cunning loyal (pirates), dutiful stern easy (marines); a comma list, or *
 #   {player} the player's name, {days} the days
 
@@ -205,3 +206,20 @@ meal3 * | You've got a little something on your chin. No, there. No. Let me.
 meal3 * | I'm so full I couldn't fight a kitten.
 end_meal * | You can cook for me for the rest of my life. That's an offer.
 end_meal * | I'll wash up. ...Tomorrow. Stay here a minute.
+
+# ------------------------------------------------------------------ in the sun
+sun * | There's room on this towel, {player}. If we lie very close.
+sun * | Eyes on the horizon, {player}. ...Or on me. I don't mind.
+sun * | The sea can wait. Come and be lazy with me.
+sun * | Do my back? I can't reach. That's my story and I'm keeping it.
+sun kind | You work too hard, love. Lie down. The sun's for you as well.
+sun timid | Is it... does it suit me? You're staring. Is that a good staring?
+sun gruff | It's just sun. Stop grinning at me like that. ...Fine. Keep grinning.
+sun chatty | I tried on four of these before you came. Four! Say something nice about the fourth.
+sun shrewd | Sun's free, sea's free, and the view just walked up. Good day's business.
+sun rowdy | LAST ONE IN THE WATER cooks tonight! ...In a minute. I just got comfortable.
+sun cunning | I picked this spot because you'd have to walk past me. Twice.
+sun loyal | I kept the good half of the towel for you.
+sun dutiful | I'm off duty, {player}. Entirely off duty. Look, no hat.
+sun stern | One hour of rest. That's an order. It applies to you too.
+sun easy | This is the life. This, and you in it.

@@ -56,6 +56,7 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
         super(context, new GestureModel<>(context.m_174023_(ModelLayers.f_171166_), true), 0.5F);
         this.m_115326_(new Blink(this));
         this.m_115326_(new Bust(this));
+        this.m_115326_(new SwimWear<>(this));
         this.m_115326_(new BrushLayer<>(this));
     }
 
@@ -67,7 +68,7 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
     /** What {@code civilian} goes in now: its trade's clothes, or its own. */
     static ResourceLocation skin(Civilian civilian) {
         int look = Math.floorMod(civilian.look(), SKINS.length);
-        return OWN[look] != null && civilian.plain() ? OWN[look] : SKINS[look];
+        return SwimWear.skin(civilian, OWN[look] != null && civilian.plain() ? OWN[look] : SKINS[look], "civilian", look);
     }
 
     /** At their own size, in their own walk (npc/Build, npc/Walk). */
@@ -86,6 +87,7 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
     @Override
     public void m_7392_(Civilian civilian, float yaw, float partial, com.mojang.blaze3d.vertex.PoseStack pose,
                         net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+        SwimWear.towel(civilian, partial, pose, buffers, light);
         this.posed(civilian, yaw, partial, pose, buffers, light);
         Bubbles.draw(civilian, partial, pose, buffers, light);
     }

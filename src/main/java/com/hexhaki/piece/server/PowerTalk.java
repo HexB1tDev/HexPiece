@@ -160,7 +160,7 @@ public final class PowerTalk {
             return;
         }
         if (body instanceof SeaFighter fighter) {
-            if (!fighter.busy() && !fighter.gesture().together()) {
+            if (!fighter.busy() && !fighter.gesture().together() && !fighter.gesture().sun()) {
                 fighter.greet(player, gesture);
             }
         } else if (body instanceof Civilian civilian) {

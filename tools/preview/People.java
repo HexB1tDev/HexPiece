@@ -1,0 +1,507 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+import com.hexhaki.piece.npc.Build;
+import com.hexhaki.piece.npc.Swim;
+import com.hexhaki.piece.npc.Walk;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.lang.reflect.Method;
+import java.util.Map;
+import javax.imageio.ImageIO;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
+
+/**
+ * The people of the sea drawn off the game for the previews: a small rasteriser (triangles, a depth buffer, the skins sampled as the game
+ * samples them) and a body posed exactly as the renderers pose it (client/npc/GestureModel.turn, SeaFighterRenderer.Model, WalkPose), in
+ * its own size, its skin, its swimwear, its bust. {@link PeopleShots} makes sheets and clips of them.
+ */
+final class People {
+    private People() {
+    }
+
+    static final String SKINS = "src/main/resources/assets/hexhaki/textures/piece/npc/";
+    static final Map<String, BufferedImage> IMAGES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static BufferedImage image(String path) {
+        return IMAGES.computeIfAbsent(path, k -> {
+            try {
+                BufferedImage read = ImageIO.read(new File(k));
+                BufferedImage argb = new BufferedImage(read.getWidth(), read.getHeight(), BufferedImage.TYPE_INT_ARGB);
+                argb.getGraphics().drawImage(read, 0, 0, null);
+                return argb;
+            } catch (java.io.IOException failure) {
+                throw new IllegalStateException(k, failure);
+            }
+        });
+    }
+
+    /** An affine frame: 3 rows of 4. */
+    static final class Frame {
+        double[] m = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
+
+        Frame copy() {
+            Frame f = new Frame();
+            f.m = this.m.clone();
+            return f;
+        }
+
+        Frame move(double x, double y, double z) {
+            for (int r = 0; r < 3; r++) {
+                this.m[r * 4 + 3] += this.m[r * 4] * x + this.m[r * 4 + 1] * y + this.m[r * 4 + 2] * z;
+            }
+            return this;
+        }
+
+        Frame size(double x, double y, double z) {
+            for (int r = 0; r < 3; r++) {
+                this.m[r * 4] *= x;
+                this.m[r * 4 + 1] *= y;
+                this.m[r * 4 + 2] *= z;
+            }
+            return this;
+        }
+
+        /** Turned about axis 0 x, 1 y, 2 z by {@code a} radians (right-handed). */
+        Frame turn(int axis, double a) {
+            int i = (axis + 1) % 3;
+            int j = (axis + 2) % 3;
+            double c = Math.cos(a);
+            double s = Math.sin(a);
+            for (int r = 0; r < 3; r++) {
+                double u = this.m[r * 4 + i];
+                double v = this.m[r * 4 + j];
+                this.m[r * 4 + i] = u * c + v * s;
+                this.m[r * 4 + j] = -u * s + v * c;
+            }
+            return this;
+        }
+
+        Frame turnDeg(int axis, double a) {
+            return this.turn(axis, Math.toRadians(a));
+        }
+
+        double[] at(double x, double y, double z) {
+            double[] o = new double[3];
+            for (int r = 0; r < 3; r++) {
+                o[r] = this.m[r * 4] * x + this.m[r * 4 + 1] * y + this.m[r * 4 + 2] * z + this.m[r * 4 + 3];
+            }
+            return o;
+        }
+    }
+
+    /** A picture being drawn. */
+    static final class Canvas {
+        final int w;
+        final int h;
+        final int over;
+        final double[] depth;
+        final double[] rgb;
+        double[] eye;
+        double[] right;
+        double[] up;
+        double[] ahead;
+        double focal;
+        double bright = 1.0;
+
+        Canvas(int w, int h, int over) {
+            this.over = over;
+            this.w = w * over;
+            this.h = h * over;
+            this.depth = new double[this.w * this.h];
+            this.rgb = new double[this.w * this.h * 3];
+            java.util.Arrays.fill(this.depth, 1e9);
+        }
+
+        void sky(int top, int low) {
+            for (int y = 0; y < this.h; y++) {
+                double k = (double) y / this.h;
+                for (int x = 0; x < this.w; x++) {
+                    for (int c = 0; c < 3; c++) {
+                        int s = 16 - 8 * c;
+                        this.rgb[(y * this.w + x) * 3 + c] = (top >> s & 255) * (1 - k) + (low >> s & 255) * k;
+                    }
+                }
+            }
+        }
+
+        /** From {@code eye}, looking along yaw (0: +z, 90: -x, as the game's) and pitch (down +), {@code fov} degrees high, rolled. */
+        void look(double[] eye, double yaw, double pitch, double roll, double fov) {
+            double a = Math.toRadians(yaw);
+            double b = Math.toRadians(pitch);
+            this.eye = eye;
+            this.ahead = new double[] {-Math.sin(a) * Math.cos(b), -Math.sin(b), Math.cos(a) * Math.cos(b)};
+            double[] r = {-Math.cos(a), 0, -Math.sin(a)};
+            double[] u = {-Math.sin(a) * Math.sin(b), Math.cos(b), Math.cos(a) * Math.sin(b)};
+            double c = Math.cos(Math.toRadians(roll));
+            double s = Math.sin(Math.toRadians(roll));
+            this.right = new double[] {r[0] * c + u[0] * s, r[1] * c + u[1] * s, r[2] * c + u[2] * s};
+            this.up = new double[] {u[0] * c - r[0] * s, u[1] * c - r[1] * s, u[2] * c - r[2] * s};
+            this.focal = this.h * 0.5 / Math.tan(Math.toRadians(fov) * 0.5);
+        }
+
+        void aim(double[] eye, double[] at, double fov) {
+            double dx = at[0] - eye[0];
+            double dy = at[1] - eye[1];
+            double dz = at[2] - eye[2];
+            this.look(eye, Math.toDegrees(Math.atan2(-dx, dz)), Math.toDegrees(Math.atan2(-dy, Math.hypot(dx, dz))), 0, fov);
+        }
+
+        /** A quad (world corners, u v each on {@code skin}, null: flat), in the colour {@code tint}, one face normal. */
+        void quad(double[][] p, double[][] uv, BufferedImage skin, int tint, boolean lit) {
+            double[] n = cross(sub(p[1], p[0]), sub(p[3].equals(p[0]) ? p[2] : p[3], p[0]));
+            double l = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+            double shade = this.bright;
+            if (lit && l > 1e-12) {
+                // the game's two lamps, on whichever side of the face is seen
+                double[] v = sub(p[0], this.eye);
+                double side = n[0] * v[0] + n[1] * v[1] + n[2] * v[2] > 0 ? -1 : 1;
+                double a = Math.max(0, side * (n[0] * 0.16 + n[1] * 0.81 + n[2] * -0.56) / l);
+                double b = Math.max(0, side * (n[0] * -0.16 + n[1] * 0.81 + n[2] * 0.56) / l);
+                shade *= Math.min(1.0, 0.5 + 0.5 * (a + b));
+            }
+            this.triangle(p[0], p[1], p[2], uv == null ? null : new double[][] {uv[0], uv[1], uv[2]}, skin, tint, shade);
+            this.triangle(p[0], p[2], p[3], uv == null ? null : new double[][] {uv[0], uv[2], uv[3]}, skin, tint, shade);
+        }
+
+        private double[] seen(double[] p) {
+            double[] d = sub(p, this.eye);
+            return new double[] {dot(d, this.right), dot(d, this.up), dot(d, this.ahead)};
+        }
+
+        static final double NEAR = 0.05;
+
+        private void triangle(double[] a, double[] b, double[] c, double[][] uv, BufferedImage skin, int tint, double shade) {
+            double[][] in = {this.seen(a), this.seen(b), this.seen(c)};
+            double[][] t = uv == null ? new double[3][2] : uv;
+            // cut at the near plane
+            java.util.List<double[]> cut = new java.util.ArrayList<>();
+            for (int i = 0; i < 3; i++) {
+                double[] p = in[i];
+                double[] q = in[(i + 1) % 3];
+                double[] s = t[i];
+                double[] e = t[(i + 1) % 3];
+                if (p[2] >= NEAR) {
+                    cut.add(new double[] {p[0], p[1], p[2], s[0], s[1]});
+                }
+                if (p[2] >= NEAR != q[2] >= NEAR) {
+                    double k = (NEAR - p[2]) / (q[2] - p[2]);
+                    cut.add(new double[] {p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, NEAR, s[0] + (e[0] - s[0]) * k, s[1] + (e[1] - s[1]) * k});
+                }
+            }
+            for (int i = 1; i + 1 < cut.size(); i++) {
+                this.fill(cut.get(0), cut.get(i), cut.get(i + 1), uv == null ? null : skin, tint, shade);
+            }
+        }
+
+        private void fill(double[] a, double[] b, double[] c, BufferedImage skin, int tint, double shade) {
+            double[][] v = {a, b, c};
+            double[] sx = new double[3];
+            double[] sy = new double[3];
+            for (int i = 0; i < 3; i++) {
+                sx[i] = this.w * 0.5 + v[i][0] / v[i][2] * this.focal;
+                sy[i] = this.h * 0.5 - v[i][1] / v[i][2] * this.focal;
+            }
+            double area = (sx[1] - sx[0]) * (sy[2] - sy[0]) - (sx[2] - sx[0]) * (sy[1] - sy[0]);
+            if (Math.abs(area) < 1e-9) {
+                return;
+            }
+            int x0 = (int) Math.max(0, Math.floor(Math.min(sx[0], Math.min(sx[1], sx[2]))));
+            int x1 = (int) Math.min(this.w - 1, Math.ceil(Math.max(sx[0], Math.max(sx[1], sx[2]))));
+            int y0 = (int) Math.max(0, Math.floor(Math.min(sy[0], Math.min(sy[1], sy[2]))));
+            int y1 = (int) Math.min(this.h - 1, Math.ceil(Math.max(sy[0], Math.max(sy[1], sy[2]))));
+            for (int y = y0; y <= y1; y++) {
+                for (int x = x0; x <= x1; x++) {
+                    double px = x + 0.5;
+                    double py = y + 0.5;
+                    double k1 = ((px - sx[0]) * (sy[2] - sy[0]) - (sx[2] - sx[0]) * (py - sy[0])) / area;
+                    double k2 = ((sx[1] - sx[0]) * (py - sy[0]) - (px - sx[0]) * (sy[1] - sy[0])) / area;
+                    double k0 = 1 - k1 - k2;
+                    if (k0 < 0 || k1 < 0 || k2 < 0) {
+                        continue;
+                    }
+                    double z = 1.0 / (k0 / a[2] + k1 / b[2] + k2 / c[2]);
+                    int at = y * this.w + x;
+                    if (z > this.depth[at] + 1e-7) {
+                        continue;
+                    }
+                    int argb = 0xFFFFFFFF;
+                    if (skin != null) {
+                        double u = z * (k0 * a[3] / a[2] + k1 * b[3] / b[2] + k2 * c[3] / c[2]);
+                        double w = z * (k0 * a[4] / a[2] + k1 * b[4] / b[2] + k2 * c[4] / c[2]);
+                        int tx = Math.max(0, Math.min(skin.getWidth() - 1, (int) Math.floor(u * skin.getWidth())));
+                        int ty = Math.max(0, Math.min(skin.getHeight() - 1, (int) Math.floor(w * skin.getHeight())));
+                        argb = skin.getRGB(tx, ty);
+                    }
+                    double alpha = (argb >>> 24) / 255.0;
+                    if (alpha < 0.1) {
+                        continue;
+                    }
+                    this.depth[at] = z;
+                    for (int i = 0; i < 3; i++) {
+                        int s = 16 - 8 * i;
+                        double lit = (argb >> s & 255) * (tint >> s & 255) / 255.0 * shade;
+                        this.rgb[at * 3 + i] = this.rgb[at * 3 + i] * (1 - alpha) + lit * alpha;
+                    }
+                }
+            }
+        }
+
+        BufferedImage image() {
+            BufferedImage out = new BufferedImage(this.w / this.over, this.h / this.over, BufferedImage.TYPE_INT_RGB);
+            for (int y = 0; y < out.getHeight(); y++) {
+                for (int x = 0; x < out.getWidth(); x++) {
+                    int argb = 0;
+                    for (int i = 0; i < 3; i++) {
+                        double sum = 0;
+                        for (int j = 0; j < this.over * this.over; j++) {
+                            sum += this.rgb[((y * this.over + j / this.over) * this.w + x * this.over + j % this.over) * 3 + i];
+                        }
+                        argb = argb << 8 | (int) Math.max(0, Math.min(255, Math.round(sum / (this.over * this.over))));
+                    }
+                    out.setRGB(x, y, argb);
+                }
+            }
+            return out;
+        }
+
+        /** A box of the world in one colour ({@code skin} null) or a texture over every face. */
+        void box(Frame f, double x0, double y0, double z0, double x1, double y1, double z1, BufferedImage skin, int tint) {
+            double[][] c = new double[8][];
+            for (int i = 0; i < 8; i++) {
+                c[i] = f.at((i & 1) == 0 ? x0 : x1, (i & 2) == 0 ? y0 : y1, (i & 4) == 0 ? z0 : z1);
+            }
+            int[][] faces = {{0, 1, 3, 2}, {4, 5, 7, 6}, {0, 1, 5, 4}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 3, 7, 5}};
+            double[][] uv = skin == null ? null : new double[][] {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+            for (int[] s : faces) {
+                this.quad(new double[][] {c[s[0]], c[s[1]], c[s[2]], c[s[3]]}, uv, skin, tint, true);
+            }
+        }
+    }
+
+    static double[] sub(double[] a, double[] b) {
+        return new double[] {a[0] - b[0], a[1] - b[1], a[2] - b[2]};
+    }
+
+    static double dot(double[] a, double[] b) {
+        return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    }
+
+    static double[] cross(double[] a, double[] b) {
+        return new double[] {a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
+    }
+
+    // ------------------------------------------------------------------------------------------------------------- a body
+
+    /** Somebody: their skin ({@code look}: "civilian_1"), what they wear, how they stand. */
+    static final class Body {
+        String look;
+        String file;
+        /** Another picture for their skin, or null. */
+        String dress;
+        boolean woman;
+        int seed;
+        int outfit;
+        boolean shut;
+        double x;
+        double y;
+        double z;
+        double yaw;
+        /** As npc/GesturePose gives it, or null. */
+        float[][] pose;
+        /** Their own way of walking, how far along it and how much of it. */
+        Walk walk;
+        float swing;
+        float amount;
+        /** 1: their own size; 0: everybody's (a scene for two). */
+        double own = 1.0;
+        /** Parts left out (a first person's head). */
+        boolean headless;
+        /** The body lies as the game lays a sleeper: pitched onto the back about the feet. */
+        Frame base;
+        /** Set when drawn: where each part's frame is (head, body, right arm, left arm, right leg, left leg). */
+        final Frame[] parts = new Frame[6];
+
+        Build build() {
+            return Build.of(new java.util.UUID(this.seed * 0x9E3779B97F4A7C15L, this.seed * 0xBF58476D1CE4E5B9L), this.woman);
+        }
+
+        double wide() {
+            return this.file == null ? this.build().easedWidth((float) (1 - this.own)) : 0.9375;
+        }
+
+        double tall() {
+            return this.file == null ? this.build().eased((float) (1 - this.own)) : 0.9375;
+        }
+
+        void draw(Canvas to) throws ReflectiveOperationException {
+            PlayerModel<?> model = new PlayerModel<>(null, true);
+            ModelPart[] parts = new ModelPart[12];
+            for (int i = 0; i < 12; i++) {
+                parts[i] = new ModelPart();
+            }
+            model.f_102808_ = parts[0];
+            model.f_102810_ = parts[1];
+            model.f_102811_ = parts[2];
+            model.f_102812_ = parts[3];
+            model.f_102813_ = parts[4];
+            model.f_102814_ = parts[5];
+            model.f_102809_ = parts[6];
+            model.f_103378_ = parts[7];
+            model.f_103375_ = parts[8];
+            model.f_103374_ = parts[9];
+            model.f_103377_ = parts[10];
+            model.f_103376_ = parts[11];
+            pivot(parts[2], -5.0F, 2.5F);
+            pivot(parts[3], 5.0F, 2.5F);
+            pivot(parts[4], -1.9F, 12.0F);
+            pivot(parts[5], 1.9F, 12.0F);
+            // Minecraft's own walk
+            float s = this.swing * 0.6662F;
+            parts[2].f_104203_ = (float) Math.cos(s + Math.PI) * this.amount;
+            parts[3].f_104203_ = (float) Math.cos(s) * this.amount;
+            parts[4].f_104203_ = (float) Math.cos(s) * 1.4F * this.amount;
+            parts[5].f_104203_ = (float) Math.cos(s + Math.PI) * 1.4F * this.amount;
+            parts[2].f_104205_ = 0.05F;
+            parts[3].f_104205_ = -0.05F;
+            float[] w8 = new float[Walk.CHANNELS];
+            if (this.walk != null) { // client/npc/OwnBody.walk
+                this.walk.pose(this.swing, this.amount, w8);
+                Method lay = Class.forName("com.hexhaki.piece.client.npc.OwnBody").getDeclaredMethod("walk", PlayerModel.class, float[].class);
+                lay.setAccessible(true);
+                lay.invoke(null, model, w8);
+            }
+            double shoulders = this.file == null ? this.build().shoulders() : 1;
+            double hips = this.file == null ? this.build().hips() : 1;
+            parts[2].f_104200_ *= shoulders;
+            parts[3].f_104200_ *= shoulders;
+            parts[4].f_104200_ = (float) (-1.9 - 2.0 * (hips - 1.0));
+            parts[5].f_104200_ = (float) (1.9 + 2.0 * (hips - 1.0));
+            float[][] p = this.pose;
+            Frame f = new Frame().move(this.x, this.y, this.z);
+            if (this.base != null) {
+                f = this.base.copy();
+            }
+            if (p != null) {
+                float[] all = p[0].clone();
+                for (int i = 0; i < 7; i++) {
+                    all[i] *= p[0][7];
+                }
+                f.turnDeg(1, -this.yaw).move(-all[0], all[1], -all[2]).move(0, 0.7, 0).turnDeg(2, -all[5]).turnDeg(1, all[4])
+                    .turnDeg(0, -all[3] + all[6] * 0.5).move(0, -0.7, 0).turnDeg(1, this.yaw);
+                int[] order = {1, 0, 2, 3, 4, 5}; // the pose's own order: body, head, the limbs
+                for (int i = 1; i < 6; i++) {
+                    ModelPart part = parts[i == 1 ? 0 : i];
+                    float w = p[i][7];
+                    float rad = (float) (Math.PI / 180.0);
+                    part.f_104203_ += ((p[i][3] + p[i][6] * 0.45F) * rad - part.f_104203_) * w;
+                    part.f_104204_ += (p[i][4] * rad - part.f_104204_) * w;
+                    part.f_104205_ += (p[i][5] * rad - part.f_104205_) * w;
+                }
+            }
+            f.turnDeg(1, 180.0 - this.yaw).size(-1, -1, 1).move(0, -w8[Walk.BOB] / 16, 0).turnDeg(2, w8[Walk.ROLL]).turnDeg(0, w8[Walk.LEAN])
+                .size(this.wide(), this.tall(), this.wide()).move(0, -1.501, 0);
+            for (int i = 0; i < 6; i++) {
+                this.parts[i] = f.copy().move(parts[i].f_104200_ / 16.0, parts[i].f_104201_ / 16.0, parts[i].f_104202_ / 16.0)
+                    .turn(2, parts[i].f_104205_).turn(1, parts[i].f_104204_).turn(0, parts[i].f_104203_)
+                    .size(i == 1 ? shoulders : i > 3 ? hips : 1, 1, 1);
+            }
+            BufferedImage skin = image(this.dress != null ? this.dress : this.file != null ? this.file : SKINS + this.look + (this.outfit != 0 ? "_swim" : "") + ".png");
+            this.layer(to, skin, 0xFFFFFF);
+            if (this.outfit != 0) {
+                this.layer(to, image(SKINS + "swim_" + Swim.sheet(this.outfit) + ".png"), Swim.colour(this.outfit));
+            }
+            if (this.shut) {
+                this.head(to, image(SKINS + this.look + "_closed.png"), 0xFFFFFF);
+            }
+        }
+
+        private void head(Canvas to, BufferedImage skin, int tint) {
+            if (!this.headless) {
+                cube(to, this.parts[0], skin, tint, 0, 0, -4, -8, -4, 8, 8, 8, 0);
+                cube(to, this.parts[0], skin, tint, 32, 0, -4, -8, -4, 8, 8, 8, 0.5);
+            }
+        }
+
+        private void layer(Canvas to, BufferedImage skin, int tint) {
+            this.head(to, skin, tint);
+            for (int over = 0; over < 2; over++) {
+                double g = over * 0.25;
+                cube(to, this.parts[1], skin, tint, 16, 16 + 16 * over, -4, 0, -2, 8, 12, 4, g);
+                if (this.woman && this.file == null) {
+                    this.bust(to, skin, tint, over == 1);
+                }
+                cube(to, this.parts[2], skin, tint, 40, 16 + 16 * over, -2, -2, -2, 3, 12, 4, g);
+                cube(to, this.parts[3], skin, tint, 32 + 16 * over, 48, -1, -2, -2, 3, 12, 4, g);
+                cube(to, this.parts[4], skin, tint, 0, 16 + 16 * over, -2, 0, -2, 4, 12, 4, g);
+                cube(to, this.parts[5], skin, tint, 16 - 16 * over, 48, -2, 0, -2, 4, 12, 4, g);
+            }
+        }
+
+        private void bust(Canvas to, BufferedImage skin, int tint, boolean jacket) {
+            double grow = jacket ? 0.25 : 0.0;
+            double front = com.hexhaki.piece.FemaleBody.BUST_FRONT - grow;
+            double out = com.hexhaki.piece.FemaleBody.BUST_FRONT + (com.hexhaki.piece.FemaleBody.BUST_OUT
+                - com.hexhaki.piece.FemaleBody.BUST_FRONT) * this.build().chest() - grow;
+            double top = com.hexhaki.piece.FemaleBody.BUST_TOP;
+            double tip = com.hexhaki.piece.FemaleBody.BUST_TIP;
+            double low = com.hexhaki.piece.FemaleBody.BUST_BOTTOM;
+            double x0 = -4 - grow;
+            double x1 = 4 + grow;
+            double v0 = jacket ? 36 : 20;
+            this.part(to, skin, tint, v0, new double[][] {{x0, top, front}, {x1, top, front}, {x1, tip, out}, {x0, tip, out}});
+            this.part(to, skin, tint, v0, new double[][] {{x0, tip, out}, {x1, tip, out}, {x1, low, front}, {x0, low, front}});
+            for (double x : new double[] {x0, x1}) {
+                this.part(to, skin, tint, v0, new double[][] {{x, top, front}, {x, tip, out}, {x, low, front}, {x, low, front}});
+            }
+        }
+
+        private void part(Canvas to, BufferedImage skin, int tint, double v0, double[][] c) {
+            double[][] p = new double[4][];
+            double[][] uv = new double[4][];
+            for (int i = 0; i < 4; i++) {
+                p[i] = this.parts[1].at(c[i][0] / 16, c[i][1] / 16, c[i][2] / 16);
+                uv[i] = new double[] {(24 + Math.max(-3.99, Math.min(3.99, c[i][0]))) / 64, (v0 + c[i][1]) / 64};
+            }
+            to.quad(p, uv, skin, tint, true);
+        }
+    }
+
+    static void pivot(ModelPart part, float x, float y) {
+        part.f_104200_ = x;
+        part.f_104201_ = y;
+    }
+
+    /** A cube of the player's model, its faces on the skin as Minecraft unwraps them. */
+    static void cube(Canvas to, Frame f, BufferedImage skin, int tint, int u, int v, double x, double y, double z, int w, int h, int d, double g) {
+        double x0 = (x - g) / 16;
+        double y0 = (y - g) / 16;
+        double z0 = (z - g) / 16;
+        double x1 = (x + w + g) / 16;
+        double y1 = (y + h + g) / 16;
+        double z1 = (z + d + g) / 16;
+        double[][] c = {f.at(x0, y0, z0), f.at(x1, y0, z0), f.at(x1, y1, z0), f.at(x0, y1, z0), f.at(x0, y0, z1), f.at(x1, y0, z1), f.at(x1, y1, z1),
+            f.at(x0, y1, z1)};
+        face(to, skin, tint, c[0], c[1], c[2], c[3], u + d, v + d, u + d + w, v + d + h);
+        face(to, skin, tint, c[5], c[4], c[7], c[6], u + 2 * d + w, v + d, u + 2 * d + 2 * w, v + d + h);
+        face(to, skin, tint, c[4], c[0], c[3], c[7], u, v + d, u + d, v + d + h);
+        face(to, skin, tint, c[1], c[5], c[6], c[2], u + d + w, v + d, u + 2 * d + w, v + d + h);
+        face(to, skin, tint, c[4], c[5], c[1], c[0], u + d, v, u + d + w, v + d);
+        face(to, skin, tint, c[3], c[2], c[6], c[7], u + d + w, v, u + d + 2 * w, v + d);
+    }
+
+    private static void face(Canvas to, BufferedImage skin, int tint, double[] a, double[] b, double[] c, double[] d, double u0, double v0, double u1,
+                             double v1) {
+        double e = 0.01;
+        to.quad(new double[][] {a, b, c, d}, new double[][] {{(u0 + e) / 64, (v0 + e) / 64}, {(u1 - e) / 64, (v0 + e) / 64}, {(u1 - e) / 64, (v1 - e) / 64},
+            {(u0 + e) / 64, (v1 - e) / 64}}, skin, tint, true);
+    }
+}

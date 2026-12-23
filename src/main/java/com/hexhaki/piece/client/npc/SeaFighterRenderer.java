@@ -66,12 +66,21 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
         super(context, new Model(context.m_174023_(ModelLayers.f_171166_), true), 0.5F); // the slim-armed player model
         this.m_115326_(new Blink(this));
         this.m_115326_(new Bust(this));
+        this.m_115326_(new SwimWear<>(this));
         this.m_115326_(new KatanaLayer(this));
         this.m_115326_(new BrushLayer<>(this));
         this.m_115326_(new GunInHand(this)); // 5.7.0: a Marine's gun in its hand
         // 2.3.1: what it wears (a Marine's uniform: the owner's armor, drawn by its own model through Forge's armor-model hook)
         this.m_115326_(new HumanoidArmorLayer<>(this, new HumanoidModel<>(context.m_174023_(ModelLayers.f_171164_)),
-            new HumanoidModel<>(context.m_174023_(ModelLayers.f_171165_)), context.m_266367_()));
+            new HumanoidModel<>(context.m_174023_(ModelLayers.f_171165_)), context.m_266367_()) {
+            @Override
+            public void m_6494_(PoseStack pose, MultiBufferSource buffers, int light, SeaFighter fighter, float limbSwing, float limbSwingAmount,
+                                float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+                if (fighter.swimwear() == 0) {
+                    super.m_6494_(pose, buffers, light, fighter, limbSwing, limbSwingAmount, partialTick, ageInTicks, netHeadYaw, headPitch);
+                }
+            }
+        });
     }
 
     /** What the fighter plays now: a style move's or (2.1.4) its sword's animation, how long it is, and the moment (-1: nothing). */
@@ -114,9 +123,15 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
 
     @Override
     public ResourceLocation m_5478_(SeaFighter fighter) {
-        return SKINS[fighter.faction() == com.hexhaki.piece.Faction.MARINE ? 1 : 0][Math.floorMod(fighter.look(), SKINS[0].length)];
+        return skin(fighter);
     }
 
+    /** What {@code fighter} goes in now: their side's clothes, or swimwear. */
+    static ResourceLocation skin(SeaFighter fighter) {
+        boolean marine = fighter.faction() == com.hexhaki.piece.Faction.MARINE;
+        int look = Math.floorMod(fighter.look(), SKINS[0].length);
+        return SwimWear.skin(fighter, SKINS[marine ? 1 : 0][look], marine ? "marine" : "pirate", look);
+    }
 
     /** At their own size, in their own walk (npc/Build, npc/Walk) while there is no fight. */
     @Override
@@ -146,6 +161,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
 
     @Override
     public void m_7392_(SeaFighter fighter, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        SwimWear.towel(fighter, partial, pose, buffers, light);
         this.drawn(fighter, yaw, partial, pose, buffers, light);
         Bubbles.draw(fighter, partial, pose, buffers, light); // 4.7.2: what it says out loud
     }
@@ -239,7 +255,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
         /** Nothing but its own walk has its body: no move or gesture, no blade drawn, no gun up. */
         static boolean free(SeaFighter fighter) {
             return pose == null && fighter.shownSword() == SwordAnims.NONE && fighter.shownMove() == null && fighter.aimedAt() < 0
-                && fighter.gun() == null;
+                && (fighter.gun() == null || fighter.swimwear() != 0);
         }
 
         /**
@@ -251,7 +267,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
          */
         void aim(SeaFighter fighter, float netHeadYaw, float headPitch) {
             com.hexhaki.piece.gun.Gun gun = fighter.gun();
-            if (gun == null) {
+            if (gun == null || fighter.swimwear() != 0) {
                 return;
             }
             int at = fighter.aimedAt();
@@ -335,7 +351,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
                             float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
             try {
                 com.hexhaki.piece.gun.Gun gun = fighter.gun();
-                if (gun == null || fighter.m_20145_() || com.hexhaki.piece.client.haki.ClashPortrait.hiding()) {
+                if (gun == null || fighter.m_20145_() || fighter.swimwear() != 0 || com.hexhaki.piece.client.haki.ClashPortrait.hiding()) {
                     return;
                 }
                 PlayerModel<SeaFighter> model = this.m_117386_();
@@ -409,7 +425,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
                             float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
             try {
                 Katana katana = fighter.katana();
-                if (katana == null || fighter.m_20145_()) {
+                if (katana == null || fighter.m_20145_() || fighter.swimwear() != 0) {
                     return;
                 }
                 Shown shown = shown(fighter, partialTick);
@@ -488,15 +504,15 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
         @Override
         public void m_6494_(PoseStack pose, MultiBufferSource buffers, int light, SeaFighter fighter, float limbSwing, float limbSwingAmount,
                             float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
-            if (!fighter.female() || fighter.m_20145_()
-                || fighter.m_6844_(net.minecraft.world.entity.EquipmentSlot.CHEST).m_41720_() instanceof com.hexhaki.piece.armor.GrandFleetItem) {
+            if (!fighter.female() || fighter.m_20145_() || fighter.swimwear() == 0
+                && fighter.m_6844_(net.minecraft.world.entity.EquipmentSlot.CHEST).m_41720_() instanceof com.hexhaki.piece.armor.GrandFleetItem) {
                 return; // a Grand Fleet top is cut to her bust and belly (armor/ClothDrape): the skin's are not drawn through it
             }
             try {
                 double y = fighter.f_19791_ + (fighter.m_20186_() - fighter.f_19791_) * partialTick;
                 float bounce = FemaleFigure.jiggle(fighter.m_19879_(), y, ageInTicks);
                 float size = OwnBody.of(fighter).build().chest();
-                RenderType skin = RenderType.m_110473_(SKINS[fighter.faction() == com.hexhaki.piece.Faction.MARINE ? 1 : 0][Math.floorMod(fighter.look(), SKINS[0].length)]);
+                RenderType skin = RenderType.m_110473_(skin(fighter));
                 FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, size, false);
                 FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, size, true);
                 // 4.2.0: carrying, her belly (HexGhoul's)
