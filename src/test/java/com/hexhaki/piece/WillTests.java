@@ -49,9 +49,9 @@ public final class WillTests {
         Check.that(ConquerorWill.KING.ryou == com.hexhaki.piece.haki.RyouColour.GOLD, "King: a gold and yellow Ryou");
         // the saved codes: the first wills keep theirs (a player's will is kept as its ordinal)
         Check.that(ConquerorWill.NONE.ordinal() == 0 && ConquerorWill.GOOD.ordinal() == 1 && ConquerorWill.STRENGTH.ordinal() == 2
-            && ConquerorWill.KING.ordinal() == 3 && ConquerorWill.SHANKS.ordinal() == 5, "the saved codes of the first wills never move");
-        Check.that(!ConquerorWill.RETIRED.chosen() && !ConquerorWill.SHANKS.chosen() && !ConquerorWill.NONE.chosen(),
-            "the retired code, Shanks's and none are never a player's");
+            && ConquerorWill.KING.ordinal() == 3 && ConquerorWill.RETIRED_SECOND.ordinal() == 5, "the saved codes of the first wills never move");
+        Check.that(!ConquerorWill.RETIRED.chosen() && !ConquerorWill.RETIRED_SECOND.chosen() && !ConquerorWill.NONE.chosen(),
+            "the retired codes and none are never a player's");
         // Control takes the blue fading into teal-green as it was, its Ryou that teal-green
         Check.that(ConquerorWill.CONTROL.haki == HakiColour.CONTROL && HakiColour.CONTROL.rim == HakiColour.CONTROL_RIM
             && HakiColour.CONTROL.glow == HakiColour.CONTROL_GLOW && HakiColour.CONTROL.body == 0

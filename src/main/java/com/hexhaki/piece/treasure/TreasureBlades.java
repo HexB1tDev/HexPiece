@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.treasure;
 
+import com.hexhaki.piece.npc.WarlordRules;
 import com.hexhaki.piece.sword.Katana;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,8 +19,10 @@ import java.util.function.IntUnaryOperator;
 /**
  * Which blade lies in which chest, pure: a chest holds the blades of its own rank (fleet/ChestArt's five: common to mythical). A graded
  * katana's rank is its grade's (Wazamono common, Ryo Wazamono uncommon, O Wazamono rare, Saijo O Wazamono legendary); the blades set above
- * every grade (Gryphon, Yoru, the Kanabo, Murakumogiri, Yakuza Kasen) are mythical. Napoleon is in no chest: he is born on the head of the
- * Soru Soru no Mi's eater and lives nowhere else (server/NapoleonServer).
+ * every grade (Gryphon, Yoru, the Kanabo, Murakumogiri, Yakuza Kasen) are mythical. Those the warlords guard (npc/WarlordRules: Yoru, the
+ * Kanabo, Murakumogiri, Yakuza Kasen, Dragonbone) are won from them alone, so that Gryphon is the one mythical blade of the chests: one in
+ * {@link #MYTHICALS} of a mythical chest's hundred, the others legendary. Napoleon is in no chest: he is born on the head of the Soru Soru
+ * no Mi's eater and lives nowhere else (server/NapoleonServer).
  * <ul>
  *   <li>A sunk ship's chest ({@link #CARGO}, fleet/CrateLoot): likelier the finer the chest is.</li>
  *   <li>A buried chest ({@link #BURIED}): beside its Devil Fruit.</li>
@@ -30,17 +33,17 @@ public final class TreasureBlades {
     /** The chance (percent) of a blade in a sunk ship's chest and beside a buried fruit, by the chest's rank (common to mythical). */
     public static final int[] CARGO = {12, 16, 22, 35, 50};
     public static final int[] BURIED = {25, 30, 35, 45, 60};
-    /** Of the blades the legendary beasts guard, how many in a hundred are mythical; the others are legendary. */
-    public static final int BEAST_MYTHICAL = 45;
+    /** Of the blades in mythical chests, how many in a hundred are mythical; the others are legendary. */
+    public static final int MYTHICALS = 25;
     static final int LEGENDARY = 3;
     static final int MYTHICAL = 4;
 
     private TreasureBlades() {
     }
 
-    /** Whether {@code blade} is ever found in a chest. */
+    /** Whether {@code blade} is ever found in a chest: not Napoleon, nor those the warlords guard ({@link WarlordRules.Who#guards}). */
     public static boolean found(Katana blade) {
-        return blade != Katana.NAPOLEON;
+        return blade != Katana.NAPOLEON && WarlordRules.Who.guards(blade) == null;
     }
 
     /** The rank of the chests {@code blade} is found in (0 common to 4 mythical). */
@@ -59,9 +62,10 @@ public final class TreasureBlades {
         return out;
     }
 
-    /** One of a chest of {@code rank}'s blades, each as likely as the next. */
+    /** One of a chest of {@code rank}'s blades, each as likely as the next; three in four in a mythical chest are legendary. */
     public static Katana pick(int rank, IntUnaryOperator rand) {
-        List<Katana> open = of(Math.max(0, Math.min(MYTHICAL, rank)));
+        int r = Math.max(0, Math.min(MYTHICAL, rank));
+        List<Katana> open = of(r == MYTHICAL && rand.applyAsInt(100) >= MYTHICALS ? LEGENDARY : r);
         return open.get(rand.applyAsInt(open.size()));
     }
 
@@ -73,7 +77,7 @@ public final class TreasureBlades {
 
     /** The blade a legendary beast guarded. */
     public static Katana beast(IntUnaryOperator rand) {
-        return pick(rand.applyAsInt(100) < BEAST_MYTHICAL ? MYTHICAL : LEGENDARY, rand);
+        return pick(MYTHICAL, rand);
     }
 
     /** {@code blade}'s item id. */
@@ -83,6 +87,10 @@ public final class TreasureBlades {
 
     /** Where {@code blade} is found, for its tooltip; null for one in no chest. */
     public static String where(Katana blade) {
+        WarlordRules.Who lord = WarlordRules.Who.guards(blade);
+        if (lord != null) {
+            return "Guarded by " + lord.label + ", in the stronghold the map marks";
+        }
         if (!found(blade)) {
             return null;
         }

@@ -131,6 +131,11 @@ public final class ChartView {
                 return g.dragon() ? "chart:dragon" : "chart:kraken";
             }
         }
+        for (Chart.Hold h : Chart.holds()) {
+            if (Math.abs(x - px(l, s, h.x())) <= 8.0 && Math.abs(y - py(l, s, h.z())) <= 8.0) {
+                return "chart:hold:" + h.who().key;
+            }
+        }
         for (Isle i : Chart.isles()) {
             double dx = x - px(l, s, i.x());
             double dy = y - py(l, s, i.z());
@@ -165,6 +170,10 @@ public final class ChartView {
         if ("chart:dragon".equals(hover)) {
             return "Pyrrhax was sighted here. Set foot there to bring it down.";
         }
+        if (hover != null && hover.startsWith("chart:hold:")) {
+            com.hexhaki.piece.npc.WarlordRules.Who who = com.hexhaki.piece.npc.WarlordRules.Who.of(hover.substring(11));
+            return who == null ? "" : who.label + " holds this island and guards " + who.blade.display() + ".";
+        }
         if (hover != null && hover.startsWith("chart:isle:")) {
             Isle i = Chart.of(Long.parseLong(hover.substring(11)));
             return i == null ? "" : i.name() + ": click to read it.";
@@ -193,6 +202,7 @@ public final class ChartView {
         for (Isle i : isles) {
             isle(c, b, i, px(l, s, i.x()), py(l, s, i.z()), s.chartScale, hover != null && hover.equals("chart:isle:" + i.id()) || i.id() == (s.chartPick == null ? Long.MIN_VALUE : s.chartPick), time);
         }
+        holds(c, l, s, b, hover);
         grounds(c, l, s, b, hover, time);
         names(c, l, s, b, isles, hover);
         player(c, l, s, b, time);
@@ -371,6 +381,55 @@ public final class ChartView {
         }
     }
 
+    /** What each stronghold takes up on the page with its warlord's name under it. */
+    private static List<int[]> holdBoxes(LogbookView.Layout l, LogbookView.State s) {
+        List<int[]> out = new ArrayList<>();
+        for (Chart.Hold h : Chart.holds()) {
+            int x = (int) Math.round(px(l, s, h.x()));
+            int y = (int) Math.round(py(l, s, h.z()));
+            out.add(new int[] {x - 30, y - 9, x + 30, y + 28});
+        }
+        return out;
+    }
+
+    /** The warlords' strongholds: a little keep in its lord's colour, his name under it, and how long yet he is away once beaten. */
+    static void holds(UiCanvas c, LogbookView.Layout l, LogbookView.State s, int[] b, String hover) {
+        long now = System.currentTimeMillis();
+        List<int[]> grounds = groundBoxes(l, s, Chart.grounds(now)); // a legend's mark comes and goes: a name gives way to it
+        for (Chart.Hold h : Chart.holds()) {
+            int x = (int) Math.round(px(l, s, h.x()));
+            int y = (int) Math.round(py(l, s, h.z()));
+            if (x - 9 <= b[0] || x + 9 >= b[2] || y - 9 <= b[1] || y + 9 >= b[3]) {
+                continue;
+            }
+            boolean away = h.back() > now;
+            int colour = away ? 0xFF8D8A80 : 0xFF000000 | h.who().glow;
+            int ink = ("chart:hold:" + h.who().key).equals(hover) ? 0xFFFFFFFF : 0xFF1B1712;
+            keep(c, x, y, 1, ink);
+            keep(c, x, y, 0, colour);
+            c.fill(x - 1, y + 2, x + 1, y + 6, 0xFF1B1712);
+            String name = h.who().label.substring(h.who().label.lastIndexOf(". ") + 1).trim();
+            int w = Math.max(c.width(name) / 2, 14) + 1;
+            int[] under = {x - w, y + 9, x + w, y + (away ? 28 : 18)};
+            if (x - w > b[0] && x + w < b[2] && y + 28 < b[3] && grounds.stream().noneMatch(t -> crosses(t, under))) {
+                c.centered(name, x, y + 9, colour, true);
+                if (away) {
+                    long left = (h.back() - now) / 1000L;
+                    c.centered(left / 60 + ":" + (left % 60 < 10 ? "0" : "") + left % 60, x, y + 19, 0xFFF4F1E4, true);
+                }
+            }
+        }
+    }
+
+    /** A keep eleven pixels wide with a tower either side, {@code more} pixels bigger all round. */
+    private static void keep(UiCanvas c, int x, int y, int more, int argb) {
+        c.fill(x - 4 - more, y - 1 - more, x + 4 + more, y + 6 + more, argb);
+        for (int side = -1; side <= 1; side += 2) {
+            c.fill(x + side * 5 - 2 - more, y - 5 - more, x + side * 5 + 1 + more, y + 6 + more, argb);
+        }
+        c.fill(x - 2 - more, y - 3 - more, x + 2 + more, y + more, argb);
+    }
+
     /** A filled circle and a circle's line of enough corners to be round at any size. */
     private static void round(UiCanvas c, int[] b, double x, double y, double r, int argb) {
         int n = 40;
@@ -503,6 +562,7 @@ public final class ChartView {
             taken.add(new int[] {ax - 8, ay - 8, ax + 8, ay + 8});
         }
         taken.addAll(groundBoxes(l, s, Chart.grounds(System.currentTimeMillis())));
+        taken.addAll(holdBoxes(l, s));
         for (Isle i : order) {
             boolean owned = i.mine() || !i.owner().isEmpty();
             String mark = owned ? Glyph.CROWN + " " : i.side() == IslandSide.MARINE ? Glyph.ANCHOR + " " : i.side() == IslandSide.PIRATE ? Glyph.SKULL + " " : "";

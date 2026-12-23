@@ -85,7 +85,7 @@ public final class ShipFamily {
 
     /** Whether {@code npc} is of the kinds that can live aboard. */
     static boolean kind(LivingEntity npc) {
-        return npc instanceof Civilian || npc instanceof Child || npc instanceof SeaFighter && !(npc instanceof com.hexhaki.piece.npc.Shanks);
+        return npc instanceof Civilian || npc instanceof Child || npc instanceof SeaFighter;
     }
 
     /** The id of the player on whose ship {@code npc} lives ("" none). */

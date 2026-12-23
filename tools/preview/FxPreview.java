@@ -586,7 +586,7 @@ public final class FxPreview {
             default -> {
                 if (!(move[0].startsWith("supa") && SupaShots.shot(sink, eye, move)) && !KickShots.shot(sink, eye, move) && !DodgeShots.shot(sink, eye, move) && !BajrangShots.shot(sink, eye, move) && !GomuShots.shot(sink, eye, move) && !StarShots.shot(sink, eye, move) && !BoltShots.shot(sink, eye, move) && !KissShots.shot(sink, eye, move) && !CrewShots.shot(sink, eye, move) && !RageShots.shot(sink, eye, move) && !GuraShots.shot(sink, eye, move)) { // the Bajrang Gun's, the Nika base form's, the Gura fruit's
                     if (!MaguShots.shot(sink, eye, move)) { // 3.1.3: the Magma fruit's (tools/preview/MaguShots)
-                        if (!HieShots.shot(sink, eye, move)) { // 3.1.9: the Ice fruit's (tools/preview/HieShots)
+                        if (!WarlordShots.shot(sink, eye, move) && !HieShots.shot(sink, eye, move)) { // 3.1.9: the Ice fruit's (tools/preview/HieShots)
                             if (!NikaShots.shot(sink, eye, move)) { // 3.2.6: the Nika fruit's (tools/preview/NikaShots)
                                 if (!NoroShots.shot(sink, eye, move)) { // 3.3.4: the Noro fruit's (tools/preview/NoroShots)
                                     if (!SupaShots.shot(sink, eye, move)) { // 3.3.5: the Supa fruit's (tools/preview/SupaShots)

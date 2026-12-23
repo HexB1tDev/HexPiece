@@ -130,6 +130,10 @@ public final class BossFx {
                 out.add(new BossBarView.Bar("PYRRHAX, THE CRIMSON TYRANT", b.healthShown(), b.healthMost(), -1));
             }
         }
+        for (com.hexhaki.piece.npc.Warlord w : mc.f_91073_.m_6443_(com.hexhaki.piece.npc.Warlord.class, mc.f_91074_.m_20191_().m_82400_(BARS_REACH),
+            e -> e.m_6084_() && e.fighting())) {
+            out.add(new BossBarView.Bar(w.who().label.toUpperCase(java.util.Locale.ROOT) + ", " + w.who().title, w.healthShown(), w.healthMost(), -1));
+        }
         return out;
     }
 

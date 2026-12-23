@@ -4545,7 +4545,7 @@ public final class FleetTests {
             worthBefore = stacks;
         }
         Check.that(dishes.size() > 350, "cargo: the cookbook's dishes and stores found at sea (" + dishes.size() + ")");
-        // every blade is found in the chests of its own rank and in no other; Napoleon in none
+        // every blade is found in the chests of its own rank; Napoleon and those the warlords guard in none
         java.util.Set<com.hexhaki.piece.sword.Katana> found = java.util.EnumSet.noneOf(com.hexhaki.piece.sword.Katana.class);
         for (int rank = ChestArt.COMMON; rank <= ChestArt.MYTHICAL; rank++) {
             java.util.Set<String> of = new java.util.TreeSet<>();
@@ -4553,18 +4553,26 @@ public final class FleetTests {
                 Check.that(found.add(blade), "cargo: " + blade + " in one rank's chests");
                 of.add(com.hexhaki.piece.treasure.TreasureBlades.item(blade));
             }
+            if (rank == ChestArt.MYTHICAL) {
+                // a mythical chest's blade is legendary three times in four
+                for (com.hexhaki.piece.sword.Katana blade : com.hexhaki.piece.treasure.TreasureBlades.of(ChestArt.LEGENDARY)) {
+                    of.add(com.hexhaki.piece.treasure.TreasureBlades.item(blade));
+                }
+            }
             Check.that(!of.isEmpty() && of.equals(blades.get(rank)), "cargo: a rank " + rank + " chest's blades " + blades.get(rank) + " are its rank's " + of);
         }
-        Check.that(found.size() == com.hexhaki.piece.sword.Katana.values().length - 1
-            && !found.contains(com.hexhaki.piece.sword.Katana.NAPOLEON), "cargo: every blade but Napoleon is found (" + found.size() + ")");
+        int lords = com.hexhaki.piece.npc.WarlordRules.Who.values().length;
+        Check.that(found.size() == com.hexhaki.piece.sword.Katana.values().length - 1 - lords
+            && !found.contains(com.hexhaki.piece.sword.Katana.NAPOLEON) && java.util.Arrays.stream(com.hexhaki.piece.npc.WarlordRules.Who.values())
+                .noneMatch(who -> found.contains(who.blade)), "cargo: every blade but Napoleon and the warlords' is found (" + found.size() + ")");
         for (com.hexhaki.piece.sword.Katana blade : com.hexhaki.piece.sword.Katana.values()) {
             String where = com.hexhaki.piece.treasure.TreasureBlades.where(blade);
             Check.that(blade == com.hexhaki.piece.sword.Katana.NAPOLEON ? where == null : where != null && !where.contains("you"),
                 "cargo: " + blade + "'s tooltip says where it is found");
         }
-        Check.that(com.hexhaki.piece.treasure.TreasureBlades.rank(com.hexhaki.piece.sword.Katana.YORU) == ChestArt.MYTHICAL
+        Check.that(com.hexhaki.piece.treasure.TreasureBlades.rank(com.hexhaki.piece.sword.Katana.GRYPHON) == ChestArt.MYTHICAL
             && com.hexhaki.piece.treasure.TreasureBlades.rank(com.hexhaki.piece.sword.Katana.SILVER_CRANE) == ChestArt.COMMON,
-            "cargo: Yoru in a mythical chest, the Silver Crane in a common one");
+            "cargo: Gryphon in a mythical chest, the Silver Crane in a common one");
     }
 
     /**

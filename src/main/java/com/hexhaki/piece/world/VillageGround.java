@@ -97,12 +97,12 @@ public final class VillageGround {
 
     /**
      * The island's start: of the chunks the structure set tries on the island of (x, z), the one whose corner lies nearest the island's
-     * middle with its whole reach dry; null if none has room for a village (or (x, z) is at sea).
+     * middle with its whole reach dry; null if none has room for a village, a warlord holds it or (x, z) is at sea.
      */
     public static int[] chosen(double x, double z, long seed) {
         double[] is = island(x, z, seed);
-        if (is == null) {
-            return null;
+        if (is == null || Strongholds.held((long) is[6], (long) is[7], seed)) {
+            return null; // at sea, or a warlord's island
         }
         long key = seed * 31L + (long) is[6] * 1_000_003L + (long) is[7];
         Long known = CHOSEN.get(key);
@@ -153,16 +153,19 @@ public final class VillageGround {
 
     /**
      * Whether the game's start for {@code structure} is refused: one of the villages (by its name in the world's structure registry)
-     * and not its island's chosen start.
+     * and not its island's chosen start, or a warlord's stronghold anywhere but on its own ground (world/Strongholds).
      */
     public static boolean refused(net.minecraft.world.level.levelgen.structure.Structure structure,
         net.minecraft.world.level.levelgen.structure.Structure.GenerationContext context) {
         net.minecraft.resources.ResourceLocation key = context.f_226621_().m_175515_(net.minecraft.core.registries.Registries.f_256944_)
             .m_7981_(structure);
-        if (key == null || !VILLAGES.contains(key.toString())) {
+        if (key == null || !"hexhaki".equals(key.m_135827_())) {
             return false;
         }
         net.minecraft.world.level.ChunkPos chunk = context.f_226628_();
+        if (!VILLAGES.contains(key.toString())) {
+            return Strongholds.refused(key.toString(), chunk.m_45604_() >> 4, chunk.m_45605_() >> 4, context.f_226627_());
+        }
         return !allowed(chunk.m_45604_() >> 4, chunk.m_45605_() >> 4, context.f_226627_());
     }
 }

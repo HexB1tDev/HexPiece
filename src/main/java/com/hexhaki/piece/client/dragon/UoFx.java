@@ -131,6 +131,10 @@ public final class UoFx {
             com.hexhaki.piece.client.npc.KissFx.accept(m); // a kiss or a hug, for the two in it (1020 to 1022)
             return;
         }
+        if (m.kind() >= com.hexhaki.piece.server.WarlordMoves.FX && m.kind() <= com.hexhaki.piece.server.WarlordMoves.LAST) {
+            com.hexhaki.piece.client.npc.WarlordFx.accept(m); // the warlords' blows (1040 to 1049)
+            return;
+        }
         if (m.kind() >= com.hexhaki.piece.haki.RageScene.FX && m.kind() <= com.hexhaki.piece.haki.RageScene.RAGING) {
             com.hexhaki.piece.client.haki.RageFx.accept(m); // a death in the family, and the Rage it leaves (1030 to 1032)
             return;

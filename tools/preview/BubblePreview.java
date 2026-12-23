@@ -8,7 +8,8 @@
  * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
  * See LICENSE, LEGAL.md and CREDITS.md.
  */
-import com.hexhaki.piece.npc.ShanksRules;
+import com.hexhaki.piece.npc.WarlordRules;
+import com.hexhaki.piece.npc.WarlordWill;
 import com.hexhaki.piece.ui.SpeechBubble;
 import java.awt.Color;
 import java.awt.GradientPaint;
@@ -20,8 +21,8 @@ import java.util.List;
 import javax.imageio.ImageIO;
 
 /**
- * 4.6.9: Shanks's speech bubble (ui/SpeechBubble) as the game draws it (client/npc/BubbleDraw: its rectangles, the text in Minecraft's
- * font: PosterShots' pixel glyphs), every line of his at the game's size seen up close, and the pop-in, to judge it.
+ * A warlord's speech bubble (ui/SpeechBubble) as the game draws it (client/npc/BubbleDraw: its rectangles, the text in Minecraft's
+ * font: PosterShots' pixel glyphs), every line of theirs at the game's size seen up close, and the pop-in.
  * Usage: java -cp build/preview:build/classes BubblePreview out.png
  */
 public class BubblePreview {
@@ -41,10 +42,12 @@ public class BubblePreview {
             all.add("THE FLEET ADMIRAL! Grandma! GRANDMA, COME LOOK!");
             all.add("Ow! Please, stop!");
         } else {
-            for (String[] set : ShanksRules.LINES) {
-                for (String l : set) {
-                    all.add(l);
-                }
+            for (WarlordRules.Who who : WarlordRules.Who.values()) {
+                all.addAll(List.of(WarlordRules.hello(who)));
+                all.addAll(List.of(WarlordRules.won(who)));
+                all.addAll(List.of(WarlordWill.answers(who)));
+                all.add(WarlordRules.fell(who));
+                all.add(WarlordWill.broken(who));
             }
         }
         int cols = 3;
@@ -62,7 +65,7 @@ public class BubblePreview {
         // the pop-in: ages 0..6 ticks
         int y = (rows - 1) * ch + ch - 14;
         for (int k = 0; k <= 6; k++) {
-            draw(g, ShanksRules.THREATENED[0], 70 + k * 175, y, 2, SpeechBubble.pop(k));
+            draw(g, WarlordRules.hello(WarlordRules.Who.SOJIN)[0], 70 + k * 175, y, 2, SpeechBubble.pop(k));
         }
         ImageIO.write(img, "png", new File(args[0]));
         System.out.println(args[0]);

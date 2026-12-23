@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 4.6.9 (the owner: Shanks "gets a speech bubble, just like in Hex Kagune or Hex Ghoul"): a comic speech bubble over a head, pure: its
+ * A comic speech bubble over a head, pure: its
  * text wrapped to lines in Minecraft's font (wanted/PosterSheet's widths), a white rounded box with a dark outline and a tail pointing
  * down at the speaker, as rectangles in font pixels (x across, y down, the tail's tip at 0, 0, the box above it), so the game
  * (client/npc/BubbleDraw) and the preview draw the same. It pops in and fades out.

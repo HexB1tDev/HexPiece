@@ -526,12 +526,12 @@ public final class ConquerorClashFx {
         ClashBarView.draw(canvas, width, height, s);
     }
 
-    /** A party's name on the bar and the cut-in: a player's own; 4.6.5: Shanks's. */
+    /** A party's name on the bar and the cut-in: a player's own; a warlord's. */
     static String name(Entity party) {
         if (party instanceof net.minecraft.world.entity.player.Player p) {
             return p.m_36316_().getName();
         }
-        return party instanceof com.hexhaki.piece.npc.Shanks ? "Shanks" : "?";
+        return party instanceof com.hexhaki.piece.npc.Warlord w ? com.hexhaki.piece.npc.WarlordWill.name(w.who()) : "?";
     }
 
     @SubscribeEvent

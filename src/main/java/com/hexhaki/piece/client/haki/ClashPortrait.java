@@ -32,8 +32,8 @@ import net.minecraft.world.entity.LivingEntity;
  * The winner's picture in the clash's cut-in (ui/ClashCutInView): a player drawn as a clean figure in their own skin alone, set in a
  * fixed stance, in full light with no tint, rim or filter. Nothing of how they look at that moment comes into it (no form, coating,
  * armour, held item or pose of the fight): the player model of their skin's build (wide or slim) is posed here and drawn with their
- * skin texture. Turned a touch away for the dark wills, a touch toward the viewer for the friendly. Shanks (an NPC) is drawn as he
- * stands, untinted.
+ * skin texture. Turned a touch away for the dark wills, a touch toward the viewer for the friendly. A warlord is drawn as he
+ * stands, untinted, brought to a player's size.
  */
 public final class ClashPortrait {
     private ClashPortrait() {
@@ -49,9 +49,8 @@ public final class ClashPortrait {
             if (who instanceof AbstractClientPlayer player && skin(graphics, player, x, feet, scale, dark)) {
                 return;
             }
-            if (who instanceof com.hexhaki.piece.npc.Shanks) {
-                // drawn 1.7 times a figure's height (client/npc/SeaFighterRenderer): brought to a player's size in the band
-                scale = Math.max(1, Math.round(scale / com.hexhaki.piece.client.npc.SeaFighterRenderer.SHANKS_HEIGHT));
+            if (who instanceof com.hexhaki.piece.npc.Warlord w) {
+                scale = Math.max(1, (int) Math.round(scale / w.who().size)); // (a giant fits the band too)
             }
             body(graphics, who, x, feet, scale, dark);
         } catch (RuntimeException failure) {

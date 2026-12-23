@@ -1,0 +1,95 @@
+{
+ "version": 3,
+ "name": "warlord_charge",
+ "author": "HexPiece",
+ "description": "A warlord's Conqueror's Haki.",
+ "emote": {
+  "beginTick": 0,
+  "endTick": 48,
+  "stopTick": 48,
+  "isLoop": true,
+  "returnTick": 8,
+  "degrees": true,
+  "easeBeforeKeyframe": true,
+  "moves": [
+   {
+    "tick": 8,
+    "easing": "outquad",
+    "body": {
+     "y": 0.0,
+     "z": 0.0,
+     "yaw": 0.0,
+     "bend": -5.0
+    },
+    "rightArm": {
+     "pitch": 8.0,
+     "yaw": 0.0,
+     "roll": 24.0
+    },
+    "leftArm": {
+     "pitch": 8.0,
+     "yaw": 0.0,
+     "roll": -24.0
+    },
+    "rightItem": {
+     "y": 0.0,
+     "pitch": 10.0,
+     "yaw": 24.0,
+     "roll": 0.0
+    }
+   },
+   {
+    "tick": 28,
+    "easing": "inoutsine",
+    "body": {
+     "y": 0.0,
+     "z": 0.0,
+     "yaw": 0.0,
+     "bend": -9.0
+    },
+    "rightArm": {
+     "pitch": 11.0,
+     "yaw": 0.0,
+     "roll": 28.0
+    },
+    "leftArm": {
+     "pitch": 11.0,
+     "yaw": 0.0,
+     "roll": -29.0
+    },
+    "rightItem": {
+     "y": 0.0,
+     "pitch": 6.0,
+     "yaw": 27.0,
+     "roll": 0.0
+    }
+   },
+   {
+    "tick": 48,
+    "easing": "inoutsine",
+    "body": {
+     "y": 0.0,
+     "z": 0.0,
+     "yaw": 0.0,
+     "bend": -5.0
+    },
+    "rightArm": {
+     "pitch": 8.0,
+     "yaw": 0.0,
+     "roll": 24.0
+    },
+    "leftArm": {
+     "pitch": 8.0,
+     "yaw": 0.0,
+     "roll": -24.0
+    },
+    "rightItem": {
+     "y": 0.0,
+     "pitch": 10.0,
+     "yaw": 24.0,
+     "roll": 0.0
+    }
+   }
+  ]
+ }
+}

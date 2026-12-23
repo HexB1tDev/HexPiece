@@ -26,7 +26,7 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 /**
  * A Grand Fleet piece's client hook: its model for each fit, made the first time it is drawn (Forge hands an item its hook from inside
  * Item's constructor, before the item knows its piece), the wearer's pose handed over each frame. The fit is the wearer's: a player's
- * skin model picks it (a slim skin wears Alex's, whatever its art), a sea fighter is drawn on the slim model (Shanks on the wide one),
+ * skin model picks it (a slim skin wears Alex's, whatever its art), a sea fighter is drawn on the slim model,
  * anything else wears Steve's.
  */
 public final class GrandFleetClient implements IClientItemExtensions {
@@ -43,7 +43,7 @@ public final class GrandFleetClient implements IClientItemExtensions {
             return GrandFleet.Fit.of(player.m_108564_());
         }
         if (entity instanceof com.hexhaki.piece.npc.SeaFighter) {
-            return entity instanceof com.hexhaki.piece.npc.Shanks ? GrandFleet.Fit.STEVE : GrandFleet.Fit.ALEX;
+            return GrandFleet.Fit.ALEX;
         }
         return GrandFleet.Fit.STEVE;
     }

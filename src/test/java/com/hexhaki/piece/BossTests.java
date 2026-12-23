@@ -532,7 +532,7 @@ public final class BossTests {
         Check.that(powers.contains("return boss(source.m_7639_()) || boss(source.m_7640_()) || FruitServer.hakiInfused(source);"),
             "a boss's blow (its own or its shot's) is coated, and a player's as the original decides");
         Check.that(powers.contains("BossGuard.immovable(who)") && powers.contains("npc.ChargedFireball") && powers.contains("npc.KrakenBubble")
-            && powers.contains("npc.Shanks"), "every boss: the Kraken, its tentacles, Pyrrhax, the Sea Kings, their shots, Shanks");
+            && powers.contains("npc.Warlord"), "every boss: the Kraken, its tentacles, Pyrrhax, the Sea Kings, their shots, the warlords");
         Check.that(com.hexhaki.piece.boss.BossGuard.immovable(null) == false, "nothing is no boss");
         String net = Files.readString(Path.of(src + "network/PieceNetwork.java"));
         Check.that(net.contains("registerMessage(69, S2CBossIntro.class") && net.contains("registerMessage(70, S2CBossShake.class"), "their packets");
@@ -960,7 +960,6 @@ public final class BossTests {
         Map.entry("server/StormBolt.java", "its lightning bolts (bodies thrown down through HakiFalls.knockDown)"),
         Map.entry("server/ShipyardServer.java", "those aboard a ship refitted"),
         Map.entry("server/PieceCommands.java", "an operator's command"),
-        Map.entry("server/ShanksHaki.java", "Shanks himself"),
         Map.entry("server/RomanceActs.java", "a partner"),
         Map.entry("server/NoroMoves.java", "its own shots (bodies through NoroSlow.slow)"),
         Map.entry("server/HieMoves.java", "freezes through HieFreeze.freeze"),

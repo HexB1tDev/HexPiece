@@ -203,14 +203,21 @@ public final class CrateLoot {
 
     /** What a chest of {@code rank} from a ship of {@code side} ("pirate" or "marine") holds: item ids and counts, no item twice. */
     public static List<String[]> roll(int rank, String side, IntUnaryOperator rand) {
+        List<String[]> out = new ArrayList<>();
+        com.hexhaki.piece.sword.Katana blade = TreasureBlades.draw(TreasureBlades.CARGO, rank, rand);
+        if (blade != null) {
+            out.add(new String[] {TreasureBlades.item(blade), "1"});
+        }
+        out.addAll(stores(rank, side, rand));
+        return out;
+    }
+
+    /** A chest's stores without a blade of its own: what lies beside the one a warlord guarded (server/WarlordServer). */
+    public static List<String[]> stores(int rank, String side, IntUnaryOperator rand) {
         int r = Math.max(ChestArt.COMMON, Math.min(ChestArt.MYTHICAL, rank));
         boolean marine = "marine".equals(side);
         List<String[]> out = new ArrayList<>();
         Set<String> taken = new HashSet<>();
-        com.hexhaki.piece.sword.Katana blade = TreasureBlades.draw(TreasureBlades.CARGO, r, rand);
-        if (blade != null) {
-            out.add(new String[] {TreasureBlades.item(blade), "1"});
-        }
         if (TreasureRules.root(TreasureRules.rootCargo(r), rand)) {
             out.add(new String[] {"hexhaki:" + com.hexhaki.piece.treasure.MagicalRootItem.ID, "1"});
         }

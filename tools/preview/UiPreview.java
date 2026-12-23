@@ -802,7 +802,16 @@ public class UiPreview {
         Object[][] shots = {{"chart", 17.0, 0, "chart:sea", 640, 360, true}, {"chart-pick", 13.0, 3, "chart:in", 640, 360, true},
             {"chart-far", 34.0, 0, "", 640, 360, true}, {"chart-near", 3.0, 3, "", 640, 360, true}, {"chart-small", 17.0, 1, "", 427, 240, true},
             {"chart-none", 13.0, 0, "", 427, 240, false}, {"chart-seas", 165.0, 0, "chart:kraken", 640, 360, true},
-            {"chart-border", 9.0, 9, "", 640, 360, true}};
+            {"chart-border", 9.0, 9, "", 640, 360, true}, {"chart-holds", 120.0, 0, "chart:hold:halvard", 640, 360, true},
+            {"chart-hold", 13.0, 0, "chart:hold:sojin", 427, 240, true}};
+        java.util.List<com.hexhaki.piece.network.S2CWarlords.Mark> lords = new java.util.ArrayList<>();
+        for (com.hexhaki.piece.npc.WarlordRules.Who who : com.hexhaki.piece.npc.WarlordRules.Who.values()) {
+            com.hexhaki.piece.world.Strongholds.Site site = com.hexhaki.piece.world.Strongholds.of(seed).get(who.keep);
+            boolean near = who.ordinal() == 0;
+            lords.add(new com.hexhaki.piece.network.S2CWarlords.Mark(who.ordinal(), near ? isles.get(10).x() : (int) site.x(), near ? isles.get(10).z() : (int) site.z(),
+                who.ordinal() == 2 ? 41_000 : 0));
+        }
+        com.hexhaki.piece.island.Chart.warlords(lords, System.currentTimeMillis());
         com.hexhaki.piece.island.Chart.grounds(java.util.List.of(new com.hexhaki.piece.network.S2CGrounds.Mark(false, isles.get(9).x() - 1300, isles.get(9).z() + 900, 170, 9300),
             new com.hexhaki.piece.network.S2CGrounds.Mark(true, isles.get(9).x() + 60, isles.get(9).z() - 90, 80, 4100)), System.currentTimeMillis());
         for (Object[] shot : shots) {
@@ -1447,7 +1456,7 @@ public class UiPreview {
                 c.gradient(0, 0, 427, 150, 0xFF7FA8D8, 0xFFB9D3EE);
                 c.gradient(0, 150, 427, 240, 0xFF5E8A48, 0xFF3F6A2E);
                 c.fill(0, 158, 200, 180, 0x80000000);
-                c.text("<Shanks> where did he go", 2, 160, 0xFFFFFFFF, true);
+                c.text("<Brina> where did he go", 2, 160, 0xFFFFFFFF, true);
                 c.text("<Buggy> behind you", 2, 170, 0xFFFFFFFF, true);
                 c.fill(123, 218, 305, 240, 0xFF3A3A3A);
                 c.text(label, 4, 4, 0xFF101010, false);

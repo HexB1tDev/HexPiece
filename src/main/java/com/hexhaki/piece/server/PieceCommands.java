@@ -38,8 +38,8 @@ import net.minecraftforge.fml.common.Mod;
  * <li>will: {@code will} (the questions now), {@code will set <good|strength|king|control|freedom|fury|ambition>}, {@code will reset};</li>
  * <li>bounty and honor: {@code bounty <millions>} (pirates), {@code honor <millions>} (Marines), {@code max} (the top of the side, the
  * style mastered), {@code wanted <0-5>}, {@code reset} (the start menu again: gender, flag, style);</li>
- * <li>what nothing else gives: {@code event} (a timed world event), {@code kraken}, {@code dragon} (the legendary bosses), {@code ground} (where one shows itself), {@code shanks}
- * (the Conqueror's trial's foe, spawned by nothing but his trial and this), {@code kibble} (the Love Kibble,
+ * <li>what nothing else gives: {@code event} (a timed world event), {@code kraken}, {@code dragon} (the legendary bosses), {@code ground} (where one shows itself),
+ * {@code warlord <name> [here|go]} (a warlord back in his stronghold at once; here: before the operator; go: the operator to his gate), {@code kibble} (the Love Kibble,
  * an operator's item), {@code ship forget <player>} (a ship stuck in a player's name struck off).</li>
  * </ul>
  */
@@ -227,6 +227,32 @@ public final class PieceCommands {
             Say.to(player, Say.BOSS, "", up ? "Pyrrhax lands." : "No dry ground ahead for it.");
             return up ? 1 : 0;
         }));
+        // a warlord back in his stronghold, before the operator, or the operator at his gate
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> warlord = Commands.m_82127_("warlord").requires(OPERATOR);
+        for (com.hexhaki.piece.npc.WarlordRules.Who who : com.hexhaki.piece.npc.WarlordRules.Who.values()) {
+            warlord.then(Commands.m_82127_(who.key).executes(context -> {
+                ServerPlayer player = context.getSource().m_81375_();
+                com.hexhaki.piece.world.Strongholds.Site site = WarlordServer.back(player.m_284548_(), who);
+                Say.to(player, Say.BOSS, "", site == null ? who.label + " has no stronghold in this world."
+                    : who.label + " holds the stronghold at " + site.x() + ", " + site.z() + ".");
+                return site == null ? 0 : 1;
+            }).then(Commands.m_82127_("here").executes(context -> {
+                ServerPlayer player = context.getSource().m_81375_();
+                boolean up = WarlordServer.here(player, who);
+                Say.to(player, Say.BOSS, "", up ? who.label + " stands here." : "No level ground ahead for " + who.label + ".");
+                return up ? 1 : 0;
+            })).then(Commands.m_82127_("go").executes(context -> {
+                ServerPlayer player = context.getSource().m_81375_();
+                com.hexhaki.piece.world.Strongholds.Site site = WarlordServer.back(player.m_284548_(), who);
+                if (site == null) {
+                    Say.to(player, Say.BOSS, "", who.label + " has no stronghold in this world.");
+                    return 0;
+                }
+                WarlordServer.go(player, site);
+                return 1;
+            })));
+        }
+        hp.then(warlord);
         // a legend's ground opened within reach, as one opens by itself
         com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> ground = Commands.m_82127_("ground").requires(OPERATOR);
         for (String kind : new String[] {com.hexhaki.piece.boss.BossGrounds.KRAKEN, com.hexhaki.piece.boss.BossGrounds.DRAGON}) {
@@ -241,7 +267,6 @@ public final class PieceCommands {
             }));
         }
         hp.then(ground);
-        hp.then(Commands.m_82127_("shanks").requires(OPERATOR).executes(PieceCommands::shanks));
         hp.then(Commands.m_82127_("kibble").requires(OPERATOR).executes(context -> kibble(context, 1))
             .then(anyone(Commands.m_82129_("count", IntegerArgumentType.integer(1, com.hexhaki.piece.family.KibbleRules.STACK)),
                 context -> kibble(context, IntegerArgumentType.getInteger(context, "count")))));
@@ -270,7 +295,7 @@ public final class PieceCommands {
         "§f/hp rage§7: the scene a death in the family begins, and the Rage it ends in (no one is harmed)",
         "§f/hp will§7 (the questions now), §f/hp will set good|strength|king|control|freedom|fury|ambition§7, §f/hp will reset",
         "§f/hp bounty <millions>§7 (pirates), §f/hp honor <millions>§7 (Marines), §f/hp max§7, §f/hp wanted <0-5>§7, §f/hp hexes <amount>§7, §f/hp reset§7 (the start menu)",
-        "§f/hp event [name|stop]§7, §f/hp kraken§7, §f/hp dragon§7, §f/hp ground kraken|dragon§7 (its place on the map), §f/hp shanks§7, §f/hp kibble [count]§7, §f/hp ship forget <player>"};
+        "§f/hp event [name|stop]§7, §f/hp kraken§7, §f/hp dragon§7, §f/hp ground kraken|dragon§7 (its place on the map), §f/hp kibble [count]§7, §f/hp ship forget <player>"};
 
     static int help(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().m_81375_();
@@ -445,25 +470,6 @@ public final class PieceCommands {
         WillServer.reset(player);
         say(context, player, "The Conqueror's will is cleared: the questions come again once the Conqueror's Haki has "
             + "awakened.");
-        return 1;
-    }
-
-    /** 4.6.4: {@code /hp shanks}: Shanks (npc/Shanks) a few blocks before the player, Gryphon at his side, never despawning. */
-    static int shanks(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        ServerPlayer player = context.getSource().m_81375_();
-        com.hexhaki.piece.npc.Shanks shanks = com.hexhaki.piece.PieceEntities.SHANKS.get().m_20615_(player.m_284548_());
-        if (shanks == null) {
-            return 0;
-        }
-        double yaw = Math.toRadians(player.m_146908_());
-        double x = player.m_20185_() - Math.sin(yaw) * 4.0;
-        double z = player.m_20189_() + Math.cos(yaw) * 4.0;
-        shanks.m_7678_(x, player.m_20186_(), z, player.m_146908_() + 180.0F, 0.0F);
-        shanks.setup(com.hexhaki.piece.npc.Shanks.LOOK, com.hexhaki.piece.style.FightingStyle.SWORDSMAN, com.hexhaki.piece.sword.Katana.GRYPHON,
-            com.hexhaki.piece.npc.Shanks.RANK);
-        // (his name, the Emperor's tag before it: npc/Shanks.setup)
-        shanks.getPersistentData().m_128379_("HexPieceStays", true);
-        player.m_284548_().m_7967_(shanks);
         return 1;
     }
 

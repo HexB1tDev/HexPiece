@@ -1,0 +1,30 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 1429874327,
+    "spacing": 6,
+    "separation": 3
+  },
+  "structures": [
+    {
+      "structure": "hexhaki:stronghold_dojo",
+      "weight": 1
+    },
+    {
+      "structure": "hexhaki:stronghold_bastion",
+      "weight": 1
+    },
+    {
+      "structure": "hexhaki:stronghold_hall",
+      "weight": 1
+    },
+    {
+      "structure": "hexhaki:stronghold_oni",
+      "weight": 1
+    },
+    {
+      "structure": "hexhaki:stronghold_gothic",
+      "weight": 1
+    }
+  ]
+}

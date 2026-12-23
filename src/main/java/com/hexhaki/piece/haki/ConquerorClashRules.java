@@ -12,7 +12,7 @@ package com.hexhaki.piece.haki;
 
 /**
  * 3.8.2: the Conqueror's Haki clash's rules, pure (the server's {@code server/ConquerorClash} and the clients follow them; tested in
- * LightningTests). A Conqueror's release held 2 seconds or more that reaches another player (or Shanks) charging their own collides
+ * LightningTests). A Conqueror's release held 2 seconds or more that reaches another player (or a warlord) charging their own collides
  * with it: a massive pressure wave between them, both colours' lightning flying out of the precise point of
  * collision, the two held in one spherical bubble whose wind blasts away anything coming near its skin, then a contest of wills; the
  * winner sends the loser flying.
@@ -78,7 +78,7 @@ public final class ConquerorClashRules {
         return over && v != 0.0 ? (v > 0.0 ? 1 : -1) : 0;
     }
 
-    /** In PvP the loser is down no longer than this (ticks), then free; the winner's follow-ups are softened this long after. */
+    /** A player who loses is down no longer than this (ticks), then free; another player's follow-ups are softened this long after. */
     public static final int PVP_STUN = 60;
     public static final int PROTECT = 40;
     /** A draw: both thrown apart this fast (blocks a tick, level, through nothing) for this long, down this long. */
@@ -184,12 +184,12 @@ public final class ConquerorClashRules {
     }
 
     /**
-     * 6.2.6: the loser's stun, by the winner's alignment; between two players no more than {@link #PVP_STUN} (one won clash is never an
-     * automatic victory: the loser gets up and fights on).
+     * The loser's stun, by the winner's alignment; a player beaten by another player or by a warlord ({@code fair}) lies no longer than
+     * {@link #PVP_STUN}: one lost clash is never the end of the fight, the loser gets up and fights on.
      */
-    public static int loserStun(int winnerAlignment, boolean pvp) {
+    public static int loserStun(int winnerAlignment, boolean fair) {
         int most = loserStun(winnerAlignment);
-        return pvp ? Math.min(PVP_STUN, most) : most;
+        return fair ? Math.min(PVP_STUN, most) : most;
     }
 
     /** The winner's blow on a loser of {@code maxHealth} with {@code health} left: a share of their most, never below half a heart left. */

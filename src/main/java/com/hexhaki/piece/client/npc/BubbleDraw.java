@@ -25,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 /**
- * 4.6.9 (the owner: Shanks "gets a speech bubble, just like in Hex Kagune or Hex Ghoul"): a speech bubble over a speaker's head
+ * A speech bubble over a speaker's head
  * (ui/SpeechBubble's shape), drawn in the world as Minecraft draws a name tag (a font pixel a fortieth of a block), turned to face the
  * camera about the up axis, popping in and fading out, the text in Minecraft's own font in front of the paper.
  */

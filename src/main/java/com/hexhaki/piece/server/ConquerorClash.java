@@ -18,6 +18,8 @@ import com.hexhaki.piece.haki.ConquerorClashRules;
 import com.hexhaki.piece.haki.ConquerorMix;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CConquerorClash;
+import com.hexhaki.piece.npc.Warlord;
+import com.hexhaki.piece.npc.WarlordWill;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -56,7 +58,7 @@ public final class ConquerorClash {
     static final class Clash {
         final int id;
         final ServerLevel level;
-        /** 4.6.5: a player, or Shanks (npc/Shanks: server/ShanksHaki); A let the release out (always a player), B was charging. */
+        /** a player, or a warlord (npc/Warlord: server/WarlordHaki); A let the release out (always a player), B was charging. */
         final LivingEntity a;
         final LivingEntity b;
         final Vec3 atA;
@@ -183,10 +185,10 @@ public final class ConquerorClash {
         return since == null ? 0L : Math.max(0L, player.m_9236_().m_46467_() - since);
     }
 
-    /** A party's alignment (0 if it cannot be read; 4.6.5: Shanks's his own, good). */
+    /** A party's alignment (0 if it cannot be read; a warlord's his own). */
     static int alignment(LivingEntity party) {
-        if (party instanceof com.hexhaki.piece.npc.Shanks) {
-            return com.hexhaki.piece.npc.ShanksRules.ALIGNMENT;
+        if (party instanceof Warlord w) {
+            return WarlordWill.alignment(w.who());
         }
         try {
             return party instanceof ServerPlayer player ? ProfileServer.of(player).alignment() : 0;
@@ -195,35 +197,38 @@ public final class ConquerorClash {
         }
     }
 
-    /** 4.6.5: a party's Conqueror's mastery (a player's own; Shanks's an Emperor's: npc/ShanksRules.MASTERY). */
+    /** A party's Conqueror's mastery (a player's own; a warlord's: npc/WarlordWill.mastery). */
     static int mastery(LivingEntity party) {
         if (party instanceof ServerPlayer player) {
             return HakiData.mastery(player, HakiType.CONQUEROR);
         }
-        return party instanceof com.hexhaki.piece.npc.Shanks ? com.hexhaki.piece.npc.ShanksRules.MASTERY : 0;
+        return party instanceof Warlord w ? WarlordWill.mastery(w.who()) : 0;
     }
 
-    /** 4.6.5: a party's Haki colour (a player's will's; Shanks's the red with the pure black core). */
+    /** A party's Haki colour, its will's. */
     static int color(LivingEntity party) {
-        return party instanceof ServerPlayer player ? RyouServer.color(player) : 0xFF000000 | com.hexhaki.piece.haki.HakiColour.RED.rim;
+        return party instanceof ServerPlayer player ? RyouServer.color(player)
+            : 0xFF000000 | (party instanceof Warlord w ? WarlordWill.will(w.who()).haki : com.hexhaki.piece.haki.HakiColour.RED).rim;
     }
 
-    /** 4.6.5: a party's will (haki/ConquerorWill code: a player's; Shanks's his own, with his own lines). */
+    /** A party's will (haki/ConquerorWill code: a player's; a warlord's his own, with his own lines). */
     static int will(LivingEntity party) {
         if (party instanceof ServerPlayer player) {
             return WillServer.will(player).ordinal();
         }
-        return party instanceof com.hexhaki.piece.npc.Shanks ? com.hexhaki.piece.haki.ConquerorWill.SHANKS.ordinal() : 0;
+        return party instanceof Warlord w ? WarlordWill.will(w.who()).ordinal() : 0;
     }
 
-    /** 4.6.5: a clip of the clash's on a party (a player's through the original's animations; Shanks's on his model). */
+    /** A clip of the clash's on a party (a player's through the original's animations; a warlord's on his model). */
     static void clip(LivingEntity party, String name, int fade) {
         if (party instanceof ServerPlayer player) {
             // after 4.8.2: with a weapon (anything) in hand the clash moves the body and the legs only, the arms left to the
             // blade's own animations (the clips' _armed copies: tools/clash_armed_clips.py)
             ConquerorRelease.clashClip(player, player.m_21205_().m_41619_() ? name : name + "_armed", fade);
-        } else if (party instanceof com.hexhaki.piece.npc.Shanks shanks) {
-            shanks.clip(com.hexhaki.piece.npc.ShanksRules.clip(name));
+        } else if (party instanceof Warlord w) {
+            int state = WarlordWill.state(name);
+            w.will(state);
+            w.hakiUntil = w.m_9236_().m_46467_() + WarlordHaki.after(state);
         }
     }
 
@@ -256,15 +261,15 @@ public final class ConquerorClash {
                 bestDistance = distance;
             }
         }
-        // 4.6.5: Shanks charging in answer (server/ShanksHaki) clashes as a player charging would
-        for (com.hexhaki.piece.npc.Shanks shanks : ShanksHaki.chargers(level, player.m_20182_(), radius + 2.0)) {
-            if (busy(shanks)) {
+        // a warlord charging (server/WarlordHaki) clashes as a player charging would
+        for (Warlord w : WarlordHaki.chargers(level, player.m_20182_(), radius + 2.0)) {
+            if (busy(w)) {
                 continue;
             }
-            double distance = shanks.m_20182_().m_82554_(player.m_20182_());
-            double theirs = ConquerorLightningPath.radius(com.hexhaki.piece.npc.ShanksRules.MASTERY, ShanksHaki.power(shanks));
-            if (ConquerorClashRules.clashes(releaseHeld, ShanksHaki.held(shanks), distance, radius, theirs) && distance < bestDistance) {
-                best = shanks;
+            double distance = w.m_20182_().m_82554_(player.m_20182_());
+            double theirs = ConquerorLightningPath.radius(WarlordWill.mastery(w.who()), WarlordHaki.power(w));
+            if (ConquerorClashRules.clashes(releaseHeld, WarlordHaki.held(w), distance, radius, theirs) && distance < bestDistance) {
+                best = w;
                 bestDistance = distance;
             }
         }
@@ -280,8 +285,8 @@ public final class ConquerorClash {
             } catch (RuntimeException failure) {
                 // the charge is the original's; the clash goes on
             }
-        } else if (best instanceof com.hexhaki.piece.npc.Shanks shanks) {
-            ShanksHaki.taken(shanks);
+        } else if (best instanceof Warlord w) {
+            WarlordHaki.taken(w, player);
         }
         CHARGING_SINCE.remove(best.m_20148_());
         Clash clash = new Clash(next++, level, player, best);
@@ -442,12 +447,12 @@ public final class ConquerorClash {
             hold(clash.a, clash.atA);
             hold(clash.b, clash.atB);
             if (age >= ConquerorClashRules.INTRO) {
-                // an NPC side (Shanks) taps at his own rate, harder as the bar comes against him (npc/ShanksRules)
+                // a warlord taps at his own rate, harder as the bar comes against him (npc/WarlordWill)
                 if (!(clash.a instanceof ServerPlayer)) {
-                    clash.tapsA += com.hexhaki.piece.npc.ShanksRules.taps(clash.carryA, com.hexhaki.piece.npc.ShanksRules.rate(clash.v));
+                    clash.tapsA += WarlordWill.taps(clash.carryA, WarlordWill.rate(clash.v));
                 }
                 if (!(clash.b instanceof ServerPlayer)) {
-                    clash.tapsB += com.hexhaki.piece.npc.ShanksRules.taps(clash.carryB, com.hexhaki.piece.npc.ShanksRules.rate(-clash.v));
+                    clash.tapsB += WarlordWill.taps(clash.carryB, WarlordWill.rate(-clash.v));
                 }
                 clash.v = ConquerorClashRules.step(clash.v, clash.tapsA, clash.tapsB, clash.masteryA, clash.masteryB);
                 clash.tapsA = 0;
@@ -504,10 +509,10 @@ public final class ConquerorClash {
         double dx = loser.m_20185_() - winner.m_20185_();
         double dz = loser.m_20189_() - winner.m_20189_();
         double l = Math.max(1.0E-6, Math.hypot(dx, dz));
-        // 6.2.6 (THE WILL OF BATTLE): between two players the loser is down no longer than ConquerorClashRules.PVP_STUN (ConquerorRelease.hold
-        // is where the shared crowd-control ladder applies to it), then briefly protected from the winner's follow-ups; Shanks's as before
+        // a player who loses, to a player or to a warlord, is down no longer than ConquerorClashRules.PVP_STUN (ConquerorRelease.hold is where
+        // the shared crowd-control ladder applies to it), then briefly protected from another player's follow-ups; a warlord waits it out
         boolean pvp = winner instanceof ServerPlayer && loser instanceof ServerPlayer;
-        int stun = com.hexhaki.piece.boss.BossGuard.immovable(loser) ? 0 : ConquerorClashRules.loserStun(alignment(winner), pvp);
+        int stun = com.hexhaki.piece.boss.BossGuard.immovable(loser) ? 0 : ConquerorClashRules.loserStun(alignment(winner), pvp || winner instanceof Warlord);
         // 5.5.3: the winner's blow does not hurt the loser; the loser is thrown, felled and spared its fall
         BY_PLAYER.remove(loser.m_20148_(), clash);
         // 4.8.1: ploughing through the blocks in its way until its momentum is spent, down in its crater (torn out through server/Scars:
@@ -521,11 +526,11 @@ public final class ConquerorClash {
             com.hexhaki.piece.clash.ClashHooks.protect(loser, winner, ConquerorClashRules.PLOUGH_MOST + stun + ConquerorClashRules.PROTECT);
         }
         send(clash, S2CConquerorClash.END);
-        if (winner instanceof com.hexhaki.piece.npc.Shanks shanks) {
-            ShanksHaki.won(shanks, loser); // 4.6.5: he spares the one he beat
+        if (winner instanceof Warlord w) {
+            WarlordHaki.won(w); // he waits on the one he beat
         }
-        if (loser instanceof com.hexhaki.piece.npc.Shanks shanks) {
-            ShanksHaki.lost(shanks); // 4.6.9: he takes it well
+        if (loser instanceof Warlord w) {
+            WarlordHaki.lost(w, winner); // he stands where he is (boss/BossGuard), his will broken, open to every blow
         }
         return true;
     }
@@ -564,8 +569,8 @@ public final class ConquerorClash {
         spare(clash.b, SPARE_AFTER);
         send(clash, S2CConquerorClash.END);
         for (LivingEntity party : new LivingEntity[] {clash.a, clash.b}) {
-            if (party instanceof com.hexhaki.piece.npc.Shanks shanks) {
-                ShanksHaki.lost(shanks);
+            if (party instanceof Warlord w) {
+                WarlordHaki.parted(w);
             }
         }
         return true;
@@ -584,8 +589,8 @@ public final class ConquerorClash {
                 } catch (RuntimeException failure) {
                     // the pose is the original's
                 }
-            } else if (party instanceof com.hexhaki.piece.npc.Shanks shanks && shanks.m_6084_()) {
-                ShanksHaki.lost(shanks);
+            } else if (party instanceof Warlord w && w.m_6084_()) {
+                WarlordHaki.parted(w);
             }
         }
     }

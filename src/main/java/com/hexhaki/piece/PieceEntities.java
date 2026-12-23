@@ -31,10 +31,10 @@ public final class PieceEntities {
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, HexPiece.MODID);
     public static final RegistryObject<EntityType<SeaFighter>> PIRATE = ENTITIES.register("pirate", () -> EntityType.Builder.<SeaFighter>m_20704_(
         SeaFighter::new, MobCategory.MONSTER).m_20699_(0.6F, 1.8F).m_20702_(10).m_20717_(2).m_20712_(HexHaki.id("pirate").toString()));
-    /** 4.6.4: Shanks (npc/Shanks): 4.6.5 the owner's 2.0 blocks (box 0.6 x 1.95), a man's build; spawned only by /hp shanks. */
-    public static final RegistryObject<EntityType<com.hexhaki.piece.npc.Shanks>> SHANKS = ENTITIES.register("shanks", () -> EntityType.Builder
-        .<com.hexhaki.piece.npc.Shanks>m_20704_(com.hexhaki.piece.npc.Shanks::new, MobCategory.MISC).m_20699_(0.6F, 1.95F).m_20702_(10)
-        .m_20717_(2).m_20712_(HexHaki.id("shanks").toString()));
+    /** A warlord (npc/Warlord), a player's size grown by which of them he is; brought by server/WarlordServer, never by the world. */
+    public static final RegistryObject<EntityType<com.hexhaki.piece.npc.Warlord>> WARLORD = ENTITIES.register("warlord", () -> EntityType.Builder
+        .<com.hexhaki.piece.npc.Warlord>m_20704_(com.hexhaki.piece.npc.Warlord::new, MobCategory.MISC).m_20699_(0.6F, 1.8F).m_20702_(10)
+        .m_20717_(1).m_20719_().m_20712_(HexHaki.id("warlord").toString()));
     public static final RegistryObject<EntityType<SeaFighter>> MARINE = ENTITIES.register("marine", () -> EntityType.Builder.<SeaFighter>m_20704_(
         SeaFighter::new, MobCategory.MONSTER).m_20699_(0.6F, 1.8F).m_20702_(10).m_20717_(2).m_20712_(HexHaki.id("marine").toString()));
     /** 4.1.9 (the owner: "new civilian mob (like humans in hexghoul)"): a townsperson (npc/Civilian), a player's size. */
@@ -176,7 +176,7 @@ public final class PieceEntities {
         public static void attributes(EntityAttributeCreationEvent event) {
             event.put(PIRATE.get(), SeaFighter.attributes().m_22265_());
             event.put(MARINE.get(), SeaFighter.attributes().m_22265_());
-            event.put(SHANKS.get(), com.hexhaki.piece.npc.Shanks.shanksAttributes().m_22265_());
+            event.put(WARLORD.get(), com.hexhaki.piece.npc.Warlord.attributes().m_22265_());
             event.put(CIVILIAN.get(), com.hexhaki.piece.npc.Civilian.attributes().m_22265_());
             event.put(CHILD.get(), com.hexhaki.piece.npc.Child.attributes().m_22265_());
             event.put(KNIGHT.get(), StringKnight.attributes().m_22265_());

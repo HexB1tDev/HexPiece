@@ -107,7 +107,7 @@ creator, replace it with an original or openly licensed one.
 
 - The boss themes, made from `Pyyrhax_theme.mp3` and `Kraken_Theme.mp3` (`sounds/piece/theme/pyrrhax.ogg` and `kraken.ogg`).
 - The Conqueror's voice line, made from `EvilConqueror.mp3` (`sounds/piece/conqueror/`).
-- Any player skins or models taken from skin or model websites, for example the Shanks skin.
+- Any player skins or models taken from skin or model websites.
 
 ## 6. Sources
 

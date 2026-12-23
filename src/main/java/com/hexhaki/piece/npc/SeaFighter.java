@@ -552,7 +552,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts, com.
         this.m_21573_().m_26519_(x, y, z, 0.8);
     }
 
-    /** 4.6.5: true while something else drives this fighter this tick (its brain then rests): Shanks's Conqueror's Haki. */
+    /** 4.6.5: true while something else drives this fighter this tick (its brain then rests). */
     boolean paused(ServerLevel level, long now) {
         return false;
     }
@@ -659,7 +659,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts, com.
             com.hexhaki.piece.server.SeaShipsServer.crewCheck(this, level); // 5.3.8: a ship's crew whose ship is gone is its own again
         }
         if (this.paused(level, now)) {
-            return; // 4.6.5: Shanks charging his Conqueror's Haki or in a clash: his own (server/ShanksHaki)
+            return;
         }
         if (this.foe != null && (!this.foe.m_6084_() || this.foe.m_20280_(this) > SeaRules.CHASE * SeaRules.CHASE || this.ally(this.foe))) {
             if (!this.foe.m_6084_() && this.foe.m_20280_(this) < 24.0 * 24.0) {

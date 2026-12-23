@@ -123,6 +123,12 @@ public final class QuestBook {
             List.of(Objective.of(Deed.KILL, "boss:kraken", 1, "The Kraken beaten")), Reward.of(25000, 1600).titled("Kraken Slayer"));
         lt("lt_dragon", "The Crimson Tyrant", "Beat Pyrrhax, the Red Dragon, on the island the map marks.", Category.COMBAT,
             List.of(Objective.of(Deed.KILL, "boss:dragon", 1, "Pyrrhax beaten")), Reward.of(25000, 1600).titled("Dragonslayer"));
+        // the warlords: beaten once in the stronghold each holds, a title of each
+        for (com.hexhaki.piece.npc.WarlordRules.Who who : com.hexhaki.piece.npc.WarlordRules.Who.values()) {
+            lt("lt_warlord_" + who.key, who.quest, "Beat " + who.label + " in the stronghold the map marks.", Category.COMBAT,
+                List.of(Objective.of(Deed.KILL, "warlord:" + who.key, 1, who.label + " beaten")),
+                Reward.of(who.hexes / 2, (int) Math.min(1600, Math.round(800 * who.worth))).titled(who.honour));
+        }
         lt("lt_rare_fish", "Lucky Line", "Reel in five of the sea's treasures.", Category.PROFESSIONS,
             List.of(Objective.of(Deed.FISH, "rare", 5, "Rare catches")), Reward.of(3500, 250));
         lt("rf_romantic_dinner", "Romantic Dinner", "Share three meals with your partner (a meal in hand, right-click them).",
@@ -250,8 +256,8 @@ public final class QuestBook {
                 List.of(Objective.reach(Deed.MASTERY, "attr:CONQUEROR", 75, "Conqueror points")), Reward.of(60000, 1200)},
             {"Lord of the Seas", "Beat five sea beasts.",
                 List.of(Objective.of(Deed.KILL, "beast:", 5, "Sea beasts beaten")), Reward.of(80000, 1600)},
-            {"Trial: The Red Hair", "Beat Shanks. Only then is the Supreme King's Haki yours to coat with.",
-                List.of(Objective.of(Deed.KILL, "shanks", 1, "Shanks beaten")), Reward.of(120000, 1600).titled("Supreme King")}});
+            {"Trial: A Clash of Wills", "Charge a Conqueror's release before a warlord, meet his and win the clash. The Haki that coats is the winner's.",
+                List.of(Objective.of(Deed.CLASH, "warlord:", 1, "Clashes won against warlords")), Reward.of(120000, 1600).titled("Supreme King")}});
         chain(GALAXY_IMPACT, 200, "Galaxy Impact", Category.COMBAT, "pq_" + RYOU + "_3", new Object[][] {
             {"Iron and Will", "Put 60 points into Armament and 25 into Conqueror (your log, P: Haki).",
                 List.of(Objective.reach(Deed.MASTERY, "attr:ARMAMENT", 60, "Armament points"),

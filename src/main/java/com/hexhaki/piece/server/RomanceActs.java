@@ -110,7 +110,7 @@ public final class RomanceActs {
             return false;
         }
         try {
-            ServerPlayer player = ShanksHaki.find(level, act.player);
+            ServerPlayer player = Hearts.find(level, act.player);
             if (player == null || !player.m_6084_() || now - act.began > RomanceRules.MOST
                 || npc instanceof SeaFighter fighter && fighter.fighting()) {
                 end(npc, player, now);
@@ -266,7 +266,7 @@ public final class RomanceActs {
     /** The player {@code npc} is on its way to for a kiss or a hug, or null (aboard a ship her own graph walks it there: fleet/DeckHome). */
     public static LivingEntity comesTo(LivingEntity npc) {
         Act act = ACTS.get(npc.m_19879_());
-        return act != null && act.stage == Stage.WALK && npc.m_9236_() instanceof ServerLevel level ? ShanksHaki.find(level, act.player) : null;
+        return act != null && act.stage == Stage.WALK && npc.m_9236_() instanceof ServerLevel level ? Hearts.find(level, act.player) : null;
     }
 
     /** {@code player} right clicked {@code npc} while it leaned in to them: a kiss; false if it was not waiting for one. */

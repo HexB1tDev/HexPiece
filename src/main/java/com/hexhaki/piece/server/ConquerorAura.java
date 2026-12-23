@@ -183,7 +183,7 @@ public final class ConquerorAura {
         }
     }
 
-    /** 4.6.5: an NPC's charge (Shanks: server/ShanksHaki) heard as a player's, begun or ended, filling in {@code ticks}. */
+    /** An NPC's charge (a warlord's: server/WarlordHaki) heard as a player's, begun or ended, filling in {@code ticks}. */
     static void npcCharge(net.minecraft.world.entity.LivingEntity body, boolean begun, double ticks) {
         try {
             PieceNetwork.around(body, new S2CUoFx(begun ? CHARGE : CHARGE_END, 0, body.m_19879_(), 0, 0, 0, 0, 0, 0, 0, 0, 0,

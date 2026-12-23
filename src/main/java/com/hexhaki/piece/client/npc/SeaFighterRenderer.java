@@ -64,16 +64,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
     }
 
     public SeaFighterRenderer(EntityRendererProvider.Context context) {
-        this(context, false);
-    }
-
-    /**
-     * 4.6.5 ({@code wide}: Shanks; the owner: "shanks is a man btw!, and he has muscles"): his skin is a classic one (4-pixel arms), so
-     * he is drawn on the wide-armed player model; every other fighter on the slim one.
-     */
-    public SeaFighterRenderer(EntityRendererProvider.Context context, boolean wide) {
-        // 2.3.2 (the owner: "the NPCS are all alex"): the slim-armed player model
-        super(context, new Model(context.m_174023_(wide ? ModelLayers.f_171162_ : ModelLayers.f_171166_), !wide), wide ? 0.5F * SHANKS_WIDTH : 0.5F);
+        super(context, new Model(context.m_174023_(ModelLayers.f_171166_), true), 0.5F); // the slim-armed player model
         this.m_115326_(new Blink(this));
         this.m_115326_(new Bust(this));
         this.m_115326_(new KatanaLayer(this));
@@ -90,35 +81,11 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
 
     /** 2.3.3: Shown.anim of an idle gesture (its own envelope: never faded by {@link #held}). */
     static final int GESTURE = -2;
-    /** 4.6.5: Shown.anim of Shanks's Conqueror clip (held while the server keeps it: never faded by {@link #held}). */
-    static final int CONQUEROR = -3;
-
-    /** 4.6.5: a Conqueror clip's tick {@code tick} after it began: looped from {@code back} as the player's loops, else held at its end. */
-    static float conquerorTick(float tick, int end, int back) {
-        if (tick <= end) {
-            return Math.max(0.0F, tick);
-        }
-        if (back < 0 || back >= end) {
-            return end;
-        }
-        return back + (tick - back) % (end - back);
-    }
-
     static Shown shown(SeaFighter fighter, float partial) {
         if (fighter.m_9236_() == null) {
             return null;
         }
         long now = fighter.m_9236_().m_46467_() & 0x3FFFFFFF;
-        // 4.6.5: Shanks's Conqueror's Haki (server/ShanksHaki): the players' own clip (the charge, the clash, the win, the loss) over all
-        if (fighter instanceof com.hexhaki.piece.npc.Shanks shanks && shanks.conquerorClip() > 0
-            && shanks.conquerorClip() < com.hexhaki.piece.npc.ShanksRules.CLIPS.length) {
-            String clip = com.hexhaki.piece.npc.ShanksRules.CLIPS[shanks.conquerorClip()];
-            int[] timing = ConquerorPoses.timing(clip);
-            if (timing != null) {
-                float tick = ((now - shanks.clipStart()) & 0x3FFFFFFF) + partial;
-                return new Shown(clip, timing[0], conquerorTick(tick, timing[0], timing[1]), CONQUEROR);
-            }
-        }
         int anim = fighter.shownSword();
         if (anim != SwordAnims.NONE) {
             float ticks = ((now - fighter.shownSwordStart()) & 0x3FFFFFFF) + partial;
@@ -146,34 +113,17 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
         return tick < 0 || tick > move.duration() + RETURN ? null : new Shown(move.animation(), move.duration(), tick, -1);
     }
 
-    /**
-     * 4.6.5 (the owner on 4.6.4's 1.45 x 2.0: "he has muscles, hes also a bit shorter, this is an abomination", then "hes too tall, far
-     * too tall", and of four heights rendered beside a player, "2.0 blocks": his height in the show): Shanks drawn as a fighter is, 2.0
-     * blocks (1.07 times a player's 1.875), a man's proportions with the wide arms (tools/shanks_preview.py:
-     * docs/images/shanks-4.6.5.png). Kept as numbers in case the owner asks for another size.
-     */
-    public static final float SHANKS_WIDTH = 1.0F;
-    public static final float SHANKS_HEIGHT = 1.0F;
-
-    /** 4.6.4: Shanks's own skin (the owner's: input/shanks/shanks-skin.zip). */
-    static final ResourceLocation SHANKS = ResourceLocation.m_214293_("hexhaki", "textures/piece/npc/shanks.png");
-
     @Override
     public ResourceLocation m_5478_(SeaFighter fighter) {
-        if (fighter instanceof com.hexhaki.piece.npc.Shanks) {
-            return SHANKS;
-        }
         return SKINS[fighter.faction() == com.hexhaki.piece.Faction.MARINE ? 1 : 0][Math.floorMod(fighter.look(), SKINS[0].length)];
     }
 
 
-    /** Drawn as big as people are (npc/Stature); Shanks at his own size. */
+    /** Drawn as big as people are (npc/Stature). */
     @Override
     protected void m_7546_(SeaFighter fighter, PoseStack pose, float partial) {
-        if (!(fighter instanceof com.hexhaki.piece.npc.Shanks)) {
-            float wide = Stature.width(fighter.female());
-            pose.m_85841_(wide, Stature.height(fighter.female()), wide);
-        }
+        float wide = Stature.width(fighter.female());
+        pose.m_85841_(wide, Stature.height(fighter.female()), wide);
     }
 
     @Override
@@ -187,7 +137,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
 
     /** How much of a move still shows at {@code tick}: 1 until its end, then down to 0 over {@link #RETURN} ticks. */
     static float held(Shown shown) {
-        if (shown.anim() == GESTURE || shown.anim() == CONQUEROR || shown.anim() >= 0 && SwordAnims.loops(shown.anim())) {
+        if (shown.anim() == GESTURE || shown.anim() >= 0 && SwordAnims.loops(shown.anim())) {
             return 1.0F;
         }
         float tick = shown.tick();
@@ -198,29 +148,6 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
 
     @Override
     public void m_7392_(SeaFighter fighter, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
-        // 4.6.4 (the owner: "Shanks does not have his left arm ... He also should not have a left arm"): never drawn on him
-        boolean shanks = fighter instanceof com.hexhaki.piece.npc.Shanks;
-        this.f_115290_.f_102812_.f_104207_ = !shanks;
-        this.f_115290_.f_103374_.f_104207_ = !shanks;
-        if (shanks) {
-            // 4.6.5: the owner's size (SHANKS_WIDTH, SHANKS_HEIGHT)
-            pose.m_85836_();
-            pose.m_85841_(SHANKS_WIDTH, SHANKS_HEIGHT, SHANKS_WIDTH);
-            this.drawn(fighter, yaw, partial, pose, buffers, light);
-            pose.m_85849_();
-            // 4.6.9: his speech bubble (npc/ShanksRules' lines: threatened, struck, after a clash); 4.7.2: or what he says out loud
-            if (Bubbles.saying(fighter)) {
-                Bubbles.draw(fighter, partial, pose, buffers, light);
-                return;
-            }
-            com.hexhaki.piece.npc.Shanks s = (com.hexhaki.piece.npc.Shanks) fighter;
-            String said = com.hexhaki.piece.npc.ShanksRules.line(s.bubble());
-            if (said != null && fighter.m_9236_() != null) {
-                float age = ((fighter.m_9236_().m_46467_() & 0x3FFFFFFF) - s.bubbleStart() & 0x3FFFFFFF) + partial;
-                BubbleDraw.draw(fighter, said, age, com.hexhaki.piece.npc.ShanksRules.BUBBLE_TICKS, partial, pose, buffers, light);
-            }
-            return;
-        }
         this.drawn(fighter, yaw, partial, pose, buffers, light);
         Bubbles.draw(fighter, partial, pose, buffers, light); // 4.7.2: what it says out loud
     }
@@ -512,12 +439,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
                     pose.m_252781_(Axis.f_252403_.m_252977_(-90.0F));
                     pose.m_252781_(Axis.f_252529_.m_252977_(-90.0F));
                     pose.m_252880_(0.0F, -(KatanaRenderer.GRIP - wrist[1]) * KatanaRenderer.px(katana), 0.0F);
-                    // 4.6.8 (the owner: Shanks "can use every move set, including Haki"): his Armament on Gryphon's blade, coated as it is
-                    // drawn (from the guard to the point, as a player's: KatanaRenderer's coat), held coated while it is out
-                    float coat = !(fighter instanceof com.hexhaki.piece.npc.Shanks) ? 0.0F
-                        : anim == SwordAnims.DRAW || anim == SwordAnims.QUICK_DRAW || anim == SwordAnims.CHARGE_DRAW
-                        ? Math.min(1.0F, ticks / Math.max(1.0F, SwordAnims.duration(anim, katana))) : 1.0F;
-                    KatanaRenderer.draw(pose, buffers, katana, true, false, light, 1.0F, coat);
+                    KatanaRenderer.draw(pose, buffers, katana, true, false, light, 1.0F);
                     pose.m_85849_();
                 }
             } catch (RuntimeException failure) {
@@ -538,9 +460,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
         @Override
         public void m_6494_(PoseStack pose, MultiBufferSource buffers, int light, SeaFighter fighter, float limbSwing, float limbSwingAmount,
                             float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
-            // 4.6.5: never on Shanks (the shut eyes are the sea's fighters' faces, not his)
-            if (fighter.m_20145_() || fighter instanceof com.hexhaki.piece.npc.Shanks
-                || !fighter.m_5803_() && !KissFx.shut(fighter.gesture(), ((fighter.m_9236_().m_46467_() - fighter.gestureStart()) & 0x3FFFFFFF) + partialTick)
+            if (fighter.m_20145_() || !fighter.m_5803_() && !KissFx.shut(fighter.gesture(), ((fighter.m_9236_().m_46467_() - fighter.gestureStart()) & 0x3FFFFFFF) + partialTick)
                     && !com.hexhaki.piece.npc.Blinks.shut(fighter.m_19879_() * 31 + 7, ageInTicks)) {
                 return;
             }
@@ -562,7 +482,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
         @Override
         public void m_6494_(PoseStack pose, MultiBufferSource buffers, int light, SeaFighter fighter, float limbSwing, float limbSwingAmount,
                             float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
-            if (!fighter.female() || fighter.m_20145_() || fighter instanceof com.hexhaki.piece.npc.Shanks
+            if (!fighter.female() || fighter.m_20145_()
                 || fighter.m_6844_(net.minecraft.world.entity.EquipmentSlot.CHEST).m_41720_() instanceof com.hexhaki.piece.armor.GrandFleetItem) {
                 return; // a Grand Fleet top is cut to her bust and belly (armor/ClothDrape): the skin's are not drawn through it
             }
@@ -591,7 +511,6 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
         public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(PieceEntities.PIRATE.get(), SeaFighterRenderer::new);
             event.registerEntityRenderer(PieceEntities.MARINE.get(), SeaFighterRenderer::new);
-            event.registerEntityRenderer(PieceEntities.SHANKS.get(), context -> new SeaFighterRenderer(context, true));
         }
     }
 

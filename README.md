@@ -146,7 +146,7 @@ Everything found at sea comes in chests of five ranks, each in its own colour, a
 | ★★ **Uncommon** | Ryo Wazamono | Galley dishes, gold, ship planking, hides, a flintlock, a recruit's clothes |
 | ★★★ **Rare** | O Wazamono | House specials, golden apples, emeralds, a longarm, an officer's clothes |
 | ★★★★ **Legendary** | Saijo O Wazamono | The captain's table, diamonds, a captain's clothes |
-| ★★★★★ **Mythical** | Yoru, Gryphon, the Kanabo, Murakumogiri, Yakuza Kasen | Netherite, diamonds, a legend's clothes |
+| ★★★★★ **Mythical** | Gryphon, Saijo O Wazamono | Netherite, diamonds, a legend's clothes |
 
 - **Sunk ships** leave two chests (a starter) to five (a flagship), finer the bigger the ship. The treasure fleet's are rare at least.
 - **Buried treasure** holds its Devil Fruit, and now and then a blade of the map's rank beside it.
@@ -189,7 +189,18 @@ when you are ready, the bosses wait:
   stretch of an island for Pyrrhax. Players within 1,500 blocks are told how far and which way. Go in and the legend comes; stay away and
   it is gone. After a fight it rests for an hour.
 - **Sea Kings**: the Lord of the Coast, Sea Cows, Sea Lions and Sea Zebras.
-- **Shanks**: an Emperor of the Sea, sword in hand.
+- **The five warlords**, each in a stronghold on an island of its own, marked on the **Map**. Each fights with the blade only they give up, has a
+  second half to their fight, and a Conqueror's Haki of their own colour that yours can clash with. Beaten, a warlord is back an hour later.
+
+| Warlord | Sea | Stronghold | Guards |
+| --- | --- | --- | --- |
+| **Sojin**, the Ashen Ronin | East Blue | A dojo | Dragonbone |
+| **Admiral Seraphine Voss**, the Falling Star | Grand Line | A Marine bastion | Yakuza Kasen |
+| **Halvard**, the Storm Jarl | Grand Line | A long hall | Murakumogiri |
+| **Rashomaru**, the Ogre of the Burning Gate | New World | An ogre's castle | The Kanabo |
+| **Valeria Noctis**, the Night Queen | New World | A gothic castle | Yoru |
+
+![The five warlords beside a sailor](docs/images/warlords-1.0.4.png)
 
 Every boss has its own battle theme, heard by every player within 384 blocks.
 

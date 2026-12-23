@@ -453,13 +453,13 @@ public final class ProgressServer {
         if (victim instanceof com.hexhaki.piece.npc.LegendBoss boss) {
             return "boss:" + boss.bossId(); // the legendary bosses (their one-time quests)
         }
+        if (victim instanceof com.hexhaki.piece.npc.Warlord) {
+            return "warlord"; // everyone who fought him is paid by server/WarlordServer, never "warlord:..." twice
+        }
         if (victim instanceof com.hexhaki.piece.npc.SeaFighter fighter) {
             // its side and rank ("npc:pirate:captain"): the Haki quests' trials ask for captains
             String[] ranks = {"grunt", "officer", "captain"};
             return "npc:" + fighter.faction().name().toLowerCase(java.util.Locale.ROOT) + ":" + ranks[Math.max(0, Math.min(2, fighter.rank()))];
-        }
-        if (victim instanceof com.hexhaki.piece.npc.Shanks) {
-            return "shanks";
         }
         if (victim instanceof com.hexhaki.piece.npc.Civilian) {
             return "civilian";
@@ -475,7 +475,7 @@ public final class ProgressServer {
         }
         double base = victim.m_21233_() * c.xp("kill_per_health");
         double factor = victim instanceof Player ? c.xp("player_factor")
-            : victim instanceof com.hexhaki.piece.npc.SeaFighter || victim instanceof com.hexhaki.piece.npc.Shanks ? c.xp("npc_factor")
+            : victim instanceof com.hexhaki.piece.npc.SeaFighter ? c.xp("npc_factor")
             : victim instanceof Enemy ? 1.0 : 0.25;
         if (victim instanceof com.hexhaki.piece.npc.SeaFighter fighter) {
             // the cap grows with the health their sea gave them, and the sea itself pays more

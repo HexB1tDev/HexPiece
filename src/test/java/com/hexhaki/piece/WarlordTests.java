@@ -1,0 +1,321 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece;
+
+import com.hexhaki.piece.client.npc.StylePoser;
+import com.hexhaki.piece.haki.ConquerorClashRules;
+import com.hexhaki.piece.haki.ConquerorStun;
+import com.hexhaki.piece.haki.ConquerorWill;
+import com.hexhaki.piece.npc.Warlord;
+import com.hexhaki.piece.npc.WarlordArt;
+import com.hexhaki.piece.npc.WarlordRules;
+import com.hexhaki.piece.npc.WarlordRules.Act;
+import com.hexhaki.piece.npc.WarlordRules.Blow;
+import com.hexhaki.piece.npc.WarlordRules.Hit;
+import com.hexhaki.piece.npc.WarlordRules.Stroke;
+import com.hexhaki.piece.npc.WarlordRules.Who;
+import com.hexhaki.piece.npc.WarlordShow;
+import com.hexhaki.piece.npc.WarlordWill;
+import com.hexhaki.piece.sword.BladePaths;
+import com.hexhaki.piece.treasure.TreasureBlades;
+import com.hexhaki.piece.world.Islands;
+import com.hexhaki.piece.world.Seas;
+import com.hexhaki.piece.world.Strongholds;
+import com.hexhaki.piece.world.Strongholds.Keep;
+import com.hexhaki.piece.world.Strongholds.Site;
+import com.hexhaki.piece.world.VillageGround;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+
+/** The warlords: where their strongholds stand, how they fight, what they guard. */
+public final class WarlordTests {
+    private static final Path DATA = Path.of("src/main/resources/data/hexhaki");
+
+    public static void main(String[] args) throws Exception {
+        places();
+        fights();
+        choices();
+        wills();
+        clashes();
+        shows();
+        effects();
+        world();
+        Check.done("WarlordTests");
+    }
+
+    /** One of each to a world, on an island of its own, in its own sea, never beside another's course. */
+    static void places() throws Exception {
+        int turned = 0;
+        for (long seed = 1; seed <= 60; seed++) {
+            long s = seed * 7_919L - 200_000L;
+            Map<Keep, Site> all = Strongholds.of(s);
+            Check.that(all.size() == Keep.values().length, "every stronghold finds an island in world " + s + ": " + all.keySet());
+            Set<Long> islands = new HashSet<>();
+            for (Site site : all.values()) {
+                double far = Math.hypot(site.x(), site.z());
+                Check.that(far > site.keep().least - 900 && far < site.keep().most + 900, site.keep() + " stands in its range: " + far);
+                Check.that(islands.add(Islands.of(site.i(), site.j())), "no two on one island");
+                Check.that(VillageGround.chosen(site.x(), site.z(), s) == null, "no village on a warlord's island");
+                Check.that(Strongholds.on(site.x(), site.z(), s) == site, "its island knows it");
+                Check.that(!Strongholds.refused(site.keep().structure(), site.chunkX(), site.chunkZ(), s)
+                    && Strongholds.refused(site.keep().structure(), site.chunkX() + 1, site.chunkZ(), s)
+                    && !Strongholds.refused("hexhaki:sea_village", site.chunkX(), site.chunkZ(), s), "it starts there and nowhere else");
+                Check.that(Math.abs(site.x() - site.chunkX() * 16) < 31 && Math.abs(site.z() - site.chunkZ() * 16) < 31, "its middle is by its start");
+                turned |= 1 << site.turn();
+            }
+            Check.that(Seas.at(all.get(Keep.DOJO).x(), all.get(Keep.DOJO).z()) == Seas.Sea.EAST_BLUE
+                && Seas.at(all.get(Keep.HALL).x(), all.get(Keep.HALL).z()) == Seas.Sea.GRAND_LINE
+                && Seas.at(all.get(Keep.GOTHIC).x(), all.get(Keep.GOTHIC).z()) == Seas.Sea.NEW_WORLD, "each in its own sea");
+        }
+        Check.that(turned == 15, "turned all four ways");
+        String set = Files.readString(DATA.resolve("worldgen/structure_set/strongholds.json"));
+        Check.that(set.contains("\"spacing\": " + Strongholds.SPACING) && set.contains("\"separation\": " + Strongholds.SEPARATION)
+            && set.contains("\"salt\": " + Strongholds.SALT), "the structure set's spread is the one worked out here");
+        for (Keep keep : Keep.values()) {
+            Check.that(set.contains(keep.structure()) && Files.exists(DATA.resolve("structures/stronghold/" + keep.key + ".nbt"))
+                && Files.exists(DATA.resolve("worldgen/structure/stronghold_" + keep.key + ".json")), keep + " is in the world");
+        }
+        String tool = Files.readString(Path.of("tools/strongholds.py"));
+        Check.that(tool.contains("MID = " + Strongholds.MIDDLE) && tool.contains("SIZE = " + Strongholds.SIZE), "the size the tool builds them to");
+    }
+
+    /** Every act is made of clips there are, its blows inside its strokes, a heavy one seen coming, and the second part opens with his Haki. */
+    static void fights() {
+        for (Who who : Who.values()) {
+            Check.that(who.keep.ordinal() == who.ordinal() && Who.of(who.key) == who && Who.guards(who.blade) == who, who + " in a stronghold with a blade");
+            Check.that(who.acts().size() >= 6, who + " has a fight of his own");
+            for (int i = 0; i < who.acts().size(); i++) {
+                Act act = who.acts().get(i);
+                String name = who + "'s act " + i;
+                double before = 0.0;
+                boolean haki = false;
+                for (Stroke s : act.strokes()) {
+                    Check.that(s.to() > s.from() && s.from() >= 0.0 && s.speed() > 0.0, name + ": a stroke runs forward");
+                    float[][] pose = StylePoser.warlord(s.clip(), s.to());
+                    Check.that(pose[2][StylePoser.WEIGHT] > 0.9F, name + ": " + s.clip() + " is made for him");
+                    for (Blow b : s.blows()) {
+                        Check.that(b.at() >= s.from() && b.to() <= s.to() && b.at() <= b.to(), name + ": a blow of " + s.clip() + " falls in it");
+                        if (b.hit() == Hit.BLADE || b.hit() == Hit.SLAM) {
+                            Check.that(BladePaths.of(s.clip()) != null || who.keep == Keep.HALL, name + ": where the blade of " + s.clip() + " goes is known");
+                        }
+                        double seen = before + s.when(b.at());
+                        if (b.power() >= 1.6 && b.hit() != Hit.METEORS && !act.answer()) { // (a meteor falls long after it is called)
+                            Check.that(seen >= 6.0, name + ": a heavy blow is seen coming (" + seen + " ticks)");
+                        }
+                        haki |= b.hit() == Hit.HAKI;
+                    }
+                    before += s.ticks();
+                }
+                Check.near(before, act.ticks(), 1e-6, name + ": as long as its strokes");
+                Check.that(act.ticks() >= 10.0 && act.ticks() <= 120.0, name + ": neither a flicker nor an age (" + act.ticks() + ")");
+                Check.that(haki == (act.answer() && act.phase() == 2), name + ": his Haki breaks out as the second part opens");
+            }
+            Check.that(who.turning() >= 0 && who.acts().get(who.turning()).phase() == 2 && who.acts().get(who.turning()).answer(), who + ": a second part");
+            boolean guards = who.acts().stream().anyMatch(a -> a.strokes().stream().anyMatch(s -> s.blows().stream().anyMatch(b -> b.hit() == Hit.GUARD)));
+            Check.that(guards == who.answer() >= 0, who + ": a guard has its answer");
+        }
+        for (int i = 1; i < Who.values().length; i++) {
+            Who weaker = Who.values()[i - 1];
+            Who who = Who.values()[i];
+            Check.that(who.health > weaker.health && who.hexes > weaker.hexes && who.worth > weaker.worth && WarlordWill.mastery(who) > WarlordWill.mastery(weaker),
+                who + " is more than " + weaker);
+        }
+    }
+
+    /** Whatever his foe's distance, there is something to do, never an answer unasked, never the same twice when there is another. */
+    static void choices() {
+        Random random = new Random(41);
+        for (Who who : Who.values()) {
+            boolean[] ready = new boolean[who.acts().size()];
+            Arrays.fill(ready, true);
+            Set<Integer> done = new HashSet<>();
+            for (int phase = 1; phase <= 2; phase++) {
+                int last = -1;
+                for (int i = 0; i < 4000; i++) {
+                    double far = random.nextDouble() * 18.0;
+                    int act = WarlordRules.choose(who, far, phase, ready, last, random::nextDouble);
+                    if (act < 0) {
+                        Check.that(far > 4.0, who + " has something for a foe " + far + " blocks off");
+                        continue;
+                    }
+                    Act a = who.acts().get(act);
+                    Check.that(!a.answer() && a.phase() <= phase && far >= a.least() && far <= a.most(), who + " chooses what is open to him");
+                    done.add(act);
+                    last = act;
+                }
+            }
+            for (int i = 0; i < ready.length; i++) {
+                Check.that(done.contains(i) != who.acts().get(i).answer(), who + "'s act " + i + " comes in a fight");
+            }
+            Arrays.fill(ready, false);
+            Check.that(WarlordRules.choose(who, 3.0, 2, ready, -1, random::nextDouble) == -1, "nothing rested, nothing done");
+        }
+    }
+
+    /** Each has a Conqueror's Haki out of the colours there are, no two the same, and words of his own in a clash. */
+    static void wills() {
+        Set<Object> colours = new HashSet<>();
+        Set<String> said = new HashSet<>();
+        for (ConquerorWill will : ConquerorWill.CHOSEN) {
+            said.addAll(List.of(will.lines));
+        }
+        for (Who who : Who.values()) {
+            ConquerorWill will = WarlordWill.will(who);
+            Check.that(!will.chosen() && will.haki != null && will.ryou != null, who + ": a will no player is given");
+            Check.that(Arrays.stream(ConquerorWill.CHOSEN).anyMatch(w -> w.haki == will.haki), who + ": a colour of the pool");
+            Check.that(colours.add(will.haki) && colours.add(will.ryou), who + ": a colour of his own");
+            Check.that(will.lines.length >= 4, who + ": lines enough");
+            for (String line : will.lines) {
+                Check.that(line.length() <= 34 && said.add(line), who + ": a line that fits the card and is his alone: " + line);
+            }
+            for (String[] lines : new String[][] {WarlordRules.hello(who), WarlordRules.won(who), {WarlordRules.fell(who)}, WarlordWill.answers(who),
+                {WarlordWill.broken(who)}}) {
+                for (String line : lines) {
+                    Check.that(com.hexhaki.piece.ui.SpeechBubble.wrap(line).size() <= 3, "a bubble holds it: " + line);
+                }
+            }
+            String all = (who + who.label + who.title + String.join(" ", will.lines)).toLowerCase(java.util.Locale.ROOT);
+            for (String name : new String[] {"mihawk", "shanks", "kaido", "linlin", "teach", "roger", "whitebeard", "garp", "akainu", "fujitora", "issho", "crocodile", "doflamingo",
+                "hancock", "moria", "perona", "buggy", "oden", "zoro", "law ", "king of"}) {
+                Check.that(!all.contains(name), who + " is no one from the source material");
+            }
+            for (int state : new int[] {Warlord.CHARGING, Warlord.CLASHING, Warlord.PROUD, Warlord.BROKEN}) {
+                Check.that(StylePoser.warlord(WarlordWill.clip(who, state), 40.0)[2][StylePoser.WEIGHT] > 0.9F, who + " has a stance for " + state);
+            }
+        }
+    }
+
+    /** A clash with each is won by someone with his mastery who presses hard, and not by one who hardly presses. */
+    static void clashes() {
+        for (Who who : Who.values()) {
+            int m = WarlordWill.mastery(who);
+            Check.that(clash(who, m, 0.45) > 0, who + ": nine presses a second beat him at his own mastery");
+            Check.that(clash(who, m, 0.2) < 0, who + ": four do not");
+            Check.that(clash(who, 1000, 0.3) > 0, who + ": a master beats him at six");
+            Check.that(clash(who, m, 0.45) <= clash(who, 1000, 0.45), who + ": more mastery never hurts");
+            Check.that(WarlordWill.charge(who, 0) == 0 && WarlordWill.charge(who, 400) == 100, who + ": his charge fills");
+        }
+        Check.that(clash(Who.VALERIA, 100, 0.6) < 0 && clash(Who.SOJIN, 100, 0.6) > 0, "a beginner's will beats the first of them, never the last");
+        Check.that(WarlordWill.rate(-1.0) > WarlordWill.rate(0.0) && WarlordWill.rate(0.0) > WarlordWill.rate(1.0), "he presses harder when losing");
+        // the one he beats is up again before he moves; the one who beats him has time to come and make use of it
+        for (int side : new int[] {-100, -80, 0, 100}) {
+            Check.that(ConquerorClashRules.PLOUGH_MOST + ConquerorClashRules.loserStun(side, true) < WarlordWill.PROUD, "no one is cut down where they lie");
+        }
+        Check.that(ConquerorClashRules.loserStun(0) > ConquerorStun.HOLD_MAX && WarlordWill.BROKEN >= 100 && WarlordWill.OPEN > 1.0, "his broken will is worth winning");
+    }
+
+    /** A player of {@code mastery} (A) pressing {@code rate} times a tick against {@code who} (B), as the server steps it: 1 the player wins. */
+    static int clash(Who who, int mastery, double rate) {
+        double v = 0.0;
+        double[] mine = {0.0};
+        double[] his = {0.0};
+        for (int t = 0; t < ConquerorClashRules.GAME_MOST; t++) {
+            v = ConquerorClashRules.step(v, WarlordWill.taps(mine, rate), WarlordWill.taps(his, WarlordWill.rate(-v)), mastery, WarlordWill.mastery(who));
+            boolean over = t == ConquerorClashRules.GAME_MOST - 1;
+            int won = ConquerorClashRules.winner(v, over);
+            if (won != 0 || over) {
+                return won;
+            }
+        }
+        return 0;
+    }
+
+    /** What he is seen to do: at his ease, drawing as he rises, behind his weapon, every act in its clip, the blade's light only as it cuts. */
+    static void shows() {
+        for (Who who : Who.values()) {
+            boolean always = WarlordShow.carried(who.blade);
+            Check.that(WarlordShow.of(who, Warlord.CALM, 40.0).drawn() == always, who + " at his ease");
+            Check.that(WarlordShow.of(who, Warlord.RISING, 2.0).drawn() == always && WarlordShow.of(who, Warlord.RISING, WarlordRules.INTRO - 1.0).drawn()
+                && who.guard.equals(WarlordShow.of(who, Warlord.RISING, WarlordRules.INTRO - 1.0).clip()), who + " draws before the fight");
+            Check.that(who.guard.equals(WarlordShow.of(who, Warlord.STANDING, 5.0).clip()), who + " stands behind his weapon");
+            for (int i = 0; i < who.acts().size(); i++) {
+                Act act = who.acts().get(i);
+                int cut = 0;
+                double last = -1.0;
+                String clip = null;
+                for (double t = 0.0; t <= act.ticks() + 4.0; t += 0.25) {
+                    WarlordShow show = WarlordShow.of(who, i, t);
+                    Check.that(show.drawn() && show.clip() != null, who + "'s act " + i + " is seen");
+                    Check.that(!show.clip().equals(clip) || show.tick() >= last || act.strokes().size() > 1, "a clip never runs back");
+                    clip = show.clip();
+                    last = show.tick();
+                    cut += WarlordShow.cutting(who, i, t) ? 1 : 0;
+                }
+                boolean swings = act.strokes().stream().anyMatch(s -> s.blows().stream().anyMatch(b -> b.hit() == Hit.BLADE || b.hit() == Hit.SLASH || b.hit() == Hit.SLAM));
+                Check.that(cut > 0 || !swings, who + "'s act " + i + " leaves its light");
+                Check.that(cut * 0.25 < act.ticks(), who + "'s act " + i + " leaves it only as it cuts");
+            }
+            Check.that(!WarlordShow.cutting(who, Warlord.STANDING, 3.0), "none as he stands");
+        }
+        float[][] a = StylePoser.warlord("warlord_charge", 4.0);
+        float[][] b = StylePoser.warlord("sword_guard", 4.0);
+        Check.near(WarlordShow.mix(a, b, 0.0F)[2][3], a[2][3], 1e-3, "one pose at the start of a blend");
+        double turn = Math.IEEEremainder(WarlordShow.mix(a, b, 1.0F)[2][3] - b[2][3], 360.0);
+        Check.near(turn, 0.0, 1e-3, "the other at its end");
+    }
+
+    /** Their effects: every point finite, no more shapes than a frame can take, gone when they are over. */
+    static void effects() {
+        int[] n = {0};
+        com.hexhaki.piece.dragon.FireMesh.Sink sink = (xyz, argb) -> {
+            n[0]++;
+            for (double v : xyz) {
+                if (!(Math.abs(v) < 1.0E4)) {
+                    throw new IllegalStateException("a warlord's effect goes astray: " + v);
+                }
+            }
+        };
+        int glow = Who.RASHOMARU.glow;
+        for (double t = 0.0; t <= 60.0; t += 0.5) {
+            int[] most = {4000, 900, 1200, 1500, 1200};
+            for (int kind = 0; kind < 5; kind++) {
+                n[0] = 0;
+                switch (kind) {
+                    case 0 -> WarlordArt.slam(sink, 3, -1.5, 9, 9.0, glow, t, 7);
+                    case 1 -> WarlordArt.whirl(sink, 3, -1.5, 9, 8.0, glow, t / 6.0, t - 6.0, 0.4, 7);
+                    case 2 -> WarlordArt.gust(sink, 3, -1.5, 9, 0.6, 0.0, 0.8, 20.0, glow, t, 7);
+                    case 3 -> WarlordArt.press(sink, 3, -1.5, 9, 7.5, glow, t, 40.0, 7);
+                    default -> WarlordArt.meteor(sink, 3, -1.5, 9, 12, 46, 18, 4.2, glow, WarlordArt.FALLS - t, 7);
+                }
+                Check.that(n[0] <= most[kind], "effect " + kind + " at " + t + ": " + n[0] + " shapes");
+                double over = new double[] {WarlordArt.SLAM_LIFE, 6.0 + WarlordArt.WHIRL_AFTER, WarlordArt.GUST_LIFE, 40.0 + WarlordArt.PRESS_AFTER, WarlordArt.FALLS}[kind];
+                Check.that(t > over ? n[0] == 0 : n[0] > 0 || t < 1.0 || t > over - 2.0, "effect " + kind + " is seen as long as it lasts (" + t + ")");
+            }
+        }
+    }
+
+    /** Their blades are theirs alone, their pictures there, their quests and their marks on the map. */
+    static void world() throws Exception {
+        Path pictures = Path.of("src/main/resources/assets/hexhaki/textures/piece/npc");
+        String build = Files.readString(Path.of("build.py"));
+        for (Who who : Who.values()) {
+            Check.that(!TreasureBlades.found(who.blade) && TreasureBlades.where(who.blade).contains(who.label), who.blade + " is won from " + who.label);
+            for (String kind : new String[] {"", "_closed", "_gear"}) {
+                java.awt.image.BufferedImage picture = javax.imageio.ImageIO.read(pictures.resolve("warlord_" + who.key + kind + ".png").toFile());
+                Check.that(picture.getWidth() == (kind.equals("_gear") ? 256 : 128) && picture.getHeight() == picture.getWidth(), who + ": his " + kind + " picture");
+            }
+            Check.that(com.hexhaki.piece.quest.QuestBook.get("lt_warlord_" + who.key) != null, who + ": a quest to beat him");
+        }
+        Check.that(build.contains("check_red_hair()"), "the build refuses the Emperor who was removed");
+        List<com.hexhaki.piece.network.S2CWarlords.Mark> marks = List.of(new com.hexhaki.piece.network.S2CWarlords.Mark(0, 5000, -20, 0),
+            new com.hexhaki.piece.network.S2CWarlords.Mark(4, 31_000, 90, 1200), new com.hexhaki.piece.network.S2CWarlords.Mark(9, 1, 1, 0));
+        com.hexhaki.piece.island.Chart.warlords(marks, 1_000_000L);
+        var holds = com.hexhaki.piece.island.Chart.holds();
+        Check.that(holds.size() == 2 && holds.get(0).who() == Who.SOJIN && holds.get(0).back() <= 1_000_000L && holds.get(1).who() == Who.VALERIA
+            && holds.get(1).back() == 1_060_000L, "the map's strongholds, one of them a minute without its lord");
+    }
+}

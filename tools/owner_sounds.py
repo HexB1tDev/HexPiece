@@ -214,7 +214,7 @@ EVENTS = {
     # rumble and snap silent
     "piece.conqueror.clash_impact": ([owner("haki_clash_start")], 64, None, False),
     # 5.1.8: the clash's opening (client/haki/ConquerorClashFx: the moment the wills collide, the first collision and the struggle after
-    # it if the clash goes on), the Conqueror's charge held (client/haki/ConquerorChargeSound: players and Shanks alike)
+    # it if the clash goes on), the Conqueror's charge held (client/haki/ConquerorChargeSound: players and warlords alike)
     "piece.conqueror.clash_open": ([owner("haki_clash_open")], 64, "Conqueror's Haki wills collide", False),
     "piece.conqueror.clash_bang": ([], 48, None, False),
     "piece.conqueror.clash_crackle": ([], 48, None, False),

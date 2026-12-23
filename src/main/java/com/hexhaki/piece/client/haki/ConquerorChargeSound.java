@@ -32,7 +32,7 @@ import net.minecraftforge.fml.common.Mod;
  * {@link ConquerorAura#CHARGE_END}). The build-up (a web recording's power charge) plays from the press; once it is nearly spent
  * ({@link #HOLD_AT}) a loop of its own crackling tail fades in under it and goes round for as long as G is held; when G is let go both
  * fade out within {@link LoopSound}'s fade (0.4 s), never cut off and never left playing. 5.1.8: the owner's own charge recording
- * (input/sounds/conqueror_charge_owner.mp3), for players and Shanks alike (server/ConquerorAura.npcCharge), only while G is held: a tap
+ * (input/sounds/conqueror_charge_owner.mp3), for players and warlords alike (server/ConquerorAura.npcCharge), only while G is held: a tap
  * or a release is never the charge (a tap's charge ends the tick it begins, its sound faded at once).
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)

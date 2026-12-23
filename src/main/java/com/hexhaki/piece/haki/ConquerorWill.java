@@ -45,13 +45,8 @@ public enum ConquerorWill {
      * reads it as no will); the constant stays so the codes after it keep their meaning.
      */
     RETIRED("No will yet", HakiColour.RED, null, "", new String[0], new String[0], new String[0]),
-    /** Shanks's (npc/Shanks): never a player's (not in {@link #CHOSEN}); the red with the pure black core, the Protector's Ryou. */
-    SHANKS("The Will of the Red-Haired", HakiColour.RED, RyouColour.RED_YELLOW,
-        "An Emperor's will: calm until his friends are threatened.",
-        new String[] {"Calm", "Generosity", "Unshakable resolve"},
-        new String[] {"Protecting his crew and his friends", "Ending fights before they begin", "Sparing the ones he beats"},
-        new String[] {"That's enough. Go home.", "I came to end this fight.", "Ha! You've got guts, kid.", "Don't make me get serious.",
-            "Nobody dies today.", "Put it away. Drinks are on me."}),
+    /** Retired too: never given; its place stays so the codes after it keep their meaning. */
+    RETIRED_SECOND("No will yet", HakiColour.RED, null, "", new String[0], new String[0], new String[0]),
     /**
      * 6.2.3: discipline, authority, calculation, strategy and emotional restraint: the will to control one's circumstances. Its colours
      * are the vivid blue fading into teal-green (haki/HakiColour.CONTROL, RyouColour.TEAL_BLUE).
@@ -82,7 +77,36 @@ public enum ConquerorWill {
         new String[] {"Desire", "Patience", "Dreams that only grow"},
         new String[] {"Taking what it wants", "Chasing treasure, power and legend", "Turning every setback into a step up"},
         new String[] {"People's dreams never end!", "Everything you have is mine now.", "This is only the beginning.",
-            "I've waited a long time for this.", "Your treasure, your name, your sea: mine."});
+            "I've waited a long time for this.", "Your treasure, your name, your sea: mine."}),
+    /**
+     * The warlords' own (npc/WarlordWill), by their names: never a player's (not in {@link #CHOSEN}). Each has the set that suits the
+     * look of its lord, no two the same.
+     */
+    SOJIN("The Will of the Ashen Ronin", HakiColour.FREEDOM, RyouColour.WHITE_SILVER,
+        "A will that burned its own banner and bows to none since. Its Haki: a white core in a silver glow, as pale as ash.",
+        new String[] {"Patience", "Restraint", "A debt never paid"},
+        new String[] {"Keeping a dojo no one visits", "Waiting for one worthy cut", "Never drawing twice for one foe"},
+        new String[] {"Ash remembers the fire.", "Your blade spoke too loudly.", "Go. Come back sharper.", "The embers were enough."}),
+    SERAPHINE("The Will of the Falling Star", HakiColour.KING, RyouColour.GOLD,
+        "A will that holds the sky to its orders. Its Haki: a gold core in a yellow glow.",
+        new String[] {"Duty", "Poise", "Certainty"},
+        new String[] {"Holding the line alone", "Answering for every star that falls", "Order from the sky down"},
+        new String[] {"The sky follows my orders.", "Stand down, sailor.", "Even stars fall when I say.", "Dismissed."}),
+    HALVARD("The Will of the Storm Jarl", HakiColour.CONTROL, RyouColour.TEAL_BLUE,
+        "A will as wide as the north and as loud. Its Haki: a storm's vivid blue fading into teal-green.",
+        new String[] {"Hospitality", "Thunderous pride", "An oath kept"},
+        new String[] {"Feasting with the brave", "Breaking storms with a shout", "Keeping his hall for the worthy"},
+        new String[] {"HA! The north wind wins!", "My storm drinks yours!", "Sit! Eat! Try again!", "The hall still stands!"}),
+    RASHOMARU("The Will of the Burning Gate", HakiColour.FURY, RyouColour.RED_ORANGE,
+        "A will that breaks whatever knocks. Its Haki: a crimson core in a blazing orange glow.",
+        new String[] {"Wrath", "Hunger", "Delight in ruin"},
+        new String[] {"Guarding a gate no one passes", "Drinking to every foe that lasts", "Never sleeping twice in a century"},
+        new String[] {"Hah! Little spark!", "You call that a will?", "I'll pick my teeth with you!", "The gate stays shut!"}),
+    VALERIA("The Will of the Night Queen", HakiColour.RED, RyouColour.RED_YELLOW,
+        "A will the night itself curtsies to. Its Haki: a pure black core in a blood-red glow.",
+        new String[] {"Elegance", "Cruelty", "An endless night"},
+        new String[] {"Ruling where the sun gave up", "Collecting the brave", "Never raising her voice"},
+        new String[] {"Darling, you shook.", "The night has no equal.", "On your knees, sweet thing.", "How long I've been bored."});
 
     public final String title;
     /** Its Haki's colours. */
@@ -115,7 +139,7 @@ public enum ConquerorWill {
         return code >= 0 && code < values().length ? values()[code] : NONE;
     }
 
-    /** Its place in {@link #CHOSEN}, or -1 (none, the retired code, Shanks's). */
+    /** Its place in {@link #CHOSEN}, or -1 (none, the retired codes, a warlord's). */
     public int index() {
         for (int i = 0; i < CHOSEN.length; i++) {
             if (CHOSEN[i] == this) {

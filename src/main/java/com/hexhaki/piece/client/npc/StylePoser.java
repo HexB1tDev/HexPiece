@@ -31,10 +31,11 @@ public final class StylePoser {
                 : n.startsWith("pika_") ? PikaPoses.of(n) : n.startsWith("gura_") ? GuraPoses.of(n) : n.startsWith("magu_") ? MaguPoses.of(n)
                 : n.startsWith("hie_") ? HiePoses.of(n) : n.startsWith("ito_") ? ItoPoses.of(n)
                 : n.startsWith("supa_") ? SupaPoses.of(n) : n.startsWith("mochi_") ? MochiPoses.of(n) : n.startsWith("mera_") ? MeraPoses.of(n)
-                : n.startsWith("conqueror_") || n.startsWith("shanks_") ? ConquerorPoses.of(n) : StylePoses.of(n);
+                : StylePoses.of(n);
             return data == null ? new float[0] : data;
         });
     }
+
 
     /** Index of a part's weight in a sampled pose: 0 for a part the animation leaves alone, rising to 1 by its first keyframe. */
     public static final int WEIGHT = 7;
@@ -48,10 +49,29 @@ public final class StylePoser {
      * part in from the fighter's own pose by its first keyframe, as PlayerAnimator eases a player's in.
      */
     public static float[][] sample(String name, float tick) {
+        return sample(data(name), tick);
+    }
+
+    /** A warlord's clip (WarlordPoses: made for straight arms) at {@code tick}, which runs on: held at its end, or round its loop. */
+    public static float[][] warlord(String name, double tick) {
+        if (name == null) {
+            return new float[PARTS][WEIGHT + 1];
+        }
+        int[] timing = WarlordPoses.timing(name);
+        double t = Math.max(0.0, tick);
+        if (timing != null && t > timing[0]) {
+            t = timing[1] < 0 || timing[1] >= timing[0] ? timing[0] : timing[1] + (t - timing[1]) % (timing[0] - timing[1]);
+        }
+        return sample(CACHE.computeIfAbsent("warlord/" + name, n -> {
+            float[] data = WarlordPoses.of(name);
+            return data == null ? new float[0] : data;
+        }), (float) t);
+    }
+
+    private static float[][] sample(float[] data, float tick) {
         float[][] pose = new float[PARTS][WEIGHT + 1];
         float[] first = new float[PARTS];
         java.util.Arrays.fill(first, Float.MAX_VALUE);
-        float[] data = data(name);
         int i = 0;
         while (i + 2 < data.length) {
             int part = (int) data[i];

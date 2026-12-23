@@ -397,6 +397,16 @@ public final class Hearts {
         return true;
     }
 
+    /** The player of {@code id} in {@code level}, or null. */
+    static ServerPlayer find(ServerLevel level, UUID id) {
+        for (ServerPlayer player : level.m_6907_()) {
+            if (player.m_20148_().equals(id)) {
+                return player;
+            }
+        }
+        return null;
+    }
+
     /** The one {@code npc} is on a date with now, or null. */
     private static ServerPlayer dates(LivingEntity npc) {
         if (HEARTS.isEmpty() || !(npc.m_9236_() instanceof ServerLevel level)) {
@@ -409,7 +419,7 @@ public final class Hearts {
         for (Map.Entry<UUID, Heart> one : HEARTS.entrySet()) {
             Date date = one.getValue().date;
             if (date != null && date.with.equals(npc.m_20148_()) && id.equals(one.getKey().toString())) {
-                return ShanksHaki.find(level, one.getKey());
+                return find(level, one.getKey());
             }
         }
         return null;

@@ -12,6 +12,7 @@ package com.hexhaki.piece.client.boss;
 
 import com.hexhaki.piece.npc.KrakenBubble;
 import com.hexhaki.piece.npc.LegendBoss;
+import com.hexhaki.piece.npc.Warlord;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Set;
@@ -44,7 +45,7 @@ public final class BossWatch {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void joined(EntityJoinLevelEvent event) {
         Entity entity = event.getEntity();
-        if (event.getLevel() instanceof ClientLevel && (entity instanceof LegendBoss || entity instanceof KrakenBubble)) {
+        if (event.getLevel() instanceof ClientLevel && (entity instanceof LegendBoss || entity instanceof KrakenBubble || entity instanceof Warlord)) {
             LOADED.add(entity);
         }
     }

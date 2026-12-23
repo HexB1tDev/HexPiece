@@ -1,0 +1,233 @@
+{
+ "version": 3,
+ "name": "warlord_broken_naginata",
+ "author": "HexPiece",
+ "description": "A warlord's Conqueror's Haki.",
+ "emote": {
+  "beginTick": 0,
+  "endTick": 72,
+  "stopTick": 72,
+  "isLoop": true,
+  "returnTick": 32,
+  "degrees": true,
+  "easeBeforeKeyframe": true,
+  "moves": [
+   {
+    "tick": 0,
+    "easing": "linear",
+    "body": {
+     "y": 0.0,
+     "z": 0.0,
+     "yaw": -18.0,
+     "bend": 17.0
+    },
+    "rightArm": {
+     "pitch": 24.0,
+     "yaw": 0.0,
+     "roll": 34.0
+    },
+    "leftArm": {
+     "pitch": -104.0,
+     "yaw": 14.0,
+     "roll": 0.0
+    },
+    "rightItem": {
+     "y": 8.0,
+     "pitch": -100.0,
+     "yaw": 0.0,
+     "roll": -58.0
+    },
+    "rightLeg": {
+     "pitch": 0.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    },
+    "leftLeg": {
+     "pitch": 0.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    }
+   },
+   {
+    "tick": 5,
+    "easing": "outquad",
+    "body": {
+     "y": 0.0,
+     "z": 0.12,
+     "yaw": 12.0,
+     "bend": -22.0
+    },
+    "rightArm": {
+     "pitch": 30.0,
+     "yaw": 0.0,
+     "roll": 46.0
+    },
+    "leftArm": {
+     "pitch": -40.0,
+     "yaw": 0.0,
+     "roll": -58.0
+    },
+    "rightItem": {
+     "y": 8.0,
+     "pitch": 20.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    },
+    "rightLeg": {
+     "pitch": -14.0,
+     "yaw": 0.0,
+     "roll": 2.0
+    },
+    "leftLeg": {
+     "pitch": 8.0,
+     "yaw": 0.0,
+     "roll": -2.0
+    }
+   },
+   {
+    "tick": 20,
+    "easing": "inquad",
+    "body": {
+     "y": -0.32,
+     "z": 0.0,
+     "yaw": 0.0,
+     "bend": 20.0
+    },
+    "rightArm": {
+     "pitch": -62.0,
+     "yaw": 14.0,
+     "roll": 0.0
+    },
+    "leftArm": {
+     "pitch": -14.0,
+     "yaw": 0.0,
+     "roll": -8.0
+    },
+    "rightItem": {
+     "y": 20.0,
+     "pitch": -22.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    },
+    "rightLeg": {
+     "pitch": 52.0,
+     "yaw": 0.0,
+     "roll": 4.0
+    },
+    "leftLeg": {
+     "pitch": -72.0,
+     "yaw": 0.0,
+     "roll": -5.0
+    }
+   },
+   {
+    "tick": 32,
+    "easing": "inoutsine",
+    "body": {
+     "y": -0.33,
+     "z": 0.0,
+     "yaw": 0.0,
+     "bend": 24.0
+    },
+    "rightArm": {
+     "pitch": -62.0,
+     "yaw": 14.0,
+     "roll": 0.0
+    },
+    "leftArm": {
+     "pitch": -18.0,
+     "yaw": 0.0,
+     "roll": -8.0
+    },
+    "rightItem": {
+     "y": 20.0,
+     "pitch": -22.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    },
+    "rightLeg": {
+     "pitch": 52.0,
+     "yaw": 0.0,
+     "roll": 4.0
+    },
+    "leftLeg": {
+     "pitch": -72.0,
+     "yaw": 0.0,
+     "roll": -5.0
+    }
+   },
+   {
+    "tick": 52,
+    "easing": "inoutsine",
+    "body": {
+     "y": -0.32,
+     "z": 0.0,
+     "yaw": 0.0,
+     "bend": 19.0
+    },
+    "rightArm": {
+     "pitch": -62.0,
+     "yaw": 14.0,
+     "roll": 0.0
+    },
+    "leftArm": {
+     "pitch": -14.0,
+     "yaw": 0.0,
+     "roll": -9.0
+    },
+    "rightItem": {
+     "y": 20.0,
+     "pitch": -22.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    },
+    "rightLeg": {
+     "pitch": 52.0,
+     "yaw": 0.0,
+     "roll": 4.0
+    },
+    "leftLeg": {
+     "pitch": -72.0,
+     "yaw": 0.0,
+     "roll": -5.0
+    }
+   },
+   {
+    "tick": 72,
+    "easing": "inoutsine",
+    "body": {
+     "y": -0.33,
+     "z": 0.0,
+     "yaw": 0.0,
+     "bend": 24.0
+    },
+    "rightArm": {
+     "pitch": -62.0,
+     "yaw": 14.0,
+     "roll": 0.0
+    },
+    "leftArm": {
+     "pitch": -18.0,
+     "yaw": 0.0,
+     "roll": -8.0
+    },
+    "rightItem": {
+     "y": 20.0,
+     "pitch": -22.0,
+     "yaw": 0.0,
+     "roll": 0.0
+    },
+    "rightLeg": {
+     "pitch": 52.0,
+     "yaw": 0.0,
+     "roll": 4.0
+    },
+    "leftLeg": {
+     "pitch": -72.0,
+     "yaw": 0.0,
+     "roll": -5.0
+    }
+   }
+  ]
+ }
+}

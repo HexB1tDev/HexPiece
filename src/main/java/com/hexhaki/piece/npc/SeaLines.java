@@ -40,23 +40,20 @@ public final class SeaLines {
      * 4.7.2 (the owner: "more voice lines, more events"): what a fighter or a townsperson shouts in the world, whoever is near (band *):
      * a fighter's battle cry, struck, a win, running, a comrade down; a townsperson's hurt and scared.
      */
-    public static final String[] FIGHTER_EVENTS = {"battle", "struck", "victory", "flee", "allydown", "idle", "playerfell", "bounty", "shanks",
+    public static final String[] FIGHTER_EVENTS = {"battle", "struck", "victory", "flee", "allydown", "idle", "playerfell", "bounty",
         "rain", "storm", "night", "haki", "seakingslain", "morning", "evening", "wounded"};
     /**
      * 4.7.4: and both: "idle", a word to itself or its crew now and then with a player near to hear it; "playerfell", a player died near
-     * it. 4.7.5: "bounty", a player near it got a new bounty; "shanks", Red-Haired Shanks is about (said instead of an idle word).
+     * it; "bounty", a player near it got a new bounty.
      */
-    public static final String[] TOWN_EVENTS = {"hurt", "scared", "idle", "playerfell", "bounty", "shanks", "rain", "storm", "night", "haki",
+    public static final String[] TOWN_EVENTS = {"hurt", "scared", "idle", "playerfell", "bounty", "rain", "storm", "night", "haki",
         "playerwon", "seakingslain", "morning", "evening", "wounded"};
 
     /**
-     * 4.7.6: which word an NPC standing about says unprompted (server/NpcBarks.idle), for a draw {@code roll} (0 to 1): Shanks about, half
-     * the time him; else a storm, rain or the night, most of the time that; else its own "idle" word.
+     * 4.7.6: which word an NPC standing about says unprompted (server/NpcBarks.idle), for a draw {@code roll} (0 to 1): in
+     * a storm, rain or the night, most of the time that; else its own "idle" word.
      */
-    public static String idleWord(boolean shanks, boolean storm, boolean rain, boolean night, double roll) {
-        if (shanks && roll < 0.5) {
-            return "shanks";
-        }
+    public static String idleWord(boolean storm, boolean rain, boolean night, double roll) {
         if (storm && roll < 0.7) {
             return "storm";
         }
@@ -70,8 +67,8 @@ public final class SeaLines {
     }
 
     /** The same with the hour of the day in it ({@code time}, 0 to 23999): the morning and the evening have words of their own. */
-    public static String idleWord(boolean shanks, boolean storm, boolean rain, long time, double roll) {
-        String word = idleWord(shanks, storm, rain, time >= 13500L && time < 23000L, roll);
+    public static String idleWord(boolean storm, boolean rain, long time, double roll) {
+        String word = idleWord(storm, rain, time >= 13500L && time < 23000L, roll);
         String hour = Chatter.hour(time);
         return word.equals("idle") && roll < 0.45 && (hour.equals("morning") || hour.equals("evening")) ? hour : word;
     }

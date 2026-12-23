@@ -126,9 +126,9 @@ public final class TogetherTests {
     }
 
     static void hours() {
-        Check.that(SeaLines.idleWord(false, false, false, 1000L, 0.3).equals("morning") && SeaLines.idleWord(false, false, false, 12000L, 0.3).equals("evening")
-            && SeaLines.idleWord(false, false, false, 1000L, 0.9).equals("idle") && SeaLines.idleWord(false, false, false, 6000L, 0.1).equals("idle")
-            && SeaLines.idleWord(false, false, false, 18000L, 0.1).equals("night") && SeaLines.idleWord(false, false, true, 1000L, 0.1).equals("rain"), "the hours have words");
+        Check.that(SeaLines.idleWord(false, false, 1000L, 0.3).equals("morning") && SeaLines.idleWord(false, false, 12000L, 0.3).equals("evening")
+            && SeaLines.idleWord(false, false, 1000L, 0.9).equals("idle") && SeaLines.idleWord(false, false, 6000L, 0.1).equals("idle")
+            && SeaLines.idleWord(false, false, 18000L, 0.1).equals("night") && SeaLines.idleWord(false, true, 1000L, 0.1).equals("rain"), "the hours have words");
     }
 
     static void wiring() throws Exception {

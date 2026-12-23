@@ -97,10 +97,14 @@ public final class BossGrounds {
         return true;
     }
 
-    /** The middle of a piece of an island for Pyrrhax about (px, pz): dry ground inland, clear of the town; null if none is found. */
+    /**
+     * The middle of a piece of an island for Pyrrhax about (px, pz): dry ground inland, clear of the town, never on a warlord's island; null
+     * if none is found.
+     */
     public static double[] land(double px, double pz, long seed, IntUnaryOperator rand) {
         List<double[]> isles = TreasureRules.islands(px, pz, seed);
-        isles.removeIf(is -> Math.hypot(is[0] - px, is[1] - pz) > is[2] + LAND_FAR);
+        isles.removeIf(is -> Math.hypot(is[0] - px, is[1] - pz) > is[2] + LAND_FAR
+            || com.hexhaki.piece.world.Strongholds.on(is[0], is[1], seed) != null);
         for (int k = 0; k < TRIES && !isles.isEmpty(); k++) {
             double[] is = isles.get(rand.applyAsInt(isles.size()));
             int[] at = TreasureRules.spot(is, seed, rand);

@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.0.3"
+VERSION = "1.0.4"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
@@ -260,8 +260,6 @@ NEW_PREFIXES = (
     "assets/hexhaki/textures/item/sea_living/sl_", "assets/hexhaki/models/item/sl_",
     "assets/hexhaki/models/item/napoleon.json",  # 5.3.2: Napoleon, the Soru fruit's living hat (drawn by his own renderer)
     "hexpiece.mixins.json",
-    # 4.6.4: Shanks's skin (the owner's: input/shanks/shanks-skin.zip)
-    "assets/hexhaki/textures/piece/npc/shanks.png",
     # 4.5.2: the wanted poster (tools/poster_icon.py), brought by a seagull
     "assets/hexhaki/models/item/wanted_poster.json",
     "assets/hexhaki/textures/item/wanted_poster.png",
@@ -2026,6 +2024,26 @@ def check_leopard():
         raise RuntimeError(f"The Leopard is still in the jar ({len(found)}): {found[:20]}")
 
 
+# The red-haired Emperor is gone for good: his body, his skin, his clips, his will, his lines, what people said of him. No boss is a character
+# of the source material; the warlords (npc/WarlordRules) are HexPiece's own.
+RED_HAIR = re.compile(rb"(?i)shanks|red-hair")
+
+
+def check_red_hair():
+    found = []
+    with zipfile.ZipFile(OUTPUT) as jar:
+        for name in jar.namelist():
+            if RED_HAIR.search(name.encode("utf-8")):
+                found.append(f"{name} (its name)")
+            if name.endswith((".png", ".ogg", ".hkm", ".sry")):
+                continue  # binary
+            hit = RED_HAIR.search(jar.read(name))
+            if hit:
+                found.append(f"{name}: {hit.group(0).decode('utf-8', 'replace')}")
+    if found:
+        raise RuntimeError(f"Shanks is still in the jar ({len(found)}): {found[:20]}")
+
+
 # The old Tori Tori no Mi (its Blender-baked phoenix, its half form of arms turned to wings, its moves, clips and art) is gone for good:
 # the fruit is HexB1tDev's GeckoLib phoenix (input/marco_v3) and its own new moves. None of the old one's classes, tools, assets, clips
 # or move names may come back.
@@ -2419,6 +2437,7 @@ def main():
     check_impact_fields()
     check_imu()
     check_leopard()
+    check_red_hair()
     check_old_phoenix()
     check_yokai()
     check_old_ships()

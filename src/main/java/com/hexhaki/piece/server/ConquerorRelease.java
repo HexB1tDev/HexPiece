@@ -533,9 +533,6 @@ public final class ConquerorRelease {
         if (ConquerorClash.busy(body)) {
             return false; // 3.8.2: two locked in a Conqueror's clash are beyond anyone else's release
         }
-        if (body instanceof com.hexhaki.piece.npc.Shanks) {
-            return false; // 4.6.5: an Emperor's Haki: a release never fells Shanks; only a clash beats him (server/ShanksHaki)
-        }
         if (SeaBeastServer.immune(body)) {
             SeaBeastServer.awed(source, body); // 4.2.4: the original's release never stuns a sea beast; a strong one spooks it
             return false;

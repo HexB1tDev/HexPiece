@@ -191,7 +191,7 @@ public final class BossServer {
     // ------------------------------------------------------------------------------------------------------------------ the show
 
     /** Its introduction for everyone near it. */
-    public static void intro(ServerLevel level, LegendBoss boss, String name, String title, int ticks) {
+    public static void intro(ServerLevel level, net.minecraft.world.entity.LivingEntity boss, String name, String title, int ticks) {
         for (ServerPlayer p : level.m_6907_()) {
             if (p.m_20280_(boss) < BossRules.INTRO_REACH * BossRules.INTRO_REACH) {
                 PieceNetwork.sendTo(p, new S2CBossIntro(boss.m_19879_(), name, title, ticks));

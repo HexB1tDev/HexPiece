@@ -587,7 +587,7 @@ public final class SeaTalkServer {
             return false;
         }
         for (Map.Entry<UUID, Talking> one : TALKING.entrySet()) {
-            ServerPlayer player = one.getValue().npc() == npc.m_19879_() ? ShanksHaki.find(level, one.getKey()) : null;
+            ServerPlayer player = one.getValue().npc() == npc.m_19879_() ? Hearts.find(level, one.getKey()) : null;
             if (player != null && npc.m_20280_(player) <= REACH * REACH) {
                 return true;
             }

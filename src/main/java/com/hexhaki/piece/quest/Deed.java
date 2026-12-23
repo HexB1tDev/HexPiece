@@ -15,7 +15,7 @@ package com.hexhaki.piece.quest;
  * detail that a quest's objective may filter on (a beast's kind, a civilian's UUID, a food's id). By name (saved so): never rename.
  */
 public enum Deed {
-    /** A foe beaten; detail "npc:pirate", "npc:marine", "civilian", "player", "mob", "beast:&lt;kind&gt;", "shanks". */
+    /** A foe beaten; detail "npc:pirate", "npc:marine", "civilian", "player", "mob", "beast:&lt;kind&gt;". */
     KILL,
     /** A ship sunk; detail "sea" (the sea's own) or "player" (another captain's), then ":&lt;side&gt;" (pirate, marine, civilian). */
     SINK,
@@ -85,5 +85,7 @@ public enum Deed {
     /** Phase 5: the player's partner's trust at its top (detail the partner's UUID). */
     DEVOTED,
     /** Phase 5: the Hexes the player owns, carried and banked (count: how many; a value reached). */
-    WEALTH
+    WEALTH,
+    /** A clash of Conqueror's Haki won (detail "warlord:&lt;key&gt;"). */
+    CLASH
 }

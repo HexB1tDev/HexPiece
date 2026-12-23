@@ -20,7 +20,7 @@ import javax.imageio.ImageIO;
  * skin, posed in the look's stance, with no tint, rim or filter (client/haki/ClashPortrait.skin); here that figure as
  * tools/portrait_preview.py renders it (a PNG with its feet at {@code FEET} of its height), drawn as it is.
  * Usage: java -cp build/preview:build/classes:<jar> CutInPreview out-dir friendly.png dark.png [name line]
- * (a name and a line, e.g. Shanks's from haki/ConquerorWill.SHANKS; his figure from tools/shanks_preview.py figure)
+ * (a name and a line of haki/ConquerorWill's)
  */
 public class CutInPreview {
     static final double FEET = 408.0 / 480.0;

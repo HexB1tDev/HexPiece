@@ -18,7 +18,6 @@ import com.hexhaki.piece.npc.Civilian;
 import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.npc.PowerLines;
 import com.hexhaki.piece.npc.SeaFighter;
-import com.hexhaki.piece.npc.Shanks;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;

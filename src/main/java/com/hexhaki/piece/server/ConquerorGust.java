@@ -75,8 +75,8 @@ public final class ConquerorGust {
     }
 
     /**
-     * A body's Conqueror's Haki for the gust: 0 none (every mob, every NPC but Shanks, a player whose Conqueror's has not awakened),
-     * else 1 more than its mastery (Shanks's an Emperor's). The gust fells whoever is under the releaser's.
+     * A body's Conqueror's Haki for the gust: 0 none (every mob, every NPC, a player whose Conqueror's has not awakened),
+     * else 1 more than its mastery. The gust fells whoever is under the releaser's.
      */
     static int strength(LivingEntity body) {
         if (body instanceof ServerPlayer player) {
@@ -88,7 +88,7 @@ public final class ConquerorGust {
             }
             return awakened ? 1 + HakiData.mastery(player, HakiType.CONQUEROR) : 0;
         }
-        return body instanceof com.hexhaki.piece.npc.Shanks ? 1 + com.hexhaki.piece.npc.ShanksRules.MASTERY : 0;
+        return 0;
     }
 
     /** Whom the gust may take at all: alive, not a spectator, not in a clash, a mob or a player, not the releaser's mount or rider. */
@@ -165,7 +165,7 @@ public final class ConquerorGust {
                 SeaBeastServer.awed(player, body); // 4.2.4: a sea beast is spooked by a strong Haki, never stunned
                 continue;
             }
-            if (body instanceof com.hexhaki.piece.npc.Shanks || strength(body) >= mine) {
+            if (strength(body) >= mine) {
                 continue; // a will as strong or stronger stands in the wind
             }
             push(player, level, body, mastery);

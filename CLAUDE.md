@@ -94,6 +94,11 @@ tools). Never plan or add the old Leopard's other moves. The NEW Neko Neko no Mi
 HexB1tDev's explicit new fruit from input/neko_v2 (Moves.txt is its spec): it lives in lucci/, client/lucci/, the Lucci* classes and
 assets/hexhaki/lucci/, it is not the old Leopard, and it stays.
 
+RULE: Shanks is gone for good (HexB1tDev, 1.0.4: "Shanks is removed permanently"), and no boss is a character from the show ("I dont want any show
+characters , no mihawk or anything"). His body, skin, clips, will, lines and what people said of him were all removed in 1.0.4;
+`build.py` (`check_red_hair`) fails if his name comes back into the jar. Gryphon, the sword, stays. The bosses are HexPiece's own: the five
+warlords (npc/WarlordRules), each in a stronghold, each with a Conqueror's Haki of the pool that a player can clash with.
+
 RULE: judge your own renders (the owner's rule from HexGhoul: "the animations always have to be top tier, no excuses whatsoever"). Every
 animation, pose, menu or texture you change, render it (`tools/anim_preview.py`, `tools/ui_preview.py`, `tools/lightning_preview.py`),
 look at it yourself, fix it and render again until it is right. Never claim something was tested in game: only the owner can.

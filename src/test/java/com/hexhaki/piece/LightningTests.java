@@ -625,7 +625,7 @@ public final class LightningTests {
         Check.that(com.hexhaki.piece.haki.ConquerorClashRules.loserStun(100, true) == com.hexhaki.piece.haki.ConquerorClashRules.PVP_STUN
             && com.hexhaki.piece.haki.ConquerorClashRules.loserStun(-100, true) <= 60
             && com.hexhaki.piece.haki.ConquerorClashRules.loserStun(100, false) == com.hexhaki.piece.haki.ConquerorClashRules.loserStun(100),
-            "6.2.6: between players the loser is up within 3 seconds (Shanks's own stun as before)");
+            "a player beaten by a player or a warlord is up within 3 seconds");
         Check.that(com.hexhaki.piece.haki.ConquerorClashRules.loserDamage(20.0F, 20.0F) == 6.0F
             && com.hexhaki.piece.haki.ConquerorClashRules.loserDamage(20.0F, 3.0F) == 2.0F
             && com.hexhaki.piece.haki.ConquerorClashRules.loserDamage(20.0F, 1.0F) == 0.0F, "the loser's blow: 30%, never to death");

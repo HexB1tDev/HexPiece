@@ -1868,7 +1868,6 @@ pirate rumours p0,p1,n * | I heard there's a treasure on a sunken island east of
 pirate rumours p0,p1,n * | Word is an Emperor's ship was seen near these waters. Keep your head down.
 pirate rumours p0,p1,n rowdy | They say there's a bar on the Grand Line where the rum never runs out!
 pirate rumours p0,p1,n cunning | The Marines are moving ships south. Something's got them spooked.
-pirate rumours p0,p1,n loyal | They say Red-Haired Shanks once spared a whole crew just because they made him laugh.
 pirate rumours p2,p3,p4,p5 * | Every tavern on this sea talks about you now, {title}. And not quietly.
 pirate chat p0,p1,n * | Ever wonder what's at the end of the Grand Line? I think about it every night.
 pirate chat p0,p1,n * | My old captain used to say the sea remembers everyone who sails her.
@@ -1899,25 +1898,6 @@ civilian bounty * timid | A w-wanted criminal?! Right here?! Mum!
 civilian bounty * gruff | Hmph. More berries on their head than in my whole shop.
 civilian bounty * chatty | Oh, the whole market is going to talk about THIS!
 civilian bounty * shrewd | With a bounty like that, someone in town will try to collect.
-# ---- 4.7.5: Red-Haired Shanks about (NpcBarks.idle, half the time with him within 32 blocks)
-pirate shanks * * | Is that... Red-Haired Shanks?! An Emperor, here?!
-pirate shanks * * | Don't stare at him! Don't stare! ...Okay, a little.
-pirate shanks * * | They say he lost his arm for a kid's sake. Some Emperor.
-pirate shanks * rowdy | I could take him! ...Probably not. Definitely not. Never mind.
-pirate shanks * cunning | Whatever he's here for, stay out of it. Emperors don't share.
-pirate shanks * loyal | They say his crew would die for him. That's a real captain.
-marine shanks * * | That's an Emperor of the Sea. Send word to HQ, quietly.
-marine shanks * * | Nobody engage. That's an order. Not without an Admiral.
-marine shanks * dutiful | We hold position. Protect the town if he moves.
-marine shanks * stern | An Emperor walking free in our waters. Disgraceful.
-marine shanks * easy | I am NOT getting paid enough to arrest that guy.
-civilian shanks * * | Red-Haired Shanks! In our town! He seems... friendly?
-civilian shanks * * | He bought a round for the whole tavern last night, you know.
-civilian shanks * kind | He helped old Martha carry her nets. An Emperor! Imagine.
-civilian shanks * timid | Th-that's an Emperor. I'm going inside now.
-civilian shanks * gruff | Emperor or not, he still owes me for that barrel of sake.
-civilian shanks * chatty | Shanks! The real one! I touched his cloak! I'm never washing my hand!
-civilian shanks * shrewd | An Emperor in port. Prices are going up tomorrow, mark my words.
 # ---- 4.7.6: the weather and the night, said unprompted (NpcBarks.idle, SeaLines.idleWord)
 pirate rain * * | Rain again. My rum's getting watered down.
 pirate rain * * | Batten down the hatches, lads. The sky's crying.
@@ -2018,9 +1998,6 @@ child storm * shy | Mama! MAMA!
 child night * * | I'm not sleepy... *yawns* I'm not!
 child night * * | Look! A shooting star! Make a wish!
 child night * cheeky | I'm gonna stay up ALL night! Nobody can stop me!
-child shanks * * | That's Red-Haired Shanks! He's so COOL!
-child shanks * cheerful | He gave me his straw hat to hold! ...No he didn't. But he might!
-child shanks * shy | He smiled at me... *blushes*
 child haki * * | Wh-why did everyone fall down?! I'm scared!
 child haki * cheerful | Whoa! My whole body went tingly! Do it again!
 child haki * cheeky | I didn't faint! I'm tougher than the grown-ups!
@@ -2031,7 +2008,6 @@ child playerfell * shy | *covers eyes* I don't wanna look!
 child playerfell * cheeky | Get up! Get up! ...Mama, why won't they get up?
 child rain * cheerful | Rain dance! Everybody rain dance with me!
 child storm * cheeky | I'm not scared of thunder! ...Okay, a little bit.
-child shanks * cheeky | I bet I could take his hat. Watch me. ...Next time.
 child haki * shy | I c-can't move... make it stop...
 child bounty * cheerful | They're famous! Famous famous FAMOUS!
 child bounty * shy | That's a scary amount of berries...
