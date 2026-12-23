@@ -36,8 +36,8 @@ jobs:
       # build.py encodes oversized sounds again (Vorbis) to keep the jar light
       - name: ffmpeg for the jar's sounds
         run: command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg)
-      # What build.py keeps from build to build: the compressed textures and sounds, the ships' mended models and grids, the packed
-      # blades. Each is filed under a hash of everything it is made from, so a changed file is always made again and only the unchanged
+      # What build.py keeps from build to build: the compressed textures and sounds, the ships' mended models, grids and rooms, the
+      # packed blades. Each is filed under a hash of everything it is made from, so a changed file is always made again and only the unchanged
       # ones are taken from here. Raise the number to start over.
       - name: Parts made by earlier builds
         uses: actions/cache@v4
@@ -69,6 +69,7 @@ jobs:
         run: |
           name=$(basename "$JAR" .jar)
           version="${name#hexpiece-}"
+          STAGE=$(sed -n 's/^STAGE = "\(.*\)"$/\1/p' build.py)
           notes=".github/release-notes-$version.md"
           if [ ! -f "$notes" ]; then
             echo "$version has no release notes: a development build only"
@@ -91,10 +92,16 @@ jobs:
             echo "claims no rights to it. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT._"
             echo "_See LICENSE, LEGAL.md and CREDITS.md in the repository._"
           } > release-body.md
-          # the latest release is the highest version, whichever build ends last
-          newest=$( { gh release view --json tagName --jq .tagName 2>/dev/null || true; echo "v$version"; } | sort -V | tail -n 1)
-          [ "$newest" = "v$version" ] && latest=true || latest=false
-          gh release create "v$version" "$JAR" --target "$GITHUB_SHA" "--latest=$latest" --title "HexPiece $version" --notes-file release-body.md
+          # the latest release is the newest commit's, whichever build ends last and whatever its number: this one, unless the latest
+          # so far was made from a commit after this one
+          latest=true
+          newest=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
+          if [ -n "$newest" ]; then
+            stand=$(gh api "repos/$GH_REPO/compare/$GITHUB_SHA...$newest" --jq .status 2>/dev/null || echo unknown)
+            [ "$stand" = "ahead" ] && latest=false
+          fi
+          called="$version${STAGE:+ $STAGE}"
+          gh release create "v$version" "$JAR" --target "$GITHUB_SHA" "--latest=$latest" --title "HexPiece $called" --notes-file release-body.md
           echo "released=true" >> "$GITHUB_OUTPUT"
       # One rolling development build per branch (tag dev-<branch>), replaced on every push. Release assets do not count against
       # the Actions artifact quota.
@@ -115,6 +122,8 @@ jobs:
           tag="dev-${branch//\//-}"
           version="$(basename "$JAR" .jar)"
           version="${version#hexpiece-}"
+          STAGE=$(sed -n 's/^STAGE = "\(.*\)"$/\1/p' build.py)
+          version="$version${STAGE:+ $STAGE}"
           subject=$(git log -1 --format=%s)
           # the earlier naming of this branch's build (build-<full branch name>) is replaced too
           gh release delete "build-${GITHUB_REF_NAME//\//-}" --yes --cleanup-tag 2>/dev/null || true

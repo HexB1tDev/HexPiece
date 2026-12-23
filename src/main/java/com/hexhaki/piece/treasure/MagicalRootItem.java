@@ -68,5 +68,5 @@ public final class MagicalRootItem extends Item {
     }
 
     static final String[] TOOLTIP = {"§7Eaten, it tears the Devil Fruit out of the body.", "§7The fruit returns to the world, for a treasure map to find.",
-        "§8Rare: in the chests of sunk ships, buried treasure", "§8and the legendary beasts"};
+        "§8Rare: in the chests of sunk ships, buried treasure", "§8and legendary beasts, likelier the finer the chest"};
 }

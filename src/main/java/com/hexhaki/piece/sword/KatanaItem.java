@@ -88,6 +88,10 @@ public class KatanaItem extends Item {
             lines.add(Component.m_237113_(this.katana.carry() == Katana.Carry.BACK ? "Worn on the back; drawn in every fight"
                 : "Drawn in every fight").m_130938_(style -> style.m_178520_(0xE0B860)));
         }
+        String found = com.hexhaki.piece.treasure.TreasureBlades.where(this.katana);
+        if (found != null) {
+            lines.add(Component.m_237113_(found).m_130940_(ChatFormatting.DARK_GRAY));
+        }
         lines.add(Component.m_237113_("Swordsman: drawn in combat mode (R)").m_130938_(style -> style.m_178520_(0x8FB3D9)));
     }
 

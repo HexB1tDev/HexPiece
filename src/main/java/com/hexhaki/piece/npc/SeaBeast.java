@@ -360,9 +360,8 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable {
     }
 
     /**
-     * 5.4.8 (the owner: "they should drop like some kind of like I don't know, like some of our food, like fish or like something they
-     * ate. Something from our menu"): dead, what it ate comes up to the surface over it: fish of The Catch, and a few of the cookbook's
-     * dishes (npc/BeastSpoils picks them; the Lord gives twice as much).
+     * Dead, what it ate comes up to the surface over it: fish of The Catch and a few of the cookbook's dishes (npc/BeastSpoils picks them;
+     * the Lord of the Coast gives twice as much, and a chest it had swallowed: CrateLoot.LORD).
      */
     @Override
     protected void m_7472_(DamageSource source, int looting, boolean recentlyHit) {
@@ -372,6 +371,14 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable {
         }
         int top = surface(level, this.m_20185_(), this.m_20189_());
         double y = Math.max(this.m_20186_(), top + 0.3);
+        if (this.kind == BeastKind.LORD) {
+            java.util.function.IntUnaryOperator rand = this.m_217043_()::m_188503_;
+            int rank = com.hexhaki.piece.fleet.CrateLoot.rank(com.hexhaki.piece.fleet.CrateLoot.LORD, rand);
+            java.util.List<net.minecraft.world.item.ItemStack> stacks = com.hexhaki.piece.fleet.FloatingCrate.stacks(
+                com.hexhaki.piece.fleet.CrateLoot.roll(rank, rand.applyAsInt(2) == 0 ? "pirate" : "marine", rand));
+            stacks.add(0, com.hexhaki.piece.hexes.HexItem.of(com.hexhaki.piece.hexes.HexRules.cargo(2, new int[] {rank}, rand)[0]));
+            com.hexhaki.piece.fleet.FloatingCrate.throwUp(level, this.m_20185_(), y + 1.0, this.m_20189_(), 0.0, 0.3, 0.0, stacks, rank);
+        }
         for (String id : BeastSpoils.pick(this.kind == BeastKind.LORD, looting, this.m_217043_()::m_188503_)) {
             net.minecraftforge.registries.RegistryObject<net.minecraft.world.item.Item> food = com.hexhaki.piece.PieceItems.SEAFOOD.get(id);
             if (food == null) {

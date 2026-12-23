@@ -315,7 +315,10 @@ public final class BossRules {
         return cos >= Math.cos(Math.toRadians(halfAngle));
     }
 
-    /** What the mythical chest holds beside its scroll: {item id, count}, at most six stacks (a crate holds seven). */
+    /**
+     * The riches of the mythical chest: {item id, count}. Beside them it holds a legendary or mythical blade, dishes and clothes
+     * (fleet/CrateLoot.beast), its scroll and, at times, a Magical Root (treasure/TreasureRules.ROOT_BEAST).
+     */
     public static final List<String[]> CHEST = List.of(
         new String[] {"minecraft:diamond", "8"},
         new String[] {"minecraft:netherite_ingot", "2"},

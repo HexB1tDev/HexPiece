@@ -43,6 +43,7 @@ public final class TreasureTests {
         lid();
         wiring();
         root();
+        round();
         Check.done("TreasureTests");
     }
 
@@ -396,7 +397,7 @@ public final class TreasureTests {
         Check.that(server.contains("PLACE_NEAR") && server.contains("m_46749_(at)") && server.contains("BuriedChest.DEPTH"),
             "a chest is buried once a player is near and its ground loaded");
         String ship = read("fleet/FleetShip.java");
-        Check.that(ship.contains("TreasureRules.found(this.type.tier") && ship.contains("TreasureServer.draw(") && ship.contains("rank = Math.max(rank"),
+        Check.that(ship.contains("TreasureRules.found(this.type.tier") && ship.contains("TreasureServer.draw(") && ship.contains("ranks[mapIn] = Math.max(ranks[mapIn]"),
             "a sunk ship's chest may hold a map, and takes its rank");
         String crate = read("fleet/FloatingCrate.java");
         Check.that(crate.contains("TreasureServer.lost(server, stack)"), "a chest the sea takes frees its map's fruit");
@@ -413,19 +414,77 @@ public final class TreasureTests {
             "the maps' icons and models are in the jar");
     }
 
+    /**
+     * A fruit's whole round, for every fruit: free, under a map's X, dug up, eaten, lost, free again; its old token never works twice; and
+     * its item is lost only when it is gone for good, never when a hopper, a cart or an allay takes it in.
+     */
+    static void round() throws Exception {
+        java.util.UUID eater = new java.util.UUID(3, 3);
+        for (String key : FruitLedger.keys()) {
+            int rank = FruitLedger.rank(key);
+            FruitLedger ledger = new FruitLedger();
+            java.util.UUID first = new java.util.UUID(1, key.hashCode());
+            java.util.UUID second = new java.util.UUID(2, key.hashCode());
+            Check.that(ledger.free(rank).contains(key) && ledger.map(key, first, 5, 6), key + ": free, then under an X");
+            Check.that(!ledger.free(rank).contains(key) && !ledger.map(key, second, 7, 8), key + ": under one X alone");
+            // its map burned: free, and the chest under the old X empty
+            Check.that(ledger.abandon(key, first) && ledger.free(rank).contains(key) && !ledger.dug(key, first), key + ": its map burned, it is free");
+            // found, dug up, its item burned: free, the old item refused once another is out
+            Check.that(ledger.map(key, first, 5, 6) && ledger.dug(key, first) && ledger.mayEat(key, first) == FruitLedger.ONE, key + ": dug up");
+            Check.that(ledger.release(key, first) && ledger.free(rank).contains(key), key + ": its item gone, it is free");
+            Check.that(ledger.map(key, second, 9, 9) && ledger.mayEat(key, first) == FruitLedger.REFUSE && !ledger.release(key, first),
+                key + ": a stale item is hollow and frees nothing");
+            // eaten, lost, found again
+            Check.that(ledger.dug(key, second), key + ": dug up again");
+            ledger.eaten(key, eater);
+            Check.that(ledger.state(key) == FruitLedger.EATEN && !ledger.release(key, second) && ledger.lost(key, eater)
+                && ledger.free(rank).contains(key), key + ": eaten, then torn out: free again");
+            // written and read back at every step, a saved world keeps it
+            FruitLedger again = new FruitLedger();
+            ledger.map(key, first, 11, -12);
+            again.replace(ledger.lines());
+            Check.that(again.state(key) == FruitLedger.MAPPED && again.dug(key, first), key + ": kept through a save");
+        }
+        // an item: burned, blown up, lain its whole while, fallen out of the world, killed: gone; taken in whole: not
+        int life = TreasureRules.ITEM_LIFE;
+        Check.that(!TreasureRules.gone(false, 5, 40, life, 64.0, -64), "taken in by a hopper, a cart or an allay: not gone");
+        Check.that(!TreasureRules.gone(false, 5, -32768, life, 64.0, -64), "one that never ages, taken in: not gone");
+        Check.that(TreasureRules.gone(false, 0, 40, life, 64.0, -64) && TreasureRules.gone(false, -9, 40, life, 64.0, -64), "burned: gone");
+        Check.that(TreasureRules.gone(false, 5, life, life, 64.0, -64), "lain its while: gone");
+        Check.that(TreasureRules.gone(false, 5, 40, life, -129.0, -64) && TreasureRules.gone(true, 5, 40, life, 64.0, -64), "fallen out, killed: gone");
+        String server = read("server/TreasureServer.java");
+        Check.that(server.contains("tracked(stack) && destroyed(level, item, why == Entity.RemovalReason.KILLED)"), "an item's leaving asks how it left");
+        // both fruits' items tell the ledger of a beast's bite (patch/PiecePatch.fruitBitten)
+        for (String item : new String[] {"/com/hexhaki/fruit/FruitItem.class", "/com/hexhaki/devilfruit/NikaFruitItem.class"}) {
+            try (java.io.InputStream in = TreasureTests.class.getResourceAsStream(item)) {
+                String bytes = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.ISO_8859_1);
+                Check.that(bytes.contains("com/hexhaki/piece/server/TreasureServer") && bytes.contains("bitten"), item + " tells of a beast's bite");
+            }
+        }
+    }
+
     /** 6.9.0: the Magical Root: rare wherever it is found, and the fruit it tears out is a map's to find again. */
     static void root() throws Exception {
         java.util.Random r = new java.util.Random(690);
-        int[] chances = {TreasureRules.rootShip(1), TreasureRules.rootShip(2), TreasureRules.rootShip(3), TreasureRules.ROOT_BURIED, TreasureRules.ROOT_BEAST};
+        int[] chances = {TreasureRules.rootCargo(0), TreasureRules.rootCargo(1), TreasureRules.rootCargo(2), TreasureRules.rootCargo(3),
+            TreasureRules.rootCargo(4), TreasureRules.rootBuried(4), TreasureRules.ROOT_BEAST};
         for (int k = 0; k < chances.length; k++) {
             Check.that(chances[k] > 0 && (k == 0 || chances[k] > chances[k - 1]), "the better the chest, the likelier a root");
+            Check.that(k > 4 || TreasureRules.rootBuried(k) > TreasureRules.rootCargo(k), "likelier beside a buried fruit than in a ship's chest");
             int found = 0;
             for (int i = 0; i < 200_000; i++) {
                 found += TreasureRules.root(chances[k], r::nextInt) ? 1 : 0;
             }
             Check.near(found / 200_000.0, chances[k] / 1000.0, 0.004, "a root " + chances[k] + " times in a thousand");
         }
-        Check.that(TreasureRules.rootShip(3) <= 30, "a flagship's root is about as rare as a mythical map");
+        // a flagship's whole cargo: its chests' ranks and theirs
+        int held = 0;
+        for (int i = 0; i < 100_000; i++) {
+            for (int k = com.hexhaki.piece.fleet.CrateLoot.crates(3, r::nextInt); k > 0; k--) {
+                held += TreasureRules.root(TreasureRules.rootCargo(com.hexhaki.piece.fleet.CrateLoot.rank(3, r::nextInt)), r::nextInt) ? 1 : 0;
+            }
+        }
+        Check.that(held / 100_000.0 > 0.02 && held / 100_000.0 < 0.05, "a flagship's root is about as rare as a mythical map (" + held + ")");
         java.util.UUID eater = new java.util.UUID(6, 9);
         for (String key : FruitLedger.keys()) {
             FruitLedger ledger = new FruitLedger();
@@ -438,8 +497,8 @@ public final class TreasureTests {
         String server = read("server/RootServer.java");
         Check.that(server.contains("FruitServer.removeFruit(player)") && server.contains("GearData.hasFruit(player, false)")
             && server.contains(".lost(key, player.m_20148_())"), "the root tears out an enum's fruit and the Nika fruit, and frees them");
-        Check.that(read("fleet/FleetShip.java").contains("TreasureRules.rootShip(this.type.tier)") && read("server/BossServer.java").contains("TreasureRules.ROOT_BEAST")
-            && read("treasure/BuriedChest.java").contains("TreasureRules.ROOT_BURIED"), "found in the chests of ships, beasts and buried treasure");
+        Check.that(read("fleet/CrateLoot.java").contains("TreasureRules.rootCargo(r)") && read("server/BossServer.java").contains("TreasureRules.ROOT_BEAST")
+            && read("treasure/BuriedChest.java").contains("TreasureRules.rootBuried("), "found in the chests of ships, beasts and buried treasure");
         Check.that(TreasureTests.class.getResource("/assets/hexhaki/textures/item/magical_root.png") != null
             && TreasureTests.class.getResource("/assets/hexhaki/models/item/magical_root.json") != null, "the root's icon and model are in the jar");
     }

@@ -41,7 +41,7 @@ public final class HexRules {
     public static final String[] THANKS = {"You saved me! Here, please, take this.", "I thought I was done for. Thank you!",
         "Bless you. It isn't much, but it's yours.", "My family will hear about this. Take it, I insist!"};
     /** What a sunk ship's chests hold in all, least and most, by her tier: a starter, a medium hull, a flagship. */
-    static final int[][] CARGO = {{50, 100}, {160, 300}, {500, 900}};
+    static final int[][] CARGO = {{80, 150}, {220, 400}, {650, 1100}};
     /** What lies beside the fruit in a buried chest, by its map's rank (common to mythical). */
     public static final int[][] BURIED = {{100, 180}, {200, 340}, {400, 650}, {800, 1200}, {1600, 2400}};
     /** What a legend's chest holds. */
@@ -88,15 +88,18 @@ public final class HexRules {
         return between(THANKED, rand);
     }
 
-    /** The Hexes in each of a sunk ship's {@code crates} chests ({@code tier} 1 to 3): shared out unevenly, none empty. */
-    public static int[] cargo(int tier, int crates, IntUnaryOperator rand) {
+    /**
+     * The Hexes in each of a sunk ship's chests ({@code tier} 1 to 3; {@code ranks} the chests' ranks, 0 common to 4 mythical): her
+     * strongbox shared out unevenly, more to the finer chests, none empty.
+     */
+    public static int[] cargo(int tier, int[] ranks, IntUnaryOperator rand) {
         int total = between(CARGO[Math.max(1, Math.min(3, tier)) - 1], rand);
-        int n = Math.max(1, crates);
+        int n = ranks.length;
         int[] out = new int[n];
         int[] weight = new int[n];
         int sum = 0;
         for (int i = 0; i < n; i++) {
-            weight[i] = 2 + rand.applyAsInt(5);
+            weight[i] = 2 + rand.applyAsInt(5) + 3 * Math.max(0, ranks[i]);
             sum += weight[i];
         }
         int left = total;

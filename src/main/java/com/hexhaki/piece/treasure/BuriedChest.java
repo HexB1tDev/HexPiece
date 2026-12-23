@@ -143,20 +143,28 @@ public final class BuriedChest extends Entity {
         if (!finder.m_150109_().m_36054_(fruit)) {
             finder.m_36176_(fruit, false);
         }
-        if (TreasureRules.root(TreasureRules.ROOT_BURIED, level.m_213780_()::m_188503_)) {
-            // 6.9.0: seldom, a Magical Root lies beside the fruit
-            ItemStack root = new ItemStack(com.hexhaki.piece.PieceItems.MAGICAL_ROOT.get(), 1);
-            Component found = root.m_41786_();
-            if (!finder.m_150109_().m_36054_(root)) {
-                finder.m_36176_(root, false);
-            }
-            com.hexhaki.piece.server.Say.to(finder, com.hexhaki.piece.server.Say.Look.TREASURE, found.getString(), "it lay beside the fruit");
+        // now and then a blade of the chest's rank lies beside the fruit, and seldom a Magical Root
+        com.hexhaki.piece.sword.Katana blade = TreasureBlades.draw(TreasureBlades.BURIED, this.rank(), level.m_213780_()::m_188503_);
+        if (blade != null) {
+            beside(finder, new ItemStack(com.hexhaki.piece.PieceItems.KATANAS.get(blade).get(), 1));
+        }
+        if (TreasureRules.root(TreasureRules.rootBuried(this.rank()), level.m_213780_()::m_188503_)) {
+            beside(finder, new ItemStack(com.hexhaki.piece.PieceItems.MAGICAL_ROOT.get(), 1));
         }
         String rank = com.hexhaki.piece.FruitRanks.Rank.values()[this.rank()].line();
         com.hexhaki.piece.server.Say.to(finder, com.hexhaki.piece.server.Say.Look.TREASURE, name.getString(), rank + "\u00a77, the only one in the world");
-        com.hexhaki.piece.server.ProgressServer.treasure(finder); // the owner's Progression list: XP for a treasure found
-        com.hexhaki.piece.server.WorldEvents.dug(finder, this.token); // phase 6: the expedition's fruit
+        com.hexhaki.piece.server.ProgressServer.treasure(finder); // XP for a treasure found
+        com.hexhaki.piece.server.WorldEvents.dug(finder, this.token); // the expedition's fruit
         return InteractionResult.m_19078_(false);
+    }
+
+    /** {@code stack} found beside the fruit: into {@code finder}'s pack or at their feet, and told to them alone. */
+    private static void beside(ServerPlayer finder, ItemStack stack) {
+        Component found = stack.m_41786_();
+        if (!finder.m_150109_().m_36054_(stack)) {
+            finder.m_36176_(stack, false);
+        }
+        com.hexhaki.piece.server.Say.to(finder, com.hexhaki.piece.server.Say.Look.TREASURE, found.getString(), "it lay beside the fruit");
     }
 
     @Override

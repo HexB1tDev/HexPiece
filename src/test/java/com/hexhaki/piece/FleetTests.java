@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece;
 
+import com.hexhaki.piece.fleet.ChestArt;
 import com.hexhaki.piece.fleet.DeckLead;
 import com.hexhaki.piece.fleet.DeckNav;
 import com.hexhaki.piece.fleet.DeckSolver;
@@ -4445,7 +4446,112 @@ public final class FleetTests {
     }
 
     /**
-     * A sunk ship leaves chests of provisions floating, food and ores, nothing too valuable, better the bigger she was; a spear cast like a
+     * What the chests hold: their ranks by the ship (the bigger, the finer), everything in them by their rank, every blade in the chests of
+     * its own rank and Napoleon in none, the Magical Root likelier the finer the chest.
+     */
+    static void cargo(java.util.function.IntUnaryOperator rand) {
+        // the ranks: every weight a chance, a bigger ship's chests finer, the treasure fleet's and the Lord's rare at least
+        double before = -1.0;
+        for (int tier = 1; tier <= 3; tier++) {
+            double mean = 0.0;
+            for (int i = 0; i < 20_000; i++) {
+                mean += com.hexhaki.piece.fleet.CrateLoot.rank(tier, rand) / 20_000.0;
+            }
+            Check.that(mean > before + 0.2, "cargo: the bigger she is, the finer her chests (tier " + tier + ": " + mean + ")");
+            before = mean;
+        }
+        for (int[] weights : new int[][] {com.hexhaki.piece.fleet.CrateLoot.FLEET, com.hexhaki.piece.fleet.CrateLoot.LORD}) {
+            for (int i = 0; i < 4000; i++) {
+                Check.that(com.hexhaki.piece.fleet.CrateLoot.rank(weights, rand) >= ChestArt.RARE, "cargo: rare at least");
+            }
+        }
+        // every store is an item of the game's or of the mod's, a chapter with something in it, its counts and ranks in order
+        java.util.Set<String> own = new java.util.HashSet<>();
+        for (com.hexhaki.piece.cooking.Seafood.Food f : com.hexhaki.piece.cooking.Seafood.all()) {
+            own.add("hexhaki:" + f.id());
+        }
+        java.util.List<com.hexhaki.piece.fleet.CrateLoot.Store> all = new java.util.ArrayList<>(com.hexhaki.piece.fleet.CrateLoot.FOOD);
+        all.addAll(com.hexhaki.piece.fleet.CrateLoot.STORES);
+        all.addAll(com.hexhaki.piece.fleet.CrateLoot.FINE);
+        java.util.Set<String> once = new java.util.HashSet<>();
+        for (com.hexhaki.piece.fleet.CrateLoot.Store st : all) {
+            Check.that(once.add(st.item()) && st.pirate() > 0 && st.marine() > 0 && st.least() >= 1 && st.least() <= st.most()
+                && st.from() >= ChestArt.COMMON && st.from() <= st.to() && st.to() <= ChestArt.MYTHICAL, "cargo: " + st.item() + " in order");
+            for (int rank = st.from(); rank <= st.to(); rank++) {
+                Check.that(com.hexhaki.piece.fleet.CrateLoot.one(st, rank, rand) != null, "cargo: a rank " + rank + " chest has " + st.item());
+            }
+        }
+        // the chests, rank by rank and side by side
+        java.util.Map<Integer, java.util.Set<String>> blades = new java.util.TreeMap<>();
+        java.util.Set<String> dishes = new java.util.HashSet<>();
+        double worthBefore = 0.0;
+        for (int rank = ChestArt.COMMON; rank <= ChestArt.MYTHICAL; rank++) {
+            int n = 12_000;
+            int roots = 0;
+            int swords = 0;
+            int guns = 0;
+            int most = 0;
+            double stacks = 0.0;
+            blades.put(rank, new java.util.TreeSet<>());
+            for (int i = 0; i < n; i++) {
+                java.util.List<String[]> crate = com.hexhaki.piece.fleet.CrateLoot.roll(rank, i % 2 == 0 ? "pirate" : "marine", rand);
+                java.util.Set<String> seen = new java.util.HashSet<>();
+                boolean food = false;
+                for (String[] stack : crate) {
+                    String id = stack[0];
+                    int count = Integer.parseInt(stack[1]);
+                    Check.that(seen.add(id), "cargo: never two stacks of one thing in a chest (" + id + ")");
+                    Check.that(count >= 1 && count <= 64, "cargo: a stack is 1 to 64 (" + id + " " + count + ")");
+                    Check.that(!id.startsWith("#") && !id.contains("napoleon") && !id.contains("kibble"), "cargo: " + id + " may lie in a chest");
+                    Check.that(rank >= ChestArt.LEGENDARY || !id.equals("minecraft:diamond"), "cargo: no diamond in a rank " + rank + " chest");
+                    Check.that(rank >= ChestArt.MYTHICAL || !id.contains("netherite"), "cargo: netherite in a mythical chest alone");
+                    if (id.startsWith("hexhaki:katana_")) {
+                        blades.get(rank).add(id);
+                        swords++;
+                    } else if (id.equals("hexhaki:magical_root")) {
+                        roots++;
+                    } else if (id.startsWith("hexhaki:gun_")) {
+                        guns++;
+                    } else if (own.contains(id)) {
+                        food = true;
+                        dishes.add(id);
+                    }
+                }
+                most = Math.max(most, crate.size());
+                stacks += crate.size() / (double) n;
+            }
+            Check.near(swords / (double) n, com.hexhaki.piece.treasure.TreasureBlades.CARGO[rank] / 100.0, 0.02, "cargo: blades in rank " + rank);
+            Check.near(roots / (double) n, com.hexhaki.piece.treasure.TreasureRules.rootCargo(rank) / 1000.0, 0.01, "cargo: roots in rank " + rank);
+            Check.that(guns > 0 == rank >= ChestArt.UNCOMMON, "cargo: a gun from an uncommon chest up (rank " + rank + ": " + guns + ")");
+            Check.that(most <= 13 && stacks > worthBefore, "cargo: the finer the chest, the more in it (rank " + rank + ": " + stacks + ", at most "
+                + most + ")");
+            worthBefore = stacks;
+        }
+        Check.that(dishes.size() > 350, "cargo: the cookbook's dishes and stores found at sea (" + dishes.size() + ")");
+        // every blade is found in the chests of its own rank and in no other; Napoleon in none
+        java.util.Set<com.hexhaki.piece.sword.Katana> found = java.util.EnumSet.noneOf(com.hexhaki.piece.sword.Katana.class);
+        for (int rank = ChestArt.COMMON; rank <= ChestArt.MYTHICAL; rank++) {
+            java.util.Set<String> of = new java.util.TreeSet<>();
+            for (com.hexhaki.piece.sword.Katana blade : com.hexhaki.piece.treasure.TreasureBlades.of(rank)) {
+                Check.that(found.add(blade), "cargo: " + blade + " in one rank's chests");
+                of.add(com.hexhaki.piece.treasure.TreasureBlades.item(blade));
+            }
+            Check.that(!of.isEmpty() && of.equals(blades.get(rank)), "cargo: a rank " + rank + " chest's blades " + blades.get(rank) + " are its rank's " + of);
+        }
+        Check.that(found.size() == com.hexhaki.piece.sword.Katana.values().length - 1
+            && !found.contains(com.hexhaki.piece.sword.Katana.NAPOLEON), "cargo: every blade but Napoleon is found (" + found.size() + ")");
+        for (com.hexhaki.piece.sword.Katana blade : com.hexhaki.piece.sword.Katana.values()) {
+            String where = com.hexhaki.piece.treasure.TreasureBlades.where(blade);
+            Check.that(blade == com.hexhaki.piece.sword.Katana.NAPOLEON ? where == null : where != null && !where.contains("you"),
+                "cargo: " + blade + "'s tooltip says where it is found");
+        }
+        Check.that(com.hexhaki.piece.treasure.TreasureBlades.rank(com.hexhaki.piece.sword.Katana.YORU) == ChestArt.MYTHICAL
+            && com.hexhaki.piece.treasure.TreasureBlades.rank(com.hexhaki.piece.sword.Katana.SILVER_CRANE) == ChestArt.COMMON,
+            "cargo: Yoru in a mythical chest, the Silver Crane in a common one");
+    }
+
+    /**
+     * A sunk ship leaves chests of cargo floating, better the bigger she was ({@link #cargo}); a spear cast like a
      * fishing rod hauls a crate in, and a click on one in the world pulls it in the same way, into the empty hand; a chest opens only
      * from the hand, what is not taken falling at its opener's feet; unclaimed, it is gone after five minutes, its countdown floating
      * over it: fleet/CrateLoot, the chests thrown clear of every hull, ShipCrateItem's slots, the rocking (afloat only), the countdown, and
@@ -4462,51 +4568,7 @@ public final class FleetTests {
             flagship.add(com.hexhaki.piece.fleet.CrateLoot.crates(3, rand));
         }
         Check.that(flagship.equals(java.util.Set.of(4, 5)), "crates: a flagship leaves 4 or 5 (" + flagship + ")");
-        // nothing too valuable: food, ores and metal, her own stores; never a diamond, the Nether's or the End's, gear
-        java.util.Set<String> allowed = java.util.Set.of("minecraft:bread", "minecraft:cooked_cod", "minecraft:cooked_salmon", "minecraft:apple",
-            "minecraft:baked_potato", "minecraft:carrot", "minecraft:dried_kelp", "minecraft:cooked_beef", "minecraft:pumpkin_pie",
-            "minecraft:coal", "minecraft:raw_iron", "minecraft:iron_ingot", "minecraft:raw_copper", "minecraft:copper_ingot",
-            "minecraft:gold_nugget", "minecraft:redstone", "minecraft:lapis_lazuli", "minecraft:gold_ingot", "minecraft:emerald",
-            "minecraft:oak_planks", "minecraft:string", "minecraft:gunpowder", "hexhaki:" + com.hexhaki.piece.fleet.CannonballItem.ID,
-            "minecraft:paper");
-        for (com.hexhaki.piece.fleet.CrateLoot.Store st : com.hexhaki.piece.fleet.CrateLoot.STORES) {
-            Check.that(allowed.contains(st.item()) && !st.item().contains("diamond") && !st.item().contains("netherite")
-                && st.least() >= 1 && st.least() <= st.most() && st.most() <= 64 && st.tier() >= 1 && st.tier() <= 3,
-                "crates: " + st.item() + " is a sea chest's store (nothing too valuable)");
-        }
-        // each crate: one stack a store, its stacks and its worth growing with her size
-        double[] meanStacks = new double[4];
-        double[] meanItems = new double[4];
-        for (String side : new String[] {"pirate", "marine"}) {
-            for (int tier = 1; tier <= 3; tier++) {
-                int n = 4000;
-                int least = Integer.MAX_VALUE;
-                int most = 0;
-                for (int i = 0; i < n; i++) {
-                    java.util.List<String[]> crate = com.hexhaki.piece.fleet.CrateLoot.roll(tier, side, rand);
-                    java.util.Set<String> seen = new java.util.HashSet<>();
-                    int items = 0;
-                    for (String[] stack : crate) {
-                        int count = Integer.parseInt(stack[1]);
-                        Check.that(seen.add(stack[0]), "crates: never two stacks of one store in a chest (" + stack[0] + ")");
-                        Check.that(count >= 1 && count <= 64, "crates: a stack is 1 to 64 (" + stack[0] + " " + count + ")");
-                        Check.that(tier >= 3 || !stack[0].equals("minecraft:emerald"), "crates: an emerald only from a flagship");
-                        Check.that(tier >= 2 || !stack[0].equals("minecraft:gold_ingot") && !stack[0].equals("minecraft:cooked_beef"),
-                            "crates: a starter's chest holds no gold ingot (" + stack[0] + ")");
-                        items += count;
-                    }
-                    least = Math.min(least, crate.size());
-                    most = Math.max(most, crate.size());
-                    meanStacks[tier] += crate.size() / (double) n / 2.0;
-                    meanItems[tier] += items / (double) n / 2.0;
-                }
-                Check.that(least == 2 + tier && most == 3 + tier, "crates: a " + side + " tier " + tier + " chest holds " + (2 + tier) + " or "
-                    + (3 + tier) + " stacks (" + least + " to " + most + ")");
-            }
-        }
-        Check.that(meanStacks[1] < meanStacks[2] && meanStacks[2] < meanStacks[3] && meanItems[1] < meanItems[2] && meanItems[2] < meanItems[3],
-            "crates: the bigger she is, the better her chests (stacks " + meanStacks[1] + " " + meanStacks[2] + " " + meanStacks[3] + ", items "
-                + meanItems[1] + " " + meanItems[2] + " " + meanItems[3] + ")");
+        cargo(rand);
         // placed, a chest's stacks are spread over its 27 slots, never two in one
         for (int n = 1; n <= 27; n++) {
             java.util.Set<Integer> slots = new java.util.HashSet<>();
@@ -4728,44 +4790,25 @@ public final class FleetTests {
     }
 
     /**
-     * 5.4.3 (a chest coloured by the rarity of what is in it, a legendary's gold, a mythical's diamond): a chest's rank is its best store's, a sunk ship's never past
-     * rare, and the better the ship the better her chests; each rank drawn in its own colour, whole and in its block, the gold and the
+     * A chest is coloured by its rank, a legendary's gold, a mythical's diamond; the bigger the ship, the finer her chests; each rank drawn in its own colour, whole and in its block, the gold and the
      * diamond glinting; the spear's mesh whole along it.
      */
     static void chestRanks() throws Exception {
-        int c = com.hexhaki.piece.fleet.ChestArt.COMMON;
-        int u = com.hexhaki.piece.fleet.ChestArt.UNCOMMON;
-        int r = com.hexhaki.piece.fleet.ChestArt.RARE;
-        Check.that(com.hexhaki.piece.fleet.CrateLoot.rank(java.util.List.of(new String[] {"minecraft:bread", "5"}, new String[] {"minecraft:coal", "9"})) == c,
-            "chest ranks: plain provisions are a common chest");
-        Check.that(com.hexhaki.piece.fleet.CrateLoot.rank(java.util.List.of(new String[] {"minecraft:bread", "5"}, new String[] {"minecraft:iron_ingot", "2"})) == u,
-            "chest ranks: iron makes it uncommon");
-        Check.that(com.hexhaki.piece.fleet.CrateLoot.rank(java.util.List.of(new String[] {"minecraft:gold_ingot", "1"}, new String[] {"minecraft:iron_ingot", "2"}))
-            == r, "chest ranks: gold makes it rare");
-        Check.that(com.hexhaki.piece.fleet.CrateLoot.rank(java.util.List.of()) == c, "chest ranks: an empty chest is common");
-        for (String id : com.hexhaki.piece.fleet.CrateLoot.GRADES.keySet()) {
-            boolean stored = false;
-            for (com.hexhaki.piece.fleet.CrateLoot.Store s : com.hexhaki.piece.fleet.CrateLoot.STORES) {
-                stored |= s.item().equals(id);
-            }
-            Check.that(stored, "chest ranks: " + id + " is graded and is one of the stores");
-        }
-        double[] mean = new double[4];
+        // the ranks seen by the ship: a starter's common for the most part, a flagship's every rank, a mythical chest never a starter's
         for (int tier = 1; tier <= 3; tier++) {
             java.util.Random rand = new java.util.Random(tier * 977L);
             int[] seen = new int[5];
-            int n = 4000;
+            int n = 20_000;
             for (int i = 0; i < n; i++) {
-                int rank = com.hexhaki.piece.fleet.CrateLoot.rank(com.hexhaki.piece.fleet.CrateLoot.roll(tier, i % 2 == 0 ? "pirate" : "marine", rand::nextInt));
-                Check.that(rank >= c && rank <= com.hexhaki.piece.fleet.CrateLoot.SEA_BEST, "chest ranks: a sunk ship's chest is never past rare");
-                seen[rank]++;
-                mean[tier] += rank / (double) n;
+                seen[com.hexhaki.piece.fleet.CrateLoot.rank(tier, rand::nextInt)]++;
             }
-            Check.that(seen[c] > 0 && seen[u] > 0, "chest ranks: tier " + tier + "'s chests come common and uncommon");
-            Check.that(tier == 1 ? seen[r] == 0 : seen[r] > 0, "chest ranks: tier " + tier + (tier == 1 ? " never" : "") + " leaves a rare chest");
+            for (int k = 0; k < 5; k++) {
+                Check.near(seen[k] / (double) n, com.hexhaki.piece.fleet.CrateLoot.SHIP[tier - 1][k] / 1000.0, 0.012,
+                    "chest ranks: tier " + tier + "'s rank " + k + " as often as its weight");
+            }
+            Check.that(tier > 1 || seen[0] > n / 2 && seen[4] == 0, "chest ranks: a starter's chests common for the most part, never mythical");
+            Check.that(tier < 3 || seen[4] > 0 && seen[4] < seen[3] && seen[3] < seen[2], "chest ranks: a flagship's of every rank, the finest the fewest");
         }
-        Check.that(mean[1] < mean[2] && mean[2] < mean[3], "chest ranks: the bigger the ship, the better her chests (" + mean[1] + ", "
-            + mean[2] + ", " + mean[3] + ")");
         // the meshes
         double[][] body = new double[5][3];
         for (int rank = 0; rank < 5; rank++) {
@@ -4853,10 +4896,12 @@ public final class FleetTests {
         Check.that(crate.contains("tag.m_128405_(\"fleet_rank\", this.rank());") && crate.contains("ShipCrateItem.stack(this.loot, this.rank())"),
             "chest ranks: a floating chest keeps its rank, saved and in its taker's hands");
         String ship = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/fleet/FleetShip.java"));
-        // 5.4.4: ranked by its stores, then raised to a treasure map's rank when it holds one
-        Check.that(ship.contains("FloatingCrate.stacks(drawn);") && ship.contains("int rank = CrateLoot.rank(drawn);")
-            && ship.contains("rank = Math.max(rank, ((com.hexhaki.piece.treasure.TreasureMapItem) map.m_41720_()).rank);")
-            && ship.contains("stacks, rank);"), "chest ranks: a sunk ship's chest ranked by its stores (and its map)");
+        // its rank by the ship, raised to a treasure map's when it holds one, and only then what is in it
+        int drawn = ship.indexOf("ranks[k] = CrateLoot.rank(this.type.tier, r::m_188503_);");
+        int raised = ship.indexOf("ranks[mapIn] = Math.max(ranks[mapIn], ((com.hexhaki.piece.treasure.TreasureMapItem) map.m_41720_()).rank);");
+        int filled = ship.indexOf("FloatingCrate.stacks(CrateLoot.roll(ranks[k], this.type.side, r::m_188503_));");
+        Check.that(drawn > 0 && raised > drawn && filled > raised && ship.contains("stacks, ranks[k]);"),
+            "chest ranks: a sunk ship's chest filled by its rank, its map's at least");
         String model = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/models/item/fleet_crate.json"));
         Check.that(model.contains("minecraft:item/chest"), "chest ranks: the chest item's model is Minecraft's chest's (its builtin renderer)");
     }

@@ -779,6 +779,10 @@ public final class PiecePatch implements Opcodes {
             }
             throw new AssertionError("missing ClientKits.KITS");
         }));
+        // a Devil Fruit a beast ate (a fox eats what it picks up) is lost to no one: its item tells the world's ledger before it shrinks
+        for (String fruit : new String[] {"com/hexhaki/fruit/FruitItem", "com/hexhaki/devilfruit/NikaFruitItem"}) {
+            entries.put(fruit + ".class", transform(entries.get(fruit + ".class"), PiecePatch::fruitBitten));
+        }
         // the original's messages: none on the action bar, and its few lines for the chat said in the mod's own look (server/OldLines)
         int quieted = 0;
         int retold = 0;
@@ -2360,6 +2364,17 @@ public final class PiecePatch implements Opcodes {
             }
         }
         return n;
+    }
+
+    /** A fruit item's finishUsingItem (SRG m_5922_) calls server/TreasureServer.bitten(stack, level, eater) first. */
+    static void fruitBitten(ClassNode node) {
+        String args = "(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;)";
+        InsnList before = new InsnList();
+        for (int slot = 1; slot <= 3; slot++) {
+            before.add(new VarInsnNode(ALOAD, slot));
+        }
+        before.add(new MethodInsnNode(INVOKESTATIC, "com/hexhaki/piece/server/TreasureServer", "bitten", args + "V", false));
+        method(node, "m_5922_", args + "Lnet/minecraft/world/item/ItemStack;").instructions.insert(before);
     }
 
     /** Replaces a static method's body with a straight call to {@code owner.name} with the same descriptor. */

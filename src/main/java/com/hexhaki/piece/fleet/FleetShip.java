@@ -1641,9 +1641,10 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     }
 
     /**
-     * 5.4.3: a ship of the sea's own going down throws her chests of provisions over her sides, alternately to port and starboard along
-     * her length (CrateLoot.overSide: from just outside her bulwarks, clear of her), a little up and out, so they splash down beside her
-     * and float; each filled by her tier and side (fleet/CrateLoot).
+     * A ship of the sea's own going down throws her chests of cargo over her sides, alternately to port and starboard along her length
+     * (CrateLoot.overSide: from just outside her bulwarks, clear of her), a little up and out, so they splash down beside her and float.
+     * Each chest's rank is drawn by her tier, and what it holds by its rank and her side (fleet/CrateLoot); a treasure map makes its chest
+     * at least of the map's rank.
      */
     private void provisions(ServerLevel level) {
         net.minecraft.util.RandomSource r = level.m_213780_();
@@ -1651,37 +1652,34 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         DeckSolver solver = new DeckSolver();
         double[] from = new double[3];
         double[] out = new double[3];
-        // 5.4.4: now and then one of her chests holds a treasure map (treasure/TreasureRules: the bigger she is, the likelier, the rarer)
+        // now and then one of her chests holds a treasure map (treasure/TreasureRules: the bigger she is, the likelier, the rarer)
         net.minecraft.world.item.ItemStack map = null;
         if (n > 0 && com.hexhaki.piece.treasure.TreasureRules.found(this.type.tier, r::m_188503_)) {
             map = com.hexhaki.piece.server.TreasureServer.draw(level, this.m_20185_(), this.m_20189_(),
                 com.hexhaki.piece.treasure.TreasureRules.rank(this.type.tier, r::m_188503_), r);
         }
         int mapIn = map == null ? -1 : r.m_188503_(n);
-        int[] hexes = com.hexhaki.piece.hexes.HexRules.cargo(this.type.tier, n, r::m_188503_); // her strongbox, shared among them
-        // 6.9.0: seldom, a Magical Root in one of the others (treasure/TreasureRules.ROOT_SHIP)
-        int rootIn = n > 0 && com.hexhaki.piece.treasure.TreasureRules.root(com.hexhaki.piece.treasure.TreasureRules.rootShip(this.type.tier),
-            r::m_188503_) ? (mapIn < 0 ? r.m_188503_(n) : (mapIn + 1) % n) : -1;
+        int[] ranks = new int[n];
+        for (int k = 0; k < n; k++) {
+            ranks[k] = CrateLoot.rank(this.type.tier, r::m_188503_);
+        }
+        if (mapIn >= 0) {
+            ranks[mapIn] = Math.max(ranks[mapIn], ((com.hexhaki.piece.treasure.TreasureMapItem) map.m_41720_()).rank);
+        }
+        int[] hexes = com.hexhaki.piece.hexes.HexRules.cargo(this.type.tier, ranks, r::m_188503_); // her strongbox, shared among them
         for (int k = 0; k < n; k++) {
             double[] at = CrateLoot.overSide(this.type, k, n, solver);
             this.frame.toWorld(at[0], at[1], at[2], from);
             this.frame.toWorld(at[0] + at[3], at[1], at[2], out);
             double push = CrateLoot.OUT + r.m_188500_() * CrateLoot.OUT_MORE;
-            java.util.List<String[]> drawn = CrateLoot.roll(this.type.tier, this.type.side, r::m_188503_);
-            java.util.List<net.minecraft.world.item.ItemStack> stacks = FloatingCrate.stacks(drawn);
+            java.util.List<net.minecraft.world.item.ItemStack> stacks =
+                FloatingCrate.stacks(CrateLoot.roll(ranks[k], this.type.side, r::m_188503_));
             stacks.add(0, com.hexhaki.piece.hexes.HexItem.of(hexes[k]));
-            int rank = CrateLoot.rank(drawn);
             if (k == mapIn) {
-                // the map's chest takes the map's rank (its look says what it holds)
-                stacks.add(r.m_188503_(stacks.size() + 1), map);
-                rank = Math.max(rank, ((com.hexhaki.piece.treasure.TreasureMapItem) map.m_41720_()).rank);
-            }
-            if (k == rootIn) {
-                stacks.add(r.m_188503_(stacks.size() + 1), new net.minecraft.world.item.ItemStack(com.hexhaki.piece.PieceItems.MAGICAL_ROOT.get(), 1));
-                rank = Math.max(rank, ChestArt.LEGENDARY);
+                stacks.add(1, map);
             }
             FloatingCrate.throwUp(level, from[0], from[1], from[2], (out[0] - from[0]) * push, CrateLoot.UP + r.m_188500_() * CrateLoot.UP_MORE,
-                (out[2] - from[2]) * push, stacks, rank);
+                (out[2] - from[2]) * push, stacks, ranks[k]);
         }
     }
 

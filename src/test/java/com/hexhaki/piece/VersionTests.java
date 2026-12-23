@@ -16,8 +16,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The owner's version rule (carried over from HexGhoul): "whatever reaches 9 switches to the upper number". After x.y.9 comes x.(y+1).0,
- * after x.9.9 comes (x+1).0.0. build.py's VERSION must obey it.
+ * The version rule: every number after the first runs 0 to 9, then the one before it goes up. After x.y.9 comes x.(y+1).0, after x.9.9
+ * comes (x+1).0.0. build.py's VERSION must obey it, and its STAGE names what a release is called after its number.
  */
 public final class VersionTests {
     public static void main(String[] args) throws Exception {
@@ -29,6 +29,11 @@ public final class VersionTests {
         Check.that(minor <= 9, "the middle number runs 0..9");
         Check.that(patch <= 9, "the last number runs 0..9");
         Check.that(next("2.1.8").equals("2.1.9") && next("2.1.9").equals("2.2.0") && next("2.9.9").equals("3.0.0"), "the next version rolls over at 9");
+        Matcher stage = Pattern.compile("(?m)^STAGE = \"([A-Za-z ]*)\"$").matcher(build);
+        Check.that(stage.find() && stage.group(1).equals(stage.group(1).trim()), "build.py names its STAGE");
+        String workflow = Files.readString(Path.of(".github/workflows/build.yml"));
+        Check.that(workflow.contains("s/^STAGE = ") && workflow.contains("--title \"HexPiece $called\""), "a release's title carries the stage");
+        Check.that(!workflow.contains("sort -V"), "the latest release is the newest commit's, not the highest number's");
         Check.done("VersionTests");
     }
 

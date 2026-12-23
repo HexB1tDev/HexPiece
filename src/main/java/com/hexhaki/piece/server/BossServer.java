@@ -247,6 +247,7 @@ public final class BossServer {
                 stacks.add(com.hexhaki.piece.hexes.HexItem.stack(it, Integer.parseInt(item[1])));
             }
         }
+        stacks.addAll(com.hexhaki.piece.fleet.FloatingCrate.stacks(com.hexhaki.piece.fleet.CrateLoot.beast(r::m_188503_)));
         ItemStack scroll = TreasureServer.draw(level, boss.m_20185_(), boss.m_20189_(), BossRules.SCROLL_RANK, r);
         if (scroll != null && !scroll.m_41619_()) {
             stacks.add(r.m_188503_(stacks.size() + 1), scroll);

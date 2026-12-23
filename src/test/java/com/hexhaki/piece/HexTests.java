@@ -138,7 +138,8 @@ public final class HexTests {
             for (int k = 0; k < 2000; k++) {
                 int crates = 1 + r.nextInt(5);
                 int sum = 0;
-                int[] each = HexRules.cargo(tier, crates, r::nextInt);
+                int[] ranks = r.ints(crates, 0, 5).toArray();
+                int[] each = HexRules.cargo(tier, ranks, r::nextInt);
                 Check.that(each.length == crates, "a share for each chest");
                 for (int one : each) {
                     Check.that(one > 0, "no chest without");
@@ -150,6 +151,14 @@ public final class HexTests {
             Check.that(least > before, "a bigger ship's strongbox is always fuller: " + least + " over " + before);
             before = most;
         }
+        long common = 0;
+        long mythical = 0;
+        for (int k = 0; k < 4000; k++) {
+            int[] each = HexRules.cargo(3, new int[] {0, 4}, r::nextInt);
+            common += each[0];
+            mythical += each[1];
+        }
+        Check.that(mythical > 2 * common, "the finer chest holds more of her strongbox");
         before = 0;
         for (int rank = 0; rank < 5; rank++) {
             int most = 0;

@@ -8,9 +8,11 @@ new code in `src/main/java/com/hexhaki/piece/` against it and the compile-only A
 `build/hexpiece-<version>.jar`, proves every new Minecraft/Forge reference (`patch/PieceVerify.java`, `verify/*.txt`) and runs the tests.
 Minecraft, Forge and their mavens cannot be downloaded in the cloud sessions; GitHub raw files and Maven Central can.
 
-RULE: versions. The owner: "whatever reaches 9 switches to the upper number". A version's last number is 0 to 9: after x.y.9 comes
-x.(y+1).0, after x.9.9 comes (x+1).0.0 (`tools/next_version.py`; `VersionTests` and `build.py` fail otherwise). One version per push that
-the owner should test. `build.py`'s `VERSION` names the jar `hexpiece-<version>.jar`.
+RULE: versions. The numbers started anew at 1.0.0 Experimental, which follows 7.2.3 (HexB1tDev, 2026-12-23: "release the first 1.0.0
+Experimental"). "Whatever reaches 9 switches to the upper number": a version's last number is 0 to 9, after x.y.9 comes x.(y+1).0, after
+x.9.9 comes (x+1).0.0 (`tools/next_version.py`; `VersionTests` and `build.py` fail otherwise). One version per push that the owner should
+test. `build.py`'s `VERSION` names the jar `hexpiece-<version>.jar`; its `STAGE` ("Experimental") follows the number in the releases'
+titles, until HexB1tDev says the mod has left it.
 
 RULE: one branch, `main` (the owner, 2026-12-18: "is it possible to delete all the branches and just have a MAIN ? theres tons of
 branches that make people confused", then "do that yourself"). `main` is the repository's only branch and its default; every version is

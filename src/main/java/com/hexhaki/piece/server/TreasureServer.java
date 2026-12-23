@@ -44,17 +44,16 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 5.4.4 (the owner's sea exploration list, items 9 to 11: "You're gonna get a map ... it's gonna signal an island with an X mark ... It's
- * a buried chest. And these chests have devil fruits in them ... this is one rule that cannot pass at all ... 1 devil fruit per world"):
- * the treasure maps' and the world's devil fruits' server.
+ * The treasure maps' and the world's Devil Fruits' server: one of each fruit in a world, each found by a treasure map.
  * <ul>
  *   <li>The world's ledger of its fruits (treasure/FruitLedger) is kept in the overworld's saved data ({@link #DATA}), and sent to every
  *       player as they join and after every change (network/S2CLedger: their client refuses a hollow bite on its side too).</li>
  *   <li>A bite (a fruit's use starting, both sides) of a world-spawned fruit that is not the world's one is refused; a free fruit is
  *       claimed. 5.8.7: a fruit from the creative menu or a command (no token) is never refused.
  *       A fruit eaten is its eater's; one eaten and not kept (the original tears a second fruit's eater apart) is free again.</li>
- *   <li>The world's one lost (its item burned, despawned, fallen out of the world, its chest broken) is free again; so is a fruit its
- *       eater no longer has (looked at about every two seconds, for those online). A fruit someone ate before this ledger is theirs.</li>
+ *   <li>The world's one lost (its item burned, despawned, fallen out of the world, eaten by a beast, its chest broken) is free again; so
+ *       is a fruit its eater no longer has (looked at about every two seconds, for those online). One a hopper, a cart or an allay takes in
+ *       is still the world's one. A fruit someone ate before this ledger is theirs.</li>
  *   <li>A map (treasure/TreasureMapItem) is drawn for a free fruit only ({@link #draw}); its buried chest (treasure/BuriedChest) is put
  *       under its X once a player comes near it, its ground loaded.</li>
  * </ul>
@@ -228,9 +227,26 @@ public final class TreasureServer {
     }
 
     /**
+     * A fruit eaten by {@code eater} (called by the fruits' own items as they are eaten, before their stack shrinks): one a beast ate (a fox
+     * eats what it picks up) is no one's power, so the world's one is free again. A player's is {@link #eaten}'s.
+     */
+    public static void bitten(ItemStack stack, Level level, net.minecraft.world.entity.LivingEntity eater) {
+        if (level instanceof ServerLevel server && !(eater instanceof Player)) {
+            lost(server, stack);
+        }
+    }
+
+    /** Whether {@code item}, just discarded or killed, is gone for good, not taken into something (TreasureRules.gone). */
+    static boolean destroyed(ServerLevel level, ItemEntity item, boolean killed) {
+        CompoundTag tag = item.m_20240_(new CompoundTag());
+        int life = tag.m_128441_("Lifespan") ? tag.m_128451_("Lifespan") : TreasureRules.ITEM_LIFE;
+        return TreasureRules.gone(killed, tag.m_128451_("Health"), tag.m_128451_("Age"), life, item.m_20186_(), level.m_141937_());
+    }
+
+    /**
      * Something leaving the world for good (killed or discarded, not unloaded nor gone to another level): the world's one fruit as an item
-     * (burned, despawned, fallen out of the world; not picked up: its stack is emptied first) or a map to an unfound chest ({@link #lost}),
-     * or a buried chest not yet opened, frees its fruit.
+     * (burned, despawned, fallen out of the world; not picked up, not taken in by a hopper: {@link #destroyed}) or a map to an unfound chest
+     * ({@link #lost}), or a buried chest not yet opened, frees its fruit.
      */
     @SubscribeEvent
     public static void gone(EntityLeaveLevelEvent event) {
@@ -243,15 +259,26 @@ public final class TreasureServer {
             return;
         }
         if (entity instanceof ItemEntity item) {
-            lost(level, item.m_32055_());
+            ItemStack stack = item.m_32055_();
+            if (!stack.m_41619_() && tracked(stack) && destroyed(level, item, why == Entity.RemovalReason.KILLED)) {
+                lost(level, stack);
+            }
         } else if (entity instanceof BuriedChest chest && !chest.opened() && chest.token() != null) {
             ledger(level).release(chest.key(), chest.token());
-        } else if (entity instanceof com.hexhaki.piece.fleet.FloatingCrate crate && why == Entity.RemovalReason.KILLED) {
-            // killed (a command; caught, it is discarded with its stores gone into its taker's chest; the sea's taking it: its own tick)
+        } else if (entity instanceof com.hexhaki.piece.fleet.FloatingCrate crate
+            && TreasureRules.gone(why == Entity.RemovalReason.KILLED, 1, 0, 1, crate.m_20186_(), level.m_141937_())) {
+            // killed or fallen out of the world (caught, it is discarded with its stores gone into its taker's chest; the sea's taking it:
+            // its own tick)
             for (ItemStack stack : crate.provisions()) {
                 lost(level, stack);
             }
         }
+    }
+
+    /** Whether {@code stack} may hold a fruit of the ledger's: a fruit with its token, a map, a ship's chest. */
+    static boolean tracked(ItemStack stack) {
+        Item item = stack.m_41720_();
+        return token(stack) != null || item instanceof TreasureMapItem || item instanceof com.hexhaki.piece.fleet.ShipCrateItem;
     }
 
     /**

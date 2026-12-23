@@ -23,9 +23,11 @@ mends, and tools/dockyard_assets.py takes the rooms in with the collection's own
   rugs on her floor, shelves and a table in the fore cabin; and what she comes with ("comes_with": stores crates, lamps, a chart, a
   life ring, a rug, a table and bookcases), so the floor is furnished as she leaves the yard.
 """
+import hashlib
 import json
 import math
 import re
+from pathlib import Path
 
 import numpy as np
 
@@ -602,6 +604,29 @@ def wall_angle(deck, side, z0, z1, y):
 
 
 def layout(ship, geo_bytes, definition, catalogue, cabin_rooms):
+    """Her middle floor's rooms and what she comes with, as {@code measured} makes them, kept in build/deck-grid-cache by a hash of all
+    they are made from (her model, her solids, the furniture, the tools): a rebuild need not try every place on her again."""
+    if MIDDLE.get(ship) is None:
+        return [], {}
+    here = Path(__file__).resolve().parent
+    h = hashlib.sha256()
+    for part in (*((here / n).read_bytes() for n in ("middle_deck.py", "ship_fixes.py", "stores_crates.py")), ship.encode(), geo_bytes,
+                 json.dumps([definition, catalogue, cabin_rooms], sort_keys=True).encode()):
+        h.update(hashlib.sha256(part).digest())
+    kept = here.parent / "build" / "deck-grid-cache" / f"rooms-{ship}-{h.hexdigest()[:24]}.json"
+    if not kept.exists():
+        made = json.dumps(measured(ship, geo_bytes, definition, catalogue, cabin_rooms))
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        for old in kept.parent.glob(f"rooms-{ship}-*.json"):
+            old.unlink()
+        part = kept.with_suffix(".part")
+        part.write_text(made, encoding="utf-8")
+        part.replace(kept)
+    rooms, comes = json.loads(kept.read_text(encoding="utf-8"))
+    return rooms, comes
+
+
+def measured(ship, geo_bytes, definition, catalogue, cabin_rooms):
     """Her middle floor's rooms ({room, floor_y, z_limits, slots}) and what she comes with ({socket: piece})."""
     kind = MIDDLE.get(ship)
     if kind is None:

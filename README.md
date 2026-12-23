@@ -121,7 +121,8 @@ shopping list to your screen while you gather.
 There is **one of each Devil Fruit per world**. When nobody owns a fruit, a treasure map can lead to it. Eating one gives you its
 powers, but the sea becomes your enemy: fully under water, your fruit and your movement fail you.
 A rare **Magical Root**, found in the chests of sunk ships, buried treasure and legendary beasts, tears a fruit out of its eater and
-gives it back to the world.
+gives it back to the world. A fruit that is burned, lost in the void, left to vanish or eaten by an animal returns as well, for a new map
+to find.
 
 | Rank | Fruits |
 | --- | --- |
@@ -134,6 +135,24 @@ gives it back to the world.
 Logia fruits (fire, ice, magma, light, sand) turn your body into their element, so attacks pass through you unless the attacker uses
 Haki. Zoan fruits such as the Azure Dragon, the Phoenix, the Leopard, the Allosaurus and the Giraffe turn you into a full 3D
 creature, with a camera over your shoulder for aiming.
+
+### Treasure
+
+Everything found at sea comes in chests of five ranks, each in its own colour, and a chest's rank is what it holds.
+
+| Rank | Blades | Cargo |
+| --- | --- | --- |
+| ★ **Common** | Wazamono | Provisions, simple dishes, ore, planks and powder |
+| ★★ **Uncommon** | Ryo Wazamono | Galley dishes, gold, ship planking, hides, a flintlock, a recruit's clothes |
+| ★★★ **Rare** | O Wazamono | House specials, golden apples, emeralds, a longarm, an officer's clothes |
+| ★★★★ **Legendary** | Saijo O Wazamono | The captain's table, diamonds, a captain's clothes |
+| ★★★★★ **Mythical** | Yoru, Gryphon, the Kanabo, Murakumogiri, Yakuza Kasen | Netherite, diamonds, a legend's clothes |
+
+- **Sunk ships** leave two chests (a starter) to five (a flagship), finer the bigger the ship. The treasure fleet's are rare at least.
+- **Buried treasure** holds its Devil Fruit, and now and then a blade of the map's rank beside it.
+- **The Kraken and Pyrrhax** always leave a mythical chest with a legendary or mythical blade in it.
+- **The Lord of the Coast** leaves a chest it had swallowed, rare at least.
+- **Hexes** lie in every chest, and a **Magical Root** in any of them, likelier the finer the chest.
 
 ### Haki
 

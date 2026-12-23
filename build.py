@@ -35,7 +35,9 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "7.2.3"
+VERSION = "1.0.0"
+# What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
+STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -385,7 +387,7 @@ def javac(*args):
 
 
 def check_version(version):
-    """The owner's rule (HexGhoul's, carried over): every number after the first runs 0..9, then the one before it goes up."""
+    """Every number after the first runs 0..9, then the one before it goes up."""
     parts = version.split(".")
     if len(parts) != 3 or not all(p.isdigit() for p in parts):
         raise RuntimeError(f"Version {version} is not x.y.z")

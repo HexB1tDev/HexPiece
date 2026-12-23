@@ -10,76 +10,118 @@
  */
 package com.hexhaki.piece.fleet;
 
+import com.hexhaki.piece.armor.GrandFleet;
+import com.hexhaki.piece.cooking.Seafood;
+import com.hexhaki.piece.treasure.TreasureBlades;
+import com.hexhaki.piece.treasure.TreasureRules;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 import java.util.function.IntUnaryOperator;
 
 /**
- * 5.4.3 (the sea exploration plan, item 7: a ship sunk leaves floating chests of provisions, food and ores, nothing too valuable, the
- * bigger the ship the better, and only for sinking her): what a sunk ship of the sea's own leaves floating, pure.
+ * What a sunk ship of the sea's own leaves floating, pure.
  * <ul>
- *   <li>Her crates ({@link #crates}): a starter (tier 1) 2, a medium hull 3, a flagship 4 or 5.</li>
- *   <li>Each crate's stacks ({@link #roll}): drawn from her side's stores (food, ores and metal, her ship's own stores), more stacks and
- *       bigger ones the bigger she is; a flagship's crates may hold a little gold or, seldom, an emerald. Never anything precious
- *       (no diamonds, nothing of the Nether's or the End's, no gear): "nothing too valuable".</li>
+ *   <li>Her chests ({@link #crates}): a starter (tier 1) 2, a medium hull 3, a flagship 4 or 5.</li>
+ *   <li>Each chest's rank is drawn first ({@link #SHIP}: the bigger she is, the finer; fleet/ChestArt's five, seen on it from afar), and
+ *       everything in it by that rank ({@link #roll}): provisions ({@link #FOOD}, HexPiece's own dishes among them, the galley's in the
+ *       better chests and the captain's table's in the best), her stores ({@link #STORES}: metal, powder, shot, the parts of a ship, the
+ *       wildlife's hides), fine things ({@link #FINE}: jewels, a gun, the Grand Fleet's cloth and clothes), a blade of the chest's rank
+ *       (treasure/TreasureBlades) and, seldom, a Magical Root (treasure/TreasureRules.rootCargo).</li>
+ *   <li>Her Hexes are shared among them (hexes/HexRules.cargo), more to the finer.</li>
  * </ul>
- * Random draws come from {@code rand} (bound: a value in 0..bound-1), so a test can drive it.
+ * The rank is what a chest holds, so its look never lies: the more of a rank a store is, the later the chests it lies in start
+ * ({@link Store#from}), and plain provisions make room ({@link Store#to}). Random draws come from {@code rand} (bound: a value in
+ * 0..bound-1), so a test can drive it.
  */
 public final class CrateLoot {
-    /** One store: an item id, its draw weight for pirates and for Marines, the least and most of it (a starter's), the least tier. */
-    public record Store(String item, int pirate, int marine, int least, int most, int tier) {
+    /**
+     * One store: an item id, or "#chapter" for any one item of that chapter of the cookbook (cooking/Seafood), or {@link #CLOTHES}; its
+     * draw weight for pirates and for Marines, the least and most of it, and the ranks of the chests it lies in, first and last.
+     */
+    public record Store(String item, int pirate, int marine, int least, int most, int from, int to) {
+        public boolean in(int rank) {
+            return rank >= this.from && rank <= this.to;
+        }
     }
 
-    /** The stores a crate is drawn from. */
+    /** A piece of the Grand Fleet's clothes (armor/GrandFleet) of the chest's rank: a recruit's uncommon, a legend's mythical. */
+    public static final String CLOTHES = "#clothes";
+
+    /** Provisions. */
+    public static final List<Store> FOOD = List.of(
+        new Store("minecraft:bread", 4, 5, 4, 8, ChestArt.COMMON, ChestArt.UNCOMMON),
+        new Store("minecraft:cooked_cod", 2, 2, 3, 8, ChestArt.COMMON, ChestArt.UNCOMMON),
+        new Store("minecraft:apple", 3, 3, 3, 8, ChestArt.COMMON, ChestArt.UNCOMMON),
+        new Store("minecraft:baked_potato", 2, 3, 3, 8, ChestArt.COMMON, ChestArt.UNCOMMON),
+        new Store("minecraft:carrot", 2, 2, 4, 10, ChestArt.COMMON, ChestArt.COMMON),
+        new Store("minecraft:dried_kelp", 2, 1, 6, 16, ChestArt.COMMON, ChestArt.COMMON),
+        new Store("#pantry", 10, 12, 4, 8, ChestArt.COMMON, ChestArt.RARE),
+        new Store("#cooked", 16, 14, 2, 5, ChestArt.COMMON, ChestArt.RARE),
+        new Store("#smoked", 12, 14, 2, 5, ChestArt.COMMON, ChestArt.RARE),
+        new Store("#galley", 18, 18, 2, 3, ChestArt.UNCOMMON, ChestArt.LEGENDARY),
+        new Store("minecraft:golden_carrot", 4, 6, 3, 6, ChestArt.RARE, ChestArt.MYTHICAL),
+        new Store("#house_specials", 20, 20, 1, 2, ChestArt.RARE, ChestArt.MYTHICAL),
+        new Store("#captains_table", 16, 16, 1, 2, ChestArt.LEGENDARY, ChestArt.MYTHICAL));
+
+    /** Her stores: metal and ores, what a ship is sailed, mended and armed with, hides and horns for the tailor. */
     public static final List<Store> STORES = List.of(
-        // food
-        new Store("minecraft:bread", 10, 12, 3, 8, 1),
-        new Store("minecraft:cooked_cod", 8, 8, 3, 8, 1),
-        new Store("minecraft:cooked_salmon", 6, 6, 2, 6, 1),
-        new Store("minecraft:apple", 8, 8, 3, 8, 1),
-        new Store("minecraft:baked_potato", 6, 8, 3, 8, 1),
-        new Store("minecraft:carrot", 6, 6, 4, 10, 1),
-        new Store("minecraft:dried_kelp", 6, 4, 6, 16, 1),
-        new Store("minecraft:cooked_beef", 4, 6, 2, 5, 2),
-        new Store("minecraft:pumpkin_pie", 3, 3, 1, 3, 2),
-        // ores and metal
-        new Store("minecraft:coal", 8, 8, 6, 16, 1),
-        new Store("minecraft:raw_iron", 6, 6, 3, 8, 1),
-        new Store("minecraft:iron_ingot", 4, 7, 2, 6, 1),
-        new Store("minecraft:raw_copper", 6, 5, 4, 12, 1),
-        new Store("minecraft:copper_ingot", 4, 4, 3, 8, 1),
-        new Store("minecraft:gold_nugget", 9, 4, 6, 18, 1),
-        new Store("minecraft:redstone", 3, 4, 4, 10, 2),
-        new Store("minecraft:lapis_lazuli", 3, 3, 3, 9, 2),
-        new Store("minecraft:gold_ingot", 4, 2, 1, 3, 2),
-        new Store("minecraft:emerald", 2, 1, 1, 2, 3),
-        // her stores
-        new Store("minecraft:oak_planks", 6, 6, 8, 24, 1),
-        new Store("minecraft:string", 5, 5, 3, 9, 1),
-        new Store("minecraft:gunpowder", 5, 6, 2, 6, 1),
-        new Store("hexhaki:fleet_cannonball", 4, 6, 3, 8, 1),
-        new Store("minecraft:paper", 3, 4, 3, 9, 1));
+        new Store("minecraft:coal", 7, 7, 8, 16, ChestArt.COMMON, ChestArt.UNCOMMON),
+        new Store("minecraft:raw_iron", 6, 6, 4, 8, ChestArt.COMMON, ChestArt.COMMON),
+        new Store("minecraft:raw_copper", 6, 5, 5, 12, ChestArt.COMMON, ChestArt.COMMON),
+        new Store("minecraft:oak_planks", 6, 6, 8, 24, ChestArt.COMMON, ChestArt.COMMON),
+        new Store("minecraft:string", 5, 5, 4, 9, ChestArt.COMMON, ChestArt.UNCOMMON),
+        new Store("minecraft:paper", 3, 4, 3, 9, ChestArt.COMMON, ChestArt.UNCOMMON),
+        new Store("minecraft:copper_ingot", 5, 5, 4, 10, ChestArt.COMMON, ChestArt.UNCOMMON),
+        new Store("minecraft:gold_nugget", 9, 4, 6, 18, ChestArt.COMMON, ChestArt.UNCOMMON),
+        new Store("minecraft:iron_ingot", 6, 9, 3, 8, ChestArt.COMMON, ChestArt.LEGENDARY),
+        new Store("minecraft:gunpowder", 6, 7, 3, 8, ChestArt.COMMON, ChestArt.LEGENDARY),
+        new Store("hexhaki:fleet_cannonball", 7, 9, 3, 6, ChestArt.COMMON, ChestArt.MYTHICAL),
+        new Store("hexhaki:fleet_crate_spear", 2, 2, 1, 1, ChestArt.COMMON, ChestArt.UNCOMMON),
+        new Store("hexhaki:fleet_boarding_hook", 3, 2, 1, 1, ChestArt.UNCOMMON, ChestArt.RARE),
+        new Store("#materials", 14, 12, 2, 5, ChestArt.UNCOMMON, ChestArt.MYTHICAL),
+        new Store("minecraft:redstone", 4, 5, 6, 12, ChestArt.UNCOMMON, ChestArt.RARE),
+        new Store("minecraft:lapis_lazuli", 4, 4, 4, 10, ChestArt.UNCOMMON, ChestArt.RARE),
+        new Store("minecraft:gold_ingot", 8, 5, 2, 5, ChestArt.UNCOMMON, ChestArt.MYTHICAL),
+        new Store("hexhaki:ship_planking", 5, 5, 2, 4, ChestArt.UNCOMMON, ChestArt.LEGENDARY),
+        new Store("hexhaki:ship_frame", 4, 4, 1, 2, ChestArt.RARE, ChestArt.MYTHICAL),
+        new Store("hexhaki:ship_sail", 4, 4, 1, 2, ChestArt.RARE, ChestArt.MYTHICAL),
+        new Store("minecraft:emerald", 6, 4, 2, 4, ChestArt.RARE, ChestArt.MYTHICAL),
+        new Store("minecraft:experience_bottle", 4, 5, 3, 6, ChestArt.RARE, ChestArt.MYTHICAL));
+
+    /** Fine things. */
+    public static final List<Store> FINE = List.of(
+        new Store(CLOTHES, 8, 8, 1, 1, ChestArt.UNCOMMON, ChestArt.MYTHICAL),
+        new Store("#tailoring", 8, 8, 1, 2, ChestArt.UNCOMMON, ChestArt.LEGENDARY),
+        new Store("hexhaki:gun_flintlock", 7, 3, 1, 1, ChestArt.UNCOMMON, ChestArt.LEGENDARY),
+        new Store("hexhaki:gun_longarm", 1, 6, 1, 1, ChestArt.RARE, ChestArt.MYTHICAL),
+        new Store("minecraft:golden_apple", 8, 8, 1, 2, ChestArt.RARE, ChestArt.MYTHICAL),
+        new Store("minecraft:diamond", 9, 7, 1, 3, ChestArt.LEGENDARY, ChestArt.MYTHICAL),
+        new Store("minecraft:netherite_scrap", 7, 7, 1, 2, ChestArt.MYTHICAL, ChestArt.MYTHICAL));
 
     /**
-     * 5.4.3: a chest's colour tells the rarity of what it holds: each
-     * store's grade (fleet/ChestArt's ranks; not named: common). A chest's rank is its best store's ({@link #rank}): plain provisions a
-     * common oak chest, iron, a little gold, redstone, lapis or the ship's shot an uncommon copper-bound one, gold ingots or an emerald a
-     * rare one. A sunk ship's chests are never more ("nothing too valuable"); the legendary gold and the mythical diamond are for treasure.
+     * A chest's rank's weights (common to mythical, in a thousand): from a ship of tier 1, 2, 3; from the treasure fleet's own hold; from
+     * the Lord of the Coast.
      */
-    public static final Map<String, Integer> GRADES = Map.of(
-        "minecraft:iron_ingot", ChestArt.UNCOMMON,
-        "minecraft:gold_nugget", ChestArt.UNCOMMON,
-        "minecraft:redstone", ChestArt.UNCOMMON,
-        "minecraft:lapis_lazuli", ChestArt.UNCOMMON,
-        "hexhaki:fleet_cannonball", ChestArt.UNCOMMON,
-        "minecraft:gold_ingot", ChestArt.RARE,
-        "minecraft:emerald", ChestArt.RARE);
-    /** The best a sunk ship's chest may be. */
-    public static final int SEA_BEST = ChestArt.RARE;
+    public static final int[][] SHIP = {
+        {620, 290, 80, 10, 0},
+        {400, 370, 190, 37, 3},
+        {180, 340, 330, 130, 20}};
+    public static final int[] FLEET = {0, 0, 680, 270, 50};
+    public static final int[] LORD = {0, 0, 640, 300, 60};
 
-    /** The most stacks one crate holds (a Minecraft chest holds 27). */
-    public static final int MOST_STACKS = 7;
+    /** How many stacks of provisions, of stores and of fine things a chest of each rank holds: least and most. */
+    static final int[][][] DRAWS = {
+        {{2, 2}, {2, 2}, {0, 0}},
+        {{2, 2}, {2, 3}, {0, 1}},
+        {{2, 3}, {3, 3}, {1, 1}},
+        {{2, 3}, {3, 4}, {2, 2}},
+        {{3, 3}, {4, 4}, {3, 3}}};
+    /** How much more of a store a chest holds for each rank it is above the first it lies in. */
+    static final double RICHER = 0.2;
+    /** The most of a dish, a hide or a bottle in one stack whatever the draw (their own stacks may be smaller). */
+    static final int STACK = 64;
     /** A floating chest's half width and height (blocks: fleet/FloatingCrate's 0.875 cube). */
     public static final double HALF = 0.4375;
     public static final double HIGH = 0.875;
@@ -138,54 +180,123 @@ public final class CrateLoot {
         return true;
     }
 
-    /** One crate's stacks (item id and count) for a ship of {@code tier} of {@code side} ("pirate" or "marine"). */
-    public static List<String[]> roll(int tier, String side, IntUnaryOperator rand) {
-        int t = Math.max(1, Math.min(3, tier));
-        boolean marine = "marine".equals(side);
-        List<Store> open = new ArrayList<>();
+    /** A chest's rank (fleet/ChestArt's) from a ship of {@code tier}. */
+    public static int rank(int tier, IntUnaryOperator rand) {
+        return rank(SHIP[Math.max(1, Math.min(3, tier)) - 1], rand);
+    }
+
+    /** A chest's rank by {@code weights} ({@link #FLEET}, {@link #LORD}). */
+    public static int rank(int[] weights, IntUnaryOperator rand) {
         int total = 0;
-        for (Store s : STORES) {
-            int w = marine ? s.marine() : s.pirate();
-            if (s.tier() <= t && w > 0) {
-                open.add(s);
-                total += w;
+        for (int w : weights) {
+            total += w;
+        }
+        int pick = rand.applyAsInt(total);
+        for (int r = 0; r < weights.length; r++) {
+            pick -= weights[r];
+            if (pick < 0) {
+                return r;
             }
         }
-        int stacks = Math.min(MOST_STACKS, 2 + t + rand.applyAsInt(2));
+        return ChestArt.COMMON;
+    }
+
+    /** What a chest of {@code rank} from a ship of {@code side} ("pirate" or "marine") holds: item ids and counts, no item twice. */
+    public static List<String[]> roll(int rank, String side, IntUnaryOperator rand) {
+        int r = Math.max(ChestArt.COMMON, Math.min(ChestArt.MYTHICAL, rank));
+        boolean marine = "marine".equals(side);
         List<String[]> out = new ArrayList<>();
-        List<String> taken = new ArrayList<>();
-        // a repeat draw is drawn again (one stack of each store a crate), a few tries at most
-        for (int k = 0, tries = 0; out.size() < stacks && total > 0 && tries < stacks * 6; k++, tries++) {
-            int pick = rand.applyAsInt(total);
-            Store chosen = null;
-            for (Store s : open) {
-                pick -= marine ? s.marine() : s.pirate();
-                if (pick < 0) {
-                    chosen = s;
-                    break;
-                }
-            }
-            if (chosen == null || taken.contains(chosen.item())) {
-                continue;
-            }
-            taken.add(chosen.item());
-            out.add(new String[] {chosen.item(), Integer.toString(count(chosen, t, rand))});
+        Set<String> taken = new HashSet<>();
+        com.hexhaki.piece.sword.Katana blade = TreasureBlades.draw(TreasureBlades.CARGO, r, rand);
+        if (blade != null) {
+            out.add(new String[] {TreasureBlades.item(blade), "1"});
+        }
+        if (TreasureRules.root(TreasureRules.rootCargo(r), rand)) {
+            out.add(new String[] {"hexhaki:" + com.hexhaki.piece.treasure.MagicalRootItem.ID, "1"});
+        }
+        List<List<Store>> kinds = List.of(FINE, FOOD, STORES);
+        int[] draws = {2, 0, 1};
+        for (int k = 0; k < kinds.size(); k++) {
+            int[] range = DRAWS[r][draws[k]];
+            int stacks = range[0] + rand.applyAsInt(range[1] - range[0] + 1);
+            draw(kinds.get(k), stacks, r, marine, out, taken, rand);
         }
         return out;
     }
 
-    /** The rank (fleet/ChestArt's) of a chest holding {@code drawn} ({@code {item id, count}}): its best store's. */
-    public static int rank(List<String[]> drawn) {
-        int best = ChestArt.COMMON;
-        for (String[] one : drawn) {
-            best = Math.max(best, GRADES.getOrDefault(one[0], ChestArt.COMMON));
-        }
-        return Math.min(SEA_BEST, best);
+    /**
+     * What a legendary beast's chest holds beside its riches (boss/BossRules.CHEST): a legendary or mythical blade, two of the captain's
+     * table's dishes and a piece of a legend's clothes.
+     */
+    public static List<String[]> beast(IntUnaryOperator rand) {
+        List<String[]> out = new ArrayList<>();
+        out.add(new String[] {TreasureBlades.item(TreasureBlades.beast(rand)), "1"});
+        Set<String> taken = new HashSet<>();
+        draw(List.of(new Store("#captains_table", 1, 1, 2, 3, ChestArt.LEGENDARY, ChestArt.MYTHICAL)), 2, ChestArt.MYTHICAL, false, out, taken,
+            rand);
+        draw(List.of(new Store(CLOTHES, 1, 1, 1, 1, ChestArt.MYTHICAL, ChestArt.MYTHICAL)), 1, ChestArt.MYTHICAL, false, out, taken, rand);
+        return out;
     }
 
-    /** How many of a store a crate of a ship of {@code tier} holds: a quarter more a tier above a starter's, never past a stack. */
-    public static int count(Store s, int tier, IntUnaryOperator rand) {
+    /** {@code stacks} of {@code from} for a chest of {@code rank} into {@code out}, none it already holds ({@code taken}). */
+    private static void draw(List<Store> from, int stacks, int rank, boolean marine, List<String[]> out, Set<String> taken, IntUnaryOperator rand) {
+        int total = 0;
+        for (Store s : from) {
+            total += s.in(rank) ? marine ? s.marine() : s.pirate() : 0;
+        }
+        // one already in the chest is drawn again, a few times at most
+        for (int tries = 0, got = 0; got < stacks && total > 0 && tries < stacks * 12; tries++) {
+            int pick = rand.applyAsInt(total);
+            for (Store s : from) {
+                if (!s.in(rank)) {
+                    continue;
+                }
+                pick -= marine ? s.marine() : s.pirate();
+                if (pick < 0) {
+                    String[] one = one(s, rank, rand);
+                    if (one != null && taken.add(one[0])) {
+                        out.add(one);
+                        got++;
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
+    /** A stack of {@code s} for a chest of {@code rank}: the item itself (one of its chapter's), and how many; null if it has none. */
+    public static String[] one(Store s, int rank, IntUnaryOperator rand) {
+        if (!s.item().startsWith("#")) {
+            return new String[] {s.item(), Integer.toString(count(s, rank, STACK, rand))};
+        }
+        if (s.item().equals(CLOTHES)) {
+            List<GrandFleet.Piece> fit = new ArrayList<>();
+            for (GrandFleet.Piece piece : GrandFleet.pieces()) {
+                if (piece.outfit().tier().ordinal() + ChestArt.UNCOMMON == rank) {
+                    fit.add(piece);
+                }
+            }
+            return fit.isEmpty() ? null : new String[] {"hexhaki:" + fit.get(rand.applyAsInt(fit.size())).itemId(), "1"};
+        }
+        List<Seafood.Food> fit = new ArrayList<>();
+        for (Seafood.Food food : Seafood.chapter(s.item().substring(1))) {
+            if (!food.poison()) {
+                fit.add(food);
+            }
+        }
+        if (fit.isEmpty()) {
+            return null;
+        }
+        Seafood.Food food = fit.get(rand.applyAsInt(fit.size()));
+        return new String[] {"hexhaki:" + food.id(), Integer.toString(count(s, rank, food.stack(), rand))};
+    }
+
+    /** How many of a store a chest of {@code rank} holds: more the finer the chest ({@link #RICHER}), never past {@code stack}. */
+    public static int count(Store s, int rank, int stack, IntUnaryOperator rand) {
         int n = s.least() + rand.applyAsInt(s.most() - s.least() + 1);
-        return Math.max(1, Math.min(64, Math.round(n * (1.0F + 0.25F * (Math.max(1, Math.min(3, tier)) - 1)))));
+        if (s.most() > 1) {
+            n = (int) Math.round(n * (1.0 + RICHER * Math.max(0, rank - s.from())));
+        }
+        return Math.max(1, Math.min(Math.min(STACK, stack), n));
     }
 }

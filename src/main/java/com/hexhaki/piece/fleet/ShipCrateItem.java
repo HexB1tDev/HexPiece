@@ -41,7 +41,7 @@ import net.minecraftforge.fml.DistExecutor;
 public final class ShipCrateItem extends Item {
     public static final String ID = "fleet_crate";
     /** Its contents' lines in its tooltip, at most. */
-    static final int LINES = 6;
+    static final int LINES = 8;
     /** Where its rank is kept in its tag. */
     public static final String RANK = "fleet_rank";
     /** Its name's colour by rank (the fruits' ranks' colours: white, green, blue, gold, pink). */
@@ -96,7 +96,7 @@ public final class ShipCrateItem extends Item {
     @Override
     public void m_7373_(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.m_237113_(com.hexhaki.piece.FruitRanks.Rank.values()[rank(stack)].line()));
-        lines.add(Component.m_237113_("§7A sunk ship's provisions. Right-click to open it anywhere."));
+        lines.add(Component.m_237113_("§7Cargo of the sea. Right-click to open it anywhere."));
         CompoundTag tag = stack.m_41783_();
         if (tag == null || !tag.m_128441_("BlockEntityTag")) {
             return;

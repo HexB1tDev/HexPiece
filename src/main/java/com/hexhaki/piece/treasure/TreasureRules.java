@@ -17,11 +17,8 @@ import java.util.List;
 import java.util.function.IntUnaryOperator;
 
 /**
- * 5.4.4 (the owner's sea exploration list, items 9 and 10: "You're gonna get a map. It's a chance. This is a really chance-based thing.
- * A custom map of ours ... it's gonna signal an island with an X mark, exactly where the spot that it is ... It's a buried chest. And
- * these chests have devil fruits in them ... there's going to be different tiers of maps ... Common, uncommon, rare, legendary, and
- * mythical ... If it's a mythical, it's a randomly picked mythical devil fruit"): where treasure maps come from and where their X is,
- * pure.
+ * Where treasure maps come from and where their X is, how seldom a Magical Root is found, and when a fruit's item is gone for good; pure.
+ * A map's rank is its Devil Fruit's (common to mythical).
  * <ul>
  *   <li>A sunk ship of the sea's own may leave one ({@link #CHANCE}, by her tier: the bigger, the likelier), in one of her floating
  *       chests (fleet/CrateLoot): a ship's provisions, and seldom the way to a fruit.</li>
@@ -35,12 +32,13 @@ public final class TreasureRules {
     /** The chance (percent) a sunk ship of tier 1, 2, 3 leaves a treasure map. */
     public static final int[] CHANCE = {0, 12, 22, 38};
     /**
-     * The chance (in a thousand) of a Magical Root (treasure/MagicalRootItem): in one of the chests of a sunk ship of tier 1, 2, 3, beside
-     * the fruit in a chest of buried treasure, and in a legendary beast's chest. A flagship's is about as rare as a mythical map.
+     * The chance (in a thousand) of a Magical Root (treasure/MagicalRootItem) in a sunk ship's chest and beside a buried fruit, by the
+     * chest's rank (common to mythical), and in a legendary beast's chest. A flagship's whole cargo holds one about as seldom as a
+     * mythical map.
      */
-    public static final int[] ROOT_SHIP = {0, 4, 10, 25};
-    public static final int ROOT_BURIED = 50;
-    public static final int ROOT_BEAST = 200;
+    public static final int[] ROOT_CARGO = {1, 3, 8, 25, 60};
+    public static final int[] ROOT_BURIED = {50, 60, 75, 100, 150};
+    public static final int ROOT_BEAST = 300;
     /** A map's rank's weights (common to mythical) from a ship of tier 1, 2, 3. */
     public static final int[][] WEIGHTS = {
         {0, 0, 0, 0, 0},
@@ -69,9 +67,27 @@ public final class TreasureRules {
         return rand.applyAsInt(1000) < chance;
     }
 
-    /** The chance (in a thousand) of a sunk ship of {@code tier}. */
-    public static int rootShip(int tier) {
-        return ROOT_SHIP[Math.max(1, Math.min(3, tier))];
+    /** The chance (in a thousand) in a sunk ship's chest of {@code rank} (0 common to 4 mythical). */
+    public static int rootCargo(int rank) {
+        return ROOT_CARGO[Math.max(0, Math.min(4, rank))];
+    }
+
+    /** The chance (in a thousand) beside a buried fruit whose map was of {@code rank}. */
+    public static int rootBuried(int rank) {
+        return ROOT_BURIED[Math.max(0, Math.min(4, rank))];
+    }
+
+    /** How long an item lies before it is gone, unless its own data says otherwise (ticks), and how far under the world it falls. */
+    public static final int ITEM_LIFE = 6000;
+    static final int UNDER = 64;
+
+    /**
+     * Whether an item that has just left the world is gone for good, rather than taken into something: a hopper, a cart, an allay or another
+     * mod's collector takes an item's stack and discards the item, its stack still on it. Gone: killed, destroyed (no {@code health} left:
+     * fire, lava, a blast), lain its whole {@code life}, or fallen under the world's {@code floor}.
+     */
+    public static boolean gone(boolean killed, int health, int age, int life, double y, int floor) {
+        return killed || health <= 0 || age >= life || y < floor - UNDER;
     }
 
     /** A map's rank (0 common to 4 mythical) from a ship of {@code tier}. */

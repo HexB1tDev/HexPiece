@@ -1248,19 +1248,22 @@ public final class WorldEvents {
         s.m_77762_();
     }
 
-    /** The treasure ship's extra cargo: four crates of the sea's best, thrown over her sides as she goes. */
+    /** The treasure ship's extra cargo: four chests of rare and finer goods (CrateLoot.FLEET), thrown over her sides as she goes. */
     static void spill(ServerLevel level, FleetShip ship) {
         RandomSource r = level.m_213780_();
         String side = ship.type == null ? "pirate" : ship.type.side;
-        int[] hexes = com.hexhaki.piece.hexes.HexRules.cargo(3, 4, r::m_188503_);
+        int[] ranks = new int[4];
         for (int k = 0; k < 4; k++) {
-            List<String[]> drawn = com.hexhaki.piece.fleet.CrateLoot.roll(3, side, r::m_188503_);
-            List<ItemStack> stacks = com.hexhaki.piece.fleet.FloatingCrate.stacks(drawn);
+            ranks[k] = com.hexhaki.piece.fleet.CrateLoot.rank(com.hexhaki.piece.fleet.CrateLoot.FLEET, r::m_188503_);
+        }
+        int[] hexes = com.hexhaki.piece.hexes.HexRules.cargo(3, ranks, r::m_188503_);
+        for (int k = 0; k < 4; k++) {
+            List<ItemStack> stacks = com.hexhaki.piece.fleet.FloatingCrate.stacks(
+                com.hexhaki.piece.fleet.CrateLoot.roll(ranks[k], side, r::m_188503_));
             stacks.add(0, com.hexhaki.piece.hexes.HexItem.of(hexes[k]));
             double a = k * Math.PI * 0.5 + r.m_188500_();
             com.hexhaki.piece.fleet.FloatingCrate.throwUp(level, ship.m_20185_() + Math.cos(a) * 6.0, ship.m_20186_() + 3.0,
-                ship.m_20189_() + Math.sin(a) * 6.0, Math.cos(a) * 0.12, 0.3, Math.sin(a) * 0.12, stacks,
-                Math.max(com.hexhaki.piece.fleet.CrateLoot.SEA_BEST, com.hexhaki.piece.fleet.CrateLoot.rank(drawn)));
+                ship.m_20189_() + Math.sin(a) * 6.0, Math.cos(a) * 0.12, 0.3, Math.sin(a) * 0.12, stacks, ranks[k]);
         }
     }
 
