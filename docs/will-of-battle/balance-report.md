@@ -7,7 +7,7 @@ cooldown change. Internal document.
 
 - "Damage" is what one target takes from one use at full strength, all its hits together, before Strength and Haki.
 - "Mob" is that damage at 100 Strength with Ryou at its full mastery: times 3.0 and times 1.35, and nothing else.
-- "PvP" is the share of an even opponent's health it takes (50 Strength against 50 Vitality: 1020 health), resolved by
+- "PvP" is the share of an even opponent's health it takes (50 Strength against 50 Vitality: 820 health), resolved by
   the PvP layer (pvp/PvpRules.resolve); "Ryou" the same with Ryou on.
 - "Limited" is what the burst limit (pvp/PvpRules.burst) lets through of one use with Ryou on.
 - The bands: a quick move 4 to 16, a signature move 6 to 18, a heavy move 10 to 32, an ultimate 25 to 66 of damage; the stronger
@@ -20,71 +20,71 @@ cooldown change. Internal document.
 | Move | Key | Role | Damage | Hits | Cooldown | Mob | PvP | Ryou | Limited | Band | Range | Control | Clash | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
 | Kaishin (tap) | RMB | quick | 5 | 1 | 6 s | 20 | 4% | 5% | 5% | in | 14 cone | knockback | - | a shock cone thrown on a tap |
-| Kaishin (charged) | RMB hold | quick | 16 | 1 | 6 s | 65 | 12% | 16% | 16% | in | 24 cone | knockdown at full charge | - | reach and the ground torn up grow with the charge |
-| Shima Yurashi | Z hold | heavy | 22 | 11 | 20 s | 89 | 17% | 22% | 22% | in | 24 round | stagger each second, knockdown at the end | - | slow to build; everyone near stays in it |
-| Kabutowari | X | signature | 12 | 1 | 10 s | 49 | 9% | 12% | 12% | in | leap to target | slam, crater throws others | melee | a leap the target can step out of |
-| Tsunami | C | heavy | 12 | 3 | 22 s | 49 | 9% | 12% | 12% | in | wide waves | carried, slammed | - | only near open water |
-| Gekishin | V hold | heavy | 22 | 1 | 18 s | 89 | 17% | 22% | 22% | in | lunge | thrown through walls | melee | point-blank; a charge to read |
-| Splitter | B | signature | 12 | 1 | 12 s | 49 | 9% | 12% | 12% | in | long line | split aside | - | a vertical blade along the aim |
-| Island Breaker | N hold | ultimate | 45 | 1 | 180 s | 182 | 35% | 44% | 44% | in | huge cone | knockdown (stun with Ryou) | - | only fires fully charged |
+| Kaishin (charged) | RMB hold | quick | 16 | 1 | 6 s | 65 | 14% | 18% | 18% | in | 24 cone | knockdown at full charge | - | reach and the ground torn up grow with the charge |
+| Shima Yurashi | Z hold | heavy | 22 | 11 | 20 s | 89 | 19% | 24% | 24% | in | 24 round | stagger each second, knockdown at the end | - | slow to build; everyone near stays in it |
+| Kabutowari | X | signature | 12 | 1 | 10 s | 49 | 10% | 13% | 13% | in | leap to target | slam, crater throws others | melee | a leap the target can step out of |
+| Tsunami | C | heavy | 12 | 3 | 22 s | 49 | 10% | 13% | 13% | in | wide waves | carried, slammed | - | only near open water |
+| Gekishin | V hold | heavy | 22 | 1 | 18 s | 89 | 19% | 24% | 24% | in | lunge | thrown through walls | melee | point-blank; a charge to read |
+| Splitter | B | signature | 12 | 1 | 12 s | 49 | 10% | 13% | 13% | in | long line | split aside | - | a vertical blade along the aim |
+| Island Breaker | N hold | ultimate | 45 | 1 | 180 s | 182 | 39% | 49% | 49% | in | huge cone | knockdown (stun with Ryou) | - | only fires fully charged |
 
-Every move used on cooldown, without Haki: 6.9% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 7.7% of the target's health a second (a ceiling, never reached in a real fight).
 
 ### Hie
 
 | Move | Key | Role | Damage | Hits | Cooldown | Mob | PvP | Ryou | Limited | Band | Range | Control | Clash | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
-| Partisan | RMB | quick | 6 | 1 | 6 s | 24 | 5% | 6% | 6% | in | projectile | - | flight | spears of ice |
-| Ice Time | Z | signature | 9 | 2 | 10 s | 36 | 7% | 9% | 9% | in | short | freeze | - | the freeze goes through the crowd-control ladder |
-| Ice Ball | X | signature | 9 | 1 | 11 s | 36 | 7% | 9% | 9% | in | projectile | encased | - | - |
-| Pheasant Beak | C | signature | 15 | 2 | 12 s | 61 | 12% | 15% | 15% | in | projectile | - | - | a bird of ice that bursts |
-| Ice Age | V | heavy | 16 | 1 | 22 s | 65 | 12% | 16% | 16% | in | 12 round | freeze field | - | control over damage |
-| Ice Road | B hold | utility | 12 | 1 | 10 s | 49 | 9% | 12% | 12% | - | skate line | launch | melee | the skate ends in a blow |
-| Ice Glove | N | signature | 14 | 1 | 13 s | 57 | 11% | 14% | 14% | in | melee | - | melee | +7 to those beside the target |
+| Partisan | RMB | quick | 6 | 1 | 6 s | 24 | 5% | 7% | 7% | in | projectile | - | flight | spears of ice |
+| Ice Time | Z | signature | 9 | 2 | 10 s | 36 | 8% | 10% | 10% | in | short | freeze | - | the freeze goes through the crowd-control ladder |
+| Ice Ball | X | signature | 9 | 1 | 11 s | 36 | 8% | 10% | 10% | in | projectile | encased | - | - |
+| Pheasant Beak | C | signature | 15 | 2 | 12 s | 61 | 13% | 16% | 16% | in | projectile | - | - | a bird of ice that bursts |
+| Ice Age | V | heavy | 16 | 1 | 22 s | 65 | 14% | 18% | 18% | in | 12 round | freeze field | - | control over damage |
+| Ice Road | B hold | utility | 12 | 1 | 10 s | 49 | 10% | 13% | 13% | - | skate line | launch | melee | the skate ends in a blow |
+| Ice Glove | N | signature | 14 | 1 | 13 s | 57 | 12% | 15% | 15% | in | melee | - | melee | +7 to those beside the target |
 
-Every move used on cooldown, without Haki: 5.4% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 6.1% of the target's health a second (a ceiling, never reached in a real fight).
 
 ### Magu
 
 | Move | Key | Role | Damage | Hits | Cooldown | Mob | PvP | Ryou | Limited | Band | Range | Control | Clash | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
-| Dai Funka (tap) | RMB | quick | 6 | 1 | 8 s | 24 | 5% | 6% | 6% | in | projectile | burning | flight | - |
-| Dai Funka (giant) | RMB hold | quick | 14 | 1 | 8 s | 57 | 11% | 14% | 14% | in | projectile | burning | flight | - |
-| Meigo | Z | signature | 13 | 1 | 10 s | 53 | 10% | 13% | 13% | in | lunge | burning | melee | +5 to +7 splash |
-| Ryusei Kazan | X hold | heavy | 24 | 4 | 20 s | 97 | 19% | 24% | 24% | in | rain area | burning | - | a rain of magma fists; about four land on one target |
-| Inugami Guren | C | signature | 12 | 4 | 13 s | 49 | 9% | 12% | 12% | in | hound path | burning | - | a hound that bites and burns |
-| Bakuretsu Kazan | V | heavy | 20 | 10 | 22 s | 81 | 16% | 20% | 20% | in | eruption round | burning, launched | - | the ground erupts round the user |
-| Magma Flow | B | signature | 6 | 1 | 10 s | 24 | 5% | 6% | 6% | in | flow line | burning | - | - |
+| Dai Funka (tap) | RMB | quick | 6 | 1 | 8 s | 24 | 5% | 7% | 7% | in | projectile | burning | flight | - |
+| Dai Funka (giant) | RMB hold | quick | 14 | 1 | 8 s | 57 | 12% | 15% | 15% | in | projectile | burning | flight | - |
+| Meigo | Z | signature | 13 | 1 | 10 s | 53 | 11% | 14% | 14% | in | lunge | burning | melee | +5 to +7 splash |
+| Ryusei Kazan | X hold | heavy | 24 | 4 | 20 s | 97 | 21% | 26% | 26% | in | rain area | burning | - | a rain of magma fists; about four land on one target |
+| Inugami Guren | C | signature | 12 | 4 | 13 s | 49 | 10% | 13% | 13% | in | hound path | burning | - | a hound that bites and burns |
+| Bakuretsu Kazan | V | heavy | 20 | 10 | 22 s | 81 | 17% | 22% | 22% | in | eruption round | burning, launched | - | the ground erupts round the user |
+| Magma Flow | B | signature | 6 | 1 | 10 s | 24 | 5% | 7% | 7% | in | flow line | burning | - | - |
 
-Every move used on cooldown, without Haki: 5.8% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 6.5% of the target's health a second (a ceiling, never reached in a real fight).
 
 ### Pika
 
 | Move | Key | Role | Damage | Hits | Cooldown | Mob | PvP | Ryou | Limited | Band | Range | Control | Clash | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
 | Laser (tap) | RMB | quick | 4 | 1 | 5 s | 16 | 3% | 4% | 4% | in | 70 line | - | - | - |
-| Laser (charged) | RMB hold | quick | 15 | 2 | 5 s | 61 | 12% | 15% | 15% | in | 90 line | - | - | beam and its burst at full charge |
-| Yata no Kagami | Z hold | signature | 9 | 1 | 8 s | 36 | 7% | 9% | 9% | in | light travel | ragdolled 5 s (crowd-control ladder) | - | teleport kick |
-| Yasakani no Magatama | X hold | heavy | 22 | 11 | 16 s | 89 | 17% | 22% | 22% | in | cone volley | - | - | a volley of light beads |
-| Ama no Murakumo | C | signature | 12 | 2 | 8 s | 49 | 9% | 12% | 12% | in | 26 lunge | - | melee | - |
-| Speed of Light Kick | V hold | heavy | 16 | 1 | 15 s | 65 | 12% | 16% | 16% | in | 45 dash | thrown | melee | - |
-| Yasakani: Clones | B | heavy | 17.5 | 7 | 22 s | 71 | 14% | 17% | 17% | in | clones | - | - | seven clones strike |
+| Laser (charged) | RMB hold | quick | 15 | 2 | 5 s | 61 | 13% | 16% | 16% | in | 90 line | - | - | beam and its burst at full charge |
+| Yata no Kagami | Z hold | signature | 9 | 1 | 8 s | 36 | 8% | 10% | 10% | in | light travel | ragdolled 5 s (crowd-control ladder) | - | teleport kick |
+| Yasakani no Magatama | X hold | heavy | 22 | 11 | 16 s | 89 | 19% | 24% | 24% | in | cone volley | - | - | a volley of light beads |
+| Ama no Murakumo | C | signature | 12 | 2 | 8 s | 49 | 10% | 13% | 13% | in | 26 lunge | - | melee | - |
+| Speed of Light Kick | V hold | heavy | 16 | 1 | 15 s | 65 | 14% | 18% | 18% | in | 45 dash | thrown | melee | - |
+| Yasakani: Clones | B | heavy | 17.5 | 7 | 22 s | 71 | 15% | 19% | 19% | in | clones | - | - | seven clones strike |
 
-Every move used on cooldown, without Haki: 7.5% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 8.4% of the target's health a second (a ceiling, never reached in a real fight).
 
 ### Uo
 
 | Move | Key | Role | Damage | Hits | Cooldown | Mob | PvP | Ryou | Limited | Band | Range | Control | Clash | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
-| Air Pressure | X | quick | 8 | 1 | 5 s | 32 | 6% | 8% | 8% | in | projectile | knockback | - | - |
-| Blast Breath | C | signature | 16 | 4 | 10 s | 65 | 12% | 16% | 16% | in | beam | burning | - | the human form's beam |
+| Air Pressure | X | quick | 8 | 1 | 5 s | 32 | 7% | 9% | 9% | in | projectile | knockback | - | - |
+| Blast Breath | C | signature | 16 | 4 | 10 s | 65 | 14% | 18% | 18% | in | beam | burning | - | the human form's beam |
 | Wind Force | V | utility | 0 | 0 | 12 s | - | - | - | - | - | gust | pushed | - | - |
-| Dragon Embers | B | heavy | 21 | 3 | 18 s | 85 | 16% | 21% | 21% | in | rain area | burning | - | - |
-| Dragon: Fire Breath | LMB hold | signature | 16 | 4 | 9 s | 65 | 12% | 16% | 16% | in | cone | burning | - | - |
-| Dragon: Charged Blast | X hold | ultimate | 60 | 30 | 45 s | 243 | 47% | 59% | 56% | in | 160 beam | burning, knockback | - | a beam of up to 3.5 s, its strike and its last blast |
-| Dragon: Gigantic Bite | - | heavy | 20 | 1 | 11 s | 81 | 16% | 20% | 20% | in | melee | - | melee | - |
+| Dragon Embers | B | heavy | 21 | 3 | 18 s | 85 | 18% | 23% | 23% | in | rain area | burning | - | - |
+| Dragon: Fire Breath | LMB hold | signature | 16 | 4 | 9 s | 65 | 14% | 18% | 18% | in | cone | burning | - | - |
+| Dragon: Charged Blast | X hold | ultimate | 60 | 30 | 45 s | 243 | 52% | 66% | 60% | in | 160 beam | burning, knockback | - | a beam of up to 3.5 s, its strike and its last blast |
+| Dragon: Gigantic Bite | - | heavy | 20 | 1 | 11 s | 81 | 17% | 22% | 22% | in | melee | - | melee | - |
 
-Every move used on cooldown, without Haki: 7.2% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 8.1% of the target's health a second (a ceiling, never reached in a real fight).
 
 ### Noro
 
@@ -103,141 +103,141 @@ Every move used on cooldown, without Haki: 0.0% of the target's health a second 
 | Move | Key | Role | Damage | Hits | Cooldown | Mob | PvP | Ryou | Limited | Band | Range | Control | Clash | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
 | Flying Slash | RMB | quick | 4 | 1 | 5 s | 16 | 3% | 4% | 4% | in | projectile | - | flight | charged: up to 3.5 s cooldown |
-| Atomic Spar | Z | signature | 10 | 1 | 9 s | 40 | 8% | 10% | 10% | in | projectile | - | flight | - |
-| Spiral Hollow | X | signature | 12 | 3 | 11 s | 49 | 9% | 12% | 12% | in | drill | - | melee | - |
-| Atomic Spurt | C | signature | 10 | 2 | 13 s | 40 | 8% | 10% | 10% | in | dash | - | melee | - |
-| Spider | V | utility | 3 | 1 | 20 s | 12 | 2% | 3% | 3% | - | blocks | hardened body | - | a defence |
-| Sparkling Daisy | B | signature | 14 | 1 | 12 s | 57 | 11% | 14% | 14% | in | lunge | - | melee | - |
-| Spar Break | N | heavy | 15 | 3 | 18 s | 61 | 12% | 15% | 15% | in | round | thrown | - | - |
+| Atomic Spar | Z | signature | 10 | 1 | 9 s | 40 | 9% | 11% | 11% | in | projectile | - | flight | - |
+| Spiral Hollow | X | signature | 12 | 3 | 11 s | 49 | 10% | 13% | 13% | in | drill | - | melee | - |
+| Atomic Spurt | C | signature | 10 | 2 | 13 s | 40 | 9% | 11% | 11% | in | dash | - | melee | - |
+| Spider | V | utility | 3 | 1 | 20 s | 12 | 3% | 3% | 3% | - | blocks | hardened body | - | a defence |
+| Sparkling Daisy | B | signature | 14 | 1 | 12 s | 57 | 12% | 15% | 15% | in | lunge | - | melee | - |
+| Spar Break | N | heavy | 15 | 3 | 18 s | 61 | 13% | 16% | 16% | in | round | thrown | - | - |
 
-Every move used on cooldown, without Haki: 4.6% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 5.1% of the target's health a second (a ceiling, never reached in a real fight).
 
 ### Horo
 
 | Move | Key | Role | Damage | Hits | Cooldown | Mob | PvP | Ryou | Limited | Band | Range | Control | Clash | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
 | Negative Hollow | RMB | quick | 0 | 0 | 8 s | - | - | - | - | - | ghosts | despair (ladder) | - | control only |
-| Mini Hollow | Z | signature | 12 | 2 | 12 s | 49 | 9% | 12% | 12% | in | ghosts | - | - | about two of the ghosts reach one target |
-| Toku Hollow | X | heavy | 14 | 1 | 18 s | 57 | 11% | 14% | 14% | in | 6 burst | - | - | - |
+| Mini Hollow | Z | signature | 12 | 2 | 12 s | 49 | 10% | 13% | 13% | in | ghosts | - | - | about two of the ghosts reach one target |
+| Toku Hollow | X | heavy | 14 | 1 | 18 s | 57 | 12% | 15% | 15% | in | 6 burst | - | - | - |
 | Astral Projection | C | utility | 0 | 0 | 20 s | - | - | - | - | - | - | - | - | scouting |
 | Ghost Network | V | utility | 0 | 0 | 45 s | - | - | - | - | - | - | - | - | - |
 
-Every move used on cooldown, without Haki: 1.4% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 1.5% of the target's health a second (a ceiling, never reached in a real fight).
 
 ### Ito
 
 | Move | Key | Role | Damage | Hits | Cooldown | Mob | PvP | Ryou | Limited | Band | Range | Control | Clash | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
-| Tamaito | RMB | quick | 8 | 2 | 5 s | 32 | 6% | 8% | 8% | in | projectile | - | flight | - |
-| Goshikito | Z | signature | 12 | 1 | 11 s | 49 | 9% | 12% | 12% | in | 5 lines | - | - | - |
-| Overheat | X hold | signature | 14 | 3 | 13 s | 57 | 11% | 14% | 14% | in | whip | burning | - | - |
+| Tamaito | RMB | quick | 8 | 2 | 5 s | 32 | 7% | 9% | 9% | in | projectile | - | flight | - |
+| Goshikito | Z | signature | 12 | 1 | 11 s | 49 | 10% | 13% | 13% | in | 5 lines | - | - | - |
+| Overheat | X hold | signature | 14 | 3 | 13 s | 57 | 12% | 15% | 15% | in | whip | burning | - | - |
 | Parasite | C | heavy | 0 | 0 | 22 s | - | - | - | - | - | puppet | puppeted 5 s (ladder) | - | control only |
 | Spider's Web | V | utility | 0 | 0 | 15 s | - | - | - | - | - | web | held (ladder) | - | - |
-| Black Knight | B | heavy | 40 | 8 | 45 s | 162 | 31% | 39% | 39% | over | summon | - | - | a knight that fights for 30 s; summon hits carry no Haki |
-| Birdcage | N hold | ultimate | 34 | 5 | 120 s | 138 | 26% | 33% | 33% | in | cage | caged | - | the cage closes over 45 s |
-| Awakening | M | ultimate | 40 | 8 | 75 s | 162 | 31% | 39% | 39% | in | field | - | - | spikes and tentacles over the field's life |
+| Black Knight | B | heavy | 40 | 8 | 45 s | 162 | 35% | 44% | 44% | over | summon | - | - | a knight that fights for 30 s; summon hits carry no Haki |
+| Birdcage | N hold | ultimate | 34 | 5 | 120 s | 138 | 30% | 37% | 37% | in | cage | caged | - | the cage closes over 45 s |
+| Awakening | M | ultimate | 40 | 8 | 75 s | 162 | 35% | 44% | 44% | in | field | - | - | spikes and tentacles over the field's life |
 
-Every move used on cooldown, without Haki: 4.3% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 4.8% of the target's health a second (a ceiling, never reached in a real fight).
 
 ### Mochi
 
 | Move | Key | Role | Damage | Hits | Cooldown | Mob | PvP | Ryou | Limited | Band | Range | Control | Clash | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
-| Grilled Mochi | Z hold | signature | 10 | 1 | 10 s | 40 | 8% | 10% | 10% | in | projectile | - | flight | - |
-| Mochi Muddle | X | signature | 7 | 1 | 13 s | 28 | 5% | 7% | 7% | in | round | stuck | - | - |
-| Lotus Mochi Combo | C | heavy | 21 | 3 | 18 s | 85 | 16% | 21% | 21% | in | grab | grabbed (ladder) | - | - |
-| Chestnut Mochi | V | signature | 11 | 10 | 15 s | 45 | 9% | 11% | 11% | in | trap | - | - | - |
-| Mochi Anemone | B hold | signature | 11 | 5 | 14 s | 45 | 9% | 11% | 11% | in | spikes | - | - | - |
-| Buzz Cut Mochi | N | ultimate | 40 | 2 | 150 s | 162 | 31% | 39% | 39% | in | ball | carried | - | - |
+| Grilled Mochi | Z hold | signature | 10 | 1 | 10 s | 40 | 9% | 11% | 11% | in | projectile | - | flight | - |
+| Mochi Muddle | X | signature | 7 | 1 | 13 s | 28 | 6% | 8% | 8% | in | round | stuck | - | - |
+| Lotus Mochi Combo | C | heavy | 21 | 3 | 18 s | 85 | 18% | 23% | 23% | in | grab | grabbed (ladder) | - | - |
+| Chestnut Mochi | V | signature | 11 | 10 | 15 s | 45 | 10% | 12% | 12% | in | trap | - | - | - |
+| Mochi Anemone | B hold | signature | 11 | 5 | 14 s | 45 | 10% | 12% | 12% | in | spikes | - | - | - |
+| Buzz Cut Mochi | N | ultimate | 40 | 2 | 150 s | 162 | 35% | 44% | 44% | in | ball | carried | - | - |
 | Awakening | M | ultimate | 0 | 0 | 10 s | - | - | - | - | - | - | - | - | the awakened kit |
-| Grilled Lance | Z hold | heavy | 26 | 3 | 15 s | 105 | 20% | 26% | 26% | in | projectile | - | flight | - |
-| Elastic Lasso | X | signature | 9.5 | 2 | 11 s | 38 | 7% | 9% | 9% | in | lasso | pulled (ladder) | - | - |
-| Oblivion | C | heavy | 18 | 2 | 18 s | 73 | 14% | 18% | 18% | in | grab | grabbed (ladder) | - | - |
-| Power Mochi | V | utility | 6 | 1 | 35 s | 24 | 5% | 6% | 6% | - | melee | - | melee | a strength buff |
-| Blazing Storm | B | heavy | 26 | 12 | 25 s | 105 | 20% | 26% | 26% | in | storm | - | - | - |
-| Scorching Buzz Cut | N hold | ultimate | 55 | 8 | 180 s | 223 | 43% | 54% | 53% | in | ball | carried | - | the ball's blows, its slam and blast |
+| Grilled Lance | Z hold | heavy | 26 | 3 | 15 s | 105 | 23% | 29% | 29% | in | projectile | - | flight | - |
+| Elastic Lasso | X | signature | 9.5 | 2 | 11 s | 38 | 8% | 10% | 10% | in | lasso | pulled (ladder) | - | - |
+| Oblivion | C | heavy | 18 | 2 | 18 s | 73 | 16% | 20% | 20% | in | grab | grabbed (ladder) | - | - |
+| Power Mochi | V | utility | 6 | 1 | 35 s | 24 | 5% | 7% | 7% | - | melee | - | melee | a strength buff |
+| Blazing Storm | B | heavy | 26 | 12 | 25 s | 105 | 23% | 29% | 29% | in | storm | - | - | - |
+| Scorching Buzz Cut | N hold | ultimate | 55 | 8 | 180 s | 223 | 48% | 60% | 57% | in | ball | carried | - | the ball's blows, its slam and blast |
 
-Every move used on cooldown, without Haki: 7.5% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 8.3% of the target's health a second (a ceiling, never reached in a real fight).
 
 ### Soru
 
 | Move | Key | Role | Damage | Hits | Cooldown | Mob | PvP | Ryou | Limited | Band | Range | Control | Clash | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
-| Fire Breath | LMB hold | signature | 15 | 5 | 9 s | 61 | 12% | 15% | 15% | in | cone | burning | - | - |
-| Thunder Barrage | RMB | signature | 16 | 4 | 8 s | 65 | 12% | 16% | 16% | in | bolts | - | - | - |
+| Fire Breath | LMB hold | signature | 15 | 5 | 9 s | 61 | 13% | 16% | 16% | in | cone | burning | - | - |
+| Thunder Barrage | RMB | signature | 16 | 4 | 8 s | 65 | 14% | 18% | 18% | in | bolts | - | - | - |
 | Soul Pocus | Z | heavy | 1 | 1 | 25 s | 4 | 1% | 1% | 1% | under | - | lifespan taken | - | - |
-| Heavenly Fire | V | heavy | 30 | 18 | 24 s | 122 | 23% | 30% | 30% | in | 7 burst, 6 burning ground | burning | - | the blast and the burning ground |
-| Heavenly Feuer Blitz | N | heavy | 23 | 5 | 22 s | 93 | 18% | 23% | 23% | in | bolts | - | - | - |
+| Heavenly Fire | V | heavy | 30 | 18 | 24 s | 122 | 26% | 33% | 33% | in | 7 burst, 6 burning ground | burning | - | the blast and the burning ground |
+| Heavenly Feuer Blitz | N | heavy | 23 | 5 | 22 s | 93 | 20% | 25% | 25% | in | bolts | - | - | - |
 | Thundercloud Rider | B | utility | 5 | 1 | 25 s | 20 | 4% | 5% | 5% | - | ride | - | - | - |
-| Napoleon | X | utility | 12 | 2 | 7 s | 49 | 9% | 12% | 12% | - | blade | - | melee | the sword's own cuts |
-| Ikoku Sovereignty | C | signature | 16 | 1 | 12 s | 65 | 12% | 16% | 16% | in | thrust | - | melee | - |
-| Maser Cannon | M | ultimate | 61 | 16 | 75 s | 247 | 48% | 60% | 57% | in | 64 beam | burning | - | the beam, its impact and its splashes |
+| Napoleon | X | utility | 12 | 2 | 7 s | 49 | 10% | 13% | 13% | - | blade | - | melee | the sword's own cuts |
+| Ikoku Sovereignty | C | signature | 16 | 1 | 12 s | 65 | 14% | 18% | 18% | in | thrust | - | melee | - |
+| Maser Cannon | M | ultimate | 61 | 16 | 75 s | 247 | 53% | 67% | 60% | in | 64 beam | burning | - | the beam, its impact and its splashes |
 
-Every move used on cooldown, without Haki: 7.8% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 8.7% of the target's health a second (a ceiling, never reached in a real fight).
 
 ### Phoenix
 
 | Move | Key | Role | Damage | Hits | Cooldown | Mob | PvP | Ryou | Limited | Band | Range | Control | Clash | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
-| Phoenix Bullets | X | signature | 6 | 6 | 8 s | 24 | 5% | 6% | 6% | in | cone | burning | - | - |
-| Blue Flames | C | signature | 14 | 10 | 13 s | 57 | 11% | 14% | 14% | in | 15 vortex | dragged | - | - |
-| Majestic Kick | X | heavy | 15 | 1 | 16 s | 61 | 12% | 15% | 15% | in | 24 lock-on | knockdown 2.5 s (ladder) | - | cutscene |
-| Flame Rush | LMB | one blow | 3 | 1 | 0.3 s | 12 | 2% | 3% | 3% | in | 5 dash | - | melee | - |
-| Blue Tornado | X hold | heavy | 16 | 10 | 20 s | 65 | 12% | 16% | 16% | in | tornado | lifted | - | - |
-| Morning Sun | C hold | ultimate | 38 | 1 | 35 s | 154 | 30% | 37% | 37% | in | burst | burning ground | - | - |
-| Majestic Kick (full) | V | heavy | 22 | 1 | 16 s | 89 | 17% | 22% | 22% | in | 24 lock-on | knockdown (ladder) | - | cutscene |
+| Phoenix Bullets | X | signature | 6 | 6 | 8 s | 24 | 5% | 7% | 7% | in | cone | burning | - | - |
+| Blue Flames | C | signature | 14 | 10 | 13 s | 57 | 12% | 15% | 15% | in | 15 vortex | dragged | - | - |
+| Majestic Kick | X | heavy | 15 | 1 | 16 s | 61 | 13% | 16% | 16% | in | 24 lock-on | knockdown 2.5 s (ladder) | - | cutscene |
+| Flame Rush | LMB | one blow | 3 | 1 | 0.3 s | 12 | 3% | 3% | 3% | in | 5 dash | - | melee | - |
+| Blue Tornado | X hold | heavy | 16 | 10 | 20 s | 65 | 14% | 18% | 18% | in | tornado | lifted | - | - |
+| Morning Sun | C hold | ultimate | 38 | 1 | 35 s | 154 | 33% | 42% | 42% | in | burst | burning ground | - | - |
+| Majestic Kick (full) | V | heavy | 22 | 1 | 16 s | 89 | 19% | 24% | 24% | in | 24 lock-on | knockdown (ladder) | - | cutscene |
 
-Every move used on cooldown, without Haki: 7.0% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 7.8% of the target's health a second (a ceiling, never reached in a real fight).
 
 ### Lucci
 
 | Move | Key | Role | Damage | Hits | Cooldown | Mob | PvP | Ryou | Limited | Band | Range | Control | Clash | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
-| Shigan | X | quick | 6.5 | 1 | 4 s | 26 | 5% | 6% | 6% | in | melee | - | melee | - |
-| Rankyaku | C | signature | 9 | 1 | 8 s | 36 | 7% | 9% | 9% | in | projectile | - | flight | - |
+| Shigan | X | quick | 6.5 | 1 | 4 s | 26 | 6% | 7% | 7% | in | melee | - | melee | - |
+| Rankyaku | C | signature | 9 | 1 | 8 s | 36 | 8% | 10% | 10% | in | projectile | - | flight | - |
 | Soru | V | utility | 0 | 0 | 8 s | - | - | - | - | - | dash | - | - | - |
-| Tekkai Breaker | B | signature | 10 | 1 | 12 s | 40 | 8% | 10% | 10% | in | round | - | - | - |
-| Kami-e Counter | N | signature | 11 | 1 | 14 s | 45 | 9% | 11% | 11% | in | counter | - | melee | - |
-| Rankyaku: Cross Cut | M | heavy | 24 | 2 | 42 s | 97 | 19% | 24% | 24% | in | projectile | - | flight | - |
-| Leopard Barrage | X | signature | 16 | 5 | 9 s | 65 | 12% | 16% | 16% | in | melee | - | melee | - |
-| Rankyaku: Rake | C | signature | 10 | 1 | 10 s | 40 | 8% | 10% | 10% | in | projectile | - | flight | - |
-| Predatory Pounce | V | heavy | 16 | 1 | 15 s | 65 | 12% | 16% | 16% | in | leap | pinned (ladder) | melee | - |
-| Fang Wheel | B | signature | 14 | 6 | 12 s | 57 | 11% | 14% | 14% | in | melee | - | melee | - |
+| Tekkai Breaker | B | signature | 10 | 1 | 12 s | 40 | 9% | 11% | 11% | in | round | - | - | - |
+| Kami-e Counter | N | signature | 11 | 1 | 14 s | 45 | 10% | 12% | 12% | in | counter | - | melee | - |
+| Rankyaku: Cross Cut | M | heavy | 24 | 2 | 42 s | 97 | 21% | 26% | 26% | in | projectile | - | flight | - |
+| Leopard Barrage | X | signature | 16 | 5 | 9 s | 65 | 14% | 18% | 18% | in | melee | - | melee | - |
+| Rankyaku: Rake | C | signature | 10 | 1 | 10 s | 40 | 9% | 11% | 11% | in | projectile | - | flight | - |
+| Predatory Pounce | V | heavy | 16 | 1 | 15 s | 65 | 14% | 18% | 18% | in | leap | pinned (ladder) | melee | - |
+| Fang Wheel | B | signature | 14 | 6 | 12 s | 57 | 12% | 15% | 15% | in | melee | - | melee | - |
 | Iron Guard | N | utility | 0 | 0 | 15 s | - | - | - | - | - | - | - | - | a defence |
-| Rokuogan | M | ultimate | 38 | 1 | 48 s | 154 | 30% | 37% | 37% | in | cone | thrown | - | - |
-| Six Styles | LMB | one blow | 2.5 | 1 | 0.4 s | 10 | 2% | 2% | 2% | in | melee | - | melee | five-blow chain |
-| Finger Pistol Barrage | X hold | heavy | 26 | 20 | 15 s | 105 | 20% | 26% | 26% | in | melee | dragged | melee | - |
-| Sonic Kick | C | signature | 12 | 1 | 11 s | 49 | 9% | 12% | 12% | in | 34 projectile | thrown | flight | +9 burst to others |
-| Infinity Drive | V | heavy | 35 | 18 | 32 s | 142 | 27% | 34% | 34% | over | 26 lock-on | held (cutscene) | - | - |
-| Heaven's Demise | B | ultimate | 78.5 | 30 | 120 s | 318 | 61% | 77% | 64% | over | 26 lock-on | held, ragdolled | - | the cutscene's whole damage |
+| Rokuogan | M | ultimate | 38 | 1 | 48 s | 154 | 33% | 42% | 42% | in | cone | thrown | - | - |
+| Six Styles | LMB | one blow | 2.5 | 1 | 0.4 s | 10 | 2% | 3% | 3% | in | melee | - | melee | five-blow chain |
+| Finger Pistol Barrage | X hold | heavy | 26 | 20 | 15 s | 105 | 23% | 29% | 29% | in | melee | dragged | melee | - |
+| Sonic Kick | C | signature | 12 | 1 | 11 s | 49 | 10% | 13% | 13% | in | 34 projectile | thrown | flight | +9 burst to others |
+| Infinity Drive | V | heavy | 35 | 18 | 32 s | 142 | 30% | 38% | 38% | over | 26 lock-on | held (cutscene) | - | - |
+| Heaven's Demise | B | ultimate | 78.5 | 30 | 120 s | 318 | 68% | 86% | 66% | over | 26 lock-on | held, ragdolled | - | the cutscene's whole damage |
 
-Every move used on cooldown, without Haki: 13.9% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 15.5% of the target's health a second (a ceiling, never reached in a real fight).
 
 ### Ushi
 
 | Move | Key | Role | Damage | Hits | Cooldown | Mob | PvP | Ryou | Limited | Band | Range | Control | Clash | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
-| Shigan | X | quick | 6 | 1 | 4 s | 24 | 5% | 6% | 6% | in | melee | - | melee | - |
-| Rankyaku | C | signature | 8 | 1 | 8 s | 32 | 6% | 8% | 8% | in | projectile | - | flight | - |
+| Shigan | X | quick | 6 | 1 | 4 s | 24 | 5% | 7% | 7% | in | melee | - | melee | - |
+| Rankyaku | C | signature | 8 | 1 | 8 s | 32 | 7% | 9% | 9% | in | projectile | - | flight | - |
 | Soru | V | utility | 0 | 0 | 7 s | - | - | - | - | - | dash | - | - | - |
-| One-Two | X | signature | 11 | 2 | 9 s | 45 | 9% | 11% | 11% | in | melee | - | melee | - |
-| Bigan | C | signature | 12 | 1 | 8 s | 49 | 9% | 12% | 12% | in | melee | thrown | melee | - |
-| Sweep | V | signature | 10 | 1 | 11 s | 40 | 8% | 10% | 10% | in | round | thrown | melee | - |
-| Sky Slicer | B | heavy | 11 | 1 | 14 s | 45 | 9% | 11% | 11% | in | projectile | - | flight | - |
-| Axe | N | heavy | 15 | 1 | 17 s | 61 | 12% | 15% | 15% | in | melee | - | melee | - |
+| One-Two | X | signature | 11 | 2 | 9 s | 45 | 10% | 12% | 12% | in | melee | - | melee | - |
+| Bigan | C | signature | 12 | 1 | 8 s | 49 | 10% | 13% | 13% | in | melee | thrown | melee | - |
+| Sweep | V | signature | 10 | 1 | 11 s | 40 | 9% | 11% | 11% | in | round | thrown | melee | - |
+| Sky Slicer | B | heavy | 11 | 1 | 14 s | 45 | 10% | 12% | 12% | in | projectile | - | flight | - |
+| Axe | N | heavy | 15 | 1 | 17 s | 61 | 13% | 16% | 16% | in | melee | - | melee | - |
 
-Every move used on cooldown, without Haki: 6.1% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 6.8% of the target's health a second (a ceiling, never reached in a real fight).
 
 ### Bane
 
 | Move | Key | Role | Damage | Hits | Cooldown | Mob | PvP | Ryou | Limited | Band | Range | Control | Clash | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
-| Spring Punch | Z | signature | 7 | 1 | 7 s | 28 | 5% | 7% | 7% | in | melee | thrown | melee | - |
+| Spring Punch | Z | signature | 7 | 1 | 7 s | 28 | 6% | 8% | 8% | in | melee | thrown | melee | - |
 | Spring Jump | X | utility | 0 | 0 | 7 s | - | - | - | - | - | - | - | - | mobility |
-| Spring Hopper | C | signature | 12 | 3 | 13 s | 49 | 9% | 12% | 12% | in | hops | - | - | - |
-| Spring Cannon | V | heavy | 10 | 1 | 16 s | 40 | 8% | 10% | 10% | in | dash | thrown | melee | - |
+| Spring Hopper | C | signature | 12 | 3 | 13 s | 49 | 10% | 13% | 13% | in | hops | - | - | - |
+| Spring Cannon | V | heavy | 10 | 1 | 16 s | 40 | 9% | 11% | 11% | in | dash | thrown | melee | - |
 
-Every move used on cooldown, without Haki: 2.0% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 2.2% of the target's health a second (a ceiling, never reached in a real fight).
 
 ### Beri
 
@@ -245,20 +245,20 @@ Every move used on cooldown, without Haki: 2.0% of the target's health a second 
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
 | Body Separation | Z | utility | 0 | 0 | 20 s | - | - | - | - | - | - | - | - | - |
 | Scatter Dodge | X | utility | 0 | 0 | 7 s | - | - | - | - | - | - | - | - | - |
-| Sphere Strike | C | signature | 6 | 1 | 9 s | 24 | 5% | 6% | 6% | in | spheres | - | - | - |
+| Sphere Strike | C | signature | 6 | 1 | 9 s | 24 | 5% | 7% | 7% | in | spheres | - | - | - |
 
-Every move used on cooldown, without Haki: 0.5% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 0.6% of the target's health a second (a ceiling, never reached in a real fight).
 
 ### Bomu
 
 | Move | Key | Role | Damage | Hits | Cooldown | Mob | PvP | Ryou | Limited | Band | Range | Control | Clash | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
-| Explosive Punch | Z | signature | 8 | 2 | 7 s | 32 | 6% | 8% | 8% | in | melee | - | melee | - |
-| Bomb Shot | X | signature | 7 | 1 | 8 s | 28 | 5% | 7% | 7% | in | projectile | - | - | - |
+| Explosive Punch | Z | signature | 8 | 2 | 7 s | 32 | 7% | 9% | 9% | in | melee | - | melee | - |
+| Bomb Shot | X | signature | 7 | 1 | 8 s | 28 | 6% | 8% | 8% | in | projectile | - | - | - |
 | Explosive Propulsion | C | utility | 0 | 0 | 9 s | - | - | - | - | - | - | - | - | mobility |
-| Full Body Detonation | V | heavy | 12 | 1 | 22 s | 49 | 9% | 12% | 12% | in | round | - | - | - |
+| Full Body Detonation | V | heavy | 12 | 1 | 22 s | 49 | 10% | 13% | 13% | in | round | - | - | - |
 
-Every move used on cooldown, without Haki: 2.0% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 2.2% of the target's health a second (a ceiling, never reached in a real fight).
 
 ### Fuku
 
@@ -276,7 +276,7 @@ Every move used on cooldown, without Haki: 0.0% of the target's health a second 
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
 | Lightweight | Z | utility | 0 | 0 | 20 s | - | - | - | - | - | - | - | - | - |
 | Heavy Body | X | utility | 0 | 0 | 25 s | - | - | - | - | - | - | - | - | - |
-| 10,000 Kilo Press | C | signature | 8 | 1 | 13 s | 32 | 6% | 8% | 8% | in | drop | - | - | - |
+| 10,000 Kilo Press | C | signature | 8 | 1 | 13 s | 32 | 7% | 9% | 9% | in | drop | - | - | - |
 
 Every move used on cooldown, without Haki: 0.5% of the target's health a second (a ceiling, never reached in a real fight).
 
@@ -295,10 +295,10 @@ Every move used on cooldown, without Haki: 0.0% of the target's health a second 
 | Move | Key | Role | Damage | Hits | Cooldown | Mob | PvP | Ryou | Limited | Band | Range | Control | Clash | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
 | Wheel Drive | Z | utility | 0 | 0 | 18 s | - | - | - | - | - | - | - | - | mobility |
-| Wheel Strike | X | signature | 6 | 1 | 7 s | 24 | 5% | 6% | 6% | in | projectile | - | - | - |
-| Wheel Charge | C | signature | 7 | 1 | 11 s | 28 | 5% | 7% | 7% | in | dash | thrown | melee | - |
+| Wheel Strike | X | signature | 6 | 1 | 7 s | 24 | 5% | 7% | 7% | in | projectile | - | - | - |
+| Wheel Charge | C | signature | 7 | 1 | 11 s | 28 | 6% | 8% | 8% | in | dash | thrown | melee | - |
 
-Every move used on cooldown, without Haki: 1.2% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 1.3% of the target's health a second (a ceiling, never reached in a real fight).
 
 ### Sube
 
@@ -306,54 +306,54 @@ Every move used on cooldown, without Haki: 1.2% of the target's health a second 
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
 | Slipstream | Z | utility | 0 | 0 | 7 s | - | - | - | - | - | - | - | - | mobility |
 | Slippery Defense | X | utility | 0 | 0 | 20 s | - | - | - | - | - | - | - | - | defence |
-| Sliding Kick | C | signature | 6 | 1 | 9 s | 24 | 5% | 6% | 6% | in | slide | thrown | melee | - |
+| Sliding Kick | C | signature | 6 | 1 | 9 s | 24 | 5% | 7% | 7% | in | slide | thrown | melee | - |
 
-Every move used on cooldown, without Haki: 0.5% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 0.6% of the target's health a second (a ceiling, never reached in a real fight).
 
 ### Nika
 
 | Move | Key | Role | Damage | Hits | Cooldown | Mob | PvP | Ryou | Limited | Band | Range | Control | Clash | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
-| Gomu blows | LMB | one blow | 2.5 | 1 | 0.4 s | 10 | 2% | 2% | 2% | in | melee | - | melee | - |
-| Dawn Whip | - | heavy | 16 | 1 | 10 s | 65 | 12% | 16% | 16% | in | sweep | carried | melee | - |
+| Gomu blows | LMB | one blow | 2.5 | 1 | 0.4 s | 10 | 2% | 3% | 3% | in | melee | - | melee | - |
+| Dawn Whip | - | heavy | 16 | 1 | 10 s | 65 | 14% | 18% | 18% | in | sweep | carried | melee | - |
 
-Every move used on cooldown, without Haki: 3.2% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 3.6% of the target's health a second (a ceiling, never reached in a real fight).
 
 ### Black Leg
 
 | Move | Key | Role | Damage | Hits | Cooldown | Mob | PvP | Ryou | Limited | Band | Range | Control | Clash | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
-| Kicks | LMB | one blow | 3.3 | 1 | 0.5 s | 13 | 3% | 3% | 3% | in | melee | burning | melee | x1.3 blows, burning |
+| Kicks | LMB | one blow | 3.3 | 1 | 0.5 s | 13 | 3% | 4% | 4% | in | melee | burning | melee | x1.3 blows, burning |
 
-Every move used on cooldown, without Haki: 2.6% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 2.9% of the target's health a second (a ceiling, never reached in a real fight).
 
 ### Six Powers
 
 | Move | Key | Role | Damage | Hits | Cooldown | Mob | PvP | Ryou | Limited | Band | Range | Control | Clash | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
-| Storm Leg | - | signature | 9 | 1 | 7 s | 36 | 7% | 9% | 9% | in | projectile | - | flight | - |
+| Storm Leg | - | signature | 9 | 1 | 7 s | 36 | 8% | 10% | 10% | in | projectile | - | flight | - |
 
-Every move used on cooldown, without Haki: 1.0% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 1.1% of the target's health a second (a ceiling, never reached in a real fight).
 
 ### Iron Fist
 
 | Move | Key | Role | Damage | Hits | Cooldown | Mob | PvP | Ryou | Limited | Band | Range | Control | Clash | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
-| Love Fist | - | signature | 8 | 1 | 8 s | 32 | 6% | 8% | 8% | in | melee | - | melee | 6.5 without Armament |
-| Crusher | - | heavy | 26 | 1 | 14 s | 105 | 20% | 26% | 26% | in | melee | launched | melee | 20 without Ryou |
-| Blue Hole | - | heavy | 36 | 2 | 16 s | 146 | 28% | 35% | 35% | over | melee | stunned 4 s (ladder) | melee | uppercut and slam |
-| Galaxy Divide | - | ultimate | 26 | 1 | 40 s | 105 | 20% | 26% | 26% | in | beam | split | melee | - |
-| Galaxy Infinitum | - | ultimate | 46 | 11 | 45 s | 186 | 36% | 45% | 45% | in | melee | held | melee | ten blows and a finish |
+| Love Fist | - | signature | 8 | 1 | 8 s | 32 | 7% | 9% | 9% | in | melee | - | melee | 6.5 without Armament |
+| Crusher | - | heavy | 26 | 1 | 14 s | 105 | 23% | 29% | 29% | in | melee | launched | melee | 20 without Ryou |
+| Blue Hole | - | heavy | 36 | 2 | 16 s | 146 | 31% | 40% | 40% | over | melee | stunned 4 s (ladder) | melee | uppercut and slam |
+| Galaxy Divide | - | ultimate | 26 | 1 | 40 s | 105 | 23% | 29% | 29% | in | beam | split | melee | - |
+| Galaxy Infinitum | - | ultimate | 46 | 11 | 45 s | 186 | 40% | 50% | 50% | in | melee | held | melee | ten blows and a finish |
 
-Every move used on cooldown, without Haki: 5.3% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 5.9% of the target's health a second (a ceiling, never reached in a real fight).
 
 ### Swordsman
 
 | Move | Key | Role | Damage | Hits | Cooldown | Mob | PvP | Ryou | Limited | Band | Range | Control | Clash | Note |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
-| Iai | - | heavy | 26 | 1 | 8 s | 105 | 20% | 26% | 26% | in | slash | stunned 1.2 s | melee | 10 to 26 with the hold |
+| Iai | - | heavy | 26 | 1 | 8 s | 105 | 23% | 29% | 29% | in | slash | stunned 1.2 s | melee | 10 to 26 with the hold |
 
-Every move used on cooldown, without Haki: 2.5% of the target's health a second (a ceiling, never reached in a real fight).
+Every move used on cooldown, without Haki: 2.8% of the target's health a second (a ceiling, never reached in a real fight).
 
 ## Findings and corrections
 

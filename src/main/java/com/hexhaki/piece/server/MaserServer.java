@@ -75,7 +75,7 @@ final class MaserServer {
         }
         int slot = NapoleonServer.find(player);
         if (slot < 0) {
-            NapoleonServer.say(player, "Napoleon is not with you: press X to call him");
+            NapoleonServer.say(player, "Napoleon is not at hand: X calls him");
             return;
         }
         ItemStack napoleon = player.m_150109_().m_8020_(slot);
@@ -86,7 +86,7 @@ final class MaserServer {
             from = form == NapoleonRules.BLADE ? IkokuRules.FROM_BLADE : IkokuRules.FROM_HELD;
         } else {
             if (KatanaItem.of(held) != null) {
-                NapoleonServer.say(player, "Your hand holds another blade");
+                NapoleonServer.say(player, "Another blade is in the hand");
                 return;
             }
             from = slot == 39 && form == NapoleonRules.HAT ? IkokuRules.FROM_HEAD : IkokuRules.FROM_PACK;

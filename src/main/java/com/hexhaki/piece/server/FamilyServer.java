@@ -227,7 +227,7 @@ public final class FamilyServer {
         long now = player.m_9236_().m_46467_();
         boolean she = ProfileServer.of(player).gender().female();
         LivingEntity mother = she ? player : npc;
-        PieceNetwork.sendTo(player, new S2CScene(S2CScene.NIGHT, "Later that night...", "You stay with " + name(npc) + " until morning."));
+        PieceNetwork.sendTo(player, new S2CScene(S2CScene.NIGHT, "Later that night...", "The night with " + name(npc) + ", until morning."));
         if (carrying(mother) != null) {
             return;
         }
@@ -351,8 +351,8 @@ public final class FamilyServer {
                 family(player).m_128356_("Expecting", -1L);
             }
             if (player.m_20280_(mother) <= SHOWN * SHOWN) {
-                PieceNetwork.sendTo(player, new S2CScene(S2CScene.BIRTH, "Some time later...", (motherPlays ? "You gave birth to " : motherName
-                    + " gave birth to ") + what));
+                PieceNetwork.sendTo(player, new S2CScene(S2CScene.BIRTH, "Some time later...", (motherPlays ? "The baby is here: "
+                    : motherName + " gave birth to ") + what));
             } else {
                 Say.to(player, Say.Look.FAMILY, "A child is born", motherName + " had " + what);
             }

@@ -233,10 +233,10 @@ public final class Realm {
         IslandServer.known(level, island, player);
         String isle = IslandServer.name(level, island);
         for (ServerPlayer p : level.m_7654_().m_6846_().m_11314_()) {
-            Say.to(p, Say.Look.REALM, isle, p == player ? "is your island now" : "belongs to " + name + " now");
+            Say.to(p, Say.Look.REALM, isle, p == player ? "is claimed, shore to shore" : "belongs to " + name + " now");
         }
         int tax = tax(level, island);
-        PieceNetwork.sendTo(player, S2CAlert.of(AlertView.Kind.OWNED, "TERRITORY CLAIMED", isle, "The whole island is yours",
+        PieceNetwork.sendTo(player, S2CAlert.of(AlertView.Kind.OWNED, "TERRITORY CLAIMED", isle, "The whole island, shore to shore",
             tax > 0 ? HexRules.say(tax) + " of tax a day" : ""));
         IslandServer.told(level, island);
     }

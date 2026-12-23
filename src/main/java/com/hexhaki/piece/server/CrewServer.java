@@ -245,7 +245,7 @@ public final class CrewServer {
             }
             case CrewRules.Op.FOUND -> {
                 String name = CrewRules.cleanName(text);
-                why = c != null ? "You are in a crew already: leave it first" : CrewRules.sideProblem(side(player));
+                why = c != null ? "Already in a crew: leave it first" : CrewRules.sideProblem(side(player));
                 if (why == null) {
                     why = CrewRules.nameProblem(name, store.names(null));
                 }
@@ -287,7 +287,7 @@ public final class CrewServer {
                 }
                 if (why == null) {
                     store.invite(whoId, c, nameOf(player), now + CrewRules.INVITE_TICKS);
-                    say(player, "You invited " + nameOf(who) + " aboard");
+                    say(player, nameOf(who) + " is invited aboard");
                     Say.to(who, Say.Look.CREW, c.name, nameOf(player) + " offers a place aboard \u00a77(log P, the Crew page)");
                     sync(who, null);
                     sync(player, null);
@@ -298,7 +298,7 @@ public final class CrewServer {
                 CrewStore.Invite invite = store.invitation(me, text, now);
                 CrewStore.Crew to = invite == null ? null : store.byId(invite.crew());
                 if (c != null) {
-                    why = "You are in a crew already: leave it first";
+                    why = "Already in a crew: leave it first";
                 } else if (to == null) {
                     why = "That invitation has lapsed";
                 } else if (to.members.size() >= CrewRules.MEMBERS_MAX) {
@@ -323,7 +323,7 @@ public final class CrewServer {
             }
             case CrewRules.Op.LEAVE -> {
                 if (c == null) {
-                    why = "You are in no crew";
+                    why = "In no crew";
                 } else {
                     Set<UUID> told = new LinkedHashSet<>(c.members.keySet());
                     store.leave(c, me);
@@ -342,9 +342,9 @@ public final class CrewServer {
                 CrewRules.Act act = op == CrewRules.Op.KICK ? CrewRules.Act.KICK : op == CrewRules.Op.PROMOTE ? CrewRules.Act.PROMOTE
                     : op == CrewRules.Op.DEMOTE ? CrewRules.Act.DEMOTE : CrewRules.Act.CAPTAINCY;
                 if (theirs == null || whoId.equals(me)) {
-                    why = "They are not in your crew";
+                    why = "Not one of this crew";
                 } else if (!CrewRules.may(role, act, theirs)) {
-                    why = "That is not yours to do";
+                    why = "Only a higher rank may do that";
                 }
                 if (why == null) {
                     String name = c.nameOf(whoId);

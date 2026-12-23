@@ -57,7 +57,8 @@ public final class AbilitiesPage {
      * WiFi Haki open with it; -1 unknown, read as open).
      */
     public static Section section(Keys keys, boolean conqueror, boolean galaxy, Katana held, int level) {
-        boolean wifiBlade = held == null || level < 0 || BladeMastery.open(held, level, BladeMastery.WIFI);
+        boolean katana = held == null || BladeMastery.wifi(held);
+        boolean wifiBlade = katana && (held == null || level < 0 || BladeMastery.open(held, level, BladeMastery.WIFI));
         List<Entry> entries = new ArrayList<>();
         entries.add(Entry.of("Blade: draw and cuts", keys.attack(), "a blade in the main hand",
             "Any katana, saber, Yoru or mace in the main hand: the first press draws it from its sheath, slowly, and every press after is"
@@ -67,10 +68,11 @@ public final class AbilitiesPage {
                 + " Armament on, once the blade's own mastery reaches " + BladeMastery.SLASH + ", the cut becomes a flying slash.", true, ""));
         entries.add(Entry.of("Blade: quick draw", "Ctrl+" + keys.attack(), "a blade with a sheath",
             "The draw and a cut in one movement, straight out of the sheath.", true, ""));
-        entries.add(Entry.of("WiFi Haki", keys.page(keys.n()) + " hold", "a blade in the main hand",
-            "Held, the blade eases a little out of its sheath and the Conqueror's lightning bursts from the gap at whatever stands ahead;"
-                + " let go, the blade slides home. Each blade opens it at its own mastery " + BladeMastery.WIFI + ".", conqueror && wifiBlade,
-            !conqueror || held == null ? "Needs the Conqueror's Haki (P, Quests)" : "Needs " + held.display() + " at mastery " + BladeMastery.WIFI));
+        entries.add(Entry.of("WiFi Haki", keys.page(keys.n()) + " hold", "a katana in the main hand",
+            "Held, the katana eases a little out of its sheath and the Conqueror's lightning bursts from the gap at whatever stands ahead;"
+                + " let go, it slides home. A katana's power alone, each opening it at its own mastery " + BladeMastery.WIFI + ".", conqueror && wifiBlade,
+            !conqueror || held == null ? "Needs the Conqueror's Haki (P, Quests)"
+                : !katana ? "Needs a katana in the main hand" : "Needs " + held.display() + " at mastery " + BladeMastery.WIFI));
         entries.add(Entry.of("Galaxy Impact", keys.page(keys.m()), "then its ten keys, one after another",
             IronMove.IMPACT.description() + " Ryou and the Conqueror's Haki must both be raised as it is thrown.", galaxy,
             "Its quest: level 200, after Ryou (P, Quests)"));
@@ -125,7 +127,7 @@ public final class AbilitiesPage {
         return new Section("Blades", status, STEEL, progress, List.of(
             "Every blade is learnt on its own: each cut landed with it, and each foe it fells, adds to its mastery, kept for good.",
             "Mastery " + BladeMastery.SLASH + " opens its flying slash (a Kanabo's Thunder Bagua), " + BladeMastery.TRAIT
-                + " wakes its own character, " + BladeMastery.WIFI + " opens WiFi Haki and " + BladeMastery.MAX
+                + " wakes its own character, " + BladeMastery.WIFI + " opens a katana's WiFi Haki and " + BladeMastery.MAX
                 + " brings its character to full strength. Every level cuts " + Math.round(BladeMastery.PER_LEVEL * 100) + "% harder.",
             "A finer blade asks more of its wielder before it answers."), entries);
     }
@@ -147,7 +149,7 @@ public final class AbilitiesPage {
         if (k == Katana.NAPOLEON) {
             d.append(" The Soru fruit's own blade: every power open from the start.");
         } else {
-            int next = BladeMastery.nextGate(level);
+            int next = BladeMastery.nextGate(k, level);
             if (next <= BladeMastery.MAX) {
                 d.append(" Next, at mastery ").append(next).append(": ").append(BladeMastery.opens(k, next)).append('.');
             }

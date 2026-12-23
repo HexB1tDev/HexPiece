@@ -579,7 +579,7 @@ public final class ShipyardServer {
                 ship.refit();
                 giveCarving(player, was);
                 FleetSounds.repair(ship, player);
-                tell(player, title + " fitted to her bow" + (was.isEmpty() ? "" : ": her old one is in your pack"));
+                tell(player, title + " fitted to her bow" + (was.isEmpty() ? "" : ": her old one is in the pack"));
             }
             case Figureheads.TAKE_OFF -> {
                 if (!c.id().equals(ship.figurehead)) {

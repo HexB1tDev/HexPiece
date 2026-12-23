@@ -41,8 +41,9 @@ public final class StyleInput {
     private StyleInput() {
     }
 
-    /** 5.5.2: the Swordsman's N (WiFi Haki) is held: its press sent, its release not yet. */
+    /** WiFi Haki's key is held: its press sent, its release not yet; the blade it was pressed with (another in the hand lets it go). */
     private static boolean wifiN;
+    private static com.hexhaki.piece.sword.Katana wifiBlade;
 
     /** 2.1.4: the Swordsman's right button is held (a charge asked for, its release not yet sent). */
     private static boolean charging;
@@ -196,12 +197,14 @@ public final class StyleInput {
             PieceNetwork.toServer(new C2SStyleAction(com.hexhaki.piece.server.IronFist.N_KEY));
         }
         ironN = nHeld;
-        // WiFi Haki (held: its pull; let go: the strike) is the blade's: N on the Abilities' second page (6.7.1: whoever holds a blade;
+        // WiFi Haki (held: its pull; let go: the strike) is a katana's: N on the Abilities' second page (with another blade the server says so;
         // with a kit fruit the page is reached with the secondary-preset key, client/SecondaryPreset)
         boolean wifiHeld = minecraft.f_91074_ != null && minecraft.f_91080_ == null && bladeInHand(minecraft)
-            && SecondaryPreset.style(SecondaryPreset.N) && PieceKeys.FRUIT_N.m_90857_();
+            && SecondaryPreset.style(SecondaryPreset.N) && PieceKeys.FRUIT_N.m_90857_()
+            && (!wifiN || KatanaItem.of(minecraft.f_91074_.m_21205_()) == wifiBlade);
         if (wifiHeld != wifiN) {
             if (wifiHeld) {
+                wifiBlade = KatanaItem.of(minecraft.f_91074_.m_21205_());
                 PieceNetwork.toServer(new C2SSword(C2SSword.WIFI));
             } else if (minecraft.f_91074_ != null) {
                 PieceNetwork.toServer(new C2SSword(C2SSword.WIFI_RELEASE));

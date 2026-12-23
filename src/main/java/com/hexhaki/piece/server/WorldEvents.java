@@ -347,7 +347,7 @@ public final class WorldEvents {
         }
         if (e == WorldEvent.FESTIVAL && s.island != Long.MIN_VALUE && WantedServer.stars(p) > 0
             && WantedRules.island(p.m_20185_(), p.m_20189_()) == s.island) {
-            return "Wanted here: the festival is closed to you";
+            return "Wanted here: the festival is closed";
         }
         return "";
     }

@@ -94,7 +94,9 @@ public final class ProgressTests {
             Check.that(20.0 + ProgressRules.health(p) <= 1024.0, "Vitality never past Minecraft's most health, 1024 (" + p + " points)");
         }
         Check.near(ProgressRules.health(100), c.vitalityMost, 1e-9, "Vitality reaches its most by the top");
-        Check.near(ProgressRules.toughness(100), 1.0 + c.vitalityToughness, 1e-9, "and its toughness, as before");
+        Check.near(ProgressRules.toughness(100), 1.0 + c.vitalityToughness, 1e-9, "and its toughness");
+        double most = (20.0 + ProgressRules.health(100)) * ProgressRules.toughness(100);
+        Check.that(most > 4000 && most < 5500, "a maxed Vitality's health bar: " + most);
         Check.that(ProgressRules.dodge(0) > 0.1 && ProgressRules.dodge(100) < 0.95, "Visual: worth having at once, never certain at its top");
         for (Attribute a : Attribute.values()) {
             Check.that(ProgressRules.cap(a) == 100, a + " takes a hundred points");
@@ -146,6 +148,16 @@ public final class ProgressTests {
         Check.that(old.stale && old.maxLevel == 9999, "an older file: its 5,000 levels raised to 9,999");
         Check.that(old.xp("fish") == 9, "its experience settings kept");
         Check.that(!ProgressConfig.read(MiniJson.parse(old.write())).stale && !back.stale, "written again, it is current");
+        // a version 3 file with the Vitality it was written with takes the weaker one; one that set its own keeps it
+        String third = d.write().replace("\"version\": 4", "\"version\": 3").replace("\"vitality_health_per_point\": 16", "\"vitality_health_per_point\": 20")
+            .replace("\"vitality_health_most\": 800", "\"vitality_health_most\": 1000")
+            .replace("\"vitality_toughness_at_top\": 5", "\"vitality_toughness_at_top\": 9");
+        ProgressConfig was = ProgressConfig.read(MiniJson.parse(third));
+        Check.that(third.contains("\"vitality_toughness_at_top\": 9") && was.stale && was.write().equals(d.write()), "1.0.1's file takes the new Vitality");
+        ProgressConfig own = ProgressConfig.read(MiniJson.parse(third.replace("\"vitality_health_most\": 1000", "\"vitality_health_most\": 600")));
+        Check.that(own.vitalityMost == 600 && own.vitalityHealth == 20 && own.vitalityToughness == 9, "a server's own Vitality is kept");
+        ProgressConfig same = ProgressConfig.read(MiniJson.parse(third.replace("\"version\": 3", "\"version\": 4")));
+        Check.that(same.vitalityMost == 1000 && !same.stale, "and so is the old one, set again by hand");
         String text = "{\"version\": 3, \"levels\": {\"xp_base\": 80, \"max_level\": 400}, \"attributes\": {\"vitality_health_per_point\": 3,"
             + " \"visual_dodge_at_top\": 7, \"strength_max_points\": 50}, \"fruits\": {\"prices\": {\"ultimate\": 9}, \"cooldown_times\": 0.5,"
             + " \"moves\": {\"pika\": {\"Yata no Kagami\": 12}}}, \"xp\": {\"fish\": 9, \"nonsense\": 4}}";

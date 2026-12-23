@@ -33,10 +33,13 @@ public final class ProgressConfig {
     public int maxLevel = 9999;
 
     /**
-     * The file's version: a file older than this keeps its experience and event settings and takes everything else anew (version 3: four
-     * masteries and three Haki of 100 points each, no level cap, a fruit's moves bought by their weight).
+     * The file's version. A file from before version 3 (four masteries and three Haki of 100 points each, no level cap, a fruit's moves
+     * bought by their weight) keeps its experience and event settings and takes everything else anew. Version 4 made Vitality weaker: a
+     * version 3 file that still has the Vitality it was written with ({@link #VITALITY_3}) takes the new one, one that set its own keeps it.
      */
-    public static final int VERSION = 3;
+    public static final int VERSION = 4;
+    /** Vitality's health a point, its most health and its toughness in version 3. */
+    private static final double[] VITALITY_3 = {20.0, 1000.0, 9.0};
     /** Whether the file read was older than {@link #VERSION} (server/ProgressServer writes it again). */
     public boolean stale;
 
@@ -52,9 +55,9 @@ public final class ProgressConfig {
     public double strengthBonus = 2.0;
     public double staminaBase = 200.0;
     public double staminaBonus = 800.0;
-    public double vitalityHealth = 20.0;
-    public double vitalityMost = 1000.0;
-    public double vitalityToughness = 9.0;
+    public double vitalityHealth = 16.0;
+    public double vitalityMost = 800.0;
+    public double vitalityToughness = 5.0;
     public double expertiseSpeed = 3.0;
     public double expertiseRepair = 1.5;
     public double expertiseLuck = 5.0;
@@ -176,6 +179,12 @@ public final class ProgressConfig {
             c.vitalityHealth = num(a.get("vitality_health_per_point"), c.vitalityHealth, 0, 1000);
             c.vitalityMost = num(a.get("vitality_health_most"), c.vitalityMost, 0, 1004);
             c.vitalityToughness = num(a.get("vitality_toughness_at_top"), c.vitalityToughness, 0, 1000);
+            if (version < 4 && c.vitalityHealth == VITALITY_3[0] && c.vitalityMost == VITALITY_3[1] && c.vitalityToughness == VITALITY_3[2]) {
+                ProgressConfig now = new ProgressConfig();
+                c.vitalityHealth = now.vitalityHealth;
+                c.vitalityMost = now.vitalityMost;
+                c.vitalityToughness = now.vitalityToughness;
+            }
             c.expertiseSpeed = num(a.get("expertise_speed_at_top"), c.expertiseSpeed, 0, 100);
             c.expertiseRepair = num(a.get("expertise_repair_at_top"), c.expertiseRepair, 0, 100);
             c.expertiseLuck = num(a.get("expertise_luck_at_top"), c.expertiseLuck, 0, 100);

@@ -175,7 +175,7 @@ its own.
 
 Every blade is learnt on its own. Each cut landed with a blade, and each foe it fells, adds to that blade's **mastery**, from 0 to 10,
 kept for good. Every level cuts a little harder; mastery 3 opens the blade's flying slash (a Kanabo's Thunder Bagua), 5 wakes its
-**character**, 8 opens WiFi Haki and 10 brings its character to full strength. A finer blade asks more of its wielder. The characters
+**character**, 8 opens a katana's WiFi Haki (a katana's alone: no saber, Kanabo, naginata or Yoru has it) and 10 brings its character to full strength. A finer blade asks more of its wielder. The characters
 follow each blade's temper and story: Crimson Dawn and Blood Moon leave bleeding wounds, Frostglass chills, Sunfire and Imperial Phoenix
 set alight, Cobalt Storm and Starfall stun with a crack of lightning, Venom Orchid poisons, Obsidian Eclipse drinks from every cut,
 Yoru cuts through armour, and every other blade has its own. The log's Abilities page lists every blade learnt, its mastery and its
@@ -253,7 +253,7 @@ Every key can be changed in **Options → Controls**.
 | Key | What it does |
 | --- | --- |
 | `Z` `X` `C` `V` `B` `N` `M` | Your Devil Fruit's moves |
-| Hold `Left Alt` + a move key | The Abilities' second page: a held blade's WiFi Haki (`N`) and Galaxy Impact (`M`) |
+| Hold `Left Alt` + a move key | The Abilities' second page: a held katana's WiFi Haki (`N`) and Galaxy Impact (`M`) |
 | `Left mouse` / `Right mouse` | With a sword in hand: its cuts / its charge or iai (`Ctrl` + `Left mouse`: the quick draw) |
 | `J` | Armament Haki (tap); hold for Ryou once unlocked |
 | `H` | Visual (Observation) Haki, on and off |
@@ -271,7 +271,7 @@ own that everyone around hears. No key brings it. Once it ends, the fruit rests 
 again. A death in Gear 5, during the rest or in water is a real one, and the one after it awakens the fruit.
 
 The **Abilities board** on the left of the screen lists everything at once: the Devil Fruit's moves first, then, under a red
-heading, every other ability gained (a held blade's moves, WiFi Haki, Galaxy Impact), each with the key that throws it. The
+heading, every other ability gained (a held blade's moves, a katana's WiFi Haki, Galaxy Impact), each with the key that throws it. The
 **Abilities** page of the Captain's Log lists the same with what each one does and what a locked one still needs.
 
 ### 4. Quests

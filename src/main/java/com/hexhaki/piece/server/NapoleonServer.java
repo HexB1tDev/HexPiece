@@ -181,7 +181,7 @@ public final class NapoleonServer {
         if (worn) {
             player.m_8061_(EquipmentSlot.HEAD, napoleon);
         } else if (!player.m_150109_().m_36054_(napoleon) || !napoleon.m_41619_()) {
-            say(player, "No room for Napoleon: clear your head or a slot");
+            say(player, "No room for Napoleon: the head and every slot are taken");
             return;
         }
         root.m_128356_(LIVE, id);
@@ -205,7 +205,7 @@ public final class NapoleonServer {
                 if (!held.m_41619_() && (!inventory.m_36054_(held) || !held.m_41619_())) {
                     player.m_21008_(InteractionHand.MAIN_HAND, held);
                     player.m_8061_(EquipmentSlot.HEAD, napoleon);
-                    say(player, "Your hands are full: free a slot for what you hold");
+                    say(player, "No free slot for what the hand holds");
                     return;
                 }
             } else {
@@ -436,7 +436,7 @@ public final class NapoleonServer {
         }
         if (moved) {
             menu.m_38946_();
-            say(player, "Napoleon stays with you");
+            say(player, "Napoleon stays at his captain's side");
         }
     }
 

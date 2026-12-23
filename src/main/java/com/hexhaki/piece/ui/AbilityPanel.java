@@ -145,6 +145,16 @@ public final class AbilityPanel {
             return !this.hakiSlots.isEmpty();
         }
 
+        /** Whether the carried blade is one WiFi Haki answers to (a katana; one not named: read as one). */
+        public boolean wifi() {
+            for (com.hexhaki.piece.sword.Katana k : com.hexhaki.piece.sword.Katana.values()) {
+                if (k.display().equals(this.blade)) {
+                    return com.hexhaki.piece.sword.BladeMastery.wifi(k);
+                }
+            }
+            return true;
+        }
+
         /** 6.7.4: whether the held blade's own mastery has reached {@code gate} (-1, unknown: open). */
         public boolean blade(int gate) {
             return this.bladeLevel < 0 || this.bladeLevel >= gate;
@@ -190,8 +200,8 @@ public final class AbilityPanel {
     }
 
     /**
-     * The Abilities' lines, the powers that are not the fruit's: a carried blade's (dim while it is not in the hand), WiFi Haki with it
-     * once the Conqueror's Haki is open, Galaxy Impact once its quest is done; a key of the second page named with the modifier when a
+     * The Abilities' lines, the powers that are not the fruit's: a carried blade's (dim while it is not in the hand), WiFi Haki with a
+     * katana once the Conqueror's Haki is open, Galaxy Impact once its quest is done; a key of the second page named with the modifier when a
      * fruit holds the keys, dim while Gear 5 fights with the fruit alone.
      */
     static List<Row> abilities(Input in) {
@@ -205,7 +215,7 @@ public final class AbilityPanel {
             for (Row row : blade) {
                 rows.add(selected ? row : dim(row));
             }
-            if (in.conqueror()) {
+            if (in.conqueror() && in.wifi()) {
                 Row wifi = Row.of(page + key(in, "extra_n") + " hold", "WiFi Haki", HAKI);
                 rows.add(selected && reached && in.blade(com.hexhaki.piece.sword.BladeMastery.WIFI) ? wifi : dim(wifi));
             }

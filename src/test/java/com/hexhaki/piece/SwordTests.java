@@ -89,9 +89,10 @@ public final class SwordTests {
             boolean napoleon = k == Katana.NAPOLEON;
             Check.that(com.hexhaki.piece.sword.BladeMastery.open(k, 0, com.hexhaki.piece.sword.BladeMastery.SLASH) == napoleon,
                 k + ": the slash shut at 0" + (napoleon ? ", except the Soru fruit's own blade" : ""));
-            Check.that(com.hexhaki.piece.sword.BladeMastery.open(k, com.hexhaki.piece.sword.BladeMastery.WIFI, com.hexhaki.piece.sword.BladeMastery.WIFI)
+            Check.that(com.hexhaki.piece.sword.BladeMastery.open(k, com.hexhaki.piece.sword.BladeMastery.MAX, com.hexhaki.piece.sword.BladeMastery.WIFI) == (k.category() == Katana.Category.KATANA)
+                && com.hexhaki.piece.sword.BladeMastery.wifi(k) == (k.category() == Katana.Category.KATANA)
                 && com.hexhaki.piece.sword.BladeMastery.open(k, com.hexhaki.piece.sword.BladeMastery.WIFI, com.hexhaki.piece.sword.BladeMastery.SLASH),
-                k + ": a gate open at and past its level");
+                k + ": a gate open at and past its level, WiFi Haki's a katana's alone");
         }
         Check.that(com.hexhaki.piece.sword.BladeMastery.need(Katana.SILVER_CRANE, 5) < com.hexhaki.piece.sword.BladeMastery.need(Katana.CRIMSON_DAWN, 5)
             && com.hexhaki.piece.sword.BladeMastery.need(Katana.CRIMSON_DAWN, 5) < com.hexhaki.piece.sword.BladeMastery.need(Katana.COBALT_STORM, 5)
@@ -111,10 +112,16 @@ public final class SwordTests {
         Check.that(com.hexhaki.piece.sword.BladeMastery.need(Katana.SILVER_CRANE, 3) / fight >= 15
             && com.hexhaki.piece.sword.BladeMastery.need(Katana.SILVER_CRANE, 3) / fight <= 60, "the slash takes a few dozen fights");
         Check.that(com.hexhaki.piece.sword.BladeMastery.need(Katana.YORU, 10) / fight >= 200, "Yoru's top takes hundreds");
-        Check.that(com.hexhaki.piece.sword.BladeMastery.nextGate(0) == com.hexhaki.piece.sword.BladeMastery.SLASH
-            && com.hexhaki.piece.sword.BladeMastery.nextGate(3) == com.hexhaki.piece.sword.BladeMastery.TRAIT
-            && com.hexhaki.piece.sword.BladeMastery.nextGate(9) == com.hexhaki.piece.sword.BladeMastery.MAX
-            && com.hexhaki.piece.sword.BladeMastery.nextGate(10) > com.hexhaki.piece.sword.BladeMastery.MAX, "the next gate");
+        Check.that(com.hexhaki.piece.sword.BladeMastery.nextGate(Katana.FROSTGLASS, 0) == com.hexhaki.piece.sword.BladeMastery.SLASH
+            && com.hexhaki.piece.sword.BladeMastery.nextGate(Katana.FROSTGLASS, 3) == com.hexhaki.piece.sword.BladeMastery.TRAIT
+            && com.hexhaki.piece.sword.BladeMastery.nextGate(Katana.FROSTGLASS, 9) == com.hexhaki.piece.sword.BladeMastery.MAX
+            && com.hexhaki.piece.sword.BladeMastery.nextGate(Katana.FROSTGLASS, 10) > com.hexhaki.piece.sword.BladeMastery.MAX
+            && com.hexhaki.piece.sword.BladeMastery.nextGate(Katana.FROSTGLASS, 5) == com.hexhaki.piece.sword.BladeMastery.WIFI
+            && com.hexhaki.piece.sword.BladeMastery.nextGate(Katana.YORU, 5) == com.hexhaki.piece.sword.BladeMastery.MAX, "the next gate, Yoru's without WiFi Haki");
+        for (Katana k : new Katana[] {Katana.YORU, Katana.GRYPHON, Katana.IRON_MACE, Katana.MURAKUMOGIRI, Katana.NAPOLEON}) {
+            Check.that(!com.hexhaki.piece.sword.BladeMastery.wifi(k) && com.hexhaki.piece.sword.BladeMastery.opens(k, com.hexhaki.piece.sword.BladeMastery.WIFI).isEmpty(), k + ": no WiFi Haki");
+        }
+        Check.that(com.hexhaki.piece.sword.BladeMastery.wifi(Katana.YAKUZA_KASEN) && !com.hexhaki.piece.sword.BladeMastery.wifi(null), "the cane's katana has it, an empty hand not");
         for (int l = 0; l <= com.hexhaki.piece.sword.BladeMastery.MAX; l++) {
             boolean gate = l == 3 || l == 5 || l == 8 || l == 10;
             Check.that(com.hexhaki.piece.sword.BladeMastery.opens(Katana.FROSTGLASS, l).isEmpty() != gate, "a gate names what it opens (" + l + ")");
@@ -193,6 +200,8 @@ public final class SwordTests {
         Check.that(!low.entries().get(3).open() && low.entries().get(3).lock().contains("Sunfire at mastery 8") && high.entries().get(3).open(),
             "WiFi Haki shut until the blade's mastery 8");
         Check.that(com.hexhaki.piece.ui.AbilitiesPage.section(keys, true, false).entries().get(3).open(), "no blade held: as before");
+        com.hexhaki.piece.ui.LogbookView.Section saber = com.hexhaki.piece.ui.AbilitiesPage.section(keys, true, false, Katana.GRYPHON, 10);
+        Check.that(!saber.entries().get(3).open() && saber.entries().get(3).lock().contains("a katana"), "a saber, mastered: WiFi Haki needs a katana");
         java.util.Map<String, String> k = new java.util.HashMap<>();
         k.put("attack", "LMB");
         k.put("use", "RMB");
@@ -208,6 +217,10 @@ public final class SwordTests {
             Check.that(slash.equals(l >= 3 ? "Haki slash" : "Charged cut"), "the flying slash at mastery 3 (" + l + ": " + slash + ")");
             com.hexhaki.piece.ui.AbilityPanel.Row wifi = p.rows().get(3);
             Check.that(wifi.name().equals("WiFi Haki") && (wifi.colour() == com.hexhaki.piece.ui.AbilityPanel.DIM) == (l < 8), "WiFi Haki lit at 8 (" + l + ")");
+            com.hexhaki.piece.ui.AbilityPanel.Panel yoru = com.hexhaki.piece.ui.AbilityPanel.of(new com.hexhaki.piece.ui.AbilityPanel.Input(k, "",
+                0xFFFFFFFF, true, List.of(), "drawn", null, 0, false, List.of(), true, true, false, false,
+                List.of(new com.hexhaki.piece.ui.AbilityPanel.Move("G", "King's Awakening", "", 0, 0)), 50, 100, false, false, false, "Yoru", 10));
+            Check.that(yoru.rows().stream().noneMatch(r -> r.name().equals("WiFi Haki")), "no WiFi Haki on Yoru's board");
             Check.that(p.subtitle().equals("Sunfire  mastery " + l), "the note names the blade: " + p.subtitle());
         }
     }
@@ -228,6 +241,11 @@ public final class SwordTests {
             && sword.contains("BladeServer.sharpen(player, state.katana)") && sword.contains("BladeServer.cooldown(player, state.katana)"),
             "the slash gated and sharpened, the cooldowns swift");
         Check.that(Files.readString(Path.of(src + "server/HakiQuick.java")).contains("com.hexhaki.piece.sword.BladeMastery.WIFI"), "WiFi Haki gated");
+        String quick = Files.readString(Path.of(src + "server/HakiQuick.java"));
+        Check.that(quick.indexOf("BladeMastery.wifi(blade)") > 0 && quick.indexOf("BladeMastery.wifi(blade)") < quick.indexOf("sovereignStrike(player)"),
+            "a katana's alone, op mode or not");
+        String keys = Files.readString(Path.of(src + "client/StyleInput.java"));
+        Check.that(keys.contains("KatanaItem.of(minecraft.f_91074_.m_21205_()) == wifiBlade"), "another blade in the hand lets it go");
         String blade = Files.readString(Path.of(src + "server/BladeServer.java"));
         Check.that(blade.contains("ProfileServer.root(player)") && blade.contains("\"Blades\"") && blade.contains("new S2CBlades("),
             "kept in the persisted profile, the client told");

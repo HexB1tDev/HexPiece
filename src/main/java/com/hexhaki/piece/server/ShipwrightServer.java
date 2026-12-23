@@ -257,7 +257,7 @@ public final class ShipwrightServer {
 
     static void hammer(ServerPlayer player) {
         if (!room(player)) {
-            ShipyardServer.tell(player, "Your pack is full: make room for the hammer first");
+            ShipyardServer.tell(player, "The pack is full: make room for the hammer first");
             return; // declined before anything is paid
         }
         if (!ShipyardServer.pay(player, Shipyard.hammerCost())) {
@@ -267,7 +267,7 @@ public final class ShipwrightServer {
         if (!player.m_150109_().m_36054_(hammer)) {
             player.m_36176_(hammer, false);
         }
-        ShipyardServer.tell(player, "A Shipwright's Hammer: use it by your ship to work on her anywhere");
+        ShipyardServer.tell(player, "A Shipwright's Hammer: used by a ship, it works on her anywhere");
     }
 
     /** Whether {@code player}'s pack (its 36 main slots) has an empty slot. */

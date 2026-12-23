@@ -20,8 +20,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * 3.5.9: the Conqueror's quick abilities (haki/QuickSlots): the Haki Grip and the Galaxy Fist taken out entirely (the patch sends their
- * starts and ends here, where nothing happens, and keeps them off every player's slots); WiFi Haki the blade's (6.7.1: whoever holds
- * one; N on the Abilities' second page), its lightning leaving the saya's mouth at the hip (the blade eased a finger's width out of it
+ * starts and ends here, where nothing happens, and keeps them off every player's slots); WiFi Haki a katana's (whoever holds
+ * one, never another blade: sword/BladeMastery.wifi; N on the Abilities' second page), its lightning leaving the saya's mouth at the hip (the blade eased a finger's width out of it
  * while the key is held: client/sword/WifiPull draws it).
  */
 public final class HakiQuick {
@@ -30,7 +30,7 @@ public final class HakiQuick {
     private HakiQuick() {
     }
 
-    /** Whether {@code player} holds a blade (6.7.1: WiFi Haki is the blade's power, whoever holds it). */
+    /** Whether {@code player} holds a blade (any of them). */
     static boolean swordsman(ServerPlayer player) {
         PieceProfile profile = ProfileServer.of(player);
         return profile.chosen() && com.hexhaki.piece.sword.KatanaItem.of(player.m_21205_()) != null;
@@ -40,14 +40,18 @@ public final class HakiQuick {
     public static void gone(ServerPlayer player) {
     }
 
-    /** WiFi Haki's key pressed (C2SSword.WIFI: N on the Abilities' second page with a blade in hand): a blade-holder's alone. */
+    /** WiFi Haki's key pressed (C2SSword.WIFI: N on the Abilities' second page with a blade in hand): a katana's alone, another blade is told so. */
     public static void wifi(ServerPlayer player) {
         if (!swordsman(player)) {
             return;
         }
         // 6.7.4: WiFi Haki opens with the blade's own mastery (the Conqueror's Haki still needed, as the original asks)
         com.hexhaki.piece.sword.Katana blade = com.hexhaki.piece.sword.KatanaItem.of(player.m_21205_());
-        if (blade != null && !BladeServer.opens(player, blade, com.hexhaki.piece.sword.BladeMastery.WIFI)) {
+        if (!com.hexhaki.piece.sword.BladeMastery.wifi(blade)) {
+            Say.hint(player, Say.BLADE, "WiFi Haki answers to a katana alone");
+            return;
+        }
+        if (!BladeServer.opens(player, blade, com.hexhaki.piece.sword.BladeMastery.WIFI)) {
             BladeServer.refuse(player, blade, com.hexhaki.piece.sword.BladeMastery.WIFI);
             return;
         }

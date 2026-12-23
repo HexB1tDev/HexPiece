@@ -137,19 +137,19 @@ public final class BlockHomieServer {
             return "That block can't be given a soul";
         }
         if (!com.hexhaki.piece.soru.SoruRules.affords(SoruMoves.souls(player), BlockHomieRules.SOULS)) {
-            return "A Block Homie needs a soul (you have none)";
+            return "A Block Homie needs a soul: none is held";
         }
         if (homies(player, level).size() >= BlockHomieRules.MOST) {
-            return "You have " + BlockHomieRules.MOST + " Block Homies already";
+            return BlockHomieRules.MOST + " Block Homies already: no more at once";
         }
         if (pos.m_123342_() <= level.m_141937_() || pos.m_123342_() >= level.m_151558_() - 1 || !level.m_7966_(player, pos)
             || !player.m_36326_()) {
-            return "You can't give a soul to a block here";
+            return "No block takes a soul here";
         }
         BlockEvent.BreakEvent asked = new BlockEvent.BreakEvent(level, pos, state, player);
         MinecraftForge.EVENT_BUS.post(asked);
         if (asked.isCanceled()) {
-            return "You can't give a soul to a block here"; // claimed, protected, or not theirs to break
+            return "No block takes a soul here"; // claimed, protected, or not theirs to break
         }
         // it faces the player, squared to the grid; its block kept as it would stand facing south
         Vec3 middle = new Vec3(pos.m_123341_() + 0.5, pos.m_123342_(), pos.m_123343_() + 0.5);

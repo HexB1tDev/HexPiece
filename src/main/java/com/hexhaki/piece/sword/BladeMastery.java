@@ -14,7 +14,7 @@ package com.hexhaki.piece.sword;
  * Each blade's own mastery (6.7.4; pure, tested in {@code SwordTests}). A wielder learns every blade apart: each cut landed with it and
  * each foe it fells adds to that blade's experience alone, kept for good (server/BladeServer). Its levels, 0 to {@link #MAX}, cut
  * harder with it ({@link #damage}) and open its powers in turn: the flying slash (a Kanabo's Thunder Bagua) at {@link #SLASH}, the
- * blade's own character ({@link BladeTrait}) at {@link #TRAIT}, WiFi Haki at {@link #WIFI}, the character at full strength at
+ * blade's own character ({@link BladeTrait}) at {@link #TRAIT}, a katana's WiFi Haki at {@link #WIFI}, the character at full strength at
  * {@link #MAX}. A finer blade asks more of its wielder ({@link #factor}). Napoleon, the Soru fruit's own blade, opens everything from
  * the start; his mastery still sharpens his cuts.
  *
@@ -27,7 +27,7 @@ public final class BladeMastery {
     public static final int SLASH = 3;
     /** The level the blade's own character wakes at. */
     public static final int TRAIT = 5;
-    /** The level WiFi Haki opens at (the Conqueror's Haki still needed). */
+    /** The level WiFi Haki opens at, for a katana alone ({@link #wifi}; the Conqueror's Haki still needed). */
     public static final int WIFI = 8;
     /** Damage added a level. */
     public static final float PER_LEVEL = 0.02F;
@@ -104,9 +104,14 @@ public final class BladeMastery {
         return Math.max(KILL_LEAST, Math.min(KILL_MOST, KILL_LEAST + Math.round(maxHealth / 10.0F)));
     }
 
+    /** Whether WiFi Haki answers to {@code katana}: a katana's power, never a saber's, a Kanabo's, a naginata's or Yoru's. */
+    public static boolean wifi(Katana katana) {
+        return katana != null && katana.category() == Katana.Category.KATANA;
+    }
+
     /** Whether {@code katana} at {@code level} has reached {@code gate} ({@link #SLASH}, {@link #TRAIT}, {@link #WIFI}, {@link #MAX}). */
     public static boolean open(Katana katana, int level, int gate) {
-        return katana == Katana.NAPOLEON || level >= gate;
+        return (gate != WIFI || wifi(katana)) && (katana == Katana.NAPOLEON || level >= gate);
     }
 
     /** What reaching {@code level} with {@code katana} brings, as a line ("" for a level that only sharpens it). */
@@ -115,16 +120,16 @@ public final class BladeMastery {
         return switch (level) {
             case SLASH -> katana.category() == Katana.Category.MACE ? "Thunder Bagua" : "its flying slash";
             case TRAIT -> "its character, " + trait.label;
-            case WIFI -> "WiFi Haki";
+            case WIFI -> wifi(katana) ? "WiFi Haki" : "";
             case MAX -> trait.label + " at full strength";
             default -> "";
         };
     }
 
-    /** The next level that opens something, above {@code level} ({@code MAX + 1} when none is left). */
-    public static int nextGate(int level) {
+    /** The next level that opens something for {@code katana}, above {@code level} ({@code MAX + 1} when none is left). */
+    public static int nextGate(Katana katana, int level) {
         for (int gate : new int[] {SLASH, TRAIT, WIFI, MAX}) {
-            if (level < gate) {
+            if (level < gate && !opens(katana, gate).isEmpty()) {
                 return gate;
             }
         }

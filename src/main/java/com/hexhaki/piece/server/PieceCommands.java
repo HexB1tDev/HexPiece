@@ -246,7 +246,7 @@ public final class PieceCommands {
     /** The lines /hp alone shows: the board for every player, every command for an operator. */
     static final String[] HELP = {
         "§7A player's name at the end runs it for them, from the server's console too: §f/hp stats all 50 <player>§7, §f/hp fruit remove <player>",
-        "§f/hp level <n>§7, §f/hp xp <n>§7, §f/hp respec§7: your level, XP, every skill point back",
+        "§f/hp level <n>§7, §f/hp xp <n>§7, §f/hp respec§7: the level, the XP, every skill point back",
         "§f/hp stats all <0-100>§7: every mastery's and Haki's points at once, §f/hp stats <name> <n>§7: one, §f/hp stats§7: the list",
         "§f/hp unlock [power]§7: a Haki power's quests done (every one without a name)",
         "§f/hp op on|off§7: op mode: no cooldowns, no energy spent, every move and Haki open",

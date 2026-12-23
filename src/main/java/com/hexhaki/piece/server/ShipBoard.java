@@ -122,7 +122,7 @@ public final class ShipBoard {
     /** {@code /hp board}: {@code player} to their ship (1 done or on the way, 0 refused). */
     public static int board(ServerPlayer player) {
         if (player.m_5803_()) {
-            tell(player, "Not while you sleep");
+            tell(player, "Not while asleep");
             return 0;
         }
         if (!player.m_150110_().f_35937_ && player.m_21188_() != null) {
@@ -133,7 +133,7 @@ public final class ShipBoard {
         FleetShip ship = loaded(server, player.m_20148_(), player.m_284548_(), player.m_20185_(), player.m_20189_());
         if (ship != null) {
             if (!ship.ready()) {
-                tell(player, "Your ship is still coming into the world: try again in a moment");
+                tell(player, "The ship is still coming into the world: try again in a moment");
                 return 0;
             }
             if (player.m_20159_()) {
@@ -146,12 +146,12 @@ public final class ShipBoard {
             Decks.state(player).saidShip = -1;
             player.m_8999_((ServerLevel) ship.m_9236_(), w[0], w[1] + 0.5, w[2], ship.yawDegrees(), player.m_146909_());
             PieceNetwork.sendTo(player, new S2CFleetPlace(ship.m_20148_(), local[0], local[1], local[2], 0.0F));
-            tell(player, "Aboard your " + named(ship.name, ship.type.bare.name));
+            tell(player, "Aboard the " + named(ship.name, ship.type.bare.name));
             return 1;
         }
         Map.Entry<UUID, ShipBerths.Berth> noted = noted(server, player.m_20148_());
         if (noted == null) {
-            tell(player, "You have no ship afloat: a shipwright will sell you one");
+            tell(player, "No ship afloat: a shipwright builds one from its parts");
             return 0;
         }
         ShipBerths.Berth berth = noted.getValue();
@@ -168,7 +168,7 @@ public final class ShipBoard {
         Decks.state(player).saidShip = -1;
         player.m_8999_(level, w[0], w[1] + 0.5, w[2], (float) Math.toDegrees(berth.yaw()), player.m_146909_());
         PieceNetwork.sendTo(player, new S2CFleetPlace(noted.getKey(), local[0], local[1], local[2], 0.0F));
-        tell(player, "To your ship...");
+        tell(player, "On the way to the ship...");
         return 1;
     }
 
@@ -189,7 +189,7 @@ public final class ShipBoard {
             if (p.level().m_8791_(p.ship()) instanceof FleetShip ship && ship.ready()) {
                 it.remove();
                 if (!ship.solid()) {
-                    back(player, p, "Your ship is going down");
+                    back(player, p, "The ship is going down");
                     continue;
                 }
                 // set where her fitted decks have room by her helm (her berth's hull was bare): told again only if it moved
@@ -203,13 +203,13 @@ public final class ShipBoard {
                     player.m_6021_(w[0], w[1] + 0.5, w[2]);
                     PieceNetwork.sendTo(player, new S2CFleetPlace(ship.m_20148_(), local[0], local[1], local[2], 0.0F));
                 }
-                tell(player, "Aboard your " + named(ship.name, ship.type.bare.name));
+                tell(player, "Aboard the " + named(ship.name, ship.type.bare.name));
                 continue;
             }
             if (p.level().m_46467_() > p.until()) {
                 it.remove();
                 ShipBerths.forget(p.level().m_7654_(), p.ship());
-                back(player, p, "Your ship was not where she was last moored: she is struck off");
+                back(player, p, "The ship was not where she was last moored: she is struck off");
             }
         }
     }
