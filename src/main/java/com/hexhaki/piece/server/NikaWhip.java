@@ -175,14 +175,16 @@ public final class NikaWhip {
             HakiServerController.animate(player, "gear5_dawn_whip", 2);
             PieceNetwork.around(player, new S2CUoFx(DAWN, 0, player.m_19879_(), player.m_20185_(), player.m_20186_(), player.m_20189_(),
                 (float) dawn.wx, 0, (float) dawn.wz, 0, 0, 0, (float) NikaDawn.REACH, seed));
-            com.hexhaki.piece.PieceSounds.playAt(player, player.m_20185_(), player.m_20186_() + 1.0, player.m_20189_(), GearSounds.WIND, 1.0F,
-                1.0F);
+            com.hexhaki.piece.PieceSounds.playAt(player, player.m_20185_(), player.m_20186_() + 1.0, player.m_20189_(),
+                com.hexhaki.piece.OwnerSounds.STRETCH, 1.1F, 0.85F);
         } else {
             Goof goof = new Goof();
             goof.start = now;
             goof.seed = seed;
             GOOFS.put(id, goof);
             HakiServerController.animate(player, "gear5_goof_spin", 2);
+            com.hexhaki.piece.PieceSounds.playAt(player, player.m_20185_(), player.m_20186_() + 1.0, player.m_20189_(),
+                com.hexhaki.piece.OwnerSounds.STRETCH, 0.9F, 1.15F);
             PieceNetwork.around(player, new S2CUoFx(GOOF, 0, player.m_19879_(), player.m_20185_(), player.m_20186_(), player.m_20189_(), 0, 0,
                 0, 1, 0, 0, 0, seed));
         }

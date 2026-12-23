@@ -138,8 +138,8 @@ def wake():
     swell = gear_two(7.3, 45, 29, 60, -10.2)
     beats = [(0, "linear", FLAT), (6, "inoutsine", chest), (11, "insine", pulled), (15, "outquad", tall), (18, "insine", dropping),
              (20, "outquad", deep), (RISE, "outback", GEAR_TWO)]
-    # breathing hard, the blood pumped twice through the planted legs
-    for tick in (RISE + 8, RISE + 22):
+    # breathing hard, the blood pumped twice through the planted legs, a beat of the song apart (NikaWake.PUMPS)
+    for tick in (RISE + 8, RISE + 23):
         beats += [(tick, "inoutsine", swell), (tick + 3, "inquad", deep), (tick + 8, "outback", GEAR_TWO)]
     beats.append((RISE + HELD, "inoutsine", GEAR_TWO))
     return beats

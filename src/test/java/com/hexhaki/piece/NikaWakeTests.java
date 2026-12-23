@@ -27,6 +27,7 @@ public final class NikaWakeTests {
 
     public static void main(String[] args) throws Exception {
         beats();
+        song();
         rest();
         eyes();
         camera();
@@ -50,6 +51,17 @@ public final class NikaWakeTests {
                 "the heart beats on, each beat on its own tick: " + beat[0]);
             last = (int) beat[0];
         }
+        // on its song: Gear 5 bursts out on its last great hit, and all that is on a beat is on one of the song's
+        Check.that(NikaWake.SONG + NikaWake.SONG_HIT == NikaWake.TURN, "the burst on the song's last great hit");
+        Check.that(NikaWake.SONG > NikaWake.FALL && NikaWake.SONG + NikaWake.SONG_LENGTH > NikaWake.OVER, "from the ground until past its end");
+        for (int[] these : new int[][] {NikaWake.STRANDS, NikaWake.PUMPS, {NikaWake.CROUCH, NikaWake.TURN}}) {
+            for (int at : these) {
+                Check.that((at - NikaWake.SONG) % NikaWake.BEAT == 0, "on a beat of the song: " + at);
+            }
+        }
+        for (int i = 0; i < NikaWake.HEART.length; i += 2) {
+            Check.that((NikaWake.HEART[i][0] - NikaWake.SONG) % NikaWake.BEAT == 0, "the heart too: " + NikaWake.HEART[i][0]);
+        }
         for (int at : NikaWake.STRANDS) {
             boolean beaten = false;
             for (double[] beat : NikaWake.HEART) {
@@ -57,6 +69,27 @@ public final class NikaWakeTests {
             }
             Check.that(beaten, "every strand breaks out on a beat: " + at);
         }
+    }
+
+    /** Everyone about hears its song, softer with distance, and it ends if the awakening does. */
+    static void song() throws Exception {
+        Check.that(NikaWake.songLoud(0) == 1.0F && NikaWake.songLoud(NikaWake.SONG_REACH) > 0.3F && NikaWake.songLoud(NikaWake.SONG_REACH * 1.3) == 0.0F
+            && NikaWake.songLoud(Double.NaN) == 0.0F, "heard all through its reach");
+        float last = 1.0F;
+        for (double d = 0; d < NikaWake.SONG_REACH * 1.5; d += 2.0) {
+            float now = NikaWake.songLoud(d);
+            Check.that(now <= last && last - now < 0.06F, "softer with distance, never cut off: " + d);
+            last = now;
+        }
+        String server = source("server/NikaAwakening.java");
+        Check.that(server.contains("if (t == NikaWake.SONG) {\n            song(player, run, 0);") && server.contains("if (!whole) {\n            song(player, run, 1);"),
+            "started on its tick, cut short with the awakening");
+        Check.that(server.contains("for (ServerPlayer near : run.level.m_6907_())"), "everyone near, not only those who see the body");
+        String sounds = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/sounds.json"));
+        int at = sounds.indexOf("\"" + com.hexhaki.piece.gear.GearSounds.SONG + "\": {");
+        Check.that(at > 0 && sounds.substring(at, sounds.indexOf("\n  }", at)).matches("(?s).*piece/theme/gear5\",\\s*\"preload\": true.*"),
+            "loaded beforehand: it starts on its tick");
+        Check.that(java.nio.file.Files.size(java.nio.file.Path.of("src/main/resources/assets/hexhaki/sounds/piece/theme/gear5.ogg")) > 200_000, "its file");
     }
 
     /** Which deaths awaken the fruit: any out of Gear 5, once the five minutes after the last are over; the others end that rest. */

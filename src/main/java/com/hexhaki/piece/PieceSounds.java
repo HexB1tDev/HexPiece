@@ -182,6 +182,9 @@ public final class PieceSounds {
         for (String name : OwnerSounds.ALL) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
+        // Gear 5's song (HexB1tDev's own music, tools/nika_song.py)
+        BY_NAME.put(com.hexhaki.piece.gear.GearSounds.SONG,
+            SOUNDS.register(com.hexhaki.piece.gear.GearSounds.SONG, () -> SoundEvent.m_262824_(HexHaki.id(com.hexhaki.piece.gear.GearSounds.SONG))));
         // 3.2.3: the Nika fruit's transformation drums (CC0 recordings from Freesound.org, gear/GearSounds)
         for (String[] event : com.hexhaki.piece.gear.GearSounds.EVENTS) {
             String name = event[0];

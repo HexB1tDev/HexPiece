@@ -1,5 +1,5 @@
 {
-  "chat.hexhaki.said": "%s\u00a77: \u00a7f%s",
+  "chat.hexhaki.said": "%s§7: §f%s",
   "key.hexhaki.mastery": "Captain's Log",
   "key.categories.hexpiece": "HexPiece: Moves (Devil Fruit and Abilities)",
   "key.hexpiece.special_a": "Move Z",
@@ -458,8 +458,6 @@
   "entity.hexhaki.kraken_bubble": "Kraken's Bubble",
   "entity.hexhaki.red_dragon": "Pyrrhax, the Crimson Tyrant",
   "entity.hexhaki.charged_fireball": "Pyrrhax's Fireball",
-  "subtitles.hexhaki.piece.boss.theme_pyrrhax": "Pyrrhax's theme plays",
-  "subtitles.hexhaki.piece.boss.theme_kraken": "The Kraken's theme plays",
   "subtitles.hexhaki.piece.fight.punch": "Punch lands",
   "subtitles.hexhaki.piece.fight.punch_heavy": "Heavy punch lands",
   "subtitles.hexhaki.piece.fight.kick": "Kick lands",
@@ -815,5 +813,6 @@
   "item.hexhaki.sl_storm_empress_feet": "Storm Empress Footwear",
   "subtitles.hexhaki.piece.sword.cane_click": "Cane clicks",
   "subtitles.hexhaki.piece.sword.cane_draw": "Blade slides out of a cane",
-  "subtitles.hexhaki.piece.sword.cane_sheathe": "Blade slides into a cane"
+  "subtitles.hexhaki.piece.sword.cane_sheathe": "Blade slides into a cane",
+  "subtitles.hexhaki.piece.gear.stretch": "Rubber stretches"
 }

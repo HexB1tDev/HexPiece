@@ -11,10 +11,8 @@
 package com.hexhaki.piece.boss;
 
 /**
- * The legendary bosses' sounds: {name, the Minecraft sound it plays ("" the owner's own file), volume, pitch, subtitle}. The roars are the
- * owner's (2026-12-10: "I'm gonna give you the sound for the roars, so don't make them up, or just keep an empty space for them"; 5.8.7:
- * theirs at last, "Labeled sounds.", cut and levelled by tools/boss_sounds.py), and so are the themes (5.8.7: "These 2 sounds are to play
- * in loop whenever the appropriate boss spawns": client/boss/BossTheme). The rest are Minecraft's own.
+ * The legendary bosses' sounds: {name, the Minecraft sound it plays ("" a file of the mod's own), volume, pitch, subtitle}. The roars and
+ * the themes are HexB1tDev's own recordings, cut and levelled by tools/boss_sounds.py; the rest are Minecraft's own.
  */
 public final class BossSounds {
     public static final String KRAKEN_ROAR = "piece.kraken.roar";
@@ -32,9 +30,13 @@ public final class BossSounds {
     public static final String INK = "piece.kraken.ink";
     public static final String SWEEP = "piece.kraken.sweep";
     public static final String WATER = "piece.dragon.water";
-    /** 5.8.7: the bosses' themes, looped while they live near (client/boss/BossTheme; the owner's music, streamed). */
+    /**
+     * The bosses' themes, HexB1tDev's own music, looped while they live (boss/ThemeRules; client/boss/BossTheme): each as a stream and, its
+     * name with {@link #WHOLE} after it, as a whole recording, for an engine with no channel left for a stream.
+     */
     public static final String THEME_PYRRHAX = "piece.boss.theme_pyrrhax";
     public static final String THEME_KRAKEN = "piece.boss.theme_kraken";
+    public static final String WHOLE = "_whole";
 
     public static final String[][] EVENTS = {
         {KRAKEN_ROAR, "", "4.0", "1.0", "The Kraken roars"},
@@ -53,6 +55,8 @@ public final class BossSounds {
         {WATER, "entity.generic.splash", "3.0", "0.5", "Pyrrhax thrashes out of the water"},
         {THEME_PYRRHAX, "", "1.0", "1.0", "Pyrrhax's theme"},
         {THEME_KRAKEN, "", "1.0", "1.0", "The Kraken's theme"},
+        {THEME_PYRRHAX + WHOLE, "", "1.0", "1.0", "Pyrrhax's theme"},
+        {THEME_KRAKEN + WHOLE, "", "1.0", "1.0", "The Kraken's theme"},
     };
 
     private BossSounds() {

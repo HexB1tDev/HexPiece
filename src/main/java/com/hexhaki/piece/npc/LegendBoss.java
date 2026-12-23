@@ -474,6 +474,9 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable 
                 System.arraycopy(this.markNow, 0, this.markBefore, 0, 4);
             }
         }
+        if (!this.m_9236_().f_46443_) {
+            com.hexhaki.piece.server.BossMusic.here(this); // its theme, for everyone in reach
+        }
         this.m_20095_(); // never on fire (its own breath)
         if (!this.m_9236_().f_46443_ && this.f_19797_ % 20 == 0) {
             this.m_21195_(MobEffects.f_19597_);

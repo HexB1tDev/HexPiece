@@ -15,6 +15,7 @@ import com.hexhaki.devilfruit.data.GearData;
 import com.hexhaki.devilfruit.gameplay.GearServerController;
 import com.hexhaki.gameplay.HakiServerController;
 import com.hexhaki.network.GearAction;
+import com.hexhaki.piece.OwnerSounds;
 import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.gear.GearSounds;
 import com.hexhaki.piece.gear.NikaWake;
@@ -298,6 +299,9 @@ public final class NikaAwakening {
         }
         Pins.unpin(player);
         PieceNetwork.around(player, message(player, run, 1));
+        if (!whole) {
+            song(player, run, 1);
+        }
         if (whole) {
             SAFE.put(player.m_20148_(), run.level.m_46467_() + NikaWake.SAFE);
         } else {
@@ -337,8 +341,22 @@ public final class NikaAwakening {
         }
     }
 
+    /** Its song starts ({@code over} 0) or is cut short (1), for everyone within its reach, in any game mode (client/gear/NikaSong). */
+    static void song(ServerPlayer player, Run run, int over) {
+        S2CUoFx message = new S2CUoFx(NikaWake.SONG_FX, 0, player.m_19879_(), run.x, player.m_20186_(), run.z, 0.0F, 0.0F, 0.0F, over, 0.0F, 0.0F,
+            0.0F, 0);
+        for (ServerPlayer near : run.level.m_6907_()) {
+            if (near == player || Math.hypot(near.m_20185_() - run.x, near.m_20189_() - run.z) <= NikaWake.SONG_REACH) {
+                PieceNetwork.sendTo(near, message);
+            }
+        }
+    }
+
     static void step(ServerPlayer player, Run run, int t) {
         hold(player, run);
+        if (t == NikaWake.SONG) {
+            song(player, run, 0);
+        }
         for (int i = 0; i < NikaWake.HEART.length; i++) {
             if (t == (int) NikaWake.HEART[i][0]) {
                 sound(player, GearSounds.DRUM, (float) NikaWake.HEART[i][1], 0.8F + 0.012F * i);
@@ -352,19 +370,20 @@ public final class NikaAwakening {
         }
         if (t == NikaWake.RISE) {
             HakiServerController.animate(player, "nika_wake", 2);
-            sound(player, GearSounds.WIND, 1.1F, 0.8F);
+            sound(player, OwnerSounds.STRETCH, 1.1F, 0.8F);
         }
         if (t == NikaWake.CROUCH) {
             player.m_21153_(player.m_21233_());
             sound(player, GearSounds.CRACK, 0.7F, 0.7F);
-            sound(player, GearSounds.DRUM_BIG, 1.0F, 0.95F);
+            sound(player, GearSounds.DRUM_BIG, 0.7F, 0.95F);
         }
         if (t == NikaWake.PUMPS[0]) {
             PowerTalk.great(player, "awaken", 4); // up again, and laughing: whoever is there sees it
         }
         for (int pump : NikaWake.PUMPS) {
             if (t == pump) {
-                sound(player, GearSounds.DRUM_BIG, 0.9F, 1.05F);
+                sound(player, GearSounds.DRUM_BIG, 0.6F, 1.05F);
+                sound(player, OwnerSounds.STRETCH, 0.6F, 1.25F);
             }
         }
         if (t == NikaWake.TURN) {

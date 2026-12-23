@@ -1561,10 +1561,14 @@
     "subtitle": "subtitles.hexhaki.gear5_pistol",
     "sounds": [
       {
-        "name": "minecraft:entity.slime.jump",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.8
+        "name": "hexhaki:piece/owner/stretch",
+        "pitch": 1.3,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/owner/stretch",
+        "pitch": 1.4,
+        "attenuation_distance": 32
       }
     ]
   },
@@ -1580,10 +1584,23 @@
     "subtitle": "subtitles.hexhaki.gear5_gatling",
     "sounds": [
       {
-        "name": "minecraft:entity.slime.squish",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.1
+        "name": "hexhaki:piece/owner/stretch_short",
+        "pitch": 0.92,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/owner/stretch_short",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/owner/stretch_short",
+        "pitch": 1.1,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/owner/stretch_short",
+        "pitch": 1.2,
+        "attenuation_distance": 24
       }
     ]
   },
@@ -1591,10 +1608,14 @@
     "subtitle": "subtitles.hexhaki.gear5_rocket",
     "sounds": [
       {
-        "name": "minecraft:entity.firework_rocket.launch",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.8
+        "name": "hexhaki:piece/owner/stretch",
+        "pitch": 1.1,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/owner/stretch",
+        "pitch": 1.18,
+        "attenuation_distance": 32
       }
     ]
   },
@@ -1613,10 +1634,8 @@
     "subtitle": "subtitles.hexhaki.gear5_giant",
     "sounds": [
       {
-        "name": "minecraft:entity.ravager.step",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
+        "name": "hexhaki:piece/owner/stretch",
+        "pitch": 0.62,
         "attenuation_distance": 40
       }
     ]
@@ -1625,10 +1644,13 @@
     "subtitle": "subtitles.hexhaki.gear5_whip",
     "sounds": [
       {
-        "name": "minecraft:entity.fishing_bobber.throw",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.8
+        "name": "hexhaki:piece/owner/stretch",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/owner/stretch",
+        "pitch": 1.08,
+        "attenuation_distance": 32
       }
     ]
   },
@@ -1669,10 +1691,14 @@
     "subtitle": "subtitles.hexhaki.gear5_coil",
     "sounds": [
       {
-        "name": "minecraft:entity.slime.squish",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.7
+        "name": "hexhaki:piece/owner/stretch",
+        "pitch": 0.85,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/owner/stretch",
+        "pitch": 0.92,
+        "attenuation_distance": 32
       }
     ]
   },
@@ -3990,7 +4016,6 @@
     ]
   },
   "piece.boss.theme_pyrrhax": {
-    "subtitle": "subtitles.hexhaki.piece.boss.theme_pyrrhax",
     "sounds": [
       {
         "name": "hexhaki:piece/theme/pyrrhax",
@@ -3999,7 +4024,6 @@
     ]
   },
   "piece.boss.theme_kraken": {
-    "subtitle": "subtitles.hexhaki.piece.boss.theme_kraken",
     "sounds": [
       {
         "name": "hexhaki:piece/theme/kraken",
@@ -6202,6 +6226,47 @@
       {
         "name": "hexhaki:piece/blade/cane_sheathe2",
         "attenuation_distance": 12
+      }
+    ]
+  },
+  "piece.gear.song": {
+    "sounds": [
+      {
+        "name": "hexhaki:piece/theme/gear5",
+        "preload": true
+      }
+    ]
+  },
+  "piece.gear.stretch": {
+    "subtitle": "subtitles.hexhaki.piece.gear.stretch",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/owner/stretch",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/owner/stretch",
+        "pitch": 1.06,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "hexhaki:piece/owner/stretch",
+        "pitch": 0.94,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.boss.theme_pyrrhax_whole": {
+    "sounds": [
+      {
+        "name": "hexhaki:piece/theme/pyrrhax"
+      }
+    ]
+  },
+  "piece.boss.theme_kraken_whole": {
+    "sounds": [
+      {
+        "name": "hexhaki:piece/theme/kraken"
       }
     ]
   }

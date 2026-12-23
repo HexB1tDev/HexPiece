@@ -1068,6 +1068,7 @@ public final class SwordTests {
                 || java.util.Arrays.asList(com.hexhaki.piece.fleet.FleetSounds.ALL).contains(event.group(1))
                 || java.util.Arrays.asList(com.hexhaki.piece.OwnerSounds.ALL).contains(event.group(1))
                 || event.group(1).equals(com.hexhaki.piece.PieceSounds.DODGE)
+                || event.group(1).equals(com.hexhaki.piece.gear.GearSounds.SONG) // Gear 5's song
                 || event.group(1).equals(com.hexhaki.piece.haki.GustRules.SOUND) // 5.5.3: the Conqueror's gust
                 || event.group(1).equals(com.hexhaki.piece.haki.GustRules.SOUND_BODY)
                 || event.group(1).equals(com.hexhaki.piece.progress.ProgressRules.SOUND) // 5.5.7: a level gained
@@ -1189,8 +1190,8 @@ public final class SwordTests {
                 }
                 files++;
                 Check.that(used.contains(name.substring(0, name.length() - 4)), "owner/" + name + ": played by some event");
-                Check.that(Pattern.compile("(?m)^" + Pattern.quote(name) + ": the owner's own recording \\(.+\\.mp3.*\\)$").matcher(sources).find(),
-                    "owner/" + name + ": credited as the owner's own");
+                Check.that(Pattern.compile("(?m)^" + Pattern.quote(name) + ": HexB1tDev's own recording \\(.+\\.mp3.*\\)$").matcher(sources).find(),
+                    "owner/" + name + ": credited as HexB1tDev's own");
                 byte[] data = Files.readAllBytes(file);
                 int at = indexOf(data, "\u0001vorbis".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
                 Check.that(data[0] == 'O' && data[1] == 'g' && data[2] == 'g' && data[3] == 'S' && at >= 0 && data[at + 11] == 1,
@@ -1384,7 +1385,7 @@ public final class SwordTests {
             String entry = json.substring(at, end);
             Check.that(entry.contains("\"subtitles.hexhaki." + event[0] + "\""), event[0] + ": its own subtitle kept");
             Check.that(!entry.contains("\"hexhaki:" + event[0] + "\""), event[0] + ": the original's recording no longer played");
-            if (vanilla(json, event[0])) {
+            if (vanilla(json, event[0]) || owned(json, event[0])) {
                 continue;
             }
             for (int i = 1; i < event.length; i++) {

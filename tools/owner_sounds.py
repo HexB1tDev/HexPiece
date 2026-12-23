@@ -41,6 +41,8 @@ ZIP_SHA256 = "9ef1f9f86e8b24a4b52b215e5ac061c1610b620f1debebbe8d45611f7b74c182"
 LOOSE = {
     "clash_start_owner.mp3": "104256a69f29a3ea505cbfa332214f1dd3ea036e3c08932e00c8ea1bfe65c924",
     "conqueror_charge_owner.mp3": "d28183e6572ee336524c3fff63e1c54d2df50b14779dbc309b4e160320786a4b",
+    # 7.2.2: rubber pulled tight, for the Gomu Gomu no Mi's moves
+    "stretch.mp3": "6fc6f4d12a913ca915b529050e09f784f1eea2ca5f4c42744f6b76b636a37e21",
 }
 # 5.3.4: the owner's recordings kept elsewhere under input/ (the path from input/; used by their file name): Conquest of the Sea's let-go
 ELSEWHERE = {
@@ -142,6 +144,10 @@ CLIPS = {
     # the Tori Tori no Mi, Model: Phoenix
     "tori_transform": dict(src="Tori_Transform.mp3", kind="cut", start=0.0, end=1.9, fin=0.01, fout=0.35, level=MOVE),
     "tori_detransform": dict(src="Tori_Detransform.mp3", kind="cut", start=0.0, end=1.85, fin=0.01, fout=0.35, level=MOVE),
+    # the Gomu Gomu no Mi: the whole stretch, and its last short creak alone (the Gatling's fists, many a second)
+    "stretch": dict(src="stretch.mp3", kind="cut", start=0.04, end=0.92, fin=0.015, fout=0.08, level=MOVE),
+    "stretch_short": dict(src="stretch.mp3", kind="cut", start=0.665, end=0.86, fin=0.004, fout=0.06, level=SMALL,
+                          gain_of="stretch"),
 }
 
 
@@ -166,6 +172,14 @@ EVENTS = {
     "piece.ito.cage_charge": ([owner("ito_cage_charge")], 32, "Strings pour skyward", True),
     "piece.tori.transform": ([owner("tori_transform")], 32, "Phoenix bursts into flame", False),
     "piece.tori.detransform": ([owner("tori_detransform")], 32, "Phoenix flames die down", False),
+    # rubber: a limb or the body wound up (new), an arm thrown out or grabbing hold, a spring coiled, the body swollen, the Gatling's fists
+    "piece.gear.stretch": ([owner("stretch"), owner("stretch", 1.0, 1.06), owner("stretch", 1.0, 0.94)], 32, "Rubber stretches", False),
+    "gear5_pistol": ([owner("stretch", 1.0, 1.3), owner("stretch", 1.0, 1.4)], 32, None, False),
+    "gear5_rocket": ([owner("stretch", 1.0, 1.1), owner("stretch", 1.0, 1.18)], 32, None, False),
+    "gear5_coil": ([owner("stretch", 1.0, 0.85), owner("stretch", 1.0, 0.92)], 32, None, False),
+    "gear5_whip": ([owner("stretch", 1.0, 1.0), owner("stretch", 1.0, 1.08)], 32, None, False),
+    "gear5_giant": ([owner("stretch", 1.0, 0.62)], 40, None, False),
+    "gear5_gatling": ([owner("stretch_short", 1.0, p) for p in (0.92, 1.0, 1.1, 1.2)], 24, None, False),
     # the owner's recordings on events that were there
     "armament_on": ([owner("armament_on")], 16, None, False),
     "piece.haki.armament_on": ([owner("armament_on")], 16, "Armament Haki coats the body", False),
@@ -334,8 +348,10 @@ def wav(a, path):
 
 
 def loudest(a, tmp):
-    """Its maximum momentary loudness (LUFS, EBU R128's 400 ms window)."""
+    """Its maximum momentary loudness (LUFS, EBU R128's 400 ms window; one shorter than that is measured with silence after it)."""
     path = os.path.join(tmp, "measure.wav")
+    if len(a) < RATE // 2:
+        a = np.pad(a, (0, RATE // 2 - len(a)))
     wav(a / max(1e-9, np.abs(a).max()) * 0.5, path)  # measured at a safe scale, the scale given back
     out = subprocess.run(["ffmpeg", "-nostats", "-hide_banner", "-i", path, "-af", "ebur128=metadata=1,ametadata=print:key=lavfi.r128.M",
                           "-f", "null", "-"], capture_output=True, text=True).stderr
@@ -496,10 +512,10 @@ def update(report_sources):
                 os.remove(path)
                 gone.append(clip)
     with open(os.path.join(OUT, "SOURCES.txt"), "w", encoding="utf-8") as h:
-        h.write("The owner's own recordings (input/sounds/NewSounds.zip and the ones sent on their own in input/sounds, made by the owner "
-                "for HexPiece), cut, faded and levelled by tools/owner_sounds.py.\n")
+        h.write("HexB1tDev's own recordings (input/sounds/NewSounds.zip and the single files in input/sounds, made by HexB1tDev for "
+                "HexPiece), cut, faded and levelled by tools/owner_sounds.py.\n")
         for clip, src in sorted(report_sources.items()):
-            h.write(f"{clip}.ogg: the owner's own recording ({src})\n")
+            h.write(f"{clip}.ogg: HexB1tDev's own recording ({src})\n")
     return gone
 
 

@@ -43,6 +43,9 @@ HexPiece includes the openly licensed works below. Their licences are kept insid
   `assets/hexhaki/sounds/piece/blade`, `assets/hexhaki/sounds/piece/quake`, `assets/hexhaki/sounds/piece/suna`,
   `assets/hexhaki/sounds/piece/jiki` and `assets/hexhaki/sounds/piece/wild`) were created for HexPiece by HexB1tDev and are
   HexB1tDev's own work, not third-party content.
+- **Gear 5's song and the rubber's stretch.** The music of Gear 5's awakening (`assets/hexhaki/sounds/piece/theme/gear5.ogg`) and the
+  stretch of the Gomu Gomu no Mi's moves (`assets/hexhaki/sounds/piece/owner/stretch.ogg` and `stretch_short.ogg`) were created for
+  HexPiece by HexB1tDev and are HexB1tDev's own work.
 
 ### Structures
 

@@ -235,7 +235,7 @@ public final class RedDragon extends LegendBoss {
         }
         this.fly(level);
         ServerPlayer foe = this.foe(level);
-        this.alone = foe == null ? this.alone + 1 : 0;
+        this.alone = foe == null && !this.company(level) ? this.alone + 1 : 0;
         if (this.alone > 2400) {
             com.hexhaki.piece.server.BossServer.gone(level, this);
             this.m_146870_();
@@ -358,6 +358,16 @@ public final class RedDragon extends LegendBoss {
             }
         }
         return best;
+    }
+
+    /** Whether a creative player is about: no foe of it, but it stays for them as for any other. */
+    private boolean company(ServerLevel level) {
+        for (ServerPlayer p : level.m_6907_()) {
+            if (p.m_7500_() && !p.m_5833_() && p.m_20280_(this) < 160.0 * 160.0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

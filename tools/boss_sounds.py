@@ -7,7 +7,7 @@
 # material and claims no rights to it.
 # NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 # See LICENSE, LEGAL.md and CREDITS.md.
-"""5.8.7: the labelled roars and the bosses' themes (input/sounds/labeled/New_Labeled_Sounds.zip and input/boss_themes/Themes_bosses.zip,
+"""The labelled roars and the bosses' themes (input/sounds/labeled/New_Labeled_Sounds.zip and input/boss_themes/Themes_bosses.zip,
 kept verbatim) cut, faded and levelled into the jar the way tools/owner_sounds.py makes HexPiece's other recordings:
 
 - the roars (sounds/piece/boss, mono 44.1 kHz Ogg Vorbis, heard where the creature is): the Kraken's and Pyrrhax's two, each from its
@@ -15,7 +15,9 @@ kept verbatim) cut, faded and levelled into the jar the way tools/owner_sounds.p
   boss/BossSounds keeps for them;
 - the themes (sounds/piece/theme, stereo 44.1 kHz Ogg Vorbis, streamed: music, heard the same everywhere): each from its first sound to
   where its own fade-out dies, that fade laid over its start (equal power), so played round and round it goes on without a seam or a gap;
-  levelled to THEME's integrated loudness (music under the fight, never over it), its peaks under the ceiling.
+  levelled to THEME's integrated loudness (music under the fight, never over it), its peaks under the ceiling. A quiet opening is brought
+  up first (LIFTED), so that a theme is heard from its first seconds. Each theme has two events: streamed, and, its name with _whole after
+  it, loaded whole, for a sound engine with no channel left for a stream (client/boss/BossTheme).
 
 Usage: python3 tools/boss_sounds.py [--into DIR]   (rewrites sounds/piece/boss and sounds/piece/theme and their events in sounds.json;
 --into writes the clips under DIR instead and leaves sounds.json alone: a dry run to listen to)
@@ -44,7 +46,10 @@ SOUNDS = os.path.join(ASSETS, "sounds.json")
 LANG = os.path.join(ASSETS, "lang", "en_us.json")
 
 # the themes' level: integrated loudness (LUFS) and peak ceiling (dBFS): music under the fight's own sounds
-THEME = (-19.0, -1.5)
+THEME = (-17.0, -1.5)
+# a quiet opening (theme -> its seconds) brought up to this far under the theme's own loudness, by at most so much (dB)
+LIFTED = {"kraken": 20.0}
+LIFT_TO, LIFT_MOST = -4.0, 11.0
 
 # clip -> (the source file, start, end, fade in, fade out: seconds)
 ROARS = {
@@ -57,12 +62,15 @@ THEMES = {
     "pyrrhax": "Pyyrhax_theme.mp3",
     "kraken": "Kraken_Theme.mp3",
 }
-# event -> (its clips under sounds/piece, how far it carries (blocks), its subtitle; a theme is streamed)
+# event -> (its clips under sounds/piece, how far it carries (blocks), its subtitle); a theme (None: heard wherever it is played) is
+# streamed unless its name ends in _whole, and has no subtitle, as the game's own music has none
 EVENTS = {
     "piece.kraken.roar": (["boss/kraken_roar"], 160, "The Kraken roars"),
     "piece.dragon.roar": (["boss/pyrrhax_roar_1", "boss/pyrrhax_roar_2"], 160, "Pyrrhax roars"),
-    "piece.boss.theme_pyrrhax": (["theme/pyrrhax"], None, "Pyrrhax's theme plays"),
-    "piece.boss.theme_kraken": (["theme/kraken"], None, "The Kraken's theme plays"),
+    "piece.boss.theme_pyrrhax": (["theme/pyrrhax"], None, None),
+    "piece.boss.theme_kraken": (["theme/kraken"], None, None),
+    "piece.boss.theme_pyrrhax_whole": (["theme/pyrrhax"], None, None),
+    "piece.boss.theme_kraken_whole": (["theme/kraken"], None, None),
 }
 
 
@@ -86,6 +94,22 @@ def envelope(a, hop):
     n = len(a) // hop
     mono = a[:n * hop].mean(axis=1) if a.ndim == 2 else a[:n * hop]
     return 20.0 * np.log10(np.sqrt((mono.reshape(n, hop) ** 2).mean(axis=1)) + 1e-9)
+
+
+def lifted(a, seconds):
+    """The first {seconds} of a theme whose opening is quiet, brought up toward its body's loudness; smooth, and back to nothing by then."""
+    hop = RATE // 10
+    env = envelope(a, hop)
+    loud = np.where(env > env.max() - 45.0)[0][0]
+    n = int(seconds * 10)
+    body = 10.0 * np.log10(np.mean(10.0 ** (env[loud + n:-60] / 10.0)))
+    # the loudness round each tenth of a second (two seconds of it), how far under where it should be
+    power = np.convolve(10.0 ** (env / 10.0), np.ones(21) / 21, mode="same")
+    under = np.clip(body + LIFT_TO - 10.0 * np.log10(power + 1e-12), 0.0, LIFT_MOST)[:loud + n]
+    under *= np.clip((loud + n - np.arange(loud + n)) / 30.0, 0.0, 1.0)
+    under = np.convolve(np.pad(under, (15, 15), mode="edge"), np.ones(31) / 31, mode="valid")
+    gain = np.interp(np.arange(len(a)) / hop, np.arange(len(under)) + 0.5, under, right=0.0)
+    return a * (10.0 ** (gain / 20.0))[:, None], under.max()
 
 
 def theme_loop(a):
@@ -163,7 +187,11 @@ def make(into=None):
             ogg(a, os.path.join(boss, name + ".ogg"), tmp)
             report.append(f"boss/{name}: {len(a) / RATE:.2f} s, {gain:+.1f} dB")
         for name, src in THEMES.items():
-            a, cross = theme_loop(stereo(os.path.join(tmp, src)))
+            a = stereo(os.path.join(tmp, src))
+            if name in LIFTED:
+                a, most = lifted(a, LIFTED[name])
+                report.append(f"theme/{name}: its opening brought up by at most {most:.1f} dB")
+            a, cross = theme_loop(a)
             a, gain = theme_levelled(a, tmp)
             stereo_ogg(a, os.path.join(theme, name + ".ogg"), tmp)
             report.append(f"theme/{name}: {len(a) / RATE:.2f} s round, its fade laid {cross:.2f} s over its start, {gain:+.1f} dB")
@@ -180,10 +208,15 @@ def events():
         for clip in clips:
             entry = {"name": "hexhaki:piece/" + clip}
             if reach is None:
-                entry["stream"] = True
+                if not event.endswith("_whole"):
+                    entry["stream"] = True
             else:
                 entry["attenuation_distance"] = reach
             entries.append(entry)
+        if subtitle is None:
+            sounds[event] = {"sounds": entries}
+            lang.pop("subtitles.hexhaki." + event, None)
+            continue
         sounds[event] = {"subtitle": "subtitles.hexhaki." + event, "sounds": entries}
         lang["subtitles.hexhaki." + event] = subtitle
     with open(SOUNDS, "w", encoding="utf-8") as h:

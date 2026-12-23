@@ -15,7 +15,7 @@ package com.hexhaki.piece.gear;
  * NikaWakeTests}). A death of the fruit's eater is not the end when the fruit may wake ({@link #wakes}): the body falls flat on its back ({@link #FALL}), its own eyes
  * closing on the sky, slower with every blink ({@link #lids}). Five seconds in ({@link #SHUT}) they shut, and seen from outside the
  * body starts to ripple and swell like rubber ({@link #warp}), one strand of the Conqueror's lightning at a time breaking out of it
- * ({@link #STRANDS}, five in all) on the beat of the drums. Then it is pulled up off the ground by the chest, whips upright and drops
+ * ({@link #STRANDS}, five in all) on the beat of its song ({@link #SONG}). Then it is pulled up off the ground by the chest, whips upright and drops
  * into the crouch of Gear 2 ({@link #RISE}, {@link #CROUCH}), and Gear 5 bursts out of it ({@link #TURN}).
  *
  * <p>Places are in the body's own frame round its feet: right, up, ahead (blocks).
@@ -24,6 +24,8 @@ public final class NikaWake {
     /** S2CUoFx kinds: a run (ticks: how far in it is, ax: the facing in degrees, bx: 1 as it ends), a strand (ticks: its seed), Gear 5 bursting out of a body (ticks: its seed). */
     public static final int FX = 990;
     public static final int STRAND = FX + 1;
+    /** Its song (client/gear/NikaSong): it starts, or (bx: 1) is cut short. */
+    public static final int SONG_FX = FX + 2;
     public static final int BURST = FX + 3;
     public static final int LAST = FX + 4;
 
@@ -33,20 +35,34 @@ public final class NikaWake {
     /** The eyes shut for good; the body is seen from outside, and stirs. */
     public static final int SHUT = 100;
     /** Pulled up off the ground; crouched as in Gear 2; Gear 5 bursts out, and how long until the body is its owner's again. */
-    public static final int RISE = 180;
+    public static final int RISE = 184;
     public static final int CROUCH = RISE + 20;
-    public static final int TURN = RISE + 84;
+    public static final int TURN = RISE + 80;
     public static final int CHANGE = 46;
     public static final int OVER = TURN + CHANGE;
     /** From here the camera goes round behind the body, where the player's own is, so that nothing jumps as it is handed back. */
     static final int HOME = OVER - 28;
-    /** The strands of the Conqueror's lightning, one at a time. */
-    public static final int[] STRANDS = {108, 122, 136, 150, 164};
+    /**
+     * Its song (client/gear/NikaSong, tools/nika_song.py): when it starts, the ticks of one of its beats (80 a minute), how long it is. Its
+     * music comes in {@link #SONG_ENTERS} ticks into it and its last great hit falls {@link #SONG_HIT} ticks into it: on {@link #TURN}.
+     * Everything the awakening does on a beat is on one of the song's.
+     */
+    public static final int SONG = 24;
+    public static final int BEAT = 15;
+    public static final int SONG_ENTERS = 8 * BEAT;
+    public static final int SONG_HIT = 16 * BEAT;
+    public static final int SONG_LENGTH = 370;
+    /** How far it carries (blocks), how far at its fullest, and what is left of it at the edge. */
+    public static final double SONG_REACH = 160.0;
+    static final double SONG_FULL = 32.0;
+    static final double SONG_EDGE = 0.35;
+    /** The strands of the Conqueror's lightning, one at a time, a beat apart. */
+    public static final int[] STRANDS = {SONG + 6 * BEAT, SONG + 7 * BEAT, SONG + 8 * BEAT, SONG + 9 * BEAT, SONG + 10 * BEAT};
     /** The blood pumped through the planted legs (the clip's own beats). */
-    public static final int[] PUMPS = {RISE + 35, RISE + 49};
-    /** The heart: each beat's tick and loudness, two by two, faint through the closing eyes and on every strand after. */
-    public static final double[][] HEART = {{50, 0.22}, {56, 0.16}, {74, 0.34}, {80, 0.26}, {95, 0.48}, {101, 0.4}, {108, 0.62}, {114, 0.45},
-        {122, 0.72}, {128, 0.5}, {136, 0.82}, {142, 0.58}, {150, 0.92}, {156, 0.66}, {164, 1.05}, {170, 0.8}, {176, 1.2}};
+    public static final int[] PUMPS = {RISE + 35, RISE + 50};
+    /** The heart under the song's drums: each beat's tick and loudness, two by two, faint through the closing eyes and on every strand after. */
+    public static final double[][] HEART = {{54, 0.14}, {61, 0.1}, {84, 0.2}, {91, 0.15}, {99, 0.26}, {106, 0.2}, {114, 0.34}, {121, 0.25},
+        {129, 0.38}, {136, 0.28}, {144, 0.44}, {151, 0.32}, {159, 0.48}, {166, 0.36}, {174, 0.54}, {181, 0.42}};
 
     /** Gear 5's burst: how far into its clip the body flings itself open, and how long the clip is (tools/nika_wake_anims.py). */
     public static final int OPEN = 3;
@@ -66,6 +82,19 @@ public final class NikaWake {
     }
 
     private NikaWake() {
+    }
+
+    // -------------------------------------------------------------------------------------------------- the song
+
+    /** How loud its song is {@code away} blocks from the body (0 to 1): softer with distance, dying out past its reach. */
+    public static float songLoud(double away) {
+        if (!(away < SONG_REACH * 1.25)) {
+            return 0.0F;
+        }
+        if (away > SONG_REACH) {
+            return (float) (SONG_EDGE * (1.0 - (away - SONG_REACH) / (SONG_REACH * 0.25)));
+        }
+        return (float) (1.0 - (1.0 - SONG_EDGE) * Math.max(0.0, (away - SONG_FULL) / (SONG_REACH - SONG_FULL)));
     }
 
     // -------------------------------------------------------------------------------------------------- the eyes
@@ -173,7 +202,7 @@ public final class NikaWake {
 
     /** The body's height over its own (as much narrower) through the rise, the landing and the two pumps, from {@link #RISE}. */
     private static final double[][] TALL = {{0, 0}, {6, 0.06}, {11, 0.24}, {15, 0.44}, {18, 0.1}, {20, -0.34}, {23, 0.17}, {26, -0.1}, {29, 0.05},
-        {32, 0.05}, {35, -0.2}, {38, 0.11}, {42, -0.04}, {46, 0.05}, {49, -0.22}, {52, 0.13}, {56, -0.05}, {60, 0}};
+        {32, 0.05}, {35, -0.2}, {38, 0.11}, {42, -0.04}, {47, 0.05}, {50, -0.22}, {53, 0.13}, {57, -0.05}, {60, 0}};
     static final int LAST_WARP = RISE + 60;
 
     /** Whether the body is drawn as rubber {@code t} ticks in. */

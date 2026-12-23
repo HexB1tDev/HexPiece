@@ -19,6 +19,7 @@ import com.hexhaki.devilfruit.data.GearUpgrade;
 import com.hexhaki.devilfruit.gameplay.GearServerController;
 import com.hexhaki.fx.Impact;
 import com.hexhaki.gameplay.HakiServerController;
+import com.hexhaki.piece.OwnerSounds;
 import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.boss.BossGuard;
 import com.hexhaki.piece.gear.GearSounds;
@@ -112,7 +113,7 @@ public final class StarGun {
         HakiServerController.animate(player, s.left ? "nika_star_wind_left" : "nika_star_wind", 3);
         GomuMoves.fx(player, GomuClock.STAR_WIND, s.left ? 1 : 0, player.m_20182_(), Vec3.f_82478_, 0, s.haki ? 1 : 0, 0, 0, StarClock.WIND);
         Vec3 mid = player.m_20182_().m_82520_(0, 1.2, 0);
-        PieceSounds.playAt(player, mid.f_82479_, mid.f_82480_, mid.f_82481_, GearSounds.WIND, 1.1F, 0.85F);
+        PieceSounds.playAt(player, mid.f_82479_, mid.f_82480_, mid.f_82481_, OwnerSounds.STRETCH, 1.2F, 0.8F);
         GomuMoves.sound(player, mid, ModSounds.GEAR5_BAJRANG_CHARGE.get(), 1.2F, 1.1F);
         if (s.haki) {
             PieceSounds.playAt(player, mid.f_82479_, mid.f_82480_, mid.f_82481_, PikaSounds.CHARGE, 0.7F, 0.8F);

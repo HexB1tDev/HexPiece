@@ -11,8 +11,7 @@
 package com.hexhaki.piece;
 
 /**
- * 5.0.2 (the owner: "move on to the new sounds that I currently just made"): the owner's own recordings (input/sounds/NewSounds.zip,
- * cut, faded and levelled by tools/owner_sounds.py into sounds/piece/owner). Most play on events that were there (the Conqueror's
+ * HexB1tDev's own recordings (input/sounds, cut, faded and levelled by tools/owner_sounds.py into sounds/piece/owner). Most play on events that were there (the Conqueror's
  * release, the clash, the swords' and the mace's swings, the Light fruit's explosion, travel and bounce, the String, Magma and Quake
  * fruits' moves, the original's Armament and Haki punch); these are the new events they needed. Pure: names only (PieceSounds
  * registers them).
@@ -28,9 +27,8 @@ public final class OwnerSounds {
     /** Armament Haki spreading over a drawn blade (Armament turned on with a blade out, or a blade drawn with it on). */
     public static final String SWORD_ARMAMENT = "piece.sword.armament";
     /**
-     * 5.0.3 (the owner: "sometimes the [Haki] turn on sound is also not showing whenever you turn it on ... for the arms ... Most times it
-     * doesn't"): Armament Haki turned on and off, played by us the moment it changes (server/SwordServer.playerTick). The original played
-     * its own a second late and never with Ryou on (and Ryou's own sound is silenced, the owner's wish): mostly nothing was heard.
+     * Armament Haki turned on and off, played the moment it changes (server/SwordServer.playerTick): the original plays its own a second
+     * late and never with Ryou on, whose own sound is silent.
      */
     public static final String ARMAMENT_ON = "piece.haki.armament_on";
     public static final String ARMAMENT_OFF = "piece.haki.armament_off";
@@ -44,9 +42,11 @@ public final class OwnerSounds {
     /** The phoenix forming and going back. */
     public static final String TORI_TRANSFORM = "piece.tori.transform";
     public static final String TORI_DETRANSFORM = "piece.tori.detransform";
+    /** Rubber pulled tight: an arm, a leg or the whole body of the Gomu Gomu no Mi's eater wound up or drawn out. */
+    public static final String STRETCH = "piece.gear.stretch";
 
     public static final String[] ALL = {FIST_HIT, FIST_HAKI_HIT, FIST_MISS, SWORD_HIT, MACE_HIT, SWORD_ARMAMENT, ARMAMENT_ON, ARMAMENT_OFF,
-        THUNDER_BAGUA, CONQUEST, ITO_CHARGE, ITO_CAGE_CHARGE, TORI_TRANSFORM, TORI_DETRANSFORM};
+        THUNDER_BAGUA, CONQUEST, ITO_CHARGE, ITO_CAGE_CHARGE, TORI_TRANSFORM, TORI_DETRANSFORM, STRETCH};
 
     private OwnerSounds() {
     }

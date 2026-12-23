@@ -15,6 +15,7 @@ import com.hexhaki.piece.boss.BossGuard;
 import com.hexhaki.piece.boss.BossPose;
 import com.hexhaki.piece.boss.BossRules;
 import com.hexhaki.piece.boss.BossSounds;
+import com.hexhaki.piece.boss.ThemeRules;
 import com.hexhaki.piece.fleet.ShipClips;
 import com.hexhaki.piece.ui.BossIntroView;
 import java.nio.file.Files;
@@ -472,8 +473,8 @@ public final class BossTests {
         for (String[] e : BossSounds.EVENTS) {
             Check.that(sounds.contains("\"" + e[0] + "\""), "its sound listed: " + e[0]);
         }
-        // 5.8.7: the roars are the mod's own recorded files, levelled, never made up; the themes loop
-        // streamed while their boss lives (client/boss/BossTheme)
+        // the roars are the mod's own recorded files, levelled, never made up; the themes loop while their boss lives
+        // (client/boss/BossTheme), streamed, or whole for a sound engine with no stream to spare
         for (String[] roar : new String[][] {{"piece.kraken.roar", "boss/kraken_roar"}, {"piece.dragon.roar", "boss/pyrrhax_roar_1"},
             {"piece.dragon.roar", "boss/pyrrhax_roar_2"}}) {
             Check.that(sounds.contains("\"" + roar[0] + "\"") && sounds.contains("\"hexhaki:piece/" + roar[1] + "\""), "its roar: " + roar[1]);
@@ -482,19 +483,21 @@ public final class BossTests {
         for (String theme : new String[] {"pyrrhax", "kraken"}) {
             Check.that(sounds.matches("(?s).*\"piece\\.boss\\.theme_" + theme + "\": \\{.*?\"name\": \"hexhaki:piece/theme/" + theme
                 + "\",\\s*\"stream\": true.*"), "its theme streamed: " + theme);
+            int at = sounds.indexOf("\"piece.boss.theme_" + theme + BossSounds.WHOLE + "\": {");
+            String entry = at < 0 ? "" : sounds.substring(at, sounds.indexOf("\n  }", at));
+            Check.that(entry.contains("\"hexhaki:piece/theme/" + theme + "\"") && !entry.contains("stream"), "its theme whole: " + theme);
             Check.that(Files.size(Path.of("src/main/resources/assets/hexhaki/sounds/piece/theme/" + theme + ".ogg")) > 200_000, "its theme: " + theme);
         }
         Check.that(BossSounds.THEME_PYRRHAX.equals("piece.boss.theme_pyrrhax") && BossSounds.THEME_KRAKEN.equals("piece.boss.theme_kraken"),
             "the themes' events");
         String theme = Files.readString(Path.of(src + "client/boss/BossTheme.java"));
-        Check.that(theme.contains("SoundSource.MUSIC") && theme.contains("this.f_119578_ = true") && theme.contains("Attenuation.NONE")
-            && theme.contains("BossSounds.THEME_PYRRHAX") && theme.contains("BossSounds.THEME_KRAKEN"), "each boss's theme looped as music");
+        Check.that(!theme.contains("SoundSource.MUSIC") && theme.contains("SoundSource.HOSTILE"), "never under the Music volume, which many keep silent");
+        Check.that(theme.contains("this.f_119578_ = true") && theme.contains("Attenuation.NONE") && theme.contains("this.f_119582_ = true"),
+            "each boss's theme looped, at the ear");
         Check.that(theme.contains("minecraft.m_91397_().m_120186_()"), "the game's own music held off under a theme");
-        // 5.8.9: it rises from silence, which the engine allows only a sound that says so (else no theme ever played); the Kraken's
-        // tentacles (bosses too, nearer than its body) play its theme; one the engine drops is asked for again
+        // it rises from silence, which the engine allows only a sound that says so; one the engine drops is asked for again
         Check.that(theme.contains("public boolean m_7784_() {\n        return true;"), "a theme may start silent (canStartSilent)");
-        Check.that(theme.contains("boss instanceof Kraken || boss instanceof KrakenTentacle ? BossSounds.THEME_KRAKEN"),
-            "the Kraken's tentacles play its theme");
+        themes(src, theme);
         Check.that(theme.contains("!minecraft.m_91106_().m_120403_(playing)"), "a dropped theme asked for again");
         String pieceSounds = Files.readString(Path.of(src + "PieceSounds.java"));
         Check.that(pieceSounds.contains("com.hexhaki.piece.boss.BossSounds.EVENTS"), "their sounds registered");
@@ -639,6 +642,37 @@ public final class BossTests {
         guardEffects();
         guardHolds();
         guardCallSites();
+    }
+
+    /**
+     * Who hears a theme: everyone of the boss's level within a wide reach, in any game mode, told by the server, never by what their own
+     * client has loaded; softer with distance; one boss's at a time.
+     */
+    static void themes(String src, String theme) throws Exception {
+        Check.that(ThemeRules.REACH >= 300.0 && ThemeRules.FULL > 128.0, "a theme carries far past where its boss is seen");
+        Check.that(ThemeRules.of("dragon") == ThemeRules.PYRRHAX && ThemeRules.of("kraken") == ThemeRules.KRAKEN
+            && ThemeRules.of("tentacle") == ThemeRules.NONE, "whose theme");
+        Check.that(BossSounds.THEME_PYRRHAX.equals(ThemeRules.event(ThemeRules.PYRRHAX)) && BossSounds.THEME_KRAKEN.equals(ThemeRules.event(ThemeRules.KRAKEN))
+            && ThemeRules.event(ThemeRules.NONE) == null && ThemeRules.event(9) == null, "each one's own event");
+        float last = 1.0F;
+        for (double d = 0.0; d <= ThemeRules.REACH; d += 4.0) {
+            float now = ThemeRules.loud(d);
+            Check.that(now <= last && now >= ThemeRules.EDGE - 1.0E-6 && (d > ThemeRules.FULL || now == 1.0F), "softer with distance, never lost: " + d);
+            last = now;
+        }
+        Check.that(ThemeRules.loud(ThemeRules.REACH + 1.0) == 0.0F && ThemeRules.loud(Double.NaN) == 0.0F
+            && ThemeRules.loud(Double.POSITIVE_INFINITY) == 0.0F, "nothing past its reach");
+        Check.that(ThemeRules.told(ThemeRules.REACH + 50.0) && !ThemeRules.told(ThemeRules.REACH + 200.0), "told a little past it: it fades as they leave");
+        Check.that(ThemeRules.takes(100.0, Double.POSITIVE_INFINITY) && ThemeRules.takes(50.0, 100.0) && !ThemeRules.takes(95.0, 100.0)
+            && !ThemeRules.takes(500.0, Double.POSITIVE_INFINITY) && ThemeRules.takes(300.0, 390.0), "the nearest boss's, by a clear way");
+        Check.that(ThemeRules.STALE > ThemeRules.EVERY * 5, "a server far behind its clock never cuts a theme short");
+        String server = Files.readString(Path.of(src + "server/BossMusic.java"));
+        Check.that(server.contains("for (ServerPlayer player : level.m_6907_())") && !server.contains("m_7500_") && !server.contains("m_5833_"),
+            "every player of the level, creative and spectators too");
+        Check.that(!theme.contains("BossWatch") && theme.contains("public static void accept(S2CBossTheme m)"), "the server's word, not what is loaded");
+        Check.that(Files.readString(Path.of(src + "npc/LegendBoss.java")).contains("com.hexhaki.piece.server.BossMusic.here(this)"), "the boss signs in");
+        Check.that(Files.readString(Path.of(src + "npc/RedDragon.java")).contains("foe == null && !this.company(level)"),
+            "Pyrrhax does not leave a creative player as if no one were there");
     }
 
     static List<String[]> stack(String... pairs) {

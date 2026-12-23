@@ -84,6 +84,10 @@ public final class NikaWakeFx {
             }
             return;
         }
+        if (m.kind() == NikaWake.SONG_FX) {
+            NikaSong.accept(m);
+            return;
+        }
         if (m.kind() != NikaWake.FX || minecraft.f_91073_ == null) {
             return;
         }

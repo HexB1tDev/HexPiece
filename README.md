@@ -165,7 +165,7 @@ when you are ready, the bosses wait:
 - **Sea Kings**: the Lord of the Coast, Sea Cows, Sea Lions and Sea Zebras.
 - **Shanks**: an Emperor of the Sea, sword in hand.
 
-Every boss has its own battle theme.
+Every boss has its own battle theme, heard by every player within 384 blocks.
 
 ### Gallery
 
@@ -239,9 +239,9 @@ Every key can be changed in **Options → Controls**.
 Every Devil Fruit has the move keys from the moment it is eaten, the Hito Hito no Mi, Model: Nika included. Without one, the Abilities are
 on the move keys themselves and `Left Alt` is not needed.
 
-**Gear 5** comes with a death: instead of dying, the eater of the Nika fruit falls, stirs and stands up again in Gear 5. No key brings
-it. Once it ends, the fruit rests for five minutes, and after that the next death awakens it again. A death in Gear 5, during the rest or in
-water is a real one, and the one after it awakens the fruit.
+**Gear 5** comes with a death: instead of dying, the eater of the Nika fruit falls, stirs and stands up again in Gear 5, to a song of its
+own that everyone around hears. No key brings it. Once it ends, the fruit rests for five minutes, and after that the next death awakens it
+again. A death in Gear 5, during the rest or in water is a real one, and the one after it awakens the fruit.
 
 The **Abilities board** on the left of the screen lists everything at once: the Devil Fruit's moves first, then, under a red
 heading, every other ability gained (a held blade's moves, WiFi Haki, Galaxy Impact), each with the key that throws it. The

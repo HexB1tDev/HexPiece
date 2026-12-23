@@ -1217,6 +1217,7 @@ m_91385_ ()Legv;
 m_91397_ ()Lfyx;
 m_91466_ ()Lec;
 m_91474_ (Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Laig;
+m_92147_ (Lami;)F
 m_92157_ (Lena;)V
 m_92169_ ()V
 m_92176_ ()Lena;

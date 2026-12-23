@@ -70,23 +70,4 @@ public final class BossWatch {
         LOADED.removeIf(e -> e.m_213877_() || e.m_9236_() != level);
         return LOADED.isEmpty();
     }
-
-    /**
-     * 5.8.7: the nearest boss alive within {@code range} blocks of {@code from} in its level, or null (BossTheme's: whose theme plays).
-     * Bubbles are not bosses.
-     */
-    static LegendBoss nearest(Entity from, double range) {
-        LegendBoss best = null;
-        double most = range * range;
-        for (Entity e : LOADED) {
-            if (e instanceof LegendBoss boss && e.m_6084_() && !e.m_213877_() && e.m_9236_() == from.m_9236_()) {
-                double d = e.m_20280_(from);
-                if (d <= most) {
-                    most = d;
-                    best = boss;
-                }
-            }
-        }
-        return best;
-    }
 }

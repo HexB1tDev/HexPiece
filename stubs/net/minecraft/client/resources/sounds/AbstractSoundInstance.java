@@ -10,6 +10,7 @@ public abstract class AbstractSoundInstance implements SoundInstance {
     /** looping */ protected boolean f_119578_;
     /** delay */ protected int f_119579_;
     /** attenuation */ protected SoundInstance.Attenuation f_119580_;
+    /** relative */ protected boolean f_119582_;
 
     protected AbstractSoundInstance(net.minecraft.sounds.SoundEvent sound, net.minecraft.sounds.SoundSource source, net.minecraft.util.RandomSource random) {
         throw new UnsupportedOperationException();

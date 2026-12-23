@@ -18,6 +18,7 @@ import com.hexhaki.devilfruit.data.GearData;
 import com.hexhaki.devilfruit.gameplay.GearServerController;
 import com.hexhaki.fx.Impact;
 import com.hexhaki.gameplay.HakiServerController;
+import com.hexhaki.piece.OwnerSounds;
 import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.boss.BossGuard;
 import com.hexhaki.piece.gear.GearSounds;
@@ -374,7 +375,7 @@ public final class GomuMoves {
         s.haki = haki(player);
         HakiServerController.animate(player, s.left ? "gomu_jet_wind_left" : "gomu_jet_wind", 3);
         fx(player, GomuClock.CHARGE, s.left ? 1 : 0, player.m_20182_(), Vec3.f_82478_, 0, s.haki ? 1 : 0, 0, 0, 0);
-        PieceSounds.playAt(player, player.m_20185_(), player.m_20186_() + 1.2, player.m_20189_(), GearSounds.WIND, 0.7F, 1.25F);
+        PieceSounds.playAt(player, player.m_20185_(), player.m_20186_() + 1.2, player.m_20189_(), OwnerSounds.STRETCH, 0.9F, 1.1F);
     }
 
     static void punch(ServerPlayer player, State s, long now) {

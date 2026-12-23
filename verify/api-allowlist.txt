@@ -1035,3 +1035,7 @@ M org/joml/Matrix4f get ([F)[F   # [lib] JOML 1.10.5 (Minecraft 1.20.1's own) or
 C net/minecraft/world/item/ItemCooldowns   # [srg] joined.tsrg cfv: ItemCooldowns (yarn ItemCooldownManager), the return of Player.m_36335_
 M net/minecraft/world/entity/player/Player m_36335_ ()Lnet/minecraft/world/item/ItemCooldowns;   # [srg] getCooldowns: joined.tsrg byo "gi ()Lcfv; m_36335_"; intermediary METHOD byo ()Lcfv; method_7357 (yarn PlayerEntity.getItemCooldownManager)
 M net/minecraft/world/item/ItemCooldowns m_41524_ (Lnet/minecraft/world/item/Item;I)V   # [srg] addCooldown: joined.tsrg cfv "a (Lcfu;I)V m_41524_"; intermediary METHOD cfv (Lcfu;I)V method_7906 (yarn ItemCooldownManager.set)
+# 7.2.2: the bosses' themes and Gear 5's song, heard at the ear (client/boss/BossTheme, client/gear/NikaSong)
+F net/minecraft/client/resources/sounds/AbstractSoundInstance f_119582_ Z   # [srg] relative: joined.tsrg fxg "l  f_119582_"; intermediary FIELD fxg Z field_18936 (yarn relative)
+M net/minecraft/client/Options m_92147_ (Lnet/minecraft/sounds/SoundSource;)F   # [srg] getSoundSourceVolume: joined.tsrg enr "a (Lami;)F m_92147_"; intermediary METHOD enr (Lami;)F method_1630 (yarn GameOptions.getSoundVolume)
+F net/minecraft/sounds/SoundSource MASTER Lnet/minecraft/sounds/SoundSource;   # [srg] ami.a MASTER: joined.tsrg ami "a MASTER" (enum constants keep their names)
