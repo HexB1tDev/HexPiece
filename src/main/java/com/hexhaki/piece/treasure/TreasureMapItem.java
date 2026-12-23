@@ -26,13 +26,11 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 
 /**
- * 5.4.4 (the owner's sea exploration list, item 9: "You're gonna get a map. It's a chance ... A custom map of ours ... it's gonna signal an
- * island with an X mark, exactly where the spot that it is ... there's going to be different tiers of maps ... Common, uncommon, rare,
- * legendary, and mythical"): a treasure map of one rank (hexhaki:treasure_map_&lt;rank&gt;), the way to a chest buried under an island's X
- * holding a devil fruit of that rank (which one, the chest tells: "a randomly picked mythical devil fruit"). Found now and then in a sunk
- * ship's chests (server/TreasureServer.draw, fleet/FleetShip.provisions); a blank one (the creative tab's) is inked the first time it is
- * read at sea, for a fruit still free. Right-clicked, it opens (client/treasure/TreasureMapScreen: ui/TreasureMapView, the island, the X
- * and its reader). It keeps its island's shape (world/IslandField.held's: a client knows no seed) and its X.
+ * A treasure map of one rank (hexhaki:treasure_map_&lt;rank&gt;, common to mythical), the way to a chest buried under an island's X holding
+ * a Devil Fruit of that rank (which one, the chest tells). Found now and then in a sunk ship's chests (server/TreasureServer.draw,
+ * fleet/FleetShip.provisions); a blank one (the creative tab's) is inked the first time it is read at sea, for a fruit still free.
+ * Right-clicked, it opens (client/treasure/TreasureMapScreen: ui/TreasureMapView, the island, the X and its reader). It keeps its island's
+ * shape (world/IslandField.held's: a client knows no seed) and its X.
  */
 public final class TreasureMapItem extends Item {
     /** Its ids by rank. */

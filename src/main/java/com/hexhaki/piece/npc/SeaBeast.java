@@ -41,8 +41,7 @@ import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * 5.4.6 (the owner: "Delete entirely the old Lord of the coast and add this one", then "heres a bunch of new sea beasts"): a giant sea
- * beast, one of beast/BeastKind (the Lord of the Coast, the Sea Cow, the Sea Lion, the Sea Zebra), the owner's GeckoLib model at the
+ * A giant sea beast, one of beast/BeastKind (the Lord of the Coast, the Sea Cow, the Sea Lion, the Sea Zebra), a GeckoLib model at its
  * pack's own size, drawn by client/npc/SeaBeastRenderer with its clips laid by beast/BeastPose from what it is doing (synced: its pace,
  * its way in the water and since when, the action playing and since when). The pack's rules (Integration.txt): "Start surfacing below the
  * waterline and move the entity up with its controller ... Start bite and lunge from the underwater locomotion pose. Trigger damage
@@ -57,12 +56,12 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  *       over the water (it rears up out of it). The hit lands at the tick its clip's jaws meet (the pack's contact times), where its
  *       mouth is as it is drawn (beast/BeastBody over BeastRig), never from its middle.</li>
  *   <li>Its body is boxes nose to tail (npc/SeaBeastPart) laid where its bones are drawn: a blow anywhere on it hurts it and it flashes
- *       red (the owner, 4.9.2).</li>
+ *       red.</li>
  *   <li>Every other mob near it swims away from it; the sea's people who see it run (4.2.8).</li>
  *   <li>Nothing stuns it; a Conqueror's Haki from a releaser of its kind's mastery or more spooks it ({@link #spook}): it dives and swims
  *       off, and is gone.</li>
  * </ul>
- * The world's count of them: server/SeaBeastServer (the Lord one at a time, the owner's rule); alone a minute (no player near) it leaves.
+ * The world's count of them: server/SeaBeastServer (the Lord one at a time); alone a minute (no player near) it leaves.
  */
 public class SeaBeast extends PathfinderMob implements GeoAnimatable {
     static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.m_135353_(SeaBeast.class, EntityDataSerializers.f_135028_);
@@ -524,7 +523,7 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable {
         this.f_19804_.m_135381_(MODE_START, (int) (now & LOW));
     }
 
-    /** Everything else near it swims away from it (the owner: "all mobs openly avoid it, fish, squids, guardians, etc"). */
+    /** Everything else near it swims away from it: fish, squids, guardians. */
     void avoided(ServerLevel level) {
         double reach = BeastRules.avoid(this.kind);
         Vec3 middle = this.m_20182_();
@@ -544,7 +543,7 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable {
     }
 
     /**
-     * 4.2.8 (the owner: "I also need like NPCs to be scared of, sea kings"): the sea's people who see it (within SCARES blocks of its head
+     * The sea's people who see it (within SCARES blocks of its head
      * while it is at or near the surface, within SCARES_CLOSE whatever its depth) run from it: pirates and marines leave their fights,
      * townsfolk and children flee inland.
      */
@@ -579,10 +578,9 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable {
 
     /** Whether it may go after {@code body}: alive, a player (not creative, not a spectator) or one of the sea's people, near, wet. */
     /**
-     * 5.4.8 (the owner: "they're going through the ship and like attacking the player, even if he's like hiding in the ship. That's okay
-     * ... It's just they're staying on the ship, like they're camping the player"): its prey aboard a ship for
-     * {@link BeastRules#CAMP_TICKS}, it gives up: it lets go, dives if it lies at the surface, swims off the other way and leaves
-     * everyone aboard a ship be for {@link BeastRules#ALOOF_TICKS}. True when it gave up this tick.
+     * It never camps a ship: its prey aboard one for {@link BeastRules#CAMP_TICKS}, it gives up: it lets go, dives if it lies at the
+     * surface, swims off the other way and leaves everyone aboard a ship be for {@link BeastRules#ALOOF_TICKS}. True when it gave up this
+     * tick.
      */
     boolean camped(ServerLevel level, long now) {
         if (!com.hexhaki.piece.fleet.Decks.onShip(this.target)) {
@@ -623,7 +621,7 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable {
         return body.m_20280_(this) < BeastRules.FOLLOW * BeastRules.FOLLOW && near(body);
     }
 
-    /** In the water, or within BeastRules.NEAR_WATER blocks of it (the owner: "they only attack in water or people close to it"). */
+    /** In the water, or within BeastRules.NEAR_WATER blocks of it: it goes after no one further inland. */
     boolean near(LivingEntity body) {
         if (body.m_20069_()) {
             return true;
@@ -918,7 +916,7 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable {
             }
             bit = true;
         }
-        // 5.5.1 (the owner: "They should attack ships"): a ship's hull at its jaws takes the strike (FleetShip.damage: an offline owner's
+        // a ship's hull at its jaws takes the strike (FleetShip.damage: an offline owner's
         // ship is untouched), once a strike, quietly (its bite is the moment's one sound)
         double[] l = new double[3];
         for (com.hexhaki.piece.fleet.FleetShip ship : com.hexhaki.piece.fleet.Decks.ships(level)) {

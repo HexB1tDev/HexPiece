@@ -25,12 +25,11 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.fml.DistExecutor;
 
 /**
- * 2.1.4: one of the owner's 25 katanas as an item (the owner: "give the sword beautiful description, tiers, and rarities, the names are
- * in the image"): its name, its grade's rarity colour, a tooltip with the grade, the hamon and the blade's own story. One to a slot.
+ * One of the katanas as an item: its name, its grade's rarity colour, a tooltip with the grade, the hamon, the blade's own story and the
+ * chests it is found in (treasure/TreasureBlades). One to a slot.
  * <p>
  * Deliberately a plain {@link Item}, not a vanilla sword: the original's Haki Blade Cut fires for any vanilla sword swung with Armament
- * on, and a katana does nothing on its own (the owner: "The sword is never usable, unsheatheable or of any use until combat mode is
- * enabled, ONLY players with the swordsman combat can unsheath it"). A Swordsman in combat mode fights with it ({@code SwordServer});
+ * on, and a katana does nothing on its own until combat mode is on. A Swordsman in combat mode fights with it ({@code SwordServer});
  * anyone else only carries it at the hip. It is drawn by its own renderer everywhere (client/sword/KatanaItemRenderer): the whole mesh
  * on the ground and in item frames, the inventory icon in the inventory, and nothing in the hand (the player's own sword layer draws it,
  * sheathed at the hip or drawn in the hand, so it is never seen twice).

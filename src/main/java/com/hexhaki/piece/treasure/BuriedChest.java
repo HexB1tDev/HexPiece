@@ -31,10 +31,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * 5.4.4 (the owner's sea exploration list, item 10: "It's a buried chest. And these chests have devil fruits in them"; 5.4.3: "make them
- * like legendaries ... golden, or like the mythical being like diamond"): the chest under a treasure map's X, {@link #DEPTH} blocks under
- * the ground's top (server/TreasureServer puts it there once a player comes near). It holds its fruit (treasure/FruitLedger's key and the
- * token that makes it the world's one) and is drawn as fleet/ChestArt in its fruit's rank (oak, copper, sapphire steel, gold, diamond).
+ * The chest under a treasure map's X, {@link #DEPTH} blocks under the ground's top (server/TreasureServer puts it there once a player
+ * comes near). It holds its fruit (treasure/FruitLedger's key and the token that makes it the world's one), at times a blade of its rank
+ * and a Magical Root beside it, and is drawn as fleet/ChestArt in its fruit's rank (oak, copper, sapphire steel, gold, diamond).
  * Dug down to and clicked, its lid swings open (one sound, Minecraft's chest's) and the fruit is its finder's; open a while, it is gone in a
  * puff. It never moves (no gravity, no physics: the ground about it may be dug away), and is no block: nothing but a finder's click takes
  * it. Killed or discarded unopened (a command), its fruit is free again (TreasureServer.gone).

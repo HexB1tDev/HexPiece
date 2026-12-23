@@ -20,10 +20,8 @@ import java.util.UUID;
 import java.util.function.IntUnaryOperator;
 
 /**
- * 5.4.4 (the owner's sea exploration list, item 11: "this is one rule that cannot pass at all ... 1 devil fruit per world. As in, if
- * there's 1 soul fruit, like if it was generated as soul fruits from a map, there's no other in the entire game, in the entire map. There
- * is no other devil fruit. There's only 1 of each. And that is very, very, very important"): the world's ledger of its devil fruits, one
- * entry a fruit (every fruit of the enum and the Nika fruit), pure (server/TreasureServer keeps it in the overworld's saved data).
+ * The world's ledger of its Devil Fruits: there is one of each in a world, never two. One entry a fruit (every fruit of the enum and the
+ * Nika fruit), pure (server/TreasureServer keeps it in the overworld's saved data).
  * <ul>
  *   <li>{@link #FREE}: nowhere in the world. Only a free fruit is put under a treasure map's X ({@link #map}).</li>
  *   <li>{@link #MAPPED}: buried under a map's X, in a chest that holds its token.</li>

@@ -11,8 +11,8 @@
 package com.hexhaki.piece.sword;
 
 /**
- * 2.1.4: a katana's grade (pure), the swordsmiths' ranking of named blades (the owner: "give the sword beautiful description, tiers,
- * and rarities"). Its rarity colours the name (Minecraft's own rarities); its edge scales every Swordsman cut made with it.
+ * A katana's grade (pure), the swordsmiths' ranking of named blades. Its rarity colours the name (Minecraft's own rarities) and is the
+ * rank of the chests its blades are found in (treasure/TreasureBlades); its edge scales every Swordsman cut made with it.
  */
 public enum Grade {
     WAZAMONO("Wazamono", "Graded Blade", 0, 1.0F, 0xC9D2DC, 0.0),
@@ -37,7 +37,7 @@ public enum Grade {
     }
 
     /**
-     * 2.4.5 (the owner: "Different swords should have different range (Yoru is the biggest)"): blocks a cut with a blade of this grade
+     * Blocks a cut with a blade of this grade
      * reaches past a plain one's, on top of the blade's own length ({@link Katana#reach()}): the finer the blade, the further its cut.
      */
     public double reach() {

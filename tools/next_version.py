@@ -7,7 +7,7 @@
 # material and claims no rights to it.
 # NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 # See LICENSE, LEGAL.md and CREDITS.md.
-"""Prints the version after build.py's VERSION by the owner's rule: after x.y.9 comes x.(y+1).0, after x.9.9 comes (x+1).0.0.
+"""Prints the version after build.py's VERSION by the version rule: after x.y.9 comes x.(y+1).0, after x.9.9 comes (x+1).0.0.
 With --write, also sets it in build.py."""
 import re
 import sys
