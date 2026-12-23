@@ -19,7 +19,7 @@ import java.util.function.IntUnaryOperator;
 
 /**
  * Where the legends show themselves (pure; server/BossGroundServer keeps them, the log's Map page draws them): a stretch of open sea for
- * the Kraken, a piece of an island for Pyrrhax. One opens now and then within reach of someone in the world, marked on everyone's map for
+ * the Kraken, a piece of an island for Pyrrhax. Once in many hours one opens within reach of someone in the world, marked on everyone's map for
  * {@link #LAST}; whoever comes into it brings the legend up, and it is gone from the map, as it is when its time runs out with no one there.
  */
 public final class BossGrounds {
@@ -32,12 +32,31 @@ public final class BossGrounds {
 
     public static final String KRAKEN = "kraken";
     public static final String DRAGON = "dragon";
-    /** How long one lasts: ten minutes (ticks). */
-    public static final int LAST = 12_000;
-    /** How often one of each kind may open (ticks), its chance then (about one in twenty-five minutes), and the rest after one that went unvisited. */
+    /** How long one lasts (minutes, and in ticks): time enough to make sail for it from the far side of an island. */
+    public static final int MINUTES = 20;
+    public static final int LAST = MINUTES * 1200;
+    /**
+     * A legend is a thing of a voyage's tales. The world is looked at this often (ticks), and one of the two, never both, may open its
+     * ground then: about one in {@link #HOURS} hours of play in the East Blue, whichever it is, sooner in the seas beyond
+     * (world/Seas.beasts), and {@link #SOUGHT} times as often for one who sails the Dread, which asks for them again.
+     */
     public static final int LOOK_EVERY = 1200;
-    public static final double CHANCE = 0.04;
-    public static final long QUIET = 12_000L;
+    public static final double HOURS = 10.0;
+    public static final double CHANCE = LOOK_EVERY / (HOURS * 72_000.0);
+    public static final double SOUGHT = 4.0;
+    /** None in a world younger than this (ticks played: five hours), and none for this long after either was seen, met or not (three hours; one for who sails the Dread). */
+    public static final long YOUNG = 360_000L;
+    public static final long QUIET = 216_000L;
+
+    /** The chance of a look that a ground opens, {@code beasts} the sea's share (world/Seas.beasts), {@code dread} its depth for the player. */
+    public static double chance(double beasts, int dread) {
+        return CHANCE * beasts * (dread > 0 ? SOUGHT : 1.0);
+    }
+
+    /** Whether the world's legends rest at {@code now}, the last of them seen at {@code last} (below zero: none yet), for a player at {@code dread}. */
+    public static boolean resting(long now, long last, int dread) {
+        return now < YOUNG || last >= 0L && now >= last && now - last < (dread > 0 ? QUIET / 3L : QUIET);
+    }
     /** How long after someone comes into one its legend shows itself: least and most (ticks). */
     public static final int WAIT_LEAST = 60;
     public static final int WAIT_MOST = 200;

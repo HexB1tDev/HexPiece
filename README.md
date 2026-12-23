@@ -111,7 +111,8 @@ events call everyone together, and your deeds raise your **bounty** (as a Pirate
 
 ### Sea living
 
-The sea is alive. **41 wild animals** live in the water and on the islands, from small fish to giant ones. Fish them, hunt them,
+The sea is alive. **41 wild animals** live in the water and on the islands, from small fish to giant ones. Those of the land live inland,
+each in its own country, and are met one at a time and now and then. Fish them, hunt them,
 and cook what you catch at a kitchen counter. The **Sea Living** book holds every food, recipe and outfit, a **Field Guide** that
 shows each animal, a search bar, filters, bookmarks and a planner that works out everything a dish or outfit needs. You can pin a
 shopping list to your screen while you gather.
@@ -185,9 +186,10 @@ when you are ready, the bosses wait:
 
 - **Pyrrhax, the Crimson Tyrant**: a dragon that flies in and crash-lands with a roar, breathes fire, splits the ground, swipes with its claws and tail, and gathers a great fireball that must be broken before it is thrown.
 - **The Kraken**: a colossal sea monster you fight one tentacle at a time.
-- Both show themselves in one place at a time, marked on everyone's **Map** for ten minutes with a countdown: open sea for the Kraken, a
-  stretch of an island for Pyrrhax. Players within 1,500 blocks are told how far and which way. Go in and the legend comes; stay away and
-  it is gone. After a fight it rests for an hour.
+- Both are sights of a lifetime at sea. Neither is seen in a world's first five hours, and after that one of the two shows itself about
+  once in ten to fourteen hours of play, sooner in the farther seas and much sooner for those who sail the **Dread**. It is marked on
+  everyone's **Map** for twenty minutes with a countdown: open sea for the Kraken, a stretch of an island for Pyrrhax. Players within
+  1,500 blocks are told how far and which way. Go in and the legend comes; stay away and it is gone, and none is seen again for hours.
 - **Sea Kings**: the Lord of the Coast, Sea Cows, Sea Lions and Sea Zebras.
 - **The five warlords**, each in a stronghold on an island of its own, marked on the **Map**. Each fights with the blade only they give up, has a
   second half to their fight, and a Conqueror's Haki of their own colour that yours can clash with. Beaten, a warlord is back an hour later.

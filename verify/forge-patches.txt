@@ -128,6 +128,11 @@ scanned net/minecraft/commands/Commands d4bed1bd1e82ed22de067461db4aaf3288a6643c
 scanned net/minecraft/commands/arguments/EntityArgument d37e6477e38c55933b6375e53cd0a5901d222e6ba7df88c3a2625a3aba0f94c9
 scanned net/minecraft/core/BlockPos none
 scanned net/minecraft/core/Direction none
+scanned net/minecraft/core/Holder f067f1bda285effa40da5814e8fc82d0b9f845d3c66add8acde1d4e9c9b67ba8
+added net/minecraft/core/Holder containsTag boolean containsTag(TagKey)
+added net/minecraft/core/Holder get T get()
+added net/minecraft/core/Holder getTagKeys Stream getTagKeys()
+added net/minecraft/core/Holder getType Type getType()
 scanned net/minecraft/core/NonNullList none
 scanned net/minecraft/core/Registry none
 scanned net/minecraft/core/RegistryAccess none

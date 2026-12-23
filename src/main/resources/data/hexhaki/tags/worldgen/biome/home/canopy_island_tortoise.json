@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#hexhaki:wild/jungle",
+      "required": false
+    }
+  ]
+}

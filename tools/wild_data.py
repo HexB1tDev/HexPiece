@@ -11,9 +11,11 @@
 - their sound events in sounds.json (piece.wild.<id>.<use>, HexPiece's own clips in sounds/piece/wild/<id>_<use>[_<n>].ogg) and the
   folder's SOURCES.txt, their names, spawn eggs' names and subtitles in lang/en_us.json;
 - each spawn egg's item model (the game's egg template, tinted by Forge);
-- where they spawn: one Forge biome modifier per species and biome tag (data/hexhaki/forge/biome_modifier/wild_<id>_<n>.json),
-  by TAGS, so every biome a mod tags so (Biomes O' Plenty, TerraBlender's) has them too, at low weights in small groups; the biomes
-  a mod leaves out of the shared tags are named in HexPiece's own wider ones (WIDER, data/hexhaki/tags/worldgen/biome/wild/);
+- where they spawn, by TAGS, so every biome a mod tags so (Biomes O' Plenty, TerraBlender's) has them too: the sea's by one Forge biome
+  modifier per species and biome tag (data/hexhaki/forge/biome_modifier/wild_<id>_<n>.json), at low weights in small groups; the
+  land's by a biome tag of each species' own (data/hexhaki/tags/worldgen/biome/home/<id>.json), read by server/WildServer, which
+  brings them one at a time, inland; the biomes a mod leaves out of the shared tags are named in HexPiece's own wider ones (WIDER,
+  data/hexhaki/tags/worldgen/biome/wild/);
 - what they drop (data/hexhaki/loot_tables/entities/<id>.json): 6.4.3, HexB1tDev's Sea Living drops (tools/sea_living.py drops(): five
   a species, each its own pool rolled once, a chance and an inclusive count, no Looting bonus), replacing the first placeholder items.
 
@@ -34,7 +36,7 @@ WILD = os.path.join(ASSETS, "sounds", "piece", "wild")
 # a bear's uses and subtitles
 BEAR = {"ambient": "Bear grumbles", "hurt": "Bear roars in pain", "death": "Bear dies", "attack": "Bear swipes", "warn": "Bear roars"}
 
-# id: (name, sea, uses with their subtitles, biome tags, weight, (least, most) in a group, drops [(item, least, most)])
+# id: (name, sea, uses with their subtitles, biome tags, weight, (least, most) in a group: the sea's only, the land's come alone)
 SPECIES = {
     "frostfang": ("Frostfang Direwolf", False,
                   {"ambient": "Direwolf growls", "hurt": "Direwolf yelps", "death": "Direwolf dies", "attack": "Direwolf bites",
@@ -96,7 +98,7 @@ SPECIES = {
                              ["#minecraft:is_savanna", "#minecraft:is_badlands"], 4, (1, 1)),
     "canopy_island_tortoise": ("Canopy Island Tortoise", False, {"ambient": "Tortoise breathes", "hurt": "Tortoise hisses",
                                                                "death": "Tortoise dies"},
-                               ["#minecraft:is_beach", "#minecraft:is_jungle"], 2, (1, 1)),
+                               ["#minecraft:is_jungle"], 2, (1, 1)),
     "mangrove_crown_crocodile": ("Mangrove Crown Crocodile", False, {"ambient": "Crocodile bellows", "hurt": "Crocodile hisses",
                                                                    "death": "Crocodile dies", "attack": "Crocodile snaps"},
                                  ["#forge:is_swamp", "#minecraft:is_river"], 2, (1, 1)),
@@ -211,9 +213,13 @@ def main():
                                         for c in names]}
             lang[f"subtitles.hexhaki.{event}"] = subtitle
         write_json(os.path.join(ASSETS, "models", "item", f"{sid}_spawn_egg.json"), {"parent": "minecraft:item/template_spawn_egg"})
-        for n, tag in enumerate(tags, 1):
+        homes = [f"#hexhaki:wild/{WIDER[tag][0]}" if tag in WIDER else tag for tag in tags]
+        if not sea:
+            write_json(os.path.join(DATA, "tags", "worldgen", "biome", "home", f"{sid}.json"), {
+                "replace": False, "values": [h if h.startswith("#minecraft:") else {"id": h, "required": False} for h in homes]})
+        for n, home in enumerate(homes if sea else [], 1):
             write_json(os.path.join(DATA, "forge", "biome_modifier", f"wild_{sid}_{n}.json"), {
-                "type": "forge:add_spawns", "biomes": f"#hexhaki:wild/{WIDER[tag][0]}" if tag in WIDER else tag,
+                "type": "forge:add_spawns", "biomes": home,
                 "spawners": {"type": f"hexhaki:{sid}", "weight": weight, "minCount": group[0], "maxCount": group[1]}})
         write_json(os.path.join(DATA, "loot_tables", "entities", f"{sid}.json"), loot(drops_of[sid]))
     write_json(sounds_path, sounds)

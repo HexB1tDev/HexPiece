@@ -300,6 +300,10 @@ public final class WildBrain {
             }
             return;
         }
+        if (self.m_20069_()) {
+            this.ashore(now);
+            return;
+        }
         if (now < this.nextRoam || !self.m_21573_().m_26571_()) {
             return;
         }
@@ -316,9 +320,39 @@ public final class WildBrain {
         double x = self.m_20185_() + Math.cos(a) * r;
         double z = self.m_20189_() + Math.sin(a) * r;
         int y = self.m_9236_().m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
-        if (Math.abs(y - self.m_20186_()) < 6.0) {
+        if (Math.abs(y - self.m_20186_()) < 6.0 && dry(self.m_9236_(), (int) Math.floor(x), (int) Math.floor(z))) {
             self.m_21573_().m_26519_(x, y, z, 1.0);
         }
+    }
+
+    /** One of the land in the water makes for the nearest dry ground it finds, looking again every {@link #NO_WATER} ticks. */
+    private void ashore(long now) {
+        if (now < this.nextRoam) {
+            return;
+        }
+        this.nextRoam = now + NO_WATER;
+        PathfinderMob self = this.self();
+        double turn = self.m_217043_().m_188500_() * Math.PI * 2.0;
+        for (double r = 4.0; r <= 32.0; r += 4.0) {
+            for (int k = 0; k < 12; k++) {
+                double a = turn + k * Math.PI / 6.0;
+                int x = (int) Math.floor(self.m_20185_() + Math.cos(a) * r);
+                int z = (int) Math.floor(self.m_20189_() + Math.sin(a) * r);
+                if (dry(self.m_9236_(), x, z)) {
+                    self.m_21573_().m_26519_(x + 0.5, self.m_9236_().m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5, 1.0);
+                    return;
+                }
+            }
+        }
+    }
+
+    /** Whether the column (x, z) is known and its top is ground, with no water nor ice of it there. */
+    public static boolean dry(Level level, int x, int z) {
+        if (!level.m_46749_(BlockPos.m_274561_(x, level.m_5736_(), z))) {
+            return false;
+        }
+        int top = level.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        return level.m_6425_(BlockPos.m_274561_(x, top - 1, z)).m_76178_() && level.m_6425_(BlockPos.m_274561_(x, top - 2, z)).m_76178_();
     }
 
     /** A spot in open water near it (null: none found). */
@@ -424,13 +458,13 @@ public final class WildBrain {
     }
 
     /**
-     * Whether a natural spawn of {@code kind} at {@code at} would crowd its area ({@link WildRules#crowded}): the wild animals already
-     * within {@link WildRules#CROWD_RADIUS} of it counted.
+     * Whether a spawn of {@code kind} at {@code at} would crowd its area ({@link WildRules#crowded}): the wild animals of its realm (the
+     * sea's or the land's) already within {@link WildRules#CROWD_RADIUS} of it counted.
      */
     public static boolean crowded(Level level, WildKind kind, Vec3 at) {
         double r = WildRules.CROWD_RADIUS;
         List<PathfinderMob> near = level.m_6443_(PathfinderMob.class, new AABB(at.f_82479_ - r, at.f_82480_ - r, at.f_82481_ - r,
-            at.f_82479_ + r, at.f_82480_ + r, at.f_82481_ + r), e -> e instanceof Body);
+            at.f_82479_ + r, at.f_82480_ + r, at.f_82481_ + r), e -> e instanceof Body b && b.kind().sea == kind.sea);
         int same = 0;
         for (PathfinderMob e : near) {
             if (((Body) e).kind() == kind) {

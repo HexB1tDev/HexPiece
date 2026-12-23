@@ -142,7 +142,8 @@ public final class PieceEntities {
 
     /**
      * 6.1.9: HexPiece's wildlife (wild/WildKind): the land's (wild/WildAnimal, creatures) and the sea's (wild/WildFish, water
-     * creatures), each its own type and id; spawned by the world where their biomes are (data/hexhaki/forge/biome_modifier/wild_*).
+     * creatures), each its own type and id; the sea's spawned by the world where their biomes are
+     * (data/hexhaki/forge/biome_modifier/wild_*), the land's by server/WildServer (data/hexhaki/tags/worldgen/biome/home).
      */
     public static final java.util.Map<com.hexhaki.piece.wild.WildKind, RegistryObject<EntityType<com.hexhaki.piece.wild.WildAnimal>>> WILD =
         new java.util.EnumMap<>(com.hexhaki.piece.wild.WildKind.class);

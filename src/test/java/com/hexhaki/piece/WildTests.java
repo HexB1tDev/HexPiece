@@ -176,7 +176,14 @@ public final class WildTests {
                 Check.that(most.find() && Integer.parseInt(most.group(1)) <= 3, kind.id + ": small groups");
                 spawns++;
             }
-            Check.that(spawns >= 1, kind.id + ": spawns somewhere");
+            Path home = Path.of(RES + "data/hexhaki/tags/worldgen/biome/home/" + kind.id + ".json");
+            if (kind.sea) {
+                Check.that(spawns >= 1 && !Files.exists(home), kind.id + ": spawns somewhere");
+            } else {
+                String at = Files.exists(home) ? Files.readString(home) : "";
+                Check.that(spawns == 0 && at.contains("\"#") && at.contains("\"replace\": false"), kind.id + ": of the land, brought by server/WildServer alone, to a home");
+                Check.that(!at.contains("ocean") && !at.contains("beach"), kind.id + ": its home is no shore");
+            }
         }
     }
 
@@ -294,12 +301,57 @@ public final class WildTests {
         Check.that(!WildRules.crowded(0, 0) && !WildRules.crowded(WildRules.SAME_NEAR - 1, WildRules.ALL_NEAR - 1)
             && WildRules.crowded(WildRules.SAME_NEAR, 0) && WildRules.crowded(0, WildRules.ALL_NEAR), "the crowd rule");
         Check.that(WildRules.SAME_NEAR <= 3 && WildRules.ALL_NEAR <= 8 && WildRules.CROWD_RADIUS >= 64.0, "spawns kept thin");
-        for (String f : new String[] {"WildAnimal", "WildFish"}) {
-            String src = Files.readString(Path.of("src/main/java/com/hexhaki/piece/wild/" + f + ".java"));
-            Check.that(src.contains("public boolean m_6785_(double distanceSqr) {\n        return true;"), f + ": leaves when no player is near");
-            Check.that(src.contains("WildBrain.crowded(l, this.kind"), f + ": never spawns where its kind would crowd");
-        }
+        String fish = Files.readString(Path.of("src/main/java/com/hexhaki/piece/wild/WildFish.java"));
+        String land = Files.readString(Path.of("src/main/java/com/hexhaki/piece/wild/WildAnimal.java"));
+        String server = Files.readString(Path.of("src/main/java/com/hexhaki/piece/server/WildServer.java"));
+        Check.that(fish.contains("public boolean m_6785_(double distanceSqr) {\n        return true;")
+            && land.contains("return distanceSqr > far * far;") && WildRules.LAND_LEAVES > WildRules.LAND_FAR && WildRules.LAND_LEAVES < 128.0,
+            "they leave when no player is near, the land's never from before one's eyes");
+        Check.that(fish.contains("WildBrain.crowded(l, this.kind") && server.contains("WildBrain.crowded(level, kind, at)"), "never where its kind would crowd");
+        Check.that(land.contains("return reason != MobSpawnType.NATURAL && reason != MobSpawnType.CHUNK_GENERATION;"),
+            "the game never spawns the land's animals of itself, nor lays them down with the land");
+        ashore();
         String brain = Files.readString(Path.of("src/main/java/com/hexhaki/piece/wild/WildBrain.java"));
         Check.that(brain.contains("this.peaceful()"), "a hunter leaves players be on Peaceful");
+    }
+
+    /** The land's animals inland: a made coast, a river and a pond looked at as server/WildServer looks at the world. */
+    static void ashore() {
+        double[][] round = WildRules.round();
+        // a straight coast to the east, its water with no sea's biome to it (the shallows past a beach often have the land's)
+        int nearest = 0;
+        for (int d = 0; d <= 60; d++) {
+            int wet = 0;
+            for (double[] p : round) {
+                wet += p[0] > d ? 1 : 0;
+            }
+            if (!WildRules.inland(round.length, wet, false, false)) {
+                nearest = d + 1;
+            }
+        }
+        Check.that(nearest >= 25 && nearest <= 48, "no nearer than " + nearest + " blocks to a coast");
+        for (int d = -40; d <= 60; d++) {
+            // a river fourteen wide, d blocks off: only its own animals on its very bank
+            int wet = 0;
+            for (double[] p : round) {
+                wet += p[0] > d && p[0] < d + 14 ? 1 : 0;
+            }
+            Check.that(WildRules.inland(round.length, wet, false, true), "a river's animals on its bank, " + d);
+            if (d > 24) {
+                Check.that(WildRules.inland(round.length, wet, false, false), "a brook " + d + " blocks off is no shore");
+            }
+        }
+        Check.that(!WildRules.inland(round.length, 0, true, true) && !WildRules.inland(round.length, 0, true, false), "never with the sea or its beach in reach");
+        Check.that(!WildRules.inland(round.length / 2, 0, false, false), "nor where the country round is not known");
+        Check.that(WildRules.crowded(WildKind.CROWNSTAG, 1, 1, 0) && WildRules.crowded(WildKind.CROWNSTAG, 0, WildRules.LAND_NEAR, 0)
+            && !WildRules.crowded(WildKind.CROWNSTAG, 0, 1, 0) && WildRules.LAND_NEAR <= 2, "alone of its kind, one other wild one about at the most");
+        Check.that(WildRules.LAND_EVERY / 1200.0 / WildRules.LAND_CHANCE >= 2.0, "one in some minutes at the most");
+        // the likelier the greater its weight, every one of them now and then
+        List<WildKind> kinds = List.of(WildKind.CROWNSTAG, WildKind.HONEYPEAK_GRIZZLY, WildKind.AMBER_TUSK_MAMMOTH);
+        int[] came = new int[3];
+        for (int k = 0; k < 1300; k++) {
+            came[kinds.indexOf(WildRules.pick(kinds, k / 1300.0))]++;
+        }
+        Check.that(came[0] == 800 && came[1] == 300 && came[2] == 200 && WildRules.pick(List.of(), 0.5) == null, "picked by their weights");
     }
 }

@@ -10,8 +10,8 @@
  */
 package com.hexhaki.piece.server;
 
-import com.hexhaki.piece.boss.BossGrounds;
 import com.hexhaki.piece.boss.BossGrounds.Ground;
+import com.hexhaki.piece.boss.BossGrounds;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CAlert;
 import com.hexhaki.piece.network.S2CGrounds;
@@ -22,18 +22,21 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The legends' grounds on the server (boss/BossGrounds): at most one of each kind at a time, opened within reach of a player at the game
- * while no legend of its kind is about and its rest is over (server/BossServer.free), told to those near it and marked on everyone's map.
+ * The legends' grounds on the server (boss/BossGrounds): a sight of many hours of play, never in a young world, never two together, and
+ * none for hours after one ({@link BossGrounds#resting}, kept with the world: {@link Saved}). One opens within reach of a player at the
+ * game while no legend is about and its rest is over (server/BossServer.free), told to those near it and marked on everyone's map.
  * The first player to come into it brings its legend up a few seconds later (BossServer.kraken, dragon), and it is gone; so it is when
  * its time runs out.
  */
@@ -46,6 +49,28 @@ public final class BossGroundServer {
     private BossGroundServer() {
     }
 
+    /** When the world's legends were last seen (game time; below zero: never). */
+    static final class Saved extends SavedData {
+        static final String DATA = "hexhaki_legends";
+        long last = -1L;
+
+        static Saved load(CompoundTag tag) {
+            Saved saved = new Saved();
+            saved.last = tag.m_128441_("Last") ? tag.m_128454_("Last") : -1L;
+            return saved;
+        }
+
+        @Override
+        public CompoundTag m_7176_(CompoundTag tag) {
+            tag.m_128356_("Last", this.last);
+            return tag;
+        }
+    }
+
+    private static Saved saved(ServerLevel level) {
+        return level.m_7654_().m_129783_().m_8895_().m_164861_(Saved::load, Saved::new, Saved.DATA);
+    }
+
     @SubscribeEvent
     public static void tick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || level.m_46472_() != Level.f_46428_) {
@@ -56,15 +81,13 @@ public final class BossGroundServer {
             watch(level, now);
         }
         if (now % BossGrounds.LOOK_EVERY == 31L) {
-            for (String kind : new String[] {BossGrounds.KRAKEN, BossGrounds.DRAGON}) {
-                look(level, kind, now);
-            }
+            look(level, now);
         }
     }
 
-    /** Perhaps a ground of {@code kind} opens about one of the players, the likelier the farther their sea (world/Seas.beasts). */
-    private static void look(ServerLevel level, String kind, long now) {
-        if (OPEN.containsKey(kind) || !BossServer.free(level, kind, now)) {
+    /** Perhaps a legend's ground opens about one of the players: the Kraken's or Pyrrhax's, never one while the other is about. */
+    private static void look(ServerLevel level, long now) {
+        if (!OPEN.isEmpty() || !BossServer.free(level, BossGrounds.KRAKEN, now) || !BossServer.free(level, BossGrounds.DRAGON, now)) {
             return;
         }
         List<ServerPlayer> there = new ArrayList<>();
@@ -78,8 +101,18 @@ public final class BossGroundServer {
             return;
         }
         ServerPlayer p = there.get(random.m_188503_(there.size()));
-        if (random.m_188500_() < BossGrounds.CHANCE * Seas.beasts(SeasServer.far(level, p.m_20185_(), p.m_20189_()))) {
-            open(level, kind, p, now);
+        int dread = LegendServer.depth(p);
+        Saved saved = saved(level);
+        if (BossGrounds.resting(now, saved.last, dread)
+            || random.m_188500_() >= BossGrounds.chance(Seas.beasts(SeasServer.far(level, p.m_20185_(), p.m_20189_())), dread)) {
+            return;
+        }
+        // either may come; where there is no place for the one, the other
+        boolean kraken = random.m_188503_(2) == 0;
+        if (open(level, kraken ? BossGrounds.KRAKEN : BossGrounds.DRAGON, p, now)
+            || open(level, kraken ? BossGrounds.DRAGON : BossGrounds.KRAKEN, p, now)) {
+            saved.last = now;
+            saved.m_77762_();
         }
     }
 
@@ -99,8 +132,9 @@ public final class BossGroundServer {
         String sighted = dragon ? "Pyrrhax sighted" : "Kraken sighted";
         for (ServerPlayer near : near(level, ground)) {
             String way = BossGrounds.way(at[0] - near.m_20185_(), at[1] - near.m_20189_());
-            PieceNetwork.sendTo(near, S2CAlert.of(AlertView.Kind.LEGEND, "", sighted, way, "On the map for 10 minutes"));
-            Say.to(near, Say.BOSS, sighted, way + ", on the map for 10 minutes");
+            PieceNetwork.sendTo(near, S2CAlert.of(AlertView.Kind.LEGEND, "", sighted, way,
+                "On the map for " + BossGrounds.MINUTES + " minutes"));
+            Say.to(near, Say.BOSS, sighted, way + ", on the map for " + BossGrounds.MINUTES + " minutes. Few ever see one");
         }
         return true;
     }
@@ -124,7 +158,6 @@ public final class BossGroundServer {
             if (now >= ground.until()) {
                 it.remove();
                 ROUSED.remove(ground.kind());
-                BossServer.rest(ground.kind(), now + BossGrounds.QUIET);
                 for (ServerPlayer near : near(level, ground)) {
                     Say.to(near, Say.BOSS, BossGrounds.name(ground.kind()), "gone, and off the map");
                 }

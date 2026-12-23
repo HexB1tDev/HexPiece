@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#hexhaki:wild/plains",
+      "required": false
+    },
+    "#minecraft:is_hill"
+  ]
+}

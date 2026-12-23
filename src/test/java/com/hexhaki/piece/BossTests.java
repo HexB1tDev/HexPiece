@@ -74,9 +74,8 @@ public final class BossTests {
         Check.that(lands > n * 0.15, "and an island often enough: " + lands + " of " + n);
         BossGrounds.Ground g = new BossGrounds.Ground(BossGrounds.KRAKEN, 100, 200, BossGrounds.SEA_RADIUS, 12_000);
         Check.that(g.holds(100, 200) && g.holds(100 + BossGrounds.SEA_RADIUS - 1, 200) && !g.holds(100 + BossGrounds.SEA_RADIUS + 1, 200), "inside is inside");
-        Check.that(BossGrounds.LAST == 10 * 60 * 20 && BossGrounds.WAIT_MOST < 20 * 20, "ten minutes; it comes up within seconds of someone sailing in");
-        double minutes = BossGrounds.LOOK_EVERY / 1200.0 / BossGrounds.CHANCE;
-        Check.that(minutes >= 15 && minutes <= 40, "one opens every so often: " + minutes + " minutes");
+        Check.that(BossGrounds.LAST == 20 * 60 * 20 && BossGrounds.WAIT_MOST < 20 * 20, "twenty minutes; it comes up within seconds of someone sailing in");
+        rare();
         Check.that(BossGrounds.way(640, 0).equals("640 blocks east") && BossGrounds.way(-300, 300).equals("420 blocks south-west")
             && BossGrounds.way(0, -95).equals("100 blocks north"), "how far and which way");
         // the legends come up nowhere else
@@ -84,7 +83,10 @@ public final class BossTests {
         String ground = Files.readString(Path.of(src + "BossGroundServer.java"));
         String boss = Files.readString(Path.of(src + "BossServer.java"));
         Check.that(!boss.contains("PlayerTickEvent") && ground.contains("BossServer.come(level, ground.kind(), in)") && ground.contains("now >= ground.until()")
-            && ground.contains("BossServer.free(level, kind, now)"), "only in their grounds, one of a kind at a time");
+            && ground.contains("!OPEN.isEmpty() || !BossServer.free(level, BossGrounds.KRAKEN, now) || !BossServer.free(level, BossGrounds.DRAGON, now)"),
+            "only in their grounds, one legend at a time");
+        Check.that(ground.contains("BossGrounds.resting(now, saved.last, dread)") && ground.contains("saved.m_77762_()"),
+            "when they were last seen is kept with the world");
         Check.that(ground.contains("PlayerLoggedInEvent") && ground.contains("WorldMemory.of("), "whoever logs in has them on the map; none is left over from another world");
         // what the map gets is what it draws
         com.hexhaki.piece.network.S2CGrounds m = new com.hexhaki.piece.network.S2CGrounds(java.util.List.of(
@@ -957,6 +959,7 @@ public final class BossTests {
         Map.entry("server/ShipFamily.java", "those who live aboard the player's ship"),
         Map.entry("server/SeaShipsServer.java", "spawns a ship's crew"),
         Map.entry("server/SeaSpawner.java", "spawns sea fighters"),
+        Map.entry("server/WildServer.java", "brings a wild animal"),
         Map.entry("server/SeaStorms.java", "its lightning bolt"),
         Map.entry("server/StormBolt.java", "its lightning bolts (bodies thrown down through HakiFalls.knockDown)"),
         Map.entry("server/ShipyardServer.java", "those aboard a ship refitted"),
@@ -1014,5 +1017,40 @@ public final class BossTests {
         }
         // 6.2.3: fourteen since the yokai fruits went (their swallow, stun, gates, talons and grasp)
         Check.that(guarded.size() >= 13, "the holds that ask the guard: " + guarded);
+    }
+
+    /** A legend is a sight of many hours of play: none in a young world, never one hard on another, and sooner for who sails the Dread. */
+    static void rare() {
+        Check.that(BossGrounds.resting(0L, -1L, 0) && BossGrounds.resting(BossGrounds.YOUNG - 1L, -1L, 5) && !BossGrounds.resting(BossGrounds.YOUNG, -1L, 0),
+            "none in a world's first five hours");
+        long at = 2_000_000L;
+        Check.that(BossGrounds.resting(at + BossGrounds.QUIET - 1L, at, 0) && !BossGrounds.resting(at + BossGrounds.QUIET, at, 0)
+            && !BossGrounds.resting(at + BossGrounds.QUIET / 3L, at, 1), "none for three hours after one; one hour for the Dread");
+        Check.that(!BossGrounds.resting(BossGrounds.YOUNG, at, 0), "a time ahead of the world's own is no rest");
+        java.util.Random random = new java.util.Random(7);
+        double[] hours = new double[3];
+        int first = 0;
+        for (int way = 0; way < 3; way++) {
+            int dread = way == 2 ? 1 : 0;
+            double beasts = way == 0 ? 1.0 : 1.6;
+            int seen = 0;
+            int worlds = 400;
+            for (int w = 0; w < worlds; w++) {
+                long last = -1L;
+                for (long now = 0L; now < 100L * 72_000L; now += BossGrounds.LOOK_EVERY) {
+                    if (!BossGrounds.resting(now, last, dread) && random.nextDouble() < BossGrounds.chance(beasts, dread)) {
+                        first += last < 0L && now < 6L * 72_000L && way == 0 ? 1 : 0;
+                        last = now;
+                        seen++;
+                    }
+                }
+            }
+            hours[way] = 100.0 * worlds / seen;
+        }
+        Check.that(hours[0] > 11.0 && hours[0] < 16.0, "in the East Blue one legend in " + hours[0] + " hours");
+        Check.that(hours[1] > 8.0 && hours[1] < hours[0], "in the farthest sea one in " + hours[1]);
+        Check.that(hours[2] > 2.0 && hours[2] < 5.0, "sailing the Dread one in " + hours[2]);
+        Check.that(first < 400 * 0.15, "few worlds see one in their first six hours: " + first + " of 400");
+        System.out.printf(java.util.Locale.ROOT, "legends: one in %.1f h, %.1f h far out, %.1f h in the Dread%n", hours[0], hours[1], hours[2]);
     }
 }

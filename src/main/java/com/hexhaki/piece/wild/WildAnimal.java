@@ -26,7 +26,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.levelgen.Heightmap;
 import software.bernie.geckolib.core.animatable.GeoAnimatable;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -34,8 +33,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * 6.1.9: a wild animal of the land (WildKind, its brain WildBrain), drawn by GeckoLib with its clips laid on its bones by hand
- * (client/wild/WildModel), as the sea beasts are. It spawns by itself where its biomes are (data/hexhaki/forge/biome_modifier/wild_*),
- * never where its kind would crowd ({@link #m_5545_}), only on open ground under the sky; it leaves when no player is near.
+ * (client/wild/WildModel), as the sea beasts are. It comes by server/WildServer where its biomes are
+ * (data/hexhaki/tags/worldgen/biome/home), alone and inland; it leaves when no player is near.
  */
 public class WildAnimal extends PathfinderMob implements GeoAnimatable, WildBrain.Body {
     static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.m_135353_(WildAnimal.class, EntityDataSerializers.f_135028_);
@@ -145,26 +144,17 @@ public class WildAnimal extends PathfinderMob implements GeoAnimatable, WildBrai
 
     @Override
     public boolean m_6785_(double distanceSqr) {
-        return true;
+        double far = this.f_19797_ > WildRules.LAND_STAYS ? WildRules.LAND_LEAVES * 0.5 : WildRules.LAND_LEAVES;
+        return distanceSqr > far * far;
     }
 
-    /** A natural spawn: on open ground under the sky, never in water, never where its kind would crowd. */
+    /**
+     * The land's animals come by server/WildServer alone, one at a time and inland: never by the game's own spawns, least of all those it
+     * makes with the land itself, where nothing can be asked of the sea beside it or of who is there already.
+     */
     @Override
     public boolean m_5545_(LevelAccessor level, MobSpawnType reason) {
-        if (reason != MobSpawnType.NATURAL && reason != MobSpawnType.CHUNK_GENERATION) {
-            return true;
-        }
-        if (!(level instanceof Level l)) {
-            return true;
-        }
-        BlockPos at = this.m_20183_();
-        if (!l.m_6425_(at).m_76178_() || l.m_8055_(at.m_7495_()).m_60795_() || !l.m_6425_(at.m_7495_()).m_76178_()) {
-            return false;
-        }
-        if (l.m_6924_(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.m_123341_(), at.m_123343_()) > at.m_123342_() + 1) {
-            return false;
-        }
-        return WildRules.comes(this.kind, this.m_217043_().m_188500_()) && !WildBrain.crowded(l, this.kind, this.m_20182_());
+        return reason != MobSpawnType.NATURAL && reason != MobSpawnType.CHUNK_GENERATION;
     }
 
     // ------------------------------------------------------------------------------------------------------ GeckoLib

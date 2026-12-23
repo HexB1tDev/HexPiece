@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#hexhaki:wild/forest",
+      "required": false
+    },
+    "#minecraft:is_taiga"
+  ]
+}

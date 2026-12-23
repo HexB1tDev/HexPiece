@@ -35,9 +35,9 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * The legendary bosses at large (the Kraken, npc/Kraken; Pyrrhax the Red Dragon, npc/RedDragon): each comes up only in its ground, marked on
- * everyone's map for ten minutes (server/BossGroundServer: the Kraken's out at open sea, Pyrrhax's on an island); never two of a kind at
- * once, and after one is beaten or gone, none of that kind for a long while ({@link BossRules#REST}). Operators call them with
- * /hp kraken and /hp dragon. Their introductions and screen shakes go to everyone near; beaten, each leaves a mythical chest (great ores
+ * everyone's map for a while (server/BossGroundServer: the Kraken's out at open sea, Pyrrhax's on an island), a sight of many hours of
+ * play; never two of a kind at once, and after one is beaten or gone, none of that kind for a long while ({@link BossRules#REST}).
+ * Operators call them with /hp boss kraken and /hp boss dragon. Their introductions and screen shakes go to everyone near; beaten, each leaves a mythical chest (great ores
  * and foods, a mythical fruit scroll: a mythical treasure map) and pays everyone who hurt it (its one-time quest, a great deal of XP).
  */
 public final class BossServer {
@@ -61,11 +61,6 @@ public final class BossServer {
      */
     static boolean come(ServerLevel level, String kind, ServerPlayer p) {
         return about(level, kind) || (com.hexhaki.piece.boss.BossGrounds.DRAGON.equals(kind) ? dragon(level, p, false) : kraken(level, p, false)) != null;
-    }
-
-    /** None of {@code kind} before {@code until} (game time). */
-    static void rest(String kind, long until) {
-        REST_UNTIL.put(kind, until);
     }
 
     static boolean onIsland(ServerLevel level, ServerPlayer p) {

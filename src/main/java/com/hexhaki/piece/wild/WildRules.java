@@ -11,10 +11,11 @@
 package com.hexhaki.piece.wild;
 
 /**
- * 6.1.9: the wildlife's numbers. Spawns are kept thin so a server never fills with them: the game's own mob caps first (creature 10,
- * water creature 5 a player's area), then these on every natural spawn ({@link #crowded}): at most {@link #SAME_NEAR} of a species
- * and {@link #ALL_NEAR} wild animals within {@link #CROWD_RADIUS} blocks; and they leave when no player is near (they are not kept as
- * the game's own farm animals are), so the world never fills as it is explored. Pure.
+ * 6.1.9: the wildlife's numbers. Spawns are kept thin so a server never fills with them. The sea's come by the game's own spawns: its mob
+ * cap first (water creature 5 a player's area), then at most {@link #SAME_NEAR} of a species and {@link #ALL_NEAR} of them all within
+ * {@link #CROWD_RADIUS} blocks ({@link #crowded}). The land's come one at a time, now and then, by server/WildServer alone: inland on dry
+ * ground ({@link #inland}), at most {@link #LAND_NEAR} within the same reach and never two of a species. All leave when no player is near
+ * (they are not kept as the game's own farm animals are), so the world never fills as it is explored. Pure.
  */
 public final class WildRules {
     private WildRules() {
@@ -26,6 +27,29 @@ public final class WildRules {
     public static final double CROWD_RADIUS = 96.0;
     public static final int SAME_NEAR = 2;
     public static final int ALL_NEAR = 6;
+    public static final int LAND_NEAR = 2;
+    /**
+     * The land's animals: how often one may come about a player (ticks), the chance then (one in two and a half minutes or so while the
+     * country about them has room), how far off (blocks), and how far off at the least where the player is looking.
+     */
+    public static final int LAND_EVERY = 1200;
+    public static final double LAND_CHANCE = 0.4;
+    public static final double LAND_CLOSE = 40.0;
+    public static final double LAND_FAR = 76.0;
+    public static final double LAND_SEEN = 64.0;
+    /** None comes this near to people (blocks): a beast out of the wild does not turn up in a street. */
+    public static final double PEOPLE_CLEAR = 48.0;
+    /** One is gone once every player is this far off (blocks), or half as far when it has been about for {@link #LAND_STAYS} ticks. */
+    public static final double LAND_LEAVES = 112.0;
+    public static final int LAND_STAYS = 18_000;
+    /**
+     * Inland: the country round a spot is looked at on rings of these radii ({@link #SPOKES} ways each). No sea and no beach may lie on
+     * them, and of the rest at most {@link #WET_MOST} water: a brook or a pond, not a shore; in a marsh or by a river {@link #WET_MARSH}.
+     */
+    static final double[] RINGS = {16.0, 32.0, 48.0};
+    public static final int SPOKES = 16;
+    public static final double WET_MOST = 0.15;
+    public static final double WET_MARSH = 0.5;
     /** A hunter sees prey this far; a defensive one warns a player this near (and fights them once they come within half of it). */
     public static final double HUNT_RANGE = 18.0;
     public static final double WARN_RANGE = 7.0;
@@ -69,7 +93,43 @@ public final class WildRules {
     /** The colossal fish of the sea (a sea body of {@link #GIANT_WEIGHT} or less): rarer still, a meeting and not a sight every swim. */
     public static final double SEA_GIANT_SPAWN = 0.2;
 
-    /** Whether a natural spawn of {@code kind} comes, given a roll in [0, 1). */
+    /** The points looked at round a spot for {@link #inland}: {x, z} from it. */
+    public static double[][] round() {
+        double[][] out = new double[RINGS.length * SPOKES][];
+        for (int i = 0; i < out.length; i++) {
+            // each ring turned a little from the last, so a narrow river cannot slip between the same spokes
+            double a = (i % SPOKES + (i / SPOKES) / 3.0) * Math.PI * 2.0 / SPOKES;
+            double r = RINGS[i / SPOKES];
+            out[i] = new double[] {Math.cos(a) * r, Math.sin(a) * r};
+        }
+        return out;
+    }
+
+    /**
+     * Whether a dry spot is inland: {@code known} points of the country round it looked at, {@code wet} of them water, {@code sea} whether
+     * any is the sea or its beach, {@code marsh} whether the spot itself is in a marsh or by a river. Too little known: no.
+     */
+    public static boolean inland(int known, int wet, boolean sea, boolean marsh) {
+        return !sea && known * 3 >= RINGS.length * SPOKES * 2 && wet <= known * (marsh ? WET_MARSH : WET_MOST);
+    }
+
+    /** Which of {@code kinds} comes, the likelier the greater its spawn weight, given a roll in [0, 1); null of none. */
+    public static WildKind pick(java.util.List<WildKind> kinds, double roll) {
+        int total = 0;
+        for (WildKind kind : kinds) {
+            total += kind.weight;
+        }
+        double at = roll * total;
+        for (WildKind kind : kinds) {
+            at -= kind.weight;
+            if (at < 0.0) {
+                return kind;
+            }
+        }
+        return null;
+    }
+
+    /** Whether a spawn of {@code kind} comes, given a roll in [0, 1). */
     public static boolean comes(WildKind kind, double roll) {
         return kind.weight > GIANT_WEIGHT || roll < (kind.sea ? SEA_GIANT_SPAWN : GIANT_SPAWN);
     }
@@ -94,12 +154,15 @@ public final class WildRules {
     }
 
     /**
-     * Whether a spawn of {@code kind} here would crowd: {@code same} of its species and {@code all} wild animals within
+     * Whether a spawn of {@code kind} here would crowd: {@code same} of its species and {@code all} wild animals of its realm within
      * {@link #CROWD_RADIUS}, {@code colossi} colossal bodies of its realm within {@link #COLOSSAL_RADIUS}.
      */
     public static boolean crowded(WildKind kind, int same, int all, int colossi) {
         if (colossal(kind) && colossi >= 1) {
             return true;
+        }
+        if (!kind.sea) {
+            return same >= 1 || all >= LAND_NEAR;
         }
         return giant(kind) ? same >= 1 || all >= ALL_NEAR : crowded(same, all);
     }

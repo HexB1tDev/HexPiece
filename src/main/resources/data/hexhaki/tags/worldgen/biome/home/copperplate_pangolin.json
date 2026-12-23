@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#hexhaki:wild/savanna",
+      "required": false
+    },
+    {
+      "id": "#hexhaki:wild/badlands",
+      "required": false
+    }
+  ]
+}
