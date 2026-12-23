@@ -101,10 +101,11 @@ public final class AbilityHud {
             layout = AbilityHudView.layout(canvas, AbilityPanel.of(input));
             shown = input;
         }
-        // Just above where the chat's lines go (vanilla draws them up from 40 above the bottom of the screen).
+        // Just above where the chat's lines go: up from 40 above the bottom of the screen, or from over the HUD's rows (client/ChatLift).
+        // Where the screen is too low for that, the board's top stays on it.
         ChatComponent chat = minecraft.f_91065_.m_93076_();
         int chatTop = height - 40 - (int)Math.ceil(chat.m_93814_() * chat.m_93815_());
-        int bottom = chatTop - 4;
+        int bottom = Math.max(chatTop - 4 - ChatLift.up(), Math.min(chatTop - 4, 2 + (int)Math.ceil(layout.height() * SCALE)));
         AbilityHudView.draw(canvas, layout, 2, bottom, SCALE);
         // 5.5.2: no near-empty gauge beside the panel: the kits' own gauges are no longer drawn
         // beside the panel. The only one was the original Light fruit's (LightClient.hud): the word YATA over three empty pips, its Yata

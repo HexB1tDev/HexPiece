@@ -62,7 +62,7 @@ final class GestureModel<T extends LivingEntity> extends PlayerModel<T> {
         float[][] p = pose;
         if (p == null) {
             if (body instanceof com.hexhaki.piece.npc.Civilian) {
-                OwnBody.limbs(this, body, limbSwing, limbSwingAmount, true);
+                OwnBody.limbs(this, body, limbSwing, limbSwingAmount, ageInTicks, true);
             }
             return;
         }
@@ -81,7 +81,7 @@ final class GestureModel<T extends LivingEntity> extends PlayerModel<T> {
         this.f_103377_.m_104315_(this.f_102813_);
         this.f_103376_.m_104315_(this.f_102814_);
         if (body instanceof com.hexhaki.piece.npc.Civilian) {
-            OwnBody.limbs(this, body, limbSwing, limbSwingAmount, false);
+            OwnBody.limbs(this, body, limbSwing, limbSwingAmount, ageInTicks, false);
         }
     }
 }

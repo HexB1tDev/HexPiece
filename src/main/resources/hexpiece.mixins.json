@@ -15,6 +15,7 @@
   ],
   "client": [
     "client.CameraDryMixin",
+    "client.ChatPlaceMixin",
     "client.FarBodyMixin",
     "client.HoldWaterMixin",
     "client.RubberBodyMixin",

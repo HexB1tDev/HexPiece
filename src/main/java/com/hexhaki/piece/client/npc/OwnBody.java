@@ -17,6 +17,7 @@ import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.npc.Kiss;
 import com.hexhaki.piece.npc.SeaFighter;
 import com.hexhaki.piece.npc.SeaTalk;
+import com.hexhaki.piece.npc.Stance;
 import com.hexhaki.piece.npc.Walk;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -53,7 +54,7 @@ final class OwnBody {
             SeaTalk.Speaker who = body instanceof SeaFighter fighter
                 ? fighter.faction() == Faction.MARINE ? SeaTalk.Speaker.MARINE : SeaTalk.Speaker.PIRATE : SeaTalk.Speaker.CIVILIAN;
             int seed = body.m_20148_().hashCode();
-            own = new Own(body.m_20148_(), woman, Build.of(body.m_20148_(), woman), Walk.of(SeaTalk.Temper.of(who, seed), seed));
+            own = new Own(body.m_20148_(), woman, Build.of(body.m_20148_(), woman), Walk.of(SeaTalk.Temper.of(who, seed), seed, woman));
             if (KNOWN.size() > 512) {
                 KNOWN.clear();
             }
@@ -95,23 +96,72 @@ final class OwnBody {
         pose.m_85841_(wide, own.build.eased(two), wide);
     }
 
-    /** The limbs as they walk and as they are built, after the game's own setup (and any gesture) is on {@code model}. */
-    static void limbs(PlayerModel<?> model, LivingEntity body, float swing, float amount, boolean free) {
+    /** The limbs as they walk, as they stand about and as they are built, after the game's own setup (and any gesture) is on {@code model}. */
+    static void limbs(PlayerModel<?> model, LivingEntity body, float swing, float amount, float age, boolean free) {
         Own own = of(body);
+        float sway = 0.0F;
         if (free) {
             own.walk.pose(swing, Math.min(1.0F, amount), POSE);
             if (POSE[Walk.WEIGHT] > 0.0F) {
                 walk(model, POSE);
+                sway = POSE[Walk.HIPS];
+            }
+            Stance.Now now = body instanceof Civilian && idle(model, body) ? Stance.at(own.id.hashCode(), own.woman, age) : null;
+            float into = now == null ? 0.0F : now.weight() * (1.0F - Math.min(1.0F, amount / 0.12F));
+            if (into > 0.001F) {
+                sway += stand(model, now, into, age);
             }
         }
-        float shoulders = own.build.shoulders();
-        float hips = own.build.hips();
+        place(model, own.build, sway);
+    }
+
+    /** Whether {@code body} has its hands and its feet to itself. */
+    private static boolean idle(PlayerModel<?> model, LivingEntity body) {
+        return body.m_6084_() && !body.m_5803_() && !body.m_20159_() && body.m_20096_() && !body.m_6047_() && model.f_102608_ <= 0.0F
+            && body.m_21205_().m_41619_() && body.m_21206_().m_41619_();
+    }
+
+    /** The limbs and the head {@code into} (0 to 1) the stance {@code now}; how far it has the hips to a side. */
+    static float stand(PlayerModel<?> model, Stance.Now now, float into, float age) {
+        float side = now.mirrored() ? -1.0F : 1.0F;
+        float hips = now.stance().hips * side * into;
+        for (ModelPart arm : new ModelPart[] {model.f_102811_, model.f_102812_}) {
+            float[] turn = now.stance().arm(arm == model.f_102811_, now.mirrored());
+            if (turn != null) {
+                float breath = (float) Math.sin(age * 0.07F) * 1.4F;
+                arm.f_104203_ += ((turn[0] + breath) * RAD - arm.f_104203_) * into;
+                arm.f_104204_ += (turn[1] * RAD - arm.f_104204_) * into;
+                arm.f_104205_ += (turn[2] * RAD - arm.f_104205_) * into;
+            }
+        }
+        // the leg without the weight, eased out before them
+        boolean left = hips < 0.0F;
+        ModelPart eased = left ? model.f_102814_ : model.f_102813_;
+        float out = left ? -1.0F : 1.0F;
+        eased.f_104203_ -= now.stance().ease * 2.4F * RAD * into;
+        eased.f_104205_ += out * now.stance().ease * 1.1F * RAD * into;
+        eased.f_104204_ += out * now.stance().ease * 3.0F * RAD * into;
+        model.f_102808_.f_104205_ += now.stance().tilt * side * RAD * into;
+        model.f_102808_.f_104203_ += now.stance().down * RAD * into;
+        return hips + (float) Math.sin(age * 0.045F) * 0.18F * into;
+    }
+
+    /**
+     * The parts where this build has them, the outer layers with them; the hips {@code sway} pixels to a side: the torso leans there from the
+     * shoulders and the legs go with its foot, their own feet staying where they are.
+     */
+    static void place(PlayerModel<?> model, Build build, float sway) {
+        float shoulders = build.shoulders();
+        float hips = build.hips();
+        float lean = (float) Math.asin(sway / 12.0F);
+        model.f_102810_.f_104205_ -= lean;
         model.f_102810_.f_233553_ = shoulders;
         model.f_102811_.f_104200_ *= shoulders;
         model.f_102812_.f_104200_ *= shoulders;
         for (ModelPart leg : new ModelPart[] {model.f_102813_, model.f_102814_}) {
             leg.f_233553_ = hips;
-            leg.f_104200_ = (leg == model.f_102813_ ? -1.0F : 1.0F) * (1.9F + 2.0F * (hips - 1.0F));
+            leg.f_104200_ = (leg == model.f_102813_ ? -1.0F : 1.0F) * (1.9F + 2.0F * (hips - 1.0F)) + sway;
+            leg.f_104205_ += lean;
         }
         model.f_102809_.m_104315_(model.f_102808_);
         model.f_103378_.m_104315_(model.f_102810_);

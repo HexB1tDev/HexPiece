@@ -1051,3 +1051,9 @@ M net/minecraftforge/client/event/RenderNameTagEvent getPoseStack ()Lcom/mojang/
 M net/minecraftforge/client/event/RenderNameTagEvent getMultiBufferSource ()Lnet/minecraft/client/renderer/MultiBufferSource;   # [forge] same "public MultiBufferSource getMultiBufferSource()"
 M net/minecraftforge/client/event/RenderNameTagEvent getPackedLight ()I   # [forge] same "public int getPackedLight()"
 M net/minecraftforge/eventbus/api/Event getResult ()Lnet/minecraftforge/eventbus/api/Event$Result;   # [forge] EventBus 6.0 api/Event.java "public Result getResult()"
+# 1.1.0: the chat stands over the HUD's rows (client/ChatLift), and the open chat's lines are pointed at where they are drawn (mixin/client/ChatPlaceMixin)
+C net/minecraftforge/client/event/CustomizeGuiOverlayEvent$Chat   # [forge] 1.20.1 client/event/CustomizeGuiOverlayEvent.java: "public static class Chat extends CustomizeGuiOverlayEvent", posted by ForgeGui.renderChat before it draws the chat: new CustomizeGuiOverlayEvent.Chat(window, guiGraphics, minecraft.getFrameTime(), 0, height - 40)
+M net/minecraftforge/client/event/CustomizeGuiOverlayEvent$Chat getPosY ()I   # [forge] 1.20.1 CustomizeGuiOverlayEvent.Chat: "public int getPosY()"
+M net/minecraftforge/client/event/CustomizeGuiOverlayEvent$Chat setPosY (I)V   # [forge] 1.20.1 CustomizeGuiOverlayEvent.Chat: "public void setPosY(int posY)" (ForgeGui.renderChat moves the chat by it: (getPosY() - height + 40) / the chat's scale)
+M net/minecraft/client/gui/components/ChatComponent m_93813_ ()I   # [srg] getWidth: joined.tsrg epj "e ()I m_93813_"; intermediary METHOD epj ()I method_1811 (yarn ChatHud.getWidth)
+M net/minecraftforge/client/event/CustomizeGuiOverlayEvent$Chat getWindow ()Lcom/mojang/blaze3d/platform/Window;   # [forge] 1.20.1 CustomizeGuiOverlayEvent: "public Window getWindow()", called through its Chat

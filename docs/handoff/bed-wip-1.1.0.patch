@@ -3305,7 +3305,7 @@ index 0000000..927ebfb
 +    }
 +}
 diff --git a/tools/preview/People.java b/tools/preview/People.java
-index 9054906..3358e3c 100644
+index d9d1720..1eb0d5c 100644
 --- a/tools/preview/People.java
 +++ b/tools/preview/People.java
 @@ -111,6 +111,11 @@ final class People {
@@ -3354,7 +3354,7 @@ index 9054906..3358e3c 100644
                          this.rgb[at * 3 + i] = this.rgb[at * 3 + i] * (1 - alpha) + lit * alpha;
                      }
                  }
-@@ -325,6 +334,10 @@ final class People {
+@@ -328,6 +337,10 @@ final class People {
          double own = 1.0;
          /** Parts left out (a first person's head). */
          boolean headless;
@@ -3365,7 +3365,7 @@ index 9054906..3358e3c 100644
          /** The body lies as the game lays a sleeper: pitched onto the back about the feet. */
          Frame base;
          /** Set when drawn: where each part's frame is (head, body, right arm, left arm, right leg, left leg). */
-@@ -439,10 +452,14 @@ final class People {
+@@ -452,10 +465,14 @@ final class People {
                  if (this.woman && this.file == null) {
                      this.bust(to, skin, tint, over == 1);
                  }

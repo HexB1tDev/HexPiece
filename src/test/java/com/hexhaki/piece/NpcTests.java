@@ -28,6 +28,7 @@ public final class NpcTests {
         statures();
         builds();
         walks();
+        stances();
         try {
             faces();
         } catch (java.io.IOException failure) {
@@ -171,7 +172,7 @@ public final class NpcTests {
         for (com.hexhaki.piece.npc.SeaTalk.Temper temper : com.hexhaki.piece.npc.SeaTalk.Temper.values()) {
             java.util.Set<com.hexhaki.piece.npc.Walk> seen = new java.util.HashSet<>();
             for (int seed = 0; seed < 40; seed++) {
-                seen.add(com.hexhaki.piece.npc.Walk.of(temper, seed));
+                seen.add(com.hexhaki.piece.npc.Walk.of(temper, seed, seed % 2 == 0));
             }
             Check.that(temper.speaker == com.hexhaki.piece.npc.SeaTalk.Speaker.CHILD || !seen.contains(com.hexhaki.piece.npc.Walk.PLAIN) && seen.size() >= 2,
                 temper + ": walks of its own");
@@ -384,6 +385,39 @@ public final class NpcTests {
         Check.that(PieceRules.renownForRank(5) > PieceRules.renownForRank(0), "and worth more");
     }
 
+    /** How townspeople stand about: eased into and out of, held a while; a woman more often and in more ways than a man. */
+    static void stances() {
+        int[] standing = new int[2];
+        java.util.Set<com.hexhaki.piece.npc.Stance> hers = java.util.EnumSet.noneOf(com.hexhaki.piece.npc.Stance.class);
+        java.util.Set<com.hexhaki.piece.npc.Stance> his = java.util.EnumSet.noneOf(com.hexhaki.piece.npc.Stance.class);
+        for (int seed = 0; seed < 60; seed++) {
+            for (int who = 0; who < 2; who++) {
+                com.hexhaki.piece.npc.Stance.Now last = null;
+                for (int t = 0; t < 4000; t++) {
+                    com.hexhaki.piece.npc.Stance.Now now = com.hexhaki.piece.npc.Stance.at(seed * 7919 + 13, who == 0, t);
+                    float w = now == null ? 0.0F : now.weight();
+                    float before = last == null ? 0.0F : last.weight();
+                    Check.that(w >= 0.0F && w <= 1.0F && (t == 0 || Math.abs(w - before) < 0.16F), "eased into and out of: " + before + " to " + w);
+                    Check.that(last == null || now == null || last.stance() == now.stance() && last.mirrored() == now.mirrored()
+                        || w < 0.1F && before < 0.1F, "from one to the next through plain standing");
+                    if (now != null) {
+                        (who == 0 ? hers : his).add(now.stance());
+                        standing[who] += w > 0.5F ? 1 : 0;
+                    }
+                    last = now;
+                }
+            }
+        }
+        Check.that(hers.size() == com.hexhaki.piece.npc.Stance.values().length && his.size() == 2, "hers and his: " + hers + his);
+        Check.that(standing[0] > standing[1] && standing[1] > 0 && standing[0] < 60 * 4000 * 0.85, "not all the time: " + standing[0] + ", " + standing[1]);
+        for (com.hexhaki.piece.npc.Stance stance : com.hexhaki.piece.npc.Stance.values()) {
+            float[] arm = stance.arm(true, false);
+            float[] turned = stance.arm(false, true);
+            Check.that(arm == null ? turned == null : arm[0] == turned[0] && arm[1] == -turned[1] && arm[2] == -turned[2], "the same on the other side");
+            Check.that(Math.abs(stance.hips) <= 1.2F, "the hips stay over the legs: " + stance);
+        }
+    }
+
     /**
      * Every grown-up has a face and hair of their own: no adult's head (textures/piece/npc: pirates, Marines, townspeople, in and out of
      * their trade's clothes) is a child's or, in a side, another's; each one's shut eyes are on the same spot as the open ones.
@@ -416,7 +450,7 @@ public final class NpcTests {
             }
             (name.startsWith("child") ? small : grown).put(name, face);
         }
-        Check.that(grown.size() == 24 + 34 + 22 && small.size() == 12, "every skin looked at (" + grown.size() + ", " + small.size() + ")");
+        Check.that(grown.size() == 24 + 34 + 51 + 22 && small.size() == 12, "every skin looked at (" + grown.size() + ", " + small.size() + ")");
         double closest = 0.0;
         for (int[] a : grown.values()) {
             for (int[] b : small.values()) {

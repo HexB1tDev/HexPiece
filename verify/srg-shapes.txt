@@ -533,6 +533,7 @@ m_237113_ (Ljava/lang/String;)Ltj;
 m_237115_ (Ljava/lang/String;)Ltj;
 m_237508_ ()Ljava/lang/String;
 m_237523_ ()[Ljava/lang/Object;
+m_240485_ (D)D
 m_246342_ (Lcfz;)V
 m_246945_ (Lacp;)Lhg;
 m_247087_ ()Z
@@ -1182,6 +1183,7 @@ m_85045_ (IZ)V
 m_85054_ (Lehk;)V
 m_85058_ (Ljava/io/InputStream;)Lehk;
 m_85084_ ()I
+m_85445_ ()I
 m_85836_ ()V
 m_85837_ (DDD)V
 m_85841_ (FFF)V
@@ -1234,6 +1236,7 @@ m_92577_ (Ldcb;Lclp;Lgu;I)I
 m_92852_ (Lta;)I
 m_92895_ (Ljava/lang/String;)I
 m_93076_ ()Lepj;
+m_93813_ ()I
 m_93814_ ()I
 m_93815_ ()D
 m_9465_ (Ljava/lang/String;Ljava/util/Comparator;I)Laik;

@@ -1,0 +1,8 @@
+The townswomen's skins (tools/girls.py).
+girl_1.png to girl_50.png: the skin pack "GIRLZ V1" by xGqD (its girl1.png to girl50.png, unchanged), supplied by HexB1tDev. (c) xGqD; included with
+the author's permission. The pack carries no licence of its own: nothing here gives anybody else leave to use its skins.
+The mod's textures made from them (assets/hexhaki/textures/piece/npc): civilian_34 to civilian_83, and the heads and hair of the other women
+(civilian_*, pirate_* and marine_* of the looks in tools/girls.py, WOMEN). HexB1tDev's changes: open eyes and shut ones for the blink, no mouth,
+slim arms, a living skin tone where the skin was grey or white, other skin for the 16th and the 43rd, prints and lettering taken off the 20th, the
+29th and the 40th, the hair dyed for the other women, and swimwear.
+civilian_84 is art/swim/bikini.png (art/swim/SOURCES.txt).

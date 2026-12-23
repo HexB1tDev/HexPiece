@@ -230,7 +230,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
             super.m_6973_(fighter, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
             float[][] p = pose;
             if (p == null) {
-                OwnBody.limbs(this, fighter, limbSwing, limbSwingAmount, free(fighter));
+                OwnBody.limbs(this, fighter, limbSwing, limbSwingAmount, ageInTicks, free(fighter));
                 this.aim(fighter, netHeadYaw, headPitch);
                 return;
             }
@@ -248,7 +248,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
             this.f_103374_.m_104315_(this.f_102812_);
             this.f_103377_.m_104315_(this.f_102813_);
             this.f_103376_.m_104315_(this.f_102814_);
-            OwnBody.limbs(this, fighter, limbSwing, limbSwingAmount, false);
+            OwnBody.limbs(this, fighter, limbSwing, limbSwingAmount, ageInTicks, false);
             this.aim(fighter, netHeadYaw, headPitch);
         }
 

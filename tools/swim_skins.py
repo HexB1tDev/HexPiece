@@ -13,7 +13,7 @@ one), and the swimwear itself as sheets in greys (swim_<n>.png: a woman's 0 to 7
 colour. A woman's top sits where art/swim/bikini.png has it, on the rows of the bust (FemaleBody.BUST_TOP to BUST_BOTTOM), and every
 bottom covers the hips on all sides. The unused corner of each sheet holds the towel they lie on.
 
-Usage: python3 tools/swim_skins.py [preview.png]
+Usage: python3 tools/swim_skins.py [FOLDER]
 """
 import math
 import os
@@ -22,6 +22,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import adult_heads  # noqa: E402
+import girls  # noqa: E402
 import npc_skins as ns  # noqa: E402
 from PIL import Image  # noqa: E402
 
@@ -39,8 +40,9 @@ TOWEL = (56, 16, 64, 48)
 BARE = (237, 209, 186)
 
 
-def shades(part_name):
-    """How light the source is at every pixel of a part's faces, of its bare skin; 1 where it is dressed or its hair falls over it."""
+def tints(part_name):
+    """The source's bare skin at every pixel of a part's faces, by its own middle tone, channel by channel; 1 where it is dressed or its hair
+    falls over it."""
     src = Image.open(SOURCE).convert("RGBA")
     part = {"body": ns.BODY, "right_arm": ns.R_ARM, "left_arm": ns.L_ARM, "right_leg": ns.R_LEG, "left_leg": ns.L_LEG}[part_name]
     out = {}
@@ -48,31 +50,33 @@ def shades(part_name):
         for y in range(y0, y1):
             for x in range(x0, x1):
                 r, g, b, a = src.getpixel((x, y))
-                k = 1.0
-                if a > 200:
-                    bare = 0.02 < (r - g) / 255.0 < 0.2 and 0.02 < (g - b) / 255.0 < 0.16 and r > 200 and b > 140
-                    k = (r + g + b) / sum(BARE) if bare else 1.0
-                out[side, x - x0, y - y0] = max(0.86, min(1.04, k))
+                bare = a > 200 and 0.02 < (r - g) / 255.0 < 0.2 and 0.02 < (g - b) / 255.0 < 0.16 and r > 200 and b > 140
+                bare = bare and not ("arm" in part_name and y - y0 > 6)  # (its sleeves)
+                out[side, x - x0, y - y0] = tuple(c / m for c, m in zip((r, g, b), BARE)) if bare else (1.0, 1.0, 1.0)
     return out
 
 
 def bare(side, look):
-    """A look's person ready for the water: the head as ever, the body its own skin, on the outer layer only the hair that falls over it."""
+    """A look's person ready for the water: the head as ever, the body the source's in its own skin, on the outer layer only the hair that falls
+    over it."""
     skin, _ = ns.build(side, look, own=side == "civilian")
-    tone, hair = adult_heads.colours(side, look)
     s = ns.Skin(9000 + look)
     for region in (ns.HEAD, ns.HAT):
         for x0, y0, x1, y1 in region.values():
             box = (x0 * K, y0 * K, x1 * K, y1 * K)
             s.img.paste(skin.crop(box), box[:2])
     s.px = s.img.load()
+    female = (ns.CIV_LOOKS if side == "civilian" else ns.LOOKS)[look][1] == 1
+    girl, dye = girls.of(side, look) if female else (None, None)
+    tone = girl.tone if girl else adult_heads.colours(side, look)[0]
     for name, part in (("body", ns.BODY), ("right_arm", ns.R_ARM), ("left_arm", ns.L_ARM), ("right_leg", ns.R_LEG), ("left_leg", ns.L_LEG)):
-        for (face, dx, dy), k in shades(name).items():
+        for (face, dx, dy), tint in tints(name).items():
             x0, y0, _, _ = part[face]
-            for j in range(K):
-                for i in range(K):
-                    s.put((x0 + dx) * K + i, (y0 + dy) * K + j, ns.mul(tone, k * (1.0 + (s.rng.random() - 0.5) * 0.012)))
-    adult_heads.locks(s, side, look, ns.BODY, ns.JACKET)
+            c = tuple(max(0, min(255, int(round(t * k)))) for t, k in zip(tone, tint))
+            for i in range(K * K):
+                s.put((x0 + dx) * K + i % K, (y0 + dy) * K + i // K, c)
+    if girl:
+        girl.hair(s.img, dye)
     return s.img
 
 
@@ -109,21 +113,9 @@ def flowers(col, row):
     return 1.0 if (c, r) in ((1, 0), (0, 1), (2, 1), (1, 2)) else 0.8 if (c, r) == (1, 1) else 0.6
 
 
-def straps(s, tone=0.8):
-    """Over the shoulders and round the neck, where the source has them."""
-    for col in (1, 6):
-        s.fill(ns.BODY["front"], (0, 2), tone, (col, col + 1))
-        s.fill(ns.BODY["top"], (0, 4), tone, (col, col + 1))
-        s.fill(ns.BODY["back"], (0, 4), tone, (col, col + 1))
-
-
-def band(s, tone, rows=(3.5, 5)):
-    for side in ("right", "left", "back"):
-        s.fill(ns.BODY[side], rows, tone)
-
-
-def halter(s):
-    """The source's own top, pixel for pixel, its dark cloth lifted to greys so that it takes any colour; the band closed behind."""
+def halter(s, pattern=None, trim=None):
+    """The source's own top, pixel for pixel, its dark cloth lifted to greys so that it takes any colour; the band closed behind. {pattern}: on
+    its cloth, {trim}: the lowest row's tone."""
     src = Image.open(SOURCE).convert("RGBA")
     for part, rows in ((ns.BODY, 6), (ns.JACKET, 5)):
         for side in ("front", "right", "left", "back", "top"):
@@ -134,18 +126,11 @@ def halter(s):
                     light = (r + g + b) / 3
                     if a < 200 or light > 95:
                         continue  # nothing, or skin
+                    k = max(0.5, min(1.0, 0.5 + (light - 41) / 74))
                     for i in range(K * K):
-                        s.grey(x * K + i % K, y * K + i // K, max(0.5, min(1.0, 0.5 + (light - 41) / 74)))
+                        of = pattern(x - x0 + i % K / K, y - y0 + i // K / K) if pattern and side == "front" else 1.0
+                        s.grey(x * K + i % K, y * K + i // K, trim if trim and side == "front" and y - y0 == 5 else min(1.0, k * 1.08) * of)
     s.fill(ns.BODY["back"], (4, 5), 0.66)
-
-
-def cups(s, tone):
-    """A cut after the source's: on the rows of the bust, a dip between, a firm band under it."""
-    front = ns.BODY["front"]
-    s.fill(front, (2.5, 5.5), tone)
-    s.fill(front, (1.5, 2.5), tone, (0.5, 3.5))
-    s.fill(front, (1.5, 2.5), tone, (4.5, 7.5))
-    s.fill(front, (5.5, 6), 0.62)
 
 
 def hips(s, tone, top=9.5, leg=2.0, hem=True):
@@ -177,51 +162,38 @@ def shorts(s, tone, leg, top=9.5):
     s.fill(ns.BODY["front"], (top + 0.5, top + 2), 1.0, (4.5, 5))
 
 
-def torso(s, tone, front_top=1.5, back_top=2.5):
-    s.fill(ns.BODY["front"], (front_top, 12), tone)
-    for side in ("right", "left"):
-        s.fill(ns.BODY[side], (3, 12), tone)
-    s.fill(ns.BODY["back"], (back_top, 12), tone)
-
-
 def sheet(n):
     s = Sheet(5000 + n)
-    if n == 0:
-        halter(s), hips(s, plain)
-    elif n == 1:  # a bandeau
-        s.fill(ns.BODY["front"], (1.5, 5.5), plain)
-        s.fill(ns.BODY["front"], (1.5, 5.5), 0.66, (3.75, 4.25))
-        band(s, plain, (2, 5)), hips(s, plain)
-    elif n == 2:  # a swimmer's top and shorts
-        s.fill(ns.BODY["front"], (1, 6.5), plain)
-        band(s, plain, (1.5, 6.5))
+    if n == 0:  # as the source has it
+        halter(s), hips(s, plain, top=10, leg=1.5)
+    elif n == 1:  # with a light edge
+        halter(s, trim=1.0), hips(s, 0.7, top=10, leg=1.5, hem=False)
         for side in SIDES:
-            s.fill(ns.BODY[side], (6, 6.5), 0.6)
-        straps(s, 0.93), shorts(s, plain, 3)
-    elif n == 3:  # a one-piece
-        torso(s, plain), straps(s, 0.93), hips(s, plain, top=11)
-        s.fill(ns.BODY["front"], (6, 6.5), 0.68)
-    elif n == 4:  # a sailor's one-piece
-        torso(s, stripes), straps(s, 0.55), hips(s, stripes, top=11)
-    elif n == 5:  # dots
-        cups(s, dots), band(s, 0.62, (4, 5)), straps(s, 0.62), hips(s, dots)
-    elif n == 6:  # a frilled one with a little skirt
-        cups(s, plain), band(s, plain, (3, 5)), straps(s), hips(s, plain)
-        s.fill(ns.JACKET["front"], (4.5, 6), lambda c, r: 1.0 if int(c * 2) % 2 else 0.74)
+            s.fill(ns.BODY[side], (10, 10.5), 1.0)
+    elif n == 2:
+        halter(s, stripes), hips(s, stripes, top=10, leg=1.5)
+    elif n == 3:
+        halter(s, dots), hips(s, dots, top=10, leg=1.5)
+    elif n == 4:
+        halter(s, flowers), hips(s, flowers, top=10, leg=1.5)
+    elif n == 5:  # a little pleated skirt over it
+        halter(s), hips(s, plain, top=10)
         for part in PANTS:
             for side in SIDES:
                 s.fill(part[side], (0, 3), lambda c, r: 0.96 if int(c * 2) % 2 else 0.78)
                 s.fill(part[side], (2.5, 3), 1.0)
         for side in SIDES:
-            s.fill(ns.JACKET[side], (9.5, 12), lambda c, r: 0.96 if int(c * 2) % 2 else 0.8)
-    elif n == 7:  # flowers, with a wrap round the hips
-        cups(s, flowers), band(s, 0.6, (4, 5)), straps(s, 0.6), hips(s, 0.6)
+            s.fill(ns.JACKET[side], (10, 12), lambda c, r: 0.96 if int(c * 2) % 2 else 0.8)
+    elif n == 6:  # a wrap round the hips
+        halter(s), hips(s, 0.6, top=10)
         for side in SIDES:
-            s.fill(ns.JACKET[side], (9, 12), flowers)
+            s.fill(ns.JACKET[side], (9.5, 12), flowers)
         for part, cut in zip(PANTS, (7.0, 3.5)):
             for side in SIDES:
                 s.fill(part[side], (0, cut), flowers)
                 s.fill(part[side], (cut - 0.5, cut), 1.0)
+    elif n == 7:  # a swimmer's shorts
+        halter(s, trim=0.62), shorts(s, plain, 3)
     elif n == 8:
         shorts(s, plain, 5)
     elif n == 9:
@@ -256,14 +228,14 @@ def towel(s, n):
             s.grey(x0 * K + x, y0 * K + y, k)
 
 
-def main():
+def main(out=ns.OUT):
     for side in ("pirate", "marine", "civilian"):
         for look in range(len(ns.CIV_LOOKS if side == "civilian" else ns.LOOKS)):
-            bare(side, look).save(os.path.join(ns.OUT, f"{side}_{look}_swim.png"), optimize=True)
+            bare(side, look).save(os.path.join(out, f"{side}_{look}_swim.png"), optimize=True)
     for n in range(WOMEN + MEN):
-        sheet(n).save(os.path.join(ns.OUT, f"swim_{n}.png"), optimize=True)
+        sheet(n).save(os.path.join(out, f"swim_{n}.png"), optimize=True)
     print("swimwear:", WOMEN, "women's,", MEN, "men's")
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[1:2])

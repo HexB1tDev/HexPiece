@@ -35,7 +35,37 @@ public final class HudTests {
         fruit();
         off();
         layout();
+        chatPlace();
         Check.done("HudTests");
+    }
+
+    /** The chat stands over the HUD's rows, whichever show, and at the game's own place where it does not reach them. */
+    static void chatPlace() {
+        for (int bits = 0; bits < 32; bits++) {
+            boolean energy = (bits & 1) != 0;
+            boolean air = (bits & 2) != 0;
+            boolean armour = (bits & 4) != 0;
+            boolean souls = (bits & 8) != 0;
+            boolean bars = (bits & 16) != 0;
+            int foot = com.hexhaki.piece.ui.ChatPlace.OWN
+                + com.hexhaki.piece.ui.ChatPlace.lift(640, 332, com.hexhaki.piece.ui.ChatPlace.top(bars, energy, air, armour, souls));
+            if (!bars) {
+                Check.that(foot == com.hexhaki.piece.ui.ChatPlace.OWN, "no rows in creative: the game's own place");
+                continue;
+            }
+            // client/EnergyBar, SoulBar, HealthBar: the rows' tops
+            Check.that(foot > 40, "over the health");
+            Check.that(!energy || foot > 49 + (air ? 10 : 0) + 2, "over the Energy and its bolt: " + foot);
+            Check.that(!armour || foot > 50, "over the armour: " + foot);
+            Check.that(!souls || foot > 49 + (armour ? 10 : 0) + 2, "over the souls: " + foot);
+            Check.that(foot <= 66, "and no higher than it has to be: " + foot);
+        }
+        int rows = com.hexhaki.piece.ui.ChatPlace.top(true, true, false, true, true);
+        Check.that(com.hexhaki.piece.ui.ChatPlace.lift(960, 332, rows) == 0, "a wide screen: the chat ends before the HUD begins");
+        Check.that(com.hexhaki.piece.ui.ChatPlace.lift(640, 332, rows) > 0 && com.hexhaki.piece.ui.ChatPlace.lift(427, 332, rows) > 0, "a narrow one: over it");
+        com.hexhaki.piece.ui.ChatPlace place = new com.hexhaki.piece.ui.ChatPlace();
+        Check.that(place.step(14, 1000L) == 14 && place.step(24, 1050L) == 24, "up at once");
+        Check.that(place.step(14, 2000L) == 24 && place.step(24, 3000L) == 24 && place.step(14, 5000L) == 24 && place.step(14, 5600L) == 14, "down a while after");
     }
 
     static boolean chip(AbilityPanel.Panel panel, String key, String name, boolean on) {

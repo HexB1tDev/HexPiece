@@ -28,7 +28,7 @@ import javax.imageio.ImageIO;
  * Sheets of the sea's people as the game draws them ({@link People}): {@code PeopleShots OUT.png COLUMNS WxH SHOT...}; OUT ending in "/":
  * a folder of frames, one a shot. A shot is {@code sun:GESTURE:t:LOOK:VIEW[:day]} (somebody on their towel), {@code walk:WALK:swing:LOOK:VIEW}
  * (somebody walking their own way),
- * {@code stand:NONE:0:LOOK:VIEW[:day]} (somebody in swimwear), VIEW the camera's yaw about them.
+ * {@code stand:NONE:0:LOOK:VIEW[:day[:shut[:clock]]]} (somebody in swimwear, or in a stance), VIEW the camera's yaw about them.
  */
 public final class PeopleShots {
     private PeopleShots() {
@@ -97,19 +97,28 @@ public final class PeopleShots {
             body.shut = gesture == Gesture.SUN && t > 44 && t < 860;
             towel(to, body, gesture, t);
         } else if (shot[0].equals("stand")) {
-            to.aim(new double[] {Math.sin(view) * 3.0, 1.35, Math.cos(view) * 3.0}, new double[] {0, 0.88, 0}, 38);
+            to.aim(new double[] {Math.sin(view) * 3.6, 1.45, Math.cos(view) * 3.6}, new double[] {0, 1.0, 0}, 38);
             ground(to, 0xE3D6A2, 0xDCCE97);
             body.outfit = Swim.outfit(body.woman, body.seed, (long) arg(shot, 5, 0.0));
+            body.shut = arg(shot, 6, 0.0) == 1; // (blinking)
+            body.clock = arg(shot, 7, 0.0);
+            for (com.hexhaki.piece.npc.Stance stance : com.hexhaki.piece.npc.Stance.values()) {
+                if (shot[1].equals(stance.name())) { // stand:HIP:0:LOOK:VIEW:-1 (dressed), t past 0: how far into it
+                    body.stance = new com.hexhaki.piece.npc.Stance.Now(stance, t < 0, t == 0 ? 1.0F : (float) Math.abs(t));
+                    body.outfit = arg(shot, 5, 0.0) < 0 ? 0 : body.outfit;
+                }
+            }
             if (shot[1].endsWith(".png")) { // a skin of a file, on the figure of LOOK
                 body.dress = shot[1];
                 body.outfit = 0;
+                body.shut |= t == 1;
             }
         } else {
             to.aim(new double[] {Math.sin(view) * 3.4, 1.3, Math.cos(view) * 3.4}, new double[] {0, 0.88, 0}, 38);
             ground(to, 0x7FA05A, 0x789954);
             body.walk = shot[1].equals("NONE") ? null : Walk.valueOf(shot[1]);
             body.swing = (float) t;
-            body.amount = 0.75F;
+            body.amount = (float) arg(shot, 5, 0.75);
         }
         body.draw(to);
         return to.image();

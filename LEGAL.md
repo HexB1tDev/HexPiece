@@ -27,8 +27,8 @@ These are the rules the project follows:
    [CREDITS.md](CREDITS.md), in the mod's description in the game's Mods list, in the header of every source file and in every
    release.
 3. **It uses no official artwork.** HexPiece is made without logos, artwork, screenshots, footage, music or voice clips from
-   the *One Piece* manga, anime or games. Its models, textures and sounds are HexB1tDev's own or openly licensed (CC0, OFL, LGPL,
-   Apache). Supplied files whose origin should be confirmed are listed in section 5.
+   the *One Piece* manga, anime or games. Its models, textures and sounds are HexB1tDev's own, openly licensed (CC0, OFL, LGPL,
+   Apache) or included with their author's permission (the skin pack GIRLZ V1 by xGqD, [CREDITS.md](CREDITS.md)). Supplied files whose origin should be confirmed are listed in section 5.
 4. **It does not look like a Mojang or Microsoft product.** It uses no Minecraft logo and makes no claim of being official or
    approved.
 5. **It respects every licence it uses.** Each openly licensed file is credited, and its licence text is kept beside it in the mod.

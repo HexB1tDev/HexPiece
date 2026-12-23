@@ -1,5 +1,6 @@
-HexGhoul's villagers' skins and their shut eyes, kept for reference. No skin of HexPiece's is made from them: every grown-up's face, hair
-and clothes are painted by HexPiece itself (tools/adult_heads.py, tools/npc_skins.py) and shared with none of the children.
+HexGhoul's villagers' skins and their shut eyes, kept for reference. No skin of HexPiece's is made from them: the men's faces and hair and
+the clothes of everybody with a trade are painted by HexPiece itself (tools/adult_heads.py, tools/npc_skins.py), the women's heads and hair come from
+art/girls (tools/girls.py), and no grown-up shares a face with any of the children.
 From HexGhoul, HexB1tDev's other mod: src/main/resources/assets/hexkagune/textures/entity/human/human_NN.png and each one's shut eyes,
 its child skin's <child>_closed.png, saved here as human_NN_closed.png.
 human_02.png: HexGhoul human/human_02.png; human_02_closed.png: HexGhoul child/skins/daughter_18_closed.png

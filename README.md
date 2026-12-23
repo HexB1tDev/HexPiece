@@ -402,9 +402,11 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
 
 ### 7. Friends, enemies and crews
 
-![Townspeople, each with a face, a build and clothes of their own](docs/images/people-1.0.8.png)
+![Townspeople, each with a face, a build and clothes of their own](docs/images/people-1.1.0.png)
 
-- No two adults are alike: each has a face, a build and a walk of their own, and a person's walk suits their temper.
+- No two adults are alike: each has a face, a build and a walk of their own, and a person's walk suits their temper. Standing about, they
+  put a hand on the hip, play with their hair or fold their arms. The townswomen's skins and the women's hair are from **GIRLZ V1** by
+  **xGqD** ([CREDITS.md](CREDITS.md)).
 - On clear days townspeople near the sea put on **swimwear** and lie in the sun on the beach. A player's partner does too, ashore or on the
   open deck of their ship.
 - **Talk to people** by right-clicking them. Townspeople, Pirates and Marines remember you. Each one has a **trust** level, from

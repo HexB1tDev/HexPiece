@@ -59,6 +59,13 @@ HexPiece includes the openly licensed works below. Their licences are kept insid
   `data/hexhaki/licenses/village3/`. The towns' further rows of houses are laid out from the same pieces; the mayors' manors and the
   nobles' estates are HexPiece's own.
 
+### Skins
+
+- **GIRLZ V1** by **xGqD**, a pack of 50 player skins, © xGqD, included with the author's permission. Fifty of HexPiece's townswomen wear
+  its skins, and the hair of its characters, dyed, is worn by the other townswomen, the women among the Pirates and the Marines. HexPiece's
+  changes (eyes that blink, slim arms, skin tones, prints taken off, swimwear) are listed in `art/girls/SOURCES.txt`. The pack has no open
+  licence: its skins may not be taken from HexPiece for other uses.
+
 ### Font
 
 - **Bangers** by The Bangers Project Authors, licensed under the **SIL Open Font License 1.1**. It is used for the clash cut-in

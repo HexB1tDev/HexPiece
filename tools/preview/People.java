@@ -321,6 +321,9 @@ final class People {
         Walk walk;
         float swing;
         float amount;
+        /** How they stand about (npc/Stance), or null, and the clock it is in. */
+        com.hexhaki.piece.npc.Stance.Now stance;
+        double clock;
         /** 1: their own size; 0: everybody's (a scene for two). */
         double own = 1.0;
         /** Parts left out (a first person's head). */
@@ -383,8 +386,18 @@ final class People {
             double hips = this.file == null ? this.build().hips() : 1;
             parts[2].f_104200_ *= shoulders;
             parts[3].f_104200_ *= shoulders;
-            parts[4].f_104200_ = (float) (-1.9 - 2.0 * (hips - 1.0));
-            parts[5].f_104200_ = (float) (1.9 + 2.0 * (hips - 1.0));
+            float sway = w8[Walk.HIPS];
+            if (this.stance != null) {
+                Method stand = Class.forName("com.hexhaki.piece.client.npc.OwnBody").getDeclaredMethod("stand", PlayerModel.class,
+                    com.hexhaki.piece.npc.Stance.Now.class, float.class, float.class);
+                stand.setAccessible(true);
+                sway += (Float) stand.invoke(null, model, this.stance, this.stance.weight(), (float) this.clock);
+            }
+            parts[1].f_104205_ -= (float) Math.asin(sway / 12.0F);
+            for (int i = 4; i < 6; i++) {
+                parts[i].f_104200_ = (float) ((i == 4 ? -1 : 1) * (1.9 + 2.0 * (hips - 1.0))) + sway;
+                parts[i].f_104205_ += (float) Math.asin(sway / 12.0F);
+            }
             float[][] p = this.pose;
             Frame f = new Frame().move(this.x, this.y, this.z);
             if (this.base != null) {

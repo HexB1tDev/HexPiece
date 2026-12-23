@@ -16,7 +16,7 @@ package com.hexhaki.piece.npc;
  */
 public final class CivilianRules {
     /** Each look: {trade (SeaTalk.Trade ordinal), female (1) or not (0)}. */
-    public static final int[][] LOOKS = {{0, 0}, {0, 1}, {1, 0}, {1, 1}, {2, 0}, {2, 1}, {3, 0}, {4, 1}, {5, 0}, {5, 1}, {6, 0}, {7, 1},
+    public static final int[][] LOOKS = looks(new int[][] {{0, 0}, {0, 1}, {1, 0}, {1, 1}, {2, 0}, {2, 1}, {3, 0}, {4, 1}, {5, 0}, {5, 1}, {6, 0}, {7, 1},
         // 5.4.7: the cooks, a man and a woman (looks past the first twelve: a townsperson's look is kept, so none already met changes)
         {8, 0}, {8, 1},
         // a town's nobles and its mayor, a man and a woman each: only ever settled in a town (server/Towns), never passing through
@@ -26,7 +26,10 @@ public final class CivilianRules {
         // those with no trade: six men, six women, in clothes of their own
         {12, 0}, {12, 0}, {12, 0}, {12, 0}, {12, 0}, {12, 0}, {12, 1}, {12, 1}, {12, 1}, {12, 1}, {12, 1}, {12, 1},
         // the Devil Fruit Dealers, two men: one to a town
-        {13, 0}, {13, 0}};
+        {13, 0}, {13, 0}});
+    /** The townswomen of tools/girls.py, none with a trade, each in clothes of her own: the first look of theirs, and how many they are. */
+    public static final int GIRLS = 34;
+    public static final int GIRL_COUNT = 51;
     /** The first look with no trade, and how many there are. */
     public static final int PLAIN = 20;
     public static final int PLAINS = 12;
@@ -73,6 +76,25 @@ public final class CivilianRules {
     private CivilianRules() {
     }
 
+    /** {@code first}, and after them the townswomen of {@link #GIRLS}. */
+    private static int[][] looks(int[][] first) {
+        int[][] out = java.util.Arrays.copyOf(first, first.length + 51);
+        java.util.Arrays.fill(out, first.length, out.length, new int[] {12, 1});
+        return out;
+    }
+
+    /** The look a woman with no trade goes by, by who she is ({@code seed}): one of the plain six or of {@link #GIRLS}, always the same one. */
+    public static int girl(int seed) {
+        int n = Math.floorMod(seed * 0x9E3779B1 >>> 7, PLAINS / 2 + GIRL_COUNT);
+        return n < PLAINS / 2 ? PLAIN + PLAINS / 2 + n : GIRLS + n - PLAINS / 2;
+    }
+
+    /** {@code look}, or for a woman's with no trade the one of all of theirs that is hers ({@link #girl}). */
+    public static int own(int look, int seed) {
+        int at = Math.floorMod(look, LOOKS.length);
+        return female(at) && trade(at) == SeaTalk.Trade.TOWNSFOLK ? girl(seed) : at;
+    }
+
     /**
      * Whether one of the townsfolk has no place where they are, and goes once out of sight: not one who stays (a village's own, a partner,
      * a friend of a player's), nor a ship's while she is there ({@code aboard}), nor an event's, nor in a village; a traveling merchant
@@ -116,14 +138,14 @@ public final class CivilianRules {
         return 0;
     }
 
-    /** One of the looks of {@code trade}, a man's or a woman's by {@code roll}. */
+    /** One of the looks of {@code trade}, a man's or a woman's by {@code roll} (of those with none, as many men's as women's: {@link #own}). */
     public static int lookOf(SeaTalk.Trade trade, int roll) {
         int n = 0;
-        for (int i = 0; i < LOOKS.length; i++) {
+        for (int i = 0; i < GIRLS; i++) {
             n += trade(i) == trade ? 1 : 0;
         }
         int k = n == 0 ? 0 : Math.floorMod(roll, n);
-        for (int i = 0; i < LOOKS.length; i++) {
+        for (int i = 0; i < GIRLS; i++) {
             if (trade(i) == trade && k-- == 0) {
                 return i;
             }

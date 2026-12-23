@@ -240,7 +240,9 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
     }
 
     public void setup(int look) {
-        this.f_19804_.m_135381_(LOOK, Math.floorMod(look, CivilianRules.LOOKS.length));
+        // one with a partner keeps the look they were met in
+        boolean taken = !com.hexhaki.piece.server.FamilyServer.partnerOf(this).isEmpty();
+        this.f_19804_.m_135381_(LOOK, taken ? Math.floorMod(look, CivilianRules.LOOKS.length) : CivilianRules.own(look, this.seed()));
         this.wed(com.hexhaki.piece.server.FamilyServer.spouse(this));
         CompoundTag saved = new CompoundTag();
         saved.m_128405_("Look", this.look());
@@ -255,9 +257,13 @@ public class Civilian extends PathfinderMob implements Wed, Bathes {
         CompoundTag saved = data.m_128469_(SAVED);
         int look = data.m_128441_(SAVED) ? saved.m_128451_("Look") : this.m_217043_().m_188503_(CivilianRules.ORDINARY);
         // met for the first time: a village has more people than trades
-        this.f_19804_.m_135381_(PLAIN, (saved.m_128471_("Met") ? saved.m_128471_("Plain")
-            : com.hexhaki.piece.server.FamilyServer.couple(this).m_128461_("Partner").isEmpty()
-                && CivilianRules.plain(CivilianRules.trade(look), this.seed())) ? 1 : 0);
+        boolean met = saved.m_128471_("Met");
+        boolean plain = met ? saved.m_128471_("Plain") : com.hexhaki.piece.server.FamilyServer.couple(this).m_128461_("Partner").isEmpty()
+            && CivilianRules.plain(CivilianRules.trade(look), this.seed());
+        this.f_19804_.m_135381_(PLAIN, plain ? 1 : 0);
+        if (plain && !met && CivilianRules.female(look)) {
+            look = CivilianRules.plainLook(true); // (one of the townswomen with no trade, not a cook in her own clothes)
+        }
         this.setup(look);
     }
 

@@ -30,11 +30,15 @@ public enum Walk {
     /** Years at sea: rolling from foot to foot, the feet wide. */
     SAILOR(5.4F, 1.0F, 0.5F, 5.0F, 0.85F, 9.0F, 0, 0.92F, 5.0F, 0, -3.0F),
     /** A spring in the step. */
-    BOUNCY(1.4F, 0, 1.3F, 5.0F, 1.2F, 5.0F, 0, 0.98F, 0, -3.0F, 5.0F),
+    BOUNCY(1.4F, 0, 1.3F, 5.0F, 1.2F, 5.0F, 0, 0.98F, 0, -3.0F, 5.0F, 0.5F),
     /** One foot before the other, light, the arms quiet. */
-    GRACEFUL(2.0F, -1.5F, 0.25F, 5.0F, 0.62F, 6.0F, 0, 0.95F, -2.5F, -2.0F, 1.0F),
+    GRACEFUL(2.0F, -1.5F, 0.25F, 5.0F, 0.62F, 6.0F, 0, 0.95F, -2.5F, -2.0F, 1.0F, 0.7F),
     /** The end of a long day: the back bent, the arms hanging, the feet dragging. */
-    WEARY(1.8F, 7.0F, 0.2F, 2.5F, 0.45F, 2.0F, -6.0F, 0.78F, 1.0F, 9.0F, 0);
+    WEARY(1.8F, 7.0F, 0.2F, 2.5F, 0.45F, 2.0F, -6.0F, 0.78F, 1.0F, 9.0F, 0),
+    /** Every eye on the street hers: long crossing steps, the hips going with them, the shoulders back, the chin up. */
+    STRUT(1.1F, -3.0F, 0.55F, 9.0F, 0.9F, 7.0F, 0, 1.12F, -4.5F, -7.0F, 2.0F, 1.05F),
+    /** In no hurry and sure of herself: slow, the hips from side to side, the arms easy. */
+    SASHAY(1.6F, -2.5F, 0.3F, 5.5F, 0.55F, 9.0F, 0, 0.98F, -5.0F, -5.0F, 3.5F, 1.25F);
 
     /** What {@link #pose} writes: degrees, but the bob (pixels up) and the arms' and the legs' share of their swing. */
     public static final int ROLL = 0;
@@ -48,8 +52,10 @@ public enum Walk {
     public static final int LEG_OUT = 8;
     public static final int HEAD_DOWN = 9;
     public static final int HEAD_TILT = 10;
-    public static final int WEIGHT = 11;
-    public static final int CHANNELS = 12;
+    /** How far the hips go to a side (pixels, + the left), over the foot on the ground. */
+    public static final int HIPS = 11;
+    public static final int WEIGHT = 12;
+    public static final int CHANNELS = 13;
 
     /** The game's own stride: a cycle of the legs this far along the walk (LivingEntityRenderer's limb swing). */
     static final float STRIDE = 0.6662F;
@@ -57,7 +63,7 @@ public enum Walk {
     private final float[] own;
 
     Walk(float... own) {
-        this.own = own;
+        this.own = java.util.Arrays.copyOf(own, WEIGHT);
     }
 
     /** How much of a walk shows at the game's limb swing amount: none standing, all of it at a walk, none at a run. */
@@ -86,12 +92,35 @@ public enum Walk {
         out[LEG_OUT] = this.own[LEG_OUT] * w;
         out[HEAD_DOWN] = this.own[HEAD_DOWN] * w;
         out[HEAD_TILT] = (float) Math.sin(step * 0.5) * this.own[HEAD_TILT] * w;
+        out[HIPS] = -(float) Math.sin(step) * this.own[HIPS] * w;
         out[WEIGHT] = w;
     }
 
-    /** The walk of one of {@code temper}, the {@code seed} their own. */
-    public static Walk of(SeaTalk.Temper temper, int seed) {
-        Walk[] some = switch (temper) {
+    /** The walk of one of {@code temper}, a woman or a man, the {@code seed} their own. */
+    public static Walk of(SeaTalk.Temper temper, int seed, boolean woman) {
+        Walk[] some = woman ? hers(temper) : his(temper);
+        return some[Math.floorMod(seed * 0x9E3779B1 >>> 9, some.length)];
+    }
+
+    /** Most women walk as if they knew they are looked at; the timid do not. */
+    private static Walk[] hers(SeaTalk.Temper temper) {
+        return switch (temper) {
+            case ROWDY -> new Walk[] {STRUT, SWAGGER, SASHAY};
+            case CUNNING, SHREWD -> new Walk[] {SASHAY, STRUT, GRACEFUL};
+            case LOYAL -> new Walk[] {STRUT, BOUNCY, SASHAY};
+            case DUTIFUL -> new Walk[] {STRUT, BRISK};
+            case STERN -> new Walk[] {STRUT, PROPER, SASHAY};
+            case EASY -> new Walk[] {SASHAY, STROLL, GRACEFUL};
+            case KIND -> new Walk[] {GRACEFUL, SASHAY, BOUNCY};
+            case TIMID -> new Walk[] {GRACEFUL, SHY};
+            case GRUFF -> new Walk[] {STRUT, SWAGGER};
+            case CHATTY -> new Walk[] {BOUNCY, STRUT, SASHAY};
+            default -> new Walk[] {PLAIN};
+        };
+    }
+
+    private static Walk[] his(SeaTalk.Temper temper) {
+        return switch (temper) {
             case ROWDY -> new Walk[] {SWAGGER, SAILOR, BRISK};
             case CUNNING -> new Walk[] {STROLL, SWAGGER, GRACEFUL};
             case LOYAL -> new Walk[] {SAILOR, BRISK, BOUNCY};
@@ -105,6 +134,5 @@ public enum Walk {
             case SHREWD -> new Walk[] {PROPER, STROLL, GRACEFUL};
             default -> new Walk[] {PLAIN};
         };
-        return some[Math.floorMod(seed * 0x9E3779B1 >>> 9, some.length)];
     }
 }
