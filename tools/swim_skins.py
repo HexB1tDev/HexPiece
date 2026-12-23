@@ -72,7 +72,7 @@ def bare(side, look):
             for j in range(K):
                 for i in range(K):
                     s.put((x0 + dx) * K + i, (y0 + dy) * K + j, ns.mul(tone, k * (1.0 + (s.rng.random() - 0.5) * 0.012)))
-    adult_heads.locks(s, hair, adult_heads.PEOPLE[side][look][0], ns.BODY, ns.JACKET)
+    adult_heads.locks(s, side, look, ns.BODY, ns.JACKET)
     return s.img
 
 

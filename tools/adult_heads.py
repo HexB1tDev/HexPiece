@@ -27,48 +27,95 @@ FRONT = (8, 8)
 HEAD = {"top": (8, 0, 16, 8), "bottom": (16, 0, 24, 8), "right": (0, 8, 8, 16), "front": (8, 8, 16, 16), "left": (16, 8, 24, 16),
         "back": (24, 8, 32, 16)}
 HAT = {k: (a + 32, b, c + 32, d) for k, (a, b, c, d) in HEAD.items()}
-EYES = {"brown": ("5a3520", "8a5a34"), "blue": ("2c5a9a", "6aa6dc"), "green": ("2f6a44", "6fb07a"), "grey": ("4c5866", "93a3b2"),
-        "amber": ("8a5a18", "d09a3c"), "hazel": ("5c5226", "94854a"), "violet": ("54407e", "8f78b8"), "black": ("241c1c", "4a3a36")}
+EYES = {"brown": ("5a3018", "a0683a"), "blue": ("2458a8", "6cb4f0"), "green": ("1f7044", "6cc880"), "grey": ("4a5870", "a0b4c8"),
+        "amber": ("a05e10", "f0b03c"), "hazel": ("5e5420", "a8984a"), "violet": ("5a3c9c", "a888e0"), "black": ("241c1c", "5a4640"), "red": ("8e1e28", "e0585a"), "teal": ("1a6a74", "58c8c4")}
 
-# The forehead's locks: how far down each of the face's sixteen columns the hair comes; the sides' and the back's length; the outer
-# layer's (its fringe, its sides from the front edge back, its back), 0 for none.
+# The forehead's locks: how far down each of the face's sixteen columns the hair comes; how far down the sides and the back; how much of
+# the fringe stands off the head (the outer layer's: 0 none, 1 all of it).
 CUTS = {
-    "crop": ([7, 5, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 5, 7], 7, 10),
-    "part": ([9, 7, 5, 4, 3, 2, 2, 2, 3, 3, 4, 4, 5, 5, 7, 9], 9, 13),
-    "slick": ([6, 4, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 4, 6], 9, 16),
-    "shaggy": ([11, 10, 6, 5, 6, 4, 5, 4, 5, 4, 5, 6, 5, 6, 10, 11], 13, 16),
-    "receding": ([8, 6, 4, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 4, 6, 8], 9, 11),
-    "shaved": ([3, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 3], 5, 8),
-    "curls": ([10, 8, 5, 4, 5, 4, 3, 4, 3, 4, 5, 4, 5, 6, 8, 10], 10, 14),
-    "long": ([16, 14, 8, 5, 4, 3, 2, 2, 2, 2, 3, 4, 5, 8, 14, 16], 16, 16),
-    "swept": ([16, 13, 9, 7, 6, 5, 4, 3, 3, 2, 2, 3, 4, 6, 10, 14], 16, 16),
-    "bob": ([14, 13, 7, 5, 5, 4, 4, 4, 4, 4, 4, 5, 5, 7, 13, 14], 13, 13),
-    "bun": ([8, 5, 4, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 4, 5, 8], 8, 11),
-    "bangs": ([15, 12, 5, 5, 5, 5, 4, 5, 5, 4, 5, 5, 5, 5, 12, 15], 15, 16),
-    "tail": ([10, 7, 5, 4, 3, 3, 2, 2, 2, 3, 4, 5, 6, 7, 9, 11], 9, 12),
-    "waves": ([16, 15, 9, 6, 5, 5, 4, 3, 4, 5, 6, 7, 8, 10, 15, 16], 16, 16),
+    "crop": ([8, 6, 5, 4, 5, 5, 4, 5, 4, 5, 4, 4, 5, 5, 6, 8], 7, 11, 1.0),
+    "part": ([11, 9, 7, 6, 6, 5, 4, 3, 2, 3, 4, 5, 6, 7, 9, 11], 10, 14, 1.0),
+    "slick": ([8, 6, 4, 3, 3, 2, 3, 2, 2, 2, 3, 6, 5, 4, 6, 8], 9, 15, 1.0),
+    "shaggy": ([12, 11, 7, 5, 6, 7, 5, 4, 5, 6, 4, 5, 7, 6, 10, 12], 13, 16, 1.0),
+    "receding": ([8, 6, 4, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 4, 6, 8], 9, 12, 0.0),
+    "shaved": ([3, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 3], 5, 8, 0.0),
+    "curls": ([10, 9, 6, 5, 6, 5, 4, 5, 5, 4, 5, 6, 5, 7, 9, 10], 11, 15, 1.0),
+    "long": ([16, 15, 11, 8, 6, 5, 5, 4, 3, 4, 5, 6, 8, 11, 15, 16], 16, 16, 1.0),
+    "swept": ([16, 14, 9, 7, 7, 6, 6, 5, 5, 4, 3, 3, 4, 7, 13, 16], 16, 16, 1.0),
+    "bob": ([15, 14, 7, 5, 5, 6, 5, 5, 4, 5, 5, 6, 5, 7, 14, 15], 14, 13, 1.0),
+    "bun": ([14, 11, 6, 5, 5, 4, 4, 3, 2, 3, 3, 4, 5, 6, 10, 13], 8, 9, 0.5),
+    "bangs": ([16, 13, 6, 6, 5, 6, 6, 5, 6, 5, 6, 6, 5, 6, 13, 16], 16, 16, 1.0),
+    "tail": ([14, 11, 7, 6, 6, 5, 5, 4, 3, 4, 4, 5, 6, 7, 11, 14], 9, 13, 1.0),
+    "waves": ([16, 15, 11, 7, 6, 6, 5, 4, 5, 6, 6, 7, 8, 12, 16, 16], 16, 16, 1.0),
+    "drape": ([16, 16, 14, 13, 13, 12, 10, 7, 5, 4, 3, 4, 5, 8, 14, 16], 16, 16, 1.0),
 }
 
-# Each look's own: cut, eyes, age (0 young grown-up, 1 in the prime, 2 older), and what else its face has.
+# The eyes' shapes, the left one's (columns 0 to 7 of the face, the right one is its mirror), from the brow's row down: b the brow, l the
+# lashes, d the lid's shadow, w the white, I and i the iris, dark and light, p the light in it, e the shade under it.
+SHAPES = {
+    # a woman's
+    "soft": (5, ["..bbb...", "........", ".lllll..", ".lwIIw..", "..wIpw..", "...ii..."]),
+    "cat": (5, [".bbbb...", "........", "l.llll..", ".llIIl..", "..wIpw..", "...ii..."]),
+    "heavy": (5, ["..bbbb..", "........", "..dddd..", ".lllll..", "..wIIw..", "..wipw.."]),
+    "sharp": (5, [".bb.....", "...bbb..", ".lllll..", "..wIIl..", "..wIpw.."]),
+    # a man's
+    "keen": (5, [".bbb....", "..bbbb..", "..llll..", "..wIIl..", "..wIpw.."]),
+    "calm": (5, ["..bbbb..", "........", "..llll..", "..wIIw..", "..wIpw.."]),
+    "hard": (6, [".bbbbb..", "..llll..", "..wIpw..", "..eeee.."]),
+    "narrow": (5, ["..bbbb..", "........", "..dddd..", "..llll..", "..wIpw.."]),
+}
+
+# The mouths, the whole face's sixteen columns from the row given: m the line or the lip, M the lower lip, c its
+# corners, t teeth.
+MOUTHS = {
+    "lips": (13, ["......mmmm......", ".......MM......."]),
+    "smile": (12, [".....c....c.....", "......mmmm......", ".......MM......."]),
+    "smirk": (12, ["..........c.....", "......mmmm......", ".......MM......."]),
+    "line": (13, ["......mmmm......"]),
+    "set": (13, [".....mmmmmm....."]),
+    "grin": (12, [".....c....c.....", "......tttt......", "......cccc......"]),
+    "half": (12, ["..........c.....", "......mmmm......"]),
+}
+
+# Each look's own: cut, eyes, their shape, the mouth, age (0 young grown-up, 1 in the prime, 2 older), and what else its face has.
 PEOPLE = {
-    "pirate": [("shaggy", "brown", 1, "stubble scar"), ("crop", "grey", 1, "goatee"), ("swept", "green", 0, "freckles"),
-               ("tail", "amber", 1, "beauty"), ("slick", "black", 1, "moustache earring"), ("waves", "violet", 1, "earring"),
-               ("receding", "blue", 2, "beard scar"), ("long", "amber", 1, "scar earring"), ("curls", "hazel", 0, "stubble patch"),
-               ("bob", "brown", 0, "earring"), ("part", "green", 1, "beard"), ("bangs", "grey", 1, "patch")],
-    "marine": [("crop", "blue", 0, ""), ("part", "brown", 1, "stubble"), ("bun", "green", 1, ""), ("bob", "blue", 0, "freckles"),
-               ("slick", "grey", 1, "moustache"), ("tail", "hazel", 1, ""), ("receding", "black", 2, "beard"), ("bun", "amber", 2, "scar"),
-               ("shaved", "hazel", 1, "scar stubble"), ("swept", "violet", 0, ""), ("crop", "green", 2, "moustache"),
-               ("bangs", "brown", 1, "glasses")],
-    "civilian": [("receding", "blue", 2, "beard"), ("tail", "brown", 1, "freckles"), ("part", "green", 1, "moustache"),
-                 ("waves", "hazel", 1, "beauty"), ("curls", "brown", 0, "stubble"), ("bob", "blue", 0, ""), ("shaved", "grey", 1, "beard"),
-                 ("bun", "green", 2, ""), ("shaggy", "hazel", 1, "stubble"), ("long", "brown", 1, "freckles"), ("crop", "black", 1, "goatee"),
-                 ("bun", "grey", 1, "glasses"), ("slick", "brown", 2, "moustache"), ("bangs", "amber", 1, ""),
-                 ("part", "violet", 2, "goatee"), ("swept", "blue", 1, "beauty"), ("receding", "grey", 2, "moustache glasses"),
-                 ("bun", "violet", 2, "earring"), ("shaggy", "amber", 1, "beard"), ("tail", "green", 1, "scar"),
-                 ("part", "hazel", 1, ""), ("crop", "amber", 1, "beard"), ("curls", "green", 2, "moustache"), ("slick", "blue", 1, "stubble"),
-                 ("shaved", "brown", 1, "goatee"), ("receding", "hazel", 2, "stubble glasses"), ("waves", "brown", 1, ""),
-                 ("bob", "hazel", 2, "glasses"), ("swept", "green", 1, "freckles"), ("bangs", "hazel", 1, "earring"), ("long", "grey", 1, "beauty"),
-                 ("tail", "black", 1, "earring"), ("slick", "black", 1, "goatee"), ("shaved", "amber", 2, "beard")],
+    "pirate": [("shaggy", "brown", "keen", "half", 1, "stubble scar"), ("crop", "grey", "calm", "line", 1, "goatee"),
+               ("swept", "green", "cat", "smirk", 1, "beauty"), ("tail", "amber", "sharp", "smile", 1, "scar"),
+               ("part", "red", "keen", "half", 1, "earring"), ("waves", "violet", "cat", "smirk", 1, "earring"),
+               ("receding", "blue", "hard", "line", 2, "beard scar"), ("long", "red", "heavy", "smirk", 1, "earring"),
+               ("shaggy", "blue", "keen", "grin", 1, "patch stubble"), ("bob", "teal", "heavy", "smirk", 1, "earring"),
+               ("part", "green", "keen", "half", 1, "beard"), ("long", "amber", "cat", "smirk", 1, "patch")],
+    "marine": [("crop", "blue", "keen", "line", 1, ""), ("part", "grey", "calm", "half", 1, "stubble"), ("bun", "teal", "soft", "lips", 1, ""),
+               ("bob", "blue", "sharp", "smile", 1, "beauty"), ("shaggy", "green", "keen", "line", 1, ""),
+               ("tail", "violet", "heavy", "lips", 1, ""), ("receding", "black", "hard", "set", 2, "beard"),
+               ("drape", "amber", "sharp", "lips", 1, "scar"), ("crop", "green", "keen", "line", 1, "scar"),
+               ("swept", "violet", "cat", "smile", 1, ""), ("slick", "teal", "keen", "half", 1, "stubble"),
+               ("bangs", "green", "soft", "lips", 1, "glasses")],
+    "civilian": [("shaggy", "blue", "calm", "line", 1, "stubble"), ("tail", "brown", "soft", "smile", 1, "freckles"),
+                 ("part", "green", "calm", "half", 1, ""), ("waves", "violet", "heavy", "lips", 1, "beauty"),
+                 ("curls", "brown", "keen", "half", 1, "stubble"), ("bob", "blue", "sharp", "smirk", 1, ""),
+                 ("shaved", "grey", "hard", "set", 1, "beard"), ("bun", "green", "soft", "smile", 2, ""),
+                 ("shaggy", "hazel", "calm", "half", 1, "stubble"), ("long", "teal", "soft", "smile", 1, "freckles"),
+                 ("crop", "red", "hard", "line", 1, "goatee"), ("bun", "teal", "sharp", "lips", 1, "glasses"),
+                 ("crop", "brown", "calm", "half", 1, "stubble"), ("bangs", "amber", "soft", "smile", 1, ""),
+                 ("part", "violet", "narrow", "half", 2, "goatee"), ("swept", "blue", "heavy", "smirk", 1, "beauty"),
+                 ("receding", "grey", "calm", "line", 2, "moustache glasses"), ("bun", "violet", "heavy", "lips", 2, "earring"),
+                 ("shaggy", "amber", "keen", "half", 1, "beard"), ("tail", "blue", "cat", "smirk", 1, "scar"),
+                 ("part", "amber", "keen", "half", 1, ""), ("part", "amber", "keen", "half", 1, "stubble"),
+                 ("curls", "green", "calm", "half", 1, "stubble"), ("slick", "blue", "keen", "half", 1, ""),
+                 ("shaggy", "brown", "calm", "half", 1, ""), ("receding", "hazel", "calm", "half", 2, "stubble glasses"),
+                 ("waves", "brown", "heavy", "smile", 1, ""), ("long", "red", "cat", "smirk", 1, "beauty"),
+                 ("bob", "grey", "sharp", "lips", 1, "earring"), ("bangs", "hazel", "soft", "smile", 1, "freckles"),
+                 ("drape", "green", "heavy", "lips", 1, ""), ("tail", "teal", "sharp", "smile", 1, "earring"),
+                 ("slick", "red", "keen", "half", 1, "goatee"), ("part", "grey", "calm", "line", 2, "beard")],
+}
+
+# Hair of two colours: what its ends turn to.
+TIPS = {
+    "pirate": {2: "d8f070", 5: "f0a0c0", 7: "ffb8d8", 8: "c0a0f0", 9: "78c8d8", 11: "ffe8b0"},
+    "marine": {2: "a8f0dc", 5: "f0d8f8", 7: "e8fff0", 9: "d0fbff", 11: "58a8b8"},
+    "civilian": {3: "d890d8", 5: "f0a090", 9: "a8e0f0", 11: "f8d8e8", 13: "e8a0dc", 15: "ffe8c0", 17: "f4e8ff", 19: "d0fbff", 27: "f0a0c8",
+                 30: "c8f098", 31: "a0f0e0"},
 }
 
 # Each look's skin and hair.
@@ -107,62 +154,76 @@ def mix(a, b, t):
     return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
 
 
-def strand(hair, x, r, rng, lift=1.0):
-    k = 0.84 + 0.26 * ((x * 7 + 3) % 5) / 4.0 - 0.012 * r + (rng.random() - 0.5) * 0.05
-    return mul(hair, k * lift)
+def strand(hair, u, r, rng, lift=1.0, tips=None):
+    """The hair's colour {u} pixels round the head and {r} down from the crown: locks two or three pixels wide, a band of light across
+    them, their ends darker, or turned to the colour of the {tips}."""
+    lock = (u * 5 // 13) * 7 % 5
+    k = 0.90 + 0.045 * lock - (0.10 if u * 5 % 13 < 5 else 0.0)
+    shine = 3 + lock % 3
+    k += 0.17 if r == shine else 0.09 if abs(r - shine) == 1 else 0.0
+    k -= 0.011 * max(0, r - 6)
+    base = mix(hair, tips, max(0.0, min(1.0, (r - 7) / 7.0))) if tips else hair
+    if sum(hair) < 130:  # black hair: the light on it is cool, or none would show
+        base = mix(base, (92, 98, 128), max(0.0, k - 0.94) * 1.1)
+    return mul(base, (k + (rng.random() - 0.5) * 0.025) * lift)
 
 
-def paint_hair(s, hair, cut, female):
-    front, sides, back = CUTS[cut]
+def paint_hair(s, hair, cut, female, tips=None):
+    front, sides, back, stands = CUTS[cut]
     rng = s.rng
+    round_at = {"right": 0, "front": 16, "left": 32, "back": 48}
+    for rect in HAT.values():
+        s.clear(rect)
     for name, layer in (("head", HEAD), ("hat", HAT)):
-        lift = 1.0 if name == "head" else 1.06
-        for rect in layer.values():
-            if name == "hat":
-                s.clear(rect)
-        if name == "hat" and cut == "shaved":
+        hat = name == "hat"
+        lift = 1.05 if hat else 1.0
+        if hat and cut == "shaved":
             continue
-        x0, y0, x1, y1 = layer["top"]
-        for y in range(y0 * K, y1 * K):
-            for x in range(x0 * K, x1 * K):
-                if name == "head" or not (cut == "receding" and y >= (y1 - 3) * K and (x0 + 1) * K <= x < (x1 - 1) * K):
-                    s.put(x, y, strand(hair, x, 0, rng, lift))
+        # the top: from the crown out, the same light round it
+        x0, y0, _, _ = layer["top"]
+        for y in range(16):
+            for x in range(16):
+                if hat and cut in ("receding", "slick") and y >= 13 and 2 <= x < 14:
+                    continue
+                ring = max(abs(x - 7.5), abs(y - 6.5))
+                s.put(x0 * K + x, y0 * K + y, strand(hair, x + (3 if y < 6 else 0), 3 if 4.0 < ring < 6.0 else 9 if ring < 2 else 1, rng, lift))
         for side, rows in (("right", sides), ("left", sides), ("back", back)):
             x0, y0, x1, _ = layer[side]
-            for i in range((x1 - x0) * K):
-                # the ear stands clear of short hair: the side's middle ends higher than its back
+            for i in range(16):
                 near = i if side == "left" else 15 - i  # 0 at the face's edge
                 n = rows
                 if side != "back" and rows < 12:
-                    n = rows - 2 if 4 <= near <= 8 else rows + (2 if near > 9 else 0)
-                if name == "hat":
-                    n = n - 1 - (i * 5 % 3) if n < 16 else 16 - (i * 7 % 3 if not female else 0)
+                    n = rows - 2 if 4 <= near <= 8 else rows + (2 if near > 9 else 0)  # the ear stands clear of short hair
+                u = round_at[side] + i
+                n -= (u * 5 // 13) % 3 if n < 16 or hat else 0
                 for r in range(max(0, min(16, n))):
-                    s.put(x0 * K + i, y0 * K + r, strand(hair, x0 * K + i, r, rng, lift))
-    # the forehead's locks, and on the outer layer the same a pixel shorter, broken into strands
+                    s.put(x0 * K + i, y0 * K + r, strand(hair, u, r, rng, lift * (0.86 if r == n - 1 and n < 16 else 1.0), tips))
     for i, n in enumerate(front):
+        u = 16 + i
         for r in range(n):
-            s.put(FRONT[0] * K + i, FRONT[1] * K + r, strand(hair, 16 + i, r, rng))
-        if cut not in ("shaved", "receding", "slick", "bun") and (i * 5 + 1) % 4:
-            for r in range(max(0, n - 1)):
-                s.put((FRONT[0] + 32) * K + i, FRONT[1] * K + r, strand(hair, 16 + i, r, rng, 1.06))
-    # the root of the hair throws a soft shade on the forehead
+            s.put(FRONT[0] * K + i, FRONT[1] * K + r, strand(hair, u, r, rng, 0.88 if r == n - 1 and n < 16 else 1.0, tips))
+        if stands and (stands >= 1.0 or (u * 5 // 13) % 2):
+            for r in range(n if i in (0, 1, 14, 15) else n - 1):
+                s.put((FRONT[0] + 32) * K + i, FRONT[1] * K + r, strand(hair, u, r, rng, 1.05 if r < n - 2 else 0.94, tips))
     if cut == "bun":
         x0, y0, _, _ = HAT["top"]
-        for y in range(5, 11):
-            for x in range(5, 11):
-                s.put(x0 * K + x, y0 * K + y, mul(hair, 0.78 if x in (5, 10) or y in (5, 10) else 1.18))
+        for y in range(3, 10):
+            for x in range(4, 12):
+                edge = x in (4, 11) or y in (3, 9)
+                s.put(x0 * K + x, y0 * K + y, mul(hair, 0.74 if edge else 1.2 if y in (5, 6) and 5 < x < 10 else 1.04))
+        x0, y0, _, _ = HAT["back"]
+        for r in range(1, 7):
+            for x in range(4, 12):
+                edge = x in (4, 11) or r in (1, 6)
+                s.put(x0 * K + x, y0 * K + r, mul(hair, 0.74 if edge else 1.2 if r in (2, 3) and 5 < x < 10 else 1.0))
 
 
-def paint_face(s, tone, hair, cut, eyes, age, extras, female, low):
+def paint_face(s, tone, hair, person, female, low):
     """The face; {low}: its features so many pixels lower, clear of a hat's brim."""
+    cut, eyes, shape, mouth, age, extras = person
+    extras = extras.split()
     ox, oy = FRONT[0] * K, FRONT[1] * K
     front = CUTS[cut][0]
-
-    def edge(x, y, c):
-        for at in (x, 15 - x):
-            if y >= front[at]:
-                s.put(ox + at, oy + y, c)
 
     def dot(x, y, c, over=False):
         y += low
@@ -174,118 +235,94 @@ def paint_face(s, tone, hair, cut, eyes, age, extras, female, low):
         dot(15 - x, y, c, over)
 
     dark, light = (rgb(c) for c in EYES[eyes])
-    shade, deep, lit = mul(tone, 0.9), mul(tone, 0.78), mul(tone, 1.05)
-    white = mix((244, 240, 234), tone, 0.12)
-    brow = mul(hair, 0.62) if sum(hair) > 200 else mul(hair, 0.9)
-    lid = mix(LASH[:3], hair, 0.15)
-    for i in range(16):  # the shade under the hair, and the jaw's
-        edge(i, front[i], mul(tone, 0.92))
-    for r in range(11, 16):
-        edge(0, r, deep if r > 12 else shade)
-        edge(1, r, shade if r > 12 else mul(tone, 0.95))
-    edge(1, 15, deep)
-    edge(2, 15, shade)
-    pair(2, 11, lit if female else mul(tone, 0.96))
-    pair(3, 11, lit)
-    pair(2, 12, mul(tone, 0.95 if female else 0.9))
-    # the brows
+    shade, deep = mul(tone, 0.91), mul(tone, 0.82)
+    white = (246, 243, 240)
+    pale = sum(hair) > 480
+    brow = mul(hair, 0.62) if pale else mul(hair, 0.72) if sum(hair) > 200 else mix(hair, (30, 24, 24), 0.4)
+    lash = mix((34, 22, 24), hair, 0.12)
+    grey = mix(hair, (196, 194, 190), 0.4) if age >= 2 else hair
+    # the shade the hair throws, and a jaw: a man's square, a woman's narrow
+    for i in range(16):
+        if front[i] < 15:
+            s.put(ox + i, oy + front[i], mul(tone, 0.90))
+    for r in ((13, 14, 15) if female else (14, 15)):
+        pair(0, r - low, deep)
+    pair(1, 15 - low, deep if female else shade)
     if female:
-        for x, t in ((2, 0.55), (3, 0.2), (4, 0.2), (5, 0.4)):
-            pair(x, 5, mix(brow, tone, t))
+        pair(2, 15 - low, shade)
+        pair(1, 11, mix(tone, (238, 116, 108), 0.30))
+        pair(2, 11, mix(tone, (238, 116, 108), 0.22))
     else:
-        for x in (2, 3, 4, 5):
-            pair(x, 6, brow)
-        for x in (3, 4):
-            pair(x, 5, mix(brow, tone, 0.72))
-    # the eyes: a lid's line over them, the iris and the white, the lower lid in shade
-    for x in (2, 3, 4, 5):
-        pair(x, 7, lid if female or x > 2 else mix(lid, tone, 0.35), True)
-    if female:
-        pair(1, 8, lid, True)
-    for x, c in ((2, white), (3, dark), (4, light), (5, white)):
-        dot(x, 8, c, True)
-    for x, c in ((10, white), (11, light), (12, dark), (13, white)):
-        dot(x, 8, c, True)
-    if female:
-        for x, c in ((2, mix(white, tone, 0.35)), (3, mul(dark, 0.9)), (4, dark), (5, mix(white, tone, 0.35))):
-            pair(x, 9, c, True)
-    else:
-        for x in (2, 3, 4, 5):
-            pair(x, 9, mul(tone, 0.84))
-    # the nose
-    for r in (8, 9, 10):
-        dot(7, r, mul(tone, 1.03))
-        dot(8, r, mul(tone, 0.93))
-    for x, c in ((6, shade), (7, lit), (8, lit), (9, shade)):
-        dot(x, 11, c)
-    dot(7, 12, mul(tone, 0.85))
-    dot(8, 12, mul(tone, 0.85))
+        pair(1, 11, mul(tone, 0.95))
+        pair(1, 12, mul(tone, 0.95))
+    # the nose: its shade alone
+    for x in ((7, 8) if female else (6, 7, 8, 9)):
+        dot(x, 11, mul(tone, 0.90 if x in (7, 8) else 0.95))
+    if not female:
+        dot(8, 10, mul(tone, 0.94))
     # the mouth
-    if female:
-        lip = mix((176, 74, 72), tone, 0.18)
-        for x in (6, 7, 8, 9):
-            dot(x, 13, mul(lip, 0.9))
-        for x in (7, 8):
-            dot(x, 14, mix(lip, tone, 0.3))
-    else:
-        for x in range(5, 11):
-            dot(x, 13, mul(tone, 0.6) if 5 < x < 10 else mul(tone, 0.74))
-        for x in (7, 8):
-            dot(x, 14, mul(tone, 0.88))
-    # the years: lines from the nose to the mouth, at the eyes' corners, across the forehead
-    if age >= 1:
-        pair(5, 12, mul(tone, 0.89))
+    lip = mix((190, 72, 78), tone, 0.18) if female else mul(tone, 0.62)
+    at, rows = MOUTHS[mouth]
+    for r, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != "." and (female or ch != "M"):
+                dot(x, at + r, {"m": lip, "M": mix((228, 126, 122), tone, 0.3), "c": mix(lip, tone, 0.55 if female else 0.4), "t": (246, 242, 234)}[ch])
+    # the years: a line beside the mouth, one under each eye
     if age >= 2:
-        pair(4, 13, mul(tone, 0.84))
-        pair(1, 9, mul(tone, 0.82))
-        pair(3, 10, mul(tone, 0.87))
-        pair(4, 10, mul(tone, 0.87))
-        for x in range(5, 11):
-            dot(x, 4, mul(tone, 0.88))
-    grey = mix(hair, (190, 188, 184), 0.35) if age >= 2 else hair
+        pair(4, 12, mul(tone, 0.88))
+        pair(3, 11, mul(tone, 0.90))
     if "stubble" in extras:
-        for r in range(11, 16):
+        cloud = mix(tone, mul(hair, 0.7), 0.24)
+        for r in range(12, 16):
             for x in range(16):
-                if (r - low > 12 or x < 4 or x > 11 or r - low == 12) and not (r - low == 13 and 5 <= x <= 10):
-                    dot(x, r - low, mix(s.px[ox + x, oy + r][:3], mul(hair, 0.6), 0.12 + 0.13 * s.rng.random()))
+                if (r >= 14 or x < 3 or x > 12 or (r == 13 and (x < 5 or x > 10))) and (x * 3 + r * 5) % 7:
+                    dot(x, r - low if r == 15 else r, cloud)
     if "beard" in extras:
-        for r in range(10 - low, 16 - low):
+        for r in range(9, 16):
             for x in range(16):
-                cheek = 1 if r <= 10 else 2 if r == 11 else 4 if r == 12 else 8
+                cheek = (1, 1, 2, 3, 8, 8, 8)[r - 9]
                 if min(x, 15 - x) < cheek and not (r == 13 and 6 <= x <= 9):
-                    dot(x, r, mul(grey, 0.74 + 0.22 * ((x * 5 + r * 3) % 4) / 3.0))
+                    dot(x, r - low if r == 15 else r, mul(grey, 0.80 + 0.07 * ((x * 5 // 13 * 7 + r // 3) % 4)))
         for x in range(5, 11):
-            dot(x, 12, mul(grey, 0.84))
+            dot(x, 12, mul(grey, 0.96 if x in (5, 6, 9, 10) else 0.84))
+        for x in range(6, 10):
+            dot(x, 13, mul(tone, 0.62))
     if "goatee" in extras:
-        for x, r in ((5, 12), (6, 12), (9, 12), (10, 12), (5, 13), (10, 13), (5, 14), (6, 14), (7, 14), (8, 14), (9, 14), (10, 14), (6, 15), (7, 15),
-                     (8, 15), (9, 15)):
-            dot(x, r, mul(grey, 0.78 + 0.14 * ((x + r) % 2)))
+        for x, r in ((5, 12), (6, 12), (9, 12), (10, 12), (5, 13), (10, 13), (6, 14), (7, 14), (8, 14), (9, 14), (7, 15), (8, 15)):
+            dot(x, r - low if r == 15 else r, mul(grey, 0.78 if r < 14 else 0.92))
     if "moustache" in extras:
         for x in range(4, 12):
-            dot(x, 12, mul(grey, 0.8 + 0.14 * (x % 2)))
-        pair(4, 13, mul(grey, 0.78))
+            dot(x, 12, mul(grey, 0.92 if x in (5, 6, 9, 10) else 0.74))
+        pair(4, 13, mul(grey, 0.8))
     if "freckles" in extras:
-        for x, r in ((3, 10), (5, 11), (2, 11), (4, 12)):
-            pair(x, r, mul(tone, 0.86))
+        for x, r in ((3, 11), (2, 10), (4, 12)):
+            pair(x, r, mix(tone, (176, 96, 60), 0.35))
     if "beauty" in extras:
-        dot(11, 13, mul(tone, 0.45))
+        dot(12, 13, mix((62, 36, 36), tone, 0.15))
+    # the eyes, over the fringe where it falls that far
+    at, rows = SHAPES[shape]
+    colour = {"b": brow, "l": lash, "d": mix(tone, (150, 70, 90) if female else mul(tone, 0.7), 0.35), "w": white, "I": dark, "i": light,
+              "p": mix(light, (255, 255, 255), 0.55), "e": deep}
+    for r, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                pair(x, at + r, colour[ch], ch != "b" or not pale)
     if "scar" in extras:
-        for x, r in ((12, 5), (12, 6), (13, 9), (13, 10), (13, 11), (12, 12)):
-            dot(x, r, mix(tone, (176, 84, 74), 0.6))
+        for x, r in ((12, 5), (12, 6), (13, 10), (13, 11), (12, 12)):
+            dot(x, r, mix(tone, (186, 74, 66), 0.62))
     if "patch" in extras:
         for x in range(1, 7):
-            for r in range(6, 10):
-                if not (r == 6 and x in (1, 6) or r == 9 and x in (1, 6)):
-                    dot(x, r, (30, 26, 28) if (x + r) % 3 else (48, 42, 44), True)
+            for r in range(6, 11):
+                if not (r in (6, 10) and x in (1, 6)):
+                    dot(x, r, (52, 46, 52) if r == 7 and 2 < x < 5 else (28, 24, 30), True)
         for i, r in enumerate(range(5, 1, -1)):
             for x in (7 + 2 * i, 8 + 2 * i):
-                dot(x, r, (36, 30, 32), True)
+                dot(x, r, (36, 30, 34), True)
     if "glasses" in extras:
-        rim = (58, 46, 40)
+        rim = (66, 48, 44)
         for x in range(1, 7):
-            pair(x, 7, rim, True)
-            pair(x, 10, rim, True)
-        for r in (8, 9):
+            pair(x, 11, rim, True)
+        for r in (8, 9, 10):
             pair(1, r, rim, True)
             pair(6, r, rim, True)
         dot(7, 8, rim, True)
@@ -293,7 +330,7 @@ def paint_face(s, tone, hair, cut, eyes, age, extras, female, low):
     if "earring" in extras:
         for side, i in (("right", 8), ("left", 7)):
             x0, y0, _, _ = HEAD[side]
-            for r, c in ((11, "f0c850"), (12, "b8862a")):
+            for r, c in ((11, "ffd860"), (12, "c89030")):
                 s.put(x0 * K + i, y0 * K + r, rgb(c))
 
 
@@ -310,17 +347,21 @@ def ears(s, tone, cut):
                 s.px[hx * K + i + x, hy * K + r] = (0, 0, 0, 0)
 
 
-def shut_eyes(tone, extras, low):
+def shut_eyes(tone, person, low):
     """The lids' skin over the eyes and one dark line across each (none under a patch)."""
+    extras = person[5].split()
     img = Image.new("RGBA", (64 * K, 64 * K), (0, 0, 0, 0))
+    at, rows = SHAPES[person[2]]
+    lid = min(r for r, row in enumerate(rows) if "l" in row or "d" in row)
     ox, oy = FRONT[0] * K, FRONT[1] * K + low
+    line = at + len(rows) - 1 if len(rows) + at < 11 else 9
+    for r in range(at + lid, at + len(rows)):
+        for x, ch in enumerate(rows[r - at]):
+            for side in (x, 15 - x):
+                if ch != "." and not ("patch" in extras and side < 8):
+                    img.putpixel((ox + side, oy + r), mul(tone, 0.97) + (255,))
     for x in ((2, 3, 4, 5) if "patch" not in extras else ()) + (10, 11, 12, 13):
-        for r in (7, 8, 9):
-            img.putpixel((ox + x, oy + r), mul(tone, 0.96 if r < 9 else 0.92) + (255,))
-        img.putpixel((ox + x, oy + 9), LASH)
-    if "glasses" in extras:
-        for x in (2, 3, 4, 5, 10, 11, 12, 13):
-            img.putpixel((ox + x, oy + 7), (58, 46, 40, 255))
+        img.putpixel((ox + x, oy + line), LASH)
     return img
 
 
@@ -329,31 +370,34 @@ def colours(side, look):
     return tuple(rgb(c) for c in COLOURS[side][look].split())
 
 
-def locks(s, hair, cut, body, jacket):
+def locks(s, side, look, body, jacket):
     """Long hair down over the clothes: two locks before the shoulders and a fall down the back, on the torso's outer layer."""
-    if cut not in ("long", "swept", "waves"):
+    cut, hair, tips = PEOPLE[side][look][0], colours(side, look)[1], TIPS[side].get(look)
+    tips = tips and mix(hair, rgb(tips), 0.85)
+    if cut not in ("long", "swept", "waves", "drape"):
         return
     rng = s.rng
     x0, y0, _, _ = jacket["front"]
     for i in (0, 1, 2, 13, 14, 15):
         n = 9 - 2 * min(i, 15 - i) + rng.randint(0, 2)
         for r in range(n):
-            s.put(x0 * K + i, y0 * K + r, strand(hair, i, r, rng, 1.04))
+            s.put(x0 * K + i, y0 * K + r, strand(tips or hair, i, 7 + r // 2, rng, 1.04))
     x0, y0, _, _ = jacket["back"]
     for i in range(1, 15):
         n = 13 - abs(i - 7.5) * 0.7 + rng.randint(0, 2)
         for r in range(int(n)):
-            s.put(x0 * K + i, y0 * K + r, strand(hair, i, r, rng, 1.02 - 0.012 * r))
+            s.put(x0 * K + i, y0 * K + r, strand(tips or hair, 48 + i, 7 + r // 2, rng, 1.04))
 
 
 def paint(s, side, look, tone, hair, female):
     """The head of {side}'s {look} on the skin {s}; its shut eyes."""
-    cut, eyes, age, extras = PEOPLE[side][look]
-    extras = extras.split()
+    person = PEOPLE[side][look]
+    cut = person[0]
+    tips = TIPS[side].get(look)
     for rect in HEAD.values():
         s.cloth(rect, tone, noise=0.01, top=1.02, bottom=0.95)
-    paint_hair(s, hair, cut, female)
+    paint_hair(s, hair, cut, female, tips and rgb(tips))
     ears(s, tone, cut)
     low = 1 if look in HATTED[side] else 0
-    paint_face(s, tone, hair, cut, eyes, age, extras, female, low)
-    return shut_eyes(tone, extras, low)
+    paint_face(s, tone, hair, person, female, low)
+    return shut_eyes(tone, person, low)

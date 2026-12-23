@@ -1019,97 +1019,297 @@ def civilian(s, look, tone):
 
 # --- a grown-up's own clothes: married, or with no trade -------------------------------------------------------------------------------
 
-# Cut, and its colours: the top, the second colour, the trousers or the skirt, the boots.
+# Cut, and its colours: the main cloth, the second, the trim, the legs' cloth (or stockings), the boots.
 EVERYDAY = {
-    False: [("shirt", "e9e2d2", "6a4a2c", "4a4e5a", "3a261a"), ("sweater", "2f4a66", "e4dcc8", "6b5a44", "2c2018"),
-            ("waistcoat", "efe8d8", "5a3b2a", "3a3a40", "241a16"), ("checked", "9a3f32", "5e221a", "50483c", "3a281c"),
-            ("jacket", "d9cfb8", "3f5a48", "5e5140", "2e2119"), ("shirt", "7f96a8", "38302a", "77684f", "33241a"),
-            ("sweater", "7a3a34", "d8c8a4", "3e4450", "281e1a"), ("jacket", "cfd4d6", "6a4b30", "434a56", "2a1f18"),
-            ("waistcoat", "c9d3da", "39506e", "57503f", "2f2218"), ("checked", "3e6b5a", "20443a", "4a4038", "30221a")],
-    True: [("blouse", "f2eadb", "7a3c34", "5b3a3f", "3a2720"), ("dress", "41627e", "e8dcc2", "3a5872", "33241c"),
-           ("cardigan", "efe6d6", "8a5a3a", "4f5a4a", "32241b"), ("tunic", "7d5a86", "e2c98e", "4a4350", "2e221d"),
-           ("blouse", "d8e4e6", "2f5260", "36485a", "2c211c"), ("dress", "8c4a3a", "ecd9b8", "7e4234", "35251d"),
-           ("cardigan", "e6d9c2", "46605a", "6a5a48", "33261d"), ("tunic", "4e7a68", "e6d6ac", "5a4c3e", "30231b"),
-           ("dress", "b98a3e", "f1e6cc", "a87c36", "3b2a1e"), ("blouse", "e9d6cf", "5e4a72", "48405a", "2c211e")],
+    False: [("open", "f4efe4", "b8323a", "e8c35a", "2f3a52", "2c1d16"), ("vest", "2f5d74", "d9a441", "e9dcc0", "3a3a44", "2a1d17"),
+            ("robe", "2c4a7c", "e8e2d2", "c23b3b", "24365c", "6a4a30"), ("longcoat", "7a2832", "efe8da", "e0b04c", "33333c", "221a18"),
+            ("henley", "d8cdb4", "6b3f2a", "3a2a20", "46546a", "33231a"), ("open", "2e2f3a", "d9a441", "f0d890", "6a5a44", "2a1c16"),
+            ("vest", "6e2f3a", "c9a24a", "e8dcc4", "2d3546", "281c17"), ("robe", "3f6a55", "efe6d0", "d08a3a", "2f5040", "5e432c"),
+            ("longcoat", "2c4c48", "e9e2d4", "c9a24a", "4a4038", "241b17"), ("henley", "3f6f8c", "4a3224", "e8dcc4", "57493a", "2e2018")],
+    True: [("corset", "fbf4ea", "5c2434", "e6bd58", "8c3a4c", "38231b"), ("sundress", "3f8fb8", "f6f1e4", "ffd76a", "f6f1e4", "9a6a3e"),
+           ("crop", "efe6da", "a83a3a", "e6bd58", "2e3444", "33211a"), ("wrap", "7c4a9c", "f2e2f4", "f0c050", "5c3478", "4a3028"),
+           ("knit", "f0dcd0", "49608a", "d0687a", "33303c", "3a2620"), ("sundress", "d8525a", "fff2e4", "ffe0a0", "fff2e4", "7a4a30"),
+           ("corset", "e6eef4", "23425e", "d9b45a", "3a6a8c", "2c211c"), ("crop", "2f2c36", "2f7a78", "e6c878", "4a3c34", "281c18"),
+           ("wrap", "c8485c", "ffe8dc", "f4c860", "983248", "4a2a26"), ("knit", "5c7c68", "e8dcc0", "e0a050", "3a3430", "4a3224")],
 }
 
 
-def everyday(s, which, tone, female):
-    """What one goes about town in: a man's shirt, sweater, waistcoat or work jacket; a woman's blouse and long skirt, dress, cardigan or
-    tunic."""
-    kind, top, second, legs, boots = EVERYDAY[female][which % len(EVERYDAY[female])]
-    top, second, legs, boots = rgb(top), rgb(second), rgb(legs), rgb(boots)
-    brass = rgb("c9a646")
+def bare_top(s, tone):
+    """The throat and shoulders bare, under whatever is cut low."""
+    for side in SIDES:
+        s.cloth(BODY[side], tone, rows=(0, 4), top=1.03, bottom=0.95, noise=0.012)
+    s.cloth(BODY["top"], tone, noise=0.012)
+    for x in (6, 7, 8, 9):  # the collarbones
+        s.put(BODY["front"][0] * K + x + (-2 if x < 8 else 2), BODY["front"][1] * K, mul(tone, 0.9))
 
-    def arms(rows, c=top, cuff=None, rolled=False, stripes=None):
+
+def skirt(s, c, trim, rows, folds=True, split=False):
+    """A skirt: on the legs' outer layer so it stands clear of them, pleated, a trim round its hem; {split}: open over the left leg."""
+    for n, pants in enumerate((R_PANTS, L_PANTS)):
+        for side in SIDES:
+            x0, y0, x1, _ = pants[side]
+            for x in range(x0 * K, x1 * K):
+                if split and n == 1 and side == "front" and x - x0 * K > 2:
+                    continue
+                pleat = (1.08, 1.0, 0.86)[(x - x0 * K) % 3] if folds else 1.0
+                for y in range(int(rows * K)):
+                    k = pleat * (1.04 - 0.02 * y)
+                    s.put(x, y0 * K + y, mul(trim if y == int(rows * K) - 1 else c, k))
+
+
+def legs_in(s, tone, cloth, rows, boots, boot_from, garter=None):
+    """Legs bare to row {rows[0]}, stockings to the boots; {garter}: the stocking's band."""
+    for leg in (R_LEG, L_LEG):
+        for side in SIDES:
+            s.cloth(leg[side], tone, rows=(0, boot_from), top=1.02, bottom=0.94, noise=0.012)
+            if rows[0] < rows[1]:
+                s.cloth(leg[side], cloth, rows=rows, top=1.04, bottom=0.9, noise=0.02)
+            if garter:
+                s.hline(leg[side], rows[0], garter, thick=1)
+        s.cloth(leg["top"], mul(tone, 0.95))
+        boot(s, leg, boots, boot_from, True)
+
+
+def neckline(s, c, depths, trim=None):
+    """The front's cloth begins so many pixels down in each of the eight columns from its edge to its middle."""
+    x0, y0, _, _ = BODY["front"]
+    for i, d in enumerate(depths):
+        for x in (i, 15 - i):
+            for r in range(d, 8):
+                s.put(x0 * K + x, y0 * K + r, mul(trim if trim and r == d else c, 1.05 - 0.01 * r))
+
+
+def everyday(s, which, tone, female):
+    """What one goes about town in: a man's open shirt and sash, waistcoat on bare arms, robe, long coat or henley; a woman's laced
+    bodice, summer dress, short jacket, wrap dress or knit."""
+    kind, main, second, trim, legs, boots = EVERYDAY[female][which % len(EVERYDAY[female])]
+    main, second, trim, legs, boots = (rgb(c) for c in (main, second, trim, legs, boots))
+    front = BODY["front"]
+    x0, y0 = front[0] * K, front[1] * K
+
+    def torso(c, rows=(0, 12), creases=2):
+        for side in SIDES:
+            s.cloth(BODY[side], c, rows=rows, top=1.06, bottom=0.9, noise=0.02)
+            s.folds(BODY[side], c, creases if side in ("front", "back") else 1, rows=(max(5, rows[0]), rows[1]))
+        s.cloth(BODY["bottom"], mul(c, 0.85))
+        if rows[0] == 0:
+            s.cloth(BODY["top"], mul(c, 1.04))
+
+    def arms(c, frm, to, cuff=None, rolled=False):
         for arm in (R_ARM, L_ARM):
-            sleeve(s, arm, c, (0, rows), cuff=cuff, rolled=rolled, stripes=stripes)
-            bare_arm(s, arm, tone, (rows, 12))
+            bare_arm(s, arm, tone, (0, 12))
+            s.cloth(arm["top"], tone if frm or to == 0 else mul(c, 1.05), noise=0.012)
+            if to > frm:
+                for side in SIDES:
+                    s.cloth(arm[side], c, rows=(frm, to), noise=0.02)
+                    s.folds(arm[side], c, 1, rows=(frm, to), length=(2, 4))
+                    if cuff:
+                        s.hline(arm[side], to - 0.5, cuff, thick=1)
+                    if rolled:
+                        s.hline(arm[side], to - 1, mul(c, 1.1), thick=1)
+                        s.hline(arm[side], to - 0.5, mul(c, 0.72), thick=1)
+
+    def bands(rows, c):
+        """A band round each forearm."""
+        for arm in (R_ARM, L_ARM):
+            for side in SIDES:
+                s.cloth(arm[side], c, rows=rows, noise=0.02)
+                s.hline(arm[side], rows[0], mul(c, 1.25), thick=1)
 
     def lower(frm):
         for leg in (R_LEG, L_LEG):
-            trousers(s, leg, legs, boots, frm)
+            trousers(s, leg, legs, boots, frm, True)
 
-    if kind == "shirt":
-        torso_shirt(s, top, open_neck=2, tone=tone)
-        arms(6, rolled=True)
-        for col in (1.5, 6):
-            s.vline(BODY["front"], col, second, rows=(0, 10), thick=K // 2 + 1)
-            s.vline(BODY["back"], col, second, rows=(0, 10), thick=K // 2 + 1)
-        belt(s, second, brass)
-        lower(8)
-    elif kind == "sweater":
-        torso_shirt(s, top, collar=mul(top, 0.8))
-        for side in SIDES:
-            for row in (3, 5):
-                s.hline(BODY[side], row, second, thick=K)
-        arms(11, cuff=mul(top, 0.8))
-        lower(9)
-    elif kind == "waistcoat":
-        torso_shirt(s, top)
-        vest(s, second, gap=1, trim=mul(second, 1.3))
-        arms(10, cuff=mul(top, 0.88))
-        belt(s, boots, brass)
-        lower(9)
-    elif kind == "checked":
-        torso_shirt(s, top, open_neck=1, tone=tone)
-        for side in SIDES:
-            checks(s, BODY[side], (0, 12), second, every=3)
-        arms(7, rolled=True)
-        belt(s, boots, brass)
-        lower(8)
-    elif kind == "jacket":
-        torso_shirt(s, top)
-        arms(11)
-        coat(s, second, mul(second, 0.72), tails=1, buttons=brass)
-        coat_sleeves(s, second, mul(second, 0.8))
-        lower(9)
-    elif kind == "blouse":
-        torso_shirt(s, top, open_neck=1, tone=tone)
-        arms(9, cuff=mul(top, 0.86))
+    def paint(rows, table, at=0, rect=None):
+        ox, oy = (rect or front)[0] * K, (rect or front)[1] * K
+        for r, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch != ".":
+                    s.put(ox + x, oy + at + r, table[ch])
+
+    if kind == "open":  # a shirt open down the chest, its sleeves rolled, a pendant, a broad sash
+        torso(main)
+        for r in range(12):
+            w = 4 - r // 3
+            for x in range(8 - w, 8 + w):
+                s.put(x0 + x, y0 + r, mul(tone, 0.93 if x in (7, 8) or r in (6, 7) and abs(x - 7.5) < 3 else 1.0))
+            s.put(x0 + 7 - w, y0 + r, mul(main, 0.8))
+            s.put(x0 + 8 + w, y0 + r, mul(main, 0.8))
+        paint(["....t......t....", ".....t....t.....", "......t..t......", ".......tt.......", ".......TT......."],
+              {"t": mul(trim, 0.8), "T": mul(trim, 1.15)})
+        arms(main, 0, 6, rolled=True)
         sash(s, second)
-        lower(10)
-    elif kind == "dress":
-        torso_shirt(s, top, collar=second)
-        arms(6, cuff=second)
-        belt(s, mul(second, 0.7), brass)
-        lower(10)
-        for leg in (R_LEG, L_LEG):
-            for side in SIDES:
-                s.hline(leg[side], 8.5, second, thick=K)
-    elif kind == "cardigan":
-        torso_shirt(s, top, collar=mul(top, 0.86))
-        arms(11)
-        coat(s, second, mul(second, 0.8), tails=2, buttons=mul(second, 1.5))
-        coat_sleeves(s, second, mul(second, 0.8))
-        lower(9)
-    else:
-        torso_shirt(s, top, open_neck=1, tone=tone)
-        arms(8, cuff=second)
+        lower(7)
+    elif kind == "vest":  # a waistcoat on bare arms, bound wrists
+        torso(trim)
+        for side in ("right", "left", "back"):
+            s.cloth(BODY[side], main, noise=0.02)
+        for r in range(22):
+            gap = max(1, 5 - r // 2)
+            for x in range(16):
+                if abs(x - 7.5) > gap:
+                    edge = abs(x - 7.5) < gap + 1
+                    s.put(x0 + x, y0 + r, mul(second if edge else main, 1.06 - 0.008 * r))
+        for r in range(6):  # the shirt's open neck
+            for x in range(16):
+                if abs(x - 7.5) < 3 - r * 0.5:
+                    s.put(x0 + x, y0 + r, mul(tone, 0.96))
+        for r in (12, 15, 18):
+            s.put(x0 + 9, y0 + r, second)
+        arms(main, 0, 1.5, cuff=second)
+        bands((8, 10.5), boots)
+        belt(s, boots, second)
+        lower(7)
+    elif kind == "robe":  # a robe crossed at the breast, wide sleeves, a sash
+        torso(main)
+        for r in range(17):
+            a, b2 = 4 + r * 0.42, 11 - r * 0.42
+            for x in range(16):
+                if a < x < b2:
+                    s.put(x0 + x, y0 + r, mul(tone, 0.97))
+                elif abs(x - a) < 1.1 or (abs(x - b2) < 1.1 and r < 9):
+                    s.put(x0 + x, y0 + r, second)
+        s.hline(BODY["back"], 0, second, thick=K)
+        arms(main, 0, 8, cuff=second)
         for side in SIDES:
-            s.hline(BODY[side], 11, second, thick=K)
-        belt(s, mul(boots, 1.3), brass)
+            s.cloth(BODY[side], trim, rows=(8.5, 11), noise=0.02)
+            s.hline(BODY[side], 9.5, mul(trim, 0.72), thick=1)
+        for pants in (R_PANTS, L_PANTS):
+            for side in SIDES:
+                s.cloth(pants[side], main, rows=(0, 7), top=0.98, bottom=0.8, noise=0.02)
+                s.hline(pants[side], 6.5, second, thick=1)
+        lower(9)
+    elif kind == "longcoat":  # a long coat with a high collar over a pale shirt
+        torso(second)
+        for r in range(7):
+            for x in range(16):
+                if abs(x - 7.5) < 3 - r * 0.45:
+                    s.put(x0 + x, y0 + r, mul(tone, 0.96))
+        belt(s, boots, trim)
+        arms(main, 0, 10.5, cuff=trim)
+        coat(s, main, trim, tails=8, buttons=trim)
+        coat_sleeves(s, main, trim)
         lower(8)
+    elif kind == "henley":  # a fitted shirt buttoned at the neck, braces, its sleeves pushed up
+        torso(main)
+        for r in range(7):
+            for x in range(16):
+                if abs(x - 7.5) < 2.6 - r * 0.4:
+                    s.put(x0 + x, y0 + r, mul(tone, 0.96))
+        for r in range(7, 13, 2):
+            s.put(x0 + 7, y0 + r, mul(trim, 0.9))
+        for r in range(10):  # the chest under the cloth
+            for x in (3, 12):
+                if r > 7:
+                    s.put(x0 + x + (r - 8), y0 + r, mul(main, 0.86))
+        for side in ("front", "back"):
+            for col in (1.5, 6):
+                s.vline(BODY[side], col, second, rows=(0, 10), thick=K // 2 + 1)
+        arms(main, 0, 5.5, rolled=True)
+        belt(s, second, rgb("d9b45a"))
+        lower(7)
+    elif kind == "corset":  # a blouse off the shoulders under a laced bodice, a full skirt, stockings
+        bare_top(s, tone)
+        torso(main, (2, 12))
+        neckline(s, main, (3, 3, 3, 4, 4, 5, 5, 5), mul(main, 1.05))
+        for side in SIDES:
+            s.cloth(BODY[side], second, rows=(5.5, 11), top=1.12, bottom=0.86, noise=0.02)
+            s.hline(BODY[side], 5.5, trim, thick=1)
+            s.hline(BODY[side], 11, trim, thick=1)
+        for r in range(12, 21):
+            for x in ((6, 9) if r % 3 == 0 else (7, 8) if r % 3 == 1 else ()):
+                s.put(x0 + x, y0 + r, trim)
+        arms(main, 1.5, 5, cuff=mul(main, 0.8))
+        legs_in(s, tone, mul(main, 0.96), (6.5, 8), boots, 8, garter=second)
+        skirt(s, legs, trim, 5.5)
+    elif kind == "sundress":  # straps, a fitted top, a light skirt with a patterned hem, sandals
+        bare_top(s, tone)
+        torso(main, (2.5, 12))
+        neckline(s, main, (5, 4, 3, 3, 4, 5, 6, 6), second)
+        for side in ("front", "back"):
+            s.vline(BODY[side], 1.5, second, rows=(0, 2), thick=1)
+            s.vline(BODY[side], 6, second, rows=(0, 2), thick=1)
+        for side in SIDES:
+            s.cloth(BODY[side], second, rows=(8, 9.5), noise=0.02)
+            s.hline(BODY[side], 9, mul(second, 0.8), thick=1)
+        arms(main, 0, 0)
+        legs_in(s, tone, tone, (0, 0), boots, 10.5)
+        skirt(s, main, second, 7)
+        for pants in (R_PANTS, L_PANTS):
+            for side in SIDES:
+                a, b2, c2, _ = pants[side]
+                for x in range(a * K, c2 * K):
+                    if x % 3 == 0:
+                        s.put(x, b2 * K + 11, trim)
+                    if x % 5 == 1:
+                        s.put(x, b2 * K + 5, second)
+    elif kind == "crop":  # a short open jacket over a fitted top, high shorts, long boots
+        torso(main)
+        neckline(s, tone, (8, 8, 8, 8, 0, 0, 0, 0))
+        for r in range(5):
+            for x in range(16):
+                if abs(x - 7.5) < 3.2 - r * 0.5:
+                    s.put(x0 + x, y0 + r, mul(tone, 0.98))
+                elif r < 4:
+                    s.put(x0 + x, y0 + r, main)
+        for x in range(4, 12):
+            for r in range(5, 8):
+                s.put(x0 + x, y0 + r, main)
+        jx, jy, _, _ = JACKET["front"]
+        for side in ("right", "left", "back"):
+            s.cloth(JACKET[side], second, rows=(0, 7), top=1.1, bottom=0.9, noise=0.02)
+            s.hline(JACKET[side], 6.5, trim, thick=1)
+        for r in range(14):
+            for x in range(16):
+                if abs(x - 7.5) > 3.6:
+                    s.put(jx * K + x, jy * K + r, trim if abs(x - 7.5) < 4.6 or r == 13 else mul(second, 1.08 - 0.012 * r))
+        s.cloth(JACKET["top"], mul(second, 1.05))
+        arms(second, 0, 8.5, cuff=trim)
+        for side in SIDES:
+            s.cloth(BODY[side], legs, rows=(9, 12), noise=0.02)
+        belt(s, boots, trim)
+        legs_in(s, tone, legs, (0, 3), boots, 6.5)
+    elif kind == "wrap":  # a dress wrapped and tied with a broad sash, flowers on it, its skirt split at one side
+        torso(main)
+        for r in range(17):
+            a, b2 = 3.5 + r * 0.45, 11.5 - r * 0.45
+            for x in range(16):
+                if a < x < b2 and r < 8:
+                    s.put(x0 + x, y0 + r, mul(tone, 1.0))
+                elif abs(x - a) < 0.9 or (abs(x - b2) < 0.9 and r < 9):
+                    s.put(x0 + x, y0 + r, second)
+        s.hline(BODY["back"], 0, second, thick=1)
+        arms(main, 0, 7.5, cuff=second)
+        for side in SIDES:
+            s.cloth(BODY[side], trim, rows=(7, 10), top=1.1, bottom=0.92, noise=0.02)
+            s.hline(BODY[side], 8.5, second, thick=1)
+        jx, jy, _, _ = JACKET["back"]
+        for r in range(8):  # the bow behind
+            for x in range(16):
+                if abs(r - 3.5) <= abs(x - 7.5) * 0.62 and 1 <= abs(x - 7.5) < 6 or abs(x - 7.5) < 1.6 and 1 < r < 6:
+                    s.put(jx * K + x, jy * K + 13 + r, mul(trim, 1.12 if r < 4 else 0.92))
+        legs_in(s, tone, tone, (0, 0), boots, 9.5)
+        skirt(s, main, second, 8.5, folds=False, split=True)
+        for rect, spots in ((R_PANTS["front"], ((2, 5), (5, 11))), (L_PANTS["left"], ((3, 8), (6, 13))), (R_PANTS["right"], ((2, 9), (6, 4))),
+                            (L_PANTS["back"], ((3, 4), (5, 11))), (R_PANTS["back"], ((2, 9), (5, 3)))):
+            for x, y in spots:
+                for dx, dy in ((0, -1), (-1, 0), (1, 0), (0, 1)):
+                    s.put(rect[0] * K + x + dx, rect[1] * K + y + dy, second)
+                s.put(rect[0] * K + x, rect[1] * K + y, trim)
+    else:  # a soft knit off the shoulders, a pleated skirt, dark stockings
+        bare_top(s, tone)
+        torso(main, (2, 12))
+        neckline(s, main, (3, 3, 4, 4, 4, 4, 4, 4), mul(main, 1.1))
+        for side in SIDES:
+            a, b2, c2, _ = BODY[side]
+            for x in range(a * K, c2 * K, 3):
+                for y in range(b2 * K + 6, b2 * K + 20):
+                    s.put(x, y, mul(main, 0.9 if y % 2 else 0.95))
+            s.hline(BODY[side], 10, mul(main, 0.8), thick=1)
+        paint([".....t..........", "....ttt.........", ".....t.........."], {"t": trim}, 9)
+        arms(main, 1.5, 11, cuff=mul(main, 0.8))
+        legs_in(s, tone, legs, (0, 9), boots, 9)
+        skirt(s, second, trim, 5)
 
 
 def build(side, look, own=False):
@@ -1123,7 +1323,7 @@ def build(side, look, own=False):
     else:
         {"pirate": pirate, "marine": marine, "civilian": civilian}[side](s, look, tone)
     if side != "marine":  # (a Marine's coat goes over the skin: nothing on its outer layer)
-        adult_heads.locks(s, hair, adult_heads.PEOPLE[side][look][0], BODY, JACKET)
+        adult_heads.locks(s, side, look, BODY, JACKET)
     return s.img, lash(shut)
 
 
