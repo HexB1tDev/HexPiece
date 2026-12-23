@@ -1,0 +1,1821 @@
+diff --git a/src/main/java/com/hexhaki/piece/cosy/CosyArt.java b/src/main/java/com/hexhaki/piece/cosy/CosyArt.java
+new file mode 100644
+index 0000000..847f21f
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/cosy/CosyArt.java
+@@ -0,0 +1,155 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.cosy;
++
++import com.hexhaki.piece.dragon.FireMesh;
++import com.hexhaki.piece.npc.KissArt;
++
++/**
++ * What floats about two in bed (pure, small 3D meshes in the bed's frame): little hearts rising past the spouse while they kiss and for a
++ * moment after, one now and then while they are held or their hair is stroked, and the notes of a hummed tune. Everything follows from the
++ * time alone, so every screen shows the same.
++ */
++public final class CosyArt {
++    static final int LIFE = 46;
++    static final int[] INK = {0xFFD98A, 0xFFB3C8, 0xB9D8FF};
++
++    private CosyArt() {
++    }
++
++    /** Draws what there is at {@code t} ticks into {@code act}, the moment being {@code c} ({@link CosyScene}), seen from ({@code r}, {@code u}, {@code h}). */
++    public static void draw(FireMesh.Sink to, double[] c, CosyScene.Act act, double t, double r, double u, double h, int seed) {
++        double from;
++        double until;
++        double every;
++        boolean notes = false;
++        switch (act) {
++            case KISS, BROW, NAPE, PECK -> {
++                from = act.touch();
++                until = act.apart() + 14.0;
++                every = act == CosyScene.Act.KISS ? 5.0 : 7.0;
++            }
++            case DEEP -> {
++                from = act.touch();
++                until = act.ticks - 12.0;
++                every = 5.0;
++            }
++            case NOSE, WHISPER, SQUEEZE, NUZZLE -> {
++                from = 22.0;
++                until = act.ticks - 14.0;
++                every = 13.0;
++            }
++            case HAIR, HANDS -> {
++                from = 34.0;
++                until = act.ticks - 20.0;
++                every = 41.0;
++            }
++            case HUM -> {
++                from = 8.0;
++                until = act.ticks - 14.0;
++                every = 15.0;
++                notes = true;
++            }
++            default -> {
++                return;
++            }
++        }
++        double in = t - from;
++        int first = Math.max(0, (int) Math.floor((in - LIFE) / every));
++        int last = (int) Math.floor(Math.min(in, until - from) / every);
++        for (int i = first; i <= last; i++) {
++            double age = (in - i * every) / LIFE;
++            if (age < 0.0 || age >= 1.0) {
++                continue;
++            }
++            // out from behind their head, to either side of it, and up
++            double side = (i & 1) == 0 ? 1.0 : -1.0;
++            double x = c[CosyScene.HEAD] + 0.10 + 0.34 * FireMesh.rand(seed, i * 5 + 1);
++            double y = c[CosyScene.HEAD + 1] + 0.16 + (0.34 + 0.24 * FireMesh.rand(seed, i * 5 + 2)) * (1.0 - (1.0 - age) * (1.0 - age));
++            double z = c[CosyScene.HEAD + 2] + side * (0.10 + 0.24 * FireMesh.rand(seed, i * 5 + 3)) + 0.04 * Math.sin(age * 7.0 + i);
++            double grown = CosyScene.smooth(age / 0.16) * (1.0 - CosyScene.smooth((age - 0.66) / 0.34));
++            double face = Math.atan2(x - r, z - h);
++            if (notes) {
++                note(to, x, y, z, 0.040 * grown, face + 0.3 * Math.sin(age * 6.0 + i), side * 0.2 * Math.sin(age * 8.0), INK[i % INK.length], (i % 3) == 1);
++            } else {
++                KissArt.heart(to, x, y, z, (0.030 + 0.020 * FireMesh.rand(seed, i * 5 + 4)) * grown, face + side * 0.7 * Math.sin(1.0 + age * 5.0),
++                    side * 0.2 * Math.sin(age * 9.0), 1.0);
++            }
++        }
++    }
++
++    /** A note of music: a round head laid aslant, its stem, a flag or (two of them) a beam. */
++    static void note(FireMesh.Sink to, double x, double y, double z, double size, double yaw, double roll, int ink, boolean two) {
++        if (size < 0.003) {
++            return;
++        }
++        double cy = Math.cos(yaw);
++        double sy = Math.sin(yaw);
++        double cr = Math.cos(roll);
++        double sr = Math.sin(roll);
++        for (int k = 0; k < (two ? 2 : 1); k++) {
++            double at = two ? (k == 0 ? -0.9 : 0.9) : 0.0;
++            head(to, x, y, z, size, at, cy, sy, cr, sr, ink);
++            plate(to, x, y, z, size, at + 0.62, 0.0, at + 0.82, 2.6, cy, sy, cr, sr, ink);
++        }
++        if (two) {
++            plate(to, x, y, z, size, -0.28, 2.2, 1.72, 2.62, cy, sy, cr, sr, ink);
++        } else {
++            plate(to, x, y, z, size, 0.72, 1.9, 1.5, 2.3, cy, sy, cr, sr, ink);
++            plate(to, x, y, z, size, 1.25, 1.3, 1.6, 2.1, cy, sy, cr, sr, ink);
++        }
++    }
++
++    private static void head(FireMesh.Sink to, double x, double y, double z, double size, double at, double cy, double sy, double cr, double sr, int ink) {
++        int n = 12;
++        double[] a = new double[3];
++        double[] b = new double[3];
++        double[] m = new double[3];
++        for (int side = -1; side <= 1; side += 2) {
++            put(x, y, z, size, at, 0.0, 0.34 * side, cy, sy, cr, sr, m);
++            for (int i = 0; i < n; i++) {
++                rim(x, y, z, size, at, i, n, cy, sy, cr, sr, a);
++                rim(x, y, z, size, at, i + 1, n, cy, sy, cr, sr, b);
++                int bright = FireMesh.argb(1.0, FireMesh.mix(ink, 0xFFFFFF, 0.35));
++                int edge = FireMesh.argb(1.0, ink);
++                FireMesh.quad(to, a[0], a[1], a[2], edge, b[0], b[1], b[2], edge, m[0], m[1], m[2], bright, m[0], m[1], m[2], bright);
++            }
++        }
++    }
++
++    private static void rim(double x, double y, double z, double size, double at, int i, int n, double cy, double sy, double cr, double sr, double[] out) {
++        double a = Math.PI * 2.0 * i / n;
++        double w = 0.82 * Math.cos(a);
++        double h = 0.58 * Math.sin(a);
++        put(x, y, z, size, at + w * 0.94 - h * 0.34, w * 0.34 + h * 0.94, 0.0, cy, sy, cr, sr, out);
++    }
++
++    private static void plate(FireMesh.Sink to, double x, double y, double z, double size, double w0, double h0, double w1, double h1, double cy, double sy,
++                              double cr, double sr, int ink) {
++        double[][] p = new double[4][3];
++        int c = FireMesh.argb(1.0, ink);
++        for (int side = -1; side <= 1; side += 2) {
++            put(x, y, z, size, w0, h0, 0.1 * side, cy, sy, cr, sr, p[0]);
++            put(x, y, z, size, w1, h0, 0.1 * side, cy, sy, cr, sr, p[1]);
++            put(x, y, z, size, w1, h1, 0.1 * side, cy, sy, cr, sr, p[2]);
++            put(x, y, z, size, w0, h1, 0.1 * side, cy, sy, cr, sr, p[3]);
++            FireMesh.quad(to, p[0][0], p[0][1], p[0][2], c, p[1][0], p[1][1], p[1][2], c, p[2][0], p[2][1], p[2][2], c, p[3][0], p[3][1], p[3][2], c);
++        }
++    }
++
++    private static void put(double x, double y, double z, double size, double w, double h, double d, double cy, double sy, double cr, double sr, double[] out) {
++        double a = w * cr - h * sr;
++        double b = w * sr + h * cr;
++        out[0] = x + (a * cy + d * sy) * size;
++        out[1] = y + b * size;
++        out[2] = z + (-a * sy + d * cy) * size;
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/cosy/CosyBlanket.java b/src/main/java/com/hexhaki/piece/cosy/CosyBlanket.java
+new file mode 100644
+index 0000000..7c20417
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/cosy/CosyBlanket.java
+@@ -0,0 +1,237 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.cosy;
++
++/**
++ * The blanket over two in bed (pure): cloth laid over both bodies as they lie ({@link CosyScene}), tenting down from every shoulder, hip and
++ * knee to the mattress, folded over at the top, hanging a little past the bed's sides and its foot, and rising and falling with their
++ * breath. Drawn as a sheet of quads in the bed's frame.
++ */
++public final class CosyBlanket {
++    /** Squares across and along; the turned-down hem's rows. */
++    static final int ACROSS = 22;
++    static final int ALONG = 18;
++    /** How far down the bed it ends, and how far past the sides it hangs (blocks). */
++    static final double FOOT = -1.70;
++    static final double HANG = 0.20;
++    static final double TOES = -1.52;
++    /** How steeply cloth falls away from what holds it up. */
++    static final double FALL = 1.15;
++    /** How far about each point it is held up it lies level (blocks). */
++    static final double HELD = 0.13;
++    /** Over what it lies on (blocks), and its thickness at the hem. */
++    static final double OVER = 0.035;
++    static final double HEM = 0.13;
++
++    private CosyBlanket() {
++    }
++
++    /** Corners of the spouse's body it lies on: the model's pixels, and which leg's fold moves it (0 none, 1 right, 2 left). */
++    private static final double[][] BODY = body();
++
++    private static double[][] body() {
++        java.util.List<double[]> out = new java.util.ArrayList<>();
++        for (double y : new double[] {1.0, 3.0, 5.5, 8.0, 11.0}) {
++            for (double x : new double[] {-4.0, 0.0, 4.0}) {
++                out.add(new double[] {x, y, -2.0, 0.0});
++                out.add(new double[] {x, y, 2.0, 0.0});
++            }
++        }
++        for (int leg = 1; leg <= 2; leg++) {
++            double at = leg == 1 ? -2.0 : 2.0;
++            for (double y : new double[] {0.0, 4.0, 8.0, 12.0}) {
++                for (double x : new double[] {-2.0, 2.0}) {
++                    out.add(new double[] {at + x, y, -2.0, leg});
++                    out.add(new double[] {at + x, y, 2.0, leg});
++                }
++            }
++        }
++        return out.toArray(new double[0][]);
++    }
++
++    /** What holds the blanket up now: points in the bed's frame. */
++    static double[][] props(double[] c, double chest) {
++        double[][] out = new double[BODY.length + 16][3];
++        int n = 0;
++        for (double[] b : BODY) {
++            double y = b[1];
++            double z = b[2];
++            if (b[3] > 0.0) {
++                // the legs drawn up: turned forward about the hip
++                double a = Math.toRadians(c[CosyScene.CURL] + (b[3] == (c[CosyScene.ROLL] > 0.0 ? 1.0 : 2.0) ? c[CosyScene.CURL_MORE] : 0.0));
++                y = 12.0 + b[1] * Math.cos(a) + b[2] * Math.sin(a);
++                z = b[2] * Math.cos(a) - b[1] * Math.sin(a);
++            } else if (b[2] < 0.0 && b[1] > 2.0 && b[1] < 7.0) {
++                z -= 1.5 * chest;
++            }
++            CosyScene.spouse(c, b[0], y, z, out[n]);
++            if (out[n][2] < TOES) {
++                out[n][2] = TOES; // the knees bend for it: nobody's feet stick out
++                out[n][1] = Math.min(out[n][1], 0.26);
++            }
++            if (b[3] == 0.0) {
++                out[n][1] += 0.006 * c[CosyScene.BREATH];
++            }
++            n++;
++        }
++        // the player, under it too
++        double at = c[CosyScene.MY_BODY];
++        double high = c[CosyScene.MY_HEIGHT];
++        for (int i = 0; i < 8; i++) {
++            double along = -0.36 - 0.16 * i;
++            double half = (high > 0.4 ? 0.10 : 0.20) - 0.007 * i;
++            double up = high * (i < 3 ? 1.0 - 0.05 * i : i < 5 ? 0.93 - 0.06 * (i - 3) : 0.80 - 0.10 * (i - 5));
++            out[n][0] = at - half;
++            out[n][1] = up;
++            out[n++][2] = along;
++            out[n][0] = at + half;
++            out[n][1] = up;
++            out[n++][2] = along;
++        }
++        return out;
++    }
++
++    /** How high the cloth lies at a place of the bed. */
++    static double height(double[][] props, double r, double h) {
++        double top = 0.03;
++        for (double[] p : props) {
++            double dr = r - p[0];
++            double dh = h - p[2];
++            double u = p[1] + OVER - FALL * Math.max(0.0, Math.sqrt(dr * dr + dh * dh) - HELD);
++            if (u > top) {
++                top = u;
++            }
++        }
++        return top;
++    }
++
++    /**
++     * Draws it: over a bed {@code half} blocks to either side of the middle, {@code chest} how full the spouse's
++     * is; the cloth's own places (u, v of 1: across, down; the hem's in the top eighth) go with each face.
++     */
++    public static void draw(double[] c, double half, double chest, CosyLimb.Sink to) {
++        double[][] props = props(c, chest);
++        int w = ACROSS + 3;
++        int rows = ALONG + 1;
++        double[][][] at = new double[rows][w][3];
++        double[][] up = new double[rows][w];
++        for (int i = 0; i < rows; i++) {
++            double k = (double) i / ALONG;
++            for (int j = 0; j <= ACROSS; j++) {
++                double r = -half + 2.0 * half * j / ACROSS;
++                double h = top(c, r) + (FOOT - top(c, r)) * k;
++                up[i][j] = height(props, r, h);
++                at[i][j + 1][0] = r;
++                at[i][j + 1][2] = h;
++            }
++        }
++        for (int i = 0; i < rows; i++) {
++            for (int j = 0; j <= ACROSS; j++) {
++                // softened by its neighbours, never below what holds it up
++                double sum = 0.0;
++                int n = 0;
++                for (int a = Math.max(0, i - 1); a <= Math.min(rows - 1, i + 1); a++) {
++                    for (int b = Math.max(0, j - 1); b <= Math.min(ACROSS, j + 1); b++) {
++                        sum += up[a][b];
++                        n++;
++                    }
++                }
++                double crease = 0.006 * Math.sin(at[i][j + 1][0] * 23.0 + at[i][j + 1][2] * 9.0) + 0.004 * Math.sin(at[i][j + 1][2] * 31.0 - at[i][j + 1][0] * 7.0);
++                at[i][j + 1][1] = Math.max(up[i][j], sum / n) + crease;
++            }
++            // over the sides
++            for (int side = 0; side < 2; side++) {
++                double[] edge = at[i][side == 0 ? 1 : w - 2];
++                double[] low = at[i][side == 0 ? 0 : w - 1];
++                low[0] = edge[0] + (side == 0 ? -0.05 : 0.05);
++                low[1] = -HANG;
++                low[2] = edge[2];
++            }
++        }
++        for (int i = 0; i + 1 < rows; i++) {
++            for (int j = 0; j + 1 < w; j++) {
++                face(to, at[i][j], at[i][j + 1], at[i + 1][j + 1], at[i + 1][j], (double) j / (w - 1), 0.125 + 0.875 * i / ALONG, (double) (j + 1) / (w - 1),
++                    0.125 + 0.875 * (i + 1) / ALONG);
++            }
++        }
++        for (int j = 0; j + 1 < w; j++) {
++            // the hem turned down over it, and down over the foot
++            double[] a = at[0][j];
++            double[] b = at[0][j + 1];
++            double u0 = (double) j / (w - 1);
++            double u1 = (double) (j + 1) / (w - 1);
++            double[] a1 = {a[0], a[1] + 0.022, a[2] + 0.012};
++            double[] b1 = {b[0], b[1] + 0.022, b[2] + 0.012};
++            double[] a2 = down(at, j);
++            double[] b2 = down(at, j + 1);
++            face(to, a1, b1, b2, a2, u0, 0.0, u1, 0.085);
++            face(to, a, b, b1, a1, u0, 0.085, u1, 0.12);
++            double[] c0 = at[rows - 1][j];
++            double[] c1 = at[rows - 1][j + 1];
++            face(to, c0, c1, new double[] {c1[0], -HANG, c1[2] - 0.05}, new double[] {c0[0], -HANG, c0[2] - 0.05}, u0, 0.9, u1, 1.0);
++        }
++    }
++
++    /** Where the turned-down hem ends at column {@code j}: on the cloth, a hem's width down. */
++    private static double[] down(double[][][] at, int j) {
++        double h = at[0][j][2] - HEM;
++        int i = 1;
++        while (i < at.length - 1 && at[i][j][2] > h) {
++            i++;
++        }
++        double[] a = at[i - 1][j];
++        double[] b = at[i][j];
++        double k = Math.max(0.0, Math.min(1.0, (a[2] - h) / Math.max(1.0E-6, a[2] - b[2])));
++        return new double[] {a[0], a[1] + (b[1] - a[1]) * k + 0.018, h};
++    }
++
++    /** How far up it is drawn at {@code r}: over the player's chest on their side, up to the spouse's shoulders on theirs. */
++    static double top(double[] c, double r) {
++        double theirs = c[CosyScene.HEAD + 2] - 0.44;
++        double mine = Math.min(-0.44, Math.min(c[CosyScene.EYE + 2] - 0.30, c[CosyScene.HEAD + 2] - 0.42));
++        double k = CosyScene.smooth((r + 0.10) / 0.24);
++        return mine + (Math.max(-0.95, Math.min(-0.36, theirs)) - mine) * k;
++    }
++
++    /** A plump pillow, its middle at ({@code r}, {@code h}), pressed in where a head lies at {@code head} (r). */
++    public static void pillow(double r, double h, double half, double head, CosyLimb.Sink to) {
++        int n = 10;
++        double[][][] at = new double[n + 1][n + 1][];
++        for (int i = 0; i <= n; i++) {
++            for (int j = 0; j <= n; j++) {
++                double a = -1.0 + 2.0 * j / n;
++                double b = -1.0 + 2.0 * i / n;
++                double puff = Math.sqrt(Math.max(0.0, (1.0 - a * a * a * a) * (1.0 - b * b * b * b)));
++                double x = r + a * half * (1.0 - 0.06 * b * b);
++                double z = h + b * 0.27 * (1.0 - 0.05 * a * a);
++                double dent = Math.exp(-((x - head) * (x - head) + z * z * 0.6) / 0.05);
++                at[i][j] = new double[] {x, 0.01 + 0.17 * puff * (1.0 - 0.62 * dent), z};
++            }
++        }
++        for (int i = 0; i < n; i++) {
++            for (int j = 0; j < n; j++) {
++                face(to, at[i][j], at[i][j + 1], at[i + 1][j + 1], at[i + 1][j], (double) j / n, (double) i / n, (double) (j + 1) / n, (double) (i + 1) / n);
++            }
++        }
++    }
++
++    private static void face(CosyLimb.Sink to, double[] a, double[] b, double[] c, double[] d, double u0, double v0, double u1, double v1) {
++        double[] x = {c[0] - a[0], c[1] - a[1], c[2] - a[2]};
++        double[] y = {d[0] - b[0], d[1] - b[1], d[2] - b[2]};
++        double[] n = CosyLimb.cross(x, y);
++        if (CosyLimb.unit(n) < 1.0E-9) {
++            n = new double[] {0.0, 1.0, 0.0};
++        }
++        double s = n[1] < 0.0 ? -1.0 : 1.0;
++        to.quad(new double[] {a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]}, new double[] {u0, v0, u1, v0, u1, v1, u0, v1},
++            n[0] * s, n[1] * s, n[2] * s);
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/cosy/CosyLimb.java b/src/main/java/com/hexhaki/piece/cosy/CosyLimb.java
+new file mode 100644
+index 0000000..c035d05
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/cosy/CosyLimb.java
+@@ -0,0 +1,153 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.cosy;
++
++/**
++ * An arm that reaches (pure): from its shoulder to where its hand is, bent at an elbow that points a given way, wrapped in a player skin's arm
++ * as the game wraps it. The player's own arms and the spouse's are drawn with it in the scenes in bed ({@link CosyScene}).
++ */
++public final class CosyLimb {
++    /** Takes a face: four corners (x, y, z each), four places on the skin (u, v each, of 1), its normal. */
++    public interface Sink {
++        void quad(double[] at, double[] uv, double nx, double ny, double nz);
++    }
++
++    /** From the shoulder to the elbow, and on to the finger tips (the model's pixels). */
++    static final double UPPER = 4.0;
++    static final double LOWER = 6.0;
++    /** The most an arm stretches to reach (of its length). */
++    static final double STRETCH = 1.32;
++
++    private CosyLimb() {
++    }
++
++    /** The elbow of an arm from {@code s} to {@code h}, bent toward {@code pole}; returns the arm's own depth axis with it (elbow 0..2, hand 3..5, across 6..8). */
++    static double[] bend(double[] s, double[] h, double[] pole, double px) {
++        double l1 = UPPER * px;
++        double l2 = LOWER * px;
++        double[] d = {h[0] - s[0], h[1] - s[1], h[2] - s[2]};
++        double far = Math.sqrt(dot(d, d));
++        if (far < 1.0E-6) {
++            d = new double[] {0.0, 0.0, -1.0};
++            far = 1.0E-6;
++        } else {
++            unit(d);
++        }
++        double most = (l1 + l2) * STRETCH;
++        double reach = Math.max(Math.abs(l1 - l2) * 1.3, Math.min(most, far));
++        double grow = Math.max(1.0, reach / (l1 + l2) * 1.0001);
++        l1 *= grow;
++        l2 *= grow;
++        double[] p = pole.clone();
++        double along = dot(p, d);
++        for (int i = 0; i < 3; i++) {
++            p[i] -= along * d[i];
++        }
++        if (dot(p, p) < 1.0E-8) {
++            p = Math.abs(d[1]) < 0.9 ? new double[] {-d[0] * d[1], 1.0 - d[1] * d[1], -d[2] * d[1]} : new double[] {1.0 - d[0] * d[0], -d[1] * d[0], -d[2] * d[0]};
++        }
++        unit(p);
++        double cos = Math.max(-1.0, Math.min(1.0, (l1 * l1 + reach * reach - l2 * l2) / (2.0 * l1 * reach)));
++        double sin = Math.sqrt(1.0 - cos * cos);
++        double[] out = new double[9];
++        for (int i = 0; i < 3; i++) {
++            out[i] = s[i] + (d[i] * cos + p[i] * sin) * l1;
++            out[i + 3] = s[i] + d[i] * reach;
++        }
++        double[] x = cross(d, p);
++        System.arraycopy(x, 0, out, 6, 3);
++        return out;
++    }
++
++    /**
++     * The arm ({@code right}: the right one) of a skin with {@code slim} arms or not, from the shoulder {@code s} to the hand {@code h}, its
++     * elbow toward {@code pole}, {@code px} blocks to the pixel, {@code grow} pixels proud of the skin ({@code sleeve}: the skin's outer layer).
++     */
++    public static void arm(double[] s, double[] h, double[] pole, double px, boolean right, boolean slim, boolean sleeve, Sink to) {
++        double[] b = bend(s, h, pole, px);
++        double[] elbow = {b[0], b[1], b[2]};
++        double[] hand = {b[3], b[4], b[5]};
++        double[] x = {b[6], b[7], b[8]};
++        int u = right ? 40 : sleeve ? 48 : 32;
++        int v = right ? sleeve ? 32 : 16 : 48;
++        double w = slim ? 3.0 : 4.0;
++        double g = sleeve ? 0.25 : 0.0;
++        double[] a1 = {elbow[0] - s[0], elbow[1] - s[1], elbow[2] - s[2]};
++        double[] a2 = {hand[0] - elbow[0], hand[1] - elbow[1], hand[2] - elbow[2]};
++        double l1 = unit(a1);
++        double l2 = unit(a2);
++        // the two halves meet mitred at the elbow, so nothing gapes or sticks out
++        double[] z1 = cross(x, a1);
++        double[] z2 = cross(x, a2);
++        double[] mid = {a1[0] + a2[0], a1[1] + a2[1], a1[2] + a2[2]};
++        unit(mid);
++        double half = Math.max(0.35, dot(mid, a1));
++        double[] zm = cross(x, mid);
++        double hw = (w * 0.5 + g) * px;
++        double hd = (2.0 + g) * px;
++        double[] top = {s[0] - a1[0] * (2.0 + g) * px, s[1] - a1[1] * (2.0 + g) * px, s[2] - a1[2] * (2.0 + g) * px};
++        double[] end = {hand[0] + a2[0] * g * px, hand[1] + a2[1] * g * px, hand[2] + a2[2] * g * px};
++        double[][] r0 = ring(top, x, z1, hw, hd);
++        double[][] r1 = ring(elbow, x, zm, hw, hd / half);
++        double[][] r2 = ring(end, x, z2, hw, hd);
++        tube(r0, r1, u, v, w, 0.0, 6.0, x, z1, to);
++        tube(r1, r2, u, v, w, 6.0, 12.0, x, z2, to);
++        // the shoulder's cap and the finger tips
++        face(to, new double[][] {r0[3], r0[2], r0[1], r0[0]}, u + 4, v, u + 4 + w, v + 4, -a1[0], -a1[1], -a1[2]);
++        face(to, new double[][] {r2[0], r2[1], r2[2], r2[3]}, u + 4 + w, v, u + 4 + 2 * w, v + 4, a2[0], a2[1], a2[2]);
++    }
++
++    /** Four corners about {@code c}: front left (-x -z), front right (+x -z), back right, back left. */
++    private static double[][] ring(double[] c, double[] x, double[] z, double hw, double hd) {
++        double[][] out = new double[4][3];
++        for (int i = 0; i < 3; i++) {
++            out[0][i] = c[i] - x[i] * hw - z[i] * hd;
++            out[1][i] = c[i] + x[i] * hw - z[i] * hd;
++            out[2][i] = c[i] + x[i] * hw + z[i] * hd;
++            out[3][i] = c[i] - x[i] * hw + z[i] * hd;
++        }
++        return out;
++    }
++
++    private static void tube(double[][] a, double[][] b, int u, int v, double w, double from, double until, double[] x, double[] z, Sink to) {
++        double v0 = v + 4 + from;
++        double v1 = v + 4 + until;
++        face(to, new double[][] {a[0], a[1], b[1], b[0]}, u + 4, v0, u + 4 + w, v1, -z[0], -z[1], -z[2]);
++        face(to, new double[][] {a[2], a[3], b[3], b[2]}, u + 8 + w, v0, u + 8 + 2 * w, v1, z[0], z[1], z[2]);
++        face(to, new double[][] {a[3], a[0], b[0], b[3]}, u, v0, u + 4, v1, -x[0], -x[1], -x[2]);
++        face(to, new double[][] {a[1], a[2], b[2], b[1]}, u + 4 + w, v0, u + 8 + w, v1, x[0], x[1], x[2]);
++    }
++
++    private static void face(Sink to, double[][] p, double u0, double v0, double u1, double v1, double nx, double ny, double nz) {
++        double e = 0.02;
++        to.quad(new double[] {p[0][0], p[0][1], p[0][2], p[1][0], p[1][1], p[1][2], p[2][0], p[2][1], p[2][2], p[3][0], p[3][1], p[3][2]},
++            new double[] {(u0 + e) / 64, (v0 + e) / 64, (u1 - e) / 64, (v0 + e) / 64, (u1 - e) / 64, (v1 - e) / 64, (u0 + e) / 64, (v1 - e) / 64}, nx, ny, nz);
++    }
++
++    static double dot(double[] a, double[] b) {
++        return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
++    }
++
++    static double[] cross(double[] a, double[] b) {
++        return new double[] {a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
++    }
++
++    /** {@code a} made one long; what it was. */
++    static double unit(double[] a) {
++        double l = Math.sqrt(dot(a, a));
++        if (l > 1.0E-9) {
++            a[0] /= l;
++            a[1] /= l;
++            a[2] /= l;
++        }
++        return l;
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/cosy/CosyScene.java b/src/main/java/com/hexhaki/piece/cosy/CosyScene.java
+new file mode 100644
+index 0000000..2176f18
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/cosy/CosyScene.java
+@@ -0,0 +1,648 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.cosy;
++
++import java.util.Arrays;
++
++/**
++ * Two in one bed (pure): how a player and their spouse lie together, moment by moment. The player lies in the left half, the spouse always
++ * at their right; the player sees it out of their own eyes, so this holds the spouse's whole body, both of the player's arms, the player's
++ * eyes and their lids. A way of lying ({@link Posture}) goes on for as long as the two of them like and breathes; an act ({@link Act}: a hand
++ * through their hair, a kiss) plays over it once. The server says which and since when (server/CosyServer), every client and the previews
++ * draw the same (client/npc/CosyFx, tools/preview/CosyShots).
++ *
++ * Places are in the bed's own frame, in blocks: r to the player's right (toward the spouse) from the middle between the two pillows, u up
++ * from the mattress, h toward the head of the bed from where the heads lie.
++ */
++public final class CosyScene {
++    /** Ways of lying (sent by ordinal: new ones at the end). */
++    public enum Posture {
++        /** Side by side on their backs, holding hands. */
++        BACK,
++        /** The spouse's back to the player, held from behind. */
++        SPOON,
++        /** Face to face. */
++        FACE,
++        /** The spouse's head on the player's chest. */
++        CHEST,
++        /** The player's head on the spouse's shoulder, held. */
++        HELD;
++
++        public static Posture byOrdinal(int ordinal) {
++            Posture[] all = values();
++            return ordinal >= 0 && ordinal < all.length ? all[ordinal] : BACK;
++        }
++    }
++
++    /** Something done once (sent by ordinal: new ones at the end): how long it takes, and the ways of lying it is done in (the first is taken up if none of them is on). */
++    public enum Act {
++        NONE(0),
++        HAIR(260, Posture.SPOON, Posture.FACE, Posture.CHEST, Posture.HELD),
++        SQUEEZE(70, Posture.SPOON, Posture.CHEST, Posture.FACE, Posture.HELD),
++        HANDS(170, Posture.FACE, Posture.BACK),
++        KISS(84, Posture.FACE),
++        DEEP(210, Posture.FACE),
++        BROW(80, Posture.FACE, Posture.CHEST),
++        NAPE(76, Posture.SPOON, Posture.CHEST),
++        NOSE(86, Posture.FACE),
++        TICKLE(70, Posture.SPOON, Posture.FACE, Posture.CHEST),
++        WHISPER(90, Posture.SPOON, Posture.FACE),
++        HUM(330, Posture.HELD, Posture.SPOON, Posture.FACE, Posture.CHEST, Posture.BACK),
++        /** The spouse's own: they snuggle in closer; they lean over and kiss the player. */
++        NUZZLE(80, Posture.SPOON, Posture.FACE, Posture.CHEST, Posture.HELD),
++        PECK(64, Posture.FACE);
++
++        public final int ticks;
++        final Posture[] in;
++
++        Act(int ticks, Posture... in) {
++            this.ticks = ticks;
++            this.in = in;
++        }
++
++        public static Act byOrdinal(int ordinal) {
++            Act[] all = values();
++            return ordinal >= 0 && ordinal < all.length ? all[ordinal] : NONE;
++        }
++
++        /** How they lie for it, lying as {@code now}. */
++        public Posture lying(Posture now) {
++            for (Posture p : this.in) {
++                if (p == now) {
++                    return now;
++                }
++            }
++            return this.in.length == 0 ? now : this.in[0];
++        }
++
++        /** Lips on something: from when until when (ticks; none: never). */
++        public int touch() {
++            return switch (this) {
++                case KISS -> 26;
++                case DEEP -> 34;
++                case BROW, NAPE -> 28;
++                case PECK -> 24;
++                default -> -1;
++            };
++        }
++
++        public int apart() {
++            return switch (this) {
++                case KISS -> 52;
++                case DEEP -> 138;
++                case BROW, NAPE -> 48;
++                case PECK -> 34;
++                default -> -1;
++            };
++        }
++    }
++
++    private CosyScene() {
++    }
++
++    // ------------------------------------------------------------------------------------------------------ what a moment holds
++
++    /** The spouse: the middle of their head (r, u, h); the body rolled about its length (0 on the back, 90 facing the player, -90 away), its feet out to the right, its head end raised (degrees). */
++    public static final int HEAD = 0;
++    public static final int ROLL = 3;
++    public static final int TILT = 4;
++    public static final int PITCH = 5;
++    /** Their head on their neck (degrees, as the model has it: down, to their right, to their left shoulder). */
++    public static final int NOD = 6;
++    public static final int TURN = 7;
++    public static final int COCK = 8;
++    /** Their hands and where their elbows point (r, u, h). */
++    public static final int RIGHT_HAND = 9;
++    public static final int RIGHT_POLE = 12;
++    public static final int LEFT_HAND = 15;
++    public static final int LEFT_POLE = 18;
++    /** Their legs drawn up (degrees), the upper one a little more. */
++    public static final int CURL = 21;
++    public static final int CURL_MORE = 22;
++    /** The player's eyes (r, u, h), how far the view tips toward the pillow while it is on the spouse (degrees), where it is led (r, u, h), the lids (0 open, 1 shut). */
++    public static final int EYE = 23;
++    public static final int LEAN = 26;
++    public static final int AIM = 27;
++    public static final int LIDS = 30;
++    /** The player's arms: shoulder, hand, elbow's way (r, u, h each), and whether there is one to see. */
++    public static final int MY_LEFT = 31;
++    public static final int MY_RIGHT = 40;
++    public static final int MY_LEFT_SHOWN = 49;
++    public static final int MY_RIGHT_SHOWN = 50;
++    /** The player's body under the blanket: its middle (r), how high it lies (blocks). */
++    public static final int MY_BODY = 51;
++    public static final int MY_HEIGHT = 52;
++    /** The spouse's cheeks (0..1), and their eyes shut (over a half). */
++    public static final int BLUSH = 53;
++    public static final int SHUT = 54;
++    /** A breath: -1 out, 1 in. */
++    public static final int BREATH = 55;
++    /** How far the look is led to {@link #AIM} (0: the player's own, 1 held on it). */
++    public static final int LED = 56;
++    /** The spouse's own size, breadth and height (0.9375: a player's); the caller's. */
++    public static final int WIDE = 57;
++    public static final int TALL = 58;
++    public static final int CHANNELS = 59;
++
++    /** Ticks from one way of lying to another. */
++    public static final double TURNS = 26.0;
++    /** A breath in and out (ticks). */
++    static final double BREATHS = 84.0;
++    /** One stroke through their hair and the hand back (ticks). */
++    static final double STROKE = 66.0;
++
++    /**
++     * The moment: lying as {@code to} since {@code since} ticks, as {@code from} before; {@code act} begun {@code age} ticks ago (negative:
++     * not yet); {@code time} runs on all along, {@code seed} is the spouse's own, {@code wide} and {@code tall} their size.
++     */
++    public static double[] at(Posture from, Posture to, double since, Act act, double age, double time, int seed, double wide, double tall, double[] out) {
++        double k = smooth(since / TURNS);
++        lie(to, time, seed, out);
++        if (k < 1.0) {
++            double[] was = new double[CHANNELS];
++            lie(from, time, seed, was);
++            for (int i = 0; i < CHANNELS; i++) {
++                out[i] = was[i] + (out[i] - was[i]) * k;
++            }
++            // they rise a little off the bed as they turn over
++            double over = Math.sin(Math.PI * k) * Math.min(1.0, Math.abs(out[ROLL] - was[ROLL]) / 60.0 + 0.3);
++            out[HEAD + 1] += 0.05 * over;
++            out[EYE + 1] += 0.03 * over;
++        }
++        out[WIDE] = wide;
++        out[TALL] = tall;
++        if (act != Act.NONE && age >= 0.0) {
++            play(act, to, age, time, seed, out);
++        }
++        return out;
++    }
++
++    private static void set(double[] o, int at, double x, double y, double z) {
++        o[at] = x;
++        o[at + 1] = y;
++        o[at + 2] = z;
++    }
++
++    private static void add(double[] o, int at, double x, double y, double z) {
++        o[at] += x;
++        o[at + 1] += y;
++        o[at + 2] += z;
++    }
++
++    /** {@code o[at..at+2]} {@code k} of the way to a place. */
++    private static void to(double[] o, int at, double k, double x, double y, double z) {
++        o[at] += (x - o[at]) * k;
++        o[at + 1] += (y - o[at + 1]) * k;
++        o[at + 2] += (z - o[at + 2]) * k;
++    }
++
++    private static void to(double[] o, int at, double k, double x) {
++        o[at] += (x - o[at]) * k;
++    }
++
++    private static void arm(double[] o, int at, double sx, double sy, double sz, double hx, double hy, double hz, double px, double py, double pz) {
++        set(o, at, sx, sy, sz);
++        set(o, at + 3, hx, hy, hz);
++        set(o, at + 6, px, py, pz);
++    }
++
++    /** They lie as {@code p}, breathing. */
++    static void lie(Posture p, double time, int seed, double[] o) {
++        Arrays.fill(o, 0, CHANNELS, 0.0);
++        double phase = time / BREATHS * Math.PI * 2.0;
++        double breath = Math.sin(phase + 0.35 * Math.sin(phase));
++        double mine = Math.sin(time / (BREATHS * 1.13) * Math.PI * 2.0 + 1.0);
++        o[BREATH] = breath;
++        o[MY_LEFT_SHOWN] = 1.0;
++        switch (p) {
++            case BACK -> {
++                // now and then they turn their head to look at the player, and stay a while
++                double look = 0.35 + 0.65 * glance(time, seed, 300.0, 170.0);
++                set(o, HEAD, 0.31, 0.31, 0.0);
++                o[PITCH] = 7.0;
++                o[NOD] = 4.0;
++                o[TURN] = -62.0 * look;
++                set(o, LEFT_HAND, 0.05, 0.40, -0.80);
++                set(o, LEFT_POLE, 0.7, -0.3, 0.0);
++                set(o, RIGHT_HAND, 0.40, 0.36 + 0.008 * breath, -0.70);
++                set(o, RIGHT_POLE, 0.8, -0.4, 0.0);
++                o[CURL] = 2.0;
++                o[CURL_MORE] = 8.0;
++                set(o, EYE, -0.46, 0.44, 0.02);
++                o[LEAN] = 26.0;
++                set(o, AIM, 0.24, 0.40, 0.03);
++                arm(o, MY_RIGHT, -0.18, 0.20, -0.38, -0.04, 0.38, -0.80, -0.7, -0.3, 0.0);
++                o[MY_RIGHT_SHOWN] = 1.0;
++                arm(o, MY_LEFT, -0.58, 0.24, -0.34, -0.40, 0.36, -0.68, -0.9, -0.2, 0.0);
++                o[MY_BODY] = -0.36;
++                o[MY_HEIGHT] = 0.27;
++            }
++            case SPOON -> {
++                set(o, HEAD, 0.22, 0.31, 0.02);
++                o[ROLL] = -90.0;
++                o[TILT] = -3.0;
++                o[PITCH] = 3.0;
++                o[NOD] = 10.0;
++                // now and then they look back over their shoulder
++                double back = glance(time, seed, 400.0, 110.0);
++                o[TURN] = 6.0 + 58.0 * back;
++                o[NOD] -= 12.0 * back;
++                // the upper hand holds the player's to their chest, the other lies under the pillow
++                set(o, LEFT_HAND, 0.45, 0.36, -0.36);
++                set(o, LEFT_POLE, 0.5, 0.5, -0.9);
++                set(o, RIGHT_HAND, 0.50, 0.12, 0.05);
++                set(o, RIGHT_POLE, 0.6, -0.2, -0.5);
++                o[CURL] = 26.0;
++                o[CURL_MORE] = 8.0;
++                set(o, EYE, -0.45, 0.49, 0.06);
++                o[LEAN] = 46.0;
++                set(o, AIM, 0.24, 0.33, -0.08);
++                arm(o, MY_LEFT, -0.29, 0.46, -0.42, 0.36, 0.42, -0.44, -0.1, 0.9, -0.5);
++                arm(o, MY_RIGHT, -0.29, 0.12, -0.30, 0.08, 0.06, 0.06, 0.0, -0.4, -0.4);
++                o[MY_BODY] = -0.25;
++                o[MY_HEIGHT] = 0.46;
++            }
++            case FACE -> {
++                set(o, HEAD, 0.29, 0.31, 0.02);
++                o[ROLL] = 88.0;
++                o[TILT] = 4.0;
++                o[PITCH] = 3.0;
++                o[NOD] = 3.0;
++                o[TURN] = 3.0 * Math.sin(time / 53.0);
++                o[COCK] = 3.0 * Math.sin(time / 71.0 + seed);
++                // the upper hand on the player's arm, the other between them on the sheet
++                set(o, RIGHT_HAND, -0.12, 0.44, -0.44);
++                set(o, RIGHT_POLE, 0.4, 0.8, -0.7);
++                set(o, LEFT_HAND, 0.0, 0.12, -0.17);
++                set(o, LEFT_POLE, 0.4, -0.3, -0.8);
++                o[CURL] = 20.0;
++                o[CURL_MORE] = 10.0;
++                set(o, EYE, -0.60, 0.40, 0.05);
++                o[LEAN] = 50.0;
++                set(o, AIM, 0.04, 0.32, 0.0);
++                arm(o, MY_LEFT, -0.46, 0.46, -0.40, 0.20, 0.51, -0.52, -0.3, 0.8, -0.6);
++                arm(o, MY_RIGHT, -0.56, 0.12, -0.36, -0.10, 0.10, -0.22, 0.0, -0.4, -0.6);
++                o[MY_RIGHT_SHOWN] = 1.0;
++                o[MY_BODY] = -0.46;
++                o[MY_HEIGHT] = 0.46;
++            }
++            case CHEST -> {
++                double up = glance(time, seed, 260.0, 120.0); // they look up at the player
++                set(o, HEAD, 0.02, 0.45 + 0.008 * mine, -0.36);
++                o[ROLL] = 66.0;
++                o[TILT] = 16.0;
++                o[PITCH] = 9.0;
++                o[NOD] = 6.0 - 24.0 * up;
++                o[TURN] = -6.0;
++                o[COCK] = -10.0 * up;
++                set(o, RIGHT_HAND, -0.42, 0.42 + 0.008 * mine, -0.62);
++                set(o, RIGHT_POLE, 0.3, 0.6, -0.9);
++                set(o, LEFT_HAND, -0.02, 0.10, -0.52);
++                set(o, LEFT_POLE, 0.5, -0.5, -0.5);
++                o[CURL] = 18.0;
++                o[CURL_MORE] = 14.0;
++                set(o, EYE, -0.42, 0.80, 0.12);
++                o[LEAN] = 8.0;
++                set(o, AIM, 0.02, 0.44, -0.40);
++                // the right arm round them, the left hand on theirs
++                arm(o, MY_RIGHT, 0.0, 0.30, -0.26, 0.40, 0.52, -0.66, 0.8, 0.1, 0.1);
++                o[MY_RIGHT_SHOWN] = 1.0;
++                arm(o, MY_LEFT, -0.60, 0.36, -0.28, -0.40, 0.52, -0.60, -0.9, -0.1, -0.2);
++                o[MY_BODY] = -0.32;
++                o[MY_HEIGHT] = 0.33;
++                o[SHUT] = up < 0.25 ? 1.0 : 0.0;
++            }
++            case HELD -> {
++                double stroke = Math.max(0.0, Math.sin(time / 34.0));
++                set(o, HEAD, 0.34, 0.60 + 0.006 * breath, 0.12);
++                o[ROLL] = 26.0;
++                o[TILT] = -4.0;
++                o[PITCH] = 20.0;
++                o[NOD] = 24.0;
++                o[TURN] = -20.0;
++                o[COCK] = 6.0 + 3.0 * Math.sin(time / 67.0);
++                // one arm round the player, the other hand in the player's hair
++                set(o, LEFT_HAND, -0.34, 0.14, -0.84);
++                set(o, LEFT_POLE, -0.2, -0.9, 0.3);
++                set(o, RIGHT_HAND, -0.02 - 0.18 * stroke, 0.88 + 0.03 * Math.cos(time / 34.0), -0.34 - 0.14 * stroke);
++                set(o, RIGHT_POLE, 0.9, 0.2, -0.6);
++                o[CURL] = 6.0;
++                o[CURL_MORE] = 6.0;
++                set(o, EYE, -0.22, 0.56 + 0.008 * breath, -0.46);
++                o[LEAN] = 16.0;
++                set(o, AIM, 0.26, 0.60, 0.08);
++                arm(o, MY_LEFT, -0.24, 0.52, -0.66, 0.28, 0.52, -0.62, -0.2, 0.7, -0.8);
++                o[MY_BODY] = -0.20;
++                o[MY_HEIGHT] = 0.44;
++            }
++        }
++        o[HEAD + 1] += 0.005 * breath;
++        o[EYE + 1] += 0.005 * mine;
++        o[NOD] += 0.8 * breath;
++    }
++
++    /** 0, and for {@code lasts} of every {@code every} ticks 1: a look their way, eased in and out, at the spouse's own times. */
++    static double glance(double time, int seed, double every, double lasts) {
++        double t = time + Math.floorMod(seed, 997);
++        double u = t - Math.floor(t / every) * every;
++        return smooth(u / 16.0) * smooth((lasts - u) / 16.0);
++    }
++
++    // ------------------------------------------------------------------------------------------------------ the acts
++
++    private static void play(Act act, Posture p, double t, double time, int seed, double[] o) {
++        double len = act.ticks;
++        double left = len - t;
++        // the look is led to them as it begins, held there while lips touch, and let go
++        double led = smooth(t / 10.0) * smooth((Math.max(16.0, act.apart() - 4.0) - t) / 8.0);
++        o[LED] = Math.max(0.0, led);
++        o[BLUSH] = switch (act) {
++            case DEEP -> smooth(t / 60.0) * smooth((len + 400.0 - t) / 200.0);
++            case KISS, PECK, WHISPER -> 0.8 * smooth(t / 40.0) * smooth((len + 260.0 - t) / 160.0);
++            case BROW, NAPE, NOSE -> 0.6 * smooth(t / 40.0) * smooth((len + 160.0 - t) / 120.0);
++            default -> 0.0;
++        };
++        if (t >= len) {
++            return;
++        }
++        double k = smooth(t / 20.0) * smooth(left / 22.0);
++        double wave = Math.sin(t / 9.0);
++        switch (act) {
++            case HAIR -> hair(p, t, k, o);
++            case SQUEEZE -> {
++                double pull = smooth(t / 14.0) * smooth(left / 26.0);
++                o[HEAD] -= (p == Posture.CHEST ? 0.02 : 0.05) * pull;
++                o[EYE] += (p == Posture.CHEST ? 0.0 : 0.07) * pull;
++                add(o, MY_LEFT + 3, p == Posture.CHEST ? 0.03 : -0.06 * pull, -0.02 * pull, 0.03 * pull);
++                add(o, MY_LEFT, 0.06 * pull, 0.0, 0.0);
++                o[MY_BODY] += 0.05 * pull;
++                o[LIDS] = 0.42 * pull;
++                o[NOD] -= 7.0 * pull;
++                o[COCK] += 5.0 * pull * (p == Posture.FACE ? 1.0 : -1.0);
++                o[SHUT] = Math.max(o[SHUT], pull > 0.4 ? 1.0 : 0.0);
++            }
++            case HANDS -> {
++                // palm to palm, held up between them and turned over
++                double turn = Math.sin(t / 26.0);
++                if (p == Posture.BACK) {
++                    double y = 0.62 + 0.02 * wave;
++                    to(o, LEFT_HAND, k, 0.04 + 0.03 * turn, y, -0.42);
++                    to(o, MY_RIGHT + 3, k, -0.04 + 0.03 * turn, y, -0.42);
++                    to(o, AIM, k, 0.0, 0.62, -0.38);
++                    o[TURN] += (-40.0 - o[TURN]) * k;
++                    o[NOD] += 14.0 * k;
++                } else {
++                    double y = 0.40 + 0.02 * wave;
++                    to(o, RIGHT_HAND, k, -0.06, y + 0.02 * turn, -0.12 + 0.02 * turn);
++                    to(o, RIGHT_POLE, k, 0.5, 0.3, -0.9);
++                    to(o, MY_LEFT + 3, k, -0.13, y + 0.02 * turn, -0.13 + 0.02 * turn);
++                    to(o, MY_LEFT + 6, k, -0.4, 0.3, -0.9);
++                }
++            }
++            case KISS -> {
++                double near = smooth((t - 4.0) / 20.0) * smooth((74.0 - t) / 22.0);
++                double shut = smooth((t - 12.0) / 12.0) * smooth((66.0 - t) / 14.0);
++                closer(o, near, 0.0);
++                o[LIDS] = 0.56 * shut;
++                o[SHUT] = t > 10.0 && t < 62.0 ? 1.0 : 0.0;
++                cheek(o, smooth(t / 16.0) * smooth(left / 16.0), 0.0);
++            }
++            case DEEP -> {
++                double near = smooth((t - 4.0) / 28.0) * smooth((158.0 - t) / 26.0);
++                double shut = smooth((t - 14.0) / 16.0) * smooth((152.0 - t) / 22.0);
++                double press = 0.018 * Math.sin((t - 34.0) / 17.0) * near;
++                closer(o, near, press);
++                o[COCK] += 7.0 * near * Math.sin((t - 34.0) / 34.0);
++                // then their foreheads rest together a while
++                double after = smooth((t - 136.0) / 20.0) * smooth((left - 2.0) / 22.0);
++                o[HEAD] += (0.10 - o[HEAD]) * after * 0.9;
++                o[HEAD + 2] += 0.02 * after;
++                o[NOD] += 10.0 * after;
++                o[EYE] += 0.05 * after;
++                o[LIDS] = Math.max(0.64 * shut, 0.26 * after);
++                o[SHUT] = t > 12.0 && t < 172.0 ? 1.0 : 0.0;
++                cheek(o, smooth(t / 18.0) * smooth(left / 20.0), smooth((t - 30.0) / 34.0));
++                // theirs finds the player's shoulder
++                double hold = smooth((t - 20.0) / 24.0) * smooth(left / 26.0);
++                to(o, RIGHT_HAND, hold, -0.34, 0.50, -0.26);
++            }
++            case BROW -> {
++                double near = smooth((t - 4.0) / 20.0) * smooth((68.0 - t) / 20.0);
++                if (p == Posture.CHEST) {
++                    to(o, EYE, near, -0.12, 0.72, -0.06);
++                } else {
++                    to(o, EYE, near, -0.17, 0.38, 0.13);
++                    o[NOD] += 12.0 * near;
++                }
++                o[LIDS] = 0.60 * smooth((t - 12.0) / 12.0) * smooth((60.0 - t) / 14.0);
++                o[SHUT] = t > 8.0 && t < 72.0 ? 1.0 : 0.0;
++                cheek(o, p == Posture.FACE ? k : 0.0, 0.3);
++            }
++            case NAPE -> {
++                double near = smooth((t - 4.0) / 20.0) * smooth((66.0 - t) / 20.0);
++                if (p == Posture.CHEST) {
++                    to(o, EYE, near, -0.12, 0.74, -0.08);
++                } else {
++                    to(o, EYE, near, -0.24, 0.42, 0.0);
++                }
++                o[LIDS] = 0.62 * smooth((t - 12.0) / 12.0) * smooth((58.0 - t) / 14.0);
++                // they giggle and hunch their shoulders
++                double giggle = smooth((t - 26.0) / 6.0) * smooth((left - 4.0) / 14.0);
++                o[NOD] -= 12.0 * giggle;
++                o[ROLL] += 2.0 * giggle * Math.sin(t * 1.1);
++                o[HEAD + 2] -= 0.02 * giggle;
++            }
++            case NOSE -> {
++                double near = smooth((t - 2.0) / 18.0) * smooth((left - 2.0) / 18.0);
++                double rub = Math.sin((t - 18.0) / 4.4) * smooth((t - 18.0) / 6.0) * smooth((72.0 - t) / 6.0);
++                closer(o, near * 0.86, 0.0);
++                o[HEAD + 2] += 0.030 * rub;
++                o[EYE + 2] -= 0.022 * rub;
++                o[COCK] += 6.0 * rub;
++                o[LIDS] = 0.22 * near;
++                o[SHUT] = t > 20.0 && t < 66.0 ? 1.0 : 0.0;
++                cheek(o, k, 0.0);
++            }
++            case TICKLE -> {
++                double on = smooth(t / 8.0) * smooth(left / 12.0);
++                double shake = Math.sin(t * 1.7) * on;
++                double wiggle = Math.sin(t * 2.3);
++                double[] side = new double[3];
++                spouse(o, p == Posture.FACE || p == Posture.CHEST ? -6.0 : 6.0, 9.0, 0.0, side);
++                to(o, MY_LEFT + 3, on, Math.min(side[0], 0.24), side[1] + 0.02 + 0.012 * wiggle, Math.max(side[2], -0.70) + 0.03 * Math.sin(t * 1.3));
++                o[ROLL] += 5.0 * shake;
++                o[HEAD] += 0.02 * on + 0.010 * shake;
++                o[HEAD + 1] += 0.012 * Math.abs(shake);
++                o[NOD] -= 9.0 * on + 4.0 * shake;
++                o[COCK] += 6.0 * Math.sin(t * 0.9) * on;
++                o[CURL] += 14.0 * on;
++                o[EYE + 1] += 0.006 * shake;
++                o[SHUT] = on > 0.5 ? 1.0 : o[SHUT];
++            }
++            case WHISPER -> {
++                double near = smooth((t - 4.0) / 20.0) * smooth((left - 6.0) / 20.0);
++                if (p == Posture.SPOON) {
++                    to(o, EYE, near, -0.06, 0.52, -0.04);
++                    o[TURN] += 12.0 * near;
++                } else {
++                    to(o, EYE, near, -0.12, 0.52, -0.05);
++                    to(o, AIM, near, 0.40, 0.42, 0.02);
++                    o[TURN] += 12.0 * near;
++                }
++                o[LIDS] = 0.20 * near;
++                o[SHUT] = t > 34.0 && t < 58.0 ? 1.0 : 0.0;
++            }
++            case HUM -> {
++                double rock = Math.sin(t / 21.0) * k;
++                add(o, HEAD, 0.012 * rock, 0.0, 0.0);
++                add(o, EYE, 0.014 * rock, 0.0, 0.0);
++                o[COCK] += 5.0 * rock;
++                o[LIDS] = 0.16 * k * (0.5 + 0.5 * Math.sin(t / 40.0));
++                o[SHUT] = Math.sin(t / 33.0) > 0.2 ? 1.0 : 0.0;
++            }
++            case NUZZLE -> {
++                double in = smooth(t / 18.0) * smooth(left / 24.0);
++                double rub = Math.sin(t / 7.0) * in;
++                switch (p) {
++                    case SPOON -> {
++                        o[HEAD] -= 0.08 * in;
++                        o[NOD] -= 12.0 * in;
++                        o[TURN] += 10.0 * rub;
++                        // they pull the player's arm tighter round them
++                        add(o, MY_LEFT + 3, 0.02 * in, -0.05 * in, 0.05 * in);
++                        add(o, LEFT_HAND, 0.0, -0.04 * in, 0.05 * in);
++                    }
++                    case CHEST -> {
++                        o[COCK] += 7.0 * rub;
++                        o[HEAD + 2] += 0.03 * in;
++                    }
++                    case HELD -> {
++                        o[NOD] += 8.0 * in;
++                        o[HEAD] -= 0.06 * in;
++                        o[HEAD + 2] -= 0.05 * in;
++                    }
++                    default -> {
++                        // under the player's chin
++                        o[HEAD] -= 0.16 * in;
++                        o[HEAD + 2] -= 0.13 * in;
++                        o[NOD] += 14.0 * in;
++                        o[COCK] += 5.0 * rub;
++                        to(o, RIGHT_HAND, in, -0.40, 0.46, -0.40);
++                    }
++                }
++                o[SHUT] = in > 0.4 ? 1.0 : o[SHUT];
++            }
++            case PECK -> {
++                double near = smooth((t - 4.0) / 16.0) * smooth((46.0 - t) / 14.0);
++                o[HEAD] += (-0.13 - o[HEAD]) * near;
++                o[HEAD + 1] += 0.02 * near;
++                o[LIDS] = 0.50 * smooth((t - 14.0) / 8.0) * smooth((42.0 - t) / 10.0);
++                o[SHUT] = t > 12.0 && t < 42.0 ? 1.0 : 0.0;
++                to(o, RIGHT_HAND, k, -0.36, 0.48, -0.16);
++            }
++            default -> {
++            }
++        }
++    }
++
++    /** Face to face, their faces come together ({@code k} of the way), pressed {@code more}. */
++    private static void closer(double[] o, double k, double more) {
++        to(o, HEAD, k, 0.0 - more);
++        to(o, HEAD + 1, k, 0.33);
++        to(o, EYE, k, -0.48 + more * 0.5, 0.36, 0.02);
++        o[NOD] -= 4.0 * k;
++        o[COCK] += 8.0 * k;
++        to(o, AIM, k, 0.0, 0.33, -0.02);
++    }
++
++    /** The player's left hand to their cheek ({@code k}), and on into their hair ({@code hair}). */
++    private static void cheek(double[] o, double k, double hair) {
++        if (k <= 0.0) {
++            return;
++        }
++        double[] at = new double[3];
++        spouse(o, -5.6, -2.5 - 3.0 * hair, -2.6 + 4.4 * hair, at);
++        to(o, MY_LEFT + 3, k, at[0], at[1], at[2]);
++        to(o, MY_LEFT + 6, k, -0.4, 0.5, -0.9);
++    }
++
++    /** A hand down through their hair, lifted and brought back, again and again, and their head leaning into it. */
++    private static void hair(Posture p, double t, double k, double[] o) {
++        double u = t / STROKE - Math.floor(t / STROKE);
++        double down = u < 0.7 ? smooth(u / 0.7) : 1.0 - smooth((u - 0.7) / 0.3);
++        double lift = u < 0.7 ? 0.0 : Math.sin(Math.PI * (u - 0.7) / 0.3);
++        double[] at = new double[3];
++        switch (p) {
++            // the side of their head that is up, toward the player: from the crown to the nape
++            case SPOON -> spouse(o, 2.4 + 1.4 * lift, -7.4 + 9.0 * down, 6.2 + 2.6 * lift, at);
++            case FACE -> spouse(o, -5.8 - 2.4 * lift, -8.2 + 8.0 * down, -1.6 + 2.6 * down, at);
++            case CHEST -> spouse(o, -3.0 - 1.6 * lift, -9.4 + 9.0 * down - 1.2 * lift, 3.4 + 1.4 * down + 2.0 * lift, at);
++            default -> spouse(o, 5.2 + 0.8 * lift, -2.0 - 1.8 * Math.sin(t / 11.0), -4.6 - 0.8 * lift, at);
++        }
++        to(o, MY_LEFT + 3, k, at[0], at[1], at[2]);
++        double lean = k * (u < 0.7 ? Math.sin(Math.PI * u / 0.7) : 0.0);
++        switch (p) {
++            case SPOON -> {
++                o[NOD] -= 9.0 * lean + 4.0 * k;
++                o[TURN] += 5.0 * lean;
++                // the arm reaches up from below, clear of the player's eyes: the hair and the hand in it are what is seen
++                to(o, MY_LEFT, k, -0.10, 0.34, -0.66);
++                to(o, MY_LEFT + 6, k, 0.5, 0.9, -0.8);
++                add(o, EYE, -0.04 * k, 0.03 * k, 0.02 * k);
++            }
++            case FACE -> {
++                o[COCK] += 6.0 * lean;
++                o[SHUT] = u > 0.2 && u < 0.72 && k > 0.5 ? 1.0 : o[SHUT];
++                to(o, MY_LEFT + 6, k, -0.5, 0.7, -0.8);
++            }
++            case CHEST -> {
++                o[NOD] += (4.0 - o[NOD]) * 0.6 * k - 5.0 * lean;
++                o[SHUT] = k > 0.4 ? 1.0 : o[SHUT];
++                to(o, MY_LEFT + 6, k, -0.8, 0.5, 0.1);
++            }
++            default -> {
++                o[COCK] += 7.0 * lean;
++                o[SHUT] = u > 0.25 && u < 0.6 && k > 0.5 ? 1.0 : o[SHUT];
++                to(o, MY_LEFT + 6, k, -0.4, 0.5, -0.9);
++            }
++        }
++        o[LIDS] = Math.max(o[LIDS], 0.10 * k);
++    }
++
++    // ------------------------------------------------------------------------------------------------------ the spouse's body
++
++    /**
++     * A point of the spouse's body in the bed's frame: ({@code x}, {@code y}, {@code z}) as the player model has it (pixels: x to their left,
++     * y down from the neck, z to their back).
++     */
++    public static void spouse(double[] c, double x, double y, double z, double[] out) {
++        double px = -x / 16.0 * c[WIDE];
++        double py = -(y + 4.0) / 16.0 * c[TALL];
++        double pz = z / 16.0 * c[WIDE];
++        double a = Math.toRadians(c[ROLL]);
++        double qx = px * Math.cos(a) + pz * Math.sin(a);
++        double qz = -px * Math.sin(a) + pz * Math.cos(a);
++        a = Math.toRadians(c[TILT]);
++        px = qx * Math.cos(a) - py * Math.sin(a);
++        py = qx * Math.sin(a) + py * Math.cos(a);
++        a = Math.toRadians(-c[PITCH]);
++        double sy = py * Math.cos(a) - qz * Math.sin(a);
++        double sz = py * Math.sin(a) + qz * Math.cos(a);
++        out[0] = c[HEAD] + px;
++        out[1] = c[HEAD + 1] - sz;
++        out[2] = c[HEAD + 2] + sy;
++    }
++
++    public static double smooth(double t) {
++        double u = Math.max(0.0, Math.min(1.0, t));
++        return u * u * (3.0 - 2.0 * u);
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/cosy/CosyView.java b/src/main/java/com/hexhaki/piece/cosy/CosyView.java
+new file mode 100644
+index 0000000..00d37de
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/cosy/CosyView.java
+@@ -0,0 +1,31 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.cosy;
++
++/** What the player's own eyes do in the scenes in bed (pure): how the view tips toward the pillow as it turns to the spouse, and their lids. */
++public final class CosyView {
++    private CosyView() {
++    }
++
++    /** How much of the tip toward the pillow there is with the look at {@code yaw}, {@code head} the bed's own heading (degrees): 1 on the spouse, none away from them. */
++    public static double tip(double yaw, double head) {
++        return Math.max(-0.35, -Math.sin(Math.toRadians(yaw - head)));
++    }
++
++    /** Where the upper lid ends and the lower one begins at {@code x} across the view (0..1 down it), the eyes {@code k} shut. */
++    public static double[] lids(double x, double k) {
++        double bow = (2.0 * x - 1.0) * (2.0 * x - 1.0);
++        double shut = Math.max(0.0, Math.min(1.0, k));
++        double up = -0.12 + shut * 0.70 + 0.10 * bow * (1.0 - shut * 0.5);
++        double low = 1.12 - shut * 0.48 - 0.10 * bow * (1.0 - shut * 0.5);
++        return new double[] {up, low};
++    }
++}
+diff --git a/src/main/resources/assets/hexhaki/textures/piece/cosy/blanket.png b/src/main/resources/assets/hexhaki/textures/piece/cosy/blanket.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..138a2b9645e7387aaeb230d5d8876f1cde6209fc
+GIT binary patch
+literal 6112
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/src/main/resources/assets/hexhaki/textures/piece/cosy/pillow.png b/src/main/resources/assets/hexhaki/textures/piece/cosy/pillow.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..8c64c59d0677a797de779c65e8a58e3e8dae4811
+GIT binary patch
+literal 351
+zcmV-l0igbgP)<h;3K|Lk000e1NJLTq000mG000mO1^@s6AM^iV0003dNkl<Zc-p0t
+zF^&T<2t}W59J$HVx&NV3>?x*+WN8d+v4YJgX|hX$g{;r>H<bJR%lStL!0mQp&dC_#
+zqrC6?kHDOhZQD>)wr!)7f`}j@TrL-Ct+dtvxL&WA8DorJf-wfA6adVOQVOLMR24G=
+z$eNkad*|_Z08oR#-Sbjwjn*2q)~v-DKvmxphzMquT>;#kwN?uC-f?&4oM!@6MOCvy
+z;ED*n_mh~rCqWH@h#&zn2a$--T0>P|3BqYJ!`)F;j^n`HskI^^S?|5SdZ4P*T5<R6
+z80g1woXFl1h)8yf8BkT$T4`JeKYNe_Ypuk5HqzZwG(0l1_XP2bz>RbK&RPqA*4ldy
+xN-3<hPF}<a$Akt^5acd=x=1I2ec%7Q&fg5}178$``40d9002ovPDHLkV1h{8oxuPA
+
+literal 0
+HcmV?d00001
+
+diff --git a/tools/cosy_art.py b/tools/cosy_art.py
+new file mode 100644
+index 0000000..079d357
+--- /dev/null
++++ b/tools/cosy_art.py
+@@ -0,0 +1,57 @@
++# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++#
++# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++# material and claims no rights to it.
++# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++# See LICENSE, LEGAL.md and CREDITS.md.
++"""The blanket and the pillow of the scenes in bed (cosy/CosyBlanket): textures/piece/cosy/blanket.png, a quilt in greys that takes the bed's
++colour, stitched squares with a heart on every other one, its turned-down hem in the top eighth; pillow.png, white linen with a seam."""
++import os
++import random
++
++from PIL import Image
++
++OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src/main/resources/assets/hexhaki/textures/piece/cosy")
++HEART = ("..........", ".##.##....", "#######...", "#######...", ".#####....", "..###.....", "...#......")
++
++
++def main():
++    os.makedirs(OUT, exist_ok=True)
++    rng = random.Random(1207)
++    quilt = Image.new("RGBA", (64, 64))
++    for y in range(64):
++        for x in range(64):
++            if y < 8:  # the hem: the sheet folded over
++                v = 244 - (10 if y in (0, 7) else 0) - (14 if y == 5 and x % 2 == 0 else 0) - rng.randrange(5)
++                quilt.putpixel((x, y), (v, v, min(255, v + 3), 255))
++                continue
++            row, col = (y - 8) // 8, x // 8
++            v = 206 if (row + col) % 2 == 0 else 178
++            py, px = (y - 8) % 8, x % 8
++            if py == 0 or px == 0:  # a seam, stitched
++                v -= 34 if (x + y) % 2 == 0 else 18
++            elif py == 1 or px == 1:
++                v += 12
++            if (row + col) % 2 == 0 and py < 7 and px < 7:
++                heart = HEART[py][px] if px < 7 else "."
++                if heart == "#":
++                    v = 250
++            v = max(0, min(255, v - rng.randrange(7)))
++            quilt.putpixel((x, y), (v, v, v, 255))
++    quilt.save(os.path.join(OUT, "blanket.png"), optimize=True)
++    pillow = Image.new("RGBA", (16, 16))
++    for y in range(16):
++        for x in range(16):
++            v = 246 - rng.randrange(6)
++            if x in (0, 15) or y in (0, 15):
++                v = 214
++            elif x in (1, 14) or y in (1, 14):
++                v = 230 if (x + y) % 2 else 238
++            pillow.putpixel((x, y), (v, v, min(255, v + 4), 255))
++    pillow.save(os.path.join(OUT, "pillow.png"), optimize=True)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tools/dev/cosy.sh b/tools/dev/cosy.sh
+new file mode 100755
+index 0000000..a003c01
+--- /dev/null
++++ b/tools/dev/cosy.sh
+@@ -0,0 +1,6 @@
++#!/bin/bash
++# cosy.sh OUT COLUMNS WxH SHOT...: the scenes in bed through the player's eyes (tools/preview/CosyShots), after quick.sh
++. "$(dirname "$0")/env.sh"; cd "$R"; P=$W/people; mkdir -p $P
++J=$G/classes:$G/stubs:$G/base.jar
++javac -nowarn -encoding UTF-8 -proc:none -cp $J -sourcepath tools/preview:src/main/java/ -d $P src/main/java/com/hexhaki/piece/cosy/*.java tools/preview/CosyShots.java 2>&1 | q | head -20
++java -cp src/main/resources:$P:$J CosyShots "$@" 2>&1 | q | head -20
+diff --git a/tools/preview/CosyShots.java b/tools/preview/CosyShots.java
+new file mode 100644
+index 0000000..9d00028
+--- /dev/null
++++ b/tools/preview/CosyShots.java
+@@ -0,0 +1,281 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++import com.hexhaki.piece.cosy.CosyArt;
++import com.hexhaki.piece.cosy.CosyBlanket;
++import com.hexhaki.piece.cosy.CosyLimb;
++import com.hexhaki.piece.cosy.CosyScene;
++import com.hexhaki.piece.cosy.CosyView;
++import com.hexhaki.piece.npc.Blinks;
++import java.awt.image.BufferedImage;
++import java.io.File;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.concurrent.Callable;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++import java.util.concurrent.Future;
++import javax.imageio.ImageIO;
++
++/**
++ * The scenes in bed as the player sees them (cosy/CosyScene through the player's own eyes): {@code CosyShots OUT COLUMNS WxH SHOT...}, OUT a
++ * PNG, or a folder of frames when it ends in "/". A shot is {@code FROM>TO:since:ACT:age:time:LOOK[:yaw:pitch|over]}: lying as TO for {@code
++ * since} ticks (FROM before), ACT begun {@code age} ticks ago, the look off the spouse by yaw and pitch, or seen from over the bed.
++ * With {@code clip:...} in OUT's place see {@link #main}: {@code CosyShots clip OUT/ WxH STEP SKIN LOOK POSTURE:ticks[:ACT] ...} plays them
++ * one after another.
++ */
++public final class CosyShots {
++    private CosyShots() {
++    }
++
++    static final String COSY = "src/main/resources/assets/hexhaki/textures/piece/cosy/";
++    static String mine = "art/user_skin.png";
++    static int quilt = 0xB0384A;
++
++    record Moment(CosyScene.Posture from, CosyScene.Posture to, double since, CosyScene.Act act, double age, double time, String look, double yaw,
++                  double pitch, boolean over) {
++    }
++
++    public static void main(String[] args) throws Exception {
++        List<Moment> shots = new ArrayList<>();
++        boolean clip = args[0].equals("clip");
++        String out = clip ? args[1] : args[0];
++        String[] size = args[2].split("x");
++        if (clip) {
++            double step = Double.parseDouble(args[3]);
++            mine = args[4];
++            String look = args[5];
++            CosyScene.Posture was = null;
++            double time = 40.0;
++            double turned = -100.0;
++            CosyScene.Act act = CosyScene.Act.NONE;
++            double began = 0.0;
++            for (int i = 6; i < args.length; i++) {
++                String[] a = args[i].split(":");
++                CosyScene.Posture p = CosyScene.Posture.valueOf(a[0]);
++                CosyScene.Posture from = was == null ? p : was;
++                if (was != p) {
++                    turned = was == null ? time - 100.0 : time;
++                }
++                if (a.length > 2) {
++                    act = CosyScene.Act.valueOf(a[2]);
++                    began = was != p && was != null ? time + CosyScene.TURNS - 6.0 : time;
++                }
++                double until = time + Double.parseDouble(a[1]);
++                for (; time < until; time += step) {
++                    shots.add(new Moment(from, p, time - turned, act, time - began, time, look, 0, 0, false));
++                }
++                if (was != p) {
++                    was = p;
++                }
++            }
++        } else {
++            for (int i = 3; i < args.length; i++) {
++                String[] a = args[i].split(":");
++                String[] p = a[0].split(">");
++                CosyScene.Posture to = CosyScene.Posture.valueOf(p[p.length - 1]);
++                boolean over = a.length > 6 && a[6].equals("over");
++                shots.add(new Moment(CosyScene.Posture.valueOf(p[0]), to, Double.parseDouble(a[1]), CosyScene.Act.valueOf(a[2]), Double.parseDouble(a[3]),
++                    Double.parseDouble(a[4]), a[5], a.length > 6 && !over ? Double.parseDouble(a[6]) : 0, a.length > 7 ? Double.parseDouble(a[7]) : 0, over));
++            }
++        }
++        int w = Integer.parseInt(size[0]);
++        int h = Integer.parseInt(size[1]);
++        ExecutorService pool = Executors.newFixedThreadPool(4);
++        List<Future<BufferedImage>> drawn = new ArrayList<>();
++        for (Moment m : shots) {
++            drawn.add(pool.submit((Callable<BufferedImage>) () -> draw(m, w, h)));
++        }
++        pool.shutdown();
++        if (out.endsWith("/")) {
++            new File(out).mkdirs();
++            for (int i = 0; i < drawn.size(); i++) {
++                ImageIO.write(drawn.get(i).get(), "png", new File(out, String.format("f%04d.png", i)));
++            }
++            return;
++        }
++        int columns = Math.min(Integer.parseInt(args[1]), drawn.size());
++        BufferedImage sheet = new BufferedImage(w * columns, h * ((drawn.size() + columns - 1) / columns), BufferedImage.TYPE_INT_RGB);
++        for (int i = 0; i < drawn.size(); i++) {
++            sheet.getGraphics().drawImage(drawn.get(i).get(), i % columns * w, i / columns * h, null);
++        }
++        ImageIO.write(sheet, "png", new File(out));
++    }
++
++    /** A cosy face given to the canvas: the bed's frame is the world here (r x, u y, h z). */
++    static CosyLimb.Sink sink(People.Canvas to, BufferedImage skin, int tint, boolean hem) {
++        return (at, uv, nx, ny, nz) -> {
++            double[][] p = new double[4][];
++            double[][] t = new double[4][];
++            boolean white = hem;
++            for (int i = 0; i < 4; i++) {
++                p[i] = new double[] {at[i * 3], at[i * 3 + 1], at[i * 3 + 2]};
++                t[i] = new double[] {uv[i * 2], uv[i * 2 + 1]};
++                white &= t[i][1] < 0.121;
++            }
++            to.quad(p, t, skin, white ? 0xFFFFFF : tint, true);
++        };
++    }
++
++    static BufferedImage draw(Moment m, int w, int h) throws Exception {
++        People.Canvas to = new People.Canvas(w, h, 2);
++        to.sky(0x20242F, 0x20242F);
++        People.Body her = PeopleShots.body(m.look());
++        int seed = her.seed;
++        double wide = her.wide();
++        double tall = her.tall();
++        double[] c = CosyScene.at(m.from(), m.to(), m.since(), m.act(), m.age(), m.time(), seed, wide, tall, new double[CosyScene.CHANNELS]);
++        double[] eye = {c[CosyScene.EYE], c[CosyScene.EYE + 1], c[CosyScene.EYE + 2]};
++        if (m.over()) {
++            to.aim(new double[] {-0.9, 2.3, -1.9}, new double[] {0.05, 0.1, -0.45}, 50);
++        } else {
++            double dx = c[CosyScene.AIM] - eye[0];
++            double dy = c[CosyScene.AIM + 1] - eye[1];
++            double dz = c[CosyScene.AIM + 2] - eye[2];
++            double yaw = Math.toDegrees(Math.atan2(-dx, dz)) + m.yaw();
++            double pitch = Math.toDegrees(Math.atan2(-dy, Math.hypot(dx, dz))) + m.pitch();
++            to.look(eye, yaw, pitch, -c[CosyScene.LEAN] * CosyView.tip(yaw, 0.0), 70);
++        }
++        room(to);
++        to.warm = new double[] {1.06, 0.96, 0.84};
++        BufferedImage pillow = People.image(COSY + "pillow.png");
++        CosyBlanket.pillow(0.50, 0.06, 0.44, c[CosyScene.HEAD], sink(to, pillow, 0xFFFFFF, false));
++        CosyBlanket.pillow(-0.50, 0.06, 0.44, c[CosyScene.EYE] + 0.12, sink(to, pillow, 0xFFFFFF, false));
++        // the spouse
++        her.armless = true;
++        her.legless = true;
++        her.yaw = 180.0;
++        her.base = new People.Frame().move(c[0], c[1], c[2]).turnDeg(0, 90.0).turnDeg(0, -c[CosyScene.PITCH]).turnDeg(2, c[CosyScene.TILT])
++            .turnDeg(1, c[CosyScene.ROLL]).move(0, -1.751 * tall, 0);
++        float[][] p = new float[6][8];
++        p[1] = new float[] {0, 0, 0, (float) c[CosyScene.NOD], (float) c[CosyScene.TURN], (float) c[CosyScene.COCK], 0, 1};
++        boolean right = c[CosyScene.ROLL] > 0.0;
++        p[4] = new float[] {0, 0, 0, (float) -(c[CosyScene.CURL] + (right ? c[CosyScene.CURL_MORE] : 0)), 0, 0, 0, 1};
++        p[5] = new float[] {0, 0, 0, (float) -(c[CosyScene.CURL] + (right ? 0 : c[CosyScene.CURL_MORE])), 0, 0, 0, 1};
++        her.pose = p;
++        her.shut = c[CosyScene.SHUT] > 0.5 || Blinks.shut(seed, (float) m.time());
++        her.draw(to);
++        blush(to, her, c[CosyScene.BLUSH]);
++        BufferedImage skin = People.image(People.SKINS + m.look() + ".png");
++        for (int side = 0; side < 2; side++) {
++            double[] s = new double[3];
++            CosyScene.spouse(c, (side == 0 ? -5.5 : 5.5) * her.build().shoulders(), 2.5, 0.0, s);
++            int at = side == 0 ? CosyScene.RIGHT_HAND : CosyScene.LEFT_HAND;
++            for (int sleeve = 0; sleeve < 2; sleeve++) {
++                CosyLimb.arm(s, three(c, at), three(c, at + 3), wide / 16.0, side == 0, true, sleeve == 1, sink(to, skin, 0xFFFFFF, false));
++            }
++        }
++        // the player's own arms
++        BufferedImage own = People.image(mine);
++        for (int side = 0; side < 2; side++) {
++            int at = side == 0 ? CosyScene.MY_RIGHT : CosyScene.MY_LEFT;
++            if (c[side == 0 ? CosyScene.MY_RIGHT_SHOWN : CosyScene.MY_LEFT_SHOWN] < 0.5) {
++                continue;
++            }
++            for (int sleeve = 0; sleeve < 2; sleeve++) {
++                CosyLimb.arm(three(c, at), three(c, at + 3), three(c, at + 6), 0.9375 / 16.0, side == 0, true, sleeve == 1, sink(to, own, 0xFFFFFF, false));
++            }
++        }
++        CosyBlanket.draw(c, 1.0, her.woman ? her.build().chest() : 0.0, sink(to, People.image(COSY + "blanket.png"), quilt, true));
++        to.warm = new double[] {1, 1, 1};
++        synchronized (CosyArt.class) { // (its scratch is one render thread's)
++        CosyArt.draw((xyz, argb) -> {
++            double[][] q = new double[4][];
++            int[] mean = new int[3];
++            for (int i = 0; i < 4; i++) {
++                q[i] = new double[] {xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2]};
++                for (int k = 0; k < 3; k++) {
++                    mean[k] += argb[i] >> 16 - 8 * k & 255;
++                }
++            }
++            to.quad(q, null, null, mean[0] / 4 << 16 | mean[1] / 4 << 8 | mean[2] / 4, false);
++        }, c, m.act(), m.age(), eye[0], eye[1], eye[2], seed);
++        }
++        BufferedImage out = to.image();
++        lids(out, m.over() ? 0.0 : c[CosyScene.LIDS]);
++        return out;
++    }
++
++    static double[] three(double[] c, int at) {
++        return new double[] {c[at], c[at + 1], c[at + 2]};
++    }
++
++    static void blush(People.Canvas to, People.Body her, double k) {
++        if (k < 0.02) {
++            return;
++        }
++        to.alpha = 0.42 * k;
++        for (int side = -1; side <= 1; side += 2) {
++            double x0 = side < 0 ? -3.6 : 1.6;
++            double z = -4.03;
++            People.Frame f = her.parts[0];
++            to.quad(new double[][] {f.at(x0 / 16, -2.9 / 16, z / 16), f.at((x0 + 2) / 16, -2.9 / 16, z / 16), f.at((x0 + 2) / 16, -1.9 / 16, z / 16),
++                f.at(x0 / 16, -1.9 / 16, z / 16)}, null, null, 0xFF5A6E, false);
++        }
++        to.alpha = 1.0;
++    }
++
++    static void room(People.Canvas to) {
++        double floor = -0.5625;
++        to.warm = new double[] {1.0, 0.86, 0.66};
++        for (int x = -5; x < 5; x++) {
++            for (int z = -5; z < 3; z++) {
++                to.quad(new double[][] {{x, floor, z}, {x + 1, floor, z}, {x + 1, floor, z + 1}, {x, floor, z + 1}}, null, null, (x + z & 1) == 0 ? 0x6E5434 : 0x66502F,
++                    false);
++                to.quad(new double[][] {{x, floor + 3, z}, {x + 1, floor + 3, z}, {x + 1, floor + 3, z + 1}, {x, floor + 3, z + 1}}, null, null,
++                    (x & 1) == 0 ? 0x5E4830 : 0x57432C, false);
++            }
++        }
++        for (int k = 0; k < 12; k++) {
++            double y0 = floor + k * 0.25;
++            int c = k % 2 == 0 ? 0x8A6A42 : 0x7F613C;
++            to.quad(new double[][] {{-5, y0, 0.9}, {5, y0, 0.9}, {5, y0 + 0.25, 0.9}, {-5, y0 + 0.25, 0.9}}, null, null, c, false);
++            to.quad(new double[][] {{3.2, y0, -6}, {3.2, y0, 0.9}, {3.2, y0 + 0.25, 0.9}, {3.2, y0 + 0.25, -6}}, null, null, c, false);
++            to.quad(new double[][] {{-3.2, y0, -6}, {-3.2, y0, 0.9}, {-3.2, y0 + 0.25, 0.9}, {-3.2, y0 + 0.25, -6}}, null, null, c, false);
++            to.quad(new double[][] {{-5, y0, -5}, {5, y0, -5}, {5, y0 + 0.25, -5}, {-5, y0 + 0.25, -5}}, null, null, c, false);
++        }
++        // a window onto the night, a lantern on a chest beside the bed
++        to.quad(new double[][] {{3.18, 0.35, -1.9}, {3.18, 0.35, -0.7}, {3.18, 1.55, -0.7}, {3.18, 1.55, -1.9}}, null, null, 0x26365E, false);
++        to.quad(new double[][] {{3.16, 0.93, -1.9}, {3.16, 0.93, -0.7}, {3.16, 0.98, -0.7}, {3.16, 0.98, -1.9}}, null, null, 0x5A432A, false);
++        to.quad(new double[][] {{3.16, 0.35, -1.32}, {3.16, 0.35, -1.27}, {3.16, 1.55, -1.27}, {3.16, 1.55, -1.32}}, null, null, 0x5A432A, false);
++        People.Frame f = new People.Frame();
++        to.box(f, 1.35, floor, -0.35, 2.15, 0.15, 0.45, null, 0x7A5A32);
++        to.box(f, 1.62, 0.15, -0.08, 1.88, 0.52, 0.18, null, 0xFFD98A);
++        // the bed: two, side by side
++        for (int side = -1; side <= 0; side++) {
++            to.box(f, side, -0.375, -1.62, side + 1, 0.0, 0.38, null, 0xC9C4BC);
++            to.box(f, side + 0.0, -0.40, -1.62, side + 1, -0.19, 0.38, null, 0x8A6A42);
++        }
++    }
++
++    /** The player's own lids, coming down and up over the view. */
++    static void lids(BufferedImage to, double k) {
++        int w = to.getWidth();
++        int h = to.getHeight();
++        for (int x = 0; x < w; x++) {
++            double[] at = CosyView.lids((x + 0.5) / w, k);
++            for (int y = 0; y < h; y++) {
++                double v = (y + 0.5) / h;
++                double a = Math.max(CosyScene.smooth((at[0] - v) / 0.10 + 0.5), CosyScene.smooth((v - at[1]) / 0.10 + 0.5));
++                if (k < 0.01 || a <= 0.0) {
++                    continue;
++                }
++                int c = to.getRGB(x, y);
++                int o = 0;
++                int[] lid = {0x1C, 0x0D, 0x10};
++                for (int i = 0; i < 3; i++) {
++                    int s = 16 - 8 * i;
++                    o = o << 8 | (int) ((c >> s & 255) * (1 - a) + lid[i] * a);
++                }
++                to.setRGB(x, y, o);
++            }
++        }
++    }
++}
+diff --git a/tools/preview/People.java b/tools/preview/People.java
+index 9054906..be593c7 100644
+--- a/tools/preview/People.java
++++ b/tools/preview/People.java
+@@ -111,6 +111,9 @@ final class People {
+         double[] ahead;
+         double focal;
+         double bright = 1.0;
++        /** Of whatever is drawn next (below 1 it hides nothing behind it), and the light's colour. */
++        double alpha = 1.0;
++        double[] warm = {1.0, 1.0, 1.0};
+ 
+         Canvas(int w, int h, int over) {
+             this.over = over;
+@@ -241,14 +244,16 @@ final class People {
+                         int ty = Math.max(0, Math.min(skin.getHeight() - 1, (int) Math.floor(w * skin.getHeight())));
+                         argb = skin.getRGB(tx, ty);
+                     }
+-                    double alpha = (argb >>> 24) / 255.0;
+-                    if (alpha < 0.1) {
++                    double alpha = (argb >>> 24) / 255.0 * this.alpha;
++                    if (alpha < 0.02) {
+                         continue;
+                     }
+-                    this.depth[at] = z;
++                    if (alpha > 0.5) {
++                        this.depth[at] = z;
++                    }
+                     for (int i = 0; i < 3; i++) {
+                         int s = 16 - 8 * i;
+-                        double lit = (argb >> s & 255) * (tint >> s & 255) / 255.0 * shade;
++                        double lit = (argb >> s & 255) * (tint >> s & 255) / 255.0 * shade * this.warm[i];
+                         this.rgb[at * 3 + i] = this.rgb[at * 3 + i] * (1 - alpha) + lit * alpha;
+                     }
+                 }
+@@ -325,6 +330,10 @@ final class People {
+         double own = 1.0;
+         /** Parts left out (a first person's head). */
+         boolean headless;
++        /** Their arms are drawn apart from them (cosy/CosyLimb). */
++        boolean armless;
++        /** Their legs are out of sight, under a blanket. */
++        boolean legless;
+         /** The body lies as the game lays a sleeper: pitched onto the back about the feet. */
+         Frame base;
+         /** Set when drawn: where each part's frame is (head, body, right arm, left arm, right leg, left leg). */
+@@ -439,10 +448,14 @@ final class People {
+                 if (this.woman && this.file == null) {
+                     this.bust(to, skin, tint, over == 1);
+                 }
+-                cube(to, this.parts[2], skin, tint, 40, 16 + 16 * over, -2, -2, -2, 3, 12, 4, g);
+-                cube(to, this.parts[3], skin, tint, 32 + 16 * over, 48, -1, -2, -2, 3, 12, 4, g);
+-                cube(to, this.parts[4], skin, tint, 0, 16 + 16 * over, -2, 0, -2, 4, 12, 4, g);
+-                cube(to, this.parts[5], skin, tint, 16 - 16 * over, 48, -2, 0, -2, 4, 12, 4, g);
++                if (!this.armless) {
++                    cube(to, this.parts[2], skin, tint, 40, 16 + 16 * over, -2, -2, -2, 3, 12, 4, g);
++                    cube(to, this.parts[3], skin, tint, 32 + 16 * over, 48, -1, -2, -2, 3, 12, 4, g);
++                }
++                if (!this.legless) {
++                    cube(to, this.parts[4], skin, tint, 0, 16 + 16 * over, -2, 0, -2, 4, 12, 4, g);
++                    cube(to, this.parts[5], skin, tint, 16 - 16 * over, 48, -2, 0, -2, 4, 12, 4, g);
++                }
+             }
+         }
+ 
