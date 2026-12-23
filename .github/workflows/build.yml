@@ -1,21 +1,26 @@
 name: Build HexPiece
 
+# One build per push: it compiles the mod, proves it, runs every test, and then publishes that one JAR twice over: as the branch's
+# development build, and, on main, as the latest release when .github/release-notes-<version>.md names a version not released yet.
 on:
   push:
     branches: [main, 'claude/**']
   pull_request:
   workflow_dispatch:
 
+# Pushes to main never cancel or wait for each other (each may carry a release); a newer push to any other branch replaces the older's.
 concurrency:
-  group: build-${{ github.ref }}
+  group: build-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      # write: publishes the built JAR as a per-branch development build (see the last step)
+      # write: publishes the built JAR as a release and as a per-branch development build
       contents: write
+    outputs:
+      released: ${{ steps.release.outputs.released }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -25,13 +30,28 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      # 2.3.2: the sword poses are checked with the animation tools' own rig (numpy) and the katanas' meshes (Pillow reads nothing
-      # here, but tools/sword_view.py imports it)
-      - name: Python packages for the pose checks and the jar's lossless texture compression
+      # numpy and Pillow for the pose checks and the ships' models, oxipng for the jar's lossless texture compression
+      - name: Python packages
         run: python3 -m pip install --quiet numpy pillow pyoxipng==9.1.1
-      # 6.8.3: build.py encodes oversized sounds again (Vorbis) to keep the jar light
+      # build.py encodes oversized sounds again (Vorbis) to keep the jar light
       - name: ffmpeg for the jar's sounds
         run: command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg)
+      # What build.py keeps from build to build: the compressed textures and sounds, the ships' mended models and grids, the packed
+      # blades. Each is filed under a hash of everything it is made from, so a changed file is always made again and only the unchanged
+      # ones are taken from here. Raise the number to start over.
+      - name: Parts made by earlier builds
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/slim
+            build/hull-shells
+            build/rig-models
+            build/deck-grid-cache
+            build/dragon-cache
+            build/katana-cache
+            build/legend-cache
+          key: parts-1-${{ github.run_id }}
+          restore-keys: parts-1-
       - name: Compile patch and verify mod JAR
         id: build
         run: |
@@ -39,15 +59,43 @@ jobs:
           jar=$(ls build/hexpiece-*.jar)
           echo "jar=$jar" >> "$GITHUB_OUTPUT"
           echo "name=$(basename "$jar" .jar)" >> "$GITHUB_OUTPUT"
-      # Actions artifact storage has a quota; when it is full the upload fails but the build does not,
-      # and the JAR is still published as a release below.
-      - uses: actions/upload-artifact@v4
-        continue-on-error: true
-        with:
-          name: ${{ steps.build.outputs.name }}
-          path: ${{ steps.build.outputs.jar }}
-          if-no-files-found: error
-          retention-days: 5
+      - name: Publish the release
+        id: release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          JAR: ${{ steps.build.outputs.jar }}
+        run: |
+          name=$(basename "$JAR" .jar)
+          version="${name#hexpiece-}"
+          notes=".github/release-notes-$version.md"
+          if [ ! -f "$notes" ]; then
+            echo "$version has no release notes: a development build only"
+            exit 0
+          fi
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "v$version is already released"
+            exit 0
+          fi
+          # every release carries HexPiece's credit and disclaimer under its notes
+          {
+            cat "$notes"
+            echo
+            echo "---"
+            echo
+            echo "**HexPiece** is created, designed and maintained by **HexB1tDev**. It is free and never sold."
+            echo
+            echo "_HexPiece is an unofficial, non-commercial fan mod based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names and"
+            echo "characters are the property of Eiichiro Oda, Shueisha and Toei Animation; HexB1tDev does not own the source material and"
+            echo "claims no rights to it. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT._"
+            echo "_See LICENSE, LEGAL.md and CREDITS.md in the repository._"
+          } > release-body.md
+          # the latest release is the highest version, whichever build ends last
+          newest=$( { gh release view --json tagName --jq .tagName 2>/dev/null || true; echo "v$version"; } | sort -V | tail -n 1)
+          [ "$newest" = "v$version" ] && latest=true || latest=false
+          gh release create "v$version" "$JAR" --target "$GITHUB_SHA" "--latest=$latest" --title "HexPiece $version" --notes-file release-body.md
+          echo "released=true" >> "$GITHUB_OUTPUT"
       # One rolling development build per branch (tag dev-<branch>), replaced on every push. Release assets do not count against
       # the Actions artifact quota.
       - name: Publish JAR as a development build
@@ -57,6 +105,12 @@ jobs:
           GH_REPO: ${{ github.repository }}
           JAR: ${{ steps.build.outputs.jar }}
         run: |
+          # a build overtaken by a newer push leaves the development build to that one
+          head=$(gh api "repos/$GH_REPO/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha 2>/dev/null || echo "$GITHUB_SHA")
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "$GITHUB_REF_NAME has moved on to ${head::7}: its own build publishes the development build"
+            exit 0
+          fi
           branch="${GITHUB_REF_NAME#*/}"
           tag="dev-${branch//\//-}"
           version="$(basename "$JAR" .jar)"
@@ -76,3 +130,45 @@ jobs:
           } > dev-notes.md
           gh release create "$tag" "$JAR" --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "HexPiece $version (development build)" --notes-file dev-notes.md
+      # Actions artifact storage has a quota; when it is full the upload fails but the build does not,
+      # and the JAR is published as a release above.
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: ${{ steps.build.outputs.name }}
+          path: ${{ steps.build.outputs.jar }}
+          if-no-files-found: error
+          retention-days: 5
+
+  # After each release only the newest KEEP releases and the newest KEEP workflow runs are kept, the older ones deleted. The
+  # releases' tags are left alone. A run still going can't be deleted and is skipped; the next release's cleanup takes it.
+  cleanup:
+    needs: build
+    if: needs.build.outputs.released == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      KEEP: 5
+    steps:
+      - name: Keep only the newest releases
+        run: |
+          gh release list --limit 1000 --json tagName,createdAt --jq 'sort_by(.createdAt) | reverse | .[].tagName' > releases.txt
+          tail -n +$((KEEP + 1)) releases.txt | while read -r tag; do
+            echo "Deleting release $tag"
+            gh release delete "$tag" --yes || echo "Could not delete release $tag"
+          done
+      - name: Keep only the newest workflow runs
+        run: |
+          gh api --paginate "repos/$GH_REPO/actions/runs?per_page=100" --jq '.workflow_runs[] | "\(.created_at) \(.id) \(.status)"' \
+            | sort -r > runs.txt
+          tail -n +$((KEEP + 1)) runs.txt | while read -r created id status; do
+            if [ "$status" != "completed" ]; then
+              echo "Skipping run $id ($status)"
+              continue
+            fi
+            gh api -X DELETE "repos/$GH_REPO/actions/runs/$id" >/dev/null && echo "Deleted run $id" || echo "Could not delete run $id"
+          done

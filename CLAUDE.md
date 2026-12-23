@@ -25,8 +25,10 @@ RULE: releases. Every push to `main` publishes the jar as the development build 
 `.github/release-notes-<version>.md` publishes `v<version>` as the latest release; after it, only the 5 newest releases and the 5 newest
 workflow runs are kept (the owner: keep 5 versions, delete the older ones).
 
-RULE: a push is done only when GitHub says so. After every push, check `main`'s "Build HexPiece" run (and "Release HexPiece" when release
-notes changed) ends green. A local `python3 build.py` EXIT 0 is not enough on its own.
+RULE: a push is done only when GitHub says so. After every push, check that `main`'s "Build HexPiece" run ends green, and, with new release
+notes, that its "Publish the release" step published `v<version>`. A local `python3 build.py` EXIT 0 is not enough on its own. That one run
+builds the jar once and publishes it as both the release and the development build, with what earlier builds made kept in GitHub's cache
+(build.yml, "Parts made by earlier builds"); pushes to `main` neither cancel nor wait for each other.
 
 RULE: credit, voice, no trace of AI, disclaimers (HexB1tDev, 5.8.7: "From now on, I also need you to start giving me credit for the
 mod. I don't want to see like you addressing me in the updates. I want this to be like as if it's me posting it ... it's just like
@@ -43,7 +45,7 @@ on one piece and that I do not own the source material"). HexPiece is HexB1tDev'
   model name. Never use HexB1tDev's email.
 - The disclaimer, many times over: every Java and Python source starts with tools/notice.py's header (build.py `check_notices` fails
   otherwise; the generators write it; `python3 tools/notice.py` adds it to new files). README.md, LEGAL.md, CREDITS.md, LICENSE,
-  mods.toml (PiecePatch.modsToml) and every release (release.yml and build.yml append it) say that HexPiece is an unofficial,
+  mods.toml (PiecePatch.modsToml) and every release (build.yml appends it) say that HexPiece is an unofficial,
   non-commercial fan work based on ONE PIECE by Eiichiro Oda, that ONE PIECE belongs to Eiichiro Oda, Shueisha and Toei Animation,
   that HexB1tDev does not own the source material, and "NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG
   OR MICROSOFT". Keep all of them.
