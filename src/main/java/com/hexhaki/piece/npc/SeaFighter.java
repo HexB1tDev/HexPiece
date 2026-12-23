@@ -68,7 +68,7 @@ import net.minecraft.world.phys.Vec3;
  * strikes it), and fights with the very moves players do: the same strings, signatures and specials, landed through the same combat ({@link
  * StyleCombat}) and drawn with the same choreography on every client.
  */
-public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts {
+public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts, com.hexhaki.piece.world.Seas.Born {
     static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
     /** The player it is married to ({@link Wed}). */
     static final EntityDataAccessor<String> WED = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135030_);
@@ -339,6 +339,24 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts {
         return this.seaRank >= 0 ? this.seaRank : this.rank() * 2;
     }
 
+    /** How far out it was born (world/Seas.far, blocks). */
+    private double far;
+
+    /** How many times the health of one born in the world's middle. */
+    public double hardy() {
+        return com.hexhaki.piece.world.Seas.health(this.far);
+    }
+
+    @Override
+    public double might() {
+        return com.hexhaki.piece.world.Seas.damage(this.far);
+    }
+
+    @Override
+    public double worth() {
+        return com.hexhaki.piece.world.Seas.worth(this.far);
+    }
+
     /** The look its box was made for (a woman's is smaller: {@link Stature}). */
     private int sized = -1;
 
@@ -384,12 +402,17 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts {
         this.f_19804_.m_135381_(LOOK, look);
         this.f_19804_.m_135381_(STYLE, style.ordinal());
         this.f_19804_.m_135381_(KATANA, katana == null ? 0 : katana.ordinal() + 1);
-        this.m_21051_(Attributes.f_22276_).m_22100_(SeaRules.health(this.seaRank));
+        // as strong as the sea they were born in made them (world/Seas), wherever they go since
+        CompoundTag born = this.getPersistentData().m_128469_(SAVED);
+        this.far = born.m_128441_("Far") ? born.m_128459_("Far") : com.hexhaki.piece.server.SeasServer.far(this.m_9236_(), this.m_20185_(),
+            this.m_20189_());
+        this.m_21051_(Attributes.f_22276_).m_22100_(SeaRules.health(this.seaRank) * this.hardy());
         this.m_21051_(Attributes.f_22279_).m_22100_(SeaRules.SPEED[rank]);
         this.m_21153_(this.m_21233_());
         this.wed(com.hexhaki.piece.server.FamilyServer.spouse(this));
         CompoundTag saved = new CompoundTag();
         saved.m_128405_("Look", look);
+        saved.m_128347_("Far", this.far);
         saved.m_128405_("Rank", this.seaRank);
         saved.m_128405_("Style", style.code());
         saved.m_128405_("Katana", katana == null ? -1 : katana.ordinal());

@@ -10,8 +10,10 @@
  */
 package com.hexhaki.piece.ui;
 
+import com.hexhaki.piece.FruitRanks;
 import com.hexhaki.piece.chat.Glyph;
 import com.hexhaki.piece.hexes.HexRules;
+import com.hexhaki.piece.market.FruitTrade;
 import com.hexhaki.piece.market.Goods;
 import com.hexhaki.piece.market.Market;
 import com.hexhaki.piece.network.S2CMarket;
@@ -22,7 +24,8 @@ import java.util.function.ToIntFunction;
 /**
  * The market's screen (pure), in the look of the Captain's Log: on the left the town's goods, each with what it costs and what the town
  * pays for it now, on tabs by kind when the tradesperson deals in more than one; on the right the good picked, how much of it the town
- * and the player have, and the buttons. At a noble's it lists the Devil Fruits the player carries and what each would bring.
+ * and the player have, and the buttons. At a noble's or the Devil Fruit Dealer's
+ * it lists the Devil Fruits the player carries and what each would bring; what dealers pay by rarity hangs there too.
  */
 public final class MarketView {
     static final int GOLD = 0xFFFFD862;
@@ -77,7 +80,7 @@ public final class MarketView {
     /** The kinds on the tabs: none when there is only one. */
     static List<Goods.Kind> kinds(State s) {
         List<Goods.Kind> out = new ArrayList<>();
-        if (!s.data.noble()) {
+        if (!s.data.fruit()) {
             for (S2CMarket.Row r : s.data.rows()) {
                 Goods.Good g = Goods.of(r.id());
                 if (g != null && !out.contains(g.kind())) {
@@ -90,7 +93,7 @@ public final class MarketView {
 
     /** The rows listed now. */
     public static List<S2CMarket.Row> rows(State s) {
-        if (s.kind < 0 || s.data.noble()) {
+        if (s.kind < 0 || s.data.fruit()) {
             return s.data.rows();
         }
         List<S2CMarket.Row> out = new ArrayList<>();
@@ -140,12 +143,12 @@ public final class MarketView {
         return new int[] {l.x0 + 8, y, l.split() - 6, y + ROW - 2};
     }
 
-    /** Buy one lot (0), buy more (1), sell one (2), sell more (3); at a noble's one wide button (2). */
+    /** Buy one lot (0), buy more (1), sell one (2), sell more (3); one who buys fruit has one wide button (2). */
     static int[] press(Layout l, State s, int k) {
         int x0 = l.split() + 8;
         int x1 = l.x1 - 10;
         int y1 = l.foot() - 4;
-        if (s.data.noble()) {
+        if (s.data.fruit()) {
             return new int[] {x0, y1 - 18, x1, y1};
         }
         int half = (x1 - x0 - 4) / 2;
@@ -172,7 +175,7 @@ public final class MarketView {
             }
         }
         if (row(s) != null) {
-            if (s.data.noble()) {
+            if (s.data.fruit()) {
                 return LogbookView.inside(press(l, s, 2), x, y) ? "sell:1" : null;
             }
             for (int k = 0; k < 4; k++) {
@@ -219,7 +222,7 @@ public final class MarketView {
         if (r == null) {
             return 0;
         }
-        if (s.data.noble()) {
+        if (s.data.fruit()) {
             return buy ? 0 : 1;
         }
         Goods.Good g = Goods.of(r.id());
@@ -241,7 +244,7 @@ public final class MarketView {
         if (r == null || lots <= 0) {
             return 0;
         }
-        if (s.data.noble()) {
+        if (s.data.fruit()) {
             return r.price();
         }
         Goods.Good g = Goods.of(r.id());
@@ -254,7 +257,7 @@ public final class MarketView {
         if (r == null) {
             return "Nothing picked";
         }
-        if (s.data.noble()) {
+        if (s.data.fruit()) {
             return buy ? "Not for sale" : r.price() <= 0 ? s.data.word() : "";
         }
         Goods.Good g = Goods.of(r.id());
@@ -283,13 +286,13 @@ public final class MarketView {
     public static void draw(UiCanvas c, Layout l, State s, String hover) {
         DeckUi.panel(c, l.x0, l.y0, l.x1, l.y1);
         DeckUi.header(c, l.x0, l.y0, l.x1, l.y0 + HEAD);
-        DeckUi.badge(c, s.data.noble() ? Glyph.CROWN : Glyph.HOUSE, l.x0 + 10, l.y0 + 9, 22, 2, 0xDDB257);
+        DeckUi.badge(c, s.data.dealer() ? Glyph.FRUIT : s.data.fruit() ? Glyph.CROWN : Glyph.HOUSE, l.x0 + 10, l.y0 + 9, 22, 2, 0xDDB257);
         String purse = s.data.purse() < 0 ? "Free" : HexRules.brief(s.data.purse());
         int right = l.x1 - 24;
         c.text(purse, right - c.width(purse), l.y0 + 19, GOLD, true);
         c.text(Glyph.HEX.toString(), right - c.width(purse) - 12, l.y0 + 19, 0xFFFFFFFF, false);
         c.text("PURSE", right - c.width("PURSE"), l.y0 + 8, DeckUi.BRASS_DARK, false);
-        c.bigText(s.data.noble() ? "A Noble's Offer" : "Market", l.x0 + 38, l.y0 + 7, DeckUi.TEXT, true, 1.5F);
+        c.bigText(s.data.dealer() ? "Devil Fruit Dealer" : s.data.fruit() ? "A Noble's Offer" : "Market", l.x0 + 38, l.y0 + 7, DeckUi.TEXT, true, 1.5F);
         c.text(c.fit(s.data.keeper(), l.x1 - l.x0 - 130), l.x0 + 38, l.y0 + 24, DeckUi.DIM, false);
         DeckUi.closeButton(c, l.close(), "close".equals(hover));
         List<Goods.Kind> kinds = kinds(s);
@@ -310,8 +313,9 @@ public final class MarketView {
                 return why;
             }
         }
-        if (s.data.noble()) {
-            return "One fruit a day. What a noble buys goes back to the sea.";
+        if (s.data.fruit()) {
+            return s.data.dealer() ? "Every dealer has a price of his own. Every fruit sold goes back to the sea."
+                : "One fruit a day. What a noble buys goes back to the sea.";
         }
         return hover != null && hover.startsWith("sell:") ? "The town has " + HexRules.say(s.data.coin()) + " left to spend today."
             : "Every lot sold here makes the next cheaper. Tomorrow is another day.";
@@ -320,13 +324,16 @@ public final class MarketView {
     static void list(UiCanvas c, Layout l, State s, String hover) {
         List<S2CMarket.Row> rows = rows(s);
         if (rows.isEmpty()) {
-            c.wrap(s.data.word(), l.x0 + 14, top(l, s) + 4, l.x1 - l.x0 - 28, DeckUi.DIM, 12, 6);
+            int under = c.wrap(s.data.word(), l.x0 + 14, top(l, s) + 4, l.x1 - l.x0 - 28, DeckUi.DIM, 12, 6);
+            if (s.data.dealer()) {
+                prices(c, l.x0 + 14, under + 8, Math.min(l.x1 - 14, l.x0 + 230), l.foot() - 4);
+            }
             return;
         }
         int y = top(l, s);
         int sellAt = l.split() - 12;
         int buyAt = sellAt - 40;
-        if (s.data.noble()) {
+        if (s.data.fruit()) {
             c.text("Fruit carried", l.x0 + 12, y, DeckUi.BRASS_DARK, false);
             c.text("Offer", sellAt - c.width("Offer"), y, DeckUi.BRASS_DARK, false);
         } else {
@@ -345,7 +352,7 @@ public final class MarketView {
             DeckUi.card(c, b, on, ("row:" + (k + s.scroll)).equals(hover));
             c.item(r.id(), b[0] + 3, b[1] + 1, 14);
             int ty = b[1] + 4;
-            if (s.data.noble()) {
+            if (s.data.fruit()) {
                 String price = r.price() > 0 ? HexRules.brief(r.price()) : "-";
                 c.text(price, sellAt - c.width(price), ty, GOLD, false);
                 c.text(c.fit(r.name(), sellAt - c.width(price) - b[0] - 28), b[0] + 21, ty, on ? DeckUi.BRASS_LIGHT : DeckUi.TEXT, false);
@@ -373,6 +380,20 @@ public final class MarketView {
         }
     }
 
+    /** What dealers pay for a fruit of each rarity, the least and the most, from y down to {@code foot} at most. */
+    static void prices(UiCanvas c, int x, int y, int x1, int foot) {
+        FruitRanks.Rank[] ranks = FruitRanks.Rank.values();
+        for (int k = 0; k < ranks.length && y + 9 <= foot; k++, y += 11) {
+            int[] range = FruitTrade.range(k);
+            String pays = HexRules.brief(range[0]) + " to " + HexRules.brief(range[1]);
+            c.text(ranks[k].label, x, y, RANKS[k], false);
+            c.text(pays, x1 - c.width(pays), y, GOLD, false);
+        }
+    }
+
+    /** The rarities' colours, as their fruits' names are written. */
+    static final int[] RANKS = {0xFFFFFFFF, 0xFF6FE06F, 0xFF7F9BFF, 0xFFFFB347, 0xFFFF8CF0};
+
     static void detail(UiCanvas c, Layout l, State s, String hover) {
         S2CMarket.Row r = row(s);
         int x = l.split() + 8;
@@ -387,13 +408,16 @@ public final class MarketView {
         int box = small ? 26 : 36;
         DeckUi.well(c, new int[] {x, y, x + box, y + box});
         c.item(r.id(), x + 3, y + 3, box - 6);
-        String name = s.data.noble() || g == null ? r.name() : g.name();
+        String name = s.data.fruit() || g == null ? r.name() : g.name();
         int tx = x + box + 6;
         int under = c.wrap(name, tx, y + 2, x1 - tx, DeckUi.TEXT, 10, 2);
-        if (s.data.noble()) {
-            c.wrap(r.price() > 0 ? "Paid at once, into the purse. The fruit goes back to the sea, for a map to lead to." : s.data.word(), x, y + box + 7,
-                x1 - x, DeckUi.DIM, 11, 6);
+        if (s.data.fruit()) {
+            int told = c.wrap(r.price() > 0 ? s.data.dealer() ? "Paid at once. The fruit goes back to the sea." : "Paid at once, into the purse. The fruit goes back to the sea, for a map to lead to."
+                : s.data.word(), x, y + box + 7, x1 - x, DeckUi.DIM, 11, 6);
             int[] b = press(l, s, 2);
+            if (s.data.dealer()) {
+                prices(c, x, told + 7, x1, b[1] - 4);
+            }
             DeckUi.button(c, b, r.price() > 0 ? "Sell for " + HexRules.brief(r.price()) : "Sell", true, blocked(s, false, 1).isEmpty(),
                 "sell:1".equals(hover));
             return;

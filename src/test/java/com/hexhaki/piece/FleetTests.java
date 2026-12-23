@@ -2413,24 +2413,30 @@ public final class FleetTests {
      * ticks alone, and her ring of coming lies well inside her going.
      */
     static void seaShips() throws Exception {
-        double sum = 0.0;
-        for (int i = 0; i < SeaShips.TIER_WEIGHT.length; i++) {
-            sum += SeaShips.TIER_WEIGHT[i];
-            Check.that(i == 0 || SeaShips.TIER_WEIGHT[i] < SeaShips.TIER_WEIGHT[i - 1], "sea ships: tier " + (i + 1) + " rarer than the one below");
+        com.hexhaki.piece.world.Seas.Sea home = com.hexhaki.piece.world.Seas.Sea.EAST_BLUE;
+        double biggest = 0.0;
+        for (double[] weights : SeaShips.TIER_WEIGHT) {
+            double sum = weights[0] + weights[1] + weights[2];
+            Check.that(weights.length == 3 && Math.abs(sum - 1.0) < 1e-9, "sea ships: the tiers' weights sum to one (" + sum + ")");
+            Check.that(weights[2] > biggest, "sea ships: a flagship likelier in every next sea");
+            biggest = weights[2];
         }
-        Check.that(Math.abs(sum - 1.0) < 1e-9, "sea ships: the tiers' weights sum to one (" + sum + ")");
-        Check.that(SeaShips.tier(0.0) == 1 && SeaShips.tier(0.61) == 1 && SeaShips.tier(0.63) == 2 && SeaShips.tier(0.91) == 2
-            && SeaShips.tier(0.93) == 3 && SeaShips.tier(0.99999) == 3, "sea ships: the rolls' tiers at the edges");
+        Check.that(SeaShips.TIER_WEIGHT.length == com.hexhaki.piece.world.Seas.Sea.values().length, "sea ships: every sea has its ships");
+        for (int i = 1; i < 3; i++) {
+            Check.that(SeaShips.TIER_WEIGHT[0][i] < SeaShips.TIER_WEIGHT[0][i - 1], "sea ships: tier " + (i + 1) + " rarer than the one below in the East Blue");
+        }
+        Check.that(SeaShips.tier(home, 0.0) == 1 && SeaShips.tier(home, 0.61) == 1 && SeaShips.tier(home, 0.63) == 2 && SeaShips.tier(home, 0.91) == 2
+            && SeaShips.tier(home, 0.93) == 3 && SeaShips.tier(home, 0.99999) == 3, "sea ships: the rolls' tiers at the edges");
         java.util.Random r = new java.util.Random(538L);
         int[] count = new int[4];
         int pirates = 0;
         int n = 200000;
         for (int i = 0; i < n; i++) {
-            count[SeaShips.tier(r.nextDouble())]++;
+            count[SeaShips.tier(home, r.nextDouble())]++;
             pirates += SeaShips.pirate(r.nextDouble()) ? 1 : 0;
         }
         for (int t = 1; t <= 3; t++) {
-            Check.that(Math.abs(count[t] / (double) n - SeaShips.TIER_WEIGHT[t - 1]) < 0.005, "sea ships: tier " + t + " comes "
+            Check.that(Math.abs(count[t] / (double) n - SeaShips.TIER_WEIGHT[0][t - 1]) < 0.005, "sea ships: tier " + t + " comes "
                 + count[t] + " times in " + n);
         }
         Check.that(count[3] < count[2] && count[2] < count[1], "sea ships: the biggest the rarest");
@@ -4451,11 +4457,22 @@ public final class FleetTests {
      */
     static void cargo(java.util.function.IntUnaryOperator rand) {
         // the ranks: every weight a chance, a bigger ship's chests finer, the treasure fleet's and the Lord's rare at least
+        for (int tier = 1; tier <= 3; tier++) {
+            double finer = -1.0;
+            for (com.hexhaki.piece.world.Seas.Sea sea : com.hexhaki.piece.world.Seas.Sea.values()) {
+                double mean = 0.0;
+                for (int i = 0; i < 40_000; i++) {
+                    mean += com.hexhaki.piece.fleet.CrateLoot.rank(tier, sea, rand) / 40_000.0;
+                }
+                Check.that(mean > finer + 0.03, "cargo: the farther out, the finer the chests (tier " + tier + ", " + sea.label + ": " + mean + ")");
+                finer = mean;
+            }
+        }
         double before = -1.0;
         for (int tier = 1; tier <= 3; tier++) {
             double mean = 0.0;
             for (int i = 0; i < 20_000; i++) {
-                mean += com.hexhaki.piece.fleet.CrateLoot.rank(tier, rand) / 20_000.0;
+                mean += com.hexhaki.piece.fleet.CrateLoot.rank(tier, com.hexhaki.piece.world.Seas.Sea.EAST_BLUE, rand) / 20_000.0;
             }
             Check.that(mean > before + 0.2, "cargo: the bigger she is, the finer her chests (tier " + tier + ": " + mean + ")");
             before = mean;
@@ -4800,7 +4817,7 @@ public final class FleetTests {
             int[] seen = new int[5];
             int n = 20_000;
             for (int i = 0; i < n; i++) {
-                seen[com.hexhaki.piece.fleet.CrateLoot.rank(tier, rand::nextInt)]++;
+                seen[com.hexhaki.piece.fleet.CrateLoot.rank(tier, com.hexhaki.piece.world.Seas.Sea.EAST_BLUE, rand::nextInt)]++;
             }
             for (int k = 0; k < 5; k++) {
                 Check.near(seen[k] / (double) n, com.hexhaki.piece.fleet.CrateLoot.SHIP[tier - 1][k] / 1000.0, 0.012,
@@ -4897,7 +4914,7 @@ public final class FleetTests {
             "chest ranks: a floating chest keeps its rank, saved and in its taker's hands");
         String ship = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/fleet/FleetShip.java"));
         // its rank by the ship, raised to a treasure map's when it holds one, and only then what is in it
-        int drawn = ship.indexOf("ranks[k] = CrateLoot.rank(this.type.tier, r::m_188503_);");
+        int drawn = ship.indexOf("ranks[k] = CrateLoot.rank(this.type.tier, sea, r::m_188503_);");
         int raised = ship.indexOf("ranks[mapIn] = Math.max(ranks[mapIn], ((com.hexhaki.piece.treasure.TreasureMapItem) map.m_41720_()).rank);");
         int filled = ship.indexOf("FloatingCrate.stacks(CrateLoot.roll(ranks[k], this.type.side, r::m_188503_));");
         Check.that(drawn > 0 && raised > drawn && filled > raised && ship.contains("stacks, ranks[k]);"),

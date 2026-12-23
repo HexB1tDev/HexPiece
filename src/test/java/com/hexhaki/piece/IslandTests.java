@@ -19,6 +19,7 @@ import com.hexhaki.piece.ui.LogbookView;
 import com.hexhaki.piece.world.IslandField;
 import com.hexhaki.piece.world.IslandNames;
 import com.hexhaki.piece.world.Islands;
+import com.hexhaki.piece.world.Seas;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -35,8 +36,82 @@ public final class IslandTests {
         names();
         atlas();
         page();
+        seas();
         wiring();
         Check.done("IslandTests");
+    }
+
+    /** The seas: rings far apart, stronger the farther out and never a step back, an island whole in one of them. */
+    static void seas() throws Exception {
+        Seas.Sea[] all = Seas.Sea.values();
+        Check.that(Seas.at(0, 0) == Seas.Sea.EAST_BLUE && Seas.at(9_999, 0) == Seas.Sea.EAST_BLUE && Seas.at(0, -10_000) == Seas.Sea.GRAND_LINE
+            && Seas.at(-18_000, 18_000) == Seas.Sea.NEW_WORLD, "the East Blue, the Grand Line, the New World");
+        for (int k = 1; k < all.length; k++) {
+            Check.that(all[k].from - all[k - 1].from >= 10_000 && all[k].level > all[k - 1].level, "far apart, each for a higher level: " + all[k].label);
+        }
+        Check.that(Seas.FARTHEST > all[all.length - 1].from + 10_000, "stronger still for a long way out");
+        double[] last = new double[6];
+        for (double far = 0; far <= 60_000; far += 250) {
+            double[] now = {Seas.health(far), Seas.damage(far), Seas.beast(far), Seas.legend(far), Seas.worth(far), Seas.beasts(far)};
+            for (int k = 0; k < now.length; k++) {
+                Check.that(now[k] >= last[k] && now[k] >= 1.0, "never weaker farther out, never under the middle's: " + k + " at " + far);
+            }
+            last = now;
+        }
+        for (double[] at : new double[][] {{Seas.health(0)}, {Seas.damage(0)}, {Seas.beast(0)}, {Seas.legend(0)}, {Seas.worth(0)}, {Seas.beasts(0)}}) {
+            Check.near(at[0], 1.0, 1.0E-9, "the world's middle is as it always was");
+        }
+        Check.that(com.hexhaki.piece.npc.SeaRules.HEALTH[2] * Seas.health(90_000) <= 1024.0, "the hardiest captain's health is one the game can hold");
+        // a border walked along is crossed once
+        double edge = Seas.Sea.GRAND_LINE.from;
+        Check.that(Seas.crossed(null, edge + 1) == Seas.Sea.GRAND_LINE && Seas.crossed(Seas.Sea.EAST_BLUE, edge + 10) == Seas.Sea.EAST_BLUE
+            && Seas.crossed(Seas.Sea.EAST_BLUE, edge + 60) == Seas.Sea.GRAND_LINE && Seas.crossed(Seas.Sea.GRAND_LINE, edge - 10) == Seas.Sea.GRAND_LINE
+            && Seas.crossed(Seas.Sea.GRAND_LINE, edge - 60) == Seas.Sea.EAST_BLUE, "crossed well past it, either way");
+        // an island is one sea's from shore to shore
+        int split = 0;
+        int isles = 0;
+        for (int i = -6; i <= 6; i++) {
+            for (int j = -6; j <= 6; j++) {
+                for (double[] is : com.hexhaki.piece.treasure.TreasureRules.islands(i * IslandField.CELL, j * IslandField.CELL, 77L)) {
+                    double far = Seas.far(is[0], is[1], 77L);
+                    Check.near(far, Math.hypot(is[0], is[1]), 1.0E-6, "an island counts as its middle");
+                    for (int a = 0; a < 6; a++) {
+                        double x = is[0] + Math.cos(a) * is[2] * 0.5;
+                        double z = is[1] + Math.sin(a) * is[2] * 0.5;
+                        Check.near(Seas.far(x, z, 77L), far, 1.0E-6, "wherever on it someone stands");
+                        split += Seas.at(x, z) != Seas.sea(far) ? 1 : 0;
+                    }
+                    isles++;
+                }
+            }
+        }
+        Check.that(isles > 100 && split > 0, "borders do run over islands: " + split + " of " + isles);
+        int[] weights = {500, 300, 150, 45, 5};
+        double before = -1;
+        for (Seas.Sea sea : all) {
+            int[] tilted = Seas.tilt(weights, sea);
+            double sum = 0;
+            double mean = 0;
+            for (int k = 0; k < tilted.length; k++) {
+                Check.that(tilted[k] >= weights[k] && (weights[k] > 0) == (tilted[k] > 0), "no rank goes, none comes");
+                sum += tilted[k];
+                mean += k * tilted[k];
+            }
+            Check.that(mean / sum > before, "finer farther out: " + sea.label);
+            before = mean / sum;
+            Check.that(!Seas.word(sea).isEmpty(), "a word as it is entered");
+        }
+        int[] plain = Seas.tilt(weights, Seas.Sea.EAST_BLUE);
+        for (int k = 0; k < weights.length; k++) {
+            Check.that(plain[k] * (long) weights[0] == weights[k] * (long) plain[0], "the East Blue's as they were: " + k);
+        }
+        // who has their sea's strength
+        for (String who : new String[] {"npc/SeaFighter.java", "npc/SeaBeast.java", "npc/LegendBoss.java"}) {
+            Check.that(Files.readString(SRC.resolve(who)).contains("Seas.Born"), who + " is born of a sea");
+        }
+        String server = Files.readString(SRC.resolve("server/SeasServer.java"));
+        Check.that(server.contains("born.might()") && server.contains("S2CAlert.of(AlertView.Kind.SEA") && server.contains("Deed.SEA"),
+            "blows as strong as the sea, a sea entered told and counted");
     }
 
     static void names() {

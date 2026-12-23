@@ -280,7 +280,9 @@ public final class SeaTalk {
         /** On the road from island to island, a stall on their back: the one townsperson met away from a village (server/CivilianSpawner). */
         TRAVELER("Traveling Merchant"),
         /** Someone with no trade: most of a town, and whoever gave theirs up to marry. */
-        TOWNSFOLK("Townsfolk");
+        TOWNSFOLK("Townsfolk"),
+        /** The one who buys any Devil Fruit, at a price for each rarity (market/FruitTrade); his title stands over his name. */
+        DEALER("Devil Fruit Dealer");
 
         public final String title;
 
@@ -393,14 +395,19 @@ public final class SeaTalk {
         return new Page(pick(TOPICS_OPENED, c.seed() + c.regard()), choices, labels(c, choices));
     }
 
-    /** Whether {@code trade} deals in anything: goods (market/Goods), or a noble's fruit. */
+    /** Whether {@code trade} buys Devil Fruits (market/FruitTrade). */
+    public static boolean fruits(Trade trade) {
+        return trade == Trade.NOBLE || trade == Trade.DEALER;
+    }
+
+    /** Whether {@code trade} deals in anything: goods (market/Goods), or Devil Fruits. */
     static boolean trades(Trade trade) {
-        return trade == Trade.NOBLE || !com.hexhaki.piece.market.Goods.kinds(trade).isEmpty();
+        return fruits(trade) || !com.hexhaki.piece.market.Goods.kinds(trade).isEmpty();
     }
 
     /** A noble with a fruit just bought. */
-    public static String fruitBought(int roll) {
-        return pick(FRUIT_BOUGHT, roll);
+    public static String fruitBought(Trade trade, int roll) {
+        return pick(trade == Trade.DEALER ? DEALER_BOUGHT : FRUIT_BOUGHT, roll);
     }
 
     /** The answers it allows now on the first page. */
@@ -586,8 +593,8 @@ public final class SeaTalk {
                 : new Reply("I'm no cook. Ask at the kitchen.", 0, Effect.NONE);
             case DEED -> c.trade() == Trade.MAYOR ? new Reply(pick(DEED_SHOWN, c.seed() + c.regard()), 0, Effect.DEED)
                 : new Reply("That's the mayor's business.", 0, Effect.NONE);
-            case TRADE -> trades(c.trade()) ? new Reply(pick(c.trade() == Trade.NOBLE ? NOBLE_OPENED : c.trade() == Trade.TRAVELER
-                ? TRAVELER_OPENED : MARKET_OPENED, c.seed() + c.regard()), 0,
+            case TRADE -> trades(c.trade()) ? new Reply(pick(c.trade() == Trade.NOBLE ? NOBLE_OPENED : c.trade() == Trade.DEALER ? DEALER_OPENED
+                : c.trade() == Trade.TRAVELER ? TRAVELER_OPENED : MARKET_OPENED, c.seed() + c.regard()), 0,
                 Effect.MARKET) : new Reply("I've nothing to trade.", 0, Effect.NONE);
             // 5.4.9: a robbery is the server's (server/RobberyServer: the world decides what comes of it); never answered here
             case ROB -> new Reply("", 0, Effect.CLOSE);
@@ -755,6 +762,15 @@ public final class SeaTalk {
                         default -> "I'm " + given + ", a traveling merchant. The next village is always just over the hill.";
                     };
                 }
+                if (c.trade() == Trade.DEALER) {
+                    yield switch (c.temper()) {
+                        case TIMID -> "I'm " + given + ". I deal in Devil Fruits. N-not so loud, please.";
+                        case GRUFF -> given + ". Devil Fruits. I buy them. All of them.";
+                        case CHATTY -> "I'm " + given + ", the Devil Fruit Dealer! I've held forty of them and never once licked one!";
+                        case SHREWD -> given + ". If it has swirls on it, I know what it is worth to the last Hex.";
+                        default -> "I'm " + given + ", the Devil Fruit Dealer. Whatever the sea washes up, I pay for.";
+                    };
+                }
                 boolean plain = c.trade() == null || c.trade() == Trade.TOWNSFOLK;
                 String trade = plain ? "I live here" : "I'm the " + c.trade().title.toLowerCase(java.util.Locale.ROOT) + " around here";
                 yield switch (c.temper()) {
@@ -903,6 +919,9 @@ public final class SeaTalk {
             case TRAVELER -> t == Temper.GRUFF ? "Walk, sell, walk on. The pack gets lighter, the purse gets heavier. That's the job."
                 : pick(new String[] {"I buy on one island and sell on the next. My shop is whatever I can carry.",
                     "No stall, no roof, no rent. I go where the roads go and sell what the last town had too much of."}, roll);
+            case DEALER -> t == Temper.GRUFF ? "Fruit comes in, Hexes go out, fruit goes back to the sea. Don't ask why."
+                : pick(new String[] {"I buy Devil Fruits, any of them. The rarer the fruit, the fatter the purse you leave with.",
+                    "Every fruit I buy goes back to the sea. Someone will find it again, and with luck they'll sell it to me again."}, roll);
             case TOWNSFOLK -> t == Temper.GRUFF ? "Nothing with a sign over the door. I fix my roof and mind my own."
                 : pick(new String[] {"A bit of this, a bit of that. Not everyone needs an apron to be useful.",
                     "I keep a house, I keep a garden, and I keep out of pirates' business."}, roll);
@@ -1205,6 +1224,10 @@ public final class SeaTalk {
         "Carried all the way from the last island. Mind the straps.", "Out here I'm the only shop there is. Lucky I'm an honest one."};
     static final String[] NOBLE_OPENED = {"I collect rarities. Ordinary rarities bore me.", "If it has swirls on it, I am listening.",
         "My cellar holds wine older than this town. What it lacks is fruit.", "Show me something I could not simply order."};
+    static final String[] DEALER_OPENED = {"Swirls, stems and all. Put it on the table.", "Common or mythical, I take them all. Let's see it.",
+        "No questions about where it came from. Only what it is.", "The rarer it is, the longer I count out the Hexes."};
+    static final String[] DEALER_BOUGHT = {"A pleasure. The sea will have it back by nightfall.", "Fine specimen. Your Hexes, counted twice.",
+        "Sold! And you can still swim. Everybody wins.", "Back to the waves with it. Bring me the next one."};
     static final String[] FRUIT_BOUGHT = {"Exquisite! And no, I shan't be taking a bite.", "Marvellous. My guests will talk of nothing else.",
         "Worth every Hex. Do not tell my accountant.", "What a colour! It has already lost its shine for me. To the sea with it, then."};
     static final String[] SOCIAL_OPENED = {"Oh? Like what?", "Sure. What's on your mind?", "Go on, then.", "Something else? I'm listening.",

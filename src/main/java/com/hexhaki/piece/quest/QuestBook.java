@@ -104,6 +104,10 @@ public final class QuestBook {
             List.of(Objective.distinct(Deed.ISLAND, "", 5, "Islands explored")), Reward.of(2000, 150));
         lt("lt_islands_25", "Cartographer", "Set foot on twenty-five different islands.", Category.EXPLORATION,
             List.of(Objective.distinct(Deed.ISLAND, "", 25, "Islands explored")), Reward.of(12000, 800).titled("Cartographer"));
+        lt("lt_grand_line", "Into the Grand Line", "Sail out of the East Blue and into the Grand Line.", Category.EXPLORATION,
+            List.of(Objective.of(Deed.SEA, "GRAND_LINE", 1, "Grand Line reached")), Reward.of(4000, 300));
+        lt("lt_new_world", "The New World", "Cross the Grand Line and reach the New World beyond it.", Category.EXPLORATION,
+            List.of(Objective.of(Deed.SEA, "NEW_WORLD", 1, "New World reached")), Reward.of(20000, 1200).titled("Worst Generation"));
         lt("lt_sail_10k", "Sea Legs", "Sail 10,000 blocks.", Category.NAVAL,
             List.of(Objective.of(Deed.SAIL, 10_000, "Blocks sailed")), Reward.of(3000, 200));
         lt("lt_sail_100k", "Grand Voyager", "Sail 100,000 blocks.", Category.NAVAL,
@@ -115,9 +119,9 @@ public final class QuestBook {
         lt("lt_wealth", "Treasure Hoard", "Own 10,000 Hexes at once, carried or banked.", Category.PROFESSIONS,
             List.of(Objective.reach(Deed.WEALTH, "", 10_000, "Hexes owned")), Reward.of(5000, 0).with("minecraft:diamond", 4));
         // the legendary bosses: a one-time quest each, beaten once, for good
-        lt("lt_kraken", "Terror of the Deep", "Beat the Kraken: its eight tentacles, then the beast itself.", Category.COMBAT,
+        lt("lt_kraken", "Terror of the Deep", "Beat the Kraken where the map marks it: its eight tentacles, then the beast itself.", Category.COMBAT,
             List.of(Objective.of(Deed.KILL, "boss:kraken", 1, "The Kraken beaten")), Reward.of(25000, 1600).titled("Kraken Slayer"));
-        lt("lt_dragon", "The Crimson Tyrant", "Beat Pyrrhax, the Red Dragon of the islands.", Category.COMBAT,
+        lt("lt_dragon", "The Crimson Tyrant", "Beat Pyrrhax, the Red Dragon, on the island the map marks.", Category.COMBAT,
             List.of(Objective.of(Deed.KILL, "boss:dragon", 1, "Pyrrhax beaten")), Reward.of(25000, 1600).titled("Dragonslayer"));
         lt("lt_rare_fish", "Lucky Line", "Reel in five of the sea's treasures.", Category.PROFESSIONS,
             List.of(Objective.of(Deed.FISH, "rare", 5, "Rare catches")), Reward.of(3500, 250));

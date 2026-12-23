@@ -128,19 +128,23 @@ public final class SeaShips {
 
     // ------------------------------------------------------------------------------------------------------------ which ship
 
-    /** The three sizes (the line's tier): the smallest most often, the biggest the rarest. */
-    public static final double[] TIER_WEIGHT = {0.62, 0.30, 0.08};
+    /**
+     * The three sizes (the line's tier) in each sea (world/Seas.Sea): in the East Blue the smallest most often and the biggest the rarest,
+     * in the seas beyond more and more of the big ones.
+     */
+    public static final double[][] TIER_WEIGHT = {{0.62, 0.30, 0.08}, {0.42, 0.40, 0.18}, {0.22, 0.43, 0.35}};
 
-    /** The tier (1 to 3) a roll (0 to 1) gives. */
-    public static int tier(double roll) {
+    /** The tier (1 to 3) a roll (0 to 1) gives in {@code sea}. */
+    public static int tier(com.hexhaki.piece.world.Seas.Sea sea, double roll) {
+        double[] weights = TIER_WEIGHT[sea.ordinal()];
         double at = 0.0;
-        for (int i = 0; i < TIER_WEIGHT.length; i++) {
-            at += TIER_WEIGHT[i];
+        for (int i = 0; i < weights.length; i++) {
+            at += weights[i];
             if (roll < at) {
                 return i + 1;
             }
         }
-        return TIER_WEIGHT.length;
+        return weights.length;
     }
 
     /** Whether the side is the pirates' (a roll 0 to 1): half and half. */

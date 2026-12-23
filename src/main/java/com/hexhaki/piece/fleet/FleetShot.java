@@ -188,7 +188,7 @@ public class FleetShot extends Entity {
         if (this.hitBody instanceof com.hexhaki.piece.npc.SeaBeast beast && beast.m_6084_()) {
             beast.f_19802_ = 0;
             beast.m_6469_(gunner != null ? beast.m_269291_().m_269333_(gunner) : beast.m_269291_().m_287172_(),
-                (float) (beast.m_21233_() * com.hexhaki.piece.boss.BossRules.BEAST_BALL));
+                (float) (beast.healthMost() * com.hexhaki.piece.boss.BossRules.BEAST_BALL));
         }
         if (gunner != null && !this.crewed) {
             com.hexhaki.piece.server.ConquerorAura.exploded(gunner, level, at, BLAST * 1.2);

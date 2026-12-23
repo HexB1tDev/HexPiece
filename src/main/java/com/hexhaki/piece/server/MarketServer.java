@@ -38,8 +38,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.saveddata.SavedData;
 
 /**
- * The islands' markets on the server (market/Market, one to an island, kept with the world) and the nobles who buy Devil Fruits
- * (market/FruitTrade). A talk with a tradesperson opens it (server/SeaTalkServer); every word from the screen is checked here again:
+ * The islands' markets on the server (market/Market, one to an island, kept with the world) and those who buy Devil Fruits,
+ * a town's dealer and its noble (market/FruitTrade). A talk with a tradesperson opens it (server/SeaTalkServer); every word from the screen is checked here again:
  * the tradesperson alive and within reach, the good theirs to deal in, the price no worse than the player was shown, the Hexes and the
  * goods both there. Nothing changes hands unless the whole lot can.
  */
@@ -107,7 +107,7 @@ public final class MarketServer {
 
     /** Whether {@code npc} has anything to do with a market. */
     static boolean deals(Civilian npc) {
-        return !Goods.kinds(npc.trade()).isEmpty() || npc.trade() == SeaTalk.Trade.NOBLE;
+        return !Goods.kinds(npc.trade()).isEmpty() || SeaTalk.fruits(npc.trade());
     }
 
     /** {@code npc}'s goods for {@code player} (opened, or told again after a word). */
@@ -116,8 +116,8 @@ public final class MarketServer {
             return;
         }
         long purse = player.m_150110_().f_35937_ ? -1L : HexServer.purse(player);
-        if (npc.trade() == SeaTalk.Trade.NOBLE) {
-            PieceNetwork.sendTo(player, new S2CMarket(npc.m_19879_(), npc.title(), true, purse, 0, word(level, npc), fruits(player, level, npc)));
+        if (SeaTalk.fruits(npc.trade())) {
+            PieceNetwork.sendTo(player, new S2CMarket(npc.m_19879_(), npc.title(), true, dealer(npc), purse, 0, word(level, npc), fruits(player, level, npc)));
             return;
         }
         Market m = market(level, npc);
@@ -128,18 +128,26 @@ public final class MarketServer {
         for (Goods.Good g : Goods.dealt(npc.trade(), seed, island, day)) {
             rows.add(new S2CMarket.Row(g.id(), "", 0, (float) Market.factor(seed, island, g.id(), day), (float) m.over(g.id())));
         }
-        PieceNetwork.sendTo(player, new S2CMarket(npc.m_19879_(), npc.title(), false, purse, m.coin(), "", rows));
+        PieceNetwork.sendTo(player, new S2CMarket(npc.m_19879_(), npc.title(), false, false, purse, m.coin(), "", rows));
     }
 
-    /** What a noble says when there is nothing to offer for. */
+    private static boolean dealer(Civilian npc) {
+        return npc.trade() == SeaTalk.Trade.DEALER;
+    }
+
+    /** What {@code npc} says when there is nothing to offer for. */
     private static String word(ServerLevel level, Civilian npc) {
+        if (dealer(npc)) {
+            return "No fruit on you? A pity. I buy every kind there is, at my own price. The dealer on the next island has his.";
+        }
         return boughtToday(level, npc) ? "One a day is quite enough excitement. Come back tomorrow."
             : "I pay handsomely for Devil Fruits. Bring me one, whole and uneaten, and we shall talk.";
     }
 
+    /** Whether a noble has had their one fruit of the day; a dealer never has enough. */
     private static boolean boughtToday(ServerLevel level, Civilian npc) {
         CompoundTag data = npc.getPersistentData();
-        return data.m_128441_(BOUGHT) && data.m_128451_(BOUGHT) == HexServer.day(level);
+        return !dealer(npc) && data.m_128441_(BOUGHT) && data.m_128451_(BOUGHT) == HexServer.day(level);
     }
 
     /** The Devil Fruits {@code player} carries and what {@code npc} gives for each (0: not today). */
@@ -150,22 +158,29 @@ public final class MarketServer {
         for (int i = 0; i < pack.m_6643_(); i++) {
             ItemStack stack = pack.m_8020_(i);
             String key = stack.m_41619_() ? null : TreasureServer.key(stack);
-            if (key == null || !real(level, stack, key)) {
+            if (key == null || !real(level, stack, key, npc)) {
                 continue;
             }
             String id = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.m_41720_()).toString();
             if (out.stream().noneMatch(r -> r.id().equals(id))) {
-                out.add(new S2CMarket.Row(id, stack.m_41786_().getString(), done ? 0 : FruitTrade.price(key, npc.seed()), 1.0F, 0.0F));
+                out.add(new S2CMarket.Row(id, stack.m_41786_().getString(), done ? 0 : price(key, npc), 1.0F, 0.0F));
             }
         }
         return out;
     }
 
-    /** Whether {@code stack} is the world's one fruit {@code key} (or a free one's first): a copy is worth nothing. */
-    private static boolean real(ServerLevel level, ItemStack stack, String key) {
+    private static int price(String key, Civilian npc) {
+        return FruitTrade.price(key, npc.seed(), dealer(npc));
+    }
+
+    /**
+     * Whether {@code stack} is the world's one fruit {@code key} (or a free one's first). The dealer takes one from outside the ledger too (the
+     * creative menu's, a command's); a stale copy, whose power has passed on, is worth nothing to anyone.
+     */
+    private static boolean real(ServerLevel level, ItemStack stack, String key, Civilian npc) {
         UUID token = TreasureServer.token(stack);
         int may = TreasureServer.ledger(level).mayEat(key, token);
-        return may == FruitLedger.ONE || may == FruitLedger.CLAIM;
+        return may == FruitLedger.ONE || may == FruitLedger.CLAIM || may == FruitLedger.SPARE && dealer(npc);
     }
 
     /** {@code player}'s word at the screen. */
@@ -185,7 +200,7 @@ public final class MarketServer {
             return;
         }
         npc.talking(player, level.m_46467_() + HOLD);
-        if (npc.trade() == SeaTalk.Trade.NOBLE) {
+        if (SeaTalk.fruits(npc.trade())) {
             if (m.op() == C2SMarket.SELL) {
                 fruit(player, level, npc, m.id());
             }
@@ -257,7 +272,7 @@ public final class MarketServer {
         }
     }
 
-    /** The fruit {@code id} sold to a noble: out of the pack, paid for, and free again in the sea. */
+    /** The fruit {@code id} sold to a noble or a dealer: out of the pack, paid for, and free again in the sea. */
     private static void fruit(ServerPlayer player, ServerLevel level, Civilian npc, String id) {
         if (boughtToday(level, npc)) {
             ShipyardServer.tell(player, "One a day");
@@ -267,22 +282,24 @@ public final class MarketServer {
         for (int i = 0; i < pack.m_6643_(); i++) {
             ItemStack stack = pack.m_8020_(i);
             String key = stack.m_41619_() ? null : TreasureServer.key(stack);
-            if (key == null || !real(level, stack, key)
+            if (key == null || !real(level, stack, key, npc)
                 || !net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.m_41720_()).toString().equals(id)) {
                 continue;
             }
-            int price = FruitTrade.price(key, npc.seed());
+            int price = price(key, npc);
             String name = stack.m_41786_().getString();
             UUID token = TreasureServer.token(stack);
             stack.m_41774_(1);
             if (token != null) {
                 TreasureServer.ledger(level).release(key, token);
             }
-            npc.getPersistentData().m_128405_(BOUGHT, HexServer.day(level));
+            if (!dealer(npc)) {
+                npc.getPersistentData().m_128405_(BOUGHT, HexServer.day(level));
+            }
             HexServer.earn(player, price, "Sold: " + name);
             Quests.post(player, com.hexhaki.piece.quest.Deed.TRADE, npc.m_20148_().toString(), 1);
-            Bubbles.say(npc, SeaTalk.fruitBought(npc.seed() + HexServer.day(level)));
-            Say.to(player, Say.Look.TREASURE, name, HexRules.say(price) + " from " + npc.title() + ". The sea has it back");
+            Bubbles.say(npc, SeaTalk.fruitBought(npc.trade(), npc.seed() + HexServer.day(level)));
+            Say.to(player, Say.Look.TREASURE, name, HexRules.say(price) + " from " + npc.title() + ". The fruit is back in the sea");
             return;
         }
         ShipyardServer.tell(player, "Not in the pack");

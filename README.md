@@ -185,6 +185,9 @@ when you are ready, the bosses wait:
 
 - **Pyrrhax, the Crimson Tyrant**: a dragon that flies in and crash-lands with a roar, breathes fire, splits the ground, swipes with its claws and tail, and gathers a great fireball that must be broken before it is thrown.
 - **The Kraken**: a colossal sea monster you fight one tentacle at a time.
+- Both show themselves in one place at a time, marked on everyone's **Map** for ten minutes with a countdown: open sea for the Kraken, a
+  stretch of an island for Pyrrhax. Players within 1,500 blocks are told how far and which way. Go in and the legend comes; stay away and
+  it is gone. After a fight it rests for an hour.
 - **Sea Kings**: the Lord of the Coast, Sea Cows, Sea Lions and Sea Zebras.
 - **Shanks**: an Emperor of the Sea, sword in hand.
 
@@ -301,8 +304,12 @@ in them, and a townsperson saved from a fight says thank you with a few.
 - **Trade.** Merchants, farmers, fishers, dockhands and doctors buy and sell; talk to one and choose **Let's trade**. Innkeepers buy
   cooked dishes. Every island has its own market: some goods are made there and cheap, others are wanted there and dear. Each lot sold
   makes the next one cheaper, and a town has only so much coin a day, so the money is in sailing goods to where they are wanted.
-- **Nobles** buy a Devil Fruit a day, from 1,500 Hexes for a common one to 25,000 for a mythical one. The fruit goes back to the sea.
-- Every town has a **mayor**, a noble and its own tradespeople. They keep near their homes, and one who is lost is followed by another a
+- The **Devil Fruit Dealer** of every town, his title in gold over his name, buys any Devil Fruit, as many as he is brought: about
+  1,500 Hexes for a common one, 3,000 uncommon, 8,000 rare, 25,000 legendary and **100,000** mythical. Every dealer has an estimate of his
+  own for every fruit, up to a fifth under or over that, so the next island may pay more. Every fruit he buys goes back to the world, to be
+  found again.
+- **Nobles** buy one Devil Fruit a day for up to 30% over its worth, by their own taste.
+- Every town has a **mayor**, a noble, a Devil Fruit Dealer and its own tradespeople. They keep near their homes, and one who is lost is followed by another a
   day later.
 - Townspeople live in towns and are met nowhere else. The one exception is the **traveling merchant**, in a road cloak with a pack on the
   back, who crosses the islands by day, about once a day, and trades on the spot like any merchant.
@@ -313,6 +320,19 @@ in them, and a townsperson saved from a fight says thank you with a few.
 **Islands.** Every island has a name, shown on the screen as you reach it. The first to set foot on one puts it on the chart for everyone.
 The **Map** tab of the Captain's Log (`P`) is that chart: drag to move, scroll to zoom, and click an island to read who holds it, how many
 people live there, how far it is, and which goods are made or wanted there.
+
+**The seas.** The world is three seas, rings round its middle, each a different colour on the Map:
+
+| Sea | From the world's middle | Advised level |
+| --- | --- | --- |
+| **East Blue** | 0 blocks | 1 |
+| **Grand Line** | 10,000 blocks | 50 |
+| **New World** | 25,000 blocks | 250 |
+
+The farther out, the stronger everyone is: pirates and Marines have more health and hit harder, captains and officers are more common, sea
+beasts hunt ships more often, and the Kraken and Pyrrhax are tougher. It pays to go: more XP and Hexes, bigger ships, and finer chests and
+maps. Strength keeps rising up to 40,000 blocks. The screen names a sea as you cross into it. Crew members keep the strength of the sea they
+were recruited in.
 
 **Owning an island.** The mayor of a town sells the island it stands on: talk to them and choose **Let's talk about the island**. The price
 follows its size and its homes, every further island costs more than the last, and it is paid from the bank and the purse together. An

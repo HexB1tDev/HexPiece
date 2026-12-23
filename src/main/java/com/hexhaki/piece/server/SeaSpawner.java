@@ -83,7 +83,8 @@ public final class SeaSpawner {
         double tx = player.m_20185_() + dx / l * past - dz / l * side2;
         double tz = player.m_20189_() + dz / l * past + dx / l * side2;
         long until = now + SeaRules.PATROL_MARCH;
-        for (SeaFighter made : stand(level, side, spot[0], spot[1], SeaRules.patrol(random.m_188500_(), random.m_188500_()), random)) {
+        for (SeaFighter made : stand(level, side, spot[0], spot[1], SeaRules.patrol(SeasServer.sea(level, spot[0], spot[1]),
+            random.m_188500_(), random.m_188500_()), random)) {
             made.march(tx + (random.m_188500_() - 0.5) * 4.0, tz + (random.m_188500_() - 0.5) * 4.0, until);
         }
     }

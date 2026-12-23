@@ -21,9 +21,10 @@ import net.minecraftforge.network.NetworkEvent;
 /**
  * An island's market as one tradesperson ({@code npc}, {@code keeper}) shows it to one player (server/MarketServer): the purse (-1: a
  * creative player, who pays nothing), the coin the town has left, and its goods. A row is a good of market/Goods with its worth here
- * today and how far past its usual stock the town is; a noble's row is a Devil Fruit the player carries, with its own name and price.
+ * today and how far past its usual stock the town is. One who buys Devil Fruits ({@code fruit}: a noble, or the {@code dealer}) shows those the
+ * player carries, each a row with its own name and price.
  */
-public record S2CMarket(int npc, String keeper, boolean noble, long purse, int coin, String word, List<Row> rows) {
+public record S2CMarket(int npc, String keeper, boolean fruit, boolean dealer, long purse, int coin, String word, List<Row> rows) {
     static final int MOST = 90;
 
     public record Row(String id, String name, int price, float factor, float over) {
@@ -32,7 +33,8 @@ public record S2CMarket(int npc, String keeper, boolean noble, long purse, int c
     public static void encode(S2CMarket m, FriendlyByteBuf buf) {
         buf.writeInt(m.npc);
         S2CShipwright.str(buf, m.keeper);
-        buf.writeBoolean(m.noble);
+        buf.writeBoolean(m.fruit);
+        buf.writeBoolean(m.dealer);
         S2CHexes.number(buf, m.purse);
         buf.writeInt(m.coin);
         S2CShipwright.str(buf, m.word);
@@ -51,7 +53,8 @@ public record S2CMarket(int npc, String keeper, boolean noble, long purse, int c
     public static S2CMarket decode(FriendlyByteBuf buf) {
         int npc = buf.readInt();
         String keeper = S2CShipwright.str(buf);
-        boolean noble = buf.readBoolean();
+        boolean fruit = buf.readBoolean();
+        boolean dealer = buf.readBoolean();
         long purse = S2CHexes.number(buf);
         int coin = buf.readInt();
         String word = S2CShipwright.str(buf);
@@ -60,7 +63,7 @@ public record S2CMarket(int npc, String keeper, boolean noble, long purse, int c
         for (int i = 0; i < n; i++) {
             rows.add(new Row(S2CShipwright.str(buf), S2CShipwright.str(buf), buf.readInt(), buf.readFloat(), buf.readFloat()));
         }
-        return new S2CMarket(npc, keeper, noble, purse, coin, word, rows);
+        return new S2CMarket(npc, keeper, fruit, dealer, purse, coin, word, rows);
     }
 
     public static void handle(S2CMarket message, Supplier<NetworkEvent.Context> supplier) {

@@ -44,7 +44,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * stunned, never let go by distance, and everyone who hurt it remembered (each is paid its one-time quest when it falls:
  * server/BossServer).
  */
-public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable {
+public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable, com.hexhaki.piece.world.Seas.Born {
     static final EntityDataAccessor<Integer> CLIP = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> CLIP_START = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> BEFORE = SynchedEntityData.m_135353_(LegendBoss.class, EntityDataSerializers.f_135028_);
@@ -173,6 +173,21 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable 
         this.m_21051_(net.minecraft.world.entity.ai.attributes.Attributes.f_22276_).m_22100_(health / scale);
         this.m_21153_(this.m_21233_());
         this.f_19804_.m_135381_(SCALE, (int) Math.round(scale * 100.0));
+    }
+
+    /** How far out it stands (world/Seas.far): a legend is as terrible as the sea it shows itself in. */
+    private double far() {
+        return com.hexhaki.piece.server.SeasServer.far(this.m_9236_(), this.m_20185_(), this.m_20189_());
+    }
+
+    @Override
+    public double might() {
+        return com.hexhaki.piece.world.Seas.damage(this.far());
+    }
+
+    @Override
+    public double worth() {
+        return com.hexhaki.piece.world.Seas.worth(this.far());
     }
 
     /** Each blow's divisor. */

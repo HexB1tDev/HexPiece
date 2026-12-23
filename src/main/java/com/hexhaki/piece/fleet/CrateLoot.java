@@ -180,9 +180,9 @@ public final class CrateLoot {
         return true;
     }
 
-    /** A chest's rank (fleet/ChestArt's) from a ship of {@code tier}. */
-    public static int rank(int tier, IntUnaryOperator rand) {
-        return rank(SHIP[Math.max(1, Math.min(3, tier)) - 1], rand);
+    /** A chest's rank (fleet/ChestArt's) from a ship of {@code tier} sunk in {@code sea}: the farther the sea, the finer (world/Seas.tilt). */
+    public static int rank(int tier, com.hexhaki.piece.world.Seas.Sea sea, IntUnaryOperator rand) {
+        return rank(com.hexhaki.piece.world.Seas.tilt(SHIP[Math.max(1, Math.min(3, tier)) - 1], sea), rand);
     }
 
     /** A chest's rank by {@code weights} ({@link #FLEET}, {@link #LORD}). */

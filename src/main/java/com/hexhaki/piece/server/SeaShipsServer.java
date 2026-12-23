@@ -139,7 +139,7 @@ public final class SeaShipsServer {
         }
         boolean pirate = SeaShips.pirate(random.m_188500_(), stars);
         int kind = SeaShips.kind(random.m_188500_(), random.m_188500_(), stars);
-        int tier = SeaShips.tier(random.m_188500_());
+        int tier = SeaShips.tier(SeasServer.sea(level, p.m_20185_(), p.m_20189_()), random.m_188500_());
         if (kind == SeaShips.CIVILIAN) {
             tier = Math.min(tier, 2); // 5.5.1: a passenger ship is a sloop or a brig, never a flagship
         }

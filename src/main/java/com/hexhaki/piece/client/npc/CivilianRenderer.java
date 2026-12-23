@@ -41,12 +41,12 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
     static final ResourceLocation[] SKINS = new ResourceLocation[CivilianRules.LOOKS.length];
     static final ResourceLocation[] CLOSED = new ResourceLocation[CivilianRules.LOOKS.length];
     /** The same people in clothes of their own: married, or with no trade any more (npc/Civilian.plain). */
-    static final ResourceLocation[] OWN = new ResourceLocation[CivilianRules.PLAIN];
+    static final ResourceLocation[] OWN = new ResourceLocation[CivilianRules.LOOKS.length];
 
     static {
         for (int i = 0; i < SKINS.length; i++) {
             SKINS[i] = ResourceLocation.m_214293_("hexhaki", "textures/piece/npc/civilian_" + i + ".png");
-            if (i < OWN.length) {
+            if (CivilianRules.trade(i) != com.hexhaki.piece.npc.SeaTalk.Trade.TOWNSFOLK) {
                 OWN[i] = ResourceLocation.m_214293_("hexhaki", "textures/piece/npc/civilian_" + i + "_own.png");
             }
             CLOSED[i] = ResourceLocation.m_214293_("hexhaki", "textures/piece/npc/civilian_" + i + "_closed.png");
@@ -68,7 +68,7 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
     /** What {@code civilian} goes in now: its trade's clothes, or its own. */
     static ResourceLocation skin(Civilian civilian) {
         int look = Math.floorMod(civilian.look(), SKINS.length);
-        return look < OWN.length && civilian.plain() ? OWN[look] : SKINS[look];
+        return OWN[look] != null && civilian.plain() ? OWN[look] : SKINS[look];
     }
 
     /** Drawn as big as people are (npc/Stature). */

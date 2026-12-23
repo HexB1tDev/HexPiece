@@ -45,8 +45,11 @@ public final class NpcTests {
         }
         Check.that(both, "there are women among them");
         for (double roll = 0; roll < 1; roll += 0.01) {
-            int[] ranks = SeaRules.patrol(roll, roll);
-            Check.that(ranks.length >= 2 && ranks.length <= 3, "a patrol is two or three");
+            for (com.hexhaki.piece.world.Seas.Sea sea : com.hexhaki.piece.world.Seas.Sea.values()) {
+                int many = SeaRules.patrol(sea, roll, roll).length;
+                Check.that(many >= 2 && many <= (sea == com.hexhaki.piece.world.Seas.Sea.NEW_WORLD ? 4 : 3), "a patrol is two or three, four in the New World");
+            }
+            int[] ranks = SeaRules.patrol(com.hexhaki.piece.world.Seas.Sea.EAST_BLUE, roll, roll);
             int captains = 0;
             for (int rank : ranks) {
                 captains += rank == 2 ? 1 : 0;
@@ -247,7 +250,7 @@ public final class NpcTests {
         java.util.Random random = new java.util.Random(7);
         for (int i = 0; i < 30000; i++) {
             double patrol = random.nextDouble();
-            for (int tier : SeaRules.patrol(patrol, random.nextDouble())) {
+            for (int tier : SeaRules.patrol(com.hexhaki.piece.world.Seas.Sea.EAST_BLUE, patrol, random.nextDouble())) {
                 int rank = SeaRules.seaRank(tier, random.nextDouble());
                 Check.that(SeaRules.tierOf(rank) == tier && rank < PieceRules.LOCKED, "inside its tier, never a locked rank");
                 seen[rank]++;

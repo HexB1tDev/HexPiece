@@ -31,53 +31,40 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 /**
- * The legendary bosses at large (the Kraken, npc/Kraken; Pyrrhax the Red Dragon, npc/RedDragon): a little rare, never impossible to
- * find: now and then, near a player out at open sea, the Kraken may rise
- * (never as a sea beast's spawn); near a player on an island's ground, Pyrrhax may land (only on islands); never two of a
- * kind at once, and after one is beaten or gone, none of that kind for a long while ({@link BossRules#REST}). Operators call them with
+ * The legendary bosses at large (the Kraken, npc/Kraken; Pyrrhax the Red Dragon, npc/RedDragon): each comes up only in its ground, marked on
+ * everyone's map for ten minutes (server/BossGroundServer: the Kraken's out at open sea, Pyrrhax's on an island); never two of a kind at
+ * once, and after one is beaten or gone, none of that kind for a long while ({@link BossRules#REST}). Operators call them with
  * /hp kraken and /hp dragon. Their introductions and screen shakes go to everyone near; beaten, each leaves a mythical chest (great ores
  * and foods, a mythical fruit scroll: a mythical treasure map) and pays everyone who hurt it (its one-time quest, a great deal of XP).
  */
-@Mod.EventBusSubscriber(modid = "hexhaki")
 public final class BossServer {
     /** The live bosses by kind ("kraken", "dragon"), and when each kind may come again (game time). */
     private static final Map<String, UUID> LIVE = WorldMemory.of(new HashMap<>());
     private static final Map<String, Long> REST_UNTIL = new HashMap<>();
-    private static final Map<UUID, Long> LOOKED = WorldMemory.of(new HashMap<>());
 
     private BossServer() {
     }
 
     // ------------------------------------------------------------------------------------------------------------------ at large
 
-    @SubscribeEvent
-    public static void tick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p) || !(p.m_9236_() instanceof ServerLevel level)
-            || level.m_46472_() != Level.f_46428_ || p.m_5833_()) {
-            return;
-        }
-        long now = level.m_46467_();
-        Long last = LOOKED.get(p.m_20148_());
-        if (last == null || now - last < 0) {
-            LOOKED.put(p.m_20148_(), now);
-            return;
-        }
-        if (now - last < BossRules.LOOK_EVERY) {
-            return;
-        }
-        LOOKED.put(p.m_20148_(), now);
-        RandomSource random = level.m_213780_();
-        if (SeaShipsServer.atSea(level, p.m_20185_(), p.m_20189_()) && WorldEvents.clearOfIslands(p.m_20185_(), p.m_20189_(), level.m_7328_())
-            && random.m_188500_() < BossRules.KRAKEN_CHANCE && free(level, "kraken", now)) {
-            kraken(level, p, false);
-        } else if (onIsland(level, p) && random.m_188500_() < BossRules.DRAGON_CHANCE && free(level, "dragon", now)) {
-            dragon(level, p, false);
-        }
+    private static boolean about(ServerLevel level, String kind) {
+        UUID live = LIVE.get(kind);
+        return live != null && level.m_8791_(live) instanceof LegendBoss b && b.m_6084_();
+    }
+
+    /**
+     * The legend of {@code kind} comes up before {@code p}, who is in its ground (server/BossGroundServer), if one is not about already (an
+     * operator's); false if nowhere there takes it.
+     */
+    static boolean come(ServerLevel level, String kind, ServerPlayer p) {
+        return about(level, kind) || (com.hexhaki.piece.boss.BossGrounds.DRAGON.equals(kind) ? dragon(level, p, false) : kraken(level, p, false)) != null;
+    }
+
+    /** None of {@code kind} before {@code until} (game time). */
+    static void rest(String kind, long until) {
+        REST_UNTIL.put(kind, until);
     }
 
     static boolean onIsland(ServerLevel level, ServerPlayer p) {
@@ -91,13 +78,17 @@ public final class BossServer {
 
     /** Whether no {@code kind} is about and its rest is over. */
     static boolean free(ServerLevel level, String kind, long now) {
-        UUID live = LIVE.get(kind);
-        if (live != null && level.m_8791_(live) instanceof LegendBoss b && b.m_6084_()) {
+        if (about(level, kind)) {
             return false;
         }
         LIVE.remove(kind);
         Long rest = REST_UNTIL.get(kind);
         return rest == null || now >= rest || rest - now > BossRules.REST * 2;
+    }
+
+    /** A legend's toughness at (x, z): for the players near, and for the sea it shows itself in (world/Seas.legend). */
+    static double toughness(ServerLevel level, double x, double z) {
+        return BossRules.toughness(near(level, x, z, 96.0)) * com.hexhaki.piece.world.Seas.legend(SeasServer.far(level, x, z));
     }
 
     static int near(ServerLevel level, double x, double z, double reach) {
@@ -126,10 +117,9 @@ public final class BossServer {
                     return null;
                 }
                 k.m_7678_(x, level.m_5736_() - 0.5, z, (float) Math.toDegrees(a) + 180.0F, 0.0F);
-                k.setup(BossRules.toughness(near(level, x, z, 96.0)));
+                k.setup(toughness(level, x, z));
                 level.m_7967_(k);
                 LIVE.put("kraken", k.m_20148_());
-                tellNear(level, x, z, "The sea churns... §7something vast stirs beneath the waves.");
                 return k;
             }
         }
@@ -167,11 +157,10 @@ public final class BossServer {
                     dragon.m_7678_(x + 0.5, y, z + 0.5, (float) Math.toDegrees(a) + 180.0F, 0.0F);
                     dragon.f_20883_ = (float) Math.toDegrees(a) + 180.0F;
                     dragon.f_20885_ = dragon.f_20883_;
-                    dragon.setup(BossRules.toughness(near(level, x, z, 96.0)));
+                    dragon.setup(toughness(level, x, z));
                     dragon.enter();
                     level.m_7967_(dragon);
                     LIVE.put("dragon", dragon.m_20148_());
-                    tellNear(level, x, z, "A shadow passes over the island... §7wings like sails, and the smell of smoke.");
                     return dragon;
                 }
             }
@@ -197,13 +186,6 @@ public final class BossServer {
             }
         }
         return true;
-    }
-
-    static void tellNear(ServerLevel level, double x, double z, String text) {
-        for (ServerPlayer p : level.m_6907_()) {
-            if (Math.hypot(p.m_20185_() - x, p.m_20189_() - z) < 160.0) {
-            }
-        }
     }
 
     // ------------------------------------------------------------------------------------------------------------------ the show
@@ -272,15 +254,9 @@ public final class BossServer {
                     // 6.7.2: each fighter with Armament on as it falls, not only the last blow's (Galaxy Impact's trial)
                     Quests.post(p, com.hexhaki.piece.quest.Deed.KILL_COATED, "boss:" + kind, 1);
                 }
-                ProgressServer.award(p, com.hexhaki.piece.progress.ProgressConfig.get().xp("legend"), "a legend beaten");
+                ProgressServer.award(p, com.hexhaki.piece.progress.ProgressConfig.get().xp("legend") * boss.worth(), "a legend beaten");
             }
         }
-    }
-
-    /** The full review (5.7.1): a player's look-out clock let go when they leave. */
-    @SubscribeEvent
-    public static void loggedOut(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
-        LOOKED.remove(event.getEntity().m_20148_());
     }
 
     /** One gone with no one near: its kind rests a little (a third of the while). */

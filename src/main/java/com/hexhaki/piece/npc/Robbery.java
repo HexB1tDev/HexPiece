@@ -150,6 +150,10 @@ public final class Robbery {
                 add(out, HexRules.ITEM, 10, 30, roll);
                 seafood(out, 1, 2, 4, roll);
             }
+            case DEALER -> {
+                add(out, HexRules.ITEM, 60, 80, roll);
+                add(out, "minecraft:amethyst_shard", 1, 3, roll);
+            }
             case NOBLE -> {
                 add(out, HexRules.ITEM, 150, 300, roll);
                 add(out, "minecraft:gold_ingot", 1, 3, roll);

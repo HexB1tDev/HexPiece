@@ -37,6 +37,26 @@ public final class Chart {
         }
     }
 
+    /** Where a legend may show itself (boss/BossGrounds): whose, its middle, how wide, and when it goes (this computer's clock). */
+    public record Ground(boolean dragon, double x, double z, double radius, long ends) {
+    }
+
+    private static volatile List<Ground> grounds = List.of();
+
+    /** The grounds as the server has them {@code now} (milliseconds), each lasting its ticks yet. */
+    public static void grounds(List<com.hexhaki.piece.network.S2CGrounds.Mark> marks, long now) {
+        List<Ground> all = new ArrayList<>();
+        for (com.hexhaki.piece.network.S2CGrounds.Mark m : marks) {
+            all.add(new Ground(m.dragon(), m.x(), m.z(), m.radius(), now + m.left() * 50L));
+        }
+        grounds = List.copyOf(all);
+    }
+
+    /** Those still there {@code now}. */
+    public static List<Ground> grounds(long now) {
+        return grounds.stream().filter(g -> g.ends() > now).toList();
+    }
+
     public static List<Isle> isles() {
         return new ArrayList<>(ISLES.values());
     }

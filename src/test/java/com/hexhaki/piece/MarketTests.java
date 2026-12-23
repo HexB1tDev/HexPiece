@@ -267,20 +267,61 @@ public final class MarketTests {
         for (String key : FruitLedger.keys()) {
             int rank = FruitLedger.rank(key);
             for (int seed = -5; seed < 200; seed += 7) {
-                int p = FruitTrade.price(key, seed);
-                Check.that(p > 0 && p <= FruitTrade.most(rank) && p >= FruitTrade.most(rank) * 0.78, "a noble's price for " + key + ": " + p);
-                Check.that(p == FruitTrade.price(key, seed), "the same all day");
+                int p = FruitTrade.price(key, seed, false);
+                Check.that(p > 0 && p <= FruitTrade.most(rank) && p >= FruitTrade.most(rank) * 0.76, "a noble's price for " + key + ": " + p);
+                Check.that(p == FruitTrade.price(key, seed, false), "the same all day");
             }
             priced++;
         }
         Check.that(priced > 10, "every fruit has a price: " + priced);
-        Check.that(FruitTrade.price("NO_SUCH", 3) == 0, "nothing else does");
+        Check.that(FruitTrade.price("NO_SUCH", 3, false) == 0, "nothing else does");
+        int before = 0;
+        for (int rank = 0; rank < FruitTrade.ranks(); rank++) {
+            int[] range = FruitTrade.range(rank);
+            Check.that(range[0] > before && range[1] > range[0] * 1.3, "dealers differ, and none pays as little for a rarer fruit: " + rank);
+            before = range[1];
+        }
+        for (String key : FruitLedger.keys()) {
+            int[] range = FruitTrade.range(FruitLedger.rank(key));
+            Set<Integer> prices = new HashSet<>();
+            double sum = 0;
+            int nobler = 0;
+            for (int seed = -3000; seed < 3000; seed++) {
+                int p = FruitTrade.price(key, seed * 7919, true);
+                Check.that(p >= range[0] && p <= range[1], "a dealer's estimate for " + key + ": " + p);
+                prices.add(p);
+                sum += p / 6000.0;
+                nobler += FruitTrade.price(key, seed * 7919 + 1, false) > p ? 1 : 0;
+            }
+            Check.that(prices.size() > 30, "every dealer his own estimate: " + prices.size() + " for " + key);
+            Check.near(sum / ((range[0] + range[1]) / 2.0), 1.0, 0.02, "its worth in the middle of them");
+            Check.that(nobler > 4200 && nobler < 6000, "a noble is seldom outbid: " + nobler);
+        }
+        // one dealer is dear for one fruit and cheap for another, not dear for all
+        int mixed = 0;
+        for (int seed = 0; seed < 200; seed++) {
+            boolean over = false;
+            boolean under = false;
+            for (String key : FruitLedger.keys()) {
+                int[] range = FruitTrade.range(FruitLedger.rank(key));
+                int p = FruitTrade.price(key, seed * 104729, true);
+                over |= p > (range[0] + range[1]) / 2;
+                under |= p < (range[0] + range[1]) / 2;
+            }
+            mixed += over && under ? 1 : 0;
+        }
+        Check.that(mixed > 190, "a taste for each fruit: " + mixed);
+        Check.that(FruitTrade.price("NO_SUCH", 1, true) == 0, "nothing else");
+        // the only one of its kind: worth an island and its town, and more than every lesser fruit together
+        Check.that(FruitTrade.range(4)[0] > 1.5 * com.hexhaki.piece.island.DeedRules.price(442, 24, 0)
+            && FruitTrade.range(4)[0] > 1.5 * (FruitTrade.range(0)[1] + FruitTrade.range(1)[1] + FruitTrade.range(2)[1] + FruitTrade.range(3)[1]),
+            "a mythical fruit is a fortune");
         Check.that(Galley.MAP_COST > FruitTrade.most(3) + HexRules.BURIED[3][1], "the fleet's map costs more than its fruit and chest bring");
     }
 
     static void talk() {
         for (SeaTalk.Trade t : SeaTalk.Trade.values()) {
-            boolean deals = !Goods.kinds(t).isEmpty() || t == SeaTalk.Trade.NOBLE;
+            boolean deals = !Goods.kinds(t).isEmpty() || SeaTalk.fruits(t);
             String[] seen = {null};
             for (int look = 0; look < CivilianRules.LOOKS.length; look++) {
                 if (CivilianRules.trade(look) == t) {
@@ -311,7 +352,7 @@ public final class MarketTests {
                 rows.add(new S2CMarket.Row(g.id(), "", 0, (float) Market.factor(5L, 9L, g.id(), 2L), 0));
             }
         }
-        return new MarketView.State(new S2CMarket(4, "Ada the Merchant", noble, 900, 700, "", rows));
+        return new MarketView.State(new S2CMarket(4, "Ada the Merchant", noble, false, 900, 700, "", rows));
     }
 
     static void page() {
@@ -347,12 +388,16 @@ public final class MarketTests {
         MarketView.State n = shown(true);
         Check.that(MarketView.price(n, false, 1) == 26_100 && MarketView.blocked(n, false, 1).isEmpty() && MarketView.lots(n, true, 1) == 0,
             "a noble buys and never sells");
+        MarketView.State d = new MarketView.State(new S2CMarket(4, "Silas the Devil Fruit Dealer", true, true, 900, 0, "Nothing on you?",
+            List.of(new S2CMarket.Row("hexhaki:gura_gura_no_mi", "Gura Gura no Mi", FruitTrade.price("GURA", 7, true), 1, 0))));
+        Check.that(MarketView.price(d, false, 1) == FruitTrade.price("GURA", 7, true) && MarketView.blocked(d, false, 1).isEmpty() && MarketView.lots(d, true, 1) == 0,
+            "the dealer buys, and has never had enough");
     }
 
     static void wiring() throws Exception {
         String server = Files.readString(SRC.resolve("server/MarketServer.java"));
         for (String need : new String[] {"Galley.REACH * Galley.REACH", "Goods.dealt(npc.trade()", "HexServer.pay(player, price", "Pack.take(",
-            "market.coin()", "boughtToday(level, npc)", ".release(key, token)", "real(level, stack, key)"}) {
+            "market.coin()", "boughtToday(level, npc)", ".release(key, token)", "real(level, stack, key, npc)", "FruitLedger.SPARE && dealer(npc)", "return !dealer(npc) && data"}) {
             Check.that(server.contains(need), "the server checks: " + need);
         }
         // the fruit is out of the pack before it is paid for, the goods before theirs

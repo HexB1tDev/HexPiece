@@ -77,8 +77,9 @@ public final class PieceNetwork {
      * 83 (7.1.8): a crew's banner is the captain's alone (C2SCrew carries no flag). 84 (7.1.9): ships are built from parts (S2CShipwright).
      * 86 (7.2.2): the bosses' themes told by the server (S2CBossTheme 89).
      * 87 (1.0.1): the Energy bar (S2CEnergy), points into Haki and a fruit's moves one by one (C2SProgress, S2CProgress), Visual Haki a
-     * switch with Future Sight's warnings (C2SObservation, S2CPerceive), its dodges (S2CDodge 90). */
-    private static final String PROTOCOL = "87";
+     * switch with Future Sight's warnings (C2SObservation, S2CPerceive), its dodges (S2CDodge 90).
+     * 88 (1.0.3): the legends' grounds on the map (S2CGrounds 91), the Devil Fruit Dealer (one more trade). */
+    private static final String PROTOCOL = "88";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -211,6 +212,8 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(88, C2SVoyage.class, C2SVoyage::encode, C2SVoyage::decode, C2SVoyage::handle);
         CHANNEL.registerMessage(89, S2CBossTheme.class, S2CBossTheme::encode, S2CBossTheme::decode, S2CBossTheme::handle);
         CHANNEL.registerMessage(90, S2CDodge.class, S2CDodge::encode, S2CDodge::decode, S2CDodge::handle);
+        // 1.0.3: where a legend may show itself now (server/BossGroundServer, the log's Map page)
+        CHANNEL.registerMessage(91, S2CGrounds.class, S2CGrounds::encode, S2CGrounds::decode, S2CGrounds::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

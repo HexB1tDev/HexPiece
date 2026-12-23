@@ -38,7 +38,7 @@ import net.minecraftforge.fml.common.Mod;
  * <li>will: {@code will} (the questions now), {@code will set <good|strength|king|control|freedom|fury|ambition>}, {@code will reset};</li>
  * <li>bounty and honor: {@code bounty <millions>} (pirates), {@code honor <millions>} (Marines), {@code max} (the top of the side, the
  * style mastered), {@code wanted <0-5>}, {@code reset} (the start menu again: gender, flag, style);</li>
- * <li>what nothing else gives: {@code event} (a timed world event), {@code kraken}, {@code dragon} (the legendary bosses), {@code shanks}
+ * <li>what nothing else gives: {@code event} (a timed world event), {@code kraken}, {@code dragon} (the legendary bosses), {@code ground} (where one shows itself), {@code shanks}
  * (the Conqueror's trial's foe, spawned by nothing but his trial and this), {@code kibble} (the Love Kibble,
  * an operator's item), {@code ship forget <player>} (a ship stuck in a player's name struck off).</li>
  * </ul>
@@ -227,6 +227,20 @@ public final class PieceCommands {
             Say.to(player, Say.BOSS, "", up ? "Pyrrhax lands." : "No dry ground ahead for it.");
             return up ? 1 : 0;
         }));
+        // a legend's ground opened within reach, as one opens by itself
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> ground = Commands.m_82127_("ground").requires(OPERATOR);
+        for (String kind : new String[] {com.hexhaki.piece.boss.BossGrounds.KRAKEN, com.hexhaki.piece.boss.BossGrounds.DRAGON}) {
+            ground.then(Commands.m_82127_(kind).executes(context -> {
+                ServerPlayer player = context.getSource().m_81375_();
+                boolean up = player.m_9236_() instanceof net.minecraft.server.level.ServerLevel level
+                    && level.m_46472_() == net.minecraft.world.level.Level.f_46428_ && BossGroundServer.open(level, kind, player, level.m_46467_());
+                if (!up) {
+                    Say.to(player, Say.BOSS, "", "No place for " + com.hexhaki.piece.boss.BossGrounds.name(kind) + " within reach.");
+                }
+                return up ? 1 : 0;
+            }));
+        }
+        hp.then(ground);
         hp.then(Commands.m_82127_("shanks").requires(OPERATOR).executes(PieceCommands::shanks));
         hp.then(Commands.m_82127_("kibble").requires(OPERATOR).executes(context -> kibble(context, 1))
             .then(anyone(Commands.m_82129_("count", IntegerArgumentType.integer(1, com.hexhaki.piece.family.KibbleRules.STACK)),
@@ -256,7 +270,7 @@ public final class PieceCommands {
         "§f/hp rage§7: the scene a death in the family begins, and the Rage it ends in (no one is harmed)",
         "§f/hp will§7 (the questions now), §f/hp will set good|strength|king|control|freedom|fury|ambition§7, §f/hp will reset",
         "§f/hp bounty <millions>§7 (pirates), §f/hp honor <millions>§7 (Marines), §f/hp max§7, §f/hp wanted <0-5>§7, §f/hp hexes <amount>§7, §f/hp reset§7 (the start menu)",
-        "§f/hp event [name|stop]§7, §f/hp kraken§7, §f/hp dragon§7, §f/hp shanks§7, §f/hp kibble [count]§7, §f/hp ship forget <player>"};
+        "§f/hp event [name|stop]§7, §f/hp kraken§7, §f/hp dragon§7, §f/hp ground kraken|dragon§7 (its place on the map), §f/hp shanks§7, §f/hp kibble [count]§7, §f/hp ship forget <player>"};
 
     static int help(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().m_81375_();

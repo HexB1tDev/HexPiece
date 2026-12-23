@@ -43,10 +43,10 @@ public final class Town {
     /** The "lost" of a home no one has lived in yet: someone may come at once. */
     static final long NEVER = 0L;
     /** What every town has, and how many: the mayor and the noble first, for no town is built with them. */
-    static final Object[][] POSTS = {{SeaTalk.Trade.MAYOR, 1}, {SeaTalk.Trade.NOBLE, 1}, {SeaTalk.Trade.MERCHANT, 2},
+    static final Object[][] POSTS = {{SeaTalk.Trade.MAYOR, 1}, {SeaTalk.Trade.NOBLE, 1}, {SeaTalk.Trade.DEALER, 1}, {SeaTalk.Trade.MERCHANT, 2},
         {SeaTalk.Trade.SHIPWRIGHT, 1}, {SeaTalk.Trade.INNKEEPER, 1}, {SeaTalk.Trade.COOK, 1}, {SeaTalk.Trade.DOCTOR, 1},
         {SeaTalk.Trade.FARMER, 1}, {SeaTalk.Trade.FISHER, 1}, {SeaTalk.Trade.DOCKHAND, 1}, {SeaTalk.Trade.TOWNSFOLK, 4}};
-    /** How far from home people go about: by day, a mayor or a noble, and anyone by night (blocks). */
+    /** How far from home people go about: by day, a mayor, a noble or a dealer (always found at the same corner), and anyone by night (blocks). */
     static final double ABOUT = 24.0;
     static final double ABOUT_POST = 10.0;
     static final double ABOUT_NIGHT = 6.0;
@@ -172,7 +172,8 @@ public final class Town {
 
     /** How far {@code trade} goes from home. */
     public static double about(SeaTalk.Trade trade, boolean night) {
-        return night ? ABOUT_NIGHT : trade == SeaTalk.Trade.MAYOR || trade == SeaTalk.Trade.NOBLE ? ABOUT_POST : ABOUT;
+        return night ? ABOUT_NIGHT : trade == SeaTalk.Trade.MAYOR || trade == SeaTalk.Trade.NOBLE
+            || trade == SeaTalk.Trade.DEALER ? ABOUT_POST : ABOUT;
     }
 
     /**

@@ -37,7 +37,7 @@ public final class DeedRules {
     public static int tax(SeaTalk.Trade trade) {
         return switch (trade) {
             case NOBLE -> 150;
-            case MERCHANT, SHIPWRIGHT -> 80;
+            case MERCHANT, SHIPWRIGHT, DEALER -> 80;
             case INNKEEPER, DOCTOR -> 65;
             case COOK -> 55;
             case FARMER, FISHER, DOCKHAND -> 40;

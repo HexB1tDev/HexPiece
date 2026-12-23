@@ -76,10 +76,12 @@ HEADS = {
                  "human_06", "human_11",
                  # the plain townsfolk, six men and six women, in clothes of their own
                  "human_05", "human_08", "human_09", "human_19", "human_20", "human_22",
-                 "human_01", "human_02", "human_03", "human_13", "human_15", "human_16"],
+                 "human_01", "human_02", "human_03", "human_13", "human_15", "human_16",
+                 # the Devil Fruit Dealers, two men
+                 "human_21", "human_25"],
 }
 CIV_LOOKS = [(0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1), (3, 0), (4, 1), (5, 0), (5, 1), (6, 0), (7, 1), (8, 0), (8, 1),
-             (9, 0), (9, 1), (10, 0), (10, 1), (11, 0), (11, 1)] + [(12, 0)] * 6 + [(12, 1)] * 6
+             (9, 0), (9, 1), (10, 0), (10, 1), (11, 0), (11, 1)] + [(12, 0)] * 6 + [(12, 1)] * 6 + [(13, 0)] * 2
 # the trade of those who have none
 PLAIN = 12
 
@@ -809,6 +811,96 @@ def traveler(s, tone, female):
     straw_hat(s, rgb("d2b272"), mul(c, 1.1))
 
 
+# a Devil Fruit's swirl, a pixel a character
+SWIRL = [" ##### ",
+         "#     #",
+         "# ### #",
+         "# # # #",
+         "#   # #",
+         " #### #",
+         "     # "]
+
+
+def swirl(s, x, y, c):
+    """A Devil Fruit's swirl, its upper left corner at (x, y) in units."""
+    for j, row in enumerate(SWIRL):
+        for i, ch in enumerate(row):
+            if ch == "#":
+                s.put(int(x * K) + i, int(y * K) + j, c)
+
+
+def dealer(s, look, tone):
+    """The Devil Fruit Dealer: a long coat (violet, or a deep sea green) with a fruit's swirls in gold on its back and its tails, a black
+    shirt under a brocade waistcoat, a gold chain, black gloves, a broad-brimmed hat and round dark glasses."""
+    violet = look % 2 == 0
+    c = rgb("4b2476") if violet else rgb("12564f")
+    silk = rgb("9a5bd0") if violet else rgb("b0367e")
+    gold = rgb("e8bf52")
+    torso_shirt(s, rgb("26222e"), collar=rgb("35303e"))
+    vest(s, mul(silk, 0.78), gap=1, trim=gold)
+    x0, y0, _, _ = BODY["front"]
+    for row in (3, 5.5, 8):
+        s.dot(x0 + 3.75, y0 + row, gold)
+    # the chain from one side of the waistcoat to the other
+    for px, py in ((2.5, 5), (3, 5.75), (3.5, 6.25), (4, 6.5), (4.5, 6.25), (5, 5.75), (5.25, 5)):
+        s.dot(x0 + px, y0 + py, mul(gold, 1.1))
+    for arm in (R_ARM, L_ARM):
+        sleeve(s, arm, rgb("26222e"), (0, 10))
+        for side in SIDES:
+            s.cloth(arm[side], rgb("17151b"), rows=(9.5, 12), top=1.3, bottom=0.95, noise=0.02)
+        s.cloth(arm["bottom"], rgb("17151b"))
+    for leg in (R_LEG, L_LEG):
+        trousers(s, leg, rgb("2b2733"), rgb("120f15"), 9.5)
+        s.dot(leg["front"][0] + 1.5, leg["front"][1] + 10, gold, size=2)
+    belt(s, rgb("17131a"), gold)
+    coat(s, c, gold, tails=9, buttons=gold)
+    coat_sleeves(s, c, gold)
+    # worn open wider than a captain's, for the waistcoat to be seen
+    x0, y0, _, y1 = JACKET["front"]
+    s.clear((x0 + 2, y0, x0 + 6, y1))
+    s.vline(JACKET["front"], 1.5, gold, thick=1)
+    s.vline(JACKET["front"], 6, gold, thick=1)
+    x0, y0, _, _ = JACKET["back"]
+    swirl(s, x0 + 2.25, y0 + 2.5, gold)
+    swirl(s, x0 + 0.25, y0 + 7.5, mul(silk, 1.15))
+    swirl(s, x0 + 4.25, y0 + 7.5, mul(silk, 1.15))
+    for pants, side in ((R_PANTS, "right"), (L_PANTS, "left")):
+        swirl(s, pants["back"][0] + 0.25, pants["back"][1] + 2.5, gold)
+        swirl(s, pants[side][0] + 0.25, pants[side][1] + 3.5, mul(silk, 1.15))
+    # the fruit pinned to the lapel, a leaf on it
+    x0, y0, _, _ = JACKET["front"]
+    s.rect((x0 + 6.5, y0 + 2.5, x0 + 8, y0 + 4), mul(silk, 1.3))
+    s.dot(x0 + 7, y0 + 3, mul(silk, 0.7))
+    s.dot(x0 + 7.5, y0 + 3.5, mul(silk, 0.7))
+    s.dot(x0 + 7, y0 + 2, rgb("5fd06a"))
+    broad_hat(s, mul(c, 0.55), silk, gold)
+    # the glasses: two round dark panes with a glint, a gold bridge, the arms back along the head
+    x0, y0, _, _ = HAT["front"]
+    for left in (0.75, 4.75):
+        s.rect((x0 + left, y0 + 4.5, x0 + left + 2.5, y0 + 7), rgb("16121c"))
+        s.hline((int(x0 + left), y0, int(x0 + left) + 3, y0 + 8), 4, gold, thick=1)
+        s.dot(x0 + left + 0.5, y0 + 5, rgb("8d86a4"))
+        s.dot(x0 + left + 1, y0 + 4.5, rgb("55506a"))
+    s.rect((x0 + 3.25, y0 + 5, x0 + 4.75, y0 + 5.5), gold)
+    for side in ("right", "left"):
+        s.rect((HAT[side][0] + (4 if side == "right" else 0), HAT[side][1] + 5,
+                HAT[side][2] - (0 if side == "right" else 4), HAT[side][1] + 5.5), gold)
+
+
+def broad_hat(s, c, band, pin):
+    """A felt hat with a dent in its crown, a silk band with a pin, and a broad brim pulled down in front."""
+    s.cloth(HAT["top"], c, top=1.5, bottom=1.15)
+    x0, y0, x1, y1 = HAT["top"]
+    s.vline(HAT["top"], 3.75, mul(c, 0.7), rows=(1, 7), thick=K)
+    for side in SIDES:
+        s.clear((HAT[side][0], HAT[side][1], HAT[side][2], HAT[side][1] + 4))
+        s.cloth(HAT[side], c, rows=(0, 3.5), top=1.45, bottom=0.95)
+        s.hline(HAT[side], 1.5, band, thick=K)
+        s.hline(HAT[side], 2.5, mul(c, 1.9), thick=1)
+        s.hline(HAT[side], 3, mul(c, 0.8), thick=1)
+    s.rect((HAT["left"][0] + 1.5, HAT["left"][1] + 1, HAT["left"][0] + 2.5, HAT["left"][1] + 2.5), pin)
+
+
 def bowler(s, c, band):
     """A round low hat: its crown over the head's top, a band, a narrow brim round it."""
     s.cloth(HAT["top"], c, top=1.5, bottom=1.1)
@@ -837,6 +929,9 @@ def civilian(s, look, tone):
     trade, female = CIV_LOOKS[look]
     if trade in (9, 10, 11):
         {9: noble, 10: mayor, 11: traveler}[trade](s, tone, female)
+        return
+    if trade == 13:
+        dealer(s, look, tone)
         return
     if look == 0:
         # a fisher: a yellow oilskin vest over a blue shirt, rolled sleeves, rolled grey trousers, rubber boots, a straw hat

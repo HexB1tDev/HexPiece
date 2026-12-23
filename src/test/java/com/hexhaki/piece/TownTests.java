@@ -95,7 +95,7 @@ public final class TownTests {
             }
             most = Math.max(most, t.homes().size());
         }
-        Check.that(most <= built + 12, "never more than its own and its posts: " + most);
+        Check.that(most <= built + 13, "never more than its own and its posts: " + most);
         for (long now = 24_000L * 60; now < 24_000L * 70; now += 200) {
             Town.Owed owed = t.owed(now);
             if (owed != null) {
@@ -111,6 +111,7 @@ public final class TownTests {
         Map<SeaTalk.Trade, Integer> now = count(t);
         Check.that(t.people() == t.homes().size() && t.people() == most, "left in peace, everyone is back: " + t.people() + " of " + most);
         Check.that(now.get(SeaTalk.Trade.MAYOR) == 1 && now.get(SeaTalk.Trade.NOBLE) == 1, "one mayor, one noble, ever: " + now);
+        Check.that(now.get(SeaTalk.Trade.DEALER) == 1, "one Devil Fruit Dealer to a town: " + now);
         for (SeaTalk.Trade trade : SeaTalk.Trade.values()) {
             Check.that(trade == SeaTalk.Trade.SAILOR || trade == SeaTalk.Trade.TRAVELER || now.getOrDefault(trade, 0) >= 1, "someone of every trade: " + trade);
         }
@@ -235,10 +236,17 @@ public final class TownTests {
                 && Files.exists(Path.of("src/main/resources/assets/hexhaki/textures/piece/npc/civilian_" + look + "_own.png")),
                 "clothes of their own for a married one: " + look);
         }
-        for (int look = CivilianRules.PLAIN; look < CivilianRules.LOOKS.length; look++) {
-            Check.that(CivilianRules.trade(look) == SeaTalk.Trade.TOWNSFOLK, "no trade from there on: " + look);
+        for (int look = CivilianRules.PLAIN; look < CivilianRules.PLAIN + CivilianRules.PLAINS; look++) {
+            Check.that(CivilianRules.trade(look) == SeaTalk.Trade.TOWNSFOLK, "no trade: " + look);
         }
         Check.that(!CivilianRules.female(CivilianRules.plainLook(false)) && CivilianRules.female(CivilianRules.plainLook(true)), "a man's and a woman's");
+        for (int look = CivilianRules.PLAIN + CivilianRules.PLAINS; look < CivilianRules.LOOKS.length; look++) {
+            Check.that(CivilianRules.trade(look) == SeaTalk.Trade.DEALER && !CivilianRules.female(look)
+                && Files.exists(Path.of("src/main/resources/assets/hexhaki/textures/piece/npc/civilian_" + look + "_own.png")), "a dealer: " + look);
+        }
+        String tag = Files.readString(SRC.resolve("client/npc/WedTag.java"));
+        Check.that(SeaTalk.Trade.DEALER.title.equals("Devil Fruit Dealer") && tag.contains("SeaTalk.Trade.DEALER.title")
+            && c.contains("this.m_20340_(dealer)"), "his title over his name, seen from afar");
         // a village has more people than trades, and never loses one it needs
         for (SeaTalk.Trade t : SeaTalk.Trade.values()) {
             int plain = 0;

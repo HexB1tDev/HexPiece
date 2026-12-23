@@ -291,7 +291,7 @@ public final class TreasureTests {
         int[] seen = new int[5];
         int found = 0;
         for (int i = 0; i < 100000; i++) {
-            seen[TreasureRules.rank(2, r::nextInt)]++;
+            seen[TreasureRules.rank(2, com.hexhaki.piece.world.Seas.Sea.EAST_BLUE, r::nextInt)]++;
             if (TreasureRules.found(2, r::nextInt)) {
                 found++;
             }
@@ -481,7 +481,7 @@ public final class TreasureTests {
         int held = 0;
         for (int i = 0; i < 100_000; i++) {
             for (int k = com.hexhaki.piece.fleet.CrateLoot.crates(3, r::nextInt); k > 0; k--) {
-                held += TreasureRules.root(TreasureRules.rootCargo(com.hexhaki.piece.fleet.CrateLoot.rank(3, r::nextInt)), r::nextInt) ? 1 : 0;
+                held += TreasureRules.root(TreasureRules.rootCargo(com.hexhaki.piece.fleet.CrateLoot.rank(3, com.hexhaki.piece.world.Seas.Sea.EAST_BLUE, r::nextInt)), r::nextInt) ? 1 : 0;
             }
         }
         Check.that(held / 100_000.0 > 0.02 && held / 100_000.0 < 0.05, "a flagship's root is about as rare as a mythical map (" + held + ")");

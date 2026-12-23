@@ -1643,12 +1643,13 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     /**
      * A ship of the sea's own going down throws her chests of cargo over her sides, alternately to port and starboard along her length
      * (CrateLoot.overSide: from just outside her bulwarks, clear of her), a little up and out, so they splash down beside her and float.
-     * Each chest's rank is drawn by her tier, and what it holds by its rank and her side (fleet/CrateLoot); a treasure map makes its chest
+     * Each chest's rank is drawn by her tier and the sea she sank in (world/Seas), and what it holds by its rank and her side (fleet/CrateLoot); a treasure map makes its chest
      * at least of the map's rank.
      */
     private void provisions(ServerLevel level) {
         net.minecraft.util.RandomSource r = level.m_213780_();
         int n = CrateLoot.crates(this.type.tier, r::m_188503_);
+        com.hexhaki.piece.world.Seas.Sea sea = com.hexhaki.piece.server.SeasServer.sea(level, this.m_20185_(), this.m_20189_());
         DeckSolver solver = new DeckSolver();
         double[] from = new double[3];
         double[] out = new double[3];
@@ -1656,12 +1657,12 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         net.minecraft.world.item.ItemStack map = null;
         if (n > 0 && com.hexhaki.piece.treasure.TreasureRules.found(this.type.tier, r::m_188503_)) {
             map = com.hexhaki.piece.server.TreasureServer.draw(level, this.m_20185_(), this.m_20189_(),
-                com.hexhaki.piece.treasure.TreasureRules.rank(this.type.tier, r::m_188503_), r);
+                com.hexhaki.piece.treasure.TreasureRules.rank(this.type.tier, sea, r::m_188503_), r);
         }
         int mapIn = map == null ? -1 : r.m_188503_(n);
         int[] ranks = new int[n];
         for (int k = 0; k < n; k++) {
-            ranks[k] = CrateLoot.rank(this.type.tier, r::m_188503_);
+            ranks[k] = CrateLoot.rank(this.type.tier, sea, r::m_188503_);
         }
         if (mapIn >= 0) {
             ranks[mapIn] = Math.max(ranks[mapIn], ((com.hexhaki.piece.treasure.TreasureMapItem) map.m_41720_()).rank);

@@ -10,6 +10,7 @@ public abstract class Entity {
     /** yo (2.1.3) */ public double f_19855_;
     /** spawnAtLocation(stack) (7.0.2) */ public net.minecraft.world.entity.item.ItemEntity m_19983_(net.minecraft.world.item.ItemStack stack) { throw new UnsupportedOperationException(); }
     /** setCustomName (7.0.2) */ public void m_6593_(net.minecraft.network.chat.Component name) { throw new UnsupportedOperationException(); }
+    /** setCustomNameVisible */ public void m_20340_(boolean visible) { throw new UnsupportedOperationException(); }
     /** moveTo(x, y, z, yaw, pitch) (7.0.2) */ public void m_7678_(double x, double y, double z, float yaw, float pitch) { throw new UnsupportedOperationException(); }
     /** getPersistentData (Forge's IForgeEntity, 7.0.2) */ public net.minecraft.nbt.CompoundTag getPersistentData() { throw new UnsupportedOperationException(); }
     /** getType */ public EntityType<?> m_6095_() { throw new UnsupportedOperationException(); }

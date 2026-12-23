@@ -801,7 +801,10 @@ public class UiPreview {
         }
         Object[][] shots = {{"chart", 17.0, 0, "chart:sea", 640, 360, true}, {"chart-pick", 13.0, 3, "chart:in", 640, 360, true},
             {"chart-far", 34.0, 0, "", 640, 360, true}, {"chart-near", 3.0, 3, "", 640, 360, true}, {"chart-small", 17.0, 1, "", 427, 240, true},
-            {"chart-none", 13.0, 0, "", 427, 240, false}};
+            {"chart-none", 13.0, 0, "", 427, 240, false}, {"chart-seas", 165.0, 0, "chart:kraken", 640, 360, true},
+            {"chart-border", 9.0, 9, "", 640, 360, true}};
+        com.hexhaki.piece.island.Chart.grounds(java.util.List.of(new com.hexhaki.piece.network.S2CGrounds.Mark(false, isles.get(9).x() - 1300, isles.get(9).z() + 900, 170, 9300),
+            new com.hexhaki.piece.network.S2CGrounds.Mark(true, isles.get(9).x() + 60, isles.get(9).z() - 90, 80, 4100)), System.currentTimeMillis());
         for (Object[] shot : shots) {
             com.hexhaki.piece.island.Chart.set((Boolean) shot[6] ? isles : java.util.List.of(), true);
             com.hexhaki.piece.island.Chart.here = true;
@@ -816,6 +819,11 @@ public class UiPreview {
                 state.chartX = pick.x() + 150;
                 state.chartZ = pick.z();
             }
+            if ((Integer) shot[2] == 9) {
+                state.chartPick = null;
+                state.chartX = 6900;
+                state.chartZ = -7200;
+            }
             int w = (Integer) shot[4];
             int h = (Integer) shot[5];
             LogbookView.Layout layout = LogbookView.Layout.of(w, h, LogbookView.MAP);
@@ -828,16 +836,18 @@ public class UiPreview {
         com.hexhaki.piece.npc.SeaTalk.Trade merchant = com.hexhaki.piece.npc.SeaTalk.Trade.MERCHANT;
         com.hexhaki.piece.npc.SeaTalk.Trade inn = com.hexhaki.piece.npc.SeaTalk.Trade.INNKEEPER;
         com.hexhaki.piece.npc.SeaTalk.Trade noble = com.hexhaki.piece.npc.SeaTalk.Trade.NOBLE;
+        com.hexhaki.piece.npc.SeaTalk.Trade dealer = com.hexhaki.piece.npc.SeaTalk.Trade.DEALER;
         Object[][] shots = {{"market", merchant, "minecraft:cocoa_beans", -1, "buy:5", 640, 360}, {"market-yard", merchant, "minecraft:iron_ingot", 2, "sell:5", 640, 360},
             {"market-small", merchant, "minecraft:wheat", -1, "sell:1", 427, 240}, {"market-inn", inn, "", -1, "row:2", 640, 360},
-            {"market-noble", noble, "", -1, "sell:1", 640, 360}, {"market-noble-none", noble, "", -1, "", 427, 240}};
+            {"market-noble", noble, "", -1, "sell:1", 640, 360}, {"market-noble-none", noble, "", -1, "", 427, 240},
+            {"market-dealer", dealer, "", -1, "row:1", 640, 360}, {"market-dealer-none", dealer, "", -1, "", 640, 360}, {"market-dealer-small", dealer, "", -1, "sell:1", 427, 240}};
         for (Object[] shot : shots) {
             java.util.List<com.hexhaki.piece.network.S2CMarket.Row> rows = new java.util.ArrayList<>();
             java.util.Random r = new java.util.Random(6);
-            boolean rich = shot[1] == noble;
+            boolean rich = shot[1] == noble || shot[1] == dealer;
             if (rich && !((String) shot[0]).endsWith("none")) {
-                rows.add(new com.hexhaki.piece.network.S2CMarket.Row("hexhaki:gura_gura_no_mi", "Gura Gura no Mi", 26_140, 1, 0));
-                rows.add(new com.hexhaki.piece.network.S2CMarket.Row("hexhaki:sube_sube_no_mi", "Sube Sube no Mi", 1_460, 1, 0));
+                rows.add(new com.hexhaki.piece.network.S2CMarket.Row("hexhaki:gura_gura_no_mi", "Gura Gura no Mi", shot[1] == dealer ? com.hexhaki.piece.market.FruitTrade.price("GURA", 7, true) : 26_140, 1, 0));
+                rows.add(new com.hexhaki.piece.network.S2CMarket.Row("hexhaki:sube_sube_no_mi", "Sube Sube no Mi", shot[1] == dealer ? com.hexhaki.piece.market.FruitTrade.price("SUBE", 7, true) : 1_460, 1, 0));
             }
             for (com.hexhaki.piece.market.Goods.Good g : com.hexhaki.piece.market.Goods.dealt((com.hexhaki.piece.npc.SeaTalk.Trade) shot[1], 11L, 5L, 9L)) {
                 float over = r.nextInt(3) > 0 ? 0.0F : r.nextInt(5) == 0 ? -g.stock() : (float) (r.nextDouble() * 5 - 2);
@@ -845,7 +855,7 @@ public class UiPreview {
                     g.sold() ? over : Math.abs(over)));
             }
             com.hexhaki.piece.ui.MarketView.State s = new com.hexhaki.piece.ui.MarketView.State(new com.hexhaki.piece.network.S2CMarket(3,
-                rich ? "Aurelio the Noble" : shot[1] == inn ? "Marta the Innkeeper" : "Tomas the Merchant", rich, 862L, 1_084,
+                shot[1] == dealer ? "Silas the Devil Fruit Dealer" : rich ? "Aurelio the Noble" : shot[1] == inn ? "Marta the Innkeeper" : "Tomas the Merchant", rich, shot[1] == dealer, 862L, 1_084,
                 rich ? "I pay handsomely for Devil Fruits. Bring me one, whole and uneaten, and we shall talk." : "", rows));
             s.have = id -> Math.floorMod(id.hashCode(), 5) == 0 ? 0 : Math.floorMod(id.hashCode(), 90);
             s.kind = (Integer) shot[3];
@@ -1526,7 +1536,11 @@ public class UiPreview {
         com.hexhaki.piece.ui.AlertView.Alert isle = new com.hexhaki.piece.ui.AlertView.Alert(com.hexhaki.piece.ui.AlertView.Kind.ISLAND,
             "DISCOVERED", "Coral Hollow", "Nobody's land yet", "");
         Object[][] shots = {{"alert-level-a", level, 0.12}, {"alert-level-b", level, 0.3}, {"alert-level-c", level, 0.7}, {"alert-level-d", level, 1.4},
-            {"alert-level-e", level, 3.1}, {"alert-island", isle, 1.2}};
+            {"alert-level-e", level, 3.1}, {"alert-island", isle, 1.2},
+            {"alert-sea", new com.hexhaki.piece.ui.AlertView.Alert(com.hexhaki.piece.ui.AlertView.Kind.SEA, "ENTERING", "New World",
+                "Only the strongest survive here", "Level 250 or higher advised"), 1.2},
+            {"alert-legend", new com.hexhaki.piece.ui.AlertView.Alert(com.hexhaki.piece.ui.AlertView.Kind.LEGEND, "", "Kraken sighted",
+                "640 blocks north-east", "On the map for 10 minutes"), 1.2}};
         for (Object[] shot : shots) {
             save(dir, (String) shot[0], 427, 130, 3, c -> {
                 c.gradient(0, 0, 427, 90, 0xFF86B4E0, 0xFFBFD8EA);

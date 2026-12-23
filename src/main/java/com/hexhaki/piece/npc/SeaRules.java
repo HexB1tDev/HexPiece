@@ -160,13 +160,17 @@ public final class SeaRules {
         return TITLES[side == Faction.MARINE ? 1 : 0][Math.max(0, Math.min(2, rank))];
     }
 
-    /** A patrol's ranks: two or three grunts, sometimes an officer, now and then a captain. */
-    public static int[] patrol(double roll, double size) {
+    /** How often a patrol of each sea (world/Seas.Sea) is a captain's, and an officer's or a captain's. */
+    static final double[] CAPTAINS = {0.08, 0.14, 0.3};
+    static final double[] OFFICERS = {0.35, 0.5, 0.8};
+
+    /** A patrol's ranks: two or three grunts, sometimes an officer, now and then a captain; both the more often the farther the sea. */
+    public static int[] patrol(com.hexhaki.piece.world.Seas.Sea sea, double roll, double size) {
         int grunts = size < 0.5 ? 2 : 3;
-        if (roll < 0.08) {
-            return new int[] {2, 1, 0};
+        if (roll < CAPTAINS[sea.ordinal()]) {
+            return sea == com.hexhaki.piece.world.Seas.Sea.NEW_WORLD ? new int[] {2, 1, 1, 0} : new int[] {2, 1, 0};
         }
-        if (roll < 0.35) {
+        if (roll < OFFICERS[sea.ordinal()]) {
             int[] ranks = new int[grunts];
             ranks[0] = 1;
             return ranks;

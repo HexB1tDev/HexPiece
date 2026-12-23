@@ -42,7 +42,8 @@ import net.minecraftforge.fml.common.Mod;
 public final class SeaBeastServer {
     /**
      * How often a player sailing is a chance for one (ticks), and the chance. 6.0.7: only a player sailing (server/Activity.sailing:
-     * aboard a ship under way and at the game), and half as often as before: about one in ten minutes under sail.
+     * aboard a ship under way and at the game), and half as often as before: about one in ten minutes under sail
+     * in the East Blue, more often in the seas beyond (world/Seas.beasts).
      */
     static final int EVERY = 2400;
     static final float CHANCE = 0.2F;
@@ -128,6 +129,7 @@ public final class SeaBeastServer {
             event.setCanceled(true); // as many as there may be: an old one loaded again is not let back in
             return;
         }
+        beast.born();
         ABOUT.add(beast);
     }
 
@@ -150,7 +152,8 @@ public final class SeaBeastServer {
             return;
         }
         RandomSource random = level.m_213780_();
-        if (random.m_188501_() > CHANCE || !Activity.sailing(player)) {
+        if (random.m_188501_() > CHANCE * com.hexhaki.piece.world.Seas.beasts(SeasServer.far(level, player.m_20185_(), player.m_20189_()))
+            || !Activity.sailing(player)) {
             return;
         }
         for (SeaBeast b : about()) {

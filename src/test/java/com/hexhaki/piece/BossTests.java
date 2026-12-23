@@ -11,6 +11,7 @@
 package com.hexhaki.piece;
 
 import com.hexhaki.piece.beast.BeastRig;
+import com.hexhaki.piece.boss.BossGrounds;
 import com.hexhaki.piece.boss.BossGuard;
 import com.hexhaki.piece.boss.BossPose;
 import com.hexhaki.piece.boss.BossRules;
@@ -37,7 +38,64 @@ public final class BossTests {
     private BossTests() {
     }
 
+    /** The legends' grounds: open sea for the Kraken, dry land clear of the town for Pyrrhax, in reach before they go. */
+    static void grounds() throws Exception {
+        java.util.Random r = new java.util.Random(12);
+        int seas = 0;
+        int lands = 0;
+        int n = 160;
+        for (int i = 0; i < n; i++) {
+            long seed = 900L + i % 5;
+            double px = (r.nextDouble() - 0.5) * 30_000;
+            double pz = (r.nextDouble() - 0.5) * 30_000;
+            double[] at = BossGrounds.sea(px, pz, seed, r::nextInt);
+            if (at != null) {
+                seas++;
+                double d = Math.hypot(at[0] - px, at[1] - pz);
+                Check.that(d >= BossGrounds.SEA_NEAR - 1 && d <= BossGrounds.SEA_FAR + 1, "a sail away, not on top of them: " + d);
+                for (int k = 0; k < 24; k++) {
+                    double a = Math.PI * k / 12;
+                    double f = com.hexhaki.piece.world.IslandField.field(at[0] + Math.cos(a) * BossGrounds.SEA_RADIUS * 0.9,
+                        at[1] + Math.sin(a) * BossGrounds.SEA_RADIUS * 0.9, seed);
+                    Check.that(f < com.hexhaki.piece.world.IslandField.SEA + 0.3, "open sea all round it: " + f);
+                }
+            }
+            at = BossGrounds.land(px, pz, seed, r::nextInt);
+            if (at != null) {
+                lands++;
+                double[] is = com.hexhaki.piece.world.VillageGround.island(at[0], at[1], seed);
+                Check.that(is != null && com.hexhaki.piece.world.IslandField.field(at[0], at[1], seed) > com.hexhaki.piece.world.IslandField.COAST, "on an island");
+                int[] town = com.hexhaki.piece.world.VillageGround.chosen(is[0], is[1], seed);
+                Check.that(town == null || Math.hypot(town[0] * 16 - at[0], town[1] * 16 - at[1]) >= BossGrounds.TOWN_CLEAR, "clear of its town");
+                Check.that(Math.hypot(at[0] - px, at[1] - pz) <= BossGrounds.LAND_FAR, "within reach");
+            }
+        }
+        Check.that(seas > n * 0.9, "there is nearly always a stretch of open sea: " + seas + " of " + n);
+        Check.that(lands > n * 0.15, "and an island often enough: " + lands + " of " + n);
+        BossGrounds.Ground g = new BossGrounds.Ground(BossGrounds.KRAKEN, 100, 200, BossGrounds.SEA_RADIUS, 12_000);
+        Check.that(g.holds(100, 200) && g.holds(100 + BossGrounds.SEA_RADIUS - 1, 200) && !g.holds(100 + BossGrounds.SEA_RADIUS + 1, 200), "inside is inside");
+        Check.that(BossGrounds.LAST == 10 * 60 * 20 && BossGrounds.WAIT_MOST < 20 * 20, "ten minutes; it comes up within seconds of someone sailing in");
+        double minutes = BossGrounds.LOOK_EVERY / 1200.0 / BossGrounds.CHANCE;
+        Check.that(minutes >= 15 && minutes <= 40, "one opens every so often: " + minutes + " minutes");
+        Check.that(BossGrounds.way(640, 0).equals("640 blocks east") && BossGrounds.way(-300, 300).equals("420 blocks south-west")
+            && BossGrounds.way(0, -95).equals("100 blocks north"), "how far and which way");
+        // the legends come up nowhere else
+        String src = "src/main/java/com/hexhaki/piece/server/";
+        String ground = Files.readString(Path.of(src + "BossGroundServer.java"));
+        String boss = Files.readString(Path.of(src + "BossServer.java"));
+        Check.that(!boss.contains("PlayerTickEvent") && ground.contains("BossServer.come(level, ground.kind(), in)") && ground.contains("now >= ground.until()")
+            && ground.contains("BossServer.free(level, kind, now)"), "only in their grounds, one of a kind at a time");
+        Check.that(ground.contains("PlayerLoggedInEvent") && ground.contains("WorldMemory.of("), "whoever logs in has them on the map; none is left over from another world");
+        // what the map gets is what it draws
+        com.hexhaki.piece.network.S2CGrounds m = new com.hexhaki.piece.network.S2CGrounds(java.util.List.of(
+            new com.hexhaki.piece.network.S2CGrounds.Mark(false, -1200, 340, 170, 9000), new com.hexhaki.piece.network.S2CGrounds.Mark(true, 55, -6, 80, 1)));
+        com.hexhaki.piece.island.Chart.grounds(m.marks(), 1_000L);
+        Check.that(com.hexhaki.piece.island.Chart.grounds(1_020L).size() == 2 && com.hexhaki.piece.island.Chart.grounds(1_051L).size() == 1
+            && com.hexhaki.piece.island.Chart.grounds(1_000L + 9000 * 50L).isEmpty(), "each off the map when its time is up");
+    }
+
     public static void main(String[] args) throws Exception {
+        grounds();
         clips();
         strikes();
         rules();

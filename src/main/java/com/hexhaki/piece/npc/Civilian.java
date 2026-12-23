@@ -189,11 +189,13 @@ public class Civilian extends PathfinderMob implements Wed, Acts {
         return this.f_19804_.m_135370_(WED);
     }
 
-    /** Married, the name tag has the name alone, the player's over it; their trade is given up ({@link #plain}). */
+    /** Married, the name tag has the name alone, the player's over it; their trade is given up ({@link #plain}). A dealer's has it alone too. */
     @Override
     public void wed(String player) {
         this.f_19804_.m_135381_(WED, player);
-        this.m_6593_(Component.m_237113_(player.isEmpty() ? this.title() : SeaNames.given(this.seed(), this.female())));
+        boolean dealer = this.trade() == SeaTalk.Trade.DEALER;
+        this.m_6593_(Component.m_237113_(player.isEmpty() && !dealer ? this.title() : SeaNames.given(this.seed(), this.female())));
+        this.m_20340_(dealer); // seen across the square, his title over it (client/npc/WedTag)
     }
 
     /** Whether it has no trade: born without one, given up, or married; it goes in clothes of its own then. */

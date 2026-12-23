@@ -11,10 +11,12 @@
 package com.hexhaki.piece.ui;
 
 import com.hexhaki.piece.chat.Glyph;
+import com.hexhaki.piece.boss.BossGrounds;
 import com.hexhaki.piece.island.Chart;
 import com.hexhaki.piece.island.Isle;
 import com.hexhaki.piece.world.IslandField;
 import com.hexhaki.piece.world.IslandSide;
+import com.hexhaki.piece.world.Seas;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -24,13 +26,15 @@ import java.util.Random;
 /**
  * The Captain's Log's Map page (pure): the known sea across the whole screen, every island anyone has found drawn in its own shape with its
  * beach, its woods and its town, its name under it. An island someone owns has its coast in their colour and a crown; one's own is gold.
- * Dragged, zoomed about the mouse, and an island picked reads on a card at the right. The player is the arrow.
+ * Dragged, zoomed about the mouse, and an island picked reads on a card at the right. The player is the arrow. The seas (world/Seas) are
+ * told apart by their water and the dashed borders between them; where a legend may show itself (boss/BossGrounds) is a ring that beats, with
+ * how long it lasts yet.
  */
 public final class ChartView {
     /** Blocks to a pixel: as it opens, the closest, the farthest, and one step of the wheel. */
     public static final double USUAL = 17.0;
     public static final double CLOSEST = 1.6;
-    public static final double FARTHEST = 90.0;
+    public static final double FARTHEST = 220.0;
     static final double STEP = 1.22;
     static final int SPOKES = 56;
     static final int CARD = 158;
@@ -102,7 +106,7 @@ public final class ChartView {
 
     static int[] card(LogbookView.Layout l, Isle i) {
         int[] b = sea(l);
-        int tall = i != null && i.town() ? i.mine() ? 179 : 168 : 104;
+        int tall = i != null && i.town() ? i.mine() ? 190 : 179 : 115;
         int w = Math.min(CARD, (b[2] - b[0]) * 2 / 5);
         return new int[] {b[2] - w - 5, b[1] + 5, b[2] - 5, Math.min(b[3] - 5, b[1] + 5 + tall)};
     }
@@ -121,6 +125,11 @@ public final class ChartView {
         }
         if (s.chartPick != null && Chart.of(s.chartPick) != null && LogbookView.inside(card(l, Chart.of(s.chartPick)), x, y)) {
             return "chart:card";
+        }
+        for (Chart.Ground g : Chart.grounds(System.currentTimeMillis())) {
+            if (Math.hypot(x - px(l, s, g.x()), y - py(l, s, g.z())) <= wide(s, g)) {
+                return g.dragon() ? "chart:dragon" : "chart:kraken";
+            }
         }
         for (Isle i : Chart.isles()) {
             double dx = x - px(l, s, i.x());
@@ -150,6 +159,12 @@ public final class ChartView {
         if ("chart:here".equals(hover)) {
             return "Back to where the arrow is.";
         }
+        if ("chart:kraken".equals(hover)) {
+            return "The Kraken was sighted here. Sail in to bring it up.";
+        }
+        if ("chart:dragon".equals(hover)) {
+            return "Pyrrhax was sighted here. Set foot there to bring it down.";
+        }
         if (hover != null && hover.startsWith("chart:isle:")) {
             Isle i = Chart.of(Long.parseLong(hover.substring(11)));
             return i == null ? "" : i.name() + ": click to read it.";
@@ -166,6 +181,7 @@ public final class ChartView {
     public static void draw(UiCanvas c, LogbookView.Layout l, LogbookView.State s, String hover, double time) {
         int[] b = sea(l);
         c.gradient(b[0], b[1], b[2], b[3], 0xFF123149, 0xFF0B2135);
+        seas(c, l, s, b);
         lines(c, l, s, b, time);
         List<Isle> isles = Chart.isles();
         isles.removeIf(i -> {
@@ -177,6 +193,7 @@ public final class ChartView {
         for (Isle i : isles) {
             isle(c, b, i, px(l, s, i.x()), py(l, s, i.z()), s.chartScale, hover != null && hover.equals("chart:isle:" + i.id()) || i.id() == (s.chartPick == null ? Long.MIN_VALUE : s.chartPick), time);
         }
+        grounds(c, l, s, b, hover, time);
         names(c, l, s, b, isles, hover);
         player(c, l, s, b, time);
         DeckUi.border(c, b[0], b[1], b[2], b[3], DeckUi.RULE);
@@ -199,6 +216,185 @@ public final class ChartView {
         if (Chart.isles().isEmpty()) {
             c.centered("Nothing is on the chart yet.", (b[0] + b[2]) / 2, (b[1] + b[3]) / 2 - 24, DeckUi.TEXT, true);
             c.centered("The first to reach an island draws it here for everyone.", (b[0] + b[2]) / 2, (b[1] + b[3]) / 2 - 12, DeckUi.DIM, true);
+        }
+    }
+
+    /** The water of each sea past the East Blue's: a shade over the page, and how dark its border's dashes are. */
+    static final int[] WATER = {0, 0x1CE8B64A, 0x30D2453F};
+
+    /** The seas: each one's water, a row at a time, and the dashed border where it starts (its names: {@link #seaNames}). */
+    static void seas(UiCanvas c, LogbookView.Layout l, LogbookView.State s, int[] b) {
+        double ox = px(l, s, 0.0);
+        double oy = py(l, s, 0.0);
+        Seas.Sea[] all = Seas.Sea.values();
+        for (int k = 1; k < all.length; k++) {
+            double in = all[k].from / s.chartScale;
+            double out = k + 1 < all.length ? all[k + 1].from / s.chartScale : Double.MAX_VALUE;
+            // the page's nearest and farthest corner from the world's middle: all of it in this sea, or none
+            double least = Math.hypot(Math.max(0.0, Math.max(b[0] - ox, ox - b[2])), Math.max(0.0, Math.max(b[1] - oy, oy - b[3])));
+            double most = Math.hypot(Math.max(Math.abs(b[0] - ox), Math.abs(b[2] - ox)), Math.max(Math.abs(b[1] - oy), Math.abs(b[3] - oy)));
+            if (least >= out || most <= in) {
+                continue;
+            }
+            if (least >= in && most <= out) {
+                c.fill(b[0], b[1], b[2], b[3], WATER[k]);
+                continue;
+            }
+            for (int y = b[1]; y < b[3]; y += 2) {
+                double dy = y + 1 - oy;
+                int foot = Math.min(b[3], y + 2);
+                double far = out == Double.MAX_VALUE ? Double.MAX_VALUE : Math.sqrt(Math.max(0.0, out * out - dy * dy));
+                double near = Math.sqrt(Math.max(0.0, in * in - dy * dy));
+                water(c, b, ox - far, ox - near, y, foot, WATER[k]);
+                water(c, b, ox + near, ox + far, y, foot, WATER[k]);
+            }
+        }
+        double way = way(l, s, b);
+        for (int k = 1; k < all.length; k++) {
+            double r = all[k].from / s.chartScale;
+            int colour = all[k].colour & 0xFFFFFF | 0xB0000000;
+            // the dashes, only those near the page: a border can be a hundred pages round
+            double reach = Math.min(Math.PI, Math.hypot(b[2] - b[0], b[3] - b[1]) * 0.8 / r);
+            double step = 9.0 / r;
+            for (double a = Math.floor((way - reach) / step) * step; a <= way + reach; a += step) {
+                for (int dot = 0; dot < 5; dot++) {
+                    double at = a + dot / r;
+                    int x = (int) Math.round(ox + Math.cos(at) * r);
+                    int y = (int) Math.round(oy + Math.sin(at) * r);
+                    if (x >= b[0] && x < b[2] && y >= b[1] && y < b[3]) {
+                        c.fill(x, y, x + 1, y + 1, colour);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Which way the page's middle lies from the world's (radians); north when they are the same. */
+    private static double way(LogbookView.Layout l, LogbookView.State s, int[] b) {
+        double mx = (b[0] + b[2]) / 2.0 - px(l, s, 0.0);
+        double my = (b[1] + b[3]) / 2.0 - py(l, s, 0.0);
+        return Math.hypot(mx, my) < 1.0 ? -Math.PI / 2 : Math.atan2(my, mx);
+    }
+
+    /** Both seas' names either side of each border on the page, at the spot nearest the page's middle where nothing lies in the way. */
+    private static void seaNames(UiCanvas c, LogbookView.Layout l, LogbookView.State s, int[] b, List<int[]> taken) {
+        Seas.Sea[] all = Seas.Sea.values();
+        double way = way(l, s, b);
+        for (int k = 1; k < all.length; k++) {
+            double r = all[k].from / s.chartScale;
+            for (int n = 0; n < 24; n++) {
+                double a = way + (n + 1) / 2 * (n % 2 == 0 ? 1 : -1) * Math.min(0.26, 34.0 / r);
+                int[] out = label(c, l, s, all[k], a, r, 1);
+                int[] in = label(c, l, s, all[k - 1], a, r, -1);
+                if (free(b, taken, out) && free(b, taken, in)) {
+                    taken.add(out);
+                    taken.add(in);
+                    c.centered(all[k].label.toUpperCase(java.util.Locale.ROOT), (out[0] + out[2]) / 2, out[1] + 1, all[k].colour & 0xFFFFFF | 0xD0000000, true);
+                    c.centered(all[k - 1].label.toUpperCase(java.util.Locale.ROOT), (in[0] + in[2]) / 2, in[1] + 1,
+                        all[k - 1].colour & 0xFFFFFF | 0xD0000000, true);
+                    break;
+                }
+            }
+        }
+    }
+
+    /** Where {@code sea}'s name goes beside the border {@code r} pixels round, at the angle {@code a}: outside it (1) or inside (-1), clear of it. */
+    private static int[] label(UiCanvas c, LogbookView.Layout l, LogbookView.State s, Seas.Sea sea, double a, double r, int side) {
+        int w = c.width(sea.label.toUpperCase(java.util.Locale.ROOT)) / 2 + 3;
+        double off = r + side * (5 + Math.abs(Math.cos(a)) * w + Math.abs(Math.sin(a)) * 6);
+        int x = (int) Math.round(px(l, s, 0.0) + Math.cos(a) * off);
+        int y = (int) Math.round(py(l, s, 0.0) + Math.sin(a) * off);
+        return new int[] {x - w, y - 5, x + w, y + 5};
+    }
+
+    private static void water(UiCanvas c, int[] b, double x0, double x1, int y0, int y1, int argb) {
+        int from = (int) Math.round(Math.max(b[0], x0));
+        int to = (int) Math.round(Math.min(b[2], x1));
+        if (from < to) {
+            c.fill(from, y0, to, y1, argb);
+        }
+    }
+
+    /** How wide a legend's ground is on the page (pixels), never too small to see. */
+    static double wide(LogbookView.State s, Chart.Ground g) {
+        return Math.max(9.0, g.radius() / s.chartScale);
+    }
+
+    /** What each ground takes up on the page with its name and its time under it, or over it where another's lie in the way. */
+    private static List<int[]> groundBoxes(LogbookView.Layout l, LogbookView.State s, List<Chart.Ground> grounds) {
+        List<int[]> out = new ArrayList<>();
+        for (Chart.Ground g : grounds) {
+            int x = (int) Math.round(px(l, s, g.x()));
+            int y = (int) Math.round(py(l, s, g.z()));
+            int r = (int) Math.ceil(wide(s, g)) + 2;
+            int w = Math.max(r, 28);
+            int[] under = {x - w, y - r, x + w, y + r + 21};
+            out.add(out.stream().anyMatch(t -> crosses(t, under)) ? new int[] {x - w, y - r - 21, x + w, y + r} : under);
+        }
+        return out;
+    }
+
+    /** Where a legend may show itself: a ring that beats over a red water, the legend's mark in it, its name and its time under it. */
+    static void grounds(UiCanvas c, LogbookView.Layout l, LogbookView.State s, int[] b, String hover, double time) {
+        long now = System.currentTimeMillis();
+        List<Chart.Ground> all = Chart.grounds(now);
+        List<int[]> boxes = groundBoxes(l, s, all);
+        for (int k = 0; k < all.size(); k++) {
+            Chart.Ground g = all.get(k);
+            double x = px(l, s, g.x());
+            double y = py(l, s, g.z());
+            double r = wide(s, g);
+            if (x + r < b[0] || x - r > b[2] || y + r < b[1] || y - r > b[3]) {
+                continue;
+            }
+            String kind = g.dragon() ? BossGrounds.DRAGON : BossGrounds.KRAKEN;
+            int colour = BossGrounds.colour(kind) & 0xFFFFFF;
+            boolean lit = ("chart:" + kind).equals(hover);
+            double beat = time * 0.8 - Math.floor(time * 0.8);
+            round(c, b, x, y, r, (lit ? 0x70 : 0x4A) << 24 | colour);
+            edge(c, b, x, y, r, 0xFF000000 | colour);
+            edge(c, b, x, y, r + 1.0 + beat * 7.0, (int) Math.round(200 * (1.0 - beat)) << 24 | colour);
+            int cx = (int) Math.round(x);
+            int cy = (int) Math.round(y);
+            if (cx - 5 > b[0] && cx + 5 < b[2] && cy - 5 > b[1] && cy + 5 < b[3]) {
+                c.centered(Glyph.BOSS.toString(), cx, cy - 4, 0xFFFFFFFF, true);
+            }
+            int[] box = boxes.get(k);
+            int top = box[3] - cy > cy - box[1] ? box[3] - 19 : box[1] + 1;
+            String name = BossGrounds.name(kind);
+            int w = c.width(name) / 2 + 1;
+            if (cx - w > b[0] && cx + w < b[2] && top > b[1] && top + 19 < b[3]) {
+                c.centered(name, cx, top, 0xFF000000 | colour, true);
+                long left = Math.max(0L, g.ends() - now) / 1000L;
+                c.centered(left / 60 + ":" + (left % 60 < 10 ? "0" : "") + left % 60, cx, top + 10, 0xFFF4F1E4, true);
+            }
+        }
+    }
+
+    /** A filled circle and a circle's line of enough corners to be round at any size. */
+    private static void round(UiCanvas c, int[] b, double x, double y, double r, int argb) {
+        int n = 40;
+        double[] xs = new double[n];
+        double[] ys = new double[n];
+        for (int k = 0; k < n; k++) {
+            xs[k] = x + Math.cos(Math.PI * 2 * k / n) * r;
+            ys[k] = y + Math.sin(Math.PI * 2 * k / n) * r;
+        }
+        poly(c, b, xs, ys, argb);
+    }
+
+    private static void edge(UiCanvas c, int[] b, double x, double y, double r, int argb) {
+        int n = (int) Math.max(16, Math.min(400, r * 5.6));
+        int lastX = Integer.MIN_VALUE;
+        int lastY = Integer.MIN_VALUE;
+        for (int k = 0; k < n; k++) {
+            int ax = (int) Math.round(x + Math.cos(Math.PI * 2 * k / n) * r);
+            int ay = (int) Math.round(y + Math.sin(Math.PI * 2 * k / n) * r);
+            if ((ax != lastX || ay != lastY) && ax >= b[0] && ax < b[2] && ay >= b[1] && ay < b[3]) {
+                c.fill(ax, ay, ax + 1, ay + 1, argb);
+            }
+            lastX = ax;
+            lastY = ay;
         }
     }
 
@@ -306,6 +502,7 @@ public final class ChartView {
             int ay = (int) Math.round(py(l, s, Chart.z));
             taken.add(new int[] {ax - 8, ay - 8, ax + 8, ay + 8});
         }
+        taken.addAll(groundBoxes(l, s, Chart.grounds(System.currentTimeMillis())));
         for (Isle i : order) {
             boolean owned = i.mine() || !i.owner().isEmpty();
             String mark = owned ? Glyph.CROWN + " " : i.side() == IslandSide.MARINE ? Glyph.ANCHOR + " " : i.side() == IslandSide.PIRATE ? Glyph.SKULL + " " : "";
@@ -333,6 +530,13 @@ public final class ChartView {
                 c.centered(under, x, y + 10, flag(i), true);
             }
         }
+        for (Isle i : isles) {
+            int r = (int) Math.ceil(i.radius() / s.chartScale) + 2;
+            int x = (int) Math.round(px(l, s, i.x()));
+            int y = (int) Math.round(py(l, s, i.z()));
+            taken.add(new int[] {x - r, y - r, x + r, y + r});
+        }
+        seaNames(c, l, s, b, taken);
     }
 
     private static boolean free(int[] b, List<int[]> taken, int[] box) {
@@ -433,6 +637,7 @@ public final class ChartView {
         y += 13;
         DeckUi.rule(c, x, y, b[2] - 8);
         y += 6;
+        y = fact(c, "Sea", Seas.at(i.x(), i.z()).label, x, y, w);
         y = fact(c, "Land", i.mine() ? "Yours" : i.side() == IslandSide.MARINE ? "Marines" : i.side() == IslandSide.PIRATE ? "Pirates" : "Free", x, y, w);
         y = fact(c, "Across", count(Math.round(i.radius() * 2 / 10.0) * 10) + " blocks", x, y, w);
         y = fact(c, "People", i.people() > 0 ? String.valueOf(i.people()) : i.town() ? "Not met yet" : "None", x, y, w);

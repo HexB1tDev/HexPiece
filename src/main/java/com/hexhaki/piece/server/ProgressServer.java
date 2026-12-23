@@ -470,13 +470,17 @@ public final class ProgressServer {
     /** What beating {@code victim} is worth. */
     static double kill(LivingEntity victim) {
         ProgressConfig c = ProgressConfig.get();
-        if (victim instanceof com.hexhaki.piece.npc.SeaBeast) {
-            return c.xp("sea_beast");
+        if (victim instanceof com.hexhaki.piece.npc.SeaBeast beast) {
+            return c.xp("sea_beast") * beast.worth();
         }
         double base = victim.m_21233_() * c.xp("kill_per_health");
         double factor = victim instanceof Player ? c.xp("player_factor")
             : victim instanceof com.hexhaki.piece.npc.SeaFighter || victim instanceof com.hexhaki.piece.npc.Shanks ? c.xp("npc_factor")
             : victim instanceof Enemy ? 1.0 : 0.25;
+        if (victim instanceof com.hexhaki.piece.npc.SeaFighter fighter) {
+            // the cap grows with the health their sea gave them, and the sea itself pays more
+            return Math.min(c.xp("kill_cap") * fighter.hardy(), base * factor) * fighter.worth();
+        }
         return Math.min(c.xp("kill_cap"), base * factor);
     }
 

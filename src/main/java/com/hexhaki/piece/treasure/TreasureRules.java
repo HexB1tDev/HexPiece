@@ -90,9 +90,9 @@ public final class TreasureRules {
         return killed || health <= 0 || age >= life || y < floor - UNDER;
     }
 
-    /** A map's rank (0 common to 4 mythical) from a ship of {@code tier}. */
-    public static int rank(int tier, IntUnaryOperator rand) {
-        int[] w = WEIGHTS[Math.max(1, Math.min(3, tier))];
+    /** A map's rank (0 common to 4 mythical) from a ship of {@code tier} sunk in {@code sea}: the farther the sea, the finer. */
+    public static int rank(int tier, com.hexhaki.piece.world.Seas.Sea sea, IntUnaryOperator rand) {
+        int[] w = com.hexhaki.piece.world.Seas.tilt(WEIGHTS[Math.max(1, Math.min(3, tier))], sea);
         int total = 0;
         for (int x : w) {
             total += x;

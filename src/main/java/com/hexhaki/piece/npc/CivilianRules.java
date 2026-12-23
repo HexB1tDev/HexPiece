@@ -24,9 +24,12 @@ public final class CivilianRules {
         // the traveling merchants, a man and a woman: the only ones met away from a village
         {11, 0}, {11, 1},
         // those with no trade: six men, six women, in clothes of their own
-        {12, 0}, {12, 0}, {12, 0}, {12, 0}, {12, 0}, {12, 0}, {12, 1}, {12, 1}, {12, 1}, {12, 1}, {12, 1}, {12, 1}};
-    /** The first look with no trade. */
+        {12, 0}, {12, 0}, {12, 0}, {12, 0}, {12, 0}, {12, 0}, {12, 1}, {12, 1}, {12, 1}, {12, 1}, {12, 1}, {12, 1},
+        // the Devil Fruit Dealers, two men: one to a town
+        {13, 0}, {13, 0}};
+    /** The first look with no trade, and how many there are. */
     public static final int PLAIN = 20;
+    public static final int PLAINS = 12;
     /** How many of the looks are ordinary townsfolk's (one whose look was lost is dressed as one of them). */
     public static final int ORDINARY = 14;
     public static final double HEALTH = 20.0;
@@ -81,7 +84,7 @@ public final class CivilianRules {
 
     /** A look with no trade, a man's or a woman's: what a town counts one who has given theirs up as. */
     public static int plainLook(boolean female) {
-        return PLAIN + (female ? 6 : 0);
+        return PLAIN + (female ? PLAINS / 2 : 0);
     }
 
     /**

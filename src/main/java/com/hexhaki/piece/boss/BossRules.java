@@ -279,10 +279,6 @@ public final class BossRules {
         return Math.min(CHARGE_HITS_MOST, CHARGE_HITS + CHARGE_HITS_MORE * Math.max(0, fighters - 1));
     }
 
-    /** How rare (a little rare, never impossible to find): a chance each look, a look every so often (ticks), never two at once. */
-    public static final double KRAKEN_CHANCE = 0.012;
-    public static final double DRAGON_CHANCE = 0.015;
-    public static final int LOOK_EVERY = 2400;
     /** After one is beaten or gone, none again for this long (ticks). */
     public static final long REST = 72_000L;
 

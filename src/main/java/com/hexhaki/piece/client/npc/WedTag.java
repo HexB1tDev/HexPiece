@@ -10,13 +10,15 @@
  */
 package com.hexhaki.piece.client.npc;
 
+import com.hexhaki.piece.npc.Civilian;
+import com.hexhaki.piece.npc.SeaTalk;
 import com.hexhaki.piece.npc.Wed;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.function.Consumer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 
-/** The line over a married NPC's name, in pink: whom they are married to, drawn as the name itself is, one line higher. */
+/** The line over an NPC's name, drawn as the name itself is, one line higher: whom they are married to, in pink, or the title they go by, in gold. */
 final class WedTag {
     /** A name tag's line (blocks), as the game sets one line over another. */
     static final float LINE = 9.0F * 1.15F * 0.025F;
@@ -24,15 +26,24 @@ final class WedTag {
     private WedTag() {
     }
 
-    /** {@code tag} draws one line of a name tag over {@code who}: here the one above their name, if they are married. */
+    /** The line over {@code who}'s name; null if there is none. */
+    private static String line(Entity who) {
+        if (who instanceof Wed one && !one.wedTo().isEmpty()) {
+            return "\u00a7dMarried to " + one.wedTo();
+        }
+        return who instanceof Civilian c && c.trade() == SeaTalk.Trade.DEALER ? "\u00a76\u00a7l" + SeaTalk.Trade.DEALER.title : null;
+    }
+
+    /** {@code tag} draws one line of a name tag over {@code who}: here the one above their name, if they have one. */
     static void over(Entity who, PoseStack pose, Consumer<Component> tag) {
-        if (!(who instanceof Wed one) || one.wedTo().isEmpty()) {
+        String line = line(who);
+        if (line == null) {
             return;
         }
         pose.m_85836_();
         pose.m_252880_(0.0F, LINE, 0.0F);
         try {
-            tag.accept(Component.m_237113_("\u00a7dMarried to " + one.wedTo()));
+            tag.accept(Component.m_237113_(line));
         } finally {
             pose.m_85849_();
         }
@@ -40,6 +51,6 @@ final class WedTag {
 
     /** How much higher than usual what is drawn over their name goes (a speech bubble). */
     static float room(Entity who) {
-        return who instanceof Wed one && !one.wedTo().isEmpty() ? LINE : 0.0F;
+        return line(who) == null ? 0.0F : LINE;
     }
 }

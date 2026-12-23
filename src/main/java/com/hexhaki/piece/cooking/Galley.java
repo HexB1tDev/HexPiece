@@ -83,7 +83,7 @@ public final class Galley {
     public static final String WARE = "ware:";
     public static final String MAP = "ware:map";
     /** The map's own price and the item it shows as. */
-    public static final int MAP_COST = 15_000;
+    public static final int MAP_COST = 35_000;
     public static final String MAP_ITEM = "hexhaki:treasure_map_legendary";
     /** A piece of furniture's price. */
     public static final int FURNITURE_COST = 150;

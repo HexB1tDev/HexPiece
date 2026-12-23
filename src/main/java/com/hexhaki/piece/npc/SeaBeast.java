@@ -17,6 +17,7 @@ import com.hexhaki.piece.beast.BeastKind;
 import com.hexhaki.piece.beast.BeastPose;
 import com.hexhaki.piece.beast.BeastRules;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -63,7 +64,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * </ul>
  * The world's count of them: server/SeaBeastServer (the Lord one at a time); alone a minute (no player near) it leaves.
  */
-public class SeaBeast extends PathfinderMob implements GeoAnimatable {
+public class SeaBeast extends PathfinderMob implements GeoAnimatable, com.hexhaki.piece.world.Seas.Born {
     static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.m_135353_(SeaBeast.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> ACTION_START = SynchedEntityData.m_135353_(SeaBeast.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> MODE = SynchedEntityData.m_135353_(SeaBeast.class, EntityDataSerializers.f_135028_);
@@ -139,6 +140,43 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable {
         for (int i = 0; i < this.parts.length; i++) {
             this.parts[i] = new SeaBeastPart(this, (float) (this.body.width[i] * BeastKind.SIZE), (float) (this.body.height[i] * BeastKind.SIZE));
         }
+    }
+
+    /** Its mark of how far out it was born (world/Seas.far, blocks). */
+    static final String FAR = "HexPieceFar";
+    /** How far out it was born, and each blow's divisor: a creature holds only so much health (BossRules.scale). */
+    private double far;
+    private double scale = 1.0;
+
+    /** Come into the world (server/SeaBeastServer): as strong as the sea it was born in, wherever it swims since. */
+    public void born() {
+        CompoundTag data = this.getPersistentData();
+        boolean first = !data.m_128441_(FAR);
+        if (first) {
+            data.m_128347_(FAR, com.hexhaki.piece.server.SeasServer.far(this.m_9236_(), this.m_20185_(), this.m_20189_()));
+        }
+        this.far = data.m_128459_(FAR);
+        double health = this.kind.health * com.hexhaki.piece.world.Seas.beast(this.far);
+        this.scale = com.hexhaki.piece.boss.BossRules.scale(health);
+        if (first) {
+            this.m_21051_(Attributes.f_22276_).m_22100_(health / this.scale);
+            this.m_21153_(this.m_21233_());
+        }
+    }
+
+    /** Its health in all, as fought through. */
+    public double healthMost() {
+        return this.m_21233_() * this.scale;
+    }
+
+    @Override
+    public double might() {
+        return com.hexhaki.piece.world.Seas.damage(this.far);
+    }
+
+    @Override
+    public double worth() {
+        return com.hexhaki.piece.world.Seas.beast(this.far);
     }
 
     public static AttributeSupplier.Builder attributes(BeastKind kind) {
@@ -342,7 +380,7 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable {
         if ("drown".equals(id) || "inWall".equals(id) || "cramming".equals(id)) {
             return false; // a sea king does not drown, nor choke in the sea floor it brushes
         }
-        boolean hurt = super.m_6469_(source, amount);
+        boolean hurt = super.m_6469_(source, (float) (amount / this.scale));
         if (hurt && this.m_9236_() instanceof ServerLevel level && level.m_46467_() >= this.nextSound) {
             this.nextSound = level.m_46467_() + 12;
             cry("hurt", 2.5F);
@@ -372,7 +410,8 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable {
         double y = Math.max(this.m_20186_(), top + 0.3);
         if (this.kind == BeastKind.LORD) {
             java.util.function.IntUnaryOperator rand = this.m_217043_()::m_188503_;
-            int rank = com.hexhaki.piece.fleet.CrateLoot.rank(com.hexhaki.piece.fleet.CrateLoot.LORD, rand);
+            int rank = com.hexhaki.piece.fleet.CrateLoot.rank(
+                com.hexhaki.piece.world.Seas.tilt(com.hexhaki.piece.fleet.CrateLoot.LORD, com.hexhaki.piece.world.Seas.sea(this.far)), rand);
             java.util.List<net.minecraft.world.item.ItemStack> stacks = com.hexhaki.piece.fleet.FloatingCrate.stacks(
                 com.hexhaki.piece.fleet.CrateLoot.roll(rank, rand.applyAsInt(2) == 0 ? "pirate" : "marine", rand));
             stacks.add(0, com.hexhaki.piece.hexes.HexItem.of(com.hexhaki.piece.hexes.HexRules.cargo(2, new int[] {rank}, rand)[0]));
