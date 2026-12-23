@@ -100,12 +100,12 @@ public final class JikiTests {
         Check.that(low[0] < -1.0, "the jets run out of the soles straight down the legs");
         String fx = Files.readString(SRC.resolve("client/jiki/JikiFx.java"));
         Check.that(fx.contains("model.f_102811_.m_104299_(pose);") && fx.contains("limbs[i].m_104299_(pose);")
-            && fx.contains("renderer.m_115326_(new Grip(renderer));") && fx.contains("holds.put(p.m_19879_(),new Hold(at,right,up,ahead,fore,legs));"),
+            && fx.contains("renderer.m_115326_(new Grip(renderer));") && fx.contains("holds.put(p.m_19879_(),new Hold(at,right,up,ahead,fore,legs,light(light)));"),
             "the arm and legs read in the body's own pass, on every player renderer");
         Check.that(fx.contains("float[] bend=SwordLayer.bend(p,\"rightArm\");") && fx.contains("SwordLayer.bendAbout(pose,.25F,bend[0],bend[1]);"),
             "the forearm's frame read once the clip has bent the elbow, as the game bends a held item");
         Check.that(fx.contains(",fore,1-(1-ScrapArt.HELD)*w,feet,"), "the arm at its holding size on the body's arm, full size in its own gestures");
-        Check.that(fx.contains("art.worn(mix(fr[0],h.at(),w),") && fx.contains("return 1-smooth(age/FOLLOW)*smooth(left/FOLLOW);"),
+        Check.that(fx.contains("art.lit(h.light()).worn(mix(fr[0],h.at(),w),") && fx.contains("return 1-smooth(age/FOLLOW)*smooth(left/FOLLOW);"),
             "the arm on the body's arm but in a rigged gesture, blended out of it and back");
         String armour = Files.readString(SRC.resolve("client/armor/ArmourFollowsBody.java"));
         // the armour layer is the game's own kind (PlayerAnimator marks a HumanoidArmorLayer no upper part, so the torso's bend is applied
@@ -466,15 +466,23 @@ public final class JikiTests {
         Check.that(moves.contains("s.aim=new Vec3(aim[0],aim[1],aim[2])") && moves.contains("min(beam(age),reach)"),
             "the beam follows the aim and stops at the first block");
         String fx = Files.readString(SRC.resolve("client/jiki/JikiFx.java"));
-        Check.that(fx.contains("p.f_20883_=yaw;p.f_20884_=yaw;") && fx.contains("boolean on=FruitClient.active(id)&&armMove(gestures.get(id));")
-            && fx.contains("public static void arm(RenderArmEvent e)"),
-            "the body turned to the aim, the scrap arm only for the moves that use it and gone with the powers, the first-person arm in the"
-            + " game's arm pass");
-        // the eater's own arm the rest of the time, in both views: shown, swinging, holding items as the game's arm does
-        Check.that(fx.contains("return k==OPEN||k==THROW||k==LAUNCH||k==FORM||k==FIRE;") && fx.contains("if(a==null)return 1;")
-            && fx.contains("return a!=null&&a.on&&broken(p,partial)<.35;"), "the scrap gathers onto the arm only for its moves");
-        Check.that(fx.contains("if(k==BOOTS)art.boots(feet,facing(p,f,partial),gestureTime(f,k,partial),holdLegs(p));"),
-            "in flight the rocket boots alone, on the legs as they are held");
+        Check.that(fx.contains("p.f_20883_=yaw;p.f_20884_=yaw;") && fx.contains("public static void arm(RenderArmEvent e)"),
+            "the body turned to the aim, the first-person arm in the game's arm pass");
+        // the scrap arm is the eater's right arm at all times: its switch is the powers alone, never a move, in both views
+        Check.that(fx.contains("boolean on=FruitClient.active(id);") && !fx.contains("armMove")
+            && fx.contains("if(a==null)return FruitClient.active(p.m_19879_())?0:1;")
+            && fx.contains("boolean on=a==null?FruitClient.active(p.m_19879_()):a.on;") && fx.contains("return on&&broken(p,partial)<.35;"),
+            "the scrap arm worn for as long as the powers are on, whatever the eater does, and gone with them");
+        // a figure in a screen wears it too: the real arm is hidden there as in the world
+        Check.that(fx.contains("boolean screen=FxDraw.world(pose,0,0,0).m_82554_(feet)>=8;")
+            && fx.contains(".figure(at,right,up,ahead,fore,\"slim\".equals(p.m_108564_()),clock%1024+partial,apart);"),
+            "the inventory's figure drawn with the scrap arm, never without a right arm");
+        Check.that(fx.contains("if(Shaders.shadowPass()||!covered(p,partial))return;") && fx.contains("||!eater(p)||Shaders.shadowPass())return;")
+            && fx.contains("if(!Shaders.shadowPass()&&e.getEntity() instanceof"),
+            "under a shader pack the shadow is cast with the game's arm, and the shadow map's own frame is never read for the scrap arm");
+        Check.that(!fx.contains("RenderType.m_269166_()") && fx.split("Glow\\.mesh\\(\\)", -1).length - 1 >= 3
+            && fx.contains(".lit(light(e.getPackedLight()))") && fx.contains("art.lit(h.light()).worn("),
+            "the arm solid under a pack that dims plain quads, and lit by the world in both views");
         Check.that(fx.contains("?sight(e.getPoseStack()):ScrapArt.muzzle("), "the own beam leaves the first-person cannon's mouth");
         firstPerson();
     }
@@ -626,6 +634,27 @@ public final class JikiTests {
         long whole = count[0];
         art.wearer(feet, dir, false, ForgeClock.IDLE, 0, 0, 1, false, 1.0);
         Check.that(count[0] == whole, "an arm broken all the way apart draws nothing (the real arm shows)");
+        // on a figure in a screen (y down, no eye): every side of every piece, each turned toward the viewer or away, lit from above
+        for (boolean slim : new boolean[] {false, true}) {
+            double[] up2 = {0, 0};
+            int[] seen = {0};
+            ScrapArt figure = new ScrapArt((xyz, argb) -> {
+                seen[0]++;
+                up2[0] = Math.max(up2[0], (argb[0] >> 16 & 255) + (argb[0] >> 8 & 255) + (argb[0] & 255));
+                for (double x : xyz) {
+                    finite[0] &= Double.isFinite(x);
+                }
+            }, 1);
+            figure.figure(new ScrapArt.V(60, 60, 50), new ScrapArt.V(-28, 0, 0), new ScrapArt.V(0, -28, 0), new ScrapArt.V(0, 0, 28), null, slim, 0, 0);
+            Check.that(seen[0] > 0 && seen[0] % 6 == 0 && up2[0] > 200, "the scrap arm on a screen's figure" + (slim ? ", slim" : "")
+                + ": every side drawn, " + seen[0]);
+            // the metal takes the world's light: the same piece at half the light is half as bright
+            double full = up2[0];
+            up2[0] = 0;
+            figure.lit(0.5).figure(new ScrapArt.V(60, 60, 50), new ScrapArt.V(-28, 0, 0), new ScrapArt.V(0, -28, 0), new ScrapArt.V(0, 0, 28), null,
+                slim, 0, 0);
+            Check.that(up2[0] > full * 0.4 && up2[0] < full * 0.65, "the scrap darkens with the light round it: " + up2[0] + " of " + full);
+        }
         for (double t = 0; t < 64; t += 1) {
             long n = count[0];
             art.quake(new ScrapArt.V(0, -1.6, -6), 0x7A6A58, t, 7, 29, 64);

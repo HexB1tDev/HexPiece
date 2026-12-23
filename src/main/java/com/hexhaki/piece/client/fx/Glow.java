@@ -168,6 +168,20 @@ public final class Glow {
         hand = open;
     }
 
+    /**
+     * The type for a mesh of plain coloured quads drawn directly rather than kept for this pass: the game's own, or under a pack that
+     * shades those as overlays ({@link Shaders#plainQuadsDimmed}) the textured one, whose corners take a texture place too
+     * ({@link #textured}).
+     */
+    public static RenderType mesh() {
+        return Shaders.plainQuadsDimmed() ? Types.GLOW_TEXTURED : RenderType.m_269166_();
+    }
+
+    /** Whether {@code type} is the textured one: each corner then takes a place on its white texture between its position and its colour. */
+    public static boolean textured(RenderType type) {
+        return type != RenderType.m_269166_();
+    }
+
     /** How many corners are kept now. */
     static int kept() {
         return vertices;

@@ -250,21 +250,23 @@ public final class SunaFx implements ClientKit {
         return kind==CUT||kind==FAN||kind==ARC||kind==STORM||kind==ORB||kind==BURST||kind==PIT||kind==DEATH;
     }
     private static final class Writer implements SandFrame.Out{
-        VertexConsumer buf;Matrix4f matrix;
+        VertexConsumer buf;Matrix4f matrix;boolean textured;
         @Override public void quad(double[] xyz,int[] argb){
             for(int k=0;k<4;k++){
                 int c=argb[k];
-                buf.m_252986_(matrix,(float)xyz[k*3],(float)xyz[k*3+1],(float)xyz[k*3+2])
-                    .m_85950_((c>>16&255)/255f,(c>>8&255)/255f,(c&255)/255f,(c>>>24)/255f).m_5752_();
+                VertexConsumer v=buf.m_252986_(matrix,(float)xyz[k*3],(float)xyz[k*3+1],(float)xyz[k*3+2]);
+                if(textured)v=v.m_7421_(.5f,.5f);
+                v.m_85950_((c>>16&255)/255f,(c>>8&255)/255f,(c&255)/255f,(c>>>24)/255f).m_5752_();
             }
         }
     }
     @SubscribeEvent public static void render(RenderLevelStageEvent e){
         if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES||active.isEmpty()||scene==null)return;
         Minecraft mc=Minecraft.m_91087_();if(scene!=mc.f_91073_)return;
-        var buffers=mc.m_91269_().m_110104_();RenderType type=RenderType.m_269166_();
+        var buffers=mc.m_91269_().m_110104_();RenderType type=com.hexhaki.piece.client.fx.Glow.mesh();
         Vec3 cam=e.getCamera().m_90583_();float dt=e.getPartialTick();
         Writer out=new Writer();out.matrix=e.getPoseStack().m_85850_().m_252922_();
+        out.textured=com.hexhaki.piece.client.fx.Glow.textured(type);
         SandFrame frame=new SandFrame(out);frame.floor=SunaFx::floor;
         frame.camX=cam.f_82479_;frame.camY=cam.f_82480_;frame.camZ=cam.f_82481_;
         SandArt mesh=new SandArt(frame,com.hexhaki.piece.client.fx.PieceFx.density()/max(1.,active.size()/14.));

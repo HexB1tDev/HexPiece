@@ -15,8 +15,8 @@ import net.minecraft.server.level.ServerPlayer;
 
 /**
  * The Jiki Jiki no Mi, a Legendary Paramecia: Saw Barrage (Z), Scrap Dynamo (X), Rocket Fist (C), Rocket Boots (V), Damned Punk (B,
- * held) and the Magnetism passive. The attack and use buttons stay the game's own: the arm is the eater's own arm, the scrap gathering
- * onto it only for the moves that use it. Every input goes to server/JikiMoves.
+ * held) and the Magnetism passive. The attack and use buttons stay the game's own: the scrap arm worn in place of the right arm punches,
+ * mines and holds items as the arm it replaces does. Every input goes to server/JikiMoves.
  */
 public final class JikiKit extends FruitKit {
     public static final List<FruitMove> MOVES=List.of(

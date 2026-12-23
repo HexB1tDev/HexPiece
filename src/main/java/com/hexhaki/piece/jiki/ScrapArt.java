@@ -25,7 +25,7 @@ public final class ScrapArt {
         public double dot(V v){return x*v.x+y*v.y+z*v.z;}
         public V unit(){return mul(1/max(1e-8,sqrt(dot(this))));}
     }
-    static final V UP=new V(0,1,0), X=new V(1,0,0), Z=new V(0,0,1), LIGHT=new V(-.44,.81,.39);
+    static final V UP=new V(0,1,0), X=new V(1,0,0), Z=new V(0,0,1), LIGHT=new V(-.44,.81,.39), LIGHT_DOWN=new V(-.44,-.81,.39);
     static final int PLUM=0x8e32ff,VIOLET=0xcb69ff,ICE=0xffedff,EMBER=0xff8a2f;
     static final double TAU=2*PI;
     static double rand(int i){int v=(i^8737)*0x45d9f3b;v=(v^(v>>>16))*0x45d9f3b;return ((v^(v>>>16))&65535)/65535.;}
@@ -52,6 +52,12 @@ public final class ScrapArt {
     private V[] fore;
     /** How far the next beam reaches before a block stops it. */
     private double reach=RANGE;
+    /** The world's light on the scrap (0 to 1): the metal alone takes it, never a glow, a flame or a charge. */
+    private double lit=1;
+    /** The scrap drawn from here on stands in {@code light} (0 to 1; 1 as it is made: the effects thrown from the arm). */
+    public ScrapArt lit(double light){lit=clamp(light);return this;}
+    /** Drawn on a screen's figure (y down, seen straight along the depth, no eye at the origin): every side drawn, lit from above. */
+    private boolean flat;
     /** The next beam stops {@code r} blocks out (the first block in its way); {@link ForgeClock#RANGE} in the open. */
     public void reach(double r){reach=max(0,min(RANGE,r));}
     public ScrapArt(Sink sink,double density){this.sink=sink;detail=max(.28,min(1,density));}
@@ -66,9 +72,9 @@ public final class ScrapArt {
             V a=pts[s[0]],b=pts[s[1]],d=pts[s[2]],e=pts[s[3]];
             V n=b.add(a,-1).cross(e.add(a,-1));
             if(n.dot(a.add(pts[7-s[0]],-1))<0)n=n.mul(-1);
-            if(n.dot(a)>=0)continue;
-            double light=.81+.4*n.unit().dot(LIGHT);
-            int k=shade(base,light);quad(a,b,d,e,k,k);
+            if(!flat&&n.dot(a)>=0)continue;
+            double light=.81+.4*n.unit().dot(flat?LIGHT_DOWN:LIGHT);
+            int k=shade(base,light*lit);quad(a,b,d,e,k,k);
         }
     }
     void part(int which,V o,V x,V y,V z,double r){
@@ -368,6 +374,15 @@ public final class ScrapArt {
         rebase=null;this.legs=legs;this.fore=fore;
         try{draw(at,right,up,ahead,feet,slim,kind,id,t,size,true,broken);}
         finally{this.legs=null;this.fore=null;}
+    }
+    /**
+     * The scrap arm at rest on a figure drawn in a screen, as {@link #worn} draws it in the world: the frame is the figure's own on the
+     * screen (y down, the depth toward the viewer).
+     */
+    public void figure(V at,V right,V up,V ahead,V[] fore,boolean slim,double t,double broken){
+        flat=true;
+        try{worn(at,right,up,ahead,fore,HELD,at,slim,IDLE,0,t,broken,null);}
+        finally{flat=false;}
     }
     /**
      * The rocket boots alone, the arm left the wearer's own: on {@code legs} (each leg's {sole, right, up, ahead}), or upright at

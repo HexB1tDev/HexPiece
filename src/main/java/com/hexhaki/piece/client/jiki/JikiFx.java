@@ -11,6 +11,8 @@
 package com.hexhaki.piece.client.jiki;
 import com.hexhaki.fruit.*;
 import com.hexhaki.piece.client.LoopSound;
+import com.hexhaki.piece.client.fx.Glow;
+import com.hexhaki.piece.client.fx.Shaders;
 import com.hexhaki.piece.client.radiance.PrismPass;
 import com.hexhaki.piece.client.sword.SwordLayer;
 import com.hexhaki.fruit.client.*;
@@ -62,8 +64,10 @@ import static com.hexhaki.piece.jiki.ForgeClock.*;
  * covers (client/armor/ArmourFollowsBody). The beam leaves the barrel's own mouth wherever the body is and swings after the look one step
  * a tick (ForgeClock.turn, the server's own steps); it stops at the first block it meets and eats its way through it a little at a time,
  * and its blast tears the ground out there; the blocks torn out are thrown ({@link FlungBlocks}). In the first person the arm takes the
- * game arm's place through the game's own arm pass (its swing, its sway, held items as ever). With every power off the arm breaks apart
- * and the real arm shows; switched back on, the scrap flies back together.
+ * game arm's place through the game's own arm pass (its swing, its sway, held items as ever). The scrap arm is the eater's right arm at
+ * all times, at rest, punching, mining and holding items as much as in a move; the attack and use buttons stay the game's own. A body
+ * drawn in a screen (the inventory's figure) wears it too. With every power off the arm breaks apart and the real arm shows; switched
+ * back on, the scrap flies back together.
  */
 @Mod.EventBusSubscriber(modid="hexhaki",value=Dist.CLIENT)
 public final class JikiFx implements ClientKit {
@@ -79,19 +83,12 @@ public final class JikiFx implements ClientKit {
     /** A beam's aim while it fires: a step a tick toward the look, as the server takes it. */
     private static final class Aim{double[] now,before;Aim(double[] d){now=d;before=d;}}
     /**
-     * The scrap arm's switch: on while a move that uses the arm plays (the saws, the scrap ball, the rocket fist, the cannon), off the rest
-     * of the time, when the eater's own arm is the game's arm in every way; and the tick it last switched (the scrap gathers onto the arm,
-     * or breaks off it).
+     * The scrap arm's switch: on for as long as the powers are on, whatever the eater does; and the tick it last switched (the arm breaks
+     * off, or flies back together).
      */
     private static final class Arm{boolean on;long since=-100000;}
-    /** How long the scrap takes to break off the arm after a move, and to gather onto it as a move begins (ticks). */
-    static final int BREAK=16,FORGE=5;
-    /** Whether a gesture is one of the moves the scrap arm makes (the boots are built on the legs, the arm stays the eater's own). */
-    static boolean armMove(Fx f){
-        if(f==null)return false;
-        int k=f.m.kind();
-        return k==OPEN||k==THROW||k==LAUNCH||k==FORM||k==FIRE;
-    }
+    /** How long the arm takes to break apart as the powers go off, and to come back together as they come on (ticks). */
+    static final int BREAK=16,FORGE=14;
     /**
      * The first-person arm's size against the third person's: the scrap fist where the game's own fist is; the cannon smaller, kept to the
      * lower right of the view.
@@ -109,9 +106,9 @@ public final class JikiFx implements ClientKit {
     private static final Map<Integer,Map<ModelPart,Boolean>> hidden=new HashMap<>();
     /**
      * The right arm and legs as the body holds them in this frame (camera relative), read in the body's own pass ({@link Grip}): the shoulder
-     * line carried by the arm and the arm's frame, then each leg (left, right) as {sole, right, up, ahead}.
+     * line carried by the arm and the arm's frame, then each leg (left, right) as {sole, right, up, ahead}, and the world's light on them.
      */
-    private record Hold(V at,V right,V up,V ahead,V[] fore,V[][] legs){}
+    private record Hold(V at,V right,V up,V ahead,V[] fore,V[][] legs,double light){}
     private static final Map<Integer,Hold> holds=new HashMap<>();
     /** How long the arm takes to leave the body's arm for a rigged gesture's own clip, and to come back to it (ticks). */
     static final double FOLLOW=4;
@@ -202,12 +199,13 @@ public final class JikiFx implements ClientKit {
         for(AbstractClientPlayer p:scene.m_6907_()){
             int id=p.m_19879_();
             if(FruitClient.fruit(id)!=Fruit.JIKI){arms.remove(id);continue;}
-            boolean on=FruitClient.active(id)&&armMove(gestures.get(id));
+            boolean on=FruitClient.active(id);
             Arm a=arms.get(id);
             if(a==null){a=new Arm();a.on=on;arms.put(id,a);continue;}
             if(a.on==on)continue;
             a.on=on;a.since=clock;
-            if(on)play(p,"piece.jiki.rebuild",.7f,1.2f);
+            if(on)play(p,"piece.jiki.rebuild",.85f,1.05f);
+            else play(p,"piece.jiki.field",.75f,1.35f);
         }
         if(clock%200==0)arms.keySet().removeIf(id->!(scene.m_6815_(id) instanceof AbstractClientPlayer));
         clock++;
@@ -221,17 +219,18 @@ public final class JikiFx implements ClientKit {
     private static boolean eater(AbstractClientPlayer p){
         return !p.m_20145_()&&p.m_6084_()&&FruitClient.fruit(p.m_19879_())==Fruit.JIKI;
     }
-    /** How far the scrap arm is broken apart now: 0 whole, 1 gone (no move of the arm playing, or every power off). */
+    /** How far the scrap arm is broken apart now: 0 whole, 1 gone (every power off). */
     static double broken(AbstractClientPlayer p,float partial){
         Arm a=arms.get(p.m_19879_());
-        if(a==null)return 1;
+        if(a==null)return FruitClient.active(p.m_19879_())?0:1;
         double age=max(0,clock-a.since-1+partial);
         return a.on?1-smooth(age/FORGE):smooth(age/BREAK);
     }
     /** Whether the real arm hides under the scrap one: while the powers are on and the scrap mostly together. */
     static boolean covered(AbstractClientPlayer p,float partial){
         Arm a=arms.get(p.m_19879_());
-        return a!=null&&a.on&&broken(p,partial)<.35;
+        boolean on=a==null?FruitClient.active(p.m_19879_()):a.on;
+        return on&&broken(p,partial)<.35;
     }
     /** The gestures that aim: the body turns to their aim so the arm stays on its shoulder. */
     static boolean aimed(int k){return k==OPEN||k==THROW||k==LAUNCH||k==FORM||k==FIRE;}
@@ -266,7 +265,7 @@ public final class JikiFx implements ClientKit {
             float yaw=(float)toDegrees(atan2(-d.x(),d.z()));
             p.f_20883_=yaw;p.f_20884_=yaw;
         }
-        if(!covered(p,partial))return;
+        if(Shaders.shadowPass()||!covered(p,partial))return; // the game's arm casts the arm's shadow under a shader pack
         var values=hidden.computeIfAbsent(id,k->new HashMap<>());
         for(ModelPart part:new ModelPart[]{model.f_102811_,model.f_103375_}){
             values.putIfAbsent(part,part.f_104207_);part.f_104207_=false;
@@ -276,15 +275,30 @@ public final class JikiFx implements ClientKit {
     public static void post(RenderLivingEvent.Post<?,?> e){
         var old=hidden.remove(e.getEntity().m_19879_());
         if(old!=null)old.forEach((part,v)->part.f_104207_=v);
-        if(e.getEntity() instanceof AbstractClientPlayer p&&eater(p))visible.add(p);
+        if(!Shaders.shadowPass()&&e.getEntity() instanceof AbstractClientPlayer p&&eater(p))visible.add(p);
     }
-    /** Quads into a buffer: through {@code matrix}, or as they are (points already in the view's own space) when it is null. */
-    private record Writer(VertexConsumer buffer,Matrix4f matrix) implements FireMesh.Sink {
+    /**
+     * The world's light on the eater (0.3 to 1), from the light the game draws them in and the time of day, so the metal darkens in a cave
+     * and at night as the body it is on does; in full to eyes that see in the dark.
+     */
+    private static double light(int packed){
+        Minecraft mc=Minecraft.m_91087_();
+        if(mc.f_91074_!=null&&mc.f_91074_.m_21023_(net.minecraft.world.effect.MobEffects.f_19611_))return 1;
+        double block=(packed>>4&15)/15.,sky=(packed>>20&15)/15.;
+        if(scene!=null)sky*=max(.2,min(1,scene.m_104805_(1f)));
+        return .3+.7*max(block,sky);
+    }
+    /**
+     * Quads into a buffer: through {@code matrix}, or as they are (points already in the view's own space) when it is null; each corner
+     * with a place on the white texture too when the type takes one ({@link Glow#mesh}).
+     */
+    private record Writer(VertexConsumer buffer,Matrix4f matrix,boolean textured) implements FireMesh.Sink {
         @Override public void quad(double[] p,int[] c){
             for(int j=0;j<4;j++){
                 int k=c[j];
                 VertexConsumer v=matrix==null?buffer.m_5483_(p[j*3],p[j*3+1],p[j*3+2])
                     :buffer.m_252986_(matrix,(float)p[j*3],(float)p[j*3+1],(float)p[j*3+2]);
+                if(textured)v=v.m_7421_(.5f,.5f);
                 v.m_85950_((k>>16&255)/255f,(k>>8&255)/255f,(k&255)/255f,(k>>>24)/255f).m_5752_();
             }
         }
@@ -307,7 +321,7 @@ public final class JikiFx implements ClientKit {
         int k=f==null?IDLE:f.m.kind();
         double broken=broken(p,partial);
         if(broken>=1){
-            // the arm is the eater's own: in flight only the rocket boots are built, on the legs as they are held
+            // the powers off: the arm is the eater's own, and boots still burning are built on the legs as they are held
             if(k==BOOTS)art.boots(feet,facing(p,f,partial),gestureTime(f,k,partial),holdLegs(p));
             return;
         }
@@ -323,8 +337,9 @@ public final class JikiFx implements ClientKit {
         double w=follow(f,k,partial);
         V[] fr=ScrapArt.frame(feet,facing(p,f,partial),k,id,t);
         V[] fore=h.fore()==null?null:new V[]{mix(fr[0],h.fore()[0],w),mix(fr[1],h.fore()[1],w),mix(fr[2],h.fore()[2],w),mix(fr[3],h.fore()[3],w)};
-        art.worn(mix(fr[0],h.at(),w),mix(fr[1],h.right(),w),mix(fr[2],h.up(),w),mix(fr[3],h.ahead(),w),fore,1-(1-ScrapArt.HELD)*w,feet,slim,k,id,t,
+        art.lit(h.light()).worn(mix(fr[0],h.at(),w),mix(fr[1],h.right(),w),mix(fr[2],h.up(),w),mix(fr[3],h.ahead(),w),fore,1-(1-ScrapArt.HELD)*w,feet,slim,k,id,t,
             broken,h.legs());
+        art.lit(1);
     }
     /**
      * How far the arm rides the body's own arm (1) rather than the frame a rigged gesture's clip moves it on (0): wholly but in a rigged
@@ -345,15 +360,16 @@ public final class JikiFx implements ClientKit {
      * Reads the right arm and the legs as the body is drawn, once the walk's swing, a swing of the hand, the playing clip and the body's lean
      * are all on them (the model's own frame: y down, the front at -z, 1/16 block to the pixel). The shoulder line is the rig's origin (the
      * middle of the body at the arm's pivot height, 5 pixels left of the right arm's pivot, half a pixel above it on the slim arm), carried
-     * with the arm. Draws nothing; a body drawn in a screen (the inventory's) is far from the player in the world and is skipped.
+     * with the arm. In the world this only reads: the arm is drawn once every body is ({@link #stage}). A body drawn in a screen (the
+     * inventory's figure), told by its place far from the player in the world, has its arm drawn on it here and now.
      */
     public static final class Grip extends RenderLayer<AbstractClientPlayer,EntityModel<AbstractClientPlayer>>{
         public Grip(RenderLayerParent<AbstractClientPlayer,EntityModel<AbstractClientPlayer>> parent){super(parent);}
         @Override public void m_6494_(PoseStack pose,MultiBufferSource buffers,int light,AbstractClientPlayer p,float swing,float amount,
                                       float partial,float age,float yaw,float pitch){
-            if(!(m_117386_() instanceof PlayerModel<?> model)||!eater(p))return;
+            if(!(m_117386_() instanceof PlayerModel<?> model)||!eater(p)||Shaders.shadowPass())return;
             Vec3 feet=p.m_20318_(partial).m_82546_(FxDraw.camera().m_90583_());
-            if(FxDraw.world(pose,0,0,0).m_82554_(feet)>=8)return;
+            boolean screen=FxDraw.world(pose,0,0,0).m_82554_(feet)>=8;
             float x=5/16f,y=("slim".equals(p.m_108564_())?-.5f:0)/16f;
             pose.m_85836_();
             model.f_102811_.m_104299_(pose);
@@ -368,6 +384,13 @@ public final class JikiFx implements ClientKit {
                 fore=new V[]{o,at(pose,x-1,y,0).add(o,-1),at(pose,x,y-1,0).add(o,-1),at(pose,x,y,-1).add(o,-1)};
             }
             pose.m_85849_();
+            if(screen){
+                double apart=broken(p,partial);
+                RenderType type=Glow.mesh();
+                if(apart<1)new ScrapArt(new Writer(buffers.m_6299_(type),null,Glow.textured(type)),.8).lit(light(light))
+                    .figure(at,right,up,ahead,fore,"slim".equals(p.m_108564_()),clock%1024+partial,apart);
+                return;
+            }
             ModelPart[] limbs={model.f_102814_,model.f_102813_};
             V[][] legs=new V[2][];
             for(int i=0;i<2;i++){
@@ -377,7 +400,7 @@ public final class JikiFx implements ClientKit {
                 legs[i]=new V[]{sole,at(pose,-1,.75f,0).add(sole,-1),at(pose,0,-.25f,0).add(sole,-1),at(pose,0,.75f,-1).add(sole,-1)};
                 pose.m_85849_();
             }
-            holds.put(p.m_19879_(),new Hold(at,right,up,ahead,fore,legs));
+            holds.put(p.m_19879_(),new Hold(at,right,up,ahead,fore,legs,light(light)));
         }
         private static V at(PoseStack pose,float x,float y,float z){Vec3 w=FxDraw.world(pose,x,y,z);return new V(w.f_82479_,w.f_82480_,w.f_82481_);}
     }
@@ -423,8 +446,8 @@ public final class JikiFx implements ClientKit {
         V at=into(view,o[0],o[1],o[2]);
         V right=into(view,o[0]-c,o[1]-s,o[2]).add(at,-1),up=into(view,o[0]+s,o[1]-c,o[2]).add(at,-1),ahead=into(view,o[0],o[1],o[2]-1).add(at,-1);
         MultiBufferSource buffers=e.getMultiBufferSource();
-        RenderType type=RenderType.m_269166_();
-        ScrapArt art=new ScrapArt(new Writer(buffers.m_6299_(type),null),.8);
+        RenderType type=Glow.mesh();
+        ScrapArt art=new ScrapArt(new Writer(buffers.m_6299_(type),null,Glow.textured(type)),.8).lit(light(e.getPackedLight()));
         boolean glow=k==FORM&&buffers instanceof MultiBufferSource.BufferSource;
         if(glow)PrismPass.begin(.54*com.hexhaki.piece.client.fx.PieceFx.density());
         double t=gestureTime(f,k,partial),scale=ScrapArt.handScale(k,t,HAND,CANNON);
@@ -493,11 +516,11 @@ public final class JikiFx implements ClientKit {
             blocks.m_109911_();
         }
         if(scene==null||effects.isEmpty()&&visible.isEmpty()){holds.clear();return;}
-        var buffers=mc.m_91269_().m_110104_();RenderType type=RenderType.m_269166_();
+        var buffers=mc.m_91269_().m_110104_();RenderType type=Glow.mesh();
         PrismPass.begin(com.hexhaki.piece.client.fx.PieceFx.density()/max(1.,effects.size()/12.));
         try{
             Vec3 cam=e.getCamera().m_90583_();float dt=e.getPartialTick();
-            ScrapArt art=new ScrapArt(new Writer(buffers.m_6299_(type),e.getPoseStack().m_85850_().m_252922_()),
+            ScrapArt art=new ScrapArt(new Writer(buffers.m_6299_(type),e.getPoseStack().m_85850_().m_252922_(),Glow.textured(type)),
                 com.hexhaki.piece.client.fx.PieceFx.density()/max(1.,effects.size()/12.));
             for(var p:visible){
                 if(!eater(p)||p==mc.f_91074_&&mc.f_91066_.m_92176_()==CameraType.FIRST_PERSON)continue;
