@@ -26,8 +26,12 @@ Usage: python3 tools/npc_skins.py
 import colorsys
 import os
 import random
+import sys
 
 from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from blink_lines import lash  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "src/main/resources/assets/hexhaki/textures/piece/npc")
@@ -1195,7 +1199,7 @@ def build(side, look, own=False):
     shut = Image.new("RGBA", s.img.size, (0, 0, 0, 0))
     x0, y0, x1, y1 = HEAD["front"]
     shut.paste(closed.crop((x0 * K, y0 * K, x1 * K, y1 * K)), (x0 * K, y0 * K))
-    return s.img, shut
+    return s.img, lash(shut)
 
 
 def main():

@@ -11,13 +11,13 @@
 package com.hexhaki.piece.npc;
 
 /**
- * 2.3.2: when a pirate or marine blinks (pure, tested), as HexGhoul's NPCs do (its EtoRules.blink: Eto, Touka, Ken, the villagers): a
- * short shut once every {@link #EVERY} ticks or so, now and then twice, each on its own clock ({@code seed}), so no two blink together.
+ * When an NPC blinks (pure, tested), as HexGhoul's do: a short shut once every {@link #EVERY} ticks or so, now and then twice, each on
+ * its own clock ({@code seed}), so no two blink together. The shut eyes themselves are one dark line each ("- -": tools/blink_lines.py).
  */
 public final class Blinks {
     /** About this often (ticks), for this long. */
-    public static final int EVERY = 80;
-    public static final int TICKS = 3;
+    public static final int EVERY = 72;
+    public static final int TICKS = 4;
 
     private Blinks() {
     }
