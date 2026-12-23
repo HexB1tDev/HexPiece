@@ -111,6 +111,11 @@ final class People {
         double[] ahead;
         double focal;
         double bright = 1.0;
+        /** Of whatever is drawn next (below 1 it hides nothing behind it), and the light's colour. */
+        double alpha = 1.0;
+        double[] warm = {1.0, 1.0, 1.0};
+        /** Where the game's two lamps shine from. */
+        double[][] lamps = {{0.16, 0.81, -0.56}, {-0.16, 0.81, 0.56}};
 
         Canvas(int w, int h, int over) {
             this.over = over;
@@ -164,8 +169,10 @@ final class People {
                 // the game's two lamps, on whichever side of the face is seen
                 double[] v = sub(p[0], this.eye);
                 double side = n[0] * v[0] + n[1] * v[1] + n[2] * v[2] > 0 ? -1 : 1;
-                double a = Math.max(0, side * (n[0] * 0.16 + n[1] * 0.81 + n[2] * -0.56) / l);
-                double b = Math.max(0, side * (n[0] * -0.16 + n[1] * 0.81 + n[2] * 0.56) / l);
+                double[] one = this.lamps[0];
+                double[] two = this.lamps[1];
+                double a = Math.max(0, side * (n[0] * one[0] + n[1] * one[1] + n[2] * one[2]) / l);
+                double b = Math.max(0, side * (n[0] * two[0] + n[1] * two[1] + n[2] * two[2]) / l);
                 shade *= Math.min(1.0, 0.5 + 0.5 * (a + b));
             }
             this.triangle(p[0], p[1], p[2], uv == null ? null : new double[][] {uv[0], uv[1], uv[2]}, skin, tint, shade);
@@ -241,14 +248,16 @@ final class People {
                         int ty = Math.max(0, Math.min(skin.getHeight() - 1, (int) Math.floor(w * skin.getHeight())));
                         argb = skin.getRGB(tx, ty);
                     }
-                    double alpha = (argb >>> 24) / 255.0;
-                    if (alpha < 0.1) {
+                    double alpha = (argb >>> 24) / 255.0 * this.alpha;
+                    if (alpha < 0.02) {
                         continue;
                     }
-                    this.depth[at] = z;
+                    if (alpha > 0.5) {
+                        this.depth[at] = z;
+                    }
                     for (int i = 0; i < 3; i++) {
                         int s = 16 - 8 * i;
-                        double lit = (argb >> s & 255) * (tint >> s & 255) / 255.0 * shade;
+                        double lit = (argb >> s & 255) * (tint >> s & 255) / 255.0 * shade * this.warm[i];
                         this.rgb[at * 3 + i] = this.rgb[at * 3 + i] * (1 - alpha) + lit * alpha;
                     }
                 }
@@ -328,6 +337,10 @@ final class People {
         double own = 1.0;
         /** Parts left out (a first person's head). */
         boolean headless;
+        /** Their arms are drawn apart from them (cosy/CosyLimb). */
+        boolean armless;
+        /** Their legs are out of sight, under a blanket. */
+        boolean legless;
         /** The body lies as the game lays a sleeper: pitched onto the back about the feet. */
         Frame base;
         /** Set when drawn: where each part's frame is (head, body, right arm, left arm, right leg, left leg). */
@@ -452,10 +465,14 @@ final class People {
                 if (this.woman && this.file == null) {
                     this.bust(to, skin, tint, over == 1);
                 }
-                cube(to, this.parts[2], skin, tint, 40, 16 + 16 * over, -2, -2, -2, 3, 12, 4, g);
-                cube(to, this.parts[3], skin, tint, 32 + 16 * over, 48, -1, -2, -2, 3, 12, 4, g);
-                cube(to, this.parts[4], skin, tint, 0, 16 + 16 * over, -2, 0, -2, 4, 12, 4, g);
-                cube(to, this.parts[5], skin, tint, 16 - 16 * over, 48, -2, 0, -2, 4, 12, 4, g);
+                if (!this.armless) {
+                    cube(to, this.parts[2], skin, tint, 40, 16 + 16 * over, -2, -2, -2, 3, 12, 4, g);
+                    cube(to, this.parts[3], skin, tint, 32 + 16 * over, 48, -1, -2, -2, 3, 12, 4, g);
+                }
+                if (!this.legless) {
+                    cube(to, this.parts[4], skin, tint, 0, 16 + 16 * over, -2, 0, -2, 4, 12, 4, g);
+                    cube(to, this.parts[5], skin, tint, 16 - 16 * over, 48, -2, 0, -2, 4, 12, 4, g);
+                }
             }
         }
 

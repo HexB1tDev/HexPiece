@@ -49,9 +49,9 @@ import net.minecraftforge.fml.common.Mod;
  * its pitch plus 45% of the elbow's or knee's bend.)
  */
 public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, PlayerModel<SeaFighter>> {
-    private static final ResourceLocation[][] SKINS = new ResourceLocation[2][com.hexhaki.piece.npc.SeaRules.LOOKS.length];
+    static final ResourceLocation[][] SKINS = new ResourceLocation[2][com.hexhaki.piece.npc.SeaRules.LOOKS.length];
     /** 2.3.2: each skin's shut eyes (tools/npc_skins.py: the same face's, from HexGhoul), laid over it while it blinks. */
-    private static final ResourceLocation[][] CLOSED = new ResourceLocation[2][com.hexhaki.piece.npc.SeaRules.LOOKS.length];
+    static final ResourceLocation[][] CLOSED = new ResourceLocation[2][com.hexhaki.piece.npc.SeaRules.LOOKS.length];
 
     static {
         for (int i = 0; i < SKINS[0].length; i++) {

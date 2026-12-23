@@ -1,0 +1,214 @@
+# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+#
+# HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+# characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+# material and claims no rights to it.
+# NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+# See LICENSE, LEGAL.md and CREDITS.md.
+"""The blanket and the pillow of the scenes in bed (cosy/CosyBlanket): textures/piece/cosy/blanket.png, a quilt in greys that takes the bed's
+colour, stitched squares with a heart on every other one, its turned-down hem in the top eighth; pillow.png, white linen with a seam."""
+import os
+import random
+
+from PIL import Image, ImageDraw
+
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src/main/resources/assets/hexhaki/textures/piece/cosy")
+HEART = ("..........", ".##.##....", "#######...", "#######...", ".#####....", "..###.....", "...#......")
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    rng = random.Random(1207)
+    quilt = Image.new("RGBA", (64, 64))
+    for y in range(64):
+        for x in range(64):
+            if y < 8:  # the hem: the sheet folded over
+                v = 244 - (10 if y in (0, 7) else 0) - (14 if y == 5 and x % 2 == 0 else 0) - rng.randrange(5)
+                quilt.putpixel((x, y), (v, v, min(255, v + 3), 255))
+                continue
+            row, col = (y - 8) // 8, x // 8
+            v = 206 if (row + col) % 2 == 0 else 178
+            py, px = (y - 8) % 8, x % 8
+            if py == 0 or px == 0:  # a seam, stitched
+                v -= 34 if (x + y) % 2 == 0 else 18
+            elif py == 1 or px == 1:
+                v += 12
+            if (row + col) % 2 == 0 and py < 7 and px < 7:
+                heart = HEART[py][px] if px < 7 else "."
+                if heart == "#":
+                    v = 250
+            v = max(0, min(255, v - rng.randrange(7)))
+            quilt.putpixel((x, y), (v, v, v, 255))
+    quilt.save(os.path.join(OUT, "blanket.png"), optimize=True)
+    pillow = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            v = 246 - rng.randrange(6)
+            if x in (0, 15) or y in (0, 15):
+                v = 214
+            elif x in (1, 14) or y in (1, 14):
+                v = 230 if (x + y) % 2 else 238
+            pillow.putpixel((x, y), (v, v, min(255, v + 4), 255))
+    pillow.save(os.path.join(OUT, "pillow.png"), optimize=True)
+
+
+# ---------------------------------------------------------------------------------------------------- the bed HUD's icons (ui/CosyHudView)
+
+INK = (74, 32, 44, 255)
+YOU = ((96, 148, 206), (64, 104, 164), (246, 206, 172))
+THEM = ((226, 108, 136), (178, 70, 104), (250, 214, 186))
+SKIN = ((250, 212, 180), (222, 168, 138))
+ROSE = ((236, 92, 116), (190, 52, 84), (255, 178, 186))
+GOLD = ((250, 206, 96), (216, 152, 52), (255, 240, 178))
+CREAM = ((252, 244, 228), (222, 204, 184), (255, 255, 255))
+
+
+class Icon:
+    """A 16x16 picture: flat shapes, no smoothing, inked all round at the end."""
+
+    def __init__(self):
+        self.im = Image.new("RGBA", (16, 16))
+        self.d = ImageDraw.Draw(self.im)
+
+    def dots(self, colour, *at):
+        for x, y in at:
+            if 0 <= x < 16 and 0 <= y < 16:
+                self.im.putpixel((x, y), tuple(colour[:3]) + (255,))
+        return self
+
+    def rows(self, colour, x, y, *rows):
+        for j, row in enumerate(rows):
+            for i, ch in enumerate(row):
+                if ch == "#":
+                    self.dots(colour, (x + i, y + j))
+        return self
+
+    def box(self, colour, x0, y0, x1, y1):
+        self.d.rectangle((x0, y0, x1, y1), fill=tuple(colour[:3]) + (255,))
+        return self
+
+    def round(self, colour, x0, y0, x1, y1):
+        self.d.ellipse((x0, y0, x1, y1), fill=tuple(colour[:3]) + (255,))
+        return self
+
+    def done(self):
+        out = self.im.copy()
+        for y in range(16):
+            for x in range(16):
+                if self.im.getpixel((x, y))[3] == 0:
+                    near = [(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+                    if any(0 <= a < 16 and 0 <= b < 16 and self.im.getpixel((a, b))[3] for a, b in near):
+                        out.putpixel((x, y), INK)
+        return out
+
+
+BIG_HEART = (".###...###.", "#####.#####", "###########", "###########", "###########", ".#########.", "..#######..", "...#####...", "....###....", ".....#.....")
+
+
+def heart(i, x, y, c=ROSE):
+    i.rows(c[0], x, y, *BIG_HEART)
+    i.rows(c[1], x, y, "...........", "...........", "..........#", ".........##", "........###", ".......###.", "......###..", ".....###...", "....###....", ".....#.....")
+    return i.dots(c[2], (x + 2, y + 1), (x + 1, y + 2), (x + 2, y + 2), (x + 3, y + 1))
+
+
+def lying(i, who, x, y, down, face=0):
+    """Somebody in bed from above: a head, and a body under it to row {down}; {face}: -1 or 1 to a side."""
+    i.box(who[0], x, y + 4, x + 3, down).box(who[1], x + 3 if face <= 0 else x, y + 4, x + 3 if face <= 0 else x, down)
+    i.box(who[1], x, y, x + 3, y + 3).box(who[2], x + (0 if face < 0 else 1), y + 1, x + (3 if face > 0 else 2), y + 2)
+    return i
+
+
+def icons():
+    out = {}
+    # a hand down through hair
+    i = Icon()
+    for k, x in enumerate((2, 5, 8, 11)):
+        i.box(((176, 110, 62), (150, 88, 48))[k % 2], x, 6, x + 2, 14).dots((206, 146, 92), (x, 7), (x, 8), (x + 1, 10))
+    i.box(SKIN[0], 4, 2, 11, 6).box(SKIN[0], 4, 7, 5, 9).box(SKIN[0], 7, 7, 8, 10).box(SKIN[0], 10, 7, 11, 9).box(SKIN[1], 6, 3, 6, 6).box(SKIN[1], 9, 3, 9, 6)
+    i.box(YOU[0], 4, 1, 11, 2)
+    out["hair"] = i
+    # arms about a heart
+    i = heart(Icon(), 2, 1)
+    i.box(YOU[0], 1, 8, 3, 12).box(YOU[0], 3, 11, 8, 13).box(YOU[1], 3, 13, 8, 13).box(SKIN[0], 8, 11, 9, 13)
+    i.box(THEM[0], 12, 8, 14, 12).box(THEM[0], 10, 10, 12, 12).box(SKIN[0], 8, 9, 9, 10)
+    out["hold"] = i
+    # lips
+    i = Icon()
+    i.rows(ROSE[0], 1, 4, "...###..###...", ".############.", "##############", ".............." )
+    i.rows(ROSE[1], 1, 7, "##############", "..............", "..............")
+    i.rows(ROSE[0], 1, 8, "..##########..", "..##########..", "...########...", ".....####.....")
+    i.dots(ROSE[2], (4, 5), (5, 5), (5, 9), (6, 9), (7, 9))
+    out["kiss"] = i
+    # two hands laced
+    i = Icon()
+    i.box(YOU[0], 1, 9, 4, 13).box(THEM[0], 11, 9, 14, 13).box(SKIN[0], 3, 6, 8, 11).box(SKIN[1], 8, 6, 12, 11)
+    for k, y in enumerate((4, 6, 8, 10)):
+        i.box(SKIN[0] if k % 2 == 0 else SKIN[1], 5, y, 10, y + 1)
+    i.box(YOU[1], 1, 13, 4, 13).box(THEM[1], 11, 13, 14, 13).dots(ROSE[0], (7, 1), (9, 1), (7, 2), (8, 2), (9, 2), (8, 3))
+    out["hands"] = i
+    # a feather
+    i = Icon()
+    for k in range(11):
+        w = (1, 2, 3, 3, 3, 3, 2, 2, 1, 0, 0)[k]
+        x, y = 12 - k, 2 + k
+        i.box((250, 232, 190) if k % 3 else (236, 200, 140), x - w, y - (w > 1), x + w // 2, y)
+    for k in range(13):
+        i.dots(GOLD[1], (13 - k, 1 + k))
+    out["tickle"] = i
+    # turning over
+    i = Icon()
+    i.box(CREAM[0], 4, 6, 11, 10).box(CREAM[1], 4, 10, 11, 10).box(CREAM[2], 5, 6, 7, 6)
+    i.rows(ROSE[0], 1, 1, "...#..........", "..##########..", "...#.......#..", "...........#..")
+    i.rows(YOU[0], 1, 11, "..#...........", "..#.......#...", "..##########..", "..........#...")
+    out["pose"] = i
+    # the morning
+    i = Icon()
+    i.round(GOLD[0], 4, 5, 11, 12).box(CREAM[0], 1, 11, 14, 13).box(CREAM[1], 1, 13, 14, 13).dots(GOLD[2], (6, 7), (7, 6), (6, 8))
+    i.dots(GOLD[0], (7, 2), (8, 2), (7, 3), (8, 3), (2, 5), (3, 6), (13, 5), (12, 6), (1, 9), (2, 9), (13, 9), (14, 9))
+    out["up"] = i
+    # the ways of lying, from above
+    out["back"] = lying(lying(Icon(), YOU, 3, 2, 13), THEM, 9, 2, 13)
+    out["spoon"] = lying(lying(Icon(), YOU, 4, 2, 13, 1), THEM, 8, 3, 13, 1).box(YOU[0], 6, 8, 10, 9).box(SKIN[0], 11, 8, 11, 9)
+    out["face"] = lying(lying(Icon(), YOU, 3, 2, 13, 1), THEM, 9, 2, 13, -1).box(YOU[0], 6, 8, 9, 8)
+    i = lying(Icon(), YOU, 4, 1, 13)
+    out["chest"] = i.box(THEM[0], 9, 8, 12, 13).box(THEM[1], 6, 6, 9, 9).box(THEM[2], 6, 7, 7, 8).box(THEM[0], 9, 9, 11, 10)
+    i = Icon()
+    i.box(THEM[0], 7, 6, 11, 12).box(THEM[1], 7, 1, 11, 5).box(THEM[2], 7, 3, 9, 5).box(THEM[0], 3, 11, 11, 13).box(THEM[1], 3, 13, 11, 13)
+    out["lap"] = i.box(YOU[1], 5, 7, 8, 10).box(YOU[2], 5, 7, 6, 9).box(YOU[0], 1, 8, 4, 10)
+    # words
+    out["love"] = heart(Icon(), 2, 3)
+    i = Icon().box(CREAM[0], 2, 2, 13, 9).box(CREAM[1], 2, 9, 13, 9).box(CREAM[0], 4, 10, 6, 11).dots(CREAM[0], (4, 12))
+    out["day"] = i.box(GOLD[1], 4, 4, 11, 4).box(GOLD[1], 4, 6, 9, 6)
+    i = Icon().round(CREAM[0], 2, 1, 13, 9).box(CREAM[0], 4, 11, 5, 12).dots(CREAM[0], (2, 14))
+    out["think"] = i.rows(ROSE[0], 5, 3, ".#.#.", "#####", "#####", ".###.", "..#..")
+    i = Icon().box(SKIN[0], 2, 3, 6, 11).box(SKIN[1], 4, 5, 5, 8).box(SKIN[0], 3, 12, 5, 13)
+    out["whisper"] = i.dots(ROSE[0], (9, 6), (9, 7), (9, 8), (11, 4), (11, 5), (12, 6), (12, 7), (12, 8), (11, 9), (11, 10))
+    i = Icon().box((150, 126, 214), 6, 2, 13, 4).box((150, 126, 214), 6, 2, 7, 11).box((150, 126, 214), 12, 2, 13, 9)
+    out["hum"] = i.round((186, 164, 240), 2, 9, 7, 13).round((186, 164, 240), 8, 7, 13, 11)
+    i = Icon().round(GOLD[2], 2, 2, 12, 12)
+    i.d.ellipse((6, 0, 15, 9), fill=(0, 0, 0, 0))
+    out["sleep"] = i.dots((190, 210, 255), (10, 2), (11, 2), (12, 2), (11, 3), (10, 4), (11, 4), (12, 4), (13, 6), (14, 6), (13, 7))
+    i = Icon().rows(CREAM[0], 2, 3, "....#.......", "...##.......", "..#########.", ".##########.", "..#########.", "...##...###.", "....#...###.", "......#####.", "......####..")
+    out["return"] = i
+    return out
+
+
+ORDER = ("hair", "hold", "kiss", "hands", "tickle", "pose", "up", "back", "spoon", "face", "chest", "lap", "love", "day", "think", "whisper", "hum", "sleep", "return")
+
+
+def hud():
+    sheet = Image.new("RGBA", (128, 64))
+    made = icons()
+    for n, name in enumerate(ORDER):
+        sheet.alpha_composite(made[name].done(), (n % 8 * 16, n // 8 * 16))
+    full = heart(Icon(), 1, 2)
+    empty = heart(Icon(), 1, 2, ((92, 52, 62), (74, 40, 50), (118, 72, 82)))
+    sheet.alpha_composite(full.done(), (0, 48))
+    sheet.alpha_composite(empty.done(), (16, 48))
+    sheet.save(os.path.join(OUT, "hud.png"), optimize=True)
+
+
+if __name__ == "__main__":
+    main()
+    hud()

@@ -1057,3 +1057,11 @@ M net/minecraftforge/client/event/CustomizeGuiOverlayEvent$Chat getPosY ()I   # 
 M net/minecraftforge/client/event/CustomizeGuiOverlayEvent$Chat setPosY (I)V   # [forge] 1.20.1 CustomizeGuiOverlayEvent.Chat: "public void setPosY(int posY)" (ForgeGui.renderChat moves the chat by it: (getPosY() - height + 40) / the chat's scale)
 M net/minecraft/client/gui/components/ChatComponent m_93813_ ()I   # [srg] getWidth: joined.tsrg epj "e ()I m_93813_"; intermediary METHOD epj ()I method_1811 (yarn ChatHud.getWidth)
 M net/minecraftforge/client/event/CustomizeGuiOverlayEvent$Chat getWindow ()Lcom/mojang/blaze3d/platform/Window;   # [forge] 1.20.1 CustomizeGuiOverlayEvent: "public Window getWindow()", called through its Chat
+
+# --- 1.1.4: in bed together (server/CosyServer: two beds side by side) ----------------------------------------------------------------
+C net/minecraft/world/level/block/BedBlock   # [srg] joined.tsrg cpg = Mojang's own client mappings net.minecraft.world.level.block.BedBlock -> cpg (client.txt 1.20.1)
+F net/minecraft/world/level/block/BedBlock f_49440_ Lnet/minecraft/world/level/block/state/properties/EnumProperty;   # [srg] PART: mappings "EnumProperty PART -> a"; joined.tsrg cpg "a f_49440_"
+F net/minecraft/world/level/block/BedBlock f_49441_ Lnet/minecraft/world/level/block/state/properties/BooleanProperty;   # [srg] OCCUPIED: mappings "BooleanProperty OCCUPIED -> b"; joined.tsrg cpg "b f_49441_"
+C net/minecraft/world/level/block/state/properties/BedPart   # [srg] mappings net.minecraft.world.level.block.state.properties.BedPart -> dco
+F net/minecraft/world/level/block/state/properties/BedPart HEAD Lnet/minecraft/world/level/block/state/properties/BedPart;   # [srg] mappings "HEAD -> a"; joined.tsrg dco "a HEAD"
+F net/minecraft/world/effect/MobEffects f_19617_ Lnet/minecraft/world/effect/MobEffect;   # [srg] ABSORPTION: mappings "MobEffect ABSORPTION -> v"; joined.tsrg bfc "v f_19617_"

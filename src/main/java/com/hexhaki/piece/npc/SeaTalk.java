@@ -130,7 +130,9 @@ public final class SeaTalk {
         HEART_SHIP(HeartTalk.Topic.SHIP.asked), HEART_KIDS(HeartTalk.Topic.KIDS.asked), HEART_OTHERS(HeartTalk.Topic.OTHERS.asked),
         HEART_MORE("About the life we lead."),
         SAY_1(""), SAY_2(""), SAY_3(""),
-        HEART_NEXT("Go on. Another one.");
+        HEART_NEXT("Go on. Another one."),
+        /** The two of them, married, lie down together (server/CosyServer). */
+        BED("Let's go to bed.");
 
         /** 4.3.2: the page of other things to say, in its order. */
         public static final Choice[] SOCIAL = {BRAG, JOKE, ADVICE, RUMOURS, COMPLIMENT, DRINK};
@@ -208,7 +210,9 @@ public final class SeaTalk {
         /** The island's deed is brought out (server/Realm). */
         DEED,
         /** Heart to heart: the pages of it are the server's (server/HeartServer). */
-        HEART
+        HEART,
+        /** To bed, the two of them (server/CosyServer). */
+        BED
     }
 
     /**
@@ -580,7 +584,7 @@ public final class SeaTalk {
         switch (choice) {
             case KISS_LIPS, KISS_CHEEK, KISS_BROW, KISS_HAND, KISS_DIP, KISS_LIFT, FLIRT, SWEET, LOVE_YOU, KISS, HUG, DATE, US, US_LOVE, US_MET, US_FUTURE, US_JEALOUS, US_DANGER, US_SWEET,
                 HEART, HEART_ANY, HEART_FLIRT, HEART_CUTE, HEART_LOVING, HEART_DREAMS, HEART_WORK, HEART_BOUNTY, HEART_TITLES, HEART_PLACES, HEART_VILLAGE,
-                HEART_SHIP, HEART_KIDS, HEART_OTHERS, HEART_MORE, SAY_1, SAY_2, SAY_3, HEART_NEXT -> {
+                HEART_SHIP, HEART_KIDS, HEART_OTHERS, HEART_MORE, SAY_1, SAY_2, SAY_3, HEART_NEXT, BED -> {
                 return romance(c, choice);
             }
             case COURT -> {
@@ -1131,6 +1135,9 @@ public final class SeaTalk {
     public static Page romance(Context c) {
         List<Choice> choices = new ArrayList<>(List.of(Choice.ROMANCE));
         Family f = c.family();
+        if (f.married()) {
+            choices.add(choices.indexOf(Choice.DATE), Choice.BED);
+        }
         if (f.stage() == 1) {
             choices.add(Choice.PROPOSE);
         } else if (f.married() && f.expecting() < 0.0) {
@@ -1214,6 +1221,7 @@ public final class SeaTalk {
             case KISS_LIPS, KISS_CHEEK, KISS_BROW, KISS_HAND, KISS_DIP, KISS_LIFT -> new Reply("", 0, Effect.KISS);
             case HUG -> new Reply("", 0, Effect.HUG);
             case DATE -> new Reply("", 0, Effect.DATE);
+            case BED -> f.married() ? new Reply("", 0, Effect.BED) : new Reply(pick(NOT_YET, roll), 0, Effect.NONE);
             case US -> new Reply(pick(US_OPENED, roll), 0, Effect.ABOUT_US);
             default -> new Reply(SeaRomance.about(c.temper(), SeaRomance.Topic.values()[choice.ordinal() - Choice.US_LOVE.ordinal()], roll),
                 0, Effect.ABOUT_US);

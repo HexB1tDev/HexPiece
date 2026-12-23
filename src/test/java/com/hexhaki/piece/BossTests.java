@@ -859,9 +859,9 @@ public final class BossTests {
     static void guardEffects() throws Exception {
         String guard = Files.readString(Path.of(SRC + "boss/BossGuard.java"));
         Set<String> stuns = Set.of("f_19597_", "f_19613_", "f_19610_", "f_19604_", "f_19591_", "f_19609_", "f_19603_");
-        // speed, resistance, regeneration, poison, wither, glowing, hunger, night vision, strength, health boost: a boost or plain damage
+        // speed, resistance, regeneration, poison, wither, glowing, hunger, night vision, strength, health boost, absorption: a boost or plain damage
         Set<String> harmless = Set.of("f_19596_", "f_19606_", "f_19605_", "f_19614_", "f_19615_", "f_19619_", "f_19612_", "f_19611_",
-            "f_19600_", "f_19616_");
+            "f_19600_", "f_19616_", "f_19617_");
         for (String s : stuns) {
             Check.that(guard.contains("MobEffects." + s), "a boss refuses " + s);
         }
@@ -965,6 +965,7 @@ public final class BossTests {
         Map.entry("server/ShipyardServer.java", "those aboard a ship refitted"),
         Map.entry("server/PieceCommands.java", "an operator's command"),
         Map.entry("server/RomanceActs.java", "a partner"),
+        Map.entry("server/CosyServer.java", "a spouse in bed"),
         Map.entry("server/NoroMoves.java", "its own shots (bodies through NoroSlow.slow)"),
         Map.entry("server/HieMoves.java", "freezes through HieFreeze.freeze"),
         Map.entry("server/NikaAwakening.java", "whoever felled its user only loses its aim at a body nothing can harm"),

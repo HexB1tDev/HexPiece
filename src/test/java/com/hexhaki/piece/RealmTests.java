@@ -116,7 +116,7 @@ public final class RealmTests {
             "bent forward from the hips over straight legs, the eyes down");
         // the mayor's word: only a mayor has a deed to show
         List<SeaTalk.Choice> all = List.of(SeaTalk.Choice.values());
-        Check.that(all.indexOf(SeaTalk.Choice.HEART) == all.indexOf(SeaTalk.Choice.DEED) + 1 && all.get(all.size() - 1) == SeaTalk.Choice.HEART_NEXT,
+        Check.that(all.indexOf(SeaTalk.Choice.HEART) == all.indexOf(SeaTalk.Choice.DEED) + 1 && all.subList(all.indexOf(SeaTalk.Choice.HEART_NEXT), all.size()).equals(List.of(SeaTalk.Choice.HEART_NEXT, SeaTalk.Choice.BED)),
             "the newest answers last: they are sent by number");
     }
 

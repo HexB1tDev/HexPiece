@@ -50,8 +50,8 @@ public final class RestClient {
     }
 
     public static boolean rests(Player player) {
-        return player instanceof LocalPlayer && player.m_5803_() && Rest.byDay(player.m_9236_().m_46468_(), player.m_9236_().m_46471_(),
-            player.m_9236_().m_46470_());
+        return player instanceof LocalPlayer && player.m_5803_() && (com.hexhaki.piece.client.cosy.CosyFx.awake() || Rest.byDay(player.m_9236_().m_46468_(), player.m_9236_().m_46471_(),
+            player.m_9236_().m_46470_()));
     }
 
     @SubscribeEvent

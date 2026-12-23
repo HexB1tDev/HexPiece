@@ -18,5 +18,6 @@ public final class MobEffects {
     /** REGENERATION */ public static final MobEffect f_19605_ = null;
     /** DAMAGE_RESISTANCE */ public static final MobEffect f_19606_ = null;
     /** HEALTH_BOOST (2.0: the original's centipede forms give it; it no longer does) */ public static final MobEffect f_19616_ = null;
+    /** ABSORPTION (1.1.4) */ public static final MobEffect f_19617_ = null;
     /** DAMAGE_BOOST (Strength) */ public static final MobEffect f_19600_ = null;
 }

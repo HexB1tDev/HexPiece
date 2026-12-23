@@ -69,7 +69,8 @@ public final class BodyLock {
 
     /** Whether a scene has one's own body: the Nika fruit's awakening, a kiss, Rage, the Phoenix's Majestic Kick, or a bed they rest in. */
     static boolean scene() {
-        return NikaWakeFx.holds() || KissFx.holds() || RageFx.holds() || com.hexhaki.piece.client.phoenix.PhoenixFx.holds() || RestClient.holds();
+        return NikaWakeFx.holds() || KissFx.holds() || RageFx.holds() || com.hexhaki.piece.client.phoenix.PhoenixFx.holds() || RestClient.holds()
+            || com.hexhaki.piece.client.cosy.CosyFx.holds();
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -96,6 +97,9 @@ public final class BodyLock {
                 }
             }
             minecraft.f_91066_.f_92096_.m_7249_(false);
+            while (held && minecraft.f_91066_.f_92095_.m_90859_()) {
+                com.hexhaki.piece.client.cosy.CosyFx.clicked(); // in bed: to what there is to say
+            }
             swallow(minecraft.f_91066_.f_92095_);
             for (KeyMapping key : abilityKeys()) {
                 swallow(key);

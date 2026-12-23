@@ -97,6 +97,10 @@ final class DeckHome {
 
     /** One tick of {@code mob}'s life aboard {@code ship} ({@code l}: where it stands in her frame). */
     static int steer(FleetShip ship, Mob mob, DeckState st, DeckNav nav, double[] l, ServerLevel level, long now) {
+        if (com.hexhaki.piece.server.CosyServer.lies(mob)) {
+            st.navPath = null;
+            return HOLD; // in bed with their player
+        }
         LivingEntity kisses = RomanceActs.comesTo(mob) != null ? RomanceActs.comesTo(mob) : Hearts.follows(mob);
         boolean out = Hearts.out(mob);
         boolean home = ShipFamily.atHome(mob, ship);
@@ -521,6 +525,24 @@ final class DeckHome {
         }
     }
 
+    /** Laid in her bed {@code index}, whoever else is in it (server/CosyServer). */
+    static void laid(FleetShip ship, Mob mob, int index) {
+        DeckState st = Decks.state(mob);
+        if (mob.m_20202_() != null) {
+            mob.m_8127_();
+        }
+        double[] at = new double[3];
+        double[] w = new double[3];
+        Beds.lie(ship.type.beds().get(index), at);
+        ship.frame.toWorld(at[0], at[1], at[2], w);
+        if (!mob.m_5803_()) {
+            mob.m_5802_(BlockPos.m_274446_(new Vec3(w[0], w[1], w[2])));
+        }
+        st.bedShip = ship.m_19879_();
+        st.bedIndex = index;
+        lay(ship, mob, st, w);
+    }
+
     /** Kept lying in its bed as she sails and turns; false when it can lie there no longer (a refit, a player in it). */
     private static boolean lies(FleetShip ship, Mob mob, DeckState st, ServerLevel level) {
         if (st.bedShip != ship.m_19879_() || !bedFree(ship, mob, level, st.bedIndex)) {
@@ -531,15 +553,19 @@ final class DeckHome {
         double[] w = new double[3];
         Beds.lie(bed, at);
         ship.frame.toWorld(at[0], at[1], at[2], w);
+        lay(ship, mob, st, w);
+        return true;
+    }
+
+    private static void lay(FleetShip ship, Mob mob, DeckState st, double[] w) {
         mob.m_6034_(w[0], w[1], w[2]);
         mob.m_20334_(0.0, 0.0, 0.0);
         mob.f_19789_ = 0.0F;
-        float yaw = Beds.bodyYaw(ship.yawDegrees(), bed);
+        float yaw = Beds.bodyYaw(ship.yawDegrees(), ship.type.beds().get(st.bedIndex));
         mob.m_146922_(yaw);
         mob.m_5616_(yaw);
         mob.f_20883_ = yaw;
         st.navPath = null;
-        return true;
     }
 
     /** Up from a bed (set down on the floor beside it) or a seat. */
@@ -614,11 +640,16 @@ final class DeckHome {
 
     /** Whether no player and no one else lies in her bed {@code index} or is on the way to it. */
     private static boolean bedFree(FleetShip ship, Mob mob, ServerLevel level, int index) {
+        return free(ship, mob, null, index);
+    }
+
+    /** Whether nobody but {@code mob} and {@code with} has her bed {@code index}. */
+    static boolean free(FleetShip ship, Mob mob, LivingEntity with, int index) {
         if (index < 0 || index >= ship.type.beds().size()) {
             return false;
         }
         for (Entity e : ship.aboard) {
-            if (e == mob || !(e instanceof LivingEntity living)) {
+            if (e == mob || e == with || !(e instanceof LivingEntity living)) {
                 continue;
             }
             DeckState st = Decks.state(e);

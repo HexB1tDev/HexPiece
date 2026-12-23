@@ -105,6 +105,9 @@ public final class RomanceActs {
 
     /** Each tick of its brain: true while a kiss or a hug drives it (it walks, stands, waits, plays it out). */
     public static boolean tick(LivingEntity npc, ServerLevel level, long now) {
+        if (CosyServer.lies(npc)) {
+            return true; // in bed with its player (server/CosyServer has it there)
+        }
         Act act = ACTS.get(npc.m_19879_());
         if (act == null) {
             return false;
@@ -285,7 +288,7 @@ public final class RomanceActs {
 
     /** Whether it stands with a player for a kiss or a hug now. */
     public static boolean holds(LivingEntity npc) {
-        return ACTS.containsKey(npc.m_19879_());
+        return ACTS.containsKey(npc.m_19879_()) || CosyServer.lies(npc);
     }
 
     /** It plays {@code gesture} out, then the act is over. */

@@ -413,6 +413,7 @@ added net/minecraft/world/level/Level addFreshBlockEntities void addFreshBlockEn
 added net/minecraft/world/level/Level getMaxEntityRadius double getMaxEntityRadius()
 added net/minecraft/world/level/Level increaseMaxEntityRadius double increaseMaxEntityRadius(double)
 added net/minecraft/world/level/Level markAndNotifyBlock void markAndNotifyBlock(BlockPos,LevelChunk,BlockState,BlockState,int,int)
+scanned net/minecraft/world/level/block/BedBlock none
 scanned net/minecraft/world/level/block/Block 0ef37770e4d2d95447f01faf9027c0b934377e32dbb3f11a705f8cbf3bf6827c
 added net/minecraft/world/level/block/Block canSustainPlant boolean canSustainPlant(BlockState,BlockGetter,BlockPos,Direction,net.minecraftforge.common.IPlantable)
 added net/minecraft/world/level/block/Block dropResources void dropResources(BlockState,Level,BlockPos,BlockEntity,Entity,ItemStack,boolean)
@@ -420,6 +421,7 @@ added net/minecraft/world/level/block/Block getRenderPropertiesInternal Object g
 added net/minecraft/world/level/block/Block initClient void initClient()
 added net/minecraft/world/level/block/Block initializeClient void initializeClient(java.util.function.Consumer)
 scanned net/minecraft/world/level/block/Blocks f54ad2c0c422c7ddc3d187fc79ae74f76f248646a32d113e9ab4a087b4fb0643
+scanned net/minecraft/world/level/block/HorizontalDirectionalBlock none
 scanned net/minecraft/world/level/block/RenderShape none
 scanned net/minecraft/world/level/block/Rotation none
 scanned net/minecraft/world/level/block/SoundType b7fa86d6bc04ed61eb53a6118e1288db051ce215654e5b5fee44dbdeaba84f7e
@@ -427,6 +429,7 @@ scanned net/minecraft/world/level/block/state/BlockBehaviour 502ea6dd01ee4169ab4
 added net/minecraft/world/level/block/state/BlockBehaviour isAir boolean isAir(BlockState)
 added net/minecraft/world/level/block/state/BlockBehaviour lootFrom BlockBehaviour.Properties lootFrom(java.util.function.Supplier)
 scanned net/minecraft/world/level/block/state/BlockState 001acd132f6f62756d286710bd43266e2e9f66a976cf57e09b058c1ab5beed52
+scanned net/minecraft/world/level/block/state/properties/BedPart none
 scanned net/minecraft/world/level/chunk/ChunkAccess bd0f633ee081f47cba5d93dd0034a15444df699f0ff5619bb65f25fbb8fe83f5
 added net/minecraft/world/level/chunk/ChunkAccess findBlocks void findBlocks(java.util.function.BiPredicate,BiConsumer)
 scanned net/minecraft/world/level/levelgen/DensityFunction none

@@ -1,0 +1,228 @@
+/*
+ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
+ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
+ *
+ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
+ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
+ * material and claims no rights to it.
+ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+ * See LICENSE, LEGAL.md and CREDITS.md.
+ */
+package com.hexhaki.piece.cosy;
+
+/**
+ * The blanket over two in bed (pure): cloth laid over both bodies as they lie ({@link CosyScene}), tenting down from every shoulder, hip and
+ * knee to the mattress, folded over at the top, hanging a little past the bed's sides and its foot, and rising and falling with their
+ * breath. Drawn as a sheet of quads in the bed's frame.
+ */
+public final class CosyBlanket {
+    /** Squares across and along; the turned-down hem's rows. */
+    static final int ACROSS = 22;
+    static final int ALONG = 18;
+    /** How far down the bed it ends, and how far past the sides it hangs (blocks). */
+    static final double FOOT = -1.70;
+    static final double HANG = 0.20;
+    static final double TOES = -1.52;
+    /** How steeply cloth falls away from what holds it up. */
+    static final double FALL = 1.15;
+    /** How far about each point it is held up it lies level (blocks). */
+    static final double HELD = 0.13;
+    /** Over what it lies on (blocks); how many of its rows are turned down at the hem. */
+    static final double OVER = 0.035;
+    static final int HEM = 3;
+    /** Where on a body it ends (the model's pixels down from the neck). */
+    static final double WAIST = 9.6;
+
+    private CosyBlanket() {
+    }
+
+    /** Corners of a body it lies on: the model's pixels, and which leg's fold moves it (0 none, 1 right, 2 left). */
+    private static final double[][] BODY = body();
+
+    private static double[][] body() {
+        java.util.List<double[]> out = new java.util.ArrayList<>();
+        for (double y : new double[] {1.0, 3.0, 5.5, 8.0, 11.0}) {
+            for (double x : new double[] {-4.0, 0.0, 4.0}) {
+                out.add(new double[] {x, y, -2.0, 0.0});
+                out.add(new double[] {x, y, 2.0, 0.0});
+            }
+        }
+        for (int leg = 1; leg <= 2; leg++) {
+            double at = leg == 1 ? -2.0 : 2.0;
+            for (double y : new double[] {0.0, 4.0, 8.0, 12.0}) {
+                for (double x : new double[] {-2.0, 2.0}) {
+                    out.add(new double[] {at + x, y, -2.0, leg});
+                    out.add(new double[] {at + x, y, 2.0, leg});
+                }
+            }
+        }
+        return out.toArray(new double[0][]);
+    }
+
+    /** What holds the blanket up now: points in the bed's frame, of both of them. */
+    static double[][] props(double[] c, double chest) {
+        double[][] out = new double[BODY.length * 2][3];
+        int n = 0;
+        for (int who = 0; who < 2; who++) {
+            int body = who == 0 ? CosyScene.HEAD : CosyScene.ME;
+            double curl = c[who == 0 ? CosyScene.CURL : CosyScene.MY_CURL];
+            double more = who == 0 ? c[CosyScene.CURL_MORE] : curl * 0.3;
+            for (double[] b : BODY) {
+                double y = b[1];
+                double z = b[2];
+                if (b[3] > 0.0) {
+                    // the legs drawn up: turned forward about the hip
+                    double a = Math.toRadians(curl + (b[3] == (c[body + CosyScene.ROLL] > 0.0 ? 1.0 : 2.0) ? more : 0.0));
+                    y = 12.0 + b[1] * Math.cos(a) + b[2] * Math.sin(a);
+                    z = b[2] * Math.cos(a) - b[1] * Math.sin(a);
+                } else if (who == 0 && b[2] < 0.0 && b[1] > 2.0 && b[1] < 7.0) {
+                    z -= 1.5 * chest;
+                }
+                CosyScene.body(c, body, b[0], y, z, out[n]);
+                if (out[n][2] < TOES) {
+                    out[n][2] = TOES; // the knees bend for it: nobody's feet stick out
+                    out[n][1] = Math.min(out[n][1], 0.26);
+                }
+                if (b[3] == 0.0 && who == 0) {
+                    out[n][1] += 0.006 * c[CosyScene.BREATH];
+                }
+                n++;
+            }
+        }
+        return out;
+    }
+
+    /** How high the cloth lies at a place of the bed. */
+    static double height(double[][] props, double r, double h) {
+        double top = 0.03;
+        for (double[] p : props) {
+            double dr = r - p[0];
+            double dh = h - p[2];
+            double u = p[1] + OVER - FALL * Math.max(0.0, Math.sqrt(dr * dr + dh * dh) - HELD);
+            if (u > top) {
+                top = u;
+            }
+        }
+        return top;
+    }
+
+    /**
+     * Draws it: over a bed {@code half} blocks to either side of the middle, {@code chest} how full the spouse's
+     * is; the cloth's own places (u, v of 1: across, down; the hem's in the top eighth) go with each face.
+     */
+    public static void draw(double[] c, double half, double chest, CosyLimb.Sink to) {
+        double[][] props = props(c, chest);
+        int w = ACROSS + 3;
+        int rows = ALONG + 1;
+        double[][][] at = new double[rows][w][3];
+        double[][] up = new double[rows][w];
+        for (int i = 0; i < rows; i++) {
+            double k = (double) i / ALONG;
+            for (int j = 0; j <= ACROSS; j++) {
+                double r = -half + 2.0 * half * j / ACROSS;
+                double h = top(c, r) + (FOOT - top(c, r)) * k;
+                up[i][j] = height(props, r, h);
+                at[i][j + 1][0] = r;
+                at[i][j + 1][2] = h;
+            }
+        }
+        for (int i = 0; i < rows; i++) {
+            for (int j = 0; j <= ACROSS; j++) {
+                // softened by its neighbours, never below what holds it up
+                double sum = 0.0;
+                int n = 0;
+                for (int a = Math.max(0, i - 1); a <= Math.min(rows - 1, i + 1); a++) {
+                    for (int b = Math.max(0, j - 1); b <= Math.min(ACROSS, j + 1); b++) {
+                        sum += up[a][b];
+                        n++;
+                    }
+                }
+                double crease = 0.006 * Math.sin(at[i][j + 1][0] * 23.0 + at[i][j + 1][2] * 9.0) + 0.004 * Math.sin(at[i][j + 1][2] * 31.0 - at[i][j + 1][0] * 7.0);
+                at[i][j + 1][1] = Math.max(up[i][j], sum / n) + crease;
+            }
+            // over the sides
+            for (int side = 0; side < 2; side++) {
+                double[] edge = at[i][side == 0 ? 1 : w - 2];
+                double[] low = at[i][side == 0 ? 0 : w - 1];
+                low[0] = edge[0] + (side == 0 ? -0.05 : 0.05);
+                low[1] = -HANG;
+                low[2] = edge[2];
+            }
+        }
+        for (int i = 0; i + 1 < rows; i++) {
+            for (int j = 0; j + 1 < w; j++) {
+                face(to, at[i][j], at[i][j + 1], at[i + 1][j + 1], at[i + 1][j], (double) j / (w - 1), 0.125 + 0.875 * i / ALONG, (double) (j + 1) / (w - 1),
+                    0.125 + 0.875 * (i + 1) / ALONG);
+            }
+        }
+        for (int j = 0; j + 1 < w; j++) {
+            // the hem turned down over it (along the cloth's own rows, so that it never dips under them), and down over the foot
+            double u0 = (double) j / (w - 1);
+            double u1 = (double) (j + 1) / (w - 1);
+            for (int i = 0; i < HEM; i++) {
+                face(to, over(at[i][j]), over(at[i][j + 1]), over(at[i + 1][j + 1]), over(at[i + 1][j]), u0, 0.085 * i / HEM, u1, 0.085 * (i + 1) / HEM);
+            }
+            face(to, at[0][j], at[0][j + 1], over(at[0][j + 1]), over(at[0][j]), u0, 0.085, u1, 0.12);
+            double[] c0 = at[rows - 1][j];
+            double[] c1 = at[rows - 1][j + 1];
+            face(to, c0, c1, new double[] {c1[0], -HANG, c1[2] - 0.05}, new double[] {c0[0], -HANG, c0[2] - 0.05}, u0, 0.9, u1, 1.0);
+        }
+    }
+
+    /** On the cloth, a hem's thickness over it. */
+    private static double[] over(double[] at) {
+        return new double[] {at[0], at[1] + 0.024, at[2]};
+    }
+
+    /** How far up it is drawn at {@code r}: to the waist of whoever lies there, so that the arms they have round each other are free of it. */
+    static double top(double[] c, double r) {
+        double[] a = new double[3];
+        double[] b = new double[3];
+        CosyScene.body(c, CosyScene.ME, 0.0, WAIST, 0.0, a);
+        CosyScene.body(c, CosyScene.HEAD, 0.0, WAIST, 0.0, b);
+        double apart = Math.max(0.12, b[0] - a[0]);
+        double k = CosyScene.smooth((r - a[0]) / apart);
+        double top = Math.max(-1.05, Math.min(-0.60, a[2] + (b[2] - a[2]) * k));
+        // never over a face: below wherever a head lies
+        for (int body : new int[] {CosyScene.ME, CosyScene.HEAD}) {
+            if (c[body + 1] < 0.8) {
+                top += (Math.min(top, c[body + 2] - 0.36) - top) * CosyScene.smooth((0.62 - Math.abs(r - c[body])) / 0.3);
+            }
+        }
+        return top;
+    }
+
+    /** A plump pillow, its middle at ({@code r}, {@code h}), pressed in where a head lies at {@code head} (r). */
+    public static void pillow(double r, double h, double half, double head, CosyLimb.Sink to) {
+        int n = 10;
+        double[][][] at = new double[n + 1][n + 1][];
+        for (int i = 0; i <= n; i++) {
+            for (int j = 0; j <= n; j++) {
+                double a = -1.0 + 2.0 * j / n;
+                double b = -1.0 + 2.0 * i / n;
+                double puff = Math.sqrt(Math.max(0.0, (1.0 - a * a * a * a) * (1.0 - b * b * b * b)));
+                double x = r + a * half * (1.0 - 0.06 * b * b);
+                double z = h + b * 0.27 * (1.0 - 0.05 * a * a);
+                double dent = Math.exp(-((x - head) * (x - head) + z * z * 0.6) / 0.05);
+                at[i][j] = new double[] {x, 0.01 + 0.17 * puff * (1.0 - 0.62 * dent), z};
+            }
+        }
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                face(to, at[i][j], at[i][j + 1], at[i + 1][j + 1], at[i + 1][j], (double) j / n, (double) i / n, (double) (j + 1) / n, (double) (i + 1) / n);
+            }
+        }
+    }
+
+    private static void face(CosyLimb.Sink to, double[] a, double[] b, double[] c, double[] d, double u0, double v0, double u1, double v1) {
+        double[] x = {c[0] - a[0], c[1] - a[1], c[2] - a[2]};
+        double[] y = {d[0] - b[0], d[1] - b[1], d[2] - b[2]};
+        double[] n = CosyLimb.cross(x, y);
+        if (CosyLimb.unit(n) < 1.0E-9) {
+            n = new double[] {0.0, 1.0, 0.0};
+        }
+        double s = n[1] < 0.0 ? -1.0 : 1.0;
+        to.quad(new double[] {a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]}, new double[] {u0, v0, u1, v0, u1, v1, u0, v1},
+            n[0] * s, n[1] * s, n[2] * s);
+    }
+}

@@ -138,6 +138,15 @@ public class FleetRenderer extends EntityRenderer<FleetShip> {
         pose.m_85841_((float) bone[6], (float) bone[7], (float) bone[8]);
     }
 
+    /** From a place of her frame to where it is drawn now, from her own place in the world ({@code Entity.getPosition}): her heading and her hull's rocking. */
+    public static Matrix4f deck(FleetShip ship, float partial) {
+        PoseStack pose = new PoseStack();
+        double turn = ship.frame.yaw - ship.before.yaw;
+        pose.m_252781_(Axis.f_252436_.m_252977_(180.0F - (float) Math.toDegrees(ship.before.yaw + turn * partial)));
+        hull(pose, ship.hullShown);
+        return pose.m_85850_().m_252922_();
+    }
+
     /**
      * 5.1.2: her model drawn for a menu (the shipwright's counter's stage, client/fleet/CounterScreen): in her own frame, about her own
      * origin, as {@code pose} turns and scales her; no water mask (there is no sea in a menu).

@@ -22,6 +22,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -442,6 +443,20 @@ public final class FleetServer {
                 return;
             }
         }
+        lay(p, ship, bed);
+        if (!day) {
+            level.m_8878_();
+        }
+    }
+
+    /** {@code p} laid in her bed {@code bed}, told to their client. */
+    private static void lay(ServerPlayer p, FleetShip ship, int bed) {
+        ShipType.Point point = ship.type.beds().get(bed);
+        double[] lie = new double[3];
+        Beds.lie(point, lie);
+        double[] w = new double[3];
+        ship.frame.toWorld(lie[0], lie[1], lie[2], w);
+        DeckState st = Decks.state(p);
         st.bedShip = ship.m_19879_();
         st.bedIndex = bed;
         st.bedX = lie[0];
@@ -454,9 +469,6 @@ public final class FleetServer {
         p.m_5616_(yaw);
         p.f_20883_ = yaw;
         ((com.hexhaki.piece.mixin.PlayerAccessor) (Object) p).hexpiece$setSleepCounter(0);
-        if (!day) {
-            level.m_8878_();
-        }
         st.saidShip = ship.m_19879_();
         st.saidX = lie[0];
         st.saidY = lie[1];
@@ -464,6 +476,61 @@ public final class FleetServer {
         st.saidYaw = yaw - ship.yawDegrees();
         st.usedFor = null;
         PieceNetwork.sendTo(p, new S2CFleetPlace(ship.m_20148_(), lie[0], lie[1], lie[2], st.saidYaw, true));
+    }
+
+    /**
+     * The bed of hers nearest {@code p} that has room for {@code p} and {@code npc}: two side by side (the one on the left of whoever lies there
+     * first), else a single one twice; null if there is none free, or {@code p} may not sleep aboard her.
+     */
+    public static int[] bedForTwo(FleetShip ship, ServerPlayer p, Mob npc) {
+        if (ship == null || !ship.solid() || !com.hexhaki.piece.server.CrewServer.mayAboard(p, ship, com.hexhaki.piece.crew.CrewRules.Right.SLEEP)) {
+            return null;
+        }
+        List<ShipType.Point> beds = ship.type.beds();
+        int[] pairs = ship.type.bedPairs();
+        double[] l = new double[3];
+        ship.frame.toLocal(p.m_20185_(), p.m_20186_(), p.m_20189_(), l);
+        int[] best = null;
+        double least = Double.MAX_VALUE;
+        for (int i = 0; i < beds.size(); i++) {
+            int j = pairs[i] >= 0 ? pairs[i] : i;
+            ShipType.Point a = beds.get(i);
+            ShipType.Point b = beds.get(j);
+            if (j != i && !com.hexhaki.piece.cosy.CosyBed.onRight(new double[] {a.x(), a.y(), a.z()}, new double[] {b.x(), b.y(), b.z()}, Beds.facing(a))
+                || !DeckHome.free(ship, npc, p, i) || !DeckHome.free(ship, npc, p, j)) {
+                continue;
+            }
+            double cost = Math.abs(a.x() - l[0]) + 2.0 * Math.abs(a.y() - l[1]) + Math.abs(a.z() - l[2]) + (j == i ? 1000.0 : 0.0);
+            if (cost < least) {
+                least = cost;
+                best = new int[] {i, j};
+            }
+        }
+        return best;
+    }
+
+    /** The scene's frame in the two beds {@code two} of hers ({@link #bedForTwo}), in her own frame. */
+    public static com.hexhaki.piece.cosy.CosyBed bedFrame(FleetShip ship, int[] two) {
+        ShipType.Point a = ship.type.beds().get(two[0]);
+        ShipType.Point b = ship.type.beds().get(two[1]);
+        return com.hexhaki.piece.cosy.CosyBed.berth(new double[] {a.x(), a.y(), a.z()}, new double[] {b.x(), b.y(), b.z()}, Beds.facing(a),
+            com.hexhaki.piece.cosy.CosyBed.WINE);
+    }
+
+    /** {@code p} lies down in her bed {@code bed} beside someone (server/CosyServer), wherever aboard they are. */
+    public static void lieWith(ServerPlayer p, FleetShip ship, int bed) {
+        p.m_8127_();
+        lay(p, ship, bed);
+    }
+
+    /** {@code mob} lies in her bed {@code bed}, kept there as she sails and turns: each tick. */
+    public static void lies(Mob mob, FleetShip ship, int bed) {
+        DeckHome.laid(ship, mob, bed);
+    }
+
+    /** {@code mob} gets up, on her deck beside the bed. */
+    public static void rises(Mob mob, FleetShip ship) {
+        DeckHome.up(ship, mob, Decks.state(mob));
     }
 
     /** Her bed holds her while she is asleep in it on a ship afloat (there is no bed block under her: the ship's bed is hers). */

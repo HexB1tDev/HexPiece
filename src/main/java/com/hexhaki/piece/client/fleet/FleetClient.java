@@ -156,7 +156,7 @@ public final class FleetClient {
             } else if (st.bedShip >= 0 && (p.m_5803_() || !st.bedAsleep)) {
                 // asleep in her bed (or told so and Minecraft's word that she sleeps not here yet): held in it as she sails
                 st.bedAsleep |= p.m_5803_();
-                if (com.hexhaki.piece.client.RestClient.rests(p) && Decks.ship(level, st.bedShip) != null) {
+                if (com.hexhaki.piece.client.RestClient.rests(p) && !com.hexhaki.piece.client.cosy.CosyFx.holds() && Decks.ship(level, st.bedShip) != null) {
                     carriedTurn = (float) com.hexhaki.piece.fleet.Frame.turnDegrees(Decks.ship(level, st.bedShip).before, Decks.ship(level, st.bedShip).frame);
                     p.m_146922_(p.m_146908_() + carriedTurn);
                 }

@@ -53,7 +53,7 @@ public final class RestServer {
             return;
         }
         DeckState st = Decks.state(player);
-        if (day(level)) {
+        if (day(level) || CosyServer.awake(player)) {
             ((PlayerAccessor) (Object) player).hexpiece$setSleepCounter(0);
             st.rests = true;
         } else if (st.rests) {
@@ -64,7 +64,7 @@ public final class RestServer {
 
     /** {@code player} gets up from the bed they rest in (a step or a jump). */
     public static void rise(ServerPlayer player) {
-        if (player.m_5803_() && player.m_9236_() instanceof ServerLevel level && day(level)) {
+        if (!CosyServer.abed(player) && player.m_5803_() && player.m_9236_() instanceof ServerLevel level && day(level)) {
             player.m_6145_(false, true);
         }
     }

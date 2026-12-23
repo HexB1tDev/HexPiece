@@ -11,8 +11,11 @@
 package com.hexhaki.piece.network;
 
 import com.hexhaki.HexHaki;
+import java.util.function.BiConsumer;
+import java.util.function.Supplier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
@@ -81,8 +84,9 @@ public final class PieceNetwork {
      * 88 (1.0.3): the legends' grounds on the map (S2CGrounds 91), the Devil Fruit Dealer (one more trade).
      * 89 (1.0.4): the warlords' strongholds on the map (S2CWarlords 92).
      * 90 (1.0.5): a player's legend, its Dread and auras (S2CLegend 93); the renown, title and aura of everyone seen (S2CProfile).
-     * 92 (1.1.1): S2CProfile and S2CConquerorClash carry no alignment. */
-    private static final String PROTOCOL = "92";
+     * 92 (1.1.1): S2CProfile and S2CConquerorClash carry no alignment. 93 (1.1.4): in bed together (S2CCosy 94, S2CCosyWord 95, C2SCosy
+     * 96), one more answer in a talk. */
+    private static final String PROTOCOL = "93";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -98,12 +102,12 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(0, S2CProfile.class, S2CProfile::encode, S2CProfile::decode, S2CProfile::handle);
         CHANNEL.registerMessage(1, S2COpenCreation.class, S2COpenCreation::encode, S2COpenCreation::decode, S2COpenCreation::handle);
         CHANNEL.registerMessage(2, C2SCreate.class, C2SCreate::encode, C2SCreate::decode, C2SCreate::handle);
-        CHANNEL.registerMessage(3, C2SStyleAction.class, C2SStyleAction::encode, C2SStyleAction::decode, C2SStyleAction::handle);
+        CHANNEL.registerMessage(3, C2SStyleAction.class, C2SStyleAction::encode, C2SStyleAction::decode, power(C2SStyleAction::handle));
         CHANNEL.registerMessage(4, S2CStyleFx.class, S2CStyleFx::encode, S2CStyleFx::decode, S2CStyleFx::handle);
-        CHANNEL.registerMessage(5, C2SCombat.class, C2SCombat::encode, C2SCombat::decode, C2SCombat::handle);
+        CHANNEL.registerMessage(5, C2SCombat.class, C2SCombat::encode, C2SCombat::decode, power(C2SCombat::handle));
         CHANNEL.registerMessage(6, S2CStance.class, S2CStance::encode, S2CStance::decode, S2CStance::handle);
         CHANNEL.registerMessage(7, S2CRyou.class, S2CRyou::encode, S2CRyou::decode, S2CRyou::handle);
-        CHANNEL.registerMessage(8, C2SSword.class, C2SSword::encode, C2SSword::decode, C2SSword::handle);
+        CHANNEL.registerMessage(8, C2SSword.class, C2SSword::encode, C2SSword::decode, power(C2SSword::handle));
         CHANNEL.registerMessage(9, S2CSword.class, S2CSword::encode, S2CSword::decode, S2CSword::handle);
         CHANNEL.registerMessage(10, S2CSwordFx.class, S2CSwordFx::encode, S2CSwordFx::decode, S2CSwordFx::handle);
         CHANNEL.registerMessage(11, S2CSlash.class, S2CSlash::encode, S2CSlash::decode, S2CSlash::handle);
@@ -113,24 +117,24 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(15, S2CFall.class, S2CFall::encode, S2CFall::decode, S2CFall::handle);
         CHANNEL.registerMessage(16, S2CDragon.class, S2CDragon::encode, S2CDragon::decode, S2CDragon::handle);
         CHANNEL.registerMessage(17, S2CUoFx.class, S2CUoFx::encode, S2CUoFx::decode, S2CUoFx::handle);
-        CHANNEL.registerMessage(18, C2SDragon.class, C2SDragon::encode, C2SDragon::decode, C2SDragon::handle);
+        CHANNEL.registerMessage(18, C2SDragon.class, C2SDragon::encode, C2SDragon::decode, power(C2SDragon::handle));
         // one's own Energy, what every Haki is paid with (server/EnergyServer -> client/EnergyBar)
         CHANNEL.registerMessage(19, S2CEnergy.class, S2CEnergy::encode, S2CEnergy::decode, S2CEnergy::handle);
         // 3.3.2: Gear 5's jump (client/gear/NikaJumpClient -> server/NikaJump)
-        CHANNEL.registerMessage(20, C2SNikaJump.class, C2SNikaJump::encode, C2SNikaJump::decode, C2SNikaJump::handle);
+        CHANNEL.registerMessage(20, C2SNikaJump.class, C2SNikaJump::encode, C2SNikaJump::decode, power(C2SNikaJump::handle));
         // 3.4.4: Goof Ball's let go (client/gear/NikaKeys -> server/NikaWhip)
-        CHANNEL.registerMessage(21, C2SNikaWhip.class, C2SNikaWhip::encode, C2SNikaWhip::decode, C2SNikaWhip::handle);
+        CHANNEL.registerMessage(21, C2SNikaWhip.class, C2SNikaWhip::encode, C2SNikaWhip::decode, power(C2SNikaWhip::handle));
         // 3.5.2: Sky Road's strings and steps (client/ito/SkyRoad -> server/ItoMoves.skyString -> everyone near)
-        CHANNEL.registerMessage(22, C2SItoSky.class, C2SItoSky::encode, C2SItoSky::decode, C2SItoSky::handle);
+        CHANNEL.registerMessage(22, C2SItoSky.class, C2SItoSky::encode, C2SItoSky::decode, power(C2SItoSky::handle));
         // 3.5.9: R held, every power off or on (client/CombatMode -> server/Powers)
-        CHANNEL.registerMessage(23, C2SPowers.class, C2SPowers::encode, C2SPowers::decode, C2SPowers::handle);
+        CHANNEL.registerMessage(23, C2SPowers.class, C2SPowers::encode, C2SPowers::decode, power(C2SPowers::handle));
         // 3.8.2: the Conqueror's Haki clash (server/ConquerorClash, client/haki/ConquerorClashFx)
         CHANNEL.registerMessage(24, S2CConquerorClash.class, S2CConquerorClash::encode, S2CConquerorClash::decode, S2CConquerorClash::handle);
         CHANNEL.registerMessage(25, C2SConquerorTap.class, C2SConquerorTap::encode, C2SConquerorTap::decode, C2SConquerorTap::handle);
         // 3.8.8: the guns (server/GunServer, server/GunShots, client/gun)
         CHANNEL.registerMessage(26, S2CGun.class, S2CGun::encode, S2CGun::decode, S2CGun::handle);
         CHANNEL.registerMessage(27, S2CGunShot.class, S2CGunShot::encode, S2CGunShot::decode, S2CGunShot::handle);
-        CHANNEL.registerMessage(28, C2SGun.class, C2SGun::encode, C2SGun::decode, C2SGun::handle);
+        CHANNEL.registerMessage(28, C2SGun.class, C2SGun::encode, C2SGun::decode, power(C2SGun::handle));
         // the Gates of Control (server/WillGates, client/GateScreen)
         CHANNEL.registerMessage(29, S2CGates.class, S2CGates::encode, S2CGates::decode, S2CGates::handle);
         CHANNEL.registerMessage(30, C2SGate.class, C2SGate::encode, C2SGate::decode, C2SGate::handle);
@@ -154,7 +158,7 @@ public final class PieceNetwork {
         // 4.7.2: an NPC's words in a speech bubble for everyone near (client/npc/Bubbles)
         CHANNEL.registerMessage(46, S2CBubble.class, S2CBubble::encode, S2CBubble::decode, S2CBubble::handle);
         // the Observation rework: J held (server/ObservationServer), the tiny flames (client/haki/ObservationFlames)
-        CHANNEL.registerMessage(47, C2SObservation.class, C2SObservation::encode, C2SObservation::decode, C2SObservation::handle);
+        CHANNEL.registerMessage(47, C2SObservation.class, C2SObservation::encode, C2SObservation::decode, power(C2SObservation::handle));
         CHANNEL.registerMessage(48, S2CPerceive.class, S2CPerceive::encode, S2CPerceive::decode, S2CPerceive::handle);
         // 4.9.5: the fleet (fleet/FleetShip, fleet/FleetServer, client/fleet/FleetClient)
         CHANNEL.registerMessage(49, S2CFleet.class, S2CFleet::encode, S2CFleet::decode, S2CFleet::handle);
@@ -186,7 +190,7 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(70, S2CBossShake.class, S2CBossShake::encode, S2CBossShake::decode, S2CBossShake::handle);
         // 6.0.6: a fighting style's blow felt (the striker's clip held, the struck body thrown back)
         CHANNEL.registerMessage(71, S2CBlow.class, S2CBlow::encode, S2CBlow::decode, S2CBlow::handle);
-        CHANNEL.registerMessage(72, C2SSecondary.class, C2SSecondary::encode, C2SSecondary::decode, C2SSecondary::handle);
+        CHANNEL.registerMessage(72, C2SSecondary.class, C2SSecondary::encode, C2SSecondary::decode, power(C2SSecondary::handle));
         CHANNEL.registerMessage(73, C2SSeaBook.class, C2SSeaBook::encode, C2SSeaBook::decode, C2SSeaBook::handle);
         CHANNEL.registerMessage(74, S2CSeaBook.class, S2CSeaBook::encode, S2CSeaBook::decode, S2CSeaBook::handle);
         // 6.6.3: the shipwright's workshop queue (server/WorkshopServer -> client/fleet/WorkshopClient)
@@ -194,9 +198,9 @@ public final class PieceNetwork {
         // 6.7.4: each blade's own mastery (server/BladeServer -> sword/BladeMastery.latest)
         CHANNEL.registerMessage(76, S2CBlades.class, S2CBlades::encode, S2CBlades::decode, S2CBlades::handle);
         // 6.8.9: the Bajrang Gun's keys (client/bajrang/BajrangFx -> server/BajrangGun)
-        CHANNEL.registerMessage(77, C2SBajrang.class, C2SBajrang::encode, C2SBajrang::decode, C2SBajrang::handle);
+        CHANNEL.registerMessage(77, C2SBajrang.class, C2SBajrang::encode, C2SBajrang::decode, power(C2SBajrang::handle));
         // 6.9.1: the Nika fruit's keys (client/gear/NikaKeys -> server/GomuMoves)
-        CHANNEL.registerMessage(78, C2SGomu.class, C2SGomu::encode, C2SGomu::decode, C2SGomu::handle);
+        CHANNEL.registerMessage(78, C2SGomu.class, C2SGomu::encode, C2SGomu::decode, power(C2SGomu::handle));
         // 7.0.6: a few large words on the screen (server/ProgressServer, a level gained)
         CHANNEL.registerMessage(79, S2CAlert.class, S2CAlert::encode, S2CAlert::decode, S2CAlert::handle);
         // 7.0.7: Hexes, the purse and the bank (server/HexServer, the log's Bank page)
@@ -219,6 +223,21 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(91, S2CGrounds.class, S2CGrounds::encode, S2CGrounds::decode, S2CGrounds::handle);
         CHANNEL.registerMessage(92, S2CWarlords.class, S2CWarlords::encode, S2CWarlords::decode, S2CWarlords::handle);
         CHANNEL.registerMessage(93, S2CLegend.class, S2CLegend::encode, S2CLegend::decode, S2CLegend::handle);
+        // 1.1.4: the two of them in bed (server/CosyServer, client/cosy/CosyFx)
+        CHANNEL.registerMessage(94, S2CCosy.class, S2CCosy::encode, S2CCosy::decode, S2CCosy::handle);
+        CHANNEL.registerMessage(95, S2CCosyWord.class, S2CCosyWord::encode, S2CCosyWord::decode, S2CCosyWord::handle);
+        CHANNEL.registerMessage(96, C2SCosy.class, C2SCosy::encode, C2SCosy::decode, C2SCosy::handle);
+    }
+
+    /** A power's key: nothing comes of it while its player is in bed with their spouse (server/CosyServer). */
+    private static <T> BiConsumer<T, Supplier<NetworkEvent.Context>> power(BiConsumer<T, Supplier<NetworkEvent.Context>> handle) {
+        return (message, supplier) -> {
+            if (com.hexhaki.piece.server.CosyServer.abed(supplier.get().getSender())) {
+                supplier.get().setPacketHandled(true);
+                return;
+            }
+            handle.accept(message, supplier);
+        };
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

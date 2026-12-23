@@ -43,7 +43,7 @@ public final class HeartLines {
     private static HeartLines loaded;
     private final List<Line> lines;
 
-    HeartLines(List<Line> lines) {
+    public HeartLines(List<Line> lines) {
         this.lines = lines;
     }
 

@@ -1,0 +1,722 @@
+# What a player's spouse says in bed (cosy/CosyLines, server/CosyServer), written as hearts.txt is:
+# word tempers | line
+#   word: first (lying down), nobed (no bed for two near), notnow; idle (out of nowhere), in_X (the same, lying as X); hair, squeeze, kiss,
+#         hands, tickle (at a touch), enough (tickled too long), sweet (let go at the right moment); back, spoon, face, chest, lap (turning
+#         over); wish_X (a wish, cosy/CosyGame.Want), granted, pout (forgotten); heart (one more full), full (all five); say_X (to what the
+#         player says); up (getting up), morning (having slept)
+#   {player} the player's name
+
+# -------------------------------------------------- first
+first * | Mm. This side's mine. That side's yours. The middle is ours.
+first * | There. Boots off, world off. Just us.
+first * | Come here, {player}. I've been cold all day waiting for this.
+first * | Finally. I've had you on my mind since breakfast.
+first * | *lifts the blanket* In you get. Quick, the warm's escaping.
+first * | Nobody needs you for a while. Nobody but me.
+first kind | You've done enough for everyone today. Let me have you now.
+first kind | Lie down, love. Let me look after you a little.
+first timid | Hi. I'm, um. I'm right here. This is nice already.
+first timid | My heart's going so fast. Can you hear it? Don't laugh.
+first gruff | Move over. ...No. Not that far.
+first gruff | If you steal the blanket again I'm stealing it back.
+first chatty | I have eleven things to tell you and I'm too comfy to remember one of them.
+first chatty | Oh, this pillow! Oh, this blanket! Oh, you! Best bed there is.
+first shrewd | One bed, two pillows, no visitors. I like this arrangement.
+first shrewd | I'll trade you half the blanket for all of you.
+first rowdy | Last one under the blanket is a wet barnacle! Ha! You!
+first rowdy | No fights, no cannons, just you? Best night of the week!
+first cunning | Well, well. I've got you right where I want you.
+first cunning | I had a whole plan to lure you here. You came by yourself. Suspicious.
+first loyal | Wherever you sleep is home. You know that, don't you?
+first loyal | I'd follow you anywhere. This might be my favourite place yet.
+first dutiful | Off duty. Truly off duty. I only do this for you.
+first dutiful | Permission to hold you until further notice?
+first stern | No reports. No visitors. That's an order, and it's for both of us.
+first stern | Lie down, {player}. You've been on your feet too long.
+first easy | Ahh. Now that's the stuff. Horizontal. With you.
+first easy | I vote we never get up. All in favour? That's two.
+
+# -------------------------------------------------- nobed
+nobed * | I'd love to. We need a bed for two, though. Two beds side by side would do.
+nobed * | There's no bed for the both of us near here. Put two together and I'm yours.
+nobed * | Where? On the floor? Find us two beds side by side, love.
+nobed * | You, me, and a bed for one? Romantic, but I'd fall out. Put two together.
+nobed easy | Love the plan. Missing the bed. Two of them, side by side, somewhere close.
+nobed gruff | Bed first. A big one. Two pushed together. Then we'll talk.
+
+# -------------------------------------------------- notnow
+notnow * | Not this second, love. Catch your breath first.
+notnow * | Hold that thought. Let things calm down, then I'm all yours.
+notnow * | In a moment. Promise. Ask me again when it's quiet.
+
+# -------------------------------------------------- idle
+idle * | What are you smiling at? No, don't stop.
+idle * | You've got sleepy eyes. I love your sleepy eyes.
+idle * | Can you hear that? Nothing. It's wonderful.
+idle * | I could stay here until the sea runs dry.
+idle * | You smell like salt and home.
+idle * | Do you ever think about how many seas there are, and we found each other?
+idle * | Your heartbeat is the best sound there is.
+idle * | When you're away, I sleep on your side.
+idle * | Stay a little longer. The world can wait in line.
+idle * | I counted your freckles once while you slept. I lost count. On purpose.
+idle * | Sometimes I wake up just to check you're real.
+idle * | If someone knocks, we're not here.
+idle * | I like us best like this.
+idle * | You're warm. How are you always warm?
+idle * | Tell nobody, but this is my favourite part of any day.
+idle * | You looked so tired this morning. You don't now. Good.
+idle kind | I hope you know how loved you are. All the way through.
+idle kind | If you have a bad dream, wake me. Any hour. I mean it.
+idle kind | You take care of everyone. Who takes care of you? Me. That's who.
+idle timid | I still get butterflies. Every time. It's a bit ridiculous.
+idle timid | Can I tell you something? ...You're really lovely from here. I mean always. I mean, also from here.
+idle timid | I used to be scared of the dark. Not with you in it.
+idle gruff | Don't tell anyone I like this.
+idle gruff | You're heavy. ...I didn't say move.
+idle gruff | Hmph. Fine. You're comfortable. There, I said it.
+idle chatty | Do you think fish cuddle? I think fish cuddle. Octopuses must be amazing at it.
+idle chatty | I'm being quiet now. This is me being quiet. Are you enjoying how quiet I am?
+idle chatty | Remember when we met? You had something on your face. I never told you. It was cute.
+idle shrewd | I've done the numbers. There's no better use of an evening.
+idle shrewd | You realise I'm never giving you back? No refunds.
+idle shrewd | Everything has its price. This? Couldn't buy it with all the Hexes on the sea.
+idle rowdy | I could beat ten men right now! But I'd have to get up. So no.
+idle rowdy | You know what's better than treasure? Don't guess. It's you. It's always you.
+idle rowdy | Sshh. I'm being gentle. It's really hard. Are you impressed?
+idle cunning | I know all your secrets, you know. You talk in your sleep. It's mostly about me.
+idle cunning | You're thinking about me. I can tell. You get that look.
+idle cunning | I stole a pillow from every inn from here to the Red Line. None of them beat your shoulder.
+idle loyal | If the whole world turned on you, you'd still have me.
+idle loyal | I made a promise the day we wed. I think about it every night.
+idle loyal | Rest. I'm here. Nothing gets past me.
+idle dutiful | Someone has to guard you while you rest. I volunteered. Repeatedly.
+idle dutiful | I've stood a thousand watches. This is the only one I'd do for free.
+idle dutiful | My boots are lined up by the door. My mind's a mess, though. That's you.
+idle stern | You'll sleep properly tonight. I'll see to it.
+idle stern | I don't soften for people. You're not people. You're you.
+idle stern | Don't look at me like that. I'm trying to keep a straight face.
+idle easy | Your shoulder's the best pillow in five seas. I've tested.
+idle easy | Let's do this again tomorrow. And the day after. And, you know. Always.
+idle easy | My plans for tomorrow: this. My plans for next week: also this.
+
+# -------------------------------------------------- hair
+hair * | Mmm. Right there.
+hair * | Don't stop. Ever.
+hair * | That's my favourite. You know it's my favourite.
+hair * | *sighs* I'm turning into a puddle.
+hair * | Slowly. Just like that.
+hair * | You could put a whole crew to sleep like this.
+hair * | Your hands are magic. Don't let it go to your head. It's going to mine.
+hair * | Keep going and I'll tell you all my secrets.
+hair kind | You're so gentle with me.
+hair kind | My mother used to do this. It never felt quite like this, though.
+hair timid | *closes both eyes* ...please don't stop.
+hair timid | Oh. That's. Mm. Okay.
+hair gruff | Hmph. ...Bit to the left.
+hair gruff | You tell anyone I purred and I'll deny it.
+hair chatty | Mmmm I had a sentence and you've just petted it right out of my head.
+hair chatty | If I stop talking it's because this is too good. See? I'm nearly... quiet...
+hair shrewd | I'd pay for this. Don't tell me how much.
+hair shrewd | You've found my one weakness. Use it well.
+hair rowdy | Hehehe. That tickles. No, don't stop!
+hair rowdy | I'm a fearsome pirate and I am being petted. Life is good.
+hair cunning | Careful. I could get used to being spoiled.
+hair cunning | If this is a bribe, it's working.
+hair loyal | I'd sail through a storm for this. I have, actually.
+hair loyal | I trust nobody else with my hair. Or the rest of me.
+hair dutiful | This is against at least three regulations. Continue.
+hair dutiful | It takes me an hour to get it neat. Mess it up. Please.
+hair stern | ...You may carry on.
+hair stern | If my officers could see me now. Lock the door.
+hair easy | Yeahhh. That's the spot. That's all the spots.
+hair easy | I'm not asleep. I'm just very, very happy.
+
+# -------------------------------------------------- squeeze
+squeeze * | Tighter. I won't break.
+squeeze * | There. That's what I needed.
+squeeze * | I fit here. Have you noticed? Exactly here.
+squeeze * | *melts into you*
+squeeze * | I can feel your heart. It's talking to mine.
+squeeze * | Don't you dare let go yet.
+squeeze * | Mm. All the bad bits of the day just fell off.
+squeeze * | Got you. No, you've got me. We've got us.
+squeeze kind | Hold on as long as you need to, love.
+squeeze kind | You give the best hugs in the world. I've asked around.
+squeeze timid | Oh! ...Oh. Yes. This is good.
+squeeze timid | I feel so safe I could cry. I won't. I might.
+squeeze gruff | Oof. Strong. ...Again.
+squeeze gruff | You call that a hug? ...Yeah, all right. That's a hug.
+squeeze chatty | Squished! I'm squished! I love being squished! Squish more!
+squeeze chatty | If I pop, tell everyone I went out happy.
+squeeze shrewd | I'm keeping this. Mine. Signed and sealed.
+squeeze shrewd | Warm, strong, and all for me. What a bargain.
+squeeze rowdy | HA! Is that all you've got? C'mere!
+squeeze rowdy | Rib check! All still there! Do it again!
+squeeze cunning | Trapped. Oh no. However will I escape. I won't.
+squeeze cunning | You hold me like I'm treasure. Correct.
+squeeze loyal | Nothing gets to you while I'm here. Nothing.
+squeeze loyal | This. This is what I fight for.
+squeeze dutiful | Holding position. Gladly.
+squeeze dutiful | At ease, soldier. That's to me. I needed to hear it.
+squeeze stern | ...Closer. That wasn't a request.
+squeeze stern | I stand straight all day. Let me lean a little.
+squeeze easy | Best blanket there is. Has arms and everything.
+squeeze easy | Wake me never.
+
+# -------------------------------------------------- kiss
+kiss * | Mm. One more.
+kiss * | You taste like sunshine.
+kiss * | *smiles against your lips*
+kiss * | I felt that in my toes.
+kiss * | That's cheating. I was about to say something clever.
+kiss * | Again. I wasn't ready. I am now.
+kiss * | I've thought about that all day.
+kiss * | Come back here. I wasn't finished.
+kiss kind | Sweet dreams start like that.
+kiss kind | Every one feels like the first, and I want every one.
+kiss timid | *hides in the blanket* ...one more?
+kiss timid | My ears are burning. Are they red? Don't answer.
+kiss gruff | ...Hmph. You've got one more in you. Prove it.
+kiss gruff | Fine. I like kissing you. Happy?
+kiss chatty | Mmf. I was talking! ...Do it again, I'll start another sentence.
+kiss chatty | Best way anyone's ever shut me up.
+kiss shrewd | I'll take ten more of those. On credit.
+kiss shrewd | A kiss for a kiss. That's fair trade. Now you owe me one.
+kiss rowdy | WOO! ...I mean. Mm. Romantic.
+kiss rowdy | That one had some fire in it! Round two!
+kiss cunning | Stole that one. I'll steal the next one, too.
+kiss cunning | You kissed me. I made you do it. You'll never know how.
+kiss loyal | Yours. Every one of them. Always.
+kiss loyal | I'd wait a hundred years for one of those. Glad I don't have to.
+kiss dutiful | I'll have to log that. Time: perfect. Place: perfect.
+kiss dutiful | One more, and then lights out. ...Two more.
+kiss stern | You've made me lose my train of thought. Do it again.
+kiss stern | ...Hm. I'd like to inspect that more closely.
+kiss easy | Mmhm. That's how you end a day.
+kiss easy | Nice. Very nice. I'd give it another go, just to be sure.
+
+# -------------------------------------------------- hands
+hands * | Your hand's so warm. Leave it there.
+hands * | Look how they fit.
+hands * | I like the rough bits. Every one's a story.
+hands * | *laces your fingers together*
+hands * | I could hold this hand through anything.
+hands * | Our rings touched. Did you hear it?
+hands * | Cold fingers. Give them here.
+hands kind | These hands do so much. Let them rest in mine.
+hands kind | Squeeze once for yes. Are you happy? ...Me too.
+hands timid | I used to practise how I'd hold your hand. This is better.
+hands timid | *holds on with both hands*
+hands gruff | Tch. Look at these knuckles. You've been fighting again.
+hands gruff | Give me that. It's mine now.
+hands chatty | This little finger sailed the sea, this little finger stayed home with me!
+hands chatty | Did you know your thumb's rubbing circles? You always do it. I love it.
+hands shrewd | Good hands. I noticed them first. Before the rest. Well, nearly.
+hands shrewd | I'd know these hands in the dark. This is the dark. See?
+hands rowdy | Thumb war? No? Later. Later, thumb war.
+hands rowdy | These hands could knock out a bull! And look how soft they are with me!
+hands cunning | I could read your palm. It says: kiss the lovely person beside you.
+hands cunning | I've picked a lot of pockets. Yours is the only hand I ever kept.
+hands loyal | I swore on this hand. I'd do it again.
+hands loyal | Hold on to me, and I'll hold on to you. That's the whole deal.
+hands dutiful | I salute with this one. I'd rather do this with it.
+hands dutiful | Steady hands. I always feel steady with you.
+hands stern | You're the only one who's ever held this hand. Remember that.
+hands stern | ...Don't let go just yet.
+hands easy | Holding hands in bed. We're so soft. I love it.
+hands easy | Fingers like anchors, you and me.
+
+# -------------------------------------------------- tickle
+tickle * | Hahaha! No! Not there!
+tickle * | Stop! Hahaha! Don't stop! Stop!
+tickle * | You're terrible! Hahaha! I married a monster!
+tickle * | *squeals and kicks the blanket*
+tickle * | Truce! Truce! Hahaha! I take it back!
+tickle * | I'll get you back for this!
+tickle kind | Hehehe! Oh, you! Look at you, so pleased with yourself!
+tickle kind | Haha! I can't breathe! I love you! Stop!
+tickle timid | *squeaks* That wasn't me. That was the bed.
+tickle timid | Eep! Hahaha! No, no, no, not the ribs!
+tickle gruff | I'm not tick... HA! ...That didn't happen.
+tickle gruff | Stop that. Stop... pff... hahaha! Damn you!
+tickle chatty | Hahaha I can't talk! That's not fair! That's my whole thing!
+tickle chatty | Eek! Haha! Okay! Okay! You win! What did you win? I don't know!
+tickle shrewd | I'll pay! Hahaha! Name your price!
+tickle shrewd | Hah! Low blow! Haha! I respect it!
+tickle rowdy | AHAHAHA! Bring it on! I'm not even... HAHAHA!
+tickle rowdy | Two can play! Hahaha! Come here, you!
+tickle cunning | Haha! How did you find that spot?! Who told you?!
+tickle cunning | Traitor! Haha! In my own bed!
+tickle loyal | Hahaha! Mercy! I'd never do this to you! I'm about to!
+tickle loyal | Ha! You're the only one alive who gets to do that!
+tickle dutiful | This is... haha! ...conduct unbecoming! Hahaha!
+tickle dutiful | I will not laugh. I will not... pfff... hahaha!
+tickle stern | Don't you dare. I said don't... hah! Hahaha!
+tickle stern | Hah! ...If you tell a soul, I'll have you scrubbing decks.
+tickle easy | Hehehe, no, I'm too comfy to run away!
+tickle easy | Hahaha! You're lucky I'm lazy!
+
+# -------------------------------------------------- enough
+enough * | *wriggles free* Haha! Enough! I give up!
+enough * | Phew! Hahaha! No more! My sides!
+enough * | Okay, okay! You win! Come here instead.
+enough * | *catches your hands* Got you. Now behave.
+enough gruff | That's it. Hands where I can see them.
+enough rowdy | Hah! Escaped! Nobody holds a pirate!
+enough stern | Enough. ...I'm out of breath. That's your fault.
+enough timid | *hides under the blanket* Safe. I'm safe here.
+
+# -------------------------------------------------- sweet
+sweet * | Mm. Perfect.
+sweet * | Just like that.
+sweet * | How do you always know?
+sweet * | *happy little sigh*
+sweet * | Oh, you're good at this.
+sweet * | There it is.
+sweet * | That gave me goosebumps.
+sweet * | You know me so well.
+sweet kind | You always know just what I need.
+sweet timid | *goes pink* ...that was lovely.
+sweet gruff | Hm. Not bad.
+sweet chatty | Oh! Oh, that was a good one. Ten out of ten.
+sweet shrewd | Perfect timing. I notice these things.
+sweet rowdy | Yes! That's how it's done!
+sweet cunning | Smooth. Very smooth.
+sweet loyal | Nobody but you could do that.
+sweet dutiful | Flawless. I'd put you up for a medal.
+sweet stern | ...Well done.
+sweet easy | Ahh, spot on.
+
+# -------------------------------------------------- granted
+granted * | You did it! You actually listened. I love you.
+granted * | Mmm. Thank you. That's just what I wanted.
+granted * | You spoil me. Keep spoiling me.
+granted * | *beams at you* Best spouse on any sea.
+granted * | I only had to ask. Do you know how lucky I am?
+granted * | That's it. That's the one.
+granted kind | Thank you, love. My whole heart, thank you.
+granted kind | You make it so easy to ask.
+granted timid | I was scared to ask. I'm so glad I did.
+granted timid | You didn't even laugh at me. Thank you.
+granted gruff | ...Thanks. Don't make me say it twice.
+granted gruff | Good. That's. Yeah. Good.
+granted chatty | Yes yes yes! That! I'm going to tell everyone! No I'm not. It's ours.
+granted chatty | See, I ask for things and then nice things happen! It's a wonderful system!
+granted shrewd | Asked and delivered. I knew I'd picked well.
+granted shrewd | A pleasure doing business with you, darling.
+granted rowdy | HA! That's my darling! Nobody does it better!
+granted rowdy | Woo! Wish granted! What do I wish for next?
+granted cunning | Wrapped around my little finger. And I'm wrapped around yours.
+granted cunning | You gave in so fast. Adorable.
+granted loyal | You never let me down. Not once.
+granted loyal | Ask me for anything back. Anything at all.
+granted dutiful | Request approved in record time. I'm impressed.
+granted dutiful | Thank you. I don't ask for much. I like asking you.
+granted stern | Good. ...Very good.
+granted stern | I'm not used to asking. You make it worth it.
+granted easy | Ahh, you legend.
+granted easy | Life is so good. You're so good. Good night. No, wait, stay up.
+
+# -------------------------------------------------- pout
+pout * | Hmph. Never mind, then.
+pout * | I asked so nicely, too.
+pout * | *pouts* You weren't even listening.
+pout * | Fine. I'll ask my pillow. My pillow loves me.
+pout * | It's all right. ...It's a little bit all right.
+pout kind | That's okay, love. Maybe later?
+pout timid | Oh. Sorry. It was a silly thing to ask.
+pout gruff | Forget it. I didn't want it anyway. ...I did.
+pout chatty | I'm giving you the silent treatment. Starting now. Now. ...Now.
+pout shrewd | That's going on your tab.
+pout rowdy | Oi! I made a wish! Wake up!
+pout cunning | Interesting. I'll remember this. With interest.
+pout loyal | Tired? That's all right. I'll wait.
+pout dutiful | Request ignored. Noted. In ink.
+pout stern | I don't ask twice. ...I might. Once.
+pout easy | Aw. Well. Next time.
+
+# -------------------------------------------------- heart
+heart * | I love you. I don't say it enough. I love you.
+heart * | You make me so happy it's a bit embarrassing.
+heart * | My heart's so full I might float off.
+heart * | This is what I'll think about when I'm old.
+heart * | Every night should be like this one.
+heart kind | I hope everyone gets to feel like this once. I get it every day.
+heart timid | I'm so happy I don't know where to put it.
+heart gruff | ...I'm happy. There. Write it down.
+heart chatty | I'm so happy I've run out of words! ...No I haven't. I love you!
+heart shrewd | Richest I've ever been. Not a Hex in sight.
+heart rowdy | I could fight the whole world! Out of joy!
+heart cunning | You've stolen my heart. Professional work. I'm impressed.
+heart loyal | I'd choose you again. Every time. First breath.
+heart dutiful | I'm meant to be composed. Look what you've done.
+heart stern | ...You make me happy. I thought you should know.
+heart easy | This is it. This is the good life. It's you.
+
+# -------------------------------------------------- full
+full * | I've never been so loved in all my life. Come here. Don't say anything. Just stay.
+full * | If I could keep one night forever, it'd be this one.
+full * | *holds your face in both hands* Remember this one, {player}. I will.
+full * | You're my whole heart. I mean it. All of it's yours.
+full kind | You've filled me right up. I'll carry this around all week.
+full timid | I'm not shy right now. I love you, {player}. I love you. See? Not shy.
+full gruff | Listen, because I'll say it once. You're the best thing I've got. ...Fine, I'd say it twice.
+full chatty | I don't have any words left. Do you know what that means? NONE. That's how much I love you.
+full shrewd | I've counted everything I own. You're the only thing I couldn't bear to lose.
+full rowdy | Listen up, world! This one's MINE! ...Sorry. Too loud. Mine, though.
+full cunning | No tricks, no games. I love you. That's the only true thing I've ever been sure of.
+full loyal | Till the sea dries up, {player}. And then we'll walk.
+full dutiful | I gave my oath to the Marines. I gave you everything else.
+full stern | I've commanded hundreds. None of them ever got to see this. Only you.
+full easy | Hey. Hey, {player}. We did it. We got the good one. We got each other.
+
+# -------------------------------------------------- up
+up * | Already? Five more minutes. ...Fine. Come back soon.
+up * | Noo, the bed's getting cold without you.
+up * | All right, all right. But you're coming back tonight.
+up * | Go on, hero. The world's waiting. I had you first, though.
+up * | *stretches* That was lovely. You're lovely.
+up kind | Take some of this warmth with you, love.
+up timid | Can we do that again tomorrow? ...And tomorrow after that?
+up gruff | Go on, then. Put your boots on. ...Kiss first next time.
+up chatty | Up we get! I feel amazing! Do you feel amazing? Let's do everything!
+up shrewd | Time well spent. I don't say that often.
+up rowdy | Right! I'm all charged up! Who needs punching?
+up cunning | Leaving so soon? I'll just have to lure you back.
+up loyal | Wherever you're off to, I'm behind you.
+up dutiful | Back to it. Straighten your collar. ...There. Handsome bed-hair, though.
+up stern | Up. Before I decide to keep you here.
+up easy | Ugh, vertical again. Tragic.
+
+# -------------------------------------------------- morning
+morning * | Morning, sleepyhead. You drooled a bit. It was adorable.
+morning * | Good morning, love. I watched the sun come up on your face.
+morning * | Mm, morning. Did you dream of me? I dreamt of you.
+morning * | We slept in. Good. Let's do it again.
+morning kind | Good morning, my heart. Did you rest?
+morning timid | Good morning. I, um, woke up holding you. I didn't move for an hour.
+morning gruff | You snore. ...I slept great.
+morning chatty | Good morning! You talked in your sleep! You said "no, the big fish is mine!"
+morning shrewd | A full night's sleep and you beside me. Today's already in profit.
+morning rowdy | GOOD MORNING! Oh. Sorry. Good morning.
+morning cunning | Morning. I took the whole blanket at midnight. You never noticed.
+morning loyal | Morning, {player}. I was here all night. I always am.
+morning dutiful | Good morning. Up with the sun, as ever. This time I didn't mind.
+morning stern | Awake? Good. You looked peaceful. I didn't let anyone disturb you.
+morning easy | Is it morning? Says who? Boo.
+
+# -------------------------------------------------- spoon
+spoon * | Mm. Safest place in the world.
+spoon * | *snuggles back into you* Yes. This.
+spoon * | Your arms. My favourite address.
+spoon * | I can feel you smiling into my hair.
+spoon timid | *pulls your arm around tighter*
+spoon gruff | Fine. You can be the big spoon. Tonight.
+spoon rowdy | I'm the little spoon! The fiercest little spoon!
+spoon cunning | Watching my back? Good. Somebody should.
+spoon stern | Nobody's ever stood behind me but you.
+spoon easy | Ohh, that's the one. Don't move.
+
+# -------------------------------------------------- in: spoon
+in_spoon * | I can feel you breathing. It's making me sleepy.
+in_spoon * | If you let go, I'll know. I'll wake right up.
+in_spoon * | Your breath tickles my ear. No, stay there.
+in_spoon * | Nothing can sneak up on me with you there.
+
+# -------------------------------------------------- face
+face * | There you are. Hello, you.
+face * | I like looking at you. Is that all right? I'm going to anyway.
+face * | *bumps your nose* Hi.
+face * | You've got the prettiest eyes when you're sleepy.
+face timid | Oh, you're so close. Hi. Hello. Hi.
+face gruff | What? Something on my face? ...Stop smiling.
+face chatty | Staring contest! Go! ...I blinked. You're too pretty. Rematch!
+face cunning | Let me look at you. Mm. Guilty of something. Gorgeous, probably.
+face dutiful | Eyes front. ...Best view I've ever had.
+face easy | Hey, good-looking. Come here often?
+
+# -------------------------------------------------- in: face
+in_face * | You've got a tiny scar there. I love that tiny scar.
+in_face * | I could draw your face with my eyes shut.
+in_face * | Don't look away. I'm collecting this.
+in_face * | When you smile, your whole face joins in.
+
+# -------------------------------------------------- chest
+chest * | *settles down on your chest* Mm. Perfect.
+chest * | Your heart goes bump, bump, bump. That's my song.
+chest * | Best pillow I ever had. It breathes.
+chest * | There. Now you can't get up. Clever, aren't I?
+chest timid | Am I heavy? Tell me if I'm heavy. Please don't say I'm heavy.
+chest gruff | Stay still. You're a pillow now.
+chest rowdy | I've conquered you! This chest is my territory!
+chest shrewd | I've put my head in worse places. I'm keeping this one.
+chest loyal | I hear your heart. As long as that goes, I'm home.
+chest easy | And that's me done for the day.
+
+# -------------------------------------------------- in: chest
+in_chest * | It beats faster when I look up at you. I noticed.
+in_chest * | Up and down, up and down. Like a little boat.
+in_chest * | If I fall asleep here, don't you dare move.
+in_chest * | Talk. I like how your voice hums in there.
+
+# -------------------------------------------------- lap
+lap * | Come, lay your head down. Let me fuss over you for once.
+lap * | *strokes your hair* There. Close your eyes, {player}.
+lap * | You carry so much. Put it down here for a while.
+lap * | All those people afraid of you, and here you are, purring in my lap.
+lap kind | That's it. Rest, love. I've got you.
+lap timid | You look so peaceful. I could sit like this all night.
+lap gruff | Head down. Eyes shut. No arguing.
+lap chatty | Ooh, I can braid your hair! Can I braid your hair? I'm braiding your hair.
+lap stern | Lie still. For once in your life, let someone look after you.
+lap easy | Lap's open. Best seat in the house.
+
+# -------------------------------------------------- in: lap
+in_lap * | Your forehead's all creased. There. Smoothed it out.
+in_lap * | You're getting sleepy. I can tell. Your eyelids are losing.
+in_lap * | Shh. Let me spoil you.
+in_lap * | I could look down at this face forever.
+
+# -------------------------------------------------- back
+back * | Mm. Room to stretch. Hand, please.
+back * | Let's just look at the ceiling and talk nonsense.
+back * | Side by side. Like two sardines. Two very happy sardines.
+back * | *tucks an arm under yours* There.
+back gruff | Good. I was getting hot. ...Give me your hand, though.
+back chatty | Okay. Ceiling game. That knot in the wood looks like a whale. Your turn.
+back dutiful | Lying at attention. Together.
+back easy | Starfish mode. With one arm reserved for you.
+
+# -------------------------------------------------- in: back
+in_back * | What do you suppose is up there, past all the stars?
+in_back * | Your foot's on my foot. I like your foot on my foot.
+in_back * | If the roof weren't there, I'd show you which star is yours.
+in_back * | I like the quiet with you. It isn't empty.
+
+# -------------------------------------------------- wish: hair
+wish_hair * | Play with my hair? Please?
+wish_hair * | Pet my hair a little? It helps me drift off.
+wish_hair timid | Could you... do the thing? With my hair?
+wish_hair gruff | My hair. Do the... you know. Just do it.
+wish_hair rowdy | Hey! My head's lonely! Pet it!
+wish_hair stern | My hair needs... attention. Yours, specifically.
+
+# -------------------------------------------------- wish: hold
+wish_hold * | Hold me? Really tight?
+wish_hold * | I want to be squeezed until I squeak.
+wish_hold gruff | It's cold. That's the only reason. Hold me.
+wish_hold rowdy | Crush me! Go on! Affectionately!
+wish_hold dutiful | Requesting reinforcements. Your arms, specifically.
+wish_hold loyal | Hold on to me a minute. I just need to feel you're there.
+
+# -------------------------------------------------- wish: kiss
+wish_kiss * | Kiss me?
+wish_kiss * | I haven't been kissed in at least a minute. It's a scandal.
+wish_kiss timid | You could kiss me. If you wanted. I'd like it if you wanted.
+wish_kiss shrewd | One kiss. Payable now.
+wish_kiss cunning | There's something on my lips. Come look. Closer.
+wish_kiss stern | You're very close to me and you're not kissing me. Explain.
+
+# -------------------------------------------------- wish: long: kiss
+wish_long_kiss * | A long one this time. Take your time about it.
+wish_long_kiss * | Kiss me like you've been at sea for a year.
+wish_long_kiss timid | A long one? I'll hold my breath. I've been practising.
+wish_long_kiss chatty | Kiss me long enough that I forget what I was saying!
+wish_long_kiss cunning | Bet you can't kiss me until I forget my own name.
+wish_long_kiss rowdy | A proper one! A captain's kiss! Go!
+
+# -------------------------------------------------- wish: hands
+wish_hands * | Give me your hand?
+wish_hands * | My hand's empty. That's your fault.
+wish_hands gruff | Hand. Here. Now.
+wish_hands timid | Can I hold your hand? I know we're married. I still like to ask.
+wish_hands dutiful | Your hand, please. For safekeeping.
+wish_hands easy | Toss me a hand, would you?
+
+# -------------------------------------------------- wish: tickle
+wish_tickle * | Bet I'm not ticklish. Not even a bit.
+wish_tickle * | You look like someone who's about to do something silly. Do it.
+wish_tickle stern | I'm not ticklish. I've never been ticklish. Don't test it.
+wish_tickle rowdy | I dare you to tickle me! I DARE you!
+wish_tickle gruff | I don't laugh. Go ahead. Try.
+wish_tickle chatty | Whatever you do, don't tickle me! Don't! Right there! Don't!
+
+# -------------------------------------------------- wish: spoon
+wish_spoon * | Hold me from behind? I sleep best like that.
+wish_spoon * | I want your arms around my back. Turn me over?
+wish_spoon rowdy | Little spoon! I call little spoon!
+wish_spoon timid | Could I be the little spoon? If that's okay?
+wish_spoon gruff | Get behind me. And hold on. It's drafty.
+wish_spoon loyal | Get my back, will you? Like always.
+
+# -------------------------------------------------- wish: face
+wish_face * | Turn round. I want to see your face.
+wish_face * | Look at me? I miss your eyes.
+wish_face cunning | Face me. I want to see what you're scheming.
+wish_face timid | Can I look at you for a bit? I won't say anything.
+wish_face stern | Turn to me. I'd like to see you properly.
+wish_face easy | Roll over, gorgeous. Let me see you.
+
+# -------------------------------------------------- wish: chest
+wish_chest * | Can I lie on your chest? I want to hear your heart.
+wish_chest * | Make room. My head's coming over.
+wish_chest gruff | My pillow's no good. Yours has a heartbeat. Move over.
+wish_chest shrewd | I'd like to upgrade my pillow. To you.
+wish_chest rowdy | Incoming! Chest! Now!
+wish_chest kind | May I? I just want to listen to you breathe.
+
+# -------------------------------------------------- wish: lap
+wish_lap * | Come, lay your head in my lap. My turn to spoil you.
+wish_lap * | You look worn out. Head here. Right here.
+wish_lap kind | Let me look after you for a bit. Head down, love.
+wish_lap stern | Head. My lap. Rest. That's an order.
+wish_lap chatty | Lap! Head! Now! I've got plans for that hair!
+wish_lap loyal | You look after everyone. Lie down here, and let me.
+
+# -------------------------------------------------- wish: words
+wish_words * | Say something sweet to me?
+wish_words * | Tell me something nice. Anything. Mean it, though.
+wish_words timid | Do you... still love me? I know. I just like hearing it.
+wish_words gruff | Say it. You know what. The soft thing.
+wish_words cunning | Sweet-talk me. Let's see how good you are.
+wish_words dutiful | A word of encouragement would do wonders for morale. Mine.
+
+# -------------------------------------------------- wish: hum
+wish_hum * | Hum me something? I love your voice.
+wish_hum * | Hum that tune. The one you hum when you think you're alone.
+wish_hum chatty | Sing! Hum! Whistle! Something! It's too quiet and I'll start talking again!
+wish_hum rowdy | Give us a shanty! A soft one! A bed shanty!
+wish_hum timid | Would you hum for me? It makes the dark smaller.
+wish_hum easy | Put some music on. By which I mean you.
+
+# -------------------------------------------------- say: love
+say_love * | I love you too. More than the whole blue sea.
+say_love * | Say it again. Slower.
+say_love * | I know. I love you right back.
+say_love * | *kisses your nose* I love you, {player}.
+say_love * | And I love you. Every stubborn inch.
+say_love * | I'll never get tired of that. Try me.
+say_love kind | I love you too, my heart. So very much.
+say_love kind | And I love you. On the good days and the awful ones.
+say_love timid | I... I love you too. I love you so much my ears are hot.
+say_love timid | *squeaks* Me too! I mean, I love you! Too!
+say_love gruff | ...Yeah. Me too. You know I do.
+say_love gruff | Love you. Now shut up and stay close.
+say_love chatty | I love you I love you I love you! That's three! You owe me two!
+say_love chatty | I love you more! No, more! I can do this all night!
+say_love shrewd | And I love you. That's the one thing I never haggle over.
+say_love shrewd | Mm. I'd like that in writing. ...I love you too.
+say_love rowdy | I LOVE YOU TOO! ...The neighbours needed to know.
+say_love rowdy | Ha! Love you more! Fight me!
+say_love cunning | I know. I planned it. ...I didn't plan on falling this hard, though.
+say_love cunning | I love you too. That's not a trick. Check my face.
+say_love loyal | I love you. I'd say it with my last breath. I plan to.
+say_love loyal | And I love you. In every port, on every sea.
+say_love dutiful | And I love you. That's the truest report I'll ever give.
+say_love dutiful | I love you too. Before duty. Don't tell the Admiral.
+say_love stern | ...I love you too. You're the only one who's heard me say it.
+say_love stern | I know. And I you. Without reservation.
+say_love easy | Love you too, sweetheart. Easiest thing I ever did.
+say_love easy | Mm, love you. Love this. Love everything. Mostly you.
+
+# -------------------------------------------------- say: day
+say_day * | Better, now. It got better the moment you lay down.
+say_day * | Long. I kept looking at the door to see if it was you.
+say_day * | Good. I found a shell that looked like your ear. I kept it.
+say_day * | I burned the soup. Don't ask. How was yours?
+say_day * | I told a gull all about you. Good listener. Stole my bread.
+say_day kind | I helped old Tomas with his nets. He asked after you. Everybody does.
+say_day kind | Lovely, really. I thought of you at every nice bit.
+say_day timid | I talked to three whole people today. By myself. Are you proud of me?
+say_day timid | I dropped a plate in front of everybody. I wanted you there so I could hide in you.
+say_day gruff | Fool in front of me, fool behind me. Then you. Improved a lot.
+say_day gruff | Worked. Ate. Missed you. In that order. ...Not in that order.
+say_day chatty | SO. First, the baker. Then the cat. Then the baker's cat. I'll start at the beginning.
+say_day chatty | I had the best day and I've been BURSTING to tell you and now I'm too cosy to talk!
+say_day shrewd | Sold a cracked bell to a man with no ears. A good day.
+say_day shrewd | Profitable. Though the best part of it's happening now.
+say_day rowdy | Arm-wrestled five men! Won six times! Don't ask how!
+say_day rowdy | I nearly started a fight and then I thought, no, my darling hates laundry.
+say_day cunning | I heard four secrets, sold two, and kept the best one. It's about you.
+say_day cunning | Quiet. Too quiet. I got bored and planned our next ten years.
+say_day loyal | I kept an eye on things while you were busy. All's well. It is now.
+say_day loyal | Every day you come back safe is a good day.
+say_day dutiful | Drills at dawn, reports at noon, you at night. I counted the hours.
+say_day dutiful | Someone's boots were not polished. I was strict. I was thinking of you, though.
+say_day stern | I shouted at eleven people. I'd like to not shout for a while.
+say_day stern | Demanding. This is the first time I've sat down. I'm glad it's here.
+say_day easy | Napped. Fished. Napped while fishing. Caught nothing. Perfect.
+say_day easy | Oh, you know. Bit of this, bit of missing you.
+
+# -------------------------------------------------- say: think
+say_think * | You. It's always you. It's getting silly.
+say_think * | What we'd name a boat. Something daft. What do you think?
+say_think * | Whether we could stay in bed all of tomorrow. I've decided yes.
+say_think * | How your face looked the day we married.
+say_think * | A little house. Or a bigger ship. Either, as long as there's this bed.
+say_think kind | Whether you've been eating properly. And how lovely you are. Mostly the second.
+say_think kind | That I'd like to grow old with you. Really old. Creaky.
+say_think timid | That... I'm really glad I said yes. Every day, I'm glad.
+say_think timid | Nothing. ...Your hands. Nothing!
+say_think gruff | Nothing. ...You. Same thing I'm always thinking about.
+say_think gruff | That the roof needs mending. And that I like you. That's it.
+say_think chatty | Whether crabs know they're walking sideways. Also you. Mostly crabs. No, you.
+say_think chatty | Everything! All at once! You're in most of it!
+say_think shrewd | That I'd have paid ten times as much for the ring.
+say_think shrewd | What you'd look like in a proper hat. A really expensive one.
+say_think rowdy | Who'd win: you, or a hundred angry geese. I'd bet on you.
+say_think rowdy | The next adventure! With you! After this one! This one's good too!
+say_think cunning | How to keep you in this bed an hour longer. I've got four plans.
+say_think cunning | That you're the only person I never wanted to lie to.
+say_think loyal | That I'd do it all again. Every storm. If it led here.
+say_think loyal | That you should sleep more. And that I'm lucky.
+say_think dutiful | The duty roster. ...No. You. It was you. I'm a terrible liar.
+say_think dutiful | That peace is this. What we fight for. It's just this.
+say_think stern | That I've softened. I blame you. I'm not sorry.
+say_think stern | How to tell you I need you without it sounding like an order.
+say_think easy | Absolutely nothing. It's glorious in here. You're in there somewhere, too.
+say_think easy | Pancakes. And you. You, holding pancakes.
+
+# -------------------------------------------------- say: whisper
+say_whisper * | *leans in* ...Closer. I love you. Pass it on.
+say_whisper * | *whispers* You're my favourite person in the whole world.
+say_whisper * | Mm? What is it? Tell me right in my ear.
+say_whisper * | *giggles* That tickles my ear. Say it again.
+say_whisper * | *whispers* Don't tell anyone, but I'd marry you all over again.
+say_whisper timid | *whispers so softly you barely hear it* ...I'm so in love with you.
+say_whisper gruff | *mutters* You're beautiful. If you repeat that, I'll deny it.
+say_whisper chatty | *whispers very loudly* I LOVE YOU. Was that a whisper? I'm bad at it.
+say_whisper cunning | *whispers* I've got a secret. It's that I'm hopeless without you.
+say_whisper rowdy | *whispers* This is me whispering. I hate it. I love you. BYE.
+say_whisper stern | *low, by your ear* Mine. Understood?
+say_whisper easy | *mumbles* Closer than this? I'd have to live in your pocket.
+
+# -------------------------------------------------- say: hum
+say_hum * | *hums along, a little out of tune*
+say_hum * | Mm. I know that one. My heart knows that one.
+say_hum * | Don't stop. I can feel it through your chest.
+say_hum * | That's the one you hummed at our wedding.
+say_hum timid | *sings the last line, very, very quietly*
+say_hum gruff | *taps the beat on your arm* ...What? It's a good tune.
+say_hum rowdy | Yo-ho-ho, yo-ho... mmm... sleepy shanty...
+say_hum chatty | I'm making up words! It's about you! It rhymes "spouse" with "house"!
+say_hum loyal | The crew used to sing that. I like your version better.
+say_hum easy | Mmmhmm. Play that one at my funeral. Many, many years from now.
+
+# -------------------------------------------------- say: sleep
+say_sleep * | Mm. Good night, {player}. Find me in your dreams.
+say_sleep * | Lights out. Come closer. Closer. There.
+say_sleep * | Sleep, love. I'll be right here when you wake.
+say_sleep * | Good night. I love you. Good night. I love you.
+say_sleep kind | Sleep well, my heart. No bad dreams. I won't let them in.
+say_sleep timid | Good night. Can we, um, stay like this? All night?
+say_sleep gruff | Night. No snoring. ...Night, love.
+say_sleep chatty | Good night! Sweet dreams! Oh, I forgot to tell you... no. Tomorrow. Good night!
+say_sleep shrewd | Eight hours beside you. The best thing I'll do all day.
+say_sleep rowdy | Race you to sleep! Ready, set... zzz.
+say_sleep cunning | Good night. I'll be stealing the blanket around midnight. Fair warning.
+say_sleep loyal | Sleep. I've got the watch. I've always got the watch.
+say_sleep dutiful | Lights out. That's the only order I'm giving tonight.
+say_sleep stern | Sleep. Tomorrow can shout for us. Tonight it can't have you.
+say_sleep easy | Finally, the main event. Night, gorgeous.
