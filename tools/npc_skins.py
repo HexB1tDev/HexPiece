@@ -9,10 +9,9 @@
 # See LICENSE, LEGAL.md and CREDITS.md.
 """The people's skins: pirates, marines and townspeople.
 
-Each skin is a 128 px Alex (slim-armed) player skin: the head and hair are a HexGhoul villager's (art/npc/human_NN.png, see
-art/npc/SOURCES.txt), the clothes are painted here, shaded cloth with folds, seams, belts and boots; the bare forearms and hands take the
-face's own skin tone. Beside each skin, <side>_<look>_closed.png: the same face's shut eyes (HexGhoul's hand-boxed overlay of it), laid
-over the skin when it blinks.
+Each skin is a 128 px Alex (slim-armed) player skin, all of it painted: a grown-up's head of its own (tools/adult_heads.py) and here the
+clothes, shaded cloth with folds, seams, belts and boots; the bare forearms and hands take the face's own skin tone. Beside each skin,
+<side>_<look>_closed.png: the same face's shut eyes, laid over the skin when it blinks.
 
 Pirates: bandanas and headscarves, striped shirts, open vests, sashes, baggy trousers, boots; their officers long coats; their captains a
 red or black captain's coat with gold, a tricorn with the skull. Marines: they wear the Marine outfit (armor) over the skin, so
@@ -31,11 +30,11 @@ import sys
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import adult_heads  # noqa: E402
 from blink_lines import lash  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "src/main/resources/assets/hexhaki/textures/piece/npc")
-ART = os.path.join(ROOT, "art/npc")
 K = 2  # pixels per skin unit (a 128 px skin)
 
 # Regions of a 64-unit skin, slim (Alex) arms: part -> {face: (x0, y0, x1, y1)}; outer layers listed separately.
@@ -59,31 +58,9 @@ R_PANTS = {k: (a, b + 16, c, d + 16) for k, (a, b, c, d) in R_LEG.items()}
 L_PANTS = {k: (a - 16, b, c - 16, d) for k, (a, b, c, d) in L_LEG.items()}
 SIDES = ("right", "front", "left", "back")
 
-# the looks (SeaRules.LOOKS): rank, female; and each one's head
-# (the last four of each side: a man and a woman grunt, a man and a woman officer); a face used twice has its hair turned to another
-# colour (head, degrees of hue)
+# the looks (SeaRules.LOOKS): rank, female; each one's head and hair: tools/adult_heads.py
+# (the last four of each side: a man and a woman grunt, a man and a woman officer)
 LOOKS = [(0, 0), (0, 0), (0, 1), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1), (0, 0), (0, 1), (1, 0), (1, 1)]
-HEADS = {
-    "pirate": ["human_19", "human_22", "human_15", "human_03", "human_23", "human_14", "human_08", "human_02", "human_07", "human_01",
-               "human_18", "human_04"],
-    "marine": ["human_05", "human_25", "human_16", "human_13", "human_06", "human_10", "human_20", "human_12", "human_09", "human_11",
-               "human_21", ("human_03", 140)],
-    # the civilians (CivilianRules.LOOKS: trade, female): fisher m f, merchant m f, sailor m f, shipwright m, innkeeper f, farmer m f,
-    # dockhand m, doctor f
-    "civilian": ["human_17", ("human_02", 60), "human_24", ("human_13", 200), ("human_19", 160), ("human_15", 250), ("human_22", 100),
-                 ("human_10", 300), ("human_05", 40), ("human_16", 30), ("human_25", 280), ("human_12", 190),
-                 # 5.4.7: the cooks, a man and a woman
-                 "human_23", ("human_14", 330),
-                 # a town's nobles and mayors, a man and a woman each
-                 ("human_18", 20), ("human_04", 0), ("human_08", 30), ("human_10", 0),
-                 # the traveling merchants, a man and a woman
-                 "human_06", "human_11",
-                 # the plain townsfolk, six men and six women, in clothes of their own
-                 "human_05", "human_08", "human_09", "human_19", "human_20", "human_22",
-                 "human_01", "human_02", "human_03", "human_13", "human_15", "human_16",
-                 # the Devil Fruit Dealers, two men
-                 "human_21", "human_25"],
-}
 CIV_LOOKS = [(0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1), (3, 0), (4, 1), (5, 0), (5, 1), (6, 0), (7, 1), (8, 0), (8, 1),
              (9, 0), (9, 1), (10, 0), (10, 1), (11, 0), (11, 1)] + [(12, 0)] * 6 + [(12, 1)] * 6 + [(13, 0)] * 2
 # the trade of those who have none
@@ -174,34 +151,6 @@ class Skin:
         for j in range(size):
             for i in range(size):
                 self.put(int(x * K) + i, int(y * K) + j, c)
-
-
-def resample(img, size):
-    """A HexGhoul head (64 to 1024 px skins) at our size: box-filtered down, or kept crisp up."""
-    if img.width == size:
-        return img
-    if img.width < size:
-        return img.resize((size, size), Image.NEAREST)
-    return img.resize((size, size), Image.BOX)
-
-
-def skin_tone(head):
-    """The face's own skin: the commonest colour of its cheeks and chin (the lower face, under the eyes, away from the hair)."""
-    k = head.width // 64
-    counts = {}
-    for y in range(int(14.5 * k), 16 * k):
-        for x in range(9 * k, 15 * k):
-            r, g, b, a = head.getpixel((x, y))
-            if a < 250:
-                continue
-            h, l, s = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
-            if not (0.02 <= h <= 0.12 and 0.35 <= l <= 0.92 and s > 0.12):
-                continue  # not skin (a mouth line, a shadow, hair)
-            key = (r // 6 * 6, g // 6 * 6, b // 6 * 6)
-            counts[key] = counts.get(key, 0) + 1
-    if not counts:
-        return (230, 190, 160)
-    return max(counts, key=counts.get)
 
 
 # --- the clothes -------------------------------------------------------------------------------------------------------------------
@@ -1068,137 +1017,113 @@ def civilian(s, look, tone):
             trousers(s, leg, rgb("6a6a70"), rgb("1c1c1e"), 10)
 
 
-def recolour_hair(img, hair, degrees, body=False):
-    """A face used twice: its hair (pixels near the hair's colour in the head and hat regions) turned {degrees} round the hue wheel;
-    {body}: the locks that fall over the clothes too."""
-    if not degrees:
-        return
-    px = img.load()
-    for region in (HEAD, HAT) + ((BODY, JACKET, R_ARM, L_ARM, R_SLEEVE, L_SLEEVE) if body else ()):
-        for name, (x0, y0, x1, y1) in region.items():
-            for y in range(y0 * K, y1 * K):
-                for x in range(x0 * K, x1 * K):
-                    r, g, b, a = px[x, y]
-                    if a < 20 or sum((v - h) ** 2 for v, h in zip((r, g, b), hair)) ** 0.5 > 70:
-                        continue
-                    if region is HEAD and name == "front" and y >= (y0 + 3) * K and (not body or max(
-                            abs(v - h) for v, h in zip((r, g, b), hair)) > 34):
-                        continue  # the face itself (eyes, cheeks) never; with no hat over it, the fringe down to the last lock
-                    h, l, sat = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
-                    h = (h + degrees / 360.0) % 1.0
-                    sat = max(sat, 0.35)
-                    rr, gg, bb = colorsys.hls_to_rgb(h, l, sat)
-                    px[x, y] = (int(rr * 255), int(gg * 255), int(bb * 255), a)
+# --- a grown-up's own clothes: married, or with no trade -------------------------------------------------------------------------------
+
+# Cut, and its colours: the top, the second colour, the trousers or the skirt, the boots.
+EVERYDAY = {
+    False: [("shirt", "e9e2d2", "6a4a2c", "4a4e5a", "3a261a"), ("sweater", "2f4a66", "e4dcc8", "6b5a44", "2c2018"),
+            ("waistcoat", "efe8d8", "5a3b2a", "3a3a40", "241a16"), ("checked", "9a3f32", "5e221a", "50483c", "3a281c"),
+            ("jacket", "d9cfb8", "3f5a48", "5e5140", "2e2119"), ("shirt", "7f96a8", "38302a", "77684f", "33241a"),
+            ("sweater", "7a3a34", "d8c8a4", "3e4450", "281e1a"), ("jacket", "cfd4d6", "6a4b30", "434a56", "2a1f18"),
+            ("waistcoat", "c9d3da", "39506e", "57503f", "2f2218"), ("checked", "3e6b5a", "20443a", "4a4038", "30221a")],
+    True: [("blouse", "f2eadb", "7a3c34", "5b3a3f", "3a2720"), ("dress", "41627e", "e8dcc2", "3a5872", "33241c"),
+           ("cardigan", "efe6d6", "8a5a3a", "4f5a4a", "32241b"), ("tunic", "7d5a86", "e2c98e", "4a4350", "2e221d"),
+           ("blouse", "d8e4e6", "2f5260", "36485a", "2c211c"), ("dress", "8c4a3a", "ecd9b8", "7e4234", "35251d"),
+           ("cardigan", "e6d9c2", "46605a", "6a5a48", "33261d"), ("tunic", "4e7a68", "e6d6ac", "5a4c3e", "30231b"),
+           ("dress", "b98a3e", "f1e6cc", "a87c36", "3b2a1e"), ("blouse", "e9d6cf", "5e4a72", "48405a", "2c211e")],
+}
 
 
-def hair_colour(head):
-    """The hair's colour: the commonest of the head's top (both layers), and a darker and a lighter shade of it."""
-    counts = {}
-    for region in (HEAD["top"], HAT["top"]):
-        x0, y0, x1, y1 = region
-        for y in range(y0 * K, y1 * K):
-            for x in range(x0 * K, x1 * K):
-                r, g, b, a = head.getpixel((x, y))
-                if a > 200:
-                    key = (r // 8 * 8, g // 8 * 8, b // 8 * 8)
-                    counts[key] = counts.get(key, 0) + 1
-    base = max(counts, key=counts.get) if counts else (60, 40, 30)
-    return base
+def everyday(s, which, tone, female):
+    """What one goes about town in: a man's shirt, sweater, waistcoat or work jacket; a woman's blouse and long skirt, dress, cardigan or
+    tunic."""
+    kind, top, second, legs, boots = EVERYDAY[female][which % len(EVERYDAY[female])]
+    top, second, legs, boots = rgb(top), rgb(second), rgb(legs), rgb(boots)
+    brass = rgb("c9a646")
 
+    def arms(rows, c=top, cuff=None, rolled=False, stripes=None):
+        for arm in (R_ARM, L_ARM):
+            sleeve(s, arm, c, (0, rows), cuff=cuff, rolled=rolled, stripes=stripes)
+            bare_arm(s, arm, tone, (rows, 12))
 
-def hair_back(s, hair, long_hair, rng):
-    """The back of the head in the face's own hair (2.3.2: the villagers' heads wear flower crowns and bows, and from behind they read as a
-    face): strands down the base layer's back, and on the outer layer the same, down to the nape (a man's) or the whole way (a woman's)."""
-    for region, rows in ((HEAD["back"], 8), (HAT["back"], 8 if long_hair else 6)):
-        x0, y0, x1, y1 = region
-        s.clear(region)
-        for x in range(x0 * K, x1 * K):
-            strand = 0.82 + 0.3 * rng.random()
-            end = rows * K - (0 if long_hair or region is HEAD["back"] else rng.randint(0, 2))
-            for y in range(y0 * K, y0 * K + end):
-                t = (y - y0 * K) / (8 * K)
-                k = strand * (1.12 - 0.3 * t) * (1.0 + (rng.random() - 0.5) * 0.06)
-                s.put(x, y, mul(hair, k))
+    def lower(frm):
+        for leg in (R_LEG, L_LEG):
+            trousers(s, leg, legs, boots, frm)
 
-
-def clean_sides(s, hair):
-    """Off-colour things in the hair's outer layer (flowers, bows, horns): turned into hair of their own brightness."""
-    for side in ("right", "left", "top"):
-        x0, y0, x1, y1 = HAT[side]
-        for y in range(y0 * K, y1 * K):
-            for x in range(x0 * K, x1 * K):
-                r, g, b, a = s.get(x, y)
-                if a < 20:
-                    continue
-                far = sum((v - h) ** 2 for v, h in zip((r, g, b), hair)) ** 0.5
-                if far > 110:
-                    lum = (r + g + b) / (3 * max(1, sum(hair) / 3))
-                    s.put(x, y, mul(hair, max(0.7, min(1.25, lum))), a)
-
-
-def head_of(name):
-    """A HexGhoul villager's head and hair (the skin's head and hat regions), at our size; its shut eyes likewise."""
-    src = Image.open(os.path.join(ART, name + ".png")).convert("RGBA")
-    closed = Image.open(os.path.join(ART, name + "_closed.png")).convert("RGBA")
-    return src, resample(src, 64 * K), resample(closed, 64 * K)
-
-
-# the clothes with a mark of some make on them, and where: the back of the hoodies, the front of the checked shirt
-MARKED = {"human_05": "back", "human_06": "back", "human_17": "back", "human_18": "back", "human_22": "front"}
-
-
-def unmarked(img, name):
-    """No maker's mark on anyone's clothes: its white painted over in the cloth of its own row."""
-    side = MARKED.get(name)
-    if side is None:
-        return img
-    px = img.load()
-    for part in (BODY, JACKET):
-        x0, y0, x1, y1 = part[side]
-        for y in range(y0 * K, y1 * K):
-            row = [px[x, y] for x in range(x0 * K, x1 * K)]
-            cloth = sorted((c for c in row if c[3] > 200 and min(c[:3]) < 236), key=sum)
-            for x, c in zip(range(x0 * K, x1 * K), row):
-                if c[3] > 0 and min(c[:3]) >= 236:
-                    px[x, y] = cloth[len(cloth) // 2] if cloth else (0, 0, 0, 0)  # (alone on the outer layer: off it)
-    if name == "human_22":
-        # its left arm's back has a bare white edge
-        for part in (L_ARM, L_SLEEVE):
-            x0, y0, x1, y1 = part["back"]
-            for y in range(y0 * K, y1 * K):
-                cloth = [px[x, y] for x in range(x0 * K, x1 * K) if px[x, y][3] and min(px[x, y][:3]) < 200]
-                for x in range(x0 * K, x1 * K):
-                    if px[x, y][3] and min(px[x, y][:3]) >= 200:
-                        px[x, y] = cloth[0] if cloth else (0, 0, 0, 0) if part is L_SLEEVE else px[x, y - 1]
-    return img
+    if kind == "shirt":
+        torso_shirt(s, top, open_neck=2, tone=tone)
+        arms(6, rolled=True)
+        for col in (1.5, 6):
+            s.vline(BODY["front"], col, second, rows=(0, 10), thick=K // 2 + 1)
+            s.vline(BODY["back"], col, second, rows=(0, 10), thick=K // 2 + 1)
+        belt(s, second, brass)
+        lower(8)
+    elif kind == "sweater":
+        torso_shirt(s, top, collar=mul(top, 0.8))
+        for side in SIDES:
+            for row in (3, 5):
+                s.hline(BODY[side], row, second, thick=K)
+        arms(11, cuff=mul(top, 0.8))
+        lower(9)
+    elif kind == "waistcoat":
+        torso_shirt(s, top)
+        vest(s, second, gap=1, trim=mul(second, 1.3))
+        arms(10, cuff=mul(top, 0.88))
+        belt(s, boots, brass)
+        lower(9)
+    elif kind == "checked":
+        torso_shirt(s, top, open_neck=1, tone=tone)
+        for side in SIDES:
+            checks(s, BODY[side], (0, 12), second, every=3)
+        arms(7, rolled=True)
+        belt(s, boots, brass)
+        lower(8)
+    elif kind == "jacket":
+        torso_shirt(s, top)
+        arms(11)
+        coat(s, second, mul(second, 0.72), tails=1, buttons=brass)
+        coat_sleeves(s, second, mul(second, 0.8))
+        lower(9)
+    elif kind == "blouse":
+        torso_shirt(s, top, open_neck=1, tone=tone)
+        arms(9, cuff=mul(top, 0.86))
+        sash(s, second)
+        lower(10)
+    elif kind == "dress":
+        torso_shirt(s, top, collar=second)
+        arms(6, cuff=second)
+        belt(s, mul(second, 0.7), brass)
+        lower(10)
+        for leg in (R_LEG, L_LEG):
+            for side in SIDES:
+                s.hline(leg[side], 8.5, second, thick=K)
+    elif kind == "cardigan":
+        torso_shirt(s, top, collar=mul(top, 0.86))
+        arms(11)
+        coat(s, second, mul(second, 0.8), tails=2, buttons=mul(second, 1.5))
+        coat_sleeves(s, second, mul(second, 0.8))
+        lower(9)
+    else:
+        torso_shirt(s, top, open_neck=1, tone=tone)
+        arms(8, cuff=second)
+        for side in SIDES:
+            s.hline(BODY[side], 11, second, thick=K)
+        belt(s, mul(boots, 1.3), brass)
+        lower(8)
 
 
 def build(side, look, own=False):
-    """A look's skin and its shut eyes; {own}: in the everyday clothes its face came with, not dressed for a trade."""
-    spec = HEADS[side][look]
-    name, hue = (spec, 0) if isinstance(spec, str) else spec
-    src, head, closed = head_of(name)
-    tone = skin_tone(src)
+    """A look's skin and its shut eyes; {own}: in everyday clothes, not dressed for a trade."""
     s = Skin({"pirate": 0, "marine": 100, "civilian": 200}[side] + look)
-    # the head and its hair (both layers) as they are
-    for region in (HEAD, HAT):
-        for rect in region.values():
-            x0, y0, x1, y1 = rect
-            s.img.paste(head.crop((x0 * K, y0 * K, x1 * K, y1 * K)), (x0 * K, y0 * K))
-    if own:
-        s.img.paste(unmarked(resample(src, 64 * K), name), (0, 0))
-    s.px = s.img.load()
-    hair = hair_colour(head)
     female = (CIV_LOOKS if side == "civilian" else LOOKS)[look][1] == 1
-    hair_back(s, hair, female, random.Random(look * 7 + {"pirate": 0, "marine": 50, "civilian": 90}[side]))
-    clean_sides(s, hair)
-    recolour_hair(s.img, hair, hue, own)
-    if not own:
+    tone, hair = adult_heads.colours(side, look)
+    shut = adult_heads.paint(s, side, look, tone, hair, female)
+    if own:
+        everyday(s, look // 2 if look < 20 else look - 20 if look < 26 else look - 26, tone, female)
+    else:
         {"pirate": pirate, "marine": marine, "civilian": civilian}[side](s, look, tone)
-    # the shut eyes: only the head's front, from the same face's overlay
-    shut = Image.new("RGBA", s.img.size, (0, 0, 0, 0))
-    x0, y0, x1, y1 = HEAD["front"]
-    shut.paste(closed.crop((x0 * K, y0 * K, x1 * K, y1 * K)), (x0 * K, y0 * K))
+    if side != "marine":  # (a Marine's coat goes over the skin: nothing on its outer layer)
+        adult_heads.locks(s, hair, adult_heads.PEOPLE[side][look][0], BODY, JACKET)
     return s.img, lash(shut)
 
 
@@ -1213,7 +1138,7 @@ def main():
                 # off work: married, or with no trade any more
                 build(side, look, own=True)[0].save(os.path.join(OUT, f"{side}_{look}_own.png"))
             shut.save(os.path.join(OUT, f"{side}_{look}_closed.png"))
-            print(f"{side}_{look}: {HEADS[side][look]}")
+            print(f"{side}_{look}: {adult_heads.PEOPLE[side][look]}")
 
 
 if __name__ == "__main__":

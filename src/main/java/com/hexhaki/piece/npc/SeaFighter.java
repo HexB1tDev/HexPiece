@@ -357,7 +357,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts, com.
         return com.hexhaki.piece.world.Seas.worth(this.far);
     }
 
-    /** The look its box was made for (a woman's is smaller: {@link Stature}). */
+    /** The look its box was made for (each their own: {@link Build}). */
     private int sized = -1;
 
     @Override
@@ -371,7 +371,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts, com.
 
     @Override
     public EntityDimensions m_6972_(Pose pose) {
-        return super.m_6972_(pose).m_20388_(Stature.box(this.female()));
+        return super.m_6972_(pose).m_20388_(Build.of(this.m_20148_(), this.female()).box());
     }
 
     @Override

@@ -25,6 +25,13 @@ public final class NpcTests {
         gestureClearance();
         looks();
         statures();
+        builds();
+        walks();
+        try {
+            faces();
+        } catch (java.io.IOException failure) {
+            throw new IllegalStateException(failure);
+        }
         for (String side : new String[] {"pirate", "marine"}) {
             for (int look = 0; look < SeaRules.LOOKS.length; look++) {
                 Check.that(Files.exists(Path.of("src/main/resources/assets/hexhaki/textures/piece/npc/" + side + "_" + look + ".png")),
@@ -117,6 +124,57 @@ public final class NpcTests {
         Check.that(com.hexhaki.piece.npc.Stature.box(false) == 1.0F && 1.8F * com.hexhaki.piece.npc.Stature.box(true) > 1.5F, "their boxes");
         // drawn over her box by no more than a player is over theirs
         Check.that(2.0 * com.hexhaki.piece.npc.Stature.height(true) / (1.8 * com.hexhaki.piece.npc.Stature.box(true)) < 1.12, "her box as tall as she is");
+    }
+
+    /** Every grown-up a size of their own: the same for the same person, none too small (well above a child) or too big, no two crowds alike. */
+    static void builds() {
+        java.util.Random random = new java.util.Random(5);
+        for (boolean woman : new boolean[] {false, true}) {
+            double least = 9.0;
+            double most = 0.0;
+            java.util.Set<Integer> sizes = new java.util.HashSet<>();
+            for (int i = 0; i < 4000; i++) {
+                java.util.UUID id = new java.util.UUID(random.nextLong(), random.nextLong());
+                com.hexhaki.piece.npc.Build b = com.hexhaki.piece.npc.Build.of(id, woman);
+                Check.that(b.equals(com.hexhaki.piece.npc.Build.of(id, woman)), "the same person, the same size");
+                least = Math.min(least, b.height());
+                most = Math.max(most, b.height());
+                sizes.add(Math.round(b.height() * 200.0F));
+                Check.that(b.box() <= 1.0F && 1.8F * b.box() < 1.875F, "through every door");
+                Check.that(2.0 * b.height() / (1.8 * b.box()) < 1.12, "the box as tall as the body");
+                Check.that(b.width() / b.height() > 0.86F && b.width() / b.height() < 1.08F, "nobody a rail or a barrel");
+                Check.that(woman ? b.chest() >= 0.69F && b.chest() <= 1.23F : b.chest() == 0.0F, "a woman's own chest, a little to either side of the figure's");
+            }
+            Check.that(least >= (woman ? 0.823 : 0.9) && most <= (woman ? 0.897 : 0.975), "heights " + least + " to " + most);
+            Check.that(sizes.size() >= 10, "many heights (" + sizes.size() + ")");
+        }
+    }
+
+    /** The walks: each its own, whole again standing still and gone at a run, nothing thrown about; a temper has walks that suit it. */
+    static void walks() {
+        float[] out = new float[com.hexhaki.piece.npc.Walk.CHANNELS];
+        for (com.hexhaki.piece.npc.Walk walk : com.hexhaki.piece.npc.Walk.values()) {
+            float still = 0.0F;
+            for (float swing = 0.0F; swing < 30.0F; swing += 0.25F) {
+                walk.pose(swing, 0.0F, out);
+                still = Math.max(still, Math.abs(out[com.hexhaki.piece.npc.Walk.ROLL]) + Math.abs(out[com.hexhaki.piece.npc.Walk.LEAN])
+                    + Math.abs(out[com.hexhaki.piece.npc.Walk.BOB]) + Math.abs(out[com.hexhaki.piece.npc.Walk.TWIST]));
+                walk.pose(swing, 0.4F, out);
+                Check.that(Math.abs(out[com.hexhaki.piece.npc.Walk.ROLL]) < 7.0F && Math.abs(out[com.hexhaki.piece.npc.Walk.LEAN]) < 9.0F
+                    && Math.abs(out[com.hexhaki.piece.npc.Walk.BOB]) < 1.6F && Math.abs(out[com.hexhaki.piece.npc.Walk.TWIST]) < 14.0F, walk + ": never thrown about");
+                Check.that(out[com.hexhaki.piece.npc.Walk.LEGS] > 0.6F && out[com.hexhaki.piece.npc.Walk.LEGS] < 1.3F, walk + ": steps as long as its way");
+            }
+            Check.near(still, 0.0, 1e-4, walk + ": standing still, nothing of it");
+            Check.near(com.hexhaki.piece.npc.Walk.weight(1.0F), 0.0, 1e-4, "at a run nothing of it");
+        }
+        for (com.hexhaki.piece.npc.SeaTalk.Temper temper : com.hexhaki.piece.npc.SeaTalk.Temper.values()) {
+            java.util.Set<com.hexhaki.piece.npc.Walk> seen = new java.util.HashSet<>();
+            for (int seed = 0; seed < 40; seed++) {
+                seen.add(com.hexhaki.piece.npc.Walk.of(temper, seed));
+            }
+            Check.that(temper.speaker == com.hexhaki.piece.npc.SeaTalk.Speaker.CHILD || !seen.contains(com.hexhaki.piece.npc.Walk.PLAIN) && seen.size() >= 2,
+                temper + ": walks of its own");
+        }
     }
 
     static void gestureClearance() {
@@ -265,5 +323,56 @@ public final class NpcTests {
             && marine.startsWith(com.hexhaki.piece.chat.Glyph.ANCHOR.toString()) && marine.endsWith("Vice Admiral"), "named by its rank, as a player's");
         Check.that(SeaRules.health(5) > SeaRules.health(4) && SeaRules.health(4) > SeaRules.health(3), "the higher, the tougher");
         Check.that(PieceRules.renownForRank(5) > PieceRules.renownForRank(0), "and worth more");
+    }
+
+    /**
+     * Every grown-up has a face and hair of their own: no adult's head (textures/piece/npc: pirates, Marines, townspeople, in and out of
+     * their trade's clothes) is a child's or, in a side, another's; each one's shut eyes are on the same spot as the open ones.
+     */
+    static void faces() throws java.io.IOException {
+        java.io.File at = new java.io.File("src/main/resources/assets/hexhaki/textures/piece/npc");
+        java.util.Map<String, int[]> grown = new java.util.TreeMap<>();
+        java.util.Map<String, int[]> small = new java.util.TreeMap<>();
+        for (java.io.File file : at.listFiles()) {
+            String name = file.getName().replace(".png", "");
+            if (name.endsWith("_closed") || name.endsWith("_gear") || name.startsWith("warlord")) {
+                continue;
+            }
+            java.awt.image.BufferedImage skin = javax.imageio.ImageIO.read(file);
+            int k = skin.getWidth() / 64;
+            int[] face = new int[256];
+            for (int i = 0; i < 256; i++) {
+                face[i] = skin.getRGB((8 * 2 + i % 16) * k / 2, (8 * 2 + i / 16) * k / 2);
+            }
+            (name.startsWith("child") ? small : grown).put(name, face);
+        }
+        Check.that(grown.size() == 24 + 34 + 22 && small.size() == 12, "every skin looked at (" + grown.size() + ", " + small.size() + ")");
+        double closest = 0.0;
+        for (int[] a : grown.values()) {
+            for (int[] b : small.values()) {
+                closest = Math.max(closest, same(a, b));
+            }
+        }
+        Check.that(closest < 0.5, "no grown-up has a child's face (" + closest + ")");
+        String[] names = grown.keySet().toArray(new String[0]);
+        for (int i = 0; i < names.length; i++) {
+            for (int j = i + 1; j < names.length; j++) {
+                if (names[j].equals(names[i] + "_own")) {
+                    continue; // the same person, off work
+                }
+                Check.that(same(grown.get(names[i]), grown.get(names[j])) < 0.9, names[i] + " and " + names[j] + " are two people");
+            }
+        }
+    }
+
+    /** How much of two faces is the same colour, near enough. */
+    static double same(int[] a, int[] b) {
+        int same = 0;
+        for (int i = 0; i < a.length; i++) {
+            int far = Math.abs((a[i] >> 16 & 255) - (b[i] >> 16 & 255)) + Math.abs((a[i] >> 8 & 255) - (b[i] >> 8 & 255))
+                + Math.abs((a[i] & 255) - (b[i] & 255));
+            same += far < 24 ? 1 : 0;
+        }
+        return same / (double) a.length;
     }
 }

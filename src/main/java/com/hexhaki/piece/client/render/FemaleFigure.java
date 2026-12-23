@@ -80,6 +80,11 @@ public final class FemaleFigure {
 
     /** The bust on {@code torso} as it is posed, its tip {@code bounce} pixels up; {@code jacket}: the skin's second layer over it. */
     public static void bust(ModelPart torso, PoseStack pose, VertexConsumer consumer, int light, float bounce, boolean jacket) {
+        bust(torso, pose, consumer, light, bounce, 1.0F, jacket);
+    }
+
+    /** The same, {@code size} of its own depth (npc/Build.chest: each townswoman's, pirate's and Marine's own). */
+    public static void bust(ModelPart torso, PoseStack pose, VertexConsumer consumer, int light, float bounce, float size, boolean jacket) {
         pose.m_85836_();
         torso.m_104299_(pose);
         Matrix4f m = pose.m_85850_().m_252922_();
@@ -88,10 +93,10 @@ public final class FemaleFigure {
         float x0 = -4.0F - grow;
         float x1 = 4.0F + grow;
         float top = FemaleBody.BUST_TOP;
-        float tip = FemaleBody.BUST_TIP - bounce;
+        float tip = FemaleBody.BUST_TIP - bounce * Math.min(1.0F, size);
         float bottom = FemaleBody.BUST_BOTTOM;
         float front = FemaleBody.BUST_FRONT - grow;
-        float out = FemaleBody.BUST_OUT - grow;
+        float out = FemaleBody.BUST_FRONT + (FemaleBody.BUST_OUT - FemaleBody.BUST_FRONT) * size - grow;
         float v0 = jacket ? 36.0F : 20.0F;
         quad(consumer, m, n, light, v0, new float[][] {{x0, top, front}, {x1, top, front}, {x1, tip, out}, {x0, tip, out}}, 0.0F, -0.8F, -1.0F);
         quad(consumer, m, n, light, v0, new float[][] {{x0, tip, out}, {x1, tip, out}, {x1, bottom, front}, {x0, bottom, front}}, 0.0F, 0.6F, -1.0F);

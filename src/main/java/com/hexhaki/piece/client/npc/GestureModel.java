@@ -61,6 +61,9 @@ final class GestureModel<T extends LivingEntity> extends PlayerModel<T> {
         super.m_6973_(body, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
         float[][] p = pose;
         if (p == null) {
+            if (body instanceof com.hexhaki.piece.npc.Civilian) {
+                OwnBody.limbs(this, body, limbSwing, limbSwingAmount, true);
+            }
             return;
         }
         float rad = (float) (Math.PI / 180.0);
@@ -77,5 +80,8 @@ final class GestureModel<T extends LivingEntity> extends PlayerModel<T> {
         this.f_103374_.m_104315_(this.f_102812_);
         this.f_103377_.m_104315_(this.f_102813_);
         this.f_103376_.m_104315_(this.f_102814_);
+        if (body instanceof com.hexhaki.piece.npc.Civilian) {
+            OwnBody.limbs(this, body, limbSwing, limbSwingAmount, false);
+        }
     }
 }

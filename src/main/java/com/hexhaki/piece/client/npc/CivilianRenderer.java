@@ -14,7 +14,6 @@ import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.client.render.FemaleFigure;
 import com.hexhaki.piece.npc.Civilian;
 import com.hexhaki.piece.npc.CivilianRules;
-import com.hexhaki.piece.npc.Stature;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -71,11 +70,10 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
         return OWN[look] != null && civilian.plain() ? OWN[look] : SKINS[look];
     }
 
-    /** Drawn as big as people are (npc/Stature). */
+    /** At their own size, in their own walk (npc/Build, npc/Walk). */
     @Override
     protected void m_7546_(Civilian civilian, PoseStack pose, float partial) {
-        float wide = Stature.width(civilian.female());
-        pose.m_85841_(wide, Stature.height(civilian.female()), wide);
+        OwnBody.scale(civilian, pose, partial, civilian.gesture(), civilian.gestureStart(), GestureModel.pose == null);
     }
 
     @Override
@@ -146,9 +144,10 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
             try {
                 double y = civilian.f_19791_ + (civilian.m_20186_() - civilian.f_19791_) * partialTick;
                 float bounce = FemaleFigure.jiggle(civilian.m_19879_(), y, ageInTicks);
+                float size = OwnBody.of(civilian).build().chest();
                 RenderType skin = RenderType.m_110473_(skin(civilian));
-                FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, false);
-                FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, true);
+                FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, size, false);
+                FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, size, true);
                 // 4.2.0: carrying, her belly (HexGhoul's)
                 float swell = com.hexhaki.piece.client.family.FamilyClient.swell(civilian.m_20148_());
                 FemaleFigure.belly(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, swell, false);

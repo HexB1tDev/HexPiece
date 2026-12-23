@@ -19,7 +19,6 @@ import com.hexhaki.piece.style.StyleMove;
 import com.hexhaki.piece.sword.Katana;
 import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.npc.GesturePose;
-import com.hexhaki.piece.npc.Stature;
 import com.hexhaki.piece.sword.SwordAnims;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -119,11 +118,10 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
     }
 
 
-    /** Drawn as big as people are (npc/Stature). */
+    /** At their own size, in their own walk (npc/Build, npc/Walk) while there is no fight. */
     @Override
     protected void m_7546_(SeaFighter fighter, PoseStack pose, float partial) {
-        float wide = Stature.width(fighter.female());
-        pose.m_85841_(wide, Stature.height(fighter.female()), wide);
+        OwnBody.scale(fighter, pose, partial, fighter.gesture(), fighter.gestureStart(), Model.free(fighter));
     }
 
     @Override
@@ -216,6 +214,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
             super.m_6973_(fighter, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
             float[][] p = pose;
             if (p == null) {
+                OwnBody.limbs(this, fighter, limbSwing, limbSwingAmount, free(fighter));
                 this.aim(fighter, netHeadYaw, headPitch);
                 return;
             }
@@ -233,7 +232,14 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
             this.f_103374_.m_104315_(this.f_102812_);
             this.f_103377_.m_104315_(this.f_102813_);
             this.f_103376_.m_104315_(this.f_102814_);
+            OwnBody.limbs(this, fighter, limbSwing, limbSwingAmount, false);
             this.aim(fighter, netHeadYaw, headPitch);
+        }
+
+        /** Nothing but its own walk has its body: no move or gesture, no blade drawn, no gun up. */
+        static boolean free(SeaFighter fighter) {
+            return pose == null && fighter.shownSword() == SwordAnims.NONE && fighter.shownMove() == null && fighter.aimedAt() < 0
+                && fighter.gun() == null;
         }
 
         /**
@@ -489,9 +495,10 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
             try {
                 double y = fighter.f_19791_ + (fighter.m_20186_() - fighter.f_19791_) * partialTick;
                 float bounce = FemaleFigure.jiggle(fighter.m_19879_(), y, ageInTicks);
+                float size = OwnBody.of(fighter).build().chest();
                 RenderType skin = RenderType.m_110473_(SKINS[fighter.faction() == com.hexhaki.piece.Faction.MARINE ? 1 : 0][Math.floorMod(fighter.look(), SKINS[0].length)]);
-                FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, false);
-                FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, true);
+                FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, size, false);
+                FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, size, true);
                 // 4.2.0: carrying, her belly (HexGhoul's)
                 float swell = com.hexhaki.piece.client.family.FamilyClient.swell(fighter.m_20148_());
                 FemaleFigure.belly(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, swell, false);

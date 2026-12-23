@@ -1,9 +1,7 @@
-Faces, hair and everyday clothes for the people's skins (tools/npc_skins.py). A pirate, a marine or a townsperson with a trade has the head
-from here and clothes painted for the trade; a plain one, and a married one, wears the clothes that come with it.
-From HexGhoul, HexB1tDev's other mod: its villagers' skins, src/main/resources/assets/hexkagune/textures/entity/human/human_NN.png
-(HexGhoul's tools/human_skins.py: its children's skins with other hair and clothes), and each one's shut eyes, its child skin's
-<child>_closed.png (HexGhoul's tools/blink_skins.py: only the eyes' pixels, boxed by hand), saved here as human_NN_closed.png. The same
-face in the same place at the same size: the overlay fits.
+HexGhoul's villagers' skins and their shut eyes, kept for reference. No skin of HexPiece's is made from them: every grown-up's face, hair
+and clothes are painted by HexPiece itself (tools/adult_heads.py, tools/npc_skins.py) and shared with none of the children.
+From HexGhoul, HexB1tDev's other mod: src/main/resources/assets/hexkagune/textures/entity/human/human_NN.png and each one's shut eyes,
+its child skin's <child>_closed.png, saved here as human_NN_closed.png.
 human_02.png: HexGhoul human/human_02.png; human_02_closed.png: HexGhoul child/skins/daughter_18_closed.png
 human_03.png: HexGhoul human/human_03.png; human_03_closed.png: HexGhoul child/skins/daughter_19_closed.png
 human_05.png: HexGhoul human/human_05.png; human_05_closed.png: HexGhoul child/skins/son_04_closed.png
