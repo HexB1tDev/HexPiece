@@ -28,7 +28,7 @@ public final class EventHudView {
     /** The card's height for {@code info} at {@code now} (0: nothing to show). */
     public static int height(EventInfo info, long now) {
         if (info.live()) {
-            return PAD + 11 + 10 + (info.phase() == EventInfo.ON ? 13 : 0) + 10 + PAD - 1;
+            return PAD + 11 + 10 + (info.phase() == EventInfo.ON ? 13 : 0) + (info.blocked().isEmpty() ? 0 : 10) + PAD - 1;
         }
         return info.showOutcome(now) ? PAD + 11 + 30 + PAD - 1 : 0;
     }
@@ -69,7 +69,9 @@ public final class EventHudView {
             c.fill(x0 + PAD, ty + 9, x0 + PAD + fill, ty + 10, RED);
             ty += 13;
         }
-        c.text(c.fit(info.brief(), width - 2 * PAD), x0 + PAD, ty, info.blocked().isEmpty() ? 0xFFFFFFFF : 0xFFF07060, true);
+        if (!info.blocked().isEmpty()) {
+            c.text(c.fit(info.brief(), width - 2 * PAD), x0 + PAD, ty, 0xFFF07060, true);
+        }
     }
 
     /** A small red pennant on a pole (the events' mark). */

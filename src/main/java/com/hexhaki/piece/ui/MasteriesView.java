@@ -15,7 +15,6 @@ import com.hexhaki.piece.PieceProfile;
 import com.hexhaki.piece.PieceRules;
 import com.hexhaki.piece.chat.Glyph;
 import com.hexhaki.piece.progress.Attribute;
-import com.hexhaki.piece.progress.ProgressConfig;
 import com.hexhaki.piece.progress.ProgressRules;
 import java.util.List;
 
@@ -361,23 +360,12 @@ public final class MasteriesView {
                 d[0], y, DeckUi.DIM, false);
             y += 12;
         }
-        if (y + 9 <= l.bottom()) {
-            c.wrap(auto ? "Every new point comes here on its own." : note(a), d[0], y, w, DeckUi.DIM, 10, Math.max(1, (l.bottom() - y) / 10));
+        if (auto && y + 9 <= l.bottom()) {
+            c.text(c.fit("New points come here", w), d[0], y, DeckUi.DIM, false);
         }
     }
 
-    /** Where each mastery's points tell (the page's last lines). */
-    static String note(Attribute a) {
-        return switch (a) {
-            case STRENGTH -> "Fists and blades gain from it only while Armament is on. Fruits and abilities always do.";
-            case STAMINA -> "The yellow bar by the hotbar. It fills again by itself once no Haki is on.";
-            case VITALITY -> "One bar by the hotbar holds it all, the level beside it.";
-            case EXPERTISE -> "Pots, planks and fishing lines all go better.";
-            default -> "";
-        };
-    }
-
-    /** Nothing picked: the player at a glance, what earns XP, what the next levels open. */
+    /** Nothing picked: the player at a glance. */
     static void glance(UiCanvas c, LogbookView.Layout l, LogbookView.Data data, String hover) {
         PieceProfile p = data.profile();
         int[] d = l.detail();
@@ -404,35 +392,6 @@ public final class MasteriesView {
         if (!QuestsView.titles.isEmpty()) {
             DeckUi.button(c, titleButton(l), "Change", false, true, "title".equals(hover));
         }
-        y += 4;
-        int below = p.faction().choice() ? 40 : 24;
-        DeckUi.label(c, "What earns XP", left, y, right);
-        y += 12;
-        ProgressConfig cfg = ProgressConfig.get();
-        Object[][] deeds = {{Glyph.SCROLL, "Quests", "by the quest"}, {Glyph.SWORDS, "Foes beaten", "by their health"},
-            {Glyph.SKULL, "A sea beast", xp(cfg, "sea_beast")}, {Glyph.WHEEL, "A ship sunk", xp(cfg, "ship_sunk") + " a tier"},
-            {Glyph.CHEST, "A treasure dug up", xp(cfg, "treasure")}, {Glyph.TOOLS, "A new dish cooked", xp(cfg, "new_dish")}};
-        for (Object[] deed : deeds) {
-            if (y + 11 > l.bottom() - below) {
-                break;
-            }
-            String worth = (String) deed[2];
-            c.text(deed[0].toString(), left, y, 0xFFFFFFFF, false);
-            c.text(worth, right - c.width(worth), y, DeckUi.BRASS_LIGHT, false);
-            c.text(c.fit((String) deed[1], right - left - 20 - c.width(worth)), left + 14, y, DeckUi.TEXT, false);
-            y += 12;
-        }
-        y += 4;
-        long next = PieceRules.nextTitle(p.faction(), p.renown());
-        if (p.faction().choice() && next > 0 && y + 10 <= l.bottom()) {
-            String goal = p.faction() == Faction.PIRATE ? "Next title at " + PieceRules.berries(next) + " berries"
-                : "Next rank at " + PieceRules.berries(next) + " honor";
-            c.text(c.fit(goal, right - left), left, y + 2, DeckUi.DIM, false);
-        }
-    }
-
-    private static String xp(ProgressConfig cfg, String deed) {
-        return "+" + Math.round(cfg.xp(deed)) + " XP";
     }
 
     /** What the levels ahead open first: the nearest quest that waits for one ("" none left). */

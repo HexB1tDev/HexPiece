@@ -27,7 +27,7 @@ public final class EventRules {
     public static final long SECOND = 20L;
     public static final long MINUTE = 1200L;
     /** The first event after the server starts (ticks). */
-    public static final long FIRST = 10L * MINUTE;
+    public static final long FIRST = 60L * MINUTE;
     /** Points a hand needs to earn a share. */
     public static final double QUALIFY = 10.0;
     /** A share's bounds, against the average. */

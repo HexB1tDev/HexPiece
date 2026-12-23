@@ -118,13 +118,6 @@ public final class CrewView {
     static final int SOFT = DeckUi.DIM;
     static final int TEXT = DeckUi.DIM;
 
-    static final String[] ABOUT = {
-        "Up to " + CrewRules.MEMBERS_MAX + " players of one side: pirates with pirates, Marines with Marines.",
-        "Crewmates never hurt one another or each other's ships, and the Conqueror's Haki spares them.",
-        "Your crew's name sails with your ship, over her hull bar.",
-        "The captain and officers may work on a crewmate's ship with the shipwright's hammer.",
-        "Every member may have a ship, and every ship flies the captain's banner.",
-    };
 
     private CrewView() {
     }
@@ -671,19 +664,7 @@ public final class CrewView {
             c.text("+" + (invites.size() - n) + " more", list[0], l.bottom() - 9, SOFT, false);
         }
         heading(c, "A CREW", det[0], det[1], top - 3);
-        int y = top + 14;
-        Faction side = d.ownSide();
-        if (side.choice()) {
-            y = c.wrap("You sail for the " + (side == Faction.MARINE ? "Marines" : "pirates") + ": yours will be a "
-                + CrewRules.kind(side) + ", and you its captain.", det[0], y, det[1] - det[0], DeckUi.TEXT, 10, 3) + 4;
-        }
-        for (String line : ABOUT) {
-            c.fill(det[0] + 1, y + 3, det[0] + 4, y + 6, DeckUi.BRASS);
-            y = c.wrap(line, det[0] + 8, y, det[1] - det[0] - 8, TEXT, 10, 3) + 3;
-            if (y > l.bottom() - 10) {
-                break;
-            }
-        }
+        c.wrap("Up to " + CrewRules.MEMBERS_MAX + " under one flag. Crewmates never hurt one another.", det[0], top + 14, det[1] - det[0], TEXT, 10, 3);
     }
 
     static void crew(UiCanvas c, LogbookView.Layout l, Data d, LogbookView.State s, String hover, double time) {
@@ -810,12 +791,12 @@ public final class CrewView {
     /** The hint along the bottom. */
     public static String hint(Data d, LogbookView.State s) {
         if (!d.in()) {
-            return d.ownSide().choice() ? "Type a name to found your crew." : "";
+            return "";
         }
         if (s.renaming) {
             return "Enter saves it; Escape keeps the old name.";
         }
-        return d.may(CrewRules.Act.INVITE, null) ? "Pick a line on the left." : "The crew sails together.";
+        return "";
     }
 
     // ---------------------------------------------------------------------------------------------------------------- samples

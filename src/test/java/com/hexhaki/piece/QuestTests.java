@@ -397,7 +397,26 @@ public final class QuestTests {
                     Check.that(!QuestsView.why(ln, false).isEmpty() && !QuestsView.why(ln, true).isEmpty(), "a locked quest says what opens it");
                 }
             }
-            Check.that(shown == QuestsView.count(lines, list), "list " + list + " shows all " + QuestsView.count(lines, list));
+            int all = QuestsView.count(lines, list);
+            if (list == QuestsView.ACTIVE) {
+                int far = 0;
+                int listed = 0;
+                double least = 1.0;
+                double most = 0.0;
+                for (QuestsView.Line ln : lines) {
+                    if (ln.quest() != null && ln.open() && !ln.done() && !ln.tracked() && ln.quest().kind() == QuestDef.Kind.LONG_TERM) {
+                        far++;
+                        boolean on = rows.stream().anyMatch(r -> r.line() != null && r.line().id().equals(ln.id()));
+                        listed += on ? 1 : 0;
+                        least = on ? Math.min(least, ln.share()) : least;
+                        most = on ? most : Math.max(most, ln.share());
+                    }
+                }
+                Check.that(far > QuestsView.NEAREST && listed == QuestsView.NEAREST && least >= most,
+                    "of the long-term quests the " + QuestsView.NEAREST + " nearest their end: " + listed + " of " + far);
+                all -= far - listed;
+            }
+            Check.that(shown == all, "list " + list + " shows its " + all + ", not " + shown);
             for (QuestDef.Category cat : QuestDef.Category.values()) {
                 for (QuestsView.Row r : QuestsView.rows(lines, cat.ordinal(), list)) {
                     Check.that(r.line() == null || r.line().quest().category() == cat, "filter " + cat + " lists its own only");

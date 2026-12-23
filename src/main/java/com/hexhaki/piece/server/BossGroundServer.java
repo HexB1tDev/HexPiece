@@ -134,7 +134,6 @@ public final class BossGroundServer {
             String way = BossGrounds.way(at[0] - near.m_20185_(), at[1] - near.m_20189_());
             PieceNetwork.sendTo(near, S2CAlert.of(AlertView.Kind.LEGEND, "", sighted, way,
                 "On the map for " + BossGrounds.MINUTES + " minutes"));
-            Say.to(near, Say.BOSS, sighted, way + ", on the map for " + BossGrounds.MINUTES + " minutes. Few ever see one");
         }
         return true;
     }
@@ -158,9 +157,6 @@ public final class BossGroundServer {
             if (now >= ground.until()) {
                 it.remove();
                 ROUSED.remove(ground.kind());
-                for (ServerPlayer near : near(level, ground)) {
-                    Say.to(near, Say.BOSS, BossGrounds.name(ground.kind()), "gone, and off the map");
-                }
                 gone = true;
             }
         }

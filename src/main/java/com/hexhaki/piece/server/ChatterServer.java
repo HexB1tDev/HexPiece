@@ -44,9 +44,9 @@ public final class ChatterServer {
     /** How near a player hears it, and how near the two of them are (blocks). */
     static final double HEARD = 13.0;
     static final double CLOSE = 6.0;
-    /** The quiet between two conversations about a player (ticks: forty seconds, and up to a minute more). */
-    static final int GAP = 800;
-    static final int MORE = 1200;
+    /** The quiet between two conversations about a player (ticks: two minutes, and up to three more). */
+    static final int GAP = 2400;
+    static final int MORE = 3600;
     /** How many of the last ones said about a player are not said again. */
     static final int KEPT = 40;
 

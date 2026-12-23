@@ -89,9 +89,9 @@ public final class MenuTests {
             new com.hexhaki.piece.ui.AbilitiesPage.Keys("LMB", "RMB", "N", "M", ""), true, true);
         Check.that(all.status().equals("5 of 5 open") && all.entries().get(4).key().equals("M") && all.entries().get(3).key().equals("N hold"),
             "no fruit: the second page on the keys themselves, everything open");
-        Check.that(all.about().get(1).startsWith("No Devil Fruit yet") && none.about().get(1).contains("hold Alt"),
+        Check.that(all.about().get(0).startsWith("On the move keys") && none.about().get(0).contains("Hold Alt"),
             "the heading says how the keys reach it, with a fruit or without");
-        Check.that(!all.about().get(1).contains("tap of R") && !none.about().get(1).contains("mode"), "no mode to switch, for any fruit");
+        Check.that(!all.about().get(0).contains("tap of R") && !none.about().get(0).contains("mode"), "no mode to switch, for any fruit");
         for (LogbookView.Entry e : all.entries()) {
             Check.that(e.ability() < 0 && !e.description().isEmpty() && e.description().length() < 700,
                 "no quick slot, a description that fits the detail: " + e.name());

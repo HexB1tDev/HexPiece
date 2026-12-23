@@ -449,7 +449,7 @@ public final class CounterView {
         }
         int[] close = close(l);
         PirateUi.ropeButton(c, close[0], close[1], close[2], close[3], "Done", "close".equals(hover), true);
-        String foot = s.creative ? "Creative: nothing costs anything" : "Parts and materials come from the pack";
+        String foot = s.creative ? "Creative: nothing costs anything" : "";
         c.text(c.fit(foot, close[0] - l.x0() - 22), l.x0() + 16, l.y1() - 20, PirateUi.INK_SOFT, false);
     }
 

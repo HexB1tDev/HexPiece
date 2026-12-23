@@ -305,7 +305,7 @@ public final class MarketView {
         c.text(c.fit(foot(s, hover), l.x1 - l.x0 - 20), l.x0 + 10, l.y1 - 14, DeckUi.FAINT, false);
     }
 
-    /** The foot: why the button under the mouse cannot be pressed, or how the market works. */
+    /** The foot: why the button under the mouse cannot be pressed, or what the town has left to spend. */
     static String foot(State s, String hover) {
         if (hover != null && (hover.startsWith("buy:") || hover.startsWith("sell:"))) {
             String why = blocked(s, hover.startsWith("buy:"), 1);
@@ -313,12 +313,7 @@ public final class MarketView {
                 return why;
             }
         }
-        if (s.data.fruit()) {
-            return s.data.dealer() ? "Every dealer has a price of his own. Every fruit sold goes back to the sea."
-                : "One fruit a day. What a noble buys goes back to the sea.";
-        }
-        return hover != null && hover.startsWith("sell:") ? "The town has " + HexRules.say(s.data.coin()) + " left to spend today."
-            : "Every lot sold here makes the next cheaper. Tomorrow is another day.";
+        return hover != null && hover.startsWith("sell:") ? "The town has " + HexRules.say(s.data.coin()) + " left to spend today" : "";
     }
 
     static void list(UiCanvas c, Layout l, State s, String hover) {

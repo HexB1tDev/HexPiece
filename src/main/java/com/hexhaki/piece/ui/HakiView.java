@@ -458,12 +458,12 @@ public final class HakiView {
     /** The line at the page's foot. */
     static String hint(LogbookView.Data data, String hover) {
         if (hover != null && hover.startsWith("goto:")) {
-            return "Click to read its quest.";
+            return "Its quest";
         }
         if (hover != null && hover.startsWith("auto:")) {
-            return hover.equals("auto:-1") ? "Every new point comes here. Click to stop." : "Click: every new point goes here on its own.";
+            return hover.equals("auto:-1") ? "New points stop coming here" : "Every new point comes here";
         }
-        return data.progress().free() > 0 ? "Hold +1 to keep them going in." : "Every level brings a point. Click a stage to read its quest.";
+        return "";
     }
 
     /** A sample: Armament well on its way with Ryou open, Visual begun, the Conqueror's still in chains when {@code locked}. */

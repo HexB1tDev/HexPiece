@@ -23,7 +23,6 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -92,14 +91,13 @@ public final class BountyPosters {
         }
     }
 
-    /** The new bounty published without a poster (no higher rank): the world told, no seagull. */
+    /** The new bounty published without a poster (no higher rank): the sea hears of it, no seagull and no line in the chat. */
     static void publish(ServerPlayer player) {
         CompoundTag root = ProfileServer.root(player);
         long bounty = root.m_128454_("Renown");
         root.m_128356_(POSTED, bounty);
         root.m_128356_(POSTED_DAY, today(player));
         ProfileServer.sync(player);
-        Say.to(player, Say.Look.BOUNTY, "Bounty " + PieceRules.berries(bounty), PieceRules.title(Faction.PIRATE, bounty));
         NpcBarks.bounty(player); // 4.7.5: the sea's people near say so
     }
 

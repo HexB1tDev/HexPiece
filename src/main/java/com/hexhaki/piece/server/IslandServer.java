@@ -19,7 +19,6 @@ import com.hexhaki.piece.network.S2CAlert;
 import com.hexhaki.piece.network.S2CIslands;
 import com.hexhaki.piece.town.Town;
 import com.hexhaki.piece.ui.AlertView;
-import com.hexhaki.piece.wanted.WantedRules;
 import com.hexhaki.piece.world.IslandNames;
 import com.hexhaki.piece.world.IslandSide;
 import com.hexhaki.piece.world.Islands;
@@ -48,7 +47,7 @@ public final class IslandServer {
     static final String DATA = "hexhaki_islands";
     /** How often a player's place is looked at (ticks), and how long they must have been away to be welcomed again. */
     static final int EVERY = 20;
-    static final long AWAY = 2400L;
+    static final long AWAY = 24_000L;
     /** How many goods the chart names of those made on an island and those wanted there. */
     static final int NAMED = 4;
 
@@ -82,8 +81,8 @@ public final class IslandServer {
 
     /** Where a player last was: the island, and when they left its land (-1: still on it). */
     private static final class Stay {
-        long island;
-        long left = -1;
+        /** When they were last seen on each island they have reached since they joined. */
+        final Map<Long, Long> seen = new HashMap<>();
     }
 
     private static final Map<UUID, Stay> STAYS = WorldMemory.of(new HashMap<>());
@@ -172,19 +171,14 @@ public final class IslandServer {
         double[] is = VillageGround.island(player.m_20185_(), player.m_20189_(), level.m_7328_());
         Stay stay = STAYS.computeIfAbsent(player.m_20148_(), id -> new Stay());
         if (is == null) {
-            stay.left = stay.left < 0 ? now : stay.left;
             return;
         }
         long island = Islands.of((long) is[6], (long) is[7]);
-        boolean welcome = stay.island != island || stay.left >= 0 && now - stay.left > AWAY;
-        stay.island = island;
-        stay.left = -1;
+        Long last = stay.seen.put(island, now);
+        boolean welcome = last == null || now - last > AWAY || now < last;
         boolean first = find(level, island, player.m_36316_().getName());
         if (first) {
             told(level, island);
-            for (ServerPlayer p : level.m_7654_().m_6846_().m_11314_()) {
-                Say.to(p, Say.Look.ISLAND, name(level, island), p == player ? "On the chart now, for everyone" : "Found by " + player.m_36316_().getName());
-            }
         }
         if (first || welcome) {
             Isle isle = isle(player, level, island);

@@ -73,7 +73,7 @@ public final class BladeServer {
             + level(player, katana) + ")");
     }
 
-    /** {@code xp} more with {@code katana}; a level reached is announced with what it opens. */
+    /** {@code xp} more with {@code katana}; a level that opens something is announced, with what it opens. */
     public static void gain(ServerPlayer player, Katana katana, int xp) {
         if (katana == null || xp <= 0 || OpMode.on(player)) {
             return;
@@ -85,8 +85,9 @@ public final class BladeServer {
         int now = BladeMastery.level(katana, after);
         for (int l = was + 1; l <= now; l++) {
             String opens = BladeMastery.opens(katana, l);
-            Say.to(player, Say.BLADE, katana.display() + " " + l, BladeMastery.rank(l) + (opens.isEmpty()
-                ? " §7(its cuts a little sharper)" : " §7(opens " + opens + ")"));
+            if (!opens.isEmpty()) {
+                Say.to(player, Say.BLADE, katana.display() + " " + l, "opens " + opens);
+            }
         }
         if (now > was) {
             com.hexhaki.piece.PieceSounds.play(player, com.hexhaki.piece.progress.ProgressRules.SOUND, 0.8F, 1.25F);

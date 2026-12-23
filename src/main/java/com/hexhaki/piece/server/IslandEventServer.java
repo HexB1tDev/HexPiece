@@ -19,7 +19,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -167,8 +166,8 @@ public final class IslandEventServer {
         if (victim instanceof Civilian civilian) {
             civilian.run(attackers.get(0), now);
         }
-        shout(level, attackers.get(0), IslandEvents.pick(IslandEvents.shouts(kind), random.m_188500_()));
-        shout(level, victim, IslandEvents.pick(IslandEvents.answers(kind), random.m_188500_()));
+        shout(attackers.get(0), IslandEvents.pick(IslandEvents.shouts(kind), random.m_188500_()));
+        shout(victim, IslandEvents.pick(IslandEvents.answers(kind), random.m_188500_()));
         return true;
     }
 
@@ -248,24 +247,8 @@ public final class IslandEventServer {
         }
     }
 
-    /** A townsperson's name's colour in the chat. */
-    static final int TOWN = 0xF2D9A0;
-
-    /** {@code who} shouts {@code line}: everyone within IslandEvents.HEARD hears it, with its name and side. */
-    static void shout(ServerLevel level, LivingEntity who, String line) {
-        String said;
-        if (who instanceof SeaFighter fighter) {
-            said = Say.speech(fighter.faction(), com.hexhaki.piece.PieceRules.rankName(fighter.faction(), fighter.seaRank()) + " "
-                + com.hexhaki.piece.npc.SeaNames.given(fighter.m_20148_().hashCode(), fighter.female()), line);
-        } else if (who instanceof Civilian civilian) {
-            said = Say.speech((civilian.plain() ? "" : civilian.trade().title + " ") + com.hexhaki.piece.npc.SeaNames.given(civilian.m_20148_().hashCode(),
-                civilian.female()), TOWN, line);
-        } else {
-            said = Say.speech("Someone", TOWN, line);
-        }
-        for (ServerPlayer near : level.m_6443_(ServerPlayer.class, who.m_20191_().m_82400_(IslandEvents.HEARD),
-            p -> p.m_20280_(who) < IslandEvents.HEARD * IslandEvents.HEARD)) {
-            Say.raw(near, said);
-        }
+    /** {@code who} shouts {@code line}, over their head: nothing in the chat. */
+    static void shout(LivingEntity who, String line) {
+        Bubbles.say(who, line);
     }
 }

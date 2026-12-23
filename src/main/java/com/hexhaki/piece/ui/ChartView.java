@@ -47,7 +47,7 @@ public final class ChartView {
 
     /** The sea's place on the page. */
     static int[] sea(LogbookView.Layout l) {
-        return new int[] {l.x0() + 6, l.y0() + LogbookView.HEAD + LogbookView.TABS_H + 5 + (l.guide() ? 14 : 0), l.x1() - 6, l.y1() - 21};
+        return new int[] {l.x0() + 6, l.y0() + LogbookView.HEAD + LogbookView.TABS_H + 5, l.x1() - 6, l.y1() - 21};
     }
 
     static double midX(LogbookView.State s) {
@@ -162,24 +162,23 @@ public final class ChartView {
 
     static String hint(LogbookView.State s, String hover) {
         if ("chart:here".equals(hover)) {
-            return "Back to where the arrow is.";
+            return "Back to the arrow";
         }
         if ("chart:kraken".equals(hover)) {
-            return "The Kraken was sighted here. Sail in to bring it up.";
+            return "The Kraken: sail in to bring it up";
         }
         if ("chart:dragon".equals(hover)) {
-            return "Pyrrhax was sighted here. Set foot there to bring it down.";
+            return "Pyrrhax: set foot there to bring it down";
         }
         if (hover != null && hover.startsWith("chart:hold:")) {
             com.hexhaki.piece.npc.WarlordRules.Who who = com.hexhaki.piece.npc.WarlordRules.Who.of(hover.substring(11));
-            return who == null ? "" : who.label + " holds this island and guards " + who.blade.display() + ".";
+            return who == null ? "" : who.label + ", guarding " + who.blade.display();
         }
         if (hover != null && hover.startsWith("chart:isle:")) {
             Isle i = Chart.of(Long.parseLong(hover.substring(11)));
-            return i == null ? "" : i.name() + ": click to read it.";
+            return i == null ? "" : i.name();
         }
-        int found = Chart.isles().size();
-        return found == 0 ? "" : found == 1 ? "One island known." : found + " islands known.";
+        return "";
     }
 
     /** The colour of {@code i}'s owner (0: no one's). */

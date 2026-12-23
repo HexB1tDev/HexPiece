@@ -54,7 +54,7 @@ public final class NpcBarks {
     /** The same NPC reacts to the same player again only after this (ticks: 5 minutes). */
     static final long AGAIN = 6000;
     /** A player is reacted to at most this often by anyone (ticks): one voice at a time. */
-    static final long PLAYER_GAP = 100;
+    static final long PLAYER_GAP = 900;
     /** An NPC shouts again only after this (ticks). */
     static final long GAP = 80;
 
@@ -156,11 +156,11 @@ public final class NpcBarks {
         return SeaTalk.Temper.of(who, npc.m_20148_().hashCode()).name().toLowerCase(Locale.ROOT);
     }
 
-    /** 4.7.4: how likely a player has an NPC near them say something unprompted, each look ({@link #LOOK_EVERY}): about once a minute. */
-    static final double IDLE_CHANCE = 0.025;
+    /** 4.7.4: how likely a player has an NPC near them say something unprompted, each look ({@link #LOOK_EVERY}): once in three or four minutes. */
+    static final double IDLE_CHANCE = 0.008;
     static final double IDLE_REACH = 12.0;
-    /** The same for a player badly hurt: about every ten seconds. */
-    static final double WOUNDED_CHANCE = 0.15;
+    /** The same for a player badly hurt: about every half minute. */
+    static final double WOUNDED_CHANCE = 0.05;
 
     /** A comrade fallen: the nearest of its side near it cries out. 4.7.4: a player fallen: the nearest of the sea's people near it. */
     @SubscribeEvent

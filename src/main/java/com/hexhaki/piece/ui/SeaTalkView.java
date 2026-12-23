@@ -174,8 +174,8 @@ public final class SeaTalkView {
         // the answers
         int ay = qBottom + 8;
         c.text("YOUR ANSWER", qx, ay, PirateUi.WOOD, false);
-        String hint = talking ? "click to skip  »" : "click, or press its number";
-        c.fill(qx + c.width("YOUR ANSWER") + 8, ay + 4, qx + inner - c.width(hint) - 8, ay + 5, PirateUi.PARCHMENT_DARK);
+        String hint = talking ? "click to skip  »" : "";
+        c.fill(qx + c.width("YOUR ANSWER") + 8, ay + 4, qx + inner - (hint.isEmpty() ? 0 : c.width(hint) + 8), ay + 5, PirateUi.PARCHMENT_DARK);
         int hintColour = talking ? (int) (150 + 80 * Math.sin(time * 3.0)) << 24 | 0x6A5640 : PirateUi.INK_SOFT;
         c.text(hint, qx + inner - c.width(hint), ay, hintColour, false);
         if (talking) {

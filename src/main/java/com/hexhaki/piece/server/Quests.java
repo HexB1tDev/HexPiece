@@ -257,12 +257,16 @@ public final class Quests {
             t.m_128473_("D_" + q.id() + "_" + k);
         }
         Set<String> track = list(t, "Track");
-        if (track.remove(q.id())) {
+        boolean pinned = track.remove(q.id());
+        if (pinned) {
             list(t, "Track", track);
         }
         QuestDef.Reward r = q.reward();
-        Say.to(player, Say.QUEST, q.title(), "done \u00a77(" + r.line() + ")");
-        com.hexhaki.piece.PieceSounds.play(player, com.hexhaki.piece.progress.ProgressRules.SOUND, 0.7F, 1.2F);
+        if (pinned || q.kind() == QuestDef.Kind.PROGRESSION || !r.title().isEmpty()) {
+            // every open quest counts on its own: the chat tells of those one is after, the log's Done list of the rest
+            Say.to(player, Say.QUEST, q.title(), "done \u00a77(" + r.line() + ")");
+            com.hexhaki.piece.PieceSounds.play(player, com.hexhaki.piece.progress.ProgressRules.SOUND, 0.7F, 1.2F);
+        }
         HexServer.earn(player, r.hexes(), q.title());
         for (String item : r.items()) {
             int cut = item.lastIndexOf(' ');

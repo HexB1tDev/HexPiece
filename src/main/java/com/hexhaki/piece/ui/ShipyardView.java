@@ -1601,14 +1601,12 @@ public final class ShipyardView {
             return;
         }
         String foot = switch (s.tab) {
-            case SHIP -> s.creative ? "Creative: nothing costs anything" : "Paid from your inventory";
-            case FITTINGS -> "Hold a finished kit aboard her and right-click the slot that glows";
+            case SHIP -> s.creative ? "Creative: nothing costs anything" : "";
+            case FITTINGS -> "Right-click the glowing slot aboard with a kit in hand";
             case WORKSHOP -> workshopFoot(s, hover);
             default -> switch (s.style) {
-                case FIGUREHEAD -> "Click a carving to try it on her bow";
-                case SHAPE -> "Click a hull to try it on her";
-                case FLAG -> s.bannerLocked != null ? s.bannerLocked : "Draw it, then Apply" + (s.crew.isEmpty() ? "" : ": the whole crew flies it");
-                default -> "Try colours and fittings on her: Apply keeps them";
+                case FLAG -> s.bannerLocked != null ? s.bannerLocked : "";
+                default -> "";
             };
         };
         if (hover != null && hover.startsWith("cancel:")) {

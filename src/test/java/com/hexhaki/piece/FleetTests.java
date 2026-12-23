@@ -4399,8 +4399,8 @@ public final class FleetTests {
         }
         // the odds: a ship now and then near an island, likelier with stars, Marines likelier with stars
         // 5.5.1 (pirate ships more common, still not one every five minutes): one look a minute, a ship every four to five minutes by an island with no stars, fewer on the open sea
-        // 6.0.7: rarer again, and only under sail: a look every minute and a half of sailing, about one ship in ten minutes by an island
-        Check.that(SeaShips.TRY_EVERY >= 1800 && SeaShips.chance(0) >= 0.1 && SeaShips.chance(0) <= 0.2 && SeaShips.OPEN_SEA < 1.0,
+        // rarer again, and only under sail: a look every minute and a half of sailing, about one ship in half an hour by an island
+        Check.that(SeaShips.TRY_EVERY >= 1800 && SeaShips.chance(0) >= 0.03 && SeaShips.chance(0) <= 0.08 && SeaShips.OPEN_SEA < 1.0,
             "sea ships: now and then, never one after another (" + SeaShips.chance(0) + " a look)");
         // 6.0.7: two of the sea's ships of the two sides fight in about AT_WAR of their meetings, the same either way round
         int wars = 0;
@@ -4424,7 +4424,7 @@ public final class FleetTests {
             passing += k == SeaShips.PASSING ? 1 : 0;
             hunted += SeaShips.kind(kinds.nextDouble(), kinds.nextDouble(), 5) == SeaShips.CIVILIAN ? 1 : 0;
         }
-        Check.that(civilians > 1100 && civilians < 1700 && passing > 1000 && hunted < civilians / 4,
+        Check.that(civilians > 800 && civilians < 1200 && passing > 1000 && hunted < civilians / 4,
             "sea ships: civilians common, warships passing by, civilians few for the hunted (" + civilians + ", " + passing + ", " + hunted + ")");
         Check.that(SeaShips.passengers(1) >= 3 && SeaShips.passengers(2) > SeaShips.passengers(1), "a passenger ship's passengers by her size");
         Check.that(server.contains("return false; // 5.5.1: a passenger ship is no one's foe, and fights no one")

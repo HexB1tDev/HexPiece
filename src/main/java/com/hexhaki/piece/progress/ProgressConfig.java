@@ -36,10 +36,13 @@ public final class ProgressConfig {
      * The file's version. A file from before version 3 (four masteries and three Haki of 100 points each, no level cap, a fruit's moves
      * bought by their weight) keeps its experience and event settings and takes everything else anew. Version 4 made Vitality weaker: a
      * version 3 file that still has the Vitality it was written with ({@link #VITALITY_3}) takes the new one, one that set its own keeps it.
+     * Version 5 made the world's events seldom, in the same way ({@link #EVENTS_4}).
      */
-    public static final int VERSION = 4;
+    public static final int VERSION = 5;
     /** Vitality's health a point, its most health and its toughness in version 3. */
     private static final double[] VITALITY_3 = {20.0, 1000.0, 9.0};
+    /** The real minutes between two events in version 4, at least and at most. */
+    private static final double[] EVENTS_4 = {20.0, 40.0};
     /** Whether the file read was older than {@link #VERSION} (server/ProgressServer writes it again). */
     public boolean stale;
 
@@ -82,8 +85,8 @@ public final class ProgressConfig {
     public final Map<String, Double> xp = new LinkedHashMap<>();
 
     /** Phase 6: the timed world events: how often (real minutes, at random between), their countdown (seconds), each one's settings. */
-    public double eventsEveryMin = 20.0;
-    public double eventsEveryMax = 40.0;
+    public double eventsEveryMin = 90.0;
+    public double eventsEveryMax = 180.0;
     public int eventsCountdown = 180;
     public final Map<String, EventSetting> events = new LinkedHashMap<>();
 
@@ -214,6 +217,11 @@ public final class ProgressConfig {
         if (m.get("events") instanceof Map<?, ?> ev) {
             c.eventsEveryMin = num(ev.get("every_least_minutes"), c.eventsEveryMin, 1, 10_000);
             c.eventsEveryMax = num(ev.get("every_most_minutes"), c.eventsEveryMax, c.eventsEveryMin, 10_000);
+            if (version < 5 && c.eventsEveryMin == EVENTS_4[0] && c.eventsEveryMax == EVENTS_4[1]) {
+                ProgressConfig now = new ProgressConfig();
+                c.eventsEveryMin = now.eventsEveryMin;
+                c.eventsEveryMax = now.eventsEveryMax;
+            }
             c.eventsCountdown = (int) num(ev.get("countdown_seconds"), c.eventsCountdown, 0, 3600);
             for (com.hexhaki.piece.event.WorldEvent e : com.hexhaki.piece.event.WorldEvent.values()) {
                 if (ev.get(e.key()) instanceof Map<?, ?> one) {

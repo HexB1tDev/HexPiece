@@ -158,7 +158,7 @@ public final class HudTests {
             "nothing gained yet: an empty Abilities board, no fist moves: " + empty.title() + " / " + empty.subtitle());
         Check.that(chip(empty, "G", "Conqueror", false) && chip(empty, "H", "Visual", false) && chip(empty, "J", "Armament", false),
             "5.5.2: the Haki strip: G the Conqueror's Haki, H Visual, J Armament");
-        Check.that(empty.footer().equals("hold R powers  \u00b7  P log"), "R held for the powers, P the log: " + empty.footer());
+        Check.that(empty.footer().equals("hold R powers"), "R held for the powers: " + empty.footer());
         AbilityPanel.Panel galaxy = AbilityPanel.of(bare(true, null, null, false, false, true));
         Check.that(has(galaxy, "M", "Galaxy Impact") && galaxy.rows().size() == 1 && galaxy.subtitle().isEmpty(),
             "Galaxy Impact alone on M once its quest is done");
@@ -171,7 +171,7 @@ public final class HudTests {
         AbilityPanel.Panel gear = AbilityPanel.of(bare(false, null, "Gear 5", true, false, true));
         Check.that(has(gear, "G", "Light Beam") && row(gear, "Galaxy Impact").colour() == AbilityPanel.DIM && !has(gear, "Alt+M", "Galaxy Impact"),
             "Gear 5 fights with the fruit alone: Galaxy Impact listed, dim, never behind Alt");
-        Check.that(gomu.footer().equals("hold R powers  \u00b7  P log") && gear.footer().equals(gomu.footer()),
+        Check.that(gomu.footer().equals("hold R powers") && gear.footer().equals(gomu.footer()),
             "6.7.2: one board, so the grey line never names another card: " + gomu.footer());
     }
 
@@ -185,7 +185,7 @@ public final class HudTests {
         Check.that(panel.theme() == AbilityPanel.Theme.FRUIT && panel.accent() == AbilityPanel.FRUIT_PINK, "5.5.2: the fruit's green and pink board");
         Check.that(chip(panel, "J", "Armament", false) && chip(panel, "H", "Visual", false), "5.5.2: Haki's keys on the fruit's board too");
         Check.that(panel.split() < 0 && panel.rows().size() == 2, "6.7.2: nothing else gained: no ABILITIES heading");
-        Check.that(panel.footer().equals("hold R powers  \u00b7  P log"), "the grey line: R held, P: " + panel.footer());
+        Check.that(panel.footer().equals("hold R powers"), "the grey line: R held: " + panel.footer());
         // 6.7.2: one board: the fruit's moves, then the Abilities under their heading, their second-page keys behind Alt
         AbilityPanel.Panel both = AbilityPanel.of(board(false, "drawn", "Pika Pika", true, false, true, true));
         Check.that(both.split() == 2 && both.note().equals("katana drawn") && both.rows().get(0).name().equals("Light Beam")
@@ -207,7 +207,7 @@ public final class HudTests {
         AbilityPanel.Panel locked = AbilityPanel.of(new AbilityPanel.Input(dragon, in.style(), in.styleColour(), in.combat(), in.styleMoves(),
             in.sword(), in.fruit(), in.fruitColour(), in.fruitMode(), in.fruitMoves(), in.haki(), in.armament(), in.observation(), in.ryou(),
             in.hakiSlots(), in.energy(), in.maxEnergy()));
-        Check.that(locked.footer().equals("P log"), "R locked (a dragon): only the log on the grey line");
+        Check.that(locked.footer().isEmpty(), "R locked (a dragon): no grey line");
     }
 
     static void off() {

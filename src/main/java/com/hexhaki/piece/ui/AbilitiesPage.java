@@ -82,14 +82,12 @@ public final class AbilitiesPage {
         }
         String reach;
         if (!keys.modifier().isEmpty()) {
-            reach = "The fruit holds Z to M; hold " + keys.modifier() + " and these keys reach the powers below instead.";
+            reach = "Hold " + keys.modifier() + " for these keys: the fruit has them without it.";
         } else {
-            reach = "No Devil Fruit yet: these powers are on the move keys themselves. A fruit, once eaten, takes Z to M and these move"
-                + " to the keys' second page.";
+            reach = "On the move keys, until a Devil Fruit takes them.";
         }
         return new Section("Abilities", open + " of " + entries.size() + " open", RED, open / (float) entries.size(), List.of(
-            "Every power that is not the fruit's, in one list.", reach,
-            "A blade is used by whoever holds it; the fists are the game's own."), entries);
+            reach), entries);
     }
 
     /**

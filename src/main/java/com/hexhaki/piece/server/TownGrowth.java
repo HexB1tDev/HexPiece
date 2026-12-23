@@ -14,9 +14,7 @@ import com.hexhaki.piece.boss.BossGuard;
 import com.hexhaki.piece.npc.CivilianRules;
 import com.hexhaki.piece.npc.SeaTalk;
 import com.hexhaki.piece.town.Growth;
-import com.hexhaki.piece.town.Town;
 import com.hexhaki.piece.treasure.BuriedChest;
-import com.hexhaki.piece.treasure.TreasureRules;
 import com.hexhaki.piece.world.Islands;
 import com.hexhaki.piece.world.VillageGround;
 import java.util.ArrayList;
@@ -343,8 +341,7 @@ public final class TownGrowth {
                 } else {
                     p.state = 2;
                     saved(level).m_77762_();
-                    tell(level, work, p);
-                }
+                            }
                 return;
             }
         }
@@ -615,29 +612,6 @@ public final class TownGrowth {
                 Towns.open(level, work.island, look, at[0], y, at[1]);
             } else {
                 Towns.house(level, work.island, spot.who().equals("mayor") ? SeaTalk.Trade.MAYOR : SeaTalk.Trade.NOBLE, at[0], y, at[1]);
-            }
-        }
-        tell(level, work, p);
-    }
-
-    /** Whoever is near hears where the great houses stand, once {@code p} was the last of them. */
-    private static void tell(ServerLevel level, Work work, Growth.Plot last) {
-        if (last.building.row() || work.plots.stream().anyMatch(o -> !o.building.row() && o.state == 0)) {
-            return;
-        }
-        StringBuilder out = new StringBuilder();
-        for (Growth.Plot p : work.plots) {
-            if (!p.building.row() && p.state == 1) {
-                out.append(out.length() == 0 ? "" : ", ").append(p.building.kind().equals("mayor") ? "the mayor's manor" : "the noble's estate")
-                    .append(" to the ").append(TreasureRules.way(work.chunkX * 16.0 + 8.0, work.chunkZ * 16.0 + 8.0, p.midX(), p.midZ()));
-            }
-        }
-        if (out.length() == 0) {
-            return;
-        }
-        for (ServerPlayer player : level.m_6907_()) {
-            if (Math.hypot(player.m_20185_() - work.chunkX * 16.0, player.m_20189_() - work.chunkZ * 16.0) < NEAR) {
-                Say.to(player, Say.Look.ISLAND, IslandServer.name(level, work.island), "The town is growing: " + out);
             }
         }
     }

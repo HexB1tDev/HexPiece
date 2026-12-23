@@ -30,7 +30,7 @@ import java.util.function.IntUnaryOperator;
  */
 public final class TreasureRules {
     /** The chance (percent) a sunk ship of tier 1, 2, 3 leaves a treasure map. */
-    public static final int[] CHANCE = {0, 12, 22, 38};
+    public static final int[] CHANCE = {0, 1, 3, 6};
     /**
      * The chance (in a thousand) of a Magical Root (treasure/MagicalRootItem) in a sunk ship's chest and beside a buried fruit, by the
      * chest's rank (common to mythical), and in a legendary beast's chest. A flagship's whole cargo holds one about as seldom as a

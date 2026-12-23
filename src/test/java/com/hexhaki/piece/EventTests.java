@@ -185,10 +185,14 @@ public final class EventTests {
         for (WorldEvent e : WorldEvent.values()) {
             Check.that(back.event(e).equals(d.event(e)), e + ": read back as written");
         }
-        Object edited = com.hexhaki.piece.fleet.MiniJson.parse("{\"events\": {\"every_least_minutes\": 5, \"every_most_minutes\": 2, "
+        Object edited = com.hexhaki.piece.fleet.MiniJson.parse("{\"version\": 5, \"events\": {\"every_least_minutes\": 5, \"every_most_minutes\": 2, "
             + "\"countdown_seconds\": 30, \"raid\": {\"on\": false, \"minutes\": 999, \"xp\": 50, \"emeralds\": -3, \"min_level\": 7}}}");
         ProgressConfig c = ProgressConfig.read(edited);
         Check.that(c.eventsEveryMin == 5 && c.eventsEveryMax == 5 && c.eventsCountdown == 30, "the clock's settings, held in order");
+        ProgressConfig old = ProgressConfig.read(com.hexhaki.piece.fleet.MiniJson.parse(
+            "{\"version\": 4, \"events\": {\"every_least_minutes\": 20, \"every_most_minutes\": 40}}"));
+        Check.that(old.eventsEveryMin == d.eventsEveryMin && old.eventsEveryMax == d.eventsEveryMax && d.eventsEveryMin >= 60 && old.stale,
+            "a file with the clock it was written with takes the calmer one");
         ProgressConfig.EventSetting raid = c.event(WorldEvent.RAID);
         Check.that(!raid.on() && raid.minutes() == 240 && raid.xp() == 50 && raid.hexes() == 0 && raid.level() == 7, "an event's settings, held");
         Check.that(c.event(WorldEvent.COOKING).equals(d.event(WorldEvent.COOKING)), "the rest at their defaults");

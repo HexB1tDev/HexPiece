@@ -633,7 +633,7 @@ public final class FruitView {
         DeckUi.symbol(c, Glyph.FRUIT, x0 + w / 2 - 9 * size / 2, horizon - 5 * size + bob, size);
         c.fill(x0 + w / 2 - 7 * size, horizon + 4 * size + 1, x0 + w / 2 + 7 * size, horizon + 4 * size + 2, 0x70C8E4F4);
         c.bigCentered("No Devil Fruit", x0 + w / 2, foot + 7, DeckUi.TEXT, false, 1.5F);
-        int y = c.wrap("Eat one to gain its power, then open its moves here with skill points. A body holds only one: a second tears it apart.",
+        int y = c.wrap("Eat one to open its moves here. A second tears the body apart.",
             x0 + 14, foot + 23, w - 28, DeckUi.DIM, 10, 3);
         Object[][] ways = {{Glyph.MAP, "Treasure maps"}, {Glyph.CHEST, "Cargo chests"}, {Glyph.SKULL, "Great beasts"}};
         int part = (w - 20) / ways.length;
@@ -649,15 +649,12 @@ public final class FruitView {
         if (hover != null && hover.startsWith("slot:")) {
             int i = Integer.parseInt(hover.substring(5));
             String name = all.slotNames()[i];
-            return all.slotKeys()[i] + ": " + (name.isEmpty() ? "empty" : name) + (bindable(data, s) >= 0 ? ". Click to put the move picked there." : ".");
-        }
-        if (data.cards().isEmpty()) {
-            return "There is one of each Devil Fruit in the world.";
+            return all.slotKeys()[i] + ": " + (name.isEmpty() ? "empty" : name) + (bindable(data, s) >= 0 ? ". Click to put it there" : "");
         }
         if (bindable(data, s) >= 0) {
-            return "Click a quick slot, or press its key, to put it there.";
+            return "Click a quick slot to put it there";
         }
-        return data.free() > 0 ? "Pick a move and unlock it. The points come back if the fruit is lost." : "Every level brings a point.";
+        return "";
     }
 
     // ---------------------------------------------------------------------------------------------------------------- samples

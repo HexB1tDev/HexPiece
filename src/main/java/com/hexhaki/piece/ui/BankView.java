@@ -87,7 +87,7 @@ public final class BankView {
         long a = AMOUNTS[Math.max(0, Math.min(AMOUNTS.length - 1, state.amount))];
         String much = a == 0 ? "All of it" : HexRules.say(a);
         return "deposit".equals(hover) ? much + " into the bank" : "withdraw".equals(hover) ? much + " into the purse"
-            : "hand".equals(hover) ? much + " in a pouch on the ground, for whoever picks it up" : "Shops take what is in the purse.";
+            : "hand".equals(hover) ? much + " in a pouch on the ground, for whoever picks it up" : "";
     }
 
     static void draw(UiCanvas c, LogbookView.Layout l, LogbookView.State state, String hover) {

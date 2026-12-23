@@ -22,7 +22,7 @@ import java.util.List;
 /**
  * The Captain's Log, the P menu (pure: drawn on a {@link UiCanvas}, previewed by tools/preview/UiPreview), in the deck theme
  * ({@link DeckUi}) the shipyard shares: one navy glass panel over the dimmed world. Its header carries the player's flag, name, level,
- * side and title, and their bounty (a Marine's honor); under it the text tabs, each with its count, and a one-line guide to the page
+ * side and title, and their bounty (a Marine's honor); under it the text tabs, each with its count,
  * open; along the foot what a click does now and the page's buttons.
  * <ul>
  *   <li>Masteries ({@link MasteriesView}): the level, the skill points and the four masteries; nothing picked, the player at a
@@ -60,17 +60,6 @@ public final class LogbookView {
     public static final int BANK = 7;
     /** The chart of every island anyone has found ({@link ChartView}). */
     public static final int MAP = 8;
-    /** Each page's one line under the tabs: how it works, in a sentence. */
-    static final String[] GUIDES = {
-        "Every level gives a point. Press a + to spend it, or hold it down to spend many.",
-        "Three Haki, each opened by its quests. Points make them reach further and burn less.",
-        "Points open the fruit's moves, one by one. Lose the fruit and they all come back.",
-        "Quests open on their own as you level and finish the stage before. Everything you do counts.",
-        "Titles and auras, won by great deeds and worn for all to see, and how hard the great foes come.",
-        "Every power that is not the fruit's: blades, WiFi Haki, Galaxy Impact, and how far each blade has come.",
-        "Sail with friends under one flag: the captain invites, promotes and renames.",
-        "The purse pays and falls with its owner. What lies in the bank stays, whatever happens.",
-        "Every island anyone has set foot on, drawn for all. Drag to move, scroll to zoom, click an island to read it."};
     static final int HEADING_H = 24;
     static final int ROW_H = 13;
     /** The header's height, the tabs' line's, a tab's width. */
@@ -194,11 +183,6 @@ public final class LogbookView {
             return tab == MAP ? wide(width, height) : of(width, height);
         }
 
-        /** Whether the page's guide line fits under the tabs (not on a short screen). */
-        public boolean guide() {
-            return this.y1 - this.y0 >= 250;
-        }
-
         public int[] tab(int index) {
             int w = Math.min(TAB_W, (this.x1 - this.x0 - 14) / TABS.length);
             int x = this.x0 + 8 + index * w;
@@ -212,7 +196,7 @@ public final class LogbookView {
         }
 
         public int top() {
-            return this.y0 + HEAD + TABS_H + (this.guide() ? 21 : 7);
+            return this.y0 + HEAD + TABS_H + 8;
         }
 
         public int bottom() {
@@ -450,12 +434,9 @@ public final class LogbookView {
         for (int i = 0; i < TABS.length; i++) {
             int[] box = l.tab(i);
             String word = TAB_GLYPHS[i] + " " + (c.width(TAB_GLYPHS[i] + " " + TABS[i]) > box[2] - box[0] - 4 ? SHORT[i] : TABS[i]);
-            tab(c, box, word, badge(data, i), state.tab == i, ("tab:" + i).equals(hover), i == OVERVIEW || i == FRUIT);
+            tab(c, box, word, badge(data, i), state.tab == i, ("tab:" + i).equals(hover), i == OVERVIEW || i == FRUIT || i == CREW);
         }
         DeckUi.rule(c, l.x0 + 1, l.y0 + HEAD + TABS_H + 1, l.x1 - 1);
-        if (l.guide()) {
-            c.text(c.fit(GUIDES[state.tab], l.x1 - l.x0 - 20), l.x0 + 10, l.y0 + HEAD + TABS_H + 7, DeckUi.DIM, false);
-        }
         if (state.tab == OVERVIEW) {
             MasteriesView.draw(c, l, data, state, hover, time);
         } else if (state.tab == HAKI) {
@@ -533,33 +514,10 @@ public final class LogbookView {
         c.text(worth, right - c.width(worth), l.y0 + 18, DeckUi.BRASS_LIGHT, false);
     }
 
-    /** What a tab's badge counts: the Masteries' points to spend, the Quests' open ones, the Crew's members ("" none). */
+    /** What a tab's badge counts: only what waits for the player. Points to spend, moves to open, crews that ask for them ("" none). */
     static String badge(Data data, int tab) {
-        if (tab == OVERVIEW) {
-            int free = data.progress().free();
-            return free > 0 ? String.valueOf(free) : "";
-        }
-        if (tab == FRUIT) {
-            return FruitView.badge(data.shop()); // the moves its points can open now
-        }
-        if (tab == QUESTS) {
-            int open = QuestsView.count(data.quests(), QuestsView.ACTIVE);
-            return open > 0 ? String.valueOf(open) : "";
-        }
-        if (tab == LEGEND) {
-            return QuestsView.titles.isEmpty() ? "" : String.valueOf(QuestsView.titles.size());
-        }
-        if (tab == CREW) {
-            return data.crew().members().isEmpty() ? "" : String.valueOf(data.crew().members().size());
-        }
-        if (tab == BANK) {
-            return com.hexhaki.piece.hexes.HexRules.brief(com.hexhaki.piece.hexes.MyHexes.purse + com.hexhaki.piece.hexes.MyHexes.bank);
-        }
-        if (tab == MAP) {
-            int found = com.hexhaki.piece.island.Chart.isles().size();
-            return found > 0 ? String.valueOf(found) : "";
-        }
-        return "";
+        int n = tab == OVERVIEW ? data.progress().free() : tab == CREW && !data.crew().in() ? data.crew().invites().size() : 0;
+        return tab == FRUIT ? FruitView.badge(data.shop()) : n > 0 ? String.valueOf(n) : "";
     }
 
     /** A tab with its badge after its word; {@code loud}: the badge in brass (points waiting to be spent). */
@@ -589,7 +547,7 @@ public final class LogbookView {
         }
     }
 
-    /** The line along the bottom: what a click or a key does on this page now. */
+    /** The line along the bottom: what the button under the mouse, or a key, does now; nothing while there is nothing to say. */
     static String hint(Data data, State state, String hover) {
         if (state.tab == BANK) {
             return BankView.hint(state, hover);
@@ -598,11 +556,10 @@ public final class LogbookView {
             return ChartView.hint(state, hover);
         }
         if (state.tab == OVERVIEW) {
-            return data.progress().free() > 0 ? "Hold a + to spend many at once."
-                : "Pick a mastery to read it.";
+            return "";
         }
         if (state.tab == LEGEND) {
-            return LegendView.hint(state);
+            return "";
         }
         if (state.tab == CREW) {
             return CrewView.hint(data.crew(), state);
@@ -614,12 +571,12 @@ public final class LogbookView {
             return FruitView.hint(data, state, hover);
         }
         if (state.tab == QUESTS) {
-            return QuestsView.hint(data.quests(), state);
+            return "";
         }
         if (bindable(data, state) >= 0) {
-            return "Click a quick slot, or press its key, to put it there.";
+            return "Click a quick slot to put it there";
         }
-        return slotted(data.page(state.tab)) ? "Pick a move to put it on a quick slot." : "Pick a line to read it.";
+        return "";
     }
 
     /** A fact's name (the glance's "Flag", "Title"), dim beside its value. */

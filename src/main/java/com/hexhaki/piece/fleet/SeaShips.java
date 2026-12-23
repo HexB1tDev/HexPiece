@@ -28,21 +28,20 @@ public final class SeaShips {
      * round for a new ship once a minute, and only near an island (land within {@link #ISLAND_NEAR} of them, at least {@link #LAND_SEEN}
      * of the columns looked at: server/SeaShipsServer.nearLand); then with {@link #chance} by the stars they have there (wanted/the
      * stars), Marines the likelier the more they have ({@link #marine}). (Before: every half minute, two in five, anywhere at sea.)
-     * 6.0.7: only while the player sails (server/SeaShipsServer), every minute and a half of sailing, about one ship in ten minutes under
-     * sail by an island with no stars.
+     * 6.0.7: only while the player sails (server/SeaShipsServer), every minute and a half of sailing, about one ship in half an hour
+     * under sail by an island with no stars.
      */
     public static final int TRY_EVERY = 1800;
     public static final double ISLAND_NEAR = 160.0;
     public static final int LAND_SEEN = 3;
     /**
-     * The chance of a ship a try with no stars, and what each star adds; never more than {@link #MOST_CHANCE}. 5.5.1: pirate ships a
-     * little more common: one
-     * every four or five minutes by an island with no stars (it was one in ten minutes), and out on the open sea too, at
-     * {@link #OPEN_SEA} of it (there were none, so a long crossing met no ship at all).
+     * The chance of a ship a try with no stars, and what each star adds; never more than {@link #MOST_CHANCE}. With no stars a ship is a
+     * sight: about one in half an hour under sail by an island, and fewer on the open sea ({@link #OPEN_SEA} of it). A hunted player
+     * meets more of them, the more stars the more.
      */
-    public static final double BASE_CHANCE = 0.15;
-    public static final double STAR_CHANCE = 0.12;
-    public static final double MOST_CHANCE = 0.75;
+    public static final double BASE_CHANCE = 0.05;
+    public static final double STAR_CHANCE = 0.09;
+    public static final double MOST_CHANCE = 0.5;
     /** 5.5.1: out of sight of land, the chance is this share of it. */
     public static final double OPEN_SEA = 0.6;
     /**
@@ -70,7 +69,7 @@ public final class SeaShips {
     public static final int PASSING = 1;
     public static final int CIVILIAN = 2;
     /** Of the ships that come with no stars: civilians' share (fewer the more stars: a hunted player meets warships); warships passing. */
-    public static final double CIVILIAN_SHARE = 0.35;
+    public static final double CIVILIAN_SHARE = 0.25;
     public static final double PASSING_SHARE = 0.5;
 
     /** What a new ship of the sea's is, by two rolls in [0, 1) and the player's {@code stars}. */

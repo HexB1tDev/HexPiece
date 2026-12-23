@@ -183,8 +183,8 @@ public final class HomieTalkTests {
     }
 
     static void often() {
-        // SOMETIMES: a move's start answered about three times in ten, never within the quiet
-        Check.near(HomieTalk.chance(HomieTalk.Moment.BEAM), 0.3, 1e-9, "a move answered three times in ten");
+        // a move's start answered about once in eight, never within the quiet
+        Check.near(HomieTalk.chance(HomieTalk.Moment.BEAM), 0.12, 1e-9, "a move answered about once in eight");
         Check.that(HomieTalk.chance(HomieTalk.Moment.SOUL) > HomieTalk.CHANCE, "a soul taken is cheered more often");
         Check.that(HomieTalk.quiet(1000L, Long.MIN_VALUE), "the first word any time");
         Check.that(!HomieTalk.quiet(1000L, 1000L - HomieTalk.QUIET + 1), "never two words within the quiet");
@@ -199,10 +199,10 @@ public final class HomieTalkTests {
                 said++;
             }
         }
-        Check.that(said > 100 && said <= 72000 / HomieTalk.QUIET, "now and then in a long fight: " + said + " in an hour");
+        Check.that(said > 30 && said <= 72000 / HomieTalk.QUIET, "now and then in a long fight: " + said + " in an hour");
         for (int i = 0; i < 1000; i++) {
             int gap = HomieTalk.gap(r.nextDouble());
-            Check.that(gap >= HomieTalk.IDLE_LEAST && gap < HomieTalk.IDLE_MOST, "idle every three to six minutes");
+            Check.that(gap >= HomieTalk.IDLE_LEAST && gap < HomieTalk.IDLE_MOST, "idle every ten to twenty minutes");
         }
     }
 

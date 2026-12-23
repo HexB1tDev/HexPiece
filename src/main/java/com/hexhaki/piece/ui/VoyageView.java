@@ -144,9 +144,6 @@ public final class VoyageView {
             DeckUi.scrollbar(c, l.x1 - 8, l.y0 + HEAD + 6, l.foot() - 4, l.shown(), s.isles.size(), s.scroll, s.isles.size() - l.shown());
         }
         DeckUi.rule(c, l.x0 + 1, l.foot(), l.x1 - 1);
-        if (!s.isles.isEmpty()) {
-            c.text(c.fit("Her crew rests " + VoyageRules.REST / 1200 + " minutes after.", l.sail()[0] - l.x0 - 16), l.x0 + 10, l.y1 - 19, DeckUi.FAINT, false);
-        }
         DeckUi.button(c, l.sail(), "Set sail", true, s.ready(), "sail".equals(hover));
     }
 

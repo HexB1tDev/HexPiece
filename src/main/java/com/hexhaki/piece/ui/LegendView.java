@@ -185,11 +185,6 @@ public final class LegendView {
         s.scroll = Math.max(Math.min(s.scroll, at), Math.min(maxScroll(l, s), at - shown(l) + 1));
     }
 
-    static String hint(LogbookView.State s) {
-        return s.legendList == TITLES ? "A title worn stands over the name, for everyone near." : s.legendList == AURAS
-            ? "An aura worn is seen by everyone near. It changes nothing else." : "A great foe comes as deep as whoever wakes it has set.";
-    }
-
     // ---------------------------------------------------------------------------------------------------------------- drawing
 
     public static void draw(UiCanvas c, LogbookView.Layout l, LogbookView.Data data, LogbookView.State s, String hover, double time) {
@@ -373,14 +368,13 @@ public final class LegendView {
     private static void dread(UiCanvas c, LogbookView.Layout l, int x0, int x1, int foot, int depth, String hover) {
         boolean open = depth <= MyLegend.open;
         int colour = depth == 0 ? DeckUi.TEXT : Dread.colour(depth) | 0xFF000000;
-        int y = head(c, x0, l.top() + 7, x1, depth == 0 ? "No Dread" : Dread.label(depth), open ? colour : DeckUi.DIM, l.guide() ? "How the great foes this player wakes will come" : "")
-            - (l.guide() ? 0 : 11);
+        int y = head(c, x0, l.top() + 7, x1, depth == 0 ? "No Dread" : Dread.label(depth), open ? colour : DeckUi.DIM, "") - 11;
         for (String line : Dread.says(depth)) {
             gem(c, x0 + 3, y + 4, 2.6F, open ? colour : DeckUi.FAINT);
             c.text(c.fit(line, x1 - x0 - 10), x0 + 10, y, open ? DeckUi.TEXT : DeckUi.DIM, false);
             y += 10;
         }
-        y += l.guide() ? 5 : 3;
+        y += 5;
         // the seven, marked where they have fallen: once for the first page, at this depth for the others
         int marks = depth == 0 ? MyLegend.first : Dread.at(MyLegend.beaten, depth);
         List<Dread.Foe> foes = Dread.all();
@@ -393,7 +387,7 @@ public final class LegendView {
         if (room) {
             c.text(need, x1 - c.width(need), y, DeckUi.FAINT, false);
         }
-        y += l.guide() ? 12 : 10;
+        y += 12;
         int rows = (foes.size() + 1) / 2;
         int step = Math.max(10, Math.min(16, (foot - y) / rows));
         int half = (x1 - x0) / 2;

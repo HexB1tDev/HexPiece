@@ -20,8 +20,8 @@ package com.hexhaki.piece.world;
 public final class IslandEvents {
     /** How often each player on land is a chance for one (ticks), the chance, the least time between two near one player (ticks). */
     public static final int EVERY = 1200;
-    public static final float CHANCE = 0.25F;
-    public static final int APART = 6000;
+    public static final float CHANCE = 0.1F;
+    public static final int APART = 30_000;
     /** Where: this near to this far from the player, within SIDE degrees of the way they face (they see it), the shouts heard this far. */
     public static final double NEAR = 18.0;
     public static final double FAR = 32.0;

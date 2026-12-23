@@ -40,7 +40,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -642,7 +641,7 @@ public final class WorldEvents {
                 finish(level, s, now);
             } else if (e == WorldEvent.TREASURE_FLEET) {
                 s.end = Math.min(s.end, now + 2L * EventRules.MINUTE); // her crates afloat a little while: reel them in
-                tellSeen(level.m_7654_(), s, "The treasure ship is sunk! §7Her crates are afloat: two minutes to reel them in.");
+                tellSeen(level.m_7654_(), s, "Her crates are afloat for two minutes");
             }
             return true;
         }
@@ -886,7 +885,6 @@ public final class WorldEvents {
                     s.mapGiven = true;
                     s.m_77762_();
                     give(level, s, p, 50.0);
-                    tellSeen(level.m_7654_(), s, p.m_36316_().getName() + " §7has found the expedition's map! Its fruit is still to dig up.");
                 }
             }
         }
@@ -1233,12 +1231,10 @@ public final class WorldEvents {
             s.leftA = Math.max(0, s.leftA - 1);
             if (s.leftA == 0) {
                 s.end = Math.min(s.end, level.m_46467_() + EventRules.MINUTE);
-                tellSeen(level.m_7654_(), s, "The merchant fleet is sunk. §7No goods are left to buy; the market closes in a minute.");
             }
         } else if (role == TARGET && e == WorldEvent.RESCUE) {
             s.health = 0.0;
             s.done = 0;
-            tellSeen(level.m_7654_(), s, "The ship has gone down. §7The rescue failed.");
             finish(level, s, level.m_46467_());
             return;
         }
@@ -1398,7 +1394,6 @@ public final class WorldEvents {
         }
         s.alive.clear();
         s.outcome = outcome(e, s, shares);
-        tellSeen(server, s, "Over. §7" + s.outcome);
         s.lastKind = e.ordinal();
         close(level, s, now);
     }
@@ -1483,20 +1478,17 @@ public final class WorldEvents {
 
     // ------------------------------------------------------------------------------------------------------------------ telling
 
-    /** 5.6.7: {@code p} comes upon the event: one line, its card on the HUD from now. */
+    /** {@code p} comes upon the event: its card on the HUD from now, and nothing in the chat. */
     static void discover(ServerLevel level, State s, ServerPlayer p, long now) {
         WorldEvent e = s.event();
         if (e == null || !s.seen.add(p.m_20148_())) {
             return;
         }
         s.m_77762_();
-        String why = blocked(p, e, s);
-        Say.to(p, Say.EVENT, e.title, e.about + (why.isEmpty() ? " §7(" + EventRules.clock(Math.max(0L, s.end - now) / EventRules.SECOND)
-            + " left: log P › Quests)" : " §7(" + why + ")"));
         send(p, s, now);
     }
 
-    /** News of the event to those who came upon it. */
+    /** The one word an event has for the chat, to those who came upon it: something to do before it is gone. */
     static void tellSeen(MinecraftServer server, State s, String text) {
         WorldEvent e = s.event();
         for (ServerPlayer p : server.m_6846_().m_11314_()) {

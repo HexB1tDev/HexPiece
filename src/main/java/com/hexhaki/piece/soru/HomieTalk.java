@@ -109,14 +109,14 @@ public final class HomieTalk {
     }
 
     /** A move's start is answered this often... */
-    public static final double CHANCE = 0.3;
+    public static final double CHANCE = 0.12;
     /** ...and an answer is the plain "Yes mama!" (the owner's own words) this often, else one of the move's own lines. */
     public static final double YES = 0.45;
-    /** Never two words within this (ticks: 15 seconds), but for the lines of one exchange. */
-    public static final int QUIET = 300;
-    /** Idle chatter's gaps (ticks: three to six minutes). */
-    public static final int IDLE_LEAST = 3600;
-    public static final int IDLE_MOST = 7200;
+    /** Never two words within this (ticks: 45 seconds), but for the lines of one exchange. */
+    public static final int QUIET = 900;
+    /** Idle chatter's gaps (ticks: ten to twenty minutes). */
+    public static final int IDLE_LEAST = 12_000;
+    public static final int IDLE_MOST = 24_000;
     /** An idle word is an exchange this often (when there are two to talk), else one line. */
     public static final double EXCHANGE = 0.4;
     /** The lines of one exchange, this far apart (ticks). */

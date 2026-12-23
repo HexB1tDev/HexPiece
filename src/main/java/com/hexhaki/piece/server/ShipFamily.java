@@ -26,7 +26,6 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -47,8 +46,8 @@ public final class ShipFamily {
     /** How often a ship looks after those who live aboard, and looks at her voyage (her ticks). */
     static final int LOOK_EVERY = 20;
     /** The least time between two words of theirs aboard one ship, and between two of the everyday kind (ticks). */
-    static final int WORD_GAP = 160;
-    static final int IDLE_GAP = 1500;
+    static final int WORD_GAP = 400;
+    static final int IDLE_GAP = 3600;
     static final double HEARD = 24.0;
     /** How long between two words of the fish by her side (at the least, and as much again at the most), and of one same sea beast (ticks). */
     static final int FISH_GAP = 2400;

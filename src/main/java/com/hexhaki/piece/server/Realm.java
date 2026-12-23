@@ -40,7 +40,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -237,7 +236,9 @@ public final class Realm {
         IslandServer.known(level, island, player);
         String isle = IslandServer.name(level, island);
         for (ServerPlayer p : level.m_7654_().m_6846_().m_11314_()) {
-            Say.to(p, Say.Look.REALM, isle, p == player ? "is claimed, shore to shore" : "belongs to " + name + " now");
+            if (p != player) {
+                Say.to(p, Say.Look.REALM, isle, "belongs to " + name + " now");
+            }
         }
         int tax = tax(level, island);
         PieceNetwork.sendTo(player, S2CAlert.of(AlertView.Kind.OWNED, "TERRITORY CLAIMED", isle, "The whole island, shore to shore",
@@ -269,14 +270,10 @@ public final class Realm {
 
     // ------------------------------------------------------------------------------------------------------ its tax
 
-    /** Every day of the world an owner on the server is paid what their islands owe them, straight into the bank. */
+    /** Every day of the world an owner on the server is paid what their islands owe them, straight into the bank (its statement says so). */
     private static void paid(ServerPlayer p, ServerLevel over) {
         Saved saved = saved(over);
         int today = HexServer.day(over);
-        long sum = 0L;
-        int paid = 0;
-        int days = 0;
-        String last = "";
         for (long island : saved.deeds.of(p.m_20148_())) {
             Deeds.Deed d = saved.deeds.of(island);
             int due = DeedRules.due(d.paid(), today);
@@ -287,16 +284,8 @@ public final class Realm {
             saved.deeds.put(island, d.taxed(today, amount));
             saved.m_77762_();
             if (amount > 0) {
-                last = IslandServer.name(over, island);
-                HexServer.credit(over, p.m_20148_(), amount, "Tax: " + last);
-                sum += amount;
-                paid++;
-                days = Math.max(days, due);
+                HexServer.credit(over, p.m_20148_(), amount, "Tax: " + IslandServer.name(over, island));
             }
-        }
-        if (sum > 0) {
-            Say.to(p, Say.Look.REALM, "Tax day", HexRules.say(sum) + " from " + (paid == 1 ? last : paid + " islands")
-                + (days > 1 ? " for " + days + " days" : "") + " \u00a77(in the bank)");
         }
     }
 

@@ -149,14 +149,14 @@ public final class ProgressTests {
         Check.that(old.xp("fish") == 9, "its experience settings kept");
         Check.that(!ProgressConfig.read(MiniJson.parse(old.write())).stale && !back.stale, "written again, it is current");
         // a version 3 file with the Vitality it was written with takes the weaker one; one that set its own keeps it
-        String third = d.write().replace("\"version\": 4", "\"version\": 3").replace("\"vitality_health_per_point\": 16", "\"vitality_health_per_point\": 20")
+        String third = d.write().replace("\"version\": 5", "\"version\": 3").replace("\"vitality_health_per_point\": 16", "\"vitality_health_per_point\": 20")
             .replace("\"vitality_health_most\": 800", "\"vitality_health_most\": 1000")
             .replace("\"vitality_toughness_at_top\": 5", "\"vitality_toughness_at_top\": 9");
         ProgressConfig was = ProgressConfig.read(MiniJson.parse(third));
         Check.that(third.contains("\"vitality_toughness_at_top\": 9") && was.stale && was.write().equals(d.write()), "1.0.1's file takes the new Vitality");
         ProgressConfig own = ProgressConfig.read(MiniJson.parse(third.replace("\"vitality_health_most\": 1000", "\"vitality_health_most\": 600")));
         Check.that(own.vitalityMost == 600 && own.vitalityHealth == 20 && own.vitalityToughness == 9, "a server's own Vitality is kept");
-        ProgressConfig same = ProgressConfig.read(MiniJson.parse(third.replace("\"version\": 3", "\"version\": 4")));
+        ProgressConfig same = ProgressConfig.read(MiniJson.parse(third.replace("\"version\": 3", "\"version\": 5")));
         Check.that(same.vitalityMost == 1000 && !same.stale, "and so is the old one, set again by hand");
         String text = "{\"version\": 3, \"levels\": {\"xp_base\": 80, \"max_level\": 400}, \"attributes\": {\"vitality_health_per_point\": 3,"
             + " \"visual_dodge_at_top\": 7, \"strength_max_points\": 50}, \"fruits\": {\"prices\": {\"ultimate\": 9}, \"cooldown_times\": 0.5,"

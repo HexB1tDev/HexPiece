@@ -279,15 +279,10 @@ public final class AbilityPanel {
         return chips;
     }
 
-    /** The small grey line: R held for the powers, P the log; while R is locked (a dragon: no {@code toggle} key) the log alone. */
+    /** The small grey line: R held for the powers; none while R is locked (a dragon: no {@code toggle} key). */
     static String footer(Input in) {
-        StringBuilder out = new StringBuilder();
         String toggle = in.keys().get("toggle");
-        if (toggle != null && !toggle.isEmpty() && !toggle.equals("-")) {
-            out.append("hold ").append(toggle).append(" powers").append("  ·  ");
-        }
-        out.append(key(in, "menu")).append(" log");
-        return out.toString();
+        return toggle == null || toggle.isEmpty() || toggle.equals("-") ? "" : "hold " + toggle + " powers";
     }
 
     /** {@code ticks} as seconds, one decimal under ten. */

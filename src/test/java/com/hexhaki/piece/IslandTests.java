@@ -223,9 +223,10 @@ public final class IslandTests {
 
     static void wiring() throws Exception {
         String server = Files.readString(SRC.resolve("server/IslandServer.java"));
-        for (String need : new String[] {"AlertView.Kind.ISLAND", "Say.Look.ISLAND", "Quests.explored(player)", "new S2CIslands(true, all)", "AWAY"}) {
+        for (String need : new String[] {"AlertView.Kind.ISLAND", "Quests.explored(player)", "new S2CIslands(true, all)", "AWAY"}) {
             Check.that(server.contains(need), "the server: " + need);
         }
+        Check.that(!server.contains("Say.to("), "an island found or reached: its card, and nothing in the chat");
         Check.that(Files.readString(SRC.resolve("network/PieceNetwork.java")).contains("registerMessage(84, S2CIslands.class"), "its message is known");
         Check.that(LogbookView.TABS[LogbookView.MAP].equals("Map"), "the log has its page");
     }

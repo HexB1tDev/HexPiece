@@ -333,7 +333,7 @@ level and finish the stage before it, and from then on everything you do counts 
   at the next day. Sleeping does not skip them.
 - **Long quests**: big goals in combat, sailing, exploring, jobs, friendships and family. Each one pays out only once.
 - **Haki quests**: the chains that unlock each Haki power, and Galaxy Impact's.
-- **World events**: timed events everyone nearby can join. Crewmates take part together.
+- **World events**: timed events everyone nearby can join, one every couple of hours. Crewmates take part together.
 
 Pin up to three quests (the pin on a quest's card) to see them on your screen while you play.
 

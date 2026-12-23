@@ -47,8 +47,8 @@ public final class PowerTalk {
     static final double FAR = 44.0;
     static final double DRUMS = 18.0;
     /** The fewest ticks between two moves remarked on; the same one says the same thing of the same power again after this long. */
-    static final long GAP = 160;
-    static final long AGAIN = 2400;
+    static final long GAP = 900;
+    static final long AGAIN = 12_000;
     /** One voice after another (ticks). */
     static final int ECHO = 44;
     static final int EVERY = 10;
