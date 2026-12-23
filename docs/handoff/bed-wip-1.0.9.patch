@@ -563,10 +563,10 @@ index 0000000..c035d05
 +}
 diff --git a/src/main/java/com/hexhaki/piece/cosy/CosyScene.java b/src/main/java/com/hexhaki/piece/cosy/CosyScene.java
 new file mode 100644
-index 0000000..2176f18
+index 0000000..c8798b6
 --- /dev/null
 +++ b/src/main/java/com/hexhaki/piece/cosy/CosyScene.java
-@@ -0,0 +1,648 @@
+@@ -0,0 +1,655 @@
 +/*
 + * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
 + * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
@@ -816,13 +816,13 @@ index 0000000..2176f18
 +            }
 +            case SPOON -> {
 +                set(o, HEAD, 0.22, 0.31, 0.02);
-+                o[ROLL] = -90.0;
++                o[ROLL] = -50.0;
 +                o[TILT] = -3.0;
 +                o[PITCH] = 3.0;
-+                o[NOD] = 10.0;
-+                // now and then they look back over their shoulder
++                o[NOD] = 6.0;
++                // lying back against the player, their face turned to them; now and then they look right up
 +                double back = glance(time, seed, 400.0, 110.0);
-+                o[TURN] = 6.0 + 58.0 * back;
++                o[TURN] = -58.0 - 8.0 * back;
 +                o[NOD] -= 12.0 * back;
 +                // the upper hand holds the player's to their chest, the other lies under the pillow
 +                set(o, LEFT_HAND, 0.45, 0.36, -0.36);
@@ -831,12 +831,13 @@ index 0000000..2176f18
 +                set(o, RIGHT_POLE, 0.6, -0.2, -0.5);
 +                o[CURL] = 26.0;
 +                o[CURL_MORE] = 8.0;
-+                set(o, EYE, -0.45, 0.49, 0.06);
-+                o[LEAN] = 46.0;
-+                set(o, AIM, 0.24, 0.33, -0.08);
-+                arm(o, MY_LEFT, -0.29, 0.46, -0.42, 0.36, 0.42, -0.44, -0.1, 0.9, -0.5);
-+                arm(o, MY_RIGHT, -0.29, 0.12, -0.30, 0.08, 0.06, 0.06, 0.0, -0.4, -0.4);
-+                o[MY_BODY] = -0.25;
++                // close behind them, propped up enough to see over their shoulder: their face, their hands and the player's arm round them
++                set(o, EYE, -0.26, 0.80, 0.06);
++                o[LEAN] = 72.0;
++                set(o, AIM, 0.20, 0.36, -0.14);
++                arm(o, MY_LEFT, -0.14, 0.54, -0.40, 0.40, 0.40, -0.44, 0.1, 1.0, -0.6);
++                arm(o, MY_RIGHT, -0.24, 0.12, -0.30, 0.08, 0.06, 0.06, 0.0, -0.4, -0.4);
++                o[MY_BODY] = -0.14;
 +                o[MY_HEIGHT] = 0.46;
 +            }
 +            case FACE -> {
@@ -1020,7 +1021,10 @@ index 0000000..2176f18
 +                if (p == Posture.CHEST) {
 +                    to(o, EYE, near, -0.12, 0.74, -0.08);
 +                } else {
-+                    to(o, EYE, near, -0.24, 0.42, 0.0);
++                    // on the cheek that is turned to the player
++                    to(o, EYE, near, 0.00, 0.80, -0.08);
++                    to(o, AIM, near, 0.20, 0.42, -0.10);
++                    o[SHUT] = t > 22.0 && t < 58.0 ? 1.0 : o[SHUT];
 +                }
 +                o[LIDS] = 0.62 * smooth((t - 12.0) / 12.0) * smooth((58.0 - t) / 14.0);
 +                // they giggle and hunch their shoulders
@@ -1059,8 +1063,10 @@ index 0000000..2176f18
 +            case WHISPER -> {
 +                double near = smooth((t - 4.0) / 20.0) * smooth((left - 6.0) / 20.0);
 +                if (p == Posture.SPOON) {
-+                    to(o, EYE, near, -0.06, 0.52, -0.04);
-+                    o[TURN] += 12.0 * near;
++                    // a kiss on the cheek that is turned to the player, their eyes shut for it
++                    to(o, EYE, near, -0.02, 0.82, -0.08);
++                    to(o, AIM, near, 0.20, 0.42, -0.10);
++                    o[COCK] += 5.0 * near;
 +                } else {
 +                    to(o, EYE, near, -0.12, 0.52, -0.05);
 +                    to(o, AIM, near, 0.40, 0.42, 0.02);
@@ -1084,7 +1090,7 @@ index 0000000..2176f18
 +                    case SPOON -> {
 +                        o[HEAD] -= 0.08 * in;
 +                        o[NOD] -= 12.0 * in;
-+                        o[TURN] += 10.0 * rub;
++                        o[TURN] -= 8.0 * rub;
 +                        // they pull the player's arm tighter round them
 +                        add(o, MY_LEFT + 3, 0.02 * in, -0.05 * in, 0.05 * in);
 +                        add(o, LEFT_HAND, 0.0, -0.04 * in, 0.05 * in);
@@ -1161,9 +1167,10 @@ index 0000000..2176f18
 +        switch (p) {
 +            case SPOON -> {
 +                o[NOD] -= 9.0 * lean + 4.0 * k;
-+                o[TURN] += 5.0 * lean;
++                o[TURN] -= 6.0 * lean;
++                o[SHUT] = u > 0.12 && u < 0.76 && k > 0.5 ? 1.0 : o[SHUT];
 +                // the arm reaches up from below, clear of the player's eyes: the hair and the hand in it are what is seen
-+                to(o, MY_LEFT, k, -0.10, 0.34, -0.66);
++                to(o, MY_LEFT, k, -0.10, 0.52, -0.52);
 +                to(o, MY_LEFT + 6, k, 0.5, 0.9, -0.8);
 +                add(o, EYE, -0.04 * k, 0.03 * k, 0.02 * k);
 +            }
@@ -1469,10 +1476,10 @@ index 0000000..a003c01
 +java -cp src/main/resources:$P:$J CosyShots "$@" 2>&1 | q | head -20
 diff --git a/tools/preview/CosyShots.java b/tools/preview/CosyShots.java
 new file mode 100644
-index 0000000..9d00028
+index 0000000..6cfb30d
 --- /dev/null
 +++ b/tools/preview/CosyShots.java
-@@ -0,0 +1,281 @@
+@@ -0,0 +1,297 @@
 +/*
 + * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
 + * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
@@ -1526,7 +1533,8 @@ index 0000000..9d00028
 +        if (clip) {
 +            double step = Double.parseDouble(args[3]);
 +            mine = args[4];
-+            String look = args[5];
++            boolean outside = args[5].endsWith(":over");
++            String look = args[5].replace(":over", "");
 +            CosyScene.Posture was = null;
 +            double time = 40.0;
 +            double turned = -100.0;
@@ -1545,7 +1553,7 @@ index 0000000..9d00028
 +                }
 +                double until = time + Double.parseDouble(a[1]);
 +                for (; time < until; time += step) {
-+                    shots.add(new Moment(from, p, time - turned, act, time - began, time, look, 0, 0, false));
++                    shots.add(new Moment(from, p, time - turned, act, time - began, time, look, 0, 0, outside));
 +                }
 +                if (was != p) {
 +                    was = p;
@@ -1609,7 +1617,7 @@ index 0000000..9d00028
 +        double[] c = CosyScene.at(m.from(), m.to(), m.since(), m.act(), m.age(), m.time(), seed, wide, tall, new double[CosyScene.CHANNELS]);
 +        double[] eye = {c[CosyScene.EYE], c[CosyScene.EYE + 1], c[CosyScene.EYE + 2]};
 +        if (m.over()) {
-+            to.aim(new double[] {-0.9, 2.3, -1.9}, new double[] {0.05, 0.1, -0.45}, 50);
++            to.aim(new double[] {1.35, 1.45, -1.25}, new double[] {0.0, 0.42, -0.16}, 43);
 +        } else {
 +            double dx = c[CosyScene.AIM] - eye[0];
 +            double dy = c[CosyScene.AIM + 1] - eye[1];
@@ -1646,6 +1654,21 @@ index 0000000..9d00028
 +            for (int sleeve = 0; sleeve < 2; sleeve++) {
 +                CosyLimb.arm(s, three(c, at), three(c, at + 3), wide / 16.0, side == 0, true, sleeve == 1, sink(to, skin, 0xFFFFFF, false));
 +            }
++        }
++        if (m.over()) {
++            People.Body me = new People.Body();
++            me.look = m.look();
++            me.file = mine;
++            me.armless = true;
++            me.legless = true;
++            me.yaw = 180.0;
++            double hr = eye[0] - 0.16;
++            double hu = eye[1] - 0.16;
++            me.base = new People.Frame().move(hr, hu, eye[2] - 0.02).turnDeg(0, 90.0 - 24.0).turnDeg(1, -76.0).move(0, -1.751 * 0.9375, 0);
++            float[][] q = new float[6][8];
++            q[1] = new float[] {0, 0, 0, 12, -14, 0, 0, 1};
++            me.pose = q;
++            me.draw(to);
 +        }
 +        // the player's own arms
 +        BufferedImage own = People.image(mine);
