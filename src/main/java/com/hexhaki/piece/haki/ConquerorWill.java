@@ -139,6 +139,11 @@ public enum ConquerorWill {
         return code >= 0 && code < values().length ? values()[code] : NONE;
     }
 
+    /** Whether it holds a hand out to the one it beat (haki/ClashFinale.look): the wills that protect and free. */
+    public boolean friendly() {
+        return this == GOOD || this == FREEDOM;
+    }
+
     /** Its place in {@link #CHOSEN}, or -1 (none, the retired codes, a warlord's). */
     public int index() {
         for (int i = 0; i < CHOSEN.length; i++) {

@@ -15,6 +15,7 @@ import com.hexhaki.data.HakiType;
 import com.hexhaki.gameplay.ConquerorLightningPath;
 import com.hexhaki.piece.haki.ClashFinale;
 import com.hexhaki.piece.haki.ConquerorClashRules;
+import com.hexhaki.piece.haki.ConquerorWill;
 import com.hexhaki.piece.haki.ConquerorMix;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CConquerorClash;
@@ -70,10 +71,7 @@ public final class ConquerorClash {
         final int masteryB;
         final int colorA;
         final int colorB;
-        /** 4.4.6: each one's alignment (the winner's line and the look of their picture: haki/ClashFinale). */
-        final int alignA;
-        final int alignB;
-        /** 4.4.9: each one's Conqueror's will (haki/ConquerorWill code: the winner's line). */
+        /** Each one's Conqueror's will (haki/ConquerorWill code: the winner's line and the look of their picture, haki/ClashFinale). */
         final int willA;
         final int willB;
         double v;
@@ -106,8 +104,6 @@ public final class ConquerorClash {
             this.masteryB = mastery(b);
             this.colorA = color(a);
             this.colorB = color(b);
-            this.alignA = alignment(a);
-            this.alignB = alignment(b);
             this.willA = will(a);
             this.willB = will(b);
         }
@@ -123,7 +119,7 @@ public final class ConquerorClash {
         S2CConquerorClash message(int phase) {
             return new S2CConquerorClash(this.id, phase, this.a.m_19879_(), this.b.m_19879_(), this.atA.f_82479_, this.atA.f_82480_,
                 this.atA.f_82481_, this.atB.f_82479_, this.atB.f_82480_, this.atB.f_82481_, (float) this.radius, (float) this.v,
-                this.colorA, this.colorB, (int) this.age(), this.alignA, this.alignB, this.willA, this.willB, 0L,
+                this.colorA, this.colorB, (int) this.age(), this.willA, this.willB, 0L,
                 (short) this.masteryA, (short) this.masteryB, 0);
         }
     }
@@ -183,18 +179,6 @@ public final class ConquerorClash {
     static long held(ServerPlayer player) {
         Long since = CHARGING_SINCE.get(player.m_20148_());
         return since == null ? 0L : Math.max(0L, player.m_9236_().m_46467_() - since);
-    }
-
-    /** A party's alignment (0 if it cannot be read; a warlord's his own). */
-    static int alignment(LivingEntity party) {
-        if (party instanceof Warlord w) {
-            return WarlordWill.alignment(w.who());
-        }
-        try {
-            return party instanceof ServerPlayer player ? ProfileServer.of(player).alignment() : 0;
-        } catch (RuntimeException failure) {
-            return 0;
-        }
     }
 
     /** A party's Conqueror's mastery (a player's own; a warlord's: npc/WarlordWill.mastery). */
@@ -473,7 +457,7 @@ public final class ConquerorClash {
                     LivingEntity winner = clash.won > 0 ? clash.a : clash.b;
                     LivingEntity loser = clash.won > 0 ? clash.b : clash.a;
                     // 4.4.6: the winner shows their will (their cut-in shows them so: haki/ClashFinale), the loser is overwhelmed
-                    clip(winner, ClashFinale.winClip(ClashFinale.look(clash.won > 0 ? clash.alignA : clash.alignB)), 3);
+                    clip(winner, ClashFinale.winClip(ClashFinale.look(ConquerorWill.byCode(clash.won > 0 ? clash.willA : clash.willB))), 3);
                     clip(loser, ClashFinale.LOSE_CLIP, 2);
                     send(clash, S2CConquerorClash.WON);
                 } else if (age % 2 == 0) {
@@ -512,7 +496,7 @@ public final class ConquerorClash {
         // a player who loses, to a player or to a warlord, is down no longer than ConquerorClashRules.PVP_STUN (ConquerorRelease.hold is where
         // the shared crowd-control ladder applies to it), then briefly protected from another player's follow-ups; a warlord waits it out
         boolean pvp = winner instanceof ServerPlayer && loser instanceof ServerPlayer;
-        int stun = com.hexhaki.piece.boss.BossGuard.immovable(loser) ? 0 : ConquerorClashRules.loserStun(alignment(winner), pvp || winner instanceof Warlord);
+        int stun = com.hexhaki.piece.boss.BossGuard.immovable(loser) ? 0 : ConquerorClashRules.loserStun(pvp || winner instanceof Warlord);
         // 5.5.3: the winner's blow does not hurt the loser; the loser is thrown, felled and spared its fall
         BY_PLAYER.remove(loser.m_20148_(), clash);
         // 4.8.1: ploughing through the blocks in its way until its momentum is spent, down in its crater (torn out through server/Scars:

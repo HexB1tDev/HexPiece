@@ -1056,10 +1056,8 @@ public final class SwordTests {
         Matcher event = Pattern.compile("\"(piece\\.[a-z_.]+)\": \\{").matcher(json);
         while (event.find()) {
             Check.that(all.contains(event.group(1)) || event.group(1).equals(com.hexhaki.piece.clash.ClashRules.SOUND)
-                || java.util.Arrays.asList(com.hexhaki.piece.Alignment.SOUNDS).contains(event.group(1))
+                || java.util.Arrays.asList(com.hexhaki.piece.haki.RageRoar.SOUNDS).contains(event.group(1))
                 || event.group(1).equals(com.hexhaki.piece.haki.ConquerorMix.EXPLOSION)
-                || event.group(1).equals(com.hexhaki.piece.haki.ConquerorMix.EXPLOSION_GOOD)
-                || event.group(1).equals(com.hexhaki.piece.haki.ConquerorMix.EXPLOSION_EVIL)
                 || event.group(1).equals(com.hexhaki.piece.haki.ConquerorMix.CHARGE)
                 || event.group(1).equals(com.hexhaki.piece.haki.ConquerorMix.CHARGE_HOLD)
                 || java.util.Arrays.stream(com.hexhaki.piece.dragon.UoSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1)))
@@ -1123,10 +1121,10 @@ public final class SwordTests {
                 name + ": the blades' own sound");
         }
         ownerSounds();
-        // 2.4.6: the evil Conqueror's sounds (the owner's own clip): defined, subtitled, each a mono 44.1 kHz Ogg Vorbis file, credited
+        // the Rage's roar: defined, subtitled, each a mono 44.1 kHz Ogg Vorbis file, credited
         Path conqueror = Path.of("src/main/resources/assets/hexhaki/sounds/piece/conqueror");
         String credits = Files.readString(conqueror.resolve("SOURCES.txt"));
-        for (String name : com.hexhaki.piece.Alignment.SOUNDS) {
+        for (String name : com.hexhaki.piece.haki.RageRoar.SOUNDS) {
             String file = name.substring("piece.conqueror.".length());
             Check.that(json.contains("\"" + name + "\": {") && json.contains("\"hexhaki:piece/conqueror/" + file + "\""), name + ": defined");
             Check.that(lang.contains("\"subtitles.hexhaki.piece.conqueror." + file.replaceAll("_(male|female)$", "") + "\""), name + ": its subtitle");

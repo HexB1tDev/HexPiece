@@ -20,13 +20,13 @@ import net.minecraftforge.network.NetworkEvent;
  * 3.8.2: a Conqueror's Haki clash's state (server/ConquerorClash), to everyone near: its number, its {@code phase} ({@link #START} the
  * collision, {@link #TUG} the bar, {@link #WON} the bar at a side, {@link #END} the loser thrown, {@link #GONE} cut short), the two
  * players (A let the release out, B was charging), where each stands, the bubble's radius, the bar ({@code v}: 1 A's side won, -1
- * B's), their Ryou colours, its age (ticks), (4.4.6) their alignments (the winner's picture) and (4.4.9) their Conqueror's wills
- * (haki/ConquerorWill codes: the winner's line). 6.2.6: {@link #DRAW} an even contest; the
+ * B's), their Ryou colours, its age (ticks) and their Conqueror's wills (haki/ConquerorWill codes: the winner's
+ * picture and line). 6.2.6: {@link #DRAW} an even contest; the
  * contest's seed (every client draws the same timing regions from it), both Conqueror's masteries (each side's timing windows) and both
  * sides' grades so far (sent as 0: the contest is the tug of taps, the bar's place all there is to show).
  */
 public record S2CConquerorClash(int id, int phase, int a, int b, double ax, double ay, double az, double bx, double by, double bz,
-                                float radius, float v, int colorA, int colorB, int age, int alignA, int alignB, int willA, int willB,
+                                float radius, float v, int colorA, int colorB, int age, int willA, int willB,
                                 long seed, short masteryA, short masteryB, int results) {
     public static final int START = 0;
     public static final int TUG = 1;
@@ -52,8 +52,6 @@ public record S2CConquerorClash(int id, int phase, int a, int b, double ax, doub
         buffer.writeInt(m.colorA);
         buffer.writeInt(m.colorB);
         buffer.writeShort(m.age);
-        buffer.writeByte(m.alignA);
-        buffer.writeByte(m.alignB);
         buffer.writeByte(m.willA);
         buffer.writeByte(m.willB);
         buffer.writeLong(m.seed);
@@ -65,8 +63,8 @@ public record S2CConquerorClash(int id, int phase, int a, int b, double ax, doub
     public static S2CConquerorClash decode(FriendlyByteBuf buffer) {
         return new S2CConquerorClash(buffer.readInt(), buffer.readByte(), buffer.readInt(), buffer.readInt(), buffer.readDouble(),
             buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readFloat(),
-            buffer.readFloat(), buffer.readInt(), buffer.readInt(), buffer.readShort(), buffer.readByte(), buffer.readByte(), buffer.readByte(),
-            buffer.readByte(), buffer.readLong(), buffer.readShort(), buffer.readShort(), buffer.readInt());
+            buffer.readFloat(), buffer.readInt(), buffer.readInt(), buffer.readShort(), buffer.readByte(), buffer.readByte(),
+            buffer.readLong(), buffer.readShort(), buffer.readShort(), buffer.readInt());
     }
 
     public static void handle(S2CConquerorClash message, Supplier<NetworkEvent.Context> supplier) {

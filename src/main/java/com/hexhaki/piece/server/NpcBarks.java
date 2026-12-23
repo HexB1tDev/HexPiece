@@ -15,6 +15,7 @@ import com.hexhaki.piece.PieceProfile;
 import com.hexhaki.piece.Standing;
 import com.hexhaki.piece.npc.Civilian;
 import com.hexhaki.piece.npc.Gesture;
+import com.hexhaki.piece.npc.HeartLines;
 import com.hexhaki.piece.npc.SeaFighter;
 import com.hexhaki.piece.npc.SeaLines;
 import com.hexhaki.piece.npc.SeaTalk;
@@ -78,8 +79,16 @@ public final class NpcBarks {
         };
     }
 
+    /** How near its player a partner speaks as one (blocks). */
+    static final double LOVED = 48.0;
+
     /** {@code npc} shouts its {@code event} line (chance {@code chance}), unless it spoke a moment ago. */
     public static void event(LivingEntity npc, String event, double chance) {
+        event(npc, event, chance, null);
+    }
+
+    /** The same of what {@code about} did, or what became of them (null: of no player). */
+    static void event(LivingEntity npc, String event, double chance, ServerPlayer about) {
         try {
             if (!(npc.m_9236_() instanceof ServerLevel level)) {
                 return;
@@ -93,6 +102,12 @@ public final class NpcBarks {
             if (speaker == null) {
                 return;
             }
+            ServerPlayer love = near(npc, level);
+            String own = love == null || HeartLines.about(event) && love != about ? null : HeartLines.own(event);
+            if (own != null) {
+                Hearts.say(npc, love, own, 0L); // a partner's own words, never a stranger's
+                return;
+            }
             List<String> lines = SeaLines.get().find(speaker, event, "n", temper(npc, speaker));
             if (lines.isEmpty()) {
                 return;
@@ -102,6 +117,20 @@ public final class NpcBarks {
         } catch (RuntimeException failure) {
             // words never stop the game
         }
+    }
+
+    /** The player whose partner {@code npc} is, if they are within {@link #LOVED} of them; else null. */
+    private static ServerPlayer near(LivingEntity npc, ServerLevel level) {
+        String partner = FamilyServer.partnerOf(npc);
+        if (partner.isEmpty()) {
+            return null;
+        }
+        for (ServerPlayer player : level.m_6907_()) {
+            if (partner.equals(player.m_20148_().toString()) && player.m_20280_(npc) <= LOVED * LOVED) {
+                return player;
+            }
+        }
+        return null;
     }
 
     /** {@code npc} has just spoken: nothing of its own to say for a while. */
@@ -159,7 +188,7 @@ public final class NpcBarks {
                 }
             }
             if (nearest != null) {
-                event(nearest, "playerfell", 0.9);
+                event(nearest, "playerfell", 0.9, player);
             }
             return;
         }
@@ -180,11 +209,11 @@ public final class NpcBarks {
             event(nearest, "allydown", 0.85);
         }
         // 4.7.8: felled by a player in front of the town: a townsperson or a child watching says so
-        if (event.getSource().m_7639_() instanceof ServerPlayer) {
+        if (event.getSource().m_7639_() instanceof ServerPlayer winner) {
             List<LivingEntity> watching = level.m_6443_(LivingEntity.class, fallen.m_20191_().m_82400_(16.0), e -> e.m_6084_()
                 && (e instanceof Civilian civilian && !civilian.running() || e instanceof com.hexhaki.piece.npc.Child child && !child.running()));
             if (!watching.isEmpty()) {
-                event(watching.get(fallen.m_217043_().m_188503_(watching.size())), "playerwon", 0.7);
+                event(watching.get(fallen.m_217043_().m_188503_(watching.size())), "playerwon", 0.7, winner);
             }
         }
     }
@@ -234,7 +263,7 @@ public final class NpcBarks {
             && (e instanceof SeaFighter fighter && !fighter.busy() || e instanceof Civilian civilian && !civilian.running()
             || e instanceof com.hexhaki.piece.npc.Child child && !child.running()));
         if (!near.isEmpty()) {
-            event(near.get(player.m_217043_().m_188503_(near.size())), word, 1.0);
+            event(near.get(player.m_217043_().m_188503_(near.size())), word, 1.0, player);
         }
     }
 
@@ -254,7 +283,7 @@ public final class NpcBarks {
                     && e.m_20280_(player) > inner));
             java.util.Collections.shuffle(felt);
             for (int i = 0; i < Math.min(HAKI_VOICES, felt.size()); i++) {
-                event(felt.get(i), "haki", 1.0);
+                event(felt.get(i), "haki", 1.0, player);
             }
         } catch (RuntimeException failure) {
             // words never stop the game
@@ -281,7 +310,7 @@ public final class NpcBarks {
                 }
             }
             if (nearest != null) {
-                event(nearest, "bounty", 1.0);
+                event(nearest, "bounty", 1.0, player);
             }
         } catch (RuntimeException failure) {
             // words never stop the game
@@ -304,8 +333,8 @@ public final class NpcBarks {
         for (LivingEntity npc : level.m_6443_(LivingEntity.class, around, e -> e.m_6084_() && (e instanceof SeaFighter || e instanceof Civilian
             || e instanceof com.hexhaki.piece.npc.Child child && !child.running()))) {
             String speaker = speaker(npc);
-            if (speaker == null || SEEN.containsKey(npc.m_20148_() + player.m_20148_().toString())) {
-                continue;
+            if (speaker == null || Kin.of(player, npc) || SEEN.containsKey(npc.m_20148_() + player.m_20148_().toString())) {
+                continue; // (their own family and crew know who they are: no title called out, no salute)
             }
             if (npc instanceof SeaFighter fighter && (fighter.busy() && !(speaker.equals("pirate") && standing.admiral()))) {
                 continue;

@@ -10,7 +10,6 @@
  */
 package com.hexhaki.piece.ui;
 
-import com.hexhaki.piece.Alignment;
 import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.PieceProfile;
 import com.hexhaki.piece.PieceRules;
@@ -378,7 +377,7 @@ public final class MasteriesView {
         };
     }
 
-    /** Nothing picked: the player at a glance, what earns XP, what the next levels open, their alignment. */
+    /** Nothing picked: the player at a glance, what earns XP, what the next levels open. */
     static void glance(UiCanvas c, LogbookView.Layout l, LogbookView.Data data, String hover) {
         PieceProfile p = data.profile();
         int[] d = l.detail();
@@ -424,14 +423,6 @@ public final class MasteriesView {
             y += 12;
         }
         y += 4;
-        if (y + 16 <= l.bottom()) {
-            int a = p.alignment();
-            LogbookView.label(c, "Alignment", left, y);
-            String said = Alignment.label(a) + " " + (a > 0 ? "+" + a : String.valueOf(a));
-            c.text(said, right - c.width(said), y, Alignment.evil(a) ? DeckUi.RED : Alignment.good(a) ? DeckUi.BRASS_LIGHT : DeckUi.TEXT, false);
-            alignment(c, left, y + 11, right, y + 15, a);
-            y += 20;
-        }
         long next = PieceRules.nextTitle(p.faction(), p.renown());
         if (p.faction().choice() && next > 0 && y + 10 <= l.bottom()) {
             String goal = p.faction() == Faction.PIRATE ? "Next title at " + PieceRules.berries(next) + " berries"
@@ -460,26 +451,6 @@ public final class MasteriesView {
             }
         }
         return best;
-    }
-
-    /**
-     * The alignment bar on the dark page: pure evil at the left end, neutral at the mark in the middle, pure good at the right end;
-     * filled from the middle out to the value (red towards evil, gold towards good), a pointer over it.
-     */
-    static void alignment(UiCanvas c, int x0, int y0, int x1, int y1, int value) {
-        int mid = (x0 + x1) / 2;
-        c.fill(x0, y0, mid, y1, 0xFF2A1A20);
-        c.fill(mid, y0, x1, y1, 0xFF2A2618);
-        int at = x0 + Math.round((x1 - x0) * Alignment.along(value));
-        if (at < mid) {
-            c.gradient(at, y0, mid, y1, 0xFFE0565A, 0xFF9E2A33);
-        } else if (at > mid) {
-            c.gradient(mid, y0, at, y1, DeckUi.BRASS_LIGHT, 0xFFB5852F);
-        }
-        DeckUi.border(c, x0, y0, x1, y1, 0xFF26313F);
-        c.fill(mid, y0 - 1, mid + 1, y1 + 1, DeckUi.DIM);
-        int px = Math.max(x0 + 2, Math.min(x1 - 2, at));
-        c.polygon(new float[] {px - 2.5F, px + 2.5F, px}, new float[] {y0 - 4.0F, y0 - 4.0F, y0}, DeckUi.TEXT);
     }
 
     /** A sample: level 88, part way to 89, 27 points free; the Conqueror's still in chains; Auto on Vitality. */

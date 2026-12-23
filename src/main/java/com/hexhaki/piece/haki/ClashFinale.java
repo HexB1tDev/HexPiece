@@ -10,19 +10,14 @@
  */
 package com.hexhaki.piece.haki;
 
-import com.hexhaki.piece.Alignment;
-
 /**
- * 4.4.6: the end of a Conqueror's Haki clash (the owner: "at the end of the clash the bar shatters in a cool way and we add some text
- * like "My will prevails", "I will protect my friends" etc, depending on the Alignmnet of the player with a picture of the player also
- * briefly showing in a Dark/edgy way or friendly/landing a hand, after that is when the massive bubble of haki explodes stunning the
- * player who lost. this is meant to be the most epic thing in the mod, the clash of 2 wills"). Pure: the server (server/ConquerorClash)
- * and every client (client/haki/ConquerorClashFx, ui/ClashBarView, ui/ClashCutInView) follow the same clock, counted from the tick the
+ * The end of a Conqueror's Haki clash: the bar shatters, the winner's picture and line cut across the screen, each by the winner's
+ * Conqueror's will, then the great bubble of Haki explodes and the loser is stunned. Pure: the server (server/ConquerorClash) and every client (client/haki/ConquerorClashFx, ui/ClashBarView, ui/ClashCutInView) follow the same clock, counted from the tick the
  * bar reached a side:
  * <ul>
  * <li>0 to {@link #SHATTER}: the bar cracks from the seam and shatters, its shards flying;</li>
- * <li>{@link #CUT_IN} to {@link #CUT_OUT}: the winner's cut-in across the screen: their picture (friendly, a hand held out, for a good
- * heart; dark and edgy for the rest) and their line, by their will (4.4.9; their alignment's without one: {@link #line});</li>
+ * <li>{@link #CUT_IN} to {@link #CUT_OUT}: the winner's cut-in across the screen: their picture (friendly, a hand held out, for the wills that
+ * protect and free: haki/ConquerorWill.friendly; dark for the rest) and their line ({@link #line});</li>
  * <li>all the while the winner's Haki swallows the bubble, which swells and burns in their colour; at {@link #EXPLODE} it explodes, the
  * winner's lightning thrown out of it, and the loser is blown away, stunned.</li>
  * </ul>
@@ -46,49 +41,24 @@ public final class ClashFinale {
     public static final int FRIENDLY = 0;
     public static final int DARK = 1;
 
-    /** The winner's picture's look by their alignment: a good heart's friendly, the rest dark and edgy. */
-    public static int look(int alignment) {
-        return Alignment.good(alignment) ? FRIENDLY : DARK;
+    /** The winner's picture's look by their Conqueror's will: a hand held out ({@link ConquerorWill#friendly}) or dark. */
+    public static int look(ConquerorWill will) {
+        return will != null && will.friendly() ? FRIENDLY : DARK;
     }
 
-    /** The lines, by alignment: good, neutral, evil. */
-    static final String[] GOOD = {
-        "I will protect my friends!",
-        "My friends are my strength!",
-        "I won't let you hurt anyone!",
-        "Get up. We're done fighting.",
-        "Everyone I love stands with me!",
-    };
-    static final String[] NEUTRAL = {
+    /** The lines of a winner whose will is not found yet. */
+    static final String[] UNFOUND = {
         "My will prevails.",
         "Your will isn't enough.",
         "I bow to no one.",
         "Stand down.",
         "This sea answers to me.",
     };
-    static final String[] EVIL = {
-        "Kneel.",
-        "Your will breaks here.",
-        "Know your place.",
-        "Crushed, like all the rest.",
-        "Bow before your king.",
-    };
 
-    /** The winner's line: one of their alignment's, the same on every client (picked by the clash's number). */
-    public static String line(int alignment, int clash) {
-        String[] lines = Alignment.good(alignment) ? GOOD : Alignment.evil(alignment) ? EVIL : NEUTRAL;
+    /** The winner's line: one of their Conqueror's will's own, the same on every client (picked by the clash's number). */
+    public static String line(ConquerorWill will, int clash) {
+        String[] lines = will == null || will.lines.length == 0 ? UNFOUND : will.lines;
         return lines[Math.floorMod(clash * 7 + 3, lines.length)];
-    }
-
-    /**
-     * 4.4.9 (the owner: "each color will have their own lines during clash"): the winner's line by their Conqueror's will
-     * (haki/ConquerorWill.lines: each will's own), by their alignment only while they have no will.
-     */
-    public static String line(ConquerorWill will, int alignment, int clash) {
-        if (will == null || will.lines.length == 0) {
-            return line(alignment, clash);
-        }
-        return will.lines[Math.floorMod(clash * 7 + 3, will.lines.length)];
     }
 
     /** The winner's clip by their look, the loser's (both played the moment the bar reaches a side). */

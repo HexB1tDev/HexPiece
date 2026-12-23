@@ -167,7 +167,7 @@ public final class ConquerorAura {
     }
 
     /**
-     * 2.9.5, every server tick for a player (AlignmentSounds, which reads the original's {@code conquerorCharging} flag): the clients
+     * 2.9.5, every server tick for a player (ConquerorCharge, which reads the original's {@code conquerorCharging} flag): the clients
      * near are told the moment their charge begins and the moment it ends, so the charge's sound lasts exactly as long as G is held.
      */
     static void charging(ServerPlayer player, boolean charging) {

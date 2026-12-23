@@ -309,6 +309,18 @@ heading, every other ability gained (a held blade's moves, a katana's WiFi Haki,
 
 ![The Legend tab and five of the thirteen auras](docs/images/legend-1.0.5.png)
 
+**Commands**: `/hp` lists them all. `/hp board` takes any player back aboard their ship; the rest are for operators, and a player's name at
+the end of a line runs it for them.
+
+| Command | What it does |
+| --- | --- |
+| `/hp op` | Everything unlocked at once, with no cooldowns and no Energy spent. Again, or `/hp op off`, puts everything back as it was |
+| `/hp stats` | All a player has: level, masteries, Haki, fruit, blade, bounty, titles, Hexes. `stats all 50` or `stats strength 80` set the points |
+| `/hp level 50`, `/hp unlock` | A level; every Haki power, or one by its name |
+| `/hp fruit give` | A Devil Fruit the world has free; also `remove`, `list` and `free` |
+| `/hp bounty 500`, `/hp hexes 5000` | A bounty or a Marine's honor, in millions; the purse |
+| `/hp boss kraken`, `/hp event` | A boss or a world event now |
+
 ### 4. Quests
 
 Open the **Quests** tab in the Captain's Log (`P`). Quests are never handed out: each one opens on its own when you reach its

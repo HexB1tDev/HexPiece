@@ -291,7 +291,7 @@ public final class HexServer {
             }
         }
         long now = level.m_46467_();
-        if (saved == null || now - THANKED.getOrDefault(by.m_20148_(), Long.MIN_VALUE / 2) < HexRules.THANKS_EVERY) {
+        if (saved == null || Kin.of(by, saved) || now - THANKED.getOrDefault(by.m_20148_(), Long.MIN_VALUE / 2) < HexRules.THANKS_EVERY) {
             return;
         }
         THANKED.put(by.m_20148_(), now);

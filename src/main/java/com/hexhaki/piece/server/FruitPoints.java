@@ -35,10 +35,17 @@ public final class FruitPoints {
         return held == null ? "" : held;
     }
 
-    /** What {@code player} has bought of the fruit they have now. */
+    /** What {@code player} has bought of the fruit they have now (in op mode: all of it). */
     public static Set<String> bought(ServerPlayer player) {
         CompoundTag t = ProgressServer.tag(player);
         String fruit = fruit(player);
+        if (OpMode.on(player)) {
+            Set<String> all = new HashSet<>();
+            for (FruitShop.Offer offer : FruitShop.offers(fruit)) {
+                all.add(offer.id());
+            }
+            return all;
+        }
         return !fruit.isEmpty() && fruit.equals(t.m_128461_(FRUIT)) ? FruitShop.read(t.m_128461_(MOVES)) : Set.of();
     }
 

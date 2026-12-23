@@ -35,6 +35,7 @@ public final class TogetherTests {
     public static void main(String[] args) throws Exception {
         chatter();
         hearts();
+        noStranger();
         outings();
         hours();
         wiring();
@@ -103,6 +104,27 @@ public final class TogetherTests {
                 }
             }
         }
+    }
+
+    /** A partner has their own words where a stranger would say a stranger's, and bows to no one they love. */
+    static void noStranger() throws Exception {
+        for (String event : com.hexhaki.piece.npc.SeaLines.TOWN_EVENTS) {
+            String own = HeartLines.own(event);
+            boolean shout = event.equals("hurt");
+            Check.that(shout == (own == null), event + ": " + (shout ? "a cry like anyone's" : "a partner's own words"));
+            Check.that(own == null || HeartLines.words().contains(own), event + ": a word there is");
+        }
+        Check.that(HeartLines.own("battle") == null && HeartLines.about("bounty") && !HeartLines.about("rain"), "a battle cry is anyone's; a bounty is one player's");
+        String server = "src/main/java/com/hexhaki/piece/server/";
+        String barks = Files.readString(Path.of(server + "NpcBarks.java"));
+        String react = barks.substring(barks.indexOf("static void react("));
+        Check.that(react.indexOf("Kin.of(player, npc)") > 0 && react.indexOf("Kin.of(player, npc)") < react.indexOf("Gesture.SALUTE"),
+            "no title called out and no salute from one's own family");
+        String realm = Files.readString(Path.of(server + "Realm.java"));
+        Check.that(realm.indexOf("Hearts.say(mayor, player, \"realm\"") > 0 && realm.indexOf("Hearts.say(mayor, player, \"realm\"") < realm.indexOf("mayor.marvel(player, Gesture.BOW"),
+            "a mayor who is the player's partner does not bow");
+        String king = realm.substring(realm.indexOf("static boolean king("));
+        Check.that(king.indexOf("Kin.of(player, npc)") > 0 && king.indexOf("Kin.of(player, npc)") < king.indexOf("d.owner()"), "nor does any of the family on the player's island");
     }
 
     static void outings() {

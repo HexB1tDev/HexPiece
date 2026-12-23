@@ -524,7 +524,7 @@ public final class WorldEvents {
         for (ServerPlayer p : level.m_7654_().m_6846_().m_11314_()) {
             if (player(p) && blocked(p, e, s).isEmpty()) {
                 able++;
-                levels += ProgressServer.level(p);
+                levels += ProgressServer.own(p);
                 if ("PIRATE".equals(side(p))) {
                     pirates++;
                 } else {

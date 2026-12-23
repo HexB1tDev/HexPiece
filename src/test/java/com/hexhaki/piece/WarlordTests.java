@@ -212,10 +212,8 @@ public final class WarlordTests {
         Check.that(clash(Who.VALERIA, 100, 0.6) < 0 && clash(Who.SOJIN, 100, 0.6) > 0, "a beginner's will beats the first of them, never the last");
         Check.that(WarlordWill.rate(-1.0) > WarlordWill.rate(0.0) && WarlordWill.rate(0.0) > WarlordWill.rate(1.0), "he presses harder when losing");
         // the one he beats is up again before he moves; the one who beats him has time to come and make use of it
-        for (int side : new int[] {-100, -80, 0, 100}) {
-            Check.that(ConquerorClashRules.PLOUGH_MOST + ConquerorClashRules.loserStun(side, true) < WarlordWill.PROUD, "no one is cut down where they lie");
-        }
-        Check.that(ConquerorClashRules.loserStun(0) > ConquerorStun.HOLD_MAX && WarlordWill.BROKEN >= 100 && WarlordWill.OPEN > 1.0, "his broken will is worth winning");
+        Check.that(ConquerorClashRules.PLOUGH_MOST + ConquerorClashRules.loserStun(true) < WarlordWill.PROUD, "no one is cut down where they lie");
+        Check.that(ConquerorClashRules.loserStun() > ConquerorStun.HOLD_MAX && WarlordWill.BROKEN >= 100 && WarlordWill.OPEN > 1.0, "his broken will is worth winning");
     }
 
     /** A player of {@code mastery} (A) pressing {@code rate} times a tick against {@code who} (B), as the server steps it: 1 the player wins. */

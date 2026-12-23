@@ -56,19 +56,18 @@ import net.minecraft.world.phys.Vec3;
  *       {@link Fissures}).</li>
  *   <li>2.4.7, the owner: "the crackle lightning sound at the end is to be removed along with all the old sounds of the letting go of G
  *       button max charge, keep the explosion sound and the new one we just added": the full release keeps only the original's blast
- *       (the explosion) and the evil roar ({@link AlignmentSounds}); its snap ({@link #sound}) and its rumble ({@link #rumble}) are
+ *       (the explosion); its snap ({@link #sound}) and its rumble ({@link #rumble}) are
  *       gone, and its lightning lands silently (client/haki/HakiStorm, HakiBolts). A partial release keeps its own sound.</li>
  *   <li>2.4.9, the owner: "every mob hit with the lightning from the Conqueror's release is to be fucking felled ... the longer you hold
- *       the G button, at max charge, I think the stun should go up to 10 seconds", then by alignment ({@link ConquerorStun}): the
+ *       the G button, at max charge, I think the stun should go up to 10 seconds" ({@link ConquerorStun}): the
  *       radial release's targets ({@link #target}), its damage ({@link #hurt}) and its full charge's stun ({@link #forceMax}) are
  *       HexPiece's, and what its lightning strikes is found here ({@link #struck}: the bolts the clients draw, rebuilt from the
  *       release's seed: its range lightning, and a full charge's storm). Each release is {@link #current} from its visual to its
  *       sounds, all within the original's {@code releaseConqueror}, in one server tick.</li>
- *   <li>2.6.0, the owner: "The Conqueror release stun increased tap G = 5 seconds stun, hold G (min) = 10 seconds, max hold G = 20
- *       seconds, Max hold G good alignment = 30 seconds" ({@link ConquerorStun#held}): a tap fells every body it hits for 5 seconds
+ *   <li>How long it fells ({@link ConquerorStun#held}, the same for every player): a tap fells every body it hits for 5 seconds
  *       (the original's 1.5: {@link #apply}, the bodies found by its damage, {@link #hurt}); a held release fells what it takes in its
- *       radius and what its lightning strikes for its hold's stun (10 to 20 seconds, a good player's to 30), a full charge everything
- *       in its radius ({@link #forceMax}). And "after the key is let go, add a proper explosion sound": every release explodes the
+ *       radius and what its lightning strikes for its hold's stun (10 to 20 seconds), a full charge everything
+ *       in its radius ({@link #forceMax}). Every release explodes the
  *       moment it is let out ({@link ConquerorSounds#explode}).</li>
  * </ul>
  */
@@ -85,14 +84,13 @@ public final class ConquerorRelease {
     /** 2.4.9: the radial release being let out now (between its visual and its sounds, in one tick), or null. */
     static Release current;
 
-    /** 2.4.9: a release being let out: who, when, its seed, charge, mastery, the releaser's alignment, and its stun (2.6.0: a tap's too). */
+    /** 2.4.9: a release being let out: who, when, its seed, charge, mastery and its stun (2.6.0: a tap's too). */
     static final class Release {
         final ServerPlayer player;
         final long tick;
         final long seed;
         final float power;
         final int mastery;
-        final int alignment;
         boolean full; // (5.5.9: not final: no full storm before Advanced Conqueror's Haki)
         /** 2.5.2: a tap (the cone): it fells every mob in its cone (the owner: "tap G isnt stunning entities (tested on wild horse)"). */
         final boolean tap;
@@ -107,11 +105,10 @@ public final class ConquerorRelease {
             this.seed = seed;
             this.power = power;
             this.mastery = HakiData.mastery(player, HakiType.CONQUEROR);
-            this.alignment = ProfileServer.of(player).alignment();
             this.full = !tap && power >= 0.999F;
             Long since = FULL_SINCE.get(player.m_20148_());
             long heldAtFull = since == null ? 0L : Math.max(0L, this.tick - since);
-            int stun = tap ? ConquerorStun.TAP : ConquerorStun.held(this.alignment, power, heldAtFull);
+            int stun = tap ? ConquerorStun.TAP : ConquerorStun.held(power, heldAtFull);
             // Advanced Conqueror's Haki holds them longer (its points widen its reach alone)
             this.stun = (int) Math.round(stun * Rage.times(player) * advanced(player));
         }
@@ -161,7 +158,6 @@ public final class ConquerorRelease {
         HakiFalls.released(player); // 2.4.4: the bodies it knocks down fall away from it
         if (visual == S2CHakiVisual.Visual.CONQUEROR_RELEASE) {
             SEEDS.put(player.m_19879_(), seed);
-            AlignmentSounds.released(player, power); // 2.4.6: an evil player's full release roars
         }
         if (visual == S2CHakiVisual.Visual.CONQUEROR_TAP_CONE) {
             // The original's tap is never let out: not its look (the ring, the flash, the smoke, the cone's bolts), not its sound, not
@@ -302,7 +298,7 @@ public final class ConquerorRelease {
         player.f_19864_ = true;
     }
 
-    /** 2.4.9: called each server tick for a player (AlignmentSounds): the moment their Conqueror's charge fills is kept. */
+    /** 2.4.9: called each server tick for a player (ConquerorCharge): the moment their Conqueror's charge fills is kept. */
     static void charging(ServerPlayer player, boolean charging, int charge) {
         held(player); // 4.5.0: the releaser held still while the release plays
         ConquerorClash.charging(player, charging); // 3.8.2: how long each has charged (a clash needs 2 seconds of it on both sides)
@@ -321,9 +317,9 @@ public final class ConquerorRelease {
 
     /**
      * 2.4.9: the original's {@code applyConqueror} (the release's push, damage and effects on what is in its radius). A radial release:
-     * what its lightning strikes is found first (so its damage can follow the releaser's alignment, {@link #hurt}); after it, a partial
-     * charge fells what it takes in its radius and whatever its lightning struck (any alignment) for its stun, and an evil full
-     * charge's lightning hurts and fells what it struck beyond the radius (its storm runs far past it). 2.6.0: a tap fells every body
+     * what its lightning strikes is found first ({@link #hurt}); after it, a partial
+     * charge fells what it takes in its radius and whatever its lightning struck for its stun, and a full
+     * charge's lightning fells what it struck beyond the radius (its storm runs far past it). 2.6.0: a tap fells every body
      * it hit (the original stunned them 1.5 seconds) for {@link ConquerorStun#TAP}.
      */
     public static void apply(ServerPlayer player, double radius, float power, ConquerorMode mode, boolean joy, boolean maxHold, boolean tapped) {
@@ -460,7 +456,7 @@ public final class ConquerorRelease {
 
     /**
      * 2.4.9: the original's {@code forceMaxConquerorStun} (a full charge's stun on what is in its radius) for the releaser's stun
-     * ({@link ConquerorStun#held}: by alignment, longer the longer G was held); every body it fells is down (the ones already down too)
+     * ({@link ConquerorStun#held}: longer the longer G was held); every body it fells is down (the ones already down too)
      * and slowed and weakened for exactly that long ({@link #hold}).
      */
     public static void forceMax(ServerPlayer player, double radius, int ticks) {
@@ -526,8 +522,8 @@ public final class ConquerorRelease {
 
     /**
      * 2.4.9: whom the release takes ({@code isConquerorCombatTarget} in the original's {@code applyConqueror} and
-     * {@code forceMaxConquerorStun}): an evil full charge, and (2.5.2) a tap of any alignment (its cone), every mob and player but the
-     * releaser's own mount and riders; else the original's (players, hostile mobs, bosses, a mob that targets the releaser).
+     * {@code forceMaxConquerorStun}): every mob and player {@link #felled} allows, whoever
+     * lets it out.
      */
     public static boolean target(ServerPlayer source, LivingEntity body) {
         if (ConquerorClash.busy(body)) {
@@ -537,8 +533,8 @@ public final class ConquerorRelease {
             SeaBeastServer.awed(source, body); // 4.2.4: the original's release never stuns a sea beast; a strong one spooks it
             return false;
         }
-        // 5.5.3 (the owner: "better hit registering"): every release takes every mob and player in it, whatever the releaser's
-        // alignment (the original's own choice took only players, hostile mobs, bosses and a mob after the releaser; it hurts no one now)
+        // every release takes every mob and player in it (the original's own choice took only players, hostile mobs, bosses and a mob
+        // after the releaser); it hurts no one
         return felled(source, body);
     }
 
@@ -611,9 +607,8 @@ public final class ConquerorRelease {
     }
 
     /**
-     * 2.5.1 (the owner: "evil gets one animation (EVIL/Disturbing) and good gets another (Peaceful/in pain) like a hand on the face and
-     * then a stare"): the original's {@code animate} in the Conqueror's charge and release, the animation the releaser's alignment's
-     * ({@link ConquerorStun#animation}).
+     * The original's {@code animate} in the Conqueror's charge and release: a tap plays the stare ({@link ConquerorStun#animation}), and
+     * a clash or the Nika fruit's Gear 5 keeps its own pose.
      */
     public static void animate(ServerPlayer player, String name, int fade) {
         if (ConquerorClash.busy(player)) {
@@ -621,7 +616,7 @@ public final class ConquerorRelease {
         }
         String chosen = name;
         try {
-            chosen = ConquerorStun.animation(name, ProfileServer.of(player).alignment());
+            chosen = ConquerorStun.animation(name);
         } catch (RuntimeException failure) {
             // the original's
         }

@@ -66,6 +66,9 @@ public final class LegendServer {
 
     /** One of the seven beaten by {@code player} among others, woken at {@code depth}. */
     public static void beaten(ServerPlayer player, String foe, int depth) {
+        if (OpMode.on(player)) {
+            return; // op mode: no mark earned
+        }
         int open = open(player);
         int counts = Math.min(Dread.clamp(depth), open);
         if (counts > 0) {
@@ -83,7 +86,7 @@ public final class LegendServer {
     // ---------------------------------------------------------------------------------------------------------------- the auras
 
     static int bought(ServerPlayer player) {
-        return tag(player).m_128451_("Bought");
+        return OpMode.on(player) ? auras(player) : tag(player).m_128451_("Bought");
     }
 
     /** The skill points in them. */

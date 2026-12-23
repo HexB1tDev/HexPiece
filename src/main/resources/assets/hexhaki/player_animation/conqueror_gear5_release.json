@@ -2,7 +2,7 @@
  "version": 3,
  "name": "conqueror_gear5_release",
  "author": "HexPiece 2.5.1",
- "description": "Conqueror's Haki, a partial charge let go (neutral): the crunch and the burst at a little over half the reach, a short roar.",
+ "description": "Conqueror's Haki, a partial charge let go: the crunch and the burst at a little over half the reach, a short roar.",
  "emote": {
   "beginTick": 0,
   "endTick": 48,

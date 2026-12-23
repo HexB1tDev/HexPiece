@@ -347,7 +347,7 @@ public final class SeaTalk {
      * or merit and its own name in it); null when it has nothing of the kind (a child; a context without a standing to the flag).
      */
     static String said(Context c, String situation, int roll) {
-        if (c.standing().side() != c.player() || c.speaker() == Speaker.CHILD) {
+        if (c.standing().side() != c.player() || c.speaker() == Speaker.CHILD || c.family().partner()) { // (a partner says no stranger's words)
             return null;
         }
         String speaker = c.speaker() == Speaker.PIRATE ? "pirate" : c.speaker() == Speaker.MARINE ? "marine" : "civilian";
@@ -757,6 +757,9 @@ public final class SeaTalk {
 
     /** 4.2.7: its name and who it is, then what it makes of who the player is. */
     static String whoKnown(Context c) {
+        if (c.family().partner()) {
+            return pick(PARTNER_WHO, c.seed() * 7 + c.regard()).replace("{name}", c.given());
+        }
         String them = said(c, "who", c.seed() * 7 + c.regard());
         return them == null ? who(c) : who(c) + " " + them;
     }
@@ -960,6 +963,9 @@ public final class SeaTalk {
 
     static String news(Context c) {
         int roll = c.seed() + c.regard() * 3;
+        if (c.family().partner() && Math.floorMod(roll, 3) != 0) {
+            return pick(PARTNER_NEWS, roll);
+        }
         // 4.2.7: news of the player themselves (two times in five; a terrified pirate spills its crew's secrets every time)
         if (c.terrified() || Math.floorMod(roll, 5) < 2) {
             String standing = said(c, "news", roll);
@@ -980,7 +986,21 @@ public final class SeaTalk {
         };
     }
 
+    /** A partner asked who they are, what is new, and told something kind. */
+    static final String[] PARTNER_WHO = {"Who am I? I'm {name}. The one who gets to keep you.", "Very funny. {name}. Yours. Remember now?",
+        "Did you hit your head? It's me, silly. Come here, let me look at you.", "{name}. Best thing that ever happened to you. You said so yourself.",
+        "You know every freckle I have and you're asking my name?", "I'm {name}, and I'm in love with an idiot. It's you. You're the idiot."};
+    static final String[] PARTNER_NEWS = {"News? You're back. That's all the news I wanted.", "I missed you. That's not new, but it's true.",
+        "Nothing happened all day, and then you walked in.", "I had a dream about you. No, I'm not telling you which kind.",
+        "I heard a song today and thought of you, so now it's ours. That's the news.", "I tried to cook. We don't talk about it. Kiss me instead.",
+        "Everyone asked where you were. I said \"on the way back to me\". I was right."};
+    static final String[] PARTNER_KIND = {"Say that again. Slower.", "You always know what to say. It's very unfair.", "Come here. No, closer. That's better.",
+        "Stop it. ...Don't stop it.", "One day I'll get used to that. Not today.", "Careful. Keep talking like that and I'm never letting you leave."};
+
     static Reply kindWord(Context c) {
+        if (c.family().partner()) {
+            return new Reply(pick(PARTNER_KIND, c.seed() + c.regard()), c.kindToday() ? 0 : SeaBonds.KIND, Effect.NONE);
+        }
         if (c.kindToday()) {
             return new Reply("You've already been so kind today.", 0, Effect.NONE);
         }

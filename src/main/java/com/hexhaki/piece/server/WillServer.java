@@ -76,9 +76,9 @@ public final class WillServer {
         }
     }
 
-    /** Every 40 ticks (server/RyouServer.playerTick, before its colours are checked): the questions due. */
+    /** Every 40 ticks (server/RyouServer.playerTick, before its colours are checked): the questions due (never while op mode alone has awakened it). */
     static void check(ServerPlayer player) {
-        if (stored(player) == ConquerorWill.NONE && awakened(player) && ProfileServer.of(player).chosen()) {
+        if (!OpMode.on(player) && stored(player) == ConquerorWill.NONE && awakened(player) && ProfileServer.of(player).chosen()) {
             long now = player.m_9236_().m_46467_();
             Long next = NEXT.get(player.m_20148_());
             if (next == null || now >= next) {

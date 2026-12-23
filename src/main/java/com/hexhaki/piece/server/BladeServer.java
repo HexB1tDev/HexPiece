@@ -49,8 +49,11 @@ public final class BladeServer {
         return root.m_128469_(TAG);
     }
 
-    /** The player's experience with {@code katana}. */
+    /** The player's experience with {@code katana} (in op mode: all it takes). */
     public static int xp(ServerPlayer player, Katana katana) {
+        if (katana != null && OpMode.on(player)) {
+            return BladeMastery.need(katana, BladeMastery.MAX);
+        }
         return katana == null ? 0 : Math.max(0, tag(player).m_128451_(katana.key()));
     }
 
@@ -72,7 +75,7 @@ public final class BladeServer {
 
     /** {@code xp} more with {@code katana}; a level reached is announced with what it opens. */
     public static void gain(ServerPlayer player, Katana katana, int xp) {
-        if (katana == null || xp <= 0) {
+        if (katana == null || xp <= 0 || OpMode.on(player)) {
             return;
         }
         int before = xp(player, katana);
@@ -101,9 +104,8 @@ public final class BladeServer {
     public static void sync(ServerPlayer player) {
         Katana[] all = Katana.values();
         int[] xp = new int[all.length];
-        CompoundTag tag = tag(player);
         for (Katana k : all) {
-            xp[k.ordinal()] = Math.max(0, tag.m_128451_(k.key()));
+            xp[k.ordinal()] = xp(player, k);
         }
         PieceNetwork.sendTo(player, new S2CBlades(xp));
     }

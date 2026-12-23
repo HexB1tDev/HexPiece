@@ -40,13 +40,12 @@ public final class PieceSounds {
         // 2.3.6: two blows meeting (the owner's own clash sounds, from HexGhoul)
         String clash = com.hexhaki.piece.clash.ClashRules.SOUND;
         BY_NAME.put(clash, SOUNDS.register(clash, () -> SoundEvent.m_262824_(HexHaki.id(clash))));
-        // 2.4.6: the evil Conqueror's voice line and roar (the owner's own clip, Alignment)
-        for (String name : Alignment.SOUNDS) {
+        // the Rage's roar, a man's and a woman's (haki/RageRoar)
+        for (String name : com.hexhaki.piece.haki.RageRoar.SOUNDS) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
         // 2.6.0: the Conqueror's release explosion (CC0 recordings from the web, haki/ConquerorMix); 2.9.5: its charge, held
-        for (String explosion : new String[] {com.hexhaki.piece.haki.ConquerorMix.EXPLOSION, com.hexhaki.piece.haki.ConquerorMix.EXPLOSION_GOOD,
-            com.hexhaki.piece.haki.ConquerorMix.EXPLOSION_EVIL, com.hexhaki.piece.haki.ConquerorMix.CHARGE,
+        for (String explosion : new String[] {com.hexhaki.piece.haki.ConquerorMix.EXPLOSION, com.hexhaki.piece.haki.ConquerorMix.CHARGE,
             com.hexhaki.piece.haki.ConquerorMix.CHARGE_HOLD}) {
             BY_NAME.put(explosion, SOUNDS.register(explosion, () -> SoundEvent.m_262824_(HexHaki.id(explosion))));
         }

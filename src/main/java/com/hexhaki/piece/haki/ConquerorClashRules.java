@@ -173,22 +173,22 @@ public final class ConquerorClashRules {
 
     /**
      * 4.6.9: the loser's stun is a quarter more than the most a Conqueror's
-     * release of the winner's alignment fells for (it was double), and the blow takes {@link #LOSER_DAMAGE} of their health.
+     * release fells for (it was double), and the blow takes {@link #LOSER_DAMAGE} of their health.
      */
     public static final double LOSER_STUN = 1.25;
     /** The share of the loser's most health the winner's blow takes (never all of it: {@link #loserDamage}). */
     public static final float LOSER_DAMAGE = 0.3F;
 
-    public static int loserStun(int winnerAlignment) {
-        return (int) Math.round(LOSER_STUN * ConquerorStun.most(winnerAlignment));
+    public static int loserStun() {
+        return (int) Math.round(LOSER_STUN * ConquerorStun.HOLD_MAX);
     }
 
     /**
-     * The loser's stun, by the winner's alignment; a player beaten by another player or by a warlord ({@code fair}) lies no longer than
+     * The loser's stun; a player beaten by another player or by a warlord ({@code fair}) lies no longer than
      * {@link #PVP_STUN}: one lost clash is never the end of the fight, the loser gets up and fights on.
      */
-    public static int loserStun(int winnerAlignment, boolean fair) {
-        int most = loserStun(winnerAlignment);
+    public static int loserStun(boolean fair) {
+        int most = loserStun();
         return fair ? Math.min(PVP_STUN, most) : most;
     }
 

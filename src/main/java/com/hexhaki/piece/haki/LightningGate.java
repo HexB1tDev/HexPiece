@@ -63,8 +63,8 @@ public final class LightningGate {
             case "last_stand_lightning" -> THUNDER;
             case "piece.conqueror.clash_wind" -> BED;
             case "piece.conqueror.clash_open" -> OPENING;
-            case "conqueror_release", "conqueror_supreme_blast", "piece.conqueror.explosion", "piece.conqueror.explosion_good",
-                 "piece.conqueror.explosion_evil", "piece.conqueror.clash_impact", "piece.mace.thunder_bagua" -> CONQUEROR;
+            case "conqueror_release", "conqueror_supreme_blast", "piece.conqueror.explosion", "piece.conqueror.clash_impact",
+                 "piece.mace.thunder_bagua" -> CONQUEROR;
             default -> NONE;
         };
     }

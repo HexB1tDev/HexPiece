@@ -616,15 +616,12 @@ public final class LightningTests {
         Check.near(com.hexhaki.piece.haki.ConquerorClashRules.bubble(20), 15, 1e-9, "the bubble holds both with room");
         Check.that(com.hexhaki.piece.haki.ConquerorClashRules.caught(16.5, 15) && !com.hexhaki.piece.haki.ConquerorClashRules.caught(17.5, 15),
             "the wind takes what comes near its skin");
-        // 4.6.9 (the owner): a quarter more than the most a release of the winner's alignment fells for, no longer double; and a blow
-        Check.that(com.hexhaki.piece.haki.ConquerorClashRules.loserStun(-100) == Math.round(1.25 * com.hexhaki.piece.haki.ConquerorStun.HOLD_MAX)
-            && com.hexhaki.piece.haki.ConquerorClashRules.loserStun(100) == Math.round(1.25 * com.hexhaki.piece.haki.ConquerorStun.GOOD_MAX)
-            && com.hexhaki.piece.haki.ConquerorClashRules.loserStun(100) > com.hexhaki.piece.haki.ConquerorStun.GOOD_MAX
-            && com.hexhaki.piece.haki.ConquerorClashRules.loserStun(100) < 2 * com.hexhaki.piece.haki.ConquerorStun.GOOD_MAX,
-            "the loser's stun: a little more than the winner's most");
-        Check.that(com.hexhaki.piece.haki.ConquerorClashRules.loserStun(100, true) == com.hexhaki.piece.haki.ConquerorClashRules.PVP_STUN
-            && com.hexhaki.piece.haki.ConquerorClashRules.loserStun(-100, true) <= 60
-            && com.hexhaki.piece.haki.ConquerorClashRules.loserStun(100, false) == com.hexhaki.piece.haki.ConquerorClashRules.loserStun(100),
+        // a quarter more than the most a release fells for, and a blow
+        Check.that(com.hexhaki.piece.haki.ConquerorClashRules.loserStun() == Math.round(1.25 * com.hexhaki.piece.haki.ConquerorStun.HOLD_MAX),
+            "the loser's stun: a little more than a release's most");
+        Check.that(com.hexhaki.piece.haki.ConquerorClashRules.loserStun(true) == com.hexhaki.piece.haki.ConquerorClashRules.PVP_STUN
+            && com.hexhaki.piece.haki.ConquerorClashRules.loserStun(true) <= 60
+            && com.hexhaki.piece.haki.ConquerorClashRules.loserStun(false) == com.hexhaki.piece.haki.ConquerorClashRules.loserStun(),
             "a player beaten by a player or a warlord is up within 3 seconds");
         Check.that(com.hexhaki.piece.haki.ConquerorClashRules.loserDamage(20.0F, 20.0F) == 6.0F
             && com.hexhaki.piece.haki.ConquerorClashRules.loserDamage(20.0F, 3.0F) == 2.0F
@@ -865,24 +862,14 @@ public final class LightningTests {
         Check.that(explosion.contains("\"volume\": " + (1.0 / com.hexhaki.piece.haki.ConquerorMix.SCALE)),
             "its sounds.json volume is 1 / SCALE (sent at SCALE x its loudness: reach, never louder)");
         for (String gender : new String[] {"male", "female"}) {
-            String roar = entry(sounds, "\"piece.conqueror.evil_release_" + gender + "\"");
-            Check.that(roar.contains("\"volume\": 0.40625"), "the evil roar (sent at 1.6) plays at 0.65 (" + gender + ")");
+            String roar = entry(sounds, "\"piece.conqueror.rage_roar_" + gender + "\"");
+            Check.that(roar.contains("\"volume\": 0.40625"), "the Rage's roar plays at 0.65 (" + gender + ")");
             Check.that(roar.contains("\"attenuation_distance\": 77"), "and fades over the same 77 blocks as before (" + gender + ")");
-            Check.that(!entry(sounds, "\"piece.conqueror.evil_voice_" + gender + "\"").contains("\"volume\""),
-                "the voice line is not lowered (" + gender + ")");
         }
-        java.io.File dir = new java.io.File("src/main/resources/assets/hexhaki/sounds/piece/conqueror");
-        // 5.0.2: the booms are the owner's own now (sounds/piece/owner/conqueror_1..4), the good and evil releases' too
+        // 5.0.2: the booms are the owner's own now (sounds/piece/owner/conqueror_1..4)
         java.io.File owner = new java.io.File("src/main/resources/assets/hexhaki/sounds/piece/owner");
         for (int i = 1; i <= 4; i++) {
             Check.that(new java.io.File(owner, "conqueror_" + i + ".ogg").length() > 10_000, "the owner's boom " + i + " is there");
-        }
-        for (String side : new String[] {com.hexhaki.piece.haki.ConquerorMix.EXPLOSION_GOOD, com.hexhaki.piece.haki.ConquerorMix.EXPLOSION_EVIL}) {
-            Check.that(entry(sounds, "\"" + side + "\"").contains("\"hexhaki:piece/owner/conqueror_1\""), side + ": the owner's booms");
-        }
-        for (String gender : new String[] {"male", "female"}) {
-            double seconds = oggSeconds(new java.io.File(dir, "evil_voice_" + gender + ".ogg"));
-            Check.that(seconds > 1.1 && seconds < 1.3, "the voice line ends with the voice (" + gender + ": " + seconds + " s)");
         }
         for (int i = 1; i <= 4; i++) {
             double boom = oggSeconds(new java.io.File(owner, "conqueror_" + i + ".ogg"));
@@ -951,7 +938,6 @@ public final class LightningTests {
             && com.hexhaki.piece.haki.LightningGate.rank("hexhaki", "last_stand_lightning") == thunder
             && com.hexhaki.piece.haki.LightningGate.rank("hexhaki", "piece.conqueror.clash_wind") == bed, "the zap, the thunder, the clash ranked");
         for (String event : new String[] {"conqueror_release", "conqueror_supreme_blast", com.hexhaki.piece.haki.ConquerorMix.EXPLOSION,
-            com.hexhaki.piece.haki.ConquerorMix.EXPLOSION_GOOD, com.hexhaki.piece.haki.ConquerorMix.EXPLOSION_EVIL,
             com.hexhaki.piece.haki.ConquerorMix.CLASH_IMPACT, "piece.mace.thunder_bagua"}) {
             Check.that(com.hexhaki.piece.haki.LightningGate.rank("hexhaki", event) == conqueror, event + " is one of the Conqueror's");
         }
@@ -1091,56 +1077,37 @@ public final class LightningTests {
     }
 
     /** 2.4.4 (the owner: a Haki stun makes any entity "actually fall down ... and stay stunned"): every body falls, lies, gets up. */
-    /** 2.4.9: the Conqueror's release by alignment: who it fells, for how long (2.6.0: by the hold), whom it hurts; the storm's strikes. */
+    /** How long the Conqueror's release fells for, by the hold, the same for every player; the clips it plays; the storm's strikes. */
     static void conquerorStun() {
-        com.hexhaki.piece.haki.ConquerorStun.class.getName();
-        int good = 100;
-        int evil = -100;
-        int neutral = 0;
-        // 2.6.0 (the owner: "tap G = 5 seconds stun, hold G (min) = 10 seconds, max hold G = 20 seconds, Max hold G good alignment = 30
-        // seconds")
         Check.that(com.hexhaki.piece.haki.ConquerorStun.TAP == 100, "a tap: 5 seconds");
         int shortest = Math.max(4, (int) Math.floor((com.hexhaki.piece.haki.ConquerorStun.TAP_TICKS + 1) * 0.625)); // the original's charge
-        for (int alignment : new int[] {good, evil, neutral}) {
-            Check.that(com.hexhaki.piece.haki.ConquerorStun.held(alignment, shortest / 100F, 0) == 200,
-                "the shortest hold: 10 seconds (alignment " + alignment + ")");
-            Check.that(com.hexhaki.piece.haki.ConquerorStun.held(alignment, 0.04F, 0) == 200, "never under 10 seconds");
-        }
-        Check.that(com.hexhaki.piece.haki.ConquerorStun.held(evil, 1F, 100) == 400, "evil: 20 seconds at the longest hold");
-        Check.that(com.hexhaki.piece.haki.ConquerorStun.held(neutral, 1F, 100) == 400, "neutral: 20 seconds at the longest hold");
-        Check.that(com.hexhaki.piece.haki.ConquerorStun.held(good, 1F, 100) == 600, "good: 30 seconds at the longest hold");
-        Check.that(com.hexhaki.piece.haki.ConquerorStun.held(good, 1F, 4000) == 600, "never past the most, however long it is held");
-        Check.that(com.hexhaki.piece.haki.ConquerorStun.held(evil, 0.6F, 400) == com.hexhaki.piece.haki.ConquerorStun.held(evil, 0.6F, 0),
-            "time held counts at full charge only");
+        Check.that(com.hexhaki.piece.haki.ConquerorStun.held(shortest / 100F, 0) == 200, "the shortest hold: 10 seconds");
+        Check.that(com.hexhaki.piece.haki.ConquerorStun.held(0.04F, 0) == 200, "never under 10 seconds");
+        Check.that(com.hexhaki.piece.haki.ConquerorStun.held(1F, 100) == 400, "20 seconds at the longest hold");
+        Check.that(com.hexhaki.piece.haki.ConquerorStun.held(1F, 4000) == 400, "never past the most, however long it is held");
+        Check.that(com.hexhaki.piece.haki.ConquerorStun.held(0.6F, 400) == com.hexhaki.piece.haki.ConquerorStun.held(0.6F, 0), "time held counts at full charge only");
         int last = -1;
         // every tick of the hold, from just past a tap to the charge held full RAMP ticks: never shorter, never a jump over 3 ticks
         for (int ticks = com.hexhaki.piece.haki.ConquerorStun.TAP_TICKS + 1; ticks <= 160 + 120; ticks++) {
             int charge = Math.max(4, Math.min(100, (int) Math.floor(Math.min(ticks, 160) * 0.625)));
-            int stun = com.hexhaki.piece.haki.ConquerorStun.held(good, charge / 100F, Math.max(0, ticks - 160));
+            int stun = com.hexhaki.piece.haki.ConquerorStun.held(charge / 100F, Math.max(0, ticks - 160));
             Check.that(stun >= last, "the longer G is held, the longer the stun (" + ticks + " ticks)");
             Check.that(last < 0 || stun - last <= 3, "the stun grows evenly (" + ticks + " ticks: " + last + " -> " + stun + ")");
             last = stun;
         }
-        // 2.5.1: each alignment's charge and releases: every name it can play is a file (tools/conqueror_anims.py), upper body only
-        for (int alignment : new int[] {good, evil, neutral}) {
-            for (String name : new String[] {"conqueror_gear5_charge", "supreme_conqueror_release", "conqueror_gear5_release"}) {
-                String chosen = com.hexhaki.piece.haki.ConquerorStun.animation(name, alignment);
-                java.io.File file = new java.io.File("src/main/resources/assets/hexhaki/player_animation/" + chosen + ".json");
-                Check.that(file.isFile(), chosen + " exists (" + name + ", alignment " + alignment + ")");
-                try {
-                    String text = new String(java.nio.file.Files.readAllBytes(file.toPath()), java.nio.charset.StandardCharsets.UTF_8);
-                    Check.that(!text.contains("Leg\""), chosen + ": the legs are left to the game");
-                } catch (java.io.IOException failure) {
-                    Check.that(false, chosen + " unreadable");
-                }
+        // the charge and the releases: every name it can play is a file (tools/conqueror_anims.py), upper body only
+        for (String name : new String[] {"conqueror_gear5_charge", "supreme_conqueror_release", "conqueror_gear5_release"}) {
+            Check.that(com.hexhaki.piece.haki.ConquerorStun.animation(name).equals(name), name + " is everyone's");
+            java.io.File file = new java.io.File("src/main/resources/assets/hexhaki/player_animation/" + name + ".json");
+            Check.that(file.isFile(), name + " exists");
+            try {
+                String text = new String(java.nio.file.Files.readAllBytes(file.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+                Check.that(!text.contains("Leg\""), name + ": the legs are left to the game");
+            } catch (java.io.IOException failure) {
+                Check.that(false, name + " unreadable");
             }
         }
-        Check.that(com.hexhaki.piece.haki.ConquerorStun.animation("conqueror_gear5_charge", good).equals("conqueror_good_charge")
-            && com.hexhaki.piece.haki.ConquerorStun.animation("supreme_conqueror_release", evil).equals("conqueror_evil_release")
-            && com.hexhaki.piece.haki.ConquerorStun.animation("conqueror_tap_point", evil).equals("conqueror_tap_stare")
-            && com.hexhaki.piece.haki.ConquerorStun.animation("conqueror_tap_point", good).equals("conqueror_tap_stare")
-            && com.hexhaki.piece.haki.ConquerorStun.animation("conqueror_tap_point", 0).equals("conqueror_tap_stare"),
-            "good and evil have their own; the tap is everyone's stare (4.2.3)");
+        Check.that(com.hexhaki.piece.haki.ConquerorStun.animation("conqueror_tap_point").equals("conqueror_tap_stare"), "the tap is the stare");
         // 4.2.3 (the owner: "lean forward. So don't animate the legs ... look like straight at the target, like a stare"): the tap's stare
         // keys no leg and of the head only its pitch (the gaze held level against the lean; the head's turn is the look's)
         try {

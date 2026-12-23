@@ -25,12 +25,16 @@ import java.util.Set;
 
 /**
  * What a player's partner says of their own accord ({@code assets/hexhaki/talk/hearts.txt}, one line a line: {@code word tempers | words},
- * see the file's head): out of nowhere, coming over for a kiss, counting the days, jealous, and on a date (family/Outing). Pure, read once.
+ * see the file's head): out of nowhere, coming over for a kiss, counting the days, jealous, on a date (family/Outing), and of whatever happens about them, where a stranger would say a stranger's words. Pure, read once.
  */
 public final class HeartLines {
     public static final String PATH = "/assets/hexhaki/talk/hearts.txt";
     /** The words that are not a date's. */
-    public static final String[] WORDS = {"love", "lean", "left", "days", "wed", "jealous", "sulk", "forgiven", "done", "broken", "sun"};
+    public static final String[] WORDS = {"love", "lean", "left", "days", "wed", "jealous", "sulk", "forgiven", "done", "broken", "sun",
+        "morning", "evening", "night", "rain", "storm", "wounded", "bounty", "haki", "playerwon", "playerfell", "seakingslain", "scared", "realm"};
+    /** What the sea's people call out as something happens (npc/SeaLines) that a partner has words of their own for: a stranger's are not theirs. */
+    private static final Set<String> OWN = Set.of("morning", "evening", "night", "rain", "storm", "wounded", "bounty", "haki", "playerwon",
+        "playerfell", "seakingslain", "scared");
 
     /** One line: of what, in which tempers (empty: any), its words. */
     public record Line(String word, Set<String> tempers, String text) {
@@ -45,6 +49,19 @@ public final class HeartLines {
 
     public List<Line> lines() {
         return this.lines;
+    }
+
+    /** Those of {@link #OWN} that are about one player: a partner has them only for their own. */
+    private static final Set<String> ABOUT = Set.of("wounded", "bounty", "haki", "playerwon", "playerfell");
+
+    /** Whether {@code event} is about one player (what they did, or what became of them). */
+    public static boolean about(String event) {
+        return ABOUT.contains(event);
+    }
+
+    /** A partner's word for {@code event} (one of npc/SeaLines' own), or null where anyone's will do (a shout in a fight). */
+    public static String own(String event) {
+        return event.equals("idle") ? "love" : OWN.contains(event) ? event : null;
     }
 
     /** Every word there is: {@link #WORDS} and each date's own. */

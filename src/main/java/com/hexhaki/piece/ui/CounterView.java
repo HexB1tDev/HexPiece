@@ -493,7 +493,7 @@ public final class CounterView {
 
     /** A side's colour (a pirate's dark crimson: the bright red is for what is missing). */
     static int sideColour(String side) {
-        return "marine".equals(side) ? PirateUi.BLUE : PirateUi.EVIL;
+        return "marine".equals(side) ? PirateUi.BLUE : PirateUi.CRIMSON;
     }
 
     static String sideName(String side) {

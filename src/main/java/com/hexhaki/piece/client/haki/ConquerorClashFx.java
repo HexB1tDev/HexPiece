@@ -482,11 +482,11 @@ public final class ConquerorClashFx {
             boolean aWon = x.won > 0;
             Entity winner = minecraft.f_91073_.m_6815_(aWon ? m.a() : m.b());
             ClashCutInView.State c = new ClashCutInView.State();
-            int align = aWon ? m.alignA() : m.alignB();
-            c.look = ClashFinale.look(align);
+            com.hexhaki.piece.haki.ConquerorWill will = com.hexhaki.piece.haki.ConquerorWill.byCode(aWon ? m.willA() : m.willB());
+            c.look = ClashFinale.look(will);
             c.color = winnerColor(x) | 0xFF000000;
             c.name = name(winner);
-            c.line = ClashFinale.line(com.hexhaki.piece.haki.ConquerorWill.byCode(aWon ? m.willA() : m.willB()), align, m.id());
+            c.line = ClashFinale.line(will, m.id());
             c.since = since;
             c.side = self == (aWon ? m.b() : m.a()) ? -1 : 1;
             net.minecraft.world.entity.LivingEntity who = winner instanceof net.minecraft.world.entity.LivingEntity l ? l : null;

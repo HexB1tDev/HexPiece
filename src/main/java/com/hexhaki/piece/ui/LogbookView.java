@@ -802,7 +802,7 @@ public final class LogbookView {
         int[] mastery = new int[FightingStyle.values().length];
         java.util.Arrays.fill(mastery, 240);
         PieceProfile profile = new PieceProfile(Gender.FEMALE, tab % 2 == 0 ? Faction.PIRATE : Faction.MARINE, FightingStyle.NONE, true,
-            mastery, tab % 2 == 0 ? 152_000_000L : 260_000_000L, tab % 2 == 0 ? -60 : 40);
+            mastery, tab % 2 == 0 ? 152_000_000L : 260_000_000L);
         List<Section> powers = new ArrayList<>();
         powers.add(AbilitiesPage.section(new AbilitiesPage.Keys("LMB", "RMB", "N", "M", "Alt"), true, false));
         // 6.7.4: a sample of blades learnt, the first in the hand

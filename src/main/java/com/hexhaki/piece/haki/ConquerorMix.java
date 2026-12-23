@@ -17,8 +17,7 @@ package com.hexhaki.piece.haki;
  * <ul>
  *   <li>The original's Conqueror sounds (its {@code conqueror_*} events: the charge, the release, the full release's blast, the
  *       awakening's snap and rumble), played through its {@code delayedSound}, at {@link #QUIETER} of their loudness
- *       ({@code server/ConquerorSounds.pos}); the evil roar too (its sounds.json volume, 0.65 of 2.4.8's, its reach kept).</li>
- *   <li>The evil voice line is not lowered: remade far louder and only the voice (tools/evil_conqueror_sounds.py).</li>
+ *       ({@code server/ConquerorSounds.pos}).</li>
  *   <li>The explosion ({@link #EXPLOSION}: since 5.0.2 the owner's own recordings, tools/owner_sounds.py) the moment G is let go: a full
  *       charge's at full loudness, a partial one's by its charge, a tap's small ({@link #loudness}, {@link #pitch}).</li>
  * </ul>
@@ -26,15 +25,8 @@ package com.hexhaki.piece.haki;
 public final class ConquerorMix {
     /** The original's Conqueror sounds: 35 % quieter. */
     public static final float QUIETER = 0.65F;
-    /**
-     * The release's boom, by the releaser's path. 2.9.4 (the owner: "Give Conqueror's Haiku release a new proper sound, like even on like
-     * all paths, good, bad, normal ... Go search around the web"): each was a CC0 recording from Freesound.org. Since 5.0.2 all three
-     * play the owner's own four Conqueror's recordings (sounds/piece/owner/conqueror_1 to 4, tools/owner_sounds.py), as the original's
-     * release event does; 5.7.7 removed the last of 2.9.4's web clips, which nothing played.
-     */
+    /** The release's boom: the four Conqueror's recordings (sounds/piece/owner/conqueror_1 to 4, tools/owner_sounds.py). */
     public static final String EXPLOSION = "piece.conqueror.explosion";
-    public static final String EXPLOSION_GOOD = "piece.conqueror.explosion_good";
-    public static final String EXPLOSION_EVIL = "piece.conqueror.explosion_evil";
     /**
      * 2.9.5 (the owner: "There's one sound ... that is way too long, and it keeps playing like way long after you let go of the key ...
      * I think it's a charge sound"): the charge, held. The original plays its charge sound when G is pressed and again at 38, 58, 78 and
@@ -66,10 +58,6 @@ public final class ConquerorMix {
     public static final String CLASH_CRACKLE = "piece.conqueror.clash_crackle";
     public static final String[] CLASH = {CLASH_OPEN, CLASH_IMPACT, CLASH_BANG, CLASH_WIND, CLASH_CRACKLE};
 
-    /** The boom for an alignment (Alignment's: at or under -25 evil, at or over 25 good). */
-    public static String explosion(int alignment) {
-        return alignment <= -25 ? EXPLOSION_EVIL : alignment >= 25 ? EXPLOSION_GOOD : EXPLOSION;
-    }
     /**
      * The explosion's sounds.json volume is 1 / SCALE: it is sent at SCALE times its loudness, so the server sends it as far as a sound
      * that loud (16 blocks times the volume sent: 64 for a full release) while the game plays it at its loudness (a volume over 1 is

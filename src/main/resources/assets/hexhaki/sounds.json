@@ -133,95 +133,27 @@
       }
     ]
   },
-  "piece.conqueror.evil_voice_male": {
-    "subtitle": "subtitles.hexhaki.piece.conqueror.evil_voice",
+  "piece.conqueror.rage_roar_male": {
+    "subtitle": "subtitles.hexhaki.piece.conqueror.rage_roar",
     "sounds": [
       {
-        "name": "hexhaki:piece/conqueror/evil_voice_male",
-        "attenuation_distance": 48
-      }
-    ]
-  },
-  "piece.conqueror.evil_voice_female": {
-    "subtitle": "subtitles.hexhaki.piece.conqueror.evil_voice",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/conqueror/evil_voice_female",
-        "attenuation_distance": 48
-      }
-    ]
-  },
-  "piece.conqueror.evil_release_male": {
-    "subtitle": "subtitles.hexhaki.piece.conqueror.evil_release",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/conqueror/evil_release_male",
+        "name": "hexhaki:piece/conqueror/rage_roar_male",
         "attenuation_distance": 77,
         "volume": 0.40625
       }
     ]
   },
-  "piece.conqueror.evil_release_female": {
-    "subtitle": "subtitles.hexhaki.piece.conqueror.evil_release",
+  "piece.conqueror.rage_roar_female": {
+    "subtitle": "subtitles.hexhaki.piece.conqueror.rage_roar",
     "sounds": [
       {
-        "name": "hexhaki:piece/conqueror/evil_release_female",
+        "name": "hexhaki:piece/conqueror/rage_roar_female",
         "attenuation_distance": 77,
         "volume": 0.40625
       }
     ]
   },
   "piece.conqueror.explosion": {
-    "subtitle": "subtitles.hexhaki.piece.conqueror.explosion",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/owner/conqueror_1",
-        "volume": 0.25,
-        "attenuation_distance": 64
-      },
-      {
-        "name": "hexhaki:piece/owner/conqueror_2",
-        "volume": 0.25,
-        "attenuation_distance": 64
-      },
-      {
-        "name": "hexhaki:piece/owner/conqueror_3",
-        "volume": 0.25,
-        "attenuation_distance": 64
-      },
-      {
-        "name": "hexhaki:piece/owner/conqueror_4",
-        "volume": 0.25,
-        "attenuation_distance": 64
-      }
-    ]
-  },
-  "piece.conqueror.explosion_good": {
-    "subtitle": "subtitles.hexhaki.piece.conqueror.explosion",
-    "sounds": [
-      {
-        "name": "hexhaki:piece/owner/conqueror_1",
-        "volume": 0.25,
-        "attenuation_distance": 64
-      },
-      {
-        "name": "hexhaki:piece/owner/conqueror_2",
-        "volume": 0.25,
-        "attenuation_distance": 64
-      },
-      {
-        "name": "hexhaki:piece/owner/conqueror_3",
-        "volume": 0.25,
-        "attenuation_distance": 64
-      },
-      {
-        "name": "hexhaki:piece/owner/conqueror_4",
-        "volume": 0.25,
-        "attenuation_distance": 64
-      }
-    ]
-  },
-  "piece.conqueror.explosion_evil": {
     "subtitle": "subtitles.hexhaki.piece.conqueror.explosion",
     "sounds": [
       {

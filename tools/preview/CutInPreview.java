@@ -40,7 +40,8 @@ public class CutInPreview {
                 s.look = look;
                 s.color = look == ClashFinale.DARK ? 0xFFE0242C : 0xFFE0242C;
                 s.name = args.length > 4 ? args[3] : "HexB1t";
-                s.line = args.length > 4 ? args[4] : ClashFinale.line(look == ClashFinale.DARK ? 0 : 60, 3);
+                s.line = args.length > 4 ? args[4] : ClashFinale.line(look == ClashFinale.DARK ? com.hexhaki.piece.haki.ConquerorWill.KING
+                    : com.hexhaki.piece.haki.ConquerorWill.GOOD, 3);
                 s.since = t;
                 BufferedImage fig = look == ClashFinale.DARK ? dark : friendly;
                 double feetAt = fig.getHeight() == 480 ? FEET : 442.0 / fig.getHeight();

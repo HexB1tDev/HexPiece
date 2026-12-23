@@ -10,7 +10,6 @@
  */
 package com.hexhaki.piece.server;
 
-import com.hexhaki.piece.Alignment;
 import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.style.FightingStyle;
 import com.mojang.brigadier.CommandDispatcher;
@@ -27,20 +26,17 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * HexPiece's one command, /hp: the few simple things an operator needs to set stats, fruits, wills, bounties and honor. The original's /hexpiece and /hp are gone (its registration, trampolined here by patch/PiecePatch, adds
- * nothing: {@link #original}); of its commands only Haki mastery, the fruit's mastery, respec and removal and op mode live on, under this
- * /hp. Every player: {@code board} (to their ship, server/ShipBoard). Operators only, everything else:
+ * HexPiece's one command, /hp. Every player has {@code board} (to their ship, server/ShipBoard); everything else is an operator's, and a
+ * player's name at a line's end runs it for them, from the server's console too:
  * <ul>
- * <li>stats: {@code level}, {@code xp}, {@code respec} (the skill points), {@code haki <all|armament|observation|conqueror> <0-1000>},
- * {@code haki unlock [power]} (its quest chain done: phase 4's gates), {@code op on|off}, {@code style <0-1000>}, {@code alignment};</li>
- * <li>fruit: {@code fruit give <fruit>} (only a fruit the world still has free: ONE OF EACH DEVIL FRUIT PER WORLD), {@code remove},
- * {@code mastery}, {@code respec}, {@code list} (where each fruit is), {@code free <fruit>} (one freed by hand if ever stuck);</li>
- * <li>will: {@code will} (the questions now), {@code will set <good|strength|king|control|freedom|fury|ambition>}, {@code will reset};</li>
- * <li>bounty and honor: {@code bounty <millions>} (pirates), {@code honor <millions>} (Marines), {@code max} (the top of the side, the
- * style mastered), {@code wanted <0-5>}, {@code reset} (the start menu again: gender, flag, style);</li>
- * <li>what nothing else gives: {@code event} (a timed world event), {@code kraken}, {@code dragon} (the legendary bosses), {@code ground} (where one shows itself),
- * {@code warlord <name> [here|go]} (a warlord back in his stronghold at once; here: before the operator; go: the operator to his gate), {@code kibble} (the Love Kibble,
- * an operator's item), {@code ship forget <player>} (a ship stuck in a player's name struck off).</li>
+ * <li>{@code op [on|off]}: everything unlocked as if it always had been, and back again ({@link OpMode});</li>
+ * <li>{@code stats}: all a player has, menu by menu ({@link StatsSheet}); {@code stats all|<name> <0-100>} the points, {@code stats blade
+ * <0-10>} the held blade's mastery, {@code stats reset} every point given back; {@code level}, {@code xp}, {@code unlock [power]};</li>
+ * <li>{@code fruit}: {@code give} (only one the world has free: one of each a world), {@code remove}, {@code list}, {@code free},
+ * {@code awaken} and {@code rest} (the Nika fruit's); {@code will} (the questions, one given, none);</li>
+ * <li>{@code bounty <millions>|max} (a Marine's honor the same way), {@code wanted <0-5>}, {@code hexes <amount>}, {@code reset} (the start
+ * menu);</li>
+ * <li>the world: {@code boss <name>}, {@code event [name|stop]}, {@code island claim|free}, {@code kibble}, {@code ship forget}.</li>
  * </ul>
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
@@ -61,13 +57,9 @@ public final class PieceCommands {
         // (/hp is HexPiece's own)
     }
 
-    /**
-     * The original's commands kept under /hp, by name, each with the children left out of it: the fruit's removal (its "give" is
-     * HexPiece's {@link #fruitGive}, which keeps to the ledger; 5.7.0, the one power system: no mastery, no respec, no "haki" at all, the
-     * owner: "/HP haki ... does not exist anymore. /HP haki set, to set the mastery does not exist anymore"), op mode.
-     */
+    /** The original's command kept under /hp, with the children left out of it: the fruit's removal. */
     static final java.util.Map<String, java.util.Set<String>> KEPT = java.util.Map.of("fruit",
-        java.util.Set.of("on", "off", "give", "mastery", "respec", "status"), "op", java.util.Set.of());
+        java.util.Set.of("on", "off", "give", "mastery", "respec", "status"));
 
     /** Operators (permission level 2), as the original's whole /hp was. */
     static final java.util.function.Predicate<CommandSourceStack> OPERATOR = source -> source.m_6761_(2);
@@ -82,10 +74,16 @@ public final class PieceCommands {
                 kept.put(node.getName(), gated(node, dropped));
             }
         }
-        // stats: the level, its XP, the skill points given back (5.5.7)
+        hp.then(Commands.m_82127_("op").requires(OPERATOR).executes(context -> op(context, null))
+            .then(anyone(Commands.m_82127_("on"), context -> op(context, true)))
+            .then(anyone(Commands.m_82127_("off"), context -> op(context, false)))
+            .then(ofPlayer(context -> op(context, null))));
         hp.then(Commands.m_82127_("level").requires(OPERATOR)
             .then(anyone(Commands.m_82129_("value", IntegerArgumentType.integer(1, 10_000)), context -> {
                 ServerPlayer player = who(context);
+                if (full(context, player)) {
+                    return 0;
+                }
                 ProgressServer.setLevel(player, IntegerArgumentType.getInteger(context, "value"));
                 say(context, player, "Level " + ProgressServer.level(player) + ", " + ProgressServer.free(player) + " skill points free.");
                 return 1;
@@ -112,34 +110,18 @@ public final class PieceCommands {
                 say(context, player, done ? "The island is no one's again." : "This island is no one's.");
                 return done ? 1 : 0;
             })));
-        // 6.7.4: the held blade's own mastery set to a level (server/BladeServer)
-        hp.then(Commands.m_82127_("blade").requires(OPERATOR)
-            .then(anyone(Commands.m_82129_("value", IntegerArgumentType.integer(0, com.hexhaki.piece.sword.BladeMastery.MAX)), context -> {
-                ServerPlayer player = who(context);
-                com.hexhaki.piece.sword.Katana blade = com.hexhaki.piece.sword.KatanaItem.of(player.m_21205_());
-                if (blade == null) {
-                    say(context, player, "No blade in the main hand.");
-                    return 0;
-                }
-                BladeServer.set(player, blade, IntegerArgumentType.getInteger(context, "value"));
-                say(context, player, blade.display() + " mastery " + BladeServer.level(player, blade) + ".");
-                return 1;
-            })));
         hp.then(Commands.m_82127_("xp").requires(OPERATOR)
             .then(anyone(Commands.m_82129_("value", IntegerArgumentType.integer(1, 100_000_000)), context -> {
                 ServerPlayer player = who(context);
+                if (full(context, player)) {
+                    return 0;
+                }
                 ProgressServer.award(player, IntegerArgumentType.getInteger(context, "value"), "/hp xp");
                 if (named(context)) {
                     say(context, player, "level " + ProgressServer.level(player) + " after the XP.");
                 }
                 return 1;
             })));
-        hp.then(anyone(Commands.m_82127_("respec").requires(OPERATOR), context -> {
-            ServerPlayer player = who(context);
-            ProgressServer.respec(player);
-            say(context, player, "Every skill point given back: " + ProgressServer.free(player) + " to spend.");
-            return 1;
-        }));
         // the points in the masteries and the Haki, 0 to 100: /hp stats all <n> sets every one at once, /hp stats
         // <attribute> <n> one; /hp stats <n> stays as the short form of "all"; /hp stats alone lists them
         com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> stats = Commands.m_82127_("stats").requires(OPERATOR);
@@ -152,6 +134,31 @@ public final class PieceCommands {
                 .then(anyone(Commands.m_82129_("value", IntegerArgumentType.integer(0, 100)),
                     context -> stats(context, a, IntegerArgumentType.getInteger(context, "value")))));
         }
+        // the held blade's own mastery set to a level (server/BladeServer), every point given back
+        stats.then(Commands.m_82127_("blade")
+            .then(anyone(Commands.m_82129_("value", IntegerArgumentType.integer(0, com.hexhaki.piece.sword.BladeMastery.MAX)), context -> {
+                ServerPlayer player = who(context);
+                com.hexhaki.piece.sword.Katana blade = com.hexhaki.piece.sword.KatanaItem.of(player.m_21205_());
+                if (blade == null) {
+                    say(context, player, "No blade in the main hand.");
+                    return 0;
+                }
+                if (full(context, player)) {
+                    return 0;
+                }
+                BladeServer.set(player, blade, IntegerArgumentType.getInteger(context, "value"));
+                say(context, player, blade.display() + " mastery " + BladeServer.level(player, blade) + ".");
+                return 1;
+            })));
+        stats.then(anyone(Commands.m_82127_("reset"), context -> {
+            ServerPlayer player = who(context);
+            if (full(context, player)) {
+                return 0;
+            }
+            ProgressServer.respec(player);
+            say(context, player, "Every skill point given back: " + ProgressServer.free(player) + " to spend.");
+            return 1;
+        }));
         hp.then(anyone(stats, PieceCommands::statsSay)); // the player after the values: a number is a value first, never a name
         // a Haki power's quest chain done (phase 4): the one way to open one without its quests
         com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> unlock = anyone(Commands.m_82127_("unlock").requires(OPERATOR),
@@ -160,13 +167,6 @@ public final class PieceCommands {
             unlock.then(anyone(Commands.m_82127_(power), context -> hakiUnlock(context, power)));
         }
         hp.then(unlock);
-        if (kept.containsKey("op")) {
-            hp.then(kept.get("op"));
-        }
-        hp.then(Commands.m_82127_("alignment").requires(OPERATOR).executes(PieceCommands::alignment)
-            .then(anyone(Commands.m_82129_("value", IntegerArgumentType.integer(Alignment.MIN, Alignment.MAX)),
-                context -> alignment(context, IntegerArgumentType.getInteger(context, "value"))))
-            .then(ofPlayer(PieceCommands::alignment)));
         // the fruit: given only while the world has it free (ONE OF EACH DEVIL FRUIT PER WORLD), the original's mastery, respec, removal
         com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> give = Commands.m_82127_("give");
         com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> free = Commands.m_82127_("free");
@@ -176,11 +176,13 @@ public final class PieceCommands {
             free.then(Commands.m_82127_(name).executes(context -> fruitFree(context, key)));
         }
         hp.then(kept.getOrDefault("fruit", Commands.m_82127_("fruit").requires(OPERATOR)).then(give)
-            .then(Commands.m_82127_("list").executes(PieceCommands::fruitList)).then(free));
+            .then(Commands.m_82127_("list").executes(PieceCommands::fruitList)).then(free)
+            .then(anyone(Commands.m_82127_("awaken"), PieceCommands::awaken))
+            .then(anyone(Commands.m_82127_("rest"), PieceCommands::rest)));
         // the Conqueror's will (4.4.9): the questions now, a will given, the will cleared
         hp.then(Commands.m_82127_("will").requires(OPERATOR).executes(PieceCommands::willAsk)
             .then(Commands.m_82127_("set")
-                .then(anyone(Commands.m_82127_("good"), context -> willSet(context, com.hexhaki.piece.haki.ConquerorWill.GOOD)))
+                .then(anyone(Commands.m_82127_("protector"), context -> willSet(context, com.hexhaki.piece.haki.ConquerorWill.GOOD)))
                 .then(anyone(Commands.m_82127_("strength"), context -> willSet(context, com.hexhaki.piece.haki.ConquerorWill.STRENGTH)))
                 .then(anyone(Commands.m_82127_("king"), context -> willSet(context, com.hexhaki.piece.haki.ConquerorWill.KING)))
                 .then(anyone(Commands.m_82127_("control"), context -> willSet(context, com.hexhaki.piece.haki.ConquerorWill.CONTROL)))
@@ -189,15 +191,11 @@ public final class PieceCommands {
                 .then(anyone(Commands.m_82127_("ambition"), context -> willSet(context, com.hexhaki.piece.haki.ConquerorWill.AMBITION))))
             .then(anyone(Commands.m_82127_("reset"), PieceCommands::willReset))
             .then(ofPlayer(PieceCommands::willAsk)));
-        // bounty and honor (in millions), the top of the side, the wanted stars, the start menu again
-        hp.then(Commands.m_82127_("bounty").requires(OPERATOR).then(anyone(Commands.m_82129_("millions", IntegerArgumentType.integer(0, 1_000_000)),
-            context -> renown(context, Faction.PIRATE, IntegerArgumentType.getInteger(context, "millions")))));
-        hp.then(Commands.m_82127_("honor").requires(OPERATOR).then(anyone(Commands.m_82129_("millions", IntegerArgumentType.integer(0, 1_000_000)),
-            context -> renown(context, Faction.MARINE, IntegerArgumentType.getInteger(context, "millions")))));
-        hp.then(anyone(Commands.m_82127_("awaken").requires(OPERATOR), PieceCommands::awaken));
-        hp.then(anyone(Commands.m_82127_("rage").requires(OPERATOR), PieceCommands::rage));
-        hp.then(anyone(Commands.m_82127_("slumber").requires(OPERATOR), PieceCommands::slumber));
-        hp.then(anyone(Commands.m_82127_("max").requires(OPERATOR), PieceCommands::max));
+        // a pirate's bounty or a Marine's honor (in millions, or the top of the side), the wanted stars, the start menu again
+        hp.then(Commands.m_82127_("bounty").requires(OPERATOR)
+            .then(anyone(Commands.m_82129_("millions", IntegerArgumentType.integer(0, 1_000_000)),
+                context -> renown(context, IntegerArgumentType.getInteger(context, "millions") * 1_000_000L)))
+            .then(anyone(Commands.m_82127_("max"), context -> renown(context, -1L))));
         hp.then(Commands.m_82127_("wanted").requires(OPERATOR)
             .then(anyone(Commands.m_82129_("stars", IntegerArgumentType.integer(0, com.hexhaki.piece.wanted.WantedRules.STARS)),
                 context -> wanted(context, IntegerArgumentType.getInteger(context, "stars")))));
@@ -213,24 +211,24 @@ public final class PieceCommands {
             Say.to(context.getSource().m_81375_(), Say.Look.NOTE, "", stopped ? "The event is over." : "No event is on.");
             return stopped ? 1 : 0;
         }));
+        events.then(anyone(Commands.m_82127_("rage"), PieceCommands::rage));
         hp.then(events);
-        // the legendary bosses: operators call one up before them
-        hp.then(Commands.m_82127_("kraken").requires(OPERATOR).executes(context -> {
+        // a boss called up before the operator, or its ground opened on the map; a warlord back in his stronghold, here, or gone to
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> boss = Commands.m_82127_("boss").requires(OPERATOR);
+        boss.then(Commands.m_82127_("kraken").executes(context -> {
             ServerPlayer player = context.getSource().m_81375_();
             boolean up = player.m_9236_() instanceof net.minecraft.server.level.ServerLevel level && BossServer.kraken(level, player, true) != null;
             Say.to(player, Say.BOSS, "", up ? "The Kraken rises." : "No deep water ahead for it.");
             return up ? 1 : 0;
-        }));
-        hp.then(Commands.m_82127_("dragon").requires(OPERATOR).executes(context -> {
+        }).then(ground(com.hexhaki.piece.boss.BossGrounds.KRAKEN)));
+        boss.then(Commands.m_82127_("dragon").executes(context -> {
             ServerPlayer player = context.getSource().m_81375_();
             boolean up = player.m_9236_() instanceof net.minecraft.server.level.ServerLevel level && BossServer.dragon(level, player, true) != null;
             Say.to(player, Say.BOSS, "", up ? "Pyrrhax lands." : "No dry ground ahead for it.");
             return up ? 1 : 0;
-        }));
-        // a warlord back in his stronghold, before the operator, or the operator at his gate
-        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> warlord = Commands.m_82127_("warlord").requires(OPERATOR);
+        }).then(ground(com.hexhaki.piece.boss.BossGrounds.DRAGON)));
         for (com.hexhaki.piece.npc.WarlordRules.Who who : com.hexhaki.piece.npc.WarlordRules.Who.values()) {
-            warlord.then(Commands.m_82127_(who.key).executes(context -> {
+            boss.then(Commands.m_82127_(who.key).executes(context -> {
                 ServerPlayer player = context.getSource().m_81375_();
                 com.hexhaki.piece.world.Strongholds.Site site = WarlordServer.back(player.m_284548_(), who);
                 Say.to(player, Say.BOSS, "", site == null ? who.label + " has no stronghold in this world."
@@ -252,21 +250,7 @@ public final class PieceCommands {
                 return 1;
             })));
         }
-        hp.then(warlord);
-        // a legend's ground opened within reach, as one opens by itself
-        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> ground = Commands.m_82127_("ground").requires(OPERATOR);
-        for (String kind : new String[] {com.hexhaki.piece.boss.BossGrounds.KRAKEN, com.hexhaki.piece.boss.BossGrounds.DRAGON}) {
-            ground.then(Commands.m_82127_(kind).executes(context -> {
-                ServerPlayer player = context.getSource().m_81375_();
-                boolean up = player.m_9236_() instanceof net.minecraft.server.level.ServerLevel level
-                    && level.m_46472_() == net.minecraft.world.level.Level.f_46428_ && BossGroundServer.open(level, kind, player, level.m_46467_());
-                if (!up) {
-                    Say.to(player, Say.BOSS, "", "No place for " + com.hexhaki.piece.boss.BossGrounds.name(kind) + " within reach.");
-                }
-                return up ? 1 : 0;
-            }));
-        }
-        hp.then(ground);
+        hp.then(boss);
         hp.then(Commands.m_82127_("kibble").requires(OPERATOR).executes(context -> kibble(context, 1))
             .then(anyone(Commands.m_82129_("count", IntegerArgumentType.integer(1, com.hexhaki.piece.family.KibbleRules.STACK)),
                 context -> kibble(context, IntegerArgumentType.getInteger(context, "count")))));
@@ -282,28 +266,30 @@ public final class PieceCommands {
         dispatcher.register(guarded);
     }
 
-    /** The lines /hp alone shows: the board for every player, every command for an operator. */
-    static final String[] HELP = {
-        "§7A player's name at the end runs it for them, from the server's console too: §f/hp stats all 50 <player>§7, §f/hp fruit remove <player>",
-        "§f/hp level <n>§7, §f/hp xp <n>§7, §f/hp respec§7: the level, the XP, every skill point back",
-        "§f/hp stats all <0-100>§7: every mastery's and Haki's points at once, §f/hp stats <name> <n>§7: one, §f/hp stats§7: the list",
-        "§f/hp unlock [power]§7: a Haki power's quests done (every one without a name)",
-        "§f/hp op on|off§7: op mode: no cooldowns, no energy spent, every move and Haki open",
-        "§f/hp alignment [-100..100]§7: good or evil",
-        "§f/hp fruit give <fruit>§7 (only one the world has free), §fremove§7, §flist§7, §ffree <fruit>",
-        "§f/hp awaken§7: the Nika fruit's awakening now, as at its user's first death, §f/hp slumber§7: the fruit asleep again until the next one",
-        "§f/hp rage§7: the scene a death in the family begins, and the Rage it ends in (no one is harmed)",
-        "§f/hp will§7 (the questions now), §f/hp will set good|strength|king|control|freedom|fury|ambition§7, §f/hp will reset",
-        "§f/hp bounty <millions>§7 (pirates), §f/hp honor <millions>§7 (Marines), §f/hp max§7, §f/hp wanted <0-5>§7, §f/hp hexes <amount>§7, §f/hp reset§7 (the start menu)",
-        "§f/hp event [name|stop]§7, §f/hp kraken§7, §f/hp dragon§7, §f/hp ground kraken|dragon§7 (its place on the map), §f/hp warlord <name> [here|go]§7, §f/hp kibble [count]§7, §f/hp ship forget <player>"};
+    /** The lines /hp alone shows an operator: the command, then what it does. */
+    static final String[][] HELP = {
+        {"/hp op", "everything unlocked, no cooldowns, no Energy spent; again to have it as it was"},
+        {"/hp stats", "all you have \u00a77(set it: stats all 50, stats strength 80, stats blade 10, stats reset)"},
+        {"/hp level 50", "a level \u00a77(or xp 5000)"},
+        {"/hp unlock", "every Haki power \u00a77(or one by its name)"},
+        {"/hp fruit give", "a Devil Fruit the world has free \u00a77(remove, list, free, awaken, rest)"},
+        {"/hp will", "the Conqueror's questions \u00a77(will set king, will reset)"},
+        {"/hp bounty 500", "a bounty or honor, in millions \u00a77(or max; wanted 0 to 5)"},
+        {"/hp hexes 5000", "the purse"},
+        {"/hp boss kraken", "a boss before you \u00a77(dragon, or a warlord's name, then here or go; kraken ground marks its place)"},
+        {"/hp event", "a world event now \u00a77(or one by its name, stop, rage)"},
+        {"/hp island claim", "this island is yours \u00a77(or free)"},
+        {"/hp reset", "the start menu again \u00a77(also: kibble, ship forget)"},
+    };
 
     static int help(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().m_81375_();
         Say.to(player, Say.Look.NOTE, "/hp board", "back aboard, wherever the ship is");
         if (context.getSource().m_6761_(2)) {
-            for (String line : HELP) {
-                Say.raw(player, line);
+            for (String[] line : HELP) {
+                Say.to(player, Say.Look.NOTE, line[0], line[1]);
             }
+            Say.to(player, Say.Look.NOTE, "", "\u00a77A player's name at the end of a line runs it for them.");
         }
         return 1;
     }
@@ -331,7 +317,7 @@ public final class PieceCommands {
     }
 
     /** The Nika fruit's rest over: its eater's next death awakens it. */
-    static int slumber(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+    static int rest(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = who(context);
         if (!com.hexhaki.devilfruit.data.GearData.hasFruit(player) || NikaAwakening.on(player)) {
             say(context, player, "Only the Nika fruit sleeps, in whoever has eaten it.");
@@ -383,21 +369,48 @@ public final class PieceCommands {
         }
     }
 
-    /** {@code /hp stats}: the player's points in each attribute, out of its cap. */
+    /** {@code /hp op [on|off]}: op mode turned over, on or off ({@link OpMode}); one line, nothing announced. */
+    static int op(CommandContext<CommandSourceStack> context, Boolean on) throws CommandSyntaxException {
+        ServerPlayer player = who(context);
+        boolean want = on == null ? !OpMode.on(player) : on;
+        OpMode.set(player, want);
+        say(context, player, want ? "Op on \u00a77(/hp op off: everything as it was)" : "Op off: everything as it was.");
+        return 1;
+    }
+
+    /** Whether op mode has everything at its top, so that nothing can be set under it (said to whoever tried). */
+    static boolean full(CommandContext<CommandSourceStack> context, ServerPlayer player) throws CommandSyntaxException {
+        if (!OpMode.on(player)) {
+            return false;
+        }
+        say(context, player, "Op is on and everything at its top: /hp op off first.");
+        return true;
+    }
+
+    /** {@code /hp stats}: all the player has, menu by menu ({@link StatsSheet}). */
     static int statsSay(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = who(context);
-        StringBuilder line = new StringBuilder("§eStats§7 (level " + ProgressServer.level(player) + "):");
-        for (com.hexhaki.piece.progress.Attribute a : com.hexhaki.piece.progress.Attribute.values()) {
-            line.append(' ').append(a.display).append(' ').append(ProgressServer.points(player, a)).append('/')
-                .append(com.hexhaki.piece.progress.ProgressRules.cap(a)).append(a.ordinal() < com.hexhaki.piece.progress.Attribute.values().length - 1 ? "," : "");
+        boolean named = named(context);
+        if (named) {
+            say(context, player, "");
         }
-        say(context, player, line.toString());
+        for (String line : StatsSheet.lines(player)) {
+            if (named) {
+                Component shown = com.hexhaki.piece.chat.Chat.of(line);
+                context.getSource().m_288197_(() -> shown, false);
+            } else {
+                Say.raw(player, line);
+            }
+        }
         return 1;
     }
 
     /** {@code /hp stats all|<attribute> <n>}: those points set (each within its cap), whatever the level; every attribute's for "all". */
     static int stats(CommandContext<CommandSourceStack> context, com.hexhaki.piece.progress.Attribute a, int value) throws CommandSyntaxException {
         ServerPlayer player = who(context);
+        if (full(context, player)) {
+            return 0;
+        }
         ProgressServer.setStats(player, a, value);
         statsSay(context);
         return 1;
@@ -411,6 +424,9 @@ public final class PieceCommands {
     /** {@code /hp unlock [power]}: that power's quest chain done (each one's without a name), unpaid: the power is open. */
     static int hakiUnlock(CommandContext<CommandSourceStack> context, String power) throws CommandSyntaxException {
         ServerPlayer player = who(context);
+        if (full(context, player)) {
+            return 0;
+        }
         int done = 0;
         for (String p : HAKI_POWERS) {
             if (power == null || power.equals(p)) {
@@ -473,33 +489,29 @@ public final class PieceCommands {
         return 1;
     }
 
-    /** 4.2.6: {@code /hp max}: the top of the player's side (King of the Pirates, Fleet Admiral). */
-    static int max(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+    /** {@code /hp bounty <millions>|max}: a pirate's bounty or a Marine's honor ({@code value} under 0: the top of their side). */
+    static int renown(CommandContext<CommandSourceStack> context, long value) throws CommandSyntaxException {
         ServerPlayer player = who(context);
-        com.hexhaki.piece.PieceProfile profile = ProfileServer.of(player);
-        if (!profile.faction().choice()) {
+        Faction side = ProfileServer.of(player).faction();
+        if (!side.choice()) {
             say(context, player, "No flag chosen yet: choose pirate or marine first (/hp reset).");
             return 0;
         }
-        ProfileServer.setRenown(player, com.hexhaki.piece.PieceRules.top(profile.faction()));
+        ProfileServer.setRenown(player, value < 0 ? com.hexhaki.piece.PieceRules.top(side) : value);
         return 1;
     }
 
-    /** 4.2.6: {@code /hp bounty|honor <millions>}: a pirate's bounty, a marine's honor (4.5.1), in millions. */
-    static int renown(CommandContext<CommandSourceStack> context, Faction side, int value) throws CommandSyntaxException {
-        ServerPlayer player = who(context);
-        Faction mine = ProfileServer.of(player).faction();
-        if (!mine.choice()) {
-            say(context, player, "No flag chosen yet: choose pirate or marine first (/hp reset).");
-            return 0;
-        }
-        if (mine != side) {
-            say(context, player, side == Faction.PIRATE ? "Marines have honor, not a bounty: /hp honor <millions>."
-                : "Pirates have a bounty, not honor: /hp bounty <millions>.");
-            return 0;
-        }
-        ProfileServer.setRenown(player, value * 1_000_000L);
-        return 1;
+    /** {@code /hp boss kraken|dragon ground}: its ground opened within reach, as one opens by itself. */
+    static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> ground(String kind) {
+        return Commands.m_82127_("ground").executes(context -> {
+            ServerPlayer player = context.getSource().m_81375_();
+            boolean up = player.m_9236_() instanceof net.minecraft.server.level.ServerLevel level
+                && level.m_46472_() == net.minecraft.world.level.Level.f_46428_ && BossGroundServer.open(level, kind, player, level.m_46467_());
+            if (!up) {
+                Say.to(player, Say.BOSS, "", "No place for " + com.hexhaki.piece.boss.BossGrounds.name(kind) + " within reach.");
+            }
+            return up ? 1 : 0;
+        });
     }
 
     /** {@code /hp fruit list}: every fruit of the world and where it is (treasure/FruitLedger). */
@@ -559,24 +571,6 @@ public final class PieceCommands {
         say(context, player, given ? count + " " + com.hexhaki.piece.family.KibbleRules.NAME + (count == 1 ? "" : "s")
             + ". Right-click one of the sea's people with it." : "No room in the inventory.");
         return given ? 1 : 0;
-    }
-
-    /** 2.4.6: {@code /hp alignment}: says where the player stands. */
-    static int alignment(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        ServerPlayer player = who(context);
-        int value = ProfileServer.of(player).alignment();
-        say(context, player, "Alignment: " + Alignment.label(value) + " (" + value + ")");
-        return 1;
-    }
-
-    /** 2.4.6: {@code /hp alignment <-100..100>}: sets it (-100 pure evil, 0 neutral, 100 pure good). */
-    static int alignment(CommandContext<CommandSourceStack> context, int value) throws CommandSyntaxException {
-        ServerPlayer player = who(context);
-        int set = ProfileServer.setAlignment(player, value);
-        String sound = Alignment.evil(set) ? " The full-charge Conqueror's Haki now has the evil voice and roar."
-            : Alignment.good(set) ? " (Good's own Conqueror sounds are to come.)" : "";
-        say(context, player, "Alignment set: " + Alignment.label(set) + " (" + set + ")." + sound);
-        return 1;
     }
 
     /** /hp event [name]: one started at once round the operator (its countdown skipped). */

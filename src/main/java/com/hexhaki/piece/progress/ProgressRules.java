@@ -58,6 +58,24 @@ public final class ProgressRules {
         return new long[] {l, have};
     }
 
+    /** Every attribute at its cap (op mode's). */
+    public static int[] full() {
+        int[] out = new int[Attribute.values().length];
+        for (Attribute a : Attribute.values()) {
+            out[a.ordinal()] = cap(a);
+        }
+        return out;
+    }
+
+    /** The level that has the points for everything there is to buy: every attribute, every aura sold and all of {@code fruit} ("" none). */
+    public static int fullLevel(String fruit) {
+        int points = FruitShop.total(fruit) + com.hexhaki.piece.legend.Aura.spent(-1);
+        for (int p : full()) {
+            points += p;
+        }
+        return Math.min(ProgressConfig.get().maxLevel, points + 1); // one point a level, none at the first
+    }
+
     /** {@code atTop * points / cap}: a straight line to the attribute's top value at its cap. */
     static double line(double atTop, int points, Attribute a) {
         int cap = ProgressConfig.get().cap(a);

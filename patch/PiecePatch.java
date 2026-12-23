@@ -383,7 +383,7 @@ public final class PiecePatch implements Opcodes {
             "rumble", 1},
         {VFX, "accept0", VFX, "aftershock", "(FJ)Lcom/lowdragmc/photon/client/fx/FX;", STORM, "aftershock", 1},
         // 2.4.9 (the owner: "every mob hit with the lightning from the Conqueror's release is to be fucking felled ... the longer you hold
-        // the G button, at max charge, I think the stun should go up to 10 seconds", then by alignment): the radial release's effects on
+        // the G button, at max charge, I think the stun should go up to 10 seconds"): the radial release's effects on
         // what is in its radius, its full charge's stun, and whom both take go through HexPiece (ConquerorRelease, haki/ConquerorStun)
         {CONTROLLER, "releaseConqueror", CONTROLLER, "applyConqueror", APPLY_CONQUEROR, CONQUEROR, "apply", 1},
         {CONTROLLER, "releaseConqueror", CONTROLLER, "forceMaxConquerorStun", "(Lnet/minecraft/server/level/ServerPlayer;DI)V", CONQUEROR,
@@ -399,8 +399,7 @@ public final class PiecePatch implements Opcodes {
         {CONTROLLER, "releaseConqueror", CONTROLLER, "conquerorReleaseCooldownTicks", "(I)J", CONQUEROR, "cooldown", 1},
         {CONTROLLER, "lambda$applyConqueror$1", CONTROLLER, "isConquerorCombatTarget", COMBAT_TARGET, CONQUEROR, "target", 1},
         {CONTROLLER, "lambda$forceMaxConquerorStun$2", CONTROLLER, "isConquerorCombatTarget", COMBAT_TARGET, CONQUEROR, "target", 1},
-        // 2.5.1 (the owner: "evil gets one animation (EVIL/Disturbing) and good gets another (Peaceful/in pain)"): the charge's and the
-        // release's animations go through HexPiece, which plays the releaser's alignment's (tools/conqueror_anims.py)
+        // the charge's and the release's animations go through HexPiece: a tap plays the stare, and a clash or Gear 5 keeps its own pose
         {CONTROLLER, "beginConqueror", CONTROLLER, "animate", ANIMATE, CONQUEROR, "animate", 1},
         {CONTROLLER, "releaseConqueror", CONTROLLER, "animate", ANIMATE, CONQUEROR, "animate", 2},
         // 2.5.2 (the owner: "the ring is still red (the ring that forms around the blast area)"): the tap's rings, flash and smoke

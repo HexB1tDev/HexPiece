@@ -214,14 +214,19 @@ public final class WillTests {
         }
     }
 
-    /** Each will has its own lines in a clash: the winner's line is their will's (no will: their alignment's). */
+    /** Each will has its own lines in a clash: the winner's line is their will's; the picture's look too. */
     static void lines() {
+        for (ConquerorWill will : ConquerorWill.values()) {
+            boolean kind = will == ConquerorWill.GOOD || will == ConquerorWill.FREEDOM;
+            Check.that(com.hexhaki.piece.haki.ClashFinale.look(will) == (kind ? com.hexhaki.piece.haki.ClashFinale.FRIENDLY
+                : com.hexhaki.piece.haki.ClashFinale.DARK), will + ": its picture's look");
+        }
         java.util.Set<String> all = new java.util.HashSet<>();
         for (ConquerorWill will : ConquerorWill.values()) {
             for (int id = 0; id < 12; id++) {
-                String line = com.hexhaki.piece.haki.ClashFinale.line(will, 80, id);
+                String line = com.hexhaki.piece.haki.ClashFinale.line(will, id);
                 if (will.lines.length == 0) {
-                    Check.that(line.equals(com.hexhaki.piece.haki.ClashFinale.line(80, id)), "no will: the alignment's line");
+                    Check.that(line.equals(com.hexhaki.piece.haki.ClashFinale.line(null, id)) && !line.isEmpty(), "no will: a line all the same");
                 } else {
                     Check.that(java.util.Arrays.asList(will.lines).contains(line), will + ": its own line, " + line);
                     all.add(will + line);

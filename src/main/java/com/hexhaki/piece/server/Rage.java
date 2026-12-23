@@ -13,7 +13,6 @@ package com.hexhaki.piece.server;
 import com.hexhaki.devilfruit.data.GearData;
 import com.hexhaki.devilfruit.gameplay.GearServerController;
 import com.hexhaki.gameplay.HakiServerController;
-import com.hexhaki.piece.Alignment;
 import com.hexhaki.piece.PieceEffects;
 import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.dragon.DragonForm;
@@ -230,7 +229,7 @@ public final class Rage extends MobEffect {
         if (bursting) {
             PieceNetwork.around(player, raging(player, RageScene.LASTS, 1));
             sound(player, "conqueror_release", 1.0F, 1.0F);
-            PieceSounds.voice(player, Alignment.evilRelease(ProfileServer.of(player).gender()), 1.2F);
+            PieceSounds.voice(player, com.hexhaki.piece.haki.RageRoar.of(ProfileServer.of(player).gender()), 1.2F);
         }
     }
 
@@ -281,7 +280,7 @@ public final class Rage extends MobEffect {
         }
         if (t == RageScene.SCREAM || t == RageScene.SURGE) {
             boolean surge = t == RageScene.SURGE;
-            PieceSounds.voice(player, Alignment.evilRelease(ProfileServer.of(player).gender()), surge ? 2.0F : 1.5F);
+            PieceSounds.voice(player, com.hexhaki.piece.haki.RageRoar.of(ProfileServer.of(player).gender()), surge ? 2.0F : 1.5F);
             sound(player, surge ? "conqueror_supreme_blast" : "conqueror_release", surge ? 1.4F : 1.0F, surge ? 0.9F : 1.05F);
             sound(player, "piece.gura.rumble", surge ? 1.3F : 0.9F, 1.0F);
             sound(player, GearSounds.WIND, surge ? 1.5F : 1.1F, surge ? 0.7F : 0.85F);

@@ -19,10 +19,10 @@ import net.minecraftforge.network.NetworkEvent;
 
 /**
  * A player's HexPiece profile as a client sees it: gender, side, style, renown (the rank before their name), the title and the aura they
- * wear for everyone that player is seen by; the masteries, whether the start menu was done and the alignment only for the player
+ * wear for everyone that player is seen by; the masteries, whether the start menu was done only for the player
  * themselves ({@code full}).
  */
-public record S2CProfile(int entity, int gender, int faction, int style, boolean full, boolean chosen, int[] mastery, long renown, int alignment,
+public record S2CProfile(int entity, int gender, int faction, int style, boolean full, boolean chosen, int[] mastery, long renown,
                          String title, String aura) {
     public static void encode(S2CProfile message, FriendlyByteBuf buffer) {
         buffer.writeInt(message.entity);
@@ -39,7 +39,6 @@ public record S2CProfile(int entity, int gender, int faction, int style, boolean
             for (int value : message.mastery) {
                 buffer.writeShort(value);
             }
-            buffer.writeByte(message.alignment);
         }
     }
 
@@ -53,14 +52,14 @@ public record S2CProfile(int entity, int gender, int faction, int style, boolean
         String aura = S2CSeaTalk.text(buffer);
         boolean full = buffer.readBoolean();
         if (!full) {
-            return new S2CProfile(entity, gender, faction, style, false, false, new int[0], renown, 0, title, aura);
+            return new S2CProfile(entity, gender, faction, style, false, false, new int[0], renown, title, aura);
         }
         boolean chosen = buffer.readBoolean();
         int[] mastery = new int[Math.max(0, Math.min(32, buffer.readByte()))];
         for (int i = 0; i < mastery.length; i++) {
             mastery[i] = buffer.readShort();
         }
-        return new S2CProfile(entity, gender, faction, style, true, chosen, mastery, renown, buffer.readByte(), title, aura);
+        return new S2CProfile(entity, gender, faction, style, true, chosen, mastery, renown, title, aura);
     }
 
     public static void handle(S2CProfile message, Supplier<NetworkEvent.Context> supplier) {

@@ -69,11 +69,6 @@ public final class WarlordWill {
         };
     }
 
-    /** His alignment (Alignment: -100..100), the look of his picture by it. */
-    public static int alignment(Who who) {
-        return who == Who.RASHOMARU || who == Who.VALERIA ? -80 : 0;
-    }
-
     /** The name on the clash's bar and on his picture. */
     public static String name(Who who) {
         return who.name().charAt(0) + who.name().substring(1).toLowerCase(java.util.Locale.ROOT);

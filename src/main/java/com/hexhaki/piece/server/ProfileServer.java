@@ -61,7 +61,7 @@ public final class ProfileServer {
         long renown = faction == Faction.PIRATE ? BountyPosters.posted(root) : root.m_128454_("Renown");
         // 6.7.1: players fight with no style (the fists are the game's own, a sword is anyone's): a saved style is read as none
         return new PieceProfile(Gender.byOrdinal(root.m_128451_("Gender")), faction, FightingStyle.NONE,
-            root.m_128471_("Chosen"), mastery, renown, com.hexhaki.piece.Alignment.clamp(root.m_128451_("Alignment")));
+            root.m_128471_("Chosen"), mastery, renown);
     }
 
     /**
@@ -154,23 +154,15 @@ public final class ProfileServer {
         return after;
     }
 
-    /** 2.4.6: sets {@code player}'s alignment ({@link com.hexhaki.piece.Alignment}: -100 pure evil, 0 neutral, 100 pure good); returns it. */
-    public static int setAlignment(ServerPlayer player, int value) {
-        int alignment = com.hexhaki.piece.Alignment.clamp(value);
-        root(player).m_128405_("Alignment", alignment);
-        sync(player);
-        return alignment;
-    }
-
     static S2CProfile full(ServerPlayer player, PieceProfile profile) {
         return new S2CProfile(player.m_19879_(), profile.gender().ordinal(), profile.faction().ordinal(), profile.style().ordinal(), true,
-            profile.chosen(), profile.mastery().clone(), profile.renown(), profile.alignment(), Quests.title(player), LegendServer.worn(player));
+            profile.chosen(), profile.mastery().clone(), profile.renown(), Quests.title(player), LegendServer.worn(player));
     }
 
     static S2CProfile seen(ServerPlayer player, PieceProfile profile) {
         // 4.5.1: the renown too (the title before their name is everyone's to see, as a bounty is)
         return new S2CProfile(player.m_19879_(), profile.gender().ordinal(), profile.faction().ordinal(), profile.style().ordinal(), false,
-            false, new int[0], profile.renown(), 0, Quests.title(player), LegendServer.worn(player));
+            false, new int[0], profile.renown(), Quests.title(player), LegendServer.worn(player));
     }
 
     /** The player told everything, everyone who sees them what shows. */

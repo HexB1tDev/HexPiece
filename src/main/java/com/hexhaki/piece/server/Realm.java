@@ -219,6 +219,10 @@ public final class Realm {
         PieceNetwork.sendTo(player, new S2CDeed(-1, null, 0, 0, 0, 0));
         mayor.letGo(player);
         own(player, level, island, price);
+        if (FamilyServer.partnerOf(mayor).equals(player.m_20148_().toString())) {
+            Hearts.say(mayor, player, "realm", 0L); // the player's own partner: no bow, no "my lord"
+            return;
+        }
         mayor.marvel(player, Gesture.BOW, level.m_46467_());
         Bubbles.say(mayor, RoyalLines.hello(level.m_213780_().m_188503_(1000), player.m_36316_().getName(), lady(player)));
     }

@@ -80,8 +80,9 @@ public final class PieceNetwork {
      * switch with Future Sight's warnings (C2SObservation, S2CPerceive), its dodges (S2CDodge 90).
      * 88 (1.0.3): the legends' grounds on the map (S2CGrounds 91), the Devil Fruit Dealer (one more trade).
      * 89 (1.0.4): the warlords' strongholds on the map (S2CWarlords 92).
-     * 90 (1.0.5): a player's legend, its Dread and auras (S2CLegend 93); the renown, title and aura of everyone seen (S2CProfile). */
-    private static final String PROTOCOL = "91";
+     * 90 (1.0.5): a player's legend, its Dread and auras (S2CLegend 93); the renown, title and aura of everyone seen (S2CProfile).
+     * 92 (1.1.1): S2CProfile and S2CConquerorClash carry no alignment. */
+    private static final String PROTOCOL = "92";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

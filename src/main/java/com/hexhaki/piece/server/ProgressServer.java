@@ -131,7 +131,14 @@ public final class ProgressServer {
     private static final String KIND = "Kind";
     private static final int POINTS = 3;
 
+    /** The player's level (in op mode at least the one that has the points for everything). */
     public static int level(ServerPlayer player) {
+        int own = own(player);
+        return OpMode.on(player) ? Math.max(own, ProgressRules.fullLevel(FruitPoints.fruit(player))) : own;
+    }
+
+    /** The level the player has earned, op mode or not. */
+    public static int own(ServerPlayer player) {
         return Math.max(1, tag(player).m_128451_("Level"));
     }
 
@@ -139,7 +146,11 @@ public final class ProgressServer {
         return Math.max(0L, tag(player).m_128454_("Xp"));
     }
 
+    /** The points in each attribute (in op mode: its cap). */
     public static int[] spent(ServerPlayer player) {
+        if (OpMode.on(player)) {
+            return ProgressRules.full();
+        }
         int[] saved = tag(player).m_128465_("Spent");
         int[] out = new int[Attribute.values().length];
         for (int i = 0; i < out.length && i < saved.length; i++) {
@@ -173,7 +184,7 @@ public final class ProgressServer {
      */
     public static void award(ServerPlayer player, double xp, String why) {
         long gain = Math.round(xp);
-        if (gain <= 0 || player.m_213877_()) {
+        if (gain <= 0 || player.m_213877_() || OpMode.on(player)) { // op mode: nothing earned
             return;
         }
         int before = level(player);
@@ -218,6 +229,10 @@ public final class ProgressServer {
      * Haki, a move of the fruit bought, or a page's points given back.
      */
     public static void asked(ServerPlayer player, int op, int attribute, int count, String move) {
+        if (OpMode.on(player)) {
+            sync(player); // everything is open: nothing to spend, nothing to change
+            return;
+        }
         switch (op) {
             case com.hexhaki.piece.network.C2SProgress.FOCUS -> {
                 Attribute a = Attribute.byOrdinal(attribute);
@@ -403,7 +418,11 @@ public final class ProgressServer {
             FruitPoints.settle(player);
             sync(player); // another fruit, or none: its moves are another list, and the points of the last one are free
         }
+        OpMode.check(player);
         OnePower.sync(player);
+        if (OpMode.on(player)) {
+            return;
+        }
         int[] s = spent(player);
         for (Attribute a : Attribute.values()) {
             int p = s[a.ordinal()];

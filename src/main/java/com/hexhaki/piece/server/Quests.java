@@ -66,8 +66,15 @@ public final class Quests {
         t.m_128359_(key, String.join(",", values));
     }
 
-    /** The ids of the quests {@code player} has done. */
+    /** The ids of the quests {@code player} has done (in op mode: every one). */
     public static Set<String> done(ServerPlayer player) {
+        if (OpMode.on(player)) {
+            Set<String> all = new LinkedHashSet<>();
+            for (QuestDef q : QuestBook.all()) {
+                all.add(q.id());
+            }
+            return all;
+        }
         return list(tag(player), "Done");
     }
 
@@ -140,7 +147,7 @@ public final class Quests {
         boolean child = list(t, "Done").contains("rf_first_child") || t.m_128465_("P_rf_three_children").length > 0
             && t.m_128465_("P_rf_three_children")[0] > 0;
         boolean observation = com.hexhaki.data.HakiData.mastery(player, com.hexhaki.data.HakiType.OBSERVATION) > 0;
-        return new com.hexhaki.piece.quest.Dailies.Who(ProgressServer.level(player), side.choice() ? side.name() : "", ship, partner, child,
+        return new com.hexhaki.piece.quest.Dailies.Who(ProgressServer.own(player), side.choice() ? side.name() : "", ship, partner, child,
             observation, com.hexhaki.fruit.FruitData.anyFruit(player));
     }
 
@@ -155,7 +162,7 @@ public final class Quests {
         if (ProgressServer.level(player) < q.level()) {
             return false;
         }
-        if (!q.requires().isEmpty() && !list(tag(player), "Done").contains(q.requires())) {
+        if (!q.requires().isEmpty() && !done(player).contains(q.requires())) {
             return false; // phase 4: a chain's stage opens after the one before
         }
         return q.side().isEmpty() || q.side().equalsIgnoreCase(ProfileServer.of(player).faction().name());
@@ -167,6 +174,9 @@ public final class Quests {
             return;
         }
         WorldEvents.deed(player, deed, detail, count); // phase 6: what the deed is worth to the event on now
+        if (OpMode.on(player)) {
+            return; // op mode: every quest reads as done, none is counted
+        }
         List<QuestDef> counting = QuestBook.counting(deed);
         if (counting.isEmpty()) {
             return;
@@ -289,17 +299,25 @@ public final class Quests {
         }
     }
 
-    /** Phase 5: the title {@code player} wears (one they earned; "" none). */
+    /** The titles {@code player} may wear: those they earned (in op mode: every one there is). */
+    static Set<String> titles(ServerPlayer player) {
+        Set<String> out = list(tag(player), "Titles");
+        if (OpMode.on(player)) {
+            com.hexhaki.piece.legend.Titles.all().forEach(t -> out.add(t.name()));
+        }
+        return out;
+    }
+
+    /** The title {@code player} wears (one of {@link #titles}; "" none). */
     public static String title(ServerPlayer player) {
-        CompoundTag t = tag(player);
-        String title = t.m_128461_("Title");
-        return list(t, "Titles").contains(title) ? title : "";
+        String title = tag(player).m_128461_("Title");
+        return titles(player).contains(title) ? title : "";
     }
 
     /** C2SQuest "title:NAME": the title worn ("" none), if earned. */
     static void wear(ServerPlayer player, String name) {
         CompoundTag t = tag(player);
-        if (name.isEmpty() || list(t, "Titles").contains(name)) {
+        if (name.isEmpty() || titles(player).contains(name)) {
             t.m_128359_("Title", name);
         }
         sync(player);
@@ -333,7 +351,7 @@ public final class Quests {
     public static void sync(ServerPlayer player) {
         CompoundTag t = tag(player);
         Set<String> daily = dailies(player, t);
-        Set<String> done = list(t, "Done");
+        Set<String> done = done(player);
         Set<String> track = list(t, "Track");
         List<QuestsView.Line> lines = new ArrayList<>();
         String side = ProfileServer.of(player).faction().name();
@@ -351,11 +369,11 @@ public final class Quests {
                     c[k] = q.objectives().get(k).count();
                 }
             }
-            lines.add(new QuestsView.Line(q.id(), c, finished, open(player, q), track.contains(q.id())));
+            lines.add(new QuestsView.Line(q.id(), c, finished, open(player, q), !finished && track.contains(q.id())));
         }
         PieceNetwork.sendTo(player, new S2CQuests(lines, com.hexhaki.piece.quest.Dailies.left(now(player)),
             com.hexhaki.piece.quest.Dailies.weekLeft(now(player)), ProgressServer.level(player),
-            new ArrayList<>(list(t, "Titles")), t.m_128461_("Title")));
+            new ArrayList<>(titles(player)), title(player)));
         LegendServer.sync(player);
     }
 

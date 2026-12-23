@@ -2,7 +2,7 @@
  "version": 3,
  "name": "supreme_conqueror_release",
  "author": "HexPiece 2.5.1",
- "description": "Conqueror's Haki, a full charge let go (neutral): a 2-tick crunch (the forearms crossed before the chest), then the burst: the arms flung wide and back, the chest thrown open, the head back in a roar, held shaking, then the exhale.",
+ "description": "Conqueror's Haki, a full charge let go: a 2-tick crunch (the forearms crossed before the chest), then the burst: the arms flung wide and back, the chest thrown open, the head back in a roar, held shaking, then the exhale.",
  "emote": {
   "beginTick": 0,
   "endTick": 56,

@@ -5,6 +5,9 @@
 #         and their dates: ask_X (where to), wait_X (not there yet), X1 X2 X3 (the date itself, in order), end_X (its last words), X being
 #         sea, stars, sunset, rain, shore, meal; done (there was one today already), broken (the player left);
 #         sun (on a towel in the sun, the player near)
+#         what happens about them, in place of a stranger's words (npc/HeartLines.own): morning, evening, night, rain, storm, wounded (the
+#         player badly hurt), bounty (a new bounty on them), haki (their Conqueror's let out near by), playerwon and playerfell (a fight),
+#         seakingslain, scared (a fight near them), realm (the island is the player's now)
 #   tempers: kind timid gruff chatty shrewd (townsfolk), rowdy cunning loyal (pirates), dutiful stern easy (marines); a comma list, or *
 #   {player} the player's name, {days} the days
 
@@ -223,3 +226,63 @@ sun loyal | I kept the good half of the towel for you.
 sun dutiful | I'm off duty, {player}. Entirely off duty. Look, no hat.
 sun stern | One hour of rest. That's an order. It applies to you too.
 sun easy | This is the life. This, and you in it.
+
+# ------------------------------------------------------------------ what happens about them
+morning * | Good morning. You're the first thing I wanted to see.
+morning * | Morning, love. Five more minutes? With you in them?
+morning * | You have pillow hair. I love it. Never fix it.
+morning gruff | Morning. Eat something. I'm not asking.
+morning chatty | Good morning! I had a dream and you were in it and there was a goose!
+morning timid | G-good morning. You looked so peaceful. I didn't want to wake you.
+morning rowdy | WAKE UP, gorgeous! The day's not going to rob itself!
+evening * | Watch the sun go down with me? It's better with you.
+evening * | The day's done. Now you're all mine.
+evening * | You look good in this light. You look good in every light.
+evening shrewd | The best hour of the day. No customers, just you.
+evening stern | You've done enough today. Sit. With me.
+night * | It's cold. I know a cure. It involves your arms.
+night * | Come to bed soon? I sleep better when you're there.
+night * | All those stars, and I keep looking at you.
+night timid | Stay close? The dark isn't so bad when it's the two of us.
+night cunning | Everyone's asleep. Nobody would see me kiss you.
+rain * | You're soaked. Come here, share my coat.
+rain * | Kiss me in the rain. I've always wanted to.
+rain * | If you catch a cold I'm keeping you in bed for a week.
+rain gruff | Get under something. You're no use to me sneezing.
+storm * | Hold my hand until it passes? ...And a little after.
+storm * | Stay with me tonight. Let the sky shout on its own.
+storm * | I'm not scared of thunder. I just like the excuse to hold you.
+storm loyal | Any storm, any sea. I'm not letting go of you.
+wounded * | You're bleeding! Sit down. Let me see it. Now.
+wounded * | Don't you dare fall over. I've got you, love. I've got you.
+wounded * | Eat something, please. For me. I can't watch you like this.
+wounded gruff | You idiot. You brave, stupid idiot. Hold still.
+wounded timid | Please, please be careful. I can't do this without you.
+wounded stern | You will rest. That is not a request.
+bounty * | Your poster doesn't do you justice. Your eyes are prettier.
+bounty * | They want you that badly? Get in line. I was first.
+bounty * | I asked for a copy of your poster. It's on my side of the bed.
+bounty shrewd | All those berries, and I still wouldn't sell you.
+bounty kind | Promise you'll come home, however high that number gets.
+haki * | Oh, that went all the way down my spine. Do it again.
+haki * | Show-off. ...I'm a little bit in love, you know.
+haki * | The whole sky bent for you. And you still forget your socks.
+haki gruff | Warn me next time. My knees went. Not because of the Haki.
+playerwon * | You were incredible. Are you hurt? No? Then come here.
+playerwon * | That's my love, everyone. Look, but don't touch.
+playerwon * | I shouldn't enjoy watching you fight this much.
+playerwon rowdy | YES! That's how it's DONE! Now kiss me!
+playerwon timid | I had my eyes closed the whole time. Did you win? You won!
+playerfell * | No... no, no. Get up, love. Please get up.
+playerfell * | Come back to me. You always come back to me.
+playerfell * | Stay with me! I'm right here!
+seakingslain * | You killed THAT? And this morning you couldn't find your boots.
+seakingslain * | A Sea King! I'm so proud I could burst. Come here!
+seakingslain * | Promise me you'll never do that again. Then tell me everything.
+scared * | Stay behind me! ...Or in front. In front is better.
+scared * | Be careful, love! I need you in one piece!
+scared * | Someone's fighting! Tell me it isn't you. It's you, isn't it?
+scared rowdy | Give them one from me, love!
+realm * | A whole island? I'd have been happy with flowers. ...I love it.
+realm * | Ours? All of it? Which beach do we kiss on first?
+realm * | You own the island now. You still take out the rubbish.
