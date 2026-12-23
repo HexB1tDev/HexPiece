@@ -13,6 +13,7 @@ package com.hexhaki.piece.server;
 import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.npc.Civilian;
 import com.hexhaki.piece.npc.CivilianRules;
+import com.hexhaki.piece.npc.SeaTalk;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,9 +27,10 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Travellers in the overworld by day (npc/CivilianRules: how often, how many at most): one or two, on their way across the island, where
- * no town's own people (server/Towns) are about already. They are set down on solid ground at the surface, out of any fluid, with room
- * to stand, on a spot no player sees (server/Arrivals), only round a player at the game (server/Activity), and walk on past them.
+ * The traveling merchants of the overworld (npc/CivilianRules: how often, how far apart): by day one comes by now and then, alone, on the
+ * way across an island. Every other townsperson lives in a village (server/Towns) and is met nowhere else. A merchant is set down on solid
+ * ground at the surface, out of any fluid, with room to stand, on a spot no player sees (server/Arrivals), only round a player at the game
+ * (server/Activity), and walks on past them.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class CivilianSpawner {
@@ -53,8 +55,11 @@ public final class CivilianSpawner {
         if (random.m_188501_() > CivilianRules.CHANCE || !Activity.active(player)) {
             return;
         }
-        AABB around = player.m_20191_().m_82400_(CivilianRules.CROWD_RANGE);
-        if (level.m_6443_(Civilian.class, around, civilian -> civilian.m_6084_()).size() >= CivilianRules.CROWD) {
+        if (com.hexhaki.piece.world.VillageGround.island(player.m_20185_(), player.m_20189_(), level.m_7328_()) == null) {
+            return; // at sea
+        }
+        AABB around = player.m_20191_().m_82400_(CivilianRules.APART);
+        if (!level.m_6443_(Civilian.class, around, civilian -> civilian.m_6084_() && civilian.trade() == SeaTalk.Trade.TRAVELER).isEmpty()) {
             return;
         }
         double[] spot = Arrivals.hidden(level, player, CivilianRules.NEAR, CivilianRules.FAR, random);
@@ -67,16 +72,9 @@ public final class CivilianSpawner {
         double side = (random.m_188500_() - 0.5) * 2.0 * CivilianRules.WIDE;
         double wx = player.m_20185_() + tx / l * CivilianRules.PAST - tz / l * side;
         double wz = player.m_20189_() + tz / l * CivilianRules.PAST + tx / l * side;
-        int count = 1 + random.m_188503_(2);
-        for (int i = 0; i < count; i++) {
-            double x = spot[0] + (random.m_188500_() - 0.5) * 6.0;
-            double z = spot[1] + (random.m_188500_() - 0.5) * 6.0;
-            if (Arrivals.unseen(level, x, z, CivilianRules.NEAR)) {
-                Civilian made = place(level, x, z, random.m_188503_(CivilianRules.ORDINARY), false);
-                if (made != null) {
-                    made.travel(wx + (random.m_188500_() - 0.5) * 4.0, wz + (random.m_188500_() - 0.5) * 4.0, now + CivilianRules.WALK);
-                }
-            }
+        Civilian made = place(level, spot[0], spot[1], CivilianRules.lookOf(SeaTalk.Trade.TRAVELER, random.m_188503_(16)), false);
+        if (made != null) {
+            made.travel(wx, wz, now + CivilianRules.WALK);
         }
     }
 

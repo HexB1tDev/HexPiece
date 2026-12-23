@@ -72,10 +72,12 @@ HEADS = {
                  # 5.4.7: the cooks, a man and a woman
                  "human_23", ("human_14", 330),
                  # a town's nobles and mayors, a man and a woman each
-                 ("human_18", 20), ("human_04", 0), ("human_08", 30), ("human_10", 0)],
+                 ("human_18", 20), ("human_04", 0), ("human_08", 30), ("human_10", 0),
+                 # the traveling merchants, a man and a woman
+                 "human_06", "human_11"],
 }
 CIV_LOOKS = [(0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1), (3, 0), (4, 1), (5, 0), (5, 1), (6, 0), (7, 1), (8, 0), (8, 1),
-             (9, 0), (9, 1), (10, 0), (10, 1)]
+             (9, 0), (9, 1), (10, 0), (10, 1), (11, 0), (11, 1)]
 
 
 def rgb(hexcode):
@@ -733,6 +735,76 @@ def mayor(s, tone, female):
         bowler(s, rgb("1c1d24"), rgb("b8232e"))
 
 
+def cloak(s, c, trim, length=5):
+    """A road cloak: closed at the throat with a brooch, parted down the front, whole over the back and the shoulders."""
+    dark = mul(c, 0.72)
+    x0, y0, x1, y1 = JACKET["front"]
+    s.clear(JACKET["front"])
+    for step in range(int((y1 - y0) * K)):
+        # the two edges fall away from the throat to the hips
+        open_by = 0.25 + 2.35 * min(1.0, step / (9.0 * K))
+        for a, b in ((x0, x0 + 4 - open_by), (x0 + 4 + open_by, x1)):
+            s.rect((a, y0 + step / K, b, y0 + (step + 1) / K), mul(c, 1.1 - 0.24 * step / ((y1 - y0) * K)))
+        s.rect((x0 + 4 - open_by - 0.5, y0 + step / K, x0 + 4 - open_by, y0 + (step + 1) / K), trim)
+        s.rect((x0 + 4 + open_by, y0 + step / K, x0 + 4 + open_by + 0.5, y0 + (step + 1) / K), trim)
+    for side in ("right", "left", "back"):
+        s.cloth(JACKET[side], c, top=1.08, bottom=0.8, noise=0.05)
+    for fold in (1.5, 3.5, 5, 6.5):
+        s.vline(JACKET["back"], fold, dark, rows=(2, 12), thick=1)
+    # the hood lying on the shoulders
+    s.cloth(JACKET["back"], mul(c, 0.86), rows=(0, 3), top=1.1, bottom=0.85, noise=0.04)
+    s.hline(JACKET["back"], 3, dark, thick=1)
+    for sleeve_box in (R_SLEEVE, L_SLEEVE):
+        for side in SIDES:
+            s.cloth(sleeve_box[side], c, rows=(0, 5), top=1.1, bottom=0.88, noise=0.05)
+            s.hline(sleeve_box[side], 4.5, trim, thick=1)
+        s.cloth(sleeve_box["top"], c, top=1.12, bottom=1.0, noise=0.04)
+    for pants in (R_PANTS, L_PANTS):
+        s.cloth(pants["back"], c, rows=(0, length), top=0.86, bottom=0.72, noise=0.05)
+        s.hline(pants["back"], length - 0.5, trim, thick=1)
+
+
+def pack(s, leather, roll):
+    """What the road asks for, drawn on the back and the chest: a leather pack with its flap and buckles, a rolled blanket over it, its
+    straps down the front and a pouch at the belt."""
+    x0, y0, x1, y1 = JACKET["back"]
+    s.cloth((x0 + 1, y0, x1 - 1, y1), leather, rows=(3, 11), top=1.12, bottom=0.82, noise=0.05)
+    s.cloth((x0 + 1, y0, x1 - 1, y1), mul(leather, 1.18), rows=(3, 6.5), top=1.08, bottom=0.96, noise=0.04)
+    s.hline((x0 + 1, y0, x1 - 1, y1), 6.5, mul(leather, 0.6), thick=1)
+    for col in (2.25, 5.25):
+        s.vline(JACKET["back"], col, mul(leather, 0.62), rows=(3, 9), thick=1)
+        s.rect((x0 + col - 0.25, y0 + 7, x0 + col + 0.75, y0 + 8), rgb("d6b45a"))
+    s.cloth((x0, y0, x1, y1), roll, rows=(1, 3), top=1.15, bottom=0.8, noise=0.03)
+    for col in (1.5, 6):
+        s.vline(JACKET["back"], col, mul(leather, 0.7), rows=(1, 3), thick=1)
+    fx, fy, _, _ = JACKET["front"]
+    for col in (1.5, 6):
+        s.vline(JACKET["front"], col, leather, rows=(0, 8), thick=K)
+        s.dot(fx + col, fy + 4, rgb("d6b45a"))
+
+
+def traveler(s, tone, female):
+    """The traveling merchant: a road cloak (his moss green, hers rust red) over plain clothes, a pack with a rolled blanket on the back, a
+    purse at the belt, worn boots and a wide straw hat."""
+    c, trim, roll = (rgb("7e3a24"), rgb("d9b26a"), rgb("3f6a78")) if female else (rgb("4c5a34"), rgb("c9a35a"), rgb("8a3a2c"))
+    shirt = rgb("e9dfc6")
+    torso_shirt(s, shirt, open_neck=2, tone=tone)
+    for arm in (R_ARM, L_ARM):
+        sleeve(s, arm, shirt, (0, 9), cuff=rgb("c8b890"))
+        bare_arm(s, arm, tone, (9, 12))
+    belt(s, rgb("4a2e1a"), rgb("d6b45a"))
+    for leg in (R_LEG, L_LEG):
+        trousers(s, leg, rgb("6a5238") if female else rgb("5a4a3a"), rgb("4a2e1c"), 7, cuffs=True)
+    cloak(s, c, trim)
+    pack(s, rgb("7a4c28"), roll)
+    # the purse at the belt
+    x0, y0, _, _ = R_PANTS["front"]
+    s.rect((x0 + 0.5, y0, x0 + 2.5, y0 + 2.25), rgb("a87a3a"))
+    s.rect((x0 + 0.5, y0, x0 + 2.5, y0 + 0.5), rgb("6a4420"))
+    s.dot(x0 + 1.25, y0 + 1, rgb("f0d070"))
+    straw_hat(s, rgb("d2b272"), mul(c, 1.1))
+
+
 def bowler(s, c, band):
     """A round low hat: its crown over the head's top, a band, a narrow brim round it."""
     s.cloth(HAT["top"], c, top=1.5, bottom=1.1)
@@ -759,8 +831,8 @@ def top_hat(s, c, band):
 
 def civilian(s, look, tone):
     trade, female = CIV_LOOKS[look]
-    if trade in (9, 10):
-        (noble if trade == 9 else mayor)(s, tone, female)
+    if trade in (9, 10, 11):
+        {9: noble, 10: mayor, 11: traveler}[trade](s, tone, female)
         return
     if look == 0:
         # a fisher: a yellow oilskin vest over a blue shirt, rolled sleeves, rolled grey trousers, rubber boots, a straw hat

@@ -134,14 +134,18 @@ public final class SeaTalkView {
             navyFlag(c, nameRight + 8, y + 11, 22, 14, time);
         }
         String sub = model.temper() == null || model.temper().isEmpty() ? model.title() : model.title() + "  ·  " + model.temper();
-        c.text(sub.toUpperCase(java.util.Locale.ROOT), tx, y + 29, PirateUi.INK_SOFT, false);
+        sub = sub.toUpperCase(java.util.Locale.ROOT);
+        int ropeX = x + boardW - PAD - ROPE - 4;
+        if (c.width(sub) > ropeX - 8 - tx) {
+            sub = c.fit(model.title().toUpperCase(java.util.Locale.ROOT), ropeX - 8 - tx); // no room for both: the title alone
+        }
+        c.text(sub, tx, y + 29, PirateUi.INK_SOFT, false);
         if (model.tag() != null && !model.tag().isEmpty()) {
             heartChip(c, tx, y + 41, model.tag(), time);
         } else if (model.ally()) {
             chip(c, tx, y + 41, model.speaker() == 0 ? "SAILS WITH YOU" : "AT YOUR SIDE");
         }
         // how they trust the player
-        int ropeX = x + boardW - PAD - ROPE - 4;
         rope(c, ropeX, y + 12, m, time);
 
         // what they say, typed out, a quill line down its side

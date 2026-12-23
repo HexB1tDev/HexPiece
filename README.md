@@ -277,6 +277,8 @@ in them, and a townsperson saved from a fight says thank you with a few.
 - **Nobles** buy a Devil Fruit a day, from 1,500 Hexes for a common one to 25,000 for a mythical one. The fruit goes back to the sea.
 - Every town has a **mayor**, a noble and its own tradespeople. They keep near their homes, and one who is lost is followed by another a
   day later.
+- Townspeople live in towns and are met nowhere else. The one exception is the **traveling merchant**, in a road cloak with a pack on the
+  back, who crosses the islands by day, about once a day, and trades on the spot like any merchant.
 - **Every town grows.** Once someone comes near it, a town gains a manor for its mayor, an estate for its noble and up to twelve further
   rows of houses, joined to its streets by streets of their own, and new people move in. The towns of a world made before grow too. Only
   natural ground is built on: a house, a field or a path of a player's stays as it is.

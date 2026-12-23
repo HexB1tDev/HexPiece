@@ -75,7 +75,7 @@ public final class PieceNetwork {
      * 81 (7.0.9): the chart of the islands (S2CIslands 84).
      * 82 (7.1.0): the islands' deeds (S2CDeed 85, C2SDeed 86), the voyage by ship (S2CVoyage 87, C2SVoyage 88), an island's tax on the chart, one more answer in a talk and one more gesture.
      * 83 (7.1.8): a crew's banner is the captain's alone (C2SCrew carries no flag). 84 (7.1.9): ships are built from parts (S2CShipwright). */
-    private static final String PROTOCOL = "84";
+    private static final String PROTOCOL = "85";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

@@ -112,7 +112,7 @@ public final class TownTests {
         Check.that(t.people() == t.homes().size() && t.people() == most, "left in peace, everyone is back: " + t.people() + " of " + most);
         Check.that(now.get(SeaTalk.Trade.MAYOR) == 1 && now.get(SeaTalk.Trade.NOBLE) == 1, "one mayor, one noble, ever: " + now);
         for (SeaTalk.Trade trade : SeaTalk.Trade.values()) {
-            Check.that(trade == SeaTalk.Trade.SAILOR || now.getOrDefault(trade, 0) >= 1, "someone of every trade: " + trade);
+            Check.that(trade == SeaTalk.Trade.SAILOR || trade == SeaTalk.Trade.TRAVELER || now.getOrDefault(trade, 0) >= 1, "someone of every trade: " + trade);
         }
         Check.that(!t.lose(new UUID(9, 9), 3), "a stranger's death is no loss to it");
     }
@@ -203,7 +203,33 @@ public final class TownTests {
         Check.that(towns.contains("ShipFamily.homeOf(c).isEmpty()") && towns.contains("WorldEvents.TAG"), "a partner aboard is no resident");
         String c = Files.readString(SRC.resolve("npc/Civilian.java"));
         Check.that(c.contains("Towns.beat(this, level, now)") && c.contains("Town.stroll("), "townsfolk keep near home");
-        Check.that(CivilianRules.CROWD <= 4 && CivilianRules.CHANCE < 0.4F, "few pass through");
+        // townsfolk belong to villages: only a traveling merchant comes by anywhere else, about one a day, alone
+        String spawner = Files.readString(SRC.resolve("server/CivilianSpawner.java"));
+        Check.that(spawner.contains("CivilianRules.lookOf(SeaTalk.Trade.TRAVELER") && !spawner.contains("ORDINARY"), "only merchants on the road");
+        double day = CivilianRules.CHANCE * 13_000.0 / CivilianRules.EVERY;
+        Check.that(day > 0.5 && day < 2.0 && CivilianRules.APART > CivilianRules.FAR, "about one a day: " + day);
+        for (int look = 0; look < CivilianRules.LOOKS.length; look++) {
+            Check.that((look >= 18) == (CivilianRules.trade(look) == SeaTalk.Trade.TRAVELER), "a traveling merchant is dressed as nobody else: " + look);
+        }
+        for (int bits = 0; bits < 64; bits++) {
+            boolean stays = (bits & 1) != 0;
+            boolean aboard = (bits & 2) != 0;
+            boolean event = (bits & 4) != 0;
+            boolean village = (bits & 8) != 0;
+            boolean traveler = (bits & 16) != 0;
+            boolean light = (bits & 32) != 0;
+            boolean goes = CivilianRules.stray(stays, aboard, event, village, traveler, light);
+            Check.that(!goes || !stays && !aboard && !event && !village, "no one with a place of their own goes");
+            Check.that(stays || aboard || event || village || goes == !(traveler && light), "anyone else but a merchant by day does");
+        }
+        Check.that(towns.contains("if (stray(c, level, now)) {") && towns.contains("Arrivals.unseen(level, c.m_20185_(), c.m_20189_(), CivilianRules.GOES)"),
+            "a stray goes unseen");
+        Check.that(towns.contains("VillageGround.chosen(c.m_20185_(), c.m_20189_(), seed) == null"), "no town where no village stands");
+        String ships = Files.readString(SRC.resolve("server/SeaShipsServer.java"));
+        Check.that(c.contains("SeaShipsServer.crewCheck(this, level)") && c.contains("!com.hexhaki.piece.server.SeaShipsServer.sails(this) && super.m_142391_()")
+            && ships.contains("s.signOff(fighter)"), "a passenger goes with their ship; one won over by a player is hers no longer");
+        Check.that(Files.readString(SRC.resolve("fleet/FleetShip.java")).contains("if (e != null && com.hexhaki.piece.server.SeaShipsServer.sails(e)) {"),
+            "a ship gone from the sea takes no one a player won over");
         for (int look = 14; look < CivilianRules.LOOKS.length; look++) {
             for (String end : new String[] {"", "_closed"}) {
                 Check.that(Files.exists(Path.of("src/main/resources/assets/hexhaki/textures/piece/npc/civilian_" + look + end + ".png")), "painted: " + look);

@@ -2117,12 +2117,23 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         this.provokedBy = ship.m_19879_();
     }
 
+    /** The sea's own ship: {@code mob} is of her crew no longer (a player won them over): no post, no gun, not counted among her hands. */
+    public void signOff(Mob mob) {
+        this.crew.remove(mob.m_20148_());
+        this.officers.remove(mob.m_20148_());
+        if (mob.m_20148_().equals(this.helmsman)) {
+            this.helmsman = null;
+        }
+        this.leavePost(mob);
+        this.posts.remove(mob.m_20148_());
+    }
+
     /** 5.3.8: the sea's own ship gone from the world, with every one of her crew still in it. */
     public void vanish(ServerLevel level) {
         for (java.util.UUID id : this.crew) {
             Entity e = level.m_8791_(id);
-            if (e != null) {
-                e.m_146870_();
+            if (e != null && com.hexhaki.piece.server.SeaShipsServer.sails(e)) {
+                e.m_146870_(); // never one a player has won over
             }
         }
         this.crew.clear();

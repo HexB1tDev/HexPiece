@@ -356,6 +356,7 @@ public class Civilian extends PathfinderMob implements Wed, Acts {
             com.hexhaki.piece.server.ShipFamily.brush(this, now);
         }
         if (PathPace.beat(now, this, 100)) {
+            com.hexhaki.piece.server.SeaShipsServer.crewCheck(this, level);
             com.hexhaki.piece.server.Towns.beat(this, level, now);
         }
         if (this.busy(level, now)) {
@@ -453,9 +454,15 @@ public class Civilian extends PathfinderMob implements Wed, Acts {
         return hurt;
     }
 
-    /** Townsfolk go when no one is near; one spawned by command stays. */
+    /** A passer-by goes when no one is near; a village's own stay, and a ship's passengers go with their ship alone. */
     @Override
     public boolean m_6785_(double distanceSqr) {
-        return !this.getPersistentData().m_128471_("HexPieceStays");
+        return !this.getPersistentData().m_128471_("HexPieceStays") && !this.getPersistentData().m_128441_(com.hexhaki.piece.server.SeaShipsServer.CREW);
+    }
+
+    /** A passenger of one of the sea's own ships is never saved, as the ship is not: they are gone together, never left behind at sea. */
+    @Override
+    public boolean m_142391_() {
+        return !com.hexhaki.piece.server.SeaShipsServer.sails(this) && super.m_142391_();
     }
 }

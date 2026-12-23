@@ -17,11 +17,7 @@ import java.util.List;
 import java.util.function.IntUnaryOperator;
 
 /**
- * 5.4.9 (the owner: "we could use better rob mechanics on NPCs ... The rob dialogue is pretty flat, and they don't really give you
- * anything. After robbing an NPC once ... you shouldn't be able to rob them again. There should also be chances of the NPC running away
- * to call a marine if anyone is nearby, or them fighting back if the player isn't, like, a big pirate. Because if the pirate is like an
- * emperor, like a big shot with a big bounty, then they shouldn't ... As a marine, you shouldn't be able to rob people"): a pirate's
- * robbery of a townsperson ("Hand over your valuables.", npc/SeaTalk.Choice.ROB), pure; server/RobberyServer does it.
+ * A pirate's robbery of a townsperson ("Hand over your valuables.", npc/SeaTalk.Choice.ROB), pure; server/RobberyServer does it.
  *
  * <p>One try for each pirate at each townsperson, whatever came of it ({@link #ALREADY} after it): no robbing the same one twice, no
  * trying again and again until it works. Its answer ({@link #outcome}) by the robber's bounty and its own temper: an Emperor's bounty
@@ -96,7 +92,7 @@ public final class Robbery {
 
     /**
      * What it hands over, by its trade (half again and some Hexes more, {@code shaking}): Minecraft's own things of its trade, and for a
-     * cook, a fisher and an innkeeper the owner's seafood (cooking/Seafood: the catch for a fisher, dishes for the others). {@code roll}
+     * cook, a fisher and an innkeeper seafood (cooking/Seafood: the catch for a fisher, dishes for the others). {@code roll}
      * gives 0 to n-1.
      */
     public static List<Take> loot(SeaTalk.Trade trade, boolean shaking, IntUnaryOperator roll) {
@@ -107,7 +103,7 @@ public final class Robbery {
                 seafood(out, 0, 3, 6, roll);
                 add(out, "minecraft:string", 2, 5, roll);
             }
-            case MERCHANT -> {
+            case MERCHANT, TRAVELER -> {
                 add(out, HexRules.ITEM, 40, 90, roll);
                 add(out, "minecraft:gold_nugget", 5, 12, roll);
                 if (roll.applyAsInt(3) == 0) {

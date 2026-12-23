@@ -318,6 +318,8 @@ public class UiPreview {
                 false, "open", 1},
             {"talk-civilian", "civilian_7", com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN, com.hexhaki.piece.npc.SeaTalk.Temper.CHATTY,
                 Faction.PIRATE, -8, false, "open", 0},
+            {"talk-traveler", "civilian_18", com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN, com.hexhaki.piece.npc.SeaTalk.Temper.SHREWD,
+                Faction.PIRATE, 4, false, "open", 0},
             {"talk-topics", "civilian_0", com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN, com.hexhaki.piece.npc.SeaTalk.Temper.GRUFF, Faction.MARINE,
                 8, false, "topics", 0},
             {"talk-typing", "pirate_9", com.hexhaki.piece.npc.SeaTalk.Speaker.PIRATE, com.hexhaki.piece.npc.SeaTalk.Temper.CUNNING, Faction.PIRATE,
@@ -350,7 +352,7 @@ public class UiPreview {
                 : com.hexhaki.piece.npc.SeaTalk.Family.NONE;
             com.hexhaki.piece.npc.SeaTalk.Context c = new com.hexhaki.piece.npc.SeaTalk.Context(speaker, temper, (Integer) shot[8], female,
                 com.hexhaki.piece.npc.SeaNames.given(seed, female), seed, speaker == com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN
-                ? com.hexhaki.piece.npc.SeaTalk.Trade.of(3) : null, (Faction) shot[4], regard, ally, ally, false, false, 0, false, false, true,
+                ? com.hexhaki.piece.npc.CivilianRules.trade(Integer.parseInt(((String) shot[1]).substring(9))) : null, (Faction) shot[4], regard, ally, ally, false, false, 0, false, false, true,
                 family);
             com.hexhaki.piece.npc.SeaTalk.Page page = shot[7].equals("topics") ? com.hexhaki.piece.npc.SeaTalk.topics(c)
                 : shot[7].equals("lessons") ? com.hexhaki.piece.npc.SeaTalk.lessons(c) : com.hexhaki.piece.npc.SeaTalk.open(c);

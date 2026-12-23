@@ -111,6 +111,9 @@ public final class Towns {
                 gone(c, level, now);
             }
             c.home(null);
+            if (stray(c, level, now)) {
+                c.m_146870_();
+            }
             return;
         }
         if (c.home() == null) {
@@ -126,6 +129,11 @@ public final class Towns {
                 return;
             }
             Saved saved = saved(level);
+            if (VillageGround.chosen(c.m_20185_(), c.m_20189_(), seed) == null && saved.towns.get(Islands.id(c.m_20185_(), c.m_20189_(), seed)) == null) {
+                // no village on this island: a friend of a player's set ashore lives here alone, and founds no town
+                c.home(new int[] {(int) Math.floor(c.m_20185_()), (int) Math.floor(c.m_20186_()), (int) Math.floor(c.m_20189_())});
+                return;
+            }
             Town.Home h = saved.towns.computeIfAbsent(Islands.id(c.m_20185_(), c.m_20189_(), seed), id -> new Town()).settle(c.m_20148_(), c.look(),
                 (int) Math.floor(c.m_20185_()), (int) Math.floor(c.m_20186_()), (int) Math.floor(c.m_20189_()), now);
             saved.m_77762_();
@@ -141,6 +149,35 @@ public final class Towns {
             c.m_21573_().m_26573_();
             c.m_6021_(h[0] + 0.5, h[1], h[2] + 0.5);
         }
+    }
+
+    /**
+     * Whether {@code c} has no place here (npc/CivilianRules.stray: a passer-by from before, a passenger whose ship is gone, a merchant
+     * after dark) and may go now: no one talks to them, holds them or sees them.
+     */
+    private static boolean stray(Civilian c, ServerLevel level, long now) {
+        CompoundTag data = c.getPersistentData();
+        boolean stays = data.m_128471_("HexPieceStays") || !ShipFamily.homeOf(c).isEmpty()
+            || !FamilyServer.couple(c).m_128461_("Partner").isEmpty();
+        return CivilianRules.stray(stays, data.m_128441_(SeaShipsServer.CREW), data.m_128441_(WorldEvents.TAG), village(c, level),
+            c.trade() == SeaTalk.Trade.TRAVELER, level.m_46461_())
+            && !c.inTalk(now) && !Hearts.out(c) && !RomanceActs.holds(c) && Arrivals.unseen(level, c.m_20185_(), c.m_20189_(), CivilianRules.GOES);
+    }
+
+    /** Whether {@code c} stands in a village: near one of its homes. */
+    private static boolean village(Civilian c, ServerLevel level) {
+        Town town = saved(level).towns.get(Islands.id(c.m_20185_(), c.m_20189_(), level.m_7328_()));
+        if (town == null) {
+            return false;
+        }
+        for (Town.Home h : town.homes()) {
+            double dx = h.x() + 0.5 - c.m_20185_();
+            double dz = h.z() + 0.5 - c.m_20189_();
+            if (dx * dx + dz * dz < CivilianRules.VILLAGE * CivilianRules.VILLAGE) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** A new home for someone of {@code look} on {@code island} (server/TownGrowth). */

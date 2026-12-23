@@ -1388,6 +1388,6 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Acts {
     /** 5.3.8: one of a sea's own ship's crew is never saved (as its ship is not: they go together). */
     @Override
     public boolean m_142391_() {
-        return !this.getPersistentData().m_128441_(com.hexhaki.piece.server.SeaShipsServer.CREW) && super.m_142391_();
+        return !com.hexhaki.piece.server.SeaShipsServer.sails(this) && super.m_142391_();
     }
 }

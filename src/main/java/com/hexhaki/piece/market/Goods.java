@@ -139,7 +139,7 @@ public final class Goods {
             return List.of();
         }
         return switch (trade) {
-            case MERCHANT -> List.of(Kind.FARM, Kind.SEA, Kind.YARD, Kind.FINE);
+            case MERCHANT, TRAVELER -> List.of(Kind.FARM, Kind.SEA, Kind.YARD, Kind.FINE);
             case FARMER -> List.of(Kind.FARM);
             case FISHER -> List.of(Kind.SEA);
             case DOCKHAND -> List.of(Kind.YARD);

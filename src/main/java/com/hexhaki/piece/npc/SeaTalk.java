@@ -276,7 +276,9 @@ public final class SeaTalk {
         /** 5.4.7: the cook, who sells a day's menu of seafood and the cookbook (cooking/Galley). */
         COOK("Cook"),
         /** The rich of a town, who buy Devil Fruits (market/FruitTrade), and the one who runs it. */
-        NOBLE("Noble"), MAYOR("Mayor");
+        NOBLE("Noble"), MAYOR("Mayor"),
+        /** On the road from island to island, a stall on their back: the one townsperson met away from a village (server/CivilianSpawner). */
+        TRAVELER("Traveling Merchant");
 
         public final String title;
 
@@ -582,7 +584,8 @@ public final class SeaTalk {
                 : new Reply("I'm no cook. Ask at the kitchen.", 0, Effect.NONE);
             case DEED -> c.trade() == Trade.MAYOR ? new Reply(pick(DEED_SHOWN, c.seed() + c.regard()), 0, Effect.DEED)
                 : new Reply("That's the mayor's business.", 0, Effect.NONE);
-            case TRADE -> trades(c.trade()) ? new Reply(pick(c.trade() == Trade.NOBLE ? NOBLE_OPENED : MARKET_OPENED, c.seed() + c.regard()), 0,
+            case TRADE -> trades(c.trade()) ? new Reply(pick(c.trade() == Trade.NOBLE ? NOBLE_OPENED : c.trade() == Trade.TRAVELER
+                ? TRAVELER_OPENED : MARKET_OPENED, c.seed() + c.regard()), 0,
                 Effect.MARKET) : new Reply("I've nothing to trade.", 0, Effect.NONE);
             // 5.4.9: a robbery is the server's (server/RobberyServer: the world decides what comes of it); never answered here
             case ROB -> new Reply("", 0, Effect.CLOSE);
@@ -741,6 +744,15 @@ public final class SeaTalk {
                 default -> given + ", " + title(c) + ". Sworn to protect the people of the sea, whatever it costs.";
             };
             default -> {
+                if (c.trade() == Trade.TRAVELER) {
+                    yield switch (c.temper()) {
+                        case TIMID -> "I'm " + given + ". I only pass through. P-please don't rob me.";
+                        case GRUFF -> given + ". I sell things. Then I leave.";
+                        case CHATTY -> "I'm " + given + "! Traveling merchant! I've slept on forty islands and been overcharged on every one!";
+                        case SHREWD -> given + ". Traveling merchant. What costs a fortune in town costs a little less out here.";
+                        default -> "I'm " + given + ", a traveling merchant. The next village is always just over the hill.";
+                    };
+                }
                 String trade = c.trade() == null ? "I live here" : "I'm the " + c.trade().title.toLowerCase(java.util.Locale.ROOT) + " around here";
                 yield switch (c.temper()) {
                     case TIMID -> "I'm " + given + ". " + trade + ". N-nobody important.";
@@ -884,6 +896,9 @@ public final class SeaTalk {
             case MAYOR -> t == Temper.GRUFF ? "Roofs, wells, quarrels over fences. That's a mayor's day. Every day."
                 : pick(new String[] {"I run the town. The deeds, the docks, the taxes, and whoever let the goats out again.",
                     "Every stone here has a paper, and every paper is in my desk. Someone has to keep an island in order."}, roll);
+            case TRAVELER -> t == Temper.GRUFF ? "Walk, sell, walk on. The pack gets lighter, the purse gets heavier. That's the job."
+                : pick(new String[] {"I buy on one island and sell on the next. My shop is whatever I can carry.",
+                    "No stall, no roof, no rent. I go where the roads go and sell what the last town had too much of."}, roll);
             default -> pick(new String[] {"I patch up whoever comes through the door. Pirate or Marine, blood's the same colour.",
                 "I'm the only doctor for three islands. Try not to need me."}, roll);
         };
@@ -1179,6 +1194,8 @@ public final class SeaTalk {
     static final String[] MARKET_OPENED = {"Buying or selling? Either suits me.", "Have a look. Prices are fair, whatever my neighbour says.",
         "What have you brought me? Or what can I send you off with?", "Straight off the cart. See for yourself.",
         "If the next island makes it, I'm paying well for it.", "Coin first, friendship after. I'm joking. Mostly."};
+    static final String[] TRAVELER_OPENED = {"Everything I own is on my back. Have a look.", "I'll be over the next hill by nightfall, so let's deal now.",
+        "Carried all the way from the last island. Mind the straps.", "Out here I'm the only shop there is. Lucky I'm an honest one."};
     static final String[] NOBLE_OPENED = {"I collect rarities. Ordinary rarities bore me.", "If it has swirls on it, I am listening.",
         "My cellar holds wine older than this town. What it lacks is fruit.", "Show me something I could not simply order."};
     static final String[] FRUIT_BOUGHT = {"Exquisite! And no, I shan't be taking a bite.", "Marvellous. My guests will talk of nothing else.",

@@ -407,7 +407,7 @@ public final class TalkTests {
         Check.that(men && women, "townsmen and townswomen");
         Check.that(trades.size() == SeaTalk.Trade.values().length, "every trade has a look");
         Check.that(!SeaNames.given(1, true).equals(SeaNames.given(1, false)), "women's and men's names");
-        Check.that(CivilianRules.FAR > CivilianRules.NEAR && CivilianRules.CROWD > 0, "townsfolk spawn numbers in range");
+        Check.that(CivilianRules.FAR > CivilianRules.NEAR, "townsfolk spawn numbers in range");
     }
 
     // ------------------------------------------------------------------ 4.2.7: by where the player stands

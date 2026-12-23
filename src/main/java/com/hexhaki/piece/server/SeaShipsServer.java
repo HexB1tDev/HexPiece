@@ -181,9 +181,8 @@ public final class SeaShipsServer {
     }
 
     /**
-     * 5.4.2 (the owner: "only if you're close to the island. Like, to an island"): whether an island lies near (x, z): of the columns
-     * looked at round it (16 bearings, every 24 blocks out to SeaShips.ISLAND_NEAR, only where the world is loaded), at least
-     * SeaShips.LAND_SEEN stand on dry ground (their floor at the sea's surface or above it).
+     * Whether an island lies near (x, z): of the columns looked at round it (16 bearings, every 24 blocks out to SeaShips.ISLAND_NEAR, only
+     * where the world is loaded), at least SeaShips.LAND_SEEN stand on dry ground (their floor at the sea's surface or above it).
      */
     static boolean nearLand(ServerLevel level, double x, double z) {
         int sea = level.m_5736_();
@@ -399,13 +398,33 @@ public final class SeaShipsServer {
     static final String CREW_MISSED = "HexPieceCrewMissed";
 
     /**
-     * One of a ship's crew, every five seconds: its ship still in the world, it stays hers; missed twice running (left behind ashore, or
-     * its ship gone and it not with her), it is its own again (it goes as any patrol does).
+     * Whether {@code body} sails with one of the sea's own ships: her crew or a passenger, gone with her and never saved. One a player has
+     * won over (a friend aboard the player's ship, a partner, one who follows them: they stay) is hers no longer.
      */
-    public static void crewCheck(SeaFighter fighter, ServerLevel level) {
+    public static boolean sails(net.minecraft.world.entity.Entity body) {
+        net.minecraft.nbt.CompoundTag data = body.getPersistentData();
+        return data.m_128441_(CREW) && !data.m_128471_("HexPieceStays");
+    }
+
+    /**
+     * One of a ship's crew or passengers, every five seconds: its ship still in the world, it stays hers; missed twice running (left behind
+     * ashore, or its ship gone and it not with her), or won over by a player ({@link #sails}), it is its own again (it goes as any patrol
+     * does).
+     */
+    public static void crewCheck(net.minecraft.world.entity.Mob fighter, ServerLevel level) {
         net.minecraft.nbt.CompoundTag data = fighter.getPersistentData();
         String of = data.m_128461_(CREW);
         if (of.isEmpty()) {
+            return;
+        }
+        if (!sails(fighter)) {
+            for (FleetShip s : Decks.ships(level)) {
+                if (of.equals(s.m_20148_().toString())) {
+                    s.signOff(fighter);
+                }
+            }
+            data.m_128473_(CREW);
+            data.m_128473_(CREW_MISSED);
             return;
         }
         for (FleetShip s : Decks.ships(level)) {

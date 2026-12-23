@@ -60,17 +60,16 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Phase 6 of the owner's Progression list: the timed world events (event/WorldEvent, event/EventRules). One at a time, server-wide:
- * drawn round an online player at random (a stretch of open sea, an island, the sea off an island's shore, or anywhere), then on for its
- * minutes. 5.6.7 (the owner: "the events should not be broadcasted unless its relevant, like marine blockades should only be when
- * entering an island dominated by the marines ... its meant to be random not announced ... we like the element of surprise"): never
- * announced. A player learns of one only on coming upon it (within its reach: one line in the chat, its card on the HUD, the Quests
- * tab's EVENTS), or for the cooking festival on cooking one of its dishes; its news and its end go only to those who came upon it. A
- * Marine blockade closes round an island the Marines hold (world/IslandSide), a manhunt hides on a pirates' haunt. Its foes (sea beasts, the sea's own ships, fighters) come up only where a player is near
- * (the world loaded there), are marked with the event's number ({@link #TAG}) and are never saved: gone with no one about, they come
- * again when someone returns, the count of those still to beat kept. Every hand's points (hurt done to its foes, foes beaten, ships
- * sunk, a ship mended, the deeds it asks for: server/Quests.post hands each deed here) make their share of its rewards
- * (EventRules.reward); a hand offline at its end is paid at their next login. Its state lives in the overworld's saved data.
+ * The timed world events (event/WorldEvent, event/EventRules). One at a time, server-wide: drawn
+ * round an online player at random (a stretch of open sea, an island, the sea off an island's shore, or anywhere), then on for its minutes.
+ * Never announced. A player learns of one only on coming upon it (within its reach: one line in the chat, its card on the HUD, the Quests
+ * tab's EVENTS), or for the cooking festival on cooking one of its dishes; its news and its end go only to those who came upon it. A Marine
+ * blockade closes round an island the Marines hold (world/IslandSide), a manhunt hides on a pirates' haunt. Its foes (sea beasts, the sea's
+ * own ships, fighters) come up only where a player is near (the world loaded there), are marked with the event's number ({@link #TAG}) and
+ * are never saved: gone with no one about, they come again when someone returns, the count of those still to beat kept. Every hand's points
+ * (hurt done to its foes, foes beaten, ships sunk, a ship mended, the deeds it asks for: server/Quests.post hands each deed here) make
+ * their share of its rewards (EventRules.reward); a hand offline at its end is paid at their next login. Its state lives in the overworld's
+ * saved data.
  *
  * <p>The clock is the server's game time (Level.getGameTime: a bed or /time never moves it): events cannot be hurried by sleeping.
  */
@@ -1067,7 +1066,8 @@ public final class WorldEvents {
             }
             if (!has && first != null) {
                 first.getPersistentData().m_128356_(WARES, s.serial);
-                first.m_6593_(com.hexhaki.piece.chat.Chat.of("§6Merchant §f" + first.title()));
+                first.setup(com.hexhaki.piece.npc.CivilianRules.lookOf(com.hexhaki.piece.npc.SeaTalk.Trade.TRAVELER, random.m_188503_(16)));
+                first.m_6593_(com.hexhaki.piece.chat.Chat.of("§6" + first.title()));
             }
             if (first != null && level.m_46467_() % 400L == 0L) {
                 Bubbles.say(first, "Rare goods! Come aboard and see!");

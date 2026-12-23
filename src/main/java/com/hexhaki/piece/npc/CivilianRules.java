@@ -11,7 +11,7 @@
 package com.hexhaki.piece.npc;
 
 /**
- * 4.1.9 (the owner: "new civilian mob (like humans in hexghoul)"): the townsfolk's numbers (pure, tested): their looks (tools/npc_skins.py
+ * The townsfolk's numbers (pure, tested): their looks (tools/npc_skins.py
  * paints civilian_<look>.png in this order, each dressed for its trade), how often they turn up and how many at most, how they run.
  */
 public final class CivilianRules {
@@ -20,26 +20,31 @@ public final class CivilianRules {
         // 5.4.7: the cooks, a man and a woman (looks past the first twelve: a townsperson's look is kept, so none already met changes)
         {8, 0}, {8, 1},
         // a town's nobles and its mayor, a man and a woman each: only ever settled in a town (server/Towns), never passing through
-        {9, 0}, {9, 1}, {10, 0}, {10, 1}};
-    /** How many of the looks are ordinary townsfolk's: anyone's who turns up by chance. */
+        {9, 0}, {9, 1}, {10, 0}, {10, 1},
+        // the traveling merchants, a man and a woman: the only ones met away from a village
+        {11, 0}, {11, 1}};
+    /** How many of the looks are ordinary townsfolk's (one whose look was lost is dressed as one of them). */
     public static final int ORDINARY = 14;
     public static final double HEALTH = 20.0;
     public static final double SPEED = 0.28;
     /**
-     * Travellers come by on an island by day (server/CivilianSpawner): one try for each player every EVERY ticks with CHANCE, one or two
-     * together, none where CROWD townsfolk are about already within CROWD_RANGE: a town has its own people. They walk on through, PAST
-     * beyond the player and up to WIDE to a side, for at most WALK ticks.
+     * Townsfolk live in villages and are met nowhere else, a traveling merchant excepted (server/CivilianSpawner): by day one may come by
+     * a player on an island, one try for each player every EVERY ticks with CHANCE (about one a day), alone, and none while another is
+     * within APART. They walk on through, PAST beyond the player and up to WIDE to a side, for at most WALK ticks.
      */
     public static final int EVERY = 600;
-    public static final float CHANCE = 0.3F;
-    public static final int CROWD = 4;
-    public static final double CROWD_RANGE = 64.0;
+    public static final float CHANCE = 0.05F;
+    public static final double APART = 160.0;
     public static final double PAST = 40.0;
     public static final double WIDE = 20.0;
     public static final long WALK = 2400L;
-    /** 6.0.7: they come this near to this far out, on a spot no player sees (server/Arrivals). */
+    /** They come this near to this far out, on a spot no player sees (server/Arrivals). */
     public static final double NEAR = 40.0;
     public static final double FAR = 80.0;
+    /** One with no place where they are goes once no player is this near or sees them (blocks: {@link #stray}). */
+    public static final double GOES = 24.0;
+    /** Whoever stands this near a home of a village is in it (blocks). */
+    public static final double VILLAGE = 72.0;
     /** How near a fight makes them run, and for how long they run (ticks); how fast. */
     public static final double FIGHT_NEAR = 12.0;
     public static final int RUN_TICKS = 120;
@@ -59,6 +64,15 @@ public final class CivilianRules {
     public static final int MARINE_GRUDGE = 2400;
 
     private CivilianRules() {
+    }
+
+    /**
+     * Whether one of the townsfolk has no place where they are, and goes once out of sight: not one who stays (a village's own, a partner,
+     * a friend of a player's), nor a ship's while she is there ({@code aboard}), nor an event's, nor in a village; a traveling merchant
+     * only once the day is over.
+     */
+    public static boolean stray(boolean stays, boolean aboard, boolean event, boolean village, boolean traveler, boolean day) {
+        return !stays && !aboard && !event && !village && !(traveler && day);
     }
 
     public static boolean female(int look) {
