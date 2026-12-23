@@ -278,6 +278,9 @@ public final class PiecePatch implements Opcodes {
     static final String EMITTER = "Lcom/lowdragmc/photon/client/gameobject/emitter/particle/ParticleEmitter;";
     static final String EMITTER_5 = "(IIFFI)" + EMITTER;
     static final Object[][] CALL_REDIRECTS = {
+        // the Energy every Haki burns is server/EnergyServer's: the original tick's own drains and refill change nothing
+        {CONTROLLER, "tick", "com/hexhaki/data/HakiData", "energy", "(Lnet/minecraft/world/entity/player/Player;F)V",
+            "com/hexhaki/piece/server/EnergyServer", "original", 4},
         {"com/hexhaki/fruit/client/FruitKeys", "tick", "com/hexhaki/fruit/client/FruitClient", "active", "()Z", HOOKS, "fruitMouseActive", 1},
         {"com/hexhaki/fruit/client/FruitKeys", "interact", "com/hexhaki/fruit/client/FruitClient", "active", "()Z", HOOKS, "fruitMouseActive", 1},
         // 2.7.1 (the owner's new keys: "All keys of the mod (but haki) will now be the following Z, X, C, V, B, N, M. R For switching
@@ -528,10 +531,21 @@ public final class PiecePatch implements Opcodes {
         // 5.4.9 (the owner: "/hp board (teleports the player to their ship"): the original registers /hexpiece alone; /hp is HexPiece's,
         // open to every player for its board and closed to all but operators for everything else (server/PieceCommands.hp)
         {COMMANDS, "register", "(Lnet/minecraftforge/event/RegisterCommandsEvent;)V", "com/hexhaki/piece/server/PieceCommands", "original"},
-        // the owner's Progression list (5.5.7: "Devil Fruit abilities unlock through Fruit attribute investment instead of player
-        // levels"): every fruit move's lock is the Fruit points it needs, not its fruit mastery (progress/FruitUnlocks)
+        // a fruit's move is open once it is bought with skill points (progress/FruitUnlocks), not by its fruit mastery
         {"com/hexhaki/fruit/FruitData", "unlocked", "(Lnet/minecraft/world/entity/Entity;Lcom/hexhaki/fruit/FruitMove;)Z",
             "com/hexhaki/piece/progress/FruitUnlocks", "unlocked"},
+        // the Nika fruit's likewise, the server's word and the client's, and its moves' rests by the same book (server/NikaRests)
+        {"com/hexhaki/devilfruit/data/GearData", "unlocked", "(Lnet/minecraft/world/entity/player/Player;Lcom/hexhaki/devilfruit/data/GearAbility;)Z",
+            "com/hexhaki/piece/progress/FruitUnlocks", "gear"},
+        {"com/hexhaki/client/devilfruit/GearClientState", "unlocked", "(Lcom/hexhaki/devilfruit/data/GearAbility;)Z",
+            "com/hexhaki/piece/client/gear/NikaKeys", "unlocked"},
+        {"com/hexhaki/devilfruit/gameplay/GearServerController", "setCooldown", "(Lnet/minecraft/server/level/ServerPlayer;Ljava/lang/String;J)V",
+            "com/hexhaki/piece/server/NikaRests", "set"},
+        // and its blows weighed without a second count of points and Haki
+        {"com/hexhaki/devilfruit/gameplay/GearServerController", "punchDamage", "(Lnet/minecraft/server/level/ServerPlayer;F)F",
+            "com/hexhaki/piece/server/NikaRules", "punch"},
+        {"com/hexhaki/devilfruit/gameplay/GearServerController", "dawnPower", "(Lnet/minecraft/server/level/ServerPlayer;)F",
+            "com/hexhaki/piece/server/NikaRules", "dawnPower"},
         // 2.4.4 (the owner: "whenever haki stun lands on the entity or player, no matter if it's modded or not, I want that entity to
         // ragdoll and like fall ... instead of the current animation, that makes them like just like look up weird"): every stun's
         // knockdown (the release, the tap, the full charge, a charging user) is a fall (HakiFalls), not the swimming pose
@@ -753,10 +767,9 @@ public final class PiecePatch implements Opcodes {
         entries.put(THUNDERSTORM + ".class", transform(entries.get(THUNDERSTORM + ".class"), PiecePatch::thunderstormBolts));
         entries.put(STORM_LANCE + ".class", transform(entries.get(STORM_LANCE + ".class"), PiecePatch::lanceBolts));
         entries.put(FRUIT_ANIMATIONS + ".class", transform(entries.get(FRUIT_ANIMATIONS + ".class"), PiecePatch::fruitClips));
-        // 5.7.0, the one power system (the owner: "There's 2 different power systems at play ... Haki is meant to be unlocked through
-        // quests"): the original's Haki training, its fruit's and the Nika fruit's do nothing; its own gates (the Conqueror's 240
-        // Armament + 240 Observation, Ryou's 850 + 850, WiFi Haki's 450/450/500) read the quests; the masteries read the attributes
-        // (server/OnePower)
+        // one system of progress: the original's Haki training, its fruit's and the Nika fruit's do nothing; its own gates (the Conqueror's
+        // 240 Armament + 240 Observation, Ryou's 850 + 850, WiFi Haki's 450/450/500) read the quests; the masteries read the skill
+        // points and the quests (server/OnePower), and the Energy's depth Stamina's points (progress/HakiPool)
         entries.put(PROGRESSION + ".class", transform(entries.get(PROGRESSION + ".class"), node -> {
             String sp = "(Lnet/minecraft/server/level/ServerPlayer;)Z";
             trampoline(method(node, "award", "(Lnet/minecraft/server/level/ServerPlayer;Lcom/hexhaki/data/HakiType;ILjava/lang/String;I)Z"),
@@ -766,6 +779,9 @@ public final class PiecePatch implements Opcodes {
             trampoline(method(node, "wifiHakiUnlocked", sp), ONE_POWER, "awakened");
             trampoline(method(node, "advancedHakiUnlocked", sp), ONE_POWER, "ryou");
         }));
+        entries.put("com/hexhaki/data/HakiData.class", transform(entries.get("com/hexhaki/data/HakiData.class"),
+            node -> trampoline(method(node, "maxEnergy", "(Lnet/minecraft/world/entity/player/Player;)F"), "com/hexhaki/piece/progress/HakiPool",
+                "max")));
         entries.put("com/hexhaki/fruit/FruitData.class", transform(entries.get("com/hexhaki/fruit/FruitData.class"),
             node -> trampoline(method(node, "award", "(Lnet/minecraft/world/entity/Entity;I)V"), ONE_POWER, "fruitAward")));
         entries.put("com/hexhaki/devilfruit/data/GearData.class", transform(entries.get("com/hexhaki/devilfruit/data/GearData.class"),

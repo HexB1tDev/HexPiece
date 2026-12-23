@@ -120,9 +120,9 @@ public final class PieceConfig {
         PVP_HAKI_FLOOR = b.comment("The share of a Haki's bonus at no mastery (it grows to all of it at full mastery).")
             .defineInRange("hakiAtNoMastery", pc.hakiFloor(), 0, 1);
         PVP_HAKI_FULL = b.comment("The attribute points of full Haki mastery.").defineInRange("hakiFullPoints", (double) pc.hakiFull(), 1, 5000);
-        PVP_OFFENSE_TOP = b.comment("The most offensive progression (Combat or Fruit points) adds to a PvP hit (1.5: at most 2.5 times).")
+        PVP_OFFENSE_TOP = b.comment("The most offensive progression (Strength's points) adds to a PvP hit (1.5: at most 2.5 times).")
             .defineInRange("offenseTop", pc.offenseTop(), 0, 50);
-        PVP_DEFENSE_TOP = b.comment("The most the progression defenses (Vitality's toughness, Endurance, Armament's guard together) divide a"
+        PVP_DEFENSE_TOP = b.comment("The most the progression defenses (Vitality's toughness and Armament's guard together) divide a"
             + " PvP hit by, minus one (1.5: at most 2.5 times).").defineInRange("defenseTop", pc.defenseTop(), 0, 50);
         PVP_BEND = b.comment("How early the progression returns diminish (0: a straight line; 3: half the points give about 80%).")
             .defineInRange("returnsBend", pc.bend(), 0, 20);

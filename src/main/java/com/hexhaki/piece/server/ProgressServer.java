@@ -41,24 +41,23 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The owner's Progression list, phase 1 (docs/handoff/progression-plan.md): a player's level, XP and skill points (one a level, the
- * owner: "Every level rewards +1 Skill Point, which can be invested into eight attributes"), kept with the player (their persisted
- * data, ProfileServer.root), sent to them (network/S2CProgress) as they log in and on every change. The server decides everything: XP
- * from the deeds below, a point spent only if it is free (network/C2SProgress), what each attribute does (progress/ProgressRules) laid on
- * here or where its power lives.
+ * A player's level, XP and skill points (one a level), kept with the player (their persisted data, ProfileServer.root), sent to them
+ * (network/S2CProgress) as they log in and on every change. The server decides everything: XP from the deeds below, a point spent only if
+ * it is free (network/C2SProgress), on a mastery, a Haki or a move of their fruit ({@link FruitPoints}); what a point does
+ * (progress/ProgressRules) is laid on here or where its power lives.
  *
  * <p>XP: a foe beaten (its health, a player or a sea fighter worth more, one player's same victim not again for ten minutes, never a
- * crewmate's), a sea beast, a ship sunk, a plank laid in a hull, a treasure found, a robbery (the numbers progress/ProgressConfig's; the
- * quests come in phase 2). The attributes laid on here: Vitality (maximum health), Endurance (damage and knockback taken), Combat,
- * Armament and Fruit (the damage dealt, the coat's guard), Expertise's fishing luck (Minecraft's luck); Visual in ObservationServer,
- * Conqueror's in ConquerorRelease and ConquerorGust, Expertise's repairs in fleet/FleetServer, the Fruit's unlocks in
- * progress/FruitUnlocks.</p>
+ * crewmate's), a sea beast, a ship sunk, a plank laid in a hull, a treasure found, a robbery (the numbers progress/ProgressConfig's).
+ * Laid on here: Vitality (maximum health, toughness) and Expertise's fishing luck (Minecraft's luck). Strength is server/PvpDamage's,
+ * Stamina, Armament's and Visual's Energy server/EnergyServer's, Visual's dodge ObservationServer's, the Conqueror's range
+ * ConquerorRelease's and ConquerorGust's, Expertise's repairs fleet/FleetServer's.</p>
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class ProgressServer {
     static final String KEY = "Progress";
     /** The attribute modifiers' ids (one each, replaced as points change). */
     static final UUID HEALTH_ID = UUID.fromString("6f1b8e3a-5d2c-4c8e-9a51-0b7e2f6d4a10");
+    /** An attribute that is gone: its modifier is taken off whoever still wears it. */
     static final UUID KNOCKBACK_ID = UUID.fromString("6f1b8e3a-5d2c-4c8e-9a51-0b7e2f6d4a11");
     static final UUID LUCK_ID = UUID.fromString("6f1b8e3a-5d2c-4c8e-9a51-0b7e2f6d4a12");
     /** How long one player's victim gives no XP again (ticks: ten minutes). */
@@ -88,7 +87,6 @@ public final class ProgressServer {
     public static void stopped(ServerStoppedEvent event) {
         loaded = false;
         VICTIMS.clear();
-        ENERGY.clear();
     }
 
     static ProgressConfig load(Path file) {
@@ -116,10 +114,22 @@ public final class ProgressServer {
         if (!root.m_128441_(KEY)) {
             CompoundTag t = new CompoundTag();
             t.m_128405_("Level", 1);
+            t.m_128405_(KIND, POINTS);
             root.m_128365_(KEY, t);
         }
-        return root.m_128469_(KEY);
+        CompoundTag t = root.m_128469_(KEY);
+        if (t.m_128451_(KIND) < POINTS) {
+            // points spent on the attributes of before: every one of them free again
+            t.m_128405_(KIND, POINTS);
+            t.m_128385_("Spent", new int[Attribute.values().length]);
+            t.m_128405_("Focus", 0);
+        }
+        return t;
     }
+
+    /** Which attributes the points kept were spent on: raised when they change, so the points come back free. */
+    private static final String KIND = "Kind";
+    private static final int POINTS = 3;
 
     public static int level(ServerPlayer player) {
         return Math.max(1, tag(player).m_128451_("Level"));
@@ -148,7 +158,7 @@ public final class ProgressServer {
         for (int s : spent(player)) {
             used += s;
         }
-        return Math.max(0, ProgressRules.points(level(player)) - used);
+        return Math.max(0, ProgressRules.points(level(player)) - used - FruitPoints.spent(player));
     }
 
     /** The attribute every new point goes into on its own (null none, or one that takes no more). */
@@ -203,8 +213,11 @@ public final class ProgressServer {
         }
     }
 
-    /** The Masteries page asks (network/C2SProgress): points spent, Auto set or taken off, or every free point spread evenly. */
-    public static void asked(ServerPlayer player, int op, int attribute, int count) {
+    /**
+     * The log asks (network/C2SProgress): points spent, Auto set or taken off, every free point spread evenly over the masteries or the
+     * Haki, a move of the fruit bought, or a page's points given back.
+     */
+    public static void asked(ServerPlayer player, int op, int attribute, int count, String move) {
         switch (op) {
             case com.hexhaki.piece.network.C2SProgress.FOCUS -> {
                 Attribute a = Attribute.byOrdinal(attribute);
@@ -216,11 +229,19 @@ public final class ProgressServer {
                 for (Attribute a : Attribute.values()) {
                     open[a.ordinal()] = OnePower.open(player, a);
                 }
-                tag(player).m_128385_("Spent", ProgressRules.spread(spent(player), open, free(player)));
+                tag(player).m_128385_("Spent", ProgressRules.spread(spent(player), attribute == 1 ? Attribute.HAKI : Attribute.MASTERIES, open,
+                    free(player)));
                 apply(player);
                 sync(player);
             }
             case com.hexhaki.piece.network.C2SProgress.SPEND -> spend(player, attribute, count);
+            case com.hexhaki.piece.network.C2SProgress.MOVE -> {
+                if (FruitPoints.buy(player, move)) {
+                    com.hexhaki.piece.PieceSounds.play(player, ProgressRules.SOUND, 0.6F, 1.25F);
+                    OnePower.sync(player);
+                }
+                sync(player);
+            }
             default -> {
             }
         }
@@ -255,7 +276,11 @@ public final class ProgressServer {
         t.m_128405_("Level", l);
         t.m_128356_("Xp", 0L);
         int[] s = spent(player);
-        int room = ProgressRules.points(l);
+        int room = ProgressRules.points(l) - FruitPoints.spent(player);
+        if (room < 0) {
+            FruitPoints.clear(player); // fewer points than the fruit's moves cost: they are given back whole
+            room = ProgressRules.points(l);
+        }
         for (int i = s.length - 1; i >= 0; i--) {
             int over = 0;
             for (int v : s) {
@@ -274,8 +299,7 @@ public final class ProgressServer {
     }
 
     /**
-     * /hp stats (5.7.0: sets the stats directly, 0 to 5,000): {@code a}'s
-     * points set to {@code value} (or every attribute's, {@code a} null), each within its own cap, whatever the level; returns how many
+     * /hp stats: {@code a}'s points set to {@code value} (or every attribute's, {@code a} null), each within its own cap, whatever the level; returns how many
      * attributes changed.
      */
     public static int setStats(ServerPlayer player, Attribute a, int value) {
@@ -297,33 +321,39 @@ public final class ProgressServer {
     /** Every point given back to spend again (/hp). */
     public static void respec(ServerPlayer player) {
         tag(player).m_128385_("Spent", new int[Attribute.values().length]);
+        FruitPoints.clear(player);
         apply(player);
         sync(player);
     }
 
     /** The player's level, XP and points sent to them. */
     public static void sync(ServerPlayer player) {
-        PieceNetwork.sendTo(player, new S2CProgress(level(player), xp(player), spent(player), tag(player).m_128451_("Focus") - 1, ""));
+        PieceNetwork.sendTo(player, message(player, ""));
     }
 
     /** The same with the server's config (as they log in: what the client shows and locks by). */
     public static void syncAll(ServerPlayer player) {
-        PieceNetwork.sendTo(player, new S2CProgress(level(player), xp(player), spent(player), tag(player).m_128451_("Focus") - 1,
-            ProgressConfig.get().write()));
+        PieceNetwork.sendTo(player, message(player, ProgressConfig.get().write()));
+    }
+
+    private static S2CProgress message(ServerPlayer player, String config) {
+        String fruit = FruitPoints.fruit(player);
+        return new S2CProgress(level(player), xp(player), spent(player), tag(player).m_128451_("Focus") - 1, config, fruit,
+            com.hexhaki.piece.progress.FruitShop.write(FruitPoints.bought(player)));
     }
 
     // ---------------------------------------------------------------------------------------------------------------- the effects
 
-    /** Vitality's health, Endurance's knockback resistance and Expertise's luck laid on the player (again, after any change). */
+    /** Vitality's health and Expertise's luck laid on the player (again, after any change). */
     public static void apply(ServerPlayer player) {
         int[] s = spent(player);
         modifier(player, Attributes.f_22276_, HEALTH_ID, "HexPiece Vitality", ProgressRules.health(s[Attribute.VITALITY.ordinal()]));
-        modifier(player, Attributes.f_22278_, KNOCKBACK_ID, "HexPiece Endurance", Math.min(1.0, Rage.times(player) * ProgressRules.knockback(s[Attribute.ENDURANCE.ordinal()])));
+        modifier(player, Attributes.f_22278_, KNOCKBACK_ID, "", 0.0);
         modifier(player, Attributes.f_22286_, LUCK_ID, "HexPiece Expertise", ProgressRules.luck(s[Attribute.EXPERTISE.ordinal()]));
         if (player.m_21223_() > player.m_21233_()) {
             player.m_21153_(player.m_21233_());
         }
-        OnePower.sync(player); // 5.7.0: the original's masteries read these points
+        OnePower.sync(player); // the original's masteries read these points
     }
 
     static void modifier(ServerPlayer player, net.minecraft.world.entity.ai.attributes.Attribute attribute, UUID id, String name, double amount) {
@@ -340,86 +370,48 @@ public final class ProgressServer {
     }
 
     /**
-     * The damage a player deals and takes, by their attributes (after every other change to it). A PvP hit (server/PvpDamage resolved
-     * it: its offense, Haki and scale already counted once) takes the PvP layer's defenses instead: one diminishing divisor for Vitality's
-     * toughness, Endurance and Armament's guard, and health with diminishing returns. Everything else (PvE) is as it always was.
+     * The damage a player takes, by their Vitality (after every other change to it; what a player deals is server/PvpDamage's). A PvP hit
+     * takes the PvP layer's defenses instead: one diminishing divisor for Vitality's toughness and Armament's guard, and health with
+     * diminishing returns.
      */
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void hurt(LivingHurtEvent event) {
         float amount = event.getAmount();
-        if (amount <= 0.0F) {
+        if (amount <= 0.0F || !(event.getEntity() instanceof ServerPlayer target)) {
             return;
         }
-        if (PvpDamage.resolved(event) && event.getEntity() instanceof ServerPlayer target) {
-            event.setAmount(PvpDamage.defend(event, target, amount));
-            return;
-        }
-        if (event.getSource().m_7639_() instanceof ServerPlayer by && by != event.getEntity()) {
-            int[] s = spent(by);
-            if (com.hexhaki.fruit.FruitData.active(by)) {
-                amount *= (float) ProgressRules.fruit(s[Attribute.FRUIT.ordinal()]);
-            } else {
-                amount *= (float) (Rage.times(by) * ProgressRules.combat(s[Attribute.COMBAT.ordinal()])); // (Rage doubles it)
-                if (com.hexhaki.data.HakiData.flag(by, "armamentOn")) {
-                    amount *= (float) ProgressRules.armament(s[Attribute.ARMAMENT.ordinal()]);
-                }
-            }
-        }
-        if (event.getEntity() instanceof ServerPlayer target) {
-            int[] s = spent(target);
-            amount /= (float) ProgressRules.toughness(s[Attribute.VITALITY.ordinal()]); // 5.7.0: Vitality past its health
-            amount *= (float) ((1.0 - ProgressRules.reduction(s[Attribute.ENDURANCE.ordinal()])) / Rage.times(target));
-            if (com.hexhaki.data.HakiData.flag(target, "armamentOn")) {
-                amount *= (float) (1.0 - ProgressRules.guard(s[Attribute.ARMAMENT.ordinal()]));
-            }
-        }
-        event.setAmount(amount);
+        event.setAmount(PvpDamage.resolved(event) ? PvpDamage.defend(event, target, amount)
+            : (float) (amount / ProgressRules.toughness(points(target, Attribute.VITALITY)) / Rage.times(target)));
     }
 
-    /** Each player's Haki energy at the end of their last tick (Armament's durability). */
-    private static final Map<UUID, Float> ENERGY = WorldMemory.of(new HashMap<>());
-
     /**
-     * Armament's durability (Armament, normal and Ryou, adds strength, protection and durability): while the coat is on,
-     * part of each tick's spent Haki energy is given back, so the coat lasts {@code ProgressRules.durability} times as long.
+     * Every five seconds: an operator's op mode, a quest done or a fruit gained or lost changes what the points open, and the quests are
+     * told of the points in each attribute and of a Haki brought to its top (Haki Without Equal).
      */
     @SubscribeEvent
     public static void tick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
-        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
+            || player.f_19797_ % 100 != 37) {
             return;
         }
-        if (player.f_19797_ % 100 == 37) {
-            OnePower.sync(player); // 5.7.0: an operator's op mode or a quest done changes what the points open
-            // the progression design: a Haki or Combat brought to its full mastery (Haki Without Equal, Master of Combat: 1000
-            // points, Visual's 100; Combat's deed keeps its "style:" key for saved progress); phase 4's stages ask for points in an attribute (5.7.0: the attributes are the one power)
-            int[] s = spent(player);
-            for (Attribute a : Attribute.values()) {
-                int p = s[a.ordinal()];
-                Quests.post(player, com.hexhaki.piece.quest.Deed.MASTERY, "attr:" + a.name(), p);
-                if (ProgressRules.mastery(a, p) >= 1000) {
-                    String lock = OnePower.lock(a);
-                    if (lock != null && HakiGates.open(player, lock)) {
-                        Quests.post(player, com.hexhaki.piece.quest.Deed.MASTERED, "haki:" + a.name(), 1);
-                    } else if (a == Attribute.COMBAT) {
-                        Quests.post(player, com.hexhaki.piece.quest.Deed.MASTERED, "style:" + ProfileServer.of(player).style().name(), 1);
-                    }
-                }
+        String fruit = FruitPoints.fruit(player);
+        if (!fruit.equals(FRUITS.put(player.m_20148_(), fruit))) {
+            FruitPoints.settle(player);
+            sync(player); // another fruit, or none: its moves are another list, and the points of the last one are free
+        }
+        OnePower.sync(player);
+        int[] s = spent(player);
+        for (Attribute a : Attribute.values()) {
+            int p = s[a.ordinal()];
+            Quests.post(player, com.hexhaki.piece.quest.Deed.MASTERY, "attr:" + a.name(), p);
+            if (p >= ProgressRules.cap(a)) {
+                Quests.post(player, com.hexhaki.piece.quest.Deed.MASTERED, (a.haki() ? "haki:" : "stat:") + a.name(), 1);
             }
         }
-        if (!com.hexhaki.data.HakiData.flag(player, "armamentOn") || com.hexhaki.data.HakiData.unlimitedEnergy(player)) {
-            ENERGY.remove(player.m_20148_());
-            return;
-        }
-        int points = spent(player)[Attribute.ARMAMENT.ordinal()];
-        float now = com.hexhaki.data.HakiData.energy(player);
-        Float before = ENERGY.get(player.m_20148_());
-        if (points > 0 && before != null && now < before) {
-            double keep = 1.0 - 1.0 / ProgressRules.durability(points);
-            now = Math.min(com.hexhaki.data.HakiData.maxEnergy(player), now + (float) ((before - now) * keep));
-            com.hexhaki.data.HakiData.energy(player, now);
-        }
-        ENERGY.put(player.m_20148_(), now);
     }
+
+    /** Each player's fruit as last seen (its key). */
+    private static final Map<UUID, String> FRUITS = WorldMemory.of(new HashMap<>());
 
     // ---------------------------------------------------------------------------------------------------------------- the XP
 
@@ -604,11 +596,6 @@ public final class ProgressServer {
             apply(player);
             syncAll(player);
         }
-    }
-
-    @SubscribeEvent
-    public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        ENERGY.remove(event.getEntity().m_20148_());
     }
 
     @SubscribeEvent

@@ -34,7 +34,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -143,7 +142,6 @@ public final class BajrangGun {
         send(player, run, BajrangClock.BEGUN, feet, (float) path.fx, (float) path.fz, 0, 0.0F, BajrangClock.KEYS_MOST);
         HakiServerController.animate(player, "bajrang_rise", 4);
         PowerTalk.great(player, "bajrang", 3);
-        player.m_5661_(Component.m_237113_("\u00a7c\u00a7lBAJRANG GUN"), true);
         sound(player, feet, IronSounds.RUMBLE, 1.2F, 0.6F);
         GearServerController.broadcast(player);
     }
@@ -211,7 +209,6 @@ public final class BajrangGun {
             (float) (p.rest - ground), t, BajrangClock.THROWN, run.hits, 0.0F, (float) r, (int) (run.over - t)));
         try {
             GearServerController.setCooldown(player, "bajrang", BajrangClock.COOLDOWN);
-            GomuMoves.resting(player, com.hexhaki.piece.gomu.GomuClock.BAJRANG, "cd_bajrang");
         } catch (RuntimeException failure) {
             // a cooldown that cannot be set never stops the move
         }

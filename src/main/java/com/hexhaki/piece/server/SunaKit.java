@@ -24,13 +24,13 @@ import net.minecraft.world.damagesource.DamageSource;
  */
 public final class SunaKit extends FruitKit {
     public static final List<FruitMove> MOVES=List.of(
-        new FruitMove("Desert Spada","[Z] hold",0,"suna_spada","Cut a 30-block fissure. Hold for Desert La Spada and release four blades in a fan. 6 s."),
-        new FruitMove("Barján","[X]",0,"suna_barjan","Sweep a crescent through the forward half-circle. Dries victims without throwing them away. 9 s."),
-        new FruitMove("Sables","[C] hold",0,"suna_sables","Throw a growing vortex. Hold to compress it into Sables Pesado, a sphere that bursts on impact. 15 s."),
-        new FruitMove("Desert Girasole","[V]",0,"suna_girasole","A 12-block quicksand pit pulls for 7 s. Sand and Ground Death strengthen it. 22 s."),
-        new FruitMove("Ground Death","[B]",0,"suna_death","Kneel for 4 s. Dehydrate the ground out to 35 blocks. The desert lasts 25 s. Airborne foes escape. 90 s."),
-        new FruitMove("Sand Body","passive",0,null,"Uncoated physical blows pass through you. Water and rain make you solid. Tap jump three times to fly."),
-        new FruitMove("Desert Advantage","passive",0,null,"Sand boosts damage and cuts fruit energy use. Dehydrated foes slow, recover less energy and heal less until washed clean."));
+        new FruitMove("Desert Spada","[Z] hold",0,"suna_spada","Cut a 30-block fissure. Hold for Desert La Spada and release four blades in a fan."),
+        new FruitMove("Barján","[X]",0,"suna_barjan","Sweep a crescent through the forward half-circle. Dries victims without throwing them away."),
+        new FruitMove("Sables","[C] hold",0,"suna_sables","Throw a growing vortex. Hold to compress it into Sables Pesado, a sphere that bursts on impact."),
+        new FruitMove("Desert Girasole","[V]",0,"suna_girasole","A 12-block quicksand pit pulls for 7 s. Sand and Ground Death strengthen it."),
+        new FruitMove("Ground Death","[B]",0,"suna_death","Kneel for 4 s. Dehydrate the ground out to 35 blocks. The desert lasts 25 s. Airborne foes escape."),
+        new FruitMove("Sand Body","passive",0,null,"Blows and shots without Armament pass through the sand. Water and rain make it solid. Three taps of jump: flight."),
+        new FruitMove("Desert Advantage","passive",0,null,"Sand boosts damage and shortens the rests of the sand's moves. Dehydrated foes slow, recover less Energy and heal less until washed clean."));
     @Override public Fruit fruit(){return Fruit.SUNA;}
     @Override public List<FruitMove> moves(){return MOVES;}
     @Override public void action(ServerPlayer p,int kind,int ability,int flags){

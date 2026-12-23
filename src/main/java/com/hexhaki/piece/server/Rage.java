@@ -27,7 +27,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -227,7 +226,7 @@ public final class Rage extends MobEffect {
     /** {@code player} in Rage for its whole length from now; {@code bursting}: the lightning breaks out of them with no scene before it. */
     static void rage(ServerPlayer player, boolean bursting) {
         player.m_7292_(new MobEffectInstance(PieceEffects.RAGE.get(), RageScene.LASTS, 0, false, false, true));
-        player.m_5661_(Component.m_237113_("\u00a7cRage \u00b7 Strength, Endurance and Conqueror's Haki doubled for ten minutes."), true);
+        Say.to(player, Say.Look.HAKI, "Rage", "Strength, toughness and Conqueror's Haki doubled for ten minutes");
         if (bursting) {
             PieceNetwork.around(player, raging(player, RageScene.LASTS, 1));
             sound(player, "conqueror_release", 1.0F, 1.0F);

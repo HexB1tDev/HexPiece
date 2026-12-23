@@ -39,6 +39,8 @@ import net.minecraft.world.phys.AABB;
  * never fights.
  */
 public class Civilian extends PathfinderMob implements Wed, Acts {
+    /** 1: it has no trade (any more), and goes in clothes of its own. */
+    static final EntityDataAccessor<Integer> PLAIN = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135028_);
     /** The player it is married to ({@link Wed}). */
     static final EntityDataAccessor<String> WED = SynchedEntityData.m_135353_(Civilian.class, EntityDataSerializers.f_135030_);
@@ -86,6 +88,7 @@ public class Civilian extends PathfinderMob implements Wed, Acts {
     protected void m_8097_() {
         super.m_8097_();
         this.f_19804_.m_135372_(LOOK, 0);
+        this.f_19804_.m_135372_(PLAIN, 0);
         this.f_19804_.m_135372_(WED, "");
         this.f_19804_.m_135372_(GESTURE, 0);
         this.f_19804_.m_135372_(GESTURE_START, 0);
@@ -186,25 +189,39 @@ public class Civilian extends PathfinderMob implements Wed, Acts {
         return this.f_19804_.m_135370_(WED);
     }
 
-    /** Married, the name tag has the name alone, the player's over it; the trade is theirs still. */
+    /** Married, the name tag has the name alone, the player's over it; their trade is given up ({@link #plain}). */
     @Override
     public void wed(String player) {
         this.f_19804_.m_135381_(WED, player);
         this.m_6593_(Component.m_237113_(player.isEmpty() ? this.title() : SeaNames.given(this.seed(), this.female())));
     }
 
-    public SeaTalk.Trade trade() {
-        return CivilianRules.trade(this.look());
+    /** Whether it has no trade: born without one, given up, or married; it goes in clothes of its own then. */
+    public boolean plain() {
+        return !this.wedTo().isEmpty() || this.f_19804_.m_135370_(PLAIN) == 1;
     }
+
+    public SeaTalk.Trade trade() {
+        return this.plain() ? SeaTalk.Trade.TOWNSFOLK : CivilianRules.trade(this.look());
+    }
+
+    /** The look its town counts it by: one with no trade is a cook's place taken by nobody (town/Town). */
+    public int townLook() {
+        return this.plain() ? CivilianRules.plainLook(this.female()) : this.look();
+    }
+
+    /** Whether its town has heard that it married and gave its place up (server/Towns). */
+    public boolean released;
 
     /** Its temper and its name's seed (from its UUID: the same every time). */
     public int seed() {
         return this.m_20148_().hashCode();
     }
 
-    /** 5.1.2: its name and trade as its name tag has them ("Tomas the Shipwright"). */
+    /** Its name and trade as its name tag has them ("Tomas the Shipwright"; the name alone with no trade). */
     public String title() {
-        return SeaNames.given(this.seed(), this.female()) + " the " + this.trade().title;
+        String given = SeaNames.given(this.seed(), this.female());
+        return this.trade() == SeaTalk.Trade.TOWNSFOLK ? given : given + " the " + this.trade().title;
     }
 
     public void setup(int look) {
@@ -212,13 +229,21 @@ public class Civilian extends PathfinderMob implements Wed, Acts {
         this.wed(com.hexhaki.piece.server.FamilyServer.spouse(this));
         CompoundTag saved = new CompoundTag();
         saved.m_128405_("Look", this.look());
+        saved.m_128379_("Plain", this.f_19804_.m_135370_(PLAIN) == 1);
+        saved.m_128379_("Met", true);
         this.getPersistentData().m_128365_(SAVED, saved);
         this.ready = true;
     }
 
     void restore() {
         CompoundTag data = this.getPersistentData();
-        this.setup(data.m_128441_(SAVED) ? data.m_128469_(SAVED).m_128451_("Look") : this.m_217043_().m_188503_(CivilianRules.ORDINARY));
+        CompoundTag saved = data.m_128469_(SAVED);
+        int look = data.m_128441_(SAVED) ? saved.m_128451_("Look") : this.m_217043_().m_188503_(CivilianRules.ORDINARY);
+        // met for the first time: a village has more people than trades
+        this.f_19804_.m_135381_(PLAIN, (saved.m_128471_("Met") ? saved.m_128471_("Plain")
+            : com.hexhaki.piece.server.FamilyServer.couple(this).m_128461_("Partner").isEmpty()
+                && CivilianRules.plain(CivilianRules.trade(look), this.seed())) ? 1 : 0);
+        this.setup(look);
     }
 
     /** Whether it stands talking with a player at {@code now}. */

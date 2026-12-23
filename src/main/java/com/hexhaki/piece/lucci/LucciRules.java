@@ -126,23 +126,22 @@ public final class LucciRules {
 
     /**
      * Each blow's damage in line with the ability budgets (Six Powers' own blows the measure: a finger pistol 4.5, a blade 10), a little
-     * over an Uncommon fruit's for a Legendary one. A barrage's or a wheel's budget is its pulses and its final together. Armament adds
-     * {@link #HAKI}.
+     * over an Uncommon fruit's for a Legendary one. A barrage's or a wheel's budget is its pulses and its final together. What Haki
+     * adds is server/PvpDamage's.
      */
     public static final float SHIGAN_DAMAGE = 6.5F;
     public static final float RANKYAKU_DAMAGE = 9.0F;
-    public static final float TEKKAI_DAMAGE = 7.0F;
-    public static final float KAMIE_DAMAGE = 8.0F;
+    public static final float TEKKAI_DAMAGE = 10.0F;
+    public static final float KAMIE_DAMAGE = 11.0F;
     public static final float CROSS_DAMAGE = 12.0F;
     public static final float BARRAGE_PULSE = 2.6F;
     public static final float BARRAGE_FINAL = 6.0F;
     public static final float RAKE_DAMAGE = 10.0F;
-    public static final float POUNCE_DAMAGE = 11.0F;
+    public static final float POUNCE_DAMAGE = 16.0F;
     public static final float WHEEL_KICK = 1.8F;
     public static final float WHEEL_FINAL = 5.0F;
     public static final float GUARD_SHIGAN = 9.0F;
-    public static final float ROKU_DAMAGE = 22.0F;
-    public static final float HAKI = 1.2F;
+    public static final float ROKU_DAMAGE = 38.0F;
 
     // ------------------------------------------------------------------------------------------------------ the forms' bodies
 

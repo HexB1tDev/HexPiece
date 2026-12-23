@@ -157,7 +157,7 @@ public final class MochiMoves {
     /** The most Buzz Cut Mochi carries on its ball, the swing's blow and the slam's (the slam the far harder: the owner's word). */
     static final int BUZZ_MOST = 6;
     static final float BUZZ_BLOW_HURT = 8.0F;
-    static final float BUZZ_SLAM_HURT = 20.0F;
+    static final float BUZZ_SLAM_HURT = 32.0F;
     public static final int BUZZ_COOLDOWN = 6000;
     /**
      * 3.6.6: Scorching Buzz Cut (awakened N, held; the reference: "rolling the opponent over (If the user holds the move). If the user
@@ -326,7 +326,7 @@ public final class MochiMoves {
     /** A mochi blow on {@code body}: damage (a quarter more with Armament), a push, a splat where it lands, the Conqueror's lightning. */
     static void hit(ServerPlayer player, LivingEntity body, float damage, Vec3 push) {
         Vec3 at = StyleCombat.middle(body);
-        if (MaguMoves.hurt(player, body, PvpDamage.ownCoat(player, damage))) {
+        if (MaguMoves.hurt(player, body, damage)) {
             StyleCombat.push(body, body.m_20184_().m_82490_(0.3).m_82549_(push));
         }
         Vec3 way = push.m_82556_() < 1.0E-6 ? new Vec3(0, 1, 0) : push.m_82541_();
@@ -522,12 +522,12 @@ public final class MochiMoves {
             sound(player, where, MochiSounds.FIRE, 1.0F, 1.2F);
             boolean coat = coated(player);
             later(player, (int) MochiV2.LANCE_BOOM, () -> {
-                UoMoves.explode(player, this.level, where, u, MochiV2.LANCE_BOOM_SIZE * 0.85, LANCE_BOOM_HURT * PvpDamage.ownCoat(player, 1.0F), 3, 0.25);
+                UoMoves.explode(player, this.level, where, u, MochiV2.LANCE_BOOM_SIZE * 0.85, LANCE_BOOM_HURT, 3, 0.25);
                 Impact.quake(this.level, where, 14.0, 0.45F, 8);
                 sound(player, where, MochiSounds.BOOM, 1.3F, 1.05F);
             });
             later(player, (int) MochiV2.LANCE_BOOM2, () -> {
-                UoMoves.explode(player, this.level, where, u, MochiV2.LANCE_BOOM2_SIZE, LANCE_BOOM2_HURT * PvpDamage.ownCoat(player, 1.0F), 5, 1.5);
+                UoMoves.explode(player, this.level, where, u, MochiV2.LANCE_BOOM2_SIZE, LANCE_BOOM2_HURT, 5, 1.5);
                 Impact.quake(this.level, where, 24.0, 0.8F, 12);
                 sound(player, where, MochiSounds.BOOM, 2.0F, 0.75F);
             });
@@ -624,7 +624,7 @@ public final class MochiMoves {
             boolean coat = coated(player);
             Vec3 heart = there.m_82520_(0, 1, 0);
             UoMoves.explode(player, (ServerLevel) player.m_9236_(), heart, new Vec3(0, 1, 0), MochiV2.OBL_WALL + 0.8,
-                OBL_BURST_HURT * PvpDamage.ownCoat(player, 1.0F), 0, 1.2);
+                OBL_BURST_HURT, 0, 1.2);
             Impact.quake((ServerLevel) player.m_9236_(), heart, 14.0, 0.5F, 8);
             sound(player, heart, MochiSounds.BOOM, 1.4F, 1.2F);
         });
@@ -657,7 +657,7 @@ public final class MochiMoves {
             fx(player, STORM, 0, s.stormAim, Vec3.f_82478_, STORM_AIM, 0, 0, 0);
             ShipStrikes.sphere(player, s.stormAim, STORM_HIT_RADIUS, STORM_HIT_HURT); // 5.4.0: the barrage on a hull
             for (LivingEntity body : ItoMoves.foes(player, s.stormAim, STORM_HIT_RADIUS)) {
-                if (MaguMoves.hurt(player, body, STORM_HIT_HURT * PvpDamage.ownCoat(player, 1.0F))) {
+                if (MaguMoves.hurt(player, body, STORM_HIT_HURT)) {
                     body.m_20254_(1);
                 }
             }
@@ -675,7 +675,7 @@ public final class MochiMoves {
             sound(player, s.stormAim, MochiSounds.SLAM, 1.1F, 0.9F);
         } else if (t >= (long) MochiV2.STORM_BOOM) {
             s.stormSince = -1;
-            UoMoves.explode(player, level, s.stormAim, ItoMoves.flat(player), 3.2, STORM_BOOM_HURT * PvpDamage.ownCoat(player, 1.0F), 4, 1.3);
+            UoMoves.explode(player, level, s.stormAim, ItoMoves.flat(player), 3.2, STORM_BOOM_HURT, 4, 1.3);
             Impact.quake(level, s.stormAim, 16.0, 0.55F, 9);
             sound(player, s.stormAim, MochiSounds.BOOM, 1.5F, 1.0F);
         }
@@ -1004,7 +1004,7 @@ public final class MochiMoves {
             boolean coat = coated(this.owner);
             // 3.6.3: the longer it was held, the bigger and harder its explosion
             double radius = yakiRadius(this.charge);
-            float damage = (float) (9.0 + 11.0 * this.charge) * PvpDamage.ownCoat(this.owner, 1.0F);
+            float damage = (float) (9.0 + 11.0 * this.charge);
             UoMoves.explode(this.owner, this.level, where, this.step.m_82541_(), radius, damage, 6, 1.0 + 0.6 * this.charge);
             fx(this.owner, YAKI, this.seed, where, Vec3.f_82478_, YAKI_DROP, 0, 0, 0);
             fx(this.owner, BOOM, this.seed, where, Vec3.f_82478_, 0, 0, radius * 0.65, 0);
@@ -1411,7 +1411,7 @@ public final class MochiMoves {
                 fx(this.owner, CHESTNUT_SPIKE, ++seeds, at, Vec3.f_82478_, 0, 0, 0, 0);
                 Vec3 way = at.m_82546_(from);
                 way = way.m_82556_() < 1.0E-6 ? Vec3.f_82478_ : way.m_82541_();
-                if (MaguMoves.hurt(this.owner, best, PvpDamage.ownCoat(this.owner, CHESTNUT_HURT))) {
+                if (MaguMoves.hurt(this.owner, best, CHESTNUT_HURT)) {
                     StyleCombat.push(best, best.m_20184_().m_82490_(0.5).m_82549_(way.m_82490_(0.08)));
                 }
                 sounds(this.owner, at, MochiSounds.PUNCH, 0.5F, 1.4F, 1, 3);
@@ -1571,7 +1571,7 @@ public final class MochiMoves {
             }
             if (age % SCORCH_ROLL_EVERY == 0 && !this.rolled.isEmpty()) {
                 for (LivingEntity body : this.rolled) {
-                    if (MaguMoves.hurt(this.owner, body, PvpDamage.ownCoat(this.owner, SCORCH_ROLL_HURT))) {
+                    if (MaguMoves.hurt(this.owner, body, SCORCH_ROLL_HURT)) {
                         body.m_20254_(2);
                     }
                 }

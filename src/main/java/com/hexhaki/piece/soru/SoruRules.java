@@ -84,12 +84,10 @@ public final class SoruRules {
     // ------------------------------------------------------------------------------------------------------ the moves' numbers
 
     /**
-     * M1, Prometheus's fire (the owner: "Prometheus moves upwards and in front of the player ... continuously fires a concentrated beam of
-     * fire ... Beam follows the player's aim ... Gradually consumes Devil Fruit energy"): where he floats while he breathes (blocks out to
-     * the right, up and ahead in the view's own frame: over the line of sight wherever it looks, only his lower rays at the top right of
-     * one's own view, his fire pouring down onto the aim), how far the fire reaches, its burn
-     * every {@link #BEAM_EVERY} ticks, how long a body caught burns (seconds), the longest breath, the shortest, the energy it drains a
-     * tick, its cooldown once it stops.
+     * M1, Prometheus's fire, breathed for as long as it is held: where he floats while he breathes (blocks out to the right, up and ahead
+     * in the view's own frame: over the line of sight wherever it looks, only his lower rays at the top right of one's own view, his fire
+     * pouring down onto the aim), how far the fire reaches, its burn every {@link #BEAM_EVERY} ticks, how long a body caught burns
+     * (seconds), the longest breath and the shortest. It rests for as much of its rest as it was held (server/MoveRests).
      */
     public static final double BEAM_SIDE = 1.7;
     public static final double BEAM_UP = 1.95;
@@ -101,8 +99,6 @@ public final class SoruRules {
     public static final int BEAM_FIRE = 5;
     public static final int BEAM_MAX = 120;
     public static final int BEAM_LEAST = 8;
-    public static final double BEAM_DRAIN = 0.5;
-    public static final int BEAM_COOL = 60;
 
     /**
      * Right click, Zeus's barrage (the owner: "The player reaches towards Zeus, grabs him and points him forward ... a concentrated barrage
@@ -239,7 +235,7 @@ public final class SoruRules {
     public static final int HEAVEN_BURN = 170;
     public static final double HEAVEN_BURN_RADIUS = 6.0;
     public static final int HEAVEN_BURN_EVERY = 10;
-    public static final float HEAVEN_BURN_HURT = 2.0F;
+    public static final float HEAVEN_BURN_HURT = 0.6F;
     public static final int HEAVEN_HOME = 24;
     public static final int HEAVEN_COOL = 400;
 
@@ -338,18 +334,16 @@ public final class SoruRules {
     // ------------------------------------------------------------------------------------------------------ B: Thundercloud Rider
 
     /**
-     * 5.3.0, B Thundercloud Rider (the owner: "Zeus enlarges and moves underneath the player, allowing them to ride him as a flying
-     * mount"): how many times his size Zeus swells to under the rider, his middle under the rider's feet (in units of his own model:
-     * the feet sink a little into the fluff of his top), how high the rider hovers over the ground (blocks: his cloud's foot just
-     * clear of it, so he never sinks into it), the flight's speed (creative's is 0.05; sprinting doubles it), the energy a tick it
-     * pours away (a full bar lasts {@link #rideSeconds} seconds), the ticks he takes to swoop under and swell, and the cooldown after
-     * getting off.
+     * B, Thundercloud Rider: how many times his size Zeus swells to under the rider, his middle under the rider's feet (in units of his
+     * own model: the feet sink a little into the fluff of his top), how high the rider hovers over the ground (blocks: his cloud's foot
+     * just clear of it, so he never sinks into it), the flight's speed (creative's is 0.05; sprinting doubles it), how long he carries a
+     * rider at most (ticks), the ticks he takes to swoop under and swell, and the wait after getting off.
      */
     public static final double RIDE_GROWTH = 1.6;
     public static final double RIDE_SINK = 1.6;
     public static final double RIDE_HOVER = 2.2;
     public static final float RIDE_SPEED = 0.07F;
-    public static final double RIDE_DRAIN = 0.11;
+    public static final int RIDE_MOST = 900;
     public static final int RIDE_SWOOP = 10;
     public static final int RIDE_COOL = 30;
     /** Zeus's cloud's lowest point under his middle (units of his model: the owner's zeus_calm reaches 1.75 down). */
@@ -364,11 +358,6 @@ public final class SoruRules {
     /** How far under the rider's feet Zeus's middle floats (blocks), {@code grow} of the way in. */
     public static double rideDrop(double grow) {
         return RIDE_SINK * ZEUS_SCALE * rideScale(grow);
-    }
-
-    /** How many seconds a full bar of energy carries the rider (the refill waits while it pours). */
-    public static double rideSeconds(double most) {
-        return most / RIDE_DRAIN / 20.0;
     }
 
     /** How far Zeus leans into the flight (degrees, + nose down) at {@code forward} blocks a tick along the rider's facing. */

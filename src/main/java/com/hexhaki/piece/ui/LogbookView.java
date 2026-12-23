@@ -25,11 +25,12 @@ import java.util.List;
  * side and title, and their bounty (a Marine's honor); under it the text tabs, each with its count, and a one-line guide to the page
  * open; along the foot what a click does now and the page's buttons.
  * <ul>
- *   <li>Masteries ({@link MasteriesView}): the level, the skill points and the eight attributes, each Haki in chains until its quest is
- *       done; nothing picked, the player at a glance.</li>
+ *   <li>Masteries ({@link MasteriesView}): the level, the skill points and the four masteries; nothing picked, the player at a
+ *       glance.</li>
+ *   <li>Haki ({@link HakiView}): the three Haki, each with its points and its stages, in chains until its quests are done.</li>
+ *   <li>Fruit ({@link FruitView}): the Devil Fruit eaten, each of its moves opened with skill points, and the quick slots.</li>
  *   <li>Quests ({@link QuestsView}): the quests open, in chains or done, each tracked on the HUD from its own row.</li>
- *   <li>Abilities (6.7.2): the fruit's moves, its mastery and the quick slots (a kit fruit), or the Nika fruit's techniques and the
- *       upgrades its points buy (with a respec); then every power that is not the fruit's ({@link AbilitiesPage}).</li>
+ *   <li>Abilities ({@link AbilitiesPage}): every power that is not the fruit's, and the blades.</li>
  *   <li>Crew ({@link CrewView}).</li>
  *   <li>Bank ({@link BankView}): the Hexes carried and kept, and the last that came and went.</li>
  * </ul>
@@ -37,24 +38,32 @@ import java.util.List;
  * (click one, or press its key, to put the picked ability there).
  */
 public final class LogbookView {
-    public static final String[] TABS = {"Masteries", "Quests", "Abilities", "Crew", "Bank", "Map"};
+    public static final String[] TABS = {"Masteries", "Haki", "Fruit", "Quests", "Abilities", "Crew", "Bank", "Map"};
+    /** The tabs' words where the full ones have no room. */
+    static final String[] SHORT = {"Stats", "Haki", "Fruit", "Quests", "Powers", "Crew", "Bank", "Map"};
     /** The first page: the Masteries ({@link MasteriesView}). */
     public static final int OVERVIEW = 0;
-    /** The quests ({@link QuestsView}). */
-    public static final int QUESTS = 1;
-    /** 6.7.2: the Abilities: the fruit's moves, then every other power ({@link AbilitiesPage}). */
+    /** The three Haki ({@link HakiView}). */
+    public static final int HAKI = 1;
+    /** The Devil Fruit and its moves ({@link FruitView}). */
     public static final int FRUIT = 2;
+    /** The quests ({@link QuestsView}). */
+    public static final int QUESTS = 3;
+    /** Every power that is not the fruit's ({@link AbilitiesPage}). */
+    public static final int ABILITIES = 4;
     /** The crew ({@link CrewView}). */
-    public static final int CREW = 3;
+    public static final int CREW = 5;
     /** The purse and the bank ({@link BankView}). */
-    public static final int BANK = 4;
+    public static final int BANK = 6;
     /** The chart of every island anyone has found ({@link ChartView}). */
-    public static final int MAP = 5;
+    public static final int MAP = 7;
     /** Each page's one line under the tabs: how it works, in a sentence. */
     static final String[] GUIDES = {
         "Every level gives a point. Press a + to spend it, or hold it down to spend many.",
+        "Three Haki, each opened by its quests. Points make them reach further and burn less.",
+        "Points open the fruit's moves, one by one. Lose the fruit and they all come back.",
         "Quests open on their own as you level and finish the stage before. Everything you do counts.",
-        "The fruit's moves first, then every other power. Pick a move, then a quick slot, to put it on a key.",
+        "Every power that is not the fruit's: blades, WiFi Haki, Galaxy Impact, and how far each blade has come.",
         "Sail with friends under one flag: the captain invites, promotes and renames.",
         "The purse pays and falls with its owner. What lies in the bank stays, whatever happens.",
         "Every island anyone has set foot on, drawn for all. Drag to move, scroll to zoom, click an island to read it."};
@@ -65,7 +74,7 @@ public final class LogbookView {
     static final int TABS_H = 15;
     static final int TAB_W = 92;
     /** Each tab's symbol. */
-    static final Glyph[] TAB_GLYPHS = {Glyph.STAR, Glyph.SCROLL, Glyph.FRUIT, Glyph.FLAG, Glyph.BANK, Glyph.MAP};
+    static final Glyph[] TAB_GLYPHS = {Glyph.STAR, Glyph.HAKI, Glyph.FRUIT, Glyph.SCROLL, Glyph.SWORDS, Glyph.FLAG, Glyph.BANK, Glyph.MAP};
     /**
      * One line of a list: a move, a technique or an upgrade. {@code key}: its key cap ("G", "Ctrl+R", "M1", "-"); {@code info}: how it
      * is used ("tap or hold", "3.0s recharge"); {@code lock}: what it still needs (shown while not {@code open}); {@code ability}: the
@@ -101,15 +110,14 @@ public final class LogbookView {
     }
 
     /**
-     * What the log shows: the player and their profile, each Haki's mastery (0..1000) and rank, their fruit and its mastery; the two list
-     * pages; the nine quick slots (their keys, what each holds, its ability id or -1); the Nika fruit's free points ({@code points} -1
-     * without it).
+     * What the log shows: the player and their profile, their fruit's name; the Abilities page's list; the nine quick slots (their keys,
+     * what each holds, its ability id or -1); the crew; the level and its points; the quests; the Haki and Fruit pages' own.
      */
-    public record Data(String name, PieceProfile profile, String fruit, List<Section> fruitPage, String[] slotKeys, String[] slotNames,
-                       int[] slotAbilities, int points, CrewView.Data crew, double crewAge, MasteriesView.Progress progress,
-                       List<QuestsView.Line> quests) {
+    public record Data(String name, PieceProfile profile, String fruit, List<Section> powers, String[] slotKeys, String[] slotNames,
+                       int[] slotAbilities, CrewView.Data crew, double crewAge, MasteriesView.Progress progress,
+                       List<QuestsView.Line> quests, HakiView.Data haki, FruitView.Data shop) {
         public List<Section> page(int tab) {
-            return tab == FRUIT ? this.fruitPage : List.of();
+            return tab == ABILITIES ? this.powers : List.of();
         }
     }
 
@@ -127,6 +135,13 @@ public final class LogbookView {
         public String crewPick = "";
         public String armed = "";
         public double armedAt = -10;
+        // the Haki page's: the attribute points just went into (its ordinal) and when; the Fruit page's: the move picked (its id, or
+        // "up:" and an upgrade's place), the move just opened and when
+        public int pulse = -1;
+        public double pulseAt = -10;
+        public String movePick = "";
+        public String burst = "";
+        public double burstAt = -10;
         public double time;
         public boolean keyTaken;
         // the Quests page's: the quest picked (its id), the kind filter (-1 all, else a category's ordinal) and the list shown
@@ -294,6 +309,9 @@ public final class LogbookView {
 
     /** The picked entry's ability when it can go on a quick slot now (open and bindable), else -1. */
     public static int bindable(Data data, State state) {
+        if (state.tab == FRUIT) {
+            return FruitView.bindable(data.shop(), state);
+        }
         List<Section> page = data.page(state.tab);
         List<Row> rows = rows(page);
         if (state.picked < 0 || state.picked >= rows.size()) {
@@ -324,11 +342,14 @@ public final class LogbookView {
         if (tab == OVERVIEW && data.progress().free() > 1) {
             out.add(new String[] {"spread", "Spread evenly"});
         }
-        if (tab != OVERVIEW && slotted(data.page(tab))) {
+        if (tab == HAKI && data.progress().free() > 1) {
+            out.add(new String[] {"spread:1", "Spread evenly"});
+        }
+        if (tab == FRUIT ? FruitView.slotted(data.shop()) : slotted(data.page(tab))) {
             out.add(new String[] {"reset", "Reset Slots"});
         }
-        if (tab == FRUIT && data.points() >= 0) {
-            out.add(new String[] {"respec", "Respec"});
+        if (tab == FRUIT && data.shop().upgradePoints() >= 0) {
+            out.add(new String[] {"respec", "Reset Upgrades"});
         }
         return out.toArray(new String[0][]);
     }
@@ -339,13 +360,6 @@ public final class LogbookView {
             right -= c.width(buttons[i][1]) + 20 + 5;
         }
         return new int[] {right - c.width(buttons[index][1]) - 20, l.y1 - 20, right, l.y1 - 6};
-    }
-
-    /** The buy button in an upgrade's detail: right of its rank, under the name, the section and the cost. */
-    public static int[] buy(Layout l) {
-        int[] d = l.detail();
-        int y = l.top() + 6 + 36;
-        return new int[] {d[1] - 6 - 62, y - 3, d[1] - 6, y + 11};
     }
 
     /** The key caps' width on a page: the widest key, 30 to 58 pixels. */
@@ -359,7 +373,7 @@ public final class LogbookView {
         return Math.min(58, w);
     }
 
-    /** "tab:N", "row:N" (a row of the page, counted from the first), "slot:N", "buy", "reset", "respec", "close" or null. */
+    /** "tab:N", "row:N" (a row of the page, counted from the first), "slot:N", "reset", "respec", "spread", "close", what the page open names, or null. */
     public static String at(UiCanvas c, Layout l, Data data, State state, double x, double y) {
         if (inside(l.close(), x, y)) {
             return "close";
@@ -377,6 +391,12 @@ public final class LogbookView {
         }
         if (state.tab == OVERVIEW) {
             return MasteriesView.at(l, data.progress(), state, x, y);
+        }
+        if (state.tab == HAKI) {
+            return HakiView.at(l, data.progress(), x, y);
+        }
+        if (state.tab == FRUIT) {
+            return FruitView.at(l, data.shop(), state, x, y);
         }
         if (state.tab == QUESTS) {
             return QuestsView.at(c, l, data.quests(), state, x, y);
@@ -409,10 +429,6 @@ public final class LogbookView {
                 }
             }
         }
-        Entry picked = state.picked >= 0 && state.picked < rows.size() ? entry(page, rows.get(state.picked)) : null;
-        if (picked != null && picked.upgrade() >= 0 && inside(buy(l), x, y)) {
-            return "buy";
-        }
         return null;
     }
 
@@ -422,7 +438,9 @@ public final class LogbookView {
         DeckUi.panel(c, l.x0, l.y0, l.x1, l.y1);
         header(c, l, data, time);
         for (int i = 0; i < TABS.length; i++) {
-            tab(c, l.tab(i), TAB_GLYPHS[i] + " " + TABS[i], badge(data, i), state.tab == i, ("tab:" + i).equals(hover), i == OVERVIEW);
+            int[] box = l.tab(i);
+            String word = TAB_GLYPHS[i] + " " + (c.width(TAB_GLYPHS[i] + " " + TABS[i]) > box[2] - box[0] - 4 ? SHORT[i] : TABS[i]);
+            tab(c, box, word, badge(data, i), state.tab == i, ("tab:" + i).equals(hover), i == OVERVIEW || i == FRUIT);
         }
         DeckUi.rule(c, l.x0 + 1, l.y0 + HEAD + TABS_H + 1, l.x1 - 1);
         if (l.guide()) {
@@ -430,6 +448,10 @@ public final class LogbookView {
         }
         if (state.tab == OVERVIEW) {
             MasteriesView.draw(c, l, data, state, hover, time);
+        } else if (state.tab == HAKI) {
+            HakiView.draw(c, l, data, state, hover, time);
+        } else if (state.tab == FRUIT) {
+            FruitView.draw(c, l, data, state, hover, time);
         } else if (state.tab == QUESTS) {
             QuestsView.side = data.profile().faction().choice() ? data.profile().faction().name() : "";
             QuestsView.draw(c, l, data.quests(), state, hover, time);
@@ -505,6 +527,9 @@ public final class LogbookView {
             int free = data.progress().free();
             return free > 0 ? String.valueOf(free) : "";
         }
+        if (tab == FRUIT) {
+            return FruitView.badge(data.shop()); // the moves its points can open now
+        }
         if (tab == QUESTS) {
             int open = QuestsView.count(data.quests(), QuestsView.ACTIVE);
             return open > 0 ? String.valueOf(open) : "";
@@ -559,10 +584,16 @@ public final class LogbookView {
         }
         if (state.tab == OVERVIEW) {
             return data.progress().free() > 0 ? "Hold a + to spend many at once."
-                : "Pick an attribute to read it.";
+                : "Pick a mastery to read it.";
         }
         if (state.tab == CREW) {
             return CrewView.hint(data.crew(), state);
+        }
+        if (state.tab == HAKI) {
+            return HakiView.hint(data, hover);
+        }
+        if (state.tab == FRUIT) {
+            return FruitView.hint(data, state, hover);
         }
         if (state.tab == QUESTS) {
             return QuestsView.hint(data.quests(), state);
@@ -584,12 +615,7 @@ public final class LogbookView {
         int[] list = l.list();
         int[] detail = l.detail();
         if (page.isEmpty()) {
-            int w = Math.min(300, l.x1 - l.x0 - 40);
-            int[] card = {(l.x0 + l.x1 - w) / 2, l.top() + 20, (l.x0 + l.x1 + w) / 2, l.top() + 70};
-            DeckUi.card(c, card, false, false);
-            c.centered("No Devil Fruit", (card[0] + card[2]) / 2, card[1] + 8, DeckUi.TEXT, false);
-            c.wrap(state.tab == FRUIT ? "Eat one to gain its power. A body holds only one: a second tears it apart."
-                : "Nothing here yet.", card[0] + 10, card[1] + 22, card[2] - card[0] - 20, DeckUi.DIM, 10, 3);
+            c.centered("Nothing here yet.", (l.x0 + l.x1) / 2, l.top() + 30, DeckUi.DIM, false);
             return;
         }
         List<Row> rows = rows(page);
@@ -618,8 +644,7 @@ public final class LogbookView {
         if (row.heading()) {
             sectionDetail(c, detail[0] + 7, l.top() + 6, detail[1] - 7, bottom - 4, section);
         } else {
-            entryDetail(c, l, detail[0] + 7, l.top() + 6, detail[1] - 7, bottom - 4, section.entries().get(row.entry()), section, data,
-                "buy".equals(hover));
+            entryDetail(c, detail[0] + 7, l.top() + 6, detail[1] - 7, bottom - 4, section.entries().get(row.entry()), section, data);
         }
         if (slots) {
             slots(c, l, data, state, hover, time);
@@ -694,7 +719,7 @@ public final class LogbookView {
         }
     }
 
-    static void entryDetail(UiCanvas c, Layout l, int x0, int y, int x1, int bottom, Entry e, Section s, Data data, boolean overBuy) {
+    static void entryDetail(UiCanvas c, int x0, int y, int x1, int bottom, Entry e, Section s, Data data) {
         int capW = Math.min(64, c.width(e.key()) + 10);
         cap(c, x1 - capW, y - 2, x1, y + 10, e);
         c.bigText(c.fit(e.name(), (int) ((x1 - x0 - capW - 6) / 1.25F)), x0, y - 1, e.open() ? DeckUi.TEXT : DeckUi.DIM, false, 1.25F);
@@ -720,19 +745,6 @@ public final class LogbookView {
                 : DeckUi.BRASS_LIGHT, false);
             y += 12;
         }
-        if (e.upgrade() >= 0) {
-            // its rank as pips, the points left and the buy button, then what it does
-            int[] b = buy(l);
-            for (int i = 0; i < e.maxRank(); i++) {
-                c.fill(x0 + i * 9, b[1] + 4, x0 + i * 9 + 7, b[1] + 9, i < e.rank() ? s.colour() | 0xFF000000 : DeckUi.WELL);
-                DeckUi.border(c, x0 + i * 9, b[1] + 4, x0 + i * 9 + 7, b[1] + 9, 0xFF2A3646);
-            }
-            boolean can = e.rank() < e.maxRank() && data.points() >= e.cost();
-            DeckUi.button(c, b, e.rank() >= e.maxRank() ? "Maxed" : "Buy (" + e.cost() + ")", true, can, overBuy);
-            String free = data.points() + " free";
-            c.text(free, b[0] - 6 - c.width(free), b[1] + 3, DeckUi.BRASS_LIGHT, false);
-            y = b[3] + 4;
-        }
         int lines = Math.max(1, (bottom - y) / 10);
         c.wrap(e.description(), x0, y + 2, x1 - x0, DeckUi.DIM, 10, lines);
     }
@@ -746,58 +758,46 @@ public final class LogbookView {
             c.text(hint, box[2] - c.width(hint), box[1] + 2, DeckUi.GREEN, false);
         }
         for (int i = 0; i < 9; i++) {
-            int[] b = l.slot(i);
-            boolean holds = ready >= 0 && data.slotAbilities()[i] == ready;
-            boolean flash = state.flashed == i && time - state.flashedAt < 0.6;
-            boolean over = ("slot:" + i).equals(hover) && ready >= 0;
-            c.fill(b[0], b[1], b[2], b[3], flash ? 0xFF4A3C1C : over ? DeckUi.CARD_HOVER : DeckUi.CARD);
-            DeckUi.border(c, b[0], b[1], b[2], b[3], flash || holds ? DeckUi.BRASS : over ? 0xFF33445A : DeckUi.CARD_EDGE);
-            int capW = Math.max(12, c.width(data.slotKeys()[i]) + 5);
-            c.fill(b[0] + 1, b[1] + 1, b[0] + capW, b[3] - 1, 0xFF0E141C);
-            c.centered(data.slotKeys()[i], b[0] + (capW + 1) / 2, b[1] + 3, DeckUi.BRASS_LIGHT, false);
-            String name = data.slotNames()[i];
-            c.text(c.fit(name.isEmpty() ? "empty" : name, b[2] - b[0] - capW - 6), b[0] + capW + 4, b[1] + 3,
-                name.isEmpty() ? DeckUi.FAINT : DeckUi.TEXT, false);
+            slot(c, l.slot(i), i, data, state, hover, ready, time);
         }
+    }
+
+    /** One quick slot in its box {@code b}: its key, what it holds, lit when a press would put the ability {@code ready} there. */
+    static void slot(UiCanvas c, int[] b, int i, Data data, State state, String hover, int ready, double time) {
+        boolean holds = ready >= 0 && data.slotAbilities()[i] == ready;
+        boolean flash = state.flashed == i && time - state.flashedAt < 0.6;
+        boolean over = ("slot:" + i).equals(hover) && ready >= 0;
+        c.fill(b[0], b[1], b[2], b[3], flash ? 0xFF4A3C1C : over ? DeckUi.CARD_HOVER : DeckUi.CARD);
+        DeckUi.border(c, b[0], b[1], b[2], b[3], flash || holds ? DeckUi.BRASS : over ? 0xFF33445A : DeckUi.CARD_EDGE);
+        int capW = Math.max(12, c.width(data.slotKeys()[i]) + 5);
+        c.fill(b[0] + 1, b[1] + 1, b[0] + capW, b[3] - 1, 0xFF0E141C);
+        c.centered(data.slotKeys()[i], b[0] + (capW + 1) / 2, b[1] + 3, DeckUi.BRASS_LIGHT, false);
+        String name = data.slotNames()[i];
+        c.text(c.fit(name.isEmpty() ? "empty" : name, b[2] - b[0] - capW - 6), b[0] + capW + 4, b[1] + 3,
+            name.isEmpty() ? DeckUi.FAINT : DeckUi.TEXT, false);
     }
 
     // --- previews ---
 
-    /** Data for the previews: a pirate (or marine) with Haki and no fighting style (6.7.1), and the Pika fruit or the Nika fruit. */
+    /** Data for the previews: a pirate (or marine) with a dragon's fruit, or the Nika fruit. */
     public static Data sample(int tab, boolean nika) {
         int[] mastery = new int[FightingStyle.values().length];
         java.util.Arrays.fill(mastery, 240);
         PieceProfile profile = new PieceProfile(Gender.FEMALE, tab % 2 == 0 ? Faction.PIRATE : Faction.MARINE, FightingStyle.NONE, true,
             mastery, tab % 2 == 0 ? 152_000_000L : 260_000_000L, tab % 2 == 0 ? -60 : 40);
-        List<Section> fruitPage = new ArrayList<>();
-        int points = -1;
-        if (nika) {
-            points = 3;
-            fruitPage.add(new Section("Hito Hito no Mi, Model Nika", "Level 12", 0xFFE8C26A, 0.4F, List.of("Level 12, 3 points to spend.",
-                "The fruit has the keys from the first bite."), List.of(
-                Entry.of("Jet Pistol", "Z hold", "in the base form", "The arm pressed into the shoulder and let go.", true, ""),
-                Entry.of("Gear 5", "On death", "in the base form", "The drums of liberation.", true, ""))));
-            fruitPage.add(new Section("Upgrades", "3 points free", 0xFFE8C26A, 0.3F, List.of("Spend points on the fruit's techniques."), List.of(
-                Entry.upgrade("Elastic Reach", "The arms reach further.", 0, 2, 5, 2),
-                Entry.upgrade("Rubber Body", "Blunt blows hurt less.", 1, 5, 5, 0))));
-        } else {
-            fruitPage.add(new Section("Pika Pika no Mi", "Mastery 420", 0xFFFFE070, 0.42F, List.of("Mastery 420.",
-                "Z to M are always the fruit's; Left Alt holds the second page of the Abilities."), List.of(
-                Entry.of("Light Beam", "Z", "tap", "A beam of light from the fingertips.", true, "").bindable(0),
-                Entry.of("Light Speed Kick", "X", "tap", "A kick at the speed of light.", true, "").bindable(1),
-                Entry.of("Amaterasu", "C", "hold", "A sphere of light that burns everything it touches.", false, "Fruit mastery 650").bindable(3))));
-        }
-        fruitPage.add(AbilitiesPage.section(new AbilitiesPage.Keys("LMB", "RMB", "N", "M", "Alt"), true, false));
+        List<Section> powers = new ArrayList<>();
+        powers.add(AbilitiesPage.section(new AbilitiesPage.Keys("LMB", "RMB", "N", "M", "Alt"), true, false));
         // 6.7.4: a sample of blades learnt, the first in the hand
-        fruitPage.add(AbilitiesPage.blades(List.of(new AbilitiesPage.Blade(com.hexhaki.piece.sword.Katana.CRIMSON_DAWN, 1240),
+        powers.add(AbilitiesPage.blades(List.of(new AbilitiesPage.Blade(com.hexhaki.piece.sword.Katana.CRIMSON_DAWN, 1240),
             new AbilitiesPage.Blade(com.hexhaki.piece.sword.Katana.FROSTGLASS, 3900), new AbilitiesPage.Blade(com.hexhaki.piece.sword.Katana.YORU, 140)),
             nika ? null : com.hexhaki.piece.sword.Katana.CRIMSON_DAWN));
         String[] keys = {"G", "K", "L", "M", "B", "Z", "C", "N", "H"};
         // no blade in this sample's hand, so no WiFi Haki
         String[] names = nika ? new String[] {"King's Awakening", "", "", "", "", "", "", "", ""}
-            : new String[] {"Light Beam", "Light Speed Kick", "", "", "King's Awakening", "", "", "", ""};
+            : new String[] {"Bolo Breath", "Heat Breath", "", "", "King's Awakening", "", "", "", ""};
         int[] abilities = nika ? new int[] {100, -1, -1, -1, -1, -1, -1, -1, -1} : new int[] {0, 1, -1, -1, 100, -1, -1, -1, -1};
-        return new Data("HexB1t", profile, nika ? "Hito Hito no Mi, Model Nika" : "Pika Pika no Mi", fruitPage, keys, names, abilities, points,
-            CrewView.sample(0, true), 0.0, MasteriesView.sample(), QuestsView.sample());
+        FruitView.Data shop = FruitView.sample(nika);
+        return new Data("HexB1t", profile, shop.name(), powers, keys, names, abilities, CrewView.sample(0, true), 0.0, MasteriesView.sample(),
+            QuestsView.sample(), HakiView.sample(), shop);
     }
 }

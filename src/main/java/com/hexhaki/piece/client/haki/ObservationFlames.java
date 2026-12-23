@@ -34,9 +34,10 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * The owner's Observation rework: while J is held, everyone the holder feels (network/S2CPerceive, server/ObservationServer) is a tiny
- * flame at their middle (haki/ObservationFlame), red if hostile and green if not, seen through the walls (drawn over everything, after
- * the particles), each turned to the view, fading in as it is first felt.
+ * While Visual Haki is on everyone the player feels (network/S2CPerceive, server/ObservationServer) is a tiny flame at their middle
+ * (haki/ObservationFlame), red if hostile and green if not, seen through the walls (drawn over everything, after the particles), each
+ * turned to the view, fading in as it is first felt. With Future Sight the flame of whoever is about to strike the player leaps up,
+ * a moment before the blow.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class ObservationFlames {
@@ -45,6 +46,9 @@ public final class ObservationFlames {
         double y;
         double z;
         boolean hostile;
+        /** Future Sight: about to strike (0 not, 1 fully leapt up), eased a tick at a time. */
+        boolean striking;
+        float leap;
         long since;
     }
 
@@ -53,8 +57,9 @@ public final class ObservationFlames {
     private ObservationFlames() {
     }
 
-    public static void accept(int[] ids, float[] xyz, boolean[] hostile) {
-        if (!ObservationClient.held() || ids.length == 0) {
+    public static void accept(boolean on, int[] ids, float[] xyz, byte[] marks) {
+        ObservationClient.told(on);
+        if (!on || ids.length == 0) {
             SEEN.clear();
             return;
         }
@@ -71,7 +76,8 @@ public final class ObservationFlames {
             s.x = xyz[i * 3];
             s.y = xyz[i * 3 + 1];
             s.z = xyz[i * 3 + 2];
-            s.hostile = hostile[i];
+            s.hostile = (marks[i] & com.hexhaki.piece.network.S2CPerceive.HOSTILE) != 0;
+            s.striking = (marks[i] & com.hexhaki.piece.network.S2CPerceive.STRIKING) != 0;
             SEEN.put(ids[i], s);
         }
     }
@@ -85,7 +91,7 @@ public final class ObservationFlames {
 
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SEEN.isEmpty() || !ObservationClient.held()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SEEN.isEmpty() || !ObservationClient.on()) {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
@@ -132,7 +138,8 @@ public final class ObservationFlames {
             y -= cam.f_82480_;
             z -= cam.f_82481_;
             double distance = Math.sqrt(x * x + y * y + z * z);
-            double size = ObservationFlame.size(distance);
+            s.leap += ((s.striking ? 1.0F : 0.0F) - s.leap) * 0.2F;
+            double size = ObservationFlame.size(distance) * (1.0 + 1.6 * s.leap);
             float fade = Math.min(1.0F, (now - s.since + partial) / FADE_IN);
             // the flame's foot a little under the middle, so the flame stands round it
             ObservationFlame.flame(sink, x, y - size * 0.35, z, right, upward, size, seconds, e.getKey(), s.hostile, fade);

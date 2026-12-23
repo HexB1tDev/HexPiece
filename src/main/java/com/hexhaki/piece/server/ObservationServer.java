@@ -34,6 +34,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -46,86 +47,92 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The owner's Observation rework ("J, which is the key for the [Observation] hotkey, becomes a held key as well. We're going to rework it
- * completely"): Observation is on only while J is held (client/haki/ObservationClient tells the server, C2SObservation), and then:
+ * Visual Haki (Observation): a switch (client/haki/ObservationClient asks, C2SObservation) that burns Energy while it is on
+ * (server/EnergyServer), and then:
  * <ul>
- *   <li>every blow or shot at the holder may be dodged ("the higher mastery you got, the bigger chances you got to dodge while the key is
- *       held. Only while the key is held"): a chance of mastery / 1000 ("1,000 mastery equals 100%"), a dodge only ("There's no gonna be
- *       counter punch that it currently has. That is to be gone"): the blow misses, the holder sways, ducks, leans or flips out of its
- *       way (the owner's reference: Ultra Instinct's dodges; the clips observation_sway_left/right, observation_duck,
- *       observation_lean_back, observation_flip);</li>
- *   <li>an arrow (any shot, as the original's catch) may be caught in the air and thrown back, the original's own catch
- *       (HakiEvents.catchAndReturnProjectile: "The only thing we're gonna keep from the old ... is the grabbing arrows part. Also gonna
- *       work with chances"), at the same chance; one not caught can still be dodged;</li>
- *   <li>everyone near is felt as a tiny flame through the walls ("so you can see where everyone is"), red if hostile, green if not
- *       (S2CPerceive, client/haki/ObservationFlames), further with mastery.</li>
+ *   <li>a blow at the player may be left behind, a shot let by: the chance is Visual's points' ({@link #chance}; capped against another
+ *       player, pvp/PvpRules.dodge), each costs a little Energy, and a dodge under way lets what else is thrown in the same moment by too
+ *       (server/Dodges: a flip, a spin or a step away from a blow, the very part a shot would strike moved out of its line);</li>
+ *   <li>a shot that comes as an entity (an arrow, a trident) is now and then caught in the air and thrown back instead, the original's own
+ *       catch (HakiEvents.catchAndReturnProjectile);</li>
+ *   <li>everyone near is felt as a small flame through the walls, red if hostile (S2CPerceive, client/haki/ObservationFlames), further
+ *       with Visual's points; with Future Sight a flame about to strike leaps up.</li>
  * </ul>
- * Holding it drains Haki energy as the original's switch did (0.35 a tick); empty, it lets go. The original's switch ({@code
- * observationOn}, its perception, its projectile immunity, its automatic dodges, the counter flip, future sight) is never turned on again:
- * its J action does nothing ({@link #legacyToggle} is the original's {@code toggleObservation} now) and a player who had it on from
- * before has it switched off.
+ * The original's switch ({@code observationOn}, with its automatic dodges, its counter and its immunity to shots) is never turned on: its
+ * action does nothing ({@link #legacyToggle}), and it is switched off for anyone who still has it on.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class ObservationServer {
     /** The original's switch, kept off. */
     static final String OLD = "observationOn";
-    /** Haki energy a tick while J is held (the original's switch's own drain). */
-    static final float DRAIN = 0.35F;
     /** Ticks between the feelings of who is round (S2CPerceive). */
     static final int SENSE_EVERY = 4;
     /** How far they are felt (blocks): from the first mastery to the full. */
     static final double RANGE_MIN = 16.0;
-    /** 5.5.9: the dodge chance Advanced Visual (Future Sight, its quest done) adds. */
+    /** The dodge chance Future Sight (Advanced Visual, its quest done) adds. */
     static final double FUTURE_SIGHT = 0.10;
     static final double RANGE_MAX = 64.0;
     /** At most this many felt at once (the nearest). */
     static final int MOST = 96;
-    /** Ticks after a dodge in which the same blow's other hits miss too (a sweep, a move's several hits in one moment). */
-    static final int SAME_BLOW = 2;
+    /** Of the shots let by that can be caught, how many are. */
+    static final float CATCH = 0.35F;
+    /** A shot wider than this is no arrow to tilt a head from: the whole body gets out of its way (blocks). */
+    static final double WIDE = 0.9;
+    /** How near a creature has to be for its blow to be felt coming, past both their bodies, and how far off an aim is (blocks). */
+    static final double STRIKE = 1.2;
+    static final double AIMED = 48.0;
 
     static final Set<UUID> HELD = WorldMemory.of(new HashSet<>());
-    static final Map<UUID, Long> DODGED = WorldMemory.of(new HashMap<>());
-    /** 4.9.4: a gun's ball whose dodge was rolled and missed this tick (its blow is not rolled again when it lands): who, and when. */
+    /** The shots let by, by the player's and the shot's entity ids, and when: one that still touches them flies on. */
+    static final Map<Long, Long> LET_BY = WorldMemory.of(new HashMap<>());
+    /** Whose dodge from a shot was rolled and missed this tick (its blow is not rolled again as it lands), and when. */
     private static UUID rolled;
     private static long rolledAt = Long.MIN_VALUE;
 
     private ObservationServer() {
     }
 
-    /** Whether {@code player} holds J now. */
-    public static boolean held(Entity player) {
+    /** Whether {@code player}'s Visual Haki is on now. */
+    public static boolean on(Entity player) {
         return !HELD.isEmpty() && player != null && HELD.contains(player.m_20148_());
     }
 
-    /**
-     * The holder's chance (0 to 1) of dodging a blow: 5.7.0, the one power system (the owner: "100 points for visual being the maximum
-     * ... each one equals like 1% ... 100% chance of it dodging when it's active"): Visual's points alone (progress/ProgressRules.dodge),
-     * Future Sight's sharpening on top once its quest is done.
-     */
+    /** {@code player}'s chance (0 to 1) of getting out of a blow's way: Visual's points (progress/ProgressRules.dodge), and Future Sight. */
     public static float chance(ServerPlayer player) {
         double visual = com.hexhaki.piece.progress.ProgressRules.dodge(ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.VISUAL));
-        if (HakiGates.open(player, com.hexhaki.piece.quest.QuestBook.FUTURE_SIGHT)) {
-            visual += FUTURE_SIGHT; // 5.5.9: Advanced Visual's quest done: Future Sight sharpens every dodge
+        if (future(player)) {
+            visual += FUTURE_SIGHT;
         }
         return (float) Math.max(0.0, Math.min(1.0, visual));
     }
 
-    /** The owner's Progression list: the chance an arrow is caught (the dodge's, or Visual's own catch if it is better). */
-    static float catching(ServerPlayer player) {
-        double own = com.hexhaki.piece.progress.ProgressRules.catchArrow(ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.VISUAL));
-        return (float) Math.max(chance(player), Math.min(1.0, own));
+    /** Whether {@code player} has Future Sight (Advanced Visual's quests done). */
+    static boolean future(ServerPlayer player) {
+        return HakiGates.open(player, com.hexhaki.piece.quest.QuestBook.FUTURE_SIGHT);
     }
 
-    /** C2SObservation: J pressed ({@code held}) or let go. */
-    public static void hold(ServerPlayer player, boolean held) {
-        if (!held) {
+    /** Whether {@code player} gets out of the way of what comes now ({@code pvp}: from another player), paying for it if so. */
+    private static boolean slips(ServerPlayer player, boolean pvp) {
+        double odds = com.hexhaki.piece.pvp.PvpRules.dodge(chance(player), future(player), pvp);
+        return player.m_217043_().m_188501_() < odds && EnergyServer.pay(player,
+            com.hexhaki.piece.haki.HakiEnergy.dodge(ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.VISUAL)));
+    }
+
+    /** Whether {@code player} could get out of the way of anything: Visual Haki on, on their feet, in no clash. */
+    private static boolean watchful(ServerPlayer player) {
+        return on(player) && !ConquerorClash.busy(player) && !HakiFalls.down(player);
+    }
+
+    /** C2SObservation: Visual Haki's key pressed, to turn it {@code on} or off. */
+    public static void turn(ServerPlayer player, boolean on) {
+        if (!on) {
             release(player);
             return;
         }
         if (HakiGates.refuse(player, com.hexhaki.piece.quest.QuestBook.OBSERVATION)) {
-            return; // 5.5.9: Visual Haki opens with its quest (the owner's Progression list)
+            return; // it opens with its quests
         }
-        if (HELD.contains(player.m_20148_()) || !can(player) || !HakiData.unlimitedEnergy(player) && HakiData.energy(player) <= 1.0F) {
+        if (HELD.contains(player.m_20148_()) || !can(player) || !EnergyServer.any(player)) {
             return;
         }
         HELD.add(player.m_20148_());
@@ -136,7 +143,7 @@ public final class ObservationServer {
     static void release(ServerPlayer player) {
         if (HELD.remove(player.m_20148_())) {
             sound(player, ModSounds.OBSERVATION_OFF.get(), 0.35F, 1.2F);
-            PieceNetwork.sendTo(player, new S2CPerceive(new int[0], new float[0], new boolean[0]));
+            PieceNetwork.sendTo(player, S2CPerceive.OFF);
         }
     }
 
@@ -145,7 +152,7 @@ public final class ObservationServer {
         return player.m_6084_() && !player.m_5833_() && HakiData.enabled(player) && !Binds.off(player);
     }
 
-    /** The original's {@code toggleObservation} (J's old action, and the Ability Book's): J is held now; the old switch stays off. */
+    /** The original's {@code toggleObservation} (its key's old action, and the Ability Book's): the old switch stays off. */
     public static void legacyToggle(ServerPlayer player) {
         if (HakiData.flag(player, OLD)) {
             HakiData.flag(player, OLD, false);
@@ -161,20 +168,15 @@ public final class ObservationServer {
         if (player.f_19797_ % 20 == 0 && HakiData.flag(player, OLD)) {
             legacyToggle(player);
         }
-        if (!held(player)) {
+        if (!on(player)) {
             return;
         }
-        if (!can(player)) {
+        if (!can(player) || !EnergyServer.any(player)) { // (its burn: server/EnergyServer)
             release(player);
             return;
         }
-        if (!HakiData.unlimitedEnergy(player)) {
-            float left = HakiData.energy(player) - DRAIN;
-            HakiData.energy(player, Math.max(0.0F, left));
-            if (left <= 0.0F) {
-                release(player);
-                return;
-            }
+        if (Dodges.travelling(player)) {
+            player.f_19789_ = 0.0F; // a flip's own way down never hurts
         }
         if (player.f_19797_ % SENSE_EVERY == 0) {
             sense(player);
@@ -183,28 +185,46 @@ public final class ObservationServer {
 
     /** Everyone living within reach, the nearest {@link #MOST}: where their middle is and whether they are hostile. */
     static void sense(ServerPlayer player) {
-        double range = RANGE_MIN + (RANGE_MAX - RANGE_MIN) * Math.min(1.0F, HakiData.mastery(player, HakiType.OBSERVATION) / 1000.0F)
-            + com.hexhaki.piece.progress.ProgressRules.senseRange(ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.VISUAL));
+        double range = RANGE_MIN + (RANGE_MAX - RANGE_MIN) * Math.min(1.0F, HakiData.mastery(player, HakiType.OBSERVATION) / 1000.0F);
         double r2 = range * range;
         List<LivingEntity> near = player.m_9236_().m_6443_(LivingEntity.class, player.m_20191_().m_82400_(range),
             e -> e != player && e.m_6084_() && !(e instanceof ArmorStand) && e.m_20280_(player) <= r2);
+        boolean future = future(player);
         near.sort((a, b) -> Double.compare(a.m_20280_(player), b.m_20280_(player)));
         int n = Math.min(MOST, near.size());
         int[] ids = new int[n];
         float[] xyz = new float[n * 3];
-        boolean[] hostile = new boolean[n];
+        byte[] marks = new byte[n];
         for (int i = 0; i < n; i++) {
             LivingEntity e = near.get(i);
             ids[i] = e.m_19879_();
             xyz[i * 3] = (float) e.m_20185_();
             xyz[i * 3 + 1] = (float) (e.m_20186_() + e.m_20206_() * 0.55);
             xyz[i * 3 + 2] = (float) e.m_20189_();
-            hostile[i] = hostile(player, e);
+            marks[i] = (byte) ((hostile(player, e) ? S2CPerceive.HOSTILE : 0) | (future && striking(player, e) ? S2CPerceive.STRIKING : 0));
         }
-        PieceNetwork.sendTo(player, new S2CPerceive(ids, xyz, hostile));
+        PieceNetwork.sendTo(player, new S2CPerceive(true, ids, xyz, marks));
     }
 
-    /** A monster, a mob after the holder, or whoever last hurt the holder. */
+    /**
+     * Future Sight: whether {@code body} is about to strike {@code player}: a creature after them within its reach, or drawing on them;
+     * another player with their eyes on them, a move or a weapon ready.
+     */
+    static boolean striking(ServerPlayer player, LivingEntity body) {
+        double distance = Math.sqrt(body.m_20280_(player));
+        if (body instanceof Mob mob) {
+            return mob.m_5448_() == player && (body.m_6117_() || distance <= (body.m_20205_() + player.m_20205_()) * 0.5 + STRIKE + 1.0);
+        }
+        if (!(body instanceof ServerPlayer other) || distance > AIMED || !other.m_6117_() && ClipHold.doing(other) == null) {
+            return false;
+        }
+        Vec3 to = player.m_20182_().m_82520_(0.0, player.m_20206_() * 0.5, 0.0).m_82546_(other.m_146892_());
+        // within a body's width of their aim
+        double aim = to.m_82541_().m_82526_(other.m_20154_());
+        return aim > Math.cos(Math.atan2(player.m_20205_() + 0.5, Math.max(1.0, distance)));
+    }
+
+    /** A monster, a creature after the player, or whoever last hurt them. */
     static boolean hostile(ServerPlayer player, LivingEntity body) {
         if (body.m_6095_().m_20674_() == MobCategory.MONSTER) {
             return true;
@@ -215,148 +235,109 @@ public final class ObservationServer {
         return player.m_21188_() == body;
     }
 
-    /** A blow or a shot at a holder: dodged at their chance (the same blow's other hits in the same moment with it). */
+    /** A blow at a player with Visual Haki on: left behind (or, a shot that never came as one, let by) at their chance. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void attacked(LivingAttackEvent event) {
-        if (HELD.isEmpty() || !(event.getEntity() instanceof ServerPlayer player) || !held(player)) {
+        if (HELD.isEmpty() || !(event.getEntity() instanceof ServerPlayer player) || !watchful(player)) {
             return;
         }
         DamageSource source = event.getSource();
         Entity by = source.m_7639_();
         Entity direct = source.m_7640_();
-        if (by == null && direct == null || by == player || source.m_269533_(net.minecraft.tags.DamageTypeTags.f_268738_)
-            || ConquerorClash.busy(player)) {
+        if (by == null && direct == null || by == player || source.m_269533_(net.minecraft.tags.DamageTypeTags.f_268738_)) {
             return;
         }
         long now = player.m_9236_().m_46467_();
         if (rolledAt == now && player.m_20148_().equals(rolled)) {
-            rolled = null; // a gun's ball: its dodge was rolled as it reached them (dodgesBall), and missed
+            rolled = null; // a shot whose dodge was rolled as it reached them, and missed
             return;
         }
-        Long last = DODGED.get(player.m_20148_());
-        if (last != null && now - last >= 0 && now - last <= SAME_BLOW) {
+        boolean pvp = player(by) || player(direct);
+        if (Dodges.out(player, pvp)) {
             event.setCanceled(true);
             return;
         }
-        // against another player: the chance capped and every dodge paid for out of the Haki energy (pvp/PvpRules.dodge); one blow's
-        // other hits in the same moment are dodged with it above at no further cost
-        boolean pvp = CrowdControl.pvp(player, by != null ? by : direct);
-        boolean unlimited = HakiData.unlimitedEnergy(player);
-        if (pvp && !com.hexhaki.piece.pvp.PvpRules.dodgePaid(HakiData.energy(player), unlimited)) {
+        if (!slips(player, pvp)) {
             return;
-        }
-        double odds = com.hexhaki.piece.pvp.PvpRules.dodge(chance(player), HakiGates.open(player, com.hexhaki.piece.quest.QuestBook.FUTURE_SIGHT),
-            pvp);
-        if (player.m_217043_().m_188501_() >= odds) {
-            return;
-        }
-        if (pvp && !unlimited) {
-            HakiData.energy(player, Math.max(0.0F, HakiData.energy(player) - com.hexhaki.piece.pvp.PvpRules.DODGE_COST));
         }
         event.setCanceled(true);
-        DODGED.put(player.m_20148_(), now);
         Entity from = direct != null ? direct : by;
-        dodge(player, from.m_20182_(), direct instanceof Projectile);
-        Quests.post(player, com.hexhaki.piece.quest.Deed.DODGE, "", 1); // the owner's Progression list: a blow dodged
+        if (from instanceof Projectile shot && shot.m_20205_() <= WIDE) {
+            Dodges.shot(player, shot.m_20182_(), shot.m_20184_());
+        } else {
+            boolean struck = by instanceof LivingEntity && Math.sqrt(by.m_20280_(player)) <= com.hexhaki.piece.haki.DodgeRules.CLOSE + by.m_20205_() * 0.5;
+            Dodges.blow(player, from.m_20182_(), struck && from == by ? by : null, event.getAmount());
+        }
+        Quests.post(player, com.hexhaki.piece.quest.Deed.DODGE, "", 1);
     }
 
     /**
-     * 4.9.4 (the owner: "all the bullets can be dodged if Visual Haki in currently active"): a gun's ball (server/GunShots: no entity)
-     * reaching a holder from {@code from}: dodged at their chance, as a shot is (swayed or leaned out of its line); true if it was, and
-     * the ball flies on past. Missed, its blow is not rolled again when it lands.
+     * A gun's ball (server/GunShots: no entity) from {@code a}, flying along {@code d}, reaching a player ({@code pvp}: another's): true if
+     * they let it by, and it flies on. Missed, its blow is not rolled again as it lands.
      */
-    public static boolean dodgesBall(ServerPlayer player, Vec3 from) {
-        if (HELD.isEmpty() || !held(player) || ConquerorClash.busy(player)) {
+    public static boolean dodgesBall(ServerPlayer player, Vec3 a, Vec3 d, boolean pvp) {
+        if (HELD.isEmpty() || !watchful(player)) {
             return false;
         }
-        long now = player.m_9236_().m_46467_();
-        Long last = DODGED.get(player.m_20148_());
-        boolean dodged = last != null && now - last >= 0 && now - last <= SAME_BLOW || player.m_217043_().m_188501_() < chance(player);
-        if (!dodged) {
-            rolled = player.m_20148_();
-            rolledAt = now;
+        if (Dodges.out(player, pvp)) {
+            return true;
+        }
+        if (!slips(player, pvp)) {
+            missed(player);
             return false;
         }
-        DODGED.put(player.m_20148_(), now);
-        dodge(player, from, true);
+        Dodges.shot(player, a, d);
+        Quests.post(player, com.hexhaki.piece.quest.Deed.DODGE, "", 1);
         return true;
     }
 
-    /**
-     * Out of the way (the owner's reference: Ultra Instinct's dodges, calm and small): a blow from one side swayed away from to the other;
-     * from ahead or behind ducked under, leaned back from, swayed either way, now and then a one-handed flip over it; a shot swayed or
-     * leaned from. A small step goes with each, never a leap away.
-     */
-    static void dodge(ServerPlayer player, Vec3 from, boolean shot) {
-        double yaw = Math.toRadians(player.m_146908_());
-        // the player's facing and their right (the game's yaw 0 faces +Z, whose right is -X)
-        double fx = -Math.sin(yaw);
-        double fz = Math.cos(yaw);
-        double rx = -Math.cos(yaw);
-        double rz = -Math.sin(yaw);
-        double tx = from.f_82479_ - player.m_20185_();
-        double tz = from.f_82481_ - player.m_20189_();
-        double tl = Math.sqrt(tx * tx + tz * tz);
-        double side = tl < 1.0E-4 ? 0.0 : (tx * rx + tz * rz) / tl;
-        float roll = player.m_217043_().m_188501_();
-        String clip;
-        if (side > 0.35) {
-            clip = "observation_sway_left"; // from the right: away to the left
-        } else if (side < -0.35) {
-            clip = "observation_sway_right";
-        } else if (shot) {
-            clip = roll < 0.4F ? "observation_sway_left" : roll < 0.8F ? "observation_sway_right" : "observation_lean_back";
-        } else if (roll < 0.15F && player.m_20096_()) {
-            clip = "observation_flip";
-        } else if (roll < 0.4F) {
-            clip = "observation_duck";
-        } else if (roll < 0.6F) {
-            clip = "observation_lean_back";
-        } else {
-            clip = roll < 0.8F ? "observation_sway_left" : "observation_sway_right";
-        }
-        double push = 0.0;
-        double back = 0.0;
-        double up = 0.0;
-        switch (clip) {
-            case "observation_sway_left" -> push = -STEP;
-            case "observation_sway_right" -> push = STEP;
-            case "observation_lean_back" -> back = STEP * 0.8;
-            case "observation_flip" -> {
-                push = -STEP * 1.2; // the clip flips over the left hand: the step goes left with it
-                up = 0.32;
-            }
-            default -> {
-            }
-        }
-        if (push != 0.0 || back != 0.0 || up != 0.0) {
-            player.m_20256_(player.m_20184_().m_82520_(rx * push - fx * back, up, rz * push - fz * back));
-            player.f_19864_ = true;
-        }
-        HakiServerController.animate(player, clip, 1);
-        sound(player, com.hexhaki.piece.PieceSounds.event(com.hexhaki.piece.PieceSounds.DODGE), 0.7F, 0.95F + player.m_217043_().m_188501_() * 0.15F);
+    /** Whether {@code by} is another player, or a player's own (pvp/PvpDamage.owner). */
+    static boolean player(Entity by) {
+        return by instanceof Player || by != null && PvpDamage.owner(by) instanceof Player;
     }
 
-    /** How far a dodge's step carries (blocks a tick, to the side). */
-    static final double STEP = 0.34;
+    private static void missed(ServerPlayer player) {
+        rolled = player.m_20148_();
+        rolledAt = player.m_9236_().m_46467_();
+    }
 
     /**
-     * The original's {@code observationProjectileImpact} (its catch kept, by chance now): a shot reaching a holder is caught in the air and
-     * thrown back at the holder's chance (the original's own catch, which needs someone to throw it back at); a shot not caught flies on
-     * and may still be dodged ({@link #attacked}).
+     * The original's {@code observationProjectileImpact}: a shot (an entity) reaching a player with Visual Haki on. Rolled once: caught and
+     * thrown back ({@link #CATCH} of the time, when there is someone to throw it at), or let by, flying on past them.
      */
     public static void projectile(ProjectileImpactEvent event) {
         if (HELD.isEmpty() || !(event.getRayTraceResult() instanceof EntityHitResult hit) || !(hit.m_82443_() instanceof ServerPlayer player)
-            || !held(player)) {
+            || !watchful(player)) {
             return;
         }
         Projectile shot = event.getProjectile();
         if (shot.m_9236_().f_46443_ || shot.m_19749_() == player) {
             return;
         }
-        int mastery = HakiData.mastery(player, HakiType.OBSERVATION);
-        if (player.m_217043_().m_188501_() < catching(player) && HakiEvents.catchAndReturnProjectile(player, shot, mastery)) {
+        long now = player.m_9236_().m_46467_();
+        long key = (long) player.m_19879_() << 32 | shot.m_19879_() & 0xFFFFFFFFL;
+        boolean pvp = player(shot.m_19749_());
+        if (LET_BY.containsKey(key) || Dodges.out(player, pvp)) {
             event.setImpactResult(ProjectileImpactEvent.ImpactResult.SKIP_ENTITY);
+            return;
+        }
+        if (!slips(player, pvp)) {
+            missed(player);
+            return;
+        }
+        event.setImpactResult(ProjectileImpactEvent.ImpactResult.SKIP_ENTITY);
+        LET_BY.values().removeIf(at -> now - at > 60 || at > now);
+        LET_BY.put(key, now);
+        Quests.post(player, com.hexhaki.piece.quest.Deed.DODGE, "", 1);
+        boolean wide = shot.m_20205_() > WIDE;
+        if (!wide && player.m_217043_().m_188501_() < CATCH
+            && HakiEvents.catchAndReturnProjectile(player, shot, HakiData.mastery(player, HakiType.OBSERVATION))) {
+            return;
+        }
+        if (wide) {
+            Dodges.blow(player, shot.m_20182_(), null, player.m_21233_() * com.hexhaki.piece.haki.DodgeRules.MIDDLING);
+        } else {
+            Dodges.shot(player, shot.m_20182_(), shot.m_20184_());
         }
     }
 
@@ -371,6 +352,6 @@ public final class ObservationServer {
     @SubscribeEvent
     public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         HELD.remove(event.getEntity().m_20148_());
-        DODGED.remove(event.getEntity().m_20148_());
+        Dodges.forget(event.getEntity().m_20148_());
     }
 }

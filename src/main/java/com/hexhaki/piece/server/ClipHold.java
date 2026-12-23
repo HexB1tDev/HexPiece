@@ -35,6 +35,19 @@ public final class ClipHold {
 
     private static final Map<UUID, Held> HELD = WorldMemory.of(new HashMap<>());
 
+    /** The clip last played on a player, and when. */
+    private record Last(String clip, long at) {
+    }
+
+    private static final Map<UUID, Last> LAST = WorldMemory.of(new HashMap<>());
+    /** A clip's length in ticks by its name, below zero for one that goes round and round ({@link #length}). */
+    private static final Map<String, Integer> LENGTHS = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The longest a clip that goes round is taken for a move being wound up (ticks). */
+    static final int WIND_UP = 160;
+    /** Clips that go round while a player merely stands, walks or flies: no move. */
+    private static final java.util.regex.Pattern AT_EASE = java.util.regex.Pattern.compile(
+        ".*(idle|walk|run|sprint|stance|float|fly|hover|hang|ready|fast|quick|speed|climb|drop|swinging|jump|lips|lips_her|ride|dizzy)$");
+
     private ClipHold() {
     }
 
@@ -52,6 +65,11 @@ public final class ClipHold {
 
     /** Every clip the server plays on a player (ConquerorAura.moved): another clip ends the hold and runs its own course. */
     public static void played(ServerPlayer player, String clip) {
+        if (clip == null || clip.startsWith("__")) {
+            LAST.remove(player.m_20148_());
+        } else {
+            LAST.put(player.m_20148_(), new Last(clip, player.m_9236_().m_46467_()));
+        }
         if (HELD.isEmpty()) {
             return;
         }
@@ -59,6 +77,38 @@ public final class ClipHold {
         if (h != null && !h.clip().equals(clip)) {
             HELD.remove(player.m_20148_());
         }
+    }
+
+    /** The move {@code player} is in the middle of, by its clip (a blow, a wind-up, a cast), or null at ease. */
+    public static String doing(ServerPlayer player) {
+        Last last = LAST.get(player.m_20148_());
+        if (last == null) {
+            return null;
+        }
+        int length = length(last.clip());
+        long age = player.m_9236_().m_46467_() - last.at();
+        boolean on = age >= 0 && (length >= 0 ? age < length : age < WIND_UP && !AT_EASE.matcher(last.clip()).matches());
+        return on ? last.clip() : null;
+    }
+
+    /** Clip {@code name}'s length in ticks, -1 for one that goes round, 0 for one there is none of. */
+    static int length(String name) {
+        return LENGTHS.computeIfAbsent(name, n -> {
+            try (java.io.InputStream in = ClipHold.class.getResourceAsStream("/assets/hexhaki/player_animation/" + n + ".json")) {
+                return in == null ? 0 : lengthOf(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            } catch (java.io.IOException | RuntimeException unread) {
+                return 0;
+            }
+        });
+    }
+
+    private static final java.util.regex.Pattern LOOP = java.util.regex.Pattern.compile("\"isLoop\"\\s*:\\s*\"?true");
+    private static final java.util.regex.Pattern END = java.util.regex.Pattern.compile("\"endTick\"\\s*:\\s*(\\d+)");
+
+    /** The length told by a clip's own {@code json} (as {@link #length}). */
+    static int lengthOf(String json) {
+        java.util.regex.Matcher end = END.matcher(json);
+        return LOOP.matcher(json).find() ? -1 : end.find() ? Integer.parseInt(end.group(1)) : 0;
     }
 
     @SubscribeEvent
@@ -76,6 +126,7 @@ public final class ClipHold {
 
     @SubscribeEvent
     public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        LAST.remove(event.getEntity().m_20148_());
         HELD.remove(event.getEntity().m_20148_());
     }
 }

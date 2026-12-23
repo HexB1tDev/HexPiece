@@ -41,12 +41,12 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class FukuKit extends FruitKit {
     public static final FruitMove PROTECT = new FruitMove("Protective Clothing", "[Z]", 0, "fuku_protect",
-        "Sew yourself reinforced clothes in a puff of smoke: for 15 seconds blows hurt you less.");
+        "Reinforced clothes sewn on in a puff of smoke: for 15 seconds blows hurt less.");
     public static final FruitMove DISGUISE = new FruitMove("Disguise", "[X]", 0, "fuku_disguise",
-        "Slip into plain civilian clothes for 30 seconds: ordinary pirates and Marines take no notice of you (their captains see through"
-            + " it, and anyone already fighting you keeps at it).");
+        "Plain civilian clothes for 30 seconds: ordinary pirates and Marines take no notice. Captains see through it, and"
+            + " whoever is already fighting keeps at it.");
     public static final FruitMove CHANGE = new FruitMove("Quick Change", "[C]", 0, "fuku_change",
-        "Become the creature, person or block you are looking at; press again to be yourself.");
+        "Takes the shape of the creature, person or block in sight. Again: back to normal.");
     public static final List<FruitMove> MOVES = List.of(PROTECT, DISGUISE, CHANGE);
 
     public static final int PROTECT_TICKS = 300;

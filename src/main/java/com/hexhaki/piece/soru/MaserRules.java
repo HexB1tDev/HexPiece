@@ -40,17 +40,17 @@ public final class MaserRules {
     public static final double TURN = 2.5;
     /** Its body: how wide it hurts round its line (blocks), what it hurts every {@link #HURT_EVERY} ticks, how long it sets alight (s). */
     public static final double REACH = 1.5;
-    public static final float HURT = 9.0F;
+    public static final float HURT = 2.5F;
     public static final int HURT_EVERY = 4;
     public static final int BURN = 5;
     /** The impact where it first strikes: radius, damage at the middle, throw. */
     public static final double IMPACT = 6.5;
-    public static final float IMPACT_HURT = 50.0F;
+    public static final float IMPACT_HURT = 24.0F;
     public static final double IMPACT_KNOCK = 2.6;
     /** Where it keeps striking while it pours: a smaller blast this often (ticks), this wide, this hard. */
     public static final int SPLASH_EVERY = 8;
     public static final double SPLASH = 3.2;
-    public static final float SPLASH_HURT = 10.0F;
+    public static final float SPLASH_HURT = 3.0F;
     /** Napoleon's blade held forward low, braced at the hip as a cannon (soru_maser, measured off the clip's still hold on the game's rig
      * by tools/napoleon_preview's chain): his guard and his point, from the eye (blocks down, blocks ahead along the body's facing,
      * blocks to its right). The beam leaves from his point. */

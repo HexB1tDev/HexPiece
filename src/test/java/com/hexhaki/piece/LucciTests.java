@@ -93,20 +93,11 @@ public final class LucciTests {
         Check.that(LucciKit.HUMAN.size() == 8 && LucciKit.HYBRID.size() == 8 && LucciKit.AWAKENED.size() == 6 && LucciKit.MOVES.size() == 19,
             "the kit: Z and six keys in the human and the hybrid, the Awakening (Z held) listed where it can be held from; the awakened"
                 + " form's own five");
-        // the Awakening is the last thing the fruit's leveling unlocks: it needs more Fruit points than every other move
-        com.hexhaki.piece.progress.ProgressConfig config = new com.hexhaki.piece.progress.ProgressConfig();
-        int awaken = config.fruitPoints("NEKO", LucciKit.AWAKEN.name(), LucciKit.AWAKEN.key());
+        // the Awakening costs the most of all; the awakened form's own moves are bought after it
         for (FruitMove move : LucciKit.MOVES) {
-            int needs = config.fruitPoints("NEKO", move.name(), move.key());
-            if (LucciKit.AWAKENED.contains(move) && move != LucciKit.FORM) {
-                Check.that(needs == awaken, "the awakened form's " + move.name() + " comes with the Awakening, never before it");
-            } else if (move != LucciKit.AWAKEN) {
-                Check.that(needs < awaken, "the Awakening unlocks after " + move.name());
-            }
+            Check.that(move == LucciKit.AWAKEN || com.hexhaki.piece.progress.MoveBook.weight(move).price
+                < com.hexhaki.piece.progress.MoveBook.weight(LucciKit.AWAKEN).price, move.name() + " costs less than the Awakening");
         }
-        config.awakening = 10;
-        Check.that(config.fruitPoints("NEKO", LucciKit.AWAKEN.name(), LucciKit.AWAKEN.key()) > config.keys.get("M"),
-            "a lower Awakening setting never brings it before any other move");
         String[] keys = {"[Z]", "[X]", "[C]", "[V]", "[B]", "[N]", "[M]"};
         for (List<FruitMove> form : List.of(LucciKit.HUMAN, LucciKit.HYBRID)) {
             for (int i = 0; i < keys.length; i++) {
@@ -125,7 +116,7 @@ public final class LucciTests {
         java.util.Set<String> ids = new java.util.HashSet<>();
         for (FruitMove move : LucciKit.MOVES) {
             if (move.cooldown() != null) {
-                Check.that(com.hexhaki.piece.server.FruitEnergy.listed(move), "energy: " + move.name() + " has its cost listed");
+                Check.that(com.hexhaki.piece.progress.MoveBook.knows(move.cooldown()), "the book of moves has " + move.name());
                 Check.that(ids.add(move.cooldown()), "each move its own cooldown: " + move.name());
             }
             Check.that(!move.description().matches("(?i).*\\byou(r)?\\b.*"), "in-game text never addresses the player: " + move.name());

@@ -16,30 +16,51 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 
 /**
- * The log's Masteries page to the server: points spent ({@link #SPEND}: {@code count} into {@code attribute}; the server spends only what
- * is free), the attribute every new point goes into on its own ({@link #FOCUS}: {@code attribute}, -1 none), or every free point spread
- * evenly ({@link #SPREAD}).
+ * The log to the server: points spent ({@link #SPEND}: {@code count} into {@code attribute}; the server spends only what is free), the
+ * attribute every new point goes into on its own ({@link #FOCUS}: {@code attribute}, -1 none), every free point spread evenly
+ * ({@link #SPREAD}: over the masteries, or over the Haki when {@code attribute} is 1), or a move of the fruit bought ({@link #MOVE}:
+ * {@code move}, its progress/FruitShop id).
  */
-public record C2SProgress(int op, int attribute, int count) {
+public record C2SProgress(int op, int attribute, int count, String move) {
     public static final int SPEND = 0;
     public static final int FOCUS = 1;
     public static final int SPREAD = 2;
+    public static final int MOVE = 3;
+    /** The longest move id read. */
+    static final int LONGEST = 96;
+
+    public C2SProgress(int op, int attribute, int count) {
+        this(op, attribute, count, "");
+    }
 
     public static void encode(C2SProgress m, FriendlyByteBuf buf) {
         buf.writeByte(m.op);
         buf.writeByte(m.attribute);
         buf.writeShort(Math.max(0, Math.min(5000, m.count))); // up to a cap (Max)
+        int n = Math.min(LONGEST, m.move.length());
+        buf.writeByte(n);
+        for (int i = 0; i < n; i++) {
+            buf.writeShort(m.move.charAt(i));
+        }
     }
 
     public static C2SProgress decode(FriendlyByteBuf buf) {
-        return new C2SProgress(buf.readByte(), buf.readByte(), Math.max(0, Math.min(5000, buf.readShort())));
+        int op = buf.readByte();
+        int attribute = buf.readByte();
+        int count = Math.max(0, Math.min(5000, buf.readShort()));
+        int n = Math.max(0, Math.min(LONGEST, buf.readByte()));
+        StringBuilder move = new StringBuilder(n);
+        for (int i = 0; i < n; i++) {
+            move.append((char) buf.readShort());
+        }
+        return new C2SProgress(op, attribute, count, move.toString());
     }
 
     public static void handle(C2SProgress m, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> com.hexhaki.piece.server.ProgressServer.asked(sender, m.op(), m.attribute(), m.count()));
+            context.enqueueWork(() -> com.hexhaki.piece.server.ProgressServer.asked(sender, m.op(), m.attribute(), m.count(), m.move()));
         }
         context.setPacketHandled(true);
     }

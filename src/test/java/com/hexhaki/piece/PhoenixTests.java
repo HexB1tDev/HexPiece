@@ -104,8 +104,8 @@ public final class PhoenixTests {
         Check.that(PhoenixRules.FLAMES_CAP >= 9.0F && PhoenixRules.FLAMES_CAP <= 13.0F, "Blue Flames: a signature, 9 to 13 at most");
         Check.that(PhoenixRules.KICK_DAMAGE >= 15.0F && PhoenixRules.KICK_DAMAGE_FULL <= 22.0F, "Majestic Kick: heavy, 15 to 22");
         Check.that(PhoenixRules.TWISTER_CAP >= 15.0F && PhoenixRules.TWISTER_CAP <= 22.0F, "the tornado: heavy and held, 15 to 22 at most");
-        Check.that(PhoenixRules.SUN_DAMAGE >= 22.0F && PhoenixRules.SUN_DAMAGE <= 30.0F && PhoenixRules.sunDamage(0.0) < PhoenixRules.SUN_DAMAGE,
-            "Morning Sun: an ultimate fully charged, 22 to 30, less held briefly");
+        Check.that(PhoenixRules.SUN_DAMAGE >= 32.0F && PhoenixRules.SUN_DAMAGE <= 42.0F && PhoenixRules.sunDamage(0.0) < PhoenixRules.SUN_DAMAGE,
+            "Morning Sun: an ultimate fully charged, 32 to 42, less held briefly");
         Check.that(PhoenixRules.POOL_CAP <= 6.0F, "the lingering flames only add a little");
     }
 
@@ -136,12 +136,13 @@ public final class PhoenixTests {
         Set<String> keys = new HashSet<>();
         for (FruitMove move : PhoenixKit.MOVES) {
             if (move.cooldown() != null) {
-                Check.that(com.hexhaki.piece.server.FruitEnergy.listed(move), "energy: " + move.name() + " has its cost listed");
+                Check.that(com.hexhaki.piece.progress.MoveBook.knows(move.cooldown()), "the book of moves has " + move.name());
                 Check.that(keys.add(move.cooldown()), "each move its own cooldown: " + move.name());
             }
             Check.that(!move.description().matches("(?i).*\\byou(r)?\\b.*"), "in-game text never addresses the player: " + move.name());
         }
-        Check.that(com.hexhaki.piece.server.FruitEnergy.cost(PhoenixKit.RUSH) == 0, "Flame Rush, an M1, costs nothing");
+        Check.that(com.hexhaki.piece.progress.MoveBook.weight(PhoenixKit.RUSH) == com.hexhaki.piece.progress.MoveBook.Weight.BASIC,
+            "Flame Rush, an M1, comes with its form");
         Check.that(FruitRanks.of(com.hexhaki.fruit.Fruit.TORI) == FruitRanks.Rank.MYTHICAL, "the Tori Tori no Mi is Mythical");
         FruitLore.Lore lore = FruitLore.of("TORI");
         Check.that(lore != null && lore.english().contains("Phoenix"), "its lore: Model: Phoenix");
@@ -149,23 +150,16 @@ public final class PhoenixTests {
         Check.that(Files.exists(Path.of("src/main/resources/assets/hexhaki/textures/item/tori_tori_no_mi.png")), "its icon stays");
     }
 
-    /** The Awakening (the full phoenix) is the last thing the fruit's leveling unlocks. */
+    /** The Awakening (the full phoenix) costs the most of all the fruit's moves, the half form next; every move is bought. */
     static void unlocks() {
-        com.hexhaki.piece.progress.ProgressConfig config = new com.hexhaki.piece.progress.ProgressConfig();
-        int awaken = config.fruitPoints("TORI", PhoenixKit.AWAKEN.name(), PhoenixKit.AWAKEN.key());
-        Check.that(PhoenixKit.AWAKEN.name().toLowerCase(java.util.Locale.ROOT).contains("awaken"), "the full form is named as the Awakening");
+        com.hexhaki.piece.progress.MoveBook.Weight awaken = com.hexhaki.piece.progress.MoveBook.weight(PhoenixKit.AWAKEN);
+        Check.that(awaken == com.hexhaki.piece.progress.MoveBook.Weight.AWAKENING, "the full form is the fruit's Awakening");
         for (FruitMove move : PhoenixKit.MOVES) {
-            if (move != PhoenixKit.AWAKEN) {
-                int needs = config.fruitPoints("TORI", move.name(), move.key());
-                Check.that(needs < awaken, move.name() + " unlocks before the Awakening (" + needs + " < " + awaken + ")");
-            }
+            Check.that(move == PhoenixKit.AWAKEN || com.hexhaki.piece.progress.MoveBook.weight(move).price < awaken.price,
+                move.name() + " costs less than the Awakening");
         }
-        int most = 0;
-        for (int points : config.keys.values()) {
-            most = Math.max(most, points);
-        }
-        Check.that(awaken >= most + 10, "the Awakening needs ten points over every key");
-        Check.that(config.fruitPoints("TORI", PhoenixKit.FORM.name(), PhoenixKit.FORM.key()) == 0, "the half form from the start");
+        Check.that(com.hexhaki.piece.progress.MoveBook.weight(PhoenixKit.FORM) == com.hexhaki.piece.progress.MoveBook.Weight.FORM,
+            "the half form a transformation, at a transformation's price");
     }
 
     /** Z: a tap the half form and back, held the full phoenix (the Awakening, locked until unlocked); a tap of the full form back. */

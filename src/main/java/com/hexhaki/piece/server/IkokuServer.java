@@ -162,7 +162,7 @@ final class IkokuServer {
         Vec3 flat = new Vec3(look.f_82479_, 0.0, look.f_82481_);
         flat = flat.m_82553_() < 1.0E-6 ? new Vec3(0.0, 0.0, 1.0) : flat.m_82541_();
         Vec3 from = player.m_20182_().m_82520_(0.0, IkokuRules.HEIGHT, 0.0).m_82549_(flat.m_82490_(IkokuRules.AHEAD));
-        float damage = PvpDamage.ownCoat(player, IkokuRules.HURT);
+        float damage = IkokuRules.HURT;
         UoMoves.live(new Wave(player, level, move.id, from, flat, damage));
         SoruMoves.fx(player, SoruMoves.IKOKU, move.id, from, flat, SoruMoves.IKOKU_WAVE, IkokuRules.WIDTH, IkokuRules.LIFE);
         // the owner's own heavy Kanabo swing, deeper: the moment's one sound (his snap was the one before it)

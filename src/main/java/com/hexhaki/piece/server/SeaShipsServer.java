@@ -390,8 +390,8 @@ public final class SeaShipsServer {
         return true;
     }
 
-    /** 5.5.1: a passenger's looks (npc/CivilianRules.LOOKS: every trade's but the shipwright's and the cooks'). */
-    static final int[] PASSENGER_LOOKS = {0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11};
+    /** A passenger's looks (npc/CivilianRules.LOOKS: every trade's but the shipwright's and the cooks', and those with none). */
+    static final int[] PASSENGER_LOOKS = {0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31};
 
     /** A crew member's mark: the ship it sails with (her UUID). */
     public static final String CREW = "HexPieceCrewOf";

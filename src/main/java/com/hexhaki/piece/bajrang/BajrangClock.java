@@ -292,7 +292,7 @@ public final class BajrangClock {
 
     /** The blast's damage on a body {@code fall} of the way in from its edge (1 at its middle), before the Nika fruit's own scaling. */
     public static double damage(double power, double fall) {
-        return (40.0 + 60.0 * power) * (0.35 + 0.65 * Math.max(0.0, Math.min(1.0, fall)));
+        return (30.0 + 50.0 * power) * (0.35 + 0.65 * Math.max(0.0, Math.min(1.0, fall)));
     }
 
     /** How long the blast's dome takes to reach its edge (ticks). */

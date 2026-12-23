@@ -109,7 +109,7 @@ public final class AirServer {
 
     /**
      * 6.2.6 (THE WILL OF BATTLE): a bullet of air as its clash sees it: a quick projectile of the style, hardened by Armament unless it is
-     * plain air (then a blade's flight comes through it), with the shooter's style mastery and Combat points; it never goes on through
+     * plain air (then a blade's flight comes through it), with the shooter's mastery and Strength; it never goes on through
      * what it meets.
      */
     static com.hexhaki.piece.clash.Attack attack(LivingEntity user, Bullet bullet, boolean plain) {
@@ -118,7 +118,7 @@ public final class AirServer {
         if (user instanceof net.minecraft.server.level.ServerPlayer player) {
             try {
                 mastery = ProfileServer.of(player).mastery(ProfileServer.of(player).style()) / 1000.0;
-                points = ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.COMBAT);
+                points = ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.STRENGTH);
             } catch (RuntimeException failure) {
                 mastery = 0.0;
             }

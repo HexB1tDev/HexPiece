@@ -164,9 +164,9 @@ public final class AwakenedRules {
     public static final float DEMISE_OPEN_DAMAGE = 3.0F;
     public static final float DEMISE_LAUNCH_DAMAGE = 4.0F;
     public static final float DEMISE_STRIKE = 1.0F;
-    public static final float DEMISE_IMPACT_DAMAGE = 10.0F;
+    public static final float DEMISE_IMPACT_DAMAGE = 24.0F;
     public static final float DEMISE_SHOCK = 2.5F;
-    public static final float DEMISE_FLARE_DAMAGE = 6.0F;
+    public static final float DEMISE_FLARE_DAMAGE = 12.0F;
     /** The impact's and the flare's blast round the one driven down: everyone else within it; the shocks' smaller wave. */
     public static final double DEMISE_RADIUS = 6.0;
     public static final float DEMISE_BLAST = 12.0F;

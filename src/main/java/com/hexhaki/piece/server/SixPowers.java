@@ -166,7 +166,7 @@ public final class SixPowers {
         ItoMoves.sound(player, from, FightSounds.AIR_BLADE, 0.9F + 0.5F * (float) charge, 1.05F - 0.15F * (float) charge);
         ItoMoves.lightning(player, from); // the Conqueror's lightning off the sweeping leg (Conqueror's Haki and Ryou on)
         int cuts = (int) Math.round(CUTS_LEAST + CUTS_MORE * charge);
-        LIVE.add(new Blade(level, player, from, look, width, Rankyaku.damage(charge, haki), speed, flight, cuts, seed, now(player)));
+        LIVE.add(new Blade(level, player, from, look, width, Rankyaku.damage(charge), speed, flight, cuts, seed, now(player)));
     }
 
     // ------------------------------------------------------------------------------------------------------ Moon Walk

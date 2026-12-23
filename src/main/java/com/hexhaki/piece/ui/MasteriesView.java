@@ -18,17 +18,16 @@ import com.hexhaki.piece.chat.Glyph;
 import com.hexhaki.piece.progress.Attribute;
 import com.hexhaki.piece.progress.ProgressConfig;
 import com.hexhaki.piece.progress.ProgressRules;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
  * The log's first page, the Masteries (pure, drawn inside {@link LogbookView}, previewed by tools/preview/UiPreview). Every level gives a
- * point for one of eight attributes. On the left the player's level on a gold medal, its ring filling with their XP, the points still to
- * spend, then the eight attributes as tiles, each with its own symbol, what it does now, a bar filling to its next rank and a + to press:
- * once for a point, held for more and more. A Haki whose quests are not done yet (ProgressRules.lock) is bound in chains and takes no
- * points; picked, it names the quest that opens it. On the right the attribute picked: each thing it does now and with the next points
- * side by side, the spend buttons (+1, +10, +100, Max) and Auto, which puts every new point there on its own. With none picked (the medal
- * pressed, or the page just opened) the player at a glance, what earns XP and what the next levels open.
+ * skill point, for a mastery here, a Haki ({@link HakiView}) or a move of the fruit ({@link FruitView}). On the left the player's level on
+ * a gold medal, its ring filling with their XP, the points still to spend, then the four masteries as tiles, each with its own symbol,
+ * what it does now, a bar filling to its next rank and a + to press: once for a point, held for more. On the right the mastery picked:
+ * each thing it does now and with the next points side by side, the spend buttons (+1, +5, +10, Max) and Auto, which puts every new point
+ * there on its own. With none picked (the medal pressed, or the page just opened) the player at a glance, what earns XP and what the next
+ * levels open.
  */
 public final class MasteriesView {
     /**
@@ -55,16 +54,12 @@ public final class MasteriesView {
         }
     }
 
-    /** One key of the fruit's ladder: the key, the points it needs, the move on it ("" none). */
-    public record Rung(String key, int needs, String move) {
-    }
-
     static final int HEAD_H = 42;
     /** A tile's most height, and the least that has room for its second line. */
-    static final int TILE_H = 50;
+    static final int TILE_H = 54;
     static final int TALL = 36;
     /** The spend buttons, in order ({@code spend:N}; "Max" spends all that fit: {@link #MAX}). */
-    static final int[] STEPS = {1, 10, 100};
+    static final int[] STEPS = {1, 5, 10};
     public static final int MAX = 5000;
     /** The padlock's shackle. */
     static final int CHAIN = 0xFF9A958D;
@@ -75,27 +70,24 @@ public final class MasteriesView {
     /** Each attribute's own symbol. */
     public static Glyph symbol(Attribute a) {
         return switch (a) {
+            case STRENGTH -> Glyph.STRENGTH;
+            case STAMINA -> Glyph.BOLT;
             case VITALITY -> Glyph.HEART_RED;
-            case ENDURANCE -> Glyph.SHIELD;
-            case COMBAT -> Glyph.SWORDS;
             case ARMAMENT -> Glyph.GAUNTLET;
             case VISUAL -> Glyph.EYE;
             case CONQUEROR -> Glyph.HAKI;
-            case FRUIT -> Glyph.FRUIT;
             case EXPERTISE -> Glyph.TOOLS;
         };
     }
 
     // ---------------------------------------------------------------------------------------------------------------- boxes
 
-    /** The {@code i}th attribute's tile: two to a row, four rows, never past the page's bottom. */
+    /** The {@code i}th mastery's tile, one under the other, never past the page's bottom. */
     public static int[] row(LogbookView.Layout l, int i) {
         int[] r = l.list();
         int h = Math.max(14, Math.min(TILE_H, (l.bottom() - l.top() - HEAD_H) / 4));
-        int w = (r[1] - r[0] - 4) / 2;
-        int x = r[0] + i % 2 * (w + 4);
-        int y = l.top() + HEAD_H + i / 2 * h;
-        return new int[] {x, y, x + w, y + h - (h >= TALL ? 4 : 2)};
+        int y = l.top() + HEAD_H + i * h;
+        return new int[] {r[0], y, r[1], y + h - (h >= TALL ? 4 : 2)};
     }
 
     /** A tile's + (spend a point), at its right end, square. */
@@ -135,7 +127,7 @@ public final class MasteriesView {
     }
 
     static boolean picked(LogbookView.State s) {
-        return s.picked >= 0 && s.picked < Attribute.values().length;
+        return s.picked >= 0 && s.picked < Attribute.MASTERIES.size();
     }
 
     /**
@@ -149,21 +141,21 @@ public final class MasteriesView {
         if (LogbookView.inside(medal(l), x, y)) {
             return "attr:-1";
         }
-        Attribute[] all = Attribute.values();
-        for (int i = 0; i < all.length; i++) {
-            if (p.room(all[i]) > 0 && LogbookView.inside(plus(l, i), x, y)) {
+        List<Attribute> all = Attribute.MASTERIES;
+        for (int i = 0; i < all.size(); i++) {
+            if (p.room(all.get(i)) > 0 && LogbookView.inside(plus(l, i), x, y)) {
                 return "plus:" + i;
             }
             if (LogbookView.inside(row(l, i), x, y)) {
                 return "attr:" + i;
             }
         }
-        if (picked(s) && !p.locked(all[s.picked])) {
+        if (picked(s)) {
             if (LogbookView.inside(auto(l), x, y)) {
                 return "auto:" + (p.focus() == s.picked ? -1 : s.picked);
             }
-            for (int k = 0; k <= STEPS.length && p.room(all[s.picked]) > 0; k++) {
-                if (LogbookView.inside(spendButton(l, k, all[s.picked]), x, y)) {
+            for (int k = 0; k <= STEPS.length && p.room(all.get(s.picked)) > 0; k++) {
+                if (LogbookView.inside(spendButton(l, k, all.get(s.picked)), x, y)) {
                     return "spend:" + (k < STEPS.length ? STEPS[k] : MAX);
                 }
             }
@@ -172,11 +164,11 @@ public final class MasteriesView {
     }
 
     /**
-     * How many points a held + (or spend button) puts in at once after {@code held} milliseconds: one for the first second, then more and
-     * more, so a thousand take a few seconds as easily as one takes a press.
+     * How many points a held + (or spend button) puts in at once after {@code held} milliseconds: one for the first second and a half,
+     * then two and three, so a hundred take a few seconds as easily as one takes a press.
      */
     public static int heldStep(long held) {
-        return held < 1000L ? 1 : held < 2000L ? 3 : held < 3000L ? 10 : held < 4500L ? 40 : 150;
+        return held < 1500L ? 1 : held < 3000L ? 2 : 3;
     }
 
     // ---------------------------------------------------------------------------------------------------------------- drawing
@@ -184,13 +176,12 @@ public final class MasteriesView {
     public static void draw(UiCanvas c, LogbookView.Layout l, LogbookView.Data data, LogbookView.State s, String hover, double time) {
         Progress p = data.progress();
         level(c, l, p, !picked(s) || "attr:-1".equals(hover), time);
-        Attribute[] all = Attribute.values();
-        for (int i = 0; i < all.length; i++) {
-            tile(c, l, p, all[i], s.picked == i, hover, time);
+        for (int i = 0; i < Attribute.MASTERIES.size(); i++) {
+            tile(c, l, p, Attribute.MASTERIES.get(i), s.picked == i, hover, s.pulse == i ? time - s.pulseAt : 99.0, time);
         }
-        // the right: the attribute picked, or the player at a glance
+        // the right: the mastery picked, or the player at a glance
         if (picked(s)) {
-            detail(c, l, data, all[s.picked], hover, time);
+            detail(c, l, data, Attribute.MASTERIES.get(s.picked), hover, time);
         } else {
             glance(c, l, data, hover);
         }
@@ -238,51 +229,41 @@ public final class MasteriesView {
         }
     }
 
-    /** An attribute's tile: its symbol, name, what it does now, its bar to the next rank, its +. */
-    static void tile(UiCanvas c, LogbookView.Layout l, Progress p, Attribute a, boolean picked, String hover, double time) {
+    /** A mastery's tile: its symbol, name, what it does now, its points and its bar to the next rank, its +; a flash as points go in. */
+    static void tile(UiCanvas c, LogbookView.Layout l, Progress p, Attribute a, boolean picked, String hover, double since, double time) {
         int i = a.ordinal();
         int[] b = row(l, i);
         boolean over = ("attr:" + i).equals(hover) || ("plus:" + i).equals(hover);
-        boolean locked = p.locked(a);
         boolean tall = b[3] - b[1] >= TALL - 4;
         boolean room = p.room(a) > 0;
         int n = p.points(a);
+        int h = b[3] - b[1];
         DeckUi.card(c, b, picked, over);
-        int x;
+        int box = Math.min(34, h - 8);
+        int size = Math.max(1, (box - 4) / 9);
+        int lift = over ? (int) Math.round(Math.sin(time * 6.0)) : 0;
+        DeckUi.badge(c, symbol(a), b[0] + 4, b[1] + (h - box) / 2, box, 0, a.colour & 0xFFFFFF);
+        DeckUi.symbol(c, symbol(a), b[0] + 4 + (box - 9 * size) / 2, b[1] + (h - box) / 2 + (box - 9 * size) / 2 + lift, size);
+        if (since < 0.6) {
+            // points just went in: a ring of its colour off the badge
+            float t = (float) (since / 0.6);
+            HakiView.ring(c, b, b[0] + 4 + box / 2.0F, b[1] + h / 2.0F, box * (0.5F + 1.6F * t), (int) (0xE0 * (1 - t)) << 24 | light(a) & 0xFFFFFF, 1);
+        }
+        int x = b[0] + box + 11;
+        int right = room ? plus(l, i)[0] - 5 : b[2] - 6;
+        String points = n + " / " + ProgressRules.cap(a);
+        c.text(points, right - c.width(points), b[1] + (tall ? 6 : Math.max(2, h / 2 - 10)), n > 0 ? DeckUi.BRASS_LIGHT : DeckUi.FAINT, false);
+        String name = p.focus() == i ? a.display + " " + Glyph.STAR : a.display; // (every new point comes here)
+        c.text(c.fit(name, right - x - c.width(points) - 6), x, b[1] + (tall ? 6 : Math.max(2, h / 2 - 10)),
+            p.focus() == i ? DeckUi.BRASS_LIGHT : DeckUi.TEXT, false);
         if (tall) {
-            DeckUi.badge(c, symbol(a), b[0] + 4, b[1] + 4, 22, 2, locked ? 0x5A6370 : a.colour & 0xFFFFFF);
-            x = b[0] + 30;
-        } else {
-            DeckUi.symbol(c, symbol(a), b[0] + 4, b[1] + Math.max(2, (b[3] - b[1] - 9) / 2 - 2), 1);
-            x = b[0] + 14;
+            c.text(c.fit(ProgressRules.brief(a, n), right - x), x, b[1] + 6 + (h >= 44 ? 13 : 10), n > 0 ? 0xFFC9D2DD : DeckUi.FAINT, false);
         }
-        int right = room ? plus(l, i)[0] - (tall ? 3 : 0) : b[2] - 4;
-        c.text(c.fit(a.display, right - x), x, b[1] + (tall ? 5 : Math.max(2, (b[3] - b[1] - 9) / 2 - 1)),
-            locked ? DeckUi.DIM : p.focus() == i ? DeckUi.BRASS_LIGHT : DeckUi.TEXT, false);
-        if (locked) {
-            if (tall) {
-                c.text(c.fit("quest needed", b[2] - x - 3), x, b[1] + 16, 0xFFC08C6A, false);
-            }
-            c.fill(b[0] + 1, b[1] + 2, b[2] - 1, b[3] - 2, 0x48101720);
-            if (tall) {
-                QuestsView.chained(c, b[2] - 24, b[3] - 9, 19.0F, 4.0F, over);
-            } else {
-                DeckUi.symbol(c, Glyph.LOCK, b[2] - 12, b[1] + (b[3] - b[1] - 9) / 2, 1);
-            }
-            return;
-        }
-        int bar = b[3] - (tall ? 11 : 6);
-        if (tall) {
-            c.text(c.fit(ProgressRules.brief(a, n), right - x), x, b[1] + 16, n > 0 ? 0xFFC9D2DD : DeckUi.FAINT, false);
-            // the points themselves, before the bar
-            String pts = String.valueOf(n);
-            c.text(pts, b[0] + 5, bar - 1, n > 0 ? DeckUi.BRASS_LIGHT : DeckUi.FAINT, false);
-            DeckUi.bar(c, b[0] + 8 + Math.max(12, c.width(pts)), bar, right, bar + 5, ProgressRules.toRank(a, n), light(a), a.colour);
-        } else {
-            DeckUi.bar(c, b[0] + 15, bar, right, bar + 3, ProgressRules.toRank(a, n), light(a), a.colour);
-        }
-        if (p.focus() == i && tall) {
-            DeckUi.symbol(c, Glyph.STAR, b[2] - 11, b[1] + 2, 1); // every new point comes here
+        int bar = b[3] - (tall ? h >= 44 ? 13 : 9 : Math.max(5, h / 2 - 3));
+        DeckUi.bar(c, x, bar, right, bar + (tall ? 6 : 4), n / (double) ProgressRules.cap(a), light(a), a.colour);
+        for (int mark : new int[] {25, 50, 75}) {
+            int mx = x + (right - x) * mark / 100;
+            c.fill(mx, bar + 1, mx + 1, bar + (tall ? 5 : 3), 0x70101720);
         }
         if (room) {
             plusButton(c, plus(l, i), ("plus:" + i).equals(hover));
@@ -324,42 +305,20 @@ public final class MasteriesView {
         c.fill(x - 1, y + 1, x + 1, y + 4, 0xFF3A2208);
     }
 
-    /** The quest that opens {@code a} ("" none), as QuestBook names it. */
-    static String opener(Attribute a) {
-        String power = ProgressRules.lock(a);
-        com.hexhaki.piece.quest.QuestDef q = power == null ? null : com.hexhaki.piece.quest.QuestBook.first(power);
-        com.hexhaki.piece.quest.QuestDef last = power == null ? null : com.hexhaki.piece.quest.QuestBook.unlocking(power);
-        if (q == null || last == null) {
-            return "";
-        }
-        return "\"" + q.title() + "\" (from level " + q.level() + ") and the quests after it, to \"" + last.title() + "\"";
-    }
-
     /** The attribute picked: its rank, each thing it does now and with more points, the spend buttons, Auto. */
     static void detail(UiCanvas c, LogbookView.Layout l, LogbookView.Data data, Attribute a, String hover, double time) {
         Progress p = data.progress();
         int[] d = l.detail();
         int top = l.top();
         int w = d[1] - d[0];
-        boolean locked = p.locked(a);
         int n = p.points(a);
         int cap = ProgressRules.cap(a);
-        DeckUi.badge(c, symbol(a), d[0], top, 24, 2, locked ? 0x5A6370 : a.colour & 0xFFFFFF);
+        DeckUi.badge(c, symbol(a), d[0], top, 24, 2, a.colour & 0xFFFFFF);
         c.bigText(a.display, d[0] + 30, top + 1, DeckUi.TEXT, false, 1.5F);
         int rank = ProgressRules.rank(a, n);
-        String at = locked ? "in chains" : (rank > 0 ? "Rank " + rank + "  \u00b7  " : "") + PieceRules.berries(n) + " of " + PieceRules.berries(cap);
-        c.text(c.fit(at, w - 80), d[0] + 30, top + 15, locked ? 0xFFC08C6A : DeckUi.BRASS_LIGHT, false);
+        String at = (rank > 0 ? "Rank " + rank + "  \u00b7  " : "") + PieceRules.berries(n) + " of " + PieceRules.berries(cap);
+        c.text(c.fit(at, w - 80), d[0] + 30, top + 15, DeckUi.BRASS_LIGHT, false);
         c.wrap(a.blurb, d[0], top + 29, w, DeckUi.DIM, 10, 2);
-        if (locked) {
-            int y = top + 52;
-            int[] box = {d[0], y, d[1], y + (w > 230 ? 54 : 64)};
-            DeckUi.well(c, box);
-            QuestsView.chained(c, box[0] + 17, box[1] + 17, 11.0F, 10.0F, false);
-            c.text("In chains", box[0] + 35, box[1] + 7, DeckUi.RED, false);
-            c.wrap("Finish " + opener(a) + " on the Quests page. Until then it takes no points.", box[0] + 35, box[1] + 18, w - 41,
-                DeckUi.TEXT, 10, 4);
-            return;
-        }
         boolean auto = p.focus() == a.ordinal();
         DeckUi.button(c, auto(l), "Auto", auto, true, hover != null && hover.startsWith("auto:"));
         int room = p.room(a);
@@ -403,70 +362,20 @@ public final class MasteriesView {
                 d[0], y, DeckUi.DIM, false);
             y += 12;
         }
-        if (a == Attribute.FRUIT) {
-            ladder(c, l, data, n, y + 2);
-        } else if (y + 9 <= l.bottom()) {
+        if (y + 9 <= l.bottom()) {
             c.wrap(auto ? "Every new point comes here on its own." : note(a), d[0], y, w, DeckUi.DIM, 10, Math.max(1, (l.bottom() - y) / 10));
         }
     }
 
-    /** The fruit's keys in two columns: each with the points it needs, or open. */
-    static void ladder(UiCanvas c, LogbookView.Layout l, LogbookView.Data data, int points, int y) {
-        int[] d = l.detail();
-        if (y + 12 + 13 > l.bottom()) {
-            return;
-        }
-        if (y + 13 + 4 * 13 <= l.bottom()) {
-            DeckUi.label(c, "The fruit's keys", d[0], y, d[1]);
-            y += 13;
-        }
-        List<Rung> rungs = ladder(data);
-        int rows = Math.max(1, Math.min((rungs.size() + 1) / 2, (l.bottom() - y) / 13));
-        int cw = (d[1] - d[0] - 8) / 2;
-        for (int i = 0; i < rungs.size() && i < rows * 2; i++) {
-            Rung r = rungs.get(i);
-            int x = d[0] + i / rows * (cw + 8);
-            int ry = y + i % rows * 13;
-            boolean open = points >= r.needs();
-            DeckUi.round(c, x, ry, x + 12, ry + 11, 1, open ? 0xFF2E5A3A : 0xFF1A222D);
-            c.centered(r.key(), x + 6, ry + 2, open ? DeckUi.GREEN : DeckUi.FAINT, false);
-            String needs = open ? Glyph.CHECK.toString() : Glyph.LOCK + String.valueOf(r.needs());
-            c.text(needs, x + cw - c.width(needs), ry + 2, DeckUi.FAINT, false);
-            c.text(c.fit(r.move().isEmpty() ? "-" : r.move(), cw - 18 - c.width(needs)), x + 16, ry + 2, open ? DeckUi.TEXT : DeckUi.DIM, false);
-        }
-    }
-
-    /** Where each attribute's points tell (the page's last lines). */
+    /** Where each mastery's points tell (the page's last lines). */
     static String note(Attribute a) {
         return switch (a) {
+            case STRENGTH -> "Fists and blades gain from it only while Armament is on. Fruits and abilities always do.";
+            case STAMINA -> "The yellow bar by the hotbar. It fills again by itself once no Haki is on.";
             case VITALITY -> "One bar by the hotbar holds it all, the level beside it.";
-            case ENDURANCE -> "Every blow, shot and fall is softened, and shoves lose their push.";
-            case COMBAT -> "Every blow that is not the fruit's: fists, kicks and blades.";
-            case ARMAMENT -> "Tells while the coat is on, Ryou with it.";
-            case VISUAL -> "Tells while Observation is up.";
-            case CONQUEROR -> "The release and the gust. They fell and push, and never hurt.";
-            case FRUIT -> "";
             case EXPERTISE -> "Pots, planks and fishing lines all go better.";
+            default -> "";
         };
-    }
-
-    /** The fruit's keys, Z to M: the points each needs and the move on it (the log's Devil Fruit page's moves, by their key). */
-    static List<Rung> ladder(LogbookView.Data data) {
-        ProgressConfig cfg = ProgressConfig.get();
-        List<Rung> out = new ArrayList<>();
-        for (String key : cfg.keyOrder()) {
-            String move = "";
-            int needs = cfg.keys.getOrDefault(key, 0);
-            for (LogbookView.Section section : data.fruitPage()) {
-                for (LogbookView.Entry e : section.entries()) {
-                    if (key.equals(ProgressConfig.key(e.key())) && move.isEmpty()) {
-                        move = e.name();
-                    }
-                }
-            }
-            out.add(new Rung(key, needs, move));
-        }
-        return out;
     }
 
     /** Nothing picked: the player at a glance, what earns XP, what the next levels open, their alignment. */
@@ -573,12 +482,11 @@ public final class MasteriesView {
         c.polygon(new float[] {px - 2.5F, px + 2.5F, px}, new float[] {y0 - 4.0F, y0 - 4.0F, y0}, DeckUi.TEXT);
     }
 
-    /** A sample: level 23, part way to 24, 4 points free, the rest spent; Visual and Conqueror still in chains; Auto on Vitality. */
+    /** A sample: level 88, part way to 89, 27 points free; the Conqueror's still in chains; Auto on Vitality. */
     public static Progress sample() {
-        int[] spent = {6, 2, 4, 1, 0, 0, 5, 0};
+        int[] spent = {18, 6, 9, 0, 14, 5, 0};
         boolean[] locked = new boolean[Attribute.values().length];
-        locked[Attribute.VISUAL.ordinal()] = true; // the Observation and Conqueror's quests not done yet
         locked[Attribute.CONQUEROR.ordinal()] = true;
-        return new Progress(23, 312, ProgressRules.toNext(23), spent, ProgressRules.points(23) - 18, locked, Attribute.VITALITY.ordinal());
+        return new Progress(88, 3120, ProgressRules.toNext(88), spent, 27, locked, Attribute.VITALITY.ordinal());
     }
 }

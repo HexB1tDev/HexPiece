@@ -107,8 +107,9 @@ public final class Towns {
             return;
         }
         if (!resident(c)) {
-            if (c.home() != null && !ShipFamily.homeOf(c).isEmpty()) {
-                gone(c, level, now);
+            if (c.wedTo().isEmpty() ? c.home() != null && !ShipFamily.homeOf(c).isEmpty() : !c.released) {
+                gone(c, level, now); // gone to sea, or married: someone else takes up the trade
+                c.released = true;
             }
             c.home(null);
             if (stray(c, level, now)) {
@@ -121,6 +122,9 @@ public final class Towns {
             for (Map.Entry<Long, Town> one : saved(level).towns.entrySet()) {
                 Town.Home known = one.getValue().home(c.m_20148_());
                 if (known != null && known.lost() < 0) {
+                    if (one.getValue().turned(c.m_20148_(), c.townLook())) {
+                        saved(level).m_77762_();
+                    }
                     c.home(new int[] {known.x(), known.y(), known.z()});
                     return;
                 }
@@ -134,7 +138,7 @@ public final class Towns {
                 c.home(new int[] {(int) Math.floor(c.m_20185_()), (int) Math.floor(c.m_20186_()), (int) Math.floor(c.m_20189_())});
                 return;
             }
-            Town.Home h = saved.towns.computeIfAbsent(Islands.id(c.m_20185_(), c.m_20189_(), seed), id -> new Town()).settle(c.m_20148_(), c.look(),
+            Town.Home h = saved.towns.computeIfAbsent(Islands.id(c.m_20185_(), c.m_20189_(), seed), id -> new Town()).settle(c.m_20148_(), c.townLook(),
                 (int) Math.floor(c.m_20185_()), (int) Math.floor(c.m_20186_()), (int) Math.floor(c.m_20189_()), now);
             saved.m_77762_();
             c.home(new int[] {h.x(), h.y(), h.z()});

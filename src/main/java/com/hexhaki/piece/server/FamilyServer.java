@@ -72,7 +72,7 @@ public final class FamilyServer {
     }
 
     /** {@code npc}'s partner who plays. */
-    static CompoundTag couple(LivingEntity npc) {
+    public static CompoundTag couple(LivingEntity npc) {
         CompoundTag data = npc.getPersistentData();
         if (!data.m_128441_(COUPLE)) {
             data.m_128365_(COUPLE, new CompoundTag());

@@ -49,7 +49,6 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
@@ -649,7 +648,7 @@ public final class GomuFx {
         self.f_19789_ = 0.0F;
     }
 
-    /** B pressed: the block looked at, or the nearest one round the look (none within reach: said, nothing sent). */
+    /** B pressed: the block looked at, or the nearest one round the look (none within reach: nothing). */
     public static void rope(LocalPlayer self) {
         Run r = own();
         if (r != null && r.what == SWING) {
@@ -658,7 +657,6 @@ public final class GomuFx {
         }
         Vec3 grip = reachFor(self);
         if (grip == null) {
-            self.m_5661_(Component.m_237113_("\u00a77Nothing to hold on to within " + (int) GomuClock.SWING_RANGE + " blocks."), true);
             return;
         }
         zip = false;

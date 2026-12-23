@@ -11,22 +11,24 @@
 package com.hexhaki.piece.pvp;
 
 /**
- * The PvP damage layer's math (pure; server/PvpDamage applies it, PieceConfig's "pvp" section sets its curves). Damage one player deals
- * another, however it is dealt (a blow, a move, a projectile, a beam, an explosion, a summon, a burn), is resolved once, in this order:
+ * What a player's hit is multiplied by, and the PvP damage layer's math (pure; server/PvpDamage applies it, PieceConfig's "pvp" section
+ * sets its curves). Every hit a player deals, to a mob or to another player, is its own base damage times Strength times ONE Haki
+ * multiplier ({@link #haki}), nothing else stacked on it. Damage one player deals another, however it is dealt (a blow, a move, a projectile, a beam, an explosion, a summon, a burn), is resolved once, in this order:
  * <ol>
  *   <li>the base: the attack's own damage, with the original's generic Armament add and Armament guard taken back out
- *       ({@link #undoOriginal}) and a style's mastery factor taken back out (the Combat attribute counts once, below);</li>
- *   <li>offensive progression: the attacker's Combat points for a style, sword or weapon hit, Fruit points for a fruit hit, both on one
- *       shared diminishing curve ({@link #offense}): equal investment, equal PvP gain, whichever is invested in;</li>
+ *       ({@link #undoOriginal}) and a style's mastery factor taken back out (Strength counts once, below);</li>
+ *   <li>offensive progression: the attacker's Strength on a diminishing curve ({@link #offense}), for a fruit, an ability, a summon, and
+ *       for a plain blow while Armament is on;</li>
  *   <li>active Haki: ONE multiplier for the highest Haki on ({@link #haki}): 120% Armament, 135% Ryou, 150% Ryou with the Conqueror's
  *       infusion at comparable mastery, never multiplied together;</li>
  *   <li>the PvP scale ({@link Curves#scale});</li>
- *   <li>the target's defenses: the fruits' and styles' own (logia bodies, Iron Body, rubber, ...) as they are; Vitality's toughness,
- *       Endurance and Armament's guard as ONE divisor on a diminishing curve ({@link #defense}); health counted with diminishing returns
+ *   <li>the target's defenses: the fruits' and styles' own (logia bodies, Iron Body, rubber, ...) as they are; Vitality's toughness
+ *       and Armament's guard as ONE divisor on a diminishing curve ({@link #defense}); health counted with diminishing returns
  *       ({@link #health}); armour as the game applies it, never below {@link Curves#armorFloor} of what reaches it ({@link #armorFloor});</li>
  *   <li>the final damage.</li>
  * </ol>
- * Damage dealt to a mob, a boss, an NPC or wildlife never comes here: PvE keeps every multiplier as it was.
+ * Damage dealt to a mob, a boss, an NPC or wildlife takes Strength in full ({@link #plainAdd}, progress/ProgressRules.strength) and the
+ * Haki multiplier, and none of the rest.
  */
 public final class PvpRules {
     /** The highest offensive Haki on for a hit. */
@@ -35,17 +37,37 @@ public final class PvpRules {
     }
 
     /**
-     * Where a hit came from, for its offensive progression: a fighting style, sword or weapon (Combat), a fruit (Fruit), a summon or
-     * construct of a fruit (Fruit, no Haki: the body that struck is not coated), a burn or chill left by a player (no progression, no Haki).
+     * Where a hit came from: an ability of a sword, a style or a weapon, a fruit's move (Strength and Haki both), a plain blow (a punch,
+     * a blade's ordinary cut, a gun's ball, an arrow: both, but only while Armament is on), a summon or construct of a fruit (Strength, no
+     * Haki: the body that struck is not coated), a burn or chill left by a player, or a ship's gun (neither).
      */
     public enum Kind {
-        STYLE, FRUIT, SUMMON, DOT
+        STYLE, FRUIT, PLAIN, SUMMON, DOT, CANNON;
+
+        /** Whether Strength counts in it ({@code coated}: Armament on). */
+        public boolean strong(boolean coated) {
+            return this == STYLE || this == FRUIT || this == SUMMON || this == PLAIN && coated;
+        }
+
+        /** Whether the attacker's Haki is on what strikes. */
+        public boolean haki() {
+            return this == STYLE || this == FRUIT || this == PLAIN;
+        }
+    }
+
+    /** What a bare fist coated in each Haki adds to a punch (a fist's own damage is next to nothing). */
+    public static double plainAdd(Haki tier) {
+        return switch (tier) {
+            case ARMAMENT -> 3.0;
+            case RYOU -> 4.5;
+            case CONQUEROR -> 6.0;
+            default -> 0.0;
+        };
     }
 
     /**
      * The curves (all configurable). {@code armament}, {@code ryou}, {@code conqueror}: each Haki's damage at full mastery;
-     * {@code hakiFloor}: the share of that bonus at no mastery; {@code hakiFull}: the attribute points of full mastery (the original's
-     * 1000); {@code offenseTop}: the most offensive progression adds in PvP (1.5: at most 2.5 times); {@code defenseTop}: the most the
+     * {@code hakiFloor}: the share of that bonus at no mastery; {@code hakiFull}: full mastery (the original's 1000); {@code offenseTop}: the most offensive progression adds in PvP (1.5: at most 2.5 times); {@code defenseTop}: the most the
      * progression defenses divide by (1.5: at most 2.5 times); {@code bend}: how early the returns diminish (0: a straight line);
      * {@code healthExponent}: how much health past {@code baseHealth} counts in PvP (1: all of it, 0: none); {@code armorFloor}: the least
      * share of a PvP hit armour lets through; {@code scale}: every PvP hit's damage multiplied by this.
@@ -84,21 +106,21 @@ public final class PvpRules {
 
     /**
      * The one Haki multiplier of a hit: the highest Haki on, its bonus grown from {@code hakiFloor} of it at no mastery to all of it at
-     * {@code hakiFull} points ({@code armamentPoints}: Armament's attribute, which Ryou's mastery reads too); the Conqueror's infusion
-     * grows from Ryou's to its own with the Conqueror's points. Never more than one of them.
+     * {@code hakiFull} ({@code armamentStage}: Armament's mastery, by the stage its quests reached: progress/ProgressRules.haki); the
+     * Conqueror's infusion grows from Ryou's to its own with the Conqueror's own stage. Never more than one of them.
      */
-    public static double haki(Curves c, Haki tier, int armamentPoints, int conquerorPoints) {
+    public static double haki(Curves c, Haki tier, int armamentStage, int conquerorStage) {
         if (tier == null || tier == Haki.NONE) {
             return 1.0;
         }
         double full = Math.max(1, c.hakiFull());
-        double m = c.hakiFloor() + (1.0 - c.hakiFloor()) * Math.min(1.0, Math.max(0, armamentPoints) / full);
+        double m = c.hakiFloor() + (1.0 - c.hakiFloor()) * Math.min(1.0, Math.max(0, armamentStage) / full);
         double armament = 1.0 + (c.armament() - 1.0) * m;
         double ryou = 1.0 + (c.ryou() - 1.0) * m;
         return switch (tier) {
             case ARMAMENT -> armament;
             case RYOU -> ryou;
-            case CONQUEROR -> ryou + (c.conqueror() - c.ryou()) * Math.min(1.0, Math.max(0, conquerorPoints) / full);
+            case CONQUEROR -> ryou + (c.conqueror() - c.ryou()) * Math.min(1.0, Math.max(0, conquerorStage) / full);
             default -> 1.0;
         };
     }
@@ -159,12 +181,10 @@ public final class PvpRules {
     /**
      * Observation's dodge against another player (THE WILL OF BATTLE, section 21): never more than {@link #DODGE_CAP} of the blows
      * ({@link #DODGE_CAP_FUTURE} with Future Sight), so a full Observation build is a strong defence, never immunity; and each dodge
-     * spends {@link #DODGE_COST} of the same Haki energy holding it drains (no second resource), so it rewards picking the moment.
-     * Against everything else (PvE) the dodge is as it always was.
+     * spends Energy (haki/HakiEnergy.dodge), as every dodge does, so it rewards picking the moment.
      */
     public static final double DODGE_CAP = 0.45;
     public static final double DODGE_CAP_FUTURE = 0.6;
-    public static final float DODGE_COST = 6.0F;
 
     /** The dodge chance against a blow: {@code chance} as progression gives it, capped when a player strikes ({@code pvp}). */
     public static double dodge(double chance, boolean future, boolean pvp) {
@@ -172,24 +192,19 @@ public final class PvpRules {
         return pvp ? Math.min(c, future ? DODGE_CAP_FUTURE : DODGE_CAP) : c;
     }
 
-    /** Whether one more dodge against a player can be paid for out of {@code energy} ({@code unlimited}: always). */
-    public static boolean dodgePaid(float energy, boolean unlimited) {
-        return unlimited || energy >= DODGE_COST + 1.0F;
-    }
-
-    /** The highest Haki on: Ryou over Armament, the Conqueror's infusion over Ryou (Conqueror's points opened). */
-    public static Haki tier(boolean armament, boolean ryou, int conquerorPoints) {
+    /** The highest Haki on: Ryou over Armament, the Conqueror's infusion over Ryou (the {@code conqueror}'s quests done). */
+    public static Haki tier(boolean armament, boolean ryou, boolean conqueror) {
         if (!armament) {
             return Haki.NONE;
         }
         if (!ryou) {
             return Haki.ARMAMENT;
         }
-        return conquerorPoints > 0 ? Haki.CONQUEROR : Haki.RYOU;
+        return conqueror ? Haki.CONQUEROR : Haki.RYOU;
     }
 
     /**
-     * The progression defenses as one PvP divisor: {@code raw} is what Vitality's toughness, Endurance and Armament's guard divide a
+     * The progression defenses as one PvP divisor: {@code raw} is what Vitality's toughness and Armament's guard divide a
      * hit by in PvE (their product), {@code rawTop} the same at every cap; the share of the possible stack held (on a log scale, so each
      * defense counts by its own weight) goes on the shared curve, up to {@code 1 + defenseTop}.
      */
@@ -210,9 +225,12 @@ public final class PvpRules {
         return Math.pow(ratio, Math.max(0.0, Math.min(1.0, c.healthExponent())));
     }
 
+    /** The share of a hit one player deals another: moves are weighed for mobs and bosses, and two even players should fight half a minute. */
+    public static final double EVEN = 0.5;
+
     /** Steps 1 to 4: the attack's base through offensive progression, Haki and the PvP scale. */
     public static double strike(Curves c, double base, double offense, double haki) {
-        return Math.max(0.0, base) * offense * haki * c.scale();
+        return Math.max(0.0, base) * offense * haki * EVEN * c.scale();
     }
 
     /** Step 5 (the progression defenses and health): what reaches armour. */
@@ -226,9 +244,9 @@ public final class PvpRules {
     }
 
     /** A PvP hit's whole resolution, steps 1 to 5 (for the tests and the balance report). */
-    public static double resolve(Curves c, double base, int offensePoints, int offenseCap, Haki tier, int armamentPoints,
-                                 int conquerorPoints, double rawDefense, double rawDefenseTop, double maxHealth) {
-        double hit = strike(c, base, offense(c, offensePoints, offenseCap), haki(c, tier, armamentPoints, conquerorPoints));
+    public static double resolve(Curves c, double base, int offensePoints, int offenseCap, Haki tier, int armamentStage,
+                                 int conquerorStage, double rawDefense, double rawDefenseTop, double maxHealth) {
+        double hit = strike(c, base, offense(c, offensePoints, offenseCap), haki(c, tier, armamentStage, conquerorStage));
         return defend(hit, defense(c, rawDefense, rawDefenseTop), health(c, maxHealth));
     }
 }

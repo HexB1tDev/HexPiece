@@ -11,26 +11,23 @@
 package com.hexhaki.piece.ui;
 
 /**
- * 3.2.0 (the owner: "we're going to need to have an energy bar for the fruits, appearing over the food bar with a custom good-looking bar,
- * like not just a normal bar ... It should be as creative as the one in Tokyo Ghoul mod and the Hex Kagune mod. I'm not saying copy
- * that one, absolutely not. Just make your own"): the fruit energy bar, drawn over the food bar (client/EnergyBar). Its own look: a
- * slanted bar in the eaten fruit's own colour, filling out leftward from a round devil-fruit emblem at its right end (swirled like the
- * fruits' icons, a stem and a leaf), the hunger bar's way; the fill cel-lit (a light band on top, a dark one under), slow swirl stripes
- * sliding through it, notches every fifth; what a move just cost shown in white a moment before it drains away; low, it blinks; a move
- * refused for want of energy flashes the frame red and shakes it. Pure: GUI pixels into a {@link UiCanvas}, previewed off-game by
- * tools/preview/UiPreview exactly as the game draws it.
+ * The Energy bar, drawn over the food bar (client/EnergyBar): what every Haki burns. A slanted yellow bar filling out leftward from a small
+ * thunderbolt at its right end, the hunger bar's way; the fill cel-lit (a light band on top, a dark one under), light sliding through it,
+ * notches every fifth. While a Haki burns it, sparks jump along the fill and the bolt flickers. What was just spent stays white a moment
+ * before it drains away; low, it blinks; something refused for want of Energy flashes the frame red and shakes it. Pure: GUI pixels into
+ * a {@link UiCanvas}, previewed by tools/preview/UiPreview exactly as the game draws it.
  */
 public final class EnergyBarView {
     private EnergyBarView() {
     }
 
-    /** The bar's size (GUI pixels): as wide as the food row, the emblem's round. */
+    /** The bar's size (GUI pixels): as wide as the food row, the thunderbolt's box. */
     public static final int WIDTH = 81;
     public static final int HEIGHT = 7;
     public static final int SLANT = 3;
     public static final int EMBLEM = 11;
-    /** 3.2.1: the one colour of every fruit's energy (a violet: none of the game's own bars is violet). */
-    public static final int COLOUR = 0xA46BFF;
+    /** Its yellow. */
+    public static final int COLOUR = 0xFFC61E;
 
     static int argb(int alpha, int rgb) {
         return (Math.max(0, Math.min(255, alpha)) << 24) | (rgb & 0xFFFFFF);
@@ -57,12 +54,26 @@ public final class EnergyBarView {
         c.polygon(new float[] {lt, rt, rb, lb}, new float[] {y0, y0, y1, y1}, argb);
     }
 
+    /** The thunderbolt, a letter a pixel: k its dark edge, C its light, Y its yellow, y its shade. */
+    private static final String[] BOLT = {
+        "....kkkkk",
+        "...kCYYyk",
+        "..kCYYyk.",
+        "..kCYyk..",
+        ".kCYYkkkk",
+        ".kCYYYYyk",
+        ".kkkkYyk.",
+        "...kYyk..",
+        "..kYyk...",
+        "..kyk....",
+        "..kk....."};
+
     /**
-     * The bar with its right end (the emblem's middle) at ({@code right}, {@code top}): {@code fill} 0 to 1 the energy, {@code chip} 0 to 1
-     * what it was a moment ago (shown in white past the fill), {@code colour} its colour (RGB; the game draws it in {@link #COLOUR}), {@code time} in ticks (the stripes'
-     * slide, the blink), {@code denied} 0 to 1 a refused move's flash (1 just refused).
+     * The bar with its right end (the bolt's middle) at ({@code right}, {@code top}): {@code fill} 0 to 1 the Energy, {@code chip} 0 to 1
+     * what it was a moment ago (shown in white past the fill), {@code time} in ticks (the light's slide, the blink), {@code denied} 0 to 1
+     * a refusal's flash (1 just refused), {@code burning}: a Haki burns it now.
      */
-    public static void draw(UiCanvas c, int right, int top, double fill, double chip, int colour, double time, double denied) {
+    public static void draw(UiCanvas c, int right, int top, double fill, double chip, double time, double denied, boolean burning) {
         int shake = denied > 0.5 ? (((int) (time * 2.0)) % 2 == 0 ? 1 : -1) : 0;
         float x0 = right - WIDTH + shake;
         float x1 = right - EMBLEM / 2.0F + shake;
@@ -83,17 +94,28 @@ public final class EnergyBarView {
             band(c, x1 - chipped, x1 - filled, y0, y1, y0, argb(230, 0xF4F7FF));
         }
         if (filled > 0.5F) {
-            int base = blink ? mix(colour, 0xFF4040, 0.45) : colour;
+            int base = blink ? mix(COLOUR, 0xFF4040, 0.45) : COLOUR;
             float fx = x1 - filled;
-            band(c, fx, x1, y0, y1, y0, argb(255, mix(base, 0x000000, 0.12)));
-            band(c, fx, x1, y0, y0 + 2, y0, argb(255, mix(base, 0xFFFFFF, 0.45)));
-            band(c, fx, x1, y1 - 2, y1, y0, argb(255, mix(base, 0x000000, 0.38)));
-            // swirl stripes sliding through the fill (thin leaning bands, light)
-            float slide = (float) ((time * 0.35) % 9.0);
+            band(c, fx, x1, y0, y1, y0, argb(255, mix(base, 0xE08A00, 0.15)));
+            band(c, fx, x1, y0, y0 + 2, y0, argb(255, mix(base, 0xFFFBD0, 0.6)));
+            band(c, fx, x1, y1 - 2, y1, y0, argb(255, mix(base, 0x8A4A00, 0.5)));
+            // light sliding through the fill (thin leaning bands), quicker while it burns
+            float slide = (float) ((time * (burning ? 0.9 : 0.35)) % 9.0);
             for (float sx = fx - 9 + slide; sx < x1; sx += 9.0F) {
                 float a = Math.max(fx, sx);
                 float b = Math.min(x1, sx + 2.0F);
                 band(c, a, b, y0 + 2, y1 - 2, y0, argb(110, 0xFFFFFF));
+            }
+            if (burning && filled > 8) {
+                // sparks along the fill: short jagged strokes, new ones every other tick
+                java.util.Random random = new java.util.Random((long) (time / 2.0) * 7919L);
+                for (int k = 0; k < 3; k++) {
+                    float sx = fx + 2 + random.nextFloat() * (filled - 8);
+                    float sy = y0 + 1 + random.nextInt(3);
+                    c.fill(Math.round(sx), Math.round(sy), Math.round(sx) + 2, Math.round(sy) + 1, 0xFFFFFFFF);
+                    c.fill(Math.round(sx) + 2, Math.round(sy) + 1, Math.round(sx) + 3, Math.round(sy) + 2, 0xFFFFFFFF);
+                    c.fill(Math.round(sx) + 3, Math.round(sy) + 2, Math.round(sx) + 5, Math.round(sy) + 3, 0xFFFFFFFF);
+                }
             }
             // its leading edge: a bright line
             band(c, fx, Math.min(x1, fx + 1.0F), y0, y1, y0, argb(230, mix(base, 0xFFFFFF, 0.7)));
@@ -103,35 +125,27 @@ public final class EnergyBarView {
             float nx = x1 - span * k / 5.0F;
             band(c, nx, nx + 1.0F, y0 + 1, y1, y0, argb(140, 0x0A0D14));
         }
-        emblem(c, right + shake, top + HEIGHT / 2, colour, time, frame);
+        bolt(c, right + shake, top + HEIGHT / 2, time, frame, burning, fill <= 0.01);
     }
 
-    /** The round devil-fruit emblem ({@link #EMBLEM} across) at ({@code cx}, {@code cy}): the fruit's colour swirled lighter, a stem and a leaf. */
-    static void emblem(UiCanvas c, int cx, int cy, int colour, double time, int frame) {
-        int r = EMBLEM / 2;
-        for (int dy = -r - 1; dy <= r + 1; dy++) {
-            for (int dx = -r - 1; dx <= r + 1; dx++) {
-                double d = Math.sqrt(dx * dx + dy * dy);
-                if (d > r + 0.6) {
-                    if (d <= r + 1.5) {
-                        c.fill(cx + dx, cy + dy, cx + dx + 1, cy + dy + 1, argb(235, frame));
-                    }
-                    continue;
+    /** The thunderbolt round ({@code cx}, {@code cy}): bright, flickering while it burns, grey when the bar is empty. */
+    static void bolt(UiCanvas c, int cx, int cy, double time, int frame, boolean burning, boolean empty) {
+        boolean flash = burning && (int) (time / 3.0) % 4 == 0;
+        int x0 = cx - 4;
+        int y0 = cy - BOLT.length / 2;
+        for (int y = 0; y < BOLT.length; y++) {
+            for (int x = 0; x < BOLT[y].length(); x++) {
+                int rgb = switch (BOLT[y].charAt(x)) {
+                    case 'k' -> frame;
+                    case 'C' -> 0xFFF8C8;
+                    case 'Y' -> flash ? 0xFFF08A : 0xFFD42A;
+                    case 'y' -> flash ? 0xFFD42A : 0xE59A12;
+                    default -> -1;
+                };
+                if (rgb >= 0) {
+                    c.fill(x0 + x, y0 + y, x0 + x + 1, y0 + y + 1, argb(255, empty && rgb != frame ? mix(rgb, 0x4A4F5C, 0.8) : rgb));
                 }
-                // light from the upper left, in two cel steps; a swirl wound round the middle
-                double lit = (-dx - dy) / (double) r;
-                int col = lit > 0.35 ? mix(colour, 0xFFFFFF, 0.35) : lit < -0.45 ? mix(colour, 0x000000, 0.35) : colour;
-                double a = Math.atan2(dy, dx);
-                double wave = Math.sin(a - d * 1.25 + time * 0.05);
-                if (wave > 0.75 && d > 1.0 && d < r - 0.5) {
-                    col = mix(col, 0xFFFFFF, 0.6);
-                }
-                c.fill(cx + dx, cy + dy, cx + dx + 1, cy + dy + 1, argb(255, col));
             }
         }
-        // the stem and a leaf
-        c.fill(cx, cy - r - 2, cx + 1, cy - r, argb(255, 0x5A4026));
-        c.fill(cx + 1, cy - r - 3, cx + 4, cy - r - 1, argb(255, 0x4FA35A));
-        c.fill(cx + 1, cy - r - 2, cx + 3, cy - r - 1, argb(255, 0x2F6E3A));
     }
 }

@@ -28,39 +28,29 @@ import net.minecraft.world.damagesource.DamageTypes;
  */
 public final class GuraKit extends FruitKit {
     public static final FruitMove KAISHIN = new FruitMove("Kaishin", "[RMB]", 0, "gura_kaishin",
-        "Sea Quake. A punch into the air with the quake bubble on the fist: the air cracks like glass where it strikes and a shockwave"
-            + " races out ahead, throwing everyone it meets. Hold to gather the quake on the drawn-back fist: let go and the air shatters,"
-            + " the shock goes much further and tears up the ground, and those it hits go down.");
+        "A punch that cracks the air like glass and sends a shockwave racing out. Held, the quake gathers on the fist: it goes"
+            + " much further, tears up the ground and knocks foes down.");
     public static final FruitMove SHIMA = new FruitMove("Shima Yurashi", "[Z] hold", 0, "gura_shima",
-        "Island Shaker. Both arms thrown out to the sides, the air cracking at both fists, and you take hold of the air: while you hold it"
-            + " the ground quakes all round you, everyone near staggering, the world tilting. Let go and you pull the island over: everyone"
-            + " round you is thrown out and knocked down.");
+        "Both fists take hold of the air: while held, the ground quakes and staggers everyone near. Let go, the island is"
+            + " pulled over and everyone round is thrown and knocked down.");
     public static final FruitMove KABUTOWARI = new FruitMove("Kabutowari", "[X]", 0, "gura_kabutowari",
-        "Helmet Splitter. A high leap at the one you look at and the quake fist brought down on their head: the air cracks over them,"
-            + " they are slammed into the ground, and where you land a crater opens and everyone near is thrown up. With no one there, you"
-            + " dive fist first into the ground where you look.");
+        "A high leap at the foe in sight, the quake fist brought down on their head and a crater where it lands. With no foe"
+            + " there, a dive fist first into the ground.");
     public static final FruitMove TSUNAMI = new FruitMove("Tsunami", "[C]", 0, "gura_tsunami",
-        "Only near the sea or a big lake. Both arms smashed out to the sides and the sea answers: a wall of water rises slowly on your"
-            + " left and another on your right, then they roll in toward the middle ahead of you, carrying everyone they meet, and crash"
-            + " together, slamming them down.");
+        "Only near the sea or a big lake: a wall of water rises on the left and another on the right, and they crash together"
+            + " ahead.");
     public static final FruitMove GEKISHIN = new FruitMove("Gekishin", "[V] hold", 0, "gura_gekishin",
-        "Violent Quake. Gather the bubble on the drawn-back fist; let go and you are on the one you look at, the quake driven point-blank"
-            + " into them: the shock bursts out of their back, cracking the air behind them, and they are sent flying through walls. Held"
-            + " longer, it hits harder.");
+        "Point-blank: the quake is driven straight into the foe in sight, bursts out of their back and sends them flying"
+            + " through walls. Held longer, it hits harder.");
     public static final FruitMove SPLITTER = new FruitMove("Splitter", "[B]", 0, "gura_split",
-        "Both fists raised over the head and chopped down: the quake flies out ahead as an upright blade of shattered air, level, up or"
-            + " down wherever aimed. It splits everyone it passes, throwing each to their own side, and bursts into a crater where it meets"
-            + " the ground or a wall.");
+        "Both fists chopped down: the quake flies out as an upright blade of shattered air that splits everyone it passes and"
+            + " bursts into a crater where it ends.");
     /** 3.1.6: the ultimate (server/GuraUltimate); 3.1.7: on N, one more fruit move key (client/FruitKeyN, ability {@link GuraUltimate#SLOT}). */
     public static final FruitMove ULTIMATE = new FruitMove("Island Breaker", "[N] hold", 0, "gura_ultimate",
-        "The ultimate. Cock the right fist back beside your head and hold: the quake bubble swells round it, bigger and bigger, the ground"
-            + " trembling under you. It only goes when fully charged. Let go and the whole ground ahead of you, in a huge cone, heaves up"
-            + " and breaks into squares, splits into fissures and craters, and everyone on it is thrown and knocked down. With the"
-            + " Conqueror's Haki and Ryou on, thick black lightning bursts out of the breaking ground everywhere and those struck are"
-            + " stunned. Five minutes to recover.");
+        "The ultimate, only when fully charged: the ground ahead heaves up in a huge cone, breaks into fissures and craters,"
+            + " and throws everyone on it. With Ryou on, they are stunned.");
     public static final FruitMove TREMOR = new FruitMove("Tremor Body", "passive", 0, null,
-        "You never take a fall: where you land hard, the ground quakes round your feet and throws back whoever stands near. The sea takes"
-            + " it all away.");
+        "No fall ever hurts: a hard landing quakes the ground and throws back whoever stands near. The sea takes it away.");
     public static final List<FruitMove> MOVES = List.of(KAISHIN, SHIMA, KABUTOWARI, TSUNAMI, GEKISHIN, SPLITTER, ULTIMATE, TREMOR);
 
     @Override

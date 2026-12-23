@@ -89,7 +89,7 @@ public final class WorkshopServer {
         }
         List<CompoundTag> q = read(player);
         if (q.size() >= Workshop.MOST) {
-            player.m_5661_(net.minecraft.network.chat.Component.m_237113_("The workshop is full: " + Workshop.MOST + " pieces at a time"), true);
+            Say.hint(player, Say.SEA, "The workshop is full: " + Workshop.MOST + " pieces at a time");
             return false;
         }
         List<ItemStack> paid = take(player, cost);
@@ -185,7 +185,7 @@ public final class WorkshopServer {
             return;
         }
         give(player, new ItemStack(item, 1));
-        player.m_5661_(net.minecraft.network.chat.Component.m_237113_(Workshop.name(kind, id) + " is ready: it is in your pack"), true);
+        Say.to(player, Say.SEA, Workshop.name(kind, id), "built, and in the pack");
         com.hexhaki.piece.fleet.FleetSounds.at(player.m_9236_(), player.m_20185_(), player.m_20186_(), player.m_20189_(),
             com.hexhaki.piece.fleet.FleetSounds.REPAIR, 0.8F, 1.25F);
     }
@@ -207,8 +207,8 @@ public final class WorkshopServer {
         Inventory inv = player.m_150109_();
         for (Shipwright.Part part : cost) {
             if (ShipyardServer.count(inv, part.material()) < part.count()) {
-                player.m_5661_(net.minecraft.network.chat.Component.m_237113_("Missing "
-                    + Shipwright.materialName(part.material(), part.count() - ShipyardServer.count(inv, part.material()))), true);
+                Say.hint(player, Say.SEA, "Missing "
+                    + Shipwright.materialName(part.material(), part.count() - ShipyardServer.count(inv, part.material())));
                 return null;
             }
         }

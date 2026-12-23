@@ -416,7 +416,7 @@ public final class PhoenixRules {
     public static final double SUN_RANGE = 40.0;
     public static final float SUN_LEAST_DAMAGE = 10.0F;
     /** An ultimate's budget at its full size, a Mythical fruit's top. */
-    public static final float SUN_DAMAGE = 28.0F;
+    public static final float SUN_DAMAGE = 38.0F;
     public static final int SUN_COOL = 500;
     /** The flames it leaves on the floor where it burst: their life (ticks), how often they burn (ticks), each burn, the most. */
     public static final int POOL_LIFE = 120;

@@ -25,47 +25,41 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class MochiKit extends FruitKit {
     public static final FruitMove PUNCH = new FruitMove("Mochi Punch", "[LMB]", 0, null,
-        "Your arm stretches out as mochi and its fist slams whoever is in front of you, far further than a fist reaches; one arm, then"
-            + " the other.");
+        "The arm stretches out as mochi and slams whoever is ahead, far further than a fist reaches.");
     public static final FruitMove GRILLED = new FruitMove("Grilled Mochi", "[Z] hold", 0, "mochi_yaki",
-        "Hold: your pointed forearm swells into a great mass of mochi with a fist at its end, the bigger the longer you hold; let go and the"
-            + " fist flies out on a jet of fire. Whoever it hits is carried along on it until it explodes: the longer the hold, the bigger"
-            + " the explosion.");
+        "Held, the forearm swells into a great mass of mochi. Let go, the fist flies on a jet of fire, carries whoever it hits"
+            + " along and explodes. Held longer, a bigger blast.");
     public static final FruitMove MUDDLE = new FruitMove("Mochi Muddle", "[X]", 0, "mochi_muddle",
-        "A trail of mochi pours out along the ground in front of you; whoever it reaches or who walks into it is stuck fast and hurt, the"
-            + " more the nearer its start.");
+        "A trail of mochi pours out ahead: whoever it reaches is stuck fast and hurt.");
     public static final FruitMove LOTUS = new FruitMove("Lotus Mochi Combo", "[C]", 0, "mochi_lotus",
-        "Where you look, up to 25 blocks off on the ground, a puddle of mochi spreads, holding whoever is on it, and a massive spiked claw"
-            + " of mochi bursts up out of it, throwing them up. Bigger with Armament, its points black with Haki.");
+        "A puddle of mochi up to 25 blocks off holds whoever is on it, and a massive spiked claw bursts up out of it. Bigger"
+            + " with Armament.");
     public static final FruitMove CHESTNUT = new FruitMove("Chestnut Mochi", "[V]", 0, "mochi_chestnut",
-        "A spiked donut of mochi rises over your shoulder for five seconds and shoots spikes at whoever is nearest, never missing while"
-            + " they are in range.");
+        "A spiked donut of mochi rises over the shoulder for five seconds and shoots spikes at whoever is nearest.");
     public static final FruitMove ANEMONE = new FruitMove("Mochi Anemone", "[B] hold", 0, "mochi_anemone",
-        "Hold: donuts of mochi gather over the place you aim at and Haki fists punch down out of them, over and over; whoever is caught"
-            + " inside is held and battered as long as you hold.");
+        "Held, donuts of mochi gather overhead and Haki fists punch down out of them, holding and battering whoever is caught.");
     public static final FruitMove BUZZ_CUT = new FruitMove("Buzz Cut Mochi", "[N]", 0, "mochi_buzzcut",
-        "Your body becomes a giant donut of mochi rolling forward; whoever you catch is stuck to your arm, now a giant spiked club, and"
-            + " slammed into the ground. Five minutes to come back.");
+        "The body rolls forward as a giant donut of mochi: whoever it catches is stuck to the arm, now a giant spiked club, and"
+            + " slammed into the ground.");
     public static final FruitMove AWAKEN = new FruitMove("Awakening", "[M]", 0, "mochi_awaken",
-        "Turns the Mochi Awakening on (M again turns it off): your keys become its moves; your left click is your own fist.");
+        "The Mochi Awakening, on and off: every key becomes one of its moves.");
     /** The owner: "I don't want the M1s. I just want default Minecraft M1s ... I don't want this trident": awakened, the game's own punch. */
-    public static final FruitMove FIST = new FruitMove("Fist", "[LMB]", 0, null, "Your own fist, as anyone's: the Awakening's left click is the"
-        + " game's own punch (while Power Mochi's donuts are out, their fists).");
+    public static final FruitMove FIST = new FruitMove("Fist", "[LMB]", 0, null,
+        "The Awakening's left click is the game's own punch (Power Mochi's fists while its donuts are out).");
     public static final FruitMove LANCE = new FruitMove("Grilled Lance", "[Z] hold", 0, "mochi_lance",
-        "Hold: mochi spins round your fist and your arm swells into a great ball of burning Haki mochi; let go and it is driven into whoever"
-            + " is in front of you, burns in them and explodes, then explodes again far bigger.");
+        "Held, the arm swells into a great ball of burning Haki mochi. Let go, it is driven into whoever is ahead, burns in"
+            + " them and explodes twice.");
     public static final FruitMove LASSO = new FruitMove("Elastic Lasso", "[X]", 0, "mochi_lasso",
-        "You whirl a lasso of mochi round you and throw it: whoever it catches is yanked back to you.");
+        "A lasso of mochi whirled and thrown: whoever it catches is yanked back.");
     public static final FruitMove OBLIVION = new FruitMove("Oblivion", "[C]", 0, "mochi_oblivion",
-        "You stomp: a surge of mochi erupts round whoever is in front of you and holds them in its walls, then bursts.");
+        "A stomp: mochi erupts round whoever is ahead, holds them in its walls, then bursts.");
     public static final FruitMove POWER = new FruitMove("Power Mochi", "[V]", 0, "mochi_power",
-        "Two burning donuts of mochi stand at your shoulders for twenty seconds: your left click becomes their long Haki fists.");
+        "Two burning donuts of mochi stand at the shoulders for twenty seconds: the left click becomes their long Haki fists.");
     public static final FruitMove STORM = new FruitMove("Blazing Storm", "[B]", 0, "mochi_storm",
-        "Six burning Haki arms batter the place you aim at, over and over, and end in one great strike.");
+        "Six burning Haki arms batter the place in sight over and over and end in one great strike.");
     public static final FruitMove SCORCH = new FruitMove("Scorching Buzz Cut", "[N] hold", 0, "mochi_scorch",
-        "Hold: you become a burning spiked wheel of mochi, rolling over and burning whoever you meet; let go and they are caught on your"
-            + " arm, now a giant spiked ball on fire, whirled round you in a ring of fire and slammed down in a far bigger blast. Five minutes"
-            + " to come back.");
+        "Held, a burning spiked wheel of mochi rolls over everyone it meets. Let go, they are whirled round in a ring of fire"
+            + " and slammed down in a far bigger blast.");
     /** The moves as the panel and the Ability Book list them. */
     public static final List<FruitMove> MOVES = List.of(PUNCH, GRILLED, MUDDLE, LOTUS, CHESTNUT, ANEMONE, BUZZ_CUT, AWAKEN);
     /** 3.6.4: the awakened set (the reference's DoughV2) in the base kit's places. */

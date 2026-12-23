@@ -10,7 +10,6 @@
  */
 package com.hexhaki.piece.server;
 
-import com.hexhaki.fruit.FruitData;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fruit.FruitUtil;
@@ -26,7 +25,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -228,13 +226,11 @@ public final class PikaMoves {
     }
 
     static boolean ready(ServerPlayer player, FruitMove move) {
-        // 3.2.0: and the fruit energy for it (server/FruitEnergy)
-        return move.cooldown() == null || FruitData.ready(player, move.cooldown()) && FruitEnergy.afford(player, move);
+        return MoveRests.ready(player, move);
     }
 
     static void cool(ServerPlayer player, FruitMove move, int ticks) {
-        FruitEnergy.spend(player, move, ticks); // 3.2.0: the move began: its energy is spent
-        FruitData.cooldown(player, move.cooldown(), ticks);
+        MoveRests.start(player, move, ticks);
         FruitServer.sync(player);
     }
 
@@ -507,7 +503,7 @@ public final class PikaMoves {
         sound(player, from, PikaSounds.BEAM, 2.0F, 1.0F);
         double length = to.m_82554_(from);
         Vec3 way = to.m_82546_(from).m_82541_();
-        ShipStrikes.line(player, from, to, width, 6.0F + 8.0F * charge); // 5.4.0: the ships it burns through
+        ShipStrikes.line(player, from, to, width, 5.0F + 5.0F * charge); // 5.4.0: the ships it burns through
         List<LivingEntity> caught = new ArrayList<>();
         for (LivingEntity body : level.m_6443_(LivingEntity.class, UoMoves.box(from, to).m_82400_(width + 1.0),
             e -> e != player && e.m_6084_() && !e.m_5833_() && FruitUtil.foe(player, e))) {
@@ -516,7 +512,7 @@ public final class PikaMoves {
             if (along < 0 || along > length || rel.m_82546_(way.m_82490_(along)).m_82553_() > width + body.m_20205_() * 0.5) {
                 continue;
             }
-            hit(player, body, 6.0F + 8.0F * charge, way.m_82490_(0.2), false);
+            hit(player, body, 5.0F + 5.0F * charge, way.m_82490_(0.2), false);
             caught.add(body);
         }
         // where they are dragged to: just short of the end (a wall's face, not inside it); how long it takes the farthest of them
@@ -535,7 +531,7 @@ public final class PikaMoves {
                 if (this.age >= drag || !player.m_6084_()) {
                     // 3.0.5: 5 to 13 blocks, thrown 2.6 to 6 times as hard; 3.0.2: the blast is its own lingering burst
                     double radius = 5.0 + 8.0 * charge;
-                    UoMoves.explode(player, level, to, look, radius, 5.0F + 7.0F * charge, 0, 2.6 + 3.4 * charge);
+                    UoMoves.explode(player, level, to, look, radius, 2.0F + 3.0F * charge, 0, 2.6 + 3.4 * charge);
                     fx(player, BURST, 0, to, Vec3.f_82478_, 0, 0, 0, 3.0 + 5.0 * charge, 0);
                     Impact.quake(level, to, radius * 4.0, (float) Math.min(1.0, radius / 6.0), 12);
                     sound(player, to, PikaSounds.EXPLODE, 2.2F, 0.9F);

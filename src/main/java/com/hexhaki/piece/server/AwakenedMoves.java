@@ -291,7 +291,7 @@ public final class AwakenedMoves {
                     return;
                 }
                 Vec3 at = StyleCombat.middle(body).m_82549_(f.m_82490_(-body.m_20205_() * 0.5));
-                if (LucciMoves.hit(player, body, LucciMoves.haki(player, AwakenedRules.PISTOL_JAB), Vec3.f_82478_, null)) {
+                if (LucciMoves.hit(player, body, AwakenedRules.PISTOL_JAB, Vec3.f_82478_, null)) {
                     fx(player, JAB, at, f, 0, 0);
                     ItoMoves.sounds(player, at, FightSounds.PUNCH, 0.6F, 1.4F + player.m_217043_().m_188501_() * 0.2F, 2, 3);
                     ItoMoves.lightning(player, at);
@@ -487,7 +487,7 @@ public final class AwakenedMoves {
         }
         LivingEntity target = sighted(player, demise ? AwakenedRules.DEMISE_RANGE : AwakenedRules.DRIVE_RANGE);
         if (target == null) {
-            player.m_5661_(net.minecraft.network.chat.Component.m_237113_("§7No target in range"), true);
+            Say.hint(player, Say.Look.FRUIT, "No target in range");
             return;
         }
         int length = demise ? AwakenedRules.DEMISE_LENGTH : AwakenedRules.DRIVE_LENGTH;

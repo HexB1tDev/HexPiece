@@ -23,20 +23,18 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class HoroKit extends FruitKit {
     public static final FruitMove NEGATIVE = new FruitMove("Negative Hollow", "[RMB]", 0, "horo_negative",
-        "Tap to send a Negative Hollow, hold to send a stream of up to five. They float through walls and bodies, and whoever they pass"
-            + " through falls down in despair for a moment, then is in Gloom for eight seconds: blind, slow, and eight in ten of their"
-            + " attacks miss.");
+        "A ghost that floats through walls and bodies. Whoever it passes through falls into despair, then Gloom for eight"
+            + " seconds: blind, slow and mostly missing. Held, up to five.");
     public static final FruitMove MINI = new FruitMove("Mini Hollow", "[Z]", 0, "horo_mini",
         "Four little ghosts fly to the nearest foes and cling to them. Press again to burst them all (they burst by themselves after six"
             + " seconds).");
     public static final FruitMove TOKU = new FruitMove("Toku Hollow", "[X]", 0, "horo_toku",
-        "A giant grinning ghost floats out ahead of you. Press again, or let it touch someone or a wall: it explodes in a huge blast.");
+        "A giant grinning ghost floats out ahead. Pressed again, or on touching someone or a wall, it explodes.");
     public static final FruitMove ASTRAL = new FruitMove("Astral Projection", "[C]", 0, "horo_astral",
-        "Your spirit leaves your body and flies as a ghost for up to twenty seconds: nothing can harm it, mobs lose sight of it, and it"
-            + " strikes, mines and uses the fruit's moves as you do (but no fighting style and no Haki). Your body stays behind and can be"
-            + " struck: what it takes, you take, and if it dies so do you. Press again, or when the time is up, you are back in it.");
+        "The spirit leaves the body for up to twenty seconds, unseen by mobs and beyond harm, and still strikes, mines and uses"
+            + " the fruit. The body left behind can be struck. Again: back in it.");
     public static final FruitMove NETWORK = new FruitMove("Ghost Network", "[V]", 0, "horo_network",
-        "Six ghosts spread out round you for thirty seconds and keep watch: every living thing within 48 blocks glows, seen through walls.");
+        "Six ghosts keep watch for thirty seconds: every living thing within 48 blocks glows, seen through walls.");
     public static final List<FruitMove> MOVES = List.of(NEGATIVE, MINI, TOKU, ASTRAL, NETWORK);
 
     @Override

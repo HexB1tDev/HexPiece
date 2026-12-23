@@ -19,7 +19,6 @@ import com.hexhaki.piece.network.S2COpenCreation;
 import com.hexhaki.piece.network.S2CProfile;
 import com.hexhaki.piece.style.FightingStyle;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -53,9 +52,8 @@ public final class ProfileServer {
 
     public static PieceProfile of(ServerPlayer player) {
         CompoundTag root = root(player);
-        // 5.7.0, the one power system: every style's mastery is the player's Combat points (server/OnePower), never trained
-        int combat = com.hexhaki.piece.progress.ProgressRules.mastery(com.hexhaki.piece.progress.Attribute.COMBAT,
-            ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.COMBAT));
+        // every plain ability's mastery is the player's Strength (100 points: the full 1000), never trained
+        int combat = 10 * ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.STRENGTH);
         int[] mastery = new int[FightingStyle.values().length];
         java.util.Arrays.fill(mastery, PieceRules.clampMastery(combat));
         Faction faction = Faction.byOrdinal(root.m_128451_("Faction"));

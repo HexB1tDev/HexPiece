@@ -74,10 +74,15 @@ HEADS = {
                  # a town's nobles and mayors, a man and a woman each
                  ("human_18", 20), ("human_04", 0), ("human_08", 30), ("human_10", 0),
                  # the traveling merchants, a man and a woman
-                 "human_06", "human_11"],
+                 "human_06", "human_11",
+                 # the plain townsfolk, six men and six women, in clothes of their own
+                 "human_05", "human_08", "human_09", "human_19", "human_20", "human_22",
+                 "human_01", "human_02", "human_03", "human_13", "human_15", "human_16"],
 }
 CIV_LOOKS = [(0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1), (3, 0), (4, 1), (5, 0), (5, 1), (6, 0), (7, 1), (8, 0), (8, 1),
-             (9, 0), (9, 1), (10, 0), (10, 1), (11, 0), (11, 1)]
+             (9, 0), (9, 1), (10, 0), (10, 1), (11, 0), (11, 1)] + [(12, 0)] * 6 + [(12, 1)] * 6
+# the trade of those who have none
+PLAIN = 12
 
 
 def rgb(hexcode):
@@ -965,20 +970,22 @@ def civilian(s, look, tone):
             trousers(s, leg, rgb("6a6a70"), rgb("1c1c1e"), 10)
 
 
-def recolour_hair(img, hair, degrees):
-    """A face used twice: its hair (pixels near the hair's colour in the head and hat regions) turned {degrees} round the hue wheel."""
+def recolour_hair(img, hair, degrees, body=False):
+    """A face used twice: its hair (pixels near the hair's colour in the head and hat regions) turned {degrees} round the hue wheel;
+    {body}: the locks that fall over the clothes too."""
     if not degrees:
         return
     px = img.load()
-    for region in (HEAD, HAT):
+    for region in (HEAD, HAT) + ((BODY, JACKET, R_ARM, L_ARM, R_SLEEVE, L_SLEEVE) if body else ()):
         for name, (x0, y0, x1, y1) in region.items():
             for y in range(y0 * K, y1 * K):
                 for x in range(x0 * K, x1 * K):
                     r, g, b, a = px[x, y]
                     if a < 20 or sum((v - h) ** 2 for v, h in zip((r, g, b), hair)) ** 0.5 > 70:
                         continue
-                    if region is HEAD and name == "front" and y >= (y0 + 3) * K:
-                        continue  # the face itself (eyes, cheeks) never
+                    if region is HEAD and name == "front" and y >= (y0 + 3) * K and (not body or max(
+                            abs(v - h) for v, h in zip((r, g, b), hair)) > 34):
+                        continue  # the face itself (eyes, cheeks) never; with no hat over it, the fringe down to the last lock
                     h, l, sat = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
                     h = (h + degrees / 360.0) % 1.0
                     sat = max(sat, 0.35)
@@ -1038,7 +1045,38 @@ def head_of(name):
     return src, resample(src, 64 * K), resample(closed, 64 * K)
 
 
-def build(side, look):
+# the clothes with a mark of some make on them, and where: the back of the hoodies, the front of the checked shirt
+MARKED = {"human_05": "back", "human_06": "back", "human_17": "back", "human_18": "back", "human_22": "front"}
+
+
+def unmarked(img, name):
+    """No maker's mark on anyone's clothes: its white painted over in the cloth of its own row."""
+    side = MARKED.get(name)
+    if side is None:
+        return img
+    px = img.load()
+    for part in (BODY, JACKET):
+        x0, y0, x1, y1 = part[side]
+        for y in range(y0 * K, y1 * K):
+            row = [px[x, y] for x in range(x0 * K, x1 * K)]
+            cloth = sorted((c for c in row if c[3] > 200 and min(c[:3]) < 236), key=sum)
+            for x, c in zip(range(x0 * K, x1 * K), row):
+                if c[3] > 0 and min(c[:3]) >= 236:
+                    px[x, y] = cloth[len(cloth) // 2] if cloth else (0, 0, 0, 0)  # (alone on the outer layer: off it)
+    if name == "human_22":
+        # its left arm's back has a bare white edge
+        for part in (L_ARM, L_SLEEVE):
+            x0, y0, x1, y1 = part["back"]
+            for y in range(y0 * K, y1 * K):
+                cloth = [px[x, y] for x in range(x0 * K, x1 * K) if px[x, y][3] and min(px[x, y][:3]) < 200]
+                for x in range(x0 * K, x1 * K):
+                    if px[x, y][3] and min(px[x, y][:3]) >= 200:
+                        px[x, y] = cloth[0] if cloth else (0, 0, 0, 0) if part is L_SLEEVE else px[x, y - 1]
+    return img
+
+
+def build(side, look, own=False):
+    """A look's skin and its shut eyes; {own}: in the everyday clothes its face came with, not dressed for a trade."""
     spec = HEADS[side][look]
     name, hue = (spec, 0) if isinstance(spec, str) else spec
     src, head, closed = head_of(name)
@@ -1049,13 +1087,16 @@ def build(side, look):
         for rect in region.values():
             x0, y0, x1, y1 = rect
             s.img.paste(head.crop((x0 * K, y0 * K, x1 * K, y1 * K)), (x0 * K, y0 * K))
+    if own:
+        s.img.paste(unmarked(resample(src, 64 * K), name), (0, 0))
     s.px = s.img.load()
     hair = hair_colour(head)
     female = (CIV_LOOKS if side == "civilian" else LOOKS)[look][1] == 1
     hair_back(s, hair, female, random.Random(look * 7 + {"pirate": 0, "marine": 50, "civilian": 90}[side]))
     clean_sides(s, hair)
-    recolour_hair(s.img, hair, hue)
-    {"pirate": pirate, "marine": marine, "civilian": civilian}[side](s, look, tone)
+    recolour_hair(s.img, hair, hue, own)
+    if not own:
+        {"pirate": pirate, "marine": marine, "civilian": civilian}[side](s, look, tone)
     # the shut eyes: only the head's front, from the same face's overlay
     shut = Image.new("RGBA", s.img.size, (0, 0, 0, 0))
     x0, y0, x1, y1 = HEAD["front"]
@@ -1067,8 +1108,12 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     for side in ("pirate", "marine", "civilian"):
         for look in range(len(CIV_LOOKS if side == "civilian" else LOOKS)):
-            skin, shut = build(side, look)
+            plain = side == "civilian" and CIV_LOOKS[look][0] == PLAIN
+            skin, shut = build(side, look, own=plain)
             skin.save(os.path.join(OUT, f"{side}_{look}.png"))
+            if side == "civilian" and not plain:
+                # off work: married, or with no trade any more
+                build(side, look, own=True)[0].save(os.path.join(OUT, f"{side}_{look}_own.png"))
             shut.save(os.path.join(OUT, f"{side}_{look}_closed.png"))
             print(f"{side}_{look}: {HEADS[side][look]}")
 

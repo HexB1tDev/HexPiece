@@ -24,22 +24,22 @@ import net.minecraft.world.damagesource.DamageSource;
  */
 public final class MeraKit extends FruitKit {
     public static final FruitMove FLAMING_FIST = new FruitMove("Flaming Fist", "[Z]", 0, "mera_fist",
-        "Your arm points ahead and catches fire; in two seconds the fist glows and the flames roar, and a giant fist of fire is shot where"
-            + " you look, up to 35 blocks. It bursts into flame on whatever it meets, burning everyone caught in it.");
+        "The arm catches fire, and two seconds later a giant fist of fire flies up to 35 blocks and bursts on whatever it"
+            + " meets.");
     public static final FruitMove FIREFLIES = new FruitMove("Fireflies", "[X]", 0, "mera_fireflies",
-        "You point ahead and ten small lime-green flames scatter far and wide. A firefly that touches someone burns them; the rest hang"
-            + " still in the air. Three seconds later they catch alight orange and fly at every foe near.");
+        "Ten small green flames scatter and hang in the air, burning whoever they touch. Three seconds later they catch alight"
+            + " and fly at every foe near.");
     public static final FruitMove ACE = new FruitMove("Ace", "[C]", 0, "mera_ace",
-        "You go up in flame and come back where you look, up to 64 blocks away; the place you left bursts into a small blast of fire.");
+        "Up in flame and back again up to 64 blocks away; the place left behind bursts into fire.");
     public static final FruitMove FLAMING_LANCES = new FruitMove("Flaming Lances", "[V]", 0, "mera_lances",
-        "Both arms swipe forward and hurl two lances of fire where you look. They pierce whoever they meet and stay in them: ten seconds"
-            + " later, unless the one impaled has found water, they explode, burning them.");
+        "Two lances of fire that stay in whoever they pierce: ten seconds later they explode, unless the one impaled has found"
+            + " water.");
     public static final FruitMove THE_SUN = new FruitMove("The Sun", "[B] hold", 0, "mera_sun",
-        "Hold: one arm raised, a ball of fire gathers six blocks above it and grows as long as you hold, until it is massive and touches"
-            + " your hand. Let go to throw it where you look: a gigantic explosion of fire that leaves the ground burning. A long cooldown.");
+        "Held, a ball of fire gathers overhead and grows until it is massive. Let go, it is thrown: a gigantic explosion that"
+            + " leaves the ground burning.");
     public static final FruitMove BODY = new FruitMove("Fire Body", "passive", 0, null,
-        "A Logia: blows and shots pass through you, the fire opening a hole where they strike and closing again, unless they come coated in"
-            + " Armament Haki; whoever strikes you bare-handed like that is burned. Fire cannot hurt you; lava still can.");
+        "A Logia: blows and shots without Armament pass through the fire, and a bare hand that strikes it burns. Fire does"
+            + " nothing; lava still hurts.");
     public static final List<FruitMove> MOVES = List.of(FLAMING_FIST, FIREFLIES, ACE, FLAMING_LANCES, THE_SUN, BODY);
 
     @Override

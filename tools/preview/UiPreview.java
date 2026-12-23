@@ -1553,15 +1553,13 @@ public class UiPreview {
         new File(dir).mkdirs();
         Object[][] shots = {
             // name, picked, hover, free points (-1: the sample's), w, h
-            {"masteries-fruit", 6, "spend:1", -1, 640, 360},
-            {"masteries-vitality", 0, "plus:0", -1, 640, 360},
+            {"masteries-strength", 0, "spend:1", -1, 640, 360},
+            {"masteries-stamina", 1, "plus:1", -1, 640, 360},
+            {"masteries-vitality", 2, "plus:2", -1, 640, 360},
             {"masteries-glance", -1, "attr:2", 0, 640, 360},
-            {"masteries-small", 4, "", -1, 427, 240},
+            {"masteries-mid", 3, "auto:3", -1, 480, 270},
+            {"masteries-small", 0, "", -1, 427, 240},
             {"masteries-small-glance", -1, "", -1, 427, 240},
-            {"masteries-small-fruit", 6, "", -1, 427, 240},
-            // 5.7.0: a Haki in chains picked (its quest named), and Combat with every spend button
-            {"masteries-locked", 5, "attr:5", -1, 640, 360},
-            {"masteries-spend", 2, "spend:10", -1, 640, 360},
         };
         for (Object[] shot : shots) {
             LogbookView.Data base = LogbookView.sample(0, false);
@@ -1571,9 +1569,8 @@ public class UiPreview {
                 spent[0] += p.free();
                 p = new com.hexhaki.piece.ui.MasteriesView.Progress(p.level(), p.xp(), p.toNext(), spent, 0, p.locked(), p.focus());
             }
-            LogbookView.Data data = new LogbookView.Data(base.name(), base.profile(), base.fruit(),
-                base.fruitPage(), base.slotKeys(), base.slotNames(), base.slotAbilities(), base.points(),
-                base.crew(), 0.0, p, base.quests());
+            LogbookView.Data data = new LogbookView.Data(base.name(), base.profile(), base.fruit(), base.powers(), base.slotKeys(), base.slotNames(),
+                base.slotAbilities(), base.crew(), 0.0, p, base.quests(), base.haki(), base.shop());
             LogbookView.State state = new LogbookView.State(LogbookView.OVERVIEW);
             state.picked = (Integer) shot[1];
             int w = (Integer) shot[4];
@@ -1720,9 +1717,8 @@ public class UiPreview {
             com.hexhaki.piece.ui.CrewView.Data crew = who == 3 ? com.hexhaki.piece.ui.CrewView.sample(0, false)
                 : com.hexhaki.piece.ui.CrewView.sample(who, true);
             LogbookView.Data base = LogbookView.sample(0, false);
-            LogbookView.Data data = new LogbookView.Data(base.name(), base.profile(), base.fruit(),
-                base.fruitPage(), base.slotKeys(), base.slotNames(), base.slotAbilities(), base.points(),
-                crew, 21.0, base.progress(), base.quests());
+            LogbookView.Data data = new LogbookView.Data(base.name(), base.profile(), base.fruit(), base.powers(), base.slotKeys(), base.slotNames(),
+                base.slotAbilities(), crew, 21.0, base.progress(), base.quests(), base.haki(), base.shop());
             LogbookView.State state = new LogbookView.State(LogbookView.CREW);
             state.crewPick = (String) shot[2];
             state.renaming = (Boolean) shot[4];
@@ -1810,6 +1806,11 @@ public class UiPreview {
             return;
         }
         new File(dir).mkdirs();
+        if (args.length > 1 && args[1].equals("log")) {
+            log(dir);
+            energy(dir);
+            return;
+        }
         if (args.length > 1 && args[1].equals("souls")) {
             souls(dir);
             return;
@@ -1913,8 +1914,7 @@ public class UiPreview {
             c.scale(3.0F);
             CreationView.draw(c, small, genders, "pick:1", 12.0);
         });
-        // 2.2.4: the one menu: the overview, the Devil Fruit (5.7.0: no Style & Haki page) (a kit fruit and the Nika fruit), at GUI scale 2 and on a
-        // small screen (427 x 240, GUI scale 3 at 720p)
+        // the Captain's Log at GUI scale 2 and on a small screen (427 x 240, GUI scale 3 at 720p); its Haki and Fruit pages: log()
         int[][] sizes = {{640, 360}, {427, 240}};
         String[] tags = {"", "-small"};
         for (int z = 0; z < sizes.length; z++) {
@@ -1923,11 +1923,9 @@ public class UiPreview {
             LogbookView.Layout log = LogbookView.Layout.of(lw, lh);
             Object[][] pages = {
                 {"logbook-overview", 0, false, 0, "tab:1"}, {"logbook-marine", 1, false, 0, "close"},
-                {"logbook-fruit-kit", LogbookView.FRUIT, false, 1, "row:2"}, {"logbook-fruit-nika", LogbookView.FRUIT, true, 4, "buy"},
-                {"logbook-abilities-galaxy", LogbookView.FRUIT, false, 9, "row:8"},
-                {"logbook-abilities-wifi", LogbookView.FRUIT, true, 8, "row:7"},
-                {"logbook-blades", LogbookView.FRUIT, false, 10, "row:11"}, {"logbook-blade-held", LogbookView.FRUIT, false, 11, "row:12"},
-                {"logbook-blade-frost", LogbookView.FRUIT, false, 12, "row:13"}, {"logbook-blade-yoru", LogbookView.FRUIT, false, 13, "row:10"}};
+                {"logbook-abilities-galaxy", LogbookView.ABILITIES, false, 1, "row:2"},
+                {"logbook-blades", LogbookView.ABILITIES, false, 10, "row:11"}, {"logbook-blade-held", LogbookView.ABILITIES, false, 11, "row:12"},
+                {"logbook-blade-frost", LogbookView.ABILITIES, false, 12, "row:13"}, {"logbook-blade-yoru", LogbookView.ABILITIES, false, 13, "row:10"}};
             for (Object[] page : pages) {
                 int tab = (Integer) page[1];
                 LogbookView.Data data = LogbookView.sample(page[0].equals("logbook-marine") ? 1 : 2, (Boolean) page[2]);
@@ -1937,21 +1935,23 @@ public class UiPreview {
                 if (state.picked > 0) {
                     state.scroll = Math.min(LogbookView.maxScroll(log, rows), Math.max(0, state.picked - 6));
                 }
-                if (page[0].equals("logbook-haki-bind")) {
-                    state.flashed = 1;
-                    state.flashedAt = 7.0;
-                }
                 String hover = (String) page[4];
                 save(dir, page[0] + tags[z], lw, lh, c -> LogbookView.draw(c, log, data, state, hover, 7.2));
             }
         }
         huds(dir);
-        // 3.2.0: the fruit energy bar over the food bar (ui/EnergyBarView), at GUI scale 3, in four states
-        // 3.2.1: one colour whatever the fruit (the energy bars are universal)
-        int one = com.hexhaki.piece.ui.EnergyBarView.COLOUR;
-        Object[][] bars = {{"full", 1.0, 1.0, one, 0.0, 30.0}, {"a move just spent", 0.55, 0.8, one, 0.0, 30.0},
-            {"low (blinking)", 0.18, 0.18, one, 0.0, 36.0}, {"refused", 0.06, 0.06, one, 1.0, 30.0}};
-        save(dir, "energy", 230 * 3, 4 * 64 * 3, 1, c -> {
+        energy(dir);
+        log(dir);
+        souls(dir);
+        System.out.println("wrote previews to " + dir);
+    }
+
+    /** The Energy bar over the food bar (ui/EnergyBarView), at GUI scale 3 (args: dir energy). */
+    static void energy(String dir) throws Exception {
+        Object[][] bars = {{"full", 1.0, 1.0, 0.0, 30.0, false}, {"a Haki burning it", 0.72, 0.72, 0.0, 36.0, true},
+            {"a dodge just paid for", 0.55, 0.68, 0.0, 30.0, true}, {"low (blinking)", 0.18, 0.18, 0.0, 36.0, false},
+            {"refused", 0.06, 0.06, 1.0, 30.0, false}, {"empty", 0.0, 0.0, 0.0, 30.0, false}};
+        save(dir, "energy", 230 * 3, bars.length * 64 * 3, 1, c -> {
             c.scale(3.0F);
             for (int i = 0; i < bars.length; i++) {
                 int oy = i * 64;
@@ -1967,14 +1967,62 @@ public class UiPreview {
                     c.fill(mid + 91 - (k + 1) * 8 + 1, bottom - 39, mid + 91 - k * 8, bottom - 32, 0xFF9A6A30);
                 }
                 com.hexhaki.piece.ui.EnergyBarView.draw(c, mid + 91 - com.hexhaki.piece.ui.EnergyBarView.EMBLEM / 2, bottom - 49,
-                    (Double) bars[i][1], (Double) bars[i][2], (Integer) bars[i][3], (Double) bars[i][5], (Double) bars[i][4]);
+                    (Double) bars[i][1], (Double) bars[i][2], (Double) bars[i][4], (Double) bars[i][3], (Boolean) bars[i][5]);
             }
         });
-        souls(dir);
-        System.out.println("wrote previews to " + dir);
     }
 
-    /** 5.2.8: the soul bar's states (args: dir souls). */
+    /** The log's Haki and Fruit pages in their states, at three sizes of screen (args: dir log). */
+    static void log(String dir) throws Exception {
+        int[][] sizes = {{640, 360}, {480, 270}, {427, 240}};
+        String[] tags = {"", "-mid", "-small"};
+        Object[][] pages = {
+            // name, page, the fruit (0 a kit's, 1 the Nika fruit, 2 none), hover, the move picked, the card burst, rows down
+            {"haki", LogbookView.HAKI, 0, "put:4:10", "", "", 0}, {"haki-goto", LogbookView.HAKI, 0, "goto:conqueror", "", "", 0},
+            {"haki-pulse", LogbookView.HAKI, 0, "haki:5", "", "", 0}, {"haki-open", LogbookView.HAKI, 3, "haki:6", "", "", 0},
+            {"fruit", LogbookView.FRUIT, 0, "", "", "", 0}, {"fruit-locked", LogbookView.FRUIT, 0, "unlock", "uo_locked", "", 0},
+            {"fruit-burst", LogbookView.FRUIT, 0, "", "first", "first", 0}, {"fruit-down", LogbookView.FRUIT, 0, "", "last", "", 99},
+            {"fruit-nika", LogbookView.FRUIT, 1, "", "nika_star", "", 0}, {"fruit-nika-up", LogbookView.FRUIT, 1, "buy", "up:0", "", 99},
+            {"fruit-none", LogbookView.FRUIT, 2, "", "", "", 0}};
+        for (int z = 0; z < sizes.length; z++) {
+            LogbookView.Layout layout = LogbookView.Layout.of(sizes[z][0], sizes[z][1]);
+            for (Object[] page : pages) {
+                int fruit = (Integer) page[2];
+                LogbookView.Data base = LogbookView.sample(0, fruit == 1);
+                com.hexhaki.piece.ui.MasteriesView.Progress p = base.progress();
+                if (fruit == 3) { // every Haki open, the Conqueror's far on
+                    int[] spent = p.spent().clone();
+                    spent[6] = 74;
+                    p = new com.hexhaki.piece.ui.MasteriesView.Progress(p.level(), p.xp(), p.toNext(), spent, 140, new boolean[p.locked().length], 6);
+                }
+                com.hexhaki.piece.ui.FruitView.Data shop = fruit == 2 ? com.hexhaki.piece.ui.FruitView.Data.NONE : base.shop();
+                LogbookView.Data data = new LogbookView.Data(base.name(), base.profile(), shop.name(), base.powers(), base.slotKeys(),
+                    base.slotNames(), base.slotAbilities(), base.crew(), 0.0, p, base.quests(),
+                    fruit == 3 ? new com.hexhaki.piece.ui.HakiView.Data(new boolean[] {true, true, true}, 0xFF7A1FD0, 0xFFFF6AD5, 260, 300) : base.haki(), shop);
+                LogbookView.State state = new LogbookView.State((Integer) page[1]);
+                String pick = (String) page[4];
+                java.util.List<com.hexhaki.piece.ui.FruitView.Card> cards = shop.cards();
+                for (com.hexhaki.piece.ui.FruitView.Card card : cards) {
+                    if (pick.equals("uo_locked") && !shop.bought().contains(card.offer().id()) && !card.offer().always()) {
+                        pick = card.offer().id();
+                    }
+                }
+                pick = pick.equals("first") ? cards.get(1).offer().id() : pick.equals("last") ? cards.get(cards.size() - 1).offer().id() : pick;
+                state.movePick = pick;
+                state.burst = page[5].equals("first") ? pick : "";
+                state.burstAt = 6.8;
+                state.scroll = Math.min(com.hexhaki.piece.ui.FruitView.maxScroll(layout, shop), (Integer) page[6]);
+                if (page[0].equals("haki-pulse")) {
+                    state.pulse = 5;
+                    state.pulseAt = 7.0;
+                }
+                String hover = (String) page[3];
+                save(dir, page[0] + tags[z], sizes[z][0], sizes[z][1], c -> LogbookView.draw(c, layout, data, state, hover, 7.2));
+            }
+        }
+    }
+
+    /** The soul bar's states (args: dir souls). */
     static void souls(String dir) throws Exception {
         // 5.2.8: the Soru fruit's souls (ui/SoulBarView) over the health side, the energy bar over the food side, at GUI scale 3
         Object[][] souls = {{"no souls", 0.0, 0, 0.0, 10.0}, {"three souls", 3.0, 3, 0.0, 20.0}, {"a soul just taken", 5.0, 5, 0.8, 30.0},
@@ -2001,7 +2049,7 @@ public class UiPreview {
                 com.hexhaki.piece.ui.SoulBarView.draw(c, mid - 91 + com.hexhaki.piece.ui.SoulBarView.EMBLEM / 2, top, (Double) souls[i][1],
                     (Integer) souls[i][2], (Double) souls[i][3], (Double) souls[i][4]);
                 com.hexhaki.piece.ui.EnergyBarView.draw(c, mid + 91 - com.hexhaki.piece.ui.EnergyBarView.EMBLEM / 2, bottom - 49, 0.8, 0.8,
-                    com.hexhaki.piece.ui.EnergyBarView.COLOUR, (Double) souls[i][4], 0.0);
+                    (Double) souls[i][4], 0.0, false);
             }
         });
     }

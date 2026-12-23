@@ -32,13 +32,12 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class KukuKit extends FruitKit {
     public static final FruitMove CONVERT = new FruitMove("Food Conversion", "[Z]", 0, "kuku_convert",
-        "Turn what you hold into food: up to 4 blocks or plain materials (sticks, string, bones, paper, leather, feathers) become random"
-            + " dishes, Minecraft's own or HexPiece's seafood.");
+        "The held item turns into food: up to 4 blocks or plain materials (sticks, string, bones, paper, leather, feathers)"
+            + " become random dishes.");
     public static final FruitMove MEAL = new FruitMove("Emergency Meal", "[X]", 0, "kuku_meal",
-        "Cook up a quick meal and eat it on the spot: your hunger and saturation come back.");
+        "A quick meal cooked and eaten on the spot: hunger and saturation come back.");
     public static final FruitMove FEAST = new FruitMove("Quick Feast", "[C]", 0, "kuku_feast",
-        "Lay out a small feast in front of you for you and those near you: a random spread of Minecraft's foods and HexPiece's seafood"
-            + " dishes.");
+        "A small feast laid out ahead for everyone near.");
     public static final List<FruitMove> MOVES = List.of(CONVERT, MEAL, FEAST);
 
     /** Food Conversion: the most turned at once, and the plain materials (besides any block) it takes. */

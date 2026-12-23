@@ -135,13 +135,12 @@ public final class PhoenixServer {
                     return;
                 }
                 boolean full = PhoenixRules.form(phase, held, unlocked) == PhoenixRules.TO_FULL;
+                if (!MoveRests.formReady(player, full)) {
+                    return;
+                }
                 enter(player, full ? PhoenixRules.FULL_IN : PhoenixRules.SEMI_IN, true);
             }
             case PhoenixRules.TO_HUMAN -> enter(player, PhoenixRules.full(phase) ? PhoenixRules.FULL_OUT : PhoenixRules.SEMI_OUT, true);
-            case PhoenixRules.TO_LOCKED -> {
-                player.m_5661_(net.minecraft.network.chat.Component.m_237113_("§7The Awakening is the last power the fruit unlocks."), true);
-                return;
-            }
             default -> {
                 return;
             }
@@ -156,6 +155,7 @@ public final class PhoenixServer {
         if (phase == PhoenixRules.HUMAN) {
             FORMS.remove(player.m_20148_());
             if (s != null) {
+                MoveRests.let(player, PhoenixRules.full(s.phase));
                 giveBack(player, s);
             }
             chestBack(player);

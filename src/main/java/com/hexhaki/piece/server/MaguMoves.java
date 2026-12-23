@@ -10,7 +10,6 @@
  */
 package com.hexhaki.piece.server;
 
-import com.hexhaki.fruit.FruitData;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fx.Impact;
@@ -168,13 +167,11 @@ public final class MaguMoves {
     }
 
     static boolean ready(ServerPlayer player, FruitMove move) {
-        // 3.2.0: and the fruit energy for it (server/FruitEnergy)
-        return move.cooldown() == null || FruitData.ready(player, move.cooldown()) && FruitEnergy.afford(player, move);
+        return MoveRests.ready(player, move);
     }
 
     static void cool(ServerPlayer player, FruitMove move, int ticks) {
-        FruitEnergy.spend(player, move, ticks); // 3.2.0: the move began: its energy is spent
-        FruitData.cooldown(player, move.cooldown(), ticks);
+        MoveRests.start(player, move, ticks);
         FruitServer.sync(player);
     }
 
@@ -345,7 +342,7 @@ public final class MaguMoves {
             ClashFlights.Flight clash = ClashFlights.open(player, com.hexhaki.piece.clash.Attack.flight(false, giant
                 ? com.hexhaki.piece.clash.Attack.Weight.HEAVY : com.hexhaki.piece.clash.Attack.Weight.QUICK,
                 com.hexhaki.piece.clash.ClashRules.Kind.FIST, com.hexhaki.piece.clash.Attack.Look.MAGMA, level.m_46467_(), FUNKA_RANGE, size,
-                look.f_82479_, look.f_82480_, look.f_82481_, charge, ClashFlights.fruitMastery(player), ClashFlights.fruitPoints(player),
+                look.f_82479_, look.f_82480_, look.f_82481_, charge, ClashFlights.fruitMastery(player), ClashFlights.strength(player),
                 com.hexhaki.piece.clash.Attack.Haki.NONE, 0, giant ? 6.0 + 8.0 * charge : 6.0, giant), other -> com.hexhaki.fruit.FruitUtil.foe(player, other),
                 from, step, 0.0);
             LIVE.add(new UoMoves.Live() {

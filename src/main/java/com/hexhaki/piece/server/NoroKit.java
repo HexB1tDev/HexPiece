@@ -24,18 +24,17 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class NoroKit extends FruitKit {
     public static final FruitMove PHOTON = new FruitMove("Noroma Photon", "[RMB]", 0, "noro_photon",
-        "A burst of pink Noroma photons out of your hands; hold for a steady beam. Whatever they touch moves in extreme slow motion for"
-            + " 30 seconds: people, beasts, even arrows and fireballs, which hang in the air crawling along.");
+        "A burst of pink photons; held, a steady beam. Whatever they touch, even an arrow, moves in extreme slow motion for 30"
+            + " seconds.");
     public static final FruitMove SPREAD = new FruitMove("Noroma Spread", "[Z] hold", 0, "noro_spread",
-        "Hold to pour a large cone of photons out in front of you, aimed where you looked when you pressed (it does not turn while held):"
-            + " everything caught in it is slowed.");
+        "Held, a large cone of photons pours out ahead: everything caught in it is slowed.");
     public static final FruitMove MIRROR = new FruitMove("Noroma Mirror", "[X]", 0, "noro_mirror",
-        "A mirror in the air in front of you for a few seconds. Shots that hit it are turned back the way they came, slowed; your own"
-            + " photons bounce off it the same way.");
+        "A mirror stands in the air for a few seconds: shots that hit it are turned back, slowed, and the fruit's own photons"
+            + " bounce off it.");
     public static final FruitMove TIMES_UP = new FruitMove("Time's Up", "[C]", 0, "noro_timesup",
-        "Snap your fingers: every slowdown you put on ends now, and every blow they held back lands at once.");
+        "A snap of the fingers: every slowdown ends, and every blow it held back lands at once.");
     public static final FruitMove FIELD = new FruitMove("Slow Field", "[V]", 0, "noro_field",
-        "A dome of photons rises round you for 8 seconds: whatever comes into it is slowed, shots stopping in the air.");
+        "A dome of photons for 8 seconds: whatever comes into it is slowed, and shots stop in the air.");
     public static final FruitMove KINETIC = new FruitMove("Delayed Kinetic Force", "passive", 0, null,
         "Blows on a slowed body do nothing yet: their damage and their push add up, and all land at once when its slowdown ends.");
     public static final List<FruitMove> MOVES = List.of(PHOTON, SPREAD, MIRROR, TIMES_UP, FIELD, KINETIC);

@@ -278,7 +278,9 @@ public final class SeaTalk {
         /** The rich of a town, who buy Devil Fruits (market/FruitTrade), and the one who runs it. */
         NOBLE("Noble"), MAYOR("Mayor"),
         /** On the road from island to island, a stall on their back: the one townsperson met away from a village (server/CivilianSpawner). */
-        TRAVELER("Traveling Merchant");
+        TRAVELER("Traveling Merchant"),
+        /** Someone with no trade: most of a town, and whoever gave theirs up to marry. */
+        TOWNSFOLK("Townsfolk");
 
         public final String title;
 
@@ -753,12 +755,14 @@ public final class SeaTalk {
                         default -> "I'm " + given + ", a traveling merchant. The next village is always just over the hill.";
                     };
                 }
-                String trade = c.trade() == null ? "I live here" : "I'm the " + c.trade().title.toLowerCase(java.util.Locale.ROOT) + " around here";
+                boolean plain = c.trade() == null || c.trade() == Trade.TOWNSFOLK;
+                String trade = plain ? "I live here" : "I'm the " + c.trade().title.toLowerCase(java.util.Locale.ROOT) + " around here";
                 yield switch (c.temper()) {
                     case TIMID -> "I'm " + given + ". " + trade + ". N-nobody important.";
                     case GRUFF -> given + ". " + trade + ". That's all you need to know.";
                     case CHATTY -> "I'm " + given + "! " + trade + ", have been for years, and before that my mother, and before her...";
-                    case SHREWD -> given + ". " + trade + ", and the best prices on this island, if anyone asks.";
+                    case SHREWD -> given + ". " + trade + (plain ? ", and there is little here I don't hear about."
+                        : ", and the best prices on this island, if anyone asks.");
                     default -> "I'm " + given + ". " + trade + ". It's a quiet life, but it's a good one.";
                 };
             }
@@ -853,7 +857,7 @@ public final class SeaTalk {
 
     static String civilianTopic(Context c, int topic, int roll) {
         Temper t = c.temper();
-        Trade trade = c.trade() == null ? Trade.FISHER : c.trade();
+        Trade trade = c.trade() == null ? Trade.TOWNSFOLK : c.trade();
         return switch (topic) {
             case 0 -> work(trade, t, roll);
             case 1 -> t == Temper.GRUFF ? "Thieves with flags. Though the honest ones pay better than the tax collectors."
@@ -899,6 +903,9 @@ public final class SeaTalk {
             case TRAVELER -> t == Temper.GRUFF ? "Walk, sell, walk on. The pack gets lighter, the purse gets heavier. That's the job."
                 : pick(new String[] {"I buy on one island and sell on the next. My shop is whatever I can carry.",
                     "No stall, no roof, no rent. I go where the roads go and sell what the last town had too much of."}, roll);
+            case TOWNSFOLK -> t == Temper.GRUFF ? "Nothing with a sign over the door. I fix my roof and mind my own."
+                : pick(new String[] {"A bit of this, a bit of that. Not everyone needs an apron to be useful.",
+                    "I keep a house, I keep a garden, and I keep out of pirates' business."}, roll);
             default -> pick(new String[] {"I patch up whoever comes through the door. Pirate or Marine, blood's the same colour.",
                 "I'm the only doctor for three islands. Try not to need me."}, roll);
         };

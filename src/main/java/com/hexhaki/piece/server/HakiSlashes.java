@@ -181,7 +181,7 @@ public final class HakiSlashes {
 
     /**
      * 6.2.6 (THE WILL OF BATTLE): a flying slash as its clash sees it ({@code clash/Attack}): a blade's projectile standing up, as heavy
-     * as its damage makes it, with the thrower's sword mastery and Combat points, Armament in it (Ryou for the finisher), its charge
+     * as its damage makes it, with the thrower's sword mastery and Strength, Armament in it (Ryou for the finisher), its charge
      * read off its damage, able to go on through a much weaker one. Replaces 2.4.2's head-on test: slashes now meet any clashable
      * projectile, beam or coated blow where they actually touch, swept through the tick ({@code server/ClashFlights}).
      */
@@ -191,7 +191,7 @@ public final class HakiSlashes {
         if (owner instanceof ServerPlayer player) {
             try {
                 mastery = SwordServer.mastery(player) / 1000.0;
-                points = ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.COMBAT);
+                points = ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.STRENGTH);
             } catch (RuntimeException failure) {
                 mastery = 0.0;
             }

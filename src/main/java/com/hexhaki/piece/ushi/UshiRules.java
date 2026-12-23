@@ -128,7 +128,7 @@ public final class UshiRules {
     /**
      * Each blow's damage, in line with the ability budgets: an M1 punch (each of the two), a quick ability (Shigan, the jab), a signature
      * (Rankyaku, the cross, Sky Slicer, the sweep, Bigan), a heavy blow (the axe kick). The Heavy One-Two's budget is its two blows
-     * together. Armament Haki adds {@link #HAKI}.
+     * together. What Haki adds is server/PvpDamage's.
      */
     public static final float PUNCH_DAMAGE = 4.5F;
     public static final float CROSS_M1_DAMAGE = 5.0F;
@@ -140,7 +140,6 @@ public final class UshiRules {
     public static final float SWEEP_DAMAGE = 10.0F;
     public static final float SKY_DAMAGE = 11.0F;
     public static final float AXE_DAMAGE = 15.0F;
-    public static final float HAKI = 1.2F;
 
     // ------------------------------------------------------------------------------------------------------ the hybrid's body
 

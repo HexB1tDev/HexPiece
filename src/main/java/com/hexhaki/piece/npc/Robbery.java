@@ -98,6 +98,10 @@ public final class Robbery {
     public static List<Take> loot(SeaTalk.Trade trade, boolean shaking, IntUnaryOperator roll) {
         List<Take> out = new ArrayList<>();
         switch (trade) {
+            case TOWNSFOLK -> {
+                add(out, HexRules.ITEM, 10, 30, roll);
+                add(out, "minecraft:bread", 1, 3, roll);
+            }
             case FISHER -> {
                 add(out, HexRules.ITEM, 10, 30, roll);
                 seafood(out, 0, 3, 6, roll);

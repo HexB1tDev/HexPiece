@@ -16,10 +16,10 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 
-/** The owner's Observation rework: J is held (true while it is down, false when it is let go: server/ObservationServer). */
-public record C2SObservation(boolean held) {
+/** Visual Haki's key pressed (client/haki/ObservationClient): asked to turn {@code on}, or off (server/ObservationServer.turn). */
+public record C2SObservation(boolean on) {
     public static void encode(C2SObservation message, FriendlyByteBuf buffer) {
-        buffer.writeBoolean(message.held);
+        buffer.writeBoolean(message.on);
     }
 
     public static C2SObservation decode(FriendlyByteBuf buffer) {
@@ -30,7 +30,7 @@ public record C2SObservation(boolean held) {
         NetworkEvent.Context context = supplier.get();
         ServerPlayer sender = context.getSender();
         if (sender != null) {
-            context.enqueueWork(() -> ObservationServer.hold(sender, message.held));
+            context.enqueueWork(() -> ObservationServer.turn(sender, message.on));
         }
         context.setPacketHandled(true);
     }

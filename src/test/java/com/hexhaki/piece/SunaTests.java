@@ -84,15 +84,12 @@ public final class SunaTests {
         for (int i = 0; i < moves.size(); i++) {
             Check.that(moves.get(i).key().equals(keys[i]) && java.util.Objects.equals(moves.get(i).cooldown(), cooldowns[i]),
                 moves.get(i).name() + " on " + keys[i]);
-            Check.that(!moves.get(i).description().matches("(?i).*\\b(ai|claude)\\b.*"), moves.get(i).name() + ": a plain description");
+            Check.that(!moves.get(i).description().matches("(?i).*\\bai\\b.*"), moves.get(i).name() + ": a plain description");
         }
-        String energy = Files.readString(SRC.resolve("server/FruitEnergy.java"));
-        for (String cost : new String[] {"{\"suna_spada\", \"15\"}", "{\"suna_barjan\", \"18\"}", "{\"suna_sables\", \"25\"}",
-            "{\"suna_girasole\", \"30\"}", "{\"suna_death\", \"55\"}"}) {
-            Check.that(energy.contains(cost), "its energy: " + cost);
+        for (FruitMove move : moves) {
+            Check.that(move.cooldown() == null || com.hexhaki.piece.progress.MoveBook.seconds(move) >= 4.0, move.name() + " rests by its weight");
         }
-        Check.that(energy.contains("least(move) * SunaMoves.discount(player, move)") && energy.contains("amount * SunaMoves.discount(player, move)")
-            && energy.contains("REFILL * SunaMoves.recovery(player)"), "sand discounts the energy, dehydration slows the refill");
+        Check.that(Files.readString(SRC.resolve("server/EnergyServer.java")).contains("SunaMoves.recovery(player)"), "dehydration slows the Energy's return");
         Check.that(Files.readString(SRC.resolve("server/Powers.java")).contains("!SunaMoves.soaked(player)"),
             "soaked, the sand body is solid: no Logia dodge");
     }

@@ -56,7 +56,7 @@ import net.minecraftforge.fml.common.Mod;
  *       the world's mobGriefing rule obeyed); popped back out with a rubber bounce (gear5_dawn_pop).</li>
  * </ul>
  * While either runs (and while dizzy) the fruit's other moves are refused (server/NikaRules.allowed asks {@link #busy}); no fall damage
- * through Dawn Whip. The C key's own cooldown is kept here ({@link #REST}).
+ * through Dawn Whip. Their rests are server/NikaRests'.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class NikaWhip {
@@ -114,7 +114,6 @@ public final class NikaWhip {
     static final Map<UUID, Dawn> DAWNS = WorldMemory.of(new HashMap<>());
     /** The dazed after Goof Ball: until when. */
     static final Map<UUID, Long> DIZZY = WorldMemory.of(new HashMap<>());
-    static final Map<UUID, Long> REST = WorldMemory.of(new HashMap<>());
 
     private NikaWhip() {
     }
@@ -124,7 +123,7 @@ public final class NikaWhip {
      * here and the original's whip goes no further (Dawn Whip has its own key: server/GomuMoves.awake).
      */
     public static boolean unlocked(Player player, GearAbility ability) {
-        if (!GearData.unlocked(player, ability)) {
+        if (!com.hexhaki.piece.progress.FruitUnlocks.gear(player, ability)) {
             return false;
         }
         if (ability != GearAbility.WHIP || !(player instanceof ServerPlayer server)) {
@@ -157,8 +156,7 @@ public final class NikaWhip {
         if (busy(player) || GearData.integer(player, "transformTick") > 0 || player.m_20159_()) {
             return;
         }
-        Long rest = REST.get(id);
-        if (rest != null && now < rest && !HakiServerController.noCooldowns(player)) {
+        if (!NikaRests.over(player, whip ? NikaRests.Rest.DAWN : NikaRests.Rest.BALL)) {
             return;
         }
         int seed = (int) (player.m_217043_().m_188505_() & 0x7FFFFFFF);
@@ -295,13 +293,10 @@ public final class NikaWhip {
             DIZZY.put(id, now + NikaGoof.DIZZY);
             player.m_7292_(new MobEffectInstance(MobEffects.f_19597_, NikaGoof.DIZZY, 2, false, false, false));
             HakiServerController.animate(player, "gear5_goof_dizzy", 2);
-            REST.put(id, now + NikaGoof.DIZZY + GOOF_REST);
-        } else {
-            REST.put(id, now + GOOF_REST);
-            if (player.m_6084_()) {
-                HakiServerController.animate(player, NikaJump.idle(player), 3);
-            }
+        } else if (player.m_6084_()) {
+            HakiServerController.animate(player, NikaJump.idle(player), 3);
         }
+        NikaRests.begin(player, NikaRests.Rest.BALL, GOOF_REST);
     }
 
     // ------------------------------------------------------------------------------------------------------ Dawn Whip
@@ -486,7 +481,7 @@ public final class NikaWhip {
     static void dawnEnd(ServerPlayer player, Dawn dawn, long now, boolean cut) {
         UUID id = player.m_20148_();
         DAWNS.remove(id);
-        REST.put(id, now + DAWN_REST);
+        NikaRests.begin(player, NikaRests.Rest.DAWN, DAWN_REST);
         if (cut) {
             if (dawn.torn && dawn.mouth != null && player.m_6084_() && player.m_20186_() < dawn.mouth.m_123342_() + 1.0) {
                 player.m_6021_(dawn.mouth.m_123341_() + 0.5, dawn.mouth.m_123342_() + 1.05, dawn.mouth.m_123343_() + 0.5);
@@ -536,7 +531,6 @@ public final class NikaWhip {
         if (event.getEntity() instanceof ServerPlayer player) {
             stop(player);
         }
-        REST.remove(event.getEntity().m_20148_());
     }
 
     /** The ids of everyone mid-move (for tests). */

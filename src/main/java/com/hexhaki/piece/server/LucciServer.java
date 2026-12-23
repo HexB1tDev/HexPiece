@@ -122,15 +122,17 @@ public final class LucciServer {
         int phase = phase(player);
         boolean unlocked = FruitData.unlocked(player, LucciKit.AWAKEN);
         if (held && !unlocked && (phase == LucciForm.HUMAN || phase == LucciForm.HYBRID)) {
-            player.m_5661_(net.minecraft.network.chat.Component.m_237113_("§7The Awakening is the last power the fruit unlocks."), true);
             return;
         }
         int to = LucciRules.form(phase, held, unlocked);
+        if ((to == LucciRules.TO_AWAKENED || to == LucciRules.TO_HYBRID) && !MoveRests.formReady(player, to == LucciRules.TO_AWAKENED)) {
+            return;
+        }
         if (to == LucciRules.TO_AWAKENED && phase == LucciForm.HUMAN) {
             // from the human: the swell into the hybrid first, running on into the transformation
             if (player.m_5803_() || player.m_20159_() || FruitServer.inSea(player) || !room(player, true)) {
                 if (!room(player, true)) {
-                    player.m_5661_(net.minecraft.network.chat.Component.m_237113_("§7There is no room here for the awakened leopard."), true);
+                    Say.hint(player, Say.Look.FRUIT, "No room here for the awakened leopard");
                 }
                 return;
             }
@@ -145,14 +147,14 @@ public final class LucciServer {
                     return;
                 }
                 if (!room(player, false)) {
-                    player.m_5661_(net.minecraft.network.chat.Component.m_237113_("§7There is no room here for the leopard's body."), true);
+                    Say.hint(player, Say.Look.FRUIT, "No room here for the leopard's body");
                     return;
                 }
                 enter(player, LucciForm.SHIFT, true);
             }
             case LucciRules.TO_AWAKENED -> {
                 if (!room(player, true)) {
-                    player.m_5661_(net.minecraft.network.chat.Component.m_237113_("§7There is no room here for the awakened leopard."), true);
+                    Say.hint(player, Say.Look.FRUIT, "No room here for the awakened leopard");
                     return;
                 }
                 enter(player, LucciForm.AWAKENING, true);
@@ -178,7 +180,10 @@ public final class LucciServer {
     static void enter(ServerPlayer player, int phase, boolean change) {
         LucciMoves.forget(player);
         if (phase == LucciForm.HUMAN) {
-            FORMS.remove(player.m_20148_());
+            State was = FORMS.remove(player.m_20148_());
+            if (was != null) {
+                MoveRests.let(player, was.phase == LucciForm.AWAKENED || was.phase == LucciForm.REVERT_AWAKENED || was.phase == LucciForm.AWAKENING);
+            }
         } else {
             State s = FORMS.computeIfAbsent(player.m_20148_(), k -> new State());
             s.phase = phase;

@@ -31,7 +31,7 @@ import net.minecraftforge.fml.common.Mod;
  * The Conqueror's will on the server. The will (haki/ConquerorWill) is kept for good in the player's HexPiece data ({@link #WILL}, its
  * ordinal: the codes never change); it decides their Haki's and Ryou's colours (server/RyouServer.color and aura), their lines in a
  * clash (haki/ClashFinale.line) and, for the Will of Control, the Gates of Control (server/WillGates). It never decides a number: every
- * will is equal in power. What earns Conqueror's mastery is the Conqueror's points (server/OnePower).
+ * will is equal in power, and only the Conqueror's points make it reach further (haki/HakiPool).
  * <ul>
  *   <li>A player whose Conqueror's Haki has awakened and who has no will is asked the questions ({@link S2COpenWill}: a seed kept in
  *       {@link #SEED} draws the sitting on both sides), as soon as they have set sail; closed unanswered, they are asked again a minute

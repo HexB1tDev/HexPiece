@@ -80,7 +80,7 @@ public final class MeraTests {
             FruitMove m = moves.get(i);
             Check.that(m.name().equals(names[i]) && m.key().startsWith(keys[i]) && cools[i].equals(m.cooldown()),
                 "move " + i + ": " + names[i] + " on " + keys[i]);
-            Check.that(com.hexhaki.piece.server.FruitEnergy.cost(m) > 0, names[i] + " costs energy");
+            Check.that(com.hexhaki.piece.progress.MoveBook.seconds(m) > 0, names[i] + " rests after it");
         }
         Check.that(moves.get(4).key().contains("hold"), "The Sun is held");
         Check.that(moves.get(5).cooldown() == null, "the body of fire is a passive");

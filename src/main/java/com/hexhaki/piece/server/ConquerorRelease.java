@@ -112,16 +112,20 @@ public final class ConquerorRelease {
             Long since = FULL_SINCE.get(player.m_20148_());
             long heldAtFull = since == null ? 0L : Math.max(0L, this.tick - since);
             int stun = tap ? ConquerorStun.TAP : ConquerorStun.held(this.alignment, power, heldAtFull);
-            // the owner's Progression list: Conqueror's points lengthen its stun (progress/ProgressRules.conquerorStun)
-            this.stun = (int) Math.round(stun * Rage.times(player) * com.hexhaki.piece.progress.ProgressRules.conquerorStun(
-                ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.CONQUEROR)));
+            // Advanced Conqueror's Haki holds them longer (its points widen its reach alone)
+            this.stun = (int) Math.round(stun * Rage.times(player) * advanced(player));
         }
     }
 
     private ConquerorRelease() {
     }
 
-    /** The owner's Progression list: how many times as wide {@code player}'s Conqueror's Haki reaches (their Conqueror's points). */
+    /** How many times as long the Conqueror's Haki stuns and as hard it pushes: more once Advanced Conqueror's Haki is open. */
+    static double advanced(ServerPlayer player) {
+        return HakiGates.open(player, com.hexhaki.piece.quest.QuestBook.ADVANCED_CONQUEROR) ? com.hexhaki.piece.progress.ProgressRules.CONQUEROR_ADVANCED : 1.0;
+    }
+
+    /** How many times as wide {@code player}'s Conqueror's Haki reaches (their Conqueror points). */
     public static double range(ServerPlayer player) {
         return Rage.times(player) * com.hexhaki.piece.progress.ProgressRules.conquerorRange(ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.CONQUEROR));
     }

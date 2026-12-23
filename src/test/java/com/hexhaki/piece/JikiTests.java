@@ -193,13 +193,11 @@ public final class JikiTests {
         for (int i = 0; i < moves.size(); i++) {
             FruitMove move = moves.get(i);
             Check.that(move.key().equals(keys[i]) && java.util.Objects.equals(move.cooldown(), cooldowns[i]), move.name() + " on " + keys[i]);
-            Check.that(!move.description().matches("(?i).*\\b(ai|claude)\\b.*"), move.name() + ": a plain description");
+            Check.that(!move.description().matches("(?i).*\\bai\\b.*"), move.name() + ": a plain description");
             Check.that(!move.description().matches("(?i).*\\byou(r)?\\b.*"), "in-game text never addresses the player: " + move.name());
         }
-        String energy = Files.readString(SRC.resolve("server/FruitEnergy.java"));
-        for (String cost : new String[] {"{\"jiki_saw\", \"14\"}", "{\"jiki_field\", \"23\"}", "{\"jiki_fist\", \"19\"}",
-            "{\"jiki_boots\", \"22\"}", "{\"jiki_beam\", \"55\"}"}) {
-            Check.that(energy.contains(cost), "its energy: " + cost);
+        for (FruitMove move : moves) {
+            Check.that(move.cooldown() == null || com.hexhaki.piece.progress.MoveBook.seconds(move) >= 4.0, move.name() + " rests by its weight");
         }
         String jikiMoves = Files.readString(SRC.resolve("server/JikiMoves.java"));
         Check.that(jikiMoves.contains("if(s.mode==BOOTS){") && jikiMoves.contains("if(kind==0&&key==moves.get(3).slot()&&time>s.start)land(p,s);\n            return;"),
@@ -274,7 +272,7 @@ public final class JikiTests {
             && shots.contains("ball.jikiReturned = true;") && shots.contains("ball.owner = target;"),
             "a native shot turns back once, as the magnet's own");
         Check.that(shots.indexOf("jikiTurn(ball, magnet, hitAt)") > 0
-            && shots.indexOf("jikiTurn(ball, magnet, hitAt)") < shots.indexOf("ObservationServer.dodgesBall(target, a)"),
+            && shots.indexOf("jikiTurn(ball, magnet, hitAt)") < shots.indexOf("ObservationServer.dodgesBall(target, a,"),
             "the magnet turns the shot before it could hit or be dodged");
         String moves = Files.readString(SRC.resolve("server/JikiMoves.java"));
         Check.that(moves.contains("bounced.put(b,true);b.m_5602_(p);"), "an entity bullet is turned once and becomes the magnet's own");

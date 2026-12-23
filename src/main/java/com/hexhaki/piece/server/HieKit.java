@@ -27,30 +27,25 @@ import net.minecraft.world.damagesource.DamageSource;
  */
 public final class HieKit extends FruitKit {
     public static final FruitMove PARTISAN = new FruitMove("Ice Block: Partisan", "[RMB]", 0, "hie_partisan",
-        "A spear of ice thrown where you look. Hold to raise spears of ice in the air round you, one after another (up to eight); let go and"
-            + " they all fly at what you aim at. Every spear leaves the cold in what it strikes: three and it freezes solid.");
+        "A spear of ice thrown. Held, up to eight gather in the air and fly together. Three in the same body freeze it solid.");
     public static final FruitMove ICE_TIME = new FruitMove("Ice Time", "[Z]", 0, "hie_ice_time",
-        "A lunge, and you take hold of the one you look at: they freeze solid in an instant, locked in a block of ice until it shatters.");
+        "A lunge that takes hold of the foe in sight and locks them in a block of ice until it shatters.");
     public static final FruitMove ICE_BALL = new FruitMove("Ice Ball", "[X]", 0, "hie_ice_ball",
-        "An orb of ice gathered between your hands and thrown: where it lands a great ball of ice swallows everyone near, frozen inside it,"
-            + " until it cracks and shatters.");
+        "An orb of ice thrown: where it lands, a great ball of ice swallows everyone near, then cracks and shatters.");
     public static final FruitMove PHEASANT = new FruitMove("Ice Block: Pheasant Beak", "[C]", 0, "hie_pheasant",
-        "A great pheasant of ice flies where you aim, freezing everything it passes through, and bursts into spikes of ice where it lands.");
+        "A great pheasant of ice flies ahead, freezing everything it passes through, and bursts into spikes where it lands.");
     public static final FruitMove ICE_AGE = new FruitMove("Ice Age", "[V]", 0, "hie_ice_age",
-        "Your palm to the ground: a freezing wave runs out ahead of you in a wide cone, the ground and the sea frozen into a sheet of ice"
-            + " with jagged ridges, and everyone it reaches frozen solid.");
+        "A palm to the ground: a freezing wave runs out in a wide cone, over the sea too, and everyone it reaches freezes"
+            + " solid.");
     public static final FruitMove ICE_ROAD = new FruitMove("Ice Road", "[B] hold", 0, "hie_ice_road",
-        "Hold: you skate along your look on a road of real ice that freezes under you as you go (the sea too), freezing wind streaming off"
-            + " you, your fist coated in ice. Let go, or meet a foe, and you drive the fist into them. The ice melts back to the ground it"
-            + " was after a while. Cooldown 7 seconds.");
+        "Held, its user skates along the view on a road of ice, over the sea too. Let go, or on meeting a foe, the ice-coated"
+            + " fist is driven in. The ice melts after a while.");
     public static final FruitMove GLOVE = new FruitMove("Ice Glove", "[N]", 0, "hie_glove",
-        "Your right fist swells into a great gauntlet of ice as you draw it back, and you drive it forward: whoever is in front of it takes"
-            + " the blow and freezes solid, and a cone of freezing shock bursts out of the fist, frosting and throwing back everyone in it,"
-            + " as the gauntlet shatters. Cooldown 6 seconds.");
+        "The fist swells into a gauntlet of ice and strikes: whoever is in front freezes solid, and a cone of frost throws back"
+            + " everyone behind them.");
     public static final FruitMove BODY = new FruitMove("Ice Body", "passive", 0, null,
-        "A Logia: blows and shots pass through you as ice, shattering and coming back together, unless they come coated in Armament Haki;"
-            + " whoever strikes you bare-handed like that is frostbitten. The sea freezes under your feet as you walk on it (sneak to sink in),"
-            + " and the cold cannot hurt you. The sea takes it all away.");
+        "A Logia: blows and shots without Armament pass through as ice, and a bare hand that strikes it is frostbitten. The sea"
+            + " freezes underfoot (sneak to sink). The sea takes it away.");
     public static final List<FruitMove> MOVES = List.of(PARTISAN, ICE_TIME, ICE_BALL, PHEASANT, ICE_AGE, ICE_ROAD, GLOVE, BODY);
 
     @Override

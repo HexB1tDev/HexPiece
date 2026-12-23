@@ -36,11 +36,11 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class ShariKit extends FruitKit {
     public static final FruitMove DRIVE = new FruitMove("Wheel Drive", "[Z]", 0, "shari_drive",
-        "Your legs become spinning wheels for 8 seconds: you race along the ground.");
+        "The legs become spinning wheels for 8 seconds: a race along the ground.");
     public static final FruitMove STRIKE = new FruitMove("Wheel Strike", "[X]", 0, "shari_strike",
-        "Your arm becomes a whirling wheel and grinds into the foe in front of you.");
+        "The arm becomes a whirling wheel and grinds into the foe ahead.");
     public static final FruitMove CHARGE = new FruitMove("Wheel Charge", "[C]", 0, "shari_charge",
-        "Roll forward at speed and bowl over whoever you meet.");
+        "A roll forward at speed that bowls over whoever is met.");
     public static final List<FruitMove> MOVES = List.of(DRIVE, STRIKE, CHARGE);
 
     /**

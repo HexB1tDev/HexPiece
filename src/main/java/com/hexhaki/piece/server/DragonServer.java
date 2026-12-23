@@ -54,8 +54,7 @@ public final class DragonServer {
      * flying speed is ridiculously fast"): 0.07 before, now a little under creative's own: a body this big glides.
      */
     public static final float FLY_SPEED = 0.04F;
-    /** After the dragon goes, no new one for this long (ticks), and no fall damage for this long. */
-    static final int REST = 10;
+    /** After the dragon goes, no fall damage for this long (ticks); its rest is server/MoveRests'. */
     static final int SOFT_LANDING = 200;
     /** The player data's mark: the flight is the dragon's (cleared when it is given back). */
     static final String MARK = "HexPieceDragonFlight";
@@ -74,7 +73,6 @@ public final class DragonServer {
     static final int GUST_EVERY = 70;
 
     private static final Map<UUID, State> STATES = WorldMemory.of(new HashMap<>());
-    private static final Map<UUID, Long> RESTING = WorldMemory.of(new HashMap<>());
 
     private DragonServer() {
     }
@@ -91,8 +89,7 @@ public final class DragonServer {
         int phase = state == null ? DragonForm.HUMAN : state.phase;
         long now = player.m_9236_().m_46467_();
         if (phase == DragonForm.HUMAN) {
-            Long rest = RESTING.get(player.m_20148_());
-            if (rest != null && now < rest && !OpMode.on(player) || player.m_5833_()) { // 3.6.2: op mode: no rest after turning back
+            if (!MoveRests.formReady(player, true) || player.m_5833_()) {
                 return;
             }
             State fresh = new State();
@@ -155,7 +152,9 @@ public final class DragonServer {
     static void giveBack(ServerPlayer player, State state) {
         FlightBack.giveBack(player, state.hadMayfly, state.oldSpeed); // 5.3.3: survival drops, whatever it was before
         player.getPersistentData().m_128473_(MARK);
-        RESTING.put(player.m_20148_(), player.m_9236_().m_46467_() + REST);
+        if (state.phase != DragonForm.HUMAN) {
+            MoveRests.let(player, true); // (not for a flight left over from a crash)
+        }
         SOFT.put(player.m_20148_(), player.m_9236_().m_46467_() + SOFT_LANDING);
     }
 
@@ -254,7 +253,6 @@ public final class DragonServer {
     public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             restore(player);
-            RESTING.remove(player.m_20148_());
             SOFT.remove(player.m_20148_());
         }
     }
@@ -282,7 +280,6 @@ public final class DragonServer {
     @SubscribeEvent
     public static void stopping(ServerStoppingEvent event) {
         STATES.clear();
-        RESTING.clear();
         SOFT.clear();
     }
 }

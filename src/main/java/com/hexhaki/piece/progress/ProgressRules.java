@@ -11,10 +11,9 @@
 package com.hexhaki.piece.progress;
 
 /**
- * The progression design, phase 1: the levels and what each attribute's points do (pure; the numbers ProgressConfig's). A level
- * gives one skill point, and no ordinary quest gives one: a player at level L has L - 1 points. 5.7.0, the one power system: each attribute takes points up to its own cap
- * and its effect grows in a straight line to its top there (ProgressConfig); the original mod's Haki, fruit and style masteries read
- * from the attributes ({@link #mastery}) and are never trained.
+ * The levels and what each attribute's points do (pure; the numbers ProgressConfig's). A level gives one skill point: a player at level L
+ * has L - 1 points, to spend on the four masteries, the three Haki and their fruit's moves ({@link MoveBook}). Each attribute takes points
+ * up to its own cap and its effect grows in a straight line to its top there. A Haki opens with its quests, and takes no points before.
  */
 public final class ProgressRules {
     /** A level gained: Minecraft's own level-up chime (sounds.json), heard by the player. */
@@ -59,21 +58,28 @@ public final class ProgressRules {
         return new long[] {l, have};
     }
 
-    /** {@code atTop * points / cap}: a straight line to the attribute's top value at its cap (5.7.0, the one power system). */
+    /** {@code atTop * points / cap}: a straight line to the attribute's top value at its cap. */
     static double line(double atTop, int points, Attribute a) {
         int cap = ProgressConfig.get().cap(a);
         return atTop * Math.max(0, Math.min(cap, points)) / cap;
     }
 
-    /** The most points {@code a} takes (Visual 100, the rest 5,000). */
+    /** The most points {@code a} takes. */
     public static int cap(Attribute a) {
         return ProgressConfig.get().cap(a);
     }
 
-    /**
-     * 5.7.0: a Haki's attribute takes no points until that Haki is unlocked: the power (QuestBook's) whose quests open {@code a}'s points,
-     * or null when it is always open: Armament by Armament Haki's, Visual by Observation's, Conqueror by the Conqueror's.
-     */
+    // ---------------------------------------------------------------------------------------------------------------- the Haki
+
+    /** The original's 0 to 1000 mastery of a Haki whose quests are done, and of one brought to its advanced stage. */
+    public static final int HAKI_OPEN = 500;
+    public static final int HAKI_FULL = 1000;
+    /** The same of the Conqueror's as it opens (its points bring it to {@link #HAKI_FULL}: how far it reaches). */
+    public static final int CONQUEROR_OPEN = 300;
+    /** What the Conqueror's advanced stage multiplies its stuns' length and its push by. */
+    public static final double CONQUEROR_ADVANCED = 1.5;
+
+    /** The power (QuestBook's) whose quests open {@code a}'s points, or null when it is always open. */
     public static String lock(Attribute a) {
         return switch (a) {
             case ARMAMENT -> com.hexhaki.piece.quest.QuestBook.ARMAMENT;
@@ -83,17 +89,67 @@ public final class ProgressRules {
         };
     }
 
+    /** The power {@code a}'s advanced stage is (Ryou, Advanced Visual, Advanced Conqueror), or null for a mastery. */
+    public static String advanced(Attribute a) {
+        return switch (a) {
+            case ARMAMENT -> com.hexhaki.piece.quest.QuestBook.RYOU;
+            case VISUAL -> com.hexhaki.piece.quest.QuestBook.FUTURE_SIGHT;
+            case CONQUEROR -> com.hexhaki.piece.quest.QuestBook.ADVANCED_CONQUEROR;
+            default -> null;
+        };
+    }
+
     /**
-     * What the original mod's own 0 to 1000 mastery of a power reads from its attribute (5.7.0, the one power system: its Haki's,
-     * its fruit's and its styles' masteries no longer trained, only these): a point a mastery up to 1000 (Visual's ten a point, its cap
-     * 100).
+     * What the original mod reads as its mastery of a Haki: 0 before its quests; Armament's and Visual's by their stage; the Conqueror's
+     * by its points, which are how far it reaches.
      */
-    public static int mastery(Attribute a, int points) {
-        int span = Math.min(1000, cap(a));
-        return (int) Math.min(1000L, Math.round(1000.0 * Math.max(0, points) / span));
+    public static int haki(Attribute a, boolean open, boolean advanced, int points) {
+        if (!open) {
+            return 0;
+        }
+        if (a == Attribute.CONQUEROR) {
+            return CONQUEROR_OPEN + (int) Math.round(line(HAKI_FULL - CONQUEROR_OPEN, points, a));
+        }
+        return stage(true, advanced);
+    }
+
+    /** How far a Haki's quests have brought it, of 1000 (what its hits weigh by, whatever points are in it). */
+    public static int stage(boolean open, boolean advanced) {
+        return !open ? 0 : advanced ? HAKI_FULL : HAKI_OPEN;
+    }
+
+    /** Armament: the share of its Energy a coat still burns (Ryou's and the Conqueror's infusion's too). */
+    public static double armamentDrain(int points) {
+        return 1.0 - line(ProgressConfig.get().armamentSaving, points, Attribute.ARMAMENT);
+    }
+
+    /** Visual: the share of its Energy it still burns, held on and for each blow slipped. */
+    public static double visualDrain(int points) {
+        return 1.0 - line(ProgressConfig.get().visualSaving, points, Attribute.VISUAL);
+    }
+
+    /** Visual: the chance a blow is slipped while it is on. */
+    public static double dodge(int points) {
+        ProgressConfig c = ProgressConfig.get();
+        return Math.max(0.0, Math.min(1.0, c.visualDodgeBase + line(c.visualDodge - c.visualDodgeBase, points, Attribute.VISUAL)));
+    }
+
+    /** Conqueror's: the release's and the gust's range multiplied by this. */
+    public static double conquerorRange(int points) {
+        return 1.0 + line(ProgressConfig.get().conquerorRange, points, Attribute.CONQUEROR);
     }
 
     // ---------------------------------------------------------------------------------------------------------------- the attributes
+
+    /** Strength: what a fruit, an ability and a punch thrown with Haki deal is multiplied by this. */
+    public static double strength(int points) {
+        return 1.0 + line(ProgressConfig.get().strengthBonus, points, Attribute.STRENGTH);
+    }
+
+    /** Stamina: the pool of Energy every Haki burns. */
+    public static double energy(int points) {
+        return ProgressConfig.get().staminaBase + line(ProgressConfig.get().staminaBonus, points, Attribute.STAMINA);
+    }
 
     /** Vitality: maximum health added (half hearts): {@code vitalityHealth} a point, up to {@code vitalityMost}. */
     public static double health(int points) {
@@ -102,8 +158,8 @@ public final class ProgressRules {
     }
 
     /**
-     * Vitality past its health (its points go to 5,000, far past where more health would still make sense): damage taken divided by
-     * this, 1 until the health is full, {@code 1 + vitalityToughness} at the cap; the health bar shows health and most times this.
+     * Vitality past its health: damage taken divided by this, 1 until the health is full, {@code 1 + vitalityToughness} at the cap; the
+     * health bar shows health and most times this.
      */
     public static double toughness(int points) {
         ProgressConfig c = ProgressConfig.get();
@@ -114,71 +170,6 @@ public final class ProgressRules {
         }
         double past = Math.max(0.0, Math.min(cap, points) - full);
         return 1.0 + c.vitalityToughness * past / (cap - full);
-    }
-
-    /** Endurance: the share of damage taken off. */
-    public static double reduction(int points) {
-        return line(ProgressConfig.get().enduranceReduction, points, Attribute.ENDURANCE);
-    }
-
-    /** Endurance: knockback resistance added (0 to 1). */
-    public static double knockback(int points) {
-        return line(ProgressConfig.get().enduranceKnockbackMax, points, Attribute.ENDURANCE);
-    }
-
-    /** Combat: every hit that is not a fruit's (fists, blades, Galaxy Impact) multiplied by this. */
-    public static double combat(int points) {
-        return 1.0 + line(ProgressConfig.get().combatBonus, points, Attribute.COMBAT);
-    }
-
-    /** Armament: a coated hit's damage multiplied by this (Ryou's too). */
-    public static double armament(int points) {
-        return 1.0 + line(ProgressConfig.get().armamentBonus, points, Attribute.ARMAMENT);
-    }
-
-    /** Armament: the share of damage taken off while coated. */
-    public static double guard(int points) {
-        return line(ProgressConfig.get().armamentGuard, points, Attribute.ARMAMENT);
-    }
-
-    /** Armament: how much longer the coat lasts (its drain divided by this). */
-    public static double durability(int points) {
-        return 1.0 + line(ProgressConfig.get().armamentDurability, points, Attribute.ARMAMENT);
-    }
-
-    /** Visual: the chance a blow is dodged while Observation is up (about 1% a point, 100% at 100). */
-    public static double dodge(int points) {
-        return line(ProgressConfig.get().visualDodge, points, Attribute.VISUAL);
-    }
-
-    /** Visual: the chance an arrow is caught. */
-    public static double catchArrow(int points) {
-        return line(ProgressConfig.get().visualCatch, points, Attribute.VISUAL);
-    }
-
-    /** Visual: blocks of sensing range added. */
-    public static double senseRange(int points) {
-        return line(ProgressConfig.get().visualRange, points, Attribute.VISUAL);
-    }
-
-    /** Conqueror's: the release's and the gust's range multiplied by this. */
-    public static double conquerorRange(int points) {
-        return 1.0 + line(ProgressConfig.get().conquerorRange, points, Attribute.CONQUEROR);
-    }
-
-    /** Conqueror's: its stuns' length multiplied by this. */
-    public static double conquerorStun(int points) {
-        return 1.0 + line(ProgressConfig.get().conquerorStun, points, Attribute.CONQUEROR);
-    }
-
-    /** Conqueror's: its pressure (the gust's push, the will in a clash) multiplied by this. */
-    public static double conquerorPressure(int points) {
-        return 1.0 + line(ProgressConfig.get().conquerorPressure, points, Attribute.CONQUEROR);
-    }
-
-    /** Fruit: the fruit's damage multiplied by this (overwhelming at 5,000). */
-    public static double fruit(int points) {
-        return 1.0 + line(ProgressConfig.get().fruitBonus, points, Attribute.FRUIT);
     }
 
     /** Expertise: cooking and repairing this many times as fast. */
@@ -199,18 +190,14 @@ public final class ProgressRules {
     /** What {@code points} in {@code a} do, in a line (the Masteries tab). */
     public static String effect(Attribute a, int points) {
         return switch (a) {
+            case STRENGTH -> "+" + pct(strength(points) - 1) + " fruit, ability and Haki punch damage";
+            case STAMINA -> fmt(energy(points)) + " Energy for every Haki";
             case VITALITY -> "+" + fmt(health(points)) + " health" + (toughness(points) > 1.0 ? ", " + fmt(toughness(points)) + "x as tough" : "");
-            case ENDURANCE -> "-" + pct(reduction(points)) + " damage, +" + pct(knockback(points)) + " knockback resistance";
-            case COMBAT -> "+" + pct(combat(points) - 1) + " fist and blade damage";
-            case ARMAMENT -> "+" + pct(armament(points) - 1) + " coated damage, -" + pct(guard(points)) + " damage coated, "
-                + "+" + pct(durability(points) - 1) + " lasting";
-            case VISUAL -> "+" + pct(dodge(points)) + " dodge, " + pct(catchArrow(points)) + " arrows caught, +" + fmt(senseRange(points))
-                + " blocks sensed";
-            case CONQUEROR -> "+" + pct(conquerorRange(points) - 1) + " range, +" + pct(conquerorStun(points) - 1) + " stun, +"
-                + pct(conquerorPressure(points) - 1) + " pressure";
-            case FRUIT -> "+" + pct(fruit(points) - 1) + " fruit damage";
             case EXPERTISE -> "+" + pct(workSpeed(points) - 1) + " cooking and repair speed, +" + pct(repairYield(points) - 1)
                 + " repair, +" + fmt(luck(points)) + " fishing luck";
+            case ARMAMENT -> "-" + pct(1 - armamentDrain(points)) + " Energy burnt by the coat";
+            case VISUAL -> pct(dodge(points)) + " of blows slipped, -" + pct(1 - visualDrain(points)) + " Energy burnt";
+            case CONQUEROR -> "+" + pct(conquerorRange(points) - 1) + " range";
         };
     }
 
@@ -221,35 +208,33 @@ public final class ProgressRules {
     /** Each thing {@code points} in {@code a} do, one by one (the Masteries tab's table). */
     public static java.util.List<Stat> stats(Attribute a, int points) {
         return switch (a) {
+            case STRENGTH -> java.util.List.of(new Stat("Fruits and abilities", "+" + pct(strength(points) - 1)),
+                new Stat("Punches with Haki", "+" + pct(strength(points) - 1)));
+            case STAMINA -> java.util.List.of(new Stat("Energy", fmt(energy(points))));
             case VITALITY -> toughness(cap(a)) > 1.0
                 ? java.util.List.of(new Stat("Health", "+" + fmt(health(points))), new Stat("Toughness", "x" + fmt(toughness(points))))
                 : java.util.List.of(new Stat("Health", "+" + fmt(health(points))));
-            case ENDURANCE -> java.util.List.of(new Stat("Damage taken", "-" + pct(reduction(points))),
-                new Stat("Knockback held", pct(knockback(points))));
-            case COMBAT -> java.util.List.of(new Stat("Fists and blades", "+" + pct(combat(points) - 1)));
-            case ARMAMENT -> java.util.List.of(new Stat("Coated blows", "+" + pct(armament(points) - 1)),
-                new Stat("Damage taken, coated", "-" + pct(guard(points))), new Stat("Coat lasts", "+" + pct(durability(points) - 1)));
-            case VISUAL -> java.util.List.of(new Stat("Blows dodged", pct(dodge(points))), new Stat("Arrows caught", pct(catchArrow(points))),
-                new Stat("Blocks sensed", "+" + fmt(senseRange(points))));
-            case CONQUEROR -> java.util.List.of(new Stat("Reach", "+" + pct(conquerorRange(points) - 1)),
-                new Stat("Stun", "+" + pct(conquerorStun(points) - 1)), new Stat("Pressure", "+" + pct(conquerorPressure(points) - 1)));
-            case FRUIT -> java.util.List.of(new Stat("Fruit damage", "+" + pct(fruit(points) - 1)));
-            case EXPERTISE -> java.util.List.of(new Stat("Cooking and repairs", "+" + pct(workSpeed(points) - 1) + " speed"),
+            case EXPERTISE -> java.util.List.of(new Stat("Cooking, repair speed", "+" + pct(workSpeed(points) - 1)),
                 new Stat("Hull mended a plank", "+" + pct(repairYield(points) - 1)), new Stat("Fishing luck", "+" + fmt(luck(points))));
+            case ARMAMENT -> java.util.List.of(new Stat("Energy a sec", fmt(com.hexhaki.piece.haki.HakiEnergy.coat(false, points))),
+                new Stat("With Ryou", fmt(com.hexhaki.piece.haki.HakiEnergy.coat(true, points))));
+            case VISUAL -> java.util.List.of(new Stat("Blows slipped", pct(dodge(points))),
+                new Stat("Energy a sec", fmt(com.hexhaki.piece.haki.HakiEnergy.visual(points))),
+                new Stat("Energy a dodge", fmt(com.hexhaki.piece.haki.HakiEnergy.dodge(points))));
+            case CONQUEROR -> java.util.List.of(new Stat("Range", "x" + fmt(conquerorRange(points))));
         };
     }
 
     /** What {@code points} in {@code a} do in two words (an attribute's tile). */
     public static String brief(Attribute a, int points) {
         return switch (a) {
+            case STRENGTH -> "+" + pct(strength(points) - 1) + " damage";
+            case STAMINA -> fmt(energy(points)) + " Energy";
             case VITALITY -> "+" + fmt(health(points)) + " health";
-            case ENDURANCE -> pct(reduction(points)) + " tougher";
-            case COMBAT -> "+" + pct(combat(points) - 1) + " damage";
-            case ARMAMENT -> "+" + pct(armament(points) - 1) + " coated";
-            case VISUAL -> pct(dodge(points)) + " dodge";
-            case CONQUEROR -> "+" + pct(conquerorRange(points) - 1) + " reach";
-            case FRUIT -> "+" + pct(fruit(points) - 1) + " power";
             case EXPERTISE -> "+" + pct(workSpeed(points) - 1) + " speed";
+            case ARMAMENT -> "-" + pct(1 - armamentDrain(points)) + " drain";
+            case VISUAL -> pct(dodge(points)) + " dodge";
+            case CONQUEROR -> "+" + pct(conquerorRange(points) - 1) + " range";
         };
     }
 
@@ -259,11 +244,10 @@ public final class ProgressRules {
      * An attribute's ranks: the points each begins at. A mark of how far it has come, nothing more: its effect grows with every point, and
      * its bar fills to the next rank, so it is always going somewhere in sight.
      */
-    private static final int[] RANKS = {10, 25, 50, 100, 250, 500, 1000, 2500, 5000};
-    private static final int[] SHORT_RANKS = {10, 25, 50, 75, 100};
+    private static final int[] RANKS = {10, 25, 50, 75, 100};
 
     static int[] ranks(Attribute a) {
-        return cap(a) <= 100 ? SHORT_RANKS : RANKS;
+        return RANKS;
     }
 
     /** The rank {@code points} in {@code a} reach (0 none yet). */
@@ -295,12 +279,12 @@ public final class ProgressRules {
         return next <= from ? 1.0 : Math.max(0.0, Math.min(1.0, (points - from) / (double) (next - from)));
     }
 
-    /** {@code spent} with {@code free} points more, each into the lowest attribute that is {@code open} and has room. */
-    public static int[] spread(int[] spent, boolean[] open, int free) {
+    /** {@code spent} with {@code free} points more, each into the lowest of {@code among} that is {@code open} and has room. */
+    public static int[] spread(int[] spent, java.util.List<Attribute> among, boolean[] open, int free) {
         int[] out = spent.clone();
         for (int n = 0; n < free; n++) {
             int low = -1;
-            for (Attribute a : Attribute.values()) {
+            for (Attribute a : among) {
                 int i = a.ordinal();
                 if (i < out.length && open[i] && out[i] < cap(a) && (low < 0 || out[i] < out[low])) {
                     low = i;
@@ -315,12 +299,12 @@ public final class ProgressRules {
     }
 
     /** A share in hundredths: whole from ten up, a tenth under it ("0.3%"), so a first point is seen to do something. */
-    static String pct(double share) {
+    public static String pct(double share) {
         double p = share * 100.0;
         return p > 0.0 && p < 9.95 ? fmt(Math.max(0.1, p)) + "%" : Math.round(p) + "%";
     }
 
-    static String fmt(double v) {
+    public static String fmt(double v) {
         return v == Math.rint(v) ? String.valueOf((long) v) : String.valueOf(Math.round(v * 10.0) / 10.0);
     }
 }

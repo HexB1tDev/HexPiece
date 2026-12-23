@@ -10,8 +10,7 @@
  */
 package com.hexhaki.piece.client;
 
-import com.hexhaki.fruit.Fruit;
-import com.hexhaki.fruit.client.FruitClient;
+import com.hexhaki.client.HakiClientState;
 import com.hexhaki.piece.client.ui.GuiCanvas;
 import com.hexhaki.piece.network.S2CEnergy;
 import com.hexhaki.piece.ui.EnergyBarView;
@@ -25,17 +24,18 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 3.2.0 (the owner: "an energy bar for the fruits, appearing over the food bar with a custom good-looking bar"; asked, "Moves spend it"):
- * one's own fruit energy (server/FruitEnergy, told by S2CEnergy) drawn over the food bar (ui/EnergyBarView; 3.2.1: in one colour
- * whatever the fruit, the owner: "the energy bars should be universal") while one has a fruit with
- * moves of HexPiece's, in survival or adventure (where the food bar is); up a row while air bubbles show. The bar eases to the energy;
- * what a move just cost stays white a moment, then drains; a refused move flashes it.
+ * The player's own Energy (server/EnergyServer, told by S2CEnergy), the pool every Haki burns, drawn as a yellow bar with a thunderbolt
+ * over the food bar (ui/EnergyBarView) in survival and adventure, where the food bar is; up a row while air bubbles show. The bar eases
+ * to the Energy; what was just spent stays white a moment, then drains; a refusal flashes it.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class EnergyBar {
-    private static double energy = 100.0;
-    private static double shown = 100.0;
-    private static double chip = 100.0;
+    /** The Energy as a share of its most, the bar's own (eased to it), and what it was a moment ago. */
+    private static double energy = 1.0;
+    private static double shown = 1.0;
+    private static double chip = 1.0;
+    private static int now = 200;
+    private static int most = 200;
     private static long chipAt;
     private static long deniedAt = -1000;
     private static long clock;
@@ -44,8 +44,10 @@ public final class EnergyBar {
     }
 
     public static void accept(S2CEnergy message) {
-        double value = message.tenths() / 10.0;
-        if (value < energy - 0.5) {
+        double value = message.energy() / (double) Math.max(1, message.most());
+        now = message.energy();
+        most = Math.max(1, message.most());
+        if (value < energy - 0.012) { // (a move or a dodge paid for, not a Haki's slow burn)
             chip = Math.max(chip, shown);
             chipAt = clock;
         }
@@ -70,27 +72,32 @@ public final class EnergyBar {
         }
     }
 
-    /** Whether the bar shows: one's own fruit is one of HexPiece's kits (not the Nika fruit: its moves are the original's own). */
+    /** The Energy now and its most. */
+    public static int energy() {
+        return now;
+    }
+
+    public static int most() {
+        return most;
+    }
+
+    /** Whether the bar shows: in survival and adventure, where the food bar is. */
     static boolean shows(LocalPlayer player) {
-        if (player.m_7500_() || player.m_5833_()) {
-            return false;
-        }
-        Fruit fruit = FruitClient.fruit(player.m_19879_());
-        return fruit != null && fruit != Fruit.NONE;
+        return !player.m_7500_() && !player.m_5833_();
     }
 
     static void draw(GuiGraphics graphics, int width, int height, float partial) {
         Minecraft minecraft = Minecraft.m_91087_();
         LocalPlayer player = minecraft.f_91074_;
         if (player == null || !shows(player) || CombatMode.powersOff()) {
-            return; // 3.6.3: no HUD while every power is off (R held: server/Powers), back the moment they are on
+            return; // no HUD while every power is off (R held: server/Powers), back the moment they are on
         }
         int shift = player.m_20069_() ? 10 : 0;
         GuiCanvas canvas = new GuiCanvas(graphics, minecraft.f_91062_, null);
         double time = clock + partial;
         double denied = Math.max(0.0, 1.0 - (time - deniedAt) / 12.0);
-        EnergyBarView.draw(canvas, width / 2 + 91 - EnergyBarView.EMBLEM / 2, height - 49 - shift, shown / 100.0, chip / 100.0, EnergyBarView.COLOUR,
-            time, denied);
+        EnergyBarView.draw(canvas, width / 2 + 91 - EnergyBarView.EMBLEM / 2, height - 49 - shift, shown, chip, time, denied,
+            HakiClientState.armamentOn || HakiClientState.acocOn || com.hexhaki.piece.client.haki.ObservationClient.on());
     }
 
     @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
@@ -100,8 +107,8 @@ public final class EnergyBar {
 
         /** Its own handler name (Forge names the generated handler from the class, the method and the event: never two alike). */
         @SubscribeEvent
-        public static void registerFruitEnergyOverlay(RegisterGuiOverlaysEvent event) {
-            event.registerAboveAll("hexpiece_fruit_energy", (gui, graphics, partialTick, width, height) -> draw(graphics, width, height, partialTick));
+        public static void registerEnergyOverlay(RegisterGuiOverlaysEvent event) {
+            event.registerAboveAll("hexpiece_energy", (gui, graphics, partialTick, width, height) -> draw(graphics, width, height, partialTick));
         }
     }
 }

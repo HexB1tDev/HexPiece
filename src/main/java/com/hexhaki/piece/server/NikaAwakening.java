@@ -26,7 +26,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -216,9 +215,9 @@ public final class NikaAwakening {
         if (player.f_19797_ % 20 == 0 && !on && player.m_6084_() && GearData.hasFruit(player)) {
             boolean resting = rest(player) > 0;
             if (resting && RESTING.add(player.m_20148_())) {
-                player.m_5661_(Component.m_237113_("\u00a77The fruit rests for five minutes \u00b7 a death before then is final."), true);
+                Say.to(player, Say.Look.FRUIT, "", "The fruit rests for five minutes: a death before then is final");
             } else if (!resting && RESTING.remove(player.m_20148_())) {
-                player.m_5661_(Component.m_237113_("\u00a7fThe fruit is rested \u00b7 the next death awakens it."), true);
+                Say.to(player, Say.Look.FRUIT, "", "The fruit is rested: the next death awakens it");
             }
         }
     }

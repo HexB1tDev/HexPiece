@@ -28,11 +28,11 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class SubeKit extends FruitKit {
     public static final FruitMove SKIN = new FruitMove("Smooth Skin", "passive", 0, null,
-        "Ordinary blows and arrows glance off your perfectly smooth skin and hurt you less. Haki is not fooled.");
+        "Ordinary blows and arrows glance off perfectly smooth skin and hurt less. Haki is not fooled.");
     public static final FruitMove SLIPSTREAM = new FruitMove("Slipstream", "[Z]", 0, "sube_slip",
-        "Slide fast along the ground the way you look, leaving a wisp of wind behind you.");
+        "A fast slide along the ground, a wisp of wind behind.");
     public static final FruitMove DEFENSE = new FruitMove("Slippery Defense", "[X]", 0, "sube_defense",
-        "For 6 seconds blows slide right off you and hurt you far less. Haki is not fooled.");
+        "For 6 seconds blows slide right off and hurt far less. Haki is not fooled.");
     public static final FruitMove KICK = new FruitMove("Sliding Kick", "[C]", 0, "sube_kick",
         "Slide at a foe and kick them away.");
     public static final List<FruitMove> MOVES = List.of(SKIN, SLIPSTREAM, DEFENSE, KICK);

@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
@@ -137,6 +137,7 @@ PATCHED = {
     "com/hexhaki/gameplay/HakiEvents.class",  # the Observation rework: its shot hook catches for J's holder, its catch made public
     "com/hexhaki/client/devilfruit/render/GearCloudLayer.class",  # 6.9.1: the cloud ribbon without its inner strand (gear/NikaRibbon)
     "com/hexhaki/devilfruit/gameplay/GearServerController.class",  # 3.1.5: its effects throw the Conqueror's lightning (gearLightning)
+    "com/hexhaki/client/devilfruit/GearClientState.class",  # 1.0.1: the Nika fruit's moves are open once bought (NikaKeys.unlocked)
     # 3.2.3: the Nika fruit on the fruit keys Z X C V B N M (nikaKeys), its stretch moves untransformed (gearUntransformed), drums
     "com/hexhaki/client/devilfruit/GearKeys.class",
     # what the server last said of a body, on a clock that stops with the game (PiecePatch.pausedClock, client/PlayClock)

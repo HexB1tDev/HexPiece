@@ -26,8 +26,8 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class PhoenixKit extends FruitKit {
     public static final FruitMove FORM = new FruitMove("Phoenix Half Form", "[Z]", 0, null,
-        "A tap of Z bursts the phoenix's great wings and tails of blue and yellow flame out of the back: the half form no longer walks, it"
-            + " only flies. Another tap folds them away. The sea takes every form away.");
+        "Z bursts great wings and tails of blue and yellow flame out of the back: the half form only flies. Z again folds them"
+            + " away. The sea takes every form away.");
     /** The Awakening: Z held; the last thing the fruit's leveling unlocks (progress/ProgressConfig: an awakening needs the most). */
     public static final FruitMove AWAKEN = new FruitMove("Awakening: Full Phoenix", "[Z] hold", 0, null,
         "Z held swallows the body in blue fire and the whole phoenix opens out of it, from the human or the half form; a tap of Z returns"
@@ -48,18 +48,17 @@ public final class PhoenixKit extends FruitKit {
             + " everything it catches along with it to its end.");
     // ------------------------------------------------------------------------------------------------------ the half form
     public static final FruitMove KICK = new FruitMove("Majestic Kick", "[X]", 0, "phoenix_kick",
-        "Half form: locks onto the foe pointed at (\"No target in range\" when there is none) and holds it in place while the leg turns"
-            + " into a talon of blue flame, then climbs over it on one beat of the wings, turns over and falls on it foot first: a gigantic talon"
-            + " kick that sends the foe flying through blocks.");
+        "Half form, on the foe in sight: it is held in place while the leg becomes a talon of blue flame and falls on it foot"
+            + " first, sending it flying through blocks.");
     // ------------------------------------------------------------------------------------------------------ the full phoenix
     public static final FruitMove RUSH = new FruitMove("Phoenix: Flame Rush", "[LMB]", 0, "phoenix_rush",
         "Full phoenix: it burns brighter and dashes about 14 blocks where it is pointed, burning everything in its way.");
     public static final FruitMove TWISTER = new FruitMove("Phoenix: Blue Tornado", "[X] hold", 0, "phoenix_twister",
-        "Full phoenix, held: the wings beat until it is charged, then keep beating a great tornado of blue and yellow flame up round the"
-            + " phoenix for as long as the key is held, stunning everything it takes and spiralling it up round its walls.");
+        "Full phoenix, held: the wings beat up a great tornado of blue and yellow flame that stuns everything it takes and"
+            + " spirals it up its walls.");
     public static final FruitMove SUN = new FruitMove("Phoenix: Morning Sun", "[C] hold", 0, "phoenix_sun",
-        "Full phoenix, held: it looks up and opens its beak, gathering a ball of blue and yellow flame that grows the longer it is held;"
-            + " let go, the ball flies where it is aimed and bursts in a great explosion that leaves the floor burning.");
+        "Full phoenix, held: a ball of blue and yellow flame grows in the beak. Let go, it bursts in a great explosion and"
+            + " leaves the ground burning.");
     public static final FruitMove KICK_FULL = new FruitMove("Phoenix: Majestic Kick", "[V]", 0, "phoenix_kick_full",
         "Full phoenix: as the half form's, from higher up, reared back in the air with its burning talon ahead of it: a harder kick that sends"
             + " the foe flying through blocks.");

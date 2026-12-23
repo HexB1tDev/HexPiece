@@ -28,26 +28,23 @@ import net.minecraft.world.damagesource.DamageSource;
  */
 public final class MaguKit extends FruitKit {
     public static final FruitMove DAI_FUNKA = new FruitMove("Dai Funka", "[RMB]", 0, "magu_dai_funka",
-        "Great Eruption. A fist of magma shot out of your fist, a trail of fire and black smoke behind it, bursting where it lands. Hold to"
-            + " swell your fist into a giant fist of magma; let go and it flies, exploding where it lands and leaving the ground burning.");
+        "A fist of magma that bursts where it lands. Held, it swells into a giant fist that explodes and leaves the ground"
+            + " burning.");
     public static final FruitMove MEIGO = new FruitMove("Meigo", "[Z]", 0, "magu_meigo",
-        "Hell Hound. A lunge, and your magma fist driven straight through the one you look at: the magma bursts out of their back, they"
-            + " burn and are thrown down.");
+        "A lunge that drives a magma fist straight through the foe in sight: they burn and are thrown down.");
     public static final FruitMove RYUSEI = new FruitMove("Ryusei Kazan", "[X] hold", 0, "magu_ryusei",
-        "Meteor Volcano. Hold to punch fist after fist of magma up into the sky (the longer you hold, the more); let go and every one of"
-            + " them falls back like a meteor where you look, bursting into fire and leaving the ground burning.");
+        "Held, fist after fist of magma is punched into the sky. Let go, they fall like meteors where the view points and leave"
+            + " the ground burning.");
     public static final FruitMove INUGAMI = new FruitMove("Inugami Guren", "[C]", 0, "magu_inugami",
         "Crimson Hound. A giant hound's head of magma surges out along the ground, jaws snapping, mauling and carrying everyone it bites,"
             + " and bursts into a flood of magma.");
     public static final FruitMove BAKURETSU = new FruitMove("Bakuretsu Kazan", "[V]", 0, "magu_bakuretsu",
-        "Exploding Volcano. Both fists into the ground: the ground round you boils into magma and bursts in geysers that throw your foes"
-            + " up, and it keeps burning for a while.");
+        "Both fists into the ground: it boils into magma and bursts in geysers that throw foes up, and goes on burning.");
     public static final FruitMove FLOW = new FruitMove("Magma Flow", "[B]", 0, "magu_flow",
-        "You melt into a stream of magma and slide along the ground where you look, burning whoever it runs over, and rise out of it in an"
-            + " eruption.");
+        "The body melts into a stream of magma, slides along the ground over whoever is in the way and rises in an eruption.");
     public static final FruitMove BODY = new FruitMove("Magma Body", "passive", 0, null,
-        "A Logia: blows and shots pass through you as magma unless they come coated in Armament Haki, and whoever strikes you bare-handed"
-            + " like that is burned. Fire and lava cannot hurt you. The sea takes it all away.");
+        "A Logia: blows and shots without Armament pass through as magma, and a bare hand that strikes it burns. Fire and lava"
+            + " do nothing. The sea takes it away.");
     public static final List<FruitMove> MOVES = List.of(DAI_FUNKA, MEIGO, RYUSEI, INUGAMI, BAKURETSU, FLOW, BODY);
 
     @Override

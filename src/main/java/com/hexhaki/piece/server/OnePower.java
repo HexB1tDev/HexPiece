@@ -20,16 +20,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * 5.7.0, the one power system (the owner: "There's 2 different power systems at play ... there's a mastery system ... still here instead
- * of using the new one in the P menu ... Haki is meant to be unlocked through quests, both normal Haki and Ryou afterwards. Same for
- * Visual Haki and for Conqueror. Like, you should not be able to level it up until you unlocked it"). The P menu's attributes are the only
- * power: the original mod's own masteries (its Haki's three, its fruits', the Nika fruit's, HexPiece's styles') are never trained any
- * more, and each reads its attribute's points ({@link ProgressRules#mastery}), 0 for a Haki its quests have not opened yet:
+ * The original mod's own masteries (its three Haki's, its fruits', the Nika fruit's) are never trained: each reads what the player's
+ * skill points and quests make it, so there is one system of progress:
  * <ul>
- *   <li>Armament mastery: Armament's points, once Normal Armament's quests are done;</li>
- *   <li>Observation mastery: Visual's points (ten a point, its cap 100), once Visual Haki's quests are done;</li>
- *   <li>Conqueror's mastery: Conqueror's points, once the Conqueror's Haki's quests are done;</li>
- *   <li>the fruit's mastery and the Nika fruit's: Fruit's points; every style's: Combat's points (server/ProfileServer).</li>
+ *   <li>Armament's and Observation's: half of it once their quests are done, all of it with Ryou and Advanced Visual;</li>
+ *   <li>the Conqueror's: its points, which are how far it reaches, once its quests are done (progress/ProgressRules.haki);</li>
+ *   <li>the fruit's and the Nika fruit's: how much of the fruit its eater has bought ({@link FruitPoints}).</li>
  * </ul>
  * The original's own gates read the quests: its "Conqueror's Haki awakens at 240 Armament + 240 Observation" ({@link #awakened}), its
  * "Advanced Haki requires 850 Armament + 850 Conqueror" (Ryou, {@link #ryou}) and WiFi Haki's 450/450/500 (the Conqueror's quests), all
@@ -60,45 +56,37 @@ public final class OnePower {
         return HakiGates.open(player, QuestBook.RYOU);
     }
 
-    /** FruitData.award: nothing (a fruit's mastery is its eater's Fruit points). */
+    /** FruitData.award: nothing (a fruit's mastery is how much of it was bought). */
     public static void fruitAward(Entity entity, int amount) {
     }
 
-    /** GearData.addXp: nothing (the Nika fruit's mastery is its eater's Fruit points). */
+    /** GearData.addXp: nothing (the Nika fruit's mastery is how much of it was bought). */
     public static void gearAward(Player player, long xp) {
     }
 
     // ------------------------------------------------------------------------------------------------------------------ the masteries
 
-    /** The power each Haki's attribute belongs to and the quest that opens it. */
-    static final Object[][] HAKI = {
-        {HakiType.ARMAMENT, Attribute.ARMAMENT, QuestBook.ARMAMENT},
-        {HakiType.OBSERVATION, Attribute.VISUAL, QuestBook.OBSERVATION},
-        {HakiType.CONQUEROR, Attribute.CONQUEROR, QuestBook.CONQUEROR}};
-
-    /** The quest that opens {@code a} to its points (null: always open): progress/ProgressRules.lock, the log's chains too. */
-    public static String lock(Attribute a) {
-        return ProgressRules.lock(a);
-    }
+    /** The original's kind of each Haki, and its attribute. */
+    static final Object[][] HAKI = {{HakiType.ARMAMENT, Attribute.ARMAMENT}, {HakiType.OBSERVATION, Attribute.VISUAL},
+        {HakiType.CONQUEROR, Attribute.CONQUEROR}};
 
     /** Whether {@code player} may put points into {@code a} (a Haki's only once its quests are done). */
     public static boolean open(ServerPlayer player, Attribute a) {
-        String power = lock(a);
+        String power = ProgressRules.lock(a);
         return power == null || HakiGates.open(player, power);
     }
 
-    /** The original's masteries set to what the player's attributes make them (after any change to points, quests or op mode). */
+    /** The original's masteries set to what the player's points and quests make them (after any change to either, or to op mode). */
     public static void sync(ServerPlayer player) {
-        int[] s = ProgressServer.spent(player);
         for (Object[] h : HAKI) {
             HakiType type = (HakiType) h[0];
             Attribute a = (Attribute) h[1];
-            int want = HakiGates.open(player, (String) h[2]) ? ProgressRules.mastery(a, s[a.ordinal()]) : 0;
+            int want = ProgressRules.haki(a, open(player, a), HakiGates.open(player, ProgressRules.advanced(a)), ProgressServer.points(player, a));
             if (HakiData.mastery(player, type) != want) {
                 HakiData.setMastery(player, type, want);
             }
         }
-        int fruit = ProgressRules.mastery(Attribute.FRUIT, s[Attribute.FRUIT.ordinal()]);
+        int fruit = FruitPoints.mastery(player);
         if (com.hexhaki.fruit.FruitData.mastery(player) != fruit) {
             com.hexhaki.fruit.FruitData.setMastery(player, fruit);
         }

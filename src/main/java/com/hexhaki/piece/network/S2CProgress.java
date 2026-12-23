@@ -19,11 +19,12 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.network.NetworkEvent;
 
 /**
- * The owner's Progression list, phase 1: a player's level, XP into it and points spent in each attribute (server/ProgressServer.sync),
- * with the server's progression config as its file reads ({@code config}, or "" when it is unchanged: sent as they log in). Kept as
- * progress/Mine and ProgressConfig's current one: plain data, the handler runs on the client's thread.
+ * A player's level, XP into it and points spent in each attribute (server/ProgressServer.sync), with the server's progression config as
+ * its file reads ({@code config}, or "" when it is unchanged: sent as they log in), the fruit they have ({@code fruit}, its key) and the
+ * moves of it they bought ({@code moves}, progress/FruitShop.write). Kept as progress/Mine and ProgressConfig's current one: plain data,
+ * the handler runs on the client's thread.
  */
-public record S2CProgress(int level, long xp, int[] spent, int focus, String config) {
+public record S2CProgress(int level, long xp, int[] spent, int focus, String config, String fruit, String moves) {
     /** The longest config sent (characters). */
     static final int MAX_CONFIG = 60_000;
 
@@ -37,7 +38,13 @@ public record S2CProgress(int level, long xp, int[] spent, int focus, String con
             buf.writeInt(m.spent[i]);
         }
         buf.writeByte(m.focus);
-        String c = m.config == null ? "" : m.config.length() > MAX_CONFIG ? "" : m.config;
+        text(buf, m.config);
+        text(buf, m.fruit);
+        text(buf, m.moves);
+    }
+
+    private static void text(FriendlyByteBuf buf, String text) {
+        String c = text == null || text.length() > MAX_CONFIG ? "" : text;
         buf.writeInt(c.length());
         for (int i = 0; i < c.length(); i++) {
             buf.writeShort(c.charAt(i));
@@ -53,13 +60,16 @@ public record S2CProgress(int level, long xp, int[] spent, int focus, String con
         for (int i = 0; i < n; i++) {
             spent[i] = buf.readInt();
         }
-        int focus = buf.readByte();
+        return new S2CProgress(level, high << 31 | low, spent, buf.readByte(), text(buf), text(buf), text(buf));
+    }
+
+    private static String text(FriendlyByteBuf buf) {
         int len = Math.max(0, Math.min(MAX_CONFIG, buf.readInt()));
         StringBuilder c = new StringBuilder(len);
         for (int i = 0; i < len; i++) {
             c.append((char) buf.readShort());
         }
-        return new S2CProgress(level, high << 31 | low, spent, focus, c.toString());
+        return c.toString();
     }
 
     public static void handle(S2CProgress m, Supplier<NetworkEvent.Context> supplier) {
@@ -72,6 +82,8 @@ public record S2CProgress(int level, long xp, int[] spent, int focus, String con
                     ProgressConfig.use(null);
                 }
             }
+            Mine.fruit = m.fruit();
+            Mine.moves = com.hexhaki.piece.progress.FruitShop.read(m.moves());
             Mine.set(m.level(), m.xp(), m.spent());
             Mine.focus = m.focus();
             Mine.logins += m.config().isEmpty() ? 0 : 1;

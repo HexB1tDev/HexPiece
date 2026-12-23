@@ -388,8 +388,8 @@ public final class GomuTests {
         String n = Files.readString(SRC.resolve("client/FruitKeyN.java"));
         Check.that(n.contains("while (!com.hexhaki.client.devilfruit.GearClientState.hasFruit && PieceKeys.FRUIT_N.m_90859_())"),
             "N's presses are Star Gun's own: nothing takes them first");
-        Check.that(GomuClock.MOVES == 6 && GomuClock.STAR == 4 && GomuClock.BAJRANG == 5 && moves.contains("static boolean rested("),
-            "Star Gun and the Bajrang Gun show how long they rest, and their keys say it");
+        Check.that(GomuClock.MOVES == 11 && Files.readString(SRC.resolve("client/AbilityHud.java")).contains("GomuClock.BAJRANG"),
+            "every move of the fruit shows how long it rests");
         for (String action : new String[] {"GEAR_FIVE_TOGGLE", "WHIP", "GIANT_START", "RUBBER_WORLD_START", "STAR_GUN"}) {
             Check.that(keys.contains("GearAction." + action), "Gear 5's " + action + " has its key");
         }

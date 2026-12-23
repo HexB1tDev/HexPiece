@@ -91,14 +91,13 @@ public final class AlloTests {
         for (FruitMove move : AlloKit.MOVES) {
             Check.that(!move.key().contains("[N]"), "no move of the fruit on N: " + move.name());
         }
-        com.hexhaki.piece.progress.ProgressConfig config = new com.hexhaki.piece.progress.ProgressConfig();
-        int last = config.fruitPoints("RYU", AlloKit.EXTINCTION.name(), AlloKit.EXTINCTION.key());
-        int beast = config.fruitPoints("RYU", AlloKit.BEAST.name(), AlloKit.BEAST.key());
-        Check.that(beast > last && config.fruitPoints("RYU", AlloKit.CALIBUR.name(), AlloKit.CALIBUR.key()) < last
-            && beast >= config.awakening, "the Ancient Beast the last power unlocked, after Extinction Event: " + beast + " > " + last);
+        for (FruitMove move : AlloKit.MOVES) {
+            Check.that(move == AlloKit.BEAST || com.hexhaki.piece.progress.MoveBook.weight(move).price
+                < com.hexhaki.piece.progress.MoveBook.weight(AlloKit.BEAST).price, move.name() + " costs less than the Ancient Beast");
+        }
         for (FruitMove move : AlloKit.MOVES) {
             if (move.cooldown() != null) {
-                Check.that(com.hexhaki.piece.server.FruitEnergy.listed(move), "energy: " + move.name() + " has its cost listed");
+                Check.that(com.hexhaki.piece.progress.MoveBook.knows(move.cooldown()), "the book of moves has " + move.name());
             }
             Check.that(!move.description().matches("(?i).*\\byou(r)?\\b.*"), "in-game text never addresses the player: " + move.name());
         }
@@ -328,7 +327,7 @@ public final class AlloTests {
             "every hold asks the bosses' guard and the shared crowd control");
         Check.that(moves.contains("ConquerorAura.exploded(") && moves.contains("ItoMoves.lightning("),
             "the Conqueror's lightning with every move, out of every burst");
-        Check.that(moves.contains("PvpDamage.ownHaki("), "its Haki bonus counted once in PvP");
+        Check.that(!moves.contains("AlloRules.HAKI"), "no Haki bonus of its own: server/PvpDamage counts Haki once for every fruit");
         Check.that(!moves.contains("MobEffects."), "no effect laid on a body but through the guarded helpers");
         String server = Files.readString(SRC.resolve("server/AlloServer.java"));
         Check.that(!server.contains("piece.client.") && !moves.contains("piece.client."), "the server names no client class");

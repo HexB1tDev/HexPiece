@@ -89,12 +89,13 @@ public final class SunaMoves {
         ServerLevel l=(ServerLevel)p.m_9236_();
         return marked(l,p.m_20182_())||p.m_20096_()&&SunaTerrain.sand(l,p.m_20182_());
     }
-    static double discount(ServerPlayer p,FruitMove m){
+    static double haste(ServerPlayer p,FruitMove m){
         return m!=null&&m.cooldown()!=null&&m.cooldown().startsWith("suna_")&&sandy(p)?.75:1;
     }
     static int stacks(LivingEntity b){
         Dry d=dry.get(b);return d!=null&&d.until>now(b)&&!wet(b)?d.stacks:0;
     }
+    /** How fast a dehydrated body's Energy comes back (server/EnergyServer). */
     static double recovery(ServerPlayer p){return regen(stacks(p));}
     static void send(LivingEntity subject,int kind,int id,Vec3 at,Vec3 way,double size,int life){
         PieceNetwork.around(subject,new S2CUoFx(kind,id,subject.m_19879_(),at.f_82479_,at.f_82480_,at.f_82481_,

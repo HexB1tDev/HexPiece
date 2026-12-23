@@ -126,15 +126,15 @@ public final class MenuTests {
             Check.that(e.ability() < 0 && !e.description().isEmpty() && e.description().length() < 700,
                 "no quick slot, a description that fits the detail: " + e.name());
         }
-        Check.that(LogbookView.sample(2, false).fruitPage().get(1).title().equals("Abilities"), "the sample page: the fruit, then the Abilities");
+        Check.that(LogbookView.sample(2, false).page(LogbookView.ABILITIES).get(0).title().equals("Abilities"), "the sample page: the Abilities first");
     }
 
     static void rows() {
         LogbookView.Data data = LogbookView.sample(0, false);
-        // 5.7.0: no Style & Haki page (the Haki is not a style's)
-        Check.that(LogbookView.TABS.length == 6 && !java.util.Arrays.asList(LogbookView.TABS).contains("Style & Haki")
-            && LogbookView.TABS[LogbookView.FRUIT].equals("Abilities") && LogbookView.TABS[LogbookView.BANK].equals("Bank")
-            && LogbookView.TABS[LogbookView.MAP].equals("Map"), "the log's pages: Masteries, Quests, Abilities, Crew, Bank, Map");
+        Check.that(String.join(" ", LogbookView.TABS).equals("Masteries Haki Fruit Quests Abilities Crew Bank Map")
+            && LogbookView.TABS[LogbookView.HAKI].equals("Haki") && LogbookView.TABS[LogbookView.FRUIT].equals("Fruit")
+            && LogbookView.TABS[LogbookView.ABILITIES].equals("Abilities") && LogbookView.TABS[LogbookView.BANK].equals("Bank")
+            && LogbookView.TABS[LogbookView.MAP].equals("Map"), "the log's pages, the Haki before the Fruit");
         Check.that(data.page(LogbookView.OVERVIEW).isEmpty(), "the overview has no list");
     }
 
@@ -169,71 +169,94 @@ public final class MenuTests {
 
     static void binding() {
         LogbookView.Data data = LogbookView.sample(0, false);
-        LogbookView.State state = new LogbookView.State(LogbookView.FRUIT);
-        // 2.3.7: the Galaxy Fist (the original's Haki Projection, 103) and the Haki Grip (101): no page offers them
-        for (LogbookView.Section section : data.fruitPage()) {
+        // the original's Haki Projection (103) and Haki Grip (101): no page offers them
+        for (LogbookView.Section section : data.page(LogbookView.ABILITIES)) {
             for (LogbookView.Entry e : section.entries()) {
                 Check.that(e.ability() != 103 && e.ability() != 101, "no page offers the Galaxy Fist or the Haki Grip (" + section.title() + ")");
             }
         }
-        data = LogbookView.sample(2, false);
-        state.tab = LogbookView.FRUIT;
-        state.picked = 0;
-        Check.that(LogbookView.bindable(data, state) == -1, "not a heading");
-        state.picked = 1;
-        Check.that(LogbookView.bindable(data, state) == 0, "a kit fruit's quick move can (its slot number)");
+        LogbookView.State state = new LogbookView.State(LogbookView.FRUIT);
+        int bound = 0;
+        for (com.hexhaki.piece.ui.FruitView.Card card : data.shop().cards()) {
+            state.movePick = card.offer().id();
+            int slot = LogbookView.bindable(data, state);
+            Check.that(slot == (data.shop().open(card) ? card.ability() : -1), "a kit fruit's open move can be a quick one: " + card.offer().name());
+            bound += slot >= 0 ? 1 : 0;
+        }
+        Check.that(bound > 0, "one of them at least");
+        state.tab = LogbookView.OVERVIEW;
+        Check.that(LogbookView.bindable(data, state) == -1, "a mastery cannot");
     }
 
     static void hits() {
         Measure c = new Measure();
         LogbookView.Data data = LogbookView.sample(2, false);
-        LogbookView.Layout l = LogbookView.Layout.of(640, 360);
-        LogbookView.State state = new LogbookView.State(LogbookView.FRUIT);
+        LogbookView.Layout l = LogbookView.Layout.of(640, 360, LogbookView.ABILITIES);
+        LogbookView.State state = new LogbookView.State(LogbookView.ABILITIES);
         int listX = l.list()[0] + 10;
         Check.that(("row:0").equals(LogbookView.at(c, l, data, state, listX, l.top() + 4)), "the list's first row is under the pointer at its top");
         state.scroll = 3;
         Check.that(("row:3").equals(LogbookView.at(c, l, data, state, listX, l.top() + 4)), "scrolled, the top row is the first shown");
         int[] tab = l.tab(LogbookView.FRUIT);
         Check.that(("tab:" + LogbookView.FRUIT).equals(LogbookView.at(c, l, data, state, (tab[0] + tab[2]) / 2, (tab[1] + tab[3]) / 2)),
-            "the Abilities tab where it is drawn");
+            "the Fruit tab where it is drawn");
         int[] close = l.close();
         Check.that(("close").equals(LogbookView.at(c, l, data, state, (close[0] + close[2]) / 2, (close[1] + close[3]) / 2)),
             "the X closes it, top right");
-        Check.that(("reset").equals(LogbookView.at(c, l, data, state, l.x1() - 16, l.y1() - 13)),
-            "Reset Slots at the foot's right on a page with quick powers");
-        // the grid: three columns, three rows, under the detail
-        int[] last = l.slot(8);
-        Check.that(last[2] <= l.detail()[1] && last[3] <= l.bottom(), "the grid inside the detail column, above the foot");
-        Check.that(("slot:8").equals(LogbookView.at(c, l, data, state, last[2] - 4, last[3] - 3)), "the last slot is the grid's bottom right");
-        Check.that(LogbookView.at(c, l, data, new LogbookView.State(LogbookView.OVERVIEW), last[2] - 4, last[3] - 3) == null,
-            "the Masteries page has no slots");
         for (int[] size : new int[][] {{427, 240}, {640, 360}, {960, 540}, {1920, 1080}}) {
-            LogbookView.Layout s = LogbookView.Layout.of(size[0], size[1]);
-            Check.that(s.top() < s.bottom() - 100 && s.list()[1] < s.detail()[0], "a body with room in its two columns at " + size[0]);
-            for (int t = 0; t < LogbookView.TABS.length; t++) {
-                int[] box = s.tab(t);
-                Check.that((box[2] < s.close()[0] || box[1] > s.close()[3]) && box[2] <= s.x1() - 4, "the tabs clear of the X, inside the log at " + size[0]);
-                Check.that(t == 0 || box[0] >= s.tab(t - 1)[2], "no tab over another at " + size[0]);
+            for (int page = 0; page < LogbookView.TABS.length; page++) {
+                LogbookView.Layout s = LogbookView.Layout.of(size[0], size[1], page);
+                Check.that(s.top() < s.bottom() - 100 && s.list()[1] < s.detail()[0], "a body with room in its two columns at " + size[0]);
+                for (int t = 0; t < LogbookView.TABS.length; t++) {
+                    int[] box = s.tab(t);
+                    Check.that((box[2] < s.close()[0] || box[1] > s.close()[3]) && box[2] <= s.x1() - 4, "the tabs clear of the X, inside the log at "
+                        + size[0]);
+                    Check.that(t == 0 || box[0] >= s.tab(t - 1)[2], "no tab over another at " + size[0]);
+                }
             }
         }
     }
 
+    /** The Fruit tab: every move picked where its card is drawn, bought with its button (a dear one asked twice), the Nika's upgrades. */
     static void nika() {
-        Measure c = new Measure();
-        LogbookView.Data data = LogbookView.sample(2, true);
-        LogbookView.Layout l = LogbookView.Layout.of(640, 360);
-        LogbookView.State state = new LogbookView.State(LogbookView.FRUIT);
-        Check.that(data.points() == 3 && data.fruitPage().size() == 4 && data.fruitPage().get(2).title().equals("Abilities")
-            && data.fruitPage().get(3).title().equals("Blades"),
-            "the Nika fruit: its techniques and its upgrades, with free points, then the Abilities (6.7.2) and the Blades (6.7.4)");
-        int[] last = l.slot(8);
-        Check.that(LogbookView.at(c, l, data, state, last[2] - 4, last[3] - 3) == null, "no quick slots without a quick power on the page");
-        Check.that(("respec").equals(LogbookView.at(c, l, data, state, l.x1() - 16, l.y1() - 13)), "Respec at the foot's right");
-        state.picked = 4;
-        LogbookView.Entry upgrade = LogbookView.pickedEntry(data, state);
-        Check.that(upgrade != null && upgrade.upgrade() == 0 && upgrade.cost() == 2, "an upgrade picked: its index and the next rank's cost");
-        int[] buy = LogbookView.buy(l);
-        Check.that(("buy").equals(LogbookView.at(c, l, data, state, (buy[0] + buy[2]) / 2, (buy[1] + buy[3]) / 2)), "its Buy button under the name");
+        for (boolean nika : new boolean[] {false, true}) {
+            LogbookView.Data data = LogbookView.sample(2, nika);
+            com.hexhaki.piece.ui.FruitView.Data shop = data.shop();
+            for (int[] size : new int[][] {{427, 240}, {640, 360}, {960, 540}}) {
+                LogbookView.Layout l = LogbookView.Layout.of(size[0], size[1], LogbookView.FRUIT);
+                LogbookView.State state = new LogbookView.State(LogbookView.FRUIT);
+                java.util.Set<String> found = new java.util.HashSet<>();
+                for (int s = 0; s <= com.hexhaki.piece.ui.FruitView.maxScroll(l, shop); s++) {
+                    state.scroll = s;
+                    for (int y = l.top(); y < l.bottom(); y += 5) {
+                        for (int x = l.x0(); x < l.x1(); x += 9) {
+                            String at = LogbookView.at(new Measure(), l, data, state, x, y);
+                            if (at != null) {
+                                found.add(at);
+                            }
+                        }
+                    }
+                }
+                for (com.hexhaki.piece.ui.FruitView.Card card : shop.cards()) {
+                    Check.that(found.contains("move:" + card.offer().id()), card.offer().name() + " can be reached at " + size[0]);
+                }
+                Check.that(!nika || found.contains("move:up:0") && found.contains("move:up:2"), "the Nika fruit's upgrades under its moves");
+                Check.that(nika || found.contains("slot:8"), "the nine quick slots with a kit fruit");
+            }
+            LogbookView.State s = new LogbookView.State(LogbookView.FRUIT);
+            shop = new com.hexhaki.piece.ui.FruitView.Data(shop.fruit(), shop.name(), shop.colour(), shop.item(), shop.cards(), shop.bought(), 200,
+                shop.upgrades(), shop.upgradePoints());
+            int asked = 0;
+            for (com.hexhaki.piece.ui.FruitView.Card card : shop.cards()) {
+                s.movePick = card.offer().id();
+                boolean can = !shop.open(card) && shop.refusal(card).isEmpty();
+                String first = com.hexhaki.piece.ui.FruitView.press(shop, s, 10.0);
+                String second = first != null ? first : com.hexhaki.piece.ui.FruitView.press(shop, s, 11.0);
+                Check.that(can ? card.offer().id().equals(second) : second == null, card.offer().name() + ": its button buys it only when it can be bought");
+                asked += can && first == null ? 1 : 0;
+            }
+            Check.that(asked > 0, "a dear move is asked about twice");
+        }
     }
 
     /** The figures: closed, mirrored, eight heads tall, the man broad in the shoulders, the woman narrow in the waist. */

@@ -167,7 +167,7 @@ public final class ClashFlights {
 
     /**
      * A clashable projectile of {@code player}'s set out from {@code at}, moving {@code step} a tick: a fruit's (its strength from the
-     * eater's fruit mastery and Fruit points) or, {@code style}, a fighting style's (the style's mastery and Combat points), with the
+     * eater's fruit mastery) or, {@code style}, a plain ability's, both with the player's Strength, and with the
      * Haki truly on it (server/PvpDamage's tier, counted once), {@code hit} its damage; {@code tall} half its height if it stands up.
      * Null when it may never clash.
      */
@@ -175,18 +175,15 @@ public final class ClashFlights {
                               com.hexhaki.piece.clash.ClashRules.Kind kind, Attack.Look look, double reach, double radius, double charge,
                               double hit, boolean penetrates, Vec3 at, Vec3 step, double tall) {
         double mastery;
-        int points;
+        int points = strength(player);
         if (style) {
             try {
                 mastery = ProfileServer.of(player).mastery(ProfileServer.of(player).style()) / 1000.0;
-                points = ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.COMBAT);
             } catch (RuntimeException failure) {
                 mastery = 0.0;
-                points = 0;
             }
         } else {
             mastery = fruitMastery(player);
-            points = fruitPoints(player);
         }
         Attack.Haki haki = switch (PvpDamage.tier(player)) {
             case ARMAMENT -> Attack.Haki.ARMAMENT;
@@ -209,10 +206,10 @@ public final class ClashFlights {
         }
     }
 
-    /** A fruit's flights' attribute: the eater's Fruit points. */
-    public static int fruitPoints(net.minecraft.server.level.ServerPlayer player) {
+    /** A flight's attribute: the player's Strength points. */
+    public static int strength(net.minecraft.server.level.ServerPlayer player) {
         try {
-            return ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.FRUIT);
+            return ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.STRENGTH);
         } catch (RuntimeException failure) {
             return 0;
         }

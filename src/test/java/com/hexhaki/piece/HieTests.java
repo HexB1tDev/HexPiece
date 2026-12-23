@@ -39,7 +39,7 @@ public final class HieTests {
     /** No trace of the Ice Saber: no move, no clip, no art, no message. */
     static void saberGone() throws Exception {
         for (String f : new String[] {"server/HieKit.java", "server/HieMoves.java", "hie/HieArt.java", "client/hie/HieFx.java",
-            "client/hie/HieClient.java", "server/FruitEnergy.java", "style/HandMoves.java", "server/HieFreeze.java"}) {
+            "client/hie/HieClient.java", "progress/MoveBook.java", "style/HandMoves.java", "server/HieFreeze.java"}) {
             String src = Files.readString(Path.of(SRC + f));
             Check.that(!src.contains("hie_saber") && !src.contains("SABER_ON") && !src.contains("saberUntil") && !src.contains("HieArt.saber")
                 && !src.contains("Ice Saber\", \"[N]"), f + ": the Ice Saber gone");
@@ -58,8 +58,7 @@ public final class HieTests {
         String moves = Files.readString(Path.of(SRC + "server/HieMoves.java"));
         Check.that(moves.contains("HieFreeze.freeze(player, struck, GLOVE_HOLD") && moves.contains("ConquerorAura.mixed(player, hand"),
             "the one struck frozen solid; the Conqueror's lightning out of the blow");
-        String energy = Files.readString(Path.of(SRC + "server/FruitEnergy.java"));
-        Check.that(energy.contains("{\"hie_glove\", \"20\"}"), "its energy");
+        Check.that(com.hexhaki.piece.progress.MoveBook.seconds(HieKit.GLOVE) >= 8.0, "it rests by its weight");
     }
 
     /** Ice Road held: skated while B is held, the ice laid under the skates, the punch at its end; nothing shot along the ground. */

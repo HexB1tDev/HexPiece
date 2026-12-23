@@ -10,20 +10,20 @@
  */
 package com.hexhaki.piece.progress;
 
-import com.hexhaki.fruit.Fruit;
+import com.hexhaki.data.HakiData;
+import com.hexhaki.devilfruit.data.GearAbility;
 import com.hexhaki.fruit.FruitData;
 import com.hexhaki.fruit.FruitMove;
+import java.util.Set;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * The owner's Progression list, phase 1 (the owner: "Devil Fruit abilities unlock through Fruit attribute investment instead of player
- * levels. Default requirements: Z 0 points, X 5, C 10, V 20, B 30, Awakening 50 ... configurable per fruit and ability. Switching
- * fruits retains attribute investments."): the original's FruitData.unlocked (its fruit mastery against each move's) is this, by
- * PiecePatch's trampoline, on both sides: a player's Fruit points (the server's, or the client's own copy, progress/Mine) against what
- * the move needs (ProgressConfig.fruitPoints: by its key, its name, its fruit's own numbers). Operators' op mode opens every move as the
- * original's did; a creature with a fruit keeps the original's rule (its mastery).
+ * Whether a Devil Fruit's move is open to its eater: bought with skill points in the Fruit tab ({@link FruitShop}), or a gift of the fruit
+ * or of a form. The original's FruitData.unlocked and GearData.unlocked are these by PiecePatch's trampolines, on both sides: the server
+ * reads its own record, a client the copy it was last sent ({@link Mine}). Op mode opens every move; a creature with a fruit keeps the
+ * original's rule, its mastery.
  */
 public final class FruitUnlocks {
     private FruitUnlocks() {
@@ -33,25 +33,50 @@ public final class FruitUnlocks {
         if (move == null) {
             return false;
         }
-        if (entity instanceof Player player && com.hexhaki.data.HakiData.op(player)) {
+        if (!(entity instanceof Player player)) {
+            return FruitData.mastery(entity) >= move.mastery();
+        }
+        if (HakiData.op(player)) {
             return true;
         }
-        if (!(entity instanceof Player player)) {
-            return FruitData.mastery(entity) >= move.mastery(); // the original's rule for a creature
-        }
-        return points(player) >= needs(FruitData.fruit(player), move);
+        String fruit = FruitShop.key(FruitData.fruit(player));
+        FruitShop.Offer offer = FruitShop.offer(fruit, FruitShop.id(move));
+        return offer == null || FruitShop.open(fruit, offer, bought(player));
     }
 
-    /** The Fruit points {@code move} of {@code fruit} needs. */
-    public static int needs(Fruit fruit, FruitMove move) {
-        return ProgressConfig.get().fruitPoints(fruit == null ? "" : fruit.name(), move.name(), move.key());
+    /** The Nika fruit's power {@code ability}: the move of it that is sold (Gear 5 itself comes by death, never by points). */
+    public static boolean gear(Player player, GearAbility ability) {
+        return com.hexhaki.devilfruit.data.GearData.hasFruit(player) && (HakiData.op(player) || nika(gearMove(ability), bought(player)));
     }
 
-    /** {@code player}'s Fruit points: the server's record, or (a client's own player) as the server last sent them. */
-    static int points(Player player) {
-        if (player instanceof ServerPlayer server) {
-            return com.hexhaki.piece.server.ProgressServer.points(server, Attribute.FRUIT);
-        }
-        return Mine.points(Attribute.FRUIT);
+    /** Whether the Nika fruit's move {@code id} is open to whoever bought {@code bought}. */
+    public static boolean nika(String id, Set<String> bought) {
+        FruitShop.Offer offer = FruitShop.offer(FruitShop.NIKA, id);
+        return offer != null && FruitShop.open(FruitShop.NIKA, offer, bought);
+    }
+
+    /** Whether {@code player} may use the Nika fruit's move {@code id}. */
+    public static boolean nika(Player player, String id) {
+        return HakiData.op(player) || nika(id, bought(player));
+    }
+
+    /** The move each of the original's Gear powers is sold as. */
+    public static String gearMove(GearAbility ability) {
+        return switch (ability) {
+            case PISTOL -> "nika_pistol";
+            case ROCKET -> "nika_rocket";
+            case GATLING -> "nika_gatling";
+            case WHIP -> "nika_ball";
+            case GIANT -> "nika_giant";
+            case RUBBER_WORLD -> "nika_world";
+            case STAR_GUN -> "nika_star";
+            case GEAR_FIVE -> "nika_five";
+            default -> "";
+        };
+    }
+
+    /** What {@code player} has bought of the fruit they have: the server's record, or a client's copy of its own. */
+    static Set<String> bought(Player player) {
+        return player instanceof ServerPlayer server ? com.hexhaki.piece.server.FruitPoints.bought(server) : Mine.moves;
     }
 }

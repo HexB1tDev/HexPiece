@@ -291,7 +291,7 @@ public final class NikaWakeTests {
             "no key brings Gear 5");
         String keys = source("client/gear/NikaKeys.java");
         Check.that(keys.indexOf("GEAR_FIVE_TOGGLE") > keys.indexOf("static void awake(Minecraft minecraft)")
-            && !source("client/AbilityHud.java").contains("\"Gear 5\", ") && source("client/LogbookData.java").contains("\"Gear 5\", \"On death\""),
+            && !source("client/AbilityHud.java").contains("\"Gear 5\", ") && source("progress/FruitShop.java").contains("\"Gear 5\", \"On death\""),
             "nor does any screen offer one");
         String mixins = Files.readString(Path.of("src/main/resources/hexpiece.mixins.json"));
         Check.that(mixins.contains("client.RubberBodyMixin"), "the body is drawn as rubber");

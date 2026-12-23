@@ -283,9 +283,8 @@ public final class StyleServer {
         if (move == null) {
             return;
         }
-        // 5.7.0, the one power system: a style's moves open by Combat points on their key, as a fruit's by Fruit points (Z 0, X 5, C 10,
-        // V 20, B 30; the string and the heavy blow always); 3.6.2: op mode opens every move
-        if (ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.COMBAT) < points(move) && !OpMode.on(player)) {
+        // a style's moves open by Strength on their key (the string and the heavy blow always); op mode opens every move
+        if (ProgressServer.points(player, com.hexhaki.piece.progress.Attribute.STRENGTH) < points(move) && !OpMode.on(player)) {
             return;
         }
         Long ready = state.ready.get(move);
@@ -420,17 +419,15 @@ public final class StyleServer {
         }
     }
 
-    /** 5.7.0: the Combat points {@code move} needs: its key's, as the fruits' moves by Fruit points (progress/ProgressConfig.keys). */
+    /** The Strength points {@code move} needs, by its key. */
     public static int points(StyleMove move) {
-        String key = switch (move.slot()) {
-            case SPECIAL_A -> "Z";
-            case SPECIAL_B -> "X";
-            case EXTRA_C -> "C";
-            case EXTRA_V -> "V";
-            case EXTRA_B -> "B";
-            default -> null;
+        return switch (move.slot()) {
+            case SPECIAL_B -> 5;
+            case EXTRA_C -> 10;
+            case EXTRA_V -> 20;
+            case EXTRA_B -> 30;
+            default -> 0;
         };
-        return key == null ? 0 : Math.max(0, com.hexhaki.piece.progress.ProgressConfig.get().keys.getOrDefault(key, 0));
     }
 
     /** 2.3.6: the style blow {@code player} has on its way {@code now} ({@code ClashBlows.style}), as a clash sees it; or null. */

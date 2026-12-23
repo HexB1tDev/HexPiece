@@ -22,20 +22,25 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The owner's Observation rework ("J ... becomes a held key"): Observation is on while J is held, with no screen open and Haki on; the
- * server is told when it is pressed and let go (C2SObservation, server/ObservationServer). The original's own J action (a switch) still
- * fires on the press and does nothing now.
+ * Visual Haki's key: each press turns it on or off (C2SObservation; server/ObservationServer decides, and says with S2CPerceive whether it
+ * is on). The original's own action on that key (its old switch) still fires on the press and does nothing.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class ObservationClient {
-    private static boolean held;
+    private static boolean down;
+    private static boolean on;
 
     private ObservationClient() {
     }
 
-    /** Whether J is held now (the ability panel's "Observation: on"). */
-    public static boolean held() {
-        return held;
+    /** Whether the player's own Visual Haki is on, as the server last said (the ability panel, the Energy bar, the flames). */
+    public static boolean on() {
+        return on;
+    }
+
+    /** S2CPerceive's word on it. */
+    static void told(boolean now) {
+        on = now;
     }
 
     @SubscribeEvent
@@ -44,21 +49,17 @@ public final class ObservationClient {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();
-        boolean down = minecraft.f_91074_ != null && minecraft.f_91080_ == null && HakiClientState.enabled && HakiKeys.OBSERVATION.m_90857_();
-        if (down != held) {
-            held = down;
-            if (minecraft.f_91074_ != null) {
-                PieceNetwork.toServer(new C2SObservation(down));
-            }
-            if (!down) {
-                ObservationFlames.clear();
-            }
+        boolean pressed = minecraft.f_91074_ != null && minecraft.f_91080_ == null && HakiClientState.enabled && HakiKeys.OBSERVATION.m_90857_();
+        if (pressed && !down) {
+            PieceNetwork.toServer(new C2SObservation(!on));
         }
+        down = pressed;
     }
 
     @SubscribeEvent
     public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        held = false;
+        down = false;
+        on = false;
         ObservationFlames.clear();
     }
 }

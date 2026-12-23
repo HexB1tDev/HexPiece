@@ -82,11 +82,11 @@ public final class UshiServer {
             restore(player, true);
             return;
         }
-        if (player.m_5803_() || player.m_20159_() || FruitServer.inSea(player)) {
+        if (player.m_5803_() || player.m_20159_() || FruitServer.inSea(player) || !MoveRests.formReady(player, false)) {
             return;
         }
         if (!room(player)) {
-            player.m_5661_(net.minecraft.network.chat.Component.m_237113_("§7There is no room here for the giraffe's body."), true);
+            Say.hint(player, Say.Look.FRUIT, "No room here for the giraffe's body");
             return;
         }
         State s = new State();
@@ -111,6 +111,7 @@ public final class UshiServer {
             return;
         }
         RESTING.put(player.m_20148_(), player.m_9236_().m_46467_() + UshiRules.FORM_REST);
+        MoveRests.let(player, false);
         UshiMoves.forget(player);
         if (puff) {
             changed(player, false);

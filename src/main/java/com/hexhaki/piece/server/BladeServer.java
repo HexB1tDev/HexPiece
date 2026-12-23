@@ -64,10 +64,10 @@ public final class BladeServer {
         return katana != null && (OpMode.on(player) || BladeMastery.open(katana, level(player, katana), gate));
     }
 
-    /** {@code gate}'s refusal, said on the action bar: what the blade must reach first. */
+    /** {@code gate}'s refusal, said in the chat: what the blade must reach first. */
     public static void refuse(ServerPlayer player, Katana katana, int gate) {
-        player.m_5661_(net.minecraft.network.chat.Component.m_237113_("§7" + katana.display() + " opens " + BladeMastery.opens(katana, gate)
-            + " at mastery " + gate + " §8(now " + level(player, katana) + ")"), true);
+        Say.hint(player, Say.BLADE, katana.display() + " opens " + BladeMastery.opens(katana, gate) + " at mastery " + gate + " §7(now "
+            + level(player, katana) + ")");
     }
 
     /** {@code xp} more with {@code katana}; a level reached is announced with what it opens. */

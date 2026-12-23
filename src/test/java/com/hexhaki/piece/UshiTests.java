@@ -94,7 +94,7 @@ public final class UshiTests {
         java.util.Set<String> keys = new java.util.HashSet<>();
         for (FruitMove move : UshiKit.MOVES) {
             if (move.cooldown() != null) {
-                Check.that(com.hexhaki.piece.server.FruitEnergy.listed(move), "energy: " + move.name() + " has its cost listed");
+                Check.that(com.hexhaki.piece.progress.MoveBook.knows(move.cooldown()), "the book of moves has " + move.name());
                 Check.that(keys.add(move.cooldown()), "each move its own cooldown (kept through the change of form): " + move.name());
             }
             Check.that(!move.description().matches("(?i).*\\byou(r)?\\b.*"), "in-game text never addresses the player: " + move.name());

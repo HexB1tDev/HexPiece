@@ -11,7 +11,11 @@
 package com.hexhaki.piece;
 
 import com.hexhaki.piece.fleet.MiniJson;
+import com.hexhaki.piece.gomu.GomuClock;
+import com.hexhaki.piece.haki.HakiEnergy;
 import com.hexhaki.piece.progress.Attribute;
+import com.hexhaki.piece.progress.FruitShop;
+import com.hexhaki.piece.progress.MoveBook;
 import com.hexhaki.piece.progress.ProgressConfig;
 import com.hexhaki.piece.progress.ProgressRules;
 import com.hexhaki.piece.ui.HealthBarView;
@@ -22,9 +26,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * 5.5.7: the owner's Progression list, phase 1: the levels and their points (progress/ProgressRules), the attributes' effects, the
- * config (progress/ProgressConfig: written, read back, overridden, clamped), the fruit moves' keys and their points, the Masteries page
- * and the health bar (their boxes), and the wiring (every hook the attributes and the XP need).
+ * The levels and their points (progress/ProgressRules), what the four masteries and the three Haki do, the Energy they are paid with
+ * (haki/HakiEnergy), the config (progress/ProgressConfig: written, read back, overridden, clamped), the fruits' moves for sale
+ * (progress/MoveBook, FruitShop), the Masteries and Haki pages and the health bar (their boxes), and the wiring (every hook the points
+ * and the XP need).
  */
 public final class ProgressTests {
     private ProgressTests() {
@@ -35,7 +40,8 @@ public final class ProgressTests {
         levels();
         effects();
         config();
-        fruitKeys();
+        energy();
+        shop();
         ranks();
         alert();
         page();
@@ -59,42 +65,74 @@ public final class ProgressTests {
         Check.that(g[0] == ProgressConfig.get().maxLevel && g[1] == 0, "never past the highest level");
         g = ProgressRules.gain(10, 5, 0);
         Check.that(g[0] == 10 && g[1] == 5, "no XP, no change");
-        // the owner: "Progression should deliberately be grindy": level 25 in hours, 350 in a long campaign (per hour of ~10,000 XP)
+        // level 25 in hours, 350 in a long campaign (at some 10,000 XP an hour)
         Check.that(ProgressRules.total(25) > 5_000 && ProgressRules.total(25) < 20_000, "level 25: " + ProgressRules.total(25) + " XP");
         Check.that(ProgressRules.total(100) > 150_000, "level 100: " + ProgressRules.total(100) + " XP");
         Check.that(ProgressRules.total(350) > 5_000_000, "level 350: " + ProgressRules.total(350) + " XP");
     }
 
-    /** Every attribute's effect grows with its points and levels off below its most (no runaway stacking). */
+    /** Every attribute's effect grows with each of its hundred points, in a straight line to its top, and never past it. */
     static void effects() {
         ProgressConfig c = ProgressConfig.get();
-        double[] last = new double[14];
-        for (int p = 0; p <= 2000; p += 5) {
-            double[] now = {ProgressRules.reduction(p), ProgressRules.knockback(p), ProgressRules.combat(p), ProgressRules.armament(p),
-                ProgressRules.guard(p), ProgressRules.durability(p), ProgressRules.dodge(p), ProgressRules.catchArrow(p), ProgressRules.senseRange(p),
-                ProgressRules.conquerorRange(p), ProgressRules.conquerorStun(p), ProgressRules.fruit(p), ProgressRules.workSpeed(p), ProgressRules.luck(p)};
+        double[] last = new double[10];
+        for (int p = 0; p <= 140; p++) {
+            double[] now = {ProgressRules.strength(p), ProgressRules.energy(p), ProgressRules.health(p), ProgressRules.toughness(p),
+                ProgressRules.workSpeed(p), ProgressRules.luck(p), ProgressRules.dodge(p), ProgressRules.conquerorRange(p),
+                1.0 - ProgressRules.armamentDrain(p), 1.0 - ProgressRules.visualDrain(p)};
             for (int i = 0; i < now.length; i++) {
                 Check.that(now[i] >= last[i] - 1e-12, "effect " + i + " never falls as points grow (" + p + ")");
+                Check.that(p <= 100 || now[i] == last[i], "effect " + i + " stops at a hundred points");
                 last[i] = now[i];
             }
-            Check.that(ProgressRules.reduction(p) <= c.enduranceReduction + 1e-9 && ProgressRules.combat(p) <= 1 + c.combatBonus + 1e-9
-                && ProgressRules.fruit(p) <= 1 + c.fruitBonus + 1e-9 && ProgressRules.dodge(p) <= c.visualDodge + 1e-9
-                && ProgressRules.knockback(p) <= c.enduranceKnockbackMax + 1e-9, "each levels off under its most (" + p + ")");
         }
-        Check.that(ProgressRules.combat(0) == 1.0 && ProgressRules.fruit(0) == 1.0 && ProgressRules.reduction(0) == 0.0
-            && ProgressRules.health(0) == 0.0, "no points, no change");
-        Check.near(ProgressRules.health(1), c.vitalityHealth, 0.01 * c.vitalityHealth, "Vitality: the first point its health");
-        Check.that(ProgressRules.health(10) > 9.5 * c.vitalityHealth, "Vitality: early points nearly their full health each");
-        for (int p = 0; p <= c.maxLevel; p += 50) {
+        Check.that(ProgressRules.strength(0) == 1.0 && ProgressRules.health(0) == 0.0 && ProgressRules.toughness(0) == 1.0
+            && ProgressRules.conquerorRange(0) == 1.0 && ProgressRules.armamentDrain(0) == 1.0, "no points, no change");
+        Check.near(ProgressRules.strength(100), 3.0, 1e-9, "Strength: three times the damage at its top");
+        Check.near(ProgressRules.strength(50), 2.0, 1e-9, "and half of that gain halfway");
+        Check.near(ProgressRules.health(1), c.vitalityHealth, 1e-9, "Vitality: the first point its health");
+        for (int p = 0; p <= 100; p++) {
             Check.that(20.0 + ProgressRules.health(p) <= 1024.0, "Vitality never past Minecraft's most health, 1024 (" + p + " points)");
         }
-        Check.that(ProgressRules.health(ProgressRules.points(c.maxLevel)) > 0.99 * c.vitalityMost, "Vitality reaches its most by the top");
+        Check.near(ProgressRules.health(100), c.vitalityMost, 1e-9, "Vitality reaches its most by the top");
+        Check.near(ProgressRules.toughness(100), 1.0 + c.vitalityToughness, 1e-9, "and its toughness, as before");
+        Check.that(ProgressRules.dodge(0) > 0.1 && ProgressRules.dodge(100) < 0.95, "Visual: worth having at once, never certain at its top");
         for (Attribute a : Attribute.values()) {
+            Check.that(ProgressRules.cap(a) == 100, a + " takes a hundred points");
             Check.that(!ProgressRules.effect(a, 0).isEmpty() && !ProgressRules.effect(a, 50).equals(ProgressRules.effect(a, 0)),
                 a + ": its effect said, and it changes with points");
             Check.that(Attribute.byOrdinal(a.ordinal()) == a, a + " by its ordinal");
+            Check.that(a.haki() == (ProgressRules.lock(a) != null) && a.haki() == (ProgressRules.advanced(a) != null),
+                a + ": a Haki's quests open it, a mastery is always open");
+            Check.that(Attribute.MASTERIES.contains(a) != Attribute.HAKI.contains(a), a + " on one page");
         }
-        Check.that(Attribute.values().length == 8 && Attribute.byOrdinal(8) == null && Attribute.byOrdinal(-1) == null, "the owner's eight");
+        Check.that(Attribute.values().length == 7 && Attribute.byOrdinal(7) == null && Attribute.byOrdinal(-1) == null
+            && Attribute.MASTERIES.size() == 4 && Attribute.HAKI.size() == 3, "four masteries and three Haki");
+        // what the original mod reads as its mastery of a Haki
+        Check.that(ProgressRules.haki(Attribute.ARMAMENT, false, false, 100) == 0
+            && ProgressRules.haki(Attribute.ARMAMENT, true, false, 100) == ProgressRules.haki(Attribute.ARMAMENT, true, false, 0)
+            && ProgressRules.haki(Attribute.ARMAMENT, true, true, 0) == 1000, "Armament hits by its quests, never by its points");
+        Check.that(ProgressRules.haki(Attribute.CONQUEROR, true, false, 0) < ProgressRules.haki(Attribute.CONQUEROR, true, false, 50)
+            && ProgressRules.haki(Attribute.CONQUEROR, true, false, 100) == 1000, "the Conqueror's grows with its points");
+    }
+
+    /** The Energy: a first pool that carries a fight, a deep one at the top, and Armament's and Visual's points burning less of it. */
+    static void energy() {
+        double first = ProgressRules.energy(0);
+        double top = ProgressRules.energy(100);
+        Check.that(first == 200.0 && top == 1000.0, "200 Energy to start with, 1,000 at a hundred points of Stamina");
+        double coat = HakiEnergy.lasts(first, HakiEnergy.coat(false, 0));
+        double both = HakiEnergy.lasts(first, HakiEnergy.coat(true, 0) + HakiEnergy.visual(0));
+        Check.that(coat >= 60 && coat <= 120, "Armament alone from the first pool: a minute at least (" + coat + " s)");
+        Check.that(both >= 15 && both <= 40, "Ryou and Visual together from the first pool: a short fight (" + both + " s)");
+        double all = HakiEnergy.lasts(top, HakiEnergy.coat(true, 100) + HakiEnergy.visual(100));
+        Check.that(all >= 180 && all <= 420, "everything on at the top of everything: minutes, not for ever (" + all + " s)");
+        Check.that(HakiEnergy.coat(true, 0) > HakiEnergy.coat(false, 0) && HakiEnergy.coat(true, 100) < HakiEnergy.coat(true, 0)
+            && HakiEnergy.visual(100) < HakiEnergy.visual(0) && HakiEnergy.dodge(100) < HakiEnergy.dodge(0), "points burn less");
+        Check.that(HakiEnergy.dodge(0) * 10 < first, "the first pool pays for more than ten dodges");
+        Check.that(HakiEnergy.GALAXY <= first, "Galaxy Impact can be paid for from the first pool");
+        double refill = top / HakiEnergy.refill(top);
+        Check.that(refill >= 20 && refill <= 60 && Math.abs(first / HakiEnergy.refill(first) - refill) < 1e-6,
+            "a pool of any depth fills in the same half minute or so (" + refill + " s)");
     }
 
     /** The file: the defaults written read back the same; a value set is taken, a wrong one clamped, an unknown one ignored. */
@@ -102,40 +140,109 @@ public final class ProgressTests {
         ProgressConfig d = new ProgressConfig();
         ProgressConfig back = ProgressConfig.read(MiniJson.parse(d.write()));
         Check.that(back.write().equals(d.write()), "the defaults written and read back are the same");
-        Check.that(d.maxLevel == 5000, "the owner's highest level, 5,000");
-        ProgressConfig old = ProgressConfig.read(MiniJson.parse("{\"levels\": {\"xp_base\": 80, \"max_level\": 500}}"));
-        Check.that(old.stale && old.maxLevel == 5000 && old.xpBase == 80, "an older file: its 500 levels raised to 5,000, its own values kept");
+        Check.that(d.maxLevel == 9999, "no level is the last anyone is told of: the count stops at 9,999");
+        ProgressConfig old = ProgressConfig.read(MiniJson.parse("{\"version\": 2, \"levels\": {\"xp_base\": 80, \"max_level\": 5000},"
+            + " \"xp\": {\"fish\": 9}}"));
+        Check.that(old.stale && old.maxLevel == 9999, "an older file: its 5,000 levels raised to 9,999");
+        Check.that(old.xp("fish") == 9, "its experience settings kept");
         Check.that(!ProgressConfig.read(MiniJson.parse(old.write())).stale && !back.stale, "written again, it is current");
-        String text = "{\"version\": 2, \"levels\": {\"xp_base\": 80, \"max_level\": 400}, \"attributes\": {\"vitality_health_per_point\": 3,"
-            + " \"endurance_reduction_at_top\": 7}, \"fruit_unlocks\": {\"keys\": {\"X\": 3, \"Q\": 9}, \"awakening\": 60,"
-            + " \"moves\": {\"pika\": {\"Amaterasu\": 12}}}, \"xp\": {\"fish\": 9, \"nonsense\": 4}}";
+        String text = "{\"version\": 3, \"levels\": {\"xp_base\": 80, \"max_level\": 400}, \"attributes\": {\"vitality_health_per_point\": 3,"
+            + " \"visual_dodge_at_top\": 7, \"strength_max_points\": 50}, \"fruits\": {\"prices\": {\"ultimate\": 9}, \"cooldown_times\": 0.5,"
+            + " \"moves\": {\"pika\": {\"Yata no Kagami\": 12}}}, \"xp\": {\"fish\": 9, \"nonsense\": 4}}";
         ProgressConfig c = ProgressConfig.read(MiniJson.parse(text));
-        Check.that(c.xpBase == 80 && c.maxLevel == 400 && c.vitalityHealth == 3, "values set are taken");
-        Check.that(c.enduranceReduction == 0.95, "a wrong value is clamped (7 to 0.95)");
-        Check.that(c.keys.get("X") == 3 && !c.keys.containsKey("Q") && c.awakening == 60, "a key's points set; no key outside Z to M");
+        Check.that(c.xpBase == 80 && c.maxLevel == 400 && c.vitalityHealth == 3 && c.cap(Attribute.STRENGTH) == 50, "values set are taken");
+        Check.that(c.visualDodge <= 1.0, "a wrong value is clamped (a dodge of 7)");
+        Check.that(c.prices.get(MoveBook.Weight.ULTIMATE) == 9 && c.cooldowns == 0.5, "a weight's price and the rests' length set");
         Check.that(c.xp("fish") == 9 && !c.xp.containsKey("nonsense"), "an XP set; an unknown one ignored");
-        Check.that(c.fruitPoints("PIKA", "Amaterasu", "C") == 12, "a fruit's own move's points (any case)");
+        MoveBook.Line yata = MoveBook.line("pika_yata");
+        Check.that(c.price("PIKA", "Yata no Kagami", yata) == 12 && d.price("PIKA", "Yata no Kagami", yata) == yata.weight().price,
+            "a fruit's own move's price (any case), its weight's otherwise");
         ProgressConfig again = ProgressConfig.read(MiniJson.parse(c.write()));
-        Check.that(again.fruitPoints("PIKA", "Amaterasu", "C") == 12 && again.keys.get("X") == 3, "the overrides written and read back");
+        Check.that(again.price("PIKA", "Yata no Kagami", yata) == 12 && again.write().equals(c.write()), "the overrides written and read back");
         Check.that(ProgressConfig.read(null).write().equals(d.write()) && ProgressConfig.read("x").write().equals(d.write()),
             "no file, or a broken one: the defaults");
     }
 
-    /** The defaults: Z 0, X 5, C 10, V 20, B 30, N 40, M 50 by the key a move sits on; an Awakening last of all (60). */
-    static void fruitKeys() {
-        ProgressConfig c = new ProgressConfig();
-        String[][] cases = {{"Z", "0"}, {"X", "5"}, {"C", "10"}, {"V", "20"}, {"B", "30"}, {"[N]", "40"}, {"[M]", "50"}, {"LMB hold", "0"},
-            {"passive", "0"}, {null, "0"}, {"G", "0"}};
-        for (String[] k : cases) {
-            Check.that(c.fruitPoints("PIKA", "A Move", k[0]) == Integer.parseInt(k[1]), "key " + k[0] + " needs " + k[1]);
+    /** The fruits' moves for sale: every one priced by its weight, transformations the dearest, a form's moves only after the form. */
+    static void shop() {
+        MoveBook.Weight[] w = MoveBook.Weight.values();
+        for (MoveBook.Weight attack : w) {
+            Check.that(attack == MoveBook.Weight.FORM || attack == MoveBook.Weight.AWAKENING || attack.price < MoveBook.Weight.FORM.price,
+                attack + " costs less than a transformation");
         }
-        // 6.2.9: an Awakening is the last thing a fruit's leveling unlocks: ten over the most any key needs (M 50), wherever it sits
-        Check.that(c.fruitPoints("ITO", "Awakening", "[M]") == 60 && c.fruitPoints("MOCHI", "Mochi Awakening", "Z") == 60,
-            "an Awakening needs 60 wherever it sits: after every key's moves");
-        c.awakening = 50;
-        Check.that(c.fruitPoints("ITO", "Awakening", "[M]") == 60, "an older setting of 50 still leaves it last");
-        Check.that("Z".equals(ProgressConfig.key("z")) && ProgressConfig.key("Ctrl+B") == null && ProgressConfig.key("Zoom") == null,
-            "a key letter read alone, never a word's first letter");
+        Check.that(MoveBook.Weight.AWAKENING.price > MoveBook.Weight.FORM.price, "an Awakening the most of all");
+        for (String fruit : new String[] {FruitShop.NIKA, "UO"}) {
+            java.util.Set<String> bought = new java.util.HashSet<>();
+            java.util.Set<String> ids = new java.util.HashSet<>();
+            int total = FruitShop.total(fruit);
+            Check.that(total >= 25 && total <= 200, fruit + ": all of it for a reasonable number of points (" + total + ")");
+            Check.that(FruitShop.mastery(fruit, bought) == 0, fruit + ": nothing bought yet");
+            boolean first = false;
+            for (FruitShop.Offer o : FruitShop.offers(fruit)) {
+                Check.that(ids.add(o.id()), fruit + ": one of each (" + o.id() + ")");
+                Check.that(!o.name().isEmpty() && !o.about().isEmpty() && o.about().length() <= 420, o.name() + " says what it does, briefly");
+                Check.that(!o.about().matches("(?i).*\\byou(r|rself)?\\b.*"), o.name() + ": in-game text never addresses the player");
+                Check.that(o.form().isEmpty() || FruitShop.offer(fruit, o.form()) != null, o.name() + "'s form is one of the fruit's");
+                first |= FruitShop.open(fruit, o, bought) && !o.always() && o.form().isEmpty();
+            }
+            Check.that(first || FruitShop.NIKA.equals(fruit), fruit + ": something to fight with from the first bite");
+            for (FruitShop.Offer o : FruitShop.offers(fruit)) {
+                int price = FruitShop.price(fruit, o);
+                if (price > 0 && o.form().isEmpty()) {
+                    Check.that(!FruitShop.refusal(fruit, o, bought, price - 1).isEmpty() && FruitShop.refusal(fruit, o, bought, price).isEmpty(),
+                        o.name() + ": bought for " + price + ", not for one less");
+                } else if (!o.form().isEmpty() && !FruitShop.open(fruit, FruitShop.offer(fruit, o.form()), bought)) {
+                    Check.that(!FruitShop.refusal(fruit, o, bought, 1000).isEmpty() && !FruitShop.open(fruit, o, java.util.Set.of(o.id())),
+                        o.name() + " waits for its form");
+                }
+            }
+            bought.addAll(ids);
+            Check.that(FruitShop.spent(fruit, bought) == total && FruitShop.mastery(fruit, bought) == 1000, fruit + ": all bought");
+            Check.that(FruitShop.read(FruitShop.write(bought)).equals(bought), "what is bought, kept and read back");
+        }
+        kits();
+        Check.that(FruitShop.offers("").isEmpty() && FruitShop.refusal("UO", null, java.util.Set.of(), 99).length() > 0, "no fruit, nothing for sale");
+        // the rests: a charged move's grows with its charge, a quarter at least; the config's times count
+        MoveBook.Line charged = new MoveBook.Line(MoveBook.Weight.HEAVY, 20, 200, false);
+        Check.that(MoveBook.rest(charged, 200) == 400 && MoveBook.rest(charged, 100) == 200 && MoveBook.rest(charged, 1) == 100
+            && MoveBook.rest(charged, 0) == 0, "a charged move rests by its charge");
+        java.util.Set<Integer> clocks = new java.util.TreeSet<>(java.util.List.of(GomuClock.JET, GomuClock.ROCKET, GomuClock.FLURRY, GomuClock.ROPE,
+            GomuClock.STAR, GomuClock.BAJRANG, GomuClock.BALL, GomuClock.DAWN, GomuClock.GIANT, GomuClock.WORLD, GomuClock.BOLT));
+        Check.that(clocks.size() == GomuClock.MOVES && clocks.contains(0) && clocks.contains(GomuClock.MOVES - 1),
+            "each of the Nika fruit's moves its own clock on the panel");
+    }
+
+    /** Every kit's moves: known to the book, resting, said in a few words; every fruit's picture where the Fruit tab looks for it. */
+    static void kits() {
+        int moves = 0;
+        try {
+            for (Path file : Files.list(Path.of("src/main/java/com/hexhaki/piece/server")).filter(f -> f.toString().endsWith("Kit.java")).toList()) {
+                String name = file.getFileName().toString().replace(".java", "");
+                for (java.lang.reflect.Field f : Class.forName("com.hexhaki.piece.server." + name).getFields()) {
+                    if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || !java.util.List.class.isAssignableFrom(f.getType())) {
+                        continue;
+                    }
+                    for (Object o : (java.util.List<?>) f.get(null)) {
+                        if (!(o instanceof com.hexhaki.fruit.FruitMove m)) {
+                            continue;
+                        }
+                        moves++;
+                        Check.that(m.cooldown() == null || MoveBook.knows(m.cooldown()), name + ": the book has " + m.name());
+                        Check.that(m.description().length() <= 260 && !m.description().matches("(?i).*\\byou(r|rself)?\\b.*"),
+                            name + ": " + m.name() + " said briefly, never addressing the player");
+                    }
+                }
+            }
+            for (com.hexhaki.fruit.Fruit fruit : com.hexhaki.fruit.Fruit.values()) {
+                String item = com.hexhaki.piece.ui.FruitView.item(FruitShop.key(fruit));
+                Check.that(item.isEmpty() || Files.exists(Path.of("src/main/resources/assets/hexhaki/models/item/" + item.substring(item.indexOf(':') + 1) + ".json"))
+                    || ProgressTests.class.getResource("/assets/hexhaki/models/item/" + item.substring(item.indexOf(':') + 1) + ".json") != null,
+                    fruit + "'s picture: " + item);
+            }
+        } catch (java.io.IOException | ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+        Check.that(moves > 150, "every kit read: " + moves);
     }
 
     static final class Measure implements UiCanvas {
@@ -205,22 +312,22 @@ public final class ProgressTests {
             Check.that(!ProgressRules.brief(a, 1).equals(ProgressRules.brief(a, 0)), a + ": a first point is seen: " + ProgressRules.brief(a, 1));
             Check.that(MasteriesView.symbol(a) != null, a + " has its symbol");
         }
-        boolean[] open = {true, true, true, true, false, false, true, true};
-        int[] even = ProgressRules.spread(new int[] {6, 2, 4, 1, 0, 0, 5, 0}, open, 10);
-        int sum = 0;
-        for (int v : even) {
-            sum += v;
-        }
-        Check.that(sum == 28 && even[4] == 0 && even[5] == 0 && even[0] == 6 && even[7] >= 4 && even[3] >= 4, "the lowest first, none in chains: "
-            + java.util.Arrays.toString(even));
-        Check.that(java.util.Arrays.equals(ProgressRules.spread(new int[8], new boolean[8], 5), new int[8]), "none open: none spent");
+        boolean[] open = {true, true, true, true, true, false, false};
+        int[] even = ProgressRules.spread(new int[] {6, 2, 4, 1, 9, 0, 0}, Attribute.MASTERIES, open, 10);
+        Check.that(java.util.Arrays.equals(even, new int[] {6, 6, 6, 5, 9, 0, 0}) || even[0] + even[1] + even[2] + even[3] == 23 && even[4] == 9,
+            "the lowest first, only this page's: " + java.util.Arrays.toString(even));
+        int[] haki = ProgressRules.spread(new int[] {6, 2, 4, 1, 9, 0, 0}, Attribute.HAKI, open, 10);
+        Check.that(haki[4] == 19 && haki[5] == 0 && haki[6] == 0 && haki[0] == 6, "none into a Haki in chains: " + java.util.Arrays.toString(haki));
+        int[] full = ProgressRules.spread(new int[] {99, 100, 100, 100, 0, 0, 0}, Attribute.MASTERIES, open, 10);
+        Check.that(full[0] == 100 && full[1] == 100, "never past a hundred");
+        Check.that(java.util.Arrays.equals(ProgressRules.spread(new int[7], Attribute.HAKI, new boolean[7], 5), new int[7]), "none open: none spent");
         int most = 0;
         for (long t = 0; t < 6000; t += 90) {
             int n = MasteriesView.heldStep(t);
             Check.that(n >= most, "held longer, never fewer at once");
             most = n;
         }
-        Check.that(MasteriesView.heldStep(0) == 1 && most >= 100, "a press puts in one, a long hold a hundred and more at once");
+        Check.that(MasteriesView.heldStep(0) == 1 && most <= 5, "a press puts in one, a long hold a few at once");
     }
 
     /** The alert: nothing before or after its time, on the screen at every size, a level's arrows either side of its words. */
@@ -253,21 +360,19 @@ public final class ProgressTests {
             LogbookView.Layout l = LogbookView.Layout.of(size[0], size[1]);
             LogbookView.State s = new LogbookView.State(LogbookView.OVERVIEW);
             MasteriesView.Progress p = data.progress();
-            for (Attribute a : Attribute.values()) {
-                int i = a.ordinal();
+            for (int i = 0; i < Attribute.MASTERIES.size(); i++) {
                 int[] row = rowBox(l, i);
-                Check.that(row[3] <= l.bottom(), "row " + a + " above the bottom at " + size[0] + "x" + size[1]);
-                Check.that(("attr:" + i).equals(MasteriesView.at(l, p, s, row[0] + 3, (row[1] + row[3]) / 2.0)), a + "'s row picks it");
-                // 5.7.0: a Haki in chains (the sample's Visual and Conqueror) has no seal: its row only
-                Check.that((p.locked(a) ? "attr:" : "plus:").concat(String.valueOf(i)).equals(MasteriesView.at(l, p, s, row[2] - 6,
-                    (row[1] + row[3]) / 2.0)), a + (p.locked(a) ? " in chains takes no points" : "'s + spends"));
+                String name = Attribute.MASTERIES.get(i).display;
+                Check.that(row[3] <= l.bottom(), name + "'s tile above the bottom at " + size[0] + "x" + size[1]);
+                Check.that(("attr:" + i).equals(MasteriesView.at(l, p, s, row[0] + 3, (row[1] + row[3]) / 2.0)), name + "'s tile picks it");
+                Check.that(("plus:" + i).equals(MasteriesView.at(l, p, s, row[2] - 8, (row[1] + row[3]) / 2.0)), name + "'s + spends");
             }
-            s.picked = Attribute.FRUIT.ordinal();
+            s.picked = 1;
             Check.that(LogbookView.at(new Measure(), l, data, s, l.x0() + 1, l.y0() + 1) == null, "nothing in the corner");
             Check.that("attr:-1".equals(MasteriesView.at(l, p, s, l.list()[0] + 10, l.top() + 10)), "the medal: the player at a glance");
-            for (Attribute a : Attribute.values()) {
+            for (int i = 0; i < Attribute.MASTERIES.size(); i++) {
                 LogbookView.State one = new LogbookView.State(LogbookView.OVERVIEW);
-                one.picked = a.ordinal();
+                one.picked = i;
                 java.util.Set<String> found = new java.util.TreeSet<>();
                 for (int y = l.top(); y < l.bottom(); y += 2) {
                     for (int x = l.detail()[0]; x < l.detail()[1]; x += 2) {
@@ -277,16 +382,17 @@ public final class ProgressTests {
                         }
                     }
                 }
-                Check.that(p.locked(a) ? found.isEmpty() : found.equals(java.util.Set.of("spend:1", "spend:10", "spend:100", "spend:5000",
-                    "auto:" + (p.focus() == a.ordinal() ? -1 : a.ordinal()))), a + "'s buttons at " + size[0] + "x" + size[1] + ": " + found);
+                Check.that(found.equals(java.util.Set.of("spend:1", "spend:5", "spend:10", "spend:5000", "auto:" + (p.focus() == i ? -1 : i))),
+                    Attribute.MASTERIES.get(i) + "'s buttons at " + size[0] + "x" + size[1] + ": " + found);
             }
+            hakiPage(LogbookView.Layout.of(size[0], size[1], LogbookView.HAKI), data);
             MasteriesView.Progress none = new MasteriesView.Progress(p.level(), p.xp(), p.toNext(), p.spent(), 0);
             int[] row = rowBox(l, 0);
             Check.that(("attr:0").equals(MasteriesView.at(l, none, s, row[2] - 6, (row[1] + row[3]) / 2.0)), "no points free: no +");
         }
         for (int[] size : new int[][] {{427, 240}, {640, 360}, {960, 540}}) {
             LogbookView.Layout l = LogbookView.Layout.of(size[0], size[1]);
-            for (int picked = -1; picked < Attribute.values().length; picked++) {
+            for (int picked = -1; picked < Attribute.MASTERIES.size(); picked++) {
                 Measure m = new Measure();
                 LogbookView.State s = new LogbookView.State(LogbookView.OVERVIEW);
                 s.picked = picked;
@@ -295,6 +401,38 @@ public final class ProgressTests {
                     "the page inside its panel, above its buttons (" + size[0] + "x" + size[1] + ", picked " + picked + "): " + m.maxX + " "
                     + m.maxY);
             }
+        }
+    }
+
+    /** The Haki page: three cards, each with its buttons where they are drawn; one in chains takes no points and shows its quest. */
+    static void hakiPage(LogbookView.Layout l, LogbookView.Data data) {
+        MasteriesView.Progress p = data.progress();
+        String size = l.width() + "x" + l.height();
+        java.util.Map<Attribute, java.util.Set<String>> found = new java.util.EnumMap<>(Attribute.class);
+        for (int y = l.top(); y < l.bottom(); y += 2) {
+            for (int x = l.x0(); x < l.x1(); x += 2) {
+                String at = com.hexhaki.piece.ui.HakiView.at(l, p, x, y);
+                if (at != null) {
+                    int third = Math.min(2, Math.max(0, (x - l.x0()) * 3 / (l.x1() - l.x0())));
+                    found.computeIfAbsent(Attribute.HAKI.get(third), k -> new java.util.TreeSet<>()).add(at);
+                }
+            }
+        }
+        for (Attribute a : Attribute.HAKI) {
+            java.util.Set<String> at = found.getOrDefault(a, java.util.Set.of());
+            Check.that(at.contains("haki:" + a.ordinal()) && at.contains("goto:" + ProgressRules.lock(a)) && at.contains("goto:" + ProgressRules.advanced(a)),
+                a + "'s card and the quests of its two stages at " + size + ": " + at);
+            boolean puts = at.contains("put:" + a.ordinal() + ":1") && at.contains("put:" + a.ordinal() + ":5")
+                && at.contains("put:" + a.ordinal() + ":10") && at.contains("put:" + a.ordinal() + ":5000");
+            Check.that(puts == (p.room(a) > 0) && (!p.locked(a) || at.stream().noneMatch(v -> v.startsWith("put:") || v.startsWith("auto:"))),
+                a + (p.locked(a) ? " in chains takes no points" : "'s buttons") + " at " + size + ": " + at);
+        }
+        int[] put = com.hexhaki.piece.ui.HakiView.put("put:5:10");
+        Check.that(put[0] == 5 && put[1] == 10 && com.hexhaki.piece.ui.HakiView.put("haki:5") == null, "what a button puts, and where");
+        for (double time = 0; time < 3; time += 0.7) {
+            Measure m = new Measure();
+            com.hexhaki.piece.ui.HakiView.draw(m, l, data, new LogbookView.State(LogbookView.HAKI), "", time);
+            Check.that(m.minX >= l.x0() && m.maxX <= l.x1() && m.minY >= l.y0() && m.maxY <= l.y1(), "the Haki page inside its panel at " + size);
         }
     }
 
@@ -328,11 +466,19 @@ public final class ProgressTests {
             "a ship sunk: XP; her stoves: her captain's Expertise");
         Check.that(read(src + "treasure/BuriedChest.java").contains("ProgressServer.treasure(finder)"), "a treasure found: XP");
         Check.that(read(src + "server/RobberyServer.java").contains("ProgressServer.robbery(player)"), "a robbery: XP");
-        Check.that(read(src + "server/ObservationServer.java").contains("ProgressRules.dodge(") && read(src + "server/ObservationServer.java").contains("catching(player)")
-            && read(src + "server/ObservationServer.java").contains("ProgressRules.senseRange("), "Visual: dodge, catch, range");
+        Check.that(read(src + "server/ObservationServer.java").contains("ProgressRules.dodge(") && read(src + "server/ObservationServer.java").contains("HakiEnergy.dodge("),
+            "Visual: its odds by its points, each dodge paid for");
         Check.that(read(src + "server/ConquerorRelease.java").contains("radius *= range(player)")
-            && read(src + "server/ConquerorRelease.java").contains("ProgressRules.conquerorStun(")
-            && read(src + "server/ConquerorGust.java").contains("ProgressRules.conquerorPressure(points)"), "Conqueror's: range, stun, pressure");
+            && read(src + "server/ConquerorRelease.java").contains("ProgressRules.conquerorRange(")
+            && read(src + "server/ConquerorRelease.java").contains("ProgressRules.CONQUEROR_ADVANCED"), "Conqueror's: range by its points, force by its quests");
+        String pays = read(src + "server/EnergyServer.java");
+        Check.that(pays.contains("HakiEnergy.coat(") && pays.contains("HakiEnergy.visual(") && pays.contains("HakiEnergy.refill("),
+            "Armament, Ryou and Visual burn the one Energy");
+        try (java.util.stream.Stream<Path> all = Files.walk(Path.of("src/main/java"))) {
+            for (Path file : all.filter(f -> f.toString().endsWith(".java")).toList()) {
+                Check.that(!Files.readString(file).contains("FruitEnergy"), "no fruit energy left: " + file);
+            }
+        }
         Check.that(read(src + "client/HealthBar.java").contains("VanillaGuiOverlay.PLAYER_HEALTH") && read(src + "client/HealthBar.java").contains("event.setCanceled(true)")
             && read(src + "client/HealthBar.java").contains("gui.leftHeight += 10"), "the hearts replaced by the bar, the rows above kept in place");
         String net = read(src + "network/PieceNetwork.java");
@@ -348,10 +494,10 @@ public final class ProgressTests {
             "its subtitle");
         Check.that(read(src + "server/PieceCommands.java").contains("Commands.m_82127_(\"level\").requires(OPERATOR)"), "/hp level for operators");
         String commands = read(src + "server/PieceCommands.java");
-        Check.that(commands.contains("stats.then(Commands.m_82127_(\"all\").then(anyone(Commands.m_82129_(\"value\", IntegerArgumentType.integer(0, 5000))")
+        Check.that(commands.contains("stats.then(Commands.m_82127_(\"all\").then(anyone(Commands.m_82129_(\"value\", IntegerArgumentType.integer(0, 100))")
             && commands.contains("stats(context, null, IntegerArgumentType.getInteger(context, \"value\"))))"),
             "/hp stats all <n>: every attribute at once");
-        Check.that(commands.contains("/hp stats all <0-5000>"), "/hp stats all in the operator's help");
+        Check.that(commands.contains("/hp stats all <0-100>"), "/hp stats all in the operator's help");
         // every command that sets something of a player's takes a player's name at its end (the server's console has no player of its own)
         for (String own : new String[] {"static int stats(", "static int statsSay(", "static int hakiUnlock(", "static int fruitGive(",
             "static int willSet(", "static int willReset(", "static int max(", "static int renown(", "static int wanted(", "static int reset("}) {

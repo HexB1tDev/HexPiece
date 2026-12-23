@@ -13,11 +13,9 @@ package com.hexhaki.piece.server;
 import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.family.Outing;
 import com.hexhaki.piece.fleet.Decks;
-import com.hexhaki.piece.fleet.FleetShip;
 import com.hexhaki.piece.npc.Civilian;
 import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.npc.HeartLines;
-import com.hexhaki.piece.npc.Kiss;
 import com.hexhaki.piece.npc.SeaBonds;
 import com.hexhaki.piece.npc.SeaFighter;
 import java.util.HashMap;
@@ -25,7 +23,6 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -301,13 +298,13 @@ public final class Hearts {
         }
         Outing outing = Outing.of(Decks.aboard(player) != null, Math.floorMod(level.m_46468_(), 24000L), level.m_46471_(), player.m_217043_().m_188503_(1 << 16));
         heart.date = new Date(outing, npc.m_20148_(), now);
-        player.m_5661_(Component.m_237113_("\u00a7d" + FamilyServer.name(npc) + " follows. \u00a77" + switch (outing) {
+        Say.to(player, Say.Look.LOVE, FamilyServer.name(npc), "follows \u00a77" + switch (outing) {
             case SEA -> "Stand still on deck.";
             case STARS, SUNSET -> "Find a spot under the open sky and stand still.";
             case RAIN -> "Go out in the rain and stand still.";
             case SHORE -> "Go down to the water and stand still.";
             case MEAL -> "Give them something to eat.";
-        }), true);
+        });
         return line(npc, player, outing.asked(), 0);
     }
 

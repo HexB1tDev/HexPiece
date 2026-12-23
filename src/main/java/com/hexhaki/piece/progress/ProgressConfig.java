@@ -17,74 +17,63 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The owner's Progression list, phase 1: every number of the levels and the attributes (the owner: "All quest requirements, rewards,
- * durations and attribute bonuses must be configurable, persistent, server-authoritative"). Defaults here; a server's
- * {@code config/hexpiece-progression.json} (written with these defaults the first time, server/ProgressServer) overrides any of them;
- * the server sends the client what it shows (network/S2CProgress). Pure: read from fleet/MiniJson's maps.
+ * Every number of the levels, the attributes and the fruits' prices. Defaults here; a server's {@code config/hexpiece-progression.json}
+ * (written with these defaults the first time, server/ProgressServer) overrides any of them; the server sends the client what it shows
+ * (network/S2CProgress). Pure: read from fleet/MiniJson's maps.
  *
- * <p>Fruit moves unlock by points in the Fruit attribute (the owner: "Devil Fruit abilities unlock through Fruit attribute investment
- * instead of player levels"): by the key a move sits on, Z 0, X 5, C 10, V 20, B 30, N 40 and M (a fruit's Awakening, where it has one)
- * 50; a move named in {@link #moves} (by its fruit and name) needs its own number (the owner: "Requirements must be configurable per
- * fruit and ability").</p>
+ * <p>A fruit's moves are bought one by one with skill points in the Fruit tab: each costs what its weight costs ({@link MoveBook}), or its
+ * own number in {@link #moves} (by its fruit and name).</p>
  */
 public final class ProgressConfig {
     /** The levels: the XP from one level to the next is {@code base + linear * level + square * level^2}; the highest level. */
     public double xpBase = 50.0;
     public double xpLinear = 12.0;
     public double xpSquare = 0.35;
-    /** The highest level (the owner, 5.6.9: "the max level should be like ... 5,000"). */
-    public int maxLevel = 5000;
+    /** Levels have no end anyone is told of; the counting stops quietly here. */
+    public int maxLevel = 9999;
 
     /**
-     * The file's version: a file older than this has the defaults that changed since in place of its own (version 2, 5.7.0: the
-     * highest level 500 to 5000, Vitality levelling off at {@link #vitalityMost}) and is written again.
+     * The file's version: a file older than this keeps its experience and event settings and takes everything else anew (version 3: four
+     * masteries and three Haki of 100 points each, no level cap, a fruit's moves bought by their weight).
      */
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
     /** Whether the file read was older than {@link #VERSION} (server/ProgressServer writes it again). */
     public boolean stale;
 
     /**
-     * 5.7.0, the one power system (the owner: "it should be different for each one of the things ... 100 points for visual being the
-     * maximum ... each one equals like 1% ... Conquer can go up to 5,000 ... Fruit ... up to 5,000, also making it ridiculous at 5,000
-     * ... Same for all the others ... a long time grinding thing"): each attribute takes at most {@link #caps} points (Visual 100, the
-     * rest 5,000) and its effect grows in a straight line to its "at the top" value at the cap. Vitality: the first points give
-     * {@code vitalityHealth} health each up to {@code vitalityMost} (Minecraft's own most health is 1024); every point past that makes
-     * the player tougher (damage taken divided by up to {@code 1 + vitalityToughness} at the cap), the health bar showing the health so
-     * gained.
+     * Each attribute takes at most {@link #caps} points, and its effect grows in a straight line to its "at the top" value there.
+     * Strength: a fruit's, an ability's and a Haki punch's damage. Stamina: the pool of Energy every Haki burns. Vitality: the first half
+     * of the points give health up to {@code vitalityMost} (Minecraft's own most health is 1024), the second half make the player tougher
+     * (damage taken divided by up to {@code 1 + vitalityToughness}), the health bar showing the health so gained. Armament and Visual: the
+     * share of their Haki's Energy no longer burnt, and Visual's chance to slip a blow, from {@code visualDodgeBase} up. Conqueror: the
+     * release's and the gust's range, up to {@code 1 + conquerorRange} times.
      */
-    public final int[] caps = {5000, 5000, 5000, 5000, 100, 5000, 5000, 5000};
-    public double vitalityHealth = 2.0;
+    public final int[] caps = {100, 100, 100, 100, 100, 100, 100};
+    public double strengthBonus = 2.0;
+    public double staminaBase = 200.0;
+    public double staminaBonus = 800.0;
+    public double vitalityHealth = 20.0;
     public double vitalityMost = 1000.0;
     public double vitalityToughness = 9.0;
-    public double enduranceReduction = 0.6;
-    public double enduranceKnockbackMax = 1.0;
-    public double combatBonus = 4.0;
-    public double armamentBonus = 4.0;
-    public double armamentGuard = 0.4;
-    public double armamentDurability = 3.0;
-    public double visualDodge = 1.0;
-    public double visualCatch = 1.0;
-    public double visualRange = 32.0;
-    public double conquerorRange = 2.0;
-    public double conquerorStun = 4.0;
-    public double conquerorPressure = 4.0;
-    public double fruitBonus = 9.0;
     public double expertiseSpeed = 3.0;
     public double expertiseRepair = 1.5;
     public double expertiseLuck = 5.0;
+    public double armamentSaving = 0.6;
+    public double visualSaving = 0.5;
+    public double visualDodgeBase = 0.25;
+    public double visualDodge = 0.8;
+    public double conquerorRange = 2.0;
 
     /** The most points {@code a} takes. */
     public int cap(Attribute a) {
         return Math.max(1, this.caps[a.ordinal()]);
     }
 
-    /**
-     * Fruit points a move needs by its key (Z X C V B N M), and by a fruit's move's own name. A fruit's Awakening is the last thing its
-     * leveling unlocks: it needs {@link #awakening}, and never less than ten points over the most any key needs (6.2.9).
-     */
-    public final Map<String, Integer> keys = new LinkedHashMap<>(Map.of("Z", 0, "X", 5, "C", 10, "V", 20, "B", 30, "N", 40, "M", 50));
-    public int awakening = 60;
+    /** What a move of each weight costs to unlock, and the fruit moves with a price of their own (moveKey). */
+    public final Map<MoveBook.Weight, Integer> prices = new java.util.EnumMap<>(MoveBook.Weight.class);
     public final Map<String, Integer> moves = new HashMap<>();
+    /** Every fruit move's rest is multiplied by this. */
+    public double cooldowns = 1.0;
 
     /** The XP each deed is worth (server/ProgressServer and, later, the quests). */
     public final Map<String, Double> xp = new LinkedHashMap<>();
@@ -106,6 +95,9 @@ public final class ProgressConfig {
     }
 
     public ProgressConfig() {
+        for (MoveBook.Weight w : MoveBook.Weight.values()) {
+            this.prices.put(w, w.price);
+        }
         for (com.hexhaki.piece.event.WorldEvent e : com.hexhaki.piece.event.WorldEvent.values()) {
             this.events.put(e.key(), new EventSetting(true, e.minutes, e.xp, e.hexes, e.level));
         }
@@ -139,31 +131,13 @@ public final class ProgressConfig {
         return this.xp.getOrDefault(deed, 0.0);
     }
 
-    /** A move's key letter as the kits write it ("Z", "[N]", "[M]", "LMB hold": the first letter of Z X C V B N M, else null). */
-    public static String key(String raw) {
-        if (raw == null) {
-            return null;
-        }
-        String k = raw.replace("[", "").replace("]", "").trim().toUpperCase(Locale.ROOT);
-        return k.length() >= 1 && "ZXCVBNM".indexOf(k.charAt(0)) >= 0 && (k.length() == 1 || !Character.isLetter(k.charAt(1)))
-            ? k.substring(0, 1) : null;
-    }
-
-    /** The Fruit points {@code fruit}'s move {@code name} on key {@code rawKey} needs (0 for a move on no key of these). */
-    public int fruitPoints(String fruit, String name, String rawKey) {
+    /** The points {@code fruit}'s move {@code name} costs ({@code line}: its line in the book); a gift of the fruit or its form nothing. */
+    public int price(String fruit, String name, MoveBook.Line line) {
         Integer own = this.moves.get(moveKey(fruit, name));
         if (own != null) {
             return Math.max(0, own);
         }
-        if (name != null && name.toLowerCase(Locale.ROOT).contains("awaken")) {
-            int last = 0;
-            for (int points : this.keys.values()) {
-                last = Math.max(last, points);
-            }
-            return Math.max(this.awakening, last + 10); // the last unlock of all
-        }
-        String key = key(rawKey);
-        return key == null ? 0 : Math.max(0, this.keys.getOrDefault(key, 0));
+        return line == null || line.gift() ? 0 : Math.max(0, this.prices.getOrDefault(line.weight(), line.weight().price));
     }
 
     static String moveKey(String fruit, String name) {
@@ -187,46 +161,37 @@ public final class ProgressConfig {
             c.xpBase = num(l.get("xp_base"), c.xpBase, 1, 1e7);
             c.xpLinear = num(l.get("xp_linear"), c.xpLinear, 0, 1e6);
             c.xpSquare = num(l.get("xp_square"), c.xpSquare, 0, 1e5);
-            if (version >= 2) {
-                c.maxLevel = (int) num(l.get("max_level"), c.maxLevel, 2, 10_000);
+            if (version >= 3) {
+                c.maxLevel = (int) num(l.get("max_level"), c.maxLevel, 2, 9999);
             }
         }
         Object attributes = m.get("attributes");
-        if (attributes instanceof Map<?, ?> a && version >= 2) { // an older file's attributes meant other things: the new defaults
+        if (attributes instanceof Map<?, ?> a && version >= 3) { // an older file's attributes were others: the new defaults
             for (Attribute at : Attribute.values()) {
                 c.caps[at.ordinal()] = (int) num(a.get(capKey(at)), c.caps[at.ordinal()], 1, 100_000);
             }
-            c.vitalityHealth = num(a.get("vitality_health_per_point"), c.vitalityHealth, 0, 100);
+            c.strengthBonus = num(a.get("strength_bonus_at_top"), c.strengthBonus, 0, 1000);
+            c.staminaBase = num(a.get("stamina_energy_at_start"), c.staminaBase, 10, 1e6);
+            c.staminaBonus = num(a.get("stamina_energy_added_at_top"), c.staminaBonus, 0, 1e6);
+            c.vitalityHealth = num(a.get("vitality_health_per_point"), c.vitalityHealth, 0, 1000);
             c.vitalityMost = num(a.get("vitality_health_most"), c.vitalityMost, 0, 1004);
             c.vitalityToughness = num(a.get("vitality_toughness_at_top"), c.vitalityToughness, 0, 1000);
-            c.enduranceReduction = num(a.get("endurance_reduction_at_top"), c.enduranceReduction, 0, 0.95);
-            c.enduranceKnockbackMax = num(a.get("endurance_knockback_at_top"), c.enduranceKnockbackMax, 0, 1);
-            c.combatBonus = num(a.get("combat_bonus_at_top"), c.combatBonus, 0, 1000);
-            c.armamentBonus = num(a.get("armament_bonus_at_top"), c.armamentBonus, 0, 1000);
-            c.armamentGuard = num(a.get("armament_guard_at_top"), c.armamentGuard, 0, 0.95);
-            c.armamentDurability = num(a.get("armament_durability_at_top"), c.armamentDurability, 0, 1000);
-            c.visualDodge = num(a.get("visual_dodge_at_top"), c.visualDodge, 0, 1);
-            c.visualCatch = num(a.get("visual_catch_at_top"), c.visualCatch, 0, 1);
-            c.visualRange = num(a.get("visual_range_at_top"), c.visualRange, 0, 256);
-            c.conquerorRange = num(a.get("conqueror_range_at_top"), c.conquerorRange, 0, 100);
-            c.conquerorStun = num(a.get("conqueror_stun_at_top"), c.conquerorStun, 0, 100);
-            c.conquerorPressure = num(a.get("conqueror_pressure_at_top"), c.conquerorPressure, 0, 100);
-            c.fruitBonus = num(a.get("fruit_bonus_at_top"), c.fruitBonus, 0, 1000);
             c.expertiseSpeed = num(a.get("expertise_speed_at_top"), c.expertiseSpeed, 0, 100);
             c.expertiseRepair = num(a.get("expertise_repair_at_top"), c.expertiseRepair, 0, 100);
             c.expertiseLuck = num(a.get("expertise_luck_at_top"), c.expertiseLuck, 0, 100);
+            c.armamentSaving = num(a.get("armament_energy_saved_at_top"), c.armamentSaving, 0, 1);
+            c.visualSaving = num(a.get("visual_energy_saved_at_top"), c.visualSaving, 0, 1);
+            c.visualDodgeBase = num(a.get("visual_dodge_at_start"), c.visualDodgeBase, 0, 1);
+            c.visualDodge = num(a.get("visual_dodge_at_top"), c.visualDodge, 0, 1);
+            c.conquerorRange = num(a.get("conqueror_range_at_top"), c.conquerorRange, 0, 100);
         }
-        Object unlocks = m.get("fruit_unlocks");
-        if (unlocks instanceof Map<?, ?> u) {
-            if (u.get("keys") instanceof Map<?, ?> keys) {
-                for (Map.Entry<?, ?> e : keys.entrySet()) {
-                    String k = key(String.valueOf(e.getKey()));
-                    if (k != null) {
-                        c.keys.put(k, (int) num(e.getValue(), c.keys.getOrDefault(k, 0), 0, 100_000));
-                    }
+        if (m.get("fruits") instanceof Map<?, ?> u) {
+            if (u.get("prices") instanceof Map<?, ?> prices) {
+                for (MoveBook.Weight w : MoveBook.Weight.values()) {
+                    c.prices.put(w, (int) num(prices.get(w.name().toLowerCase(Locale.ROOT)), c.prices.get(w), 0, 100_000));
                 }
             }
-            c.awakening = (int) num(u.get("awakening"), c.awakening, 0, 100_000);
+            c.cooldowns = num(u.get("cooldown_times"), c.cooldowns, 0.05, 20);
             if (u.get("moves") instanceof Map<?, ?> fruits) {
                 for (Map.Entry<?, ?> f : fruits.entrySet()) {
                     if (f.getValue() instanceof Map<?, ?> moves) {
@@ -279,7 +244,7 @@ public final class ProgressConfig {
     public String write() {
         StringBuilder s = new StringBuilder();
         s.append("{\n");
-        s.append("  \"_note\": \"HexPiece progression. Edit and restart the server. XP from one level to the next: xp_base + xp_linear * level + xp_square * level^2. Each attribute takes at most its max_points; its effect grows in a straight line to its at_top value there. Vitality: health_per_point each up to vitality_health_most (Minecraft's own most is 1024), then tougher (damage divided by up to 1 + vitality_toughness_at_top).\",\n");
+        s.append("  \"_note\": \"HexPiece progression. Edit and restart the server. XP from one level to the next: xp_base + xp_linear * level + xp_square * level^2. Each attribute takes at most its max_points; its effect grows in a straight line to its at_top value there. fruits: what a move of each weight costs in the Fruit tab, how many times as long every fruit cooldown is, and a price of its own for a move by its fruit and name.\",\n");
         s.append("  \"version\": ").append(VERSION).append(",\n");
         s.append("  \"levels\": {\"xp_base\": ").append(n(this.xpBase)).append(", \"xp_linear\": ").append(n(this.xpLinear))
             .append(", \"xp_square\": ").append(n(this.xpSquare)).append(", \"max_level\": ").append(this.maxLevel).append("},\n");
@@ -289,28 +254,25 @@ public final class ProgressConfig {
             rows.add(new Object[] {capKey(at), (double) this.caps[at.ordinal()]});
         }
         Object[][] more = {
-            {"vitality_health_per_point", this.vitalityHealth}, {"vitality_health_most", this.vitalityMost},
-            {"vitality_toughness_at_top", this.vitalityToughness}, {"endurance_reduction_at_top", this.enduranceReduction},
-            {"endurance_knockback_at_top", this.enduranceKnockbackMax}, {"combat_bonus_at_top", this.combatBonus},
-            {"armament_bonus_at_top", this.armamentBonus}, {"armament_guard_at_top", this.armamentGuard},
-            {"armament_durability_at_top", this.armamentDurability}, {"visual_dodge_at_top", this.visualDodge},
-            {"visual_catch_at_top", this.visualCatch}, {"visual_range_at_top", this.visualRange},
-            {"conqueror_range_at_top", this.conquerorRange}, {"conqueror_stun_at_top", this.conquerorStun},
-            {"conqueror_pressure_at_top", this.conquerorPressure}, {"fruit_bonus_at_top", this.fruitBonus},
+            {"strength_bonus_at_top", this.strengthBonus}, {"stamina_energy_at_start", this.staminaBase},
+            {"stamina_energy_added_at_top", this.staminaBonus}, {"vitality_health_per_point", this.vitalityHealth},
+            {"vitality_health_most", this.vitalityMost}, {"vitality_toughness_at_top", this.vitalityToughness},
             {"expertise_speed_at_top", this.expertiseSpeed}, {"expertise_repair_at_top", this.expertiseRepair},
-            {"expertise_luck_at_top", this.expertiseLuck}};
+            {"expertise_luck_at_top", this.expertiseLuck}, {"armament_energy_saved_at_top", this.armamentSaving},
+            {"visual_energy_saved_at_top", this.visualSaving}, {"visual_dodge_at_start", this.visualDodgeBase},
+            {"visual_dodge_at_top", this.visualDodge}, {"conqueror_range_at_top", this.conquerorRange}};
         rows.addAll(java.util.Arrays.asList(more));
         Object[][] a = rows.toArray(new Object[0][]);
         for (int i = 0; i < a.length; i++) {
             s.append("    \"").append(a[i][0]).append("\": ").append(n((Double) a[i][1])).append(i + 1 < a.length ? ",\n" : "\n");
         }
         s.append("  },\n");
-        s.append("  \"fruit_unlocks\": {\"keys\": {");
+        s.append("  \"fruits\": {\"prices\": {");
         int k = 0;
-        for (Map.Entry<String, Integer> e : this.keys.entrySet()) {
-            s.append(k++ == 0 ? "" : ", ").append('"').append(e.getKey()).append("\": ").append(e.getValue());
+        for (MoveBook.Weight w : MoveBook.Weight.values()) {
+            s.append(k++ == 0 ? "" : ", ").append('"').append(w.name().toLowerCase(Locale.ROOT)).append("\": ").append(this.prices.get(w));
         }
-        s.append("}, \"awakening\": ").append(this.awakening).append(", \"moves\": {");
+        s.append("}, \"cooldown_times\": ").append(n(this.cooldowns)).append(", \"moves\": {");
         Map<String, Map<String, Integer>> byFruit = new java.util.TreeMap<>();
         for (Map.Entry<String, Integer> e : this.moves.entrySet()) {
             int cut = e.getKey().indexOf('/');
@@ -359,10 +321,5 @@ public final class ProgressConfig {
 
     static String n(double v) {
         return v == Math.rint(v) && Math.abs(v) < 1e15 ? String.valueOf((long) v) : String.valueOf(v);
-    }
-
-    /** The keys the Fruit page lists, in key order. */
-    public List<String> keyOrder() {
-        return List.of("Z", "X", "C", "V", "B", "N", "M");
     }
 }

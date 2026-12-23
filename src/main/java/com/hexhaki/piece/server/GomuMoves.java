@@ -11,9 +11,7 @@
 package com.hexhaki.piece.server;
 
 import com.hexhaki.data.HakiData;
-import com.hexhaki.data.HakiType;
 import com.hexhaki.devilfruit.data.AbilityMode;
-import com.hexhaki.devilfruit.data.GearAbility;
 import com.hexhaki.devilfruit.data.GearData;
 import com.hexhaki.devilfruit.gameplay.GearServerController;
 import com.hexhaki.fx.Impact;
@@ -33,7 +31,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -91,8 +88,9 @@ public final class GomuMoves {
 
     /** A wound-up punch goes by itself after this long. */
     static final int HOLD_MOST = 200;
-    /** Rests (ticks), by the move's number. */
-    static final int[] REST = {30, 140, 120, 6};
+    /** The base form's moves, and the least time between two swings (ticks); their rests are server/NikaRests'. */
+    static final int MOVES = 4;
+    static final int SWING_REST = 6;
     static final float JET_DAMAGE = 7.0F;
     static final float JET_CHARGED = 9.0F;
     static final float ROCKET_DAMAGE = 12.0F;
@@ -120,7 +118,6 @@ public final class GomuMoves {
         boolean holding;
         long flyAt;
         double told;
-        final long[] next = new long[4];
         Vec3 grip;
         boolean mayfly;
         boolean lent;
@@ -147,15 +144,6 @@ public final class GomuMoves {
     /** Armament or Ryou on: the fists come coated. */
     static boolean haki(ServerPlayer player) {
         return HakiData.flag(player, "armamentOn") || HakiData.flag(player, "acocOn");
-    }
-
-    /** What Haki makes of a blow (as the original's dawnPower: Armament's mastery, more with the Ryou). */
-    static float power(ServerPlayer player) {
-        if (!haki(player)) {
-            return 1.0F;
-        }
-        float f = HakiData.mastery(player, HakiType.ARMAMENT) / 1000.0F;
-        return (HakiData.flag(player, "acocOn") ? 1.75F : 1.4F) + 0.45F * f;
     }
 
     /** Whether any move of the Nika fruit has {@code player}'s body now, in either form (the Conqueror's Haki waits for it). */
@@ -209,7 +197,7 @@ public final class GomuMoves {
                 }
                 return;
             }
-            if (move < 0 || move >= REST.length || !ready(player) || gathering(player) || GearServerController.locked(player) || player.m_20159_()) {
+            if (move < 0 || move >= MOVES || !ready(player) || gathering(player) || GearServerController.locked(player) || player.m_20159_()) {
                 return;
             }
             if (s == null) {
@@ -217,16 +205,10 @@ public final class GomuMoves {
                 STATES.put(player.m_20148_(), s);
             }
             long now = now(player);
-            if (s.doing != NONE || now < s.next[move] && !HakiServerController.noCooldowns(player) || !CombatActions.fruitMay(player, now)) {
+            if (s.doing != NONE || !NikaRests.over(player, NikaRests.Rest.of(move)) || !CombatActions.fruitMay(player, now)) {
                 return;
             }
-            GearAbility ability = switch (move) {
-                case GomuClock.JET -> GearAbility.PISTOL;
-                case GomuClock.ROCKET -> GearAbility.ROCKET;
-                case GomuClock.FLURRY -> GearAbility.GATLING;
-                default -> GearAbility.PISTOL;
-            };
-            if (!learnt(player, ability)) {
+            if (!learnt(player, NikaRests.Rest.of(move))) {
                 return;
             }
             switch (move) {
@@ -259,34 +241,19 @@ public final class GomuMoves {
             return;
         }
         if (move == DAWN) {
-            if (learnt(player, GearAbility.WHIP)) {
+            if (learnt(player, NikaRests.Rest.DAWN)) {
                 NikaWhip.start(player, true);
             }
-        } else if (learnt(player, GearAbility.GIANT) && rested(player, "cd_bajrang", "The Bajrang Gun")) {
+        } else if (learnt(player, NikaRests.Rest.BAJRANG) && NikaRests.over(player, NikaRests.Rest.BAJRANG)) {
             BajrangGun.begin(player);
         }
         GearServerController.broadcast(player);
         GearServerController.sync(player);
     }
 
-    /** Whether the fruit's mastery has reached {@code ability}; its key says so when it has not. */
-    static boolean learnt(ServerPlayer player, GearAbility ability) {
-        if (GearData.unlocked(player, ability)) {
-            return true;
-        }
-        player.m_5661_(Component.m_237113_("\u00a77Devil Fruit mastery " + ability.mastery + " required."), true);
-        return false;
-    }
-
-    /** Whether the move that rests until {@code key} (GearData) may be thrown again; its key says how long is left when it may not. */
-    static boolean rested(ServerPlayer player, String key, String name) {
-        long left = GearData.longValue(player, key) - now(player);
-        if (left <= 0 || HakiServerController.noCooldowns(player)) {
-            return true;
-        }
-        long s = (left + 19) / 20;
-        player.m_5661_(Component.m_237113_("\u00a77" + name + " rests: " + s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60), true);
-        return false;
+    /** Whether {@code player} has bought the move that rests as {@code rest} (the log's Fruit tab); the board shows its price if not. */
+    static boolean learnt(ServerPlayer player, NikaRests.Rest rest) {
+        return com.hexhaki.piece.progress.FruitUnlocks.nika(player, rest.move);
     }
 
     /** One's own screen told how long {@code move} still rests ({@code key}: until when, GearData): as it begins, and on coming back. */
@@ -324,18 +291,12 @@ public final class GomuMoves {
             pitch * (0.96F + 0.08F * player.m_217043_().m_188501_()));
     }
 
-    /** {@code move} rests: {@link #REST} ticks from now, shortened by the fruit's Tempo; its user's screen is told. */
-    static void cool(ServerPlayer player, State s, int move, long now) {
+    /** {@code move} rests from now (server/NikaRests); its user's screen is told. */
+    static void cool(ServerPlayer player, int move) {
         if (!GearData.flag(player, "gear5")) {
             PowerTalk.used(player, "nika", 30); // in Gear 5 whoever is near speaks of that (server/PowerTalk.drums)
         }
-        if (HakiServerController.noCooldowns(player)) {
-            return;
-        }
-        int ticks = Math.max(1, Math.round(REST[move] * (1.0F - 0.32F * GearData.rank01(player,
-            com.hexhaki.devilfruit.data.GearUpgrade.TEMPO))));
-        s.next[move] = now + ticks;
-        PieceNetwork.sendTo(player, message(player, GomuClock.COOL, move, Vec3.f_82478_, Vec3.f_82478_, 0, 0, 0, 0, ticks));
+        NikaRests.begin(player, NikaRests.Rest.of(move), SWING_REST);
     }
 
     /** The user's shoulder, near enough: every client starts the arm at the shoulder it draws. */
@@ -437,14 +398,14 @@ public final class GomuMoves {
         }
         if (t >= GomuClock.jet(s.reach)) {
             s.doing = NONE;
-            cool(player, s, GomuClock.JET, now);
+            cool(player, GomuClock.JET);
             HakiServerController.animate(player, "__clear__", 3);
         }
     }
 
     /** The fist on a body. */
     static void jet(ServerPlayer player, State s, LivingEntity body) {
-        float damage = GearServerController.punchDamage(player, JET_DAMAGE + JET_CHARGED * (float) s.charge) * power(player);
+        float damage = GearServerController.punchDamage(player, JET_DAMAGE + JET_CHARGED * (float) s.charge);
         double push = (s.haki ? 1.5 : 0.95) + 1.3 * s.charge;
         Vec3 thrown = s.way.m_82490_(push).m_82520_(0, 0.28 + 0.12 * s.charge, 0);
         Vec3 at = StyleCombat.middle(body);
@@ -467,7 +428,7 @@ public final class GomuMoves {
         double crater = 0.6 + 1.5 * s.charge + (s.haki ? 0.6 : 0.0);
         fx(player, GomuClock.HIT, 0, at, s.way, 0, s.haki ? 1 : 0, GomuClock.HIT_WALL, r, 0);
         Craters.open(level, player, at, crater);
-        ShipStrikes.sphere(player, at, r + 0.6, GearServerController.punchDamage(player, JET_DAMAGE + JET_CHARGED * (float) s.charge) * power(player));
+        ShipStrikes.sphere(player, at, r + 0.6, GearServerController.punchDamage(player, JET_DAMAGE + JET_CHARGED * (float) s.charge));
         PieceSounds.playAt(player, at.f_82479_, at.f_82480_, at.f_82481_, GearSounds.DAWN_PISTOL, 1.0F, 1.0F - 0.3F * (float) s.charge);
         sound(player, at, ModSounds.GEAR5_BAJRANG_IMPACT.get(), 0.35F + 0.6F * (float) s.charge, 1.35F - 0.3F * (float) s.charge);
         Impact.quake(level, at, 12.0 + 12.0 * s.charge, 0.3F + 0.5F * (float) s.charge, 9);
@@ -479,7 +440,7 @@ public final class GomuMoves {
     static void grab(ServerPlayer player, State s, long now) {
         LivingEntity target = PikaMoves.aimed(player, GomuClock.ROCKET_RANGE, 0.07);
         if (target == null || !PikaMoves.seen(player, player.m_146892_(), StyleCombat.middle(target))) {
-            player.m_5661_(Component.m_237113_("\u00a77Rocket needs a target within " + (int) GomuClock.ROCKET_RANGE + " blocks."), true);
+            Say.hint(player, Say.Look.FRUIT, "Rocket needs a target within " + (int) GomuClock.ROCKET_RANGE + " blocks");
             return;
         }
         s.doing = GRAB;
@@ -502,7 +463,7 @@ public final class GomuMoves {
         player.f_19789_ = 0.0F;
         if (target == null || !target.m_6084_() || target.m_9236_() != player.m_9236_()) {
             end(player, false);
-            cool(player, s, GomuClock.ROCKET, now);
+            cool(player, GomuClock.ROCKET);
             return;
         }
         if (!s.holding && now - s.since >= GomuClock.grab(s.reach)) {
@@ -536,7 +497,7 @@ public final class GomuMoves {
                     meet(player, s, now);
                 } else {
                     end(player, false); // something stands in the way
-                    cool(player, s, GomuClock.ROCKET, now);
+                    cool(player, GomuClock.ROCKET);
                 }
             }
         }
@@ -575,9 +536,9 @@ public final class GomuMoves {
         flat = flat.m_82553_() < 0.15 ? StyleCombat.facing(player) : flat.m_82541_();
         double speed = s.haki ? 3.6 : 2.3;
         Vec3 thrown = flat.m_82490_(speed).m_82520_(0, (s.haki ? 0.75 : 0.6) + Math.max(0.0, way.f_82480_) * 0.6, 0);
-        blow(player, target, GearServerController.punchDamage(player, ROCKET_DAMAGE) * power(player), thrown, Hit.Weight.HEAVY, s.haki);
+        blow(player, target, GearServerController.punchDamage(player, ROCKET_DAMAGE), thrown, Hit.Weight.HEAVY, s.haki);
         s.doing = NONE;
-        cool(player, s, GomuClock.ROCKET, now);
+        cool(player, GomuClock.ROCKET);
         s.falling = true;
         s.grounded = 0;
         fx(player, GomuClock.LAND, target.m_19879_(), at.m_82546_(way.m_82490_(target.m_20205_() * 0.4)), way, 0, s.haki ? 1 : 0, 0, s.haki ? 1.15 : 0.85, 0);
@@ -627,7 +588,7 @@ public final class GomuMoves {
             sound(player, eye, ModSounds.GEAR5_GATLING.get(), 0.75F, 1.1F);
         }
         boolean hit = false;
-        float damage = GearServerController.punchDamage(player, GATLING_DAMAGE) * power(player);
+        float damage = GearServerController.punchDamage(player, GATLING_DAMAGE);
         for (LivingEntity body : PikaMoves.crossed(player, eye, end, GATLING_WIDE)) {
             body.f_19802_ = 0;
             if (!body.m_6469_(StyleCombat.of(player), damage)) {
@@ -669,7 +630,7 @@ public final class GomuMoves {
     /** Let go (or held its longest): the last fists send whoever is still in front flying back. */
     static void stormEnd(ServerPlayer player, State s, long now) {
         s.doing = NONE;
-        cool(player, s, GomuClock.FLURRY, now);
+        cool(player, GomuClock.FLURRY);
         fx(player, GomuClock.END, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0, 0);
         HakiServerController.animate(player, "__clear__", 4);
         if (now - s.since < 10) {
@@ -680,7 +641,7 @@ public final class GomuMoves {
         Vec3 thrown = look.m_82490_(s.haki ? 1.5 : 1.1).m_82520_(0, 0.3, 0);
         for (LivingEntity body : PikaMoves.crossed(player, eye, eye.m_82549_(look.m_82490_(s.told)), GATLING_WIDE)) {
             Vec3 at = StyleCombat.middle(body);
-            if (blow(player, body, GearServerController.punchDamage(player, GATLING_DAMAGE * 3.0F) * power(player), thrown, Hit.Weight.MEDIUM, false)) {
+            if (blow(player, body, GearServerController.punchDamage(player, GATLING_DAMAGE * 3.0F), thrown, Hit.Weight.MEDIUM, false)) {
                 fx(player, GomuClock.HIT, body.m_19879_(), at.m_82546_(look.m_82490_(body.m_20205_() * 0.5)), look, 0, s.haki ? 1 : 0, GomuClock.HIT_JET, 0.5, 0);
                 PieceSounds.playAt(player, at.f_82479_, at.f_82480_, at.f_82481_, GearSounds.DAWN_PISTOL, 0.9F, 1.1F);
                 ConquerorAura.mixed(player, at, 1.8, 4, 1.0);
@@ -747,7 +708,7 @@ public final class GomuMoves {
         s.doing = NONE;
         s.falling = true;
         s.grounded = 0;
-        cool(player, s, GomuClock.ROPE, now);
+        cool(player, GomuClock.ROPE);
         giveBack(player, s);
         fx(player, GomuClock.END, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0, 0);
         HakiServerController.animate(player, "gomu_swing_off", 2);

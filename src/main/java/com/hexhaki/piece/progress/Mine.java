@@ -11,8 +11,8 @@
 package com.hexhaki.piece.progress;
 
 /**
- * The levels on the client: its copy of its own player's level, XP and spent points, as the server last sent them
- * (network/S2CProgress; plain data, no client class: the log's Masteries page, the health bar's level, the fruit moves' locks read it).
+ * The levels on the client: its copy of its own player's level, XP, spent points and bought moves, as the server last sent them
+ * (network/S2CProgress; plain data, no client class: the log's pages, the health bar's level, the fruit moves' locks read it).
  */
 public final class Mine {
     public static volatile int level = 1;
@@ -23,6 +23,10 @@ public final class Mine {
     public static volatile int focus = -1;
     /** Counts the copies that came with a login: the XP they bring was not just earned (client/XpHud). */
     public static volatile int logins;
+
+    /** The key of the fruit its own player has ("" none), and the moves of it bought (FruitShop's ids). */
+    public static volatile String fruit = "";
+    public static volatile java.util.Set<String> moves = java.util.Set.of();
 
     private Mine() {
     }
@@ -48,6 +52,6 @@ public final class Mine {
         for (int v : spent) {
             used += v;
         }
-        return Math.max(0, ProgressRules.points(level) - used);
+        return Math.max(0, ProgressRules.points(level) - used - FruitShop.spent(fruit, moves));
     }
 }

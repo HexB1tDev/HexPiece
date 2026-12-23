@@ -10,7 +10,6 @@
  */
 package com.hexhaki.piece.server;
 
-import com.hexhaki.fruit.FruitData;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fx.Impact;
@@ -344,12 +343,11 @@ public final class ItoMoves {
     }
 
     static boolean ready(ServerPlayer player, FruitMove move) {
-        return move.cooldown() == null || FruitData.ready(player, move.cooldown()) && FruitEnergy.afford(player, move);
+        return MoveRests.ready(player, move);
     }
 
     static void cool(ServerPlayer player, FruitMove move, int ticks) {
-        FruitEnergy.spend(player, move, ticks);
-        FruitData.cooldown(player, move.cooldown(), ticks);
+        MoveRests.start(player, move, ticks);
         FruitServer.sync(player);
     }
 
@@ -388,7 +386,7 @@ public final class ItoMoves {
     /** Strings cut {@code body}: damage (more with Armament), a push, the Conqueror's lightning at the strike. */
     static void cut(ServerPlayer player, LivingEntity body, float damage, Vec3 push) {
         Vec3 at = StyleCombat.middle(body);
-        if (MaguMoves.hurt(player, body, PvpDamage.ownCoat(player, damage))) {
+        if (MaguMoves.hurt(player, body, damage)) {
             StyleCombat.push(body, body.m_20184_().m_82490_(0.3).m_82549_(push));
         }
         Vec3 way = push.m_82556_() < 1.0E-6 ? Vec3.f_82478_ : push.m_82541_();
@@ -1044,7 +1042,7 @@ public final class ItoMoves {
             State s = STATES.get(owner.m_20148_());
             if (s != null && s.knight == knight) {
                 s.knight = null;
-                FruitData.cooldown(owner, ItoKit.KNIGHT.cooldown(), KNIGHT_REST);
+                MoveRests.brief(owner, ItoKit.KNIGHT, KNIGHT_REST);
                 FruitServer.sync(owner);
             }
         }

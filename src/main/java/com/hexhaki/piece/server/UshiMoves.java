@@ -111,10 +111,6 @@ public final class UshiMoves {
         return FruitData.unlocked(player, move) && ItoMoves.ready(player, move) && !Powers.off(player);
     }
 
-    static float haki(ServerPlayer player, float damage) {
-        return PvpDamage.ownHaki(player, damage, UshiRules.HAKI, IronFist.armament(player));
-    }
-
     // ------------------------------------------------------------------------------------------------------ the keys
 
     /** A quick key ({@code slot}) down: the human's move on it, or the hybrid's. */
@@ -257,7 +253,7 @@ public final class UshiMoves {
     /** A blow: damage (Armament adds), the throw, the felt weight; the ring of shock, the sound, the Conqueror's lightning. */
     static boolean strike(ServerPlayer player, LivingEntity body, float damage, Vec3 push, Hit.Weight weight, Vec3 at, Vec3 d, boolean heavy,
                           String sound) {
-        boolean landed = IronFist.hit(player, body, haki(player, damage), push, 0, weight);
+        boolean landed = IronFist.hit(player, body, damage, push, 0, weight);
         if (landed) {
             ItoMoves.fx(player, RING, ++seeds, at, d, heavy ? 1 : 0, 0, heavy ? 1.3 : 0.75, 0);
             ItoMoves.sound(player, at, sound, 1.0F, 0.9F + player.m_217043_().m_188501_() * 0.15F);
@@ -314,7 +310,7 @@ public final class UshiMoves {
         later(player, UshiRules.RANKYAKU_AT, () -> {
             Vec3 look = player.m_20154_();
             Vec3 from = player.m_20182_().m_82520_(0.0, UshiRules.RANKYAKU_LAUNCH, 0.0).m_82549_(StyleCombat.facing(player).m_82490_(UshiRules.RANKYAKU_AHEAD));
-            throwBlade(player, from, look, UshiRules.RANKYAKU_WIDTH, UshiRules.RANKYAKU_RANGE, haki(player, UshiRules.RANKYAKU_DAMAGE), false);
+            throwBlade(player, from, look, UshiRules.RANKYAKU_WIDTH, UshiRules.RANKYAKU_RANGE, UshiRules.RANKYAKU_DAMAGE, false);
         });
     }
 
@@ -521,7 +517,7 @@ public final class UshiMoves {
         later(player, UshiRules.ticks(UshiRules.SKY_AT), () -> {
             Vec3 hoof = model(player, UshiRules.SKY, UshiRules.SKY_AT, "foot_r", KakuRig.HOOF_R);
             Vec3 d = way(player, hoof, aim(player, 24.0));
-            throwBlade(player, hoof, d, UshiRules.SKY_WIDTH, UshiRules.SKY_RANGE, haki(player, UshiRules.SKY_DAMAGE), true);
+            throwBlade(player, hoof, d, UshiRules.SKY_WIDTH, UshiRules.SKY_RANGE, UshiRules.SKY_DAMAGE, true);
         });
     }
 
@@ -548,7 +544,7 @@ public final class UshiMoves {
                 }
                 Vec3 out = way(player, at, c);
                 Vec3 push = new Vec3(out.f_82479_ * 0.3, 0.32, out.f_82481_ * 0.3);
-                if (IronFist.hit(player, body, haki(player, UshiRules.AXE_DAMAGE), push, 0, Hit.Weight.HEAVY)) {
+                if (IronFist.hit(player, body, UshiRules.AXE_DAMAGE, push, 0, Hit.Weight.HEAVY)) {
                     double flat = Math.sqrt((c.f_82479_ - at.f_82479_) * (c.f_82479_ - at.f_82479_) + (c.f_82481_ - at.f_82481_) * (c.f_82481_ - at.f_82481_));
                     if (flat <= UshiRules.AXE_CENTRE + body.m_20205_() * 0.5) {
                         int ticks = CrowdControl.hard(body, player, UshiRules.AXE_STAGGER);

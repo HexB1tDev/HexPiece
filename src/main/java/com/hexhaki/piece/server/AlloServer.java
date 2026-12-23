@@ -22,7 +22,6 @@ import com.hexhaki.piece.style.FightSounds;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
@@ -158,9 +157,11 @@ public final class AlloServer {
                     return;
                 }
                 boolean onward = AlloRules.form(phase, held, open) == AlloRules.THROUGH_TO_BEAST;
+                if (!MoveRests.formReady(player, onward)) {
+                    return;
+                }
                 if (!room(player, onward)) {
-                    player.m_5661_(Component.m_237113_(onward ? "§7There is no room here for the Ancient Beast."
-                        : "§7There is no room here for the allosaurus."), true);
+                    Say.hint(player, Say.Look.FRUIT, onward ? "No room here for the Ancient Beast" : "No room here for the allosaurus");
                     return;
                 }
                 enter(player, AlloForm.SHIFT, true);
@@ -170,18 +171,17 @@ public final class AlloServer {
                 }
             }
             case AlloRules.TO_BEAST -> {
+                if (!MoveRests.formReady(player, true)) {
+                    return;
+                }
                 if (!room(player, true)) {
-                    player.m_5661_(Component.m_237113_("§7There is no room here for the Ancient Beast."), true);
+                    Say.hint(player, Say.Look.FRUIT, "No room here for the Ancient Beast");
                     return;
                 }
                 enter(player, AlloForm.GROW, true);
             }
             case AlloRules.BACK_TO_HYBRID -> enter(player, AlloForm.SHRINK, true);
             case AlloRules.TO_HUMAN -> enter(player, phase == AlloForm.BEAST ? AlloForm.BEAST_REVERT : AlloForm.REVERT, true);
-            case AlloRules.LOCKED -> {
-                player.m_5661_(Component.m_237113_("§7The Ancient Beast is the last power the fruit unlocks."), true);
-                return;
-            }
             default -> {
                 return;
             }
@@ -202,6 +202,10 @@ public final class AlloServer {
     static void enter(ServerPlayer player, int phase, boolean change) {
         AlloMoves.forget(player);
         float yaw = player.m_146908_();
+        State was = FORMS.get(player.m_20148_());
+        if (was != null && (phase == AlloForm.HUMAN || phase == AlloForm.SHRINK)) {
+            MoveRests.let(player, AlloForm.big(was.phase));
+        }
         if (phase == AlloForm.HUMAN) {
             FORMS.remove(player.m_20148_());
         } else {
@@ -387,7 +391,7 @@ public final class AlloServer {
                     AlloMoves.tick(player);
                     return;
                 }
-                player.m_5661_(Component.m_237113_("§7There is no room here for the Ancient Beast."), true);
+                Say.hint(player, Say.Look.FRUIT, "No room here for the Ancient Beast");
             }
             enter(player, next, false);
         }

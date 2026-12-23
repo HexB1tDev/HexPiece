@@ -49,6 +49,13 @@ import net.minecraftforge.fml.common.Mod;
  * {@code SLOT_8}, B {@code STAR_GUN}), N {@link PieceKeys#FRUIT_N} and M {@link PieceKeys#FRUIT_M}.
  */
 public final class NikaKeys {
+    /** The original's {@code GearClientState.unlocked}: whether one's own Nika fruit has {@code ability}, bought in the Fruit tab. */
+    public static boolean unlocked(com.hexhaki.devilfruit.data.GearAbility ability) {
+        net.minecraft.client.player.LocalPlayer self = Minecraft.m_91087_().f_91074_;
+        return self != null && GearClientState.hasFruit && com.hexhaki.piece.progress.FruitUnlocks.nika(self,
+            com.hexhaki.piece.progress.FruitUnlocks.gearMove(ability));
+    }
+
     /** B let go within so many ticks is a tap. */
     static final int TAP = 5;
     private static boolean zDown;

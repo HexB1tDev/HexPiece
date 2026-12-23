@@ -340,7 +340,7 @@ public final class SoruMoves {
         }
         Beam beam = new Beam(now(player));
         begin(player, s, beam);
-        FruitEnergy.spend(player, SoruKit.BEAM, 0);
+        PowerTalk.used(player, com.hexhaki.piece.npc.PowerLines.power(SoruKit.BEAM.cooldown()), com.hexhaki.piece.progress.MoveBook.weight(SoruKit.BEAM).might);
         rage(player, s, true, true);
         ItoMoves.animate(player, "soru_beam");
         fx(player, BEAM, 0, player.m_20182_(), Vec3.f_82478_, 1, 0, SoruRules.BEAM_MAX);
@@ -367,8 +367,7 @@ public final class SoruMoves {
 
     static void beamTick(ServerPlayer player, State s, Beam beam, long now) {
         long t = now - beam.born;
-        boolean dry = t >= 6 && !FruitEnergy.drain(player, SoruRules.BEAM_DRAIN);
-        if (!out(player) || t > SoruRules.BEAM_MAX || !beam.held && t >= SoruRules.BEAM_LEAST || dry) {
+        if (!out(player) || t > SoruRules.BEAM_MAX || !beam.held && t >= SoruRules.BEAM_LEAST) {
             beamEnd(player, s);
             return;
         }
@@ -381,10 +380,11 @@ public final class SoruMoves {
     }
 
     static void beamEnd(ServerPlayer player, State s) {
+        int breathed = s.move instanceof Beam beam ? (int) Math.max(1L, now(player) - beam.born) : SoruRules.BEAM_MAX;
         end(player, s);
         fx(player, BEAM, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0);
         rage(player, s, true, false);
-        FruitData.cooldown(player, SoruKit.BEAM.cooldown(), SoruRules.BEAM_COOL);
+        MoveRests.rest(player, SoruKit.BEAM, breathed); // the longer it burnt, the longer it rests
         FruitServer.sync(player);
     }
 
@@ -410,7 +410,7 @@ public final class SoruMoves {
             }
             double off = rel.m_82546_(way.m_82490_(along)).m_82553_();
             if (off <= SoruRules.BEAM_WIDTH + body.m_20205_() * 0.5) {
-                if (MaguMoves.hurt(player, body, PvpDamage.ownCoat(player, SoruRules.BEAM_HURT))) {
+                if (MaguMoves.hurt(player, body, SoruRules.BEAM_HURT)) {
                     body.m_20254_(SoruRules.BEAM_FIRE);
                 }
                 ItoMoves.lightning(player, StyleCombat.middle(body)); // POINT ONE
@@ -481,7 +481,6 @@ public final class SoruMoves {
         long now = now(player);
         ride.storm = now;
         ride.nextBolt = now + SoruRules.STORM_FIRST;
-        FruitEnergy.spend(player, SoruKit.RIDE_STORM, SoruRules.STORM_COOL);
         rage(player, s, false, true);
         ItoMoves.sound(player, player.m_20182_(), SoruSounds.STORM_ON, 1.0F, 1.0F);
         HomieTalkServer.moment(player, HomieTalk.Moment.STORM);
@@ -515,7 +514,7 @@ public final class SoruMoves {
             LivingEntity body = foes.get(random.m_188503_(foes.size()));
             Vec3 at = StyleCombat.middle(body);
             fx(player, BARRAGE, body.m_19879_(), at, from, BARRAGE_RIDE_BOLT, 1.0, 0);
-            MaguMoves.hurt(player, body, PvpDamage.ownCoat(player, SoruRules.STORM_HURT));
+            MaguMoves.hurt(player, body, SoruRules.STORM_HURT);
             ItoMoves.lightning(player, at); // POINT ONE
             ItoMoves.sounds(player, at, SoruSounds.BOLT, 1.0F, 0.85F + 0.3F * random.m_188501_(), 2, 3);
             return;
@@ -535,7 +534,7 @@ public final class SoruMoves {
         }
         ride.storm = -1;
         rage(player, s, false, false);
-        FruitData.cooldown(player, SoruKit.RIDE_STORM.cooldown(), SoruRules.STORM_COOL);
+        MoveRests.rest(player, SoruKit.RIDE_STORM, SoruRules.STORM_COOL);
         FruitServer.sync(player);
     }
 
@@ -629,7 +628,7 @@ public final class SoruMoves {
         LivingEntity body = foes.get(k % foes.size());
         Vec3 at = StyleCombat.middle(body);
         fx(player, BARRAGE, body.m_19879_(), at, from, BARRAGE_BOLT, 1.0, 0);
-        if (MaguMoves.hurt(player, body, PvpDamage.ownCoat(player, SoruRules.BOLT_HURT))
+        if (MaguMoves.hurt(player, body, SoruRules.BOLT_HURT)
             && !barrage.stunned.contains(body)) {
             barrage.stunned.add(body);
             PhoenixMoves.stun(body, SoruRules.BOLT_STUN);
@@ -650,7 +649,7 @@ public final class SoruMoves {
             // the hand closes on nothing: a short wait, nothing spent
             ItoMoves.animate(player, "soru_grab");
             fx(player, POCUS, -1, player.m_20182_(), Vec3.f_82478_, POCUS_MISS, 0, SoruRules.POCUS_GRAB);
-            FruitData.cooldown(player, SoruKit.POCUS.cooldown(), SoruRules.POCUS_COOL_MISSED);
+            MoveRests.brief(player, SoruKit.POCUS, SoruRules.POCUS_COOL_MISSED);
             FruitServer.sync(player);
             ItoMoves.later(player, SoruRules.POCUS_GRAB, () -> {
                 if (s.move == null) {
@@ -661,7 +660,6 @@ public final class SoruMoves {
         }
         Pocus pocus = new Pocus(target, now(player));
         begin(player, s, pocus);
-        FruitEnergy.spend(player, SoruKit.POCUS, 0);
         ItoMoves.animate(player, "soru_grab");
         fx(player, POCUS, target.m_19879_(), StyleCombat.middle(target), Vec3.f_82478_, POCUS_SEIZE, 0, SoruRules.POCUS_GRAB);
         ItoMoves.sound(player, target.m_146892_(), SoruSounds.SEIZE, 1.0F, 1.0F);
@@ -765,7 +763,7 @@ public final class SoruMoves {
         if (pocus.target.m_6084_()) {
             unhold(pocus.target);
         }
-        FruitData.cooldown(player, SoruKit.POCUS.cooldown(), cooldown);
+        MoveRests.rest(player, SoruKit.POCUS, cooldown);
         FruitServer.sync(player);
     }
 
@@ -929,7 +927,7 @@ public final class SoruMoves {
         end(player, s);
         rage(player, s, true, false);
         s.homeUntil = now(player) + SoruRules.HEAVEN_HOME;
-        float hurt = PvpDamage.ownCoat(player, SoruRules.HEAVEN_HURT);
+        float hurt = SoruRules.HEAVEN_HURT;
         UoMoves.explode(player, level, at, new Vec3(0, 1, 0), SoruRules.HEAVEN_RADIUS, hurt, SoruRules.HEAVEN_FIRE, 1.8);
         Craters.open(level, player, at, SoruRules.HEAVEN_CRATER);
         com.hexhaki.fx.Impact.quake(level, at, SoruRules.HEAVEN_RADIUS * 5.0 + 16.0, 0.85F, 30);
@@ -999,7 +997,7 @@ public final class SoruMoves {
         if (!SoruRules.affords(souls(player), SoruRules.BLITZ_SOULS)) {
             return;
         }
-        if (!FruitEnergy.afford(player, SoruKit.BLITZ) || !pay(player, SoruRules.BLITZ_SOULS)) {
+        if (!pay(player, SoruRules.BLITZ_SOULS)) {
             return;
         }
         Vec3 at = ground(player.m_9236_(), UoMoves.aimed(player, SoruRules.BLITZ_RANGE));
@@ -1095,13 +1093,11 @@ public final class SoruMoves {
     // ------------------------------------------------------------------------------------------------------ B: Thundercloud Rider
 
     /**
-     * 5.3.0, B (the owner: "Zeus enlarges and moves underneath the player, allowing them to ride him as a flying mount ... Fully
-     * controllable flight. Smooth acceleration and deceleration ... Gradually consumes Devil Fruit energy. Press B again to dismount ...
-     * Automatically deactivates when energy is depleted. Restore Zeus's original size and position after dismounting"): B mounts him,
-     * B again gets off. The flight is Minecraft's own (creative's: its smooth speeding up and slowing down, sprint, jump and sneak), at
-     * its own speed; the client keeps it on and hovers the rider clear of the ground (client/soru/SoruClient), everyone's client draws
-     * Zeus swollen under the rider (client/soru/SoruFx) from the synced state. Not a move of its own: M1, V and Z go on from his back;
-     * Zeus's right click and his own strikes wait (he is under the feet).
+     * B mounts Zeus, B again gets off; he carries a rider for SoruRules.RIDE_MOST ticks at most. The flight is Minecraft's own
+     * (creative's: its smooth speeding up and slowing down, sprint, jump and sneak), at its own speed; the client keeps it on and hovers
+     * the rider clear of the ground (client/soru/SoruClient), everyone's client draws Zeus swollen under the rider (client/soru/SoruFx)
+     * from the synced state. Not a move of its own: M1, V and Z go on from his back; Zeus's right click and his own strikes wait (he is
+     * under the feet).
      */
     static void ride(ServerPlayer player) {
         State s = state(player);
@@ -1109,15 +1105,13 @@ public final class SoruMoves {
             dismount(player, s);
             return;
         }
-        if (!out(player) || s.move != null || player.m_20159_() || !ItoMoves.ready(player, SoruKit.RIDER)
-            || !FruitEnergy.afford(player, SoruKit.RIDER)) {
+        if (!out(player) || s.move != null || player.m_20159_() || !ItoMoves.ready(player, SoruKit.RIDER)) {
             return;
         }
         if (s.strike != null && !s.strike.prometheus) {
             s.strike = null; // Zeus's own lunge breaks off: he goes under the feet
             rage(player, s, false, false);
         }
-        FruitEnergy.spend(player, SoruKit.RIDER, 0);
         net.minecraft.world.entity.player.Abilities abilities = player.m_150110_();
         s.ride = new Ride(now(player), FlightBack.own(player), abilities.m_35942_()); // 5.3.3: only a survival flight of their own
         player.getPersistentData().m_128379_(RIDE_MARK, true);
@@ -1134,7 +1128,7 @@ public final class SoruMoves {
         HomieTalkServer.moment(player, HomieTalk.Moment.RIDE);
     }
 
-    /** Off Zeus (B again, out of energy, the homies gone): the flight given back, Zeus back to his size and his place, a soft landing. */
+    /** Off Zeus (B again, his ride over, the homies gone): the flight given back, Zeus back to his size and his place, a soft landing. */
     static void dismount(ServerPlayer player, State s) {
         Ride ride = s.ride;
         if (ride == null) {
@@ -1170,8 +1164,8 @@ public final class SoruMoves {
     }
 
     static void rideTick(ServerPlayer player, State s, Ride ride, long now) {
-        if (!out(player) || player.m_20159_() || !FruitEnergy.drain(player, SoruRules.RIDE_DRAIN)) {
-            dismount(player, s); // the owner: "Automatically deactivates when energy is depleted"
+        if (!out(player) || player.m_20159_() || now - ride.since > SoruRules.RIDE_MOST) {
+            dismount(player, s); // Zeus carries a rider only so long before he rests
             return;
         }
         rideFlight(player); // something else took the flight (a game mode change): Zeus's again
@@ -1370,7 +1364,7 @@ public final class SoruMoves {
             Ride ride = s.ride;
             s.ride = null;
             if (ride.storm >= 0) {
-                FruitData.cooldown(player, SoruKit.RIDE_STORM.cooldown(), SoruRules.STORM_COOL); // 5.3.3
+                MoveRests.rest(player, SoruKit.RIDE_STORM, SoruRules.STORM_COOL); // 5.3.3
             }
             giveBack(player, ride);
             ItoMoves.sound(player, player.m_20182_(), SoruSounds.RIDE_OFF, 0.8F, 1.0F);
@@ -1378,9 +1372,9 @@ public final class SoruMoves {
                 FruitUtil.animate(player, "__clear__", 1);
             }
         }
-        if (s.move instanceof Beam) {
+        if (s.move instanceof Beam beam) {
             fx(player, BEAM, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0);
-            FruitData.cooldown(player, SoruKit.BEAM.cooldown(), SoruRules.BEAM_COOL);
+            MoveRests.rest(player, SoruKit.BEAM, (int) Math.max(1L, now(player) - beam.born));
         } else if (s.move instanceof Barrage) {
             fx(player, BARRAGE, 0, player.m_20182_(), Vec3.f_82478_, BARRAGE_END, 0, 0);
         } else if (s.move instanceof Pocus pocus) {
@@ -1388,7 +1382,7 @@ public final class SoruMoves {
             if (pocus.target.m_6084_()) {
                 unhold(pocus.target);
             }
-            FruitData.cooldown(player, SoruKit.POCUS.cooldown(), SoruRules.POCUS_COOL_SNAPPED);
+            MoveRests.rest(player, SoruKit.POCUS, SoruRules.POCUS_COOL_SNAPPED);
         } else if (s.move instanceof Heavenly) {
             fx(player, HEAVENLY, 0, player.m_20182_(), Vec3.f_82478_, HEAVEN_STOP, 0, 0);
         } else if (s.move instanceof Blitz) {

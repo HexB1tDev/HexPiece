@@ -41,7 +41,7 @@ public final class GunRules {
     public static final double RANGE = 110.0;
     public static final int PIERCE = 10;
     public static final float DAMAGE = 7.0F;
-    public static final float HAKI_DAMAGE = 10.5F;
+    public static final float HAKI_DAMAGE = 8.0F;
     /** How much a body is grown when the ball's line is tested against it (blocks): the ball's own size. */
     public static final double BALL = 0.12;
     /**
@@ -83,7 +83,7 @@ public final class GunRules {
 
     public static final Spec FLINTLOCK = new Spec(AIM, RELOAD_FROM, RELOAD, SPEED, HAKI_SPEED, GRAVITY, RANGE, 0, PIERCE, DAMAGE,
         HAKI_DAMAGE, 16, 30, SPIN_AFTER, SPIN_EVERY, 4, 12, 15, -1, -1, "gun", 0.22, MUZZLE_AHEAD, MUZZLE_RIGHT, MUZZLE_DOWN);
-    public static final Spec LONGARM = new Spec(5, 8, 56, LONGARM_SPEED, LONGARM_HAKI_SPEED, 0.007, LONGARM_RANGE, 2, 20, 12.0F, 17.5F,
+    public static final Spec LONGARM = new Spec(5, 8, 56, LONGARM_SPEED, LONGARM_HAKI_SPEED, 0.007, LONGARM_RANGE, 2, 20, 12.0F, 13.5F,
         20, 60, 160, 300, 9, 22, 26, 33, 46, "rifle", 0.34, 1.42, 0.17, 0.10);
 
     private GunRules() {

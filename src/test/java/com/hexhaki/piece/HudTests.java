@@ -264,8 +264,8 @@ public final class HudTests {
     }
 
     /**
-     * 3.2.0: the fruit energy bar (ui/EnergyBarView) draws only inside its place over the food bar (the food row's width, its emblem's
-     * round at the right end, the leaf over it), whatever the energy, the white chip, the time and a refused move's shake.
+     * The Energy bar (ui/EnergyBarView) draws only inside its place over the food bar (the food row's width, its thunderbolt
+     * at the right end), whatever the energy, the white chip, the time and a refused move's shake.
      */
     static void energy() {
         int right = 200;
@@ -319,7 +319,7 @@ public final class HudTests {
                         public void pop() {
                         }
                     };
-                    EnergyBarView.draw(canvas, right, top, fill, Math.min(1.0, fill + 0.2), 0x9FE6FF, time, denied);
+                    EnergyBarView.draw(canvas, right, top, fill, Math.min(1.0, fill + 0.2), time, denied, time > 20);
                     Check.that(drawn[0] > 40 && inside[0], "energy bar: drawn in its place (fill " + fill + ", denied " + denied + ", t " + time + ")");
                 }
             }
@@ -329,7 +329,7 @@ public final class HudTests {
     /**
      * 3.2.0: each fruit's rarity shown in its name and everywhere it is named (Mythical the Nika fruit and the Uo Uo no Mi, Legendary
      * the rest at the time): every fruit has its rank, its name in the language file is written in that rank's colour, the Devil Fruits tab's title is
-     * there, and every fruit move with a cooldown has its energy cost listed (server/FruitEnergy).
+     * there, and every fruit move with a cooldown has its line in the book of moves (progress/MoveBook).
      */
     /**
      * The Nika fruit's moves the original's controller still runs: Gear 5's Goof Ball, Gigante, Rubber World and Star Gun alone (the base
@@ -1460,7 +1460,7 @@ public final class HudTests {
             com.hexhaki.piece.server.UoKit.MOVES, com.hexhaki.piece.server.SoruKit.MOVES)) {
             for (com.hexhaki.fruit.FruitMove move : moves) {
                 if (move.cooldown() != null) {
-                    Check.that(com.hexhaki.piece.server.FruitEnergy.listed(move), "energy: " + move.name() + " has its cost listed");
+                    Check.that(com.hexhaki.piece.progress.MoveBook.knows(move.cooldown()), "the book of moves has " + move.name());
                 }
             }
         }
@@ -1530,8 +1530,8 @@ public final class HudTests {
             && com.hexhaki.piece.ironfist.IronMove.INFINITUM.need() == ryou, "Blue Hole, Galaxy Divide and Infinitum Explosion need Ryou");
         Check.that(com.hexhaki.piece.ironfist.IronMove.IMPACT.need() == com.hexhaki.piece.ironfist.IronMove.Need.CONQUEROR_RYOU
             && com.hexhaki.piece.ironfist.IronMove.IMPACT.cooldown() == 3600, "Galaxy Impact: Conqueror's and Ryou, three minutes' cooldown");
-        Check.that(com.hexhaki.piece.ironfist.IronMove.IMPACT_ENERGY > 0.0 && com.hexhaki.piece.ironfist.IronMove.IMPACT_ENERGY <= 1.0,
-            "Galaxy Impact takes a share of the Haki energy");
+        Check.that(com.hexhaki.piece.haki.HakiEnergy.GALAXY > 0.0 && com.hexhaki.piece.haki.HakiEnergy.GALAXY
+            <= com.hexhaki.piece.progress.ProgressRules.energy(0), "Galaxy Impact burns Energy, never more than the first pool holds");
         Check.that(com.hexhaki.piece.ironfist.IronMove.DIVIDE_LENGTH == 40.0 && com.hexhaki.piece.ironfist.IronMove.DIVIDE_HEIGHT == 20.0
             && com.hexhaki.piece.ironfist.IronMove.DIVIDE_WIDTH == 5.0, "Galaxy Divide: 40 forward, 20 up, 5 across");
         punchChain();
@@ -1867,7 +1867,7 @@ public final class HudTests {
             Check.that(awake.get(i).slot() == base.get(i).slot(), "the awakened move takes its base move's key: " + keys[i]);
         }
         for (com.hexhaki.fruit.FruitMove move : com.hexhaki.piece.server.MochiKit.ALL) {
-            Check.that(move.cooldown() == null || com.hexhaki.piece.server.FruitEnergy.cost(move) > 0, "every Mochi move costs energy: " + move.name());
+            Check.that(move.cooldown() == null || com.hexhaki.piece.progress.MoveBook.knows(move.cooldown()), "every Mochi move in the book: " + move.name());
         }
         powerMochi();
         // 3.6.8: Scorching Buzz Cut caught too few into the full move; the wheel meets whoever is

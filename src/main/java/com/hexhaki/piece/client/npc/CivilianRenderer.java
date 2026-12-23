@@ -40,10 +40,15 @@ import net.minecraftforge.fml.common.Mod;
 public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, PlayerModel<Civilian>> {
     static final ResourceLocation[] SKINS = new ResourceLocation[CivilianRules.LOOKS.length];
     static final ResourceLocation[] CLOSED = new ResourceLocation[CivilianRules.LOOKS.length];
+    /** The same people in clothes of their own: married, or with no trade any more (npc/Civilian.plain). */
+    static final ResourceLocation[] OWN = new ResourceLocation[CivilianRules.PLAIN];
 
     static {
         for (int i = 0; i < SKINS.length; i++) {
             SKINS[i] = ResourceLocation.m_214293_("hexhaki", "textures/piece/npc/civilian_" + i + ".png");
+            if (i < OWN.length) {
+                OWN[i] = ResourceLocation.m_214293_("hexhaki", "textures/piece/npc/civilian_" + i + "_own.png");
+            }
             CLOSED[i] = ResourceLocation.m_214293_("hexhaki", "textures/piece/npc/civilian_" + i + "_closed.png");
         }
     }
@@ -57,7 +62,13 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
 
     @Override
     public ResourceLocation m_5478_(Civilian civilian) {
-        return SKINS[Math.floorMod(civilian.look(), SKINS.length)];
+        return skin(civilian);
+    }
+
+    /** What {@code civilian} goes in now: its trade's clothes, or its own. */
+    static ResourceLocation skin(Civilian civilian) {
+        int look = Math.floorMod(civilian.look(), SKINS.length);
+        return look < OWN.length && civilian.plain() ? OWN[look] : SKINS[look];
     }
 
     /** Drawn as big as people are (npc/Stature). */
@@ -135,7 +146,7 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
             try {
                 double y = civilian.f_19791_ + (civilian.m_20186_() - civilian.f_19791_) * partialTick;
                 float bounce = FemaleFigure.jiggle(civilian.m_19879_(), y, ageInTicks);
-                RenderType skin = RenderType.m_110473_(SKINS[Math.floorMod(civilian.look(), SKINS.length)]);
+                RenderType skin = RenderType.m_110473_(skin(civilian));
                 FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, false);
                 FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, true);
                 // 4.2.0: carrying, her belly (HexGhoul's)

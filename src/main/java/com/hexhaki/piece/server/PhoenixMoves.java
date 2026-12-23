@@ -764,7 +764,7 @@ public final class PhoenixMoves {
         }
         LivingEntity target = target(player);
         if (target == null) {
-            player.m_5661_(net.minecraft.network.chat.Component.m_237113_("§7No target in range"), true);
+            Say.hint(player, Say.Look.FRUIT, "No target in range");
             return;
         }
         cool(player, move, full ? PhoenixRules.KICK_COOL_FULL : PhoenixRules.KICK_COOL);
@@ -1060,7 +1060,7 @@ public final class PhoenixMoves {
             if (risen) {
                 cool(player, PhoenixKit.TWISTER, PhoenixRules.TWISTER_COOL);
             } else {
-                FruitData.cooldown(player, PhoenixKit.TWISTER.cooldown(), PhoenixRules.TWISTER_COOL_EARLY);
+                MoveRests.brief(player, PhoenixKit.TWISTER, PhoenixRules.TWISTER_COOL_EARLY);
                 com.hexhaki.fruit.FruitServer.sync(player);
             }
         }

@@ -15,7 +15,6 @@ import com.hexhaki.fx.Impact;
 import com.hexhaki.gameplay.HakiServerController;
 import com.hexhaki.fruit.FruitUtil;
 import com.hexhaki.piece.PieceConfig;
-import com.hexhaki.piece.PieceProfile;
 import com.hexhaki.piece.PieceRules;
 import com.hexhaki.piece.PieceSounds;
 import com.hexhaki.piece.clash.ClashBlows;
@@ -109,7 +108,6 @@ public final class SwordServer {
     static final double IAI_FAR = 15.0;
     static final float IAI_MIN = 10.0F;
     static final float IAI_MAX = 26.0F;
-    static final float IAI_HAKI = 1.25F;
     static final int IAI_COOLDOWN = 50;
     /** The quick draw's clip is cut short here (its held finish) and the sheathing begins. */
     static final int IAI_QUICK_END = 13;
@@ -166,7 +164,6 @@ public final class SwordServer {
         boolean iaiPending;
         double iaiCharge;
         double iaiDistance;
-        boolean iaiHaki;
         Vec3 iaiFrom = Vec3.f_82478_;
         Vec3 iaiWay = new Vec3(0.0, 0.0, 1.0);
         final Set<Integer> iaiMarked = new HashSet<>();
@@ -786,7 +783,6 @@ public final class SwordServer {
         double charge = SwordRules.charge(held, PieceConfig.chargeMax());
         state.iaiCharge = charge;
         state.iaiDistance = iaiDistance(charge);
-        state.iaiHaki = HakiData.flag(player, "armamentOn");
         state.iaiMarked.clear();
         state.iaiPending = false;
         Vec3 look = StyleCombat.facing(player);
@@ -870,8 +866,7 @@ public final class SwordServer {
             state.iaiMarked.clear();
             return;
         }
-        float damage = PvpDamage.ownHaki(player, iaiDamage(state.iaiCharge) * edge(state) * PieceRules.masteryDamage(mastery(player)), IAI_HAKI,
-            state.iaiHaki);
+        float damage = iaiDamage(state.iaiCharge) * edge(state) * PieceRules.masteryDamage(mastery(player));
         DamageSource source = StyleCombat.style(player);
         Vec3 way = state.iaiWay;
         // 5.4.0: the line run is cut through the ships on it too
@@ -1145,7 +1140,7 @@ public final class SwordServer {
             if (tick >= cut.from() && tick <= cut.to()) {
                 float damage = cut.damage() * edge(state) * PieceRules.masteryDamage(mastery(player));
                 int landed = sweep(player, SwordAnims.name(SwordAnims.of(move), state.katana), tick, SwordRules.EXTEND + reach(state), state.struck.get(i), damage, cut.weight(), cut.back(),
-                    cut.up(), cut.stun(), other -> FruitUtil.foe(player, other), StyleCombat.style(player));
+                    cut.up(), cut.stun(), other -> FruitUtil.foe(player, other), StyleCombat.plain(player));
             }
         }
     }
@@ -1653,7 +1648,7 @@ public final class SwordServer {
         double radius = haki ? (1.7 + 1.9 * charge) * 1.5 : 1.15 + 1.25 * charge;
         float damage = (float) (SwordRules.lerp(PieceConfig.get(PieceConfig.CUT_DAMAGE_MIN, SwordRules.CUT_DAMAGE_MIN),
             PieceConfig.get(PieceConfig.CUT_DAMAGE_MAX, SwordRules.CUT_DAMAGE_MAX), charge) * edge(state)
-            * PieceRules.masteryDamage(mastery(player)) * (haki ? 1.35 : 1.0));
+            * PieceRules.masteryDamage(mastery(player)));
         DamageSource source = StyleCombat.style(player);
         ShipStrikes.sphere(player, ground, radius + 0.5, damage); // 5.4.0: the mace brought down on a deck
         int landed = 0;

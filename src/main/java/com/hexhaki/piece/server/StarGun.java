@@ -10,10 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
-import com.hexhaki.data.HakiData;
-import com.hexhaki.data.HakiType;
 import com.hexhaki.devilfruit.data.AbilityMode;
-import com.hexhaki.devilfruit.data.GearAbility;
 import com.hexhaki.devilfruit.data.GearData;
 import com.hexhaki.devilfruit.data.GearUpgrade;
 import com.hexhaki.devilfruit.gameplay.GearServerController;
@@ -63,6 +60,8 @@ public final class StarGun {
     private static final int BACK = 3;
     /** From one Star Gun to the next, before the fruit's Tempo (as the original's). */
     static final int REST = 7200;
+    /** What it deals, before Strength and Haki (the Impact upgrade adds up to two fifths). */
+    static final float DAMAGE = 60.0F;
     /** How far off the look a body may stand and still be aimed at (blocks a block out). */
     static final double SLACK = 0.09;
     /** What the body is given as the fist goes through it (blocks a tick), along the punch and up. */
@@ -96,19 +95,16 @@ public final class StarGun {
     /** In place of the original's {@code DonGunServer.start(player)}. */
     public static void start(ServerPlayer player) {
         if (busy(player) || GomuMoves.busy(player) || GomuMoves.gathering(player) || GiantRules.giant(player) || !able(player)
-            || !GomuMoves.learnt(player, GearAbility.STAR_GUN) || !GomuMoves.rested(player, "cd_starGun", "Star Gun")) {
+            || !GomuMoves.learnt(player, NikaRests.Rest.STAR) || !NikaRests.over(player, NikaRests.Rest.STAR)) {
             return;
         }
         long now = GomuMoves.now(player);
-        GearData.longValue(player, "cd_starGun", now + Math.max(1, Math.round(REST * (1.0F - 0.32F * GearData.rank01(player, GearUpgrade.TEMPO)))));
-        GomuMoves.resting(player, GomuClock.STAR, "cd_starGun");
+        NikaRests.begin(player, NikaRests.Rest.STAR, REST);
         Shot s = new Shot();
         s.since = now;
         s.left = GomuMoves.freeLeft(player);
         s.haki = GomuMoves.haki(player);
-        // the original's own strength: Impact, the fruit's mastery, Armament's and the Ryou
-        s.damage = 14.0F * (1.0F + 0.4F * GearData.rank01(player, GearUpgrade.IMPACT)) * (1.0F + 0.55F * GearData.mastery(player) / 1000.0F) * 1.3F
-            * ((HakiData.flag(player, "acocOn") ? 1.75F : 1.4F) + 0.45F * HakiData.mastery(player, HakiType.ARMAMENT) / 1000.0F);
+        s.damage = DAMAGE * (1.0F + 0.4F * GearData.rank01(player, GearUpgrade.IMPACT));
         SHOTS.put(player.m_20148_(), s);
         HakiServerController.animate(player, s.left ? "nika_star_wind_left" : "nika_star_wind", 3);
         GomuMoves.fx(player, GomuClock.STAR_WIND, s.left ? 1 : 0, player.m_20182_(), Vec3.f_82478_, 0, s.haki ? 1 : 0, 0, 0, StarClock.WIND);
@@ -301,12 +297,11 @@ public final class StarGun {
 
     // ------------------------------------------------------------------------------------------------------ the ticks
 
-    /** Coming back, one's own board shows again how long Star Gun and the Bajrang Gun still rest. */
+    /** Coming back, one's own board shows again how long the fruit's moves still rest. */
     @SubscribeEvent
     public static void loggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && GearData.hasFruit(player)) {
-            GomuMoves.resting(player, GomuClock.STAR, "cd_starGun");
-            GomuMoves.resting(player, GomuClock.BAJRANG, "cd_bajrang");
+            NikaRests.told(player);
         }
     }
 

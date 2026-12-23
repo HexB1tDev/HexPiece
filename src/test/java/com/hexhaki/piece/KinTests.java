@@ -98,7 +98,7 @@ public final class KinTests {
         for (String great : new String[] {"BajrangGun", "StormBolt", "StarGun", "NikaAwakening"}) {
             Check.that(source("server/" + great + ".java").contains("PowerTalk.great(player, "), great + " is seen");
         }
-        Check.that(source("server/FruitEnergy.java").contains("PowerTalk.used(player, ") && source("server/GomuMoves.java").contains("PowerTalk.used(player, \"nika\""),
+        Check.that(source("server/MoveRests.java").contains("PowerTalk.used(player, ") && source("server/GomuMoves.java").contains("PowerTalk.used(player, \"nika\""),
             "every fruit's moves are seen");
     }
 }

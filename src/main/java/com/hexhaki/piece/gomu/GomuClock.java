@@ -69,7 +69,13 @@ public final class GomuClock {
     /** Gear 5's two that rest for minutes: Star Gun and the Bajrang Gun. */
     public static final int STAR = 4;
     public static final int BAJRANG = 5;
-    public static final int MOVES = 6;
+    /** Gear 5's own: Goof Ball, Dawn Whip, Gigante, Rubber World, the Lightning Sling. */
+    public static final int BALL = 6;
+    public static final int DAWN = 7;
+    public static final int GIANT = 8;
+    public static final int WORLD = 9;
+    public static final int BOLT = 10;
+    public static final int MOVES = 11;
 
     // ------------------------------------------------------------------------------------------------------ the arm
 

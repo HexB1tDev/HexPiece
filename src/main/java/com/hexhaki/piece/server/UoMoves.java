@@ -165,7 +165,7 @@ public final class UoMoves {
         cool(player, UoKit.CHARGED_BLAST, BLAST_COOL);
         // 2.7.8 (the owner: "both versions of blast breath are BEAMS ... the max charge of the beam should be ridiculously bigger"): the
         // ball let go as a beam of fire, its width, length and life growing with the charge
-        beam(player, true, 2.5 + 11.5 * charge, 60.0 + 100.0 * charge, 30 + (int) (40 * charge), 4.0F + 8.0F * charge, 1.2 + 2.0 * charge,
+        beam(player, true, 2.5 + 11.5 * charge, 60.0 + 100.0 * charge, 30 + (int) (40 * charge), 1.0F + charge, 1.2 + 2.0 * charge,
             charge);
         DragonServer.sound(player, UoSounds.ROAR, 3.0F, 0.9F);
         DragonServer.sound(player, UoSounds.BEAM, 3.0F + charge, 0.85F);
@@ -239,7 +239,7 @@ public final class UoMoves {
                 return;
             }
             // 2.7.8 (the owner: "both versions of blast breath are BEAMS, not short blasts"): a beam of fire out of the mouth
-            beam(player, false, HUMAN_BEAM_WIDTH, HUMAN_BEAM_LENGTH, HUMAN_BEAM_LIFE, 3.0F, 1.0, 0.0F);
+            beam(player, false, HUMAN_BEAM_WIDTH, HUMAN_BEAM_LENGTH, HUMAN_BEAM_LIFE, 1.0F, 1.0, 0.0F);
             DragonServer.sound(player, UoSounds.BEAM, 2.2F, 1.15F);
         }));
     }
@@ -851,7 +851,7 @@ public final class UoMoves {
                 }
             }
             if (this.age % 6 == 0 && hit) {
-                explode(this.user, this.level, to, way, this.width * 1.3 + 1.5, this.damage * 1.2F, 6, this.knock);
+                explode(this.user, this.level, to, way, this.width * 1.3 + 1.5, this.damage * 0.5F, 6, this.knock);
                 // 2.9.0 (the owner: "the fucking blast breath beam is destroying blocks like way too much"): while it burns it only
                 // scorches a little deeper (a 12-block ball every 6 ticks before); the crater is the bomb's at its end
                 if (this.age % 18 == 0) {
@@ -1026,12 +1026,11 @@ public final class UoMoves {
     }
 
     static boolean ready(ServerPlayer player, com.hexhaki.fruit.FruitMove move) {
-        return FruitData.ready(player, move.cooldown()) && FruitEnergy.afford(player, move); // 3.2.0: and the fruit energy for it
+        return MoveRests.ready(player, move);
     }
 
     static void cool(ServerPlayer player, com.hexhaki.fruit.FruitMove move, int ticks) {
-        FruitEnergy.spend(player, move, ticks); // 3.2.0: the move began: its energy is spent
-        FruitData.cooldown(player, move.cooldown(), ticks);
+        MoveRests.start(player, move, ticks);
         FruitServer.sync(player);
     }
 

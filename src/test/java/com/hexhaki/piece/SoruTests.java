@@ -157,7 +157,7 @@ public final class SoruTests {
     }
 
     static void moves() throws Exception {
-        Check.that(SoruRules.BEAM_LEAST < SoruRules.BEAM_MAX && SoruRules.BEAM_DRAIN > 0.0, "moves: the fire drains while held, within its longest");
+        Check.that(SoruRules.BEAM_LEAST < SoruRules.BEAM_MAX, "moves: the fire is held within its longest");
         int last = SoruRules.BOLT_TICKS[SoruRules.BOLT_TICKS.length - 1];
         Check.that(last < SoruRules.BARRAGE_LENGTH && SoruRules.BOLT_TICKS.length == SoruRules.BARRAGE_MOST, "moves: every bolt before the barrage ends");
         Check.that(SoruRules.POCUS_REACH == 2.0, "Soul Pocus: whoever is within two blocks (the owner's)");
@@ -306,7 +306,7 @@ public final class SoruTests {
         Check.that(SoruRules.rideBank(5) < 0 && SoruRules.rideBank(-5) > 0, "ride: into the turn");
         Check.that(Math.abs(SoruRules.rideSquash(9)) <= 0.22 && SoruRules.rideSquash(0.1) > 0 && SoruRules.rideSquash(-0.1) < 0,
             "ride: stretched climbing, squashed dropping, within bounds");
-        Check.that(SoruRules.rideSeconds(100.0) >= 30.0, "ride: a full bar carries the rider at least half a minute");
+        Check.that(SoruRules.RIDE_MOST >= 600, "ride: half a minute at least");
         Check.that(SoruRules.RIDE_SPEED > 0.05F && SoruRules.RIDE_SPEED < 0.12F, "ride: a little faster than creative flight, never wild");
         Check.that(SoruRules.RIDE_SWOOP > 0 && SoruRules.RIDE_SWOOP <= 20, "ride: under the feet within a second");
     }
@@ -673,8 +673,8 @@ public final class SoruTests {
         Check.that(MaserRules.RANGE >= 48.0, "maser: a long range");
         Check.that(MaserRules.front(2.0, 100.0) == 2.0 * MaserRules.RUN && MaserRules.front(50.0, 12.0) == 12.0
             && MaserRules.front(-1.0, 12.0) == 0.0, "maser: its front runs out to where it strikes, no further");
-        Check.that(MaserRules.HURT / MaserRules.HURT_EVERY * 20.0 >= 40.0 && MaserRules.IMPACT_HURT >= 40.0F,
-            "maser: extremely high damage (" + MaserRules.HURT / MaserRules.HURT_EVERY * 20.0 + " a second)");
+        Check.that(MaserRules.HURT / MaserRules.HURT_EVERY * 20.0 >= 12.0 && MaserRules.IMPACT_HURT >= 20.0F,
+            "maser: an ultimate's damage (" + MaserRules.HURT / MaserRules.HURT_EVERY * 20.0 + " a second)");
         Check.near(MaserRules.follow(0.0, 90.0), MaserRules.TURN, 1e-9, "maser: its aim follows slowly");
         Check.near(MaserRules.follow(179.0, -179.0), 181.0, 1e-9, "maser: the short way round");
         double[] hilt = new double[3];

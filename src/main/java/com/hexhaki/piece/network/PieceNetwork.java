@@ -75,8 +75,10 @@ public final class PieceNetwork {
      * 81 (7.0.9): the chart of the islands (S2CIslands 84).
      * 82 (7.1.0): the islands' deeds (S2CDeed 85, C2SDeed 86), the voyage by ship (S2CVoyage 87, C2SVoyage 88), an island's tax on the chart, one more answer in a talk and one more gesture.
      * 83 (7.1.8): a crew's banner is the captain's alone (C2SCrew carries no flag). 84 (7.1.9): ships are built from parts (S2CShipwright).
-     * 86 (7.2.2): the bosses' themes told by the server (S2CBossTheme 89). */
-    private static final String PROTOCOL = "86";
+     * 86 (7.2.2): the bosses' themes told by the server (S2CBossTheme 89).
+     * 87 (1.0.1): the Energy bar (S2CEnergy), points into Haki and a fruit's moves one by one (C2SProgress, S2CProgress), Visual Haki a
+     * switch with Future Sight's warnings (C2SObservation, S2CPerceive), its dodges (S2CDodge 90). */
+    private static final String PROTOCOL = "87";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -108,7 +110,7 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(16, S2CDragon.class, S2CDragon::encode, S2CDragon::decode, S2CDragon::handle);
         CHANNEL.registerMessage(17, S2CUoFx.class, S2CUoFx::encode, S2CUoFx::decode, S2CUoFx::handle);
         CHANNEL.registerMessage(18, C2SDragon.class, C2SDragon::encode, C2SDragon::decode, C2SDragon::handle);
-        // 3.2.0: one's own fruit energy (server/FruitEnergy -> client/EnergyBar)
+        // one's own Energy, what every Haki is paid with (server/EnergyServer -> client/EnergyBar)
         CHANNEL.registerMessage(19, S2CEnergy.class, S2CEnergy::encode, S2CEnergy::decode, S2CEnergy::handle);
         // 3.3.2: Gear 5's jump (client/gear/NikaJumpClient -> server/NikaJump)
         CHANNEL.registerMessage(20, C2SNikaJump.class, C2SNikaJump::encode, C2SNikaJump::decode, C2SNikaJump::handle);
@@ -208,6 +210,7 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(87, S2CVoyage.class, S2CVoyage::encode, S2CVoyage::decode, S2CVoyage::handle);
         CHANNEL.registerMessage(88, C2SVoyage.class, C2SVoyage::encode, C2SVoyage::decode, C2SVoyage::handle);
         CHANNEL.registerMessage(89, S2CBossTheme.class, S2CBossTheme::encode, S2CBossTheme::decode, S2CBossTheme::handle);
+        CHANNEL.registerMessage(90, S2CDodge.class, S2CDodge::encode, S2CDodge::decode, S2CDodge::handle);
     }
 
     public static void sendTo(ServerPlayer receiver, Object message) {

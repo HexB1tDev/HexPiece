@@ -10,7 +10,6 @@
  */
 package com.hexhaki.piece.server;
 
-import com.hexhaki.fruit.FruitData;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fx.Impact;
@@ -203,13 +202,11 @@ public final class HieMoves {
     }
 
     static boolean ready(ServerPlayer player, FruitMove move) {
-        // 3.2.0: and the fruit energy for it (server/FruitEnergy)
-        return move.cooldown() == null || FruitData.ready(player, move.cooldown()) && FruitEnergy.afford(player, move);
+        return MoveRests.ready(player, move);
     }
 
     static void cool(ServerPlayer player, FruitMove move, int ticks) {
-        FruitEnergy.spend(player, move, ticks); // 3.2.0: the move began: its energy is spent
-        FruitData.cooldown(player, move.cooldown(), ticks);
+        MoveRests.start(player, move, ticks);
         FruitServer.sync(player);
     }
 
@@ -581,9 +578,9 @@ public final class HieMoves {
     static void prison(ServerPlayer player, ServerLevel level, Vec3 at, int orb) {
         Vec3 g = MaguMoves.ground(level, at, 1.0, 4.0);
         Vec3 centre = g != null ? g.m_82520_(0, BALL_RADIUS * 0.72, 0) : at;
-        ShipStrikes.sphere(player, centre, BALL_RADIUS + 0.4, 6.0F); // 5.4.0: the crystal through a hull
+        ShipStrikes.sphere(player, centre, BALL_RADIUS + 0.4, 9.0F); // 5.4.0: the crystal through a hull
         for (LivingEntity body : PikaMoves.foes(player, centre, BALL_RADIUS + 0.4)) {
-            hurt(player, body, 6.0F);
+            hurt(player, body, 9.0F);
             HieFreeze.freeze(player, body, BALL_HOLD, true);
         }
         int seed = ++seeds;
@@ -812,7 +809,7 @@ public final class HieMoves {
                         }
                         if (frozen.add(body.m_19879_())) {
                             // the wave reaching them: struck and frozen (the lightning out of the first two, with Haki)
-                            hurt(player, body, 6.0F);
+                            hurt(player, body, 16.0F);
                             HieFreeze.freeze(player, body, AGE_HOLD, false);
                             if (sparks < 2 && ConquerorAura.mixed(player, StyleCombat.middle(body), 2.2, 6, -1.0)) {
                                 sparks++;

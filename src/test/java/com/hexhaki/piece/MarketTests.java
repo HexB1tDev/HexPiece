@@ -289,7 +289,8 @@ public final class MarketTests {
             }
             Check.that(seen[0] != null, "someone is dressed as a " + t.title);
             Check.that(!Robbery.loot(t, true, new Random(3)::nextInt).isEmpty(), "and has something on them");
-            Check.that(deals == (t != SeaTalk.Trade.MAYOR && t != SeaTalk.Trade.SAILOR && t != SeaTalk.Trade.SHIPWRIGHT && t != SeaTalk.Trade.COOK),
+            Check.that(deals == (t != SeaTalk.Trade.MAYOR && t != SeaTalk.Trade.SAILOR && t != SeaTalk.Trade.SHIPWRIGHT && t != SeaTalk.Trade.COOK
+                && t != SeaTalk.Trade.TOWNSFOLK),
                 "who trades: " + t);
         }
         for (int roll = 0; roll < 9; roll++) {

@@ -336,9 +336,6 @@ public enum IronMove {
         return 2 + (int) Math.round(3 * Math.max(0.0, Math.min(1.0, power)));
     }
 
-    /** The share of the Haki reserves it takes. */
-    public static final double IMPACT_ENERGY = 0.6;
-
     /** How high over its start the body is {@code t} ticks into Galaxy Impact before the punch (blocks): it shoots up, slows, hangs. */
     public static double impactRise(double t) {
         if (t <= IMPACT_JUMP) {

@@ -173,7 +173,7 @@ public final class AbilityHud {
             }
         }
         return new AbilityPanel.Input(com.hexhaki.piece.client.dragon.DragonClient.selfOut() ? lockedKeys : keys, style.display(), style.colour(), combat, moves, sword, fruit, fruitColour, fruitMode, fruitMoves, haki,
-            HakiClientState.armamentOn, HakiClientState.observationOn || com.hexhaki.piece.client.haki.ObservationClient.held(), HakiClientState.acocOn, slots, HakiClientState.energy,
+            HakiClientState.armamentOn, HakiClientState.observationOn || com.hexhaki.piece.client.haki.ObservationClient.on(), HakiClientState.acocOn, slots, HakiClientState.energy,
             HakiClientState.maxEnergy, iai, com.hexhaki.piece.client.haki.FutureSight.on(),
             fruit != null && !(GearClientState.hasFruit && GearClientState.gearFive), blade == null ? "" : blade.display(), blade == null ? -1
                 : blade == com.hexhaki.piece.sword.Katana.NAPOLEON ? com.hexhaki.piece.sword.BladeMastery.MAX
@@ -189,14 +189,20 @@ public final class AbilityHud {
         };
     }
 
-    /** A kit fruit's moves: the key each is bound to, the mastery it needs, its recharge. */
+    /** What a move not bought yet costs, on its line of the panel. */
+    static String price(String fruit, String id) {
+        com.hexhaki.piece.progress.FruitShop.Offer offer = com.hexhaki.piece.progress.FruitShop.offer(fruit, id);
+        return offer == null ? "locked" : com.hexhaki.piece.ui.PieceText.count(com.hexhaki.piece.progress.FruitShop.price(fruit, offer), "point");
+    }
+
+    /** A kit fruit's moves: the key each is bound to, what it costs while it is not bought, its recharge. */
     static void kit(Fruit fruit, List<AbilityPanel.Move> out) {
         ClientKit kit = ClientKits.get(fruit);
         List<FruitMove> moves = kit.moves();
-        int points = com.hexhaki.piece.progress.Mine.points(com.hexhaki.piece.progress.Attribute.FRUIT);
+        LocalPlayer self = Minecraft.m_91087_().f_91074_;
         for (int i = 0; i < moves.size(); i++) {
             FruitMove move = moves.get(i);
-            int needs = com.hexhaki.piece.progress.FruitUnlocks.needs(fruit, move); // the Progression rules: by Fruit points
+            boolean open = self != null && com.hexhaki.piece.progress.FruitUnlocks.unlocked(self, move); // (bought in the log's Fruit page)
             // 2.7.5: no move shows "No slot" for want of a key: a move's ability is its default slot, not its place in the
             // list (BindsClient.keyFor(i) asked for ability i: the Uo moves, out of slot order, were all "no slot")
             String key = LogbookData.moveKey(move);
@@ -206,10 +212,12 @@ public final class AbilityHud {
             } else if (move.slot() < 0 && key.indexOf(' ') > 0) {
                 key = key.substring(0, key.indexOf(' ')); // "LMB hold": the cap names the key alone, as every other row's does
             }
-            long wait = move.cooldown() == null || move.cooldown().isEmpty() ? 0 : Math.max(0, FruitClient.cooldown(move.cooldown()));
+            String rest = com.hexhaki.piece.progress.MoveBook.restKey(move);
+            long wait = rest.isEmpty() ? 0 : Math.max(0, FruitClient.cooldown(rest));
             long of = Math.max(wait, LONGEST.getOrDefault(move.name(), 0L));
             LONGEST.put(move.name(), wait > 0 ? of : 0L);
-            out.add(new AbilityPanel.Move(key == null ? "-" : key, move.name(), needs > points ? "Fruit " + needs : "", wait, of));
+            out.add(new AbilityPanel.Move(key == null ? "-" : key, move.name(), open ? "" : price(com.hexhaki.piece.progress.FruitShop.key(fruit),
+                com.hexhaki.piece.progress.FruitShop.id(move)), wait, of));
         }
     }
 
@@ -222,38 +230,41 @@ public final class AbilityHud {
      */
     static void gear(List<AbilityPanel.Move> out) {
         for (Object[] row : gearKeys()) {
-            GearAbility ability = (GearAbility) row[0];
+            String id = (String) row[0];
             int move = (Integer) row[3];
             long wait = move < 0 ? 0L : com.hexhaki.piece.client.gomu.GomuFx.cooldown(move);
             long of = move < 0 ? 0L : com.hexhaki.piece.client.gomu.GomuFx.cooldownOf(move);
-            out.add(new AbilityPanel.Move((String) row[1], (String) row[2], GearClientState.unlocked(ability) ? "" : "locked", wait, wait > 0 ? of : 0L));
+            boolean open = com.hexhaki.piece.progress.FruitUnlocks.nika(Minecraft.m_91087_().f_91074_, id);
+            out.add(new AbilityPanel.Move((String) row[1], (String) row[2], open ? "" : price(com.hexhaki.piece.progress.FruitShop.NIKA, id), wait,
+                wait > 0 ? of : 0L));
         }
     }
 
-    /** {ability it needs, key, name, the move whose recharge it shows (GomuClock) or -1} for each of the Nika fruit's moves in the form it is in. */
+    /** {the move's id (progress/FruitShop), key, name, the move whose recharge it shows (GomuClock) or -1} for each of the Nika fruit's moves in the form it is in. */
     static Object[][] gearKeys() {
         if (!GearClientState.gearFive) {
             return new Object[][] {
-                {GearAbility.PISTOL, name(HakiKeys.SLOT_6) + " hold", "Jet Pistol", com.hexhaki.piece.gomu.GomuClock.JET},
-                {GearAbility.ROCKET, name(HakiKeys.MODE), "Rocket", com.hexhaki.piece.gomu.GomuClock.ROCKET},
-                {GearAbility.GATLING, name(HakiKeys.SLOT_7) + " hold", "Gatling", com.hexhaki.piece.gomu.GomuClock.FLURRY},
-                {GearAbility.PISTOL, name(HakiKeys.STAR_GUN) + " hold", "Swing", com.hexhaki.piece.gomu.GomuClock.ROPE}};
+                {"nika_pistol", name(HakiKeys.SLOT_6) + " hold", "Jet Pistol", com.hexhaki.piece.gomu.GomuClock.JET},
+                {"nika_rocket", name(HakiKeys.MODE), "Rocket", com.hexhaki.piece.gomu.GomuClock.ROCKET},
+                {"nika_gatling", name(HakiKeys.SLOT_7) + " hold", "Gatling", com.hexhaki.piece.gomu.GomuClock.FLURRY},
+                {"nika_swing", name(HakiKeys.STAR_GUN) + " hold", "Swing", com.hexhaki.piece.gomu.GomuClock.ROPE}};
         }
         if (com.hexhaki.piece.client.gear.NikaKeys.giant()) {
             // a giant strikes and grabs with its hands alone; the same key it grew by shrinks it again
             return new Object[][] {
-                {GearAbility.GIANT, name(HakiKeys.SLOT_8), GearAbility.GIANT.display + " (end)", -1},
-                {GearAbility.GIANT, name(Minecraft.m_91087_().f_91066_.f_92095_), "Grab", -1},
-                {GearAbility.GEAR_FIVE, name(HakiKeys.SLOT_6), "Gear 5 (end)", -1}};
+                {"nika_giant", name(HakiKeys.SLOT_8), GearAbility.GIANT.display + " (end)", -1},
+                {"nika_giant", name(Minecraft.m_91087_().f_91066_.f_92095_), "Grab", -1},
+                {"nika_five", name(HakiKeys.SLOT_6), "Gear 5 (end)", -1}};
         }
         return new Object[][] {
-            {GearAbility.GEAR_FIVE, name(HakiKeys.SLOT_6), "Gear 5 (end)", -1},
-            {GearAbility.WHIP, name(HakiKeys.MODE) + " hold", "Goof Ball", -1},
-            {GearAbility.WHIP, name(HakiKeys.SLOT_7), "Dawn Whip", -1},
-            {GearAbility.GIANT, name(HakiKeys.SLOT_8), GearAbility.GIANT.display, -1},
-            {GearAbility.RUBBER_WORLD, name(HakiKeys.STAR_GUN) + " hold", GearAbility.RUBBER_WORLD.display, -1},
-            {GearAbility.STAR_GUN, name(PieceKeys.FRUIT_N), GearAbility.STAR_GUN.display, com.hexhaki.piece.gomu.GomuClock.STAR},
-            {GearAbility.GIANT, name(PieceKeys.FRUIT_M), "Bajrang Gun", com.hexhaki.piece.gomu.GomuClock.BAJRANG}};
+            {"nika_five", name(HakiKeys.SLOT_6), "Gear 5 (end)", -1},
+            {"nika_ball", name(HakiKeys.MODE) + " hold", "Goof Ball", com.hexhaki.piece.gomu.GomuClock.BALL},
+            {"nika_dawn", name(HakiKeys.SLOT_7), "Dawn Whip", com.hexhaki.piece.gomu.GomuClock.DAWN},
+            {"nika_giant", name(HakiKeys.SLOT_8), GearAbility.GIANT.display, com.hexhaki.piece.gomu.GomuClock.GIANT},
+            {"nika_world", name(HakiKeys.STAR_GUN) + " hold", GearAbility.RUBBER_WORLD.display, com.hexhaki.piece.gomu.GomuClock.WORLD},
+            {"nika_bolt", name(HakiKeys.STAR_GUN) + " at a storm", "Lightning Sling", com.hexhaki.piece.gomu.GomuClock.BOLT},
+            {"nika_star", name(PieceKeys.FRUIT_N), GearAbility.STAR_GUN.display, com.hexhaki.piece.gomu.GomuClock.STAR},
+            {"nika_bajrang", name(PieceKeys.FRUIT_M), "Bajrang Gun", com.hexhaki.piece.gomu.GomuClock.BAJRANG}};
     }
 
     /** The player's name for each key the panel names, as bound in Controls (Forge's modifier included). */

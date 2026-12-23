@@ -142,16 +142,16 @@ public final class PieceCommands {
             say(context, player, "Every skill point given back: " + ProgressServer.free(player) + " to spend.");
             return 1;
         }));
-        // the attributes' points, 0 to 5000 (each within its own cap): /hp stats all <n> sets every attribute at once (6.8.2), /hp stats
+        // the points in the masteries and the Haki, 0 to 100: /hp stats all <n> sets every one at once, /hp stats
         // <attribute> <n> one; /hp stats <n> stays as the short form of "all"; /hp stats alone lists them
         com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> stats = Commands.m_82127_("stats").requires(OPERATOR);
-        stats.then(Commands.m_82127_("all").then(anyone(Commands.m_82129_("value", IntegerArgumentType.integer(0, 5000)),
+        stats.then(Commands.m_82127_("all").then(anyone(Commands.m_82129_("value", IntegerArgumentType.integer(0, 100)),
             context -> stats(context, null, IntegerArgumentType.getInteger(context, "value")))));
-        stats.then(anyone(Commands.m_82129_("value", IntegerArgumentType.integer(0, 5000)),
+        stats.then(anyone(Commands.m_82129_("value", IntegerArgumentType.integer(0, 100)),
             context -> stats(context, null, IntegerArgumentType.getInteger(context, "value"))));
         for (com.hexhaki.piece.progress.Attribute a : com.hexhaki.piece.progress.Attribute.values()) {
             stats.then(Commands.m_82127_(a.name().toLowerCase(java.util.Locale.ROOT))
-                .then(anyone(Commands.m_82129_("value", IntegerArgumentType.integer(0, 5000)),
+                .then(anyone(Commands.m_82129_("value", IntegerArgumentType.integer(0, 100)),
                     context -> stats(context, a, IntegerArgumentType.getInteger(context, "value")))));
         }
         hp.then(anyone(stats, PieceCommands::statsSay)); // the player after the values: a number is a value first, never a name
@@ -247,9 +247,9 @@ public final class PieceCommands {
 
     /** The lines /hp alone shows: the board for every player, every command for an operator. */
     static final String[] HELP = {
-        "§7A player's name at the end runs it for them, from the server's console too: §f/hp stats all 500 <player>§7, §f/hp fruit remove <player>",
+        "§7A player's name at the end runs it for them, from the server's console too: §f/hp stats all 50 <player>§7, §f/hp fruit remove <player>",
         "§f/hp level <n>§7, §f/hp xp <n>§7, §f/hp respec§7: your level, XP, every skill point back",
-        "§f/hp stats all <0-5000>§7: every attribute's points at once (each within its own cap: Visual 100), §f/hp stats <attribute> <n>§7: one, §f/hp stats§7: the list",
+        "§f/hp stats all <0-100>§7: every mastery's and Haki's points at once, §f/hp stats <name> <n>§7: one, §f/hp stats§7: the list",
         "§f/hp unlock [power]§7: a Haki power's quests done (every one without a name)",
         "§f/hp op on|off§7: op mode: no cooldowns, no energy spent, every move and Haki open",
         "§f/hp alignment [-100..100]§7: good or evil",
@@ -352,7 +352,7 @@ public final class PieceCommands {
         StringBuilder line = new StringBuilder("§eStats§7 (level " + ProgressServer.level(player) + "):");
         for (com.hexhaki.piece.progress.Attribute a : com.hexhaki.piece.progress.Attribute.values()) {
             line.append(' ').append(a.display).append(' ').append(ProgressServer.points(player, a)).append('/')
-                .append(com.hexhaki.piece.progress.ProgressRules.cap(a)).append(a.ordinal() < 7 ? "," : "");
+                .append(com.hexhaki.piece.progress.ProgressRules.cap(a)).append(a.ordinal() < com.hexhaki.piece.progress.Attribute.values().length - 1 ? "," : "");
         }
         say(context, player, line.toString());
         return 1;

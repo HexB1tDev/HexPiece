@@ -122,7 +122,11 @@ public final class PirateUi {
             int alpha = Math.min(255, ((crest >>> 24) & 255) * (row + 3) / (rows + 3));
             for (float x = x0 - spacing + offset; x < x1; x += spacing) {
                 int wobble = (int) Math.round(Math.sin(time * 1.7 + x * 0.05 + row) * 1.0);
-                c.fill((int) x, y + wobble, (int) x + length, y + wobble + 1, alpha << 24 | (crest & 0xFFFFFF));
+                int from = Math.max(x0, (int) x);
+                int to = Math.min(x1, (int) x + length);
+                if (from < to) {
+                    c.fill(from, y + wobble, to, y + wobble + 1, alpha << 24 | (crest & 0xFFFFFF));
+                }
             }
         }
         c.fill(x0, horizon, x1, horizon + 1, 0x60FFE0B0);

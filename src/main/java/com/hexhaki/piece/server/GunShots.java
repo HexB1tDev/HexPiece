@@ -53,9 +53,8 @@ import net.minecraftforge.fml.common.Mod;
  *   <li>A ball never leaves loaded chunks, and every one is gone when the server stops.</li>
  *   <li>4.9.4: each gun's own ball (GunRules.Spec): the Marine Longarm's flies faster and flatter and goes through two blocks even
  *       without Haki (torn as a Haki ball tears them), twenty with it, "insanely fast".</li>
- *   <li>4.9.4 (the owner: "all the bullets can be dodged if Visual Haki in currently active"): a ball reaching a player who holds
- *       Observation is dodged at their chance (server/ObservationServer.dodgesBall: the sway or the lean out of its line); a dodged
- *       ball flies on past them, as if they were never there.</li>
+ *   <li>a ball reaching a player whose Visual Haki is on is dodged at their chance (server/ObservationServer.dodgesBall: the part of the
+ *       body it would strike moves out of its line); a dodged ball flies on past them, as if they were never there.</li>
  * </ul>
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
@@ -246,7 +245,7 @@ public final class GunShots {
             if (hit instanceof ServerPlayer magnet && jikiTurn(ball, magnet, hitAt)) {
                 return false; // sent back by the Jiki fruit's magnetism or the Nika fruit's rubber, it flies on from here
             }
-            if (hit instanceof ServerPlayer target && ObservationServer.dodgesBall(target, a)) {
+            if (hit instanceof ServerPlayer target && ObservationServer.dodgesBall(target, a, b.m_82546_(a), ObservationServer.player(ball.owner))) {
                 ball.missed.add(hit.m_19879_());
                 continue;
             }
@@ -284,7 +283,7 @@ public final class GunShots {
         other.f_19802_ = 0;
         Vec3 dir = ball.velocity.m_82541_();
         boolean heavy = ball.gun.twoHanded();
-        net.minecraft.world.damagesource.DamageSource source = ball.owner instanceof ServerPlayer player ? StyleCombat.style(player)
+        net.minecraft.world.damagesource.DamageSource source = ball.owner instanceof ServerPlayer player ? StyleCombat.plain(player)
             : ball.owner.m_269291_().m_269333_(ball.owner);
         if (other.m_6469_(source, GunRules.damage(ball.gun, ball.haki))) {
             Impact.hit(ball.owner, other, StyleCombat.spec(ball.haki || heavy ? Hit.Weight.MEDIUM : Hit.Weight.LIGHT,

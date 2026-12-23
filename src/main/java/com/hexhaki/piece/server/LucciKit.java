@@ -75,8 +75,8 @@ public final class LucciKit extends FruitKit {
         "Awakened, on a foe in sight within 26 blocks: a dash in, a barrage, blows from every side and a slam that throws it away. The"
             + " one caught can neither move nor use a power until it ends.");
     public static final FruitMove DEMISE = new FruitMove("Awakened: Heaven's Demise", "[B]", 0, "lucci_demise",
-        "The ultimate. Awakened, on a foe in sight within 26 blocks: it is thrown up, struck from every side by a Sky Walk climbing round"
-            + " it and driven down into the ground from the top of the sky. The one caught is stunned throughout. A two-minute cooldown.");
+        "The ultimate. Awakened, on a foe in sight within 26 blocks: thrown up, struck from every side by a climbing Sky Walk"
+            + " and driven into the ground from the top of the sky.");
 
     public static final List<FruitMove> HUMAN = List.of(FORM, SHIGAN, RANKYAKU, SORU, TEKKAI, KAMIE, CROSS, AWAKEN);
     public static final List<FruitMove> HYBRID = List.of(FORM, BARRAGE, RAKE, POUNCE, WHEEL, GUARD, ROKUOGAN, AWAKEN);

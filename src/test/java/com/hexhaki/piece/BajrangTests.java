@@ -59,7 +59,7 @@ public final class BajrangTests {
             "a perfect run's fist swells to its fullest, a broken one's stays smaller");
         Check.near(BajrangClock.charging(0, 0), BajrangClock.HAND, 1e-9, "a hand's fist before the leap");
         Check.that(BajrangClock.charging(BajrangClock.KEYS_FROM, 0) > BajrangClock.FIRST * 0.9, "ballooned before the keys");
-        Check.that(BajrangClock.damage(1.0, 1.0) == 100.0 && BajrangClock.damage(1.0, 0.0) < 40.0, "the Nika fruit's own 40 + 60 at the middle");
+        Check.that(BajrangClock.damage(1.0, 1.0) == 80.0 && BajrangClock.damage(1.0, 0.0) < 40.0, "the heaviest blow there is at the middle, far less at the edge");
         Check.that(BajrangClock.COOLDOWN == 12000, "the original's cooldown");
         Check.that(BajrangClock.TURN >= 20, "the arm turns over slowly");
         Check.that(BajrangClock.HEIGHT == 120.0 && BajrangClock.EASE * BajrangClock.HEIGHT / (BajrangClock.TOP - BajrangClock.CROUCH) < 9.0,

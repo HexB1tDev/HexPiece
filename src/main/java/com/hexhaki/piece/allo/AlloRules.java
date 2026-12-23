@@ -313,9 +313,6 @@ public final class AlloRules {
             + EX_AERIAL_DAMAGE + EX_IMPACT_DAMAGE;
     }
 
-    /** Armament's addition to the bites and claws. */
-    public static final float HAKI = 1.2F;
-
     // ------------------------------------------------------------------------------------------------------ the geometry (pure)
 
     /** The bearing (degrees, + to the left of the facing) of a flat offset (x, z) from a body facing (fx, fz) (unit). */

@@ -20,11 +20,11 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class JikiKit extends FruitKit {
     public static final List<FruitMove> MOVES=List.of(
-        new FruitMove("Saw Barrage","[Z]",0,"jiki_saw","Split the palm and launch three bleeding saws up to 25 blocks. 6 s."),
-        new FruitMove("Scrap Dynamo","[X]",0,"jiki_field","Throw scrap at the ground. Orbiting parts arc with electricity for 5 s. 12 s."),
-        new FruitMove("Rocket Fist","[C]",0,"jiki_fist","Shoot the fist through walls. The parts pull themselves back together. 10 s."),
+        new FruitMove("Saw Barrage","[Z]",0,"jiki_saw","Split the palm and launch three bleeding saws up to 25 blocks."),
+        new FruitMove("Scrap Dynamo","[X]",0,"jiki_field","Throw scrap at the ground. Orbiting parts arc with electricity for 5 s."),
+        new FruitMove("Rocket Fist","[C]",0,"jiki_fist","Shoot the fist through walls. The parts pull themselves back together."),
         new FruitMove("Rocket Boots","[V]",0,"jiki_boots","Fly for up to 35 s. Press again to land. Other fruit attacks are locked during flight."),
-        new FruitMove("Damned Punk","[B] hold",0,"jiki_beam","Form a cannon, hold to charge, release to fire. The beam lasts as long as it was charged, 2 to 7 s, burning and dragging enemies, then explodes. 120 s."),
+        new FruitMove("Damned Punk","[B] hold",0,"jiki_beam","Form a cannon, hold to charge, release to fire. The beam lasts as long as it was charged, 2 to 7 s, burning and dragging enemies, then explodes."),
         new FruitMove("Magnetism","passive",0,null,"Send incoming bullets back to their owners. Repel nearby enemies holding metal weapons."));
     @Override public Fruit fruit(){return Fruit.JIKI;}
     @Override public List<FruitMove> moves(){return MOVES;}

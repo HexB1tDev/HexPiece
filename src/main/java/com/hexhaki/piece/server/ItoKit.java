@@ -25,44 +25,33 @@ import net.minecraft.world.damagesource.DamageSource;
  */
 public final class ItoKit extends FruitKit {
     public static final FruitMove SLASH = new FruitMove("String Slash", "[LMB]", 0, null,
-        "Strings lash out from your fingers: every swing of the attack button slices whoever is in front of you, further than a fist.");
+        "Every swing of the attack button lashes strings from the fingers, further than a fist reaches.");
     public static final FruitMove BULLET = new FruitMove("Tamaito", "[RMB]", 0, "ito_bullet",
-        "Tap to shoot a string bullet from your fingertip that pierces through everyone in its way; hold to fire a burst of six.");
+        "A string bullet that pierces everyone in its way. Held: a burst of six.");
     public static final FruitMove GOSHIKI = new FruitMove("Goshikito", "[Z]", 0, "ito_goshiki",
-        "Five strings hang from your raised fingers, then rake down over everything in front of you (whoever you aim at in the middle"
-            + " of it): a long strip of ground cut in five lines, everyone on it cut.");
+        "Five strings rake down over a long strip of ground ahead, cutting everyone on it.");
     public static final FruitMove OVERHEAT = new FruitMove("Overheat", "[X] hold", 0, "ito_overheat",
-        "Held: a ball of red-hot string winds itself in front of the pointed palm, strings spooling into it out of the air, fire"
-            + " licking off it. Let go: the ball tears open and a burning rope of string fires out of it as a beam that never comes back,"
-            + " strings lashing out round it, the blast throwing its user back a step. It explodes where it lands and its burning strings"
-            + " scatter in every direction. The longer it is held, the bigger the ball and the further and harder the shot.");
+        "Held, a ball of red-hot string winds itself before the palm; let go, it fires as a burning rope that explodes where it"
+            + " lands and scatters. Held longer, it hits harder.");
     public static final FruitMove PARASITE = new FruitMove("Parasite", "[C]", 0, "ito_parasite",
-        "Threads sink into the one you look at: for five seconds they cannot move on their own, and you drag them wherever you look."
-            + " Press again to let go.");
+        "Threads sink into the foe in sight: for five seconds they cannot move on their own and are dragged along with the"
+            + " view. Again: let go.");
     public static final FruitMove WEB = new FruitMove("Spider's Web", "[V]", 0, "ito_web",
-        "A web of string spreads in front of you for six seconds: projectiles stop in it and blows from the front are caught.");
+        "A web of string stands ahead for six seconds: shots stop in it and blows from the front are caught.");
     public static final FruitMove KNIGHT = new FruitMove("Black Knight", "[B]", 0, "ito_knight",
-        "You weave a clone of yourself out of string: it follows you, roams and fights on its own for thirty seconds, and it can be"
-            + " killed. When it dies, or when you press again, it bursts into strings that cut everyone round it.");
+        "A clone woven of string follows and fights on its own for thirty seconds. When it falls, or is pressed again, it"
+            + " bursts into cutting strings.");
     public static final FruitMove CAGE = new FruitMove("Birdcage", "[N] hold", 0, "ito_cage",
-        "Hold, pointing at the sky: a steady stream of strings pours up, the cage growing the longer you hold (up to 40 blocks across)."
-            + " Let go: the strings spread down into the Birdcage; its strings cut whoever touches them and no one gets out. Press again:"
-            + " it slowly closes; inside you move freely, but its strings cut whoever they touch and sweep them in as it shuts; when it"
-            + " shuts everyone caught is cut deeply and bleeds.");
+        "Held, strings pour into the sky, the cage growing up to 40 blocks across. Let go, the Birdcage stands: no one gets"
+            + " out, and its strings cut. Again: it slowly closes on everyone inside.");
     public static final FruitMove AWAKEN = new FruitMove("Awakening", "[M]", 0, "ito_awaken",
-        "The ground round you turns to string for 15 seconds: whoever stands on it is impaled by a spike of string shooting up under"
-            + " them, cut and bleeding. With Armament on, a toggle (M again: off): while it is on, huge tentacles of string rise out of"
-            + " the ground and the trees at every hostile creature near you; their Haki-black tips impale it, lift it into the sky and"
-            + " throw it.");
+        "The ground round its user turns to string: spikes impale whoever stands on it. With Armament on, a toggle: Haki-tipped"
+            + " tentacles of string rise and hunt every hostile near.");
     public static final FruitMove SKY = new FruitMove("Sky Road", "passive", 0, null,
-        "Double-tap jump in the air: a string from your fingers catches the clouds, one at a time, for as long as you stay in the air."
-            + " Hold a direction to swing from string to string like a pendulum, building speed and letting go at the top with a flip"
-            + " (sprint to swing faster); turning bends your swings round without losing speed. Let go of the keys and your momentum"
-            + " carries you on, swing after swing, until you slow down and hang by one hand. Tap jump to leap to a string further away;"
-            + " hold jump to climb steps of string like stairs; sneak to drop. Touching the ground ends it, and no fall hurts you when"
-            + " the strings let go.");
+        "A double jump in the air throws a string into the clouds. The movement keys swing from string to string, sprint swings"
+            + " faster, and letting go carries the speed on.");
     public static final FruitMove SURGERY = new FruitMove("Self-Surgery", "passive", 0, null,
-        "Below a third of your health, strings stitch your wounds: you heal for a few seconds, once a minute.");
+        "Below a third of health, strings stitch the wounds for a few seconds, once a minute.");
     public static final List<FruitMove> MOVES = List.of(SLASH, BULLET, GOSHIKI, OVERHEAT, PARASITE, WEB, KNIGHT, CAGE, AWAKEN, SKY, SURGERY);
 
     @Override

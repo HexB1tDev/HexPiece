@@ -35,15 +35,15 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class BaneKit extends FruitKit {
     public static final FruitMove BODY = new FruitMove("Spring Body", "passive", 0, null,
-        "Your legs are springs: falls hurt you far less.");
+        "Legs of springs: falls hurt far less.");
     public static final FruitMove PUNCH = new FruitMove("Spring Punch", "[Z]", 0, "bane_punch",
-        "Your arm becomes a spring and shoots out at whoever is in front of you, up to 7 blocks away.");
+        "The arm becomes a spring and shoots out up to 7 blocks ahead.");
     public static final FruitMove JUMP = new FruitMove("Spring Jump", "[X]", 0, "bane_jump",
-        "Coil your legs into springs, then launch high into the air.");
+        "The legs coil into springs and launch the body high into the air.");
     public static final FruitMove HOPPER = new FruitMove("Spring Hopper", "[C]", 0, "bane_hopper",
-        "Bound along the ground at speed for a few seconds, hitting everyone you bounce into.");
+        "A few seconds of bounding along at speed, striking everyone in the way.");
     public static final FruitMove CANNON = new FruitMove("Spring Cannon", "[V]", 0, "bane_cannon",
-        "Coil your legs, then shoot your whole body forward like a cannonball into whatever it meets.");
+        "The legs coil and shoot the whole body forward like a cannonball.");
     public static final List<FruitMove> MOVES = List.of(BODY, PUNCH, JUMP, HOPPER, CANNON);
 
     /**

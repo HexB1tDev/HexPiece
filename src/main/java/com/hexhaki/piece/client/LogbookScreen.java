@@ -32,19 +32,19 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 
 /**
- * 2.1.1: the Captain's Log ({@link LogbookView}). 2.2.4: the one menu, everywhere the original opened its Ability Book, its Haki
- * Techniques or its Gear mastery screen ({@link MenuSwap}): Overview, Style &amp; Haki, Devil Fruit. A line picked on the left reads on
- * the right; a quick power picked goes onto a quick slot by a click on the slot or a press of its key ({@code BindsClient.bind}, as the
- * Ability Book did); Reset Slots puts the original's layout back ({@code BindsClient.reset}); the Nika fruit's upgrades are bought and
- * given back with the original's {@code C2SGearUpgrade}. Tab and the arrow keys turn the pages, up and down move the pick, the wheel
- * scrolls, the menu key closes it.
+ * The Captain's Log ({@link LogbookView}), the one menu, everywhere the original opened its Ability Book, its Haki Techniques or its Gear
+ * mastery screen ({@link MenuSwap}). Points go into the masteries and the Haki by their buttons (held, they keep going in) and into the
+ * fruit's moves by the Unlock button (network/C2SProgress; the server decides). A quick power picked goes onto a quick slot by a click on
+ * the slot or a press of its key ({@code BindsClient.bind}); Reset Slots puts the original's layout back ({@code BindsClient.reset}); the
+ * Nika fruit's upgrades are bought and given back with the original's {@code C2SGearUpgrade}. Tab and the arrow keys turn the pages, up
+ * and down move the pick, the wheel scrolls, the menu key closes it.
  */
 public final class LogbookScreen extends Screen {
     private final long openedAt = System.currentTimeMillis();
     private final LogbookView.State state;
     private LogbookView.Data data;
     private long dataAt;
-    /** 5.5.5: when the Crew page last asked the server for a fresh copy (its candidates' distances, who is on). */
+    /** When the Crew page last asked the server for a fresh copy (its candidates' distances, who is on). */
     private long crewAskedAt;
 
     public LogbookScreen() {
@@ -127,7 +127,34 @@ public final class LogbookScreen extends Screen {
 
     private void spend(int attribute, int count) {
         PieceNetwork.toServer(new C2SProgress(C2SProgress.SPEND, attribute, count));
+        this.state.pulse = attribute;
+        this.state.pulseAt = this.time();
         this.stale();
+    }
+
+    /** A single point put in by a press that is still held: more follow ({@link #hold}). */
+    private void holding(int attribute) {
+        this.held = attribute;
+        this.heldAt = System.currentTimeMillis();
+        this.heldLast = this.heldAt + HOLD_AFTER_MS - HOLD_EVERY_MS;
+    }
+
+    /** A brighter note than a click's: a move opened. */
+    static void chime() {
+        Minecraft.m_91087_().m_91106_().m_120367_(SimpleSoundInstance.m_263171_(SoundEvents.f_12490_, 1.6F));
+    }
+
+    /** The Quests page opened at the quest that opens {@code power}, in whichever list it stands. */
+    private void quest(String power) {
+        for (com.hexhaki.piece.ui.QuestsView.Line line : this.data().quests()) {
+            com.hexhaki.piece.quest.QuestDef quest = line.quest();
+            if (quest != null && power.equals(quest.unlocks())) {
+                com.hexhaki.piece.ui.QuestsView.Line shown = com.hexhaki.piece.ui.QuestsView.current(this.data().quests(), line);
+                this.tab(LogbookView.QUESTS);
+                com.hexhaki.piece.ui.QuestsView.show(this.layout(), this.data().quests(), this.state, shown);
+                return;
+            }
+        }
     }
 
     /** A + held down: points going in, more and more of them (MasteriesView.heldStep), while there are any to spend. */
@@ -137,7 +164,7 @@ public final class LogbookScreen extends Screen {
             return;
         }
         com.hexhaki.piece.progress.Attribute a = com.hexhaki.piece.progress.Attribute.byOrdinal(this.held);
-        if (this.state.tab != LogbookView.OVERVIEW || a == null || this.data().progress().room(a) <= 0) {
+        if (this.state.tab != LogbookView.OVERVIEW && this.state.tab != LogbookView.HAKI || a == null || this.data().progress().room(a) <= 0) {
             this.held = -1;
             return;
         }
@@ -173,7 +200,7 @@ public final class LogbookScreen extends Screen {
         PieceNetwork.toServer(C2SCrew.of(CrewRules.Op.REFRESH, ""));
     }
 
-    /** 5.5.5: a press of the Crew page sent to the server (server/CrewServer.act). */
+    /** A press of the Crew page sent to the server (server/CrewServer.act). */
     private void send(CrewView.Send send) {
         if (send != null) {
             PieceNetwork.toServer(C2SCrew.of(send.op(), send.text()));
@@ -219,21 +246,42 @@ public final class LogbookScreen extends Screen {
             boolean on = at.startsWith("qtrack:");
             PieceNetwork.toServer(new com.hexhaki.piece.network.C2SQuest(at.substring(on ? 7 : 9), on));
         } else if (at.equals("title")) {
-            // phase 5: the next earned title worn (after the last: none)
+            // the next earned title worn (after the last: none)
             String next = com.hexhaki.piece.ui.QuestsView.nextTitle(com.hexhaki.piece.ui.QuestsView.titles, com.hexhaki.piece.ui.QuestsView.title);
             PieceNetwork.toServer(new com.hexhaki.piece.network.C2SQuest("title:" + next, true));
         } else if (at.startsWith("attr:")) {
-            this.state.picked = Integer.parseInt(at.substring(5)); // an attribute picked on the Masteries page (-1 the medal: none)
+            this.state.picked = Integer.parseInt(at.substring(5)); // a mastery picked on the Masteries page (-1 the medal: none)
         } else if (at.startsWith("plus:") || at.startsWith("spend:")) {
             // points spent, and more for as long as a + (or the +1) is held; the server spends only what is free
             int attribute = at.startsWith("plus:") ? Integer.parseInt(at.substring(5)) : this.state.picked;
-            int count = at.startsWith("plus:") ? (Screen.m_96638_() ? 10 : 1) * (Screen.m_96637_() ? 100 : 1) : Integer.parseInt(at.substring(6));
+            int count = at.startsWith("plus:") ? Screen.m_96637_() ? com.hexhaki.piece.ui.MasteriesView.MAX : Screen.m_96638_() ? 10 : 1 : Integer.parseInt(at.substring(6));
             this.state.picked = attribute;
             this.spend(attribute, count);
             if (count == 1) {
-                this.held = attribute;
-                this.heldAt = System.currentTimeMillis();
-                this.heldLast = this.heldAt + HOLD_AFTER_MS - HOLD_EVERY_MS;
+                this.holding(attribute);
+            }
+        } else if (at.startsWith("put:")) {
+            // points into a Haki, on its card
+            int[] put = com.hexhaki.piece.ui.HakiView.put(at);
+            this.spend(put[0], put[1]);
+            if (put[1] == 1) {
+                this.holding(put[0]);
+            }
+        } else if (at.startsWith("haki:")) {
+            this.state.pulse = Integer.parseInt(at.substring(5)); // its emblem answers
+            this.state.pulseAt = this.time();
+        } else if (at.startsWith("goto:")) {
+            this.quest(at.substring(5));
+        } else if (at.startsWith("move:")) {
+            this.state.movePick = at.substring(5);
+            this.state.armed = "";
+        } else if (at.equals("unlock")) {
+            String id = com.hexhaki.piece.ui.FruitView.press(data.shop(), this.state, this.time());
+            if (id != null) {
+                PieceNetwork.toServer(new C2SProgress(C2SProgress.MOVE, -1, 0, id));
+                this.stale();
+                chime();
+                return true;
             }
         } else if (at.startsWith("auto:")) {
             PieceNetwork.toServer(new C2SProgress(C2SProgress.FOCUS, Integer.parseInt(at.substring(5)), 0));
@@ -251,8 +299,8 @@ public final class LogbookScreen extends Screen {
             int op = at.equals("deposit") ? com.hexhaki.piece.network.C2SHexes.DEPOSIT : at.equals("withdraw")
                 ? com.hexhaki.piece.network.C2SHexes.WITHDRAW : com.hexhaki.piece.network.C2SHexes.HAND;
             PieceNetwork.toServer(new com.hexhaki.piece.network.C2SHexes(op, com.hexhaki.piece.ui.BankView.amount(this.state)));
-        } else if (at.equals("spread")) {
-            PieceNetwork.toServer(new C2SProgress(C2SProgress.SPREAD, -1, 0));
+        } else if (at.equals("spread") || at.equals("spread:1")) {
+            PieceNetwork.toServer(new C2SProgress(C2SProgress.SPREAD, at.equals("spread") ? 0 : 1, 0)); // the masteries, or the Haki
             this.stale();
         } else if (at.startsWith("tab:")) {
             this.tab(Integer.parseInt(at.substring(4)));
@@ -262,8 +310,8 @@ public final class LogbookScreen extends Screen {
             this.bind(Integer.parseInt(at.substring(5)));
             return true;
         } else if (at.equals("buy")) {
-            LogbookView.Entry entry = LogbookView.pickedEntry(data, this.state);
-            if (entry == null || entry.upgrade() < 0 || entry.rank() >= entry.maxRank() || data.points() < entry.cost()) {
+            LogbookView.Entry entry = com.hexhaki.piece.ui.FruitView.upgrade(data.shop(), this.state);
+            if (entry == null || entry.rank() >= entry.maxRank() || data.shop().upgradePoints() < entry.cost()) {
                 return true;
             }
             HakiNetwork.CHANNEL.sendToServer(new C2SGearUpgrade(entry.upgrade(), false));
@@ -283,8 +331,8 @@ public final class LogbookScreen extends Screen {
 
     @Override
     public boolean m_6050_(double mouseX, double mouseY, double delta) {
-        if (this.state.tab == LogbookView.OVERVIEW || this.state.tab == LogbookView.BANK || delta == 0) {
-            return false; // the Masteries page holds its eight attributes whole, the Bank its last lines
+        if (this.state.tab == LogbookView.OVERVIEW || this.state.tab == LogbookView.HAKI || this.state.tab == LogbookView.BANK || delta == 0) {
+            return false; // the Masteries, the Haki and the Bank stand whole on their pages
         }
         if (this.state.tab == LogbookView.MAP) {
             com.hexhaki.piece.ui.ChartView.zoom(this.layout(), this.state, mouseX, mouseY, Math.signum(delta));
@@ -301,6 +349,11 @@ public final class LogbookScreen extends Screen {
             this.state.scroll = Math.max(0, Math.min(max, this.state.scroll - (int) Math.signum(delta) * 2));
             return true;
         }
+        if (this.state.tab == LogbookView.FRUIT) {
+            int max = com.hexhaki.piece.ui.FruitView.maxScroll(this.layout(), this.data().shop());
+            this.state.scroll = Math.max(0, Math.min(max, this.state.scroll - (int) Math.signum(delta)));
+            return true;
+        }
         List<LogbookView.Row> rows = LogbookView.rows(this.data().page(this.state.tab));
         int max = LogbookView.maxScroll(this.layout(), rows);
         this.state.scroll = Math.max(0, Math.min(max, this.state.scroll - (int) Math.signum(delta) * 2));
@@ -309,7 +362,7 @@ public final class LogbookScreen extends Screen {
 
     @Override
     public boolean m_5534_(char codePoint, int modifiers) {
-        // 5.5.5: a crew's name typed on the Crew page
+        // a crew's name typed on the Crew page
         if (this.state.tab == LogbookView.CREW && CrewView.typed(this.data().crew(), this.state, codePoint)) {
             return true;
         }
@@ -356,8 +409,12 @@ public final class LogbookScreen extends Screen {
                     return true;
                 }
                 if (this.state.tab == LogbookView.OVERVIEW) {
-                    int n = com.hexhaki.piece.progress.Attribute.values().length;
+                    int n = com.hexhaki.piece.progress.Attribute.MASTERIES.size();
                     this.state.picked = this.state.picked < 0 ? (keyCode == 264 ? 0 : n - 1) : (this.state.picked + (keyCode == 264 ? 1 : -1) + n) % n;
+                    return true;
+                }
+                if (this.state.tab == LogbookView.FRUIT) {
+                    com.hexhaki.piece.ui.FruitView.step(this.layout(), this.data().shop(), this.state, keyCode == 264 ? 1 : -1);
                     return true;
                 }
                 List<LogbookView.Row> rows = LogbookView.rows(this.data().page(this.state.tab));

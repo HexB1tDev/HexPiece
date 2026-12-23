@@ -191,9 +191,9 @@ public final class BattleTests {
             "Armament mastery counts");
         Check.near(PvpRules.haki(C, PvpRules.Haki.CONQUEROR, 1000, 0), PvpRules.haki(C, PvpRules.Haki.RYOU, 1000, 0), 1e-9,
             "the Conqueror's infusion grows from Ryou with the Conqueror's points");
-        Check.that(PvpRules.tier(false, true, 999) == PvpRules.Haki.NONE, "no coat, no Haki (the lightning alone gives nothing)");
-        Check.that(PvpRules.tier(true, false, 999) == PvpRules.Haki.ARMAMENT && PvpRules.tier(true, true, 0) == PvpRules.Haki.RYOU
-            && PvpRules.tier(true, true, 1) == PvpRules.Haki.CONQUEROR, "the highest Haki on");
+        Check.that(PvpRules.tier(false, true, true) == PvpRules.Haki.NONE, "no coat, no Haki (the lightning alone gives nothing)");
+        Check.that(PvpRules.tier(true, false, true) == PvpRules.Haki.ARMAMENT && PvpRules.tier(true, true, false) == PvpRules.Haki.RYOU
+            && PvpRules.tier(true, true, true) == PvpRules.Haki.CONQUEROR, "the highest Haki on");
     }
 
     /** The original's generic Armament add and guard, taken back out of a PvP hit exactly (they never double the Haki tier). */
@@ -209,85 +209,87 @@ public final class BattleTests {
 
     /** Offense and defense on one shared curve: equal investment, equal gain; finite at the extremes. */
     static void progression() {
-        Check.near(PvpRules.offense(C, 0, 5000), 1.0, 1e-9, "no points: as dealt");
-        Check.near(PvpRules.offense(C, 5000, 5000), 2.5, 1e-9, "every point: 2.5 times at most (PvE: 5 for Combat, 10 for Fruit)");
-        Check.near(PvpRules.offense(C, 2500, 5000), PvpRules.offense(C, 2500, 5000), 0, "Combat- and Fruit-focused alike");
-        double top = raw(5000, 5000, 5000);
-        Check.that(top > 40, "PvE stacks the defenses to " + top + " times (near-total immunity)");
-        Check.near(PvpRules.defense(C, raw(0, 0, 0), top), 1.0, 1e-9, "no defenses: none");
+        Check.near(PvpRules.offense(C, 0, 100), 1.0, 1e-9, "no points: as dealt");
+        Check.near(PvpRules.offense(C, 100, 100), 2.5, 1e-9, "every point of Strength: 2.5 times at most (3 on a mob)");
+        double top = raw(100, true);
+        Check.that(top > 10, "Vitality and Armament's guard divide a mob's hit by " + top);
+        Check.near(PvpRules.defense(C, raw(0, false), top), 1.0, 1e-9, "no defenses: none");
         Check.near(PvpRules.defense(C, top, top), 2.5, 1e-9, "every defense: 2.5 at most in PvP");
-        Check.that(PvpRules.defense(C, raw(5000, 0, 0), top) < PvpRules.defense(C, raw(5000, 5000, 0), top), "each defense counts");
+        Check.that(PvpRules.defense(C, raw(75, false), top) < PvpRules.defense(C, raw(75, true), top), "each defense counts");
         Check.near(PvpRules.health(C, 20), 1.0, 1e-9, "a fresh body's health as it is");
         Check.near(PvpRules.health(C, 1020), Math.sqrt(51), 1e-9, "1020 health lasts sqrt(51) times as long as 20 (not 51)");
         Check.that(PvpRules.health(C, 500) < PvpRules.health(C, 1020), "more Vitality always lasts longer");
+        for (PvpRules.Haki h : PvpRules.Haki.values()) {
+            Check.that(PvpRules.plainAdd(h) <= 6.0 && PvpRules.plainAdd(h) >= 0.0, "a coated bare fist hits a little harder: " + h);
+        }
+        Check.that(PvpRules.Kind.PLAIN.strong(true) && !PvpRules.Kind.PLAIN.strong(false), "Strength is in a punch thrown with Haki, not in one without");
+        Check.that(PvpRules.Kind.FRUIT.strong(false) && PvpRules.Kind.STYLE.strong(false), "and in every fruit's move and ability");
     }
 
-    static double raw(int vitality, int endurance, int armament) {
-        return ProgressRules.toughness(vitality) / (1.0 - ProgressRules.reduction(endurance)) / (1.0 - ProgressRules.guard(armament));
+    /** Armament's guard at its best: what the original takes off a coated target's hit. */
+    static final double GUARD = 0.42;
+
+    static double raw(int vitality, boolean coated) {
+        return ProgressRules.toughness(vitality) / (coated ? 1.0 - GUARD : 1.0);
     }
 
-    /** Hits to fell an opponent, PvE's stacking against the PvP layer (balance measurements by effective health, section 10). */
-    static double hits(boolean pvp, int offense, int vitality, int endurance, int armament, boolean coated, PvpRules.Haki tier) {
+    /** Hits to fell an opponent, a mob's rules against the PvP layer (balance measurements by effective health, section 10). */
+    static double hits(boolean pvp, int strength, int vitality, boolean guarded, PvpRules.Haki tier) {
         double base = 6.0; // an ordinary blow
         double health = 20.0 + ProgressRules.health(vitality);
-        double top = raw(5000, 5000, 5000);
-        double dealt;
-        if (pvp) {
-            dealt = PvpRules.resolve(C, base, offense, 5000, tier, coated ? 1000 : 0, 0, raw(vitality, endurance, coated ? armament : 0),
-                top, health);
-        } else {
-            dealt = base * ProgressRules.combat(offense) * (coated ? ProgressRules.armament(1000) : 1.0)
-                / raw(vitality, endurance, coated ? armament : 0);
-        }
+        double dealt = pvp ? PvpRules.resolve(C, base, strength, 100, tier, 1000, 0, raw(vitality, guarded), raw(100, true), health)
+            : base * ProgressRules.strength(strength) * PvpRules.haki(C, tier, 1000, 0) / raw(vitality, guarded);
         return health / dealt;
     }
 
     static void matchups() {
-        double beginner = hits(true, 0, 0, 0, 0, false, PvpRules.Haki.NONE);
-        Check.near(beginner, 20.0 / 6.0, 1e-9, "beginner against beginner: as Minecraft deals it");
-        double mid = hits(true, 1500, 250, 500, 500, false, PvpRules.Haki.NONE);
-        double end = hits(true, 5000, 2000, 2000, 1000, true, PvpRules.Haki.RYOU);
-        Check.that(mid > 1 && end > 1, "midgame and endgame duels last");
+        double beginner = hits(true, 0, 0, false, PvpRules.Haki.NONE);
+        Check.near(beginner, 20.0 / 6.0 / PvpRules.EVEN, 1e-9, "beginner against beginner: twice as long as a mob of their health");
+        double mid = hits(true, 50, 25, false, PvpRules.Haki.NONE);
+        double end = hits(true, 100, 100, true, PvpRules.Haki.RYOU);
+        Check.that(mid >= 10 && end >= 25 && end < 200, "midgame and endgame duels last, and end (" + mid + ", " + end + " ordinary blows)");
         // a veteran against a beginner: the veteran clearly ahead, the gap bounded
-        double vetHitsBeginner = hits(true, 5000, 0, 0, 0, false, PvpRules.Haki.NONE);
-        double beginnerHitsVet = hits(true, 0, 2000, 2000, 1000, true, PvpRules.Haki.NONE);
-        double gap = beginnerHitsVet / vetHitsBeginner;
-        double pveGap = hits(false, 0, 2000, 2000, 1000, true, PvpRules.Haki.NONE) / hits(false, 5000, 0, 0, 0, false, PvpRules.Haki.NONE);
+        double gap = hits(true, 0, 100, true, PvpRules.Haki.NONE) / hits(true, 100, 0, false, PvpRules.Haki.NONE);
+        double pveGap = hits(false, 0, 100, true, PvpRules.Haki.NONE) / hits(false, 100, 0, false, PvpRules.Haki.NONE);
         Check.that(gap > 5, "the veteran keeps a clear advantage (" + gap + " times)");
         Check.that(gap < 100 && gap < pveGap / 20, "but the gap stays within reach (" + gap + " in PvP against " + pveGap + " by PvE's numbers)");
         // offensive against defensive builds: neither is immune, neither one-shots
-        double offensiveOnDefensive = hits(true, 5000, 2500, 2500, 0, false, PvpRules.Haki.NONE);
+        double offensiveOnDefensive = hits(true, 100, 100, false, PvpRules.Haki.NONE);
         Check.that(offensiveOnDefensive > 3 && offensiveOnDefensive < 400, "a tank lasts but falls to sustained pressure");
         // Haki users against players without Haki: an edge, never a multiplier of multipliers
-        Check.near(hits(true, 1000, 0, 0, 0, false, PvpRules.Haki.NONE) / hits(true, 1000, 0, 0, 0, true, PvpRules.Haki.RYOU), 1.35, 1e-9,
+        Check.near(hits(true, 100, 0, false, PvpRules.Haki.NONE) / hits(true, 100, 0, false, PvpRules.Haki.RYOU), 1.35, 1e-9,
             "Ryou: 35% more damage, nothing more");
+        Check.near(hits(false, 100, 0, false, PvpRules.Haki.NONE) / hits(false, 100, 0, false, PvpRules.Haki.RYOU), 1.35, 1e-9,
+            "the same on a mob: Ryou and Strength never add to each other's flat damage");
+        // the heaviest ultimate at the top of everything
+        double most = 60.0 * ProgressRules.strength(100) * PvpRules.haki(C, PvpRules.Haki.CONQUEROR, 1000, 1000);
+        Check.that(most < 300, "a sixty-point ultimate with everything on it: " + most);
     }
 
     /** One resolution per damage instance, linear in the hit (a multi-hit's total scales as its sum); PvE never enters the layer. */
     static void layer() throws Exception {
-        double whole = PvpRules.resolve(C, 30, 2000, 5000, PvpRules.Haki.ARMAMENT, 800, 0, 4, 40, 200);
+        double whole = PvpRules.resolve(C, 30, 40, 100, PvpRules.Haki.ARMAMENT, 800, 0, 4, 40, 200);
         double parts = 0;
         for (int i = 0; i < 6; i++) {
-            parts += PvpRules.resolve(C, 5, 2000, 5000, PvpRules.Haki.ARMAMENT, 800, 0, 4, 40, 200);
+            parts += PvpRules.resolve(C, 5, 40, 100, PvpRules.Haki.ARMAMENT, 800, 0, 4, 40, 200);
         }
         Check.near(parts, whole, 1e-9, "six hits of 5 resolve as one of 30 (multi-hits budget their total)");
         Check.near(PvpRules.armorFloor(C, 10, 1), 4, 1e-6, "armour lets through at least 40% of a PvP hit");
         Check.near(PvpRules.armorFloor(C, 10, 7), 7, 1e-6, "lighter armour as it is");
         String pvp = Files.readString(Path.of(SRC + "server/PvpDamage.java"));
-        Check.that(pvp.contains("event.getEntity() instanceof ServerPlayer target) || RESOLVING.containsKey(event)"),
-            "a player target only, and a damage instance resolved once");
+        Check.that(pvp.contains("RESOLVING.containsKey(event)"), "a damage instance resolved once");
         Check.that(pvp.contains("attacker == null || attacker == target"), "a player's own damage is not PvP");
         Check.that(pvp.contains("StringKnight") && pvp.contains("AstralBody") && pvp.contains("BlockHomie") && pvp.contains("FleetShot"),
             "summons, constructs and ship guns are their player's");
         Check.that(pvp.contains("PvpRules.Kind.DOT") && pvp.contains("lingering(source)"), "a burn or chill left by a player is theirs");
-        Check.that(pvp.contains("k == PvpRules.Kind.STYLE || k == PvpRules.Kind.FRUIT"), "summons and burns carry no Haki");
+        Check.that(!PvpRules.Kind.SUMMON.haki() && !PvpRules.Kind.DOT.haki() && pvp.contains("k.haki() ? haki(attacker) : 1.0"), "summons and burns carry no Haki");
         String progress = Files.readString(Path.of(SRC + "server/ProgressServer.java"));
         int branch = progress.indexOf("if (PvpDamage.resolved(event)");
-        int pve = progress.indexOf("amount *= (float) ProgressRules.fruit(");
-        Check.that(branch > 0 && pve > branch && progress.substring(branch, pve).contains("return;"),
-            "a PvP hit skips PvE's multipliers (no duplicated Combat, Fruit or Armament)");
-        Check.that(progress.contains("ProgressRules.combat(s[Attribute.COMBAT.ordinal()])") && progress.contains("ProgressRules.toughness("),
-            "PvE keeps every multiplier");
+        Check.that(branch > 0 || progress.contains("PvpDamage.resolved(event) ? PvpDamage.defend(event, target, amount)"),
+            "a PvP hit takes the PvP layer's defenses, never both");
+        Check.that(pvp.contains("PvpRules.undoOriginal(event.getAmount(), flat, guard)") && pvp.contains("ProgressRules.strength(strength) * haki"),
+            "on a mob: the original's flat Haki add taken out, Strength and Haki counted once each");
+        Check.that(progress.contains("ProgressRules.toughness("), "Vitality's toughness against everything else");
         String combat = Files.readString(Path.of(SRC + "server/StyleCombat.java"));
         Check.that(combat.contains("PvpDamage.style(source, PieceRules.masteryDamage(mastery))"),
             "a style's mastery factor (the Combat attribute again) is taken back out in PvP");
@@ -377,7 +379,7 @@ public final class BattleTests {
         Check.that(cc.contains("if (!(body instanceof ServerPlayer target)") && cc.contains("return maker instanceof Player && maker != body;"),
             "only a player held by a player (or by a move whose maker is unknown) climbs the ladder: PvE untouched");
         Check.that(cc.contains("if (ticks <= 0 || !pvp(body, by)) {\n            return ticks;"), "anything else keeps its full length");
-        Check.that(ProgressConfig.get().cap(Attribute.VITALITY) == 5000, "the level 5,000 progression is kept");
+        Check.that(ProgressConfig.get().cap(Attribute.VITALITY) == 100, "a hundred points of Vitality");
     }
 
     /**
@@ -415,31 +417,20 @@ public final class BattleTests {
             "the controls name R for the powers, the secondary-preset key for the other preset");
     }
     /**
-     * Section 21: Observation against another player is a strong defence, never immunity: its chance capped (higher with Future Sight),
-     * each dodge paid for out of the Haki energy it already drains; against everything else as it always was.
+     * Section 21: Visual Haki against another player is a strong defence, never immunity: its chance capped (higher with Future Sight),
+     * each dodge paid for out of the Energy it burns; against everything else as its points say.
      */
     static void observation() throws Exception {
-        Check.that(com.hexhaki.piece.pvp.PvpRules.dodge(1.0, false, true) == com.hexhaki.piece.pvp.PvpRules.DODGE_CAP
-            && com.hexhaki.piece.pvp.PvpRules.dodge(1.1, true, true) == com.hexhaki.piece.pvp.PvpRules.DODGE_CAP_FUTURE,
-            "a full Observation build dodges at most its cap of a player's blows");
-        Check.that(com.hexhaki.piece.pvp.PvpRules.dodge(0.2, false, true) == 0.2 && com.hexhaki.piece.pvp.PvpRules.dodge(1.0, false, false) == 1.0,
-            "under the cap and in PvE: as progression gives it");
-        Check.that(com.hexhaki.piece.pvp.PvpRules.DODGE_CAP < com.hexhaki.piece.pvp.PvpRules.DODGE_CAP_FUTURE
-            && com.hexhaki.piece.pvp.PvpRules.DODGE_CAP_FUTURE < 0.75, "Future Sight a real advantage, never certainty");
-        Check.that(!com.hexhaki.piece.pvp.PvpRules.dodgePaid(com.hexhaki.piece.pvp.PvpRules.DODGE_COST, false)
-            && com.hexhaki.piece.pvp.PvpRules.dodgePaid(com.hexhaki.piece.pvp.PvpRules.DODGE_COST + 2.0F, false)
-            && com.hexhaki.piece.pvp.PvpRules.dodgePaid(0.0F, true), "each dodge paid for, the same energy, no second resource");
-        // a full bar of energy holds a limited number of dodges: picking the moment matters
-        int dodges = 0;
-        float energy = 100.0F;
-        while (com.hexhaki.piece.pvp.PvpRules.dodgePaid(energy, false)) {
-            energy -= com.hexhaki.piece.pvp.PvpRules.DODGE_COST;
-            dodges++;
-        }
-        Check.that(dodges >= 8 && dodges <= 20, "a full bar pays for a handful of dodges: " + dodges);
-        String obs = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/ObservationServer.java"));
-        Check.that(obs.contains("PvpRules.dodge(") && obs.contains("PvpRules.dodgePaid(") && obs.contains("SAME_BLOW"),
-            "the dodge reads the cap and the cost; one blow's other hits in the same moment cost nothing more");
+        Check.that(PvpRules.dodge(1.0, false, true) == PvpRules.DODGE_CAP && PvpRules.dodge(1.1, true, true) == PvpRules.DODGE_CAP_FUTURE,
+            "a full Visual build dodges at most its cap of a player's blows");
+        Check.that(PvpRules.dodge(0.2, false, true) == 0.2 && PvpRules.dodge(1.0, false, false) == 1.0, "under the cap and in PvE: as its points say");
+        Check.that(PvpRules.DODGE_CAP < PvpRules.DODGE_CAP_FUTURE && PvpRules.DODGE_CAP_FUTURE < 0.75, "Future Sight a real advantage, never certainty");
+        // a first pool of Energy holds a limited number of dodges: picking the moment matters
+        double dodges = ProgressRules.energy(0) / com.hexhaki.piece.haki.HakiEnergy.dodge(0);
+        Check.that(dodges >= 10 && dodges <= 50, "a first pool pays for a few dozen dodges at most: " + dodges);
+        String obs = Files.readString(Path.of(SRC + "server/ObservationServer.java"));
+        Check.that(obs.contains("PvpRules.dodge(") && obs.contains("EnergyServer.pay(") && obs.contains("Dodges.out("),
+            "the dodge reads the cap and the cost; a blow's other hits while the body is out of its way cost nothing more");
     }
 
     // ------------------------------------------------------------------------------------------------------ the burst limit
@@ -518,18 +509,13 @@ public final class BattleTests {
         String pvp = Files.readString(Path.of(SRC + "server/PvpDamage.java"));
         Check.that(pvp.contains("event.setAmount(burst(p.attacker(), target, event.getAmount()));"),
             "the limit is laid on a PvP hit's final damage only (after armour), never on PvE");
-        // a move's own bonus for Haki counts once in PvP: every such bonus goes through PvpDamage.ownHaki, taken back out of a PvP hit
-        Check.that(pvp.contains("base /= own[1];"), "the move's own Haki bonus taken back out of a PvP hit");
+        // Haki counts once, in server/PvpDamage: no move adds a bonus of its own for it
         try (java.util.stream.Stream<Path> files = Files.walk(Path.of(SRC + "server"))) {
             for (Path f : (Iterable<Path>) files.filter(x -> x.toString().endsWith(".java"))::iterator) {
                 String src = Files.readString(f);
-                Check.that(!java.util.regex.Pattern.compile("coated\\([^)]*\\) \\? [^:;]*\\* 1\\.25F|coat \\? 1\\.25F").matcher(src).find(),
-                    f.getFileName() + ": no Armament bonus of a move's own outside PvpDamage.ownHaki");
+                Check.that(!java.util.regex.Pattern.compile("coated\\([^)]*\\) \\? [^:;]*\\* 1\\.\\d+F|coat \\? 1\\.\\d+F|Rules\\.HAKI\\b").matcher(src).find()
+                    && !src.contains("ownHaki("), f.getFileName() + ": no Haki bonus of a move's own");
             }
-        }
-        for (String f : new String[] {"server/LucciMoves.java", "server/UshiMoves.java", "server/SwordServer.java",
-            "server/AlloMoves.java"}) {
-            Check.that(Files.readString(Path.of(SRC + f)).contains("PvpDamage.ownHaki("), f + ": its Haki bonus counted once in PvP");
         }
     }
 }

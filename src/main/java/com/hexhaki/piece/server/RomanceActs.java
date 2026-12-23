@@ -24,7 +24,6 @@ import com.hexhaki.piece.npc.SeaTalk;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -145,7 +144,7 @@ public final class RomanceActs {
                     act.since = now;
                     act.up = !player.m_6144_();
                     gesture(npc, Gesture.KISS, now);
-                    player.m_5661_(Component.m_237113_("\u00a7dRight click or sneak: a kiss"), true);
+                    Say.hint(player, Say.Look.LOVE, "Right click or sneak: a kiss");
                     return true;
                 }
                 case WAIT -> {

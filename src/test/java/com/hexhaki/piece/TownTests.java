@@ -209,7 +209,7 @@ public final class TownTests {
         double day = CivilianRules.CHANCE * 13_000.0 / CivilianRules.EVERY;
         Check.that(day > 0.5 && day < 2.0 && CivilianRules.APART > CivilianRules.FAR, "about one a day: " + day);
         for (int look = 0; look < CivilianRules.LOOKS.length; look++) {
-            Check.that((look >= 18) == (CivilianRules.trade(look) == SeaTalk.Trade.TRAVELER), "a traveling merchant is dressed as nobody else: " + look);
+            Check.that((look == 18 || look == 19) == (CivilianRules.trade(look) == SeaTalk.Trade.TRAVELER), "a traveling merchant is dressed as nobody else: " + look);
         }
         for (int bits = 0; bits < 64; bits++) {
             boolean stays = (bits & 1) != 0;
@@ -230,6 +230,25 @@ public final class TownTests {
             && ships.contains("s.signOff(fighter)"), "a passenger goes with their ship; one won over by a player is hers no longer");
         Check.that(Files.readString(SRC.resolve("fleet/FleetShip.java")).contains("if (e != null && com.hexhaki.piece.server.SeaShipsServer.sails(e)) {"),
             "a ship gone from the sea takes no one a player won over");
+        for (int look = 0; look < CivilianRules.PLAIN; look++) {
+            Check.that(CivilianRules.trade(look) != SeaTalk.Trade.TOWNSFOLK
+                && Files.exists(Path.of("src/main/resources/assets/hexhaki/textures/piece/npc/civilian_" + look + "_own.png")),
+                "clothes of their own for a married one: " + look);
+        }
+        for (int look = CivilianRules.PLAIN; look < CivilianRules.LOOKS.length; look++) {
+            Check.that(CivilianRules.trade(look) == SeaTalk.Trade.TOWNSFOLK, "no trade from there on: " + look);
+        }
+        Check.that(!CivilianRules.female(CivilianRules.plainLook(false)) && CivilianRules.female(CivilianRules.plainLook(true)), "a man's and a woman's");
+        // a village has more people than trades, and never loses one it needs
+        for (SeaTalk.Trade t : SeaTalk.Trade.values()) {
+            int plain = 0;
+            for (int seed = 0; seed < 4000; seed++) {
+                plain += CivilianRules.plain(t, seed * 7919 + 13) ? 1 : 0;
+            }
+            boolean spare = t == SeaTalk.Trade.COOK || t == SeaTalk.Trade.SAILOR || t == SeaTalk.Trade.FARMER || t == SeaTalk.Trade.FISHER
+                || t == SeaTalk.Trade.DOCKHAND || t == SeaTalk.Trade.MERCHANT;
+            Check.that(spare ? plain > 1000 && plain < 2900 : plain == 0, t + " going plain: " + plain + " of 4000");
+        }
         for (int look = 14; look < CivilianRules.LOOKS.length; look++) {
             for (String end : new String[] {"", "_closed"}) {
                 Check.that(Files.exists(Path.of("src/main/resources/assets/hexhaki/textures/piece/npc/civilian_" + look + end + ".png")), "painted: " + look);

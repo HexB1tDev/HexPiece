@@ -25,15 +25,14 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class UoKit extends FruitKit {
     public static final FruitMove DRAGON_FORM = new FruitMove("Dragon Form", "[Z]", 0, null,
-        "Become Seiryu, the azure dragon, out of your own body: it bursts up out of you, arcs over and coils in the sky where you stood."
-            + " Fly as you fly in creative (jump to rise, sneak to sink, sprint for speed); the dragon follows every turn. Z again and it"
-            + " dives back into you. The sea takes it away.");
+        "Z turns the body into Seiryu, the azure dragon, which flies (jump to rise, sneak to sink, sprint for speed). Z again:"
+            + " back. The sea takes it away.");
     public static final FruitMove AIR_PRESSURE = new FruitMove("Air Pressure", "[X]", 0, "uo_air",
         "The right hand driven out three times: a blast of compressed air from each, striking and throwing whatever it meets up to 25"
             + " blocks away.");
     public static final FruitMove BLAST_BREATH = new FruitMove("Blast Breath", "[C]", 0, "uo_breath",
-        "A breath drawn in and thrown out as a beam of fire, 50 blocks long and held for a second and a half: it follows your aim, burns"
-            + " everything along it and blows up where it strikes.");
+        "A breath thrown out as a beam of fire 50 blocks long for a second and a half: it burns everything along it and blows"
+            + " up where it strikes.");
     public static final FruitMove WIND_FORCE = new FruitMove("Wind Force", "[V]", 0, "uo_wind",
         "The arm swept forward hard enough to raise a green tornado that runs 25 blocks, dragging everything it catches round and up"
             + " along with it, and flinging it at the end.");
@@ -42,9 +41,8 @@ public final class UoKit extends FruitKit {
     public static final FruitMove FIRE_BREATH = new FruitMove("Dragon: Fire Breath", "[LMB] hold", 0, "uo_flame",
         "In dragon form: the massive jaw opened, a breath of fire 35 blocks long for as long as M1 is held.");
     public static final FruitMove CHARGED_BLAST = new FruitMove("Dragon: Blast Breath", "[X] hold", 0, "uo_blast",
-        "In dragon form: a ball of fire gathering in the wide-open jaws, bigger the longer X is held, then let go as a beam of fire: wider,"
-            + " longer and longer-lasting with the charge (up to 28 blocks across and 160 long, for three and a half seconds), sweeping where"
-            + " you aim and blowing up whatever it strikes.");
+        "Dragon form, held: a ball of fire gathers in the jaws, then leaves as a beam up to 160 blocks long for three and a"
+            + " half seconds, blowing up whatever it strikes.");
     public static final FruitMove GIGANTIC_BITE = new FruitMove("Dragon: Gigantic Bite", "[C]", 0, "uo_bite",
         "In dragon form: a lunge forward and the jaws snapped shut on whatever is in front of them.");
     public static final List<FruitMove> HUMAN = List.of(DRAGON_FORM, AIR_PRESSURE, BLAST_BREATH, WIND_FORCE, DRAGON_EMBERS);

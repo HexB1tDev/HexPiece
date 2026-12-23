@@ -30,15 +30,15 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class BomuKit extends FruitKit {
     public static final FruitMove BODY = new FruitMove("Explosive Body", "passive", 0, null,
-        "Your own blasts never hurt you, and other explosions hurt you only half as much.");
+        "Its user's own blasts never hurt them, and other explosions only half as much.");
     public static final FruitMove PUNCH = new FruitMove("Explosive Punch", "[Z]", 0, "bomu_punch",
-        "A punch that explodes on whatever it hits.");
+        "A punch that explodes where it lands.");
     public static final FruitMove SHOT = new FruitMove("Bomb Shot", "[X]", 0, "bomu_shot",
-        "Flick a small bomb off your hand: it flies in an arc and explodes on whatever it touches.");
+        "A small bomb flicked off the hand: it flies in an arc and explodes on whatever it touches.");
     public static final FruitMove PROPULSION = new FruitMove("Explosive Propulsion", "[C]", 0, "bomu_propel",
-        "A blast at your back throws you forward and up.");
+        "A blast at the back throws the body forward and up.");
     public static final FruitMove DETONATION = new FruitMove("Full Body Detonation", "[V]", 0, "bomu_detonate",
-        "Your whole body explodes, hurting and throwing everyone round you.");
+        "The whole body explodes, hurting and throwing everyone round it.");
     public static final List<FruitMove> MOVES = List.of(BODY, PUNCH, SHOT, PROPULSION, DETONATION);
 
     /** Explosive Body: how much of another's explosion is left. */

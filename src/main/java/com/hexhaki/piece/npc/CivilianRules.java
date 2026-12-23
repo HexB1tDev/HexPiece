@@ -11,8 +11,8 @@
 package com.hexhaki.piece.npc;
 
 /**
- * The townsfolk's numbers (pure, tested): their looks (tools/npc_skins.py
- * paints civilian_<look>.png in this order, each dressed for its trade), how often they turn up and how many at most, how they run.
+ * The townsfolk's numbers (pure, tested): their looks (tools/npc_skins.py paints civilian_<look>.png in this order, each dressed for its
+ * trade, and civilian_<look>_own.png, the same person in clothes of their own), how often they turn up and how many at most, how they run.
  */
 public final class CivilianRules {
     /** Each look: {trade (SeaTalk.Trade ordinal), female (1) or not (0)}. */
@@ -22,7 +22,11 @@ public final class CivilianRules {
         // a town's nobles and its mayor, a man and a woman each: only ever settled in a town (server/Towns), never passing through
         {9, 0}, {9, 1}, {10, 0}, {10, 1},
         // the traveling merchants, a man and a woman: the only ones met away from a village
-        {11, 0}, {11, 1}};
+        {11, 0}, {11, 1},
+        // those with no trade: six men, six women, in clothes of their own
+        {12, 0}, {12, 0}, {12, 0}, {12, 0}, {12, 0}, {12, 0}, {12, 1}, {12, 1}, {12, 1}, {12, 1}, {12, 1}, {12, 1}};
+    /** The first look with no trade. */
+    public static final int PLAIN = 20;
     /** How many of the looks are ordinary townsfolk's (one whose look was lost is dressed as one of them). */
     public static final int ORDINARY = 14;
     public static final double HEALTH = 20.0;
@@ -73,6 +77,26 @@ public final class CivilianRules {
      */
     public static boolean stray(boolean stays, boolean aboard, boolean event, boolean village, boolean traveler, boolean day) {
         return !stays && !aboard && !event && !village && !(traveler && day);
+    }
+
+    /** A look with no trade, a man's or a woman's: what a town counts one who has given theirs up as. */
+    public static int plainLook(boolean female) {
+        return PLAIN + (female ? 6 : 0);
+    }
+
+    /**
+     * Whether a villager first met, dressed for {@code trade}, has none after all and goes in clothes of their own: so many in a hundred
+     * of a trade a town has more than enough of, never one it needs ({@code seed}: theirs, so the answer is always the same).
+     */
+    public static boolean plain(SeaTalk.Trade trade, int seed) {
+        int share = switch (trade) {
+            case COOK -> 65;
+            case SAILOR -> 50;
+            case FARMER, FISHER, DOCKHAND -> 40;
+            case MERCHANT -> 30;
+            default -> 0;
+        };
+        return ((seed * 0x9E3779B9) >>> 8) % 100 < share;
     }
 
     public static boolean female(int look) {

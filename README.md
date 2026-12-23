@@ -42,7 +42,7 @@ HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it
 **What HexPiece adds**
 
 - **24 Devil Fruits**, each with its own moves, 3D effects, animations and sounds, from Common to Mythical.
-- **Haki**: Armament, Observation and Conqueror's Haki, plus Ryou and Future Sight.
+- **Haki**: Armament, Visual and Conqueror's Haki, plus Ryou and Future Sight, all paid for from one yellow **Energy** bar.
 - **Swords for everyone**: 26 katanas, sabers, Yoru, the maces and the naginata Murakumogiri, each fighting with its own cuts, draw
   and iai in whoever's hand holds it, each learnt on its own through its own **mastery** and each with a **character** of its own,
   and **Galaxy Impact**, earned through its own quest chain.
@@ -51,7 +51,7 @@ HexPiece is built on HexB1tDev's own HexHaki mod (mod id `hexhaki`) and grows it
 - **Pirates and Marines**: crews, ranks, bounties, wanted posters and a wanted level on every island.
 - **Sea living**: 41 wild animals, fishing, more than 580 foods and 800 recipes, and the Sea Living book that explains them all.
 - **Bosses and sea beasts**: a fire-breathing dragon, the Kraken, Sea Kings and an Emperor of the Sea.
-- **Quests and levels**: levels up to 5000, skill points, daily quests, long quests and world events.
+- **Quests and levels**: levels without end, skill points, daily quests, long quests and world events.
 - **Hexes**: the money of the sea, a purse to carry and a bank to keep it safe.
 - **Named islands**: every island has its own name, and one great map shows all that anyone has found.
 - **Friends and family**: talk with people, earn their trust, marry, and raise children who learn from you.
@@ -158,7 +158,11 @@ Everything found at sea comes in chests of five ranks, each in its own colour, a
 
 - **Armament Haki** coats your fists and blade in a pure, jet black. Later, **Ryou** lets your Haki strike through: a tap of J
   raises the plain coat, and holding J raises Ryou over it.
-- **Observation Haki** senses enemies and dodges their hits. Later, **Future Sight** sees even further ahead.
+- **Visual (Observation) Haki** senses enemies and gets you out of the way of what comes at you. A tap of `H` turns it on, another turns it
+  off. A bullet or an arrow makes only the part it would have hit move: the head tilts, a shoulder turns, a leg lifts. A blow sends you
+  flipping, spinning or sliding clear of it. Later, **Future Sight** sees even further ahead.
+- **Energy**, the yellow bar over your food, pays for all of it: Armament, Ryou and Visual Haki burn it while they are on, each dodge takes
+  a little, and it fills up again on its own once they are off.
 - **Conqueror's Haki** is the rarest. When it awakens, a few questions reveal your **Will**: the Protector (red), Strength (purple),
   the King (gold), Control (blue into teal-green), Freedom (white and silver), Fury (crimson and orange) or Ambition (violet and
   black). Your Will sets the colour of your Conqueror's lightning, and every Will is equal in power. With Conqueror's Haki and Ryou
@@ -225,13 +229,17 @@ fly.
 ### 2. Growing stronger
 
 - You earn **experience** by winning fights, beating enemies and sea beasts, cooking, fishing, repairing ships, sinking enemy
-  ships and finishing quests. Levels go up to **5000**.
-- Every level gives you **one skill point**. Spend it in the **Captain's Log** (`P`) on eight attributes: **Vitality** (health),
-  **Endurance** (less damage taken), **Combat** (fists and swords), **Armament**, **Visual**, **Conqueror**, **Fruit**
-  (Devil Fruit damage) and **Expertise** (cooking, fishing and repairs). Press a `+` to spend a point, hold it to spend many.
-  **Auto** sends every new point to one attribute, **Spread evenly** shares them all out.
-- Your fruit's moves open as you put points into **Fruit**: the `Z` move at once, then `X` at 5 points, `C` at 10, `V` at 20, `B`
-  at 30, and the awakening at 50.
+  ships and finishing quests. Levels have no end.
+- Every level gives you **one skill point**, to spend in the first three tabs of the **Captain's Log** (`P`). Everything there takes up to
+  100 points:
+  - **Masteries**: **Strength** (the damage of Devil Fruits, of every ability, and of punches thrown with Haki on), **Stamina** (how much
+    Energy you have), **Vitality** (health) and **Expertise** (cooking, fishing and repairs).
+  - **Haki**: **Armament** (its coat burns less Energy), **Visual** (more blows dodged, less Energy burnt) and **Conqueror** (its release
+    reaches further). Each takes points once its quests are done.
+  - **Fruit**: your Devil Fruit's moves, bought one by one. The stronger the move, the more it costs, and transformations cost the most.
+- Press a `+` to spend a point, hold it to spend many. **Auto** sends every new point to one attribute, **Spread evenly** shares them out.
+- If you lose your fruit, the points spent on its moves come back to you.
+- A Devil Fruit's moves cost no Energy. Each one rests after it is used, and the stronger it is, the longer it rests.
 - Each Haki power opens with its own **quest chain**, which starts at a set level: Armament at 25, Visual Haki at 50, Conqueror's
   Haki at 100, Ryou at 175, Advanced Visual at 250 and Advanced Conqueror's Haki at 350. Reaching the level starts the quest; the
   power opens when the quest is done.
@@ -248,10 +256,10 @@ Every key can be changed in **Options → Controls**.
 | Hold `Left Alt` + a move key | The Abilities' second page: a held blade's WiFi Haki (`N`) and Galaxy Impact (`M`) |
 | `Left mouse` / `Right mouse` | With a sword in hand: its cuts / its charge or iai (`Ctrl` + `Left mouse`: the quick draw) |
 | `J` | Armament Haki (tap); hold for Ryou once unlocked |
-| `H` | Visual (Observation) Haki |
+| `H` | Visual (Observation) Haki, on and off |
 | `G` | Conqueror's Haki |
 | Hold `R` | Turn every power off or back on |
-| `P` | The Captain's Log: masteries, quests, abilities, your crew and the bank |
+| `P` | The Captain's Log: masteries, Haki, your fruit's moves, quests, abilities, your crew, the bank and the map |
 | `U` | The Gates of Control (only for the Will of Control) |
 | `Y` | At the helm of your own ship: set a course for an island you own |
 
@@ -363,7 +371,8 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
 - Your partner has a heart of their own. They say sweet things out of nowhere, come over and lean in for a kiss (right click them to take it), and bring you a gift every
   ten days you are together. **Flirt with someone else in front of them** and there are no more kisses until you make up: say you love them,
   or bring a gift.
-- When their trust is high enough, **ask them to marry you**.
+- When their trust is high enough, **ask them to marry you**. A townsperson who marries gives up their trade and wears clothes of their own
+  again, and someone new takes over their place in town.
 - Someone who is with another player can be a friend, but never more: the talk shows **Spoken for** under their name.
 - A married couple can start a family. A baby arrives **two Minecraft days** later, the nights you sleep through included. Female players can carry a child too.
 - Your child follows you and **grows up** over time: toddler, child, teen and grown. Teach them a lesson once a day; a grown child
@@ -374,7 +383,7 @@ moves, your blades and your Conqueror's Haki pass them by. They do have a lot to
 else who sees it.
 
 **But the sea can still take them.** If your partner, your child or someone who lives aboard dies near you, everything goes silent, and what
-follows is a scene of its own. It leaves you in **Rage** for ten minutes: your Strength, your Endurance and your Conqueror's Haki are doubled,
+follows is a scene of its own. It leaves you in **Rage** for ten minutes: your Strength, your toughness and your Conqueror's Haki are doubled,
 lightning leaps off your body, and milk does not cure it.
 
 **A home at sea.** With your ship close by, ask your partner, a child or a close friend to **come live aboard**. They move in for good:

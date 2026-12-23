@@ -58,7 +58,7 @@ public final class GuraUltimate {
     static final double REACH = Heave.REACH;
     static final double CONE = Heave.CONE;
     static final double WAVE = Heave.WAVE;
-    static final float DAMAGE = 18.0F;
+    static final float DAMAGE = 45.0F;
     /** How long those struck stay down; with the Conqueror's Haki, how long they are stunned. */
     static final int DOWN = 100;
     static final int STUN = 200;

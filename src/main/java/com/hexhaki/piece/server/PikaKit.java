@@ -31,31 +31,24 @@ import net.minecraft.world.damagesource.DamageTypes;
  */
 public final class PikaKit extends FruitKit {
     public static final FruitMove LASER = new FruitMove("Laser", "[RMB]", 0, "pika_laser",
-        "As at Sabaody and Marineford: a finger pointed and a laser out of its tip that blows up where it strikes. Hold to gather the"
-            + " light at the fingertip and let go a beam that burns through everything in its way.");
+        "A laser off the fingertip that blows up where it strikes. Held, a beam that burns through everything in its way.");
     public static final FruitMove YATA = new FruitMove("Yata no Kagami", "[Z] hold", 0, "pika_yata",
-        "As at Egghead: you become light itself and go as a beam where you look, reflected off everything it meets, every block at any"
-            + " angle and the sea (thrown at the water, it comes back up off it). Whoever it meets is kicked out of the light, thrown far and knocked"
-            + " down; from above, slammed into the ground. It lasts as long as you hold Z: let go and you are a body again where the light is,"
-            + " still going with some of its speed. 4 s cooldown after.");
+        "The body becomes light and goes as a beam, reflected off every block and the sea, for as long as Z is held. Whoever it"
+            + " meets is kicked out of the light and knocked down.");
     public static final FruitMove YASAKANI = new FruitMove("Yasakani no Magatama", "[X] hold", 0, "pika_yasakani",
-        "As at Egghead: up into the air over them, both arms thrust out, and a torrent of slugs of light out of both palms that burst"
-            + " wherever they land, over the whole ground where you look for as long as you hold it, held up in the air while it pours. Sneak"
-            + " to bring it all down on one.");
+        "Held, up into the air: a torrent of slugs of light bursts over the ground in sight. Sneak brings it all down on one"
+            + " foe.");
     public static final FruitMove MURAKUMO = new FruitMove("Ama no Murakumo", "[C]", 0, "pika_lunge",
-        "As at Egghead: a sword of solid light drawn out of the joined hands, and you fly at them with it thrust out ahead, through the one"
-            + " you look at and on past them, cutting everyone the blade passes. Where you arrive, one wide cut and a wave of light, and the"
-            + " sword is gone.");
+        "A sword of solid light and a flight straight through the foe in sight, cutting everyone the blade passes and ending in"
+            + " a wave of light.");
     public static final FruitMove LIGHT_KICK = new FruitMove("Speed of Light Kick", "[V] hold", 0, "pika_light_kick",
-        "\"Have you ever been kicked at the speed of light?\" The light gathered in the leg, let go: gone as light and out of it behind"
-            + " the one you look at, over their shoulder, you spin round and kick them in the side of the head, across the field. Held"
-            + " longer, it lands harder. With no one there, the kick fires a beam out of the leg.");
+        "Gone as light and out of it behind the foe in sight, with a kick that sends them across the field. Held longer, it"
+            + " lands harder. With no foe there, a beam leaves the leg.");
     public static final FruitMove CLONES = new FruitMove("Yasakani no Magatama: Clones", "[B]", 0, "pika_clones",
         "As at Egghead: the light thrown out of the body and every bead of it a Borsalino of light, each flying at someone near with a"
             + " sword of light, cutting, and bursting.");
     public static final FruitMove BODY = new FruitMove("Body of Light", "passive", 0, null,
-        "A Logia: blows and shots pass through you as light unless they come coated in Armament Haki. You never take a fall. You do not"
-            + " fly: the only way through the air is as light (Z). The sea takes it all away.");
+        "A Logia: blows and shots without Armament pass through as light, and no fall ever hurts. The sea takes it away.");
     public static final List<FruitMove> MOVES = List.of(LASER, YATA, YASAKANI, MURAKUMO, LIGHT_KICK, CLONES, BODY);
 
     @Override

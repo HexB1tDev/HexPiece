@@ -45,7 +45,7 @@ public final class Town {
     /** What every town has, and how many: the mayor and the noble first, for no town is built with them. */
     static final Object[][] POSTS = {{SeaTalk.Trade.MAYOR, 1}, {SeaTalk.Trade.NOBLE, 1}, {SeaTalk.Trade.MERCHANT, 2},
         {SeaTalk.Trade.SHIPWRIGHT, 1}, {SeaTalk.Trade.INNKEEPER, 1}, {SeaTalk.Trade.COOK, 1}, {SeaTalk.Trade.DOCTOR, 1},
-        {SeaTalk.Trade.FARMER, 1}, {SeaTalk.Trade.FISHER, 1}, {SeaTalk.Trade.DOCKHAND, 1}};
+        {SeaTalk.Trade.FARMER, 1}, {SeaTalk.Trade.FISHER, 1}, {SeaTalk.Trade.DOCKHAND, 1}, {SeaTalk.Trade.TOWNSFOLK, 4}};
     /** How far from home people go about: by day, a mayor or a noble, and anyone by night (blocks). */
     static final double ABOUT = 24.0;
     static final double ABOUT_POST = 10.0;
@@ -88,6 +88,16 @@ public final class Town {
         this.homes.put(who, h);
         this.founded |= this.homes.size() >= LEAST;
         return h;
+    }
+
+    /** {@code who} still lives here but is of {@code look}'s trade from now on (or of none). True if they were of another. */
+    public boolean turned(UUID who, int look) {
+        Home h = this.homes.get(who);
+        if (h == null || h.lost >= 0 || h.trade() == CivilianRules.trade(look)) {
+            return false;
+        }
+        this.homes.put(who, new Home(who, look, h.x, h.y, h.z, h.lost));
+        return true;
     }
 
     /** {@code who} died or moved away: their place is open. True if they lived here. */

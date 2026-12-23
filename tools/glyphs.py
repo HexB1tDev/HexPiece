@@ -388,6 +388,66 @@ wwwwwgggg
 ...YYy...
 ...yyy...
 ........."""),
+    ("BOLT", """
+....YYYy.
+...YCYy..
+..YCYy...
+.YCYYYYy.
+.YYYCYy..
+...YYy...
+..YYy....
+..Yy.....
+.Yy......"""),
+    ("CLOCK", """
+..ggggg..
+.gWWkWWg.
+gWWWkWWWg
+gWWWkWWWg
+gWWWkkkWg
+gWWWWWWWg
+gwWWWWWwg
+.gwwwwwg.
+..ggggg.."""),
+    ("FLAME", """
+....R....
+...ROR...
+...ROR.R.
+..ROOR.RR
+.ROOOORRR
+.ROYYOOOR
+.ROYCYOOR
+..ROCYOR.
+...RRRR.."""),
+    ("WIND", """
+...SSS...
+..B..SS..
+.....SS..
+SSSSSSB..
+.......SS
+BSSSSSSSB
+.....S...
+..B..SB..
+...SSB..."""),
+    ("RINGS", """
+..PPPPP..
+.P.....P.
+P..RRR..P
+P.R...R.P
+P.R.W.R.P
+P.R...R.P
+P..RRR..P
+.P.....P.
+..PPPPP.."""),
+    ("SPARKLE", """
+....Y....
+....Y....
+...YCY...
+..YCWCY..
+YYCWWWCYY
+..YCWCY..
+...YCY...
+....Y....
+....Y...."""),
 ]
 
 

@@ -182,12 +182,12 @@ public final class Clashes {
                     discipline = ProfileServer.of(player).mastery(ProfileServer.of(player).style());
                 }
                 mastery = discipline / 1000.0;
-                attribute = ProgressServer.points(player, board ? Attribute.FRUIT : Attribute.COMBAT);
+                attribute = ProgressServer.points(player, Attribute.STRENGTH);
                 infused = ClashHooks.conquerorInfused(player);
             } else if (body instanceof SeaFighter fighter) {
                 int rank = Math.max(0, Math.min(com.hexhaki.piece.npc.SeaRules.MASTERY.length - 1, fighter.rank()));
                 mastery = com.hexhaki.piece.npc.SeaRules.MASTERY[rank] / 1000.0;
-                attribute = 600 * (rank + 1);
+                attribute = Math.min(100, 12 * (rank + 1));
             }
         } catch (RuntimeException failure) {
             mastery = 0.0; // a fighter whose numbers cannot be read clashes as a fresh one

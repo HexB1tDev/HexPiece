@@ -338,6 +338,37 @@ public final class QuestsView {
         };
     }
 
+    /** The quest to read on the way to {@code goal}: the first of its chain not done yet ({@code goal} itself once all are). */
+    public static Line current(List<Line> lines, Line goal) {
+        Line at = goal;
+        for (int guard = 0; guard < 32; guard++) {
+            QuestDef quest = at.quest();
+            Line before = null;
+            for (Line l : lines) {
+                before = quest != null && !quest.requires().isEmpty() && quest.requires().equals(l.id()) ? l : before;
+            }
+            if (before == null || before.done()) {
+                return at;
+            }
+            at = before;
+        }
+        return at;
+    }
+
+    /** {@code line} picked and in sight, in the list it stands in, no kind filtered out. */
+    public static void show(LogbookView.Layout l, List<Line> lines, LogbookView.State s, Line line) {
+        s.questFilter = -1;
+        s.questList = list(line);
+        s.questPick = line.id();
+        s.scroll = 0;
+        List<Row> rows = rows(lines, s);
+        for (int i = 0; i < rows.size(); i++) {
+            if (rows.get(i).line() != null && rows.get(i).line().id().equals(line.id())) {
+                s.scroll = Math.min(maxScroll(l, rows), Math.max(0, i - 1));
+            }
+        }
+    }
+
     /** What still shuts a locked quest, in a line (the card's) and in full (the detail's). */
     public static String why(Line ln, boolean full) {
         QuestDef q = ln.quest();

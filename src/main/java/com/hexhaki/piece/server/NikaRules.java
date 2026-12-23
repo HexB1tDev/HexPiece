@@ -114,4 +114,21 @@ public final class NikaRules {
         out.sort(Comparator.comparingDouble(entity -> entity.m_20191_().m_82399_().m_82557_(from)));
         return out;
     }
+
+    /**
+     * The original's {@code punchDamage}: a blow of the Nika fruit that is worth {@code base}, stronger with the fruit's Impact upgrade and
+     * in Gear 5. Strength and Haki count later and once, as in every fruit's (server/PvpDamage).
+     */
+    public static float punch(ServerPlayer player, float base) {
+        float blow = base * (1.0F + 0.4F * GearData.rank01(player, com.hexhaki.devilfruit.data.GearUpgrade.IMPACT));
+        return GearData.flag(player, "gear5") ? blow * GEAR_FIVE : blow;
+    }
+
+    /** How much harder Gear 5 strikes. */
+    static final float GEAR_FIVE = 1.3F;
+
+    /** The original's {@code dawnPower}, a second count of the Haki on Gear 5's blows: none, Haki is counted once for every hit. */
+    public static float dawnPower(ServerPlayer player) {
+        return 1.0F;
+    }
 }

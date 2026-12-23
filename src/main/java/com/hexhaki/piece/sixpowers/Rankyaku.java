@@ -18,7 +18,7 @@ import java.util.List;
  * whole body lifted on that hand, and spins round on it, gaining speed all the while ({@link #spin}); held {@link #FULL} ticks (seven
  * seconds), the spin is a blur and the user a small white tornado ({@link #tornado}). The blade of cut air to come grows wider and
  * harder the longer it is held ({@link #charge}); let go, one sweep of the leg throws it, and it flies the faster the longer it was
- * charged ({@link #speed}). With Armament Haki on it is bigger and harder ({@link #HAKI}). It flies straight along the look and cuts
+ * charged ({@link #speed}). With Armament Haki on it is bigger ({@link #HAKI}). It flies straight along the look and cuts
  * through soft blocks only (wood, dirt, gravel, grass, sand, leaves: whatever a pickaxe is not the tool for), which grow back in time;
  * stone and ores stop it. Bodies are cut and thrown. Pure numbers (server/SixPowers flies it, sixpowers/SixArt draws it).
  */
@@ -59,7 +59,6 @@ public final class Rankyaku {
     /** Its damage, uncharged and fully charged; with Armament Haki on, this much more. */
     public static final float DAMAGE_LEAST = 8.0F;
     public static final float DAMAGE_MOST = 22.0F;
-    public static final float HAKI_DAMAGE = 1.3F;
     /** From letting go to the blade leaving the leg (the sweep), the release clip's length, and the cooldown's least and most. */
     public static final int KICK = 4;
     public static final int RELEASE = 16;
@@ -151,9 +150,9 @@ public final class Rankyaku {
         return (WIDTH_LEAST + (WIDTH_MOST - WIDTH_LEAST) * clamp(charge)) * (haki ? HAKI : 1.0);
     }
 
-    public static float damage(double charge, boolean haki) {
-        float d = (float) (DAMAGE_LEAST + (DAMAGE_MOST - DAMAGE_LEAST) * clamp(charge));
-        return haki ? d * HAKI_DAMAGE : d;
+    /** The blade's damage (what Haki adds is server/PvpDamage's, as for every blow). */
+    public static float damage(double charge) {
+        return (float) (DAMAGE_LEAST + (DAMAGE_MOST - DAMAGE_LEAST) * clamp(charge));
     }
 
     /** The ticks it flies to reach {@code distance} at {@code SPEED}. */

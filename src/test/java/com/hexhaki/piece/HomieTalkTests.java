@@ -242,7 +242,7 @@ public final class HomieTalkTests {
         // 5.4.8 (the owner: "You can do it without anything in your hand"): the empty hand's right click (the fruit's use) gives the soul
         Check.that(moves.contains("BlockHomieServer.infuse(player, aimed.m_82425_());") && block.contains("static void infuse(ServerPlayer player, BlockPos pos)"),
             "an empty hand's sneaking right click at a block gives it a soul");
-        Check.that(!kit.contains("Holding Napoleon, sneak") && kit.contains("In fruit mode, sneak and right-click a block"),
+        Check.that(!kit.contains("Holding Napoleon, sneak") && kit.contains("In fruit mode, sneak and right click a block"),
             "the move's text says so");
         Check.that(server.contains("Say.raw(player, HomieTalk.chat("), "in the chat, to the eater alone");
     }

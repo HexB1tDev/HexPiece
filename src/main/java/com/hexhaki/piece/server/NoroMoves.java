@@ -10,7 +10,6 @@
  */
 package com.hexhaki.piece.server;
 
-import com.hexhaki.fruit.FruitData;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.gameplay.HakiServerController;
@@ -163,12 +162,11 @@ public final class NoroMoves {
     }
 
     static boolean ready(ServerPlayer player, FruitMove move) {
-        return move.cooldown() == null || FruitData.ready(player, move.cooldown()) && FruitEnergy.afford(player, move);
+        return MoveRests.ready(player, move);
     }
 
     static void cool(ServerPlayer player, FruitMove move, int ticks) {
-        FruitEnergy.spend(player, move, ticks);
-        FruitData.cooldown(player, move.cooldown(), ticks);
+        MoveRests.start(player, move, ticks);
         FruitServer.sync(player);
     }
 

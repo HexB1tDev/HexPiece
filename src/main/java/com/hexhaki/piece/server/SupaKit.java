@@ -39,8 +39,8 @@ public final class SupaKit extends FruitKit {
         "Blades under the feet: five seconds of fast skating that glides through its turns, climbs single blocks and cuts whoever is passed."
             + " The claws and the slashes can be used on the move.");
     public static final FruitMove SPIDER = new FruitMove("Spider", "[V]", 0, "supa_spider",
-        "The whole body turns to steel for 8 seconds: blows without Haki glance off it and are stored, nothing knocks it back, and a bare"
-            + " fist that strikes it is cut. Pressed again, the steel bursts off in a ring of blades, stronger for every blow stored.");
+        "The whole body turns to steel for 8 seconds: blows without Haki glance off and are stored. Pressed again, the steel"
+            + " bursts off in a ring of blades, stronger for every blow stored.");
     public static final FruitMove DAISY = new FruitMove("Sparkling Daisy", "[B]", 0, "supa_daisy",
         "One pass, straight through whoever is looked at. The blade is already still when the cuts open behind it like a flower.");
     public static final FruitMove BREAK = new FruitMove("Spar Break", "[N]", 0, "supa_break",

@@ -311,15 +311,14 @@ public final class StyleTests {
      * the original's switch comes here too and no longer removes the kit (its passives); every message that starts a power asks first.
      */
     /**
-     * 3.6.2: every fruit and every style obeys /hp op on|off: every cooldown, energy cost and mastery lock
-     * HexPiece keeps itself asks the original's op switch (OpMode, HakiData.op); the fruits' cooldowns are the original's own (FruitData).
+     * Everything obeys /hp op on|off: every cooldown, Energy cost and lock HexPiece keeps itself asks the original's op switch (OpMode, HakiData.op); the fruits' cooldowns are the original's own (FruitData).
      */
     static void opMode() throws Exception {
         String base = "src/main/java/com/hexhaki/piece/server/";
         String op = java.nio.file.Files.readString(java.nio.file.Path.of(base + "OpMode.java"));
         Check.that(op.contains("HakiData.op(player)"), "op mode is the original's own switch");
         String[][] places = {
-            {"FruitEnergy", "2"}, {"StyleServer", "3"}, {"IronFist", "2"}, {"SwordServer", "5"}, {"DragonServer", "1"},
+            {"EnergyServer", "1"}, {"StyleServer", "3"}, {"IronFist", "1"}, {"SwordServer", "5"}, {"FruitPoints", "2"},
         };
         for (String[] place : places) {
             String code = java.nio.file.Files.readString(java.nio.file.Path.of(base + place[0] + ".java"));
@@ -328,8 +327,8 @@ public final class StyleTests {
         }
         for (String fruit : new String[] {"Gura", "Hie", "Horo", "Ito", "Magu", "Noro", "Pika", "Supa", "Uo"}) {
             String code = java.nio.file.Files.readString(java.nio.file.Path.of(base + fruit + "Moves.java"));
-            Check.that(code.contains("FruitData.ready(player, move.cooldown())") && code.contains("FruitData.cooldown(player, move.cooldown(), ticks)")
-                && code.contains("FruitEnergy.afford(player, move)"), fruit + ": cooldowns through the original's (op-aware) and energy through FruitEnergy");
+            Check.that(code.contains("MoveRests.ready(player, move)") && code.contains("MoveRests.start(player, move, ticks)"),
+                fruit + ": its rests through MoveRests, and so the original's own (op-aware)");
         }
         String mochi = java.nio.file.Files.readString(java.nio.file.Path.of(base + "MochiMoves.java"));
         Check.that(!mochi.contains("FruitData.cooldown(") && mochi.contains("ItoMoves.cool(player, MochiKit."),
@@ -727,8 +726,8 @@ public final class StyleTests {
             before = width;
         }
         Check.that(com.hexhaki.piece.sixpowers.Rankyaku.width(0.5, true) > com.hexhaki.piece.sixpowers.Rankyaku.width(0.5, false)
-            && com.hexhaki.piece.sixpowers.Rankyaku.damage(0.5, true) > com.hexhaki.piece.sixpowers.Rankyaku.damage(0.5, false),
-            "bigger and harder with Armament Haki");
+            && com.hexhaki.piece.sixpowers.Rankyaku.damage(1.0) > com.hexhaki.piece.sixpowers.Rankyaku.damage(0.5),
+            "bigger with Armament Haki, harder the longer it is held");
         for (double[] d : new double[][] {{0, 0, 1}, {1, 0, 0}, {0.6, -0.48, 0.64}, {0, -1, 0}}) {
             double[] f = com.hexhaki.piece.sixpowers.Rankyaku.frame(d[0], d[1], d[2]);
             Check.near(f[0] * f[0] + f[1] * f[1] + f[2] * f[2], 1.0, 1.0E-9, "the span is a unit");

@@ -77,6 +77,21 @@ public final class Say {
         raw(p, line(look, title, text));
     }
 
+    /** The least time between two passing hints to one player (milliseconds), and when each was last told one. */
+    static final long HINT_REST = 4000L;
+    private static final java.util.Map<java.util.UUID, Long> HINTED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** A passing hint (a key that found nothing to act on): {@link #to}, but never one on the heels of another. */
+    public static void hint(ServerPlayer p, Look look, String text) {
+        long now = System.currentTimeMillis();
+        Long last = HINTED.get(p.m_20148_());
+        if (last != null && now - last < HINT_REST) {
+            return;
+        }
+        HINTED.put(p.m_20148_(), now);
+        to(p, look, "", text);
+    }
+
     /** A line already written (chat/Markup), said to {@code p}. */
     public static void raw(ServerPlayer p, String line) {
         p.m_5661_(Chat.of(line), false);

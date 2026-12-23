@@ -149,10 +149,6 @@ public final class LucciMoves {
         return FruitData.unlocked(player, move) && ItoMoves.ready(player, move) && !Powers.off(player);
     }
 
-    static float haki(ServerPlayer player, float damage) {
-        return PvpDamage.ownHaki(player, damage, LucciRules.HAKI, IronFist.armament(player));
-    }
-
     static int phase(ServerPlayer player) {
         return LucciServer.phase(player);
     }
@@ -273,7 +269,7 @@ public final class LucciMoves {
     /** A blow with its ring of shock, its sound and the Conqueror's lightning where it lands. */
     static boolean strike(ServerPlayer player, LivingEntity body, float damage, Vec3 push, Hit.Weight weight, Vec3 d, boolean heavy, String sound) {
         Vec3 at = StyleCombat.middle(body).m_82549_(d.m_82490_(-body.m_20205_() * 0.5));
-        boolean landed = hit(player, body, haki(player, damage), push, weight);
+        boolean landed = hit(player, body, damage, push, weight);
         if (landed) {
             ItoMoves.fx(player, RING, ++seeds, at, d, heavy ? HEAVY : LIGHT, 0, heavy ? 1.0 : 0.8, 0);
             ItoMoves.sound(player, at, sound, 1.0F, 0.9F + player.m_217043_().m_188501_() * 0.15F);
@@ -472,7 +468,7 @@ public final class LucciMoves {
         later(player, LucciRules.RANKYAKU_AT, () -> {
             Vec3 from = player.m_20182_().m_82520_(0.0, LucciRules.LAUNCH, 0.0).m_82549_(StyleCombat.facing(player).m_82490_(LucciRules.AHEAD));
             throwBlade(player, from, way(player, from, aim(player, 30.0)), LucciRules.RANKYAKU_WIDTH, LucciRules.RANKYAKU_RANGE,
-                haki(player, LucciRules.RANKYAKU_DAMAGE), 0.0, null);
+                LucciRules.RANKYAKU_DAMAGE, 0.0, null);
         });
     }
 
@@ -540,7 +536,7 @@ public final class LucciMoves {
                 continue;
             }
             Vec3 out = way(player, g, c);
-            if (hit(player, body, haki(player, damage), new Vec3(out.f_82479_ * 0.15, 0.25, out.f_82481_ * 0.15), Hit.Weight.MEDIUM)) {
+            if (hit(player, body, damage, new Vec3(out.f_82479_ * 0.15, 0.25, out.f_82481_ * 0.15), Hit.Weight.MEDIUM)) {
                 stagger(player, body, stagger);
                 ItoMoves.lightning(player, c);
             }
@@ -622,7 +618,7 @@ public final class LucciMoves {
                 Vec3 from = player.m_20182_().m_82520_(0.0, LucciRules.LAUNCH + 0.25, 0.0)
                     .m_82549_(StyleCombat.facing(player).m_82490_(LucciRules.AHEAD));
                 throwBlade(player, from, way(player, from, aim(player, 30.0)), LucciRules.CROSS_WIDTH, LucciRules.CROSS_RANGE,
-                    haki(player, LucciRules.CROSS_DAMAGE), tilt, null);
+                    LucciRules.CROSS_DAMAGE, tilt, null);
             });
         }
         later(player, LucciRules.CROSS_SECOND + 6, () -> ItoMoves.sound(player, player.m_20182_(), FightSounds.KICK_HEAVY, 0.6F, 0.7F));
@@ -675,7 +671,7 @@ public final class LucciMoves {
         later(player, LucciForm.kickAt(false), () -> {
             Vec3 from = chest(player, 0.9).m_82520_(0.0, -0.7, 0.0);
             throwBlade(player, from, way(player, from, aim(player, 30.0)), LucciRules.RAKE_WIDTH, LucciRules.RAKE_RANGE,
-                haki(player, LucciRules.RAKE_DAMAGE), 0.0, null);
+                LucciRules.RAKE_DAMAGE, 0.0, null);
         });
     }
 

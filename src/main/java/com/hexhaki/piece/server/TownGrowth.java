@@ -85,7 +85,8 @@ public final class TownGrowth {
     private static final java.util.Set<String> EARTH = java.util.Set.of("grass_block", "podzol", "mycelium", "snow_block", "moss_block", "dirt_path");
     /** Set without a word to the blocks beside it. */
     private static final int QUIET = 2 | 16;
-    private static final int[] FOLK = {0, 1, 2, 3, 4, 5, 8, 9, 10, 11};
+    /** Who moves into a row's house: as often as not someone with no trade. */
+    private static final int[] FOLK = {0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31};
     private static final Map<Long, Work> WORK = WorldMemory.of(new HashMap<>());
 
     static final class Saved extends SavedData {
@@ -609,7 +610,7 @@ public final class TownGrowth {
             int[] at = p.at(spot.x(), spot.z());
             int y = p.y + spot.y();
             if (spot.who().equals("person")) {
-                int look = p.building.row() ? FOLK[level.m_213780_().m_188503_(FOLK.length)] : CivilianRules.lookOf(SeaTalk.Trade.COOK,
+                int look = p.building.row() ? FOLK[level.m_213780_().m_188503_(FOLK.length)] : CivilianRules.lookOf(SeaTalk.Trade.TOWNSFOLK,
                     level.m_213780_().m_188503_(16));
                 Towns.open(level, work.island, look, at[0], y, at[1]);
             } else {

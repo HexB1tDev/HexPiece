@@ -94,7 +94,7 @@ final class MaserServer {
         if (!SoruRules.affords(SoruMoves.souls(player), MaserRules.SOULS)) {
             return;
         }
-        if (!FruitEnergy.afford(player, SoruKit.MASER) || !SoruMoves.pay(player, MaserRules.SOULS)) {
+        if (!SoruMoves.pay(player, MaserRules.SOULS)) {
             return;
         }
         long now = SoruMoves.now(player);
@@ -211,7 +211,6 @@ final class MaserServer {
             // every client draws it from the point it is told, along the way it is told, as far as it strikes
             SoruMoves.fx(player, SoruMoves.MASER, move.id, from, dir, SoruMoves.MASER_BEAM, move.reach, (int) f);
         }
-        float coat = PvpDamage.ownCoat(player, 1.0F);
         if (f % MaserRules.HURT_EVERY == 0) {
             // it pierces: everyone along it, hurt and set alight
             AABB box = UoMoves.box(from, end).m_82400_(MaserRules.REACH + 1.0);
@@ -221,7 +220,7 @@ final class MaserServer {
                 Vec3 at = StyleCombat.middle(body);
                 double along = Math.max(0.0, Math.min(front, at.m_82546_(from).m_82526_(dir)));
                 if (at.m_82554_(from.m_82549_(dir.m_82490_(along))) <= MaserRules.REACH + body.m_20205_() * 0.5) {
-                    if (MaguMoves.hurt(player, body, MaserRules.HURT * coat)) {
+                    if (MaguMoves.hurt(player, body, MaserRules.HURT)) {
                         body.m_20254_(MaserRules.BURN);
                     }
                 }
@@ -231,7 +230,7 @@ final class MaserServer {
             if (!move.struck) {
                 move.struck = true;
                 // the impact: a great explosion where it first strikes (the Conqueror's lightning thrown out of it: POINT ONE)
-                UoMoves.explode(player, level, end, dir, MaserRules.IMPACT, MaserRules.IMPACT_HURT * coat, 4, MaserRules.IMPACT_KNOCK);
+                UoMoves.explode(player, level, end, dir, MaserRules.IMPACT, MaserRules.IMPACT_HURT, 4, MaserRules.IMPACT_KNOCK);
                 if (block && PieceConfig.get(PieceConfig.TERRAIN, true)) {
                     Craters.open(level, player, end, MaserRules.IMPACT * 0.55);
                 }
@@ -239,7 +238,7 @@ final class MaserServer {
                 SoruMoves.fx(player, SoruMoves.MASER, move.id, end, dir, SoruMoves.MASER_IMPACT, MaserRules.IMPACT, 0);
                 ItoMoves.sound(player, end, UoSounds.BLAST, 4.0F, 0.85F);
             } else if (f % MaserRules.SPLASH_EVERY == 0) {
-                UoMoves.explode(player, level, end, dir, MaserRules.SPLASH, MaserRules.SPLASH_HURT * coat, 3, 0.8);
+                UoMoves.explode(player, level, end, dir, MaserRules.SPLASH, MaserRules.SPLASH_HURT, 3, 0.8);
                 SoruMoves.fx(player, SoruMoves.MASER, move.id, end, dir, SoruMoves.MASER_IMPACT, MaserRules.SPLASH, 0);
             }
         }

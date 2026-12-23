@@ -10,7 +10,6 @@
  */
 package com.hexhaki.piece.server;
 
-import com.hexhaki.devilfruit.data.GearAbility;
 import com.hexhaki.devilfruit.data.GearData;
 import com.hexhaki.devilfruit.gameplay.GearServerController;
 import com.hexhaki.fx.Impact;
@@ -25,7 +24,6 @@ import com.hexhaki.piece.style.Hit;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -118,22 +116,20 @@ public final class StormBolt {
     static void call(ServerPlayer player) {
         ServerLevel level = (ServerLevel) player.m_9236_();
         long now = now(player);
-        if (BOLTS.containsKey(player.m_20148_()) || !GearData.unlocked(player, GearAbility.RUBBER_WORLD) || player.m_20159_()
+        if (BOLTS.containsKey(player.m_20148_()) || !GomuMoves.learnt(player, NikaRests.Rest.BOLT) || player.m_20159_()
             || player.m_146909_() > BoltClock.SKYWARD + 6.0F) {
             return;
         }
         if (!level.m_46470_()) {
-            player.m_5661_(Component.m_237113_("\u00a77Only a thunderstorm answers."), true);
+            Say.hint(player, Say.Look.FRUIT, "Only a thunderstorm answers");
             return;
         }
-        if (now < GearData.longValue(player, "cd_stormBolt") && !HakiServerController.noCooldowns(player)) {
-            player.m_5661_(Component.m_237113_("\u00a77The sky is still charging: "
-                + (GearData.longValue(player, "cd_stormBolt") - now + 19) / 20 + "s"), true);
+        if (!NikaRests.over(player, NikaRests.Rest.BOLT)) {
             return;
         }
         Vec3 foot = place(level, player);
         if (foot == null) {
-            player.m_5661_(Component.m_237113_("\u00a77No open sky here."), true);
+            Say.hint(player, Say.Look.FRUIT, "No open sky here");
             return;
         }
         if (!HakiServerController.noCooldowns(player)) {
@@ -389,7 +385,7 @@ public final class StormBolt {
                 Impact.quake(bolt.level, hands, 40.0, 0.35F, 12);
             }
             if (t == BoltClock.READY) {
-                player.m_5661_(Component.m_237113_("\u00a7b\u00a7lLEFT CLICK \u00a7r\u00a77strikes where the view points"), true);
+                Say.hint(player, Say.Look.FRUIT, "Left click strikes where the view points");
             }
             if (t > BoltClock.SPIN && t % Math.max(3, Math.round(16 - 12 * BoltClock.power(t))) == 0) {
                 double power = BoltClock.power(t);

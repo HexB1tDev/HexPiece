@@ -17,7 +17,7 @@ package com.hexhaki.piece.clash;
  *   <li>its role ({@link Attack.Weight#heft}, 1 for an M1 to 1.7 for an ultimate) and a small, bounded share of its damage
  *       ({@link #damage}: damage counts, but far less than in a hit);</li>
  *   <li>the user's mastery of what strikes ({@link #mastery}: up to {@link #MASTERY_MOST} more, most of it from the first half);</li>
- *   <li>the user's offensive attribute points ({@link #attribute}: up to {@link #ATTRIBUTE_MOST} more, flattening long before 5,000);</li>
+ *   <li>the user's Strength ({@link #attribute}: up to {@link #ATTRIBUTE_MOST} more, flattening well before 100);</li>
  *   <li>the offensive Haki truly in it, once ({@link Attack.Haki#bonus}: Armament 15%, Ryou 25%, a legitimate Conqueror's infusion
  *       35%; the attack's damage is taken before Haki, so Haki is never counted through damage and clash both);</li>
  *   <li>its charge ({@link #CHARGE_MOST} more at a full one);</li>
@@ -37,9 +37,9 @@ public final class ClashStrength {
     /** How fast mastery's share comes (most of it by half mastery). */
     public static final double MASTERY_CURVE = 2.5;
     public static final double ATTRIBUTE_MOST = 0.25;
-    /** Attribute points over which its share comes (about two thirds of it by this many). */
-    public static final double ATTRIBUTE_SPAN = 1500.0;
-    public static final double ATTRIBUTE_CAP = 5000.0;
+    /** Strength points over which its share comes (about two thirds of it by this many), and the most there are. */
+    public static final double ATTRIBUTE_SPAN = 30.0;
+    public static final double ATTRIBUTE_CAP = 100.0;
     public static final double CHARGE_MOST = 0.35;
     public static final double TIMING_MOST = 0.1;
 
@@ -58,7 +58,7 @@ public final class ClashStrength {
         return MASTERY_MOST * (1.0 - Math.exp(-MASTERY_CURVE * m)) / (1.0 - Math.exp(-MASTERY_CURVE));
     }
 
-    /** The attribute's share (0 to {@link #ATTRIBUTE_MOST}), diminishing over its 5,000 points. */
+    /** The attribute's share (0 to {@link #ATTRIBUTE_MOST}), diminishing over its 100 points. */
     public static double attribute(int points) {
         double p = Math.max(0.0, Math.min(ATTRIBUTE_CAP, points));
         return ATTRIBUTE_MOST * (1.0 - Math.exp(-p / ATTRIBUTE_SPAN)) / (1.0 - Math.exp(-ATTRIBUTE_CAP / ATTRIBUTE_SPAN));

@@ -492,7 +492,7 @@ public final class IronFist {
             double blast = IronMove.meteorBlast(this.charge);
             ServerPlayer player = this.owner;
             fx(player, BALL_END, this.seed, where, this.step.m_82541_(), 0, this.charge, blast, 0);
-            float damage = (float) (10.0 + 12.0 * this.charge) * (armament(player) ? 1.2F : 1.0F);
+            float damage = (float) (10.0 + 12.0 * this.charge);
             ShipStrikes.sphere(player, where, blast, damage); // 5.4.0: Garp's own way of sinking a ship
             for (LivingEntity body : ItoMoves.foes(player, where, blast + 1.0)) {
                 Vec3 away = StyleCombat.middle(body).m_82546_(where);
@@ -1039,12 +1039,8 @@ public final class IronFist {
         if (!player.m_20096_()) {
             return;
         }
-        float cost = (float) (HakiData.maxEnergy(player) * IronMove.IMPACT_ENERGY);
-        if (!HakiData.unlimitedEnergy(player)) {
-            if (HakiData.energy(player) < cost && !OpMode.on(player)) {
-                return;
-            }
-            HakiData.consume(player, cost);
+        if (!EnergyServer.pay(player, com.hexhaki.piece.haki.HakiEnergy.GALAXY)) {
+            return;
         }
         cool(s, IronMove.IMPACT, now, IronMove.IMPACT.cooldown());
         int longest = IronMove.IMPACT_KEYS_MOST + IronMove.impactAfter(1.0) + 4;

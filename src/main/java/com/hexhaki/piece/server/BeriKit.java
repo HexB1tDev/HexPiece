@@ -34,13 +34,13 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class BeriKit extends FruitKit {
     public static final FruitMove BODY = new FruitMove("Spherical Body", "passive", 0, null,
-        "Blunt blows hurt you less: your body gives like a cluster of berries. Blades, arrows and Haki are not fooled.");
+        "Blunt blows give way like a cluster of berries and hurt less. Blades, arrows and Haki are not fooled.");
     public static final FruitMove SPLIT = new FruitMove("Body Separation", "[Z]", 0, "beri_split",
-        "Your body comes apart into floating spheres for 8 seconds: blunt blows hurt you far less.");
+        "The body comes apart into floating spheres for 8 seconds: blunt blows hurt far less.");
     public static final FruitMove SCATTER = new FruitMove("Scatter Dodge", "[X]", 0, "beri_scatter",
-        "Burst into spheres and come back together a few blocks away, to the side you are moving (or behind you).");
+        "The body bursts into spheres and comes back together a few blocks away, on the side it was moving to (or behind).");
     public static final FruitMove STRIKE = new FruitMove("Sphere Strike", "[C]", 0, "beri_strike",
-        "Shoot spheres of your body forward into everyone in their way; they fly back to you.");
+        "Spheres of the body shoot out through everyone in their way and fly back.");
     public static final List<FruitMove> MOVES = List.of(BODY, SPLIT, SCATTER, STRIKE);
 
     /** What every client draws (S2CUoFx kinds 480 to 489): the body apart (user, ticks); back together early: JOIN (user). */

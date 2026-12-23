@@ -258,7 +258,7 @@ public final class IslandEventServer {
             said = Say.speech(fighter.faction(), com.hexhaki.piece.PieceRules.rankName(fighter.faction(), fighter.seaRank()) + " "
                 + com.hexhaki.piece.npc.SeaNames.given(fighter.m_20148_().hashCode(), fighter.female()), line);
         } else if (who instanceof Civilian civilian) {
-            said = Say.speech(civilian.trade().title + " " + com.hexhaki.piece.npc.SeaNames.given(civilian.m_20148_().hashCode(),
+            said = Say.speech((civilian.plain() ? "" : civilian.trade().title + " ") + com.hexhaki.piece.npc.SeaNames.given(civilian.m_20148_().hashCode(),
                 civilian.female()), TOWN, line);
         } else {
             said = Say.speech("Someone", TOWN, line);

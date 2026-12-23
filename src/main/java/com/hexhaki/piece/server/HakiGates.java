@@ -16,13 +16,11 @@ import com.hexhaki.piece.quest.QuestDef;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * The owner's Progression list, phase 4 (the owner: "Level 25 — Normal Armament. Level 50 — Visual Haki. Level 100 — Conqueror's Haki.
- * Level 175 — Ryou. Level 250 — Advanced Visual. Level 350 — Advanced Conqueror's Haki ... Reaching the required level does not
- * automatically unlock the power"): each power shut until its quest chain's last stage is done (quest/QuestBook.chain). Armament's switch
- * and the Conqueror's charge refused at the original's own start (PiecePatch's gates: HakiServerController.toggleArmament and
- * beginConqueror), Observation's hold (ObservationServer.hold), the Conqueror's tap (ConquerorGust.begin), Ryou with Armament
- * (RyouServer.afterArmament), the Conqueror's full-power release (ConquerorRelease), Future Sight's extra dodge (ObservationServer.chance);
- * each refusal says which quest opens it. An operator's op mode opens every one.
+ * Each Haki shut until its quest chain's last stage is done (quest/QuestBook.chain): a level opens the chain, never the power itself.
+ * Armament's switch and the Conqueror's charge are refused at the original's own start (PiecePatch's gates:
+ * HakiServerController.toggleArmament and beginConqueror); Visual Haki's switch (ObservationServer), the Conqueror's tap
+ * (ConquerorGust.begin), Ryou with Armament (RyouServer.afterArmament), the Conqueror's full-power release (ConquerorRelease) and Future
+ * Sight's better odds (ObservationServer.chance) ask here. An operator's op mode opens every one.
  */
 public final class HakiGates {
     private HakiGates() {
@@ -38,8 +36,8 @@ public final class HakiGates {
     }
 
     /**
-     * True if {@code power} is shut to {@code player}. Nothing is said (5.7.0, the owner: "why the fuck are hotbar messages a thing?"):
-     * the log's Masteries and Quests pages show the power in chains and the quests that open it.
+     * True if {@code power} is shut to {@code player}. Nothing is said: the log's Haki and Quests pages
+     * show the power in chains and the quests that open it.
      */
     public static boolean refuse(ServerPlayer player, String power) {
         return !open(player, power);

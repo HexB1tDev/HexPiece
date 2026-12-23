@@ -26,8 +26,8 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class AlloKit extends FruitKit {
     public static final FruitMove FORM = new FruitMove("Ancient Transformation", "[Z]", 0, null,
-        "A tap of Z hunches the body over, swells the shoulders, bares claws and unfurls a tail until the hybrid of man and allosaurus"
-            + " roars, nearly four blocks tall; another tap returns it to the human, from either form. The sea takes every form away.");
+        "Z turns the body into the hybrid of man and allosaurus, nearly four blocks tall; Z again turns it back. The sea takes"
+            + " every form away.");
     public static final FruitMove APEX = new FruitMove("Apex Predator", "[Passive]", 0, null,
         "In either form, every blow that lands raises the ferocity, up to a quarter faster, far steadier on its feet and nearly a third"
             + " harder hitting at its height; an attack that meets nothing, or a few seconds out of the fight, wears it down.");
@@ -35,29 +35,25 @@ public final class AlloKit extends FruitKit {
         "In either form, the attack button snaps the jaws: four bites in a row, the last one throwing the foe back.");
     // ------------------------------------------------------------------------------------------------------ the hybrid
     public static final FruitMove GRASP = new FruitMove("Predator's Grasp", "[X]", 0, "allo_grasp",
-        "The head lowers into a lunge: the first foe within 4.5 blocks is caught in the jaws, lifted, shaken and thrown where the eyes"
-            + " look. X held carries it for up to 3 seconds first; looking down smashes it into the ground instead.");
+        "A lunge that catches the first foe within 4.5 blocks in the jaws, shakes it and throws it. Held, it is carried up to 3"
+            + " seconds first; looking down smashes it into the ground.");
     public static final FruitMove WHIP = new FruitMove("Cretaceous Whiplash", "[C]", 0, "allo_whip",
         "One full turn of the body swings the tail round 4 blocks, sweeping every foe off its feet; C again within 0.7 seconds answers"
             + " with an upward strike that launches whoever stands in front.");
     public static final FruitMove ROAR = new FruitMove("Tyrant's Roar", "[V]", 0, "allo_roar",
-        "V held draws breath for up to 2 seconds; let go, a roar tears out in a cone up to 15 blocks long, staggering and driving back"
-            + " every foe in it and turning away the projectiles inside it. Fully charged, it breaks a raised guard. A tap roars at once.");
+        "A roar in a cone of up to 15 blocks that staggers foes, drives them back and turns shots away. Held longer, it reaches"
+            + " further; fully charged, it breaks a guard.");
     public static final FruitMove CALIBUR = new FruitMove("X Calibur", "[B]", 0, "allo_rush",
-        "The arms crossed and the body crouched, B held gathers strength for up to 1.5 seconds; let go, a dash at the foe in sight"
-            + " within 12 blocks: a diagonal claw, a pivot on the tail, a second diagonal and a leap into a crossed-arm blow from above"
-            + " that leaves an X torn into the ground where it lands.");
+        "Held, it gathers strength; let go, a dash at the foe in sight within 12 blocks: two crossing claws and a leap that"
+            + " leaves an X torn into the ground.");
     // ------------------------------------------------------------------------------------------------------ the forms
     /** The Ancient Beast: Z held; the last thing the fruit's leveling unlocks (progress/ProgressConfig: an awakening needs the most). */
     public static final FruitMove BEAST = new FruitMove("Awakening: Ancient Beast", "[Z] hold", 0, null,
-        "Z held drops the body forward into the full allosaurus, twelve blocks tall and over twenty long, its clothing kept, from the"
-            + " human or the hybrid; Z held again rises back into the hybrid, and a tap of Z returns it to the human. The last power the"
-            + " fruit unlocks.");
+        "Z held drops the body into the full allosaurus, twelve blocks tall. Held again it rises back into the hybrid; a tap"
+            + " returns it to the human.");
     public static final FruitMove EXTINCTION = new FruitMove("Extinction Event", "[M]", 0, "allo_extinction",
-        "The ultimate, from the hybrid or the beast, on a foe in sight within 16 blocks: the hunt and a charge, a shoulder check into"
-            + " the jaws, a throw down and a stomp; the Ancient Beast's rushes from every side; a toss high into the air, a leap that"
-            + " catches it in the jaws, a plummet into a crater and a final roar. A dodged charge ends it at once. Bosses take its blows"
-            + " where they stand. A 90-second cooldown.");
+        "The ultimate, from either form, on a foe in sight within 16 blocks: a charge, a stomp, rushes from every side, a toss"
+            + " into the sky and a plummet into a crater. A dodged charge ends it at once.");
     // ------------------------------------------------------------------------------------------------------ the beast
     public static final FruitMove JAWS = new FruitMove("Ancient Beast: Crushing Jaws", "[X]", 0, "allo_grasp",
         "As the beast: a lunge and a massive bite on the first foe within 13 blocks, then the head slammed into the ground, shaking"

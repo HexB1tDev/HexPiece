@@ -31,13 +31,13 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class KiroKit extends FruitKit {
     public static final FruitMove WEIGHT = new FruitMove("Weight Control", "passive", 0, null,
-        "Your body is as light as you let it be: falls hurt you far less.");
+        "A body as light as it likes: falls hurt far less.");
     public static final FruitMove LIGHT = new FruitMove("Lightweight", "[Z]", 0, "kiro_light",
-        "Become light as a feather for 10 seconds: faster on your feet, far higher jumps and a slow, drifting fall.");
+        "Light as a feather for 10 seconds: faster feet, far higher jumps and a slow, drifting fall.");
     public static final FruitMove HEAVY = new FruitMove("Heavy Body", "[X]", 0, "kiro_heavy",
-        "Become ten thousand kilos for 8 seconds: blows hurt you less and cannot knock you back, but you move slowly.");
+        "Ten thousand kilos for 8 seconds: blows hurt less and knock nothing back, but every step is slow.");
     public static final FruitMove PRESS = new FruitMove("10,000 Kilo Press", "[C]", 0, "kiro_press",
-        "Spring up into the air, then turn ten thousand kilos and drop like a stone: everyone round where you land is crushed and thrown.");
+        "A spring into the air, then ten thousand kilos straight down: everyone near the landing is crushed and thrown.");
     public static final List<FruitMove> MOVES = List.of(WEIGHT, LIGHT, HEAVY, PRESS);
 
     /** Weight Control: how much of a fall's damage is left (Bane Bane's Spring Body the same). */

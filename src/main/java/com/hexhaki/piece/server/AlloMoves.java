@@ -24,7 +24,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -174,10 +173,6 @@ public final class AlloMoves {
 
     static boolean open(ServerPlayer player, FruitMove move) {
         return FruitData.unlocked(player, move) && ItoMoves.ready(player, move) && !Powers.off(player);
-    }
-
-    static float haki(ServerPlayer player, float damage) {
-        return PvpDamage.ownHaki(player, damage, AlloRules.HAKI, IronFist.armament(player));
     }
 
     static int phase(ServerPlayer player) {
@@ -362,7 +357,7 @@ public final class AlloMoves {
     /** A blow with its ring of shock, its sound and the Conqueror's lightning where it lands. */
     static boolean strike(ServerPlayer player, LivingEntity body, float damage, Vec3 push, Hit.Weight weight, Vec3 d, boolean heavy, String sound) {
         Vec3 at = StyleCombat.middle(body).m_82549_(d.m_82490_(-body.m_20205_() * 0.5));
-        boolean landed = LucciMoves.hit(player, body, haki(player, damage), push, weight);
+        boolean landed = LucciMoves.hit(player, body, damage, push, weight);
         if (landed) {
             ItoMoves.fx(player, RING, ++seeds, at, d, heavy ? 1 : 0, 0, heavy ? 1.4 : 0.8, 0);
             ItoMoves.sound(player, at, sound, 1.0F, 0.85F + player.m_217043_().m_188501_() * 0.15F);
@@ -1201,7 +1196,7 @@ public final class AlloMoves {
         }
         LivingEntity foe = sighted(player, AlloRules.EXTINCTION_REACH);
         if (foe == null) {
-            player.m_5661_(Component.m_237113_("§7No prey in sight."), true);
+            Say.hint(player, Say.Look.FRUIT, "No prey in sight");
             return;
         }
         boolean beast = phase(player) == AlloForm.BEAST;
@@ -1332,10 +1327,10 @@ public final class AlloMoves {
         }
         if (!hit) {
             // dodged: the ultimate ends, its cooldown the shorter one
-            FruitData.cooldown(player, AlloKit.EXTINCTION.cooldown(), AlloRules.EXTINCTION_MISSED_COOL);
+            MoveRests.rest(player, AlloKit.EXTINCTION, AlloRules.EXTINCTION_MISSED_COOL);
             com.hexhaki.fruit.FruitServer.sync(player);
             AlloServer.missed(player);
-            player.m_5661_(Component.m_237113_("§7The prey slipped away."), true);
+            Say.hint(player, Say.Look.FRUIT, "The prey slipped away");
             ItoMoves.sound(player, player.m_20182_(), FightSounds.SHAVE, 1.4F, 0.6F);
             ItoMoves.fx(player, DUST, ++seeds, player.m_20182_(), Vec3.f_82478_, 0, 0, 2.0, 0);
             s.scene = null;
