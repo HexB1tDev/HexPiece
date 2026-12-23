@@ -100,6 +100,11 @@ public final class IslandServer {
         return IslandNames.name(any.m_7654_().m_129783_().m_7328_(), island);
     }
 
+    /** Every island on the chart. */
+    static List<Long> charted(ServerLevel any) {
+        return saved(any).atlas.islands();
+    }
+
     /** {@code island} as {@code player}'s chart shows it, or null if it is no island. */
     static Isle isle(ServerPlayer player, ServerLevel level, long island) {
         double[] is = WantedServer.shape(level.m_7654_().m_129783_(), island);

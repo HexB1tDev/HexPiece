@@ -87,10 +87,11 @@ public final class SeaTalkView {
             case INSULT -> Kind.CRUEL;
             case KIND_WORD -> Kind.KIND;
             case BACK -> Kind.BACK;
-            case COURT, PROPOSE, FAMILY, LOVE_YOU, KISS, HUG, KISS_LIPS, KISS_CHEEK, KISS_BROW, KISS_HAND, KISS_DIP, KISS_LIFT -> Kind.LOVE;
+            case COURT, PROPOSE, FAMILY, HEART, SAY_1, SAY_2, SAY_3, LOVE_YOU, KISS, HUG, KISS_LIPS, KISS_CHEEK, KISS_BROW, KISS_HAND, KISS_DIP, KISS_LIFT -> Kind.LOVE;
             case TEACH -> Kind.TEACH;
             // 4.3.2: the page of other things: asking (advice, rumours), the kind ones (a compliment, a drink), the rest words
-            case MORE, ADVICE, RUMOURS -> Kind.ASK;
+            case MORE, ADVICE, RUMOURS, HEART_ANY, HEART_FLIRT, HEART_CUTE, HEART_LOVING, HEART_DREAMS, HEART_WORK, HEART_BOUNTY, HEART_TITLES, HEART_PLACES,
+                HEART_VILLAGE, HEART_SHIP, HEART_KIDS, HEART_OTHERS, HEART_MORE, HEART_NEXT -> Kind.ASK;
             case COMPLIMENT, DRINK -> Kind.KIND;
             default -> Kind.WORD;
         };

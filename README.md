@@ -422,7 +422,10 @@ Ships are never sold: they are built. Each part is made at a crafting table, and
 - Become close friends with a townsperson, or a fighter of your side, by talking with them often and treating them well.
 - Once they trust you enough, you can **flirt** with them, then **date** them: hug, kiss, hold hands and talk about the future.
 - There are **six kisses** to choose from: on the lips, the cheek, the forehead or the hand, a kiss in a dip, and one lifted off the ground.
-  Ask, and your partner comes over and kisses you. **Hold the sneak key** to make a kiss on the lips last.
+  Ask, and your partner comes over. For a kiss on the lips they lean in and wait: **hold the sneak key** to kiss them, for as long as you like.
+- **Talk with them.** There are over a thousand conversations, each with three answers to choose from: a sweet one, a teasing one and a bold one.
+  Every personality has the kind it loves best. They flirt, joke and dream with you, and talk about your own life: your bounty and title, your
+  ship by name, the islands on your chart, your children and the other players around. Sometimes they start one themselves: right click to answer.
 - **Go on a date**, once a day: at the rail of your ship, under the stars, at sunset, dancing in the rain, down by the water or over a meal
   you made. They follow you to the right place, and the evening ends with a kiss, if you want one.
 - Your partner has a heart of their own. They say sweet things out of nowhere, come over and lean in for a kiss (right click them to take it), and bring you a gift every

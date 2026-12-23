@@ -264,8 +264,11 @@ public final class TalkTests {
         Check.that(RomanceRules.lean(10, true, 1.0) == RomanceRules.Lean.KISS, "answered: they kiss");
         Check.that(RomanceRules.lean(10, true, RomanceRules.AWAY + 1) == RomanceRules.Lean.HANGING, "walked off: hanging");
         Check.that(RomanceRules.lean(RomanceRules.WAIT, false, 1.0) == RomanceRules.Lean.HANGING, "never answered: hanging");
-        Check.that(!RomanceRules.parts(Kiss.LEAST, false) && RomanceRules.parts(RomanceRules.LINGER, false), "with no key held: a whole kiss, then they part");
-        Check.that(!RomanceRules.parts(300, true) && RomanceRules.parts(RomanceRules.HOLD_MOST, true), "held for as long as they like, to a limit");
+        Check.that(!RomanceRules.parts(Kiss.LEAST - 1, false, false) && RomanceRules.parts(Kiss.LEAST, false, false), "the key let go: they part, a peck at least");
+        Check.that(!RomanceRules.parts(300, true, false) && RomanceRules.parts(RomanceRules.HOLD_MOST, true, false), "held for as long as they like, to a limit");
+        for (Kiss kiss : Kiss.values()) {
+            Check.that(RomanceRules.waits(kiss, true) && RomanceRules.waits(kiss, false) == (kiss == Kiss.LIPS), "the kiss on the lips waits for the key: " + kiss);
+        }
     }
 
     /**
@@ -279,8 +282,12 @@ public final class TalkTests {
         romantic.addAll(List.of(SeaTalk.Choice.ROMANCE));
         romantic.addAll(List.of(SeaTalk.Choice.KISSES));
         romantic.addAll(List.of(SeaTalk.Choice.ABOUT_US));
+        romantic.addAll(List.of(SeaTalk.Choice.HEARTS));
+        romantic.addAll(List.of(SeaTalk.Choice.LIFE));
+        romantic.addAll(List.of(SeaTalk.Choice.SAY_1, SeaTalk.Choice.SAY_2, SeaTalk.Choice.SAY_3, SeaTalk.Choice.HEART_NEXT));
         java.util.EnumSet<SeaTalk.Effect> never = java.util.EnumSet.of(SeaTalk.Effect.PARTNER, SeaTalk.Effect.MARRY, SeaTalk.Effect.NIGHT,
-            SeaTalk.Effect.KISS, SeaTalk.Effect.KISSES, SeaTalk.Effect.HUG, SeaTalk.Effect.DATE, SeaTalk.Effect.ROMANCE, SeaTalk.Effect.ABOUT_US);
+            SeaTalk.Effect.KISS, SeaTalk.Effect.KISSES, SeaTalk.Effect.HUG, SeaTalk.Effect.DATE, SeaTalk.Effect.ROMANCE, SeaTalk.Effect.ABOUT_US,
+            SeaTalk.Effect.HEART);
         int seed = 0;
         for (SeaTalk.Speaker speaker : new SeaTalk.Speaker[] {SeaTalk.Speaker.CIVILIAN, SeaTalk.Speaker.PIRATE, SeaTalk.Speaker.MARINE}) {
             for (SeaTalk.Temper temper : SeaTalk.Temper.values()) {

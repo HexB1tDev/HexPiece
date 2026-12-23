@@ -41,7 +41,7 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * A player's partner with a heart of their own (npc/HeartLines has the words). While the player stands about in peace near them they say
- * something sweet now and then, or come over and lean in for a kiss, which is only ever given if the player answers it (server/RomanceActs):
+ * something sweet now and then, begin a talk (server/HeartServer), or come over and lean in for a kiss, which is only ever given if the player answers it (server/RomanceActs):
  * one not taken is no matter. They count the days and bring something every {@link #DAYS}. They see the player flirt with somebody else, and
  * give no kiss or hug until it is made up, by a gift or the three words. And they go on a date (family/Outing) once a day: they follow the
  * player to a place that suits it, and the two of them stay there a while.
@@ -173,7 +173,9 @@ public final class Hearts {
                 RomanceActs.own(player, partner);
             } else {
                 glance(partner, player);
-                say(partner, player, "love", 0);
+                if (player.m_217043_().m_188503_(4) == 0 || !HeartServer.begins(player, partner)) {
+                    say(partner, player, "love", 0);
+                }
             }
         } catch (RuntimeException failure) {
             com.hexhaki.piece.HexPiece.LOGGER.error("HexPiece: a partner's own accord failed", failure);

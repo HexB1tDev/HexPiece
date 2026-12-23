@@ -38,9 +38,9 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * A kiss or a hug asked for on the talk's romance page (npc/SeaTalk), acted out: the partner walks up to the player, and the two of them play
  * a scene together (npc/Kiss: the partner's half its gesture, the player's a clip of the whole body), brought face to face, held still and
- * filmed on the player's own screen (client/npc/KissFx), its line after. Asked for, it happens by itself once they are together, and the sneak
- * key held makes a kiss on the lips last longer. One that comes to the player of its own accord (server/Hearts) leans in first and waits for
- * an answer: a right click on it, or the sneak key. A blow to either ends it at once; a pirate or a Marine drops it the moment it has a foe, a
+ * filmed on the player's own screen (client/npc/KissFx), its line after. Asked for, it happens by itself once they are together, but for
+ * the kiss on the lips: the partner leans in and waits, and it lasts for as long as the player holds the sneak key. One that comes to the
+ * player of its own accord (server/Hearts) waits the same way, and a right click answers it too. A blow to either ends it at once; a pirate or a Marine drops it the moment it has a foe, a
  * townsperson when it runs.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
@@ -136,15 +136,15 @@ public final class RomanceActs {
                         return true;
                     }
                     mob.m_21573_().m_26573_();
-                    if (!act.own) {
+                    if (!RomanceRules.waits(act.kiss, act.own)) {
                         together(npc, player, act, now);
                         return true;
                     }
                     act.stage = Stage.WAIT;
                     act.since = now;
-                    act.up = !player.m_6144_();
+                    act.up = !act.own || !player.m_6144_(); // (asked for, the key may be down already)
                     gesture(npc, Gesture.KISS, now);
-                    Say.hint(player, Say.Look.LOVE, "Right click or sneak: a kiss");
+                    Say.hint(player, Say.Look.LOVE, "Hold sneak to kiss, let go to stop");
                     return true;
                 }
                 case WAIT -> {
@@ -155,6 +155,10 @@ public final class RomanceActs {
                         case KISS -> together(npc, player, act, now);
                         case HANGING -> {
                             Hearts.say(npc, player, "left", 0); // it minds nothing
+                            if (!act.own) {
+                                play(npc, act, Gesture.CROSS, now); // (asked for, and then not given: arms folded for a moment)
+                                return true;
+                            }
                             end(npc, player, now);
                             return false;
                         }
@@ -172,7 +176,7 @@ public final class RomanceActs {
                     }
                     beside(mob, player, act, age);
                     if (act.kiss == Kiss.LIPS) {
-                        if (RomanceRules.parts(age, player.m_6144_())) {
+                        if (RomanceRules.parts(age, player.m_6144_(), act.answered)) {
                             HakiServerController.animate(player, Kiss.parted(FamilyServer.female(npc)), 4);
                             tell(Kiss.PART, npc, player, act, Gesture.PARTED.ticks);
                             play(npc, act, Gesture.PARTED, now);

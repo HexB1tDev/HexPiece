@@ -12,13 +12,14 @@ package com.hexhaki.piece.npc;
 
 /**
  * A kiss or a hug asked for in the talk's romance page (pure; server/RomanceActs drives it): the partner walks up to the player and stops
- * {@link #NEAR} from them, and the scene for two begins ({@link Kiss}): what was asked for needs no second key. A kiss on the lips lasts
- * {@link #LINGER} ticks, longer while the sneak key is held (up to {@link #HOLD_MOST}). Only one that comes of the partner's own accord
- * (server/Hearts) leans in and waits for an answer, a right click on it or the sneak key; walked away from (past {@link #AWAY}) or never
- * answered within {@link #WAIT}, it was left hanging, and minds nothing.
+ * {@link #NEAR} from them, and the scene for two begins ({@link Kiss}). The kiss on the lips is the player's to give: the partner leans in and
+ * waits, the kiss begins as the sneak key goes down and lasts for as long as it is held (at least a peck, {@link Kiss#LEAST}; at most
+ * {@link #HOLD_MOST}); a right click gives one that lasts {@link #LINGER} by itself. The other scenes begin at once and run their length. One
+ * that comes of the partner's own accord (server/Hearts) waits the same way; walked away from (past {@link #AWAY}) or never answered within
+ * {@link #WAIT}, it was left hanging.
  */
 public final class RomanceRules {
-    /** It leans in and waits this long; a kiss lasts this long by itself (its clip's round, so it parts without a jump), at most so long. */
+    /** It leans in and waits this long; one given by a right click lasts this long (its clip's round, so it parts without a jump); at most so long. */
     public static final int WAIT = 160;
     public static final int LINGER = 74;
     public static final int HOLD_MOST = Kiss.LIPS.ticks() - 20;
@@ -45,8 +46,13 @@ public final class RomanceRules {
         return answered ? Lean.KISS : waited >= WAIT ? Lean.HANGING : Lean.WAIT;
     }
 
-    /** Whether the kiss on the lips, {@code age} ticks in, ends now: by itself, or later with the sneak key held. */
-    public static boolean parts(long age, boolean sneak) {
-        return age >= HOLD_MOST || age >= LINGER && !sneak;
+    /** Whether {@code kiss}, asked for in the talk or of the partner's own accord, waits for the player to give it. */
+    public static boolean waits(Kiss kiss, boolean own) {
+        return own || kiss == Kiss.LIPS;
+    }
+
+    /** Whether the kiss on the lips, {@code age} ticks in, ends now: as the sneak key is let go; by itself where a right click gave it. */
+    public static boolean parts(long age, boolean sneak, boolean clicked) {
+        return age >= HOLD_MOST || !sneak && age >= (clicked ? LINGER : Kiss.LEAST);
     }
 }

@@ -116,16 +116,29 @@ public final class SeaTalk {
         KISS_DIP("Sweep them off their feet."),
         KISS_LIFT("Lift them up."),
         /** A date, the two of them (server/Hearts). */
-        DATE("Let's go somewhere, just us."),
+        DATE("Let's go out, just us."),
         /** The market (server/MarketServer): with whoever deals in anything. */
         TRADE("Let's trade."),
         /** The island's deed (server/Realm): with its mayor. */
-        DEED("Let's talk about the island.");
+        DEED("Let's talk about the island."),
+        /** Heart to heart (npc/HeartTalk, server/HeartServer): what about, a second page of it, the three answers, and another one. */
+        HEART("Talk with me a while."),
+        HEART_ANY("Whatever's on your mind."),
+        HEART_FLIRT(HeartTalk.Topic.FLIRT.asked), HEART_CUTE(HeartTalk.Topic.CUTE.asked), HEART_LOVING(HeartTalk.Topic.LOVING.asked),
+        HEART_DREAMS(HeartTalk.Topic.DREAMS.asked), HEART_WORK(HeartTalk.Topic.WORK.asked), HEART_BOUNTY(HeartTalk.Topic.BOUNTY.asked),
+        HEART_TITLES(HeartTalk.Topic.TITLES.asked), HEART_PLACES(HeartTalk.Topic.PLACES.asked), HEART_VILLAGE(HeartTalk.Topic.VILLAGE.asked),
+        HEART_SHIP(HeartTalk.Topic.SHIP.asked), HEART_KIDS(HeartTalk.Topic.KIDS.asked), HEART_OTHERS(HeartTalk.Topic.OTHERS.asked),
+        HEART_MORE("About the life we lead."),
+        SAY_1(""), SAY_2(""), SAY_3(""),
+        HEART_NEXT("Go on. Another one.");
 
         /** 4.3.2: the page of other things to say, in its order. */
         public static final Choice[] SOCIAL = {BRAG, JOKE, ADVICE, RUMOURS, COMPLIMENT, DRINK};
         /** 4.7.3: the romance page (HexGhoul's "Be sweet to NAME. (romance)"), and talking about the two of them. */
-        public static final Choice[] ROMANCE = {LOVE_YOU, KISS, HUG, DATE, US};
+        public static final Choice[] ROMANCE = {LOVE_YOU, KISS, HUG, HEART, DATE, US};
+        /** Heart to heart: the two pages of what to talk about. */
+        public static final Choice[] HEARTS = {HEART_ANY, HEART_FLIRT, HEART_CUTE, HEART_LOVING, HEART_DREAMS, HEART_KIDS, HEART_OTHERS, HEART_MORE};
+        public static final Choice[] LIFE = {HEART_SHIP, HEART_WORK, HEART_BOUNTY, HEART_TITLES, HEART_PLACES, HEART_VILLAGE};
         /** The page of kisses, as npc/Kiss has them. */
         public static final Choice[] KISSES = {KISS_LIPS, KISS_CHEEK, KISS_BROW, KISS_HAND, KISS_DIP, KISS_LIFT};
         public static final Choice[] ABOUT_US = {US_LOVE, US_MET, US_FUTURE, US_JEALOUS, US_DANGER, US_SWEET};
@@ -143,6 +156,17 @@ public final class SeaTalk {
         /** Which kiss it asks for, or null. */
         public Kiss kiss() {
             return this.ordinal() >= KISS_LIPS.ordinal() && this.ordinal() <= KISS_LIFT.ordinal() ? Kiss.byOrdinal(this.ordinal() - KISS_LIPS.ordinal()) : null;
+        }
+
+        /** What it asks to talk about, or null. */
+        public HeartTalk.Topic heart() {
+            return this.ordinal() >= HEART_FLIRT.ordinal() && this.ordinal() <= HEART_OTHERS.ordinal()
+                ? HeartTalk.Topic.values()[this.ordinal() - HEART_FLIRT.ordinal()] : null;
+        }
+
+        /** Which of a conversation's three answers it is (0 to 2), or -1. */
+        public int said() {
+            return this.ordinal() >= SAY_1.ordinal() && this.ordinal() <= SAY_3.ordinal() ? this.ordinal() - SAY_1.ordinal() : -1;
         }
 
         public static Choice byOrdinal(int ordinal) {
@@ -182,7 +206,9 @@ public final class SeaTalk {
         /** The market opens (server/MarketServer). */
         MARKET,
         /** The island's deed is brought out (server/Realm). */
-        DEED
+        DEED,
+        /** Heart to heart: the pages of it are the server's (server/HeartServer). */
+        HEART
     }
 
     /**
@@ -552,7 +578,9 @@ public final class SeaTalk {
             return childAnswer(c, choice);
         }
         switch (choice) {
-            case KISS_LIPS, KISS_CHEEK, KISS_BROW, KISS_HAND, KISS_DIP, KISS_LIFT, FLIRT, SWEET, LOVE_YOU, KISS, HUG, DATE, US, US_LOVE, US_MET, US_FUTURE, US_JEALOUS, US_DANGER, US_SWEET -> {
+            case KISS_LIPS, KISS_CHEEK, KISS_BROW, KISS_HAND, KISS_DIP, KISS_LIFT, FLIRT, SWEET, LOVE_YOU, KISS, HUG, DATE, US, US_LOVE, US_MET, US_FUTURE, US_JEALOUS, US_DANGER, US_SWEET,
+                HEART, HEART_ANY, HEART_FLIRT, HEART_CUTE, HEART_LOVING, HEART_DREAMS, HEART_WORK, HEART_BOUNTY, HEART_TITLES, HEART_PLACES, HEART_VILLAGE,
+                HEART_SHIP, HEART_KIDS, HEART_OTHERS, HEART_MORE, SAY_1, SAY_2, SAY_3, HEART_NEXT -> {
                 return romance(c, choice);
             }
             case COURT -> {
@@ -1109,6 +1137,38 @@ public final class SeaTalk {
         return new Page(pick(US_OPENED, c.seed() + c.regard()), choices, labels(c, choices));
     }
 
+    /** What a partner says when the player wants to talk heart to heart ({@code life}: about the life they lead). */
+    public static String heart(Context c, boolean life) {
+        return pick(life ? LIFE_OPENED : HEART_OPENED, c.seed() * 31 + c.regard() * 7 + c.learned());
+    }
+
+    /** What can follow a conversation: another, what else there is to talk about, a kiss, a hug; one not yet together asked to be. */
+    public static Page told(Context c) {
+        List<Choice> choices = new ArrayList<>(List.of(Choice.HEART_NEXT));
+        if (c.family().partner()) {
+            choices.add(Choice.HEART);
+            choices.add(Choice.KISS);
+            choices.add(Choice.HUG);
+        } else if (choices(c).contains(Choice.COURT)) {
+            choices.add(Choice.COURT);
+        }
+        choices.add(Choice.BACK);
+        choices.add(Choice.LEAVE);
+        List<String> labels = labels(c, choices);
+        labels.set(0, c.family().partner() ? "" : "Stay a little longer.");
+        if (c.family().partner()) {
+            labels.set(1, "Change the subject.");
+            labels.set(4, "I like talking with you.");
+        }
+        return new Page("", choices, labels);
+    }
+
+    static final String[] HEART_OPENED = {"Just talk? The two of us? I'd love that.", "Sit with me. What shall we talk about?", "Mm. I was hoping you'd ask.",
+        "I've been saving things up to tell you.", "You want to talk? With words? Come here, quick, before you change your mind.",
+        "Always. What's on your mind?", "I've got all the time in the world for you.", "Yes. Closer. There. Now, go on."};
+    static final String[] LIFE_OPENED = {"What a life it is. Where do we start?", "Ask me anything. I was there for most of it.",
+        "We've come a long way, haven't we?", "I could talk about it all night. You know I could.", "Go on. I'll tell you how I saw it."};
+
     /** 4.7.3: what it says to HexGhoul's romance (npc/SeaRomance), in its temper's voice. */
     static Reply romance(Context c, Choice choice) {
         Family f = c.family();
@@ -1121,9 +1181,13 @@ public final class SeaTalk {
             return new Reply(SeaRomance.flirt(c.temper(), c.regard(), true, roll), FLIRTED, Effect.NONE);
         }
         if (!f.partner()) {
-            return new Reply(pick(NOT_YET, roll), 0, Effect.NONE);
+            // two who are not together yet can talk all the same: an answer, and one more (npc/HeartTalk.Topic.NEW)
+            boolean talk = can && !f.playerTaken() && (choice.said() >= 0 || choice == Choice.HEART_NEXT);
+            return talk ? new Reply("", 0, Effect.HEART) : new Reply(pick(NOT_YET, roll), 0, Effect.NONE);
         }
         return switch (choice) {
+            case HEART, HEART_ANY, HEART_FLIRT, HEART_CUTE, HEART_LOVING, HEART_DREAMS, HEART_WORK, HEART_BOUNTY, HEART_TITLES, HEART_PLACES, HEART_VILLAGE,
+                HEART_SHIP, HEART_KIDS, HEART_OTHERS, HEART_MORE, SAY_1, SAY_2, SAY_3, HEART_NEXT -> new Reply("", 0, Effect.HEART);
             case SWEET -> new Reply(pick(ROMANCE_OPENED, roll), 0, Effect.ROMANCE);
             case LOVE_YOU -> new Reply(SeaRomance.loved(c.temper(), roll), 0, Effect.ROMANCE);
             case KISS -> new Reply(SeaRomance.which(c.temper(), roll), 0, Effect.KISSES);

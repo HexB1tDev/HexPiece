@@ -63,7 +63,9 @@ public final class SeaTalkServer {
         /** 4.7.3: HexGhoul's romance page, and talking about the two of them. */
         ROMANCE, ABOUT_US,
         /** Which kiss. */
-        KISSES
+        KISSES,
+        /** Heart to heart (server/HeartServer): what about, the second page of it, one under way, one had. */
+        HEART, HEART_MORE, SAY, SAID
     }
 
     /** A talk under way: with which NPC, the answers offered, which page is open. */
@@ -140,6 +142,9 @@ public final class SeaTalkServer {
         if (c == null || !SeaTalk.talks(c)) {
             return false;
         }
+        if (HeartServer.answered(player, npc, c)) {
+            return true; // it had begun one itself, and this is the player's ear for it
+        }
         SeaTalk.Page page = SeaTalk.open(c);
         // A sea king about: it can think of nothing else
         String scared = SeaBeastServer.about(npc) ? SeaTalk.seaKing(c) : null;
@@ -186,7 +191,8 @@ public final class SeaTalkServer {
             // still hurt by a flirt with somebody else: the three words make it up, and until then there is no kiss and no hug
             if (choice == SeaTalk.Choice.LOVE_YOU) {
                 reply = new SeaTalk.Reply(Hearts.madeUp(player, npc), 0, reply.effect());
-            } else if (reply.effect() == SeaTalk.Effect.KISS || reply.effect() == SeaTalk.Effect.HUG || reply.effect() == SeaTalk.Effect.KISSES) {
+            } else if (reply.effect() == SeaTalk.Effect.KISS || reply.effect() == SeaTalk.Effect.HUG || reply.effect() == SeaTalk.Effect.KISSES
+                || reply.effect() == SeaTalk.Effect.HEART) {
                 reply = new SeaTalk.Reply(Hearts.line(npc, player, "sulk", 0), 0, SeaTalk.Effect.ROMANCE);
             }
         }
@@ -197,7 +203,14 @@ public final class SeaTalkServer {
         remember(player, npc, c, choice, reply);
         SeaTalk.Context after = context(player, npc);
         long now = player.m_9236_().m_46467_();
+        if (choice == SeaTalk.Choice.FLIRT && HeartServer.flirts(player, npc, after)) {
+            return; // it fell on good ground: they talk
+        }
         switch (reply.effect()) {
+            case HEART -> {
+                HeartServer.heard(player, npc, after, choice);
+                return;
+            }
             case PARTNER, MARRY -> {
                 if (!FamilyServer.join(player, npc, reply.effect() == SeaTalk.Effect.MARRY ? FamilyServer.MARRIED : FamilyServer.PARTNER)) {
                     close(player, npc); // another player's by now
@@ -245,7 +258,11 @@ public final class SeaTalkServer {
                 return;
             }
             default -> {
-                if ((talking.mode() == Mode.ABOUT_US || talking.mode() == Mode.KISSES) && reply.effect() == SeaTalk.Effect.BACK) {
+                if (talking.mode().ordinal() > Mode.HEART.ordinal() && reply.effect() == SeaTalk.Effect.BACK && after.family().partner()) {
+                    HeartServer.about(player, npc, after, reply.line()); // back to what there is to talk about
+                    return;
+                }
+                if ((talking.mode() == Mode.HEART || talking.mode() == Mode.ABOUT_US || talking.mode() == Mode.KISSES) && reply.effect() == SeaTalk.Effect.BACK) {
                     // 4.7.3: back from talking about the two of them: the romance page
                     SeaTalk.Page romance = SeaTalk.romance(after);
                     send(player, npc, after, new SeaTalk.Page(reply.line(), romance.choices(), romance.labels()), Mode.ROMANCE);

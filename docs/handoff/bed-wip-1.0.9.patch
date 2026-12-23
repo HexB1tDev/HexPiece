@@ -1,9 +1,9 @@
 diff --git a/src/main/java/com/hexhaki/piece/cosy/CosyArt.java b/src/main/java/com/hexhaki/piece/cosy/CosyArt.java
 new file mode 100644
-index 0000000..847f21f
+index 0000000..f7a0c18
 --- /dev/null
 +++ b/src/main/java/com/hexhaki/piece/cosy/CosyArt.java
-@@ -0,0 +1,155 @@
+@@ -0,0 +1,149 @@
 +/*
 + * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
 + * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
@@ -31,36 +31,29 @@ index 0000000..847f21f
 +    private CosyArt() {
 +    }
 +
-+    /** Draws what there is at {@code t} ticks into {@code act}, the moment being {@code c} ({@link CosyScene}), seen from ({@code r}, {@code u}, {@code h}). */
-+    public static void draw(FireMesh.Sink to, double[] c, CosyScene.Act act, double t, double r, double u, double h, int seed) {
++    /**
++     * Draws what there is {@code t} ticks into {@code act}, let go {@code gone} ago (negative: held still), the moment being {@code c}
++     * ({@link CosyScene}), seen from ({@code r}, {@code u}, {@code h}).
++     */
++    public static void draw(FireMesh.Sink to, double[] c, CosyScene.Act act, double t, double gone, double r, double u, double h, int seed) {
 +        double from;
-+        double until;
 +        double every;
 +        boolean notes = false;
 +        switch (act) {
-+            case KISS, BROW, NAPE, PECK -> {
-+                from = act.touch();
-+                until = act.apart() + 14.0;
-+                every = act == CosyScene.Act.KISS ? 5.0 : 7.0;
-+            }
-+            case DEEP -> {
-+                from = act.touch();
-+                until = act.ticks - 12.0;
-+                every = 5.0;
++            case KISS -> {
++                from = 16.0;
++                every = 7.0;
 +            }
 +            case NOSE, WHISPER, SQUEEZE, NUZZLE -> {
-+                from = 22.0;
-+                until = act.ticks - 14.0;
++                from = 18.0;
 +                every = 13.0;
 +            }
 +            case HAIR, HANDS -> {
-+                from = 34.0;
-+                until = act.ticks - 20.0;
-+                every = 41.0;
++                from = 30.0;
++                every = CosyScene.STROKE * 0.5;
 +            }
 +            case HUM -> {
 +                from = 8.0;
-+                until = act.ticks - 14.0;
 +                every = 15.0;
 +                notes = true;
 +            }
@@ -68,6 +61,7 @@ index 0000000..847f21f
 +                return;
 +            }
 +        }
++        double until = act.most > 0 ? act.most - 14.0 : gone < 0.0 ? 1.0E9 : t - gone;
 +        double in = t - from;
 +        int first = Math.max(0, (int) Math.floor((in - LIFE) / every));
 +        int last = (int) Math.floor(Math.min(in, until - from) / every);
@@ -161,10 +155,10 @@ index 0000000..847f21f
 +}
 diff --git a/src/main/java/com/hexhaki/piece/cosy/CosyBlanket.java b/src/main/java/com/hexhaki/piece/cosy/CosyBlanket.java
 new file mode 100644
-index 0000000..7c20417
+index 0000000..9166091
 --- /dev/null
 +++ b/src/main/java/com/hexhaki/piece/cosy/CosyBlanket.java
-@@ -0,0 +1,237 @@
+@@ -0,0 +1,228 @@
 +/*
 + * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
 + * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
@@ -194,14 +188,16 @@ index 0000000..7c20417
 +    static final double FALL = 1.15;
 +    /** How far about each point it is held up it lies level (blocks). */
 +    static final double HELD = 0.13;
-+    /** Over what it lies on (blocks), and its thickness at the hem. */
++    /** Over what it lies on (blocks); how many of its rows are turned down at the hem. */
 +    static final double OVER = 0.035;
-+    static final double HEM = 0.13;
++    static final int HEM = 3;
++    /** Where on a body it ends (the model's pixels down from the neck). */
++    static final double WAIST = 9.6;
 +
 +    private CosyBlanket() {
 +    }
 +
-+    /** Corners of the spouse's body it lies on: the model's pixels, and which leg's fold moves it (0 none, 1 right, 2 left). */
++    /** Corners of a body it lies on: the model's pixels, and which leg's fold moves it (0 none, 1 right, 2 left). */
 +    private static final double[][] BODY = body();
 +
 +    private static double[][] body() {
@@ -224,44 +220,35 @@ index 0000000..7c20417
 +        return out.toArray(new double[0][]);
 +    }
 +
-+    /** What holds the blanket up now: points in the bed's frame. */
++    /** What holds the blanket up now: points in the bed's frame, of both of them. */
 +    static double[][] props(double[] c, double chest) {
-+        double[][] out = new double[BODY.length + 16][3];
++        double[][] out = new double[BODY.length * 2][3];
 +        int n = 0;
-+        for (double[] b : BODY) {
-+            double y = b[1];
-+            double z = b[2];
-+            if (b[3] > 0.0) {
-+                // the legs drawn up: turned forward about the hip
-+                double a = Math.toRadians(c[CosyScene.CURL] + (b[3] == (c[CosyScene.ROLL] > 0.0 ? 1.0 : 2.0) ? c[CosyScene.CURL_MORE] : 0.0));
-+                y = 12.0 + b[1] * Math.cos(a) + b[2] * Math.sin(a);
-+                z = b[2] * Math.cos(a) - b[1] * Math.sin(a);
-+            } else if (b[2] < 0.0 && b[1] > 2.0 && b[1] < 7.0) {
-+                z -= 1.5 * chest;
++        for (int who = 0; who < 2; who++) {
++            int body = who == 0 ? CosyScene.HEAD : CosyScene.ME;
++            double curl = c[who == 0 ? CosyScene.CURL : CosyScene.MY_CURL];
++            double more = who == 0 ? c[CosyScene.CURL_MORE] : curl * 0.3;
++            for (double[] b : BODY) {
++                double y = b[1];
++                double z = b[2];
++                if (b[3] > 0.0) {
++                    // the legs drawn up: turned forward about the hip
++                    double a = Math.toRadians(curl + (b[3] == (c[body + CosyScene.ROLL] > 0.0 ? 1.0 : 2.0) ? more : 0.0));
++                    y = 12.0 + b[1] * Math.cos(a) + b[2] * Math.sin(a);
++                    z = b[2] * Math.cos(a) - b[1] * Math.sin(a);
++                } else if (who == 0 && b[2] < 0.0 && b[1] > 2.0 && b[1] < 7.0) {
++                    z -= 1.5 * chest;
++                }
++                CosyScene.body(c, body, b[0], y, z, out[n]);
++                if (out[n][2] < TOES) {
++                    out[n][2] = TOES; // the knees bend for it: nobody's feet stick out
++                    out[n][1] = Math.min(out[n][1], 0.26);
++                }
++                if (b[3] == 0.0 && who == 0) {
++                    out[n][1] += 0.006 * c[CosyScene.BREATH];
++                }
++                n++;
 +            }
-+            CosyScene.spouse(c, b[0], y, z, out[n]);
-+            if (out[n][2] < TOES) {
-+                out[n][2] = TOES; // the knees bend for it: nobody's feet stick out
-+                out[n][1] = Math.min(out[n][1], 0.26);
-+            }
-+            if (b[3] == 0.0) {
-+                out[n][1] += 0.006 * c[CosyScene.BREATH];
-+            }
-+            n++;
-+        }
-+        // the player, under it too
-+        double at = c[CosyScene.MY_BODY];
-+        double high = c[CosyScene.MY_HEIGHT];
-+        for (int i = 0; i < 8; i++) {
-+            double along = -0.36 - 0.16 * i;
-+            double half = (high > 0.4 ? 0.10 : 0.20) - 0.007 * i;
-+            double up = high * (i < 3 ? 1.0 - 0.05 * i : i < 5 ? 0.93 - 0.06 * (i - 3) : 0.80 - 0.10 * (i - 5));
-+            out[n][0] = at - half;
-+            out[n][1] = up;
-+            out[n++][2] = along;
-+            out[n][0] = at + half;
-+            out[n][1] = up;
-+            out[n++][2] = along;
 +        }
 +        return out;
 +    }
@@ -330,42 +317,40 @@ index 0000000..7c20417
 +            }
 +        }
 +        for (int j = 0; j + 1 < w; j++) {
-+            // the hem turned down over it, and down over the foot
-+            double[] a = at[0][j];
-+            double[] b = at[0][j + 1];
++            // the hem turned down over it (along the cloth's own rows, so that it never dips under them), and down over the foot
 +            double u0 = (double) j / (w - 1);
 +            double u1 = (double) (j + 1) / (w - 1);
-+            double[] a1 = {a[0], a[1] + 0.022, a[2] + 0.012};
-+            double[] b1 = {b[0], b[1] + 0.022, b[2] + 0.012};
-+            double[] a2 = down(at, j);
-+            double[] b2 = down(at, j + 1);
-+            face(to, a1, b1, b2, a2, u0, 0.0, u1, 0.085);
-+            face(to, a, b, b1, a1, u0, 0.085, u1, 0.12);
++            for (int i = 0; i < HEM; i++) {
++                face(to, over(at[i][j]), over(at[i][j + 1]), over(at[i + 1][j + 1]), over(at[i + 1][j]), u0, 0.085 * i / HEM, u1, 0.085 * (i + 1) / HEM);
++            }
++            face(to, at[0][j], at[0][j + 1], over(at[0][j + 1]), over(at[0][j]), u0, 0.085, u1, 0.12);
 +            double[] c0 = at[rows - 1][j];
 +            double[] c1 = at[rows - 1][j + 1];
 +            face(to, c0, c1, new double[] {c1[0], -HANG, c1[2] - 0.05}, new double[] {c0[0], -HANG, c0[2] - 0.05}, u0, 0.9, u1, 1.0);
 +        }
 +    }
 +
-+    /** Where the turned-down hem ends at column {@code j}: on the cloth, a hem's width down. */
-+    private static double[] down(double[][][] at, int j) {
-+        double h = at[0][j][2] - HEM;
-+        int i = 1;
-+        while (i < at.length - 1 && at[i][j][2] > h) {
-+            i++;
-+        }
-+        double[] a = at[i - 1][j];
-+        double[] b = at[i][j];
-+        double k = Math.max(0.0, Math.min(1.0, (a[2] - h) / Math.max(1.0E-6, a[2] - b[2])));
-+        return new double[] {a[0], a[1] + (b[1] - a[1]) * k + 0.018, h};
++    /** On the cloth, a hem's thickness over it. */
++    private static double[] over(double[] at) {
++        return new double[] {at[0], at[1] + 0.024, at[2]};
 +    }
 +
-+    /** How far up it is drawn at {@code r}: over the player's chest on their side, up to the spouse's shoulders on theirs. */
++    /** How far up it is drawn at {@code r}: to the waist of whoever lies there, so that the arms they have round each other are free of it. */
 +    static double top(double[] c, double r) {
-+        double theirs = c[CosyScene.HEAD + 2] - 0.44;
-+        double mine = Math.min(-0.44, Math.min(c[CosyScene.EYE + 2] - 0.30, c[CosyScene.HEAD + 2] - 0.42));
-+        double k = CosyScene.smooth((r + 0.10) / 0.24);
-+        return mine + (Math.max(-0.95, Math.min(-0.36, theirs)) - mine) * k;
++        double[] a = new double[3];
++        double[] b = new double[3];
++        CosyScene.body(c, CosyScene.ME, 0.0, WAIST, 0.0, a);
++        CosyScene.body(c, CosyScene.HEAD, 0.0, WAIST, 0.0, b);
++        double apart = Math.max(0.12, b[0] - a[0]);
++        double k = CosyScene.smooth((r - a[0]) / apart);
++        double top = Math.max(-1.05, Math.min(-0.60, a[2] + (b[2] - a[2]) * k));
++        // never over a face: below wherever a head lies
++        for (int body : new int[] {CosyScene.ME, CosyScene.HEAD}) {
++            if (c[body + 1] < 0.8) {
++                top += (Math.min(top, c[body + 2] - 0.36) - top) * CosyScene.smooth((0.62 - Math.abs(r - c[body])) / 0.3);
++            }
++        }
++        return top;
 +    }
 +
 +    /** A plump pillow, its middle at ({@code r}, {@code h}), pressed in where a head lies at {@code head} (r). */
@@ -402,9 +387,418 @@ index 0000000..7c20417
 +            n[0] * s, n[1] * s, n[2] * s);
 +    }
 +}
+diff --git a/src/main/java/com/hexhaki/piece/cosy/CosyGame.java b/src/main/java/com/hexhaki/piece/cosy/CosyGame.java
+new file mode 100644
+index 0000000..7c3ca00
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/cosy/CosyGame.java
+@@ -0,0 +1,403 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.cosy;
++
++import com.hexhaki.piece.cosy.CosyScene.Act;
++import com.hexhaki.piece.cosy.CosyScene.Posture;
++import com.hexhaki.piece.npc.SeaTalk;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Random;
++
++/**
++ * An evening in bed as a game of two (pure, tested; run by server/CosyServer). Nothing happens of itself: every touch is a key the player
++ * holds ({@link Act}), every way of lying one they choose. What is held warms the evening, more of it when it is what this heart loves and
++ * less when it is always the same; let go at the right moment ({@link #sweet}) it warms it at once, and a run of right moments counts for
++ * more. Now and then the spouse wishes for something ({@link Want}): given in time it warms them most of all, forgotten they pout. Five
++ * hearts full and the evening is one to remember.
++ */
++public final class CosyGame {
++    /** What the spouse can wish for (sent by ordinal: new ones at the end): the touch or the way of lying that grants it. */
++    public enum Want {
++        HAIR("Play with my hair?", Act.HAIR, null, 30),
++        HOLD("Hold me tight.", Act.SQUEEZE, null, 30),
++        KISS("Kiss me?", Act.KISS, null, 18),
++        LONG_KISS("A long kiss.", Act.KISS, null, 90),
++        HANDS("Give me your hand.", Act.HANDS, null, 24),
++        TICKLE("Bet I'm not ticklish.", Act.TICKLE, null, 24),
++        SPOON("Hold me from behind?", null, Posture.SPOON, 0),
++        FACE("Look at me?", null, Posture.FACE, 0),
++        CHEST("Can I lie on your chest?", null, Posture.CHEST, 0),
++        LAP("Come, lay your head down.", null, Posture.LAP, 0),
++        WORDS("Say something sweet?", null, null, 0),
++        HUM("Hum me something?", null, null, 0);
++
++        public final String text;
++        public final Act act;
++        public final Posture lying;
++        /** How long the touch must be held for it (ticks). */
++        public final int held;
++
++        Want(String text, Act act, Posture lying, int held) {
++            this.text = text;
++            this.act = act;
++            this.lying = lying;
++            this.held = held;
++        }
++
++        public static Want byOrdinal(int ordinal) {
++            Want[] all = values();
++            return ordinal >= 0 && ordinal < all.length ? all[ordinal] : null;
++        }
++    }
++
++    /** What the player can say (right click; sent by ordinal: new ones at the end). */
++    public enum Word {
++        LOVE("I love you."), DAY("How was your day?"), THINK("What's on your mind?"), WHISPER("Come closer..."), HUM("Hum a tune."), SLEEP("Let's sleep.");
++
++        public final String text;
++
++        Word(String text) {
++            this.text = text;
++        }
++
++        public static Word byOrdinal(int ordinal) {
++            Word[] all = values();
++            return ordinal >= 0 && ordinal < all.length ? all[ordinal] : null;
++        }
++    }
++
++    /** What came of a tick or a key: the server has the spouse speak of it (cosy/CosyLines). */
++    public enum Event {
++        /** The hand came to the end of a stroke. */
++        STROKE,
++        /** Let go at the right moment. */
++        SWEET,
++        /** A new wish; granted; forgotten. */
++        WISH, GRANTED, POUT,
++        /** Tickled too long: they wriggle free. */
++        ENOUGH,
++        /** A heart is full; all five are. */
++        HEART, FULL
++    }
++
++    /** What each heart loves most, and what it can do without. */
++    public static final class Taste {
++        public final Act first;
++        public final Act second;
++        public final Act least;
++
++        Taste(Act first, Act second, Act least) {
++            this.first = first;
++            this.second = second;
++            this.least = least;
++        }
++    }
++
++    public static Taste taste(SeaTalk.Temper temper) {
++        return switch (temper) {
++            case ROWDY -> new Taste(Act.TICKLE, Act.SQUEEZE, Act.HANDS);
++            case CUNNING -> new Taste(Act.KISS, Act.HAIR, Act.SQUEEZE);
++            case LOYAL -> new Taste(Act.SQUEEZE, Act.HANDS, Act.TICKLE);
++            case DUTIFUL -> new Taste(Act.HANDS, Act.HAIR, Act.TICKLE);
++            case STERN -> new Taste(Act.HAIR, Act.SQUEEZE, Act.TICKLE);
++            case EASY -> new Taste(Act.HAIR, Act.TICKLE, Act.HANDS);
++            case TIMID -> new Taste(Act.HANDS, Act.KISS, Act.TICKLE);
++            case GRUFF -> new Taste(Act.SQUEEZE, Act.KISS, Act.TICKLE);
++            case CHATTY -> new Taste(Act.TICKLE, Act.KISS, Act.HAIR);
++            case SHREWD -> new Taste(Act.KISS, Act.HANDS, Act.TICKLE);
++            default -> new Taste(Act.HAIR, Act.KISS, Act.TICKLE);
++        };
++    }
++
++    public static final double FULL = 100.0;
++    public static final int HEARTS = 5;
++    /** Warmth a second of what is neither loved nor minded. */
++    static final double WARMS = 0.55;
++    /** Ticks a wish waits to be granted; between two of them, at least and at most. */
++    public static final int WAITS = 280;
++    static final int REST_LEAST = 120;
++    static final int REST_MOST = 260;
++    /** Tickled this long they wriggle free. */
++    public static final int TICKLED = 84;
++
++    private final Taste taste;
++    private final Random random;
++    private final double[] tired = new double[Act.values().length];
++    private double warmth;
++    private int hearts;
++    private Act act = Act.NONE;
++    private int age;
++    private int gone = -1;
++    private Posture before;
++    private Posture lying;
++    private int since = 1000;
++    private Want want;
++    private Want last;
++    private int waited;
++    private int rest;
++    private int run;
++    private int granted;
++    private final List<Event> events = new ArrayList<>();
++
++    public CosyGame(SeaTalk.Temper temper, Posture lying, long seed) {
++        this.taste = taste(temper);
++        this.random = new Random(seed);
++        this.lying = lying;
++        this.before = lying;
++        this.rest = 100;
++    }
++
++    // ------------------------------------------------------------------------------------------------------ the keys
++
++    /** The player takes up {@code next}; whether they do. */
++    public boolean begin(Act next) {
++        if (next == Act.NONE || next.most > 0 && next != Act.WHISPER && next != Act.HUM && next != Act.NOSE && next != Act.NUZZLE || this.since < CosyScene.TURNS) {
++            return false;
++        }
++        this.act = next;
++        this.age = 0;
++        this.gone = -1;
++        return true;
++    }
++
++    /** The player lets go; whether anything was held. */
++    public boolean let() {
++        if (this.act == Act.NONE || this.gone >= 0 || this.act.most > 0) {
++            return false;
++        }
++        this.gone = 0;
++        if (sweet(this.act, this.age)) {
++            this.run = Math.min(5, this.run + 1);
++            this.warm(2.0 + this.run);
++            this.events.add(Event.SWEET);
++        } else {
++            this.run = 0;
++        }
++        return true;
++    }
++
++    /** They turn to lie as {@code next}; whether they do. */
++    public boolean lie(Posture next) {
++        if (next == this.lying || this.since < CosyScene.TURNS) {
++            return false;
++        }
++        this.before = this.lying;
++        this.lying = next;
++        this.since = 0;
++        this.act = Act.NONE;
++        this.gone = -1;
++        if (this.want != null && this.want.lying == next) {
++            this.grant();
++        }
++        return true;
++    }
++
++    /** The player says something. */
++    public void say(Word word) {
++        if (this.want == Want.WORDS && (word == Word.LOVE || word == Word.WHISPER) || this.want == Want.HUM && word == Word.HUM) {
++            this.grant();
++        } else {
++            this.warm(word == Word.LOVE ? 1.5 : 0.8);
++        }
++    }
++
++    // ------------------------------------------------------------------------------------------------------ the clock
++
++    /** A tick goes by. */
++    public void tick() {
++        this.since++;
++        if (this.act != Act.NONE) {
++            this.age++;
++            if (this.gone >= 0) {
++                this.gone++;
++            }
++            if (CosyScene.over(this.act, this.age, this.gone)) {
++                this.act = Act.NONE;
++                this.gone = -1;
++            }
++        }
++        boolean held = this.act != Act.NONE && this.gone < 0;
++        for (Act each : Act.values()) {
++            int i = each.ordinal();
++            this.tired[i] = Math.max(0.0, Math.min(0.85, this.tired[i] + (held && each == this.act ? 0.0040 : -0.0028)));
++        }
++        if (held) {
++            this.warm(WARMS / 20.0 * this.loves(this.act) * (1.0 - this.tired[this.act.ordinal()]));
++            if (this.act == Act.HAIR && this.age % (int) CosyScene.STROKE == (int) (CosyScene.STROKE * CosyScene.DOWN)) {
++                this.events.add(Event.STROKE);
++            }
++            if (this.want != null && this.want.act == this.act && this.age >= this.want.held) {
++                this.grant();
++            }
++            if (this.act == Act.TICKLE && this.age >= TICKLED) {
++                this.gone = 0;
++                this.run = 0;
++                this.warm(-4.0);
++                this.events.add(Event.ENOUGH);
++            }
++        }
++        if (this.want != null) {
++            if (++this.waited >= WAITS) {
++                this.want = null;
++                this.rest = REST_LEAST;
++                this.warm(-3.0);
++                this.events.add(Event.POUT);
++            }
++        } else if (--this.rest <= 0 && !held && this.since > CosyScene.TURNS + 20) {
++            this.wish(this.pick());
++        }
++    }
++
++    /** What has come of it since the last time. */
++    public List<Event> events() {
++        List<Event> out = new ArrayList<>(this.events);
++        this.events.clear();
++        return out;
++    }
++
++    private void warm(double by) {
++        this.warmth = Math.max(this.hearts * FULL / HEARTS, Math.min(FULL, this.warmth + by));
++        int now = (int) Math.floor(this.warmth / FULL * HEARTS + 1.0E-9);
++        if (now > this.hearts) {
++            this.hearts = now;
++            this.events.add(now >= HEARTS ? Event.FULL : Event.HEART);
++        }
++    }
++
++    private void grant() {
++        this.warm(this.waited < 80 ? 9.0 : 7.0);
++        this.granted++;
++        this.want = null;
++        this.rest = REST_LEAST + this.random.nextInt(REST_MOST - REST_LEAST);
++        this.events.add(Event.GRANTED);
++    }
++
++    /** They wish for {@code next} now. */
++    public void wish(Want next) {
++        this.want = next;
++        this.last = next;
++        this.waited = 0;
++        this.events.add(Event.WISH);
++    }
++
++    /** Something they have not now, not what they last wished for; what they love oftener. */
++    Want pick() {
++        List<Want> from = new ArrayList<>();
++        for (Want w : Want.values()) {
++            if (w == this.last || w.lying == this.lying || w.act == this.taste.least) {
++                continue;
++            }
++            from.add(w);
++            if (w.act == this.taste.first || w.act == this.taste.second) {
++                from.add(w);
++            }
++        }
++        return from.get(this.random.nextInt(from.size()));
++    }
++
++    double loves(Act what) {
++        return what == this.taste.first ? 1.7 : what == this.taste.second ? 1.35 : what == this.taste.least ? 0.5 : 1.0;
++    }
++
++    // ------------------------------------------------------------------------------------------------------ the right moment
++
++    /** How long the ring about a held key takes to close (ticks; a stroke's: again and again). */
++    public static double round(Act act) {
++        return switch (act) {
++            case HAIR -> CosyScene.STROKE;
++            case KISS -> 150.0;
++            case SQUEEZE -> 110.0;
++            case HANDS -> 130.0;
++            case TICKLE -> TICKLED;
++            default -> 1.0;
++        };
++    }
++
++    /** How far the ring has closed after {@code age} ticks (0..1). */
++    public static double ring(Act act, double age) {
++        double r = round(act);
++        return act == Act.HAIR ? age / r - Math.floor(age / r) : Math.min(1.0, age / r);
++    }
++
++    /** Where on the ring the right moments are (from, until; 0..1). */
++    public static double[][] moments(Act act) {
++        return switch (act) {
++            case HAIR -> new double[][] {{0.56, 0.82}};
++            case KISS -> new double[][] {{0.24, 0.40}, {0.72, 0.94}};
++            case SQUEEZE -> new double[][] {{0.50, 0.78}};
++            case HANDS -> new double[][] {{0.46, 0.72}};
++            case TICKLE -> new double[][] {{0.32, 0.60}};
++            default -> new double[0][];
++        };
++    }
++
++    /** Whether {@code act} let go after {@code age} ticks is let go at the right moment. */
++    public static boolean sweet(Act act, double age) {
++        double at = ring(act, age);
++        for (double[] m : moments(act)) {
++            if (at >= m[0] && at <= m[1]) {
++                return true;
++            }
++        }
++        return false;
++    }
++
++    // ------------------------------------------------------------------------------------------------------ how it stands
++
++    public double warmth() {
++        return this.warmth;
++    }
++
++    public int hearts() {
++        return this.hearts;
++    }
++
++    public Act act() {
++        return this.act;
++    }
++
++    public int age() {
++        return this.age;
++    }
++
++    public int gone() {
++        return this.gone;
++    }
++
++    public Posture lying() {
++        return this.lying;
++    }
++
++    public Posture before() {
++        return this.before;
++    }
++
++    public int since() {
++        return this.since;
++    }
++
++    public Want want() {
++        return this.want;
++    }
++
++    public int waited() {
++        return this.waited;
++    }
++
++    public int run() {
++        return this.run;
++    }
++
++    public int granted() {
++        return this.granted;
++    }
++}
 diff --git a/src/main/java/com/hexhaki/piece/cosy/CosyLimb.java b/src/main/java/com/hexhaki/piece/cosy/CosyLimb.java
 new file mode 100644
-index 0000000..c035d05
+index 0000000..f636695
 --- /dev/null
 +++ b/src/main/java/com/hexhaki/piece/cosy/CosyLimb.java
 @@ -0,0 +1,153 @@
@@ -440,7 +834,7 @@ index 0000000..c035d05
 +    }
 +
 +    /** The elbow of an arm from {@code s} to {@code h}, bent toward {@code pole}; returns the arm's own depth axis with it (elbow 0..2, hand 3..5, across 6..8). */
-+    static double[] bend(double[] s, double[] h, double[] pole, double px) {
++    public static double[] bend(double[] s, double[] h, double[] pole, double px) {
 +        double l1 = UPPER * px;
 +        double l2 = LOWER * px;
 +        double[] d = {h[0] - s[0], h[1] - s[1], h[2] - s[2]};
@@ -563,10 +957,10 @@ index 0000000..c035d05
 +}
 diff --git a/src/main/java/com/hexhaki/piece/cosy/CosyScene.java b/src/main/java/com/hexhaki/piece/cosy/CosyScene.java
 new file mode 100644
-index 0000000..c8798b6
+index 0000000..c586848
 --- /dev/null
 +++ b/src/main/java/com/hexhaki/piece/cosy/CosyScene.java
-@@ -0,0 +1,655 @@
+@@ -0,0 +1,848 @@
 +/*
 + * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
 + * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
@@ -583,27 +977,35 @@ index 0000000..c8798b6
 +
 +/**
 + * Two in one bed (pure): how a player and their spouse lie together, moment by moment. The player lies in the left half, the spouse always
-+ * at their right; the player sees it out of their own eyes, so this holds the spouse's whole body, both of the player's arms, the player's
-+ * eyes and their lids. A way of lying ({@link Posture}) goes on for as long as the two of them like and breathes; an act ({@link Act}: a hand
-+ * through their hair, a kiss) plays over it once. The server says which and since when (server/CosyServer), every client and the previews
-+ * draw the same (client/npc/CosyFx, tools/preview/CosyShots).
++ * at their right. Both are whole people here: a head on a neck, a body from the head to the hips, two arms whose hands are laid on real
++ * places of either body, so one description serves the player's own eyes and anybody who looks on from beside the bed. A way of lying
++ * ({@link Posture}) goes on for as long as the player likes; an act ({@link Act}: a hand through their hair, a kiss) lasts as long as its key
++ * is held. The server says which and since when (server/CosyServer), every client and the previews draw the same (client/npc/CosyFx,
++ * tools/preview/CosyShots).
 + *
 + * Places are in the bed's own frame, in blocks: r to the player's right (toward the spouse) from the middle between the two pillows, u up
-+ * from the mattress, h toward the head of the bed from where the heads lie.
++ * from the mattress, h toward the head of the bed from where the heads lie. A place on a body is as the player model has it, in pixels: x to
++ * its left, y down from the neck, z to its back.
 + */
 +public final class CosyScene {
 +    /** Ways of lying (sent by ordinal: new ones at the end). */
 +    public enum Posture {
 +        /** Side by side on their backs, holding hands. */
-+        BACK,
-+        /** The spouse's back to the player, held from behind. */
-+        SPOON,
++        BACK("Side by side"),
++        /** The spouse lying back in the player's arm, held from behind. */
++        SPOON("In my arms"),
 +        /** Face to face. */
-+        FACE,
++        FACE("Face to face"),
 +        /** The spouse's head on the player's chest. */
-+        CHEST,
-+        /** The player's head on the spouse's shoulder, held. */
-+        HELD;
++        CHEST("On my chest"),
++        /** The spouse sitting up, the player's head in their lap. */
++        LAP("In your lap");
++
++        public final String title;
++
++        Posture(String title) {
++            this.title = title;
++        }
 +
 +        public static Posture byOrdinal(int ordinal) {
 +            Posture[] all = values();
@@ -611,66 +1013,37 @@ index 0000000..c8798b6
 +        }
 +    }
 +
-+    /** Something done once (sent by ordinal: new ones at the end): how long it takes, and the ways of lying it is done in (the first is taken up if none of them is on). */
++    /** Something done for as long as it is held (sent by ordinal: new ones at the end). */
 +    public enum Act {
-+        NONE(0),
-+        HAIR(260, Posture.SPOON, Posture.FACE, Posture.CHEST, Posture.HELD),
-+        SQUEEZE(70, Posture.SPOON, Posture.CHEST, Posture.FACE, Posture.HELD),
-+        HANDS(170, Posture.FACE, Posture.BACK),
-+        KISS(84, Posture.FACE),
-+        DEEP(210, Posture.FACE),
-+        BROW(80, Posture.FACE, Posture.CHEST),
-+        NAPE(76, Posture.SPOON, Posture.CHEST),
-+        NOSE(86, Posture.FACE),
-+        TICKLE(70, Posture.SPOON, Posture.FACE, Posture.CHEST),
-+        WHISPER(90, Posture.SPOON, Posture.FACE),
-+        HUM(330, Posture.HELD, Posture.SPOON, Posture.FACE, Posture.CHEST, Posture.BACK),
-+        /** The spouse's own: they snuggle in closer; they lean over and kiss the player. */
-+        NUZZLE(80, Posture.SPOON, Posture.FACE, Posture.CHEST, Posture.HELD),
-+        PECK(64, Posture.FACE);
++        NONE(0, 0),
++        /** A hand through their hair, stroke after stroke. */
++        HAIR(46, 0),
++        /** Pulled in tight. */
++        SQUEEZE(26, 0),
++        /** Fingers laced, held up between them. */
++        HANDS(40, 0),
++        /** Lips where the way of lying has them: the cheek, the mouth, the crown of the head. */
++        KISS(44, 0),
++        TICKLE(16, 0),
++        /** Nose to nose. */
++        NOSE(80, 80),
++        WHISPER(80, 80),
++        HUM(320, 320),
++        /** The spouse's own answer: they snuggle in closer. */
++        NUZZLE(70, 70);
 +
-+        public final int ticks;
-+        final Posture[] in;
++        /** The least it lasts (a tap), and the most (0: as long as it is held). */
++        public final int least;
++        public final int most;
 +
-+        Act(int ticks, Posture... in) {
-+            this.ticks = ticks;
-+            this.in = in;
++        Act(int least, int most) {
++            this.least = least;
++            this.most = most;
 +        }
 +
 +        public static Act byOrdinal(int ordinal) {
 +            Act[] all = values();
 +            return ordinal >= 0 && ordinal < all.length ? all[ordinal] : NONE;
-+        }
-+
-+        /** How they lie for it, lying as {@code now}. */
-+        public Posture lying(Posture now) {
-+            for (Posture p : this.in) {
-+                if (p == now) {
-+                    return now;
-+                }
-+            }
-+            return this.in.length == 0 ? now : this.in[0];
-+        }
-+
-+        /** Lips on something: from when until when (ticks; none: never). */
-+        public int touch() {
-+            return switch (this) {
-+                case KISS -> 26;
-+                case DEEP -> 34;
-+                case BROW, NAPE -> 28;
-+                case PECK -> 24;
-+                default -> -1;
-+            };
-+        }
-+
-+        public int apart() {
-+            return switch (this) {
-+                case KISS -> 52;
-+                case DEEP -> 138;
-+                case BROW, NAPE -> 48;
-+                case PECK -> 34;
-+                default -> -1;
-+            };
 +        }
 +    }
 +
@@ -679,16 +1052,19 @@ index 0000000..c8798b6
 +
 +    // ------------------------------------------------------------------------------------------------------ what a moment holds
 +
-+    /** The spouse: the middle of their head (r, u, h); the body rolled about its length (0 on the back, 90 facing the player, -90 away), its feet out to the right, its head end raised (degrees). */
++    /**
++     * A body: the middle of its head (r, u, h); rolled about its length (0 on the back, 90 facing left, -90 facing right), its feet out to the
++     * right, its head end raised (degrees); the head on its neck (degrees, as the model has it: down, sideways, to a shoulder). The spouse's
++     * is at {@link #HEAD}, the player's at {@link #ME}.
++     */
 +    public static final int HEAD = 0;
 +    public static final int ROLL = 3;
 +    public static final int TILT = 4;
 +    public static final int PITCH = 5;
-+    /** Their head on their neck (degrees, as the model has it: down, to their right, to their left shoulder). */
 +    public static final int NOD = 6;
 +    public static final int TURN = 7;
 +    public static final int COCK = 8;
-+    /** Their hands and where their elbows point (r, u, h). */
++    /** The spouse's hands and where their elbows point (r, u, h). */
 +    public static final int RIGHT_HAND = 9;
 +    public static final int RIGHT_POLE = 12;
 +    public static final int LEFT_HAND = 15;
@@ -701,69 +1077,114 @@ index 0000000..c8798b6
 +    public static final int LEAN = 26;
 +    public static final int AIM = 27;
 +    public static final int LIDS = 30;
-+    /** The player's arms: shoulder, hand, elbow's way (r, u, h each), and whether there is one to see. */
-+    public static final int MY_LEFT = 31;
-+    public static final int MY_RIGHT = 40;
-+    public static final int MY_LEFT_SHOWN = 49;
-+    public static final int MY_RIGHT_SHOWN = 50;
-+    /** The player's body under the blanket: its middle (r), how high it lies (blocks). */
-+    public static final int MY_BODY = 51;
-+    public static final int MY_HEIGHT = 52;
-+    /** The spouse's cheeks (0..1), and their eyes shut (over a half). */
-+    public static final int BLUSH = 53;
-+    public static final int SHUT = 54;
++    /** The player's hands and where their elbows point. */
++    public static final int MY_RIGHT = 31;
++    public static final int MY_RIGHT_POLE = 34;
++    public static final int MY_LEFT = 37;
++    public static final int MY_LEFT_POLE = 40;
++    public static final int MY_CURL = 43;
++    /** The spouse's cheeks (0..1), and their eyes shut (over a half); the player's own shut, as others see them. */
++    public static final int BLUSH = 44;
++    public static final int SHUT = 45;
++    public static final int MY_SHUT = 46;
 +    /** A breath: -1 out, 1 in. */
-+    public static final int BREATH = 55;
++    public static final int BREATH = 47;
 +    /** How far the look is led to {@link #AIM} (0: the player's own, 1 held on it). */
-+    public static final int LED = 56;
++    public static final int LED = 48;
 +    /** The spouse's own size, breadth and height (0.9375: a player's); the caller's. */
-+    public static final int WIDE = 57;
-+    public static final int TALL = 58;
-+    public static final int CHANNELS = 59;
++    public static final int WIDE = 49;
++    public static final int TALL = 50;
++    /** The player's body, as the spouse's. */
++    public static final int ME = 51;
++    public static final int CHANNELS = 60;
 +
++    /** A player's size. */
++    public static final double MINE = 0.9375;
 +    /** Ticks from one way of lying to another. */
-+    public static final double TURNS = 26.0;
++    public static final double TURNS = 34.0;
++    /** Ticks an act takes to end once it is let go. */
++    public static final double TAIL = 20.0;
 +    /** A breath in and out (ticks). */
 +    static final double BREATHS = 84.0;
 +    /** One stroke through their hair and the hand back (ticks). */
-+    static final double STROKE = 66.0;
++    public static final double STROKE = 56.0;
++    /** The part of a stroke that goes down. */
++    public static final double DOWN = 0.68;
++    /** A kiss held this long grows deeper (ticks). */
++    public static final double DEEPER = 46.0;
++
++    /** An act now: which, since when, and how long since it was let go (negative: held). */
++    record Doing(Act act, double age, double gone) {
++        /** In over {@code a} ticks, out over {@code b} once let go. */
++        double on(double a, double b) {
++            double left = this.act.most > 0 ? smooth((this.act.most - this.age) / b) : this.gone < 0.0 ? 1.0 : smooth(1.0 - this.gone / b);
++            return smooth(this.age / a) * left;
++        }
++    }
++
++    /** Whether an act begun {@code age} ticks ago and let go {@code gone} ago has ended. */
++    public static boolean over(Act act, double age, double gone) {
++        return act == Act.NONE || (act.most > 0 ? age >= act.most : gone >= TAIL);
++    }
 +
 +    /**
-+     * The moment: lying as {@code to} since {@code since} ticks, as {@code from} before; {@code act} begun {@code age} ticks ago (negative:
-+     * not yet); {@code time} runs on all along, {@code seed} is the spouse's own, {@code wide} and {@code tall} their size.
++     * The moment: lying as {@code to} since {@code since} ticks, as {@code from} before; {@code act} begun {@code age} ticks ago and let go
++     * {@code gone} ago (negative: held still); {@code time} runs on all along, {@code warm} is how close the evening has brought them (0..1),
++     * {@code seed} is the spouse's own, {@code wide} and {@code tall} their size.
 +     */
-+    public static double[] at(Posture from, Posture to, double since, Act act, double age, double time, int seed, double wide, double tall, double[] out) {
++    public static double[] at(Posture from, Posture to, double since, Act act, double age, double gone, double time, double warm, int seed, double wide,
++                              double tall, double[] out) {
 +        double k = smooth(since / TURNS);
-+        lie(to, time, seed, out);
++        Doing doing = new Doing(age < 0.0 ? Act.NONE : act, age, gone);
++        lie(to, doing, time, warm, seed, wide, tall, out);
 +        if (k < 1.0) {
 +            double[] was = new double[CHANNELS];
-+            lie(from, time, seed, was);
++            lie(from, new Doing(Act.NONE, 0.0, 0.0), time, warm, seed, wide, tall, was);
++            double turned = Math.max(Math.abs(out[ROLL] - was[ROLL]), Math.abs(out[ME + ROLL] - was[ME + ROLL]));
++            // one makes room before the other moves: into the lap they sit up first, onto the chest the player lies back first, and the other way round
++            double first = smooth(since / TURNS * 1.9);
++            double then = smooth(since / TURNS * 1.9 - 0.9);
++            boolean theirs = to == Posture.LAP || from == Posture.CHEST && to != Posture.LAP;
++            boolean mine = from == Posture.LAP || to == Posture.CHEST;
++            double hers = theirs == mine ? k : theirs ? first : then;
++            double his = theirs == mine ? k : theirs ? then : first;
 +            for (int i = 0; i < CHANNELS; i++) {
-+                out[i] = was[i] + (out[i] - was[i]) * k;
++                boolean me = i >= ME || i >= EYE && i < BLUSH || i == MY_SHUT;
++                out[i] = was[i] + (out[i] - was[i]) * (me ? his : hers);
 +            }
-+            // they rise a little off the bed as they turn over
-+            double over = Math.sin(Math.PI * k) * Math.min(1.0, Math.abs(out[ROLL] - was[ROLL]) / 60.0 + 0.3);
-+            out[HEAD + 1] += 0.05 * over;
-+            out[EYE + 1] += 0.03 * over;
++            // they rise a little off the bed as they turn over, and their eyes meet halfway
++            // (whoever climbs onto the other's chest or into their lap goes up over them)
++            double herRise = Math.sin(Math.PI * hers) * (theirs != mine && !(to == Posture.LAP || from == Posture.LAP) ? 0.40 : 0.07);
++            double myRise = Math.sin(Math.PI * his) * (to == Posture.LAP || from == Posture.LAP ? 0.05 : 0.05 * Math.min(1.0, turned / 60.0));
++            out[HEAD + 1] += herRise;
++            out[HEAD + 2] -= theirs != mine && to != Posture.LAP && from != Posture.LAP ? 0.20 * Math.sin(Math.PI * hers) : 0.0;
++            out[ME + 1] += myRise;
++            out[ME + 2] -= Math.sin(Math.PI * his) * (to == Posture.LAP || from == Posture.LAP ? 0.50 : 0.0);
++            out[EYE + 1] += myRise;
++            // arms drawn in to their own sides while they turn, then round each other again
++            double in = smooth(since / 6.0) * smooth((TURNS - since) / 6.0);
++            out[WIDE] = wide;
++            out[TALL] = tall;
++            on(out, RIGHT_HAND, in, HEAD, -6.6, 11.0, -0.8);
++            on(out, LEFT_HAND, in, HEAD, 6.6, 10.0, to == Posture.LAP || from == Posture.LAP ? 4.0 : -0.8);
++            if (to == Posture.CHEST || from == Posture.CHEST) {
++                on(out, MY_RIGHT, in, ME, -6.0, 12.0, 3.0); // (out of their way)
++            } else {
++                on(out, MY_RIGHT, in, ME, -6.6, 11.0, -0.8);
++            }
++            on(out, MY_LEFT, in, ME, 6.6, 11.0, -0.8);
 +        }
 +        out[WIDE] = wide;
 +        out[TALL] = tall;
-+        if (act != Act.NONE && age >= 0.0) {
-+            play(act, to, age, time, seed, out);
-+        }
 +        return out;
 +    }
++
++    // ------------------------------------------------------------------------------------------------------ small tools
 +
 +    private static void set(double[] o, int at, double x, double y, double z) {
 +        o[at] = x;
 +        o[at + 1] = y;
 +        o[at + 2] = z;
-+    }
-+
-+    private static void add(double[] o, int at, double x, double y, double z) {
-+        o[at] += x;
-+        o[at + 1] += y;
-+        o[at + 2] += z;
 +    }
 +
 +    /** {@code o[at..at+2]} {@code k} of the way to a place. */
@@ -777,146 +1198,186 @@ index 0000000..c8798b6
 +        o[at] += (x - o[at]) * k;
 +    }
 +
-+    private static void arm(double[] o, int at, double sx, double sy, double sz, double hx, double hy, double hz, double px, double py, double pz) {
-+        set(o, at, sx, sy, sz);
-+        set(o, at + 3, hx, hy, hz);
-+        set(o, at + 6, px, py, pz);
++    /** {@code o[at..at+2]} {@code k} of the way to a place on a body ({@link #HEAD}, {@link #ME}). */
++    private static void on(double[] o, int at, double k, int body, double x, double y, double z) {
++        double[] p = new double[3];
++        body(o, body, x, y, z, p);
++        to(o, at, k, p[0], p[1], p[2]);
 +    }
 +
-+    /** They lie as {@code p}, breathing. */
-+    static void lie(Posture p, double time, int seed, double[] o) {
++    /** ... to a place on a head, which turns on its neck. */
++    private static void face(double[] o, int at, double k, int body, double x, double y, double z) {
++        double[] p = new double[3];
++        head(o, body, x, y, z, p);
++        to(o, at, k, p[0], p[1], p[2]);
++    }
++
++    /** A body from the middle of its head to its hips (r, u; how far down the bed they are follows from its length), rolled, the head turned on its neck. */
++    private static void laid(double[] o, int body, double r, double u, double h, double hipR, double hipU, double roll, double nod, double turn, double cock) {
++        double tall = body == ME ? MINE : o[TALL];
++        double dr = hipR - r;
++        double du = hipU - u;
++        set(o, body, r, u, h);
++        o[body + ROLL] = roll;
++        settle(o, body, new double[] {hipR, hipU, h - Math.sqrt(Math.max(0.01, tall * tall - dr * dr - du * du))});
++        o[body + NOD] = nod;
++        o[body + TURN] = turn;
++        o[body + COCK] = cock;
++    }
++
++    /** The head moved, the hips staying where {@code hips} has them: the body goes along between the two. */
++    private static void settle(double[] o, int body, double[] hips) {
++        double r = hips[0] - o[body];
++        double u = hips[1] - o[body + 1];
++        double h = hips[2] - o[body + 2];
++        double l = Math.sqrt(r * r + u * u + h * h);
++        o[body + TILT] = Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, r / l))));
++        o[body + PITCH] = Math.toDegrees(Math.atan2(-u, -h));
++    }
++
++    /** The player's lips brought {@code k} of the way to a place on the spouse's face. */
++    private static void lips(double[] o, double k, double x, double y, double z) {
++        double[] spot = new double[3];
++        double[] mouth = new double[3];
++        head(o, HEAD, x, y, z, spot);
++        head(o, ME, 0.0, -1.6, -4.4, mouth);
++        for (int i = 0; i < 3; i++) {
++            o[ME + i] += (spot[i] - mouth[i]) * k;
++        }
++    }
++
++    // ------------------------------------------------------------------------------------------------------ the ways of lying
++
++    /** They lie as {@code p}, breathing, {@code d} going on. */
++    static void lie(Posture p, Doing d, double time, double warm, int seed, double wide, double tall, double[] o) {
 +        Arrays.fill(o, 0, CHANNELS, 0.0);
++        o[WIDE] = wide;
++        o[TALL] = tall;
 +        double phase = time / BREATHS * Math.PI * 2.0;
 +        double breath = Math.sin(phase + 0.35 * Math.sin(phase));
 +        double mine = Math.sin(time / (BREATHS * 1.13) * Math.PI * 2.0 + 1.0);
 +        o[BREATH] = breath;
-+        o[MY_LEFT_SHOWN] = 1.0;
++        o[BLUSH] = 0.45 * warm;
++        double up = glance(time, seed, 320.0, 150.0);
++        double size = tall / MINE;
 +        switch (p) {
 +            case BACK -> {
 +                // now and then they turn their head to look at the player, and stay a while
-+                double look = 0.35 + 0.65 * glance(time, seed, 300.0, 170.0);
-+                set(o, HEAD, 0.31, 0.31, 0.0);
-+                o[PITCH] = 7.0;
-+                o[NOD] = 4.0;
-+                o[TURN] = -62.0 * look;
-+                set(o, LEFT_HAND, 0.05, 0.40, -0.80);
-+                set(o, LEFT_POLE, 0.7, -0.3, 0.0);
-+                set(o, RIGHT_HAND, 0.40, 0.36 + 0.008 * breath, -0.70);
-+                set(o, RIGHT_POLE, 0.8, -0.4, 0.0);
++                laid(o, HEAD, 0.43, 0.32, 0.0, 0.43, 0.19, 6.0, 4.0, -34.0 - 26.0 * up, 0.0);
++                laid(o, ME, -0.43, 0.32, 0.0, -0.43, 0.19, -6.0, 4.0, 46.0, 0.0);
 +                o[CURL] = 2.0;
 +                o[CURL_MORE] = 8.0;
-+                set(o, EYE, -0.46, 0.44, 0.02);
-+                o[LEAN] = 26.0;
-+                set(o, AIM, 0.24, 0.40, 0.03);
-+                arm(o, MY_RIGHT, -0.18, 0.20, -0.38, -0.04, 0.38, -0.80, -0.7, -0.3, 0.0);
-+                o[MY_RIGHT_SHOWN] = 1.0;
-+                arm(o, MY_LEFT, -0.58, 0.24, -0.34, -0.40, 0.36, -0.68, -0.9, -0.2, 0.0);
-+                o[MY_BODY] = -0.36;
-+                o[MY_HEIGHT] = 0.27;
++                o[MY_CURL] = 3.0;
++                o[LEAN] = 48.0;
 +            }
 +            case SPOON -> {
-+                set(o, HEAD, 0.22, 0.31, 0.02);
-+                o[ROLL] = -50.0;
-+                o[TILT] = -3.0;
-+                o[PITCH] = 3.0;
-+                o[NOD] = 6.0;
-+                // lying back against the player, their face turned to them; now and then they look right up
-+                double back = glance(time, seed, 400.0, 110.0);
-+                o[TURN] = -58.0 - 8.0 * back;
-+                o[NOD] -= 12.0 * back;
-+                // the upper hand holds the player's to their chest, the other lies under the pillow
-+                set(o, LEFT_HAND, 0.45, 0.36, -0.36);
-+                set(o, LEFT_POLE, 0.5, 0.5, -0.9);
-+                set(o, RIGHT_HAND, 0.50, 0.12, 0.05);
-+                set(o, RIGHT_POLE, 0.6, -0.2, -0.5);
-+                o[CURL] = 26.0;
++                // the player propped up behind them, looking down at the face that is turned to them
++                laid(o, HEAD, 0.27, 0.32, -0.04, 0.24, 0.20, -46.0, 4.0 - 8.0 * up, -48.0 - 10.0 * up, 0.0);
++                laid(o, ME, -0.27, 0.70, 0.10, -0.17, 0.25, -104.0, 6.0, 26.0, -4.0);
++                o[CURL] = 24.0;
 +                o[CURL_MORE] = 8.0;
-+                // close behind them, propped up enough to see over their shoulder: their face, their hands and the player's arm round them
-+                set(o, EYE, -0.26, 0.80, 0.06);
-+                o[LEAN] = 72.0;
-+                set(o, AIM, 0.20, 0.36, -0.14);
-+                arm(o, MY_LEFT, -0.14, 0.54, -0.40, 0.40, 0.40, -0.44, 0.1, 1.0, -0.6);
-+                arm(o, MY_RIGHT, -0.24, 0.12, -0.30, 0.08, 0.06, 0.06, 0.0, -0.4, -0.4);
-+                o[MY_BODY] = -0.14;
-+                o[MY_HEIGHT] = 0.46;
++                o[MY_CURL] = 24.0;
++                o[LEAN] = 60.0;
 +            }
 +            case FACE -> {
-+                set(o, HEAD, 0.29, 0.31, 0.02);
-+                o[ROLL] = 88.0;
-+                o[TILT] = 4.0;
-+                o[PITCH] = 3.0;
-+                o[NOD] = 3.0;
-+                o[TURN] = 3.0 * Math.sin(time / 53.0);
-+                o[COCK] = 3.0 * Math.sin(time / 71.0 + seed);
-+                // the upper hand on the player's arm, the other between them on the sheet
-+                set(o, RIGHT_HAND, -0.12, 0.44, -0.44);
-+                set(o, RIGHT_POLE, 0.4, 0.8, -0.7);
-+                set(o, LEFT_HAND, 0.0, 0.12, -0.17);
-+                set(o, LEFT_POLE, 0.4, -0.3, -0.8);
++                laid(o, HEAD, 0.31, 0.32, 0.02, 0.27, 0.22, 88.0, 4.0, 3.0 * Math.sin(time / 53.0), 3.0 * Math.sin(time / 71.0 + seed));
++                laid(o, ME, -0.31, 0.32, 0.02, -0.27, 0.22, -88.0, 4.0, 0.0, 0.0);
 +                o[CURL] = 20.0;
 +                o[CURL_MORE] = 10.0;
-+                set(o, EYE, -0.60, 0.40, 0.05);
-+                o[LEAN] = 50.0;
-+                set(o, AIM, 0.04, 0.32, 0.0);
-+                arm(o, MY_LEFT, -0.46, 0.46, -0.40, 0.20, 0.51, -0.52, -0.3, 0.8, -0.6);
-+                arm(o, MY_RIGHT, -0.56, 0.12, -0.36, -0.10, 0.10, -0.22, 0.0, -0.4, -0.6);
-+                o[MY_RIGHT_SHOWN] = 1.0;
-+                o[MY_BODY] = -0.46;
-+                o[MY_HEIGHT] = 0.46;
++                o[MY_CURL] = 20.0;
++                o[LEAN] = 62.0;
 +            }
 +            case CHEST -> {
-+                double up = glance(time, seed, 260.0, 120.0); // they look up at the player
-+                set(o, HEAD, 0.02, 0.45 + 0.008 * mine, -0.36);
-+                o[ROLL] = 66.0;
-+                o[TILT] = 16.0;
-+                o[PITCH] = 9.0;
-+                o[NOD] = 6.0 - 24.0 * up;
-+                o[TURN] = -6.0;
-+                o[COCK] = -10.0 * up;
-+                set(o, RIGHT_HAND, -0.42, 0.42 + 0.008 * mine, -0.62);
-+                set(o, RIGHT_POLE, 0.3, 0.6, -0.9);
-+                set(o, LEFT_HAND, -0.02, 0.10, -0.52);
-+                set(o, LEFT_POLE, 0.5, -0.5, -0.5);
-+                o[CURL] = 18.0;
++                laid(o, ME, -0.32, 0.46, 0.20, -0.28, 0.16, -6.0, 18.0, 8.0, 0.0);
++                double[] at = new double[3];
++                body(o, ME, -0.6, 7.8, -8.4 * size, at);
++                laid(o, HEAD, at[0], at[1] + 0.008 * mine, at[2], 0.42, 0.22, 52.0, -16.0 - 10.0 * up, 26.0 + 6.0 * up, 0.0);
++                o[CURL] = 14.0;
 +                o[CURL_MORE] = 14.0;
-+                set(o, EYE, -0.42, 0.80, 0.12);
-+                o[LEAN] = 8.0;
-+                set(o, AIM, 0.02, 0.44, -0.40);
-+                // the right arm round them, the left hand on theirs
-+                arm(o, MY_RIGHT, 0.0, 0.30, -0.26, 0.40, 0.52, -0.66, 0.8, 0.1, 0.1);
-+                o[MY_RIGHT_SHOWN] = 1.0;
-+                arm(o, MY_LEFT, -0.60, 0.36, -0.28, -0.40, 0.52, -0.60, -0.9, -0.1, -0.2);
-+                o[MY_BODY] = -0.32;
-+                o[MY_HEIGHT] = 0.33;
-+                o[SHUT] = up < 0.25 ? 1.0 : 0.0;
++                o[MY_CURL] = 3.0;
++                o[LEAN] = 14.0;
 +            }
-+            case HELD -> {
-+                double stroke = Math.max(0.0, Math.sin(time / 34.0));
-+                set(o, HEAD, 0.34, 0.60 + 0.006 * breath, 0.12);
-+                o[ROLL] = 26.0;
-+                o[TILT] = -4.0;
-+                o[PITCH] = 20.0;
-+                o[NOD] = 24.0;
-+                o[TURN] = -20.0;
-+                o[COCK] = 6.0 + 3.0 * Math.sin(time / 67.0);
-+                // one arm round the player, the other hand in the player's hair
-+                set(o, LEFT_HAND, -0.34, 0.14, -0.84);
-+                set(o, LEFT_POLE, -0.2, -0.9, 0.3);
-+                set(o, RIGHT_HAND, -0.02 - 0.18 * stroke, 0.88 + 0.03 * Math.cos(time / 34.0), -0.34 - 0.14 * stroke);
-+                set(o, RIGHT_POLE, 0.9, 0.2, -0.6);
-+                o[CURL] = 6.0;
-+                o[CURL_MORE] = 6.0;
-+                set(o, EYE, -0.22, 0.56 + 0.008 * breath, -0.46);
-+                o[LEAN] = 16.0;
-+                set(o, AIM, 0.26, 0.60, 0.08);
-+                arm(o, MY_LEFT, -0.24, 0.52, -0.66, 0.28, 0.52, -0.62, -0.2, 0.7, -0.8);
-+                o[MY_BODY] = -0.20;
-+                o[MY_HEIGHT] = 0.44;
++            case LAP -> {
++                laid(o, HEAD, 0.42, 1.03 * size, 0.0, 0.42, 0.125 * size, 0.0, 34.0, 4.0 + 6.0 * Math.sin(time / 83.0), 4.0 * Math.sin(time / 67.0));
++                laid(o, ME, 0.34, 0.48, -0.60, -0.25, 0.16, 10.0, 8.0, -14.0, 0.0);
++                o[CURL] = o[HEAD + PITCH] + 2.0;
++                o[MY_CURL] = 6.0;
 +            }
 +        }
-+        o[HEAD + 1] += 0.005 * breath;
-+        o[EYE + 1] += 0.005 * mine;
-+        o[NOD] += 0.8 * breath;
++        o[HEAD + 1] += 0.004 * breath;
++        o[ME + 1] += 0.004 * mine;
++        o[HEAD + NOD] += 0.8 * breath;
++        double[] hers = new double[3];
++        double[] his = new double[3];
++        body(o, HEAD, 0.0, 12.0, 0.0, hers);
++        body(o, ME, 0.0, 12.0, 0.0, his);
++        move(d, p, time, o);
++        settle(o, HEAD, hers);
++        settle(o, ME, his);
++        rest(p, o);
++        reach(d, p, o);
++        look(d, p, o);
++    }
++
++    /** Where the hands lie while nothing is done. */
++    private static void rest(Posture p, double[] o) {
++        switch (p) {
++            case BACK -> {
++                // hand in hand between them, the other on their own belly
++                set(o, LEFT_HAND, 0.03, 0.30, -0.74);
++                set(o, LEFT_POLE, -0.11, -0.23, -0.97);
++                set(o, MY_RIGHT, -0.03, 0.30, -0.74);
++                set(o, MY_RIGHT_POLE, 0.11, -0.13, -0.99);
++                on(o, RIGHT_HAND, 1.0, HEAD, -0.7, 9.3, -4.5);
++                set(o, RIGHT_POLE, 0.6, 0.76, -0.16);
++                on(o, MY_LEFT, 1.0, ME, 0.2, 9.6, -3.7);
++                set(o, MY_LEFT_POLE, -0.6, 0.76, -0.2);
++            }
++            case SPOON -> {
++                // the player's arm round their waist, both their hands on it; the player's head propped on the other
++                on(o, MY_LEFT, 1.0, HEAD, 1.4, 7.8, -3.6);
++                set(o, MY_LEFT_POLE, -0.92, -0.04, -0.40);
++                on(o, LEFT_HAND, 1.0, HEAD, 2.5, 7.9, -7.4);
++                set(o, LEFT_POLE, 0.07, 0.69, 0.72);
++                on(o, RIGHT_HAND, 1.0, HEAD, -1.8, 9.0, -4.4);
++                set(o, RIGHT_POLE, 0.9, -0.1, -0.2);
++                face(o, MY_RIGHT, 1.0, ME, -6.2, -2.4, 0.6);
++                set(o, MY_RIGHT_POLE, -0.82, 0.54, -0.19);
++            }
++            case FACE -> {
++                // a hand on each other's arm, the lower two together on the sheet
++                on(o, MY_LEFT, 1.0, HEAD, -6.7, 6.0, -2.3);
++                set(o, MY_LEFT_POLE, -0.61, -0.04, 0.79);
++                on(o, RIGHT_HAND, 1.0, ME, 2.7, 8.5, -3.7);
++                set(o, RIGHT_POLE, 0.44, 0.18, 0.88);
++                set(o, LEFT_HAND, 0.06, 0.20, -0.74);
++                set(o, LEFT_POLE, -0.82, 0.51, 0.28);
++                set(o, MY_RIGHT, -0.05, 0.12, -0.58);
++                set(o, MY_RIGHT_POLE, 0.47, 0.24, 0.85);
++            }
++            case CHEST -> {
++                // the player's arm round their back, their hand on the player's heart, the player's on it
++                on(o, MY_RIGHT, 1.0, HEAD, -4.0, 4.0, 4.1);
++                set(o, MY_RIGHT_POLE, 0.23, 0.86, 0.45);
++                on(o, RIGHT_HAND, 1.0, ME, 2.2, 15.4, -4.3);
++                set(o, RIGHT_POLE, -0.06, 0.76, 0.64);
++                on(o, MY_LEFT, 1.0, ME, 3.6, 11.3, -3.8);
++                set(o, MY_LEFT_POLE, -0.69, 0.72, 0.09);
++                on(o, LEFT_HAND, 1.0, HEAD, 2.0, 10.2, -4.4);
++                set(o, LEFT_POLE, -0.70, 0.10, -0.70);
++            }
++            case LAP -> {
++                // a hand on the player's hair, the other on their shoulder
++                face(o, RIGHT_HAND, 1.0, ME, -2.0, -9.8, 0.0);
++                set(o, RIGHT_POLE, 0.98, 0.15, 0.10);
++                on(o, LEFT_HAND, 1.0, ME, 5.1, 2.4, -3.6);
++                set(o, LEFT_POLE, 0.37, 0.89, 0.26);
++                on(o, MY_RIGHT, 1.0, ME, -1.4, 7.0, -4.4);
++                set(o, MY_RIGHT_POLE, -0.07, 0.46, -0.89);
++                on(o, MY_LEFT, 1.0, ME, 1.8, 9.0, -3.9);
++                set(o, MY_LEFT_POLE, -0.56, 0.26, 0.79);
++            }
++        }
 +    }
 +
 +    /** 0, and for {@code lasts} of every {@code every} ticks 1: a look their way, eased in and out, at the spouse's own times. */
@@ -926,295 +1387,421 @@ index 0000000..c8798b6
 +        return smooth(u / 16.0) * smooth((lasts - u) / 16.0);
 +    }
 +
-+    // ------------------------------------------------------------------------------------------------------ the acts
++    // ------------------------------------------------------------------------------------------------------ the acts: the two bodies
 +
-+    private static void play(Act act, Posture p, double t, double time, int seed, double[] o) {
-+        double len = act.ticks;
-+        double left = len - t;
-+        // the look is led to them as it begins, held there while lips touch, and let go
-+        double led = smooth(t / 10.0) * smooth((Math.max(16.0, act.apart() - 4.0) - t) / 8.0);
-+        o[LED] = Math.max(0.0, led);
-+        o[BLUSH] = switch (act) {
-+            case DEEP -> smooth(t / 60.0) * smooth((len + 400.0 - t) / 200.0);
-+            case KISS, PECK, WHISPER -> 0.8 * smooth(t / 40.0) * smooth((len + 260.0 - t) / 160.0);
-+            case BROW, NAPE, NOSE -> 0.6 * smooth(t / 40.0) * smooth((len + 160.0 - t) / 120.0);
-+            default -> 0.0;
-+        };
-+        if (t >= len) {
-+            return;
-+        }
-+        double k = smooth(t / 20.0) * smooth(left / 22.0);
-+        double wave = Math.sin(t / 9.0);
-+        switch (act) {
-+            case HAIR -> hair(p, t, k, o);
++    /** How far down their hair the hand is (0 the crown, 1 the ends) {@code t} ticks into stroking it, and how far off it on its way back. */
++    public static double stroke(double t) {
++        double u = t / STROKE - Math.floor(t / STROKE);
++        return u < DOWN ? smooth(u / DOWN) : 1.0 - smooth((u - DOWN) / (1.0 - DOWN));
++    }
++
++    static double lifted(double t) {
++        double u = t / STROKE - Math.floor(t / STROKE);
++        return u < DOWN ? 0.0 : Math.sin(Math.PI * (u - DOWN) / (1.0 - DOWN));
++    }
++
++    /** How deep a kiss is after {@code age} ticks. */
++    static double deep(double age) {
++        return smooth((age - DEEPER) / 40.0);
++    }
++
++    private static void move(Doing d, Posture p, double time, double[] o) {
++        double t = d.age;
++        switch (d.act) {
++            case HAIR -> {
++                double k = d.on(12.0, 16.0);
++                double u = t / STROKE - Math.floor(t / STROKE);
++                double lean = k * (u < DOWN ? Math.sin(Math.PI * u / DOWN) : 0.0);
++                // their head leans into the hand, their eyes shut under it
++                o[COCK] += (p == Posture.SPOON || p == Posture.BACK ? -7.0 : 7.0) * lean;
++                o[NOD] -= 4.0 * lean;
++                o[SHUT] = k > 0.5 && u > 0.10 && u < 0.80 ? 1.0 : o[SHUT];
++                o[BLUSH] = Math.max(o[BLUSH], 0.35 * k);
++                if (p == Posture.FACE) {
++                    o[HEAD] -= 0.05 * k;
++                    o[ME] += 0.05 * k;
++                } else if (p == Posture.SPOON) {
++                    // the player leans back to see them
++                    o[ME] -= 0.08 * k;
++                    o[ME + 1] += 0.10 * k;
++                    o[ME + 2] += 0.08 * k;
++                } else if (p == Posture.LAP) {
++                    // they bend down to it
++                    o[HEAD + 1] += 0.01 * k;
++                    o[HEAD + 2] -= 0.10 * k;
++                    o[NOD] += 8.0 * k;
++                }
++            }
 +            case SQUEEZE -> {
-+                double pull = smooth(t / 14.0) * smooth(left / 26.0);
-+                o[HEAD] -= (p == Posture.CHEST ? 0.02 : 0.05) * pull;
-+                o[EYE] += (p == Posture.CHEST ? 0.0 : 0.07) * pull;
-+                add(o, MY_LEFT + 3, p == Posture.CHEST ? 0.03 : -0.06 * pull, -0.02 * pull, 0.03 * pull);
-+                add(o, MY_LEFT, 0.06 * pull, 0.0, 0.0);
-+                o[MY_BODY] += 0.05 * pull;
-+                o[LIDS] = 0.42 * pull;
-+                o[NOD] -= 7.0 * pull;
-+                o[COCK] += 5.0 * pull * (p == Posture.FACE ? 1.0 : -1.0);
-+                o[SHUT] = Math.max(o[SHUT], pull > 0.4 ? 1.0 : 0.0);
++                double k = d.on(12.0, 18.0);
++                double sway = Math.sin(t / 19.0) * k;
++                // drawn together, rocked a little
++                double mid = p == Posture.CHEST || p == Posture.LAP ? 0.0 : p == Posture.SPOON ? 0.008 : 0.03;
++                o[HEAD] -= mid * k - 0.010 * sway;
++                o[ME] += mid * k + 0.010 * sway;
++                if (p == Posture.SPOON) {
++                    o[ME + 1] -= 0.05 * k;
++                    o[ME + 2] -= 0.03 * k;
++                }
++                o[HEAD + NOD] -= 5.0 * k;
++                o[COCK] += 4.0 * sway;
++                o[ME + COCK] -= 4.0 * sway;
++                o[SHUT] = k > 0.4 ? 1.0 : o[SHUT];
++                o[MY_SHUT] = k > 0.6 ? 1.0 : 0.0;
++                o[BLUSH] = Math.max(o[BLUSH], 0.5 * k);
 +            }
 +            case HANDS -> {
-+                // palm to palm, held up between them and turned over
-+                double turn = Math.sin(t / 26.0);
-+                if (p == Posture.BACK) {
-+                    double y = 0.62 + 0.02 * wave;
-+                    to(o, LEFT_HAND, k, 0.04 + 0.03 * turn, y, -0.42);
-+                    to(o, MY_RIGHT + 3, k, -0.04 + 0.03 * turn, y, -0.42);
-+                    to(o, AIM, k, 0.0, 0.62, -0.38);
-+                    o[TURN] += (-40.0 - o[TURN]) * k;
-+                    o[NOD] += 14.0 * k;
++                double k = d.on(14.0, 18.0);
++                o[TURN] += (p == Posture.BACK ? 14.0 : 0.0) * k;
++                o[BLUSH] = Math.max(o[BLUSH], 0.4 * k);
++            }
++            case KISS -> {
++                double k = d.on(18.0, 18.0);
++                double more = deep(t) * d.on(18.0, 18.0);
++                double slow = Math.sin((t - DEEPER) / 26.0) * more;
++                switch (p) {
++                    case SPOON -> {
++                        // on the cheek that is turned to the player
++                        o[ME + NOD] += 6.0 * k;
++                        o[ME + TURN] += 4.0 * slow;
++                        lips(o, k, 3.0, -2.2, -4.2);
++                    }
++                    case FACE -> {
++                        o[HEAD] += (0.225 - o[HEAD]) * k;
++                        o[COCK] += (9.0 + 5.0 * slow) * k;
++                        o[ME + COCK] += (9.0 - 5.0 * slow) * k;
++                        lips(o, k, 0.0, -1.6, -4.4);
++                    }
++                    case CHEST -> {
++                        // the crown of their head
++                        o[ME + NOD] += 16.0 * k;
++                        o[HEAD + 1] += 0.04 * k;
++                        lips(o, k, -1.0, -11.8, -3.8);
++                    }
++                    case LAP -> {
++                        // they bend down to the player's brow
++                        double[] brow = new double[3];
++                        head(o, ME, 0.0, -5.4, -4.4, brow);
++                        o[NOD] += 26.0 * k;
++                        to(o, HEAD, k, brow[0], brow[1] + 0.44 * o[TALL] / MINE + 0.01, brow[2] + 0.14);
++                        o[HEAD + 1] += 0.60 * k * (1.0 - k);
++                        o[ME + 2] -= 0.09 * k;
++                        o[TURN] -= o[TURN] * k;
++                    }
++                    default -> {
++                        // over on their side to them
++                        o[ME + ROLL] -= 44.0 * k;
++                        o[ROLL] += 22.0 * k;
++                        o[TURN] -= (68.0 + o[TURN]) * k * 0.6;
++                        o[ME + TURN] -= 12.0 * k;
++                        lips(o, k, 0.0, -1.6, -5.2);
++                    }
++                }
++                o[SHUT] = k > 0.35 ? 1.0 : o[SHUT];
++                o[MY_SHUT] = k > 0.5 ? 1.0 : 0.0;
++                o[BLUSH] = Math.max(o[BLUSH], 0.7 * smooth(t / 26.0) + 0.3 * more);
++            }
++            case TICKLE -> {
++                double k = d.on(6.0, 14.0);
++                double shake = Math.sin(t * 1.7) * k;
++                o[ROLL] += 5.0 * shake;
++                o[HEAD] += 0.012 * shake + 0.015 * k;
++                o[HEAD + 1] += 0.012 * Math.abs(shake);
++                o[NOD] -= 9.0 * k + 4.0 * shake;
++                o[COCK] += 6.0 * Math.sin(t * 0.9) * k;
++                o[CURL] += 14.0 * k;
++                o[SHUT] = k > 0.5 ? 1.0 : o[SHUT];
++                o[BLUSH] = Math.max(o[BLUSH], 0.5 * k);
++            }
++            case NOSE -> {
++                double k = d.on(16.0, 16.0);
++                double rub = Math.sin(t / 4.4) * k;
++                if (p == Posture.FACE) {
++                    o[HEAD] += (0.232 - o[HEAD]) * k;
++                    o[COCK] += 6.0 * rub;
++                    o[ME + COCK] += 6.0 * rub;
++                    double[] tip = new double[3];
++                    double[] nose = new double[3];
++                    head(o, HEAD, 0.0, -3.2, -4.5, tip);
++                    head(o, ME, 0.0, -3.2, -4.5, nose);
++                    for (int i = 0; i < 3; i++) {
++                        o[ME + i] += (tip[i] - nose[i]) * k;
++                    }
 +                } else {
-+                    double y = 0.40 + 0.02 * wave;
-+                    to(o, RIGHT_HAND, k, -0.06, y + 0.02 * turn, -0.12 + 0.02 * turn);
-+                    to(o, RIGHT_POLE, k, 0.5, 0.3, -0.9);
-+                    to(o, MY_LEFT + 3, k, -0.13, y + 0.02 * turn, -0.13 + 0.02 * turn);
-+                    to(o, MY_LEFT + 6, k, -0.4, 0.3, -0.9);
++                    o[COCK] += 6.0 * rub;
++                }
++                o[SHUT] = k > 0.6 ? 1.0 : o[SHUT];
++                o[BLUSH] = Math.max(o[BLUSH], 0.6 * k);
++            }
++            case WHISPER -> {
++                double k = d.on(16.0, 18.0);
++                if (p == Posture.SPOON) {
++                    lips(o, 0.55 * k, 5.0, -3.0, -2.0);
++                } else if (p == Posture.FACE) {
++                    // up over their cheek to their ear
++                    o[ME + 1] += 0.16 * k;
++                    o[HEAD] += 0.05 * k;
++                    lips(o, 0.35 * k, -5.0, -3.0, -2.0);
++                }
++                o[COCK] += 4.0 * k;
++                o[BLUSH] = Math.max(o[BLUSH], 0.8 * smooth((t - 20.0) / 20.0) * k);
++                o[SHUT] = t > 36.0 && t < 58.0 ? 1.0 : o[SHUT];
++            }
++            case HUM -> {
++                double k = d.on(20.0, 24.0);
++                double rock = Math.sin(t / 21.0) * k;
++                o[HEAD] += 0.012 * rock;
++                o[ME] += 0.012 * rock;
++                o[COCK] += 5.0 * rock;
++                o[SHUT] = k > 0.3 && Math.sin(t / 33.0) > -0.5 ? 1.0 : o[SHUT];
++            }
++            case NUZZLE -> {
++                double k = d.on(16.0, 20.0);
++                double rub = Math.sin(t / 7.0) * k;
++                o[NOD] += (p == Posture.SPOON ? -8.0 : 8.0) * k;
++                o[COCK] += 7.0 * rub;
++                o[HEAD] -= (p == Posture.CHEST || p == Posture.LAP ? 0.0 : 0.04) * k;
++                o[SHUT] = k > 0.4 ? 1.0 : o[SHUT];
++                o[BLUSH] = Math.max(o[BLUSH], 0.5 * k);
++            }
++            default -> {
++            }
++        }
++    }
++
++    // ------------------------------------------------------------------------------------------------------ the acts: the hands
++
++    private static void reach(Doing d, Posture p, double[] o) {
++        double t = d.age;
++        switch (d.act) {
++            case HAIR -> {
++                double k = d.on(12.0, 16.0);
++                // down the lock of hair beside their face that is nearest
++                switch (p) {
++                    case SPOON -> hair(o, k, t, MY_LEFT, 5.4, -5.2, -5.6, 1.2, 0.14, -0.50, -0.86);
++                    case FACE -> hair(o, k, t, MY_LEFT, -5.4, -4.8, -7.0, 0.4, -0.95, 0.12, 0.30);
++                    case CHEST -> hair(o, k, t, MY_LEFT, 4.4, -5.8, -7.4, -0.8, -0.8, 0.7, -0.2);
++                    case LAP -> {
++                        hair(o, k, t, MY_LEFT, 6.0, -1.8, -5.4, 1.0, -0.21, -0.97, -0.14);
++                        hold(o, LEFT_HAND, k, HEAD, 6.4, 10.0, -2.4, 0.2, 0.2, 0.9);
++                    }
++                    default -> hair(o, k, t, MY_RIGHT, 5.6, -4.4, -6.6, 0.4, 0.51, -0.84, -0.19);
++                }
++            }
++            case SQUEEZE -> {
++                double k = d.on(12.0, 18.0);
++                switch (p) {
++                    case SPOON -> {
++                        hold(o, MY_LEFT, k, HEAD, -0.6, 7.7, -4.6, 0.73, 0.68, 0.0);
++                        hold(o, LEFT_HAND, k, HEAD, 2.3, 7.7, -5.8, -0.93, 0.21, -0.31);
++                    }
++                    case FACE -> {
++                        hold(o, MY_LEFT, k, HEAD, -4.3, 6.2, 2.8, 0.79, 0.0, 0.61);
++                        hold(o, RIGHT_HAND, k, ME, 4.3, 5.4, 2.4, 0.17, -0.08, -0.98);
++                    }
++                    case CHEST -> hold(o, MY_RIGHT, k, HEAD, -3.4, 4.8, 4.4, 0.80, 0.59, 0.10);
++                    default -> {
++                    }
++                }
++            }
++            case HANDS -> {
++                double k = d.on(14.0, 18.0);
++                double turn = Math.sin(t / 24.0);
++                switch (p) {
++                    case BACK -> {
++                        to(o, LEFT_HAND, k, 0.05 + 0.03 * turn, 0.66 + 0.012 * turn, -0.50);
++                        to(o, MY_RIGHT, k, -0.05 + 0.03 * turn, 0.66 + 0.012 * turn, -0.50);
++                    }
++                    case SPOON -> {
++                        laced(o, k, HEAD, 1.1, 5.6, -8.6 - 0.8 * turn, LEFT_HAND, MY_LEFT);
++                        to(o, LEFT_POLE, k, 0.79, 0.23, 0.57);
++                        to(o, MY_LEFT_POLE, k, 0.20, 0.75, 0.63);
++                    }
++                    case FACE -> {
++                        to(o, RIGHT_HAND, k, 0.07, 0.35 + 0.02 * turn, -0.40);
++                        to(o, MY_LEFT, k, -0.05, 0.35 + 0.02 * turn, -0.39);
++                        to(o, RIGHT_POLE, k, -0.81, -0.37, -0.45);
++                        to(o, MY_LEFT_POLE, k, 0.64, 0.13, -0.76);
++                    }
++                    case CHEST -> laced(o, k, ME, 2.8, 14.2, -6.2 - 0.8 * turn, RIGHT_HAND, MY_LEFT);
++                    case LAP -> {
++                        hold(o, LEFT_HAND, k, ME, 5.4, 1.8, -5.8 - 0.8 * turn, 0.29, 0.79, -0.54);
++                        hold(o, MY_LEFT, k, ME, 4.6, 4.2, -7.4 - 0.8 * turn, -0.53, 0.74, -0.41);
++                    }
 +                }
 +            }
 +            case KISS -> {
-+                double near = smooth((t - 4.0) / 20.0) * smooth((74.0 - t) / 22.0);
-+                double shut = smooth((t - 12.0) / 12.0) * smooth((66.0 - t) / 14.0);
-+                closer(o, near, 0.0);
-+                o[LIDS] = 0.56 * shut;
-+                o[SHUT] = t > 10.0 && t < 62.0 ? 1.0 : 0.0;
-+                cheek(o, smooth(t / 16.0) * smooth(left / 16.0), 0.0);
-+            }
-+            case DEEP -> {
-+                double near = smooth((t - 4.0) / 28.0) * smooth((158.0 - t) / 26.0);
-+                double shut = smooth((t - 14.0) / 16.0) * smooth((152.0 - t) / 22.0);
-+                double press = 0.018 * Math.sin((t - 34.0) / 17.0) * near;
-+                closer(o, near, press);
-+                o[COCK] += 7.0 * near * Math.sin((t - 34.0) / 34.0);
-+                // then their foreheads rest together a while
-+                double after = smooth((t - 136.0) / 20.0) * smooth((left - 2.0) / 22.0);
-+                o[HEAD] += (0.10 - o[HEAD]) * after * 0.9;
-+                o[HEAD + 2] += 0.02 * after;
-+                o[NOD] += 10.0 * after;
-+                o[EYE] += 0.05 * after;
-+                o[LIDS] = Math.max(0.64 * shut, 0.26 * after);
-+                o[SHUT] = t > 12.0 && t < 172.0 ? 1.0 : 0.0;
-+                cheek(o, smooth(t / 18.0) * smooth(left / 20.0), smooth((t - 30.0) / 34.0));
-+                // theirs finds the player's shoulder
-+                double hold = smooth((t - 20.0) / 24.0) * smooth(left / 26.0);
-+                to(o, RIGHT_HAND, hold, -0.34, 0.50, -0.26);
-+            }
-+            case BROW -> {
-+                double near = smooth((t - 4.0) / 20.0) * smooth((68.0 - t) / 20.0);
-+                if (p == Posture.CHEST) {
-+                    to(o, EYE, near, -0.12, 0.72, -0.06);
-+                } else {
-+                    to(o, EYE, near, -0.17, 0.38, 0.13);
-+                    o[NOD] += 12.0 * near;
++                double k = d.on(16.0, 18.0);
++                double more = deep(t) * k;
++                switch (p) {
++                    case FACE -> {
++                        // a hand to their cheek, and on into their hair
++                        face(o, MY_LEFT, k, HEAD, -6.0, -2.4 - 2.0 * more, -1.6 + 3.0 * more);
++                        to(o, MY_LEFT_POLE, k, -0.48, -0.07, -0.88);
++                        hold(o, RIGHT_HAND, more, ME, 4.4, 4.4, 2.6, -0.45, 0.06, 0.89);
++                    }
++                    case LAP -> {
++                        // propped on a hand beside the player
++                        to(o, RIGHT_HAND, k, 0.84, 0.14, -0.50);
++                        to(o, RIGHT_POLE, k, 0.9, 0.2, 0.4);
++                        to(o, LEFT_POLE, k, -0.08, -0.84, 0.54);
++                    }
++                    case CHEST -> hold(o, MY_RIGHT, k, HEAD, -4.2, 3.3, 5.6, 0.61, 0.78, 0.16);
++                    default -> {
++                    }
 +                }
-+                o[LIDS] = 0.60 * smooth((t - 12.0) / 12.0) * smooth((60.0 - t) / 14.0);
-+                o[SHUT] = t > 8.0 && t < 72.0 ? 1.0 : 0.0;
-+                cheek(o, p == Posture.FACE ? k : 0.0, 0.3);
-+            }
-+            case NAPE -> {
-+                double near = smooth((t - 4.0) / 20.0) * smooth((66.0 - t) / 20.0);
-+                if (p == Posture.CHEST) {
-+                    to(o, EYE, near, -0.12, 0.74, -0.08);
-+                } else {
-+                    // on the cheek that is turned to the player
-+                    to(o, EYE, near, 0.00, 0.80, -0.08);
-+                    to(o, AIM, near, 0.20, 0.42, -0.10);
-+                    o[SHUT] = t > 22.0 && t < 58.0 ? 1.0 : o[SHUT];
-+                }
-+                o[LIDS] = 0.62 * smooth((t - 12.0) / 12.0) * smooth((58.0 - t) / 14.0);
-+                // they giggle and hunch their shoulders
-+                double giggle = smooth((t - 26.0) / 6.0) * smooth((left - 4.0) / 14.0);
-+                o[NOD] -= 12.0 * giggle;
-+                o[ROLL] += 2.0 * giggle * Math.sin(t * 1.1);
-+                o[HEAD + 2] -= 0.02 * giggle;
 +            }
 +            case NOSE -> {
-+                double near = smooth((t - 2.0) / 18.0) * smooth((left - 2.0) / 18.0);
-+                double rub = Math.sin((t - 18.0) / 4.4) * smooth((t - 18.0) / 6.0) * smooth((72.0 - t) / 6.0);
-+                closer(o, near * 0.86, 0.0);
-+                o[HEAD + 2] += 0.030 * rub;
-+                o[EYE + 2] -= 0.022 * rub;
-+                o[COCK] += 6.0 * rub;
-+                o[LIDS] = 0.22 * near;
-+                o[SHUT] = t > 20.0 && t < 66.0 ? 1.0 : 0.0;
-+                cheek(o, k, 0.0);
++                if (p == Posture.FACE) {
++                    double k = d.on(16.0, 16.0);
++                    face(o, MY_LEFT, k, HEAD, -6.0, -2.4, -1.4);
++                    to(o, MY_LEFT_POLE, k, 0.33, -0.10, -0.94);
++                }
 +            }
 +            case TICKLE -> {
-+                double on = smooth(t / 8.0) * smooth(left / 12.0);
-+                double shake = Math.sin(t * 1.7) * on;
-+                double wiggle = Math.sin(t * 2.3);
-+                double[] side = new double[3];
-+                spouse(o, p == Posture.FACE || p == Posture.CHEST ? -6.0 : 6.0, 9.0, 0.0, side);
-+                to(o, MY_LEFT + 3, on, Math.min(side[0], 0.24), side[1] + 0.02 + 0.012 * wiggle, Math.max(side[2], -0.70) + 0.03 * Math.sin(t * 1.3));
-+                o[ROLL] += 5.0 * shake;
-+                o[HEAD] += 0.02 * on + 0.010 * shake;
-+                o[HEAD + 1] += 0.012 * Math.abs(shake);
-+                o[NOD] -= 9.0 * on + 4.0 * shake;
-+                o[COCK] += 6.0 * Math.sin(t * 0.9) * on;
-+                o[CURL] += 14.0 * on;
-+                o[EYE + 1] += 0.006 * shake;
-+                o[SHUT] = on > 0.5 ? 1.0 : o[SHUT];
-+            }
-+            case WHISPER -> {
-+                double near = smooth((t - 4.0) / 20.0) * smooth((left - 6.0) / 20.0);
-+                if (p == Posture.SPOON) {
-+                    // a kiss on the cheek that is turned to the player, their eyes shut for it
-+                    to(o, EYE, near, -0.02, 0.82, -0.08);
-+                    to(o, AIM, near, 0.20, 0.42, -0.10);
-+                    o[COCK] += 5.0 * near;
-+                } else {
-+                    to(o, EYE, near, -0.12, 0.52, -0.05);
-+                    to(o, AIM, near, 0.40, 0.42, 0.02);
-+                    o[TURN] += 12.0 * near;
-+                }
-+                o[LIDS] = 0.20 * near;
-+                o[SHUT] = t > 34.0 && t < 58.0 ? 1.0 : 0.0;
-+            }
-+            case HUM -> {
-+                double rock = Math.sin(t / 21.0) * k;
-+                add(o, HEAD, 0.012 * rock, 0.0, 0.0);
-+                add(o, EYE, 0.014 * rock, 0.0, 0.0);
-+                o[COCK] += 5.0 * rock;
-+                o[LIDS] = 0.16 * k * (0.5 + 0.5 * Math.sin(t / 40.0));
-+                o[SHUT] = Math.sin(t / 33.0) > 0.2 ? 1.0 : 0.0;
-+            }
-+            case NUZZLE -> {
-+                double in = smooth(t / 18.0) * smooth(left / 24.0);
-+                double rub = Math.sin(t / 7.0) * in;
++                double k = d.on(6.0, 14.0);
++                double w = 0.4 * Math.sin(t * 2.3);
++                double v = 0.7 * Math.sin(t * 1.3);
 +                switch (p) {
-+                    case SPOON -> {
-+                        o[HEAD] -= 0.08 * in;
-+                        o[NOD] -= 12.0 * in;
-+                        o[TURN] -= 8.0 * rub;
-+                        // they pull the player's arm tighter round them
-+                        add(o, MY_LEFT + 3, 0.02 * in, -0.05 * in, 0.05 * in);
-+                        add(o, LEFT_HAND, 0.0, -0.04 * in, 0.05 * in);
-+                    }
-+                    case CHEST -> {
-+                        o[COCK] += 7.0 * rub;
-+                        o[HEAD + 2] += 0.03 * in;
-+                    }
-+                    case HELD -> {
-+                        o[NOD] += 8.0 * in;
-+                        o[HEAD] -= 0.06 * in;
-+                        o[HEAD + 2] -= 0.05 * in;
-+                    }
-+                    default -> {
-+                        // under the player's chin
-+                        o[HEAD] -= 0.16 * in;
-+                        o[HEAD + 2] -= 0.13 * in;
-+                        o[NOD] += 14.0 * in;
-+                        o[COCK] += 5.0 * rub;
-+                        to(o, RIGHT_HAND, in, -0.40, 0.46, -0.40);
-+                    }
++                    case SPOON -> hold(o, MY_LEFT, k, HEAD, 3.6 + w, 9.4 + v, -2.8, -0.82, 0.54, -0.19);
++                    case CHEST -> hold(o, MY_RIGHT, k, HEAD, -3.4 + w, 4.4 + v, 4.2, 0.55, 0.65, 0.52);
++                    case FACE -> hold(o, MY_LEFT, k, HEAD, -5.8 + w, 8.7 + v, -1.3, 0.59, 0.30, 0.75);
++                    case LAP -> hold(o, MY_RIGHT, k, HEAD, -6.8 + w, 10.6 + v, -6.4, 0.0, -1.0, 0.0);
++                    default -> hold(o, MY_RIGHT, k, HEAD, 5.6 + w, 7.0 + v, -3.4, 0.06, 0.54, -0.84);
 +                }
-+                o[SHUT] = in > 0.4 ? 1.0 : o[SHUT];
-+            }
-+            case PECK -> {
-+                double near = smooth((t - 4.0) / 16.0) * smooth((46.0 - t) / 14.0);
-+                o[HEAD] += (-0.13 - o[HEAD]) * near;
-+                o[HEAD + 1] += 0.02 * near;
-+                o[LIDS] = 0.50 * smooth((t - 14.0) / 8.0) * smooth((42.0 - t) / 10.0);
-+                o[SHUT] = t > 12.0 && t < 42.0 ? 1.0 : 0.0;
-+                to(o, RIGHT_HAND, k, -0.36, 0.48, -0.16);
 +            }
 +            default -> {
 +            }
 +        }
 +    }
 +
-+    /** Face to face, their faces come together ({@code k} of the way), pressed {@code more}. */
-+    private static void closer(double[] o, double k, double more) {
-+        to(o, HEAD, k, 0.0 - more);
-+        to(o, HEAD + 1, k, 0.33);
-+        to(o, EYE, k, -0.48 + more * 0.5, 0.36, 0.02);
-+        o[NOD] -= 4.0 * k;
-+        o[COCK] += 8.0 * k;
-+        to(o, AIM, k, 0.0, 0.33, -0.02);
++    /** A hand {@code k} of the way to a place on a body, its elbow's way with it. */
++    private static void hold(double[] o, int hand, double k, int body, double x, double y, double z, double px, double py, double pz) {
++        on(o, hand, k, body, x, y, z);
++        to(o, hand + 3, k, px, py, pz);
 +    }
 +
-+    /** The player's left hand to their cheek ({@code k}), and on into their hair ({@code hair}). */
-+    private static void cheek(double[] o, double k, double hair) {
-+        if (k <= 0.0) {
-+            return;
-+        }
++    /** Fingers laced at a place over a body: theirs a hand's breadth beyond it, the player's before it. */
++    private static void laced(double[] o, double k, int body, double x, double y, double z, int theirs, int mine) {
 +        double[] at = new double[3];
-+        spouse(o, -5.6, -2.5 - 3.0 * hair, -2.6 + 4.4 * hair, at);
-+        to(o, MY_LEFT + 3, k, at[0], at[1], at[2]);
-+        to(o, MY_LEFT + 6, k, -0.4, 0.5, -0.9);
++        body(o, body, x, y, z, at);
++        to(o, theirs, k, at[0] + 0.05, at[1], at[2]);
++        to(o, mine, k, at[0] - 0.05, at[1], at[2]);
 +    }
-+
-+    /** A hand down through their hair, lifted and brought back, again and again, and their head leaning into it. */
-+    private static void hair(Posture p, double t, double k, double[] o) {
-+        double u = t / STROKE - Math.floor(t / STROKE);
-+        double down = u < 0.7 ? smooth(u / 0.7) : 1.0 - smooth((u - 0.7) / 0.3);
-+        double lift = u < 0.7 ? 0.0 : Math.sin(Math.PI * (u - 0.7) / 0.3);
-+        double[] at = new double[3];
-+        switch (p) {
-+            // the side of their head that is up, toward the player: from the crown to the nape
-+            case SPOON -> spouse(o, 2.4 + 1.4 * lift, -7.4 + 9.0 * down, 6.2 + 2.6 * lift, at);
-+            case FACE -> spouse(o, -5.8 - 2.4 * lift, -8.2 + 8.0 * down, -1.6 + 2.6 * down, at);
-+            case CHEST -> spouse(o, -3.0 - 1.6 * lift, -9.4 + 9.0 * down - 1.2 * lift, 3.4 + 1.4 * down + 2.0 * lift, at);
-+            default -> spouse(o, 5.2 + 0.8 * lift, -2.0 - 1.8 * Math.sin(t / 11.0), -4.6 - 0.8 * lift, at);
-+        }
-+        to(o, MY_LEFT + 3, k, at[0], at[1], at[2]);
-+        double lean = k * (u < 0.7 ? Math.sin(Math.PI * u / 0.7) : 0.0);
-+        switch (p) {
-+            case SPOON -> {
-+                o[NOD] -= 9.0 * lean + 4.0 * k;
-+                o[TURN] -= 6.0 * lean;
-+                o[SHUT] = u > 0.12 && u < 0.76 && k > 0.5 ? 1.0 : o[SHUT];
-+                // the arm reaches up from below, clear of the player's eyes: the hair and the hand in it are what is seen
-+                to(o, MY_LEFT, k, -0.10, 0.52, -0.52);
-+                to(o, MY_LEFT + 6, k, 0.5, 0.9, -0.8);
-+                add(o, EYE, -0.04 * k, 0.03 * k, 0.02 * k);
-+            }
-+            case FACE -> {
-+                o[COCK] += 6.0 * lean;
-+                o[SHUT] = u > 0.2 && u < 0.72 && k > 0.5 ? 1.0 : o[SHUT];
-+                to(o, MY_LEFT + 6, k, -0.5, 0.7, -0.8);
-+            }
-+            case CHEST -> {
-+                o[NOD] += (4.0 - o[NOD]) * 0.6 * k - 5.0 * lean;
-+                o[SHUT] = k > 0.4 ? 1.0 : o[SHUT];
-+                to(o, MY_LEFT + 6, k, -0.8, 0.5, 0.1);
-+            }
-+            default -> {
-+                o[COCK] += 7.0 * lean;
-+                o[SHUT] = u > 0.25 && u < 0.6 && k > 0.5 ? 1.0 : o[SHUT];
-+                to(o, MY_LEFT + 6, k, -0.4, 0.5, -0.9);
-+            }
-+        }
-+        o[LIDS] = Math.max(o[LIDS], 0.10 * k);
-+    }
-+
-+    // ------------------------------------------------------------------------------------------------------ the spouse's body
 +
 +    /**
-+     * A point of the spouse's body in the bed's frame: ({@code x}, {@code y}, {@code z}) as the player model has it (pixels: x to their left,
-+     * y down from the neck, z to their back).
++     * One of the player's hands on their hair {@code t} ticks into stroking it: down their head from {@code from} to {@code until} (y) at
++     * ({@code x}, {@code z}), lifted off it on its way back.
 +     */
-+    public static void spouse(double[] c, double x, double y, double z, double[] out) {
-+        double px = -x / 16.0 * c[WIDE];
-+        double py = -(y + 4.0) / 16.0 * c[TALL];
-+        double pz = z / 16.0 * c[WIDE];
-+        double a = Math.toRadians(c[ROLL]);
++    private static void hair(double[] o, double k, double t, int hand, double x, double z, double from, double until, double px, double py, double pz) {
++        double off = 1.0 + 1.5 * lifted(t) / Math.hypot(x, z);
++        face(o, hand, k, HEAD, x * off, from + (until - from) * stroke(t), z * off);
++        to(o, hand + 3, k, px, py, pz);
++    }
++
++    // ------------------------------------------------------------------------------------------------------ the player's eyes
++
++    private static void look(Doing d, Posture p, double[] o) {
++        double t = d.age;
++        double back = 0.0;
++        switch (d.act) {
++            case KISS -> {
++                double k = d.on(18.0, 18.0);
++                back = 2.6 * k;
++                o[LIDS] = 0.44 * smooth((k - 0.4) / 0.6);
++                o[LED] = k;
++            }
++            case NOSE -> {
++                double k = d.on(16.0, 16.0);
++                back = 2.0 * k;
++                o[LIDS] = 0.16 * k;
++                o[LED] = k;
++            }
++            case SQUEEZE -> o[LIDS] = 0.24 * d.on(12.0, 18.0);
++            case HUM -> o[LIDS] = 0.16 * d.on(20.0, 24.0);
++            default -> {
++            }
++        }
++        if (d.act != Act.NONE) {
++            o[LED] = Math.max(o[LED], 0.75 * smooth(t / 10.0) * smooth((26.0 - t) / 10.0));
++        }
++        // out of the player's own head for a kiss; else held back a little, so that the whole of the spouse's face is in view
++        double[] at = new double[3];
++        head(o, ME, 0.0, -3.8, -3.4 + back, at);
++        set(o, EYE, at[0], at[1], at[2]);
++        double[] off = switch (p) {
++            case BACK -> new double[] {-0.78, 0.17, -0.02};
++            case SPOON -> new double[] {-0.46, 0.56, -0.06};
++            case FACE -> new double[] {-0.86, 0.09, 0.02};
++            case CHEST -> new double[] {-0.52, 0.56, 0.16};
++            case LAP -> new double[] {-0.14, -0.36, -0.62};
++        };
++        if (p == Posture.LAP && d.act == Act.KISS) {
++            // from right under the face that bends down
++            double k = d.on(18.0, 18.0);
++            off[0] += (-0.04 - off[0]) * k;
++            off[1] += (-0.56 - off[1]) * k;
++            off[2] += (-0.34 - off[2]) * k;
++        }
++        if (p == Posture.SPOON && d.act == Act.HAIR) {
++            // a little higher up, the arm reaching past from below
++            double k = d.on(14.0, 16.0);
++            off[0] -= 0.06 * k;
++            off[1] += 0.02 * k;
++            off[2] += 0.20 * k;
++        }
++        double close = switch (d.act) {
++            case KISS, NOSE -> d.on(18.0, 18.0) * (p == Posture.CHEST ? 0.5 : p == Posture.LAP ? 0.0 : 0.8);
++            case SQUEEZE -> 0.3 * d.on(12.0, 18.0);
++            default -> 0.0;
++        };
++        to(o, EYE, 1.0 - close, o[HEAD] + off[0], o[HEAD + 1] + off[1], o[HEAD + 2] + off[2]);
++        face(o, AIM, 1.0, HEAD, 0.0, -2.4, -4.0);
++        double low = switch (p) {
++            case SPOON -> 0.30;
++            case BACK -> d.act == Act.HANDS ? 0.55 : 0.10;
++            case CHEST -> 0.15;
++            case LAP -> 0.0;
++            default -> 0.12;
++        };
++        double[] heart = new double[3];
++        body(o, HEAD, 0.0, 6.0, -4.0, heart);
++        to(o, AIM, d.act == Act.KISS || d.act == Act.NOSE ? 0.0 : low, heart[0], heart[1], heart[2]);
++    }
++
++    // ------------------------------------------------------------------------------------------------------ places on the bodies
++
++    /** A place on a body ({@link #HEAD} the spouse's, {@link #ME} the player's), in the bed's frame. */
++    public static void body(double[] c, int body, double x, double y, double z, double[] out) {
++        double wide = body == ME ? MINE : c[WIDE];
++        double tall = body == ME ? MINE : c[TALL];
++        double px = -x / 16.0 * wide;
++        double py = -(y + 4.0) / 16.0 * tall;
++        double pz = z / 16.0 * wide;
++        double a = Math.toRadians(c[body + ROLL]);
 +        double qx = px * Math.cos(a) + pz * Math.sin(a);
 +        double qz = -px * Math.sin(a) + pz * Math.cos(a);
-+        a = Math.toRadians(c[TILT]);
++        a = Math.toRadians(c[body + TILT]);
 +        px = qx * Math.cos(a) - py * Math.sin(a);
 +        py = qx * Math.sin(a) + py * Math.cos(a);
-+        a = Math.toRadians(-c[PITCH]);
++        a = Math.toRadians(-c[body + PITCH]);
 +        double sy = py * Math.cos(a) - qz * Math.sin(a);
 +        double sz = py * Math.sin(a) + qz * Math.cos(a);
-+        out[0] = c[HEAD] + px;
-+        out[1] = c[HEAD + 1] - sz;
-+        out[2] = c[HEAD + 2] + sy;
++        out[0] = c[body] + px;
++        out[1] = c[body + 1] - sz;
++        out[2] = c[body + 2] + sy;
++    }
++
++    /** A place on a head, turned on its neck as the model turns it. */
++    public static void head(double[] c, int body, double x, double y, double z, double[] out) {
++        double a = Math.toRadians(c[body + NOD]);
++        double y1 = y * Math.cos(a) - z * Math.sin(a);
++        double z1 = y * Math.sin(a) + z * Math.cos(a);
++        a = Math.toRadians(c[body + TURN]);
++        double x1 = x * Math.cos(a) + z1 * Math.sin(a);
++        z1 = -x * Math.sin(a) + z1 * Math.cos(a);
++        a = Math.toRadians(c[body + COCK]);
++        body(c, body, x1 * Math.cos(a) - y1 * Math.sin(a), x1 * Math.sin(a) + y1 * Math.cos(a), z1, out);
 +    }
 +
 +    public static double smooth(double t) {
@@ -1224,10 +1811,10 @@ index 0000000..c8798b6
 +}
 diff --git a/src/main/java/com/hexhaki/piece/cosy/CosyView.java b/src/main/java/com/hexhaki/piece/cosy/CosyView.java
 new file mode 100644
-index 0000000..00d37de
+index 0000000..f745f68
 --- /dev/null
 +++ b/src/main/java/com/hexhaki/piece/cosy/CosyView.java
-@@ -0,0 +1,31 @@
+@@ -0,0 +1,34 @@
 +/*
 + * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
 + * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
@@ -1242,6 +1829,9 @@ index 0000000..00d37de
 +
 +/** What the player's own eyes do in the scenes in bed (pure): how the view tips toward the pillow as it turns to the spouse, and their lids. */
 +public final class CosyView {
++    /** The two lamps the pair of them are lit by (r, u, h; the game's shine from above, and a face on a pillow is turned from both): low, one from either one's side. */
++    public static final double[][] LAMPS = {{-0.74, 0.48, -0.47}, {0.30, 0.62, -0.72}};
++
 +    private CosyView() {
 +    }
 +
@@ -1257,6 +1847,371 @@ index 0000000..00d37de
 +        double up = -0.12 + shut * 0.70 + 0.10 * bow * (1.0 - shut * 0.5);
 +        double low = 1.12 - shut * 0.48 - 0.10 * bow * (1.0 - shut * 0.5);
 +        return new double[] {up, low};
++    }
++}
+diff --git a/src/main/java/com/hexhaki/piece/ui/CosyHudView.java b/src/main/java/com/hexhaki/piece/ui/CosyHudView.java
+new file mode 100644
+index 0000000..a9e2f0c
+--- /dev/null
++++ b/src/main/java/com/hexhaki/piece/ui/CosyHudView.java
+@@ -0,0 +1,359 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece.ui;
++
++import com.hexhaki.piece.cosy.CosyGame;
++import com.hexhaki.piece.cosy.CosyScene;
++import com.hexhaki.piece.cosy.CosyScene.Act;
++import com.hexhaki.piece.cosy.CosyScene.Posture;
++import java.util.ArrayList;
++import java.util.List;
++
++/**
++ * What the screen shows in bed, in place of every other bar (pure, on any {@link UiCanvas}): seven quilted patches along the foot of the
++ * screen, one a key, with what it does; the evening's five hearts over them; the ring that closes round a held patch, golden where letting
++ * go is just right; what the spouse says, and what they wish for in a thought beside their face. N turns the patches over to the ways of
++ * lying, a right click to what there is to say.
++ */
++public final class CosyHudView {
++    /** Which patches are up. */
++    public enum Row {
++        TOUCH, LYING, WORDS
++    }
++
++    /** One patch: its picture (tools/cosy_art.py's order), its words. */
++    public record Patch(int icon, String text) {
++    }
++
++    static final Patch[] TOUCH = {new Patch(0, "Pet hair"), new Patch(1, "Hold close"), new Patch(2, "Kiss"), new Patch(3, "Hold hands"),
++        new Patch(4, "Tickle"), new Patch(5, "Turn over"), new Patch(6, "Get up")};
++    static final Patch[] LYING = {new Patch(7, "Beside"), new Patch(8, "Behind"), new Patch(9, "Facing"), new Patch(10, "My chest"),
++        new Patch(11, "Their lap"), new Patch(18, "Back"), new Patch(6, "Get up")};
++    static final Patch[] WORDS = {new Patch(12, "I love you"), new Patch(13, "Your day?"), new Patch(14, "Thoughts?"), new Patch(15, "Whisper"),
++        new Patch(16, "Hum a tune"), new Patch(17, "Sleep"), new Patch(18, "Back")};
++    /** What a touch key holds, what a lying key lies as. */
++    private static final Act[] ACTS = {Act.HAIR, Act.SQUEEZE, Act.KISS, Act.HANDS, Act.TICKLE, null, null};
++    private static final Posture[] LIES = {Posture.BACK, Posture.SPOON, Posture.FACE, Posture.CHEST, Posture.LAP, null, null};
++
++    /** What there is to show. */
++    public static final class State {
++        public String name = "";
++        public String[] keys = {"Z", "X", "C", "V", "B", "N", "M"};
++        public Row row = Row.TOUCH;
++        /** 0..1: the patches turned over (1 done). */
++        public double turned = 1.0;
++        public Posture lying = Posture.SPOON;
++        public Act act = Act.NONE;
++        public double age;
++        public boolean held;
++        /** 0..1 of the five hearts. */
++        public double warmth;
++        public CosyGame.Want want;
++        /** 0..1: how much of the time to grant it is left. */
++        public double left = 1.0;
++        /** What they say now, and for how many ticks it has been up (negative: nothing). */
++        public String said = "";
++        public double saidFor = -1.0;
++        /** A word over the hearts ("Just right!"), ticks since. */
++        public String pop = "";
++        public double popFor = -1.0;
++        /** Holding the key that gets up (0..1). */
++        public double rising;
++        /** It is night: they can fall asleep. */
++        public boolean night;
++        public double time;
++        /** 0..1: in and out with the scene. */
++        public double shown = 1.0;
++        /** The hint about the right button (the first moments). */
++        public boolean hint = true;
++    }
++
++    static final String SHEET = "hexhaki:textures/piece/cosy/hud.png";
++    static final int INK = 0xFF3A1822;
++    static final int CREAM = 0xFFF7EAD6;
++    static final int CREAM_LOW = 0xFFE6D0B4;
++    static final int ROSE = 0xFFF4A3B1;
++    static final int ROSE_LOW = 0xFFE27E94;
++    static final int STITCH = 0xFFC98A86;
++    static final int GOLD = 0xFFFFD166;
++    static final int WINE = 0xFF6E2438;
++    static final int PATCH = 26;
++    static final int PITCH = 44;
++    public static final int SAID = 110;
++
++    private CosyHudView() {
++    }
++
++    public static Patch[] patches(Row row) {
++        return switch (row) {
++            case TOUCH -> TOUCH;
++            case LYING -> LYING;
++            case WORDS -> WORDS;
++        };
++    }
++
++    public static Act act(int key) {
++        return ACTS[key];
++    }
++
++    public static Posture lying(int key) {
++        return LIES[key];
++    }
++
++    /** Which patch of {@code row} leads to {@code want}, or -1. */
++    static int leads(Row row, CosyGame.Want want) {
++        if (want == null) {
++            return -1;
++        }
++        if (row == Row.TOUCH) {
++            for (int i = 0; i < 5; i++) {
++                if (want.act == ACTS[i] && want.act != null) {
++                    return i;
++                }
++            }
++            return want.lying != null ? 5 : -1;
++        }
++        if (row == Row.LYING) {
++            for (int i = 0; i < 5; i++) {
++                if (want.lying == LIES[i] && want.lying != null) {
++                    return i;
++                }
++            }
++            return want.lying == null ? 5 : -1;
++        }
++        return want == CosyGame.Want.WORDS ? 0 : want == CosyGame.Want.HUM ? 4 : 6;
++    }
++
++    static boolean open(State s, int key) {
++        return !(s.row == Row.WORDS && key == 5 && !s.night) && !(s.row == Row.LYING && LIES[key] == s.lying);
++    }
++
++    public static void draw(UiCanvas c, int width, int height, State s) {
++        double k = CosyScene.smooth(s.shown);
++        if (k <= 0.01) {
++            return;
++        }
++        int pitch = Math.min(PITCH, (width - 24) / 7);
++        int left = width / 2 - pitch * 7 / 2;
++        int top = height - 42 + (int) Math.round((1.0 - k) * 60.0);
++        // the light goes down toward the foot of the screen, so that the patches read over anything
++        c.gradient(0, top - 46, width, height, 0x00200A12, 0xB4200A12);
++        Patch[] row = patches(s.row);
++        int wanted = leads(s.row, s.want);
++        double flip = CosyScene.smooth(s.turned);
++        for (int i = 0; i < 7; i++) {
++            int x = left + i * pitch + (pitch - PATCH) / 2;
++            boolean on = s.row == Row.TOUCH && s.held && ACTS[i] != null && ACTS[i] == s.act;
++            boolean here = s.row == Row.LYING && LIES[i] == s.lying && LIES[i] != null;
++            // each turns over a moment after the one before it
++            double own = Math.max(0.0, Math.min(1.0, flip * 1.6 - i * 0.1));
++            patch(c, x, top, row[i], s, i, on, here, i == wanted, open(s, i), own);
++        }
++        hearts(c, width / 2, top - 19, s);
++        said(c, width, top - 36, s);
++        if (s.want != null) {
++            wish(c, width, height, s);
++        }
++        if (s.hint && s.row == Row.TOUCH) {
++            c.bigText("Right click: talk", width / 2 + 44, top - 15, 0xFFD9B8B0, true, 0.8F);
++        }
++    }
++
++    private static void patch(UiCanvas c, int x, int y, Patch p, State s, int key, boolean on, boolean here, boolean wanted, boolean open, double turned) {
++        int lift = on ? 1 : 0;
++        float cx = x + PATCH / 2.0F;
++        float cy = y + PATCH / 2.0F + lift;
++        c.push();
++        c.translate(cx, cy);
++        if (wanted) {
++            // it asks to be picked
++            c.scale((float) (1.0 + 0.05 * Math.sin(s.time * 0.25)));
++        }
++        int half = Math.max(2, (int) Math.round(PATCH / 2.0 * turned));
++        int h = PATCH / 2;
++        int border = wanted ? GOLD : INK;
++        int face = on ? ROSE : here ? 0xFFF9D6A8 : CREAM;
++        int low = on ? ROSE_LOW : here ? 0xFFEDB97C : CREAM_LOW;
++        c.batch(() -> {
++            c.fill(-half + 1, h, half - 1, h + 2, 0x66200A12);
++            c.fill(-half + 1, -h, half - 1, h, border);
++            c.fill(-half, -h + 1, half, h - 1, border);
++            c.fill(-half + 1, -h + 1, half - 1, 2, face);
++            c.fill(-half + 1, 2, half - 1, h - 1, low);
++            // stitched all round
++            for (int i = -h + 3; i < h - 3; i += 4) {
++                if (i > -half + 1 && i + 2 < half - 1) {
++                    c.fill(i, -h + 2, i + 2, -h + 3, STITCH);
++                    c.fill(i, h - 3, i + 2, h - 2, STITCH);
++                }
++                if (half > 6) {
++                    c.fill(-half + 2, i, -half + 3, i + 2, STITCH);
++                    c.fill(half - 3, i, half - 2, i + 2, STITCH);
++                }
++            }
++        });
++        if (turned > 0.55) {
++            c.texture(SHEET, -8, -8, 16, 16, p.icon() % 8 * 16, p.icon() / 8 * 16, 16, 16, 128, 64);
++        }
++        if (!open) {
++            c.fill(-half + 1, -h + 1, half - 1, h - 1, 0x9A3A1822);
++        }
++        c.pop();
++        if (on && s.act != Act.NONE) {
++            ring(c, cx, cy, s);
++        }
++        if (key == 6 && s.row != Row.WORDS && s.rising > 0.0) {
++            arc(c, cx, cy, 17.0, 0.0, s.rising, 2.4F, 0xFFFFF1CF);
++        }
++        // its key on a tag at the corner, what it does below
++        String cap = s.keys[key];
++        int w = c.width(cap) + 5;
++        int kx = x - 3;
++        int ky = y - 5 + lift;
++        c.fill(kx, ky, kx + w, ky + 10, INK);
++        c.fill(kx + 1, ky + 1, kx + w - 1, ky + 9, wanted ? 0xFF9A5A1C : WINE);
++        c.text(cap, kx + 3, ky + 1, 0xFFFFF4E4, false);
++        String text = p.text();
++        small(c, text, x + PATCH / 2, y + PATCH + 5, wanted ? GOLD : open ? 0xFFFFF0DE : 0xFFA08880, 0.8F);
++    }
++
++    /** A line of text of {@code size}, its middle at {@code cx}. */
++    private static void small(UiCanvas c, String text, int cx, int y, int argb, float size) {
++        c.bigText(text, Math.round(cx - c.width(text) * size / 2.0F), y, argb, true, size);
++    }
++
++    private static void ring(UiCanvas c, float cx, float cy, State s) {
++        double at = CosyGame.ring(s.act, s.age);
++        arc(c, cx, cy, 18.0, 0.0, 1.0, 3.0F, 0xB0200A12);
++        for (double[] m : CosyGame.moments(s.act)) {
++            arc(c, cx, cy, 18.0, m[0], m[1], 3.0F, GOLD);
++        }
++        boolean sweet = CosyGame.sweet(s.act, s.age);
++        arc(c, cx, cy, 18.0, 0.0, at, 1.6F, sweet ? 0xFFFFFFFF : 0xFFFF8FA6);
++        double a = at * Math.PI * 2.0;
++        float x = (float) (cx + 18.0 * Math.sin(a));
++        float y = (float) (cy - 18.0 * Math.cos(a));
++        PirateUi.circle(c, x, y, sweet ? 3.4F : 2.6F, INK);
++        PirateUi.circle(c, x, y, sweet ? 2.4F : 1.6F, sweet ? 0xFFFFFFFF : 0xFFFFC2CE);
++    }
++
++    /** Part of a circle, from the top round to the right ({@code from}, {@code until}: 0..1). */
++    private static void arc(UiCanvas c, float cx, float cy, double r, double from, double until, float wide, int argb) {
++        int n = Math.max(1, (int) Math.ceil((until - from) * 40.0));
++        for (int i = 0; i < n; i++) {
++            double a = (from + (until - from) * i / n) * Math.PI * 2.0;
++            double b = (from + (until - from) * (i + 1) / n) * Math.PI * 2.0;
++            PirateUi.line(c, (float) (cx + r * Math.sin(a)), (float) (cy - r * Math.cos(a)), (float) (cx + r * Math.sin(b)), (float) (cy - r * Math.cos(b)), wide, argb);
++        }
++    }
++
++    private static void hearts(UiCanvas c, int cx, int y, State s) {
++        for (int i = 0; i < CosyGame.HEARTS; i++) {
++            double full = Math.max(0.0, Math.min(1.0, s.warmth * CosyGame.HEARTS - i));
++            int x = cx - CosyGame.HEARTS * 7 + i * 14;
++            int up = full >= 1.0 && Math.floorMod((int) (s.time / 3.0) - i * 2, 30) < 2 ? 1 : 0; // (a beat runs along the full ones)
++            c.texture(SHEET, x, y - up, 14, 14, 16, 48, 14, 14, 128, 64);
++            int w = (int) Math.round(full * 14.0);
++            if (w > 0) {
++                c.texture(SHEET, x, y - up, w, 14, 0, 48, w, 14, 128, 64);
++            }
++        }
++        if (s.popFor >= 0.0 && s.popFor < 34.0) {
++            double k = s.popFor / 34.0;
++            int alpha = (int) (255 * (1.0 - CosyScene.smooth((k - 0.6) / 0.4)));
++            if (alpha > 8) {
++                c.bigCentered(s.pop, cx - 72, (int) (y + 4 - 10 * CosyScene.smooth(k * 2.0)), alpha << 24 | GOLD & 0xFFFFFF, true, 1.0F);
++            }
++        }
++    }
++
++    /** What the spouse says, like a line of a story over the hearts. */
++    private static void said(UiCanvas c, int width, int y, State s) {
++        double life = Math.max(SAID, 40 + s.said.length() * 1.6);
++        if (s.saidFor < 0.0 || s.saidFor > life || s.said.isEmpty()) {
++            return;
++        }
++        double k = CosyScene.smooth(s.saidFor / 6.0) * CosyScene.smooth((life - s.saidFor) / 12.0);
++        int alpha = (int) (255 * k);
++        if (alpha < 10) {
++            return;
++        }
++        String name = s.name + "  ";
++        int nameWide = c.width(name);
++        List<String> lines = lines(c, s.said, Math.min(300, width - 60) - nameWide);
++        int wide = 0;
++        for (String line : lines) {
++            wide = Math.max(wide, c.width(line));
++        }
++        int x = (width - wide - nameWide) / 2;
++        int top = y - 2 - lines.size() * 10;
++        c.fill(x - 7, top - 3, x + nameWide + wide + 7, y, (int) (0xA8 * k) << 24 | 0x200A12);
++        c.fill(x - 7, top - 3, x - 5, y, alpha << 24 | ROSE & 0xFFFFFF);
++        c.text(name, x, top, alpha << 24 | ROSE & 0xFFFFFF, true);
++        for (int i = 0; i < lines.size(); i++) {
++            c.text(lines.get(i), x + nameWide, top + i * 10, alpha << 24 | 0xFFF6EA, true);
++        }
++    }
++
++    /** {@code text} broken at its words into lines no wider than {@code width}. */
++    static List<String> lines(UiCanvas c, String text, int width) {
++        List<String> out = new ArrayList<>();
++        StringBuilder line = new StringBuilder();
++        for (String word : text.split(" ")) {
++            if (line.length() > 0 && c.width(line + " " + word) > width) {
++                out.add(line.toString());
++                line.setLength(0);
++            }
++            line.append(line.length() > 0 ? " " : "").append(word);
++        }
++        out.add(line.toString());
++        return out;
++    }
++
++    /** What they wish for: a thought beside their face, and how long it will wait. */
++    private static void wish(UiCanvas c, int width, int height, State s) {
++        CosyGame.Want want = s.want;
++        int icon = switch (want) {
++            case HAIR -> 0;
++            case HOLD -> 1;
++            case KISS, LONG_KISS -> 2;
++            case HANDS -> 3;
++            case TICKLE -> 4;
++            case SPOON -> 8;
++            case FACE -> 9;
++            case CHEST -> 10;
++            case LAP -> 11;
++            case WORDS -> 12;
++            case HUM -> 16;
++        };
++        int w = c.width(want.text) + 30;
++        int h = 22;
++        int x = Math.min(width - w - 6, (int) (width * 0.66));
++        int y = (int) (height * 0.13 + 1.5 * Math.sin(s.time * 0.08));
++        c.batch(() -> {
++            // a soft cloud, two puffs trailing down to them
++            PirateUi.circle(c, x + 6, y + h + 7, 4.0F, INK);
++            PirateUi.circle(c, x + 6, y + h + 7, 3.0F, CREAM);
++            PirateUi.circle(c, x - 1, y + h + 13, 2.6F, INK);
++            PirateUi.circle(c, x - 1, y + h + 13, 1.6F, CREAM);
++            c.fill(x + 3, y - 1, x + w - 3, y + h + 1, INK);
++            c.fill(x + 1, y + 1, x + w - 1, y + h - 1, INK);
++            c.fill(x - 1, y + 3, x + w + 1, y + h - 3, INK);
++            c.fill(x + 3, y, x + w - 3, y + h, CREAM);
++            c.fill(x + 1, y + 2, x + w - 1, y + h - 2, CREAM);
++            c.fill(x, y + 3, x + w, y + h - 3, CREAM);
++            c.fill(x + 4, y + h - 4, x + w - 4, y + h - 2, 0xFFE3CDB8);
++            c.fill(x + 4, y + h - 4, x + 4 + (int) Math.round((w - 8) * Math.max(0.0, Math.min(1.0, s.left))), y + h - 2, s.left < 0.3 ? 0xFFE5566E : 0xFFF08CA0);
++        });
++        c.texture(SHEET, x + 4, y + 2, 16, 16, icon % 8 * 16, icon / 8 * 16, 16, 16, 128, 64);
++        c.text(want.text, x + 24, y + 6, INK, false);
 +    }
 +}
 diff --git a/src/main/resources/assets/hexhaki/textures/piece/cosy/blanket.png b/src/main/resources/assets/hexhaki/textures/piece/cosy/blanket.png
@@ -1383,6 +2338,58 @@ r*5t;@xi8k^*zoOMem{@j_<FeY2<sUkZmwdma}O~wL>s)n<P`Zo=xg20
 literal 0
 HcmV?d00001
 
+diff --git a/src/main/resources/assets/hexhaki/textures/piece/cosy/hud.png b/src/main/resources/assets/hexhaki/textures/piece/cosy/hud.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..011d52b5ff6f907a515e7787ed1d83376cf3593c
+GIT binary patch
+literal 2188
+zcmV;72y^#|P)<h;3K|Lk000e1NJLTq004jh002M;1^@s6($;@}000P6Nkl<Zc-rk<
+zO=ufO7=3EhVp1r<H9ok-h+sk}YcM5;P<-&I2*n5?Oz0sjITVva2qBmvLMWw#Ac6>?
+zlwy1;B9st{5ylZBl+uGSK7?YLC72M52&oCi2_>W@^oQ+1p4DhHGdnZ8D@*CTi=@%6
+zc6Q$TerCQ|I|T;0jN?OsdecjZzN62jj}x^gja<g@>rF33UgQ2<-S7GlX}0sD3sw2e
+zS6uE5<}!|7oz4cIT_6~IUVAUduTE#-0>P{4by=ghUK#?*-9*#ZG&LgLb#;$tuOn*j
+z5<t|!27vcYeF6Ze?vqWE4**fg&;@&a6XI(dUk7d5wa;;}{0buSRj#RW|GA9g*Ore1
+z018F5<NwT-I@=m$9{|oCon{XYey>XaOEWtFfG6GqeBgZ8^}bLMcY=`r?Dk#ZK>WJZ
+zR8}!h!79Qb$GdBdmf+SJM&#4P6Y`G~t^wuqT&oVejpTY!1gV1h{7|d^ORqZGvp0$W
+zfX0PoaR`VCLc9nv@(F2dxDd6;VsLG>+|gFUOiR48C0|uQ)mvxqqWMeEwzqi;M+(<a
+zIB{NhZ6X3$-*obdLh+t<4q}`Gge8AbI}k=b8$zDlzRR^1(#9KTm3s*5yU6lKraqOD
+zui6iHt-%c+wdLc1tEb(6TMV7wiNXSF`2?)xcL*Stas2uGuo988Cx~X+14+BTF!C#V
+zTU|2*`n)hNBFZIb%YWiM;GXkM*#!WcD^-PwtjO)Fke|yq{)*SYoA10IwEg?XZym?v
+zoh;XL6p9FlCFH+#q=>(_Tg1`d6^i$`eaY;HX#i+aV=#3z6TIJi*yMYF@riLfe)PDl
+znA-RF%(>DcaD6q%0aRkHjC@{p8<rRJ61r}m2bOfD*iDImB|ivd67pl22AXEd^wiO<
+zxPb_G<S)*i4%*JH-Xxaj>m*1d$r4R-L}H~q0~-oh>(_PrQOD5a_&E9%2!OW!sBqUB
+zSQt450GR&nOiKW>C8_%9K_Gd6EF{q6w*|PP)ITCZN`S_0KMwNS)4g`m$67z@2~?+t
+zS{`70VjT6QYuMR+ffFA)!uE}IFZ72ids~4BSj(4X(ADXzG!Nh<Q8G){1)1lgY)1a$
+zEl=xs;`(*YAwr4O1F&9TW8K5X`elrbzT0s^82NNKr~;T)v`Sh8yl}v}{Ujh-<k1O*
+z=jPndd*mgKs#x(l63TczKtF)o5WAeJa-;J<j{yL7D<!Gx=aF~4G-OP^Dn=Ko!lm?s
+zLOKq@auwGH0Cp)705Efy#M@A7&?THV<pF?00!w43KuM4vR!iZDKsRi}i4<=gU}yJ5
+z@SY9<bo=VYKhRl-NmBK)Vu#9cajmR{W%Hv8RqR$=m@Htah7-~KiOx%zc4Cl9p8bM;
+zEET8vaggE?8c)=NAY73#CeinFoCKJ-AohG-Nz*hd=afN#gi6tIc~IG`AdakGDgaqc
+z*_1p$UXSJuj-aI3OUu*Q(WE<-6OkGAJ1bs8C<0S&mzEI#06%V<kp}>C`}aa>(SW!r
+zl>~IId(b<YSn_{Adjp3TF9feL5%5ajKzI3@mxH8r2XZmDmb@h%faS-vqv_Gjg7jJw
+zr)x^&v#((yP`yXC@98iCE=C~lkb%|nN}9dOp5xfj#3Q(uAj{x%K}?pPq{B$S_L?z)
+zyZfS+)uTlyt}M0QwDSjFcXQ;^Z`-Bapbrnl9xTd^rZ5knBMjpD>CaKUo4eL%Z;_Mj
+z3FLt$P&R-`#BW-BqB1C}@E?}H?C?g_^pnW_QQfm(;sNSSFO_$)9bteM|EUBLv2O_z
+zVL3k!Lc!9^4zQ~J<78R%3jkkj-Hp^y!9D`PR`zXe0!()_#RZWFk|bZ*1DImB;&zdz
+z3fl5JJWxUqi9nV7IM(xdBG4tD-3-H4SlM!Vr~ry9O925-w|bY%Ea&IZ^d8_)ql`sO
+z0hrDrSP`g_UvGM;b8`zm$<S%SbQgkT=b2hQyWys19-tSXtC4}HNk{ht^kx<nw=WuG
+z-KiQ8P~5Iwv}OGbyatFnCfA!@itJ%DiTQaa8#{qv{VgzC?h3P|uIuyqlg4WV)hVWi
+zsI=A}NDMcvU6AvW5VZ(OYs#wD7PS~8I@Yw_-wSUM2Z-yB>NO7PDQt_FL|{k3qUT7N
+zDpJLb_ro8FurOE%%4HmX*1au1vwBKcm%g)k6##H@>QYcrU0AtKrOA^@&%0ZpB#&69
+zfeiVeA0DmbCtK61{G{?jmNqUPkOzoLKJPo?0Tx#7OFaNv8z0nteXorGR;#BvKJ!9@
+zjQoJG{G=b|;#u;0xi`)VAYssJ0zp1Nc><GtbrwAmz=bQFdjK9i41eD5&gRu13FLjx
+z<^o}rFpC}tfERCB@&RDt=$O)v^F%<x0Z$mL2<WPq6-L4W$YmVg#L`toK$9HyOrZ4y
+zJr)3ud>u=#H@(!!sY}8{kZzZS1y%&s^7~*N;Kt=?ZX2)Ecyj8J^tb4>0oA0DGXt>G
+zz+NYTtO#T~V?>@nhkTwVuxkLxASKHIc$TgLyLdBz0^kv6Nwcu9u=wBP06f>PTF39V
+ze->e(xegHJ(db;p@rOs+e`6?z_J8W&wcBCuBLPHxG@2%PY-FT^Y?^!k7#<n6BIq*&
+z3qesIjV9#p?Ck|)vv~gUr5*8p3;{IpB7{91ONbZ2lHcbZAPV_mu;ll#0P0OICHo&Y
+zVGl^wn_lYq-g7nbU;Slg0{!R#L?Y06I+iB_Oa1_b09FLLe-wcgfhB)1z@5|UJ{rxQ
+zkD<3M`GbsH#_@kTKIfb6%g<#TKX>dS-|p)la1k8j`4$!y78Vv3iQ+$5*2PK02Q^&)
+O0000<MNUMnLSTY+6CAJr
+
+literal 0
+HcmV?d00001
+
 diff --git a/src/main/resources/assets/hexhaki/textures/piece/cosy/pillow.png b/src/main/resources/assets/hexhaki/textures/piece/cosy/pillow.png
 new file mode 100644
 index 0000000000000000000000000000000000000000..8c64c59d0677a797de779c65e8a58e3e8dae4811
@@ -1399,12 +2406,265 @@ xN-3<hPF}<a$Akt^5acd=x=1I2ec%7Q&fg5}178$``40d9002ovPDHLkV1h{8oxuPA
 literal 0
 HcmV?d00001
 
+diff --git a/src/test/java/com/hexhaki/piece/CosyTests.java b/src/test/java/com/hexhaki/piece/CosyTests.java
+new file mode 100644
+index 0000000..0e21681
+--- /dev/null
++++ b/src/test/java/com/hexhaki/piece/CosyTests.java
+@@ -0,0 +1,247 @@
++/*
++ * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
++ * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
++ *
++ * HexPiece is an unofficial, non-commercial fan work based on ONE PIECE by Eiichiro Oda. ONE PIECE and all related names,
++ * characters and elements are the property of Eiichiro Oda, Shueisha and Toei Animation. HexB1tDev does not own the source
++ * material and claims no rights to it.
++ * NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
++ * See LICENSE, LEGAL.md and CREDITS.md.
++ */
++package com.hexhaki.piece;
++
++import com.hexhaki.piece.cosy.CosyLimb;
++import com.hexhaki.piece.cosy.CosyScene;
++import com.hexhaki.piece.cosy.CosyScene.Act;
++import com.hexhaki.piece.cosy.CosyScene.Posture;
++import java.util.Map;
++import java.util.TreeMap;
++
++/**
++ * Two in one bed (cosy/CosyScene): in every way of lying, on the way from any to any other and through every act, with a spouse of any size,
++ * both have both their arms, every hand gets where it reaches, and no arm goes through a head, no head through a body.
++ */
++public final class CosyTests {
++    public static void main(String[] args) throws Exception {
++        bodies(args.length > 0);
++        Check.done("CosyTests");
++    }
++
++    /** A box lying any way: its middle, its three axes (long one each), half its size along them; all in blocks. */
++    record Box(double[] at, double[][] axis, double[] half) {
++    }
++
++    static final double PX = CosyScene.MINE / 16.0;
++
++    static double dot(double[] a, double[] b) {
++        return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
++    }
++
++    static double[] minus(double[] a, double[] b) {
++        return new double[] {a[0] - b[0], a[1] - b[1], a[2] - b[2]};
++    }
++
++    static double[] unit(double[] a) {
++        double l = Math.sqrt(dot(a, a));
++        return new double[] {a[0] / l, a[1] / l, a[2] / l};
++    }
++
++    static double[] cross(double[] a, double[] b) {
++        return new double[] {a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
++    }
++
++    /** How deep two boxes are in one another (blocks; none: 0), by the axes that could part them. */
++    static double deep(Box a, Box b) {
++        double[] d = minus(b.at, a.at);
++        double least = 1.0E9;
++        double[][] ways = new double[15][];
++        int n = 0;
++        for (int i = 0; i < 3; i++) {
++            ways[n++] = a.axis[i];
++            ways[n++] = b.axis[i];
++            for (int j = 0; j < 3; j++) {
++                ways[n++] = cross(a.axis[i], b.axis[j]);
++            }
++        }
++        for (double[] w : ways) {
++            double l = Math.sqrt(dot(w, w));
++            if (l < 1.0E-4) {
++                continue;
++            }
++            double reach = 0.0;
++            for (int i = 0; i < 3; i++) {
++                reach += Math.abs(dot(a.axis[i], w)) * a.half[i] + Math.abs(dot(b.axis[i], w)) * b.half[i];
++            }
++            double in = (reach - Math.abs(dot(d, w))) / l;
++            if (in <= 0.0) {
++                return 0.0;
++            }
++            least = Math.min(least, in);
++        }
++        return least;
++    }
++
++    interface Place {
++        void at(double x, double y, double z, double[] out);
++    }
++
++    static Box part(Place place, double x0, double y0, double z0, double x1, double y1, double z1) {
++        double cx = (x0 + x1) / 2;
++        double cy = (y0 + y1) / 2;
++        double cz = (z0 + z1) / 2;
++        double[] at = new double[3];
++        place.at(cx, cy, cz, at);
++        double[][] axis = new double[3][];
++        double[] half = new double[3];
++        double[][] to = {{x1, cy, cz}, {cx, y1, cz}, {cx, cy, z1}};
++        for (int i = 0; i < 3; i++) {
++            double[] p = new double[3];
++            place.at(to[i][0], to[i][1], to[i][2], p);
++            double[] v = minus(p, at);
++            half[i] = Math.sqrt(dot(v, v));
++            axis[i] = unit(v);
++        }
++        return new Box(at, axis, half);
++    }
++
++    static Box limb(double[] from, double[] to, double[] across, double before, double px) {
++        double[] way = unit(minus(to, from));
++        double[] a = {from[0] - way[0] * before, from[1] - way[1] * before, from[2] - way[2] * before};
++        double[] mid = {(a[0] + to[0]) / 2, (a[1] + to[1]) / 2, (a[2] + to[2]) / 2};
++        double[] len = minus(to, a);
++        return new Box(mid, new double[][] {across, way, cross(across, way)}, new double[] {1.5 * px, Math.sqrt(dot(len, len)) / 2, 2.0 * px});
++    }
++
++    static final String[] ARMS = {"her right", "her left", "my right", "my left"};
++
++    /** What is in what, and how deep (pixels), at one moment: the worst of each pair kept. */
++    static void measure(double[] c, double shoulders, String when, Map<String, Double> worst, Map<String, String> at) {
++        Box[] head = new Box[2];
++        Box[] body = new Box[2];
++        Box[] upper = new Box[4];
++        Box[] lower = new Box[4];
++        for (int who = 0; who < 2; who++) {
++            int b = who == 0 ? CosyScene.HEAD : CosyScene.ME;
++            head[who] = part((x, y, z, o) -> CosyScene.head(c, b, x, y, z, o), -4, -8, -4, 4, 0, 4);
++            body[who] = part((x, y, z, o) -> CosyScene.body(c, b, x, y, z, o), -4, 0, -2, 4, 12, 2);
++            double px = (who == 0 ? c[CosyScene.WIDE] : CosyScene.MINE) / 16.0;
++            for (int side = 0; side < 2; side++) {
++                int hand = who == 0 ? side == 0 ? CosyScene.RIGHT_HAND : CosyScene.LEFT_HAND : side == 0 ? CosyScene.MY_RIGHT : CosyScene.MY_LEFT;
++                double[] s = new double[3];
++                CosyScene.body(c, b, (side == 0 ? -5.5 : 5.5) * (who == 0 ? shoulders : 1.0), 2.5, 0.0, s);
++                double[] h = {c[hand], c[hand + 1], c[hand + 2]};
++                double[] l = CosyLimb.bend(s, h, new double[] {c[hand + 3], c[hand + 4], c[hand + 5]}, px);
++                double[] elbow = {l[0], l[1], l[2]};
++                double[] tip = {l[3], l[4], l[5]};
++                double[] x = {l[6], l[7], l[8]};
++                int i = who * 2 + side;
++                upper[i] = limb(s, elbow, x, 2.0 * px, px);
++                lower[i] = limb(elbow, tip, x, 0.0, px);
++                double[] miss = minus(h, tip);
++                keep("reach: " + ARMS[i], Math.sqrt(dot(miss, miss)), when, worst, at);
++                keep("under the bed: " + ARMS[i], Math.max(0.0, -Math.min(elbow[1], tip[1])), when, worst, at);
++            }
++        }
++        for (int i = 0; i < 4; i++) {
++            for (int who = 0; who < 2; who++) {
++                String whose = who == 0 ? "her" : "my";
++                boolean own = i / 2 == who;
++                keep((own ? "own" : "head") + " upper: " + ARMS[i] + " in " + whose + " head", deep(upper[i], head[who]), when, worst, at);
++                keep("head lower: " + ARMS[i] + " in " + whose + " head", deep(lower[i], head[who]), when, worst, at);
++                keep("body lower: " + ARMS[i] + " in " + whose + " body", deep(lower[i], body[who]), when, worst, at);
++                if (!own) {
++                    keep("body upper: " + ARMS[i] + " in " + whose + " body", deep(upper[i], body[who]), when, worst, at);
++                }
++            }
++        }
++        for (int i = 0; i < 2; i++) {
++            for (int j = 2; j < 4; j++) {
++                keep("arms: " + ARMS[i] + " in " + ARMS[j], deep(lower[i], lower[j]), when, worst, at);
++                keep("arms: " + ARMS[i] + " upper in " + ARMS[j] + " upper", deep(upper[i], upper[j]), when, worst, at);
++            }
++        }
++        keep("heads", deep(head[0], head[1]), when, worst, at);
++        keep("her head in my body", deep(head[0], body[1]), when, worst, at);
++        keep("my head in her body", deep(head[1], body[0]), when, worst, at);
++        keep("bodies", deep(body[0], body[1]), when, worst, at);
++    }
++
++    static void keep(String what, double deep, String when, Map<String, Double> worst, Map<String, String> at) {
++        double px = deep / PX;
++        if (px > worst.getOrDefault(what, 0.0)) {
++            worst.put(what, px);
++            at.put(what, when);
++        }
++    }
++
++    /**
++     * The most of each kind there may be (pixels of a body). An arm is four thick: at two its middle has only come to the head's own surface,
++     * so under it a hand rests on hair or a cheek, and never goes through.
++     */
++    static double most(String where, String what) {
++        if (where.contains(">")) {
++            return what.equals("heads") ? 1.5 : 3.7; // (a sleeve brushed for a tick or two on the way over)
++        }
++        String kind = what.contains(":") ? what.substring(0, what.indexOf(':')) : what;
++        return switch (kind) {
++            case "head upper", "head lower", "own upper" -> 2.0;
++            case "heads" -> 1.2;
++            case "reach" -> 2.0;
++            case "under the bed" -> 0.8;
++            case "arms" -> where.endsWith("HANDS") ? 4.4 : 3.4; // (fingers laced)
++            default -> 3.4; // (cloth against cloth: an arm along a side, a cheek on a chest)
++        };
++    }
++
++    static final double[][] SIZES = {{0.86, 0.86, 0.96}, {0.9375, 0.9375, 1.0}, {1.0, 1.02, 1.06}};
++
++    static void bodies(boolean tell) {
++        int moments = 0;
++        for (Posture p : Posture.values()) {
++            for (Act act : Act.values()) {
++                Map<String, Double> worst = new TreeMap<>();
++                Map<String, String> at = new TreeMap<>();
++                for (double[] size : SIZES) {
++                    for (int time = 0; time < 640; time += act == Act.NONE ? 8 : 80) {
++                        for (int age = 0; age <= (act == Act.NONE ? 0 : 200); age += 4) {
++                            double[] c = CosyScene.at(p, p, 200, act, age, age > 160 ? age - 160 : -1, time + age, 0.5, 7, size[0], size[1], new double[CosyScene.CHANNELS]);
++                            measure(c, size[2], "size " + size[1] + " age " + age + " time " + time, worst, at);
++                            moments++;
++                        }
++                    }
++                }
++                judge(p + " " + act, worst, at, tell);
++            }
++            for (Posture q : Posture.values()) {
++                if (p == q) {
++                    continue;
++                }
++                Map<String, Double> worst = new TreeMap<>();
++                Map<String, String> at = new TreeMap<>();
++                for (double[] size : SIZES) {
++                    for (int since = 0; since <= CosyScene.TURNS; since += 2) {
++                        double[] c = CosyScene.at(p, q, since, Act.NONE, 0, 0, since, 0.5, 7, size[0], size[1], new double[CosyScene.CHANNELS]);
++                        measure(c, size[2], "size " + size[1] + " since " + since, worst, at);
++                        moments++;
++                    }
++                }
++                worst.keySet().removeIf(k -> !k.startsWith("head") );
++                judge(p + ">" + q, worst, at, tell);
++            }
++        }
++        System.out.println(moments + " moments");
++    }
++
++    static void judge(String where, Map<String, Double> worst, Map<String, String> at, boolean tell) {
++        for (Map.Entry<String, Double> e : worst.entrySet()) {
++            boolean good = e.getValue() <= most(where, e.getKey());
++            if (tell) {
++                if (!good) {
++                    System.out.printf("%-16s %5.2f %-44s %s%n", where, e.getValue(), e.getKey(), at.get(e.getKey()));
++                }
++            } else {
++                Check.that(good, where + ": " + e.getKey() + " " + e.getValue() + " px, " + at.get(e.getKey()));
++            }
++        }
++    }
++}
 diff --git a/tools/cosy_art.py b/tools/cosy_art.py
 new file mode 100644
-index 0000000..079d357
+index 0000000..a7706dc
 --- /dev/null
 +++ b/tools/cosy_art.py
-@@ -0,0 +1,57 @@
+@@ -0,0 +1,214 @@
 +# HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
 +# Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
 +#
@@ -1418,7 +2678,7 @@ index 0000000..079d357
 +import os
 +import random
 +
-+from PIL import Image
++from PIL import Image, ImageDraw
 +
 +OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src/main/resources/assets/hexhaki/textures/piece/cosy")
 +HEART = ("..........", ".##.##....", "#######...", "#######...", ".#####....", "..###.....", "...#......")
@@ -1460,11 +2720,168 @@ index 0000000..079d357
 +    pillow.save(os.path.join(OUT, "pillow.png"), optimize=True)
 +
 +
++# ---------------------------------------------------------------------------------------------------- the bed HUD's icons (ui/CosyHudView)
++
++INK = (74, 32, 44, 255)
++YOU = ((96, 148, 206), (64, 104, 164), (246, 206, 172))
++THEM = ((226, 108, 136), (178, 70, 104), (250, 214, 186))
++SKIN = ((250, 212, 180), (222, 168, 138))
++ROSE = ((236, 92, 116), (190, 52, 84), (255, 178, 186))
++GOLD = ((250, 206, 96), (216, 152, 52), (255, 240, 178))
++CREAM = ((252, 244, 228), (222, 204, 184), (255, 255, 255))
++
++
++class Icon:
++    """A 16x16 picture: flat shapes, no smoothing, inked all round at the end."""
++
++    def __init__(self):
++        self.im = Image.new("RGBA", (16, 16))
++        self.d = ImageDraw.Draw(self.im)
++
++    def dots(self, colour, *at):
++        for x, y in at:
++            if 0 <= x < 16 and 0 <= y < 16:
++                self.im.putpixel((x, y), tuple(colour[:3]) + (255,))
++        return self
++
++    def rows(self, colour, x, y, *rows):
++        for j, row in enumerate(rows):
++            for i, ch in enumerate(row):
++                if ch == "#":
++                    self.dots(colour, (x + i, y + j))
++        return self
++
++    def box(self, colour, x0, y0, x1, y1):
++        self.d.rectangle((x0, y0, x1, y1), fill=tuple(colour[:3]) + (255,))
++        return self
++
++    def round(self, colour, x0, y0, x1, y1):
++        self.d.ellipse((x0, y0, x1, y1), fill=tuple(colour[:3]) + (255,))
++        return self
++
++    def done(self):
++        out = self.im.copy()
++        for y in range(16):
++            for x in range(16):
++                if self.im.getpixel((x, y))[3] == 0:
++                    near = [(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))]
++                    if any(0 <= a < 16 and 0 <= b < 16 and self.im.getpixel((a, b))[3] for a, b in near):
++                        out.putpixel((x, y), INK)
++        return out
++
++
++BIG_HEART = (".###...###.", "#####.#####", "###########", "###########", "###########", ".#########.", "..#######..", "...#####...", "....###....", ".....#.....")
++
++
++def heart(i, x, y, c=ROSE):
++    i.rows(c[0], x, y, *BIG_HEART)
++    i.rows(c[1], x, y, "...........", "...........", "..........#", ".........##", "........###", ".......###.", "......###..", ".....###...", "....###....", ".....#.....")
++    return i.dots(c[2], (x + 2, y + 1), (x + 1, y + 2), (x + 2, y + 2), (x + 3, y + 1))
++
++
++def lying(i, who, x, y, down, face=0):
++    """Somebody in bed from above: a head, and a body under it to row {down}; {face}: -1 or 1 to a side."""
++    i.box(who[0], x, y + 4, x + 3, down).box(who[1], x + 3 if face <= 0 else x, y + 4, x + 3 if face <= 0 else x, down)
++    i.box(who[1], x, y, x + 3, y + 3).box(who[2], x + (0 if face < 0 else 1), y + 1, x + (3 if face > 0 else 2), y + 2)
++    return i
++
++
++def icons():
++    out = {}
++    # a hand down through hair
++    i = Icon()
++    for k, x in enumerate((2, 5, 8, 11)):
++        i.box(((176, 110, 62), (150, 88, 48))[k % 2], x, 6, x + 2, 14).dots((206, 146, 92), (x, 7), (x, 8), (x + 1, 10))
++    i.box(SKIN[0], 4, 2, 11, 6).box(SKIN[0], 4, 7, 5, 9).box(SKIN[0], 7, 7, 8, 10).box(SKIN[0], 10, 7, 11, 9).box(SKIN[1], 6, 3, 6, 6).box(SKIN[1], 9, 3, 9, 6)
++    i.box(YOU[0], 4, 1, 11, 2)
++    out["hair"] = i
++    # arms about a heart
++    i = heart(Icon(), 2, 1)
++    i.box(YOU[0], 1, 8, 3, 12).box(YOU[0], 3, 11, 8, 13).box(YOU[1], 3, 13, 8, 13).box(SKIN[0], 8, 11, 9, 13)
++    i.box(THEM[0], 12, 8, 14, 12).box(THEM[0], 10, 10, 12, 12).box(SKIN[0], 8, 9, 9, 10)
++    out["hold"] = i
++    # lips
++    i = Icon()
++    i.rows(ROSE[0], 1, 4, "...###..###...", ".############.", "##############", ".............." )
++    i.rows(ROSE[1], 1, 7, "##############", "..............", "..............")
++    i.rows(ROSE[0], 1, 8, "..##########..", "..##########..", "...########...", ".....####.....")
++    i.dots(ROSE[2], (4, 5), (5, 5), (5, 9), (6, 9), (7, 9))
++    out["kiss"] = i
++    # two hands laced
++    i = Icon()
++    i.box(YOU[0], 1, 9, 4, 13).box(THEM[0], 11, 9, 14, 13).box(SKIN[0], 3, 6, 8, 11).box(SKIN[1], 8, 6, 12, 11)
++    for k, y in enumerate((4, 6, 8, 10)):
++        i.box(SKIN[0] if k % 2 == 0 else SKIN[1], 5, y, 10, y + 1)
++    i.box(YOU[1], 1, 13, 4, 13).box(THEM[1], 11, 13, 14, 13).dots(ROSE[0], (7, 1), (9, 1), (7, 2), (8, 2), (9, 2), (8, 3))
++    out["hands"] = i
++    # a feather
++    i = Icon()
++    for k in range(11):
++        w = (1, 2, 3, 3, 3, 3, 2, 2, 1, 0, 0)[k]
++        x, y = 12 - k, 2 + k
++        i.box((250, 232, 190) if k % 3 else (236, 200, 140), x - w, y - (w > 1), x + w // 2, y)
++    for k in range(13):
++        i.dots(GOLD[1], (13 - k, 1 + k))
++    out["tickle"] = i
++    # turning over
++    i = Icon()
++    i.box(CREAM[0], 4, 6, 11, 10).box(CREAM[1], 4, 10, 11, 10).box(CREAM[2], 5, 6, 7, 6)
++    i.rows(ROSE[0], 1, 1, "...#..........", "..##########..", "...#.......#..", "...........#..")
++    i.rows(YOU[0], 1, 11, "..#...........", "..#.......#...", "..##########..", "..........#...")
++    out["pose"] = i
++    # the morning
++    i = Icon()
++    i.round(GOLD[0], 4, 5, 11, 12).box(CREAM[0], 1, 11, 14, 13).box(CREAM[1], 1, 13, 14, 13).dots(GOLD[2], (6, 7), (7, 6), (6, 8))
++    i.dots(GOLD[0], (7, 2), (8, 2), (7, 3), (8, 3), (2, 5), (3, 6), (13, 5), (12, 6), (1, 9), (2, 9), (13, 9), (14, 9))
++    out["up"] = i
++    # the ways of lying, from above
++    out["back"] = lying(lying(Icon(), YOU, 3, 2, 13), THEM, 9, 2, 13)
++    out["spoon"] = lying(lying(Icon(), YOU, 4, 2, 13, 1), THEM, 8, 3, 13, 1).box(YOU[0], 6, 8, 10, 9).box(SKIN[0], 11, 8, 11, 9)
++    out["face"] = lying(lying(Icon(), YOU, 3, 2, 13, 1), THEM, 9, 2, 13, -1).box(YOU[0], 6, 8, 9, 8)
++    i = lying(Icon(), YOU, 4, 1, 13)
++    out["chest"] = i.box(THEM[0], 9, 8, 12, 13).box(THEM[1], 6, 6, 9, 9).box(THEM[2], 6, 7, 7, 8).box(THEM[0], 9, 9, 11, 10)
++    i = Icon()
++    i.box(THEM[0], 7, 6, 11, 12).box(THEM[1], 7, 1, 11, 5).box(THEM[2], 7, 3, 9, 5).box(THEM[0], 3, 11, 11, 13).box(THEM[1], 3, 13, 11, 13)
++    out["lap"] = i.box(YOU[1], 5, 7, 8, 10).box(YOU[2], 5, 7, 6, 9).box(YOU[0], 1, 8, 4, 10)
++    # words
++    out["love"] = heart(Icon(), 2, 3)
++    i = Icon().box(CREAM[0], 2, 2, 13, 9).box(CREAM[1], 2, 9, 13, 9).box(CREAM[0], 4, 10, 6, 11).dots(CREAM[0], (4, 12))
++    out["day"] = i.box(GOLD[1], 4, 4, 11, 4).box(GOLD[1], 4, 6, 9, 6)
++    i = Icon().round(CREAM[0], 2, 1, 13, 9).box(CREAM[0], 4, 11, 5, 12).dots(CREAM[0], (2, 14))
++    out["think"] = i.rows(ROSE[0], 5, 3, ".#.#.", "#####", "#####", ".###.", "..#..")
++    i = Icon().box(SKIN[0], 2, 3, 6, 11).box(SKIN[1], 4, 5, 5, 8).box(SKIN[0], 3, 12, 5, 13)
++    out["whisper"] = i.dots(ROSE[0], (9, 6), (9, 7), (9, 8), (11, 4), (11, 5), (12, 6), (12, 7), (12, 8), (11, 9), (11, 10))
++    i = Icon().box((150, 126, 214), 6, 2, 13, 4).box((150, 126, 214), 6, 2, 7, 11).box((150, 126, 214), 12, 2, 13, 9)
++    out["hum"] = i.round((186, 164, 240), 2, 9, 7, 13).round((186, 164, 240), 8, 7, 13, 11)
++    i = Icon().round(GOLD[2], 2, 2, 12, 12)
++    i.d.ellipse((6, 0, 15, 9), fill=(0, 0, 0, 0))
++    out["sleep"] = i.dots((190, 210, 255), (10, 2), (11, 2), (12, 2), (11, 3), (10, 4), (11, 4), (12, 4), (13, 6), (14, 6), (13, 7))
++    i = Icon().rows(CREAM[0], 2, 3, "....#.......", "...##.......", "..#########.", ".##########.", "..#########.", "...##...###.", "....#...###.", "......#####.", "......####..")
++    out["return"] = i
++    return out
++
++
++ORDER = ("hair", "hold", "kiss", "hands", "tickle", "pose", "up", "back", "spoon", "face", "chest", "lap", "love", "day", "think", "whisper", "hum", "sleep", "return")
++
++
++def hud():
++    sheet = Image.new("RGBA", (128, 64))
++    made = icons()
++    for n, name in enumerate(ORDER):
++        sheet.alpha_composite(made[name].done(), (n % 8 * 16, n // 8 * 16))
++    full = heart(Icon(), 1, 2)
++    empty = heart(Icon(), 1, 2, ((92, 52, 62), (74, 40, 50), (118, 72, 82)))
++    sheet.alpha_composite(full.done(), (0, 48))
++    sheet.alpha_composite(empty.done(), (16, 48))
++    sheet.save(os.path.join(OUT, "hud.png"), optimize=True)
++
++
 +if __name__ == "__main__":
 +    main()
++    hud()
 diff --git a/tools/dev/cosy.sh b/tools/dev/cosy.sh
 new file mode 100755
-index 0000000..a003c01
+index 0000000..6be462a
 --- /dev/null
 +++ b/tools/dev/cosy.sh
 @@ -0,0 +1,6 @@
@@ -1472,14 +2889,14 @@ index 0000000..a003c01
 +# cosy.sh OUT COLUMNS WxH SHOT...: the scenes in bed through the player's eyes (tools/preview/CosyShots), after quick.sh
 +. "$(dirname "$0")/env.sh"; cd "$R"; P=$W/people; mkdir -p $P
 +J=$G/classes:$G/stubs:$G/base.jar
-+javac -nowarn -encoding UTF-8 -proc:none -cp $J -sourcepath tools/preview:src/main/java/ -d $P src/main/java/com/hexhaki/piece/cosy/*.java tools/preview/CosyShots.java 2>&1 | q | head -20
++javac -nowarn -encoding UTF-8 -proc:none -cp $J -sourcepath tools/preview:src/main/java/ -d $P src/main/java/com/hexhaki/piece/cosy/*.java src/main/java/com/hexhaki/piece/ui/CosyHudView.java tools/preview/CosyShots.java 2>&1 | q | head -20
 +java -cp src/main/resources:$P:$J CosyShots "$@" 2>&1 | q | head -20
 diff --git a/tools/preview/CosyShots.java b/tools/preview/CosyShots.java
 new file mode 100644
-index 0000000..6cfb30d
+index 0000000..927ebfb
 --- /dev/null
 +++ b/tools/preview/CosyShots.java
-@@ -0,0 +1,297 @@
+@@ -0,0 +1,407 @@
 +/*
 + * HexPiece: a One Piece fan mod for Minecraft Forge 1.20.1.
 + * Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
@@ -1495,7 +2912,10 @@ index 0000000..6cfb30d
 +import com.hexhaki.piece.cosy.CosyLimb;
 +import com.hexhaki.piece.cosy.CosyScene;
 +import com.hexhaki.piece.cosy.CosyView;
++import com.hexhaki.piece.cosy.CosyGame;
 +import com.hexhaki.piece.npc.Blinks;
++import com.hexhaki.piece.npc.SeaTalk;
++import com.hexhaki.piece.ui.CosyHudView;
 +import java.awt.image.BufferedImage;
 +import java.io.File;
 +import java.util.ArrayList;
@@ -1520,9 +2940,109 @@ index 0000000..6cfb30d
 +    static final String COSY = "src/main/resources/assets/hexhaki/textures/piece/cosy/";
 +    static String mine = "art/user_skin.png";
 +    static int quilt = 0xB0384A;
++    /** Where the bed is looked at from, seen from outside. */
++    static double[] OVER = {1.25, 1.75, -1.55};
 +
-+    record Moment(CosyScene.Posture from, CosyScene.Posture to, double since, CosyScene.Act act, double age, double time, String look, double yaw,
-+                  double pitch, boolean over) {
++    record Moment(CosyScene.Posture from, CosyScene.Posture to, double since, CosyScene.Act act, double age, double gone, double time, String look, double yaw,
++                  double pitch, boolean over, double warm, CosyHudView.State hud) {
++        Moment(CosyScene.Posture from, CosyScene.Posture to, double since, CosyScene.Act act, double age, double gone, double time, String look, double yaw,
++               double pitch, boolean over) {
++            this(from, to, since, act, age, gone, time, look, yaw, pitch, over, 0.3, null);
++        }
++    }
++
++    /**
++     * An evening played by its keys: {@code play OUT/ WxH STEP SKIN LOOK[:over] TEMPER SEED TICKS KEY@tick[-tick]...}, KEY one of Z X C V B N M,
++     * R (the right button) or W:WANT (they wish for it then); cosy/CosyGame runs it and ui/CosyHudView shows it, as in the game.
++     */
++    static List<Moment> play(String[] args) {
++        List<Moment> shots = new ArrayList<>();
++        int step = Integer.parseInt(args[3]);
++        mine = args[4];
++        boolean outside = args[5].endsWith(":over");
++        String look = args[5].replace(":over", "");
++        SeaTalk.Temper temper = SeaTalk.Temper.valueOf(args[6]);
++        CosyGame game = new CosyGame(temper, CosyScene.Posture.BACK, Long.parseLong(args[7]));
++        int ticks = Integer.parseInt(args[8]);
++        CosyHudView.Row row = CosyHudView.Row.TOUCH;
++        int turned = -100;
++        String said = "";
++        int saidAt = -1000;
++        String pop = "";
++        int popAt = -1000;
++        double warm = 0.0;
++        for (int t = 0; t < ticks; t++) {
++            for (int i = 9; i < args.length; i++) {
++                String[] a = args[i].split("@");
++                String[] w = a[1].split("-");
++                int from = Integer.parseInt(w[0]);
++                int until = w.length > 1 ? Integer.parseInt(w[1]) : from;
++                int key = "ZXCVBNM".indexOf(a[0].charAt(0));
++                CosyHudView.Row was = row;
++                if (t == from && a[0].startsWith("S:")) {
++                    said = a[0].substring(2).replace('_', ' ');
++                    saidAt = t;
++                } else if (t == from && a[0].equals("R")) {
++                    row = row == CosyHudView.Row.WORDS ? CosyHudView.Row.TOUCH : CosyHudView.Row.WORDS;
++                } else if (t == from && a[0].startsWith("W:")) {
++                    game.wish(CosyGame.Want.valueOf(a[0].substring(2)));
++                } else if (t == from && key >= 0) {
++                    if (row == CosyHudView.Row.TOUCH && CosyHudView.act(key) != null) {
++                        game.begin(CosyHudView.act(key));
++                    } else if (row == CosyHudView.Row.TOUCH && key == 5) {
++                        row = CosyHudView.Row.LYING;
++                    } else if (row == CosyHudView.Row.LYING && CosyHudView.lying(key) != null) {
++                        game.lie(CosyHudView.lying(key));
++                        row = CosyHudView.Row.TOUCH;
++                    } else if (row == CosyHudView.Row.WORDS && key < 6) {
++                        CosyGame.Word word = CosyGame.Word.byOrdinal(key);
++                        game.say(word);
++                        row = CosyHudView.Row.TOUCH;
++                    } else {
++                        row = CosyHudView.Row.TOUCH;
++                    }
++                }
++                if (was != row) {
++                    turned = t;
++                }
++                if (t == until && until > from) {
++                    game.let();
++                }
++            }
++            game.tick();
++            for (CosyGame.Event e : game.events()) {
++                if (e == CosyGame.Event.SWEET) {
++                    pop = "Just right!";
++                    popAt = t;
++                } else if (e == CosyGame.Event.GRANTED) {
++                    pop = "Wish granted!";
++                    popAt = t;
++                }
++            }
++            warm += (game.warmth() / CosyGame.FULL - warm) * 0.08;
++            if (t % step != 0) {
++                continue;
++            }
++            CosyHudView.State h = new CosyHudView.State();
++            h.name = look.equals("civilian_21") ? "Kael" : "Mira";
++            h.row = row;
++            h.turned = Math.min(1.0, (t - turned) / 9.0);
++            h.lying = game.lying();
++            h.act = game.act();
++            h.age = game.age();
++            h.held = game.act() != CosyScene.Act.NONE && game.gone() < 0;
++            h.warmth = warm;
++            h.want = game.want();
++            h.left = 1.0 - game.waited() / (double) CosyGame.WAITS;
++            h.said = said;
++            h.saidFor = t - saidAt;
++            h.pop = pop;
++            h.popFor = t - popAt;
++            h.night = true;
++            h.time = t;
++            shots.add(new Moment(game.before(), game.lying(), game.since(), game.act(), game.age(), game.gone(), 40 + t, look, 0, 0, outside, warm, outside ? null : h));
++        }
++        return shots;
 +    }
 +
 +    public static void main(String[] args) throws Exception {
@@ -1530,7 +3050,10 @@ index 0000000..6cfb30d
 +        boolean clip = args[0].equals("clip");
 +        String out = clip ? args[1] : args[0];
 +        String[] size = args[2].split("x");
-+        if (clip) {
++        if (args[0].equals("play")) {
++            out = args[1];
++            shots = play(args);
++        } else if (clip) {
 +            double step = Double.parseDouble(args[3]);
 +            mine = args[4];
 +            boolean outside = args[5].endsWith(":over");
@@ -1540,6 +3063,7 @@ index 0000000..6cfb30d
 +            double turned = -100.0;
 +            CosyScene.Act act = CosyScene.Act.NONE;
 +            double began = 0.0;
++            double let = 0.0;
 +            for (int i = 6; i < args.length; i++) {
 +                String[] a = args[i].split(":");
 +                CosyScene.Posture p = CosyScene.Posture.valueOf(a[0]);
@@ -1547,13 +3071,14 @@ index 0000000..6cfb30d
 +                if (was != p) {
 +                    turned = was == null ? time - 100.0 : time;
 +                }
++                double until = time + Double.parseDouble(a[1]);
 +                if (a.length > 2) {
 +                    act = CosyScene.Act.valueOf(a[2]);
-+                    began = was != p && was != null ? time + CosyScene.TURNS - 6.0 : time;
++                    began = time;
++                    let = until;
 +                }
-+                double until = time + Double.parseDouble(a[1]);
 +                for (; time < until; time += step) {
-+                    shots.add(new Moment(from, p, time - turned, act, time - began, time, look, 0, 0, outside));
++                    shots.add(new Moment(from, p, time - turned, act, time - began, time < let ? -1.0 : time - let, time, look, 0, 0, outside));
 +                }
 +                if (was != p) {
 +                    was = p;
@@ -1566,7 +3091,7 @@ index 0000000..6cfb30d
 +                CosyScene.Posture to = CosyScene.Posture.valueOf(p[p.length - 1]);
 +                boolean over = a.length > 6 && a[6].equals("over");
 +                shots.add(new Moment(CosyScene.Posture.valueOf(p[0]), to, Double.parseDouble(a[1]), CosyScene.Act.valueOf(a[2]), Double.parseDouble(a[3]),
-+                    Double.parseDouble(a[4]), a[5], a.length > 6 && !over ? Double.parseDouble(a[6]) : 0, a.length > 7 ? Double.parseDouble(a[7]) : 0, over));
++                    -1.0, Double.parseDouble(a[4]), a[5], a.length > 6 && !over ? Double.parseDouble(a[6]) : 0, a.length > 7 ? Double.parseDouble(a[7]) : 0, over));
 +            }
 +        }
 +        int w = Integer.parseInt(size[0]);
@@ -1614,10 +3139,10 @@ index 0000000..6cfb30d
 +        int seed = her.seed;
 +        double wide = her.wide();
 +        double tall = her.tall();
-+        double[] c = CosyScene.at(m.from(), m.to(), m.since(), m.act(), m.age(), m.time(), seed, wide, tall, new double[CosyScene.CHANNELS]);
++        double[] c = CosyScene.at(m.from(), m.to(), m.since(), m.act(), m.age(), m.gone(), m.time(), m.warm(), seed, wide, tall, new double[CosyScene.CHANNELS]);
 +        double[] eye = {c[CosyScene.EYE], c[CosyScene.EYE + 1], c[CosyScene.EYE + 2]};
 +        if (m.over()) {
-+            to.aim(new double[] {1.35, 1.45, -1.25}, new double[] {0.0, 0.42, -0.16}, 43);
++            to.aim(OVER, new double[] {0.0, 0.36, -0.30}, 43);
 +        } else {
 +            double dx = c[CosyScene.AIM] - eye[0];
 +            double dy = c[CosyScene.AIM + 1] - eye[1];
@@ -1627,60 +3152,25 @@ index 0000000..6cfb30d
 +            to.look(eye, yaw, pitch, -c[CosyScene.LEAN] * CosyView.tip(yaw, 0.0), 70);
 +        }
 +        room(to);
++        to.lamps = CosyView.LAMPS;
 +        to.warm = new double[] {1.06, 0.96, 0.84};
 +        BufferedImage pillow = People.image(COSY + "pillow.png");
 +        CosyBlanket.pillow(0.50, 0.06, 0.44, c[CosyScene.HEAD], sink(to, pillow, 0xFFFFFF, false));
-+        CosyBlanket.pillow(-0.50, 0.06, 0.44, c[CosyScene.EYE] + 0.12, sink(to, pillow, 0xFFFFFF, false));
-+        // the spouse
-+        her.armless = true;
-+        her.legless = true;
-+        her.yaw = 180.0;
-+        her.base = new People.Frame().move(c[0], c[1], c[2]).turnDeg(0, 90.0).turnDeg(0, -c[CosyScene.PITCH]).turnDeg(2, c[CosyScene.TILT])
-+            .turnDeg(1, c[CosyScene.ROLL]).move(0, -1.751 * tall, 0);
-+        float[][] p = new float[6][8];
-+        p[1] = new float[] {0, 0, 0, (float) c[CosyScene.NOD], (float) c[CosyScene.TURN], (float) c[CosyScene.COCK], 0, 1};
-+        boolean right = c[CosyScene.ROLL] > 0.0;
-+        p[4] = new float[] {0, 0, 0, (float) -(c[CosyScene.CURL] + (right ? c[CosyScene.CURL_MORE] : 0)), 0, 0, 0, 1};
-+        p[5] = new float[] {0, 0, 0, (float) -(c[CosyScene.CURL] + (right ? 0 : c[CosyScene.CURL_MORE])), 0, 0, 0, 1};
-+        her.pose = p;
++        CosyBlanket.pillow(-0.50, 0.06, 0.44, c[CosyScene.ME], sink(to, pillow, 0xFFFFFF, false));
++        // the two of them, whole: heads, bodies, both arms each
 +        her.shut = c[CosyScene.SHUT] > 0.5 || Blinks.shut(seed, (float) m.time());
++        laid(her, c, CosyScene.HEAD, c[CosyScene.CURL], c[CosyScene.CURL_MORE], tall);
 +        her.draw(to);
 +        blush(to, her, c[CosyScene.BLUSH]);
 +        BufferedImage skin = People.image(People.SKINS + m.look() + ".png");
-+        for (int side = 0; side < 2; side++) {
-+            double[] s = new double[3];
-+            CosyScene.spouse(c, (side == 0 ? -5.5 : 5.5) * her.build().shoulders(), 2.5, 0.0, s);
-+            int at = side == 0 ? CosyScene.RIGHT_HAND : CosyScene.LEFT_HAND;
-+            for (int sleeve = 0; sleeve < 2; sleeve++) {
-+                CosyLimb.arm(s, three(c, at), three(c, at + 3), wide / 16.0, side == 0, true, sleeve == 1, sink(to, skin, 0xFFFFFF, false));
-+            }
-+        }
-+        if (m.over()) {
-+            People.Body me = new People.Body();
-+            me.look = m.look();
-+            me.file = mine;
-+            me.armless = true;
-+            me.legless = true;
-+            me.yaw = 180.0;
-+            double hr = eye[0] - 0.16;
-+            double hu = eye[1] - 0.16;
-+            me.base = new People.Frame().move(hr, hu, eye[2] - 0.02).turnDeg(0, 90.0 - 24.0).turnDeg(1, -76.0).move(0, -1.751 * 0.9375, 0);
-+            float[][] q = new float[6][8];
-+            q[1] = new float[] {0, 0, 0, 12, -14, 0, 0, 1};
-+            me.pose = q;
-+            me.draw(to);
-+        }
-+        // the player's own arms
-+        BufferedImage own = People.image(mine);
-+        for (int side = 0; side < 2; side++) {
-+            int at = side == 0 ? CosyScene.MY_RIGHT : CosyScene.MY_LEFT;
-+            if (c[side == 0 ? CosyScene.MY_RIGHT_SHOWN : CosyScene.MY_LEFT_SHOWN] < 0.5) {
-+                continue;
-+            }
-+            for (int sleeve = 0; sleeve < 2; sleeve++) {
-+                CosyLimb.arm(three(c, at), three(c, at + 3), three(c, at + 6), 0.9375 / 16.0, side == 0, true, sleeve == 1, sink(to, own, 0xFFFFFF, false));
-+            }
-+        }
++        arms(to, c, CosyScene.HEAD, CosyScene.RIGHT_HAND, CosyScene.LEFT_HAND, her.build().shoulders(), wide, skin);
++        People.Body me = new People.Body();
++        me.look = m.look();
++        me.file = mine;
++        me.headless = !m.over();
++        laid(me, c, CosyScene.ME, c[CosyScene.MY_CURL], c[CosyScene.MY_CURL] * 0.3, CosyScene.MINE);
++        me.draw(to);
++        arms(to, c, CosyScene.ME, CosyScene.MY_RIGHT, CosyScene.MY_LEFT, 1.0, CosyScene.MINE, People.image(mine));
 +        CosyBlanket.draw(c, 1.0, her.woman ? her.build().chest() : 0.0, sink(to, People.image(COSY + "blanket.png"), quilt, true));
 +        to.warm = new double[] {1, 1, 1};
 +        synchronized (CosyArt.class) { // (its scratch is one render thread's)
@@ -1694,11 +3184,48 @@ index 0000000..6cfb30d
 +                }
 +            }
 +            to.quad(q, null, null, mean[0] / 4 << 16 | mean[1] / 4 << 8 | mean[2] / 4, false);
-+        }, c, m.act(), m.age(), eye[0], eye[1], eye[2], seed);
++        }, c, m.act(), m.age(), m.gone(), eye[0], eye[1], eye[2], seed);
 +        }
 +        BufferedImage out = to.image();
 +        lids(out, m.over() ? 0.0 : c[CosyScene.LIDS]);
++        if (m.hud() != null) {
++            BufferedImage lit = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
++            java.awt.Graphics2D g = lit.createGraphics();
++            g.drawImage(out, 0, 0, null);
++            double scale = w >= 800 ? 2.0 : 1.5;
++            g.scale(scale, scale);
++            CosyHudView.draw(new UiPreview.ImageCanvas(g), (int) (w / scale), (int) (h / scale), m.hud());
++            g.dispose();
++            return lit;
++        }
 +        return out;
++    }
++
++    /** {@code who} lying as the moment has them. */
++    static void laid(People.Body who, double[] c, int at, double curl, double more, double tall) {
++        who.armless = true;
++        who.legless = c[at + CosyScene.PITCH] < 45.0; // (under the blanket, unless they sit up)
++        who.yaw = 180.0;
++        who.base = new People.Frame().move(c[at], c[at + 1], c[at + 2]).turnDeg(0, 90.0).turnDeg(0, -c[at + CosyScene.PITCH]).turnDeg(2, c[at + CosyScene.TILT])
++            .turnDeg(1, c[at + CosyScene.ROLL]).move(0, -1.751 * tall, 0);
++        float[][] p = new float[6][8];
++        p[1] = new float[] {0, 0, 0, (float) c[at + CosyScene.NOD], (float) c[at + CosyScene.TURN], (float) c[at + CosyScene.COCK], 0, 1};
++        boolean right = c[at + CosyScene.ROLL] > 0.0;
++        p[4] = new float[] {0, 0, 0, (float) -(curl + (right ? more : 0)), 0, 0, 0, 1};
++        p[5] = new float[] {0, 0, 0, (float) -(curl + (right ? 0 : more)), 0, 0, 0, 1};
++        who.pose = p;
++    }
++
++    /** Both arms of a body, from its shoulders to where its hands are. */
++    static void arms(People.Canvas to, double[] c, int body, int right, int left, double shoulders, double wide, BufferedImage skin) {
++        for (int side = 0; side < 2; side++) {
++            double[] s = new double[3];
++            CosyScene.body(c, body, (side == 0 ? -5.5 : 5.5) * shoulders, 2.5, 0.0, s);
++            int at = side == 0 ? right : left;
++            for (int sleeve = 0; sleeve < 2; sleeve++) {
++                CosyLimb.arm(s, three(c, at), three(c, at + 3), wide / 16.0, side == 0, true, sleeve == 1, sink(to, skin, 0xFFFFFF, false));
++            }
++        }
 +    }
 +
 +    static double[] three(double[] c, int at) {
@@ -1778,20 +3305,35 @@ index 0000000..6cfb30d
 +    }
 +}
 diff --git a/tools/preview/People.java b/tools/preview/People.java
-index 9054906..be593c7 100644
+index 9054906..3358e3c 100644
 --- a/tools/preview/People.java
 +++ b/tools/preview/People.java
-@@ -111,6 +111,9 @@ final class People {
+@@ -111,6 +111,11 @@ final class People {
          double[] ahead;
          double focal;
          double bright = 1.0;
 +        /** Of whatever is drawn next (below 1 it hides nothing behind it), and the light's colour. */
 +        double alpha = 1.0;
 +        double[] warm = {1.0, 1.0, 1.0};
++        /** Where the game's two lamps shine from. */
++        double[][] lamps = {{0.16, 0.81, -0.56}, {-0.16, 0.81, 0.56}};
  
          Canvas(int w, int h, int over) {
              this.over = over;
-@@ -241,14 +244,16 @@ final class People {
+@@ -164,8 +169,10 @@ final class People {
+                 // the game's two lamps, on whichever side of the face is seen
+                 double[] v = sub(p[0], this.eye);
+                 double side = n[0] * v[0] + n[1] * v[1] + n[2] * v[2] > 0 ? -1 : 1;
+-                double a = Math.max(0, side * (n[0] * 0.16 + n[1] * 0.81 + n[2] * -0.56) / l);
+-                double b = Math.max(0, side * (n[0] * -0.16 + n[1] * 0.81 + n[2] * 0.56) / l);
++                double[] one = this.lamps[0];
++                double[] two = this.lamps[1];
++                double a = Math.max(0, side * (n[0] * one[0] + n[1] * one[1] + n[2] * one[2]) / l);
++                double b = Math.max(0, side * (n[0] * two[0] + n[1] * two[1] + n[2] * two[2]) / l);
+                 shade *= Math.min(1.0, 0.5 + 0.5 * (a + b));
+             }
+             this.triangle(p[0], p[1], p[2], uv == null ? null : new double[][] {uv[0], uv[1], uv[2]}, skin, tint, shade);
+@@ -241,14 +248,16 @@ final class People {
                          int ty = Math.max(0, Math.min(skin.getHeight() - 1, (int) Math.floor(w * skin.getHeight())));
                          argb = skin.getRGB(tx, ty);
                      }
@@ -1812,7 +3354,7 @@ index 9054906..be593c7 100644
                          this.rgb[at * 3 + i] = this.rgb[at * 3 + i] * (1 - alpha) + lit * alpha;
                      }
                  }
-@@ -325,6 +330,10 @@ final class People {
+@@ -325,6 +334,10 @@ final class People {
          double own = 1.0;
          /** Parts left out (a first person's head). */
          boolean headless;
@@ -1823,7 +3365,7 @@ index 9054906..be593c7 100644
          /** The body lies as the game lays a sleeper: pitched onto the back about the feet. */
          Frame base;
          /** Set when drawn: where each part's frame is (head, body, right arm, left arm, right leg, left leg). */
-@@ -439,10 +448,14 @@ final class People {
+@@ -439,10 +452,14 @@ final class People {
                  if (this.woman && this.file == null) {
                      this.bust(to, skin, tint, over == 1);
                  }

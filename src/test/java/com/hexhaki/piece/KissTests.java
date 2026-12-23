@@ -105,10 +105,10 @@ public final class KissTests {
     }
 
     static void hold() {
-        Check.that(!RomanceRules.parts(RomanceRules.LINGER - 1, false) && RomanceRules.parts(RomanceRules.LINGER, false), "by itself: a whole kiss");
+        Check.that(!RomanceRules.parts(RomanceRules.LINGER - 1, false, true) && RomanceRules.parts(RomanceRules.LINGER, false, true), "given by a click: a whole kiss");
         Check.that(RomanceRules.LINGER > Kiss.LEAST && (RomanceRules.LINGER - Kiss.AGAIN) % 48 == 0, "parting where its round begins: no jump");
-        Check.that(!RomanceRules.parts(200, true), "it lasts as long as the key is held");
-        Check.that(RomanceRules.parts(RomanceRules.HOLD_MOST, true) && RomanceRules.HOLD_MOST < Kiss.LIPS.ticks(), "and never for good");
+        Check.that(!RomanceRules.parts(200, true, false), "it lasts as long as the key is held");
+        Check.that(RomanceRules.parts(RomanceRules.HOLD_MOST, true, false) && RomanceRules.HOLD_MOST < Kiss.LIPS.ticks(), "and never for good");
     }
 
     static void hearts() {
@@ -142,7 +142,8 @@ public final class KissTests {
             "the scene's camera and its word from the server");
         Check.that(source("client/BodyLock.java").contains("KissFx.holds()"), "the keys are held through it");
         String server = source("server/RomanceActs.java");
-        Check.that(server.contains("if (!act.own) {\n                        together(npc, player, act, now);"), "asked for, it needs no second key");
+        Check.that(server.contains("if (!RomanceRules.waits(act.kiss, act.own)) {\n                        together(npc, player, act, now);"),
+            "asked for, it begins by itself; the kiss on the lips waits for the sneak key");
         Check.that(source("server/SeaTalkServer.java").contains("RomanceActs.answer("), "one of its own accord is answered by a right click");
         String fighter = source("npc/SeaFighter.java");
         Check.that(fighter.split("this\\.withOthers\\(level, now\\)", -1).length == 3, "swordsmen and brawlers alike come for a kiss, talk and follow");

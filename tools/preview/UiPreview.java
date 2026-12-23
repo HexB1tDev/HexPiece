@@ -382,7 +382,72 @@ public class UiPreview {
             }
         }
         standing(dir, npc);
+        heart(dir, npc);
         FACE_SKIN = null;
+    }
+
+    /** Heart to heart (npc/HeartTalk): what there is to talk about, the longest conversation there is with its answers, and what follows one. */
+    static void heart(String dir, String npc) throws Exception {
+        FACE_SKIN = ImageIO.read(new File(npc + "civilian_26.png"));
+        com.hexhaki.piece.npc.SeaTalk.Context c = new com.hexhaki.piece.npc.SeaTalk.Context(com.hexhaki.piece.npc.SeaTalk.Speaker.CIVILIAN,
+            com.hexhaki.piece.npc.SeaTalk.Temper.KIND, 0, true, "Mira", 26, com.hexhaki.piece.npc.SeaTalk.Trade.TOWNSFOLK, Faction.PIRATE, 78, false, false, true, true,
+            0, false, false, true, new com.hexhaki.piece.npc.SeaTalk.Family(true, 2, false, false, -1.0, false, null));
+        com.hexhaki.piece.npc.HeartTalk.Facts facts = new com.hexhaki.piece.npc.HeartTalk.Facts();
+        for (String name : com.hexhaki.piece.npc.HeartTalk.NAMES) {
+            facts.name(name, name.equals("bounty") ? "1,250,000,000" : name.equals("player") ? "Captain" : name);
+        }
+        com.hexhaki.piece.npc.HeartTalk.Talk longest = null;
+        int letters = 0;
+        for (com.hexhaki.piece.npc.HeartTalk.Talk one : com.hexhaki.piece.npc.HeartTalk.get().all()) {
+            int n = one.opens().length() + Math.max(one.says()[0].length(), Math.max(one.says()[1].length(), one.says()[2].length())) * 4;
+            if (n > letters) {
+                letters = n;
+                longest = one;
+            }
+        }
+        java.util.List<com.hexhaki.piece.npc.SeaTalk.Choice> says = java.util.List.of(com.hexhaki.piece.npc.SeaTalk.Choice.SAY_1,
+            com.hexhaki.piece.npc.SeaTalk.Choice.SAY_2, com.hexhaki.piece.npc.SeaTalk.Choice.SAY_3, com.hexhaki.piece.npc.SeaTalk.Choice.LEAVE);
+        java.util.List<String> words = new java.util.ArrayList<>();
+        String answer = "";
+        for (int i = 0; i < 3; i++) {
+            words.add(com.hexhaki.piece.npc.HeartTalk.fill(longest.says()[i], facts));
+        }
+        words.add("");
+        for (com.hexhaki.piece.npc.HeartTalk.Talk one : com.hexhaki.piece.npc.HeartTalk.get().all()) {
+            for (String a : one.answers()) {
+                answer = a.length() > answer.length() ? a : answer;
+            }
+        }
+        java.util.List<com.hexhaki.piece.npc.SeaTalk.Choice> about = new java.util.ArrayList<>(java.util.List.of(com.hexhaki.piece.npc.SeaTalk.Choice.HEARTS));
+        about.add(com.hexhaki.piece.npc.SeaTalk.Choice.BACK);
+        about.add(com.hexhaki.piece.npc.SeaTalk.Choice.LEAVE);
+        com.hexhaki.piece.npc.SeaTalk.Page told = com.hexhaki.piece.npc.SeaTalk.told(c);
+        Object[][] pages = {
+            {"heart-topics", new com.hexhaki.piece.npc.SeaTalk.Page(com.hexhaki.piece.npc.SeaTalk.heart(c, false), about, java.util.List.of())},
+            {"heart-says", new com.hexhaki.piece.npc.SeaTalk.Page(com.hexhaki.piece.npc.HeartTalk.fill(longest.opens(), facts), says, words)},
+            {"heart-told", new com.hexhaki.piece.npc.SeaTalk.Page(com.hexhaki.piece.npc.HeartTalk.fill(answer, facts), told.choices(), told.labels())},
+            {"heart-romance", com.hexhaki.piece.npc.SeaTalk.romance(c)},
+        };
+        for (Object[] one : pages) {
+            com.hexhaki.piece.npc.SeaTalk.Page page = (com.hexhaki.piece.npc.SeaTalk.Page) one[1];
+            java.util.List<String> labels = new java.util.ArrayList<>();
+            java.util.List<com.hexhaki.piece.ui.SeaTalkView.Kind> kinds = new java.util.ArrayList<>();
+            for (int i = 0; i < page.choices().size(); i++) {
+                labels.add(page.label(i));
+                kinds.add(com.hexhaki.piece.ui.SeaTalkView.kind(page.choices().get(i), 0));
+            }
+            com.hexhaki.piece.ui.SeaTalkView.Model model = new com.hexhaki.piece.ui.SeaTalkView.Model(c.given(), com.hexhaki.piece.npc.SeaTalk.title(c),
+                c.temper().label, c.speaker().ordinal(), c.regard(), false, com.hexhaki.piece.npc.SeaTalk.tag(c), page.line(), labels, kinds);
+            for (int[] size : new int[][] {{480, 270}, {427, 240}}) {
+                int w = size[0];
+                int h = size[1];
+                save(dir, one[0] + (w == 480 ? "" : "-small"), w, h, cv -> {
+                    cv.gradient(0, 0, w, h * 55 / 100, 0xFF7FB0E8, 0xFFB9D6F2);
+                    cv.fill(0, h * 55 / 100, w, h, 0xFF5E8C3A);
+                    com.hexhaki.piece.ui.SeaTalkView.draw(cv, w, h, model, w * 0.3, h - 60, 4.0, com.hexhaki.piece.ui.SeaTalkView.Motion.still(c.regard()));
+                });
+            }
+        }
     }
 
     /**
