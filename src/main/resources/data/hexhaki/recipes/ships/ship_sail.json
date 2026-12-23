@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "sss",
+    "CCC",
+    "CCC"
+  ],
+  "key": {
+    "s": {
+      "item": "minecraft:stick"
+    },
+    "C": {
+      "tag": "minecraft:wool"
+    }
+  },
+  "result": {
+    "item": "hexhaki:ship_sail",
+    "count": 1
+  }
+}

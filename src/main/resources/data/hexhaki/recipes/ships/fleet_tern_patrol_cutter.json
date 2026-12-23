@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "2MS",
+    "hHa",
+    " G "
+  ],
+  "key": {
+    "2": {
+      "item": "minecraft:white_banner"
+    },
+    "M": {
+      "item": "hexhaki:ship_mast"
+    },
+    "S": {
+      "item": "hexhaki:ship_sail"
+    },
+    "h": {
+      "item": "hexhaki:ship_wheel"
+    },
+    "H": {
+      "item": "hexhaki:ship_hull_sloop"
+    },
+    "a": {
+      "item": "hexhaki:ship_anchor"
+    },
+    "G": {
+      "item": "minecraft:gold_block"
+    }
+  },
+  "result": {
+    "item": "hexhaki:fleet_tern_patrol_cutter",
+    "count": 1
+  }
+}

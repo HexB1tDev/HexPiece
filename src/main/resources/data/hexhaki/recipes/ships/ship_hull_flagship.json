@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GFG",
+    "pXp",
+    "GkG"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_block"
+    },
+    "F": {
+      "item": "hexhaki:ship_frame"
+    },
+    "p": {
+      "item": "hexhaki:ship_planking"
+    },
+    "X": {
+      "item": "hexhaki:ship_hull_brig"
+    },
+    "k": {
+      "item": "hexhaki:ship_keel"
+    }
+  },
+  "result": {
+    "item": "hexhaki:ship_hull_flagship",
+    "count": 1
+  }
+}

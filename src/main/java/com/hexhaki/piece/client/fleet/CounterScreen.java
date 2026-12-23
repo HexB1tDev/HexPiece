@@ -34,11 +34,11 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.network.chat.Component;
 
 /**
- * 5.1.2: the shipwright's counter (ui/CounterView draws it; server/ShipwrightServer fills it, network/S2CShipwright, and answers it,
- * network/C2SShipwright). In its stage the hull itself turns (the pack's prompt: "Orbit the actual hull and rig in the preview"): the
- * starter picked, one's own ship as she is (her paint, her fittings, her rig), or her line's next hull, drawn by her own GeckoLib renderer
- * (client/fleet/FleetRenderer.menu) slowly turning, a drag on the stage turns her by hand. If she cannot be drawn, the view's sketch stands
- * in. Refit opens the hammer's menu (client/fleet/ShipyardScreen) for her at the dock.
+ * The shipwright's counter (ui/CounterView draws it; server/ShipwrightServer fills it, network/S2CShipwright, and answers it,
+ * network/C2SShipwright). In its stage the hull itself turns: the ship picked, one's own ship as she is (her paint, her fittings, her
+ * rig), or her line's next hull, drawn by her own GeckoLib renderer (client/fleet/FleetRenderer.menu) slowly turning, a drag on the stage
+ * turns her by hand. If she cannot be drawn, the view's sketch stands in; while a part's recipe is on the stage she is not drawn. Refit
+ * opens the hammer's menu (client/fleet/ShipyardScreen) for her at the dock.
  */
 public final class CounterScreen extends Screen {
     /** How fast she turns on her own (degrees a second), her tilt toward the eye, how long a turn by hand holds. */
@@ -86,10 +86,9 @@ public final class CounterScreen extends Screen {
         LocalPlayer p = Minecraft.m_91087_().f_91074_;
         FleetShip ship = this.own();
         S2CShipwright d = this.data;
-        CounterView.fill(this.state, d.keeper(), d.starters(), d.berthWhy(), ship == null ? -1 : ship.m_19879_(), ship == null ? null : ship.type,
-            ship == null ? "" : ship.name, d.condition(), ship == null ? "working" : ship.rig,
-            ship == null && d.shipWhy().isEmpty() ? "Your ship is out of sight" : d.shipWhy(), d.commissionWhy(), d.standing(), d.brig(),
-            d.flagship(), p != null && p.m_150110_().f_35937_, material -> p == null ? 0 : ShipyardServer.count(p.m_150109_(), material));
+        CounterView.fill(this.state, d.keeper(), d.hulls(), d.berthWhy(), ship == null ? -1 : ship.m_19879_(), ship == null ? null : ship.type,
+            ship == null ? "" : ship.name, d.condition(),
+            ship == null && d.shipWhy().isEmpty() ? "She is out of sight" : d.shipWhy(), d.nextWhy(), p != null && p.m_150110_().f_35937_, material -> p == null ? 0 : ShipyardServer.count(p.m_150109_(), material));
     }
 
     @Override
@@ -114,7 +113,7 @@ public final class CounterScreen extends Screen {
         if (id == null || id.isEmpty()) {
             return false;
         }
-        FleetShip ship = this.state.tab == CounterView.REFIT || this.state.tab == CounterView.COMMISSION && id.equals(this.state.shipType)
+        FleetShip ship = this.state.tab == CounterView.REFIT || this.state.tab == CounterView.NEXT && id.equals(this.state.shipType)
             ? this.own() : null;
         if (ship == null || !ship.type.bare.id.equals(id)) {
             ship = this.standIn(id);
@@ -196,9 +195,9 @@ public final class CounterScreen extends Screen {
                 this.lastDragX = mouseX;
                 this.turnedAt = System.currentTimeMillis();
             }
-            case "buy" -> {
+            case "build" -> {
                 if (CounterView.enabled(this.state, at)) {
-                    PieceNetwork.toServer(new C2SShipwright(npc, Shipyard.BUY, this.state.pick)); // the server's own list, in its order
+                    PieceNetwork.toServer(new C2SShipwright(npc, Shipyard.BUILD, this.state.pick)); // the server's own list, in its order
                 }
             }
             case "hammer" -> {
@@ -206,9 +205,9 @@ public final class CounterScreen extends Screen {
                     PieceNetwork.toServer(new C2SShipwright(npc, Shipyard.HAMMER, 0));
                 }
             }
-            case "commission" -> {
+            case "next" -> {
                 if (CounterView.enabled(this.state, at)) {
-                    PieceNetwork.toServer(new C2SShipwright(npc, Shipyard.COMMISSION, this.state.ship));
+                    PieceNetwork.toServer(new C2SShipwright(npc, Shipyard.TRADE_UP, this.state.ship));
                 }
             }
             case "refit" -> {

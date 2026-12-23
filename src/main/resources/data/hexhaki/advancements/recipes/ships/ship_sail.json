@@ -1,0 +1,45 @@
+{
+ "parent": "minecraft:recipes/root",
+ "criteria": {
+  "has_wool": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "tag": "minecraft:wool"
+     }
+    ]
+   }
+  },
+  "has_stick": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": [
+       "minecraft:stick"
+      ]
+     }
+    ]
+   }
+  },
+  "has_the_recipe": {
+   "trigger": "minecraft:recipe_unlocked",
+   "conditions": {
+    "recipe": "hexhaki:ships/ship_sail"
+   }
+  }
+ },
+ "requirements": [
+  [
+   "has_stick",
+   "has_the_recipe",
+   "has_wool"
+  ]
+ ],
+ "rewards": {
+  "recipes": [
+   "hexhaki:ships/ship_sail"
+  ]
+ }
+}

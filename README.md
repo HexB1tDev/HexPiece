@@ -295,7 +295,31 @@ island with no town has no mayor and is not for sale. An owner gets:
 - **A way home.** At the helm of your own ship, press `Y` and choose the island: the ship crosses the sea to its coast with everyone and
   everything aboard. Her crew rests two minutes between two voyages, and she cannot leave in the middle of a fight.
 
-### 6. Friends, enemies and crews
+### 6. Building a ship
+
+Ships are never sold: they are built. Each part is made at a crafting table, and the recipe book shows them all:
+
+| Part | Made of |
+| --- | --- |
+| **Ship's Keel** | 3 logs, 2 iron ingots, a block of iron |
+| **Hull Frame** | 5 logs, 2 iron ingots |
+| **Hull Planking** | 6 planks, 3 iron nuggets |
+| **Mast** | 3 logs, 4 string, 2 iron ingots |
+| **Sail** | 6 wool, 3 sticks |
+| **Ship's Helm** | 4 planks, 4 sticks, a gold ingot |
+| **Anchor** | a chain, a block of iron, 3 iron ingots |
+| **Sloop Hull** | 2 planking, a frame, a keel, 2 blocks of iron |
+| **Brig Hull** | 3 planking, 2 frames, 2 keels, 2 blocks of gold |
+| **Flagship Hull** | a brig hull, 2 planking, a frame, a keel, 4 blocks of gold |
+
+- A **sloop** or a **cutter** takes its hull, a mast, a sail, a helm, an anchor and a block of gold; a **brig** one more mast and sail; a
+  **flagship** three masts and two sails. A **black banner** makes her a pirate ship, a **white banner** a Marine one.
+- Put her together at the crafting table and use her looking at open water, or bring the parts to a **shipwright**, who shows every recipe,
+  builds her and launches her at the yard.
+- A ship can grow: a shipwright, or the hammer, trades her up to the next hull of her line for that hull and an extra mast (and sail).
+  Everything aboard goes with her and her old hull comes back.
+
+### 7. Friends, enemies and crews
 
 - **Talk to people** by right-clicking them. Townspeople, Pirates and Marines remember you. Each one has a **trust** level, from
   enemy to friend, that grows when you chat, ask about them and say kind words, and drops when you are rude or hurt them.
@@ -307,7 +331,7 @@ island with no town has no mayor and is not for sale. An owner gets:
 - Every member can own a ship, one each, and every ship of the crew flies the **captain's banner**. Only the captain chooses it, with the
   hammer (Style, Flag).
 
-### 7. Starting a family
+### 8. Starting a family
 
 - Become close friends with a townsperson, or a fighter of your side, by talking with them often and treating them well.
 - Once they trust you enough, you can **flirt** with them, then **date** them: hug, kiss, hold hands and talk about the future.

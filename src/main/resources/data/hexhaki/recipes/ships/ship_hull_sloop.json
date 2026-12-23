@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "pFp",
+    "BkB"
+  ],
+  "key": {
+    "p": {
+      "item": "hexhaki:ship_planking"
+    },
+    "F": {
+      "item": "hexhaki:ship_frame"
+    },
+    "B": {
+      "item": "minecraft:iron_block"
+    },
+    "k": {
+      "item": "hexhaki:ship_keel"
+    }
+  },
+  "result": {
+    "item": "hexhaki:ship_hull_sloop",
+    "count": 1
+  }
+}

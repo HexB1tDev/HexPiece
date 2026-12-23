@@ -19,8 +19,7 @@ import java.util.Locale;
  * refitted with a topsail; a captain trades up to the next hull): what the shipwright's hammer does, and what it costs (pure; the server
  * checks and pays it, server/ShipyardServer; the menu shows it, client/fleet/ShipyardScreen; FleetTests).
  *
- * <p>HexPiece has no money: everything is paid in Minecraft's own materials (a creative player pays nothing). The catalog's prices set the
- * hull upgrades' size: a plank for every 50 of its price, an iron ingot for every 250, a gold ingot for every 700.
+ * <p>Everything is paid in materials (a creative player pays nothing); a bigger hull in the parts a ship is built from (fleet/ShipParts).
  */
 public final class Shipwright {
     /** One material and how many: a tag (planks, wool) or an item (minecraft:iron_ingot, ...). */
@@ -43,8 +42,8 @@ public final class Shipwright {
     public static final int CHEST_SLOTS = 27;
 
     /**
-     * The actions (network/C2SShipyard). 5.1.1 (the pack's prompt: "Buying ... grants one tangible inventory item. Buying or unlocking must
-     * never install equipment automatically"): INSTALL makes the slot's kit (paid) into the inventory; PLACE fits a held kit into its slot.
+     * The actions (network/C2SShipyard). A bought fitting is an item one carries, never fitted by itself:
+     * INSTALL makes the slot's kit (paid) into the inventory; PLACE fits a held kit into its slot.
      */
     public static final int INSTALL = 0;
     public static final int PLACE = 5;
@@ -194,21 +193,6 @@ public final class Shipwright {
         }
     }
 
-    /** Trading up to {@code next} (her next hull): its catalog price in materials. */
-    public static List<Part> upgrade(ShipType next) {
-        return priced(next.price);
-    }
-
-    /** 5.1.2: a price of the catalog's in materials (a plank for every 50, an iron ingot for every 250, a gold ingot for every 700). */
-    public static List<Part> priced(int catalogPrice) {
-        List<Part> out = new ArrayList<>();
-        int price = Math.max(1000, catalogPrice);
-        out.add(new Part(PLANKS, Math.round(price / 50.0F)));
-        out.add(new Part(IRON, Math.round(price / 250.0F)));
-        out.add(new Part(GOLD, Math.max(1, Math.round(price / 700.0F))));
-        return out;
-    }
-
     /** Back when a fitting is taken off: half of what it cost (rounded down), its chest's contents always (dropped where one stands). */
     public static List<Part> refund(List<Part> cost) {
         List<Part> out = new ArrayList<>();
@@ -241,7 +225,8 @@ public final class Shipwright {
 
     /** A material in words, as the menu lists it. */
     public static String materialName(String material, int count) {
-        String one = switch (material) {
+        String made = material.startsWith(ShipParts.SPACE) ? ShipParts.inWords(material) : null; // a ship's part, or a ship
+        String one = made != null ? made : switch (material) {
             case PLANKS -> "plank";
             case WOOL -> "wool";
             case LOGS -> "log";
@@ -263,7 +248,7 @@ public final class Shipwright {
     }
 
     /** A material's last word that takes no plural (wool, blue ice, tropical fish, lapis lazuli, blaze powder, ...). */
-    private static final java.util.Set<String> UNCOUNTED = java.util.Set.of("wool", "gunpowder", "powder", "ice", "fish", "cod", "salmon",
+    private static final java.util.Set<String> UNCOUNTED = java.util.Set.of("wool", "string", "planking", "gunpowder", "powder", "ice", "fish", "cod", "salmon",
         "lazuli", "prismarine", "kelp", "beef", "leather", "redstone", "quartz", "coal", "charcoal", "wheat", "glowstone", "flint");
 
     /** A fitting choice in words: "winged_prow" -> "Winged prow"; "default" -> "Standard". */

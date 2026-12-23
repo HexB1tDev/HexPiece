@@ -19,50 +19,46 @@ import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 /**
- * 5.1.2: a shipwright's counter as the server finds it for one player (server/ShipwrightServer; opened or refreshed by
- * client/fleet/CounterScreen): the shipwright ({@code npc}, their name), each starter and why it cannot be launched here ("" when its
- * berth is free), the player's own ship at this dock ({@code ship}, -1 none; {@code shipWhy} why not), why her line's next hull cannot
- * be commissioned ("" when it can), her condition (her health, 0..100: the trade-in allowance), the player's standing level and the
- * standings the second and third tiers ask. Every string is bounded on the wire ({@link #MOST} characters; at most 8 starters).
+ * A shipwright's counter as the server finds it for one player (server/ShipwrightServer; opened or refreshed by
+ * client/fleet/CounterScreen): the shipwright ({@code npc}, their name), each hull the yard builds and why she cannot be launched here
+ * ("" when nothing stands in the way but her parts), the player's own ship at this dock ({@code ship}, -1 none; {@code shipWhy} why not),
+ * why she cannot be traded up ("" when she can) and her condition (her health, 0..100). Every string is bounded on the wire
+ * ({@link #MOST} characters; at most 8 hulls).
  */
-public record S2CShipwright(int npc, String keeper, List<String> starters, List<String> berthWhy, int ship, String shipWhy,
-                            String commissionWhy, int condition, int standing, int brig, int flagship) {
+public record S2CShipwright(int npc, String keeper, List<String> hulls, List<String> berthWhy, int ship, String shipWhy, String nextWhy,
+                            int condition) {
     static final int MOST = 160;
-    static final int STARTERS = 8;
+    static final int HULLS = 8;
 
     public static void encode(S2CShipwright m, FriendlyByteBuf buf) {
         buf.writeInt(m.npc);
         str(buf, m.keeper);
-        int n = Math.min(STARTERS, Math.min(m.starters.size(), m.berthWhy.size()));
+        int n = Math.min(HULLS, Math.min(m.hulls.size(), m.berthWhy.size()));
         buf.writeByte(n);
         for (int i = 0; i < n; i++) {
-            str(buf, m.starters.get(i));
+            str(buf, m.hulls.get(i));
             str(buf, m.berthWhy.get(i));
         }
         buf.writeInt(m.ship);
         str(buf, m.shipWhy);
-        str(buf, m.commissionWhy);
+        str(buf, m.nextWhy);
         buf.writeByte(m.condition);
-        buf.writeByte(m.standing);
-        buf.writeByte(m.brig);
-        buf.writeByte(m.flagship);
     }
 
     public static S2CShipwright decode(FriendlyByteBuf buf) {
         int npc = buf.readInt();
         String keeper = str(buf);
-        int n = Math.max(0, Math.min(STARTERS, buf.readByte()));
-        List<String> starters = new ArrayList<>();
+        int n = Math.max(0, Math.min(HULLS, buf.readByte()));
+        List<String> hulls = new ArrayList<>();
         List<String> why = new ArrayList<>();
         for (int i = 0; i < n; i++) {
-            starters.add(str(buf));
+            hulls.add(str(buf));
             why.add(str(buf));
         }
         int ship = buf.readInt();
         String shipWhy = str(buf);
-        String commissionWhy = str(buf);
-        return new S2CShipwright(npc, keeper, starters, why, ship, shipWhy, commissionWhy, Math.max(0, Math.min(100, buf.readByte())),
-            buf.readByte(), buf.readByte(), buf.readByte());
+        String nextWhy = str(buf);
+        return new S2CShipwright(npc, keeper, hulls, why, ship, shipWhy, nextWhy, Math.max(0, Math.min(100, buf.readByte())));
     }
 
     /** A string on the wire: its length (at most {@link #MOST}) and its characters. */

@@ -197,7 +197,7 @@ public final class ShipyardServer {
     }
 
     /**
-     * 5.1.1: the kit for slot {@code socket}'s kind made (paid in materials) into the inventory: never fitted by it (the pack's prompt);
+     * 5.1.1: the kit for slot {@code socket}'s kind made (paid in materials) into the inventory: never fitted by it;
      * one fits it by holding it aboard her and right-clicking the slot that glows (client/fleet/KitAim, {@link #place}).
      */
     static void install(ServerPlayer player, FleetShip ship, String socket) {
@@ -404,7 +404,7 @@ public final class ShipyardServer {
     }
 
     static void upgrade(ServerPlayer player, ServerLevel level, FleetShip ship) {
-        String why = ShipwrightServer.commissionBlocked(player, ship); // 5.1.2: her line, her state, one's standing
+        String why = ShipwrightServer.tradeUpBlocked(player, ship); // her line, her state
         if (why != null) {
             tell(player, why);
             return;
@@ -426,7 +426,7 @@ public final class ShipyardServer {
             tell(player, "Not enough open water here for the " + next.name);
             return;
         }
-        if (!pay(player, com.hexhaki.piece.fleet.Shipyard.commission(ship.type.bare, next, ship.health / Math.max(1.0F, ship.maxHealth)))) {
+        if (!pay(player, com.hexhaki.piece.fleet.Shipyard.tradeUp(ship.type.bare, next))) {
             return;
         }
         grown.owner = ship.owner != null ? ship.owner : player.m_20148_();
@@ -434,6 +434,9 @@ public final class ShipyardServer {
         grown.furniture.clear();
         Shipwright.Carry plan = Shipwright.carry(ship.type.bare, next, ship.installed, ship.rooms(), ship.furniture, grown.rooms());
         List<Shipwright.Part> back = new ArrayList<>();
+        if (!player.m_150110_().f_35937_) {
+            back.add(new Shipwright.Part(com.hexhaki.piece.fleet.ShipParts.hull(ship.type.bare.id), 1)); // 7.1.9: her old hull is kept
+        }
         for (String socket : plan.kept()) {
             grown.installed.add(socket);
             grown.takeChest(socket, ship);

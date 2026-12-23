@@ -1031,3 +1031,7 @@ M software/bernie/geckolib/cache/object/GeoBone getCubes ()Ljava/util/List;   # 
 M software/bernie/geckolib/cache/object/GeoBone isHidden ()Z   # [geckolib] public boolean isHidden() (GeoRenderer.renderCubesOfBone: if (bone.isHidden()) return;)
 M software/bernie/geckolib/cache/object/GeoQuad normal ()Lorg/joml/Vector3f;   # [geckolib] the record's own accessor (GeoRenderer.renderCube: quad.normal())
 M org/joml/Matrix4f get ([F)[F   # [lib] JOML 1.10.5 (Minecraft 1.20.1's own) org/joml/Matrix4f: public float[] get(float[] arr), the sixteen numbers column by column
+# 7.1.9: a ship's item's cooldown (fleet/FleetItem)
+C net/minecraft/world/item/ItemCooldowns   # [srg] joined.tsrg cfv: ItemCooldowns (yarn ItemCooldownManager), the return of Player.m_36335_
+M net/minecraft/world/entity/player/Player m_36335_ ()Lnet/minecraft/world/item/ItemCooldowns;   # [srg] getCooldowns: joined.tsrg byo "gi ()Lcfv; m_36335_"; intermediary METHOD byo ()Lcfv; method_7357 (yarn PlayerEntity.getItemCooldownManager)
+M net/minecraft/world/item/ItemCooldowns m_41524_ (Lnet/minecraft/world/item/Item;I)V   # [srg] addCooldown: joined.tsrg cfv "a (Lcfu;I)V m_41524_"; intermediary METHOD cfv (Lcfu;I)V method_7906 (yarn ItemCooldownManager.set)

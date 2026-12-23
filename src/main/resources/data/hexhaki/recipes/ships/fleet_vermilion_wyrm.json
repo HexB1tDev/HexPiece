@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MMM",
+    "S1S",
+    "hHa"
+  ],
+  "key": {
+    "M": {
+      "item": "hexhaki:ship_mast"
+    },
+    "S": {
+      "item": "hexhaki:ship_sail"
+    },
+    "1": {
+      "item": "minecraft:black_banner"
+    },
+    "h": {
+      "item": "hexhaki:ship_wheel"
+    },
+    "H": {
+      "item": "hexhaki:ship_hull_flagship"
+    },
+    "a": {
+      "item": "hexhaki:ship_anchor"
+    }
+  },
+  "result": {
+    "item": "hexhaki:fleet_vermilion_wyrm",
+    "count": 1
+  }
+}

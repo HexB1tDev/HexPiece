@@ -15,17 +15,14 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 5.1.2 (the pack's prompt, "Required shipwright NPC and fleet progression": "Implement the faction shipwright as the survival entry point
- * to sailing. A new player visits the dock, previews a starter, purchases it, takes the helm, comes back for a physical mast-and-sail
- * refit, then eventually trades into a larger hull"): the shipwright's counter's rules (pure; the server checks and pays them,
- * server/ShipwrightServer; the counter shows them, client/fleet/CounterScreen and ui/CounterView; FleetTests).
+ * The shipwright's counter's rules (pure; the server checks and pays them, server/ShipwrightServer; the counter shows them,
+ * client/fleet/CounterScreen and ui/CounterView; FleetTests).
  *
- * <p>The starters are the first hull of each line (the Cinderfin Sloop, the Tern Patrol Cutter); they are launched, owned, at the
- * shipwright's berth: the nearest open water near them where the whole hull fits ({@link #berthOrder}, her bow away from the shore). A
- * ship within {@link #DOCK} of the shipwright is "at the dock": her owner may refit her there (the hammer's menu, without the hammer) or
- * commission her line's next hull, paying its catalog price less the trade-in allowance of the old hull ({@link #allowance}: the
- * catalog's {@code trade_in}, 55 % of her price, her damage weighing half), when their standing is high enough ({@link #standingNeeded}).
- * HexPiece has no money: every price is paid in materials (fleet/Shipwright.priced).
+ * <p>7.1.9: ships are built, never sold. Every hull of both lines is on the counter with the parts she is put together from
+ * (fleet/ShipParts); with them in the pack, or the finished ship, she is launched, owned, at the shipwright's berth: the nearest open
+ * water near them where the whole hull fits ({@link #berthOrder}, her bow away from the shore). A ship within {@link #DOCK} of the
+ * shipwright is "at the dock": her owner may refit her there (the hammer's menu, without the hammer) or trade her up to her line's next
+ * hull, for that hull and the parts the bigger ship carries more of (ShipParts.tradeUp), her old hull given back.
  */
 public final class Shipyard {
     /** How near the shipwright one must stand to deal with them (blocks). */
@@ -45,16 +42,10 @@ public final class Shipyard {
     public static final int SHORE_BERTH = 32;
     public static final int SHORE_TRIES = 6;
     public static final int SHORE_APART = 16;
-    /** The catalog's trade-in: the fraction of her price allowed, and how much her condition weighs in it. */
-    public static final double TRADE_FRACTION = 0.55;
-    public static final double CONDITION_WEIGHT = 0.5;
-    /** The standing (Standing.level: a pirate's bounty band, a marine's honor band) a second- and a third-tier hull ask by default. */
-    public static final int BRIG_STANDING = 1;
-    public static final int FLAGSHIP_STANDING = 2;
     /** The counter's actions (network/C2SShipwright). */
-    public static final int BUY = 0;
+    public static final int BUILD = 0;
     public static final int HAMMER = 1;
-    public static final int COMMISSION = 2;
+    public static final int TRADE_UP = 2;
     public static final int REFIT = 3;
     /** 5.1.3: the counter closed (the shipwright free again). */
     public static final int LEAVE = 4;
@@ -62,69 +53,49 @@ public final class Shipyard {
     private Shipyard() {
     }
 
-    /** The starters: every first-tier hull no other hull trades up into, pirates' first. */
-    public static List<String> starters() {
+    /** Every hull a yard builds: the pirates' line from its smallest, then the Marines'. */
+    public static List<String> hulls() {
         List<String> out = new ArrayList<>();
         for (String side : new String[] {"pirate", "marine"}) {
-            for (String id : ShipTypes.IDS) {
-                ShipType t = ShipTypes.get(id);
-                if (t.side.equals(side) && t.tier == 1 && !tradedInto(id)) {
-                    out.add(id);
+            for (int tier = 1; tier <= 3; tier++) {
+                for (String id : ShipTypes.IDS) {
+                    ShipType t = ShipTypes.get(id);
+                    if (t.side.equals(side) && t.tier == tier) {
+                        out.add(id);
+                    }
                 }
             }
         }
         return out;
     }
 
-    static boolean tradedInto(String id) {
-        for (String other : ShipTypes.IDS) {
-            if (id.equals(ShipTypes.get(other).upgradeTo)) {
-                return true;
-            }
-        }
-        return false;
+    /**
+     * What building a ship of type {@code id} takes from a pack: the finished ship where there is one ({@code have} counts a material),
+     * else her parts.
+     */
+    public static List<Shipwright.Part> build(String id, java.util.function.ToIntFunction<String> have) {
+        String item = ShipParts.item(id);
+        return have.applyAsInt(item) > 0 ? List.of(new Shipwright.Part(item, 1)) : ShipParts.cost(item);
     }
 
-    /** What a starter costs. */
-    public static List<Shipwright.Part> starterCost(ShipType t) {
-        return Shipwright.priced(t.price);
+    /** What trading {@code old} up to {@code next} takes. */
+    public static List<Shipwright.Part> tradeUp(ShipType old, ShipType next) {
+        return ShipParts.tradeUp(old.bare.id, next.bare.id);
+    }
+
+    /** Whether all of {@code cost} is there ({@code have} counts a material). */
+    public static boolean covered(List<Shipwright.Part> cost, java.util.function.ToIntFunction<String> have) {
+        for (Shipwright.Part p : cost) {
+            if (have.applyAsInt(p.material()) < p.count()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** The shipwright's Hammer's price (an iron head on a plank handle). */
     public static List<Shipwright.Part> hammerCost() {
         return List.of(new Shipwright.Part(Shipwright.IRON, 3), new Shipwright.Part(Shipwright.PLANKS, 2));
-    }
-
-    /** The trade-in allowance for {@code old} (catalog price units) in {@code condition} (her health, 0..1). */
-    public static int allowance(ShipType old, double condition) {
-        double c = Math.max(0.0, Math.min(1.0, condition));
-        return (int) Math.round(old.price * TRADE_FRACTION * (1.0 - CONDITION_WEIGHT * (1.0 - c)));
-    }
-
-    /** What commissioning {@code next} costs, trading in {@code old} in {@code condition}. */
-    public static List<Shipwright.Part> commission(ShipType old, ShipType next, double condition) {
-        return Shipwright.priced(Math.max(0, next.price - allowance(old, condition)));
-    }
-
-    /** The standing a hull of {@code tier} asks ({@code brig}, {@code flagship}: the server's config). */
-    public static int standingNeeded(int tier, int brig, int flagship) {
-        return tier >= 3 ? flagship : tier == 2 ? brig : 0;
-    }
-
-    /** Why {@code player} of {@code level} may not commission a hull of {@code tier} (null: they may); creative: always. */
-    public static String standingBlocked(int tier, int level, int brig, int flagship, boolean creative) {
-        int needed = standingNeeded(tier, brig, flagship);
-        if (creative || level >= needed) {
-            return null;
-        }
-        long renown = renownFor(needed);
-        return "Needs a " + com.hexhaki.piece.PieceRules.berries(renown) + " bounty or a "
-            + com.hexhaki.piece.PieceRules.title(com.hexhaki.piece.Faction.MARINE, renown) + "'s honor";
-    }
-
-    /** The least renown of a standing level. */
-    public static long renownFor(int level) {
-        return com.hexhaki.piece.Standing.least(level);
     }
 
     /** A hull as the counter describes her; 5.2.4: her floors and their squares (fleet/DeckGrid), each hers to furnish by hand. */

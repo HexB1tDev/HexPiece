@@ -1,0 +1,73 @@
+{
+ "parent": "minecraft:recipes/root",
+ "criteria": {
+  "has_ship_frame": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": [
+       "hexhaki:ship_frame"
+      ]
+     }
+    ]
+   }
+  },
+  "has_ship_keel": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": [
+       "hexhaki:ship_keel"
+      ]
+     }
+    ]
+   }
+  },
+  "has_ship_planking": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": [
+       "hexhaki:ship_planking"
+      ]
+     }
+    ]
+   }
+  },
+  "has_iron_block": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": [
+       "minecraft:iron_block"
+      ]
+     }
+    ]
+   }
+  },
+  "has_the_recipe": {
+   "trigger": "minecraft:recipe_unlocked",
+   "conditions": {
+    "recipe": "hexhaki:ships/ship_hull_sloop"
+   }
+  }
+ },
+ "requirements": [
+  [
+   "has_iron_block",
+   "has_ship_frame",
+   "has_ship_keel",
+   "has_ship_planking",
+   "has_the_recipe"
+  ]
+ ],
+ "rewards": {
+  "recipes": [
+   "hexhaki:ships/ship_hull_sloop"
+  ]
+ }
+}

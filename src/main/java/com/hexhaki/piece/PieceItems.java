@@ -25,7 +25,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
 /**
- * 2.1.4: HexPiece's items: the owner's 25 katanas ({@code hexhaki:katana_<key>}, in the poster's order) and their own creative tab,
+ * 2.1.4: HexPiece's items: the 25 katanas ({@code hexhaki:katana_<key>}, in the poster's order) and their own creative tab,
  * "HexPiece Katanas", the grades from the lowest to the Supreme. The clothing (HexB1tDev's Grand Fleet) in its own tab, "HexPiece
  * Armor".
  */
@@ -60,7 +60,7 @@ public final class PieceItems {
 
     public static final RegistryObject<Item> COOKBOOK = ITEMS.register(com.hexhaki.piece.cooking.CookbookItem.ID,
         com.hexhaki.piece.cooking.CookbookItem::new);
-    /** 4.9.5: the owner's fleet: each ship's deed ({@code hexhaki:fleet_<ship>}, fleet/FleetItem), launched on open water. */
+    /** 4.9.5: the fleet: each ship as one carries her ({@code hexhaki:fleet_<ship>}, fleet/FleetItem), launched on open water. */
     public static final Map<String, RegistryObject<Item>> FLEET_DEEDS = new java.util.LinkedHashMap<>();
 
     static {
@@ -68,6 +68,14 @@ public final class PieceItems {
         for (String ship : com.hexhaki.piece.fleet.ShipTypes.IDS) {
             FLEET_DEEDS.put(ship, ITEMS.register("fleet_" + ship,
                 () -> new com.hexhaki.piece.fleet.FleetItem(ship, () -> PieceEntities.FLEET.get(ship).get())));
+        }
+    }
+    /** 7.1.9: the parts a ship is built from (fleet/ShipParts; hexhaki:ship_&lt;part&gt;), in the list's order. */
+    public static final Map<String, RegistryObject<Item>> SHIP_PARTS = new java.util.LinkedHashMap<>();
+
+    static {
+        for (com.hexhaki.piece.fleet.ShipParts.Made part : com.hexhaki.piece.fleet.ShipParts.parts()) {
+            SHIP_PARTS.put(part.id(), ITEMS.register(part.id(), () -> new com.hexhaki.piece.fleet.ShipPartItem(part)));
         }
     }
     /** 5.0.4: the shipwright's hammer (fleet/ShipwrightHammerItem): her fittings, hull, rig and look, from a menu. */
@@ -105,7 +113,7 @@ public final class PieceItems {
             KIT_ITEMS.put(kind, ITEMS.register(kind, () -> new com.hexhaki.piece.fleet.FittingKitItem(kind)));
         }
     }
-    /** 5.1.5: the owner's cabin collection, a piece each (fleet/FurnitureItem; hexhaki:&lt;piece&gt;), in the catalogue's order. */
+    /** 5.1.5: the cabin collection, a piece each (fleet/FurnitureItem; hexhaki:&lt;piece&gt;), in the catalogue's order. */
     public static final Map<String, RegistryObject<Item>> FURNITURE = new java.util.LinkedHashMap<>();
 
     static {
@@ -114,7 +122,7 @@ public final class PieceItems {
         }
     }
 
-    /** 5.2.6: the owner's figurehead carvings, one each (fleet/FigureheadItem; hexhaki:figurehead_&lt;carving&gt;), in the catalogue's order. */
+    /** 5.2.6: the figurehead carvings, one each (fleet/FigureheadItem; hexhaki:figurehead_&lt;carving&gt;), in the catalogue's order. */
     public static final Map<String, RegistryObject<Item>> FIGUREHEADS = new java.util.LinkedHashMap<>();
 
     static {
@@ -135,7 +143,7 @@ public final class PieceItems {
         RegistryObject<Item> item = FURNITURE.get(piece);
         return item == null ? null : item.get();
     }
-    /** 3.8.8: the owner's guns ({@code hexhaki:gun_<key>}). */
+    /** 3.8.8: the guns ({@code hexhaki:gun_<key>}). */
     public static final Map<com.hexhaki.piece.gun.Gun, RegistryObject<Item>> GUNS = new EnumMap<>(com.hexhaki.piece.gun.Gun.class);
 
     static {
@@ -191,8 +199,8 @@ public final class PieceItems {
         .m_257652_());
 
     /**
-     * 3.2.0 (the owner: "we're going to need a tab in Creative for only the fruits"): every Devil Fruit and nothing else, by rank
-     * (FruitRanks: the Legendary ones, then the Mythical, the Nika fruit last), each named in its rank's colour.
+     * Every Devil Fruit and nothing else, by rank (FruitRanks: the Legendary ones, then the Mythical, the Nika fruit last), each named in
+     * its rank's colour.
      */
     public static final RegistryObject<CreativeModeTab> FRUIT_TAB = TABS.register("fruits", () -> CreativeModeTab.builder()
         .m_257941_(Component.m_237113_("HexPiece Devil Fruits"))
@@ -210,13 +218,16 @@ public final class PieceItems {
         })
         .m_257652_());
 
-    /** 4.9.5: the owner's fleet, the pirates' ship first. */
+    /** 4.9.5: the fleet, the pirates' ship first. */
     public static final RegistryObject<CreativeModeTab> FLEET_TAB = TABS.register("fleet", () -> CreativeModeTab.builder()
         .m_257941_(Component.m_237113_("HexPiece Fleet"))
         .m_257737_(() -> new ItemStack(FLEET_DEEDS.values().iterator().next().get(), 1))
         .m_257501_((parameters, output) -> {
             for (RegistryObject<Item> deed : FLEET_DEEDS.values()) {
                 output.m_246342_(new ItemStack(deed.get(), 1));
+            }
+            for (RegistryObject<Item> part : SHIP_PARTS.values()) {
+                output.m_246342_(new ItemStack(part.get(), 1));
             }
             output.m_246342_(new ItemStack(SHIPWRIGHT_HAMMER.get(), 1));
             output.m_246342_(new ItemStack(CANNONBALL.get(), 1));

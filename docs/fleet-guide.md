@@ -7,7 +7,7 @@ bigger version of one, and what happens automatically.
 
 | What | How |
 |---|---|
-| Get a ship | Each ship has a deed in the creative tab **HexPiece Fleet** ("Vermilion Wyrm", "G-8 Breakwater"). Look at open water and use the deed to launch her. If there isn't room she's refused. |
+| Get a ship | Craft her parts (keel, hull frame, hull planking, mast, sail, helm, anchor), put the hull together, then the ship, all at a crafting table; or bring the parts to a shipwright, who puts her together and launches her at the yard. Look at open water and use the ship to launch her. If there is no room she stays in the pack and the chat says why. The recipes are one list: `data/hexhaki/ship_parts.json` (`tools/ship_parts.py`). |
 | Steer | Use the ship's wheel to take the helm. **W/S** set and take in sail (backed, furled, then 3 steps of sail), **A/D** turn the rudder, **Space** drops or raises the anchor. She speeds up and slows down gradually and turns faster the faster she goes. At anchor she stops hard. |
 | Fire | Use a gun to man it. Look to aim (within each gun's own limits), attack to fire. Shots fall with gravity and burst on blocks, creatures and other ships. Leaving a gun sets you down behind it. |
 | Load (5.1.8) | Craft **cannonballs** (1 iron ingot + 1 gunpowder = 4) and right-click a gun with them, one ball a click (manned or not): a deck cannon holds 1, a triple turret 3. A gun fires only what's loaded (an empty one clicks); in creative guns fire unloaded. Loaded balls stay in her guns, go across on a trade-up and come back when a gun is taken off. |
@@ -137,7 +137,7 @@ Built from your HexPiece_Modular_Fleet2 pack:
   and its model patch in `resource`); a gun with an `equipment_socket` works only once that slot is fitted. The build merges every slot's model
   into her geo as hidden bones, and the game shows the ones fitted.
 - **The Shipwright's Hammer** (Fleet tab): right-click on or near your ship. Tabs: **Fittings** (fit or remove each slot),
-  **Hull** (trade up to the next size; the small ships' topsail rig), **Look** (the pack's `customization/<ship>_options.json`: the
+  **Hull** (trade up to the next size for its crafted hull and the parts the bigger ship carries more of; the small ships' topsail rig), **Look** (the pack's `customization/<ship>_options.json`: the
   flagships' figurehead, stern, lamp and the rest). Costs are in Minecraft materials (the costs table is in .github/release-notes-5.0.4.md);
   creative is free. Only her owner or an operator can use it on her.
 - **A new rig** is a `rigs` entry in the catalog (its own geo and animation; `sail_area_factor`, `mast_mass_factor`,

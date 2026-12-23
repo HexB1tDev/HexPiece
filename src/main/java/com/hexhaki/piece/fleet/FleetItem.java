@@ -28,10 +28,11 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 4.9.5: a ship's deed ({@code hexhaki:fleet_vermilion_wyrm}, {@code hexhaki:fleet_g8_breakwater}): used looking at open water, the ship
- * is launched there, her stern a little beyond the water looked at and her bow the way the player looks, her waterline on the water's
- * surface; refused where her hull would meet the ground, a dock or another ship (fleet/FleetShip.blocked: every probe of her skin in the
- * open). The deed is spent unless in creative. A ship is taken out of the world with /kill.
+ * A ship as one carries her ({@code hexhaki:fleet_vermilion_wyrm}, ...), put together at a crafting table from her parts (fleet/ShipParts):
+ * used looking at open water, she is launched there, her stern a little beyond the water looked at and her bow the way the player looks,
+ * her waterline on the water's surface; where the shore, a dock or another ship is in her way (fleet/FleetShip.blocked: every probe of her
+ * skin in the open) she is set further out along the look, to {@link #OUT} blocks. What keeps her from being launched is said once a try.
+ * The item is spent unless in creative.
  */
 public final class FleetItem extends Item {
     /** How far the water may be looked for (blocks) and in what steps. */
@@ -39,6 +40,10 @@ public final class FleetItem extends Item {
     static final double STEP = 0.2;
     /** Her stern this far beyond the water looked at (blocks). */
     static final double CLEAR = 1.5;
+    /** How much further out a free place is looked for (blocks), and in what steps; the ticks between two tries. */
+    static final double OUT = 32.0;
+    static final double OUT_STEP = 2.0;
+    static final int AGAIN = 20;
 
     private final String ship;
     private final java.util.function.Supplier<EntityType<FleetShip>> type;
@@ -53,40 +58,47 @@ public final class FleetItem extends Item {
     public InteractionResultHolder<ItemStack> m_7203_(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.m_21120_(hand);
         Vec3 water = water(level, player);
-        if (water == null) {
-            if (!level.f_46443_) {
-            }
-            return InteractionResultHolder.m_19100_(stack);
-        }
         if (level.f_46443_) {
-            return InteractionResultHolder.m_19090_(stack);
+            return water == null ? InteractionResultHolder.m_19100_(stack) : InteractionResultHolder.m_19090_(stack);
         }
-        String oneShip = com.hexhaki.piece.server.ShipBoard.oneShipBlocked((net.minecraft.server.level.ServerPlayer) player); // 5.4.9
-        if (oneShip != null) {
-            return InteractionResultHolder.m_19100_(stack);
-        }
+        net.minecraft.server.level.ServerPlayer owner = (net.minecraft.server.level.ServerPlayer) player;
         ShipType t = ShipTypes.get(this.ship);
+        owner.m_36335_().m_41524_(this, AGAIN); // the use key held: one try, one answer
+        if (water == null) {
+            return this.kept(owner, t, stack, "is launched by looking at open water, within " + (int) REACH + " blocks");
+        }
+        String oneShip = com.hexhaki.piece.server.ShipBoard.oneShipBlocked(owner); // 5.4.9
+        if (oneShip != null) {
+            return this.kept(owner, t, stack, oneShip);
+        }
         double h = Math.toRadians(player.m_146908_());
         double fx = -Math.sin(h);
         double fz = Math.cos(h);
-        double back = t.maxZ + CLEAR;
         FleetShip s = this.type.get().m_20615_(level);
         if (s == null) {
             return InteractionResultHolder.m_19100_(stack);
         }
-        s.place(water.f_82479_ + fx * back, water.f_82480_, water.f_82481_ + fz * back, h);
-        if (s.blocked(level, s.frame) > 0) {
-            return InteractionResultHolder.m_19100_(stack);
+        boolean free = false;
+        for (double out = 0.0; out <= OUT && !free; out += OUT_STEP) {
+            double back = t.maxZ + CLEAR + out;
+            s.place(water.f_82479_ + fx * back, water.f_82480_, water.f_82481_ + fz * back, h);
+            free = s.blocked(level, s.frame) == 0;
         }
-        s.owner = player.m_20148_(); // 5.0.4: hers who launched her (the shipwright's hammer refits her for them)
-        s.refit();
-        ((ServerLevel) level).m_7967_(s);
-        FleetShip.starterFurniture(player); // 5.2.4: her bench and stove, to set anywhere aboard her
-        FleetSounds.launch(s);
+        if (!free) {
+            return this.kept(owner, t, stack, "needs more open water: she is " + (int) Math.ceil(t.maxZ - t.minZ) + " blocks long and "
+                + (int) Math.ceil(t.maxX - t.minX) + " wide");
+        }
+        com.hexhaki.piece.server.ShipwrightServer.launch(owner, (ServerLevel) level, s);
         if (!player.m_150110_().f_35937_) {
             stack.m_41774_(1);
         }
         return InteractionResultHolder.m_19090_(stack);
+    }
+
+    /** Not launched: why, said in the chat; the item kept. */
+    private InteractionResultHolder<ItemStack> kept(net.minecraft.server.level.ServerPlayer player, ShipType t, ItemStack stack, String why) {
+        com.hexhaki.piece.server.Say.to(player, com.hexhaki.piece.server.Say.SEA, t.name, why);
+        return InteractionResultHolder.m_19100_(stack);
     }
 
     /** The water's surface the player looks at (the first water along the look, from the eyes), or null within reach. */

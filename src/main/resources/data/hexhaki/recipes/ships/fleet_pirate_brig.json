@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "M1M",
+    "SGS",
+    "hHa"
+  ],
+  "key": {
+    "M": {
+      "item": "hexhaki:ship_mast"
+    },
+    "1": {
+      "item": "minecraft:black_banner"
+    },
+    "S": {
+      "item": "hexhaki:ship_sail"
+    },
+    "G": {
+      "item": "minecraft:gold_block"
+    },
+    "h": {
+      "item": "hexhaki:ship_wheel"
+    },
+    "H": {
+      "item": "hexhaki:ship_hull_brig"
+    },
+    "a": {
+      "item": "hexhaki:ship_anchor"
+    }
+  },
+  "result": {
+    "item": "hexhaki:fleet_pirate_brig",
+    "count": 1
+  }
+}

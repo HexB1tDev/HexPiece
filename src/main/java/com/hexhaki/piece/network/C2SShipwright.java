@@ -16,10 +16,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 
 /**
- * 5.1.2: the shipwright's counter's word (client/fleet/CounterScreen -> server/ShipwrightServer): {@code action} (fleet/Shipyard: BUY a
- * starter, the HAMMER, COMMISSION her next hull, REFIT her at the dock; and a refresh, -1) at the counter of shipwright {@code npc};
- * {@code a} the starter's index in the server's own list (BUY) or the ship's id (COMMISSION, REFIT). Nothing here is trusted: no price,
- * no place and no owner; the server finds them all again.
+ * The shipwright's counter's word (client/fleet/CounterScreen -> server/ShipwrightServer): {@code action} (fleet/Shipyard: BUILD a ship,
+ * the HAMMER, TRADE_UP to her next hull, REFIT her at the dock; and a refresh, -1) at the counter of shipwright {@code npc}; {@code a}
+ * the hull's index in the server's own list (BUILD) or the ship's id (TRADE_UP, REFIT). Nothing here is trusted: no parts, no place and
+ * no owner; the server finds them all again.
  */
 public record C2SShipwright(int npc, int action, int a) {
     public static void encode(C2SShipwright m, FriendlyByteBuf buf) {

@@ -11,10 +11,8 @@
 package com.hexhaki.piece.quest;
 
 /**
- * The owner's Progression list, phase 2 (the owner: "a centralized, event-driven quest framework that detects ship destruction,
- * repairs, cooking, civilian interactions, dating, marriage, childbirth, bounty changes, combat, treasure discoveries and other existing
- * gameplay actions"): every deed a quest counts, posted by the system where it happens (server/Quests.post), with a detail that a quest's
- * objective may filter on (a beast's kind, a civilian's UUID, a food's id). By name (saved so): never rename.
+ * Every deed a quest counts, posted by the system where it happens (server/Quests.post), with a
+ * detail that a quest's objective may filter on (a beast's kind, a civilian's UUID, a food's id). By name (saved so): never rename.
  */
 public enum Deed {
     /** A foe beaten; detail "npc:pirate", "npc:marine", "civilian", "player", "mob", "beast:&lt;kind&gt;", "shanks". */
@@ -51,7 +49,7 @@ public enum Deed {
     RENOWN,
     /** A blow dodged with Observation. */
     DODGE,
-    /** A ship bought. */
+    /** A ship of the player's own launched. */
     SHIP_BUY,
     /** A fitting installed on a ship (detail its slot). */
     SHIP_FIT,

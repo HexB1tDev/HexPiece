@@ -611,38 +611,107 @@ public final class FleetTests {
     }
 
     /**
-     * 5.1.2 (the pack's prompt, "Required shipwright NPC and fleet progression"): the starters are the two first hulls, pirates' first;
-     * a starter costs its catalog price in materials; the trade-in allowance is 55 % of the old hull's price, her damage weighing half;
-     * the next hull costs its price less it; the brig and the flagship ask the standings set; her facts are the pack's (the sloop: 18
-     * blocks, 4 seats, 2 mounts, one mast; 5.1.6: places for 1 bed and 4 chests in her rooms; 5.1.9: her 4 thwarts and her rooms' 2
-     * places for a chair or a stool, 6 seats); the berth is looked for nearest first, her bow away from the shipwright;
-     * a shipwright asked about ships opens the counter (and only a shipwright offers it); the villages' shipwright look is the trade's.
+     * 7.1.9: what the ships are built from (fleet/ShipParts, data/hexhaki/ship_parts.json): every ship takes her line's hull, a mast for each
+     * she has, a helm, an anchor and her side's banner, and more gold the bigger she is; the crafting table's own recipes are exactly the
+     * list's, no two alike (nor mirrored: the table takes a recipe either way round), each told to the recipe book; trading up takes the
+     * bigger hull and the parts she carries more of; a finished ship in the pack is launched instead of built.
+     */
+    static void parts(ShipType sloop, ShipType brig) throws Exception {
+        java.util.Set<String> shapes = new java.util.HashSet<>();
+        java.util.Map<String, String> files = new java.util.TreeMap<>();
+        for (com.hexhaki.piece.fleet.ShipParts.Made p : com.hexhaki.piece.fleet.ShipParts.parts()) {
+            files.put(p.id(), "hexhaki:" + p.id());
+            java.nio.file.Path icon = java.nio.file.Path.of("src/main/resources/assets/hexhaki/textures/item/fleet/" + p.id() + ".png");
+            Check.that(java.nio.file.Files.exists(icon) && java.nio.file.Files.exists(java.nio.file.Path.of(
+                "src/main/resources/assets/hexhaki/models/item/" + p.id() + ".json")), p.id() + " has its icon and its model");
+            Check.that(java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"))
+                .contains("\"item.hexhaki." + p.id() + "\": \"" + p.name() + "\""), p.id() + " has its name");
+        }
+        int gold = 0;
+        for (String id : ShipTypes.IDS) {
+            files.put("fleet_" + id, com.hexhaki.piece.fleet.ShipParts.item(id));
+        }
+        for (Map.Entry<String, String> e : files.entrySet()) {
+            Map<?, ?> made = (Map<?, ?>) com.hexhaki.piece.fleet.MiniJson.parse(java.nio.file.Files.readString(
+                java.nio.file.Path.of("src/main/resources/data/hexhaki/recipes/ships/" + e.getKey() + ".json")));
+            Check.that("minecraft:crafting_shaped".equals(made.get("type")) && e.getValue().equals(((Map<?, ?>) made.get("result")).get("item")),
+                e.getKey() + ": a shaped recipe for " + e.getValue());
+            String[] grid = new String[9];
+            java.util.Arrays.fill(grid, "");
+            java.util.List<?> rows = (java.util.List<?>) made.get("pattern");
+            for (int y = 0; y < rows.size(); y++) {
+                String row = (String) rows.get(y);
+                for (int x = 0; x < row.length(); x++) {
+                    if (row.charAt(x) != ' ') {
+                        Map<?, ?> in = (Map<?, ?>) ((Map<?, ?>) made.get("key")).get(String.valueOf(row.charAt(x)));
+                        grid[y * 3 + x] = in.containsKey("tag") ? "#" + in.get("tag") : (String) in.get("item");
+                    }
+                }
+            }
+            Check.that(java.util.Arrays.equals(grid, com.hexhaki.piece.fleet.ShipParts.grid(e.getValue())), e.getKey()
+                + ": the crafting table's recipe is the counter's");
+            String[] mirrored = {grid[2], grid[1], grid[0], grid[5], grid[4], grid[3], grid[8], grid[7], grid[6]};
+            Check.that(!shapes.contains(String.join(",", grid)) && !shapes.contains(String.join(",", mirrored)), e.getKey() + ": no other's recipe");
+            shapes.add(String.join(",", grid));
+            Check.that(java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/data/hexhaki/advancements/recipes/ships/"
+                + e.getKey() + ".json")).contains("hexhaki:ships/" + e.getKey()), e.getKey() + ": told to the recipe book");
+        }
+        try (java.util.stream.Stream<java.nio.file.Path> all = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/hexhaki/recipes/ships"))) {
+            Check.that(all.count() == files.size(), "and no recipe beside the list's");
+        }
+        for (int i = 0; i < com.hexhaki.piece.fleet.Shipyard.hulls().size(); i++) {
+            ShipType t = load(com.hexhaki.piece.fleet.Shipyard.hulls().get(i));
+            java.util.Map<String, Integer> takes = new java.util.HashMap<>();
+            for (com.hexhaki.piece.fleet.Shipwright.Part p : com.hexhaki.piece.fleet.ShipParts.cost(com.hexhaki.piece.fleet.ShipParts.item(t.id))) {
+                takes.put(p.material(), p.count());
+            }
+            String hull = com.hexhaki.piece.fleet.ShipParts.hull(t.id);
+            Check.that(hull.endsWith(t.tier == 1 ? "sloop" : t.tier == 2 ? "brig" : "flagship") && takes.get(hull) == 1, t.name + ": her hull, " + hull);
+            Check.that(takes.getOrDefault("hexhaki:ship_mast", 0) == t.tier && takes.get("hexhaki:ship_wheel") == 1 && takes.get("hexhaki:ship_anchor") == 1
+                && takes.get("hexhaki:ship_sail") >= 1, t.name + ": a mast for each she carries, sails, a helm, an anchor: " + takes);
+            Check.that(takes.containsKey("pirate".equals(t.side) ? "minecraft:black_banner" : "minecraft:white_banner"), t.name + ": her side's banner");
+            int blocks = 0;
+            for (com.hexhaki.piece.fleet.Shipwright.Part p : com.hexhaki.piece.fleet.ShipParts.raw(com.hexhaki.piece.fleet.ShipParts.item(t.id))) {
+                Check.that(!p.material().startsWith("hexhaki:"), t.name + ": from the raw materials up");
+                blocks += "minecraft:gold_block".equals(p.material()) ? p.count() : 0;
+            }
+            gold = t.tier == 1 ? 0 : gold;
+            Check.that(blocks > gold, t.name + ": more blocks of gold the bigger she is: " + blocks);
+            gold = blocks;
+        }
+        Check.that(gold == 6, "a flagship: six blocks of gold (" + gold + ")");
+        java.util.List<com.hexhaki.piece.fleet.Shipwright.Part> up = com.hexhaki.piece.fleet.Shipyard.tradeUp(sloop, brig);
+        Check.that(up.equals(java.util.List.of(new com.hexhaki.piece.fleet.Shipwright.Part("hexhaki:ship_hull_brig", 1),
+            new com.hexhaki.piece.fleet.Shipwright.Part("hexhaki:ship_mast", 1), new com.hexhaki.piece.fleet.Shipwright.Part("hexhaki:ship_sail", 1))),
+            "a sloop traded up: a brig hull, one more mast, one more sail: " + up);
+        Check.that(com.hexhaki.piece.fleet.Shipyard.tradeUp(brig, load("vermilion_wyrm")).equals(java.util.List.of(
+            new com.hexhaki.piece.fleet.Shipwright.Part("hexhaki:ship_hull_flagship", 1), new com.hexhaki.piece.fleet.Shipwright.Part("hexhaki:ship_mast", 1))),
+            "a brig: a flagship hull and one more mast");
+        Check.that(com.hexhaki.piece.fleet.Shipyard.build("pirate_brig", m -> m.equals("hexhaki:fleet_pirate_brig") ? 1 : 64).equals(
+            java.util.List.of(new com.hexhaki.piece.fleet.Shipwright.Part("hexhaki:fleet_pirate_brig", 1))), "a finished ship is launched, no part taken");
+        Check.that(com.hexhaki.piece.fleet.Shipyard.build("pirate_brig", m -> 0).size() == 7
+            && !com.hexhaki.piece.fleet.Shipyard.covered(com.hexhaki.piece.fleet.Shipyard.build("pirate_brig", m -> 0), m -> 0), "else her parts, all of them");
+        Check.that("2 masts".equals(com.hexhaki.piece.fleet.Shipwright.materialName("hexhaki:ship_mast", 2))
+            && "1 brig hull".equals(com.hexhaki.piece.fleet.Shipwright.materialName("hexhaki:ship_hull_brig", 1))
+            && "4 string".equals(com.hexhaki.piece.fleet.Shipwright.materialName("minecraft:string", 4)), "the parts by name");
+    }
+
+    /**
+     * The shipwright's yard: every hull of both lines on the counter and what each is built from ({@link #parts}); her facts are the pack's
+     * (the sloop: 18 blocks, 4 seats, 2 mounts, one mast; 5.1.9: her 4 thwarts); the berth is looked for nearest first, her bow away from
+     * the shipwright; a shipwright asked about ships opens the counter (and only a shipwright offers it); the villages' shipwright look is
+     * the trade's.
      */
     static void shipyard() throws Exception {
         for (String id : ShipTypes.IDS) {
             load(id);
         }
-        Check.that(com.hexhaki.piece.fleet.Shipyard.starters().equals(java.util.List.of("cinderfin_sloop", "tern_patrol_cutter")),
-            "the starters: the Cinderfin Sloop, then the Tern Patrol Cutter (" + com.hexhaki.piece.fleet.Shipyard.starters() + ")");
+        Check.that(com.hexhaki.piece.fleet.Shipyard.hulls().equals(java.util.List.of("cinderfin_sloop", "pirate_brig", "vermilion_wyrm",
+            "tern_patrol_cutter", "marine_patrol_brig", "g8_breakwater")), "every hull is on the counter, a line a column: "
+            + com.hexhaki.piece.fleet.Shipyard.hulls());
         ShipType sloop = load("cinderfin_sloop");
         ShipType brig = load("pirate_brig");
-        Check.that(com.hexhaki.piece.fleet.Shipyard.starterCost(sloop).equals(java.util.List.of(
-            new com.hexhaki.piece.fleet.Shipwright.Part(com.hexhaki.piece.fleet.Shipwright.PLANKS, 20),
-            new com.hexhaki.piece.fleet.Shipwright.Part(com.hexhaki.piece.fleet.Shipwright.IRON, 4),
-            new com.hexhaki.piece.fleet.Shipwright.Part(com.hexhaki.piece.fleet.Shipwright.GOLD, 1))), "a sloop: 20 planks, 4 iron, 1 gold");
-        Check.that(com.hexhaki.piece.fleet.Shipyard.allowance(sloop, 1.0) == 495, "a whole sloop's trade-in: 55 % of 900");
-        Check.that(com.hexhaki.piece.fleet.Shipyard.allowance(sloop, 0.0) == 248, "a wrecked sloop's: half of that");
-        java.util.List<com.hexhaki.piece.fleet.Shipwright.Part> trade = com.hexhaki.piece.fleet.Shipyard.commission(sloop, brig, 1.0);
-        Check.that(trade.get(0).count() == 74 && trade.get(1).count() == 15 && trade.get(2).count() == 5,
-            "the brig for a whole sloop: 3705 in materials (74 planks, 15 iron, 5 gold): " + trade);
-        Check.that(com.hexhaki.piece.fleet.Shipwright.upgrade(brig).get(0).count() > trade.get(0).count(), "the trade-in takes something off");
-        Check.that(com.hexhaki.piece.fleet.Shipyard.standingNeeded(1, 1, 2) == 0 && com.hexhaki.piece.fleet.Shipyard.standingNeeded(2, 1, 2) == 1
-            && com.hexhaki.piece.fleet.Shipyard.standingNeeded(3, 1, 2) == 2, "standings: none, the brig's, the flagship's");
-        String asks = com.hexhaki.piece.fleet.Shipyard.standingBlocked(2, 0, 1, 2, false);
-        Check.that("Needs a 20,000,000 bounty or a Lieutenant's honor".equals(asks), "a brig asks a 20,000,000 bounty or a Lieutenant's honor: "
-            + asks);
-        Check.that(com.hexhaki.piece.fleet.Shipyard.standingBlocked(2, 1, 1, 2, false) == null
-            && com.hexhaki.piece.fleet.Shipyard.standingBlocked(3, 0, 1, 2, true) == null, "enough standing, or creative: free to commission");
+        parts(sloop, brig);
         com.hexhaki.piece.fleet.Shipyard.Facts f = com.hexhaki.piece.fleet.Shipyard.facts(sloop, "working");
         // (5.1.9: her seats her four thwarts and her two places for a chair or a stool; 5.2.4: her floors and their squares, hers to furnish)
         Check.that(f.length() == 18 && f.seats() == 4 && f.mounts() == 2 && f.floors() == 2 && f.squares() > 400 && f.side().equals("pirate")
@@ -1804,31 +1873,71 @@ public final class FleetTests {
     }
 
     /**
-     * 5.1.2: the counter as the menu has it (ui/CounterView): a starter one cannot pay for is greyed with "Not enough materials", one
-     * with no berth with the berth's reason; creative pays nothing; with no ship at the dock, refit and commission give the reason; with
-     * the sloop at the dock, the brig is offered, its price less her trade-in, what it asks of one's standing.
+     * The counter as the menu has it (ui/CounterView): a ship whose parts are not all there is greyed and says so, one with no berth with the
+     * berth's reason, a finished one is launched; creative pays nothing; with no ship at the dock, refit and the next hull give the reason;
+     * with the sloop at the dock, the brig is offered for her hull and the parts she carries more of; a part's recipe opens on the stage in
+     * her place, its own parts from there, and closes the way it came.
      */
     static void counter() throws Exception {
         com.hexhaki.piece.ui.CounterView.State s = new com.hexhaki.piece.ui.CounterView.State();
-        java.util.List<String> starters = com.hexhaki.piece.fleet.Shipyard.starters();
-        com.hexhaki.piece.ui.CounterView.fill(s, "Tomas the Shipwright", starters, java.util.List.of("", "No open water near this yard where she fits"),
-            -1, null, "", 100, "working", "None of your ships lies at this dock", "", 0, 1, 2, false, m -> 0);
-        Check.that(!com.hexhaki.piece.ui.CounterView.enabled(s, "buy") && com.hexhaki.piece.ui.CounterView.why(s, "buy").equals("Not enough materials"),
-            "a starter not paid for: greyed, and why");
+        java.util.List<String> hulls = com.hexhaki.piece.fleet.Shipyard.hulls();
+        java.util.List<String> why = java.util.List.of("", "", "", "No open water near this yard where she fits", "", "");
+        com.hexhaki.piece.ui.CounterView.fill(s, "Tomas the Shipwright", hulls, why, -1, null, "", 100, "No ship of one's own lies at this dock", "",
+            false, m -> 0);
+        Check.that(!com.hexhaki.piece.ui.CounterView.enabled(s, "build") && com.hexhaki.piece.ui.CounterView.why(s, "build").equals("Parts still missing"),
+            "a ship whose parts are not there: greyed, and why");
+        s.pick = 3;
+        Check.that(com.hexhaki.piece.ui.CounterView.why(s, "build").startsWith("No open water"), "a ship with no berth: why");
+        Check.that(!com.hexhaki.piece.ui.CounterView.enabled(s, "refit") && com.hexhaki.piece.ui.CounterView.why(s, "next").startsWith("No ship"),
+            "no ship at the dock: refit and the next hull say so");
+        com.hexhaki.piece.ui.CounterView.fill(s, "Tomas the Shipwright", hulls, why, -1, null, "", 100, "", "", false,
+            m -> m.equals("hexhaki:fleet_pirate_brig") ? 1 : 0);
         s.pick = 1;
-        Check.that(com.hexhaki.piece.ui.CounterView.why(s, "buy").startsWith("No open water"), "a starter with no berth: why");
-        Check.that(!com.hexhaki.piece.ui.CounterView.enabled(s, "refit") && com.hexhaki.piece.ui.CounterView.why(s, "commission").startsWith("None of"),
-            "no ship at the dock: refit and commission say so");
-        com.hexhaki.piece.ui.CounterView.fill(s, "Tomas the Shipwright", starters, java.util.List.of("", ""), 42, load("cinderfin_sloop"), "Wren",
-            80, "working", "", "", 0, 1, 2, true, m -> 0);
+        Check.that(com.hexhaki.piece.ui.CounterView.enabled(s, "build") && s.hulls.get(1).finished(), "a finished ship in the pack: launched");
+        java.util.Map<String, Integer> bag = new java.util.HashMap<>();
+        for (com.hexhaki.piece.fleet.Shipwright.Part p : com.hexhaki.piece.fleet.ShipParts.cost("hexhaki:fleet_cinderfin_sloop")) {
+            bag.put(p.material(), p.count());
+        }
+        com.hexhaki.piece.ui.CounterView.fill(s, "Tomas the Shipwright", hulls, why, -1, null, "", 100, "", "", false, m -> bag.getOrDefault(m, 0));
         s.pick = 0;
-        Check.that(com.hexhaki.piece.ui.CounterView.enabled(s, "buy") && com.hexhaki.piece.ui.CounterView.enabled(s, "refit"), "creative: free");
-        Check.that("pirate_brig".equals(s.next) && !s.saved.isEmpty() && s.needs.contains("20,000,000"), "her next hull, her trade-in, what it asks: "
-            + s.next + " " + s.saved + " " + s.needs);
-        s.tab = com.hexhaki.piece.ui.CounterView.COMMISSION;
-        Check.that("pirate_brig".equals(com.hexhaki.piece.ui.CounterView.staged(s)), "the stage shows the brig on the Commission tab");
+        Check.that(com.hexhaki.piece.ui.CounterView.enabled(s, "build"), "all her parts there: built");
+        com.hexhaki.piece.ui.CounterView.fill(s, "Tomas the Shipwright", hulls, why, 42, load("cinderfin_sloop"), "Wren", 80, "", "", true, m -> 0);
+        Check.that(com.hexhaki.piece.ui.CounterView.enabled(s, "build") && com.hexhaki.piece.ui.CounterView.enabled(s, "refit")
+            && com.hexhaki.piece.ui.CounterView.enabled(s, "next"), "creative: free");
+        Check.that("pirate_brig".equals(s.next) && s.nextCost.size() == 3 && "sloop hull".equals(s.back), "her next hull, what it takes, what comes back: "
+            + s.next + " " + s.nextCost + " " + s.back);
+        s.tab = com.hexhaki.piece.ui.CounterView.NEXT;
+        Check.that("pirate_brig".equals(com.hexhaki.piece.ui.CounterView.staged(s)), "the stage shows the brig on the Next hull tab");
         s.tab = com.hexhaki.piece.ui.CounterView.REFIT;
         Check.that("cinderfin_sloop".equals(com.hexhaki.piece.ui.CounterView.staged(s)), "and her on the Refit tab");
+        s.tab = com.hexhaki.piece.ui.CounterView.BUILD;
+        s.pick = 2;
+        for (int[] screen : new int[][] {{640, 360}, {427, 240}, {320, 240}}) {
+            com.hexhaki.piece.ui.CreationView.Layout l = com.hexhaki.piece.ui.CounterView.layout(screen[0], screen[1]);
+            // the flagship's hull, middle of the bottom row of her grid; then the brig hull, middle of its own grid on the stage
+            String hull = find(l, s, "part:hexhaki:ship_hull_flagship");
+            Check.that(hull != null && com.hexhaki.piece.ui.CounterView.click(s, hull) && com.hexhaki.piece.ui.CounterView.staged(s).isEmpty(),
+                "a part clicked: its recipe on the stage");
+            String inner = find(l, s, "part:hexhaki:ship_hull_brig");
+            Check.that(inner != null && com.hexhaki.piece.ui.CounterView.click(s, inner) && s.open.size() == 2, "and a part of it from there");
+            for (int k = 0; k < 2; k++) {
+                Check.that(com.hexhaki.piece.ui.CounterView.click(s, find(l, s, "back")), "back");
+            }
+            Check.that(s.open.isEmpty() && "vermilion_wyrm".equals(com.hexhaki.piece.ui.CounterView.staged(s)) && find(l, s, "build") != null,
+                "to the ship; the button where the grid does not cover it");
+        }
+    }
+
+    /** {@code what} if some place of the counter answers it (null: none). */
+    private static String find(com.hexhaki.piece.ui.CreationView.Layout l, com.hexhaki.piece.ui.CounterView.State s, String what) {
+        for (int y = 0; y < l.height(); y += 3) {
+            for (int x = 0; x < l.width(); x += 3) {
+                if (what.equals(com.hexhaki.piece.ui.CounterView.at(l, s, x, y))) {
+                    return what;
+                }
+            }
+        }
+        return null;
     }
 
     /**

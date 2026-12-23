@@ -361,6 +361,7 @@ added net/minecraft/world/item/Item initClient void initClient()
 added net/minecraft/world/item/Item initializeClient void initializeClient(java.util.function.Consumer)
 added net/minecraft/world/item/Item isRepairable boolean isRepairable(ItemStack)
 added net/minecraft/world/item/Item setNoRepair Item.Properties setNoRepair()
+scanned net/minecraft/world/item/ItemCooldowns none
 scanned net/minecraft/world/item/ItemDisplayContext 9edc32fbc599046af051b710ae656fad715b5d2dcc8e9c1139248e8798ec87eb
 added net/minecraft/world/item/ItemDisplayContext ItemDisplayContext private ItemDisplayContext(net.minecraft.resources.ResourceLocation,ItemDisplayContext)
 added net/minecraft/world/item/ItemDisplayContext create ItemDisplayContext create(String,net.minecraft.resources.ResourceLocation,.annotation.Nullable)

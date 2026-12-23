@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "1MS",
+    "hHa",
+    " G "
+  ],
+  "key": {
+    "1": {
+      "item": "minecraft:black_banner"
+    },
+    "M": {
+      "item": "hexhaki:ship_mast"
+    },
+    "S": {
+      "item": "hexhaki:ship_sail"
+    },
+    "h": {
+      "item": "hexhaki:ship_wheel"
+    },
+    "H": {
+      "item": "hexhaki:ship_hull_sloop"
+    },
+    "a": {
+      "item": "hexhaki:ship_anchor"
+    },
+    "G": {
+      "item": "minecraft:gold_block"
+    }
+  },
+  "result": {
+    "item": "hexhaki:fleet_cinderfin_sloop",
+    "count": 1
+  }
+}

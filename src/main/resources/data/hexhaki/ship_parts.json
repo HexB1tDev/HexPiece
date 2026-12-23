@@ -1,0 +1,41 @@
+{
+  "parts": [
+    {"id": "ship_keel", "name": "Ship's Keel", "note": "The spine of a hull.", "stack": 16,
+      "pattern": ["i i", "LLL", " B "]},
+    {"id": "ship_frame", "name": "Hull Frame", "note": "The ribs a hull is built round.", "stack": 16,
+      "pattern": ["L L", "L L", "iLi"]},
+    {"id": "ship_planking", "name": "Hull Planking", "note": "Good boards, nailed and tarred, to close a hull in.", "stack": 16,
+      "pattern": ["PPP", "nnn", "PPP"]},
+    {"id": "ship_mast", "name": "Mast", "note": "Steps into the keel and carries her sails.", "stack": 16,
+      "pattern": ["tLt", "tLt", "iLi"]},
+    {"id": "ship_sail", "name": "Sail", "note": "Stout canvas on a yard.", "stack": 16,
+      "pattern": ["sss", "CCC", "CCC"]},
+    {"id": "ship_wheel", "name": "Ship's Helm", "note": "The wheel that steers her.", "stack": 16,
+      "pattern": ["sPs", "PgP", "sPs"]},
+    {"id": "ship_anchor", "name": "Anchor", "note": "Holds her where she lies.", "stack": 16,
+      "pattern": [" c ", " B ", "iii"]},
+    {"id": "ship_hull_sloop", "name": "Sloop Hull", "note": "For a Cinderfin Sloop or a Tern Patrol Cutter.", "stack": 1,
+      "pattern": ["pFp", "BkB"]},
+    {"id": "ship_hull_brig", "name": "Brig Hull", "note": "For an Emberwake Brig or a Galeguard Patrol Brig.", "stack": 1,
+      "pattern": ["FpF", "pGp", "kGk"]},
+    {"id": "ship_hull_flagship", "name": "Flagship Hull", "note": "For the Vermilion Wyrm or the G-8 Breakwater.", "stack": 1,
+      "pattern": ["GFG", "pXp", "GkG"]}
+  ],
+  "ships": {
+    "cinderfin_sloop": {"hull": "ship_hull_sloop", "pattern": ["1MS", "hHa", " G "]},
+    "tern_patrol_cutter": {"hull": "ship_hull_sloop", "pattern": ["2MS", "hHa", " G "]},
+    "pirate_brig": {"hull": "ship_hull_brig", "pattern": ["M1M", "SGS", "hHa"]},
+    "marine_patrol_brig": {"hull": "ship_hull_brig", "pattern": ["M2M", "SGS", "hHa"]},
+    "vermilion_wyrm": {"hull": "ship_hull_flagship", "pattern": ["MMM", "S1S", "hHa"]},
+    "g8_breakwater": {"hull": "ship_hull_flagship", "pattern": ["MMM", "S2S", "hHa"]}
+  },
+  "key": {
+    "P": "#minecraft:planks", "L": "#minecraft:logs", "C": "#minecraft:wool",
+    "s": "minecraft:stick", "t": "minecraft:string", "c": "minecraft:chain",
+    "i": "minecraft:iron_ingot", "n": "minecraft:iron_nugget", "B": "minecraft:iron_block", "g": "minecraft:gold_ingot", "G": "minecraft:gold_block",
+    "1": "minecraft:black_banner", "2": "minecraft:white_banner",
+    "k": "hexhaki:ship_keel", "F": "hexhaki:ship_frame", "p": "hexhaki:ship_planking",
+    "M": "hexhaki:ship_mast", "S": "hexhaki:ship_sail", "h": "hexhaki:ship_wheel", "a": "hexhaki:ship_anchor",
+    "H": "the hull", "X": "hexhaki:ship_hull_brig"
+  }
+}

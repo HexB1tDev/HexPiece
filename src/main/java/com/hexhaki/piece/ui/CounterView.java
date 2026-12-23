@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.ui;
 
+import com.hexhaki.piece.fleet.ShipParts;
 import com.hexhaki.piece.fleet.ShipType;
 import com.hexhaki.piece.fleet.ShipTypes;
 import com.hexhaki.piece.fleet.Shipwright;
@@ -19,28 +20,31 @@ import java.util.List;
 import java.util.function.ToIntFunction;
 
 /**
- * 5.1.2 (the pack's prompt: "On interaction open a server-backed menu with three actions: Buy a starter, Refit my ship, and Commission
- * the next hull. Show faction, name, scale, seats, gun mounts, sail plan, expected handling, total price, trade allowance and unlock
- * conditions. Orbit the actual hull and rig in the preview. Tie each disabled action to its reason"): the shipwright's counter, drawn
- * (pure: previewed by tools/preview/UiPreview "counter", run by client/fleet/CounterScreen, which draws the hull itself turning in the
- * stage this leaves for it). The shipyard menu's parchment over the sea at dusk, the shipwright's name over it and three tabs: Buy a
- * starter (each starter's card, her facts, her price, her berth), Refit my ship (one's own ship at this dock: the hammer's menu without
- * the hammer; and the hammer itself for sale) and Commission (her line's next hull, its price less her trade-in, what it asks).
- * Every cost is in materials, what is missing in red; every button one cannot use is greyed, its reason in red beside it.
+ * The shipwright's counter, drawn (pure: previewed by tools/preview/UiPreview "counter", run by client/fleet/CounterScreen, which draws the
+ * hull itself turning in the stage this leaves for it). The shipyard menu's parchment over the sea at dusk, the shipwright's name over it
+ * and three tabs. Build a ship: the yard's six hulls, the pirates' beside the Marines', the picked one's facts and the crafting grid she is
+ * put together on, each part one has in it, what is missing in red; Launch puts her in the water at the yard's berth, from her parts or as
+ * a finished ship in the pack. Refit my ship: one's own ship at this dock (the hammer's menu without the hammer), and the hammer itself.
+ * Next hull: her line's next hull, for that hull and the parts she carries more of, her old hull given back. A part under the mouse shows
+ * how it is made on the stage; clicked, it stays there and its own parts can be looked into. Every button one cannot use is greyed, its
+ * reason in red beside it.
  */
 public final class CounterView {
     private CounterView() {
     }
 
-    public static final String[] TABS = {"Buy a starter", "Refit my ship", "Commission"};
-    public static final int BUY = 0;
+    public static final String[] TABS = {"Build a ship", "Refit my ship", "Next hull"};
+    public static final int BUILD = 0;
     public static final int REFIT = 1;
-    public static final int COMMISSION = 2;
+    public static final int NEXT = 2;
     static final int LINE = 11;
     static final int GREEN = 0xFF2F6B2F;
 
-    /** One starter on the counter: her type, facts, price and why she cannot be launched here ("" when she can). */
-    public record Offer(String id, Shipyard.Facts facts, List<ShipyardView.Cost> cost, String why) {
+    /**
+     * One hull on the counter: her type, facts, the parts she takes, whether she is carried finished already, and why she cannot be
+     * launched here ("" when she can).
+     */
+    public record Offer(String id, Shipyard.Facts facts, List<ShipyardView.Cost> cost, boolean finished, String why) {
     }
 
     /** What the counter shows. */
@@ -49,7 +53,7 @@ public final class CounterView {
         public int tab;
         public int pick;
         public boolean creative;
-        public final List<Offer> starters = new ArrayList<>();
+        public final List<Offer> hulls = new ArrayList<>();
         /** One's own ship at this dock (-1: none), why not, her name and hull, her condition (0..100), her facts. */
         public int ship = -1;
         public String shipWhy = "";
@@ -57,15 +61,16 @@ public final class CounterView {
         public String shipHull = "";
         public String shipType = "";
         public int condition = 100;
-        /** Her line's next hull (null: none), its facts, price, what the trade-in saves, why it cannot be commissioned ("" when it can). */
+        /** Her line's next hull (null: none), its facts, what it takes, the hull given back for it, why not now ("" when it can). */
         public String next;
         public Shipyard.Facts nextFacts;
         public List<ShipyardView.Cost> nextCost = List.of();
-        public List<String> saved = List.of();
-        public String commissionWhy = "";
-        /** What her next hull asks of one's standing ("no renown", "a bounty of ..."), and whether one has it. */
-        public String needs = "";
-        public boolean needsMet = true;
+        public String back = "";
+        public String nextWhy = "";
+        /** How many of each ingredient of the ships' recipes one has (fleet/ShipParts.ingredients). */
+        public final java.util.Map<String, Integer> stock = new java.util.HashMap<>();
+        /** The parts looked into on the stage, the last one shown (empty: the ship is); the one under the mouse is shown over them. */
+        public final List<String> open = new ArrayList<>();
         public List<ShipyardView.Cost> hammerCost = List.of();
         /** The hull the stage shows now (a type id; "" none) and whether the game drew her there last frame (else a sketch stands in). */
         public String staged = "";
@@ -74,69 +79,44 @@ public final class CounterView {
     }
 
     /**
-     * The counter filled from what the server found ({@code starters} and why each cannot be launched, one's ship at the dock: her id,
-     * type, name and rig, {@code commissionWhy}, the standings) and one's own inventory ({@code have}).
+     * The counter filled from what the server found ({@code hulls} and why each cannot be launched, one's ship at the dock: her id, type
+     * and name, {@code nextWhy}) and one's own inventory ({@code have}).
      */
-    public static void fill(State s, String keeper, List<String> starters, List<String> berthWhy, int shipId, ShipType ship, String shipName,
-                            int condition, String rig, String shipWhy, String commissionWhy, int standing, int brig, int flagship,
-                            boolean creative, ToIntFunction<String> have) {
+    public static void fill(State s, String keeper, List<String> hulls, List<String> berthWhy, int shipId, ShipType ship, String shipName,
+                            int condition, String shipWhy, String nextWhy, boolean creative, ToIntFunction<String> have) {
         s.keeper = keeper == null || keeper.isEmpty() ? "The Shipwright" : keeper;
         s.creative = creative;
-        if (creative) {
-            have = m -> Integer.MAX_VALUE; // creative pays nothing: nothing is missing
+        s.stock.clear();
+        for (String id : ShipParts.ingredients()) {
+            s.stock.put(id, creative ? Integer.MAX_VALUE : have.applyAsInt(id)); // creative pays nothing: nothing is missing
         }
-        s.starters.clear();
-        for (int i = 0; i < starters.size(); i++) {
-            ShipType t = ShipTypes.get(starters.get(i));
-            s.starters.add(new Offer(t.id, Shipyard.facts(t, "working"), ShipyardView.costs(Shipyard.starterCost(t), have),
-                i < berthWhy.size() ? berthWhy.get(i) : ""));
+        ToIntFunction<String> paid = creative ? m -> Integer.MAX_VALUE : have;
+        s.hulls.clear();
+        for (int i = 0; i < hulls.size(); i++) {
+            ShipType t = ShipTypes.get(hulls.get(i));
+            if (t == null) {
+                continue;
+            }
+            s.hulls.add(new Offer(t.id, Shipyard.facts(t, "working"), ShipyardView.costs(ShipParts.cost(ShipParts.item(t.id)), paid),
+                !creative && have.applyAsInt(ShipParts.item(t.id)) > 0, i < berthWhy.size() ? berthWhy.get(i) : ""));
         }
-        s.pick = Math.max(0, Math.min(s.pick, s.starters.size() - 1));
-        s.hammerCost = ShipyardView.costs(Shipyard.hammerCost(), have);
+        s.pick = Math.max(0, Math.min(s.pick, s.hulls.size() - 1));
+        s.hammerCost = ShipyardView.costs(Shipyard.hammerCost(), paid);
         s.shipWhy = shipWhy == null ? "" : shipWhy;
-        s.commissionWhy = commissionWhy == null ? "" : commissionWhy;
+        s.nextWhy = nextWhy == null ? "" : nextWhy;
         s.condition = Math.max(0, Math.min(100, condition));
-        if (ship == null) {
-            s.ship = -1;
-            s.shipType = "";
-            s.next = null;
-            s.nextFacts = null;
-            s.nextCost = List.of();
-            s.saved = List.of();
-            s.needs = "";
-            return;
-        }
-        ShipType bare = ship.bare;
-        s.ship = shipId;
-        s.shipHull = bare.name;
-        s.shipType = bare.id;
-        s.shipName = shipName == null || shipName.isEmpty() ? bare.name : shipName;
-        ShipType next = bare.upgradeTo == null ? null : ShipTypes.get(bare.upgradeTo);
+        ShipType bare = ship == null ? null : ship.bare;
+        s.ship = ship == null ? -1 : shipId;
+        s.shipType = ship == null ? "" : bare.id;
+        ShipType next = ship == null || bare.upgradeTo == null ? null : ShipTypes.get(bare.upgradeTo);
         s.next = next == null ? null : next.id;
         s.nextFacts = next == null ? null : Shipyard.facts(next, "working");
-        s.nextCost = next == null ? List.of() : ShipyardView.costs(Shipyard.commission(bare, next, s.condition / 100.0), have);
-        s.saved = next == null ? List.of() : saved(Shipwright.priced(next.price), Shipyard.commission(bare, next, s.condition / 100.0));
-        int needed = next == null ? 0 : Shipyard.standingNeeded(next.tier, brig, flagship);
-        s.needs = next == null ? "" : needed <= 0 ? "no renown"
-            : Shipyard.standingBlocked(next.tier, -1, brig, flagship, false).replace("Needs ", "");
-        s.needsMet = needed <= 0 || standing >= needed || creative;
-    }
-
-    /** What the trade-in takes off the full price, part by part, in words ("10 planks"). */
-    static List<String> saved(List<Shipwright.Part> full, List<Shipwright.Part> paid) {
-        List<String> out = new ArrayList<>();
-        for (Shipwright.Part f : full) {
-            int left = 0;
-            for (Shipwright.Part p : paid) {
-                if (p.material().equals(f.material())) {
-                    left = p.count();
-                }
-            }
-            if (f.count() - left > 0) {
-                out.add(Shipwright.materialName(f.material(), f.count() - left));
-            }
+        s.nextCost = next == null ? List.of() : ShipyardView.costs(Shipyard.tradeUp(bare, next), paid);
+        s.back = next == null ? "" : Shipwright.materialName(ShipParts.hull(bare.id), 1).substring(2);
+        if (ship != null) {
+            s.shipHull = bare.name;
+            s.shipName = shipName == null || shipName.isEmpty() ? bare.name : shipName;
         }
-        return out;
     }
 
     // ------------------------------------------------------------------------------------------------------ where things are
@@ -188,13 +168,69 @@ public final class CounterView {
         return new int[] {col[2] - w, col[3] - 17, col[2], col[3] - 1};
     }
 
-    /** A starter's card. */
+    /** The hulls' cards' rows: two columns of them, a line a column. */
+    static int rows(State s) {
+        return Math.max(1, (s.hulls.size() + 1) / 2);
+    }
+
+    /** Whether the counter has room for a card's picture, the facts and the parts' names. */
+    static boolean roomy(CreationView.Layout l) {
+        return column(l)[3] - column(l)[1] >= 170;
+    }
+
+    /** A hull's card: the pirates' line down the left, the Marines' down the right. */
     static int[] card(CreationView.Layout l, State s, int i) {
         int[] col = column(l);
-        int n = Math.max(1, s.starters.size());
         int gap = 6;
-        int w = (col[2] - col[0] - gap * (n - 1)) / n;
-        return new int[] {col[0] + i * (w + gap), col[1] + 2, col[0] + i * (w + gap) + w, col[1] + 22};
+        int w = (col[2] - col[0] - gap) / 2;
+        int h = roomy(l) ? 15 : 11;
+        int x = col[0] + i / rows(s) * (w + gap);
+        int y = col[1] + 1 + i % rows(s) * (h + 3);
+        return new int[] {x, y, x + w, y + h};
+    }
+
+    /** A crafting grid's place {@code k} (0 to 8) in a grid whose corner is (x, y). */
+    static int[] place(int x, int y, int size, int k) {
+        return new int[] {x + k % 3 * size, y + k / 3 * size, x + k % 3 * size + size, y + k / 3 * size + size};
+    }
+
+    /** The picked hull's crafting grid, in the column: its corner and a place's size. */
+    static int[] grid(CreationView.Layout l) {
+        int size = roomy(l) ? 20 : 16;
+        return new int[] {column(l)[0], action(l)[1] - 4 - 3 * size, size};
+    }
+
+    /** The parts her next hull takes (Next hull tab): place {@code i} of a row at the column's foot. */
+    static int[] nextPlace(CreationView.Layout l, int i) {
+        int[] col = column(l);
+        int size = roomy(l) ? 22 : 17;
+        int y = action(l)[1] - 5 - size;
+        return new int[] {col[0] + i * (size + 4), y, col[0] + i * (size + 4) + size, y + size};
+    }
+
+    /** The recipe on the stage: its grid's corner and a place's size. */
+    static int[] stageGrid(CreationView.Layout l) {
+        int[] st = stage(l);
+        return new int[] {st[0] + 8, st[1] + 20, roomy(l) ? 24 : 18};
+    }
+
+    static int[] back(CreationView.Layout l) {
+        int[] st = stage(l);
+        return new int[] {st[2] - 46, st[3] - 17, st[2] - 4, st[3] - 3};
+    }
+
+    /** The part the stage shows how to make: the one under the mouse, else the one looked into (null: the ship is on the stage). */
+    static String shown(State s, String hover) {
+        if (hover != null && hover.startsWith("part:")) {
+            return hover.substring(5);
+        }
+        return s.open.isEmpty() ? null : s.open.get(s.open.size() - 1);
+    }
+
+    /** The part of recipe {@code of} at place {@code k}, as what a click there looks into ("part:hexhaki:ship_mast"; null: none). */
+    static String look(String of, int k) {
+        String[] g = ShipParts.grid(of);
+        return g != null && ShipParts.made(g[k]) ? "part:" + g[k] : null;
     }
 
     /** The hammer's Buy button (Refit tab). */
@@ -203,7 +239,10 @@ public final class CounterView {
         return new int[] {col[2] - 50, col[3] - 17, col[2], col[3] - 1};
     }
 
-    /** What is under the mouse: "tab:N", "pick:N", "buy", "refit", "hammer", "commission", "stage", "close", or null. */
+    /**
+     * What is under the mouse: "tab:N", "pick:N", "part:ITEM" (a part in a recipe), "back" (from a part's recipe), "build", "refit",
+     * "hammer", "next", "stage", "close", or null.
+     */
     public static String at(CreationView.Layout l, State s, double x, double y) {
         for (int i = 0; i < TABS.length; i++) {
             if (CreationView.inside(tab(l, i), x, y)) {
@@ -214,16 +253,31 @@ public final class CounterView {
             return "close";
         }
         if (CreationView.inside(stage(l), x, y)) {
-            return "stage";
+            if (s.open.isEmpty()) {
+                return "stage";
+            }
+            int[] g = stageGrid(l);
+            for (int k = 0; k < 9; k++) {
+                if (CreationView.inside(place(g[0], g[1], g[2], k), x, y)) {
+                    return look(shown(s, null), k);
+                }
+            }
+            return CreationView.inside(back(l), x, y) ? "back" : null;
         }
-        if (s.tab == BUY) {
-            for (int i = 0; i < s.starters.size(); i++) {
+        if (s.tab == BUILD) {
+            for (int i = 0; i < s.hulls.size(); i++) {
                 if (CreationView.inside(card(l, s, i), x, y)) {
                     return "pick:" + i;
                 }
             }
+            int[] g = grid(l);
+            for (int k = 0; k < 9 && !s.hulls.isEmpty(); k++) {
+                if (CreationView.inside(place(g[0], g[1], g[2], k), x, y)) {
+                    return look(ShipParts.item(s.hulls.get(s.pick).id()), k);
+                }
+            }
             if (CreationView.inside(action(l), x, y)) {
-                return "buy";
+                return "build";
             }
         } else if (s.tab == REFIT) {
             if (s.ship >= 0 && CreationView.inside(refitButton(l, s), x, y)) {
@@ -232,8 +286,15 @@ public final class CounterView {
             if (CreationView.inside(hammerButton(l), x, y)) {
                 return "hammer";
             }
-        } else if (CreationView.inside(action(l), x, y)) {
-            return "commission";
+        } else {
+            for (int i = 0; i < s.nextCost.size(); i++) {
+                if (CreationView.inside(nextPlace(l, i), x, y)) {
+                    return "part:" + s.nextCost.get(i).material();
+                }
+            }
+            if (CreationView.inside(action(l), x, y)) {
+                return "next";
+            }
         }
         return null;
     }
@@ -259,10 +320,11 @@ public final class CounterView {
     /** Whether the tab's action may be asked now (the server checks it all again). */
     public static boolean enabled(State s, String what) {
         return switch (what) {
-            case "buy" -> !s.starters.isEmpty() && s.starters.get(s.pick).why().isEmpty() && affordable(s, s.starters.get(s.pick).cost());
+            case "build" -> !s.hulls.isEmpty() && s.hulls.get(s.pick).why().isEmpty()
+                && (s.hulls.get(s.pick).finished() || affordable(s, s.hulls.get(s.pick).cost()));
             case "refit" -> s.ship >= 0;
             case "hammer" -> affordable(s, s.hammerCost);
-            case "commission" -> s.ship >= 0 && s.next != null && s.commissionWhy.isEmpty() && affordable(s, s.nextCost);
+            case "next" -> s.ship >= 0 && s.next != null && s.nextWhy.isEmpty() && affordable(s, s.nextCost);
             default -> true;
         };
     }
@@ -282,21 +344,21 @@ public final class CounterView {
     /** Why the tab's action cannot be asked now ("" when it can). */
     public static String why(State s, String what) {
         switch (what) {
-            case "buy" -> {
-                if (s.starters.isEmpty()) {
-                    return "This yard has no starters";
+            case "build" -> {
+                if (s.hulls.isEmpty()) {
+                    return "This yard builds no ships";
                 }
-                Offer o = s.starters.get(s.pick);
-                return !o.why().isEmpty() ? o.why() : affordable(s, o.cost()) ? "" : "Not enough materials";
+                Offer o = s.hulls.get(s.pick);
+                return !o.why().isEmpty() ? o.why() : o.finished() || affordable(s, o.cost()) ? "" : "Parts still missing";
             }
-            case "commission" -> {
+            case "next" -> {
                 if (s.ship < 0) {
                     return s.shipWhy;
                 }
                 if (s.next == null) {
                     return "She is the last of her line";
                 }
-                return !s.commissionWhy.isEmpty() ? s.commissionWhy : affordable(s, s.nextCost) ? "" : "Not enough materials";
+                return !s.nextWhy.isEmpty() ? s.nextWhy : affordable(s, s.nextCost) ? "" : "Parts still missing";
             }
             case "hammer" -> {
                 return affordable(s, s.hammerCost) ? "" : "Not enough materials";
@@ -309,10 +371,13 @@ public final class CounterView {
 
     /** The hull the stage shows on the tab open now ("" none). */
     public static String staged(State s) {
-        if (s.tab == BUY) {
-            return s.starters.isEmpty() ? "" : s.starters.get(s.pick).id();
+        if (!s.open.isEmpty()) {
+            return "";
         }
-        if (s.tab == COMMISSION && s.next != null) {
+        if (s.tab == BUILD) {
+            return s.hulls.isEmpty() ? "" : s.hulls.get(s.pick).id();
+        }
+        if (s.tab == NEXT && s.next != null) {
             return s.next;
         }
         return s.ship >= 0 ? s.shipType : "";
@@ -325,10 +390,28 @@ public final class CounterView {
         }
         if (what.startsWith("tab:")) {
             s.tab = Math.max(0, Math.min(TABS.length - 1, Integer.parseInt(what.substring(4))));
+            s.open.clear();
             return true;
         }
         if (what.startsWith("pick:")) {
-            s.pick = Math.max(0, Math.min(s.starters.size() - 1, Integer.parseInt(what.substring(5))));
+            s.pick = Math.max(0, Math.min(s.hulls.size() - 1, Integer.parseInt(what.substring(5))));
+            s.open.clear();
+            return true;
+        }
+        if (what.startsWith("part:")) {
+            String part = what.substring(5);
+            int at = s.open.indexOf(part);
+            if (at >= 0) {
+                s.open.subList(at + 1, s.open.size()).clear(); // (looked into already: back to it)
+            } else {
+                s.open.add(part);
+            }
+            return true;
+        }
+        if (what.equals("back")) {
+            if (!s.open.isEmpty()) {
+                s.open.remove(s.open.size() - 1);
+            }
             return true;
         }
         return false;
@@ -338,7 +421,8 @@ public final class CounterView {
 
     public static void draw(UiCanvas c, CreationView.Layout l, State s, String hover, double time) {
         s.time = time;
-        s.staged = staged(s);
+        String part = shown(s, hover);
+        s.staged = part == null ? staged(s) : "";
         int horizon = l.height() * 2 / 3;
         PirateUi.sky(c, 0, 0, l.width(), horizon, time);
         PirateUi.sea(c, 0, horizon, l.width(), l.height(), time, PirateUi.SEA_TOP, PirateUi.SEA_LOW, PirateUi.CREST);
@@ -346,28 +430,31 @@ public final class CounterView {
         PirateUi.parchment(c, l.x0(), l.y0(), l.x1(), l.y1());
         int cx = (l.x0() + l.x1()) / 2;
         c.bigCentered(c.fit(s.keeper, (int) ((l.x1() - l.x0() - 20) / 1.35F)), cx, l.y0() + 8, PirateUi.INK, false, 1.35F);
-        c.centered(c.fit("Buy a starter, refit your ship, commission the next hull", l.x1() - l.x0() - 20), cx, l.y0() + 21,
+        c.centered(c.fit("Build a ship from her parts, refit her, trade her up to the next hull", l.x1() - l.x0() - 20), cx, l.y0() + 21,
             PirateUi.INK_SOFT, false);
         for (int i = 0; i < TABS.length; i++) {
             int[] t = tab(l, i);
             PirateUi.ropeButton(c, t[0], t[1], t[2], t[3], c.fit(TABS[i], t[2] - t[0] - 6), ("tab:" + i).equals(hover) || s.tab == i, true);
         }
-        stageBack(c, l, s, time);
-        if (s.tab == BUY) {
-            buy(c, l, s, hover);
+        stageBack(c, l, s, part, time);
+        if (part != null) {
+            recipe(c, l, s, part, hover);
+        }
+        if (s.tab == BUILD) {
+            build(c, l, s, hover);
         } else if (s.tab == REFIT) {
             refit(c, l, s, hover);
         } else {
-            commission(c, l, s, hover);
+            next(c, l, s, hover);
         }
         int[] close = close(l);
         PirateUi.ropeButton(c, close[0], close[1], close[2], close[3], "Done", "close".equals(hover), true);
-        String foot = s.creative ? "Creative: nothing costs anything" : "Paid from your inventory, in materials";
+        String foot = s.creative ? "Creative: nothing costs anything" : "Parts and materials come from the pack";
         c.text(c.fit(foot, close[0] - l.x0() - 22), l.x0() + 16, l.y1() - 20, PirateUi.INK_SOFT, false);
     }
 
     /** The stage: a window on the sea at dusk, framed in wood; a sketch of a ship where the game has not drawn her. */
-    static void stageBack(UiCanvas c, CreationView.Layout l, State s, double time) {
+    static void stageBack(UiCanvas c, CreationView.Layout l, State s, String part, double time) {
         int[] st = stage(l);
         c.fill(st[0] - 2, st[1] - 2, st[2] + 2, st[3] + 2, PirateUi.WOOD_DARK);
         c.fill(st[0] - 1, st[1] - 1, st[2] + 1, st[3] + 1, PirateUi.WOOD);
@@ -399,7 +486,7 @@ public final class CounterView {
             String name = ShipTypes.get(s.staged).name;
             c.fill(st[0], st[3] - 13, st[2], st[3], 0x80000000);
             c.centered(c.fit(name, st[2] - st[0] - 6), (st[0] + st[2]) / 2, st[3] - 11, 0xFFF4E2C0, false);
-        } else {
+        } else if (part == null) {
             c.centered("No ship here", (st[0] + st[2]) / 2, (st[1] + st[3]) / 2 - 4, 0xFFF4E2C0, true);
         }
     }
@@ -414,8 +501,7 @@ public final class CounterView {
     }
 
     /** The labels of the facts' table, and the room between a label and its value. */
-    static final String[] LABELS = {"Faction", "Class", "Hull", "Seats", "Gun mounts", "Fittings", "Sails", "Handling", "Price", "Berth",
-        "Trade-in", "Asks", "Keeps"};
+    static final String[] LABELS = {"Faction", "Class", "Hull", "Seats", "Gun mounts", "Rooms", "Sails", "Handling", "Returned", "Keeps"};
 
     /** Where the values of the facts' table start (the widest label and a gap). */
     static int valueX(UiCanvas c, int x) {
@@ -457,7 +543,7 @@ public final class CounterView {
         c.text(c.fit(sideName(f.side()) + " " + ShipyardView.tierName(f.tier()).toLowerCase(java.util.Locale.ROOT) + "  \u00b7  " + f.length()
             + " \u00d7 " + f.beam() + " blocks", w), x, y, PirateUi.INK, false);
         y += LINE;
-        c.text(c.fit(count(f.seats(), "seat") + "  \u00b7  " + count(f.mounts(), "gun mount") + "  \u00b7  " + count(f.floors(), "floor")
+        c.text(c.fit((f.seats() > 0 ? count(f.seats(), "seat") + "  \u00b7  " : "") + count(f.mounts(), "gun mount") + "  \u00b7  " + count(f.floors(), "floor")
             + "  \u00b7  " + f.squares() + " squares", w), x, y, PirateUi.INK_SOFT, false);
         y += LINE;
         c.text(c.fit(f.sails(), w), x, y, PirateUi.INK_SOFT, false);
@@ -545,34 +631,117 @@ public final class CounterView {
         return out;
     }
 
-    static void buy(UiCanvas c, CreationView.Layout l, State s, String hover) {
-        int[] col = column(l);
-        if (s.starters.isEmpty()) {
-            c.text("This yard builds no starters.", col[0], col[1] + 6, PirateUi.INK_SOFT, false);
-            return;
+    /**
+     * A crafting grid at (x, y), its places {@code size} square: each ingredient's icon (a tag's by its commonest item), one that is missing
+     * on red (none when {@code done}: the thing itself is there); {@code hover}'s part framed in gold.
+     */
+    static void crafting(UiCanvas c, State s, String item, int x, int y, int size, String hover, boolean done) {
+        String[] g = ShipParts.grid(item);
+        java.util.Map<String, Integer> left = new java.util.HashMap<>(s.stock);
+        c.fill(x - 2, y - 2, x + 3 * size + 2, y + 3 * size + 2, PirateUi.WOOD_DARK);
+        for (int k = 0; k < 9; k++) {
+            int[] p = place(x, y, size, k);
+            boolean empty = g[k].isEmpty();
+            boolean enough = done || empty || left.merge(g[k], -1, Integer::sum) >= 0;
+            slot(c, p, empty ? null : g[k], enough, !empty && ("part:" + g[k]).equals(hover));
         }
-        for (int i = 0; i < s.starters.size(); i++) {
-            int[] r = card(l, s, i);
-            Offer o = s.starters.get(i);
-            PirateUi.card(c, r[0], r[1], r[2], r[3], i == s.pick, ("pick:" + i).equals(hover), sideColour(o.facts().side()));
-            c.text(c.fit(o.facts().name(), r[2] - r[0] - (i == s.pick ? 22 : 10)), r[0] + 5, r[1] + 8, PirateUi.INK, false);
+    }
+
+    static void slot(UiCanvas c, int[] p, String id, boolean enough, boolean hover) {
+        c.fill(p[0], p[1], p[2], p[3], hover ? PirateUi.GOLD : 0xFF7A6040);
+        c.fill(p[0] + 1, p[1] + 1, p[2] - 1, p[3] - 1, enough ? 0xFFC9B58A : 0xFFC98A76);
+        if (id != null) {
+            int icon = Math.min(16, p[2] - p[0] - 2);
+            c.item(sample(id), (p[0] + p[2] - icon) / 2, (p[1] + p[3] - icon) / 2, icon);
         }
-        Offer o = s.starters.get(s.pick);
-        int bottom = action(l)[1] - 4;
-        boolean roomy = bottom - (col[1] + 30) >= LINE * 12;
-        int y = facts(c, o.facts(), col[0], col[1] + 30, col[2], roomy);
-        boolean free = o.why().isEmpty();
-        if (roomy) {
-            y = price(c, "Price", o.cost(), col[0], y + 3, col[2], true);
-            row(c, "Berth", free ? "Free: she is launched there, anchored" : o.why(), col[0], y, col[2], free ? GREEN : PirateUi.RED);
-        } else {
-            y = price(c, "Price:", o.cost(), col[0], y + 2, col[2]);
-            if (y + LINE <= bottom + 2) {
-                c.text(c.fit(free ? "A free berth at this yard: she is launched there" : o.why(), col[2] - col[0]), col[0], y, free ? GREEN
-                    : PirateUi.RED, false);
+    }
+
+    /** The item a slot shows for an ingredient. */
+    static String sample(String id) {
+        return switch (id) {
+            case Shipwright.PLANKS -> "minecraft:oak_planks";
+            case Shipwright.LOGS -> "minecraft:oak_log";
+            case Shipwright.WOOL -> "minecraft:white_wool";
+            default -> id;
+        };
+    }
+
+    /** How a part is made, on the stage: its name, its crafting grid, what it takes (what is missing in red) and what it is. */
+    static void recipe(UiCanvas c, CreationView.Layout l, State s, String part, String hover) {
+        int[] st = stage(l);
+        c.fill(st[0], st[1], st[2], st[3], 0xE0241A10);
+        ShipParts.Made made = ShipParts.part(part);
+        c.text(c.fit(made == null ? "" : made.name(), st[2] - st[0] - 16), st[0] + 8, st[1] + 6, PirateUi.GOLD, true);
+        int[] g = stageGrid(l);
+        crafting(c, s, part, g[0], g[1], g[2], hover != null && !s.open.isEmpty() && part.equals(s.open.get(s.open.size() - 1)) ? hover : null, false);
+        int x = g[0] + 3 * g[2] + 8;
+        int y = g[1];
+        for (Shipwright.Part need : ShipParts.cost(part)) {
+            boolean enough = s.stock.getOrDefault(need.material(), 0) >= need.count();
+            for (String line : lines(c, Shipwright.materialName(need.material(), need.count()), st[2] - 4 - x, 2)) {
+                c.text(line, x, y, enough ? 0xFFF4E2C0 : 0xFFFF9C86, false);
+                y += 10;
             }
         }
-        actionButton(c, l, s, "buy", "Buy & launch", action(l), hover);
+        y = Math.max(y, g[1] + 3 * g[2] + 2) + 4;
+        int foot = s.open.isEmpty() ? st[3] - 4 : back(l)[1] - 2;
+        if (made != null) {
+            List<String> note = lines(c, made.note(), st[2] - st[0] - 16, 3);
+            for (String line : y + note.size() * 10 <= foot + 1 ? note : List.<String>of()) { // (a small stage: no room for it)
+                c.text(line, st[0] + 8, y, 0xFFD8C49A, false);
+                y += 10;
+            }
+        }
+        if (roomy(l) && y + 12 <= foot) {
+            c.text(c.fit("Made at a crafting table", st[2] - st[0] - 16), st[0] + 8, y + 2, 0xFFA8946C, false);
+        }
+        if (!s.open.isEmpty()) {
+            int[] b = back(l);
+            PirateUi.ropeButton(c, b[0], b[1], b[2], b[3], "Back", "back".equals(hover), true);
+        }
+    }
+
+    static void build(UiCanvas c, CreationView.Layout l, State s, String hover) {
+        int[] col = column(l);
+        if (s.hulls.isEmpty()) {
+            c.text("This yard builds no ships.", col[0], col[1] + 6, PirateUi.INK_SOFT, false);
+            return;
+        }
+        boolean roomy = roomy(l);
+        for (int i = 0; i < s.hulls.size(); i++) {
+            int[] r = card(l, s, i);
+            Offer o = s.hulls.get(i);
+            boolean on = i == s.pick;
+            boolean over = ("pick:" + i).equals(hover);
+            c.fill(r[0], r[1], r[2], r[3], on ? 0xFFF7EBCB : over ? 0xFFF3E6C6 : 0xFFE6D5AE);
+            PirateUi.border(c, r[0], r[1], r[2], r[3], on ? PirateUi.GOLD : 0xFFB59A68);
+            c.fill(r[0] + 1, r[1] + 1, r[0] + 3, r[3] - 1, sideColour(o.facts().side()));
+            c.text(c.fit(o.facts().name(), r[2] - r[0] - 9), r[0] + 6, (r[1] + r[3]) / 2 - 4, on ? PirateUi.INK : PirateUi.INK_SOFT, false);
+        }
+        Offer o = s.hulls.get(s.pick);
+        int[] g = grid(l);
+        int y = card(l, s, rows(s) - 1)[3] + 5;
+        if (roomy) {
+            y = facts(c, o.facts(), col[0], y, col[2], false);
+        }
+        crafting(c, s, ShipParts.item(o.id()), g[0], g[1], g[2], hover, o.finished());
+        // her parts by name beside the grid, what is missing in red
+        int x = g[0] + 3 * g[2] + 9;
+        int step = roomy ? 9 : 8;
+        int most = Math.max(1, 3 * g[2] / step);
+        int columns = (o.cost().size() + most - 1) / most;
+        int w = (col[2] - x) / Math.max(1, columns);
+        for (int i = 0; i < o.cost().size(); i++) {
+            ShipyardView.Cost part = o.cost().get(i);
+            c.text(c.fit(part.text(), w - 3), x + i / most * w, g[1] + i % most * step, part.enough() || o.finished() ? PirateUi.INK_SOFT
+                : PirateUi.RED, false);
+        }
+        actionButton(c, l, s, "build", o.finished() ? "Launch her" : roomy ? "Build & launch" : "Build", action(l), hover);
+        if (enabled(s, "build")) {
+            int[] b = action(l);
+            String word = o.finished() ? "Finished, in the pack" : "Launched at this yard's berth";
+            c.text(c.fit(word, b[0] - col[0] - 6), col[0], (b[1] + b[3]) / 2 - 4, GREEN, false);
+        }
     }
 
     static void refit(UiCanvas c, CreationView.Layout l, State s, String hover) {
@@ -580,7 +749,7 @@ public final class CounterView {
         int w = col[2] - col[0];
         int y = col[1] + 4;
         if (s.ship >= 0) {
-            c.text("Your ship at this dock", col[0], y, PirateUi.INK_SOFT, false);
+            c.text("Moored at this dock", col[0], y, PirateUi.INK_SOFT, false);
             y += LINE;
             c.bigText(c.fit(s.shipName, (int) (w / 1.2F)), col[0], y, PirateUi.INK, false, 1.2F);
             y += 13;
@@ -602,7 +771,7 @@ public final class CounterView {
                 y += 10;
             }
             y += 4;
-            for (String line : lines(c, "Sail her in near the yard, or buy a starter: she is launched here.", w, 3)) {
+            for (String line : lines(c, "Sail her in near the yard, or build one: she is launched here.", w, 3)) {
                 c.text(line, col[0], y, PirateUi.INK_SOFT, false);
                 y += 10;
             }
@@ -617,7 +786,7 @@ public final class CounterView {
         PirateUi.ropeButton(c, hb[0], hb[1], hb[2], hb[3], "Buy", "hammer".equals(hover) && on, on);
     }
 
-    static void commission(UiCanvas c, CreationView.Layout l, State s, String hover) {
+    static void next(UiCanvas c, CreationView.Layout l, State s, String hover) {
         int[] col = column(l);
         int w = col[2] - col[0];
         int y = col[1] + 4;
@@ -627,7 +796,7 @@ public final class CounterView {
                 y += 10;
             }
             y += 4;
-            for (String line : lines(c, "Bring her to this dock to trade her up to her line's next hull.", w, 3)) {
+            for (String line : lines(c, "Sail her to this dock to trade her up to her line's next hull.", w, 3)) {
                 c.text(line, col[0], y, PirateUi.INK_SOFT, false);
                 y += 10;
             }
@@ -638,34 +807,38 @@ public final class CounterView {
             c.text(c.fit("She is the last and largest of her line.", w), col[0], y + LINE, PirateUi.INK_SOFT, false);
             return;
         }
-        int bottom = action(l)[1] - 4;
-        boolean roomy = bottom - y >= LINE * 14;
+        boolean roomy = roomy(l);
         if (roomy) {
             c.text(c.fit("Next of her line, for " + s.shipName + ":", w), col[0], y, PirateUi.INK_SOFT, false);
             y += LINE + 2; // (a small screen: the stage's caption names her)
         }
-        y = facts(c, s.nextFacts, col[0], y, col[2], roomy);
-        String asks = s.needs + (s.needsMet && !s.needs.equals("no renown") ? " (you have it)" : "");
-        String taken = "hull " + s.condition + "%: takes off " + String.join(", ", s.saved);
+        y = facts(c, s.nextFacts, col[0], y, col[2], false);
         if (roomy) {
-            y = price(c, "Price", s.nextCost, col[0], y + 3, col[2], true);
-            if (!s.saved.isEmpty()) {
-                y = row(c, "Trade-in", taken, col[0], y, col[2], GREEN);
-            }
-            y = row(c, "Asks", asks, col[0], y, col[2], s.needsMet ? PirateUi.INK : PirateUi.RED);
-            row(c, "Keeps", "her name, flag, paint, livery, furniture, fittings", col[0], y, col[2], PirateUi.INK);
+            y = row(c, "Keeps", "her name, flag, paint, furniture and fittings", col[0], y + 4, col[2], PirateUi.INK);
+            row(c, "Returned", "her " + s.back, col[0], y, col[2], GREEN);
         } else {
-            y = price(c, "Price:", s.nextCost, col[0], y + 2, col[2]);
-            if (!s.saved.isEmpty() && y + LINE <= bottom + 2) {
-                for (String line : lines(c, "Trade-in: " + taken, w, Math.max(1, (bottom + 2 - y) / LINE))) {
-                    c.text(line, col[0], y, GREEN, false);
-                    y += LINE;
-                }
+            c.text(c.fit("Her " + s.back + " comes back", w), col[0], y, GREEN, false);
+        }
+        int[] end = null;
+        for (int i = 0; i < s.nextCost.size(); i++) {
+            ShipyardView.Cost part = s.nextCost.get(i);
+            int[] p = nextPlace(l, i);
+            slot(c, p, part.material(), part.enough(), ("part:" + part.material()).equals(hover));
+            end = p;
+        }
+        if (end != null) {
+            int x = end[2] + 7;
+            List<String> words = new ArrayList<>();
+            for (ShipyardView.Cost part : s.nextCost) {
+                words.add(part.text());
             }
-            if (s.needsMet && y + LINE <= bottom + 2) {
-                c.text(c.fit("Asks " + asks, w), col[0], y, PirateUi.INK_SOFT, false); // (not met: the button's reason says it)
+            List<String> said = lines(c, String.join(", ", words), col[2] - x, 2);
+            int at = (end[1] + end[3]) / 2 - said.size() * 9 / 2;
+            for (String line : said) {
+                c.text(line, x, at, affordable(s, s.nextCost) ? PirateUi.INK_SOFT : PirateUi.RED, false);
+                at += 9;
             }
         }
-        actionButton(c, l, s, "commission", "Commission", action(l), hover);
+        actionButton(c, l, s, "next", "Trade up", action(l), hover);
     }
 }

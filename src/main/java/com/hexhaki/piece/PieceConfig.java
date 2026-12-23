@@ -42,12 +42,6 @@ public final class PieceConfig {
     public static final Supplier<Boolean> TERRAIN;
     /** 2.2.5: the Conqueror's full-power release tears self-repairing fissures in the ground. */
     public static final Supplier<Boolean> FISSURES;
-    /**
-     * 5.1.2: the standing (0 to 5: a pirate's bounty band, a marine's honor band) the shipwright asks before commissioning a second-tier
-     * hull (a brig) and a third-tier one (a flagship); fleet/Shipyard.
-     */
-    public static final Supplier<Double> SHIPYARD_BRIG;
-    public static final Supplier<Double> SHIPYARD_FLAGSHIP;
     /** The Will of Battle: the PvP damage layer's curves (pvp/PvpRules.Curves; server/PvpDamage). PvE never reads them. */
     public static final Supplier<Boolean> PVP_LAYER;
     public static final Supplier<Double> PVP_ARMAMENT;
@@ -99,7 +93,7 @@ public final class PieceConfig {
         SLASH_COST_MIN = b.comment("The Haki energy it costs, least charge.").defineInRange("slashCostMin", SwordRules.SLASH_COST_MIN, 0,
             1000);
         SLASH_COST_MAX = b.comment("... full charge.").defineInRange("slashCostMax", SwordRules.SLASH_COST_MAX, 0, 1000);
-        // 2.5.4: under a new key, so a world's saved 3 seconds gives way to the new 30 (the owner: "vastly increase the cooldown")
+        // 2.5.4: under a new key, so a world's saved 3 seconds gives way to the new 30
         SLASH_COOLDOWN = b.comment("Ticks before the next Haki slash (20 a second).").defineInRange("slashCooldownTicks",
             SwordRules.SLASH_COOLDOWN, 0, 12000);
         CUT_BREAKS = b.comment("Blocks one slash may cut a tick (each looks at ten times as many).").defineInRange("cutBlocksATick",
@@ -113,12 +107,6 @@ public final class PieceConfig {
         FISSURES = b.comment("Whether the Conqueror's full-charge release tears fissures in the ground where its lightning strikes (they"
             + " grow back on their own 15 to 25 seconds later; nothing is dropped, nothing with a block entity is touched).")
             .define("fullChargeFissures", true);
-        b.pop();
-        b.push("shipyard");
-        SHIPYARD_BRIG = b.comment("The standing (0 to 5: 1 is a Dangerous pirate's 20,000,000 bounty or a Lieutenant's honor) a brig asks.")
-            .defineInRange("brigStanding", com.hexhaki.piece.fleet.Shipyard.BRIG_STANDING, 0, 5);
-        SHIPYARD_FLAGSHIP = b.comment("The standing a flagship asks (2 is a Super-Nova's 100,000,000 bounty or a Captain's honor).")
-            .defineInRange("flagshipStanding", com.hexhaki.piece.fleet.Shipyard.FLAGSHIP_STANDING, 0, 5);
         b.pop();
         b.push("pvp");
         com.hexhaki.piece.pvp.PvpRules.Curves pc = com.hexhaki.piece.pvp.PvpRules.Curves.DEFAULT;

@@ -602,6 +602,7 @@ m_36176_ (Lcfz;Z)Lbvh;
 m_36316_ ()Lcom/mojang/authlib/GameProfile;
 m_36324_ ()Lcbb;
 m_36326_ ()Z
+m_36335_ ()Lcfv;
 m_36384_ (Z)V
 m_38707_ (IF)V
 m_38758_ (F)Lcbc$a;
@@ -617,6 +618,7 @@ m_41487_ (I)Lcfu$a;
 m_41489_ (Lcbc;)Lcfu$a;
 m_41497_ (Lcgq;)Lcfu$a;
 m_41503_ (I)Lcfu$a;
+m_41524_ (Lcfu;I)V
 m_41613_ ()I
 m_41614_ ()Z
 m_41619_ ()Z

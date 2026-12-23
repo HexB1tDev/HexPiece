@@ -858,39 +858,51 @@ public class UiPreview {
     }
 
     /**
-     * 5.1.2: the shipwright's counter (ui/CounterView, filled as client/fleet/CounterScreen fills it): the Buy tab (a starter one cannot
-     * pay for; one with no berth), the Refit tab (one's sloop at the dock; no ship), the Commission tab (the brig for the sloop, asking a
-     * standing one lacks; creative), on a big and a small screen. The stage's sketch stands where the game draws the hull; each shot's
-     * stage rectangle is printed (tools/fleet_view.py's render of her is put in it to judge the whole).
+     * The shipwright's counter (ui/CounterView, filled as client/fleet/CounterScreen fills it): Build a ship (a sloop with some of her parts
+     * there; a part's recipe under the mouse and looked into; a flagship; a finished ship; no berth; creative), Refit, Next hull, on a big
+     * and a small screen. The stage's sketch stands where the game draws the hull; each shot's stage rectangle is printed.
      */
     static void counter(String dir) throws Exception {
-        java.util.Map<String, Integer> bag = java.util.Map.of(com.hexhaki.piece.fleet.Shipwright.PLANKS, 24, com.hexhaki.piece.fleet.Shipwright.IRON, 3,
-            com.hexhaki.piece.fleet.Shipwright.GOLD, 1);
-        java.util.function.ToIntFunction<String> have = m -> bag.getOrDefault(m, 0);
-        java.util.List<String> starters = com.hexhaki.piece.fleet.Shipyard.starters();
+        java.util.Map<String, Integer> bag = new java.util.HashMap<>(java.util.Map.of("#minecraft:planks", 24, "#minecraft:logs", 9,
+            "minecraft:iron_ingot", 3, "minecraft:gold_ingot", 1, "minecraft:stick", 4, "#minecraft:wool", 6, "minecraft:black_banner", 1,
+            "hexhaki:ship_mast", 1, "hexhaki:ship_sail", 1, "hexhaki:ship_planking", 1));
+        java.util.Map<String, Integer> whole = java.util.Map.of("hexhaki:fleet_pirate_brig", 1);
+        java.util.List<String> hulls = com.hexhaki.piece.fleet.Shipyard.hulls();
         com.hexhaki.piece.fleet.ShipType sloop = com.hexhaki.piece.fleet.ShipTypes.get("cinderfin_sloop");
         Object[][] shots = {
-            // name, tab, pick, with ship, creative, berth reason of the cutter, hover, width, height
-            {"counter-buy", 0, 0, false, false, "", "buy", 640, 360},
-            {"counter-buy-cutter", 0, 1, false, false, "No open water near this yard where she fits", "pick:0", 640, 360},
-            {"counter-refit", 1, 0, true, false, "", "refit", 640, 360},
-            {"counter-refit-none", 1, 0, false, false, "", "hammer", 640, 360},
-            {"counter-commission", 2, 0, true, false, "", "commission", 640, 360},
-            {"counter-commission-creative", 2, 0, true, true, "", "commission", 640, 360},
-            {"counter-small-buy", 0, 0, false, false, "", "pick:1", 427, 240},
-            {"counter-small-refit", 1, 0, true, false, "", "refit", 427, 240},
-            {"counter-small-commission", 2, 0, true, false, "", null, 427, 240},
+            // name, tab, pick, with ship, creative, berth reason of the cutter, hover, width, height, parts looked into, the pack
+            {"counter-build", 0, 0, false, false, "", null, 640, 360, "", bag},
+            {"counter-build-hover", 0, 0, false, false, "", "part:hexhaki:ship_mast", 640, 360, "", bag},
+            {"counter-build-open", 0, 2, false, false, "", "part:hexhaki:ship_frame", 640, 360, "hexhaki:ship_hull_flagship,hexhaki:ship_hull_brig", bag},
+            {"counter-build-flagship", 0, 5, false, false, "", "pick:4", 640, 360, "", bag},
+            {"counter-build-finished", 0, 1, false, false, "", "build", 640, 360, "", whole},
+            {"counter-build-berth", 0, 3, false, false, "No open water near this yard where she fits", "pick:0", 640, 360, "", bag},
+            {"counter-build-creative", 0, 4, false, true, "", "build", 640, 360, "", bag},
+            {"counter-refit", 1, 0, true, false, "", "refit", 640, 360, "", bag},
+            {"counter-refit-none", 1, 0, false, false, "", "hammer", 640, 360, "", bag},
+            {"counter-next", 2, 0, true, false, "", null, 640, 360, "", bag},
+            {"counter-next-creative", 2, 0, true, true, "", "next", 640, 360, "", bag},
+            {"counter-small-build", 0, 0, false, false, "", "pick:1", 427, 240, "", bag},
+            {"counter-small-open", 0, 2, false, false, "", null, 427, 240, "hexhaki:ship_hull_flagship", bag},
+            {"counter-small-refit", 1, 0, true, false, "", "refit", 427, 240, "", bag},
+            {"counter-small-next", 2, 0, true, false, "", null, 427, 240, "", bag},
         };
         for (Object[] shot : shots) {
             com.hexhaki.piece.ui.CounterView.State state = new com.hexhaki.piece.ui.CounterView.State();
             boolean ship = (Boolean) shot[3];
             boolean creative = (Boolean) shot[4];
-            String commissionWhy = creative ? "" : com.hexhaki.piece.fleet.Shipyard.standingBlocked(2, 0, 1, 2, false);
-            com.hexhaki.piece.ui.CounterView.fill(state, "Tomas the Shipwright", starters, java.util.List.of("", (String) shot[5]), ship ? 7 : -1,
-                ship ? sloop : null, ship ? "Black Pearl" : "", 82, "working", ship ? "" : "None of your ships lies at this dock (within 48 blocks)",
-                ship ? commissionWhy : "", 0, 1, 2, creative, have);
+            @SuppressWarnings("unchecked")
+            java.util.Map<String, Integer> pack = (java.util.Map<String, Integer>) shot[10];
+            com.hexhaki.piece.ui.CounterView.fill(state, "Tomas the Shipwright", hulls, java.util.List.of("", "", "", (String) shot[5], "", ""),
+                ship ? 7 : -1, ship ? sloop : null, ship ? "Black Pearl" : "", 82, ship ? "" : "No ship of one's own lies at this dock (within 48 blocks)",
+                "", creative, m -> pack.getOrDefault(m, 0));
             state.tab = (Integer) shot[1];
             state.pick = (Integer) shot[2];
+            for (String part : ((String) shot[9]).split(",")) {
+                if (!part.isEmpty()) {
+                    state.open.add(part);
+                }
+            }
             int w = (Integer) shot[7];
             int h = (Integer) shot[8];
             CreationView.Layout layout = com.hexhaki.piece.ui.CounterView.layout(w, h);

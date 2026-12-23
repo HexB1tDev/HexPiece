@@ -54,8 +54,8 @@ public final class QuestBook {
         lt("lt_dodges_500", "Untouchable", "Dodge five hundred blows with Observation.", Category.HAKI,
             List.of(Objective.of(Deed.DODGE, 500, "Blows dodged")), Reward.of(5000, 300));
         // ------------------------------------------------------------------------------------------------- Naval Progression
-        lt("lt_first_ship", "Your First Ship", "Buy a ship from a shipwright.", Category.NAVAL,
-            List.of(Objective.of(Deed.SHIP_BUY, 1, "Ships bought")), Reward.of(800, 100));
+        lt("lt_first_ship", "Your First Ship", "Build a ship and launch her.", Category.NAVAL,
+            List.of(Objective.of(Deed.SHIP_BUY, 1, "Ships launched")), Reward.of(800, 100));
         lt("lt_first_sink", "First Blood at Sea", "Sink an enemy ship.", Category.NAVAL,
             List.of(Objective.of(Deed.SINK, 1, "Ships sunk")), Reward.of(1000, 100));
         lt("lt_sink_100", "Terror of the Seas", "Sink a hundred enemy ships.", Category.NAVAL,

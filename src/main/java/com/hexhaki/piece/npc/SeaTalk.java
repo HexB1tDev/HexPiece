@@ -99,7 +99,7 @@ public final class SeaTalk {
         US_JEALOUS("Do you ever get jealous?"),
         US_DANGER("What if I were in danger?"),
         US_SWEET("Tell me something sweet."),
-        // 5.1.2 (the pack's prompt: the shipwright as "the survival entry point to sailing"): a shipwright's counter
+        // 5.1.2: a shipwright's counter
         SHIPYARD("Let's talk ships."),
         // A cook's menu
         GALLEY("What's cooking?"),
@@ -1167,8 +1167,9 @@ public final class SeaTalk {
     }
 
     /** 5.1.2: a shipwright opening the counter. */
-    static final String[] SHIPYARD_OPENED = {"Looking for a ship? Come, let me show you what's in the yard.",
-        "Every captain starts somewhere. Let's find you a hull.", "Wood, iron and a little gold, and the sea is yours. Have a look."};
+    static final String[] SHIPYARD_OPENED = {"A ship of your own? Bring me her parts and I'll put her in the water.",
+        "Every captain starts somewhere. Keel first, then the hull. Let me show you.",
+        "Good timber, iron, a block of gold or two, and the sea is yours. Have a look."};
     /** 5.4.7: a cook opening the day's menu. */
     static final String[] GALLEY_OPENED = {"Hungry? Here's what's cooking today.", "Fresh off the boats this morning. Have a look.",
         "Sit, eat! Or take it with you, I won't tell.", "Today's menu. Everything caught this morning, I promise."};

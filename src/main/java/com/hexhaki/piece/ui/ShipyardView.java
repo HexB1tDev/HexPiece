@@ -339,8 +339,8 @@ public final class ShipyardView {
         s.next = next == null ? null : next.name;
         s.facts = com.hexhaki.piece.fleet.Shipyard.facts(bare, rig);
         s.nextFacts = next == null ? null : com.hexhaki.piece.fleet.Shipyard.facts(next, "working");
-        // 5.1.2: less the trade-in allowance of her as she is (fleet/Shipyard.commission)
-        s.nextCost = next == null ? List.of() : costs(com.hexhaki.piece.fleet.Shipyard.commission(bare, next, s.health), have);
+        // 7.1.9: the bigger hull and the parts she carries more of; her old hull comes back
+        s.nextCost = next == null ? List.of() : costs(com.hexhaki.piece.fleet.Shipyard.tradeUp(bare, next), have);
         s.nextBlocked = next == null ? null : com.hexhaki.piece.fleet.Shipwright.upgradeBlocked(bare, sinking, manned);
         return order;
     }
@@ -1755,7 +1755,7 @@ public final class ShipyardView {
             }
         }
         if (y + 22 <= ub[1] - 4) {
-            c.wrap("Her fittings move with her where the new hull has them; the rest come back to you in part.", x, y + 3, w,
+            c.wrap("Everything aboard goes with her. Her old hull and any fitting with no place on the new one come back.", x, y + 3, w,
                 DeckUi.FAINT, 10, Math.max(1, (ub[1] - 4 - y - 3) / 10));
         }
         DeckUi.button(c, ub, "Trade up", true, s.nextBlocked == null && affordable(s, s.nextCost), "upgrade".equals(hover));

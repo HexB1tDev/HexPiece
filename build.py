@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "7.1.8"
+VERSION = "7.1.9"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
 EXPECTED_INPUT_SHA256 = "cfe23e6723dd81fd2a8286d6899d40966d5d1fc6b3bb85b93d40eaa287944278"
 # 2.2.7: the owner's two legendary blades (Gryphon with its scabbard, Yoru), never altered.
@@ -212,6 +212,8 @@ NEW_PREFIXES = (
     # textures/item and textures/block are stitched into the item atlas: under textures/piece they drew as the missing texture)
     "assets/hexhaki/textures/item/fleet/",
     "assets/hexhaki/models/item/shipwright_hammer.json",
+    # 7.1.9: the parts a ship is built from (fleet/ShipParts; tools/ship_parts.py)
+    "assets/hexhaki/models/item/ship_",
     # 5.1.1: the fittings' kits
     "assets/hexhaki/models/item/deck_cannon_kit.json", "assets/hexhaki/models/item/triple_turret_kit.json",
     "assets/hexhaki/models/item/berth_kit.json", "assets/hexhaki/models/item/cargo_chest_kit.json",

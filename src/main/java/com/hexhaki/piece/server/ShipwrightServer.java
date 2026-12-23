@@ -10,11 +10,8 @@
  */
 package com.hexhaki.piece.server;
 
-import com.hexhaki.piece.PieceConfig;
 import com.hexhaki.piece.PieceEntities;
 import com.hexhaki.piece.PieceItems;
-import com.hexhaki.piece.PieceProfile;
-import com.hexhaki.piece.Standing;
 import com.hexhaki.piece.fleet.Decks;
 import com.hexhaki.piece.fleet.FleetShip;
 import com.hexhaki.piece.fleet.FleetSounds;
@@ -42,13 +39,12 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraftforge.registries.RegistryObject;
 
 /**
- * 5.1.2 (the pack's prompt: "On interaction open a server-backed menu with three actions: Buy a starter, Refit my ship, and Commission the
- * next hull ... Tie each disabled action to its reason"): the shipwright's counter on the server. A townsperson of the shipwright's trade
- * (npc/Civilian, server/SeaTalkServer's "Let's talk ships.") opens it; every action is checked here again, whatever the counter showed:
- * the same shipwright alive and within {@link Shipyard#TALK}, the materials (a creative player pays nothing), and for a starter its berth
- * (the nearest open water near the shipwright where her whole hull and her masts fit, found again before anything is paid; kept in the
- * shipwright's own data while it stays free), for her next hull the ship's owner, her line, her state and one's standing. A starter is
- * launched owned, anchored, at the berth, her bow to the sea; the receipt names her and where she lies.
+ * The shipwright's counter on the server: build a ship, refit one's own, trade her up to her line's next hull, and the hammer. A
+ * townsperson of the shipwright's trade (npc/Civilian, server/SeaTalkServer's "Let's talk ships.") opens it; every action is checked here
+ * again, whatever the counter showed: the same shipwright alive and within {@link Shipyard#TALK}, the parts (a creative player pays
+ * nothing), for a new ship her berth (the nearest open water near the shipwright where her whole hull and her masts fit, found again
+ * before anything is paid; kept in the shipwright's own data while it stays free), for the next hull the ship's owner, her line and her
+ * state. A new ship is launched owned, anchored, at the berth, her bow to the sea; the receipt names her and where she lies.
  */
 public final class ShipwrightServer {
     /** The shipwright's berth (in their own data): x, y, z, heading, the type it was found for. */
@@ -67,27 +63,33 @@ public final class ShipwrightServer {
         if (!(player.m_9236_() instanceof ServerLevel level)) {
             return;
         }
-        List<String> starters = Shipyard.starters();
+        List<String> hulls = Shipyard.hulls();
         List<String> why = new ArrayList<>();
         String oneShip = ShipBoard.oneShipBlocked(player); // 5.4.9: one ship each
-        for (String id : starters) {
+        for (String id : hulls) {
             String reason = oneShip != null ? oneShip : ready(id);
-            if (reason == null && berth(level, npc, id) == null) {
+            // a berth is looked for where it matters: the smallest hulls' (they also say where this yard's dock is), a bigger one's once
+            // her parts are there
+            if (reason == null && (ShipTypes.get(id).tier == 1 || canBuild(player, id)) && berth(level, npc, id) == null) {
                 reason = "No open water near this yard where she fits";
             }
             why.add(reason == null ? "" : reason);
         }
         FleetShip ship = ownShip(player, npc);
-        String shipWhy = ship == null ? "None of your ships lies at this dock (within " + (int) Shipyard.DOCK + " blocks)" : "";
-        String commissionWhy = ship == null ? shipWhy : commissionBlocked(player, ship);
+        String shipWhy = ship == null ? "No ship of one's own lies at this dock (within " + (int) Shipyard.DOCK + " blocks)" : "";
+        String nextWhy = ship == null ? shipWhy : tradeUpBlocked(player, ship);
         int condition = ship == null ? 100 : (int) Math.round(100.0 * ship.health / Math.max(1.0F, ship.maxHealth));
-        PieceProfile profile = ProfileServer.of(player);
-        int level0 = new Standing(profile.faction(), profile.renown()).level();
-        PieceNetwork.sendTo(player, new S2CShipwright(npc.m_19879_(), npc.title(), starters, why, ship == null ? -1 : ship.m_19879_(),
-            ship == null ? shipWhy : "", commissionWhy == null ? "" : commissionWhy, condition, level0, brigStanding(), flagshipStanding()));
+        PieceNetwork.sendTo(player, new S2CShipwright(npc.m_19879_(), npc.title(), hulls, why, ship == null ? -1 : ship.m_19879_(),
+            ship == null ? shipWhy : "", nextWhy == null ? "" : nextWhy, condition));
     }
 
-    /** {@code player}'s word at the counter of shipwright {@code npcId}: {@code action} (Shipyard: BUY, HAMMER, COMMISSION, REFIT; -1 refresh). */
+    /** Whether {@code player} has what building a ship of type {@code id} takes (a creative player always). */
+    static boolean canBuild(ServerPlayer player, String id) {
+        java.util.function.ToIntFunction<String> have = m -> ShipyardServer.count(player.m_150109_(), m);
+        return player.m_150110_().f_35937_ || Shipyard.covered(Shipyard.build(id, have), have);
+    }
+
+    /** {@code player}'s word at the counter of shipwright {@code npcId}: {@code action} (Shipyard: BUILD, HAMMER, TRADE_UP, REFIT; -1 refresh). */
     public static void act(ServerPlayer player, int npcId, int action, int a) {
         if (!(player.m_9236_() instanceof ServerLevel level)) {
             return;
@@ -105,9 +107,9 @@ public final class ShipwrightServer {
         }
         npc.talking(player, level.m_46467_() + HOLD);
         switch (action) {
-            case Shipyard.BUY -> buy(player, level, npc, a);
+            case Shipyard.BUILD -> build(player, level, npc, a);
             case Shipyard.HAMMER -> hammer(player);
-            case Shipyard.COMMISSION -> {
+            case Shipyard.TRADE_UP -> {
                 if (level.m_6815_(a) instanceof FleetShip ship && ship == ownShip(player, npc)) {
                     ShipyardServer.act(player, ship.m_19879_(), Shipwright.UPGRADE, 0, 0); // her owner, her state, the dock: all checked there
                 }
@@ -175,8 +177,8 @@ public final class ShipwrightServer {
         return best;
     }
 
-    /** Why her next hull cannot be commissioned now (null: it can). */
-    static String commissionBlocked(ServerPlayer player, FleetShip ship) {
+    /** Why she cannot be traded up to her next hull now (null: she can). */
+    static String tradeUpBlocked(ServerPlayer player, FleetShip ship) {
         boolean manned = false;
         for (int r : ship.stationRider) {
             manned |= r >= 0;
@@ -192,13 +194,7 @@ public final class ShipwrightServer {
             return "Bring her to a stop first";
         }
         ShipType next = ShipTypes.get(ship.type.bare.upgradeTo);
-        String ready = ready(next.id);
-        if (ready != null) {
-            return ready;
-        }
-        PieceProfile profile = ProfileServer.of(player);
-        return Shipyard.standingBlocked(next.tier, new Standing(profile.faction(), profile.renown()).level(), brigStanding(), flagshipStanding(),
-            player.m_150110_().f_35937_);
+        return ready(next.id);
     }
 
     /** Why a hull cannot be built at all (null: it can): her entity unregistered or her model missing. */
@@ -207,22 +203,15 @@ public final class ShipwrightServer {
         return kind == null ? "Her plans are missing from this yard" : null;
     }
 
-    public static int brigStanding() {
-        return (int) Math.round(PieceConfig.get(PieceConfig.SHIPYARD_BRIG, Shipyard.BRIG_STANDING));
-    }
+    // ------------------------------------------------------------------------------------------------------ building
 
-    public static int flagshipStanding() {
-        return (int) Math.round(PieceConfig.get(PieceConfig.SHIPYARD_FLAGSHIP, Shipyard.FLAGSHIP_STANDING));
-    }
-
-    // ------------------------------------------------------------------------------------------------------ buying
-
-    static void buy(ServerPlayer player, ServerLevel level, Civilian npc, int index) {
-        List<String> starters = Shipyard.starters();
-        if (index < 0 || index >= starters.size()) {
+    /** The {@code index}-th hull of the yard's list built from {@code player}'s parts, or launched as they carry her, at the berth. */
+    static void build(ServerPlayer player, ServerLevel level, Civilian npc, int index) {
+        List<String> hulls = Shipyard.hulls();
+        if (index < 0 || index >= hulls.size()) {
             return;
         }
-        String id = starters.get(index);
+        String id = hulls.get(index);
         ShipType t = ShipTypes.get(id);
         String oneShip = ShipBoard.oneShipBlocked(player); // one ship a player: judged before anything is paid
         if (oneShip != null) {
@@ -233,6 +222,9 @@ public final class ShipwrightServer {
             ShipyardServer.tell(player, ready(id));
             return;
         }
+        if (!canBuild(player, id)) {
+            return; // her parts first: no berth looked for without them
+        }
         FleetShip ship = PieceEntities.FLEET.get(id).get().m_20615_(level);
         if (ship == null) {
             return;
@@ -242,20 +234,25 @@ public final class ShipwrightServer {
             ShipyardServer.tell(player, "No open water near this yard where she fits");
             return;
         }
-        if (!ShipyardServer.pay(player, Shipyard.starterCost(t))) {
+        if (!ShipyardServer.pay(player, Shipyard.build(id, m -> ShipyardServer.count(player.m_150109_(), m)))) {
             return;
         }
         ship.place(at[0], at[1], at[2], at[3]);
-        ship.owner = player.m_20148_();
-        ship.refit();
-        level.m_7967_(ship);
-        Quests.post(player, com.hexhaki.piece.quest.Deed.SHIP_BUY, ship.type.id, 1); // the quests: a ship bought
-        FleetSounds.launch(ship);
-        FleetShip.starterFurniture(player); // 5.2.4: her bench and stove, to set anywhere aboard her
+        launch(player, level, ship);
         double dx = at[0] - npc.m_20185_();
         double dz = at[2] - npc.m_20189_();
         Say.to(player, Say.SEA, t.name, "moored " + Math.round(Math.sqrt(dx * dx + dz * dz)) + " blocks " + compass(dx, dz)
             + " of the yard \u00a77(" + Math.round(at[0]) + ", " + Math.round(at[2]) + ")\u00a7f, her bench and stove in the pack");
+    }
+
+    /** {@code ship}, placed where she lies, launched as {@code player}'s: from a yard's berth, or from the item (fleet/FleetItem). */
+    public static void launch(ServerPlayer player, ServerLevel level, FleetShip ship) {
+        ship.owner = player.m_20148_();
+        ship.refit();
+        level.m_7967_(ship);
+        Quests.post(player, com.hexhaki.piece.quest.Deed.SHIP_BUY, ship.type.id, 1); // the quests: a ship launched
+        FleetSounds.launch(ship);
+        FleetShip.starterFurniture(player); // 5.2.4: her bench and stove, to set anywhere aboard her
     }
 
     static void hammer(ServerPlayer player) {
