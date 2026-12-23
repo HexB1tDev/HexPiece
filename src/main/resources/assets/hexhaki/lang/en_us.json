@@ -304,8 +304,6 @@
   "subtitles.hexhaki.piece.jiki.charge": "Coils charge",
   "subtitles.hexhaki.piece.jiki.beam": "Cannon fires",
   "subtitles.hexhaki.piece.jiki.burst": "Magnetic blast erupts",
-  "subtitles.hexhaki.piece.jiki.hum": "Scrap cannon hums",
-  "subtitles.hexhaki.piece.jiki.roar": "Magnetic beam roars",
   "subtitles.hexhaki.piece.jiki.quake": "Ground quakes",
   "subtitles.hexhaki.piece.fleet.cannon": "Ship's gun fires",
   "subtitles.hexhaki.piece.fleet.step": "Footsteps on deck",
@@ -814,5 +812,6 @@
   "subtitles.hexhaki.piece.sword.cane_click": "Cane clicks",
   "subtitles.hexhaki.piece.sword.cane_draw": "Blade slides out of a cane",
   "subtitles.hexhaki.piece.sword.cane_sheathe": "Blade slides into a cane",
-  "subtitles.hexhaki.piece.gear.stretch": "Rubber stretches"
+  "subtitles.hexhaki.piece.gear.stretch": "Rubber stretches",
+  "subtitles.hexhaki.piece.jiki.beam_hold": "Magnetic beam roars on"
 }

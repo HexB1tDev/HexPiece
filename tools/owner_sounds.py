@@ -43,6 +43,10 @@ LOOSE = {
     "conqueror_charge_owner.mp3": "d28183e6572ee336524c3fff63e1c54d2df50b14779dbc309b4e160320786a4b",
     # 7.2.2: rubber pulled tight, for the Gomu Gomu no Mi's moves
     "stretch.mp3": "6fc6f4d12a913ca915b529050e09f784f1eea2ca5f4c42744f6b76b636a37e21",
+    # 7.2.3: Damned Punk's: the cannon charging (a loop), its beam firing, its explosion
+    "Beam_Charge.mp3": "e586b6d4ff2ad4d4f2e2fda4aeee3c0a3aebbd5576357dc095ef87413f2a625d",
+    "Beam_Sound.mp3": "d36b9c14cdcdc1d8ad34aad2ad6dbfc9cfffd95002b8ae0b52329a1f88fa762e",
+    "PunkExplosion.mp3": "307165e24db0769121c9b8962ac09ef09d2644901bb24e9230e8dfc46e098644",
 }
 # 5.3.4: the owner's recordings kept elsewhere under input/ (the path from input/; used by their file name): Conquest of the Sea's let-go
 ELSEWHERE = {
@@ -59,6 +63,8 @@ RATE = 44100
 # loudness may be brought up (dB), its peaks then eased under the ceiling by a gentle look-ahead limiter (a punch's click is far louder
 # at its peak than it sounds: held by its peak alone it would be played much quieter than everything else)
 BLAST = (-12.0, -1.0, 3.0)
+# Damned Punk's explosion, the loudest clip there is: about twice as loud to the ear as its own beam and well over every other blast
+LOUDEST = (-6.5, -0.4, 8.0)
 MOVE = (-15.0, -2.0, 6.0)
 SMALL = (-17.0, -3.0, 5.0)
 LOOP = (-18.0, -3.0, 0.0)
@@ -148,6 +154,14 @@ CLIPS = {
     "stretch": dict(src="stretch.mp3", kind="cut", start=0.04, end=0.92, fin=0.015, fout=0.08, level=MOVE),
     "stretch_short": dict(src="stretch.mp3", kind="cut", start=0.665, end=0.86, fin=0.004, fout=0.06, level=SMALL,
                           gain_of="stretch"),
+    # the Jiki Jiki no Mi's Damned Punk: the charge (a loop as recorded, its seam smoothed); the beam let go (the recording's opening),
+    # then its steady part going round for as long as the beam lasts; the explosion from its first instant (3.29 s of near silence before
+    # it left out)
+    "punk_charge": dict(src="Beam_Charge.mp3", kind="loop", start=0.0, end=None, cross=0.012, quiet_seam=True,
+                        level=(-19.0, -3.0, 0.0)),
+    "punk_fire": dict(src="Beam_Sound.mp3", kind="cut", start=0.0, end=3.3, fin=0.005, fout=1.1, level=(-16.0, -2.0, 3.0)),
+    "punk_beam": dict(src="Beam_Sound.mp3", kind="loop", start=3.0, end=11.0, cross=1.0, even=0.85, level=(-17.0, -2.0, 3.0)),
+    "punk_explosion": dict(src="PunkExplosion.mp3", kind="cut", start=3.288, end=9.65, fin=0.001, fout=1.4, level=LOUDEST),
 }
 
 
@@ -179,6 +193,11 @@ EVENTS = {
     "gear5_coil": ([owner("stretch", 1.0, 0.85), owner("stretch", 1.0, 0.92)], 32, None, False),
     "gear5_whip": ([owner("stretch", 1.0, 1.0), owner("stretch", 1.0, 1.08)], 32, None, False),
     "gear5_giant": ([owner("stretch", 1.0, 0.62)], 40, None, False),
+    # Damned Punk: its charge, its beam let go and running on, its explosion (heard far beyond the beam's own reach)
+    "piece.jiki.charge": ([owner("punk_charge")], 32, None, True),
+    "piece.jiki.beam": ([owner("punk_fire")], 48, None, False),
+    "piece.jiki.beam_hold": ([owner("punk_beam")], 48, "Magnetic beam roars on", True),
+    "piece.jiki.burst": ([owner("punk_explosion")], 40, None, False),
     "gear5_gatling": ([owner("stretch_short", 1.0, p) for p in (0.92, 1.0, 1.1, 1.2)], 24, None, False),
     # the owner's recordings on events that were there
     "armament_on": ([owner("armament_on")], 16, None, False),
@@ -319,6 +338,17 @@ def looped(a, cross):
     return np.concatenate([a[len(a) - c:] * np.cos(t) + a[:c] * np.sin(t), a[c:len(a) - c]])
 
 
+def from_quietest(a, window=0.02):
+    """The same loop started at its quietest moment: the few samples an encoder drops at a file's ends fall where they cannot be heard."""
+    k = int(window * RATE)
+    power = np.concatenate([a, a[:k]]) ** 2
+    level = np.convolve(power, np.ones(k), mode="valid")[:len(a)]
+    # and there where the wave crosses zero
+    at = int(np.argmin(level)) + k // 2
+    near = [i % len(a) for i in range(at - k // 2, at + k // 2) if a[i % len(a) - 1] <= 0.0 < a[i % len(a)]]
+    return np.roll(a, -(min(near, key=lambda i: abs(a[i])) if near else at % len(a)))
+
+
 def swells(a, count):
     """The recording's separate swells (cut at the quiet between them), the first {@code count}, each faded at its ends."""
     hop = RATE // 100
@@ -432,6 +462,10 @@ def make(tmp, src_dir, only=None):
             outs = {name: fades(pcm(os.path.join(src_dir, spec["src"]), spec["start"], spec["end"]), spec["fin"], spec["fout"])}
         elif kind == "loop":
             outs = {name: looped(pcm(os.path.join(src_dir, spec["src"]), spec["start"], spec["end"]), spec["cross"])}
+            if spec.get("even"):
+                outs = {name: evened(outs[name], spec["even"])}
+            if spec.get("quiet_seam"):
+                outs = {name: from_quietest(outs[name])}
         elif kind == "join":
             parts = [pcm(os.path.join(src_dir, f), s, e) for f, s, e in spec["parts"]]
             # each part to the same loudness first (one is quieter than the other), then one after the other, round

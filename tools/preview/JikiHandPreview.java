@@ -90,7 +90,8 @@ public final class JikiHandPreview {
             case ForgeClock.THROW -> "scrap_lob";
             case ForgeClock.LAUNCH -> "scrap_launch";
             case ForgeClock.FORM -> "scrap_form";
-            case ForgeClock.FIRE, ForgeClock.RETURN -> "scrap_fire";
+            case ForgeClock.FIRE -> "scrap_fire";
+            case ForgeClock.RETURN -> "scrap_fold";
             case ForgeClock.BOOTS -> "scrap_boots";
             default -> null;
         };
@@ -168,7 +169,7 @@ public final class JikiHandPreview {
 
     static BufferedImage cell(int kind, int id, double t, double broken) {
         String clip = clip(kind, id);
-        double[] m = chain(clip, kind == ForgeClock.RETURN ? t + ForgeClock.CHANNEL : t);
+        double[] m = chain(clip, t);
         double px = -5 / 16.0;
         double py = (slim ? 2.5 : 2) / 16.0;
         double c = Math.cos(0.1);

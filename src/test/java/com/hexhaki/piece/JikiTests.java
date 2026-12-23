@@ -33,7 +33,7 @@ public final class JikiTests {
     static final Path RES = Path.of("src/main/resources/assets/hexhaki/");
     static final String CLIPS = "assets/hexhaki/player_animation/";
     static final List<String> CLIP_NAMES = List.of("scrap_ram", "scrap_swipe", "scrap_backhand", "scrap_crusher", "scrap_open",
-        "scrap_lob", "scrap_launch", "scrap_form", "scrap_fire", "scrap_cannon", "scrap_rest", "scrap_boots");
+        "scrap_lob", "scrap_launch", "scrap_form", "scrap_fire", "scrap_fold", "scrap_cannon", "scrap_rest", "scrap_boots");
 
     private JikiTests() {
     }
@@ -226,6 +226,14 @@ public final class JikiTests {
         }
         Check.that(ForgeClock.power(ForgeClock.UNFOLD) == .36 && ForgeClock.power(ForgeClock.FULL) == 1 && ForgeClock.power(ForgeClock.HOLD) == 1,
             "the charge starts small once the cannon unfolds and is full at tick 58");
+        // the beam lasts as long as its charge was held: the longer held, the longer it fires before it explodes
+        Check.that(ForgeClock.lasts(ForgeClock.UNFOLD) == 40 && ForgeClock.lasts(ForgeClock.FULL) == 58 && ForgeClock.lasts(100) == 100
+            && ForgeClock.lasts(140) == 140 && ForgeClock.lasts(ForgeClock.HOLD) == 140, "a beam of two to seven seconds, as long as its charge");
+        Check.that(ForgeClock.BEAM_LEAST > ForgeClock.CHANNEL, "the shortest beam outlasts the recoil");
+        for (int held = 1; held <= ForgeClock.BEAM_MOST; held++) {
+            Check.that(ForgeClock.tone(held) > ForgeClock.tone(held - 1), "the charge's pitch climbs for as long as holding on lengthens the beam");
+        }
+        Check.that(ForgeClock.tone(ForgeClock.HOLD) == ForgeClock.tone(ForgeClock.BEAM_MOST) && ForgeClock.tone(ForgeClock.HOLD) < 2, "and no further");
         Check.that(ForgeClock.beam(5) == ForgeClock.RANGE && ForgeClock.beam(0) < ForgeClock.RANGE, "the beam reaches its full length");
         Check.that(ForgeClock.width(1) > ForgeClock.width(.36), "a fuller charge, a wider beam");
         Check.that(ForgeClock.PUNCH == 920 && ForgeClock.IRON == 937 && ForgeClock.BORE == 938 && ForgeClock.IDLE == 0, "its effect kinds 920 to 938");
@@ -333,7 +341,15 @@ public final class JikiTests {
                 "scrap_boots tick " + flown.group(1) + ": " + part + (part.equals("body") ? " leans into the flight" : " held behind"));
         }
         Check.that(held == 15, "the flight pose keys the arms, the legs and the body at each of its three ticks");
+        // Damned Punk's firing clip goes round, shaking, for as long as the beam lasts; the cannon folds away in a clip of its own after it
+        String fire = jar(CLIPS + "scrap_fire.json");
+        String fold = jar(CLIPS + "scrap_fold.json");
+        Check.that(fire != null && fire.contains("\"isLoop\":true") && fire.contains("\"returnTick\":" + ForgeClock.CHANNEL), "the firing clip holds while the beam lasts");
+        Check.that(fold != null && fold.contains("\"isLoop\":false") && fold.contains("\"endTick\":" + ForgeClock.RECOVER), "and the cannon folds away once");
         String moves = Files.readString(SRC.resolve("server/JikiMoves.java"));
+        Check.that(moves.contains("s.mode=RETURN;s.start=now(p);\n            PikaMoves.animate(p,\"scrap_fold\");")
+            && moves.contains("if(age>=s.lasts){") && moves.contains("pose(p,s,FIRE,\"fire\",s.lasts);") && moves.contains("send(p,FLASH,0,s.muzzle,s.aim,s.power,s.lasts);"),
+            "the beam, its cannon and its clip last alike, and the explosion ends all three");
         Check.that(moves.contains("PikaMoves.animate(p,\"scrap_\"+clip)") && moves.contains("PikaMoves.animate(p,\"scrap_rest\")"),
             "each move plays its own clip, and the rest pose ends it");
         Matcher played = Pattern.compile("pose\\(p,s,\\w+,\"(\\w+)\"").matcher(moves);
@@ -350,18 +366,26 @@ public final class JikiTests {
         Check.that(hooks.split("name.startsWith\\(\"scrap_\"\\)", -1).length == 2, "its clips on the fruit's layer; the scrap arm drawn in first person");
     }
 
-    /** The fourteen sounds: registered, defined in sounds.json with a subtitle each, and their files in the jar. */
+    /** The thirteen sounds: registered, defined in sounds.json with a subtitle each, and their files in the jar. */
     static void sounds() throws Exception {
         String defs = Files.readString(RES.resolve("sounds.json"));
         String lang = Files.readString(RES.resolve("lang/en_us.json"));
-        Check.that(ForgeClock.SOUNDS.length == 14, "fourteen sounds: the pack's eleven played, the cannon's hum, the beam's roar, the blast's quake");
+        Check.that(ForgeClock.SOUNDS.length == 13, "thirteen sounds: the pack's eight played, the rock's rumble, Damned Punk's four");
+        List<String> punk = List.of(ForgeClock.PUNK);
+        List<String> recorded = List.of("punk_charge", "punk_fire", "punk_beam", "punk_explosion");
+        Check.that(punk.size() == 4 && Arrays.asList(ForgeClock.SOUNDS).containsAll(punk), "Damned Punk's four among them");
+        for (String old : new String[] {"hum", "roar", "charge", "beam", "burst"}) {
+            Check.that(!defs.contains("hexhaki:piece/jiki/" + old + "\"") && !inJar("assets/hexhaki/sounds/piece/jiki/" + old + ".ogg"),
+                "the sound its own recording replaced is gone: " + old);
+        }
         Check.that(!defs.contains("piece.jiki.strike") && !lang.contains("piece.jiki.strike") && !inJar("assets/hexhaki/sounds/piece/jiki/strike.ogg"),
             "the punch's iron slam left out with the attack-button combo");
         for (String name : ForgeClock.SOUNDS) {
             String key = name.substring("piece.jiki.".length());
-            Check.that(defs.contains("\"" + name + "\"") && defs.contains("\"hexhaki:piece/jiki/" + key + "\""), name + " defined");
+            String file = punk.contains(name) ? "owner/" + recorded.get(punk.indexOf(name)) : "jiki/" + key;
+            Check.that(defs.contains("\"" + name + "\"") && defs.contains("\"hexhaki:piece/" + file + "\""), name + " defined");
             Check.that(lang.contains("\"subtitles.hexhaki." + name + "\""), name + ": its subtitle");
-            Check.that(inJar("assets/hexhaki/sounds/piece/jiki/" + key + ".ogg"), name + ": its file in the jar");
+            Check.that(inJar("assets/hexhaki/sounds/piece/" + file + ".ogg"), name + ": its file in the jar");
         }
         Check.that(Files.readString(SRC.resolve("PieceSounds.java")).contains("com.hexhaki.piece.jiki.ForgeClock.SOUNDS"), "registered");
         String moves = Files.readString(SRC.resolve("server/JikiMoves.java")) + Files.readString(SRC.resolve("server/GunShots.java"));
@@ -376,16 +400,23 @@ public final class JikiTests {
             heard.add(client.group(1));
             Check.that(Arrays.asList(ForgeClock.SOUNDS).contains("piece.jiki." + client.group(1)), "a sound the client plays exists: " + client.group(1));
         }
-        Check.that(heard.size() == 14, "every sound played: " + heard);
+        Check.that(heard.size() == 13, "every sound played: " + heard);
         // the blast is heard down the whole beam: a sound packet reaches 16 blocks a unit of volume
         String moves2 = Files.readString(SRC.resolve("server/JikiMoves.java"));
-        Matcher blast = Pattern.compile("sound\\(p,end,\"(burst|quake)\",([0-9.]+)f\\)").matcher(moves2);
-        int loud = 0;
-        while (blast.find()) {
-            Check.that(16 * Double.parseDouble(blast.group(2)) >= ForgeClock.RANGE + 8, "the blast's " + blast.group(1) + " heard from the cannon");
-            loud++;
-        }
-        Check.that(loud == 2, "the blast's two sounds loud enough to carry back down the beam");
+        Matcher blast = Pattern.compile("sound\\(p,end,\"burst\",([0-9.]+)f\\)").matcher(moves2);
+        Check.that(blast.find() && 16 * Double.parseDouble(blast.group(1)) >= 2 * ForgeClock.RANGE, "the explosion carries far past the cannon that fired it");
+        // and it is by far the loudest: nearly full at the beam's far end, over a charge, a beam and a rumble that are all much quieter
+        // (tools/owner_sounds.py levels the clips; the rumble's event is at a tenth)
+        double reach = Double.parseDouble(blast.group(1)) * 40;
+        Check.that(1 - ForgeClock.RANGE / reach > 0.8, "hardly softer from the cannon's end of the beam");
+        String levels = Files.readString(Path.of("tools/owner_sounds.py"));
+        Check.that(levels.contains("LOUDEST = (-6.5,") && levels.contains("fout=1.4, level=LOUDEST)") && levels.contains("BLAST = (-12.0,"),
+            "levelled over every other explosion");
+        Check.that(levels.split("level=LOUDEST", -1).length == 2, "and nothing else is as loud");
+        String fx = Files.readString(SRC.resolve("client/jiki/JikiFx.java"));
+        Check.that(fx.contains("if(k==FORM||k==FIRE)voice(id,") && fx.contains("if(f.m.kind()==FIRE&&held==BEAM_ON)voice(g.getKey(),")
+            && fx.contains("BooleanSupplier on=()->gestures.get(id)==g;"), "the charge and the beam sound for exactly as long as they last");
+        Check.that(ForgeClock.BEAM_ON < 3.3 * 20 - 8, "the steady roar is up before the sound of the beam's letting go has died");
     }
 
     /** Every Photon effect the client plays is in the jar with its textures and the rig; the editor files stay out. */
@@ -533,7 +564,7 @@ public final class JikiTests {
             && ScrapArt.handScale(ForgeClock.RETURN, 30, hand, cannon) == hand && ScrapArt.handScale(ForgeClock.IDLE, 0, hand, cannon) == hand,
             "the arm at its size, the cannon drawn down as it forms and back after");
         for (String clip : new String[] {"scrap_ram", "scrap_swipe", "scrap_backhand", "scrap_crusher", "scrap_open", "scrap_lob", "scrap_launch",
-            "scrap_form", "scrap_fire", "scrap_rest", "scrap_boots"}) {
+            "scrap_form", "scrap_fire", "scrap_fold", "scrap_rest", "scrap_boots"}) {
             Check.that(HandMoves.moves(clip), "a first-person hand move for " + clip);
         }
         for (boolean slim : new boolean[] {false, true}) {

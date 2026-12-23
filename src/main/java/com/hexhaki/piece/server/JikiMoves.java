@@ -49,6 +49,8 @@ public final class JikiMoves {
         float speed;
         Vec3 aim,anchor,muzzle,landing;
         double power;
+        /** Damned Punk: how long its beam fires (ticks), and when the rock last rumbled under it. */
+        int lasts,rumbled;
         final Set<Integer> struck=new HashSet<>();
         final List<Blade> saws=new ArrayList<>();
         final Map<LivingEntity,Long> bleed=new HashMap<>();
@@ -119,7 +121,7 @@ public final class JikiMoves {
                 case 2 -> pose(p,s,LAUNCH,"launch",10+FIST+REBUILD+10);
                 case 3 -> lift(p,s);
                 case 4 -> {
-                    pose(p,s,FORM,"form",HOLD+2);sound(p,p.m_20182_(),"charge",1.1f);return;
+                    pose(p,s,FORM,"form",HOLD+2);return; // its charge is heard on every client (client/jiki/JikiFx)
                 }
             }
             PikaMoves.cool(p,m,COOLDOWN[i]);return;
@@ -241,16 +243,18 @@ public final class JikiMoves {
         FruitMove move=JikiKit.MOVES.get(4);
         if(!PikaMoves.ready(p,move)){end(p);return;}
         PikaMoves.cool(p,move,COOLDOWN[4]);
-        s.power=power(held);s.anchor=p.m_20182_();
-        pose(p,s,FIRE,"fire",CHANNEL);
+        // the longer it was held the longer the beam fires before it explodes
+        s.power=power(held);s.lasts=lasts(held);s.rumbled=-RUMBLE;s.anchor=p.m_20182_();
+        pose(p,s,FIRE,"fire",s.lasts);
         s.muzzle=mount(p,s.aim,MOUTH_SIDE,MOUTH_AHEAD);
-        send(p,FLASH,0,s.muzzle,s.aim,s.power,CHANNEL);
-        sound(p,s.muzzle,"beam",1.4f);sound(p,s.muzzle,"roar",1.6f);
+        send(p,FLASH,0,s.muzzle,s.aim,s.power,s.lasts); // and its roar with it, for as long as it lasts (client/jiki/JikiFx)
         Impact.quake(s.level,s.muzzle,12,.35f,6); // the recoil
         push(p,NONE);p.f_19789_=0;
     }
     /** The cannon's mouth on its wearer (jiki/ScrapArt.mouth at the recoil's start): right of the shoulder line, and ahead. */
     static final double MOUTH_SIDE=.868,MOUTH_AHEAD=2.6;
+    /** How often the rock rumbles under the beam (ticks), so its explosion stays the one great sound. */
+    static final int RUMBLE=24;
     /** How far the beam reaches along {@code d} from {@code from} before a block stops it. */
     static double reach(ServerPlayer p,Vec3 from,Vec3 d){
         BlockHitResult hit=p.m_9236_().m_45547_(new ClipContext(from,from.m_82549_(d.m_82490_(RANGE)),ClipContext.Block.COLLIDER,
@@ -263,15 +267,16 @@ public final class JikiMoves {
         s.aim=new Vec3(aim[0],aim[1],aim[2]);
         s.muzzle=mount(p,s.aim,MOUTH_SIDE,MOUTH_AHEAD);
         double reach=reach(p,s.muzzle,s.aim);
-        if(age>=CHANNEL){
+        if(age>=s.lasts){
             s.mode=RETURN;s.start=now(p);
+            PikaMoves.animate(p,"scrap_fold");
             Vec3 end=s.muzzle.m_82549_(s.aim.m_82490_(max(0,reach-.3)));
             double r=4+3*s.power;
             // the blast tears the ground out round it (grown back as every crater is) and every client throws the torn blocks
             double crater=terrain()?CRATER+CRATER_GROWTH*s.power:0;
             send(p,BURST,0,end,s.aim,r,23,crater);
             if(crater>0)Craters.open(s.level,p,end,crater);
-            sound(p,end,"burst",4f);sound(p,end,"quake",4.5f);
+            sound(p,end,"burst",8f); // by far the loudest thing the fruit does, heard 128 blocks round
             // the floor rocked under the blast: every screen far round it shaken hard, then a long aftershock
             Impact.quake(s.level,end,64+40*s.power,(float)(1.45+.55*s.power),34);
             Impact.quake(s.level,s.anchor,24,(float)(.9+.3*s.power),20);
@@ -290,14 +295,16 @@ public final class JikiMoves {
         push(p,NONE);p.f_19789_=0;
         Vec3 end=s.muzzle.m_82549_(s.aim.m_82490_(min(beam(age),reach)));
         // the beam rumbles the whole time it fires, and where a block stops it, it eats its way through a little at a time
-        if(age%4==2)Impact.quake(s.level,end,28+14*s.power,(float)(.4+.3*s.power),6);
+        // (the shaking eases once it has settled, so a long beam stays easy on the eye)
+        double shake=1-.5*smooth((age-20)/20.);
+        if(age%4==2)Impact.quake(s.level,end,28+14*s.power,(float)((.4+.3*s.power)*shake),6);
         if(reach<RANGE&&beam(age)>=reach&&age%BORE_EVERY==0&&terrain()){
             double bore=BORE_SIZE+BORE_GROWTH*s.power;
             Vec3 face=s.muzzle.m_82549_(s.aim.m_82490_(reach+.45));
             Craters.open(s.level,p,face,bore);
             send(p,BORE,0,face,s.aim,bore,BORE_EVERY,bore);
-            Impact.quake(s.level,face,20+10*s.power,(float)(.5+.25*s.power),7);
-            if(age%(2*BORE_EVERY)==0)sound(p,face,"quake",1.6f);
+            Impact.quake(s.level,face,20+10*s.power,(float)((.5+.25*s.power)*shake),7);
+            if(age-s.rumbled>=RUMBLE){s.rumbled=age;sound(p,face,"quake",4f);}
         }
         Vec3 start=s.muzzle.m_82549_(s.aim.m_82490_(-2.28));
         for(LivingEntity b:PikaMoves.crossed(p,start,end,width(s.power))){

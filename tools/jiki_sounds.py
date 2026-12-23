@@ -6,44 +6,26 @@
 # material and claims no rights to it.
 # NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 # See LICENSE, LEGAL.md and CREDITS.md.
-"""
-The Jiki Jiki no Mi's cannon sounds beyond the pack's twelve, made from the pack's own clips and sound built here (nothing recorded
-elsewhere), written once into src/main/resources/assets/hexhaki/sounds/piece/jiki/ (the build never makes them):
+"""The rumble of rock breaking under Damned Punk's beam (the Jiki Jiki no Mi's other sounds are the fruit's own pack, tools/jiki_bake.py,
+and HexB1tDev's recordings, tools/owner_sounds.py), written once into src/main/resources/assets/hexhaki/sounds/piece/jiki/ (the build
+never makes it):
 
-    hum.ogg    the cannon's hum while Damned Punk charges: a seamless two-second loop of the pack's charge (its steady middle, its end
-               crossfaded into its start) over a magnetic drone (55 Hz with its harmonics, slowly beating, trembling six times a
-               second), a thin whine and the crackle of the field; the client raises its pitch as the charge builds
-    roar.ogg   the beam's body under the pack's beam: a thump as it leaves the barrel, a deep sub held for the beam's length, rumbling
-               noise and the plasma's hiss
-    quake.ogg  the blast's weight under the pack's burst: a boom sweeping down from 80 Hz to 28, the crack of it, the ground's rumble
-               rolling on for seconds and the rubble clattering back down
+    quake.ogg  a boom sweeping down from 80 Hz to 28, the crack of it, the ground's rumble rolling on for seconds and the rubble
+               clattering back down
 
-Every clip is mono, 44.1 kHz, Ogg Vorbis; everything random is seeded, so the files come out the same every time.
+Mono, 44.1 kHz, Ogg Vorbis; everything random is seeded, so the file comes out the same every time.
 
 Usage: python3 tools/jiki_sounds.py   (needs numpy and ffmpeg with libvorbis)
 """
-import io
 import os
 import subprocess
 import sys
-import zipfile
 
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PACK = os.path.join(ROOT, "input", "jiki_v2", "HexPiece-Jiki-Jiki-no-Mi.zip")
-SOUNDS = "HexPiece-Jiki-Jiki-no-Mi/overlay/src/main/resources/assets/hexhaki/sounds/piece/jiki/"
 OUT = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki", "sounds", "piece", "jiki")
 SR = 44100
-
-
-def decode(name):
-    """One of the pack's clips as mono floats at SR."""
-    with zipfile.ZipFile(PACK) as z:
-        data = z.read(SOUNDS + name + ".ogg")
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-ac", "1", "-ar", str(SR), "-f", "f32le", "pipe:1"],
-                         input=data, capture_output=True, check=True).stdout
-    return np.frombuffer(raw, dtype=np.float32).astype(np.float64)
 
 
 def encode(x, path):
@@ -78,48 +60,6 @@ def soft(x, drive):
     return np.tanh(drive * x) / np.tanh(drive)
 
 
-def hum():
-    rng = np.random.default_rng(929)
-    n = 2 * SR
-    t = np.arange(n) / SR
-    charge = decode("charge")
-    seg = charge[int(0.5 * SR):int(0.5 * SR) + int(2.4 * SR)]
-    fade = int(0.4 * SR)
-    loop = seg[:n].copy()
-    ramp = np.linspace(0.0, np.pi / 2, fade)
-    loop[:fade] = seg[:fade] * np.sin(ramp) + seg[n:n + fade] * np.cos(ramp)
-    loop = norm(loop, 1.0)
-    tremble = 1.0 - 0.25 * (0.5 + 0.5 * np.sin(2 * np.pi * 6 * t))
-    drone = sum(np.sin(2 * np.pi * 55 * k * t) / k for k in range(1, 7)) + 0.7 * np.sin(2 * np.pi * 55.5 * t)
-    drone = norm(drone * tremble, 1.0)
-    whine = np.sin(2 * np.pi * 1320 * t + 2.2 * np.sin(2 * np.pi * 5 * t))
-    crackle = np.zeros(n)
-    for _ in range(26):
-        at = int(rng.uniform(0.01, 1.98) * SR)
-        length = int(0.004 * SR)
-        burst = rng.standard_normal(length) * np.exp(-np.arange(length) / (0.0012 * SR))
-        crackle[at:at + length] += burst * rng.uniform(0.4, 1.0)
-    crackle = band(crackle, low=2500)
-    mix = 0.62 * loop + 0.42 * drone + 0.05 * whine + 0.6 * norm(crackle, 0.25)
-    return norm(soft(norm(mix, 1.0), 1.3), 0.85)
-
-
-def roar():
-    rng = np.random.default_rng(930)
-    n = int(2.0 * SR)
-    t = np.arange(n) / SR
-    env = np.minimum(1.0, t / 0.025) * np.where(t < 1.35, 1.0, 0.5 + 0.5 * np.cos(np.pi * np.clip((t - 1.35) / 0.65, 0, 1)))
-    # the sub driven hard: its harmonics carry the roar on small speakers
-    sub = soft(np.sin(2 * np.pi * (48 * t - 2 * t * t)) + 0.3 * np.sin(2 * np.pi * (96 * t - 4 * t * t)), 3.0)
-    body = band(brown(n, rng), low=30, high=700, order=2)
-    grit = band(rng.standard_normal(n), low=180, high=900, order=2) * (0.7 + 0.3 * np.sin(2 * np.pi * 23 * t))
-    flicker = band(rng.standard_normal(n), high=20)
-    hiss = band(rng.standard_normal(n), low=2000, high=6000) * (0.6 + 0.4 * norm(flicker, 1.0))
-    thump = soft(np.sin(2 * np.pi * 70 * t) * np.exp(-t / 0.12), 2.5)
-    mix = env * (0.6 * norm(sub, 1.0) + 0.6 * norm(body, 1.0) + 1.1 * norm(grit, 1.0) + 0.3 * norm(hiss, 1.0)) + 0.8 * thump
-    return norm(soft(norm(mix, 1.0), 1.5), 0.9)
-
-
 def quake():
     rng = np.random.default_rng(932)
     n = int(4.5 * SR)
@@ -149,10 +89,9 @@ def quake():
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    for name, make in (("hum", hum), ("roar", roar), ("quake", quake)):
-        path = os.path.join(OUT, name + ".ogg")
-        encode(make(), path)
-        print(path)
+    path = os.path.join(OUT, "quake.ogg")
+    encode(quake(), path)
+    print(path)
 
 
 if __name__ == "__main__":

@@ -24,7 +24,12 @@ public final class ForgeClock {
     public static final double BORE_SIZE=1.2, BORE_GROWTH=.6, CRATER=2.4, CRATER_GROWTH=2.4;
     public static final int[] LENGTH={14,17,16,22}, HIT={7,9,8,12}, COOLDOWN={120,240,200,500,2400};
     public static final int FLIGHT=700, CYCLE=20, OPEN_TICKS=29, LOB=16, ZONE=100, FIST=17, REBUILD=18;
+    /** Damned Punk: the barrel run out, its full strength, the longest it can be held, the recoil's length, the folding away after. */
     public static final int UNFOLD=30, FULL=58, HOLD=600, CHANNEL=32, RECOVER=39;
+    /** Its beam fires for as long as the charge was held, within these (ticks), and only then explodes. */
+    public static final int BEAM_LEAST=40, BEAM_MOST=140;
+    /** When the beam's steady roar takes over from the sound of its letting go (ticks into it; tools/owner_sounds.py). */
+    public static final int BEAM_ON=44;
     public static final double SAW_RANGE=25, SAW_SPEED=1.8, FIELD=5, FIST_RANGE=32, RANGE=52;
     public static double clamp(double t){return Math.max(0,Math.min(1,t));}
     public static double smooth(double t){double v=clamp(t);return v*v*(3-2*v);}
@@ -32,6 +37,10 @@ public final class ForgeClock {
     public static double arc(double t){return 12*t*(1-t);}
     public static double power(double held){return .36+.64*clamp((held-UNFOLD)/(FULL-UNFOLD));}
     public static double beam(double t){return RANGE*clamp((t+1)/6);}
+    /** How long the beam of a charge held {@code held} ticks fires before its explosion. */
+    public static int lasts(double held){return (int)Math.max(BEAM_LEAST,Math.min(BEAM_MOST,held));}
+    /** The charge's pitch, rising for as long as holding on still makes the beam longer. */
+    public static double tone(double held){return .94+.34*smooth(held/BEAM_MOST);}
     public static double width(double power){return .78+power*.92;}
     public static int bladeTick(int index){return 11+index*4;}
     /** How far the beam swings toward the look each tick while it fires (radians): it follows the aim, heavily. */
@@ -54,11 +63,12 @@ public final class ForgeClock {
         return new double[]{x/len,y/len,z/len};
     }
     /**
-     * The fruit's sound events (assets/hexhaki/sounds/piece/jiki, registered by PieceSounds): the pack's eleven still played (its punch's
-     * iron slam went with the attack-button combo), then the cannon's hum,
-     * the beam's roar and the blast's quake (tools/jiki_sounds.py).
+     * The fruit's sound events, registered by PieceSounds: the pack's eight still played and the rumble of rock under the beam
+     * (assets/hexhaki/sounds/piece/jiki; tools/jiki_sounds.py), then {@link #PUNK}.
      */
     public static final String[] SOUNDS={"piece.jiki.ram","piece.jiki.return","piece.jiki.saw","piece.jiki.field",
-        "piece.jiki.pulse","piece.jiki.fist","piece.jiki.rebuild","piece.jiki.boots","piece.jiki.charge","piece.jiki.beam","piece.jiki.burst",
-        "piece.jiki.hum","piece.jiki.roar","piece.jiki.quake"};
+        "piece.jiki.pulse","piece.jiki.fist","piece.jiki.rebuild","piece.jiki.boots","piece.jiki.quake",
+        "piece.jiki.charge","piece.jiki.beam","piece.jiki.beam_hold","piece.jiki.burst"};
+    /** Damned Punk's own recordings (tools/owner_sounds.py): the charge, the beam let go and running on (both loops), the explosion. */
+    public static final String[] PUNK={"piece.jiki.charge","piece.jiki.beam","piece.jiki.beam_hold","piece.jiki.burst"};
 }

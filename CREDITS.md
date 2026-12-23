@@ -46,6 +46,8 @@ HexPiece includes the openly licensed works below. Their licences are kept insid
 - **Gear 5's song and the rubber's stretch.** The music of Gear 5's awakening (`assets/hexhaki/sounds/piece/theme/gear5.ogg`) and the
   stretch of the Gomu Gomu no Mi's moves (`assets/hexhaki/sounds/piece/owner/stretch.ogg` and `stretch_short.ogg`) were created for
   HexPiece by HexB1tDev and are HexB1tDev's own work.
+- **Damned Punk's charge, beam and explosion.** The sounds of the Jiki Jiki no Mi's cannon
+  (`assets/hexhaki/sounds/piece/owner/punk_*.ogg`) were created for HexPiece by HexB1tDev and are HexB1tDev's own work.
 
 ### Structures
 

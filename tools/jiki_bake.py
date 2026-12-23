@@ -14,9 +14,12 @@ the runtime resources go into the jar:
 
     assets/hexhaki/player_animation/scrap_*.json         the pack's player clips, each head key left out (the player's head always
                                                          follows the look: no clip of a fruit keys it); none of them keys a leg
+    assets/hexhaki/player_animation/scrap_fire.json      Damned Punk's: the pack's clip cut where its beam ended (tick 32), then shaking
+    assets/hexhaki/player_animation/scrap_fold.json      with the beam for as long as it fires (SHAKE below); the rest of the pack's
+                                                         clip, the cannon folded away, is the second one, played as the beam explodes
     assets/hexhaki/player_animation/scrap_boots.json     Rocket Boots' flight pose, made here (BOOTS below): the pack has none; as a
                                                          flight clip it holds the legs and leans the body
-    assets/hexhaki/sounds/piece/jiki/*.ogg               the eleven sounds played (sounds.json names them piece.jiki.*)
+    assets/hexhaki/sounds/piece/jiki/*.ogg               the eight sounds played (sounds.json names them piece.jiki.*)
     assets/hexpiece/fx/jiki_flux/*.fx                    the eight Photon effects (client/jiki/ScrapPhoton plays them when Photon is
                                                          installed; the scrap meshes draw without it)
     assets/hexpiece/textures/particle/jiki_flux/*.png    the effects' particle textures
@@ -40,8 +43,9 @@ CLIPS = "assets/hexhaki/player_animation/"
 RUNTIME = ((CLIPS + "scrap_", ".json"), ("assets/hexhaki/sounds/piece/jiki/", ".ogg"), ("assets/hexpiece/fx/jiki_flux/", ".fx"),
            ("assets/hexpiece/textures/particle/jiki_flux/", ".png"), ("assets/hexpiece/textures/particle/radiance/", ".png"),
            ("assets/hexpiece/jiki/foundry.bin", ".bin"))
-# The pack's entries left out: the punch's iron slam, played by no move since the attack button is the game's own.
-LEFT_OUT = {"assets/hexhaki/sounds/piece/jiki/strike.ogg"}
+# The pack's entries left out: the punch's iron slam, played by no move since the attack button is the game's own; Damned Punk's charge,
+# beam and blast, replaced by HexB1tDev's own recordings (tools/owner_sounds.py: punk_*).
+LEFT_OUT = {f"assets/hexhaki/sounds/piece/jiki/{name}.ogg" for name in ("strike", "charge", "beam", "burst")}
 
 
 def headless(data):
@@ -74,6 +78,36 @@ BOOTS = (
 )
 
 
+# Damned Punk's beam fires for as long as its charge was held: the pack's clip is cut at the tick its own beam ended, and from there the
+# body shakes with the cannon's light kicks (jiki/ScrapArt.cannonTick: seven ticks each), round and round until the beam explodes:
+# tick after the cut -> the added degrees, {part: {channel: degrees}}.
+CUT = 32
+SHAKE = ((0, {}), (2, {"body": {"bend": -1.6}, "leftArm": {"pitch": -3.0, "bend": 3.0}, "rightArm": {"pitch": 1.4}}),
+         (5, {"body": {"bend": 0.5}, "leftArm": {"pitch": 0.9, "bend": -1.0}, "rightArm": {"pitch": -0.4}}), (7, {}))
+
+
+def split(data):
+    """The pack's firing clip as two: {"fire": held shaking while the beam lasts, "fold": the cannon folded away after it}."""
+    clip = json.loads(data.decode("utf-8"))
+    moves = clip["emote"]["moves"]
+    parts = ("body", "leftArm", "rightArm")
+    held = {p: next(m[p] for m in moves if m["tick"] == CUT and p in m) for p in parts}
+    fire = [m for m in moves if m["tick"] <= CUT]
+    for after, added in SHAKE[1:]:
+        for p in parts:
+            keys = {k: round(v + added.get(p, {}).get(k, 0.0), 4) for k, v in held[p].items()}
+            fire.append({"tick": CUT + after, "easing": "inoutsine", p: keys})
+    fold = [dict(m, tick=m["tick"] - CUT) for m in moves if m["tick"] >= CUT]
+    last = SHAKE[-1][0]
+    ends = {"fire": dict(endTick=CUT + last, stopTick=CUT + last + 4, isLoop=True, returnTick=CUT),
+            "fold": dict(endTick=clip["emote"]["endTick"] - CUT, stopTick=clip["emote"]["stopTick"] - CUT, isLoop=False, returnTick=0)}
+    out = {}
+    for name, keys in (("fire", fire), ("fold", fold)):
+        one = dict(clip, name="scrap_" + name, emote=dict(clip["emote"], moves=keys, **ends[name]))
+        out[name] = json.dumps(one, separators=(",", ":")).encode("utf-8")
+    return out
+
+
 def boots():
     """The flight pose as a looping player clip: arms, legs and the body (pitch, yaw, roll, bend), never the head."""
     moves = []
@@ -98,6 +132,10 @@ def assets():
             data = z.read(info)
             if name.startswith(CLIPS):
                 data = headless(data)
+                if name == CLIPS + "scrap_fire.json":
+                    for half, clip in split(data).items():
+                        out[f"{CLIPS}scrap_{half}.json"] = clip
+                    continue
             out[name] = data
     return out
 

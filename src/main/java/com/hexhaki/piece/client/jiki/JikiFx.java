@@ -100,7 +100,7 @@ public final class JikiFx implements ClientKit {
     private static final Map<Integer,Fx> gestures=new HashMap<>();
     private static final Map<Integer,Aim> aims=new HashMap<>();
     private static final Map<Integer,Arm> arms=new HashMap<>();
-    private static final Map<Integer,LoopSound> hums=new HashMap<>();
+    private static final Map<Integer,LoopSound> voices=new HashMap<>();
     private static final List<Fx> effects=new ArrayList<>();
     private static final Set<AbstractClientPlayer> visible=new LinkedHashSet<>();
     private static final Map<Integer,Map<ModelPart,Boolean>> hidden=new HashMap<>();
@@ -118,7 +118,7 @@ public final class JikiFx implements ClientKit {
     private static void world(ClientLevel level){
         if(level==scene)return;
         gestures.clear();effects.clear();visible.clear();aims.clear();arms.clear();clock=0;scene=level;
-        hums.values().forEach(LoopSound::end);hums.clear();
+        voices.values().forEach(LoopSound::end);voices.clear();
         hidden.values().forEach(m->m.forEach((part,old)->part.f_104207_=old));hidden.clear();
         holds.clear();FlungBlocks.clear();
     }
@@ -131,7 +131,7 @@ public final class JikiFx implements ClientKit {
             gestures.remove(id);aims.remove(id);
             if(m.ticks()>0)gestures.put(id,new Fx(m,clock));
             if(k==FIRE)aims.put(id,new Aim(unit(m.ax(),m.ay(),m.az())));
-            if(k==FORM)hum(id);
+            if(k==FORM||k==FIRE)voice(id,k==FORM?"piece.jiki.charge":"piece.jiki.beam",k==FORM,false);
             return;
         }
         if(k==BORE||k==BURST&&m.bx()>0){
@@ -164,18 +164,22 @@ public final class JikiFx implements ClientKit {
             if(rgb!=0)f.colour=rgb;
         }catch(RuntimeException failure){f.floor=Double.NaN;}
     }
-    /** The cannon's hum while it charges: rising as the charge builds, fading out the moment it fires or stops. */
-    private static void hum(int id){
-        Entity e=scene.m_6815_(id);
-        if(!(e instanceof AbstractClientPlayer p))return;
-        LoopSound old=hums.remove(id);if(old!=null)old.end();
+    /**
+     * Damned Punk's voice on its cannon for as long as its gesture lasts, fading out the moment that ends: the charge going round, its
+     * pitch climbing for as long as holding on makes the beam longer; the beam let go, then ({@code after}, over the end of that) its
+     * steady roar going round until it explodes.
+     */
+    private static void voice(int id,String name,boolean charge,boolean after){
         Fx g=gestures.get(id);
-        LoopSound s=LoopSound.rising("piece.jiki.hum",p,.95f,()->{
-            Fx now=gestures.get(id);
-            double held=now==null||now.m.kind()!=FORM?FULL:now.age(0);
-            return .74+.52*smooth((held-6)/(FULL-6));
-        },1.4,()->{Fx now=gestures.get(id);return now!=null&&now==g;});
-        if(s!=null)hums.put(id,s);
+        if(g==null||!(scene.m_6815_(id) instanceof AbstractClientPlayer p))return;
+        if(!after){LoopSound old=voices.remove(id);if(old!=null)old.end();}
+        java.util.function.BooleanSupplier on=()->gestures.get(id)==g;
+        double[] held={0};
+        LoopSound s=charge?LoopSound.rising(name,p,1f,()->{
+            if(gestures.get(id)==g)held[0]=g.age(0);
+            return tone(held[0]);
+        },1.4,on):LoopSound.play(name,p,1f,1f,after,after,1.4,on);
+        if(s!=null&&!after)voices.put(id,s);
     }
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
         if(e.phase!=TickEvent.Phase.END)return;
@@ -185,7 +189,7 @@ public final class JikiFx implements ClientKit {
         gestures.values().removeIf(f->clock-f.born>=f.m.ticks());
         FlungBlocks.tick(clock);
         aims.keySet().removeIf(id->{Fx g=gestures.get(id);return g==null||g.m.kind()!=FIRE;});
-        hums.keySet().removeIf(id->{Fx g=gestures.get(id);return g==null||g.m.kind()!=FORM;});
+        voices.keySet().removeIf(id->{Fx g=gestures.get(id);return g==null||g.m.kind()!=FORM&&g.m.kind()!=FIRE;});
         for(var a:aims.entrySet()){
             Entity who=scene.m_6815_(a.getKey());
             Aim aim=a.getValue();aim.before=aim.now;
@@ -193,8 +197,11 @@ public final class JikiFx implements ClientKit {
         }
         for(Map.Entry<Integer,Fx> g:gestures.entrySet()){
             Fx f=g.getValue();
-            if(f.m.kind()==FORM&&clock-f.born==FULL&&scene.m_6815_(g.getKey()) instanceof AbstractClientPlayer p)
-                play(p,"piece.jiki.pulse",.9f,1.45f);
+            long held=clock-f.born;
+            // two cues in the charge: its full strength, and the longest beam it can fire
+            if(f.m.kind()==FORM&&(held==FULL||held==BEAM_MOST)&&scene.m_6815_(g.getKey()) instanceof AbstractClientPlayer p)
+                play(p,"piece.jiki.pulse",.9f,held==FULL?1.45f:1.9f);
+            if(f.m.kind()==FIRE&&held==BEAM_ON)voice(g.getKey(),"piece.jiki.beam_hold",false,true);
         }
         for(AbstractClientPlayer p:scene.m_6907_()){
             int id=p.m_19879_();
@@ -529,14 +536,14 @@ public final class JikiFx implements ClientKit {
             for(Fx f:effects){
                 var m=f.m;V origin=new V(m.x()-cam.f_82479_,m.y()-cam.f_82480_,m.z()-cam.f_82481_);
                 V dir=axis(m);
-                if(m.kind()==FLASH&&scene.m_6815_(m.user()) instanceof AbstractClientPlayer p){
-                    // the beam leaves the barrel's own mouth, along the beam's own aim, wherever the body is now
+                if(m.kind()==FLASH){
+                    // the beam leaves the barrel's own mouth, along the beam's own aim, wherever the body is now; with no cannon firing it
+                    // (its shooter gone from sight) there is no beam
                     Fx g=gestures.get(m.user());
-                    if(g!=null&&g.m.kind()==FIRE){
-                        dir=aim(p,g,dt);
-                        origin=p==mc.f_91074_&&mc.f_91066_.m_92176_()==CameraType.FIRST_PERSON&&System.nanoTime()-sightAt<250_000_000L
-                            ?sight(e.getPoseStack()):ScrapArt.muzzle(v(p.m_20318_(dt).m_82546_(cam)),dir,"slim".equals(p.m_108564_()),FIRE,g.age(dt));
-                    }
+                    if(g==null||g.m.kind()!=FIRE||!(scene.m_6815_(m.user()) instanceof AbstractClientPlayer p))continue;
+                    dir=aim(p,g,dt);
+                    origin=p==mc.f_91074_&&mc.f_91066_.m_92176_()==CameraType.FIRST_PERSON&&System.nanoTime()-sightAt<250_000_000L
+                        ?sight(e.getPoseStack()):ScrapArt.muzzle(v(p.m_20318_(dt).m_82546_(cam)),dir,"slim".equals(p.m_108564_()),FIRE,g.age(dt));
                     art.reach(reach(p,cam.m_82520_(origin.x(),origin.y(),origin.z()),dir));
                 }
                 if(origin.x()*origin.x()+origin.z()*origin.z()>144*144)continue;

@@ -347,8 +347,8 @@ public final class HandMoves {
      * from overhead. Saw Barrage points the split palm at the crosshair while the saws leave it; Scrap Dynamo winds the scrap back and lobs
      * it on 10; Rocket Fist thrusts out on 10 and holds while the fist flies and pulls itself back. Damned Punk swings the cannon down onto
      * the crosshair as it forms ({@link #SCRAP_AIM}: the barrel along the look, its mouth on the beam's own line), trembles while it
-     * charges, kicks back as it fires, holds while the beam runs (32 ticks) and while the cannon falls apart, and is let back to its
-     * place as the arm pulls itself together.
+     * charges, kicks back as it fires, shakes a little while the beam runs on, holds while the cannon falls apart, and is let back to its
+     * place as the arm pulls itself together (the clip after the beam's: scrap_fold).
      */
     static final double[] SCRAP_AIM = {0.16, 0.10, 0.0, -37, 17, 0};
     static final double[][] SCRAP_RAM = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.1, 0.02, 0.08, -6, -12, -10}, {7, -0.18, 0.1, -0.42, 8, 14, 0},
@@ -366,7 +366,8 @@ public final class HandMoves {
         {55, 0, 0, 0, 0, 0, 0}};
     static final double[][] SCRAP_FORM = {{0, 0, 0, 0, 0, 0, 0}, row(14, SCRAP_AIM)};
     static final double[][] SCRAP_FIRE = {row(0, SCRAP_AIM), {1, 0.17, 0.14, 0.12, -30, 17, -3}, {4, 0.16, 0.1, 0.03, -36, 17, 0},
-        row(32, SCRAP_AIM), row(42, SCRAP_AIM), {52, 0, 0, 0, 0, 0, 0}};
+        row(32, SCRAP_AIM)};
+    static final double[][] SCRAP_FOLD = {row(0, SCRAP_AIM), row(10, SCRAP_AIM), {20, 0, 0, 0, 0, 0, 0}};
     /** Rocket Boots: the scrap fist drops a little and back as the arms sweep behind on the thrust, and holds there (a faint tremble). */
     static final double[][] SCRAP_BOOTS = {{0, 0, 0, 0, 0, 0, 0}, {6, 0.03, -0.08, 0.08, 9, 0, -3}};
 
@@ -614,7 +615,8 @@ public final class HandMoves {
             case "scrap_lob" -> new Move(SCRAP_LOB, 0);
             case "scrap_launch" -> new Move(SCRAP_LAUNCH, 0);
             case "scrap_form" -> new Move(SCRAP_FORM, 0.5);
-            case "scrap_fire" -> new Move(SCRAP_FIRE, 0);
+            case "scrap_fire" -> new Move(SCRAP_FIRE, 0.6);
+            case "scrap_fold" -> new Move(SCRAP_FOLD, 0);
             case "scrap_boots" -> new Move(SCRAP_BOOTS, 0.2);
             case "scrap_rest" -> new Move(ZERO, 0);
             default -> null;

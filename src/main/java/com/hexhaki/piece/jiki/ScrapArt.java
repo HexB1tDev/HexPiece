@@ -254,9 +254,12 @@ public final class ScrapArt {
         }
         return new double[]{clip,tick,split,scatter,tilt};
     }
-    /** The cannon clip's tick for the beam's three gestures: raised and unfolded while charging, the recoil while firing, folded away after. */
+    /**
+     * The cannon clip's tick for the beam's three gestures: raised and unfolded while charging, the recoil as it fires and then light kicks
+     * of it for as long as the beam runs on, folded away after.
+     */
     public static double cannonTick(int kind,double t){
-        return kind==FORM?min(57.9,t):kind==FIRE?58+10*clamp(t/CHANNEL):68+t;
+        return kind==FORM?min(57.9,t):kind==FIRE?t<CHANNEL?58+10*clamp(t/CHANNEL):68-1.8*(1-cos((t-CHANNEL)*TAU/7)):68+t;
     }
     /** When the charge appears in the cannon's mouth (ticks into the charge): the barrel has run out to its length by then. */
     public static final int CHARGE=28;

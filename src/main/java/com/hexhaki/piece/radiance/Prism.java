@@ -80,7 +80,8 @@ public final class Prism {
         if(t<0||t>=life)return;
         double len=end.sub(p).len();if(len<.002)return;
         V d=end.sub(p).unit(),x=d.side(),y=d.cross(x);
-        double fade=1-ease((t-life*.55)/(life*.45)),w=min(len*.19,width*(mag?1.:.78))*(.45+.55*fade);
+        // it thins over its last moments: the magnetic beam burns whole until the few ticks before its explosion, however long it fires
+        double thin=mag?min(life*.45,6):life*.45,fade=1-ease((t-(life-thin))/thin),w=min(len*.19,width*(mag?1.:.78))*(.45+.55*fade);
         int warm=mag?ROSE:SUN,rim=mag?VIOLET:FLAME,cool=mag?BLUE:SKY,inner=mag?LILAC:PEARL;
         int n=(int)(max(30,min(106,25+len*1.85))*(.7+detail*.3));
         for(int j=6;j>=-2;j--){
