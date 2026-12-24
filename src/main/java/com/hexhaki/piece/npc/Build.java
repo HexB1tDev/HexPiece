@@ -24,8 +24,8 @@ public record Build(float height, float width, float shoulders, float hips, floa
     public static final float SHOULDERS = 0.05F;
     public static final float HIPS = 0.06F;
     /** A woman's chest, of the figure's own depth (client/render/FemaleFigure.bust): the least and the most, every size between them as often. */
-    public static final float CHEST_LEAST = 0.45F;
-    public static final float CHEST_MOST = 1.50F;
+    public static final float CHEST_LEAST = 0.65F;
+    public static final float CHEST_MOST = 1.95F;
 
     /** The build of the grown-up {@code id}. */
     public static Build of(UUID id, boolean woman) {

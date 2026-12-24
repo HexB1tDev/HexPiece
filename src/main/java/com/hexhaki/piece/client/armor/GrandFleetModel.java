@@ -137,6 +137,7 @@ public final class GrandFleetModel extends HumanoidModel<LivingEntity> {
             }
             if (PieceClient.gender(player.m_19879_()).female()) {
                 p.female = true;
+                p.full = com.hexhaki.piece.FemaleBody.PLAYER;
                 p.shapeFemale(!"slim".equals(player.m_108564_()));
             }
         } else if (entity instanceof com.hexhaki.piece.npc.SeaFighter fighter) {
@@ -145,10 +146,11 @@ public final class GrandFleetModel extends HumanoidModel<LivingEntity> {
         }
         float partial = Minecraft.m_91087_().m_91296_();
         if (entity != null && this.piece.slot() == GrandFleet.Slot.CHEST) {
-            double y = entity.f_19791_ + (entity.m_20186_() - entity.f_19791_) * partial;
             float time = entity.f_19797_ + partial;
             if (p.female) {
-                p.bounce = FemaleFigure.jiggle(entity.m_19879_(), y, time);
+                float[] sway = FemaleFigure.sway(entity, p.full, partial);
+                p.bounce = sway[0];
+                p.aside = sway[1];
             }
             p.swell = com.hexhaki.piece.client.family.FamilyClient.swell(entity.m_20148_());
             if (geo.hasMantle()) {

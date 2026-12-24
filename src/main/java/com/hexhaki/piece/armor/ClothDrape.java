@@ -62,9 +62,10 @@ public final class ClothDrape {
         public final float[][] limb = new float[4][2];
         /** The wearer's arms are three pixels wide (where an arm's box, and so its elbow's fold, is). */
         public boolean slim;
-        /** A woman's bust, and its tip's bounce (pixels up). */
+        /** A woman's bust, and where its tip is off its rest (pixels up, pixels to her left: FemaleFigure.sway). */
         public boolean female;
         public float bounce;
+        public float aside;
         /** How full the bust is, of FemaleBody's own (npc/Build.chest). */
         public float full = 1.0F;
         /** How far she is carrying (0 to 1: the belly's swell). */
@@ -106,6 +107,7 @@ public final class ClothDrape {
             }
             this.female = false;
             this.bounce = 0.0F;
+            this.aside = 0.0F;
             this.full = 1.0F;
             this.swell = 0.0F;
             this.mantlePitch = Float.NaN;
@@ -332,6 +334,15 @@ public final class ClothDrape {
         return Math.max(bust, belly) * front;
     }
 
+    /** How far to her left the torso's cloth there goes with the bust under it. */
+    public static float asideAt(float x, float y, float z, Pose pose) {
+        if (!pose.female || pose.aside == 0.0F || z >= FRONT_START) {
+            return 0.0F;
+        }
+        float front = Math.min(1.0F, (FRONT_START - z) / (FRONT_START - FRONT_FULL));
+        return pose.aside * bust(y, pose.bounce) / (FemaleBody.BUST_FRONT - FemaleBody.BUST_OUT) * ramp(x, SIDE_FULL, SIDE_END) * front;
+    }
+
     // ------------------------------------------------------------------------------------------------ the whole piece
 
     /** The piece laid on the pose into {@code out} (cleared first). */
@@ -487,6 +498,7 @@ public final class ClothDrape {
             float[][] piece = new float[cut.length][];
             for (int k = 0; k < cut.length; k++) {
                 piece[k] = cut[k].clone();
+                piece[k][0] += asideAt(cut[k][0], cut[k][1], cut[k][2], pose);
                 piece[k][2] -= swellAt(cut[k][0], cut[k][1], cut[k][2], pose);
             }
             // a convex piece as a fan of triangles, each a face of its own

@@ -144,12 +144,11 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
                 return;
             }
             try {
-                double y = civilian.f_19791_ + (civilian.m_20186_() - civilian.f_19791_) * partialTick;
-                float bounce = FemaleFigure.jiggle(civilian.m_19879_(), y, ageInTicks);
                 float size = OwnBody.of(civilian).build().chest();
+                float[] sway = FemaleFigure.sway(civilian, size, partialTick);
                 RenderType skin = RenderType.m_110473_(skin(civilian));
-                FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, size, false);
-                FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, size, true);
+                FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, sway, size, false);
+                FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, sway, size, true);
                 // 4.2.0: carrying, her belly (HexGhoul's)
                 float swell = com.hexhaki.piece.client.family.FamilyClient.swell(civilian.m_20148_());
                 FemaleFigure.belly(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, swell, false);

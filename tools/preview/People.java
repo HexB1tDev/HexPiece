@@ -333,6 +333,8 @@ final class People {
         /** How they stand about (npc/Stance), or null, and the clock it is in. */
         com.hexhaki.piece.npc.Stance.Now stance;
         double clock;
+        /** Where the tip of a woman's bust is off its rest (model pixels: up, to her left). */
+        float[] sway = {0.0F, 0.0F};
         /** 1: their own size; 0: everybody's (a scene for two). */
         double own = 1.0;
         /** Parts left out (a first person's head). */
@@ -482,15 +484,16 @@ final class People {
             double out = com.hexhaki.piece.FemaleBody.BUST_FRONT + (com.hexhaki.piece.FemaleBody.BUST_OUT
                 - com.hexhaki.piece.FemaleBody.BUST_FRONT) * this.build().chest() - grow;
             double top = com.hexhaki.piece.FemaleBody.BUST_TOP;
-            double tip = com.hexhaki.piece.FemaleBody.BUST_TIP;
+            double tip = com.hexhaki.piece.FemaleBody.BUST_TIP - this.sway[0];
             double low = com.hexhaki.piece.FemaleBody.BUST_BOTTOM;
             double x0 = -4 - grow;
             double x1 = 4 + grow;
             double v0 = jacket ? 36 : 20;
-            this.part(to, skin, tint, v0, new double[][] {{x0, top, front}, {x1, top, front}, {x1, tip, out}, {x0, tip, out}});
-            this.part(to, skin, tint, v0, new double[][] {{x0, tip, out}, {x1, tip, out}, {x1, low, front}, {x0, low, front}});
+            double s = this.sway[1];
+            this.part(to, skin, tint, v0, new double[][] {{x0, top, front}, {x1, top, front}, {x1 + s, tip, out}, {x0 + s, tip, out}});
+            this.part(to, skin, tint, v0, new double[][] {{x0 + s, tip, out}, {x1 + s, tip, out}, {x1, low, front}, {x0, low, front}});
             for (double x : new double[] {x0, x1}) {
-                this.part(to, skin, tint, v0, new double[][] {{x, top, front}, {x, tip, out}, {x, low, front}, {x, low, front}});
+                this.part(to, skin, tint, v0, new double[][] {{x, top, front}, {x + s, tip, out}, {x, low, front}, {x, low, front}});
             }
         }
 

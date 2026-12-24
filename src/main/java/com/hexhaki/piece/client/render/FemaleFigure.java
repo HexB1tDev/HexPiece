@@ -19,15 +19,19 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.entity.LivingEntity;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /**
- * 2.1.1: the female body ({@link FemaleBody}) drawn on a humanoid model, ported from HexGhoul's: wider, deeper legs, a wide-armed skin's
- * arms slim, the bust (a wedge on the torso's front painted with the skin's own torso, the jacket layer over it) bouncing as she moves.
+ * The female body ({@link FemaleBody}) drawn on a humanoid model, ported from HexGhoul's: wider, deeper legs, a wide-armed skin's arms
+ * slim, the bust (a wedge on the torso's front painted with the skin's own torso, the jacket layer over it) moving with her.
  */
 public final class FemaleFigure {
-    private static final Map<Integer, double[]> JIGGLES = new HashMap<>();
+    /** A body as last drawn: its bust's state (FemaleBody.sway), and where it was (height, facing, the walk's rise and shift, the clock). */
+    private static final Map<Integer, double[]> SWAYS = new HashMap<>();
+    /** At rest. */
+    public static final float[] STILL = {0.0F, 0.0F};
 
     private FemaleFigure() {
     }
@@ -78,18 +82,16 @@ public final class FemaleFigure {
         }
     }
 
-    /** The bust on {@code torso} as it is posed, its tip {@code bounce} pixels up; {@code jacket}: the skin's second layer over it. */
-    public static void bust(ModelPart torso, PoseStack pose, VertexConsumer consumer, int light, float bounce, boolean jacket) {
-        bust(torso, pose, consumer, light, bounce, 1.0F, jacket);
-    }
-
-    /** The same, {@code size} of its own depth (npc/Build.chest: each townswoman's, pirate's and Marine's own). */
-    public static void bust(ModelPart torso, PoseStack pose, VertexConsumer consumer, int light, float bounce, float size, boolean jacket) {
-        bust(torso, pose, consumer, light, bounce, size, jacket, 0xFFFFFF);
+    /**
+     * The bust on {@code torso} as it is posed, {@code size} of the figure's own depth, its tip where {@code sway} has it ({@link #sway});
+     * {@code jacket}: the skin's second layer over it.
+     */
+    public static void bust(ModelPart torso, PoseStack pose, VertexConsumer consumer, int light, float[] sway, float size, boolean jacket) {
+        bust(torso, pose, consumer, light, sway, size, jacket, 0xFFFFFF);
     }
 
     /** The same, the texture in the colour {@code tint}. */
-    public static void bust(ModelPart torso, PoseStack pose, VertexConsumer consumer, int light, float bounce, float size, boolean jacket, int tint) {
+    public static void bust(ModelPart torso, PoseStack pose, VertexConsumer consumer, int light, float[] sway, float size, boolean jacket, int tint) {
         pose.m_85836_();
         torso.m_104299_(pose);
         Matrix4f m = pose.m_85850_().m_252922_();
@@ -98,22 +100,25 @@ public final class FemaleFigure {
         float x0 = -4.0F - grow;
         float x1 = 4.0F + grow;
         float top = FemaleBody.BUST_TOP;
-        float tip = FemaleBody.BUST_TIP - bounce * Math.min(1.0F, size);
+        float tip = FemaleBody.BUST_TIP - sway[0];
+        float aside = sway[1];
         float bottom = FemaleBody.BUST_BOTTOM;
         float front = FemaleBody.BUST_FRONT - grow;
         float out = FemaleBody.BUST_FRONT + (FemaleBody.BUST_OUT - FemaleBody.BUST_FRONT) * size - grow;
         float v0 = jacket ? 36.0F : 20.0F;
-        quad(consumer, m, n, light, tint, v0, new float[][] {{x0, top, front}, {x1, top, front}, {x1, tip, out}, {x0, tip, out}}, 0.0F, -0.8F, -1.0F);
-        quad(consumer, m, n, light, tint, v0, new float[][] {{x0, tip, out}, {x1, tip, out}, {x1, bottom, front}, {x0, bottom, front}}, 0.0F, 0.6F, -1.0F);
+        quad(consumer, m, n, light, tint, v0, new float[][] {{x0, top, front}, {x1, top, front}, {x1 + aside, tip, out},
+            {x0 + aside, tip, out}}, 0.0F, -0.8F, -1.0F);
+        quad(consumer, m, n, light, tint, v0, new float[][] {{x0 + aside, tip, out}, {x1 + aside, tip, out}, {x1, bottom, front},
+            {x0, bottom, front}}, 0.0F, 0.6F, -1.0F);
         for (float x : new float[] {x0, x1}) {
-            quad(consumer, m, n, light, tint, v0, new float[][] {{x, top, front}, {x, tip, out}, {x, bottom, front}, {x, bottom, front}}, Math.signum(x),
-                0.0F, 0.0F);
+            quad(consumer, m, n, light, tint, v0, new float[][] {{x, top, front}, {x + aside, tip, out}, {x, bottom, front}, {x, bottom, front}},
+                Math.signum(x), 0.0F, 0.0F);
         }
         pose.m_85849_();
     }
 
     /**
-     * 4.2.0 (the owner: "We're gonna have the same belly model whenever you get pregnant"): HexGhoul's belly, exactly: on {@code torso} as
+     * HexGhoul's belly, exactly: on {@code torso} as
      * it is posed, a woman's who is carrying, {@code swell} (0..1, family/Pregnancy.belly) of its fullest; painted with her own skin (the
      * shirt's front, {@code jacket}: its second layer over it). A rounded profile, under the bust to above the belt, out in front of the
      * torso as far as family/Pregnancy.BELLY_OUT at its fullest, with its sides.
@@ -167,21 +172,36 @@ public final class FemaleFigure {
         }
     }
 
-    /** How far (model pixels, up) the bust of body {@code id} is off its rest, the body at height {@code y}, the clock in ticks. */
-    public static float jiggle(int id, double y, double clock) {
-        double[] state = JIGGLES.get(id);
-        if (state == null) {
-            JIGGLES.put(id, new double[] {0.0, 0.0, y, clock});
-            return 0.0F;
+    /**
+     * Where the tip of {@code body}'s bust, {@code size} full, is off its rest this frame (model pixels: up, to her left): it follows her
+     * height, her steps and her turns. Every layer of a frame is given the same.
+     */
+    public static float[] sway(LivingEntity body, float size, float partial) {
+        double clock = body.f_19797_ + partial;
+        double y = body.f_19791_ + (body.m_20186_() - body.f_19791_) * partial;
+        double yaw = Math.toRadians(body.f_20884_ + Math.IEEEremainder(body.f_20883_ - body.f_20884_, 360.0) * partial);
+        double swing = body.f_267362_.m_267590_(partial);
+        double go = body.f_267362_.m_267711_(partial);
+        double up = FemaleBody.gaitUp(swing, go);
+        double side = FemaleBody.gaitSide(swing, go);
+        double[] state = SWAYS.get(body.m_19879_());
+        if (state == null || clock < state[8] - 5.0) { // new here, or its clock begun again
+            if (SWAYS.size() > 512) {
+                SWAYS.clear();
+            }
+            SWAYS.put(body.m_19879_(), new double[] {0.0, 0.0, 0.0, 0.0, y, yaw, up, side, clock});
+            return STILL;
         }
-        if (clock > state[3]) {
-            FemaleBody.jiggle(state, y - state[2], clock - state[3]);
-            state[2] = y;
-            state[3] = clock;
+        if (clock > state[8] && partial < 1.0F) { // (a menu's picture of her, drawn at a whole tick and turned its own way, only shows it)
+            double turned = Math.IEEEremainder(yaw - state[5], Math.PI * 2.0);
+            FemaleBody.sway(state, y - state[4] + up - state[6], side - state[7] - FemaleBody.TURN * Math.max(-0.5, Math.min(0.5, turned)),
+                clock - state[8]);
+            state[4] = y;
+            state[5] = yaw;
+            state[6] = up;
+            state[7] = side;
+            state[8] = clock;
         }
-        if (JIGGLES.size() > 512) {
-            JIGGLES.clear();
-        }
-        return (float) (state[0] * 16.0);
+        return new float[] {FemaleBody.rise(state, size), FemaleBody.aside(state, size)};
     }
 }

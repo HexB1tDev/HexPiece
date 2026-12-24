@@ -79,12 +79,11 @@ final class SwimWear<T extends LivingEntity & Bathes> extends RenderLayer<T, Pla
             model.m_7695_(pose, buffers.m_6299_(sheet), light, OverlayTexture.f_118083_, (colour >> 16 & 255) / 255.0F, (colour >> 8 & 255) / 255.0F,
                 (colour & 255) / 255.0F, 1.0F);
             if (body.female()) {
-                double y = body.f_19791_ + (body.m_20186_() - body.f_19791_) * partialTick;
-                float bounce = FemaleFigure.jiggle(body.m_19879_(), y, ageInTicks);
                 float full = OwnBody.of(body).build().chest();
+                float[] sway = FemaleFigure.sway(body, full, partialTick);
                 float swell = com.hexhaki.piece.client.family.FamilyClient.swell(body.m_20148_());
                 for (boolean over : new boolean[] {false, true}) {
-                    FemaleFigure.bust(model.f_102810_, pose, buffers.m_6299_(sheet), light, bounce, full, over, colour);
+                    FemaleFigure.bust(model.f_102810_, pose, buffers.m_6299_(sheet), light, sway, full, over, colour);
                     FemaleFigure.belly(model.f_102810_, pose, buffers.m_6299_(sheet), light, swell, over, colour);
                 }
             }

@@ -511,12 +511,11 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
                 return; // a Grand Fleet top is cut to her bust and belly (armor/ClothDrape): the skin's are not drawn through it
             }
             try {
-                double y = fighter.f_19791_ + (fighter.m_20186_() - fighter.f_19791_) * partialTick;
-                float bounce = FemaleFigure.jiggle(fighter.m_19879_(), y, ageInTicks);
                 float size = OwnBody.of(fighter).build().chest();
+                float[] sway = FemaleFigure.sway(fighter, size, partialTick);
                 RenderType skin = RenderType.m_110473_(skin(fighter));
-                FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, size, false);
-                FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, bounce, size, true);
+                FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, sway, size, false);
+                FemaleFigure.bust(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, sway, size, true);
                 // 4.2.0: carrying, her belly (HexGhoul's)
                 float swell = com.hexhaki.piece.client.family.FamilyClient.swell(fighter.m_20148_());
                 FemaleFigure.belly(this.m_117386_().f_102810_, pose, buffers.m_6299_(skin), light, swell, false);

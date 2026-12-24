@@ -223,11 +223,10 @@ public final class WarlordRenderer extends HumanoidMobRenderer<Warlord, PlayerMo
             try {
                 Who who = w.who();
                 if (woman(who)) {
-                    double y = w.f_19791_ + (w.m_20186_() - w.f_19791_) * partialTick;
-                    float bounce = FemaleFigure.jiggle(w.m_19879_(), y, ageInTicks);
+                    float[] sway = FemaleFigure.sway(w, 1.0F, partialTick);
                     VertexConsumer skin = buffers.m_6299_(RenderType.m_110473_(SKINS[who.ordinal()]));
-                    FemaleFigure.bust(this.m_117386_().f_102810_, pose, skin, light, bounce, false);
-                    FemaleFigure.bust(this.m_117386_().f_102810_, pose, skin, light, bounce, true);
+                    FemaleFigure.bust(this.m_117386_().f_102810_, pose, skin, light, sway, 1.0F, false);
+                    FemaleFigure.bust(this.m_117386_().f_102810_, pose, skin, light, sway, 1.0F, true);
                 }
                 if (w.act() == Warlord.BROKEN || Blinks.shut(w.m_19879_() * 31 + 7, ageInTicks)) {
                     this.m_117386_().m_7695_(pose, buffers.m_6299_(RenderType.m_110473_(CLOSED[who.ordinal()])), light, overlay(w), 1.0F, 1.0F, 1.0F, 1.0F);

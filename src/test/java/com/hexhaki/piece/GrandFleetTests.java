@@ -44,6 +44,7 @@ public final class GrandFleetTests {
         geometry();
         drape();
         bust();
+        sway();
         mantle();
         protection();
         wiring();
@@ -288,6 +289,54 @@ public final class GrandFleetTests {
         return Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
     }
 
+    /** The bust follows her: once a step up and down, from foot to foot aside, against a turn, back to rest, and never off the chest. */
+    static void sway() {
+        for (double go : new double[] {0.5, 0.8, 1.0}) {
+            double[] coarse = walked(go, 1.0 / 3.0);
+            double[] fine = walked(go, 1.0 / 12.0);
+            Check.that(coarse[0] > 0.3 && coarse[1] > 0.1, "seen in a walk at " + go + ": " + coarse[0] + " up, " + coarse[1] + " aside");
+            Check.that(Math.abs(coarse[0] - fine[0]) < 0.12 && Math.abs(coarse[1] - fine[1]) < 0.12, "the same at any frame rate: " + go);
+        }
+        double[] state = new double[4];
+        FemaleBody.sway(state, 0.42, 0.0, 1.0);
+        Check.that(FemaleBody.rise(state, 1.0F) < 0.0F, "left behind as she jumps");
+        java.util.Arrays.fill(state, 0.0);
+        FemaleBody.sway(state, 0.0, 0.05, 0.25);
+        Check.that(FemaleBody.aside(state, 1.0F) < 0.0F, "and to the side");
+        java.util.Random random = new java.util.Random(131);
+        for (int i = 0; i < 20000; i++) {
+            FemaleBody.sway(state, random.nextGaussian() * 0.4, random.nextGaussian() * 0.2, random.nextDouble() * 2.0);
+            float size = random.nextFloat() * 2.0F;
+            float tip = FemaleBody.BUST_TIP - FemaleBody.rise(state, size);
+            Check.that(tip >= FemaleBody.TIP_HIGH - 1.0E-4 && tip <= FemaleBody.TIP_LOW + 1.0E-4 && Math.abs(FemaleBody.aside(state, size)) < 1.2F, "on the chest");
+        }
+        for (int i = 0; i < 80; i++) {
+            FemaleBody.sway(state, 0.0, 0.0, 1.0);
+        }
+        Check.that(Math.abs(state[0]) < 0.002 && Math.abs(state[2]) < 0.002, "still once she is");
+        ClothDrape.Pose pose = new ClothDrape.Pose().rest(true);
+        pose.female = true;
+        pose.aside = 0.8F;
+        Check.near(ClothDrape.asideAt(0.0F, FemaleBody.BUST_TIP, -2.3F, pose), 0.8, 1.0E-5, "her top goes with it");
+        Check.near(ClothDrape.asideAt(0.0F, FemaleBody.BUST_BOTTOM, -2.3F, pose), 0.0, 1.0E-6, "and stays where it is sewn");
+        Check.near(ClothDrape.asideAt(0.0F, FemaleBody.BUST_TIP, 2.3F, pose), 0.0, 1.0E-6, "the back untouched");
+    }
+
+    /** The most it goes up and aside (model pixels) in a walk of strength {@code go}, a frame every {@code dt} ticks. */
+    static double[] walked(double go, double dt) {
+        double[] state = new double[4];
+        double[] most = new double[2];
+        for (double t = 0.0; t < 160.0; t += dt) {
+            FemaleBody.sway(state, FemaleBody.gaitUp((t + dt) * go, go) - FemaleBody.gaitUp(t * go, go),
+                FemaleBody.gaitSide((t + dt) * go, go) - FemaleBody.gaitSide(t * go, go), dt);
+            if (t > 80.0) {
+                most[0] = Math.max(most[0], Math.abs(FemaleBody.rise(state, 1.0F)));
+                most[1] = Math.max(most[1], Math.abs(FemaleBody.aside(state, 1.0F)));
+            }
+        }
+        return most;
+    }
+
     /** A woman's top takes her bust (its tip bouncing with her), her belly while she carries; a man's is as authored. */
     static void bust() {
         Check.near(ClothDrape.bust(FemaleBody.BUST_TIP, 0.0F), FemaleBody.BUST_FRONT - FemaleBody.BUST_OUT, 1.0E-5, "the tip as far out as hers");
@@ -449,7 +498,7 @@ public final class GrandFleetTests {
             "the game draws what the previews and these tests check");
         Check.that(model.contains("SwordLayer.bend(player, \"body\")") && model.contains("SwordLayer.bend(player, \"torso\")"),
             "PlayerAnimator's bends read every frame");
-        Check.that(model.contains("p.shapeFemale(") && model.contains("FemaleFigure.jiggle("), "her build and her bounce");
+        Check.that(model.contains("p.shapeFemale(") && model.contains("FemaleFigure.sway("), "her build and her bounce");
         String under = Files.readString(SRC.resolve("client/armor/ClothesUnder.java"));
         Check.that(under.contains("GrandFleetItem"), "the skin's jacket, sleeves and trouser layers hidden under the cloth");
         String fighters = Files.readString(SRC.resolve("client/npc/SeaFighterRenderer.java"));

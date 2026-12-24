@@ -141,6 +141,15 @@ public final class PeopleShots {
             body.walk = shot[1].equals("NONE") ? null : Walk.valueOf(shot[1]);
             body.swing = (float) t;
             body.amount = (float) arg(shot, 5, 0.75);
+            double[] state = new double[4]; // a walk of its own up to here, as client/render/FemaleFigure.sway follows it
+            double step = Math.max(0.05, body.amount) / 4.0;
+            for (double at = t - 60.0; at < t; at += step) {
+                com.hexhaki.piece.FemaleBody.sway(state, com.hexhaki.piece.FemaleBody.gaitUp(at + step, body.amount)
+                    - com.hexhaki.piece.FemaleBody.gaitUp(at, body.amount), com.hexhaki.piece.FemaleBody.gaitSide(at + step, body.amount)
+                    - com.hexhaki.piece.FemaleBody.gaitSide(at, body.amount), 0.25);
+            }
+            float full = body.build().chest();
+            body.sway = new float[] {com.hexhaki.piece.FemaleBody.rise(state, full), com.hexhaki.piece.FemaleBody.aside(state, full)};
         }
         body.draw(to);
         return to.image();

@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.client.render;
 
+import com.hexhaki.piece.FemaleBody;
 import com.hexhaki.piece.client.PieceClient;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
@@ -39,12 +40,11 @@ public final class FigureLayer extends RenderLayer<AbstractClientPlayer, EntityM
                 || !player.m_6844_(net.minecraft.world.entity.EquipmentSlot.CHEST).m_41619_()) {
                 return;
             }
-            double y = player.f_19791_ + (player.m_20186_() - player.f_19791_) * partialTick;
-            float bounce = FemaleFigure.jiggle(player.m_19879_(), y, ageInTicks);
+            float[] sway = FemaleFigure.sway(player, FemaleBody.PLAYER, partialTick);
             RenderType skin = RenderType.m_110473_(player.m_108560_());
-            FemaleFigure.bust(model.f_102810_, pose, buffers.m_6299_(skin), light, bounce, false);
+            FemaleFigure.bust(model.f_102810_, pose, buffers.m_6299_(skin), light, sway, FemaleBody.PLAYER, false);
             if (model.f_103378_.f_104207_) {
-                FemaleFigure.bust(model.f_102810_, pose, buffers.m_6299_(skin), light, bounce, true);
+                FemaleFigure.bust(model.f_102810_, pose, buffers.m_6299_(skin), light, sway, FemaleBody.PLAYER, true);
             }
             // 4.2.0: carrying, her belly (HexGhoul's)
             float swell = com.hexhaki.piece.client.family.FamilyClient.swell(player.m_20148_());
