@@ -28,9 +28,9 @@ public final class FemaleBody {
     /** Down the bust between its top and its tip, and between its tip and its bottom, how far out it is (of its depth): round all the way down, no edge anywhere. */
     static final float[][] BUST_OVER = {{0.22F, 0.36F}, {0.46F, 0.70F}, {0.70F, 0.92F}, {0.88F, 1.0F}};
     static final float[][] BUST_UNDER = {{0.20F, 1.0F}, {0.50F, 0.89F}, {0.77F, 0.66F}, {0.94F, 0.36F}};
-    /** Across it, from her right to her left (model pixels), how much of that depth it has: each side full and round, a soft dip between them. */
-    public static final float[][] BUST_ACROSS = {{-4.0F, 0.66F}, {-3.2F, 0.92F}, {-2.2F, 1.0F}, {-1.1F, 0.94F}, {0.0F, 0.80F}, {1.1F, 0.94F},
-        {2.2F, 1.0F}, {3.2F, 0.92F}, {4.0F, 0.66F}};
+    /** Across it, from her right to her left (model pixels), how much of that depth it has: each side full, rounding off into her side, a soft dip between them. */
+    public static final float[][] BUST_ACROSS = {{-4.0F, 0.08F}, {-3.8F, 0.46F}, {-3.3F, 0.80F}, {-2.2F, 1.0F}, {-1.1F, 0.94F}, {0.0F, 0.80F},
+        {1.1F, 0.94F}, {2.2F, 1.0F}, {3.3F, 0.80F}, {3.8F, 0.46F}, {4.0F, 0.08F}};
     /** The points of {@link #bustProfile}. */
     public static final int BUST_POINTS = 2 + BUST_OVER.length + BUST_UNDER.length;
     /**
@@ -174,7 +174,7 @@ public final class FemaleBody {
                 float[] r = BUST_ACROSS[c + 1];
                 float xl = l[0] + Math.signum(l[0]) * grow;
                 float xr = r[0] + Math.signum(r[0]) * grow;
-                float turn = Math.max(-0.6F, Math.min(0.6F, (l[1] - r[1]) * Math.max(oa, ob) * deep / (xr - xl)));
+                float turn = Math.max(-1.6F, Math.min(1.6F, (l[1] - r[1]) * Math.max(oa, ob) * deep / (xr - xl)));
                 out[at++] = new float[][] {{xl + aside * oa, ya, front - oa * l[1] * deep}, {xr + aside * oa, ya, front - oa * r[1] * deep},
                     {xr + aside * ob, yb, front - ob * r[1] * deep}, {xl + aside * ob, yb, front - ob * l[1] * deep}, {turn, slope, -1.0F}};
             }
