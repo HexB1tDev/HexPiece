@@ -11,31 +11,34 @@
 package com.hexhaki.piece.server;
 
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.AxeItem;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.SwordItem;
 
 /**
- * 4.8.3 (the owner: "whenever [Haki] coating is activated and you're holding a weapon, no animation should be played ... Just the
- * movement ... shouldn't play. Just you're gonna be able to see the weapon turning into [Haki]"): HakiServerController.toggleArmament's
- * {@code animate(player, "armament_activate", 4)} comes here (patch/PiecePatch.armamentClip): with a weapon in the main hand (a katana,
- * Yoru, Gryphon or the mace, a gun, the game's swords and axes) no clip is played (the blade's own coat still shows as it blackens);
- * bare-handed the original's.
+ * The pose the Armament Haki comes on with (tools/armament_anims.py). HakiServerController.toggleArmament's {@code animate(player,
+ * "armament_activate", 4)} comes here (patch/PiecePatch.armamentClip): the pose is for empty hands and a body at rest. With anything in
+ * either hand, or a move, a wind-up, a stance, a flight or a scene for two under way, none is played, so nothing the player is doing is
+ * ever cut short by it; the black still climbs the arms (client/haki/HakiSkin), and a blade's own coat still shows.
  */
 public final class HakiCoat {
+    static final String POSE = "armament_activate";
+
     private HakiCoat() {
     }
 
     public static void clip(ServerPlayer player, String name, int fade) {
-        if (armed(player.m_21205_().m_41720_())) {
-            return;
+        if (!holding(player) && !busy(player)) {
+            com.hexhaki.gameplay.HakiServerController.animate(player, name, fade);
         }
-        com.hexhaki.gameplay.HakiServerController.animate(player, name, fade);
     }
 
-    /** True for an item the owner counts a weapon. */
-    static boolean armed(Item item) {
-        return item instanceof com.hexhaki.piece.sword.KatanaItem || item instanceof com.hexhaki.piece.gun.GunItem || item instanceof SwordItem
-            || item instanceof AxeItem;
+    /** Whether {@code player} has anything in either hand. */
+    static boolean holding(ServerPlayer player) {
+        return !player.m_21205_().m_41619_() || !player.m_21206_().m_41619_();
+    }
+
+    /** Whether something else has {@code player}'s body: a clip of any other kind, the Conqueror's Haki gathering, a clash, a fall, a scene. */
+    static boolean busy(ServerPlayer player) {
+        return ClipHold.going(player, POSE) || com.hexhaki.data.HakiData.flag(player, "conquerorCharging") || player.m_6117_()
+            || Lesser.now(player) < Lesser.state(player).busyUntil || CarryServer.taken(player) || CarryServer.carrying(player) || RomanceActs.held(player)
+            || DanceServer.dancing(player) || StareServer.staring(player);
     }
 }

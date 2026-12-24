@@ -735,7 +735,7 @@ public final class PiecePatch implements Opcodes {
         }));
         entries.put(CONTROLLER + ".class", transform(entries.get(CONTROLLER + ".class"), node -> {
             conquerorHaki(node);
-            armamentClip(node); // 4.8.3: no Armament clip with a weapon in hand
+            armamentClip(node); // the Armament pose is for empty hands and a body at rest
         }));
         entries.put(GEAR_KEYS + ".class", transform(entries.get(GEAR_KEYS + ".class"), PiecePatch::nikaKeys));
         for (Object[] clock : PAUSED_CLOCKS) {
@@ -1528,9 +1528,8 @@ public final class PiecePatch implements Opcodes {
     }
 
     /**
-     * 4.8.3 (the owner: "whenever [Haki] coating is activated and you're holding a weapon, no animation should be played"): {@code
-     * HakiServerController.toggleArmament}'s {@code animate(player, "armament_activate", 4)} becomes {@code HakiCoat.clip} (the same
-     * arguments: no clip with a weapon in hand). Exactly one such call, or the build fails.
+     * {@code HakiServerController.toggleArmament}'s {@code animate(player, "armament_activate", 4)} becomes {@code HakiCoat.clip} (the
+     * same arguments), which plays the pose only for empty hands and a body at rest. Exactly one such call, or the build fails.
      */
     static void armamentClip(ClassNode node) {
         MethodNode toggle = method(node, "toggleArmament", "(Lnet/minecraft/server/level/ServerPlayer;)V");

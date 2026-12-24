@@ -122,22 +122,6 @@ def build(original, timeline, description):
 NEUTRAL = {}
 
 
-def armament_activate(original):
-    """30 ticks, every part. Armament hardening: breathe in, fists drawn to the chest, the squeeze (haki crawling up the arms), the
-    snap down and out as the coating sets, chest out, then settle."""
-    inhale = pose(arms(-18, 8, 6, -30), legs(4, 1), torso={"pitch": -4}, head={"pitch": -3}, body={"y": 0.015})
-    fists = pose(arms(-52, -16, 24, -104), legs(14, 3.5), torso={"pitch": 6, "bend": 4}, head={"pitch": 7}, body={"y": -0.045})
-    squeeze = pose(arms(-44, -12, 30, -116), legs(16, 3.5), torso={"pitch": 9, "bend": 7}, head={"pitch": 9}, body={"y": -0.055})
-    snap = pose(arms(10, -6, 24, -22), legs(10, 4.5), torso={"pitch": -7, "bend": -3}, head={"pitch": -5}, body={"y": -0.02})
-    over = pose(arms(16, -8, 28, -16), legs(9, 4.5), torso={"pitch": -8, "bend": -4}, head={"pitch": -6}, body={"y": -0.025})
-    hold = pose(arms(6, -4, 14, -26), legs(6, 3), torso={"pitch": -3}, head={"pitch": -2}, body={"y": -0.01})
-    timeline = [(0, "linear", NEUTRAL), (3, "outsine", inhale), (7, "outexpo", fists), (10, "inoutsine", squeeze)]
-    timeline += shake(squeeze, [11, 12, 13, 14, 15], 11, 2.2, (("rightArm", "roll"), ("leftArm", "roll"), ("torso", "yaw")))
-    timeline += [(16, "inoutsine", squeeze), (18, "outexpo", snap), (20, "outback", over), (24, "inoutsine", hold), (30, "inoutsine", NEUTRAL)]
-    return build(original, timeline, "Armament Haki: breathe in, fists drawn to the chest, the squeeze as the haki crawls up the arms, "
-                                     "then the snap down and out as the coating sets, chest out.")
-
-
 def observation_activate(original):
     """32 ticks, every part. Observation: the eyes close, two fingers to the temple, a stillness, then the head snaps up and reads
     the field left and right before the hand comes down."""
@@ -232,7 +216,6 @@ def dominion_activate(original):
 
 
 ANIMATIONS = {
-    "armament_activate": armament_activate,
     "observation_activate": observation_activate,
     "acoc_activate": acoc_activate,
     "conqueror_release": conqueror_release,

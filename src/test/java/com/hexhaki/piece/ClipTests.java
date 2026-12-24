@@ -79,7 +79,39 @@ public final class ClipTests {
         String hold = Files.readString(SERVER.resolve("ClipHold.java"));
         Check.that(hold.contains("HakiServerController.animate(player, \"__clear__\", FADE);") && hold.contains("h != null && !h.clip().equals(clip)")
             && hold.contains("PlayerLoggedOutEvent"), "a held clip faded out at its move's end unless another took over; nothing kept after a log-out");
+        armament();
         Check.done("ClipTests");
+    }
+
+    /**
+     * The Armament Haki's pose: the arms and the lean of the upper body alone (the legs keep walking, the head looking), every elbow bent the
+     * way an elbow bends, as long as the black takes to climb; played for empty hands and a body at rest only.
+     */
+    static void armament() throws Exception {
+        String json = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/armament_activate.json"));
+        for (String part : new String[] {"head", "rightLeg", "leftLeg", "rightItem", "leftItem"}) {
+            Check.that(!json.contains("\"" + part + "\""), "the Armament pose leaves the " + part + " to the game");
+        }
+        Matcher body = Pattern.compile("\"body\"\\s*:\\s*\\{\\s*\"(\\w+)\"").matcher(json);
+        while (body.find()) {
+            Check.that(body.group(1).equals("bend"), "the Armament pose never moves the body off its feet: " + body.group(1));
+        }
+        Matcher elbow = Pattern.compile("\"(?:right|left)Arm\"\\s*:\\s*\\{\\s*\"bend\"\\s*:\\s*(-?[\\d.]+)").matcher(json);
+        int bends = 0;
+        while (elbow.find()) {
+            double bend = Double.parseDouble(elbow.group(1));
+            Check.that(bend <= 0.0 && bend >= -135.0, "an elbow bends forward: " + bend);
+            bends++;
+        }
+        Check.that(bends > 20, "both elbows keyed through the pose: " + bends);
+        int[] clip = clip("armament_activate");
+        Check.that(clip[1] == 0 && clip[0] >= 20 && clip[0] <= 30, "the pose lasts as long as the black takes to climb (a second), and a breath: " + clip[0]);
+        String coat = Files.readString(SERVER.resolve("HakiCoat.java"));
+        Check.that(coat.contains("if (!holding(player) && !busy(player)) {") && coat.contains("m_21205_().m_41619_()") && coat.contains("m_21206_().m_41619_()"),
+            "no pose with anything in either hand");
+        Check.that(coat.contains("ClipHold.going(player, POSE)") && coat.contains("conquerorCharging"), "no pose over a move, a stance, a flight or a charge");
+        Check.that(Files.readString(Path.of("src/main/java/com/hexhaki/piece/client/PieceHooks.java")).contains("name.equals(\"armament_activate\")"),
+            "the arms seen in the first person too");
     }
 
     /** {length in ticks, 1 if it loops} of a player clip in the jar, or null. */

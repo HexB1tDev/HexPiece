@@ -91,6 +91,19 @@ public final class ClipHold {
         return on ? last.clip() : null;
     }
 
+    /**
+     * Whether any clip but {@code own} plays on {@code player} now: a move's, or a stance, a run or a flight, which go round until another
+     * clip takes over.
+     */
+    static boolean going(ServerPlayer player, String own) {
+        Last last = LAST.get(player.m_20148_());
+        if (last == null || last.clip().equals(own)) {
+            return false;
+        }
+        int length = length(last.clip());
+        return length < 0 || player.m_9236_().m_46467_() - last.at() < length;
+    }
+
     /** Clip {@code name}'s length in ticks, -1 for one that goes round, 0 for one there is none of. */
     static int length(String name) {
         return LENGTHS.computeIfAbsent(name, n -> {
@@ -122,6 +135,13 @@ public final class ClipHold {
         }
         HELD.remove(player.m_20148_());
         HakiServerController.animate(player, "__clear__", FADE);
+    }
+
+    /** A new body plays nothing. */
+    @SubscribeEvent
+    public static void respawned(PlayerEvent.PlayerRespawnEvent event) {
+        LAST.remove(event.getEntity().m_20148_());
+        HELD.remove(event.getEntity().m_20148_());
     }
 
     @SubscribeEvent

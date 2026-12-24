@@ -135,7 +135,9 @@ public final class PieceHooks {
             // 3.2.7: Dawn Whip's own clip shows the whip's very arms in first person, as gear5_whip does (the owner: first person is fine)
             || name.equals("gear5_dawn_whip")
             // 3.4.4: Goof Ball's spin-up: the arms windmilling in first person before the ball (then client/gear/NikaWhipClient's fists)
-            || name.equals("gear5_goof_spin"))) {
+            || name.equals("gear5_goof_spin")
+            // the Armament Haki coming on: the fist brought up into sight as the black climbs it
+            || name.equals("armament_activate"))) {
             return config.setShowRightArm(true).setShowLeftArm(true);
         }
         return config;
