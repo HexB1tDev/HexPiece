@@ -201,6 +201,7 @@ public final class NpcTests {
         java.util.Set<Integer> men = new java.util.HashSet<>();
         java.util.Set<Integer> colours = new java.util.HashSet<>();
         int wanted = 0;
+        int worn = 0;
         for (int i = 0; i < 4000; i++) {
             int seed = i * 0x9E3779B1;
             int hers = com.hexhaki.piece.npc.Swim.outfit(true, seed, i % 9);
@@ -220,10 +221,24 @@ public final class NpcTests {
                 Check.that(!wants || com.hexhaki.piece.npc.Swim.sunny(time, false), "only while the sun is up: " + time);
             }
             wanted += some ? 1 : 0;
+            // aboard: from their own time in the morning till their own in the evening, in one go, never in the rain or at night
+            int changes = 0;
+            boolean on = false;
+            for (long time = 0; time <= 24000L; time += 100L) {
+                boolean wears = com.hexhaki.piece.npc.Swim.wears(seed, i % 9, i % 9 * 24000L + Math.min(time, 23999L), false);
+                changes += wears != on ? 1 : 0;
+                on = wears;
+                Check.that(!wears || time >= 1000L && time < 11800L, "aboard, only while the sun is up: " + time);
+                Check.that(!com.hexhaki.piece.npc.Swim.wears(seed, i % 9, time, true), "nobody in swimwear in the rain");
+            }
+            boolean noon = com.hexhaki.piece.npc.Swim.wears(seed, i % 9, 6000L, false);
+            Check.that(changes == (noon ? 2 : 0), "changed once in the morning and once in the evening: " + changes);
+            worn += noon ? 1 : 0;
         }
         Check.that(women.size() == com.hexhaki.piece.npc.Swim.WOMEN && men.size() == com.hexhaki.piece.npc.Swim.MEN, "every cut is worn: " + women + men);
         Check.that(colours.size() == com.hexhaki.piece.npc.Swim.COLOURS.length, "in every colour");
-        Check.that(wanted > 1600 && wanted < 2800, "about every other day: " + wanted + " of 4000");
+        Check.that(wanted > 2300 && wanted < 3300, "most days: " + wanted + " of 4000");
+        Check.that(worn > 3300 && worn < 3800, "aboard, nearly every clear day: " + worn + " of 4000");
         Check.that(!com.hexhaki.piece.npc.Swim.sunny(6000L, true) && !com.hexhaki.piece.npc.Swim.sunny(18000L, false), "neither rain nor night");
         for (int n = 0; n < com.hexhaki.piece.npc.Swim.WOMEN + com.hexhaki.piece.npc.Swim.MEN; n++) {
             Check.that(java.nio.file.Files.exists(java.nio.file.Path.of("src/main/resources/assets/hexhaki/textures/piece/npc/swim_" + n + ".png")), "sheet " + n);

@@ -77,7 +77,27 @@ def bare(side, look):
                 s.put((x0 + dx) * K + i % K, (y0 + dy) * K + i // K, c)
     if girl:
         girl.hair(s.img, dye)
+        closed(s.img)
     return s.img
+
+
+# the row of the back (in units) by which hair falling over the top's band has parted into strands, never before
+PARTS = 5
+
+
+def closed(img):
+    """The hair down the back whole as far as below the top's band, so that the band never shows as spots between the strands: every gap
+    with hair to both sides of it is filled, a shade darker than the strand beside it, and each a little further down or less than the next."""
+    px = img.load()
+    x0, y0, x1, _ = ns.JACKET["back"]
+    for y in range(y0 * K, (y0 + PARTS) * K + K):
+        row = [x for x in range(x0 * K, x1 * K) if px[x, y][3] > 0]
+        for x in range(row[0], row[-1]) if row else ():
+            gap = (x - x0 * K) // K
+            if px[x, y][3] or y >= (y0 + PARTS) * K + (gap * 5 % 3) * K // 2:
+                continue
+            r, g, b, _ = px[max(i for i in row if i < x), y]
+            px[x, y] = (int(r * 0.86), int(g * 0.86), int(b * 0.88), 255)
 
 
 class Sheet(ns.Skin):

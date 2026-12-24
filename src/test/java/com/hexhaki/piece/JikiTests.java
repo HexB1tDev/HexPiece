@@ -205,9 +205,10 @@ public final class JikiTests {
         // the attack and use buttons stay the game's own: a plain punch, mining, placing and using items, the fruit's moves on its keys
         Check.that(jikiMoves.contains("if(s.mode!=IDLE||p.m_20159_()||kind!=0)return;") && !jikiMoves.contains("kind==2")
             && !jikiMoves.contains("static void punch(") && !jikiMoves.contains("COMBO"), "no attack-button combo on the server");
-        String hooks = Files.readString(SRC.resolve("client/PieceHooks.java"));
-        Check.that(hooks.contains("return fruit != com.hexhaki.fruit.Fruit.SUNA && fruit != com.hexhaki.fruit.Fruit.JIKI;"),
-            "the attack and use buttons are Minecraft's own with the Jiki Jiki no Mi, as with the Suna Suna no Mi");
+        for (boolean attack : new boolean[] {true, false}) {
+            Check.that(!com.hexhaki.piece.style.FruitButtons.takes(com.hexhaki.fruit.Fruit.JIKI, com.hexhaki.piece.server.JikiKit.MOVES, move -> true, attack),
+                "neither button is the Jiki fruit's");
+        }
         Check.that(jikiMoves.contains("FlightBack.giveBack(p,s.own,s.speed)") && jikiMoves.contains("PlayerLoggedInEvent")
             && jikiMoves.contains("PlayerLoggedOutEvent") && jikiMoves.contains("if(s.level!=p.m_9236_()){end(p);return;}")
             && jikiMoves.contains("!com.hexhaki.piece.FruitSea.under(p)"),

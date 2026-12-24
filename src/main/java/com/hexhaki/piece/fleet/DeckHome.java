@@ -109,6 +109,9 @@ final class DeckHome {
         LivingEntity kisses = RomanceActs.comesTo(mob) != null ? RomanceActs.comesTo(mob) : Hearts.follows(mob);
         boolean out = Hearts.out(mob);
         boolean home = ShipFamily.atHome(mob, ship);
+        if (mob instanceof Bathes && ship.owner != null && !ship.natural && (home || ShipFamily.heels(mob))) {
+            SunServer.aboard((Mob & Bathes) mob, level, now, ship.threatened() || ship.hitAt != Long.MIN_VALUE && now - ship.hitAt < ShipLife.CALM_AFTER);
+        }
         if (!home && kisses == null && !out && !RomanceActs.holds(mob) && !ShipFamily.talking(mob, now)) {
             up(ship, mob, st);
             return FREE;

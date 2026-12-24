@@ -13,7 +13,8 @@ package com.hexhaki.piece.npc;
 /**
  * Swimwear and a while in the sun (pure, tested; server/SunServer sends people to it, client/npc/SwimLayer draws it). Everyone has a few
  * suits of their own, so what they wear changes from day to day but stays to their taste; the cut, its colour and the towel's go over the
- * wire as one number. Some days one feels like the sun and some days not, each at an hour of their own.
+ * wire as one number. Some days one feels like the sun and some days not, each at an hour of their own. Aboard a player's ship swimwear is
+ * what one goes about in on a clear day, whatever one does ({@link #wears}).
  */
 public final class Swim {
     /** The sheets tools/swim_skins.py paints: a woman's cuts first, then a man's. */
@@ -30,7 +31,12 @@ public final class Swim {
     public static final int LEAST = 1600;
     public static final int MOST = 3600;
     /** How many days in a hundred one feels like it. */
-    static final int DAYS = 55;
+    static final int DAYS = 70;
+    /** ... and, aboard, like going about in swimwear; from when to when that is, and how much sooner or later one or another changes (ticks). */
+    static final int DECK_DAYS = 88;
+    static final long DECK_FROM = 1000L;
+    static final long DECK_UNTIL = 11800L;
+    static final int DECK_OWN = 1400;
     /** How far one walks to a beach, how near it is to the water, and how much open water makes it the sea's (blocks). */
     public static final int REACH = 40;
     public static final int SHORE = 7;
@@ -79,6 +85,15 @@ public final class Swim {
         long hour = FROM + Math.floorMod(mix(seed, day, 67), (int) (UNTIL - FROM - MOST));
         long t = Math.floorMod(time, 24000L);
         return t >= hour && t < hour + 1200L;
+    }
+
+    /** Whether one who lives aboard goes about in swimwear at {@code time} of {@code day}: most clear days, from their own time in the morning till their own in the evening. */
+    public static boolean wears(int seed, long day, long time, boolean rain) {
+        if (rain || Math.floorMod(mix(seed, day, 71), 100) >= DECK_DAYS) {
+            return false;
+        }
+        long t = Math.floorMod(time, 24000L);
+        return t >= DECK_FROM + Math.floorMod(mix(seed, day, 73), DECK_OWN) && t < DECK_UNTIL - Math.floorMod(mix(seed, day, 79), DECK_OWN);
     }
 
     /** How long they stay ({@code roll}: 0 to 1). */

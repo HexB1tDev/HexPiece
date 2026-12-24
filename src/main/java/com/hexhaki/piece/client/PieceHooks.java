@@ -66,21 +66,31 @@ public final class PieceHooks {
     }
 
     /**
-     * 6.7.6: the original's fruit attack and use handlers ({@code FruitKeys.tick}, {@code FruitKeys.interact}) are live: as
-     * {@link #fruitKeysActive}, except with the Suna Suna no Mi and the Jiki Jiki no Mi, whose attack and use buttons always stay
-     * Minecraft's own (the punch, mining, placing, using, eating, blocking and charging items, in fruit mode too). Their moves keep the
-     * quick keys ({@code QuickKeys.press} still asks {@link #fruitKeysActive}) and the Suna Suna no Mi its triple jump (client/FruitKeyN).
+     * The original's fruit attack and use handlers ({@code FruitKeys.tick}, {@code FruitKeys.interact}) are live: as
+     * {@link #fruitKeysActive}, and only for a button the fruit has a move on in the form its eater is in ({@link #fruitButton}). Every other
+     * button stays Minecraft's own (the punch, mining, doors and chests). Outside a press, while either is the fruit's, so that a button
+     * held is followed and let go; once neither is, whatever was held is let go.
      */
     public static boolean fruitMouseActive() {
         if (!fruitKeysActive()) {
             return false;
         }
+        return switch (SecondaryPreset.button) {
+            case SecondaryPreset.ATTACK -> fruitButton(true);
+            case SecondaryPreset.USE -> fruitButton(false);
+            default -> fruitButton(true) || fruitButton(false);
+        };
+    }
+
+    /** Whether the attack button ({@code attack}) or the use button is the fruit's now (style/FruitButtons). */
+    public static boolean fruitButton(boolean attack) {
         net.minecraft.client.player.LocalPlayer player = net.minecraft.client.Minecraft.m_91087_().f_91074_;
         if (player == null) {
-            return true;
+            return false;
         }
         com.hexhaki.fruit.Fruit fruit = FruitClient.fruit(player.m_19879_());
-        return fruit != com.hexhaki.fruit.Fruit.SUNA && fruit != com.hexhaki.fruit.Fruit.JIKI;
+        return com.hexhaki.piece.style.FruitButtons.takes(fruit, com.hexhaki.fruit.client.ClientKits.get(fruit).moves(),
+            move -> com.hexhaki.piece.progress.FruitUnlocks.unlocked(player, move), attack);
     }
 
     /**

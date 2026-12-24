@@ -108,7 +108,7 @@ public final class ShipLife {
 
     /** How many spells in the sun one stays, and how many such whiles in a hundred one takes. */
     static final int SUN_SPELLS = 3;
-    static final int SUNS = 24;
+    static final int SUNS = 36;
 
     /** Whether one of the grown lies in the sun in spell {@code spell} instead of {@code instead}, a clear day of no trouble. */
     public static boolean suns(Doing instead, long spell, int seed, boolean child, boolean sunny) {

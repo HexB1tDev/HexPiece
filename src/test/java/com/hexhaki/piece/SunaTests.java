@@ -102,10 +102,10 @@ public final class SunaTests {
             "the original's attack and use handlers ask fruitMouseActive");
         Check.that(patch.contains("{\"com/hexhaki/binds/client/QuickKeys\", \"press\", \"com/hexhaki/fruit/client/FruitClient\", \"active\", \"()Z\", HOOKS, \"fruitKeysActive\", 1}"),
             "the quick keys still ask fruitKeysActive");
-        String hooks = Files.readString(SRC.resolve("client/PieceHooks.java"));
-        int at = hooks.indexOf("public static boolean fruitMouseActive()");
-        Check.that(at > 0 && hooks.indexOf("Fruit.SUNA", at) > at && hooks.indexOf("Fruit.SUNA", at) < hooks.indexOf("}", hooks.indexOf("Fruit.SUNA", at)) + 1,
-            "fruitMouseActive is off for the Suna fruit");
+        for (boolean attack : new boolean[] {true, false}) {
+            Check.that(!com.hexhaki.piece.style.FruitButtons.takes(com.hexhaki.fruit.Fruit.SUNA, com.hexhaki.piece.server.SunaKit.MOVES, move -> true, attack),
+                "neither button is the Suna fruit's");
+        }
         String kit = Files.readString(SRC.resolve("server/SunaKit.java"));
         Check.that(kit.contains("if(kind==0||kind==1)SunaMoves.input(p,kind,ability);"), "the kit takes only the quick keys, never attack or use");
         String keys = Files.readString(SRC.resolve("client/FruitKeyN.java"));

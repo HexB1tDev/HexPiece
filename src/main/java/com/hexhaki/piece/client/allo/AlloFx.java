@@ -425,7 +425,7 @@ public final class AlloFx {
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void formAttack(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered event) {
-        if (!event.isAttack() || ENTRIES.isEmpty() || selfPhase() == AlloForm.HUMAN) {
+        if (!event.isAttack() || ENTRIES.isEmpty() || selfPhase() == AlloForm.HUMAN || !com.hexhaki.piece.client.PieceHooks.fruitButton(true)) {
             return;
         }
         Minecraft minecraft = Minecraft.m_91087_();

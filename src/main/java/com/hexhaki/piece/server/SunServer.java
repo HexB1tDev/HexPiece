@@ -30,7 +30,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * People who catch some sun (npc/Swim has the rules): on a clear day one of the townsfolk, or a player's partner ashore, walks to a beach by
  * the open sea, puts a towel down, changes and lies there a while, on their back or sitting up, then dresses and goes home. Aboard a ship
- * fleet/DeckHome does the same with a spot by her rail ({@link #lie}). A word with them, a kiss, a fight or the rain gets them up.
+ * fleet/DeckHome does the same with a spot by her rail ({@link #lie}), and most clear days those who live aboard go about in swimwear from the
+ * morning on ({@link #aboard}). A word with them, a kiss, a fight or the rain gets them up.
  */
 public final class SunServer {
     /** One's while in the sun: where, since when they are on the way, and until when they lie there (-1: on the way still). */
@@ -53,6 +54,10 @@ public final class SunServer {
     static final Map<Integer, Long> AGAIN = WorldMemory.of(new HashMap<>());
     /** When one last lay in the sun (game ticks), by id: whoever has stopped gets up and dresses ({@link #watch}). */
     static final Map<Integer, Long> LAIN = WorldMemory.of(new HashMap<>());
+    /** When one was last aboard in swimwear weather (game ticks), by id: they stay in it ({@link #aboard}). */
+    static final Map<Integer, Long> DECKS = WorldMemory.of(new HashMap<>());
+    /** How long after stepping ashore, or a cloud, one is still in it (ticks). */
+    static final int DRIES = 200;
     /** How near their player is for a partner in the sun to call out to them (blocks). */
     static final double CALLS = 16.0;
     static final int LOOKS = 14;
@@ -79,6 +84,18 @@ public final class SunServer {
         return partner && mob instanceof SeaFighter fighter && !fighter.busy() && !fighter.following();
     }
 
+    /** Each tick aboard a player's ship, whatever they are at there: in swimwear on a clear day, in their clothes for a {@code battle}. */
+    public static <T extends Mob & Bathes> void aboard(T mob, ServerLevel level, long now, boolean battle) {
+        long time = level.m_46468_();
+        if (battle || mob.m_5803_() || !Swim.wears(mob.m_20148_().hashCode(), Math.floorDiv(time, 24000L), time, level.m_46471_())) {
+            return;
+        }
+        DECKS.put(mob.m_19879_(), now);
+        if (mob.swimwear() == 0 && PathPace.beat(now, mob, 20) && !ShipFamily.talking(mob, now) && !RomanceActs.holds(mob)) {
+            mob.swimwear(Swim.outfit(FamilyServer.female(mob), mob.m_20148_().hashCode(), Math.floorDiv(time, 24000L)));
+        }
+    }
+
     /** First thing in each tick of their brain: one in swimwear, or lying in the sun, whom nothing keeps there any more, gets up and dresses. */
     public static <T extends Mob & Bathes> void watch(T mob, long now) {
         Gesture shown = mob.gesture();
@@ -95,7 +112,7 @@ public final class SunServer {
                 mob.act(Gesture.NONE, now);
             }
         }
-        if (mob.swimwear() != 0 && lain > STAYS && !ShipFamily.talking(mob, now) && !RomanceActs.holds(mob)) {
+        if (mob.swimwear() != 0 && lain > STAYS && now - DECKS.getOrDefault(mob.m_19879_(), Long.MIN_VALUE / 2) > DRIES && !ShipFamily.talking(mob, now) && !RomanceActs.holds(mob)) {
             mob.swimwear(0);
         }
     }

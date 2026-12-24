@@ -69,7 +69,7 @@ public final class ShipLifeTests {
                 Check.that(ShipLife.suns(ShipLife.Doing.STROLL, spell, seed, false, true) == ShipLife.suns(ShipLife.Doing.RAIL, spell - spell % 3, seed, false, true),
                     "a while in the sun is three spells long");
             }
-            Check.that(suns > 25 && suns < 130, "now and then in the sun: " + suns + " of 300");
+            Check.that(suns > 50 && suns < 170, "often in the sun: " + suns + " of 300");
             Check.that(ShipLife.doing(new ShipLife.Sea(18000L, false, false), 3, seed, false, true, true) == ShipLife.Doing.BED, "to bed");
             Check.that(ShipLife.doing(new ShipLife.Sea(18000L, false, true), 3, seed, false, true, true) == ShipLife.Doing.BELOW, "a fight wakes them");
             Check.that(ShipLife.doing(new ShipLife.Sea(6000L, true, false), 3, seed, true, true, true) == ShipLife.Doing.BELOW, "out of the storm");
