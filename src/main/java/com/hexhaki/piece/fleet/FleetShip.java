@@ -224,7 +224,11 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     public long hitAt = Long.MIN_VALUE;
     public long mendAt = Long.MIN_VALUE;
     /** 5.4.0, the server: each user's last blow on her (server/ShipStrikes: fleet/ShipBlows.GAP), by her age. Never saved. */
-    private final java.util.Map<java.util.UUID, Long> struckAt = new java.util.HashMap<>();
+    private final java.util.Map<java.util.UUID, Struck> struckAt = new java.util.HashMap<>();
+
+    /** A user's blow on her: when, and what it has taken in all within its GAP. */
+    private record Struck(long at, float amount) {
+    }
     /** The client: her age when her hull was last hit (the damage clip's start). */
     public double hurtAt = -1000.0;
 
@@ -1460,6 +1464,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         }
         this.helm(level);
         this.furnitureTick(level); // 5.1.5: her stoves and brewing tables at work, what is kept for her owner given to them
+        this.motion.drag = this.age < this.slowedUntil ? ShipMotion.SLOWED : 1.0;
         this.motion.step(this.steer(level));
         Frame next = new Frame();
         this.motion.advance(this.frame, next);
@@ -2060,21 +2065,31 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         return null;
     }
 
+    /** Until when (her age) the Slow fruit's photons hold her back. Never saved. */
+    private long slowedUntil;
+
+    /** The server: she barely makes way for {@code ticks} from now (ShipStrikes.slow). */
+    public void slow(int ticks) {
+        this.slowedUntil = Math.max(this.slowedUntil, this.age + ticks);
+    }
+
     /**
-     * 5.4.0: whether a blow of {@code user}'s counts on her now (fleet/ShipBlows.counts: once every GAP ticks a user), and if so, it is
-     * noted.
+     * How much of a blow of {@code user}'s taking {@code amount} counts on her now (fleet/ShipBlows.counted: once every GAP ticks a user,
+     * a harder one within it for what it is harder by); noted.
      */
-    public boolean struckNow(java.util.UUID user) {
+    public float struck(java.util.UUID user, float amount) {
         long now = this.age;
-        Long last = this.struckAt.get(user);
-        if (!ShipBlows.counts(last == null ? Long.MIN_VALUE : last, now)) {
-            return false;
+        Struck last = this.struckAt.get(user);
+        long at = last == null ? Long.MIN_VALUE : last.at();
+        float counted = ShipBlows.counted(at, last == null ? 0.0F : last.amount(), now, amount);
+        if (counted <= 0.0F) {
+            return 0.0F;
         }
         if (this.struckAt.size() > 32) {
-            this.struckAt.values().removeIf(t -> now - t >= ShipBlows.GAP || t > now);
+            this.struckAt.values().removeIf(t -> now - t.at() >= ShipBlows.GAP || t.at() > now);
         }
-        this.struckAt.put(user, now);
-        return true;
+        this.struckAt.put(user, new Struck(ShipBlows.counts(at, now) ? now : at, amount));
+        return counted;
     }
 
     /** 5.4.0: whether a ball of {@code radius} along a world segment from a to b meets her hull (ShipType.hullMet, sampled along it). */
@@ -2088,8 +2103,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     }
 
     /**
-     * 5.4.0: how far along a world segment from a to b (0..1) a ball of {@code radius} first meets her hull, or -1; {@code deckOnly}: her
-     * deck and under only (ShipType.hullMet).
+     * How far along a world segment from a to b (0..1) a ball of {@code radius} first meets her, or -1: her hull (ShipType.hullMet)
+     * or her castles, cabins and masts over it; {@code deckOnly}: only her deck and what is under it (a fight between her cabins is no
+     * blow at her).
      */
     public double firstMet(double ax, double ay, double az, double bx, double by, double bz, double radius, boolean deckOnly) {
         double dx = bx - ax;
@@ -2097,14 +2113,26 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         double dz = bz - az;
         int n = ShipBlows.samples(Math.sqrt(dx * dx + dy * dy + dz * dz), radius);
         double[] l = new double[3];
+        double hull = -1.0;
         for (int i = 0; i < n; i++) {
             double u = n == 1 ? 0.0 : (double) i / (n - 1);
             this.frame.toLocal(ax + dx * u, ay + dy * u, az + dz * u, l);
             if (this.type.hullMet(l[0], l[1], l[2], radius, deckOnly)) {
-                return u;
+                hull = u;
+                break;
             }
         }
-        return -1.0;
+        double upper = deckOnly ? -1.0 : this.upperMet(ax, ay, az, bx, by, bz, radius);
+        return hull < 0.0 || upper >= 0.0 && upper < hull ? upper : hull;
+    }
+
+    /** How far along a world segment (0..1) a ball of {@code radius} first meets her castles, cabins or masts (ShipType.upperMet), or -1. */
+    public double upperMet(double ax, double ay, double az, double bx, double by, double bz, double radius) {
+        double[] a = new double[3];
+        double[] b = new double[3];
+        this.frame.toLocal(ax, ay, az, a);
+        this.frame.toLocal(bx, by, bz, b);
+        return this.type.upperMet(a[0], a[1], a[2], b[0], b[1], b[2], radius);
     }
 
     /** 5.3.9: one of the sea's own ships struck by a ball of {@code by}'s: with no foe yet, {@code by} is hers (she fights back). */
@@ -3099,6 +3127,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         tag.m_128379_("fleet_anchored", this.motion.anchored);
         tag.m_128347_("fleet_speed", this.motion.speed);
         tag.m_128350_("fleet_health", this.health);
+        tag.m_128350_("fleet_hull", this.maxHealth);
         tag.m_128405_("fleet_sinking", this.sinkTicks);
         tag.m_128347_("fleet_sink_from", this.sinkFromY);
         tag.m_128379_("fleet_wreck", this.wreck);
@@ -3203,12 +3232,24 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         }
     }
 
+    /**
+     * Her damage as saved, as a share of her whole hull: of the strength she was saved with ("fleet_hull"), or, from a world saved before
+     * it was kept, of the strength her kind had then (ShipTypes.strengthBefore), so a stronger hull never loads as a broken one.
+     */
+    private float savedHealth(CompoundTag tag) {
+        if (!tag.m_128441_("fleet_health")) {
+            return this.maxHealth;
+        }
+        float whole = tag.m_128441_("fleet_hull") ? tag.m_128457_("fleet_hull") : this.maxHealth * ShipTypes.strengthBefore(this.type);
+        return whole > 0.0F ? this.maxHealth * Math.max(0.0F, Math.min(1.0F, tag.m_128457_("fleet_health") / whole)) : this.maxHealth;
+    }
+
     @Override
     protected void m_7378_(CompoundTag tag) {
         this.motion.sails = Math.max(ShipMotion.SAILS_MIN, Math.min(ShipMotion.SAILS_MAX, tag.m_128451_("fleet_sails")));
         this.motion.anchored = !tag.m_128441_("fleet_anchored") || tag.m_128471_("fleet_anchored");
         this.motion.speed = Math.max(-0.4, Math.min(0.4, tag.m_128459_("fleet_speed")));
-        this.health = tag.m_128441_("fleet_health") ? Math.max(0.0F, Math.min(this.maxHealth, tag.m_128457_("fleet_health"))) : this.maxHealth;
+        this.health = this.savedHealth(tag);
         this.sinkTicks = Math.max(0, tag.m_128451_("fleet_sinking"));
         this.sinkFromY = tag.m_128441_("fleet_sink_from") ? tag.m_128459_("fleet_sink_from") : this.m_20186_();
         this.wreck = tag.m_128471_("fleet_wreck");
@@ -3216,9 +3257,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (tag.m_128441_("fleet_outfit")) {
             this.outfit(outfit);
             // 5.5.4: her damage as saved, against her hull shell's strength
-            if (tag.m_128441_("fleet_health")) {
-                this.health = Math.max(0.0F, Math.min(this.maxHealth, tag.m_128457_("fleet_health")));
-            }
+            this.health = this.savedHealth(tag);
         }
         // 5.3.8: the sea's own ship's crew
         this.crewWanted = Math.max(0, Math.min(32, tag.m_128451_("fleet_crew_wanted")));

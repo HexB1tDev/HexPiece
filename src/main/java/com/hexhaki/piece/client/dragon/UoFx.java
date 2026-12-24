@@ -15,6 +15,7 @@ import com.hexhaki.piece.dragon.DragonForm;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.dragon.UoFire;
 import com.hexhaki.piece.dragon.UoSounds;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -30,7 +31,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -591,7 +591,7 @@ public final class UoFx {
         Vec3 eye = player.m_20299_(partial);
         Vec3 look = player.m_20252_(partial);
         Vec3 end = eye.m_82549_(look.m_82490_(range));
-        BlockHitResult wall = player.m_9236_().m_45547_(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        BlockHitResult wall = Hulls.clip(player.m_9236_(), eye, end, player);
         boolean hit = wall.m_6662_() == HitResult.Type.BLOCK;
         Vec3 to = hit ? wall.m_82450_() : end;
         double wx = to.f_82479_ - mouth[0];
@@ -806,8 +806,7 @@ public final class UoFx {
             double reach = beam.length;
             Vec3 from = new Vec3(AIM.now[0], AIM.now[1], AIM.now[2]);
             Vec3 way = new Vec3(AIM.now[3], AIM.now[4], AIM.now[5]);
-            BlockHitResult wall = level.m_45547_(new ClipContext(from, from.m_82549_(way.m_82490_(beam.length)), ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, player));
+            BlockHitResult wall = Hulls.clip(level, from, from.m_82549_(way.m_82490_(beam.length)), player);
             if (wall.m_6662_() == HitResult.Type.BLOCK) {
                 reach = Math.max(2.0, wall.m_82450_().m_82554_(from));
             }

@@ -13,6 +13,7 @@ package com.hexhaki.piece.server;
 import com.hexhaki.fruit.FruitData;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.FruitUtil;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.lucci.LucciForm;
 import com.hexhaki.piece.lucci.LucciRules;
 import com.hexhaki.piece.style.FightSounds;
@@ -858,8 +859,7 @@ public final class LucciMoves {
      */
     static void throwBlade(ServerPlayer player, Vec3 from, Vec3 d, double width, double range, float damage, double tilt, Map<Integer, Float> dealt) {
         ServerLevel level = (ServerLevel) player.m_9236_();
-        BlockHitResult wall = level.m_45547_(new ClipContext(from, from.m_82549_(d.m_82490_(range)), ClipContext.Block.COLLIDER,
-            ClipContext.Fluid.NONE, player));
+        BlockHitResult wall = Hulls.clip(level, from, from.m_82549_(d.m_82490_(range)), player);
         double reach = wall.m_6662_() == HitResult.Type.BLOCK ? Math.max(0.5, wall.m_82450_().m_82554_(from)) : range;
         int flight = LucciRules.flight(reach);
         int seed = ++seeds;

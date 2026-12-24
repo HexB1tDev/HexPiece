@@ -10,13 +10,13 @@
  */
 package com.hexhaki.piece.client;
 
+import com.hexhaki.piece.fleet.Hulls;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -72,8 +72,7 @@ public final class FormAim {
             Vec3 eye = player.m_20299_(partial);
             Vec3 look = player.m_20252_(partial);
             Vec3 end = eye.m_82549_(look.m_82490_(RANGE));
-            BlockHitResult block = minecraft.f_91073_.m_45547_(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
-                player));
+            BlockHitResult block = Hulls.clip(minecraft.f_91073_, eye, end, player);
             Vec3 at = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : end;
             double nearest = at.m_82554_(eye);
             boolean body = false;

@@ -751,6 +751,7 @@ public final class PiecePatch implements Opcodes {
         entries.put(GEAR_SERVER + ".class", transform(entries.get(GEAR_SERVER + ".class"), node -> {
             gearLightning(node);
             gearUntransformed(node);
+            hullClips(node, "throwLimb", "beginRocket", "lanceStrikeNow");
             dawnWhip(node);
             dawnPistol(node);
             rubberChaos(node);
@@ -1567,6 +1568,52 @@ public final class PiecePatch implements Opcodes {
         call.add(new MethodInsnNode(INVOKESTATIC, CONQUEROR_AURA, "gear",
             "(Lnet/minecraft/server/level/ServerPlayer;Ljava/lang/Enum;Lnet/minecraft/world/phys/Vec3;F)V", false));
         fx.instructions.insert(call);
+    }
+
+    static final String HULLS = "com/hexhaki/piece/fleet/Hulls";
+
+    /**
+     * Gear 5's own flights stop at a ship's hull as at a wall: in each of {@code names} the game's block clip
+     * ({@code level.clip(new ClipContext(a, b, COLLIDER, NONE, player))}) becomes {@code Hulls.clip(level, a, b, player)}: the same
+     * result, ships' hulls among the blocks. The context's construction is taken out round its three arguments; no branch added.
+     */
+    static void hullClips(ClassNode node, String... names) {
+        String context = "net/minecraft/world/level/ClipContext";
+        for (String name : names) {
+            int found = 0;
+            for (MethodNode method : node.methods) {
+                if (!method.name.equals(name)) {
+                    continue;
+                }
+                for (AbstractInsnNode insn : method.instructions.toArray()) {
+                    if (!(insn instanceof MethodInsnNode clip) || !clip.name.equals("m_45547_")) {
+                        continue;
+                    }
+                    java.util.List<AbstractInsnNode> gone = new java.util.ArrayList<>();
+                    for (AbstractInsnNode back = clip.getPrevious(); back != null; back = back.getPrevious()) {
+                        if (back instanceof MethodInsnNode init && init.owner.equals(context)
+                            || back instanceof FieldInsnNode mode && mode.owner.startsWith(context + "$")
+                            || back.getOpcode() == DUP) {
+                            gone.add(back);
+                        } else if (back instanceof TypeInsnNode made && made.getOpcode() == NEW && made.desc.equals(context)) {
+                            gone.add(back);
+                            break;
+                        }
+                    }
+                    if (gone.size() != 5) {
+                        throw new IllegalStateException(node.name + "." + name + ": its block clip is not the one expected (" + gone.size() + ")");
+                    }
+                    gone.forEach(method.instructions::remove);
+                    method.instructions.set(clip, new MethodInsnNode(INVOKESTATIC, HULLS, "clip", "(Lnet/minecraft/world/level/Level;"
+                        + "Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/entity/Entity;)"
+                        + "Lnet/minecraft/world/phys/BlockHitResult;", false));
+                    found++;
+                }
+            }
+            if (found != 1) {
+                throw new IllegalStateException(node.name + "." + name + ": " + found + " block clips, 1 expected");
+            }
+        }
     }
 
     /** 3.2.3: the Nika fruit's keys (client/gear/NikaKeys). */

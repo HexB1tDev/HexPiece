@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.2.6"
+VERSION = "1.2.7"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 STAGE = "Experimental"
 INPUT = ROOT / "input" / "hexhaki-2.1.0.jar"
@@ -831,7 +831,7 @@ FLEET_FIRST = ("cinderfin_sloop", "tern_patrol_cutter", "pirate_brig", "marine_p
 FLEET_NAMES = {"vermilion_wyrm": "Vermilion Wyrm", "g8_breakwater": "G-8 Breakwater", "cinderfin_sloop": "Cinderfin Sloop",
                "tern_patrol_cutter": "Tern Patrol Cutter", "pirate_brig": "Emberwake Brig", "marine_patrol_brig": "Galeguard Patrol Brig"}
 # 5.0.4: each hull's strength (her hull points: her size's), by her catalog tier (1 starter, 2 brig, 3 flagship) and side
-FLEET_STRENGTH = {("pirate", 1): 200, ("marine", 1): 240, ("pirate", 2): 340, ("marine", 2): 400, ("pirate", 3): 480, ("marine", 3): 720}
+FLEET_STRENGTH = {("pirate", 1): 450, ("marine", 1): 520, ("pirate", 2): 850, ("marine", 2): 1000, ("pirate", 3): 1400, ("marine", 3): 2000}
 
 
 def fleet_ships(pack):
@@ -1346,7 +1346,7 @@ def fleet_assets():
             name = definition.get("name") or FLEET_NAMES.get(ship) or " ".join(w.capitalize() for w in ship.split("_"))
             definition.update({
                 "name": name, "side": place["side"], "line": place["line"], "tier": place["tier"], "price": place["price"],
-                "hull_strength": FLEET_STRENGTH.get((place["side"], place["tier"]), 480),
+                "hull_strength": FLEET_STRENGTH.get((place["side"], place["tier"]), 1400),
                 "rigs": [{k: r[k] for k in ("id", "geo", "animation", "price") if k in r} | {"factors": [r.get("sail_area_factor", 1),
                           r.get("mast_mass_factor", 1), r.get("turn_response_factor", 1), r.get("extra_height_blocks", 0)]} for r in rigs],
                 "outfit_bones": outfit_bones, "option_bones": option_bones,

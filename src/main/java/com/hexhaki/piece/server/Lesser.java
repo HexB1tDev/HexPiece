@@ -16,6 +16,7 @@ import com.hexhaki.gameplay.HakiServerController;
 import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fx.Impact;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.lesser.LesserBursts;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
@@ -35,7 +36,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -246,7 +246,7 @@ public final class Lesser {
 
     /** The first block between {@code from} and {@code to}, or null. */
     static Vec3 wall(ServerPlayer player, Vec3 from, Vec3 to) {
-        BlockHitResult hit = player.m_9236_().m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        BlockHitResult hit = Hulls.clip(player.m_9236_(), from, to, player);
         return hit.m_6662_() == HitResult.Type.BLOCK ? hit.m_82450_() : null;
     }
 

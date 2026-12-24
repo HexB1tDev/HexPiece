@@ -13,6 +13,7 @@ package com.hexhaki.piece.server;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.gameplay.HakiServerController;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.noro.NoroMirror;
@@ -30,7 +31,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -261,6 +261,9 @@ public final class NoroMoves {
         fx(player, BEAM_OFF, 0, hands(player), Vec3.f_82478_, 0, 0, 0);
     }
 
+    /** How long a ship its photons strike barely makes way (ticks: five seconds). */
+    static final int SHIP_SLOWED = 100;
+
     /** One tick of the beam: along the look (off the mirrors), everything it touches slowed. */
     static void beamTick(ServerPlayer player) {
         ServerLevel level = (ServerLevel) player.m_9236_();
@@ -271,7 +274,7 @@ public final class NoroMoves {
         for (int bounce = 0; bounce < 3 && left > 0.1; bounce++) {
             Vec3 way = new Vec3(d[0], d[1], d[2]);
             Vec3 to = from.m_82549_(way.m_82490_(left));
-            BlockHitResult block = level.m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            BlockHitResult block = Hulls.clip(level, from, to, player);
             double reach = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_().m_82554_(from) : left;
             Mirror hit = null;
             double at = reach;
@@ -283,6 +286,7 @@ public final class NoroMoves {
                 }
             }
             Vec3 end = from.m_82549_(way.m_82490_(at));
+            ShipStrikes.slow(player, from, end, BEAM_REACH, SHIP_SLOWED); // a ship in the beam all but stops
             catchAlong(player, from, end, BEAM_REACH);
             if (hit == null) {
                 return;
@@ -389,7 +393,7 @@ public final class NoroMoves {
                     return true;
                 }
             }
-            BlockHitResult block = level.m_45547_(new ClipContext(at, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user));
+            BlockHitResult block = Hulls.clip(level, at, to, user);
             Vec3 end = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : to;
             LivingEntity first = null;
             double best = Double.MAX_VALUE;
@@ -413,6 +417,7 @@ public final class NoroMoves {
                 return true;
             }
             if (end != to) {
+                ShipStrikes.slow(user, end, end, SHOT_REACH + 0.3, SHIP_SLOWED);
                 fx(user, POP, seed, end, Vec3.f_82478_, 0, 0, 0);
                 return true;
             }
@@ -478,6 +483,7 @@ public final class NoroMoves {
             }
         }
         Vec3 far = from.m_82549_(way.m_82490_(CONE_RANGE));
+        ShipStrikes.slow(player, from, far, CONE_RANGE * 0.25, SHIP_SLOWED);
         for (Projectile shot : level.m_6443_(Projectile.class, UoMoves.box(from, far).m_82400_(CONE_RANGE * Math.tan(Math.toRadians(CONE_DEGREES))
             * 0.6 + 1.0), e -> e.m_6084_() && e.m_19749_() != player)) {
             if (!NoroSlow.slowed(shot) && inCone(from, way, shot.m_20182_(), CONE_RANGE, CONE_DEGREES)) {
@@ -488,7 +494,7 @@ public final class NoroMoves {
 
     /** Whether nothing solid stands between the hands and {@code at}. */
     static boolean seen(ServerLevel level, ServerPlayer player, Vec3 from, Vec3 at) {
-        BlockHitResult block = level.m_45547_(new ClipContext(from, at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        BlockHitResult block = Hulls.clip(level, from, at, player);
         return block.m_6662_() != HitResult.Type.BLOCK;
     }
 
@@ -614,6 +620,7 @@ public final class NoroMoves {
                     if (now % 2 != 0) {
                         return false;
                     }
+                    ShipStrikes.slow(player, foot, foot, FIELD_RADIUS, SHIP_SLOWED);
                     for (LivingEntity body : PikaMoves.foes(player, foot.m_82520_(0, 1.0, 0), FIELD_RADIUS)) {
                         if (!NoroSlow.slowed(body)) {
                             NoroSlow.slow(player, body);

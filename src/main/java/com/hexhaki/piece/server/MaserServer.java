@@ -13,6 +13,7 @@ package com.hexhaki.piece.server;
 import com.hexhaki.fruit.FruitUtil;
 import com.hexhaki.piece.PieceConfig;
 import com.hexhaki.piece.dragon.UoSounds;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.soru.IkokuRules;
 import com.hexhaki.piece.soru.MaserRules;
 import com.hexhaki.piece.soru.NapoleonRules;
@@ -24,7 +25,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -188,7 +188,7 @@ final class MaserServer {
         Vec3 dir = way(move);
         // his point through a wall (he is long): the beam strikes the wall at once
         Vec3 hilt = blade(player, 0.0);
-        BlockHitResult guard = level.m_45547_(new ClipContext(hilt, from, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        BlockHitResult guard = Hulls.clip(level, hilt, from, player);
         boolean block;
         if (guard.m_6662_() == HitResult.Type.BLOCK) {
             from = guard.m_82450_();
@@ -196,7 +196,7 @@ final class MaserServer {
             move.reach = 0.0;
         } else {
             Vec3 far = from.m_82549_(dir.m_82490_(MaserRules.RANGE));
-            BlockHitResult hit = level.m_45547_(new ClipContext(from, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            BlockHitResult hit = Hulls.clip(level, from, far, player);
             block = hit.m_6662_() == HitResult.Type.BLOCK;
             move.reach = block ? hit.m_82450_().m_82554_(from) : MaserRules.RANGE;
         }

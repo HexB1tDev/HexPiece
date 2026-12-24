@@ -13,8 +13,8 @@ bigger version of one, and what happens automatically.
 | Load (5.1.8) | Craft **cannonballs** (1 iron ingot + 1 gunpowder = 4) and right-click a gun with them, one ball a click (manned or not): a deck cannon holds 1, a triple turret 3. A gun fires only what's loaded (an empty one clicks); in creative guns fire unloaded. Loaded balls stay in her guns, go across on a trade-up and come back when a gun is taken off. |
 | Walk | Walk anywhere on and in her while she sails and turns: decks, stairs, cabins, the hold (it stays dry). Her rail stops you; jump to get over it. |
 | Sleep | Use a bed (the captain's berth or one of 8 crew bunks), like a normal bed: at night or in a thunderstorm, no monsters near. It doesn't set your spawn. |
-| Repair | Aboard, sneak and use wooden planks: 10 hull per plank. |
-| Damage | Shots and explosions damage her (hull: Wyrm 480, Breakwater 720). At 0 she sinks, settles on the sea floor as a wreck and leaves a chest of salvage. A huge blow (radius 5+ explosion) blows her up as she goes down. |
+| Repair | Aboard, sneak and use wooden planks: 25 hull per plank (7 under fire). |
+| Damage | Shots, explosions and moves damage her (hull: sloop 450, cutter 520, Emberwake Brig 850, Galeguard 1,000, Vermilion Wyrm 1,400, Breakwater 2,000). Her hull stops moves as rock does. At 0 she sinks, settles on the sea floor as a wreck and leaves a chest of salvage. A huge blow (radius 5+ explosion) blows her up as she goes down. |
 | Light (5.2.0) | At night the flagships' eight rail lanterns light their weather deck. Every lamp of her furniture (Oil Lantern, Storm Lamp 15, Reading Lamp 14, Three-Candle Stand 9) lights its room, and a stove lights its galley while it burns. **Right-click a lamp** to put it out or light it again. The light stays in her: through doors, up stairwells, out of hatches, never through her hull or decks. Whoever stands aboard is lit by it. The starters have no lanterns of their own: put a lamp on a lamp place. |
 | Chart (5.2.1) | The Navigation Table and the Mapmaker's Desk show **her own chart**, drawn again every few seconds as she sails: her route in red, a ring where she set out, a dark cross where she is, and the land she passed (green land, woods, sand, stone, snow, outlined against the sea). It zooms to fit her whole voyage (at least about 384 blocks across), is saved with her and kept on a trade-up. The flagships come with both tables in the fore cabin; place one on any table place of the other hulls. |
 | Remove | `/kill` removes a ship or a wreck. (There's no way yet to put a ship back into its deed. Tell me if you want one.) |
@@ -79,7 +79,7 @@ you can add at the top level of a ship's definition:
 |---|---|---|
 | `name` | The ship's name in game | "Vermilion Wyrm", "G-8 Breakwater", or the id in words ("my_ship" becomes "My Ship") |
 | `side` | `"pirate"` or `"marine"` (which salvage her wreck leaves) | pirate |
-| `hull_strength` | Hull points | 480 (the Breakwater 720) |
+| `hull_strength` | Hull points | 1,400 (the Breakwater 2,000) |
 | `rail_bones` | Bones whose solids are rails: never stepped onto, only jumped onto (section 6) | `["railings"]` |
 | `line`, `tier`, `upgrade_to` | Sizes of one ship (section 7) | her own id, tier 1, none |
 

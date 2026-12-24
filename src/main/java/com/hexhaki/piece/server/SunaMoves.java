@@ -12,6 +12,7 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.fruit.*;
 import com.hexhaki.piece.boss.BossGuard;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.network.*;
 import com.hexhaki.piece.suna.Suna;
 import com.hexhaki.piece.suna.SandFloor;
@@ -20,7 +21,6 @@ import net.minecraft.server.level.*;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.*;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.*;
@@ -293,6 +293,7 @@ public final class SunaMoves {
                 SandFloor.Path floor=blades[k];
                 double reach=min(blade(t),floor.end(blade(t)));
                 Vec3 c=origin.m_82549_(d.m_82490_(reach));c=new Vec3(c.f_82479_,floor.height(reach),c.f_82481_);
+                ShipStrikes.sphere(p,c.m_82520_(0,1.2,0),1.6,(float)((heavy?15:11)*boost)); // the cut into a hull
                 for(LivingEntity e:PikaMoves.foes(p,c,7.8)){
                     Vec3 diff=e.m_20182_().m_82546_(origin);
                     double along=diff.m_82526_(d),side=diff.f_82479_*d.f_82481_-diff.f_82481_*d.f_82479_;
@@ -307,6 +308,7 @@ public final class SunaMoves {
             }return t<20;
         }
         boolean barjan(int t){
+            if(t==2)ShipStrikes.sphere(p,origin.m_82549_(dir.m_82490_(3.4)).m_82520_(0,1,0),3.2,(float)(9*boost)); // the sweep on a hull
             for(LivingEntity e:PikaMoves.foes(p,origin,7.5)){
                 Vec3 r=e.m_20182_().m_82546_(origin);
                 double ahead=r.m_82526_(dir),right=r.f_82481_*dir.f_82479_-r.f_82479_*dir.f_82481_;
@@ -316,7 +318,7 @@ public final class SunaMoves {
         }
         boolean orb(int t){
             Vec3 to=point.m_82549_(dir);
-            BlockHitResult wall=l.m_45547_(new ClipContext(point,to,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
+            BlockHitResult wall=Hulls.clip(l, point, to, p);
             boolean end=wall.m_6662_()==HitResult.Type.BLOCK;
             point=end?wall.m_82450_():to;
             if(!end&&t<31&&PikaMoves.foes(p,point,1.35).isEmpty())return true;
@@ -327,6 +329,7 @@ public final class SunaMoves {
             sound(p,point,"pesado",2.5f); // heard as far as the sphere flies (16 blocks a unit of volume)
             fx(STOP,point,dir,0,0);send(p,BURST,haki,point,dir,reach,23);
             ConquerorAura.exploded(p,l,point,reach); // the Conqueror's lightning thrown out of the burst
+            ShipStrikes.sphere(p,point,reach,(float)(19*boost)); // the hulls in the burst
             for(LivingEntity e:PikaMoves.foes(p,point,reach)){
                 Vec3 r=e.m_20182_().m_82546_(point);
                 hit(e,19-7*sat(r.m_82553_()/reach),2);
@@ -338,6 +341,7 @@ public final class SunaMoves {
             if(route!=null)point=new Vec3(point.f_82479_,route.height(t*dir.m_82553_()),point.f_82481_); // the vortex rides the floor
             double r=stormRadius(t);
             if(t%12==6)ConquerorAura.mixed(p,point.m_82520_(0,r*1.2,0),r*1.1,4,-r*1.2); // the Conqueror's lightning round the vortex
+            if(t%10==0)ShipStrikes.sphere(p,point.m_82520_(0,r,0),r+.6,(float)(2.4*boost)); // the vortex grinding at a hull
             for(LivingEntity e:PikaMoves.foes(p,point.m_82520_(0,r*.91,0),r*1.93+1)){
                 Vec3 b=e.m_20182_();if(distance(point,b)>r+1.25||b.f_82480_<point.f_82480_-1||b.f_82480_>point.f_82480_+r*2.7)continue;
                 if((t+e.m_19879_())%10==0)hit(e,2.4,1);
@@ -380,6 +384,7 @@ public final class SunaMoves {
             if(t==77)sound(p,origin,"collapse",2.3f);
             if(t==2)ConquerorAura.mixed(p,origin.m_82520_(0,.4,0),2.2,6,-.4); // the Conqueror's lightning out of the planted hand
             if(t==80)ConquerorAura.exploded(p,l,origin.m_82520_(0,.8,0),12); // and out of the collapse
+            if(t==80)ShipStrikes.sphere(p,origin.m_82520_(0,1,0),35,(float)(24*boost)); // the desert closing on every hull in it
             if(t<80&&distance(p.m_20182_(),origin)>.16)move(p,origin.m_82546_(p.m_20182_()).m_82490_(.27));
             long end=start+DEATH_CAST+DESERT;
             var terrain=SunaTerrain.of(l);var disk=SunaTerrain.DISK;

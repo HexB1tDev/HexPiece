@@ -11,69 +11,67 @@
 package com.hexhaki.piece.fleet;
 
 /**
- * 5.4.0 (the sea exploration plan: sea combat with Haki, Devil Fruits and sword cuts all hurting a ship, reduced, the Conqueror's
- * Haki included): what a fruit's, a blade's or the Haki's blow takes off a ship's hull, and how often one user's blows count on one
- * ship (server/ShipStrikes lands them). Pure.
+ * What a fruit's, a blade's, a fist's or the Haki's blow takes off a ship's hull, and how often one user's blows count on one ship
+ * (server/ShipStrikes lands them). Pure.
  *
- * <p>A ship's hull is 480 (the Wyrm) to 720 (the Breakwater) and a cannonball takes 40 of it: a blow takes half its damage on a body,
- * half again more with Armament Haki coating it, never more than a cannonball, unless it is an ultimate's (a blow of {@link #ULTIMATE}
- * or more on a body), which may take up to twice that and blow her up as she sinks (FleetShip.BLOWN_UP).
+ * <p>Hulls run from the sloop's 450 to the Breakwater's 2,000, and a cannonball takes 40 of one. The sea's own ships (no player's) take
+ * {@link #SEA_SCALE} times a blow's damage on a body and an end-game blow ({@link #ULTIMATE} or more on a body) far more: one sinks a
+ * brig, two the Vermilion Wyrm, three the Breakwater. A player's ship is their base, so she takes only {@link #SHARE} of a blow and never
+ * more than {@link #MOST_OF_HULL} of her whole hull at once. Armament Haki coating the blow adds half again on both.
  */
 public final class ShipBlows {
-    /** A ship's share of a blow's damage on a body. */
-    public static final float SHARE = 0.5F;
+    /** A player's ship's share of a blow's damage on a body. */
+    public static final float SHARE = 0.75F;
     /** Armament Haki coating the blow. */
     public static final float HAKI = 1.5F;
-    /** The most one blow takes (a cannonball's, FleetShot.HULL_DAMAGE). */
-    public static final float MOST = 40.0F;
-    /** A blow this hard on a body is an ultimate's: it may take up to {@link #MOST_ULTIMATE}. */
+    /** The most one blow takes of a player's ship (a ball and a half, FleetShot.HULL_DAMAGE). */
+    public static final float MOST = 60.0F;
+    /** A blow this hard on a body is an end-game one: its share is {@link #ULTIMATE_SHARE}, up to {@link #MOST_ULTIMATE}. */
     public static final float ULTIMATE = 40.0F;
-    public static final float MOST_ULTIMATE = 80.0F;
+    public static final float ULTIMATE_SHARE = 2.0F;
+    public static final float MOST_ULTIMATE = 160.0F;
     /**
      * A fruit's ultimate on a ship, as a blow on a body (its damage on a body is a player's share of it: the island-shaking ones would be
-     * a scratch on a hull): 30 off a hull, 45 with Haki.
+     * a scratch on a hull): 900 off one of the sea's own, 120 off a player's (160 with Haki).
      */
     public static final float ULTIMATE_BLOW = 60.0F;
-    /** The most one blow takes of any ship's whole hull: even the sloop's 200 stands five of the hardest. */
-    public static final float MOST_OF_HULL = 0.2F;
+    /** The most one blow takes of a player's ship's whole hull: even the sloop stands eight of the hardest. */
+    public static final float MOST_OF_HULL = 0.12F;
     /** One user's blows count on one ship at most once this often (ticks): a lingering move or a beam hurts her twice a second. */
     public static final int GAP = 10;
+    /** What an explosion of a move's takes at least, as a blow on a body: this much and {@link #BLAST_BLOCK} more a block of its radius. */
+    static final float BLAST = 3.0F;
+    static final float BLAST_BLOCK = 1.0F;
 
     private ShipBlows() {
     }
 
-    /** What a blow of {@code damage} (on a body) takes off a hull; {@code haki}: Armament Haki coats it. */
+    /** What a blow of {@code damage} (on a body) takes off a player's ship before {@link #onHull}; {@code haki}: Armament Haki coats it. */
     public static float share(float damage, boolean haki) {
         if (!(damage > 0.0F)) {
             return 0.0F;
         }
-        float most = damage >= ULTIMATE ? MOST_ULTIMATE : MOST;
-        return Math.min(most, damage * SHARE * (haki ? HAKI : 1.0F));
+        boolean ultimate = damage >= ULTIMATE;
+        return Math.min(ultimate ? MOST_ULTIMATE : MOST, damage * (ultimate ? ULTIMATE_SHARE : SHARE) * (haki ? HAKI : 1.0F));
     }
 
-    /**
-     * 5.6.7: an end-game blow sinks the sea's own ships at once and their damage is proportional; only a player's ship takes it much
-     * reduced: the sea's own ship (no one's) takes a blow in proportion to it, {@link #SEA_SCALE} times its
-     * damage on a body (half again with Haki), no cap; an end-game blow ({@link #ULTIMATE} or more on a body) sinks her at once. A
-     * player's ship takes the capped share ({@link #share}, {@link #onHull}) cut to {@link #PLAYER_SHARE} of it.
-     */
+    /** The sea's own ship (no one's) takes this many times a blow's damage on a body, half again with Haki. */
     public static final float SEA_SCALE = 6.0F;
-    public static final float PLAYER_SHARE = 0.15F;
+    /** ... and this many times an end-game blow's ({@link #ULTIMATE} or more on a body), never more than {@link #MOST_ON_SEA}. */
+    public static final float ULTIMATE_ON_SEA = 15.0F;
+    public static final float MOST_ON_SEA = 900.0F;
 
-    /** What a blow of {@code damage} on a body takes off the sea's own ship of {@code hull}. */
-    public static float onSea(float damage, boolean haki, float hull) {
+    /** What a blow of {@code damage} on a body takes off the sea's own ship. */
+    public static float onSea(float damage, boolean haki) {
         if (!(damage > 0.0F)) {
             return 0.0F;
         }
-        if (damage >= ULTIMATE) {
-            return hull; // an end-game blow: she goes down
-        }
-        return damage * SEA_SCALE * (haki ? HAKI : 1.0F);
+        return Math.min(MOST_ON_SEA, damage * (damage >= ULTIMATE ? ULTIMATE_ON_SEA : SEA_SCALE) * (haki ? HAKI : 1.0F));
     }
 
-    /** What a blow of {@code damage} on a body takes off a player's ship of {@code hull}: massively cut. */
+    /** What a blow of {@code damage} on a body takes off a player's ship of {@code hull}. */
     public static float onPlayers(float damage, boolean haki, float hull) {
-        return onHull(share(damage, haki), hull) * PLAYER_SHARE;
+        return onHull(share(damage, haki), hull);
     }
 
     /** A blow's share ({@link #share}) on a hull of {@code hull} (her whole): never more than {@link #MOST_OF_HULL} of it. */
@@ -81,9 +79,28 @@ public final class ShipBlows {
         return hull > 0.0F ? Math.min(share, hull * MOST_OF_HULL) : share;
     }
 
+    /** The blow an explosion of {@code radius} blocks lands on every hull it reaches, whatever else its move does to her. */
+    public static float blast(double radius) {
+        return radius > 0.0 ? (float) (BLAST + BLAST_BLOCK * Math.min(20.0, radius)) : 0.0F;
+    }
+
+    /**
+     * How much of a blow taking {@code amount} counts on a ship the same user struck for {@code before} at {@code last}: all of it once
+     * a GAP; within it only what it is harder than that one by, so a jab, a beam's touch or the edge of a blast never spares her the
+     * blow that follows it.
+     */
+    public static float counted(long last, float before, long now, float amount) {
+        return counts(last, now) ? amount : Math.max(0.0F, amount - before);
+    }
+
     /** Whether a blow at {@code now} counts after the same user's last on the same ship at {@code last} (ticks; MIN_VALUE: none). */
     public static boolean counts(long last, long now) {
         return last == Long.MIN_VALUE || now - last >= GAP || now < last;
+    }
+
+    /** How far apart (a share of the way) the points of {@link #samples} lie. */
+    public static double step(double length, double radius) {
+        return 1.0 / Math.max(1, samples(length, radius) - 1);
     }
 
     /**

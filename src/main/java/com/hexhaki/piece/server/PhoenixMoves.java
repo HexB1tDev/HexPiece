@@ -14,6 +14,7 @@ import com.hexhaki.fruit.FruitData;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.FruitUtil;
 import com.hexhaki.piece.dragon.UoSounds;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.phoenix.PhoenixRig;
 import com.hexhaki.piece.phoenix.KickScene;
 import com.hexhaki.piece.phoenix.PhoenixRules;
@@ -30,7 +31,6 @@ import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -471,7 +471,7 @@ public final class PhoenixMoves {
 
     /** The first block between {@code a} and {@code b} (null: none). */
     static Vec3 wall(ServerLevel level, ServerPlayer player, Vec3 a, Vec3 b) {
-        BlockHitResult hit = level.m_45547_(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        BlockHitResult hit = Hulls.clip(level, a, b, player);
         return hit.m_6662_() == HitResult.Type.BLOCK ? hit.m_82450_() : null;
     }
 

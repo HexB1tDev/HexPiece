@@ -23,6 +23,7 @@ import com.hexhaki.piece.fleet.GunAim;
 import com.hexhaki.piece.fleet.ShipClips;
 import com.hexhaki.piece.fleet.ShipMotion;
 import com.hexhaki.piece.fleet.ShipPose;
+import com.hexhaki.piece.fleet.Prism;
 import com.hexhaki.piece.fleet.ShipBlows;
 import com.hexhaki.piece.fleet.ShipType;
 import com.hexhaki.piece.fleet.ShipTypes;
@@ -4135,32 +4136,38 @@ public final class FleetTests {
     }
 
     /**
-     * 5.4.0 (the sea exploration's item 5: "devil fruits ... and sword moves like that cut and shit should deal damage to the ship, but
-     * obviously reduced. Conqueror's Haki should also deal some damage to the ship"): a blow's share of a hull (fleet/ShipBlows): half,
-     * half again more with Armament Haki, at most a cannonball's but an ultimate's; nothing from nothing; one user's blows once a GAP; a
-     * blow's line sampled finely enough never to step over a hull; Gear 5's effects as blows (its beats, bounces and lightning none); and
-     * her hull met (ShipType.hullMet): inside her outline up to her bulwarks' band, and for someone standing on her only her deck and under.
+     * A blow on a hull (fleet/ShipBlows): three quarters of it off a player's ship, half again more with Armament Haki, capped; the
+     * sea's own ships in full; nothing from nothing; one user's blows once a GAP, a harder one in between for the difference; a blow's
+     * line sampled finely enough never to step over a hull; Gear 5's effects as blows (its beats, bounces and lightning none); and her
+     * hull met (ShipType.hullMet): inside her outline up to her bulwarks' band, and for someone standing on her only her deck and under.
      */
     static void seaCombat(ShipType t) {
-        float shot = 40.0F; // a cannonball's (fleet/FleetShot.HULL_DAMAGE)
-        Check.that(ShipBlows.share(10.0F, false) == 5.0F && ShipBlows.share(10.0F, true) == 7.5F, "sea combat: half a blow, more with Haki");
+        Check.that(ShipBlows.share(10.0F, false) == 7.5F && ShipBlows.share(10.0F, true) == 11.25F, "sea combat: its share of a blow, more with Haki");
         Check.that(ShipBlows.share(0.0F, true) == 0.0F && ShipBlows.share(-4.0F, false) == 0.0F && ShipBlows.share(Float.NaN, false) == 0.0F,
             "sea combat: nothing from nothing");
-        Check.that(ShipBlows.share(39.0F, true) <= shot && ShipBlows.MOST == shot, "sea combat: a blow never more than a cannonball's");
-        Check.that(ShipBlows.share(ShipBlows.ULTIMATE_BLOW, false) == 30.0F && ShipBlows.share(ShipBlows.ULTIMATE_BLOW, true) == 45.0F
-            && ShipBlows.share(1000.0F, true) == ShipBlows.MOST_ULTIMATE, "sea combat: an ultimate's 30 (45 with Haki), at most twice a ball");
+        Check.that(ShipBlows.share(39.0F, true) <= ShipBlows.MOST, "sea combat: a blow never more than a ball and a half's");
+        Check.that(ShipBlows.share(ShipBlows.ULTIMATE_BLOW, false) == 120.0F && ShipBlows.share(ShipBlows.ULTIMATE_BLOW, true) == ShipBlows.MOST_ULTIMATE
+            && ShipBlows.share(1000.0F, true) == ShipBlows.MOST_ULTIMATE, "sea combat: an ultimate's 120, at most 160");
         float hull = t.hullStrength;
-        Check.that(hull / ShipBlows.onHull(ShipBlows.MOST_ULTIMATE, hull) >= 5.0F - 1e-4F && ShipBlows.onHull(5.0F, hull) == 5.0F,
-            "sea combat: " + t.id + " (" + hull + ") never sunk in fewer than five of the hardest blows; a small one whole");
+        Check.that(hull / ShipBlows.onHull(ShipBlows.MOST_ULTIMATE, hull) >= 8.0F && ShipBlows.onHull(5.0F, hull) == 5.0F
+            && ShipBlows.onHull(ShipBlows.MOST_ULTIMATE, 450.0F) <= 450.0F / 8.0F,
+            "sea combat: " + t.id + " (" + hull + ") never sunk in fewer than eight of the hardest blows, nor the sloop; a small one whole");
         long none = Long.MIN_VALUE;
         Check.that(ShipBlows.counts(none, 0L) && !ShipBlows.counts(100L, 100L + ShipBlows.GAP - 1) && ShipBlows.counts(100L, 100L + ShipBlows.GAP)
             && ShipBlows.counts(100L, 50L), "sea combat: one user's blows once a GAP (and after the clock went back)");
+        Check.that(ShipBlows.counted(none, 0.0F, 0L, 9.0F) == 9.0F && ShipBlows.counted(100L, 5.0F, 104L, 90.0F) == 85.0F
+            && ShipBlows.counted(100L, 90.0F, 104L, 5.0F) == 0.0F && ShipBlows.counted(100L, 90.0F, 100L + ShipBlows.GAP, 5.0F) == 5.0F,
+            "sea combat: a jab never spares her the blow after it, and a volley is never more than its hardest");
+        Check.that(ShipBlows.blast(0.0) == 0.0F && ShipBlows.blast(Double.NaN) == 0.0F && ShipBlows.blast(1.5) > 0.0F
+            && ShipBlows.blast(6.0) > ShipBlows.blast(3.0) && ShipBlows.blast(1000.0) < ShipBlows.ULTIMATE,
+            "sea combat: every explosion hurts a hull, the wider the more, never as an ultimate does");
         for (double radius = 0.1; radius <= 12.0; radius += 0.7) {
             for (double length = 0.0; length <= 300.0; length += 13.0) {
                 int n = ShipBlows.samples(length, radius);
                 double step = n > 1 ? length / (n - 1) : 0.0;
                 Check.that(n >= 1 && n <= 161 && (n == 161 || step <= Math.max(0.5, radius) + 1e-9), "sea combat: a blow's line sampled, "
                     + length + " long, " + radius + " round: " + n);
+                Check.that(ShipBlows.step(length, radius) == 1.0 / Math.max(1, n - 1), "sea combat: how far apart its samples lie");
             }
         }
         Check.that(ShipBlows.gear("IMPACT", 1.0F) > 0.0F && ShipBlows.gear("STAR_GUN", 1.5F) > ShipBlows.gear("IMPACT", 1.5F)
@@ -4177,13 +4184,33 @@ public final class FleetTests {
             t.id + ": a blow at her rail's height meets her, but not from her own deck");
         Check.that(!t.hullMet(0.0, t.deckY + 4.0, z, 0.0) && !t.hullMet(0.0, t.deckY + 1.6, z, 1.0, true) && t.hullMet(0.0, t.deckY + 1.6, z, 2.0, true),
             t.id + ": over her band nothing; from her own deck only a blow reaching down into it");
+        // what stands over her bulwarks stops a move too: each solid up there met from every side, just short of its face
+        for (Prism p : t.solids) {
+            double low = Math.max(p.minY, t.deckY + 2.0);
+            if (p.rail || p.maxY <= low + 0.05) {
+                continue;
+            }
+            double y = (low + p.maxY) * 0.5;
+            Check.that(t.upperMet(p.cx, y, p.cz, p.cx, y, p.cz, 0.05) == 0.0, t.id + ": inside " + p.id);
+            for (double[] from : new double[][] {{p.cx + 60.0, y, p.cz}, {p.cx - 60.0, y, p.cz}, {p.cx, y, p.cz + 90.0}, {p.cx, y + 60.0, p.cz}}) {
+                double u = t.upperMet(from[0], from[1], from[2], p.cx, y, p.cz, 0.05);
+                Check.that(u > 0.0 && u <= 1.0, t.id + ": a beam at " + p.id + " passes through her (" + u + ")");
+            }
+        }
+        Check.that(t.upperMet(-60.0, t.maxY + 2.0, z, 60.0, t.maxY + 2.0, z, 0.5) < 0.0 && t.upperMet(60.0, t.deckY + 3.0, t.minZ - 20.0,
+            61.0, t.maxY, t.maxZ + 20.0, 0.5) < 0.0, t.id + ": nothing over her or beside her");
+        Prism wall = Prism.box("wall", -1.0, 0.0, -1.0, 1.0, 4.0, 1.0);
+        Check.near(wall.met(-11.0, 2.0, 0.0, 20.0, 0.0, 0.0, 0.0), 0.5, 1.0E-9, "a wall met at its face");
+        Check.that(wall.met(-11.0, 5.0, 0.0, 20.0, 0.0, 0.0, 0.5) < 0.0 && wall.met(-11.0, 5.0, 0.0, 20.0, 0.0, 0.0, 1.5) > 0.0
+            && wall.met(-11.0, 2.0, 0.0, 9.0, 0.0, 0.0, 0.0) < 0.0, "over it, reaching down onto it, and short of it");
         Check.that(!t.hullMet(40.0, t.deckY - 0.5, z, 1.0) && !t.hullMet(0.0, t.deckY - 0.5, t.maxZ + 3.0, 1.0), t.id + ": nothing off her sides");
     }
 
     /** 5.4.0: every fruit's, blade's and Haki's move lands on ships as on bodies (the files that strike bodies call server/ShipStrikes). */
     static void seaCombatSites() throws Exception {
         String[] files = {"UoMoves", "PikaMoves", "GuraMoves", "GuraUltimate", "PhoenixMoves", "MaguMoves", "HieMoves", "HoroMoves",
-            "SupaMoves", "ItoMoves", "MochiMoves", "SoruMoves", "IronFist", "NikaWhip", "BaneKit", "BeriKit",
+            "SupaMoves", "ItoMoves", "MochiMoves", "SoruMoves", "IronFist", "NikaWhip", "BaneKit", "BeriKit", "JikiMoves", "SunaMoves",
+            "AlloMoves", "MeraMoves", "NoroMoves", "LucciMoves", "UshiMoves", "AwakenedMoves", "GomuMoves", "StormBolt", "SixPowers",
             "BomuKit", "KiroKit", "ShariKit", "SubeKit", "StyleCombat", "SwordServer", "HakiSlashes", "IkokuServer",
             "ConquestServer", "MaserServer", "AirServer", "GunShots", "ConquerorAura"};
         for (String f : files) {
@@ -4194,27 +4221,71 @@ public final class FleetTests {
         Check.that(!java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/ConquerorRelease.java"))
             .contains("ShipStrikes."), "sea combat: the Conqueror's release no longer strikes ships (5.5.3)");
         String strikes = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/hexhaki/piece/server/ShipStrikes.java"));
-        Check.that(strikes.contains("ship.damage(ship.owner == null ? ShipBlows.onSea(this.damage, haki, ship.maxHealth) : ShipBlows.onPlayers(")
-            && strikes.contains("ship.maxHealth), this.user, false)") && !strikes.contains("FleetSounds"),
+        Check.that(strikes.contains("ship.owner == null ? ShipBlows.onSea(this.damage, haki)")
+            && strikes.contains("ShipBlows.onPlayers(this.damage, haki, ship.maxHealth)") && strikes.contains("ship.damage(counted, this.user, false)") && !strikes.contains("FleetSounds"),
             "sea combat: a blow on a hull is quiet (THE SOUND RULE: the move's own sound is the moment's one)");
-        // 5.6.7 (end-game attacks sink the sea's own ships in one blow; against players' own ships their damage is greatly reduced)
-        Check.that(ShipBlows.onSea(ShipBlows.ULTIMATE, false, 720.0F) == 720.0F && ShipBlows.onSea(1000.0F, true, 200.0F) == 200.0F,
-            "sea combat: an end-game blow sinks the sea's own ship at once");
-        Check.that(ShipBlows.onSea(10.0F, false, 720.0F) == 10.0F * ShipBlows.SEA_SCALE && ShipBlows.onSea(20.0F, false, 720.0F)
-            == 2.0F * ShipBlows.onSea(10.0F, false, 720.0F) && ShipBlows.onSea(10.0F, true, 720.0F) > ShipBlows.onSea(10.0F, false, 720.0F)
-            && ShipBlows.onSea(0.0F, true, 720.0F) == 0.0F && ShipBlows.onSea(Float.NaN, true, 720.0F) == 0.0F,
-            "sea combat: on the sea's own ship a blow in proportion to it");
-        Check.that(ShipBlows.onPlayers(1000.0F, true, 480.0F) <= ShipBlows.onHull(ShipBlows.share(1000.0F, true), 480.0F) * 0.2F
-            && ShipBlows.onPlayers(30.0F, false, 480.0F) < ShipBlows.onSea(30.0F, false, 480.0F) / 20.0F,
-            "sea combat: a player's ship takes it massively cut");
+        // the sea's own ships by a blow's own strength: an end-game one sinks a brig, two the Wyrm, three the Breakwater
+        float ultimate = ShipBlows.onSea(ShipBlows.ULTIMATE_BLOW, false);
+        Check.that(ultimate >= 850.0F && ultimate < 1400.0F && ultimate * 2.0F >= 1400.0F && ultimate * 2.0F < 2000.0F && ultimate * 3.0F >= 2000.0F,
+            "sea combat: an end-game blow sinks a brig of the sea's, two the Wyrm, three the Breakwater (" + ultimate + ")");
+        Check.that(ShipBlows.onSea(1000.0F, true) == ShipBlows.MOST_ON_SEA, "sea combat: no blow over the most one takes");
+        Check.that(ShipBlows.onSea(10.0F, false) == 10.0F * ShipBlows.SEA_SCALE && ShipBlows.onSea(20.0F, false) == 2.0F * ShipBlows.onSea(10.0F, false)
+            && ShipBlows.onSea(10.0F, true) > ShipBlows.onSea(10.0F, false) && ShipBlows.onSea(0.0F, true) == 0.0F
+            && ShipBlows.onSea(Float.NaN, true) == 0.0F, "sea combat: on the sea's own ship a blow in proportion to it");
+        Check.that(ShipBlows.onPlayers(1000.0F, true, 1400.0F) == 160.0F && ShipBlows.onPlayers(30.0F, false, 1400.0F) * 5.0F
+            < ShipBlows.onSea(30.0F, false), "sea combat: a player's ship, their base, takes far less of it");
+        // the Slow fruit's photons: she barely makes way while they last, and gathers way again after
+        ShipMotion slowed = new ShipMotion();
+        slowed.anchored = false;
+        slowed.sails = ShipMotion.SAILS_MAX;
+        for (int i = 0; i < 400; i++) {
+            slowed.step(0);
+        }
+        double way = slowed.speed;
+        slowed.drag = ShipMotion.SLOWED;
+        for (int i = 0; i < 20; i++) {
+            slowed.step(0);
+        }
+        Check.that(way > 0.1 && slowed.speed < way * 0.2 && slowed.speed > 0.0, "a slowed ship: " + way + " to " + slowed.speed);
+        slowed.drag = 1.0;
+        for (int i = 0; i < 400; i++) {
+            slowed.step(0);
+        }
+        Check.near(slowed.speed, way, 1.0E-6, "she gathers way again");
+        // how strong each hull is (build.py's FLEET_STRENGTH, by side and tier): every size far stronger than the last, a flagship's 1,000 and more
+        java.util.regex.Matcher strengths = java.util.regex.Pattern.compile("\\(\"(pirate|marine)\", (\\d)\\): (\\d+)").matcher(
+            java.nio.file.Files.readString(java.nio.file.Path.of("build.py")).split("FLEET_STRENGTH = ", 2)[1].split("\n", 2)[0]);
+        Map<String, Integer> strong = new java.util.HashMap<>();
+        while (strengths.find()) {
+            strong.put(strengths.group(1) + strengths.group(2), Integer.parseInt(strengths.group(3)));
+        }
+        for (String side : new String[] {"pirate", "marine"}) {
+            Check.that(strong.get(side + 1) >= 400 && strong.get(side + 2) >= 1.8 * strong.get(side + 1) && strong.get(side + 3) >= 1.5 * strong.get(side + 2)
+                && strong.get(side + 3) >= 1000, "sea combat: the " + side + " hulls' strengths " + strong);
+        }
+        // her hull stops every move as rock does: the flights and beams ask fleet/Hulls, never the blocks alone
+        java.nio.file.Path root = java.nio.file.Path.of("src/main/java/com/hexhaki/piece");
+        for (String f : new String[] {"server/JikiMoves", "server/PikaMoves", "server/MeraMoves", "server/SunaMoves", "server/MaguMoves",
+            "server/HieMoves", "server/MochiMoves", "server/IronFist", "server/NoroMoves", "server/UoMoves", "server/UshiMoves",
+            "server/LucciMoves", "server/MaserServer", "server/StormBolt", "server/ItoMoves", "server/PhoenixMoves", "server/GuraMoves",
+            "server/GunShots", "client/jiki/JikiFx", "client/dragon/UoFx", "client/soru/SoruFx", "client/noro/NoroFx", "client/gear/BoltFx"}) {
+            Check.that(java.nio.file.Files.readString(root.resolve(f + ".java")).contains("Hulls.clip("), "sea combat: " + f + " stopped by a hull");
+        }
+        String aura = java.nio.file.Files.readString(root.resolve("server/ConquerorAura.java"));
+        Check.that(aura.contains("ShipStrikes.blast(player, at, radius)"), "sea combat: every move's explosion strikes the hulls it reaches");
+        Check.that(java.nio.file.Files.readString(java.nio.file.Path.of("patch/PiecePatch.java")).contains("hullClips(node, \"throwLimb\""),
+            "sea combat: Gear 5's fists stopped by a hull");
+        String hulls = java.nio.file.Files.readString(root.resolve("fleet/Hulls.java"));
+        Check.that(hulls.contains("ship == aboard && !ship.natural") && !hulls.contains(".client."),
+            "sea combat: no move stopped by the deck its user stands on, but the sea's own");
         Check.that(strikes.contains("!CrewServer.passes(ship, this.user.m_20148_())"),
             "sea combat: never the striker's own ship nor a crewmate's (it passes through them: CrewServer.passes)");
         Check.that(strikes.contains("ship == this.aboard() && !ship.natural"), "sea combat: never the ship she stands on but the sea's own");
     }
 
     /**
-     * 5.4.1 (the sea exploration's item 6, "A way to repair our ship"): fleet/Mending. Under fire for 10 seconds after a hit; by hand a
-     * plank mends 10 at each carpenter's pace, under fire 5 at her whole crew's plank a second, which never keeps up with one gun (a
+     * A ship's mending (fleet/Mending). Under fire for 10 seconds after a hit; by hand a
+     * plank mends 25 at each carpenter's pace, under fire 7 at her whole crew's plank a second, which never keeps up with one gun (a
      * cannonball's 40 every 5 seconds); the hammer mends her whole for the planks it takes by hand, never under fire, sinking, whole or
      * the sea's own.
      */
@@ -4231,14 +4302,14 @@ public final class FleetTests {
         float underFire = com.hexhaki.piece.fleet.Mending.perPlank(true) * 20.0F / com.hexhaki.piece.fleet.Mending.FIRE_TICKS;
         float calm = com.hexhaki.piece.fleet.Mending.perPlank(false) * 20.0F / com.hexhaki.piece.fleet.Mending.HAND_TICKS;
         Check.that(underFire < 40.0F / 5.0F && calm > underFire, "mending: under fire, slower than one gun's balls come in (" + underFire + "/s)");
-        Check.that(com.hexhaki.piece.fleet.Mending.planks(200.0F, 200.0F) == 0 && com.hexhaki.piece.fleet.Mending.planks(190.0F, 200.0F) == 1
-            && com.hexhaki.piece.fleet.Mending.planks(195.0F, 200.0F) == 1 && com.hexhaki.piece.fleet.Mending.planks(0.0F, 200.0F) == 20
-            && com.hexhaki.piece.fleet.Mending.planks(-5.0F, 200.0F) == 20 && com.hexhaki.piece.fleet.Mending.planks(199.9999F, 200.0F) == 0
-            && com.hexhaki.piece.fleet.Mending.planks(10.0F, 0.0F) == 0 && com.hexhaki.piece.fleet.Mending.planks(105.6F, 480.0F) == 38,
+        Check.that(com.hexhaki.piece.fleet.Mending.planks(200.0F, 200.0F) == 0 && com.hexhaki.piece.fleet.Mending.planks(180.0F, 200.0F) == 1
+            && com.hexhaki.piece.fleet.Mending.planks(195.0F, 200.0F) == 1 && com.hexhaki.piece.fleet.Mending.planks(0.0F, 200.0F) == 8
+            && com.hexhaki.piece.fleet.Mending.planks(-5.0F, 200.0F) == 8 && com.hexhaki.piece.fleet.Mending.planks(199.9999F, 200.0F) == 0
+            && com.hexhaki.piece.fleet.Mending.planks(10.0F, 0.0F) == 0 && com.hexhaki.piece.fleet.Mending.planks(105.6F, 480.0F) == 15,
             "mending: the planks a hull takes");
         Check.that(com.hexhaki.piece.fleet.Mending.cost(480.0F, 480.0F).isEmpty()
             && com.hexhaki.piece.fleet.Mending.cost(400.0F, 480.0F).equals(java.util.List.of(new com.hexhaki.piece.fleet.Shipwright.Part(
-                com.hexhaki.piece.fleet.Shipwright.PLANKS, 8))), "mending: the hammer asks the planks mending by hand takes");
+                com.hexhaki.piece.fleet.Shipwright.PLANKS, 4))), "mending: the hammer asks the planks mending by hand takes");
         Check.that(com.hexhaki.piece.fleet.Mending.blocked(false, false, false, false) == null
             && com.hexhaki.piece.fleet.Mending.blocked(true, false, false, false) != null
             && com.hexhaki.piece.fleet.Mending.blocked(false, true, false, false) != null
@@ -4246,7 +4317,8 @@ public final class FleetTests {
             && com.hexhaki.piece.fleet.Mending.blocked(false, false, false, true).contains("by hand"), "mending: when the hammer cannot");
         ShipyardView.State s = new ShipyardView.State();
         ShipyardView.fill(s, ShipTypes.get("cinderfin_sloop"), "working", java.util.Set.of(), java.util.Map.of(), 0.5F, false, false, false, m -> 64);
-        Check.that(s.mendCost.size() == 1 && s.mendCost.get(0).enough() && s.mendCost.get(0).text().startsWith("10 "),
+        Check.that(s.mendCost.size() == 1 && s.mendCost.get(0).enough() && s.mendCost.get(0).text().startsWith(
+                com.hexhaki.piece.fleet.Mending.planks(0.5F * ShipTypes.get("cinderfin_sloop").hullStrength, ShipTypes.get("cinderfin_sloop").hullStrength) + " "),
             "mending: the Hull tab shows her mending's cost (" + s.mendCost + ")");
         ShipyardView.fill(s, ShipTypes.get("cinderfin_sloop"), "working", java.util.Set.of(), java.util.Map.of(), 1.0F, false, false, false, m -> 0);
         Check.that(s.mendCost.isEmpty(), "mending: nothing to mend on a whole hull");

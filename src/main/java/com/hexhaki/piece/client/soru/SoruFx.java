@@ -17,6 +17,7 @@ import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.client.haki.HakiBolts;
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.dragon.UoFire;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.server.SoruMoves;
 import com.hexhaki.piece.soru.HomieModel;
@@ -41,7 +42,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -1123,7 +1123,7 @@ public final class SoruFx {
     static Vec3 aimed(ClientLevel level, Player owner, float partial) {
         Vec3 eye = owner.m_20299_(partial);
         Vec3 to = eye.m_82549_(owner.m_20252_(partial).m_82490_(SoruRules.BEAM_RANGE + 4.0));
-        BlockHitResult wall = level.m_45547_(new ClipContext(eye, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
+        BlockHitResult wall = Hulls.clip(level, eye, to, owner);
         return wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_() : to;
     }
 
@@ -1147,8 +1147,7 @@ public final class SoruFx {
         Vec3 from = new Vec3(mx, my, mz);
         Vec3 way = new Vec3(dx / l, dy / l, dz / l);
         double reach = SoruRules.BEAM_RANGE;
-        BlockHitResult wall = level.m_45547_(new ClipContext(from, from.m_82549_(way.m_82490_(reach)), ClipContext.Block.COLLIDER,
-            ClipContext.Fluid.NONE, owner));
+        BlockHitResult wall = Hulls.clip(level, from, from.m_82549_(way.m_82490_(reach)), owner);
         if (wall.m_6662_() == HitResult.Type.BLOCK) {
             reach = Math.max(1.5, wall.m_82450_().m_82554_(from));
         }

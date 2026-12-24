@@ -17,6 +17,7 @@ import com.hexhaki.piece.clash.ClashOutcome;
 import com.hexhaki.piece.clash.ClashRules;
 import com.hexhaki.piece.clash.ClashStrength;
 import com.hexhaki.piece.clash.ClashSweep;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CClash;
 import java.util.ArrayList;
@@ -25,7 +26,6 @@ import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -519,7 +519,7 @@ public final class ClashFlights {
         if (from.m_82557_(to) < 0.04) {
             return false;
         }
-        BlockHitResult hit = f.level.m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, f.owner));
+        BlockHitResult hit = Hulls.clip(f.level, from, to, f.owner);
         return hit != null && hit.m_6662_() == HitResult.Type.BLOCK;
     }
 

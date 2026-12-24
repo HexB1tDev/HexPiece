@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.client.gun;
 
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.gun.GunItem;
 import com.hexhaki.piece.gun.GunRules;
 import com.hexhaki.piece.network.C2SGun;
@@ -18,7 +19,6 @@ import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -78,7 +78,7 @@ public final class GunInput {
         Vec3 look = player.m_20252_(1.0F);
         double range = GunRules.of(GunItem.of(player.m_21205_())).range();
         Vec3 to = from.m_82549_(look.m_82490_(range));
-        BlockHitResult block = player.m_9236_().m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        BlockHitResult block = Hulls.clip(player.m_9236_(), from, to, player);
         Vec3 end = block.m_6662_() == HitResult.Type.MISS ? to : block.m_82450_();
         double best = end.m_82554_(from);
         Vec3 hit = end;

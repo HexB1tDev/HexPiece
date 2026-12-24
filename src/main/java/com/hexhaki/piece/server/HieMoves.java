@@ -14,6 +14,7 @@ import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fx.Impact;
 import com.hexhaki.gameplay.HakiServerController;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.hie.HieArt;
 import com.hexhaki.piece.hie.HieSounds;
 import com.hexhaki.piece.network.PieceNetwork;
@@ -406,8 +407,7 @@ public final class HieMoves {
                 if (met != null) {
                     this.left = (float) met.left();
                 }
-                BlockHitResult wall = level.m_45547_(new ClipContext(this.at, to.m_82549_(dir.m_82490_(HieArt.SPEAR_LENGTH * 0.5)),
-                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+                BlockHitResult wall = Hulls.clip(level, this.at, to.m_82549_(dir.m_82490_(HieArt.SPEAR_LENGTH * 0.5)), player);
                 Vec3 end = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_() : to;
                 Vec3 hull = ShipStrikes.hull(player, this.at, end, 0.5); // 5.4.0: the spear breaks on a hull as on a wall
                 if (hull != null) {
@@ -546,7 +546,7 @@ public final class HieMoves {
                         return true;
                     }
                     Vec3 to = this.at.m_82549_(step);
-                    BlockHitResult wall = level.m_45547_(new ClipContext(this.at, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+                    BlockHitResult wall = Hulls.clip(level, this.at, to, player);
                     Vec3 end = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_() : to;
                     Vec3 hull = ShipStrikes.hull(player, this.at, end, ORB_RADIUS); // 5.4.0: the orb lands on a hull as on a wall
                     if (hull != null) {
@@ -660,7 +660,7 @@ public final class HieMoves {
             Vec3 look = player.m_20154_();
             Vec3 chest = player.m_146892_().m_82520_(0, -0.2, 0);
             Vec3 start = chest.m_82549_(look.m_82490_(PHEASANT_SCALE * 1.2));
-            BlockHitResult near = level.m_45547_(new ClipContext(chest, start, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
+            BlockHitResult near = Hulls.clip(level, chest, start, player);
             if (near.m_6662_() == HitResult.Type.BLOCK) {
                 start = chest.m_82549_(look.m_82490_(Math.max(0.5, near.m_82450_().m_82554_(chest) - 0.6)));
             }
@@ -680,8 +680,7 @@ public final class HieMoves {
                     Vec3 was = origin.m_82549_(step.m_82490_(this.age - 1));
                     Vec3 body = origin.m_82549_(step.m_82490_(this.age));
                     Vec3 beak = body.m_82549_(look.m_82490_(PHEASANT_SCALE * 1.5));
-                    BlockHitResult hit = level.m_45547_(new ClipContext(was.m_82549_(look.m_82490_(PHEASANT_SCALE * 1.5)), beak, ClipContext.Block.COLLIDER,
-                        ClipContext.Fluid.NONE, null));
+                    BlockHitResult hit = Hulls.clip(level, was.m_82549_(look.m_82490_(PHEASANT_SCALE * 1.5)), beak, player);
                     boolean met = hit.m_6662_() == HitResult.Type.BLOCK;
                     if (ShipStrikes.hull(player, was, beak, PHEASANT_SCALE * 0.6) != null) {
                         met = true; // 5.4.0: the pheasant bursts on a hull as on a wall

@@ -109,8 +109,9 @@ public final class CrewServer {
     }
 
     /**
-     * 6.0.9: whether the blows and balls of {@code who} pass through {@code ship} as through her owner's own: she is theirs, or her owner
-     * is one of their crew (the captain's official ship and every member's own alike). Anyone else's strike her (crew/CrewRules.aboard).
+     * Whether {@code ship} takes no harm of {@code who}'s: she is theirs, or her owner is one of their crew (the captain's official ship
+     * and every member's own alike). Their balls pass through her; their moves stop at her hull and leave her be (fleet/Hulls). Anyone
+     * else's strike her (crew/CrewRules.aboard).
      */
     public static boolean passes(FleetShip ship, UUID who) {
         if (who == null || ship.owner == null) {

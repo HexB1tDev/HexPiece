@@ -530,6 +530,7 @@ public final class AlloMoves {
             any |= strike(player, body, damage, push, last ? Hit.Weight.HEAVY : Hit.Weight.MEDIUM, d, last,
                 beast ? "piece.lord.bite" : "piece.dragon.bite");
         }
+        ShipStrikes.sphere(player, mouth, beast ? 2.8 : 1.4, damage); // the bite into a hull
         ItoMoves.fx(player, BITE, ++seeds, mouth, d, beast ? 1 : 0, 0, beast ? 2.5 : 0.9, 0);
         if (!any) {
             AlloServer.missed(player);
@@ -588,6 +589,7 @@ public final class AlloMoves {
         long now = now(player);
         Vec3 d = facing(player);
         Vec3 mouth = jaws(player, AlloForm.X_GRAB, AlloForm.GRAB_AT, false);
+        ShipStrikes.sphere(player, mouth, 1.4, AlloRules.SLAM_DAMAGE); // the grab into a hull
         ItoMoves.fx(player, BITE, ++seeds, mouth, d, 0, 0, 1.0, 0);
         LivingEntity body = caught(player, mouth, AlloRules.HYBRID_GRASP_REACH, AlloRules.HYBRID_GRASP_HALF);
         if (body == null) {
@@ -701,6 +703,7 @@ public final class AlloMoves {
             State t = state(player);
             Vec3 d = facing(player);
             Vec3 mouth = jaws(player, AlloForm.X_BITE, AlloForm.BITE_AT, false);
+            ShipStrikes.sphere(player, mouth, 3.0, AlloRules.BEAST_GRASP_BITE); // the bite into a hull
             ItoMoves.fx(player, BITE, ++seeds, mouth, d, 1, 0, 2.8, 0);
             LivingEntity body = caught(player, mouth, AlloRules.BEAST_GRASP_REACH, AlloRules.BEAST_GRASP_HALF);
             if (body == null) {
@@ -736,6 +739,7 @@ public final class AlloMoves {
                 FightSounds.PUNCH_HEAVY);
             stagger(player, body, 24);
         }
+        ShipStrikes.sphere(player, floor.m_82520_(0.0, 1.0, 0.0), AlloRules.BEAST_SLAM_RADIUS, AlloRules.BEAST_SLAM_DAMAGE); // the hulls it reaches
         for (LivingEntity other : around(player, floor, AlloRules.BEAST_SLAM_RADIUS, -1.5, 3.0)) {
             if (other == body) {
                 continue;
@@ -784,6 +788,7 @@ public final class AlloMoves {
         Vec3 feet = player.m_20182_();
         double radius = beast ? AlloRules.BEAST_SWEEP_RADIUS : AlloRules.HYBRID_SWEEP_RADIUS;
         boolean any = false;
+        ShipStrikes.ring(player, radius, beast ? AlloRules.BEAST_SWEEP_DAMAGE : AlloRules.SWEEP_DAMAGE); // the tail on a hull
         for (LivingEntity body : around(player, feet, radius, -1.0, beast ? 6.0 : 2.0)) {
             Vec3 way = LucciMoves.way(player, feet, StyleCombat.middle(body));
             Vec3 push = beast ? thrown(way, 7.0).m_82520_(0.0, 0.3, 0.0)
@@ -817,6 +822,7 @@ public final class AlloMoves {
         later(player, AlloForm.RETURN_AT, () -> {
             Vec3 d = facing(player);
             boolean any = false;
+            ShipStrikes.ahead(player, AlloRules.RETURN_REACH, 35.0, AlloRules.RETURN_DAMAGE);
             for (LivingEntity body : LucciMoves.arc(player, AlloRules.RETURN_REACH, AlloRules.RETURN_ARC)) {
                 Vec3 up = new Vec3(d.f_82479_ * 0.3, AlloRules.LAUNCH_UP, d.f_82481_ * 0.3);
                 any |= strike(player, body, AlloRules.RETURN_DAMAGE, up, Hit.Weight.HEAVY, new Vec3(0.0, 1.0, 0.0), true,
@@ -882,6 +888,12 @@ public final class AlloMoves {
         double reach = beast ? AlloRules.beastRoarRadius(charge) : AlloRules.roarReach(charge);
         float damage = beast ? AlloRules.BEAST_ROAR_DAMAGE : AlloRules.ROAR_DAMAGE;
         Vec3 feet = player.m_20182_();
+        // the roar on the hulls it reaches: all round the beast, down its cone from the hybrid
+        if (beast) {
+            ShipStrikes.ring(player, reach, damage);
+        } else {
+            ShipStrikes.cone(player, mouth, d, reach, AlloRules.ROAR_HALF, damage);
+        }
         List<LivingEntity> struck = beast ? around(player, feet, reach, -3.0, 10.0) : cone(player, mouth, d, reach, AlloRules.ROAR_HALF);
         for (LivingEntity body : struck) {
             Vec3 from = beast ? feet : mouth;
@@ -1040,6 +1052,7 @@ public final class AlloMoves {
         float damage = (float) (AlloRules.CALIBUR_DAMAGE[blow] * (1.0 + AlloRules.CALIBUR_CHARGED * charge));
         boolean any = false;
         Vec3 struckAt = null;
+        ShipStrikes.sphere(player, point, AlloRules.CALIBUR_CLAW, damage); // the claw into a hull
         for (LivingEntity body : ItoMoves.foes(player, point, AlloRules.CALIBUR_CLAW + 1.5)) {
             if (StyleCombat.middle(body).m_82554_(point) - body.m_20205_() * 0.5 > AlloRules.CALIBUR_CLAW) {
                 continue;
@@ -1111,6 +1124,9 @@ public final class AlloMoves {
         Vec3 snout = jaws(player, AlloForm.STAMPEDE, t, true);
         Vec3 front = new Vec3(snout.f_82479_, player.m_20186_() + 1.2, snout.f_82481_);
         boolean every = t % AlloRules.STAMPEDE_EVERY == 0;
+        if (every) {
+            ShipStrikes.sphere(player, front, AlloRules.STAMPEDE_CATCH, AlloRules.STAMPEDE_DAMAGE); // the charge into a hull
+        }
         for (LivingEntity body : ItoMoves.foes(player, front, AlloRules.STAMPEDE_CATCH + 2.0)) {
             if (StyleCombat.middle(body).m_82554_(front) - body.m_20205_() * 0.5 > AlloRules.STAMPEDE_CATCH || s.carried.contains(body)) {
                 continue;
@@ -1428,6 +1444,7 @@ public final class AlloMoves {
         if (sc.caught) {
             blow(player, sc, AlloRules.EX_IMPACT_DAMAGE, new Vec3(0.0, -1.0, 0.0), FightSounds.PUNCH_HEAVY);
         }
+        ShipStrikes.sphere(player, floor.m_82520_(0.0, 1.0, 0.0), AlloRules.CRATER, com.hexhaki.piece.fleet.ShipBlows.ULTIMATE_BLOW); // Extinction
         for (LivingEntity other : around(player, floor, AlloRules.CRATER, -2.0, 4.0)) {
             if (other == foe) {
                 continue;

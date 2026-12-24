@@ -15,6 +15,7 @@ import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fruit.FruitUtil;
 import com.hexhaki.fx.Impact;
 import com.hexhaki.gameplay.HakiServerController;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.gura.GuraSounds;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
@@ -471,8 +472,7 @@ public final class GuraMoves {
             if (charge >= 0.3F) {
                 // where the shock meets the ground or a wall along the look: torn into a crater there (self-repairing), never a row of
                 // craters along the floor under its way
-                BlockHitResult met = level.m_45547_(new ClipContext(fist, fist.m_82549_(look.m_82490_(reach)), ClipContext.Block.COLLIDER,
-                    ClipContext.Fluid.NONE, player));
+                BlockHitResult met = Hulls.clip(level, fist, fist.m_82549_(look.m_82490_(reach)), player);
                 if (met.m_6662_() == HitResult.Type.BLOCK) {
                     Vec3 g = met.m_82450_();
                     double d = g.m_82554_(fist);
@@ -1089,7 +1089,7 @@ public final class GuraMoves {
             Vec3 from = this.start.m_82549_(this.dir.m_82490_(this.went));
             double d1 = Math.min(this.length, this.went + SPLIT_SPEED);
             Vec3 to = this.start.m_82549_(this.dir.m_82490_(d1));
-            BlockHitResult wall = this.level.m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.owner));
+            BlockHitResult wall = Hulls.clip(this.level, from, to, this.owner);
             Vec3 end = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_() : to;
             Vec3 hull = ShipStrikes.hull(this.owner, from, end, 1.0);
             if (hull != null) {

@@ -14,6 +14,7 @@ import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fx.Impact;
 import com.hexhaki.gameplay.HakiServerController;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.ito.ItoAwaken;
 import com.hexhaki.piece.ito.ItoSounds;
 import com.hexhaki.piece.network.PieceNetwork;
@@ -416,7 +417,7 @@ public final class ItoMoves {
     static Vec3 looked(ServerPlayer player, double range) {
         Vec3 eye = player.m_146892_();
         Vec3 to = eye.m_82549_(player.m_20154_().m_82490_(range));
-        BlockHitResult block = player.m_9236_().m_45547_(new ClipContext(eye, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        BlockHitResult block = Hulls.clip(player.m_9236_(), eye, to, player);
         return block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : to;
     }
 
@@ -605,7 +606,7 @@ public final class ItoMoves {
             if (met != null) {
                 power = (float) met.left();
             }
-            BlockHitResult block = level.m_45547_(new ClipContext(at, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user));
+            BlockHitResult block = Hulls.clip(level, at, to, user);
             Vec3 end = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : to;
             Vec3 hull = ShipStrikes.hull(user, at, end, BULLET_REACH); // 5.4.0: it stops in a hull as in a wall
             if (hull != null) {
@@ -718,7 +719,7 @@ public final class ItoMoves {
         Vec3 from = chest(player).m_82549_(look.m_82490_(0.8));
         double reach = HEAT_REACH_LEAST + (HEAT_REACH_MOST - HEAT_REACH_LEAST) * c;
         Vec3 to = from.m_82549_(look.m_82490_(reach));
-        BlockHitResult block = level.m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        BlockHitResult block = Hulls.clip(level, from, to, player);
         Vec3 end = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : to;
         Vec3 hull = ShipStrikes.hull(player, from, end, 0.8); // 5.4.0: it strikes a hull as a wall (and bursts there)
         if (hull != null) {

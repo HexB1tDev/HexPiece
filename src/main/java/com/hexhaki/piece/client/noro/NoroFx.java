@@ -14,6 +14,7 @@ import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.client.ClientKits;
 import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.noro.NoroArt;
 import com.hexhaki.piece.noro.NoroMirror;
@@ -31,7 +32,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -361,7 +361,7 @@ public final class NoroFx {
         for (int bounce = 0; bounce < 3 && left > 0.1; bounce++) {
             Vec3 way = new Vec3(WAY[0], WAY[1], WAY[2]);
             Vec3 to = from.m_82549_(way.m_82490_(left));
-            BlockHitResult block = level.m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user));
+            BlockHitResult block = Hulls.clip(level, from, to, user);
             double at = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_().m_82554_(from) : left;
             NoroMirror hit = null;
             for (Glass g : MIRRORS.values()) {

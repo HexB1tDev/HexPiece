@@ -14,6 +14,7 @@ import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.FruitData;
 import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fruit.FruitUtil;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.soru.HomieTalk;
 import com.hexhaki.piece.soru.SoruRules;
 import com.hexhaki.piece.soru.SoruSounds;
@@ -395,7 +396,7 @@ public final class SoruMoves {
         Vec3 aim = UoMoves.aimed(player, SoruRules.BEAM_RANGE + 4.0).m_82546_(from);
         Vec3 way = aim.m_82556_() < 1.0E-6 ? player.m_20154_() : aim.m_82541_();
         Vec3 to = from.m_82549_(way.m_82490_(SoruRules.BEAM_RANGE));
-        BlockHitResult wall = level.m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        BlockHitResult wall = Hulls.clip(level, from, to, player);
         boolean blocked = wall.m_6662_() == HitResult.Type.BLOCK;
         double reach = blocked ? wall.m_82450_().m_82554_(from) : SoruRules.BEAM_RANGE;
         AABB box = UoMoves.box(from, from.m_82549_(way.m_82490_(reach))).m_82400_(SoruRules.BEAM_WIDTH + 1.0);

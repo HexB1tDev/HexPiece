@@ -274,6 +274,16 @@ public final class SixPowers {
             if (met != null) {
                 this.left = (float) met.left();
             }
+            Vec3 next = at.m_82549_(this.d.m_82490_(this.speed));
+            Vec3 hull = ShipStrikes.hull(this.owner, at, next, 0.3);
+            if (hull != null) {
+                // it cuts into a hull and breaks up there, as on stone
+                ShipStrikes.sphere(this.owner, hull, Math.min(3.0, 0.6 + w * 0.3), this.damage * this.left);
+                strike(at, w);
+                ItoMoves.fx(this.owner, BLADE_END, this.seed, hull, this.d, 0, 0, 0, 0);
+                ClashFlights.close(this.clash);
+                return true;
+            }
             boolean spent = cutBlocks(at, w);
             strike(at, w);
             if (spent) {

@@ -12,6 +12,7 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.fx.Impact;
 import com.hexhaki.piece.PieceSounds;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.gun.Gun;
 import com.hexhaki.piece.gun.GunRules;
 import com.hexhaki.piece.gun.GunSounds;
@@ -28,7 +29,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -176,7 +176,7 @@ public final class GunShots {
         Vec3 end = b;
         int struck = S2CGunShot.AIR;
         if (!GunRules.pierces(ball.gun, ball.haki)) {
-            BlockHitResult block = ball.level.m_45547_(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ball.owner));
+            BlockHitResult block = Hulls.clip(ball.level, a, b, ball.owner);
             if (block.m_6662_() != HitResult.Type.MISS) {
                 end = block.m_82450_();
                 struck = S2CGunShot.BLOCK;

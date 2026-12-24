@@ -14,6 +14,7 @@ import com.hexhaki.data.HakiData;
 import com.hexhaki.fruit.FruitUtil;
 import com.hexhaki.fx.Impact;
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.ironfist.IronMove;
 import com.hexhaki.piece.ironfist.IronSounds;
 import java.util.ArrayList;
@@ -478,7 +479,7 @@ public final class IronFist {
                     return true;
                 }
             }
-            BlockHitResult block = this.level.m_45547_(new ClipContext(this.at, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
+            BlockHitResult block = Hulls.clip(this.level, this.at, next, this.owner);
             if (block.m_6662_() == HitResult.Type.BLOCK || now >= this.until) {
                 burst(block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : next);
                 return true;
@@ -873,7 +874,7 @@ public final class IronFist {
             }
         }
         Vec3 end = from.m_82549_(look.m_82490_(IronMove.DIVIDE_LENGTH));
-        BlockHitResult wall = level.m_45547_(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        BlockHitResult wall = Hulls.clip(level, from, end, player);
         double reach = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_().m_82554_(from) : IronMove.DIVIDE_LENGTH;
         boolean landed = wall.m_6662_() == HitResult.Type.BLOCK;
         // the first body on the beam's line before the wall
@@ -1166,8 +1167,7 @@ public final class IronFist {
     static void impactPunch(ServerPlayer player, State s, ServerLevel level, double power) {
         Vec3 fist = fist(player, 0.6);
         Vec3 down = new Vec3(0, -1, 0);
-        BlockHitResult block = level.m_45547_(new ClipContext(fist, fist.m_82520_(0, -(IronMove.IMPACT_HEIGHT + 50.0), 0), ClipContext.Block.COLLIDER,
-            ClipContext.Fluid.NONE, player));
+        BlockHitResult block = Hulls.clip(level, fist, fist.m_82520_(0, -(IronMove.IMPACT_HEIGHT + 50.0), 0), player);
         Vec3 struck = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : ground(level, fist.m_82520_(0, -IronMove.IMPACT_HEIGHT, 0), 10.0,
             60.0);
         double drop = fist.m_82554_(struck);

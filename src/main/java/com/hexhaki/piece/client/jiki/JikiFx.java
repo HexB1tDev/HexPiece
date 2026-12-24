@@ -17,6 +17,7 @@ import com.hexhaki.piece.client.radiance.PrismPass;
 import com.hexhaki.piece.client.sword.SwordLayer;
 import com.hexhaki.fruit.client.*;
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.jiki.ScrapArt;
 import com.hexhaki.piece.jiki.ScrapArt.V;
 import com.hexhaki.piece.server.JikiKit;
@@ -36,7 +37,6 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -505,7 +505,7 @@ public final class JikiFx implements ClientKit {
     private static double reach(Entity who,Vec3 from,V d){
         Vec3 to=from.m_82520_(d.x()*RANGE,d.y()*RANGE,d.z()*RANGE);
         try{
-            var hit=scene.m_45547_(new ClipContext(from,to,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,who));
+            var hit=Hulls.clip(scene, from, to, who);
             return hit.m_6662_()==HitResult.Type.BLOCK?hit.m_82450_().m_82554_(from):RANGE;
         }catch(RuntimeException failure){return RANGE;}
     }

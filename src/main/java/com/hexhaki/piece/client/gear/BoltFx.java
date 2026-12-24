@@ -16,6 +16,7 @@ import com.hexhaki.piece.client.fx.Glow;
 import com.hexhaki.piece.client.fx.PieceFx;
 import com.hexhaki.piece.client.radiance.PrismPass;
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.gear.BoltArt;
 import com.hexhaki.piece.gear.BoltClock;
 import com.hexhaki.piece.gear.BoltShape;
@@ -38,7 +39,6 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -512,7 +512,7 @@ public final class BoltFx {
         own.path.sight(t, look.f_82479_, look.f_82480_, look.f_82481_, V);
         Vec3 from = new Vec3(V[0], V[1], V[2]).m_82549_(look.m_82490_(BoltClock.BEHIND));
         Vec3 best = from.m_82549_(look.m_82490_(BoltClock.FAR));
-        HitResult wall = self.m_9236_().m_45547_(new ClipContext(from, best, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, self));
+        HitResult wall = Hulls.clip(self.m_9236_(), from, best, self);
         double reach = BoltClock.FAR;
         if (wall.m_6662_() == HitResult.Type.BLOCK) {
             best = wall.m_82450_();

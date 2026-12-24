@@ -14,6 +14,7 @@ import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fx.Impact;
 import com.hexhaki.gameplay.HakiServerController;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.supa.SupaArt;
@@ -39,7 +40,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -536,7 +536,7 @@ public final class SupaMoves {
             if (met != null) {
                 power = (float) met.left();
             }
-            BlockHitResult block = level.m_45547_(new ClipContext(at, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user));
+            BlockHitResult block = Hulls.clip(level, at, to, user);
             Vec3 end = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : to;
             ShipStrikes.line(user, at, end, SLASH_REACH * scale, damage);
             for (LivingEntity body : PikaMoves.crossed(user, at, end, SLASH_REACH * scale)) {

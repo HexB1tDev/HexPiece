@@ -12,6 +12,7 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.fleet.Decks;
 import com.hexhaki.piece.fleet.FleetShip;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.fleet.ShipBlows;
 import java.util.ArrayList;
 import net.minecraft.server.level.ServerLevel;
@@ -21,18 +22,18 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 5.4.0 (the owner's sea exploration list, item 5: "proper sea combat using Haki as well, and devil fruits, as in counting devil fruits,
- * and sword moves like that cut and shit should deal damage to the ship, but obviously reduced. Conqueror's Haki should also deal some
- * damage to the ship"): a fruit's, a blade's or the Haki's blow landing on the ships its shape meets. Every move calls one of these where
- * it lands its blow on bodies (the same centre, reach and damage), so a ship's hull takes the move's own blow, reduced (fleet/ShipBlows:
- * half, Armament Haki half again more, at most a cannonball's but an ultimate's), whether or not anyone stood in it.
+ * A fruit's, a blade's, a fist's or the Haki's blow landing on the ships its shape meets. Every move calls one of these where it lands its
+ * blow on bodies (the same centre, reach and damage), so a hull takes the move's own blow by fleet/ShipBlows whether or not anyone stood
+ * in it; and every move that ends in an explosion strikes the hulls in it by itself (ConquerorAura.exploded, {@link #blast}).
  *
  * <ul>
  *   <li>Only a player's blows (a crew fighting on its own deck never wrecks it).</li>
- *   <li>Never a ship of the user's own, nor the one she stands on (unless it is one of the sea's own: boarding her and smashing her
- *       decks sinks her). On the one she stands on only a blow reaching down into her deck counts (her rail is no wall to her: a sword
- *       fight with her crew on her deck, or a shot fired off it, leaves her be).</li>
- *   <li>One user's blows count on one ship once every ShipBlows.GAP ticks: a move that lingers or a beam hurts her twice a second.</li>
+ *   <li>Never a ship of the user's own nor a crewmate's, nor the one she stands on (unless it is one of the sea's own: boarding her and
+ *       smashing her decks sinks her). On the one she stands on only a blow reaching down into her deck counts (her rail is no wall to
+ *       her: a sword fight with her crew on her deck, or a shot fired off it, leaves her be). They stop a move all the same:
+ *       fleet/Hulls.</li>
+ *   <li>One user's blows count on one ship once every ShipBlows.GAP ticks, a harder one in between for what it is harder by: a move that
+ *       lingers or a beam hurts her twice a second.</li>
  *   <li>Quiet (the move's own sound is the moment's one: THE SOUND RULE); her hull shudders, and the striker's line over the hotbar
  *       shows her hull left.</li>
  *   <li>One of the sea's own ships struck by a player standing on a ship of hers turns on that ship (FleetShip.provoke).</li>
@@ -99,35 +100,15 @@ public final class ShipStrikes {
 
     /**
      * Where a flying thing of the user's (a fist, a bead, a meteor) going from {@code a} to {@code b}, {@code radius} round, first meets a
-     * ship's hull it may strike (not hers, not the one she stands on but the sea's own), or null: it bursts there as at a wall.
+     * ship's hull, or null: it bursts there as at a wall (fleet/Hulls.first: anyone's ship but the one the user stands on).
      */
     public static Vec3 hull(LivingEntity user, Vec3 a, Vec3 b, double radius) {
-        if (!ready(user, 1.0F)) {
-            return null;
-        }
-        AABB box = new AABB(Math.min(a.f_82479_, b.f_82479_), Math.min(a.f_82480_, b.f_82480_), Math.min(a.f_82481_, b.f_82481_),
-            Math.max(a.f_82479_, b.f_82479_), Math.max(a.f_82480_, b.f_82480_), Math.max(a.f_82481_, b.f_82481_)).m_82400_(radius);
-        FleetShip aboard = null;
-        boolean looked = false;
-        double best = Double.MAX_VALUE;
-        for (FleetShip ship : Decks.ships(user.m_9236_())) {
-            // (an outsider's ship stops it, as a wall; her own crew's passes through her: CrewServer.passes, 6.0.9)
-            if (!ship.solid() || !ship.m_6084_() || !ship.near(box, 0.0) || CrewServer.passes(ship, user.m_20148_())) {
-                continue;
-            }
-            if (!looked) {
-                aboard = Decks.aboard(user);
-                looked = true;
-            }
-            if (ship == aboard && !ship.natural) {
-                continue;
-            }
-            double u = ship.firstMet(a.f_82479_, a.f_82480_, a.f_82481_, b.f_82479_, b.f_82480_, b.f_82481_, radius, ship == aboard);
-            if (u >= 0.0 && u < best) {
-                best = u;
-            }
-        }
-        return best == Double.MAX_VALUE ? null : a.m_82549_(b.m_82546_(a).m_82490_(best));
+        return ready(user, 1.0F) ? Hulls.first(user.m_9236_(), user, a, b, radius) : null;
+    }
+
+    /** A move's explosion round {@code at} (server/ConquerorAura.exploded: every fruit's, blade's and fist's goes through it). */
+    public static void blast(LivingEntity user, Vec3 at, double radius) {
+        blow(user, at, at, radius, ShipBlows.blast(radius));
     }
 
     /**
@@ -149,6 +130,25 @@ public final class ShipStrikes {
             blow(player, player.m_146892_(), at, reach, damage);
         } else {
             blow(player, at, at, reach, damage);
+        }
+    }
+
+    /**
+     * The Slow fruit's photons along the way from {@code a} to {@code b}, {@code radius} wide: every ship they strike barely makes way for
+     * {@code ticks} (FleetShip.slow); those a blow spares are spared this too. No harm to a hull.
+     */
+    public static void slow(LivingEntity user, Vec3 a, Vec3 b, double radius, int ticks) {
+        if (!ready(user, 1.0F)) {
+            return;
+        }
+        AABB box = new AABB(Math.min(a.f_82479_, b.f_82479_), Math.min(a.f_82480_, b.f_82480_), Math.min(a.f_82481_, b.f_82481_),
+            Math.max(a.f_82479_, b.f_82479_), Math.max(a.f_82480_, b.f_82480_), Math.max(a.f_82481_, b.f_82481_)).m_82400_(radius);
+        Blow blow = new Blow(user, 1.0F);
+        for (FleetShip ship : Decks.ships(user.m_9236_())) {
+            if (blow.may(ship, box) && (ship != blow.aboard() || ship.natural) && ship.metBy(a.f_82479_, a.f_82480_, a.f_82481_, b.f_82479_,
+                b.f_82480_, b.f_82481_, radius, ship == blow.aboard())) {
+                ship.slow(ticks);
+            }
         }
     }
 
@@ -184,13 +184,10 @@ public final class ShipStrikes {
         }
 
         /**
-         * Whether the ship may be struck by her at all: afloat, near the blow's box, and the sea's own (5.4.8, the owner: "make sure that
-         * fruit damage affects ships, just not player-owned ships. But damage is reduced": no player's ship, hers or anyone's, takes a
-         * fruit's blow; the sea's take ShipBlows.share of it).
+         * Whether the ship may be struck by her at all: afloat, near the blow's box, and neither hers nor her crew's (CrewServer.passes:
+         * their hulls stop a move like any other, unharmed).
          */
         boolean may(FleetShip ship, AABB box) {
-            // 5.6.7: another player's ship takes it, cut hard (ShipBlows.onPlayers); never her owner's, never her owner's crew's: it
-            // passes through her (CrewServer.passes, 6.0.9)
             return ship.solid() && ship.m_6084_() && ship.near(box, 0.0) && !CrewServer.passes(ship, this.user.m_20148_());
         }
 
@@ -203,15 +200,18 @@ public final class ShipStrikes {
             return this.aboard;
         }
 
-        /** The blow lands on a ship it met (not the one she stands on but the sea's own, once a GAP); true when it did. */
+        /** The blow lands on a ship it met (not the one she stands on but the sea's own); true when any of it counted (ShipBlows.counted). */
         boolean land(FleetShip ship) {
-            if (ship == this.aboard() && !ship.natural || !ship.struckNow(this.user.m_20148_())) {
+            if (ship == this.aboard() && !ship.natural) {
                 return false;
             }
             boolean haki = com.hexhaki.data.HakiData.flag(this.user, "armamentOn");
-            // 5.6.7: the sea's own ship in proportion to the blow (an end-game one sinks her); a player's massively cut
-            ship.damage(ship.owner == null ? ShipBlows.onSea(this.damage, haki, ship.maxHealth) : ShipBlows.onPlayers(this.damage, haki,
-                ship.maxHealth), this.user, false);
+            float counted = ship.struck(this.user.m_20148_(), ship.owner == null ? ShipBlows.onSea(this.damage, haki)
+                : ShipBlows.onPlayers(this.damage, haki, ship.maxHealth));
+            if (counted <= 0.0F) {
+                return false;
+            }
+            ship.damage(counted, this.user, false);
             if (this.aboard != null && this.aboard != ship) {
                 ship.provoke(this.aboard);
             }

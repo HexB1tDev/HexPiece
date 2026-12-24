@@ -87,18 +87,22 @@ public final class ShipMotion {
         return changed;
     }
 
+    /** The share of her way left while something holds her back ({@link #SLOWED}: the Slow fruit's photons), else 1. */
+    public double drag = 1.0;
+    public static final double SLOWED = 0.1;
+
     /** One tick of the helm ({@code steer}: -1 port, +1 starboard, 0 the rudder let go back amidships) and of her way. */
     public void step(int steer) {
-        double target = this.anchored ? 0.0 : SAIL_SPEED[this.sails - SAILS_MIN] * this.speedFactor;
+        double target = this.anchored ? 0.0 : SAIL_SPEED[this.sails - SAILS_MIN] * this.speedFactor * this.drag;
         boolean slowing = Math.abs(target) < Math.abs(this.speed) || (this.speed != 0.0 && Math.signum(target) != Math.signum(this.speed));
-        double rate = this.anchored ? ANCHOR_DECEL : slowing ? DECEL : ACCEL * this.accelFactor;
+        double rate = this.anchored || slowing && this.drag < 1.0 ? ANCHOR_DECEL : slowing ? DECEL : ACCEL * this.accelFactor;
         this.speed += Math.max(-rate, Math.min(rate, target - this.speed));
         double want = Math.max(-1, Math.min(1, steer));
         this.rudder += Math.max(-RUDDER_RATE, Math.min(RUDDER_RATE, want - this.rudder));
         double turn = 0.0;
         if (!this.anchored) {
             double share = REST_TURN + (1.0 - REST_TURN) * Math.min(1.0, Math.abs(this.speed) / TURN_SPEED);
-            turn = this.rudder * MAX_TURN * this.turnFactor * share * (this.speed < -1e-4 ? -1.0 : 1.0);
+            turn = this.rudder * MAX_TURN * this.turnFactor * this.drag * share * (this.speed < -1e-4 ? -1.0 : 1.0);
         }
         this.yawRate += (turn - this.yawRate) * (this.anchored ? ANCHOR_EASE : TURN_EASE);
         if (Math.abs(this.yawRate) < 1e-7 && turn == 0.0) {

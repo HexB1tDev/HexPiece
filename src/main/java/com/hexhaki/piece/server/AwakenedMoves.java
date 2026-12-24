@@ -12,6 +12,7 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.fruit.FruitData;
 import com.hexhaki.fruit.FruitUtil;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.lucci.AwakenedRules;
 import com.hexhaki.piece.lucci.LucciForm;
 import com.hexhaki.piece.style.FightSounds;
@@ -388,8 +389,7 @@ public final class AwakenedMoves {
 
     static void bolt(ServerPlayer player, Vec3 from, Vec3 d) {
         ServerLevel level = (ServerLevel) player.m_9236_();
-        BlockHitResult wall = level.m_45547_(new ClipContext(from, from.m_82549_(d.m_82490_(AwakenedRules.SONIC_RANGE)), ClipContext.Block.COLLIDER,
-            ClipContext.Fluid.NONE, player));
+        BlockHitResult wall = Hulls.clip(level, from, from.m_82549_(d.m_82490_(AwakenedRules.SONIC_RANGE)), player);
         double reach = wall.m_6662_() == HitResult.Type.BLOCK ? Math.max(0.5, wall.m_82450_().m_82554_(from)) : AwakenedRules.SONIC_RANGE;
         int flight = AwakenedRules.sonicFlight(reach);
         int seed = ++seeds;

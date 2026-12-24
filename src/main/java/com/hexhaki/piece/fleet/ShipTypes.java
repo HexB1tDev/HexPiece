@@ -31,8 +31,20 @@ public final class ShipTypes {
     public static final String[] IDS = index();
     /** Her defaults where her definitions say nothing (the fleet's first two ships). */
     static final Map<String, String[]> DEFAULTS = Map.of(
-        "vermilion_wyrm", new String[] {"Vermilion Wyrm", "pirate", "480"},
-        "g8_breakwater", new String[] {"G-8 Breakwater", "marine", "720"});
+        "vermilion_wyrm", new String[] {"Vermilion Wyrm", "pirate", "1400"},
+        "g8_breakwater", new String[] {"G-8 Breakwater", "marine", "2000"});
+
+    /** The hulls' strengths up to 1.2.6, by side and tier (what a world saved then holds a ship's damage against). */
+    private static final Map<String, float[]> BEFORE = Map.of("pirate", new float[] {200.0F, 340.0F, 480.0F},
+        "marine", new float[] {240.0F, 400.0F, 720.0F});
+
+    /** How strong {@code type}'s hull was up to 1.2.6, as a share of her strength now. */
+    public static float strengthBefore(ShipType type) {
+        float[] before = BEFORE.getOrDefault(type.side, BEFORE.get("pirate"));
+        ShipType bare = get(type.id);
+        float now = bare == null ? type.hullStrength : bare.hullStrength;
+        return now > 0.0F ? Math.min(1.0F, before[Math.max(0, Math.min(2, type.tier - 1))] / now) : 1.0F;
+    }
 
     static String[] index() {
         try (InputStream in = ShipTypes.class.getResourceAsStream("/data/hexpiece/ships/index.json")) {
@@ -462,7 +474,7 @@ public final class ShipTypes {
         }
         ShipType t = new ShipType(id, solids, points, fixed);
         t.allGuns = List.copyOf(guns);
-        String[] d = DEFAULTS.getOrDefault(id, new String[] {title(id), "pirate", "480"});
+        String[] d = DEFAULTS.getOrDefault(id, new String[] {title(id), "pirate", "1400"});
         t.name = root.get("name") instanceof String s && !s.isEmpty() ? s : d[0];
         t.side = root.get("side") instanceof String s && (s.equals("pirate") || s.equals("marine")) ? s : d[1];
         t.hullStrength = root.get("hull_strength") instanceof Double h && h > 0 && h < 100000 ? h.floatValue() : Float.parseFloat(d[2]);

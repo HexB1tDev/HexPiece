@@ -273,13 +273,21 @@ public final class ConquerorAura {
     private static final Map<UUID, Long> BLAST_NEXT = WorldMemory.of(new HashMap<>());
 
     /**
-     * 3.1.5 (the owner: "If the player has Conqueror's Haki and, like, in Rio activated, every move pretty much releases the exact
-     * lightning from the Conqueror's move, but that doesn't stun. It's just for visual effect"; "If the move has an explosion at the end,
-     * well, then the explosion is the thing that gets the lightning ... it's not the beam itself ... the explosion is what gets the
-     * lightning like blowing from outwards of it"): every fruit explosion (UoMoves.explode: the Light fruit's, the Magma fruit's, the
-     * dragon's) throws the Conqueror's lightning out of it, as wide as the blast, grounded on the ground under it. Visual only.
+     * An explosion of a move's (every fruit's, blade's and fist's calls it where it goes off): it strikes the ships' hulls it reaches
+     * (ShipStrikes.blast), and with the Conqueror's Haki awakened the lightning is thrown out of it ({@link #lightning}).
      */
     public static void exploded(ServerPlayer player, net.minecraft.server.level.ServerLevel level, Vec3 at, double radius) {
+        if (player != null) {
+            ShipStrikes.blast(player, at, radius);
+        }
+        lightning(player, level, at, radius);
+    }
+
+    /**
+     * The Conqueror's lightning out of an explosion: thrown outward from it (never along the beam that caused it), as wide as the blast,
+     * grounded on the ground under it. Visual only: it stuns no one.
+     */
+    public static void lightning(ServerPlayer player, net.minecraft.server.level.ServerLevel level, Vec3 at, double radius) {
         try {
             if (player == null || !awakened(player)) {
                 return;
@@ -306,7 +314,7 @@ public final class ConquerorAura {
     /**
      * 3.1.5, PiecePatch.gearLightning: Gear 5 sent its effect {@code kind} at {@code at} ({@code size}: its own scale, about 0.5 to 4):
      * a blow's impact, a landing, the coil's release, the giant fist's slam or the star gun throws the Conqueror's lightning out of it
-     * as {@link #exploded} does (visual only); its bounces and its own lightning do not.
+     * ({@link #lightning}); its bounces and its own lightning do not. What each does to a ship is ShipStrikes.gear's.
      */
     public static void gear(ServerPlayer player, Enum<?> kind, Vec3 at, float size) {
         try {
@@ -318,7 +326,7 @@ public final class ConquerorAura {
             if (player == null || kind == null || at == null || !GEAR_BLASTS.contains(kind.name())) {
                 return;
             }
-            exploded(player, (net.minecraft.server.level.ServerLevel) player.m_9236_(), at, Math.max(1.8, Math.min(10.0, size * 2.4)));
+            lightning(player, (net.minecraft.server.level.ServerLevel) player.m_9236_(), at, Math.max(1.8, Math.min(10.0, size * 2.4)));
         } catch (RuntimeException failure) {
             // lightning never stops a move
         }

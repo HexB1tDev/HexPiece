@@ -14,6 +14,7 @@ import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fx.Impact;
 import com.hexhaki.gameplay.HakiServerController;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.horo.HoroSounds;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
@@ -34,7 +35,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Abilities;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -436,8 +436,7 @@ public final class HoroMoves {
         Toku t = s.toku;
         ServerLevel level = (ServerLevel) player.m_9236_();
         Vec3 to = t.at.m_82549_(t.step);
-        BlockHitResult block = level.m_45547_(new ClipContext(t.at, to.m_82549_(t.step.m_82541_().m_82490_(TOKU_SIZE * 0.5)),
-            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        BlockHitResult block = Hulls.clip(level, t.at, to.m_82549_(t.step.m_82541_().m_82490_(TOKU_SIZE * 0.5)), player);
         boolean wall = block.m_6662_() == HitResult.Type.BLOCK;
         // 5.4.0: it bursts on a hull as on a body
         boolean touch = !PikaMoves.foes(player, t.at, TOKU_TOUCH).isEmpty() || ShipStrikes.hull(player, t.at, to, TOKU_TOUCH) != null;

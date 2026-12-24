@@ -14,6 +14,7 @@ import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fx.Impact;
 import com.hexhaki.gameplay.HakiServerController;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.magu.MaguSounds;
 import com.hexhaki.piece.mera.MeraSounds;
 import com.hexhaki.piece.network.PieceNetwork;
@@ -247,7 +248,7 @@ public final class MeraMoves {
     static Vec3 aim(ServerPlayer player, double range) {
         Vec3 eye = player.m_146892_();
         Vec3 end = eye.m_82549_(player.m_20154_().m_82490_(range));
-        BlockHitResult hit = player.m_9236_().m_45547_(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        BlockHitResult hit = Hulls.clip(player.m_9236_(), eye, end, player);
         return hit.m_6662_() == HitResult.Type.BLOCK ? hit.m_82450_() : end;
     }
 
@@ -370,7 +371,7 @@ public final class MeraMoves {
                 if (met != null) {
                     this.left = met.left();
                 }
-                BlockHitResult wall = level.m_45547_(new ClipContext(this.at, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+                BlockHitResult wall = Hulls.clip(level, this.at, to, player);
                 Vec3 end = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_() : to;
                 Vec3 hull = ShipStrikes.hull(player, this.at, end, FIST_SIZE * 0.5);
                 if (hull != null) {
@@ -514,8 +515,13 @@ public final class MeraMoves {
                     burn(this.owner, body, 3.0F, null, false, 4);
                     return out(true);
                 }
-                BlockHitResult wall = this.level.m_45547_(new ClipContext(this.at, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
-                    this.owner));
+                Vec3 hull = ShipStrikes.hull(this.owner, this.at, to, 0.3);
+                if (hull != null) {
+                    this.at = hull; // scattered onto a hull: it bursts there
+                    ShipStrikes.sphere(this.owner, hull, 0.8, 3.0F);
+                    return out(true);
+                }
+                BlockHitResult wall = Hulls.clip(this.level, this.at, to, this.owner);
                 if (wall.m_6662_() == HitResult.Type.BLOCK) {
                     // it stops short of the block and hangs there (the clients' formula keeps it on: it is told again when it sets off)
                     return false;
@@ -551,10 +557,10 @@ public final class MeraMoves {
                 return out(true);
             }
             Vec3 to = this.at.m_82549_(aim.m_82490_(speed / d));
-            BlockHitResult wall = this.level.m_45547_(new ClipContext(this.at, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
-                this.owner));
+            BlockHitResult wall = Hulls.clip(this.level, this.at, to, this.owner);
             if (wall.m_6662_() == HitResult.Type.BLOCK) {
                 this.at = wall.m_82450_();
+                ShipStrikes.sphere(this.owner, this.at, 0.8, 5.0F); // a hull in its way
                 return out(false);
             }
             this.at = to;
@@ -684,7 +690,7 @@ public final class MeraMoves {
                     return true;
                 }
                 Vec3 to = this.at.m_82549_(step);
-                BlockHitResult wall = level.m_45547_(new ClipContext(this.at, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+                BlockHitResult wall = Hulls.clip(level, this.at, to, player);
                 Vec3 end = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_() : to;
                 for (LivingEntity body : PikaMoves.crossed(player, this.at, end, 0.45)) {
                     if (this.pierced.size() >= LANCE_PIERCE || !this.pierced.add(body)) {
@@ -693,6 +699,7 @@ public final class MeraMoves {
                     impale(player, body, seed, look);
                 }
                 this.at = end;
+                ShipStrikes.sphere(player, end, 0.9, LANCE_DAMAGE); // the lance driven into a hull
                 if (wall.m_6662_() == HitResult.Type.BLOCK || this.age >= flight || this.pierced.size() >= LANCE_PIERCE) {
                     fx(player, BURST, ++seeds, this.at, look, 0, seed, 0, 0.8, 0);
                     return true;
@@ -790,7 +797,7 @@ public final class MeraMoves {
                 Vec3 to = this.at.m_82549_(step);
                 // its body touching: the line its front sweeps, and anyone inside it
                 Vec3 front = to.m_82549_(look.m_82490_(radius * 0.8));
-                BlockHitResult wall = level.m_45547_(new ClipContext(this.at, front, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+                BlockHitResult wall = Hulls.clip(level, this.at, front, player);
                 Vec3 under = ground(level, to, 0.0, radius * 0.85);
                 boolean body = !PikaMoves.foes(player, to, radius * 0.9).isEmpty();
                 boolean done = wall.m_6662_() == HitResult.Type.BLOCK || under != null || body || this.age >= flight;
@@ -939,6 +946,7 @@ public final class MeraMoves {
                     FIELDS.remove(f);
                     continue;
                 }
+                ShipStrikes.sphere(f.owner(), f.at(), f.radius(), 2.0F); // the fire on a hull's planks
                 for (LivingEntity body : PikaMoves.foes(f.owner(), f.at(), f.radius())) {
                     if (Math.abs(body.m_20186_() - f.at().f_82480_) < 2.0) {
                         burn(f.owner(), body, 2.0F, null, false, 4);

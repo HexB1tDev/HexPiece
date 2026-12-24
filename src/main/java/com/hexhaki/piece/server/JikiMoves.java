@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.server;
 
+import com.hexhaki.piece.fleet.Hulls;
 import java.util.*;
 import com.hexhaki.fruit.*;
 import com.hexhaki.piece.PieceConfig;
@@ -20,7 +21,6 @@ import net.minecraft.server.level.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -48,6 +48,8 @@ public final class JikiMoves {
         boolean queued,own;
         float speed;
         Vec3 aim,anchor,muzzle,landing;
+        /** How far the thrown fist flies: its whole range, or to the hull in its way. */
+        double fist=FIST_RANGE;
         double power;
         /** Damned Punk: how long its beam fires (ticks), and when the rock last rumbled under it. */
         int lasts,rumbled;
@@ -194,12 +196,13 @@ public final class JikiMoves {
         Blade(ServerPlayer p,Vec3 o,Vec3 d,int index){
             this.o=o;this.d=d;
             Vec3 end=o.m_82549_(d.m_82490_(SAW_RANGE));
-            var wall=p.m_9236_().m_45547_(new ClipContext(o,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
+            var wall=Hulls.clip(p.m_9236_(), o, end, p);
             limit=wall.m_6662_()==HitResult.Type.BLOCK?min(SAW_RANGE,wall.m_82450_().m_82546_(o).m_82553_()):SAW_RANGE;
             send(p,SAW,index,o,d,limit,(int)ceil(limit/SAW_SPEED));sound(p,o,"saw");
         }
         boolean finished(ServerPlayer p,State s,long now){
             Vec3 from=o.m_82549_(d.m_82490_(travelled));travelled=min(limit,travelled+SAW_SPEED);
+            ShipStrikes.line(p,from,o.m_82549_(d.m_82490_(travelled)),.6,5f); // the saw into a hull
             for(LivingEntity b:PikaMoves.crossed(p,from,o.m_82549_(d.m_82490_(travelled)),.6)){
                 double along=StyleCombat.middle(b).m_82546_(o).m_82526_(d);
                 if(along<0||along>limit||!hit.add(b.m_19879_()))continue;
@@ -232,6 +235,7 @@ public final class JikiMoves {
             if(dt%20==10)ConquerorAura.mixed(p,s.field.m_82520_(0,1,0),FIELD*.8,4,-1); // and over the charged field
             if(dt%10==0){
                 if(dt>0)sound(p,s.field,"pulse");
+                ShipStrikes.sphere(p,s.field,FIELD,2.4f); // the charged field on a hull over it
                 for(LivingEntity b:PikaMoves.foes(p,s.field,FIELD+1)){
                     Vec3 diff=b.m_20182_().m_82546_(s.field);
                     if(abs(diff.f_82480_)<2.6&&hypot(diff.f_82479_,diff.f_82481_)<=FIELD)MaguMoves.hurt(p,b,2.4f);
@@ -257,8 +261,7 @@ public final class JikiMoves {
     static final int RUMBLE=24;
     /** How far the beam reaches along {@code d} from {@code from} before a block stops it. */
     static double reach(ServerPlayer p,Vec3 from,Vec3 d){
-        BlockHitResult hit=p.m_9236_().m_45547_(new ClipContext(from,from.m_82549_(d.m_82490_(RANGE)),ClipContext.Block.COLLIDER,
-            ClipContext.Fluid.NONE,p));
+        BlockHitResult hit=Hulls.clip(p.m_9236_(), from, from.m_82549_(d.m_82490_(RANGE)), p);
         return hit.m_6662_()==HitResult.Type.BLOCK?hit.m_82450_().m_82554_(from):RANGE;
     }
     static void channel(ServerPlayer p,State s,int age){
@@ -281,6 +284,7 @@ public final class JikiMoves {
             Impact.quake(s.level,end,64+40*s.power,(float)(1.45+.55*s.power),34);
             Impact.quake(s.level,s.anchor,24,(float)(.9+.3*s.power),20);
             ConquerorAura.exploded(p,s.level,end,r); // the Conqueror's lightning thrown outward from the blast, not the beam
+            ShipStrikes.sphere(p,end,r,(float)(13+17*s.power)); // the hulls in the blast
             send(p,RETURN,0,s.anchor,s.aim,1,RECOVER);
             for(LivingEntity b:PikaMoves.foes(p,end,r)){
                 Vec3 delta=StyleCombat.middle(b).m_82546_(end);
@@ -307,6 +311,7 @@ public final class JikiMoves {
             if(age-s.rumbled>=RUMBLE){s.rumbled=age;sound(p,face,"quake",4f);}
         }
         Vec3 start=s.muzzle.m_82549_(s.aim.m_82490_(-2.28));
+        if(age%5==0)ShipStrikes.line(p,start,end,width(s.power),(float)(2.1+2.3*s.power)); // the beam burning into a hull
         for(LivingEntity b:PikaMoves.crossed(p,start,end,width(s.power))){
             Vec3 delta=end.m_82546_(StyleCombat.middle(b));
             if(age%5==0||!s.struck.contains(b.m_19879_())){
@@ -345,11 +350,15 @@ public final class JikiMoves {
                 int t=age-10;
                 if(t==0){
                     s.muzzle=mount(p,s.aim,.41,.65).m_82520_(0,.085,0);
-                    send(p,ROCKET,0,s.muzzle,s.aim,FIST_RANGE,FIST);sound(p,s.muzzle,"fist");
+                    // a hull in its way stops it, as a wall of rock would: it flies as far as her side
+                    Vec3 met=Hulls.first(s.level,p,s.muzzle,s.muzzle.m_82549_(s.aim.m_82490_(FIST_RANGE)),.6);
+                    s.fist=met==null?FIST_RANGE:max(1,met.m_82554_(s.muzzle));
+                    send(p,ROCKET,0,s.muzzle,s.aim,s.fist,FIST);sound(p,s.muzzle,"fist");
                     ConquerorAura.mixed(p,s.muzzle,1.4,4,-1.4); // the Conqueror's lightning out of the launch
                 }
                 if(t>=0&&t<FIST&&s.muzzle!=null){
-                    Vec3 a=s.muzzle.m_82549_(s.aim.m_82490_(t*FIST_RANGE/FIST)),b=a.m_82549_(s.aim.m_82490_(FIST_RANGE/FIST));
+                    Vec3 a=s.muzzle.m_82549_(s.aim.m_82490_(t*s.fist/FIST)),b=a.m_82549_(s.aim.m_82490_(s.fist/FIST));
+                    ShipStrikes.line(p,a,b,1.02,15); // the fist into a hull
                     for(LivingEntity e:PikaMoves.crossed(p,a,b,1.02))if(s.struck.add(e.m_19879_())&&MaguMoves.hurt(p,e,15)){
                         push(e,s.aim.m_82490_(1.15).m_82520_(0,.22,0));send(p,IRON,0,StyleCombat.middle(e),s.aim,1,6);
                         ItoMoves.lightning(p,StyleCombat.middle(e)); // the Conqueror's lightning where the fist lands

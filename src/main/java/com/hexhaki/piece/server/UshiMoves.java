@@ -13,6 +13,7 @@ package com.hexhaki.piece.server;
 import com.hexhaki.fruit.FruitData;
 import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.FruitUtil;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.style.FightSounds;
 import com.hexhaki.piece.style.Hit;
 import com.hexhaki.piece.ushi.KakuRig;
@@ -27,7 +28,6 @@ import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -565,8 +565,7 @@ public final class UshiMoves {
      */
     static void throwBlade(ServerPlayer player, Vec3 from, Vec3 d, double width, double range, float damage, boolean hybrid) {
         ServerLevel level = (ServerLevel) player.m_9236_();
-        BlockHitResult wall = level.m_45547_(new ClipContext(from, from.m_82549_(d.m_82490_(range)), ClipContext.Block.COLLIDER,
-            ClipContext.Fluid.NONE, player));
+        BlockHitResult wall = Hulls.clip(level, from, from.m_82549_(d.m_82490_(range)), player);
         double reach = wall.m_6662_() == HitResult.Type.BLOCK ? Math.max(0.5, wall.m_82450_().m_82554_(from)) : range;
         int flight = UshiRules.flight(reach);
         int seed = ++seeds;

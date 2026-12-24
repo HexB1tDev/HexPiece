@@ -156,6 +156,36 @@ public final class Prism {
         return r;
     }
 
+    /**
+     * How far along (0 to 1) the way from (x, y, z) by (dx, dy, dz) something {@code margin} thick first meets this solid: 0 when it
+     * starts in it, -1 when it never does.
+     */
+    public double met(double x, double y, double z, double dx, double dy, double dz, double margin) {
+        double u = (x - this.cx) * this.ux + (z - this.cz) * this.uz;
+        double v = -(x - this.cx) * this.uz + (z - this.cz) * this.ux;
+        double[] from = {u, y - (this.minY + this.maxY) * 0.5, v};
+        double[] way = {dx * this.ux + dz * this.uz, dy, -dx * this.uz + dz * this.ux};
+        double[] half = {this.a + margin, (this.maxY - this.minY) * 0.5 + margin, this.b + margin};
+        double in = 0.0;
+        double out = 1.0;
+        for (int k = 0; k < 3; k++) {
+            if (Math.abs(way[k]) < 1e-12) {
+                if (Math.abs(from[k]) > half[k]) {
+                    return -1.0;
+                }
+                continue;
+            }
+            double t0 = (-half[k] - from[k]) / way[k];
+            double t1 = (half[k] - from[k]) / way[k];
+            in = Math.max(in, Math.min(t0, t1));
+            out = Math.min(out, Math.max(t0, t1));
+            if (in > out) {
+                return -1.0;
+            }
+        }
+        return in;
+    }
+
     /** The rectangle's four corners (x, z pairs), counter-clockwise seen from above. */
     public double[] corners() {
         double vx = -this.uz;

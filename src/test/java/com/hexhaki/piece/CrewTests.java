@@ -359,9 +359,8 @@ public final class CrewTests {
         Check.that(Files.readString(src.resolve("fleet/FleetServer.java")).contains("CrewServer.mayAboard(p, ship, "
             + "com.hexhaki.piece.crew.CrewRules.Right.SLEEP)"), "her beds by the crew's rule");
         String strikes = Files.readString(src.resolve("server/ShipStrikes.java"));
-        Check.that(strikes.contains("CrewServer.passes(ship, user.m_20148_())")
-            && strikes.contains("!CrewServer.passes(ship, this.user.m_20148_())") && !strikes.contains("equals(ship.owner)"),
-            "a move passes through her owner's and her crew's ships, as a wall to anyone else's");
+        Check.that(strikes.contains("!CrewServer.passes(ship, this.user.m_20148_())") && !strikes.contains("equals(ship.owner)"),
+            "a move never harms its user's own ships nor their crew's");
         Check.that(Files.readString(src.resolve("fleet/FleetShot.java")).contains("CrewServer.passes(s, this.owner)"),
             "a ball passes through its gunner's ship and the gunner's crew's");
         Check.that(ship.contains("boolean held = this.held(level);")

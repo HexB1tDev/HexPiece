@@ -25,14 +25,14 @@ import java.util.List;
  * </ul>
  */
 public final class Mending {
-    /** What one plank mends (a quarter of a cannonball's 40). */
-    public static final float PER_PLANK = 10.0F;
+    /** What one plank mends (two make good more than a cannonball's 40: the Breakwater's 2,000 take 80 planks). */
+    public static final float PER_PLANK = 25.0F;
     /** A carpenter's pace by hand (ticks a plank). */
     public static final int HAND_TICKS = 5;
     /** How long after a blow or a ball she is under fire (ticks: 10 seconds). */
     public static final int UNDER_FIRE = 200;
     /** Under fire: what a plank mends, and her whole crew's pace (ticks a plank). */
-    public static final float PER_PLANK_UNDER_FIRE = 5.0F;
+    public static final float PER_PLANK_UNDER_FIRE = 7.0F;
     public static final int FIRE_TICKS = 20;
     /** The material the hammer's mending is paid in. */
     public static final String PLANKS = Shipwright.PLANKS;

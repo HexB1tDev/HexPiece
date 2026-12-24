@@ -15,6 +15,7 @@ import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fruit.FruitUtil;
 import com.hexhaki.fruit.Fruits;
 import com.hexhaki.gameplay.HakiServerController;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.pika.PikaSounds;
@@ -271,7 +272,7 @@ public final class PikaMoves {
         Vec3 eye = player.m_146892_();
         Vec3 look = player.m_20154_();
         Vec3 end = eye.m_82549_(look.m_82490_(range));
-        BlockHitResult wall = level.m_45547_(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        BlockHitResult wall = Hulls.clip(level, eye, end, player);
         double reach = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_().m_82554_(eye) : range;
         Predicate<LivingEntity> foe = other -> FruitUtil.foe(player, other);
         LivingEntity best = null;
@@ -300,7 +301,7 @@ public final class PikaMoves {
     static Vec3 point(ServerPlayer player, double range) {
         Vec3 eye = player.m_146892_();
         Vec3 end = eye.m_82549_(player.m_20154_().m_82490_(range));
-        BlockHitResult wall = player.m_9236_().m_45547_(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        BlockHitResult wall = Hulls.clip(player.m_9236_(), eye, end, player);
         return wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_() : end;
     }
 
@@ -896,7 +897,7 @@ public final class PikaMoves {
                 public boolean tick(long t) {
                     this.age++;
                     Vec3 to = this.at.m_82549_(step);
-                    BlockHitResult wall = level.m_45547_(new ClipContext(this.at, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+                    BlockHitResult wall = Hulls.clip(level, this.at, to, player);
                     boolean end = this.age >= flight || wall.m_6662_() == HitResult.Type.BLOCK;
                     if (!end) {
                         for (LivingEntity body : foes(player, to, 0.9)) {

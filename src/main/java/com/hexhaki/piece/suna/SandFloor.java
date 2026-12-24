@@ -29,9 +29,12 @@ public final class SandFloor {
         double top(int x, int y, int z);
     }
 
-    /** {@code level}'s cells: collision boxes and fluids. */
+    /** {@code level}'s cells: collision boxes and fluids, and ships' hulls up to their decks (a wall to a cut running along the water). */
     public static Cells cells(Level level) {
-        return (x, y, z) -> top(level, x, y, z);
+        return (x, y, z) -> {
+            double top = top(level, x, y, z);
+            return com.hexhaki.piece.fleet.Hulls.within(level, x + 0.5, y + 0.5, z + 0.5) ? Math.max(y + 1.0, Double.isNaN(top) ? y : top) : top;
+        };
     }
 
     /** The top of whatever fills block cell (x, y, z): its highest collision box or its fluid's surface; NaN when nothing fills it. */

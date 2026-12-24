@@ -18,6 +18,7 @@ import com.hexhaki.gameplay.HakiServerController;
 import com.hexhaki.piece.dragon.DragonForm;
 import com.hexhaki.piece.dragon.UoSounds;
 import com.hexhaki.piece.dragon.UoFire;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
 import java.util.ArrayList;
@@ -333,7 +334,7 @@ public final class UoMoves {
         ServerLevel level = (ServerLevel) player.m_9236_();
         Vec3 eye = player.m_20299_(1.0F);
         Vec3 end = eye.m_82549_(player.m_20154_().m_82490_(range));
-        BlockHitResult wall = level.m_45547_(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        BlockHitResult wall = Hulls.clip(level, eye, end, player);
         Vec3 to = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_() : end;
         Predicate<LivingEntity> foe = other -> FruitUtil.foe(player, other);
         double best = 1.0;
@@ -414,7 +415,7 @@ public final class UoMoves {
         Vec3 from = mouth(player);
         Vec3 look = toward(player, from, FLAME_RANGE);
         Vec3 to = from.m_82549_(look.m_82490_(FLAME_RANGE));
-        BlockHitResult wall = level.m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        BlockHitResult wall = Hulls.clip(level, from, to, player);
         double reach = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_().m_82554_(from) : FLAME_RANGE;
         ShipStrikes.cone(player, from, look, reach, FLAME_CONE, 4.0F); // 5.4.0: the flames on a hull
         Predicate<LivingEntity> foe = other -> FruitUtil.foe(player, other);
@@ -509,7 +510,7 @@ public final class UoMoves {
                     first = along;
                 }
             }
-            BlockHitResult wall = this.level.m_45547_(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.user));
+            BlockHitResult wall = Hulls.clip(this.level, from, to, this.user);
             double wallAt = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_().m_82554_(from) / Math.max(1.0E-6, step) : Double.MAX_VALUE;
             Vec3 hull = ShipStrikes.hull(this.user, from, to, this.size); // 5.4.0: it bursts on a hull as on a wall
             if (hull != null) {
@@ -802,7 +803,7 @@ public final class UoMoves {
             Vec3 way = this.aim;
             double out = Math.min(this.length, front);
             Vec3 end = from.m_82549_(way.m_82490_(out));
-            BlockHitResult wall = this.level.m_45547_(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.user));
+            BlockHitResult wall = Hulls.clip(this.level, from, end, this.user);
             boolean hit = wall.m_6662_() == HitResult.Type.BLOCK;
             double reach = hit ? wall.m_82450_().m_82554_(from) : out;
             // 5.4.0: it strikes a hull as it strikes a block (and burns along the way to it)

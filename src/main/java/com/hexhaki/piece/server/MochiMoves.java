@@ -12,6 +12,7 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.fx.Impact;
 import com.hexhaki.piece.dragon.FireMesh;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.mochi.LotusArm;
 import com.hexhaki.piece.mochi.MochiDraw;
 import com.hexhaki.piece.mochi.MochiSounds;
@@ -488,7 +489,7 @@ public final class MochiMoves {
                 ClashFlights.close(this.clash);
                 return true;
             }
-            BlockHitResult block = this.level.m_45547_(new ClipContext(this.at, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
+            BlockHitResult block = Hulls.clip(this.level, this.at, next, this.owner);
             Vec3 end = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : next;
             Vec3 u = this.step.m_82541_();
             ShipStrikes.line(this.owner, this.at, end, 1.5, LANCE_STRIKE_HURT); // 5.4.0: the lance through a hull
@@ -963,7 +964,7 @@ public final class MochiMoves {
                     return true;
                 }
             }
-            BlockHitResult block = this.level.m_45547_(new ClipContext(this.at, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
+            BlockHitResult block = Hulls.clip(this.level, this.at, next, this.owner);
             Vec3 end = block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : next;
             if (this.carried == null) {
                 ShipStrikes.line(this.owner, this.at, end, 1.3, (float) (3.0 + 3.0 * this.charge)); // 5.4.0: through a hull

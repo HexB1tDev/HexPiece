@@ -90,7 +90,7 @@ public final class ShipType {
      */
     public String name;
     public String side = "pirate";
-    public float hullStrength = 480.0F;
+    public float hullStrength = 1400.0F;
     public String line;
     public int tier = 1;
     public String upgradeTo;
@@ -509,6 +509,32 @@ public final class ShipType {
      */
     public boolean hullMet(double x, double y, double z, double margin, boolean deckOnly) {
         return this.inside(x, y, z, margin) && y <= this.deckY + (deckOnly ? 0.0 : BAND_ABOVE) + margin;
+    }
+
+    /**
+     * How far along (0 to 1) the way from a to b (her frame) something {@code margin} thick first meets what stands above her bulwarks'
+     * band: her castles' and cabins' walls, roofs and masts (her solids reaching over it, never her rails); -1: none of it.
+     */
+    public double upperMet(double ax, double ay, double az, double bx, double by, double bz, double margin) {
+        double over = this.deckY + BAND_ABOVE;
+        if (Math.max(ay, by) < over - margin || Math.min(ay, by) > this.maxY + margin) {
+            return -1.0;
+        }
+        int[] found = new int[this.solids.length];
+        int n = this.near(Math.min(ax, bx) - margin, Math.min(az, bz) - margin, Math.max(ax, bx) + margin, Math.max(az, bz) + margin, found,
+            new boolean[this.solids.length]);
+        double best = -1.0;
+        for (int k = 0; k < n; k++) {
+            Prism p = this.solids[found[k]];
+            if (p.rail || p.maxY <= over) {
+                continue;
+            }
+            double u = p.met(ax, ay, az, bx - ax, by - ay, bz - az, margin);
+            if (u >= 0.0 && (best < 0.0 || u < best)) {
+                best = u;
+            }
+        }
+        return best;
     }
 
     public boolean inside(double x, double y, double z, double margin) {

@@ -40,7 +40,7 @@ public class FleetShot extends Entity {
     static final int LIFE = 200;
     /** Its blast's power (Minecraft's: TNT is 4). */
     static final float BLAST = 2.6F;
-    /** What its burst takes off a ship's hull it hits (FleetShip: the Wyrm's 480, the Breakwater's 720). */
+    /** What its burst takes off a ship's hull it hits (fleet/ShipBlows: from the sloop's 450 to the Breakwater's 2,000). */
     static final float HULL_DAMAGE = 40.0F;
 
     private UUID owner;
@@ -191,7 +191,7 @@ public class FleetShot extends Entity {
                 (float) (beast.healthMost() * com.hexhaki.piece.boss.BossRules.BEAST_BALL));
         }
         if (gunner != null && !this.crewed) {
-            com.hexhaki.piece.server.ConquerorAura.exploded(gunner, level, at, BLAST * 1.2);
+            com.hexhaki.piece.server.ConquerorAura.lightning(gunner, level, at, BLAST * 1.2); // (its harm to a hull is the ball's own)
         }
         this.m_146870_();
     }

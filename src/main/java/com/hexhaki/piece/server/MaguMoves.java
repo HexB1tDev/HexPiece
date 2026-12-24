@@ -14,6 +14,7 @@ import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fx.Impact;
 import com.hexhaki.gameplay.HakiServerController;
+import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.magu.MaguSounds;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
@@ -367,7 +368,7 @@ public final class MaguMoves {
                     if (met != null) {
                         this.left = met.left();
                     }
-                    BlockHitResult wall = level.m_45547_(new ClipContext(this.at, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+                    BlockHitResult wall = Hulls.clip(level, this.at, to, player);
                     Vec3 end = wall.m_6662_() == HitResult.Type.BLOCK ? wall.m_82450_() : to;
                     Vec3 hull = ShipStrikes.hull(player, this.at, end, size * 0.5); // 5.4.0: it bursts on a hull as on a wall
                     if (hull != null) {
@@ -585,7 +586,7 @@ public final class MaguMoves {
             // its head starts ahead of the chest (pulled back if a wall is nearer)
             Vec3 chest = eye.m_82520_(0, -0.2, 0);
             Vec3 start = chest.m_82549_(look.m_82490_(2.6));
-            BlockHitResult near = level.m_45547_(new ClipContext(chest, start, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
+            BlockHitResult near = Hulls.clip(level, chest, start, player);
             if (near.m_6662_() == HitResult.Type.BLOCK) {
                 start = chest.m_82549_(look.m_82490_(Math.max(0.5, near.m_82450_().m_82554_(chest) - 0.6)));
             }
@@ -604,8 +605,7 @@ public final class MaguMoves {
                     Vec3 was = origin.m_82549_(step.m_82490_(this.age - 1));
                     Vec3 jaws = origin.m_82549_(step.m_82490_(this.age));
                     // its jaws run into the ground or a wall: it bursts there
-                    BlockHitResult struck = level.m_45547_(new ClipContext(was, jaws.m_82549_(look.m_82490_(HOUND_SCALE * 0.8)),
-                        ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
+                    BlockHitResult struck = Hulls.clip(level, was, jaws.m_82549_(look.m_82490_(HOUND_SCALE * 0.8)), player);
                     boolean hit = struck.m_6662_() == HitResult.Type.BLOCK;
                     if (hit) {
                         jaws = struck.m_82450_().m_82546_(look.m_82490_(0.6));
