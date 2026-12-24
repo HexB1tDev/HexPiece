@@ -747,9 +747,13 @@ public final class CosyFx {
             boolean woman = PieceClient.gender(player.m_19879_()).female();
             boolean inside = player == minecraft.f_91074_ && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON;
             type = RenderType.m_110458_(player.m_108560_());
-            CosyBody.draw(c, CosyScene.ME, new CosyBody.Figure(1.0, woman ? 1.08 : 1.0, woman ? 1.0 : 0.0, woman ? FamilyClient.swell(player.m_20148_()) : 0.0,
-                woman || player.m_108564_().equals("slim")), SINK.on(buffers, type, 0xFFFFFF));
-            if (!inside) {
+            CosyBody.Figure figure = new CosyBody.Figure(1.0, woman ? 1.08 : 1.0, woman ? 1.0 : 0.0, woman ? FamilyClient.swell(player.m_20148_()) : 0.0,
+                woman || player.m_108564_().equals("slim"));
+            SINK.on(buffers, type, 0xFFFFFF);
+            if (inside) {
+                CosyBody.own(c, figure, SINK); // (their own body is never in their own way)
+            } else {
+                CosyBody.draw(c, CosyScene.ME, figure, SINK);
                 CosyBody.head(c, CosyScene.ME, SINK);
             }
             buffers.m_109912_(type);
@@ -762,7 +766,7 @@ public final class CosyFx {
             type = RenderType.m_110473_(WHITE);
             SINK.on(buffers, type, 0xFF5A6E).alpha = 0.42 * c[CosyScene.BLUSH];
             SINK.lit = false;
-            CosyBody.blush(c, CosyScene.HEAD, SINK);
+            CosyBody.blush(c, CosyScene.HEAD, CosyLook.cheeks(npc), SINK);
             buffers.m_109912_(type);
         }
     }

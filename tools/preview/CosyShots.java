@@ -30,7 +30,7 @@ import javax.imageio.ImageIO;
 
 /**
  * The scenes in bed as the player sees them (cosy/CosyScene through the player's own eyes): {@code CosyShots OUT COLUMNS WxH SHOT...}, OUT a
- * PNG, or a folder of frames when it ends in "/". A shot is {@code FROM>TO:since:ACT:age:time:LOOK[:yaw:pitch|over]}: lying as TO for {@code
+ * PNG, or a folder of frames when it ends in "/". A shot is {@code FROM>TO:since:ACT:age:time:LOOK[:yaw:pitch|over[:yaw:pitch]]}: lying as TO for {@code
  * since} ticks (FROM before), ACT begun {@code age} ticks ago, the look off the spouse by yaw and pitch, or seen from over the bed.
  * With {@code clip:...} in OUT's place see {@link #main}: {@code CosyShots clip OUT/ WxH STEP SKIN LOOK POSTURE:ticks[:ACT] ...} plays them
  * one after another.
@@ -195,7 +195,8 @@ public final class CosyShots {
                 CosyScene.Posture to = CosyScene.Posture.valueOf(p[p.length - 1]);
                 boolean over = a.length > 6 && a[6].equals("over");
                 shots.add(new Moment(CosyScene.Posture.valueOf(p[0]), to, Double.parseDouble(a[1]), CosyScene.Act.valueOf(a[2]), Double.parseDouble(a[3]),
-                    -1.0, Double.parseDouble(a[4]), a[5], a.length > 6 && !over ? Double.parseDouble(a[6]) : 0, a.length > 7 ? Double.parseDouble(a[7]) : 0, over));
+                    -1.0, Double.parseDouble(a[4]), a[5], a.length > (over ? 7 : 6) ? Double.parseDouble(a[over ? 7 : 6]) : 0,
+                    a.length > (over ? 8 : 7) ? Double.parseDouble(a[over ? 8 : 7]) : 0, over));
             }
         }
         int w = Integer.parseInt(size[0]);
@@ -244,6 +245,12 @@ public final class CosyShots {
         double wide = her.wide();
         double tall = her.tall();
         double[] c = CosyScene.at(m.from(), m.to(), m.since(), m.act(), m.age(), m.gone(), m.time(), m.warm(), seed, wide, tall, new double[CosyScene.CHANNELS]);
+        String nudge = System.getProperty("nudge"); // r,u,h: the player's eyes moved, to try a view
+        if (nudge != null && !m.over()) {
+            for (int i = 0; i < 3; i++) {
+                c[CosyScene.EYE + i] += Double.parseDouble(nudge.split(",")[i]);
+            }
+        }
         double[] eye = {c[CosyScene.EYE], c[CosyScene.EYE + 1], c[CosyScene.EYE + 2]};
         if (m.over()) {
             to.aim(CosyView.beside(front, m.yaw(), m.pitch(), new double[3]), CosyView.MIDDLE, CosyView.BESIDE);
@@ -272,13 +279,15 @@ public final class CosyShots {
         }
         if (c[CosyScene.BLUSH] > 0.02) {
             to.alpha = 0.42 * c[CosyScene.BLUSH];
-            CosyBody.blush(c, CosyScene.HEAD, (at, uv, nx, ny, nz) -> to.quad(corners(at), null, null, 0xFF5A6E, false));
+            CosyBody.blush(c, CosyScene.HEAD, PeopleShots.cheeks(m.look()), (at, uv, nx, ny, nz) -> to.quad(corners(at), null, null, 0xFF5A6E, false));
             to.alpha = 1.0;
         }
         CosyLimb.Sink own = sink(to, People.image(mine), 0xFFFFFF, false);
-        CosyBody.draw(c, CosyScene.ME, new CosyBody.Figure(1.0, 1.0, 0.0, 0.0, true), own);
         if (m.over()) {
+            CosyBody.draw(c, CosyScene.ME, new CosyBody.Figure(1.0, 1.0, 0.0, 0.0, true), own);
             CosyBody.head(c, CosyScene.ME, own);
+        } else {
+            CosyBody.own(c, new CosyBody.Figure(1.0, 1.0, 0.0, 0.0, true), own);
         }
         CosyBlanket.draw(c, 1.0, her.woman ? her.build().chest() : 0.0, sink(to, People.image(COSY + "blanket.png"), quilt, true));
         to.warm = new double[] {1, 1, 1};
@@ -346,8 +355,8 @@ public final class CosyShots {
         to.box(f, 1.62, 0.15, -0.08, 1.88, 0.52, 0.18, null, 0xFFD98A);
         // the bed: two, side by side
         for (int side = -1; side <= 0; side++) {
-            to.box(f, side, -0.375, -1.62, side + 1, 0.0, 0.38, null, 0xC9C4BC);
-            to.box(f, side + 0.0, -0.40, -1.62, side + 1, -0.19, 0.38, null, 0x8A6A42);
+            to.box(f, side, -0.375, -1.53, side + 1, 0.0, 0.47, null, 0xC9C4BC);
+            to.box(f, side + 0.0, -0.40, -1.53, side + 1, -0.19, 0.47, null, 0x8A6A42);
         }
     }
 

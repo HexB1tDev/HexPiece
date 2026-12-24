@@ -14,6 +14,7 @@ import com.hexhaki.piece.Faction;
 import com.hexhaki.piece.npc.Build;
 import com.hexhaki.piece.npc.Civilian;
 import com.hexhaki.piece.npc.CivilianRules;
+import com.hexhaki.piece.npc.FaceTable;
 import com.hexhaki.piece.npc.SeaFighter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
@@ -38,6 +39,14 @@ public final class CosyLook {
             return CivilianRenderer.CLOSED[Math.floorMod(civilian.look(), CivilianRenderer.CLOSED.length)];
         }
         return body instanceof SeaFighter fighter ? SeaFighterRenderer.CLOSED[side(fighter)][Math.floorMod(fighter.look(), SeaFighterRenderer.CLOSED[0].length)] : null;
+    }
+
+    /** Where their cheeks are (npc/FaceTable). */
+    public static float[] cheeks(LivingEntity body) {
+        if (body instanceof Civilian civilian) {
+            return FaceTable.civilian(Math.floorMod(civilian.look(), CivilianRules.LOOKS.length));
+        }
+        return body instanceof SeaFighter fighter ? FaceTable.fighter(fighter.faction() == Faction.MARINE, fighter.look()) : FaceTable.PLAIN;
     }
 
     private static int side(SeaFighter fighter) {

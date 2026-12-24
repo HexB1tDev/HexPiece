@@ -18,14 +18,14 @@ package com.hexhaki.piece.cosy;
  */
 public record CosyBed(double x, double y, double z, double facing, double half, int quilt) {
     /** From the middle of a block's head end to the middle between the pillows (blocks, toward the head); a block bed's mattress (blocks up). */
-    static final double PILLOWS = 0.12;
+    static final double PILLOWS = 0.03;
     static final double MATTRESS = 0.5625;
     /** From the middle of a ship's bed to the middle between the pillows. */
-    static final double BERTH = 0.6;
+    static final double BERTH = 0.51;
     /** Half a ship's single bed. */
     static final double SINGLE = 0.76;
     /** From the middle between the pillows to where one sits up against them, the legs down the bed (blocks, toward the head). */
-    public static final double SEAT = -0.12;
+    public static final double SEAT = -0.03;
     /** The wine red a quilt has where the bed has no colour of its own. */
     public static final int WINE = 0xB0384A;
 

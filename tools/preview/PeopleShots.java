@@ -9,6 +9,7 @@
  * See LICENSE, LEGAL.md and CREDITS.md.
  */
 import com.hexhaki.piece.npc.CivilianRules;
+import com.hexhaki.piece.npc.FaceTable;
 import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.npc.GesturePose;
 import com.hexhaki.piece.npc.SeaRules;
@@ -72,6 +73,12 @@ public final class PeopleShots {
         b.woman = look.startsWith("civilian") ? CivilianRules.female(n) : SeaRules.LOOKS[n][1] == 1;
         b.seed = look.hashCode() * 0x9E3779B1;
         return b;
+    }
+
+    /** Where the cheeks of {@code look} are (npc/FaceTable). */
+    static float[] cheeks(String look) {
+        int n = Integer.parseInt(look.substring(look.indexOf('_') + 1));
+        return look.startsWith("civilian") ? FaceTable.civilian(n) : FaceTable.fighter(look.startsWith("marine"), n);
     }
 
     static void ground(People.Canvas to, int a, int b) {

@@ -26,13 +26,19 @@ public final class CosyLimb {
     /** The most an arm stretches to reach (of its length). */
     static final double STRETCH = 1.32;
 
+    /** However far it reaches, an arm keeps a little bend in its elbow (of its length, from the shoulder to the hand). */
+    static final double BENT = 0.96;
+
     private CosyLimb() {
     }
 
     /** The elbow of an arm from {@code s} to {@code h}, bent toward {@code pole}; returns the arm's own depth axis with it (elbow 0..2, hand 3..5, across 6..8). */
     public static double[] bend(double[] s, double[] h, double[] pole, double px) {
-        double l1 = UPPER * px;
-        double l2 = LOWER * px;
+        return bend(s, h, pole, UPPER * px, LOWER * px);
+    }
+
+    /** ... of a limb whose two halves are {@code l1} and {@code l2} long (blocks). */
+    static double[] bend(double[] s, double[] h, double[] pole, double l1, double l2) {
         double[] d = {h[0] - s[0], h[1] - s[1], h[2] - s[2]};
         double far = Math.sqrt(dot(d, d));
         if (far < 1.0E-6) {
@@ -43,7 +49,7 @@ public final class CosyLimb {
         }
         double most = (l1 + l2) * STRETCH;
         double reach = Math.max(Math.abs(l1 - l2) * 1.3, Math.min(most, far));
-        double grow = Math.max(1.0, reach / (l1 + l2) * 1.0001);
+        double grow = Math.max(1.0, reach / ((l1 + l2) * BENT));
         l1 *= grow;
         l2 *= grow;
         double[] p = pole.clone();
@@ -72,13 +78,30 @@ public final class CosyLimb {
      * elbow toward {@code pole}, {@code px} blocks to the pixel, {@code grow} pixels proud of the skin ({@code sleeve}: the skin's outer layer).
      */
     public static void arm(double[] s, double[] h, double[] pole, double px, boolean right, boolean slim, boolean sleeve, Sink to) {
-        double[] b = bend(s, h, pole, px);
-        double[] elbow = {b[0], b[1], b[2]};
-        double[] hand = {b[3], b[4], b[5]};
-        double[] x = {b[6], b[7], b[8]};
         int u = right ? 40 : sleeve ? 48 : 32;
         int v = right ? sleeve ? 32 : 16 : 48;
-        double w = slim ? 3.0 : 4.0;
+        limb(s, bend(s, h, pole, px), 1.0, u, v, slim ? 3.0 : 4.0, 2.0, UPPER, px, sleeve, to);
+    }
+
+    /** An arm that comes in from out of the view: the hand and the lower arm as long as ever, the upper arm as long as it takes. */
+    static void reach(double[] s, double[] h, double[] pole, double px, boolean right, boolean slim, boolean sleeve, Sink to) {
+        double low = LOWER * px * 1.15;
+        double far = Math.max(0.05, Math.sqrt((h[0] - s[0]) * (h[0] - s[0]) + (h[1] - s[1]) * (h[1] - s[1]) + (h[2] - s[2]) * (h[2] - s[2])));
+        limb(s, bend(s, h, pole, Math.max(UPPER * px, far * 1.06 - low), low), 1.0, right ? 40 : sleeve ? 48 : 32, right ? sleeve ? 32 : 16 : 48, slim ? 3.0 : 4.0, 2.0,
+            UPPER, px, sleeve, to);
+    }
+
+    /** The leg of a skin, from the hip {@code s} to the sole {@code h}, its knee toward {@code pole}; {@code hips}: how much wider than a player's, {@code tall} blocks to the pixel along it. */
+    public static void leg(double[] s, double[] h, double[] pole, double px, double tall, double hips, boolean right, boolean over, Sink to) {
+        double[] b = bend(s, h, pole, 6.0 * tall, 6.0 * tall);
+        limb(s, b, -1.0, right ? 0 : over ? 0 : 16, right ? over ? 32 : 16 : 48, 4.0 * hips, 0.0, 6.0, px, over, to);
+    }
+
+    /** A bent limb of the skin's cube at ({@code u}, {@code v}); {@code back}: its joint points to the body's back (1) or its front (-1); {@code out} pixels of it are past the shoulder. */
+    private static void limb(double[] s, double[] b, double back, int u, int v, double w, double out, double half, double px, boolean sleeve, Sink to) {
+        double[] elbow = {b[0], b[1], b[2]};
+        double[] hand = {b[3], b[4], b[5]};
+        double[] x = {b[6] * back, b[7] * back, b[8] * back};
         double g = sleeve ? 0.25 : 0.0;
         double[] a1 = {elbow[0] - s[0], elbow[1] - s[1], elbow[2] - s[2]};
         double[] a2 = {hand[0] - elbow[0], hand[1] - elbow[1], hand[2] - elbow[2]};
@@ -89,14 +112,14 @@ public final class CosyLimb {
         double[] z2 = cross(x, a2);
         double[] mid = {a1[0] + a2[0], a1[1] + a2[1], a1[2] + a2[2]};
         unit(mid);
-        double half = Math.max(0.35, dot(mid, a1));
+        double miter = Math.max(0.62, dot(mid, a1));
         double[] zm = cross(x, mid);
         double hw = (w * 0.5 + g) * px;
         double hd = (2.0 + g) * px;
-        double[] top = {s[0] - a1[0] * (2.0 + g) * px, s[1] - a1[1] * (2.0 + g) * px, s[2] - a1[2] * (2.0 + g) * px};
+        double[] top = {s[0] - a1[0] * (out + g) * px, s[1] - a1[1] * (out + g) * px, s[2] - a1[2] * (out + g) * px};
         double[] end = {hand[0] + a2[0] * g * px, hand[1] + a2[1] * g * px, hand[2] + a2[2] * g * px};
         double[][] r0 = ring(top, x, z1, hw, hd);
-        double[][] r1 = ring(elbow, x, zm, hw, hd / half);
+        double[][] r1 = ring(elbow, x, zm, hw, hd / miter);
         double[][] r2 = ring(end, x, z2, hw, hd);
         tube(r0, r1, u, v, w, 0.0, 6.0, x, z1, to);
         tube(r1, r2, u, v, w, 6.0, 12.0, x, z2, to);

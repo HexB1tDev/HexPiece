@@ -11,6 +11,7 @@
 package com.hexhaki.piece;
 
 import com.hexhaki.piece.cosy.CosyBed;
+import com.hexhaki.piece.cosy.CosyBody;
 import com.hexhaki.piece.cosy.CosyLimb;
 import com.hexhaki.piece.cosy.CosyLines;
 import com.hexhaki.piece.cosy.CosyScene;
@@ -21,6 +22,8 @@ import com.hexhaki.piece.npc.Gesture;
 import com.hexhaki.piece.npc.HeartLines;
 import com.hexhaki.piece.npc.SeaTalk;
 import com.hexhaki.piece.ui.CosyHudView;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -33,6 +36,7 @@ public final class CosyTests {
         bodies(args.length > 0);
         beds();
         view();
+        sight();
         lines();
         talk();
         waiting();
@@ -81,7 +85,58 @@ public final class CosyTests {
 
     /** How far behind the pillows a ship's bed has its middle (CosyBed.BERTH, which is the package's own). */
     static final class CosyBedBerth {
-        static final double BACK = 0.6;
+        static final double BACK = 0.51;
+    }
+
+    /** Out of the player's own eyes: nothing of their own body but a hand that does something, never over the spouse's face, and the cheeks under the eyes. */
+    static void sight() throws java.io.IOException {
+        double[] at = new double[3];
+        for (Posture p : Posture.values()) {
+            double[] still = CosyScene.at(p, p, 200, Act.NONE, 0, -1, 40, 0.5, 7, 0.9375, 0.9375, new double[CosyScene.CHANNELS]);
+            Check.that(still[CosyScene.SHOWN] == 0.0 && still[CosyScene.SHOWN + 1] == 0.0, p + ": no arm of one's own in the way while nothing is done");
+            List<double[]> drawn = new ArrayList<>();
+            CosyBody.own(still, CosyBody.Figure.PLAIN, (q, uv, nx, ny, nz) -> drawn.add(q));
+            Check.that(drawn.isEmpty(), p + ": nothing of one's own body is drawn then");
+            CosyScene.head(still, CosyScene.HEAD, 0.0, -4.0, 0.0, at);
+            Check.that(still[CosyScene.EYE + 2] < at[2] - 0.05, p + ": the eyes are down the bed from the spouse's, not at the tip of it");
+            for (int age = 14; age < 140; age += 3) {
+                double[] c = CosyScene.at(p, p, 200, Act.HAIR, age, -1, 40 + age, 0.5, 7, 0.9375, 0.9375, new double[CosyScene.CHANNELS]);
+                Check.that(c[CosyScene.SHOWN] + c[CosyScene.SHOWN + 1] > 0.9, p + ": the hand on their hair is seen");
+                int hand = CosyScene.SEEN + (c[CosyScene.SHOWN] > c[CosyScene.SHOWN + 1] ? 0 : 3);
+                for (double y = -5.5; y <= -0.5; y += 2.5) {
+                    CosyScene.head(c, CosyScene.HEAD, 0.0, y, -4.0, at);
+                    double[] eye = {c[CosyScene.EYE], c[CosyScene.EYE + 1], c[CosyScene.EYE + 2]};
+                    double[] face = unit(minus(at, eye));
+                    double[] mine = unit(minus(new double[] {c[hand], c[hand + 1], c[hand + 2]}, eye));
+                    Check.that(dot(face, mine) < Math.cos(Math.toRadians(9.0)), p + ": the hand is beside their face, not over it, at " + age);
+                }
+            }
+        }
+        String fx = source("client/cosy/CosyFx.java");
+        Check.that(fx.contains("if (inside) {\n                CosyBody.own("), "the game draws only that in first person");
+        for (int look = 0; look < com.hexhaki.piece.npc.CivilianRules.LOOKS.length; look++) {
+            cheeks("civilian_" + look, com.hexhaki.piece.npc.FaceTable.civilian(look));
+        }
+        for (int look = 0; look < 12; look++) {
+            cheeks("marine_" + look, com.hexhaki.piece.npc.FaceTable.fighter(true, look));
+            cheeks("pirate_" + look, com.hexhaki.piece.npc.FaceTable.fighter(false, look));
+        }
+    }
+
+    /** The blush of {@code look} is under its eyes, as its shut-eyes picture has them. */
+    private static void cheeks(String look, float[] cheeks) throws java.io.IOException {
+        java.awt.image.BufferedImage shut = javax.imageio.ImageIO.read(new java.io.File("src/main/resources/assets/hexhaki/textures/piece/npc/" + look + "_closed.png"));
+        int k = shut.getWidth() / 64;
+        int low = 0;
+        for (int y = 0; y < 8 * k; y++) {
+            for (int x = 0; x < 8 * k; x++) {
+                if (shut.getRGB(8 * k + x, 8 * k + y) >>> 24 > 0) {
+                    low = y + 1;
+                }
+            }
+        }
+        Check.that(cheeks[0] >= Math.min(7.0, (double) low / k) && cheeks[0] < 7.5, look + ": the blush is under the eyes (" + cheeks[0] + ", they end at " + (double) low / k + ")");
+        Check.that(cheeks[1] <= cheeks[2] && cheeks[2] <= 0.0F && cheeks[3] >= 0.0F && cheeks[3] <= cheeks[4] && cheeks[1] >= -4.0F && cheeks[4] <= 4.0F, look + ": a cheek either side");
     }
 
     /** From outside the camera is always over the bed and as far off, whichever way it is turned. */

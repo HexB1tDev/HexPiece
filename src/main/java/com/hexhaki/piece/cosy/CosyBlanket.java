@@ -20,9 +20,9 @@ public final class CosyBlanket {
     static final int ACROSS = 22;
     static final int ALONG = 18;
     /** How far down the bed it ends, and how far past the sides it hangs (blocks). */
-    static final double FOOT = -1.70;
+    static final double FOOT = -1.61;
     static final double HANG = 0.20;
-    static final double TOES = -1.52;
+    static final double TOES = -1.43;
     /** How steeply cloth falls away from what holds it up. */
     static final double FALL = 1.15;
     /** How far about each point it is held up it lies level (blocks). */

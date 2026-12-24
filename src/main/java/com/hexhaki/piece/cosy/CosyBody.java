@@ -49,8 +49,16 @@ public final class CosyBody {
 
     /** The torso and its figure, both layers of the skin; the legs, if they sit up; both arms. */
     public static void draw(double[] c, int body, Figure f, CosyLimb.Sink to) {
+        torso(c, body, f, to);
+        if (sits(c, body)) {
+            lap(c, body, f, to);
+        }
+        arms(c, body, f, to);
+    }
+
+    /** The torso and its figure, both layers of the skin. */
+    public static void torso(double[] c, int body, Figure f, CosyLimb.Sink to) {
         Place torso = (x, y, z, out) -> CosyScene.body(c, body, x * f.shoulders, y, z, out);
-        boolean mine = body == CosyScene.ME;
         for (int over = 0; over < 2; over++) {
             double g = over * 0.25;
             cube(torso, 16, 16 + 16 * over, -4, 0, -2, 8, 12, 4, g, to);
@@ -61,19 +69,27 @@ public final class CosyBody {
                 belly(torso, f.belly, over == 1, to);
             }
         }
-        if (sits(c, body)) {
-            double curl = c[mine ? CosyScene.MY_CURL : CosyScene.CURL];
-            double more = mine ? curl * 0.3 : c[CosyScene.CURL_MORE];
-            boolean left = c[body + CosyScene.ROLL] > 0.0;
-            for (int side = -1; side <= 1; side += 2) {
-                double a = Math.toRadians(-(curl + (side < 0 == left ? more : 0.0)));
-                double hip = side * (1.9 + 2.0 * (f.hips - 1.0));
-                Place leg = (x, y, z, out) -> CosyScene.body(c, body, hip + x * f.hips, 12.0 + y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a), out);
-                for (int over = 0; over < 2; over++) {
-                    cube(leg, side < 0 ? 0 : 16 - 16 * over, side < 0 ? 16 + 16 * over : 48, -2, 0, -2, 4, 12, 4, over * 0.25, to);
-                }
+    }
+
+    /** The legs of whoever sits up, out in front of them. */
+    private static void lap(double[] c, int body, Figure f, CosyLimb.Sink to) {
+        boolean mine = body == CosyScene.ME;
+        double curl = c[mine ? CosyScene.MY_CURL : CosyScene.CURL];
+        double more = mine ? curl * 0.3 : c[CosyScene.CURL_MORE];
+        boolean left = c[body + CosyScene.ROLL] > 0.0;
+        for (int side = -1; side <= 1; side += 2) {
+            double a = Math.toRadians(-(curl + (side < 0 == left ? more : 0.0)));
+            double hip = side * (1.9 + 2.0 * (f.hips - 1.0));
+            Place leg = (x, y, z, out) -> CosyScene.body(c, body, hip + x * f.hips, 12.0 + y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a), out);
+            for (int over = 0; over < 2; over++) {
+                cube(leg, side < 0 ? 0 : 16 - 16 * over, side < 0 ? 16 + 16 * over : 48, -2, 0, -2, 4, 12, 4, over * 0.25, to);
             }
         }
+    }
+
+    /** Both arms, to where the moment has the hands. */
+    public static void arms(double[] c, int body, Figure f, CosyLimb.Sink to) {
+        boolean mine = body == CosyScene.ME;
         double wide = (mine ? CosyScene.MINE : c[CosyScene.WIDE]) / 16.0;
         double[] shoulder = new double[3];
         for (int side = 0; side < 2; side++) {
@@ -87,12 +103,52 @@ public final class CosyBody {
         }
     }
 
-    /** The two patches a blush colours, on the head of {@code body}; no texture ({@code uv} is nothing). */
-    public static void blush(double[] c, int body, CosyLimb.Sink to) {
+    /**
+     * The player's own arms as their own eyes have them, and nothing else of them: a hand comes in from the lower edge of the view to what it
+     * touches, as far as the moment shows it ({@link CosyScene#SHOWN}), and goes again.
+     */
+    public static void own(double[] c, Figure f, CosyLimb.Sink to) {
+        double[] axes = CosyScene.sight(c);
+        double px = CosyScene.MINE / 16.0;
+        for (int side = 0; side < 2; side++) {
+            double shown = c[CosyScene.SHOWN + side];
+            if (shown < 0.02) {
+                continue;
+            }
+            int hand = CosyScene.SEEN + 3 * side;
+            double out = side == 0 ? 1.0 : -1.0;
+            double across = 0.0;
+            for (int i = 0; i < 3; i++) {
+                across += (c[hand + i] - c[CosyScene.EYE + i]) * axes[i];
+            }
+            // it reaches over from its own side, or up past the middle to the other one
+            double wide = 0.34 * Math.max(0.0, Math.min(1.0, 0.7 + out * across / 0.3));
+            double[] from = new double[3];
+            double[] at = new double[3];
+            for (int i = 0; i < 3; i++) {
+                double eye = c[CosyScene.EYE + i];
+                from[i] = eye + axes[i] * wide * out - axes[3 + i] * 0.62 + axes[6 + i] * 0.02;
+                double away = eye + axes[i] * 0.30 * out - axes[3 + i] * 0.60 + axes[6 + i] * 0.34;
+                at[i] = away + (c[hand + i] - away) * shown;
+            }
+            double[] pole = {axes[0] * out - axes[3] * 0.6, axes[1] * out - axes[4] * 0.6, axes[2] * out - axes[5] * 0.6};
+            for (int sleeve = 0; sleeve < 2; sleeve++) {
+                CosyLimb.reach(from, at, pole, px, side == 0, f.slim, sleeve == 1, to);
+            }
+        }
+    }
+
+    /** The two patches a blush colours, on the head of {@code body}, right under the eyes ({@code cheeks}: a row of npc/FaceTable); no texture ({@code uv} is nothing). */
+    public static void blush(double[] c, int body, float[] cheeks, CosyLimb.Sink to) {
         Place on = (x, y, z, out) -> CosyScene.head(c, body, x, y, z, out);
-        for (int side = -1; side <= 1; side += 2) {
-            double x0 = side < 0 ? -3.6 : 1.6;
-            put(on, new double[][] {{x0, -2.9, -4.03}, {x0 + 2.0, -2.9, -4.03}, {x0 + 2.0, -1.9, -4.03}, {x0, -1.9, -4.03}}, new double[8], to);
+        double top = cheeks[0] - 8.0;
+        double low = Math.min(-0.02, top + 1.0);
+        for (int side = 1; side < 5; side += 2) {
+            double x0 = cheeks[side];
+            double x1 = cheeks[side + 1];
+            if (x1 > x0) {
+                put(on, new double[][] {{x0, top, -4.03}, {x1, top, -4.03}, {x1, low, -4.03}, {x0, low, -4.03}}, new double[8], to);
+            }
         }
     }
 
